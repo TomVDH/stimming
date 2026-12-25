@@ -32,19 +32,15 @@ import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../../shared/wetground.js';
 import { readyMirror, tuneWet, WET } from '../scene/puddle.ts';
 
-const camRow = (id: CamKey, label: string, min: number, max: number, step: number) => ({
-  id, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
-  onInput: (v: number) => { put(id, v); draw(); },
+/** A Dev row of this toy's own. A module's rows come from its front, through fxRows(). */
+const own = (group: string, id: string, label: string, [min, max, step]: [number, number, number], value: number, set: (v: number) => void, persist = true) => ({
+  id, label, group, type: 'slider' as const, min, max, step, value, persist,
+  onInput: (v: number) => { set(v); draw(); },
 });
-const lightRow = (id: keyof typeof LIGHT, label: string) => ({
-  id: `light-${id}`, label, type: 'slider' as const, min: 0, max: 8, step: 0.05, value: LIGHT[id], persist: true, group: 'Light',
-  onInput: (v: number) => { LIGHT[id] = v; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; apply(); draw(); },
-});
-
-const glowRow = (id: keyof typeof GLOW, label: string, max: number, step: number) => ({
-  id: `glow-${id}`, label, type: 'slider' as const, min: 0, max, step, value: GLOW[id], persist: true, group: 'Light',
-  onInput: (v: number) => { GLOW[id] = v; apply(id !== 'sun'); draw(); },
-});
+const camera = (id: CamKey, label: string, range: [number, number, number]) => own('Camera', id, label, range, CAM[id], v => put(id, v), false);
+const light = (id: keyof typeof LIGHT, label: string) => own('Light', `light-${id}`, label, [0, 8, 0.05], LIGHT[id], v => { LIGHT[id] = v; rear.intensity = LIGHT.rear; rear.visible = LIGHT.rear > 0; apply(); });
+const night = (id: keyof typeof NIGHT, label: string, max: number) => own('Night', `night-${id}`, label, [0, max, 0.01], NIGHT[id], v => { NIGHT[id] = v; apply(); });
+const surface = (id: keyof typeof SKIN, label: string, max: number) => own('Surfaces', `skin-${id}`, label, [0, max, 0.01], SKIN[id].value, v => { SKIN[id].value = v; });
 
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
@@ -62,53 +58,43 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   quality: true,
   reset: () => { home(); wake(); },
   dev: [
-    lightRow('key', 'Key light'),
-    lightRow('rear', 'Rear light'),
-    lightRow('fill', 'Sky fill'),
-    glowRow('room', 'Ceilings underground', 6, 0.05),
-    glowRow('sun', 'Sun shadow: soft edge', 0.2, 0.002),
-    { id: 'day-speed', label: 'Day speed (hours a minute)', type: 'slider' as const, min: 0.1, max: 30, step: 0.1, value: RUN.speed, persist: true, group: 'Daytime', onInput: (v: number) => { RUN.speed = v; } },
+    // The hour and the weather.
     ...fxRows(DAYTIME_FX, DAY, (k, v) => { if (k === 'hour') { setHour(v); draw(); } }, { only: ['hour'], persist: false }),
-    ...([['lamps', 'Night: lamps', 3], ['expose', 'Night: exposure', 3], ['moon', 'Night: moonlight', 2]] as const).map(([k, label, max]) => (
-      { id: `night-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: NIGHT[k], persist: true, group: 'Daytime',
-        onInput: (v: number) => { NIGHT[k] = v; apply(); draw(); } })),
+    own('Slow day', 'day-speed', 'Hours a minute', [0.1, 30, 0.1], RUN.speed, v => { RUN.speed = v; }),
+    night('lamps', 'Lamps', 3),
+    night('expose', 'Exposure', 3),
+    night('moon', 'Moonlight', 2),
     ...fxRows(WEATHER_FX, { storm: conditions.storm }, (_k, v) => { setStorm(v); readyMirror(draw); apply(); draw(); }, { only: ['storm'], persist: false }),
     ...fxRows(WETGROUND_FX, WET, () => { tuneWet(); draw(); }),
+    // The light.
+    light('key', 'Sun'),
+    light('fill', 'Sky'),
+    light('rear', 'Rear light'),
+    own('Light', 'glow-room', 'Ceilings underground', [0, 6, 0.05], GLOW.room, v => { GLOW.room = v; apply(); }),
+    own('Light', 'glow-sun', 'Soft shadow edges', [0, 0.2, 0.002], GLOW.sun, v => { GLOW.sun = v; apply(false); }),
     ...fxRows(PROBEGI_FX, PROBES, k => { if (k === 'bias' || k === 'vis' || k === 'gain') tune(); else relight(); draw(); }),
-    ...(filmRows(() => film, TOY, draw) as SettingRow[]),
-    ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),
-    ...([['detail', 'Surfaces: detail', 1], ['relief', 'Surfaces: relief', 3], ['shine', 'Surfaces: mirror', 3]] as const).map(([k, label, max]) => (
-      { id: `skin-${k}`, label, type: 'slider' as const, min: 0, max, step: 0.01, value: SKIN[k].value, persist: true, group: 'Surfaces',
-        onInput: (v: number) => { SKIN[k].value = v; draw(); } })),
-    { id: 'cut-time', label: 'Wall opens in (s)', type: 'slider' as const, min: 0.1, max: 3, step: 0.05, value: CUT.time, persist: true, group: 'Cutaway',
-      onInput: (v: number) => { CUT.time = v; } },
-    { id: 'cut-angle', label: 'Opening angle', type: 'slider' as const, min: 0, max: 40, step: 1, value: CUT.angle, persist: true, group: 'Cutaway',
-      onInput: (v: number) => { CUT.angle = v; draw(); } },
-    { id: 'ink-body', label: 'People: ink', type: 'slider' as const, min: 0, max: 0.3, step: 0.002, value: INK.body.value, persist: true, group: 'People',
-      onInput: (v: number) => { INK.body.value = v; draw(); } },
-    { id: 'ink-rim', label: 'People: rim', type: 'slider' as const, min: 0, max: 0.6, step: 0.01, value: INK.rim.value, persist: true, group: 'People',
-      onInput: (v: number) => { INK.rim.value = v; draw(); } },
+    // What it falls on.
+    surface('detail', 'Detail', 1),
+    surface('relief', 'Relief', 3),
+    surface('shine', 'Mirror', 3),
     ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }),
-    ...TRAFFIC_ROWS.map(([k, label, min, max, step]) => (
-      { id: `traffic-${k}`, label: `Traffic: ${label.toLowerCase()}`, type: 'slider' as const, min, max, step, value: TRAFFIC[k], persist: true, group: 'Traffic sim',
-        onInput: (v: number) => { TRAFFIC[k] = v; } })),
-    camRow('az', 'Camera bearing', -180, 180, 1),
-    camRow('el', 'Camera pitch', -5, 60, 0.5),
-    camRow('low', 'Lowest pitch', -5, 14, 0.5),
-    camRow('high', 'Highest pitch', 15, 60, 0.5),
-    camRow('dip', 'Low view sinks (m)', 0, 16, 0.5),
-    camRow('zoom', 'Zoom', 0.1, 2, 0.01),
-    camRow('near', 'Zoom in limit', 0.1, 0.9, 0.05),
-    camRow('far', 'Zoom out limit', 1, 3, 0.05),
-    camRow('dist', 'Camera distance', 30, 260, 1),
-    camRow('end', 'End-on distance', 0, 100, 1),
-    camRow('lx', 'Look along', -42, 42, 0.1),
-    camRow('ly', 'Look at height', -26, 20, 0.1),
-    camRow('lz', 'Look at depth', -125, 20, 0.1),
-    camRow('slide', 'Depth moves to camera (m)', 0, 60, 0.1),
-    camRow('fov', 'Lens', 10, 70, 1),
-    camRow('fit', 'Fit width', 10, 90, 0.5),
-    camRow('narrow', 'Fit width, phone', 8, 60, 0.5),
+    own('People', 'ink-body', 'Ink', [0, 0.3, 0.002], INK.body.value, v => { INK.body.value = v; }),
+    own('People', 'ink-rim', 'Rim', [0, 0.6, 0.01], INK.rim.value, v => { INK.rim.value = v; }),
+    // The picture.
+    ...fxRows(GRADE_FX, LOOK, () => { tuneGrade(); draw(); }),
+    ...(filmRows(() => film, TOY, draw) as SettingRow[]),
+    camera('az', 'Bearing', [-180, 180, 1]),
+    camera('el', 'Pitch', [-5, 60, 0.5]),
+    camera('zoom', 'Zoom', [0.1, 2, 0.01]),
+    camera('dist', 'Distance (m)', [30, 260, 1]),
+    camera('fov', 'Lens (degrees)', [10, 70, 1]),
+    camera('lx', 'Look along', [-42, 42, 0.1]),
+    camera('ly', 'Look at height', [-26, 20, 0.1]),
+    camera('lz', 'Look at depth', [-125, 20, 0.1]),
+    // How it runs.
+    own('Cutaway', 'cut-time', 'Opens in (s)', [0.1, 3, 0.05], CUT.time, v => { CUT.time = v; }),
+    own('Cutaway', 'cut-angle', 'Opening angle', [0, 40, 1], CUT.angle, v => { CUT.angle = v; }),
+    ...TRAFFIC_ROWS.map(([k, label, min, max, step]) => own('Traffic sim', `traffic-${k}`, label, [min, max, step], TRAFFIC[k], v => { TRAFFIC[k] = v; })),
     ...tv.devRows(),
   ],
 } });

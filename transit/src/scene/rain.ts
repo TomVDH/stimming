@@ -4,6 +4,7 @@ import { AdditiveBlending, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderM
 import { PRECIPFIELD, pfMotion, pfRain } from '../../../shared/precipfield.js';
 import { renderer } from '../setup.ts';
 import { look } from '../view.ts';
+import { ROOF_GLSL } from './roofs.ts';
 import { camera, fill, scene } from './world.ts';
 
 // The most drops: over the block, then near.
@@ -22,6 +23,7 @@ export function makeRain(light: string, uniforms: Record<string, { value: unknow
     vertexShader: /* glsl */`
 ${PRECIPFIELD}
 ${light}
+${ROOF_GLSL}
 uniform vec3 uLoN, uVel, uSky;
 uniform vec2 uDrift, uGain, uFrame;
 uniform float uFall;
@@ -40,6 +42,7 @@ void main() {
   float spd = 0.85 + 0.3 * pfH1(id * 0.731 + 5.3);
   vec3 p = pfPlace(r, near ? uLoN : ${v3(LO)}, size, uDrift * spd, uFall * spd, vec3(0.0)), vel = vec3(uVel.x, -uKind.x, uVel.z) * spd;
   // A roof over the drop keeps it out.
+  if (roofed(p)) return;
   float t = 0.0;
   for (int i = 0; i < 9 && p.y + t < 11.0; i++) {
     float h = field(p + vec3(0.0, t, 0.0));

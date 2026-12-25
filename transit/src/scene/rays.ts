@@ -106,6 +106,6 @@ export function drawRays() {
   // Nothing on the block stands nearer to a high eye than this.
   const near = Math.max(0, camera.position.y - TOP) * pix < FINE;
   // The tables serve while the sun stands within 1.5 degrees of where they were made.
-  drawShade(scene, near && known && key.intensity > WEAK && table.dot(sunlight.uKey.value) > 0.9996);
+  drawShade(scene, near && known && uniforms.uLow.value < 1 && key.intensity > WEAK && table.dot(sunlight.uKey.value) > 0.9996);
   cars.draw(scene, camera, near);
 }

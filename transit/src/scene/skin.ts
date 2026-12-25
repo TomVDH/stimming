@@ -6,6 +6,7 @@ import { makeSurfacesGL } from '../../../shared/surfaces-gl.js';
 import { WATER } from '../../../shared/water.js';
 import { WET_GROUND } from '../../../shared/wetground.js';
 import { wetUniforms } from './puddle.ts';
+import { ROOF_GLSL } from './roofs.ts';
 import { FLOOR } from '../dims.ts';
 import { renderer } from '../setup.ts';
 
@@ -112,6 +113,7 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
 const RAIN = /* glsl */`
 ${WATER}
 ${WET_GROUND}
+${ROOF_GLSL}
 uniform vec4 uWet, uWetK;
 uniform vec3 uWetMore;
 uniform sampler2D uMirror2;
@@ -119,7 +121,7 @@ uniform mat4 uMirrorAt;
 // How far a point lies under the open sky: the big parts over it keep it dry.
 float openSky(vec3 p) {
   float t = 0.7;
-  if (p.y < -0.6) return 0.0;
+  if (p.y < -0.6 || roofed(p)) return 0.0;
   for (int i = 0; i < 9 && p.y + t < 11.0; i++) {
     float h = field(p + vec3(0.0, t, 0.0));
     if (h < 0.05) return 0.0;

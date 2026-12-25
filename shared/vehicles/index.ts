@@ -20,6 +20,7 @@ import type { BodyId, CarKind } from './sizes.js';
 import { BUS_SPRINGS, SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
 import { subCab, subMid } from './subway.js';
+import { makeBeams } from './beams.js';
 import { makeBoxes } from './trace.js';
 import type { MirrorArea } from './trace.js';
 import { shunter } from './shunter.js';
@@ -55,11 +56,12 @@ export interface Cars { length: number; wb: number; track: number; set: (m: Matr
  * mirror is where they drive, for a toy that traces their reflections and shadows (trace.ts). */
 export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...rest }: Omit<Place, 'boxes'> & { values?: Record<string, number>; mirror?: MirrorArea }) {
   const boxes = mirror ? makeBoxes(mirror) : null, place: Place = { ...rest, boxes };
-  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 } }, trace = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
+  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 } }, trace = { value: 0 }, beam = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
   /** Takes the values again after a change. */
   const tune = () => {
     for (const k of ['mirror', 'inside', 'lamps', 'glass', 'tint'] as const) look[k].value = values[k];
     trace.value = values.trace;
+    beam.value = values.beam ?? 0;
     for (const k of ['rate', 'damp', 'high'] as const) springs[k] = values[k];
     Object.assign(busSprings, { rate: values.busRate, damp: values.busDamp, high: values.busHigh });
   };
@@ -90,6 +92,8 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     boxes,
     /** The springs' feel, for stepSway(): a car's, then a bus's. */
     springs, busSprings,
+    /** Makes the light that count vehicles throw on the road ahead (beams.ts). */
+    beams: (count: number) => makeBeams(place, beam, count),
     /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. */
     body: (id: BodyId, count: number, { wire }: { wire?: number } = {}): Body => make(count, () => BODIES[id](wire)),
     /** Makes count cars of one kind. */

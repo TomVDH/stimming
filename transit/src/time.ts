@@ -12,6 +12,7 @@ import { conditions, stepWeather } from './weather.ts';
 import { lightFaces } from './scene/lamps.ts';
 import { dimSignals } from './scene/signals.ts';
 import { GLOW, tellSun, uniforms } from './scene/lit.ts';
+import { lowSun } from './scene/light.ts';
 import { relight } from './scene/probes.ts';
 import { followSun, sunRays } from './scene/rays.ts';
 import { busyPeople, dim } from './scene/people.ts';
@@ -44,6 +45,7 @@ export function apply(probes = true) {
   const low = (1 - soft(0.1, 0.44, dir.y)) * (1 - night);
   const warm = 1 + 1.3 * low;
   key.color.setRGB(keyColour[0] ** warm, keyColour[1] ** warm, keyColour[2] ** warm);
+  lowSun(1 - soft(0.26, 0.36, dir.y));
   key.intensity = LIGHT.key * keyLevel * (1 - (1 - NIGHT.moon) * night) * (1 + 1.3 * low);
   fill.intensity = LIGHT.fill * (1 - 0.4 * low);
   // The sky's fill follows the zenith. The dusk's band adds a little warmth, and the night keeps a trace of blue.

@@ -7,6 +7,7 @@ import { carsAt } from '../busy.ts';
 import { opensAt } from '../hour.ts';
 import { BUS, makeTraffic, SMALL } from '../traffic.ts';
 import { carsOf } from './cars.ts';
+import { uniforms } from './lit.ts';
 import { V } from './vehicles.ts';
 
 export const road = makeTraffic(7, carsAt(opensAt()));
@@ -64,11 +65,13 @@ export function busRiders(put: (k: number, x: number, y: number, z: number, dx: 
   }
 }
 
+// The road under the headlamps, at night.
+const beams = V.beams(road.all.length);
 const stand = () => m.set(line.c, 0, -line.s, line.x, 0, 1, 0, 0, line.s, 0, line.c, line.z, 0, 0, 0, 1);
 /** Puts each road vehicle where the traffic has it, dt seconds on. The brakes push a nose down on its springs, and a bend leans the body out. */
 export function placeRoad(dt = 0) {
   for (const { of, mid, axle, set, done } of CARS) {
-    for (const a of of) if (!a.out) { axis(a, mid, axle); set(a, stand(), line.bend, dt); }
+    for (const a of of) if (!a.out) { axis(a, mid, axle); set(a, stand(), line.bend, dt); beams.set(m, mid); }
     done();
   }
   for (const { put, of, mid, axle, size, sway, lean, lead } of moving) {
@@ -77,7 +80,9 @@ export function placeRoad(dt = 0) {
     if (dt > 0) stepSway(sway, size, dt, of.a, 0, of.v * of.v * line.bend, null, V.busSprings);
     if (lead) hangSway(lean, sway, axle, lead.sway, JOINT);
     put(stand());
+    if (!lead) beams.set(m, mid);
   }
   for (const b of BODIES) b.model.done();
+  beams.done(uniforms.uLampK.value);
 }
 placeRoad();

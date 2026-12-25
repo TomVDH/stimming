@@ -73,7 +73,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
-| Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Lens and Film: the shared modules' rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, traced reflections and their resolution, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
+| Dev (`?dev`) | The toy's own groups: Slow day, Night, Light, Surfaces, People, Camera, Cutaway. The shared modules' groups: Daytime (hour), Weather (storm), Wet ground, Probe GI, Vehicles, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -126,7 +126,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 96 | The page |
+| `index.html` | 97 | The page |
 | `src/main.ts` | 58 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -146,25 +146,26 @@ Local copies of shared code: none.
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
-| `src/scene/rain.ts` | 97 | The falling rain: a crowd over the block, and one near the point in view |
+| `src/scene/roofs.ts` | 17 | The bus shelters' roofs, for the rain and the wet ground |
+| `src/scene/rain.ts` | 100 | The falling rain: a crowd over the block, and one near the point in view |
 | `src/scene/puddle.ts` | 99 | The view from under the road that a wet street mirrors |
 | `src/busy.ts` | 18 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
-| `src/time.ts` | 118 | The hour: the sun, the sky's light, the lamps and the exposure |
+| `src/time.ts` | 120 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 51 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
 | `src/scene/shade.ts` | 108 | The shadows' edges, traced in a picture of half the size |
-| `src/scene/light.ts` | 86 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
-| `src/scene/lit.ts` | 31 | What the light's parts share: knobs, uniforms, the main light's place |
+| `src/scene/light.ts` | 91 | The light on every material, and the one switch for bounced light, traced shadows and reflections |
+| `src/scene/lit.ts` | 32 | What the light's parts share: knobs, uniforms, the main light's place |
 | `src/scene/solid.ts` | 47 | The block as a distance field, and the GLSL that walks through it |
 | `src/scene/soft.ts` | 115 | The lamps' light and the soft light, worked out once on a grid |
 | `src/scene/probes.ts` | 119 | The bounced light, from the shared Probe GI |
 | `src/scene/rays.ts` | 111 | The small pictures before the frame: puddle mirror, shadow edges, vehicle reflections |
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
 | `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
-| `src/scene/skin.ts` | 178 | The block's materials: one surface a tone, and the sky that they mirror |
+| `src/scene/skin.ts` | 180 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 213 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
 | `src/scene/stops.ts` | 39 | The square's bus stops: marks, shelters, poles |
@@ -173,14 +174,14 @@ Local copies of shared code: none.
 | `src/switches.ts` | 58 | The crossover and the siding: their ways, switches and signals (pure) |
 | `src/yard.ts` | 95 | Who holds the blades, and the shunter with the IC's third coach (pure) |
 | `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
-| `src/scene/traffic.ts` | 83 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
+| `src/scene/traffic.ts` | 88 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 167 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 70 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 114 | Bar spec |
+| `src/ui/bar.ts` | 100 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -193,7 +194,7 @@ Local copies of shared code: none.
 | Scene, cars | Screen | The materials of `shared/vehicles/car.ts`, dressed in `scene/vehicles.ts` | Eight instanced meshes a kind. Each copy carries its paint, its way and lean, and its brake lamps |
 | Scene, vehicles | Screen | The materials of `shared/vehicles/kit.ts`, dressed in `scene/vehicles.ts` | Two instanced meshes a model: the body, then the glass. Each vertex carries its paint, finish and lamp; each copy carries its doors and its direction |
 
-`light.ts` patches every lit material once more. The probes give its bounced light. A ray marches the field to the sun; the shadow's edge widens with the way from its caster.
+`light.ts` patches every lit material once more. The probes give its bounced light. A ray marches the field to the sun; the shadow's edge widens with the way from its caster. Under a low sun the field's cells of 0.6 m show as teeth, so there the shadow map casts for the big parts too (`uLow`, from 21 down to 15 degrees).
 
 The shadows that vehicles, thin parts and people cast on the block are traced too (Tom, 2026-12-24: "can we have all reyatraced pls"). Where a pixel is smaller than 5 cm, a wide look in the shadow map finds each edge, and nine rays go to the sun's disc there. The rays go out in a picture of half the frame's width and height (`shade.ts`): the block first draws how far each point is, then one flat pass traces, and the materials read the answer from points at the same distance (Tom, 2026-12-24: "the reflections are very very slow and glitchy on rtx"). A weak moon, or a sun behind rain clouds, gets no rays. They meet the triangles of the real models (`shared/vehicles/trace.ts`), and `folk.ts` meets the flat figures. Farther out, and on the vehicles themselves, the shadow map stays: rays there cost too much.
 
@@ -215,11 +216,11 @@ The slow day runs by itself (Tom, 2026-12-24: "Yes, run the day"): an hour takes
 
 When the viewer picks an hour, people fade in and out over a few seconds, as in a time lapse. Cars come and go at the edges, so the roads need a minute or more to follow. A full train brings more people than a quiet one, and a big crowd stands farther from the doors. More than about 80 cars block the ring, so the rush stops there. A phone shows half of the people. The full crowd costs 1.2 ms of script a step (Node, 2026-12-24) and no GPU time that a forced frame shows.
 
-The lamps' light is worked out once, at the start: a grid of 1.5 m holds how much light comes from the lamps and from where, with the shadows of the block's big parts. Each pixel reads it once, and the probes bounce it. One uniform (`uLampK`) turns it up at dusk. The headlamps glow but light no road yet.
+The lamps' light is worked out once, at the start: a grid of 1.5 m holds how much light comes from the lamps and from where, with the shadows of the block's big parts. Each pixel reads it once, and the probes bounce it. One uniform (`uLampK`) turns it up at dusk. At night the headlamps of cars and buses light the road ahead (`shared/vehicles/beams.ts`, Dev row "Headlamp beams").
 
 Rain comes from the shared weather state. Clouds hold the sun back, and the ground wets in seconds and dries more slowly. A point is dry when the distance field finds a big part over it, so the underpass and the hall stay dry; the drops use the same test. The bus shelters are too thin for the field, so rain falls through their roofs.
 
-A wet street mirrors a second view of the scene, drawn from under the road at half the size, with the rays off. A second small pass writes how far each thing stands from the water. `shared/wetground.ts` blurs the picture by the roughness and that distance, so a foot at the water stays sharp and a lamp far above it spreads (Tom, 2026-12-24: "pbr blur on the puddles too"). Dev row "Puddle roughness". Near lamps and headlamps are drawn brighter in that view than on the screen. While the eye is still, three quarters of the last picture stay, so a far lamp does not flash (Tom, 2026-12-24: "so so so much flashing -- esp at night"). The view is drawn only while the ground is wet, and rain costs 3 to 4 ms a frame at 1369 x 1021 (forced frames, 2026-12-24). In the open pane, Film holds its 30 frames a second at the first view, at night in the rain, with the rays on.
+A wet street mirrors a second view of the scene, drawn from under the road at half the size, with the rays off. A second small pass writes how far each thing stands from the water. `shared/wetground.ts` blurs the picture by the roughness and that distance, so a foot at the water stays sharp and a lamp far above it spreads (Tom, 2026-12-24: "pbr blur on the puddles too"). Dev row "Puddle roughness". No rain falls under the bus shelters, and the ground there stays dry. Near lamps and headlamps are drawn brighter in that view than on the screen. While the eye is still, three quarters of the last picture stay, so a far lamp does not flash (Tom, 2026-12-24: "so so so much flashing -- esp at night"). The view is drawn only while the ground is wet, and rain costs 3 to 4 ms a frame at 1369 x 1021 (forced frames, 2026-12-24). In the open pane, Film holds its 30 frames a second at the first view, at night in the rain, with the rays on.
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 

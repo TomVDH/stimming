@@ -20,8 +20,13 @@ export function setFull(on: boolean) {
   wanted = on;
   if (built && !on && !softReady()) return;
   uniforms.uFull.value = on ? 1 : 0;
-  mapBig(!on);
+  mapBig(!on || uniforms.uLow.value > 0);
   soften();
+}
+/** Tells how low the sun stands: 0 is high, 1 is low. */
+export function lowSun(k: number) {
+  uniforms.uLow.value = k;
+  mapBig(!uniforms.uFull.value || k > 0);
 }
 let solid: ReturnType<typeof solids>;
 async function build() {
@@ -52,9 +57,9 @@ else if (uFull > 0.5) {
   vec3 giL = inverseTransformDirection(directLight.direction, viewMatrix), giO = giP + giN * 0.015, giC = directLight.color;
   directLight.color = vec3(1.0);
 ${shiny ? '' : `  // The two ways mix pixel by pixel where they meet.
-  bool rays = uShadeAt.x > 0.5 && giNear > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  bool rays = uShadeAt.x > 0.5 && giNear * (1.0 - uLow) > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 `}  ${shiny ? all : all.replace('directionalLightShadow.shadowRadius', `(rays ? ${f(EDGE)} : directionalLightShadow.shadowRadius)`)}
-  float edge = directLight.color.g, sun = edge > 0.001 ? fieldSun(giP, giN, giL, uSunWide) : 0.0;
+  float edge = directLight.color.g, sun = edge > 0.001 ? uLow < 1.0 ? mix(fieldSun(giP, giN, giL, uSunWide), 1.0, uLow) : 1.0 : 0.0;
 ${shiny ? '  sun *= edge;' : `  // A wide look in the map finds each edge. The small picture holds the rays that went out there.
   if (rays && sun > 0.0 && edge > 0.0 && edge < 0.999) edge = shadeAt(giFar, edge);
   sun *= edge;`}
@@ -75,7 +80,7 @@ irradiance = (uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
         Object.assign(s.uniforms, uniforms, shadeUniforms, { uReach }, shiny ? { ...mirror, uTrace: V.trace } : null);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${SOFT_GLSL}uniform float uSunWide, uFull;\n${probeGlsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${SOFT_GLSL}uniform float uSunWide, uFull, uLow;\n${probeGlsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
         if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
       };
       m.customProgramCacheKey = () => `${name}|glow`;

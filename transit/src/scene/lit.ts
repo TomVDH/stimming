@@ -13,8 +13,9 @@ export const f = (v: number) => v.toFixed(4), v3 = (v: ArrayLike<number>) => `ve
 export type Uniforms = Record<string, { value: unknown }>;
 /** The uniforms that every lit material shares.
  * uFull is 1 with GI, ray tracing and reflections, and 0 for the soft light and the shadow map alone.
+ * uLow is 1 for a low sun: there the shadow map takes over from the field, whose cells are too coarse for long shadows.
  * uLampK is the lamps' light. uPix is a pixel's size in metres at one metre from the eye. */
-export const uniforms = { uFull: { value: 1 }, uPix: { value: 0 }, uLampK: { value: 0 }, uSunWide: { value: GLOW.sun }, uField: { value: null as unknown }, uSoft: { value: null as unknown }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() } };
+export const uniforms = { uFull: { value: 1 }, uPix: { value: 0 }, uLampK: { value: 0 }, uLow: { value: 0 }, uSunWide: { value: GLOW.sun }, uField: { value: null as unknown }, uSoft: { value: null as unknown }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() } };
 /** The sun or the moon, for the rays: the way to it, and its light. */
 export const sunlight = { uKey: { value: new Vector3() }, uKeyC: { value: new Vector3() } };
 /** Takes the main light as it stands. */
