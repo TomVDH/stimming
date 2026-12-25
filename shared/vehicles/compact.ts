@@ -199,9 +199,12 @@ export function compactBody(): [Coat, BufferGeometry][] {
   // The lower corners of the front bumper draw in, as in the maker's front drawing. These rows carry the curve.
   slice([0.25, 0.275, 0.3, 0.325, 0.35, 0.385, 0.42], v => [v.p[1], v.p[0]], t => t.g === 0 && t.v.every(v => v.p[0] > 1.5 && v.p[1] < 0.5 && v.p[2] > 0.3), 1.6, 2.3);
   const tuck = (p: P) => (p[0] > 1.59 && p[1] < 0.43 && p[2] > 0.42 ? 0.058 * Math.min(1.15, (0.43 - p[1]) / 0.185) ** 2.1 * step(0.44, 0.74, p[2]) * step(1.59, 1.65, p[0]) : 0);
+  // The lamps stand back from the bumper at the corners, and lean in towards the fender, as in the photos.
+  slice([0.572, 0.579, 0.586, 0.594, 0.62, 0.65, 0.68, 0.71, 0.75, 0.8], v => [v.p[1], v.p[0]], t => t.g === 0 && t.v.every(v => v.p[0] > 1.4 && v.p[1] > 0.5 && v.p[1] < 0.9 && v.p[2] > 0.36), 1.5, 2.3);
+  const lampBack = (p: P) => (p[0] > 1.5 && p[1] > 0.57 && p[2] > 0.42 ? (0.009 * step(0.574, 0.592, p[1]) + 0.021 * step(0.585, 0.7, p[1])) * (1 - step(0.7, 0.86, p[1])) * step(0.42, 0.7, p[2]) * step(1.5, 1.72, p[0]) : 0);
   /** How far the skin stands in at a place. */
   const inset = (p: P, out: P) => {
-    let d = tuck(p);
+    let d = tuck(p) + lampBack(p);
     if (p[0] > 1.74 && p[1] > 0.55) d -= 0.0085 * (1 - step(-0.04, 0.012, p[2] - panelEdge(p[1]))) * step(0.556, 0.566, p[1]) * step(1.76, 2.02, p[0]);
     if (p[1] < 0.5 && (p[0] > 1.7 || p[0] < -1.68)) { const s = unroll(p)[0], x = wallLine(s), back = x < 0, o = back ? -x - 1.72 : x - 1.74, h = p[1] - lipOf(s); if (o > 0) d += (back ? 0.013 * step(0, 0.2, o) : 0.008 * step(0, 0.2, o)) * (back ? 1 : 1 - step(0.55, 0.85, out[0])) * step(-0.004, 0.009, h) * (1 - step(0.009, (back ? 0.062 : 0.045) * step(0, 0.16, o) + 0.004, h)); }
     for (const a of [ARCH.x, -ARCH.x]) { const q = Math.hypot(p[0] - a, p[1] - ARCH.y); if (q < 0.6) d -= step(0.6, 0.95, out[2]) * 0.011 * Math.exp(-(((q - 0.365) / 0.05) ** 2)) * step(0.3, 0.45, p[1]); }
@@ -209,7 +212,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   };
   const moved = new Map<V, V>(), press = (v: V): V => {
     if (moved.has(v)) return moved.get(v)!;
-    const near = v.p[0] > 1.74 && v.p[1] > 0.548 && v.p[2] < 0.42 || v.p[1] < 0.52 && (v.p[0] > 1.59 || v.p[0] < -1.68) || Math.abs(Math.abs(v.p[0]) - ARCH.x) < 0.6 && v.p[1] < 0.9;
+    const near = v.p[0] > 1.5 && v.p[1] > 0.548 && v.p[1] < 0.88 || v.p[1] < 0.52 && (v.p[0] > 1.59 || v.p[0] < -1.68) || Math.abs(Math.abs(v.p[0]) - ARCH.x) < 0.6 && v.p[1] < 0.9;
     let w = v;
     if (near) { const a = unit(cross(v.n, [0, 1, 0])), b = cross(a, v.n), e = 0.0015, slope = (t: P) => (inset(add(v.p, t, e), v.n) - inset(add(v.p, t, -e), v.n)) / 2 / e; w = { ...v, p: add(v.p, v.n, -inset(v.p, v.n)), n: unit(add(add(v.n, a, slope(a)), b, slope(b))) }; }
     moved.set(v, w);
@@ -445,7 +448,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
   gap('side', trace([[-0.283, 0.918], [-0.262, 0.78], [-0.246, 0.62], [-0.246, 0.4], [-0.26, 0.271]], 5), DOOR);
   gap('side', trace([[-1.212, 0.934], [-1.235, 0.83], [-1.235, 0.74], [-1.21, 0.685], [-1.1, 0.632], [-0.975, 0.51], [-0.93, 0.38], [-0.925, 0.27]], 5), DOOR);
   const seamAt = (points: P[]) => points.map(([x, y]) => [sOf(x), y]);
-  gap('wall', trace(seamAt([[1.7, 0.586], [1.6, 0.59], [1.51, 0.598]]), 3), DOOR, { w: 0.0046 });
+  gap('wall', trace(seamAt([[1.729, 0.5835], [1.7, 0.585], [1.6, 0.59], [1.51, 0.598]]), 3), DOOR, { w: 0.0046 });
   gap('wall', [...trace(seamAt([[-1.5, 0.617], [-1.56, 0.632], [-1.8, 0.634], [-2.02, 0.636]]), 3), [fromRear(0.6, 0.64), 0.638], [TOTAL - 0.0003, 0.64]], t => t.v[0].p[0] < -1.4, { w: 0.0046 });
   // The painted panel of the grille meets the bumper in a seam that turns up to each lamp.
   const panelSeam = trace([[0.0003, 0.5585], [fromFront(0.1, 0.5587), 0.5587], [fromFront(0.2, 0.5595), 0.5595], [fromFront(0.275, 0.5615), 0.5615], [fromFront(0.306, 0.565), 0.565], [fromFront(0.324, 0.5705), 0.5705], [fromFront(0.333, 0.578), 0.578]], 4);
@@ -461,10 +464,10 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const bootOf = (p: P) => onPage('boot', p), up = [[0.57, 0.656], [0.577, 0.708]].map(([z, y]) => on('rear', z, y)!.p), over2 = [...[[0.606, 0.9265], [0.6095, 0.95], [0.613, 0.975]].map(([z, y]) => on('rear', z, y)!.p), ...[[-2.083, 0.62], [-2.02, 0.628], [-1.95, 0.6365], [-1.82, 0.652], [-1.72, 0.667]].map(([x, z]) => on('top', x, z)!.p)];
   gap('boot', up.map(bootOf), REAR, { fade: [0.03, 0] }); gap('boot', trace(over2.map(bootOf), 4), t => t.v[0].p[0] < -1.5, { fade: [0, 0.2] });
   // The sunroof: a glass panel in the front half of the roof, tilted up at its rear edge.
-  const ROOF = trace([[-0.062, 0], [-0.066, 0.17], [-0.077, 0.3], [-0.093, 0.352], [-0.13, 0.376], [-0.2, 0.381], [-0.38, 0.381], [-0.452, 0.374], [-0.482, 0.345], [-0.489, 0.28], [-0.491, 0.14], [-0.491, 0]], 4), roofAt = (px: number, z: number, up = 0) => { const h = on('top', px, Math.abs(z))!; return [px, h.p[1] + up, z]; };
-  cut([[-0.062, -0.03], ...ROOF.map(([a, b]) => [a, b]), [-0.491, -0.03]], flatOn('top'), t => t.v.every(v => v.p[1] > 1.2), null);
-  const pane7 = [...ROOF, ...ROOF.slice(1, -1).reverse().map(([a, b]) => [a, -b])], middle7 = [-0.277, 0], shrink = (by: number) => pane7.map(([a, b]) => { const l = Math.hypot(a - middle7[0], b); return [middle7[0] + (a - middle7[0]) * (1 - by / l), b * (1 - by / l)]; });
-  const UP: P = [0, 1, 0], lift = (px: number) => 0.0375 * Math.max(0, (-0.066 - px) / 0.425), panel = shrink(0.0055), away = (l: number[][]) => (i: number) => [l[i][0] - middle7[0], 0, l[i][1]];
+  const ROOF = trace([[0.008, 0], [0.004, 0.17], [-0.007, 0.3], [-0.023, 0.352], [-0.06, 0.376], [-0.13, 0.381], [-0.31, 0.381], [-0.382, 0.374], [-0.412, 0.345], [-0.419, 0.28], [-0.421, 0.14], [-0.421, 0]], 4), roofAt = (px: number, z: number, up = 0) => { const h = on('top', px, Math.abs(z))!; return [px, h.p[1] + up, z]; };
+  cut([[ROOF[0][0], -0.03], ...ROOF.map(([a, b]) => [a, b]), [ROOF[ROOF.length - 1][0], -0.03]], flatOn('top'), t => t.v.every(v => v.p[1] > 1.2), null);
+  const pane7 = [...ROOF, ...ROOF.slice(1, -1).reverse().map(([a, b]) => [a, -b])], middle7 = [-0.207, 0], shrink = (by: number) => pane7.map(([a, b]) => { const l = Math.hypot(a - middle7[0], b); return [middle7[0] + (a - middle7[0]) * (1 - by / l), b * (1 - by / l)]; });
+  const UP: P = [0, 1, 0], lift = (px: number) => 0.0375 * Math.max(0, (0.004 - px) / 0.425), panel = shrink(0.0055), away = (l: number[][]) => (i: number) => [l[i][0] - middle7[0], 0, l[i][1]];
   whole7(() => {
     // A black gutter lies in the hole.
     extra.push(...sheet(pane7.map(([a, b], i) => [roofAt(a, b), roofAt(a, b, -0.004), [...roofAt(panel[i][0], panel[i][1], -0.028)]]), 'dark', i => away(pane7)(i).map(v => -v), { shut: true, g: 7 }));
@@ -474,17 +477,6 @@ export function compactBody(): [Coat, BufferGeometry][] {
     for (const t of plate(top.map(([a, b]) => [a * 1000, b * 1000]), [45, 45], (u, v) => roofAt(u / 1000, v / 1000, 0.0012 + lift(u / 1000)), 'frit', UP)) extra.push({ ...t, g: 7 });
     extra.push(...sheet(top.map((q, i) => [roofAt(q[0], q[1], 0.0012 + lift(q[0])), roofAt(panel[i][0], panel[i][1], -0.0006 + lift(q[0])), roofAt(panel[i][0], panel[i][1], -0.012 + lift(q[0])), roofAt(q[0] * 0.97 + middle7[0] * 0.03, q[1] * 0.97, -0.014 + lift(q[0]))]), 'dark', away(panel), { shut: true, g: 7 }));
     for (const t of plate(top.map(([a, b]) => [a * 1000, b * 1000]), [90, 90], (u, v) => roofAt(u / 1000, v / 1000, -0.0125 + lift(u / 1000)), 'dark', [0, -1, 0])) extra.push({ ...t, g: 7 });
-    // A smoked wind deflector wraps round the front of it. All three of its sides slope in, and its ends taper off along the roof.
-    const half = trace([[0.107, 0], [0.105, 0.13], [0.097, 0.24], [0.079, 0.32], [0.045, 0.378], [-0.005, 0.411], [-0.07, 0.425], [-0.15, 0.43], [-0.22, 0.431], [-0.272, 0.431]], 6), foot = [...[...half].reverse().map(([a, b]) => [a, -b]), ...half.slice(1)], K = foot.length - 1;
-    const way = foot.map((_, i) => { const a = foot[Math.max(0, i - 1)], b = foot[Math.min(K, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
-    // The top edge is one arch from the side: it climbs from the front, is highest behind the corner and comes down to the roof.
-    const high = (i: number) => { const [px, z] = foot[i], crown = roofAt(px, 0)[1] - roofAt(px, z)[1]; return (0.034 + 0.012 * step(0.1, -0.07, px) + 0.6 * crown) * Math.sqrt(Math.max(0, 1 - (Math.max(0, -0.06 - px) / 0.213) ** 2)); };
-    // The section bulges a little: steep at the foot, flatter at the top.
-    const rows = (off: number) => foot.map((q, i) => [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => { const h = high(i), back2 = h * 1.15 * t ** 1.35 + off; return roofAt(q[0] + way[i][0] * back2, q[1] + way[i][1] * back2, 0.0012 + h * t); }));
-    const outer = rows(0), inner = rows(0.003), out3 = (i: number) => [-way[i][0], 0.8, -way[i][1]];
-    extra.push(...sheet(outer, 'smoke', out3, { g: 7 }), ...sheet(inner, 'smoke', i => out3(i).map(v => -v), { g: 7 }), ...sheet(outer.map((r, i) => [r[5], inner[i][5]]), 'dark', UP, { g: 7 }));
-    // Its foot sits in a thin rubber strip.
-    ribbon('top', half.map(([a, b]) => [a, b]), 0.008, 'dark', { off: 0.001 });
   });
   // The gutters of the roof.
   ribbon('top', trace([[0.137, 0.484], [0.09, 0.481], [0, 0.465], [-0.13, 0.45], [-0.3, 0.441], [-0.7, 0.44], [-0.88, 0.436], [-1.048, 0.432]], 6), 0.0085, 'dark');
@@ -539,9 +531,17 @@ export function compactBody(): [Coat, BufferGeometry][] {
   // The driver sits on the left. The wipers rest to one side. So these parts have no mirror image.
   const wheelAt = (g: BufferGeometry) => solid(g.rotateY(Math.PI / 2).rotateZ(0.4).translate(0.37, 0.935, -0.36), 'dark', true);
   const single: Tri[] = [...wheelAt(new TorusGeometry(0.182, 0.0145, 12, 48)), ...wheelAt(new CylinderGeometry(0.055, 0.065, 0.045, 24).rotateX(Math.PI / 2)), ...wheelAt(new BoxGeometry(0.35, 0.034, 0.016)), ...wheelAt(new BoxGeometry(0.03, 0.16, 0.014).translate(0, -0.09, 0)), ...solid(new BoxGeometry(0.02, 0.055, 0.23).rotateZ(-0.2).translate(0.115, 1.245, 0), 'dark', true), ...solid(new BoxGeometry(0.002, 0.045, 0.215).rotateZ(-0.2).translate(0.104, 1.243, 0), 'chrome', true)];
-  // The end of the exhaust: a tube with a dark inside.
-  const pipe = [[0.024, -2.0], [0.024, -2.212], [0.0225, -2.215], [0.0205, -2.212], [0.0205, -2.1]], tubeOf = (l: number[][], m: Coat, s: number) => single.push(...sheet(Array.from({ length: 28 }, (_, i) => l.map(([r, x]) => [x, 0.25 + r * Math.sin(i / 14 * Math.PI), 0.386 + r * Math.cos(i / 14 * Math.PI)])), m, i => [0, s * Math.sin(i / 14 * Math.PI), s * Math.cos(i / 14 * Math.PI)], { shut: true, g: 7 }));
-  tubeOf(pipe.slice(0, 3), 'steel', 1); tubeOf(pipe.slice(2), 'dark', -1);
+  // The exhaust: a flat oval box across the car, and a thin pipe that ends under a notch of the bumper.
+  const OLD = 0x4a4642, PIPE = 0x65605a, tubePath = trace([[-1.8, 0.27, 0.3], [-1.85, 0.268, 0.365], [-1.93, 0.262, 0.388], [-2.05, 0.256, 0.39], [-2.17, 0.254, 0.39], [-2.268, 0.254, 0.39]], 4);
+  const hoop = (c: P, way3: P, r: number) => { const a = unit(cross(way3, [0, 1, 0])), b = cross(a, way3); return Array.from({ length: 24 }, (_, k) => { const t = k / 12 * Math.PI; return add(add(c, a, r * Math.cos(t)), b, r * Math.sin(t)); }); };
+  const rings3 = tubePath.map((c, k) => hoop(c, unit(add(tubePath[Math.min(tubePath.length - 1, k + 1)], tubePath[Math.max(0, k - 1)], -1)), 0.0215)), last3 = tubePath[tubePath.length - 1], BACK3: P = [-1, 0, 0];
+  const around3 = (list: number[][][], m: Coat, toward: (k: number, h: number) => P) => single.push(...sheet(Array.from({ length: 24 }, (_, k) => list.map(l => l[k])), m, toward, { shut: true, g: 7 }));
+  around3(rings3, PIPE, (k, h) => add(rings3[h][k], tubePath[h], -1));
+  // The rim of the pipe is round, and its inside is black with soot.
+  around3([[0, 0.0215], [0.002, 0.0208], [0.0026, 0.0197], [0.002, 0.0188], [0, 0.0184]].map(([x, r]) => hoop(add(last3, BACK3, x), BACK3, r)), 'steel', () => BACK3);
+  around3([[0, 0.0184], [-0.09, 0.0184], [-0.09, 0.0002]].map(([x, r]) => hoop(add(last3, BACK3, x), BACK3, r)), 'dark', (k, h) => (h ? BACK3 : add(last3, hoop(last3, BACK3, 1)[k], -1)));
+  const box3 = [[-0.262, 0.02], [-0.258, 0.75], [-0.246, 0.93], [-0.225, 1], [0.225, 1], [0.246, 0.93], [0.258, 0.75], [0.262, 0.02]].map(([z, k]) => Array.from({ length: 24 }, (_, h) => { const t = h / 12 * Math.PI; return [-1.76 + 0.115 * k * Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.75, 0.278 + 0.062 * k * Math.sin(t), 0.06 + z]; }));
+  around3(box3, OLD, (k, h) => [Math.cos(k / 12 * Math.PI), Math.sin(k / 12 * Math.PI), h < 2 ? -1 : h > 5 ? 1 : 0]);
   const half = tris;
   // A wiper: a blade on the glass, and an arm that holds its middle.
   const wiper = (a: P, b: P, foot: P) => {
@@ -560,6 +560,12 @@ export function compactBody(): [Coat, BufferGeometry][] {
 
   // The mirror image, then one geometry for each coat.
   const flip = (t: Tri): Tri => ({ ...t, v: [2, 1, 0].map(k => { const { p, n, u } = t.v[k]; return { p: [p[0], p[1], -p[2]], n: [n[0], n[1], -n[2]], u }; }) as [V, V, V] });
-  const right = [...tris, ...extra.filter(t => t.g !== 7)], all = [...right, ...right.map(flip), ...extra.filter(t => t.g === 7), ...single, ...flap.map(flip)];
-  return pack(all);
+  // A round notch in the edge of the rear bumper clears the pipe. It is on the right only, so it goes in after the mirror image.
+  skin = bare;
+  const notch = Array.from({ length: 17 }, (_, k) => { const t = k / 16 * Math.PI; return [0.39 + 0.043 * Math.cos(t), 0.286 + 0.036 * Math.sin(t)]; }), brim = notch.flatMap(([z, y]) => on('rear', z, y) ?? []);
+  single.push(...sheet(brim.map(q => [q.p, add(q.p, [0.004, 0, 0]), add(q.p, [0.03, 0, 0])]), 'dark', k => [0, 0.27 - brim[k].p[1], 0.39 - brim[k].p[2]], { g: 7 }));
+  const right = [...tris, ...extra.filter(t => t.g !== 7)];
+  tris = [...right, ...right.map(flip)];
+  cut([[0.347, 0.1], [0.433, 0.1], ...notch], zy, t => t.m === 'paint' && t.v.every(v => v.p[0] < -2.02 && v.p[1] < 0.42 && v.p[2] > 0.2), null);
+  return pack([...tris, ...extra.filter(t => t.g === 7), ...single, ...flap.map(flip)]);
 }
