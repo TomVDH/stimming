@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T19:45:15Z
+updated_at: 2026-12-25T20:21:38Z
 parent: stimming-9y5h
 ---
 
@@ -106,7 +106,9 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Window seals (Tom, 2026-12-25: "check the window seals and placement"): the windscreen's black border is 78 mm at the foot with one round corner, both end panes run on under their rubber, and each side window has a closed rubber bead. A black strip closes the light gap between the doors. No open edge at any level
 - [x] The rear window's heating lines run level: each keeps one height within 0.1 mm (Tom, 2026-12-25: "horizontal heating lines")
 - [x] The four door windows go down in the viewer, each on its own circle inside the door: a button for all, one per door in Controls, and V while driving. Tom's look is open
-- [ ] The rest in Blender: cabin, door handle openings
+- [x] The cabin in Blender, measured on the photos: a pale dash with one broad hump, dials, a dark middle stack, cream seats with bolsters and an oval hole in the headrest, a rear bench, door panels with a sweeping armrest, console, handbrake, three pedals, carpet, shelf with the third brake light, belts, mirror and visors. The dials, stack, pedals, console and the lower half are partly guesses, since no photo shows them well. In the viewer the gear lever and the steering wheel move. 46,176, 12,772 or 4,000 triangles, by level. No open edge at any level. On the test page, Tom's look is open
+- [ ] The rest in Blender: door handle openings
+- [ ] The full car has 440,866 triangles on the test page, far over the budget of 155,000
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
