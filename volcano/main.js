@@ -122,7 +122,7 @@ const ui = initPage({ id: ID, bar: {
   settings: [{ id: 'tod', label: 'Time of day', type: 'slider', min: 0, max: 24, step: 0.01, value: OPEN, onInput: v => setHour(v) }],
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); flow.clear(); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
+  reset: () => { clear(W); flow.clear(); plume?.clear(); village?.reset(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
     ...fxRows(ASH_FX, ASH, setSmoke),
@@ -153,7 +153,7 @@ const kit = audioKit({ sleepMs: 1500 });
 const snd = volcanoSound(kit);
 
 /* ---------- three ---------- */
-let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null, rings = null, rain = null;
+let renderer = null, composer = null, bloom = null, grade = null, S = null, camera = null, clouds = null, plume = null, rings = null, village = null, rain = null;
 let cssW = 1, cssH = 1;
 const cam = { pos: new THREE.Vector3(), aim: new THREE.Vector3(), dist: 1150 };
 const D = detail({ maxDpr: 1.5, budget: 2.4e6, steps: 3, settle: 2, onChange: () => resize(true) });
@@ -209,7 +209,8 @@ async function setup() {
   grade = new ShaderPass(GRADE);
   composer.addPass(grade);
   composer.addPass(new OutputPass());
-  S.scene.add(makeVillage(S.U, HAZE));
+  village = makeVillage(S.U, HAZE);
+  S.scene.add(village.mesh);
   plume = makePlume(renderer);
   rings = makeRings(plume.ex.shock);
   Object.assign(grade.uniforms, plume.ex.shock);
@@ -412,6 +413,7 @@ function step(dt) {
   const amb = frozen ? 0 : timeK;
   const sdt = live ? dt : dt * (frozen ? 0 : timeK);
   if (sdt > 0) stepWorld(W, sdt, { ambient: amb });
+  village?.step(sdt, W.rings, frozen);
   if (sdt > 0 || flow.moving) flow.step(sdt || dt);
   W.fill = flow.fill;
   // Rings reach the camera: the boom lands and the frame shakes.

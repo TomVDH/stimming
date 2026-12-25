@@ -33,7 +33,7 @@ Idea 365, group C: a volcano erupts. Bean `stimming-4wnw`. Plan: [volcano.md](..
 - A Vulcanian blast that opens into a short fountain: bombs on trails, an ash column, lightning, rings of pressed air, mist and dust.
 - The ash column is a GPU fluid with Fire's smoke and flame shading. The vent feeds it for up to 4 min after a full hold. Its gas runs at a third of real time (Tom, 2026-12-25), so it climbs at about the pace of filmed clouds: some 0.9 km in 10 s and 1.8 km in 45 s after a full hold. The wind keeps its true speed. As Weather rises, it cools and breaks the jet, so the ash stands lower and streams off to the left: some 1.9 km high in calm air and 0.9 km in a full storm (Tom, 2026-12-25: 'Stronger wind effect'). The Dev sheet has Ash pace and Wind on the ash (`ASH_FX` in `plume.js`).
 - Hold on past full pressure and the mountain strains, for 9.5 s more: the picture shakes in slow waves, red cracks open round the crater, the clouds turn red and the village lamps sink and come back. At 12 s it blows by itself. This overpressure gives a bigger blast, a bigger head of ash and stronger rings. The cracks and the red light heal in about half a minute. Reduced motion keeps the picture and the lamps still.
-- A big blast reaches you in rings, all on one clock at the speed of sound (Tom, 2026-12-25): a clear shell that bends the view, a white ring of mist at the summit cloud, a dust ring down the slopes to 14 s, and a gap with rings behind it that runs out through the clouds. At 25 s the front reaches the village: the boom lands and the picture shakes. At 48 s the clouds have closed. A click makes no rings, and reduced motion has none. Only the toy's own clouds open; the shared deck does not. The Dev sheet has a Rings group (`RINGS_FX` in `rings.js`). Design: [volcano-hands.md](../plans/volcano-hands.md).
+- A big blast reaches you in rings, all on one clock at the speed of sound (Tom, 2026-12-25): a clear shell that bends the view, a white ring of mist at the summit cloud, a dust ring down the slopes to 14 s, and a gap with rings behind it that runs out through the clouds. At 25 s the front reaches the village: the boom lands and the picture shakes. After a long hold it also puts the village lamps out, far rows first; they come back one house at a time from 45 s on. After a plain full hold the lamps only dip. At 48 s the clouds have closed. A click makes no rings, and reduced motion has none. Only the toy's own clouds open; the shared deck does not. The Dev sheet has a Rings group (`RINGS_FX` in `rings.js`). Design: [volcano-hands.md](../plans/volcano-hands.md).
 - Wide stage: the vent sits right of centre. Tall stage: the lens widens.
 
 ## Controls
@@ -80,6 +80,7 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 | `umbrella.js` | The ash that reaches the deck: a flat map that spreads, drifts and turns into cloud; `clouds.js` reads it |
 | `plume.js` | The ash column on the shared Explosion (`shared/explosion.ts`), with the bolts' light and the umbrella's mask; its slow clock (`ASH_FX`) and the heaves at the vent (`ashJet()`) (`stimming-fj4s`) |
 | `village.js` | The village houses, one instanced mesh |
+| `lamps.js` | Each house's lamps: when the shock puts them out and when they come back (`stimming-57e7`) |
 | `sound.js` | Web Audio |
 
 ## QA
