@@ -951,7 +951,7 @@ for s in D['city']:
         if d > w:
             w, d, turn = d, w, turn + math.pi / 2
         col = tuple(c * R.uniform(0.8, 1.2) for c in R.choice(WALLS + STUCCO)[1])
-        co, si, up, roof = math.cos(turn), math.sin(turn), d * R.uniform(0.22, 0.44), ROOF_OF[R.choice(ROOFS)]
+        co, si, up, roof = math.cos(turn), math.sin(turn), s.get('up') or d * R.uniform(0.22, 0.44), ROOF_OF[R.choice(ROOFS)]
         q = lambda a, b, z: (x + a * co - b * si, y + a * si + b * co, z)
         lo, top, a, b = base - 3, base + h, w / 2, d / 2
         for k in (-1, 1):
