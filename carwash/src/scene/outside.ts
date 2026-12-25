@@ -39,7 +39,7 @@ vec3 skyCol(vec3 D) {
   }
   // The far towns glow low on one side.
   float az = atan(D.x, D.z);
-  c += vec3(0.016, 0.0085, 0.0045) * exp(-up * 20.0) * exp(-pow((az - 0.25) * 2.0, 2.0)) * (1.0 - uDay);
+  c += vec3(0.06, 0.032, 0.016) * exp(-up * 14.0) * exp(-pow((az - 0.7) * 3.0, 2.0)) * (1.0 - uDay);
   // Strange: four lights hang still over the hills; one slowly fades and returns.
   if (uWorld.z > 0.0) {
     for (int i = 0; i < 4; i++) {
