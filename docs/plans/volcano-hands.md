@@ -66,9 +66,9 @@ One step at a time; Tom judges each one.
 1. **The rings:** shell, dust, mist and the gap in the clouds. Until step 2, a full hold makes them at full strength.
 2. **The long hold:** overpressure, cracks, red clouds.
 3. **The dark village.**
-4. **Dread.**
+4. **Dread.** It is also step 1 of [volcano-krakatoa.md](volcano-krakatoa.md).
 5. **Drag up and sideways.**
-6. **Drag down:** test, short design, then build.
+6. **Drag down:** test, short design, then build. The falling ash is step 5 of the Krakatoa design.
 
 ## Calls made here, for Tom to correct
 

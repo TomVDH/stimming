@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T11:01:35Z
-updated_at: 2026-12-25T11:11:52Z
+updated_at: 2026-12-25T11:13:18Z
 parent: stimming-xexs
 ---
 
@@ -33,3 +33,5 @@ Tom, on the first idea: 'wasnt krakatoa more massive? -- like insnae? insnae bil
 Cost of the cloud pass at 756 x 564, lower quartile: 4.7 ms at rest, 5.3 at 18 s, 9.7 at 60 s.
 
 Rough or missing: the front half does not fall, the crack's walls are plain, bombs and lava still know the old ground, no ash cloud runs down, and small blasts look coarse in the giant box. Its fire sheets are one-off code; the real thing needs shared modules.
+
+Tom, 2026-12-25: 'Yes, design it'. Design: docs/plans/volcano-krakatoa.md. Open in it: whether the ash cloud swallows the village.
