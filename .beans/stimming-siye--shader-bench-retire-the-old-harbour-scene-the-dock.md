@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-25T02:39:15Z
-updated_at: 2026-12-25T05:11:11Z
+updated_at: 2026-12-25T06:05:06Z
 parent: stimming-sluc
 ---
 
@@ -23,3 +23,5 @@ Where it still stands (grep, 2026-12-24):
 - [ ] Check first: does any toy load the dockyard files
 
 2026-12-24: the Dockyard pick is off the Daytime card. It stays on Bokeh, Grade, Film, Glow and the cards made by withScene, and as the onAlbedo fallback.
+
+2026-12-24: the Dockyard pick is off World precipitation. withScene({ dock: false }) is the switch for the other five cards.

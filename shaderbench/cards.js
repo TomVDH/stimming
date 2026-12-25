@@ -233,20 +233,22 @@ const DOCK_DUSK = 18.2;
 /** Smoke opens at civil dusk: the plume stands out from the sky. */
 const SMOKE_HOUR = 18.4;
 // alone marks a card whose file also draws the other scenes.
-const withScene = (card, { load, hour, own, tip, first = false, alone = false }) => {
+// dock: false leaves the retired harbour out; the card's own scene is the fallback.
+const withScene = (card, { load, hour, own, tip, first = false, alone = false, dock = true }) => {
   const mine = card.knobs.some(k => k[0] === 'hour'), shot = [['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0]];
   return {
     ...card, ...onAlbedo('scene'), load, ...(!alone && { loadFor: v => v.scene === ON_ALBEDO }),
-    fallback: { scene: ON_DOCK, hour: DOCK_DUSK }, needs: 'WebGL2',
+    ...(dock ? { fallback: { scene: ON_DOCK, hour: DOCK_DUSK } } : { fallback: { scene: ON_CHART }, fallbackName: own }), needs: 'WebGL2',
     ...(first && { scene: own }),
     lab: ['scene', ...(mine ? [] : ['hour']), 'view', 'plane', ...(card.lab ?? [])],
-    names: { ...card.names, scene: ['Albedo', own, 'Dockyard'], view: ALBEDO_VIEWS, plane: PLANES },
-    chips: v => [['Scene', 'What the effect draws on.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour }), pick(v, 'scene', ON_CHART, own, tip), pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.', { hour: DOCK_DUSK })]], ...(card.chips?.(v) ?? [])],
+    names: { ...card.names, scene: ['Albedo', own, ...(dock ? ['Dockyard'] : [])], view: ALBEDO_VIEWS, plane: PLANES },
+    nameTips: { ...card.nameTips, view: VIEW_TIPS, plane: PLANE_TIPS },
+    chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { hour }), pick(v, 'scene', ON_CHART, own, tip), ...(dock ? [pick(v, 'scene', ON_DOCK, 'Dockyard', 'The harbour, with lamps.', { hour: DOCK_DUSK })] : [])]], ...(card.chips?.(v) ?? [])],
     ...(!card.sheet && { groups: [['Scene', 'hour'], ...(card.groups ?? (mine ? [] : [[card.name, card.knobs[0][0]]]))] }),
-    tips: { ...card.tips, hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', plane: 'An airplane over the bay.' },
+    tips: { ...card.tips, scene: 'The test scene.', hour: 'The sun and the sky follow the hour.', view: 'Camera position.', plane: 'An airplane in the sky.' },
     fmt: { ...card.fmt, hour: clockOf },
     hide: (k, v) => k === 'scene' || (k === 'hour' && !mine && v.scene === ON_CHART) || ((k === 'view' || k === 'plane') && v.scene !== ON_ALBEDO) || !!card.hide?.(k, v),
-    knobs: [['scene', 'Scene', 0, 2, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
+    knobs: [['scene', 'Scene', 0, dock ? 2 : 1, 1, first ? ON_CHART : ON_ALBEDO], ...(mine ? [] : [['hour', 'Time of day', 0, 24, 0.01, hour]]), ...shot, ...card.knobs],
   };
 };
 
@@ -773,9 +775,9 @@ export const BENCH = {
     // The crowd and its light are the toy's own: the module takes them per call.
     ...fromFront(PRECIP_FX, [
       ['count', 'Particle count', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light gain', 0, 3, 0.01, PF_KINDS.snow.gain],
-      ['focus', 'Focus', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
-    ], { count: 'How many drops the air holds.', gain: 'The lamp\u2019s light on the drops. A kind sets it.', focus: 'The sharp distance.', aper: 'How fast a drop blurs off focus.' }),
-    units: { focus: [1, ' m', 1] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.' }),
+      ['focus', 'Focus distance', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
+    ], { count: 'How many drops the air holds.', gain: 'The lamp\u2019s light on the drops. Each kind sets it.', focus: 'The distance where drops are sharp.', aper: 'How fast a drop blurs away from the focus distance.' }),
+    units: { focus: [1, ' m', 1], gain: [1, '\u00d7', 2] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.', dock: false }),
 };
 // The operator films the Albedo scene through the whole Lens and the whole Film.
 Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });
