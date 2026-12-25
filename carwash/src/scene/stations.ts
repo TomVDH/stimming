@@ -454,7 +454,9 @@ vec3 curtain(vec3 E, vec3 D, float tG, float t, float a, vec3 lc, float k, vec3 
     float spray = fan * (0.16 + 0.84 * s2) + thread;
     return mix(col, lit * (0.09 + 0.13 * s1), min(0.85, k * spray));
   }
-  return col * (1.0 - 0.12 * k * top) + lit * (thread * top + drops * 0.2) * k * 0.18;
+  // The rinse falls as broad sheets that the lens blur cannot remove.
+  float wide = abs(a - A_RINSE - 0.2) < 0.01 ? smoothstep(0.3, 0.75, cwN(vec2(H.x * 4.0 + 0.3 * s1, fall * 0.35))) * (0.6 + 0.4 * s1) : 0.0;
+  return col * (1.0 - k * top * (0.12 + 0.3 * wide)) + lit * (thread * top + drops * 0.2 + wide * 1.5) * k * 0.18;
 }
 // The foam fall: a sheet of lather leaves a slot across the tunnel and tears.
 // Lower down it hangs in ropes of mixed widths, which break into clumps.
