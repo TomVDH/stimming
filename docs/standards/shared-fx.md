@@ -21,6 +21,7 @@ This note names the kinds of things in `shared/`. It does not require one file p
 | **Runner** | Infrastructure that owns the frame and wires effects into it. | `environment.js` |
 | **Kit** | A set of reusable pieces that are not an effect: infrastructure, UI parts or model parts. Never an effect, and never the shared effects as a whole. | `gl.js`, `detail.js`, the catalog kit, the near kit |
 | **Copy** | A toy's own version of an effect that a shared module provides. | Caustic pool's Gerstner swell |
+| **Signal** | A value that passes between modules, with one name, one unit and one form. | `sun`, `wind`, `cover` in `signals.ts` |
 
 A file is always a module. It may export a part, a driver, a bundle, or infrastructure. These labels describe roles; they are not mutually exclusive and do not dictate the file layout.
 
@@ -36,6 +37,65 @@ Do not merge files only because their names share a topic. Do not split a workin
 - The wet-pane bundle combines `GLASS_RAIN`, `BOKEH` and the pane's view/scatter work. A caller that wants the complete pane should use that bundle.
 - `weather(k)` coordinates values consumed by glass, water, precipitation, clouds and haze. It is a driver, not a replacement shader.
 - `environment()` is a runner. It combines the scene and selected effects into a frame; it is not itself a sky or weather effect.
+
+## How modules connect
+
+Tom, 2026-12-24: "how do they click together? What is their interoperability? How to keep things optional as well". Plan and state: bean `stimming-sluc`. `tests/fx-standard.test.mjs` and `tests/system-skyweather.test.mjs` hold these rules.
+
+```mermaid
+flowchart LR
+  D[Drivers: daytime, weather] -->|give signals| S[System: one set of signals each frame]
+  S -->|take| A[Cloud deck]
+  S -->|take| B[Sea]
+  S -->|take| C[Rain, pane, the toy's own shaders]
+```
+
+### Signals
+
+- `shared/signals.ts` lists every signal: its name, its unit and its meaning. Lengths are metres. Directions are unit vectors, y up. Wind is a flat vector in m/s.
+- A driver gives signals. A module takes the ones it needs. No module reads another module.
+- A module keeps its own inner names. Its front maps each signal to the module's own call or key. No file and no inner name changes for this.
+- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`.
+- A new signal comes with the system that needs it, and with a driver that gives it.
+
+### The front says how a module connects
+
+Four optional fields of `FxSpec` (`shared/fx-spec.ts`):
+
+| Field | Holds |
+|---|---|
+| `role` | `part`, `effect`, `bundle`, `driver`, `pass` or `runner`: the words above. |
+| `takes` | The signals the module reads, each with its own call or key. |
+| `gives` | The signals a driver provides. Only a driver gives. |
+| `partners`, `needs` | The fronts it works with, and the few it cannot run without. |
+
+### Systems
+
+A system is a named set of modules that work together. Its file is `shared/system-<id>.ts`.
+
+- A system file imports types and `fxrows.js` only, never an effect. So a toy loads only the modules it uses.
+- The toy makes its drivers and its modules, then joins them: `env.join({ clouddeck: deck, sea })`. Any subset joins. A module that is absent costs nothing and shows no Dev rows.
+- A module with stable calls joins as its instance; the system holds one small adapter for it. A module with no instance joins as a function `(now, dt) => void`.
+- Each frame the toy calls `env.to(seconds)`. The toy's own shaders read the same signals from `env.now`.
+- `systemRows()` gives the Dev sheet: the system's root rows, then one group for each front the toy joined.
+- A system has a plain name for what it simulates: Sky and weather. Never a toy's name, never a technique's name. Its id is the name in lower case, joined.
+- The first system is Sky and weather (`system-skyweather.ts`): drivers `daytime.js` and `makeConditions()`; modules Cloud deck, Sea, World precipitation and Pane drops. Guide: `docs/guides/weather.md`.
+- A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
+
+### Module shape
+
+For a new module. An existing module keeps its calls.
+
+- The factory takes `({ THREE, TSL, renderer }, options)` and returns `{ set(values), take(now, dt), step?(dt), draw?(), dispose() }`.
+- `take()` reads the module's signals. A module with `take()` joins a system with no adapter.
+
+### WebGPU first
+
+Tom, 2026-12-24: "we are trying to target a web GPU first, and then we work down to WebGL. For pretty much everything that we're doing here."
+
+- A new effect is written on WebGPU and TSL first. Its WebGL2 half comes second, from the same front.
+- A card opens on its WebGPU backend when it has one.
+- An effect with a WebGL2 half only is marked WebGL2 only on its card, until its WebGPU half exists.
 
 ## Sky, time and weather
 
@@ -131,6 +191,17 @@ Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its fr
 - A file that another file replaced is deleted. A file that waits for its first toy stays.
 
 ## Shader bench cards
+
+Every card page has the same layout (Tom, 2026-12-24: "We need a proper standardization of how the layout of any of the card pages is. Including diagrams to kind of represent what's going on"):
+
+| Place | Holds |
+|---|---|
+| Head | The card's name, its role, its family, and its backends with WebGPU first. |
+| Picture | The effect on its scene, with Compare. |
+| Tune | Module knobs, apart from bench knobs. |
+| Wiring | A diagram: the drivers and signals it takes, the module, what it gives. Then its partners as links, its systems, its files for each backend, and the lines of code to copy. Facts from the front only; no written explanation. |
+| Toys | The toys that use it, with their values. |
+| Copies | With `?dev`: the toys' own copies. |
 
 - One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
 - A card shows only what a toy can use. A look that lives only in `shaderbench/` moves into the module or leaves the card.

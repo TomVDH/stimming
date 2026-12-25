@@ -231,5 +231,16 @@ _Avoid_: call (for values), look, pick
 **Call**:
 An entry function of a module, such as `flFlare`, `flBuoy` or `flLens`.
 
+**Signal**:
+A value that passes between shared modules, with one name, one unit and one form (`shared/signals.ts`): `sun`, `wind`, `cover`.
+_Avoid_: a module's own uniform name (for the value between modules)
+
+**System**:
+A named set of shared modules that work together, each optional, such as Sky and weather (`shared/system-skyweather.ts`). A toy joins the modules it made.
+_Avoid_: stack, combo, preset (for a set of modules)
+
+**Wiring**:
+The card tab that shows what a module takes, what it gives and what it works with.
+
 **Family**:
 A group of effects that do the same visual job, for the effect catalogue: Post, Atmosphere, Weather, Volume, Surface, Light, Simulation, Pattern or Camera.

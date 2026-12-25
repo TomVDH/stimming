@@ -41,6 +41,8 @@
     "probecam.ts",
     "probecam-tsl.ts",
     "fx-spec.ts",
+    "signals.ts",
+    "system-skyweather.ts",
     "fxrows.ts",
     "film.ts",
     "film-tsl.ts",

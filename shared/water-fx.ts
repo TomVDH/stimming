@@ -28,6 +28,9 @@ const FIELD = ['simSize', 'simCells', 'simLife'], FLUID = ['domain', 'grid', 'ja
 /** The open sea: waterscape.ts, its foam models and its spray. */
 export const SEA_FX = {
   id: 'sea', group: 'Sea', defaults: S,
+  role: 'bundle',
+  takes: { storm: 'set({ weather })' },
+  partners: ['weather', 'daytime', 'clouddeck'],
   rows: [
     ['engine', 'Sea model', 0, 1, 1, S.engine, 'Ours: the sea built here (rollers, wave spectrum, foam). Storm Passage: Heldeneye\u2019s sea, ported as it is (shared/stormsea.ts): three wave bands, a rogue wave train, its own sky and spray.'],
     ['rogue', 'Rogue waves', 0, 1, 1, S.rogue, 'A train of rogue fronts, each over 100 m tall, every 5 to 8 km.'],

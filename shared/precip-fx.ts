@@ -5,6 +5,9 @@ import { PF_SNOW } from './precipfield.js';
 
 export const PRECIP_FX = {
   id: 'precip', group: 'World precipitation', defaults: PF_SNOW,
+  role: 'effect',
+  takes: { dt: 'pfMotion()(dt, wind, kind)', wind: 'pfMotion()(dt, wind, kind)', rain: 'pfRain(rain)' },
+  partners: ['weather'],
   neutral: { radius: 0, radiusVar: 0 },
   rows: [
     ['fall', 'Fall speed (m/s)', 0, 12, 0.01, PF_SNOW.fall, 'How fast the drops fall.'],

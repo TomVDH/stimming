@@ -5,6 +5,9 @@ const D = { hour: 23, tau: 0.6, cell: 0.025 };
 
 export const DAYTIME_FX = {
   id: 'daytime', group: 'Daytime', defaults: D,
+  role: 'driver',
+  gives: ['hour', 'sun', 'moon', 'key', 'keyColour', 'keyLevel', 'ambient', 'day', 'night', 'stars', 'lamps', 'cloudLight'],
+  partners: ['weather', 'clouddeck', 'sea'],
   rows: [
     ['hour', 'Hour', 0, 24, 0.01, D.hour, 'The time of day.'],
     ['tau', 'Time constant', 0.1, 3, 0.01, D.tau, 'dayClock() eases the hour; low is quick.'],

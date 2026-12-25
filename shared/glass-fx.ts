@@ -7,6 +7,9 @@ const D = { wet: 1, strip: 1, dens: 1, tl0: 1, stick: 0, flow: 0, mx: 0, my: -1,
 /** The analytic pane: grBeads(), grRuns() and the fog. */
 export const GLASS_FX = {
   id: 'glass', group: 'Pane drops', defaults: D,
+  role: 'part',
+  takes: { paneRain: 'wet', paneMist: 'fog', dt: 'wetGlassMotion().step(dt, speed)', wind: 'wetGlassMotion().step(dt, speed)' },
+  partners: ['weather'],
   neutral: { wet: 0, strip: 0, dens: 0 },
   rows: [
     ['wet', 'Drop amount', 0, 1.4, 0.01, D.wet, 'Drop amount for beads and runs.'],

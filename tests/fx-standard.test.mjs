@@ -6,6 +6,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { BENCH, FAMILIES } from '../shaderbench/cards.js';
 import { DEV_ROWS } from '../shared/devrows.js';
 import { neutralValues, sidesOf } from '../shaderbench/values.js';
+import { SIGNALS } from '../shared/signals.js';
+import { SKYWEATHER } from '../shared/system-skyweather.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -25,6 +27,8 @@ const OWED = {
   sheet: [],
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
+  // The front does not say its role yet (docs/standards/shared-fx.md, Signals). A family gets it with its system.
+  role: ['glow', 'grade', 'lens', 'guard', 'clouds', 'smoke', 'noise', 'post3', 'film', 'probe', 'burnin', 'probegi', 'screenlight', 'bokeh', 'fluid3d', 'billows', 'explosion', 'fire', 'jet', 'glass', 'vehicles', 'gobo', 'water', 'caustics', 'fog', 'photon2d', 'crt', 'opal', 'operator'],
 };
 /** Fails on a card that breaks a rule, and on an exception that is no longer one. */
 function holds(rule, broken) {
@@ -160,3 +164,29 @@ test('each card\'s file is in the toy audit', () => {
 });
 
 test('each card\'s Toys tab has a toy', () => holds('toys', (_id, c) => !AUDIT[c.file]?.users.length));
+
+// Tom, 2026-12-24: "how do they click together? What is their interoperability? How to keep things optional".
+test('each front says its role', () => holds('role', (_id, c) => !c.fx?.role));
+
+test('a front\'s wiring names signals and fronts that exist', () => {
+  const fronts = new Set([...cards.map(([, c]) => c.fx?.id), ...Object.keys(DEV_ROWS), ...SYSTEMS.flatMap(x => x.modules)]);
+  for (const [id, { fx }] of cards) {
+    if (!fx) continue;
+    if (fx.role) assert.ok(['part', 'effect', 'bundle', 'driver', 'pass', 'runner'].includes(fx.role), `${id}.role: ${fx.role}`);
+    for (const k of [...Object.keys(fx.takes ?? {}), ...(fx.gives ?? [])]) assert.ok(SIGNALS[k], `${id}: ${k} is no signal of shared/signals.ts`);
+    for (const m of [...(fx.partners ?? []), ...(fx.needs ?? [])]) assert.ok(fronts.has(m), `${id}: ${m} is no front`);
+    assert.ok(!fx.gives || fx.role === 'driver', `${id}: only a driver gives signals`);
+  }
+});
+
+// A system that imports an effect would load it in every toy: the modules stay optional.
+const SYSTEMS = [SKYWEATHER];
+test('a system file imports no effect', () => {
+  for (const sys of SYSTEMS) {
+    const code = read(`shared/system-${sys.id}.ts`);
+    const from = [...code.matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)];
+    assert.ok(from.length, `${sys.id}: imports`);
+    for (const [, type, file] of from) assert.ok(type || ['fxrows'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types and fxrows.js may load`);
+    for (const id of sys.drivers) assert.ok(sys.modules.includes(id), `${sys.id}: the driver ${id} stands in modules`);
+  }
+});

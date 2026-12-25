@@ -6,6 +6,9 @@ const D = { cover: 0.3, base: 1.4, top: 3.6, dens: 9, pattern: 1, high: 0.3, she
 
 export const CLOUDDECK_FX = {
   id: 'clouddeck', group: 'Cloud deck', defaults: D,
+  role: 'effect',
+  takes: { cover: 'set({ cover })', time: 'move(time, travel)', cloudTravel: 'move(time, travel)', cloudLight: 'light({ dir, gain, night })' },
+  partners: ['daytime', 'weather', 'sea'],
   neutral: { cover: 0, high: 0 },
   rows: [
     ['cover', 'Cloud cover', 0, 1, 0.01, D.cover, 'How much of the sky the low clouds fill: 0 is clear, 1 is overcast.'],

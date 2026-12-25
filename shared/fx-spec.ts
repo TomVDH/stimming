@@ -1,8 +1,12 @@
 // The front every shared effect exports as <NAME>_FX (docs/standards/shared-fx.md, Module front).
 // Types only: no toy loads this file.
+import type { SignalName } from './signals.js';
 
 /** One knob: key, label, low, high, step, default, hint, and the call it belongs to. */
 export type FxRow = readonly [key: string, label: string, lo: number, hi: number, step: number, def: number, hint?: string, call?: string];
+
+/** What a module is, in the words of the standard. */
+export type FxRole = 'part' | 'effect' | 'bundle' | 'driver' | 'pass' | 'runner';
 
 export type FxSpec = {
   /** The module's key in FX_PRESETS, and the first half of a Dev row's id. */
@@ -24,4 +28,25 @@ export type FxSpec = {
   readonly names?: Readonly<Record<string, readonly string[]>>;
   /** A pair's two files in shared/. Both take the same keys. */
   readonly backends?: { readonly webgl2: string; readonly webgpu: string };
+  readonly role?: FxRole;
+  /** The signals the module reads, and its own call or key for each. */
+  readonly takes?: Readonly<Partial<Record<SignalName, string>>>;
+  /** The signals the module provides. */
+  readonly gives?: readonly SignalName[];
+  /** The fronts it works with, by id. Each is optional. */
+  readonly partners?: readonly string[];
+  /** The fronts it cannot run without, by id. */
+  readonly needs?: readonly string[];
+};
+
+/** A named set of modules that work together. A toy joins only the ones it made. */
+export type FxSystem = {
+  readonly id: string;
+  readonly name: string;
+  /** The fronts that give the signals, by id. */
+  readonly drivers: readonly string[];
+  /** Every front that can join, by id. The drivers stand in it too. */
+  readonly modules: readonly string[];
+  /** The system's own rows in a Dev sheet, as `<front id>.<key>`. */
+  readonly roots: readonly string[];
 };

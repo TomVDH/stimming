@@ -99,6 +99,8 @@ __pycache__/
 /shared/probecam.js
 /shared/probecam-tsl.js
 /shared/fx-spec.js
+/shared/signals.js
+/shared/system-skyweather.js
 /shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js
