@@ -4,9 +4,10 @@ import { Vector4 } from 'three';
 import type { PerspectiveCamera, WebGLRenderer } from 'three';
 import { createWaterscape } from '../../../shared/waterscape.js';
 import { renderer as gl } from '../setup.ts';
-import { SKYFN, skyU } from '../scene/sky.ts';
+import { BASE, SKYFN, skyU } from '../scene/sky.ts';
+import { flareConditions, sheetClock } from './conditions.ts';
 import { TUNE } from '../tune.ts';
-import { weather as air, codeRed, offshoreWind, windAt } from '../../../shared/weather.js';
+import { weather as dryAir, codeRed } from '../../../shared/weather.js';
 import { fxPreset } from '../../../shared/fx-presets.js';
 
 import { DISP, SPILL, ringMesh, crestCap as capAt, rollerHeightAt } from '../../../shared/ocean-surface.js';
@@ -25,28 +26,28 @@ export const seaSprayU = bundle.sprayUniforms!;
 
 // The Weather slider's start: a fresh breeze.
 export const WEATHER0 = fxPreset('flarestack', 'weather').storm;
-let weather = WEATHER0, stale = true, pending = 0;
-export function setWeather(k: number) { weather = k; stale = true; }
-export const seaWeather = () => weather;
+// One wind and one clock for everything that moves. Smoke and impact spray take wx.steady(); drops and flames take its gusts.
+export const wx = flareConditions(WEATHER0);
+let stale = true, pending = 0;
+export function setWeather(k: number) { wx.set({ storm: k }); stale = true; }
+export const seaWeather = () => wx.storm;
 // Fog, 0 to 1 on the Settings slider; the top gives about 1 km of sight.
 export const FOG_MAX = 0.4;
 // k: the slider; d, h, vis and sunK: the shared weather() fog values.
 export const FOG = { k: 0, d: 0, h: 200, vis: 1e5, sunK: 1 };
-// Fog comes in still air: calm is the share of the wind that stays.
-let calm = 1;
 export function setFog(k: number) {
-  const w = air(weather, { fog: FOG_MAX * k });
+  wx.set({ fog: FOG_MAX * k });
+  const w = wx.air;
   Object.assign(FOG, { k, d: w.fogD, h: w.fogH, vis: w.vis, sunK: w.sunK });
   stale = true;
 }
-// Smoke and impact spray take the mean. Drops and flames gust.
-export const wind = (t?: number, gain = 1) => windAt(offshoreWind(weather, calm), { t, gain });
 // A Dev row changed: the next frame works the sea state out again.
 export function retune() { stale = true; }
 // Heavy water moves slower than real waves of the same size.
 const SLOW = 0.6;
 // The sea time the bundle takes in the next runSea.
-export function stepSea(dt: number) { pending += dt * SLOW; stepRogue(); }
+// The wind and the clouds run on real time.
+export function stepSea(dt: number) { pending += dt * SLOW; wx.to(wx.time + dt); stepRogue(); }
 
 // The rogue wave (Tom, 2026-12-06): 320 m long; its height peaks as it reaches the near rig.
 const ROGUE_K = 2 * Math.PI / 320, ROGUE_C = Math.sqrt(9.81 / ROGUE_K), ROGUE_TAU = 15;
@@ -65,7 +66,7 @@ function stepRogue() {
   const b = Math.min(1, Math.max(0, (a / Math.max(rogue.a0, 1) - 0.55) / 0.3));
   bundle.common.uRogue.value.set(ROGUE_C * tt, a, ROGUE_K, b * b * (3 - 2 * b));
   // Code red sends one soon, then one every one to two minutes of sea time.
-  if (codeRed(weather) < 0.5) { rogue.next = -1; return; }
+  if (codeRed(wx.storm) < 0.5) { rogue.next = -1; return; }
   if (live) return;
   if (rogue.next < 0) rogue.next = t + 15 + 15 * Math.random();
   else if (t > rogue.next) { sendRogue(); rogue.next = rogue.t0 + 3 * ROGUE_TAU + 60 + 60 * Math.random(); }
@@ -101,8 +102,6 @@ export function crestCap(x: number, z: number, r: number) { return capAt(x, z, r
 
 // The rollers' height at a point, for the camera; it matches roller() in the shader.
 export function rollerHeight(x: number, z: number) {
-  // The clouds keep their own clock, so their speed can change with no jump.
-  skyU.uST.value += Math.max(0, bundle.time - lastT) * TUNE.cloudSpeed;
   return seaHeight(x, z);
 }
 // The rollers and the rogue at a point; it touches no clock.
@@ -113,21 +112,18 @@ let legXZ: [number, number][] = [], legR = 0;
 export function seaLegs(xz: [number, number][], r: number) { legXZ = xz; legR = r; bundle.setLegs(xz, r); }
 export const legsOnSea = () => ({ xz: legXZ, r: legR });
 
-// The sea time of the last frame, for the clouds' clock.
-let lastT = 0;
 // Runs the sea for this frame; call it before the scene draws.
 export function runSea(_renderer: WebGLRenderer, camera: PerspectiveCamera) {
   if (stale) {
-    // Fog stills the sea through the shared weather(): 1 with no fog.
-    const w0 = air(weather), wf = air(weather, { fog: FOG_MAX * FOG.k });
-    calm = w0.wind > 0 ? wf.wind / w0.wind : 1;
-    bundle.set({ weather, waves: TUNE.waves, foam: TUNE.foam, clear: TUNE.clear, calm, swellRatio: wf.swell / w0.swell, chopRatio: wf.chop / w0.chop });
+    // Fog comes in still air: calm is the share of the wind that stays, 1 with no fog.
+    const w0 = dryAir(wx.storm), wf = wx.air, calm = w0.wind > 0 ? wf.wind / w0.wind : 1;
+    bundle.set({ weather: wx.storm, waves: TUNE.waves, foam: TUNE.foam, clear: TUNE.clear, calm, swellRatio: wf.swell / w0.swell, chopRatio: wf.chop / w0.chop });
     stale = false;
   }
   bundle.step(pending, camera);
   pending = 0;
-  // The clouds keep their own clock, so their speed can change with no jump.
-  const t = bundle.time;
-  skyU.uST.value += Math.max(0, t - lastT) * TUNE.cloudSpeed;
-  lastT = t;
+  // The clouds go down the same wind as the rollers.
+  skyU.uST.value = wx.time;
+  skyU.uSGo.value.set(wx.travel.low.x, wx.travel.low.z);
+  skyU.uSSheet.value = sheetClock(wx, BASE);
 }

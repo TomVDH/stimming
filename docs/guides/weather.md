@@ -28,7 +28,8 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | Option | Use it when |
 |---|---|
 | `direction` | The scene has no shared sea. With that sea, keep the default: it rolls down `SEA_WIND` and cannot turn. |
-| `mean` | The wind is not `weather().wind`. Open sea: `mean: k => offshoreWind(k)`. |
+| `mean` | The wind is not `weather().wind`. Open sea: `mean: openSea`, which the fog stills. |
+| `aloft` | The clouds' speed is not right for the place. It takes the mean wind and gives m/s at the clouds. |
 | `air` | The scene reads storm and fog in its own way, as Albedo's bay does (`bayConditions()` in `shared/bay-light.ts`). |
 | `time` | The clock does not start at 0. |
 
@@ -59,6 +60,6 @@ The time of day is not in the state yet. Take it from `daytime.js`, or from `sun
 | Toy | On the state |
 |---|---|
 | Albedo, and its FX lab scene | yes |
-| Flare stack | next: its clouds still drift against the wind |
+| Flare stack | yes, in `flarestack/src/sea/conditions.ts`: open sea, and clouds of its own |
 | Tarp wrap | no |
 | Volcano | no weather, rain or time of day yet |

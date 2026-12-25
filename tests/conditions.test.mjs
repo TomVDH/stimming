@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { flareConditions, sheetClock } from '../flarestack/src/sea/conditions.ts';
 import { aloft, makeConditions } from '../shared/conditions.js';
 import { bayConditions } from '../shared/bay-light.js';
 import { DECK_DRIFT, deckStand, deckTravel } from '../shared/clouddeck-fx.js';
@@ -15,6 +16,7 @@ const along = (a, b) => { const p = unit(a), q = unit(b); return p.x * q.x + p.z
 /** Each toy that runs on the state: how it makes it, and its source folder. A toy joins this list when it moves over. */
 const TOYS = {
   albedo: { make: bayConditions, src: 'albedo/src/' },
+  flarestack: { make: flareConditions, src: 'flarestack/src/' },
 };
 
 for (const [toy, { make, src }] of Object.entries(TOYS)) {
@@ -28,13 +30,25 @@ for (const [toy, { make, src }] of Object.entries(TOYS)) {
     }
   });
   test(`${toy}: no part keeps a wind or a cloud clock of its own`, () => {
-    for (const f of readdirSync(new URL(`../${src}`, import.meta.url)).filter(n => n.endsWith('.ts') || n.endsWith('.js'))) {
+    for (const f of readdirSync(new URL(`../${src}`, import.meta.url), { recursive: true }).filter(n => n.endsWith('.ts') || n.endsWith('.js'))) {
       const code = readFileSync(new URL(`../${src}${f}`, import.meta.url), 'utf8');
       assert.doesNotMatch(code, /\bwindAt\(|\boffshoreWind\(/, `${f}: take wind() or steady() from the state`);
       for (const [call] of code.matchAll(/\bdeck\.move\([^)]*\)/g)) assert.match(call, /travel/, `${f}: ${call}`);
     }
   });
 }
+
+test('Flare stack\u2019s mirror sheet goes down the wind with its cloud volume', () => {
+  const now = flareConditions(0.35);
+  assert.equal(sheetClock(now, 900) + 0, 0);
+  now.to(100);
+  // skCloudsN() adds the clock to the pattern, so a clock that runs back moves the sheet downwind.
+  const t = sheetClock(now, 900), metres = -t * Math.hypot(0.012, 0.004) / 1.2 * 900;
+  assert.ok(t < 0 && Math.abs(metres - Math.hypot(now.travel.low.x, now.travel.low.z)) < 1);
+  assert.ok(along({ x: 0.012, z: 0.004 }, SEA_WIND) > 0.999);
+  const v = Math.hypot(now.clouds.x, now.clouds.z);
+  assert.ok(v > 10 && v < 16, `clouds at ${v} m/s in a fresh breeze`);
+});
 
 test('a new storm changes the clouds\u2019 pace, never their place', () => {
   const now = makeConditions({ storm: 0.1 });

@@ -11,7 +11,7 @@ import {
 import type { Object3D, Texture, WebGLRenderer } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { disposeSheets, sheetFlame, sheetWind } from './flamesheet.ts';
-import { windAt } from './wind.ts';
+import { gust } from './wind.ts';
 import { seaWeather } from '../sea/sea.ts';
 import { FOGT, skyU } from './sky.ts';
 
@@ -292,7 +292,7 @@ function makeFluid(): Fluid {
     U.uVort.value = FLAME.vorticity; U.uDrag.value = FLAME.windDrag; U.uDamp.value = FLAME.velDamping;
     U.uCool.value = FLAME.cooling; U.uSoot.value = FLAME.sootYield; U.uFade.value = FLAME.dissipation;
     // The same wind moves the rain.
-    windAt(t, WIND, FLAME.weatherWind);
+    gust(WIND, FLAME.weatherWind);
     WIND.x += FLAME.windX; WIND.z += FLAME.windZ;
     U.tVel.value = vel[0].texture; U.tDye.value = dye[0].texture;
     run(M.curl, curl);
@@ -383,7 +383,7 @@ export function addFlame(tip: Object3D, live: boolean) {
     lastS = now;
     if (!reduced()) sheet.U.uTime.value += dt;
     state.level = strength(sheet.U.uTime.value, seed);
-    windAt(sheet.U.uTime.value, sheetWind, FLAME.weatherWind / 8);
+    gust(sheetWind, FLAME.weatherWind / 8);
     sheet.U.uLevel.value = state.level;
     tip.getWorldPosition(state.pos);
     state.pos.y += 9;

@@ -45,7 +45,8 @@ Found while wiring Albedo: its sea rolls down SEA_WIND (0.94, 0.34), but its rai
 - [x] Albedo and its FX lab scene run on it. Its rain and clouds now go the way its sea rolls
 - [x] Guide: `docs/guides/weather.md`
 - [ ] Tom's look at Albedo
-- [ ] Flare stack: its clouds with the wind
+- [x] Flare stack: sea, rain, flames, smoke and clouds on one wind; gusts on one clock
+- [ ] Tom's look at Flare stack
 - [ ] Tarp wrap
 - [ ] Volcano: time of day, clouds, rain
 - [ ] The time of day in the state
