@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>East Van: alleys that see downtown</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<style>
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #14181b; color: #e8ebec; font: 500 13px/1.4 "B612", sans-serif; }
+body { box-sizing: border-box; padding: 12px; display: grid; gap: 10px; grid-template: minmax(0, 1fr) 200px auto / minmax(0, 1.25fr) minmax(300px, 1fr); }
+canvas { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+#map { cursor: pointer; }
+#list { overflow: auto; display: grid; gap: 4px; align-content: start; min-height: 0; margin: 0; padding: 0; list-style: none; }
+button { font: inherit; width: 100%; min-height: 44px; padding: 6px 12px; color: inherit; background: #262d31; border: 0; text-align: left; cursor: pointer; display: grid; grid-template-columns: 26px 1fr; }
+button b { color: #ffb02e; } button small { grid-column: 2; opacity: 0.8; font-size: 12px; }
+button[aria-pressed="true"] { background: #ffb02e; color: #14181b; } button[aria-pressed="true"] b { color: inherit; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+#sky { grid-column: 1 / -1; } footer { grid-column: 1 / -1; font-size: 11px; opacity: 0.7; } footer a { color: inherit; }
+@media (max-width: 760px) { html, body { height: auto; } body { grid-template: none / minmax(0, 1fr); } #map { height: 120vw; } #sky { height: 180px; } #list { max-height: 60vh; } }
+</style>
+</head>
+<body>
+<canvas id="map" role="img" aria-label="Map of East Vancouver with the best alley views, north up"></canvas>
+<ol id="list" aria-label="Best alley views"></ol>
+<canvas id="sky" role="img" aria-label="What the chosen spot sees, by compass bearing"></canvas>
+<footer>Trees are not in the data, and many low buildings use a default height. Streets, alleys and buildings © OpenStreetMap contributors (ODbL). Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. <a href="spike-map.html">Region map</a></footer>
+<script type="module">
+// The search results of bake/vista.mjs. It draws on input only.
+const res = await fetch('./data/vista.json');
+if (!res.ok) throw new Error(`The search did not load: ${res.status}`);
+const data = await res.json(), COS = Math.cos(49.25 * Math.PI / 180), box = { n: data.box.n + 0.002, s: data.box.s - 0.002, w: data.box.w - 0.003, e: data.box.e + 0.003 };
+let on = data.best[0], at = null;
+
+function sheet(id) {
+  const cv = document.getElementById(id), dpr = Math.min(2, devicePixelRatio), w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext('2d');
+  cv.width = w * dpr; cv.height = h * dpr; g.scale(dpr, dpr);
+  return { g, w, h };
+}
+function label(g, text, x, y, size, col = '#fff', align = 'center') {
+  g.font = `700 ${size}px B612, sans-serif`; g.textAlign = align; g.lineJoin = 'round'; g.strokeStyle = 'rgb(16 20 23 / 0.85)'; g.lineWidth = 3.5;
+  g.strokeText(text, x, y); g.fillStyle = col; g.fillText(text, x, y);
+}
+/** Poor to clear: dark red, amber, pale green. */
+const ink = v => (v < 60 ? '#b2563c' : v < 85 ? '#e0a03a' : '#a6e07c');
+
+function drawMap() {
+  const { g, w, h } = sheet('map'), s = Math.min(w / ((box.e - box.w) * COS), h / (box.n - box.s)), ox = (w - (box.e - box.w) * COS * s) / 2, oy = (h - (box.n - box.s) * s) / 2;
+  at = (la, lo) => [ox + (lo - box.w) * COS * s, oy + (box.n - la) * s];
+  g.beginPath(); g.rect(ox, oy, (box.e - box.w) * COS * s, (box.n - box.s) * s); g.clip(); g.fillStyle = '#22292d'; g.fillRect(0, 0, w, h);
+  const path = line => { g.beginPath(); line.forEach((v, i) => g[i ? 'lineTo' : 'moveTo'](...at(...v))); g.stroke(); };
+  g.strokeStyle = '#465157'; g.lineWidth = 1; data.lanes.forEach(path);
+  g.strokeStyle = '#7d888d'; g.lineWidth = 2; data.roads.forEach(r => path(r[1]));
+  for (const [la, lo, c] of [...data.good].sort((a, b) => a[2] - b[2])) { const [x, y] = at(la, lo); g.fillStyle = ink(c); g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
+  // One name for each main street, where the plate has room.
+  const named = [];
+  for (const [n, line] of data.roads) {
+    const [x, y] = at(...line[line.length >> 1]);
+    if (named.some(v => v.n === n || Math.hypot(v.x - x, v.y - y) < 46) || x < ox + 50 || x > w - ox - 50 || y < oy + 34 || y > h - oy - 14) continue;
+    named.push({ n, x, y }); label(g, n.replace('East ', 'E ').replace(/ (Avenue|Street|Drive)$/, ''), x, y, 10, '#c3ccd0');
+  }
+  const [ex, ey] = at(on.lat, on.lon), rad = b => (b - 90) * Math.PI / 180;
+  g.fillStyle = 'rgb(255 176 46 / 0.25)'; g.beginPath(); g.moveTo(ex, ey); g.arc(ex, ey, 150, rad(262), rad(334)); g.fill();
+  for (const b of [...data.best].reverse()) { const [x, y] = at(b.lat, b.lon), me = b === on; g.fillStyle = me ? '#ffb02e' : '#14181b'; g.strokeStyle = '#ffb02e'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.stroke(); g.font = '700 11px B612, sans-serif'; g.textAlign = 'center'; g.fillStyle = me ? '#14181b' : '#fff'; g.fillText(b.n, x, y + 4); }
+  label(g, 'N ↑', w - ox - 12, oy + 20, 13, '#fff', 'right');
+  g.fillStyle = '#fff'; g.fillRect(ox + 14, h - oy - 16, 1000 / 111200 * s, 3); label(g, '1 km', ox + 14, h - oy - 22, 11, '#fff', 'left');
+  [['Clear', 100], ['Most', 70], ['Part', 40]].forEach(([t, v], i) => { g.fillStyle = ink(v); g.fillRect(ox + 12, oy + 14 + i * 18, 10, 10); label(g, t, ox + 28, oy + 23 + i * 18, 11, '#fff', 'left'); });
+}
+
+function drawSky() {
+  const { g, w, h } = sheet('sky'), floor = h - 24, N = on.land.length, X = b => b / N * w, Y = e => floor - Math.max(0, e + 1.2) * (floor - 18) / 9;
+  g.fillStyle = '#2b3439'; g.fillRect(0, 0, w, h);
+  const bars = (list, col) => { g.fillStyle = col; list.forEach((e, b) => { if (e > -40) g.fillRect(X(b), Y(e), X(1) + 0.6, floor - Y(e)); }); };
+  bars(on.land, '#7f939c'); bars(on.roofs, '#f4e3c0'); bars(on.hide, '#14181b');
+  g.strokeStyle = '#ffb02e'; g.lineWidth = 2; g.setLineDash([6, 4]);
+  for (const a of [on.axis, on.axis + 180, on.axis + 360]) if (a >= data.from && a < data.from + N) { g.beginPath(); g.moveTo(X(a - data.from), 0); g.lineTo(X(a - data.from), floor); g.stroke(); label(g, 'Alley', X(a - data.from) + 6, 14, 11, '#ffb02e', 'left'); }
+  g.setLineDash([]);
+  label(g, 'Pale: downtown. Blue-grey: mountains. Black: houses and ground in front.', w - 10, 14, 11, '#d5dcdf', 'right');
+  for (const [b, n] of [[255, ''], [270, ' West'], [285, ''], [300, ''], [315, ' North-west'], [330, ''], [345, ''], [360, ' North']]) label(g, `${b}°${n}`, X(b - data.from), h - 7, 11, '#c5cdd1');
+}
+
+const list = document.getElementById('list');
+function choose(b) { on = b; for (const el of list.querySelectorAll('button')) el.setAttribute('aria-pressed', String(+el.dataset.n === b.n)); drawMap(); drawSky(); }
+for (const b of data.best) {
+  const li = document.createElement('li'), el = document.createElement('button'); el.type = 'button'; el.dataset.n = b.n;
+  el.append(Object.assign(document.createElement('b'), { textContent: b.n }), Object.assign(document.createElement('span'), { textContent: b.name }), Object.assign(document.createElement('small'), { textContent: `Towers ${b.city}% · mountains ${b.hills}° · alley ${b.off}° off the towers` }));
+  el.addEventListener('click', () => choose(b)); li.append(el); list.append(li);
+}
+document.getElementById('map').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect(), d = b => { const [x, y] = at(b.lat, b.lon); return Math.hypot(x - e.clientX + r.left, y - e.clientY + r.top); }, near = [...data.best].sort((a, b) => d(a) - d(b))[0];
+  if (d(near) < 26) { choose(near); list.querySelector(`[data-n="${near.n}"]`).scrollIntoView({ block: 'nearest' }); }
+});
+await document.fonts.load('700 12px B612');
+new ResizeObserver(() => choose(on)).observe(document.body);
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-25T07:17:23Z
+updated_at: 2026-12-25T07:37:30Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -40,3 +40,5 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 - Tom, 2026-12-25: "We want the Drive one I think -- but we'll take the tall tower off -- can we fictionalize the shot a little". The tower was 1717 Adanac Street (12 floors, OSM way 292247504); `drop` in `SPOTS.drive` leaves it out.
 
 - Tom, 2026-12-25: "2 and Drive are my fave blocks". Spots 1, 3, 4 and 5 are out of the running.
+
+- The search is complete: 25,662 spots on 3,005 alleys, 786 with a good view. The Drive view ranks 8 and spot 2 ranks 3. The top spot (Pandora and Franklin, at Nanaimo) is flat and stands at the alley's mouth, so it is weaker in 3D.

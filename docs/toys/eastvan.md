@@ -57,7 +57,7 @@ To write.
 
 <!-- gen:files -->
 The toy loads its baked city data from `data/drive.json` and `data/lidar.json`. Their bake scripts and raw inputs are removed; the source notes remain in `eastvan/CREDITS.md`.
-The View (in work, `stimming-fyt4`) loads `data/view.bin` (the Drive) or `data/view-1.bin` to `view-5.bin` (the spots on trial) through `viewdata.js`. `bake/view.mjs` writes it. `view.js` builds the scene; `spike-view.html` shows it. `spike-map.html` is the top-down map; `bake/map.mjs` writes its `data/map.json`.
+The View (in work, `stimming-fyt4`) loads `data/view.bin` (the Drive) or `data/view-1.bin` to `view-5.bin` (the spots on trial) through `viewdata.js`. `bake/view.mjs` writes it. `view.js` builds the scene; `spike-view.html` shows it. `spike-vista.html` lists the best alley views from `bake/vista.mjs`. `spike-map.html` is the top-down map; `bake/map.mjs` writes its `data/map.json`.
 <!-- /gen:files -->
 
 ## Render pipeline
