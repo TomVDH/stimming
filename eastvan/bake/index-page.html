@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>East Van alleys: index and map</title>
+<style>
+:root { color-scheme: dark; }
+html, body { margin: 0; height: 100%; background: #14181b; color: #e8ebec; font: 500 14px/1.4 "B612", system-ui, sans-serif; }
+body { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 380px; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#box { position: relative; min-width: 0; min-height: 0; overflow: hidden; } #zoom { position: absolute; right: 12px; top: 12px; display: grid; gap: 4px; }
+button, select, input { font: inherit; color: inherit; background: #262d31; border: 0; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 0; }
+button { cursor: pointer; } button:hover { background: #38424a; } :focus-visible { outline: 2px solid #ffb02e; outline-offset: -2px; } #zoom button { width: 44px; font-size: 20px; background: rgb(20 24 27 / 0.9); }
+aside { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; border-left: 1px solid #2c353a; } form { padding: 12px; display: grid; gap: 6px; grid-template-columns: 1fr 1fr; } h1 { grid-column: 1 / -1; font-size: 18px; margin: 0; } form input { grid-column: 1 / -1; } #count { grid-column: 1 / -1; font-size: 12px; color: #aab4b9; }
+#list { overflow: auto; margin: 0; padding: 0; list-style: none; } #list button { width: 100%; text-align: left; padding: 8px 12px; background: none; border-bottom: 1px solid #242c30; display: block; } #list b { color: #ffb02e; margin-right: 8px; } #list small { display: block; color: #aab4b9; } #list button[aria-pressed="true"] { background: #ffb02e; color: #14181b; } #list button[aria-pressed="true"] :is(b, small) { color: inherit; }
+footer { grid-column: 1 / -1; padding: 6px 12px; font-size: 11px; color: #aab4b9; border-top: 1px solid #2c353a; } footer a { color: inherit; }
+@media (max-width: 800px) { body { grid-template: 55vh minmax(0, 1fr) auto / minmax(0, 1fr); } aside { border: 0; } }
+</style>
+</head>
+<body>
+<div id="box"><canvas id="map" role="img" aria-label="Map of every alley in East Vancouver, north up"></canvas><div id="zoom"><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="all" aria-label="Show all">▣</button></div></div>
+<aside>
+<form><h1>East Van alleys</h1><input id="find" type="search" placeholder="Find a street or a number, such as F3-12" aria-label="Find"><select id="way" aria-label="Direction"><option value="">Every direction</option><option>east-west</option><option>north-south</option><option>diagonal</option></select><select id="pick" aria-label="Show"><option value="">All alleys</option><option value="steep">Steeper than 5%</option><option value="city">Sees downtown</option><option value="long">Longer than 200 m</option></select><span id="count" role="status"></span></form>
+<ul id="list" aria-label="Alleys"></ul>
+</aside>
+<footer>One entry for each block of alley. No trees or fences are in the data; slopes come from a 30 m grid. Alleys and streets © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0. Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</footer>
+<script>
+// The whole index stands in this file, so it opens with no network.
+const D = /*DATA*/null, B = D.box, ground = new Image(), el = id => document.getElementById(id), cv = el('map'), g = cv.getContext('2d');
+const X = lo => (lo - B.w) * D.l, Y = la => (B.n - la) * D.m, WIDE = X(B.e), TALL = Y(B.s);
+const A = D.alleys.map(([id, name, at, long, way, axis, grade, city, line]) => ({ id, name, at, long, way, axis, grade, city, p: line.map(([la, lo]) => [X(lo), Y(la)]), ll: line[line.length >> 1] }));
+const R = D.roads.map(([n, major, segs]) => ({ n, major, s: segs.map(([a, b, c, d]) => [X(b), Y(a), X(d), Y(c)]) }));
+let shown = A, on = null, w = 1, h = 1, k = 1, ox = 0, oy = 0, fitK = 1, queued = 0;
+const ask = () => { queued ||= requestAnimationFrame(draw); };
+/** Flat to steep: blue-green, amber, red. */
+const ink = a => (a.grade < 2 ? '#6fb7b0' : a.grade < 5 ? '#e6c25a' : a.grade < 8 ? '#f08a3c' : '#f2543d');
+function fit() { fitK = Math.min(w / WIDE, h / TALL) * 0.97; k = fitK; ox = (w - WIDE * k) / 2; oy = (h - TALL * k) / 2; ask(); }
+function text(t, x, y, size, col, align = 'center') { g.font = `700 ${size}px B612, system-ui, sans-serif`; g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgb(14 18 20 / 0.85)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); }
+function draw() {
+  queued = 0;
+  const dpr = Math.min(2, devicePixelRatio); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#14181b'; g.fillRect(0, 0, w, h);
+  if (ground.complete && ground.naturalWidth) g.drawImage(ground, ox, oy, WIDE * k, TALL * k);
+  const sx = x => ox + x * k, sy = y => oy + y * k, inView = (x, y, m = 60) => { const a = sx(x), b = sy(y); return a > -m && b > -m && a < w + m && b < h + m; };
+  for (const major of [0, 1]) { g.strokeStyle = major ? '#8d999f' : '#4d5a60'; g.lineWidth = Math.max(major ? 1.4 : 0.6, k * (major ? 12 : 7)); g.beginPath(); for (const r of R) if (r.major === major) for (const [a, b, c, d] of r.s) if (inView(a, b, 400)) { g.moveTo(sx(a), sy(b)); g.lineTo(sx(c), sy(d)); } g.stroke(); }
+  g.strokeStyle = 'rgb(255 255 255 / 0.16)'; g.lineWidth = 1;
+  const gx = X(D.x0), gy = Y(D.z0), cols = Math.ceil((X(-123.0235) - gx) / D.square), rows = Math.ceil((Y(49.203) - gy) / D.square);
+  g.beginPath(); for (let i = 0; i <= cols; i++) { g.moveTo(sx(gx + i * D.square), sy(gy)); g.lineTo(sx(gx + i * D.square), sy(gy + rows * D.square)); } for (let j = 0; j <= rows; j++) { g.moveTo(sx(gx), sy(gy + j * D.square)); g.lineTo(sx(gx + cols * D.square), sy(gy + j * D.square)); } g.stroke();
+  const live = new Set(shown); g.lineCap = 'round';
+  for (const pass of [0, 1]) for (const a of A) { if (live.has(a) !== !!pass || !inView(...a.p[0], 300)) continue; g.strokeStyle = pass ? ink(a) : 'rgb(130 142 148 / 0.35)'; g.lineWidth = Math.max(1.2, k * 5); g.beginPath(); a.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](sx(p[0]), sy(p[1]))); g.stroke(); }
+  if (on) { g.strokeStyle = '#fff'; g.lineWidth = Math.max(5, k * 9); g.beginPath(); on.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](sx(p[0]), sy(p[1]))); g.stroke(); }
+  const used = [], free = (x, y, r) => !used.some(u => Math.abs(u[0] - x) < r && Math.abs(u[1] - y) < 16) && used.push([x, y]);
+  if (k > 0.45) for (const a of shown) { const m = a.p[a.p.length >> 1], q = a.p.length === 2 ? [(a.p[0][0] + a.p[1][0]) / 2, (a.p[0][1] + a.p[1][1]) / 2] : m; if (inView(...q, 0) && free(sx(q[0]), sy(q[1]), 44)) text(a.id, sx(q[0]), sy(q[1]) + 4, 11, '#fff'); }
+  // A street takes its name again on each stretch of 500 pixels.
+  for (const r of R) { if (k < (r.major ? fitK * 1.6 : 0.32)) continue; const at = []; for (const [a, b, c, d] of r.s) { const x = sx((a + c) / 2), y = sy((b + d) / 2); if (x < 30 || y < 20 || x > w - 30 || y > h - 10 || at.some(v => Math.hypot(v[0] - x, v[1] - y) < 500) || !free(x, y, 70)) continue; at.push([x, y]); text(r.n.replace('East ', 'E ').replace(/ (Avenue|Street|Drive)$/, ''), x, y + 4, r.major ? 12 : 10, r.major ? '#dfe5e7' : '#aab4b9'); } }
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) text(String.fromCharCode(65 + i) + (j + 1), sx(gx + i * D.square) + 5, sy(gy + j * D.square) + 16, 12, 'rgb(255 176 46 / 0.75)', 'left');
+  const m = [100, 200, 500, 1000, 2000].find(v => v * k > 60) ?? 2000; g.fillStyle = '#fff'; g.fillRect(14, h - 16, m * k, 3); text(m < 1000 ? `${m} m` : `${m / 1000} km`, 14, h - 22, 12, '#fff', 'left'); text('N ↑', 14, 22, 14, '#fff', 'left');
+  [['Flat', '#6fb7b0'], ['2%', '#e6c25a'], ['5%', '#f08a3c'], ['8%', '#f2543d']].forEach(([t, c], i) => { g.fillStyle = c; g.fillRect(14 + i * 52, 34, 10, 10); text(t, 28 + i * 52, 43, 11, '#fff', 'left'); });
+}
+function zoom(f, x = w / 2, y = h / 2) { const n = Math.min(6, Math.max(fitK * 0.8, k * f)), r = n / k; ox = x - (x - ox) * r; oy = y - (y - oy) * r; k = n; ask(); }
+function choose(a, move) {
+  on = a; for (const b of el('list').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.id === a.id));
+  if (move) { const m = a.p[a.p.length >> 1]; k = Math.max(k, 0.9); ox = w / 2 - m[0] * k; oy = h / 2 - m[1] * k; } else { let b = el('list').querySelector(`[data-id="${a.id}"]`); if (!b) { rows([a, ...shown.filter(v => v !== a)]); b = el('list').querySelector('button'); b.setAttribute('aria-pressed', 'true'); } b.scrollIntoView({ block: 'nearest' }); }
+  ask();
+}
+function rows(list) {
+  el('list').replaceChildren(...list.slice(0, 300).map(a => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.dataset.id = a.id; b.setAttribute('aria-pressed', String(a === on)); b.append(Object.assign(document.createElement('b'), { textContent: a.id }), a.name, Object.assign(document.createElement('small'), { textContent: `${a.at ? `${a.at} · ` : ''}${a.long} m · ${a.way} · ${a.grade < 1 ? 'flat' : `falls ${a.grade}% toward ${a.axis}°`}${a.city ? ` · downtown ${a.city}%` : ''}` })); b.addEventListener('click', () => choose(a, true)); li.append(b); return li; }));
+}
+function sift() {
+  const q = el('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean), way = el('way').value, p = el('pick').value, test = { steep: a => a.grade > 5, city: a => a.city, long: a => a.long > 200 }[p] ?? (() => true);
+  shown = A.filter(a => (!way || a.way === way) && test(a) && q.every(t => `${a.id} ${a.name} ${a.at}`.toLowerCase().includes(t)));
+  if (p === 'steep') shown.sort((a, b) => b.grade - a.grade); if (p === 'city') shown.sort((a, b) => b.city - a.city); if (p === 'long') shown.sort((a, b) => b.long - a.long);
+  rows(shown); el('count').textContent = `${shown.length} of ${A.length} alleys, ${Math.round(shown.reduce((s, a) => s + a.long, 0) / 1000)} km${shown.length > 300 ? '. The list shows the first 300; the map shows all.' : ''}`; ask();
+}
+for (const id of ['find', 'way', 'pick']) el(id).addEventListener('input', sift);
+document.querySelector('form').addEventListener('submit', e => e.preventDefault());
+el('in').onclick = () => zoom(1.5); el('out').onclick = () => zoom(1 / 1.5); el('all').onclick = fit;
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.002), e.offsetX, e.offsetY); }, { passive: false });
+const hands = new Map(); let moved = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!hands.size) moved = 0; hands.set(e.pointerId, [e.offsetX, e.offsetY]); });
+cv.addEventListener('pointermove', e => {
+  const old = hands.get(e.pointerId); if (!old) return;
+  const now = [e.offsetX, e.offsetY], other = [...hands].find(([id]) => id !== e.pointerId)?.[1];
+  if (other) { const d0 = Math.hypot(old[0] - other[0], old[1] - other[1]), d1 = Math.hypot(now[0] - other[0], now[1] - other[1]); zoom(d1 / (d0 || 1), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2); moved = 99; } else { ox += now[0] - old[0]; oy += now[1] - old[1]; moved += Math.hypot(now[0] - old[0], now[1] - old[1]); ask(); }
+  hands.set(e.pointerId, now);
+});
+cv.addEventListener('pointerup', e => {
+  hands.delete(e.pointerId); if (moved > 8) return;
+  const x = (e.offsetX - ox) / k, y = (e.offsetY - oy) / k; let best = null, near = 16 / k;
+  for (const a of shown) for (let i = 1; i < a.p.length; i++) { const [p, q] = [a.p[i - 1], a.p[i]], dx = q[0] - p[0], dy = q[1] - p[1], t = Math.min(1, Math.max(0, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(p[0] + dx * t - x, p[1] + dy * t - y); if (d < near) { near = d; best = a; } }
+  if (best) choose(best, false);
+});
+cv.addEventListener('pointercancel', e => hands.delete(e.pointerId));
+ground.onload = ask; ground.src = '/*GROUND*/';
+let first = true;
+new ResizeObserver(() => { w = cv.clientWidth; h = cv.clientHeight; const dpr = Math.min(2, devicePixelRatio); cv.width = w * dpr; cv.height = h * dpr; if (first) { first = false; fit(); } ask(); }).observe(el('box'));
+sift();
+</script>
+</body>
+</html>

@@ -7,7 +7,10 @@ Area: Main Street to Boundary Road, the inlet to the river.
 
 | File | What |
 |---|---|
-| `alleys.csv` | Every alley over 40 m: the streets beside it, length, downhill bearing, fall, grade, best view of downtown |
+| `index.html` | The full index with its map: 3,011 alley blocks, each with a number. It opens with no network |
+| `index.csv` | The same index as a spreadsheet, with empty columns for visits, light, photos and notes |
+| `index.kml` | The same index for Google Earth or a phone map |
+| `alleys.csv` | The raw map segments over 40 m. The calendar reads it |
 | `spots.gpx` | The 24 best views of downtown, for a phone map. Each has its bearing and its sunset dates |
 | `calendar.html` | 2027, one row for each Saturday: alleys that line up with the low sun, with times |
 | `calendar.ics` | The same times for a phone or desktop calendar |
@@ -46,6 +49,7 @@ Dates assume a sun 1.5° over a flat horizon. They can be wrong by two or three 
 1. `eastvan/bake/vista.mjs` finds the views.
 2. `eastvan/bake/alleys.mjs` writes the alley list and the phone map.
 3. `eastvan/bake/calendar.mjs 2028` writes the calendar for a year.
+4. `eastvan/bake/index.mjs` writes the index. A number holds only while the map data stays the same: a new download can shift the numbers.
 
 All need the raw inputs in `eastvan/bake/raw/`, which git ignores. Sources: `eastvan/CREDITS.md`.
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { packView, readView } from '../viewdata.js';
 import { openGround, sample, unpredict } from '../bake/dem.mjs';
+import { between, cut, join, meet } from '../bake/index.mjs';
 import { sunAt, wallOn, span } from '../bake/calendar.mjs';
 import { sunsetBearing } from '../bake/alleys.mjs';
 import { cover } from '../bake/vista.mjs';
@@ -108,4 +109,16 @@ test('a wall across the ray hides the sun; a wall beside it does not', () => {
 test('span gives the longest run', () => {
   const t = [1, 1, 0, 1, 1, 1, 0].map((on, i) => ({ on, ms: i }));
   assert.deepEqual(span(t, v => v.on).map(v => v.ms), [3, 5]);
+});
+
+test('an alley is cut at the street, and joined where no street stands', () => {
+  const street = [[50, -20], [50, 20]];
+  assert.equal(meet([0, 0], [100, 0], ...street), 0.5);
+  assert.deepEqual(cut([[0, 0], [100, 0]], [street]), [[[0, 0], [50, 0]], [[50, 0], [100, 0]]]);
+  // The street and the alley share a corner.
+  assert.equal(cut([[0, 0], [50, 0], [100, 0]], [street]).length, 2);
+  const parts = [[[0, 0], [50, 0]], [[100, 0], [50, 0]]];
+  assert.equal(join(parts, () => false).length, 1);
+  assert.equal(join(parts, () => true).length, 2);
+  assert.equal(between(271, 90), 1);
 });
