@@ -253,6 +253,7 @@ Typical sizes for each kind of vehicle. No operator or maker names or marks.
 | Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors. Same front and paint as the city bus |
 | Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5. White body, black window band and doors, leaning yellow blocks |
 | Sedan, hatchback, van | 4.7, 4.1, 4.9 | 1.82, 1.76, 1.95 | 1.45, 1.48, 1.96 | No real maker's shape. The far models of `shared/vehicles/`, with dark glass and no inside |
+| Pickup, open and covered | 5.4 | 1.94 | 1.84 | Very rare: one of each |
 | Train, 3 cars | 76.0 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail and 1.2 over the bogies, two doors a car side, pantograph. Cream body, black window band, ochre doors |
 | Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
 

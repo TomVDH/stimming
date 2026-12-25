@@ -3,7 +3,7 @@ import { Matrix4 } from 'three';
 import { hangSway, makeSway, stepSway } from '../../../shared/vehicles/springs.js';
 import type { Sway } from '../../../shared/vehicles/springs.js';
 import { pose } from '../lanes.ts';
-import { BUS, makeTraffic } from '../traffic.ts';
+import { BUS, makeTraffic, SMALL } from '../traffic.ts';
 import { carsOf } from './cars.ts';
 import { V } from './vehicles.ts';
 
@@ -26,7 +26,7 @@ function axis(of: Part['of'], mid: number, axle: number) {
   line.bend = (fore.dz * aft.dx - fore.dx * aft.dz) / (2 * axle);
 }
 const own = (k: string) => road.all.filter(a => a.kind === k);
-const CARS = (['sedan', 'hatch', 'van'] as const).map(kind => ({ of: own(kind), ...carsOf(kind, own(kind)) }));
+const CARS = SMALL.map(kind => ({ of: own(kind), ...carsOf(kind, own(kind)) }));
 
 // The bodies of the buses, and where people stand in them: along the body, then across it.
 const moving: Part[] = [], DRIVER = [BUS.front - 1.4, -0.7] as const;

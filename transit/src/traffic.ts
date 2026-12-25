@@ -14,7 +14,8 @@ export type { Lamp };
 export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
 
 /** The kinds of shared/vehicles/car.ts. */
-export type Small = 'sedan' | 'hatch' | 'van';
+export const SMALL = ['sedan', 'hatch', 'van', 'pickup', 'covered'] as const;
+export type Small = typeof SMALL[number];
 export type Kind = Small | 'bus' | 'bendy';
 export { BUS, LONG };
 /** One vehicle. paint is its colour, 0 to 1. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
@@ -23,6 +24,7 @@ export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
 const MOVES: Record<Kind, Moves> = {
   sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
+  pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
   bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
 };
 // People keep a crossing for turn seconds while a vehicle waits.
@@ -64,7 +66,9 @@ export function makeTraffic(seed = 7) {
   const all: Vehicle[] = [];
   let t = 0;
   const put = (path: PathId, kind: Kind) => all.push({ kind, paint: next(), path, s: -1e3, v: 0, a: 0, keen: 0.88 + next() * 0.2, think: 0, runs: false, long: LONG[kind], wait: 0, door: 0, served: false, out: true });
-  const small = (): Kind => { const k = next(); return k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
+  // Pickups are very rare here: one open and one covered among all the cars.
+  let cars = 0;
+  const small = (): Kind => { const k = next(), n = cars++; return n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
   for (let i = 0; i < 9; i++) {
     for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());
