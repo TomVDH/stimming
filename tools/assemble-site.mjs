@@ -21,7 +21,7 @@ const SITE_FOLDERS = ['credits', 'shared'];
 const SOURCE_DIRS = new Set(['src', 'node_modules']);
 const TOY_DEV_DIRS = new Set(['archive', 'protos', 'dev', 'stages']);
 // Toys that run on a local server only: their folders never reach the site.
-export const LOCAL_ONLY = new Set(['emmerich']);
+export const LOCAL_ONLY = new Set(['havoc']);
 const INDEX_PREFIX = '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n';
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
