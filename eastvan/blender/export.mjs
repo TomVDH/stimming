@@ -1,7 +1,7 @@
 // Writes the Drive view as plain JSON for eastvan/blender/build.py.
 // First: node eastvan/bake/view.mjs drive --open <open.json>. That file holds every building.
 // Run: node eastvan/blender/export.mjs <open.json> <out.json>. Metres: x east, y north, z up.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readView } from '../viewdata.js';
 
 const file = readFileSync(new URL('../data/view.bin', import.meta.url));
@@ -30,6 +30,48 @@ function boxOf(ring) {
   return best;
 }
 
+/** Even-odd test: is a point in a ring? */
+const holds = (r, [x, z]) => { let on = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) on = !on; return on; };
+const spread = r => { const s = r.reduce((q, p, i) => { const n = r[(i + 1) % r.length]; return q + p[0] * n[1] - n[0] * p[1]; }, 0); return Math.abs(s / 2); };
+
+// The City of Vancouver measured these roofs in 2009: one ring and one height for each piece.
+const EYE = { lat: 49.27708, lon: -123.06707 }, M_LAT = 111200, M_LON = 111320 * Math.cos(49.28 * rad), roofs = [];
+const file2 = new URL('../bake/raw/roofs/strathcona-dtes.geojson', import.meta.url);
+if (existsSync(file2)) for (const f of JSON.parse(readFileSync(file2, 'utf8')).features) {
+  const p = f.properties, ring = f.geometry.coordinates[0].slice(0, -1).map(([lo, la]) => [(lo - EYE.lon) * M_LON, (EYE.lat - la) * M_LAT]);
+  if (p.hgt_agl > 2.2 && ring.length > 2 && spread(ring) > 12) roofs.push({ ring, h: p.hgt_agl, pitched: p.rooftype !== 'Flat', id: p.bldgid, size: spread(ring), mid: middle(ring) });
+}
+const cells = new Map(), cell = (x, z) => `${Math.floor(x / 60)},${Math.floor(z / 60)}`;
+for (const r of roofs) { const xs = r.ring.map(p => p[0]), zs = r.ring.map(p => p[1]); for (let x = Math.min(...xs) - 60; x < Math.max(...xs) + 60; x += 60) for (let z = Math.min(...zs) - 60; z < Math.max(...zs) + 60; z += 60) { const k = cell(x, z); (cells.get(k) ?? cells.set(k, []).get(k)).push(r); } }
+const roofAt = p => (cells.get(cell(...p)) ?? []).filter(r => holds(r.ring, p));
+
+// A map building gives way to the measured pieces under it. A newer, taller one stays.
+// Where one city outline runs over a row of houses, each house keeps its own outline and takes the height.
+const stands = new Set(), gone = new Set(), blocked = new Set(), error = { guess: [], map: [] };
+let newer = 0, kept = 0;
+for (const s of solids) {
+  const m = middle(s.ring), tests = [m, ...s.ring.map(([x, z]) => [m[0] + (x - m[0]) * 0.6, m[1] + (z - m[1]) * 0.6])], hits = tests.map(roofAt), share = hits.filter(h => h.length).length / tests.length;
+  if (share < 0.5) continue;
+  const under = [...new Set(hits.flat())], top = Math.max(...under.map(r => r.h)), told = s.how === 'height' || s.how === 'levels';
+  if (told && s.h > top + 9) { newer++; under.forEach(r => blocked.add(r)); continue; }
+  error[told ? 'map' : 'guess'].push(Math.abs(s.h - top));
+  if (under.reduce((q, r) => q + r.size, 0) > s.size * 1.5) {
+    const over = roofAt(m), low = (over.length ? over : under).sort((a, b) => b.h - a.h)[0];
+    Object.assign(s, { h: Math.max(3, low.h), how: 'height', measured: true }); kept++;
+    continue;
+  }
+  gone.add(s); under.forEach(r => stands.add(r));
+}
+const half = l => l.sort((a, b) => a - b)[l.length >> 1]?.toFixed(1);
+for (let i = solids.length; i--;) if (gone.has(solids[i])) solids.splice(i, 1);
+const used = [...stands].filter(r => !blocked.has(r));
+for (const r of used) {
+  const d = Math.hypot(...r.mid);
+  solids.push({ ring: r.ring, base: ground((Math.atan2(r.mid[0], -r.mid[1]) / rad + 360) % 360, d), h: r.h, how: 'height', size: r.size, kind: r.pitched && r.h < 16 ? 0 : 1, measured: true });
+}
+console.log(`${used.length} measured pieces on ${new Set(used.map(r => r.id)).size} buildings take the place of ${gone.size}; ${kept} more keep their outline and take a measured height; ${newer} newer ones stay as mapped`);
+console.log(`typical difference from the measured height: my guess ${half(error.guess)} m (${error.guess.length}), the map ${half(error.map)} m (${error.map.length})`);
+
 // Where the map has no height, a larger building takes one from a known neighbour of its size.
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const sure = s => s.how === 'height' || s.how === 'levels';
@@ -49,8 +91,10 @@ for (const s of solids) {
   const m = middle(s.ring), d = Math.hypot(...m);
   if (arranged(m)) continue;
   // A small building within 2.6 km takes a gable. `known` is true when the map gives the height.
-  const b = boxOf(s.ring), gable = s.kind === 0 && d < 2600 && s.size > b.size * 0.7;
-  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: s.base, h: s.h, kind: s.kind, known: sure(s) || !!s.lent, d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
+  const b = boxOf(s.ring), gable = s.kind === 0 && d < (s.measured ? 3600 : 2600) && s.size > b.size * 0.7;
+  // A measured height runs to the ridge, so the walls stop lower.
+  const up = s.measured && gable ? Math.min(Math.min(b.w, b.d) * 0.3, s.h * 0.35) : null;
+  city.push({ ring: s.ring.map(([x, z]) => [+x.toFixed(1), +(-z).toFixed(1)]), base: +s.base.toFixed(2), h: +(s.h - (up ?? 0)).toFixed(1), kind: s.kind, ...(up && { up: +up.toFixed(1) }), known: sure(s) || !!s.lent, ...(s.measured && { measured: true }), d: Math.round(d), ...(gable && { box: [b.x, b.y, b.w, b.d, b.turn].map(v => +v.toFixed(3)) }) });
 }
 
 const centres = solids.map(s => middle(s.ring)), trees = [];

@@ -45,6 +45,12 @@ Notes:
 | `bake/raw/east/*.json` (all East Van buildings, alleys and streets) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-25 |
 | `bake/raw/dem/w124.tif` (heights on a 30 m grid; 30.5 MB) | <https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif> | DLR, Airbus Defence and Space, ESA | Copernicus GLO-30, free with credit | 2026-12-24 |
 
+The Blender scene (`eastvan/blender/`) also uses:
+
+| File | Source | Author | Licence | Fetched |
+|---|---|---|---|---|
+| `bake/raw/roofs/strathcona-dtes.geojson` (2,396 measured roof pieces, Strathcona and the Downtown Eastside; 1.6 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
+
 Height credit: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 ## Textures: the realistic postcard
