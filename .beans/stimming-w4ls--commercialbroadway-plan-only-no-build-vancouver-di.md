@@ -49,14 +49,46 @@ Not found yet: the size of the Mark V car across, the spans and columns of the g
 | Upper platforms | One island platform, 82 m long and 8.5 m wide, then a track of 3 m, then platform 5, 82 m long |
 | Commercial Drive and Broadway | Both cross the cut on bridges |
 
-Not on the map: the height of the guideway over the street, its columns, and the width of a Mark V car. These need photographs.
+## Read from photographs (2026-12-25)
+
+All stand on Wikimedia Commons with a free licence. None is downloaded; the links hold them.
+
+| Photo | By | Licence |
+|---|---|---|
+| [Almost the home view: from the Broadway bridge to the north-west](https://commons.wikimedia.org/wiki/File:Amtrak_Cascades_in_Vancouver,_BC.jpg) | Northwest | CC BY-SA 4.0 |
+| [The whole place from the air, to the north-west](https://commons.wikimedia.org/wiki/File:Commercial%E2%80%93Broadway,_Vancouver_(2025).jpg) | Northwest | CC BY 4.0 |
+| [From the east: roofs, the lattice hall, both bridges](https://commons.wikimedia.org/wiki/File:Commercial%E2%80%93Broadway_(2025).jpg) | Northwest | CC BY 4.0 |
+| [From the west: the curve of the guideway, the banks, the tower](https://commons.wikimedia.org/wiki/File:Commercial%E2%80%93Broadway_(2025)_westside.jpg) | Northwest | CC BY 4.0 |
+| [Platform 5 and platform 3](https://commons.wikimedia.org/wiki/File:Commercial_Broadway_Expo_Line_Platform_5_2025.jpg) | Canmenwalker | CC BY 4.0 |
+| [The lower platform at night](https://commons.wikimedia.org/wiki/File:Commercial_Broadway_Millennium_Line_Platform_2024.jpg) | Canmenwalker | CC BY 4.0 |
+| [The upper station and the track from a train](https://commons.wikimedia.org/wiki/File:Commercial%E2%80%93Broadway_south_approach.jpg) | Northwest | CC BY-SA 4.0 |
+| [The corner, the signals and the trolley wires](https://commons.wikimedia.org/wiki/File:Commercial%E2%80%93Broadway_south_stationhouse.jpg) | Northwest | CC BY-SA 4.0 |
+| [The guideway over Broadway, 2009](https://commons.wikimedia.org/wiki/File:Broadway_Station_from_street.jpg) | Alasdair McLellan | CC BY-SA 3.0 |
+| [The newest train, from above](https://commons.wikimedia.org/wiki/File:Alstom_Mark_V_in_Vancouver_(2026).jpg) | Northwest | CC BY 4.0 |
+| [The newest train, side, beam and columns](https://commons.wikimedia.org/wiki/File:Alstom_Mark_V_(6011-6025).jpg) | Northwest | CC BY 4.0 |
+| [A Mark III train](https://commons.wikimedia.org/wiki/File:Mark_III_SkyTrain_near_Nanaimo_station.jpg) | Northwest | CC BY-SA 4.0 |
+| [Routes 9 and 20 at this corner, both trolleybuses](https://commons.wikimedia.org/wiki/File:Trolleybuses_at_Broadway_%26_Commercial_Drive_(4215414982).jpg) | Oran Viriyincy from Santa Barbara, United States | CC BY-SA 2.0 |
+
+What they show:
+
+- **The home view.** Downtown and its towers stand in the middle, over the trees. The mountains start to the right of them, over the port cranes. The first sketches had mountains across the whole view: wrong.
+- **The trench is green on both sides.** Ivy and shrubs cover the steep north side too. Trees fill the south bank. Behind the lower platform the wall is stepped concrete.
+- **The upper station.** Platform 5 has a long white hall with a lattice of diamonds in its side and roof. The old platform beside it has round steel hoops, once blue and now white. An arched roof stands north of Broadway.
+- **The lower station.** Two curved metal roofs on forked columns, with wood beams under them, a glass lift tower and a glazed bridge over the freight track.
+- **The guideway.** One concrete beam for each track, with a low wall at each side. The columns are plain. Its underside is about 5 m over the street, and its columns stand about 30 m apart. Both are estimates: against a car's height, and against the 17 m cars of a train elsewhere on the line.
+- **The track.** Two rails with a flat metal strip between them for the motor, and the power rails at one side, on rusty brown concrete.
+- **The platforms.** Grey tiles, and a yellow edge with studs.
+- **The trains.** The newest is bright blue with black ends and black window bands, five cars, open inside. The older ones here are grey and blue.
+- **The street.** Yellow signal boxes hang from black arms, a green street sign between them. Two pairs of trolley wires cross over the corner, with their switches. Broadway has red bus lanes. A tower of 12 storeys stands on the west side.
+
+Still not found: the width of the newest train. It is taken as 2.65 m, as the Mark II.
 
 ## The scene (proposal)
 
 - The streets, tracks, bridges, stations and heights follow the map. Buildings are simple masses at their true place and height, with plain shop fronts and no names (Tom chose the map; the simple buildings are a proposal).
 - A block of about 170 by 170 m, cut open along the Grandview Cut, so the trench itself is the open face.
-- Four levels: the raised guideway and its long glass station; the street with Broadway and the Drive; the footbridge between; the cut with the lower station, the freight track and its green banks.
-- North Shore mountains far behind, in the haze.
+- Four levels: the raised guideway and its long white station with a lattice side; the street with Broadway and the Drive; the footbridge between; the cut with the lower station, the freight track and its green banks.
+- Downtown far behind in the middle, and the North Shore mountains to the right of it, in the haze.
 
 ## What moves (proposal)
 
@@ -169,8 +201,8 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 ## Planning checklist (no build item)
 
 - [x] Tom answers the open questions about the scene. The way to build it is still open
-- [ ] Sizes of the trains, the guideway and the cut from good sources (the cut, the platforms, the trains and the buses are done; the guideway's height and columns wait for photographs)
-- [ ] Reference pictures gathered and named (public sources only)
+- [x] Sizes of the trains, the guideway and the cut (the guideway's height and columns are estimates from photographs)
+- [x] Reference pictures gathered and named (public sources only)
 - [ ] The kit scoped as its own bean, for Tom's yes
 - [x] Data list with sizes and licences: Tom's yes, 2026-12-25
 - [x] Frame-cost estimate, against Transit hub's measured cost
