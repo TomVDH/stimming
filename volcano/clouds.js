@@ -8,6 +8,7 @@ import { volTex } from '../shared/volnoise.js';
 import { UMBRELLA_GLSL } from './umbrella.js';
 import { SHOCK_GLSL, SLOPE_GLSL } from '../shared/explosion.js';
 import { GROUND_GLSL, RINGS_GLSL } from './rings.js';
+import { DUST_GLSL, SLIDE_GLSL } from './slide.js';
 
 // The cloud bodies, in metres.
 // A collar round the summit, a cap on the twin, and a deck high overhead.
@@ -25,7 +26,7 @@ const float COL_LO = 950.0, COL_HI = 1400.0;
 const vec3 CAP = vec3(-8200.0, 2470.0, -7000.0);
 // Extinction per metre at full density.
 const float SIG = 0.011;
-${RINGS_GLSL}
+${RINGS_GLSL}${GROUND_GLSL}${DUST_GLSL}
 float gSh = 0.0, gA = 1.0, gFb = 0.0, gAsh = 0.0;
 // The cone's mean radius at height y, after profile() in land.js; it stands 70 m up on the plain.
 float coneR(float y) {
@@ -83,6 +84,9 @@ float dens(vec3 p, float lod, bool fine) {
     if (shc > sh) { sh = shc; A = 0.08 + 0.18 * loc2; }
   }
   if (uMist.y > 0.0 && hk < 2.1) { float m = mistRing(p, hk); if (m > sh) { sh = m; A = 0.2; thin = 0.16; } }
+  // The slide's dust.
+  float boil = 0.0025;
+  if (uBank.w > 0.0 && hk < 1.9) { float b = bank(p); if (b > sh) { sh = b; A = 0.34; gAsh = 0.4; boil = 0.016; } }
   // The cap: stacked lenses over the twin's summit.
   vec3 q = (p - CAP) / vec3(1350.0, 190.0, 1150.0);
   float shp = (1.0 - length(q)) * 0.16 - 0.025 * (0.5 + 0.5 * cos(q.y * 9.4));
@@ -90,7 +94,7 @@ float dens(vec3 p, float lod, bool fine) {
   gSh = sh; gA = A; gFb = sh - A;
   if (sh < -A * 0.55) return 0.0;
   // Billows rise slowly, so the tops boil.
-  vec3 qb = vec3(w.x * 0.8 - w.y * 0.6, hk - uT * 0.0025, w.x * 0.6 + w.y * 0.8);
+  vec3 qb = vec3(w.x * 0.8 - w.y * 0.6, hk - uT * boil, w.x * 0.6 + w.y * 0.8);
   vec4 m = texture(uVol, qb / 1.1);
   float fb = sh + A * (m.r * 0.6 + m.b * 0.4 - 0.5);
   if (fine) fb += A * 0.4 * (texture(uVol, qb / 0.32 + 3.7).g - 0.5);
@@ -122,13 +126,13 @@ float tapOD(vec3 p, vec3 L, float st, int n, float lod) {
 }
 // Henyey-Greenstein, as in Fire's smoke.
 float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }
-${plume}${SHOCK_GLSL}${GROUND_GLSL}${SLOPE_GLSL}
+${plume}${SHOCK_GLSL}${SLOPE_GLSL}
 void main() {
   vec4 w = uInv * vec4(vN, 1.0, 1.0);
   vec3 ro = cameraPosition, rd = normalize(w.xyz / w.w - ro);
   float tEnd = texture(tDist, vN * 0.5 + 0.5).r * 1000.0;
   // The volume's slab; the eye stands under it.
-  float t0 = rd.y > 0.0 ? max((VOL_LO - ro.y) / rd.y, 0.0) : 1e9, t1 = min(tEnd, 60000.0);
+  float t0 = rd.y > 0.0 ? max(((uBank.w > 0.0 ? 120.0 : VOL_LO) - ro.y) / rd.y, 0.0) : 1e9, t1 = min(tEnd, 60000.0);
   if (rd.y > 0.0) t1 = min(t1, ((uShared < 0.5 ? VOL_HI : 2900.0) - ro.y) / rd.y);
   gDistOut = vec4(0.0);
   // The shock's dust on the slopes, in the sky's light and the fire's.
@@ -251,8 +255,8 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
   distRT.texture.minFilter = distRT.texture.magFilter = THREE.NearestFilter;
   const distScene = new THREE.Scene();
   const distMat = new THREE.ShaderMaterial({
-    uniforms: { uBroken: U.uBroken },
-    vertexShader: /* glsl */`attribute float aFall; uniform float uBroken; varying vec3 vW; void main() { vW = position; vW.y += aFall * uBroken; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+    uniforms: { uBroken: U.uBroken, uWay: U.uWay, uSlide: U.uSlide, uCut: terrainMesh.material.uniforms.uCut, uGrid: terrainMesh.material.uniforms.uGrid },
+    vertexShader: /* glsl */`attribute float aFall; uniform float uBroken; uniform sampler2D uCut; uniform vec4 uGrid; ${SLIDE_GLSL} varying vec3 vW; void main() { float rest; vW = position; vW.y += slideBy(position, aFall, rest); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
     fragmentShader: /* glsl */`varying vec3 vW; void main() { gl_FragColor = vec4(length(vW - cameraPosition) / 1000.0, 0.0, 0.0, 1.0); }`,
   });
   distScene.add(new THREE.Mesh(terrainMesh.geometry, distMat));
@@ -261,7 +265,7 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
   const rt = new THREE.WebGLRenderTarget(2, 2, { count: 2, type: THREE.HalfFloatType, depthBuffer: false });
   rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
   const CU = {
-    uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 }, uCollar: { value: 1 }, uBare: { value: 0 },
+    uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 }, uCollar: { value: 1 }, uBare: { value: 0 }, uBank: { value: new THREE.Vector4() },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
   };
   const passFor = plume => new THREE.ShaderMaterial({

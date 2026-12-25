@@ -286,8 +286,8 @@ function resize(force = false) {
 /* ---------- drawing ---------- */
 const tmp = new THREE.Vector3();
 let shake = 0, frameNo = 0, power = 1;
-// The break of the mountain, and the white of its flash.
-let split = null, rent = null, blind = 0;
+// The test of the split, and the break of the mountain.
+let split = null, rent = null;
 function lightPos() {
   // The light stands over the rim, higher while the fountain plays.
   return tmp.set(VENT[0], VENT[1] + 140 + 280 * clamp(W.heat - 0.2, 0, 1.4), VENT[2]);
@@ -298,8 +298,8 @@ function upload() {
   U.uLight.value.copy(L);
   U.uHeat.value = W.heat;
   U.uWound.value = W.wound;
-  U.uLine.value = lastLine(W);
-  grade.uniforms.uBlind.value = blind;
+  U.uLine.value = Math.max(lastLine(W), rent?.line ?? 0);
+  grade.uniforms.uBlind.value = W.blind;
   U.uPower.value = power;
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
@@ -435,7 +435,7 @@ function step(dt) {
   // The broken mountain loads while the dread grows.
   if (rent && W.dread > 0.6) rent.want();
   rent?.step(sdt);
-  blind *= Math.exp(-dt / 0.45);
+  W.blind *= Math.exp(-dt / 0.28);
   if (sdt > 0 || flow.moving) flow.step(sdt || dt);
   W.fill = flow.fill;
   // Rings reach the camera: the boom lands and the frame shakes.
@@ -447,7 +447,7 @@ function step(dt) {
     const d = camera.position.distanceTo(tmp.set(e.x, e.y, e.z));
     const delay = d / C_SOUND, x = panX(e.x, e.y, e.z);
     // At full dread the hold to the end breaks the mountain.
-    if (e.type === 'burst' && !split && !W.broken && lastLine(W) > 0.9 && rent?.go()) { blind = frozen ? 0.35 : 1; shake = 2.2; }
+    if (e.type === 'burst' && !split && !W.broken && lastLine(W) > 0.9 && rent?.go(frozen)) W.over = 0;
     if (e.type === 'burst') { for (const h of [...holders]) release(h); continue; }
     if (e.type === 'blast' && e.size > 0.95) split?.start();
     if (e.type === 'blast') flow.feed(e.size * (1 + 0.4 * e.over));
@@ -472,7 +472,7 @@ function drivePlume(dt) {
   const feed = e => e.s * (1 - e.age / e.dur);
   const ash = W.emitters.filter(e => e.kind === 'ash').sort((a, b) => feed(b) - feed(a))[0];
   // At full dread the strained mountain chokes, and the old column thins away.
-  const shut = !split && !W.broken ? lastLine(W) * clamp(W.over / 0.35, 0, 1) : 0;
+  const shut = rent?.shut ? 1 : !split && !W.broken ? lastLine(W) * clamp(W.over / 0.35, 0, 1) : 0;
   plume.choke(shut);
   if (ash && shut < 0.9) {
     const { axis, jet } = ashJet(ash.s, Math.max(0, 1 - ash.age / ash.dur), ash.age, W.wind, ash.over);
@@ -582,6 +582,7 @@ try {
   if (split && globalThis.__volcano) globalThis.__split = split;
   rent = makeBreak({
     renderer, S, W, clouds, rings, camera, old: { plume, flow },
+    great() { blast(W, 1, 1); W.blind = frozen ? 0.35 : 1; shake = 2.2; },
     use(p, f) { plume = p; flow = f; LAMPS = lampsOf(); if (globalThis.__volcano) { globalThis.__plume = p; globalThis.__lava = f; } },
   });
   if (globalThis.__volcano) globalThis.__rent = rent;

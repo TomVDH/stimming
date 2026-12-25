@@ -1,11 +1,11 @@
 ---
 # stimming-5i8x
 title: 'Volcano: the broken mountain'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T11:42:52Z
-updated_at: 2026-12-25T11:51:15Z
+updated_at: 2026-12-25T11:53:08Z
 parent: stimming-xexs
 ---
 
@@ -18,7 +18,7 @@ Step 2 of docs/plans/volcano-krakatoa.md. Tom, 2026-12-25: 'Yes, next: break it'
 - [x] Reset and a new visit bring the old mountain back
 - [x] It loads only when the dread is high; frame cost measured
 - [x] Seen; tests pass; docs true
-- [ ] Tom's look
+- [x] Tom's look: 'Yes, next: the slide' (2026-12-25)
 
 ## State, 2026-12-25
 
@@ -27,3 +27,7 @@ Step 2 of docs/plans/volcano-krakatoa.md. Tom, 2026-12-25: 'Yes, next: break it'
 Fixed on the way: a bright day went mauve half way to full dread; blue now leaves first.
 
 Cost: the scene pass takes the same time with and without the broken ground (1.2 ms, lower quartile; the medians were noisy). Seen in stills at 1, 12, 20, 45, 60, 90, 140, 150 and 160 s; evening, day and night; the real trigger and Reset were run in the page. Not in motion.
+
+## Summary of Changes
+
+A baked broken mountain (`broken.bin`, `dev/break.mjs`) takes the old one's place at full dread; the vent, ash, lava, bombs and dust move to it (`broken.js`).

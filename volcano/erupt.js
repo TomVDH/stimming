@@ -24,6 +24,8 @@ export function makeWorld({ maxSparks = 4000, maxPuffs = 700 } = {}) {
     over: 0, wound: 0,
     // What the mountain remembers: long holds fill it, quiet empties it. gloom is what the sky shows of it.
     dread: 0, gloom: 0, quiet: 0, broken: false,
+    // The white of the great flash, 0 to 1.
+    blind: 0,
     heat: 0.2, flash: 0, glare: 0, tremor: 0, wind: 0.45,
     steamT: 0, soft: false,
     // How full the crater is, 0 to 1; lava.js fills it.
@@ -332,7 +334,7 @@ export function busy(W) {
 export function clear(W) {
   W.sparks.length = 0; W.puffs.length = 0; W.bolts.length = 0; W.rings.length = 0;
   W.emitters.length = 0; W.events.length = 0;
-  W.pressure = 0; W.over = 0; W.wound = 0; W.dread = 0; W.gloom = 0; W.quiet = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
+  W.pressure = 0; W.over = 0; W.wound = 0; W.dread = 0; W.gloom = 0; W.quiet = 0; W.blind = 0; W.charging = false; W.flash = 0; W.glare = 0; W.tremor = 0; W.heat = 0.2;
 }
 
 /** The Dev row for what the mountain remembers. */
