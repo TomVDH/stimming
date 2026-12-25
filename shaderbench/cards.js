@@ -660,11 +660,11 @@ export const BENCH = {
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
     // No toy's call drives the simulated pane.
     chips: v => [['Model', 'How the drops are made.', [
-      pick(v, 'pmodel', 0, 'Analytic', 'The glassrain.js shader.', { call: 'train' }),
-      pick(v, 'pmodel', 1, 'Simulated', 'The drop model from Rain on glass: drops land, merge and run, and fog wipes clear. Drag the picture to wipe.', { call: 'roots' })]]],
+      pick(v, 'pmodel', 0, 'Analytic', 'Drops drawn by a formula. Cheap, and the same every time.', { call: 'train' }),
+      pick(v, 'pmodel', 1, 'Simulated', 'Drops land, merge and run, and mist wipes clear. Drag the picture to wipe.', { call: 'roots' })]]],
     hide: (k, v) => k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim')),
     ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
-    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'a field with street lamps.' }),
+    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'A field with street lamps.', dock: false }),
   // Cars, buses, a tram and trains at true size (stimming-sfh0): vehiclesbench.js puts one on a plain floor.
   vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
     family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },

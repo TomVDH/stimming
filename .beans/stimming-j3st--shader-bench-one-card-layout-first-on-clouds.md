@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:05:06Z
+updated_at: 2026-12-25T06:08:37Z
 parent: stimming-sluc
 ---
 
@@ -21,3 +21,5 @@ Daytime, 2026-12-24: on the standard. Scene row is Albedo and Field; the Dockyar
 Water, 2026-12-24: tips rewritten to the standard in the front (16 tips, none over 100 characters, no file names); option tips for Sea model, Rogue waves, Crest lean, Roller lulls, Spindrift, Foam model, Sea mesh, Earth curvature; test scene labels Camera yaw, Camera pitch, Camera distance; Speed and Exposure show as a multiple. Lake and Sea both draw in the pane. Owed: option tips for Palette and the four size pickers; the head line still shows files, because the fronts name no backends (stimming-rh6w). Tom looks. Next: World precipitation.
 
 World precipitation, 2026-12-24: labels hold no unit; the units stand in the front (m/s, mm, m, rad/s, ms), so Albedo's and Volcano's Dev sheets show them. Scene row is Albedo and Night street; the Dockyard pick is gone here (withScene takes dock: false). All withScene cards: Scene tip 'The test scene.', option tips for View and Airplane. Both scenes draw in the pane. Tom looks. Next: Pane drops.
+
+Pane drops, 2026-12-24: Scene row is Albedo and Field, no Dockyard. Tips name no file and no toy; Condensation shows in %, the simulated Rain and Condensation as a multiple. The card draws on Albedo in the pane. Owed: the toy-call rows (Train Ride controls, Window seat) still hold units in their labels, 'Train speed (m/s)'; they come from the toys' wiring, not the front. Tom looks. The Sky and weather family is done; next family on Tom's word.
