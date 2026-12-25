@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T10:29:32Z
+updated_at: 2026-12-25T10:50:59Z
 parent: stimming-9y5h
 ---
 
@@ -81,6 +81,9 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] The front is back to commit da878a4d2: no lean on the headlamps, no drawn-in bumper corners (Tom, 2026-12-25: "we made serious regressions n the front of the car -- go back two steps")
 - [ ] Headlamp outer sides are still too vertical and boxy for Tom. Leaning the skin bent the hood seam and the lamp's top edge, so do not do it that way
 - [x] The wind deflector is off for now (Tom, 2026-12-25: "take off the windbreak for now"). Its code is in commit e78f5fc90
+- [x] Greenhouse, from Tom's notes and photos (2026-12-25): square mirrors on a short neck; one even windscreen, level with the roof; thin black window frames; side windows that bow out; the door's top 40 mm further out, so the pillar is as wide as on the photos; tinted, see-through sunroof
+- [x] Boot: the lid's seam runs to the rear window, a badge on the lid, a black strip over the plate. A floor closes the car from below (Tom, 2026-12-25: "just manifold the underside of the car")
+- [x] The rare car comes on 3 pages in 10, in every toy that uses the cars: Transit hub, Robot car park, Tarp wrap (Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance")
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
 - [x] Ultra rare car in the vehicles module, 1 page in 250, or ?rare (Tom, 2026-12-25)

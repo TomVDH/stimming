@@ -742,15 +742,17 @@ function treaded(m: MeshStandardMaterial) {
   m.customProgramCacheKey = () => `${key}|tread`;
 }
 /** Makes glass that shows the cabin. A reflection hides what is behind it. */
-function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412) {
+function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412, gain = 1) {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   Object.assign(m, { transparent: true, opacity, depthWrite: false, metalness: 0 });
   m.color.set(colour);
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
+    // Both faces of a pane mirror the sky.
+    if (gain !== 1) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nreflectedLight.indirectSpecular = min( reflectedLight.indirectSpecular * ${gain.toFixed(2)}, vec3( 0.5 ) );`);
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float shine = clamp( dot( totalSpecular, vec3( 0.4 ) ), 0.0, 1.0 );\ndiffuseColor.a = diffuseColor.a + ( 1.0 - diffuseColor.a ) * shine;\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => `${key}|clear`;
+  m.customProgramCacheKey = () => `${key}|clear${gain}`;
 }
 /** The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds. */
 export const swayMatrix = (out: Matrix4, { y, pitch: p, roll: r }: { y: number; pitch: number; roll: number }): Matrix4 => out.set(1, -p, 0, ROLL_Y * p, p, 1, r, y, 0, -r, 1, ROLL_Y * r, 0, 0, 0, 1);
@@ -1119,7 +1121,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
       halo.renderOrder = 3;
       group.add(halo);
     }
-    if (k.close && !far) { ribbed(tail); ribbed(more[3]); treaded(tyre); clear(glass); clear(more[1], 1, 0xffffff); clear(more[2], 1, 0xffffff); }
+    if (k.close && !far) { ribbed(tail); ribbed(more[3]); treaded(tyre); clear(glass, 0.3, 0x14201d, 2.2); clear(more[1], 1, 0xffffff); clear(more[2], 1, 0xffffff); }
     return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
   }
 }

@@ -94,7 +94,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
 
   return {
     values, tune,
-    /** The rare car's kind, on the few pages that have it, or null. The toy gives it to one car of its traffic, and calls cars(rare, 1). */
+    /** The rare car's kind, on the pages that have it, or null. The toy gives it to one car of its traffic, and calls cars(rare, 1). */
     rare: rareCar(),
     /** The uniform uTrace of mirror.ts: the strength of the traced reflections. */
     trace,

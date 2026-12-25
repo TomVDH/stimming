@@ -37,7 +37,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 
 Speeds, stops and waiting times stay in the toy.
 
-The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for whenever the vehciles moduel is invoked"): `makeVehicles` rolls once for a page, 1 in 250 (`RARE` in `sizes.ts`). `V.rare` is then `compact`, and the toy gives that kind to one car. It is the close-up model of about 230,000 triangles, with lit lamps, halos and indicators. From a distance, for its shadow and for the rays it is the far model of 1,900. The address with `?rare` always has it. Transit hub uses it. Its body is built in `compact.ts`, `compactskin.ts`, `compactlamp.ts`, `compacttail.ts` and `compactwheel.ts`.
+The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for whenever the vehciles moduel is invoked"): `makeVehicles` rolls once for a page, 3 in 10 (`RARE` in `sizes.ts`; Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance"). A toy that calls `makeCar` by itself rolls with `rareCar()`. `V.rare` is then `compact`, and the toy gives that kind to one car. It is the close-up model of about 230,000 triangles, with lit lamps, halos and indicators. From a distance, for its shadow and for the rays it is the far model of 1,900. The address with `?rare` always has it. Transit hub uses it. Its body is built in `compact.ts`, `compactskin.ts`, `compactlamp.ts`, `compacttail.ts` and `compactwheel.ts`.
 
 ## API
 

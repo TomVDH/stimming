@@ -2,21 +2,25 @@
 // Its numbers come from the measured sheet, docs/plans/compact-sedan.mjs, and from photos.
 // The smooth skin comes from compactskin.ts. This file cuts the parts into it.
 // x runs forward, y up, z to the car's right. The code builds the right half, then its mirror.
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, SphereGeometry, TorusGeometry, Vector2 } from 'three';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, ShapeUtils, SphereGeometry, TorusGeometry, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
 import { compactSkin } from './compactskin.js';
 import { FOOT, LENS_EDGE, LENS_TOP, headlamp, line } from './compactlamp.js';
 import { RED, clip, tailRim, taillamp } from './compacttail.js';
-import { add, cross, dot, mix, pack, plate, rail, round, sheet, smooth, solid, step, trace, unit } from './meshwork.js';
+import { add, cross, dot, fair, mix, pack, plate, rail, round, sheet, smooth, solid, step, trace, unit } from './meshwork.js';
 import type { Coat, P, Tri, V } from './meshwork.js';
 
 const AMBER = 0xff7a1c, AMBER_EDGE = 0xd2560f, SEAT = 0x8d877a, LINING = 0xa39d90;
 
+/** How much the side windows bow out: the height of the bow is a quarter of this times the window's height squared. */
+const BOW = 0.48;
 const ARCH = { r: 0.352, y: 0.298, x: 1.31 };
 /** A flat view of the skin: the two axes of its page, and the way that it looks from. wall unrolls the sides instead: length along the edge, height. */
-type View = 'side' | 'front' | 'rear' | 'top' | 'hood' | 'boot' | 'wall';
+type View = 'screen' | 'side' | 'front' | 'rear' | 'top' | 'hood' | 'boot' | 'wall';
 const HOOD = unit([0.5, 0.86, 0]), BOOT = unit([-0.72, 0.7, 0]);
-const PAGE: Record<Exclude<View, 'wall'>, [P, P, P]> = { side: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], front: [[0, 0, 1], [0, 1, 0], [1, 0, 0]], rear: [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], top: [[1, 0, 0], [0, 0, 1], [0, 1, 0]], hood: [[0, 0, 1], [-HOOD[1], HOOD[0], 0], HOOD], boot: [[0, 0, 1], [BOOT[1], -BOOT[0], 0], BOOT] };
+// The page of the windscreen faces both the glass and the pillar beside it.
+const LOOK = unit([0.47, 0.7, 0.53]), UPWARD = [-0.55, 0.37, -0.175], TALLWAY = unit(add(UPWARD, LOOK, -dot(UPWARD, LOOK))), WIDEWAY = cross(LOOK, TALLWAY);
+const PAGE: Record<Exclude<View, 'wall'>, [P, P, P]> = { screen: [WIDEWAY, TALLWAY, LOOK], side: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], front: [[0, 0, 1], [0, 1, 0], [1, 0, 0]], rear: [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], top: [[1, 0, 0], [0, 0, 1], [0, 1, 0]], hood: [[0, 0, 1], [-HOOD[1], HOOD[0], 0], HOOD], boot: [[0, 0, 1], [BOOT[1], -BOOT[0], 0], BOOT] };
 /** The place of a corner on the page of a view, and its height over the page. */
 const page = (view: View, v: V) => (view === 'wall' ? v.u : PAGE[view].map(a => dot(a, v.p)));
 
@@ -230,9 +234,26 @@ export function compactBody(): [Coat, BufferGeometry][] {
   };
   tris = tris.map(t => ({ ...t, v: t.v.map(stand) as [V, V, V] }));
   tris = tris.map(t => (t.g ? t : { ...t, v: t.v.map(press) as [V, V, V] }));
+  // The side windows bow out between the belt and the roof.
+  const roofLine = line([[-1.268, 1022], [-1.241, 1081], [-1.177, 1151], [-1.097, 1221], [-0.99, 1285], [-0.885, 1319], [-0.76, 1336], [-0.568, 1343], [-0.33, 1343], [-0.147, 1338]]), belt = line([[-1.268, 946], [-0.76, 933], [-0.2835, 917], [0.15, 902], [0.722, 885]]);
+  // The top of the front door stands further out than the skin has it: measured on two photos, in millimetres. A painted pillar as wide as that step turns in to the windscreen.
+  const outAt = line(trace([[-0.2, 0], [-0.05, 3], [0.05, 10], [0.15, 25], [0.25, 36], [0.4, 40], [0.5, 38], [0.6, 28], [0.68, 14], [0.722, 5]], 4)), EDGE = 0.036;
+  slice([-0.02, -0.002, 0.002, 0.01, 0.018, 0.027, EDGE], v => [above(v.p), v.p[0]], PILLAR, -0.2, 0.722);
+  const swell = (x: number, y: number) => {
+    if (x < -1.268 || x > 0.722) return 0;
+    const low = belt(x) / 1000, top = (x < -0.147 ? roofLine(x) : doorLine(x)) / 1000, out = x < -0.2 ? 0 : outAt(x) / 1000 * (1 - step(0.65, 0.715, x));
+    return y < low || y > top + EDGE ? 0 : y > top ? out * (1 - step(0, EDGE, y - top)) : BOW * (y - low) * (top - y) + out * (y - low) / (top - low);
+  };
+  const bowed = new Map<V, V>(), bow = (v: V): V => {
+    if (v.n[2] < 0.05 || !swell(v.p[0], v.p[1])) return v;
+    if (!bowed.has(v)) { const [x, y, z] = v.p, e = 0.001, s = swell(x, y); bowed.set(v, { ...v, p: [x, y, z + s], n: unit(add(v.n, [(swell(x + e, y) - swell(x - e, y)) / 2 / e, (swell(x, y + e) - swell(x, y - e)) / 2 / e, 0], -v.n[2])) }); }
+    return bowed.get(v)!;
+  };
+  tris = tris.map(t => ({ ...t, v: t.v.map(bow) as [V, V, V] }));
   skin = bare = tris;
 
   // The arches: a hole, a lip that turns in, and a dark well.
+  const wells: number[][][] = [];
   for (const x of [ARCH.x, -ARCH.x]) {
     const n = 56, ring = (r: number) => [[x + r, x > 0 ? 0.242 : 0.2], ...Array.from({ length: n - 1 }, (_, i) => { const a = Math.PI * i / (n - 2); return [x + r * Math.cos(a), ARCH.y + r * Math.sin(a)]; }), [x - r, x > 0 ? 0.2 : 0.245]];
     const hole = [[x + ARCH.r, -1], ...ring(ARCH.r).slice(1, -1), [x - ARCH.r, -1]], edge = ring(ARCH.r).map(q => on('side', q[0], q[1])?.p ?? [q[0], q[1], 0.82]);
@@ -245,8 +266,26 @@ export function compactBody(): [Coat, BufferGeometry][] {
     const low = (i: number) => edge[i][1] < 0.29 && (edge[i][0] - x) * x < 0, inward = (i: number) => [x - edge[i][0], Math.min(0, ARCH.y - edge[i][1]), 0.001];
     for (const t of sheet(lip, 'paint', inward)) extra.push(low(0) && t.v.every(v => v.p[1] < 0.31 && (v.p[0] - x) * x < 0) || low(n) && t.v.every(v => v.p[1] < 0.31 && (v.p[0] - x) * x < 0) ? { ...t, m: 'dark' } : t);
     // A plastic liner starts behind the flange. It is wider than the arch, and curves in to a wall behind the wheel.
-    extra.push(...sheet(edge.map(p => [[p[2] - 0.02, 0.9905], [p[2] - 0.024, 1.004], [p[2] - 0.034, 1.022], [p[2] - 0.06, 1.034], [0.68, 1.036], [0.6, 1.026], [0.545, 0.99], [0.515, 0.92], [0.505, 0.8], [0.5, 0.45]].map(([z, r]) => deep(p, z, r))), 'dark', inward));
+    const liner = edge.map(p => [[p[2] - 0.02, 0.9905], [p[2] - 0.024, 1.004], [p[2] - 0.034, 1.022], [p[2] - 0.06, 1.034], [0.68, 1.036], [0.6, 1.026], [0.545, 0.99], [0.515, 0.92], [0.505, 0.8], [0.5, 0.45]].map(([z, r]) => deep(p, z, r)));
+    extra.push(...sheet(liner, 'dark', inward));
+    wells.push([edge[0], ...liner[0], ...[...liner[n]].reverse(), edge[n]]);
     extra.push(...sheet(edge.map(p => [deep(p, 0.5, 0.45), [x, Math.min(p[1], ARCH.y), 0.5]]), 'dark', [0, 0, 1]));
+  }
+  {
+    // A floor closes the car from below. Its rim follows the foot of the body and goes in round each wheel well.
+    const rim: number[][] = [], place = [...wells];
+    const footAt = (at: number) => {
+      let low = 0.1, high = low;
+      while (!on('wall', at, high) && high < 0.5) { low = high; high += 0.01; }
+      for (let i = 0; i < 7; i++) { const half = (low + high) / 2; if (on('wall', at, half)) high = half; else low = half; }
+      return wallPoint(at, high).p;
+    };
+    for (let k = 0; k <= 140; k++) {
+      const at = Math.min(TOTAL - 1e-4, Math.max(1e-4, TOTAL * k / 140)), p = footAt(at), by = Math.abs(Math.abs(p[0]) - ARCH.x);
+      if (by > ARCH.r + 0.004) { if (place.length && p[0] < place[0][0][0]) rim.push(...place.shift()!); rim.push(k % 140 ? p : [p[0], p[1], 0]); }
+    }
+    const down = [0, -1, 0], corner = (i: number): V => ({ p: rim[i], n: down, u: [0, 0] });
+    for (const [a, b, c] of ShapeUtils.triangulateShape(rim.map(p => new Vector2(p[0], p[2])), [])) { const v = [corner(a), corner(b), corner(c)] as [V, V, V]; extra.push({ v: cross(add(v[1].p, v[0].p, -1), add(v[2].p, v[0].p, -1))[1] < 0 ? v : [v[2], v[1], v[0]], m: 'dark', g: 9 }); }
   }
   skin = tris;
 
@@ -255,39 +294,65 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const frame = trace([[-0.2915, 0.917], [-0.76, 0.933], [-1.19, 0.944], [-1.232, 0.949], [-1.259, 0.976], [-1.268, 1.022], [-1.241, 1.081], [-1.177, 1.151], [-1.097, 1.221], [-0.99, 1.285], [-0.885, 1.319], [-0.76, 1.336], [-0.568, 1.343], [-0.33, 1.343], [-0.147, 1.338], [0.01, 1.324], [0.135, 1.288], [0.26, 1.222], [0.4, 1.135], [0.54, 1.035], [0.655, 0.941], [0.722, 0.885], null, [0.722, 0.885], [0.15, 0.902], [-0.2835, 0.917]], 4);
   cut(frame, xy, HOUSE(2), 'dark');
   // A painted corner carries the mirror. The middle pillar wears two black strips.
-  cut(trace([[0.678, 0.901], [0.508, 0.905], null, [0.508, 0.905], [0.49, 1.026], null, [0.49, 1.026], [0.6, 0.957], [0.678, 0.901]], 3), xy, HOUSE(2), 'paint');
+  cut(trace([[0.697, 0.898], [0.513, 0.905], null, [0.513, 0.905], [0.493, 1.036], null, [0.493, 1.036], [0.55, 0.998], [0.6, 0.962], [0.66, 0.92], [0.697, 0.898]], 3), xy, HOUSE(2), 'paint');
   for (const p of [[[-0.306, 1.322], [-0.347, 1.323], [-0.279, 0.9195], [-0.216, 0.9185]], [[-0.355, 1.323], [-0.411, 1.322], [-0.37, 0.9225], [-0.287, 0.92]]]) cut(p, xy, HOUSE(2), 0x1f2123);
   const panes = [
-    [[0.474, 1.018], [0.385, 1.078], [0.3, 1.131], [0.14, 1.226], [0, 1.281], [-0.12, 1.303], [-0.297, 1.312], null, [-0.297, 1.312], [-0.208, 0.927], null, [-0.208, 0.927], [0.493, 0.913], null, [0.493, 0.913], [0.474, 1.018]],
-    [[-0.42, 1.314], [-0.7, 1.312], [-0.885, 1.297], [-0.99, 1.262], [-1.024, 1.236], null, [-1.024, 1.236], [-1.009, 0.95], null, [-1.009, 0.95], [-0.379, 0.931], null, [-0.379, 0.931], [-0.42, 1.314]],
-    [[-1.068, 1.2], [-1.142, 1.141], [-1.184, 1.082], [-1.199, 1.025], [-1.196, 0.955], null, [-1.196, 0.955], [-1.034, 0.951], null, [-1.034, 0.951], [-1.068, 1.2]],
+    [[0.478, 1.0525], [0.388, 1.117], [0.249, 1.203], [0.127, 1.268], [0.007, 1.302], [-0.15, 1.317], [-0.297, 1.322], null, [-0.297, 1.322], [-0.208, 0.927], null, [-0.208, 0.927], [0.497, 0.913], null, [0.497, 0.913], [0.478, 1.0525]],
+    [[-0.42, 1.323], [-0.7, 1.32], [-0.885, 1.3], [-0.99, 1.265], [-1.024, 1.2465], null, [-1.024, 1.2465], [-1.009, 0.95], null, [-1.009, 0.95], [-0.379, 0.931], null, [-0.379, 0.931], [-0.42, 1.323]],
+    [[-1.068, 1.211], [-1.152, 1.139], [-1.204, 1.077], [-1.224, 1.022], [-1.217, 0.956], null, [-1.217, 0.956], [-1.034, 0.951], null, [-1.034, 0.951], [-1.068, 1.211]],
   ].map(p => trace(p, 4));
+  const doorGlass: Tri[] = [];
   for (const p of panes) {
     // The glass sits 8 mm deep in its rubber.
     const lip = p.flatMap(([x, y]) => on('side', x, y) ?? []), mid = lip.reduce((o, q) => add(o, q.p, 1 / lip.length), [0, 0, 0]);
-    for (const t of cut(p, xy, HOUSE(2), 'glass')) for (const [k, v] of t.v.entries()) t.v[k] = { ...v, p: add(v.p, v.n, -0.008) };
+    doorGlass.push(...cut(p, xy, HOUSE(2), 'glass'));
     extra.push(...sheet(lip.map(q => [q.p, add(q.p, q.n, -0.0085)]), 'dark', i => add(mid, lip[i].p, -1), { shut: true }));
+  }
+  {
+    // One even surface through all the side glass, so its mirror image has no waves.
+    const flat7 = fair(doorGlass.flatMap(t => t.v.map(v => [v.p[0], v.p[1] - 1.1, v.p[2]])), [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [0, 3], [4, 0]]), at = (x: number, y: number) => flat7(x, y - 1.1), e = 0.002;
+    for (const t of doorGlass) t.v = t.v.map(({ p: [x, y], u }) => ({ p: [x, y, at(x, y) - 0.008], n: unit([(at(x - e, y) - at(x + e, y)) / 2 / e, (at(x, y - e) - at(x, y + e)) / 2 / e, 1]), u })) as [V, V, V];
   }
   const both = (p: (P | null)[], n = 5) => { const half = trace(p, n); return [...half, ...[...half].reverse().map(([z, y]) => [-z - 1e-4, y])]; };
   /** Half an outline, closed a little past the middle line of the car. */
   const closed = (l: number[][]) => [...l.map(([z, b]) => [z, b]), [-0.03, l[l.length - 1][1]], [-0.03, l[0][1]]];
   // The windscreen is laid flat on a page that faces both the glass and the pillar, so its edge is one even line all round.
-  const LOOK = unit([0.47, 0.7, 0.53]), UPWARD = [-0.55, 0.37, -0.175], TALLWAY = unit(add(UPWARD, LOOK, -dot(UPWARD, LOOK))), WIDEWAY = cross(LOOK, TALLWAY), flatten = (p: P): P => [dot(p, WIDEWAY), dot(p, TALLWAY)];
+  const flatten = (p: P): P => [dot(p, WIDEWAY), dot(p, TALLWAY)];
   const SCREEN = (t: Tri) => t.v.every(v => v.p[0] > -0.02 && v.p[0] < 1.15 && v.p[1] > 0.86 && above(v.p) > 0.006) && dot(add(add(t.v[0].n, t.v[1].n), t.v[2].n), LOOK) > 0.6;
   // The outer edge of its rubber: along the roof, down the pillar 36 mm above the door, and along the hood.
-  const roofSide = [[0, 1.347], [0.1, 1.3465], [0.2, 1.344], [0.3, 1.34], [0.4, 1.335], [0.45, 1.331]].map(([z, y]) => on('front', z, y)!.p), pillarSide = Array.from({ length: 12 }, (_, k) => 0.185 + k * 0.05).map(x => on('side', x, doorLine(x) / 1000 + 0.036)!.p), hoodSide = [[0.685, 0.8995], [0.6, 0.9015], [0.5, 0.9055], [0.37, 0.911], [0.25, 0.9135], [0.12, 0.915], [0, 0.915]].map(([z, y]) => on('front', z, y)!.p);
+  const roofSide = [[0, 1.347], [0.1, 1.347], [0.2, 1.3465], [0.3, 1.344], [0.36, 1.341], [0.4, 1.338], [0.45, 1.332], [0.485, 1.325]].map(([z, y]) => on('front', z, y)!.p), pillarSide = Array.from({ length: 12 }, (_, k) => 0.205 + k * 0.048).map(x => on('side', x, doorLine(x) / 1000 + 0.036)!.p), hoodSide = [[0.685, 0.8995], [0.6, 0.9015], [0.5, 0.9055], [0.37, 0.911], [0.25, 0.9135], [0.12, 0.915], [0, 0.915]].map(([z, y]) => on('front', z, y)!.p);
   const rough = [...roofSide, ...pillarSide, ...hoodSide].map(flatten), far7 = rough.reduce<number[]>((l, p, k) => [...l, k ? l[k - 1] + Math.hypot(p[0] - rough[k - 1][0], p[1] - rough[k - 1][1]) : 0], []), N7 = 150;
   // Even steps, then many small averages, round the corners.
   let rubber = Array.from({ length: N7 + 1 }, (_, k): P => { const at = far7[far7.length - 1] * k / N7, next = far7.findIndex(v => v >= at), h = next < 0 ? far7.length - 1 : Math.max(1, next); return mix(rough[h - 1], rough[h], (at - far7[h - 1]) / (far7[h] - far7[h - 1])); });
-  for (let k = 0; k < 14; k++) rubber = rubber.map((p, h) => (h === 0 || h === N7 ? p : mix(p, mix(rubber[h - 1], rubber[h + 1], 0.5), 0.5)));
+  for (let k = 0; k < 6; k++) rubber = rubber.map((p, h) => (h === 0 || h === N7 ? p : mix(p, mix(rubber[h - 1], rubber[h + 1], 0.5), 0.5)));
   /** The same line further in. It runs on a little past the middle of the car. */
   const inwards = (by: number) => {
     const l = rubber.map((p, k) => { const a = rubber[Math.max(0, k - 1)], b = rubber[Math.min(N7, k + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] + (b[1] - a[1]) / d * by, p[1] - (b[0] - a[0]) / d * by]; }), past = flatten([0, 0, -0.03]);
     return [add(l[0], past), ...l, add(l[N7], past)];
   };
-  // A rubber seal, then a black border under the glass, then the clear part.
   const page7: Flat = v => [...flatten(v.p)], turned7 = Math.sign(inwards(0).reduce((sum, a, k, l) => { const b = l[(k + 1) % l.length]; return sum + a[0] * b[1] - b[0] * a[1]; }, 0));
-  for (const [by, coat] of [[0, 'dark'], [0.014, 'frit'], [0.034, 'glass']] as const) cut(inwards(-turned7 * by), page7, SCREEN, coat);
+  // Behind the hood lies a black trough for the wipers. The glass starts above it.
+  const hoodLine = hoodSide.map(flatten).sort((a, b) => a[0] - b[0]), hoodAt = (a: number) => { const i = Math.min(hoodLine.length - 1, Math.max(1, hoodLine.findIndex(q => q[0] >= a) < 0 ? hoodLine.length - 1 : hoodLine.findIndex(q => q[0] >= a))), [p, q] = [hoodLine[i - 1], hoodLine[i]]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); };
+  const over = (l: number[][], by: number) => l.map(([a, b]) => [a, Math.max(b, hoodAt(a) + by)]);
+  // A thin rubber seal, then a black border under the glass, then the clear part.
+  cut(inwards(0), page7, SCREEN, 'dark');
+  cut(over(inwards(-turned7 * 0.008), 0.042), page7, SCREEN, 'frit');
+  cut(over(inwards(-turned7 * 0.026), 0.062), page7, SCREEN, 'glass');
+  {
+    // The windscreen is one even surface. It lies lower than the metal round it, and lowest behind the hood.
+    const ring8 = inwards(0), pane7 = tris.filter(t => (t.m === 'dark' || t.m === 'frit' || t.m === 'glass') && SCREEN(t) && inside(page7({ ...t.v[0], p: mix(mix(t.v[0].p, t.v[1].p, 0.5), t.v[2].p, 1 / 3) }), ring8));
+    const MID: P = [0.6, 1.13, 0], SLOPE: P = [-0.881, 0.473, 0], FACE: P = [0.473, 0.881, 0], lay = (p: P): P => { const q = add(p, MID, -1); return [q[2], dot(q, SLOPE), dot(q, FACE)]; };
+    const even = fair(pane7.flatMap(t => t.v.map(v => lay(v.p))), [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [2, 0], [2, 1], [2, 2], [2, 3], [4, 0], [4, 1], [4, 2], [6, 0], [6, 1]]);
+    const deep7 = (u: number, v: number) => even(u, v) - 0.0035 - 0.012 * Math.max(0, (0.1 - v) / 0.52) ** 3, raise = (u: number, v: number): P => add(add(add(MID, SLOPE, v), FACE, deep7(u, v)), [0, 0, 1], u), e = 0.002;
+    const low7 = (v: V): V => { const [a, b] = lay(v.p); return { ...v, p: raise(a, b) as number[], n: unit(cross(add(raise(a, b + e), raise(a, b - e), -1), add(raise(a + e, b), raise(a - e, b), -1))) }; };
+    // A dark lip closes the step.
+    const rim7 = ring8.flatMap(([a, b]) => { const h = on('screen', a, b); return h ? [[h.p, low7({ p: h.p, n: h.n, u: [0, 0] }).p]] : []; });
+    extra.push(...sheet(rim7, 'dark', i => add([0.6, 1.13, 0], rim7[i][0], -1)));
+    // A black shelf runs from the foot of the glass to the dash, so no eye gets into the engine bay.
+    const foot8 = rim7.filter(([a]) => a[1] < 0.94).map(([, b]) => [add(b, [0, -0.004, 0]), [0.8, 0.868, b[2] * 0.93], [0.66, 0.878, b[2] * 0.9]]);
+    extra.push(...sheet(foot8, 'dark', [0, 1, 0]));
+    for (const t of pane7) t.v = t.v.map(low7) as [V, V, V];
+  }
   // The rear window ends on the flat of the boot lid, so its outline is laid on a slanted page.
   const onPage = (view: View, p: P) => page(view, { p: [...p], n: [], u: [] }).slice(0, 2), rearPane = (l: P[]) => closed(trace(l, 4).map(([x, z]) => onPage('boot', on('top', x, z)!.p)));
   cut(rearPane([[-1.078, 0], [-1.075, 0.16], [-1.066, 0.31], [-1.052, 0.42], [-1.052, 0.46], [-1.066, 0.495], [-1.092, 0.522], [-1.14, 0.556], [-1.232, 0.593], [-1.355, 0.631], [-1.475, 0.66], [-1.56, 0.675], [-1.625, 0.675], [-1.686, 0.66], [-1.732, 0.622], [-1.765, 0.55], [-1.788, 0.44], [-1.803, 0.28], [-1.811, 0.12], [-1.813, 0]]), flatOn('boot'), HOUSE(3), 'dark');
@@ -295,9 +360,10 @@ export function compactBody(): [Coat, BufferGeometry][] {
   cut(rearPane([[-1.108, 0], [-1.105, 0.15], [-1.097, 0.28], [-1.087, 0.38], [-1.09, 0.42], [-1.104, 0.452], [-1.13, 0.482], [-1.172, 0.513], [-1.252, 0.55], [-1.367, 0.588], [-1.48, 0.618], [-1.555, 0.633], [-1.605, 0.634], [-1.652, 0.621], [-1.692, 0.583], [-1.724, 0.518], [-1.748, 0.41], [-1.764, 0.26], [-1.772, 0.12], [-1.774, 0]]), flatOn('boot'), HOUSE(3), 'glass');
   // The same pillars seen from inside.
   const size = ({ v: [a, b, c] }: Tri) => Math.hypot(...cross(add(b.p, a.p, -1), add(c.p, a.p, -1))) / 2;
-  for (const t of tris.filter(q => q.g >= 1 && q.g <= 3 && q.m !== 'glass' && size(q) > 2e-6)) extra.push({ v: [2, 1, 0].map(k => ({ ...t.v[k], p: add(t.v[k].p, t.v[k].n, -0.02), n: t.v[k].n.map(v => -v) })) as [V, V, V], m: 0x3a3a37, g: 9 });
+  for (const t of tris.filter(q => q.g >= 1 && q.g <= 3 && q.m !== 'glass' && (size(q) > 2e-6 || q.g === 1 && q.m !== 'paint'))) extra.push({ v: [2, 1, 0].map(k => ({ ...t.v[k], p: add(t.v[k].p, t.v[k].n, -0.02), n: t.v[k].n.map(v => -v) })) as [V, V, V], m: t.g === 1 && (t.m !== 'paint' || t.v.some(v => v.p[1] < 0.99)) ? 'dark' : LINING, g: 9 });
+  const ceiling: Tri[] = [];
   const thin = Array.from({ length: 11 }, (_, i) => [0, 0.16, 0.32, 0.44, 0.52, 0.575].map(z => { const x = 0.19 - 1.25 * i / 10, w = Math.min(z, 0.575 - 0.09 * Math.max(0, x / 0.19) - 0.05 * step(-0.9, -1.06, x)); return [x, (on('top', x, w)?.p[1] ?? 1.33) - 0.024, w]; }));
-  for (let i = 0; i < thin.length - 1; i++) for (let j = 0; j < 5; j++) { const [a, b, c, d] = [thin[i][j], thin[i + 1][j], thin[i + 1][j + 1], thin[i][j + 1]], n = [0, -1, 0]; if (Math.hypot(...cross(add(b, a, -1), add(c, a, -1))) < 1e-9) continue; if (cross(add(b, a, -1), add(c, a, -1))[1] < 0) face(a, b, c, d, LINING, extra, [n, n, n, n]); else face(d, c, b, a, LINING, extra, [n, n, n, n]); }
+  for (let i = 0; i < thin.length - 1; i++) for (let j = 0; j < 5; j++) { const [a, b, c, d] = [thin[i][j], thin[i + 1][j], thin[i + 1][j + 1], thin[i][j + 1]], n = [0, -1, 0]; if (Math.hypot(...cross(add(b, a, -1), add(c, a, -1))) < 1e-9) continue; if (cross(add(b, a, -1), add(c, a, -1))[1] < 0) face(a, b, c, d, LINING, ceiling, [n, n, n, n]); else face(d, c, b, a, LINING, ceiling, [n, n, n, n]); }
 
   // Lengths along the wall for places read from the front, from the rear or from the side.
   const seek = (test: (p: number[]) => number, y: number, from: number, to: number) => { let a = from, b = to; const f = (s: number) => test(wallPoint(s, y).p); for (let i = 0; i < 22; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; } return (a + b) / 2; };
@@ -380,6 +446,15 @@ export function compactBody(): [Coat, BufferGeometry][] {
     for (const [i, q] of letter.entries()) { const b = letter[(i + 1) % letter.length], n = unit([0, q[0] - b[0], b[1] - q[1]]), s2 = inkAt(0.0062), s3 = inkAt(0.003); if (Math.hypot(b[0] - q[0], b[1] - q[1]) > 0.1) face(s2(q[0], q[1]), s2(b[0], b[1]), s3(b[0], b[1]), s3(q[0], q[1]), 'bright', extra, [n, n, n, n]); }
   });
 
+  // The badge on the boot lid is open: the paint shows between the ring and the letter.
+  whole7(() => {
+    const REARWARD = [-1, 0.1, 0], R = (z: number, y: number, x: number) => { const h = skinAt('rear', z, 0.93 + y); return add(h.p, h.n, x); }, size = 0.75;
+    extra.push(...sheet(Array.from({ length: 48 }, (_, i) => [[1, -0.001], [1, 0.0028], [0.98, 0.0042], [0.93, 0.005], [0.88, 0.0042], [0.86, 0.0026], [0.86, -0.001]].map(([r, x]) => { const [z, y] = rounded(i / 24 * Math.PI, r * size); return R(z, (y - MID) * 1.08, x); })), 'bright', REARWARD, { shut: true }));
+    const at = (x: number) => ([u, v]: P) => R(u * size / 1000, v * size * 1.08 / 1000, x);
+    extra.push(...plate(letter, [80, 80], (u, v) => at(0.0038)([u, v]), 'bright', REARWARD));
+    for (const [i, q] of letter.entries()) { const b = letter[(i + 1) % letter.length], n = unit([0, q[0] - b[0], b[1] - q[1]]); if (Math.hypot(b[0] - q[0], b[1] - q[1]) > 0.1) face(at(0.0038)(b), at(0.0038)(q), at(-0.001)(q), at(-0.001)(b), 'bright', extra, [n, n, n, n]); }
+  });
+
   // The tail lamps run from the plate, over the edge of the boot lid, round the corner to the side.
   const LAMPR = (t: Tri) => t.g === 0 && t.v.every(v => v.p[0] < -1.75);
   // The seam is straight on the unrolled wall, so a cut along it is exact.
@@ -395,9 +470,12 @@ export function compactBody(): [Coat, BufferGeometry][] {
   extra.push(...taillamp(rim2, (u, v, w) => { const q = lampOn(u, v); return add(q.p, q.n, -w / 1000); }, (u, v) => lampOn(u, v).n));
   // The number plate stands in a recess of the boot lid.
   const bay = both([[0, 0.872], [0.284, 0.872], null, [0.284, 0.872], [0.298, 0.866], [0.301, 0.85], [0.293, 0.76], [0.283, 0.69], [0.268, 0.666], [0.238, 0.656], null, [0.238, 0.656], [0, 0.655]], 5);
-  cut(bay, zy, t => REAR(t) && t.v.every(v => v.p[2] < 0.42), 'paint', 0.034, [1, 0, 0]);
+  // The lid hangs over the recess. A black strip lies in its shadow, over the plate.
+  const BAY = (t: Tri) => REAR(t) && t.v.every(v => v.p[2] < 0.42), STRIP = 0.85;
+  cut(bay.map(([z, y]) => [z, Math.min(y, STRIP)]), zy, BAY, 'paint', 0.034, [1, 0, 0]);
+  cut(bay.map(([z, y]) => [z, Math.max(y, STRIP)]), zy, BAY, 'dark', 0.034, [1, 0, 0]);
   // Its roof is square. Its sides and its floor slope in softly.
-  extra.push(...sheet(bay.map(([z, y]) => { const h = skinAt('rear', z, y).p, soft = step(0.872, 0.8, y); return [[-0.03, 0.012], [0, 0], [0.12, 0.1], [0.4, 0.5], [0.8, 0.9], [1.15, 1]].map(([a, b]) => { const c = 1 - 0.075 * a; return [h[0] + 0.034 * b, 0.77 + (y - 0.77) * (1 - 0.2 * a * soft), z * c]; }); }), 'paint', i => add([-2.1, 0.77, 0], [-2.2, bay[i][1], bay[i][0]], -1), { shut: true, g: 7 }));
+  extra.push(...sheet(bay.map(([z, y]) => { const h = skinAt('rear', z, y).p, soft = step(0.872, 0.8, y); return [[-0.03, 0.012], [0, 0], [0.12, 0.1], [0.4, 0.5], [0.8, 0.9], [1.15, 1]].map(([a, b]) => { const c = 1 - 0.075 * a; return [h[0] + 0.034 * b, 0.77 + (y - 0.77) * (1 - 0.2 * a * soft), z * c]; }); }), 'paint', i => [-0.15, 0.77 - bay[i][1], -bay[i][0]], { shut: true, g: 7 }));
 
   // Door gaps and the lines of the bumpers. Both edges of a seam roll down softly into a shallow groove of paint. Only its narrow foot is dark.
   /** One side of a seam, for a seam 1 wide: across, down, and the lean of the surface as a part of a right angle. */
@@ -438,7 +516,9 @@ export function compactBody(): [Coat, BufferGeometry][] {
     }
   }
   const DOOR = (t: Tri) => t.v[0].n[2] > 0.25 && t.v[0].p[2] > 0.6;
-  gap('side', trace([[0.735, 0.884], [0.77, 0.8], [0.798, 0.66], [0.8, 0.45], [0.785, 0.35], [0.76, 0.275]], 5), DOOR);
+  gap('side', trace([[0.727, 0.886], [0.738, 0.866], [0.77, 0.79], [0.798, 0.66], [0.8, 0.45], [0.785, 0.35], [0.76, 0.275]], 5), DOOR);
+  // The wing ends at the pillar: a short seam from the corner of the door to the corner of the windscreen.
+  gap('side', [[0.728, 0.8885], [0.7345, 0.903], [0.741, 0.917]], t => t.v[0].p[2] > 0.6, { w: 0.0038 });
   gap('side', trace([[-0.283, 0.918], [-0.262, 0.78], [-0.246, 0.62], [-0.246, 0.4], [-0.26, 0.271]], 5), DOOR);
   gap('side', trace([[-1.212, 0.934], [-1.235, 0.83], [-1.235, 0.74], [-1.21, 0.685], [-1.1, 0.632], [-0.975, 0.51], [-0.93, 0.38], [-0.925, 0.27]], 5), DOOR);
   const seamAt = (points: P[]) => points.map(([x, y]) => [sOf(x), y]);
@@ -454,29 +534,40 @@ export function compactBody(): [Coat, BufferGeometry][] {
   const lip = trace([[0, 0.683], [fromFront(0.2, 0.682), 0.682], [fromFront(0.31, 0.68), 0.68], ...[60, 110, 180, 250, 320, 372].map(u => lampAt([u, LENS_TOP(u) + 6]))], 4).map(([s, y]) => wallPoint(s, y).p), last2 = lip[lip.length - 1];
   const sweep = Array.from({ length: 16 }, (_, i) => { const u = ((i + 1) / 16) ** 1.25, x = last2[0] + (0.85 - last2[0]) * u, z = last2[2] + (0.712 - last2[2]) * (1 - (1 - u) ** 2); return on('top', x, z)!.p; });
   gap('hood', trace([...lip.filter((_, i) => i % 2 === 0 || i === lip.length - 1).map(hoodOf), null, hoodOf(last2), ...sweep.map(hoodOf)], 2), t => t.v[0].p[0] > 0.7 && t.v[0].n[1] > 0.1, { fade: [0, 0.22] });
+  // The rear wing ends in a short seam under the outer corner of the lamp.
+  gap('wall', [[sOf(-1.955), 0.7], [sOf(-1.953), 0.641]], t => t.v[0].p[0] < -1.8, { w: 0.0042 });
   // The gap of the boot lid runs up beside the plate, past the lamps, over the edge and forward to the rear window.
-  const bootOf = (p: P) => onPage('boot', p), up = [[0.57, 0.656], [0.577, 0.708]].map(([z, y]) => on('rear', z, y)!.p), over2 = [...[[0.606, 0.9265], [0.6095, 0.95], [0.613, 0.975]].map(([z, y]) => on('rear', z, y)!.p), ...[[-2.083, 0.62], [-2.02, 0.628], [-1.95, 0.6365], [-1.82, 0.652], [-1.72, 0.667]].map(([x, z]) => on('top', x, z)!.p)];
-  gap('boot', up.map(bootOf), REAR, { fade: [0.03, 0] }); gap('boot', trace(over2.map(bootOf), 4), t => t.v[0].p[0] < -1.5, { fade: [0, 0.2] });
+  const bootOf = (p: P) => onPage('boot', p), up = [[0.57, 0.656], [0.577, 0.708]].map(([z, y]) => on('rear', z, y)!.p), over2 = [...[[0.606, 0.9265], [0.6095, 0.95], [0.613, 0.975]].map(([z, y]) => on('rear', z, y)!.p), ...[[-2.083, 0.62], [-2.02, 0.628], [-1.95, 0.6365], [-1.86, 0.647], [-1.8, 0.65], [-1.75, 0.642], [-1.722, 0.626]].map(([x, z]) => on('top', x, z)!.p)];
+  gap('boot', up.map(bootOf), REAR, { fade: [0.03, 0] }); gap('boot', trace(over2.map(bootOf), 4), t => t.v[0].p[0] < -1.5);
   // The sunroof: a glass panel in the front half of the roof, tilted up at its rear edge.
   const ROOF = trace([[0.008, 0], [0.004, 0.17], [-0.007, 0.3], [-0.023, 0.352], [-0.06, 0.376], [-0.13, 0.381], [-0.31, 0.381], [-0.382, 0.374], [-0.412, 0.345], [-0.419, 0.28], [-0.421, 0.14], [-0.421, 0]], 4), roofAt = (px: number, z: number, up = 0) => { const h = on('top', px, Math.abs(z))!; return [px, h.p[1] + up, z]; };
-  cut([[ROOF[0][0], -0.03], ...ROOF.map(([a, b]) => [a, b]), [ROOF[ROOF.length - 1][0], -0.03]], flatOn('top'), t => t.v.every(v => v.p[1] > 1.2), null);
+  const hole7 = [[ROOF[0][0], -0.03], ...ROOF.map(([a, b]) => [a, b]), [ROOF[ROOF.length - 1][0], -0.03]];
+  cut(hole7, flatOn('top'), t => t.v.every(v => v.p[1] > 1.2), null);
+  {
+    // The lining has the same hole, so daylight comes in through the tinted panel.
+    const outer7 = tris;
+    tris = ceiling;
+    cut(hole7, flatOn('top'), () => true, null);
+    extra.push(...tris);
+    tris = outer7;
+  }
   const pane7 = [...ROOF, ...ROOF.slice(1, -1).reverse().map(([a, b]) => [a, -b])], middle7 = [-0.207, 0], shrink = (by: number) => pane7.map(([a, b]) => { const l = Math.hypot(a - middle7[0], b); return [middle7[0] + (a - middle7[0]) * (1 - by / l), b * (1 - by / l)]; });
   const UP: P = [0, 1, 0], lift = (px: number) => 0.0375 * Math.max(0, (0.004 - px) / 0.425), panel = shrink(0.0055), away = (l: number[][]) => (i: number) => [l[i][0] - middle7[0], 0, l[i][1]];
   whole7(() => {
     // A black gutter lies in the hole.
     extra.push(...sheet(pane7.map(([a, b], i) => [roofAt(a, b), roofAt(a, b, -0.004), [...roofAt(panel[i][0], panel[i][1], -0.028)]]), 'dark', i => away(pane7)(i).map(v => -v), { shut: true, g: 7 }));
-    for (const t of plate(panel.map(([a, b]) => [a * 1000, b * 1000]), [70, 70], (u, v) => roofAt(u / 1000, v / 1000, -0.028), 'dark', UP)) extra.push({ ...t, g: 7 });
     // The panel is 5 mm thick, with a round edge and a rubber seal under it.
     const top = shrink(0.0075);
-    for (const t of plate(top.map(([a, b]) => [a * 1000, b * 1000]), [45, 45], (u, v) => roofAt(u / 1000, v / 1000, 0.0012 + lift(u / 1000)), 'frit', UP)) extra.push({ ...t, g: 7 });
+    for (const t of plate(top.map(([a, b]) => [a * 1000, b * 1000]), [45, 45], (u, v) => roofAt(u / 1000, v / 1000, 0.0012 + lift(u / 1000)), 'roof', UP)) extra.push({ ...t, g: 7 });
     extra.push(...sheet(top.map((q, i) => [roofAt(q[0], q[1], 0.0012 + lift(q[0])), roofAt(panel[i][0], panel[i][1], -0.0006 + lift(q[0])), roofAt(panel[i][0], panel[i][1], -0.012 + lift(q[0])), roofAt(q[0] * 0.97 + middle7[0] * 0.03, q[1] * 0.97, -0.014 + lift(q[0]))]), 'dark', away(panel), { shut: true, g: 7 }));
-    for (const t of plate(top.map(([a, b]) => [a * 1000, b * 1000]), [90, 90], (u, v) => roofAt(u / 1000, v / 1000, -0.0125 + lift(u / 1000)), 'dark', [0, -1, 0])) extra.push({ ...t, g: 7 });
   });
   // The gutters of the roof.
   ribbon('top', trace([[0.137, 0.484], [0.09, 0.481], [0, 0.465], [-0.13, 0.45], [-0.3, 0.441], [-0.7, 0.44], [-0.88, 0.436], [-1.048, 0.432]], 6), 0.0085, 'dark');
 
   // The bright line round the side glass, the rub strips, and the bar of the grille.
-  extra.push(...rail(along('side', frame, 0.001), round(0.0105, 0.0055), 'bright'));
+  // Two strips meet in a point at the front corner. Each runs a little past it, so no gap shows.
+  const tip7 = frame.reduce((best, p, i) => (p[0] > frame[best][0] ? i : best), 0), past7 = (a: P, b: P): P => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return add(b, add(b, a, -1), 0.003 / l); };
+  extra.push(...rail(along('side', [...frame.slice(0, tip7 + 1), past7(frame[tip7 - 1], frame[tip7])], 0.001), round(0.0105, 0.0055), 'bright', { size: i => (i > tip7 ? 0.35 : 1) }), ...rail(along('side', [past7(frame[tip7 + 1], frame[tip7]), ...frame.slice(tip7)], 0.0006), round(0.0105, 0.0055), 'bright', { size: i => (i ? 1 : 0.35) }));
   for (const [a, b] of [[0.928, 0.806], [0.787, -0.238], [-0.254, -0.932]]) {
     ribbon('side', [[a + 0.003, 0.514], [b - 0.003, 0.514]], 0.05, 'dark', { off: 0.001 });
     const bar = along('side', steps([[a, 0.515], [a - 0.004, 0.515], [a - 0.012, 0.515], [b + 0.012, 0.515], [b + 0.004, 0.515], [b, 0.515]], 0.09)), last = bar.length - 1;
@@ -499,16 +590,34 @@ export function compactBody(): [Coat, BufferGeometry][] {
   // The dark sills between the wheels.
   cut([[0.953, 0.19], [0.953, 0.274], [-0.945, 0.27], [-0.945, 0.19]], xy, FLANK, 'dark');
 
-  // Mirrors: a shell that grows out of a dark foot in the corner of the window. Its back is flat, for the glass.
-  const shell = [[0.735, 0.034, 0.026, 0.535, 0.932], [0.765, 0.042, 0.034, 0.525, 0.94], [0.79, 0.056, 0.048, 0.512, 0.953], [0.812, 0.068, 0.06, 0.502, 0.966], [0.84, 0.077, 0.068, 0.494, 0.976], [0.88, 0.081, 0.072, 0.489, 0.981], [0.92, 0.08, 0.071, 0.486, 0.982], [0.955, 0.074, 0.066, 0.482, 0.982], [0.98, 0.061, 0.056, 0.477, 0.981], [0.994, 0.04, 0.04, 0.472, 0.98], [1.0, 0.004, 0.004, 0.467, 0.98]];
   const half2 = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
-  extra.push(...sheet(Array.from({ length: 28 }, (_, i) => shell.map(([z, a, b, x, y]) => { const t = i / 14 * Math.PI; return [x + a * Math.max(-0.5, half2(Math.cos(t), 0.8)), y + b * half2(Math.sin(t), 0.62), z]; })), 'paint', i => [Math.cos(i / 14 * Math.PI), Math.sin(i / 14 * Math.PI), 0], { shut: true }));
-  const eyeOf = (r: number, x: number) => Array.from({ length: 28 }, (_, i) => { const t = i / 14 * Math.PI; return [x, 0.981 + 0.058 * r * half2(Math.sin(t), 0.55), 0.895 + 0.083 * r * half2(Math.cos(t), 0.55)]; });
-  extra.push(...sheet(eyeOf(1, 0.4425).map((q, i) => [eyeOf(1.07, 0.4445)[i], q]), 'dark', [-1, 0, 0], { shut: true }), ...sheet(eyeOf(1, 0.4422).map((q, i) => [q, eyeOf(0.02, 0.4422)[i]]), 'chrome', [-1, 0, 0], { shut: true }));
+  // Mirrors: a deep, square cap with round corners. Its back is open for the glass.
+  {
+    // The outline of the back, from the outer end round over the top: across, then height.
+    const key7: P[] = [[1.006, 0.98], [1.002, 1.012], [0.985, 1.034], [0.95, 1.045], [0.9, 1.05], [0.855, 1.05], [0.828, 1.041], [0.808, 1.018], [0.79, 0.985], [0.775, 0.952], [0.784, 0.933], [0.82, 0.924], [0.88, 0.922], [0.94, 0.923], [0.98, 0.93], [0.999, 0.95]], M = key7.length, R = 4;
+    const ring7 = Array.from({ length: M * R }, (_, i) => { const k = Math.floor(i / R), t = i % R / R, [a, b, c, d] = [-1, 0, 1, 2].map(o => key7[(k + o + M) % M]); return [0, 1].map(e => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ** 3)); });
+    const heart = [0.897, 0.985], apex = [0.878, 0.978];
+    /** A ring of the mirror: its size against the back, and how far it lies ahead of the back. The back turns to the driver a little. */
+    const hoop7 = (size: number, ahead: number, slide = 0) => ring7.map(([z, y]) => { const a = heart[0] + (z - heart[0]) * size, b = heart[1] + (y - heart[1]) * size; return [0.47 + ahead - 0.14 * (a - heart[0]), b + (apex[1] - heart[1]) * slide, a + (apex[0] - heart[0]) * slide]; });
+    const net = (rings: number[][][], m: Coat, toward: (i: number, j: number) => P) => extra.push(...sheet(ring7.map((_, i) => rings.map(r => r[i])), m, toward, { shut: true }));
+    const outward = (i: number): P => [0.2, ring7[i][1] - heart[1], ring7[i][0] - heart[0]];
+    const cap = [1, 0.998, 0.992, 0.98, 0.96, 0.925, 0.88, 0.81, 0.72, 0.6, 0.45, 0.3, 0.15, 0.05, 0].map(k => { const f = (1 - k ** 3.2) ** 0.42; return hoop7(k, 0.098 * f, f); });
+    net([hoop7(0.955, 0.0005), hoop7(0.97, -0.0022), hoop7(0.99, -0.0015), ...cap], 'paint', outward);
+    net([hoop7(0.955, 0.0005), hoop7(0.945, 0.007), hoop7(0.925, 0.0075)], 'dark', () => [-1, 0, 0]);
+    // The glass is one gentle dome, so its mirror image is clean.
+    extra.push(...sheet(ring7.map((_, i) => [hoop7(0.925, 0.0072)[i], hoop7(0, 0.0072)[i]]), 'chrome', () => [-1, 0, 0], { shut: true }).map((t): Tri => ({ ...t, v: t.v.map(v => ({ ...v, n: unit([-1, (v.p[1] - heart[1]) * 0.5, (v.p[2] - heart[0]) * 0.5 - 0.14]) })) as [V, V, V] })));
+    // A short black neck joins it to a low painted foot on the corner of the window.
+    const out7 = on('side', 0.54, 0.95)!.p[2], neck = ([[-0.004, 0.05, 0.034, 0.545, 0.946], [0.003, 0.0485, 0.033, 0.545, 0.946], [0.0075, 0.045, 0.031, 0.544, 0.946], [0.0095, 0.04, 0.027, 0.543, 0.947], [0.0095, 0.02, 0.012, 0.543, 0.947]] as const).map(([o, a, b, x, y]) => Array.from({ length: 28 }, (_, i) => { const t = i / 14 * Math.PI, px = x + a * half2(Math.cos(t), 0.85), py = y + b * half2(Math.sin(t), 0.85); return [px, py, on('side', px, py)!.p[2] + o]; }));
+    const tube7 = (rings: number[][][], m: Coat) => extra.push(...sheet(Array.from({ length: 28 }, (_, i) => rings.map(r => r[i])), m, i => [Math.cos(i / 14 * Math.PI), Math.sin(i / 14 * Math.PI), 0], { shut: true }));
+    tube7(neck, 'paint');
+    tube7([[-0.004, 0.034, 0.023], [0.02, 0.032, 0.0215], [0.12, 0.028, 0.019]].map(([o, a, b]) => Array.from({ length: 28 }, (_, i) => { const t = i / 14 * Math.PI; return [0.538 + a * half2(Math.cos(t), 0.85), 0.949 + b * half2(Math.sin(t), 0.85), out7 + o]; })), 'dark');
+  }
 
   // The cabin: a tub, a dash, doors, seats and a shelf.
-  const boxes: [number, number, number, number, number, number, Coat][] = [[1.9, 0.02, 1.4, -0.3, 0.42, 0, 'dark'], [0.42, 0.02, 1.24, -1.42, 0.92, 0, 0x4b4841], [1.6, 0.43, 0.03, -0.13, 0.66, 0.71, LINING], [0.62, 0.035, 0.05, 0.12, 0.76, 0.68, 0x4b4841], [0.62, 0.035, 0.05, -0.72, 0.76, 0.68, 0x4b4841], [0.6, 0.2, 0.2, 0.1, 0.5, 0, 0x4b4841]];
+  const boxes: [number, number, number, number, number, number, Coat][] = [[1.9, 0.02, 1.4, -0.3, 0.42, 0, 'dark'], [0.62, 0.02, 1.24, -1.5, 0.93, 0, 0x4b4841], [1.6, 0.43, 0.03, -0.13, 0.66, 0.71, LINING], [0.62, 0.035, 0.05, 0.12, 0.76, 0.68, 0x4b4841], [0.62, 0.035, 0.05, -0.72, 0.76, 0.68, 0x4b4841], [0.6, 0.2, 0.2, 0.1, 0.5, 0, 0x4b4841]];
   for (const [a, b, c, x, y, z, m] of boxes) extra.push(...solid(new BoxGeometry(a, b, c).translate(x, y, z), m, z === 0));
+  // A black wall under the rear window hides the inside of the boot.
+  extra.push(...sheet(Array.from({ length: 9 }, (_, i) => { const z = i * 0.08; return [[-1.79, on('top', -1.79, z)!.p[1] - 0.012, z], [-1.79, 0.5, z]]; }), 'dark', [1, 0, 0]));
   /** An outline in the side view, given a width and soft edges. */
   const block = (points: (P | null)[], z: number, w: number, m: Coat, soft = 0.035, holes: P[][] = []) => {
     const outline = new Shape(trace(points, 4).map(([x, y]) => new Vector2(x, y)));
@@ -516,7 +625,7 @@ export function compactBody(): [Coat, BufferGeometry][] {
     const g = new ExtrudeGeometry(outline, { depth: w - 2 * soft, bevelEnabled: true, bevelThickness: soft, bevelSize: soft * 0.6, bevelOffset: -soft * 0.6, bevelSegments: 3 });
     return smooth(solid(g.translate(0, 0, z - w / 2 + soft), m, z === 0), 0.6);
   };
-  extra.push(...block([[0.86, 0.6], [0.86, 0.885], [0.74, 0.915], [0.6, 0.905], [0.5, 0.85], [0.46, 0.76], [0.52, 0.62]], 0, 1.32, 0x4b4841, 0.03));
+  extra.push(...block([[0.86, 0.6], [0.86, 0.845], [0.76, 0.88], [0.6, 0.895], [0.5, 0.85], [0.46, 0.76], [0.52, 0.62]], 0, 1.32, 0x4b4841, 0.03));
   extra.push(...block([[0.62, 0.88], [0.56, 0.93], [0.47, 0.935], [0.43, 0.9], [0.46, 0.84]], -0.36, 0.36, 0x4b4841, 0.04).map(t => ({ ...t, g: 7 })));
   extra.push(...block([[0.32, 0.56], [0.33, 0.66], [0.2, 0.71], [-0.02, 0.68], [-0.14, 0.7], [-0.17, 0.56]], 0.36, 0.5, SEAT), ...block([[-0.09, 0.62], [-0.1, 0.76], [-0.17, 0.95], [-0.215, 1.09], [-0.26, 1.11], [-0.305, 1.08], [-0.29, 0.9], [-0.23, 0.62]], 0.36, 0.48, SEAT, 0.05));
   extra.push(...block([[-0.21, 1.14], [-0.2, 1.2], [-0.215, 1.255], [-0.26, 1.265], [-0.295, 1.22], [-0.285, 1.14]], 0.36, 0.27, SEAT, 0.035));
