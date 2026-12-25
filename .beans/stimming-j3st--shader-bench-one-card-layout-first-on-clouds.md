@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:08:37Z
+updated_at: 2026-12-25T06:13:40Z
 parent: stimming-sluc
 ---
 
@@ -23,3 +23,5 @@ Water, 2026-12-24: tips rewritten to the standard in the front (16 tips, none ov
 World precipitation, 2026-12-24: labels hold no unit; the units stand in the front (m/s, mm, m, rad/s, ms), so Albedo's and Volcano's Dev sheets show them. Scene row is Albedo and Night street; the Dockyard pick is gone here (withScene takes dock: false). All withScene cards: Scene tip 'The test scene.', option tips for View and Airplane. Both scenes draw in the pane. Tom looks. Next: Pane drops.
 
 Pane drops, 2026-12-24: Scene row is Albedo and Field, no Dockyard. Tips name no file and no toy; Condensation shows in %, the simulated Rain and Condensation as a multiple. The card draws on Albedo in the pane. Owed: the toy-call rows (Train Ride controls, Window seat) still hold units in their labels, 'Train speed (m/s)'; they come from the toys' wiring, not the front. Tom looks. The Sky and weather family is done; next family on Tom's word.
+
+Lens, 2026-12-24 (picture chain, first card): four long tips cut to the rule in the front; option tips for Coating and Spike source now stand in the front; Scene row is Albedo and Test chart on Lens and Film (they share one scene part), no Dockyard; Test chart is the fallback, seen working when one file fetch failed. Lens draws on Albedo and on the chart in the pane. Owed: option tips for Flare type and the chart's light switches. Tom looks. Next: Bokeh.

@@ -296,10 +296,9 @@ const pick = (v, k, x, name, tip, also = {}) => [name, v[k] === x, { [k]: x, ...
 const flip = (v, k, name, tip) => [name, !!v[k], { [k]: !v[k] }, tip];
 // A fifth item names the knob whose place in the panel the row takes.
 const LENS_TIPS = ['No lens: rectilinear and free of aberrations.', ...LENSES.map(l => `f/${l.fno}, ${l.blades} blades. ${l.patent}.`)];
-const SPIKE_TIPS = ['The aperture\u2019s blades. An odd count gives two spikes a blade.', 'Filter with two sets of grooves: 4 points.', 'Filter with three sets of grooves: 6 points.', 'Filter with four sets of grooves: 8 points.', 'The vanes of a reflecting telescope: 4 points.', 'Segmented hexagonal mirror: 6 long points and 2 short.', 'Two layers of sheer cloth: a cross for each, in spectral orders, as in Moire veils.'];
 const BODY_TIPS = ['Display image, no recording medium.', 'Photochemical film: tone curve, granularity, halation.', 'Digital sensor: shot noise, read noise, ISO, readout.'];
 const FILM_CHIPS = (v, hour = ALBEDO_HOUR) => [
-  ['Scene', 'What the camera films.', [pick(v, 'subject', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { call: 'sweep', sel: 0, hour }), pick(v, 'subject', ON_CHART, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' }), pick(v, 'subject', ON_DOCK, 'Dockyard', 'A lit night scene with moving highlights.', { call: 'sweep', sel: 0, hour: DOCK_HOUR })]],
+  ['Scene', 'The test scene.', [pick(v, 'subject', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { call: 'sweep', sel: 0, hour }), pick(v, 'subject', ON_CHART, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' })]],
   ...(v.subject === ON_CHART ? [
     ['Chart lights', 'Switches each light source on the chart. Drag one on the picture to move it.', CHART_LIT.map((k, i) => flip(v, k, CHART_NAMES[i], i < 3 ? 'Light source on the chart.' : 'Lamp on the rim of the rotor. It moves with the rotor.'))],
     ['Light positions', 'Where lights 1 to 3 stand.', [['Reset', false, CHART_HOME, 'Puts lights 1 to 3 back at their first positions.']]],
@@ -387,10 +386,10 @@ const backendRead = (_v, { live, inst }) => [
 
 // Film and Lens share one bench: one scene, seen through one stage on either backend.
 const FILMED = {
-  ...onAlbedo('subject'), load: v => (v.subject === ON_ALBEDO ? import('./albedobench.js').then(m => m.filmed) : import('./filmbench.js')), key: 'film', needs: 'WebGL2', dragsKnobs: v => v.subject === ON_CHART || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
+  ...onAlbedo('subject'), fallback: { subject: ON_CHART }, fallbackName: 'Test chart', load: v => (v.subject === ON_ALBEDO ? import('./albedobench.js').then(m => m.filmed) : import('./filmbench.js')), key: 'film', needs: 'WebGL2', dragsKnobs: v => v.subject === ON_CHART || v.call === 'hand', run: ['play', 'step'], autoplay: true, off: true,
   looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
   sheet: true, chips: LENS_CHIPS, edit: lightView, start: OPENING,
-  gallery: ui => flareGallery({ ...ui, tips: SPIKE_TIPS }),
+  gallery: ui => flareGallery({ ...ui, tips: LENS_FX.nameTips.spikes }),
   share: (id, values) => shareShot(values[id], values[id === 'lens' ? 'film' : 'lens']),
   callLabel: 'Camera', calls: [['sweep', 'Sweep'], ['pan', 'Pan'], ['track', 'Track'], ['orbit', 'Orbit'], ['still', 'Locked'], ['hand', 'Manual']],
   callTips: {
@@ -402,7 +401,7 @@ const FILMED_NAMES = { view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plan
 const FILMED_UNITS = { speed: [1, '\u00d7', 2], turns: [1, '/s', 1], lamp: [1, '\u00d7', 2] };
 const FILMED_LAB = [
   ['speed', 'Camera speed', 0, 4, 0.05, 0.3], ['turns', 'Wheel speed', 0, 8, 0.1, 0.5], ['lamp', 'Lamp intensity', 0, 3, 0.05, 1],
-  ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 1], ['subject', 'Scene', 0, 2, 1, ON_ALBEDO],
+  ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 1], ['subject', 'Scene', 0, 1, 1, ON_ALBEDO],
 ];
 /** The chart's lights. @param {number} rest Light 1 is on; the others start at this. */
 const chartLab = rest => [
@@ -412,7 +411,7 @@ const chartLab = rest => [
 const FILMED_TIPS = {
   call: 'Test camera move.', speed: 'Camera speed, 1 is 20 to 24\u00b0 per second.', turns: 'Wheel rotation in turns per second. 8 spokes: it aliases at the frame rate \u00f7 8.',
   lamp: 'Intensity of the scene\u2019s lamps: the highlights for flare, halation and persistence.',
-  hour: 'Time of day.', view: 'Camera position. Drag the picture to look, wheel to zoom.', dock: 'Camera position.', plane: 'It flies while Play runs.', subject: 'What the camera films.',
+  hour: 'The sun and the sky follow the hour.', view: 'Camera position.', dock: 'Camera position.', plane: 'An airplane in the sky. It flies while Play runs.', subject: 'The test scene.',
 };
 
 // Water's test scenes: the lake has an hour alone.
@@ -473,7 +472,7 @@ export const BENCH = {
     chips: v => [...LENS_CHIPS(v), ...(v.flare ? [MODEL(v)] : [])],
     hide: (k, v) => k === 'flare' || offScene(k, v) || v.sel > 0 && k.startsWith('coat') || lensIdle(k, v), figs: LENS_FIGS,
     rehide: ['veil', 'streak', 'ring', 'ghost', 'star', 'smudge', 'coatNm', 'stop', 'twistK'],
-    nameTips: { lens: LENS_TIPS, spikes: SPIKE_TIPS },
+    nameTips: { ...LENS_FX.nameTips, lens: LENS_TIPS, view: VIEW_TIPS, plane: PLANE_TIPS },
     units: FILMED_UNITS,
     fmt: { stop: x => (x ? `\u2212${x}` : 'Open'), blades: x => (x < 3 ? 'Lens' : `${x}`), coatNm: x => (x ? `${x} nm` : 'Lens'), warmth: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
     ...fromFront(LENS_FX, [
