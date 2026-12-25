@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T05:11:17Z
+updated_at: 2026-12-25T06:08:35Z
 parent: stimming-9y5h
 ---
 
@@ -31,3 +31,7 @@ Photos: youtube.com/watch?v=LLqrjdUj6lE (a green 2000), flickr.com/photos/fodena
 - Paint: too light and too yellow. City lab has no sky for it to mirror.
 
 The rework waits for Tom's yes to the photos.
+
+## Side profile and tail lamps (2026-12-24)
+
+Tom: "acura looks not convining -- tai lights dont look convincing -- we neeed side rofiles". The measured sheet is docs/plans/compact-sedan.svg, drawn by compact-sedan.mjs; its points are the source for the rework. It lies on the maker's side drawing within about 2 cm. The rework waits for his yes to the sheet.
