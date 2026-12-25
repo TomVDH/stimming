@@ -757,10 +757,11 @@ export const BENCH = {
   photon2d: { name: 'Photon2D', file: 'photon2d.js',
     family: 'matter', scene: 'Optics table', sheet: true, load: () => import('./photonbench.js'), figs: PHOTON_FIGS, callLabel: 'Setup',
     calls: [['prism', 'Prism'], ['slit', 'Slit'], ['double', 'Double slit']],
-    chips: v => [['Light', 'White combines nine wavelengths in three steps.', [pick(v, 'light', 0, 'White', 'Nine wavelengths.'), pick(v, 'light', 1, 'One colour', 'One wavelength.')]]],
+    callTips: { prism: 'A beam through a glass prism.', slit: 'A wave through one gap in a wall.', double: 'A wave through two gaps, with fringes behind.' },
+    chips: v => [['Light', 'White light or one colour.', [pick(v, 'light', 0, 'White', 'Nine wavelengths.'), pick(v, 'light', 1, 'One colour', 'One wavelength.')]]],
     hide: (k, v) => k === 'light' || (k === 'nm' && !v.light) || (k === 'pulseLen' && !v.pulse), rehide: ['pulse'],
     units: { nm: [1, ' nm', 0] },
-    ...fromFront(PHOTON2D_FX, [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550]], { light: 'White combines nine wavelengths in three steps.', nm: 'The one wavelength that runs.' }) },
+    ...fromFront(PHOTON2D_FX, [['light', 'Light', 0, 1, 1, 0], ['nm', 'Wavelength', 400, 700, 1, 550]], { light: 'White light or one colour.', nm: 'The one wavelength that runs.' }) },
   // The CRT tube face on its own WebGL2 canvas. The call is the toy: its look and phosphor.
   crt: { name: 'CRT screen', file: 'crtscreen.js',
     family: 'film', scene: 'Tube face', sheet: true, load: () => import('./crtbench.js'), run: ['play'], figs: CRT_FIGS, callLabel: 'Tube',

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T12:35:42Z
+updated_at: 2026-12-25T12:38:35Z
 parent: stimming-sluc
 ---
 
@@ -58,3 +58,5 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Opal (Tom, 2026-12-25: 'Go on to Opal'): tips are one sentence; each stone has a tip; units stand in the front (multiples and percentages); the scene name is Cabochon; the front takes the key light. Seen in the pane: the stone, the panel, the Wiring tab.
 
 - Scene names (Tom, 2026-12-25: 'Fix scene names'): the ten lower-case scene names in cards.js start with a capital now. The sheet layout does not show the name on screen; the old card head holds it.
+
+- Photon2D (Tom, 2026-12-25: 'Go on to Photon2D'): tips are one sentence; each choice option and each setup has a tip; Exposure, Wave overlay and Warm-up time show as a multiple. Seen in the pane: the prism, the Picture group and the option tips.
