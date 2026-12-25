@@ -28,9 +28,9 @@ const OWED = {
   // No toy loads the module yet.
   toys: ['operator', 'bokeh'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
-  tipLength: ['grade', 'lens', 'daytime', 'jet', 'vehicles', 'water', 'operator'],
+  tipLength: ['grade', 'lens', 'jet', 'vehicles', 'water', 'operator'],
   // A tip names a file or a function.
-  tipCode: ['daytime', 'post3', 'water', 'fog'],
+  tipCode: ['post3', 'water', 'fog'],
   // A label holds its unit.
   labelUnit: ['vehicles', 'fog', 'precip', 'operator'],
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).

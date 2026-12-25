@@ -3,8 +3,9 @@
 title: 'Shader bench: retire the old harbour scene (the dockyard)'
 status: todo
 type: task
+priority: normal
 created_at: 2026-12-25T02:39:15Z
-updated_at: 2026-12-25T02:39:15Z
+updated_at: 2026-12-25T05:11:11Z
 parent: stimming-sluc
 ---
 
@@ -20,3 +21,5 @@ Where it still stands (grep, 2026-12-24):
 - [ ] Files: stage.js, stages.js, diorama.js, and the harbour parts of bench.js, filmbench.js, gradebench.js; tools/diorama-export.py
 - [ ] Docs: shaderbench/AGENTS.md lines on the dockyard fallback; docs/standards/shared-fx.md
 - [ ] Check first: does any toy load the dockyard files
+
+2026-12-24: the Dockyard pick is off the Daytime card. It stays on Bokeh, Grade, Film, Glow and the cards made by withScene, and as the onAlbedo fallback.
