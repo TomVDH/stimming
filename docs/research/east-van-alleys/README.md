@@ -9,6 +9,8 @@ Area: Main Street to Boundary Road, the inlet to the river.
 |---|---|
 | `alleys.csv` | Every alley over 40 m: the streets beside it, length, downhill bearing, fall, grade, best view of downtown |
 | `spots.gpx` | The 24 best views of downtown, for a phone map. Each has its bearing and its sunset dates |
+| `calendar.html` | 2027, one row for each Saturday: alleys that line up with the low sun, with times |
+| `calendar.ics` | The same times for a phone or desktop calendar |
 | `eastvan/spike-vista.html` | The same 24 on a map, with what each one sees |
 | `eastvan/spike-map.html` | The region from above, with the peaks |
 
@@ -32,6 +34,8 @@ Dates assume a sun 1.5° over a flat horizon. They can be wrong by two or three 
 
 ## Limits
 
+- Calendar times are UTC-7 all year: British Columbia ended its clock changes in 2026.
+- Morning sun counts from 3° up, because the hills east of 123° W are not in the height data.
 - No trees, wires, parked cars or fences are in the data.
 - Many low buildings use a default height, so a clear view can be blocked.
 - Heights come from a 30 m grid. The grade of a short alley is rough.
@@ -40,9 +44,10 @@ Dates assume a sun 1.5° over a flat horizon. They can be wrong by two or three 
 ## Make it again
 
 1. `eastvan/bake/vista.mjs` finds the views.
-2. `eastvan/bake/alleys.mjs` writes the two files here.
+2. `eastvan/bake/alleys.mjs` writes the alley list and the phone map.
+3. `eastvan/bake/calendar.mjs 2028` writes the calendar for a year.
 
-Both need the raw inputs in `eastvan/bake/raw/`, which git ignores. Sources: `eastvan/CREDITS.md`.
+All need the raw inputs in `eastvan/bake/raw/`, which git ignores. Sources: `eastvan/CREDITS.md`.
 
 ## Licence
 

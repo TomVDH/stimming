@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { packView, readView } from '../viewdata.js';
 import { openGround, sample, unpredict } from '../bake/dem.mjs';
+import { sunAt, wallOn, span } from '../bake/calendar.mjs';
 import { sunsetBearing } from '../bake/alleys.mjs';
 import { cover } from '../bake/vista.mjs';
 import { SPOTS, area, simplify, outerRings, cull, sink } from '../bake/view.mjs';
@@ -86,4 +87,25 @@ test('the sun sets due west at the equinox and far north-west in June', () => {
   assert.ok(Math.abs(sunsetBearing(80, -0.8) - 271) < 1.5);
   assert.ok(Math.abs(sunsetBearing(172, -0.8) - 309) < 1.5);
   assert.ok(Math.abs(sunsetBearing(355, -0.8) - 234) < 1.5);
+});
+
+test('the sun stands where the almanac puts it', () => {
+  // Vancouver, 21 June 2027: highest near 20:14 UTC, at 64.2 degrees.
+  const noon = sunAt(Date.UTC(2027, 5, 21, 20, 14));
+  assert.ok(Math.abs(noon.az - 180) < 1.5 && Math.abs(noon.up - 64.2) < 0.2, JSON.stringify(noon));
+  // Sunset that day: 04:22 UTC, with the disc's edge on the horizon.
+  assert.ok(Math.abs(sunAt(Date.UTC(2027, 5, 22, 4, 22)).up + 0.27) < 0.35);
+  // Sunrise on 21 December: 16:05 UTC.
+  assert.ok(Math.abs(sunAt(Date.UTC(2027, 11, 21, 16, 5)).up + 0.27) < 0.35);
+});
+
+test('a wall across the ray hides the sun; a wall beside it does not', () => {
+  const ring = [[-100, -5], [-100, 5], [-110, 5], [-110, -5]];
+  assert.equal(wallOn(ring, 0, 0, -1, 0), 100);
+  assert.equal(wallOn(ring, 0, 20, -1, 0), Infinity);
+});
+
+test('span gives the longest run', () => {
+  const t = [1, 1, 0, 1, 1, 1, 0].map((on, i) => ({ on, ms: i }));
+  assert.deepEqual(span(t, v => v.on).map(v => v.ms), [3, 5]);
 });

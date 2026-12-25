@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-25T07:44:12Z
+updated_at: 2026-12-25T07:47:46Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -44,3 +44,5 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 - The search is complete: 25,662 spots on 3,005 alleys, 786 with a good view. The Drive view ranks 8 and spot 2 ranks 3. The top spot (Pandora and Franklin, at Nanaimo) is flat and stands at the alley's mouth, so it is weaker in 3D.
 
 - Tom, 2026-12-25: "This research needs to be kept too. I am wanting to do a photography project on the alleys of east van". It stands in `docs/research/east-van-alleys/`.
+
+- Tom, 2026-12-25: "Make the calendar". `eastvan/bake/calendar.mjs` writes the 2027 sun calendar to `docs/research/east-van-alleys/`. British Columbia keeps UTC-7 all year since 2026; Node's own zone data is older and still shifts the clock.

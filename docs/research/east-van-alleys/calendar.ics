@@ -1,0 +1,1947 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//East Van alleys//EN
+X-WR-CALNAME:East Van alleys: sun
+BEGIN:VEVENT
+UID:2027-01-02-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270102T163600Z
+DTEND:20270102T165300Z
+SUMMARY:Sun down the alley: Ancaster Crescent and Nanaimo
+LOCATION:Ancaster Crescent and Nanaimo\, at Fraserview\, Vancouver
+GEO:49.21208;-123.05835
+DESCRIPTION:Face south-east\, 132°. 139 m\, falls 7%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-02-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270102T201500Z
+DTEND:20270102T203100Z
+SUMMARY:Sun down the alley: Victoria and Thornhill
+LOCATION:Victoria and Thornhill\, at E 61st\, Vancouver
+GEO:49.21497;-123.06673
+DESCRIPTION:Face south\, 182°. 277 m\, falls 6%. Near it: Jasper Crescen
+ t and Argyle at E 61st\; Victoria and Duff at Jasper Crescent\; Victoria 
+ and Beatrice at Harrison.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-02-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270102T223700Z
+DTEND:20270102T225500Z
+SUMMARY:Sun down the alley: Nanaimo and Baldwin
+LOCATION:Nanaimo and Baldwin\, at Galt\, Vancouver
+GEO:49.24309;-123.05594
+DESCRIPTION:Face south-west\, 215°. 200 m\, falls 4%. Near it: Gothard a
+ nd Slocan at Gothard\; Slocan and Gothard at E 29th\; Duchess and Slocan 
+ at Ward.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-09-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270109T163600Z
+DTEND:20270109T165000Z
+SUMMARY:Sun down the alley: E 2nd and Main
+LOCATION:E 2nd and Main\, at Lorne\, Vancouver
+GEO:49.26806;-123.09995
+DESCRIPTION:Face south-east\, 131°. 118 m\, climbs 3%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-09-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270109T201200Z
+DTEND:20270109T202700Z
+SUMMARY:Sun down the alley: Nanaimo and Kamloops
+LOCATION:Nanaimo and Kamloops\, at E 6th\, Vancouver
+GEO:49.26668;-123.05584
+DESCRIPTION:Face south\, 180°. 510 m\, falls 3%. Near it: Garden and Nan
+ aimo at E 8th\; Nanaimo and Garden at E 10th\; Nanaimo and Kamloops at E 
+ 3rd.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-09-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270109T221900Z
+DTEND:20270109T222800Z
+SUMMARY:Sun down the alley: Wall and N Templeton
+LOCATION:Wall and N Templeton\, at Cambridge\, Vancouver
+GEO:49.28752;-123.06001
+DESCRIPTION:Face south-west\, 209°. 122 m\, falls 2%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-16-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270116T163200Z
+DTEND:20270116T164600Z
+SUMMARY:Sun down the alley: E 1st and E 2nd
+LOCATION:E 1st and E 2nd\, at Lorne\, Vancouver
+GEO:49.26967;-123.10059
+DESCRIPTION:Face south-east\, 129°. 129 m\, flat. Near it: E 2nd and Mai
+ n at Lorne.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-16-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270116T202000Z
+DTEND:20270116T203600Z
+SUMMARY:Sun down the alley: Dumfries and Lanark
+LOCATION:Dumfries and Lanark\, at E 51st\, Vancouver
+GEO:49.22484;-123.07524
+DESCRIPTION:Face south\, 181°. 492 m\, falls 3%. Near it: Culloden and I
+ nverness at E 51st\; Dumfries and Fleming at E 51st\; Culloden and Knight
+  at E 53rd.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-16-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270116T225600Z
+DTEND:20270116T231300Z
+SUMMARY:Sun down the alley: Jasper Crescent and Upland
+LOCATION:Jasper Crescent and Upland\, at E 59th\, Vancouver
+GEO:49.21691;-123.06984
+DESCRIPTION:Face south-west\, 218°. 92 m\, falls 7%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-23-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270123T162100Z
+DTEND:20270123T163000Z
+SUMMARY:Sun down the alley: Kingsway and Gothard
+LOCATION:Kingsway and Gothard\, at Clarendon\, Vancouver
+GEO:49.24198;-123.05711
+DESCRIPTION:Face south-east\, 124°. 436 m\, flat. Near it: Kingsway and 
+ Galt at Kingsway\; Galt and Kingsway at Gladstone\; Kingsway and E 30th a
+ t Sidney.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-23-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270123T201900Z
+DTEND:20270123T203400Z
+SUMMARY:Sun down the alley: Fraser and Saint George
+LOCATION:Fraser and Saint George\, at E 60th\, Vancouver
+GEO:49.21655;-123.0917
+DESCRIPTION:Face south\, 181°. 187 m\, falls 10%. Near it: Chester and P
+ rince Albert at E 63rd\; Poplar and St George at E 65th\; Windsor and Pri
+ nce Albert at E 62nd.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-23-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270123T232600Z
+DTEND:20270123T234400Z
+SUMMARY:Sun down the alley: Mons and Seaforth
+LOCATION:Mons and Seaforth\, at Mons\, Vancouver
+GEO:49.25403;-123.03022
+DESCRIPTION:Face south-west\, 225°. 202 m\, climbs 7%. Near it: Mons and
+  Seaforth at Worthington.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-30-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270130T162300Z
+DTEND:20270130T164300Z
+SUMMARY:Sun down the alley: Bobolink and Brightwood Place
+LOCATION:Bobolink and Brightwood Place\, at Elliott\, Vancouver
+GEO:49.21447;-123.05465
+DESCRIPTION:Face south-east\, 126°. 104 m\, falls 9%. Near it: Bobolink 
+ and Brightwood Place at Elliott\; Rosemont and Elmhurst at Shawnee Place\
+ ; Ancaster Crescent and Nanaimo at Fraserview.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-30-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270130T202500Z
+DTEND:20270130T204000Z
+SUMMARY:Sun down the alley: Raleigh and Dawson
+LOCATION:Raleigh and Dawson\, at E 51st\, Vancouver
+GEO:49.22428;-123.04804
+DESCRIPTION:Face south\, 182°. 400 m\, falls 2%. Near it: Killarney and 
+ Raleigh at E 51st\; Vivian and Wales at E 52nd\; Killarney and Rupert at 
+ E 51st.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-30-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270130T232400Z
+DTEND:20270130T234100Z
+SUMMARY:Sun down the alley: Mons and Seaforth
+LOCATION:Mons and Seaforth\, at Worthington\, Vancouver
+GEO:49.25373;-123.02886
+DESCRIPTION:Face south-west\, 225°. 93 m\, flat. Near it: Mons and Seafo
+ rth at Mons.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-01-30-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270131T004400Z
+DTEND:20270131T005500Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at Wall
+LOCATION:McGill and Trinity\, at Wall\, Vancouver
+GEO:49.28901;-123.0602
+DESCRIPTION:Face south-west\, 241°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-06-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270206T161300Z
+DTEND:20270206T163300Z
+SUMMARY:Sun down the alley: Church and Cherry
+LOCATION:Church and Cherry\, at Joyce\, Vancouver
+GEO:49.23492;-123.03439
+DESCRIPTION:Face south-east\, 122°. 208 m\, falls 3%. Near it: Kingsway 
+ and Church at Joyce\; Austrey and Clive at Spencer\; Euclid and Horley at
+  Rupert.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-06-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270206T201900Z
+DTEND:20270206T203300Z
+SUMMARY:Sun down the alley: Renfrew and Kaslo
+LOCATION:Renfrew and Kaslo\, at E 7th\, Vancouver
+GEO:49.26477;-123.04506
+DESCRIPTION:Face south\, 180°. 302 m\, falls 4%. Near it: Renfrew and No
+ otka at E 8th\; Renfrew and Nootka at E 8th\; Renfrew and Kaslo at E Broa
+ dway.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-06-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270206T232800Z
+DTEND:20270206T233700Z
+SUMMARY:Sun down the alley: Mons and Seaforth
+LOCATION:Mons and Seaforth\, at Mons\, Vancouver
+GEO:49.25403;-123.03022
+DESCRIPTION:Face south-west\, 225°. 202 m\, climbs 7%. Near it: Mons and
+  Seaforth at Worthington.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-06-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270207T005900Z
+DTEND:20270207T010600Z
+SUMMARY:Sun onto downtown: Wall and North Templeton\, at Eton
+LOCATION:Wall and North Templeton\, at Eton\, Vancouver
+GEO:49.28771;-123.06112
+DESCRIPTION:Face south-west\, 244°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-06-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270207T005300Z
+DTEND:20270207T011000Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at Wall
+LOCATION:McGill and Trinity\, at Wall\, Vancouver
+GEO:49.28901;-123.0602
+DESCRIPTION:Face south-west\, 244°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-13-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270213T161800Z
+DTEND:20270213T163600Z
+SUMMARY:Sun down the alley: Kingsway and E 18th
+LOCATION:Kingsway and E 18th\, at Saint Catherines\, Vancouver
+GEO:49.25528;-123.0856
+DESCRIPTION:Face south-east\, 122°. 166 m\, flat. Near it: Kingsway and 
+ E 18th at E 18th\; Kingsway and E 15th at Saint Catherines.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-13-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270213T202500Z
+DTEND:20270213T203900Z
+SUMMARY:Sun down the alley: Argyle and Fleming
+LOCATION:Argyle and Fleming\, at E 53rd\, Vancouver
+GEO:49.22481;-123.07248
+DESCRIPTION:Face south\, 182°. 492 m\, falls 3%. Near it: Lanark and Kni
+ ght at E 53rd\; Victoria and Gladstone at E 51st\; Lanark and Dumfries at
+  E 47th.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-13-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270214T012300Z
+DTEND:20270214T013100Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at North Kootenay
+LOCATION:McGill and Trinity\, at North Kootenay\, Vancouver
+GEO:49.28919;-123.02538
+DESCRIPTION:Face west\, 250°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-13-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270214T011700Z
+DTEND:20270214T012800Z
+SUMMARY:Sun onto downtown: Edinburgh and Yale\, at North Kootenay
+LOCATION:Edinburgh and Yale\, at North Kootenay\, Vancouver
+GEO:49.29119;-123.02465
+DESCRIPTION:Face west\, 249°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-20-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270220T162800Z
+DTEND:20270220T164700Z
+SUMMARY:Sun down the alley: Duke and Ward
+LOCATION:Duke and Ward\, at Duchess\, Vancouver
+GEO:49.24032;-123.05163
+DESCRIPTION:Face south-east\, 123°. 281 m\, flat. Near it: Horley and Ch
+ eyenne at Duchess\; Ward and Horley at Duchess\; Euclid and Cheyenne at D
+ uchess.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-20-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270220T204200Z
+DTEND:20270220T205500Z
+SUMMARY:Sun down the alley: Harrison and Elliott
+LOCATION:Harrison and Elliott\, at Ancaster Crescent\, Vancouver
+GEO:49.21212;-123.05584
+DESCRIPTION:Face south\, 186°. 210 m\, falls 7%. Near it: Gatineau Place
+  and Elliott at Lynbrook\; Muirfield and Elliott at Lynbrook.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-20-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270221T013100Z
+DTEND:20270221T014300Z
+SUMMARY:Sun onto downtown: Oxford and Cambridge\, at North Kootenay
+LOCATION:Oxford and Cambridge\, at North Kootenay\, Vancouver
+GEO:49.28616;-123.02538
+DESCRIPTION:Face west\, 254°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-20-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270221T013600Z
+DTEND:20270221T013700Z
+SUMMARY:Sun onto downtown: Eton and Cambridge\, at Fellowes
+LOCATION:Eton and Cambridge\, at Fellowes\, Vancouver
+GEO:49.28722;-123.02753
+DESCRIPTION:Face west\, 254°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-27-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270227T153900Z
+DTEND:20270227T155900Z
+SUMMARY:Sun down the alley: Island and E 64th
+LOCATION:Island and E 64th\, at Argyle\, Vancouver
+GEO:49.21059;-123.07131
+DESCRIPTION:Face east\, 111°. 276 m\, flat. Near it: E Kent Avenue North
+  and Island at Argyle\; Burquitlam and Harrison at Gladstone\; E Kent Ave
+ nue North and E Kent Avenue South at Victoria.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-27-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270228T013300Z
+DTEND:20270228T014500Z
+SUMMARY:Sun onto downtown: Pandora and Franklin\, at Nanaimo
+LOCATION:Pandora and Franklin\, at Nanaimo\, Vancouver
+GEO:49.28254;-123.0565
+DESCRIPTION:Face west\, 256°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-02-27-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270228T013500Z
+DTEND:20270228T014600Z
+SUMMARY:Sun onto downtown: Dundas and Oxford\, at North Penticton
+LOCATION:Dundas and Oxford\, at North Penticton\, Vancouver
+GEO:49.28524;-123.05186
+DESCRIPTION:Face west\, 256°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-06-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270306T155500Z
+DTEND:20270306T161400Z
+SUMMARY:Sun down the alley: E 19th and E 20th
+LOCATION:E 19th and E 20th\, at Gladstone\, Vancouver
+GEO:49.25223;-123.061
+DESCRIPTION:Face south-east\, 113°. 273 m\, climbs 3%. Near it: E 19th a
+ nd E 20th at Copley\; Vanness and E 20th at Lakewood.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-06-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270307T014900Z
+DTEND:20270307T020000Z
+SUMMARY:Sun onto downtown: Pandora and Triumph\, at Kootenay
+LOCATION:Pandora and Triumph\, at Kootenay\, Vancouver
+GEO:49.28341;-123.02557
+DESCRIPTION:Face west\, 261°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-06-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270307T015200Z
+DTEND:20270307T015500Z
+SUMMARY:Sun onto downtown: Pandora and Triumph\, at Penticton
+LOCATION:Pandora and Triumph\, at Penticton\, Vancouver
+GEO:49.28343;-123.05172
+DESCRIPTION:Face west\, 261°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-13-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270313T151500Z
+DTEND:20270313T153500Z
+SUMMARY:Sun down the alley: Terminal and Central
+LOCATION:Terminal and Central\, at Main\, Vancouver
+GEO:49.27184;-123.09806
+DESCRIPTION:Face east\, 104°. 179 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-13-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270314T014300Z
+DTEND:20270314T015600Z
+SUMMARY:Sun down the alley: E 16th and E 17th
+LOCATION:E 16th and E 17th\, at Penticton\, Vancouver
+GEO:49.2554;-123.053
+DESCRIPTION:Face west\, 263°. 150 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-13-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270314T020200Z
+DTEND:20270314T020600Z
+SUMMARY:Sun onto downtown: Venables and Adanac\, at Salsbury
+LOCATION:Venables and Adanac\, at Salsbury\, Vancouver
+GEO:49.27709;-123.06765
+DESCRIPTION:Face west\, 265°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-13-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270314T015200Z
+DTEND:20270314T020100Z
+SUMMARY:Sun onto downtown: E Hastings and E Pender\, at Victoria
+LOCATION:E Hastings and E Pender\, at Victoria\, Vancouver
+GEO:49.28169;-123.06695
+DESCRIPTION:Face west\, 263°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-20-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270320T143800Z
+DTEND:20270320T145100Z
+SUMMARY:Sun down the alley: E 52nd and E 51st
+LOCATION:E 52nd and E 51st\, at Nanaimo\, Vancouver
+GEO:49.22199;-123.05935
+DESCRIPTION:Face east\, 94°. 207 m\, flat. Near it: E 48th and E 49th at
+  Nanaimo\; Bonnyvale and Upland at Ashburn.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-20-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270321T021000Z
+DTEND:20270321T021600Z
+SUMMARY:Sun down the alley: Dundas and Oxford
+LOCATION:Dundas and Oxford\, at N Skeena\, Vancouver
+GEO:49.28522;-123.02569
+DESCRIPTION:Face west\, 270°. 377 m\, falls 8%. Near it: Dundas and Triu
+ mph at Skeena\; Triumph and Pandora at Skeena\; Trinity and McGill at N B
+ oundary Road.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-20-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270321T020700Z
+DTEND:20270321T021500Z
+SUMMARY:Sun onto downtown: Franklin and E Hastings\, at Penticton
+LOCATION:Franklin and E Hastings\, at Penticton\, Vancouver
+GEO:49.28162;-123.05174
+DESCRIPTION:Face west\, 268°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-20-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270321T020700Z
+DTEND:20270321T022100Z
+SUMMARY:Sun onto downtown: Pandora and Triumph\, at Boundary Road
+LOCATION:Pandora and Triumph\, at Boundary Road\, Vancouver
+GEO:49.2834;-123.02363
+DESCRIPTION:Face west\, 269°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-27-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270327T142300Z
+DTEND:20270327T143700Z
+SUMMARY:Sun down the alley: E 3rd and E 2nd
+LOCATION:E 3rd and E 2nd\, at Cassiar\, Vancouver
+GEO:49.268;-123.03373
+DESCRIPTION:Face east\, 90°. 382 m\, falls 6%. Near it: E 4th and E 5th 
+ at Lillooet\; E 4th and E 5th at Cassiar\; E 3rd and E 4th at Cassiar.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-27-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270328T020200Z
+DTEND:20270328T022200Z
+SUMMARY:Sun down the alley: Kitchener and Charles
+LOCATION:Kitchener and Charles\, at Woodland\, Vancouver
+GEO:49.27259;-123.07024
+DESCRIPTION:Face west\, 271°. 309 m\, falls 7%. Near it: E 2nd and E 1st
+  at McLean\; Venables and Parker at Woodland\; E Georgia and Adanac at Sa
+ lsbury.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-27-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270328T022700Z
+DTEND:20270328T023100Z
+SUMMARY:Sun onto downtown: E 2nd and E 1st\, at Clark
+LOCATION:E 2nd and E 1st\, at Clark\, Vancouver
+GEO:49.26921;-123.07659
+DESCRIPTION:Face west\, 274°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-03-27-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270328T021500Z
+DTEND:20270328T022700Z
+SUMMARY:Sun onto downtown: Eton and Cambridge\, at North Penticton
+LOCATION:Eton and Cambridge\, at North Penticton\, Vancouver
+GEO:49.28723;-123.05207
+DESCRIPTION:Face west\, 273°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-03-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270403T142400Z
+DTEND:20270403T144400Z
+SUMMARY:Sun down the alley: Turner and E Georgia
+LOCATION:Turner and E Georgia\, at Windermere\, Vancouver
+GEO:49.27867;-123.03896
+DESCRIPTION:Face east\, 90°. 390 m\, falls 2%. Near it: E Georgia and Ad
+ anac at Lillooet\; Turner and E Georgia at Nootka\; E Hastings and E Pend
+ er at Skeena.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-03-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270404T014700Z
+DTEND:20270404T020700Z
+SUMMARY:Sun down the alley: Dundas and Oxford
+LOCATION:Dundas and Oxford\, at N Penticton\, Vancouver
+GEO:49.28524;-123.04671
+DESCRIPTION:Face west\, 270°. 573 m\, flat. Near it: Dundas and Triumph 
+ at Kamloops\; Eton and Cambridge at N Penticton\; Oxford and Cambridge at
+  N Penticton.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-03-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270404T023500Z
+DTEND:20270404T023500Z
+SUMMARY:Sun onto downtown: Dundas and Oxford\, at North Boundary Road
+LOCATION:Dundas and Oxford\, at North Boundary Road\, Vancouver
+GEO:49.28522;-123.02394
+DESCRIPTION:Face west\, 277°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-03-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270404T023100Z
+DTEND:20270404T023900Z
+SUMMARY:Sun onto downtown: E 3rd and E 4th\, at McLean
+LOCATION:E 3rd and E 4th\, at McLean\, Vancouver
+GEO:49.26739;-123.07538
+DESCRIPTION:Face west\, 277°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-10-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270410T143500Z
+DTEND:20270410T145500Z
+SUMMARY:Sun down the alley: Napier and Parker
+LOCATION:Napier and Parker\, at Templeton\, Vancouver
+GEO:49.27526;-123.06302
+DESCRIPTION:Face east\, 91°. 467 m\, flat. Near it: Venables and Parker 
+ at Templeton\; Adanac and Venables at Lakewood\; William and Charles at T
+ empleton.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-10-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270411T013600Z
+DTEND:20270411T015600Z
+SUMMARY:Sun down the alley: E 26th and E 25th
+LOCATION:E 26th and E 25th\, at Rupert\, Vancouver
+GEO:49.24747;-123.03458
+DESCRIPTION:Face west\, 270°. 144 m\, falls 7%. Near it: E 26th and E 27
+ th at Windermere\; E 25th and E 24th at Windermere\; E 20th and E 21st at
+  Nootka.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-10-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270411T023500Z
+DTEND:20270411T025600Z
+SUMMARY:Sun onto downtown: Pandora and Franklin\, at Nanaimo
+LOCATION:Pandora and Franklin\, at Nanaimo\, Vancouver
+GEO:49.28254;-123.0565
+DESCRIPTION:Face west\, 281°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-10-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270411T023300Z
+DTEND:20270411T024600Z
+SUMMARY:Sun onto downtown: Venables and Adanac\, at Salsbury
+LOCATION:Venables and Adanac\, at Salsbury\, Vancouver
+GEO:49.27709;-123.06765
+DESCRIPTION:Face west\, 280°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-17-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270417T142900Z
+DTEND:20270417T144800Z
+SUMMARY:Sun down the alley: Ashburn and E 56th
+LOCATION:Ashburn and E 56th\, at Elliott\, Vancouver
+GEO:49.21843;-123.05473
+DESCRIPTION:Face east\, 88°. 252 m\, falls 4%. Near it: E 54th and E 52n
+ d at Killarney\; E 51st and E 53rd at Clarendon\; Lynbrook and E 57th at 
+ Vivian.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-17-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270418T013600Z
+DTEND:20270418T014700Z
+SUMMARY:Sun down the alley: Cambridge and Eton
+LOCATION:Cambridge and Eton\, at N Kootenay\, Vancouver
+GEO:49.28721;-123.02476
+DESCRIPTION:Face west\, 271°. 221 m\, falls 14%. Near it: Oxford and Cam
+ bridge at N Boundary Road\; McGill and Trinity at Fellowes\; Pandora and 
+ Triumph at Kootenay.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-17-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270418T025400Z
+DTEND:20270418T030300Z
+SUMMARY:Sun onto downtown: Malta Place and Haida\, at Haida
+LOCATION:Malta Place and Haida\, at Haida\, Vancouver
+GEO:49.25412;-123.02589
+DESCRIPTION:Face west\, 286°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-17-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270418T025400Z
+DTEND:20270418T030400Z
+SUMMARY:Sun onto downtown: Dieppe and Worthington\, at Haida
+LOCATION:Dieppe and Worthington\, at Haida\, Vancouver
+GEO:49.25262;-123.02527
+DESCRIPTION:Face west\, 286°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-24-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270424T142300Z
+DTEND:20270424T143600Z
+SUMMARY:Sun down the alley: E 64th and E 65th
+LOCATION:E 64th and E 65th\, at Buscombe\, Vancouver
+GEO:49.21162;-123.0973
+DESCRIPTION:Face east\, 86°. 142 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-24-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270425T014900Z
+DTEND:20270425T020500Z
+SUMMARY:Sun down the alley: Qualicum and Scarboro
+LOCATION:Qualicum and Scarboro\, at Qualicum\, Vancouver
+GEO:49.21287;-123.0601
+DESCRIPTION:Face west\, 277°. 339 m\, falls 4%. Near it: E 61st and Scar
+ boro at Gladstone.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-24-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270425T030200Z
+DTEND:20270425T031300Z
+SUMMARY:Sun onto downtown: E 20th and E 21st\, at Nootka
+LOCATION:E 20th and E 21st\, at Nootka\, Vancouver
+GEO:49.25192;-123.0416
+DESCRIPTION:Face west\, 289°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-04-24-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270425T031400Z
+DTEND:20270425T031800Z
+SUMMARY:Sun onto downtown: E 26th and E 27th\, at Windermere
+LOCATION:E 26th and E 27th\, at Windermere\, Vancouver
+GEO:49.24669;-123.03663
+DESCRIPTION:Face west\, 291°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-01-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270501T141400Z
+DTEND:20270501T142500Z
+SUMMARY:Sun down the alley: E 16th and E 17th
+LOCATION:E 16th and E 17th\, at Penticton\, Vancouver
+GEO:49.25523;-123.05504
+DESCRIPTION:Face east\, 83°. 150 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-01-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270502T021600Z
+DTEND:20270502T023600Z
+SUMMARY:Sun down the alley: Kingsway and School
+LOCATION:Kingsway and School\, at Killarney\, Vancouver
+GEO:49.2365;-123.04394
+DESCRIPTION:Face west\, 283°. 96 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-01-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270502T025700Z
+DTEND:20270502T030700Z
+SUMMARY:Sun onto downtown: E 2nd and E 1st\, at Clark
+LOCATION:E 2nd and E 1st\, at Clark\, Vancouver
+GEO:49.26921;-123.07659
+DESCRIPTION:Face west\, 290°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-01-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270502T030900Z
+DTEND:20270502T032100Z
+SUMMARY:Sun onto downtown: E 20th and E 21st\, at Nootka
+LOCATION:E 20th and E 21st\, at Nootka\, Vancouver
+GEO:49.25192;-123.0416
+DESCRIPTION:Face west\, 292°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-08-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270509T030400Z
+DTEND:20270509T032400Z
+SUMMARY:Sun down the alley: Island and Harrison
+LOCATION:Island and Harrison\, at Beatrice\, Vancouver
+GEO:49.20925;-123.06613
+DESCRIPTION:Face north-west\, 293°. 132 m\, falls 3%. Near it: E Kent Av
+ enue North and Island at Argyle\; Southside and Harrison at Portside\; E 
+ Kent Avenue North and E Kent Avenue South at Victoria.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-08-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270509T033100Z
+DTEND:20270509T033800Z
+SUMMARY:Sun onto downtown: Baldwin and Nanaimo\, at Brock
+LOCATION:Baldwin and Nanaimo\, at Brock\, Vancouver
+GEO:49.24434;-123.05742
+DESCRIPTION:Face north-west\, 297°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-08-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270509T032100Z
+DTEND:20270509T033400Z
+SUMMARY:Sun onto downtown: E 26th and E 27th\, at Windermere
+LOCATION:E 26th and E 27th\, at Windermere\, Vancouver
+GEO:49.24669;-123.03663
+DESCRIPTION:Face north-west\, 296°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-15-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270516T025800Z
+DTEND:20270516T031900Z
+SUMMARY:Sun down the alley: E 19th and E 20th
+LOCATION:E 19th and E 20th\, at Copley\, Vancouver
+GEO:49.25214;-123.05705
+DESCRIPTION:Face north-west\, 294°. 102 m\, flat. Near it: Vanness and E
+  20th at Lakewood\; E 19th and E 20th at Gladstone.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-15-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270516T033200Z
+DTEND:20270516T033500Z
+SUMMARY:Sun onto downtown: Baldwin and Nanaimo\, at Brock
+LOCATION:Baldwin and Nanaimo\, at Brock\, Vancouver
+GEO:49.24434;-123.05742
+DESCRIPTION:Face north-west\, 298°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-15-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270516T032700Z
+DTEND:20270516T034900Z
+SUMMARY:Sun onto downtown: Malta Place and Haida\, at Haida
+LOCATION:Malta Place and Haida\, at Haida\, Vancouver
+GEO:49.25412;-123.02589
+DESCRIPTION:Face north-west\, 299°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-22-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270523T033900Z
+DTEND:20270523T034700Z
+SUMMARY:Sun down the alley: Tanner and Moscrop
+LOCATION:Tanner and Moscrop\, at McHardy\, Vancouver
+GEO:49.24319;-123.0279
+DESCRIPTION:Face north-west\, 302°. 200 m\, falls 3%. Near it: Tanner an
+ d Price at McHardy\; Queens and Vanness at Spencer.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-22-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270523T033800Z
+DTEND:20270523T034600Z
+SUMMARY:Sun onto downtown: Dieppe and Worthington\, at Haida
+LOCATION:Dieppe and Worthington\, at Haida\, Vancouver
+GEO:49.25262;-123.02527
+DESCRIPTION:Face north-west\, 301°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-22-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270523T032500Z
+DTEND:20270523T033600Z
+SUMMARY:Sun onto downtown: E 3rd and E 4th\, at McLean
+LOCATION:E 3rd and E 4th\, at McLean\, Vancouver
+GEO:49.26739;-123.07538
+DESCRIPTION:Face north-west\, 298°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-29-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270530T031400Z
+DTEND:20270530T033500Z
+SUMMARY:Sun down the alley: School and Kingsway
+LOCATION:School and Kingsway\, at College\, Vancouver
+GEO:49.23504;-123.04308
+DESCRIPTION:Face north-west\, 298°. 118 m\, falls 3%. Near it: Kingsway 
+ and Duke at Rhodes\; School and Joyce at Joyce\; Kingsway and School at F
+ airmont.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-29-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270530T032700Z
+DTEND:20270530T035000Z
+SUMMARY:Sun onto downtown: E 2nd and E 1st\, at Clark
+LOCATION:E 2nd and E 1st\, at Clark\, Vancouver
+GEO:49.26921;-123.07659
+DESCRIPTION:Face north-west\, 301°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-05-29-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270530T034300Z
+DTEND:20270530T035900Z
+SUMMARY:Sun onto downtown: E 20th and E 21st\, at Nootka
+LOCATION:E 20th and E 21st\, at Nootka\, Vancouver
+GEO:49.25192;-123.0416
+DESCRIPTION:Face north-west\, 303°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-05-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270606T032600Z
+DTEND:20270606T034700Z
+SUMMARY:Sun down the alley: Burquitlam and Harrison
+LOCATION:Burquitlam and Harrison\, at Gladstone\, Vancouver
+GEO:49.20944;-123.06153
+DESCRIPTION:Face north-west\, 300°. 200 m\, flat. Near it: Southside and
+  Harrison at Portside\; E Kent Avenue North and Island at Argyle\; Island
+  and E 64th at Argyle.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-05-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270606T040900Z
+DTEND:20270606T041200Z
+SUMMARY:Sun onto downtown: E 36th and E 35th\, at Dumfries
+LOCATION:E 36th and E 35th\, at Dumfries\, Vancouver
+GEO:49.23808;-123.074
+DESCRIPTION:Face north-west\, 307°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-05-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270606T035300Z
+DTEND:20270606T041000Z
+SUMMARY:Sun onto downtown: E 26th and E 27th\, at Windermere
+LOCATION:E 26th and E 27th\, at Windermere\, Vancouver
+GEO:49.24669;-123.03663
+DESCRIPTION:Face north-west\, 305°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-12-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270613T034900Z
+DTEND:20270613T040300Z
+SUMMARY:Sun down the alley: Kingsway and E 30th
+LOCATION:Kingsway and E 30th\, at Sidney\, Vancouver
+GEO:49.24321;-123.06223
+DESCRIPTION:Face north-west\, 305°. 265 m\, falls 2%. Near it: Kingsway 
+ and E 28th at Commercial\; Kingsway and E 30th at E 30th\; Galt and Saint
+  Lawrence at Clarendon.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-12-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270613T040900Z
+DTEND:20270613T041600Z
+SUMMARY:Sun onto downtown: E 36th and E 35th\, at Dumfries
+LOCATION:E 36th and E 35th\, at Dumfries\, Vancouver
+GEO:49.23808;-123.074
+DESCRIPTION:Face north-west\, 307°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-12-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270613T035700Z
+DTEND:20270613T041500Z
+SUMMARY:Sun onto downtown: Baldwin and Nanaimo\, at Brock
+LOCATION:Baldwin and Nanaimo\, at Brock\, Vancouver
+GEO:49.24434;-123.05742
+DESCRIPTION:Face north-west\, 306°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-19-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270620T033500Z
+DTEND:20270620T035300Z
+SUMMARY:Sun down the alley: Price and Tanner
+LOCATION:Price and Tanner\, at Joyce\, Vancouver
+GEO:49.24093;-123.02508
+DESCRIPTION:Face north-west\, 302°. 209 m\, climbs 3%. Near it: Monmouth
+  and Wellington at Payne\; Wellington and Rae at Boundary Road\; Tanner a
+ nd Price at McHardy.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-19-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270620T041000Z
+DTEND:20270620T041900Z
+SUMMARY:Sun onto downtown: E 36th and E 35th\, at Dumfries
+LOCATION:E 36th and E 35th\, at Dumfries\, Vancouver
+GEO:49.23808;-123.074
+DESCRIPTION:Face north-west\, 308°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-19-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270620T035000Z
+DTEND:20270620T040300Z
+SUMMARY:Sun onto downtown: E 3rd and E 4th\, at McLean
+LOCATION:E 3rd and E 4th\, at McLean\, Vancouver
+GEO:49.26739;-123.07538
+DESCRIPTION:Face north-west\, 304°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-26-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270627T033600Z
+DTEND:20270627T035700Z
+SUMMARY:Sun down the alley: Horley and Ward
+LOCATION:Horley and Ward\, at Moss\, Vancouver
+GEO:49.23848;-123.04495
+DESCRIPTION:Face north-west\, 302°. 191 m\, flat. Near it: Duke and Ward
+  at Moss\; Kingsway and School at Fairmont\; Vanness and Kings at Manor.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-26-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270627T035100Z
+DTEND:20270627T035600Z
+SUMMARY:Sun onto downtown: E 2nd and E 1st\, at Clark
+LOCATION:E 2nd and E 1st\, at Clark\, Vancouver
+GEO:49.26921;-123.07659
+DESCRIPTION:Face north-west\, 303°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-06-26-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270627T035900Z
+DTEND:20270627T041500Z
+SUMMARY:Sun onto downtown: E 20th and E 21st\, at Nootka
+LOCATION:E 20th and E 21st\, at Nootka\, Vancouver
+GEO:49.25192;-123.0416
+DESCRIPTION:Face north-west\, 306°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-03-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270704T034000Z
+DTEND:20270704T040000Z
+SUMMARY:Sun down the alley: Wellington and Queens
+LOCATION:Wellington and Queens\, at Rupert\, Vancouver
+GEO:49.24082;-123.0334
+DESCRIPTION:Face north-west\, 302°. 259 m\, flat. Near it: Wellington an
+ d Monmouth at McGeer\; Monmouth and Price at Rupert\; Monmouth and Wellin
+ gton at Rupert.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-03-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270704T041400Z
+DTEND:20270704T041900Z
+SUMMARY:Sun onto downtown: E 36th and E 35th\, at Dumfries
+LOCATION:E 36th and E 35th\, at Dumfries\, Vancouver
+GEO:49.23808;-123.074
+DESCRIPTION:Face north-west\, 307°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-03-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270704T035900Z
+DTEND:20270704T041800Z
+SUMMARY:Sun onto downtown: E 26th and E 27th\, at Windermere
+LOCATION:E 26th and E 27th\, at Windermere\, Vancouver
+GEO:49.24669;-123.03663
+DESCRIPTION:Face north-west\, 306°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-10-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270711T033900Z
+DTEND:20270711T035500Z
+SUMMARY:Sun down the alley: Kingsway and Church
+LOCATION:Kingsway and Church\, at Tyne\, Vancouver
+GEO:49.23233;-123.03088
+DESCRIPTION:Face north-west\, 301°. 104 m\, falls 5%. Near it: Euclid an
+ d Archimedes at Cecil\; School and Joyce at Joyce\; Church and Cherry at 
+ Joyce.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-10-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270711T035500Z
+DTEND:20270711T040800Z
+SUMMARY:Sun onto downtown: Baldwin and Nanaimo\, at Brock
+LOCATION:Baldwin and Nanaimo\, at Brock\, Vancouver
+GEO:49.24434;-123.05742
+DESCRIPTION:Face north-west\, 304°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-10-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270711T034000Z
+DTEND:20270711T040300Z
+SUMMARY:Sun onto downtown: E 3rd and E 4th\, at McLean
+LOCATION:E 3rd and E 4th\, at McLean\, Vancouver
+GEO:49.26739;-123.07538
+DESCRIPTION:Face north-west\, 302°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-17-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270718T025700Z
+DTEND:20270718T031800Z
+SUMMARY:Sun down the alley: E Kent Avenue North and E Kent Avenue South
+LOCATION:E Kent Avenue North and E Kent Avenue South\, at Victoria\, Vanc
+ ouver
+GEO:49.20829;-123.06615
+DESCRIPTION:Face north-west\, 293°. 134 m\, falls 2%. Near it: Southside
+  and Harrison at Portside\; E Kent Avenue North and Island at Argyle\; Is
+ land and Harrison at Beatrice.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-17-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270718T035100Z
+DTEND:20270718T035400Z
+SUMMARY:Sun onto downtown: Dieppe and Worthington\, at Haida
+LOCATION:Dieppe and Worthington\, at Haida\, Vancouver
+GEO:49.25262;-123.02527
+DESCRIPTION:Face north-west\, 301°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-17-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270718T033300Z
+DTEND:20270718T034800Z
+SUMMARY:Sun onto downtown: E 2nd and E 1st\, at Clark
+LOCATION:E 2nd and E 1st\, at Clark\, Vancouver
+GEO:49.26921;-123.07659
+DESCRIPTION:Face north-west\, 299°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-24-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270725T030500Z
+DTEND:20270725T032600Z
+SUMMARY:Sun down the alley: Vanness and E 20th
+LOCATION:Vanness and E 20th\, at Lakewood\, Vancouver
+GEO:49.25108;-123.06039
+DESCRIPTION:Face north-west\, 293°. 92 m\, flat. Near it: E 19th and E 2
+ 0th at Gladstone\; E 19th and E 20th at Copley.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-24-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270725T034200Z
+DTEND:20270725T035900Z
+SUMMARY:Sun onto downtown: Malta Place and Haida\, at Haida
+LOCATION:Malta Place and Haida\, at Haida\, Vancouver
+GEO:49.25412;-123.02589
+DESCRIPTION:Face north-west\, 300°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-24-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270725T034200Z
+DTEND:20270725T035900Z
+SUMMARY:Sun onto downtown: Dieppe and Worthington\, at Haida
+LOCATION:Dieppe and Worthington\, at Haida\, Vancouver
+GEO:49.25262;-123.02527
+DESCRIPTION:Face north-west\, 300°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-31-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270801T021900Z
+DTEND:20270801T024000Z
+SUMMARY:Sun down the alley: Terminal and Central
+LOCATION:Terminal and Central\, at Main\, Vancouver
+GEO:49.27145;-123.09568
+DESCRIPTION:Face west\, 284°. 179 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-31-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270801T033300Z
+DTEND:20270801T034700Z
+SUMMARY:Sun onto downtown: Malta Place and Haida\, at Haida
+LOCATION:Malta Place and Haida\, at Haida\, Vancouver
+GEO:49.25412;-123.02589
+DESCRIPTION:Face north-west\, 297°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-07-31-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270801T033700Z
+DTEND:20270801T034400Z
+SUMMARY:Sun onto downtown: E 20th and E 21st\, at Nootka
+LOCATION:E 20th and E 21st\, at Nootka\, Vancouver
+GEO:49.25192;-123.0416
+DESCRIPTION:Face north-west\, 297°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-07-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270808T022100Z
+DTEND:20270808T024200Z
+SUMMARY:Sun down the alley: Kingsway and School
+LOCATION:Kingsway and School\, at Killarney\, Vancouver
+GEO:49.2365;-123.04394
+DESCRIPTION:Face west\, 283°. 96 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-07-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270808T032800Z
+DTEND:20270808T033900Z
+SUMMARY:Sun onto downtown: E 26th and E 27th\, at Windermere
+LOCATION:E 26th and E 27th\, at Windermere\, Vancouver
+GEO:49.24669;-123.03663
+DESCRIPTION:Face north-west\, 295°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-07-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270808T032200Z
+DTEND:20270808T033700Z
+SUMMARY:Sun onto downtown: Malta Place and Haida\, at Haida
+LOCATION:Malta Place and Haida\, at Haida\, Vancouver
+GEO:49.25412;-123.02589
+DESCRIPTION:Face north-west\, 294°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-14-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270814T141900Z
+DTEND:20270814T143600Z
+SUMMARY:Sun down the alley: E 16th and E 17th
+LOCATION:E 16th and E 17th\, at Penticton\, Vancouver
+GEO:49.25523;-123.05504
+DESCRIPTION:Face east\, 83°. 150 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-14-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270815T015700Z
+DTEND:20270815T021200Z
+SUMMARY:Sun down the alley: Qualicum and Scarboro
+LOCATION:Qualicum and Scarboro\, at Qualicum\, Vancouver
+GEO:49.21287;-123.0601
+DESCRIPTION:Face west\, 277°. 339 m\, falls 4%. Near it: Island and E 64
+ th at Argyle.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-14-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270815T030300Z
+DTEND:20270815T032700Z
+SUMMARY:Sun onto downtown: Venables and Adanac\, at Salsbury
+LOCATION:Venables and Adanac\, at Salsbury\, Vancouver
+GEO:49.27709;-123.06765
+DESCRIPTION:Face west\, 290°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-14-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270815T031200Z
+DTEND:20270815T032700Z
+SUMMARY:Sun onto downtown: Dieppe and Worthington\, at Haida
+LOCATION:Dieppe and Worthington\, at Haida\, Vancouver
+GEO:49.25262;-123.02527
+DESCRIPTION:Face west\, 291°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-21-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270821T143200Z
+DTEND:20270821T144500Z
+SUMMARY:Sun down the alley: E Kent Avenue North and Rosedale
+LOCATION:E Kent Avenue North and Rosedale\, at Elliott\, Vancouver
+GEO:49.20642;-123.05687
+DESCRIPTION:Face east\, 87°. 186 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-21-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270822T014500Z
+DTEND:20270822T015300Z
+SUMMARY:Sun down the alley: Powell and E Hastings
+LOCATION:Powell and E Hastings\, at Commercial\, Vancouver
+GEO:49.28257;-123.06556
+DESCRIPTION:Face west\, 272°. 621 m\, falls 2%. Near it: E Hastings and 
+ E Pender at McLean.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-21-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270822T030100Z
+DTEND:20270822T030100Z
+SUMMARY:Sun onto downtown: E Hastings and E Pender\, at Victoria
+LOCATION:E Hastings and E Pender\, at Victoria\, Vancouver
+GEO:49.28169;-123.06695
+DESCRIPTION:Face west\, 286°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-21-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270822T024600Z
+DTEND:20270822T030700Z
+SUMMARY:Sun onto downtown: Venables and Adanac\, at Salsbury
+LOCATION:Venables and Adanac\, at Salsbury\, Vancouver
+GEO:49.27709;-123.06765
+DESCRIPTION:Face west\, 286°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-28-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270828T143900Z
+DTEND:20270828T145400Z
+SUMMARY:Sun down the alley: E 1st and E 2nd
+LOCATION:E 1st and E 2nd\, at Nootka\, Vancouver
+GEO:49.26897;-123.04347
+DESCRIPTION:Face east\, 90°. 510 m\, falls 4%. Near it: Kitchener and Ch
+ arles at Nootka\; E 2nd and E 3rd at Lillooet\; Grant and Graveley at Lil
+ looet.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-28-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270829T013200Z
+DTEND:20270829T015200Z
+SUMMARY:Sun down the alley: Franklin and E Hastings
+LOCATION:Franklin and E Hastings\, at Skeena\, Vancouver
+GEO:49.2816;-123.02572
+DESCRIPTION:Face west\, 270°. 370 m\, falls 6%. Near it: Dundas and Triu
+ mph at Skeena\; Oxford and Dundas at N Boundary Road\; Oxford and Cambrid
+ ge at N Kootenay.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-28-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270829T025100Z
+DTEND:20270829T025200Z
+SUMMARY:Sun onto downtown: Franklin and E Hastings\, at Penticton
+LOCATION:Franklin and E Hastings\, at Penticton\, Vancouver
+GEO:49.28162;-123.05174
+DESCRIPTION:Face west\, 283°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-08-28-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270829T024900Z
+DTEND:20270829T025200Z
+SUMMARY:Sun onto downtown: Pandora and Franklin\, at Nanaimo
+LOCATION:Pandora and Franklin\, at Nanaimo\, Vancouver
+GEO:49.28254;-123.0565
+DESCRIPTION:Face west\, 283°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-04-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270904T143100Z
+DTEND:20270904T145100Z
+SUMMARY:Sun down the alley: E 46th and E 45th
+LOCATION:E 46th and E 45th\, at Vivian\, Vancouver
+GEO:49.22891;-123.05012
+DESCRIPTION:Face east\, 91°. 337 m\, falls 2%. Near it: E 49th and E 51s
+ t at Raleigh\; E 48th and E 49th at Vivian\; E 46th and E 45th at Nanaimo
+ .
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-04-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270905T014100Z
+DTEND:20270905T020100Z
+SUMMARY:Sun down the alley: E 3rd and E 4th
+LOCATION:E 3rd and E 4th\, at McLean\, Vancouver
+GEO:49.26738;-123.07355
+DESCRIPTION:Face west\, 271°. 235 m\, falls 5%. Near it: Graveley and Gr
+ ant at Cotton\; Graveley and Grant at Clark\; E 7th and E 8th at Woodland
+ .
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-04-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270905T023400Z
+DTEND:20270905T023700Z
+SUMMARY:Sun onto downtown: Dundas and Oxford\, at North Penticton
+LOCATION:Dundas and Oxford\, at North Penticton\, Vancouver
+GEO:49.28524;-123.05186
+DESCRIPTION:Face west\, 279°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-04-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270905T023400Z
+DTEND:20270905T024200Z
+SUMMARY:Sun onto downtown: Pandora and Triumph\, at Penticton
+LOCATION:Pandora and Triumph\, at Penticton\, Vancouver
+GEO:49.28343;-123.05172
+DESCRIPTION:Face west\, 280°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-11-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270911T142200Z
+DTEND:20270911T144200Z
+SUMMARY:Sun down the alley: E Cordova and Powell
+LOCATION:E Cordova and Powell\, at Heatley\, Vancouver
+GEO:49.28262;-123.09338
+DESCRIPTION:Face east\, 92°. 563 m\, flat. Near it: E Pender and E Hasti
+ ngs at Princess\; E Pender and Keefer at Hawks\; Union and E Georgia at H
+ eatley.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-11-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270912T014300Z
+DTEND:20270912T020300Z
+SUMMARY:Sun down the alley: E 28th and E 27th
+LOCATION:E 28th and E 27th\, at Penticton\, Vancouver
+GEO:49.24587;-123.05054
+DESCRIPTION:Face west\, 270°. 392 m\, flat. Near it: E 27th and E 26th a
+ t Kamloops\; E 25th and E 24th at Penticton\; E 29th and E 28th at Pentic
+ ton.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-11-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270912T022000Z
+DTEND:20270912T022800Z
+SUMMARY:Sun onto downtown: Oxford and Cambridge\, at North Kootenay
+LOCATION:Oxford and Cambridge\, at North Kootenay\, Vancouver
+GEO:49.28616;-123.02538
+DESCRIPTION:Face west\, 276°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-11-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270912T021700Z
+DTEND:20270912T023500Z
+SUMMARY:Sun onto downtown: Pandora and Triumph\, at Kootenay
+LOCATION:Pandora and Triumph\, at Kootenay\, Vancouver
+GEO:49.28341;-123.02557
+DESCRIPTION:Face west\, 276°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-18-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270918T141500Z
+DTEND:20270918T143000Z
+SUMMARY:Sun down the alley: E 24th and E 23rd
+LOCATION:E 24th and E 23rd\, at Saint Catherines\, Vancouver
+GEO:49.24965;-123.08937
+DESCRIPTION:Face east\, 91°. 399 m\, flat. Near it: E 23rd and E 22nd at
+  Windsor\; E 19th and E 20th at Saint Catherines\; E 24th and E 23rd at I
+ nverness.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-18-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270919T015600Z
+DTEND:20270919T021000Z
+SUMMARY:Sun down the alley: Frances and E Pender
+LOCATION:Frances and E Pender\, at Salsbury\, Vancouver
+GEO:49.27977;-123.06561
+DESCRIPTION:Face west\, 271°. 350 m\, falls 5%. Near it: E Georgia and F
+ rances at Commercial\; Franklin and Pandora at Lakewood\; E Hastings and 
+ E Pender at Templeton.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-18-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270919T020300Z
+DTEND:20270919T021800Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at North Kootenay
+LOCATION:McGill and Trinity\, at North Kootenay\, Vancouver
+GEO:49.28919;-123.02538
+DESCRIPTION:Face west\, 272°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-18-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270919T020500Z
+DTEND:20270919T021300Z
+SUMMARY:Sun onto downtown: Edinburgh and Yale\, at North Kootenay
+LOCATION:Edinburgh and Yale\, at North Kootenay\, Vancouver
+GEO:49.29119;-123.02465
+DESCRIPTION:Face west\, 272°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-25-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270925T142800Z
+DTEND:20270925T143400Z
+SUMMARY:Sun down the alley: E 29th and Moscrop
+LOCATION:E 29th and Moscrop\, at Joyce\, Vancouver
+GEO:49.24408;-123.02775
+DESCRIPTION:Face east\, 94°. 102 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-25-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270926T014000Z
+DTEND:20270926T015500Z
+SUMMARY:Sun down the alley: E 17th and E 18th
+LOCATION:E 17th and E 18th\, at Penticton\, Vancouver
+GEO:49.25449;-123.053
+DESCRIPTION:Face west\, 267°. 114 m\, falls 4%. Near it: E 16th and E 17
+ th at Penticton.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-25-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270926T014600Z
+DTEND:20270926T015700Z
+SUMMARY:Sun onto downtown: Eton and Cambridge\, at Fellowes
+LOCATION:Eton and Cambridge\, at Fellowes\, Vancouver
+GEO:49.28722;-123.02753
+DESCRIPTION:Face west\, 267°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-09-25-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20270926T013600Z
+DTEND:20270926T014900Z
+SUMMARY:Sun onto downtown: Wall and North Templeton\, at Eton
+LOCATION:Wall and North Templeton\, at Eton\, Vancouver
+GEO:49.28771;-123.06112
+DESCRIPTION:Face west\, 265°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-02-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271002T154000Z
+DTEND:20271002T154700Z
+SUMMARY:Sun down the alley: Southside and Harrison
+LOCATION:Southside and Harrison\, at Portside\, Vancouver
+GEO:49.20752;-123.06141
+DESCRIPTION:Face south-east\, 113°. 150 m\, flat. Near it: Island and Ha
+ rrison at Beatrice\; E Kent Avenue North and E Kent Avenue South at Victo
+ ria.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-02-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271003T013400Z
+DTEND:20271003T014500Z
+SUMMARY:Sun onto downtown: Pandora and Triumph\, at Boundary Road
+LOCATION:Pandora and Triumph\, at Boundary Road\, Vancouver
+GEO:49.2834;-123.02363
+DESCRIPTION:Face west\, 263°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-02-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271003T012700Z
+DTEND:20271003T013800Z
+SUMMARY:Sun onto downtown: Eton and Cambridge\, at North Penticton
+LOCATION:Eton and Cambridge\, at North Penticton\, Vancouver
+GEO:49.28723;-123.05207
+DESCRIPTION:Face west\, 262°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-09-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271009T153500Z
+DTEND:20271009T155400Z
+SUMMARY:Sun down the alley: Rosemont and E 59th
+LOCATION:Rosemont and E 59th\, at Kerr\, Vancouver
+GEO:49.21677;-123.04474
+DESCRIPTION:Face south-east\, 114°. 208 m\, flat.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-09-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271010T012200Z
+DTEND:20271010T013200Z
+SUMMARY:Sun onto downtown: Dundas and Oxford\, at North Boundary Road
+LOCATION:Dundas and Oxford\, at North Boundary Road\, Vancouver
+GEO:49.28522;-123.02394
+DESCRIPTION:Face west\, 260°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-09-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271010T012000Z
+DTEND:20271010T013100Z
+SUMMARY:Sun onto downtown: Oxford and Cambridge\, at North Kootenay
+LOCATION:Oxford and Cambridge\, at North Kootenay\, Vancouver
+GEO:49.28616;-123.02538
+DESCRIPTION:Face west\, 259°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-16-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271016T160000Z
+DTEND:20271016T161300Z
+SUMMARY:Sun down the alley: Horley and Cheyenne
+LOCATION:Horley and Cheyenne\, at Duchess\, Vancouver
+GEO:49.24146;-123.04991
+DESCRIPTION:Face south-east\, 122°. 244 m\, flat. Near it: Euclid and Ch
+ eyenne at Duchess\; Duke and Ward at Moss\; Kingsway and Duke at Rhodes.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-16-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271017T010600Z
+DTEND:20271017T011600Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at North Kootenay
+LOCATION:McGill and Trinity\, at North Kootenay\, Vancouver
+GEO:49.28919;-123.02538
+DESCRIPTION:Face west\, 255°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-16-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271017T010800Z
+DTEND:20271017T011300Z
+SUMMARY:Sun onto downtown: Dundas and Oxford\, at North Penticton
+LOCATION:Dundas and Oxford\, at North Penticton\, Vancouver
+GEO:49.28524;-123.05186
+DESCRIPTION:Face west\, 255°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-23-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271023T154300Z
+DTEND:20271023T160200Z
+SUMMARY:Sun down the alley: Wellington and Monmouth
+LOCATION:Wellington and Monmouth\, at Hoy\, Vancouver
+GEO:49.23928;-123.02671
+DESCRIPTION:Face south-east\, 120°. 136 m\, falls 4%. Near it: Vanness a
+ nd Rae at Boundary Road\; Wellington and Queens at McGeer\; Monmouth and 
+ Price at Payne.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-23-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271023T195200Z
+DTEND:20271023T200500Z
+SUMMARY:Sun down the alley: Fraser and Saint George
+LOCATION:Fraser and Saint George\, at E 53rd\, Vancouver
+GEO:49.22359;-123.09151
+DESCRIPTION:Face south\, 181°. 402 m\, falls 2%. Near it: Chester and Pr
+ ince Albert at E 47th\; Fraser and Frederick at E 50th\; Prince Edward an
+ d Sophia at E 48th.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-23-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271024T005400Z
+DTEND:20271024T010600Z
+SUMMARY:Sun onto downtown: Edinburgh and Yale\, at North Kootenay
+LOCATION:Edinburgh and Yale\, at North Kootenay\, Vancouver
+GEO:49.29119;-123.02465
+DESCRIPTION:Face west\, 252°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-23-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271024T004500Z
+DTEND:20271024T005600Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at Wall
+LOCATION:McGill and Trinity\, at Wall\, Vancouver
+GEO:49.28901;-123.0602
+DESCRIPTION:Face west\, 250°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-30-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271030T161400Z
+DTEND:20271030T163200Z
+SUMMARY:Sun down the alley: E 2nd and E 5th
+LOCATION:E 2nd and E 5th\, at Prince Edward\, Vancouver
+GEO:49.26628;-123.09683
+DESCRIPTION:Face south-east\, 128°. 104 m\, climbs 3%. Near it: E 1st an
+ d E 2nd at Lorne\; E 2nd and Main at Lorne.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-30-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271030T195100Z
+DTEND:20271030T200400Z
+SUMMARY:Sun down the alley: Knight and Borden
+LOCATION:Knight and Borden\, at E 63rd\, Vancouver
+GEO:49.21377;-123.07639
+DESCRIPTION:Face south\, 180°. 198 m\, falls 8%. Near it: Knight and Inv
+ erness at E 63rd\; Argyle and Borden at E 64th\; Argyle and Leaside at E 
+ 63rd.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-30-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271031T003000Z
+DTEND:20271031T004700Z
+SUMMARY:Sun onto downtown: Wall and North Templeton\, at Eton
+LOCATION:Wall and North Templeton\, at Eton\, Vancouver
+GEO:49.28771;-123.06112
+DESCRIPTION:Face south-west\, 246°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-10-30-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271031T005600Z
+DTEND:20271031T005600Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at North Kootenay
+LOCATION:McGill and Trinity\, at North Kootenay\, Vancouver
+GEO:49.28919;-123.02538
+DESCRIPTION:Face west\, 250°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-06-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271106T153800Z
+DTEND:20271106T155800Z
+SUMMARY:Sun down the alley: Bobolink and Brightwood Place
+LOCATION:Bobolink and Brightwood Place\, at Elliott\, Vancouver
+GEO:49.21525;-123.0542
+DESCRIPTION:Face south-east\, 122°. 132 m\, falls 8%. Near it: E 56th an
+ d Elmhurst at Shawnee Place\; Rosemont and Elmhurst at Shawnee Place\; Bo
+ bolink and Brightwood Place at Elliott.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-06-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271106T195400Z
+DTEND:20271106T200800Z
+SUMMARY:Sun down the alley: Sherbrooke and Inverness
+LOCATION:Sherbrooke and Inverness\, at E 45th\, Vancouver
+GEO:49.23233;-123.08051
+DESCRIPTION:Face south\, 181°. 364 m\, flat. Near it: Inverness and Cull
+ oden at E 43rd\; Fleming and Dumfries at E 45th\; Culloden and Knight at 
+ E 43rd.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-06-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271106T225200Z
+DTEND:20271106T230800Z
+SUMMARY:Sun down the alley: Mons and Seaforth
+LOCATION:Mons and Seaforth\, at Worthington\, Vancouver
+GEO:49.25373;-123.02886
+DESCRIPTION:Face south-west\, 225°. 93 m\, flat. Near it: Mons and Seafo
+ rth at Mons.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-06-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271107T002100Z
+DTEND:20271107T003400Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at Wall
+LOCATION:McGill and Trinity\, at Wall\, Vancouver
+GEO:49.28901;-123.0602
+DESCRIPTION:Face south-west\, 243°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-06-city1@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271107T002100Z
+DTEND:20271107T002500Z
+SUMMARY:Sun onto downtown: Wall and North Templeton\, at Eton
+LOCATION:Wall and North Templeton\, at Eton\, Vancouver
+GEO:49.28771;-123.06112
+DESCRIPTION:Face south-west\, 242°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-13-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271113T154500Z
+DTEND:20271113T160000Z
+SUMMARY:Sun down the alley: Ward and Horley
+LOCATION:Ward and Horley\, at Duchess\, Vancouver
+GEO:49.24093;-123.05074
+DESCRIPTION:Face south-east\, 123°. 264 m\, flat. Near it: Galt and Sain
+ t Lawrence at Clarendon\; Kingsway and Galt at Kingsway\; Kingsway and Go
+ thard at Clarendon.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-13-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271113T195500Z
+DTEND:20271113T200900Z
+SUMMARY:Sun down the alley: Tyne and Butler
+LOCATION:Tyne and Butler\, at E 52nd\, Vancouver
+GEO:49.22467;-123.03293
+DESCRIPTION:Face south\, 181°. 507 m\, flat. Near it: Butler and Brooks 
+ at E 49th\; Brooks and Doman at E 49th\; Brooks and Butler at E 52nd.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-13-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271113T225500Z
+DTEND:20271113T231300Z
+SUMMARY:Sun down the alley: Mons and Seaforth
+LOCATION:Mons and Seaforth\, at Mons\, Vancouver
+GEO:49.25403;-123.03022
+DESCRIPTION:Face south-west\, 225°. 202 m\, climbs 7%. Near it: Mons and
+  Seaforth at Worthington.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-13-city0@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271114T001700Z
+DTEND:20271114T002600Z
+SUMMARY:Sun onto downtown: McGill and Trinity\, at Wall
+LOCATION:McGill and Trinity\, at Wall\, Vancouver
+GEO:49.28901;-123.0602
+DESCRIPTION:Face south-west\, 240°.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-20-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271120T155700Z
+DTEND:20271120T161500Z
+SUMMARY:Sun down the alley: E 56th and Elmhurst
+LOCATION:E 56th and Elmhurst\, at Shawnee Place\, Vancouver
+GEO:49.21854;-123.04607
+DESCRIPTION:Face south-east\, 127°. 90 m\, flat. Near it: Rosemont and E
+ lmhurst at Shawnee Place.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-20-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271120T195700Z
+DTEND:20271120T201200Z
+SUMMARY:Sun down the alley: Main and Gore
+LOCATION:Main and Gore\, at Keefer\, Vancouver
+GEO:49.28132;-123.09891
+DESCRIPTION:Face south\, 182°. 402 m\, flat. Near it: Main and Columbia 
+ at E Cordova\; Main and Columbia at E Pender\; Dunlevy and Gore at Keefer
+ .
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-20-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271120T222200Z
+DTEND:20271120T223000Z
+SUMMARY:Sun down the alley: Nanaimo and Baldwin
+LOCATION:Nanaimo and Baldwin\, at Galt\, Vancouver
+GEO:49.24309;-123.05594
+DESCRIPTION:Face south-west\, 215°. 200 m\, falls 4%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-27-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271127T162200Z
+DTEND:20271127T164100Z
+SUMMARY:Sun down the alley: Ancaster Crescent and Nanaimo
+LOCATION:Ancaster Crescent and Nanaimo\, at Fraserview\, Vancouver
+GEO:49.21208;-123.05835
+DESCRIPTION:Face south-east\, 132°. 139 m\, falls 7%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-27-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271127T200000Z
+DTEND:20271127T201500Z
+SUMMARY:Sun down the alley: Gladstone and Victoria
+LOCATION:Gladstone and Victoria\, at E 51st\, Vancouver
+GEO:49.22582;-123.06302
+DESCRIPTION:Face south\, 182°. 618 m\, flat. Near it: Nanaimo and Berkel
+ ey at E 52nd\; Gladstone and Nanaimo at E 51st\; Duff and Victoria at E 5
+ 4th.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-11-27-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271127T220900Z
+DTEND:20271127T222400Z
+SUMMARY:Sun down the alley: Rupert and Reid
+LOCATION:Rupert and Reid\, at Wellington\, Vancouver
+GEO:49.24269;-123.03654
+DESCRIPTION:Face south-west\, 212°. 160 m\, falls 2%. Near it: Joyce and
+  Payne at Price\; Manor and Reid at Wellington\; Joyce and Cecil at Cherr
+ y.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-04-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271204T162100Z
+DTEND:20271204T163300Z
+SUMMARY:Sun down the alley: E 2nd and Main
+LOCATION:E 2nd and Main\, at Lorne\, Vancouver
+GEO:49.26806;-123.09995
+DESCRIPTION:Face south-east\, 131°. 118 m\, climbs 3%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-04-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271204T200000Z
+DTEND:20271204T201500Z
+SUMMARY:Sun down the alley: Sherbrooke and Ross
+LOCATION:Sherbrooke and Ross\, at E 43rd\, Vancouver
+GEO:49.23236;-123.08189
+DESCRIPTION:Face south\, 181°. 366 m\, falls 2%. Near it: Fraser and Che
+ ster at E 45th\; Knight and Culloden at E 39th\; Knight and Lanark at E 3
+ 9th.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-04-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271204T215900Z
+DTEND:20271204T220700Z
+SUMMARY:Sun down the alley: Wall and N Templeton
+LOCATION:Wall and N Templeton\, at McGill\, Vancouver
+GEO:49.28933;-123.05857
+DESCRIPTION:Face south-west\, 207°. 227 m\, flat. Near it: N Lakewood an
+ d Wall at Oxford\; Wall and N Templeton at Cambridge.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-11-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271211T162600Z
+DTEND:20271211T164200Z
+SUMMARY:Sun down the alley: Ancaster Crescent and Nanaimo
+LOCATION:Ancaster Crescent and Nanaimo\, at Fraserview\, Vancouver
+GEO:49.21208;-123.05835
+DESCRIPTION:Face south-east\, 132°. 139 m\, falls 7%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-11-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271211T195900Z
+DTEND:20271211T201500Z
+SUMMARY:Sun down the alley: Lillooet and Hazelton
+LOCATION:Lillooet and Hazelton\, at Venables\, Vancouver
+GEO:49.27745;-123.03822
+DESCRIPTION:Face south\, 180°. 414 m\, flat. Near it: Renfrew and Rossla
+ nd at Kitchener\; Rupert and Graveley at Grant\; Nootka and Le Roi at Ven
+ ables.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-11-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271211T215600Z
+DTEND:20271211T221300Z
+SUMMARY:Sun down the alley: Rupert and Shawnee Place
+LOCATION:Rupert and Shawnee Place\, at E 56th\, Vancouver
+GEO:49.21791;-123.04451
+DESCRIPTION:Face south-west\, 208°. 111 m\, falls 3%. Near it: Shawnee P
+ lace and Killarney at E 56th\; Gatineau Place and Vivian at Lynbrook.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-18-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271218T163200Z
+DTEND:20271218T164400Z
+SUMMARY:Sun down the alley: Ancaster Crescent and Nanaimo
+LOCATION:Ancaster Crescent and Nanaimo\, at Fraserview\, Vancouver
+GEO:49.21208;-123.05835
+DESCRIPTION:Face south-east\, 132°. 139 m\, falls 7%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-18-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271218T200200Z
+DTEND:20271218T201800Z
+SUMMARY:Sun down the alley: Beatrice and Victoria
+LOCATION:Beatrice and Victoria\, at Island\, Vancouver
+GEO:49.20951;-123.06704
+DESCRIPTION:Face south\, 180°. 108 m\, falls 12%. Near it: Victoria and 
+ Burquitlam at Jasper Crescent\; Victoria and Beatrice at Harrison\; Quali
+ cum and Victoria at Scarboro.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-18-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271218T221400Z
+DTEND:20271218T223200Z
+SUMMARY:Sun down the alley: Reid and Rupert
+LOCATION:Reid and Rupert\, at E 29th\, Vancouver
+GEO:49.24416;-123.03518
+DESCRIPTION:Face south-west\, 211°. 191 m\, flat. Near it: Fairmont and 
+ Killarney at Vanness\; Todd and Earles at Vanness\; Joyce and Cariboo at 
+ Tanner.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-25-morning@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271225T163500Z
+DTEND:20271225T164800Z
+SUMMARY:Sun down the alley: Ancaster Crescent and Nanaimo
+LOCATION:Ancaster Crescent and Nanaimo\, at Fraserview\, Vancouver
+GEO:49.21208;-123.05835
+DESCRIPTION:Face south-east\, 132°. 139 m\, falls 7%.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-25-midday@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271225T201200Z
+DTEND:20271225T202800Z
+SUMMARY:Sun down the alley: Victoria and Little
+LOCATION:Victoria and Little\, at E 31st\, Vancouver
+GEO:49.24376;-123.06454
+DESCRIPTION:Face south\, 182°. 392 m\, flat. Near it: Welwyn and Perry a
+ t Kingsway\; Beatrice and Commercial at E 31st\; Victoria and Beatrice at
+  E 31st.
+END:VEVENT
+BEGIN:VEVENT
+UID:2027-12-25-evening@east-van-alleys
+DTSTAMP:20270102T160700Z
+DTSTART:20271225T222700Z
+DTEND:20271225T224400Z
+SUMMARY:Sun down the alley: Gothard and Slocan
+LOCATION:Gothard and Slocan\, at Gothard\, Vancouver
+GEO:49.24267;-123.05219
+DESCRIPTION:Face south-west\, 213°. 269 m\, flat. Near it: Gothard and C
+ larendon at Norquay\; Moss and Fairmont at Euclid\; Duchess and Slocan at
+  Ward.
+END:VEVENT
+END:VCALENDAR
