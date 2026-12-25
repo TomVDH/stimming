@@ -5,7 +5,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { thr: 0.45, len: 3, r0: 0.53, spread: 0, feather: 1, bright: 1, heat: 1, speed: 6, turb: 0.5, dia: 5, sAmount: 1.4, sDark: 0.4, sLife: 4.2, sSpeed: 1.45, sLit: 1, sGlow: 4.3, gasK: 1, gasBlur: 1, occK: 1, heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, hFlow: 1, shimSize: 0.1, flute: 3.2, fluteW: 1, fluteLen: 0.65 };
 
 export const JET_FX = {
-  id: 'jet', role: 'effect', takes: { dt: 'step(dt)', wind: 'u.wind' }, group: 'Jet exhaust', defaults: D,
+  id: 'jet', role: 'effect', takes: { wind: 'u.wind' }, group: 'Jet exhaust', defaults: D,
   units: { thr: [100, '%', 0], len: [1, ' m', 1], r0: [1, ' m', 2], feather: [100, '%', 0], sLife: [1, ' s', 2] },
   rows: [
     ['thr', 'Throttle', 0, 1, 0.01, D.thr, 'Engine power. 45% is the toy\u2019s hover. The engine spools up in about 0.4 s and down in about 0.8 s.'],

@@ -236,7 +236,7 @@ A value that passes between shared modules, with one name, one unit and one form
 _Avoid_: a module's own uniform name (for the value between modules)
 
 **System**:
-A named set of shared modules that work together, each optional, such as Sky and weather (`shared/system-skyweather.ts`). A toy joins the modules it made.
+A named set of shared modules that work together, each optional, such as Sky and weather (`shared/system-skyweather.ts`) and Smoke, gas and fire (`shared/system-smokefire.ts`). A toy joins the modules it made.
 _Avoid_: stack, combo, preset (for a set of modules)
 
 **Wiring**:

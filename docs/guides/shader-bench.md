@@ -79,6 +79,30 @@ const { sun, keyColour, haze } = env.now;
 - Working example: `volcano/main.js` (`env.join`) and `volcano/day.js` (a place's own day driver).
 - The weather state on its own: [weather.md](weather.md).
 
+### Smoke, gas and fire
+
+One call gives the wind and the place's light to a fire, a jet, a smoke column and an explosion.
+
+```js
+import { makeSmokeFire } from '../shared/system-smokefire.js';
+
+// A scene with Sky and weather gives that system, so the drivers move once.
+const air = makeSmokeFire({ from: env });
+// With no other system, give the drivers: makeSmokeFire({ day, weather }).
+
+air.join({ explosion: ex, fire });
+
+// Each frame, after env.to(seconds).
+air.to(seconds);
+// The toy still steps each gas on its own clock.
+ex.move(dt);
+```
+
+- Fire and Jet exhaust get the wind. `windGain` sets its push for each m/s.
+- Billows and Explosion get the key light's direction and colour and the sky's light. Explosion gets the wind too.
+- Smoke works out its shade again only when the light moved by a visible step.
+- Each module has its own scale of brightness. A toy's own light replaces the staged one: `makeSmokeFire({ from: env, light: now => ({ dir, sun, sky }) })`.
+
 ## 4. Show the knobs in the toy's Dev sheet
 
 Every shared module in a toy shows its rows under `?dev` (AGENTS.md, Direction).
@@ -135,7 +159,7 @@ export const HAZE_FX = {
 A system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
 
 ```ts
-// shared/system-<id>.ts imports types and fxrows.js only, never an effect.
+// shared/system-<id>.ts imports types, system.js and fxrows.js only, never an effect.
 export const SKYWEATHER = {
   id: 'skyweather', name: 'Sky and weather',
   drivers: ['daytime', 'weather'],
@@ -151,7 +175,7 @@ Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it 
 
 | Check | Command |
 |---|---|
-| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/shaderbench-wiring.test.mjs` |
+| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
 | The picture | The card in the in-app pane. Tom judges the look. |
 

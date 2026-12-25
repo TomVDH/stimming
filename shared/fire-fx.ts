@@ -4,7 +4,7 @@ import type { FxSpec } from './fx-spec.js';
 const D = { emitTemperature: 5.5, emitDensity: 7, buoyancy: 3, weight: 0.15, turbulence: 3.2, vorticity: 3, swirl: 0, cooling: 0.77, dissipation: 0.42, velDamping: 0.25, intensity: 40, glowSpread: 5, shadowAbsorption: 2, shadowAmbient: 0.5, asymmetry: 0, powder: 0.59, multiScattering: 1, steps: 22 };
 
 export const FIRE_FX = {
-  id: 'fire', role: 'effect', takes: { dt: 'step(dt)', wind: 'u.wind' }, group: 'Fire', defaults: D,
+  id: 'fire', role: 'effect', takes: { wind: 'u.wind' }, group: 'Fire', defaults: D,
   neutral: { emitTemperature: 0, emitDensity: 0 },
   units: { cooling: [1, ' /s', 2], dissipation: [1, ' /s', 2], velDamping: [1, ' /s', 2] },
   rows: [

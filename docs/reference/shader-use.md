@@ -56,10 +56,10 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Screen-space GI and reflections | Dépanneur | none | no system |
 | Bokeh | none | none | no system |
 | Fluid 3D | none | Steelworks, Volcano | no system |
-| Billows | none | Volcano | no system |
-| Explosion | none | Volcano | no system |
-| Fire | Fire | Cooling towers | no system |
-| Jet exhaust | none | Jet hover, Night catapult | no system |
+| Billows | none | Volcano | Smoke, gas and fire |
+| Explosion | none | Volcano | Smoke, gas and fire |
+| Fire | Fire | Cooling towers | Smoke, gas and fire |
+| Jet exhaust | none | Jet hover, Night catapult | Smoke, gas and fire |
 | Vehicles | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
 | Caustics | Caustic pool | none | no system |
@@ -149,6 +149,19 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 | Water | storm | nothing |
 | World precipitation | dt, wind, rain | nothing |
 
+### Smoke, gas and fire (`shared/system-smokefire.ts`)
+
+Drivers: daytime, weather. Modules: daytime, weather, fire, jet, billows, explosion.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
+| Billows | key, keyColour, ambient | nothing |
+| Explosion | key, keyColour, ambient, wind | nothing |
+| Fire | wind | nothing |
+| Jet exhaust | wind | nothing |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+
 ### Cards outside a system
 
 No system joins these yet. The table holds what each front states: its role, the scene values it takes, and the modules it works with.
@@ -169,10 +182,6 @@ No system joins these yet. The table holds what each front states: its role, the
 | Screen-space GI and reflections | Pass | nothing | no other module |
 | Bokeh | Pass | nothing | no other module |
 | Fluid 3D | Part | nothing | Billows, Explosion |
-| Billows | Effect | key, ambient, dt | Fluid 3D, Volume noise, Explosion |
-| Explosion | Bundle | key, ambient, dt | Fluid 3D, Billows, Smoke |
-| Fire | Effect | dt, wind | no other module |
-| Jet exhaust | Effect | dt, wind | no other module |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | nothing | no other module |
 | Fog | Effect | nothing | no other module |
@@ -183,4 +192,4 @@ No system joins these yet. The table holds what each front states: its role, the
 
 No wiring yet: Vehicles.
 
-Planned systems, each on Tom's yes: Smoke, gas and fire (explosions); Picture chain; Wet pane; Sea.
+Planned systems, each on Tom's yes: Picture chain; Wet pane; Sea.

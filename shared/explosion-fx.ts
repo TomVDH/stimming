@@ -11,7 +11,7 @@ const D = {
 };
 
 export const EXPLOSION_FX = {
-  id: 'explosion', role: 'bundle', takes: { key: 'sunDir', ambient: 'sky', dt: 'move(dt)' }, partners: ['fluid3d', 'billows', 'smoke'], group: 'Explosion', defaults: D,
+  id: 'explosion', role: 'bundle', takes: { key: 'sunDir', keyColour: 'sun', ambient: 'sky', wind: 'wind' }, partners: ['fluid3d', 'billows', 'smoke'], group: 'Explosion', defaults: D,
   neutral: { depth: 0, fine: 0, swell: 0, turbulence: 0, vorticity: 0, flame: 0, flash: 0 },
   units: { ...BILLOWS_FX.units, ceiling: [1, ' units', 0] },
   rows: [

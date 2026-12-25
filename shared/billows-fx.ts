@@ -7,7 +7,7 @@ import type { FxSpec } from './fx-spec.js';
 export const BILLOWS = { lobe: 21.4, depth: 0.85, fine: 0.3, micro: 0, life: 18, fade: 0 };
 
 export const BILLOWS_FX = {
-  id: 'billows', role: 'effect', takes: { key: 'u.sunDir', ambient: 'u.sky', dt: 'step(dt)' }, partners: ['fluid3d', 'volnoise', 'explosion'], group: 'Billows', defaults: BILLOWS,
+  id: 'billows', role: 'effect', takes: { key: 'u.sunDir', keyColour: 'u.sun', ambient: 'u.sky' }, partners: ['fluid3d', 'volnoise', 'explosion'], group: 'Billows', defaults: BILLOWS,
   neutral: { depth: 0, fine: 0 },
   units: { life: [1, ' s', 0], lobe: [1, ' units', 1] },
   rows: [

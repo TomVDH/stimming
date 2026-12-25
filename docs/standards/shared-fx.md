@@ -74,7 +74,7 @@ Four optional fields of `FxSpec` (`shared/fx-spec.ts`):
 
 A system is a named set of modules that work together. Its file is `shared/system-<id>.ts`.
 
-- A system file imports types and `fxrows.js` only, never an effect. So a toy loads only the modules it uses.
+- A system file imports types, the core `system.ts` and `fxrows.js` only, never an effect. So a toy loads only the modules it uses.
 - The toy makes its drivers and its modules, then joins them: `env.join({ clouddeck: deck, sea })`. Any subset joins. A module that is absent costs nothing and shows no Dev rows.
 - A module with stable calls joins as its instance; the system holds one small adapter for it. A module with no instance joins as a function `(now, dt) => void`.
 - Each frame the toy calls `env.to(seconds)`. The toy's own shaders read the same signals from `env.now`.
@@ -82,6 +82,8 @@ A system is a named set of modules that work together. Its file is `shared/syste
 - A system says the code that brings each front in (`use`): a driver's import and option, a module's join line. The Wiring tab builds the code to copy from it.
 - A system has a plain name for what it simulates: Sky and weather. Never a toy's name, never a technique's name. Its id is the name in lower case, joined.
 - The first system is Sky and weather (`system-skyweather.ts`): drivers `daytime.js` and `makeConditions()`; modules Cloud deck, Sea, World precipitation and Pane drops. Guide: `docs/guides/weather.md`.
+- The second system is Smoke, gas and fire (`system-smokefire.ts`; Tom, 2026-12-24: "Build it"): the same drivers; modules Fire, Jet exhaust, Billows and Explosion. It gives the wind and the place's light. The toy still steps each gas.
+- A scene with two systems gives the first to the second (`from: env`), so the drivers move once.
 - A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
 
 ### Module shape
