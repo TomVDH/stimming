@@ -1267,7 +1267,7 @@ if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
 // Copies is a dev tab: ?dev shows it (Tom, 2026-12-06).
 const DEV = new URLSearchParams(location.search).has('dev');
-const FLAGS = location.search.slice(1).split('&').filter(f => /^(dev|gl|gpu|stage=quay)$/.test(f));
+const FLAGS = location.search.slice(1).split('&').filter(f => /^(dev|gl|gpu)$/.test(f));
 document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
 let tab = ['tune', 'toys', 'wiring', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
 // A check opened from Copies keeps the Copies tab lit and offers a way back.

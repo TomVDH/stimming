@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:39:15Z
-updated_at: 2026-12-25T18:58:30Z
+updated_at: 2026-12-25T19:12:36Z
 parent: stimming-sluc
 ---
 
@@ -37,3 +37,5 @@ Where it still stands (grep, 2026-12-24):
 2026-12-25 (Tom: "Retire Dockyard"): the Dockyard pick is off Flash guard and Bloom, grade and depth of field. withScene() has no dock option; the card's own scene is its fallback. No card offers the Dockyard now. Left: Bokeh's hidden fallback (bokehbench.js draws only the harbour; it needs a plain scene), the dead stage code in bench.js, postbench.js, gradebench.js and filmbench.js, the dead 'dock' View rows on Film, Grade and Bokeh, then the files (stage.js, stages.js, diorama.js, diorama/dockyard.glb, spike-diorama.html, tools/diorama-export.py). All together retires with plan step 7.
 
 2026-12-25 (Tom: "Build lamp scene"): Bokeh falls back on a plain lamp scene (bokehbench.js: two rows of lamp posts on dark ground, no stage import). onAlbedo() holds no Dockyard fallback. Seen in the pane on WebGL2 through a direct import; not seen through the card's own fallback path, and not on WebGPU. Left: the dead stage code in bench.js, postbench.js, gradebench.js and filmbench.js, the dead 'dock' View rows on Film and Grade, then the files.
+
+2026-12-25 (Tom: "Remove them"): the harbour's code and files are gone. bench.js draws a stage only from its host (Albedo); postbench.js, gradebench.js and filmbench.js hold only their own scene (Night yard, the grading chart, the test chart). Deleted: stage.js, stages.js, diorama.js, stagesky.js, diorama/dockyard.glb (1.4 MB), spike-stage.html, spike-diorama.html, tools/diorama-export.py; the ?stage=quay flag. Found while cutting: the Clouds card's Cloud light model still drew the harbour as its Standard scene. It now has its own sky only, and no Scene row. Also gone: the Lens card's Light source row and the View rows of the harbour on Film, Lens and Grade (they showed only on the harbour). Seen in the pane: Grade on its chart, Film on its chart, Cloud light, Flash guard on its card and on Albedo, the bundle on Night yard, Smoke on Gradient and on Albedo, World precipitation on Albedo. Not seen: Glow, Pane drops, Daytime, Lens, WebGL2 backends. Left: All together's own harbour (index.html, shared/environment.js); it retires with the Systems view (plan step 7).

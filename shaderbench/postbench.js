@@ -11,7 +11,6 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { bloomPass, bokehPass, dofPass, filmGrade } from '../shared/three-post.js';
 import { oklchRgb } from '../shared/stim.js';
-import { standardStage } from './stages.js';
 
 // Observatory's grade look; the knobs move vignette and grain.
 const LOOK = { tint: [0.0008, 0.0009, 0.0016], vig: 0.6, vigIn: 0.38, grain: 0.075 };
@@ -160,8 +159,6 @@ export async function make(canvas) {
   const renderPass = new RenderPass(scene, camera), { composer, set: setChain, size: sizeChain, render } = chain(renderer, camera, renderPass);
 
   let shown = false;
-  // The Scene pick (stimming-l9aj): Standard swaps in the standard stage, Own keeps the yard.
-  let stageScene = null, stageSt = null, currentScene = 1;
   const draw = render;
   return {
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
@@ -176,33 +173,6 @@ export async function make(canvas) {
     },
     /** Sets the knob values; a lens blur of 0 turns the depth of field off. */
     set(v) {
-      if (v.scene !== currentScene) {
-        currentScene = v.scene;
-        if (v.scene !== 1) {
-          if (!stageSt) {
-            stageSt = standardStage(THREE, { hour: v.hour });
-            // The diorama loads after the first frame; the frame draws again with it.
-            stageSt.ready.then(() => { if (shown) draw(); });
-            stageScene = new THREE.Scene();
-            stageScene.add(stageSt.group);
-            stageScene.background = stageSt.background;
-            stageScene.fog = stageSt.fog;
-            stageScene.environment = stageSt.environment;
-            stageScene.environmentIntensity = 0.4;
-          }
-          renderPass.scene = stageScene;
-          camera.position.copy(stageSt.eye);
-          camera.lookAt(stageSt.target);
-          camera.fov = stageSt.fov;
-        } else {
-          renderPass.scene = scene;
-          camera.position.set(0, 1.5, 2);
-          camera.lookAt(0, 1.6, -20);
-          camera.fov = 45;
-        }
-        camera.updateProjectionMatrix();
-      }
-      if (v.scene !== 1) stageSt.setHour(v.hour);
       setChain(v);
       if (shown) draw();
     },

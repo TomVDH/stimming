@@ -2,7 +2,7 @@
 // The page, the frame (frame.js) and the panel (panel.js) read it; no card has code of its own there.
 // name, file      what it is, and the module file in shared/.
 // family          its group in the picker (FAMILIES).
-// scene           'dockyard', the standard stage, or the name of the card's own scene.
+// scene           'Albedo', the standard scene, or the name of the card's own scene.
 // sheet           true once the card wears the shell's Dev sheet style.
 // nameTips        a tip for each name of a knob in names; nameGroups splits a long list.
 // figs            small diagrams by section of the front; figs.js draws them from the module.
@@ -202,7 +202,7 @@ const onAlbedo = by => ({ scene: 'Albedo', stage: v => (v[by] === ON_ALBEDO ? 'A
 const ALBEDO_VIEWS = ['Wide', 'Medium', 'Close'];
 const ALBEDO_TIP = 'White terrace over a bay and a white city, under a physical sky with clouds.';
 /** True when the open scene does not use this knob. */
-const offStage = (k, at) => (at === ON_ALBEDO ? ['kind', 'dock', 'turns'] : at === ON_CHART ? ['kind', 'dock', 'view', 'plane', 'hour'] : ['view', 'plane']).includes(k);
+const offStage = (k, at) => (at === ON_ALBEDO ? ['turns'] : ['view', 'plane', 'hour']).includes(k);
 // The test chart's lights: a switch for each, and the places a drag sets.
 const CHART_LIT = ['on1', 'on2', 'on3', 'on4'], CHART_AT = new Set(['x1', 'y1', 'x2', 'y2', 'x3', 'y3']);
 const CHART_NAMES = ['1', '2', '3', 'Rotor'], CHART_HOME = Object.fromEntries(LIGHT_AT.flatMap(([x, y], i) => [[`x${i + 1}`, x], [`y${i + 1}`, y]]));
@@ -220,10 +220,9 @@ const SKY_COVER = [['Clear', 0, 'No low cloud.'], ['Few', 0.2, '1 to 2 eighths o
 // The Albedo scene's option tips, for each card on it.
 const VIEW_TIPS = ['The whole bay.', 'The city and the water.', 'The skyline.'], SUMMER_TIPS = ['The sun of the equinox.', 'The sun of 21 June.'];
 // The Clouds card's words for its test scene (docs/standards/shared-fx.md, Controls).
-const CLOUD_SCENES = [['Standard', 'The deck over the street-corner stage.'], ['Own', 'The first sky of this card.']];
 const CLOUD_LABELS = { hour: 'Time of day', expo: 'Light level', wind: 'Time lapse' };
 const CLOUD_TIPS = {
-  scene: 'The test scene.', cHour: 'The sun and the sky follow the hour.', yaw: 'Turns the camera left and right.',
+  cHour: 'The sun and the sky follow the hour.', yaw: 'Turns the camera left and right.',
   gF: 'How tightly the cloud throws light forward, round the sun.', gB: 'How tightly the cloud throws light back, away from the sun.', lobe: 'The share of the light that goes back.',
   view: 'Camera position. Drag the picture to look, wheel to zoom.', move: 'Camera move while Play runs.',
   hour: 'The sun and the sky follow the hour.', expo: 'The level of all light in the scene. 1 is the scene as built.',
@@ -412,11 +411,11 @@ const FILMED = {
     orbit: 'Orbit round the subject.', still: 'Locked-off camera; only the wheel moves.', hand: 'Drag the picture to pan and tilt.',
   },
 };
-const FILMED_NAMES = { view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plane: PLANES, ...Object.fromEntries(CHART_LIT.map(k => [k, ['Off', 'On']])) };
+const FILMED_NAMES = { view: ALBEDO_VIEWS, plane: PLANES, ...Object.fromEntries(CHART_LIT.map(k => [k, ['Off', 'On']])) };
 const FILMED_UNITS = { speed: [1, '\u00d7', 2], turns: [1, '/s', 1], lamp: [1, '\u00d7', 2] };
 const FILMED_LAB = [
   ['speed', 'Camera speed', 0, 4, 0.05, 0.3], ['turns', 'Wheel speed', 0, 8, 0.1, 0.5], ['lamp', 'Lamp intensity', 0, 3, 0.05, 1],
-  ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 1], ['subject', 'Scene', 0, 1, 1, ON_ALBEDO],
+  ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 1], ['subject', 'Scene', 0, 1, 1, ON_ALBEDO],
 ];
 /** The chart's lights. @param {number} rest Light 1 is on; the others start at this. */
 const chartLab = rest => [
@@ -426,7 +425,7 @@ const chartLab = rest => [
 const FILMED_TIPS = {
   call: 'Test camera move.', speed: 'Camera speed, 1 is 20 to 24\u00b0 per second.', turns: 'Wheel rotation in turns per second. 8 spokes: it aliases at the frame rate \u00f7 8.',
   lamp: 'Intensity of the scene\u2019s lamps: the highlights for flare, halation and persistence.',
-  hour: 'The sun and the sky follow the hour.', view: 'Camera position.', dock: 'Camera position.', plane: 'An airplane in the sky. It flies while Play runs.', subject: 'The test scene.',
+  hour: 'The sun and the sky follow the hour.', view: 'Camera position.', plane: 'An airplane in the sky. It flies while Play runs.', subject: 'The test scene.',
 };
 
 // Water's test scenes: the lake has an hour alone.
@@ -497,9 +496,9 @@ export const BENCH = {
     nameTips: { ...GRADE_FX.nameTips, view: VIEW_TIPS, part: ['The whole chart.', 'The colour patches and skin tones.', 'Hues from 6 stops under white to 6 over.', 'Grey and colour ramps of 16 stops.'] },
     fmt: { ...Object.fromEntries(CURVES.flatMap(k => CURVE_POINTS.map(i => [`${k}${i}`, x => `${signed(x, 2)} EV`]))), ...Object.fromEntries(HUE_POINTS.map(i => [`hueSat${i}`, x => `${signed(x * 100, 0)} %`])), split: x => `${signed(x, 2)} EV`,
       temp: x => `${signed(x, 0)} mired`, tint: x => signed(x, 1), pivot: x => `${signed(x, 2)} EV`, vib: x => `${signed(x * 100, 0)} %`, lift: x => signed(x, 3), offset: x => signed(x, 3), agxBlack: x => `\u2212${(+x).toFixed(1)} EV`, ev: x => `${signed(x, 2)} EV`, mid: x => (x ? `${(x * 100).toFixed(1)} %` : 'Curve') },
-    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['dock', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 1, 1, 1]],
-      { scene: 'The test scene.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'The sun and the sky follow the hour.', view: 'Camera position.', dock: 'Camera position.', plane: 'A distant airplane over the city.' }),
-    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ALBEDO_VIEWS, dock: ['Quay', 'Water', 'Wide'], plane: PLANES } },
+    ...fromFront(GRADE_FX, [['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['scope', 'Scope', 0, SCOPE_NAMES.length - 1, 1, 1], ['part', 'Framing', 0, 3, 1, 0], ['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 1, 1, 1]],
+      { scene: 'The test scene.', scope: 'Measures the graded picture.', part: 'Part of the chart that fills the frame.', hour: 'The sun and the sky follow the hour.', view: 'Camera position.', plane: 'A distant airplane over the city.' }),
+    names: { ...GRADE_FX.names, scope: SCOPE_NAMES, part: ['Full', 'Patches', 'Hue sweep', 'Exposure ramps'], view: ALBEDO_VIEWS, plane: PLANES } },
   // The lens in front of the film: faults, flare, spikes, diffusion and dirt. shared/flare.js holds the formula flares.
   lens: { ...FILMED, name: 'Lens', file: 'lens-fx.js',
     family: 'light', read: lensRead,
@@ -511,9 +510,9 @@ export const BENCH = {
     units: FILMED_UNITS,
     fmt: { stop: x => (x ? `\u2212${x}` : 'Open'), blades: x => (x < 3 ? 'Lens' : `${x}`), coatNm: x => (x ? `${x} nm` : 'Lens'), warmth: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
     ...fromFront(LENS_FX, [
-      ...FILMED_LAB.slice(0, 3), ['kind', 'Light source', 0, 3, 1, 0], ...FILMED_LAB.slice(3), ...chartLab(0),
-    ], { ...FILMED_TIPS, kind: 'Shape of the lamp on the wheel. Pair is two navigation lamps, red and green.' }),
-    names: { ...LENS_FX.names, ...FILMED_NAMES, kind: ['Point', 'Disc', 'Strip', 'Pair'] } },
+      ...FILMED_LAB, ...chartLab(0),
+    ], FILMED_TIPS),
+    names: { ...LENS_FX.names, ...FILMED_NAMES } },
   // The test card with broken pixels, through a lab blur; the call switches the guard.
   guard: withScene({ name: 'Flash guard', file: 'flashguard.js',
     family: 'light', sheet: true, off: { call: 'off' }, callLabel: 'Guard', calls: [['on', 'On'], ['off', 'Off']], callTips: { on: 'Each pixel the blur reads is made safe first.', off: 'The blur reads the broken pixels as they are.' },
@@ -540,19 +539,19 @@ export const BENCH = {
     callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
     callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
     start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
-    chips: v => [...(v.call === 'light' ? [['Scene', 'The test scene.', CLOUD_SCENES.map(([n, tip], i) => [n, v.scene === i, { scene: i }, tip])]] : []), ...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
+    chips: v => [...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
       const all = { ...ALBEDO_REST, ...patch };
       return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
     })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
-    off: { cover: 0, high: 0 }, lab: ['scene', 'cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
-    names: { scene: CLOUD_SCENES.map(s => s[0]), view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
+    off: { cover: 0, high: 0 }, lab: ['cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
+    names: { view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
     nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: PLANE_TIPS },
-    hide: (k, v) => k === 'scene' || (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
+    hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
     fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
     tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
     // A key that both models have keeps the deck's row last: its default opens the card.
     knobs: [
-      ...[['scene', 'Scene', 0, 1, 1, 0], ['cHour', 'Time of day', 4, 21, 0.01, 6.7], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0],
+      ...[['cHour', 'Time of day', 4, 21, 0.01, 6.7], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0],
         row('clouddeck', 'cover'), row('clouds', 'base'), row('clouds', 'top'), row('clouds', 'gain'), row('clouds', 'reach'), row('clouds', 'ext'),
         ['gF', 'Forward phase g', 0, 0.95, 0.01, 0.72], ['gB', 'Back phase g', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
       ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, CLOUD_LABELS[k] ?? label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, 'deck')),
