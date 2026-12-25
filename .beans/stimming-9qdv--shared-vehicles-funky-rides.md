@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T11:57:40Z
+updated_at: 2026-12-25T12:14:41Z
 parent: stimming-9y5h
 ---
 
@@ -93,7 +93,8 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Wheels in Blender, all closed, in three levels (18,500, 11,600 and 3,600 triangles each): five flat spokes with a bevel, satin silver paint, brake dust, rusty disc, black nuts
 - [x] The corner of door, wing and windscreen: the trim over the doors runs straight to one point, the strip under the glass ends against it, the seam to the windscreen lies on the skin in a round bend, and dark strips lie behind the seams (Tom, 2026-12-25: "weirdness here still -- pls make flush")
 - [ ] The rear window has 8 open edges at the lowest level
-- [ ] The rest in Blender: taillights, headlights, grille, mirrors, cabin, door handle openings, plate recess
+- [x] Taillights in Blender, all closed: on each side two covers with a rolled edge (red over clear), two housings with a ribbed chamber, two rubber rings. The brightness of the backs is read from the photos (Tom, 2026-12-25: "Yes, do the taillights")
+- [ ] The rest in Blender: headlights, grille, mirrors, cabin, door handle openings, plate recess
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [x] In the repo and in City lab: the smooth body, windshield and painted pillar, wrapped wind deflector, wheel wells, night lamps with halos, indicators
