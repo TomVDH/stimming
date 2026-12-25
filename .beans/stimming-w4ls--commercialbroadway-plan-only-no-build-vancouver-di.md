@@ -29,12 +29,13 @@ Everything below the facts is a proposal for Tom to judge.
 | The cut runs from north-west to south-east. Commercial Drive and Broadway both cross it on bridges. The guideway curves over it, north of Broadway | OpenStreetMap, viewed 2026-12-25 |
 | A freight railway lies in the cut beside the Millennium Line | OpenStreetMap; photographs |
 | Trains: Mark I cars 12.7 m, six to a train; Mark II 17.35 m and Mark III 17 m, four to a train; Mark V 84.8 m with five cars. Linear motors, 650 V from side rails, no overhead wire | Wikipedia, SkyTrain rolling stock |
-| The cut is about 12 m deep at most (40 feet) | A 2009 blog that quotes a newspaper: weak, to check with the city's LiDAR |
+| The ground runs from 16 m to 36 m above the sea within 60 m of the station, so the cut is deeper than the 12 m (40 feet) of a 2009 blog. A big shop beside it stands at 33 m | City of Vancouver, 1-metre contours and building footprints, queried 2026-12-25 |
 
 Not found yet: the width and height of the cars, the width of the cut, who runs trains on the freight track now.
 
 ## The scene (proposal)
 
+- The streets, tracks, bridges, stations and heights follow the map. Buildings are simple masses at their true place and height, with plain shop fronts and no names (Tom chose the map; the simple buildings are a proposal).
 - A block of about 170 by 170 m, cut open along the Grandview Cut, so the trench itself is the open face.
 - Four levels: the raised guideway and its long glass station; the street with Broadway and the Drive; the footbridge between; the cut with the lower station, the freight track and its green banks.
 - North Shore mountains far behind, in the haze.
@@ -84,8 +85,20 @@ New shared vehicles, each with its own bean: a SkyTrain (one Mark II or III firs
 
 ## Data
 
-- The map: OpenStreetMap (ODbL) for streets, tracks and outlines. City of Vancouver open data (Open Government Licence) for buildings, trees, poles and the LiDAR heights of the cut.
-- East Van holds the Drive at East 4th only; this place needs its own extract. Each download needs Tom's yes first: file, source, size, licence.
+- The map: OpenStreetMap (ODbL) for streets, tracks and outlines. City of Vancouver open data (Open Government Licence) for buildings, trees, poles and heights.
+- On disk already, git-ignored (`eastvan/bake/raw/`): the streets and buildings round the station from OpenStreetMap. The tracks are not in it. The height file there has cells of about 30 m, too coarse for a trench.
+
+To fetch, all within 150 m of the station. Nothing is fetched before Tom's yes:
+
+| What | Source | Size | Licence |
+|---|---|---|---|
+| Tracks, platforms, footbridges | OpenStreetMap, Overpass API | under 1 MB (a guess) | ODbL |
+| Heights of the cut and the streets: 37 contour lines, 1 m apart | City of Vancouver, `elevation-contour-lines-1-metre-contours` | a few MB (a guess) | Open Government Licence |
+| 53 buildings with heights | City of Vancouver, `building-footprints-2009` | under 1 MB (a guess) | the same |
+| 151 street trees with kind and height | City of Vancouver, `public-trees` | under 1 MB (a guess) | the same |
+| 76 lamp posts | City of Vancouver, `street-lighting-poles` | under 1 MB (a guess) | the same |
+
+Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.91 GB height file. The contours give the shape of the cut. The building data is from 2009, before the platform of 2019, so the station itself comes from OpenStreetMap and photographs.
 
 ## Keep apart from
 
@@ -110,7 +123,7 @@ New shared vehicles, each with its own bean: a SkyTrain (one Mark II or III firs
 
 ## Open questions for Tom
 
-- [ ] True to the map, or a free version of it?
+- [x] True to the map, or a free version of it? Tom, 2026-12-25: "True to the map".
 - [ ] Way A, B or C?
 - [ ] Which year: today, with platform 5 and Mark V trains, or the 2000s with the old white Mark I trains?
 - [ ] Which side is the home view: along the cut, or across it?
