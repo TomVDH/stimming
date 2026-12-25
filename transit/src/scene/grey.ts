@@ -123,6 +123,11 @@ const n = (v: number) => v.toFixed(4);
 
 /** GLSL: gone runs to 1 where a part at vP fades to the dark past the block. It needs uReach. */
 export const FADE = `  vec2 way = vP.x < 0.0 ? vec2(uReach.x, ${n(-BLOCK.x0)}) : vec2(uReach.y, ${n(BLOCK.x1)});
+  // From afar, the tubes on the camera's side stay short, or they float in the dark.
+  if (vP.y < ${n(UNDER.street)}) {
+    vec2 eye = cameraPosition.xz - vec2(0.0, ${n(SUB.z)});
+    way.x = mix(way.x, min(way.x, way.y + 1.5), smoothstep(0.45, 0.85, sign(vP.x) * eye.x / length(eye)) * smoothstep(60.0, 120.0, length(eye)));
+  }
   float gone = smoothstep(mix(way.y, way.x, ${LIT}), way.x, abs(vP.x));
   gone = max(gone, smoothstep(mix(${n(-SQUARE_BACK + 1)}, uReach.z, ${LIT}), uReach.z, -vP.z));
   gone = max(gone, smoothstep(mix(${n(BLOCK.front + 0.02)}, uReach.w, ${LIT}), uReach.w, vP.z));

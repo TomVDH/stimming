@@ -14,7 +14,7 @@ import { camera } from './scene/world.ts';
 // The first view looks from the station square.
 // dip is how far the look-at point sinks at the least pitch, into the underground.
 // The Dev sheet (?dev) edits these.
-export const CAM = { az: -160, el: 23, zoom: 1, low: 1, high: 34, near: 0.2, far: 1.3, dip: 6, dist: 184, lx: 2, ly: -6, lz: -53, slide: 30.9, fov: 30, fit: 75, narrow: 34, end: 20 };
+export const CAM = { az: -160, el: 23, zoom: 1, low: 1, high: 34, near: 0.2, far: 2, dip: 6, dist: 184, lx: 2, ly: -6, lz: -53, slide: 30.9, fov: 30, fit: 75, narrow: 34, end: 20 };
 export type CamKey = keyof typeof CAM;
 
 let settled = () => {};
@@ -35,7 +35,7 @@ export function aim() {
   camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar((CAM.dist + CAM.end * Math.sin(a) ** 2) * CAM.zoom).add(look);
   camera.lookAt(look);
   // A narrow stage widens the lens until the fit width shows.
-  const fit = MathUtils.lerp(CAM.narrow, CAM.fit, MathUtils.smoothstep(camera.aspect, 0.6, 1.2));
+  const fit = MathUtils.lerp(CAM.narrow, CAM.fit, MathUtils.smoothstep(camera.aspect, 0.6, 1));
   const tall = 2 * Math.atan(fit / CAM.dist / camera.aspect) / rad;
   camera.fov = Math.max(CAM.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();

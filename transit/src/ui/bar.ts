@@ -64,7 +64,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camRow('dip', 'Low view sinks (m)', 0, 16, 0.5),
     camRow('zoom', 'Zoom', 0.1, 2, 0.01),
     camRow('near', 'Zoom in limit', 0.1, 0.9, 0.05),
-    camRow('far', 'Zoom out limit', 1, 2, 0.05),
+    camRow('far', 'Zoom out limit', 1, 3, 0.05),
     camRow('dist', 'Camera distance', 30, 260, 1),
     camRow('end', 'End-on distance', 0, 100, 1),
     camRow('lx', 'Look along', -42, 42, 0.1),

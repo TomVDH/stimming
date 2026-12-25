@@ -53,7 +53,8 @@ Tom, 2026-12-23: "some greenspaces and efficient" pedestrian "crossings", "perha
 Tom, 2026-12-23: "Good, build the tram".
 Tom, 2026-12-23: "simple yet clean catenaries by the station and for the tram".
 Tom, 2026-12-24: "lets GI and RT the shadow and light here".
-Tom, 2026-12-24: "increase distance before camera gets cut off the geometry". The lines keep their full light over half of their way out. When the view looks at the street or the station, the lines on the camera's side stay long.
+Tom, 2026-12-24: "increase distance before camera gets cut off the geometry". The lines keep their full light over half of their way out. The lines on the camera's side stay long until the view tilts down to the underground.
+Tom, 2026-12-24: "camera cuts off too close cant see diorama". The camera goes out to twice the distance, and a square window shows the whole block.
 Tom, 2026-12-24: "lets start to pbr gently every single object in the scene". The block has materials now. Its tones stay close to the grey that he approved. Time of day and weather are for later.
 
 Tom, 2026-12-24, on the switches and the shunting: "we can extend it ever so slightly". The block is 18 m longer at the right end.
@@ -80,7 +81,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Click or tap | Nothing yet |
 | Drag | Across: turns the block, the stage width is half a turn; a release throws it on a little. Up or down: tilts from 1 to 34 degrees; a low view sinks and looks into the underground |
 | Keys | Left and right arrows: turn 30 degrees. Up and down arrows: tilt 6 degrees. Plus and minus: zoom. Home: the first view again |
-| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance, or out to 1.3 times. On the way out the view returns to the block |
+| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance, or out to twice. On the way out the view returns to the block |
 
 ## Renderer and libraries
 
@@ -142,7 +143,7 @@ Local copies of shared code: none.
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/scene/light.ts` | 174 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 31 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 186 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 191 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 129 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 211 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
@@ -157,7 +158,7 @@ Local copies of shared code: none.
 | `src/scene/vehicles.ts` | 39 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 68 | Traffic lights on masts over the lanes, and stop lines |
-| `src/scene/cut.ts` | 38 | The smart cutaway: which walls open |
+| `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
 | `src/ui/bar.ts` | 79 | Bar spec |
 <!-- /gen:files -->
 
