@@ -13,6 +13,7 @@ import { pickStrange, endStrange, stepStrange, clearStrange, odd } from './run/s
 import { D } from './view/size.ts';
 import { initGlass, simStep } from './glass/step.ts';
 import { stepLights } from './run/lights.ts';
+import { pickRun } from './run/colour.ts';
 import { draw } from './draw.ts';
 import { soundStep, soundRest, kit, soundGo } from './sound/sound.ts';
 
@@ -79,9 +80,9 @@ function roll() {
 export function proceed() {
   state.stillFor = 0;
   if (state.phase !== 'shot') { if (reduced()) stepStill(); return; }
-  if (reduced()) { pickStrange(); state.phase = 'run'; toEntry(); stages(0); draw(); syncBar(); return; }
+  if (reduced()) { pickStrange(); pickRun(); state.phase = 'run'; toEntry(); stages(0); draw(); syncBar(); return; }
   if (fading) return;
-  fading = { t: 0, dur: 2.2, swapped: false, then() { pickStrange(); state.phase = 'run'; toEntry(); roll(); syncBar(); } };
+  fading = { t: 0, dur: 2.2, swapped: false, then() { pickStrange(); pickRun(); state.phase = 'run'; toEntry(); roll(); syncBar(); } };
   wake();
 }
 // The end: the car waits in the desert, then the film cuts back to the shot.

@@ -18,6 +18,8 @@ uniform vec2 uWipA;
 // The dryer's air line: its gh, how hard it blows; and its colour.
 uniform vec3 uKnife, uKnifeC;
 uniform vec3 uDash;
+// This run's suds: a touch warm, plain or a touch cool.
+uniform vec3 uSuds;
 uniform sampler2D tDial;
 uniform sampler2D tRain;
 uniform float uSimRain, uWet;
@@ -55,7 +57,7 @@ float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(p
 // White suds: a touch warm on one side of the glass, a touch cool on the other.
 // A dye up to 1 is soap, cream to cool white; above 1 it is wax: pink, yellow, blue.
 vec3 dyeOf(float h) {
-  vec3 soap = mix(vec3(1.0, 0.95, 0.86), vec3(0.92, 0.96, 1.0), smoothstep(0.25, 0.75, h));
+  vec3 soap = mix(vec3(1.0, 0.95, 0.86), vec3(0.92, 0.96, 1.0), smoothstep(0.25, 0.75, h)) * uSuds;
   float w = clamp((h - 1.1) / 0.9, 0.0, 1.0);
   vec3 wax = mix(mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.86, 0.3), smoothstep(0.25, 0.45, w)), vec3(0.35, 0.6, 1.0), smoothstep(0.58, 0.78, w));
   return mix(soap, wax, smoothstep(1.0, 1.1, h));
