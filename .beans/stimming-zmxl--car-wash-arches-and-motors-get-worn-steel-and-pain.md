@@ -1,12 +1,13 @@
 ---
 # stimming-zmxl
 title: 'Car wash: arches and motors get worn steel and paint that take the lamps'
-status: todo
+status: in-progress
 type: task
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T11:43:11Z
-updated_at: 2026-12-24T11:43:11Z
+updated_at: 2026-12-25T10:52:22Z
 parent: stimming-pgku
 ---
 
@@ -22,7 +23,9 @@ Seen 2026-12-24 in the app pane, 1024 x 768, Standard quality, `?dev`.
 
 Tom, 2026-12-13 (first-wave answer 3): models and PBR on brushes and gantry.
 
-- [ ] Tom picks it
-- [ ] The change, alone
+- [x] Tom picks it (2026-12-25: "Arches and motors")
+- [x] The change, alone: each arch's own lamp lights the side of its pipes that faces it, with a glint on bare zinc (`arches()` in `carwash/src/scene/stations.ts`). The arches stay flat cards; `sfSet` and `sfShade` are not used. The motors and belts are not changed.
 - [ ] A look in motion; Tom's verdict
 - [ ] Toy doc updated
+
+Looked in the app pane at the entry, Strange None: the Soak arch's top rail, spray bar and legs show as zinc pipe with rust at the joints; the next arch's rail shows warm. No console errors; tsc clean. Not looked at: the arches inside the wash, under water and foam.

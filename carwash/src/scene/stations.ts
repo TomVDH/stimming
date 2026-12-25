@@ -112,6 +112,11 @@ vec3 arches(vec3 E, vec3 D, float tG, inout float t, vec3 col) {
     vec3 Lp = lightAt(W, pn);
     float rust = smoothstep(0.55, 0.8, cwN(X * vec2(6.0, 9.0) + float(k) * 3.0));
     col = mix(vec3(0.42, 0.43, 0.44), RUST, rust) * Lp * 0.16 + Lp * 0.06 * pow(max(pn.y, 0.0), 6.0) * (1.0 - rust);
+    // The arch's own lamp lights the side of each pipe that faces it, with a glint on bare zinc.
+    vec3 lv = vec3(clamp(X.x, -0.5, 0.5) - X.x, 2.8 - X.y, -0.25);
+    vec3 ld = lv * inversesqrt(dot(lv, lv));
+    float own = max(dot(pn, ld), 0.0) / (0.35 + dot(lv, lv));
+    col += uArchC[k] * (mix(vec3(0.42, 0.43, 0.44), RUST, rust) * own * 0.5 + pow(max(dot(reflect(-ld, pn), vec3(0.0, 0.0, -1.0)), 0.0), 24.0) * 0.35 * (1.0 - rust) / (0.6 + dot(lv, lv)));
     // Hazard paint peels at the foot of each leg.
     if (leg < 0.0 && X.y < 0.9) {
       float st = step(0.5, fract((X.y + abs(X.x)) * 4.0));
