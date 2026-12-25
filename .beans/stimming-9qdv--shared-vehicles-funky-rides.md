@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T11:14:52Z
+updated_at: 2026-12-25T11:31:17Z
 parent: stimming-9y5h
 ---
 
@@ -86,6 +86,7 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] The rare car comes on 3 pages in 10, in every toy that uses the cars: Transit hub, Robot car park, Tarp wrap (Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance")
 - [ ] Work in Blender from here (Tom, 2026-12-25: "lets work from Blender only for now re: model fidelity"): levels of detail and a PBR pass, with better shading on the tail lamps and rims. A first test: 28% of the triangles (65,600) looks like the full car. Below that, plain decimation tears the body, so the lower levels need a clean mesh with baked maps
 - [x] A clean body in Blender: 15 panels (hood, wings, doors, body side with roof, bumpers, boot lid, grille panel, sills, glass), all in quads, each a closed solid. One layout gives three levels: 65,000, 16,200 and 4,100 triangles (Tom, 2026-12-25: "Can we clean up the topology so that we ave an icornclad model?")
+- [x] Windscreen in Blender, measured on three photos that agree within 5 mm: its side edges sat up to 45 mm too far in. A slim painted pillar, a rubber seal, a black border and one smooth pane (Tom, 2026-12-25: "see how off the windshield is")
 - [ ] The rest in Blender: lamps, grille, mirrors, trim, window frames, wheels, cabin, door handle openings, plate recess
 - [ ] The toys load the Blender model in place of the one from code
 - [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
