@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:15:37Z
+updated_at: 2026-12-25T06:18:22Z
 parent: stimming-sluc
 ---
 
@@ -27,3 +27,5 @@ Pane drops, 2026-12-24: Scene row is Albedo and Field, no Dockyard. Tips name no
 Lens, 2026-12-24 (picture chain, first card): four long tips cut to the rule in the front; option tips for Coating and Spike source now stand in the front; Scene row is Albedo and Test chart on Lens and Film (they share one scene part), no Dockyard; Test chart is the fallback, seen working when one file fetch failed. Lens draws on Albedo and on the chart in the pane. Owed: option tips for Flare type and the chart's light switches. Tom looks. Next: Bokeh.
 
 Bokeh, 2026-12-24: Albedo is its one scene, so the Scene row is gone; it shows only when the card has fallen back to the harbour, as the way back. Front: Focus is Focus distance; tips hold no unit words. Option tips for View and Output. Draws on Albedo in the pane. Tom looks. Next: Glow.
+
+Glow, 2026-12-24: it met the tip and unit rules already. Scene row is Albedo and Test card, no Dockyard; one tip reworded. Draws on Albedo in the pane. Tom looks. Next: Film, then Grade.

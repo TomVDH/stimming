@@ -448,7 +448,7 @@ export const BENCH = {
   // Glow's toy calls replace the pips: the picker sets the roots each toy passes.
   glow: withScene({ name: 'Glow', file: 'glow.js',
     family: 'light', sheet: true, chain: CHAIN, off: { strength: 0 }, wires: 'glow', calls: [['roots', 'Module'], ...Object.entries(DEV_WIRES.glow).map(([k, c]) => [k, c.name]).sort((a, b) => a[1].localeCompare(b[1]))],
-    figs: GLOW_FIGS, ...fromFront(GLOW_FX, []) }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps, a neon line, colour patches and a grey ramp.' }),
+    figs: GLOW_FIGS, ...fromFront(GLOW_FX, []) }, { load: () => import('./albedobench.js').then(m => m.benched('glow')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps, a neon line, colour patches and a grey ramp.', dock: false }),
   // Exposure and tone mapping, the last step before the screen: shaderbench/gradebench.js draws it on either backend.
   grade: { name: 'Grade', file: 'grade-fx.js', ...onAlbedo('scene'),
     family: 'post', sheet: true, load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.graded) : import('./gradebench.js')), needs: 'WebGL2', off: true,
