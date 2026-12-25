@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { uniform, texture, positionWorld, mx_noise_float, smoothstep, mix, color, float } from 'three/tsl';
 import { FINE, HALF } from '../sim/grid.ts';
+import { onlyWhere } from './onlywhere.ts';
 import type { V3, V4 } from './tsl.ts';
 import type { World } from '../sim/world.ts';
 
@@ -40,8 +41,11 @@ export function createGroundView(world: World) {
 // a and b are the two atlas layers at the surface point.
 export function groundMarks(c: V3, a: V4, b: V4) {
   // Noise ragged-edges the scorch; ash dusts it grey.
-  const ragged = mx_noise_float(positionWorld.mul(0.09)).mul(0.25);
-  const burn = smoothstep(ragged.add(0.15), ragged.add(0.55), a.x);
+  // Unburnt land skips the noise.
+  const burn = onlyWhere(a.x.greaterThan(0), () => {
+    const ragged = mx_noise_float(positionWorld.mul(0.09)).mul(0.25);
+    return smoothstep(ragged.add(0.15), ragged.add(0.55), a.x);
+  });
   let out = mix(c, color('#2A2420'), burn.mul(0.93));
   out = mix(out, color('#9A948C'), b.w.mul(0.8));
   // Wet ground darkens.

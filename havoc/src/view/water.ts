@@ -1,5 +1,6 @@
 // Water from the CPU solver: displaced surface, foam, slab-edge cross-sections, upstream stream.
 import * as THREE from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   texture, positionGeometry, positionWorld, vec2, vec3, vec4, luminance, float, varying, attribute, mix, smoothstep, color,
   mx_noise_float, mx_worley_noise_float, max, exp, normalize, transformNormalToView, sin, cameraPosition, dot, min,
@@ -11,6 +12,7 @@ import { DRY, takeDirty } from '../sim/water.ts';
 import { packWater } from './waterpack.ts';
 import { TICK } from '../sim/clock.ts';
 import { createWetTiles } from './wettiles.ts';
+import { onlyWhere } from './onlywhere.ts';
 import { organicNoise } from './noisetex.ts';
 import { heightAt } from '../sim/terrain.ts';
 import { sea } from './seapalette.ts';
@@ -82,10 +84,13 @@ export const waterTextureData = packWater;
 // Wobble that bends shoal crests and wash lines alike.
 const shoalWob = (x: F, z: F) => mx_noise_float(vec3(x, 0, z).mul(0.04));
 
+// Shoal waves end at this depth, in metres.
+const SHOAL_END = 9;
+
 // Height of the shallow-water waves; zero on dry sand and in deep water.
 function shoalHeight(depth: F, wob: F) {
   const phase = depth.mul(SHOAL.perDepth).add(uSimTime.mul(SHOAL.rate)).add(wob.mul(0.6));
-  const env = smoothstep(0.25, 1.2, depth).mul(smoothstep(9, 3, depth));
+  const env = smoothstep(0.25, 1.2, depth).mul(smoothstep(SHOAL_END, 3, depth));
   // The crest sits where the wash foam line sits.
   return sin(phase.sub(0.61).mul(2 * Math.PI)).mul(env).mul(knobs.swell).mul(SHOAL.amp);
 }
@@ -96,7 +101,7 @@ const overSea = (wv: V4) => smoothstep(1, -2, wv.x.sub(wv.y));
 
 // Water height at a point: solver surface, deep swell, shallow waves.
 function surfaceY(x: F, z: F, wv: V4) {
-  return wv.x.add(swellNode(x, z).h.mul(swellFade(wv.y)).add(shoalHeight(wv.y, shoalWob(x, z))).mul(overSea(wv)));
+  return wv.x.add(swellNode(x, z).h.mul(swellFade(wv.y)).add(shoalHeight(wv.y, onlyWhere(wv.y.lessThan(SHOAL_END), () => shoalWob(x, z)))).mul(overSea(wv)));
 }
 
 // One light model for the water body.
@@ -161,7 +166,7 @@ function glass(body: V3, keep: V3, bedEst: V3, edge: F) {
 }
 
 // Finite-difference slope of one drifting noise layer, turned by rot radians.
-function rippleSlope(scale: number, rot: number, drift: { speed: number; ang: number }, rise: number) {
+function rippleSlope(scale: number, rot: number, drift: { speed: number; ang: number }, rise: number, cond: Node<'bool'> | null = null) {
   const c = Math.cos(rot), sn = Math.sin(rot);
   // Ripples drift toward the shore, to the north.
   // A fixed drift never jumps when the solver flow changes.
@@ -170,9 +175,16 @@ function rippleSlope(scale: number, rot: number, drift: { speed: number; ang: nu
   const u = wx.mul(c).add(wz.mul(sn));
   const v = wz.mul(c).sub(wx.mul(sn));
   const rp = vec3(u.mul(scale), uSimTime.mul(rise), v.mul(scale));
-  const r0 = mx_noise_float(rp);
-  const du = mx_noise_float(rp.add(vec3(0.06, 0, 0))).sub(r0);
-  const dv = mx_noise_float(rp.add(vec3(0, 0, 0.06))).sub(r0);
+  const slope = Fn(() => {
+    const d = vec2(0, 0).toVar();
+    const take = () => {
+      const r0 = mx_noise_float(rp).toVar();
+      d.assign(vec2(mx_noise_float(rp.add(vec3(0.06, 0, 0))).sub(r0), mx_noise_float(rp.add(vec3(0, 0, 0.06))).sub(r0)));
+    };
+    if (cond) If(cond, take); else take();
+    return d;
+  })();
+  const du = slope.x, dv = slope.y;
   return { dx: du.mul(c).sub(dv.mul(sn)), dz: du.mul(sn).add(dv.mul(c)) };
 }
 
@@ -207,7 +219,8 @@ function waterMaterial(texNode: Tex, foamNode: Tex, N: number, CELL: number, { r
   const wN = texNode.sample(vUv.add(vec2(0, e))), wS = texNode.sample(vUv.sub(vec2(0, e)));
   const sx = wE.x.sub(wW.x).div(2 * CELL), sz = wN.x.sub(wS.x).div(2 * CELL);
   // Shoal slope from the depth gradient, by finite difference.
-  const wob = shoalWob(positionWorld.x, positionWorld.z);
+  const shallowest = min(depth, min(min(wE.y, wW.y), min(wN.y, wS.y)));
+  const wob = onlyWhere(shallowest.lessThan(SHOAL_END), () => shoalWob(positionWorld.x, positionWorld.z));
   const shoal = shoalHeight(depth, wob);
   const hx = shoalHeight(wE.y, wob).sub(shoalHeight(wW.y, wob)).div(2 * CELL);
   const hz = shoalHeight(wN.y, wob).sub(shoalHeight(wS.y, wob)).div(2 * CELL);
@@ -217,9 +230,9 @@ function waterMaterial(texNode: Tex, foamNode: Tex, N: number, CELL: number, { r
   const speed = w.z.mul(w.z).add(w.w.mul(w.w)).sqrt();
   // Two rotated ripple layers at unrelated scales hide the noise lattice.
   const r1 = rippleSlope(0.11, 0.0, DRIFT[0], 0.25);
-  const r2 = rippleSlope(0.29, 0.83, DRIFT[1], 0.4);
   // Far ripples alias into a woven grain, so they fade with distance.
   const dist = positionWorld.sub(cameraPosition).length();
+  const r2 = rippleSlope(0.29, 0.83, DRIFT[1], 0.4, dist.lessThan(700));
   const fine = smoothstep(700, 150, dist), coarse = smoothstep(1600, 300, dist).mul(0.7).add(0.3);
   const rdx = r1.dx.mul(coarse).add(r2.dx.mul(fine).mul(0.5));
   const rdz = r1.dz.mul(coarse).add(r2.dz.mul(fine).mul(0.5));
@@ -234,7 +247,8 @@ function waterMaterial(texNode: Tex, foamNode: Tex, N: number, CELL: number, { r
   const crest = smoothstep(0.6, 2.5, speed.mul(steep.mul(20).add(0.2)));
   // Shore foam: wash lines roll in to the beach and the waterline laps.
   const t = uSimTime;
-  const lace = smoothstep(0.08, 0.35, mx_worley_noise_float(positionWorld.mul(0.22).add(vec3(0, t.mul(0.15), 0))));
+  // No shore foam stands deeper than 4 m.
+  const lace = onlyWhere(depth.lessThan(4), () => smoothstep(0.08, 0.35, mx_worley_noise_float(positionWorld.mul(0.22).add(vec3(0, t.mul(0.15), 0)))));
   // Equal phase moves to shallower water as time runs, so lines come in.
   const band = depth.mul(SHOAL.perDepth).add(t.mul(SHOAL.rate)).add(wob.mul(0.6)).fract();
   const wash = float(1).sub(band.sub(0.86).abs().div(0.11)).clamp().mul(smoothstep(4, 0.6, depth)).mul(onSea);

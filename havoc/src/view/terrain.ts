@@ -5,6 +5,7 @@ import { landuseTexture } from './landuse.ts';
 import { FINE, HALF } from '../sim/grid.ts';
 import { PALETTE } from './palette.ts';
 import { toyMaterial } from './materials.ts';
+import { onlyWhere } from './onlywhere.ts';
 import { uSimTime } from './simtime.ts';
 import { fxLook } from './fxlook.ts';
 import { groundMarks } from './groundtex.ts';
@@ -109,7 +110,7 @@ export function createTerrainView(scene: THREE.Object3D, world: World, { rendere
   const verge = smoothstep(1.5, 0.3, lu.z.mul(255 / 8));
   // Tramlines every 12 m survive at distance; noise patches vary ripeness.
   const tram = sin(rowCoord.mul((2 * Math.PI) / 12)).smoothstep(0.86, 0.99).mul(0.14).mul(select(cls.equal(2), float(0), float(1)));
-  const patch = mx_noise_float(vec3(positionWorld.x.mul(0.035), lu.y.mul(255), positionWorld.z.mul(0.035))).mul(0.12);
+  const patch = onlyWhere(cls.greaterThan(0.5), () => mx_noise_float(vec3(positionWorld.x.mul(0.035), lu.y.mul(255), positionWorld.z.mul(0.035))).mul(0.12));
   const field = crop.mul(tint).mul(rows.add(1)).mul(float(1).sub(tram)).mul(patch.add(1)).mul(float(1).sub(verge.mul(0.25)));
   c = mix(c, field, step(0.5, cls).mul(smoothstep(0.8, 0.9, ny)));
   c = mix(c, seabedColour(h), smoothstep(1.6, 0.6, h));
@@ -123,10 +124,12 @@ export function createTerrainView(scene: THREE.Object3D, world: World, { rendere
     c = marks.colour;
     // Wet ground also turns glossy.
     mat.roughnessNode = mix(float(0.95), float(0.15), ga.y);
-    const flicker = mx_noise_float(vec3(positionWorld.x.mul(0.3), uSimTime.mul(1.2), positionWorld.z.mul(0.3))).mul(0.5).add(0.5);
     // Embers show as sparse hot spots, not an even glow.
     // Noise dips a hair below 0; pow of a negative base is NaN, and bloom spreads it.
-    const spots = flicker.max(0).pow(4);
+    const spots = onlyWhere(burn.greaterThan(0), () => {
+      const flicker = mx_noise_float(vec3(positionWorld.x.mul(0.3), uSimTime.mul(1.2), positionWorld.z.mul(0.3))).mul(0.5).add(0.5);
+      return flicker.max(0).pow(4);
+    });
     burning = fxLook.emberColour.mul(burn.mul(ga.x).mul(ga.x)).mul(spots).mul(ground.uEmber).mul(fxLook.emberGlow);
     mat.emissiveNode = burning;
   }
