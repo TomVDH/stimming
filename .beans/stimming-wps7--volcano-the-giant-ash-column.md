@@ -1,11 +1,11 @@
 ---
 # stimming-wps7
 title: 'Volcano: the giant ash column'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T12:09:50Z
-updated_at: 2026-12-25T12:19:59Z
+updated_at: 2026-12-25T12:27:17Z
 parent: stimming-xexs
 ---
 
@@ -18,10 +18,14 @@ Step 4 of docs/plans/volcano-krakatoa.md. Tom, 2026-12-25: 'Yes, next: giant ash
 - [x] The Explosion card shows it: a preset of its own
 - [x] It is made only at high dread; frame cost measured
 - [x] Seen; tests pass; docs true
-- [ ] Tom's look
+- [x] Tom's look: 'Yes, next: ash cloud' (2026-12-25)
 
 ## Notes
 
 - Live in the page at 818 px wide: 60 fps through 65 s. The wait for the GPU at the peak is 14.5 ms (median); a usual full blast is 11.4 ms.
 - Seen in stills to 8 min, at dusk and by day; a blast after the end works from the new vent.
 - Steam is off in the toy: it stayed bright after the ash had thinned.
+
+## Summary of Changes
+
+A giant ash column (`giant.js`, the shared Explosion's `giant` kind) takes over at the great blast, tears the clouds open and ends after some 7 minutes.

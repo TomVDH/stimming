@@ -9,6 +9,7 @@ import { UMBRELLA_GLSL } from './umbrella.js';
 import { SHOCK_GLSL, SLOPE_GLSL } from '../shared/explosion.js';
 import { GROUND_GLSL, RINGS_GLSL } from './rings.js';
 import { DUST_GLSL, SLIDE_GLSL } from './slide.js';
+import { ASHCLOUD_GLSL } from './ashcloud.js';
 
 // The cloud bodies, in metres.
 // A collar round the summit, a cap on the twin, and a deck high overhead.
@@ -103,7 +104,8 @@ float dens(vec3 p, float lod, bool fine) {
 }
 `;
 
-const marchSrc = plume => /* glsl */`
+// The ash cloud on the ground stands in the broken mountain's passes alone.
+const marchSrc = (plume, flows) => /* glsl */`
 uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
 uniform sampler2D tDist;
 uniform mat4 uInv;
@@ -126,11 +128,24 @@ float tapOD(vec3 p, vec3 L, float st, int n, float lod) {
 }
 // Henyey-Greenstein, as in Fire's smoke.
 float hg(float c, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5) * 0.0796; }
-${plume}${SHOCK_GLSL}${SLOPE_GLSL}
+${plume}${SHOCK_GLSL}${SLOPE_GLSL}${flows ? ASHCLOUD_GLSL : ''}
+// Two layers joined front to back; ta gets the nearer distance.
+vec4 join(vec4 a, inout float ta, vec4 b, float tb) {
+  if (b.a <= 0.0) return a;
+  vec4 o = ta < tb ? a + (1.0 - a.a) * b : b + (1.0 - b.a) * a;
+  ta = min(ta, tb);
+  return o;
+}
 void main() {
   vec4 w = uInv * vec4(vN, 1.0, 1.0);
   vec3 ro = cameraPosition, rd = normalize(w.xyz / w.w - ro);
   float tEnd = texture(tDist, vN * 0.5 + 0.5).r * 1000.0;
+  // The ash cloud on the ground hides all that stands behind it.
+  float ts = 1e9;
+  vec4 sg = vec4(0.0);
+${flows ? `  sg = sgMarch(ro, rd, tEnd, ts);
+  if (sg.a < 0.002) { sg = vec4(0.0); ts = 1e9; } else sg.rgb = haze(sg.rgb / sg.a, ro + rd * ts) * sg.a;
+  if (sg.a > 0.98) tEnd = min(tEnd, ts + 40.0);` : ''}
   // The volume's slab; the eye stands under it.
   float t0 = rd.y > 0.0 ? max(((uBank.w > 0.0 ? 120.0 : VOL_LO) - ro.y) / rd.y, 0.0) : 1e9, t1 = min(tEnd, 60000.0);
   if (rd.y > 0.0) t1 = min(t1, ((uShared < 0.5 ? VOL_HI : 2900.0) - ro.y) / rd.y);
@@ -144,7 +159,7 @@ void main() {
     du = exDustOver(ro, rd, tEnd, lit, td);
     if (du.a < 0.002) { du = vec4(0.0); td = 1e9; } else du.rgb = haze(du.rgb / du.a, ro + rd * td) * du.a;
   }
-  if (t1 <= t0) { gl_FragColor = du; if (du.a > 0.0) gDistOut = vec4(td / 1000.0, 0.0, 0.0, 1.0); return; }
+  if (t1 <= t0) { du = join(du, td, sg, ts); gl_FragColor = du; if (du.a > 0.0) gDistOut = vec4(td / 1000.0, 0.0, 0.0, 1.0); return; }
   const int N = 96;
   float ds = 120.0;
   float grow = clamp(pow(max((t1 - t0) / (ds * float(N)), 1.0), 1.6 / float(N)), 1.0, 1.2);
@@ -229,6 +244,7 @@ void main() {
   float tc = 1e9;
   if (al >= 0.002) { cl = vec4(haze(col / al, ro + rd * tHit) * al, al); tc = tHit; }
   if (du.a > 0.0) { cl = td < tc ? du + (1.0 - du.a) * cl : cl + (1.0 - cl.a) * du; tc = min(tc, td); }
+  cl = join(cl, tc, sg, ts);
   float tp;
   vec4 pm = exMarch(ro, rd, tEnd, tp);
   // The plume takes the same air: it fades toward the horizon colour.
@@ -268,10 +284,10 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
     uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 }, uCollar: { value: 1 }, uBare: { value: 0 }, uBank: { value: new THREE.Vector4() },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
   };
-  const passFor = plume => new THREE.ShaderMaterial({
-    uniforms: { ...U, ...CU, ...plume.MU, ...rings.U }, depthTest: false, depthWrite: false,
+  const passFor = (plume, flows) => new THREE.ShaderMaterial({
+    uniforms: { ...U, ...CU, ...plume.MU, ...rings.U, ...flows?.uniforms }, depthTest: false, depthWrite: false,
     vertexShader: /* glsl */`out vec2 vN; void main() { vN = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
-    fragmentShader: `${SHAPE}\n${HAZE}\n${marchSrc(plume.glsl)}`,
+    fragmentShader: `${SHAPE}\n${HAZE}\n${marchSrc(plume.glsl, !!flows)}`,
   });
   const tri = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const passScene = new THREE.Scene();
@@ -339,9 +355,9 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume, 
     renderer.setClearColor(clear, ca);
   }
   return {
-    /** Builds the pass for another plume before it is needed. */
-    async ready(p, camera) {
-      const m = passFor(p), mesh = new THREE.Mesh(tri, m), scene2 = new THREE.Scene();
+    /** Builds the pass for another plume before it is needed. flows is the ash cloud on the ground. */
+    async ready(p, camera, flows) {
+      const m = passFor(p, flows), mesh = new THREE.Mesh(tri, m), scene2 = new THREE.Scene();
       mesh.frustumCulled = false; scene2.add(mesh);
       made.set(p, m);
       await renderer.compileAsync(scene2, camera);

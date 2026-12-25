@@ -38,6 +38,8 @@ import { PRECIP_FX } from '../shared/precip-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { makeWorld, charge, blast, step as stepWorld, busy, clear, DREAD_FX, lastLine, SUMMIT, VENT, C_SOUND } from './erupt.js';
 import { height, EYE } from './terrain.js';
+import { SURGE } from './ashcloud.js';
+import { SURGE_FX } from '../shared/surge-fx.js';
 import { volcanoSound } from './sound.js';
 mark('libs');
 
@@ -133,6 +135,7 @@ const ui = initPage({ id: ID, bar: {
     ...fxRows(DREAD_FX, DREAD, (_k, v) => { W.dread = v; W.quiet = 0; redraw(); }, { persist: false }),
     ...fxRows(ASH_FX, ASH, setSmoke),
     ...fxRows(RINGS_FX, RINGS, redraw),
+    ...fxRows(SURGE_FX, SURGE, k => { rent?.tune(k); redraw(); }),
     ...fxRows(LAVA_FX, flow.K, redraw),
     ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
     ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),

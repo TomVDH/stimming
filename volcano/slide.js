@@ -15,8 +15,9 @@ export function slideAt(t) {
   const way = LETS_GO.map(at => slid(t - at)), front = 1500 + way[0] * 1.15;
   return {
     way, front: Math.min(front, 6200),
+    // The ash cloud (ashcloud.js) comes through the dust and takes its place.
     // The dust: its front and its back down the scar, its height, and how thick it is.
-    dust: { front: Math.min(front + 250, 5900), back: 500 - 700 * ease(8, 22, t) + 1700 * ease(34, 90, t), high: 60 + 210 * ease(4, 14, t) + 400 * ease(14, 38, t), thick: ease(3, 7.5, t) * (1 - ease(38, 115, t)) },
+    dust: { front: Math.min(front + 250, 5900), back: 500 - 700 * ease(8, 22, t) + 1700 * ease(34, 90, t), high: 60 + 210 * ease(4, 14, t) + 400 * ease(14, 38, t), thick: ease(3, 7.5, t) * (1 - ease(34, 84, t)) },
     // How hard the ground shakes and rumbles.
     rumble: ease(0.5, 5, t) * (1 - ease(20, 42, t)),
   };
