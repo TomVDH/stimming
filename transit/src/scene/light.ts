@@ -5,7 +5,7 @@ import { linked } from '../../../shared/gl.js';
 import { AVENUE, BLOCK, STRIP, UNDER } from '../dims.ts';
 import { makeField, thicken } from '../field.ts';
 import { renderer } from '../setup.ts';
-import { BLOCKS, GREY } from './grey.ts';
+import { BLOCKS, GREY, mapBig } from './grey.ts';
 import { fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
@@ -21,7 +21,12 @@ let build = async () => {};
 /** Builds the probes again after a lost context. */
 export const relit = () => build();
 let field: Data3DTexture, tones: Data3DTexture;
-const uniforms: Uniforms = { uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun } };
+const uniforms: Uniforms = { uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun }, uFull: { value: 1 } };
+/** Turns the bounced light and the traced shadows on or off. Off, the plain lights and the shadow map do it all. */
+export function setFull(on: boolean) {
+  uniforms.uFull.value = on ? 1 : 0;
+  mapBig(!on);
+}
 const raw = (t: Texture) => (renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;
 
 const FIELD = (lo: number[], hi: number[], top: number) => /* glsl */`
@@ -143,7 +148,7 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
     await linked(gl, gi.programs);
     relight();
   };
-  await build();
+  await build().catch(err => { mapBig(true); throw err; });
   // Each lit material takes its bounced light and its sun shadow from here.
   // The trace runs only where the shadow map leaves some sun.
   const chunk = ShaderChunk.lights_fragment_begin, at = /directLight\.color \*= \([^?]*\? getShadow\( directionalShadowMap[^;]*;/;
@@ -152,9 +157,9 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
 ${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) directLight.color = vec3(0.0);
 else {
   ${all}
-  if (directLight.color.g > 0.0) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
+  if (uFull > 0.5 && directLight.color.g > 0.0) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
 }`)}
-irradiance = giAt(giP, giN) * PI;`;
+if (uFull > 0.5) irradiance = giAt(giP, giN) * PI;`;
   const seen = new Set<Material>();
   scene.traverse(o => {
     const list = (o as Mesh).material;
@@ -165,7 +170,7 @@ irradiance = giAt(giP, giN) * PI;`;
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
         Object.assign(s.uniforms, uniforms);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}uniform float uSunWide;\n${gi!.glsl}`).replace('#include <lights_fragment_begin>', lights);
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}uniform float uSunWide, uFull;\n${gi!.glsl}`).replace('#include <lights_fragment_begin>', lights);
       };
       m.customProgramCacheKey = () => `${name}|glow`;
       m.needsUpdate = true;
