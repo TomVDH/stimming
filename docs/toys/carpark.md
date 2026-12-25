@@ -112,7 +112,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Choice | Garage: Tower, Shaft, Silo, Screw, Barge, Paternoster, Carousel or Library. A new pick loads the page again, with no intro. The old garage goes dim, and the new one fades in over it (Tom, 2026-12-24: "ensure more graceful loading between parking types") |
 | Actions | `Fetch` (F): fetch a random car; in an empty garage a car comes in. `Rush hour` (H, Tower only): a line of cars at each way in. `Reset` (R): a new garage, emptier or fuller |
 | Slider | None |
-| How to play | Click a car, drag, left and right arrows, Home, F, H (Tower), R |
+| How to play | Click a car, drag, left and right arrows, scroll or pinch, + and −, Home, F, H (Tower), R |
 | Settings | Suspension: Baked or Physics. Performance: Look, Lively or Film. Quality and Reset |
 | Dev (`?dev`) | Tower only: slide, lift and pause times; cutaway fade, opening width and height. Shaft only: lift and pallet speed and pull, pause. Silo only: the same, the lift's turn, and the lamp on the lift. Screw only: turn speed and pull, pause, and the ring lamps. Barge only: crane, lift, pallet and counterweight speeds, pauses, tilt, pumps, swing, the tank lamp, and the shared Water rows. Paternoster only: chain speed and pull, pause. Carousel only: ring, lift, turn and pallet speed and pull, pause, and the lamp on the lift. Library only: robot and lift speed and pull, pauses, the time to lift a pallet, the light in the library, and the lamps over the lifts. Field only: robot speed and pull, the time to take hold of a car, the pause at a corner, the field lamps, and the lamps in the cabins. Autostacker only: belt and lift speed and pull, the pause between two belts, how often a belt jams, and the light in the rooms. Pencil towers only: lift and pallet speed and pull, pause. Sky garage only: the speed and pull of both kinds of lift and of a pallet, pause, walk, living rooms lit, and the light in the living rooms and the lobby. Lamp sensors: lamps on at rest, the time that woken lamps and those behind the car or the lift stay on. Street: door, barrier and drive in times; with a turntable, also drive out, back in and its speed. Suspension: spring rate, dampers, centre of mass. Steel: paint brightness, rust chips, reflections. Concrete: brightness, stains and wear, relief. Light: lamps, lamp bounce, lamp fade, beacon, beacon turn, headlights, key, sky fill, car reflections. Daytime: hour. Haze: light, drift, and the shared Rushing fog rows. Picture: exposure. Lens and Film: the shared rows. Slow TV: the shared rows. Camera: bearing, distance, height, look along, look at height, lens, fit width |
 <!-- /gen:bar -->
@@ -122,7 +122,8 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Point (mouse) | A car: the lamps round it come on |
 | Click or tap | A car: fetch it. A tap goes past a car that the cutaway hides. A second tap joins the run, for the other door, until the doors start to open. Then up to two taps wait. In the Shaft, up to two taps wait for each lift. In the Silo, the Screw, the Barge and the Carousel, up to two taps wait. In the Paternoster, up to two taps wait for each loop. In the Library a tap starts a robot at once, and up to two taps wait when all the robots of a level work. On the Field the robots work on up to four cars at one time, and two more taps wait. In the Pencil towers, the Autostacker and the Sky garage up to two taps wait for each car lift, and in the Autostacker a tap on a jammed car frees it |
 | Drag | Turns the garage: the stage width is half a turn. A release throws it on a little |
-| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. Home: the front again. H: rush hour (Tower). R: a new garage |
+| Scroll or pinch | Zooms towards the pointer, up to six times closer (Tom, 2026-12-24: "allow the user to zoom in a bit more"). Going out, the view returns to the whole garage |
+| Keys | Enter or F: fetch a random car. Left and right arrows: turn 30 degrees. + and −: zoom. Home: the whole front again. H: rush hour (Tower). R: a new garage |
 | Wheel, pinch, tilt | Nothing |
 
 ## Renderer and libraries
@@ -180,8 +181,8 @@ Three.js addons: `RoomEnvironment`, the room that the cars and the steel mirror.
 | `src/loop.ts` | 105 | Frame loop and draw |
 | `src/film.ts` | 49 | Film: on or off, its beat, its last frames, the Look setting |
 | `src/picture.ts` | 58 | The picture: scene, haze, tone map, Film |
-| `src/view.ts` | 73 | Camera, its turn, and canvas size |
-| `src/input.ts` | 94 | Tap, drag and keys |
+| `src/view.ts` | 103 | Camera, its turn and zoom, and canvas size |
+| `src/input.ts` | 123 | Tap, drag, zoom and keys |
 | `src/pace.ts` | 13 | How a heavy part speeds up and slows down, and the speed of each load (pure) |
 | `src/traffic.ts` | 123 | The ways of robots on a grid, which never cross (pure) |
 | `src/lot.ts` | 50 | Which car stands on which pallet, how fast it moves, how a garage fills, and the next pallet for Slow TV |

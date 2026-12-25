@@ -1,5 +1,5 @@
-// The camera: a turn round the garage, and the canvas size.
-import { Vector3 } from 'three';
+// The camera: a turn round the garage, a zoom, and the canvas size.
+import { type Object3D, Raycaster, Vector2, Vector3 } from 'three';
 import { detail } from '../../shared/detail.js';
 import { reduced } from '../../shared/stim.js';
 import { renderer, stage } from './setup.ts';
@@ -20,6 +20,29 @@ export const D = detail({ steps: 3, settle: 2, onChange: (_level: number, rung: 
 
 const look = new Vector3();
 
+// The zoom: 1 is the whole garage. off moves the look-at point to what the hand zooms in on.
+const MOST = 6, near = { at: 1, off: new Vector3() }, want = { at: 1, off: new Vector3() };
+const ray = new Raycaster(), point = new Vector2(), spot = new Vector3(), ahead = new Vector3();
+/** Zooms by a factor, over 1 for closer, towards a place on the canvas: x and y from -1 to 1. things: what the pointer can meet. */
+export function zoom(by: number, things: Object3D[], x = 0, y = 0) {
+  const from = want.at, to = Math.max(1, Math.min(MOST, from * by));
+  if (to === from) return;
+  want.at = to;
+  // Going out, the view returns to the whole garage.
+  if (to < from) { want.off.multiplyScalar((to - 1) / (from - 1)); return; }
+  ray.setFromCamera(point.set(x, y), camera);
+  const hit = ray.intersectObjects(things, false)[0];
+  if (hit) spot.copy(hit.point);
+  else {
+    // With nothing under the pointer, the point lies as far away as the look-at point.
+    camera.getWorldDirection(ahead);
+    const far = camera.position.distanceTo(look) / Math.max(0.2, ray.ray.direction.dot(ahead));
+    ray.ray.at(far, spot);
+  }
+  // The look-at point goes to the pointer's point by the share that the distance shrinks.
+  want.off.add(spot.sub(look).multiplyScalar(1 - from / to));
+}
+
 // How far the view is out for a rush hour, 0 to 1 on its clock, and where it goes.
 let out = 0, outTo = 0;
 // The time of that move, in seconds.
@@ -30,11 +53,12 @@ export function widen(on: boolean) { outTo = on && site.wide ? 1 : 0; }
 export function aim() {
   const a = CAM.az * Math.PI / 180, u = out * out * (3 - 2 * out), more = site.wide ?? { dist: 0, lx: 0, ly: 0, fit: 0 };
   const lx = CAM.lx + u * more.lx, ly = CAM.ly + u * more.ly, dist = CAM.dist + u * more.dist;
-  camera.position.set(lx + Math.sin(a) * dist, CAM.y, Math.cos(a) * dist);
-  look.set(lx, ly, 0);
-  camera.lookAt(look);
+  camera.position.set(Math.sin(a) * dist, CAM.y - ly, Math.cos(a) * dist);
   // A narrow stage widens the lens until the fit width shows.
-  const d = camera.position.distanceTo(look);
+  const d = camera.position.length();
+  look.set(lx, ly, 0).add(near.off);
+  camera.position.divideScalar(near.at).add(look);
+  camera.lookAt(look);
   const tall = 2 * Math.atan((CAM.fit + u * more.fit) / d / camera.aspect) * 180 / Math.PI;
   camera.fov = Math.max(CAM.fov, Math.min(80, tall));
   camera.updateProjectionMatrix();
@@ -47,20 +71,26 @@ const EASE = 9;
 /** Turns the camera round the garage by deg degrees, with a soft stop. */
 export function turn(deg: number) { goal = Math.max(-site.swing, Math.min(site.swing, goal + deg)); }
 const HOME = CAM.az;
-/** Turns the camera back to the front, the short way round. */
-export function home() { goal = CAM.az + ((HOME - CAM.az) % 360 + 540) % 360 - 180; }
+/** Turns the camera back to the front, the short way round, and shows the whole garage. */
+export function home() { want.at = 1; want.off.set(0, 0, 0); goal = CAM.az + ((HOME - CAM.az) % 360 + 540) % 360 - 180; }
 /** Puts the camera at a bearing at once. */
 export function face(az: number) { CAM.az = goal = az; aim(); }
 /** Eases the camera on by dt seconds. Returns true while it moves. */
 export function stepView(dt: number): boolean {
   const moves = out !== outTo;
   if (moves) out = reduced() ? outTo : outTo > out ? Math.min(outTo, out + dt / WIDEN) : Math.max(outTo, out - dt / WIDEN);
-  if (CAM.az === goal) { if (moves) aim(); return moves; }
+  const zooms = near.at !== want.at || !near.off.equals(want.off);
+  if (zooms) {
+    const u = reduced() || Math.abs(want.at / near.at - 1) < 0.001 && near.off.distanceTo(want.off) < 0.005 ? 1 : 1 - Math.exp(-EASE * dt);
+    near.at = u === 1 ? want.at : near.at * (want.at / near.at) ** u;
+    if (u === 1) near.off.copy(want.off); else near.off.lerp(want.off, u);
+  }
+  if (CAM.az === goal) { if (moves || zooms) aim(); return moves || zooms; }
   const left = goal - CAM.az;
   // Reduced motion turns with no ease.
   CAM.az = reduced() || Math.abs(left) < 0.02 ? goal : goal - left * Math.exp(-EASE * dt);
   aim();
-  return moves || CAM.az !== goal;
+  return moves || zooms || CAM.az !== goal;
 }
 
 export function resize() {

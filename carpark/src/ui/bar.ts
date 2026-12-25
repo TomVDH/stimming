@@ -135,7 +135,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...(garage.rush ? [{ verb: 'rush', key: 'H', label: 'Rush hour', onPress: () => { garage.rush!.start(); wake(); } }] : []),
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['click a car', 'Fetch it'], ['drag', 'Turn the garage'], ['← →', 'Turn the garage in steps'], ['Home', 'See the front again'], ['F', 'Fetch a random car, or let one in when the garage is empty'], ...(garage.rush ? [['H', 'Rush hour: a line of cars at each door'] as [string, string]] : []), ['R', 'New garage, emptier or fuller']],
+  help: [['click a car', 'Fetch it'], ['drag', 'Turn the garage'], ['← →', 'Turn the garage in steps'], ['scroll or pinch', 'Zoom in and out'], ['+ −', 'Zoom in steps'], ['Home', 'See the whole front again'], ['F', 'Fetch a random car, or let one in when the garage is empty'], ...(garage.rush ? [['H', 'Rush hour: a line of cars at each door'] as [string, string]] : []), ['R', 'New garage, emptier or fuller']],
   settings: SETTINGS,
   performance: [lookRow(draw)],
   quality: true,
