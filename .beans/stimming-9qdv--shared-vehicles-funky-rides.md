@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T08:07:52Z
+updated_at: 2026-12-25T08:10:17Z
 parent: stimming-9y5h
 ---
 
@@ -69,7 +69,8 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] Tom's yes to the bare body shape
 - [x] Cut in lamps, grille, windows, gaps and wheel openings
 - [x] Tom's look at the car with its parts: keep refining, one step at a time
-- [ ] Paint: a physically based metallic coat (tinted flakes and pigment under a clear coat), and shapes in City lab's sky for it to mirror. On the test page, Tom's look is open
+- [x] Paint: a physically based metallic coat (tinted flakes and pigment under a clear coat), and shapes in City lab's sky for it to mirror. Tom asked for a little duller, then: paint is ok
+- [ ] Thinner panel seams (4 mm of dark, was 6.6 mm). On the test page, Tom's look is open
 - [ ] Headlamps
 - [ ] Tail lamps
 - [ ] Tires
