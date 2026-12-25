@@ -30,3 +30,16 @@ The code that a cut-open diorama needs moves out of `transit/` into `shared/dior
 - [x] 7. The view, the input, the frame loop, the hour and the weather
 - [x] 8. The walkers: routes and crowd
 - [x] A guide with code, for the next diorama
+- [ ] Shader bench cards for the kit's effects (cutaway, block surfaces, block light). The Shader bench chat was asked on 2026-12-25 whether it wants a card each or one for the kit
+
+## State, 2026-12-25
+
+- `shared/diorama/` holds 35 files, about 3,000 lines. `transit/src/` went from 6,177 to about 3,830.
+- Before and after: the same 13 block meshes, the same distance field, the same shader text but one line written another way, and the same pictures of the block by day and at night in rain. A crowd of 500 walks the same ways for 90 seconds.
+- Fronts: Daylight, Block light, Cutaway, Block surfaces, People. The saved Dev values moved to the new names.
+- Guide: `docs/guides/diorama.md`.
+
+## Limits for Commercial–Broadway
+
+- The trench lies askew. The walls that sink are square to the axes, so `cut.ts` needs one more kind of wall.
+- The puddles' mirror knows one street level.

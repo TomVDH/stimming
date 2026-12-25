@@ -176,9 +176,8 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 
 ## Risks
 
-- The kit is real work before the first new picture.
 - Leaves on the banks: many triangles, and shimmer from afar.
-- A slanted cut and a curved guideway: the block parts of Transit hub are mostly square to the axes.
+- A slanted cut and a curved guideway: the kit's walls that sink are square to the axes. The slanted trench needs one more kind of wall.
 - Frame cost: Transit hub in heavy rain is near its limit already.
 
 ## Stages, for later (no build item)
@@ -193,7 +192,7 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 ## Open questions for Tom
 
 - [x] True to the map, or a free version of it? Tom, 2026-12-25: "True to the map".
-- [ ] Way A, B or C? The kit first was put to Tom on 2026-12-25: "Not yet, keep planning".
+- [x] Way A, B or C? A: Tom, 2026-12-25: "Yes, build the kit". It stands in `shared/diorama/` (`stimming-mgeh`).
 - [x] Which year? Tom, 2026-12-25: "Today". Platform 5 and the glass hall stand; Mark II, III and V trains run, and one or two old Mark I trains (the last part is a proposal).
 - [x] Which side is the home view? Tom, 2026-12-25: "Along the trench". From over the Broadway bridge, 24 m up, to the north-west: the lower station and the freight track below, the upper line across, the mountains behind.
 - [x] Does a tap call the freight train? Tom, 2026-12-25: "No, it just comes".
@@ -203,7 +202,7 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 - [x] Tom answers the open questions about the scene. The way to build it is still open
 - [x] Sizes of the trains, the guideway and the cut (the guideway's height and columns are estimates from photographs)
 - [x] Reference pictures gathered and named (public sources only)
-- [ ] The kit scoped as its own bean, for Tom's yes
+- [x] The kit scoped as its own bean, for Tom's yes: built on 2026-12-25 (`stimming-mgeh`)
 - [x] Data list with sizes and licences: Tom's yes, 2026-12-25
 - [x] Frame-cost estimate, against Transit hub's measured cost
 - [ ] A staged plan in `docs/plans/`, only on Tom's word
