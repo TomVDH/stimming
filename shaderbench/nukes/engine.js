@@ -39,7 +39,7 @@ export function makeEngine(canvas) {
     uCam: { value: eye }, uBasis: { value: new THREE.Matrix3() }, uTan: { value: 0.1 }, uPlanet: { value: 0 },
     uDye: { value: null }, uOffA: { value: null }, uOffB: { value: null }, uVol: { value: volTex(THREE, renderer, 96) },
     uGasN: { value: new THREE.Vector2(1, 1) }, uPhase: { value: new THREE.Vector2(1, 0) }, uGasCell: { value: 1 }, uGain: { value: 1 }, uCap: V3(0, 1, 2.4),
-    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) }, uSpike: V3(0, 14, 120), uHeave: { value: new THREE.Vector2(0, 700) }, uWide: V3(0, 100, 300),
+    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) }, uSpike: V3(0, 14, 120), uHeave: { value: new THREE.Vector2(0, 700) }, uWide: V3(0, 100, 300), uGirth: V4(1, 1, 1, 1), uSkirt: { value: new THREE.Vector2(0, 100) },
     uSm: V4(2, 1, 0.59, 0.5), uSmG: { value: 0.55 },
     uSunE: V3(), uSunD: V3(0, 1, 0), uAmb: V3(), uBounce: V3(), uEyeKm: { value: 0.1 }, uSkyK: { value: 1 },
     uFireAt: V3(), uFireE: V3(), uFireR: { value: 1 }, uTemp: { value: 0 }, uGlow: { value: 0 }, uHot: V3(0.8, 0.5, 0),

@@ -50,6 +50,10 @@ uniform vec3 uSpike;
 uniform vec2 uHeave;
 // How much wider the cloud is above a height: the share, and the heights where it starts and is whole.
 uniform vec3 uWide;
+// The cloud's size against its gas, how much wider the stem and the cap are, and how much taller the cap is.
+uniform vec4 uGirth;
+// The skirt at the stem's foot: how much wider, and its height.
+uniform vec2 uSkirt;
 // A world point's place in the round gas. Wind and large eddies break the roundness.
 vec3 toGas(vec3 p) {
   float km = max(p.y, 0.0) * 0.001;
@@ -62,6 +66,10 @@ vec3 toGas(vec3 p) {
   }
   // A low cloud heaves: some of its parts stand higher.
   if (uHeave.x > 0.0) p.y /= 1.0 + uHeave.x * smoothstep(0.6, 0.92, texture(uVol, vec3(p.xz / uHeave.y, 0.61)).r);
+  // The round gas draws in little air, so its cap and stem stay thin.
+  p /= uGirth.x;
+  p.y -= max(p.y - uCap.x, 0.0) * (1.0 - 1.0 / uGirth.w);
+  p.xz /= mix(uGirth.y, uGirth.z, smoothstep(uCap.x - uCap.y * 0.6, uCap.x + uCap.y * 0.3, p.y)) * (1.0 + uSkirt.x * exp(-max(p.y, 0.0) / uSkirt.y));
   // The round gas makes a thin middle column; real ones are wide.
   if (uWide.x > 0.0) p.xz /= 1.0 + uWide.x * smoothstep(uWide.y, uWide.z, p.y);
   return p;

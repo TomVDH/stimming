@@ -494,6 +494,10 @@ export const along = (table, t) => {
 const SEA_TOP = [[0, 3500], [10, 3550], [30, 5350], [60, 8550], [100, 11600], [130, 13350], [160, 14800], [195, 15900]];
 const SEA_CAP = [[0, 750], [10, 750], [30, 1100], [60, 2350], [100, 2600], [130, 2950], [160, 3250], [195, 3500]];
 
+/** The dawn cloud's top and its cap's radius, measured from its gas. */
+const DAWN_TOP = [[0, 300], [5, 406], [10, 714], [20, 1106], [40, 1890], [60, 2618], [80, 3220], [100, 3738], [140, 4564], [150, 4750]];
+const DAWN_CAP = [[0, 150], [5, 154], [10, 224], [20, 308], [40, 406], [60, 448], [80, 490], [100, 518], [140, 546], [150, 550]];
+
 /** The night burst: when its shock reaches the beach, its smoke's gain, its top and its cap. */
 const nightHit = shockOf(40).arrival(14000);
 const nightJolt = t => (t < nightHit ? 0 : 55 * Math.exp(-(t - nightHit) / 0.9) * Math.sin((t - nightHit) * 23));
@@ -518,14 +522,14 @@ export const ALL = [
     kt: 22, height: 90, length: 150, lead: 2.5,
     gas: { nr: 256, ny: 512, cell: 14 },
     life: 9,
-    sources: { smoke: 1.6, heat: 2.2, swell: 8, kick: 1.2, push: 70, dustReach: 1000, scour: 750, byWind: 0.7, steady: 0.05, feed: [25, 100] },
+    sources: { smoke: 1.6, heat: 2.2, swell: 8, kick: 1.2, push: 70, dustReach: 350, scour: 380, layer: 4, byWind: 0.7, steady: 0.08, feed: [25, 100] },
     // Six minutes before sunrise: the ground is in the Earth's shadow, and the cloud climbs into the sun.
     light: { sunDeg: -1.4, sunAz: 62, eyeKm: 1.0, air: { haze: 1 / 120, hazeKm: 0.8, smoke: 0.02 }, expo: 1.15, ground: [0.36, 0.3, 0.22] },
     camera: {
       yaw: 0, pitch: 0, dist: 12000, height: 140,
       // The operator holds the tower, then tilts up and widens as the cloud climbs.
-      aim: t => [0, 330 + 1650 * ease(6, 120, t), 0],
-      fov: t => 9.5 + 15.5 * ease(8, 125, t),
+      aim: t => [0, 330 + 2000 * ease(5, 118, t) + 500 * ease(90, 150, t), 0],
+      fov: t => 9.5 + 23 * ease(5, 118, t) + 5 * ease(90, 150, t),
     },
     glow: 0.5, iris: { k: 0.5, p: 0.86, close: 0.06, open: 1.6 }, glare: [0.5, 0.012], shell: { k: 1, reach: 5000 },
     film: { look: { fps: 24, blend: 0.12, shutter: 0.5 }, medium: { body: 1, stock: 6, gauge: 1, weave: 1.1, flicker: 0.05, dust: 0.35, fade: 0.3, halo: 0.6, grainSize: 1.3 }, finish: { grain: 1.2, hal: 1.5 } },
@@ -534,15 +538,17 @@ export const ALL = [
     look(e, t) {
       const U = e.U;
       U.uGain.value = 1 + (t / 9.5) ** 1.55;
-      // The cap's top and radius, as the gas gives them.
-      const top = Math.max(300, 250 * t ** 0.6 - 250), R = 120 + 36 * Math.sqrt(t);
-      U.uCap.value.set(top - 2.1 * R, 1.2 * R, 2.4);
-      U.uLobe.value.set(80 + 150 * ease(3, 100, t), 0.5, 0.3, 0.14);
-      U.uDens.value.set(0.022, 0.55, 0.12, 0.16);
+      const top = along(DAWN_TOP, t), R = along(DAWN_CAP, t);
+      U.uCap.value.set(top - 1.6 * R, 0.9 * R, 1.5);
+      // The cap swells as it climbs, and stays a deep dome.
+      U.uGirth.value.set(1 + 0.3 * ease(5, 80, t), 1.1 + 0.4 * ease(5, 40, t) - 0.2 * ease(50, 110, t), 1.05 + 0.95 * ease(8, 100, t), 1 + 0.5 * ease(20, 90, t));
+      U.uSkirt.value.set(1.6 * ease(1, 14, t) + 0.8 * ease(20, 80, t), 160 + 80 * ease(20, 80, t));
+      U.uLobe.value.set(110 + 150 * ease(3, 100, t), 0.85, 0.5, 0.25);
+      U.uDens.value.set(0.035, 0.32, 0.1, 0.1);
       // The wind turns with height, so the stem bends.
       U.uLean.value.set(0.9 * t, 0.4 * t, 0.5 * t, -0.3 * t);
       U.uWarp.value.set(Math.min(260, 30 + 3.2 * t), 4200, 350);
-      U.uBound.value.set(Math.min(3500, 500 + 420 * Math.sqrt(t) + 4 * t), Math.min(7100, 600 + 75 * t), 96);
+      U.uBound.value.set(Math.min(4200, 700 + 520 * Math.sqrt(t)), Math.min(8400, 700 + 100 * t), 110);
       U.uHot.value.set(1.5, 0.4, 0.42 * ease(0.6, 6, t));
       U.uNitro.value = 0.85 * (1 - ease(12, 80, t));
       U.uTintSmoke.value.set(0.82, 0.78, 0.74);
