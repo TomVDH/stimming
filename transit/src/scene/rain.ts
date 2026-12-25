@@ -36,7 +36,8 @@ void main() {
   // Every fourth drop belongs to the near crowd.
   bool near = gl_InstanceID % 4 == 3;
   vec3 r = pfHash3(id * 1.37 + 0.5), size = near ? vec3(${ROOM.toFixed(1)}) : ${v3(SIZE)};
-  float spd = 0.85 + 0.3 * r.y;
+  // The speed must not follow the height at the start, or the drops gather in layers.
+  float spd = 0.85 + 0.3 * pfH1(id * 0.731 + 5.3);
   vec3 p = pfPlace(r, near ? uLoN : ${v3(LO)}, size, uDrift * spd, uFall * spd, vec3(0.0)), vel = vec3(uVel.x, -uKind.x, uVel.z) * spd;
   // A roof over the drop keeps it out.
   float t = 0.0;
@@ -48,12 +49,13 @@ void main() {
   mat4 pv = projectionMatrix * viewMatrix;
   vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * uKind.w, 1.0);
   if (c1.w < 0.6 || c0.w < 0.6) return;
-  vec3 rad = uSky + 6.0 * (lampAt(p, vec3(0.0)) + 0.4 * lampAt(p, vec3(0.0, 1.0, 0.0)));
+  vec3 rad = uSky + 3.0 * lampAt(p, vec3(0.0));
   float px = uFrame.y * projectionMatrix[1][1] / (2.0 * c1.w), rad0 = (uKind.y + uKind.z * r.x) * px;
   PfStreak s = pfStreak(pfPx(c0, uFrame), pfPx(c1, uFrame), pfWidth(rad0, 0.0, 26.0), pfPlaneCorner(position.xy), uFrame, c1.z / c1.w);
   vQ = s.q; vLen = s.len; vW = s.w;
   float edge = near ? smoothstep(${(ROOM / 2).toFixed(1)}, ${(ROOM / 2 - 5).toFixed(1)}, length((p - uLoN - ${(ROOM / 2).toFixed(1)}).xz)) : 1.0;
-  vCol = rad * edge * (near ? uGain.y : uGain.x) * (0.4 + 0.6 * min(1.0, rad0 * 40.0));
+  // A streak is never thinner than a pixel, so a far one gets less light in its place.
+  vCol = rad * edge * (near ? uGain.y : uGain.x) * clamp(rad0 * 10.0, 0.5, 1.0);
   gl_Position = s.pos;
 }`,
     fragmentShader: /* glsl */`

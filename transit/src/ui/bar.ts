@@ -54,7 +54,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
       options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { turnTo(SKIES[v as Sky]); if (v !== 'dry') readyMirror(draw); tv.touch(); wake(); } },
     lookRow(() => { draw(); wake(); }),
-    { id: 'full-light', label: 'GI and ray tracing', type: 'toggle' as const, group: 'Light', value: true, persist: true,
+    { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { setFull(on); draw(); } },
   ],
   quality: true,

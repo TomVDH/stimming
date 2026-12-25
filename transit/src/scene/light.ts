@@ -50,6 +50,8 @@ export function setFull(on: boolean) {
   mapBig(!on);
   soften();
 }
+/** True while the viewer has GI, ray tracing and reflections on. */
+export const raysOn = () => full;
 let full = true, warmed = false, rays: RayPass | null = null;
 /** Draws the two small pictures that hold rays: the shadows' edges on the block, and what the vehicles mirror. */
 export function drawRays() {

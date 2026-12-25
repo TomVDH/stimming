@@ -15,7 +15,7 @@ import { stepTime } from './time.ts';
 import { conditions, runWeather, wind } from './weather.ts';
 import { hideRain, stepRain } from './scene/rain.ts';
 import { drawMirror } from './scene/puddle.ts';
-import { drawRays, plainLight } from './scene/light.ts';
+import { drawRays, plainLight, raysOn } from './scene/light.ts';
 import { flareFaces } from './scene/lamps.ts';
 import { reduced } from '../../shared/stim.js';
 import { slowTV } from '../../shared/slowtv.js';
@@ -45,11 +45,13 @@ function paint(cut = false) {
   drawMirror(() => {
     const back = plainLight(), { lamps } = V.values;
     hideRain(true);
-    flareFaces(9);
-    V.values.lamps = lamps * 7;
+    // A near lamp is far brighter than the screen shows. From afar its mirror image is a speck, so it gets no more.
+    const k = 1 - Math.min(1, Math.max(0, (camera.position.distanceTo(look) - 40) / 110));
+    flareFaces(1 + 8 * k);
+    V.values.lamps = lamps * (1 + 6 * k);
     V.tune();
     return () => { V.values.lamps = lamps; V.tune(); flareFaces(1); hideRain(false); back(); };
-  });
+  }, raysOn());
   drawRays();
   renderer.render(scene, camera);
   filmOver(cut);
