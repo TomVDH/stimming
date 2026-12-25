@@ -422,7 +422,7 @@ const WATER_MODELS = {
 };
 
 // Fog's scenes: each one's numbers, and the backend it needs.
-const FOG_LAB = [['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1], ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp', 0, 3, 0.01, 0.6], ['height', 'Camera height', 2, 200, 1, 10], ['expo', 'Exposure', 0.2, 12, 0.01, 3]];
+const FOG_LAB = [['wind', 'Wind speed', 0, 120, 0.5, 12], ['angle', 'Flow direction', 0, 360, 1, 166], ['gustAmp', 'Gust strength', 0, 2, 0.01, 1], ['light', 'Ambient light', 0, 4, 0.01, 1], ['lamp', 'Lamp intensity', 0, 3, 0.01, 0.6], ['height', 'Camera height', 2, 200, 1, 10], ['expo', 'Exposure', 0.2, 12, 0.01, 3]];
 const FOG_SCENES = {
   whiteout: { ...FOG_FX.defaults, ...FX_PRESETS.whiteout.rushfog, wind: 12, angle: 166, light: 1, lamp: 0.6, expo: 3 },
   depanneur: { ...FOG_FX.defaults, ...FX_PRESETS.depanneur.rushfog, ...FX_PRESETS.depanneur.rushbody, wind: 8, angle: 14, light: 1, lamp: 1, expo: 1.6, backend: 'webgpu' },
@@ -742,14 +742,14 @@ export const BENCH = {
   fog: { name: 'Fog', file: 'fogvolume.js',
     family: 'sky', scene: 'toy scenes', sheet: true, load: () => import('./fogcard.js'), run: ['play', 'gust'], callLabel: 'Scene', read: backendRead,
     calls: [['whiteout', 'Whiteout'], ['depanneur', 'D\u00e9panneur'], ['window', 'Window seat'], ['sea', 'Night sea']],
-    callTips: { whiteout: 'A storm over a field, with poles.', depanneur: 'A street at night, with that toy\u2019s values. WebGPU only.', window: 'A wing in cloud. WebGL2 only.', sea: 'Fog banks on water, after Wind farm. WebGL2 only.' },
+    callTips: { whiteout: 'A storm over a field, with poles.', depanneur: 'A street at night, on WebGPU only.', window: 'A wing in cloud, on WebGL2 only.', sea: 'Fog banks on water, on WebGL2 only.' },
     presets: FOG_SCENES, start: FOG_SCENES.whiteout,
     off: { density: 0, flash: 0, puff: 0, drift: 0, curtain: 0, bank: 0, gustAmp: 0 },
     hide: fogIdle, figs: FOG_FIGS,
-    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0], height: [1, ' m', 0] },
+    units: { wind: [1, ' m/s', 1], angle: [1, '\u00b0', 0], height: [1, ' m', 0], expo: [1, '\u00d7', 2] },
     ...fromFront(FOG_FX, FOG_LAB, {
-      wind: 'How fast the air moves while Play runs.', angle: 'The way the air moves, round the vertical.', gustAmp: 'The strength of a gust front. Gust sends one across.',
-      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'The lamps and lit windows, or the wing\u2019s nav light.', height: 'The camera\u2019s height over the sea.', expo: 'Exposure into the ACES output curve.' }),
+      wind: 'How fast the air moves while Play runs.', angle: 'The way the air moves, round the vertical.', gustAmp: 'How strong a gust front is; Gust sends one across.',
+      light: 'The scene\u2019s ambient light, which the fog takes.', lamp: 'How bright the lamps, the lit windows or the nav light are.', height: 'The camera\u2019s height over the sea.', expo: 'Exposure into the ACES output curve.' }),
     dev: ['fogbanks', 'rushfog', 'rushbody'] },
   // Light as waves: shared/photon2d.js on its own WebGL2 canvas. The call is the scene.
   photon2d: { name: 'Photon2D', file: 'photon2d.js',

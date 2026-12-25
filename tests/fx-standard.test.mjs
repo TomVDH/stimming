@@ -31,9 +31,9 @@ const OWED = {
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.
-  tipCode: ['post3', 'fog'],
+  tipCode: ['post3'],
   // A label holds its unit.
-  labelUnit: ['vehicles', 'fog'],
+  labelUnit: ['vehicles'],
   // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
   // Cloud light's lengths are in the toy's units; the card shows them in km.
   cardUnits: ['clouds'],

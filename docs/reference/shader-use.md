@@ -187,7 +187,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | nothing | no other module |
-| Fog | Effect | nothing | no other module |
+| Fog | Effect | key, keyColour, ambient, wind, time | Weather, Daytime |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
 | Opal | Part | nothing | no other module |
