@@ -216,7 +216,6 @@ TypeScript port, 2026-12-06 (`stimming-urck`): a probe tab on Tom's dev server, 
 ## Known issues
 
 - Tom's Dev values are the defaults since 2026-11-16 (`VIEW` and `LOOK` in `src/bar.ts`): eye height -0.12, eye side -0.01, pitch -0.5, exposure 1.12, bloom 1.07, grain 0.12. Eye height and grain sit at the end of their ranges. Since 2026-11-22 the seat is further back (distance 0.32, range to 0.4) with a wider view (1.08), from Tom's ask; a stored Distance or Field of view overrides it until View Reset. `stimming-mnpv` The stills above predate this change. `stimming-auj3`
-- The passenger blade's arc is mostly out of frame on 16:9.
 - NVIDIA (D3D11 and GL): `pow()` of a negative base gives NaN, and the bloom turns each NaN pixel into a flare. The page clamps its bases: `mitters()` and `cloth()` (`sin` of 3.1416 goes below 0) and the Fresnel terms; `skDusk()` in `shared/sky.js` clamps its anti-sun line. `stimming-4uc8`, `stimming-wehv`
 
 ## Legacy build

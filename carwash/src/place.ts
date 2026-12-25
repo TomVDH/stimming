@@ -27,7 +27,7 @@ export const NOSE = 2.4;
 // The glass map, in glass metres: its corner and its size.
 export const GMAP = [-0.76, -0.06, 1.52, 1.0];
 // Both pane models use the same pivots and blade reaches.
-export const BLADES = [[-0.4, 0.012, 0.12, 0.58], [0.2, 0.004, 0.1, 0.55]] as const;
+export const BLADES = [[-0.4, 0.012, 0.12, 0.58], [0.04, 0.004, 0.1, 0.55]] as const;
 
 const f3 = (x: number) => x.toFixed(4);
 export const CONSTS = `
