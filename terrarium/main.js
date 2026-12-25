@@ -1,9 +1,10 @@
 // Terrarium: the toy's module, loaded by index.html.
 // The jar and its wet glass are ray-marched; garden.js draws the garden in three.js.
-import { initPage, whenVisible, reduced, stage as mark, pageReady } from '../shared/stim.js';
+import { initPage, whenVisible, reduced, stage as mark, pageReady, audioKit, sound } from '../shared/stim.js';
 import { intro as playIntro } from '../shared/intro.js';
 import { environment } from '../shared/environment.js';
 import { createGarden } from './garden.js';
+import { makeSound } from './sound.js';
 import { fxPreset, fxDev } from '../shared/fx-presets.js';
 mark('libs');
 
@@ -537,6 +538,13 @@ function relight() {
 }
 new ResizeObserver(relight).observe(canvas);
 
+/* ---------- sound ---------- */
+// The context sleeps once the tick stops and the last node ends.
+const kit = audioKit({ keys: new Set(['m', 'M', ' ', 'Enter']) });
+const rest = () => kit.rest(() => !tickRaf && !snd.busy);
+const snd = makeSound(kit, rest);
+let swellAt = -1e9;
+
 /* ---------- the tick ---------- */
 // It runs while the glass changes, then stops.
 let tickRaf = 0, tickT = 0;
@@ -560,6 +568,7 @@ function step(dt) {
   // The spray opens fast and dies away soon after the release.
   G.spray += ((G.held ? 1 : 0) - G.spray) * (1 - Math.exp(-dt / (G.held ? 0.15 : 0.5)));
   if (!G.held && G.spray < 0.003) G.spray = 0;
+  snd.patter(dt, G.spray);
   // Beads follow the fog, a little late.
   const want = Math.min(1, G.dose * 1.6);
   S.wet += (want - S.wet) * (1 - Math.exp(-dt / (G.held ? 1.4 : 0.8)));
@@ -585,7 +594,7 @@ function tick(t) {
   feed();
   env.touch();
   tickRaf = busy() && visible && !reduced() ? requestAnimationFrame(tick) : 0;
-  if (!tickRaf) tickT = 0;
+  if (!tickRaf) { tickT = 0; rest(); }
 }
 function wake() {
   if (reduced()) { env.touch(); return; }
@@ -605,7 +614,10 @@ function stillMist() {
 }
 function holdMist(on) {
   if (on) { grow = Math.min(1, grow + 0.05); saveGrow(); if (!reduced()) garden.stir('mist'); }
-  if (reduced()) { if (on) stillMist(); return; }
+  snd.hiss(on);
+  // The swell plays once per wake, not once per press.
+  if (on && G.wake < 0.4 && performance.now() - swellAt > 8000) { swellAt = performance.now(); snd.swell(); }
+  if (reduced()) { if (on) { snd.burst(0.7); stillMist(); } return; }
   G.held = on;
   wake();
 }
@@ -695,7 +707,9 @@ mark('first-frame');
 // A hidden tab stops every frame.
 whenVisible(stage, v => {
   visible = v;
-  if (v) wake();
+  if (v) wake(); else snd.quiet();
 });
+// Sound on with nothing to play lets the context sleep again.
+sound.onChange(on => { if (on) rest(); else snd.quiet(); });
 // QA reads and drives the state here.
-Object.assign(window, { __terrarium: { env, S, G, garden, sway, mist, holdMist, dab, poke, setPlants: act.plants, setLight: act.light, setGrow: v => { grow = v; feed(); env.touch(); } } });
+Object.assign(window, { __terrarium: { env, S, G, garden, kit, snd, sway, mist, holdMist, dab, poke, setPlants: act.plants, setLight: act.light, setGrow: v => { grow = v; feed(); env.touch(); } } });
