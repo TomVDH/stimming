@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T11:51:28Z
+updated_at: 2026-12-25T11:57:40Z
 parent: stimming-9y5h
 ---
 
@@ -91,6 +91,7 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [x] The windscreen rubber is 6 mm wide, was 17; rubber and black border together are 21 mm, were 46 (Tom, 2026-12-25: "windsield rubber seal stil lway too thik")
 - [x] The hood seam runs in one easy curve to the windscreen
 - [x] Wheels in Blender, all closed, in three levels (18,500, 11,600 and 3,600 triangles each): five flat spokes with a bevel, satin silver paint, brake dust, rusty disc, black nuts
+- [x] The corner of door, wing and windscreen: the trim over the doors runs straight to one point, the strip under the glass ends against it, the seam to the windscreen lies on the skin in a round bend, and dark strips lie behind the seams (Tom, 2026-12-25: "weirdness here still -- pls make flush")
 - [ ] The rear window has 8 open edges at the lowest level
 - [ ] The rest in Blender: taillights, headlights, grille, mirrors, cabin, door handle openings, plate recess
 - [ ] The toys load the Blender model in place of the one from code
