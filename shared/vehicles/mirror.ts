@@ -1,21 +1,22 @@
 // Traced reflections for the shared vehicles on WebGL2, in a small picture of their own.
 // Cars and glass draw into that picture first: one ray for each of its pixels. Their own shaders then only read it.
-// The ray meets the triangles of the eight nearest vehicles, and those of the place that fixed() takes as rest (trace.ts).
+// The ray meets the triangles of the 16 nearest vehicles, and those of the place that fixed() takes as rest (trace.ts).
 // A ray that hits nothing keeps the plain room.
 //
 // The host sets up V.boxes as trace.ts says. Then it does this:
-//   const R = makeRayPass(renderer, { area, glsl, uniforms, values: V.values, far });
-//     glsl holds two functions, and what they need:
+//   const R = makeRayPass(renderer, { area, glsl, uniforms, values: V.values });
+//     glsl holds three functions, and what they need:
 //       vec3 mirLight(vec3 p, vec3 n, vec3 tone)    the light that a surface of this tone at p sends back
 //       vec3 mirSoft(vec3 p, vec3 d)                the light from all that lies in direction d, blurred
-//     far is a pixel's size in metres from which the soft light takes the ray's place
+//       float mirNear(float far)                    1 where a point this far from the eye gets rays, down to 0 where it gets none
 //   R.add(mesh) for each mesh whose material has userData.mirror 'sharp'
 //   pastes MIRROR_READ and mirSoft() into those materials, and puts mirrorUse('p', 'n') before <lights_fragment_end>
 //   gives them R.uniforms, and uTrace from V.trace
 //   where it is 'soft', pastes mirSoft() alone and puts mirrorBlur('p', 'n') there. No ray goes out.
-//   calls R.draw(scene, camera, close) before the scene, when all the vehicles of the frame stand
-import { Color, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MeshNormalMaterial, Vector2, WebGLRenderTarget } from 'three';
+//   calls R.draw(scene, camera, on) before the scene, when all the vehicles of the frame stand
+import { MeshNormalMaterial } from 'three';
 import type { Camera, IUniform, PerspectiveCamera, Material, Mesh, Scene, WebGLRenderer } from 'three';
+import { makeLowPass } from './pass.js';
 import { CELL, NEAR, TRACE } from './trace.js';
 import type { MirrorArea } from './trace.js';
 
@@ -68,94 +69,64 @@ vec4 mirrorRay(vec3 p, vec3 d) {
 `;
 };
 /** GLSL that a sharp material needs to read the picture, next to mirSoft(). uRaySize.x is 0 while no picture is drawn. */
-export const MIRROR_READ = 'uniform float uTrace;\nuniform sampler2D uRayPic;\nuniform vec2 uRaySize;\n';
-/** Puts the picture's light in the place of the room's. A rough part reads a smaller mip. */
+export const MIRROR_READ = /* glsl */`
+uniform float uTrace;
+uniform sampler2D uRayPic;
+uniform vec2 uRaySize;
+// The four texels round this pixel, wide texels apart. One beside the vehicles has no say, so no edge takes dark from there.
+vec4 mirAt(float wide) {
+  vec2 n = vec2(textureSize(uRayPic, 0)), at = gl_FragCoord.xy / uRaySize * n - 0.5, b = floor(at), k = at - b;
+  vec4 sum = vec4(0.0);
+  float all = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 o = vec2(i & 1, i >> 1), w = mix(1.0 - k, k, o);
+    vec4 t = texelFetch(uRayPic, clamp(ivec2(b + 0.5 + (o - 0.5) * wide + 0.5), ivec2(0), ivec2(n) - 1), 0);
+    if (t.a < 0.5) continue;
+    float v = w.x * w.y + 0.01;
+    sum += v * vec4(t.rgb * (t.a - 1.0), t.a - 1.0);
+    all += v;
+  }
+  return all > 0.0 ? sum / all : vec4(0.0);
+}
+`;
+/** Puts the picture's light in the place of the room's. A rough part looks wider round its place. */
 export const mirrorUse = (p: string, n: string) => /* glsl */`
 if (uTrace > 0.0 && material.roughness < 0.45) {
-  bool mirFar = uRaySize.x < 1.0;
-  vec2 mirAt = gl_FragCoord.xy / max(uRaySize, 1.0);
-  vec4 mirPlain = mirFar ? vec4(mirSoft(${p}, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix)), 1.0) : vec4(0.0);
   float mirK = uTrace * (1.0 - smoothstep(0.35, 0.45, material.roughness));
-  vec4 mirPic = (mirFar ? mirPlain : textureLod(uRayPic, mirAt, 6.0 * material.roughness)) * mirK;
+  vec4 mirPic = (uRaySize.x < 1.0 ? vec4(mirSoft(${p}, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix)), 1.0) : mirAt(1.0 + 6.0 * material.roughness)) * mirK;
   radiance = radiance * (1.0 - mirPic.a) + mirPic.rgb * 2.0 * uMirror;
   #ifdef USE_CLEARCOAT
-  vec4 mirCoat = (mirFar ? mirPlain : textureLod(uRayPic, mirAt, 0.0)) * mirK;
+  vec4 mirCoat = uRaySize.x < 1.0 ? mirPic : mirAt(1.0) * mirK;
   clearcoatRadiance = clearcoatRadiance * (1.0 - mirCoat.a) + mirCoat.rgb * 2.0 * uMirror;
   #endif
 }
 `;
-// The meshes of the picture stand on this layer too.
-const LAYER = 7, TINT = new Color();
 /** Keeps the picture of the traced reflections. values.rays is its size as a share of the frame. */
-export function makeRayPass(renderer: WebGLRenderer, { area, glsl, uniforms, values, far, fade = '' }: { area: MirrorArea; glsl: string; uniforms: Record<string, IUniform>; values: Record<string, number>; far: number; fade?: string }) {
-  const target = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
-  const own = { uRayPic: { value: target.texture }, uRaySize: { value: new Vector2(1, 1) } }, size = new Vector2();
-  const list: { mesh: Mesh; was: Material; ray: Material }[] = [], made = new Map<string, Material>();
-  const rays = mirrorGLSL(area);
+export function makeRayPass(renderer: WebGLRenderer, { area, glsl, uniforms, values }: { area: MirrorArea; glsl: string; uniforms: Record<string, IUniform>; values: Record<string, number> }) {
+  const pass = makeLowPass(renderer, { layer: 7, share: () => values.rays }), rays = mirrorGLSL(area);
   function make(from: Material): Material {
-    const m = new MeshNormalMaterial(), move = from.userData.move as Material['onBeforeCompile'];
+    const m = new MeshNormalMaterial({ side: from.side }), move = from.userData.move as Material['onBeforeCompile'];
     m.onBeforeCompile = (s, r) => {
       move.call(m, s, r);
       Object.assign(s.uniforms, uniforms);
       s.vertexShader = 'varying vec3 vRayP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvRayP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
-      s.fragmentShader = `#include <common>\nvarying vec3 vRayP;\n${TRACE}${glsl}${rays}` + s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${fade}`)
-        .replace('gl_FragColor = vec4( packNormalToRGB( normal ), diffuseColor.a );', `
+      s.fragmentShader = `#include <common>\nvarying vec3 vRayP;\n${TRACE}${glsl}${rays}` + s.fragmentShader.replace('gl_FragColor = vec4( packNormalToRGB( normal ), diffuseColor.a );', `
   vec3 n3 = inverseTransformDirection(normal, viewMatrix), d3 = reflect(normalize(vRayP - cameraPosition), n3), p3 = vRayP + n3 * 0.02;
-  float near = 1.0 - smoothstep(${n(far * 0.8)}, ${n(far)}, min(length(dFdx(vRayP)), length(dFdy(vRayP))));
+  float near = mirNear(length(vRayP - cameraPosition));
   vec4 soft = vec4(mirSoft(p3, d3), 1.0), hit = near > 0.0 ? mirrorRay(p3, d3) : soft;
-  hit = mix(soft, vec4(hit.rgb * hit.a, hit.a), near);
-  gl_FragColor = vec4(min(hit.rgb, vec3(20.0)), hit.a);`).replace('gl_FragColor.a = 1.0;', '');
+  // a is 0 where no vehicle stands, and 1 more than the share of the light where one does.
+  gl_FragColor = vec4(min(mix(soft.rgb, hit.rgb, near * step(0.001, hit.a)), vec3(20.0)), 1.0 + mix(1.0, hit.a, near));`).replace('gl_FragColor.a = 1.0;', '');
     };
     m.customProgramCacheKey = () => `ray|${from.customProgramCacheKey()}`;
     return m;
   }
   return {
-    uniforms: own,
+    uniforms: { uRayPic: { value: pass.texture }, uRaySize: pass.frame },
     /** Adds a mesh that mirrors sharply. Its material tells in userData.move how its points move. */
-    add(mesh: Mesh) {
-      const was = mesh.material as Material, key = `${was.customProgramCacheKey()}`;
-      mesh.layers.enable(LAYER);
-      let ray = made.get(key);
-      if (!ray) made.set(key, ray = make(was));
-      list.push({ mesh, was, ray });
-    },
-    /** Draws the picture for this frame. close is the distance to the nearest vehicle that may show, in metres. */
-    draw(scene: Scene, camera: PerspectiveCamera, close = 0) {
-      renderer.getDrawingBufferSize(own.uRaySize.value);
-      // From afar every pixel takes the soft light, so no picture is needed.
-      const wide = 2 * close / camera.projectionMatrix.elements[5] / own.uRaySize.value.y;
-      if (!values.trace || !list.length || wide > far) { own.uRaySize.value.set(0, 0); return; }
-      const k = Math.min(1, Math.max(0.05, values.rays));
-      size.copy(own.uRaySize.value).multiplyScalar(k).round().max(size.clone().set(4, 4));
-      if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
-      const mask = camera.layers.mask, back = scene.background, shade = renderer.shadowMap.needsUpdate, clear = renderer.getClearAlpha(), tint = renderer.getClearColor(TINT).getHex();
-      for (const q of list) q.mesh.material = q.ray;
-      camera.layers.set(LAYER);
-      scene.background = null;
-      // This view has only the shiny parts, so it must not draw the shadows.
-      renderer.shadowMap.needsUpdate = false;
-      renderer.setClearColor(0, 0);
-      renderer.setRenderTarget(target);
-      renderer.render(scene, camera);
-      renderer.setRenderTarget(null);
-      renderer.setClearColor(tint, clear);
-      renderer.shadowMap.needsUpdate = shade;
-      scene.background = back;
-      camera.layers.mask = mask;
-      for (const q of list) q.mesh.material = q.was;
-    },
-    /** Builds the shaders beside the page. */
-    async ready(scene: Scene, camera: Camera) {
-      for (const q of list) q.mesh.material = q.ray;
-      const mask = camera.layers.mask;
-      camera.layers.set(LAYER);
-      renderer.setRenderTarget(target);
-      const done = renderer.compileAsync(scene, camera);
-      renderer.setRenderTarget(null);
-      camera.layers.mask = mask;
-      for (const q of list) q.mesh.material = q.was;
-      await done;
-    },
+    add: (mesh: Mesh) => pass.add(mesh, make),
+    /** Draws the picture for this frame. on is false for a view so far off that no point gets rays. */
+    draw: (scene: Scene, camera: PerspectiveCamera, on: boolean) => pass.draw(scene, camera, on && values.trace > 0),
+    ready: (scene: Scene, camera: Camera) => pass.ready(scene, camera),
   };
 }
 export type RayPass = ReturnType<typeof makeRayPass>;

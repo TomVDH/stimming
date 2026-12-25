@@ -1,5 +1,5 @@
 // The block's parts: part lists, one tone a part, the fade to the dark and the cuts.
-import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Mesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, Vector2, Vector3, Vector4, type WebGLProgramParametersWithUniforms } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BLOCK, FLOOR, SIDE, SQUARE_BACK, STATION, SUB, UNDER } from '../dims.ts';
 import type { Flight, Hole } from '../dims.ts';
@@ -158,12 +158,17 @@ function paint(k: Kind) {
   const own: Record<string, { value: unknown }> = { uDark, uReach, uCut };
   if (wall) own.uOpen = OPEN[earth ? 'back' : k as keyof typeof OPEN];
   if (tube) own.uAxis = { value: new Vector3(Math.cos(SUB.turn), floor - SUB.rise + SUB.up, side * Math.sin(SUB.turn)) };
-  m.onBeforeCompile = s => {
+  // What hides or fades a point. The pass that traces the shadows' edges uses it too.
+  const cut = m.userData.cut = (s: Pick<WebGLProgramParametersWithUniforms, 'uniforms' | 'vertexShader' | 'fragmentShader'>) => {
     Object.assign(s.uniforms, own);
     s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = `varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uCut;\n${wall ? 'uniform float uOpen;' : ''}${tube ? 'uniform vec3 uAxis;' : ''}\n` + s.fragmentShader
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`)
+${FADE}  if (gone > 0.995) discard;${earth ? DIG : wall ? SINK : ''}${tube ? HALVE : ''}`);
+  };
+  m.onBeforeCompile = s => {
+    cut(s);
+    s.fragmentShader = s.fragmentShader
       // A cut shows the inside of the far faces: one flat tone reads as solid.
       .replace('#include <opaque_fragment>', `${wall || tube ? 'if (!gl_FrontFacing) outgoingLight = uCut * vec3(0.3, 0.29, 0.27);\n' : ''}#include <opaque_fragment>`)
       .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uDark, gone);');

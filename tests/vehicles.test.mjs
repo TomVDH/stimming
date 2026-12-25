@@ -126,7 +126,7 @@ test('the rays know where each vehicle stands, and a cell lists the nearest ones
   for (let i = 0; i < 12; i++) bus.set(m.makeTranslation(0, i === 11 ? 8 : 0, -33 + i * 6));
   bus.done();
   V.boxes.update();
-  const { uCopies, uCells } = V.boxes.uniforms, box = uCopies.value.image.data, wide = 24, cells = uCells.value.image, cols = 10, near = 8;
+  const { uCopies, uCells } = V.boxes.uniforms, box = uCopies.value.image.data, wide = 24, cells = uCells.value.image, cols = 10, near = 16;
   // The low and the high corner of the bus.
   const [x0, , z0, , x1, y1, z1] = box.slice(16, 24);
   assert.ok(Math.abs(x1 - x0 - BUS.long.bus) < 0.6 && y1 > 2.6 && z1 - z0 > 2.4 && z1 - z0 < 3.4, `${box.slice(16, 24)}`);
@@ -135,5 +135,5 @@ test('the rays know where each vehicle stands, and a cell lists the nearest ones
   assert.ok(low[0] > 0 && !low.includes(12), `${low}`);
   low.filter(Boolean).forEach((id, i, a) => assert.ok(!i || dist(id) >= dist(a[i - 1]) - 1e-6, `${low}`));
   // The bus on the upper floor stands alone there.
-  assert.deepEqual(list(1, 33, 1), [12, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(list(1, 33, 1), [12, ...Array(15).fill(0)]);
 });

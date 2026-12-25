@@ -1,18 +1,18 @@
 // Bounced light from shared/probegi.ts, and sun shadows traced through the block's distance field.
-import { Camera, Data3DTexture, FloatType, HalfFloatType, LinearFilter, type Material, Mesh, MeshStandardMaterial, NearestFilter, PlaneGeometry, RedFormat, RedIntegerFormat, Scene, ShaderChunk, ShaderMaterial, Texture, UnsignedByteType, Vector3, Vector4, WebGL3DRenderTarget } from 'three';
+import { Camera, Data3DTexture, FloatType, HalfFloatType, LinearFilter, type Material, Mesh, MeshStandardMaterial, NearestFilter, PlaneGeometry, RedFormat, RedIntegerFormat, Scene, ShaderChunk, ShaderMaterial, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGL3DRenderTarget } from 'three';
 import { makeProbeGI } from '../../../shared/probegi.js';
 import { linked } from '../../../shared/gl.js';
 import { makeRayPass, MIRROR_READ, mirrorBlur, mirrorUse } from '../../../shared/vehicles/mirror.js';
 import type { RayPass } from '../../../shared/vehicles/mirror.js';
-import { SHADE_GLSL, TRACE } from '../../../shared/vehicles/trace.js';
 import { AVENUE, BLOCK, STRIP, UNDER } from '../dims.ts';
 import { makeField, thicken } from '../field.ts';
 import { renderer } from '../setup.ts';
-import { FOLK_GLSL, folkSun, folkUniforms } from './folk.ts';
+import { folkSun, folkUniforms } from './folk.ts';
 import { BLOCKS, GREY, mapBig, SOLID, uReach } from './grey.ts';
 import { AREA, V } from './vehicles.ts';
 import { LAMPS, PALE, WARM } from './lamps.ts';
 import { makeRain } from './rain.ts';
+import { drawShade, SHADE_READ, shadeBlock, shadeReady, shadeUniforms } from './shade.ts';
 import { camera, fill, key, scene } from './world.ts';
 
 /** The light's own values; the Dev sheet (?dev) edits them. sun is the sun's width as a slope, room the lit ceilings underground. */
@@ -25,8 +25,12 @@ const SHELL = 22;
 const TOP = 25;
 // How far the shadow map looks round a point for an edge, in its texels of 6 cm.
 const EDGE = 3;
+// A sun or a moon weaker than this throws no shadow that rays would make better.
+const WEAK = 0.9;
 // Rays to the models go out where a pixel is smaller than this, in metres.
 const FINE = 0.05;
+// 1 where a point this far from the eye gets rays, down to 0 where its pixel is too big.
+const NEAR_GLSL = `uniform float uPix;\nfloat mirNear(float far) { return 1.0 - smoothstep(${(FINE * 0.8).toFixed(4)}, ${FINE.toFixed(4)}, far * uPix); }\n`;
 
 type Uniforms = Record<string, { value: unknown }>;
 let gi: ReturnType<typeof makeProbeGI> | null = null;
@@ -34,8 +38,9 @@ let build = async () => {};
 /** Builds the probes again after a lost context. */
 export const relit = () => build();
 let field: Data3DTexture, tones: Data3DTexture;
-/** The uniforms that every lit material shares. uRays is 1 while the rays know the sun's place, and uLampK is the lamps' light. */
-export const uniforms: Uniforms = { uRays: { value: 0 }, uLampK: { value: 0 }, uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun }, uFull: { value: 1 }, uSoft: { value: null } };
+/** The uniforms that every lit material shares. uRays is 1 while the rays know the sun's place, and uLampK is the lamps' light.
+ * uPix is a pixel's size in metres at one metre from the eye. */
+export const uniforms: Uniforms = { uRays: { value: 0 }, uPix: { value: 0 }, uLampK: { value: 0 }, uField: { value: null }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() }, uSunWide: { value: GLOW.sun }, uFull: { value: 1 }, uSoft: { value: null } };
 /** Turns the bounced light and the traced shadows on or off. Off, the soft light and the shadow map take their place. */
 export function setFull(on: boolean) {
   full = on;
@@ -46,9 +51,19 @@ export function setFull(on: boolean) {
   soften();
 }
 let full = true, warmed = false, rays: RayPass | null = null;
-/** Draws the picture of the vehicles' traced reflections. */
-export const drawRays = () => { if (uniforms.uFull.value) rays?.draw(scene, camera, Math.max(0, camera.position.y - 14)); };
-export const raysReady = () => rays?.ready(scene, camera);
+/** Draws the two small pictures that hold rays: the shadows' edges on the block, and what the vehicles mirror. */
+export function drawRays() {
+  if (!uniforms.uFull.value) return;
+  const pix = uniforms.uPix.value = 2 / camera.projectionMatrix.elements[5] / renderer.getDrawingBufferSize(frame).y;
+  // Nothing on the block stands nearer to a high eye than this.
+  const near = Math.max(0, camera.position.y - TOP) * pix < FINE;
+  shades = near && !!uniforms.uRays.value && key.intensity > WEAK;
+  drawShade(scene, shades);
+  rays?.draw(scene, camera, near);
+}
+const frame = new Vector2();
+let shades = false;
+export const raysReady = () => Promise.all([rays?.ready(scene, camera), shadeReady(scene)]);
 /** Turns the rays off for one view, and gives back how to turn them on. */
 export function plainLight() {
   const was = uniforms.uFull.value;
@@ -328,30 +343,24 @@ vec3 giLight(vec3 p, vec3 n, float foot) {
   if (!at.test(chunk)) throw new Error('no place for the traced sun');
   const lights = (shiny: boolean) => `vec3 giN = inverseTransformDirection(normal, viewMatrix), giP = cameraPosition - vViewPosition * mat3(viewMatrix);
 // The size of a pixel here. A far one sees no more than the shadow map does.
-float giNear = 1.0 - smoothstep(${f(FINE * 0.8)}, ${f(FINE)}, min(length(dFdx(giP)), length(dFdy(giP))));
+float giFar = length(vViewPosition), giNear = mirNear(giFar);
 ${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) directLight.color = vec3(0.0);
 else if (uFull > 0.5) {
   vec3 giL = inverseTransformDirection(directLight.direction, viewMatrix), giO = giP + giN * 0.015, giC = directLight.color;
   directLight.color = vec3(1.0);
 ${shiny ? '' : `  // The two ways mix pixel by pixel where they meet.
-  bool rays = uRays > 0.5 && giNear > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  bool rays = uShadeAt.x > 0.5 && giNear > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 `}  ${shiny ? all : all.replace('directionalLightShadow.shadowRadius', `(rays ? ${f(EDGE)} : directionalLightShadow.shadowRadius)`)}
   float edge = directLight.color.g, sun = edge > 0.001 ? fieldSun(giP, giN, giL, uSunWide) : 0.0;
-${shiny ? '  sun *= edge;' : `  // A wide look in the map finds each edge, and rays go out there, where a pixel sees more than the map does.
-  // What the front cut hides casts no shadow into the block.
-  if (rays && sun > 0.0 && edge < 0.999) {
-    float past = triShade(giO, giL, uSunWide * 0.4, min(giL.z > 0.0 ? (uReach.w - giO.z) / giL.z : 500.0, (${f(TOP)} - giO.y) / giL.y));
-    if (past > 0.0) past *= folkShade(giO, giL, uSunWide * 0.4);
-    // Too many vehicles in line with the sun: the wide look serves, with a firmer edge.
-    edge = past < -0.5 ? smoothstep(0.25, 0.7, edge) : past;
-  }
+${shiny ? '  sun *= edge;' : `  // A wide look in the map finds each edge. The small picture holds the rays that went out there.
+  if (rays && sun > 0.0 && edge > 0.0 && edge < 0.999) edge = shadeAt(giFar, edge);
   sun *= edge;`}
   directLight.color = giC * sun;
 } else {
   ${all}
 }`)}
 irradiance = (uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN);`;
-  const soft = `vec3 mirSoft(vec3 p, vec3 d) { return softAt(p + d * 1.5, d) * ${f(0.36 / Math.PI)}; }`;
+  const soft = `${NEAR_GLSL}vec3 mirSoft(vec3 p, vec3 d) { return softAt(p + d * 1.5, d) * ${f(0.36 / Math.PI)}; }`;
   // What a vehicle mirrors: plain tones, with the soft light and the sun.
   const mirror = /* glsl */`
 uniform vec3 uKey, uKeyC;
@@ -363,19 +372,20 @@ vec3 mirLight(vec3 p, vec3 n, vec3 tone) {
 }
 ${soft}
 `;
-  rays = makeRayPass(renderer, { area: AREA, glsl: `${glsl}${SOFT}${mirror}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...mirrored, uReach }, values: V.values, far: FINE / 1.4, fade: 'if (vRayP.y > 1e4) discard;' });
-  const seen = new Set<Material>(), sharp: Mesh[] = [];
+  rays = makeRayPass(renderer, { area: AREA, glsl: `${glsl}${SOFT}${mirror}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...mirrored, uReach }, values: V.values });
+  const seen = new Set<Material>(), sharp: Mesh[] = [], block: Mesh[] = [];
   scene.traverse(o => {
     const list = (o as Mesh).material;
     if (!Array.isArray(list) && list?.userData.mirror === 'sharp') sharp.push(o as Mesh);
+    if (!Array.isArray(list) && list?.userData.cut && !list.transparent) block.push(o as Mesh);
     for (const m of Array.isArray(list) ? list : list ? [list] : []) {
       if (!(m instanceof MeshStandardMaterial) || seen.has(m)) continue;
       seen.add(m);
       const was = m.onBeforeCompile, name = m.customProgramCacheKey(), look = m.userData.mirror as 'sharp' | 'soft' | undefined, shiny = !!look;
       m.onBeforeCompile = (s, r) => {
         was.call(m, s, r);
-        Object.assign(s.uniforms, uniforms, V.boxes!.uniforms, folkUniforms, { uReach }, shiny ? { ...rays!.uniforms, uTrace: V.trace } : null);
-        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull, uRays;\n${gi!.glsl}${look === 'soft' ? `uniform float uTrace;\n${soft}` : shiny ? MIRROR_READ + soft : TRACE + SHADE_GLSL + FOLK_GLSL}`).replace('#include <lights_fragment_begin>', lights(shiny));
+        Object.assign(s.uniforms, uniforms, shadeUniforms, { uReach }, shiny ? { ...rays!.uniforms, uTrace: V.trace } : null);
+        s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${glsl}${SOFT}uniform float uSunWide, uFull;\n${gi!.glsl}${look === 'soft' ? `uniform float uTrace;\n${soft}` : shiny ? MIRROR_READ + soft : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
         if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
       };
       m.customProgramCacheKey = () => `${name}|glow`;
@@ -383,4 +393,5 @@ ${soft}
     }
   });
   for (const m of sharp) rays.add(m);
+  shadeBlock(block, { ...V.boxes!.uniforms, ...folkUniforms, ...mirrored, uReach, uPix: uniforms.uPix, uSunWide: uniforms.uSunWide }, EDGE, TOP, NEAR_GLSL);
 }

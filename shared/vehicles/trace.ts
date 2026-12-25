@@ -15,7 +15,7 @@ import { ROLL_Y } from './springs.js';
 /** Where vehicles drive: its corners in x and z, and the heights that part its floors, from low to high. */
 export interface MirrorArea { lo: readonly [number, number]; hi: readonly [number, number]; floors: readonly number[] }
 // A cell in metres, the vehicles that it lists, and how near a vehicle must be to a cell's middle.
-export const CELL = 8, NEAR = 8;
+export const CELL = 8, NEAR = 16;
 const REACH = 20;
 // The most vehicles. A byte holds a vehicle's number, and 0 is none.
 const MOST = 250;

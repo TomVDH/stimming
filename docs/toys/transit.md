@@ -126,7 +126,7 @@ Local copies of shared code: none.
 <!-- gen:files -->
 | File | Lines | Role |
 |---|---|---|
-| `index.html` | 95 | The page |
+| `index.html` | 96 | The page |
 | `src/main.ts` | 58 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
@@ -155,9 +155,10 @@ Local copies of shared code: none.
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
 | `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
-| `src/scene/light.ts` | 386 | The bounced light, and the sun shadows traced through the field |
+| `src/scene/shade.ts` | 108 | The shadows' edges, traced in a picture of half the size |
+| `src/scene/light.ts` | 397 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
-| `src/scene/grey.ts` | 217 | Part lists, one mesh a kind, the fade and the cuts in the shader |
+| `src/scene/grey.ts` | 222 | Part lists, one mesh a kind, the fade and the cuts in the shader |
 | `src/scene/skin.ts` | 178 | The block's materials: one surface a tone, and the sky that they mirror |
 | `src/scene/build.ts` | 213 | The block, level by level |
 | `src/scene/square.ts` | 131 | The station square: ground, roundabout, soil |
@@ -189,7 +190,7 @@ Local copies of shared code: none.
 
 `light.ts` patches every lit material once more. The probes give its bounced light. A ray marches the field to the sun; the shadow's edge widens with the way from its caster.
 
-The shadows that vehicles, thin parts and people cast on the block are traced too (Tom, 2026-12-24: "can we have all reyatraced pls"). Where a pixel is smaller than 5 cm, a wide look in the shadow map finds each edge, and nine rays go to the sun's disc there. They meet the triangles of the real models (`shared/vehicles/trace.ts`), and `folk.ts` meets the flat figures. Farther out, and on the vehicles themselves, the shadow map stays: rays there cost too much.
+The shadows that vehicles, thin parts and people cast on the block are traced too (Tom, 2026-12-24: "can we have all reyatraced pls"). Where a pixel is smaller than 5 cm, a wide look in the shadow map finds each edge, and nine rays go to the sun's disc there. The rays go out in a picture of half the frame's width and height (`shade.ts`): the block first draws how far each point is, then one flat pass traces, and the materials read the answer from points at the same distance (Tom, 2026-12-24: "the reflections are very very slow and glitchy on rtx"). A weak moon, or a sun behind rain clouds, gets no rays. They meet the triangles of the real models (`shared/vehicles/trace.ts`), and `folk.ts` meets the flat figures. Farther out, and on the vehicles themselves, the shadow map stays: rays there cost too much.
 
 `time.ts` sets every light from the shared hour. The block turns the shared sun by a fixed angle, so the afternoon keeps the light that the hub was built in. While the hour moves, the probes take the new light each frame and the shadow map casts the shadows. When the sun stands still, the rays take over again.
 
@@ -215,7 +216,7 @@ A wet street mirrors a second view of the scene, drawn from under the road at ha
 
 `skin.ts` gives each tone its surface. Every vertex carries the number of its tone (`aTone`). Concrete, pavers, painted metal and rail tops come from `shared/surfaces-gl.ts`. Asphalt, road paint, soil, grass, leaves and bark use the same relief tiles. The surfaces mirror a plain sky, dimmed by the probes' light, so the underground does not shine.
 
-The cars, and the glass of all vehicles, mirror the place by rays (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). They draw first into a picture of 0.4 times the frame's width and height, with one ray a pixel, and their materials read it (Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). Dev row "Reflection resolution". From afar the picture is not drawn. A ray meets the triangles of the block's big parts and of the eight nearest vehicles (Tom, 2026-12-24: "still see vehicle blouckouts"). People, poles and trees do not show in it. The paint of buses, trams and trains takes a soft light with no ray, and so does a pixel wider than 5 cm. The GI and ray tracing switch turns it off too.
+The cars, and the glass of all vehicles, mirror the place by rays (`shared/vehicles/mirror.ts`; Tom, 2026-12-24: "Yes, reflections"). They draw first into a picture of 0.4 times the frame's width and height, with one ray a pixel, and their materials read it (Tom, 2026-12-24: "we wanna reduce the resolution of ray trace reflections"). Dev row "Reflection resolution". From afar the picture is not drawn. A ray meets the triangles of the block's big parts and of the 16 nearest vehicles (Tom, 2026-12-24: "still see vehicle blouckouts"). People, poles and trees do not show in it. The paint of buses, trams and trains takes a soft light with no ray, and so does a pixel wider than 5 cm. The GI and ray tracing switch turns it off too.
 
 Cost, forced frames at 897 x 910 on Tom's Mac, 2026-12-24: 13 ms at the first view, 12 to 21 ms close to vehicles. The shadow map alone takes 8 to 12 ms.
 
