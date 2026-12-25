@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T08:55:14Z
+updated_at: 2026-12-25T09:07:04Z
 parent: stimming-9y5h
 ---
 
@@ -76,6 +76,8 @@ Tom: "frint end way too chonky and misaligned -- space above the headlights is a
 - [ ] Glasshouse and trunk: windshield seal and black border, chrome line, painted mirror corner, recessed side glass, roof grooves and rear window measured on five photos; the boot lid flat with a tight rear fold. On the test page, Tom's look is open
 - [ ] Front bumper and grille, measured on two photos: a flat chrome band with wide lower curves, a grey bezel, a black mesh, a short middle bar, a painted panel with its own seam, a scooped lower opening and two-part amber lamps. On the test page, Tom's look is open
 - [ ] Front, second pass from Tom's notes: headlamps closer to the grille, a wider and taller grille, the hood's raised middle runs on into the grille panel, the maker's badge on the grille (Tom, 2026-12-25), the headlamp's bowl and bulb point straight ahead, a parking light bulb behind the amber cover. On the test page, Tom's look is open
+- [ ] Tires, rims, wheel wells, windshield edge and sunroof on the test page, Tom's look is open. The tire is 195/55R15 with its tread and rings in the shader. The rim is one closed shell with its own unwrap; a script finds no open edge in any wheel part. The windshield seal follows two photos without steps. The sunroof is tilted, with a smoked wind deflector
+- [ ] The body's shell has open edges: close it, or say which edges stay open, and unwrap it (Tom, 2026-12-25)
 - [ ] The close body builds in about 1 second: make it faster before it goes in
 - [ ] Tires
 - [ ] A basic interior, from photos
