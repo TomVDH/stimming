@@ -174,7 +174,7 @@ export const LENS_FX = {
   neutral: { split: 0, dirt: 0 },
   // Film held these two before Lens had a front.
   was: { split: 'film', dirt: 'film' },
-  units: { lensK: [1, '×', 2], size: [1, '×', 2], streakLen: [1, '×', 2], streakW: [1, '×', 2], streakTint: [100, '%', 0], ghostSize: [1, '×', 2], ghostGap: [1, '×', 2], ghostCa: [100, '%', 0], ghostBack: [100, '%', 0], coatVar: [1, ' nm', 0], coatSat: [100, '%', 0], spikeLen: [1, '×', 2], spikeTurn: [1, '°', 0], spikeCa: [100, '%', 0], spikeTwist: [1, '°', 1], spikeW: [1, '×', 2], spikeGap: [1, '×', 2], twistLen: [1, '×', 2], twistGap: [1, '×', 2], twistCa: [100, '%', 0], dirtScale: [1, '×', 2], dirtArea: [1, '×', 2] },
+  units: { lensK: [1, '×', 2], size: [1, '×', 2], streakLen: [1, '×', 2], streakW: [1, '×', 2], streakTint: [100, ' %', 0], ghostSize: [1, '×', 2], ghostGap: [1, '×', 2], ghostCa: [100, ' %', 0], ghostBack: [100, ' %', 0], coatVar: [1, ' nm', 0], coatSat: [100, ' %', 0], spikeLen: [1, '×', 2], spikeTurn: [1, '°', 0], spikeCa: [100, ' %', 0], spikeTwist: [1, '°', 1], spikeW: [1, '×', 2], spikeGap: [1, '×', 2], twistLen: [1, '×', 2], twistGap: [1, '×', 2], twistCa: [100, ' %', 0], dirtScale: [1, '×', 2], dirtArea: [1, '×', 2] },
   rows: [
     ['lens', 'Lens', ...r('lens'), 1, D.lens, 'A lens ray-traced from its patent. None is rectilinear and free of aberrations.'],
     ['lensK', 'Aberrations', ...r('lensK'), 0.05, D.lensK, 'Scales distortion, vignetting, lateral colour and astigmatism. 0 keeps the reflections.'],

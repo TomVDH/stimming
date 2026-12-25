@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T06:18:22Z
+updated_at: 2026-12-25T06:19:58Z
 parent: stimming-sluc
 ---
 
@@ -29,3 +29,5 @@ Lens, 2026-12-24 (picture chain, first card): four long tips cut to the rule in 
 Bokeh, 2026-12-24: Albedo is its one scene, so the Scene row is gone; it shows only when the card has fallen back to the harbour, as the way back. Front: Focus is Focus distance; tips hold no unit words. Option tips for View and Output. Draws on Albedo in the pane. Tom looks. Next: Glow.
 
 Glow, 2026-12-24: it met the tip and unit rules already. Scene row is Albedo and Test card, no Dockyard; one tip reworded. Draws on Albedo in the pane. Tom looks. Next: Film, then Grade.
+
+Film, 2026-12-24: it met most rules already. Option tips for Recording medium and Shutter exposure stand in the front; percentages read '40 %' in Film and Lens; Exposure shows EV in Dev sheets; two tips lose their unit words. Draws on Albedo in the pane. Owed: stock, gauge and sensor hints stay on the card, because they live in stock.ts and the front does not import it. Seen: the Film card shows Lens's Flare source row and Flare gallery, from the scene part the two cards share; Tom decides if they belong on Film. Tom looks. Next: Grade.

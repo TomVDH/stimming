@@ -296,7 +296,6 @@ const pick = (v, k, x, name, tip, also = {}) => [name, v[k] === x, { [k]: x, ...
 const flip = (v, k, name, tip) => [name, !!v[k], { [k]: !v[k] }, tip];
 // A fifth item names the knob whose place in the panel the row takes.
 const LENS_TIPS = ['No lens: rectilinear and free of aberrations.', ...LENSES.map(l => `f/${l.fno}, ${l.blades} blades. ${l.patent}.`)];
-const BODY_TIPS = ['Display image, no recording medium.', 'Photochemical film: tone curve, granularity, halation.', 'Digital sensor: shot noise, read noise, ISO, readout.'];
 const FILM_CHIPS = (v, hour = ALBEDO_HOUR) => [
   ['Scene', 'The test scene.', [pick(v, 'subject', ON_ALBEDO, 'Albedo', ALBEDO_TIP, { call: 'sweep', sel: 0, hour }), pick(v, 'subject', ON_CHART, 'Test chart', 'Grid, 24 colour patches, grey scale, Siemens stars, point lights and a rotor, at known sRGB values.', { call: 'still' })]],
   ...(v.subject === ON_CHART ? [
@@ -545,11 +544,10 @@ export const BENCH = {
   film: { ...FILMED, name: 'Film', file: 'film.js',
     family: 'film', read: filmRead,
     hide: (k, v) => offScene(k, v) || filmIdle(k, v), figs: FILM_FIGS, modes: FILM_MODES,
-    nameTips: { body: BODY_TIPS, stock: STOCKS.map(x => x.hint), gauge: GAUGES.map(x => x.hint), sensor: SENSORS.map(x => x.hint) },
+    nameTips: { ...FILM_FX.nameTips, stock: STOCKS.map(x => x.hint), gauge: GAUGES.map(x => x.hint), sensor: SENSORS.map(x => x.hint), view: VIEW_TIPS, plane: PLANE_TIPS },
     nameGroups: { stock: [['Motion picture', 0], ['Still photography', PHOTO_FROM]] },
     marks: { fps: RATES.map(([x, tip]) => [`${x} fps: ${tip}`, x]), shutter: ANGLES.map(([x, tip]) => [`${x}\u00b0: ${tip}`, x / 360]) },
-    units: { 
-      ...FILMED_UNITS },
+    units: FILMED_UNITS,
     fmt: { iso: x => `${isoOf(x)}`, push: x => (x > 0 ? `+${x}` : `${x}`), ev: x => `${x > 0 ? '+' : ''}${(+x).toFixed(1)}`, temp: x => `${x > 0 ? '+' : ''}${(+x).toFixed(2)}` },
     ...fromFront(FILM_FX, [...FILMED_LAB, ...chartLab(1)], FILMED_TIPS),
     names: { ...FILM_FX.names, ...FILMED_NAMES } },
