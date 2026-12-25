@@ -40,7 +40,7 @@ export const KNOBS: Record<string, KnobRow> = {
   shadowSize: { toy: [1024, 1536, 2048, 3072, 4096], aqua: [512, 1024, 1024, 2048, 4096] },
   // Toy only.
   // XP supersamples, so it skips MSAA; half-scale AO stays cheap.
-  prepass: { toy: [0, 0.5, 1, 1, 0.5] },
+  prepass: { toy: [0, 0.5, 0.5, 1, 0.5] },
   ao: { toy: [0, 1, 1, 1, 1] },
   aoSamples: { toy: [0, 8, 16, 28, 16] },
   msaa: { toy: [0, 0, 4, 4, 0] },

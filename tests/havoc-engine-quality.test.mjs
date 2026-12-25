@@ -6,7 +6,7 @@ import { TIERS, TIER_IDS, KNOBS, tierIndex, qualityFor } from '../havoc/src/engi
 const OLD_PIPE = { // src/view/pipeline.ts TIERS
   xp: { prepass: 0.5, aoSamples: 16, msaa: 0, fxaa: true, ao: true, pixel: 1.5 },
   max: { prepass: 1, aoSamples: 28, msaa: 4, fxaa: false, ao: true, pixel: 1.25 },
-  high: { prepass: 1, aoSamples: 16, msaa: 4, fxaa: false, ao: true },
+  high: { prepass: 0.5, aoSamples: 16, msaa: 4, fxaa: false, ao: true },
   medium: { prepass: 0.5, aoSamples: 8, msaa: 0, fxaa: true, ao: true },
   low: { prepass: 0, aoSamples: 0, msaa: 0, fxaa: true, ao: false },
 };

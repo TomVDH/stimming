@@ -108,7 +108,7 @@ Its sea, sky, smoke, flare and film looks are its own. Each could move to a shar
 | Idle | Calm at 20 s, asleep at 60 s; no frame runs asleep |
 | Reduced motion | The view jumps, the camera does not shake, a flash keeps a fifth of its light |
 | Start-up | Five named steps on the load line |
-| Measured | 2026-12-24, M3 Pro, 2848 by 1594, HI, overview: Classic 14.5 to 16 ms, New 15 to 20 ms a frame. Another app shared the graphics card |
+| Measured | 2026-12-24, M3 Pro, 2420 by 1354 (the default 85%), HI, default lens, overview: Classic 14.5 to 16 ms, New 15 to 20 ms a frame. Another app shared the graphics card |
 
 ## State and storage
 
