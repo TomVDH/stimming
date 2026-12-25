@@ -72,7 +72,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: dawn, noon, afternoon (the default), golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
+| Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: dawn, morning rush, noon, afternoon (the default), golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place. Quality and Reset (the square again) |
 | Dev (`?dev`) | Light: key, rear light, sky fill, ceilings underground, the sun shadow's soft edge. Probe GI: the shared module's rows. Lens and Film: the shared modules' rows. Colour grade: the shared module's rows, with the tone curve (Tom, 2026-12-24: "can we get our shared tone mapping on her e"). Cutaway: time and opening angle. People: ink and rim. Vehicles: the shared module's rows (mirror, traced reflections and their resolution, light inside, lamps, glass, car springs). Camera: bearing, pitch and its limits, zoom and its limits, distance, look-at point and how far it moves, lens, fit |
 <!-- /gen:bar -->
 
@@ -127,7 +127,7 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 95 | The page |
-| `src/main.ts` | 56 | Boot |
+| `src/main.ts` | 58 | Boot |
 | `src/setup.ts` | 35 | Stage, canvas, renderer, intro |
 | `src/state.ts` | 9 | Frame loop state |
 | `src/loop.ts` | 88 | Frame loop and draw |
@@ -137,21 +137,23 @@ Local copies of shared code: none.
 | `src/dims.ts` | 181 | Every size (pure) |
 | `src/saved.ts` | 14 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 282 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 250 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/traffic.ts` | 255 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 215 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 48 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
-| `src/routes.ts` | 257 | Floors, what stands on them, and the quickest way over all floors (pure) |
-| `src/crowd.ts` | 233 | The people: come in, wait, board, get off (pure) |
-| `src/scene/people.ts` | 111 | The silhouettes: cards, ink, shadow |
+| `src/routes.ts` | 266 | Floors, what stands on them, and the quickest way over all floors (pure) |
+| `src/crowd.ts` | 306 | The people: come in, wait, board, get off (pure) |
+| `src/scene/people.ts` | 117 | The silhouettes: cards, ink, shadow |
 | `src/field.ts` | 52 | The distance field of the block's big boxes (pure) |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
 | `src/weather.ts` | 41 | The weather choice, and how the ground wets and dries |
 | `src/scene/rain.ts` | 95 | The falling rain: a crowd over the block, and one near the point in view |
 | `src/scene/puddle.ts` | 87 | The view from under the road that a wet street mirrors |
+| `src/busy.ts` | 16 | The hours, and how many people and cars each one brings (pure) |
+| `src/hour.ts` | 8 | The hour that the viewer chose |
 | `src/time.ts` | 97 | The hour: the sun, the sky's light, the lamps and the exposure |
 | `src/scene/lamps.ts` | 51 | The night's lamps, and where they stand |
 | `src/film.ts` | 60 | Film over the finished frame: the Look setting, the frame rate and the blend's last frames |
-| `src/scene/folk.ts` | 76 | The people's shadows as rays, for the light's shader |
+| `src/scene/folk.ts` | 79 | The people's shadows as rays, for the light's shader |
 | `src/scene/grade.ts` | 57 | The shared Colour grade as the last step of every material |
 | `src/scene/light.ts` | 386 | The bounced light, and the sun shadows traced through the field |
 | `src/scene/world.ts` | 41 | Scene, camera, key, rear and fill lights |
@@ -165,14 +167,14 @@ Local copies of shared code: none.
 | `src/switches.ts` | 58 | The crossover and the siding: their ways, switches and signals (pure) |
 | `src/yard.ts` | 95 | Who holds the blades, and the shunter with the IC's third coach (pure) |
 | `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
-| `src/scene/traffic.ts` | 81 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
+| `src/scene/traffic.ts` | 83 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 167 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 41 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |
 | `src/scene/signals.ts` | 70 | Traffic lights on masts over the lanes, and stop lines |
 | `src/scene/cut.ts` | 39 | The smart cutaway: which walls open |
-| `src/ui/bar.ts` | 109 | Bar spec |
+| `src/ui/bar.ts` | 111 | Bar spec |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -190,6 +192,20 @@ Local copies of shared code: none.
 The shadows that vehicles, thin parts and people cast on the block are traced too (Tom, 2026-12-24: "can we have all reyatraced pls"). Where a pixel is smaller than 5 cm, a wide look in the shadow map finds each edge, and nine rays go to the sun's disc there. They meet the triangles of the real models (`shared/vehicles/trace.ts`), and `folk.ts` meets the flat figures. Farther out, and on the vehicles themselves, the shadow map stays: rays there cost too much.
 
 `time.ts` sets every light from the shared hour. The block turns the shared sun by a fixed angle, so the afternoon keeps the light that the hub was built in. While the hour moves, the probes take the new light each frame and the shadow map casts the shadows. When the sun stands still, the rays take over again.
+
+The hour also sets how busy the hub is (Tom, 2026-12-24: "we want to also link business on streets with ToD -- dynamic -- rush hour we have MASSIVE crowds"). `busy.ts` gives a number for each hour:
+
+| Hour | People | Cars and vans |
+|---|---|---|
+| Dawn | 932 | 60 |
+| Morning rush | 3800 | 78 |
+| Noon | 780 | 62 |
+| Afternoon | 757 | 63 |
+| Golden hour | 3201 | 75 |
+| Dusk | 477 | 56 |
+| Night | 59 | 9 |
+
+While the hour moves, people fade in and out over a few seconds, as in a time lapse. Cars come and go at the edges, so the roads need a minute or more to follow. A full train brings more people than a quiet one, and a big crowd stands farther from the doors. More than about 80 cars block the ring, so the rush stops there. A phone shows half of the people. The full crowd costs 1.2 ms of script a step (Node, 2026-12-24) and no GPU time that a forced frame shows.
 
 The lamps' light is worked out once, at the start: a grid of 1.5 m holds how much light comes from the lamps and from where, with the shadows of the block's big parts. Each pixel reads it once, and the probes bounce it. One uniform (`uLampK`) turns it up at dusk. The headlamps glow but light no road yet.
 
@@ -263,10 +279,12 @@ None.
 
 `tests/transit-yard.test.mjs`: in an hour no train meets another, none passes a switch that lies wrong, no blade moves under a train, the third coach changes hands in its place, and the signals stand clear.
 
-`tests/transit-time.test.mjs`: the afternoon keeps the built sun, and only dusk and night are dark.
+`tests/transit-time.test.mjs`: the afternoon keeps the built sun, only dusk and night are dark, and the rush hours are by far the busiest.
 `tests/transit-traffic.test.mjs`: the paths are smooth, one group at most has green, no vehicle touches another or runs a red light, and the buses stop in their bays and shut their doors before they move.
 
-`tests/transit-crowd.test.mjs`: a way leads from each stop to each other stop, people stay on their floors and out of the walls, they board standing vehicles only, nobody is on a crossing when a vehicle drives on it, and nobody waits long at one.
+`tests/transit-rush.test.mjs`: five minutes of the morning rush: the roads keep moving, and no vehicle drives on a crossing with people on it.
+
+`tests/transit-crowd.test.mjs`: the crowd follows the hour, a way leads from each stop to each other stop, people stay on their floors and out of the walls, they board standing vehicles only, nobody is on a crossing when a vehicle drives on it, and nobody waits long at one.
 
 ## Known issues
 

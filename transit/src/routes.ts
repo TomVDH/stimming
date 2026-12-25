@@ -222,26 +222,35 @@ for (const id of IDS) {
 }
 export const KNOTS = net;
 
+// The quickest ways from one knot to all others. Each tree is made once, when a person first needs it.
+interface Tree { time: Float64Array; from: Int32Array }
+const trees: Tree[] = [];
+function treeOf(root: number): Tree {
+  if (trees[root]) return trees[root];
+  const time = new Float64Array(net.length).fill(Infinity), from = new Int32Array(net.length).fill(-1), done = new Uint8Array(net.length);
+  time[root] = 0;
+  for (;;) {
+    let i = -1, t = Infinity;
+    for (let k = 0; k < net.length; k++) if (!done[k] && time[k] < t) { t = time[k]; i = k; }
+    if (i < 0) return trees[root] = { time, from };
+    done[i] = 1;
+    for (const { to, cost: c } of net[i].near) if (t + c < time[to]) { time[to] = t + c; from[to] = i; }
+  }
+}
+
 /** The quickest way from a to b, as corners. Null when no way leads there. */
 export function route(a: Spot, b: Spot): Point[] | null {
   const at = (s: Spot, over?: number): Point => ({ x: s.x, y: heightOf(s.floor, s.x, s.z), z: s.z, floor: s.floor, ride: 0, over });
   if (a.floor === b.floor && sees(a.floor, a, b)) return [at(a), at(b)];
-  const time = new Float64Array(net.length).fill(Infinity), from = new Int32Array(net.length).fill(-1), done = new Uint8Array(net.length);
-  for (const i of byFloor[a.floor]) if (sees(a.floor, a, net[i])) time[i] = cost(a, net[i]);
-  const last = new Map(byFloor[b.floor].filter(i => sees(b.floor, b, net[i])).map(i => [i, cost(b, net[i])]));
-  let best = Infinity, end = -1;
-  for (;;) {
-    let i = -1, t = best;
-    for (let k = 0; k < net.length; k++) if (!done[k] && time[k] < t) { t = time[k]; i = k; }
-    if (i < 0) break;
-    done[i] = 1;
-    const l = last.get(i);
-    if (l !== undefined && t + l < best) { best = t + l; end = i; }
-    for (const { to, cost: c } of net[i].near) if (t + c < time[to]) { time[to] = t + c; from[to] = i; }
+  const ends = byFloor[b.floor].filter(j => sees(b.floor, b, net[j])).map(j => [j, cost(b, net[j])]);
+  let best = Infinity, end = -1, tree: Tree | null = null;
+  for (const i of byFloor[a.floor]) if (sees(a.floor, a, net[i])) {
+    const own = treeOf(i), first = cost(a, net[i]);
+    for (const [j, c] of ends) if (first + own.time[j] + c < best) { best = first + own.time[j] + c; end = j; tree = own; }
   }
-  if (end < 0) return null;
+  if (!tree) return null;
   const chain = [end];
-  while (from[chain[0]] >= 0) chain.unshift(from[chain[0]]);
+  while (tree.from[chain[0]] >= 0) chain.unshift(tree.from[chain[0]]);
   const way = [at(a)];
   chain.forEach((i, k) => {
     const { by, over } = k ? net[chain[k - 1]].near.find(n => n.to === i)! : {};

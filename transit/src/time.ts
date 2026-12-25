@@ -5,26 +5,23 @@ import { fxValues } from '../../shared/fxrows.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { makeSkyWeather } from '../../shared/system-skyweather.js';
 import { reduced } from '../../shared/stim.js';
+import { carsAt, HOURS, peopleAt } from './busy.ts';
+import { chosen } from './hour.ts';
 import { renderer, TOY } from './setup.ts';
 import { conditions, stepWeather } from './weather.ts';
 import { lightFaces } from './scene/lamps.ts';
 import { dimSignals } from './scene/signals.ts';
 import { GLOW, relight, sunRays, uniforms } from './scene/light.ts';
-import { dim } from './scene/people.ts';
+import { busyPeople, dim } from './scene/people.ts';
+import { road } from './scene/traffic.ts';
 import { aimKey, DARK, fill, key, LIGHT, scene } from './scene/world.ts';
 import { uCut, uDark } from './scene/grey.ts';
 
-/** The hours that the Settings offer. The afternoon has the light that the hub was built in. */
-export const HOURS = { dawn: 7.1, noon: 12.5, afternoon: 16.13, golden: 17.05, dusk: 19.6, night: 23 } as const;
-export type Hour = keyof typeof HOURS;
 /** Night's own knobs; the Dev sheet (?dev) edits them. lamps is their light, and expose the extra exposure. */
 export const NIGHT = { lamps: 1, expose: 1.1, moon: 0.4 };
 export const DAY = fxValues(DAYTIME_FX, TOY);
 
-let first: Hour = 'afternoon';
-try { const v = localStorage.getItem(`stimming.${TOY}.hour`); if (v && v in HOURS) first = v as Hour; } catch { /* storage is off */ }
-export const chosen = () => first;
-const clock = dayClock({ hour: HOURS[first], tau: DAY.tau });
+const clock = dayClock({ hour: HOURS[chosen()], tau: DAY.tau });
 // The frame loop moves the weather's own clock, so the system only reads it.
 const env = makeSkyWeather({ day: clock, weather: Object.create(conditions, { to: { value: () => {} } }) as typeof conditions });
 // The shared sun rises on the left of a viewer who looks north. The block turns it, so the afternoon sun comes over the front.
@@ -73,16 +70,18 @@ export function apply() {
   // A low sun throws long shadows, and their edges widen on the way.
   uniforms.uSunWide.value = GLOW.sun * (1 + 1.2 * low) * (1 + 5 * cloud);
 }
+// The streets fill and empty with the hour. now is true when the change must be there at once.
+function streets(now: boolean) { road.want = carsAt(clock.hour); busyPeople(peopleAt(clock.hour), now); }
 let owes = true;
 /** Eases to an hour. */
 export function goTo(hour: number) {
   clock.to(hour);
-  if (reduced()) clock.snap();
+  if (reduced()) { clock.snap(); streets(true); }
   owes = true;
   sunRays(false);
 }
 /** Sets the hour at once. */
-export function setHour(hour: number) { clock.to(hour); clock.snap(); env.to(0); apply(); sunRays(true); owes = false; }
+export function setHour(hour: number) { clock.to(hour); clock.snap(); env.to(0); apply(); streets(true); sunRays(true); owes = false; }
 /** Moves the clock on by dt seconds. True while the light still changes. */
 export function stepTime(dt: number): boolean {
   const turns = stepWeather(dt);
@@ -91,6 +90,7 @@ export function stepTime(dt: number): boolean {
   env.to(t);
   apply();
   if (!owes) return true;
+  streets(false);
   // The rays need the sun to stand still.
   if (!clock.moving) { clock.snap(); env.to(t); apply(); sunRays(true); owes = false; }
   return true;

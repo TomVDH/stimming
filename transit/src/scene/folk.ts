@@ -4,7 +4,8 @@ import { FIG_GLSL } from '../../../shared/figures.js';
 
 // The light's plane has cells of a metre. A cell lists the people over it.
 // Each list holds rows of the same number of people, so a byte pair is one person.
-const MOST = 8, WIDE = 240, TALL = 150, PAD = 0.15;
+// The table of people holds ROW of them in a row.
+const ROW = 8, MOST = 8, WIDE = 240, TALL = 150, PAD = 0.15;
 const list = new Uint8Array(WIDE * MOST * 2 * TALL), cells = new DataTexture(list, WIDE * MOST * 2, TALL, RedFormat, UnsignedByteType);
 let data = new Float32Array(0), folk: DataTexture | null = null;
 const table = (t: DataTexture) => { t.minFilter = t.magFilter = NearestFilter; t.unpackAlignment = 1; return t; };
@@ -21,8 +22,9 @@ export function folkSun(x: Vector3, y: Vector3, mid: Vector3) {
 export function folkStart(count: number) {
   if (data.length < count * 12) {
     folk?.dispose();
-    data = new Float32Array(count * 12);
-    folk = folkUniforms.uFolk.value = table(new DataTexture(data, 3, count, RGBAFormat, FloatType));
+    const rows = Math.ceil(count / ROW);
+    data = new Float32Array(rows * ROW * 12);
+    folk = folkUniforms.uFolk.value = table(new DataTexture(data, 3 * ROW, rows, RGBAFormat, FloatType));
   }
   list.fill(0);
 }
@@ -59,14 +61,15 @@ float folkShade(vec3 p, vec3 l, float wide) {
     ivec2 at = ivec2((c.x * ${MOST} + i) * 2, c.y);
     int n = int(texelFetch(uFolkCells, at, 0).r * 255.0 + 0.5) + 256 * int(texelFetch(uFolkCells, at + ivec2(1, 0), 0).r * 255.0 + 0.5) - 1;
     if (n < 0) break;
-    vec4 a = texelFetch(uFolk, ivec2(0, n), 0);
+    ivec2 row = ivec2(3 * (n % ${ROW}), n / ${ROW});
+    vec4 a = texelFetch(uFolk, row, 0);
     // The figure stands upright and faces the light.
     vec3 o = p - a.xyz;
     float t = -dot(o.xz, l.xz) / flat2;
     vec3 q = o + l * t;
     float x = dot(q, uFolkX);
     if (t < 0.02 || q.y < -0.1 || q.y > 2.0 * a.w || abs(x) > 0.5 * a.w) continue;
-    vec4 b = texelFetch(uFolk, ivec2(1, n), 0), w = texelFetch(uFolk, ivec2(2, n), 0);
+    vec4 b = texelFetch(uFolk, row + ivec2(1, 0), 0), w = texelFetch(uFolk, row + ivec2(2, 0), 0);
     vec2 hand;
     float d = a.w * walker(vec2(x, q.y) / a.w, w.x, w.y, 0.0, -1.0, b.x, b.y, uFolkT, b.z, hand), e = wide * t + 0.008;
     open *= smoothstep(-e, e, d);

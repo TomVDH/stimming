@@ -21,6 +21,7 @@ export { BUS, LONG };
 /** One vehicle. paint is its colour, 0 to 1. s is its front bumper on the path. a is its pull-away or its brakes now. keen is its driver, about 1. think is the time before it moves off. runs is true when it is too near to stop at the lights. wait counts down at a stop. door is 0 shut to 1 open. */
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
+const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
 // Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
 const MOVES: Record<Kind, Moves> = {
   sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
@@ -60,8 +61,9 @@ function rearOn(a: Body, b: Body): number | null {
 
 // How many vehicles take each path on every arm.
 type Share = Partial<Record<'mid' | 'left' | 'right' | 'kerb' | 'out' | 'back', number>>;
-const SHARE: Record<Heading | 'left', Share> = { east: { mid: 8, left: 3, right: 2, out: 3 }, west: { mid: 8, left: 4 }, north: { mid: 9, left: 4, right: 3 }, south: { mid: 6, left: 4, right: 2, kerb: 4, out: 3 }, left: { kerb: 4, back: 4 } };
-export function makeTraffic(seed = 7) {
+const SHARE: Record<Heading | 'left', Share> = { east: { mid: 12, left: 4, right: 3, out: 4 }, west: { mid: 12, left: 6 }, north: { mid: 12, left: 6, right: 4 }, south: { mid: 9, left: 5, right: 3, kerb: 5, out: 4 }, left: { kerb: 5, back: 6 } };
+/** want is the number of cars and vans that may be on the roads. The rest wait in the dark. */
+export function makeTraffic(seed = 7, want = 62) {
   const next = chance(seed);
   const all: Vehicle[] = [];
   let t = 0;
@@ -69,7 +71,7 @@ export function makeTraffic(seed = 7) {
   // Pickups are very rare here: one open and one covered among all the cars.
   let cars = 0;
   const small = (): Kind => { const k = next(), n = cars++; return n === 23 ? 'pickup' : n === 52 ? 'covered' : k < 0.18 ? 'van' : k < 0.6 ? 'hatch' : 'sedan'; };
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 12; i++) {
     for (const h of ['east', 'west', 'north', 'south', 'left'] as const) for (const [way, id] of [['kerb', 'Kerb'], ['right', 'Right'], ['mid', 'Mid'], ['left', 'Left'], ['out', 'Out'], ['back', 'Back']] as const) {
       if (i < (SHARE[h][way] ?? 0)) put(`${h}${id}` as PathId, small());
     }
@@ -128,7 +130,7 @@ export function makeTraffic(seed = 7) {
   const eases = (a: Vehicle, d: number) => canStop(a.v, d, 3, 0.5, 0.05);
   const stops = (a: Vehicle, d: number) => canStop(a.v, d, 4.5, 0.1);
   function drive(a: Vehicle, dt: number) {
-    const p = PATHS[a.path], k = MOVES[a.kind], bus = a.kind === 'bus' || a.kind === 'bendy', { stop } = p, mine = stop && moves[stop.kerb] === a;
+    const p = PATHS[a.path], k = MOVES[a.kind], bus = isBus(a), { stop } = p, mine = stop && moves[stop.kerb] === a;
     look(a);
     const line = p.line - a.s, go = line > 0 && lamp(p.group, t) === 'green' && !busy(p.group) && room(a);
     // A vehicle that can no longer stop with ease goes through on yellow.
@@ -210,13 +212,16 @@ export function makeTraffic(seed = 7) {
     share(dt);
     for (const a of all) if (!a.out) { drive(a, dt); a.door = Math.min(1, Math.max(0, a.door + (a.wait > DOOR.shut ? dt : -dt) / DOOR.time)); }
     for (const a of all) if (!a.out && a.s - a.long > lengthOf(PATHS[a.path])) { a.out = true; a.served = a.runs = false; a.wait = 0; a.s = -1e3; queue.push(a); }
-    for (const a of queue) enter(a);
+    let on = all.reduce((n, a) => n + (a.out || isBus(a) ? 0 : 1), 0);
+    for (const a of queue) if (isBus(a) || on < want) { enter(a); if (!a.out && !isBus(a)) on++; }
     if (queue.some(a => !a.out)) queue = queue.filter(a => a.out);
   }
   // The scene opens on full roads.
   for (let i = 0; i < 1000; i++) step(0.1);
   return {
     all, step,
+    get want() { return want; },
+    set want(n: number) { want = n; },
     get t() { return t; },
     /** True when a group has green and the junction is empty of the others. */
     free: (g: Group) => lamp(g, t) === 'green' && !busy(g),

@@ -93,3 +93,20 @@ test('four minutes: people stay on their floors, out of the walls, and board sta
   assert.ok(off > 100, `${off} came`);
   assert.ok(rode > 1000, `${rode}`);
 });
+
+test('the crowd follows the hour: it fades to the number asked for, and holds it', () => {
+  const R = makeRail(), T = makeTraffic(), C = makeCrowd(1500, R.all, T, 5, 100);
+  const on = () => C.all.filter(p => p.state !== 'away' && !p.goes && !p.ends).length;
+  const run = sec => { for (let i = 0; i < sec / DT; i++) { T.step(DT); R.step(DT, T); C.step(DT); } };
+  assert.equal(on(), 100);
+  C.busy(1200, false);
+  run(8);
+  assert.ok(on() > 1100, `${on()} after 8 s`);
+  run(90);
+  assert.ok(on() > 950 && on() < 1400, `${on()} later`);
+  C.busy(80, false);
+  run(8);
+  assert.ok(on() < 130, `${on()} left`);
+  C.busy(600, true);
+  assert.equal(on(), 600);
+});
