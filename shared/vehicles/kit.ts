@@ -4,6 +4,8 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ExtrudeGeometry, F
 import type { Material, Matrix4, Object3D, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Keep } from './car.js';
+import { ROLL_Y } from './springs.js';
+import type { Sway } from './springs.js';
 
 /** A paint. lit is its own light from the lamps inside. lamp: 1 always on, 2 white at the front, 3 red at the rear. */
 export interface Finish { color: Color; rough: number; metal: number; lit: number; lamp: number }
@@ -18,16 +20,23 @@ const fill = (g: BufferGeometry, name: string, v: number[]) => {
 };
 /** A door leaf: its way, then the x and the half width of its hinge. Way 1 or -1 slides along x; 2 or -2 swings in. */
 export type Leaf = [way: number, x: number, z: number];
-const FIXED: Leaf = [0, 0, 0];
-let within = false;
+// A part with a half width under 0 rides on the wheels, under the springs.
+const FIXED: Leaf = [0, 0, 0], ROAD: Leaf = [0, 0, -1];
+let within = false, low = false;
 /** The parts that build() adds cast no shadow. The body over them casts it. */
 export function under(build: () => void) {
   within = true;
   build();
   within = false;
 }
+/** The parts that build() adds stay on the road when the body leans. */
+export function onRoad(build: () => void) {
+  low = true;
+  build();
+  low = false;
+}
 /** Adds a part. What the lamps inside light casts no shadow either. */
-export function part(g: BufferGeometry, f: Finish, leaf = FIXED) {
+export function part(g: BufferGeometry, f: Finish, leaf = low ? ROAD : FIXED) {
   const p = g.index ? g.toNonIndexed() : g;
   p.deleteAttribute('uv');
   fill(p, 'color', f.color.toArray());
@@ -95,6 +104,7 @@ export function patch(x0: number, x1: number, y0: number, y1: number, r: number,
   return g;
 }
 
+// aSway holds the body's height, pitch and roll on its springs.
 // aState holds the doors at +z and at -z, 0 shut to 1 open, then 1 for the car that leads.
 // A sliding leaf comes out first, then it goes along the side.
 const MOVE = `#include <begin_vertex>
@@ -104,10 +114,14 @@ if (abs(aLeaf.x) > 1.5) {
 } else if (aLeaf.x != 0.0) {
   transformed.z += sign(position.z) * 0.05 * smoothstep(0.0, 0.25, opening());
   transformed.x += aLeaf.x * 0.66 * smoothstep(0.2, 1.0, opening());
-}`;
-const TURN = '#include <beginnormal_vertex>\nif (abs(aLeaf.x) > 1.5) objectNormal = swing(objectNormal);';
+}
+if (aLeaf.z >= 0.0) transformed += lean(transformed - vec3(0.0, ${ROLL_Y}, 0.0)) + vec3(0.0, aSway.x, 0.0);`;
+const TURN = '#include <beginnormal_vertex>\nif (abs(aLeaf.x) > 1.5) objectNormal = swing(objectNormal);\nif (aLeaf.z >= 0.0) objectNormal += lean(objectNormal);';
 const HEAD = `attribute vec3 aLeaf;
 attribute vec3 aState;
+attribute vec3 aSway;
+// How far a vector moves with the body: pitch, then roll. The angles are small.
+vec3 lean(vec3 v) { return vec3(-v.y * aSway.y, v.x * aSway.y + v.z * aSway.z, -v.y * aSway.z); }
 float opening() { return position.z > 0.0 ? aState.x : aState.y; }
 // Turns a leaf's vector in round its hinge.
 vec3 swing(vec3 v) {
@@ -146,8 +160,10 @@ function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, 
 }
 
 /** set adds one copy for this frame; done draws the copies that set added.
+ * sway is the body on its springs, over its wheels.
  * near and far open the doors at +z and at -z, 0 shut to 1 open. leads lights the white lamps, else the red ones. */
-export interface Body { set: (m: Matrix4, state?: { near?: number; far?: number; leads?: boolean }) => void; done: () => void }
+export interface Body { set: (m: Matrix4, state?: { near?: number; far?: number; leads?: boolean; sway?: Pick<Sway, 'y' | 'pitch' | 'roll'> }) => void; done: () => void }
+const STILL = { y: 0, pitch: 0, roll: 0 };
 /** Makes the materials of the bodies, and gives the function that makes count copies of the parts that build() adds. */
 export function makeKit(look: Look, place: Place) {
   const paint = lit(new MeshStandardMaterial({ vertexColors: true }), false, look, place);
@@ -161,12 +177,13 @@ export function makeKit(look: Look, place: Place) {
     patches = [];
     panes = [];
     build();
-    const state = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    const state = new InstancedBufferAttribute(new Float32Array(count * 3), 3), sways = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
     // A part with no window has no glass mesh.
     const casts = body.reduce((sum, g) => sum + g.attributes.position.count, 0);
     const [solid, glass] = ([[[...body, ...patches], paint], [panes, glazing]] as [BufferGeometry[], MeshStandardMaterial][]).filter(([list]) => list.length).map(([list, mat]) => {
       const g = place.keep(mergeGeometries(list));
       g.setAttribute('aState', state);
+      g.setAttribute('aSway', sways);
       const m = new InstancedMesh(g, mat, count);
       // The copies spread over the whole line, so one sphere never fits them.
       m.frustumCulled = false;
@@ -180,8 +197,8 @@ export function makeKit(look: Look, place: Place) {
     if (glass) glass.instanceMatrix = solid.instanceMatrix;
     let n = 0;
     return {
-      set(m, { near = 0, far = 0, leads = true } = {}) { solid.setMatrixAt(n, m); state.setXYZ(n++, near, far, leads ? 1 : 0); },
-      done() { solid.count = n; if (glass) glass.count = n; n = 0; solid.instanceMatrix.needsUpdate = state.needsUpdate = true; },
+      set(m, { near = 0, far = 0, leads = true, sway = STILL } = {}) { solid.setMatrixAt(n, m); sways.setXYZ(n, sway.y, sway.pitch, sway.roll); state.setXYZ(n++, near, far, leads ? 1 : 0); },
+      done() { solid.count = n; if (glass) glass.count = n; n = 0; solid.instanceMatrix.needsUpdate = state.needsUpdate = sways.needsUpdate = true; },
     };
   };
 }

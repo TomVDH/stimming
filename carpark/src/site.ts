@@ -5,7 +5,7 @@ import type { N } from './gpu.ts';
 
 /** The numbers of a garage. No three.js here. */
 export interface Site {
-  id: 'tower' | 'shaft' | 'silo' | 'screw' | 'barge' | 'paternoster' | 'carousel' | 'library' | 'field' | 'stacker';
+  id: 'tower' | 'shaft' | 'silo' | 'screw' | 'barge' | 'paternoster' | 'carousel' | 'library' | 'field' | 'stacker' | 'pencil' | 'sky';
   // The stage's name for a screen reader.
   label: string;
   // The pallets, and the cars with the ones that wait outside.

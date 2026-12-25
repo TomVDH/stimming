@@ -1,7 +1,7 @@
 // FX lab's Explosion card: shared/explosion.js on its own WebGL2 canvas, three 0.170.
 // The card adds the ground or the sea, a sky and a camera. The module owns the smoke, its light and the shock wave.
 import * as THREE from 'three';
-import { createExplosion, EX_NO_HOST, EXPLOSION_GLSL, SHOCK_GLSL } from '../shared/explosion.js';
+import { blastAt, createExplosion, EX_NO_HOST, EXPLOSION_GLSL, SHOCK_GLSL } from '../shared/explosion.js';
 import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
 import { OUTPUT } from '../shared/output.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
@@ -17,7 +17,13 @@ const GRIDS = [{ across: 64, up: 88, tiles: 11, steps: 72 }, { across: 80, up: 1
 const SHARP = [0.72, 0.6, 0.5, 0.42];
 const STEP = 1 / 30;
 /** The shot's age at which the next one starts, by kind. */
-const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70 };
+const AGAIN = { eruption: 150, desert: 75, ocean: 85, underwater: 70, fertilizer: 72, bomb: 50, oil: 100, gas: 50, fuelair: 55, quarry: 45 };
+/** Pieces, burning or bare rock, for the kinds that throw them: their speed, how hard they fall, when they leave, and how many of them glow. */
+const BITS = { eruption: [0.8, 26, 0, 1], fertilizer: [0.95, 45, 5, 0.5], bomb: [1.15, 75, 0, 0.4], oil: [0.75, 45, 0, 1], gas: [0.8, 45, 0, 1], fuelair: [0.7, 60, 2.6, 0.5], quarry: [0.75, 85, 0.35, 0] };
+/** The ground after each kind: the burnt patch's radius in the gas's world, how dark it is, and how far things break, in real metres. */
+const SCAR = { desert: [1500, 0.6, 0], fertilizer: [1500, 0.6, 235], bomb: [900, 0.8, 26], oil: [1000, 0.75, 0], gas: [1100, 0.7, 30], fuelair: [1500, 0.75, 75] };
+/** What stands round each kind: 0 is the bare plain. */
+const PLACE = { eruption: 1, bomb: 2, oil: 3, gas: 4, fertilizer: 5, fuelair: 6, quarry: 7 };
 /** The sun's height in degrees by day and at dusk; the night has a plain sky of its own. */
 const SUNS = [27, 3.6], NIGHT = { sky: [0.05, 0.062, 0.1], top: [0.004, 0.007, 0.02], foot: [0.016, 0.022, 0.045] };
 /** The lens stands far off, as cameras did: the view is flat and the cloud is tall. */
@@ -30,9 +36,160 @@ uniform mat3 uBasis;
 uniform float uTan;
 vec3 rayAt(vec2 px) { return normalize(uBasis * vec3((px * 2.0 - uRes) / uRes.y * uTan, -1.0)); }`;
 
+/** The volcano's height and the foot's radius, in metres. */
+const CONE = 1500, FOOT = 4300;
+// The volcano under the Eruption: steep at the top, gullied, with a crater. uCone is 0 on flat land.
+const LAND = /* glsl */`
+uniform float uCone;
+float coneAt(vec2 p) {
+  float r = length(p), k = clamp(1.0 - r / ${FOOT.toFixed(1)}, 0.0, 1.0);
+  if (k <= 0.0) return 0.0;
+  vec2 d = p / max(r, 1.0);
+  // Gullies start under the rim and widen on the way down.
+  float g = abs(vn3(vec3(d * 7.0, r * 0.0006)) * 2.0 - 1.0) * 0.6 + abs(vn3(vec3(d * 17.0, r * 0.0016 + 4.0)) * 2.0 - 1.0) * 0.4;
+  float h = ${CONE.toFixed(1)} * pow(k, 1.75) - (1.0 - g) * 105.0 * smoothstep(150.0, 900.0, r) * k;
+  h += (vn3(vec3(p * 0.006, 2.0)) - 0.5) * 34.0 * smoothstep(120.0, 500.0, r) * k;
+  // The crater, with an uneven rim.
+  float rim = 175.0 + 40.0 * (vn3(vec3(d * 2.0, 9.0)) - 0.5);
+  return max(h - 150.0 * smoothstep(rim, rim * 0.35, r) - 42.0 * smoothstep(rim * 1.6, rim, r) * vn3(vec3(d * 4.0, 5.0)), 0.0);
+}
+// The way to the cone along a ray, or -1.
+float coneHit(vec3 ro, vec3 rd) {
+  float B = dot(ro.xz, rd.xz), A = dot(rd.xz, rd.xz), D = B * B - A * (dot(ro.xz, ro.xz) - ${(FOOT * FOOT).toFixed(1)});
+  if (abs(uCone - 1.0) > 0.5 || D <= 0.0) return -1.0;
+  float t = max((-B - sqrt(D)) / A, 0.0), t1 = (-B + sqrt(D)) / A, was = t;
+  for (int i = 0; i < 90; i++) {
+    vec3 p = ro + rd * t;
+    float gap = p.y - coneAt(p.xz);
+    if (gap < 1.0) {
+      for (int j = 0; j < 5; j++) { float m = 0.5 * (was + t); vec3 q = ro + rd * m; if (q.y < coneAt(q.xz)) t = m; else was = m; }
+      return t;
+    }
+    was = t;
+    t += clamp(gap * 0.55, 6.0, 400.0);
+    if (t > t1 || p.y > ${(CONE + 60).toFixed(1)} && rd.y > 0.0) break;
+  }
+  return -1.0;
+}
+// Buildings, tanks and rock, in real metres. uMetre is how many real metres one metre of the gas's world stands for.
+uniform float uMetre;
+// The blast front's radius and how far it breaks things, in real metres; then the quarry's shot, 0 to 1 along the face, and its slide.
+uniform vec4 uWreck;
+float box(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0); }
+float can(vec3 p, float r, float h) { vec2 q = vec2(length(p.xz) - r, abs(p.y - h * 0.5) - h * 0.5); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }
+float rod(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)) - r; }
+// A low house with a pitched roof.
+float hut(vec3 p, vec3 b) { float d = box(p - vec3(0.0, b.y, 0.0), b), y = p.y - b.y * 2.0; return min(d, max(max(abs(p.x) - b.x * 1.08, y + abs(p.z) * 0.6 - b.z * 0.66), -y)); }
+// A pole with a cross bar.
+float pole(vec3 p) { return min(rod(p, vec3(0.0), vec3(0.0, 9.0, 0.0), 0.16), rod(p, vec3(-1.2, 8.2, 0.0), vec3(1.2, 8.2, 0.0), 0.1)); }
+// The distance to the nearest thing; m is its colour: 1 white paint, 2 concrete, 3 rust and brick, 4 rock, 5 wood, 6 yellow paint.
+float whole(vec3 p, out float m) {
+  float d = 1e5, e;
+  m = 2.0;
+  if (uCone < 2.5) {
+    e = hut(p - vec3(-44.0, 0.0, 6.0), vec3(5.0, 1.7, 3.4)); if (e < d) { d = e; m = 2.0; }
+    e = hut(p - vec3(39.0, 0.0, -26.0), vec3(6.5, 1.6, 3.6)); if (e < d) { d = e; m = 3.0; }
+    e = box(p - vec3(27.0, 0.9, 15.0), vec3(2.3, 0.75, 1.0)); if (e < d) { d = e; m = 6.0; }
+    vec3 q = p; q.x = mod(p.x + 14.0, 28.0) - 14.0; q.z += 34.0;
+    e = max(pole(q), abs(p.x) - 100.0); if (e < d) { d = e; m = 5.0; }
+  } else if (uCone < 3.5) {
+    // A tank farm; the one in the middle has gone.
+    vec2 c = clamp(floor(p.xz / vec2(62.0, 58.0) + 0.5), vec2(-2.0, -1.0), vec2(2.0, 0.0));
+    vec3 q = p; q.xz -= c * vec2(62.0, 58.0);
+    if (abs(c.x) + abs(c.y) > 0.5) { e = min(can(q, 20.0, 15.0), can(q - vec3(0.0, 15.0, 0.0), 19.2, 0.9)); d = e; m = 1.0; }
+    e = can(q, 21.5, 2.2) ; e = max(e, -can(q, 20.6, 5.0)); if (e < d) { d = e; m = 3.0; }
+    e = rod(p, vec3(-150.0, 1.2, 26.0), vec3(150.0, 1.2, 26.0), 0.8); if (e < d) { d = e; m = 1.0; }
+  } else if (uCone < 4.5) {
+    // Round gas tanks on legs, and two long ones.
+    for (int i = 0; i < 4; i++) {
+      vec3 q = p - vec3(i < 2 ? -62.0 - float(i) * 34.0 : 58.0 + float(i - 2) * 34.0, 0.0, -14.0);
+      e = length(q - vec3(0.0, 14.0, 0.0)) - 10.5; if (e < d) { d = e; m = 1.0; }
+      vec3 l = q; l.xz = abs(l.xz) - 7.0; e = rod(l, vec3(0.0), vec3(0.0, 13.0, 0.0), 0.55); if (e < d) { d = e; m = 2.0; }
+    }
+    e = min(rod(p, vec3(-36.0, 4.2, 26.0), vec3(-14.0, 4.2, 26.0), 2.9), rod(p, vec3(20.0, 4.2, 28.0), vec3(42.0, 4.2, 28.0), 2.9)); if (e < d) { d = e; m = 1.0; }
+  } else if (uCone < 5.5) {
+    // A chemical works: the store in the middle, sheds, a row of silos with a conveyor, tanks, a pipe bridge and a chimney.
+    e = hut(p, vec3(30.0, 8.0, 13.0)); if (e < d) { d = e; m = 2.0; }
+    e = hut(p - vec3(-98.0, 0.0, -14.0), vec3(38.0, 8.5, 15.0)); if (e < d) { d = e; m = 3.0; }
+    e = hut(p - vec3(-86.0, 0.0, 38.0), vec3(24.0, 5.0, 9.0)); if (e < d) { d = e; m = 2.0; }
+    e = hut(p - vec3(168.0, 0.0, 26.0), vec3(36.0, 7.0, 13.0)); if (e < d) { d = e; m = 3.0; }
+    vec3 q = p - vec3(84.0, 0.0, -34.0); q.x -= 14.6 * clamp(floor(q.x / 14.6 + 0.5), -2.0, 3.0);
+    e = min(can(q, 7.1, 38.0), length(vec3(q.x, (q.y - 38.0) * 1.9, q.z)) - 7.1); if (e < d) { d = e; m = 2.0; }
+    e = min(box(p - vec3(91.3, 44.5, -34.0), vec3(46.0, 1.9, 2.2)), rod(p, vec3(46.0, 44.0, -34.0), vec3(18.0, 6.0, -20.0), 1.5)); if (e < d) { d = e; m = 3.0; }
+    e = min(can(p - vec3(62.0, 0.0, 34.0), 9.0, 11.0), can(p - vec3(86.0, 0.0, 36.0), 9.0, 11.0)); if (e < d) { d = e; m = 1.0; }
+    e = min(rod(p, vec3(-60.0, 7.5, 24.0), vec3(130.0, 7.5, 24.0), 0.55), rod(p, vec3(-60.0, 8.9, 24.0), vec3(130.0, 8.9, 24.0), 0.4)); if (e < d) { d = e; m = 1.0; }
+    q = p - vec3(35.0, 0.0, 24.0); q.x -= 19.0 * clamp(floor(q.x / 19.0 + 0.5), -5.0, 5.0);
+    e = rod(q, vec3(0.0), vec3(0.0, 8.4, 0.0), 0.35); if (e < d) { d = e; m = 2.0; }
+    e = rod(p, vec3(-150.0, 0.0, -26.0), vec3(-150.0, 66.0, -26.0), 2.6); if (e < d) { d = e; m = 3.0; }
+    e = min(box(p - vec3(-34.0, 1.9, 50.0), vec3(5.6, 1.4, 1.3)), box(p - vec3(-16.0, 1.9, 52.0), vec3(5.6, 1.4, 1.3))); if (e < d) { d = e; m = 6.0; }
+  } else if (uCone < 6.5) {
+    vec3 q = p; q.xz -= clamp(floor(p.xz / vec2(38.0, 44.0) + 0.5), vec2(-3.0, -1.0), vec2(3.0, 0.0)) * vec2(38.0, 44.0);
+    e = hut(q, vec3(5.5, 1.8, 3.6)); if (length(p.xz) > 30.0) { d = e; m = 2.0; }
+    q = p; q.x = mod(p.x + 22.0, 44.0) - 22.0; q.z -= 42.0;
+    e = max(pole(q), abs(p.x) - 150.0); if (e < d) { d = e; m = 5.0; }
+  } else {
+    // A quarry: two benches of rock, with fallen stone at the foot, and a truck.
+    float w = (vn3(vec3(p.x * 0.07, p.y * 0.03, 1.0)) - 0.5) * 8.0 + (vn3(vec3(p.x * 0.3, p.y * 0.07, 4.0)) - 0.5) * 1.8 + (vn3(vec3(p.x * 0.9, p.y * 0.8, 6.0)) - 0.5) * 0.5;
+    float gone = smoothstep(0.0, 32.0, uWreck.z - p.x) * uWreck.w * smoothstep(54.0, 44.0, abs(p.x)) * (6.0 + 7.0 * vn3(vec3(p.x * 0.12, 2.0, p.y * 0.1))), a = max(p.y - 19.0 - w * 0.12, p.z + 13.0 + gone + w + p.y * 0.18), b = max(p.y - 37.0 - w * 0.15, p.z + 47.0 + w + p.y * 0.12);
+    d = min(a, b) * 0.6; m = 4.0;
+    e = max((p.y - max(0.0, 6.0 - max(p.z + 13.0, -5.0) * 0.55 - w * 0.6 + gone * 1.1 * smoothstep(20.0, -6.0, p.z) + (gone > 0.5 ? 1.6 * vn3(vec3(p.xz * 0.5, 7.0)) : 0.0))) * 0.7, abs(p.x) - 170.0); if (e < d) { d = e; m = 4.0; }
+    vec3 q = p - vec3(52.0, 0.0, 22.0);
+    e = min(box(q - vec3(0.0, 3.4, 0.0), vec3(4.6, 1.5, 2.7)), box(q - vec3(4.6, 3.6, 0.0), vec3(1.3, 1.5, 2.2))); if (e < d) { d = e; m = 6.0; }
+    for (int i = -1; i < 2; i++) { e = length(vec2(length(q.xy - vec2(float(i) * 3.6, 1.4)), 0.0)) - 1.4; e = max(e, abs(q.z) - 2.6); if (e < d) { d = e; m = 5.0; } }
+  }
+  return d;
+}
+// The same things after the front has passed: walls down to a heap, tanks leaning.
+float things(vec3 p, out float m) {
+  if (uWreck.y <= 0.0 || uCone > 6.5) return whole(p, m);
+  float r = length(p.xz), hit = smoothstep(0.0, 25.0, uWreck.x - r) * smoothstep(uWreck.y * 1.15, uWreck.y * 0.75, r + 14.0 * (vn3(vec3(p.xz * 0.05, 3.0)) - 0.5));
+  if (hit <= 0.0) return whole(p, m);
+  float low = mix(1.0, 0.1 + 0.16 * vn3(vec3(p.xz * 0.35, 1.0)), hit);
+  vec3 q = vec3(p.xz + (vec2(vn3(vec3(p.xz * 0.3, 5.0)), vn3(vec3(p.xz * 0.3, 9.0))) - 0.5) * 5.0 * hit, p.y / low).xzy;
+  return whole(q, m) * low * 0.7;
+}
+/** How far out and how high the things stand, in real metres. */
+vec2 reach() { return uCone < 2.5 ? vec2(110.0, 12.0) : uCone < 3.5 ? vec2(175.0, 18.0) : uCone < 4.5 ? vec2(125.0, 26.0) : uCone < 5.5 ? vec2(215.0, 69.0) : uCone < 6.5 ? vec2(170.0, 11.0) : vec2(230.0, 44.0); }
+// The way to them along a ray in the gas's world, or -1.
+float thingHit(vec3 ro, vec3 rd, out float m) {
+  m = 0.0;
+  if (uCone < 1.5) return -1.0;
+  ro *= uMetre;
+  vec2 far = reach();
+  float A = dot(rd.xz, rd.xz), Bq = dot(ro.xz, rd.xz), D = Bq * Bq - A * (dot(ro.xz, ro.xz) - far.x * far.x);
+  if (D <= 0.0) return -1.0;
+  float t = max((-Bq - sqrt(D)) / A, 0.0), t1 = (-Bq + sqrt(D)) / A;
+  float y0 = (far.y - ro.y) / rd.y, y1 = -ro.y / rd.y;
+  t = max(t, min(y0, y1)); t1 = min(t1, max(y0, y1));
+  for (int i = 0; i < 100; i++) {
+    if (t > t1) break;
+    float d = things(ro + rd * t, m);
+    if (d < 0.00006 * t) return t / uMetre;
+    t += max(d * 0.9, 0.02);
+  }
+  return -1.0;
+}
+// The sun past the things, 1 in full light.
+float thingShade(vec3 p, vec3 l) {
+  if (uCone < 1.5) return 1.0;
+  p *= uMetre;
+  vec2 far = reach();
+  float t = 0.6, s = 1.0, m;
+  for (int i = 0; i < 26; i++) {
+    vec3 q = p + l * t;
+    if (q.y > far.y || dot(q.xz, q.xz) > far.x * far.x * 1.3) break;
+    float d = things(q, m);
+    s = min(s, d * 14.0 / t);
+    if (s < 0.01) return 0.0;
+    t += clamp(d, 0.5, 12.0);
+  }
+  return clamp(s, 0.0, 1.0);
+}`;
+
 // uFlip draws the view from under the sea, for its reflection.
 const march = head => /* glsl */`${head}${EX_NO_HOST}${EXPLOSION_GLSL}${VIEW}
 uniform float uFlip;
+uniform sampler2D uStillA;
 out vec4 o;
 void main() {
   vec3 dir = rayAt(gl_FragCoord.xy), eye = uCam;
@@ -41,17 +198,40 @@ void main() {
     if (dir.y > -1e-4) { o = vec4(0.0); return; }
     eye += dir * (-uCam.y / dir.y);
     dir.y = -dir.y;
-  } else if (dir.y < -1e-4) tEnd = -uCam.y / dir.y;
+  } else tEnd = textureLod(uStillA, gl_FragCoord.xy / uRes, 0.0).a;
   o = exMarch(eye, dir, tEnd, tHit);
 }`;
 
-const show = head => /* glsl */`${head}
-#define texture2D texture
-${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${OUTPUT}
-uniform sampler2D uExDye, uSmoke, uMirror;
-uniform vec3 uTop, uFoot, uSun, uSunD, uSky, uFireAt, uFire, uFlash;
-uniform float uDim, uSea, uTime, uPhys;
+// One part of the gas alone: what the ray crosses, in false colour.
+const part = head => /* glsl */`${head}${VIEW}
+uniform sampler2D uExDye;
+uniform float uPart;
 out vec4 o;
+void main() {
+  vec3 dir = rayAt(gl_FragCoord.xy), inv = 1.0 / dir, a = (BMIN - uCam) * inv, b = (BMIN + NF * CELL - uCam) * inv;
+  vec3 lo = min(a, b), hi = max(a, b);
+  float t0 = max(max(lo.x, lo.y), max(lo.z, 0.0)), t1 = min(hi.x, min(hi.y, hi.z));
+  vec4 sum = vec4(0.0);
+  float hot = 0.0;
+  if (t1 > t0) for (int i = 0; i < 96; i++) {
+    vec4 s = S(uExDye, (uCam + dir * mix(t0, t1, (float(i) + 0.5) / 96.0) - BMIN) / CELL);
+    sum += s * (t1 - t0) / 96.0 / 900.0;
+    hot = max(hot, s.g);
+  }
+  vec3 c = uPart < 1.5 ? vec3(1.0 - exp(-sum.r)) : uPart < 2.5 ? clamp(vec3(hot * 0.45, hot * 0.3 - 0.5, hot * 0.25 - 1.2), 0.0, 1.0) : vec3(1.0, 0.45, 0.1) * (1.0 - exp(-sum.a)) + vec3(0.2, 0.55, 1.0) * (1.0 - exp(-sum.b));
+  o = vec4(mix(vec3(0.03, 0.032, 0.04), vec3(1.0), c), 1.0);
+}`;
+
+// The still part of the scene, drawn again only when the view, the light or the wreckage changes.
+// a: colour, or the finished sky; the distance. b: the normal; the share of sun past still things. c: what it is (0 sky, 1 plain, 2 cone, 3 thing, 4 sea); two values of its own.
+const scenery = head => /* glsl */`${head}
+#define texture2D texture
+${SKYBAKE_GLSL}${VIEW}${LAND}
+uniform vec3 uTop, uFoot, uSun, uSunD, uSky;
+uniform float uSea, uPhys;
+layout(location = 0) out vec4 a;
+layout(location = 1) out vec4 b;
+layout(location = 2) out vec4 c4;
 // How far light goes through this air before a third is left, in metres: blue goes first.
 const vec3 CLEAR = vec3(118000.0, 86000.0, 55000.0);
 vec3 airAt(vec3 dir) {
@@ -61,19 +241,16 @@ vec3 airAt(vec3 dir) {
   float h = h31(id), d = length(fract(q) - 0.5);
   return c + vec3(0.8, 0.88, 1.0) * step(0.9965, h) * smoothstep(0.32, 0.05, d) * fract(h * 7919.0) * 0.35 * smoothstep(0.02, 0.2, dir.y);
 }
-vec3 skyAt(vec3 dir) {
+// High ice cloud, drawn out by the wind.
+vec3 iceAt(vec3 dir) {
   dir.y = max(dir.y, 0.0005);
   vec3 sky = airAt(normalize(dir));
-  // High ice cloud, drawn out by the wind.
   if (dir.y > 0.02) {
     vec2 w = dir.xz / (dir.y + 0.06);
     float c = vn3(vec3(w.x * 1.1 + w.y * 0.5, w.y * 0.35, 2.0)) * 0.55 + vn3(vec3(w.x * 4.3 + w.y, w.y * 1.1, 5.0)) * 0.3 + vn3(vec3(w.x * 13.0, w.y * 3.0, 8.0)) * 0.15;
     sky += (uSky * 0.75 + uSun * 0.16) * smoothstep(0.5, 0.86, c) * smoothstep(0.02, 0.14, dir.y) * 0.55;
   }
-  float near = max(dot(dir, normalize(uFireAt - uCam)), 0.0);
-  sky += uFire * 0.012 * pow(near, 400.0);
-  // The flash lights the air, most of all round the fire and low down.
-  return sky + uFlash * (0.05 + 0.16 * exp(-max(dir.y, 0.0) * 5.0) + 0.5 * pow(near, 45.0) + 1.2 * pow(near, 700.0));
+  return sky;
 }
 // Fractal noise on the ground.
 float fbm(vec2 p) { return vn3(vec3(p, 0.0)) * 0.5 + vn3(vec3(p * 2.07, 3.0)) * 0.26 + vn3(vec3(p * 4.3, 7.0)) * 0.14 + vn3(vec3(p * 8.9, 11.0)) * 0.1; }
@@ -88,10 +265,102 @@ vec3 hills(vec3 dir, vec3 sky, vec3 air) {
     if (in1 <= 0.0) continue;
     // Gullies run down the slopes and catch the low sun on one side.
     float g = vn3(vec3(x * 5.0 + dir.y * 260.0, dir.y * 420.0, f)) - vn3(vec3(x * 5.0 + 0.35 + dir.y * 260.0, dir.y * 420.0, f));
-    vec3 rock = vec3(0.23, 0.17, 0.13) * (uSky * 1.1 + uSun * clamp(0.32 + g * 1.5, 0.02, 1.0) * 1.6 + uFlash * 0.5);
+    vec3 rock = vec3(0.23, 0.17, 0.13) * (uSky * 1.1 + uSun * clamp(0.32 + g * 1.5, 0.02, 1.0) * 1.6);
     sky = mix(sky, mix(air, rock, exp(-km * 1000.0 / CLEAR)), in1);
   }
   return sky;
+}
+void main() {
+  vec3 dir = rayAt(gl_FragCoord.xy), air = airAt(normalize(vec3(dir.x, 0.004, dir.z)));
+  a = vec4(hills(dir, iceAt(dir), air), 1e6);
+  b = vec4(0.0, 1.0, 0.0, 1.0);
+  c4 = vec4(0.0);
+  float tEnd = 1e6;
+  if (dir.y < -1e-4) {
+    float t = -uCam.y / dir.y;
+    tEnd = t;
+    vec3 p = uCam + dir * t;
+    if (uSea > 0.5) { a = vec4(0.0, 0.0, 0.0, t); c4 = vec4(4.0, 0.0, 0.0, 0.0); }
+    else {
+      // A dry lake bed: washes of pale clay, gravel and low scrub. Detail melts where a pixel covers it.
+      float px = t * uTan * 2.0 / uRes.y / max(-dir.y, 0.02);
+      float wash = fbm(p.xz * 0.00042 + 5.0), mid = fbm(p.xz * 0.0031), fineK = exp(-px * 0.02);
+      vec3 col = mix(vec3(0.4, 0.31, 0.215), vec3(0.56, 0.47, 0.35), smoothstep(0.42, 0.62, wash)) * (0.72 + 0.55 * mid);
+      float e = max(8.0, px * 0.6), h0 = fbm(p.xz * 0.012), hx = fbm((p.xz + vec2(e, 0.0)) * 0.012) - h0, hz = fbm((p.xz + vec2(0.0, e)) * 0.012) - h0;
+      float bush = smoothstep(0.6, 0.72, vn3(vec3(p.xz * 0.06, 1.0))) * smoothstep(0.35, 0.6, mid) * (1.0 - smoothstep(0.45, 0.6, wash));
+      float sr = length(p.xz);
+      a = vec4(col, t);
+      b = vec4(normalize(vec3(-hx * 9.0 / e, 1.0, -hz * 9.0 / e)), uSun.r > 0.0 ? thingShade(p + vec3(0.0, 0.5, 0.0), uSunD) : 1.0);
+      // The scrub's cover, and the way out for the scorch, in streaks.
+      c4 = vec4(1.0, bush * mix(0.35, 0.8, fineK), sr * (0.75 + 0.5 * vn3(vec3(normalize(p.xz + 1e-3) * 7.0, sr * 0.0006))), 0.0);
+    }
+  }
+  float rock = coneHit(uCam, dir);
+  if (rock > 0.0 && rock < tEnd) {
+    tEnd = rock;
+    vec3 p = uCam + dir * rock;
+    float e = max(9.0, rock * uTan * 2.0 / uRes.y), h0 = coneAt(p.xz), r = length(p.xz), lit = 1.0, low = smoothstep(1100.0, 300.0, p.y);
+    vec3 n = normalize(vec3(h0 - coneAt(p.xz + vec2(e, 0.0)), e, h0 - coneAt(p.xz + vec2(0.0, e))));
+    if (uSun.r > 0.0) for (int i = 1; i < 9; i++) { vec3 q = p + uSunD * float(i * i) * 26.0; lit = min(lit, clamp((q.y - coneAt(q.xz)) / (float(i * i) * 3.0) + 0.6, 0.0, 1.0)); }
+    // Bare ash over dark lava, with scrub at the foot.
+    float patchy = vn3(vec3(p.xz * 0.004, 3.0)) * 0.6 + vn3(vec3(p.xz * 0.021, 6.0)) * 0.4;
+    vec3 col = mix(vec3(0.115, 0.1, 0.095), vec3(0.2, 0.165, 0.14), smoothstep(0.35, 0.7, patchy));
+    col = mix(col, vec3(0.085, 0.09, 0.05), low * smoothstep(0.4, 0.65, vn3(vec3(p.xz * 0.013, 8.0))));
+    a = vec4(col, rock);
+    b = vec4(n, lit);
+    // Where fresh lava spills over the rim and down the gullies.
+    c4 = vec4(2.0, smoothstep(0.72, 0.9, 1.0 - abs(vn3(vec3(p.xz / max(r, 1.0) * 6.0, r * 0.0012)) * 2.0 - 1.0)) * smoothstep(620.0, 160.0, r), 0.0, 0.0);
+  }
+  float m, thing = thingHit(uCam, dir, m);
+  if (thing > 0.0 && thing < tEnd) {
+    vec3 p = uCam + dir * thing, q = p * uMetre;
+    float k, e = max(max(0.12, thing * uMetre * 0.00035), thing * uMetre * uTan * 2.0 / uRes.y);
+    vec3 n = normalize(vec3(things(q + vec3(e, 0, 0), k) - things(q - vec3(e, 0, 0), k), things(q + vec3(0, e, 0), k) - things(q - vec3(0, e, 0), k), things(q + vec3(0, 0, e), k) - things(q - vec3(0, 0, e), k)));
+    float worn = vn3(q * vec3(0.7, 0.16, 0.7)) * 0.6 + vn3(q * 2.3) * 0.4;
+    vec3 col = m < 1.5 ? vec3(0.66, 0.65, 0.61) : m < 2.5 ? vec3(0.42, 0.4, 0.37) : m < 3.5 ? vec3(0.34, 0.17, 0.11) : m < 4.5 ? mix(vec3(0.33, 0.265, 0.19), vec3(0.52, 0.45, 0.35), vn3(q * vec3(0.03, 0.42, 0.03))) : m < 5.5 ? vec3(0.16, 0.12, 0.09) : vec3(0.6, 0.4, 0.06);
+    a = vec4(col * (0.72 + 0.5 * worn), thing);
+    b = vec4(n, uSun.r > 0.0 ? thingShade(p + n * max(0.4, thing * uMetre * 0.0005) / uMetre, uSunD) : 1.0);
+    c4 = vec4(3.0, 0.0, 0.0, 0.0);
+  }
+}`;
+
+const PIECES = 34;
+const show = head => /* glsl */`${head}
+#define texture2D texture
+${SKYBAKE_GLSL}${SHOCK_GLSL}${VIEW}${OUTPUT}
+uniform sampler2D uExDye, uSmoke, uMirror, uGlow, uStillA, uStillB, uStillC;
+// Scorched ground: its radius and how dark.
+uniform vec2 uScar;
+uniform vec3 uTop, uFoot, uSun, uSunD, uSky, uFireAt, uFire, uFlash;
+uniform float uDim, uSea, uTime, uPhys, uMetre;
+// Flying pieces in pixels: where each is and was; then its size, its light (0 is bare rock) and how yellow it still is.
+uniform vec4 uPiece[${PIECES}];
+uniform vec4 uPieceK[${PIECES}];
+uniform int uPieces;
+uniform float uFrontal;
+out vec4 o;
+// A cubic read of a small level, so the glow stays round.
+vec4 bsp(float v) { vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v, s = n * n * n; float x = s.x, y = s.y - 4.0 * s.x, z = s.z - 4.0 * s.y + 6.0 * s.x; return vec4(x, y, z, 6.0 - x - y - z) / 6.0; }
+vec3 soft(vec2 uv, float lod) {
+  vec2 ts = vec2(textureSize(uGlow, int(lod))), p = uv * ts - 0.5, f = fract(p);
+  p -= f;
+  vec4 xc = bsp(f.x), yc = bsp(f.y), c = p.xxyy + vec2(-0.5, 1.5).xyxy, w = vec4(xc.xz + xc.yw, yc.xz + yc.yw), o = (c + vec4(xc.yw, yc.yw) / w) / ts.xxyy;
+  float sx = w.x / (w.x + w.y), sy = w.z / (w.z + w.w);
+  return mix(mix(textureLod(uGlow, o.yw, lod).rgb, textureLod(uGlow, o.xw, lod).rgb, sx), mix(textureLod(uGlow, o.yz, lod).rgb, textureLod(uGlow, o.xz, lod).rgb, sx), sy);
+}
+// How far light goes through this air before a third is left, in metres: blue goes first.
+const vec3 CLEAR = vec3(118000.0, 86000.0, 55000.0);
+vec3 airAt(vec3 dir) {
+  if (uPhys > 0.0) return sbAt(dir) * uPhys;
+  // Night: a plain sky with stars.
+  vec3 c = mix(uFoot, uTop, pow(clamp(dir.y * 1.9, 0.0, 1.0), 0.55)), q = dir * 420.0, id = floor(q);
+  float h = h31(id), d = length(fract(q) - 0.5);
+  return c + vec3(0.8, 0.88, 1.0) * step(0.9965, h) * smoothstep(0.32, 0.05, d) * fract(h * 7919.0) * 0.35 * smoothstep(0.02, 0.2, dir.y);
+}
+// The fire's and the flash's light in the air, most of all round the fire and low down.
+vec3 lightInAir(vec3 dir) {
+  float near = max(dot(dir, normalize(uFireAt - uCam)), 0.0);
+  return uFire * 0.012 * pow(near, 400.0) + uFlash * (0.05 + 0.16 * exp(-max(dir.y, 0.0) * 5.0) + 0.5 * pow(near, 45.0) + 1.2 * pow(near, 700.0));
 }
 // The sea's slope: long swell and small waves, each smoothed where a pixel covers it.
 vec2 slope(vec2 p, float t) {
@@ -109,57 +378,67 @@ vec2 slope(vec2 p, float t) {
   }
   return s;
 }
+// The cloud's shadow at a point.
+float under(vec3 p) {
+  if (uSun.r <= 0.0) return 1.0;
+  float sh = 0.0;
+  for (int i = 0; i < 12; i++) { vec3 c = (p + uSunD * (float(i) + 0.6) * 460.0 - BMIN) / CELL; if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, NF))) { vec4 s = S(uExDye, c); sh += s.r + s.b; } }
+  return exp(-sh * 1.3);
+}
 void main() {
   vec3 eyeDir = rayAt(gl_FragCoord.xy), bend;
+  vec2 uv = gl_FragCoord.xy / uRes;
   // The shell bends the view behind it and catches a little light.
   float shell = exShell(uCam, eyeDir, bend);
-  vec3 dir = normalize(eyeDir - bend * 0.012);
-  vec3 level = normalize(vec3(dir.x, 0.004, dir.z)), air = airAt(level) + uFlash * 0.21;
-  vec3 bg = hills(dir, skyAt(dir), air), clay = vec3(0.4, 0.31, 0.215), dust = clay * (uSky * 1.2 + uSun * (0.3 + max(uSunD.y, 0.0)));
-  if (uSea > 0.5) dust = vec3(0.8) * (uSky * 1.2 + uSun * (0.35 + max(uSunD.y, 0.0)));
-  float tEnd = 1e6;
-  vec2 uv = gl_FragCoord.xy / uRes;
-  if (dir.y < -1e-4) {
-    float t = -uCam.y / dir.y;
-    tEnd = t;
-    vec3 p = uCam + dir * t;
-    // The cloud's shadow on the ground.
-    float sh = 0.0;
-    if (uSun.r > 0.0) for (int i = 1; i < 14; i++) { vec3 c = (p + uSunD * float(i) * 420.0 - BMIN) / CELL; if (all(greaterThan(c, vec3(0.0))) && all(lessThan(c, NF))) { vec4 s = S(uExDye, c); sh += s.r + s.b; } }
-    float lit = exp(-sh * 1.2);
-    vec3 L = uFireAt - p;
-    float d2 = dot(L, L);
-    vec3 glow = (uFire * 2.0e6 / (d2 + 1.0e6) + uFlash * 2.4e7 / (d2 + 4.0e6)) * (L.y * inversesqrt(d2) * 0.7 + 0.3);
-    // The air between: blue goes first.
-    vec3 through = exp(-t / CLEAR);
-    if (uSea > 0.5) {
+  ivec2 at = clamp(ivec2(gl_FragCoord.xy - (bend * uBasis).xy * 0.006 / uTan * uRes.y), ivec2(0), ivec2(uRes) - 1);
+  vec4 A = texelFetch(uStillA, at, 0), N = texelFetch(uStillB, at, 0), K = texelFetch(uStillC, at, 0);
+  vec3 dir = eyeDir, air = airAt(normalize(vec3(dir.x, 0.004, dir.z))) + uFlash * 0.21, clay = vec3(0.4, 0.31, 0.215);
+  vec3 dust = uSea > 0.5 ? vec3(0.8) * (uSky * 1.2 + uSun * (0.35 + max(uSunD.y, 0.0))) : clay * (uSky * 1.2 + uSun * (0.3 + max(uSunD.y, 0.0)));
+  float t = A.a, tEnd = t;
+  vec3 bg;
+  if (K.x < 0.5) bg = A.rgb + lightInAir(dir);
+  else {
+    vec3 p = uCam + dir * t, n = N.xyz, L = uFireAt - p, through = exp(-t * uMetre / CLEAR);
+    float d2 = dot(L, L), lit = N.w * under(p), face = dot(n, L * inversesqrt(d2));
+    vec3 fire = uFire * 2.0e6 / (d2 + 1.0e6) + uFlash * 2.4e7 / (d2 + 4.0e6);
+    if (K.x > 3.5) {
       vec2 g = slope(p.xz, t);
-      vec3 n = normalize(vec3(-g.x, 1.0, -g.y)), r = reflect(dir, n);
+      n = normalize(vec3(-g.x, 1.0, -g.y));
+      vec3 r = reflect(dir, n);
       r.y = abs(r.y);
       float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(-dir, n), 0.0, 1.0), 5.0);
       // The waves smear the cloud's reflection up and down.
       vec4 m = vec4(0.0);
       for (int i = 0; i < 5; i++) m += textureLod(uMirror, uv + vec2(g.x * 0.12, g.y * 0.25 - (float(i) - 1.0) * 0.012), 0.0) * 0.2;
-      vec3 sky = skyAt(r) * (1.0 - m.a) + m.rgb;
+      vec3 sky = (airAt(normalize(vec3(r.x, max(r.y, 0.0005), r.z))) + lightInAir(r)) * (1.0 - m.a) + m.rgb;
       // The sun's and the fire's glitter, wide where waves are smaller than a pixel.
       vec3 h = normalize(uSunD - dir), hf = normalize(normalize(L) - dir);
       sky += uSun * lit * 5.0 * pow(max(dot(n, h), 0.0), 260.0) + (uFire * 0.25 + uFlash * 0.8) * pow(max(dot(n, hf), 0.0), 90.0) * 4.0e6 / (d2 + 3.0e6);
-      vec3 deep = vec3(0.012, 0.045, 0.06) * (uSky * 1.6 + uSun * max(uSunD.y, 0.0) * 1.4 * lit + glow * 0.5);
+      vec3 deep = vec3(0.012, 0.045, 0.06) * (uSky * 1.6 + uSun * max(uSunD.y, 0.0) * 1.4 * lit + fire * (L.y * inversesqrt(d2) * 0.35 + 0.15));
       bg = mix(deep, sky, fres);
-      bg = mix(air, bg, through);
-    } else {
-      // A dry lake bed: washes of pale clay, gravel and low scrub. Detail melts where a pixel covers it.
-      float px = t * uTan * 2.0 / uRes.y / max(-dir.y, 0.02);
-      float wash = fbm(p.xz * 0.00042 + 5.0), mid = fbm(p.xz * 0.0031), fineK = exp(-px * 0.02);
-      vec3 col = mix(clay, vec3(0.56, 0.47, 0.35), smoothstep(0.42, 0.62, wash)) * (0.72 + 0.55 * mid);
-      float e = max(8.0, px * 0.6), hx = fbm((p.xz + vec2(e, 0.0)) * 0.012) - fbm(p.xz * 0.012), hz = fbm((p.xz + vec2(0.0, e)) * 0.012) - fbm(p.xz * 0.012);
-      vec3 n = normalize(vec3(-hx * 9.0 / e, 1.0, -hz * 9.0 / e));
-      float bush = smoothstep(0.6, 0.72, vn3(vec3(p.xz * 0.06, 1.0))) * smoothstep(0.35, 0.6, mid) * (1.0 - smoothstep(0.45, 0.6, wash));
-      col = mix(col, vec3(0.085, 0.08, 0.05), bush * mix(0.35, 0.8, fineK));
-      bg = col * (uSky * 1.15 + uSun * max(dot(n, uSunD), 0.0) * 2.0 * lit + glow);
-      bg = mix(air, bg, through);
-    }
+    } else if (K.x < 1.5) {
+      // Burnt and blown clean round the blast.
+      float burnt = uScar.y * smoothstep(uScar.x, uScar.x * 0.25, K.z);
+      vec3 col = mix(A.rgb * (1.0 - 0.72 * burnt), vec3(0.085, 0.08, 0.05), K.y * (1.0 - burnt));
+      bg = col * (uSky * 1.15 + uSun * max(dot(n, uSunD), 0.0) * 2.0 * lit + fire * (L.y * inversesqrt(d2) * 0.7 + 0.3));
+    } else if (K.x < 2.5) {
+      vec3 near = uFire * 0.55e6 / (d2 + 0.16e6) + uFlash * 3.0e6 / (d2 + 1.0e6);
+      float run = K.y > 0.0 ? K.y * smoothstep(0.35, 0.7, vn3(vec3(p.xz * 0.02, uTime * 0.05))) : 0.0;
+      bg = A.rgb * (uSky * (0.5 + 0.6 * n.y) + uSun * max(dot(n, uSunD), 0.0) * 2.0 * lit + near * (max(face, 0.0) * 0.8 + 0.2)) + vec3(1.0, 0.24, 0.035) * run * min(length(uFire) * 0.9, 1.6);
+    } else bg = A.rgb * (uSky * (0.55 + 0.6 * n.y) + uSun * max(dot(n, uSunD), 0.0) * 2.0 * lit + clay * uSun * max(uSunD.y, 0.0) * 0.5 * max(0.4 - n.y, 0.0) + fire * (max(face, 0.0) * 0.9 + 0.1));
+    bg = mix(air, bg, through);
   }
+  // Pieces fly out on their own arcs; the burning ones trail light. The quarry's come at the eye, in front of the dust.
+  vec4 bits = vec4(0.0);
+  for (int i = 0; i < uPieces; i++) {
+    vec4 q = uPiece[i], k = uPieceK[i];
+    vec2 g = gl_FragCoord.xy - q.zw, l = q.xy - q.zw;
+    float w = clamp(dot(g, l) / max(dot(l, l), 1e-3), 0.0, 1.0), d = length(g - l * w);
+    if (d > k.x + 1.5) continue;
+    if (k.y <= 0.0) { float on = smoothstep(k.x + 1.2, k.x * 0.5, d) * 0.94 * (uFrontal > 0.5 ? 1.0 : smoothstep(0.5, 0.95, w + 0.15)); bits = vec4(mix(bits.rgb, vec3(0.2, 0.16, 0.12) * (uSky + uSun * 0.5), on), max(bits.a, on)); }
+    else bits.rgb += mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.66, 0.28), k.z) * smoothstep(k.x + 1.0, k.x * 0.3, d) * (0.25 + 0.75 * w) * k.y;
+  }
+  if (uFrontal < 0.5) bg = bits.rgb + bg * (1.0 - bits.a);
   bg *= 1.0 + 0.09 * shell;
   bg += (air * 0.045 + uFlash * 0.08) * shell;
   vec4 front, back;
@@ -169,13 +448,26 @@ void main() {
   vec2 e = 1.0 / vec2(textureSize(uSmoke, 0));
   vec4 s = texture(uSmoke, uv) * 0.4 + 0.15 * (texture(uSmoke, uv + vec2(e.x, 0.0)) + texture(uSmoke, uv - vec2(e.x, 0.0)) + texture(uSmoke, uv + vec2(0.0, e.y)) + texture(uSmoke, uv - vec2(0.0, e.y)));
   // The cloud stands in the same air.
-  vec3 there = exp(-length(uCam - vec3(0.0, 2000.0, 0.0)) / (CLEAR * 1.3));
+  vec3 there = exp(-length(uCam - vec3(0.0, 2000.0, 0.0)) * uMetre / (CLEAR * 1.3));
   vec3 c = s.rgb * there + air * s.a * (1.0 - there) + bg * (1.0 - s.a);
   c = front.rgb + c * (1.0 - front.a);
+  if (uFrontal > 0.5) c = bits.rgb + c * (1.0 - bits.a);
+  c += soft(uv, 1.0) * 0.04 + soft(uv, 2.0) * 0.05 + soft(uv, 3.0) * 0.055 + soft(uv, 4.0) * 0.06 + soft(uv, 5.0) * vec3(0.07, 0.055, 0.045);
   // The eye closes down for the flash.
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c *= pow(max(lum, 1e-4) / 0.35, 0.16);
   o = vec4(ouFilmAces(c, 0.72 * uDim, gl_FragCoord.xy), 1.0);
+}`;
+
+// The light over white, small, for the glow round the fire. Its mips are the blur.
+const bright = head => /* glsl */`${head}
+uniform sampler2D uSmoke;
+uniform vec2 uRes;
+out vec4 o;
+void main() {
+  vec3 c = texture(uSmoke, gl_FragCoord.xy / uRes).rgb;
+  float l = max(c.r, max(c.g, c.b));
+  o = vec4(min(c, vec3(9.0)) * smoothstep(0.9, 2.4, l), 1.0);
 }`;
 
 /**
@@ -193,19 +485,25 @@ export async function make(canvas, ctx) {
   const view = { uRes: { value: new THREE.Vector2(1, 1) }, uCam: { value: eye }, uBasis: { value: new THREE.Matrix3() }, uTan: { value: Math.tan(HALF) } };
   const V3 = () => ({ value: new THREE.Vector3() });
   const rt = () => new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
-  const smoke = rt(), mirror = rt();
+  const smoke = rt(), mirror = rt(), glow = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const raw = (fragmentShader, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: ex.fluid.vertex, fragmentShader, uniforms, depthTest: false, depthWrite: false });
   const size = new THREE.Vector2(1, 1), mirrorSize = new THREE.Vector2(1, 1), at = { value: size }, flip = { value: 0 }, steps = ex.uniforms.uExSteps;
-  const mMarch = raw(march(ex.head), { ...ex.uniforms, ...view, uRes: at, uFlip: flip });
+  const cone = { value: 0 }, metre = { value: 1 }, wreck = { value: new THREE.Vector4() };
+  // Distances run past a half float, so the still part takes full floats.
+  const ground = new THREE.WebGLRenderTarget(2, 2, { count: 3, type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const mMarch = raw(march(ex.head), { ...ex.uniforms, ...view, uRes: at, uFlip: flip, uStillA: { value: ground.textures[0] } });
   const S = {
-    ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
+    ...view, uExDye: ex.uniforms.uExDye, ...ex.shock, uMetre: metre, uStillA: { value: ground.textures[0] }, uStillB: { value: ground.textures[1] }, uStillC: { value: ground.textures[2] },
+    uPiece: { value: Array.from({ length: PIECES }, () => new THREE.Vector4()) }, uPieceK: { value: Array.from({ length: PIECES }, () => new THREE.Vector4()) }, uPieces: { value: 0 }, uFrontal: { value: 0 }, uSmoke: { value: smoke.texture }, uMirror: { value: mirror.texture }, uGlow: { value: glow.texture }, uScar: { value: new THREE.Vector2() }, uFlash: V3(), uDim: { value: 1 }, uSea: { value: 0 }, uTime: { value: 0 }, uPhys: { value: 0 },
     uTop: V3(), uFoot: V3(), uSun: V3(), uSunD: V3(), uSky: V3(), uFireAt: V3(), uFire: V3(),
   };
   const sky = makeSkyBakeGL(THREE, renderer);
   Object.assign(S, sky.u);
-  const mShow = raw(show(ex.head), S);
+  const mBright = raw(bright(ex.head), { uSmoke: { value: smoke.texture }, uRes: { value: new THREE.Vector2(1, 1) } });
+  const mStill = raw(scenery(ex.head), { ...view, ...sky.u, uCone: cone, uMetre: metre, uWreck: wreck, uTop: S.uTop, uFoot: S.uFoot, uSun: S.uSun, uSunD: S.uSunD, uSky: S.uSky, uSea: S.uSea, uPhys: S.uPhys });
+  const mShow = raw(show(ex.head), S), mPart = raw(part(ex.head), { ...view, uExDye: ex.uniforms.uExDye, uPart: { value: 0 } });
 
-  let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1 }, calm = 1;
+  let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0 }, calm = 1;
   let lit = -1;
   /** Bakes the sky for the picked time of day, and takes the sun's and the sky's light from the same air. */
   const light = () => {
@@ -230,28 +528,81 @@ export async function make(canvas, ctx) {
   const look = () => {
     const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, d = FAR / v.zoom;
     eye.set(Math.sin(y) * Math.cos(p) * d, Math.max(60, 180 + Math.sin(p) * d), Math.cos(y) * Math.cos(p) * d);
+    // A closer view of a small shot keeps the ground in the frame.
+    aim.y = TALL * 0.365 / (PLACE[v.kind] > 1 ? Math.max(1, v.zoom) : 1);
     view.uBasis.value.setFromMatrix4(basis.lookAt(eye, aim, new THREE.Vector3(0, 1, 0)));
+    cone.value = PLACE[v.kind] ?? 0;
+    metre.value = EXPLOSION_KINDS[v.kind].scale;
     S.uSea.value = EXPLOSION_KINDS[v.kind].ground === 'sea' ? 1 : 0;
     if (v.light !== lit) light();
     // Pale clay throws more light back up than the sea does.
     ex.uniforms.uExBounce.value.copy(S.uSun.value).multiplyScalar(Math.max(S.uSunD.value.y, 0) * (S.uSea.value ? 0.1 : 0.5)).addScaledVector(S.uSky.value, S.uSea.value ? 0.12 : 0.3);
     ex.wind.set(-30 * v.wind, -6 * v.wind);
   };
+  let drawn = '';
+  // Each piece has its own arc: the way it goes, its size and how long it glows.
+  const rnd = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const pieces = Array.from({ length: PIECES }, (_, i) => {
+    const a = rnd(i, 1) * 6.2832, up = 0.35 + 0.95 * rnd(i, 2), speed = 330 + 620 * rnd(i, 3);
+    return { go: new THREE.Vector3(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)).multiplyScalar(speed), size: 0.9 + 1.1 * rnd(i, 4), pick: rnd(i, 5), fade: 0.35 + 0.8 * rnd(i, 6) };
+  });
+  const pt = new THREE.Vector3(), foot = new THREE.Vector3(), flip3 = new THREE.Matrix3();
+  /** Puts the flying pieces on the screen. */
+  const fly = () => {
+    const [push = 0, drop = 0, from = 0, hot = 0] = BITS[v.kind] ?? [], t = ex.age - from, k = push * (0.7 + 0.5 * v.power);
+    let n = 0;
+    if (push && t > 0 && t < 11) {
+      foot.set(0, v.kind === 'eruption' ? CONE : v.kind === 'quarry' ? 330 : 150, v.kind === 'quarry' ? -280 : 0);
+      flip3.copy(view.uBasis.value).transpose();
+      const { x: w, y: h } = view.uRes.value;
+      const row = v.kind === 'quarry';
+      const where = (go, u, along) => {
+        pt.copy(go).multiplyScalar(k * u * Math.exp(-u * 0.12));
+        // Rock comes off the whole face, forward and not far up.
+        if (row) { pt.set(pt.x * 0.35 + along * 1000, pt.y * 0.8, Math.abs(pt.z) * 0.9); }
+        pt.add(foot);
+        pt.y -= drop * u * u;
+        const land = v.kind === 'eruption' ? CONE * Math.max(0, 1 - Math.hypot(pt.x, pt.z) / FOOT) ** 1.75 : 0, down = pt.y < land;
+        pt.sub(eye).applyMatrix3(flip3);
+        return [(pt.x / -pt.z / view.uTan.value * h + w) / 2, (pt.y / -pt.z / view.uTan.value * h + h) / 2, down];
+      };
+      for (const p of pieces) {
+        // In the quarry a piece leaves when its own hole fires.
+        const along = p.fade / 0.4 - 1.875, u = row ? t - (along + 1) * 1.35 : t;
+        if (u <= 0) continue;
+        const [x, y, down] = where(p.go, u, along);
+        if (down) continue;
+        const [x0, y0] = where(p.go, Math.max(u - (row ? 0.05 : 0.16), 0), along);
+        S.uPiece.value[n].set(x, y, x0, y0);
+        S.uPieceK.value[n].set(p.size * (row ? 1.6 : 1) * h / 900, p.pick > hot ? 0 : Math.exp(-t * p.fade) * 3.2, Math.exp(-t * 1.2), 0);
+        n++;
+      }
+    }
+    S.uPieces.value = n; S.uFrontal.value = v.kind === 'quarry' ? 1 : 0;
+  };
   const draw = () => {
+    if (v.show > 0) { mPart.uniforms.uPart.value = v.show; ex.fluid.pass(mPart, null); return; }
     const { at: fire, heat, flash } = ex.light;
     S.uFireAt.value.set(fire[0], Math.max(fire[1], 60), fire[2]);
     S.uFire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
     S.uFlash.value.set(1, 0.84, 0.62).multiplyScalar(flash * 5 * calm);
+    fly();
+    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age - (v.kind === 'eruption' ? 0 : blastAt(v.kind, 0, 0.5).start));
+    S.uScar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, age / 0.6));
+    wreck.value.set(breaks ? Math.min(700, Math.round(ex.shock.uExFront.value.w * metre.value / 3) * 3) * (age > 0 && ex.shock.uExFrontK.value.x > 0 || age > 3 ? 1 : 0) : 0, breaks * (0.7 + 0.45 * v.power), v.kind === 'quarry' ? Math.round(Math.min(120, -55 + age * 32)) : 0, v.kind === 'quarry' ? Math.round(Math.min(1, Math.max(0, (age - 0.6) / 4)) * 60) / 60 : 0);
     S.uDim.value = 1 / (1 + 1.6 * flash * calm);
+    const now = [...wreck.value, ...eye, v.yaw, v.zoom, v.light, v.kind, ...view.uRes.value].join();
+    if (now !== drawn) { drawn = now; ex.fluid.pass(mStill, ground); }
     at.value = size; flip.value = 0; steps.value = G.steps;
     ex.fluid.pass(mMarch, smoke);
     if (S.uSea.value) {
       at.value = mirrorSize; flip.value = 1; steps.value = 40;
       ex.fluid.pass(mMarch, mirror);
     }
+    ex.fluid.pass(mBright, glow);
     ex.fluid.pass(mShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power }); };
+  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, at: [0, v.kind === 'eruption' ? CONE - 190 : 0, 0] }); };
   const step = dt => { if (ex.age < 0 || ex.age > AGAIN[v.kind]) fire(); S.uTime.value += dt; ex.tick(dt); };
   // ?dev hands the gas to a test script.
   if (new URLSearchParams(location.search).has('dev')) globalThis.__explosion = { ex, step, draw, marches: [mMarch, mShow] };
@@ -261,18 +612,34 @@ export async function make(canvas, ctx) {
     smoke.setSize(size.x, size.y);
   };
   const D = detail({ steps: 3, settle: 2, onChange: () => sizes() });
-  let raf = 0, playing = false, shown = false, last = 0;
+  let raf = 0, playing = false, shown = false, last = 0, target = 0, told = 0, frames = 0;
+  /** Tells the panel the shot's age, the shock front and the frame rate, twice a second. */
+  const tell = now => {
+    frames++;
+    if (now - told < 500) return;
+    ctx.read?.({ age: ex.age, front: ex.shock.uExFrontK.value.x > 0.002 ? ex.shock.uExFront.value.w * EXPLOSION_KINDS[v.kind].scale : 0, fps: Math.min(999, Math.round(frames * 1000 / (now - told))) });
+    told = now; frames = 0;
+  };
   const run = now => {
     raf = 0;
-    if (!playing || !shown || document.hidden) return;
+    if (!(playing || target > 0) || !shown || document.hidden) return;
+    // A jump runs the gas fast, in coarse steps, until the picked moment.
+    if (target > 0) {
+      for (let i = 0; i < 6 && ex.age < target; i++) ex.step(Math.min(1 / 15, Math.max(0.01, target - ex.age)));
+      if (ex.age >= target) target = 0;
+      draw(); tell(now);
+      last = now;
+      raf = requestAnimationFrame(run);
+      return;
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (dt > 0) step(dt * v.rate);
     draw();
-    D.frame(dt);
+    D.frame(dt); tell(now);
     raf = requestAnimationFrame(run);
   };
-  const kick = () => { if (!raf && playing && shown && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(run); } };
+  const kick = () => { if (!raf && (playing || target > 0) && shown && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(run); } };
   document.addEventListener('visibilitychange', kick);
   let held = false;
   canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
@@ -297,7 +664,9 @@ export async function make(canvas, ctx) {
       renderer.getDrawingBufferSize(view.uRes.value);
       mirrorSize.copy(view.uRes.value).multiplyScalar(0.25).ceil();
       sizes();
-      mirror.setSize(mirrorSize.x, mirrorSize.y);
+      mirror.setSize(mirrorSize.x, mirrorSize.y); ground.setSize(view.uRes.value.x, view.uRes.value.y); drawn = '';
+      const g = mBright.uniforms.uRes.value.copy(view.uRes.value).multiplyScalar(0.25).ceil();
+      glow.setSize(g.x, g.y);
       if (shown) draw();
     },
     set(next) {
@@ -305,19 +674,23 @@ export async function make(canvas, ctx) {
       v = { ...v, ...next };
       ex.set(v);
       look();
-      if (v.kind !== was.kind || v.power !== was.power) fire();
+      if (v.kind !== was.kind || v.power !== was.power) { target = 0; fire(); }
+      if (v.goes !== was.goes) { fire(); target = v.go; kick(); }
       if (shown && !playing) draw();
     },
     show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     /** Runs n steps with no frames between, then draws one: a still for reduced motion. */
     warm(n) { for (let i = 0; i < Math.max(n, 900); i++) { if (ex.age < 0) fire(); ex.step(STEP); } draw(); },
+    /** One step on, while paused. */
+    step() { step(STEP); draw(); told = 0; tell(performance.now()); },
     /** Sets the shot off again. */
-    clear() { fire(); draw(); },
+    again() { target = 0; fire(); draw(); },
+    clear() { this.again(); },
     dispose() {
       document.removeEventListener('visibilitychange', kick);
       still.removeEventListener('change', ease);
-      ex.dispose(); smoke.dispose(); mirror.dispose(); mMarch.dispose(); mShow.dispose(); renderer.dispose();
+      ex.dispose(); smoke.dispose(); mirror.dispose(); glow.dispose(); ground.dispose(); mStill.dispose(); mBright.dispose(); mMarch.dispose(); mShow.dispose(); mPart.dispose(); sky.dispose(); renderer.dispose();
     },
   };
 }

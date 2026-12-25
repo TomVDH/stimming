@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Five blasts</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../../shared/stim.css">
+<link rel="stylesheet" href="../../shared/signal.css">
+<style>
+/* Five nuclear blasts, one at a time on one canvas (stimming-i4o3). */
+html, body { height: 100%; }
+body { margin: 0; background: #000; overflow: hidden; }
+#stage { position: fixed; inset: 0; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#view:active { cursor: grabbing; }
+/* The controls stand at the top, in Signal Stim's own parts. */
+#ui.sg-ui { border-radius: 0; --acc-fill: linear-gradient(var(--fg), var(--fg)); --acc-on: var(--ink); --acc-img: linear-gradient(var(--fg), var(--fg)); --acc-ink: var(--fg); }
+#bar { position: absolute; left: 0; right: 0; top: 10px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; padding: 0 12px; }
+#bar > * { display: inline-flex; align-items: center; }
+#name { min-width: 30ch; justify-content: center; text-align: center; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; }
+#clock { min-width: 8ch; -webkit-text-stroke: var(--edge) var(--ink); paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+#none { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+#none[hidden] { display: none; }
+/* A test sheet of stills, only with #dev. */
+#sheet { position: fixed; inset: 0; z-index: 20; display: grid; gap: 2px; background: #000; overflow: auto; }
+#sheet figure { margin: 0; position: relative; }
+#sheet img { display: block; width: 100%; }
+#sheet figcaption { position: absolute; left: 4px; top: 3px; font: 700 11px/1 var(--slab); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="A nuclear blast"></canvas>
+  <div id="none" hidden>This page needs WebGL2</div>
+  <div id="ui" class="sg-ui">
+    <div id="bar" role="toolbar" aria-label="Blast controls">
+      <span>
+        <button class="sg-btn" type="button" id="prev" aria-label="Previous blast"><span>&lsaquo;</span></button>
+        <output id="name" aria-live="polite"></output>
+        <button class="sg-btn" type="button" id="next" aria-label="Next blast"><span>&rsaquo;</span></button>
+      </span>
+      <button class="sg-btn" type="button" id="replay"><span>Replay</span></button>
+      <button class="sg-btn" type="button" id="pause" aria-pressed="false"><span>Pause</span></button>
+      <span class="sg-seg" role="group" aria-label="Speed" id="speed"></span>
+      <output id="clock"></output>
+    </div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

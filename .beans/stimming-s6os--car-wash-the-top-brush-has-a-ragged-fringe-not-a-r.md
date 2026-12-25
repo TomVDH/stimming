@@ -1,12 +1,13 @@
 ---
 # stimming-s6os
 title: 'Car wash: the top brush has a ragged fringe, not a ruler-straight lower edge'
-status: in-progress
+status: completed
 type: bug
+priority: normal
 tags:
     - visible
 created_at: 2026-12-24T20:18:28Z
-updated_at: 2026-12-24T20:18:28Z
+updated_at: 2026-12-24T20:19:13Z
 parent: stimming-pgku
 ---
 
@@ -22,5 +23,9 @@ Note: `PASS_M` is the pass that was near the FXC limits (see the pass comments).
 
 - [x] Tom picks it
 - [x] The change, alone
-- [ ] A look in motion; Tom's verdict
+- [x] A look in motion; Tom's verdict: keep (2026-12-24)
 - [x] Toy doc: no line changes
+
+## Summary of Changes
+
+Eight shells in `topBrush()`, five through the fringe. Tom kept it on 2026-12-24.

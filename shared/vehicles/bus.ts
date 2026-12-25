@@ -2,7 +2,7 @@
 // x runs along the bus, y is height over the road, the doors are at +z. The front has x 0 between its axles.
 import { CylinderGeometry, Path, Shape, TorusGeometry, Vector3 } from 'three';
 import { bellows, clear, fans, hull, pod, steps } from './hull.js';
-import { box, finish, flat, pane, part, patch, push, round } from './kit.js';
+import { box, finish, flat, onRoad, pane, part, patch, push, round } from './kit.js';
 import { BUS, LONG } from './sizes.js';
 
 const P = {
@@ -111,10 +111,12 @@ function side(n: number, x0: number, x1: number, axles: number[], doors: number[
 
 function wheel(x: number, n: number, twin: boolean) {
   const turn = (r: number, w: number, z: number, f: typeof P.tyre) => part(new CylinderGeometry(r, r, w, 32).rotateX(Math.PI / 2).translate(x, WHEEL, n * z), f);
-  turn(WHEEL, twin ? 0.58 : 0.28, twin ? 0.925 : 1.075, P.tyre);
-  turn(0.3, 0.29, 1.077, P.rim);
-  turn(0.21, 0.294, 1.077, P.hub);
-  turn(0.11, 0.33, 1.077, P.rim);
+  onRoad(() => {
+    turn(WHEEL, twin ? 0.58 : 0.28, twin ? 0.925 : 1.075, P.tyre);
+    turn(0.3, 0.29, 1.077, P.rim);
+    turn(0.21, 0.294, 1.077, P.hub);
+    turn(0.11, 0.33, 1.077, P.rim);
+  });
   // The arch over the wheel, and the wall behind it.
   const arch = new Shape();
   arch.absarc(0, 0, ARCH + 0.03, 0, Math.PI, false);

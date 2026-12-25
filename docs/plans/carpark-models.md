@@ -1,6 +1,6 @@
 # Robot car park: 15 models and two entrances
 
-Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower, the Balance barge, the Paternoster, the Carousel, Under the library, the Robot valet field and the Autostacker are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
+Status: the tower with two entrances, the Sunk shaft, the Glass silo, the Screw tower, the Balance barge, the Paternoster, the Carousel, Under the library, the Robot valet field, the Autostacker, the Pencil towers and the Sky garage are built · Bean: `stimming-p0rg` · Toy: `docs/toys/carpark.md`
 
 Tom, 2026-12-23: "two entrances beside one another", "a new layer of realsitic cmplexity", "up to ... 15 different robo car park models -- lets do our research, emulate some that exist and are in active use, maybe some htath ave fallen into disues".
 
@@ -102,7 +102,7 @@ A change of car takes 27 s at a door, and the turntable makes it slow: the car s
 
 | Way | How | Fits |
 |---|---|---|
-| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Paternoster (built), Carousel (built), Under the library (built), Robot valet field (built), Autostacker (built), Barge |
+| **Drive through** | Cars drive in on one side and out on the other, always nose first. No turntable. Each row gets a door, so four come in and four go out together | Tower (built), Paternoster (built), Carousel (built), Under the library (built), Robot valet field (built), Autostacker (built), Pencil towers (built), Sky garage (built), Barge |
 | **Cabins in a row** | Several cars park side by side in glass cabins on the street, and the drivers leave. The machine takes the cars later | Shaft |
 | **The machine turns the car** | The lift or the tower turns anyway, so it puts each car down with its nose to the street | Silo, Screw |
 
@@ -122,6 +122,8 @@ The drive-through as built: each row has a way out at the left end and a way in 
 | Built | 9 Under the library | The most like a small city. Three levels, 130 cars, eight robots and three lifts; the ways are planned in time, so no robot meets another. About 215 cars an hour at full work |
 | Built | 11 Robot valet field | The only one in the open air, and the only one with no pallets. 84 places and six pairs of robots; the cars in front must move first. About 150 cars an hour in Slow TV |
 | Built | 13 Autostacker | The only one that breaks: belts jam, and you free the car. Half of the real building: eight floors, four lifts and 96 bays. A [council booklet of 1961](https://greenwichindustrialhistory.blogspot.com/2015/03/st-marys-flats-and-er-autostacker.html) gives eight floors of 32 cars and four lifts. About 135 cars an hour in Slow TV |
+| Built | 3 Pencil towers | The smallest plot, and the fastest fetch. Three towers with 62 pallets; one lift trip puts a car away and brings the next one. One maker's [catalogue](https://www.mhi.com/jp/products/transport/images/pdf/catalog_general_2023.pdf) lists 100, 90 and 60 m a minute by the weight of the car, and a type that cars drive through. About 165 cars an hour in Slow TV |
+| Built | 4 Sky garage | The only one with people. 22 flats, each with its car behind glass; the car and its owner go down in two lifts, and the car waits for its owner. About 85 cars an hour in Slow TV |
 
 Next four: 6, 9, 11, 13. Last five: 3, 4, 10, 12, 15.
 
@@ -171,5 +173,7 @@ The page loads one model at a time, so the size and the frame time stay close to
 10. Under the library. Done; Tom's verdict is open.
 11. Robot valet field. Done; Tom's verdict is open.
 12. Autostacker. Done; Tom's verdict is open.
+13. Pencil towers. Done; Tom's verdict is open.
+14. Sky garage. Done; Tom's verdict is open.
 
 GI, full PBR and the two rare cameras (`docs/plans/carpark.md`) stay open.

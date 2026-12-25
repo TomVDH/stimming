@@ -20,12 +20,15 @@ const BLASTS = Object.keys(EXPLOSION_KINDS).filter(k => k !== 'eruption');
 
 test('each blast flashes once, cools and ends', () => {
   for (const kind of BLASTS) {
-    let last = blastAt(kind, 0, 0.7);
+    const full = Object.keys(blastAt('desert', 0, 0.7)).sort();
+    assert.deepEqual(Object.keys(blastAt(kind, 1, 0.7)).sort(), full, `${kind}: a frame with a part missing`);
+    let last = blastAt(kind, 0, 0.7), rises = last.flash > 0 ? 1 : 0;
     for (let t = 0.1; t < 120; t += 0.1) {
       const b = blastAt(kind, t, 0.7);
-      assert.ok(b.flash < last.flash && b.heat < last.heat && b.rise >= last.rise, `${kind} at ${t}`);
+      if (b.flash > last.flash) { rises++; assert.ok(t >= b.start && last.flash === 0, `${kind}: a second flash at ${t}`); }
       last = b;
     }
+    assert.equal(rises, 1, kind);
     assert.ok(last.flash < 1e-6 && last.heat < 1e-3, kind);
     assert.equal(last.on + last.dust + last.push + last.tube[2] + last.tube[3] + last.dome[2], 0, kind);
     assert.equal(last.jet, null, kind);

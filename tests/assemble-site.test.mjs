@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assembleSite, HELD_TOYS, planSite, PUBLIC_NESTED_HTML } from '../tools/assemble-site.mjs';
+import { assembleSite, LOCAL_ONLY, planSite, PUBLIC_NESTED_HTML } from '../tools/assemble-site.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -96,8 +96,11 @@ test('real manifest includes every existing toy and only public top-level folder
   const files = new Set(entries.map((entry) => entry.relativePath));
   const toys = JSON.parse(readFileSync(join(root, 'toys.json'), 'utf8'));
   const existing = new Set();
-  for (const id of HELD_TOYS) assert.ok(![...files].some((path) => path.startsWith(`${id}/`)), `${id} stays off the site`);
-  for (const id of Object.keys(toys).filter((id) => !HELD_TOYS.includes(id))) {
+  for (const id of Object.keys(toys)) {
+    if (LOCAL_ONLY.has(id)) {
+      assert.ok(![...files].some((path) => path.startsWith(`${id}/`)), `${id} stays off the site`);
+      continue;
+    }
     if (existsSync(join(root, id, 'index.html'))) {
       existing.add(id);
       assert.ok(files.has(`${id}/index.html`), `${id} root page`);

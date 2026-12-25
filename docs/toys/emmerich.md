@@ -22,7 +22,7 @@ The land, the water, the houses and the cows all react.
 ## Rules
 
 - All three seas stay until Tom picks one (Tom, 2026-12-24).
-- The toy stays off the public site: `HELD_TOYS` in `tools/assemble-site.mjs`.
+- The toy stays off the public site: `LOCAL_ONLY` in `tools/assemble-site.mjs`.
 - No model, texture or recording from Havoc comes in: some have no cleared licence, and this repo is public.
 - `src/sim/` and `src/geom/` stay pure: no three.js, no clock, no random. `tests/emmerich-sim-purity.test.mjs` checks it.
 - `src/sim/objects.ts` is the one table of objects.
@@ -139,4 +139,4 @@ None.
 | | |
 |---|---|
 | Bean | `stimming-emmr` |
-| Before | The Toy in the private Havoc repo |
+| Before | The Toy in the private Havoc repo; an untyped copy of the same source stood on `main` first (`stimming-7y05`) |

@@ -267,6 +267,30 @@ function buildWorld() {
   }
 }
 
+// The deck number is flat triangles on the bow, in ship metres.
+const DECK_NO = { x0: 118, x1: 142, z0: -13, z1: 12, y0: 1.24, y1: 1.3 };
+
+// The ship carries no number: this drops the painted one from the deck.
+function dropDeckNumber(ship: THREE.Object3D) {
+  ship.updateWorldMatrix(true, true);
+  const mesh = ship.getObjectByName('Object_11') as THREE.Mesh | undefined;
+  const index = mesh?.geometry.index;
+  if (!mesh || !index) return;
+  const pos = mesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const d = DECK_NO;
+  const inside = (i: number) => {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    return v.x > d.x0 && v.x < d.x1 && v.z > d.z0 && v.z < d.z1 && v.y > d.y0 && v.y < d.y1;
+  };
+  const keep: number[] = [];
+  for (let t = 0; t < index.count; t += 3) {
+    const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
+    if (!(inside(a) && inside(b) && inside(c))) keep.push(a, b, c);
+  }
+  mesh.geometry.setIndex(keep);
+}
+
 async function setup() {
   if (!navigator.gpu) throw new Error('no WebGPU');
   renderer = new THREE.WebGPURenderer({ antialias: false });
@@ -294,6 +318,7 @@ async function setup() {
   ship.scale.setScalar(MODEL_K);
   ship.position.y = -MODEL_DECK * MODEL_K;
   scene.add(ship);
+  dropDeckNumber(ship);
 
   // Two drawn plumes, the first exhaust from Jet hover.
   P = makePlumes(2);

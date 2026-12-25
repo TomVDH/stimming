@@ -53,7 +53,7 @@ test('lab, off, dev and run point at things the card has', () => {
     const keys = new Set([...c.knobs.map(k => k[0]), ...(c.picks ?? []).map(p => p.key), ...(c.calls ? ['call'] : [])]);
     for (const k of [...(c.lab ?? []), ...(c.devKeys ?? []), ...Object.keys(c.off === true ? {} : c.off ?? {})]) assert.ok(keys.has(k), `${id}: ${k} is no knob`);
     for (const m of [c.dev ?? []].flat()) assert.ok(DEV_ROWS[m], `${id}.dev: ${m} is no group of DEV_ROWS`);
-    for (const r of c.run ?? []) assert.ok(['play', 'step', 'clear', 'gust'].includes(r), `${id}.run: ${r}`);
+    for (const r of c.run ?? []) assert.ok(['play', 'step', 'clear', 'gust', 'again', 'copy'].includes(r), `${id}.run: ${r}`);
   }
 });
 

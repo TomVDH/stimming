@@ -59,6 +59,18 @@ test('the door leaves stand where the sizes put the doors', () => {
   for (const d of BUS.doors.bus) assert.ok(bus.some(x => Math.abs(BUS.front - d - x) < 0.1), `bus: no leaf at ${d}`);
 });
 
+test('a bus leans on its springs, and its wheels stay on the road', () => {
+  for (const { family, bodies } of Object.values(VEHICLES)) for (const { body } of bodies) {
+    const { V, meshes } = world(), b = V.body(body, 2), { aLeaf, aSway, position } = meshes[0].geometry.attributes;
+    let low = 0;
+    for (let i = 0; i < aLeaf.count; i++) if (aLeaf.getZ(i) < 0) { low++; assert.ok(position.getY(i) < 1, `${body}: a wheel point at ${position.getY(i)}`); }
+    assert.equal(low > 0, family === 'bus', body);
+    b.set(new Matrix4(), { sway: { y: 0.01, pitch: 0.02, roll: 0.03 } });
+    b.set(new Matrix4());
+    [0.01, 0.02, 0.03, 0, 0, 0].forEach((v, i) => near(aSway.array[i], v, 1e-6, body));
+  }
+});
+
 test('a pantograph touches its wire, and a toy can pass its own height', () => {
   for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['doubleMid', TRAINS.double.wire]]) {
     for (const own of [undefined, wire + 0.3]) {

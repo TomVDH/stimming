@@ -38,8 +38,6 @@ export type ExplosionOptions = {
 
 /** The fire's own light, before its strength. */
 const FIRE: V3 = [1, 0.33, 0.07];
-/** A nuclear flash is white before it is orange. */
-const WHITE: V3 = [1, 0.84, 0.62];
 const FAR = 1e9;
 
 /** The host hooks for a host that needs none. */
@@ -51,7 +49,7 @@ float exMask(vec3 p) { return 1.0; }
 /** The march. It needs the gas head, exLight() (more light at a point) and exMask() (0 hides the smoke). */
 export const EXPLOSION_GLSL = /* glsl */`${SMOKE}
 precision highp sampler3D;
-uniform sampler2D uExDye, uExOffA, uExOffB;
+uniform sampler2D uExDye, uExOffA, uExOffB, uExFull;
 uniform sampler3D uExVol;
 // Lobe size in cells, depth, fine detail; then the weights of the two noise sets.
 uniform vec3 uExBil;
@@ -64,7 +62,7 @@ uniform vec4 uExK;
 // Cells in one unit, and the march's steps through the box.
 uniform float uExUnit, uExSteps;
 // Brown gas in the hot smoke, the ground's light from below, and a third size of lobe.
-uniform float uExNitro, uExMicro, uExFloor;
+uniform float uExNitro, uExMicro, uExFloor, uExTongue;
 uniform vec3 uExBounce;
 // The smoke's colour, dust's, and steam's.
 uniform vec3 uExTint, uExDust, uExSteam, uExRampS, uExRampM, uExRampE;
@@ -80,8 +78,9 @@ vec3 exRamp(float t) {
 }
 // Round lobes that ride the gas, 0 in a crease and 1 on a crown.
 // Two noise sets take turns: one swells while the other sinks.
-float exLobes(vec3 c, bool fine) {
-  vec3 a = (c + S(uExOffA, c).xyz) / uExBil.x, b = (c + S(uExOffB, c).xyz) / uExBil.x + 0.37;
+// oa and ob are the gas's drift at the point; close neighbours share them.
+float exLobes(vec3 c, vec3 oa, vec3 ob, bool fine) {
+  vec3 a = (c + oa) / uExBil.x, b = (c + ob) / uExBil.x + 0.37;
   float n = max(texture(uExVol, a).b - (1.0 - uExBilW.x) * 0.7, texture(uExVol, b).b - (1.0 - uExBilW.y) * 0.7);
   if (fine) n += uExBil.z * ((uExBilW.x > uExBilW.y ? texture(uExVol, a * 3.7).g : texture(uExVol, b * 3.7).g) - 0.5);
   if (fine && uExMicro > 0.0) n += uExMicro * ((uExBilW.x > uExBilW.y ? texture(uExVol, a * 9.1).g : texture(uExVol, b * 9.1).g) - 0.5);
@@ -89,12 +88,22 @@ float exLobes(vec3 c, bool fine) {
 }
 // Smoke and steam at a cell: how much, then the share that is steam.
 vec2 exBody(vec4 s) { float a = s.r + s.b; return vec2(a, s.b / max(a, 1e-4)); }
+// Tongues of fire that ride the gas: 0 is a dark gap full of soot, 1 is the bright heart.
+float exTongues(vec3 c, vec3 oa, vec3 ob) {
+  vec3 a = (c + oa) / uExBil.x, b = (c + ob) / uExBil.x + 0.37;
+  vec2 w = uExBilW / (uExBilW.x + uExBilW.y);
+  float fa = texture(uExVol, a * 1.7).r, fb = texture(uExVol, b * 1.7).r;
+  vec2 g = vec2(texture(uExVol, a * 4.6 + fa * 0.2).g, texture(uExVol, b * 4.6 + fb * 0.2).g), h = vec2(texture(uExVol, a * 11.0 + g.x * 0.12).g, texture(uExVol, b * 11.0 + g.y * 0.12).g);
+  // Bright sheets stand where the noise folds.
+  vec2 f = 0.45 + (vec2(fa, fb) - 0.74) * 2.6 + (0.82 - abs(g * 2.0 - 1.0) - 0.62) * 1.5 + (0.2 - abs(h * 2.0 - 1.0)) * 0.7;
+  return clamp(dot(f, w), 0.0, 1.0);
+}
 // The depth inside the billowed smoke: over 0 is smoke. Steam has soft, shallow lobes.
 // Thin smoke that fades has shallow creases, so it does not break into balls.
 float exBulge(vec2 b, float n) { return b.x / (b.x + 0.22) - uExBil.y * (1.0 - n) * (1.0 - 0.7 * uExK.w * smoothstep(0.28, 0.02, b.x)) * (1.0 - 0.9 * b.y); }
 float exThick(vec3 c) { vec4 s = S(uExDye, c); return s.r + s.b; }
 // How open a point is toward a light one lobe away.
-float exOpen(vec3 c) { return 1.0 - smoothstep(-0.25, 0.4, exBulge(exBody(S(uExDye, c)), exLobes(c, false))); }
+float exOpen(vec3 c, vec3 oa, vec3 ob) { return 1.0 - smoothstep(-0.25, 0.4, exBulge(exBody(S(uExDye, c)), exLobes(c, oa, ob, false))); }
 // The light along the ray, cover in alpha; tHit is the first smoke.
 vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
   tHit = -1.0;
@@ -106,45 +115,59 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
   float ds = (t1 - t0) / uExSteps, st = ds * 0.5, sc = st / (CELL * uExUnit);
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   float tr = 1.0, t = t0 + j * ds;
-  bool inside = false, sun = dot(uExSun, vec3(1.0)) > 0.0;
-  vec3 col = vec3(0.0);
+  bool inside = false, sun = dot(uExSun, vec3(1.0)) > 0.0, fire = dot(uExGlow, vec3(1.0)) > 0.004;
+  vec3 col = vec3(0.0), Li = vec3(0.0);
+  ivec3 blocks = (ivec3(NX, NY, NZ) + 7) / 8;
+  int lit = -9;
   for (int i = 0; i < N; i++) {
     if (tr < 0.01 || t > t1) break;
     vec3 p = ro + rd * t, c = (p - BMIN) / CELL;
+    // An empty block of cells is crossed in one step.
+    ivec3 bl = clamp(ivec3(floor(c / 8.0)), ivec3(0), blocks - 1);
+    if (texelFetch(uExFull, ivec2(bl.y * blocks.x + bl.x, bl.z), 0).r < 1.0) {
+      vec3 out3 = ((vec3(bl) + step(vec3(0.0), rd)) * 8.0 - c) * CELL * inv;
+      t += max(min(out3.x, min(out3.y, out3.z)), 0.0) + (0.05 + 0.95 * j) * st;
+      inside = false;
+      continue;
+    }
     vec4 s = S(uExDye, c);
     vec2 bd = exBody(s);
     float body = min(bd.x, 3.0);
     if (body < 0.004 && s.g < 0.02) { t += ds; inside = false; continue; }
-    float n = exLobes(c, true), f = exBulge(vec2(body, bd.y), n);
+    vec3 oa = S(uExOffA, c).xyz, ob = S(uExOffB, c).xyz;
+    float n = exLobes(c, oa, ob, true), f = exBulge(vec2(body, bd.y), n);
     if (f > 0.0 && !inside) {
       // On entry, bisect back to the surface, so each lobe has a crisp edge.
       float a0 = max(t - st, t0), b0 = t;
       for (int k = 0; k < 3; k++) {
         float m = 0.5 * (a0 + b0);
         vec3 cm = (ro + rd * m - BMIN) / CELL;
-        if (exBulge(exBody(S(uExDye, cm)), exLobes(cm, true)) > 0.0) b0 = m; else a0 = m;
+        if (exBulge(exBody(S(uExDye, cm)), exLobes(cm, oa, ob, true)) > 0.0) b0 = m; else a0 = m;
       }
       t = b0; p = ro + rd * t; c = (p - BMIN) / CELL;
       s = S(uExDye, c); bd = exBody(s); body = min(bd.x, 3.0);
-      n = exLobes(c, true); f = exBulge(vec2(body, bd.y), n);
+      n = exLobes(c, oa, ob, true); f = exBulge(vec2(body, bd.y), n);
     }
     inside = f > 0.0;
     float den = smoothstep(0.0, 0.14, f) * (0.6 + body) * 1.6 * exMask(p) * mix(1.0, smoothstep(0.0, 0.4, body), uExK.w);
     // Only the hottest gas glows; the smoke round it takes light.
     float ht = clamp((s.g - uExK.z) * 0.3, 0.0, 1.0);
     if (den < 0.002 && ht <= 0.0) { t += st; continue; }
+    // The light changes little from step to step, so every second step takes it again.
+    if (i - lit > 1) {
+    lit = i;
     // Fire's smoke: three shadow taps toward the fire.
     vec3 Lv = uExAt - p;
     float dl = length(Lv);
     vec3 L = Lv / dl;
     vec3 Lu = L * uExUnit;
-    float sh = exThick(c + Lu * 1.2857) * 0.5 + exThick(c + Lu * 3.1429) * 0.7 + exThick(c + Lu * 6.4286) * 1.2;
+    float sh = fire ? exThick(c + Lu * 1.2857) * 0.5 + exThick(c + Lu * 3.1429) * 0.7 + exThick(c + Lu * 6.4286) * 1.2 : 0.0;
     // Each lobe shades itself: a short tap toward the fire, and one toward the sky.
-    float toL = exOpen(c + Lu * 1.8571), toU = exOpen(c + vec3(0.0, 1.8571 * uExUnit, 0.0));
+    float toL = fire ? exOpen(c + Lu * 1.8571, oa, ob) : 0.0, toU = exOpen(c + vec3(0.0, 1.8571 * uExUnit, 0.0), oa, ob);
     float crease = mix(smoothstep(0.2, 0.65, n), 0.9, bd.y * 0.85);
     float lt = smLight(sh * uExSm.x, uExSm.y, uExSm.z, uExSm.w) * (0.35 + 1.3 * toL);
     float r2 = uExReach * uExReach, rf = r2 / (dl * dl + r2);
-    vec3 Li = uExGlow * rf * lt * smPhase(dot(rd, L), uExSmG) * 12.566;
+    Li = uExGlow * rf * lt * smPhase(dot(rd, L), uExSmG) * 12.566;
     // Cool sky light on the crowns; the creases stay dark.
     float up = exp(-exThick(c + vec3(0.0, 4.2857 * uExUnit, 0.0)) * 1.4);
     Li += uExSky * (0.08 + 0.35 * up + 1.3 * toU) * (0.15 + 0.85 * crease);
@@ -153,21 +176,27 @@ vec4 exMarch(vec3 ro, vec3 rd, float tEnd, out float tHit) {
     if (sun) {
       vec3 Su = uExSunD * uExUnit;
       float ss = exThick(c + Su * 2.0) * 0.6 + exThick(c + Su * 5.0) * 0.9 + exThick(c + Su * 10.0) * 1.2;
-      Li += uExSun * smLight(ss * uExSm.x, uExSm.y, uExSm.z, uExSm.w) * (0.1 + 1.2 * exOpen(c + Su * 1.8571)) * (0.35 + 0.65 * crease) * smPhase(dot(rd, uExSunD), uExSmG * 0.5) * 12.566;
+      Li += uExSun * smLight(ss * uExSm.x, uExSm.y, uExSm.z, uExSm.w) * (0.1 + 1.2 * exOpen(c + Su * 1.8571, oa, ob)) * (0.35 + 0.65 * crease) * smPhase(dot(rd, uExSunD), uExSmG * 0.5) * 12.566;
     }
     // Sunlit ground lights the undersides, less and less with height.
-    if (uExBounce.g > 0.0) Li += uExBounce * exOpen(c - vec3(0.0, 1.8571 * uExUnit, 0.0)) * crease * (0.25 + 0.75 / (1.0 + pow((p.y - uExFloor) / (uExReach * 0.5), 2.0)));
-    Li += exLight(p);
+    if (uExBounce.g > 0.0) Li += uExBounce * exOpen(c - vec3(0.0, 1.8571 * uExUnit, 0.0), oa, ob) * crease * (0.25 + 0.75 / (1.0 + pow((p.y - uExFloor) / (uExReach * 0.5), 2.0)));
+    }
     // Fire's flame: emission tinted by heat, strongest in the hot core and in the creases.
     float rag = smoothstep(0.3, 0.7, 1.05 - n);
     vec3 Le = exRamp(ht) * pow(ht, 1.1) * 0.9 * uExK.y * (den + 0.15) * (0.25 + 1.2 * rag);
+    if (uExTongue > 0.0 && ht > 0.0) {
+      float tongue = exTongues(c, oa, ob), hot = clamp(ht * 1.3 * tongue, 0.0, 1.0);
+      // Burning fuel: deep red at the edges, orange in the body, yellow only in the bright heart.
+      vec3 fuel = mix(mix(vec3(0.8, 0.07, 0.008), vec3(1.0, 0.26, 0.035), smoothstep(0.1, 0.45, hot)), vec3(1.0, 0.56, 0.15), smoothstep(0.5, 1.0, hot));
+      Le = mix(Le, fuel * (0.14 + 1.55 * hot * hot) * smoothstep(0.05, 0.28, hot) * uExK.y * min(den + 0.15, 1.25), uExTongue);
+    }
     float al = 1.0 - exp(-den * uExK.x * sc);
     // The hot core glows even where the smoke is thin.
     // Dust is brown, steam is white, and the rest is the smoke's own colour.
     vec3 tint = mix(mix(uExTint, uExDust, clamp(s.a / max(s.r, 1e-3), 0.0, 1.0)), uExSteam, bd.y);
     // A fireball burns the air to brown nitrogen dioxide; it pales as the gas cools and water condenses.
     tint *= mix(vec3(1.0), vec3(0.74, 0.44, 0.22), uExNitro * smoothstep(0.35, 2.6, s.g) * (1.0 - bd.y));
-    col += tr * (al * Li * tint + Le * (al + 0.21 * sc * smoothstep(0.3, 0.9, ht) * rag));
+    col += tr * (al * (Li + exLight(p)) * tint + Le * (al + 0.21 * sc * smoothstep(0.3, 0.9, ht) * rag));
     tr *= 1.0 - al;
     if (tHit < 0.0 && al > 0.02) tHit = t;
     t += st;
@@ -246,6 +275,11 @@ uniform vec4 uBall, uBallK, uGround;
 uniform vec4 uTube;
 // How high the water has been thrown, in units.
 uniform float uTubeTop, uFloor, uUnit;
+// The ball's shape: how flat it is, how much it breaks into rays, and its push upward.
+uniform vec3 uShape;
+// A wall of rock that bursts along x: half its length, its height, how far along it has gone (0 to 1), and dust a second; then its push outward and up.
+uniform vec4 uWall;
+uniform vec2 uWallPush;
 // How much a point lies in jet i's core: 1 on the axis, 0 outside.
 float inJet(int i, vec3 P) {
   vec3 d = P - uJetP[i].xyz;
@@ -254,13 +288,27 @@ float inJet(int i, vec3 P) {
   float r = length(d - uJetA[i].xyz * t);
   return smoothstep(uJetP[i].w, uJetP[i].w * 0.35, r);
 }
-float inBall(vec3 P) { return uBallK.w * smoothstep(uBall.w, uBall.w * 0.6, length(P - uBall.xyz)); }
+// A chemical fireball is lumpy; a nuclear one is round.
+float ballR(vec3 P) {
+  vec3 d = (P - uBall.xyz) * vec3(1.0, uShape.x, 1.0);
+  float r = length(d);
+  return uShape.y > 0.0 ? r / mix(1.0, 0.62 + 0.75 * vn3(d / max(r, 1.0) * 2.6 + 4.0) + 0.35 * (vn3(d / max(r, 1.0) * 7.0 + 9.0) - 0.5), min(uShape.y, 1.0)) : r;
+}
+float inBall(vec3 P) { return uBallK.w * smoothstep(uBall.w, uBall.w * 0.6, ballR(P)); }
 // The fire reaches past the smoke, so the ball's skin glows.
-float inFire(vec3 P) { return uBallK.w * smoothstep(uBall.w * 1.35, uBall.w * 0.95, length(P - uBall.xyz)); }
+float inFire(vec3 P) { return uBallK.w * smoothstep(uBall.w * 1.35, uBall.w * 0.95, ballR(P)); }
 float inTube(vec3 P, float top) {
   float h = (P.y - uFloor) / uUnit;
   // The column leans out a little toward its top.
   return smoothstep(uTube.y, uTube.y * 0.3, abs(length(P.xz - uBall.xz) - uTube.x * (1.0 + h * 0.012))) * smoothstep(top, top * 0.7, h);
+}
+// How much a point lies in the bursting wall. It breaks out in lumps, not as one sheet.
+float inWall(vec3 P) {
+  vec3 d = (P - vec3(0.0, uFloor, uBall.z)) / uUnit;
+  float x = d.x + uWall.x, gone = uWall.z * uWall.x * 2.0;
+  if (uWall.w <= 0.0 || x < 0.0 || x > gone) return 0.0;
+  float lump = smoothstep(0.35, 0.75, vn3(vec3(d.x * 0.55, d.y * 0.35, 3.0)));
+  return (0.12 + 1.3 * lump) * smoothstep(0.0, 1.0, x) * smoothstep(gone, gone - 1.5, x) * smoothstep(uWall.y, uWall.y * 0.6, d.y) * smoothstep(2.2, 0.6, abs(d.z - 0.6));
 }
 // uGround: radius, layer depth, smoke a second, push.
 float inDust(vec3 P) { return smoothstep(uGround.x, uGround.x * 0.5, length(P.xz - uBall.xz)) * smoothstep(uGround.y, 0.0, P.y - uFloor); }`;
@@ -278,8 +326,13 @@ void fl3Emit(inout vec3 v, vec3 P) {
   v.y *= 1.0 - min(uStep * uCeil.z * smoothstep(uCeil.x, uCeil.y, P.y), 1.0);
   for (int i = 0; i < 2; i++) v = mix(v, uJetA[i].xyz * uJetK[i].x, inJet(i, P) * 0.9);
   vec3 d = P - uBall.xyz;
-  v = mix(v, d / max(uBall.w, 1.0) * uBallK.x, inBall(P) * 0.5);
+  if (uBallK.w > 0.0) {
+    // Thrown dirt goes out in rays, some fast and some slow.
+    float ray = mix(1.0, 0.25 + 2.6 * pow(vn3(normalize(d + 1e-3) * 5.5 + 11.0), 2.0), uShape.y);
+    v = mix(v, d / max(uBall.w, 1.0) * uBallK.x * ray + vec3(0.0, uShape.z * ray, 0.0), inBall(P) * 0.5);
+  }
   if (uTube.z > 0.0) v = mix(v, vec3(d.x, 0.0, d.z) / max(length(d.xz), CELL) * uTube.z * (0.05 + 0.75 * smoothstep(0.72, 1.0, (P.y - uFloor) / uUnit / uTubeTop)) + vec3(0.0, uTube.z, 0.0), inTube(P, uTubeTop) * 0.8);
+  if (uWallPush.x > 0.0) { float k = inWall(P); v += vec3((vn3(P / uUnit * 0.5) - 0.5) * 0.6, uWallPush.y, uWallPush.x) * vec3(uWallPush.x, 1.0, 1.0) * k * uStep; }
   if (uGround.w > 0.0) v.xz += d.xz / max(length(d.xz), CELL) * uGround.w * inDust(P) * uStep;
 }`;
 
@@ -323,6 +376,7 @@ void main() {
   // The fire warms the dust, so the updraft feeds the stem.
   float dust = uGround.z * inDust(P) * (0.4 + 1.2 * vn3(P / CELL * 0.35 + uTime * 0.3)) * uDt;
   heat += dust * 0.8;
+  if (uWall.w > 0.0) dust += uWall.w * inWall(P) * uDt;
   if (uTube.w > 0.0) add += uTube.w * inTube(P, 5.0) * (0.5 + vn3(P / uUnit * 0.6 + uTime)) * uDt;
   add += max(uBallK.z * ball - ash, 0.0) + dust;
   float drain = 1.0 - min(uDt * uDrain.z * smoothstep(uDrain.x, uDrain.y, P.y), 1.0), keep = max(1.0 - uDiss * uDt, 0.0) * drain;
@@ -361,6 +415,19 @@ void main() {
   o = vec4(S(tOff, pc - d).xyz * uKeep - d, 0.0);
 }`;
 
+// One texel for each block of 8 cells a side: over 1 when the block, or a cell next to it, holds smoke or fire.
+const FULL = /* glsl */`
+uniform sampler2D tDye;
+out vec4 o;
+void main() {
+  ivec2 q = ivec2(gl_FragCoord.xy);
+  int bx = (NX + 7) / 8;
+  ivec3 lo = ivec3(q.x % bx, q.x / bx, q.y) * 8 - 1;
+  float m = 0.0;
+  for (int z = 0; z < 10; z++) for (int y = 0; y < 10; y++) for (int x = 0; x < 10; x++) { vec4 s = F(tDye, lo + ivec3(x, y, z)); m = max(m, max((s.r + s.b) * 250.0, s.g * 50.0)); }
+  o = vec4(m);
+}`;
+
 // OKLCH to linear sRGB, for Fire's ramp stops.
 function oklch(L: number, C: number, h: number): V3 {
   const a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);
@@ -388,6 +455,14 @@ export const ventTime = (s: number): number => 6 + 234 * s * s;
 export type BlastFrame = {
   /** The ball of hot smoke: radius, height, how it pushes out, its heat and smoke. on is 0 once it has gone off. */
   radius: number; height: number; on: number; out: number; hot: number; smoke: number;
+  /** Where the ball stands from the middle, in x and z; then how flat it is, how much it breaks into rays, and its push upward. */
+  shift: readonly [number, number]; shape: readonly [number, number, number];
+  /** A bursting wall: half its length, its height, how far along it has gone, dust a second; then its push outward and up. */
+  wall: readonly [number, number, number, number]; wallPush: readonly [number, number];
+  /** When the shock starts. */
+  start: number;
+  /** How far the smoke's colour goes to another, and that colour. */
+  pale: number; other: V3;
   /** Dust or spray on the ground: radius, how much, and its push outward. */
   dustRadius: number; dust: number; push: number;
   /** A hollow column of water: radius, wall, speed, smoke. */
@@ -405,10 +480,13 @@ export type BlastFrame = {
 };
 const ease = (a: number, b: number, t: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
 
+/** Every kind that goes off at once. */
+export type Blast = Exclude<ExplosionKind, 'eruption'>;
+
 /** A blast t seconds on its own clock after it goes off, for power p from 0 to 1. unit is a length unit in world units. */
-export function blastAt(kind: Exclude<ExplosionKind, 'eruption'>, t: number, p: number, unit = 70): BlastFrame {
+export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFrame {
   const s = Math.cbrt(0.2 + 0.8 * p);
-  const none = { tube: [1, 1, 0, 0], jet: null, dome: [0, 1, 0], pull: 1, tubeTop: 5 } as const;
+  const none = { tube: [1, 1, 0, 0], jet: null, dome: [0, 1, 0], pull: 1, tubeTop: 5, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0, other: [0.9, 0.88, 0.84], wall: [1, 1, 0, 0], wallPush: [0, 0] } as const;
   const rise = s * (6 + 34 * (1 - Math.exp(-t / 26)));
   if (kind === 'desert') return {
     ...none, radius: 8 * s, height: 6.4 * s, on: t < 0.35 ? 1 : 0, out: 45 * s, hot: 8, smoke: 4.5,
@@ -421,9 +499,66 @@ export function blastAt(kind: Exclude<ExplosionKind, 'eruption'>, t: number, p: 
     dustRadius: (t < 6 ? 15 : 7.5) * s, dust: t < 6 ? 0.35 : 0.55 * Math.max(0, 1 - (t - 6) / 45), push: 60 * s * Math.max(0, 1 - t / 4),
     flash: Math.exp(-t / 1.4), heat: 2.8 * Math.exp(-t / 12), rise,
   };
+  if (kind === 'fertilizer') {
+    // A shed burns with grey smoke. Then the whole store goes off at once.
+    const FROM = 5, lit = t - FROM, quiet = lit < 0, u = Math.max(0, lit);
+    const ruin = quiet ? 0 : ease(9, 14, u) * Math.max(0, 1 - u / 60);
+    return {
+      ...none, start: FROM, pale: 1 - ease(0.5, 2.2, lit), other: quiet ? [0.36, 0.345, 0.33] : [0.11, 0.075, 0.055], radius: 8 * s, height: 4.6 * s, on: !quiet && lit < 0.3 ? 1 : 0, out: 85 * s, hot: 4.9, smoke: 5.5, shape: [1, 0.9, 30 * s],
+      dustRadius: (u < 4 ? 14 : 9) * s, dust: quiet ? 0 : u < 4 ? 0.9 : Math.max(0.85 * Math.max(0, 1 - (u - 4) / 30), 0.22 * ruin), push: quiet ? 0 : 110 * s * Math.max(0, 1 - u / 3),
+      jet: quiet ? { radius: 1.9 * unit, length: 3 * unit, speed: 85 + 25 * Math.sin(t * 5), heat: 5, smoke: 2.2 } : ruin > 0 ? { radius: 2.2 * unit, length: 2.5 * unit, speed: 50, heat: 1.6 * ruin, smoke: 0 } : null,
+      // Damp sea air: a white dome swells and is gone in a moment.
+      dome: quiet ? [0, 1, 0] : [s * (6 + 25 * (1 - Math.exp(-u / 0.8))), s * (3 + 4 * ease(0.2, 1.6, u)), 1.1 * ease(0.22, 0.5, u) * (1 - ease(1.3, 2.7, u))],
+      flash: quiet ? 0 : 0.42 * Math.exp(-u / 0.24), heat: quiet ? 0.25 : 1.7 * Math.exp(-u / 2.6), rise: quiet ? 2 : s * (6 + 34 * (1 - Math.exp(-u / 26))),
+    };
+  }
+  if (kind === 'bomb') return {
+    ...none, radius: 5.5 * s, height: 2.4 * s, on: t < 0.55 ? 1 : 0, out: 330 * s, hot: 7 * (1 - ease(0.1, 0.3, t)), smoke: 6, shape: [1, 1, 330 * s],
+    dustRadius: (t < 1.5 ? 10 : 6) * s, dust: 2.4 * Math.max(0, 1 - t / 6), push: 80 * s * Math.max(0, 1 - t / 1.5),
+    flash: 0.7 * Math.exp(-t / 0.12), heat: 1.7 * Math.exp(-t / 0.7), rise: s * (3 + 14 * (1 - Math.exp(-t / 12))),
+  };
+  if (kind === 'oil') {
+    // The tank keeps burning after the first ball has gone up.
+    const k = Math.max(0, 1 - t / 75);
+    return {
+      ...none, radius: 7 * s, height: 5 * s, on: t < 0.5 ? 1 : 0, out: 60 * s, hot: 8, smoke: 3, shape: [1, 0.8, 45 * s],
+      dustRadius: 5 * s, dust: 0, push: 0,
+      jet: k > 0 ? { radius: 5.2 * s * unit, length: 5 * unit, speed: 75 * s * (0.45 + 0.55 * k), heat: 9 * k, smoke: 5 * k } : null,
+      flash: 0.35 * Math.exp(-t / 0.4), heat: 2.2 * Math.exp(-t / 9) + 1.1 * k * k, rise: 5 + 12 * Math.exp(-(((t - 9) / 9) ** 2)),
+    };
+  }
+  if (kind === 'gas') return {
+    ...none, radius: 9 * s, height: 6 * s, on: t < 0.5 ? 1 : 0, out: 60 * s, hot: 8, smoke: 1.7, shape: [1, 0.7, 25 * s],
+    dustRadius: 9 * s, dust: 0.22 * Math.max(0, 1 - t / 14), push: 40 * s * Math.max(0, 1 - t / 2),
+    flash: 0.45 * Math.exp(-t / 0.5), heat: 3 * Math.exp(-t / 9), rise,
+  };
+  if (kind === 'fuelair') {
+    // First the fuel drifts out as a low, pale mist. Then all of it burns at once.
+    const lit = t - 2.6, mist = lit < 0;
+    return {
+      ...none, start: 2.6, pale: mist ? 1 : 0, radius: s * (mist ? 3 + 11 * ease(0, 2.4, t) : 14), height: mist ? 1.2 : 2.6, on: lit < 0.4 ? 1 : 0, out: mist ? 24 : 70 * s, hot: mist ? 0 : 8, smoke: mist ? 0.55 : 2.2,
+      shape: mist ? [3.2, 0.9, 0] : [2.1, 0.8, 60 * s],
+      dustRadius: 14 * s, dust: mist ? 0 : 0.5 * Math.max(0, 1 - lit / 12), push: mist ? 0 : 90 * s * Math.max(0, 1 - lit / 2),
+      flash: mist ? 0 : 0.75 * Math.exp(-lit / 0.35), heat: mist ? 0 : 2.8 * Math.exp(-lit / 5), rise: s * (3 + 28 * (1 - Math.exp(-Math.max(0, lit) / 20))),
+    };
+  }
+  if (kind === 'quarry') {
+    // Each hole blows its plug up as a thin geyser, one after the next. The face behind it bursts out and the rock slides down.
+    const HOLES = 9, GAP = 0.3, end = HOLES * GAP, n = Math.min(HOLES - 1, Math.floor(t / GAP)), since = t - n * GAP;
+    const odd = (k: number) => { const x = Math.sin((n + 1) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const half = 15.5 * s, face = Math.min(1, Math.max(0, t - 0.25) / end), late = t - end;
+    return {
+      ...none, radius: (1.15 + 0.5 * odd(1)) * (0.8 + 0.3 * p), height: 6.6, on: t < end && since < 0.15 ? 1 : 0, out: 16, hot: 0.1, smoke: 4.5,
+      shape: [0.45, 0, (700 + 620 * odd(2)) * (0.75 + 0.35 * p)], shift: [(-1 + (2 * (n + 0.5)) / HOLES) * half + (odd(3) - 0.5) * 0.8, -3.9],
+      dustRadius: 1, dust: 0, push: 0,
+      wall: [half, 6.2, face, 4 * Math.max(0, 1 - Math.max(0, late) / 3)], wallPush: [250 * (0.7 + 0.5 * p) * Math.max(0, 1 - Math.max(0, late) / 2.4), 46 * Math.max(0, 1 - Math.max(0, late) / 0.8)],
+      pull: 0.25 + 0.75 * ease(end, end + 3, t), flash: 0.02 * Math.exp(-t / 0.2), heat: 0.05 * Math.exp(-t / 0.5), rise: 5,
+    };
+  }
   // Underwater: no ball in the air. A tube of water breaks out, the shock's cloud hides it, then the water falls.
   const go = 1 - ease(8.5, 12.5, t), out = 1 - ease(7, 11, t);
   return {
+    ...none,
     radius: 5 * s, height: 1, on: 0, out: 0, hot: 0, smoke: 0,
     dustRadius: 9 * s, dust: 0.9 * go, push: 0,
     tube: [5 * s, 2.4 * s, 260 * Math.sqrt(s) * go, 7 * out], tubeTop: s * (5 + 29 * ease(0, 10, t)),
@@ -452,7 +587,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   /** What the gas passes read. */
   const G = {
     uJetP: { value: [vec4(), vec4()] }, uJetA: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uJetK: { value: [vec4(), vec4()] },
-    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
+    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uShape: { value: vec3([1, 0, 0]) }, uWall: { value: vec4() }, uWallPush: { value: new THREE.Vector2() }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
     uStep: { value: 0 }, uWind: { value: new THREE.Vector2() }, uSwell: { value: 0 }, uDiss: { value: 0 }, uCool: { value: 0 },
     uCeil: { value: vec4() }, uDrain: { value: vec3([drain.lo, drain.hi, drain.rate]) },
   };
@@ -463,13 +598,13 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
 
   /** What the host's march reads. */
   const uniforms = {
-    uExDye: { value: fluid.dye }, uExOffA: { value: null as Three.Texture | null }, uExOffB: { value: null as Three.Texture | null },
+    uExDye: { value: fluid.dye }, uExOffA: { value: null as Three.Texture | null }, uExOffB: { value: null as Three.Texture | null }, uExFull: { value: null as Three.Texture | null },
     uExVol: { value: volTex(THREE, renderer, o.noise ?? 64) },
     uExBil: { value: vec3() }, uExBilW: { value: new THREE.Vector2(1, 0) }, uExSm: { value: vec4() }, uExSmG: { value: 0 }, uExK: { value: vec4() },
     // Fire's wood ramp and smoke tint, at the middle Temperature.
     uExRampS: { value: vec3(oklch(0.93, 0.11, 95)) }, uExRampM: { value: vec3(oklch(0.72, 0.19, 52)) }, uExRampE: { value: vec3(oklch(0.6, 0.24, 30)) },
     uExTint: { value: vec3() }, uExDust: { value: vec3() }, uExSteam: { value: vec3([0.95, 0.96, 0.98]) }, uExUnit: { value: per }, uExSteps: { value: o.steps ?? 64 },
-    uExNitro: { value: 0 }, uExMicro: { value: 0 }, uExFloor: { value: floor }, uExBounce: { value: vec3() },
+    uExNitro: { value: 0 }, uExMicro: { value: 0 }, uExTongue: { value: 0 }, uExFloor: { value: floor }, uExBounce: { value: vec3() },
     uExAt: { value: vec3() }, uExGlow: { value: vec3() }, uExUnder: { value: vec3() }, uExReach: { value: 28.571 * unit },
     uExSky: { value: vec3([0.085, 0.1, 0.155]) }, uExSun: { value: vec3() }, uExSunD: { value: vec3([0, 1, 0]) },
   };
@@ -488,7 +623,12 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
   const carryU = { tVel: { value: null as Three.Texture | null }, tOff: { value: null as Three.Texture | null }, uDt: { value: 0 }, uKeep: { value: 1 } };
   const mCarry = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: fluid.head + CARRY, uniforms: carryU, depthTest: false, depthWrite: false });
 
+  const own = vec3(), other = vec3();
   let shot: { kind: ExplosionKind; at: V3; power: number; age: number } | null = null;
+  const full = new THREE.WebGLRenderTarget(Math.ceil(NX / 8) * Math.ceil(NY / 8), Math.ceil(NZ / 8), { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  uniforms.uExFull.value = full.texture;
+  const mFull = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: fluid.vertex, fragmentShader: fluid.head + FULL, uniforms: { tDye: { value: null as Three.Texture | null } }, depthTest: false, depthWrite: false });
+
   const v: ExplosionValues = { ...EXPLOSION_FX.defaults };
   /** New knob values; the next step and the next frame read them. */
   function set(next: Readonly<Partial<Record<string, number>>> = {}) {
@@ -499,15 +639,16 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     if (v.ceiling > 0) G.uCeil.value.set(floor + v.ceiling * unit, floor + v.ceiling * 1.35 * unit, 1.2, 0.5);
     else G.uCeil.value.set(ceil.lo, ceil.hi, ceil.rate, 0);
     uniforms.uExBil.value.set(v.lobe * per, v.depth, v.fine);
-    uniforms.uExNitro.value = v.nitro; uniforms.uExMicro.value = v.micro;
+    uniforms.uExNitro.value = v.nitro; uniforms.uExMicro.value = v.micro; uniforms.uExTongue.value = v.tongue;
     uniforms.uExK.value.set(v.extinction, v.flame, v.flameAt, v.fade);
     dye();
   }
   /** Ash is warm, and a blast's smoke is near grey. The ground's dust is brown; the sea's is white spray. */
   function dye() {
-    const sea = shot && EXPLOSION_KINDS[shot.kind].ground === 'sea';
-    uniforms.uExTint.value.set(...(sea ? oklch(0.88, 0.008, 220) : shot && shot.kind !== 'eruption' ? oklch(0.83, 0.014, 78) : oklch(0.8, 0.03, 50))).multiplyScalar(v.albedo);
-    uniforms.uExDust.value.set(...(sea ? oklch(0.86, 0.012, 230) : oklch(0.62, 0.05, 62))).multiplyScalar(v.dust);
+    const look = shot && EXPLOSION_KINDS[shot.kind], sea = look?.ground === 'sea';
+    uniforms.uExTint.value.set(...oklch(...(shot ? EXPLOSION_KINDS[shot.kind].smoke : [0.8, 0.03, 50] as const))).multiplyScalar(v.albedo);
+    own.copy(uniforms.uExTint.value);
+    uniforms.uExDust.value.set(...(sea ? oklch(0.86, 0.012, 230) : oklch(...(look && 'dirt' in look ? look.dirt : [0.62, 0.05, 62] as const)))).multiplyScalar(v.dust);
   }
   /** The smoke light's numbers, in the keys of SMOKE_FX. */
   function smoke(s: Readonly<Record<keyof typeof EXPLOSION_SMOKE, number>>) {
@@ -521,6 +662,8 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     uniforms.uExDye.value = fluid.dye;
     uniforms.uExOffA.value = off[0][0].texture;
     uniforms.uExOffB.value = off[1][0].texture;
+    mFull.uniforms.tDye!.value = fluid.dye;
+    fluid.pass(mFull, full);
   }
   bind();
 
@@ -581,13 +724,19 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     if (!shot) return;
     const { kind, at, power: p, age: t } = shot;
     if (kind === 'eruption') {
+      uniforms.uExK.value.y = v.flame;
       const all = ventTime(p), k = Math.max(0, 1 - t / all);
-      jet(0, at, [0, 1, 0], k > 0 ? ventJet(p, k) : STILL);
+      // It comes in heaves: each push sends up a new round of ash.
+      const j = ventJet(p, k), heave = 1 + 0.45 * Math.sin(t * 1.9) * Math.sin(t * 0.61 + 1);
+      jet(0, at, [0.05 * Math.sin(t * 0.9), 1, 0.05 * Math.cos(t * 0.7)], k > 0 ? { ...j, radius: j.radius * 1.45, speed: j.speed * 1.35 * heave, heat: j.heat, smoke: j.smoke * heave } : STILL);
       const heat = 0.25 * k + 1.3 * Math.max(0, 1 - t / (2 + 8.5 * p));
       glow([at[0], at[1] + 140 + 280 * Math.min(1.4, Math.max(0, heat - 0.2)), at[2]], heat, (0.3 + 0.7 * p) * Math.exp(-t / 0.5) * v.flash);
     } else {
       const b = blastAt(kind, t, p, unit), look = EXPLOSION_KINDS[kind];
-      G.uBall.value.set(at[0], at[1] + b.height * unit, at[2], b.radius * unit);
+      G.uBall.value.set(at[0] + b.shift[0] * unit, at[1] + b.height * unit, at[2] + b.shift[1] * unit, b.radius * unit);
+      G.uShape.value.set(...b.shape);
+      G.uWall.value.set(...b.wall); G.uWallPush.value.set(...b.wallPush);
+      uniforms.uExTint.value.copy(own).lerp(other.set(...b.other), b.pale);
       G.uBallK.value.set(b.out, b.hot, b.smoke, b.on);
       G.uGround.value.set(b.dustRadius * unit, unit * 2.5, b.dust, b.push);
       G.uTube.value.set(b.tube[0] * unit, b.tube[1] * unit, b.tube[2], b.tube[3]);
@@ -595,11 +744,16 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
       G.uDome.value.set(...b.dome);
       fluid.set({ weight: v.weight * b.pull });
       jet(0, at, [0, 1, 0], b.jet ?? STILL);
-      glow([at[0], at[1] + b.rise * unit, at[2]], b.heat, b.flash * v.flash, WHITE);
+      glow([at[0], at[1] + b.rise * unit, at[2]], b.heat, b.flash * v.flash, look.flash);
+      // A sooty fireball hides most of its own light, so its flash lights the place and not its smoke.
+      if (look.glare < 2) {
+        uniforms.uExGlow.value.set(...FIRE).multiplyScalar(b.heat + b.flash * v.flash * 0.6);
+        uniforms.uExUnder.value.set(...FIRE).multiplyScalar(b.heat * 0.35);
+      }
       // The ball starts white-hot, then its fire shows.
-      uniforms.uExK.value.y = v.flame * (1 + 7 * b.flash);
+      uniforms.uExK.value.y = v.flame * (1 + look.glare * b.flash);
       // The front runs in real time, whatever the pace of the cloud.
-      const f = shockAt(t / look.pace, p, 340 / look.scale);
+      const f = shockAt(Math.max(0, t - b.start) / look.pace, p, 340 / look.scale);
       shock.uExFront.value.set(at[0], at[1], at[2], f.radius);
       shock.uExFrontK.value.set(f.shell, f.dust * look.ring).multiplyScalar(v.shock);
     }
@@ -630,11 +784,12 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
     G.uBallK.value.set(0, 0, 0, 0); G.uGround.value.set(1, unit * 2.5, 0, 0);
     glow([0, floor, 0], 0, 0);
     shock.uExFrontK.value.set(0, 0);
-    G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0);
+    G.uWall.value.set(1, 1, 0, 0); G.uWallPush.value.set(0, 0); G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0);
     fluid.clear();
     const c = renderer.getClearColor(new THREE.Color()), a = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     for (const t of [...off.flat(), ...(lift ?? [])]) { renderer.setRenderTarget(t); renderer.clear(); }
+    bind();
     renderer.setRenderTarget(null);
     renderer.setClearColor(c, a);
   }
@@ -642,7 +797,7 @@ export function createExplosion(THREE: typeof Three, renderer: Three.WebGLRender
 
   function dispose() {
     for (const t of [...off.flat(), ...(lift ?? [])]) t.dispose();
-    mCarry.dispose();
+    mCarry.dispose(); mFull.dispose(); full.dispose();
     fluid.dispose();
   }
 

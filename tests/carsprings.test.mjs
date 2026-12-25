@@ -1,7 +1,7 @@
 // Shared vehicles: the body on its four springs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addTrack, bakeRide, makeRide, makeSway, stepRide, stepSway } from '../shared/vehicles/springs.ts';
+import { addTrack, bakeRide, BUS_SPRINGS, hangSway, makeRide, makeSway, stepRide, stepSway } from '../shared/vehicles/springs.ts';
 
 const SIZE = { wb: 2.8, track: 1.5 };
 const run = (s, t, a, u, l, road, dt = 1 / 60) => { let busy = true; for (let i = 0; i < t / dt; i++) busy = stepSway(s, SIZE, dt, a, u, l, road); return busy; };
@@ -65,4 +65,21 @@ test('a track starts and ends at rest', () => {
   const { data, time } = bakeRide(SIZE, 2.6, slide);
   assert.deepEqual([...data.slice(0, 3), ...data.slice(-3)], [0, 0, 0, 0, 0, 0]);
   assert.ok(time > 2.6 && time < 6, `${time} s`);
+});
+
+test('a trailer meets the body before it at the joint, whatever the two do', () => {
+  const lead = { ...makeSway(), y: -0.01, pitch: 0.004 }, own = { ...makeSway(), y: 0.012, pitch: -0.003, roll: 0.01 }, out = makeSway(), half = 2.175, joint = -4.6;
+  hangSway(out, own, half, lead, joint);
+  assert.ok(Math.abs(out.y + out.pitch * half - (lead.y + lead.pitch * joint)) < 1e-12, 'the joint');
+  assert.ok(Math.abs(out.y - out.pitch * half - (own.y - own.pitch * half)) < 1e-12, 'its axle');
+  assert.equal(out.roll, own.roll);
+});
+
+test('a full stop and a tight bend move a bus by a few centimetres, inside its rubber stops', () => {
+  const size = { wb: 5.9, track: 2.3 }, s = makeSway();
+  let most = 0;
+  for (let i = 0; i < 300; i++) { stepSway(s, size, 1 / 60, -1.5, 0, 1.5, null, BUS_SPRINGS); most = Math.max(most, Math.abs(s.pitch) * size.wb / 2 + Math.abs(s.roll) * size.track / 2); }
+  assert.ok(most > 0.02 && most < 0.1, `${most} m`);
+  for (let i = 0; i < 600; i++) stepSway(s, size, 1 / 60, 0, 0, 0, null, BUS_SPRINGS);
+  assert.deepEqual([s.y, s.pitch, s.roll], [0, 0, 0]);
 });

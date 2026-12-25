@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const { GARAGE, CALM } = process.env, DT = 0.05, still = () => {};
 if (!GARAGE) {
   // One page holds one garage, and so does one process.
-  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library'], ['field'], ['stacker']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
+  for (const [g, calm] of [['tower'], ['tower', 1], ['shaft'], ['silo'], ['screw'], ['barge'], ['paternoster'], ['carousel'], ['library'], ['field'], ['stacker'], ['pencil'], ['sky']]) test(`${g}${calm ? ' with reduced motion' : ''}`, () => {
     const { NODE_TEST_CONTEXT, ...env } = process.env;
     const { status, stdout } = spawnSync(process.execPath, ['--test', fileURLToPath(import.meta.url)], { env: { ...env, GARAGE: g, CALM: calm ? '1' : '' }, encoding: 'utf8' });
     assert.equal(status, 0, stdout);
@@ -28,7 +28,7 @@ if (!GARAGE) {
   if (!CALM) test('a pallet that two taps push out of the line loses its mark', () => {
     start(3, 1);
     // Four pallets of one machine: the first one starts its work, and the others wait.
-    const [a, b, c, d] = GARAGE === 'silo' ? [10, 40, 70, 90] : [2, 7, 9, 12];
+    const [a, b, c, d] = GARAGE === 'silo' ? [10, 40, 70, 90] : GARAGE === 'sky' ? [2, 6, 8, 12] : [2, 7, 9, 12];
     run.fetch(a);
     for (let i = 0; i < 4; i++) run.stepRun(DT, still);
     if (GARAGE === 'silo') { run.fetch(130); for (let i = 0; i < 2000 && run.silo.queue.length; i++) run.stepRun(DT, still); }

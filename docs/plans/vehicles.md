@@ -1,6 +1,6 @@
 # Shared vehicles (`shared/vehicles/`)
 
-Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body, the two pickups, the clown truck, the small hatchback and the estate are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
+Status: Tom's yes, 2026-12-24 ("Yes, start step 1", "Yes, start step 2"); steps 1 and 2 are built; step 3 ("Start step 3"): the curved body, the two pickups, the clown truck, the small hatchback, the estate, the SUV and the EV hatchback are on trial in City lab · Bean: `stimming-9y5h` · Before it: [cars.md](cars.md)
 
 Tom, 2026-12-24: "can we spawn a subsession to expand and fine tune the ars shared module fr now -- lets add the buses trams and trains to that as well -- vehciles module we'll rename it -- also cars can have raymarched reflections -- or traced -- like we do it in deppanuer".
 
@@ -108,13 +108,21 @@ Tom, 2026-12-24: "Lets actually rework the vehicles -- hatchback, small hatchpac
 | | Hatchback: four side doors, a wide rear pillar, a sloped back | Reworked, on trial in City lab as "Hatchback, curved" |
 | Family | Sedan: a long bonnet, a wide sloped rear pillar, a flat boot | Reworked, on trial in City lab as "Sedan, curved" |
 | | Estate: the curved sedan's front and doors, a long roof, a steep back | On trial in City lab |
-| | SUV | Next |
-| Electric | EV hatchback, EV sedan | To do |
+| | SUV: tall, big wheels, dark strips round the arches and along the sill | On trial in City lab |
+| Electric | EV hatchback: no grille, a short nose, a light bar front and rear | On trial in City lab |
+| | EV sedan | Next |
 | Work | Small van | Rework, curved body on trial |
 | | Large delivery van, taxi with a blank roof sign | To do |
 
 Budget: a near car stays under 6,000 triangles (now 5,600), a far car under 2,000 (now 1,950).
 A new body shows in City lab first, then in Transit hub. Robot car park and Leaky condo keep the old body until Tom has looked at each. Then the old body goes.
+
+## Suspension
+
+Tom, 2026-12-24: "ensure buss etc etc have suspension too -- do trains need it".
+
+- Cars and vans had it. The two buses have it now: the body dives, leans and swings, and the wheels stay on the road.
+- The trains, the tram and the shunter have none. A train is long and brakes softly, so its nose would move about half a centimetre. The platforms also need its floor to stay level.
 
 ## Reflections
 

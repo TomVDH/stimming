@@ -6773,6 +6773,20 @@
     "tag": "A quiet village. For now.",
     "tagNl": null,
     "helpQuip": "Little Mooton-on-Sea is lovely this time of year.",
+    "nudge": [
+      {
+        "input": "click",
+        "text": "Drop it on the village"
+      },
+      {
+        "input": "O",
+        "text": "Pick another object"
+      },
+      {
+        "input": "sound",
+        "text": "It has sound"
+      }
+    ],
     "number": null,
     "series": null,
     "stage": "alpha",
@@ -6790,7 +6804,10 @@
       "calm": true
     },
     "a11y": "full",
-    "tech": null,
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
     "tier": null,
     "sub": "Stimmings Lab",
     "slate": true

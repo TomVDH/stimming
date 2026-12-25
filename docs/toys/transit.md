@@ -111,7 +111,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/vehicles/index.js` | `makeVehicles`, `plainRoom`: all the vehicles, from cars to trains; Dev groups "Vehicles: Look" and "Vehicles: Car springs" |
 | `shared/vehicles/sizes.js` | `BUS`, `LONG`, `TRAINS`, `GAUGE`: the vehicles' sizes |
 | `shared/vehicles/vehicles-fx.js` | `VEHICLES_FX`: the vehicles' Dev rows |
-| `shared/vehicles/springs.js` | `makeSway`, `stepSway`: how a car's body leans |
+| `shared/vehicles/springs.js` | `makeSway`, `stepSway`: how a car's or a bus's body leans; `hangSway`: the bendy bus's joint |
 | `shared/slowtv.js` | `slowTV`: the run-out and the sleep; no calm phase |
 <!-- /gen:shared -->
 
@@ -151,7 +151,7 @@ Local copies of shared code: none.
 | `src/scene/rails.ts` | 27 | The two rails of a track, straight or in a bend |
 | `src/switches.ts` | 41 | The crossover and the siding: their ways and switches (pure) |
 | `src/scene/switches.ts` | 73 | The station's rails: blades, frogs, check rails, motors |
-| `src/scene/traffic.ts` | 74 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
+| `src/scene/traffic.ts` | 81 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
 | `src/scene/cars.ts` | 24 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 141 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 39 | The shared vehicles: one set for the road and the rails, with the block's fade and its cut |

@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR } from './sizes.js';
+import { ROLL_Y } from './springs.js';
 
 /** Marks a geometry, material or texture for disposal, and gives it back. */
 export type Keep = <T extends BufferGeometry | Material | Texture>(o: T) => T;
@@ -40,6 +41,8 @@ interface Kind {
   curve?: Partial<Kind>;
   /** The height of the lower edge between the wheels. */
   sill?: number;
+  /** Dark strips round the wheel arches and along the sill, this wide. */
+  clad?: number;
   /** An open bed: its front and rear in x, and its floor's height. */
   bed?: { from: number; to: number; floor: number };
   /** A hard cover over the bed: its top line, its front and rear from the foot up, and its side windows from front to rear. */
@@ -58,8 +61,8 @@ interface Kind {
   handles: Point[];
   /** The door mirror at x and y, then its size. */
   mirror: number[];
-  /** The front and back parts: x, y, then the size across x, y and z. */
-  f: { head: number[]; tail: number[]; grille: number[]; bumpF: number[]; bumpR: number[]; plateF: number[]; plateR: number[] };
+  /** The front and back parts: x, y, then the size across x, y and z. An electric car has no grille. */
+  f: { head: number[]; tail: number[]; grille?: number[]; bumpF: number[]; bumpR: number[]; plateF: number[]; plateR: number[] };
 }
 
 // The proportions of a curved body.
@@ -68,6 +71,8 @@ const STYLES = {
   car: { belt: 0.95, draw: 0.07, shoulder: 0.09, lift: 0.13, corner: [[0.3, 0.07], [0.22, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.05 * ((y - 0.55) / 0.4) ** 1.6) },
   small: { belt: 0.98, draw: 0.06, shoulder: 0.1, lift: 0.12, corner: [[0.22, 0.06], [0.2, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.05 * ((y - 0.55) / 0.4) ** 1.6) },
   van: { belt: 1.12, draw: 0.04, shoulder: 0.08, lift: 0.07, corner: [[0.26, 0.06], [0.1, 0.01]] as [Point, Point], lean: (y: number) => (y < 0.55 ? 0.035 * ((0.55 - y) / 0.35) ** 2 : 0.07 * ((y - 0.55) / 1.4) ** 1.5) },
+  // The belt lies under the feet of the wide panels, so they lean with the glass.
+  suv: { belt: 1.05, draw: 0.06, shoulder: 0.08, lift: 0.13, corner: [[0.28, 0.07], [0.2, 0.05]] as [Point, Point], lean: (y: number) => (y < 0.65 ? 0.03 * ((0.65 - y) / 0.35) ** 2 : 0.045 * ((y - 0.65) / 0.5) ** 1.6) },
   truck: { belt: 1.22, draw: 0.05, shoulder: 0.06, lift: 0.13, corner: [[0.24, 0.06], [0.09, 0.01]] as [Point, Point], lean: (y: number) => (y < 0.7 ? 0.03 * ((0.7 - y) / 0.35) ** 2 : 0.04 * ((y - 0.7) / 0.5) ** 1.6) },
 };
 const KINDS: Record<string, Kind> = {
@@ -221,6 +226,41 @@ KINDS.estate = {
   pillars: [[[0.98, 0.92], [0.01, 1.39]], [[-1.22, 0.97], [-1.3, 1.43]], [[-2.1, 0.93], [-1.8, 1.42], [0.32, 0.22]], [[-1.9, 1.42], [-2.28, 0.93]]],
   posts: [[[-0.22, 0.96], [-0.27, 1.45]]],
   f: { ...KINDS.sedan.curve!.f!, tail: [-2.35, 0.86, 0.08, 0.26, 0.2], plateR: [-2.375, 0.66] },
+};
+
+KINDS.suv = {
+  label: 'SUV', style: 'suv', ...CAR.suv, sill: 0.32, clad: 0.065,
+  nose: [[2.2, 0.36], [2.28, 0.5], [2.3, 0.78], [2.25, 0.95]],
+  top: [[1.85, 1.03], [1.1, 1.1], [1.0, 1.12], [-1.5, 1.17], [-1.95, 1.18], [-2.23, 1.18], [-2.3, 1.0], [-2.3, 0.62], [-2.23, 0.38]],
+  glass: [[1.08, 1.1], [0.28, 1.63], [-1.66, 1.66], [-2.14, 1.18], [-2.1, 1.1], [1.05, 1.05]],
+  lid: [[0.4, 1.645], [0.1, 1.683], [-0.6, 1.702], [-1.4, 1.692], [-1.9, 1.655]],
+  pillars: [[[1.06, 1.1], [0.29, 1.63]], [[-1.9, 1.09], [-1.54, 1.66], [0.52, 0.4]], [[-1.7, 1.66], [-2.18, 1.09]]],
+  posts: [[[-0.2, 1.12], [-0.25, 1.68]]],
+  seams: [[[0.86, 0.34], [0.86, 1.1]], [[-0.2, 0.34], [-0.2, 1.13]], [[-1.1, 0.8], [-1.1, 1.15]]],
+  handles: [[-0.03, 1.0], [-0.92, 1.02]],
+  mirror: [0.9, 1.2, 0.13, 0.14, 0.19],
+  f: {
+    head: [2.27, 0.88, 0.1, 0.11, 0.42], tail: [-2.29, 1.02, 0.07, 0.2, 0.32], grille: [2.295, 0.7, 0.06, 0.19, 0.94],
+    bumpF: [2.27, 0.46, 0.14, 0.22], bumpR: [-2.26, 0.48, 0.12, 0.22], plateF: [2.35, 0.47], plateR: [-2.315, 0.78],
+  },
+};
+
+// The two halves of each light bar meet in the middle.
+KINDS.evhatch = {
+  label: 'EV hatchback', style: 'small', ...CAR.evhatch,
+  nose: [[2.02, 0.24], [2.08, 0.38], [2.1, 0.62], [2.05, 0.82]],
+  top: [[1.72, 0.92], [1.3, 0.99], [1.2, 1.01], [-1.6, 1.04], [-2.03, 1.04], [-2.1, 0.86], [-2.1, 0.5], [-2.03, 0.25]],
+  glass: [[1.28, 0.99], [0.3, 1.47], [-1.45, 1.5], [-1.89, 1.05], [-1.88, 0.96], [1.25, 0.93]],
+  lid: [[0.42, 1.475], [0.1, 1.51], [-0.5, 1.532], [-1.2, 1.52], [-1.72, 1.482]],
+  pillars: [[[1.26, 0.98], [0.31, 1.47]], [[-1.75, 0.95], [-1.32, 1.5], [0.5, 0.44]], [[-1.5, 1.5], [-2.02, 0.95]]],
+  posts: [[[-0.28, 1.0], [-0.33, 1.5]]],
+  seams: [[[0.9, 0.24], [0.9, 1.0]], [[-0.3, 0.24], [-0.3, 1.02]], [[-1.15, 0.77], [-1.15, 1.03]]],
+  handles: [[-0.12, 0.9], [-0.97, 0.92]],
+  mirror: [1.12, 1.07, 0.12, 0.1, 0.17],
+  f: {
+    head: [2.06, 0.79, 0.07, 0.05, 0.8], tail: [-2.075, 0.93, 0.07, 0.05, 0.82],
+    bumpF: [2.07, 0.34, 0.12, 0.2], bumpR: [-2.07, 0.36, 0.1, 0.2], plateF: [2.135, 0.35], plateR: [-2.115, 0.68],
+  },
 };
 
 /** The kinds a toy can ask for, each with its label. single: it has one body only. steel: it has no paint, so its colour stays. */
@@ -377,8 +417,6 @@ function contactTexture(keep: Keep) {
   return keep(new CanvasTexture(c));
 }
 
-// The body turns about a line this high over the road.
-const ROLL_Y = 0.3;
 // ride: the car's way forward in metres, then the body's height, pitch and roll.
 const RIG = /* glsl */`
 attribute vec3 hub, axle;
@@ -473,7 +511,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
 
   // The body, a narrower glasshouse, and the roof panel over it.
   const gw = k.W - 0.3, wedge = flat ? makeWedge({ ...k, half: k.W / 2, axle: k.wb / 2, sill: k.sill! }) : null;
-  const hull = wedge ?? (round || !k.roof ? roundBody(k, far) : null), house = wedge?.glass ?? slab(k.glass, gw, 0.1, 0.03, (far ? 2 : 6) / (k.cover ? 2 : 1));
+  const hull = wedge ?? (round || !k.roof ? roundBody(k, far) : null), house = wedge?.glass ?? slab(k.glass, gw, 0.1, 0.03, (far ? 2 : 6) / (k.cover || k.clad ? 2 : 1));
   /** Draws a part of the glasshouse in towards the roof. */
   const narrow = <G extends BufferGeometry>(g: G): G => {
     const p = g.attributes.position;
@@ -530,6 +568,16 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     K.put(trim, g, one);
     g.dispose();
   };
+  /** A dark strip on the side between two lines of points. */
+  const strip = (inner: Line, outer: Line, z: number) => {
+    const g = new PlaneGeometry(1, 1, inner.length - 1, 1), p = g.attributes.position;
+    [...outer, ...inner].forEach(([x, y], i) => p.setXYZ(i, x, y, z * (skin(x, y) + 0.012)));
+    // The plane faces +z when its first line runs left to right on top.
+    if ((inner[0][0] > inner[inner.length - 1][0]) === z > 0) { const at = g.index!; for (let i = 0; i < at.count; i += 3) { const a = at.getX(i); at.setX(i, at.getX(i + 1)); at.setX(i + 1, a); } }
+    g.computeVertexNormals();
+    K.put(trim, g, one);
+    g.dispose();
+  };
   /** A pillar from a to b that leans with the glass. It ends under the curved roof. */
   const pillar = (mat: Material, line: Line, h: number, z: number, wide?: Point) => {
     const [low, high] = line.slice(0, 2).sort((p, q) => p[1] - q[1]), cut = Math.min(1, (k.H - 0.085 - low[1]) / (high[1] - low[1]));
@@ -545,6 +593,13 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     for (const p of k.pillars) if (hull) pillar(body, p, 0.06, z, p[2]); else K.beam(body, p[0], p[1], 0.075, 0.09, z * side);
     for (const p of k.posts) if (hull) pillar(trim, p, 0.08, z); else K.beam(trim, p[0], p[1], 0.08, 0.09, z * side);
     for (const [a, b] of k.seams) if (hull) seam(a, b, z); else K.beam(trim, a, b, 0.014, 0.004, z * skin(a[0], a[1]));
+    if (k.clad) {
+      const w = k.clad, sill = k.sill ?? 0.2, r = k.r + 0.066, n = far ? 6 : 10;
+      const round = (x: number, r: number): Line => Array.from({ length: n + 1 }, (_, i) => [x - r * Math.cos(i / n * Math.PI), k.r + r * Math.sin(i / n * Math.PI)]);
+      for (const x of [k.wb / 2, -k.wb / 2]) strip(round(x, r), round(x, r + w), z);
+      const a = -k.wb / 2 + r, b = k.wb / 2 - r;
+      strip([[a, sill + 0.005], [0, sill + 0.005], [b, sill + 0.005]], [[a, sill + w], [0, sill + w], [b, sill + w]], z);
+    }
     for (const [x, y] of k.handles) K.box(trim, 0.18, 0.035, 0.02, x, y, z * (skin(x, y) + 0.01));
     const [mx, my, ml, mh, md] = k.mirror;
     // The body's round edge sits in; the mirror foot starts inside.
@@ -567,7 +622,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, seed = 1, rig = fal
     across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
     across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
   }
-  across(trim, grille, grille[4], 0, 4);
+  if (grille) across(trim, grille, grille[4], 0, 4);
   across(trim, bumpF, k.W - 0.08, 0, 12);
   across(trim, bumpR, k.W - 0.08, 0, 12);
   K.box(plate, 0.02, 0.11, 0.52, plateF[0] + out, plateF[1], 0);
