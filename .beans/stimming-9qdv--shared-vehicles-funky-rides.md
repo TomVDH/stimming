@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T06:19:39Z
+updated_at: 2026-12-25T06:46:20Z
 parent: stimming-9y5h
 ---
 
@@ -39,3 +39,7 @@ Tom: "acura looks not convining -- tai lights dont look convincing -- we neeed s
 ## Tail lamps, second drawing (2026-12-24)
 
 Tom: "impressive but tail lights not quite", with the maker's workshop manual for 1997. Page 20-76 has a straight rear view; page 23-74 has the two lamps. Corrected in compact-sedan.svg: a round outer top corner, a level line between red and clear, a 55 mm step instead of 90 mm, the boot lid's edge nearer the middle, rims, ribs and a reflector.
+
+## The sheet is approved (2026-12-24)
+
+Tom: "yes well done" to the tail lamps; then sides and front; headlamps traced from a photo of a green 2000; "pls grill middle bar is same width -- ensure alignment -- then let's produce". The 3D body follows docs/plans/compact-sedan.mjs. This car may use about 15,000 triangles near; City lab gets a simple sky for its cars.
