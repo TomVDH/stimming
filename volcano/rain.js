@@ -10,7 +10,7 @@ const SIZE = new THREE.Vector3(56, 34, 40), AHEAD = 21;
 
 const VS = /* glsl */`
 ${PRECIPFIELD}
-uniform vec3 uCam, uLight, uBoltPos, uVel, uLo, uSize;
+uniform vec3 uCam, uLight, uBoltPos, uRainSky, uVel, uLo, uSize;
 uniform vec2 uFrame, uDrift;
 uniform float uFall, uGain, uHeat, uFlash, uBolt, uLobe;
 // Fall speed, drop radius, its spread, exposure.
@@ -28,8 +28,8 @@ void main() {
   vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * uKind.w, 1.0);
   if (c1.w < 5.2 || c0.w < 5.2) { gl_Position = pfOff; return; }
   vec3 v = normalize(uCam - p);
-  // The last blue light of the sky.
-  vec3 rad = vec3(0.010, 0.012, 0.019);
+  // The sky lights them from all sides.
+  vec3 rad = uRainSky;
   // The fire stands far behind the drops, so they shine on their forward lobe.
   rad += vec3(1.0, 0.33, 0.07) * (uHeat * 0.09 + uFlash * 0.6) * (0.05 + pfPhase(dot(normalize(p - uLight), v), uLobe));
   rad += vec3(0.62, 0.68, 1.0) * uBolt * 0.5 * (0.08 + pfPhase(dot(normalize(p - uBoltPos), v), uLobe));

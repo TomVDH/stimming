@@ -26,6 +26,9 @@ import { drawFilm, filmGap, filmHolds, filmLive, filmNow, filmOwes, introOver, l
 import { fxDev } from '../shared/fx-presets.js';
 import { makeVillage } from './village.js';
 import { makeRain } from './rain.js';
+import { applyDay, OPEN, volcanoDay } from './day.js';
+import { makeSkyWeather } from '../shared/system-skyweather.js';
+import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { STORM0, strength, volcanoConditions } from './conditions.js';
 import { pfRain } from '../shared/precipfield.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
@@ -44,6 +47,8 @@ const save = (k, v) => { try { localStorage.setItem(`stimming.${ID}.${k}`, Strin
 const stormSaved = Number(saved('storm'));
 // One storm, wind and clock for the ash, the clouds, the haze and the rain.
 const wx = volcanoConditions(saved('storm') != null && stormSaved >= 0 && stormSaved <= 1 ? stormSaved : STORM0);
+// The sky and weather system joins the hour to that weather. Each part below takes its signals from env.now.
+const day = volcanoDay(OPEN), env = makeSkyWeather({ day, weather: wx }), HOUR = { hour: OPEN };
 const WEATHER = { storm: wx.storm }, RAIN = pfRain(wx.air.wet), DROPS = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'];
 let frozen = reduced();
 
@@ -81,6 +86,17 @@ function setStorm(k, keep = true) {
   touch();
 }
 
+/* ---------- time of day ---------- */
+// Reduced motion takes the new hour at once.
+function setHour(h) {
+  HOUR.hour = h;
+  day.clock.to(h);
+  if (frozen) day.clock.snap();
+  ui.setting?.('tod')?.set(h);
+  ui.setting?.('daytime.hour')?.set(h);
+  touch();
+}
+
 /* ---------- shared looks ---------- */
 const GLOW = fxValues(THREEPOST_FX, ID);
 function redraw() { if (built) touch(); }
@@ -97,11 +113,13 @@ let keyDown = false;
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'erupt', label: 'Erupt', key: 'Space', hold: true, onDown: () => press('key'), onUp: () => release('key') }],
   slider: { label: 'Weather', min: 0, max: 1, step: 0.01, value: wx.storm, onInput: v => setStorm(v) },
+  settings: [{ id: 'tod', label: 'Time of day', type: 'slider', min: 0, max: 24, step: 0.01, value: OPEN, onInput: v => setHour(v) }],
   quality: true,
   performance: [lookRow(redraw)],
-  reset: () => { clear(W); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); snd.cancel(); },
+  reset: () => { clear(W); plume?.clear(); ui.slider?.set(STORM0); setStorm(STORM0); setHour(OPEN); snd.cancel(); },
   dev: [
     ...fxRows(WEATHER_FX, WEATHER, (_k, v) => { ui.slider?.set(v); setStorm(v); }, { only: ['storm'], persist: false }),
+    ...fxRows(DAYTIME_FX, HOUR, (_k, v) => setHour(v), { only: ['hour'], persist: false }),
     ...fxRows(PRECIP_FX, RAIN, redraw, { only: DROPS, persist: false }),
     { id: 'clouds', label: 'Clouds', type: 'choice', group: 'Clouds', display: 'segments', value: cloudsPick,
       options: [{ value: 'own', label: 'Own' }, { value: 'shared', label: 'Shared' }], onPick: v => pickClouds(v) },
@@ -182,6 +200,12 @@ async function setup() {
   clouds = makeClouds(renderer, S.scene, S.U, S.terrain.mesh, S.terrain.bombs, HAZE, plume);
   rain = makeRain(S.U);
   S.scene.add(rain.mesh);
+  env.join({
+    // The sky, the land, the village, the toy's own clouds and the ash.
+    daytime: now => applyDay(S.U, now, wx.air.closed, plume.ex.uniforms),
+    clouddeck: now => { if (cloudsPick === 'shared') deck.light(now); },
+    precip: (now, dt) => rain.step(frozen ? 0 : dt, now.wind, RAIN, camera),
+  });
   // The ash column is the plume's volume now; the sim's puffs only place the bolts.
   S.puffs.mesh.visible = false;
   makeLook(renderer);
@@ -245,7 +269,6 @@ function upload() {
   U.uFlash.value = W.flash + 0.12 * W.glare;
   U.uCam.value.copy(camera.position);
   plume.glow([L.x, L.y, L.z], W.heat, U.uFlash.value);
-  U.uDim.value = 1;
   U.uWet.value = wx.air.wet;
   // The brightest bolt lights the air and the land.
   let bolt = 0;
@@ -331,7 +354,7 @@ function upload() {
   } else grade.uniforms.uRing.value.set(0.5, 0.5, -1, 0);
 }
 
-function render(now, dt = 0) {
+function render(now) {
   // Tremor and the shock shake the camera a little; reduced motion keeps it still.
   const t = now / 1000;
   const j = frozen ? 0 : W.tremor * 0.9 + shake * 6;
@@ -340,8 +363,7 @@ function render(now, dt = 0) {
   camera.position.copy(cam.pos);
   camera.lookAt(cam.aim.x + jx, cam.aim.y + jy, cam.aim.z);
   S.sky.position.copy(camera.position);
-  wx.to(W.t);
-  rain.step(frozen ? 0 : dt * timeK, wx.wind(), RAIN, camera);
+  env.to(W.t);
   upload();
   bloom.strength = GLOW.strength * (0.8 + 0.67 * Math.min(1, W.flash * 2));
   grade.uniforms.uGrain.value = frozen ? 0 : frameNo % 97;
@@ -421,7 +443,7 @@ function frame(now) {
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     const live = step(dt);
     drivePlume(dt);
-    render(now, dt);
+    render(now);
     // The time that Film holds a frame back is not a slow frame.
     D.frame(slot ? Math.max(0, dt - slot) + 1 / 60 : dt);
     frameNo++;

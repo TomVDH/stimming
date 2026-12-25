@@ -24,10 +24,11 @@ Idea 365, group C: a volcano erupts. Bean `stimming-4wnw`. Plan: [volcano.md](..
 
 ## Direction
 
-- 3D, three.js 0.170, at true scale. Blue hour, from a village 8.5 km out, facing the afterglow in the west.
+- 3D, three.js 0.170, at true scale. It opens in the blue hour, from a village 8.5 km out, facing the afterglow in the west.
+- The time of day moves all the light. The sun rises behind the village and sets ahead, left of the cone. Every load opens at 19.3, the look that the toy was made with.
 - A Java range: a 2.2 km active cone, a twin cone with a cap cloud, a caldera wall, far cones in the haze.
 - Raymarched clouds: a broken collar round the summit and a broken deck overhead, for scale. A storm closes the deck.
-- One key light: the vent. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
+- By night the vent is the key light; by day it is the sun, and a storm hides it. The flash, the fountain, the bolts and the hot bombs light the clouds, the column, the cone and the village.
 - A Vulcanian blast that opens into a short fountain: bombs on trails, an ash column, lightning, a pressure ring.
 - The ash column is a GPU fluid with Fire's smoke and flame shading. The vent feeds it for up to 4 min after a full hold.
 - Wide stage: the vent sits right of centre. Tall stage: the lens widens.
@@ -40,7 +41,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 |---|---|
 | Actions | Erupt (Space, hold): builds pressure; the release erupts |
 | Slider | Weather: calm to storm. It sets the wind on the ash, the cloud cover, the haze and the rain; stored as `stimming.volcano.storm`. It opens at 0.15: dry, with the wind that the old Wind slider opened with |
-| Settings | Quality (shared), Reset (clears the eruption, weather back to its default) |
+| Settings | Time of day (0 to 24 h; not stored), Quality (shared), Reset (clears the eruption; weather and hour back to their defaults) |
 
 | Input | Does |
 |---|---|
@@ -66,7 +67,8 @@ Web Audio on the shared kit, muted by default. The tremor plays at once. The boo
 | `look.js` | The Look setting (Lively, Film) on `shared/film-gl.ts`; the intro always plays in Film |
 | `deck.js` | The shared cloud deck (`shared/clouddeck.ts`), its light and values; the Dev row Clouds (Own, Shared) picks it. Own is the default |
 | `conditions.js` | The weather state (`shared/conditions.ts`, `stimming-vqjw`): one storm, wind and clock for the ash, the clouds, the haze and the rain. All go down one wind, from right to left |
-| `rain.js` | The rain: `shared/precipfield.js` drops in a box of air ahead of the camera, from Weather 0.15 up. The sky lights them dimly; the vent, the flash and the bolts light them from behind |
+| `day.js` | The time of day: one row of colours for each key hour, the sun's path, and `applyDay()`, which gives them to the sky, land, village, clouds, ash and rain. It joins `shared/system-skyweather.ts` with the weather state (`stimming-r1qh`) |
+| `rain.js` | The rain: `shared/precipfield.js` drops in a box of air ahead of the camera, from Weather 0.15 up. The sky lights them by the hour; the vent, the flash and the bolts light them from behind |
 | `umbrella.js` | The ash that reaches the deck: a flat map that spreads, drifts and turns into cloud; `clouds.js` reads it |
 | `plume.js` | The ash column on the shared Explosion (`shared/explosion.ts`), with the bolts' light and the umbrella's mask |
 | `village.js` | The village houses, one instanced mesh |

@@ -17,6 +17,10 @@ export function makeUniforms() {
     uBoltPos: { value: new THREE.Vector3() },
     uHorizon: { value: new THREE.Color(0.16, 0.12, 0.13) },
     uDim: { value: 1 },
+    // The hour's light; day.js sets it. Top to pale are the sky, land and west fall on the ground, cSky and cGlow on the clouds.
+    ...Object.fromEntries(['uTop', 'uLow', 'uWarm', 'uPale', 'uLand', 'uWest', 'uCSky', 'uCGlow', 'uRainSky', 'uKeyC', 'uDisc'].map(k => [k, { value: new THREE.Vector3() }])),
+    uKeyD: { value: new THREE.Vector3(0, 1, 0) }, uSunD: { value: new THREE.Vector3(0, -1, 0) }, uGlowD: { value: new THREE.Vector3(0, 0.06, -1) },
+    uDay: { value: 0 }, uLampK: { value: 1 }, uEven: { value: 0 },
     // How hard it rains, 0 to 1: wet air hides the range.
     uWet: { value: 0 },
     // The shared cloud deck: off at 0, its two maps, its base in metres, and the frame in pixels.
@@ -27,7 +31,7 @@ export function makeUniforms() {
 // Haze: fog toward the horizon colour, warm in-scatter round the vent, cold round a bolt.
 export const HAZE = /* glsl */`
 uniform vec3 uCam, uLight, uHorizon, uBoltPos;
-uniform float uHeat, uFlash, uBolt, uWet;
+uniform float uHeat, uFlash, uBolt, uWet, uEven;
 const vec3 FIRE = vec3(1.0, 0.33, 0.07);
 const vec3 BOLT = vec3(0.62, 0.68, 1.0);
 // The glow along a view ray that passes a point light at distance b.
@@ -41,7 +45,7 @@ float pass(vec3 dir, float dist, vec3 at, float r1, float r2) {
 vec3 fogColour(vec3 dir) {
   float up = max(dir.y, 0.0);
   float west = smoothstep(0.2, -0.95, dir.z);
-  return uHorizon * (0.35 + 0.65 * west) * exp(-up * 7.0);
+  return uHorizon * mix(0.35 + 0.65 * west, 1.0, uEven) * exp(-up * 7.0);
 }
 // The air's haze per metre. Rain thickens it.
 float hazeK() { return 0.000042 * (1.0 + 2.2 * uWet); }
@@ -61,13 +65,14 @@ vec3 haze(vec3 col, vec3 wp) {
 `;
 
 /* ---------- sky ---------- */
-// Blue hour: deep blue overhead, a pale band low, the afterglow in the west.
+// Dark overhead, a paler band low, and the glow in the west. day.js gives the colours by the hour.
 export const SKY_BASE = /* glsl */`
+uniform vec3 uTop, uLow, uWarm, uPale;
 vec3 skyBase(vec3 dir) {
   float e = dir.y, west = smoothstep(0.3, -1.0, dir.z);
-  vec3 c = mix(vec3(0.030, 0.042, 0.075), vec3(0.006, 0.010, 0.030), smoothstep(0.0, 0.55, e));
-  c += vec3(0.30, 0.12, 0.05) * west * west * exp(-max(e, 0.0) * 14.0);
-  return c + vec3(0.07, 0.07, 0.10) * west * exp(-max(e, 0.0) * 4.0);
+  vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.55, e));
+  c += uWarm * west * west * exp(-max(e, 0.0) * 14.0);
+  return c + uPale * west * exp(-max(e, 0.0) * 4.0);
 }`;
 function sky(U) {
   const mat = new THREE.ShaderMaterial({
@@ -81,6 +86,7 @@ function sky(U) {
       ${OVER_GLSL}
       uniform float uDim, uShared;
       uniform vec2 uFrame;
+      uniform vec3 uSunD, uDisc;
       varying vec3 vW;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
@@ -94,6 +100,9 @@ function sky(U) {
         vec2 off = vec2(h2(cell + 3.1), h2(cell + 7.7)) * 0.7 + 0.15;
         float star = step(0.993, s) * exp(-dot(g - cell - off, g - cell - off) * 26.0);
         c += vec3(0.85, 0.9, 1.0) * star * pow(h2(cell + 1.3), 3.0) * 0.9 * smoothstep(0.08, 0.4, e) * uDim;
+        // The sun: a small disc, and the bright air round it.
+        float toSun = dot(dir, uSunD);
+        c += uDisc * (smoothstep(0.99996, 0.99998, toSun) * 9.0 + 0.16 * pow(max(toSun, 0.0), 220.0) + 0.05 * pow(max(toSun, 0.0), 14.0));
         // In rain the closed deck runs down into the haze; no bright gap stays under its far edge.
         c = mix(c, fogColour(dir), smoothstep(0.0, 0.35, uWet) * (1.0 - smoothstep(0.07, 0.16, e)));
         if (uShared > 0.5) c = cdOver(c, gl_FragCoord.xy / uFrame);
@@ -149,14 +158,26 @@ function terrain(U) {
     fragmentShader: /* glsl */`
       ${HAZE}
       uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
+      uniform vec3 uLand, uWest, uKeyC, uKeyD;
+      uniform float uDay;
       varying vec3 vW; varying vec3 vN;
+      float g2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(g2(i), g2(i + vec2(1, 0)), f.x), mix(g2(i + vec2(0, 1)), g2(i + vec2(1, 1)), f.x), f.y); }
       void main() {
         vec3 n = normalize(vN);
         float r = length(vW.xz);
         // Near-black basalt; the upper cone is paler ash.
         vec3 alb = mix(vec3(0.05, 0.045, 0.043), vec3(0.085, 0.078, 0.074), smoothstep(3000.0, 600.0, r));
-        // Sky light: dim blue from above, a warm lift from the west.
-        vec3 lit = vec3(0.020, 0.025, 0.040) * (0.25 + 0.75 * n.y) + vec3(0.03, 0.018, 0.014) * max(-n.z, 0.0);
+        if (uDay > 0.0) {
+          // Daylight shows the forest and the fields; they stop under the bare cone.
+          float wild = gn(vW.xz / 900.0) * 0.6 + gn(vW.xz / 210.0) * 0.4, field = gn(floor(vW.xz / 160.0) * 3.7);
+          vec3 green = mix(vec3(0.030, 0.050, 0.018), vec3(0.075, 0.095, 0.032), wild);
+          green = mix(mix(vec3(0.10, 0.11, 0.035), vec3(0.13, 0.105, 0.055), field), green, smoothstep(60.0, 420.0, vW.y + 160.0 * wild));
+          float bare = smoothstep(900.0, 1350.0, vW.y + 500.0 * (wild - 0.5)) + smoothstep(0.80, 0.62, n.y);
+          alb = mix(alb, mix(green, alb * 1.5, clamp(bare, 0.0, 1.0)), uDay);
+        }
+        // Sky light from above, and a lift from the west.
+        vec3 lit = uLand * (0.25 + 0.75 * n.y) + uWest * max(-n.z, 0.0) + uKeyC * max(dot(n, uKeyD), 0.0);
         // The vent light: above the rim, so the rim shades the flanks a little.
         vec3 L = uLight - vW;
         float d2 = dot(L, L), d = sqrt(d2);

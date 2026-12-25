@@ -38,7 +38,7 @@ The MVP's answers. Stage 2 (below) replaces the camera, the scale and the look.
 | One eruption kind, scaled by the hold | Kinds as a choice: Strombolian pops, a Plinian column, a fissure curtain |
 | Bombs that land, roll and cool | Lava flows down the gullies, with crust and breakouts |
 | Ash column and drifting cloud | A pyroclastic flow down a flank; ash fall on the lens |
-| Blue hour | Time of day on `shared/daytime.js`; a day shot with a grey column |
+| Blue hour | Done 2026-12-24 (`stimming-r1qh`): Time of day in Settings; the blue hour stays as the opening |
 | Plain land | The sea and the lava coast (stays its own toy, idea 99); village lights |
 
 ## Physics (metres, seconds)

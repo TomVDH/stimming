@@ -49,7 +49,7 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | Flags, smoke, flames | the toy | `wx.wind()` with gusts, `wx.steady()` without |
 | Haze, fog, sun | `sky.js`, `bay-light.ts` | `wx.air.haze`, `fogD`, `fogH`, `sunK` |
 
-The time of day is not in the state yet. Take it from `daytime.js`, or from `sunmoon.js` and `atmosphere.js` for the real sun.
+The time of day is not in this state. `makeSkyWeather({ day, weather })` in `shared/system-skyweather.ts` joins `dayClock()` from `daytime.js` to it, and `env.join()` gives both to each part. Volcano is the first toy on it: `volcano/day.js` has its own colours and sun path. For the real sun, use `sunmoon.js` and `atmosphere.js`.
 
 ## 4. Prove it
 
@@ -63,4 +63,4 @@ The time of day is not in the state yet. Take it from `daytime.js`, or from `sun
 | Albedo, and its Shader bench scene | yes |
 | Flare stack | yes, in `flarestack/src/sea/conditions.ts`: open sea, and clouds of its own |
 | Tarp wrap | yes, in `tarpwrap/conditions.js`: a street with gusts of its own |
-| Volcano | yes, in `volcano/conditions.js`: ash, clouds, haze and rain; no time of day yet |
+| Volcano | yes, in `volcano/conditions.js`: ash, clouds, haze and rain. The hour comes through `makeSkyWeather()`, in `volcano/day.js` |

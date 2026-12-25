@@ -95,7 +95,7 @@ const marchSrc = plume => /* glsl */`
 uniform vec4 uBombs[${MAX_BOMB_LIGHTS}];
 uniform sampler2D tDist;
 uniform mat4 uInv;
-uniform vec3 uGlowD;
+uniform vec3 uGlowD, uCSky, uCGlow;
 uniform sampler2D uCdNow;
 in vec2 vN;
 layout(location = 1) out highp vec4 gDistOut;
@@ -130,7 +130,6 @@ void main() {
   vec3 col = vec3(0.0);
   float T = 1.0, tHit = -1.0, shV = -1.0;
   bool inside = false;
-  // The afterglow lies low in the west, ahead of the eye.
   float phG = hg(dot(rd, uGlowD), 0.45) * 12.566;
   for (int i = 0; i < N; i++) {
     if (t > t1) break;
@@ -162,11 +161,11 @@ void main() {
     float open = exp(-3.0 * max(dFb, 0.0)) * crease;
     // Sky light from above; the tops catch it, the undersides stay dark.
     float up = clamp((p.y - 900.0) / 3000.0, 0.0, 1.0);
-    vec3 Lc = vec3(0.026, 0.034, 0.062) * (0.25 + 0.75 * up) * (0.3 + 0.9 * open);
-    // The afterglow: a dim sun below the horizon, through the cloud.
+    vec3 Lc = uCSky * (0.25 + 0.75 * up) * (0.3 + 0.9 * open);
+    // The sun, or its glow from under the horizon, through the cloud.
     float od = tapOD(p, uGlowD, 120.0, 2, lod);
     float Tl = max(exp(-SIG * od), 0.5 * exp(-SIG * od * 0.2));
-    Lc += vec3(0.20, 0.085, 0.045) * 0.07 * Tl * phG * mix(1.0, powder, 0.5) * (0.4 + 0.6 * up);
+    Lc += uCGlow * Tl * phG * mix(1.0, powder, 0.5) * (0.4 + 0.6 * up);
     // The vent: one shade tap per ray, at its first cloud.
     vec3 Lv = uLight - p;
     float dv2 = dot(Lv, Lv);
@@ -238,7 +237,6 @@ export function makeClouds(renderer, scene, U, terrainMesh, bombs, HAZE, plume) 
   const CU = {
     uVol: { value: vol }, uT: { value: 0 }, uGo: { value: new THREE.Vector2() }, uClosed: { value: 0 },
     tDist: { value: distRT.texture }, uInv: { value: new THREE.Matrix4() }, uBombs: { value: bombs },
-    uGlowD: { value: new THREE.Vector3(0, 0.06, -1).normalize() },
   };
   const passMat = new THREE.ShaderMaterial({
     uniforms: { ...U, ...CU, ...plume.MU }, depthTest: false, depthWrite: false,

@@ -81,6 +81,8 @@ export function makeVillage(U, HAZE, n = 90) {
       }`,
     fragmentShader: /* glsl */`
       ${HAZE}
+      uniform vec3 uLand, uWest, uKeyC, uKeyD;
+      uniform float uLampK;
       varying vec3 vW, vN, vL;
       varying float vPart, vSeed;
       // Seeds and face ids are rounded: interpolated values drift and scramble the hash.
@@ -110,12 +112,13 @@ export function makeVillage(U, HAZE, n = 90) {
           // Lit windows spill a little warm light on the wall round them.
           float wd = length(vec2(max(abs(fu - 0.5) - 0.2, 0.0) / 3.0, max(abs(v - 0.55) - 0.17, 0.0) * 0.42));
           glow += vec3(1.0, 0.5, 0.2) * 0.05 * on * exp(-wd * 30.0) * (1.0 - win);
+          glow *= uLampK;
           alb *= 1.0 - max(win, door) * 0.75;
         }
         // Sky light from above; the afterglow from the west.
         // Whitewash holds the last sky light; walls take more than the ground.
         float wall = 1.0 - vPart;
-        vec3 lit = vec3(0.020, 0.025, 0.040) * (0.35 + 0.65 * max(n.y, 0.0) + wall * 0.6) + vec3(0.03, 0.018, 0.014) * max(-n.z, 0.0) * (1.0 + wall);
+        vec3 lit = uLand * (0.35 + 0.65 * max(n.y, 0.0) + wall * 0.6) + uWest * max(-n.z, 0.0) * (1.0 + wall) + uKeyC * max(dot(n, uKeyD), 0.0);
         // The vent, the flash and the bolts reach the village, weak with distance.
         vec3 L = uLight - vW;
         float d2 = dot(L, L);
