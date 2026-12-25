@@ -59,7 +59,7 @@ To write.
 The toy loads its baked city data from `data/drive.json` and `data/lidar.json`. Their bake scripts and raw inputs are removed; the source notes remain in `eastvan/CREDITS.md`.
 The View (in work, `stimming-fyt4`) loads `data/view.bin` (the Drive) or `data/view-1.bin` to `view-5.bin` (the spots on trial) through `viewdata.js`. `bake/view.mjs` writes it. `view.js` builds the scene; `spike-view.html` shows it. `spike-vista.html` lists the best alley views from `bake/vista.mjs`. `spike-map.html` is the top-down map; `bake/map.mjs` writes its `data/map.json`.
 
-The alley diorama (in work, `stimming-ivh5`) is `eastvan/spike-alley.html`: `alley.js` loads `data/alley.bin.gz`, and `alley-paints.js` holds its materials. To make the file again, run `blender/build.py`, `cut.py` and `pack.py` in that order; each names its own command. `?dev` shows the camera and light rows, `?bench` measures, `?gl` takes WebGL2.
+The alley diorama (in work, `stimming-ivh5`) is `eastvan/spike-alley.html`: `alley.js` loads `data/alley.bin.gz`, and `alley-paints.js` gives the shared Surfaces (`shared/surfaces-outdoor.ts`) this place's own numbers. To make the file again, run `blender/build.py`, `cut.py` and `pack.py` in that order; each names its own command. `?dev` shows the camera and light rows, `?bench` measures, `?gl` takes WebGL2.
 <!-- /gen:files -->
 
 ## Render pipeline

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-25T19:04:41Z
+updated_at: 2026-12-25T19:22:06Z
 parent: stimming-fyt4
 ---
 
@@ -40,3 +40,6 @@ Tom: "Start three.js". eastvan/spike-alley.html draws the cut scene on WebGPU, a
 - Rough time on this Mac, with other work running (load 30 to 50) and a hidden pane: about 16 to 21 ms at 2560 by 1600, 5 to 7 ms at 1280 by 800. The pixels cost the time, not the triangles.
 - Correction: 352k was a wrong count. Eight middle trees were left whole and not counted, so the cut was really 401k. They are cut now: 364k.
 - Not there yet: soft shade in corners and under eaves, houses and poles mirrored in the puddles, the hour control, clouds and rain, glow round the sun.
+
+
+- 2026-12-25, Tom: "Move the paints". The paints are the shared Surfaces now (stimming-tcaj), and their five knobs stand in this page's Dev column. Old against new, the same frame at 1280 by 800: 0.035% of the pixels changed, 0.009% by more than 2 of 255. Only the land's own mix of turf, town, forest, snow and sea stays in eastvan/alley-paints.js. This branch took in main and feature/stimming-tcaj.

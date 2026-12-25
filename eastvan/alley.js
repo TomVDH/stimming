@@ -88,7 +88,7 @@ function joinLand(data, parts) {
 }
 
 /** Builds the scene. light() sets the sun; look() aims the camera. */
-export async function makeAlley(renderer, url) {
+export async function makeAlley(renderer, url, { surfaces } = {}) {
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, smoothstep, uniform, vec3, vec4 } = TSL;
   const data = await readScene(url), { head } = data;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
@@ -137,7 +137,7 @@ export async function makeAlley(renderer, url) {
   sun.shadow.shadowNode = csm;
   scene.add(sun, sun.target);
 
-  const paints = makePaints(THREE, TSL, head.materials, u);
+  const paints = makePaints(THREE, TSL, head.materials, u, surfaces);
   const put = (g, m, shade = true) => {
     const mesh = new THREE.Mesh(g, m);
     mesh.castShadow = shade;
@@ -167,7 +167,7 @@ export async function makeAlley(renderer, url) {
 
   let env = null, seen = '';
   return {
-    scene, cam, head, sun, csm, u, sky,
+    scene, cam, head, sun, csm, u, sky, paints,
     /** Sets the sun by its unit direction, the haze and the low air per km, and the sky's fill. */
     light({ dir = head.sun, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
       scene.environmentIntensity = fill;

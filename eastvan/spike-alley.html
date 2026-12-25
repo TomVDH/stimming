@@ -10,7 +10,10 @@
 <style>
 html, body { margin: 0; height: 100%; overflow: hidden; background: #c9d2d8; }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-#dev { position: fixed; inset: auto auto 12px 12px; width: auto; height: auto; max-width: calc(100vw - 24px); box-sizing: border-box; border-radius: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: rgb(20 22 26 / 0.82); color: #fff; padding: 6px; }
+#dev { position: fixed; inset: 96px 12px auto auto; width: 292px; max-height: calc(100vh - 120px); overflow: auto; box-sizing: border-box; border-radius: 0; background: rgb(20 22 26 / 0.86); color: #fff; padding: 8px 12px; }
+#dev label { display: grid; grid-template-columns: 1fr 96px 74px; gap: 8px; align-items: center; min-height: 28px; font: 500 12px/1.2 "B612", sans-serif; }
+#dev input { appearance: auto; width: 96px; accent-color: #ffb02e; }
+#dev h2 { margin: 8px 0 2px; font: 700 12px/1.3 "B612", sans-serif; }
 #dev output { min-width: 5ch; font-variant-numeric: tabular-nums; }
 #dev[hidden] { display: none; }
 #read { font: 500 12px/1.3 "B612", sans-serif; padding: 0 8px; }
@@ -44,7 +47,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { startRenderer } from '../shared/backend.js';
+import { fxValues } from '../shared/fxrows.js';
 import { makeGrade } from '../shared/grade-tsl.js';
+import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { makeAlley } from './alley.js';
 
 const query = new URLSearchParams(location.search), fail = document.getElementById('fail');
@@ -53,7 +58,8 @@ try {
   const canvas = renderer.domElement;
   renderer.toneMapping = GPU.NoToneMapping;
   renderer.shadowMap.enabled = true;
-  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url));
+  const surfaces = fxValues(SURFACES_FX, 'eastvan');
+  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), { surfaces });
   // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
   const grade = makeGrade(TSL, GPU, { look: { curve: 7, dither: 1 }, changed: () => ask() });
   const pipe = new GPU.RenderPipeline(renderer, grade.node(TSL.pass(alley.scene, alley.cam, { samples: 4 }).getTextureNode()));
@@ -95,13 +101,17 @@ try {
   if (query.has('dev') || query.has('bench')) {
     const dev = document.getElementById('dev');
     const rows = [[pov, 'bearing', 'Bearing', 280, 304, 0.5, '°'], [pov, 'pitch', 'Pitch', -4, 6, 0.1, '°'], [pov, 'lens', 'Lens', 24, 60, 1, ' mm'], [pov, 'side', 'Side step', -0.6, 0.6, 0.05, ' m'], [pov, 'lift', 'Eye lift', -0.2, 0.2, 0.02, ' m'], [light, 'exposure', 'Exposure', -4, 3, 0.1, ' EV'], [light, 'contrast', 'Contrast', 0.7, 1.8, 0.02, '×'], [light, 'sat', 'Saturation', 0, 2, 0.05, '×'], [light, 'temp', 'Warmth', -120, 120, 5, ' mired'], [light, 'fill', 'Sky light', 0, 4, 0.1, '×'], [light, 'haze', 'Haze in the sky', 0, 0.06, 0.002, ' per km'], [light, 'air', 'Low air', 0, 0.2, 0.005, ' per km']];
-    for (const [bag, key, label, min, max, step, unit] of query.has('dev') ? rows : []) {
+    // The shared module's own rows, with its own labels, ranges and units.
+    for (const [key, label, min, max, step, , tip] of SURFACES_FX.rows) rows.push([surfaces, key, label, min, max, step, SURFACES_FX.units[key], tip]);
+    let group = null;
+    for (const [bag, key, label, min, max, step, unit, tip = ''] of query.has('dev') ? rows : []) {
+      if (bag !== group) dev.append(Object.assign(document.createElement('h2'), { textContent: bag === pov ? 'Camera' : bag === light ? 'Light' : SURFACES_FX.group }));
+      group = bag;
       const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
-      el.className = 'sg-slider';
       Object.assign(input, { type: 'range', min, max, step, value: bag[key] });
-      const show = () => { out.textContent = bag[key] + unit; };
-      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); ask(); });
-      el.append(Object.assign(document.createElement('span'), { textContent: label }), input, out);
+      const show = () => { out.textContent = Array.isArray(unit) ? (bag[key] * unit[0]).toFixed(unit[2]) + unit[1] : bag[key] + unit; };
+      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (bag === surfaces) alley.paints.set(surfaces); ask(); });
+      el.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), input, out);
       dev.append(el); show();
     }
     dev.append(Object.assign(document.createElement('span'), { id: 'read' }));
