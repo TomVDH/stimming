@@ -14,7 +14,7 @@ Tom, 2026-12-24: 'spin off a fable subsession to do the same -- a fable series o
 - [x] Blast 1, the hyper-realistic one
 - [x] Blast 2
 - [x] Blast 3
-- [ ] Blast 4
+- [x] Blast 4
 - [ ] Blast 5
 - [ ] Frame rate measured, console clean, reduced motion, hidden tab
 - [ ] Tests pass

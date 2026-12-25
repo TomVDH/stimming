@@ -41,12 +41,27 @@ uniform vec4 uLean;
 uniform vec3 uWarp;
 // The height where the cap begins, the depth of the change below it, and how much finer the stem's lobes are.
 uniform vec3 uCap;
+// A fountain is not round, and some of its jets climb higher: how much, how many, and the height where they part.
+uniform vec3 uSpike;
+// How much a low cloud heaves, and the size of its heaps.
+uniform vec2 uHeave;
+// How much wider the cloud is above a height: the share, and the heights where it starts and is whole.
+uniform vec3 uWide;
 // A world point's place in the round gas. Wind and large eddies break the roundness.
 vec3 toGas(vec3 p) {
   float km = max(p.y, 0.0) * 0.001;
   p.xz -= uLean.xy * km + uLean.zw * sin(km * 1.9 + 0.7);
   vec3 w = (texture(uVol, p / uWarp.y + 0.13).rgb - vec3(0.56, 0.42, 0.42)) * uWarp.x * smoothstep(0.0, uWarp.z, p.y);
-  return p + vec3(w.x, w.z * 0.5, w.y);
+  p += vec3(w.x, w.z * 0.5, w.y);
+  if (uSpike.x > 0.0) {
+    float jets = smoothstep(0.42, 0.85, texture(uVol, vec3(normalize(p.xz + 1e-3) * uSpike.y * 0.04, 0.37)).b);
+    p.y /= 1.0 + uSpike.x * jets * smoothstep(0.0, uSpike.z, p.y);
+  }
+  // A low cloud heaves: some of its parts stand higher.
+  if (uHeave.x > 0.0) p.y /= 1.0 + uHeave.x * smoothstep(0.6, 0.92, texture(uVol, vec3(p.xz / uHeave.y, 0.61)).r);
+  // The round gas makes a thin middle column; real ones are wide.
+  if (uWide.x > 0.0) p.xz /= 1.0 + uWide.x * smoothstep(uWide.y, uWide.z, p.y);
+  return p;
 }
 vec4 dyeAt(vec3 q) {
   vec2 uv = vec2(length(q.xz), q.y) / (uGasN * uGasCell);

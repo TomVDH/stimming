@@ -75,6 +75,8 @@ float inBall(vec2 P) { return uBallOn * smoothstep(uBall.y, uBall.y * 0.72, leng
 float inJet(vec2 P) {
   if (uJet.z <= 0.0) return 0.0;
   float R = uJet.x * (1.0 + uJet.w * P.y / max(uJet.y, 1.0)), w = max(uJetK.w, 0.05);
+  // A filled one is a mound: highest at its middle.
+  if (uJetK.w >= 1.0) { float top = uJet.y * (1.0 - P.x * P.x / (R * R)); return top > 0.0 ? smoothstep(top, top * 0.6, P.y) : 0.0; }
   return smoothstep(R, R * (1.0 - 0.35 * w), P.x) * mix(1.0, smoothstep(R * (1.0 - 2.2 * w), R * (1.0 - w), P.x), 0.7) * smoothstep(uJet.y, uJet.y * 0.6, P.y);
 }
 `;
@@ -248,7 +250,8 @@ void main() {
   float lifted = low * gust * (uShock.z * front + smoothstep(uScour.x, uScour.x * 0.55, P.x) * (uScour.w + uScour.z * smoothstep(4.0, 45.0, abs(v.x)))) * uDt;
   dust += lifted;
   heat += lifted * uFall.y;
-  float j = inJet(P) * smoothstep(uJet.y * 0.5, 0.0, P.y) * (0.5 + vn2(vec2(P.x / (uCell * 3.0), uTime * 2.0))) * uDt;
+  // A fountain carries earth from its foot; a filled one, a dome, is earth all through.
+  float j = inJet(P) * smoothstep(uJet.y * (uJetK.w >= 1.0 ? 1.0 : 0.5), 0.0, P.y) * (0.5 + vn2(vec2(P.x / (uCell * 3.0), uTime * 2.0))) * uDt;
   dust += j * uJetK.x; smoke += j * uJetK.y; heat += j * uJetK.z;
   // Damp air that the cloud lifts past its dew point turns to mist, and clears when it sinks again.
   float mist = 0.0;

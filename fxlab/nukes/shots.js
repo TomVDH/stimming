@@ -2,7 +2,8 @@
 // Names say what the picture shows.
 import { ease, shockOf } from './physics.js';
 
-const DESERT = /* glsl */`
+/** The desert. onGround is GLSL that may change the ground's colour alb at p. */
+const desert = (onGround = '') => /* glsl */`
 // Thin ice cloud, high enough to take the sun before the ground does.
 vec3 skyAt(vec3 d) {
   d = normalize(vec3(d.x, max(d.y, 0.002), d.z));
@@ -51,12 +52,21 @@ vec3 backdrop(vec3 ro, vec3 rd, float tG) {
   // A graded road runs out to the tower.
   float road = smoothstep(7.0 + px * 0.2, 3.0, abs(p.x + 60.0 + 40.0 * sin(p.z * 0.0006))) * step(900.0, p.z);
   alb = mix(alb, vec3(0.46, 0.4, 0.31), road * 0.6);
+  ${onGround}
   vec3 n = vec3(0.0, 1.0, 0.0);
   float shade = uSunD.y > 0.0 ? cloudShade(p) : 0.0;
   vec3 c = alb * (uAmb + (uSunE * sbSun(uEyeKm, uSunD.y) * max(uSunD.y, 0.0) * shade + fireOn(p, n)) * 0.3183);
   vec3 thr = exp(-tG / uClear);
   return c * thr + airlight(rd) * (1.0 - thr);
 }`;
+const DESERT = desert();
+// Thrown earth lies dark round a crater, in rays.
+const BURIED = /* glsl */`uniform float uEjecta;
+` + desert(/* glsl */`{
+    float r = length(p.xz), rays = 0.5 + nsValue1(atan(p.z, p.x) * 7.0) * nsValue1(atan(p.z, p.x) * 23.0 + 5.0) * 2.2;
+    alb = mix(alb, vec3(0.12, 0.1, 0.085), 0.85 * smoothstep(uEjecta * rays, uEjecta * rays * 0.3, r) * (0.7 + 0.3 * mid));
+  }`);
+
 
 
 const OCEAN = /* glsl */`
@@ -399,6 +409,9 @@ const nightGain = t => 1 + (t / 8.5) ** 1.55;
 const NIGHT_TOP = [[0, 850], [5, 960], [18, 1824], [30, 2592], [45, 3392], [65, 4352], [83, 5136]];
 const NIGHT_CAP = [[0, 240], [5, 240], [18, 448], [30, 528], [45, 624], [65, 704], [83, 768]];
 
+/** The buried shot shakes the camera twice: the ground's wave comes first, the air's after it. */
+const buriedJolt = t => (t < 1.8 ? 0 : 22 * Math.exp(-(t - 1.8) / 0.5) * Math.sin((t - 1.8) * 31)) + (t < 16.5 ? 0 : 12 * Math.exp(-(t - 16.5) / 0.7) * Math.sin((t - 16.5) * 24));
+
 /** Every blast, the drafts too. */
 export const ALL = [
   {
@@ -556,6 +569,77 @@ export const ALL = [
       g.uMoistA.value.set(350, 300, 1, 110);
       g.uMoistB.value.set(2300, 350, 0.8, 220);
       g.uMoistK.value.set(0.9 / nightGain(t), 0.5 / nightGain(t));
+    },
+  },
+  {
+    id: 'buried',
+    name: 'Buried desert shot, black-and-white film',
+    // 100 kilotons, 190 m under the desert. No fireball shows: the ground domes, bursts and falls back.
+    kt: 100, height: 40, length: 95, lead: 3,
+    gas: { nr: 256, ny: 256, cell: 12 },
+    life: 9,
+    sources: { smoke: 0, heat: 0, swell: 0, kick: 0.5, push: 0, dustReach: 1300, scour: 2600, byWind: 0.8, steady: 0, feed: [45, 120] },
+    uniforms: { uEjecta: 0 },
+    light: { sunDeg: 36, sunAz: -68, eyeKm: 1.2, air: { haze: 1 / 150, hazeKm: 1.0, smoke: 0.01 }, expo: 0.6, ground: [0.36, 0.3, 0.22] },
+    camera: {
+      yaw: 0, pitch: 0, dist: 5600, height: 35,
+      aim: t => [0, 90 + 360 * ease(3, 9, t) + 450 * ease(30, 80, t) + buriedJolt(t), 0],
+      fov: t => 11 + 13 * ease(3, 8, t) + 8 * ease(10, 60, t),
+    },
+    // Hot gas shows for a moment where the dome bursts.
+    glow: 0.0012, fade: t => ease(2.8, 3.4, t) * (1 - ease(4.5, 8, t)),
+    iris: { k: 0.5, p: 0.5, close: 0.2, open: 1.5 }, glare: [0.1, 0.002], shell: { k: 0.25, reach: 1500 },
+    film: {
+      look: { fps: 24, blend: 0.12, shutter: 0.5 },
+      medium: { body: 1, stock: 3, gauge: 1, weave: 1.2, flicker: 0.06, dust: 0.5, fade: 0, halo: 0.5, grainSize: 1.3 },
+      finish: { grain: 1.3, hal: 1.2 },
+    },
+    // 16 mm film is soft; the cloud needs fewer pixels.
+    sharp: 0.75,
+    scene: BURIED,
+    out: fadeOut(95),
+    look(e, t) {
+      const U = e.U;
+      U.uGain.value = 1 + (t / 30) ** 1.5;
+      U.uCap.value.set(0, 1, 1);
+      U.uLobe.value.set(45 + 120 * ease(3, 70, t), 0.5, 0.3, 0.14);
+      U.uDens.value.set(0.03, 0.55, 0.12, 0.1);
+      U.uLean.value.set(1.5 * t, 0.5 * t, 0.4 * t, -0.3 * t);
+      U.uWarp.value.set(Math.min(160, 6 * t), 2600, 200);
+      U.uBound.value.set(Math.min(3050, 500 + 60 * Math.min(t, 12) + 12 * Math.max(0, t - 12)), Math.min(3050, 300 + 330 * Math.sqrt(t)), 64 - 20 * ease(25, 50, t));
+      U.uHot.value.set(0.25, 0.5, 0.3);
+      U.uNitro.value = 0;
+      U.uTintSmoke.value.set(0.24, 0.22, 0.2);
+      // Earth from deep down is damp and dark; the fine dust that stays up is pale.
+      const pale = ease(8, 30, t);
+      U.uTintDust.value.set(0.27 + 0.27 * pale, 0.24 + 0.24 * pale, 0.2 + 0.2 * pale);
+      // The dome is smooth earth; the fountain is ragged, with jets that outrun it.
+      U.uSoft.value.set(0.8, 0.95 - 0.7 * ease(2.8, 5, t));
+      U.uSpike.value.set(0.9 * ease(3, 5, t) * (1 - ease(14, 40, t)), 15, 150);
+      U.uHeave.value.set(1.1 * ease(22, 50, t), 650);
+      U.uWide.value.set(1.6 * ease(22, 55, t), 220, 520);
+      e.extra.uEjecta.value = 1500 * ease(7, 30, t);
+    },
+    drive(e, t) {
+      const g = e.gas.u;
+      g.uForce.value.set(1.0, 0.2, 0.004, 0.6);
+      // Thrown earth flies like stones at first; then it weighs on the air and falls back.
+      g.uLoad.value.set(0.02, 0, 0.03 + 0.3 * ease(7, 12, t) - 0.22 * ease(25, 55, t));
+      g.uStrat.value.set(1.2e-5, 6e-5, 9000, 11000); g.uCold.value = 0;
+      g.uFade.value.set(0.002, 0.004, 0, 0.003);
+      g.uFall.value.set(6 + 26 * ease(7, 12, t) - 29 * ease(16, 30, t), 0);
+      g.uMix.value.set(0.05 + 0.25 * ease(20, 50, t), 0.2 + 0.4 * ease(20, 50, t));
+      g.uCool.value = 0.5;
+      if (t < 3) {
+        // The ground domes up: smooth, faster each moment.
+        g.uJet.value.set(300, 16 + 11 * t * t, 20 * t, 0.12);
+        g.uJetK.value.set(6, 0, 0, 1);
+      } else if (t < 8.5) {
+        // The dome bursts: a hollow fountain of earth, with the bomb's gas in it.
+        const k = 1 - ease(3, 8.5, t);
+        g.uJet.value.set(210, 420, 150 + 170 * k, 0.5);
+        g.uJetK.value.set(9, 1.2, 0, 0.45);
+      } else g.uJet.value.set(210, 420, 0, 0.5);
     },
   },
 ];

@@ -29,6 +29,8 @@ export function makeEngine(canvas) {
   renderer.autoClear = false;
   const P = makePasses(THREE, renderer), sky = makeSkyBakeGL(THREE, renderer), film = makeFilm(renderer.getContext(), { look: null });
   const clock = filmClock(24);
+  // How many shots were picked, and whether this one waits for its film.
+  let picks = 0, waiting = false;
   const cloud = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), basis = new THREE.Matrix4();
   const full = new THREE.Vector2(1, 1), small = new THREE.Vector2(1, 1);
@@ -37,7 +39,7 @@ export function makeEngine(canvas) {
     uCam: { value: eye }, uBasis: { value: new THREE.Matrix3() }, uTan: { value: 0.1 }, uPlanet: { value: 0 },
     uDye: { value: null }, uOffA: { value: null }, uOffB: { value: null }, uVol: { value: volTex(THREE, renderer, 96) },
     uGasN: { value: new THREE.Vector2(1, 1) }, uPhase: { value: new THREE.Vector2(1, 0) }, uGasCell: { value: 1 }, uGain: { value: 1 }, uCap: V3(0, 1, 2.4),
-    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) },
+    uLobe: V4(220, 0.62, 0.3, 0.12), uLean: V4(), uWarp: V3(0, 5000, 400), uDens: V4(0.02, 0.22, 0.14, 0), uSoft: { value: new THREE.Vector2(0.8, 0.45) }, uSpike: V3(0, 14, 120), uHeave: { value: new THREE.Vector2(0, 700) }, uWide: V3(0, 100, 300),
     uSm: V4(2, 1, 0.59, 0.5), uSmG: { value: 0.55 },
     uSunE: V3(), uSunD: V3(0, 1, 0), uAmb: V3(), uBounce: V3(), uEyeKm: { value: 0.1 }, uSkyK: { value: 1 },
     uFireAt: V3(), uFireE: V3(), uFireR: { value: 1 }, uTemp: { value: 0 }, uGlow: { value: 0 }, uHot: V3(0.8, 0.5, 0),
@@ -107,6 +109,10 @@ export function makeEngine(canvas) {
     if (def.film) { film.setMedium({ body: 0, ...def.film.medium }); film.setFinish({ grain: 1, split: 1, hal: 1, dirt: 0, roll: 1, ...def.film.finish }); clock.fps = film.look.fps; }
     sizes();
     reset();
+    // The film's camera loads late. The shot waits for it, so no frame shows without it.
+    const mine = ++picks;
+    waiting = !!def.film;
+    if (waiting) film.ready.then(() => {}, () => {}).then(() => { if (mine === picks) { waiting = false; reset(); } });
   }
 
   /** Starts the shot again, a moment before the burst. */
@@ -198,6 +204,7 @@ export function makeEngine(canvas) {
     if (!playing || !shown || document.hidden) return;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (waiting) { raf = requestAnimationFrame(run); return; }
     if (dt > 0) { tick(dt * rate); fps += (1 / dt - fps) * 0.05; D.frame(dt); }
     if (age > def.length) reset();
     // Film holds its own frame rate; a skipped frame leaves the canvas alone.

@@ -117,8 +117,8 @@ else {
       }
       return out.map(o => `${o.min.toFixed(3)}..${o.max.toFixed(3)} at ${o.at} sum ${o.sum.toFixed(0)}`);
     };
-    /** Plays shot i by hand with no picture: the smoke's peak, its top and its reach at each time. */
-    const measure = async (i, times) => {
+    /** Plays shot i by hand with no picture: the smoke's peak, its top and its reach at each time. ch 3 reads the dust. */
+    const measure = async (i, times, ch = 0) => {
       pause(true);
       pick(i);
       const g = engine.gas, rt = g.grids().dye, w = rt.width, h = rt.height, px = new Float32Array(w * h * 4), step = SHOTS[i].step ?? 1 / 30, out = [];
@@ -127,8 +127,8 @@ else {
         while (engine.age < t) { engine.step(step); if (++n % 60 === 0) await new Promise(r => setTimeout(r)); }
         engine.renderer.readRenderTargetPixels(g.grids().dye, 0, 0, w, h, px);
         let max = 0, top = 0, far = 0, foot = h;
-        for (let k = 0; k < w * h; k++) max = Math.max(max, px[k * 4]);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4] > 0.1 * max) { top = Math.max(top, y); far = Math.max(far, x); foot = Math.min(foot, y); }
+        for (let k = 0; k < w * h; k++) max = Math.max(max, px[k * 4 + ch]);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + ch] > 0.1 * max) { top = Math.max(top, y); far = Math.max(far, x); foot = Math.min(foot, y); }
         out.push(`T+${t}: smoke ${max.toFixed(3)}, top ${top * g.cell} m, foot ${foot * g.cell} m, reach ${far * g.cell} m`);
       }
       return out.join('\n');
