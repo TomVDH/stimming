@@ -169,7 +169,7 @@ export const SKYWEATHER = {
 } as const satisfies FxSystem;
 ```
 
-Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it on their Wiring tab.
+Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it on their Wiring tab. A card whose file is `system-<id>.js` shows the whole system there: the drivers above, the modules below.
 
 ## Checks
 

@@ -46,9 +46,22 @@ test('every system says the code of each of its modules', () => {
 
 test('the diagram draws one box per connected module and the card', () => {
   const svg = wiringSvg(wiringOf('weather', BENCH));
-  // The card, and seven modules of two systems that take its signals.
-  assert.equal(svg.match(/<rect/g).length, 9);
+  // The card, and nine modules of two systems that take its signals.
+  assert.equal(svg.match(/<rect/g).length, 10);
   assert.match(svg, /aria-label="Weather: gives signals to /);
+});
+
+test('a system card draws its drivers above and its modules below', () => {
+  for (const s of SYSTEMS) {
+    const id = Object.keys(BENCH).find(c => BENCH[c].file === `system-${s.id}.js`);
+    if (!id) continue;
+    const w = wiringOf(id, BENCH), takers = s.modules.filter(m => !s.drivers.includes(m));
+    assert.deepEqual(w.roles, ['System']);
+    assert.deepEqual([...new Set(w.gives.flatMap(g => g.to.map(t => t.id)))].sort(), [...takers].sort(), `${id}: every module takes a signal`);
+    for (const t of w.takes) assert.ok(t.from.length, `${id}: ${t.signal} has no giver`);
+    // The system, its drivers, the clock and its modules.
+    assert.equal(wiringSvg(w).match(/<rect/g).length, 1 + s.drivers.length + 1 + takers.length);
+  }
 });
 
 test('a card with no wiring has no tab', () => assert.equal(wiringOf('vehicles', BENCH), null));

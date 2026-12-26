@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T19:18:46Z
-updated_at: 2026-12-26T07:51:13Z
+updated_at: 2026-12-26T07:58:37Z
 parent: stimming-sluc
 ---
 
@@ -44,3 +44,10 @@ So the view needs new pictures on Albedo, one module at a time, each for Tom to 
 - `bench.js`: a host can put rain under the pane (`v.rain`). The drops go on the scene target, and the pane reads that target. No new target was needed.
 - Seen in the pane: pane over rain at Rain and at Storm, pane alone at Storm. Not seen: Compare, Fog and Mist with the pane, the phone width.
 - At Storm the pane is heavily misted and the runs lie near flat. That is what the system's signals give at wind 14 m/s. Tom judges it.
+
+## 2026-12-26: wire diagram
+
+- The card's Wiring tab shows the whole system: Weather, Daytime and the system clock above, the system, then its six modules with the signals each takes. `systemWiring()` in `shaderbench/wiring.js` reads it from the fronts and `SYSTEMS`.
+- The Fog front is now in the Wiring tab's fronts, so the driver cards list Fog as a taker.
+- The copy block joins every module.
+- Checked through the page's DOM (10 boxes, no text past the edge, no console error). The pane was hidden, so no picture was seen.
