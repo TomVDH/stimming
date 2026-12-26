@@ -16,7 +16,7 @@ export type DayDriver = DayState | { at(): DayState; step?(dt: number): unknown 
 export type WeatherDriver = {
   readonly storm: number; readonly fog: number; readonly time: number; readonly direction: Flat;
   readonly travel: CloudTravel;
-  readonly air: { clouds: number; air: number; rain: number; fog: number; rings: number; haze: number; fogD: number; fogH: number; vis: number; sunK: number };
+  readonly air: { clouds: number; air: number; rain: number; fog: number; rings: number; haze: number; fogD: number; fogH: number; vis: number; sunK: number; swell?: number; chop?: number; sets?: number };
   /** Absent on a driver that keeps no ground. */
   readonly wet?: number;
   to(t: number): void; wind(gain?: number): Flat; steady(gain?: number): Flat;
@@ -50,7 +50,7 @@ export function makeSystem<J extends { [id: string]: object | Taker | undefined 
       const a = weather.air;
       Object.assign(now, {
         time: weather.time, storm: weather.storm, fog: weather.fog, wind: weather.wind(), windSteady: weather.steady(), windDirection: weather.direction,
-        cover: a.clouds, cloudTravel: weather.travel, rain: a.air, wet: weather.wet, paneRain: a.rain, paneMist: a.fog, rings: a.rings,
+        cover: a.clouds, cloudTravel: weather.travel, rain: a.air, wet: weather.wet, paneRain: a.rain, paneMist: a.fog, rings: a.rings, lakeSwell: a.swell, lakeChop: a.chop, lakeSets: a.sets,
         haze: a.haze, fogDensity: a.fogD, fogHeight: a.fogH, visibility: a.vis, sunShare: a.sunK,
       });
     }

@@ -79,7 +79,6 @@ for (const r of rows) {
 }
 const loose = rows.filter(r => !wiringOf(r.id, BENCH)).map(r => r.c.name);
 out.push('', loose.length ? `No wiring yet: ${loose.join(', ')}.` : 'Every card states its wiring.', '');
-out.push('Planned systems, each on Tom\'s yes: Sea.', '');
 fs.mkdirSync(`${root}docs/reference`, { recursive: true });
 fs.writeFileSync(`${root}docs/reference/shader-use.md`, out.join('\n'));
 console.log(`docs/reference/shader-use.md: ${rows.length} cards`);

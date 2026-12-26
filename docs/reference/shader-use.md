@@ -167,9 +167,9 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 | Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
 | Clouds | cover, time, cloudTravel, cloudLight | nothing |
 | Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
 | Sky and weather | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient |
-| Water | storm | nothing |
+| Water | storm, seaState, seaTime, lakeSwell, lakeChop, lakeSets, rings | nothing |
 | Wet ground | wet, rain, time | nothing |
 | Fog | key, keyColour, ambient, wind, time | nothing |
 | World precipitation | dt, wind, rain | nothing |
@@ -185,7 +185,7 @@ Drivers: daytime, weather. Modules: daytime, weather, fire, jet, billows, explos
 | Explosion | key, keyColour, ambient, wind | nothing |
 | Fire | wind | nothing |
 | Jet exhaust | wind | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
 
 ### Picture chain (`shared/system-picture.ts`)
 
@@ -198,7 +198,7 @@ Drivers: daytime, weather. Modules: daytime, weather, post3, colour, film, lens.
 | Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
 | Bloom, grade and depth of field | filming | nothing |
 | Film | nothing | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
 | Picture chain | filming, exposure, key, keyColour, keyLevel, sunShare | filming, exposure, key, keyColour, keyLevel, sunShare |
 
 ### Wet pane (`shared/system-wetpane.ts`)
@@ -208,8 +208,17 @@ Drivers: weather. Modules: weather, glass, wetglass.
 | Module | Takes | Gives |
 |---|---|---|
 | Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
 | Wet pane | paneRain, paneWet, paneMist, dt, wind, paneSpeed | paneRain, paneWet, paneMist, dt, wind, paneSpeed |
+
+### Sea (`shared/system-seastate.ts`)
+
+Drivers: weather. Modules: weather, sea, water.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
+| Water | storm, seaState, seaTime, lakeSwell, lakeChop, lakeSets, rings | nothing |
 
 ### Cards outside a system
 
@@ -242,5 +251,3 @@ No system joins these yet. The table holds what each front states: its role, the
 | Operator camera | Driver | dt | Lens, Film |
 
 No wiring yet: Vehicles.
-
-Planned systems, each on Tom's yes: Sea.

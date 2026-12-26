@@ -55,6 +55,16 @@ export type Signals = {
   /** The air's speed over a pane. */
   paneSpeed?: number;
   paneMist?: number;
+  /** The lake's long waves, as a slope. */
+  lakeSwell?: number;
+  /** The lake's fine waves, as a slope. */
+  lakeChop?: number;
+  /** 0 is even waves; 1 is groups with calm between. */
+  lakeSets?: number;
+  /** How rough the water is: 0 is calm, 1 is a full storm. */
+  seaState?: number;
+  /** The water's own clock. */
+  seaTime?: number;
   /** Rain rings on still water. */
   rings?: number;
   haze?: number;
@@ -100,6 +110,11 @@ export const SIGNALS: Readonly<Record<SignalName, readonly [unit: string, meanin
   paneSpeed: ['m/s', 'Air speed over a pane'],
   paneMist: ['0 to 0.5', 'Mist on a pane'],
   rings: ['0 to 1', 'Rain rings on water'],
+  lakeSwell: ['slope', 'Long waves on a lake'],
+  lakeChop: ['slope', 'Fine waves on a lake'],
+  lakeSets: ['0 to 1', 'Wave grouping on a lake'],
+  seaState: ['0 to 1', 'Sea state'],
+  seaTime: ['s', 'Water clock'],
   haze: ['0 to 1', 'Haze'],
   fogDensity: ['1/m', 'Fog density at the ground'],
   fogHeight: ['m', 'Fog layer height'],

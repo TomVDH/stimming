@@ -7,12 +7,13 @@ import { SKYWEATHER } from '../shared/system-skyweather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
-import { SEA_FX } from '../shared/water-fx.js';
+import { SEA_FX, WATER_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { GLASS_FX, WETGLASS_FX } from '../shared/glass-fx.js';
 import { SMOKEFIRE } from '../shared/system-smokefire.js';
 import { PICTURE } from '../shared/system-picture.js';
 import { WETPANE } from '../shared/system-wetpane.js';
+import { SEASTATE } from '../shared/system-seastate.js';
 import { FILM_FX } from '../shared/film.js';
 import { LENS_FX } from '../shared/lens-fx.js';
 import { GRADE_FX } from '../shared/grade-fx.js';
@@ -35,11 +36,11 @@ import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
-export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE];
+export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE, SEASTATE];
 // The diorama kit's fronts.
 const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, WATER_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // What the diagram says of a module that takes no signal.
@@ -133,7 +134,7 @@ function codeFor(sys, fronts) {
   ].join('\n');
 }
 /** Each system's maker, by id. */
-const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire', picture: 'makePicture', wetpane: 'makeWetPane' });
+const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire', picture: 'makePicture', wetpane: 'makeWetPane', seastate: 'makeSea' });
 
 const esc = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }))[c]);
 

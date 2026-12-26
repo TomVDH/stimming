@@ -178,6 +178,31 @@ const { paneWet, paneMist } = pane.now;   // wet and fog for wgPane(), with moti
 - **The simulated pane.** It takes drops a second: 30 of rain and 260 of spray at a pane rain of 1 (`rates`). Its wind is the speed over 15 m/s, to 1.6 at most. `side` says where the air comes from. `reduce` passes reduced motion on.
 - Every part is optional. A toy with one pane joins one pane.
 
+### Sea
+
+The state of the water, open sea or lake. The toy steps and draws the water. The system says how rough it is and what time it shows.
+
+```js
+import { makeSea } from '../shared/system-seastate.js';
+
+// state: the toy's own sea state, 0 to 1. Absent, it is the storm.
+// pace: the water's clock against the scene's.
+const water = makeSea({ from: env, state: now => 0.6 * now.storm, pace: 0.6 });
+
+water.join({ sea });      // the open sea: createWaterscape()
+water.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });   // the lake: wtWaves() and wtRings()
+
+// Each frame, after env.to(seconds).
+water.to(seconds);
+sea.step(dt * 0.6, camera);
+```
+
+- **`seaState`.** 0 is calm, 1 is a full storm. A sheltered bay or a wind knob is the toy's `state` recipe.
+- **The open sea.** It gets a new state only when it moves by 0.01 (`grain`): each `set()` builds the spectra again.
+- **The lake.** Its slopes, its grouping and its rain rings are the weather's own. Fog calms them.
+- **`seaTime`.** The lake's clock. The open sea keeps its own clock: step it at the same pace.
+- **One system for a sea.** A sea in this system does not also join Sky and weather: both would set its weather.
+
 ## 4. Show the knobs in the toy's Dev sheet
 
 Every shared module in a toy shows its rows under `?dev` (AGENTS.md, Direction).
@@ -252,7 +277,7 @@ Such a card joins a module when its switch goes on, and loads the module's files
 
 | Check | Command |
 |---|---|
-| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/system-picture.test.mjs tests/system-wetpane.test.mjs tests/shaderbench-wiring.test.mjs` |
+| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/system-picture.test.mjs tests/system-wetpane.test.mjs tests/system-seastate.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
 | The module reference | `node tools/benchdocs.mjs --check` |
 | The picture | The card in the in-app pane. Tom judges the look. |

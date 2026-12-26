@@ -62,6 +62,18 @@ The system adds: `paneWet`, `paneSpeed`.
 | glass | module | `env.join({ glass: motion });                // motion: what wetGlassMotion() returns; the shader reads env.now.paneWet and paneMist` |
 | wetglass | module | `env.join({ wetglass: sim });               // sim: what createWetGlassSim() returns` |
 
+### Sea
+
+File: `shared/system-seastate.ts`. Roots: `weather.storm`, `weather.fog`.
+
+The system adds: `seaState`, `seaTime`.
+
+| Module | Role in the system | Line to join it |
+|---|---|---|
+| weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.6, fog: 0 })` |
+| sea | module | `env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it` |
+| water | module | `env.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });` |
+
 ## Film and camera
 
 ### Film
@@ -743,8 +755,8 @@ Works with: Block light, Puddle mirror, Wet ground, World precipitation.
 
 Card: [`shaderbench/?m=weather`](../../shaderbench/?m=weather). Files: `shared/weather.js`.
 Scene: Albedo.
-Role: Driver. Systems: Sky and weather, Smoke, gas and fire, Picture chain, Wet pane.
-Gives: `time`, `storm`, `fog`, `wind`, `windSteady`, `windDirection`, `cover`, `cloudTravel`, `rain`, `wet`, `paneRain`, `paneMist`, `rings`, `haze`, `fogDensity`, `fogHeight`, `visibility`, `sunShare`.
+Role: Driver. Systems: Sky and weather, Smoke, gas and fire, Picture chain, Wet pane, Sea.
+Gives: `time`, `storm`, `fog`, `wind`, `windSteady`, `windDirection`, `cover`, `cloudTravel`, `rain`, `wet`, `paneRain`, `paneMist`, `rings`, `lakeSwell`, `lakeChop`, `lakeSets`, `haze`, `fogDensity`, `fogHeight`, `visibility`, `sunShare`.
 Works with: Daytime, Cloud deck, Sea, World precipitation, Pane drops, Wet ground, Fog.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -829,8 +841,8 @@ Works with: Block surfaces, Block light, Wet ground.
 
 Card: [`shaderbench/?m=water`](../../shaderbench/?m=water). Files: `shared/water.js`, `shared/ocean.js`.
 Scene: Lake and open sea.
-Role: Bundle. Systems: Sky and weather.
-Takes: `storm`.
+Role: Bundle, Effect. Systems: Sky and weather, Sea.
+Takes: `storm`, `seaState`, `seaTime`, `lakeSwell`, `lakeChop`, `lakeSets`, `rings`.
 Works with: Weather, Daytime, Cloud deck.
 
 | Knob | Key | Low | High | Default | Tip |
