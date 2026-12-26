@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-26T07:54:37Z
+updated_at: 2026-12-26T11:43:08Z
 parent: stimming-9y5h
 ---
 
@@ -172,7 +172,24 @@ Tom, on the one-mesh roof and pillars: "finally -- commit this model for sure".
 - [x] Tom, 2026-12-26: "lets pbr and refine the leather seats some more". The seats are one leather coat with its own material: a tiling normal map and a roughness and shade map (0.2 m tile, 512 px, drawn by `hide.mjs`: fine pebble grain, soft swells, 10 short creases). Each panel has its own turn of the grain. Seams are cut into the mesh and shaded; the front seat has a flat middle panel with bolsters, as in the reference photo. The far level keeps plain seats.
 - [x] Tom, 2026-12-26: "when the lights are on and the top glows -- the bottom white strips darken -- shader error". The pale strips keep their brightness beside a lit lamp. "the middle inner portio of the taillight laos has stop lamps": the inner lamps on the trunk lid light up as stop lamps, each with a bulb.
 - [ ] Tom's look at the corner, the cabin, the dashboard, the seats, the third brake light and the tail lamp fix. Then the Blender file in `tools/compact-sedan/` gets this state
-- [ ] Tom, 2026-12-26: "lets also work on how the taillights are shade and how they work", and "the taillights glow". Next, alone.
+- [x] Tom, 2026-12-26: "lets also work on how the taillights are shade and how they work", and "the taillights glow". Built in the working copy: the tail lamps glow dimly with the headlights, all four lamps brighten on the brake, the pale inner strips light white in reverse, each with a small halo. Seen at the full level by day and night. Tom has not judged it.
 - [ ] Tom, 2026-12-26: "lets clean up the dahsboard and stearing wheel". After the tail lamps, alone.
 - [ ] Tom, 2026-12-26: "LOD mesh clean up needs to happen tho". Panel triangles now: 432,812, 145,774 and 51,456. The headlamp reflector is the largest part at the two lower levels (9,520 and 2,880).
 - [ ] Seen and left: a faint crease in the paint beside the new corner, at close range; the dark fold of the rubber in the small window's corner, 5 mm
+
+## 2026-12-26, later: plate recess, plates, boot lid mesh, front bumper
+
+All of this is in the working copy and the Blender builders, not in `shared/`. Tom has not judged it.
+
+- [x] Tom: "licence plate well is straight edge bottom and top -- check trunk photos to see seam". The recess is a rectangle now: top at 0.872 m, bottom at 0.695 m, corner radii 6 and 10 mm, 19 mm deep.
+- [x] Tom: "pad topo on trunk" (a wireframe picture). The boot lid has one column between the recess and the lamp, and its rows run straight across. The recess floor is one even grid.
+- [x] Tom: "Lets pick between two licence plates here": a short plate and a long plate, with the two texts that Tom gave. Both are built in Blender and drawn on a canvas at run time. The viewer has a Plate row. `makeCar` takes `plate: 'short' | 'long'`; short is the default. The long plate follows Tom's photo of a real one.
+- [x] Tom: "front bumper .." (a picture of a dark hollow beside the amber marker). Cause: the free smoothing there pulled the side inward by up to 14 mm at 0.39 m height. A thin plate (least squares on the mean of the neighbours) replaces it. The sections through the side are convex now.
+- [ ] Tom: "edges may be a bit too round" (the outer tail lamp). Compared with a rear photo from a like angle: the lamp's outer lower corner is rounder than the real one, where the pale strip ends in a near point. The upper sweep matches. Not changed: the unlit lamp look is approved, so the outline waits for Tom's word.
+- [ ] Seen and left: the real lid seam lies about 35 mm below the recess, the model's 57 mm; the model's lamp is about 154 mm high at its inner end, the real one about 174 mm.
+- [ ] Tom: "can we get suspension modelled in blender as well - -and then after -- lets pbr in blender the car for cycles -- and then let's try and finish this -- lets clean up the LOD models so that this is ready for production". Not started. One at a time, after the dashboard.
+- [x] Tom: "can you spin up a claude page for the car viewer that I can shre publicly". A second private page exists with the same build and no local paths in it. Tom turns sharing on himself.
+- [x] Tom: "Can you pass me a detailed init script for GPT Astra". A brief for the car work is in the session notes folder, outside the repository. It holds no personal details.
+- [ ] Tom: "it's time to pull out this car to its own diorama". Planning bean: `stimming-tr5e`. No build.
+
+Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,202, 165,268 and 71,102 triangles. No console errors at all three levels. The working copy of the car code passes the type check. Not checked: a real phone.
