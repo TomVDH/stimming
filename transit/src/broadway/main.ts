@@ -1,6 +1,6 @@
-// Commercial–Broadway: boot. The bar loads first, so stored Dev values apply.
+// Vancouver, Commercial–Broadway: boot. The bar loads first, so stored Dev values apply.
 import './ui/bar.ts';
-import { boot } from '../../shared/diorama/boot.js';
+import { boot } from '../../../shared/diorama/boot.js';
 import { FILM, GRADE } from './film.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
 import { bridges, buildings, soil, streets } from './scene/land.ts';

@@ -1,6 +1,6 @@
 // Shapes that lie at an angle: lines of a street or a track, outlines, bars and glass walls.
 import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape, Vector2 } from 'three';
-import { boxesIn } from '../../../shared/diorama/field.js';
+import { boxesIn } from '../../../../shared/diorama/field.js';
 import { path, street } from '../dims.ts';
 import type { Point } from '../map.ts';
 import { PARTS } from './grey.ts';

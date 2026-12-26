@@ -1,13 +1,13 @@
 // The block's parts and its cutaway: the shared diorama kit with this place's sizes, all in greys.
 import { Color } from 'three';
-import { fxValues } from '../../../shared/fxrows.js';
-import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
-import { makeCut } from '../../../shared/diorama/cut.js';
-import { makeParts, TONES } from '../../../shared/diorama/parts.js';
-import type { Tone } from '../../../shared/diorama/parts.js';
-import { makePuddle } from '../../../shared/diorama/puddle.js';
-import { SKIN_FX } from '../../../shared/diorama/skin-fx.js';
-import { makeSkin, roofGlsl } from '../../../shared/diorama/skin.js';
+import { fxValues } from '../../../../shared/fxrows.js';
+import { CUTAWAY_FX } from '../../../../shared/diorama/cut-fx.js';
+import { makeCut } from '../../../../shared/diorama/cut.js';
+import { makeParts, TONES } from '../../../../shared/diorama/parts.js';
+import type { Tone } from '../../../../shared/diorama/parts.js';
+import { makePuddle } from '../../../../shared/diorama/puddle.js';
+import { SKIN_FX } from '../../../../shared/diorama/skin-fx.js';
+import { makeSkin, roofGlsl } from '../../../../shared/diorama/skin.js';
 import { BASE, BLOCK, MORE } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';

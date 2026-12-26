@@ -1,10 +1,10 @@
 // Commercial–Broadway: the pure sizes. What stands on the map must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../broadway/src/dims.ts';
-import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../broadway/src/map.ts';
-import { standers } from '../broadway/src/people.ts';
-import { LINES, LONG, makeTrains, MIDS, place, shown } from '../broadway/src/trains.ts';
+import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../transit/src/broadway/dims.ts';
+import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
+import { standers } from '../transit/src/broadway/people.ts';
+import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { TRAINS } from '../shared/vehicles/sizes.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;

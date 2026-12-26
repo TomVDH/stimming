@@ -1,13 +1,15 @@
 # Transit hub source
 
-TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
+TypeScript. `tools/build.mjs` makes three bundles in `../dist/`: `main.js` picks the place, `hub.js` is Belgium and `broadway.js` is Vancouver. `index.html` loads `main.js`, and that loads one place only.
 Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>.
 
 ## Modules
 
 | Module | Holds |
 |---|---|
-| `main.ts` | Boot, through `shared/diorama/boot.ts` |
+| `main.ts`, `place.ts` | The start: which place opens, and the Place setting (`place.ts` is tested) |
+| `broadway/`, `broadway.ts` | The Vancouver place, with its own [README](broadway/README.md) |
+| `hub.ts` | Belgium: boot, through `shared/diorama/boot.ts`. All modules below are Belgium's |
 | `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
@@ -48,4 +50,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/diorama.test.mjs` tests the field and the parts in `shared/diorama/`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-place.test.mjs` tests `place.ts`; `tests/broadway.test.mjs` tests `broadway/`; `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/diorama.test.mjs` tests the field and the parts in `shared/diorama/`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

@@ -1,19 +1,19 @@
 // The bar: Settings, and the tuning rows in the Dev sheet.
-import { CUTAWAY_FX } from '../../../shared/diorama/cut-fx.js';
-import { DAYLIGHT_FX } from '../../../shared/diorama/day-fx.js';
-import { FOLK_FX } from '../../../shared/diorama/folk-fx.js';
-import { BLOCKLIGHT_FX } from '../../../shared/diorama/light-fx.js';
-import { BLOCKSHADE_FX } from '../../../shared/diorama/shade-fx.js';
-import { SKIN_FX } from '../../../shared/diorama/skin-fx.js';
-import type { CamKey } from '../../../shared/diorama/view.js';
-import { filmRows } from '../../../shared/film-dev.js';
-import { fxRows } from '../../../shared/fxrows.js';
-import { GRADE_FX } from '../../../shared/grade-fx.js';
-import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
-import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
-import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
-import { initPage } from '../../../shared/stim.js';
-import type { SettingRow } from '../../../shared/stim.js';
+import { CUTAWAY_FX } from '../../../../shared/diorama/cut-fx.js';
+import { DAYLIGHT_FX } from '../../../../shared/diorama/day-fx.js';
+import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';
+import { BLOCKLIGHT_FX } from '../../../../shared/diorama/light-fx.js';
+import { BLOCKSHADE_FX } from '../../../../shared/diorama/shade-fx.js';
+import { SKIN_FX } from '../../../../shared/diorama/skin-fx.js';
+import type { CamKey } from '../../../../shared/diorama/view.js';
+import { filmRows } from '../../../../shared/film-dev.js';
+import { fxRows } from '../../../../shared/fxrows.js';
+import { GRADE_FX } from '../../../../shared/grade-fx.js';
+import { PROBEGI_FX } from '../../../../shared/probegi-fx.js';
+import { DAYTIME_FX } from '../../../../shared/daytime-fx.js';
+import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
+import { initPage } from '../../../../shared/stim.js';
+import type { SettingRow } from '../../../../shared/stim.js';
 import { FILM, GRADE } from '../film.ts';
 import { CUT, SKIN } from '../scene/grey.ts';
 import { FIGURES, GI, LIGHTS, LIT, SHADE, V } from '../scene/light.ts';
@@ -22,15 +22,22 @@ import { TOY } from '../setup.ts';
 import { chosen, DAY, draw, HOUR, HOURS, tv, wake } from '../time.ts';
 import type { Hour } from '../time.ts';
 import { CAM, VIEW } from '../view.ts';
+import { placeRow } from '../../place.ts';
 
 const camera = (id: CamKey, label: string, [min, max, step]: [number, number, number]) => ({
   id, label, group: 'Camera', type: 'slider' as const, min, max, step, value: CAM[id], persist: false,
   onInput: (v: number) => { VIEW.put(id, v); draw(); },
 });
 
+// This place saves its settings under its own name. The shell finds the toy's name and page text there too.
+const page = globalThis as { __stimToys?: Promise<Record<string, unknown> | null> };
+const toys = page.__stimToys ?? fetch(new URL('../../toys.json', import.meta.url), { cache: 'no-cache' }).then(r => r.json());
+page.__stimToys = toys.then(all => all && { ...all, [TOY]: all.transit }).catch(() => null);
+
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out to the whole block'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'Look along the trench again']],
   settings: [
+    placeRow(),
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
       options: [['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },

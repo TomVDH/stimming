@@ -1,7 +1,7 @@
-# Commercial–Broadway source
+# Vancouver: the Commercial–Broadway block
 
-TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
-Run `npm run dev` from the repo root, then open <http://localhost:8000/broadway/>.
+A place in Transit hub. `../broadway.ts` bundles it to `transit/dist/broadway.js`, and `../main.ts` loads that when the place is chosen.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=vancouver>.
 
 | Module | Holds |
 |---|---|
@@ -20,5 +20,5 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/broadway/
 | `time.ts` | The hour and the frame loop |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
 
-`python3 broadway/bake/map.py` needs the raw files in `eastvan/bake/raw/`, which are not in git.
+`python3 transit/bake/map.py` needs the raw files in `eastvan/bake/raw/`, which are not in git.
 Test: `tests/broadway.test.mjs`.

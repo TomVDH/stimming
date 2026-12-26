@@ -10,6 +10,8 @@ parent: stimming-1j4f
 
 The planning ended on 2026-12-25 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one.
 
+Since 2026-12-26 it is a place in Transit hub, not a toy of its own (`stimming-yih3`). Tom: "One toy, pick a place". Paths under `broadway/` below are now `transit/src/broadway/`.
+
 ## Source
 
 - Tom, 2026-12-25: "we will have a couple of dioramas [...] let's make the next one a vancouver one -- waht do you suggest". From four places he picked "Commercial–Broadway".

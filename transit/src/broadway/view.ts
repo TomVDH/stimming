@@ -1,5 +1,5 @@
 // The camera: the shared diorama view with this place's sizes. It starts over the Broadway bridge and looks along the trench.
-import { makeView } from '../../shared/diorama/view.js';
+import { makeView } from '../../../shared/diorama/view.js';
 import { BLOCK, HALL, lower, street, UPPER } from './dims.ts';
 import { camera } from './scene/world.ts';
 import { renderer, stage } from './setup.ts';

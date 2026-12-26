@@ -1,5 +1,5 @@
 // The timetable: one train on each of the four tracks runs in, stands and leaves, at real speed. Pure: no three.js here.
-import { TRAINS } from '../../shared/vehicles/sizes.js';
+import { TRAINS } from '../../../shared/vehicles/sizes.js';
 import { full, LOWER, lowerRail, nearest, path, WAY } from './dims.ts';
 import { STATION, TRACKS } from './map.ts';
 import type { Point } from './map.ts';

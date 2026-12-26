@@ -39,6 +39,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Opal](../../shaderbench/?m=opal) | matter | – | – | 1 | 0 |
 | [Fluid 3D](../../shaderbench/?m=fluid3d) | fire | – | – | 0 | 0 |
 | [Jet exhaust](../../shaderbench/?m=jet) | fire | – | – | 0 | 0 |
+| [Sky and weather](../../shaderbench/?m=skyweather) | system | – | – | 0 | 0 |
 | [Billows](../../shaderbench/?m=billows) | fire | – | – | 0 | 0 |
 | [Explosion](../../shaderbench/?m=explosion) | fire | – | – | 0 | 0 |
 | [Surge](../../shaderbench/?m=surge) | fire | – | – | 0 | 0 |
@@ -77,6 +78,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Puddle mirror | none | Transit hub | no system |
 | Block rain | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
+| Sky and weather | none | Transit hub, Volcano | Sky and weather |
 | Caustics | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
@@ -162,6 +164,7 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 | Clouds | cover, time, cloudTravel, cloudLight | nothing |
 | Pane drops | paneRain, paneMist, dt, wind | nothing |
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Sky and weather | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient |
 | Water | storm | nothing |
 | Wet ground | wet, rain, time | nothing |
 | Fog | key, keyColour, ambient, wind, time | nothing |

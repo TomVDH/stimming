@@ -1,6 +1,6 @@
 // The place's heights and lines, in metres. No three.js here. map.ts holds what comes from the map.
 // Height 0 is the street beside the lower station. A guess from photographs says so.
-import { flight } from '../../shared/diorama/flights.js';
+import { flight } from '../../../shared/diorama/flights.js';
 import { BLOCK, DECKS, PLANE, ROADS, STATION, TRACKS, TRENCH } from './map.ts';
 import type { Point } from './map.ts';
 

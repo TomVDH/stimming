@@ -2,21 +2,10 @@
 Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
 -->
 
-# Commercial–Broadway (`broadway/`)
+# Transit hub, Vancouver: Commercial–Broadway (`transit/src/broadway/`)
 
-<!-- gen:identity -->
-| | |
-|---|---|
-| Dutch | None yet |
-| Motto | None yet |
-| Shelf | Lab, tag "Stimmings Lab" |
-| Stage | None |
-| Series | None |
-| Accent | `oklch(0.74 0.09 245)` |
-| Sound | No |
-| Legacy build | No (Classic builds are gone, 2026-11-30) |
-| Signed off | No |
-<!-- /gen:identity -->
+A place in Transit hub ([transit.md](transit.md)), next to the first one, Belgium. Settings, Place, or `?place=vancouver`.
+Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 
 ## Idea
 
@@ -26,7 +15,7 @@ It is the second diorama on the shared kit, after Transit hub. Stage 3 of 6: tra
 ## Rules
 
 - What comes from the map comes from `bake/map.py`. Never move a street or a track by hand.
-- Every other level lives in `src/dims.ts`, in metres, with its test.
+- Every other level lives in `dims.ts`, in metres, with its test.
 - No operator, shop or maker names, numbers or logos.
 - Each stage is one look by Tom.
 
@@ -46,7 +35,7 @@ Tom, 2026-12-26: "Good, build the trains".
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Settings | Place (Belgium, Vancouver), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
@@ -87,9 +76,9 @@ A block with depth and a camera that turns round it is a Scene.
 <!-- gen:files -->
 | File | Role |
 |---|---|
-| `index.html` | The page |
-| `bake/map.py` | Writes `src/map.ts` from the map data |
-| `src/` | See `src/README.md` |
+| `transit/src/broadway/` | See its `README.md`. The bundle is `transit/dist/broadway.js` |
+| `transit/bake/map.py` | Writes `map.ts` from the map data |
+| `broadway/index.html` | The old address. It opens this place in Transit hub |
 <!-- /gen:files -->
 
 ## Render pipeline
@@ -125,7 +114,7 @@ None.
 
 | Key | Holds |
 |---|---|
-| `stimming.broadway.*` | Settings and Dev row values |
+| `stimming.broadway.*` | This place's settings and Dev row values |
 
 ## Attributions
 
@@ -148,7 +137,6 @@ None.
 - The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror knows one street level, and this street climbs about 4 m. It needs work before rain.
-- No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## Legacy build
 

@@ -33,6 +33,7 @@ import { chosenSky, SKIES, WEATHER } from '../weather.ts';
 import type { Sky } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
+import { placeRow } from '../place.ts';
 import { PUDDLE, RAIN } from '../scene/wet.ts';
 import { BLOCKRAIN_FX } from '../../../shared/diorama/rain-fx.js';
 import { PUDDLEMIRROR_FX } from '../../../shared/diorama/puddle-fx.js';
@@ -48,6 +49,7 @@ const camera = (id: CamKey, label: string, range: [number, number, number]) => o
 export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   settings: [
+    placeRow(),
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
       options: [['day', 'Slow day'], ['dawn', 'Dawn'], ['rush', 'Morning rush'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { if (v === 'day') DAY.run(); else DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },

@@ -4,7 +4,7 @@ Status: draft, 2026-12-25. Tom reviews. Bean `stimming-mgeh`.
 Start with [README.md](README.md), Every job, every time.
 
 Tom, 2026-12-25: "Yes, build the kit". The kit is `shared/diorama/`: all that a cut-open block of city needs and that is not the place itself.
-A new diorama is built only on Tom's word (AGENTS.md, hard rule 14). Transit hub (`transit/`) is the first user and the example for each step. Commercial–Broadway (`broadway/`) is the second: a place from map data, with nothing that drives yet.
+A new diorama is built only on Tom's word (AGENTS.md, hard rule 14). Transit hub (`transit/`) is the first user and the example for each step. Its second place, Commercial–Broadway in Vancouver (`transit/src/broadway/`), is the second: a place from map data, with trains only.
 
 ```mermaid
 flowchart LR
@@ -99,6 +99,6 @@ That file is also the shortest whole diorama to copy the wiring from.
 ## Limits now
 
 - WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
-- The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `broadway/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
+- The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `transit/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
 - One street level: puddles and mirrors lie at height 0. A second wet level needs a second mirror.
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

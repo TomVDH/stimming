@@ -1,6 +1,6 @@
 // The trains: the shared driverless metro on the four tracks.
 import { Matrix4 } from 'three';
-import { TRAINS } from '../../../shared/vehicles/sizes.js';
+import { TRAINS } from '../../../../shared/vehicles/sizes.js';
 import { LINES, makeTrains, place, shown } from '../trains.ts';
 import { V } from './light.ts';
 

@@ -1,10 +1,10 @@
 // The time of day and the frame loop, on the shared diorama kit.
-import { makeConditions } from '../../shared/conditions.js';
-import { fxValues } from '../../shared/fxrows.js';
-import { DAYTIME_FX } from '../../shared/daytime-fx.js';
-import { makeDay } from '../../shared/diorama/day.js';
-import { makeLoop } from '../../shared/diorama/loop.js';
-import { makeWeather } from '../../shared/diorama/weather.js';
+import { makeConditions } from '../../../shared/conditions.js';
+import { fxValues } from '../../../shared/fxrows.js';
+import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
+import { makeDay } from '../../../shared/diorama/day.js';
+import { makeLoop } from '../../../shared/diorama/loop.js';
+import { makeWeather } from '../../../shared/diorama/weather.js';
 import { FILM } from './film.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS } from './scene/light.ts';

@@ -1,6 +1,6 @@
-# Writes broadway/src/map.ts: the place on the map, in metres, turned so that the trench runs along x.
+# Writes transit/src/broadway/map.ts: the place on the map, in metres, turned so that the trench runs along x.
 # Sources (not in git, eastvan/bake/raw/): OpenStreetMap (ODbL) and City of Vancouver open data (Open Government Licence - Vancouver).
-# Run from the repository's root: python3 broadway/bake/map.py
+# Run from the repository's root: python3 transit/bake/map.py
 import json, math
 
 RAW = 'eastvan/bake/raw/'
@@ -264,5 +264,5 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802))), '};',
        '/** The buildings: the roof\'s height and the outline. */',
        'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];', '']
-with open('broadway/src/map.ts', 'w', encoding='utf-8') as f:
+with open('transit/src/broadway/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
