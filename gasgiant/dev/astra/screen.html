@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<base href="../../">
+<title>S 4417 b · Screening copy</title>
+<style>
+  html,body { background: black; overflow:hidden; margin:0 }
+  body > :not(.wrap),.about,.stage > :not(canvas) { visibility:hidden!important }
+  #stage { position:fixed; inset:0; width:100vw; height:100vh; max-width:none; max-height:none; border-radius:0; z-index:99999 }
+</style>
+</head>
+<body>
+<script>
+// The screening copy reads toy settings but never saves them.
+Storage.prototype.setItem = Storage.prototype.removeItem = Storage.prototype.clear = () => {};
+// The QA renderer animates even on a held shot. Park its clock.
+if (window !== parent) {
+  const request = window.requestAnimationFrame.bind(window);
+  const cancel = window.cancelAnimationFrame.bind(window);
+  const parked = new Map();
+  let deadline = Infinity, next = 0;
+  window.requestAnimationFrame = callback => {
+    if (performance.now() < deadline) return request(callback);
+    parked.set(--next, callback);
+    return next;
+  };
+  window.cancelAnimationFrame = key => key < 0 ? parked.delete(key) : cancel(key);
+  window.exposeFrame = () => {
+    deadline = performance.now() + 650;
+    for (const callback of parked.values()) request(callback);
+    parked.clear();
+  };
+  window.addEventListener('resize', window.exposeFrame);
+}
+// Use the toy's current markup, dependencies and bundle.
+(async () => {
+  if ('serviceWorker' in navigator && location.hostname === 'localhost') {
+    await navigator.serviceWorker.register(new URL('./requests.js', location.href));
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise(done =>
+      navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
+  }
+  const response = await fetch('./index.html');
+  if (!response.ok) throw Error('The toy page is unavailable.');
+  const source = new DOMParser().parseFromString(await response.text(), 'text/html');
+  // Shell links resolve against location rather than the document base.
+  document.querySelector('base').href = document.baseURI;
+  if (window !== parent) history.replaceState(null, '', new URL(location.search, document.baseURI));
+  const imports = document.createElement('script');
+  imports.type = 'importmap';
+  imports.textContent = source.querySelector('script[type=importmap]').textContent;
+  document.head.append(imports, ...source.querySelectorAll('style, link[rel=stylesheet]'));
+  document.body.append(...source.querySelectorAll('body > div'));
+  await import(source.querySelector('script[type=module]').getAttribute('src'));
+})().catch(error => { window.startError = error.message; });
+</script>
+</body>
+</html>
