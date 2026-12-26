@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-25T20:21:38Z
+updated_at: 2026-12-26T07:54:37Z
 parent: stimming-9y5h
 ---
 
@@ -128,3 +128,13 @@ Tom said GO to Blender for the painted body only. The bare body is fitted to 13 
 - [x] A silly driving mode in the viewer (Tom, 2026-12-25): "give me controls for headlights, indicators -- just simple", "always a 5-speed manual"
 
 The Drive button on the test page starts it: an endless parking lot, cones to hit, firm springs (Tom, 2026-12-25, on the first try: "v wobbly and strange"; the body now leans at most 2.7 degrees in a turn and 1 degree under braking), a 5-speed manual with reverse and neutral, a handbrake, headlights off, low or high, indicators, hazards, brake lights, and night. One frame takes 5.4 ms to draw at 1826 x 1852. It lives in the viewer only, not in a toy.
+
+### The cabin from real interior photos (2026-12-26)
+
+Tom: "lets find photos of the interior of a 97-00 honda civic or Acura EL pls", "allow me to pick the right interior", "the interior would only really show in ful ldetail on max fidelity -- any LOD down will have a simple version".
+
+- [ ] Tom picks the interior from five: cream leather, black leather or grey cloth of this model, beige or black cloth of its sister sedan
+- [ ] The cabin follows the picked photos. This model has a clock and hazard button between the vents, then push buttons and two sliders, then the radio. The model now has three round knobs: wrong for it
+- [ ] Full cabin only in the finest level. Each level down gets one simple cabin. Now they hold 46,176, 12,772 and 4,000 triangles
+
+Reference pages: [1999, 5-speed, cream leather](https://hondaswap.com/threads/1999-acura-1-6el-exclusive-in-usa.471508/), [1999, cream leather](https://www.reddit.com/r/Acura/comments/15q7g49/my_first_car_a_99_acura_el/), [2000, black leather](https://www.copart.com/lot/76047113/Photos/salvage-2000-acura-1-6el-premium-ab-edmonton), [2000, grey cloth](http://gtcarlot.com/data/Acura/EL/2000/61287596/Dashboard.html), [dials](https://www.ebay.ca/itm/286796596189). Links only: no photo goes in the repo.
