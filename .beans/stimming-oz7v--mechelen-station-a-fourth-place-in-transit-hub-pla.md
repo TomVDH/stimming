@@ -3,8 +3,9 @@
 title: 'Mechelen station: a fourth place in Transit hub, planning'
 status: draft
 type: feature
+priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-26T22:57:00Z
+updated_at: 2026-12-26T22:58:21Z
 parent: stimming-1j4f
 ---
 
@@ -198,7 +199,7 @@ Each stage ends with Tom's look.
 
 One at a time, in this order. The first choice is the recommended one.
 
-- [ ] The place and block: the station square with the buses (A), the canal end (B), or the north crossroads (C)?
+- [x] The place and block? A: Tom, 2026-12-26: "Station square"
 - [ ] Which time: today (December 2026: new waves on both sides, old platforms in the middle), or finished as planned for 2030? The finished one is partly a guess
 - [ ] The first view: over the crossroads, or along the tracks?
 - [ ] When: after Brussels, or beside it?
