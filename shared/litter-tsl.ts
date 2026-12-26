@@ -11,7 +11,7 @@
 //   col = L.light(m, view, key).mul(keyColour).add(L.fill(m, above, below)).add(sky.mul(L.gloss(m, view)));
 //   L.dist(q, kind, seed)                            // the outline alone, for a shadow or a caustics mask
 // px is the size of a pixel in local units.
-import { LITTER_COLOURS as C, LITTER_FX, LITTER_REACH } from './litter-fx.js';
+import { LITTER_BEE as BEE, LITTER_COLOURS as C, LITTER_FX, LITTER_LIMB, LITTER_REACH } from './litter-fx.js';
 
 /** The litter's parts as TSL. T is the three/tsl namespace. */
 export function makeLitter(T, values = {}) {
@@ -98,9 +98,38 @@ export function makeLitter(T, values = {}) {
   // The ridges of the bark run along the grain: 0 in a crack, 1 on a ridge.
   const ridges = (q, seed) => noise(vec2(q.x.mul(2.4).add(seed.mul(31)), q.y.mul(8))).mul(0.62).add(noise(vec2(q.x.mul(8).add(seed.mul(17)), q.y.mul(23))).mul(0.38));
 
+  // A bee: the distances to its body, its legs, its wings and the wings' veins.
+  const beeAt = (q, seed) => q.add(vec2(noise(q.mul(1.7).add(seed.mul(41))), noise(q.mul(1.7).add(seed.mul(67)))).sub(0.5).mul(0.16));
+  const bee = fn('ltBee', 'vec4', [['q', 'vec2'], ['seed', 'float']], ([q, seed]) => {
+    const p = beeAt(q, seed).toVar(), s = vec2(p.x, abs(p.y)).toVar(), body = float(9).toVar(), legs = float(9).toVar(), wings = float(9).toVar(), vein = float(9).toVar();
+    for (const [x, rx, ry] of BEE.body) body.assign(min(body, length(vec2(s.x.sub(x).div(rx), s.y.div(ry))).sub(1).mul(Math.min(rx, ry))));
+    for (const [a, b, c] of BEE.legs) {
+      legs.assign(min(legs, rod(s, vec2(...a), vec2(b[0] - a[0], b[1] - a[1]), 0.018)));
+      legs.assign(min(legs, rod(s, vec2(...b), vec2(c[0] - b[0], c[1] - b[1]), 0.012)));
+    }
+    for (const [x, y, turn, rx, ry] of BEE.wings) {
+      const d = s.sub(vec2(x, y)), k = vec2(d.x.mul(Math.cos(turn)).add(d.y.mul(Math.sin(turn))).div(rx), d.y.mul(Math.cos(turn)).sub(d.x.mul(Math.sin(turn))).div(ry)).toVar();
+      const w = length(k).sub(1).mul(ry).toVar();
+      const v = min(min(abs(w), abs(k.y.sub(0.25).add(k.x.mul(k.x).mul(0.5))).mul(ry)), min(abs(k.x.sub(0.1).sub(k.y.mul(0.35))), abs(k.x.add(0.45).add(k.y.mul(0.3)))).mul(rx));
+      If(w.lessThan(wings), () => { wings.assign(w); vein.assign(v); });
+    }
+    return vec4(body, legs, wings, vein);
+  });
+  const beeTop = (q, seed) => {
+    const p = beeAt(q, seed).toVar(), top = float(0.012).toVar();
+    for (const [x, rx, ry, h] of BEE.body) { const k = vec2(p.x.sub(x).div(rx), p.y.div(ry)); top.assign(max(top, sqrt(max(dot(k, k).oneMinus(), 0)).mul(h).add(0.012))); }
+    return top;
+  };
+  // The legs fold over the belly, as rods in space.
+  const limbs = fn('ltLimbs', 'float', [['p', 'vec3'], ['seed', 'float']], ([p, seed]) => {
+    const g = beeAt(p.xz, seed), s = vec3(g.x, p.y, abs(g.y)).toVar(), d = float(9).toVar(), at = ([x, z, y]) => vec3(x, y, z), to = (a, b) => vec3(b[0] - a[0], b[2] - a[2], b[1] - a[1]);
+    for (const [a, b, c] of BEE.legs) { d.assign(min(d, rod(s, at(a), to(a, b), 0.018))); d.assign(min(d, rod(s, at(b), to(b, c), 0.012))); }
+    return d;
+  });
+
   const dist = fn('ltDist', 'float', [['p', 'vec2'], ['kind', 'float'], ['seed', 'float']], ([p, kind, seed]) => {
     const d = float(9).toVar();
-    If(kind.greaterThan(5.5), () => { d.assign(chip(p, seed)); }).ElseIf(kind.greaterThan(4.5), () => { d.assign(key(p)); }).ElseIf(kind.greaterThan(3.5), () => { d.assign(petal(p)); }).ElseIf(kind.greaterThan(2.5), () => { const t = twig(p, seed); d.assign(t.x.sub(t.y)); }).Else(() => {
+    If(kind.greaterThan(6.5), () => { const b = bee(p, seed).toVar(); d.assign(min(min(b.x, b.y), b.z)); }).ElseIf(kind.greaterThan(5.5), () => { d.assign(chip(p, seed)); }).ElseIf(kind.greaterThan(4.5), () => { d.assign(key(p)); }).ElseIf(kind.greaterThan(3.5), () => { d.assign(petal(p)); }).ElseIf(kind.greaterThan(2.5), () => { const t = twig(p, seed); d.assign(t.x.sub(t.y)); }).Else(() => {
       const q = vec2(p.x, p.y.sub(bow(seed).mul(p.x.mul(p.x).oneMinus()))).toVar(), z = abs(q.y).toVar(), k = clamp(q.x.mul(0.5).add(0.5), 0, 1).toVar();
       const past = abs(q.x).sub(1);
       If(kind.lessThan(0.5), () => {
@@ -130,7 +159,9 @@ export function makeLitter(T, values = {}) {
     const px = p.x.add(1.35), turn = p.y.div(px).mul(13).add(noise(p.mul(2.2).add(seed.mul(37))).mul(0.7)), ft = abs(fract(turn).sub(0.5));
     // The veins of a wing leave its thick edge and bend to the thin one.
     const wg = wing(p), fromEdge = max(float(0.07).sub(wg.y), 0), wt = abs(fract(wg.x.sub(sqrt(fromEdge).mul(1.7)).mul(13).add(noise(p.mul(4).add(seed.mul(37))).mul(0.6))).sub(0.5)), blade = smoothstep(0.3, 0.62, wg.x).mul(smoothstep(0.01, 0.05, fromEdge));
-    If(kind.greaterThan(5.5), () => { out.assign(vec3(1, smoothstep(0.25, 0.7, ridges(p, seed)).mul(2.4), 0)); })
+    // Fur on the bee's body.
+    If(kind.greaterThan(6.5), () => { out.assign(vec3(1, noise(p.mul(vec2(26, 60))).mul(step(bee(p, seed).x, 0)), 0)); })
+      .ElseIf(kind.greaterThan(5.5), () => { out.assign(vec3(1, smoothstep(0.25, 0.7, ridges(p, seed)).mul(2.4), 0)); })
       .ElseIf(kind.greaterThan(4.5), () => { out.assign(vec3(mix(float(1), float(0.5).sub(wt).div(30), blade), wt.mul(wt).mul(-4).add(1).mul(0.5).mul(blade), 0)); })
       .ElseIf(kind.greaterThan(3.5), () => { out.assign(vec3(float(0.5).sub(ft).mul(px).div(13), ft.mul(ft).mul(-4).add(1).mul(0.35), 0)); }).Else(() => { out.assign(vec3(min(mid, mix(float(1), off, from)), f.mul(f).mul(-4).add(1).mul(smoothstep(0, 0.06, z)), fall(0, 0.012, mid))); });
     return out;
@@ -146,7 +177,7 @@ export function makeLitter(T, values = {}) {
     const leaf = h.add(q.x.mul(q.y).mul(s.sub(0.5)).mul(a.x).mul(0.8))
       .add(sin(q.x.mul(8.5).add(seed.mul(43)).add(step(0, q.y).mul(2))).mul(min(z2.mul(wide), 1)).mul(a.z).mul(0.11)).add(0.02);
     // The seed is a bump, the thick edge a ridge, and each wing lifts by its own amount.
-    If(kind.greaterThan(5.5), () => {
+    If(kind.greaterThan(6.5), () => { out.assign(beeTop(q, seed)); }).ElseIf(kind.greaterThan(5.5), () => {
       // A thick plate, uneven on top, with steep broken sides.
       const rise = smoothstep(0, 0.075, chip(q, seed).negate());
       out.assign(rise.mul(noise(q.mul(2.2).add(seed.mul(29))).mul(0.1).add(0.1)).add(q.x.mul(s.sub(0.5)).mul(0.12)).add(0.01));
@@ -165,7 +196,7 @@ export function makeLitter(T, values = {}) {
   const trace = fn('ltTrace', 'vec4', [['ro', 'vec3'], ['rd', 'vec3'], ['kind', 'float'], ['seed', 'float'], ['px', 'float'], ['a', 'vec3']], ([ro, rd, kind, seed, px, a]) => {
     const out = vec4(-1, 0, 0, 0).toVar(), R = LITTER_REACH;
     // The piece stands in a flat round box.
-    const top = select(isTwigAt(kind), float(0.13), select(kind.greaterThan(4.5), float(0.3), float(0)).add(a.x.mul(0.75).add(a.y.mul(0.85)).add(a.z.mul(0.11)).add(0.04)));
+    const top = select(isTwigAt(kind), float(0.13), select(kind.greaterThan(4.5), select(kind.greaterThan(6.5), float(0.6), float(0.3)), float(0)).add(a.x.mul(0.75).add(a.y.mul(0.85)).add(a.z.mul(0.11)).add(0.04)));
     const low = select(isTwigAt(kind), float(-0.02), a.x.mul(-0.12).sub(a.z.mul(0.11)));
     const iy = float(1).div(select(abs(rd.y).lessThan(1e-4), float(1e-4), rd.y)).toVar(), y0 = low.sub(ro.y).mul(iy).toVar(), y1 = top.sub(ro.y).mul(iy).toVar();
     const A = max(dot(rd.xz, rd.xz), 1e-6).toVar(), B = dot(ro.xz, rd.xz).toVar(), q = B.mul(B).sub(A.mul(dot(ro.xz, ro.xz).sub(R * R))).toVar();
@@ -200,10 +231,26 @@ export function makeLitter(T, values = {}) {
               });
               h.assign(ro.add(rd.mul(x)));
               const cover = clamp(float(0.5).sub(dist(h.xz, kind, seed).div(max(px, 1e-4))), 0, 1).toVar();
+              // A bee's wing is clear between its veins.
+              If(kind.greaterThan(6.5), () => {
+                const b = bee(h.xz, seed).toVar(), clear = clamp(b.x.div(max(px, 1e-4)).add(0.5), 0, 1);
+                cover.assign(clamp(float(0.5).sub(min(b.x, b.z).div(max(px, 1e-4))), 0, 1));
+                cover.mulAssign(mix(float(1), mix(float(0.9), float(0.34), smoothstep(0.006, max(px, 0.008).add(0.006), b.w)), clear));
+              });
               If(cover.greaterThan(0.01), () => { out.assign(vec4(x, h.x, h.z, cover)); Break(); });
             });
             tp.assign(t);
             fp.assign(f);
+          });
+          If(kind.greaterThan(6.5), () => {
+            const t = t0.toVar(), end = select(out.x.greaterThan(0), out.x, t1).toVar();
+            Loop(28, () => {
+              const p = ro.add(rd.mul(t)).toVar(), d = limbs(p, seed).toVar();
+              // A thin leg stays a line from afar.
+              If(d.lessThan(max(px.mul(0.7), 0.001)), () => { out.assign(vec4(t, p.x.add(LITTER_LIMB), p.z, 1)); Break(); });
+              t.addAssign(d.mul(0.8));
+              If(t.greaterThan(end), () => { Break(); });
+            });
           });
         });
       });
@@ -215,8 +262,9 @@ export function makeLitter(T, values = {}) {
   const net = q => fall(0, 0.09, abs(noise(q.mul(34)).sub(0.5))).max(fall(0, 0.07, abs(noise(q.mul(71).add(11)).sub(0.5))).mul(0.6));
 
   /** The surface at a point of a piece. rd is the ray that met it. */
-  function shade(q, rd, kind, seed, px) {
-    const a = shape(), isTwig = step(2.5, kind).mul(step(kind, 3.5)).toVar(), isPetal = step(3.5, kind).mul(step(kind, 4.5)).toVar(), isKey = step(4.5, kind).mul(step(kind, 5.5)).toVar(), isChip = step(5.5, kind).toVar(), e = max(px, 0.004).toVar(), rnd = k => fract(seed.mul(k));
+  function shade(hit, rd, kind, seed, px) {
+    const limb = step(LITTER_LIMB / 2, hit.x).toVar(), q = vec2(hit.x.sub(limb.mul(LITTER_LIMB)), hit.y).toVar();
+    const a = shape(), isTwig = step(2.5, kind).mul(step(kind, 3.5)).toVar(), isPetal = step(3.5, kind).mul(step(kind, 4.5)).toVar(), isKey = step(4.5, kind).mul(step(kind, 5.5)).toVar(), isChip = step(5.5, kind).mul(step(kind, 6.5)).toVar(), isBee = step(6.5, kind).toVar(), e = max(px, 0.004).toVar(), rnd = k => fract(seed.mul(k));
     const v = veins(q, kind, seed).toVar(), d = dist(q, kind, seed).toVar();
     // The veins blur into the blade before they are thinner than a pixel.
     const near = fall(0.012, 0.05, px).toVar(), line = fall(0, e.add(0.006), v.x).mul(near).toVar();
@@ -233,7 +281,9 @@ export function makeLitter(T, values = {}) {
     const barkN = normalize(vec3(slope.x.mul(rise), sqrt(max(rise.mul(rise).oneMinus(), 0.02)), slope.y.mul(rise)).add(vec3(ring.mul(0.12), 0, crack.sub(0.5).mul(0.7)).mul(u.veins)));
 
     const under = step(0, dot(rd, smoothN)).mul(isTwig.oneMinus()).toVar(), flip = under.mul(-2).add(1);
-    const n = normalize(mix(bladeN.mul(flip), barkN, isTwig)).toVar(), calm = normalize(mix(smoothN.mul(flip), barkN, isTwig)).toVar();
+    // A leg is round.
+    const g0 = bee(q, seed).y.toVar(), gs = vec2(bee(q.add(X), seed).y.sub(g0), bee(q.add(Z), seed).y.sub(g0)).div(e), gr = clamp(g0.div(0.015).add(1), 0, 1).toVar(), legN = vec3(gs.x.mul(gr), sqrt(max(gr.mul(gr).oneMinus(), 0.02)), gs.y.mul(gr));
+    const n = normalize(mix(mix(bladeN.mul(flip), barkN, isTwig), legN, limb)).toVar(), calm = normalize(mix(mix(smoothN.mul(flip), barkN, isTwig), legN, limb)).toVar();
 
     // Colour: green stays longest along the veins, and leaves the edges first.
     const pickKind = list => mix(mix(vec3(...list[0]), vec3(...list[1]), step(0.5, kind)), vec3(...list[2]), step(1.5, kind));
@@ -255,11 +305,16 @@ export function makeLitter(T, values = {}) {
     const ridge = ridges(q, seed).toVar(), plate = mix(mix(vec3(...C.spot).mul(0.7), vec3(...C.bark), smoothstep(0.28, 0.5, ridge)), vec3(...C.moss), smoothstep(0.55, 0.8, ridge).mul(smoothstep(0.42, 0.62, patch)).mul(0.8));
     const broken = fall(0.03, 0.075, d.negate()).toVar(), layer = noise(vec2(d.mul(110), q.x.add(q.y).mul(4)));
     c.assign(mix(c, mix(plate.mul(noise(q.mul(vec2(19, 60))).mul(0.7).add(0.62)), vec3(...C.cork).mul(layer.mul(1.1).add(0.4)), broken.mul(0.9)).mul(fine.mul(0.7).add(0.68)).mul(rnd(31.1).mul(0.5).add(0.8)), isChip));
+    // The bee: banded abdomen, golden fur on the thorax, black head and legs, smoky wings.
+    const at = beeAt(q, seed), parts = bee(q, seed).toVar(), wing2 = step(0, parts.x).mul(limb.oneMinus()).toVar();
+    const bands = smoothstep(0.32, 0.55, abs(fract(at.x.mul(5.2).add(0.2)).sub(0.5)).mul(2)), fur = mix(mix(bands, float(0.85), smoothstep(-0.02, 0.06, at.x)), float(0.05), smoothstep(0.42, 0.5, at.x));
+    const coatC = mix(mix(vec3(...C.jet), vec3(...C.gold), fur).mul(noise(q.mul(vec2(24, 70))).mul(0.6).add(0.65)), vec3(...C.jet), limb);
+    c.assign(mix(c, mix(coatC, mix(vec3(...C.jet), vec3(...C.smoke), smoothstep(0.004, 0.014, parts.w)), wing2), isBee));
     // Spots sit in cells; dry edges eat inward.
     const g = q.mul(5.5).add(seed.mul(57)).toVar(), id = floor(g).toVar(), o = fract(g).sub(0.5).sub(vec2(hash(id.add(3.1)), hash(id.add(8.7))).sub(0.5).mul(0.5)), sr = hash(id.add(17.3)).mul(0.2).add(0.04);
     const spot = fall(sr.mul(0.45), sr, length(o).add(fine.sub(0.5).mul(0.12))).mul(step(hash(id.add(41.9)), u.spots.mul(0.55))).toVar();
     const dry = fall(0, 0.1, d.negate().add(patch.sub(0.42).mul(0.3))).mul(u.spots).mul(smoothstep(0.1, 0.4, t));
-    const hurt = clamp(max(spot, dry.mul(0.85)), 0, 1).mul(isPetal.mul(-0.7).add(1)).mul(isKey.mul(-0.6).add(1)).mul(isChip.oneMinus()).toVar();
+    const hurt = clamp(max(spot, dry.mul(0.85)), 0, 1).mul(isPetal.mul(-0.7).add(1)).mul(isKey.mul(-0.6).add(1)).mul(isChip.max(isBee).oneMinus()).toVar();
     c.assign(mix(c, vec3(...C.spot).mul(fine.add(0.8)), hurt.mul(0.85)));
     // The underside is paler and matt.
     c.assign(mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.55).mul(1.25).add(0.02), under));
@@ -270,7 +325,7 @@ export function makeLitter(T, values = {}) {
     // Water: a film, and round beads that stand on it.
     const wet = u.wet, bg = q.mul(5.5).add(seed.mul(13)).toVar(), bi = floor(bg).toVar(), bo = fract(bg).sub(0.5).sub(vec2(hash(bi.add(5.3)), hash(bi.add(2.9))).sub(0.5).mul(0.45)).toVar();
     const br = hash(bi.add(12.1)).mul(hash(bi.add(12.1))).mul(0.24).add(0.09).mul(smoothstep(0, 0.35, wet)).toVar(), bd = length(bo).div(max(br, 1e-3)).toVar();
-    const bead = fall(0.86, 1, bd).mul(step(hash(bi.add(33.7)), u.beads.mul(0.85))).mul(step(0.01, wet)).mul(under.oneMinus()).mul(isTwig.max(isChip).oneMinus()).mul(fall(0.02, 0.06, px)).mul(step(d, br.mul(-0.2))).toVar();
+    const bead = fall(0.86, 1, bd).mul(step(hash(bi.add(33.7)), u.beads.mul(0.85))).mul(step(0.01, wet)).mul(under.oneMinus()).mul(isTwig.max(isChip).max(isBee).oneMinus()).mul(fall(0.02, 0.06, px)).mul(step(d, br.mul(-0.2))).toVar();
     const dome = normalize(calm.add(vec3(bo.x, 0, bo.y).div(max(br, 1e-3)).mul(bead).mul(0.95)));
     c.mulAssign(mix(vec3(1), mix(vec3(0.62), pow(max(c, 1e-4), vec3(0.22)), 0.45), wet.mul(0.85)));
     // The rim of a bead is darker than its middle.
@@ -278,11 +333,11 @@ export function makeLitter(T, values = {}) {
     const coat = clamp(max(wet.mul(0.85).mul(fine.mul(0.5).add(0.75)), bead), 0, 1).toVar();
     return {
       color: c, normal: n, coat, coatNormal: normalize(mix(mix(n, calm, wet.mul(0.75)), dome, bead)).toVar(),
-      rough: clamp(u.rough.mul(fine.mul(0.35).add(0.82)).add(hurt.mul(0.25)).add(under.mul(0.25)).add(isTwig.max(isChip).mul(0.3)).sub(line.mul(0.1)), 0.12, 1).toVar(),
+      rough: clamp(u.rough.mul(fine.mul(0.35).add(0.82)).add(hurt.mul(0.25)).add(under.mul(0.25)).add(isTwig.max(isChip).mul(0.3)).add(isBee.mul(mix(float(0.15), float(-0.2), wing2.max(limb)))).sub(line.mul(0.1)), 0.12, 1).toVar(),
       coatRough: mix(float(0.2), float(0.13), bead),
       // A bead, and where the point lies in it, from its middle to its rim.
       bead, lens: vec2(bo).div(max(br, 1e-3)).toVar(),
-      thin: u.thin.mul(isTwig.oneMinus()).mul(isChip.oneMinus()).mul(isPetal.mul(0.4).add(1)).mul(isKey.mul(0.5).add(1)).mul(kernel.mul(-0.9).add(1)).mul(line.mul(-0.55).add(1)).mul(hurt.mul(-0.75).add(1)).mul(old.mul(-0.35).add(1)).toVar(),
+      thin: u.thin.mul(isTwig.oneMinus()).mul(isChip.oneMinus()).mul(isBee.mul(wing2.oneMinus()).oneMinus()).mul(isPetal.mul(0.4).add(1)).mul(isKey.mul(0.5).add(1)).mul(kernel.mul(-0.9).add(1)).mul(line.mul(-0.55).add(1)).mul(hurt.mul(-0.75).add(1)).mul(old.mul(-0.35).add(1)).toVar(),
       // The hollows between the veins and the sides of a twig see less sky.
       shade: mix(float(1).sub(line.mul(0.25).mul(u.veins)), crack.mul(0.35).add(0.65), isTwig).toVar(),
     };

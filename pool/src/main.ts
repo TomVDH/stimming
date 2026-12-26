@@ -502,7 +502,7 @@ function bedLevel(e: number) {
 }
 
 /* ---------- shaders ---------- */
-const NPM = 13, NOB = 10;
+const NPM = 14, NOB = 10;
 const CONSTS = `
 ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
@@ -579,6 +579,8 @@ float touchSd(vec2 p, int i) {
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.x;
   // A maple key floats on its two seeds.
   if (B.z > 4.5 && B.z < 5.5) return (length(vec2(q.x + 0.245, max(abs(q.y) - 0.17, 0.0))) - 0.13) * B.x;
+  // A bee floats on its back.
+  if (B.z > 6.5) return (length(vec2(max(abs(q.x + 0.1) - 0.5, 0.0), q.y)) - 0.2) * B.x;
   // The willow leaf is a rod; the wide leaves are ovals.
   if (B.z > 0.5 && B.z < 1.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
   vec2 r = B.z < 0.5 ? vec2(0.86, 0.4) : B.z < 2.5 ? vec2(0.5, 0.46) : B.z < 4.5 ? vec2(0.8, 0.6) : vec2(0.68, 0.46);
@@ -883,7 +885,7 @@ const CAUS_TINT = `
 vec3 csTint(vec2 p, vec2 uv) {
   float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
   // Light fades over the last cells to soften wall shadows.
-  vec3 t = mix(vec3(1.0), ty < 2.5 ? LEAF_T : ty < 3.5 || ty > 5.5 ? FLT_T : ty < 4.5 ? PETAL_T : KEY_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  vec3 t = mix(vec3(1.0), ty < 2.5 ? LEAF_T : ty > 6.5 ? KEY_T : ty < 3.5 || ty > 5.5 ? FLT_T : ty < 4.5 ? PETAL_T : KEY_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
   // Foam scatters the light, so the floor under it goes dim.
   return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
@@ -1734,14 +1736,15 @@ const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
   R => { const l = 0.086 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.08 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
-  // A petal, a maple key, then a bark chip.
+  // A petal, a maple key, a bark chip, then a bee.
   R => { const l = 0.048 + 0.01 * R(); return [l, l]; },
   R => { const l = 0.05 + 0.008 * R(); return [l, l]; },
   R => { const l = 0.018 + 0.016 * R(); return [l, l]; },
+  R => { const l = 0.03 + 0.004 * R(); return [l, l]; },
 ];
 function seedPetals() {
   petals.length = 0;
-  const R = rng(Math.floor(Math.random() * 1e9)), types = [0, 1, 2, 4, 4, 3, 3, 5, 5, 6, 6, 6, 6];
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [0, 1, 2, 4, 4, 3, 3, 5, 5, 6, 6, 6, 6, 7];
   types.forEach((type, i) => {
     let x = 0, z = 0;
     for (let tries = 0; tries < 80; tries++) {

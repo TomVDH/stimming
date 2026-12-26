@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T05:19:53Z
-updated_at: 2026-12-26T22:33:01Z
+updated_at: 2026-12-26T22:50:17Z
 parent: stimming-nrme
 blocked_by:
     - stimming-wl49
@@ -22,8 +22,8 @@ Tom: "PBR leaves and twigs -- have more variety of debris". The floaters are fla
 - [x] Maple keys, in the shared Leaf litter
 - [x] Tom's look at the maple keys (2026-12-26: "Looks right")
 - [x] Bark chips; they replace the brown grit
-- [ ] Tom's look at the bark chips
-- [ ] A dead insect
+- [x] Tom's look at the bark chips (2026-12-26: "Looks right")
+- [x] A dead insect: a bee on its back
 - [ ] Tom's look at the insect
 - [ ] A pollen film that the ripples push about
 - [ ] Tom's look at the pollen

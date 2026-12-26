@@ -10,10 +10,13 @@
 //   col = ltLight(m, view, key) * keyColour + ltFill(m, above, below) + sky * ltGloss(m, view);
 //   float d = ltDist(q, kind, seed);                      // the outline alone, for a shadow or a caustics mask
 // px is the size of a pixel in local units.
-import { LITTER_COLOURS as C, LITTER_FX, LITTER_REACH } from './litter-fx.js';
+import { LITTER_BEE as BEE, LITTER_COLOURS as C, LITTER_FX, LITTER_LIMB, LITTER_REACH } from './litter-fx.js';
 import type { LitterValues } from './litter-fx.js';
 
 const f = (x: number) => (Number.isInteger(x) ? `${x}.0` : String(x));
+const v2 = (c: readonly number[]) => `vec2(${c.map(f).join(', ')})`;
+/** Along, across, height as x, y up, z. */
+const up = ([x, z, y]: readonly number[]) => v3([x, y, z]);
 const v3 = (c: readonly number[]) => `vec3(${c.map(f).join(', ')})`;
 const kinds = (name: string, list: readonly (readonly number[])[]) => `vec3 ltC${name}(float kind) { return kind < 0.5 ? ${v3(list[0])} : kind < 1.5 ? ${v3(list[1])} : ${v3(list[2])}; }`;
 
@@ -99,9 +102,42 @@ float ltChip(vec2 q, float seed) {
 }
 // The ridges of the bark run along the grain: 0 in a crack, 1 on a ridge.
 float ltRidges(vec2 q, float seed) { return ltNoise(vec2(q.x * 2.4 + seed * 31.0, q.y * 8.0)) * 0.62 + ltNoise(vec2(q.x * 8.0 + seed * 17.0, q.y * 23.0)) * 0.38; }
+// A bee: the distances to its body, its legs, its wings and the wings' veins.
+vec2 ltBeeAt(vec2 q, float seed) { return q + (vec2(ltNoise(q * 1.7 + seed * 41.0), ltNoise(q * 1.7 + seed * 67.0)) - 0.5) * 0.16; }
+float ltRod(vec2 p, vec2 a, vec2 b, float r) { p -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0.0, 1.0)) - r; }
+void ltWingAt(vec2 d, vec2 cs, vec2 r, inout vec2 best) {
+  vec2 k = vec2(d.x * cs.x + d.y * cs.y, d.y * cs.x - d.x * cs.y) / r;
+  float w = (length(k) - 1.0) * r.y;
+  float v = min(min(abs(w), abs(k.y - 0.25 + k.x * k.x * 0.5) * r.y), min(abs(k.x - 0.1 - k.y * 0.35), abs(k.x + 0.45 + k.y * 0.3)) * r.x);
+  if (w < best.x) best = vec2(w, v);
+}
+vec4 ltBee(vec2 q, float seed) {
+  vec2 p = ltBeeAt(q, seed), s = vec2(p.x, abs(p.y)), wing = vec2(9.0);
+  float body = 9.0, legs = 9.0;
+${BEE.body.map(([x, rx, ry]) => `  body = min(body, (length(vec2((s.x - ${f(x)}) / ${f(rx)}, s.y / ${f(ry)})) - 1.0) * ${f(Math.min(rx, ry))});`).join('\n')}
+${BEE.legs.map(([a, b, c]) => `  legs = min(legs, min(ltRod(s, ${v2([a[0], a[1]])}, ${v2([b[0] - a[0], b[1] - a[1]])}, 0.018), ltRod(s, ${v2([b[0], b[1]])}, ${v2([c[0] - b[0], c[1] - b[1]])}, 0.012)));`).join('\n')}
+${BEE.wings.map(([x, y, t, rx, ry]) => `  ltWingAt(s - ${v2([x, y])}, ${v2([Math.cos(t), Math.sin(t)])}, ${v2([rx, ry])}, wing);`).join('\n')}
+  return vec4(body, legs, wing);
+}
+float ltBeeTop(vec2 q, float seed) {
+  vec2 p = ltBeeAt(q, seed), k;
+  float top = 0.012;
+${BEE.body.map(([x, rx, ry, h]) => `  k = vec2((p.x - ${f(x)}) / ${f(rx)}, p.y / ${f(ry)}); top = max(top, sqrt(max(1.0 - dot(k, k), 0.0)) * ${f(h)} + 0.012);`).join('\n')}
+  return top;
+}
+float ltRod3(vec3 p, vec3 a, vec3 b, float r) { p -= a; return length(p - b * clamp(dot(p, b) / dot(b, b), 0.0, 1.0)) - r; }
+// The legs fold over the belly, as rods in space.
+float ltLimbs(vec3 p, float seed) {
+  vec2 g = ltBeeAt(p.xz, seed);
+  vec3 s = vec3(g.x, p.y, abs(g.y));
+  float d = 9.0;
+${BEE.legs.map(([a, b, c]) => `  d = min(d, min(ltRod3(s, ${up(a)}, ${up([b[0] - a[0], b[1] - a[1], b[2] - a[2]])}, 0.018), ltRod3(s, ${up(b)}, ${up([c[0] - b[0], c[1] - b[1], c[2] - b[2]])}, 0.012)));`).join('\n')}
+  return d;
+}
 vec2 ltStraight(vec2 p, float seed) { return vec2(p.x, p.y - ltBow(seed) * (1.0 - p.x * p.x)); }
 // The distance to the outline, below 0 inside.
 float ltDist(vec2 p, float kind, float seed) {
+  if (kind > 6.5) { vec4 b = ltBee(p, seed); return min(min(b.x, b.y), b.z); }
   if (kind > 5.5) return ltChip(p, seed);
   if (kind > 4.5) return ltKey(p);
   if (kind > 3.5) return ltPetal(p);
@@ -120,6 +156,8 @@ float ltDist(vec2 p, float kind, float seed) {
 // The veins: x is the distance to the nearest one.
 // y is the swell of the blade between them, z is 1 on the midrib.
 vec3 ltVeins(vec2 p, float kind, float seed) {
+  // Fur on the bee's body.
+  if (kind > 6.5) return vec3(1.0, ltNoise(p * vec2(26.0, 60.0)) * step(ltBee(p, seed).x, 0.0), 0.0);
   if (kind > 5.5) return vec3(1.0, smoothstep(0.25, 0.7, ltRidges(p, seed)) * 2.4, 0.0);
   if (kind > 4.5) {
     // The veins of a wing leave its thick edge and bend to the thin one.
@@ -143,6 +181,7 @@ vec3 ltVeins(vec2 p, float kind, float seed) {
 }
 // The blade's height without its veins.
 float ltSheet(vec2 q, float kind, float seed) {
+  if (kind > 6.5) return ltBeeTop(q, seed);
   // A thick plate, uneven on top, with steep broken sides.
   if (kind > 5.5) return smoothstep(0.0, 0.075, -ltChip(q, seed)) * (ltNoise(q * 2.2 + seed * 29.0) * 0.1 + 0.1) + q.x * (fract(seed * 11.7) - 0.5) * 0.12 + 0.01;
   if (kind > 4.5) {
@@ -160,9 +199,10 @@ float ltSheet(vec2 q, float kind, float seed) {
 // The ray against one piece: x is its length, or -1; yz the leaf's point; w the cover of the edge.
 vec4 ltTrace(vec3 ro, vec3 rd, float kind, float seed, float px) {
   const vec4 MISS = vec4(-1.0, 0.0, 0.0, 0.0);
+  vec4 got = MISS;
   bool twig = kind > 2.5 && kind < 3.5;
   // The piece stands in a flat round box.
-  float top = twig ? 0.13 : (kind > 4.5 ? 0.3 : 0.0) + uLtA.x * 0.75 + uLtA.y * 0.85 + uLtA.z * 0.11 + 0.04, low = twig ? -0.02 : uLtA.x * -0.12 - uLtA.z * 0.11;
+  float top = twig ? 0.13 : (kind > 6.5 ? 0.6 : kind > 4.5 ? 0.3 : 0.0) + uLtA.x * 0.75 + uLtA.y * 0.85 + uLtA.z * 0.11 + 0.04, low = twig ? -0.02 : uLtA.x * -0.12 - uLtA.z * 0.11;
   float iy = 1.0 / (abs(rd.y) < 1e-4 ? 1e-4 : rd.y), y0 = (low - ro.y) * iy, y1 = (top - ro.y) * iy;
   float A = max(dot(rd.xz, rd.xz), 1e-6), B = dot(ro.xz, rd.xz), q = B * B - A * (dot(ro.xz, ro.xz) - ${f(LITTER_REACH * LITTER_REACH)});
   if (q <= 0.0) return MISS;
@@ -205,12 +245,29 @@ vec4 ltTrace(vec3 ro, vec3 rd, float kind, float seed, float px) {
       }
       h = ro + rd * x;
       float cover = clamp(0.5 - ltDist(h.xz, kind, seed) / max(px, 1e-4), 0.0, 1.0);
-      if (cover > 0.01) return vec4(x, h.x, h.z, cover);
+      // A bee's wing is clear between its veins.
+      if (kind > 6.5) {
+        vec4 b = ltBee(h.xz, seed);
+        cover = clamp(0.5 - min(b.x, b.z) / max(px, 1e-4), 0.0, 1.0);
+        cover *= mix(1.0, mix(0.9, 0.34, smoothstep(0.006, max(px, 0.008) + 0.006, b.w)), clamp(b.x / max(px, 1e-4) + 0.5, 0.0, 1.0));
+      }
+      if (cover > 0.01) { got = vec4(x, h.x, h.z, cover); break; }
     }
     tp = t;
     fp = g1;
   }
-  return MISS;
+  if (kind > 6.5) {
+    float t = t0, end = got.x > 0.0 ? got.x : t1;
+    for (int i = 0; i < 28; i++) {
+      vec3 p = ro + rd * t;
+      float d = ltLimbs(p, seed);
+      // A thin leg stays a line from afar.
+      if (d < max(px * 0.7, 0.001)) return vec4(t, p.x + ${f(LITTER_LIMB)}, p.z, 1.0);
+      t += d * 0.8;
+      if (t > end) break;
+    }
+  }
+  return got;
 }
 // The fine net between the veins: 1 on a thread.
 float ltNet(vec2 q) { return max(ltFall(0.0, 0.09, abs(ltNoise(q * 34.0) - 0.5)), ltFall(0.0, 0.07, abs(ltNoise(q * 71.0 + 11.0) - 0.5)) * 0.6); }
@@ -221,12 +278,15 @@ float ltRelief(vec2 p, float kind, float seed, float close) {
 // The surface at a point of a piece. rd is the ray that met it.
 Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
   Litter m;
+  float limb = step(${f(LITTER_LIMB / 2)}, q.x);
+  q.x -= limb * ${f(LITTER_LIMB)};
   float e = max(px, 0.004), d = ltDist(q, kind, seed), fine = ltFbm(q * 24.0 + seed * 17.0), under = 0.0, line = 0.0, hurt = 0.0, kernel = 0.0, wet = uLtB.z;
   float old = clamp(uLtC.x + (fract(seed * 23.9) - 0.5) * uLtC.y * 0.95, 0.0, 1.0);
   float patchy = ltFbm(q * 3.1 + seed * 91.0);
   vec2 X = vec2(e, 0.0), Z = vec2(0.0, e);
   vec3 c, n, calm;
-  bool twig = kind > 2.5 && kind < 3.5, petal = kind > 3.5 && kind < 4.5, key = kind > 4.5 && kind < 5.5, chip = kind > 5.5;
+  bool twig = kind > 2.5 && kind < 3.5, petal = kind > 3.5 && kind < 4.5, key = kind > 4.5 && kind < 5.5, chip = kind > 5.5 && kind < 6.5, bee = kind > 6.5;
+  float clear = 0.0;
   if (twig) {
     // The twig is round; its bark has long cracks and rings.
     vec2 w0 = ltTwig(q, seed), slope = (vec2(ltTwig(q + X, seed).x, ltTwig(q + Z, seed).x) - w0.x) / e;
@@ -249,6 +309,12 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
     under = step(0.0, dot(rd, calm));
     n = normalize(vec3(dh.x + dr.x * k, e, dh.y + dr.y * k)) * (1.0 - 2.0 * under);
     calm *= 1.0 - 2.0 * under;
+    // A leg is round.
+    if (limb > 0.5) {
+      float g0 = ltBee(q, seed).y, gr = clamp(g0 / 0.015 + 1.0, 0.0, 1.0);
+      vec2 gs = (vec2(ltBee(q + X, seed).y, ltBee(q + Z, seed).y) - g0) / e;
+      n = calm = normalize(vec3(gs.x * gr, sqrt(max(1.0 - gr * gr, 0.02)), gs.y * gr));
+    }
     // Green stays longest along the veins, and leaves the edges first.
     float mixing = old * (1.0 - old) * 4.0, edge = ltFall(0.0, 0.16, -d);
     float t = clamp(old + (patchy - 0.5) * 0.75 * mixing + edge * 0.16 * mixing - ltFall(0.0, 0.07, v.x) * 0.17 * mixing, 0.0, 1.0);
@@ -272,11 +338,20 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
       vec3 plate = mix(mix(${v3(C.spot)} * 0.7, ${v3(C.bark)}, smoothstep(0.28, 0.5, ridge)), ${v3(C.moss)}, smoothstep(0.55, 0.8, ridge) * smoothstep(0.42, 0.62, patchy) * 0.8);
       c = mix(plate * (ltNoise(q * vec2(19.0, 60.0)) * 0.7 + 0.62), ${v3(C.cork)} * (ltNoise(vec2(d * 110.0, (q.x + q.y) * 4.0)) * 1.1 + 0.4), ltFall(0.03, 0.075, -d) * 0.9) * (fine * 0.7 + 0.68) * (fract(seed * 31.1) * 0.5 + 0.8);
     }
+    // The bee: banded abdomen, golden fur on the thorax, black head and legs, smoky wings.
+    if (bee) {
+      vec2 at = ltBeeAt(q, seed);
+      vec4 b = ltBee(q, seed);
+      clear = step(0.0, b.x) * (1.0 - limb);
+      float bands = smoothstep(0.32, 0.55, abs(fract(at.x * 5.2 + 0.2) - 0.5) * 2.0), fur = mix(mix(bands, 0.85, smoothstep(-0.02, 0.06, at.x)), 0.05, smoothstep(0.42, 0.5, at.x));
+      vec3 body = mix(mix(${v3(C.jet)}, ${v3(C.gold)}, fur) * (ltNoise(q * vec2(24.0, 70.0)) * 0.6 + 0.65), ${v3(C.jet)}, limb);
+      c = mix(body, mix(${v3(C.jet)}, ${v3(C.smoke)}, smoothstep(0.004, 0.014, b.w)), clear);
+    }
     // Spots sit in cells; dry edges eat inward.
     vec2 g = q * 5.5 + seed * 57.0, id = floor(g), o = fract(g) - 0.5 - (vec2(ltHash(id + 3.1), ltHash(id + 8.7)) - 0.5) * 0.5;
     float sr = ltHash(id + 17.3) * 0.2 + 0.04, spot = ltFall(sr * 0.45, sr, length(o) + (fine - 0.5) * 0.12) * step(ltHash(id + 41.9), uLtC.z * 0.55);
     float dry = ltFall(0.0, 0.1, -d + (patchy - 0.42) * 0.3) * uLtC.z * smoothstep(0.1, 0.4, t);
-    hurt = clamp(max(spot, dry * 0.85), 0.0, 1.0) * (petal ? 0.3 : key ? 0.4 : chip ? 0.0 : 1.0);
+    hurt = clamp(max(spot, dry * 0.85), 0.0, 1.0) * (petal ? 0.3 : key ? 0.4 : chip || bee ? 0.0 : 1.0);
     c = mix(c, ${v3(C.spot)} * (fine + 0.8), hurt * 0.85);
     // The underside is paler and matt.
     c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.55) * 1.25 + 0.02, under);
@@ -285,7 +360,7 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
   // Water: a film, and round beads that stand on it.
   vec2 bg = q * 5.5 + seed * 13.0, bi = floor(bg), bo = fract(bg) - 0.5 - (vec2(ltHash(bi + 5.3), ltHash(bi + 2.9)) - 0.5) * 0.45;
   float bh = ltHash(bi + 12.1), br = max((bh * bh * 0.24 + 0.09) * smoothstep(0.0, 0.35, wet), 1e-3), bd = length(bo) / br;
-  m.bead = twig || chip ? 0.0 : ltFall(0.86, 1.0, bd) * step(ltHash(bi + 33.7), uLtB.w * 0.85) * step(0.01, wet) * (1.0 - under) * ltFall(0.02, 0.06, px) * step(d, br * -0.2);
+  m.bead = twig || chip || bee ? 0.0 : ltFall(0.86, 1.0, bd) * step(ltHash(bi + 33.7), uLtB.w * 0.85) * step(0.01, wet) * (1.0 - under) * ltFall(0.02, 0.06, px) * step(d, br * -0.2);
   m.lens = bo / br;
   c *= mix(vec3(1.0), mix(vec3(0.62), pow(max(c, 1e-4), vec3(0.22)), 0.45), wet * 0.85);
   // The rim of a bead is darker than its middle.
@@ -294,9 +369,9 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
   m.normal = n;
   m.coat = clamp(max(wet * 0.85 * (fine * 0.5 + 0.75), m.bead), 0.0, 1.0);
   m.coatNormal = normalize(mix(mix(n, calm, wet * 0.75), normalize(calm + vec3(m.lens.x, 0.0, m.lens.y) * m.bead * 0.95), m.bead));
-  m.rough = clamp(uLtB.x * (fine * 0.35 + 0.82) + hurt * 0.25 + under * 0.25 + (twig || chip ? 0.3 : 0.0) - line * 0.1, 0.12, 1.0);
+  m.rough = clamp(uLtB.x * (fine * 0.35 + 0.82) + hurt * 0.25 + under * 0.25 + (twig || chip ? 0.3 : bee ? mix(0.15, -0.2, max(clear, limb)) : 0.0) - line * 0.1, 0.12, 1.0);
   m.coatRough = mix(0.2, 0.13, m.bead);
-  m.thin = twig || chip ? 0.0 : uLtB.y * (petal ? 1.4 : key ? 1.5 - 1.35 * kernel : 1.0) * (1.0 - line * 0.55) * (1.0 - hurt * 0.75) * (1.0 - old * 0.35);
+  m.thin = twig || chip || (bee && clear < 0.5) ? 0.0 : uLtB.y * (petal ? 1.4 : key ? 1.5 - 1.35 * kernel : 1.0) * (1.0 - line * 0.55) * (1.0 - hurt * 0.75) * (1.0 - old * 0.35);
   return m;
 }
 // GGX, times pi: a white surface under a light of 1 gives 1.
