@@ -428,6 +428,15 @@ M.update({
     **{f'old green {i}': plain(f'Old green paint {i}', c, 0.8, vary=v, scale=3.0, bump=0.18) for i, (c, v) in enumerate((((0.040, 0.105, 0.075), 0.12), ((0.052, 0.120, 0.088), 0.18), ((0.032, 0.085, 0.062), 0.10)))},
     **{f'tab {i}': plain(f'Roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.078, 0.077, 0.078), (0.095, 0.093, 0.092), (0.112, 0.109, 0.106), (0.135, 0.130, 0.124), (0.104, 0.095, 0.085)))},
     'lap dirt': plain('Dirt under the laps', (0.125, 0.115, 0.100), 0.95, vary=0.2), 'shingle new': plain('New roof tabs', (0.052, 0.052, 0.056), 0.95, vary=0.08, scale=9, bump=0.9, shine=0.12), 'felt': plain('Roof felt', (0.012, 0.012, 0.013), 0.95, vary=0.05), 'moss': plain('Moss', (0.062, 0.074, 0.024), 1.0, vary=0.22, scale=14, bump=1.0, shine=0.05),
+    **{f'old {k} {i}': plain(f'Old {k} paint {i}', tuple(round(v * m, 4) for v in c), 0.85, vary=0.1 + 0.04 * i, scale=2.2, bump=0.18) for k, c in (('cream', (0.49, 0.44, 0.33)), ('grey', (0.255, 0.262, 0.262)), ('blue', (0.105, 0.150, 0.195)), ('moss green', (0.155, 0.185, 0.135))) for i, m in enumerate((1, 0.88, 1.1))},
+    **{f'old shake grey {i}': plain(f'Weathered shake {i}', c, 0.95, vary=0.2, scale=7, bump=0.3) for i, c in enumerate(((0.200, 0.190, 0.175), (0.150, 0.140, 0.128), (0.245, 0.235, 0.220), (0.115, 0.098, 0.080)))},
+    **{f'old red {i}': plain(f'Old red paint {i}', c, 0.85, vary=0.16, scale=3, bump=0.18) for i, c in enumerate(((0.150, 0.036, 0.028), (0.122, 0.031, 0.025)))},
+    **{f'door {k} {i}': plain(f'{k.capitalize()} door {i}', tuple(round(v * m, 4) for v in c), 0.55, vary=0.08, scale=1.6) for k, c in (('white', (0.56, 0.56, 0.54)), ('cream', (0.52, 0.48, 0.39)), ('brown', (0.085, 0.060, 0.045))) for i, m in enumerate((1, 0.93))},
+    **{f'brown tab {i}': plain(f'Brown roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.110, 0.080, 0.062), (0.135, 0.100, 0.078), (0.092, 0.070, 0.056), (0.155, 0.122, 0.098)))},
+    **{f'green tab {i}': plain(f'Green roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.075, 0.098, 0.082), (0.092, 0.115, 0.097), (0.062, 0.080, 0.068), (0.110, 0.130, 0.112)))},
+    **{f'roll {i}': plain(f'Rolled felt {i}', c, 0.95, vary=0.2, scale=1.3, bump=0.5, shine=0.1) for i, c in enumerate(((0.175, 0.172, 0.165), (0.150, 0.148, 0.143), (0.200, 0.195, 0.186)))},
+    'panel dirt': plain('Dirt on a door', (0.24, 0.225, 0.20), 0.9), 'splash': plain('Splashed dirt', (0.345, 0.305, 0.235), 0.98, vary=0.2, scale=4), 'crack': plain('Crack', (0.10, 0.092, 0.082), 0.95),
+    'house wrap': plain('House wrap', (0.62, 0.64, 0.66), 0.6, vary=0.05), 'red tape': plain('Red tape', (0.48, 0.045, 0.04), 0.5), 'plywood': plain('Plywood', (0.40, 0.28, 0.16), 0.8, vary=0.15, scale=1.5), 'new wood': plain('New wood', (0.46, 0.34, 0.20), 0.8, vary=0.12),
     'raw wood': planks('Grey bare wood', (0.235, 0.205, 0.170)), 'raw wood dark': planks('Damp bare wood', (0.135, 0.112, 0.090)), 'iron': plain('Rusty iron', (0.050, 0.034, 0.026), 0.8, 0.3, vary=0.25, scale=20), 'brass': plain('Brass', (0.42, 0.28, 0.08), 0.4, 0.9), 'old concrete': plain('Old concrete', (0.255, 0.245, 0.225), 0.95, vary=0.2, scale=2.4, bump=0.8),
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
@@ -869,15 +878,23 @@ def garage(s, y, wide, wall, roof='shingle', top='gable', doors=1, kind='panel',
         stuff.box((face - s * 0.16, y, z + 2.42), (0.16, 0.13, 0.1), 'lamp')
 
 
-def fine_garage(s, y, wide, seed, deep=5.5, h=2.56, pitch=27, new=None):
+PAINTS = {'white': 4, 'cream': 3, 'grey': 3, 'blue': 3, 'moss green': 3, 'shake grey': 4}
+COATS = {k: [(f'old {k} {i}', (7, 3, 4, 0.35)[i]) for i in range(n)] for k, n in PAINTS.items()}
+TABS = {'grey': [f'tab {i}' for i in range(5)], 'brown': [f'brown tab {i}' for i in range(4)], 'green': [f'green tab {i}' for i in range(4)]}
+ROLLS = [(f'roll {i}', 1) for i in range(3)]
+DOORS = {'green': [('old green 0', 4), ('old green 1', 2), ('old green 2', 2)], 'red': [('old red 0', 3), ('old red 1', 2)], 'white': [('door white 0', 3), ('door white 1', 2)], 'cream': [('door cream 0', 3), ('door cream 1', 2)], 'brown': [('door brown 0', 3), ('door brown 1', 2)]}
+
+
+def fine_garage(s, y, wide, seed, deep=5.5, h=2.56, **look):
     """A garage in full detail, from kit.py. Its floor is level, so the footing shows where the alley falls."""
     z = lane_z(y) + 0.05
     a = Lot(stuff, s, s * (LANE / 2 + 0.55 + deep / 2), y, z)
     low = [z - yard(s * (LANE / 2 + 1.2), y + e * wide / 2) for e in (-1, 1)]
     ground = lambda u: lane_z(y + u) + 0.10 - z
-    kit.plank_garage(a, random.Random(seed), wide, deep, h, pitch,
-                     paint=[('old white 0', 7), ('old white 1', 3), ('old white 2', 4), ('old white 3', 0.35)], wood=[('raw wood', 3), ('raw wood dark', 1), ('old white 3', 1.5)],
-                     door=[('old green 0', 4), ('old green 1', 2), ('old green 2', 2)], tones=[f'tab {i}' for i in range(5)], new=new, low=low, ground=ground)
+    look['wall'] = COATS.get(look.get('wall', 'white'), look.get('wall'))
+    look['tones'] = ROLLS if look.get('top') == 'flat' else TABS[look.get('tones', 'grey')]
+    look['door'] = DOORS[look.get('door', 'white')]
+    kit.garage(a, random.Random(seed), wide, deep, h, look, ground, low)
     # The apron lies on the slope, in three broken slabs.
     v0, v1, half = deep / 2 - 0.05, deep / 2 + 0.62, wide / 2 - 0.25
     for i in range(3):
@@ -932,9 +949,22 @@ def bin_(x, y, mat, turn):
 
 
 # These garages stand where the eye looks first. Each row: from y, then garage().
-PLACED = {(1, 3): [(0.35, dict(wide=3.7, fine=3, new=(0.7, 1.55, 0.3, 1.5))), (5.1, dict(wide=4.3, wall='worn blue', roof='shingle grey', top='hip', pitch=22))],
-          (1, 4): [(0.3, dict(wide=5.9, wall='shake grey', doors=2, pitch=22))],
-          (-1, 2): [(0.3, dict(wide=5.8, wall='worn cream', top='flat'))]}
+PLACED = {
+    (1, 3): [(0.35, dict(wide=3.7, fine=3, all=True, painted=True, ajar=2.6, door='green', new=(0.7, 1.55, 0.3, 1.5), board=True, lamp=True, meter=True)),
+             (5.2, dict(wide=4.2, fine=8, wall='blue', top='hip', pitch=24, doors=('panel',), door='white', glass=(0.6, 0.8, 0.62, 1.65), tones='brown'))],
+    (1, 4): [(0.4, dict(wide=5.9, fine=11, skin='shake', wall='shake grey', pitch=22, doors=('panel', 'panel'), door='cream', lights=True, tones='grey', glass=(0.7, 0.7, 0.6, 1.7), meter=True))],
+    (1, 5): [(0.3, dict(wide=3.6, fine=14, skin='stucco', wall='Stucco buff', pitch=30, door='red', tones='green', glass=None, ajar=1.0)),
+             (5.0, dict(wide=4.4, fine=15, wall='cream', top='flat', h=2.5, doors=('panel',), door='white'))],
+    (1, 6): [(0.5, dict(wide=5.6, fine=21, size=1.5, wall='grey', pitch=26, doors=('panel', 'panel'), door='white', moss=160, glass=None))],
+    # A drag to the left shows this one, beside the eye.
+    (-1, 1): [(0.4, dict(wide=5.4, fine=17, wall='grey', pitch=22, doors=('panel', 'panel'), door='cream', glass=None))],
+    (-1, 2): [(0.3, dict(wide=5.6, fine=5, wall='white', top='flat', h=2.6, doors=('panel', 'panel'), door='white', lights=True, glass=None))],
+    (-1, 3): [(0.4, dict(wide=4.0, fine=6, wall='moss green', pitch=30, door='brown', tones='brown', lamp=True, vent=True)),
+              (5.5, dict(wide=3.8, fine=9, skin='stucco', wall='Stucco white', top='hip', pitch=25, doors=('panel',), door='cream'))],
+    (-1, 4): [(0.6, dict(wide=5.4, fine=10, skin='wrap', wall='white', pitch=27, doors=('sheet', 'sheet'), moss=0, vent=False, trim='new wood', tones='grey'))],
+    (-1, 5): [(0.4, dict(wide=3.7, fine=12, skin='shake', wall='shake grey', pitch=28, door='green', tones='green')),
+              (5.4, dict(wide=4.0, fine=13, wall='cream', top='hip', pitch=22, doors=('panel',), door='brown'))],
+}
 # The lots draw from their own chance, so a change here moves nothing else.
 KEPT, R = R, random.Random(5)
 for s in (-1, 1):
@@ -956,7 +986,7 @@ for s in (-1, 1):
                 if (s, lot) in PLACED:
                     for at, look in PLACED[s, lot]:
                         if 'fine' in look:
-                            fine_garage(s, y + at + look['wide'] / 2, look['wide'], look['fine'], new=look['new'])
+                            fine_garage(s, y + at + look['wide'] / 2, look['wide'], look['fine'], **{k: v for k, v in look.items() if k not in ('wide', 'fine')})
                         else:
                             garage(s, y + at + look['wide'] / 2, **look)
                         ends += [y + at, y + at + look['wide']]

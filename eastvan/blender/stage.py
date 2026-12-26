@@ -1,5 +1,6 @@
-# Shows one full-detail garage alone, to judge its shape close up.
-#   Blender -b --factory-startup -P stage.py -- scene.json pole.json out.blend out-folder [names of views]
+# Shows the full-detail garages alone, to judge their shapes close up.
+#   Blender -b --factory-startup -P stage.py -- scene.json pole.json out.blend out-folder [names]
+# A name is side, lot and number, as right-3-0; add -roof or -door for a closer view. No name builds all and draws none.
 # The light here is only for the check. The page lights the alley.
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,16 +13,29 @@ text = open(__file__).read()
 exec(compile(text[:text.index('# The scene is arranged by eye.')], __file__, 'exec'))
 part = text[text.index('def door(s, y, wide, z, kind):'):text.index('def ivy(x, y0, y1')]
 exec(compile(part, __file__, 'exec'))
-stuff = Build('Garage', ALLEY, FRAME)
-Y = 19.4
-fine_garage(1, Y, 3.7, 3, new=(0.7, 1.55, 0.3, 1.5))
-ob = stuff.done()
-print('GARAGE', sum(len(p.vertices) - 2 for p in ob.data.polygons), 'triangles')
+part = text[text.index('PLACED = {'):text.index('# The lots draw from their own chance')]
+exec(compile(part, __file__, 'exec'))
+stuff = Build('Garages', ALLEY, FRAME)
+VIEWS = {}
 FRAME.rotation_euler.z = 0
-floor = lane_z(Y)
+for (s, lot), row in PLACED.items():
+    for n, (at, look) in enumerate(row):
+        name, wide, y = f"{'right' if s > 0 else 'left'}-{lot}-{n}", look['wide'], -13 + 10.06 * lot + at + look['wide'] / 2
+        # Each view: the eye, what it looks at, and the lens.
+        z = lane_z(y)
+        VIEWS[name] = ((-s * 2.4, y - wide / 2 - 5.0, z + 2.5), (s * 5.2, y - 0.2, z + 1.35), 30)
+        VIEWS[name + '-roof'] = ((s * 1.2, y - wide / 2 - 3.6, z + 4.6), (s * 5.6, y, z + 2.5), 32)
+        VIEWS[name + '-door'] = ((-s * 0.6, y - 1.6, z + 1.7), (s * 3.6, y - 0.1, z + 1.35), 24)
+        if ONLY and not any(o.startswith(name) for o in ONLY):
+            continue
+        before = len(stuff.f)
+        fine_garage(s, y, wide, look['fine'], **{k: v for k, v in look.items() if k not in ('wide', 'fine')})
+        print('GARAGE', name, sum(len(p) - 2 for p in stuff.f[before:]), 'triangles')
+stuff.done()
 ground = Build('Ground', LAND)
-# The slope of the alley, so the footing shows as it will.
-ground.face([(x, y, lane_z(min(28, max(11, y))) - 0.03) for x, y in ((-12, 5), (22, 5), (22, 34), (-12, 34))], 'old concrete')
+for k in range(24):
+    y0, y1 = 2.5 * k, 2.5 * k + 2.5
+    ground.face([(-13, y0, lane_z(y0) - 0.02), (13, y0, lane_z(y0) - 0.02), (13, y1, lane_z(y1) - 0.02), (-13, y1, lane_z(y1) - 0.02)], 'old concrete')
 ground.done()
 sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
 sun.data.energy, sun.data.angle, sun.rotation_euler = 3.2, 0.02, (math.radians(48), 0, math.radians(-52))
@@ -39,19 +53,14 @@ prefs.compute_device_type = 'METAL'
 prefs.get_devices()
 for d in prefs.devices:
     d.use = d.type == 'METAL'
-scene.cycles.device, scene.cycles.samples, scene.cycles.use_denoising = 'GPU', 40, True
-scene.render.resolution_x, scene.render.resolution_y = 1280, 800
+scene.cycles.device, scene.cycles.samples, scene.cycles.use_denoising = 'GPU', 28, True
+scene.render.resolution_x, scene.render.resolution_y = 960, 600
 scene.render.image_settings.file_format = 'JPEG'
 scene.view_settings.view_transform = 'AgX'
-# Each view: the eye, what it looks at, and the lens. z is over the floor.
-VIEWS = {
-    'whole': ((-2.6, 12.2, 1.7), (5.2, 19.6, 1.5), 30), 'door': ((0.2, 18.0, 1.6), (3.6, 19.5, 1.35), 30), 'side': ((4.4, 12.6, 1.9), (6.2, 17.5, 1.5), 32),
-    'roof': ((2.2, 15.2, 4.4), (5.6, 18.6, 2.6), 40), 'eave': ((2.7, 15.6, 1.5), (4.1, 17.7, 2.4), 45), 'hinge': ((2.3, 18.9, 1.3), (3.55, 19.4, 1.2), 50),
-}
 for name, (p, q, lens) in VIEWS.items():
-    if ONLY and name not in ONLY:
+    if name not in ONLY:
         continue
-    p, q = (Vector((v[0], v[1], v[2] + floor)) for v in (p, q))
+    p, q = Vector(p), Vector(q)
     cam.location, cam.rotation_euler, cam.data.lens = p, (q - p).to_track_quat('-Z', 'Y').to_euler(), lens
     scene.render.filepath = os.path.join(OUT, f'{name}.jpg')
     bpy.ops.render.render(write_still=True)

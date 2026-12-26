@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T22:26:08Z
+updated_at: 2026-12-26T22:35:56Z
 parent: stimming-fyt4
 ---
 
@@ -83,5 +83,7 @@ Tom: "A lot of the buildings feel simplistic -- we need high quality models for 
 - One garage is about 10,000 triangles. The cut keeps what the eye can see, so the whole scene stays at 339,000.
 - Boards need a dark line under each lap: the eye looks down on the walls and never sees the undersides.
 - [x] The first garage on the right, as the standard
-- [ ] Tom judges it
-- [ ] The other near garages, each with its own look; then fences and bins; then the house roofs and backs
+- [x] Tom judges it: "Yes, do the others"
+- [x] The other twelve near garages, each with its own look (`PLACED` in build.py). 355,000 triangles after the cut, 1.55 MB
+- [ ] Fences and bins; then the house roofs and backs
+- [ ] Garages past lot 6 still come from the old, plain rules

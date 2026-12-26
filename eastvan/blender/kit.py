@@ -126,25 +126,62 @@ class Roof:
         c = math.cos(math.atan(self.slope))
         return Vector((k * (self.half * (1 - f) + lift * c * self.slope), v, z + lift * c))
 
+    def side(self, k):
+        return Side(lambda s, v, lift=0.0: self.at(k, s, v, lift), self.run, lambda s: (-self.long, self.long), k < 0)
 
-def shingles(a, r, f, k, tones, deck, new=None, expo=0.142, tab=0.305):
-    """Three-tab shingles on side k, one piece for each tab. new is a patch of late repairs: (s0, s1, v0, v1)."""
+
+class Hip:
+    """Four slopes of one pitch. The ridge runs along v, or ends in a point."""
+
+    def __init__(self, w, l, eave, pitch, over):
+        self.half, self.long = w / 2 + over, l / 2 + over
+        self.slope = math.tan(math.radians(pitch))
+        self.low, self.cos = eave - over * self.slope, math.cos(math.radians(pitch))
+        self.run = self.half / self.cos
+
+    def at(self, k, s, v, lift=0.0):
+        """A point on the long side k."""
+        h = s * self.cos
+        return Vector((k * (self.half - h + lift * self.cos * self.slope), v, self.low + h * self.slope + lift * self.cos))
+
+    def end(self, e, s, u, lift=0.0):
+        """A point on the short side e, to the alley or away from it."""
+        h = s * self.cos
+        return Vector((u, e * (self.long - h + lift * self.cos * self.slope), self.low + h * self.slope + lift * self.cos))
+
+    def side(self, k):
+        return Side(lambda s, v, lift=0.0: self.at(k, s, v, lift), self.run, lambda s: (-self.long + s * self.cos, self.long - s * self.cos), k < 0)
+
+    def short(self, e):
+        return Side(lambda s, u, lift=0.0: self.end(e, s, u, lift), self.run, lambda s: (-self.half + s * self.cos, self.half - s * self.cos), e > 0)
+
+
+class Side:
+    """One slope: a point for s up the slope and v along it, its length, and its two ends at a height."""
+
+    def __init__(self, at, run, span, flip):
+        self.at, self.run, self.span, self.flip = at, run, span, flip
+
+
+def shingles(a, r, g, tones, deck, new=None, expo=0.142, tab=0.305):
+    """Three-tab shingles on one Side, one piece for each tab. new is a patch of late repairs: (s0, s1, v0, v1)."""
+    lay = lambda q, mat, up=True: sheet(a, q if up != g.flip else q[::-1], mat)
     # The deck bends in short steps, so it never cuts through the tabs.
     n = 20
     for i in range(n):
-        v0, v1 = (-f.long + 2 * f.long * j / n for j in (i, i + 1))
-        for s0, s1 in ((f.run * j / 3, f.run * (j + 1) / 3) for j in range(3)):
-            q = [f.at(k, s0, v0, -0.004), f.at(k, s0, v1, -0.004), f.at(k, s1, v1, -0.004), f.at(k, s1, v0, -0.004)]
-            sheet(a, q if k > 0 else q[::-1], deck)
-            q = [f.at(k, s0, v0, -0.02), f.at(k, s0, v1, -0.02), f.at(k, s1, v1, -0.02), f.at(k, s1, v0, -0.02)]
-            sheet(a, q[::-1] if k > 0 else q, 'raw wood')
-    rows = int(f.run / expo) + 1
-    for i in range(rows):
-        s, v = i * expo - 0.012, -f.long - (tab / 2 if i % 2 else 0) + r.uniform(-0.01, 0.01)
+        for s0, s1 in ((g.run * j / 3, g.run * (j + 1) / 3) for j in range(3)):
+            c = [(s, lo + (hi - lo) * j / n) for s, (lo, hi), j in ((s0, g.span(s0), i), (s0, g.span(s0), i + 1), (s1, g.span(s1), i + 1), (s1, g.span(s1), i))]
+            lay([g.at(s, v, -0.004) for s, v in c], deck)
+            lay([g.at(s, v, -0.02) for s, v in c], 'raw wood', False)
+    for i in range(int(g.run / expo) + 1):
+        s = i * expo - 0.012
+        t = min(s + expo + 0.025, g.run)
+        (lo, hi), (lo1, hi1) = g.span(max(0, s)), g.span(t)
+        v = g.span(0)[0] - (tab / 2 if i % 2 else 0) + r.uniform(-0.01, 0.01)
         # Each bundle has its own shade, so whole runs differ.
         shade = r.random()
-        while v < f.long:
-            v0, v1 = max(v + 0.003, -f.long - 0.012), min(v + tab - 0.003, f.long + 0.012)
+        while v < hi:
+            v0, v1 = max(v + 0.003, lo - 0.012), min(v + tab - 0.003, hi + 0.012)
             if r.random() < 0.15:
                 shade = r.random()
             v += tab
@@ -154,11 +191,28 @@ def shingles(a, r, f, k, tones, deck, new=None, expo=0.142, tab=0.305):
             mat = 'shingle new' if late else tones[min(len(tones) - 1, int((shade * 0.65 + r.random() * 0.35) * len(tones)))]
             up = 0.011 + r.uniform(0, 0.003) + (r.uniform(0.008, 0.02) if r.random() < 0.035 and not late else 0)
             d = r.uniform(-0.004, 0.004)
-            t = min(s + expo + 0.025, f.run)
-            b0, b1, c1, c0 = f.at(k, s + d, v0, up), f.at(k, s - d, v1, up), f.at(k, t, v1, 0.006), f.at(k, t, v0, 0.006)
-            g0, g1 = f.at(k, s + d, v0, 0.001), f.at(k, s - d, v1, 0.001)
-            sheet(a, [b0, b1, c1, c0] if k > 0 else [c0, c1, b1, b0], mat)
-            sheet(a, [g0, g1, b1, b0] if k > 0 else [b0, b1, g1, g0], mat)
+            # On a hip the sloped end cuts the tab.
+            w0, w1 = max(v0, lo1 - 0.012), min(v1, hi1 + 0.012)
+            b0, b1 = g.at(s + d, v0, up), g.at(s - d, v1, up)
+            lay([b0, b1, g.at(t, w1, 0.006), g.at(t, w0, 0.006)] if w1 - w0 > 0.004 else [b0, b1, g.at(t, min(max(v0, lo1), hi1), 0.006)], mat)
+            lay([g.at(s + d, v0, 0.001), g.at(s - d, v1, 0.001), b1, b0], mat)
+
+
+def caps(a, r, p, q, out0, out1, tones, wide=0.13, step=0.2):
+    """Bent caps along a hip or a ridge from p up to q. out0 and out1 run down the two slopes; out1 lies left of the way up."""
+    p, q = Vector(p), Vector(q)
+    long, d = (q - p).length, (q - p).normalized()
+    x = -0.02
+    while x < long:
+        c0, c1, mat = p + d * x, p + d * min(x + step + 0.03, long), tones[int(r.random() * len(tones))]
+        up = Vector((0, 0, 0.022 + r.uniform(0, 0.004)))
+        less = Vector((0, 0, up.z - 0.009))
+        for o, k in ((Vector(out0), 1), (Vector(out1), -1)):
+            f = [c0 + up + o * wide, c1 + less + o * wide, c1 + less, c0 + up]
+            sheet(a, f if k > 0 else f[::-1], mat)
+            f = [c0 + o * wide, c1 + o * wide, c1 + less + o * wide, c0 + up + o * wide]
+            sheet(a, f if k > 0 else f[::-1], mat)
+        x += step
 
 
 def ridge(a, r, f, tones):
@@ -175,20 +229,21 @@ def ridge(a, r, f, tones):
         v += w
 
 
-def moss(a, r, f, k, count, mat='moss'):
+def moss(a, r, g, count, mat='moss'):
     """Low cushions of moss. They sit on the lower edges of the tabs, most of them low on the roof."""
+    wide = g.span(0)[1]
     for _ in range(count):
-        s = round(f.run * r.random() ** 2.2 / 0.142) * 0.142 + r.uniform(-0.01, 0.03)
-        v = (r.random() * 2 - 1) * f.long
-        if math.sin(v * 2.1 + s * 3) + math.sin(v * 0.9 - 1) < r.uniform(-0.9, 1.3) or s < 0:
+        s = round(g.run * r.random() ** 2.2 / 0.142) * 0.142 + r.uniform(-0.01, 0.03)
+        v = (r.random() * 2 - 1) * wide
+        if math.sin(v * 2.1 + s * 3) + math.sin(v * 0.9 - 1) < r.uniform(-0.9, 1.3) or s < 0 or abs(v) > g.span(s)[1]:
             continue
         w, h, n = r.uniform(0.02, 0.085), r.uniform(0.006, 0.017), 6
         ring = [(s + math.sin(2 * math.pi * j / n) * w * 0.5 * r.uniform(0.7, 1.2), v + math.cos(2 * math.pi * j / n) * w * r.uniform(0.8, 1.5)) for j in range(n)]
-        top = f.at(k, s, v, 0.012 + h)
+        top = g.at(s, v, 0.012 + h)
         for j in range(n):
             p, q = ring[j], ring[(j + 1) % n]
-            t = [f.at(k, p[0], p[1], 0.008), f.at(k, q[0], q[1], 0.008), top]
-            sheet(a, t if k > 0 else t[::-1], mat)
+            t = [g.at(p[0], p[1], 0.008), g.at(q[0], q[1], 0.008), top]
+            sheet(a, t[::-1] if g.flip else t, mat)
 
 
 def eaves(a, r, f, wall, trim, wood):
@@ -371,57 +426,289 @@ def meter(a, k, wall, v, z, eave):
             beam(a, at(-0.045, 0.05, y), at(0.045, 0.05, y), 0.1, 0.02, 'galv')
 
 
-def plank_garage(a, r, wide, deep, h, pitch, paint, wood, door, tones, trim='trim', new=None, low=(0.0, 0.0), ground=lambda u: 0.0, foot=0.36):
-    """The whole old garage. low is how far the ground lies under the floor at the two side walls, -u then +u.
-    ground gives the height of the apron at the doors: old doors are cut to the slope."""
-    x, y, over, ends = wide / 2, deep / 2, 0.34, 0.36
-    f = Roof(wide, deep, h, pitch, over, ends)
-    rise = f.slope * x
-    # A dark core stops light, and closes the back.
-    a.box((0, 0, h / 2), (wide - 0.05, deep - 0.05, h), 'felt')
-    for e in (-1, 1):
-        sheet(a, [(e * (x - 0.03), e * (y - 0.03), h), (-e * (x - 0.03), e * (y - 0.03), h), (0, e * (y - 0.03), h + rise - 0.05)], 'felt')
+def panel_door(a, r, u0, u1, ground, z1, v, mats, lights=False, dents=True):
+    """A roll-up door: four sections of raised panels, a rubber foot, a handle. lights puts glass in the top section."""
+    low = max(ground(u0), ground(u1)) + 0.02
+    cols, tall = max(3, round((u1 - u0) / 0.62)), (z1 - low) / 4
+    # A concrete sill fills the gap where the ground falls away.
+    q = [(u1, v + 0.03, ground(u1) - 0.1), (u0, v + 0.03, ground(u0) - 0.1), (u0, v + 0.03, low), (u1, v + 0.03, low)]
+    sheet(a, q, 'old concrete')
+    sheet(a, [(u1, v - 0.02, low), (u0, v - 0.02, low), (u0, v - 0.02, z1), (u1, v - 0.02, z1)], 'felt')
+    beam(a, (u0, v, low + 0.012), (u1, v, low + 0.012), 0.03, 0.024, 'felt')
+    for i in range(4):
+        z, mat, o = low + 0.02 + i * tall, pick(r, mats), r.uniform(-0.003, 0.003)
+        top = z + tall - 0.012
+        sheet(a, [(u1, v + o, z), (u0, v + o, z), (u0, v + o, top), (u1, v + o, top)], mat)
+        # The lip of each section catches light over a dark joint.
+        sheet(a, [(u1, v + o, top), (u0, v + o, top), (u0, v - 0.015, top + 0.006), (u1, v - 0.015, top + 0.006)], mat)
+        w = (u1 - u0) / cols
+        for j in range(cols):
+            c, x, y = u0 + w * (j + 0.5), w / 2 - 0.055, tall / 2 - 0.075
+            m = (z + top) / 2
+            glass = lights and i == 3
+            b, d = 0.022, 0.011
+            p = [(c + x, m - y), (c - x, m - y), (c - x, m + y), (c + x, m + y)]
+            s = [(c + x - b, m - y + b), (c - x + b, m - y + b), (c - x + b, m + y - b), (c + x - b, m + y - b)]
+            e = v + o + 0.0012
+            for k in range(4):
+                n = (k + 1) % 4
+                # A dark line holds the edge of each panel, as dirt does.
+                sheet(a, [(p[k][0], e, p[k][1]), (p[n][0], e, p[n][1]), (s[n][0], e + d, s[n][1]), (s[k][0], e + d, s[k][1])], 'panel dirt' if k == 0 and not glass else mat)
+            sheet(a, [(s[k][0], e + (0.002 if glass else d), s[k][1]) for k in range(4)], 'glass' if glass else mat)
+    c, z = (u0 + u1) / 2 + r.uniform(-0.1, 0.1), low + tall * 1.12
+    pipe(a, [(c - 0.07, v, z), (c - 0.07, v + 0.045, z), (c + 0.07, v + 0.045, z), (c + 0.07, v, z)], 0.009, 'iron', 6)
+
+
+def sheet_door(a, r, u0, u1, ground, z1, v):
+    """Two sheets of plywood on rough studs, where a door will come."""
+    for p, q in ((u0, (u0 + u1) / 2), ((u0 + u1) / 2 + 0.006, u1)):
+        sheet(a, [(q, v, ground(q) + 0.03), (p, v, ground(p) + 0.03), (p, v, z1), (q, v, z1)], 'plywood')
+    for z in (0.75, 1.55):
+        beam(a, (u0 - 0.05, v + 0.02, z), (u1 + 0.05, v + 0.02, z), 0.04, 0.09, 'new wood')
+
+
+def frame(a, u0, u1, ground, tall, v, trim):
+    """Jambs, a head board and a drip cap round one door, over a dark recess."""
+    sheet(a, [(u1, v - 0.004, ground(u1) - 0.1), (u0, v - 0.004, ground(u0) - 0.1), (u0, v - 0.004, tall), (u1, v - 0.004, tall)], 'felt')
+    for i, u in ((-1, u0), (1, u1)):
+        beam(a, (u + i * 0.06, v, ground(u) - 0.08), (u + i * 0.06, v, tall + 0.02), 0.12, 0.062, trim, up=(0, 1, 0))
+    beam(a, (u0 - 0.15, v, tall + 0.08), (u1 + 0.15, v, tall + 0.08), 0.058, 0.13, trim)
+    beam(a, (u0 - 0.18, v + 0.021, tall + 0.155), (u1 + 0.18, v + 0.021, tall + 0.155), 0.1, 0.02, trim, up=(0, 0.2, 1))
+
+
+def shakes(a, r, at, along, out, z0, top, mats, holes=(), pitch=0.19):
+    """Cedar shakes on one wall, each its own piece, with uneven feet."""
+    at, e, n, z = Vector((*at, 0)), Vector((*along, 0)), Vector((*out, 0)), z0
+    while True:
+        lo = top(z)
+        if lo is None or lo[1] - lo[0] < 0.15:
+            break
+        hi = top(z + pitch) or ((lo[0] + lo[1]) / 2, (lo[0] + lo[1]) / 2)
+        t = lo[0]
+        while lo[1] - t > 0.03:
+            w = min(r.uniform(0.09, 0.24), lo[1] - t)
+            q0, q1, d = t + 0.002, t + w - 0.002, r.uniform(-0.009, 0.006)
+            t += w
+            if any(h[0] < (q0 + q1) / 2 < h[1] and h[2] < z + pitch / 2 < h[3] for h in holes):
+                continue
+            o, u0, u1 = 0.018 + r.uniform(-0.003, 0.004), min(max(q0, hi[0]), hi[1]), max(min(q1, hi[1]), hi[0])
+            b0, b1 = at + e * q0 + n * o + Vector((0, 0, z + d)), at + e * q1 + n * o + Vector((0, 0, z + d))
+            c = [at + e * u + n * 0.006 + Vector((0, 0, z + pitch + 0.01)) for u in ((u1, u0) if u1 - u0 > 0.004 else (u0,))]
+            sheet(a, [b0, b1, *c], pick(r, mats))
+            k = n * 0.0105 + Vector((0, 0, 0))
+            if z > z0:
+                g0, g1 = at + e * q0 + k, at + e * q1 + k
+                sheet(a, [g0 + Vector((0, 0, z + d - 0.016)), g1 + Vector((0, 0, z + d - 0.016)), g1 + Vector((0, 0, z + d)), g0 + Vector((0, 0, z + d))], 'lap dirt')
+        z += pitch
+
+
+def stucco(a, r, at, along, out, long, z0, h, mat, holes=()):
+    """Marks on a stucco wall: thin cracks from the corners, and a band of splashed dirt at the foot. The wall is the core."""
+    at, e, n = Vector((*at, 0)), Vector((*along, 0)), Vector((*out, 0))
+    p = lambda t, z, o=0.003: at + e * t + n * o + Vector((0, 0, z))
+    m = max(6, int(long / 0.16))
+    tops = [z0 + 0.09 + 0.07 * math.sin(i * 0.7) + r.uniform(0, 0.05) for i in range(m + 1)]
+    for i in range(m):
+        t0, t1 = long * i / m, long * (i + 1) / m
+        if not any(h_[0] < (t0 + t1) / 2 < h_[1] and h_[2] < z0 for h_ in holes):
+            sheet(a, [p(t0, z0 - 0.02, 0.0015), p(t1, z0 - 0.02, 0.0015), p(t1, tops[i + 1], 0.0015), p(t0, tops[i], 0.0015)], 'splash')
+    for h_ in [*holes, (r.uniform(0.2, 0.8) * long, 0, 0, z0 + 0.2)]:
+        if h_[3] > h - 0.1:
+            continue
+        t, z, way = h_[0], h_[3], r.uniform(1.0, 2.2)
+        for _ in range(r.randrange(7, 15)):
+            way += r.gauss(0, 0.35)
+            t1, z1 = t + math.cos(way) * 0.11, z + abs(math.sin(way)) * 0.11
+            if not 0.02 < t1 < long - 0.02 or z1 > h - 0.04:
+                break
+            d = Vector((z1 - z, t - t1)).normalized() * 0.0028
+            sheet(a, [p(t + d.x, z + d.y), p(t1 + d.x, z1 + d.y), p(t1 - d.x, z1 - d.y), p(t - d.x, z - d.y)][::-1 if (e.cross(Vector((0, 0, 1))).dot(n)) < 0 else 1], mat)
+            t, z = t1, z1
+
+
+def wrapped(a, r, at, along, out, long, z0, h, holes=()):
+    """House wrap on a wall that waits for its boards: long white sheets, red tape, staples of slack."""
+    at, e, n = Vector((*at, 0)), Vector((*along, 0)), Vector((*out, 0))
+    p = lambda t, z, o: at + e * t + n * o + Vector((0, 0, z))
+    m = 9
+    for z0_, z1_ in ((z0, z0 + 1.3), (z0 + 1.26, h)):
+        g = [(long * i / m, 0.006 + r.uniform(0, 0.012), 0.006 + r.uniform(0, 0.012)) for i in range(m + 1)]
+        for (t0, a0, b0), (t1, a1, b1) in zip(g, g[1:]):
+            sheet(a, [p(t0, z0_, a0), p(t1, z0_, a1), p(t1, z1_, b1), p(t0, z1_, b0)], 'house wrap')
+    tape = [(0, z0 + 1.25, long, z0 + 1.31)]
+    tape += [(long * k, z0, long * k + 0.06, h) for k in (0.33, 0.71)]
+    for t0, t1, y0, y1 in holes:
+        tape += [(t0 - 0.05, y0, t0 + 0.02, y1), (t1 - 0.02, y0, t1 + 0.05, y1), (t0 - 0.12, y1 - 0.02, t1 + 0.12, y1 + 0.05)]
+    for t0, y0, t1, y1 in tape:
+        d = r.uniform(-0.012, 0.012)
+        y0 = max(y0, z0)
+        sheet(a, [p(t0, y0, 0.021), p(t1, y0 + d, 0.021), p(t1, y1 + d, 0.021), p(t0, y1, 0.021)], 'red tape')
+
+
+def flat_roof(a, r, x, y, h, over, rolls, trim):
+    """A low roof that falls away from the alley: rolled felt in strips, a metal edge, rafter tails, a stove pipe."""
+    ax, ay = x + over, y + over
+    z = lambda v: h + 0.17 + 0.05 * v / ay
+    n = max(5, round(2 * ay / 0.92))
+    for i in range(n):
+        v0, v1, mat = -ay + 2 * ay * i / n, -ay + 2 * ay * (i + 1) / n, pick(r, rolls)
+        m = 8
+        lift = [r.uniform(0, 0.006) for _ in range(m + 1)]
+        for j in range(m):
+            u0, u1 = -ax + 2 * ax * j / m, -ax + 2 * ax * (j + 1) / m
+            # Each strip laps the next toward the alley, so its edge shows.
+            sheet(a, [(u0, v0 - 0.05, z(v0) + 0.013 + lift[j]), (u1, v0 - 0.05, z(v0) + 0.013 + lift[j + 1]), (u1, v1, z(v1) + 0.002), (u0, v1, z(v1) + 0.002)], mat)
+            sheet(a, [(u0, v0 - 0.05, z(v0)), (u1, v0 - 0.05, z(v0)), (u1, v0 - 0.05, z(v0) + 0.013 + lift[j + 1]), (u0, v0 - 0.05, z(v0) + 0.013 + lift[j])], 'felt')
+        if r.random() < 0.7:
+            # Black mastic on a seam that leaked.
+            c, w, k = r.uniform(-ax + 0.4, ax - 0.4), r.uniform(0.15, 0.6), 7
+            for j in range(k):
+                u0, u1 = c - w + 2 * w * j / k, c - w + 2 * w * (j + 1) / k
+                sheet(a, [(u0, v0 - 0.1 - r.uniform(0, 0.04), z(v0) + 0.022), (u1, v0 - 0.1 - r.uniform(0, 0.04), z(v0) + 0.022), (u1, v0 + 0.03 + r.uniform(0, 0.05), z(v0) + 0.024), (u0, v0 + 0.03 + r.uniform(0, 0.05), z(v0) + 0.024)], 'cover paint')
+    sheet(a, [(-ax, ay, z(ay) - 0.03), (ax, ay, z(ay) - 0.03), (ax, -ay, z(-ay) - 0.03), (-ax, -ay, z(-ay) - 0.03)], 'raw wood')
+    edge = [((-ax, ay), (ax, ay)), ((-ax, -ay), (ax, -ay)), ((-ax, -ay), (-ax, ay)), ((ax, -ay), (ax, ay))]
+    for p, q in edge:
+        beam(a, (*p, z(p[1]) - 0.075), (*q, z(q[1]) - 0.075), 0.03, 0.17, trim)
+        beam(a, (*p, z(p[1]) + 0.012), (*q, z(q[1]) + 0.012), 0.07, 0.022, 'galv')
+    for i in range(round(2 * x / 0.6) + 1):
+        u = -x + 2 * x * i / round(2 * x / 0.6)
+        beam(a, (u, y - 0.05, z(y) - 0.09), (u, ay - 0.02, z(ay) - 0.09), 0.045, 0.11, 'raw wood')
+    c = (-x * 0.45, -y * 0.35)
+    pipe(a, [(*c, h), (*c, h + 0.85)], 0.055, 'galv', 12)
+    pipe(a, [(*c, h + 0.87), (*c, h + 0.9)], 0.1, 'galv', 12)
+    pipe(a, [(*c, h + 0.15), (*c, h + 0.24)], 0.085, 'cover paint', 12)
+
+
+def garage(a, r, wide, deep, h, look, ground, low, foot=0.36):
+    """One old garage. low is how far the ground lies under the floor at the two side walls, -u then +u.
+    ground gives the height of the apron at the doors. look names its parts; see LOOK."""
+    k = {**LOOK, **look}
+    x, y, trim, size = wide / 2, deep / 2, k['trim'], k['size']
+    f = Hip(wide, deep, h, k['pitch'], 0.34) if k['top'] == 'hip' else Roof(wide, deep, h, k['pitch'], 0.34, 0.36) if k['top'] == 'gable' else None
+    skin, wall = k['skin'], k['wall']
+    core = wall if skin == 'stucco' else 'felt'
+    # The core stops light and closes the back. On a stucco garage it is the wall.
+    c = 0.0 if skin == 'stucco' else 0.025
+    a.box((0, 0, h / 2), (wide - 2 * c, deep - 2 * c, h), core)
+    rise = f.slope * x if k['top'] == 'gable' else 0
+    if rise:
+        for e in (-1, 1):
+            sheet(a, [(e * (x - c), e * (y - c), h), (-e * (x - c), e * (y - c), h), (0, e * (y - c), h + rise - 0.05)], 'plywood' if skin == 'wrap' else core)
     # The footing: old concrete, a little proud, and deeper where the ground falls.
     a.box((0, 0, foot / 2 - 0.5), (wide + 0.05, deep + 0.05, foot + 1.0), 'old concrete')
-    gap, tall = wide - 0.86, 2.2
-    side = lambda z: (0.0, deep) if z < h - 0.13 else None
+
+    # The doors share the front, with a post between two.
+    n, tall = len(k['doors']), k['tall']
+    gap = (wide - 0.86 - 0.42 * (n - 1)) / n
+    doors = [(-wide / 2 + 0.43 + i * (gap + 0.42), -wide / 2 + 0.43 + i * (gap + 0.42) + gap) for i in range(n)]
+    side = lambda z: (0.0, deep) if z < h - (0.13 if f else -0.02) else None
 
     def end(z):
-        """The free width of the gable wall at a height."""
+        """The free width of the front wall at a height."""
         # The boards stop under the deck, where the ridge sinks too.
-        if z < h - 0.13:
+        if z < h - (0.13 if f else -0.02):
             return 0.0, wide
+        if not rise:
+            return None
         c = (z - h + 0.13) / f.slope
         return (c, wide - c) if c < x - 0.05 else None
-    glass = (-0.55, 0.98, 0.72, 1.62)
-    v, gw, gh, gz = glass
-    siding(a, r, (-x, y), (0, -1), (-1, 0), deep, foot, side, paint, wood, [(y - v - gw / 2 - 0.05, y - v + gw / 2 + 0.05, gz - gh / 2 - 0.05, gz + gh / 2 + 0.06)])
-    siding(a, r, (x, -y), (0, 1), (1, 0), deep, foot, side, paint, wood)
-    siding(a, r, (x, y), (-1, 0), (0, 1), wide, foot, end, paint, wood, [(x - gap / 2 - 0.05, x + gap / 2 + 0.05, -1, tall + 0.14)])
-    siding(a, r, (-x, -y), (1, 0), (0, -1), wide, foot, end, paint, wood)
-    for i in (-1, 1):
-        for j in (-1, 1):
-            # Two corner boards that meet at the edge.
-            beam(a, (i * (x + 0.012), j * (y - 0.035), foot - 0.02), (i * (x + 0.012), j * (y - 0.035), h - 0.03), 0.095, 0.03, trim, up=(1, 0, 0))
-            beam(a, (i * (x - 0.03), j * (y + 0.012), foot - 0.02), (i * (x - 0.03), j * (y + 0.012), h - 0.03), 0.095, 0.03, trim, up=(0, 1, 0))
-    window(a, r, -1, x, v, gz, gw, gh, trim)
-    # The doorway: a dark recess, its frame, and two leaves. One stands a hand open.
-    q = [(gap / 2, y + 0.03, ground(gap / 2) - 0.1), (-gap / 2, y + 0.03, ground(-gap / 2) - 0.1), (-gap / 2, y + 0.03, tall), (gap / 2, y + 0.03, tall)]
-    sheet(a, q, 'felt')
-    for i in (-1, 1):
-        beam(a, (i * (gap / 2 + 0.06), y + 0.034, ground(i * gap / 2) - 0.08), (i * (gap / 2 + 0.06), y + 0.034, tall + 0.02), 0.12, 0.062, trim, up=(0, 1, 0))
-    beam(a, (-gap / 2 - 0.15, y + 0.034, tall + 0.08), (gap / 2 + 0.15, y + 0.034, tall + 0.08), 0.058, 0.13, trim)
-    beam(a, (-gap / 2 - 0.18, y + 0.055, tall + 0.155), (gap / 2 + 0.18, y + 0.055, tall + 0.155), 0.1, 0.02, trim, up=(0, 0.2, 1))
-    plank_leaf(a, r, 0.006, gap / 2 - 0.006, lambda u: ground(u) + 0.03, tall - 0.01, y + 0.05, 0.0, 1, door, 'iron', True)
-    plank_leaf(a, r, -gap / 2 + 0.006, -0.006, lambda u: ground(u) + 0.025, tall - 0.012, y + 0.05, math.radians(2.6), -1, door, 'iron')
-    rolled(a, r, 0.12, gap / 2 - 0.25, 0.85, 1.7, y + 0.0545, 'cover paint')
-    louvre(a, r, y + 0.018, h + rise * 0.36, 0.46, 0.34, trim)
-    barn_lamp(a, 0, y + 0.03, tall + 0.32, 'iron')
-    eaves(a, r, f, x, trim, 'raw wood')
+    hole = []
+    if k['glass']:
+        v, gw, gh, gz = k['glass']
+        hole = [(y - v - gw / 2 - 0.05, y - v + gw / 2 + 0.05, gz - gh / 2 - 0.05, gz + gh / 2 + 0.06)]
+    ways = [(x - q - 0.05, x - p + 0.05, -1, tall + 0.14) for p, q in doors]
+    walls = [((-x, y), (0, -1), (-1, 0), deep, side, hole), ((x, -y), (0, 1), (1, 0), deep, side, []), ((x, y), (-1, 0), (0, 1), wide, end, ways), ((-x, -y), (1, 0), (0, -1), wide, end, [])]
+    for i, (at, along, out, long, top, holes) in enumerate(walls):
+        # The eye sees one side and the front. The other two stay plain, unless all is asked.
+        if i % 2 and not k['all']:
+            continue
+        if skin == 'lap':
+            siding(a, r, at, along, out, long, foot, top, wall, k['bare'], holes, pitch=0.118 * size)
+        elif skin == 'shake':
+            shakes(a, r, at, along, out, foot, top, wall, holes, pitch=0.19 * size)
+        elif skin == 'wrap':
+            wrapped(a, r, at, along, out, long, foot, h - 0.02, holes)
+        else:
+            stucco(a, r, at, along, out, long, foot, h, 'crack', holes)
+    if skin in ('lap', 'shake'):
+        for i in (-1, 1):
+            for j in (-1, 1):
+                # Two corner boards that meet at the edge.
+                beam(a, (i * (x + 0.012), j * (y - 0.035), foot - 0.02), (i * (x + 0.012), j * (y - 0.035), h - 0.03), 0.095, 0.03, trim, up=(1, 0, 0))
+                beam(a, (i * (x - 0.03), j * (y + 0.012), foot - 0.02), (i * (x - 0.03), j * (y + 0.012), h - 0.03), 0.095, 0.03, trim, up=(0, 1, 0))
+    if k['glass']:
+        window(a, r, -1, x, v, gz, gw, gh, trim, board=k['board'])
+    for (u0, u1), kind in zip(doors, k['doors']):
+        frame(a, u0, u1, ground, tall, y + 0.034, 'new wood' if kind == 'sheet' else trim)
+        if kind == 'plank':
+            m = (u0 + u1) / 2
+            plank_leaf(a, r, m + 0.006, u1 - 0.006, lambda u: ground(u) + 0.03, tall - 0.01, y + 0.05, 0.0, 1, k['door'], 'iron', True)
+            plank_leaf(a, r, u0 + 0.006, m - 0.006, lambda u: ground(u) + 0.025, tall - 0.012, y + 0.05, math.radians(k['ajar']), -1, k['door'], 'iron')
+            if k['painted']:
+                rolled(a, r, m + 0.12, u1 - 0.25, 0.85, 1.7, y + 0.0545, 'cover paint')
+        elif kind == 'panel':
+            panel_door(a, r, u0 + 0.004, u1 - 0.004, ground, tall, y + 0.046, k['door'], k['lights'])
+        else:
+            sheet_door(a, r, u0 + 0.004, u1 - 0.004, ground, tall, y + 0.05)
+    if rise and k['vent']:
+        louvre(a, r, y + 0.018, h + rise * 0.36, *((0.46, 0.34) if wide < 4.6 else (0.7, 0.46)), trim)
+    if k['lamp']:
+        barn_lamp(a, 0, y + 0.03, min(tall + 0.32, h - 0.12 if not rise else 9), 'iron')
+    if not f:
+        flat_roof(a, r, x, y, h, 0.3, k['tones'], trim)
+    else:
+        lay = dict(expo=0.142 * size, tab=0.305 * size)
+        if rise:
+            eaves(a, r, f, x, trim, 'raw wood')
+            for e in (-1, 1):
+                g = f.side(e)
+                shingles(a, r, g, k['tones'], 'felt', k['new'] if e < 0 else None, **lay)
+                moss(a, r, g, k['moss'])
+            ridge(a, r, f, k['tones'])
+        else:
+            hip_eaves(a, f, x, y, trim, 'raw wood')
+            for g in (f.side(-1), f.side(1), f.short(1), f.short(-1)):
+                shingles(a, r, g, k['tones'], 'felt', None, **lay)
+                moss(a, r, g, k['moss'])
+            peak = [Vector((0, e * (f.long - f.half), f.low + f.half * f.slope)) for e in (-1, 1)]
+            down = lambda u, v: Vector((u * f.cos, v * f.cos, -f.slope * f.cos))
+            for i in (-1, 1):
+                for e in (-1, 1):
+                    p = Vector((i * f.half, e * f.long, f.low))
+                    # Square to the hip, down each of its two slopes.
+                    d = (peak[(e + 1) // 2] - p).normalized()
+                    o = [(w - d * w.dot(d)).normalized() for w in (down(i, 0), down(0, e))]
+                    caps(a, r, p, peak[(e + 1) // 2], *(o if i * e < 0 else o[::-1]), k['tones'])
+            caps(a, r, peak[0], peak[1], down(1, 0), down(-1, 0), k['tones'])
+        for e, l in zip((-1, 1), low):
+            if e < 0 or k['all']:
+                gutter(a, r, f, e, k['pipe'], -l, x)
+    if k['meter']:
+        meter(a, -1, x, -y + 1.05, 1.5, h - 0.1)
+
+
+def hip_eaves(a, f, x, y, trim, wood):
+    """Rafter tails and a gutter board on all four sides."""
+    reach = 0.44 / f.cos
     for k in (-1, 1):
-        shingles(a, r, f, k, tones, 'felt', new if k < 0 else None)
-        moss(a, r, f, k, 420)
-    ridge(a, r, f, tones)
-    gutter(a, r, f, -1, 'galv', -low[0], x)
-    gutter(a, r, f, 1, 'galv', -low[1], x)
-    meter(a, -1, x, -y + 1.05, 1.5, h - 0.1)
+        for put, long in ((lambda s, t, l: f.at(k, s, t, l), f.long), (lambda s, t, l: f.end(k, s, t, l), f.half)):
+            n = round(2 * long / 0.6)
+            for i in range(1, n):
+                t = -long + 2 * long * i / n
+                beam(a, put(0.02, t, -0.066), put(reach, t, -0.066), 0.045, 0.09, wood)
+            beam(a, put(0, -long, -0.055), put(0, long, -0.055), 0.022, 0.12, trim)
+
+
+# The parts of a garage, and what each one is when a look does not say.
+LOOK = dict(
+    skin='lap',        # lap, shake, stucco or wrap
+    wall=None,         # weighted paints for lap and shake, one material for stucco
+    bare=[('raw wood', 3), ('raw wood dark', 1), ('old white 3', 1.5)],
+    top='gable', pitch=27, tones=None, new=None, moss=420, pipe='galv',
+    doors=('plank',),  # plank, panel or sheet, from -u to +u
+    door=None, tall=2.2, lights=False, painted=False, ajar=0.0,
+    glass=(-0.55, 0.98, 0.72, 1.62), board=False,
+    vent=True, lamp=False, meter=False, trim='trim',
+    size=1.0,          # larger boards and tabs for a garage far off
+    all=False,         # also the two walls that the eye never sees
+)
