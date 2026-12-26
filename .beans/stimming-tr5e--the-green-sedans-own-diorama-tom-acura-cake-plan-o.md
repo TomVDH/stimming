@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: deferred
 created_at: 2026-12-26T11:42:47Z
-updated_at: 2026-12-26T11:42:47Z
+updated_at: 2026-12-26T22:02:13Z
 parent: stimming-1j4f
 ---
 
@@ -47,3 +47,7 @@ Each line is a question, not a decision.
 - [ ] The car's remaining model work ends (`stimming-9qdv`): dashboard, suspension, detail levels
 - [ ] The car code goes into `shared/vehicles/` on Tom's yes
 - [ ] Tom says in his own words when a plan file in `docs/plans/` may be written
+
+## 2026-12-26, later
+
+Tom, asked whether the car's separate thing is a viewer page of its own or the diorama: "both -- we will". The viewer page is stimming-dn97. This bean stays plan only until Tom gives the word and the open questions have answers.
