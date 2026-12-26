@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 
 // The contact patch paints a canvas; here it paints nothing.
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
@@ -181,4 +182,9 @@ test('a parked bicycle casts no shadow, meets no ray, and takes a paint of its o
   const far = from.meshes[0].geometry.attributes.position.count / 3, [a, z] = [box(meshes), box(from.meshes)];
   assert.ok(far < 240, `${far} triangles from afar`);
   for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(a[end][k] - z[end][k]) < 0.05, `${end} ${k}`);
+});
+
+test('the build makes every file of the vehicles, so the published page has them all', () => {
+  const list = readFileSync(new URL('../tools/build.mjs', import.meta.url), 'utf8').split('\n').find(l => l.includes('shared/vehicles/${f}.ts'));
+  for (const f of readdirSync(new URL('../shared/vehicles/', import.meta.url))) if (f.endsWith('.ts')) assert.ok(list.includes(`'${f.slice(0, -3)}'`), `tools/build.mjs leaves out ${f}`);
 });
