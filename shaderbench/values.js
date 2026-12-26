@@ -53,6 +53,8 @@ export function defaultValues(card, v) {
   /** @type {Values} */
   const model = { ...card.presets?.[v.call] };
   for (const p of card.picks ?? []) Object.assign(model, p.loads?.[v[p.key]]);
+  // A card with versions names the open one's numbers.
+  Object.assign(model, card.model?.(v));
   for (const [k, , , , , d, , call] of card.knobs) {
     // A key may have a row per call; the open call's row counts.
     if (lab.has(k) || (call && call !== v.call) || seen.has(k)) continue;

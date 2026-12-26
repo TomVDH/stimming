@@ -80,7 +80,7 @@ export const EXPLOSION_KINDS = {
   // Krakatoa's kind: the column passes the clouds and spreads. A world metre stands for 2.7, so the usual box is some 13 km tall.
   giant: { label: 'Giant eruption', pace: 0.6, scale: 2.7, ring: 0, glare: 0, ground: 'land', smoke: [0.8, 0.03, 50], flash: ORANGE, values: { lobe: 13, depth: 1.08, fine: 0.55, micro: 0.36, life: 12, swell: 0.045, buoyancy: 26, turbulence: 90, vorticity: 2, cooling: 0.03, fallout: 0.002, ceiling: 26, lid: 0.6, moist: 0.15, fade: 0.4, flame: 1.7, flameAt: 1.3, tongue: 0.6 } },
   desert: { label: 'Nuclear, desert', pace: 0.7, scale: 1, ring: 1, glare: 7, ground: 'land', smoke: [0.83, 0.014, 78], flash: WHITE, values: { lobe: 17, depth: 1, fine: 0.5, micro: 0.28, life: 9, swell: 0.03, buoyancy: 26, turbulence: 12, vorticity: 1, cooling: 0.03, fallout: 0.002, ceiling: 34, lid: 0.25, boil: 0.65, fade: 0.65, albedo: 0.95, dust: 0.9, nitro: 0.9, flame: 1.8, flameAt: 2, tongue: 0.25, shock: 1 } },
-  ocean: { label: 'Nuclear, ocean', pace: 0.5, scale: 2.6, ring: 0.5, glare: 7, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 14, depth: 0.95, fine: 0.5, micro: 0.25, life: 10, swell: 0.045, buoyancy: 19, turbulence: 10, vorticity: 1.2, cooling: 0.035, fallout: 0.001, ceiling: 33, lid: 0.2, boil: 0.6, moist: 0.5, fade: 0.65, albedo: 1, dust: 1.2, nitro: 0.35, flame: 2, flameAt: 1.8, tongue: 0.25, shock: 1 } },
+  ocean: { label: 'Nuclear, ocean', pace: 0.3, scale: 2.6, ring: 0.5, glare: 7, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 14, depth: 0.95, fine: 0.5, micro: 0.25, life: 10, swell: 0.045, buoyancy: 19, turbulence: 10, vorticity: 1.2, cooling: 0.03, fallout: 0, ceiling: 43, lid: 0.2, boil: 0.65, moist: 0.5, fade: 0.65, albedo: 1, dust: 1.2, nitro: 0.35, flame: 2, flameAt: 1.8, tongue: 0.25, shock: 1 } },
   underwater: { label: 'Nuclear, underwater', pace: 0.8, scale: 1, ring: 0, glare: 0, ground: 'sea', smoke: [0.88, 0.008, 220], flash: WHITE, values: { lobe: 16, depth: 0.85, fine: 0.45, micro: 0.35, life: 8, swell: 0.02, buoyancy: 9, turbulence: 30, vorticity: 1.5, cooling: 0.08, fallout: 0.006, weight: 8, fade: 0.6, albedo: 1, dust: 1.2, flame: 0, shock: 0.6 } },
   fertilizer: { label: 'Fertilizer', pace: 1.2, scale: 0.16, ring: 1, glare: 0, ground: 'land', smoke: [0.56, 0.105, 38], flash: ORANGE, values: { lobe: 16, depth: 1, fine: 0.5, micro: 0.3, life: 9, swell: 0.045, buoyancy: 20, turbulence: 14, vorticity: 1, cooling: 0.035, fallout: 0.003, ceiling: 42, lid: 0.2, fade: 0.6, albedo: 1, dust: 1.05, moist: 0.06, flame: 1.7, flameAt: 1.7, tongue: 1, shock: 1.2 } },
   bomb: { label: 'Conventional bomb', pace: 2.2, scale: 0.033, ring: 0.6, glare: 1.2, ground: 'land', smoke: [0.46, 0.016, 62], flash: ORANGE, values: { lobe: 13, depth: 1.1, fine: 0.55, micro: 0.35, life: 7, swell: 0.12, buoyancy: 20, turbulence: 26, vorticity: 1.6, cooling: 0.08, fallout: 0.012, weight: 1.4, ceiling: 44, lid: 0.4, fade: 0.8, albedo: 0.75, dust: 0.75, flame: 1.7, flameAt: 2.6, tongue: 1, shock: 0.8 } },
@@ -101,8 +101,21 @@ export const EXPLOSION_KINDS = {
 
 export type ExplosionKind = keyof typeof EXPLOSION_KINDS;
 
-/** All the knobs of a kind. */
-export const kindValues = (kind: ExplosionKind): ExplosionValues => ({ ...D, ...EXPLOSION_KINDS[kind].values });
+/** 1 is a kind before its match with the test papers. 2 is the match. */
+export type ExplosionVersion = 1 | 2;
+/** The kinds with a version 1, and what differs there. Underwater differs in its column, in blastAt(). */
+export const EXPLOSION_V1: Partial<Record<ExplosionKind, { pace?: number; values: Partial<ExplosionValues> }>> = {
+  desert: { values: { lid: 0.3, boil: 0.5 } },
+  ocean: { pace: 0.5, values: { cooling: 0.035, fallout: 0.001, ceiling: 33, boil: 0.6 } },
+  underwater: { values: {} },
+  fertilizer: { values: { swell: 0.03, buoyancy: 25, cooling: 0.055, ceiling: 38, lid: 1, flameAt: 1.5 } },
+  bomb: { values: { swell: 0.02, buoyancy: 13, cooling: 0.35, fallout: 0.02, weight: 0.8, ceiling: 32, lid: 1, flameAt: 1.6 } },
+};
+/** How fast a kind's clock runs, in version 2 unless told. */
+export const paceOf = (kind: ExplosionKind, version: ExplosionVersion = 2): number => (version === 1 && EXPLOSION_V1[kind]?.pace) || EXPLOSION_KINDS[kind].pace;
+
+/** All the knobs of a kind, in version 2 unless told. */
+export const kindValues = (kind: ExplosionKind, version: ExplosionVersion = 2): ExplosionValues => ({ ...D, ...EXPLOSION_KINDS[kind].values, ...(version === 1 ? EXPLOSION_V1[kind]?.values : null) });
 
 /** The smoke light's numbers for ash, in the keys of SMOKE_FX: Volcano's. */
 export const EXPLOSION_SMOKE = { absorb: 1.6, ambient: 0.06, powder: 0.35, multi: 1, g: 0.35 } as const;

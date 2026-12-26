@@ -201,7 +201,7 @@ export async function make(canvas, ctx) {
   });
 
   /* ---------- the card ---------- */
-  let v = { kind: 'desert', power: 0.7, yaw: 25, pitch: 1, zoom: 1, light: 0, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0 }, calm = 1, lit = -1;
+  let v = { kind: 'desert', power: 0.7, yaw: 25, pitch: 1, zoom: 1, light: 0, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0, version: 2 }, calm = 1, lit = -1;
   const cam = new THREE.PerspectiveCamera(), eye = cam.position;
   // The scene's own drivers: its three suns, and a steady wind from the Wind knob.
   const BLOW = Math.hypot(30, 6), HOURS = [13, 19, 0];
@@ -263,7 +263,7 @@ export async function make(canvas, ctx) {
     pass(qGlow, glow);
     pass(qShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, at: [0, 0, 0] }); };
+  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, version: v.version, at: [0, 0, 0] }); };
   const step = dt => { if (ex.age < 0 || ex.age > NUKES[v.kind][0]) fire(); U.time.value += dt; ex.tick(dt); };
 
   await ex.compile();
@@ -329,7 +329,7 @@ export async function make(canvas, ctx) {
       v = { ...v, ...next };
       ex.set(v);
       look();
-      if (v.kind !== was.kind || v.power !== was.power) { target = 0; fire(); }
+      if (v.kind !== was.kind || v.power !== was.power || v.version !== was.version) { target = 0; fire(); }
       if (v.goes !== was.goes) { fire(); target = v.go; kick(); }
       if (shown && !playing) draw();
     },

@@ -671,7 +671,7 @@ export async function make(canvas, ctx) {
   const mStill = raw(scenery(ex.head), { ...view, ...sky.u, uSoil: soil, uAirK: airK, uCone: cone, uConeK: coneK, uMetre: metre, uWreck: wreck, uTop: S.uTop, uFoot: S.uFoot, uSun: S.uSun, uSunD: S.uSunD, uSky: S.uSky, uSea: S.uSea, uPhys: S.uPhys });
   const mShow = raw(show(ex.head), S), mPart = raw(part(ex.head), { ...view, uExDye: ex.uniforms.uExDye, uPart: { value: 0 } });
 
-  let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0 }, calm = 1;
+  let v = { kind: 'eruption', power: 0.7, yaw: 25, pitch: 3, zoom: 1, light: 1, rate: 1, wind: 0.1, show: 0, go: 0, goes: 0, version: 2 }, calm = 1;
   let lit = '';
   /** Bakes the sky for the picked time of day, and takes the sun's and the sky's light from the same air. */
   const light = () => {
@@ -882,7 +882,7 @@ export async function make(canvas, ctx) {
     ex.fluid.pass(mBright, glow);
     ex.fluid.pass(mShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, at: [0, VENTS.has(v.kind) ? (CONE - 190) * coneK.value : 0, 0] }); };
+  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, version: v.version, at: [0, VENTS.has(v.kind) ? (CONE - 190) * coneK.value : 0, 0] }); };
   const step = dt => { if (ex.age < 0 || ex.age > AGAIN[v.kind]) fire(); S.uTime.value += dt; ex.tick(dt); };
   // ?dev hands the gas to a test script.
   if (new URLSearchParams(location.search).has('dev')) globalThis.__explosion = { ex, step, draw, marches: [mMarch, mShow] };
@@ -954,7 +954,7 @@ export async function make(canvas, ctx) {
       v = { ...v, ...next };
       ex.set(v);
       look();
-      if (v.kind !== was.kind || v.power !== was.power) { target = 0; fire(); }
+      if (v.kind !== was.kind || v.power !== was.power || v.version !== was.version) { target = 0; fire(); }
       if (v.goes !== was.goes) { fire(); target = v.go; kick(); }
       if (shown && !playing) draw();
     },

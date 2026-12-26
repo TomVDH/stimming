@@ -163,7 +163,7 @@ export function cardPanel(o) {
     const own = defaultValues(card, v), keys = Object.keys(card.fx?.defaults ?? {}).filter(k => v[k] !== own[k]);
     const picks = Object.fromEntries((card.picks ?? []).map((/** @type {any} */ p) => [p.key, v[p.key]]));
     const label = at.querySelector('span') ?? at, was = label.textContent;
-    try { await navigator.clipboard.writeText(JSON.stringify({ [card.fx?.id ?? o.id]: { ...picks, ...Object.fromEntries(keys.map(k => [k, v[k]])) } })); label.textContent = 'Copied'; } catch { label.textContent = 'No clipboard'; }
+    try { await navigator.clipboard.writeText(JSON.stringify({ [card.fx?.id ?? o.id]: { ...picks, ...(card.model && { version: v.version }), ...Object.fromEntries(keys.map(k => [k, v[k]])) } })); label.textContent = 'Copied'; } catch { label.textContent = 'No clipboard'; }
     setTimeout(() => { label.textContent = was; }, 1200);
   };
   const copyWord = () => { const w = wordOf(RUN_NAME.copy, null, () => copy(w), card.tips?.copy ?? RUN_TIP.copy); return w; };
