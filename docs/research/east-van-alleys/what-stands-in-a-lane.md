@@ -83,10 +83,10 @@ Only parts of each block were seen. D3-10, D3-16 and D4-10 were tried at one or 
 |---|---|
 | A row of small garages on both sides (since 2026-12-26) | The same |
 | A lawn with wheel tracks beside the eye | Weeds, gravel and short aprons |
-| Dark wet asphalt, hard black patches, bright puddles | Pale, dry, cracked, low contrast |
+| Pale, dry, cracked asphalt (since 2026-12-26) | The same |
 | Strong house colours side by side | Mostly grey and cream, with one strong colour now and then |
 | Even bins, all dark green | Grey bins, a few green lids, out of line |
 | No vehicles | One in every few yards, often old |
 | No cables between the poles | Cables are the strongest lines in the picture |
 
-A real lane holds more things than ours, yet looks calmer: its colours are close together and the ground is quiet.
+A real lane holds more things than ours, yet looks calm: its colours are close together and the ground is quiet.

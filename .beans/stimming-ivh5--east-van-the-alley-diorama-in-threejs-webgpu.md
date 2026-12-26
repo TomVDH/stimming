@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T21:43:19Z
+updated_at: 2026-12-26T22:05:54Z
 parent: stimming-fyt4
 ---
 
@@ -66,7 +66,7 @@ Tom: "proeed -- keep petals for now". Then: "can you step thru an alley on googl
 
 - [ ] Tom picks what the scene takes from the notes, one change at a time
   - [x] Garages ("Garages first", 2026-12-26)
-  - [ ] Pale, dry, cracked asphalt
+  - [x] Pale, dry, cracked asphalt ("Do the asphalt", 2026-12-26): the shared Fade knob, stimming-t3cd. Patches and tar seams come close to it in colour
   - [ ] An old vehicle on the pad, then junk
 
 ## Garages, 2026-12-26
