@@ -1,4 +1,5 @@
 // Dépanneur: one shift of a corner store, in the snow.
+import './report.ts';
 import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
 import { SpotLight } from 'three/webgpu';
 import { intro as playIntro } from '../../shared/intro.js';
