@@ -63,7 +63,7 @@ Every toy page that uses them carries this importmap, word for word:
 ```
 
 - One block for every three.js toy, WebGL and WebGPU. A WebGPU toy imports `WebGPURenderer` and node materials from `three/webgpu` and TSL from `three/tsl`; there is no scope.
-- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `shaderbench/spike-r187.html`).
+- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `shaderbench/spikes/r187.html`).
 - Both builds share one core, so an object made with `three` draws in `WebGPURenderer` too.
 - The move to r187 goes one toy per commit (plan: `docs/plans/fx-one.md`). A toy not moved yet keeps its old block; `node tools/threeaudit.mjs --todo` lists them. Raw WebGL2 pages change their importmap text only when a chat next touches them. Archive toys keep the 0.170.0 block.
 - A page that preloads three preloads `three.module.min.js` and `three.core.min.js`: the build is two files now.

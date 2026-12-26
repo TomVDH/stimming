@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>TSL on WebGL spike</title>
-<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
 <style>
   :root { color-scheme: dark; --bg: #0c0d10; --ink: #e8e6e1; --dim: #8d8a84; --line: #24262c; --ok: #8fd18f; --bad: #e3705c; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 B612, system-ui, sans-serif; }
@@ -48,7 +48,7 @@ import * as THREE from 'three';
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { WebGLNodesHandler } from 'three/addons/tsl/WebGLNodesHandler.js';
-import { makeFilm } from '../shared/film-tsl.js';
+import { makeFilm } from '../../shared/film-tsl.js';
 
 const out = document.getElementById('out'), lines = [];
 const check = (name, pass, note = '') => { lines.push(`<span class="${pass ? 'ok' : 'bad'}">${pass ? 'PASS' : 'FAIL'}</span>  ${name}${note ? '  · ' + note : ''}`); out.innerHTML = lines.join('\n'); };

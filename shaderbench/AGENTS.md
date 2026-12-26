@@ -12,6 +12,7 @@ This file holds the rules. How to use the collection, with code: `docs/guides/sh
   - `<name>bench.js`: one card's picture. It exports `make(canvas, ctx)` and returns `{ size, set, show }`, plus `play`, `step`, `clear`, `gust`, `warm`, `dispose` and `splits` where it has them. An effect with two backends gets `ctx.backend` and a canvas for each.
   - `bench.js`: the shared shader for the cards with no file of their own; `sharedcard.js` shows it to the frame.
   - `values.js`: a side's values (knobs, module default, effect off, a toy). `panel.js`: the panel. `rows.js`: the rows that are more than knobs (Daytime, Water).
+  - `drag.js`: one pointer drag (`dragOn(canvas, move)`). A card whose drag turns or tilts the picture uses it; a card that grabs an object keeps its own code.
   - `wiring.js`: the Wiring tab's facts, diagram and markup, read from the fronts and the systems. A card with no wiring in its front has no tab. A system card shows its whole system: the drivers above, the modules below.
   - `filmdata.js`: the Film card's frame rates and shutter angles. `figs.js`: the figures beside the knobs. `testchart.js`: the test chart. `gradechart.js`: the grading chart. `lensart.js`: the traced lens drawings, written by `node tools/lenstrace.mjs`; do not edit it. `compare.js`: the Copies data. `tips.js`: the quick tips.
 - To add a card: its data in `cards.js`, its file with `make()`, its module in `FX` in `tools/stackaudit.mjs`. `index.html` needs no change.
@@ -43,4 +44,5 @@ This file holds the rules. How to use the collection, with code: `docs/guides/sh
 - `fxHash()` (console, async) redraws and returns a checksum of the visible canvas, `hash:WxH`. Run it twice on a no-change task: the strings must match. Pause a running card first (Play off), or its gas or sea moves between calls. A WebGPU or still-loading card can read blank (300x150): wait for its first frame. Baselines, 2026-12-19, 1280x800: Daytime `8c5e1d48`, Clouds `8a61b1d6`, Flare `9ee43809`, Weather `f2bb0839`, World precipitation `b9a0e073`, Smoke `e5d49763`, Pane drops `be9c459f`. The frame of `stimming-fyw3` gave the same strings as the lab before it.
 - A toy adopts a shared effect in its own chat, never from here.
 - Controls are the real Signal Stim `sg-` parts from `shared/signal.css`, 44 px tall, inside `.sg-ui`. Never a hand copy (`DESIGN.md`, The Lab Voice Rule).
+- A trial page goes in `spikes/` (`noindex`), never beside the cards.
 - The new scenes are in `scenes/` (plan: `docs/plans/fxlab-scenes.md`); their page is `scenes/spike.html?scene=<id>`. Its Version switch (V) shows earlier versions, built from git by `node tools/scenewas.mjs` into `scenes/was/` (git-ignored). Add a version there as a label and a commit.

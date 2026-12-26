@@ -6,6 +6,7 @@ import { TRI_VS, bind, free, linked, program, target, tri } from '../shared/gl.j
 import { OUTPUT } from '../shared/output.js';
 import { WATER } from '../shared/water.js';
 import { WET_GROUND } from '../shared/wetground.js';
+import { dragOn } from './drag.js';
 
 // Half the lens in height, as a tangent.
 const TAN = 0.42, PITCH = 0.17, BACK = 9;
@@ -181,15 +182,11 @@ export function make(canvas, ctx) {
   }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
 
-  let held = false;
-  canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!held) return;
-    vals.yaw = Math.max(-40, Math.min(40, vals.yaw - e.movementX * 0.15));
+  dragOn(canvas, dx => {
+    vals.yaw = Math.max(-40, Math.min(40, vals.yaw - dx * 0.15));
     ctx.view({ yaw: vals.yaw });
     if (shown && !raf) draw();
   });
-  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { held = false; });
 
   return {
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */

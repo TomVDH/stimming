@@ -73,7 +73,7 @@ Room for the kinds in [transit.md](transit.md) (`stimming-walm`):
 | Robot car park | WebGPU, 0.186 | Import paths in `carkit.js`; ask its session first |
 | Leaky condo | WebGL2, 0.170 | Import path and preload |
 | City lab | WebGL2, 0.170 | Import path |
-| `shaderbench/spike-r187.html` | Both | Import path |
+| `shaderbench/spikes/r187.html` | Both | Import path |
 
 The bus, tram and train shaders are WebGL2 only. A WebGPU half waits for a WebGPU toy that asks for one.
 
