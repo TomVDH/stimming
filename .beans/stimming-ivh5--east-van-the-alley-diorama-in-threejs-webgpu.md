@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T23:04:16Z
+updated_at: 2026-12-26T23:22:22Z
 parent: stimming-fyt4
 ---
 
@@ -88,5 +88,8 @@ Tom: "A lot of the buildings feel simplistic -- we need high quality models for 
 - [x] Bins ("Bins first") and yellow bags ("then yellow plastic bags for paper trash"): four sizes, five colours of body and lid, some lids open on a sack; cans in blue boxes, paper in yellow bags. 364,000 triangles, 1.63 MB. The test's limit is 380,000
 - [x] House roofs ("Do the roofs"): shingles in three sizes by distance, sagging ridges, repairs, moss, dormers, vents, flues, skylights, gutters, brick chimneys with clay pots, and porch roofs. 377,000 triangles, 1.76 MB
 - [x] Paid for by the lawn: from 11.5 m on, a tuft is one triangle a blade (it was 15 m)
-- [ ] Fences and house backs. Only 2,000 triangles are left under the limit, so save first: cherry blossom holds 46,000 and the lawn about 50,000
+- [x] Houses ("houses need to be redone too -- at least 5 varieties"): six kinds in `houses.py`, seventeen looks, within 115 m. They are lifted on their lots so the windows look over the garages; the ridges end at the horizon, so the port and the mountains stay clear
+- [x] Blossom: petals on the near trees have four corners, not five; far trees have five cards a twig, not eight. No tree moved: an old house and the dropped petals are still drawn from `R`, into a spare
+- [ ] Fences
+- [ ] Houses past 115 m keep the old plain shapes
 - [ ] Garages past lot 6 still come from the old, plain rules

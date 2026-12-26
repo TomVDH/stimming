@@ -46,20 +46,23 @@ if not ONLY or any(o.startswith(('bins', 'bags')) for o in ONLY):
     VIEWS['bags'] = ((0.5, y - 3.3, z + 1.35), (0.35, y - 1.7, z + 0.42), 40)
     VIEWS['bins'] = ((0.5, y - 4.0, z + 1.7), (0.0, y - 0.2, z + 0.42), 34)
     VIEWS['bins-back'] = ((-1.2, y + 2.4, z + 1.5), (0.2, y, z + 0.5), 30)
+# The six houses, each on flat ground with room round it. A name is house-box, or house-box-roof.
 if any(o.startswith('house') for o in ONLY):
-    before = len(stuff.f)
-    for i, (sort, y) in enumerate(((edwardian, 18), (special, 29), (bungalow, 40))):
-        n = len(stuff.f)
-        sort(stuff, 1, 23, y, lane_z(y) - 0.5, True)
-        z = lane_z(y) + 6
-        print('GARAGE', sort.__name__, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
-        VIEWS[f'house-{i}'] = ((9, y - 13, z + 4.5), (23, y, z), 34)
-    VIEWS['house-all'] = ((-2, 0, lane_z(0) + 6), (23, 29, lane_z(29) + 5), 34)
+    for i, kind in enumerate(HOMES):
+        x, y, n = 60 + 22 * (i % 3), -60 + 30 * (i // 3), len(stuff.f)
+        look = dict(HOMES[kind][0])
+        look['tones'] = TABS[look['tones']]
+        houses.KINDS[kind](Lot(stuff, 1, x, y, 0), random.Random(300 + i), look, 1.5)
+        print('GARAGE', kind, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
+        # The view from the alley, on the side of the eye.
+        VIEWS[f'house-{kind}'] = ((x - 17, y - 14, 6.5), (x - 1.5, y, 4.0), 34)
+        VIEWS[f'house-{kind}-roof'] = ((x - 14, y - 12, 13), (x, y, 6.0), 40)
 stuff.done()
 ground = Build('Ground', LAND)
 for k in range(24):
     y0, y1 = 2.5 * k, 2.5 * k + 2.5
     ground.face([(-13, y0, lane_z(y0) - 0.02), (13, y0, lane_z(y0) - 0.02), (13, y1, lane_z(y1) - 0.02), (-13, y1, lane_z(y1) - 0.02)], 'old concrete')
+ground.face([(30, -90, 0), (140, -90, 0), (140, 0, 0), (30, 0, 0)], 'old concrete')
 ground.done()
 sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
 sun.data.energy, sun.data.angle, sun.rotation_euler = 3.2, 0.02, (math.radians(48), 0, math.radians(-52))

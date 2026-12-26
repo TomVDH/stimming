@@ -668,20 +668,7 @@ def garage(a, r, wide, deep, h, look, ground, low, foot=0.36):
                 moss(a, r, g, k['moss'])
             ridge(a, r, f, k['tones'])
         else:
-            hip_eaves(a, f, x, y, trim, 'raw wood')
-            for g in (f.side(-1), f.side(1), f.short(1), f.short(-1)):
-                shingles(a, r, g, k['tones'], 'felt', None, **lay)
-                moss(a, r, g, k['moss'])
-            peak = [Vector((0, e * (f.long - f.half), f.low + f.half * f.slope)) for e in (-1, 1)]
-            down = lambda u, v: Vector((u * f.cos, v * f.cos, -f.slope * f.cos))
-            for i in (-1, 1):
-                for e in (-1, 1):
-                    p = Vector((i * f.half, e * f.long, f.low))
-                    # Square to the hip, down each of its two slopes.
-                    d = (peak[(e + 1) // 2] - p).normalized()
-                    o = [(w - d * w.dot(d)).normalized() for w in (down(i, 0), down(0, e))]
-                    caps(a, r, p, peak[(e + 1) // 2], *(o if i * e < 0 else o[::-1]), k['tones'])
-            caps(a, r, peak[0], peak[1], down(1, 0), down(-1, 0), k['tones'])
+            hip_cover(a, r, f, x, y, k['tones'], size, k['moss'], trim=trim)
         for e, l in zip((-1, 1), low):
             if e < 0 or k['all']:
                 gutter(a, r, f, e, k['pipe'], -l, x)
@@ -689,9 +676,28 @@ def garage(a, r, wide, deep, h, look, ground, low, foot=0.36):
         meter(a, -1, x, -y + 1.05, 1.5, h - 0.1)
 
 
+def hip_cover(a, r, f, x, y, tones, size=1.0, tufts=0, big=1.0, holes=(), trim='trim'):
+    """Eaves, tabs, moss and caps on a Hip. x and y are half the width and the length of the walls."""
+    hip_eaves(a, f, x, y, trim, 'raw wood')
+    for i, g in enumerate((f.side(-1), f.side(1), f.short(1), f.short(-1))):
+        shingles(a, r, g, tones, 'felt', None, expo=0.142 * size, tab=0.305 * size, holes=() if i else holes, edge=size < 2)
+        moss(a, r, g, tufts, size=big)
+    peak = [Vector((0, e * (f.long - f.half), f.low + f.half * f.slope)) for e in (-1, 1)]
+    down = lambda u, v: Vector((u * f.cos, v * f.cos, -f.slope * f.cos))
+    step = 0.2 * max(1, size)
+    for i in (-1, 1):
+        for e in (-1, 1):
+            p = Vector((i * f.half, e * f.long, f.low))
+            # Square to the hip, down each of its two slopes.
+            d = (peak[(e + 1) // 2] - p).normalized()
+            o = [(w - d * w.dot(d)).normalized() for w in (down(i, 0), down(0, e))]
+            caps(a, r, p, peak[(e + 1) // 2], *(o if i * e < 0 else o[::-1]), tones, step=step)
+    caps(a, r, peak[0], peak[1], down(1, 0), down(-1, 0), tones, step=step)
+
+
 def hip_eaves(a, f, x, y, trim, wood):
     """Rafter tails and a gutter board on all four sides."""
-    reach = 0.44 / f.cos
+    reach = (f.half - x + 0.1) / f.cos
     for k in (-1, 1):
         for put, long in ((lambda s, t, l: f.at(k, s, t, l), f.long), (lambda s, t, l: f.end(k, s, t, l), f.half)):
             n = round(2 * long / 0.6)

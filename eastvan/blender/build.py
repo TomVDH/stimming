@@ -7,7 +7,7 @@ import bpy, inspect, json, math, os, random, sys
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import kit
+import houses, kit
 
 SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
 WIDTH, SAMPLES = (int(REST[0]) if REST else 1600), (int(REST[1]) if len(REST) > 1 else 96)
@@ -442,6 +442,15 @@ M.update({
     **{f'newsprint {i}': plain(f'Newsprint {i}', c, 0.95, vary=0.12, scale=30) for i, c in enumerate(((0.44, 0.42, 0.38), (0.36, 0.34, 0.30), (0.52, 0.47, 0.40)))},
     'bag yellow': plain('Yellow paper bag', (0.560, 0.360, 0.030), 0.6, vary=0.16, scale=7, shine=0.3), 'bag strap': plain('Bag strap', (0.400, 0.250, 0.025), 0.8), 'cardboard': plain('Cardboard', (0.300, 0.200, 0.115), 0.95, vary=0.12),
     'bottle green': plain('Green bottle', (0.020, 0.090, 0.035), 0.15), 'bottle brown': plain('Brown bottle', (0.090, 0.040, 0.012), 0.15), 'tin': plain('Tin can', (0.42, 0.42, 0.41), 0.4, 0.8), 'milk jug': plain('Milk jug', (0.60, 0.62, 0.62), 0.5),
+    # Houses: calm walls, a strong colour now and then.
+    **{f'clad {k}': boards(f'House boards {k}', c, 0.13, wear=0.22) for k, c in (('white', (0.55, 0.545, 0.52)), ('grey', (0.30, 0.31, 0.315)), ('cream', (0.52, 0.47, 0.36)), ('navy', (0.055, 0.085, 0.130)), ('sage', (0.225, 0.260, 0.200)), ('barn red', (0.200, 0.050, 0.038)), ('mustard', (0.420, 0.285, 0.080)), ('blue', (0.150, 0.215, 0.280)))},
+    'clad charcoal': boards('Charcoal upright boards', (0.052, 0.054, 0.058), 0.16, upright=True, wear=0.06), 'panel white': plain('White panel', (0.60, 0.60, 0.585), 0.7, vary=0.04, scale=0.6),
+    **{f'fish {k}': shakes(f'House shingles {k}', c) for k, c in (('white', (0.50, 0.50, 0.48)), ('grey', (0.27, 0.275, 0.28)), ('brown', (0.170, 0.115, 0.075)), ('sage', (0.200, 0.235, 0.180)), ('navy', (0.065, 0.095, 0.140)), ('cream', (0.47, 0.42, 0.32)))},
+    **{f'render {k}': plain(f'House stucco {k}', c, 0.95, vary=0.13, scale=0.8, bump=0.7) for k, c in (('white', (0.57, 0.565, 0.54)), ('sand', (0.43, 0.37, 0.28)), ('grey', (0.32, 0.325, 0.32)), ('pink', (0.47, 0.335, 0.29)), ('mint', (0.33, 0.41, 0.35)), ('brown', (0.200, 0.150, 0.115)))},
+    **{f'front {k}': plain(f'House door {k}', c, 0.5, vary=0.08) for k, c in (('red', (0.23, 0.035, 0.03)), ('teal', (0.035, 0.150, 0.155)), ('yellow', (0.50, 0.31, 0.05)), ('white', (0.58, 0.58, 0.56)), ('black', (0.03, 0.031, 0.034)))},
+    'river stone': plain('River stone', (0.255, 0.240, 0.220), 0.92, vary=0.34, scale=5.5, bump=1.0), 'white iron': plain('White iron', (0.62, 0.62, 0.60), 0.45), 'black frame': plain('Black frame', (0.022, 0.022, 0.024), 0.45), 'rail glass': plain('Rail glass', (0.16, 0.19, 0.20), 0.08, vary=0.0), 'blind': plain('Window blind', (0.40, 0.385, 0.35), 0.8, vary=0.05),
+    **{f'cloth {k}': plain(f'Washing {k}', c, 0.95, vary=0.06) for k, c in (('white', (0.62, 0.62, 0.60)), ('blue', (0.10, 0.17, 0.30)), ('red', (0.34, 0.07, 0.06)), ('grey', (0.27, 0.27, 0.28)))},
+    'pot green': plain('Pot plants', (0.050, 0.105, 0.030), 0.9, vary=0.25, scale=9), 'awning green': plain('Awning green', (0.045, 0.150, 0.085), 0.5), 'solar': plain('Solar panel', (0.014, 0.020, 0.042), 0.18, 0.2, vary=0.05),
     'vent metal': plain('Vent metal', (0.085, 0.085, 0.088), 0.6, 0.4, vary=0.15), 'clay': plain('Clay pot', (0.290, 0.120, 0.070), 0.9, vary=0.2, scale=6),
     **{f'dark tab {i}': plain(f'Dark roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.104, 0.099, 0.094), (0.124, 0.118, 0.111), (0.146, 0.139, 0.130), (0.088, 0.084, 0.080)))},
     'panel dirt': plain('Dirt on a door', (0.24, 0.225, 0.20), 0.9), 'splash': plain('Splashed dirt', (0.345, 0.305, 0.235), 0.98, vary=0.2, scale=4), 'crack': plain('Crack', (0.10, 0.092, 0.082), 0.95),
@@ -539,8 +548,8 @@ class Lot:
 
     def __init__(self, b, side, x, y, base):
         self.b, self.s, self.x, self.y, self.z = b, side, x, y, base
-        # Garages have roofs of their own.
-        self.house = True
+        # How far the ground lies under the floor of a raised house.
+        self.low = 0.0
 
     def p(self, u, v, z):
         return (self.x - self.s * v, self.y + u, self.z + z)
@@ -582,19 +591,9 @@ class Lot:
     def gable(self, w, l, eave, pitch, roof, wall, over=0.5, thick=0.17):
         """The ridge runs away from the alley, so the gable faces it."""
         rise = math.tan(math.radians(pitch)) * w / 2
-        far = math.hypot(self.x - CAM['side'], self.y)
-        fine = self.fine = self.house and far < 115
         for v in (-l / 2, l / 2):
             q = [(-w / 2, v, eave), (w / 2, v, eave), (0, v, eave + rise)]
             self.quad(q if v > 0 else q[::-1], wall)
-        if fine:
-            # Its own chance, so no other house or tree moves.
-            r = random.Random(round(self.x * 31 + self.y * 7))
-            self.tones = tones = {'shingle': 'dark', 'shingle brown': 'brown', 'shingle green': 'green', 'shingle grey': 'grey'}[roof]
-            room = pitch > 30 and far < 75 and r.random() < 0.6
-            kit.house_roof(self, r, w, l, eave, pitch, over, TABS[tones], size=1.5 if far < 45 else 2.4 if far < 75 else 3.6, rich=far < 75,
-                           dormer=(r.uniform(-0.12, 0.2) * l, r.uniform(2.1, 2.8)) if room else None, light=far < 75 and not room and r.random() < 0.5, new=r.random() < 0.35)
-            return rise
         o, k = over * rise / (w / 2), l / 2 + over
         self.slab([(-w / 2 - over, -k, eave - o + thick), (-w / 2 - over, k, eave - o + thick), (0, k, eave + rise + thick), (0, -k, eave + rise + thick)][::-1], thick, roof)
         self.slab([(w / 2 + over, k, eave - o + thick), (w / 2 + over, -k, eave - o + thick), (0, -k, eave + rise + thick), (0, k, eave + rise + thick)][::-1], thick, roof)
@@ -653,9 +652,7 @@ class Lot:
         for _ in range(R.choice((1, 2, 3))):
             u, v = R.uniform(-0.36, 0.36) * w, R.uniform(-0.4, 0.4) * l
             z = eave + rise * (1 - abs(u) / (w / 2)) + 0.1
-            tall = R.uniform(0.3, 0.5)
-            if math.hypot(self.x - CAM['side'], self.y) >= 75:
-                self.b.tube(self.p(u, v, z - 0.1), self.p(u, v, z + tall), 0.05, 0.05, 'galv', 8)
+            self.b.tube(self.p(u, v, z - 0.1), self.p(u, v, z + R.uniform(0.3, 0.5)), 0.05, 0.05, 'galv', 8)
         if R.random() < 0.35:
             # A dish on a short arm, near the eave.
             u, v = R.choice((-1, 1)) * w * 0.44, R.uniform(0.1, 0.4) * l
@@ -664,9 +661,6 @@ class Lot:
             self.b.tube(a, a + d * 0.09, 0.1, 0.33, 'galv', 16)
 
     def chimney(self, u, v, z, h):
-        if math.hypot(self.x - CAM['side'], self.y) < 115:
-            kit.chimney(self, random.Random(round(self.x * 13 + self.y)), u, v, z, h + 0.15)
-            return
         self.box((u, v, z + h / 2), (0.62, 0.62, h), 'brick')
         self.box((u, v, z + h + 0.05), (0.76, 0.76, 0.1), 'concrete')
         self.b.tube(self.p(u, v, z + h), self.p(u, v, z + h + 0.35), 0.11, 0.1, 'brick', 8)
@@ -694,7 +688,7 @@ def edwardian(b, side, x, y, base, near):
         for e in (-0.45, -0.1, 0.24):
             a.window(u * w / 2, e * l + R.uniform(-0.4, 0.4), foot + R.choice((1.6, 4.35)), R.choice((0.8, 1.0)), 1.4, 'u')
         a.box((u * (w / 2 + 0.02), l / 2 + 0.02, (foot + eave) / 2), (0.16, 0.16, eave - foot), 'trim')
-        for k in range(0 if a.fine else 7):
+        for k in range(7):
             a.box((u * (w / 2 + 0.28), -l / 2 + (k + 0.5) * l / 7, eave - 0.12), (0.5, 0.09, 0.14), 'trim')
     a.pipe(w / 2 + 0.12, l / 2 - 0.15, 0, eave - 0.3)
     a.chimney(R.choice((-1, 1)) * w * 0.2, R.uniform(-3, 1), eave + rise * 0.45, rise * 0.55 + 1.3)
@@ -708,8 +702,6 @@ def porch(a, w, l, foot, c):
     a.box((u, v, foot / 2 - 0.7), (pw, deep, foot + 1.4), 'concrete')
     a.box((u, v, foot + 1.25), (pw, deep, 2.5), f'wall {R.choice((c, "Cream"))}')
     a.slab([(u - pw / 2 - 0.25, v + deep / 2 + 0.3, foot + 2.45), (u + pw / 2 + 0.25, v + deep / 2 + 0.3, foot + 2.45), (u + pw / 2 + 0.25, v - deep / 2, foot + 3.35), (u - pw / 2 - 0.25, v - deep / 2, foot + 3.35)], 0.14, 'shingle')
-    if a.fine and a.y < 75:
-        kit.lean_to(a, random.Random(round(a.y)), u - pw / 2 - 0.25, u + pw / 2 + 0.25, (v + deep / 2 + 0.3, foot + 2.45), (v - deep / 2, foot + 3.35), TABS[a.tones], 1.5 if a.y < 45 else 2.4)
     for e in (-0.28, 0.05, 0.36):
         a.window(u + e * pw, v + deep / 2, foot + 1.55, pw * 0.27, 1.2)
     d, dw = u - k * (pw / 2 + (w - pw) / 2), w - pw
@@ -783,7 +775,6 @@ def bungalow(b, side, x, y, base, near):
 def shed(b, x, y, base, w, d, h, wall, roof, pitch, hip=False):
     """A garage: its ridge runs away from the alley. w is along the alley."""
     a = Lot(b, 1 if x > 0 else -1, x, y, base)
-    a.house = False
     a.box((0, 0, h / 2 - 0.3), (w, d, h + 0.6), wall)
     if hip:
         a.hip(w, d, h, pitch, roof)
@@ -794,8 +785,36 @@ def shed(b, x, y, base, w, d, h, wall, roof, pitch, hip=False):
     return a
 
 
+# Near the eye stand six kinds from houses.py. Each row: the kind, then its look.
+HOMES = {
+    'box': [dict(wall='clad cream', upper='fish brown', door='front teal', tones='brown', stack=-1), dict(wall='clad white', upper='clad white', door='front red', tones='dark'), dict(wall='clad navy', upper='fish grey', door='front yellow', tones='grey')],
+    'gabled': [dict(wall='clad grey', upper='fish white', door='front red', tones='dark'), dict(wall='clad mustard', upper='fish cream', door='front teal', tones='brown'), dict(wall='clad blue', upper='fish white', door='front white', tones='grey')],
+    'craftsman': [dict(wall='clad sage', upper='fish brown', door='front yellow', tones='green', washing=True), dict(wall='clad barn red', upper='fish cream', door='front white', tones='dark'), dict(wall='clad white', upper='fish grey', door='front teal', tones='brown', washing=True)],
+    'special': [dict(wall='render white', upper='render white', door='front white', tones='brown', washing=True), dict(wall='brick', upper='render sand', door='front white', tones='grey'), dict(wall='render brown', upper='render pink', door='front white', tones='dark')],
+    'postwar': [dict(wall='render mint', upper='render white', door='front red', tones='grey', washing=True), dict(wall='render grey', upper='render white', door='front teal', tones='green'), dict(wall='render brown', upper='render sand', door='front white', tones='brown')],
+    'modern': [dict(wall='clad charcoal', upper='panel white', door='front yellow', tones='dark'), dict(wall='panel white', upper='clad charcoal', door='front black', tones='dark')],
+}
+# The first ones on each side are picked by eye: low roofs on the right keep the water and the peaks clear.
+# lift raises a house on its lot, so its windows look over the garages. The ridges end at the horizon, under the port.
+FIRST_HOMES = {1: [('postwar', 0, 2.0), ('gabled', 0, -0.7), ('box', 0, -0.4), ('modern', 0, 2.3), ('craftsman', 0, 3.4), ('special', 0, 3.6), ('box', 1, 2.4), ('gabled', 1, 3.0)],
+               -1: [('box', 1, 0), ('craftsman', 1, 0), ('modern', 1, 0), ('gabled', 2, 0), ('special', 1, 0), ('box', 2, 0), ('postwar', 2, 1.0), ('craftsman', 2, 1.0)]}
+NEAR = 115
+
+
+def home(b, s, x, y, base, r, pick=None):
+    """One house in full detail. Its own chance r picks it when nobody did."""
+    kind, look, lift = pick or (r.choice(('box', 'box', 'gabled', 'gabled', 'craftsman', 'craftsman', 'special', 'postwar', 'modern')), None, 0.0)
+    look = dict(r.choice(HOMES[kind]) if look is None else HOMES[kind][look])
+    look['tones'] = TABS[look['tones']]
+    far = math.hypot(x - CAM['side'], y)
+    a = Lot(b, s, x, y, base + lift)
+    a.low = lift
+    houses.KINDS[kind](a, r, look, 1.5 if far < 45 else 2.4 if far < 75 else 3.6)
+
+
 # The scene is arranged by eye. Lots are 33 ft wide, as they are here.
-rows = Build('Houses on the alley', HOUSES, FRAME)
+# An old, plain house is still drawn for each near lot, into a spare: so R gives every tree the place it had.
+rows, spare = Build('Houses on the alley', HOUSES, FRAME), Build('Spare', HOUSES)
 FIRST = {1: [bungalow, special, bungalow, edwardian, edwardian, bungalow], -1: [edwardian, special, edwardian, bungalow, edwardian]}
 SORT = (edwardian, edwardian, edwardian, bungalow, bungalow, special, special)
 for s in (-1, 1):
@@ -806,7 +825,10 @@ for s in (-1, 1):
             x = s * (LANE / 2 + 20 + R.uniform(-0.5, 0.5))
             # The right side steps down the hill, so the water and the peaks stay clear.
             base = min(yard(x + e, y + g) for e in (-6, 0, 6) for g in (-3, 3)) - 0.05
-            (FIRST[s][k] if k < len(FIRST[s]) else R.choice(SORT))(rows, s, x, y, base, y < 210)
+            near = math.hypot(x - CAM['side'], y) < NEAR
+            (FIRST[s][k] if k < len(FIRST[s]) else R.choice(SORT))(spare if near else rows, s, x, y, base, y < 210)
+            if near:
+                home(rows, s, x, y, base, random.Random(300 + 40 * s + k), FIRST_HOMES[s][k] if k < len(FIRST_HOMES[s]) else None)
             k += 1
         y += 10.06
 rows.done()
@@ -818,8 +840,12 @@ for x0 in (55, 86, 128, 159, 201):
         while y < 620:
             if not street(y, 11) and R.random() < 0.93:
                 x = s * (x0 + R.uniform(-0.8, 0.8))
+                near, base = math.hypot(x - CAM['side'], y) < NEAR, min(yard(x + e, y) for e in (-5, 5)) - 0.05
                 # These show their fronts or their backs in turn.
-                R.choice(SORT)(blocks, s if x0 in (86, 159) else -s, x, y, min(yard(x + e, y) for e in (-5, 5)) - 0.05, x0 < 90 and y < 140)
+                side = s if x0 in (86, 159) else -s
+                R.choice(SORT)(spare if near else blocks, side, x, y, base, x0 < 90 and y < 140)
+                if near:
+                    home(blocks, side, x, y, base, random.Random(round(x * 17 + y)))
             y += 10.06
 blocks.done()
 
@@ -1737,14 +1763,19 @@ def card(b, c, k, mat, sides=5):
 
 
 def tree(name, kind, level):
-    b = Build(name, PLANTS)
+    b, spare = Build(name, PLANTS), Build('Spare petals', PLANTS)
 
     def twig(p, d, r, n, long):
         q = p + d * long
         b.tube(p, q, r, r * 0.68, 'bark', (7, 5, 4)[level] if r > 0.03 else 3, False)
         if n == 0:
-            for _ in range(({'blossom': 44, 'bud': 14}, {'blossom': 8, 'bud': 3})[level][kind]):
-                card(b, q + Vector([R.gauss(0, 0.28) for _ in range(3)]), R.uniform(0.05, 0.10) * (0.46, 1.5)[level], kind)
+            # Past the near trees five larger cards stand for eight. The rest are still drawn from R, so no tree moves.
+            thin, fine = kind == 'blossom' and level == MID, kind == 'blossom' and level == FULL
+            for i in range(({'blossom': 44, 'bud': 14}, {'blossom': 8, 'bud': 3})[level][kind]):
+                card(spare if thin and i > 4 else b, q + Vector([R.gauss(0, 0.28) for _ in range(3)]), R.uniform(0.05, 0.10) * (0.46, 1.9 if thin else 1.5)[level], kind, 4 if fine else 5)
+                if fine:
+                    # The fifth corner is drawn and dropped.
+                    R.random()
             return
         for _ in range(R.choice((2, 3, 3))):
             e = (d + Vector([R.uniform(-0.75, 0.75), R.uniform(-0.75, 0.75), R.uniform(-0.15, 0.55)])).normalized()
