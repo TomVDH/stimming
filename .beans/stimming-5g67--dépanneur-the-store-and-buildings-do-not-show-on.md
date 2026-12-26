@@ -5,7 +5,7 @@ status: in-progress
 type: bug
 priority: normal
 created_at: 2026-12-26T11:11:38Z
-updated_at: 2026-12-26T11:15:23Z
+updated_at: 2026-12-26T11:22:43Z
 parent: stimming-sayr
 ---
 
@@ -18,3 +18,11 @@ The missing parts use lit materials that receive shadows. On the Mac, phone size
 - [ ] One fix, picked by the report
 - [ ] Remove `?report`; add the result to docs/toys/depanneur.md
 - [ ] Tom sees the store on the iPhone
+
+## Cause, from the iPhone's report (2026-12-26)
+
+Safari 26.6.1 refuses 28 of 70 pipelines: "The combined byte size of all variables in the private address space exceeds 8192 bytes". three.js declares each node variable of a fragment shader as private. The 24 lit shaders take 10,600 to 15,000 bytes. Chrome does not check the limit.
+
+The tab also crashed on `?report`, on WebGPU. The crash has no known cause yet.
+
+- [x] `takesLitShaders()` in view.ts tests for the limit; the toy starts on WebGL2 where it applies

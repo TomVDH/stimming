@@ -101,12 +101,34 @@ function guardFrames(renderer: GPU.WebGPURenderer, awake: () => boolean) {
   });
 }
 
+/**
+ * False where the browser holds a shader to 8192 bytes of private variables.
+ * WGSL allows that limit and Safari checks it. The lit shaders here take up to 15,000 bytes.
+ * three.js would then leave out each lit mesh.
+ */
+async function takesLitShaders(adapter: GPUAdapter): Promise<boolean> {
+  let device: GPUDevice | null = null;
+  try {
+    device = await adapter.requestDevice();
+    // Three arrays of 3200 bytes: only their sum is over the limit.
+    const module = device.createShaderModule({ code: `
+      var<private> a: array<vec4f, 200>; var<private> b: array<vec4f, 200>; var<private> c: array<vec4f, 200>;
+      @compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) {
+        let i = id.x % 200; a[i] = vec4f(1); b[i] = a[i]; c[i] = b[i];
+      }` });
+    await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+    return true;
+  } catch { return false; } finally { device?.destroy(); }
+}
+
 export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise<View> {
   // SSGI fills the default 32 bytes per sample. Mirror needs one more attachment.
   const adapter = forceGL(location.search, navigator.userAgent) ? null : await navigator.gpu?.requestAdapter().catch(() => null);
+  // ?gpu keeps WebGPU, to see the fault.
+  const forceWebGL = adapter && !new URLSearchParams(location.search).has('gpu') && !await takesLitShaders(adapter) ? true : undefined;
   const mirror = (adapter?.limits.maxColorAttachmentBytesPerSample ?? 0) >= 40;
   const requiredLimits = mirror ? { maxColorAttachmentBytesPerSample: 40 } : undefined;
-  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits });
+  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits, forceWebGL });
   renderer.toneMapping = GPU.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
