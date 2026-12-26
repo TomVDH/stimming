@@ -32,7 +32,8 @@ const OWED = {
   // No toy loads the module yet.
   // picture: no toy joins the Picture chain system yet (stimming-2vcd).
   // wetpane: no toy joins the Wet pane system yet (stimming-6i62).
-  toys: ['bokeh', 'picture', 'wetpane'],
+  // litter: Caustic pool takes it once Tom has seen the card (stimming-867q).
+  toys: ['bokeh', 'picture', 'wetpane', 'litter'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.

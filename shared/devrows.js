@@ -25,6 +25,7 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
+import { LITTER_FX } from './litter-fx.js';
 import { WETGROUND_FX } from './wetground-fx.js';
 import { CUTAWAY_FX } from './diorama/cut-fx.js';
 import { SKIN_FX } from './diorama/skin-fx.js';
@@ -148,6 +149,7 @@ export const DEV_ROWS = {
   raygi: /** @type {DevGroup} */ (/** @type {unknown} */ (RAYGI_FX)),
   // Caustics: the light under moving water, raw WebGL2.
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
+  litter: /** @type {DevGroup} */ (/** @type {unknown} */ (LITTER_FX)),
   // Wet ground: rain on a street, WebGL2.
   wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
   cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),

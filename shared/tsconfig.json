@@ -79,6 +79,8 @@
     "raygi-gl.ts",
     "caustics.ts",
     "caustics-fx.ts",
+    "litter.ts",
+    "litter-fx.ts",
     "surge.ts",
     "surge-tsl.ts",
     "surge-fx.ts",

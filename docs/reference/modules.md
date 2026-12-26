@@ -1220,6 +1220,29 @@ Role: Effect. Systems: none.
 | Pulse length | `pulseLen` | 1 waves | 12 waves | 3 waves | How long one pulse lasts. |
 | Polarisation | `pol` | Upright | Flat | Upright | The direction in which the light vibrates. |
 
+### Leaf litter
+
+Card: [`shaderbench/?m=litter`](../../shaderbench/?m=litter). Files: `shared/litter-tsl.js`, `shared/litter.js`.
+Backends: WebGPU `litter-tsl.js`, WebGL2 `litter.js`.
+Scene: Stone slab.
+Role: Part. Systems: none.
+Takes: `wet`, `key`.
+Works with: Weather, Daytime, Caustics, Wet ground.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Curl | `curl` | 0 % | 100 % | 45 % | Lifts the long edges of a leaf, as it does when it dries. |
+| Bend | `bend` | 0 % | 100 % | 35 % | Lifts the tip and the stalk of a leaf. |
+| Edge ripple | `ripple` | 0 % | 100 % | 35 % | Waves along the edge of a leaf. |
+| Vein relief | `veins` | 0 % | 100 % | 50 % | How deep the veins lie, and how far the blade swells between them. |
+| Roughness | `rough` | 0.15 | 1 | 0.5 | Low is a waxy leaf with a clear shine; high is dull and dry. |
+| Transmission | `thin` | 0 % | 100 % | 60 % | How much light comes through a leaf from behind. |
+| Wetness | `wet` | 0 % | 100 % | 0 % | A film of water: darker colour and a sharp shine. |
+| Water beads | `beads` | 0 % | 100 % | 50 % | How many drops stand on a wet leaf; they need some wetness. |
+| Autumn colour | `age` | 0 % | 100 % | 45 % | 0 is fresh green, 1 is dry brown. |
+| Variation | `vary` | 0 % | 100 % | 70 % | How far the colour differs from leaf to leaf. |
+| Blemishes | `spots` | 0 % | 100 % | 40 % | Brown spots and dry edges. |
+
 ### Opal
 
 Card: [`shaderbench/?m=opal`](../../shaderbench/?m=opal). Files: `shared/opal.js`.

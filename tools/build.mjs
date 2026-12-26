@@ -181,6 +181,8 @@ menuEntries.push('shared/probegi.ts', 'shared/probegi-fx.ts');
 menuEntries.push('shared/raygi.ts', 'shared/raygi-fx.ts', 'shared/raygi-gl.ts');
 // Caustics: light that moving water gathers on the floor, for raw WebGL2 (stimming-pqkv).
 menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
+// Leaf litter: leaves and twigs up close, for both backends (stimming-zgev).
+menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

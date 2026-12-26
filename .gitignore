@@ -185,6 +185,9 @@ shared/lens-fx.js
 /shared/raygi-gl.js
 /shared/caustics.js
 /shared/caustics-fx.js
+/shared/litter-fx.js
+/shared/litter-tsl.js
+/shared/litter.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

@@ -60,6 +60,7 @@ import { GOBO_FX } from '../shared/gobo-fx.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
+import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
@@ -888,6 +889,21 @@ export const BENCH = {
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
     ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
+  // Fallen leaves and twigs up close (stimming-zgev).
+  litter: { name: 'Leaf litter', file: 'litter-tsl.js',
+    family: 'matter', scene: 'Stone slab', sheet: true, load: () => import('./litterbench.js'), needs: 'WebGPU', dragsKnobs: true, read: backendRead,
+    chips: v => [['State', 'Settings to try.', [
+      ['Fresh', v.age < 0.2 && !v.wet, { age: 0, vary: 0.2, curl: 0.25, rough: 0.38, wet: 0, beads: LITTER_FX.defaults.beads, spots: 0.2, sunAz: 300 }, 'Green leaves, just fallen.'],
+      ['Autumn', v.age === LITTER_FX.defaults.age && !v.wet, { ...LITTER_FX.defaults, sunAz: 300 }, 'The module\u2019s own settings.'],
+      ['Dry', v.age > 0.8, { age: 0.92, vary: 0.4, curl: 0.85, rough: 0.75, wet: 0, spots: 0.6, sunAz: 300 }, 'Brown leaves that curl.'],
+      ['Rain', v.wet > 0.5, { ...LITTER_FX.defaults, wet: 1, beads: 0.8, curl: 0.3, sunAz: 205 }, 'A film of water, with beads on it.'],
+    ]]],
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ['Dry', { wet: 0 }], ['Wet', { wet: 1 }]],
+    units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(LITTER_FX, [['kind', 'Piece', 0, 4, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 8, 85, 1, 40], ['yaw', 'Camera yaw', -180, 180, 1, 0], ['pitch', 'Camera pitch', 8, 89, 1, 52], ['zoom', 'Zoom', 0.6, 5, 0.05, 1]], {
+      kind: 'Which pieces lie on the slab.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'The height of the camera; 89 looks straight down.', zoom: 'How near the camera stands.',
+    }),
+    names: { kind: ['All', ...LITTER_KINDS] }, nameTips: { kind: ['Every kind, mixed.', 'An oval leaf with straight side veins.', 'A long, narrow leaf.', 'A leaf with five lobes.', 'A forked twig with bark and buds.'] } },
   opal: { name: 'Opal', file: 'opal.js',
     family: 'matter', scene: 'Cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
     picks: [{ key: 'stone', label: 'Stone', tip: 'The kind of opal; each brings its own settings.',

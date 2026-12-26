@@ -54,6 +54,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
 | [Wet pane](../../shaderbench/?m=wetpane) | system | – | – | 0 | 0 |
 | [Picture chain](../../shaderbench/?m=picture) | system | – | – | 0 | 0 |
+| [Leaf litter](../../shaderbench/?m=litter) | matter | – | – | 0 | 0 |
 
 ## Cards that few toys use
 
@@ -86,6 +87,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Caustics | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
+| Leaf litter | none | none | no system |
 | Opal | Opal turn | none | no system |
 | World precipitation | Whiteout | Volcano | Sky and weather |
 
@@ -247,6 +249,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Caustics | Part | key | Water |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
+| Leaf litter | Part | wet, key | Weather, Daytime, Caustics, Wet ground |
 | Opal | Part | key | no other module |
 | Operator camera | Driver | dt | Lens, Film |
 
