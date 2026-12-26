@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-26T11:43:08Z
+updated_at: 2026-12-26T11:55:33Z
 parent: stimming-9y5h
 ---
 
@@ -193,3 +193,14 @@ All of this is in the working copy and the Blender builders, not in `shared/`. T
 - [ ] Tom: "it's time to pull out this car to its own diorama". Planning bean: `stimming-tr5e`. No build.
 
 Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,202, 165,268 and 71,102 triangles. No console errors at all three levels. The working copy of the car code passes the type check. Not checked: a real phone.
+
+## 2026-12-26, later still: recess rim, door shoulder, proud tail lens
+
+In the working copy and the Blender builders. Tom has not judged it.
+
+- [x] Tom: "weirdness in plate well" and "pls bevel more edges by the rear plate well". The rim of the recess is a 6 mm roll now, then a steep wall and a small foot (8 rings, was 5). A thin plate fairs the lid within 45 mm of the corner between the recess and the lamp, so the crease under the corner is gone.
+- [x] Tom: "fix wobble" (an arrow at the rear door under the belt trim). Cause: the old skin has flat bands under the belt. From the middle of the front door rearward the top 12 mm tucked in less than the band below it. A thin plate fairs the top 50 mm of both doors, and the seam line between the doors takes a fair curve there. Measured after: the inward step per 6 mm of height falls steadily from the top, at every place along both doors.
+- [x] Tom: "the taillight -- not fat -- pbr and displacemnt pls". Displacement only: the lens cover stands 4.5 mm proud in its middle, with a round shoulder 28 mm wide. The material is as before, because Tom asked for a matte lens earlier.
+- [ ] Tail lamp materials: a physically based pass on the lens (gloss, ribs, depth). Not started. It waits for Tom's look at the proud lens.
+
+Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,682, 165,652 and 71,102 triangles. No console errors at all three levels. Not checked: a real phone.
