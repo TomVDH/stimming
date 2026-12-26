@@ -389,10 +389,11 @@ def warehouse():
 
 
 @told
-def leaf(name, a, b):
+def leaf(name, a, b, shade=0.55, up=0.0):
+    """shade darkens some faces. up turns the page's normals to the sky, 0 to 1."""
     n = Nodes(name)
     c = n.mix(n.new('ShaderNodeObjectInfo').outputs['Random'], a, b)
-    c = n.mix(n.math('MULTIPLY', n.new('ShaderNodeTexWhiteNoise', noise_dimensions='3D', i={'Vector': n.new('ShaderNodeNewGeometry').outputs['True Normal']}).outputs[0], 0.5), c, tuple(x * 0.55 for x in a))
+    c = n.mix(n.math('MULTIPLY', n.new('ShaderNodeTexWhiteNoise', noise_dimensions='3D', i={'Vector': n.new('ShaderNodeNewGeometry').outputs['True Normal']}).outputs[0], 0.5), c, tuple(x * shade for x in a))
     front, back = n.new('ShaderNodeBsdfDiffuse', i={'Color': c}).outputs[0], n.new('ShaderNodeBsdfTranslucent', i={'Color': c}).outputs[0]
     return n.done(n.new('ShaderNodeMixShader', i={0: 0.45, 1: front, 2: back}).outputs[0])
 
@@ -422,7 +423,7 @@ M.update({
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
     'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (1, 0.8, 0.5), 0.4, emit=((1.0, 0.66, 0.32), 14.0)),
     'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': boards('Green shingles', (0.055, 0.075, 0.06), 0.14, rough=0.95), 'shingle grey': boards('Grey shingles', (0.15, 0.15, 0.155), 0.14, rough=0.95), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
-    'blossom': leaf('Cherry blossom', (0.78, 0.42, 0.50), (0.85, 0.62, 0.66)), 'bud': leaf('Spring buds', (0.24, 0.26, 0.07), (0.30, 0.20, 0.08)), 'needle': leaf('Conifer', (0.018, 0.045, 0.025), (0.035, 0.065, 0.03)), 'grass': leaf('Grass blades', (0.10, 0.15, 0.03), (0.22, 0.20, 0.07)),
+    'blossom': leaf('Cherry blossom', (0.78, 0.42, 0.50), (0.85, 0.62, 0.66)), 'bud': leaf('Spring buds', (0.24, 0.26, 0.07), (0.30, 0.20, 0.08)), 'needle': leaf('Conifer', (0.018, 0.045, 0.025), (0.035, 0.065, 0.03)), 'grass': leaf('Grass blades', (0.150, 0.165, 0.045), (0.175, 0.178, 0.054), shade=0.9, up=0.6),
 })
 
 

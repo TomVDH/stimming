@@ -14,7 +14,7 @@ export function paintTable(materials) {
       row(1, ...(m.emit ? m.emit[0].map(c => c * m.emit[1]) : [0, 0, 0]), m.metal);
       row(2, m.vary, m.scale, m.bump, m.shine);
     } else if (m.kind === 'cans') { row(0, 0.33, 0.35, 0.36, 0.42); row(2, 0.2, 5, 0, 0.5); }
-    else if (m.kind === 'leaf') { row(0, ...m.a, 1); row(3, ...m.b, 1); }
+    else if (m.kind === 'leaf') { row(0, ...m.a, 1); row(3, ...m.b, 1); row(5, m.shade ?? 0.55); }
     else if (m.kind === 'boards') { row(0, ...m.color, m.rough); row(6, 0, m.pitch, m.upright ? 1 : 0, m.wear); }
     else if (m.kind === 'shakes' || m.kind === 'planks') row(0, ...m.color, 0.88);
     else if (m.kind === 'tower') {
@@ -45,7 +45,7 @@ export function makePaints(G, T, materials, u, values) {
   // Leaves and their bark share one material, so a plant is one draw.
   const leaf = (() => {
     const b = row(3), is = b.a, bark = S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y });
-    const c = S.leaves({ color: mix(base.rgb, b.rgb, hash(instanceIndex)), shade: base.rgb.mul(0.55), sun: cameraViewMatrix.mul(vec4(u.sun, 0)).xyz });
+    const c = S.leaves({ color: mix(base.rgb, b.rgb, hash(instanceIndex)), shade: base.rgb.mul(row(5).x), sun: cameraViewMatrix.mul(vec4(u.sun, 0)).xyz });
     return make({ color: mix(bark.color, c.color, is), roughness: float(1), specular: float(1).sub(is).mul(0.5), bump: normalize(mix(normalView, c.bump, is)) }, {
       // Screen light skips see-through paint: thin blades would turn black.
       transparent: true, forceSinglePass: true,

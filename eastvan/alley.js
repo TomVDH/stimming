@@ -69,6 +69,21 @@ export function joinFaces(data, parts) {
   return g;
 }
 
+/** Turns each leaf's normal to the sky by its paint's up, so a lawn takes one even light. */
+function turnUp(g, materials) {
+  const n = g.attributes.normal, mat = g.attributes.mat, v = new THREE.Vector3(), sky = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n.count; i++) {
+    const { up = 0 } = materials[mat.getX(i)];
+    if (!up) continue;
+    v.fromBufferAttribute(n, i);
+    // Both sides of a blade turn the same way.
+    if (v.y < 0) v.negate();
+    v.lerp(sky, up).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+
 /** Joins the smooth land parts. Shared corners give smooth normals. */
 function joinLand(data, parts) {
   const all = parts.map(p => ({ pos: data.take(Float32Array, p.pos), index: data.take(Uint32Array, p.index), sea: data.take(Uint8Array, p.sea) }));
@@ -153,7 +168,7 @@ export async function makeAlley(renderer, url, { surfaces } = {}) {
   at.rotation.order = 'YXZ';
   for (const p of head.plants) {
     const spots = unpack(data, p.spots), n = spots.length / 5;
-    const mesh = new THREE.InstancedMesh(joinFaces(data, [p]), paints.leaf, n);
+    const mesh = new THREE.InstancedMesh(turnUp(joinFaces(data, [p]), head.materials), paints.leaf, n);
     for (let i = 0; i < n; i++) {
       const [x, y, z, turn, size] = spots.subarray(i * 5, i * 5 + 5);
       at.position.set(x, y, z); at.rotation.y = turn; at.scale.setScalar(size); at.updateMatrix();

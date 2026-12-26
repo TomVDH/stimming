@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T07:54:21Z
+updated_at: 2026-12-26T11:58:15Z
 parent: stimming-fyt4
 ---
 
@@ -55,3 +55,13 @@ Tom: "Soft shade first". Then: "Something about the scene feels a bit busy still
 - `eastvan/blender/out/east-van-alley-look.blend` (local) is the copy open for Tom: no sun, plain colours, plants sorted by kind.
 
 - [ ] Tom names what makes the scene busy; `build.py` takes the change
+
+## Calm grass and a walk on Street View, 2026-12-26
+
+Tom: "proeed -- keep petals for now". Then: "can you step thru an alley on google street view and record surroundings", "we re looking for a rESIDENTIAL alley", "with garages, old vehciles, random bushes and shrubs, random shit in the ally -- junk, funny things, weird things".
+- The petals stay. The grass is calmer: tufts are close in colour, dark blades are lighter, and the normals lean to the sky (`leaf(..., shade, up)` in `build.py`). Shapes and counts are the same.
+- `up` at 0.8 made the lawn too dark in the low sun, and yellow dandelions stood out. 0.6 keeps the warm light.
+- Notes from five lanes: `docs/research/east-van-alleys/what-stands-in-a-lane.md`. No Google pictures are kept.
+- Found: a real lane is a row of small garages on pale, cracked asphalt under many cables. Ours has a lawn, black wet asphalt and no cables.
+
+- [ ] Tom picks what the scene takes from the notes, one change at a time

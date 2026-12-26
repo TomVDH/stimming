@@ -14,6 +14,7 @@ Area: Main Street to Boundary Road, the inlet to the river.
 | `spots.gpx` | The 24 best views of downtown, for a phone map. Each has its bearing and its sunset dates |
 | `calendar.html` | 2027, one row for each Saturday: alleys that line up with the low sun, with times |
 | `calendar.ics` | The same times for a phone or desktop calendar |
+| `what-stands-in-a-lane.md` | Notes from Street View: garages, houses, plants, vehicles and junk in five residential lanes |
 | `eastvan/spike-vista.html` | The same 24 on a map, with what each one sees |
 | `eastvan/spike-map.html` | The region from above, with the peaks |
 
@@ -42,7 +43,7 @@ Dates assume a sun 1.5° over a flat horizon. They can be wrong by two or three 
 - No trees, wires, parked cars or fences are in the data.
 - Many low buildings use a default height, so a clear view can be blocked.
 - Heights come from a 30 m grid. The grade of a short alley is rough.
-- The data does not say what an alley looks like, how it is lit, or if it is private.
+- The data does not say what an alley looks like, how it is lit, or if it is private. `what-stands-in-a-lane.md` describes five.
 
 ## Make it again
 
