@@ -157,7 +157,7 @@ Tom: "there's weirdness on the roof -- topo flow seems strange here as well" (tw
 - [x] The lining has its own material with a little glow, since it faces away from the sky and showed black. The visors share it
 - [ ] Inside: the middle pillar has no lining (it belongs to the door frames), and the front pillar's lining is as narrow as its outer strip, about 30 mm, where the real trim is about 80 mm
 
-Checks: all levels have 0 open edges and 0 over-full edges. Test page: 440,986, 162,364 and 70,846 triangles; no console errors at full and phone level; the working copy of the car code passes the type check. Not checked: a real phone, and the far level by eye.
+Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,234, 165,196 and 70,878 triangles; no console errors at full and phone level; the working copy of the car code passes the type check. Not checked: a real phone, and the far level by eye.
 
 ### The model in the repo (2026-12-26)
 
@@ -168,5 +168,11 @@ Tom, on the one-mesh roof and pillars: "finally -- commit this model for sure".
 - [x] At that corner 12 bright faces of the first model showed as a shard. They are out
 - [x] Tom: "lets clean up interior a bit more pls". Done in this pass: two solid cheeks join the middle panel to the tunnel, in place of two thin posts; a flat, pale trim covers the pillar between the doors, with the belt on it; the rear headrests are plain pads; the speaker cover has the door's colour; the seat rails end under the seat
 - [x] Tom, 2026-12-26: "clean interior dashboard". The pocket for the dials is dark inside and has upright walls and a level sill; the middle panel and its black part have smooth outlines in place of straight cuts; the vent slats are a lighter grey, so they show; the glove box has one fine, unbroken gap in place of four loose strokes; the vent beside the driver's door stands clear of the hood; two stray strokes left of the steering column are out; the lining at the foot of the front pillar no longer ends in a ragged edge. Laid over the interior photo again: the same agreement as before
-- [ ] Tom's look at the corner, the cabin and the dashboard. Then the Blender file in `tools/compact-sedan/` gets this state
+- [x] Tom, 2026-12-26: "the EL ahs a tiny horizontal brake light strip in the center where the boomboxes are by the window". A pale housing 204 mm wide stands on the rear shelf with its top at the glass; a red strip 176 mm wide and 20 mm tall shows through the clear glass over the black band. It burns only while the car brakes. Least room under the glass: 3.3 mm.
+- [x] Tom, 2026-12-26: "lets pbr and refine the leather seats some more". The seats are one leather coat with its own material: a tiling normal map and a roughness and shade map (0.2 m tile, 512 px, drawn by `hide.mjs`: fine pebble grain, soft swells, 10 short creases). Each panel has its own turn of the grain. Seams are cut into the mesh and shaded; the front seat has a flat middle panel with bolsters, as in the reference photo. The far level keeps plain seats.
+- [x] Tom, 2026-12-26: "when the lights are on and the top glows -- the bottom white strips darken -- shader error". The pale strips keep their brightness beside a lit lamp. "the middle inner portio of the taillight laos has stop lamps": the inner lamps on the trunk lid light up as stop lamps, each with a bulb.
+- [ ] Tom's look at the corner, the cabin, the dashboard, the seats, the third brake light and the tail lamp fix. Then the Blender file in `tools/compact-sedan/` gets this state
+- [ ] Tom, 2026-12-26: "lets also work on how the taillights are shade and how they work", and "the taillights glow". Next, alone.
+- [ ] Tom, 2026-12-26: "lets clean up the dahsboard and stearing wheel". After the tail lamps, alone.
+- [ ] Tom, 2026-12-26: "LOD mesh clean up needs to happen tho". Panel triangles now: 432,812, 145,774 and 51,456. The headlamp reflector is the largest part at the two lower levels (9,520 and 2,880).
 - [ ] Seen and left: a faint crease in the paint beside the new corner, at close range; the dark fold of the rubber in the small window's corner, 5 mm
