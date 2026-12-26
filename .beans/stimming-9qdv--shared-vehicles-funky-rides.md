@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-26T22:34:10Z
+updated_at: 2026-12-26T22:45:49Z
 parent: stimming-9y5h
 ---
 
@@ -240,3 +240,10 @@ Tom: "clean up the curve" (the chrome corner at the lower rear of the small side
 - [x] The panel edge at that corner is sharp (panels.py, after lining). Smooth shading across the edge wall gave a bright streak beside the strip.
 - [x] Checked at level 0 first, then levels 1 and 2. 0 open edges, no console errors. 452,338 / 165,664 / 71,118 triangles.
 - [x] Hand-over package for another model: a note, 39 own photos, 38 marked screenshots, a numbered contact sheet, links, level views, builders, the Blender file, the viewer code. It stays in the notes folder, outside the repository. Local paths and photo metadata are taken out.
+
+## 2026-12-26, 15:45: model committed
+
+Tom: "Let's commit all here."
+
+- [x] tools/compact-sedan/ holds the current Blender file and builders (commit 976466bac), with a new views step.
+- [ ] The module code (car.ts, meshwork.ts, sizes.ts, the compact*.ts files) is not in shared/vehicles/. The working copy is behind main in sizes.ts and car.ts, and the toys would need the mesh data too. It is the first step of stimming-dn97.
