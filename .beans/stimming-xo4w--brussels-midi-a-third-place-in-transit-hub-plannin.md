@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T11:48:31Z
+updated_at: 2026-12-26T11:50:19Z
 parent: stimming-1j4f
 ---
 
@@ -201,7 +201,7 @@ One at a time, in this order.
 
 - [x] Which block? A: Tom, 2026-12-26: "Yes, the north end"
 - [x] Which home view? Tom, 2026-12-26: "Over avenue Fonsny"
-- [ ] A normal year, or today with the tunnel works? Recommended: a normal year, with trams 51, 81 and 82 at street level
+- [x] A normal year, or today with the tunnel works? Tom, 2026-12-26: "A normal year". Trams 51, 81 and 82 stop at street level
 - [ ] The metro levels: now, later or never? Recommended: later, as a stage of its own
 - [ ] Which trains? Recommended: Belgian trains in today's colours, and high-speed trains on the west side
 - [ ] The tower: full height, or cut low? Recommended: full height, and it sinks when it is in the way
