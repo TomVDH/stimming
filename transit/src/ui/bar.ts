@@ -29,8 +29,8 @@ import { HOURS } from '../busy.ts';
 import { chosen } from '../hour.ts';
 import { DAY, HOUR } from '../time.ts';
 import type { Hour } from '../busy.ts';
-import { chosenSky, SKIES, WEATHER } from '../weather.ts';
-import type { Sky } from '../weather.ts';
+import { skyRow } from '../skies.ts';
+import { FIRST_SKY, WEATHER } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../../shared/wetground-fx.js';
 import { placeRow } from '../place.ts';
@@ -53,9 +53,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
       options: [['day', 'Slow day'], ['dawn', 'Dawn'], ['rush', 'Morning rush'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { if (v === 'day') DAY.run(); else DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
-    { id: 'sky', label: 'Weather', type: 'choice' as const, display: 'stepper' as const, value: chosenSky(), persist: true,
-      options: [['dry', 'Dry'], ['light', 'Light rain'], ['rain', 'Rain'], ['storm', 'Heavy rain']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { WEATHER.turnTo(SKIES[v as Sky]); if (v !== 'dry') PUDDLE.ready(draw); tv.touch(); wake(); } },
+    skyRow({ first: FIRST_SKY, weather: WEATHER, puddle: PUDDLE, draw, wake() { tv.touch(); wake(); } }),
     FILM.row(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,
       onToggle: (on: boolean) => { LIGHTS.setFull(on); draw(); } },

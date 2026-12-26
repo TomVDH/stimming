@@ -40,6 +40,8 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
   const blocks: Block[] = [];
   // The solid parts as meshes, for the rays: the thin ones, then the big boxes.
   const solid: { solid?: Mesh; big?: Mesh } = {};
+  // Every welded mesh but the wires, for the picture from above.
+  const meshes: Mesh[] = [];
   /** Sends the parts that build() adds to one kind. */
   function into(k: Kind, build: () => void) {
     kind = k;
@@ -153,12 +155,13 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
       m.castShadow = k === 'solid';
       if (k === 'big') { big = m; mapBig(mapped); }
       if (k === 'big' || k === 'solid') solid[k] = m;
+      if (k !== 'wire') meshes.push(m);
       if (depth) m.customDepthMaterial = depth;
       m.receiveShadow = true;
       parts[k].length = 0;
       scene.add(m);
     }
   }
-  return { tones, blocks, solid, into, add, known, box, slab, plate, prism, escalator, piece, mapBig, weld };
+  return { tones, blocks, solid, meshes, into, add, known, box, slab, plate, prism, escalator, piece, mapBig, weld };
 }
 export type Parts = ReturnType<typeof makeParts>;

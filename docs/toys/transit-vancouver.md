@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, and a freight train runs through the trench. The weather, the dusk and the mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, and it can rain. The dusk and the mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -36,7 +36,7 @@ Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add 
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Place (Classic, Vancouver), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Settings | Place (Classic, Vancouver), Weather (Dry, Light rain, Rain, Heavy rain), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Traffic sim, Slow TV |
 <!-- /gen:bar -->
 
@@ -67,7 +67,7 @@ A block with depth and a camera that turns round it is a Scene.
 |---|---|
 | `shared/diorama/` | Parts, cutaway, surfaces, light, rays, camera, day, loop, people. Guide: `docs/guides/diorama.md` |
 | `shared/stim.js` | `initPage` |
-| `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
+| `shared/conditions.js`, `daytime-fx.js`, `weather-fx.js`, `wetground-fx.js` | The weather state, the hour, the wet ground |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
 | `shared/vehicles/index.js`, `sizes.js`, `springs.js`, `vehicles-fx.js` | The cars, the North American buses (`coach`) and the driverless metro (`metro`), traced reflections, springs, Dev rows |
 | `shared/trafficsim.js` | Paths, lights, drivers, Dev rows |
@@ -85,7 +85,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains, cars, buses and people, no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains, cars, buses and people, and no lamps.
 The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
 
 ## Trains
@@ -147,6 +147,14 @@ The 98 street trees stand where the city's tree list has them, with its height a
 The rest is a guess from photographs: about 45 trees and low shrubs on the south bank, thick bushes on the steep north side, and weeds on the trench's floor.
 It is summer. The leaves do not move.
 
+## Rain
+
+Tom, 2026-12-26: "Good, add the rain". The choices are those of the Classic place, and the place opens dry.
+The rain falls on the streets, the roofs and into the trench, with a wind from the south-east; the wind's direction is a guess. It stays dry under each roof, both bridges and the guideway: the kit draws the block once from above, and the wet ground and the drops read that picture.
+The streets here climb 2 m in 100 m, so the puddles' mirror lies in that slope. The trench gets wet and mirrors only the sky.
+The sky in the puddles is weaker than the kit's own (`puddlemirror`, `sky` 0.3), or the pavement far off turns white.
+The traffic and the people do as in dry weather. Nobody has an umbrella.
+
 ## Sound
 
 None.
@@ -160,7 +168,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains, the cars, the buses and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms. With the cars, one forced frame takes about 12 ms at 834 by 846 points; not measured in a free run. With the buses, 20 forced frames took about 6.5 ms each at 1022 by 1369 pixels in the home view; the two numbers do not compare. With the people, about 9 ms, home view and corner. The people's step takes 0.3 ms |
+| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms. With the cars, one forced frame takes about 12 ms at 834 by 846 points; not measured in a free run. With the buses, 20 forced frames took about 6.5 ms each at 1022 by 1369 pixels in the home view; the two numbers do not compare. With the people, about 9 ms, home view and corner. The people's step takes 0.3 ms. The rain adds about 2 ms to a forced frame of 28 ms at 1300 by 800 points |
 
 ## State and storage
 

@@ -12,6 +12,7 @@ import { makeFreight, most, onLine as onRails, place as freightPlace, rail as fr
 import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
 import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
+import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
@@ -331,4 +332,16 @@ test('the trees stand off the road, the tracks and the buildings, and nothing gr
     assert.ok(tracks.every(t => nearest(t, [x, z]).d > 1.4), `${x}, ${z}`);
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6);
   }
+});
+
+test('each place opens in its own saved weather, and dry without one', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = { 'stimming.broadway.sky': 'storm', 'stimming.other.sky': 'snow' };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept[k] ?? null } });
+  try {
+    assert.equal(savedSky('broadway'), 'storm');
+    assert.equal(savedSky('transit'), 'dry');
+    assert.equal(savedSky('other'), 'dry');
+  } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; }
+  assert.equal(SKIES.dry, 0);
+  assert.ok(SKIES.light < SKIES.rain && SKIES.rain < SKIES.storm);
 });

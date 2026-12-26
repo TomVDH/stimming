@@ -2,13 +2,17 @@
 import { Color } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { CUTAWAY_FX } from '../../../../shared/diorama/cut-fx.js';
+import { makeCover } from '../../../../shared/diorama/cover.js';
 import { makeCut } from '../../../../shared/diorama/cut.js';
 import { makeParts, TONES } from '../../../../shared/diorama/parts.js';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import { makePuddle } from '../../../../shared/diorama/puddle.js';
+import { PUDDLEMIRROR_FX } from '../../../../shared/diorama/puddle-fx.js';
 import { SKIN_FX } from '../../../../shared/diorama/skin-fx.js';
 import { makeSkin, roofGlsl } from '../../../../shared/diorama/skin.js';
+import { WETGROUND_FX } from '../../../../shared/wetground-fx.js';
 import { BASE, BLOCK, MORE } from '../dims.ts';
+import { PLANE } from '../map.ts';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';
 
@@ -20,9 +24,11 @@ const COLOURS: Partial<Record<Tone, number>> = {
 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 
-/** The puddles' mirror. It rests while the place is dry. */
-export const PUDDLE = makePuddle({ renderer, scene, camera, fill });
-/** No roof is too thin for the rain yet. Nothing over this height keeps it off. */
+/** The puddles' mirror. It lies in the plane of the streets. The Dev sheet (?dev) edits PUDDLE.values and PUDDLE.picture. */
+export const PUDDLE = makePuddle({ renderer, scene, camera, fill, street: PLANE, values: fxValues(WETGROUND_FX, TOY), picture: fxValues(PUDDLEMIRROR_FX, TOY) });
+/** The block from above. It tells the rain what lies under a roof. */
+export const COVER = makeCover({ renderer, lo: [BLOCK.x0 - MORE, BASE - 1, BLOCK.back - MORE], hi: [BLOCK.x1 + MORE, 40, BLOCK.front + MORE] });
+/** Without the picture from above, nothing over this height would keep the rain off. */
 export const ROOFS = roofGlsl([], 0), RAIN_TOP = 24;
 /** The cutaway. The strip behind the trench sinks when it faces the camera. The Dev sheet (?dev) edits CUT.values. */
 export const CUT = makeCut({
@@ -32,6 +38,6 @@ export const CUT = makeCut({
   storeys: [{ foot: BASE, top: 40 }], earth: [40, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),
 });
 /** The surfaces. The pavements have slabs of 1.2 m, and the platforms tiles of 0.8 m. The Dev sheet (?dev) edits SKIN.values. */
-export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, paving: { wide: 'abs(p.y) < 5.0', hall: 'true', smooth: 'false' }, values: fxValues(SKIN_FX, TOY) });
+export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, cover: COVER, paving: { wide: 'abs(p.y) < 5.0', hall: 'true', smooth: 'false' }, values: fxValues(SKIN_FX, TOY) });
 /** The block's parts. Each part goes to these, and weld() makes the meshes. */
 export const PARTS = makeParts({ scene, front: BLOCK.front + MORE, tones: TONE, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });

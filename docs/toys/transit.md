@@ -169,7 +169,7 @@ Local copies of shared code: none.
 | `src/crowd.ts` | 71 | The hub's stops and gates, for the shared diorama crowd (pure) |
 | `src/scene/people.ts` | 38 | The hub's people on the shared diorama cards: the crowd, riders and cyclists |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
-| `src/weather.ts` | 13 | The weather choice, for the shared diorama weather |
+| `src/weather.ts`, `src/skies.ts` | 9, 18 | The hub's weather on the shared diorama kit; the choices and their row, for both places |
 | `src/scene/roofs.ts` | 11 | The bus shelters' roofs, for the rain and the wet ground |
 | `src/scene/wet.ts` | 18 | The wet street's mirror and the rain, made with the shared diorama kit |
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |

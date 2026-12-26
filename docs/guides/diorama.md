@@ -42,9 +42,10 @@ export const VIEW = makeView({ renderer, stage, camera, cam: CAM, floors: FLOORS
 ## 2. The block
 
 ```ts
-export const PUDDLE = makePuddle({ renderer, scene, camera, fill, values: fxValues(WETGROUND_FX, TOY) });
+export const PUDDLE = makePuddle({ renderer, scene, camera, fill, street: [0, 0, 0], values: fxValues(WETGROUND_FX, TOY) });
+export const COVER = makeCover({ renderer, lo, hi });
 export const CUT = makeCut({ dark, x0, x1, back, front, ways, high, highFront, storeys, earth });
-export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: roofGlsl([], 0), top: 11, paving });
+export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: roofGlsl([], 0), top: 11, cover: COVER, paving });
 export const BLOCK = makeParts({ scene, front, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
 
 BLOCK.box('road', x0, x1, -1.2, 0, z0, z1);
@@ -54,6 +55,8 @@ BLOCK.weld();
 
 - `into()` sends parts to a kind. A `left`, `right`, `front` or `back` wall opens when it faces the camera. A `wire` casts no shadow.
 - A solid box of 25 cm or more goes into the distance field by itself. Then it casts the long shadows and shades the rooms.
+- `street` is the street's height at the origin and its climb a metre in `x` and in `z`. The puddles' mirror lies in that plane.
+- `makeCover()` (`cover.ts`) draws the block once from above. Give it to `makeSkin`, `makeRain` and `makeLight`: then every roof keeps the rain off, however thin, and a deep trench gets wet too. Without it the rain walks through the distance field, and `roofGlsl()` names the thin roofs.
 - Vehicles take `CUT.dress`, so that they fade past the block too.
 
 ## 3. The light
@@ -103,5 +106,5 @@ That file is also the shortest whole diorama to copy the wiring from.
 
 - WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
 - The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `transit/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
-- One street level: puddles and mirrors lie at height 0. A second wet level needs a second mirror.
+- One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. A second mirror level needs a second view.
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

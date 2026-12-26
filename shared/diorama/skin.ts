@@ -6,6 +6,7 @@ import type { MeshStandardMaterial, WebGLRenderer } from 'three';
 import { makeSurfacesGL } from '../surfaces-gl.js';
 import { WATER } from '../water.js';
 import { WET_GROUND } from '../wetground.js';
+import type { Cover } from './cover.js';
 import { TONES } from './parts.js';
 import { LEVEL } from './puddle.js';
 import { SKIN_FX } from './skin-fx.js';
@@ -45,8 +46,8 @@ bool roofed(vec3 p) {
  * All other floors have tiles of 30 cm. */
 export interface Paving { wide: string; hall: string; smooth: string }
 /** What the surfaces need from the host. wet holds the uniforms of puddle.ts, and roofs is roofGlsl().
- * top is the height over which nothing keeps the rain off. */
-export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
+ * top is the height over which nothing keeps the rain off. With a cover from cover.ts, that tells what lies under a roof. */
+export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; cover?: Cover; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
 /** GLSL: skin() turns a tone's colour into a surface. Each branch reads a flat value, so the tiles keep their mips. */
 const GLSL = (tiles: string, paving: Paving, at: (tone: string) => string) => /* glsl */`
 ${tiles}
@@ -158,15 +159,16 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
 `;
 
 // The rain on a level part under the open sky. It gives how wet the part is, and how much the street mirrors.
-const RAIN = (roofs: string, top: number) => /* glsl */`
+const RAIN = (roofs: string, top: number, cover?: Cover) => /* glsl */`
 ${WATER}
 ${WET_GROUND}
-${roofs}
+${cover?.glsl ?? roofs}
 uniform vec4 uWet, uWetK;
-uniform vec3 uWetMore;
+uniform vec3 uWetMore, uLevel;
 uniform sampler2D uMirror2;
 uniform mat4 uMirrorAt;
-// How far a point lies under the open sky: the big parts over it keep it dry.
+float streetAt(vec2 q) { return uLevel.x + dot(uLevel.yz, q); }
+${cover ? 'float openSky(vec3 p) { return covered(p) ? 0.0 : 1.0; }' : `// How far a point lies under the open sky: the big parts over it keep it dry.
 float openSky(vec3 p) {
   float t = 0.7;
   if (p.y < -0.6 || roofed(p)) return 0.0;
@@ -176,7 +178,7 @@ float openSky(vec3 p) {
     t += max(h, 0.4);
   }
   return 1.0;
-}
+}`}
 // x is how wet, y the puddle, z the mirror's share.
 vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   // The wind takes the drops in under a roof's edge a little, by patches.
@@ -184,7 +186,7 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   float wet = uWet.x * smoothstep(0.3, 0.9, n.y);
   if (wet > 0.0) wet *= openSky(q);
   if (wet <= 0.0) return vec3(0.0);
-  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), street = p.y < 0.6;
+  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), street = abs(p.y - streetAt(p.xz)) < 0.6;
   float pool = green ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
   wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, green ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
   float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
@@ -198,9 +200,9 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 `;
 
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
-export function makeSkin({ renderer, paving, roofs, top, wet, values = { ...SKIN_FX.defaults } }: SkinPlace) {
+export function makeSkin({ renderer, paving, roofs, top, wet, cover, values = { ...SKIN_FX.defaults } }: SkinPlace) {
   const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
-  const glsl = GLSL(S.glsl, paving, at), rain = RAIN(roofs, top).replace('GRASS', at('grass')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
+  const glsl = GLSL(S.glsl, paving, at), rain = RAIN(roofs, top, cover).replace('GRASS', at('grass')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
   const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 } };
   /** Takes the knobs again. */
   const tune = () => { for (const k of ['detail', 'relief', 'shine'] as const) knobs[k].value = values[k]; };
@@ -211,7 +213,7 @@ export function makeSkin({ renderer, paving, roofs, top, wet, values = { ...SKIN
     m.envMap = env;
     m.onBeforeCompile = (s, r) => {
       was.call(m, s, r);
-      Object.assign(s.uniforms, S.u, { uDetail: knobs.detail, uRelief: knobs.relief, uMirror: knobs.shine }, wet);
+      Object.assign(s.uniforms, S.u, { uDetail: knobs.detail, uRelief: knobs.relief, uMirror: knobs.shine }, wet, cover?.uniforms);
       s.vertexShader = 'attribute float aTone;\nflat varying float vTone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = aTone;');
       s.fragmentShader = s.fragmentShader
         .replace('void main() {', `${glsl}\n${rain}\nvoid main() {`)
@@ -229,7 +231,7 @@ normal = normalize((viewMatrix * vec4(own.normal, 0.0)).xyz);`)
 radiance *= uMirror * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
 iblIrradiance = vec3(0.0);
 if (ownWet.z > 0.0) {
-  vec4 ownAt = uMirrorAt * vec4(vP.x, ${LEVEL.toFixed(2)}, vP.z, 1.0);
+  vec4 ownAt = uMirrorAt * vec4(vP.x, streetAt(vP.xz) + ${LEVEL.toFixed(2)}, vP.z, 1.0);
   radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w, uWetMore.z), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
 }`);
     };

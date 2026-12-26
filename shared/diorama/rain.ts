@@ -3,17 +3,18 @@
 import { AdditiveBlending, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { PRECIPFIELD, pfMotion, pfRain } from '../precipfield.js';
+import type { Cover } from './cover.js';
 import { BLOCKRAIN_FX } from './rain-fx.js';
 
 /** What the rain needs from the host. look is the point in view. lo and size are the room of the drops in metres.
- * roofs is roofGlsl() of skin.ts, and top the height over which nothing keeps the rain off.
+ * roofs is roofGlsl() of skin.ts, and top the height over which nothing keeps the rain off. With a cover from cover.ts, that takes the place of both.
  * far and near are the most drops: over the block, and round the point in view. values holds the knobs of BLOCKRAIN_FX. */
-export interface RainPlace { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; fill: HemisphereLight; look: Vector3; lo: Vector3; size: Vector3; roofs: string; top: number; far?: number; near?: number; values?: Record<string, number> }
+export interface RainPlace { renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; fill: HemisphereLight; look: Vector3; lo: Vector3; size: Vector3; roofs: string; top: number; cover?: Cover; far?: number; near?: number; values?: Record<string, number> }
 // The room of the near drops, in metres.
 const ROOM = 26;
 const v3 = (v: Vector3) => `vec3(${v.toArray().map(x => x.toFixed(2)).join(', ')})`;
 /** Makes the rain. Nothing falls before build(). */
-export function makeRain({ renderer, scene, camera, fill, look, lo, size, roofs, top, far: FAR = 26000, near: NEAR = 9000, values = { ...BLOCKRAIN_FX.defaults } }: RainPlace) {
+export function makeRain({ renderer, scene, camera, fill, look, lo, size, roofs, top, cover, far: FAR = 26000, near: NEAR = 9000, values = { ...BLOCKRAIN_FX.defaults } }: RainPlace) {
   const own = { uLoN: { value: new Vector3() }, uVel: { value: new Vector3() }, uDrift: { value: new Vector2() }, uFall: { value: 0 }, uKind: { value: new Vector4() }, uSky: { value: new Vector3() }, uGain: { value: new Vector2() }, uFrame: { value: new Vector2() }, uLampGain: { value: 0 } };
   let drops: Mesh<InstancedBufferGeometry, ShaderMaterial> | null = null;
   /** Makes the drops. light is the GLSL that has field() and lampAt(), and uniforms its own. */
@@ -23,11 +24,11 @@ export function makeRain({ renderer, scene, camera, fill, look, lo, size, roofs,
     geo.setAttribute('position', quad.attributes.position);
     geo.instanceCount = 0;
     drops = new Mesh(geo, new ShaderMaterial({
-      uniforms: { ...uniforms, ...own }, transparent: true, blending: AdditiveBlending, depthWrite: false,
+      uniforms: { ...uniforms, ...own, ...cover?.uniforms }, transparent: true, blending: AdditiveBlending, depthWrite: false,
       vertexShader: /* glsl */`
 ${PRECIPFIELD}
 ${light}
-${roofs}
+${cover?.glsl ?? roofs}
 uniform vec3 uLoN, uVel, uSky;
 uniform vec2 uDrift, uGain, uFrame;
 uniform float uFall, uLampGain;
@@ -46,13 +47,13 @@ void main() {
   float spd = 0.85 + 0.3 * pfH1(id * 0.731 + 5.3);
   vec3 p = pfPlace(r, near ? uLoN : ${v3(lo)}, size, uDrift * spd, uFall * spd, vec3(0.0)), vel = vec3(uVel.x, -uKind.x, uVel.z) * spd;
   // A roof over the drop keeps it out.
-  if (roofed(p)) return;
+  ${cover ? 'if (covered(p)) return;' : `if (roofed(p)) return;
   float t = 0.0;
   for (int i = 0; i < 9 && p.y + t < ${top.toFixed(1)}; i++) {
     float h = field(p + vec3(0.0, t, 0.0));
     if (h < 0.05) return;
     t += max(h, 0.4);
-  }
+  }`}
   mat4 pv = projectionMatrix * viewMatrix;
   vec4 c1 = pv * vec4(p, 1.0), c0 = pv * vec4(p - vel * uKind.w, 1.0);
   if (c1.w < 0.6 || c0.w < 0.6) return;

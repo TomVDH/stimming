@@ -16,6 +16,7 @@ import { placeTrains, runTrains } from './scene/trains.ts';
 import { SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
 import { VIEW } from './view.ts';
+import { savedSky, SKIES } from '../skies.ts';
 
 /** The hours to pick from. There is no night yet: no lamp stands. */
 export const HOURS = { noon: 12.5, afternoon: 16.13, golden: 17.6, dusk: 19 } as const;
@@ -24,8 +25,9 @@ let first: Hour = 'afternoon';
 try { const v = localStorage.getItem(`stimming.${TOY}.hour`); if (v && v in HOURS) first = v as Hour; } catch { /* storage is off */ }
 export const chosen = () => first;
 export const HOUR = fxValues(DAYTIME_FX, TOY);
-/** The weather: dry and still for now. */
-const WEATHER = makeWeather({ conditions: makeConditions({ storm: 0 }), uWet: PUDDLE.uniforms.uWet });
+export const FIRST_SKY = savedSky(TOY);
+/** The weather. The rain here comes with a wind from the south-east, along the trench. */
+export const WEATHER = makeWeather({ conditions: makeConditions({ storm: SKIES[FIRST_SKY], direction: { x: -0.94, z: 0.34 } }), uWet: PUDDLE.uniforms.uWet });
 export const DAY = makeDay({
   renderer, world: WORLD, lit: LIT, gi: GI, lights: LIGHTS, rays: RAYS, cut: CUT, weather: WEATHER,
   hour: HOURS[first], tau: HOUR.tau, runs: false, front: { hour: HOURS.afternoon, way: SUN }, pace: () => 0, streets: () => {},

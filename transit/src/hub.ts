@@ -7,7 +7,8 @@ import { LOOP } from './loop.ts';
 import { STAGE } from './setup.ts';
 import { DAY } from './time.ts';
 import { VIEW } from './view.ts';
-import { chosenSky, SKIES, WEATHER } from './weather.ts';
+import { SKIES } from './skies.ts';
+import { FIRST_SKY, WEATHER } from './weather.ts';
 import './scene/build.ts';
 import './scene/bikes.ts';
 import { GRADE } from './scene/grade.ts';
@@ -17,6 +18,6 @@ import { WORLD } from './scene/world.ts';
 
 boot({
   stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE,
-  begin() { WEATHER.set(SKIES[chosenSky()]); DAY.set(opensAt()); },
-  wet: () => chosenSky() !== 'dry',
+  begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(opensAt()); },
+  wet: () => FIRST_SKY !== 'dry',
 });
