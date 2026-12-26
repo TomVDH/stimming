@@ -53,6 +53,36 @@ def straight(l, long):
     a = l[k]; go = (l[k] - l[k - 8]).normalized() * long; b = l[-1]; end = b - a; out = l[:k]
     for i in range(41): t = i / 40; out.append(a * (2 * t ** 3 - 3 * t * t + 1) + go * (t ** 3 - 2 * t * t + t) + b * (3 * t * t - 2 * t ** 3) + end * (t ** 3 - t * t))
     return out
+ease_ = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
+# The rear end of the line over the doors: it comes down upright, turns in a tight corner and runs along the belt to the door's rear seam.
+def rear_corner(l, r=.030):
+    side_ = lambda x, z: (lambda h: h if h is not None else SKIN.find_nearest(Vector((x, -.75, z)))[0])(SKIN.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0)))[0])
+    E = l[0]; k = next(i for i, p in enumerate(l) if p.z > 1.022); xr = min(p.x for p in l[:k + 1]); top = l[k]; z0 = E.z + r; n = max(2, round((top.z - z0) / .006))
+    P = [(E.x + (xr + r - E.x) * i / 6, E.z) for i in range(1, 7)] + [(xr + r + r * math.cos(a), z0 + r * math.sin(a)) for a in (math.radians(270 - 9 * i) for i in range(1, 11))] + [(xr + (top.x - xr) * ease_(i / n, .55, 1), z0 + (top.z - z0) * i / n) for i in range(1, n)]
+    return [E.copy()] + [side_(x, z) for x, z in P] + l[k:]
+# The belt under the rear windows runs straight, parallel to the glass. The traced line sags at its rear end.
+BELT_RISE = .0296
+def straight_belt(soft=.08):
+    on = lambda x, z: (lambda h: h if h is not None else SKIN.find_nearest(Vector((x, -.75, z)))[0])(SKIN.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0)))[0])
+    b = ARC['beltRear']; a = b[0].copy(); end = b[-1].copy(); ARC['beltRear'] = [a] + [on(p.x, a.z + BELT_RISE * (a.x - p.x)) for p in b[1:]]; tip = ARC['beltRear'][-1]; up = tip.z - end.z
+    # The door's rear seam and the line over the doors end at the belt, so their ends rise with it.
+    ARC['doorRear'] = [tip.copy()] + [on(p.x, p.z + up * ease_(p.z, end.z - soft, end.z)) if p.z > end.z - soft else p for p in ARC['doorRear'][1:]]; ARC['drip'][0] = tip.copy(); return up
+print('  belt end rises by, mm:', round(straight_belt() * 1000, 1))
+ARC['drip'] = rear_corner(ARC['drip'])
+# The rear edge of the small window runs beside that line: as far inside it as the lower edge is, and further toward its tip.
+def quarter(l, drip):
+    n = len(l); mid = sum(l, Vector()) / n; tip = min(range(n), key=lambda i: (l[i] - X((-1.152, 1.139, .68))).length_squared); low = min(range(n), key=lambda i: (l[i] - X((-1.217, .956, .77))).length_squared)
+    way = (tip - low) % n; step = 1 if way <= n - way else -1; old = min(way, n - way) + 1; rest = [l[(low + step * i) % n] for i in range(old, n)]
+    a = next(i for i, p in enumerate(drip) if p.x < -1.226); b = min(range(len(drip)), key=lambda i: (drip[i] - l[tip]).length_squared); D = drip[a:b + 1]; new = []; turn = False; far = Vector((l[tip].x - D[-1].x, 0, l[tip].z - D[-1].z)).length; near_ = l[low].z - D[0].z
+    for i, p in enumerate(D):
+        t = D[min(len(D) - 1, i + 1)] - D[max(0, i - 1)]; t.y = 0; t.normalize(); nrm = Vector((-t.z, 0, t.x)); c = mid - p; c.y = 0; nrm = nrm if nrm.dot(c) > 0 else -nrm
+        # In the turn of the strip the window has one plain corner.
+        if abs(t.x) > .25 and abs(t.z) > .25 and p.z < D[0].z + .045:
+            if not turn: q = Vector((min(v.x for v in D) + near_, 0, D[0].z + near_)); h = SKIN.ray_cast(Vector((q.x, -2, q.z)), Vector((0, 1, 0)))[0]; new.append(h if h is not None else SKIN.find_nearest(q)[0]); turn = True
+            continue
+        q = p + nrm * (near_ + (far - near_) * ease_(i / (len(D) - 1), .3, 1)); h = SKIN.ray_cast(Vector((q.x, -2, q.z)), Vector((0, 1, 0)))[0]; new.append(h if h is not None else SKIN.find_nearest(q)[0])
+    new[-1] = l[tip].copy(); return new + rest
+PANE[2] = quarter(PANE[2], ARC['drip'])
 # The line over the doors runs straight to its tip. RAIL is the free line, and drip lies on the skin.
 RAIL = straight(ARC['drip'], .40); ARC['drip'] = RAIL[:-41] + [SKIN.find_nearest(p)[0] for p in RAIL[-41:-1]] + [RAIL[-1]]
 # The painted pillar beside the windscreen keeps one width: 28 mm under the roof, and it opens evenly to 36 mm at its foot.
@@ -126,6 +156,22 @@ for p in ARC['bay']:
 for _ in range(9): bay_ = [bay_[i] if bay_[i].y > -.2 else (bay_[i - 1] + 2 * bay_[i] + bay_[(i + 1) % len(bay_)]) / 4 for i in range(len(bay_))]
 # The old skin ends at the old edge, so the moved points stay where they are.
 ARC['bay'] = bay_
+# The plate recess has straight upper and lower edges and tight corners.
+def square_bay(b, low=.695, rt=.006, rb=.010):
+    top = b[0].z; far = sorted((q for q in b if q.y < -.2), key=lambda q: -q.z); S = lambda q: -q.y; V = lambda x, s, h: Vector((x, -s, h))
+    def xs(h):
+        for p, q in zip(far, far[1:]):
+            if q.z <= h <= p.z: return p.x + (q.x - p.x) * (p.z - h) / max(1e-9, p.z - q.z)
+        return (far[0] if h > far[0].z else far[-1]).x
+    keep = [q for q in far if low + rb + .012 < q.z < top - rt - .012]; a, c = keep[0], keep[-1]
+    ka = (S(keep[3]) - S(a)) / (keep[3].z - a.z); kc = (S(c) - S(keep[-4])) / (c.z - keep[-4].z); sa = lambda h: S(a) + ka * (h - a.z); sc = lambda h: S(c) + kc * (h - c.z)
+    bez = lambda p0, p1, p2, t: ((1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1])
+    xt = lambda s: b[0].x + (xs(top) - b[0].x) * (s / sa(top)) ** 2; xl = lambda s: xs(low) - .0026 * (1 - (s / sc(low)) ** 2)
+    BT = V(xt(sa(top) - rt), sa(top) - rt, top); Et = (sa(top - rt), top - rt); upper = [V(BT.x + (xs(Et[1]) - BT.x) * i / 6, *bez((sa(top) - rt, top), (sa(top), top), Et, i / 6)) for i in range(1, 7)]
+    Eb = (sc(low + rb), low + rb); end = sc(low) - rb; lower = [V(xs(Eb[1]) + (xl(end) - xs(Eb[1])) * i / 6, *bez(Eb, (sc(low), low), (end, low), i / 6)) for i in range(7)]; BL = V(xl(0), 0, low)
+    print('  bay: top', round(top, 4), 'side at top', round(sa(top), 4), 'side at foot', round(sc(low), 4), 'kept', len(keep), [(round(S(q), 4), round(q.z, 4)) for q in keep])
+    return [b[0].copy(), BT] + upper + [q.copy() for q in keep] + lower + [BL, BL.copy(), b[0].copy()], BT, lower[-1]
+ARC['bay'], BAY_T, BAY_B = square_bay(bay_)
 string = lambda a, b: [a.lerp(b, i / 24) for i in range(25)]
 # The hood seam runs in one easy curve to the lower corner of the windscreen.
 def top_hit(x, y):
@@ -202,8 +248,30 @@ def side(parts, K):
     # A count of 0 keeps the points of the line as they are.
     for l, n in parts: out += (even(l, n * K) if n else [q.copy() for q in l])[(1 if out else 0):]
     return out
+# The old skin has flat bands under the belt. The seam between the doors takes a fair curve there.
+def shoulder(l, deep=.055):
+    top = max(l, key=lambda p: p.z); lo = min(l, key=lambda p: abs(p.z - (top.z - deep))); lo2 = min(l, key=lambda p: abs(p.z - (lo.z - .012)))
+    s0, s1 = -lo.y, -top.y; m0 = (s0 + lo2.y) / (lo.z - lo2.z) * (top.z - lo.z); d = (s0 + m0 - s1) / 2
+    for q in l:
+        if q.z > lo.z: t = (q.z - lo.z) / (top.z - lo.z); q.y = -(s0 + m0 * t - 3 * d * t * t + d * t ** 3)
+    return l
+ARC['seamB'] = shoulder(ARC['seamB'])
 ENDS = [ARC[n][e].copy() for n in ('hoodSide', 'doorFront', 'seamB', 'doorRear', 'lidSide', 'wingBumper') for e in (0, -1)] + [ARC['bumperRear'][0].copy()]
 thin = lambda p: .42 + .58 * ease_(min((p - q).length for q in ENDS), .0, .17)
+# A thin plate: each row asks one point to lie at the mean of its neighbours.
+def thin_plate(F, skip):
+    ix = {v: k for k, v in enumerate(F)}
+    rows = list(dict.fromkeys(F + [e.other_vert(v) for v in F for e in v.link_edges if e.other_vert(v) not in skip and e.other_vert(v) not in ix]))
+    A = np.zeros((len(rows), len(F))); B = np.zeros((len(rows), 3))
+    for r, v in enumerate(rows):
+        if v in ix: A[r, ix[v]] = -1
+        else: B[r] += np.array(v.co)
+        for e in v.link_edges:
+            w = e.other_vert(v)
+            if w in ix: A[r, ix[w]] += 1 / len(v.link_edges)
+            else: B[r] -= np.array(w.co) / len(v.link_edges)
+    if F:
+        for v, q in zip(F, np.linalg.lstsq(A, B, rcond=None)[0]): v.co = Vector(q)
 class Panel:
     def __init__(self, name, K, thick=.003, gap=.0016, lift=0): self.name, self.K, self.thick, self.gap, self.lift, self.bm = name, K, thick, gap, lift, bmesh.new(); self.still = self.bm.verts.layers.int.new('still'); self.keep = []
     def patch(self, bottom, right, top, left, own=False):
@@ -231,7 +299,7 @@ class Panel:
         """An inner skin makes the panel one closed body. In the cabin it is the roof lining and the inner face of the pillars."""
         bm = self.bm; bm.normal_update(); rim = [e for e in bm.edges if len(e.link_faces) == 1 and not all(abs(v.co.y) < 1e-6 for v in e.verts)]; skin = list(bm.faces)
         # The cabin starts at the belt. In front, at the foot of the windscreen pillar, the belt is lower.
-        belt = lambda x: .965 - .065 * ease_(x, 0, .3); deep = {v: .004 + .018 * ease_(v.co.z, belt(v.co.x), belt(v.co.x) + .03) for v in bm.verts}; twin = {}
+        belt = lambda x: .965 - .125 * ease_(x, 0, .3); deep = {v: .004 + .018 * ease_(v.co.z, belt(v.co.x), belt(v.co.x) + .03) for v in bm.verts}; twin = {}
         # The way inward is an even field, so the inner skin does not fold where the outer one bends sharply.
         way = {v: v.normal.copy() for v in deep}; near_ = {v: [e.other_vert(v) for e in v.link_edges] for v in deep}; mid = lambda v: abs(v.co.y) < 1e-6
         for _ in range(14): way = {v: (way[v] * 2 + sum((way[q] for q in near_[v]), Vector())).normalized() for v in deep}
@@ -287,13 +355,28 @@ class Panel:
         if self.name == 'body side and roof':
             for v in bm.verts:
                 if v not in rim and v.co.x < -1.2 and v.co.z < 1.1: v.co.y -= fill(v.co)
-        # The old skin has a dent beside the bumper lamp. Free smoothing takes it out.
+            # Beside the lower corner of the small window the filled sheet has a bump. A thin plate fairs it.
+            thin_plate([v for v in bm.verts if v not in rim and Vector((v.co.x + 1.30, 0, v.co.z - .955)).length < .11], rim)
+        # The old skin has a step beside the bumper lamp. A thin plate between the sound parts replaces it.
         if self.name == 'front bumper':
-            def soft_(p): d = Vector(((p.x - 1.86) / .16, (-p.y - .72) / .15, (p.z - .375) / .075)).length; return max(0, min(1, 1.6 * (1 - d))) * min(1, max(0, min((p - q).length for q in ARC['slotEnd'] + ARC['mouthEnd']) - .012) / .04)
-            part = {v: soft_(v.co) for v in bm.verts if v not in rim}; part = {v: k for v, k in part.items() if k > 0}
-            for _ in range(12 * self.K * self.K):
-                new = {v: v.co.lerp(sum((e.other_vert(v).co * near[e] for e in v.link_edges), Vector()) / sum(near[e] for e in v.link_edges), .5 * k) for v, k in part.items()}
-                for v, p in new.items(): v.co = p
+            def in_(p): return Vector(((p.x - 1.86) / .16, (-p.y - .72) / .15, (p.z - .375) / .10)).length < 1 and min((p - q).length for q in ARC['slotEnd'] + ARC['mouthEnd']) > .012
+            thin_plate([v for v in bm.verts if v not in rim and in_(v.co)], rim)
+        # The old skin has flat bands under the belt. A thin plate gives the doors a fair shoulder.
+        if self.name in ('front door', 'rear door'):
+            U = [v.co.copy() for v in rim if v.co.z > .885]
+            thin_plate([v for v in bm.verts if v not in rim and v.co.x < .55 and v.co.z > .83 and min((v.co - q).length for q in U) < .05], rim)
+        # The lid's grid turns a corner between the recess and the lamp. A thin plate takes the crease out.
+        if self.name == 'boot lid' and self.K > 1:
+            a_, b_ = FLOOR['corner']; ed = {v for v in bm.verts if v.is_boundary}; R_ = [(-q.y, q.z) for q in FLOOR['rim']] + [(0, FLOOR['rim'][-1].z), (0, FLOOR['rim'][0].z)]
+            def by_(p): t = max(0, min(1, (p - a_).dot(b_ - a_) / (b_ - a_).length_squared)); return (p - (a_ + (b_ - a_) * t)).length
+            # A point in the recess, or on its rim, stays.
+            def in_bay(p):
+                u, w = -p.y, p.z; n = 0
+                if min((u - x) ** 2 + (w - y) ** 2 for x, y in R_) < .0008 ** 2: return True
+                for (x1, y1), (x2, y2) in zip(R_, R_[1:] + R_[:1]):
+                    if (y1 > w) != (y2 > w) and u < x1 + (x2 - x1) * (w - y1) / (y2 - y1): n += 1
+                return n % 2 == 1
+            thin_plate([v for v in bm.verts if v not in ed and by_(v.co) < .045 and not in_bay(v.co)], ed)
         # The rim draws back from the seam. The middle line of the car stays.
         bm.normal_update(); move = {}
         for v in [v for v in rim if any(len(e.link_faces) == 1 for e in v.link_edges)]:
@@ -318,6 +401,11 @@ class Panel:
                 t = (rw_[i + 1] - rw_[i - 1]).normalized(); o = rw_[i] - mid; o -= t * o.dot(t); n = Vector((-.401, 0, .916)); o -= n * o.dot(n); o.normalize(); s = (v.co - rw_[i]).dot(o)
                 if s < .0014: v.co += o * (.0014 - s)
         if self.name == 'body side and roof': self.lining()
+        # At the lower rear corner of the small window the edge is sharp, so the paint beside the strip shades flat.
+        if self.name == 'body side and roof':
+            self.bm.normal_update()
+            for e in self.bm.edges:
+                if len(e.link_faces) == 2 and all(abs(v.co.x + 1.25) < .08 and .92 < v.co.z < 1.04 and v.co.y < -.6 for v in e.verts) and e.link_faces[0].normal.dot(e.link_faces[1].normal) < .6: e.smooth = False
         me = bpy.data.meshes.new(self.name); bm.to_mesh(me); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); self.quads = sum(len(f.verts) == 4 for f in bm.faces); self.count = len(bm.faces); o = bpy.data.objects.new(self.name, me)
         if self.name == 'body side and roof': o['solid'] = o['inner'] = 1
         return o
@@ -473,10 +561,14 @@ def heater(K):
         ends_.append((e, level(e, v))); ribbon([(e * i / ns, level(e * i / ns, v)) for i in range(ns + 1)], .0009, (0, 1))
     a_, b_ = ends_[0][1], ends_[-1][1]; ribbon([(wide(a_ + (b_ - a_) * i / 16) + .0025, a_ + (b_ - a_) * i / 16) for i in range(17)], .0028, (1, 0)); return [sh.done('rear window heater', {brown: (.29, .22, .16)})]
 def rear_plate():
-    """A blank plate. It lies on the floor of the recess."""
-    x0, x1, z0, z1 = FLOOR['at']; sh = Shell(TAIL); mid = .768; on = lambda y, z, h: Vector((x0 + (x1 - x0) * (z - z0) / (z1 - z0) + .019 - h, y, z)); c = [(0, mid - .076), (-.1525, mid - .076), (-.1525, mid + .076), (0, mid + .076)]; f, k = [on(*q, .0065) for q in c], [on(*q, .0035) for q in c]; flat_ = [(0, 0)] * 4; sh.face(f, flat_, 'plate'); sh.face(k, flat_, 'plate')
-    for i in range(3): sh.face([f[i], f[i + 1], k[i + 1], k[i]], flat_, 'plate')
-    return [sh.done('rear plate', {'plate': (.72, .72, .68)})]
+    """Two plates on the floor of the recess: a short one and a long one. The car shows one of them."""
+    x0, x1, z0, z1 = FLOOR['at']; out = []; on = lambda y, z, h: Vector((x0 + (x1 - x0) * (z - z0) / (z1 - z0) + .019 - h, y, z)); mid = (z0 + z1) / 2; lo, hi = min(q[1] for q in FLOOR['side']), max(q[1] for q in FLOOR['side'])
+    for name, coat, w, t in (('rear plate', 'plateS', .1525, .076), ('rear plate long', 'plateL', .26, .055)):
+        sh = Shell(TAIL); c = [(w, mid - t), (-w, mid - t), (-w, mid + t), (w, mid + t)]; f, k = [on(*q, .0050) for q in c], [on(*q, .0020) for q in c]; rim = [(.5, .995)] * 4
+        sh.face(f, [(0, 0), (1, 0), (1, 1), (0, 1)], coat); sh.face(k[::-1], rim, coat)
+        for i in range(4): sh.face([f[i], k[i], k[(i + 1) % 4], f[(i + 1) % 4]], rim, coat)
+        o = sh.done(name, {coat: (.72, .72, .68)}); o['whole'] = 1; out.append(o); print('  plate', name, 'room at the side mm', round(1000 * (min(q[0] for q in FLOOR['side'] if mid - t - .004 < q[1] < mid + t + .004 and q[0] > .1) - w), 1), 'below', round(1000 * (mid - t - lo), 1), 'above', round(1000 * (hi - mid - t), 1))
+    return out
 def build(K):
     out = []; A = ARC; seg = cut
     p = Panel('hood', K); c = free(A['hoodFront'][0], A['hoodRear'][0]); out.append(p.patch([(A['hoodFront'], 8)], [(A['hoodSide'], 12)], [(A['hoodRear'], 8)], [(c, 12)]).done())
@@ -511,15 +603,17 @@ def build(K):
     Wp = sc[at(sc, W3)]; ps_ = even(cut(sc, q3(RC), W3), 9 * K); p.patch([(rs, 2)], [(beside(cut(drip, q3(S1), -1), ps_), 0)], [([Wp] + A['tip'][::-1][1:-1] + [drip[-1]], 2)], [(ps_, 0)], own=.0045); out.append(p.done())
     out.append(Panel('rear bumper', K, gap=.0024).patch([(A['rearFoot'], 12)], [(free(A['rearFoot'][-1], A['bumperRear'][-1]), 7)], [(A['bumperRear'], 12)], [([A['rearFoot'][0]] + up('rearArchEnd'), 7)]).done())
     fold = [SKIN.find_nearest(X((-2.16, .985 - .01 * t * t, .613 * t)))[0] for t in (i / 30 for i in range(31))]; fold[-1] = A['lidSide'][at(A['lidSide'], (-2.13, .975, .613))]; fe = q3(fold[-1]); T2 = tl[at(tl, (-2.18, .868, .322))]; bay = [q for q in A['bay'] if q.z > .871]; bm0 = SKIN.find_nearest(X((-2.187, .872, 0)))[0]; bm0.y = 0; fold[0].y = 0
-    b = A['bay']; BT = b[at(b, (-2.187, .866, .298))]; bt2 = string(BT, T2)
+    b = A['bay']; BT = b[at(b, q3(BAY_T))]; bt2 = string(BT, T2)
     # The upper edge of the plate recess is one flat arc across the car.
     crown = [bm0.copy()] + [(lambda q: Vector((q.x, BT.y * i / 24, q.z)))(SKIN.find_nearest(Vector((bm0.x + (BT.x - bm0.x) * (i / 24) ** 2, BT.y * i / 24, bm0.z + (BT.z - bm0.z) * (i / 24) ** 2)))[0]) for i in range(1, 24)] + [BT.copy()]
-    p = Panel('boot lid', K, gap=.0018); p.patch([(cut(rw, -1, q3(RW2)), 6)], [([RW2w] + cut('lidSide', -1, fe)[1:], 4)], [(fold, 6)], [(free(rw[-1], fold[0]), 4)])
-    p.patch([(fold, 6)], [(cut('lidSide', fe, 0), 2)], [(crown, 2), (bt2, 1), (loop(tl, q3(T2), q3(lt))[:-1] + [LT], 3)], [(free(fold[0], bm0), 2)])
-    b = A['bay']; k0 = at(b, (-2.187, .655, 0)); BT = b[at(b, (-2.187, .866, .298))]; BB = b[at(b, (-2.187, .666, .268))]; bl = b[k0].copy(); bl.y = 0; LI = min(tl, key=lambda q: q.z - q.y); mid = A['bumperRear'][-1]
-    p.patch([(string(BB, LI), 1)], [(loop(tl, q3(LI), q3(T2)), 4)], [(bt2, 1)], [(loop(b, q3(BB), q3(BT)), 4)], own='raw')
-    p.patch([(cut('bumperRear', -1, q3(SB)), 6)], [(seam_, 1)], [(loop(b, q3(bl), q3(BB)), 3), (string(BB, LI), 1), (loop(tl, q3(LI), q3(SL)), 2)], [(free(mid, bl), 1)], own='raw')
-    B0 = even(crown, 2 * K) + even(loop(b, q3(BB), q3(BT)), 4 * K)[::-1][1:] + even(loop(b, q3(bl), q3(BB)), 3 * K)[::-1][1:]; nb = len(B0) - 1; x0, x1, z0, z1 = B0[0].x, B0[-1].x, B0[0].z, B0[-1].z
+    # One column lies between the recess and the lamp. Every line across the lid runs straight to it.
+    low_ = side([(crown, 3), ([BT, T2], 0), (loop(tl, q3(T2), q3(lt))[:-1] + [LT], 3)], K); F_ = beside(fold, low_); G_ = beside(cut(rw, -1, q3(RW2)), F_)
+    p = Panel('boot lid', K, gap=.0018); p.patch([(G_, 0)], [([RW2w] + cut('lidSide', -1, fe)[1:], 4)], [(F_, 0)], [(free(rw[-1], fold[0]), 4)])
+    p.patch([(F_, 0)], [(cut('lidSide', fe, 0), 2)], [(low_, 0)], [(free(fold[0], bm0), 2)])
+    b = A['bay']; k0 = at(b, (-2.2, BAY_B.z, 0)); BT = b[at(b, q3(BAY_T))]; BB = b[at(b, q3(BAY_B))]; bl = b[k0].copy(); bl.y = 0; LI = min(tl, key=lambda q: q.z - q.y); mid = A['bumperRear'][-1]
+    p.patch([([BB, LI], 0)], [(loop(tl, q3(LI), q3(T2)), 4)], [([BT, T2], 0)], [(loop(b, q3(BB), q3(BT)), 4)], own='raw')
+    foot_ = side([(loop(b, q3(bl), q3(BB)), 3), ([BB, LI], 0), (loop(tl, q3(LI), q3(SL)), 2)], K); p.patch([(beside(cut('bumperRear', -1, q3(SB)), foot_), 0)], [(seam_, 1)], [(foot_, 0)], [(string(mid, bl), 1)], own='raw')
+    B0 = even(crown, 3 * K) + even(loop(b, q3(BB), q3(BT)), 4 * K)[::-1][1:] + even(loop(b, q3(bl), q3(BB)), 3 * K)[::-1][1:]; FLOOR['rim'] = B0; FLOOR['corner'] = (BB, LI); nb = len(B0) - 1; x0, x1, z0, z1 = B0[0].x, B0[-1].x, B0[0].z, B0[-1].z
     def deeper(d, h, s):
         l = [[q.y, q.z] for q in B0]; o = []
         for i in range(nb + 1):
@@ -528,9 +622,9 @@ def build(K):
         o[0][0] = o[-1][0] = 0
         # The floor is one flat sheet that leans with the lid.
         return [Vector((q.x + ((x0 + (x1 - x0) * (z - z0) / (z1 - z0)) - q.x) * s + h, y, z)) for q, (y, z) in zip(B0, o)]
-    rows = [B0] + [deeper(*q) for q in (((.0012, .0014, 0), (.004, .0055, .15), (.0085, .0125, .5), (.013, .0170, .85), (.019, .0190, 1)) if K > 1 else ((.005, .008, .3), (.016, .019, 1)))]
+    rows = [B0] + [deeper(*q) for q in (((.0021, .0004, 0), (.0042, .0018, .04), (.0056, .0040, .1), (.0062, .0065, .2), (.0070, .0120, .5), (.0080, .0165, .82), (.0090, .0184, .95), (.010, .0190, 1)) if K > 1 else ((.003, .008, .3), (.010, .019, 1)))]
     for a_, c_ in zip(rows, rows[1:]): p.patch([(a_, 0)], [([a_[-1], c_[-1]], 0)], [(c_, 0)], [([a_[0], c_[0]], 0)], own='raw')
-    fl = rows[-1]; h3 = 3 * K; p.patch([(fl[2 * h3:][::-1], 0)], [(fl[h3:2 * h3 + 1][::-1], 0)], [(fl[:h3 + 1], 0)], [([fl[-1].lerp(fl[0], i / h3) for i in range(h3 + 1)], 0)], own='raw'); FLOOR['at'] = (x0, x1, z0, z1); out.append(p.done(calm=12))
+    fl = rows[-1]; h3, h4 = 3 * K, 4 * K; p.patch([(fl[h3 + h4:][::-1], 0)], [(fl[h3:h3 + h4 + 1][::-1], 0)], [(fl[:h3 + 1], 0)], [([fl[-1].lerp(fl[0], i / h4) for i in range(h4 + 1)], 0)], own='raw'); FLOOR['at'] = (x0, x1, z0, z1); FLOOR['side'] = [(-q.y, q.z) for q in fl]; out.append(p.done(calm=12))
     # The nose.
     lf = A['lampFoot']; TT = lf[at(lf, (1.9, .59, .66))]; O1, O2 = A['slotEnd'][0], A['slotEnd'][-1]; I1, I2 = A['mouthEnd'][0], A['mouthEnd'][-1]; ff = A['frontFoot']; F1 = ff[at(ff, (2.0, .24, .53))]; ps = A['panelSeam']; Li = lf[0]
     p = Panel('front bumper', K); g1, g2, g3, g4 = free(O1, TT), free(I1, O2), free(F1, I2), None
@@ -552,6 +646,6 @@ def build(K):
     out += screen(K, sc, RC, W3, q3)
     out += rearscreen(K, rw, at(rw, q3(RW1)), at(rw, q3(RW2)), at(rw, q3(RM)))
     g = dict(thick=.004, gap=.0005, lift=-.004)
-    for name, l, (a, b2, c2, d), n, m in (('front door glass', PANE[0], ((.497, .913, .76), (-.208, .927, .76), (-.297, 1.322, .56), (.478, 1.0525, .69)), 8, 4), ('rear door glass', PANE[1], ((-.379, .931, .77), (-1.009, .95, .77), (-1.024, 1.2465, .6), (-.42, 1.323, .56)), 7, 4), ('quarter glass', PANE[2], ((-1.034, .951, .77), (-1.217, .956, .77), (-1.152, 1.139, .68), (-1.068, 1.211, .63)), 2, 3)):
+    for name, l, (a, b2, c2, d), n, m in (('front door glass', PANE[0], ((.497, .913, .76), (-.208, .927, .76), (-.297, 1.322, .56), (.478, 1.0525, .69)), 8, 4), ('rear door glass', PANE[1], ((-.379, .931, .77), (-1.009, .95, .77), (-1.024, 1.2465, .6), (-.42, 1.323, .56)), 7, 4), ('quarter glass', PANE[2], ((-1.034, .951, .77), (-1.246, .9545, .77), (-1.152, 1.139, .68), (-1.068, 1.211, .63)), 2, 3)):
         out.append(Panel(name, K, **g).patch([(loop(l, a, b2), n)], [(loop(l, b2, c2), m)], [(loop(l, d, c2), n)], [(loop(l, a, d), m)]).done())
     return out

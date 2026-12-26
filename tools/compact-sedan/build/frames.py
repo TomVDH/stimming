@@ -14,7 +14,7 @@ def frames(K):
     out = []; A = ARC; S = lambda x, y: side_hit(x, y); drip = A['drip']; q3 = lambda v: (v.x, v.z, -v.y)
     line = lambda *P: [S(x, y) for (a, b) in zip(P, P[1:]) for x, y in [(a[0] + (b[0] - a[0]) * i / 60, a[1] + (b[1] - a[1]) * i / 60) for i in range(60)]] + [S(*P[-1])]
     D = lambda x, y: drip[at(drip, q3(S(x, y - .004)))]; dr = lambda a, b: cut(drip, q3(a), q3(b)); N1 = drip[-1]; E1 = drip[0]
-    pf, pr, pq = PANE; on = lambda l, x, y: l[at(l, q3(S(x, y)))]; way = lambda l, a, b: loop(l, q3(a), q3(b)); belt = lambda a, b: line(a, b); g = dict(thick=.005, gap=.0008, lift=0)
+    pf, pr, pq = PANE; b0 = A['beltRear'][0]; Zb = lambda x: b0.z + BELT_RISE * (b0.x - x); on = lambda l, x, y: l[at(l, q3(S(x, y)))]; way = lambda l, a, b: loop(l, q3(a), q3(b)); belt = lambda a, b: line(a, b); g = dict(thick=.005, gap=.0008, lift=0)
     # Front door: a strip over the glass, one behind it, one under it, and the corner for the mirror.
     FT, RT, RB, FB = on(pf, .478, 1.0525), on(pf, -.297, 1.322), on(pf, -.208, .927), on(pf, .497, .913); T1 = D(.505, 1.0615); T2 = D(-.327, 1.343); B2 = S(-.2865, .9195); B1 = S(.497, .8945)
     seam = line((-.2865, .9195), (-.327, 1.339))[:-1] + [T2]; c1, c2, c3, c4 = [T1, FT], [T2, RT], [B2, RB], [B1, FB]
@@ -26,22 +26,22 @@ def frames(K):
     tri(p, [[(c4, 1), (way(pf, FB, FT), 2), (c1[::-1], 1)], [(dr(T1, N1), 4)], [([N1] + line((.70, .8882), (.497, .8945)), 4)]]); out.append(p.done(calm=4))
     p = Panel('mirror corner', K, thick=.003, gap=0, lift=.0016); a, b, c = (.512, .906), (.4945, 1.030), (.694, .8985)
     tri(p, [[(line(a, b), 4)], [(line(b, (.55, .9935), (.6, .957), (.655, .918), c), 4)], [(line(c, a), 4)]]); out.append(p.done(calm=4))
-    # Rear door: the same, with the bar in front of the small window.
-    FB2, RB2, RT2, FT2 = on(pr, -.379, .931), on(pr, -1.009, .95), on(pr, -1.024, 1.2465), on(pr, -.42, 1.323); QB, QE, QT = on(pq, -1.034, .951), on(pq, -1.217, .956), on(pq, -1.068, 1.211); PANE_TIP = on(pq, -1.152, 1.139); T3 = D(-1.034, 1.265); T4 = D(-1.083, 1.232); G = drip[at(drip, (-1.262, .985, .74))]
-    p = Panel('rear window frame', K, **g); s2 = line((-.2905, .9195), (-.331, 1.339))[:-1] + [D(-.331, 1.343)]; U0, U1, U2, U3 = S(-.379, .9225), S(-1.009, .9395), S(-1.034, .9405), S(-1.2, .9385); d0 = s2[-1]
+    # Rear door: the same, with the bar in front of the small window. Its lower edge follows the straight belt.
+    FB2, RB2, RT2, FT2 = on(pr, -.379, .931), on(pr, -1.009, .95), on(pr, -1.024, 1.2465), on(pr, -.42, 1.323); QB, QT = on(pq, -1.034, .951), on(pq, -1.068, 1.211); QE = min((q for q in pq if q.z < Zb(q.x) + .03), key=lambda q: q.x); PANE_TIP = on(pq, -1.152, 1.139); T3 = D(-1.034, 1.265); T4 = D(-1.083, 1.232); G = drip[at(drip, (-1.262, Zb(-1.262) + .050, .74))]
+    p = Panel('rear window frame', K, **g); s2 = line((-.2905, .9195), (-.331, 1.339))[:-1] + [D(-.331, 1.343)]; U0, U1, U2, U3 = (S(x, Zb(x) + .003) for x in (-.379, -1.009, -1.034, -1.2)); d0 = s2[-1]
     p.patch([([s2[0], U0], 1)], [([U0, FB2], 1)], [([s2[at(s2, (-.2917, .932, .76))], FB2], 1)], [(cut(s2, 0, (-.2917, .932, .76)), 1)])
     p.patch([([s2[at(s2, (-.2917, .932, .76))], FB2], 1)], [(way(pr, FB2, FT2), 4)], [([s2[at(s2, (-.3295, 1.3235, .56))], FT2], 1)], [(cut(s2, (-.2917, .932, .76), (-.3295, 1.3235, .56)), 4)])
     TF = D(-.42, 1.3435); p.patch([([s2[at(s2, (-.3295, 1.3235, .56))], FT2], 1)], [([FT2, TF], 1)], [(dr(d0, TF), 1)], [(cut(s2, (-.3295, 1.3235, .56), -1), 1)])
     p.patch([(way(pr, FT2, RT2), 7)], [([RT2, T3], 1)], [(dr(TF, T3), 7)], [([FT2, TF], 1)])
-    p.patch([(line((-.379, .9225), (-1.009, .9395)), 7)], [([U1, RB2], 1)], [(way(pr, FB2, RB2), 7)], [([U0, FB2], 1)])
+    p.patch([(line((-.379, Zb(-.379) + .003), (-1.009, Zb(-1.009) + .003)), 7)], [([U1, RB2], 1)], [(way(pr, FB2, RB2), 7)], [([U0, FB2], 1)])
     p.patch([([U1, U2], 1)], [([U2, QB], 1)], [([RB2, QB], 1)], [([U1, RB2], 1)]); p.patch([([RB2, QB], 1)], [(way(pq, QB, QT), 4)], [([RT2, QT], 1)], [(way(pr, RB2, RT2), 4)]); p.patch([([RT2, QT], 1)], [([QT, T4], 1)], [(dr(T3, T4), 1)], [([RT2, T3], 1)])
-    p.patch([(line((-1.034, .9405), (-1.2, .9385)), 2)], [([U3, QE], 1)], [(way(pq, QB, QE), 2)], [([U2, QB], 1)]); p.patch([(way(pq, QT, QE), 5)], [([QE, G], 1)], [(dr(T4, G), 5)], [([QT, T4], 1)]); p.patch([([U3, E1], 1)], [(dr(E1, G), 1)], [([QE, G], 1)], [([U3, QE], 1)]); out.append(p.done(calm=4))
+    p.patch([(line((-1.034, Zb(-1.034) + .003), (-1.2, Zb(-1.2) + .003)), 2)], [([U3, QE], 1)], [(way(pq, QB, QE), 2)], [([U2, QB], 1)]); p.patch([(way(pq, QT, QE), 5)], [([QE, G], 1)], [(dr(T4, G), 5)], [([QT, T4], 1)]); p.patch([([U3, E1], 1)], [(dr(E1, G), 1)], [([QE, G], 1)], [([U3, QE], 1)]); out.append(p.done(calm=4))
     # Bright strips: closed half-round bars. The long one runs straight to its tip, and the strip under the glass ends against its side.
     top = list(RAIL); front = [N1] + line((.70, .8865), (.15, .9005), (-.2835, .9175)); W_ = .0105
     # Near the tip both strips lie inside the window opening, so the tip ends at the door's edge.
     mid = S(.58, .93); top = inward(top[::-1], mid, .003, .09)[::-1]; front = inward(front, mid, .003, .09); f = frame(front, 0, .03); t = frame(top[::-1], 0, .03)
     under = f[0] - f[2] * f[2].dot(mid - f[0]) / abs(f[2].dot(mid - f[0])) * (W_ / 2 + .0008); beside = t[0] + t[2] * t[2].dot(mid - t[0]) / abs(t[2].dot(mid - t[0])) * (W_ / 2 + .0006)
-    out.append(bar('trim over the doors', top, K, last=(under, f[2]))); out.append(bar('trim front door', front, K, first=(beside, t[2]))); out.append(bar('trim rear door', line((-.2925, .9175), (-.76, .931), (-1.05, .935), (-1.19, .9345)) + [E1], K))
+    out.append(bar('trim over the doors', top, K, last=(under, f[2]), turn=math.radians(36 / K))); out.append(bar('trim front door', front, K, first=(beside, t[2]))); out.append(bar('trim rear door', line((-.2925, .9175), (-1.19, Zb(-1.19))) + [E1], K))
     # Round each side window a soft rubber bead covers the edge of the frame and holds the glass.
     for name, l, (a, b, c, d), n, m in (('front door', pf, (FB, RB, RT, FT), 9, 4), ('rear door', pr, (FB2, RB2, RT2, FT2), 7, 4), ('quarter', pq, (QB, QE, PANE_TIP, QT), 3, 4)):
         L4 = [loop(l, q3(p), q3(q)) for p, q in ((a, b), (b, c), (c, d), (d, a))]; out.append(bead('seam backing rubber ' + name, [(L4[0], n), (L4[1], m), (L4[2], n if name != 'quarter' else 2), (L4[3], m)], K))
@@ -82,8 +82,16 @@ def inward(l, mid, by, long):
         if k: _, _, s = frame(l, i, .008); s = s if s.dot(mid - p) > 0 else -s; p = p + s * by * k
         out.append(p)
     return out
-def bar(name, path, K, w=.0105, high=.0048, deep=.005, first=None, last=None, sink=0, flat=False):
-    long = sum((a - b).length for a, b in zip(path, path[1:])); L = even(path, max(4, round(long / .03)) * K // 2 * 1); N = [SKIN.find_nearest(p)[1] for p in L]
+def bar(name, path, K, w=.0105, high=.0048, deep=.005, first=None, last=None, sink=0, flat=False, turn=0):
+    long = sum((a - b).length for a, b in zip(path, path[1:])); n_ = max(4, round(long / .03)) * K // 2 * 1; L = even(path, n_)
+    # A tight corner takes more rings, so the strip stays round there.
+    if turn:
+        F = even(path, max(n_, round(long / .002))); L = [F[0]]; run = acc = 0
+        for a, b, c in zip(F, F[1:], F[2:]):
+            run += (b - a).length; acc += (b - a).angle(c - b, 0)
+            if run >= long / n_ or acc >= turn: L.append(b); run = acc = 0
+        L = (L[:-1] if (L[-1] - F[-1]).length < .004 and len(L) > 2 else L) + [F[-1]]
+    N = [SKIN.find_nearest(p)[1] for p in L]
     for _ in range(3): N = [((N[max(0, i - 1)] + N[i] * 2 + N[min(len(N) - 1, i + 1)]) / 4).normalized() for i in range(len(N))]
     m = 1 if flat else 3 * min(2, K); prof = [(-w / 2 * math.cos(math.pi * i / (2 * m)), high * math.sin(math.pi * i / (2 * m))) for i in range(2 * m + 1)] + [(w / 2, -deep), (-w / 2, -deep)]; bm = bmesh.new(); rings = []
     for i, p in enumerate(L):

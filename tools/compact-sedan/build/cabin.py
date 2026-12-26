@@ -2,9 +2,12 @@
 # x runs forward, y up, z to the car's right. The driver sits on the left.
 C_CREAM, C_SEAM, C_DASH, C_DOOR, C_TAN, C_ROLL, C_PLUM, C_RUG, C_BELT, C_DIAL, C_RED, C_LCD, C_LOW = (str(v) for v in (0xb8af92, 0xa0977b, 0xb3ae99, 0x918b79, 0x9f9170, 0x858071, 0x2b2a2a, 0x4b4338, 0x5a564e, 0x1a1b1d, 0xc2461c, 0x23342c, 0x857c6c))
 _rgb = lambda s: tuple((int(s) >> k & 255) / 255 for k in (16, 8, 0)); CAB_TONES = {**{c: tuple(v ** 2.2 for v in _rgb(c)) for c in (C_CREAM, C_SEAM, C_DASH, C_DOOR, C_TAN, C_ROLL, C_PLUM, C_RUG, C_BELT, C_DIAL, C_RED, C_LCD, C_LOW)}, 'face': (.02, .02, .022), 'dark': (.05, .05, .055), 'bright': (.8, .82, .85), 'chrome': (.8, .82, .85)}
-CAB_TONES[str(0x6e0d0a)] = (.16, .005, .004)
+# The lens of the third brake light.
+C_STOP = str(0x7c0c10); CAB_TONES[C_STOP] = (.2, .004, .005)
 # The lining of the roof has its own number, one under the dash's. The visors lie on it and share it.
+CAB_TONES['hide'] = CAB_TONES[C_CREAM]
 C_LINING = str(0xb3ae98); CAB_TONES[C_LINING] = CAB_TONES[C_DASH]
+C_SLAT = str(0x5a5c60); CAB_TONES[C_SLAT] = (.10, .105, .115)
 soft = lambda t: max(0, min(1, t)) ** 2 * (3 - 2 * max(0, min(1, t))); hill = lambda t: math.cos(math.pi / 2 * max(-1, min(1, t))) ** 2
 # The sheet of faces, face.jpg: each part's place in pixels, and its size in metres.
 FACE_AT = {'dials': ((0, 0, 1024, 460), (.256, .115)), 'radio': ((0, 470, 640, 190), (.180, .0535)), 'heater': ((0, 680, 1024, 166), (.228, .037)), 'clock': ((340, 860, 185, 160), (.054, .047))}
@@ -39,19 +42,67 @@ def cabin(K):
             t = (P[min(len(P) - 1, i + 1)] - P[max(0, i - 1)]).normalized(); a = t.cross(Vector((0, 0, 1)) if abs(t.z) < .9 else Vector((0, 1, 0))).normalized(); b = t.cross(a); q = r[i] if isinstance(r, (list, tuple)) else r
             S.append([tuple(p + a * (q * math.cos(2 * math.pi * j / n)) + b * (q * math.sin(2 * math.pi * j / n))) for j in range(n)])
         part.loft(S, m, tone=tone)
-    cols = [-1, -.92, -.77, -.645, -.60, -.555, -.29, 0, .29, .555, .60, .645, .77, .92, 1] if K > 1 else [-1, -.8, -.45, 0, .45, .8, 1]; lev = {4: 1, 2: 0, 1: 0}[K]
-    def pad(part, rows, m, mid):
-        """A cushion. Each row: its place, its forward way, half width, front depth, back depth, side bolster, and pillow."""
-        S = []
-        for (x, y), (nx, ny), w, front, rear, side, puff in rows:
-            q = lambda c, d: (x + nx * d, y + ny * d, mid + c * w); edge = lambda c: max(.30, (1 - abs(c) ** 7) ** .5)
-            S.append([q(c, front * edge(c) + side * math.exp(-((abs(c) - .80) / .17) ** 2) + puff * hill(c / .62) - (.011 if K > 1 and abs(abs(c) - .60) < .01 else 0)) for c in cols] + [q(c, -rear * edge(c)) for c in cols[::-1]])
-        nc = len(cols); part.loft(S, lambda i, j: C_SEAM if K > 1 and j < nc - 1 and abs((abs(cols[j]) + abs(cols[j + 1])) / 2 - .60) < .03 else m)
+    # Leather: each face brings its place on a 0.2 m tile of grain, and each corner its shade.
+    TILE = .20; TURN = {1: (.25, .13, .41), 2: (-.3, .57, .19), 3: (.2, .31, .77), 9: (0, .71, .33)}
+    def skin(part, S, shade=None, panel=None, mid=0, caps=True):
+        """Closed sections in a row, as leather. shade and panel take the row and the column."""
+        n = len(S[0]); A = []; V = [0]; T = {}
+        for q in S:
+            l = [0]
+            for j in range(n): l.append(l[-1] + math.dist(q[j], q[(j + 1) % n]))
+            A.append([v - l[mid] for v in l])
+        for a, b in zip(S, S[1:]): V.append(V[-1] + math.dist(a[mid], b[mid]))
+        def uv(pid, u, v, s_):
+            a, du, dv = TURN.get(pid, (0, .17 * pid + .05, .29 * pid + .6)); c, d = math.cos(a), math.sin(a); t = ((u * c - v * d) / TILE + du, (u * d + v * c) / TILE + dv); T[t] = s_; return t
+        tone = lambda u, v: T[(u, v)]; sh = shade or (lambda i, j: 1); pn = panel or (lambda i, j: 9)
+        for i in range(len(S) - 1):
+            for j in range(n):
+                k = (j + 1) % n; pid = pn(i, j)
+                part.s.face([X(q) for q in (S[i][j], S[i][k], S[i + 1][k], S[i + 1][j])], [uv(pid, A[i][j], V[i], sh(i, j)), uv(pid, A[i][j + 1], V[i], sh(i, k)), uv(pid, A[i + 1][j + 1], V[i + 1], sh(i + 1, k)), uv(pid, A[i + 1][j], V[i + 1], sh(i + 1, j))], 'hide', tone)
+        for i in (0, len(S) - 1) if caps else ():
+            q = S[i]
+            for j in range(n // 2 - 1):
+                a, b, c, d = j, j + 1, n - 2 - j, n - 1 - j
+                part.s.face([X(q[v]) for v in (a, b, c, d)], [uv(3, A[i][a], V[i], .8), uv(3, A[i][b], V[i], .8), uv(3, A[i][b], V[i] + math.dist(q[b], q[c]), .8), uv(3, A[i][a], V[i] + math.dist(q[a], q[d]), .8)], 'hide', tone)
+    cols = [-1, -.93, -.80, -.68, -.618, -.60, -.582, -.50, -.26, 0, .26, .50, .582, .60, .618, .68, .80, .93, 1] if K > 1 else [-1, -.8, -.45, 0, .45, .8, 1]; lev = {4: 1, 2: 0, 1: 0}[K]
+    def cut(L, ts, d=.009):
+        """Adds rows for the seams across a cushion. The last number of a row is its depth in a seam."""
+        L = [tuple(r) + (0,) for r in L]
+        for t in ts if K > 1 else ():
+            i = next(i for i in range(len(L) - 1) if L[i][0] <= t < L[i + 1][0]); a, b = L[i], L[i + 1]
+            L[i + 1:i + 1] = [tuple(v + (w - v) * (s_ - a[0]) / (b[0] - a[0]) for v, w in zip(a[:-1], b[:-1])) + (g,) for s_, g in ((t - d, .35), (t, 1), (t + d, .35))]
+        return L
+    def pad(part, rows, mid, C=None, seam=.60, span=None, edge=(.30, 7), pillow=None, ao=None):
+        """A cushion. Each row: its place along the cushion, its middle, its forward way, half width, front depth, back depth, side bolster, pillow, and depth in a seam."""
+        C = C or cols; nc = len(C); S = []; G = []; fine = bool(K > 1 and seam)
+        for t, (x, y), (nx, ny), w, front, rear, side, puff, g in rows:
+            q = lambda c, d: (x + nx * d, y + ny * d, mid + c * w); e = lambda c: max(edge[0], (1 - abs(c) ** edge[1]) ** .5); ins = bool(fine and span and span[0] - 1e-6 <= t <= span[1] + 1e-6)
+            def lift(c):
+                a = abs(c); d = front * e(c) + side * math.exp(-((a - .80) / .17) ** 2) + puff * (pillow(c) if pillow else hill(c / .62))
+                # The leather sinks towards a seam, and the seam itself is a fine cut.
+                if ins: d -= .004 * math.exp(-((a - seam) / .045) ** 2) + (.006 if abs(a - seam) < .005 else 0)
+                if fine and a < seam + .005: d -= .009 * g
+                return d
+            S.append([q(c, lift(c)) for c in C] + [q(c, -rear * e(c)) for c in C[::-1]]); G.append((g, ins, ao(x, y) if ao else 1))
+        def shade(i, j):
+            if j >= nc: return .8
+            g, ins, s_ = G[i]; a = abs(C[j]); return s_ * (.5 if fine and ((ins and abs(a - seam) < .005) or (g == 1 and a < seam + .005)) else 1)
+        def panel(i, j):
+            # Each sewn panel has its own piece of the tile.
+            if j >= nc - 1: return 3
+            c = (C[j] + C[j + 1]) / 2
+            if not fine or abs(c) > seam: return 1 if c < 0 else 2
+            return 4 + sum(1 for r in G[:i + 1] if r[0] == 1)
+        skin(part, S, shade, panel, nc // 2)
     # A front seat leans back 23 degrees. Its shoulder stands at 0.93 m.
     lean = lambda y: -.085 + (.56 - y) * .42; way = (.922, .387); take = lambda l: l if K > 1 else l[::2] + ([l[-1]] if len(l) % 2 == 0 else [])
     p = Part('front seat', lev, False)
-    pad(p, take([((lean(y), y), way, w, f, b, s, q) for y, w, f, b, s, q in ((.435, .200, .030, .030, 0, 0), (.455, .222, .058, .052, .012, .004), (.52, .236, .070, .062, .040, .008), (.60, .245, .072, .064, .048, .010), (.69, .248, .068, .062, .046, .010), (.78, .244, .062, .058, .036, .010), (.85, .232, .056, .054, .020, .010), (.90, .212, .048, .048, .008, .008), (.930, .182, .034, .036, 0, .004), (.944, .140, .014, .016, 0, 0))]), C_CREAM, .345)
-    up = (.10, .995); pad(p, take([((x, y), up, w, f, b, s, q) for x, y, w, f, b, s, q in ((-.150, .455, .205, .020, .040, 0, 0), (-.125, .452, .228, .050, .055, .010, .004), (-.04, .452, .240, .064, .060, .030, .008), (.08, .456, .246, .070, .060, .036, .010), (.20, .464, .246, .074, .060, .030, .012), (.29, .468, .240, .074, .060, .014, .012), (.345, .462, .226, .056, .052, 0, .008), (.368, .452, .200, .024, .030, 0, 0))]), C_CREAM, .345); p.done()
+    # The back's middle panel ends under the shoulders, with one seam across it.
+    L = [(.435, .200, .030, .030, 0, 0), (.455, .222, .058, .052, .012, .004), (.52, .236, .070, .062, .040, .008), (.60, .245, .072, .064, .048, .010), (.69, .248, .068, .062, .046, .010), (.78, .244, .062, .058, .036, .010), (.85, .232, .056, .054, .020, .010), (.90, .212, .048, .048, .008, .008), (.930, .182, .034, .036, 0, .004), (.944, .140, .014, .016, 0, 0)]
+    pad(p, take([(y, (lean(y), y), way, w, f, b, s_, q, g) for y, w, f, b, s_, q, g in cut(L, (.645, .875))]), .345, span=(.45, .875), ao=lambda x, y: .6 + .4 * soft((y - .47) / .13))
+    # The cushion's middle panel ends behind the front roll, with one seam across it.
+    L = [(-.150, .455, .205, .020, .040, 0, 0), (-.125, .452, .228, .050, .055, .010, .004), (-.04, .452, .240, .064, .060, .030, .008), (.08, .456, .246, .070, .060, .036, .010), (.20, .464, .246, .074, .060, .030, .012), (.29, .468, .240, .074, .060, .014, .012), (.345, .462, .226, .056, .052, 0, .008), (.368, .452, .200, .024, .030, 0, 0)]
+    up = (.10, .995); pad(p, take([(x, (x, y), up, w, f, b, s_, q, g) for x, y, w, f, b, s_, q, g in cut(L, (.14, .31))]), .345, span=(-.2, .31), ao=lambda x, y: .6 + .4 * soft((x + .12) / .13)); p.done()
     # The headrest is a ring: wide at its foot, with an oval hole.
     p = Part('headrest', lev, False); m_ = {4: 20, 2: 20, 1: 10}[K]; hx, hy = -.294, 1.066
     def lap(f, d):
@@ -59,27 +110,29 @@ def cabin(K):
         for i in range(m_):
             a = 2 * math.pi * (i + .5) / m_; c, s_ = math.cos(a), math.sin(a); c, s_ = math.copysign(abs(c) ** .54, c), math.copysign(abs(s_) ** .56, s_); u, v = (.133 - .030 * s_) * c, .121 * s_; h, k = .047 * math.cos(a), .006 + .027 * math.sin(a); u, v = h + (u - h) * f, k + (v - k) * f; l.append((hx + way[0] * d - .40 * v * way[0], hy + v * .93 + way[1] * d, .345 + u))
         return l
-    L_ = [lap(*q) for q in (((1, 0), (.95, .032), (.70, .050), (.26, .050), (.05, .036), (0, .010), (0, -.014), (.06, -.036), (.35, -.046), (.80, -.042), (.97, -.022)) if K > 1 else ((1, 0), (.6, .05), (0, 0), (.6, -.044)))]; p.loft(L_ + [L_[0]], C_CREAM, caps=False)
+    L_ = [lap(*q) for q in (((1, 0), (.95, .032), (.70, .050), (.26, .050), (.05, .036), (0, .010), (0, -.014), (.06, -.036), (.35, -.046), (.80, -.042), (.97, -.022)) if K > 1 else ((1, 0), (.6, .05), (0, 0), (.6, -.044)))]; skin(p, L_ + [L_[0]], caps=False)
     for dz in (.055, -.055): rod(p, [(lean(.90) + .005, .90, .345 + dz), (hx + .035, .972, .345 + dz)], .0055, 'bright')
     p.done()
     # Under the seat: a plinth and two rails. A shell covers the hinge.
-    p = Part('seat base', 0, False, 40); box(p, (.09, .375, .345), (.19, .035, .185), C_PLUM); box(p, (.10, .322, .185), (.24, .012, .016), 'dark', ((1, 0, 0), (0, 1, 0), (0, 0, 1))); box(p, (.10, .322, .505), (.24, .012, .016), 'dark'); box(p, (-.085, .455, .600), (.075, .045, .010), C_DOOR); p.done()
+    p = Part('seat base', 0, False, 40); box(p, (.09, .375, .345), (.19, .035, .185), C_PLUM); box(p, (.11, .322, .185), (.19, .012, .016), 'dark', ((1, 0, 0), (0, 1, 0), (0, 0, 1))); box(p, (.11, .322, .505), (.19, .012, .016), 'dark'); box(p, (-.085, .455, .600), (.075, .045, .010), C_DOOR); p.done()
     # The rear bench: one cushion, one back, two low headrests.
-    p = Part('rear bench', lev); wide = lambda w: w
-    B_ = [-1, -.97, -.90, -.70, -.54, -.515, -.49, -.30, -.10, 0, .10, .30, .49, .515, .54, .70, .90, .97, 1] if K > 1 else [-1, -.9, -.5, 0, .5, .9, 1]
-    def bench(rows, m):
-        S = []
-        for (x, y), (nx, ny), w, front, rear, puff in rows:
-            q = lambda c, d: (x + nx * d, y + ny * d, c * w); edge = lambda c: max(.35, (1 - abs(c) ** 16) ** .5); S.append([q(c, front * edge(c) + puff * hill((abs(c) - .515) / .42) - (.010 if K > 1 and abs(abs(c) - .515) < .01 else 0)) for c in B_] + [q(c, -rear * edge(c)) for c in B_[::-1]])
-        nb = len(B_); p.loft(S, lambda i, j: C_SEAM if K > 1 and j < nb - 1 and abs((abs(B_[j]) + abs(B_[j + 1])) / 2 - .515) < .02 else m)
-    bench(take([((x, y), up, w, f, b, q) for x, y, w, f, b, q in ((-1.02, .46, .60, .02, .03, 0), (-.99, .46, .625, .055, .05, .008), (-.86, .46, .645, .066, .05, .016), (-.70, .47, .655, .076, .05, .018), (-.60, .475, .655, .078, .05, .014), (-.545, .47, .645, .058, .045, .006), (-.525, .46, .62, .024, .03, 0))]), C_CREAM)
-    rl = lambda y: -.985 - (y - .52) * .42; bench(take([((rl(y), y), way, w, f, b, q) for y, w, f, b, q in ((.47, .58, .02, .03, 0), (.50, .60, .058, .05, .010), (.62, .60, .070, .05, .022), (.76, .60, .066, .05, .024), (.86, .595, .056, .045, .016), (.925, .58, .040, .036, .006), (.948, .56, .014, .018, 0))]), C_CREAM); p.done()
-    p = Part('rear headrests', lev, False); pad(p, take([((rl(y) - .01, y), way, w, f, b, 0, q) for y, w, f, b, q in ((.945, .085, .012, .016, 0), (.958, .108, .036, .036, .004), (1.00, .118, .046, .042, .006), (1.045, .112, .042, .040, .006), (1.075, .092, .026, .026, .002), (1.084, .070, .010, .010, 0))]), C_CREAM, .335); p.done()
+    p = Part('rear bench', lev); far = (-9, 9); puffy = lambda c: hill((abs(c) - .515) / .42)
+    B_ = [-1, -.97, -.90, -.70, -.57, -.533, -.515, -.497, -.46, -.30, -.10, 0, .10, .30, .46, .497, .515, .533, .57, .70, .90, .97, 1] if K > 1 else [-1, -.9, -.5, 0, .5, .9, 1]
+    pad(p, take([(x, (x, y), up, w, f, b, 0, q, 0) for x, y, w, f, b, q in ((-1.02, .46, .60, .02, .03, 0), (-.99, .46, .625, .055, .05, .008), (-.86, .46, .645, .066, .05, .016), (-.70, .47, .655, .076, .05, .018), (-.60, .475, .655, .078, .05, .014), (-.545, .47, .645, .058, .045, .006), (-.525, .46, .62, .024, .03, 0))]), 0, B_, .515, far, (.35, 16), puffy, lambda x, y: .6 + .4 * soft((x + 1.0) / .12))
+    rl = lambda y: -.985 - (y - .52) * .42; pad(p, take([(y, (rl(y), y), way, w, f, b, 0, q, 0) for y, w, f, b, q in ((.47, .58, .02, .03, 0), (.50, .60, .058, .05, .010), (.62, .60, .070, .05, .022), (.76, .60, .066, .05, .024), (.86, .595, .056, .045, .016), (.925, .58, .040, .036, .006), (.948, .56, .014, .018, 0))]), 0, B_, .515, far, (.35, 16), puffy, lambda x, y: .6 + .4 * soft((y - .50) / .12)); p.done()
+    p = Part('rear headrests', lev, False); pad(p, take([(y, (rl(y) - .01, y), way, w, f, b, 0, q, 0) for y, w, f, b, q in ((.945, .085, .012, .016, 0), (.958, .108, .036, .036, .004), (1.00, .118, .046, .042, .006), (1.045, .112, .042, .040, .006), (1.075, .092, .026, .026, .002), (1.084, .070, .010, .010, 0))]), .335, seam=0); p.done()
     # Flat parts: a ring of places (a across, b up) on a leaning face. P gives a place in the car, d is its height over the face.
     def rr(w, h, r, n=None):
         """A rectangle with round corners. Its first and last places mirror each other."""
         n = n or {4: 5, 2: 3, 1: 1}[K]; r = min(r, w, h); return [(sx * (w - r) + r * math.cos(t), sy * (h - r) + r * math.sin(t)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)) for t in (math.radians(a0 + 90 * i / n) for i in range(n + 1))]
     even_ring = lambda R: R + [(-a, b) for a, b in R[::-1]]
+    def bend(H, m=None):
+        """One half of an outline as a smooth curve through its places. Both ends meet their mirror images level."""
+        m = m or {4: 3, 2: 2, 1: 1}[K]; G = [(-H[0][0], H[0][1])] + list(H) + [(-H[-1][0], H[-1][1])]; out = []
+        for i in range(1, len(G) - 2):
+            a, b, c, d = G[i - 1], G[i], G[i + 1], G[i + 2]
+            for k in range(m): t = k / m; out.append(tuple(.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3) for j in (0, 1)))
+        return out + [H[-1]]
     def shrink(R, d):
         m = len(R); L = []
         for i in range(m):
@@ -101,17 +154,22 @@ def cabin(K):
     def vent(part, P, a, b, w, h, r=.004, n=4, d=0):
         plate(part, [(a + u, b + v) for u, v in rr(w, h, r)], P, d - .004, d, 'dark', .0006)
         if K == 4:
-            for i in range(n): v = b - h * .80 + 1.6 * h * i / (n - 1); q = [(a - w * .95, v), (a + w * .95, v)]; part.loft([[P(x_, y_ + e, f + d) for e, f in ((-.0012, .0004), (.0004, .0052), (.0020, .0060), (.0012, .0010))] for x_, y_ in q], C_PLUM)
-            plate(part, [(a + u, b + v) for u, v in rr(.010, .0035, .002, 2)], P, d + .004, d + .0095, C_PLUM, .001)
+            for i in range(n): v = b - h * .80 + 1.6 * h * i / (n - 1); q = [(a - w * .95, v), (a + w * .95, v)]; part.loft([[P(x_, y_ + e, f + d) for e, f in ((-.0012, .0004), (.0004, .0052), (.0020, .0060), (.0012, .0010))] for x_, y_ in q], C_SLAT)
+            plate(part, [(a + u, b + v) for u, v in rr(.010, .0035, .002, 2)], P, d + .004, d + .0095, C_SLAT, .001)
     # The dash: a low, flat top with a hood over the dials. Under the hood a pocket holds the dials.
-    p = Part('dash', lev); HOOD = .055; hood = lambda z: soft((.190 - abs(z + .345)) / .050); xf = lambda z: .872 - .155 * (abs(z) / .69) ** 2.2
-    Zs = [-.695, -.685, -.65, -.60, -.555, -.535, -.515, -.495, -.475, -.44, -.345, -.25, -.215, -.195, -.175, -.155, -.135, -.09, 0, .15, .30, .45, .60, .66, .685, .695] if K > 1 else [-.695, -.60, -.535, -.485, -.345, -.205, -.155, 0, .4, .695]
+    p = Part('dash', lev); HOOD = .055; hood = lambda z: soft((.190 - abs(z + .345)) / .050); pocket = lambda z: soft((.150 - abs(z + .345)) / .008); xf = lambda z: .872 - .155 * (abs(z) / .69) ** 2.2
+    Zs = [-.695, -.685, -.65, -.60, -.555, -.535, -.515, -.495, -.487, -.475, -.44, -.345, -.25, -.215, -.203, -.195, -.175, -.155, -.135, -.09, 0, .15, .30, .45, .60, .66, .685, .695] if K > 1 else [-.695, -.60, -.535, -.495, -.487, -.345, -.203, -.195, -.155, 0, .4, .695]
     def slice_(z):
         k, F, e = hood(z), xf(z), .97 if abs(z) > .69 else 1
         flat = [(F, .872), (F - .004, .888), (F - .07, .893), (.690, .895), (.620, .897), (.560, .897), (.532, .890), (.521, .874), (.519, .850), (.518, .830), (.518, .812), (.518, .800), (.518, .790), (.518, .775), (.520, .700), (.533, .620), (.600, .560), (F - .03, .560), (F, .700), (F, .790)]
-        deep = [(F, .872), (F - .004, .888), (F - .07, .893 + .25 * HOOD), (.690, .895 + .8 * HOOD), (.620, .897 + HOOD), (.555, .897 + HOOD), (.528, .890 + HOOD), (.517, .925), (.524, .9185), (.560, .930), (.640, .936), (.640, .790), (.575, .792), (.538, .786), (.520, .700), (.533, .620), (.600, .560), (F - .03, .560), (F, .700), (F, .790)]
-        return [(.72 + (a + (c - a) * k - .72) * e, .74 + (b + (d - b) * k - .74) * e, z) for (a, b), (c, d) in zip(flat, deep)]
-    p.loft([slice_(z) for z in Zs], C_DASH); p.done()
+        deep = [(F, .872), (F - .004, .888), (F - .07, .893 + .25 * HOOD), (.690, .895 + .8 * HOOD), (.620, .897 + HOOD), (.555, .897 + HOOD), (.528, .890 + HOOD), (.517, .925), (.524, .9185), (.560, .930), (.640, .936), (.640, .790), (.575, .792), (.522, .789), (.520, .700), (.533, .620), (.600, .560), (F - .03, .560), (F, .700), (F, .790)]
+        # The hood swells up gently. The pocket under it has steep walls.
+        # Beside the pocket its edge on the dash face runs the full height of the opening.
+        q = pocket(z); rim = list(flat); rim[8:12] = [(.5185, .912), (.518, .875), (.518, .835), (.518, .800)]; mix = lambda u, v, w: (u[0] + (v[0] - u[0]) * w, u[1] + (v[1] - u[1]) * w)
+        l = [mix(mix(flat[j], rim[j], k), deep[j], q) if 8 <= j <= 13 else mix(flat[j], deep[j], k) for j in range(len(flat))]
+        return [(.72 + (x - .72) * e, .74 + (y - .74) * e, z) for x, y in l]
+    # The pocket for the dials is dark inside.
+    p.loft([slice_(z) for z in Zs], lambda i, j: C_PLUM if 8 <= j <= 11 and max(pocket(Zs[i]), pocket(Zs[min(i + 1, len(Zs) - 1)])) > 0 else C_DASH); p.done()
     # The small parts of the dash lie on its smooth surface.
     sc = bpy.context.scene; sc.collection.objects.link(out[-1]); bpy.context.view_layer.update(); me = out[-1].evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); DASH = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [q.vertices[:] for q in me.polygons]); sc.collection.objects.unlink(out[-1])
     on = lambda y, z: DASH.ray_cast(X((.2, y, z)), Vector((1, 0, 0)))[0].x
@@ -128,10 +186,10 @@ def cabin(K):
     p.done()
     # The middle panel leans back. A pale frame holds the black part with the vents, the clock and the heater. The radio sits under it.
     nn = Vector((-.941, .339, 0)); rs_ = Vector((.339, .941, 0)); PS = lean_face(.500, .868, nn, rs_); up_ = lambda y: (y - .868) / rs_.y
-    p = Part('stack', 0, True, 40); frame_ = even_ring([(a, up_(y)) for a, y in (((.020, .655), (.060, .657), (.092, .664), (.116, .680), (.132, .706), (.1405, .742), (.146, .790), (.1495, .840), (.1500, .868), (.1480, .884), (.1410, .896), (.1270, .9025), (.080, .9048), (.020, .9050)) if K > 1 else ((.050, .656), (.125, .692), (.150, .850), (.127, .903)))])
+    p = Part('stack', 0, True, 40); frame_ = even_ring(bend([(a, up_(y)) for a, y in (((.020, .655), (.060, .657), (.092, .664), (.116, .680), (.132, .706), (.1405, .742), (.146, .790), (.1495, .840), (.1500, .868), (.1480, .884), (.1410, .896), (.1270, .9025), (.080, .9048), (.020, .9050)) if K > 1 else ((.050, .656), (.125, .692), (.150, .850), (.127, .903)))]))
     wide_ = lambda k, c=(0, up_(.79)): [(c[0] + (a - c[0]) * k, c[1] + (b - c[1]) * k) for a, b in frame_]
     rows = [(1.05, -.085), (1.02, -.012), (1.0, .0012), (.992, .0040), (.978, .0040)] if K > 1 else [(1.05, -.085), (1, .004)]; p.loft([[PS(a, b, d) for a, b in wide_(k)] for k, d in rows], C_DASH)
-    black = even_ring([(a, up_(y)) for a, y in (((.020, .7770), (.085, .7780), (.1160, .7800), (.1300, .7880), (.1375, .802), (.1415, .845), (.1415, .874), (.1360, .8885), (.1230, .8950), (.080, .8975), (.020, .8977)) if K > 1 else ((.060, .779), (.132, .792), (.137, .870), (.115, .893)))]); plate(p, black, PS, -.004, .0048, C_PLUM, .0016)
+    black = even_ring(bend([(a, up_(y)) for a, y in (((.020, .7770), (.085, .7780), (.1160, .7800), (.1300, .7880), (.1375, .802), (.1415, .845), (.1415, .874), (.1360, .8885), (.1230, .8950), (.080, .8975), (.020, .8977)) if K > 1 else ((.060, .779), (.132, .792), (.137, .870), (.115, .893)))])); plate(p, black, PS, -.004, .0048, C_PLUM, .0016)
     at_ = lambda y, z=0: (lambda P: lambda a, b, d: P(a + z, b + up_(y), d))(PS)
     for z in (-.0885, .0885): vent(p, at_(.8665), z, 0, .0445, .0232, .010, 5, .0072)
     PC, PH, PR = at_(.8665), at_(.8145), at_(.7365)
@@ -150,18 +208,20 @@ def cabin(K):
     p.done()
     # The vents at both ends, the switches beside the wheel, and the lines of the glove box.
     p = Part('dash parts', 0, True, 40)
-    for z in (.540, -.578):
-        PV = on_dash(.849, z); plate(p, rr(.052, .0275, .008), PV, -.012, .0045, C_DASH, .0018); vent(p, PV, .004, 0, .040, .0185, .003, 4, .0062)
+    for z, w in ((.540, .052), (-.588, .041)):
+        PV = on_dash(.849, z); plate(p, rr(w, .0275, .008), PV, -.012, .0045, C_DASH, .0018); vent(p, PV, .004 if z > 0 else 0, 0, w - .012, .0185, .003, 4, .0062)
     if K == 4:
-        PV = on_dash(.7955, -.578)
+        PV = on_dash(.7955, -.586)
         for a in (-.027, .020): plate(p, [(a + u, v) for u, v in rr(.0185, .0125, .003)], PV, -.006, .0030, C_ROLL, .001); plate(p, [(a + u, v) for u, v in rr(.0155, .0095, .002)], PV, .002, .0048, C_PLUM, .001)
-        def seam(l, r=.0013): rod(p, [(on(y, z) + .0004, y, z) for y, z in l], r, 'dark', 6)
-        seam([(.7440, .1755), (.7600, .1775), (.7690, .1830), (.7735, .1930)] + [(.7735, .20 + .0225 * i) for i in range(21)]); seam([(.7440, .1755), (.70, .1735), (.655, .172), (.61, .171)]); seam([(.7735, .650), (.72, .6535), (.66, .656), (.61, .657)]); seam([(.7735, -.655 + .0225 * i) for i in range(9)])
+        # The glove box: one fine gap runs up its near side, along its top and down its far side.
+        gap_ = [(.630, .1722), (.665, .1727), (.705, .1737), (.7440, .1755), (.7600, .1775), (.7690, .1830), (.7735, .1930)] + [(.7735, .2075 + .0225 * i) for i in range(19)] + [(.7735, .6310), (.7690, .6410), (.7600, .6465), (.7440, .6485), (.705, .6503), (.665, .6513), (.630, .6518)]
+        rod(p, [(on(y, z) + .0003, y, z) for y, z in gap_], .0011, 'dark', 6)
         PG = on_dash(.702, .405); plate(p, rr(.043, .0215, .006), PG, -.006, .0016, C_ROLL, .0008); plate(p, [(a, b + .006) for a, b in rr(.038, .0125, .004)], PG, .000, .0024, C_PLUM, .0006); plate(p, [(a, b - .0095) for a, b in rr(.039, .0085, .004)], PG, .000, .0085, C_DASH, .003)
     p.done()
     # The tunnel: an open shelf under the panel between two posts, then the frame of the gear lever, a tray, and the armrest box.
     p = Part('shelf', 0, True, 40); box(p, (.545, .512, 0), (.045, .070, .086), C_PLUM); box(p, (.476, .4625, 0), (.040, .0035, .080), 'dark')
-    for z in (1, -1): p.loft([[(x + n_ * a - .0, y + u_ * a, z * (w + b)) for a, b in ((-.010, -.006), (-.010, .004), (-.006, .0085), (.010, .0085), (.014, .004), (.014, -.006))] for x, y, w, n_, u_ in ((.478, .584, .096, .94, .34), (.462, .548, .094, .92, .39), (.442, .512, .091, .88, .47), (.416, .480, .089, .72, .69), (.392, .4640, .087, .30, .95))], C_DOOR)
+    # Two cheeks join the panel to the tunnel. The open shelf lies between them.
+    for z in (1, -1): p.loft([[(x, y, z * w) for x, y in ((.386, .452), (.386, .468), (.428, .520), (.466, .584), (.486, .602), (.566, .602), (.566, .530), (.566, .452))] for w in (.083, .0855, .0975, .0995)], C_DOOR)
     p.done()
     p = Part('console', lev); q = lambda x, y, w, e=.013: [(x, .30, -w - .008), (x, .38, -w - .004), (x, y - e, -w), (x, y - .002, -w + e), (x, y, -w * .45), (x, y, w * .45), (x, y - .002, w - e), (x, y - e, w), (x, .38, w + .004), (x, .30, w + .008)]
     CR = take([(.560, .452, .086), (.500, .454, .088), (.420, .460, .090), (.340, .462, .090), (.200, .460, .088), (.105, .455, .085), (.050, .446, .082), (-.060, .446, .080), (-.120, .452, .078), (-.140, .500, .076), (-.160, .515, .076), (-.300, .518, .076), (-.360, .510, .074), (-.372, .470, .072)]); p.loft([q(*r) for r in CR], lambda i, j: C_CREAM if CR[min(i, len(CR) - 1)][0] < -.12 and 2 <= j <= 6 else C_DOOR); p.done()
@@ -203,10 +263,13 @@ def cabin(K):
         for z, w, y in ((-.455, .026, .44), (-.370, .032, .44), (-.262, .021, .42)): box(p, (.715, y, z), (.006, .034 if w > .022 else .058, w), 'dark', ((-.86, .51, 0), (.51, .86, 0), (0, 0, 1))); rod(p, [(.722, y + .02, z), (.77, .56, z), (.80, .66, z)], .007, 'dark')
         p.done()
     # The door panels: a sweeping armrest, a tan insert over it and a soft roll at the glass.
+    # The roll follows the belt line outside, so it lies under the glass along the whole door.
+    BL = [(q.x, q.z) for q in ARC['beltFront'] + ARC['beltRear']]; belt_ = lambda x: min(BL, key=lambda q: abs(q[0] - x))[1]
     def card(name, x0, x1, sweep, nx):
         p = Part(name, lev, False); xs = [x0 + (x1 - x0) * i / nx for i in range(nx + 1)]; xs = [x0 + .0, x0 + (x1 - x0) * .012] + xs[1:-1] + [x1 - (x1 - x0) * .012, x1]
         def col(x):
             a = sweep(x); t = min(x - x0, x1 - x) if x1 > x0 else min(x0 - x, x - x1); e = soft(t / .10); rows = [(.300, .000, 1), (.320, .008, 1), (.440, .012, .8), (a - .070, .016, .8), (a - .030, .040, .15), (a - .006, .060, .08), (a + .012, .060, .08), (a + .026, .030, .2), (a + .036, .014, .6), (.752, .013, .7), (.764, .021, .8), (.830, .024, .9), (.872, .021, 1), (.893, .010, 1), (.903, -.006, 1)]
+            top = belt_(x) + .004; rows = [(y if y <= .764 else .764 + (y - .764) * (top - .764) / .139, r_, k) for y, r_, k in rows]
             if K == 1: rows = [rows[i] for i in (0, 2, 5, 8, 9, 12, 14)]
             z = lambda y: .738 - .010 * soft((y - .70) / .2); front = [(x, y, z(y) - r_ * (k + (1 - k) * e)) for y, r_, k in rows]; return front + [(x, y, z(y) + .006) for _, y, _ in front[::-1]]
         S = [col(x) for x in xs]; nr = len(S[0]) // 2; tan = (8,) if K > 1 else (3,); roll_ = (10, 11, 12, 13) if K > 1 else (4, 5); p.loft(S, lambda i, j: C_TAN if j in tan and 1 <= i < len(S) - 2 else C_ROLL if j in roll_ else C_DOOR); p.done()
@@ -217,10 +280,17 @@ def cabin(K):
         if K > 1: rod(p, [(x + .036, y, .712), (x + .020, y + .001, .701), (x - .030, y - .002, .699), (x - .040, y - .004, .704)], [.0060, .0075, .0065, .0040], 'bright')
     if K > 1:
         box(p, (.250, .659, .690), (.016, .005, .055), C_PLUM, side_); box(p, (-.560, .656, .690), (.012, .004, .026), C_PLUM, side_)
-        p.loft([[(.600 + r_ * .078 * math.cos(2 * math.pi * j / nd), .415 + r_ * .078 * math.sin(2 * math.pi * j / nd), z) for j in range(nd)] for r_, z in ((1, .735), (1, .722), (.92, .718))], C_PLUM)
-    # The belts: a loop on the pillar, a strap and a buckle.
+        p.loft([[(.600 + r_ * .078 * math.cos(2 * math.pi * j / nd), .415 + r_ * .078 * math.sin(2 * math.pi * j / nd), z) for j in range(nd)] for r_, z in ((1, .735), (1, .7215), (.93, .7185))], lambda i, j: C_ROLL if i == 2 else C_DOOR)
+    p.done()
+    # Between the doors a flat, pale trim covers the pillar on the inside, from one pane of glass to the next.
+    lat = lambda x, y: -side_hit(x, min(y, 1.33)).y; p = Part('pillar lining', 0, False, 60); S = []
+    for y in (.86, .93, 1.0, 1.08, 1.16, 1.24, 1.30, 1.335):
+        xa = -.208 - .089 * (y - .927) / .395 - .008; xb = -.379 - .041 * (y - .931) / .392 + .008; xs = [xa, xa - .006, (xa + xb) / 2, xb + .006, xb]
+        S.append([(x, y, lat(x, y) - (.020 if k in (0, 4) else .026)) for k, x in enumerate(xs)] + [(x, y, lat(x, y) - .012) for x in xs[::-1]])
+    p.loft(S, C_LINING)
+    # The belt lies on that trim: a loop near the roof, a strap and a buckle.
     if K > 1:
-        S = [((-.318, 1.215, .628), .024), ((-.312, 1.10, .668), .024), ((-.302, .95, .706), .024), ((-.296, .84, .716), .024)]; p.loft([[(x - w, y, z - .003), (x + w, y, z - .003), (x + w, y, z), (x - w, y, z)] for (x, y, z), w in S], C_BELT); box(p, (-.318, 1.222, .624), (.010, .016, .028), C_PLUM, side_); box(p, (-.300, .905, .704), (.004, .017, .011), 'bright', side_)
+        on_ = lambda x, y: lat(x, y) - .030; S = [((x, y, on_(x, y)), .024) for x, y in ((-.318, 1.215), (-.312, 1.10), (-.302, .95), (-.296, .84))]; p.loft([[(x - w, y, z - .003), (x + w, y, z - .003), (x + w, y, z), (x - w, y, z)] for (x, y, z), w in S], C_BELT); box(p, (-.318, 1.222, on_(-.318, 1.222) - .004), (.010, .016, .028), C_PLUM, side_); box(p, (-.300, .905, on_(-.300, .905) - .002), (.004, .017, .011), 'bright', side_)
     p.done()
     # Beside the rear seat a smooth panel leads in to the shelf.
     p = Part('rear side panel', lev, False); p.loft([[(x, y, z - .010 * soft((y - .8) / .15)) for y in (.440, .600, .780, .900, .945)] + [(x, y, z + .010) for y in (.945, .900, .780, .600, .440)] for x, z in ((-.950, .734), (-.965, .732), (-1.06, .715), (-1.16, .686), (-1.26, .650), (-1.30, .640))], C_DOOR); p.done()
@@ -230,7 +300,10 @@ def cabin(K):
     p = Part('carpet', 0, True, 60); w = .700; p.loft([[(x, y, z) for z in (-w, -.3, .3, w)] + [(x + dx, y - .012, z) for z in (w, .3, -.3, -w)] for x, y, dx in ((1.010, .640, .012), (.950, .430, .012), (.860, .330, .006), (.780, .308, 0), (0, .306, 0), (-.560, .306, 0), (-1.000, .330, 0))], C_RUG); p.done()
     # The shelf under the rear window, with the third brake light and two speakers.
     p = Part('rear shelf', 0, True, 40); p.loft([[(x, y, z) for z in (-w, -w * .5, 0, w * .5, w)] + [(x, y - .014, z) for z in (w, w * .5, 0, -w * .5, -w)] for x, y, w in ((-1.205, .940, .600), (-1.235, .950, .615), (-1.500, .950, .625), (-1.700, .955, .610), (-1.775, .965, .560))], C_DASH)
-    box(p, (-1.690, .980, 0), (.028, .020, .095), C_ROLL); box(p, (-1.719, .980, 0), (.004, .013, .080), str(0x6e0d0a))
+    # The third brake light stands on the shelf and reaches up to the glass. Its lens shows over the black band.
+    H_ = [(-1.738, .954), (-1.724, 1.036), (-1.714, 1.066), (-1.690, 1.066), (-1.640, 1.018), (-1.598, .948)]; hm = (sum(x for x, _ in H_) / 6, sum(y for _, y in H_) / 6)
+    p.loft([[(hm[0] + (x - hm[0]) * k, hm[1] + (y - hm[1]) * k if y > .96 else y, z) for x, y in H_] for z, k in ((-.108, .86), (-.102, 1), (.102, 1), (.108, .86))], C_DASH)
+    box(p, (-1.7198, 1.0508, 0), (.002, .010, .088), C_STOP, ((-.949, .316, 0), (.316, .949, 0), (0, 0, 1)), .3)
     if K > 1:
         for z in (-.40, .40): p.loft([[(-1.47 + r_ * .080 * math.cos(2 * math.pi * j / nd), y, z + r_ * .105 * math.sin(2 * math.pi * j / nd)) for j in range(nd)] for r_, y in ((1, .944), (1, .957), (.9, .961))], C_PLUM)
     p.done()

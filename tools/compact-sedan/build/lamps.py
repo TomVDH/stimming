@@ -58,7 +58,8 @@ class Shell:
             for j in range(m + 1):
                 u, v = i / n, j / m; P[i, j] = b[i] if j == 0 else t[i] if j == m else l[j] if i == 0 else r[j] if i == n else (1 - v) * b[i] + v * t[i] + (1 - u) * l[j] + u * r[j] - ((1 - u) * (1 - v) * b[0] + u * (1 - v) * b[-1] + (1 - u) * v * t[0] + u * v * t[-1])
         for i in range(n):
-            for j in range(m): self.quad([(P[i, j], w), (P[i + 1, j], w), (P[i + 1, j + 1], w), (P[i, j + 1], w)], mat, tone)
+            # A depth can be a number, or a rule that gives the depth at a place.
+            for j in range(m): self.quad([(P[a, b], w(P[a, b]) if callable(w) else w) for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))], mat, tone)
     def band(self, a, b, wa, wb, mat, tone=None):
         for i in range(len(a) - 1): self.quad([(a[i], wa), (a[i + 1], wa), (b[i + 1], wb), (b[i], wb)], mat, tone)
     def done(self, name, tones, sharp=40):
@@ -115,7 +116,12 @@ def taillamps(K):
         two(h, E, 16, 'dark', 'dark'); out.append(h.done('tail housing ' + name, {'tail': (.5, .02, .03), 'prism': (.8, .8, .77), 'dark': (.03, .03, .032)}))
         # The cover: one thick shell, red over clear, with a rolled edge.
         q = Shell(); S = [around(shift(O6, x)) for x in (2.6, 1.7, 1.1, .9)]; W_ = (0, .16, .7, 3)
-        two(q, S[0], 0, 'ruby', 'frost'); two(q, S[3], 3, 'ruby', 'frost')
+        # The lens follows the body. It stands 1.2 mm proud, with a round shoulder 10 mm wide.
+        ring = [x for part_ in S[0] for x in part_[:-1]]
+        def crown(p_):
+            d = min((p_ - (a_ + (b_ - a_) * max(0, min(1, (p_ - a_).dot(b_ - a_) / max(1e-12, (b_ - a_).length_squared))))).length for a_, b_ in zip(ring, ring[1:] + ring[:1])) * 1000
+            return -1.2 * (1 - (1 - min(1, d / 10)) ** 2)
+        two(q, S[0], crown, 'ruby', 'frost'); two(q, S[3], 3, 'ruby', 'frost')
         for (A1, w1), (B1, w2) in zip(zip(S, W_), list(zip(S, W_))[1:]):
             for i in range(6): q.band(A1[i], B1[i], w1, w2, coat_(i, 'ruby', 'frost'))
         out.append(q.done('tail cover ' + name, {'ruby': (.7, .05, .08), 'frost': (.85, .86, .84)}, 50))

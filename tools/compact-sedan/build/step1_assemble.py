@@ -58,6 +58,8 @@ for i, f in enumerate(F):
     nth = i - next(k for k in range(len(mi)) if mi[k] == mi[i]) if name == 'dark' and p.z > 1.33 else -1; old = old or name == 'roof' or 3663 <= nth < 3767 or 8262 <= nth < 8366 or 12090 <= nth < 12618
     # The old lining of the roof and the pillars. The body's inner skin stands in its place.
     old = old or name == '10722704' and p.z > .86 and -1.4 < p.x < .9 and abs(p.y) < .80
+    # Old bits of trim and frame at the rear lower corner of the side windows. The new corner stands in another place.
+    old = old or name in ('bright', 'chrome', 'dark') and -1.31 < p.x < -1.17 and .915 < p.z < 1.10 and abs(p.y) > .6
     if old: gone.setdefault(name, []).append(i - next(k for k in range(len(mi)) if mi[k] == mi[i]))
     else: keep.append(i)
 F = [F[i] for i in keep]; mi = [mi[i] for i in keep]; json.dump(gone, open(BOX + '/gone.json', 'w')); print('old faces out', {k: len(v) for k, v in gone.items()})

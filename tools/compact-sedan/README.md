@@ -10,6 +10,7 @@ No toy loads this model yet. The toys still draw the older mesh in `shared/vehic
 | `compact-sedan.blend` | The model, saved on 2026-12-26. Blender 5.2. |
 | `build/*.py` | The builders. Each one makes a group of parts from the car's lines. |
 | `build/step1_assemble.py` to `step4_export.py` | The steps, in order: all parts, the wheels, the check for open edges, the export. |
+| `build/step5_views.py` | Renders six orthographic views per level to `build/views/`, at 1333 px per metre. Its first line sets the look and the levels. |
 | `build/arcs.json.gz` | The car's lines and its reference skin. Unpack it before a build. |
 | `build/face.mjs` | Draws the sheet with the faces of the dials, the radio, the heater and the clock. |
 | `mr/` | The measured lines of the mirror and the grille. |
