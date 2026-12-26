@@ -400,9 +400,12 @@ def leaf(name, a, b, shade=0.55, up=0.0):
 
 BOXES = {'box rust': (0.30, 0.055, 0.03), 'box blue': (0.03, 0.09, 0.22), 'box orange': (0.50, 0.16, 0.03), 'box green': (0.03, 0.15, 0.08), 'box grey': (0.30, 0.31, 0.31), 'box white': (0.55, 0.55, 0.52), 'box teal': (0.03, 0.20, 0.24)}
 WALLS = [('Oxblood', (0.20, 0.035, 0.028)), ('Deep teal', (0.035, 0.13, 0.14)), ('Ochre', (0.42, 0.25, 0.07)), ('Moss', (0.13, 0.16, 0.075)), ('Heritage blue', (0.10, 0.17, 0.25)), ('Cream', (0.58, 0.51, 0.38)), ('Slate', (0.13, 0.14, 0.155)), ('Plum', (0.16, 0.07, 0.10))]
+# Garage boards: old paint, close in colour.
+WORN = [('worn white', (0.50, 0.49, 0.45)), ('worn grey', (0.27, 0.275, 0.27)), ('worn cream', (0.47, 0.43, 0.34)), ('worn blue', (0.12, 0.155, 0.19))]
 STUCCO = [('Stucco white', (0.62, 0.60, 0.55)), ('Stucco pink', (0.55, 0.36, 0.30)), ('Stucco mint', (0.36, 0.46, 0.38)), ('Stucco grey', (0.33, 0.33, 0.32)), ('Stucco buff', (0.52, 0.42, 0.28))]
 M = {f'wall {k}': boards(f'Siding {k}', c, 0.13, wear=0.35) for k, c in WALLS}
 M.update({f'shake {k}': shakes(f'Shakes {k}', c) for k, c in WALLS})
+M.update({k: boards(k.capitalize(), c, 0.13, wear=0.7) for k, c in WORN})
 M.update({k: plain(k, c, 0.95, vary=0.14, scale=0.8, bump=0.7) for k, c in STUCCO})
 M.update({
     'asphalt': asphalt(), 'ground': ground(), 'facade': facade(), 'warehouse': warehouse(), 'crane': plain('Crane orange', (0.56, 0.115, 0.02), 0.55, vary=0.08, scale=0.4), 'crane grey': plain('Trestle', (0.30, 0.30, 0.29), 0.8), 'silo': plain('Silo concrete', (0.33, 0.315, 0.285), 0.92, vary=0.18, scale=0.12), 'dark hull': plain('Black hull', (0.012, 0.013, 0.016), 0.5), 'blue hull': plain('Blue hull', (0.02, 0.06, 0.14), 0.5), 'red hull': plain('Red paint', (0.24, 0.035, 0.025), 0.65),
@@ -416,6 +419,7 @@ M.update({
     'pod glass': plain('Lookout glass', (0.03, 0.035, 0.04), 0.08, vary=0.0, emit=((1.0, 0.66, 0.34), 0.10)),
     'shingle': boards('Shingles', (0.075, 0.07, 0.07), 0.14, rough=0.95), 'shingle brown': boards('Brown shingles', (0.11, 0.07, 0.05), 0.14, rough=0.95),
     'cedar': planks('Cedar planks', (0.27, 0.16, 0.09)), 'grey cedar': planks('Old cedar planks', (0.24, 0.215, 0.185)),
+    'plank green': boards('Green plank door', (0.045, 0.12, 0.085), 0.14, upright=True, wear=0.55), 'cover paint': plain('Cover paint', (0.012, 0.014, 0.018), 0.8, vary=0.2), 'shake grey': shakes('Grey shakes', (0.21, 0.205, 0.195)),
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
     'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
@@ -557,6 +561,19 @@ class Lot:
         for u in (-1, 1):
             self.box((u * (w / 2 + over + 0.05), 0, eave - o + 0.08), (0.11, 2 * k, 0.12), 'trim')
         return rise
+
+    def hip(self, w, l, eave, pitch, roof, over=0.35, thick=0.14):
+        """Four slopes. The ridge runs away from the alley, or ends in a point."""
+        a, c = w / 2 + over, l / 2 + over
+        top, r = eave + thick + math.tan(math.radians(pitch)) * a, max(0.02, c - a)
+        q = [(-a, -c), (a, -c), (a, c), (-a, c)]
+        e, lo = [(*k, eave + thick) for k in q], [(*k, eave) for k in q]
+        n, m = (0, -r, top), (0, r, top)
+        for s in ([e[0], e[1], n], [e[1], e[2], m, n], [e[2], e[3], m], [e[3], e[0], n, m]):
+            self.quad(s, roof)
+        self.quad(lo[::-1], 'trim')
+        for i in range(4):
+            self.quad([lo[i], lo[(i + 1) % 4], e[(i + 1) % 4], e[i]], 'trim')
 
     def pipe(self, u, v, z0, z1):
         self.b.tube(self.p(u, v, z0), self.p(u, v, z1), 0.045, 0.045, 'trim', 8)
@@ -716,11 +733,13 @@ def bungalow(b, side, x, y, base, near):
     porch(a, w * 0.92, l, foot, c)
 
 
-def shed(b, x, y, base, w, d, h, wall, roof, pitch):
+def shed(b, x, y, base, w, d, h, wall, roof, pitch, hip=False):
     """A garage: its ridge runs away from the alley. w is along the alley."""
     a = Lot(b, 1 if x > 0 else -1, x, y, base)
     a.box((0, 0, h / 2 - 0.3), (w, d, h + 0.6), wall)
-    if pitch:
+    if hip:
+        a.hip(w, d, h, pitch, roof)
+    elif pitch:
         a.gable(w, d, h, pitch, roof, wall, 0.3, 0.12)
     else:
         a.slab([(-w / 2 - 0.2, d / 2 + 0.25, h + 0.38), (w / 2 + 0.2, d / 2 + 0.25, h + 0.38), (w / 2 + 0.2, -d / 2 - 0.2, h + 0.14), (-w / 2 - 0.2, -d / 2 - 0.2, h + 0.14)], 0.2, 'flat roof')
@@ -791,30 +810,64 @@ def fence(x, a, c, tall, mat):
         ivy(x, y0, min(c, y0 + R.uniform(1.8, 4)), foot, tall + 0.15, 0.08)
 
 
-def garage(s, y, wide, deep, h, wall, roof, pitch):
-    x, z = s * (LANE / 2 + 0.55 + deep / 2), lane_z(y)
-    a = shed(stuff, x, y, z, wide, deep, h, wall, roof, pitch)
-    if R.random() < 0.6:
-        a.window(-wide / 2, R.uniform(-1.2, 0.6), 1.45, 0.95, 0.75, 'u', 'pair')
-    face, gap = s * (LANE / 2 + 0.55), wide - 1.1
-    kind = R.choice(('panel', 'panel', 'barn'))
+def door(s, y, wide, z, kind):
+    """One garage door in its frame. A panel door rolls up; a plank door swings."""
+    face = s * (LANE / 2 + 0.55)
     if kind == 'panel':
-        stuff.box((face - s * 0.02, y, z + 1.08), (0.08, gap, 2.16), 'door')
+        # Four panels with a dark joint between them.
+        stuff.box((face, y, z + 1.05), (0.03, wide, 2.1), 'grate')
+        for k in range(4):
+            stuff.box((face - s * 0.03, y, z + 0.265 + k * 0.525), (0.06, wide, 0.505), 'door')
     else:
-        paint = f'wall {R.choice(PAINT)}'
         for k in (-1, 1):
-            stuff.box((face - s * 0.04, y + k * gap / 4, z + 1.08), (0.08, gap / 2 - 0.04, 2.1), paint)
-            for h2 in (0.15, 1.08, 2.0):
-                stuff.box((face - s * 0.09, y + k * gap / 4, z + h2), (0.05, gap / 2 - 0.08, 0.13), 'trim')
+            stuff.box((face - s * 0.03, y + k * wide / 4, z + 1.05), (0.07, wide / 2 - 0.03, 2.08), 'plank green')
+        if kind == 'painted':
+            # Someone covers old paint marks with ragged black patches.
+            for y0, y1, lo, hi in ((-0.44, -0.07, 0.75, 1.75), (-0.13, 0.16, 0.55, 1.45), (0.12, 0.45, 0.85, 1.85)):
+                n = 9
+                for i in range(n):
+                    a, c = (y + wide * (y0 + (y1 - y0) * (i + e) / n) for e in (0, 1))
+                    p, q = z + lo + R.uniform(-0.13, 0.13), z + hi + R.uniform(-0.16, 0.16)
+                    r = [(face - s * 0.07, a, p), (face - s * 0.07, c, p), (face - s * 0.07, c, q), (face - s * 0.07, a, q)]
+                    stuff.face(r[::-1] if s > 0 else r, 'cover paint')
     for k in (-1, 1):
-        stuff.box((face - s * 0.04, y + k * (gap / 2 + 0.07), z + 1.12), (0.1, 0.14, 2.24), 'trim')
-    stuff.box((face - s * 0.04, y, z + 2.24), (0.1, gap + 0.3, 0.16), 'trim')
+        stuff.box((face - s * 0.04, y + k * (wide / 2 + 0.07), z + 1.12), (0.1, 0.14, 2.24), 'trim')
+    stuff.box((face - s * 0.04, y, z + 2.2), (0.1, wide + 0.28, 0.16), 'trim')
+
+
+def garage(s, y, wide, wall, roof='shingle', top='gable', doors=1, kind='panel', deep=5.5, h=2.4, pitch=24, near=True, glass=None):
+    """A small garage on the alley. y is its middle; wide is along the alley."""
+    face, z = s * (LANE / 2 + 0.55), lane_z(y)
+    a = shed(stuff, s * (LANE / 2 + 0.55 + deep / 2), y, z, wide, deep, h, wall, roof, 0 if top == 'flat' else pitch, top == 'hip')
+    gap = (wide - 0.7 - 0.45 * (doors - 1)) / doors
+    for k in range(doors):
+        door(s, y + (k - (doors - 1) / 2) * (gap + 0.45), gap, z, kind)
+    if near:
+        # A gutter pipe at one corner, a vent in the gable, now and then a side window.
+        a.pipe(-wide / 2 - 0.05, deep / 2 - 0.12, -0.1, h)
+        if top == 'gable' and wide > 3:
+            rise = math.tan(math.radians(pitch)) * wide / 2
+            a.box((0, deep / 2 + 0.02, h + rise * 0.42), (0.5, 0.05, 0.34), 'trim')
+            a.box((0, deep / 2 + 0.035, h + rise * 0.42), (0.38, 0.05, 0.22), 'grate')
+        if R.random() < 0.5 if glass is None else glass:
+            a.window(-wide / 2, R.uniform(-1.3, 0.2), 1.45, 0.9, 0.7, 'u', 'pair')
     # The apron follows the alley's slope, so its ends never stick out.
-    e0, e1, half = face + s * 0.3, s * 3.0, gap / 2 + 0.1
+    e0, e1, half = face + s * 0.3, s * 3.0, wide / 2 - 0.2
     q = [(e0, y - half, max(z, lane_z(y - half)) + 0.06), (e1, y - half, lane_z(y - half) + 0.115), (e1, y + half, lane_z(y + half) + 0.115), (e0, y + half, min(z, lane_z(y + half)) + 0.12)]
     stuff.face(q if s < 0 else q[::-1], 'concrete')
-    if R.random() < 0.45:
-        stuff.box((face - s * 0.16, y, z + 2.45), (0.16, 0.13, 0.1), 'lamp')
+    # Near the eye a lit lamp reads as a white block.
+    if R.random() < 0.3 and y > 30:
+        stuff.box((face - s * 0.16, y, z + 2.42), (0.16, 0.13, 0.1), 'lamp')
+
+
+def any_garage(s, y, room, near):
+    """One garage from the rules, from y on. Gives its width."""
+    twin = room > 5.6 and R.random() < 0.55
+    wide = R.uniform(5.3, 6.0) if twin else R.uniform(3.3, 4.0)
+    plain_ = ['worn white', 'worn white', 'worn grey', 'worn cream', 'worn blue', 'shake grey', 'Stucco white', 'Stucco grey', 'Stucco buff']
+    wall = R.choice(plain_) if R.random() < 0.87 else f'wall {R.choice(PAINT)}'
+    garage(s, y + wide / 2, wide, wall, R.choice(('shingle', 'shingle', 'shingle grey', 'shingle green')), R.choice(('gable', 'gable', 'gable', 'hip', 'hip', 'flat')), 2 if twin and R.random() < 0.6 else 1, 'panel' if R.random() < 0.8 else 'plank', R.uniform(5.2, 5.7), R.uniform(2.3, 2.5), R.uniform(18, 28), near)
+    return wide
 
 
 def ivy(x, y0, y1, z, tall, thick):
@@ -849,13 +902,18 @@ def bin_(x, y, mat, turn):
         stuff.tube(p(k * 0.24, 0.3, 0.12), p(k * 0.30, 0.3, 0.12), 0.12, 0.12, 'tyre', 14)
 
 
-lots = []
+# These garages stand where the eye looks first. Each row: from y, then garage().
+PLACED = {(1, 3): [(0.35, dict(wide=3.7, wall='worn white', kind='painted', pitch=27, glass=True)), (5.1, dict(wide=4.3, wall='worn blue', roof='shingle grey', top='hip', pitch=22))],
+          (1, 4): [(0.3, dict(wide=5.9, wall='shake grey', doors=2, pitch=22))],
+          (-1, 2): [(0.3, dict(wide=5.8, wall='worn cream', top='flat'))]}
+# The lots draw from their own chance, so a change here moves nothing else.
+KEPT, R = R, random.Random(5)
 for s in (-1, 1):
-    y = -13.0
+    y, lot = -13.0, 0
     while y < D['length'] - 8:
         mid = y + 5.03
         if not street(mid, 12):
-            pad = s > 0 and mid < 26
+            pad, near = s > 0 and mid < 17, mid < 130
             # The right side is open at first: car pads and low fences.
             if pad:
                 fence(s * (LANE / 2 + 6.2), y, y + 10.06, 0.95, 'grey cedar')
@@ -863,20 +921,38 @@ for s in (-1, 1):
                 for k in range(4):
                     g = y + (k + 0.5) * 2.515
                     stuff.box((9.33, g, lane_z(g) - 1.75), (0.22, 2.52, 3.5), 'concrete')
-            elif R.random() < 0.62 or mid < (25 if s < 0 else 38):
-                wide = R.uniform(5.2, 6.3)
-                garage(s, y + 0.3 + wide / 2, wide, R.uniform(5.8, 6.6), R.uniform(2.35, 2.7), R.choice([f'wall {k}' for k in PAINT] + DASH), R.choice(ROOFS), R.choice((0, 24, 30, 36)))
-                if R.random() < 0.3:
-                    ivy(s * (LANE / 2 + 0.5), y + 0.2, y + 2.6, lane_z, 2.6, 0.06)
-                fence(s * (LANE / 2 + 0.6), y + wide + 0.6, y + 10.0, 1.7, R.choice(('cedar', 'grey cedar')))
+                gaps = [(y + 7.0, y + 10.0)]
             else:
-                fence(s * (LANE / 2 + 0.6), y, y + 10.0, R.uniform(1.55, 1.85), R.choice(('cedar', 'grey cedar')))
-            if mid > 6:
-                n = R.choice((0, 1, 2, 2))
-                for k in range(n):
-                    bin_(s * (LANE / 2 + (0.15 if not pad else 1.2)) + R.uniform(-0.1, 0.1), y + 7.2 + k * 0.85, ('bin green', 'bin grey')[k % 2], (math.pi / 2 if s < 0 else -math.pi / 2) + R.uniform(-0.25, 0.25))
+                ends = [y]
+                if (s, lot) in PLACED:
+                    for at, look in PLACED[s, lot]:
+                        garage(s, y + at + look['wide'] / 2, **look)
+                        ends += [y + at, y + at + look['wide']]
+                elif R.random() < 0.92:
+                    at = y + R.uniform(0.2, 0.5)
+                    wide = any_garage(s, at, 10, near)
+                    ends += [at, at + wide]
+                    if wide < 4.2 and R.random() < 0.6:
+                        at += wide + R.uniform(0.9, 1.6)
+                        ends += [at, at + any_garage(s, at, y + 10 - at, near)]
+                    if R.random() < 0.25:
+                        ivy(s * (LANE / 2 + 0.5), y + 0.2, y + 2.0, lane_z, 2.3, 0.06)
+                ends.append(y + 10.06)
+                # A fence fills each gap between the garages.
+                gaps = [(p, q) for p, q in zip(ends[::2], ends[1::2]) if q - p > 0.25]
+                for p, q in gaps:
+                    fence(s * (LANE / 2 + 0.6), p, q, R.uniform(1.6, 1.85), R.choice(('cedar', 'grey cedar', 'grey cedar')))
+            if mid > 6 and gaps:
+                p, q = max(gaps, key=lambda k: k[1] - k[0])
+                for k in range(min(R.choice((1, 2, 2, 3)), int((q - p) / 0.8))):
+                    bin_(s * (LANE / 2 + (0.15 if not pad else 1.2)) + R.uniform(-0.1, 0.1), p + 0.45 + k * 0.82, ('bin green', 'bin grey')[k % 2], (math.pi / 2 if s < 0 else -math.pi / 2) + R.uniform(-0.25, 0.25))
         y += 10.06
+        lot += 1
 green.done()
+R = KEPT
+# The count of draws that puts each plant where it stood before.
+for _ in range(829231):
+    R.getrandbits(32)
 # A hoop over the alley, and blue boxes by the fences.
 hy = 47.35
 stuff.box((LANE / 2 + 0.42, hy, lane_z(hy) + 1.7), (0.1, 0.1, 3.6), 'galv')
@@ -1070,11 +1146,13 @@ drain.done()
 
 # Three car pads: two worn wheel tracks each, with grass between them.
 PADS = (2.1, 12.2, 21.6)
+# Garages cover the third pad. No plant grows inside them.
+BUILT = (17.0, 27.4)
 pads = Build('Wheel tracks', ALLEY, FRAME)
 for c in PADS:
     for off in (-0.8, 0.8):
         edge = [(3.15 + 5.7 * k / 26, c + off + 0.07 * math.sin(k * 0.6 + c), 0.27 + 0.07 * math.sin(k * 1.9 + c * 3) + R.uniform(-0.05, 0.05)) for k in range(27)]
-        for (x0, y0, w0), (x1, y1, w1) in zip(edge, edge[1:]):
+        for (x0, y0, w0), (x1, y1, w1) in zip(edge, edge[1:]) if c < BUILT[0] else ():
             pads.face([(x, y, yard(x, y) + 0.018) for x, y in ((x0, y0 - w0), (x1, y1 - w1), (x1, y1 + w1), (x0, y0 + w0))], 'gravel')
 pads.done(True)
 
@@ -1694,6 +1772,8 @@ def sow(shapes, x, y, scale, z=None):
     shape, d = R.choice(shapes), math.hypot(x - CAM['side'], y)
     if shape.name in THIN and d > 8:
         shape = THIN[shape.name][0 if d < 15 or 'Tall' in shape.name else 1]
+    if x > LANE / 2 + 0.45 and x < 9.6 and BUILT[0] < y < BUILT[1]:
+        return
     ob = bpy.data.objects.new('Tuft', shape)
     ob.location, ob.rotation_euler.z, ob.scale = (x, y, yard(x, y) if z is None else z), R.uniform(0, 6.28), (scale,) * 3
     ob.parent = FRAME

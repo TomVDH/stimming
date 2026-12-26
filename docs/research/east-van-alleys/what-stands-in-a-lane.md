@@ -81,8 +81,8 @@ Only parts of each block were seen. D3-10, D3-16 and D4-10 were tried at one or 
 
 | Ours | Real |
 |---|---|
-| One big garage at the left, one in the middle, then open grass | A row of small garages, tight on both sides |
-| A wide lawn with wheel tracks | Weeds, gravel and short aprons |
+| A row of small garages on both sides (since 2026-12-26) | The same |
+| A lawn with wheel tracks beside the eye | Weeds, gravel and short aprons |
 | Dark wet asphalt, hard black patches, bright puddles | Pale, dry, cracked, low contrast |
 | Strong house colours side by side | Mostly grey and cream, with one strong colour now and then |
 | Even bins, all dark green | Grey bins, a few green lids, out of line |

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T11:58:15Z
+updated_at: 2026-12-26T21:43:19Z
 parent: stimming-fyt4
 ---
 
@@ -65,3 +65,13 @@ Tom: "proeed -- keep petals for now". Then: "can you step thru an alley on googl
 - Found: a real lane is a row of small garages on pale, cracked asphalt under many cables. Ours has a lawn, black wet asphalt and no cables.
 
 - [ ] Tom picks what the scene takes from the notes, one change at a time
+  - [x] Garages ("Garages first", 2026-12-26)
+  - [ ] Pale, dry, cracked asphalt
+  - [ ] An old vehicle on the pad, then junk
+
+## Garages, 2026-12-26
+
+- Small garages stand on both sides, one or two to a lot: gable, hip or flat roof, one or two doors, muted walls. They replace a third of the lawn and the big grey garage.
+- The alley drops 17% at first, so their roofs stay under the skyline, the cranes and the mountains.
+- One green plank door wears black cover paint, as on the real lane.
+- Lots draw from their own chance (`random.Random(5)`), and `R` then steps 829,231 draws, so trees and grass keep their places. A new draw from `R` before the plants moves them all.
