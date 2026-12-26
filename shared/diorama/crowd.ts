@@ -1,5 +1,5 @@
 // A diorama's people: they come in, take the escalators, wait, board and get off. Pure: no three.js here.
-import { lengthOver } from './routes.js';
+import { CLIMB, lengthOver } from './routes.js';
 import type { Point, Routes, Spot } from './routes.js';
 
 /** People stand this far behind the kerb. */
@@ -39,12 +39,13 @@ const PASS = 0.05;
 /** What the crowd needs from the host. count is the most people, and want how many are there now.
  * stops are the places to board. gates are where people come in from the dark and go out to it.
  * passers are pairs of spots for the few who only pass by. plain is the crowd that the stops' loads fit.
- * walks tells for each crossing when a person may go, and takes who is on it. shut is the seconds that doors take before the start. */
-export interface CrowdPlace<F extends string> { count: number; want?: number; seed?: number; routes: Routes<F>; stops: Stop<F>[]; gates: Spot<F>[]; passers?: Spot<F>[][]; plain?: number; walks?: Way[]; shut?: number }
+ * walks tells for each crossing when a person may go, and takes who is on it. shut is the seconds that doors take before the start.
+ * soft: people fade in and out at the gates, for a place whose ground ends there. */
+export interface CrowdPlace<F extends string> { count: number; want?: number; seed?: number; routes: Routes<F>; stops: Stop<F>[]; gates: Spot<F>[]; passers?: Spot<F>[][]; plain?: number; walks?: Way[]; shut?: number; soft?: boolean }
 /** A crossing now: how many are on it, whether one asks to go, whether they may, and the seconds until a tram comes. */
 export interface Way { on: number; asks: boolean; go: boolean; tram: number }
 /** Makes the crowd. */
-export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 5, routes, stops, gates: GATES, passers = [], plain = 700, walks = [], shut = 3 }: CrowdPlace<F>) {
+export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 5, routes, stops, gates: GATES, passers = [], plain = 700, walks = [], shut = 3, soft = false }: CrowdPlace<F>) {
   const { clear, floorOf, free, heightOf, route, crossings } = routes;
   const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const pick = <T>(a: readonly T[]) => a[Math.floor(next() * a.length)];
@@ -87,7 +88,11 @@ export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 
     Object.assign(p, { seen: 1, goes: false, way, goal, state: 'walk', next: 1, gone: 0, ox: 0, oz: 0, gait: 0, x: way[0].x, y: way[0].y, z: way[0].z });
     return true;
   }
-  const enter = (p: Person<F>) => send(p, p.ends ? pick(p.ends) : pick(GATES));
+  function enter(p: Person<F>): boolean {
+    const came = send(p, p.ends ? pick(p.ends) : pick(GATES));
+    if (came && soft) p.seen = 0;
+    return came;
+  }
   // The search goes on from the last one found, so it stays short.
   let last = 0;
   function spare() {
@@ -116,7 +121,7 @@ export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 
   /** Moves one person on by dt seconds along the way. True at its end. */
   function walk(p: Person<F>, dt: number): boolean {
     const a = p.way[p.next - 1], b = p.way[p.next], d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1e-6;
-    const v = b.ride ? RIDE : p.pace, over = b.over !== undefined;
+    const v = b.ride ? RIDE : b.climb ? p.pace * CLIMB : p.pace, over = b.over !== undefined;
     p.gone += v * dt;
     const t = Math.min(1, p.gone / d), flat = Math.hypot(b.x - a.x, b.z - a.z);
     if (flat > 0.01) { p.dx = (b.x - a.x) / flat; p.dz = (b.z - a.z) / flat; }
@@ -124,9 +129,9 @@ export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 
     if (!b.ride) p.ph += v * dt * STRIDE;
     // People keep to the right; near the end they close in on their place.
     const last = p.next === p.way.length - 1 && d - p.gone < 1.2 || p.state === 'board';
-    let lane = last ? 0 : b.ride ? b.ride / 4 : over ? p.side * (crossings[b.over!].half - INSIDE) : p.side * floorOf(b.floor).lane;
+    let lane = last ? 0 : b.ride ? b.ride / 4 : b.climb ? p.side * (b.climb / 2 - INSIDE) : over ? p.side * (crossings[b.over!].half - INSIDE) : p.side * floorOf(b.floor).lane;
     const lx = a.x + (b.x - a.x) * t, lz = a.z + (b.z - a.z) * t;
-    if (lane && !b.ride && !over && !clear(b.floor, lx - p.dz * lane, lz + p.dx * lane)) lane = 0;
+    if (lane && !b.ride && !b.climb && !over && !clear(b.floor, lx - p.dz * lane, lz + p.dx * lane)) lane = 0;
     // The step aside is never faster than a walk.
     const sx = -p.dz * lane - p.ox, sz = p.dx * lane - p.oz, ease = Math.min(1 - Math.exp(-dt * 2.5), p.pace * dt / (Math.hypot(sx, sz) || 1));
     p.ox += sx * ease;
@@ -135,8 +140,10 @@ export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 
     p.z = lz + p.oz;
     p.y = a.y + (b.y - a.y) * t;
     // People step down the kerb, and up at the other side.
-    if (over) p.y *= Math.min(1, Math.max(0, (BEHIND + 0.15 - Math.min(p.gone, d - p.gone)) / 0.3));
-    else if (!b.ride && floorOf(b.floor).rise) p.y = heightOf(b.floor, p.x, p.z);
+    if (over) {
+      const up = Math.min(1, Math.max(0, (BEHIND + 0.15 - Math.min(p.gone, d - p.gone)) / 0.3)), { dip } = crossings[b.over!];
+      p.y = dip === undefined ? p.y * up : p.y - dip * (1 - up);
+    } else if (!b.ride && !b.climb && floorOf(b.floor).rise) p.y = heightOf(b.floor, p.x, p.z);
     if (t < 1) return false;
     // At a kerb everybody stops to look.
     p.gone = p.way[p.next + 1]?.over === undefined ? Math.max(0, p.gone - d) : 0;
@@ -245,7 +252,7 @@ export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 
           Object.assign(p, { state: 'board', next: 1, gone: 0, ox: 0, oz: 0, way: [at(p.x, p.z), at(to[0] - s.nx * 0.3, to[1] - s.nz * 0.3), at(to[0] + s.nx * 1.2, to[1] + s.nz * 1.2)] });
         }
       } else if (walk(p, dt)) {
-        if (p.state === 'walk' && p.goal) { p.state = 'wait'; p.delay = 1 + next() * 3; if (next() < 0.7) { p.dx = p.goal.nx; p.dz = p.goal.nz; if (Math.abs(p.dx) < 0.5) p.dx = next() - 0.5; } } else { p.state = 'away'; drop(p); p.delay = 5 + next() * 60; }
+        if (p.state === 'walk' && p.goal) { p.state = 'wait'; p.delay = 1 + next() * 3; if (next() < 0.7) { p.dx = p.goal.nx; p.dz = p.goal.nz; if (Math.abs(p.dx) < 0.5) p.dx = next() - 0.5; } } else if (soft && p.state === 'walk') { p.goes = true; p.delay = 5 + next() * 60; } else { p.state = 'away'; drop(p); p.delay = 5 + next() * 60; }
       }
     }
   }

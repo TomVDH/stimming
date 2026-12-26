@@ -1,5 +1,5 @@
 // Shapes that lie at an angle: lines of a street or a track, outlines, bars and glass walls.
-import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape, Vector2 } from 'three';
+import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, Vector2 } from 'three';
 import { boxesIn } from '../../../../shared/diorama/field.js';
 import { beside, path, street } from '../dims.ts';
 import type { Point } from '../map.ts';
@@ -38,13 +38,15 @@ export function band(tone: Tone, line: readonly Point[], left: number, right: nu
   quads.push([v(a[0], lo), v(b[0], lo), v(b[0], hi), v(a[0], hi)], [v(a[n], lo), v(a[n], hi), v(b[n], hi), v(b[n], lo)]);
   PARTS.known(tone, faces(quads), boxes);
 }
-/** An outline as a body, from low to high. An outline that boxes cannot fill casts through the shadow map alone. */
-export function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, field = true) {
-  const g = new ExtrudeGeometry(new Shape(line.map(([x, z]) => new Vector2(x, -z))), { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), p = g.attributes.position, lo = flat(low), hi = flat(high);
+/** An outline as a body, from low to high. An outline that boxes cannot fill casts through the shadow map alone. So does one with holes. */
+export function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, field = true, holes: readonly (readonly Point[])[] = []) {
+  const flatten = (l: readonly Point[]) => l.map(([x, z]) => new Vector2(x, -z)), shape = new Shape(flatten(line));
+  shape.holes = holes.map(h => new Path(flatten(h)));
+  const g = new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), p = g.attributes.position, lo = flat(low), hi = flat(high);
   for (let i = 0; i < p.count; i++) p.setY(i, (p.getY(i) > 0.5 ? hi : lo)(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();
   const x = line.reduce((s, q) => s + q[0], 0) / line.length, z = line.reduce((s, q) => s + q[1], 0) / line.length, { blocks, fill } = boxesIn(line, lo(x, z), hi(x, z));
-  PARTS.known(tone, g, field && Math.abs(fill - 1) < 0.06 ? blocks : []);
+  PARTS.known(tone, g, field && !holes.length && Math.abs(fill - 1) < 0.06 ? blocks : []);
 }
 /** A bar from a to b with a height at each end. wide lies across it, and thick under it. */
 export function bar(tone: Tone, a: Point, b: Point, ya: number, yb: number, wide: number, thick: number) {
@@ -58,14 +60,14 @@ export function post(tone: Tone, x: number, z: number, turn: number, long: numbe
   const lo: [number, number, number] = [x - long / 2, low, z - wide / 2], hi: [number, number, number] = [x + long / 2, high, z + wide / 2];
   PARTS.known(tone, new BoxGeometry(long, high - low, wide).rotateY(-turn).translate(x, (low + high) / 2, z), Math.min(long, wide, high - low) >= 0.5 ? [{ lo, hi, turn }] : []);
 }
-/** Glass round an outline, with a post at each corner and about every 4 m. open leaves out the sides with these numbers. */
-export function glass(line: readonly Point[], low: number | Height, high: number, open: number[] = []) {
+/** Glass round an outline, with a post at each corner and about every 4 m. open leaves out the sides with these numbers. doors are sides that are open up to a height. */
+export function glass(line: readonly Point[], low: number | Height, high: number, open: number[] = [], doors: Record<number, number> = {}) {
   const lo = flat(low);
   line.forEach((a, i) => {
     const b = line[(i + 1) % line.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / 4)), turn = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    const foot = Math.min(lo(...a), lo(...b));
+    const foot = doors[i] ?? Math.min(lo(...a), lo(...b));
     if (!open.includes(i)) PARTS.into('pane', () => PARTS.add(new BoxGeometry(long, high - foot, 0.06).rotateY(-turn).translate((a[0] + b[0]) / 2, (high + foot) / 2, (a[1] + b[1]) / 2), 'glass'));
-    for (let k = 0; k < (open.includes(i) ? 1 : n); k++) post('steel', a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, turn, 0.2, 0.2, foot, high);
+    for (let k = 0; k < (open.includes(i) ? 1 : n); k++) post('steel', a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, turn, 0.2, 0.2, k ? foot : Math.min(lo(...a), lo(...b)), high);
   });
 }
 /** A round roof along the line from a to b: half its width, its height over y, a skin and a rib about every 6 m. */

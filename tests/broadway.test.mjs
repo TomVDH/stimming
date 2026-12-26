@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../transit/src/broadway/dims.ts';
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
-import { standers } from '../transit/src/broadway/people.ts';
+import { GATES, makePlace } from '../transit/src/broadway/people.ts';
+import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
+import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { COACH, TRAINS } from '../shared/vehicles/sizes.ts';
 import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
@@ -74,15 +76,6 @@ test('no building stands in the trench, on a big street or in the station', () =
     const t = trench(p[0]);
     assert.ok(p[1] > t.south || p[1] < t.north, `${p}`);
     assert.ok(!Object.values(STATION).slice(0, 2).some(s => within(p, s)), `${p}`);
-  }
-});
-
-test('everybody stands on a floor of the block', () => {
-  for (const p of standers(200)) {
-    assert.ok(onBlock([p.x, p.z]));
-    const floors = [UPPER, HALL.y, lower(p.x), street(p.x, p.z)];
-    if (Math.abs(p.y - street(p.x, p.z)) < 0.01) assert.ok(kerb([p.x, p.z]) > 0.3, `${p.x}, ${p.z} is on a street`);
-    assert.ok(floors.some(y => Math.abs(y - p.y) < 0.01), `${p.x}, ${p.y}, ${p.z}`);
   }
 });
 
@@ -184,7 +177,7 @@ test('cars and buses keep right, stop at red, never touch, and use every way', (
     for (let x = 0; x < all.length; x++) for (let y = 0; y < x; y++) for (const g of all[x]) for (const h of all[y]) assert.ok(Math.hypot(g[0] - h[0], g[1] - h[1]) > 1.9, `${live[x].path} and ${live[y].path} touch`);
   }
   assert.equal(used.size, IDS.length);
-  assert.ok(on / n > 30 && on / n <= 44, `${on / n} cars`);
+  assert.ok(on / n > 30 && on / n <= 40, `${on / n} cars`);
 });
 
 test('each bus stops at its stop, opens its doors only there, and every route runs', () => {
@@ -248,4 +241,53 @@ test('ways that share a lane know each other there', () => {
   assert.ok(Math.abs(ON.eastInner.eastLeft[10] - 10) < 1);
   assert.ok(Number.isNaN(ON.eastInner.westInner[100]));
   assert.ok(Number.isNaN(ON.eastInner.eastOuter[60]));
+});
+
+test('people come free at each end of the stairs, the crossings and the gates, and every floor joins every other', () => {
+  const { free, route } = PATHS, spots = [...CLIMBS, ...ZEBRAS].flatMap(({ a, b, ends }) => [[ends[0], ...a], [ends[1], ...b]]);
+  for (const [floor, x, z] of [...spots, ...GATES.map(g => [g.floor, g.x, g.z])]) assert.ok(free(floor, x, z), `${floor} ${x}, ${z}`);
+  const some = Object.fromEntries(spots.map(([floor, x, z]) => [floor, { floor, x, z }]));
+  some.lower = { floor: 'lower', x: 20, z: LOWER.mid };
+  assert.equal(Object.keys(some).length, Object.keys(FLOORS).length);
+  for (const a of Object.values(some)) for (const b of Object.values(some)) if (a !== b) assert.ok(route(a, b), `no way from ${a.floor} to ${b.floor}`);
+});
+
+test('each crossing lies before the stop line, and only cars that turn right share its green', () => {
+  for (const [id, over] of Object.entries(OVER)) {
+    assert.equal(over.length, 2, id);
+    assert.ok(over[0].at > WAYS[id].line, id);
+    assert.equal(over.some(c => c.beside), id.endsWith('Right'), id);
+  }
+});
+
+test('people keep to the floors, cross while their light allows it, meet no moving car, board and get off', () => {
+  const road = makeTraffic(), trains = makeTrains(), crowd = makePlace(430, trains.all, road), p = {}, seen = { board: 0, over: 0, left: 0 }, dt = 1 / 20;
+  const streets = new Set(['station', 'shops', 'south', 'market']), was = new Map();
+  for (let i = 0; i < 4000; i++) {
+    road.step(dt); trains.step(dt); crowd.step(dt);
+    for (const a of crowd.all) {
+      const next = a.way[a.next], over = a.state === 'walk' ? next?.over : undefined;
+      if (over !== undefined && a.gone && !was.get(a)) { seen.over++; assert.equal(lamp(ZEBRAS[over].group, road.t), 'green', 'steps out at red'); }
+      was.set(a, over !== undefined && a.gone > 0);
+      if (a.state === 'board') seen.board++;
+    }
+    if (i % 10) continue;
+    for (const a of crowd.all) {
+      if (a.state === 'away') continue;
+      const next = a.way[a.next], over = a.state === 'walk' ? next?.over : undefined;
+      if (a.state === 'wait') assert.ok(PATHS.free(a.goal.floor, a.x, a.z) && Math.abs(a.y - PATHS.heightOf(a.goal.floor, a.x, a.z)) < 0.01, `${a.goal.floor} ${a.x}, ${a.z}`);
+      if (a.state === 'walk' && over === undefined && streets.has(next.floor) && !next.climb && !next.ride && a.next > 2) {
+        seen.left++;
+        assert.ok(Math.abs(a.y - PATHS.heightOf(next.floor, a.x, a.z)) < 0.05 || a.way[a.next - 1].over !== undefined || a.way[a.next - 1].climb, `${next.floor}: ${a.y} at ${a.x}, ${a.z}`);
+        // A step aside from a crossing may still be over the kerb.
+        if (a.way[a.next - 1].over === undefined) assert.ok(pastKerb([a.x, a.z]) > -2, `${next.floor} on the road at ${a.x}, ${a.z}`);
+      }
+      if (over === undefined || !a.gone) continue;
+      for (const c of road.all) if (!c.out && c.v > 0.5) for (let f = 0.5; f < c.long; f += 1) {
+        pose(c.path, c.s - f, p);
+        assert.ok(Math.hypot(a.x - p.x, a.z - p.z) > 0.9, `${c.path} hits a person on crossing ${over}`);
+      }
+    }
+  }
+  assert.ok(seen.board > 50 && seen.over > 40 && seen.left > 1000, JSON.stringify(seen));
 });

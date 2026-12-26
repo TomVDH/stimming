@@ -1,8 +1,8 @@
 // The trolley wires: posts, cross wires, the pairs over the lanes, and the plates where two pairs cross. The bus stops stand here too.
 import { BoxGeometry, CylinderGeometry } from 'three';
-import { nearest, street } from '../dims.ts';
+import { street } from '../dims.ts';
 import { pose, ROUTES } from '../lanes.ts';
-import { ROADS } from '../map.ts';
+import { signAt } from '../routes.ts';
 import { CROSSINGS, HOLDERS, LINES, onLine, SPANS, TURN, WIRE } from '../wires.ts';
 import type { Line, Spot } from '../wires.ts';
 import { PARTS } from './grey.ts';
@@ -50,13 +50,10 @@ function posts() {
 }
 /** A sign on a post at the front door of each stop. */
 function stops() {
-  const big = ROADS.filter(r => r.kind === 'primary' || r.kind === 'secondary'), p = { x: 0, z: 0, dx: 1, dz: 0 };
+  const p = { x: 0, z: 0, dx: 1, dz: 0 };
   for (const { way, halt } of Object.values(ROUTES)) {
     pose(way, halt - 0.4, p);
-    // The first spot to the right that lies past the kerb.
-    let off = 1.6;
-    while (off < 8 && Math.min(...big.map(r => nearest(r.line, [p.x - p.dz * off, p.z + p.dx * off]).d - r.wide / 2)) < 0.5) off += 0.1;
-    const x = p.x - p.dz * off, z = p.z + p.dx * off, y = street(x, z), turn = Math.atan2(p.dz, p.dx);
+    const [x, z] = signAt(p), y = street(x, z), turn = Math.atan2(p.dz, p.dx);
     PARTS.add(new CylinderGeometry(0.035, 0.035, 3, 8).translate(x, y + 1.5, z), 'steel');
     PARTS.add(new BoxGeometry(0.04, 0.62, 0.42).translate(0, 0, -0.24).rotateY(-turn).translate(x, y + 2.65, z), 'blue');
   }

@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 4 of 6 has begun: cars and buses on the streets and trains on both lines, in a grey block. People come next. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 4 of 6 is built: cars, buses and walking people, and trains on both lines, in a grey block. Materials come next. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first vie
 Tom, 2026-12-25: "Yes, build it grey".
 Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
 Tom, 2026-12-26: "Good, build the trains".
-Tom, 2026-12-26: "Good, build the streets". "Good, build the buses".
+Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add the people".
 
 ## Controls
 
@@ -85,7 +85,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains, cars and buses, no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains, cars, buses and people, no lamps and no rain.
 The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
 
 ## Trains
@@ -99,9 +99,10 @@ The freight train still stands as plain boxes.
 
 ## Streets
 
-Up to 44 cars drive on Broadway and Commercial Drive, at up to 50 km/h. The lanes follow OpenStreetMap's lane tags, bus lanes included: cars keep out of those.
-One corner has lights: Broadway 26 s, its left turns 14 s, the Drive 20 s. The heads hang on arms over the far side, as they do here.
+Up to 40 cars drive on Broadway and Commercial Drive, at up to 50 km/h. The lanes follow OpenStreetMap's lane tags, bus lanes included: cars keep out of those.
+One corner has lights: Broadway 30 s, its left turns 14 s, the Drive 33 s. That is long enough for a slow person to cross. The heads hang on arms over the far side, as they do here.
 The map gives the Drive no lane for a left turn, so nobody turns left from it.
+Cars that turn right give way to the people who walk beside them.
 SUVs, sedans and pickups are the most common. The paint and the driving model are Transit hub's.
 A car that waits too long to turn right from Broadway, beside a full bus lane, goes straight on.
 The middle lines are yellow, once the block gets its colours.
@@ -122,6 +123,15 @@ The wires follow the streets that the map marks with a trolley wire. They hang f
 The wires hang 5.5 m over the street, and lower under the guideway. Each pair of poles turns to its wires.
 The buses follow photographs of the ones here. They have no operator name, number or logo.
 
+## People
+
+About 335 people are here on a normal screen, and half as many on a phone. They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
+They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and two ramps join them.
+They cross at the four zebras while their light is green, and only when they have the time to reach the other side.
+Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
+People ride in the trains and the buses too.
+The two station houses are open at their ends now, and each has a hole in its upper floor for the stairs. Which doors the real houses have is a guess.
+
 ## Sound
 
 None.
@@ -133,9 +143,9 @@ None.
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains, the cars and the buses stand still |
+| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains, the cars, the buses and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms. With the cars, one forced frame takes about 12 ms at 834 by 846 points; not measured in a free run. With the buses, 20 forced frames took about 6.5 ms each at 1022 by 1369 pixels in the home view; the two numbers do not compare |
+| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms. With the cars, one forced frame takes about 12 ms at 834 by 846 points; not measured in a free run. With the buses, 20 forced frames took about 6.5 ms each at 1022 by 1369 pixels in the home view; the two numbers do not compare. With the people, about 9 ms, home view and corner. The people's step takes 0.3 ms |
 
 ## State and storage
 
@@ -153,7 +163,7 @@ None.
 
 ## Tests and QA
 
-`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop. The cars stay on their streets, stop at red, never touch, and use every way. The buses keep to their stops. The wires clear the buses and the guideway, and the poles reach them all along each way.
+`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop. The cars stay on their streets, stop at red, never touch, and use every way. The buses keep to their stops. The wires clear the buses and the guideway, and the poles reach them all along each way. People reach every floor, stay off the road, step out only at green, and meet no moving car.
 
 ## Known issues
 
@@ -161,7 +171,7 @@ None.
 - The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
 - Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
 - The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
-- Nobody rides in the trains or the buses yet, nobody waits at the stops, and the people on the platforms stand still.
+- People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.

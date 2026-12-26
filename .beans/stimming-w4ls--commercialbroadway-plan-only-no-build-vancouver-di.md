@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T10:52:17Z
-updated_at: 2026-12-26T11:06:58Z
+updated_at: 2026-12-26T11:32:11Z
 parent: stimming-1j4f
 ---
 
@@ -188,7 +188,7 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 1. Kit: move the parts out of Transit hub, with the same pictures before and after. Done (`stimming-mgeh`).
 2. Grey block at true size: the cut, the streets, the guideway, both stations. Tom looks. Built (`stimming-bwy2`).
 3. SkyTrain on both lines. Tom looks.
-4. Streets: cars (`stimming-ccbt`, done), trolleybuses with their wires (`stimming-ong4`, built), then people. Tom looks after each.
+4. Streets: cars (`stimming-ccbt`, done), trolleybuses with their wires (`stimming-ong4`, done), and people (`stimming-wwv5`, built). Tom looks after each.
 5. Materials, banks and trees.
 6. Freight train, weather, dusk, mountains.
 

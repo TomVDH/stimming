@@ -1,23 +1,59 @@
-// Who stands in the place, to show its size. No three.js here.
-import { edges, HALL, lower, LOWER, street, UPPER } from './dims.ts';
-import { KERB, square } from './lanes.ts';
+// The people of the place: where they board, where they come in and go out, and who rides. Pure: no three.js here.
+import { makeCrowd } from '../../../shared/diorama/crowd.js';
+import type { Stop as AnyStop } from '../../../shared/diorama/crowd.js';
+import type { Spot as AnySpot } from '../../../shared/diorama/routes.js';
+import { COACH, TRAINS } from '../../../shared/vehicles/sizes.js';
+import { beside, BLOCK, path, within } from './dims.ts';
+import { BROADWAY, DRIVE, EAST, pose, ROUTES as BUSES, WEST } from './lanes.ts';
+import type { RouteId } from './lanes.ts';
 import { STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { besideKerb, ROUTES } from './routes.ts';
+import type { FloorId } from './routes.ts';
+import type { Road } from './traffic.ts';
+import { place } from './trains.ts';
+import type { Train } from './trains.ts';
 
-export interface Stander { x: number; y: number; z: number; dx: number; dz: number; size: number; build: number; pose: number; seed: number; ph: number; gait: number; state: 'wait'; seen: number }
-const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
-const on = (line: readonly Point[], u: number, v: number): Point => { const m = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return m(m(line[0], line[1], u), m(line[3], line[2], u), v); };
-/** Puts count people on both stations and on the pavements at the corner. */
-export function standers(count: number): Stander[] {
-  return Array.from({ length: count }, (_, i) => {
-    const u = part(i, 1), v = part(i, 2), way = part(i, 3) * Math.PI * 2, where = i % 5;
-    let x: number, y: number, z: number;
-    if (where < 2) { [x, z] = on(where ? STATION.outer : STATION.island, 0.04 + 0.92 * u, 0.15 + 0.7 * v); y = UPPER; } else if (where === 2) {
-      x = LOWER.x0 + 3 + u * 84; z = v < 0.5 ? edges(x).north + 1.1 : edges(x).south - 1.1; y = lower(x);
-    } else if (where === 3) { x = HALL.x0 + 1.5 + u * 11; z = -30 - v * 34; y = HALL.y; } else {
-      // The pavement along the Drive, south of the corner.
-      [x, z] = square(KERB.drive + 0.8 + v * 1.8, KERB.broadway + 5 + u * 32); y = street(x, z);
-    }
-    return { x, y, z, dx: Math.cos(way), dz: Math.sin(way), size: 0.92 + 0.12 * part(i, 4), build: i % 3, pose: [0, 0, 1, 2, 0][Math.floor(part(i, 5) * 5)], seed: part(i, 6), ph: 0, gait: 0, state: 'wait', seen: 1 };
+type Stop = AnyStop<FloorId>;
+type Spot = AnySpot<FloorId>;
+const { cars } = TRAINS.metro;
+/** The doors are shut this long before a train or a bus starts. */
+const SHUT = 3.6;
+/** How many get off a train at one platform, and how often it is a goal. */
+const LOAD = { upper: 15, lower: 20 }, WEIGHT = { upper: 3, lower: 5 };
+/** The platforms' edge lies this far from the middle of a track. */
+const EDGE = 1.42;
+
+/** The stops of a train: one for each side that opens. */
+function trainStops(a: Train): Stop[] {
+  const { id, right, left, stop } = a.track, low = id.startsWith('lower'), spots = cars.map((_, i) => place({ ...a, s: stop }, i));
+  return [1, -1].filter(n => n > 0 ? right : left).map(n => {
+    const doors = cars.flatMap((car, i) => { const p = spots[i], h = Math.hypot(p.dx, p.dz), [dx, dz] = [p.dx / h, p.dz / h]; return car.doors.map((q): Point => { const u = car.back ? -q : q; return [p.x + dx * u - dz * n * EDGE, p.z + dz * u + dx * n * EDGE]; }); });
+    const p = spots[1], h = Math.hypot(p.dx, p.dz), floor: FloorId = low ? 'lower' : within([p.x - p.dz / h * n * 4, p.z + p.dx / h * n * 4], STATION.outer) ? 'east' : 'west';
+    return { floor, doors, nx: p.dz / h * n, nz: -p.dx / h * n, load: low ? LOAD.lower : LOAD.upper, weight: low ? WEIGHT.lower : WEIGHT.upper, now: 0, stands: () => a.state === 'stand' && a.door > 0.7 ? a.wait : 0 };
   });
 }
+/** Each bus stop: its corner, how many get off, and how often it is a goal. Nobody boards where the fast bus ends. */
+const AT: Record<RouteId, [FloorId, number, number]> = { east: ['market', 5, 2], west: ['station', 5, 2], north: ['station', 9, 2], south: ['south', 9, 2], ends: ['station', 24, 0], starts: ['station', 0, 5] };
+function busStop(id: RouteId, road: Road['all']): Stop {
+  const { way, bus, halt } = BUSES[id], [floor, load, weight] = AT[id], p = { x: 0, z: 0, dx: 1, dz: 0 };
+  const doors = (bus === 'trolley' ? COACH.solo : COACH.bendy).doors.map(d => besideKerb(pose(way, halt - d, p), 0));
+  pose(way, halt - 4, p);
+  return { floor, doors, nx: p.dz, nz: -p.dx, load, weight, now: 0, stands: () => { const a = road.find(b => b.route === id && !b.out && b.door > 0.7); return a ? a.wait + SHUT - 2 : 0; } };
+}
+/** The middle of a pavement at s metres along a street, off metres to the right of its middle line. It is the last point of it on the block, on the way from s on by step. */
+function gate(floor: FloorId, line: readonly Point[], off: number, s: number, step: number): Spot {
+  const l = path(beside(line, off));
+  for (let u = s; u > 0 && u < l.long; u += step) { const { x, z } = l.at(u); if (ROUTES.free(floor, x, z) && x > BLOCK.x0 + 1.2 && x < BLOCK.x1 - 1.2 && z < BLOCK.front - 1.2 && z > -68) return { floor, x, z }; }
+  throw new Error(`No gate on ${floor}`);
+}
+/** Where people come in and go out: the ends of the pavements. */
+export const GATES: Spot[] = [
+  gate('station', DRIVE, -11.4, 60, 1), gate('station', WEST, 6.8, 10, 1), gate('shops', DRIVE, 11.4, 80, 1), gate('shops', BROADWAY, -12.6, 40, 1),
+  gate('south', BROADWAY, 13, 30, 1), gate('south', DRIVE, 12, 310, -1), gate('market', DRIVE, -8.4, 310, -1), gate('market', EAST, 6.8, 140, -1),
+];
+/** Makes the crowd. count is the most people, and want how many are there. */
+export const makePlace = (count: number, trains: Train[], road: Road, want = count * 0.78, seed = 11) => makeCrowd<FloorId>({
+  count, want, seed, routes: ROUTES, walks: road.walks, shut: SHUT, soft: true, plain: 340, gates: GATES,
+  stops: [...trains.flatMap(trainStops), ...(Object.keys(AT) as RouteId[]).map(id => busStop(id, road.all))],
+});

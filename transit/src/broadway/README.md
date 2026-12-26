@@ -11,7 +11,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `lanes.ts` | The lanes from the map's lane tags, the ways through the corner, the bus routes, and where two ways share or join a lane (pure, tested) |
 | `traffic.ts` | The cars and the buses: the lights, the mix, who drives where, the stops (pure, tested) |
 | `wires.ts` | The trolley wires: the posts, the cross wires, the line over each route, and where the poles reach it (pure, tested) |
-| `people.ts` | Who stands where (pure, tested) |
+| `zebras.ts` | The four crossings, and which ways of the cars lie on them (pure, tested) |
+| `routes.ts` | Where people can walk: eight floors, their walls, the stairs and the ramps (pure, tested) |
+| `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/shapes.ts` | Shapes at an angle: bands along a line, outlines, bars, glass walls, round roofs, freight wagons |
@@ -21,9 +23,10 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/corner.ts` | Round kerbs, lane marks, crossings, and the lights |
 | `scene/cars.ts` | The cars, where the traffic has them |
 | `scene/buses.ts` | The buses, and the poles of the trolleybuses |
+| `scene/people.ts` | The people's cards, and who rides |
 | `scene/wires.ts` | The posts, the wires and the signs at the stops |
 | `scene/station.ts` | Both stations |
-| `scene/light.ts` | All of the light, the shared vehicles, and the people |
+| `scene/light.ts` | All of the light, and the shared vehicles |
 | `time.ts` | The hour and the frame loop |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
 

@@ -2,11 +2,9 @@
 import { Color, Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { makeFolk } from '../../../../shared/diorama/folk.js';
-import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';
 import { BLOCKLIGHT_FX } from '../../../../shared/diorama/light-fx.js';
 import { makeLight } from '../../../../shared/diorama/light.js';
 import { makeLit } from '../../../../shared/diorama/lit.js';
-import { makePeople } from '../../../../shared/diorama/people.js';
 import { makeProbes } from '../../../../shared/diorama/probes.js';
 import { makeRain } from '../../../../shared/diorama/rain.js';
 import { makeRays } from '../../../../shared/diorama/rays.js';
@@ -18,7 +16,6 @@ import { PROBEGI_FX } from '../../../../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../../../../shared/vehicles/index.js';
 import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
 import { BASE, BLOCK } from '../dims.ts';
-import { standers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
 import { CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
@@ -27,7 +24,8 @@ import { camera, fill, key, scene } from './world.ts';
 const { x0, x1, back, front } = BLOCK, TOP = 24, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
 /** The light's shared state. The Dev sheet (?dev) edits LIT.values. */
 export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_FX, TOY) });
-const FOLK = makeFolk({ floor: BASE });
+/** The people as rays meet them. scene/people.ts fills it. */
+export const FOLK = makeFolk({ floor: BASE });
 /** The distance field, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.7 }, LIT.uniforms);
 const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [174, 32, 152], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
@@ -49,6 +47,3 @@ export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSH
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
 export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: () => {} });
 export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids });
-/** The people, who only stand. The Dev sheet (?dev) edits FIGURES.values. */
-const all = standers(110);
-export const FIGURES = makePeople({ scene, cut: CUT, folk: FOLK, crowd: { all: all as never, t: 0 }, count: all.length, values: fxValues(FOLK_FX, TOY) });

@@ -9,7 +9,8 @@ import { FILM } from './film.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { placeBuses } from './scene/buses.ts';
 import { placeCars, runCars } from './scene/cars.ts';
-import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
+import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
+import { FIGURES, runPeople } from './scene/people.ts';
 import { placeTrains, runTrains } from './scene/trains.ts';
 import { SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
@@ -30,7 +31,7 @@ export const DAY = makeDay({
   tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
 });
 // The rays take the vehicles once all of them stand.
-const place = () => { placeTrains(); placeCars(); placeBuses(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runCars(dt); placeBuses(dt); V.boxes!.update(); };
+const place = () => { placeTrains(); placeCars(); placeBuses(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runCars(dt); placeBuses(dt); runPeople(dt); V.boxes!.update(); };
 place();
 /** The loop. It runs while the traffic does. */
 export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw });

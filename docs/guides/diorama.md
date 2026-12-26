@@ -73,7 +73,8 @@ export const crowd = makeCrowd({ count, want, routes: ROUTES, stops, gates, walk
 export const FIGURES = makePeople({ scene, cut: CUT, folk: FOLK, crowd, count, more });
 ```
 
-A floor is a test (`inside`) and the walls on it: `wall()`, `post()`, `round()`. Flights join two floors. `route()` finds the quickest way.
+A floor is a test (`inside`) and the walls on it: `wall()`, `post()`, `round()`. Flights join two floors, and so do `stairs`: `{ a, b, ends, w }`, at any angle, walked and not ridden. `route()` finds the quickest way.
+A floor with `rise(x, z)` slopes. A crossing with `dip` lies that far under the kerb; with none its road lies at height 0. `soft: true` lets people fade in and out at the gates, for a place whose ground ends there. The Vancouver place uses all three.
 These files hold no three.js, so a Node test can walk the crowd for minutes: `tests/transit-crowd.test.mjs`.
 
 ## 5. Hour, weather and loop

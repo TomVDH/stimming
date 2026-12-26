@@ -12,7 +12,7 @@ import { ROAD } from './land.ts';
 import { V } from './light.ts';
 
 /** The traffic, which the buses share. */
-export const road = makeTraffic(5, 44, V.rare as Rare | null);
+export const road = makeTraffic(5, 40, V.rare as Rare | null);
 const CARS = ([...KINDS, ...(V.rare ? [V.rare] : [])] as CarKind[]).map(kind => { const of = road.all.filter(a => a.kind === kind); return { of, ...carsOf(V, kind, of) }; });
 const m = new Matrix4(), fore: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, aft: Pose = { ...fore };
 // The street is one plane. Its normal is every car's up.

@@ -1,15 +1,25 @@
 // The cars and the buses on Broadway and the Drive: the corner's lights, and who drives where. Pure: no three.js here.
-import { bendTop, block, chance, comeIn, follow, lampAt, TRAFFIC } from '../../../shared/trafficsim.js';
+import { bendTop, block, canStop, chance, comeIn, follow, lampAt, TRAFFIC } from '../../../shared/trafficsim.js';
 import type { Ahead, Driver, Lamp } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
 import type { BusKind, CarKind } from '../../../shared/vehicles/sizes.js';
 import { MOVES } from '../moves.ts';
 import { IDS, ON, ROUTES, SHIFT, WAYS } from './lanes.ts';
 import type { Group, RouteId, WayId } from './lanes.ts';
+import { OVER, ZEBRAS } from './zebras.ts';
+import type { Way as Walk } from '../../../shared/diorama/crowd.js';
 
 /** The lights: seconds of green for each group in turn, then yellow, then red for all. */
-export const LIGHTS = { turns: ['broadway', 'left', 'drive'] as const, green: { broadway: 26, left: 14, drive: 20 } as Record<Group, number>, yellow: 3.5, clear: 2 };
+export const LIGHTS = { turns: ['broadway', 'left', 'drive'] as const, green: { broadway: 30, left: 14, drive: 33 } as Record<Group, number>, yellow: 3.5, clear: 2 };
 export const lamp = (group: Group, t: number): Lamp => lampAt(LIGHTS, group, t);
+/** The seconds from t until the next group gets green, while this group has it. Else 0. */
+export function timeLeft(group: Group, t: number): number {
+  if (lamp(group, t) !== 'green') return 0;
+  const { turns, green, yellow, clear } = LIGHTS;
+  let u = t % turns.reduce((sum, g) => sum + green[g] + yellow + clear, 0);
+  for (const g of turns) { if (g === group) return green[g] + yellow + clear - u; u -= green[g] + yellow + clear; }
+  return 0;
+}
 
 /** The share of each kind, of a hundred. Large cars and pickups are common here. */
 const MIX = { suv: 28, sedan: 20, pickup: 13, hatch: 12, evsedan: 9, van: 7, small: 5, evhatch: 4, covered: 2 } as const;
@@ -28,7 +38,7 @@ export interface Vehicle extends Driver { kind: Kind; paint: number; path: WayId
 
 const TOTAL = IDS.reduce((sum, id) => sum + WAYS[id].share, 0);
 /** want is the number of cars on the roads. The rest wait in the dark. The buses come by the clock. rare: the kind that one early car takes, or null. */
-export function makeTraffic(seed = 5, want = 44, rare: Rare | null = null) {
+export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null) {
   const next = chance(seed), pool = Math.round(want * 1.25), all: Vehicle[] = [];
   let t = 0;
   // Each kind gets its share of the pool, one at least.
@@ -43,6 +53,8 @@ export function makeTraffic(seed = 5, want = 44, rare: Rare | null = null) {
   const due = (Object.keys(ROUTES) as RouteId[]).map((id, i) => ({ id, in: 3 + 11 * i }));
   // The cars in the dark, first come first.
   let queue = cars.map(a => ({ a, at: a.kind === rare ? -1 : next() })).sort((p, q) => p.at - q.at).map(q => q.a);
+  /** The crossings: who is on them, and when a person may go. */
+  const walks: Walk[] = ZEBRAS.map(() => ({ on: 0, asks: false, go: false, tram: 0 }));
   // The groups with a car in the corner.
   const inside = new Set<Group>(), busy = (g: Group) => inside.size > (inside.has(g) ? 1 : 0);
 
@@ -87,11 +99,13 @@ export function makeTraffic(seed = 5, want = 44, rare: Rare | null = null) {
     }
   }
   function drive(a: Vehicle, dt: number) {
-    const w = WAYS[a.path], k = MOVES[a.kind], line = w.line - a.s, go = line > 0 && lamp(w.group, t) === 'green' && !busy(w.group);
+    const w = WAYS[a.path], k = MOVES[a.kind], line = w.line - a.s, go = line > 0 && lamp(w.group, t) === 'green' && !busy(w.group) && !OVER[a.path].some(c => !c.beside && walks[c.i].on > 0);
     look(a);
     // A car that can no longer stop with ease goes through on yellow.
     a.runs = go ? a.v * a.v > 5 * line : a.runs && a.v > 2;
     if (line > 0 && !go && !a.runs) block(ahead, line + 1);
+    // Who turns right gives way to the people who walk beside the cars.
+    for (const c of OVER[a.path]) if (c.beside && a.s < c.at && c.at - a.s < 30 && (walks[c.i].on > 0 || walks[c.i].asks && walks[c.i].go) && canStop(a.v, c.at - a.s, 4.5, 0.1)) block(ahead, c.at - a.s + 0.6);
     if (a.route) {
       const to = ROUTES[a.route].halt - a.s;
       a.door = Math.min(1, Math.max(0, a.door + (a.wait > HALT.shut ? dt : -dt)));
@@ -137,11 +151,17 @@ export function makeTraffic(seed = 5, want = 44, rare: Rare | null = null) {
       drive(a, dt);
       if (a.s - a.long > WAYS[a.path].long) { a.out = true; a.v = a.a = 0; a.s = -1e3; if (!a.route) queue.push(a); } else if (!a.route) on++;
     }
+    // People may go while their light is green, and no car is on the crossing or still in the corner from before.
+    ZEBRAS.forEach(({ group, parts }, i) => {
+      const w = walks[i];
+      w.go = lamp(group, t) === 'green' && !busy(group) && !all.some(a => !a.out && parts.some(p => p.id === a.path && a.s > p.at - 0.3 && a.s - a.long < p.past));
+      w.tram = timeLeft(group, t) - 1;
+    });
     // They come in one by one, and not in a pack.
     if (on < want && queue.length && (pause -= dt) < 0) { pause = 0.3 + 1.2 * next(); if (enter(queue[0])) queue = queue.slice(1); }
   }
   // The scene opens on full roads.
   for (let i = 0; i < 1500; i++) step(0.1);
-  return { all, step, get t() { return t; } };
+  return { all, step, walks, get t() { return t; } };
 }
 export type Road = ReturnType<typeof makeTraffic>;

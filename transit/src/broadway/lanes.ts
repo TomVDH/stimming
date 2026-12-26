@@ -172,10 +172,10 @@ function way(from: Arm, lane: Lane, to: Arm, into: 'inner' | 'outer' | 'kerb', s
 // The map gives the Drive no lane for a left turn here, so nobody turns left from it.
 export const WAYS = {
   eastInner: way('west', 'inner', 'east', 'inner', 11), eastOuter: way('west', 'outer', 'east', 'outer', 11), eastKerb: way('west', 'kerb', 'east', 'kerb', 5),
-  eastLeft: way('west', 'left', 'north', 'inner', 5), eastRight: way('west', 'kerb', 'south', 'outer', 4),
-  westInner: way('east', 'inner', 'west', 'inner', 12), westOuter: way('east', 'outer', 'west', 'outer', 12), westLeft: way('east', 'left', 'south', 'inner', 4), westRight: way('east', 'kerb', 'north', 'outer', 4),
-  southInner: way('north', 'inner', 'south', 'inner', 8), southOuter: way('north', 'outer', 'south', 'outer', 8), southRight: way('north', 'kerb', 'west', 'kerb', 4),
-  northInner: way('south', 'inner', 'north', 'inner', 8), northOuter: way('south', 'outer', 'north', 'outer', 8), northRight: way('south', 'kerb', 'east', 'kerb', 4),
+  eastLeft: way('west', 'left', 'north', 'inner', 5), eastRight: way('west', 'kerb', 'south', 'outer', 2),
+  westInner: way('east', 'inner', 'west', 'inner', 12), westOuter: way('east', 'outer', 'west', 'outer', 12), westLeft: way('east', 'left', 'south', 'inner', 4), westRight: way('east', 'kerb', 'north', 'outer', 3),
+  southInner: way('north', 'inner', 'south', 'inner', 8), southOuter: way('north', 'outer', 'south', 'outer', 8), southRight: way('north', 'kerb', 'west', 'kerb', 2),
+  northInner: way('south', 'inner', 'north', 'inner', 8), northOuter: way('south', 'outer', 'north', 'outer', 8), northRight: way('south', 'kerb', 'east', 'kerb', 2),
   // The ways that only buses take. The kerb lanes over both bridges are theirs.
   westBus: way('east', 'bus', 'west', 'kerb', 0), northBus: way('south', 'kerb', 'north', 'kerb', 0), southBus: way('north', 'kerb', 'south', 'kerb', 0), eastLeftBus: way('west', 'left', 'north', 'kerb', 0),
 };
