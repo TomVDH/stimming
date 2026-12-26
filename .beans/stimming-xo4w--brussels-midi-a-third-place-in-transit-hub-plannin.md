@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T22:17:50Z
+updated_at: 2026-12-26T22:36:25Z
 parent: stimming-1j4f
 ---
 
@@ -205,7 +205,7 @@ Each stage ends with Tom's look.
 2. Trains, above and below.
 3. Streets: cars, then trams, then buses.
 4. People.
-5. Materials, lamps, trees.
+5. Materials, lamps, trees. The hours then come from `transit/src/hours.ts`, as in Classic and Vancouver, in place of the list in `brussels/time.ts`; the lamps from `shared/diorama/lamps.ts`.
 6. Details: masts, signs, weather, the city behind. For the rain: `transit/src/skies.ts` holds the choices, and `makeCover()` in `shared/diorama/cover.ts` keeps it off what lies under a roof, as in `transit/src/broadway/scene/`.
 7. The Sunday market, as a switch in Settings.
 
