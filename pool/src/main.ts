@@ -9,6 +9,8 @@ import { CAUSTICS_FX } from '../../shared/caustics-fx.js';
 import { makeCaustics } from '../../shared/caustics.js';
 import { LITTER_FX, LITTER_REACH } from '../../shared/litter-fx.js';
 import { LITTER, litterUniforms } from '../../shared/litter.js';
+import { POLLEN_FX } from '../../shared/pollen-fx.js';
+import { POLLEN, pollenUniforms } from '../../shared/pollen.js';
 import type { Caustics } from '../../shared/caustics.js';
 import type { Prog as ProgramInfo } from '../../shared/gl.js';
 import { RAYGI_FX } from '../../shared/raygi-fx.js';
@@ -55,7 +57,7 @@ const camSlider = (key: CamKey | 'fov', label: string, min: number, max: number,
 // The Dev rows write here; the light map copies it.
 const csValues = fxValues(CAUSTICS_FX, 'pool');
 let cs = null as unknown as Caustics;
-const dtValues = fxValues(DAYTIME_FX, 'pool'), ltValues = fxValues(LITTER_FX, 'pool');
+const dtValues = fxValues(DAYTIME_FX, 'pool'), ltValues = fxValues(LITTER_FX, 'pool'), plValues = fxValues(POLLEN_FX, 'pool');
 // The bounced light. ?gi=rays or ?gi=off picks it. Touch screens keep it off: no phone has a measured time.
 const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'off', label: 'Off' }];
 const giValues = fxValues(RAYGI_FX, 'pool') as RayGIValues;
@@ -82,6 +84,7 @@ const ui = initPage({ id: 'pool', bar: {
     { type: 'button', id: 'cam-home', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => camHome() },
     ...fxRows(DAYTIME_FX, dtValues, () => act.hour(clockHour()), { only: ['tau', 'cell'] }),
     ...fxRows(LITTER_FX, ltValues, () => wake()),
+    ...fxRows(POLLEN_FX, plValues, () => wake()),
     ...fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
     { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: v => setGi(v) },
     ...fxRows(RAYGI_FX, giValues, (key, v) => { rays?.tune(key as keyof RayGIValues, v); wake(); }),
@@ -502,7 +505,7 @@ function bedLevel(e: number) {
 }
 
 /* ---------- shaders ---------- */
-const NPM = 14, NOB = 10;
+const NPM = 14, NOB = 10, NKICK = 6;
 const CONSTS = `
 ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
@@ -829,7 +832,7 @@ void main() {
   }
   o = vec4(e.xy / 1024.0, e.z, 0.0);
 }`;
-// White water: foam rides the slopes, spreads a little and fades.
+// White water in the first channel: foam rides the slopes, spreads a little and fades.
 // Torn, fast water and cut trenches whip up new foam.
 const FOAM_FS = `${HEAD}
 uniform sampler2D uSim, uFoam;
@@ -838,8 +841,11 @@ uniform float uDt;
 uniform vec4 uCut[4];
 uniform vec2 uCutV[4];
 uniform int uNC;
+// Each splash: its place, its age and its power.
+uniform vec4 uKick[${NKICK}];
 out vec4 o;
 ${SHAPE}
+${POLLEN}
 void main() {
   vec2 n = vec2(textureSize(uFoam, 0)), uv = gl_FragCoord.xy / n, w = (uv * 2.0 - 1.0) * uPool.xy;
   if (poolSd(w) > 0.0) { o = vec4(0.0); return; }
@@ -856,7 +862,23 @@ void main() {
     src += (1.0 - smoothstep(0.8 * r, 2.0 * r, d)) * (2.0 + 25.0 * length(uCutV[i]));
   }
   f = (f + src * uDt) * exp(-uDt / 2.5);
-  o = vec4(min(f, 1.5), 0.0, 0.0, 1.0);
+  // The pollen rides the same waves, in the other three channels.
+  vec2 flow = clamp(-s.zw, -1.2, 1.2);
+  float spread = 0.0, torn = src * 0.7;
+  // A splash shoves the dust outward, on the ring that runs from it.
+  for (int i = 0; i < ${NKICK}; i++) {
+    vec4 k = uKick[i];
+    if (k.w <= 0.0 || k.z > 3.0) continue;
+    vec2 d = w - k.xy;
+    float r = max(length(d), 1e-3), a = r - ${f5(WAVE_C)} * k.z, push = k.w * 2.6 * exp(-r / 0.55) * exp(-a * a * 150.0);
+    flow += d / r * push;
+    spread += push * (1.0 / r - 300.0 * a - 1.0 / 0.55);
+    torn += k.w * 10.0 * exp(-dot(d, d) * 260.0) * exp(-k.z * 8.0);
+  }
+  for (int i = 0; i < uNC; i++) { vec2 d = w - uCut[i].xy; flow += uCutV[i] * exp(-dot(d, d) / (3.0 * uCut[i].z * uCut[i].z)); }
+  float gather = -((texture(uSim, uv + vec2(px.x, 0.0)).z - texture(uSim, uv - vec2(px.x, 0.0)).z) * n.x / uPool.x
+                 + (texture(uSim, uv + vec2(0.0, px.y)).w - texture(uSim, uv - vec2(0.0, px.y)).w) * n.y / uPool.y) * 0.25 + clamp(spread, -8.0, 8.0);
+  o = vec4(min(f, 1.5), plCarry(texture(uFoam, plFrom(uv, flow, 2.0 * uPool.xy, uDt)).yzw, flow, gather, torn, uDt));
 }`;
 // What the shared caustics needs: the water's height and slope, then the light it lets through.
 const CAUS_SURFACE = `
@@ -914,6 +936,7 @@ ${SKY}
 ${NOISE}
 ${SWELL}
 ${LITTER}
+${POLLEN}
 ${PETAL_FN}
 ${OBJ_FN}
 ${TONE}
@@ -1234,9 +1257,15 @@ void main() {
     if (ui >= 0) under = mix(under, shadeObj(ui, S0 + tr * tu, tr) * exp(-SIG * tu) + scat * (1.0 - exp(-SIGS * tu)), ua);
   }
   vec3 water = mix(under, refl, F);
+  // Pollen lies on the water, matt and in the same light.
+  vec4 film = texture(uFoam, wp / PH * 0.5 + 0.5);
+  if (uPlA.x > 0.0) {
+    vec2 dust = plFilm(wp, film.yzw, pa * t0);
+    water = mix(water, plColor(dust.y) * (uSunC * (0.06 + 0.36 * max(dot(n, uSun), 0.0) * reach(wp)) + uAmbC * 0.8 + WGLOW * uLamp * 0.4), dust.x);
+  }
   // White water: a lace whose holes close as the foam thickens.
   // The lace edge is hard, like a cut stencil.
-  float fo = clamp(texture(uFoam, wp / PH * 0.5 + 0.5).r, 0.0, 1.0);
+  float fo = clamp(film.r, 0.0, 1.0);
   if (fo > 0.01) {
     vec2 fp = wp * 64.0 + vec2(uT * 0.4, -uT * 0.3);
     float e = 0.62 * vnoise(fp) + 0.38 * vnoise(fp * 2.7 + 13.1) - (1.0 - fo);
@@ -1326,7 +1355,7 @@ interface UniformArgs {
   '3fv': [Float32List];
 }
 let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
-let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, foamDirty = false;
+let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, pollenUntil = 0, foamDirty = false;
 let sim = [null, null] as unknown as Target[], cur = 0, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
 const PW = NPM + NOB + 1, EI = (NPM + NOB) * 4;
 const probeData = new Float32Array(PW * 4);
@@ -1442,6 +1471,7 @@ function allocPool() {
   foam.forEach(freeTarget);
   sim = [target(NX, NZ, SIMFMT, gl.LINEAR), target(NX, NZ, SIMFMT, gl.LINEAR)];
   cur = 0;
+  KICKS.fill(0);
   cs.size(NX, NZ, SIMN >= 256 ? 4 : 3);
   foam = [target(NX, NZ, gl.RGBA16F, gl.LINEAR), target(NX, NZ, gl.RGBA16F, gl.LINEAR)];
   fcur = 0;
@@ -1564,9 +1594,18 @@ function probe() {
 }
 // Foam steps while the water moves and for a while after.
 // Old foam clears once, so no ghost lace stays behind.
+// The last splashes: place, age and power of each.
+const KICKS = new Float32Array(NKICK * 4);
+let kickAt = 0;
+function shove(x: number, z: number, power: number) {
+  KICKS.set([x, z, 0, power], kickAt * 4);
+  kickAt = (kickAt + 1) % NKICK;
+}
 function stepFoam(dt: number) {
-  if (simActive || cutters.size) foamUntil = clock + 8;
-  if (clock >= foamUntil) {
+  for (let i = 0; i < NKICK; i++) KICKS[i * 4 + 2] += dt;
+  // The pollen drifts back for longer than the foam lasts.
+  if (simActive || cutters.size) { foamUntil = clock + 8; pollenUntil = clock + Math.min(4.5 / plValues.heal, 60); }
+  if (clock >= Math.max(foamUntil, pollenUntil)) {
     if (foamDirty) {
       for (const t of foam) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       foamDirty = false;
@@ -1575,7 +1614,9 @@ function stepFoam(dt: number) {
   }
   const pr = P.foam, dst = foam[fcur ^ 1];
   gl.useProgram(pr.p);
+  for (const [name, v] of Object.entries(pollenUniforms(plValues))) gl.uniform4fv(pr.u[name], v);
   gl.uniform1f(pr.u.uDt, dt);
+  gl.uniform4fv(pr.u.uKick, KICKS);
   gl.uniform1i(pr.u.uNC, nCut);
   if (nCut) {
     gl.uniform4fv(pr.u.uCut, CUT);
@@ -1679,7 +1720,7 @@ function render(dt: number) {
   bounce(dt);
   gl.useProgram(P.view.p);
   lightU(P.view);
-  for (const [name, v] of Object.entries(litterUniforms(ltValues))) gl.uniform4fv(P.view.u[name], v);
+  for (const [name, v] of Object.entries({ ...litterUniforms(ltValues), ...pollenUniforms(plValues) })) gl.uniform4fv(P.view.u[name], v);
   gl.uniform3fv(P.view.u.uSun, now.key);
   gl.uniform3fv(P.view.u.uSunD, now.sun);
   gl.uniform3fv(P.view.u.uMoonD, now.moon);
@@ -1820,6 +1861,7 @@ function addDrop(x: number, z: number, r: number, s: number) {
 }
 // The ring reaches each floater and floating thing and shoves it outward.
 function kick(x: number, z: number, power: number) {
+  shove(x, z, clamp(power * 8));
   for (const p of [...petals, ...objs.filter(o => o.K.float)]) {
     const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1e-3;
     if (d < 0.02) continue;
@@ -1837,6 +1879,7 @@ function raindrop() {
   let x = 0, z = 0;
   for (let i = 0; i < 6; i++) { x = rand(-1, 1) * PX; z = rand(-1, 1) * PZ; if (poolSd(x, z) < 0) break; }
   addDrop(x, z, 0.014, -0.0042 * rand(0.6, 1.3));
+  shove(x, z, 0.12);
   if (Math.random() < 0.55) tick(pan(x, z));
 }
 /* ---------- cutting: a press opens a hole, a drag ploughs a trench ---------- */

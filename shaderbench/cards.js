@@ -61,6 +61,7 @@ import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
+import { POLLEN_FX } from '../shared/pollen-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
@@ -849,6 +850,14 @@ export const BENCH = {
       disc: 'A red disc on the water that stops the light, as a floater does.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera, as a drag on the picture does.',
     }),
     names: { disc: ['Off', 'On'] }, nameTips: { disc: ['Open water.', 'A red disc floats on the water.'] } },
+  // Yellow dust that floats on water and rides its flow (stimming-867q).
+  pollen: { name: 'Pollen film', file: 'pollen-tsl.js',
+    family: 'water', scene: 'Still pond', sheet: true, load: () => import('./pollenbench.js'), needs: 'WebGPU', run: ['play', 'clear'], off: { cover: 0 }, read: backendRead,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    units: { drops: [1, ' /s', 1], zoom: [1, '\u00d7', 2] },
+    ...fromFront(POLLEN_FX, [['drops', 'Drops', 0, 3, 0.1, 0.7], ['zoom', 'Zoom', 1, 8, 0.05, 1]], {
+      drops: 'How often a drop falls on the pond while it plays.', zoom: 'How near the camera stands. Drag the picture to stir the water.',
+    }) },
   // Rain on the ground: puddles, a wet film, rings and the mirrored street, on a street of its own.
   wetground: { name: 'Wet ground', file: 'wetground.js',
     family: 'water', scene: 'Night street', sheet: true, load: () => import('./wetgroundbench.js'), run: ['play'], dragsKnobs: true, off: { puddles: 0, dark: 0, film: 1, mirror: 0, rings: 0 }, figs: WETGROUND_FIGS,

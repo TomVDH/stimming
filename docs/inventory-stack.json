@@ -2188,17 +2188,17 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 121203,
-    "ownGzip": 41143,
-    "sharedExtra": 73503,
-    "total": 194706,
+    "own": 122123,
+    "ownGzip": 41374,
+    "sharedExtra": 88845,
+    "total": 210968,
     "band": "recommended",
     "legacy": 0,
     "dev": 0,
     "top": [
      [
       "dist/main.js",
-      116978
+      117898
      ],
      [
       "index.html",
@@ -2240,6 +2240,8 @@
      "caustics.js",
      "litter-fx.js",
      "litter.js",
+     "pollen-fx.js",
+     "pollen.js",
      "gl.js",
      "raygi-fx.js",
      "raygi.js",
@@ -2273,6 +2275,8 @@
      "nudge.js",
      "output.js",
      "pagefoot.js",
+     "pollen-fx.js",
+     "pollen.js",
      "raygi-fx.js",
      "raygi-gl.js",
      "raygi.js",
@@ -2297,14 +2301,14 @@
      "module": "stim.js whenVisible()",
      "note": "watches visibility itself",
      "file": "pool/src/main.ts",
-     "line": 2513,
+     "line": 2518,
      "code": "const run = ready && onScreen && !document.hidden;\nif (run === running) return;\nrunning = run;"
     },
     {
      "module": "water.js",
      "note": "copies a swell or Gerstner wave",
      "file": "pool/src/main.ts",
-     "line": 524,
+     "line": 521,
      "code": "vec3 swell(vec2 p) {\nvec3 s = vec3(0.0);\nfor (int i = 0; i < 6; i++) {"
     }
    ],

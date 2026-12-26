@@ -35,6 +35,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Burnt-in titles](../../shaderbench/?m=burnin) | film | – | – | 1 | 0 |
 | [Screen-space GI and reflections](../../shaderbench/?m=screenlight) | light | – | – | 1 | 0 |
 | [Caustics](../../shaderbench/?m=caustics) | water | – | – | 1 | 0 |
+| [Pollen film](../../shaderbench/?m=pollen) | water | – | – | 1 | 0 |
 | [Photon2D](../../shaderbench/?m=photon2d) | matter | – | – | 1 | 0 |
 | [Leaf litter](../../shaderbench/?m=litter) | matter | – | – | 1 | 0 |
 | [Opal](../../shaderbench/?m=opal) | matter | – | – | 1 | 0 |
@@ -85,6 +86,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Wet pane | none | none | Wet pane |
 | Picture chain | none | none | Picture chain |
 | Caustics | Caustic pool | none | no system |
+| Pollen film | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
 | Leaf litter | Caustic pool | none | no system |
@@ -240,13 +242,14 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Surge | Effect | key, keyColour, ambient, time | Daytime, Explosion, Volume noise |
 | Cutaway | Part | nothing | Block surfaces, Block light, Vehicles |
-| Block surfaces | Part | wet, rain, time | Wet ground |
+| Block surfaces | Part | wet, rain, time, lamps | Wet ground |
 | Block light | Effect | key, keyColour, ambient, lamps | Scene GI, Vehicles |
 | Traced shadows | Pass | key | Block light, Vehicles, People |
 | Puddle mirror | Pass | wet, rain, time, ambient | Block surfaces, Block light, Wet ground |
 | Block rain | Effect | dt, rain, wind, ambient, lamps | Block light, Puddle mirror, Wet ground, World precipitation |
 | Gobo | Part | sun | no other module |
 | Caustics | Part | key | Water |
+| Pollen film | Part | dt | Water, Leaf litter, Caustics |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
 | Leaf litter | Part | wet, key | Weather, Daytime, Caustics, Wet ground |

@@ -16,7 +16,7 @@ import type { LitterValues } from './litter-fx.js';
 const f = (x: number) => (Number.isInteger(x) ? `${x}.0` : String(x));
 const v2 = (c: readonly number[]) => `vec2(${c.map(f).join(', ')})`;
 /** Along, across, height as x, y up, z. */
-const up = ([x, z, y]: readonly number[]) => v3([x, y, z]);
+const up = (c: readonly number[]) => v3([c[0], c[2], c[1]]);
 const v3 = (c: readonly number[]) => `vec3(${c.map(f).join(', ')})`;
 const kinds = (name: string, list: readonly (readonly number[])[]) => `vec3 ltC${name}(float kind) { return kind < 0.5 ? ${v3(list[0])} : kind < 1.5 ? ${v3(list[1])} : ${v3(list[2])}; }`;
 

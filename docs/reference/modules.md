@@ -906,6 +906,24 @@ Works with: Water.
 | Contrast | `contrast` | 0.5 | 3 | 1.5 | The exponent on the light; above 1, bright lines sharpen and the shade deepens. |
 | Peak limit | `cap` | 1× | 64× | 18× | The brightest that a line can get, against flat water. |
 
+### Pollen film
+
+Card: [`shaderbench/?m=pollen`](../../shaderbench/?m=pollen). Files: `shared/pollen-tsl.js`, `shared/pollen.js`.
+Backends: WebGPU `pollen-tsl.js`, WebGL2 `pollen.js`.
+Scene: Still pond.
+Role: Part. Systems: none.
+Takes: `dt`.
+Works with: Water, Leaf litter, Caustics.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Cover | `cover` | 0 % | 100 % | 50 % | How much of the water lies under the film. |
+| Patch size | `patch` | 0.05 | 1 | 0.35 | The size of the patches, in units of the scene. |
+| Grain size | `grain` | 0.001 | 0.03 | 0.004 | The size of the specks, in units of the scene. |
+| Opacity | `opacity` | 0 % | 100 % | 80 % | How much a speck hides the water under it. |
+| Flow | `carry` | 0× | 2× | 0.35× | How far moving water carries the film. |
+| Recovery | `heal` | 0.02 /s | 1 /s | 0.18 /s | How fast the film closes a hole and drifts back, per second. |
+
 ### Wet ground
 
 Card: [`shaderbench/?m=wetground`](../../shaderbench/?m=wetground). Files: `shared/wetground.js`.

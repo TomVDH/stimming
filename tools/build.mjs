@@ -183,6 +183,8 @@ menuEntries.push('shared/raygi.ts', 'shared/raygi-fx.ts', 'shared/raygi-gl.ts');
 menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
 // Leaf litter: leaves and twigs up close, for both backends (stimming-zgev).
 menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
+// Pollen film: dust that floats on water, for both backends (stimming-867q).
+menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

@@ -122,7 +122,7 @@ export function makeLitter(T, values = {}) {
   };
   // The legs fold over the belly, as rods in space.
   const limbs = fn('ltLimbs', 'float', [['p', 'vec3'], ['seed', 'float']], ([p, seed]) => {
-    const g = beeAt(p.xz, seed), s = vec3(g.x, p.y, abs(g.y)).toVar(), d = float(9).toVar(), at = ([x, z, y]) => vec3(x, y, z), to = (a, b) => vec3(b[0] - a[0], b[2] - a[2], b[1] - a[1]);
+    const g = beeAt(p.xz, seed), s = vec3(g.x, p.y, abs(g.y)).toVar(), d = float(9).toVar(), at = c => vec3(c[0], c[2], c[1]), to = (a, b) => vec3(b[0] - a[0], b[2] - a[2], b[1] - a[1]);
     for (const [a, b, c] of BEE.legs) { d.assign(min(d, rod(s, at(a), to(a, b), 0.018))); d.assign(min(d, rod(s, at(b), to(b, c), 0.012))); }
     return d;
   });
