@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T19:18:46Z
-updated_at: 2026-12-26T07:58:37Z
+updated_at: 2026-12-26T08:04:11Z
 parent: stimming-sluc
 ---
 
@@ -18,15 +18,17 @@ Found on the first read (2026-12-25), before any build:
 - The cloud deck is built into the scene's sky, city shadow and fill light. It cannot be 'not loaded' without a change to the scene.
 
 So the view needs new pictures on Albedo, one module at a time, each for Tom to judge:
-- [ ] Tom picks the order
-- [ ] The view's shell: a Systems row in the picker, Albedo, the three root rows, the system's wire diagram
+- [x] Tom picks the order
+- [x] The view's shell: a Systems row in the picker, Albedo, the three root rows, the system's wire diagram
 - [ ] Albedo takes its signals from makeSkyWeather() (with the stimming-vqjw chat)
-- [ ] Rain and snow over the terrace (World precipitation), with its switch
+- [x] Rain over the terrace (World precipitation), with its switch
+- [ ] Snow over the terrace
 - [ ] The wet terrace (Wet ground), with its switch
 - [ ] The shared Water in place of the scene's own sea, or a decision to leave it
-- [ ] Pane drops, or a decision to leave them out of this scene
-- [ ] WebGL2 backend
-- [ ] All together retires (index.html, shared/environment.js stays for its toys); closes stimming-siye
+- [x] Pane drops, or a decision to leave them out of this scene
+- [x] WebGL2 backend
+- [ ] WebGPU: rain and the pane (needs a shared/ change)
+- [x] All together retires (index.html, shared/environment.js stays for its toys); closes stimming-siye
 - [ ] Tom looks
 
 ## 2026-12-25: first slice built
@@ -51,3 +53,9 @@ So the view needs new pictures on Albedo, one module at a time, each for Tom to 
 - The Fog front is now in the Wiring tab's fronts, so the driver cards list Fog as a taker.
 - The copy block joins every module.
 - Checked through the page's DOM (10 boxes, no text past the edge, no console error). The pane was hidden, so no picture was seen.
+
+## 2026-12-26: All together retired
+
+- `shaderbench/index.html`: the view, its panel, its looks, its switch cards, the Open sea scene, the frame timer and the look checksum are gone (221 lines). The page opens on a card; a stored All together view opens the last card.
+- More holds All checks only. The glass check still draws `shared/environment.js` on the GLSL harbour scene, which the page never shows. The check gave 1 step, 0 % of pixels, after the cut.
+- `shared/environment.js` is not changed: its toys use it.
