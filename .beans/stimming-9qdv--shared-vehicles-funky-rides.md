@@ -158,3 +158,11 @@ Tom: "there's weirdness on the roof -- topo flow seems strange here as well" (tw
 - [ ] Inside: the middle pillar has no lining (it belongs to the door frames), and the front pillar's lining is as narrow as its outer strip, about 30 mm, where the real trim is about 80 mm
 
 Checks: all levels have 0 open edges and 0 over-full edges. Test page: 439,434, 161,564 and 70,330 triangles; no console errors at full and phone level; the working copy of the car code passes the type check. Not checked: a real phone, and the far level by eye.
+
+### The model in the repo (2026-12-26)
+
+Tom, on the one-mesh roof and pillars: "finally -- commit this model for sure".
+
+- [x] `tools/compact-sedan/`: the Blender file (4.6 MB, the current parts only), the builders, the steps, the car's lines and a README. `tools/` does not go to the public site. No photo is in it
+- [ ] Tom: "watch for curvature here n bootm" (picture of the rear lower corner of the side windows)
+- [ ] Tom: "lets clean up interior a bit more pls"
