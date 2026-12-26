@@ -1,0 +1,45 @@
+// Where the lamps hang: on the city's own posts, under the roofs of both stations, and in the halls. Pure: no three.js here.
+import { HALL, LOWER, lower, nearest, path, street, UPPER, WAY, within } from './dims.ts';
+import { ROADS, STATION } from './map.ts';
+import type { Point } from './map.ts';
+import { HOLDERS, WIRE } from './wires.ts';
+
+/** A lamp over the street: its post, its own place, and the way of its arm. */
+export interface StreetLamp { post: Point; x: number; y: number; z: number; dx: number; dz: number }
+/** A lamp under a roof. power is its light against a street lamp's. */
+export interface Lamp { x: number; y: number; z: number; power: number }
+/** The arm's length. */
+export const ARM = 2.4;
+const BIG = ROADS.filter(r => r.kind === 'primary' || r.kind === 'secondary');
+/** One lamp on each post, over the nearest big street. */
+export const STREET: readonly StreetLamp[] = HOLDERS.map(post => {
+  const { line } = BIG.reduce((a, b) => nearest(a.line, post).d - a.wide / 2 < nearest(b.line, post).d - b.wide / 2 ? a : b), p = path(line).at(nearest(line, post).s), long = Math.hypot(p.x - post[0], p.z - post[1]), dx = (p.x - post[0]) / long, dz = (p.z - post[1]) / long;
+  return { post, x: post[0] + dx * ARM, y: street(...post) + WIRE.post + 0.35, z: post[1] + dz * ARM, dx, dz };
+});
+/** The roofs of the halls and bridges over the street, as in scene/station.ts. */
+const ROOF = 11.6;
+const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+/** A row of lamps from a to b, about step metres apart. */
+function row(a: Point, b: Point, step: number, y: number, power: number): Lamp[] {
+  const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+  return Array.from({ length: n }, (_, i) => { const [x, z] = mix(a, b, (i + 0.5) / n); return { x, y, z, power }; });
+}
+/** Lamps over a floor, step metres apart, and 1.2 m or more from its walls. */
+function over(line: Point[], step: number, y: number, power: number): Lamp[] {
+  const xs = line.map(p => p[0]), zs = line.map(p => p[1]), out: Lamp[] = [], loop = [...line, line[0]];
+  for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) for (let z = Math.min(...zs) + step / 2; z < Math.max(...zs); z += step) if (within([x, z], line) && nearest(loop, [x, z]).d > 1.2) out.push({ x, y, z, power });
+  return out;
+}
+const { island, outer, arch, houseEast, houseWest, overEast, overWest } = STATION, side = (p: Point[], t: number): [Point, Point] => [mix(p[0], p[3], t), mix(p[1], p[2], t)];
+// A lamp near its floor needs less light than one over the street.
+const NEAR = 0.3;
+/** The lamps under the roofs. */
+export const INSIDE: readonly Lamp[] = [
+  ...[-3.6, 3.6].flatMap(z => row([LOWER.x0, LOWER.mid + z], [LOWER.x1, LOWER.mid + z], 6.4, lower(-10) + 5.6, 0.55)),
+  ...over([[HALL.x0, HALL.north], [HALL.x1, HALL.north], [HALL.x1, -24.8], [HALL.x0, -24.8]], 6, HALL.roof - 0.9, NEAR),
+  ...[houseEast, houseWest].flatMap(p => [...over(p, 6.5, UPPER - 1.3, 0.55), ...over(p, 6.5, ROOF - 0.7, NEAR)]),
+  ...[overEast, overWest].flatMap(p => over(p, 5, ROOF - 1.3, NEAR)),
+  ...row(...side(outer, 0.5), 7, ROOF + 0.5, 0.4),
+  ...row(...side(island, 0.5), 7, UPPER + 4.2, 0.4),
+  ...row(...side(arch, 0.5), 7, WAY.deck + 4.8, 0.4),
+];

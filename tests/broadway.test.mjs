@@ -13,8 +13,10 @@ import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
 import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
+import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
 
+const HOLDERS_COUNT = HOLDERS.length;
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
 // How far a point lies past the nearest kerb: less than 0 is on a street.
 const kerb = p => Math.min(...ROADS.map(r => nearest(r.line, p).d - r.wide / 2));
@@ -331,6 +333,21 @@ test('the trees stand off the road, the tracks and the buildings, and nothing gr
   for (const { x, z, nx, ny, nz } of [...undergrowth(false, 20), ...undergrowth(true, 20), ...weeds()]) {
     assert.ok(tracks.every(t => nearest(t, [x, z]).d > 1.4), `${x}, ${z}`);
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6);
+  }
+});
+
+test('a lamp hangs over the road from each post, and the others hang under a roof with room for people', () => {
+  assert.equal(LAMPS.length, HOLDERS_COUNT);
+  for (const { post, x, y, z } of LAMPS) {
+    assert.ok(Math.abs(Math.hypot(x - post[0], z - post[1]) - ARM) < 1e-9);
+    assert.ok(kerb([x, z]) < kerb(post) - 1.5, `${x}, ${z} does not reach over the road`);
+    assert.ok(y - street(x, z) > 7.5 && y - street(x, z) < 10, `${y} at ${x}, ${z}`);
+  }
+  assert.ok(INSIDE.length > 60 && INSIDE.length < 130, `${INSIDE.length} lamps`);
+  for (const { x, y, z, power } of INSIDE) {
+    const floors = [lower(x), HALL.y, street(x, z), UPPER].filter(f => f < y - 2);
+    assert.ok(floors.length && y - Math.max(...floors) < 6.5, `${y} at ${x}, ${z}`);
+    assert.ok(power > 0 && power < 1);
   }
 });
 

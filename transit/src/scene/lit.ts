@@ -10,7 +10,7 @@ import { makeSolids } from '../../../shared/diorama/solid.js';
 import { AVENUE, BLOCK, STRIP, SUBWAY, UNDER } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { BLOCKS, GREY } from './grey.ts';
-import { LAMPS, PALE, WARM } from './lamps.ts';
+import { LAMPS } from './lamps.ts';
 import { camera, fill, key } from './world.ts';
 
 /** The light's shared state. The Dev sheet (?dev) edits LIT.values. */
@@ -23,7 +23,7 @@ const LO: [number, number, number] = [-70, BLOCK.base - 0.2, -138], TOP = 22.8, 
 /** Makes the distance field of the block, once its parts stand. */
 export const solids = () => makeSolids(BLOCKS, { lo: LO, size: [144, TOP - LO[1], BLOCK.front + 138], cell: 0.6 }, uniforms);
 /** The lamps' light and the soft light. */
-export const SOFT = makeSoft({ renderer, uniforms, low: [-100, LO[1], LO[2]], cells: [134, Math.round((TOP - LO[1]) / 1.5), 107], lamps: { at: () => LAMPS, warm: WARM, pale: PALE, paleOver: 8 } });
+export const SOFT = makeSoft({ renderer, uniforms, low: [-100, LO[1], LO[2]], cells: [134, Math.round((TOP - LO[1]) / 1.5), 107], lamps: { ...LAMPS.source, paleOver: 8 } });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: GREY, horizon: [-12, 14],

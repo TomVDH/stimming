@@ -106,7 +106,10 @@ const POLES: { u: 1 | -1; v: 1 | -1; across: boolean; heads: [off: number, group
   { u: -1, v: 1, across: false, heads: [[LANE * 1.5, 'drive'], [LANE / 2, 'drive']] },
   { u: 1, v: -1, across: false, heads: [[LANE * 1.5, 'drive'], [LANE / 2, 'drive']] },
 ];
-const paint = new MeshBasicMaterial(), MESHES: { lenses: Lens[]; mesh: InstancedMesh }[] = [];
+const paint = new MeshBasicMaterial();
+/** Sets how bright the signals are, so that they keep their colour in a long exposure. */
+export const dimSignals = (k: number) => paint.color.setScalar(k);
+const MESHES: { lenses: Lens[]; mesh: InstancedMesh }[] = [];
 let shown = '';
 function lights() {
   for (const { u, v, across, heads } of POLES) {

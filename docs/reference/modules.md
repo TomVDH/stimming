@@ -1191,7 +1191,7 @@ Works with: Block surfaces, Block light, Vehicles.
 Card: [`shaderbench/?m=blockskin`](../../shaderbench/?m=blockskin). Files: `shared/diorama/skin.js`.
 Scene: Cut-open block.
 Role: Part. Systems: none.
-Takes: `wet`, `rain`, `time`.
+Takes: `wet`, `rain`, `time`, `lamps`.
 Works with: Wet ground.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -1199,6 +1199,7 @@ Works with: Wet ground.
 | Detail | `detail` | 0 % | 100 % | 100 % | How much of each surface shows; 0 is one plain tone. |
 | Relief | `relief` | 0× | 3× | 0.8× | How deep the joints, the grit and the grain look. |
 | Sky reflection | `shine` | 0× | 3× | 0.7× | How strongly metal and glass mirror the sky. |
+| Window light | `glow` | 0× | 4× | 0.35× | How bright the lit windows are when the lamps are on. |
 
 ### Photon2D
 

@@ -752,7 +752,7 @@ export const BENCH = {
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
     ...onBlock(CUTAWAY_FX, [BLOCK_WIDE, ['Back', { yaw: 205, pitch: 24, zoom: 1, height: -0.6, depth: -3 }, 'From behind: the back wall and the earth sink.'], ['From above', { yaw: 28, pitch: 62, zoom: 1, height: -0.6, depth: -3 }, 'High over the block.']], {}, { off: true, run: ['play'] }) },
   blockskin: { name: 'Block surfaces', file: 'diorama/skin.js', family: 'matter',
-    ...onBlock(SKIN_FX, [['Street', { yaw: 24, pitch: 22, zoom: 2.6, height: 0.4, depth: -3 }, 'Asphalt, paint, curbs, pavers and grass.'], BLOCK_WIDE, BLOCK_HALL], {}, { off: { detail: 0, relief: 0, shine: 0 } }) },
+    ...onBlock(SKIN_FX, [['Street', { yaw: 24, pitch: 22, zoom: 2.6, height: 0.4, depth: -3 }, 'Asphalt, paint, curbs, pavers and grass.'], BLOCK_WIDE, BLOCK_HALL, ['Windows', { yaw: 16, pitch: 7, zoom: 3, height: 5, depth: -10 }, 'Lit rooms, seen best at night.']], {}, { off: { detail: 0, relief: 0, shine: 0, glow: 0 } }) },
   blocklight: { name: 'Block light', file: 'diorama/light.js', family: 'light',
     ...onBlock(BLOCKLIGHT_FX, [BLOCK_WIDE, BLOCK_HALL, BLOCK_STREET], {}, { off: { room: 0, sun: 0 }, looks: [['No GI and rays', { full: 0 }]] }) },
   blockshade: { name: 'Traced shadows', file: 'diorama/shade.js', family: 'light',

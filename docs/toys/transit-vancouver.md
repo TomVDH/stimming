@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, and it can rain. The dusk and the mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, it can rain, and the lamps burn in the dusk. The mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -85,7 +85,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains, cars, buses and people, and no lamps.
+As Transit hub (`docs/toys/transit.md`), with trains, cars, buses, people and lamps.
 The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
 
 ## Trains
@@ -154,6 +154,15 @@ The rain falls on the streets, the roofs and into the trench, with a wind from t
 The streets here climb 2 m in 100 m, so the puddles' mirror lies in that slope. The trench gets wet and mirrors only the sky.
 The sky in the puddles is weaker than the kit's own (`puddlemirror`, `sky` 0.3), or the pavement far off turns white.
 The traffic and the people do as in dry weather. Nobody has an umbrella.
+
+## Dusk
+
+Tom, 2026-12-26: "Good, build the dusk". The hour is that of the Classic place, 19:36.
+A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, in the halls, on the bridges and over the upper platforms, 97 in all. The shapes of the lamps and the places indoors are a guess from photographs.
+The lamps are the kit's (`shared/diorama/lamps.ts`), and so is their light: worked out once, with the shadows of the big parts, and bounced by the probes. A wet street mirrors their faces.
+Most shops and about half of the other windows are lit. Each is one pane of the kit's tone `glow`: dark glass by day, and warm shapes in the dusk. It is flat. The city kit's rooms behind glass (`shared/megacity/near/rooms.js`) are true rooms, and far too big a shader for windows this small.
+This place has less moonlight and stronger lamps than the kit (`daylight`: `moon` 0.06, `lamps` 2.2, `expose` 0.7), so that the lamps make pools of light. The windows' light is `blockskin`, `glow`.
+The signals keep their colour in the longer exposure. There is no dawn, night, rush hour or running day here yet; the Classic place has them. The lamps burn in heavy cloud only when the hour is late.
 
 ## Sound
 

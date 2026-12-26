@@ -8,7 +8,7 @@ import { renderer, TOY } from './setup.ts';
 import { WEATHER } from './weather.ts';
 import { cyclists } from './scene/cyclists.ts';
 import { CUT } from './scene/grey.ts';
-import { lightFaces } from './scene/lamps.ts';
+import { LAMPS } from './scene/lamps.ts';
 import { LIGHTS, RAYS } from './scene/light.ts';
 import { GI, LIT } from './scene/lit.ts';
 import { busyPeople, FIGURES } from './scene/people.ts';
@@ -24,5 +24,5 @@ export const DAY = makeDay({
   hour: opensAt(), tau: HOUR.tau, runs: chosen() === 'day', front: { hour: HOURS.afternoon, way: [-36, 47, 86] },
   pace: paceAt,
   streets(hour, how) { road.want = carsAt(hour); cyclists.want = cyclistsAt(hour); busyPeople(peopleAt(hour), how); },
-  tell({ hour, lamps, exposure, day }) { setHands(hour); lightFaces(lamps); dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },
+  tell({ hour, lamps, exposure, day }) { setHands(hour); LAMPS.shine(lamps); dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },
 });

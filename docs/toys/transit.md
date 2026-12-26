@@ -177,7 +177,7 @@ Local copies of shared code: none.
 | `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
 | `src/hour.ts` | 12 | The hour that the viewer chose |
 | `src/time.ts` | 28 | The hour for the shared diorama day: when the streets fill, and what the clocks and lamps need |
-| `src/scene/lamps.ts` | 80 | The night's lamps, and where they stand |
+| `src/scene/lamps.ts` | 55 | The night's lamps, and where they stand |
 | `src/film.ts` | 7 | The shared Look: Lively, or Film over the finished frame |
 | `src/scene/grade.ts` | 8 | The shared Colour grade as the last step of every material |
 | `src/scene/light.ts` | 21 | The traced shadows, the mirrors and the light on every material, made with the shared diorama kit |

@@ -1,4 +1,5 @@
 // The surfaces of a diorama's block: one a tone, on the relief tiles of surfaces-gl.ts, and wet in the rain.
+// The tone glow is a window: dark glass by day, and lit while the lamps are on.
 // Metal and glass mirror a plain day sky. It dims where little light comes.
 // WebGL2, three.js 0.170: GLSL that patches a built-in material. Front: skin-fx.ts.
 import * as THREE from 'three';
@@ -7,6 +8,7 @@ import { makeSurfacesGL } from '../surfaces-gl.js';
 import { WATER } from '../water.js';
 import { WET_GROUND } from '../wetground.js';
 import type { Cover } from './cover.js';
+import { v3 } from './lit.js';
 import { TONES } from './parts.js';
 import { LEVEL } from './puddle.js';
 import { SKIN_FX } from './skin-fx.js';
@@ -49,14 +51,21 @@ export interface Paving { wide: string; hall: string; smooth: string }
  * top is the height over which nothing keeps the rain off. With a cover from cover.ts, that tells what lies under a roof. */
 export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; cover?: Cover; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
 /** GLSL: skin() turns a tone's colour into a surface. Each branch reads a flat value, so the tiles keep their mips. */
-const GLSL = (tiles: string, paving: Paving, at: (tone: string) => string) => /* glsl */`
+const GLSL = (tiles: string, paving: Paving, pane: string, at: (tone: string) => string) => /* glsl */`
 ${tiles}
-uniform float uDetail, uRelief, uMirror;
+uniform float uDetail, uRelief, uMirror, uGlow;
 flat varying float vTone;
 struct Skin { vec3 color; float rough; float metal; vec3 normal; };
 bool tone(float t) { return abs(vTone - t) < 0.5; }
 // A gutter band takes the traced shadow at each pixel.
 #define GUTTER (tone(${at('curb')}) && vP.y < 0.05)
+// The things in a lit room, as soft shapes in front of its light.
+float roomAt(vec3 p, vec3 n) {
+  float u = dot(p.xz, normalize(vec2(n.z, -n.x) + 1e-5)), c = u / 0.62;
+  float side = mix(sfHash(vec2(floor(c), 7.0)).x, sfHash(vec2(floor(c) + 1.0, 7.0)).x, smoothstep(0.42, 0.58, fract(c)));
+  vec4 near = sfTone(p + 1.7, n, 0.55), fine = sfTone(p, n, 1.9);
+  return (0.35 + 0.9 * side) * (0.45 + 0.75 * near.y + 0.35 * fine.y);
+}
 Skin skin(vec3 p, vec3 n, vec3 c) {
   Skin k = Skin(c, 0.92, 0.0, n);
   if (uDetail <= 0.0) return k;
@@ -125,6 +134,8 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     else k = Skin(mix(vec3(0.1, 0.075, 0.06), vec3(0.16, 0.125, 0.1), near.y), 0.88, 0.1, n);
   } else if (tone(${at('glass')})) {
     k = Skin(c * 0.6, 0.07, 0.0, n);
+  } else if (tone(${at('glow')})) {
+    k = Skin(${pane}, 0.07, 0.0, n);
   } else if (tone(${at('grass')})) {
     vec3 q = vec3(0.8 * p.x + 0.6 * p.z, p.y, 0.8 * p.z - 0.6 * p.x);
     vec4 blade = 0.5 * (sfTone(p, vec3(0.0, 1.0, 0.0), 2.9) + sfTone(q, vec3(0.0, 1.0, 0.0), 1.7)), near = sfTone(p, vec3(0.0, 1.0, 0.0), 0.8), wide = sfTone(p + 4.0, vec3(0.0, 1.0, 0.0), 0.17);
@@ -202,10 +213,10 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
 export function makeSkin({ renderer, paving, roofs, top, wet, cover, values = { ...SKIN_FX.defaults } }: SkinPlace) {
   const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
-  const glsl = GLSL(S.glsl, paving, at), rain = RAIN(roofs, top, cover).replace('GRASS', at('grass')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
-  const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 } };
+  const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, cover).replace('GRASS', at('grass')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
+  const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 }, glow: { value: 0 } };
   /** Takes the knobs again. */
-  const tune = () => { for (const k of ['detail', 'relief', 'shine'] as const) knobs[k].value = values[k]; };
+  const tune = () => { for (const k of ['detail', 'relief', 'shine', 'glow'] as const) knobs[k].value = values[k]; };
   tune();
   /** Gives a material of the block its surfaces. Its shader has vP in metres, and aTone holds each point's tone. */
   function dress(m: MeshStandardMaterial) {
@@ -213,7 +224,7 @@ export function makeSkin({ renderer, paving, roofs, top, wet, cover, values = { 
     m.envMap = env;
     m.onBeforeCompile = (s, r) => {
       was.call(m, s, r);
-      Object.assign(s.uniforms, S.u, { uDetail: knobs.detail, uRelief: knobs.relief, uMirror: knobs.shine }, wet, cover?.uniforms);
+      Object.assign(s.uniforms, S.u, { uDetail: knobs.detail, uRelief: knobs.relief, uMirror: knobs.shine, uGlow: knobs.glow }, wet, cover?.uniforms);
       s.vertexShader = 'attribute float aTone;\nflat varying float vTone;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = aTone;');
       s.fragmentShader = s.fragmentShader
         .replace('void main() {', `${glsl}\n${rain}\nvoid main() {`)
@@ -222,6 +233,8 @@ vec3 ownUp = inverseTransformDirection(normal, viewMatrix);
 Skin own = skin(vP, ownUp, diffuseColor.rgb);
 vec2 ownSlope = vec2(0.0);
 vec3 ownWet = uWet.x > 0.0 ? soak(vP, ownUp, own, ownSlope) : vec3(0.0);
+// The part's colour is the light in the room behind the pane.
+if (tone(${at('glow')})) totalEmissiveRadiance += diffuseColor.rgb * uGlow * uLampK * roomAt(vP, ownUp);
 diffuseColor.rgb = own.color;
 roughnessFactor = own.rough;
 metalnessFactor = own.metal;

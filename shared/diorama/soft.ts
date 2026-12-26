@@ -5,8 +5,8 @@ import { f, v3 } from './lit.js';
 import type { Lit, Uniforms } from './lit.js';
 
 type Point = readonly [x: number, y: number, z: number];
-/** The street lamps. at gives each lamp's middle: it is asked once the block stands. pale is the light of the lamps over the height paleOver. */
-export interface Lamps { at: () => readonly Point[]; warm: Color; pale: Color; paleOver: number }
+/** The street lamps. at gives each lamp's middle, and its light against a street lamp's: it is asked once the block stands. pale is the light of the lamps over the height paleOver. */
+export interface Lamps { at: () => readonly (Point | readonly [x: number, y: number, z: number, power: number])[]; warm: Color; pale: Color; paleOver: number }
 // A cell of the grid, in metres.
 const STEP = 1.5;
 // A lamp's strength, so that a street lamp lights the road under it by about a quarter of the sun.
@@ -100,7 +100,7 @@ ${main}
     const spots = lamps.at();
     if (!spots.length) return;
     const grid = layers({}, `${glsl}
-const vec3 LAMPS[${spots.length}] = vec3[](${spots.map(v3).join(', ')});
+const vec4 LAMPS[${spots.length}] = vec4[](${spots.map(([x, y, z, power = 1]) => `vec4(${[x, y, z, power].map(f).join(', ')})`).join(', ')});
 bool seen(vec3 p, vec3 l, float far) {
   float t = 0.25;
   for (int i = 0; i < 28 && t < far - 0.5; i++) {
@@ -112,12 +112,12 @@ bool seen(vec3 p, vec3 l, float far) {
 }`, `
   gl_FragColor = vec4(0.0);
   for (int i = 0; i < ${spots.length}; i++) {
-    vec3 l = LAMPS[i] - p;
+    vec3 l = LAMPS[i].xyz - p;
     float d = length(l);
     if (d > ${f(FAR)} || l.y < 0.0) continue;
     l /= max(d, 0.01);
     if (!seen(p, l, d)) continue;
-    float e = ${f(LAMP)} / (d * d + 0.6) * smoothstep(0.0, 0.45, l.y) * smoothstep(${f(FAR)}, ${f(FAR * 0.6)}, d);
+    float e = LAMPS[i].w * ${f(LAMP)} / (d * d + 0.6) * smoothstep(0.0, 0.45, l.y) * smoothstep(${f(FAR)}, ${f(FAR * 0.6)}, d);
     gl_FragColor += e * vec4(0.25, 0.5 * l);
   }`, 1);
     await grid.ready();

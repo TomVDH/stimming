@@ -8,6 +8,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `map.ts` | The place on the map. `../bake/map.py` writes it; do not edit it by hand |
 | `dims.ts` | The street's height, the trench, every level, and where a column may stand (pure, tested) |
 | `trains.ts` | The timetable of the four tracks (pure, tested) |
+| `lamps.ts` | Where the lamps hang, on the posts and under the roofs (pure, tested) |
 | `freight.ts` | The freight train: its make-up, when it comes, and where each wagon stands (pure, tested) |
 | `lanes.ts` | The lanes from the map's lane tags, the ways through the corner, the bus routes, and where two ways share or join a lane (pure, tested) |
 | `traffic.ts` | The cars and the buses: the lights, the mix, who drives where, the stops (pure, tested) |
@@ -29,6 +30,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/cars.ts` | The cars, where the traffic has them |
 | `scene/buses.ts` | The buses, and the poles of the trolleybuses |
 | `scene/people.ts` | The people's cards, and who rides |
+| `scene/lamps.ts` | The lamps, with the shared diorama lamps |
 | `scene/wires.ts` | The posts, the wires and the signs at the stops |
 | `scene/station.ts` | Both stations |
 | `scene/light.ts` | All of the light, and the shared vehicles |

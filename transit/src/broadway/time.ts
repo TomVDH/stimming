@@ -9,6 +9,8 @@ import { FILM } from './film.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { placeBuses } from './scene/buses.ts';
 import { placeCars, runCars } from './scene/cars.ts';
+import { dimSignals } from './scene/corner.ts';
+import { LAMPS } from './scene/lamps.ts';
 import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
 import { placeFreight, runFreight } from './scene/freight.ts';
 import { FIGURES, runPeople } from './scene/people.ts';
@@ -18,8 +20,8 @@ import { renderer, STAGE, TOY } from './setup.ts';
 import { VIEW } from './view.ts';
 import { savedSky, SKIES } from '../skies.ts';
 
-/** The hours to pick from. There is no night yet: no lamp stands. */
-export const HOURS = { noon: 12.5, afternoon: 16.13, golden: 17.6, dusk: 19 } as const;
+/** The hours to pick from. The dusk is that of the Classic place. */
+export const HOURS = { noon: 12.5, afternoon: 16.13, golden: 17.6, dusk: 19.6 } as const;
 export type Hour = keyof typeof HOURS;
 let first: Hour = 'afternoon';
 try { const v = localStorage.getItem(`stimming.${TOY}.hour`); if (v && v in HOURS) first = v as Hour; } catch { /* storage is off */ }
@@ -31,7 +33,7 @@ export const WEATHER = makeWeather({ conditions: makeConditions({ storm: SKIES[F
 export const DAY = makeDay({
   renderer, world: WORLD, lit: LIT, gi: GI, lights: LIGHTS, rays: RAYS, cut: CUT, weather: WEATHER,
   hour: HOURS[first], tau: HOUR.tau, runs: false, front: { hour: HOURS.afternoon, way: SUN }, pace: () => 0, streets: () => {},
-  tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
+  tell({ lamps, exposure, day }) { LAMPS.shine(lamps); dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },
 });
 // The rays take the vehicles once all of them stand.
 const place = () => { placeTrains(); placeFreight(); placeCars(); placeBuses(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runFreight(dt); runCars(dt); placeBuses(dt); runPeople(dt); V.boxes!.update(); };
