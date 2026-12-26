@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T11:54:15Z
+updated_at: 2026-12-26T21:35:46Z
 parent: stimming-1j4f
 ---
 
@@ -207,7 +207,7 @@ One at a time, in this order.
 - [x] Which home view? Tom, 2026-12-26: "Over avenue Fonsny"
 - [x] A normal year, or today with the tunnel works? Tom, 2026-12-26: "A normal year". Trams 51, 81 and 82 stop at street level
 - [x] The metro levels: now, later or never? Tom, 2026-12-26: "From the start"
-- [ ] Which trains? Recommended: Belgian trains in today's colours, and high-speed trains on the west side
+- [x] Which trains? Tom, 2026-12-26: "The real mix". Belgian trains with one and two floors, the modern local train, the white German high-speed train, and the high-speed trains to London and Paris. The trains that exist run first; the new ones join when they are ready. No names or logos
 - [ ] The tower: full height, or cut low? Recommended: full height, and it sinks when it is in the way
 - [ ] The Sunday market?
 - [ ] The names in the Place setting: "Classic" for today's Belgian place (id `belgium` stays), and "Brussels-Midi" for this one?
