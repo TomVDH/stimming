@@ -152,6 +152,32 @@ flares.done();
 - **Film owns the grain.** While Film draws, the grain of `filmGrade()` is 0. It comes back when Film stops. `pic.now.filming` says the same to the toy's own grade.
 - Every part is optional. A toy with Film alone joins Film alone.
 
+### Wet pane
+
+The water on a window. The toy draws the pane and the blurred scene behind it. The system says how wet the pane is and how fast the air moves over it.
+
+```js
+import { makeWetPane } from '../shared/system-wetpane.js';
+import { wetGlassMotion } from '../shared/wetglass.js';
+
+const motion = wetGlassMotion();
+// speed: the air's speed over the pane in m/s. Absent, it is the wind's.
+// rain: the rain that reaches this pane. Absent, it is the weather's.
+const pane = makeWetPane({ from: env, speed: () => train.speed, rain: now => now.paneRain * (1 - tunnel) });
+
+pane.join({ glass: motion });      // the analytic pane: wgPane()
+pane.join({ wetglass: sim });      // the simulated pane: createWetGlassSim()
+
+// Each frame, after env.to(seconds).
+pane.to(seconds);
+const { paneWet, paneMist } = pane.now;   // wet and fog for wgPane(), with motion.flow and motion.m
+```
+
+- **`paneWet`.** The pane rain, eased: the pane wets in 1.2 s and dries in 4 s (`wetIn`, `dryOut`).
+- **`paneSpeed`.** In m/s. It slants the runs of the analytic pane and blows the drops of the simulated one.
+- **The simulated pane.** It takes drops a second: 30 of rain and 260 of spray at a pane rain of 1 (`rates`). Its wind is the speed over 15 m/s, to 1.6 at most. `side` says where the air comes from. `reduce` passes reduced motion on.
+- Every part is optional. A toy with one pane joins one pane.
+
 ## 4. Show the knobs in the toy's Dev sheet
 
 Every shared module in a toy shows its rows under `?dev` (AGENTS.md, Direction).
@@ -226,7 +252,7 @@ Such a card joins a module when its switch goes on, and loads the module's files
 
 | Check | Command |
 |---|---|
-| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/system-picture.test.mjs tests/shaderbench-wiring.test.mjs` |
+| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/system-picture.test.mjs tests/system-wetpane.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
 | The module reference | `node tools/benchdocs.mjs --check` |
 | The picture | The card in the in-app pane. Tom judges the look. |

@@ -10,6 +10,7 @@ import { SIGNALS } from '../shared/signals.js';
 import { SKYWEATHER } from '../shared/system-skyweather.js';
 import { SMOKEFIRE } from '../shared/system-smokefire.js';
 import { PICTURE } from '../shared/system-picture.js';
+import { WETPANE } from '../shared/system-wetpane.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -199,7 +200,7 @@ test('a front\'s wiring names signals and fronts that exist', () => {
 });
 
 // A system that imports an effect would load it in every toy: the modules stay optional.
-const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE];
+const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE];
 test('a system file imports no effect', () => {
   for (const sys of SYSTEMS) {
     const code = read(`shared/system-${sys.id}.ts`);

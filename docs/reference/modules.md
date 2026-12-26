@@ -50,6 +50,18 @@ The system adds: `exposure`, `filming`.
 | film | module | `env.join({ film });` |
 | lens | module | `env.join({ lens: flares });                // with makePicture({ camera }); call flares.done() after env.to()` |
 
+### Wet pane
+
+File: `shared/system-wetpane.ts`. Roots: `weather.storm`, `weather.fog`.
+
+The system adds: `paneWet`, `paneSpeed`.
+
+| Module | Role in the system | Line to join it |
+|---|---|---|
+| weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.45, fog: 0 })` |
+| glass | module | `env.join({ glass: motion });                // motion: what wetGlassMotion() returns; the shader reads env.now.paneWet and paneMist` |
+| wetglass | module | `env.join({ wetglass: sim });               // sim: what createWetGlassSim() returns` |
+
 ## Film and camera
 
 ### Film
@@ -731,7 +743,7 @@ Works with: Block light, Puddle mirror, Wet ground, World precipitation.
 
 Card: [`shaderbench/?m=weather`](../../shaderbench/?m=weather). Files: `shared/weather.js`.
 Scene: Albedo.
-Role: Driver. Systems: Sky and weather, Smoke, gas and fire, Picture chain.
+Role: Driver. Systems: Sky and weather, Smoke, gas and fire, Picture chain, Wet pane.
 Gives: `time`, `storm`, `fog`, `wind`, `windSteady`, `windDirection`, `cover`, `cloudTravel`, `rain`, `wet`, `paneRain`, `paneMist`, `rings`, `haze`, `fogDensity`, `fogHeight`, `visibility`, `sunShare`.
 Works with: Daytime, Cloud deck, Sea, World precipitation, Pane drops, Wet ground, Fog.
 
@@ -1090,8 +1102,8 @@ Takes: `wind`.
 
 Card: [`shaderbench/?m=glass`](../../shaderbench/?m=glass). Files: `shared/glassrain.js`.
 Scene: Albedo.
-Role: Part. Systems: Sky and weather.
-Takes: `paneRain`, `paneMist`, `dt`, `wind`.
+Role: Part. Systems: Sky and weather, Wet pane.
+Takes: `paneRain`, `paneWet`, `paneMist`, `dt`, `wind`, `paneSpeed`, `paneWet`, `paneMist`, `paneSpeed`, `dt`.
 Works with: Weather.
 
 | Knob | Key | Low | High | Default | Tip |

@@ -50,6 +50,10 @@ export type Signals = {
   wet?: number;
   /** Rain on a pane. */
   paneRain?: number;
+  /** The water a pane holds now. It follows paneRain: fast up, slowly down. */
+  paneWet?: number;
+  /** The air's speed over a pane. */
+  paneSpeed?: number;
   paneMist?: number;
   /** Rain rings on still water. */
   rings?: number;
@@ -92,6 +96,8 @@ export const SIGNALS: Readonly<Record<SignalName, readonly [unit: string, meanin
   rain: ['0 to 1', 'Rain or snow in the air'],
   wet: ['0 to 1', 'Water on the ground'],
   paneRain: ['0 to 1.4', 'Rain on a pane'],
+  paneWet: ['0 to 1.4', 'Water a pane holds'],
+  paneSpeed: ['m/s', 'Air speed over a pane'],
   paneMist: ['0 to 0.5', 'Mist on a pane'],
   rings: ['0 to 1', 'Rain rings on water'],
   haze: ['0 to 1', 'Haze'],

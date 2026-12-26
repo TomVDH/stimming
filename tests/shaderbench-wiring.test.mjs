@@ -46,8 +46,8 @@ test('every system says the code of each of its modules', () => {
 
 test('the diagram draws one box per connected module and the card', () => {
   const svg = wiringSvg(wiringOf('weather', BENCH));
-  // The card, and ten modules of three systems that take its signals.
-  assert.equal(svg.match(/<rect/g).length, 11);
+  // The card, and eleven modules of four systems that take its signals.
+  assert.equal(svg.match(/<rect/g).length, 12);
   assert.match(svg, /aria-label="Weather: gives signals to /);
 });
 

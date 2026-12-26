@@ -9,9 +9,10 @@ import { WEATHER_FX } from '../shared/weather-fx.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { SEA_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
-import { GLASS_FX } from '../shared/glass-fx.js';
+import { GLASS_FX, WETGLASS_FX } from '../shared/glass-fx.js';
 import { SMOKEFIRE } from '../shared/system-smokefire.js';
 import { PICTURE } from '../shared/system-picture.js';
+import { WETPANE } from '../shared/system-wetpane.js';
 import { FILM_FX } from '../shared/film.js';
 import { LENS_FX } from '../shared/lens-fx.js';
 import { GRADE_FX } from '../shared/grade-fx.js';
@@ -34,11 +35,11 @@ import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
-export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE];
+export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE];
 // The diorama kit's fronts.
 const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // What the diagram says of a module that takes no signal.
@@ -94,8 +95,9 @@ function systemWiring(sys, card, bench) {
   const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
   const drivers = /** @type {string[]} */ (sys.drivers), fronts = /** @type {string[]} */ (sys.modules).map(id => FRONTS[id]).filter(Boolean);
   const takers = fronts.filter(f => !drivers.includes(f.id));
-  // Only the signals that a module of the system takes.
-  const signals = [...new Set(takers.flatMap(f => Object.keys(f.takes ?? {})))];
+  // Only the signals that a module takes in this system. A module may take others in another one.
+  const given = new Set(['dt', ...(sys.gives ?? []), ...drivers.flatMap(d => FRONTS[d].gives)]);
+  const signals = [...new Set(takers.flatMap(f => Object.keys(f.takes ?? {})))].filter(s => given.has(s));
   const row = (/** @type {string} */ signal) => ({ signal, call: '', meaning: SIG[signal][1], unit: SIG[signal][0] });
   return {
     name: sys.name, roles: ['System'],
@@ -131,7 +133,7 @@ function codeFor(sys, fronts) {
   ].join('\n');
 }
 /** Each system's maker, by id. */
-const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire', picture: 'makePicture' });
+const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire', picture: 'makePicture', wetpane: 'makeWetPane' });
 
 const esc = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }))[c]);
 
@@ -144,7 +146,8 @@ export function wiringSvg(w) {
   const group = (rows, ends) => {
     /** @type {Map<string, { name: string, signals: string[] }>} */
     const by = new Map();
-    for (const r of rows) for (const e of ends(r)) by.set(e.id, { name: e.name, signals: [...(by.get(e.id)?.signals ?? []), r.signal] });
+    // A card with two fronts names a signal once.
+    for (const r of rows) for (const e of ends(r)) by.set(e.id, { name: e.name, signals: [...new Set([...(by.get(e.id)?.signals ?? []), r.signal])] });
     return [...by.values()];
   };
   const above = group(w.takes, r => r.from), below = [...group(w.gives, r => r.to), ...(w.reads ?? []).map((/** @type {any} */ r) => ({ name: r.name, signals: [READ] }))];

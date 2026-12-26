@@ -47,7 +47,7 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | Rain, snow | `precipfield.js` | `move(dt, wx.wind(), pfRain(wx.air.air))` |
 | Sea | `waterscape.ts` | `sea.set({ weather: wx.storm })` |
 | Wet ground | `wetground.js` | `wx.wet` for `wdPool()` and `wdSoak()`, `wx.air.air` for `wdRipple()`. The ground wets in 5 s and dries in 12 s; `set({ wet })` places it at once |
-| Pane drops | `wetglass.js`, `glassrain.js` | `wx.air.rain` sets the drops and `wx.air.fog` the mist; `wetGlassMotion().step(dt, speed)` slants the runs with the wind |
+| Pane drops | `wetglass.js`, `glassrain.js` | `wx.air.rain` sets the drops and `wx.air.fog` the mist; `wetGlassMotion().step(dt, speed)` slants the runs with the wind. The Wet pane system does both, and eases the drops: `docs/guides/shader-bench.md`, Wet pane |
 | Fog as a volume | `fogvolume.js` | `wx.wind()` times the step moves `drift` for `fvSea()`; the key light and the sky fill go to `fvLight()` |
 | Flags, smoke, flames | the toy | `wx.wind()` with gusts, `wx.steady()` without |
 | Haze, fog, sun | `sky.js`, `bay-light.ts` | `wx.air.haze`, `fogD`, `fogH`, `sunK` |

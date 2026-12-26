@@ -164,7 +164,7 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 |---|---|---|
 | Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
 | Clouds | cover, time, cloudTravel, cloudLight | nothing |
-| Pane drops | paneRain, paneMist, dt, wind | nothing |
+| Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
 | Sky and weather | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient |
 | Water | storm | nothing |
@@ -199,6 +199,15 @@ Drivers: daytime, weather. Modules: daytime, weather, post3, colour, film, lens.
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
 | Picture chain | filming, exposure, key, keyColour, keyLevel, sunShare | filming, exposure, key, keyColour, keyLevel, sunShare |
 
+### Wet pane (`shared/system-wetpane.ts`)
+
+Drivers: weather. Modules: weather, glass, wetglass.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+
 ### Cards outside a system
 
 No system joins these yet. The table holds what each front states: its role, the scene values it takes, and the modules it works with.
@@ -231,4 +240,4 @@ No system joins these yet. The table holds what each front states: its role, the
 
 No wiring yet: Vehicles.
 
-Planned systems, each on Tom's yes: Wet pane; Sea.
+Planned systems, each on Tom's yes: Sea.

@@ -8,7 +8,7 @@ const D = { wet: 1, strip: 1, dens: 1, tl0: 1, stick: 0, flow: 0, mx: 0, my: -1,
 export const GLASS_FX = {
   id: 'glass', group: 'Pane drops', defaults: D,
   role: 'part',
-  takes: { paneRain: 'wet', paneMist: 'fog', dt: 'wetGlassMotion().step(dt, speed)', wind: 'wetGlassMotion().step(dt, speed)' },
+  takes: { paneRain: 'wet', paneWet: 'wet', paneMist: 'fog', dt: 'wetGlassMotion().step(dt, speed)', wind: 'wetGlassMotion().step(dt, speed)', paneSpeed: 'wetGlassMotion().step(dt, speed)' },
   partners: ['weather'],
   neutral: { wet: 0, strip: 0, dens: 0 },
   units: { fog: [100, ' %', 0], grow: [100, ' %', 0] },
@@ -36,6 +36,9 @@ const S = { simRain: 1, simMist: 1, simWind: 0, simDir: 0, simRes: 1, simTrail: 
 /** The simulated pane: drops that land, merge and run. */
 export const WETGLASS_FX = {
   id: 'wetglass', group: 'Simulated pane', defaults: S,
+  role: 'part',
+  takes: { paneWet: 'advance(dt, { rain, mist })', paneMist: 'advance(dt, { fog })', paneSpeed: 'advance(dt, { wind })', dt: 'advance(dt, drive)' },
+  partners: ['weather'],
   neutral: { simRain: 0, simMist: 0 },
   units: { simDir: [1, '°', 0], simRain: [1, '×', 2], simMist: [1, '×', 2] },
   rows: [
@@ -56,7 +59,7 @@ export const WETGLASS_FX = {
 
 /** Both panes on one card. */
 export const GLASSES_FX = {
-  id: 'glasses', role: 'part', of: ['glass'], group: 'Pane drops', defaults: { ...D, ...S },
+  id: 'glasses', role: 'part', of: ['glass', 'wetglass'], group: 'Pane drops', defaults: { ...D, ...S },
   neutral: { ...GLASS_FX.neutral, ...WETGLASS_FX.neutral },
   units: { ...GLASS_FX.units, ...WETGLASS_FX.units },
   rows: [...GLASS_FX.rows, ...WETGLASS_FX.rows],

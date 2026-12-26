@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSkyWeather, SKYWEATHER, systemRows } from '../shared/system-skyweather.js';
+import { WETPANE } from '../shared/system-wetpane.js';
 import { SIGNALS } from '../shared/signals.js';
 import { makeConditions } from '../shared/conditions.js';
 import { dayAt, dayClock } from '../shared/daytime.js';
@@ -35,7 +36,8 @@ test('the system names fronts that exist, and its roots are their rows', () => {
 });
 
 test('every signal a module takes has a driver that gives it', () => {
-  const given = new Set(['dt', ...SKYWEATHER.drivers.flatMap(id => FRONTS[id].gives)]);
+  // Pane drops takes paneWet and paneSpeed in the Wet pane system only.
+  const given = new Set(['dt', ...WETPANE.gives, ...SKYWEATHER.drivers.flatMap(id => FRONTS[id].gives)]);
   for (const id of SKYWEATHER.modules) for (const s of Object.keys(FRONTS[id].takes ?? {})) assert.ok(given.has(s), `${id} takes ${s}; no driver gives it`);
 });
 

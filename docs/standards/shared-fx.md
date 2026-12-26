@@ -84,6 +84,7 @@ A system is a named set of modules that work together. Its file is `shared/syste
 - The first system is Sky and weather (`system-skyweather.ts`): drivers `daytime.js` and `makeConditions()`; modules Cloud deck, Sea, World precipitation and Pane drops. Guide: `docs/guides/weather.md`.
 - The second system is Smoke, gas and fire (`system-smokefire.ts`; Tom, 2026-12-24: "Build it"): the same drivers; modules Fire, Jet exhaust, Billows and Explosion. It gives the wind and the place's light. The toy still steps each gas.
 - The third system is the Picture chain (`system-picture.ts`; Tom, 2026-12-26: "Go on to step 10: Picture chain"): the passes between the scene and the screen. It says their order (`order`). It gives the key light to the lens lights, the toy's exposure to the grade, and `filming`: Film owns the grain while it draws. The toy still builds the passes.
+- The fourth system is the Wet pane (`system-wetpane.ts`; Tom, 2026-12-26: "Wet pane"): driver `makeConditions()`; modules Pane drops and Simulated pane. It gives `paneWet`, the water a pane holds (it wets fast and dries slowly), and `paneSpeed`, the air's speed over it. The toy still draws the pane and the blurred scene behind it.
 - A system may add signals of its own (`gives`). A chain says the order of its passes (`order`).
 - A scene with two systems gives the first to the second (`from: env`), so the drivers move once.
 - A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
