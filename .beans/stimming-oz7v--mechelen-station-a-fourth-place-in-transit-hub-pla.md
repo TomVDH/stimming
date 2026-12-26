@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-26T23:09:42Z
+updated_at: 2026-12-26T23:11:27Z
 parent: stimming-1j4f
 ---
 
@@ -206,13 +206,18 @@ That is about 70% more than Transit hub, and about as much as Brussels. Simple f
 
 ## Data (nothing is downloaded)
 
-| What | Source | Size | Licence |
-|---|---|---|---|
-| Tracks, platforms, streets, lanes, stops, crossings, trees | OpenStreetMap, Overpass API | About 12 MB, as for Brussels | ODbL |
-| Buildings with heights, state of 15 October 2024 | Digitaal Vlaanderen, [3D GRB Gebouw LOD1 2024](https://download.vlaanderen.be/product/11099-3d-grb-gebouw-lod1-2024) | Not shown on the page | Free reuse by the older edition's record; to check for this one |
-| Ground heights, 1 m grid | Digitaal Vlaanderen, [height model II](https://download.vlaanderen.be/product/939-digitaal-hoogtemodel-vlaanderen-ii-dtm-raster-1-m) | Not shown on the page | Free open data, says the page; the licence's name is to check |
+All for one rectangle round the station: 51.0155 to 51.0203 north, 4.4805 to 4.4890 east, about 600 x 535 m. The item counts were asked from the servers on 2026-12-26; the sizes are estimates.
 
-The map data shows what stands today. The hall, the squares, the bus station and the levels are drawn by eye from the design pictures and the brochure. The ground heights were flown from 2013 to 2015, so they serve for the streets only. Tom gets the exact files and sizes before any download.
+| What | Source | Items | Size, about | Licence |
+|---|---|---|---|---|
+| Tracks, platforms, streets, lanes, stops, crossings, trees | OpenStreetMap, Overpass API | 3,319 | Up to 3 MB | ODbL |
+| Outlines of buildings, bridges and structures, roads, railway and water: layers GBG, GBA, KNW, WBN, SBN, WTZ | Digitaal Vlaanderen, GRB map server (`geo.api.vlaanderen.be/GRB/wfs`) | 411 | Up to 2 MB | Free of charge; its licence record did not open, to check before use |
+| Ground heights, 1 m grid (`DHMVII_DTM_1m`) | Digitaal Vlaanderen, height server (`geo.api.vlaanderen.be/DHMV/wcs`) | One picture | 1.3 MB | Modellicentie voor gratis hergebruik: free, with the source named (seen on the surface model's record) |
+| Heights with roofs and trees, 1 m grid (`DHMVII_DSM_1m`) | the same | One picture | 1.3 MB | The same |
+| Sum | | | Under 8 MB | |
+
+They would go to `eastvan/bake/raw/mechelen/`, git-ignored. The 3D buildings of 2024 are not needed: the two height pictures give the height of the old houses.
+The map data shows what stands today. The hall, the squares, the bus station and the levels are drawn by eye from the design pictures and the brochure. The heights were flown from 2013 to 2015, so they serve for the streets and the old houses only.
 
 ## Risks
 
@@ -220,7 +225,7 @@ The map data shows what stands today. The hall, the squares, the bus station and
 - The wave roof is what makes the place, and the kit has no curved roofs yet. A trial comes first.
 - The roof covers all trains, so from above they show only through the clear parts and at the open ends.
 - Three levels of car park and a tunnel need lamps from the first stage with materials on.
-- Two Belgian stations at the same time: Brussels is not finished.
+- Two Belgian stations at the same time (Tom, 2026-12-26: "now"). Both need the same new trains, so those are built once, by the session that owns `shared/vehicles/`.
 
 ## Stages
 
@@ -242,8 +247,8 @@ One at a time, in this order. The first choice is the recommended one.
 - [x] The place and block? A: Tom, 2026-12-26: "Station square"
 - [x] Today, or finished as planned for 2030? Finished: Tom, 2026-12-26: "no the finished one"
 - [x] The first view? Tom, 2026-12-26: "Over the bus station", with the ground cut open in front
-- [ ] When: after Brussels, or beside it?
-- [ ] Yes to the data list, once the files and sizes are known?
+- [x] When: after Brussels, or beside it? Beside it: Tom, 2026-12-26: "now"
+- [ ] Yes to the data list?
 
 ## Planning checklist (no build item)
 
@@ -251,5 +256,5 @@ One at a time, in this order. The first choice is the recommended one.
 - [x] The candidate blocks and one recommendation
 - [x] What is new, and an estimate of the cost
 - [ ] Tom answers the open questions
-- [ ] The exact files, sizes and licences
+- [x] The exact files, with counted items and estimated sizes. One licence record is still to check
 - [ ] Tom ends the planning in his own words
