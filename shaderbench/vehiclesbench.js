@@ -3,6 +3,7 @@
 // It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
 import { makeVehicles, plainRoom, VEHICLES } from '../shared/vehicles/index.js';
+import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { BUS } from '../shared/vehicles/sizes.js';
 import { hangSway, makeSway, stepSway } from '../shared/vehicles/springs.js';
 
@@ -11,6 +12,9 @@ const GREY = 0x2a2d31, PAINT = new Color(0x7c2a26), LOAD = new Color(0x2f5f8a), 
 const DRIVE = [[2.5, 3], [1.5, 0], [1.5, -5], [2, 0]], LOOP = DRIVE.reduce((sum, [t]) => sum + t, 0);
 /** The push at a time in the drive. */
 const push = t => { for (const [long, a] of DRIVE) { if (t < long) return a; t -= long; } return 0; };
+
+// The card always shows the rare car's near model.
+await loadCompact().catch(() => {});
 
 /**
  * Builds the Vehicles card on the frame's canvas.

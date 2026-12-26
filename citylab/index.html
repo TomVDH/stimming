@@ -64,8 +64,11 @@ import { makeFacade } from '../shared/megacity/near/facade.js';
 import { makeStreet } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
 import { blink, makeCar, CARS, FINISHES } from '../shared/vehicles/car.js';
+import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
 
+// The workbench always shows the compact sedan's near model.
+await loadCompact().catch(() => {});
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { model: 'tower', variant: 'slab', cranes: 'auto', lod: 'full', light: 'night', paint: 'c9c6bb', finish: 'gloss', signal: 'off', turn: still ? 'off' : 'on', swing: still ? 'off' : 'on' };
 const renderer = new WebGLRenderer({ antialias: true });

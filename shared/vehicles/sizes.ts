@@ -27,8 +27,14 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
 
 /** The rare car: the close-up compact sedan. It has far more triangles than all other cars, so a page has one at most. odds is the chance for one page. */
 export const RARE: { kind: CarKind; odds: number } = { kind: 'compact', odds: 0.3 };
-/** Rolls the dice for a page: the rare kind, or null. The address with ?rare always wins. */
-export const rareCar = (roll = Math.random(), search = globalThis.location?.search ?? ''): CarKind | null => (roll < RARE.odds || new URLSearchParams(search).has('rare') ? RARE.kind : null);
+let page: CarKind | null | undefined;
+/** Rolls the dice: the rare kind, or null. The address with ?rare always wins. Without a roll of its own, a page gets one answer, however often it asks. */
+export const rareCar = (roll?: number, search = globalThis.location?.search ?? ''): CarKind | null => {
+  const dice = (r: number) => (r < RARE.odds || new URLSearchParams(search).has('rare') ? RARE.kind : null);
+  if (roll !== undefined) return dice(roll);
+  if (page === undefined) page = dice(Math.random());
+  return page;
+};
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
  * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.

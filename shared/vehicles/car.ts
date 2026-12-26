@@ -13,15 +13,18 @@ import { makeSkin } from './carbody.js';
 import { compactBody } from './compact.js';
 import { compactWheel } from './compactwheel.js';
 import { prismShade, tailShade } from './compacttail.js';
-import { FACE } from './compactface.js';
-import { LEATHER } from './compacthide.js';
+import { compactNear, loadCompact, compactBody as nearBody, compactWheel as nearWheel } from './compactnear.js';
 import { plateSheet } from './compactplate.js';
 import type { PlateKind } from './compactplate.js';
 import { LENS, METAL as METALS, WHEEL } from './meshwork.js';
 import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
-import { CAR } from './sizes.js';
+import { CAR, rareCar } from './sizes.js';
 import { ROLL_Y } from './springs.js';
+
+// The rare car's near model is one large file. Only a page with the rare car loads it.
+// Without the file the rare car has its first body.
+if (globalThis.location && rareCar()) await loadCompact().catch(() => {});
 
 /** Marks a geometry, material or texture for disposal, and gives it back. */
 export type Keep = <T extends BufferGeometry | Material | Texture>(o: T) => T;
@@ -893,6 +896,8 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     g.setAttribute('color', new Float32BufferAttribute(a, 3));
     return bits ??= keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 }));
   };
+  // The near model, when the page holds it.
+  const pack = k.close && !far ? compactNear() : null;
   if (k.close && !far) {
     const metal = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 1 })), lens = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.03 }));
     Object.assign(chrome, { roughness: 0.07, metalness: 1 }).color.set(0xeef1f3);
@@ -908,13 +913,13 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     // The cabin: leather with a low sheen, and matte plastic and cloth.
     const hide = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.56 })), cloth = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
     // One sheet holds the faces of the dials, the radio, the heater and the clock. They glow a little, so they read in the shade.
-    const sheet = FACE ? keep(new TextureLoader().load(FACE)) : null;
+    const sheet = pack?.face ? keep(new TextureLoader().load(pack.face)) : null;
     if (sheet) { sheet.colorSpace = SRGBColorSpace; sheet.anisotropy = 8; }
     const face = keep(new MeshStandardMaterial({ name: 'face', map: sheet, emissiveMap: sheet, emissive: 0xffffff, emissiveIntensity: sheet ? 0.3 : 0, roughness: 0.42 }));
     // The lining of the roof and the pillars faces down, away from the sky. It glows a little, as daylight from the windows would light it.
     const lining = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, emissive: 0xb3ae99, emissiveIntensity: 0.26 }));
     // The seats: leather with its own grain and creases. One picture tilts the surface. The other shades and dulls the valleys.
-    const [bump, wear] = LEATHER ? [LEATHER.bump, LEATHER.wear].map(at => { const t = keep(new TextureLoader().load(at)); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; return t; }) : [null, null];
+    const [bump, wear] = pack?.leather ? [pack.leather.bump, pack.leather.wear].map(at => { const t = keep(new TextureLoader().load(at)); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; return t; }) : [null, null];
     const skin = keep(new MeshStandardMaterial({ name: 'seat', vertexColors: true, roughness: bump ? 1 : 0.56, normalMap: bump, normalScale: new Vector2(0.6, 0.6), roughnessMap: wear, aoMap: wear }));
     // The rear plate shows its own picture.
     const drawn = plateSheet(sign), words = drawn ? keep(new CanvasTexture(drawn)) : null;
@@ -982,12 +987,12 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
       if (c in METALS) { tint(g, METALS[c as keyof typeof METALS]); return metal; }
       return { paint: body, dark: trim, glass, chrome, beam, tail, plate, tyre }[c as 'paint'];
     };
-    for (const [c, g] of compactBody()) {
+    for (const [c, g] of pack ? nearBody() : compactBody()) {
       // The car carries one of its two rear plates.
       if (c !== (sign === 'long' ? 'plateS' : 'plateL')) K.put(own(c, g), g, K.at(0, 0, 0));
       g.dispose();
     }
-    const wheel = compactWheel(k.r), steer = (r() - 0.5) * 0.3;
+    const wheel = pack ? nearWheel() : compactWheel(k.r), steer = (r() - 0.5) * 0.3;
     for (const x of [k.wb / 2, -k.wb / 2]) for (const z of [1, -1]) {
       const W = new Matrix4().compose(new Vector3(x, k.r, z * k.track! / 2), new Quaternion().setFromEuler(new Euler(0, x > 0 ? steer : 0, 0)), new Vector3(1, 1, 1));
       // The left wheels show the same face, turned round.

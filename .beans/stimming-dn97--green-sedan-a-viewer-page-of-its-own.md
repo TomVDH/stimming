@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-26T22:02:13Z
-updated_at: 2026-12-26T23:08:44Z
+updated_at: 2026-12-26T23:34:05Z
 ---
 
 Tom, 2026-12-26, asked what the car's separate thing is, a viewer page of its own or the diorama: "both -- we will". Earlier the same day: "we should pull this out to its separate thing since the car model is in a good state".
@@ -51,5 +51,24 @@ Tom: "Yes, merge it in" (to: bring the car's module code into shared/vehicles).
 - [x] Toys still draw the older body. With it the near car has one more mesh (cabin cloth): 17 draw calls on the bench card, 241,774 triangles as before.
 - [x] Seen on the Vehicles bench card and in Transit hub with ?rare: no shader error. New on the older body: tighter red halos, and a small halo of the third brake light with no lamp under it.
 - [x] Tests: 47 of 47 in the vehicle and bench files. The fake canvas of two tests takes the plate's calls. One count goes from 6 to 7.
-- [ ] A build step that writes the three levels as compactBody() modules (now a script outside the repository). With it the toys can draw the Blender model.
+- [x] A build step that writes the levels for the module (step 6, 2026-12-26, 16:45). The toys draw the Blender model.
+- [ ] makeVehicles().cars() does not pass plate or reverse yet.
+
+## 2026-12-26, 16:45: the toys draw the Blender model
+
+Tom: "Yes, build step" (to: write the build step that gives the toys the Blender model).
+
+- [x] tools/compact-sedan/build/step6_module.mjs packs a level: places in 1/12000 m, ways in 127 steps, corners that are alike as one point. It stops when a corner moves by more than half a step. All three levels pass.
+- [x] shared/vehicles/compactnear/level1.js is level 1: 3.9 MB, 2.0 MB zipped, with the pictures of the dials and the leather. Levels 0 (10.8 MB) and 2 (1.4 MB) are in the notes folder, not in the repository.
+- [x] shared/vehicles/compactnear.ts unpacks it. car.ts loads it before the first car, only on a page with the rare car. If the file does not load, the car has its first body.
+- [x] rareCar() gives one answer for a page. Before, each call rolled again, so two parts of a page could disagree.
+- [x] compactface.ts and compacthide.ts are gone: the level file holds both pictures.
+- [x] The Vehicles card and the city workbench load the model always.
+- [x] Numbers: 211,892 triangles (the first body: 241,774), 23 meshes (the first body: 15). On the Vehicles card: 25 draw calls, 211,922 triangles.
+- [x] Transit hub with ?rare, counted at the WebGL calls in a hidden pane: 241 draw calls a frame, against 172 without the rare car. The car is drawn three times a frame, so it costs 69 calls (the first body: about 45). The limit of the toy is 250.
+- [x] Seen: the Vehicles card (front, side, three-quarter views), Transit hub and Robot car park with ?rare, the city workbench. No shader error. In the two toys the car was too small in the picture to judge its look.
+- [x] Tests: tests/compactnear.test.mjs, 3 of 3. Whole suite: 2166 tests, 2 fail, neither in this work (docs/query-flags.md; one car park silo test that passes alone).
+- [ ] tag.json and gone.json, which step 6 reads, are not in the repository (32 MB and 0.2 MB). A later step 4 can write the old parts from the Blender file.
+- [ ] The first body (compact.ts, compactskin.ts, compactlamp.ts, compactwheel.ts) stays as the fallback. It can go when the level file is trusted.
+- [ ] The toys wait for 2 MB more on a page with the rare car.
 - [ ] makeVehicles().cars() does not pass plate or reverse yet.
