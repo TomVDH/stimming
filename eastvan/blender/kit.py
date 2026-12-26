@@ -163,8 +163,9 @@ class Side:
         self.at, self.run, self.span, self.flip = at, run, span, flip
 
 
-def shingles(a, r, g, tones, deck, new=None, expo=0.142, tab=0.305):
-    """Three-tab shingles on one Side, one piece for each tab. new is a patch of late repairs: (s0, s1, v0, v1)."""
+def shingles(a, r, g, tones, deck, new=None, expo=0.142, tab=0.305, holes=(), edge=True):
+    """Three-tab shingles on one Side, one piece for each tab. new is a patch of late repairs: (s0, s1, v0, v1).
+    holes keep tabs out from under a dormer. edge False leaves out the thin front of each tab, for a roof far off."""
     lay = lambda q, mat, up=True: sheet(a, q if up != g.flip else q[::-1], mat)
     # The deck bends in short steps, so it never cuts through the tabs.
     n = 20
@@ -185,7 +186,7 @@ def shingles(a, r, g, tones, deck, new=None, expo=0.142, tab=0.305):
             if r.random() < 0.15:
                 shade = r.random()
             v += tab
-            if v1 - v0 < 0.03 or r.random() < 0.002:
+            if v1 - v0 < 0.03 or r.random() < 0.002 or any(q[0] < s and t < q[1] and q[2] < v0 and v1 < q[3] for q in holes):
                 continue
             late = new and new[0] < s < new[1] and new[2] < v0 < new[3]
             mat = 'shingle new' if late else tones[min(len(tones) - 1, int((shade * 0.65 + r.random() * 0.35) * len(tones)))]
@@ -195,7 +196,8 @@ def shingles(a, r, g, tones, deck, new=None, expo=0.142, tab=0.305):
             w0, w1 = max(v0, lo1 - 0.012), min(v1, hi1 + 0.012)
             b0, b1 = g.at(s + d, v0, up), g.at(s - d, v1, up)
             lay([b0, b1, g.at(t, w1, 0.006), g.at(t, w0, 0.006)] if w1 - w0 > 0.004 else [b0, b1, g.at(t, min(max(v0, lo1), hi1), 0.006)], mat)
-            lay([g.at(s + d, v0, 0.001), g.at(s - d, v1, 0.001), b1, b0], mat)
+            if edge or up > 0.016:
+                lay([g.at(s + d, v0, 0.001), g.at(s - d, v1, 0.001), b1, b0], mat)
 
 
 def caps(a, r, p, q, out0, out1, tones, wide=0.13, step=0.2):
@@ -215,11 +217,11 @@ def caps(a, r, p, q, out0, out1, tones, wide=0.13, step=0.2):
         x += step
 
 
-def ridge(a, r, f, tones):
+def ridge(a, r, f, tones, step=0.2):
     """Bent caps along the ridge, each over the next."""
     v = -f.long - 0.01
     while v < f.long:
-        w, up, mat = 0.2, 0.022 + r.uniform(0, 0.004), tones[int(r.random() * len(tones))]
+        w, up, mat = step, 0.022 + r.uniform(0, 0.004), tones[int(r.random() * len(tones))]
         v1 = min(v + w + 0.03, f.long + 0.012)
         for k in (-1, 1):
             q = [f.at(k, f.run - 0.13, v, up), f.at(k, f.run - 0.13, v1, up - 0.009), f.at(k, f.run, v1, up - 0.009), f.at(k, f.run, v, up)]
@@ -229,7 +231,7 @@ def ridge(a, r, f, tones):
         v += w
 
 
-def moss(a, r, g, count, mat='moss'):
+def moss(a, r, g, count, mat='moss', size=1.0):
     """Low cushions of moss. They sit on the lower edges of the tabs, most of them low on the roof."""
     wide = g.span(0)[1]
     for _ in range(count):
@@ -237,7 +239,7 @@ def moss(a, r, g, count, mat='moss'):
         v = (r.random() * 2 - 1) * wide
         if math.sin(v * 2.1 + s * 3) + math.sin(v * 0.9 - 1) < r.uniform(-0.9, 1.3) or s < 0 or abs(v) > g.span(s)[1]:
             continue
-        w, h, n = r.uniform(0.02, 0.085), r.uniform(0.006, 0.017), 6
+        w, h, n = r.uniform(0.02, 0.085) * size, r.uniform(0.006, 0.017), 6 if size < 2 else 5
         ring = [(s + math.sin(2 * math.pi * j / n) * w * 0.5 * r.uniform(0.7, 1.2), v + math.cos(2 * math.pi * j / n) * w * r.uniform(0.8, 1.5)) for j in range(n)]
         top = g.at(s, v, 0.012 + h)
         for j in range(n):
@@ -712,6 +714,139 @@ LOOK = dict(
     size=1.0,          # larger boards and tabs for a garage far off
     all=False,         # also the two walls that the eye never sees
 )
+
+
+# ---------- houses ----------
+def house_roof(a, r, w, l, eave, pitch, over, tones, size=1.5, rich=True, dormer=None, light=False, new=False):
+    """The roof of a house, and what stands on it. size makes the tabs larger, for a roof far off. Gives the Roof.
+    dormer is (v, wide): where a room looks out on the -u side."""
+    f = Roof(w, l, eave + 0.1, pitch, over, over, sag=r.uniform(0.05, 0.11))
+    x, look = w / 2, dict(expo=0.142 * size, tab=0.305 * size, edge=size < 2)
+    hole, patch = [], None
+    if dormer:
+        # The tabs run on where the dormer's low eaves meet the slope.
+        s0 = f.run * 0.34
+        s1 = f.run * 0.30 + 1.28 / math.sin(math.atan(f.slope)) - 0.1
+        hole = [(s0, s1, dormer[0] - dormer[1] / 2 + 0.1, dormer[0] + dormer[1] / 2 - 0.1)]
+    if new:
+        s, v = f.run * r.uniform(0.15, 0.6), f.long * r.uniform(-0.7, 0.3)
+        patch = (s, s + r.uniform(0.7, 1.4), v, v + r.uniform(1.2, 2.6))
+    for k in (-1, 1):
+        g = f.side(k)
+        shingles(a, r, g, tones, 'felt', patch if k < 0 else None, holes=hole if k < 0 else (), **look)
+        moss(a, r, g, int(150 / size), size=2.2 * size)
+    ridge(a, r, f, tones, 0.2 * size)
+    eaves(a, r, f, x, 'trim', 'raw wood')
+    gutter(a, r, f, -1, 'galv' if r.random() < 0.5 else 'trim', 0.0, x)
+    if dormer:
+        dormer_room(a, r, f, *dormer, tones, size)
+    if rich:
+        for _ in range(r.choice((2, 3))):
+            turtle(a, f, r.choice((-1, -1, 1)), f.run - r.uniform(0.5, 0.8), r.uniform(-0.75, 0.75) * f.long)
+        for _ in range(r.choice((1, 2))):
+            stack(a, r, f, r.choice((-1, -1, 1)), f.run * r.uniform(0.35, 0.8), r.uniform(-0.7, 0.7) * f.long)
+    if light:
+        skylight(a, f, -1, f.run * 0.55, f.long * r.uniform(-0.6, -0.2))
+    return f
+
+
+def lean_to(a, r, u0, u1, low, high, tones, size):
+    """Shingles on a porch roof that falls to the alley. low and high are (v, z) of its two edges."""
+    run = math.hypot(high[0] - low[0], high[1] - low[1])
+    c, k = (low[0] - high[0]) / run, (high[1] - low[1]) / run
+    g = Side(lambda s, u, lift=0.0: Vector((u, low[0] - s * c + lift * k, low[1] + s * k + lift * c + 0.02)), run, lambda s: (u0, u1), True)
+    shingles(a, r, g, tones, 'felt', expo=0.142 * size, tab=0.305 * size, edge=size < 2)
+
+
+def turtle(a, f, k, s, v):
+    """A low hooded vent near the ridge."""
+    w, long, h = 0.17, 0.30, 0.13
+    c = [f.at(k, s - long / 2, v - w), f.at(k, s - long / 2, v + w), f.at(k, s + long / 2, v + w), f.at(k, s + long / 2, v - w)]
+    t = [f.at(k, s - long / 2 - 0.05, v - w - 0.03, h), f.at(k, s - long / 2 - 0.05, v + w + 0.03, h), f.at(k, s + long / 2, v + w + 0.03, 0.05), f.at(k, s + long / 2, v - w - 0.03, 0.05)]
+    lay = lambda q, mat: sheet(a, q if k > 0 else q[::-1], mat)
+    lay(t, 'vent metal')
+    lay([c[0], c[1], t[1], t[0]], 'felt')
+    lay([c[1], c[2], t[2], t[1]], 'vent metal')
+    lay([c[3], c[0], t[0], t[3]], 'vent metal')
+
+
+def stack(a, r, f, k, s, v):
+    """A drain pipe through the roof in a lead boot, or a furnace flue with a cap."""
+    p, up = f.at(k, s, v), Vector((0, 0, 1))
+    if r.random() < 0.6:
+        h = r.uniform(0.3, 0.5)
+        pipe(a, [p, p + up * h], 0.05, 'felt', 8)
+        pipe(a, [p, p + up * 0.14], 0.075, 'galv', 8)
+    else:
+        h = r.uniform(0.7, 1.1)
+        pipe(a, [p, p + up * h], 0.085, 'galv', 10)
+        pipe(a, [p, p + up * 0.12], 0.14, 'galv', 10)
+        pipe(a, [p + up * (h + 0.05), p + up * (h + 0.13)], 0.14, 'galv', 10)
+
+
+def skylight(a, f, k, s, v):
+    """A flat window in the roof, in a metal frame."""
+    w, l, h = 0.36, 0.62, 0.11
+    lay = lambda q, mat: sheet(a, q if k > 0 else q[::-1], mat)
+    ring = lambda e, lift: [f.at(k, s - l - e, v - w - e, lift), f.at(k, s - l - e, v + w + e, lift), f.at(k, s + l + e, v + w + e, lift), f.at(k, s + l + e, v - w - e, lift)]
+    o, t, g = ring(0.07, 0), ring(0.05, h), ring(-0.02, h + 0.004)
+    lay(t, 'vent metal')
+    lay(g, 'glass')
+    for i in range(4):
+        j = (i + 1) % 4
+        lay([o[i], o[j], t[j], t[i]], 'vent metal')
+
+
+def dormer_room(a, r, f, v, wide, tones, size):
+    """A gabled dormer on the -u side: its front wall and window, two cheeks, and a small roof that runs into the big one."""
+    s0 = f.run * 0.30
+    foot = f.at(-1, s0, v)
+    x, z0, tall, slope, over = -foot.x, foot.z, 1.28, f.slope * 0.9, 0.24
+    half, top = wide / 2, z0 + tall
+    peak = top + half * slope
+    # Where the big roof reaches a height, as a distance from the ridge.
+    cosine = math.cos(math.atan(f.slope))
+    level = lambda z: f.half - (z - f.low) / f.slope + 0.03
+    mat = r.choice(('shake grey', 'wall Cream', 'wall Slate', 'shake Heritage blue'))
+    P = lambda u, t, z: Vector((-u, v + t, z))
+    sheet(a, [P(x, half, z0 - 0.3), P(x, -half, z0 - 0.3), P(x, -half, top), P(x, 0, peak), P(x, half, top)], mat)
+    for e in (-1, 1):
+        q = [P(x, e * half, z0 - 0.3), P(x, e * half, top), P(level(top), e * half, top), P(level(z0 - 0.3), e * half, z0 - 0.3)]
+        sheet(a, q if e < 0 else q[::-1], mat)
+        beam(a, P(x + 0.012, e * (half - 0.05), z0 - 0.05), P(x + 0.012, e * (half - 0.05), top), 0.1, 0.03, 'trim', up=(1, 0, 0))
+        # One slope: t runs from the front back into the big roof.
+        run, c = (half + over) * math.hypot(1, slope), 1 / math.hypot(1, slope)
+        low = top - over * slope + 0.06
+
+        def at(s, t, lift=0.0, e=e):
+            return P(x + over - t, e * (half + over - s * c + lift * c * slope), low + s * c * slope + lift * c)
+        g = Side(at, run, lambda s: (0.0, x + over - level(low + s * c * slope)), e < 0)
+        shingles(a, r, g, tones, 'felt', expo=0.142 * size, tab=0.305 * size, edge=size < 2)
+        beam(a, at(0, 0.012, -0.07), at(run, 0.012, -0.07), 0.024, 0.13, 'trim')
+        beam(a, at(0, 0, -0.04), at(0, x + over - level(low), -0.04), 0.02, 0.09, 'trim')
+    a_, b_ = P(x + over, 0, low + (half + over) * slope + 0.03), P(level(peak + 0.06), 0, low + (half + over) * slope + 0.03)
+    down = lambda e: Vector((0, e * c, -slope * c))
+    caps(a, r, a_, b_, down(1), down(-1), tones, step=0.2 * size)
+    window(a, r, -1, x, v, z0 + 0.62, min(1.3, wide * 0.52), 0.92, 'trim', cols=2, rows=2, board=False)
+
+
+def chimney(a, r, u, v, z, h, wide=0.58):
+    """A brick stack: a metal skirt at the roof, two steps out at the top, a cracked cap, a clay pot or two."""
+    lean = Vector((r.uniform(-0.012, 0.012), r.uniform(-0.012, 0.012), 0))
+    c = Vector((u, v, z))
+    ring = lambda w, y: [c + lean * y + Vector((x * w / 2, t * w / 2, y)) for x, t in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    rings = [ring(wide, 0), ring(wide, h - 0.36), ring(wide + 0.07, h - 0.35), ring(wide + 0.07, h - 0.22), ring(wide + 0.14, h - 0.21), ring(wide + 0.14, h - 0.06), ring(wide + 0.02, h - 0.05)]
+    loft(a, rings, 'brick', cap=False)
+    loft(a, [ring(wide + 0.05, h - 0.06), ring(wide + 0.03, h + 0.01), ring(wide * 0.62, h + 0.05)], 'old concrete')
+    n = r.choice((1, 1, 2))
+    for i in range(n):
+        p = c + Vector((0, (i - (n - 1) / 2) * 0.24, h + 0.03))
+        for (r0, z0), (r1, z1) in (((0.11, 0), (0.09, 0.26)), ((0.115, 0.26), (0.115, 0.32))):
+            m = 9
+            for j in range(m):
+                s, t = 2 * math.pi * j / m, 2 * math.pi * (j + 1) / m
+                sheet(a, [p + Vector((math.cos(s) * r0, math.sin(s) * r0, z0)), p + Vector((math.cos(t) * r0, math.sin(t) * r0, z0)), p + Vector((math.cos(t) * r1, math.sin(t) * r1, z1)), p + Vector((math.cos(s) * r1, math.sin(s) * r1, z1))], 'clay')
+        sheet(a, [p + Vector((math.cos(2 * math.pi * j / 9) * 0.114, math.sin(2 * math.pi * j / 9) * 0.114, 0.318)) for j in range(9)], 'felt')
 
 
 # ---------- things that stand in the lane ----------

@@ -46,6 +46,15 @@ if not ONLY or any(o.startswith(('bins', 'bags')) for o in ONLY):
     VIEWS['bags'] = ((0.5, y - 3.3, z + 1.35), (0.35, y - 1.7, z + 0.42), 40)
     VIEWS['bins'] = ((0.5, y - 4.0, z + 1.7), (0.0, y - 0.2, z + 0.42), 34)
     VIEWS['bins-back'] = ((-1.2, y + 2.4, z + 1.5), (0.2, y, z + 0.5), 30)
+if any(o.startswith('house') for o in ONLY):
+    before = len(stuff.f)
+    for i, (sort, y) in enumerate(((edwardian, 18), (special, 29), (bungalow, 40))):
+        n = len(stuff.f)
+        sort(stuff, 1, 23, y, lane_z(y) - 0.5, True)
+        z = lane_z(y) + 6
+        print('GARAGE', sort.__name__, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
+        VIEWS[f'house-{i}'] = ((9, y - 13, z + 4.5), (23, y, z), 34)
+    VIEWS['house-all'] = ((-2, 0, lane_z(0) + 6), (23, 29, lane_z(29) + 5), 34)
 stuff.done()
 ground = Build('Ground', LAND)
 for k in range(24):

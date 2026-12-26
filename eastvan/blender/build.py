@@ -426,14 +426,14 @@ M.update({
     # The full-detail garages: paint, bare wood, roof tabs, iron.
     **{f'old white {i}': plain(f'Old white paint {i}', c, 0.85, vary=v, scale=2.2, bump=0.18) for i, (c, v) in enumerate((((0.50, 0.49, 0.45), 0.10), ((0.46, 0.45, 0.41), 0.16), ((0.53, 0.52, 0.48), 0.08), ((0.40, 0.39, 0.355), 0.20)))},
     **{f'old green {i}': plain(f'Old green paint {i}', c, 0.8, vary=v, scale=3.0, bump=0.18) for i, (c, v) in enumerate((((0.040, 0.105, 0.075), 0.12), ((0.052, 0.120, 0.088), 0.18), ((0.032, 0.085, 0.062), 0.10)))},
-    **{f'tab {i}': plain(f'Roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.078, 0.077, 0.078), (0.095, 0.093, 0.092), (0.112, 0.109, 0.106), (0.135, 0.130, 0.124), (0.104, 0.095, 0.085)))},
+    **{f'tab {i}': plain(f'Roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.104, 0.100, 0.096), (0.126, 0.121, 0.115), (0.148, 0.142, 0.134), (0.176, 0.168, 0.156), (0.138, 0.124, 0.108)))},
     'lap dirt': plain('Dirt under the laps', (0.125, 0.115, 0.100), 0.95, vary=0.2), 'shingle new': plain('New roof tabs', (0.052, 0.052, 0.056), 0.95, vary=0.08, scale=9, bump=0.9, shine=0.12), 'felt': plain('Roof felt', (0.012, 0.012, 0.013), 0.95, vary=0.05), 'moss': plain('Moss', (0.062, 0.074, 0.024), 1.0, vary=0.22, scale=14, bump=1.0, shine=0.05),
     **{f'old {k} {i}': plain(f'Old {k} paint {i}', tuple(round(v * m, 4) for v in c), 0.85, vary=0.1 + 0.04 * i, scale=2.2, bump=0.18) for k, c in (('cream', (0.49, 0.44, 0.33)), ('grey', (0.255, 0.262, 0.262)), ('blue', (0.105, 0.150, 0.195)), ('moss green', (0.155, 0.185, 0.135))) for i, m in enumerate((1, 0.88, 1.1))},
     **{f'old shake grey {i}': plain(f'Weathered shake {i}', c, 0.95, vary=0.2, scale=7, bump=0.3) for i, c in enumerate(((0.200, 0.190, 0.175), (0.150, 0.140, 0.128), (0.245, 0.235, 0.220), (0.115, 0.098, 0.080)))},
     **{f'old red {i}': plain(f'Old red paint {i}', c, 0.85, vary=0.16, scale=3, bump=0.18) for i, c in enumerate(((0.150, 0.036, 0.028), (0.122, 0.031, 0.025)))},
     **{f'door {k} {i}': plain(f'{k.capitalize()} door {i}', tuple(round(v * m, 4) for v in c), 0.55, vary=0.08, scale=1.6) for k, c in (('white', (0.56, 0.56, 0.54)), ('cream', (0.52, 0.48, 0.39)), ('brown', (0.085, 0.060, 0.045))) for i, m in enumerate((1, 0.93))},
-    **{f'brown tab {i}': plain(f'Brown roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.110, 0.080, 0.062), (0.135, 0.100, 0.078), (0.092, 0.070, 0.056), (0.155, 0.122, 0.098)))},
-    **{f'green tab {i}': plain(f'Green roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.075, 0.098, 0.082), (0.092, 0.115, 0.097), (0.062, 0.080, 0.068), (0.110, 0.130, 0.112)))},
+    **{f'brown tab {i}': plain(f'Brown roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.160, 0.108, 0.076), (0.190, 0.132, 0.096), (0.134, 0.094, 0.068), (0.215, 0.160, 0.120)))},
+    **{f'green tab {i}': plain(f'Green roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.098, 0.124, 0.090), (0.118, 0.145, 0.106), (0.082, 0.104, 0.077), (0.140, 0.163, 0.124)))},
     **{f'roll {i}': plain(f'Rolled felt {i}', c, 0.95, vary=0.2, scale=1.3, bump=0.5, shine=0.1) for i, c in enumerate(((0.175, 0.172, 0.165), (0.150, 0.148, 0.143), (0.200, 0.195, 0.186)))},
     # Bins: city plastic goes pale and dull in the sun.
     'cart grey': plain('Grey bin plastic', (0.088, 0.093, 0.098), 0.62, vary=0.14, scale=2.4, shine=0.35), 'cart black': plain('Black bin plastic', (0.026, 0.027, 0.030), 0.6, vary=0.18, scale=2.4, shine=0.35), 'cart old green': plain('Old green bin plastic', (0.028, 0.085, 0.052), 0.65, vary=0.2, scale=2.4, shine=0.3), 'cart blue': plain('Blue bin plastic', (0.034, 0.074, 0.160), 0.6, vary=0.14, scale=2.4, shine=0.35),
@@ -442,6 +442,8 @@ M.update({
     **{f'newsprint {i}': plain(f'Newsprint {i}', c, 0.95, vary=0.12, scale=30) for i, c in enumerate(((0.44, 0.42, 0.38), (0.36, 0.34, 0.30), (0.52, 0.47, 0.40)))},
     'bag yellow': plain('Yellow paper bag', (0.560, 0.360, 0.030), 0.6, vary=0.16, scale=7, shine=0.3), 'bag strap': plain('Bag strap', (0.400, 0.250, 0.025), 0.8), 'cardboard': plain('Cardboard', (0.300, 0.200, 0.115), 0.95, vary=0.12),
     'bottle green': plain('Green bottle', (0.020, 0.090, 0.035), 0.15), 'bottle brown': plain('Brown bottle', (0.090, 0.040, 0.012), 0.15), 'tin': plain('Tin can', (0.42, 0.42, 0.41), 0.4, 0.8), 'milk jug': plain('Milk jug', (0.60, 0.62, 0.62), 0.5),
+    'vent metal': plain('Vent metal', (0.085, 0.085, 0.088), 0.6, 0.4, vary=0.15), 'clay': plain('Clay pot', (0.290, 0.120, 0.070), 0.9, vary=0.2, scale=6),
+    **{f'dark tab {i}': plain(f'Dark roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.104, 0.099, 0.094), (0.124, 0.118, 0.111), (0.146, 0.139, 0.130), (0.088, 0.084, 0.080)))},
     'panel dirt': plain('Dirt on a door', (0.24, 0.225, 0.20), 0.9), 'splash': plain('Splashed dirt', (0.345, 0.305, 0.235), 0.98, vary=0.2, scale=4), 'crack': plain('Crack', (0.10, 0.092, 0.082), 0.95),
     'house wrap': plain('House wrap', (0.62, 0.64, 0.66), 0.6, vary=0.05), 'red tape': plain('Red tape', (0.48, 0.045, 0.04), 0.5), 'plywood': plain('Plywood', (0.40, 0.28, 0.16), 0.8, vary=0.15, scale=1.5), 'new wood': plain('New wood', (0.46, 0.34, 0.20), 0.8, vary=0.12),
     'raw wood': planks('Grey bare wood', (0.235, 0.205, 0.170)), 'raw wood dark': planks('Damp bare wood', (0.135, 0.112, 0.090)), 'iron': plain('Rusty iron', (0.050, 0.034, 0.026), 0.8, 0.3, vary=0.25, scale=20), 'brass': plain('Brass', (0.42, 0.28, 0.08), 0.4, 0.9), 'old concrete': plain('Old concrete', (0.255, 0.245, 0.225), 0.95, vary=0.2, scale=2.4, bump=0.8),
@@ -528,6 +530,7 @@ ALLEY.objects.link(FRAME)
 
 # ---------- houses ----------
 PAINT, DASH = [k for k, _ in WALLS], [k for k, _ in STUCCO]
+TABS = {'dark': [f'dark tab {i}' for i in range(4)], 'grey': [f'tab {i}' for i in range(5)], 'brown': [f'brown tab {i}' for i in range(4)], 'green': [f'green tab {i}' for i in range(4)]}
 ROOFS = ('shingle', 'shingle', 'shingle brown', 'shingle green', 'shingle grey')
 
 
@@ -536,6 +539,8 @@ class Lot:
 
     def __init__(self, b, side, x, y, base):
         self.b, self.s, self.x, self.y, self.z = b, side, x, y, base
+        # Garages have roofs of their own.
+        self.house = True
 
     def p(self, u, v, z):
         return (self.x - self.s * v, self.y + u, self.z + z)
@@ -577,9 +582,19 @@ class Lot:
     def gable(self, w, l, eave, pitch, roof, wall, over=0.5, thick=0.17):
         """The ridge runs away from the alley, so the gable faces it."""
         rise = math.tan(math.radians(pitch)) * w / 2
+        far = math.hypot(self.x - CAM['side'], self.y)
+        fine = self.fine = self.house and far < 115
         for v in (-l / 2, l / 2):
             q = [(-w / 2, v, eave), (w / 2, v, eave), (0, v, eave + rise)]
             self.quad(q if v > 0 else q[::-1], wall)
+        if fine:
+            # Its own chance, so no other house or tree moves.
+            r = random.Random(round(self.x * 31 + self.y * 7))
+            self.tones = tones = {'shingle': 'dark', 'shingle brown': 'brown', 'shingle green': 'green', 'shingle grey': 'grey'}[roof]
+            room = pitch > 30 and far < 75 and r.random() < 0.6
+            kit.house_roof(self, r, w, l, eave, pitch, over, TABS[tones], size=1.5 if far < 45 else 2.4 if far < 75 else 3.6, rich=far < 75,
+                           dormer=(r.uniform(-0.12, 0.2) * l, r.uniform(2.1, 2.8)) if room else None, light=far < 75 and not room and r.random() < 0.5, new=r.random() < 0.35)
+            return rise
         o, k = over * rise / (w / 2), l / 2 + over
         self.slab([(-w / 2 - over, -k, eave - o + thick), (-w / 2 - over, k, eave - o + thick), (0, k, eave + rise + thick), (0, -k, eave + rise + thick)][::-1], thick, roof)
         self.slab([(w / 2 + over, k, eave - o + thick), (w / 2 + over, -k, eave - o + thick), (0, -k, eave + rise + thick), (0, k, eave + rise + thick)][::-1], thick, roof)
@@ -638,7 +653,9 @@ class Lot:
         for _ in range(R.choice((1, 2, 3))):
             u, v = R.uniform(-0.36, 0.36) * w, R.uniform(-0.4, 0.4) * l
             z = eave + rise * (1 - abs(u) / (w / 2)) + 0.1
-            self.b.tube(self.p(u, v, z - 0.1), self.p(u, v, z + R.uniform(0.3, 0.5)), 0.05, 0.05, 'galv', 8)
+            tall = R.uniform(0.3, 0.5)
+            if math.hypot(self.x - CAM['side'], self.y) >= 75:
+                self.b.tube(self.p(u, v, z - 0.1), self.p(u, v, z + tall), 0.05, 0.05, 'galv', 8)
         if R.random() < 0.35:
             # A dish on a short arm, near the eave.
             u, v = R.choice((-1, 1)) * w * 0.44, R.uniform(0.1, 0.4) * l
@@ -647,6 +664,9 @@ class Lot:
             self.b.tube(a, a + d * 0.09, 0.1, 0.33, 'galv', 16)
 
     def chimney(self, u, v, z, h):
+        if math.hypot(self.x - CAM['side'], self.y) < 115:
+            kit.chimney(self, random.Random(round(self.x * 13 + self.y)), u, v, z, h + 0.15)
+            return
         self.box((u, v, z + h / 2), (0.62, 0.62, h), 'brick')
         self.box((u, v, z + h + 0.05), (0.76, 0.76, 0.1), 'concrete')
         self.b.tube(self.p(u, v, z + h), self.p(u, v, z + h + 0.35), 0.11, 0.1, 'brick', 8)
@@ -674,7 +694,7 @@ def edwardian(b, side, x, y, base, near):
         for e in (-0.45, -0.1, 0.24):
             a.window(u * w / 2, e * l + R.uniform(-0.4, 0.4), foot + R.choice((1.6, 4.35)), R.choice((0.8, 1.0)), 1.4, 'u')
         a.box((u * (w / 2 + 0.02), l / 2 + 0.02, (foot + eave) / 2), (0.16, 0.16, eave - foot), 'trim')
-        for k in range(7):
+        for k in range(0 if a.fine else 7):
             a.box((u * (w / 2 + 0.28), -l / 2 + (k + 0.5) * l / 7, eave - 0.12), (0.5, 0.09, 0.14), 'trim')
     a.pipe(w / 2 + 0.12, l / 2 - 0.15, 0, eave - 0.3)
     a.chimney(R.choice((-1, 1)) * w * 0.2, R.uniform(-3, 1), eave + rise * 0.45, rise * 0.55 + 1.3)
@@ -688,6 +708,8 @@ def porch(a, w, l, foot, c):
     a.box((u, v, foot / 2 - 0.7), (pw, deep, foot + 1.4), 'concrete')
     a.box((u, v, foot + 1.25), (pw, deep, 2.5), f'wall {R.choice((c, "Cream"))}')
     a.slab([(u - pw / 2 - 0.25, v + deep / 2 + 0.3, foot + 2.45), (u + pw / 2 + 0.25, v + deep / 2 + 0.3, foot + 2.45), (u + pw / 2 + 0.25, v - deep / 2, foot + 3.35), (u - pw / 2 - 0.25, v - deep / 2, foot + 3.35)], 0.14, 'shingle')
+    if a.fine and a.y < 75:
+        kit.lean_to(a, random.Random(round(a.y)), u - pw / 2 - 0.25, u + pw / 2 + 0.25, (v + deep / 2 + 0.3, foot + 2.45), (v - deep / 2, foot + 3.35), TABS[a.tones], 1.5 if a.y < 45 else 2.4)
     for e in (-0.28, 0.05, 0.36):
         a.window(u + e * pw, v + deep / 2, foot + 1.55, pw * 0.27, 1.2)
     d, dw = u - k * (pw / 2 + (w - pw) / 2), w - pw
@@ -761,6 +783,7 @@ def bungalow(b, side, x, y, base, near):
 def shed(b, x, y, base, w, d, h, wall, roof, pitch, hip=False):
     """A garage: its ridge runs away from the alley. w is along the alley."""
     a = Lot(b, 1 if x > 0 else -1, x, y, base)
+    a.house = False
     a.box((0, 0, h / 2 - 0.3), (w, d, h + 0.6), wall)
     if hip:
         a.hip(w, d, h, pitch, roof)
@@ -887,7 +910,6 @@ def garage(s, y, wide, wall, roof='shingle', top='gable', doors=1, kind='panel',
 
 PAINTS = {'white': 4, 'cream': 3, 'grey': 3, 'blue': 3, 'moss green': 3, 'shake grey': 4}
 COATS = {k: [(f'old {k} {i}', (7, 3, 4, 0.35)[i]) for i in range(n)] for k, n in PAINTS.items()}
-TABS = {'grey': [f'tab {i}' for i in range(5)], 'brown': [f'brown tab {i}' for i in range(4)], 'green': [f'green tab {i}' for i in range(4)]}
 ROLLS = [(f'roll {i}', 1) for i in range(3)]
 DOORS = {'green': [('old green 0', 4), ('old green 1', 2), ('old green 2', 2)], 'red': [('old red 0', 3), ('old red 1', 2)], 'white': [('door white 0', 3), ('door white 1', 2)], 'cream': [('door cream 0', 3), ('door cream 1', 2)], 'brown': [('door brown 0', 3), ('door brown 1', 2)]}
 
@@ -1850,7 +1872,7 @@ TALL = [tuft(f'Tall grass {i}', 16, 0.10, 0.34, 0.055, 0.75) for i in range(4)]
 def sow(shapes, x, y, scale, z=None):
     shape, d = R.choice(shapes), math.hypot(x - CAM['side'], y)
     if shape.name in THIN and d > 8:
-        shape = THIN[shape.name][0 if d < 15 or 'Tall' in shape.name else 1]
+        shape = THIN[shape.name][0 if d < 11.5 or 'Tall' in shape.name else 1]
     if x > LANE / 2 + 0.45 and x < 9.6 and BUILT[0] < y < BUILT[1]:
         return
     ob = bpy.data.objects.new('Tuft', shape)
