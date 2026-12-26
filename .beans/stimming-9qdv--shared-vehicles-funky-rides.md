@@ -204,3 +204,18 @@ In the working copy and the Blender builders. Tom has not judged it.
 - [ ] Tail lamp materials: a physically based pass on the lens (gloss, ribs, depth). Not started. It waits for Tom's look at the proud lens.
 
 Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,682, 165,652 and 71,102 triangles. No console errors at all three levels. Not checked: a real phone.
+
+## 2026-12-26, afternoon: light through the tail lens, flatter lens, short plate, self shadow, orthographic views
+
+In the working copy and the Blender builders. Tom has not judged it. Each addition was checked on level 0 first (Tom: "always tet additions on full detail firstp ls").
+
+- [x] Tom: "can we get some subsurface or transluceny on the taillights". The lens plastic passes light: a long path through it gives a deeper colour, a soft glow in the lens colour lies round each highlight, and light from behind comes out at a thin edge. It is a small addition to the car's own lamp materials in the working copy of `car.ts`. It is not in the repo, so the Shader bench chat has no report yet.
+- [x] Tom: "the taillights are bulbuous in surface". The lens cover stands 1.2 mm proud with a 10 mm shoulder (was 4.5 mm and 28 mm).
+- [x] Tom: "pls find photos of a BC tag and clean up pls". The short plate is drawn after a photo of a real plate: a pressed rim, the motto in a pale blue serif, tall narrow dark blue characters with a pressed edge, a waving flag with a sun and waves, two bolts at the top and two slots at the bottom. The picture is 1220 by 608.
+- [x] Tom: "self shadowing would be nice in the viewer". The viewer's key lamp has a 4096 shadow map that follows the car. Clear parts cast no shadow. Viewer only.
+- [x] Tom: "we wanna do full X Y z and ortho views per LoD at full res". A Blender step renders six orthographic views of each level at 1333 pixels per metre, in a paint look and a stripe look. 36 pictures and 6 sheets, outside the repo.
+- [ ] Sunroof: the panel stands tilted, 38 mm open at its rear edge. Tom finds it strange. It waits for his word.
+- [ ] Level faults from the views: wheel arch lips stand apart from the fenders at levels 1 and 2; the sunroof frame has cut corners at level 2; the lid seam corner above the lamp is jagged at level 2; the fuel door outline breaks at level 2.
+- [ ] "pull this out to its separate thing": waits for Tom's answer on what and where.
+
+Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,682, 165,652 and 71,102 triangles. No console errors at all three levels. The working copy passes the type check. Not checked: a real phone; a lit reverse lamp and indicators with the new lens light; Transit hub's light wrapper with the new lens light.
