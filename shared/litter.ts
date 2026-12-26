@@ -78,9 +78,19 @@ float ltPetal(vec2 q) {
   float w = (smoothstep(-1.0, 0.45, q.x) * 0.44 + 0.56) * 0.78;
   return max((length(vec2(q.x, q.y / w)) - 1.0) * 0.72, (q.x - 1.0 + ltFall(0.0, 0.2, abs(q.y)) * 0.17) * 0.6);
 }
+// A maple key: two seeds on one stalk, each with a wing. x runs along the wing, y across it, to its thick edge.
+vec2 ltWing(vec2 q) { float x = q.x + 0.35, z = abs(q.y); return vec2(x * 0.52337 + z * 0.85211, z * 0.52337 - x * 0.85211); }
+float ltSeed(vec2 w) { return length(vec2((w.x - 0.2) / 0.21, (w.y + 0.01) / 0.125)); }
+float ltKey(vec2 q) {
+  vec2 w = ltWing(q), a = q - vec2(-0.3, 0.0), b = vec2(-0.62, 0.0);
+  float k = clamp((w.x - 0.16) / 1.09, 0.0, 1.0), deep = pow(k, 0.8) * pow(1.0 - k, 0.42) * 0.6 + 0.02;
+  float blade = max(max(w.y - 0.065 + pow(k, 7.0) * 0.2, -w.y - deep), max(w.x - 1.25, 0.16 - w.x)) * 0.8;
+  return min(min(blade, (ltSeed(w) - 1.0) * 0.125), length(a - b * clamp(dot(a, b) / dot(b, b), 0.0, 1.0)) - 0.018);
+}
 vec2 ltStraight(vec2 p, float seed) { return vec2(p.x, p.y - ltBow(seed) * (1.0 - p.x * p.x)); }
 // The distance to the outline, below 0 inside.
 float ltDist(vec2 p, float kind, float seed) {
+  if (kind > 4.5) return ltKey(p);
   if (kind > 3.5) return ltPetal(p);
   if (kind > 2.5) { vec2 t = ltTwig(p, seed); return t.x - t.y; }
   vec2 q = ltStraight(p, seed);
@@ -97,6 +107,12 @@ float ltDist(vec2 p, float kind, float seed) {
 // The veins: x is the distance to the nearest one.
 // y is the swell of the blade between them, z is 1 on the midrib.
 vec3 ltVeins(vec2 p, float kind, float seed) {
+  if (kind > 4.5) {
+    // The veins of a wing leave its thick edge and bend to the thin one.
+    vec2 w = ltWing(p);
+    float t = abs(fract((w.x - sqrt(max(0.07 - w.y, 0.0)) * 1.7) * 13.0 + ltNoise(p * 4.0 + seed * 37.0) * 0.6) - 0.5), blade = smoothstep(0.3, 0.62, w.x) * smoothstep(0.01, 0.05, 0.07 - w.y);
+    return vec3(mix(1.0, (0.5 - t) / 30.0, blade), (1.0 - 4.0 * t * t) * 0.5 * blade, 0.0);
+  }
   if (kind > 3.5) {
     // The veins of a petal fan out from its base.
     float x = p.x + 1.35, t = abs(fract(p.y / x * 13.0 + ltNoise(p * 2.2 + seed * 37.0) * 0.7) - 0.5);
@@ -113,6 +129,13 @@ vec3 ltVeins(vec2 p, float kind, float seed) {
 }
 // The blade's height without its veins.
 float ltSheet(vec2 q, float kind, float seed) {
+  if (kind > 4.5) {
+    // The seed is a bump, the thick edge a ridge, and each wing lifts by its own amount.
+    vec2 w = ltWing(q);
+    float r = ltSeed(w), k = fract(seed * 11.7), side = q.y >= 0.0 ? 1.0 - k : k, far = max(w.x - 0.25, 0.0), rim = (w.y - 0.03) / 0.04;
+    return sqrt(max(1.0 - r * r, 0.0)) * 0.11 + exp(-rim * rim) * 0.022 * smoothstep(0.2, 0.4, w.x) + far * far * uLtA.y * (side * 0.4 + 0.08) + w.y * w.y * uLtA.x * 0.5
+      + sin(w.x * 9.0 + seed * 43.0 + side * 5.0) * smoothstep(0.0, 0.3, -w.y) * uLtA.z * 0.09 + 0.02;
+  }
   float s = fract(seed * 11.7), wide = kind < 0.5 ? 1.9 : kind < 1.5 ? 7.0 : kind < 3.5 ? 0.85 : 1.15, z2 = q.y * q.y, end = q.x - 0.1;
   float h = z2 * wide * uLtA.x * (s * 0.5 + 0.6) + end * end * uLtA.y * 0.34 * (fract(seed * 17.3) * 0.7 + 0.5);
   // Each leaf twists a little its own way.
@@ -172,12 +195,12 @@ float ltRelief(vec2 p, float kind, float seed, float close) {
 // The surface at a point of a piece. rd is the ray that met it.
 Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
   Litter m;
-  float e = max(px, 0.004), d = ltDist(q, kind, seed), fine = ltFbm(q * 24.0 + seed * 17.0), under = 0.0, line = 0.0, hurt = 0.0, wet = uLtB.z;
+  float e = max(px, 0.004), d = ltDist(q, kind, seed), fine = ltFbm(q * 24.0 + seed * 17.0), under = 0.0, line = 0.0, hurt = 0.0, kernel = 0.0, wet = uLtB.z;
   float old = clamp(uLtC.x + (fract(seed * 23.9) - 0.5) * uLtC.y * 0.95, 0.0, 1.0);
   float patchy = ltFbm(q * 3.1 + seed * 91.0);
   vec2 X = vec2(e, 0.0), Z = vec2(0.0, e);
   vec3 c, n, calm;
-  bool twig = kind > 2.5 && kind < 3.5, petal = kind > 3.5;
+  bool twig = kind > 2.5 && kind < 3.5, petal = kind > 3.5 && kind < 4.5, key = kind > 4.5;
   if (twig) {
     // The twig is round; its bark has long cracks and rings.
     vec2 w0 = ltTwig(q, seed), slope = (vec2(ltTwig(q + X, seed).x, ltTwig(q + Z, seed).x) - w0.x) / e;
@@ -192,7 +215,7 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
   } else {
     vec3 v = ltVeins(q, kind, seed);
     // The veins blur into the blade before they are thinner than a pixel. The net shows close up only.
-    float near = ltFall(0.012, 0.05, px), close = ltFall(0.004, 0.012, px), k = uLtA.w * near * (petal ? 0.25 : 1.0) * 1.6;
+    float near = ltFall(0.012, 0.05, px), close = ltFall(0.004, 0.012, px), k = uLtA.w * near * (petal ? 0.25 : key ? 0.28 : 1.0) * 1.6;
     line = ltFall(0.0, e + 0.006, v.x) * near;
     float h0 = ltSheet(q, kind, seed), r0 = ltRelief(q, kind, seed, close);
     vec2 dh = h0 - vec2(ltSheet(q + X, kind, seed), ltSheet(q + Z, kind, seed)), dr = r0 - vec2(ltRelief(q + X, kind, seed, close), ltRelief(q + Z, kind, seed, close));
@@ -209,11 +232,19 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
     c *= ltNet(q) * close * 0.16 + 0.94;
     // A petal: deep pink at its base, paler toward the tip, with darker veins.
     if (petal) c = mix(${v3(C.petalBase)}, mix(${v3(C.blush)}, ${v3(C.pale)}, fract(seed * 31.1)), smoothstep(-1.05, 0.1, q.x + (patchy - 0.5) * 0.3)) * (fine * 0.16 + 0.92) * (1.0 - 0.16 * line);
+    // A maple key: a papery wing, a blush near the seed, and a darker seed.
+    if (key) {
+      vec2 w = ltWing(q);
+      kernel = ltFall(0.85, 1.05, ltSeed(w));
+      vec3 ripe = mix(mix(${v3(C.keyGreen)}, ${v3(C.keyTan)}, smoothstep(0.1, 0.5, t)), ${v3(C.keyBrown)}, smoothstep(0.65, 1.0, t));
+      vec3 paper = mix(ripe, ${v3(C.keyBlush)}, ltFall(0.25, 0.95, w.x) * 0.55 * fract(seed * 31.1)) * (fine * 0.35 + 0.82) * (1.0 - 0.24 * line);
+      c = mix(paper, ripe * (fine * 0.5 + 0.4), kernel * 0.75) * (1.0 - ltFall(0.0, 0.05, abs(w.y - 0.035)) * 0.32 * (1.0 - kernel));
+    }
     // Spots sit in cells; dry edges eat inward.
     vec2 g = q * 5.5 + seed * 57.0, id = floor(g), o = fract(g) - 0.5 - (vec2(ltHash(id + 3.1), ltHash(id + 8.7)) - 0.5) * 0.5;
     float sr = ltHash(id + 17.3) * 0.2 + 0.04, spot = ltFall(sr * 0.45, sr, length(o) + (fine - 0.5) * 0.12) * step(ltHash(id + 41.9), uLtC.z * 0.55);
     float dry = ltFall(0.0, 0.1, -d + (patchy - 0.42) * 0.3) * uLtC.z * smoothstep(0.1, 0.4, t);
-    hurt = clamp(max(spot, dry * 0.85), 0.0, 1.0) * (petal ? 0.3 : 1.0);
+    hurt = clamp(max(spot, dry * 0.85), 0.0, 1.0) * (petal ? 0.3 : key ? 0.4 : 1.0);
     c = mix(c, ${v3(C.spot)} * (fine + 0.8), hurt * 0.85);
     // The underside is paler and matt.
     c = mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.55) * 1.25 + 0.02, under);
@@ -233,7 +264,7 @@ Litter ltShade(vec2 q, vec3 rd, float kind, float seed, float px) {
   m.coatNormal = normalize(mix(mix(n, calm, wet * 0.75), normalize(calm + vec3(m.lens.x, 0.0, m.lens.y) * m.bead * 0.95), m.bead));
   m.rough = clamp(uLtB.x * (fine * 0.35 + 0.82) + hurt * 0.25 + under * 0.25 + (twig ? 0.3 : 0.0) - line * 0.1, 0.12, 1.0);
   m.coatRough = mix(0.2, 0.13, m.bead);
-  m.thin = twig ? 0.0 : uLtB.y * (petal ? 1.4 : 1.0) * (1.0 - line * 0.55) * (1.0 - hurt * 0.75) * (1.0 - old * 0.35);
+  m.thin = twig ? 0.0 : uLtB.y * (petal ? 1.4 : key ? 1.5 - 1.35 * kernel : 1.0) * (1.0 - line * 0.55) * (1.0 - hurt * 0.75) * (1.0 - old * 0.35);
   return m;
 }
 // GGX, times pi: a white surface under a light of 1 gives 1.

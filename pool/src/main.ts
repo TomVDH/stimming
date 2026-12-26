@@ -505,12 +505,12 @@ function bedLevel(e: number) {
 }
 
 /* ---------- shaders ---------- */
-const NPM = 11, NOB = 10;
+const NPM = 13, NOB = 10;
 const CONSTS = `
 ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
 // Petals and leaves let some light through; twigs and grit do not.
-const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
+const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), KEY_T = vec3(0.42, 0.34, 0.16), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
 const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55;
 const float CAUS_K = 3.0, LAMPX = 0.0, LAMPY = -0.19, LENS_E = 2.6, BALL_R = 0.058;
 const int NPM = ${NPM}, NOB = ${NOB};`;
@@ -586,6 +586,8 @@ float touchSd(vec2 p, int i) {
   vec2 q, d = p - A.xy;
   if (B.z < 0.5 || (B.z > 3.5 && B.z < 4.5)) return petalSd(p, i, q);
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.x;
+  // A maple key floats on its two seeds.
+  if (B.z > 5.5) return (length(vec2(q.x + 0.245, max(abs(q.y) - 0.17, 0.0))) - 0.13) * B.x;
   // The willow leaf is a rod; the wide leaves are ovals.
   if (B.z > 1.5 && B.z < 2.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
   vec2 r = B.z < 1.5 ? vec2(0.86, 0.4) : B.z < 3.5 ? vec2(0.5, 0.46) : vec2(0.8, 0.6);
@@ -890,7 +892,7 @@ const CAUS_TINT = `
 vec3 csTint(vec2 p, vec2 uv) {
   float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
   // Light fades over the last cells to soften wall shadows.
-  vec3 t = mix(vec3(1.0), ty > 4.5 ? PETAL_T : ty > 0.5 && ty < 3.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  vec3 t = mix(vec3(1.0), ty > 5.5 ? KEY_T : ty > 4.5 ? PETAL_T : ty > 0.5 && ty < 3.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
   // Foam scatters the light, so the floor under it goes dim.
   return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
@@ -1757,12 +1759,13 @@ const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
   R => { const l = 0.086 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.08 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
-  // A petal.
+  // A petal, then a maple key.
   R => { const l = 0.048 + 0.01 * R(); return [l, l]; },
+  R => { const l = 0.05 + 0.008 * R(); return [l, l]; },
 ];
 function seedPetals() {
   petals.length = 0;
-  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 2, 3, 5, 5, 4, 4, 0, 0, 0, 0];
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 2, 3, 5, 5, 4, 4, 6, 6, 0, 0, 0, 0];
   types.forEach((type, i) => {
     let x = 0, z = 0;
     for (let tries = 0; tries < 80; tries++) {
