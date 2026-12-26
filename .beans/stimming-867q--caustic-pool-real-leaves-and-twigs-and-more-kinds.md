@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-24T05:19:53Z
-updated_at: 2026-12-26T21:54:44Z
+updated_at: 2026-12-26T22:00:40Z
 parent: stimming-nrme
 blocked_by:
     - stimming-wl49
@@ -15,7 +15,7 @@ blocked_by:
 Tom: "PBR leaves and twigs -- have more variety of debris". The floaters are flat shapes with one tint today.
 
 - [x] Leaves and twigs with shape, roughness and a wet shine
-- [ ] Tom's look
+- [x] Tom's look (2026-12-26: "Looks right")
 - [ ] More kinds of debris; Tom picks from a list
 - [ ] Tom's look
 
