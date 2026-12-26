@@ -74,6 +74,8 @@ export const FX_PRESETS = {
   transit: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
   // Transit hub's Vancouver place, Commercial–Broadway.
   broadway: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, puddlemirror: { sky: 0.3 }, vehicles: { tint: 0.5, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
+  // Transit hub's Brussels place, the north end of Brussels-Midi.
+  brussels: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, colour: { curve: 5, ev: 0.737 } },
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

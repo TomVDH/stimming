@@ -1,7 +1,7 @@
 // The place that the toy shows, and the setting that changes it.
 
-export type Place = 'belgium' | 'vancouver';
-const KEY = 'stimming.transit.place', PLACES: readonly [Place, string][] = [['belgium', 'Classic'], ['vancouver', 'Vancouver']];
+export type Place = 'belgium' | 'vancouver' | 'brussels';
+const KEY = 'stimming.transit.place', PLACES: readonly [Place, string][] = [['belgium', 'Classic'], ['vancouver', 'Vancouver'], ['brussels', 'Brussels']];
 /** The place for an address and a saved choice. The address wins, and Classic is the first one. */
 export function placeOf(search: string, saved: string | null): Place {
   const asked = new URLSearchParams(search).get('place'), known = (v: string | null) => PLACES.find(([id]) => id === v)?.[0];

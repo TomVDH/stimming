@@ -20,10 +20,10 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Places
 
-The toy has two places, and only the chosen one loads: Classic, the Belgian hub below, which opens first, and Vancouver, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)).
+The toy has three places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Vancouver, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); and Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)), a grey block so far.
 Tom, 2026-12-25, on Commercial–Broadway: "its part of the traffic junction one". 2026-12-26: "One toy, pick a place".
 The first place was called Belgium until 2026-12-26, when Tom chose "Classic" for it. Its id stays `belgium`.
-The choice stands in Settings, Place. `?place=belgium` and `?place=vancouver` open one directly. Each place keeps its own hour, weather and Dev values.
+The choice stands in Settings, Place. `?place=belgium`, `?place=vancouver` and `?place=brussels` open one directly. Each place keeps its own hour, weather and Dev values.
 
 ## Idea
 
@@ -93,7 +93,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | Place: Classic or Vancouver. Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
+| Settings | Place: Classic, Vancouver or Brussels. Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime (hour), Daylight, Weather (storm), Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Vehicles, People, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
@@ -153,6 +153,8 @@ Local copies of shared code: none.
 | `src/place.ts` | 27 | Which place opens, and the Place setting |
 | `src/hub.ts` | 22 | Classic: boot, through the shared diorama kit |
 | `src/broadway.ts`, `src/broadway/` | | The Vancouver place: [transit-vancouver.md](transit-vancouver.md) |
+| `src/brussels.ts`, `src/brussels/` | | The Brussels place: [transit-brussels.md](transit-brussels.md) |
+| `src/lines.ts`, `src/shapes.ts` | 59, 87 | Lines on a map (pure), and shapes at an angle, for a place from a map |
 | `src/setup.ts` | 9 | The page: the shared diorama stage |
 | `src/loop.ts` | 42 | What moves in a frame, for the shared diorama loop |
 | `src/view.ts` | 10 | The camera's numbers for the shared diorama view: turn, tilt, zoom, canvas size |

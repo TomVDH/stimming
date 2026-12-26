@@ -1,0 +1,23 @@
+# Brussels: the north end of Brussels-Midi
+
+A place in Transit hub. `../brussels.ts` bundles it to `transit/dist/brussels.js`, and `../main.ts` loads that when the place is chosen.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=brussels>.
+
+| Module | Holds |
+|---|---|
+| `map.ts` | The place on the map. `../../bake/brussels.py` writes it; do not edit it by hand |
+| `dims.ts` | Every level, the metro station's room, the stairs, the sizes of the plain boxes (pure, tested) |
+| `tracks.ts` | The train tracks as ways through the switches (pure, tested) |
+| `people.ts` | Who stands in the place (pure, tested) |
+| `scene/world.ts` | Scene, camera, sun |
+| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/ground.ts` | Soil, streets, buildings |
+| `scene/viaduct.ts` | The deck, the covered street, tracks, platforms, roofs, and trains as plain boxes |
+| `scene/metro.ts` | The ticket hall and the two levels under it |
+| `scene/light.ts` | All of the light, and the people's cards |
+| `time.ts` | The hour and the frame loop |
+| `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
+
+`../lines.ts` and `../shapes.ts` hold the lines and the shapes at an angle. They know no place, so another one can use them.
+`python3 -I transit/bake/brussels.py` needs the raw files in `eastvan/bake/raw/midi/`, which are not in git.
+Test: `tests/brussels.test.mjs`.

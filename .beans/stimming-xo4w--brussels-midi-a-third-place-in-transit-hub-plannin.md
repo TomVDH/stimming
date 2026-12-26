@@ -1,11 +1,11 @@
 ---
 # stimming-xo4w
 title: 'Brussels-Midi: a third place in Transit hub, planning'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T21:51:08Z
+updated_at: 2026-12-26T21:51:48Z
 parent: stimming-1j4f
 ---
 
@@ -230,4 +230,4 @@ One at a time, in this order.
 - [x] What is new, and an estimate of the cost
 - [x] Tom answers the open questions
 - [x] The heights, from the map data in place of the report
-- [ ] Tom ends the planning in his own words
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-26
