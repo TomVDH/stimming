@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-26T23:01:54Z
+updated_at: 2026-12-26T23:09:42Z
 parent: stimming-1j4f
 ---
 
@@ -146,8 +146,8 @@ The finished station moves its buses to the Arsenaal side, so the block reaches 
 
 It is about 17% larger than Vancouver's block and 6% smaller than Brussels'.
 
-**First view (recommended).** From about 50 m over the Arsenaal side, to the north-west, with the ground cut open in front: the bus station on top, the car park and the Tangent below it, the roof and the trains behind.
-Second choice: from over the city square, to the south-east. It shows the glass wave and the square best, and hides the buses.
+**First view (Tom's choice).** From about 50 m over the Arsenaal side, to the north-west, with the ground cut open in front: the bus station on top, the car park and the Tangent below it, the roof and the trains behind.
+Not chosen: from over the city square, to the south-east.
 
 **What Tom loses against today.** The car crossroads on the city side grows quiet: the design sends the cars through the Tangent and the car park.
 
@@ -241,7 +241,7 @@ One at a time, in this order. The first choice is the recommended one.
 
 - [x] The place and block? A: Tom, 2026-12-26: "Station square"
 - [x] Today, or finished as planned for 2030? Finished: Tom, 2026-12-26: "no the finished one"
-- [ ] The first view: over the new bus station with the ground cut open, or over the city square?
+- [x] The first view? Tom, 2026-12-26: "Over the bus station", with the ground cut open in front
 - [ ] When: after Brussels, or beside it?
 - [ ] Yes to the data list, once the files and sizes are known?
 
