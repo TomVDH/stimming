@@ -1249,6 +1249,19 @@ Gives: `cover`, `time`, `cloudTravel`, `cloudLight`, `storm`, `dt`, `wind`, `rai
 | Storm | `storm` | 0 % | 100 % | 20 % | Wind, cloud and rain or snow, as one value. |
 | Fog | `fog` | 0 % | 100 % | 0 % | Fog thickens the air and stills the wind. |
 
+### Wet pane
+
+Card: [`shaderbench/?m=wetpane`](../../shaderbench/?m=wetpane). Files: `shared/system-wetpane.js`.
+Scene: Albedo.
+Role: System. Systems: Wet pane.
+Takes: `paneRain`, `paneWet`, `paneMist`, `dt`, `wind`, `paneSpeed`.
+Gives: `paneRain`, `paneWet`, `paneMist`, `dt`, `wind`, `paneSpeed`.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Storm | `storm` | 0 % | 100 % | 20 % | Wind, cloud and rain or snow, as one value. |
+| Fog | `fog` | 0 % | 100 % | 0 % | Fog thickens the air and stills the wind. |
+
 ### Picture chain
 
 Card: [`shaderbench/?m=picture`](../../shaderbench/?m=picture). Files: `shared/system-picture.js`.

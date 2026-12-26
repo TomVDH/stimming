@@ -30,7 +30,8 @@ const OWED = {
   sheet: [],
   // No toy loads the module yet.
   // picture: no toy joins the Picture chain system yet (stimming-2vcd).
-  toys: ['bokeh', 'picture'],
+  // wetpane: no toy joins the Wet pane system yet (stimming-6i62).
+  toys: ['bokeh', 'picture', 'wetpane'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.

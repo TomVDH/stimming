@@ -52,6 +52,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Block rain](../../shaderbench/?m=blockrain) | sky | – | – | 0 | 0 |
 | [Wet ground](../../shaderbench/?m=wetground) | water | – | – | 0 | 0 |
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
+| [Wet pane](../../shaderbench/?m=wetpane) | system | – | – | 0 | 0 |
 | [Picture chain](../../shaderbench/?m=picture) | system | – | – | 0 | 0 |
 
 ## Cards that few toys use
@@ -80,6 +81,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Block rain | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
 | Sky and weather | none | Transit hub, Volcano | Sky and weather |
+| Wet pane | none | none | Wet pane |
 | Picture chain | none | none | Picture chain |
 | Caustics | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
@@ -207,6 +209,7 @@ Drivers: weather. Modules: weather, glass, wetglass.
 |---|---|---|
 | Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Wet pane | paneRain, paneWet, paneMist, dt, wind, paneSpeed | paneRain, paneWet, paneMist, dt, wind, paneSpeed |
 
 ### Cards outside a system
 

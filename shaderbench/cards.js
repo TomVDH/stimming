@@ -252,6 +252,12 @@ const pictureRead = (v, { live, inst }) => [
   ['key light', ((live.key ?? 0) * 100).toFixed(0), ' %', 'The key light that reaches the lens'], ['exposure', `${(live.ev ?? 0) > 0 ? '+' : ''}${(live.ev ?? 0).toFixed(2)}`, ' EV', 'The exposure the system gives the grade'],
   ['film', '', live.filming ? 'draws' : 'off', 'The system\u2019s filming signal'], ['joined', `${live.joined ?? 0}`, ' modules', 'Modules that take signals now'], ...backendRead(v, { live, inst }),
 ];
+/** What the Wet pane card joins, by its Pane value. */
+const WETPANE_PANES = [['None', 'No pane joins. The view is bare.'], ['Pane drops', 'The drawn pane. It takes the water, the mist and the air speed.'], ['Simulated pane', 'Drops land, merge and run. Drag the picture to wipe.']];
+const wetPaneRead = (_v, { live }) => [
+  ['rain', (live.rain ?? 0).toFixed(2), '', 'The rain that reaches the pane, 0 to 1.4'], ['water', (live.wet ?? 0).toFixed(2), '', 'The water the pane holds now'],
+  ['air', (live.speed ?? 0).toFixed(1), ' m/s', 'The air\u2019s speed over the pane'], ['joined', `${live.joined ?? 0}`, ' modules', 'Modules that take signals now'],
+];
 const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough']] : v.engine ? [] : [
   ['waves', seaHeight(v.weather, v.waves).toFixed(1), ' m', 'Significant wave height'], ['sea state', '', seaName(seaHeight(v.weather, v.waves)).toLowerCase(), 'By WMO code table 3700'],
   ['wind', offshoreWind(v.weather).toFixed(0), ' m/s', 'Mean wind for this weather'],
@@ -786,6 +792,18 @@ export const BENCH = {
     ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
       { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.', paneOn: 'A wet pane in front of the view.' }),
     names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
+    // The roots are Weather's rows; their Dev group stays with the Weather card.
+    dev: [] },
+  // The Wet pane system on Albedo: the weather's roots, and the pane that joins it.
+  wetpane: { name: 'Wet pane', file: 'system-wetpane.js',
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.wetPaned), needs: 'WebGL2', run: ['play'], autoplay: true,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.6, fog: 0.2, hour: 19.5 }, off: { pane: 0 }, fmt: { hour: clockOf, ride: x => `${x.toFixed(1)} m/s` }, read: wetPaneRead,
+    chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
+      ['Modules', 'One pane joins the system at a time. Its files load then.', WETPANE_PANES.map(([n, tip], i) => pick(v, 'pane', i, n, tip))]],
+    hide: k => k === 'pane',
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, 19.5], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['pane', 'Pane', 0, 2, 1, 1], ['ride', 'Vehicle speed', 0, 40, 0.5, 0], ['shelter', 'Shelter', 0, 1, 0.01, 0]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', pane: 'The pane that joins the system.', ride: 'The air\u2019s speed over the pane on a vehicle. At 0 the wind sets it.', shelter: 'The share of the rain that a roof or a tunnel stops. The pane dries slowly.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], pane: WETPANE_PANES.map(p => p[0]) }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, pane: WETPANE_PANES.map(p => p[1]) },
     // The roots are Weather's rows; their Dev group stays with the Weather card.
     dev: [] },
   // The Picture chain system on Albedo: its roots, and a switch for each pass that joins it.

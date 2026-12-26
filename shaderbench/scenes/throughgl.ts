@@ -3,8 +3,9 @@
 import { Matrix4, Matrix3, Quaternion, Vector3 } from 'three/webgpu';
 import { makeConditions } from '../../shared/conditions.js';
 import { dayAt } from '../../shared/daytime.js';
-import { GLASS_FX } from '../../shared/glass-fx.js';
+import { GLASS_FX, WETGLASS_FX } from '../../shared/glass-fx.js';
 import { makeSkyWeather } from '../../shared/system-skyweather.js';
+import { makeWetPane, SIM_RATES } from '../../shared/system-wetpane.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
 import type { Kit, Through } from './through.js';
 import type { V3 } from './types.js';
@@ -175,6 +176,89 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
       if (left) side(left, 0);
       side(v, left ? Math.round(split * w) : 0);
       shoot.reset();
+    },
+    dispose() { gone = true; if (b) b.open = false; },
+  };
+}
+
+// Which pane a card's Pane value joins.
+const PANE_IDS = [null, 'glass', 'wetglass'] as const;
+type SimDrive = { rain: number; mist: number; wind: number; fog: number; side: number };
+
+/**
+ * The Wet pane on the scene's frame (shared/system-wetpane.ts).
+ * The scene holds the hour and the weather; the system gives the joined pane its water and its air speed.
+ * One pane joins at a time: the bench draws one.
+ */
+export async function throughWetPane(kit: Kit, post: Post): Promise<Through> {
+  const { renderer, shoot, raw, ask, read } = kit, gl = raw!, look = sight(kit);
+  // The picture keeps the scene's own tone curve.
+  const out = { ...post('precip', {}), glow: false, grade: false, vig: 0, grain: 0, curve: 'ouFilmAces' };
+  const weather = makeConditions({ storm: 0, fog: 0 });
+  let v: Record<string, any> = { hour: 12 }, left: Record<string, any> | null = null, split = 0, t = 0, gone = false;
+  const sys = makeWetPane({
+    weather,
+    // A roof or a tunnel stops a share of the rain.
+    rain: now => (now.paneRain ?? 0) * (1 - (v.shelter ?? 0)),
+    // A vehicle's speed replaces the wind's.
+    speed: now => (v.ride > 0 ? v.ride : Math.hypot(now.wind?.x ?? 0, now.wind?.z ?? 0)),
+    reduce: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
+  const motion = wetGlassMotion();
+  // The bench owns the simulated pane; this takes the system's drive for it.
+  let drive: SimDrive | null = null;
+  const sim = { advance(_dt: number, d: SimDrive) { drive = d; } };
+  const parts = { glass: motion, wetglass: sim };
+  let b: any = null;
+  /** Joins the pane of the card's Pane value; the other leaves. */
+  const sync = () => {
+    for (const id of ['glass', 'wetglass'] as const) {
+      const on = PANE_IDS[v.pane ?? 0] === id, joined = sys.joined.includes(id);
+      if (on && !joined) sys.join({ [id]: parts[id] });
+      else if (!on && joined) { sys.leave(id); if (id === 'wetglass') drive = null; }
+    }
+  };
+  /** The bench's values for the joined pane; null when the pane has none yet. */
+  const paneOf = () => {
+    const base = { ...GLASS_FX.defaults, ...WETGLASS_FX.defaults, scene: 0, call: 'system', hour: v.hour, rain: null };
+    if (v.pane === 1) return { ...base, pmodel: 0, wet: sys.now.paneWet ?? 0, fog: sys.now.paneMist ?? 0, flow: motion.flow, mx: motion.m[0], my: motion.m[1] };
+    // Side -1: the air comes from the right, so the drops go left.
+    return drive ? { ...base, pmodel: 1, simRain: drive.rain / SIM_RATES.rain, simMist: drive.mist / SIM_RATES.mist, simWind: drive.wind, simDir: drive.side < 0 ? 180 : 0, simFog: drive.fog } : null;
+  };
+  const tell = () => read({ rain: sys.now.paneRain ?? 0, wet: sys.now.paneWet ?? 0, speed: sys.now.paneSpeed ?? 0, joined: sys.joined.length });
+  (async () => {
+    const { bench } = await import('../bench.js' as string);
+    if (gone) return;
+    clean(gl);
+    b = await bench(gl, {
+      stage: () => { const h = shoot.handles()!; return { tex: h.color, depthTex: h.depth, w: shoot.frame.width, h: shoot.frame.height, ...look() }; },
+      poke: () => { shoot.reset(); ask(); },
+    });
+    b.open = true;
+    shoot.reset();
+    ask();
+  })();
+  return {
+    after: true, splits: ['values'],
+    set(next, other = null, at = 0) {
+      v = next; left = other; split = at;
+      weather.set({ storm: next.storm ?? 0, fog: next.fog ?? 0 });
+      sync();
+      sys.to(t);
+      tell();
+    },
+    tick(dt) { t += Math.min(0.05, dt); sys.to(t); },
+    grabs: () => !!b?.wipes,
+    show() {
+      const pane = v.pane ? paneOf() : null;
+      if (!b || !pane) { shoot.show(); tell(); return; }
+      const { width: w, height: h } = renderer.domElement;
+      clean(gl);
+      // The left side shows the same pane, or the bare scene.
+      if (left) b.draw(left.pane ? 'glass' : 'precip', left.pane ? pane : { ...NO_RAIN, ...PF_LENS }, w, h, t, out);
+      b.draw('glass', pane, w, h, t, out, undefined, left ? Math.round(split * w) : 0);
+      shoot.reset();
+      tell();
     },
     dispose() { gone = true; if (b) b.open = false; },
   };

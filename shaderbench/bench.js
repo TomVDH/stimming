@@ -862,7 +862,8 @@ export async function bench(gl, host) {
             }
             const sdt = Math.min(0.1, Math.max(0, t - simClock));
             simClock = t;
-            sim.advance(sdt, { ...wetRates(v), reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
+            // simFog: the mist's limit from a system; absent, the pane's own.
+            sim.advance(sdt, { ...wetRates(v), fog: v.simFog, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches });
             sim.render(glassSrc.tex, bkT[2].tex, sdt, { fb: glassT.fb, w: sw, h: sh, linear: true });
             // The sim leaves its own program and vertex array bound.
             gl.bindVertexArray(vao);

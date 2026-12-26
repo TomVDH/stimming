@@ -2,7 +2,7 @@
 // Their other scenes stay in filmbench.js, gradebench.js, bokehbench.js, postbench.js and bench.js.
 import { makeSceneCard } from './scenes/card.js';
 import { throughBokeh, throughFilm, throughGrade, throughPicture, throughTitles } from './scenes/through.js';
-import { throughBench, throughPost, throughSkyWeather } from './scenes/throughgl.js';
+import { throughBench, throughPost, throughSkyWeather, throughWetPane } from './scenes/throughgl.js';
 
 // The page rewrites its query later, so ?gl is read at load.
 const SEARCH = location.search;
@@ -25,3 +25,5 @@ export const pictured = card({ through: throughPicture, sceneKeys: ['hour', 'sum
 export const benched = id => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, ctx.post), gl: true }).make(canvas, ctx) });
 /** The Sky and weather system: the scene's hour and weather, and the modules that join them. */
 export const skyWeather = { make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughSkyWeather(kit, ctx.post), gl: true, sceneKeys: ['hour', 'summer', 'storm', 'fog'] }).make(canvas, ctx) };
+/** The Wet pane system: the scene's weather, and the pane that joins it. */
+export const wetPaned = { make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughWetPane(kit, ctx.post), gl: true, sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH }).make(canvas, ctx) };
