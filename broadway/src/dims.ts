@@ -42,8 +42,8 @@ export const edges = (x: number) => ({ north: depth(TRACKS.lowerNorth, x) + 1.42
 export const HALL = { x0: -47.5, x1: -32.8, north: -67.5, y: 0.4, roof: 5.2 };
 /** The stairs from that hall to the platform. */
 export const DOWN = flight(HALL.x1, HALL.y, lower(-4), 1, LOWER.mid, 2.4);
-/** The trains' cars, bumper to bumper, as wide and as high over the rail. The gap lies between two cars. */
-export const CAR = { long: 17.35, wide: 2.65, high: 3.28, gap: 0.6 };
+/** How wide and how high over the rail a train is. */
+export const CAR = { wide: 2.65, high: 3.28 };
 export const WAGON = { long: 17.6, wide: 2.9, high: 4.4, gap: 1 };
 
 const sum = (l: readonly Point[]) => l.reduce<number[]>((s, p, i) => [...s, i ? s[i - 1] + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0], []);
@@ -55,6 +55,16 @@ export function path(line: readonly Point[]) {
     return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) };
   }
   return { long, at };
+}
+/** A line that runs straight on at both ends, until it has faded. */
+export function full(line: readonly Point[]): Point[] {
+  const on = (a: Point, b: Point): Point[] => {
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+    // The way from b to the end of the fade on each axis.
+    const way = [[u[0], b[0], BLOCK.x0, BLOCK.x1], [u[1], b[1], BLOCK.back, BLOCK.front]].map(([v, at, lo, hi]) => v ? ((v > 0 ? hi + MORE : lo - MORE) - at) / v : Infinity), t = Math.min(...way);
+    return t > 0.5 ? [[b[0] + u[0] * t, b[1] + u[1] * t]] : [];
+  };
+  return [...on(line[1], line[0]), ...line, ...on(line[line.length - 2], line[line.length - 1])];
 }
 /** The distance along a line that lies nearest to a point, and how near it is. */
 export function nearest(line: readonly Point[], [x, z]: Point) {

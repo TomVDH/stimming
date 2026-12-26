@@ -2,12 +2,12 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
+export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'metroCab' | 'metroMid' | 'shunter';
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
 export type BusKind = 'bus' | 'bendy';
 /** The colours of a tram, a bus or a subway train. flemish is white, black and yellow; brussels is silver, gold and copper. */
 export type Livery = 'flemish' | 'brussels';
-export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'shunter';
+export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'shunter';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
 export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
@@ -63,7 +63,7 @@ export interface TrainSize {
   bogie?: number;
 }
 const HST_DOORS = [-10.9, 10.9], hstCar = (body: BodyId): Unit => ({ body, long: 24.25, doors: HST_DOORS });
-const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45];
+const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45], METRO_DOORS = [4.4, 0, -4.4];
 export const TRAINS: Record<TrainKind, TrainSize> = {
   // The tram's second and fourth parts hang between the others.
   tram: {
@@ -93,6 +93,11 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
     label: 'Subway train', gap: 0.5, floor: 1.05, wire: 0,
     cars: [{ body: 'subCab', long: 17.2, doors: SUB_DOORS }, { body: 'subMid', long: 17.2, doors: SUB_DOORS }, { body: 'subCab', long: 17.2, doors: SUB_DOORS, back: true }],
   },
+  // No driver: people sit behind the front window. The cars are open to each other.
+  metro: {
+    label: 'Driverless metro, four cars', gap: 0.42, floor: 0.8, wire: 0,
+    cars: [{ body: 'metroCab', long: 16.6, doors: [3.3, -0.8, -4.9] }, { body: 'metroMid', long: 16.6, doors: METRO_DOORS }, { body: 'metroMid', long: 16.6, doors: METRO_DOORS, back: true }, { body: 'metroCab', long: 16.6, doors: [3.3, -0.8, -4.9], back: true }],
+  },
   shunter: { label: 'Shunter', gap: 0.5, floor: 1.42, wire: 0, driver: [-1.6, 1.08], cars: [{ body: 'shunter', long: 9, doors: [] }] },
 };
 /** The length of a train, from bumper to bumper. */
@@ -121,5 +126,5 @@ export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   bike: { label: 'City bicycle', family: 'bike', long: BIKE.long, bodies: [{ body: 'cityBike', at: BIKE.front }] },
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
-  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), shunter: train('shunter'),
+  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), metro: train('metro'), shunter: train('shunter'),
 };

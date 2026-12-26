@@ -89,7 +89,7 @@ export function vault(a: Point, b: Point, half: number, rise: number, y: number,
   const n = Math.round(long / 6);
   if (ribs) for (let i = 0; i <= n; i++) { const s = (long - 0.3) * i / n; PARTS.add(shell(s, s + 0.3, -0.25, 0.05), 'white'); }
 }
-/** Boxes on a line, one behind the other, from start on: the cars of a train. top gives the rail's height. */
+/** Boxes on a line, one behind the other, from start on: the cars of a train. rail is the rail's height. */
 export function cars(line: readonly Point[], start: number, count: number, size: { long: number; wide: number; high: number; gap: number }, rail: number | Height, tone: Tone) {
   const way = path(line), y = flat(rail);
   for (let i = 0; i < count; i++) {

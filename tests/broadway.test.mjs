@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../broadway/src/dims.ts';
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../broadway/src/map.ts';
 import { standers } from '../broadway/src/people.ts';
+import { LINES, LONG, makeTrains, MIDS, place, shown } from '../broadway/src/trains.ts';
+import { TRAINS } from '../shared/vehicles/sizes.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
 const walk = function* (line, step = 2) { const p = path(line); for (let s = 0; s <= p.long; s += step) { const q = p.at(s); if (onBlock([q.x, q.z])) yield [q.x, q.z]; } };
@@ -75,5 +77,50 @@ test('everybody stands on a floor of the block', () => {
     assert.ok(onBlock([p.x, p.z]));
     const floors = [UPPER, HALL.y, lower(p.x), street(p.x, p.z)];
     assert.ok(floors.some(y => Math.abs(y - p.y) < 0.01), `${p.x}, ${p.y}, ${p.z}`);
+  }
+});
+
+test('each train keeps right, and its doors open to its platform only', () => {
+  const sides = Object.fromEntries(LINES.map(l => [l.id, [l.right, l.left]]));
+  assert.deepEqual(sides, { upperEast: [true, true], upperWest: [false, true], lowerSouth: [false, true], lowerNorth: [false, true] });
+});
+
+test('a train at its stop stands along its platform', () => {
+  for (const track of LINES) {
+    const train = { track, state: 'stand', s: track.stop }, spots = MIDS.map((_, i) => place(train, i));
+    if (track.id.startsWith('lower')) for (const p of spots) assert.ok(p.x - 9 > LOWER.x0 && p.x + 9 < LOWER.x1, `${track.id} at ${p.x}`);
+    else for (const p of spots) assert.ok(nearest([...STATION.island, STATION.island[0]], [p.x, p.z]).d < 2.2, `${track.id} at ${p.x}, ${p.z}`);
+    const floor = spots[0].y + TRAINS.metro.floor;
+    assert.ok(Math.abs(floor - (track.id.startsWith('lower') ? lower(spots[0].x) : UPPER)) < 0.01);
+  }
+});
+
+test('trains run at real speed, stop, open their doors only at a stop, and come back', () => {
+  const trains = makeTrains(), seen = new Map(LINES.map(l => [l, new Set()])), dt = 1 / 30;
+  const was = trains.all.map(a => ({ s: a.s, v: a.v, state: a.state }));
+  for (let t = 0; t < 400; t += dt) {
+    trains.step(dt);
+    trains.all.forEach((a, i) => {
+      const b = was[i];
+      seen.get(a.track).add(a.state);
+      assert.ok(a.v <= 14 && a.v >= 0);
+      if (a.state === b.state && a.state !== 'away') {
+        assert.ok(a.s >= b.s - 1e-9 && a.s - b.s <= 14 * dt + 1e-9, `${a.track.id} jumps`);
+        assert.ok(a.v - b.v < 1.05 * dt && b.v - a.v < 1.3 * dt, `${a.track.id}: ${(a.v - b.v) / dt} m/s2`);
+      }
+      if (a.door > 0) assert.ok(a.state === 'stand' && a.s === a.track.stop, `${a.track.id} opens a door on the way`);
+      Object.assign(b, { s: a.s, v: a.v, state: a.state });
+    });
+  }
+  for (const [l, states] of seen) assert.equal(states.size, 4, l.id);
+});
+
+test('a train is off the block before it goes away, and the cars keep their distance', () => {
+  for (const track of LINES) {
+    for (const s of [0, track.way.long + LONG]) MIDS.forEach((_, i) => { const p = place({ track, s }, i); if (shown({ track, state: 'out', s }, i)) assert.ok(!onBlock([p.x, p.z]), `${track.id} at ${s}`); });
+    for (let s = LONG; s < track.way.long; s += 3) for (let i = 1; i < MIDS.length; i++) {
+      const a = place({ track, s }, i - 1), b = place({ track, s }, i), d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      assert.ok(Math.abs(d - 17.02) < 0.25, `${track.id}: ${d} m between two cars at ${s}`);
+    }
   }
 });

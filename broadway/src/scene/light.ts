@@ -1,4 +1,4 @@
-// All of the light: the shared diorama kit with this place's sizes. Nothing drives yet, so the rays know no vehicle.
+// All of the light: the shared diorama kit with this place's sizes, and the shared vehicles, which the rays know.
 import { Color, Vector3 } from 'three';
 import { fxValues } from '../../../shared/fxrows.js';
 import { makeFolk } from '../../../shared/diorama/folk.js';
@@ -16,6 +16,7 @@ import { makeSoft } from '../../../shared/diorama/soft.js';
 import { makeSolids } from '../../../shared/diorama/solid.js';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../../../shared/vehicles/index.js';
+import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { BASE, BLOCK } from '../dims.ts';
 import { standers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
@@ -39,11 +40,14 @@ export const GI = makeProbes({
 });
 /** The drops. None falls yet. */
 export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, 0, back), size: new Vector3(x1 - x0, 30, front - back), roofs: ROOFS, top: RAIN_TOP });
-const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: CUT.dress, mirror: { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [-6, 5] } });
+// Where the vehicles drive: the trench, the street and the guideway.
+const AREA = { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [-6, 5], deep: BASE } as const;
+/** The vehicles. The Dev sheet (?dev) edits V.values. */
+export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: CUT.dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
-export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [-6, 5] }, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: () => {} });
+export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: () => {} });
 export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids });
 /** The people, who only stand. The Dev sheet (?dev) edits FIGURES.values. */
 const all = standers(110);

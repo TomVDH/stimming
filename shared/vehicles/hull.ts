@@ -50,6 +50,13 @@ export function hull(w: number, foot: number, cant: number, crown: number, bend:
           const g: BufferGeometry = skin(ys.length - 1, cols, (r, c) => spot(Math.PI * (from[r] + (to[r] - from[r]) * c / cols), ys[r], lift), ahead);
           if (f) part(g, f); else pane(g);
         },
+        /** A band round the nose between two heights that change with the share of the way round. inside turns it to the cabin. */
+        between(lo: (share: number) => number, hi: (share: number) => number, rows: number, f: Finish, a0 = 0, a1 = 1, { inside = false, lift = 0 } = {}) {
+          const cols = Math.max(4, Math.round(48 * (a1 - a0)));
+          part(skin(rows, cols, (r, c) => { const t = a0 + (a1 - a0) * c / cols; return spot(Math.PI * t, lo(t) + (hi(t) - lo(t)) * r / rows, lift); }, inside ? ahead.clone().negate() : ahead), f);
+        },
+        /** The share of the way round where the nose is z from its middle, at a height. */
+        share: (z: number, y: number) => Math.acos(Math.sign(z) * Math.min(1, Math.abs(z) / wide(y)) ** (boxy / 2)) / Math.PI,
         /** A line round the nose. mid gives its height for each share of the way round. */
         line: (mid: (share: number) => number, high: number, f: Finish, lift = 0.012) => part(skin(1, 48, (r, c) => spot(Math.PI * c / 48, mid(c / 48) + (r - 0.5) * high, lift), ahead), f),
         /** Maps z and height to the face, lifted off it. */

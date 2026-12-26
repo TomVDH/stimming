@@ -1,5 +1,5 @@
-// The tracks: the guideway with its columns, the two tracks and the freight line in the trench, and the trains as plain boxes.
-import { CAR, columns, ground, LOWER, lowerRail, nearest, trench, WAGON, WAY, within } from '../dims.ts';
+// The tracks: the guideway with its columns, the two tracks and the freight line in the trench, and the freight train as plain boxes.
+import { columns, full, ground, lowerRail, nearest, trench, WAGON, WAY, within } from '../dims.ts';
 import { STATION, TRACKS } from '../map.ts';
 import type { Point } from '../map.ts';
 import { band, beside, cars, fine, post } from './shapes.ts';
@@ -32,15 +32,10 @@ export function guideway() {
 /** Builds the tracks in the trench. */
 export function tracks() {
   const low: Height = x => trench(x).floor - 0.6;
-  for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) track(fine(line, 10), 1.7, low, lowerRail);
-  track(fine(TRACKS.freight, 10), 1.9, low, x => lowerRail(x) - 0.3);
+  for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) track(fine(full(line), 10), 1.7, low, lowerRail);
+  track(fine(full(TRACKS.freight), 10), 1.9, low, x => lowerRail(x) - 0.3);
 }
-/** Puts trains on the lines as plain boxes, to show their size. */
-export function trains() {
-  const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], long = (n: number) => n * CAR.long + (n - 1) * CAR.gap;
-  const stand = (line: Point[], at: Point, n: number, rail: number | Height) => cars(line, nearest(line, at).s - long(n) / 2, n, CAR, rail, 'blue');
-  stand(TRACKS.upperEast, mid(mid(...STATION.outer.slice(0, 2) as [Point, Point]), mid(...STATION.island.slice(2) as [Point, Point])), 4, WAY.rail);
-  stand(TRACKS.upperWest, [-84, -58], 4, WAY.rail);
-  stand(TRACKS.lowerSouth, [(LOWER.x0 + LOWER.x1) / 2, LOWER.mid + 6], 4, lowerRail);
+/** Puts a freight train on its line as plain boxes, to show its size. */
+export function freight() {
   cars(TRACKS.freight, 30, 8, WAGON, x => lowerRail(x) - 0.3, 'sign');
 }

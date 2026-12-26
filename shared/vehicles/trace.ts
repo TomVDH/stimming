@@ -13,8 +13,9 @@ import type { BufferAttribute, BufferGeometry, Color, InstancedMesh, MeshStandar
 import { buildTree } from './bvh.js';
 import { ROLL_Y } from './springs.js';
 
-/** Where vehicles drive: its corners in x and z, and the heights that part its floors, from low to high. */
-export interface MirrorArea { lo: readonly [number, number]; hi: readonly [number, number]; floors: readonly number[] }
+/** Where vehicles drive: its corners in x and z, and the heights that part its floors, from low to high.
+ * A vehicle under the height deep gets no sun and casts no traced shadow. */
+export interface MirrorArea { lo: readonly [number, number]; hi: readonly [number, number]; floors: readonly number[]; deep?: number }
 // A cell in metres, the vehicles that it lists, and how near a vehicle must be to a cell's middle.
 export const CELL = 8, NEAR = 16;
 const REACH = 20;
@@ -31,7 +32,7 @@ const FULL = 255;
 const SPREAD = 0.25;
 // The rays from one point to the sun's disc. All points send the same ones, so an edge has soft steps and no grain.
 const RAYS = 12;
-// A vehicle under this height gets no sun.
+// The usual height under which a vehicle gets no sun.
 const DEEP = -3;
 // The triangles' texture is this wide, as a power of two.
 const BITS = 11, WIDE = 1 << BITS;
@@ -77,7 +78,7 @@ function join(list: Skin[]): Skin {
 const pack = (r: number, g: number, b: number) => [r, g, b].reduce((s, v) => s * 256 + Math.round(Math.sqrt(Math.min(1, Math.max(0, v))) * 255), 0);
 
 /** Keeps every vehicle, and lists the nearest ones for each cell of the area. */
-export function makeBoxes({ lo, hi, floors }: MirrorArea) {
+export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
   const kinds: Kind[] = [], cols = Math.ceil((hi[0] - lo[0]) / CELL), rows = Math.ceil((hi[1] - lo[1]) / CELL), levels = floors.length + 1;
   const copy = new Float32Array(MOST * COPY * 4), list = new Uint8Array(cols * NEAR * rows * levels), far = new Float32Array(list.length);
   const copies = new DataTexture(copy, COPY, MOST, RGBAFormat, FloatType), cells = new DataTexture(list, cols * NEAR, rows * levels, RedFormat, UnsignedByteType);
@@ -93,7 +94,7 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
   function* turn(x: Vector3, y: Vector3, pad = SPREAD): Generator<void> {
     const low = new Vector2(Infinity, Infinity), high = new Vector2(-Infinity, -Infinity), v = new Vector3(), at = solid!.thin.at;
     const grow = (p: Vector3) => { const q = new Vector2(p.dot(x), p.dot(y)); low.min(q); high.max(q); };
-    for (const a of [lo[0], hi[0]]) for (const b of [DEEP, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
+    for (const a of [lo[0], hi[0]]) for (const b of [deep, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
     const wide = Math.ceil((high.x - low.x) / SHADE), tall = Math.ceil((high.y - low.y) / SHADE), w = wide * SHADE / FINE, h = tall * SHADE / FINE;
     const subs = yield* subtrees(at, thin!, p => [(v.fromArray(at, p).dot(x) - low.x) / FINE, (v.dot(y) - low.y) / FINE], w, h, pad / FINE, uniforms.uFixed.value.x);
     uniforms.uSideX.value.copy(x);
@@ -153,7 +154,7 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
           if (d < REACH * REACH) put(((level * rows + r) * cols + q) * NEAR, n, d);
         }
         const id = n;
-        if (over && y > DEEP) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } over![at + OVER - 1] = FULL; });
+        if (over && y > deep) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } over![at + OVER - 1] = FULL; });
       }
     }
     copies.needsUpdate = cells.needsUpdate = true;

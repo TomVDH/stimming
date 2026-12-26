@@ -11,11 +11,12 @@ import { fxRows } from '../../../shared/fxrows.js';
 import { GRADE_FX } from '../../../shared/grade-fx.js';
 import { PROBEGI_FX } from '../../../shared/probegi-fx.js';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
+import { VEHICLES_FX } from '../../../shared/vehicles/vehicles-fx.js';
 import { initPage } from '../../../shared/stim.js';
 import type { SettingRow } from '../../../shared/stim.js';
 import { FILM, GRADE } from '../film.ts';
 import { CUT, SKIN } from '../scene/grey.ts';
-import { FIGURES, GI, LIGHTS, LIT, SHADE } from '../scene/light.ts';
+import { FIGURES, GI, LIGHTS, LIT, SHADE, V } from '../scene/light.ts';
 import { WORLD } from '../scene/world.ts';
 import { TOY } from '../setup.ts';
 import { chosen, DAY, draw, HOUR, HOURS, tv, wake } from '../time.ts';
@@ -46,6 +47,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...fxRows(BLOCKSHADE_FX, SHADE.values, () => { SHADE.tune(); draw(); }),
     ...fxRows(PROBEGI_FX, GI.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') GI.tune(); else GI.relight(); draw(); }),
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),
+    ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }, { only: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint'] }),
     ...fxRows(FOLK_FX, FIGURES.values, () => { FIGURES.tune(); draw(); }),
     ...fxRows(GRADE_FX, GRADE.values, () => { GRADE.tune(); draw(); }),
     ...(filmRows(FILM.film, TOY, draw) as SettingRow[]),

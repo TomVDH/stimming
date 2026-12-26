@@ -1,0 +1,70 @@
+// The timetable: one train on each of the four tracks runs in, stands and leaves, at real speed. Pure: no three.js here.
+import { TRAINS } from '../../shared/vehicles/sizes.js';
+import { full, LOWER, lowerRail, nearest, path, WAY } from './dims.ts';
+import { STATION, TRACKS } from './map.ts';
+import type { Point } from './map.ts';
+
+const { cars, gap } = TRAINS.metro;
+/** The length of a train, and the middle of each car behind its front. */
+export const LONG = cars.reduce((sum, c) => sum + c.long + gap, -gap);
+export const MIDS = cars.map((c, i) => c.long / 2 + i * (c.long + gap));
+/** A car turns on two bogies, this far from its middle. */
+const BOGIE = 5.2;
+/** Metres a second, and metres a second for each second. The motor's pull grows over RAMP seconds. */
+const TOP = { upper: 11, lower: 14 }, PULL = 1, RAMP = 1.5;
+/** Seconds: at the platform, away, for the doors to move, and with shut doors before the train leaves. */
+const STAND = 24, AWAY = 26, DOOR = 2.2, SHUT = 3.6;
+// The brakes ease off over about this many seconds.
+const EASE = 0.8;
+
+export type LineId = 'upperWest' | 'upperEast' | 'lowerNorth' | 'lowerSouth';
+/** A track: its way, the rail's height, the front's place at the stop, the top speed, and the sides of its platforms. right is the right of the way. */
+export interface Track { id: LineId; way: ReturnType<typeof path>; rail: (x: number) => number; stop: number; top: number; right: boolean; left: boolean }
+const middle = (line: readonly Point[]): Point => [line.reduce((s, p) => s + p[0], 0) / line.length, line.reduce((s, p) => s + p[1], 0) / line.length];
+function track(id: LineId, platforms: Point[]): Track {
+  const line = full(TRACKS[id]), way = path(line), lower = id.startsWith('lower'), at = nearest(line, platforms[0]).s, p = way.at(at);
+  const sides = platforms.map(([x, z]) => (z - p.z) * Math.cos(p.turn) - (x - p.x) * Math.sin(p.turn) > 0);
+  return { id, way, rail: lower ? lowerRail : () => WAY.rail, stop: at + LONG / 2, top: lower ? TOP.lower : TOP.upper, right: sides.includes(true), left: sides.includes(false) };
+}
+const island = middle(STATION.island), below: Point = [(LOWER.x0 + LOWER.x1) / 2, LOWER.mid];
+/** The tracks. Trains keep right. The upper track to the north-west has a platform at each side. */
+export const LINES: Track[] = [track('upperEast', [island, middle(STATION.outer)]), track('upperWest', [island]), track('lowerSouth', [below]), track('lowerNorth', [below])];
+
+/** One train. s is its front along the way, and v its speed. wait counts down at the platform or away. door is 0 shut to 1 open. */
+export interface Train { track: Track; state: 'away' | 'in' | 'stand' | 'out'; s: number; v: number; wait: number; door: number; pull: number }
+/** Where a car stands: its middle, and the unit vector of its way. */
+export interface Place { x: number; y: number; z: number; dx: number; dy: number; dz: number }
+/** Reads where car i of a train stands. */
+export function place({ track: { way, rail }, s }: Train, i: number): Place {
+  const a = way.at(s - MIDS[i] + BOGIE), b = way.at(s - MIDS[i] - BOGIE), ya = rail(a.x), yb = rail(b.x), long = Math.hypot(a.x - b.x, ya - yb, a.z - b.z);
+  return { x: (a.x + b.x) / 2, y: (ya + yb) / 2, z: (a.z + b.z) / 2, dx: (a.x - b.x) / long, dy: (ya - yb) / long, dz: (a.z - b.z) / long };
+}
+/** True while car i is on its line. */
+export const shown = ({ track, state, s }: Train, i: number) => state !== 'away' && s - MIDS[i] > -cars[i].long && s - MIDS[i] < track.way.long + cars[i].long;
+
+export function makeTrains(seed = 7) {
+  const next = () => (seed = seed * 16807 % 2147483647) / 2147483647, about = (s: number) => s * (0.75 + 0.5 * next());
+  // The place opens with a train at each station, one on the curve over the trench, and one on its way.
+  const all = LINES.map((track): Train => {
+    const { id, stop, top } = track, stands = id === 'upperEast' || id === 'lowerSouth';
+    const s = stands ? stop : id === 'upperWest' ? nearest(full(TRACKS[id]), [-84, -58]).s + LONG / 2 : 0;
+    return { track, state: stands ? 'stand' : id === 'upperWest' ? 'in' : 'away', s, v: id === 'upperWest' ? top : 0, wait: id === 'upperEast' ? 14 : stands ? 20 : 8, door: stands ? 1 : 0, pull: 0 };
+  });
+  function move(a: Train, dt: number) {
+    const { track: { way, stop, top } } = a, open = a.state === 'stand' && a.wait > SHUT && a.wait > DOOR;
+    a.door = Math.min(1, Math.max(0, a.door + (open ? dt : -dt) / DOOR));
+    if (a.state === 'away' || a.state === 'stand') {
+      a.wait -= dt;
+      if (a.wait > 0) return;
+      a.pull = 0;
+      if (a.state === 'stand') a.state = 'out'; else { a.state = 'in'; a.s = 0; a.v = top; }
+    }
+    const free = a.state === 'in' ? Math.max(0, stop - a.s) : Infinity, most = Math.min(top, PULL * (Math.sqrt(EASE * EASE + 2 * free / PULL) - EASE));
+    a.pull = a.v < most ? Math.min(1, a.pull + dt / RAMP) : 0;
+    a.v = Math.min(most, a.v + PULL * a.pull * dt);
+    a.s += Math.min(free, Math.max(a.v, free < 1 ? 0.1 : 0) * dt);
+    if (a.state === 'in' && stop - a.s < 0.02) { a.state = 'stand'; a.s = stop; a.v = 0; a.wait = about(STAND); }
+    if (a.state === 'out' && a.s - LONG > way.long) { a.state = 'away'; a.v = 0; a.wait = about(AWAY); }
+  }
+  return { all, step(dt: number) { for (const a of all) move(a, dt); } };
+}

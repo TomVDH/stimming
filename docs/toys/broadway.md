@@ -21,7 +21,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 2 of 6: the grey block. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 3 of 6: trains on both lines, in a grey block. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -35,6 +35,7 @@ It is the second diorama on the shared kit, after Transit hub. Stage 2 of 6: the
 Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first view. The freight train: "No, it just comes".
 Tom, 2026-12-25: "Yes, build it grey".
 Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
+Tom, 2026-12-26: "Good, build the trains".
 
 ## Controls
 
@@ -46,7 +47,7 @@ Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thi
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
-| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -78,7 +79,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js` | `makeVehicles`: only its ray tables. No vehicle drives yet |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The driverless metro (`metro`), traced reflections, Dev rows |
 <!-- /gen:shared -->
 
 ## Files
@@ -93,8 +94,17 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with no vehicles, no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains only, no lamps and no rain.
 The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
+
+## Trains
+
+One train on each of the four tracks: four cars, 68 m, no driver. They keep right.
+A train runs in at 11 m/s on the guideway or 14 m/s in the trench, brakes at 1 m/s², stands about 24 s, and leaves. The track is then empty for about 26 s.
+The doors open on the side of the platform. The upper track to the north-west lies between two platforms, so both sides open.
+The place opens with a train at each station and one on the curve over the trench.
+The metro follows photographs of the newer trains here. It has no operator name, number or logo.
+The freight train still stands as plain boxes.
 
 ## Sound
 
@@ -106,10 +116,10 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The loop rests while the view stands still: 0 frames asked for in 3 s, 2026-12-25 |
-| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once |
+| Idle | The trains run until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Not yet |
+| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms |
 
 ## State and storage
 
@@ -127,11 +137,13 @@ None.
 
 ## Tests and QA
 
-`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor.
+`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop.
 
 ## Known issues
 
 - The guideway's height and the spacing of its columns are guesses from photographs.
+- The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
+- Nobody rides in the trains yet, and the people on the platforms stand still.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
