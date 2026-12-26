@@ -1,15 +1,15 @@
 ---
 # stimming-oz7v
 title: 'Mechelen station: a fourth place in Transit hub, planning'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-26T23:11:27Z
+updated_at: 2026-12-26T23:31:25Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build and no download until Tom ends the planning in his own words (AGENTS.md, rule 14). It would be a fourth place in Transit hub, not a toy of its own.
+The planning ended on 2026-12-26 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one. It is a fourth place in Transit hub, not a toy of its own.
 
 ## Source
 
@@ -204,19 +204,19 @@ The measure is Transit hub without its subway: 0.8 million triangles.
 
 That is about 70% more than Transit hub, and about as much as Brussels. Simple far models for trains and buses would bring it near 1 million. The shadow map draws the casters once more. The distance field takes about 14 MB at cells of 0.7 m. All guesses until a grey block stands.
 
-## Data (nothing is downloaded)
+## Data (downloaded on 2026-12-26 on Tom's word)
 
-All for one rectangle round the station: 51.0155 to 51.0203 north, 4.4805 to 4.4890 east, about 600 x 535 m. The item counts were asked from the servers on 2026-12-26; the sizes are estimates.
+All for one rectangle round the station: 51.0155 to 51.0203 north, 4.4805 to 4.4890 east, about 600 x 535 m. The item counts were asked from the servers on 2026-12-26.
 
 | What | Source | Items | Size, about | Licence |
 |---|---|---|---|---|
-| Tracks, platforms, streets, lanes, stops, crossings, trees | OpenStreetMap, Overpass API | 3,319 | Up to 3 MB | ODbL |
-| Outlines of buildings, bridges and structures, roads, railway and water: layers GBG, GBA, KNW, WBN, SBN, WTZ | Digitaal Vlaanderen, GRB map server (`geo.api.vlaanderen.be/GRB/wfs`) | 411 | Up to 2 MB | Free of charge; its licence record did not open, to check before use |
-| Ground heights, 1 m grid (`DHMVII_DTM_1m`) | Digitaal Vlaanderen, height server (`geo.api.vlaanderen.be/DHMV/wcs`) | One picture | 1.3 MB | Modellicentie voor gratis hergebruik: free, with the source named (seen on the surface model's record) |
-| Heights with roofs and trees, 1 m grid (`DHMVII_DSM_1m`) | the same | One picture | 1.3 MB | The same |
-| Sum | | | Under 8 MB | |
+| Tracks, platforms, streets, lanes, stops, crossings, trees | OpenStreetMap, Overpass API | 3,319 | 0.6 MB kept | ODbL |
+| Outlines of buildings, bridges and structures, roads, railway and water: layers GBG, GBA, KNW, WBN, SBN, WTZ | Digitaal Vlaanderen, GRB map server (`geo.api.vlaanderen.be/GRB/wfs`) | 411 | 0.6 MB | Modellicentie voor gratis hergebruik, read on the record of the same base map in another format |
+| Ground heights, 1 m grid (`DHMVII_DTM_1m`) | Digitaal Vlaanderen, height server (`geo.api.vlaanderen.be/DHMV/wcs`) | One picture | 1.6 MB | Modellicentie voor gratis hergebruik: free, with the source named (seen on the surface model's record) |
+| Heights with roofs and trees, 1 m grid (`DHMVII_DSM_1m`) | the same | One picture | 1.6 MB | The same |
+| Sum | | | 4.8 MB kept, with the scripts that measure it | |
 
-They would go to `eastvan/bake/raw/mechelen/`, git-ignored. The 3D buildings of 2024 are not needed: the two height pictures give the height of the old houses.
+They lie in `eastvan/bake/raw/mechelen/`, git-ignored. The first download was 22 MB, more than the 8 MB that Tom was told: OpenStreetMap sent the full lines of every bus route. That part was thrown away at once. The 3D buildings of 2024 are not needed: the two height pictures give the height of the old houses.
 The map data shows what stands today. The hall, the squares, the bus station and the levels are drawn by eye from the design pictures and the brochure. The heights were flown from 2013 to 2015, so they serve for the streets and the old houses only.
 
 ## Risks
@@ -231,8 +231,8 @@ The map data shows what stands today. The hall, the squares, the bus station and
 
 Each stage ends with Tom's look.
 
-1. A trial of one arch of the roof in the kit, with its shadow and light.
-2. Data and map file, then the grey block at true size, with the roof and all levels.
+1. A trial of the wave roof in the kit, with its shadow and light. Built (`stimming-0jyc`): no change in the kit.
+2. Data and map file, then the grey block at true size, with the roof and all levels. Built (`stimming-0jyc`).
 3. Trains.
 4. Buses, then cars in the tunnel and the car park.
 5. Cyclists, then people.
@@ -248,13 +248,13 @@ One at a time, in this order. The first choice is the recommended one.
 - [x] Today, or finished as planned for 2030? Finished: Tom, 2026-12-26: "no the finished one"
 - [x] The first view? Tom, 2026-12-26: "Over the bus station", with the ground cut open in front
 - [x] When: after Brussels, or beside it? Beside it: Tom, 2026-12-26: "now"
-- [ ] Yes to the data list?
+- [x] Yes to the data list? Tom, 2026-12-26: "Yes, build it grey", asked together with the download
 
 ## Planning checklist (no build item)
 
 - [x] Facts and photographs, with sources
 - [x] The candidate blocks and one recommendation
 - [x] What is new, and an estimate of the cost
-- [ ] Tom answers the open questions
-- [x] The exact files, with counted items and estimated sizes. One licence record is still to check
-- [ ] Tom ends the planning in his own words
+- [x] Tom answers the open questions
+- [x] The exact files, with counted items and estimated sizes. The licences are read
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-26

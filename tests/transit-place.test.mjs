@@ -10,6 +10,7 @@ test('the address wins over the saved place, and Classic is the first one', () =
   assert.equal(placeOf('?place=belgium', 'vancouver'), 'belgium');
   assert.equal(placeOf('?place=vancouver', null), 'vancouver');
   assert.equal(placeOf('?place=brussels', 'vancouver'), 'brussels');
+  assert.equal(placeOf('?place=mechelen', 'vancouver'), 'mechelen');
   // A place that nobody knows counts for nothing.
   assert.equal(placeOf('?place=mars', 'vancouver'), 'vancouver');
   assert.equal(placeOf('', 'mars'), 'belgium');

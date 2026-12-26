@@ -1,0 +1,90 @@
+// The station under the roof: the deck on its columns, the tracks, the platforms with their stairs, the hall and the levels under it.
+import { fine, nearest, spans } from '../../lines.ts';
+import type { Point } from '../../lines.ts';
+import { BLOCK, BOXES, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, offSlant, outline, PARK, ROAD, ROADS, roadY, ROOMS, STREET, WELL } from '../dims.ts';
+import type { Hole } from '../../../../shared/diorama/flights.js';
+import { PLATFORMS, TRACKS } from '../map.ts';
+import { band, body, cars, column, PARTS, post } from './grey.ts';
+
+const { x0, x1 } = BLOCK, { ceiling, top, rail, platform } = DECK, FLIGHTS = flights(), HOLES = FLIGHTS.map(holeOver), GAUGE = 0.75;
+const loop = ({ a, b, c, d }: Hole): Point[] => [[a, c], [b, c], [b, d], [a, d]];
+/** The deck's outline: from the first platform's outer edge to the last one's. */
+const DECKLINE: Point[] = [...from(PLATFORMS[0].rows.map((r): Point => [r[0], r[1] - 0.8])), ...from(PLATFORMS[7].rows.map((r): Point => [r[0], r[2] + 0.8])).reverse()].filter(p => p[0] < x1 + MORE + 4);
+/** Boxes that fill the deck, but for the holes over the stairs. */
+function deckBoxes() {
+  const out = [], step = 2.5;
+  for (let x = x0; x < x1 + MORE; x += step) for (const [a, b] of spans(DECKLINE, x + step / 2)) {
+    let z = a;
+    for (const h of HOLES.filter(q => q.a < x + step / 2 && q.b > x + step / 2).sort((p, q) => p.c - q.c)) { out.push({ lo: [x, ceiling, z], hi: [x + step, top, h.c] }); z = h.d; }
+    out.push({ lo: [x, ceiling, z], hi: [x + step, top, b] });
+  }
+  return out as { lo: [number, number, number]; hi: [number, number, number] }[];
+}
+/** Builds the deck, the ground that holds it past the hall, and the low wall at its sides. */
+export function deck() {
+  body('pale', DECKLINE, ceiling, top, deckBoxes(), HOLES.map(loop));
+  body('bed', DECKLINE, top, top + 0.04, [], HOLES.map(loop));
+  const past = ROOMS.trench.c - 0.5;
+  PARTS.box('wall', HALL.x1, x1, 0, ceiling, HALL.back + 0.5, past);
+  // Past the hall the bypass stands on piers over the open road.
+  for (let x = HALL.x1 + 8; x < x1; x += 14) for (const z of [56.6, 65.4]) if (z < edges(PLATFORMS[7], x).front) column('pale', x, z, 0.55, roadY(x), ceiling);
+  for (const i of [0, 7]) band('pale', from(PLATFORMS[i].rows.map((r): Point => [r[0], i ? r[2] + 0.7 : r[1] - 0.7])), -0.15, 0.15, ceiling - 0.4, platform, false);
+}
+/** Lays two rails on each track. */
+export function tracks() {
+  for (const line of TRACKS.map(from)) for (const s of [-1, 1]) band('rail', line, s * GAUGE - 0.04, s * GAUGE + 0.04, rail - 0.17, rail, false);
+}
+/** Builds the platforms, and the stairs down to the hall. */
+export function platforms() {
+  PLATFORMS.forEach((row, i) => body('floor', outline(row), top, platform, [], HOLES.filter((_, k) => k >> 1 === i).map(loop)));
+  for (const f of FLIGHTS) PARTS.escalator(f);
+}
+/** Builds the hall: its floor, its columns, the rail round the well, and the glass on the city side. */
+export function hall() {
+  // The columns stand clear of the slanted road, the stairs and the well.
+  const clear = (x: number, z: number) => offSlant([x, z]) && !(x > WELL.a - 1.5 && x < WELL.b + 1.5 && z > WELL.c - 1.5 && z < WELL.d + 1.5) && FLIGHTS.every(f => Math.abs(z - f.z) > 2.2 || x < Math.min(f.x1, f.x2) - 2 || x > Math.max(f.x1, f.x2) + 2);
+  for (let x = x0 + 5; x < HALL.x1 - 2; x += 10) for (const z of [-41, -26, -11.5, 2, 15.5, 30, 43, 55.5]) if (clear(x, z) && z < edges(PLATFORMS[7], x).front) column('pale', x, z, 0.5, 0, ceiling);
+  const { a, b, c, d } = WELL;
+  PARTS.into('pane', () => { for (const [p, q] of [[[a, c], [b, c]], [[a, d], [b, d]], [[a, c], [a, d]], [[b, c], [b, d]]] as [Point, Point][]) band('glass', [p, q], -0.04, 0.04, 0, 1.1, false); });
+  // The travel centre and shops: two rooms with glass fronts, right of the slanted road.
+  for (const [u, v, w, t] of [[-22, 12, -40, -30], [66, 74, -38, 30]]) { PARTS.into('pane', () => { for (const [p, q] of [[[u, w], [v, w]], [[u, t], [v, t]], [[u, w], [u, t]], [[v, w], [v, t]]] as [Point, Point][]) band('glass', [p, q], -0.05, 0.05, 0, ceiling, false); }); body('pale', [[u, w], [v, w], [v, t], [u, t]], ceiling - 0.5, ceiling - 0.02); }
+}
+/** Builds the level of the bicycles and the short stop, with the stairs down the well. */
+export function lower() {
+  const { bikes, stop, park } = ROOMS, floor = LOW.floor;
+  PARTS.box('floor', x0, bikes.b, floor - LOW.slab, floor, bikes.c, bikes.d);
+  PARTS.box('road', x0, stop.b, floor - LOW.slab, floor, stop.c, stop.d);
+  PARTS.box('wall', x0, stop.b, floor, STREET.slab, bikes.d, stop.c);
+  for (let x = x0 + 5; x < bikes.b; x += 10) for (const z of [-41, -26, -11.5, 2, 15.5, 30, 51]) if (x < WELL.a - 1 || x > WELL.b + 1 || z < WELL.c || z > WELL.d) column('pale', x, z, 0.4, floor, STREET.slab);
+  // Two rows of racks stand back to back, with a way between.
+  for (let x = x0 + 4; x < bikes.b - 6; x += 7) for (let z = -38; z < 32; z += 14) if (x + 4 < WELL.a || x > WELL.b) PARTS.box('steel', x, x + 3.6, floor, floor + 1.05, z, Math.min(z + 10, 32));
+  // Wide steps lead down the well.
+  const n = 21;
+  for (let i = 0; i < n; i++) PARTS.box('pale', 37, 44, -(i + 1) * 3.6 / n - 0.25, -(i + 1) * 3.6 / n, WELL.d - 0.5 - i * 0.32, WELL.d - 0.5 - (i + 1) * 0.32);
+  PARTS.box('wall', x0, park.b, ROAD.floor, STREET.slab, stop.d, PARK.z0);
+}
+/** Builds the Tangent: its two roads, the wall between them, and the fill beside them. */
+export function tangent() {
+  const { half } = ROAD, [a, b] = ROADS, { c, d } = ROOMS.tunnel, y = (x: number) => roadY(x);
+  for (const line of ROADS) band('road', line, -half, half, x => y(x) - 0.4, x => y(x), false);
+  const roofY = (x: number) => x > HALL.x1 ? Math.max(ROAD.ceiling, y(x) + 1.1) : ROAD.ceiling;
+  // The walls and the fill beside the roads. Past the hall they end a little over the road, and the trench shows.
+  const inside = (l: Point[]) => l.filter(p => p[0] >= x0 && p[0] <= x1 + 0.5);
+  const left = inside(a), right = inside(b);
+  body('wall', [...left.map((p): Point => [p[0], p[1] - half - 0.2]), [x1, c], [x0, c]], ROAD.floor, roofY);
+  body('wall', [...right.map((p): Point => [p[0], Math.min(d, p[1] + half + 0.2)]), [x1, d + 0.02], [x0, d + 0.02]], ROAD.floor, roofY);
+  for (const x of left.map(p => p[0]).filter((_, i) => i % 2)) { const za = a[nearestAt(a, x)][1] + half, zb = b[nearestAt(b, x)][1] - half; if (zb - za > 0.2) PARTS.box('pale', x - 0.4, x + 0.4, y(x), roofY(x), za, zb); }
+  // The ground under the climbing road.
+  body('soil', [[ROAD.climb, c], [x1, c], [x1, d], [ROAD.climb, d]], ROAD.floor - 0.1, x => y(x) - 0.4);
+}
+const nearestAt = (l: Point[], x: number) => l.reduce((m, p, i) => Math.abs(p[0] - x) < Math.abs(l[m][0] - x) ? i : m, 0);
+/** Puts trains on the tracks and cars in the tunnel, as plain boxes, to show their size. */
+export function boxes() {
+  const { train, car } = BOXES;
+  // The track, where the train's back end stands, and how many cars.
+  for (const [n, x, count] of [[1, -80, 6], [4, -112, 4], [5, 20, 4], [8, -60, 5], [9, -112, 5], [11, -30, 6]]) cars('blue', fine(from(TRACKS[n - 1]), 4), x - x0, count, train, rail);
+  for (const [i, line] of ROADS.entries()) for (const s of [-1.9, 1.9]) {
+    const lane = line.map((p): Point => [p[0], p[1] + s]);
+    for (let k = 0; k < 13; k++) { const x = x0 + 6 + k * 19 + (i * 7 + (s > 0 ? 9 : 0)) % 17, p = lane[nearestAt(lane, x)]; if (x < x1 - 4 && nearest(lane, p).d < 1) post(['white', 'steel', 'red', 'blue'][(k + i) % 4] as 'white', p[0], p[1], Math.atan2(4, 50), car.long, car.wide, roadY(p[0]) + 0.25, roadY(p[0]) + car.high); }
+  }
+}

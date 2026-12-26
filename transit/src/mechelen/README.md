@@ -1,0 +1,21 @@
+# Mechelen: the station as planned for 2030
+
+A place in Transit hub. `../mechelen.ts` bundles it to `transit/dist/mechelen.js`, and `../main.ts` loads that when the place is chosen.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=mechelen>.
+
+| Module | Holds |
+|---|---|
+| `map.ts` | The place on the map. `../../bake/mechelen.py` writes it; do not edit it by hand |
+| `dims.ts` | Every level, the rooms under the ground, the slanted road, the bus stops, the stairs, the roof's wave (pure, tested) |
+| `people.ts` | Who stands in the place (pure, tested) |
+| `scene/world.ts` | Scene, camera, sun |
+| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/ground.ts` | Soil, streets, squares, bus station, car park, houses, plain trees |
+| `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent, and trains and cars as plain boxes |
+| `scene/roof.ts` | The wave roof, its arches and its clear walls |
+| `scene/light.ts` | All of the light, and the people's cards |
+| `time.ts` | The hour and the frame loop |
+| `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
+
+`python3 -I transit/bake/mechelen.py` needs the raw files in `eastvan/bake/raw/mechelen/`, which are not in git.
+Test: `tests/mechelen.test.mjs`.
