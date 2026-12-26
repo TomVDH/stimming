@@ -3,8 +3,9 @@
 title: 'Brussels-Midi: a third place in Transit hub, planning'
 status: draft
 type: feature
+priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T11:46:56Z
+updated_at: 2026-12-26T11:47:58Z
 parent: stimming-1j4f
 ---
 
@@ -198,7 +199,7 @@ Each stage ends with Tom's look.
 
 One at a time, in this order.
 
-- [ ] Which block? Recommended: A, the north end
+- [x] Which block? A: Tom, 2026-12-26: "Yes, the north end"
 - [ ] Which home view? Recommended: from over avenue Fonsny
 - [ ] A normal year, or today with the tunnel works? Recommended: a normal year, with trams 51, 81 and 82 at street level
 - [ ] The metro levels: now, later or never? Recommended: later, as a stage of its own
