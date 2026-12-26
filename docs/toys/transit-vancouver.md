@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Vancouver: Commercial–Broadway (`transit/src/broadway/`)
 
-A place in Transit hub ([transit.md](transit.md)), next to the first one, Belgium. Settings, Place, or `?place=vancouver`.
+A place in Transit hub ([transit.md](transit.md)), next to the first one, Classic. Settings, Place, or `?place=vancouver`.
 Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 
 ## Idea
@@ -36,7 +36,7 @@ Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add 
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Place (Belgium, Vancouver), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Settings | Place (Classic, Vancouver), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Traffic sim, Slow TV |
 <!-- /gen:bar -->
 

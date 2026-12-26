@@ -1,6 +1,6 @@
 # Transit hub source
 
-TypeScript. `tools/build.mjs` makes three bundles in `../dist/`: `main.js` picks the place, `hub.js` is Belgium and `broadway.js` is Vancouver. `index.html` loads `main.js`, and that loads one place only.
+TypeScript. `tools/build.mjs` makes three bundles in `../dist/`: `main.js` picks the place, `hub.js` is Classic, the Belgian one, and `broadway.js` is Vancouver. `index.html` loads `main.js`, and that loads one place only.
 Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>.
 
 ## Modules
@@ -9,7 +9,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 |---|---|
 | `main.ts`, `place.ts` | The start: which place opens, and the Place setting (`place.ts` is tested) |
 | `broadway/`, `broadway.ts` | The Vancouver place, with its own [README](broadway/README.md) |
-| `hub.ts` | Belgium: boot, through `shared/diorama/boot.ts`. All modules below are Belgium's |
+| `hub.ts` | Classic: boot, through `shared/diorama/boot.ts`. All modules below are its own |
 | `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |

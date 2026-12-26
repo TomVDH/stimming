@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { addressOf, placeOf } from '../transit/src/place.ts';
 
-test('the address wins over the saved place, and Belgium is the first one', () => {
+test('the address wins over the saved place, and Classic is the first one', () => {
   assert.equal(placeOf('', null), 'belgium');
   assert.equal(placeOf('?dev', 'vancouver'), 'vancouver');
   assert.equal(placeOf('?place=belgium', 'vancouver'), 'belgium');

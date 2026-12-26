@@ -1,4 +1,4 @@
-// Belgium, the hub: boot. The bar loads first, so stored Dev values apply.
+// Classic, the hub: boot. The bar loads first, so stored Dev values apply.
 import './ui/bar.ts';
 import { boot } from '../../shared/diorama/boot.js';
 import { FILM } from './film.ts';

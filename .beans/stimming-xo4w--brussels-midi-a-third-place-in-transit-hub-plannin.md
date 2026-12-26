@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T21:38:14Z
+updated_at: 2026-12-26T21:41:36Z
 parent: stimming-1j4f
 ---
 
@@ -122,7 +122,7 @@ Second choice: from the tower down the tracks, as in the 2026 photo. It shows th
 - Below: metro 2 and 6 and trams 4 and 10, one direction on each level.
 - Buses on avenue Fonsny, at the mouth of the covered street and round the tip of the bus station.
 - Cars, taxis, cyclists, and a large crowd with suitcases between trains, trams and buses.
-- On Sundays the market fills the square. A setting or a later stage, only on Tom's word.
+- With the market switch on, the Sunday market fills the square (last stage).
 
 ## Already there
 
@@ -210,7 +210,7 @@ One at a time, in this order.
 - [x] Which trains? Tom, 2026-12-26: "The real mix". Belgian trains with one and two floors, the modern local train, the white German high-speed train, and the high-speed trains to London and Paris. The trains that exist run first; the new ones join when they are ready. No names or logos
 - [x] The tower: full height, or cut low? Tom, 2026-12-26: "Full height". It sinks when it is in the way
 - [x] The Sunday market? Tom, 2026-12-26: "Yes, as a last stage". A switch in Settings, off at first
-- [ ] The names in the Place setting: "Classic" for today's Belgian place (id `belgium` stays), and "Brussels-Midi" for this one?
+- [x] The names in the Place setting? Tom, 2026-12-26: "Classic, Brussels". Today's Belgian place is "Classic" (id `belgium` stays); this one becomes "Brussels" when there is something to see
 - [ ] Yes to the data list?
 
 ## Planning checklist (no build item)
