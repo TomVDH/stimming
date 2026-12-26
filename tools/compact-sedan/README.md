@@ -2,6 +2,7 @@
 
 The source of the green compact sedan of the shared vehicles (`shared/vehicles/`, kind `compact`). Bean: `stimming-9qdv`.
 No toy loads this model yet. The toys still draw the older mesh in `shared/vehicles/compact.ts`.
+`shared/vehicles/car.ts` holds the code for this model's coats, lamps, cabin and rear plate. No step here writes the three levels as `compactBody()` modules yet.
 
 ## Files
 

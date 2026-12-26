@@ -5,7 +5,7 @@ import {
   AdditiveBlending, BufferGeometry, RingGeometry,
   Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, SphereGeometry, TorusGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
   CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
-  Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking,
+  Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking, RepeatWrapping, SRGBColorSpace, TextureLoader,
 } from 'three';
 import type { Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -13,7 +13,11 @@ import { makeSkin } from './carbody.js';
 import { compactBody } from './compact.js';
 import { compactWheel } from './compactwheel.js';
 import { prismShade, tailShade } from './compacttail.js';
-import { LENS, METAL as METALS } from './meshwork.js';
+import { FACE } from './compactface.js';
+import { LEATHER } from './compacthide.js';
+import { plateSheet } from './compactplate.js';
+import type { PlateKind } from './compactplate.js';
+import { LENS, METAL as METALS, WHEEL } from './meshwork.js';
 import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR } from './sizes.js';
@@ -389,6 +393,8 @@ function kit(rig = false) {
     },
     build(group: Group, keep: Keep) {
       for (const [mat, list] of lists) {
+        // One part that moves on its own carries a number, tone. The other parts of its coat get a zero.
+        if (list.some(g => g.attributes.tone)) for (const g of list) if (!g.attributes.tone) g.setAttribute('tone', new Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
         group.add(new Mesh(keep(mergeGeometries(list)), mat));
         list.forEach(g => g.dispose());
       }
@@ -561,59 +567,78 @@ function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: num
 // The close-up car's lamps. Each line adds light to one of its materials. on: the lamps' power. brake: the tail lamps' light.
 // xyz is the place on the body. The headlamp's bulb stands at BULB. The parking light shines behind the amber cover.
 const BULB = [1.93, 0.64, 0.595] as const, REAR = [-2.12, 0.855, 0.66] as const, FRONT_TURN = [2.07, 0.4, 0.5] as const, REAR_TURN = [-2.12, 0.748, 0.69] as const;
+// The inner stop lamp, the reversing lamp and the third brake light.
+const REAR_IN = [-2.185, 0.848, 0.455] as const, REAR_BACK = [-2.195, 0.75, 0.44] as const, REAR_TOP = [-1.722, 1.051, 0] as const;
+// The red lamps: lit is their strength now, and reach is how far this place is from the bulb.
+const STOP_FIELD = 'float side = abs( vSpot.z ), outer = smoothstep( 0.57, 0.62, side ), stop = smoothstep( 0.3, 1.0, vGlow ), lit = max( 0.24 * on, stop );\nvec2 bulbAt = mix( vec2( 0.848, 0.455 ), vec2( 0.855, 0.66 ), outer );\nfloat reach = length( vec2( vSpot.y - bulbAt.x, ( side - bulbAt.y ) * 0.6 ) );\n';
 const CLOSE_LAMPS = {
   mirror: 'float near = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.83, 0.64, 0.595 ) );\ntotalEmissiveRadiance += vec3( 1.0, 0.88, 0.7 ) * on * ( 1.5 * exp( - near * near / 0.0022 ) + 0.2 * exp( - near * near / 0.02 ) + 0.05 );',
-  // The tail lamps burn a deep red, a little brighter at the bulbs. The inner lamps are dimmer. The white half stays dark. Beside a lit lamp the eye sees less light from outside.
-  back: 'float red = step( diffuseColor.g * 2.0, diffuseColor.r ), bowl = diffuseColor.r * 0.6;\ntotalEmissiveRadiance += red * vec3( 0.34, 0.0028, 0.0012 ) * pow( bowl, 2.2 ) * brake * on * mix( 0.45, 1.0, smoothstep( 0.57, 0.62, abs( vSpot.z ) ) );\ndiffuseColor.rgb *= 1.0 - 0.9 * min( 1.0, on );',
-  white: 'diffuseColor.rgb *= 1.0 - 0.88 * min( 1.0, on );\ntotalEmissiveRadiance += vec3( 0.012, 0.0006, 0.0004 ) * brake * on;\nfloat bulb = length( vec2( vSpot.y - 0.748, ( abs( vSpot.z ) - 0.69 ) * 0.6 ) );\ntotalEmissiveRadiance += vec3( 0.95, 0.22, 0.005 ) * turn * smoothstep( 0.585, 0.6, abs( vSpot.z ) ) * ( 0.35 + 1.5 * exp( - bulb * bulb / 0.0011 ) );',
+  // The tail lamps burn a deep red. Each has a bulb in a bowl, and the ribs break its light.
+  // The inner lamps are dimmer as tail lights. The stop lamps burn with the headlamps off.
+  // Beside a lit lamp the eye sees less light from outside.
+  back: STOP_FIELD + 'float red = step( diffuseColor.g * 2.0, diffuseColor.r ), rib = min( 1.3, pow( diffuseColor.r * 0.6, 2.2 ) ), share = mix( mix( 0.5, 1.0, stop ), 1.0, outer );\ntotalEmissiveRadiance += red * lit * share * ( vec3( 1.0, 0.012, 0.004 ) * rib * ( 0.26 + 0.8 * exp( - reach * reach / 0.0034 ) ) + vec3( 1.0, 0.2, 0.04 ) * 1.6 * exp( - reach * reach / 0.00022 ) );\ndiffuseColor.rgb *= 1.0 - 0.9 * min( 1.0, max( on, stop ) );',
+  // The pale strip keeps its own brightness beside a lit lamp, and takes a little red from it.
+  // Its outer half is the indicator. Its inner half is the reversing lamp.
+  white: STOP_FIELD + 'totalEmissiveRadiance += vec3( 0.05, 0.0015, 0.0008 ) * lit * smoothstep( 0.735, 0.79, vSpot.y );\nfloat bulb = length( vec2( vSpot.y - 0.748, ( side - 0.69 ) * 0.6 ) );\ntotalEmissiveRadiance += vec3( 0.95, 0.22, 0.005 ) * turn * smoothstep( 0.585, 0.6, side ) * ( 0.35 + 1.5 * exp( - bulb * bulb / 0.0011 ) );\nfloat backUp = length( vec2( vSpot.y - 0.75, ( side - 0.44 ) * 0.6 ) );\ntotalEmissiveRadiance += vec3( 1.0, 0.93, 0.8 ) * carBack * ( 1.0 - smoothstep( 0.57, 0.585, side ) ) * ( 0.1 + 1.3 * exp( - backUp * backUp / 0.0012 ) );',
   // Old plastic scatters the light, so each cover glows as a whole.
-  cover: 'float front = step( 0.0, vSpot.x ), red = step( vColor.g * 2.0, vColor.r );\nfloat away = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.93, 0.64, 0.595 ) );\ntotalEmissiveRadiance += on * ( front * step( 0.55, vSpot.y ) * step( vSpot.y, 1.0 ) * vec3( 1.0, 0.86, 0.66 ) * ( 0.05 + 0.2 * exp( - away * away / 0.012 ) ) + ( 1.0 - front ) * red * vec3( 0.02, 0.0002, 0.0001 ) * brake );\ndiffuseColor.rgb *= 1.0 - 0.85 * min( 1.0, on ) * ( 1.0 - front );',
+  cover: STOP_FIELD + 'float front = step( 0.0, vSpot.x ), red = step( vColor.g * 2.0, vColor.r );\nfloat away = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.93, 0.64, 0.595 ) );\ntotalEmissiveRadiance += on * front * step( 0.55, vSpot.y ) * step( vSpot.y, 1.0 ) * vec3( 1.0, 0.86, 0.66 ) * ( 0.05 + 0.2 * exp( - away * away / 0.012 ) );\ntotalEmissiveRadiance += ( 1.0 - front ) * red * lit * vec3( 1.0, 0.01, 0.004 ) * ( 0.03 + 0.09 * exp( - reach * reach / 0.005 ) );\nfloat backUp = length( vec2( vSpot.y - 0.75, ( side - 0.44 ) * 0.6 ) );\ntotalEmissiveRadiance += step( vSpot.x, - 1.9 ) * step( 0.7, vSpot.y ) * step( vSpot.y, 0.8 ) * ( 1.0 - red ) * ( 1.0 - outer ) * carBack * vec3( 1.0, 0.93, 0.8 ) * ( 0.02 + 0.16 * exp( - backUp * backUp / 0.002 ) );\ndiffuseColor.rgb *= 1.0 - 0.85 * min( 1.0, max( on, stop ) ) * ( 1.0 - front ) * red;',
   amber: 'if ( vSpot.x > 0.0 && vSpot.y > 0.57 && vSpot.y < 0.72 && vColor.r > 0.8 ) { float park = length( vec3( vSpot.xy, abs( vSpot.z ) ) - vec3( 1.79, 0.645, 0.745 ) ); totalEmissiveRadiance += vec3( 1.0, 0.34, 0.03 ) * on * ( 0.12 + 0.9 * exp( - park * park / 0.0016 ) ); }\nif ( vSpot.x > 0.0 && vSpot.y < 0.5 ) totalEmissiveRadiance += vec3( 0.35, 0.07, 0.002 ) * turn;',
   // The indicators: the amber lamps in the bumper, and the outer half of the pale strip at the rear.
-  signal: 'if ( vSpot.x > 1.9 && vSpot.y > 0.36 && vSpot.y < 0.44 && vColor.r > 0.5 && vColor.g < 0.4 ) { float mid = length( vec2( vSpot.y - 0.4, ( abs( vSpot.z ) - 0.5 ) * 0.5 ) ); totalEmissiveRadiance += vec3( 0.95, 0.2, 0.004 ) * turn * ( 0.3 + 0.8 * exp( - mid * mid / 0.0012 ) ); }',
+  signal: 'if ( vSpot.x > 1.9 && vSpot.y > 0.36 && vSpot.y < 0.44 && vColor.r > 0.5 && vColor.g < 0.4 ) { float mid = length( vec2( vSpot.y - 0.4, ( abs( vSpot.z ) - 0.5 ) * 0.5 ) ); totalEmissiveRadiance += vec3( 0.95, 0.2, 0.004 ) * turn * ( 0.3 + 0.8 * exp( - mid * mid / 0.0012 ) ); }\n'
+    // The third brake light, under the rear window. It burns only while the car brakes.
+    + 'if ( vSpot.x < - 1.6 && vSpot.y > 1.0 && abs( vSpot.z ) < 0.12 && vColor.r > 10.0 * vColor.g ) totalEmissiveRadiance += vec3( 1.7, 0.03, 0.012 ) * smoothstep( 0.45, 0.9, vGlow ) * ( 0.55 + 0.45 * exp( - vSpot.z * vSpot.z / 0.004 ) );',
 };
 /** Lights one material of the close-up car. moves: the copies have a glow of their own. */
-function shine(m: MeshStandardMaterial, part: keyof typeof CLOSE_LAMPS, power: { value: number }, turns: { value: Vector2 }, moves: boolean) {
+function shine(m: MeshStandardMaterial, part: keyof typeof CLOSE_LAMPS, power: { value: number }, turns: { value: Vector2 }, back: { value: number }, moves: boolean) {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
-    Object.assign(s.uniforms, { carLamps: power, carTurn: turns });
+    Object.assign(s.uniforms, { carLamps: power, carTurn: turns, carBack: back });
     s.vertexShader = `${moves ? 'attribute float glow;\n' : ''}varying float vGlow;\nvarying vec3 vSpot;\n${s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpot = position;\nvGlow = ${moves ? 'glow' : '0.3'};`)}`;
-    s.fragmentShader = 'uniform float carLamps;\nuniform vec2 carTurn;\nvarying float vGlow;\nvarying vec3 vSpot;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform float carLamps;\nuniform float carBack;\nuniform vec2 carTurn;\nvarying float vGlow;\nvarying vec3 vSpot;\n' + s.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float on = min( carLamps, 1.3 ), brake = 0.4 + 2.2 * vGlow, turn = vSpot.z > 0.0 ? carTurn.y : carTurn.x;\n${CLOSE_LAMPS[part]} }`);
   };
   m.customProgramCacheKey = () => `${key}|shine ${part} ${moves}`;
 }
-/** A soft halo at each lamp: old covers and damp air spread the light. Eight quads that face the eye. */
-function halos(power: { value: number }, turns: { value: Vector2 }, moves: boolean): { geometry: BufferGeometry; material: MeshBasicMaterial } {
-  const at: number[] = [], look: number[] = [], tone: number[] = [], corner: number[] = [];
-  for (const z of [1, -1]) for (const [[x, y, w], way, c] of [[BULB, 1, [1, 0.8, 0.55]], [REAR, -1, [1, 0.05, 0.03]], [FRONT_TURN, 1, [1, 0.42, 0.04]], [REAR_TURN, -1, [1, 0.42, 0.04]]] as const) {
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { at.push(x + 0.03 * way, y, w * z); look.push(way, 0, 0); tone.push(...c); corner.push(a, b); }
+/** A soft halo at each lamp: old covers and damp air spread the light. Quads that face the eye. */
+function halos(power: { value: number }, turns: { value: Vector2 }, back: { value: number }, moves: boolean): { geometry: BufferGeometry; material: MeshBasicMaterial } {
+  const at: number[] = [], look: number[] = [], tone: number[] = [], corner: number[] = [], kind: number[] = [], span: number[] = [];
+  // kind: 0 headlamp, 1 tail and stop lamp, 2 stop lamp alone, 3 indicator, 4 reversing lamp. The last number is the halo's radius.
+  const all = [[BULB, 1, [1, 0.8, 0.55], 0, 0.85], [REAR, -1, [1, 0.05, 0.03], 1, 0.34], [REAR_IN, -1, [1, 0.05, 0.03], 2, 0.3], [REAR_TOP, -1, [1, 0.05, 0.03], 2, 0.16], [FRONT_TURN, 1, [1, 0.42, 0.04], 3, 0.45], [REAR_TURN, -1, [1, 0.42, 0.04], 3, 0.38], [REAR_BACK, -1, [1, 0.93, 0.8], 4, 0.2]] as const;
+  for (const z of [1, -1]) for (const [[x, y, w], way, c, k, r] of all) {
+    // A lamp on the centre line has one halo.
+    if (w === 0 && z < 0) continue;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { at.push(x + 0.03 * way, y, w * z); look.push(way, 0, 0); tone.push(...c); corner.push(a, b); kind.push(k); span.push(r); }
   }
   const geometry = new BufferGeometry();
-  for (const [name, list, n] of [['position', at, 3], ['normal', look, 3], ['color', tone, 3], ['uv', corner, 2]] as const) geometry.setAttribute(name, new Float32BufferAttribute(list, n));
+  for (const [name, list, n] of [['position', at, 3], ['normal', look, 3], ['color', tone, 3], ['uv', corner, 2], ['kind', kind, 1], ['span', span, 1]] as const) geometry.setAttribute(name, new Float32BufferAttribute(list, n));
   const material = new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
   material.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { carLamps: power, carTurn: turns });
-    s.vertexShader = `${moves ? 'attribute float glow;\n' : ''}uniform float carLamps;\nuniform vec2 carTurn;\nvarying vec2 vHalo;\nvarying float vPower;\n${s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    Object.assign(s.uniforms, { carLamps: power, carTurn: turns, carBack: back });
+    s.vertexShader = `${moves ? 'attribute float glow;\n' : ''}attribute float kind;\nattribute float span;\nuniform float carLamps;\nuniform float carBack;\nuniform vec2 carTurn;\nvarying vec2 vHalo;\nvarying float vPower;\nvarying float vTight;\n${s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       mat3 bodyTurn = mat3( modelViewMatrix );
       #ifdef USE_INSTANCING
       bodyTurn = bodyTurn * mat3( instanceMatrix );
       #endif
       vec3 lampWay = normalize( bodyTurn * normal ), toEye = normalize( - mvPosition.xyz );
-      float facing = max( 0.0, dot( lampWay, toEye ) ), front = step( 0.0, normal.x );
-      vPower = min( carLamps, 1.3 ) * mix( ( 0.35 + 1.6 * ${moves ? 'glow' : '0.3'} ) * smoothstep( 0.0, 0.6, facing ), 0.12 * smoothstep( 0.0, 0.5, facing ) + pow( facing, 6.0 ), front );
-      // The amber halos follow the indicators alone.
-      float amber = step( position.y, normal.x > 0.0 ? 0.5 : 0.8 );
-      vPower = mix( vPower, ( position.z > 0.0 ? carTurn.y : carTurn.x ) * 0.8 * smoothstep( 0.0, 0.7, facing ), amber );
+      float facing = max( 0.0, dot( lampWay, toEye ) ), see = smoothstep( 0.0, 0.6, facing );
+      float on = min( carLamps, 1.3 ), stop = smoothstep( 0.3, 1.0, ${moves ? 'glow' : '0.3'} );
+      // The stop lamps burn with the headlamps off. The amber halos follow the indicators alone.
+      vPower = kind < 0.5 ? on * ( 0.12 * smoothstep( 0.0, 0.5, facing ) + pow( facing, 6.0 ) )
+        : kind < 1.5 ? max( 0.24 * on, stop ) * 1.3 * see
+        : kind < 2.5 ? stop * see
+        : kind < 3.5 ? ( position.z > 0.0 ? carTurn.y : carTurn.x ) * 0.8 * smoothstep( 0.0, 0.7, facing )
+        : carBack * 0.45 * see;
+      // The red and white halos at the rear are small and tight.
+      vTight = kind > 0.5 && ( kind < 2.5 || kind > 3.5 ) ? 1.0 : 0.0;
       vHalo = uv;
       mvPosition.xyz += toEye * 0.16;
-      mvPosition.xy += uv * mix( mix( 0.55, 0.85, front ), 0.45, amber );
+      mvPosition.xy += uv * span;
       gl_Position = projectionMatrix * mvPosition;`)}`;
-    s.fragmentShader = 'varying vec2 vHalo;\nvarying float vPower;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = 'varying vec2 vHalo;\nvarying float vPower;\nvarying float vTight;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       float far = length( vHalo ), edge = 1.0 - smoothstep( 0.55, 1.0, far );
       diffuseColor.a = 1.0;
-      diffuseColor.rgb *= vPower * edge * ( 0.4 * exp( - far * far / 0.012 ) + 0.2 * exp( - far * far / 0.08 ) + 0.09 * exp( - far * 2.2 ) );`);
+      diffuseColor.rgb *= vPower * edge * mix( 0.4 * exp( - far * far / 0.012 ) + 0.2 * exp( - far * far / 0.08 ) + 0.09 * exp( - far * 2.2 ), 0.34 * exp( - far * far / 0.05 ) + 0.07 * exp( - far * far / 0.3 ), vTight );`);
   };
   material.customProgramCacheKey = () => `car-halo-${moves}`;
   return { geometry, material };
@@ -677,8 +702,8 @@ function finished(m: MeshPhysicalMaterial, finish: Finish) {
 // The ribs of a lamp: small round bars, up and across. Ribs under a pixel become roughness. Units are millimetres.
 const RIBS = /* glsl */`
 {
-  vec2 pitch = vec2( 3.2, 5.2 ), place = vRib / pitch, wide = fwidth( place );
-  vec2 lean = ( fract( place ) - 0.5 ) * vec2( 0.3, 0.36 ) * ( 1.0 - smoothstep( 0.25, 0.7, wide ) );
+  vec2 pitch = vec2( 2.8, 4.2 ), place = vRib / pitch, wide = fwidth( place );
+  vec2 lean = ( fract( place ) - 0.5 ) * vec2( 0.15, 0.2 ) * ( 1.0 - smoothstep( 0.25, 0.7, wide ) );
   vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition );
   vec2 rx = dFdx( vRib ), ry = dFdy( vRib );
   float turn = sign( rx.x * ry.y - rx.y * ry.x );
@@ -696,6 +721,44 @@ function ribbed(m: MeshStandardMaterial) {
     s.fragmentShader = 'varying vec2 vRib;\n' + s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${RIBS}`);
   };
   m.customProgramCacheKey = () => `${key}|ribs`;
+}
+// Tail lamp plastic passes light. A long path through it leaves a deeper colour.
+const DEPTH = (shell: boolean) => /* glsl */`
+if ( vLensAt < - 1.5 ) {
+  float path = 1.0 / max( dot( normal, normalize( vViewPosition ) ), 0.28 ) - 1.0, red = step( diffuseColor.g * 2.0, diffuseColor.r );
+  diffuseColor.rgb *= pow( mix( vec3( 0.93 ), vec3( 0.96, 0.5, 0.52 ), red ), vec3( path * ${shell ? '1.0' : '0.7'} ) );
+  ${shell ? 'diffuseColor.a = 1.0 - pow( 1.0 - diffuseColor.a, 1.0 + 1.4 * path );' : ''}
+}
+`;
+// Light scatters in the cover: a wide soft glow in its own colour lies round each highlight.
+// Light from behind comes out through a thin edge.
+const THROUGH = /* glsl */`
+#if NUM_DIR_LIGHTS > 0
+if ( vLensAt < - 1.5 ) {
+  vec3 pass = vec3( 0.0 );
+  for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+    vec3 to = directionalLights[ i ].direction;
+    float nl = dot( geometryNormal, to ), half_ = saturate( dot( geometryNormal, normalize( to + geometryViewDir ) ) );
+    pass += directionalLights[ i ].color * ( 0.5 * ( saturate( ( nl + 0.5 ) / 1.5 ) - saturate( nl ) ) + 1.1 * pow( half_, 5.0 ) * saturate( nl * 4.0 + 0.6 ) );
+    pass += directionalLights[ i ].color * 2.0 * pow( saturate( dot( geometryViewDir, - normalize( to + geometryNormal * 0.4 ) ) ), 4.0 );
+  }
+  float glow = dot( pass, vec3( 0.33 ) );
+  reflectedLight.directDiffuse += pass * material.diffuseColor * material.diffuseColor * 2.2 * RECIPROCAL_PI;
+  diffuseColor.a = min( 1.0, diffuseColor.a + 0.5 * glow );
+}
+#endif
+`;
+/** Lets a tail lamp's plastic pass light. shell: the part is the outer cover. */
+function passes(m: MeshStandardMaterial, shell: boolean) {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    own.call(m, s, r);
+    s.vertexShader = 'varying float vLensAt;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vLensAt = position.x;\n#include <begin_vertex>');
+    s.fragmentShader = 'varying float vLensAt;\n' + s.fragmentShader
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${DEPTH(shell)}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${shell ? THROUGH : ''}`);
+  };
+  m.customProgramCacheKey = () => `${key}|passes${shell}`;
 }
 // The rubber: rings on the wall, cut blocks at the shoulder, and four grooves round the tread. x is the way round, 0 to 1. y is millimetres from the middle of the tread.
 const TREAD = /* glsl */`
@@ -780,6 +843,10 @@ export interface CarOptions {
   lamps?: { value: number } | null;
   /** The indicators of a close-up car with lamps: how bright the left ones and the right ones are now, 0 to 1. blink() makes them. */
   signals?: { value: Vector2 } | null;
+  /** The reversing lamps of a close-up car with lamps: 0 is off, 1 is on. */
+  reverse?: { value: number } | null;
+  /** The rear plate of the close-up compact sedan: short (the default) or long. */
+  plate?: PlateKind;
 }
 export type Signal = 'off' | 'left' | 'right' | 'both';
 /** Sets the indicators at t seconds: 85 blinks a minute. A bulb warms up and cools down, so the light swells and fades. steady: no blinks, for people who want less motion. */
@@ -794,8 +861,10 @@ export interface Car {
   /** The wheelbase and the track, for the springs. */
   wb: number; track: number;
 }
+// The colours of the compact sedan's cabin, by their feel.
+const HIDE = new Set([0xb8af92, 0xa0977b]), CLOTH = new Set([0xb3ae99, 0x918b79, 0x9f9170, 0x858071, 0x2b2a2a, 0x4b4338, 0x5a564e, 0xa39d90, 0x857c6c]);
 /** Builds one car. */
-export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null, signals = null }: CarOptions = {}): Car {
+export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null, signals = null, reverse = null, plate: sign = 'short' }: CarOptions = {}): Car {
   const own = KINDS[kind];
   if (!own) throw new RangeError(`makeCar: no kind "${kind}"; the kinds are ${Object.keys(KINDS).join(', ')}`);
   const k: Kind = round ? { ...own, ...own.curve } : own;
@@ -806,8 +875,8 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   // Wet paint: a clear coat over a part-metal base.
   // The wedge is bare steel.
   const flat = k.style === 'flat', body = keep(new MeshPhysicalMaterial(flat ? { color: 0xb4b7b9, roughness: 0.36, metalness: 0.5 } : { color: colour, roughness: 0.4, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06 }));
-  const glass = keep(new MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.04, metalness: 0.85 }));
-  const trim = keep(new MeshStandardMaterial({ color: 0x141619, roughness: 0.55 }));
+  const glass = keep(new MeshStandardMaterial({ name: 'glass', color: 0x0b0f12, roughness: 0.04, metalness: 0.85 }));
+  const trim = keep(new MeshStandardMaterial({ name: 'trim', color: 0x141619, roughness: 0.55 }));
   const tyre = keep(new MeshStandardMaterial({ color: 0x111213, roughness: 0.88 }));
   const chrome = keep(new MeshStandardMaterial({ color: 0x969a9f, roughness: 0.2, metalness: 0.85 }));
   const tail = keep(new MeshStandardMaterial({ color: 0x5a0d0a, roughness: 0.15, metalness: 0.2 }));
@@ -832,7 +901,26 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     // The headlamp cover is old plastic: a pale haze, thicker at the top, blurs what it mirrors.
     const haze = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 }));
     const beam = keep(new MeshStandardMaterial({ color: 0xeef1f3, roughness: 0.09, metalness: 1 }));
-    more.push(metal, lens, haze, prism, beam);
+    // The rims wear satin silver paint, not chrome. The brake and the nuts are dull.
+    const rim = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.55 })), dull = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.15 }));
+    // The back of the amber lamp: orange plastic with fine ribs.
+    const ember = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
+    // The cabin: leather with a low sheen, and matte plastic and cloth.
+    const hide = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.56 })), cloth = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
+    // One sheet holds the faces of the dials, the radio, the heater and the clock. They glow a little, so they read in the shade.
+    const sheet = FACE ? keep(new TextureLoader().load(FACE)) : null;
+    if (sheet) { sheet.colorSpace = SRGBColorSpace; sheet.anisotropy = 8; }
+    const face = keep(new MeshStandardMaterial({ name: 'face', map: sheet, emissiveMap: sheet, emissive: 0xffffff, emissiveIntensity: sheet ? 0.3 : 0, roughness: 0.42 }));
+    // The lining of the roof and the pillars faces down, away from the sky. It glows a little, as daylight from the windows would light it.
+    const lining = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, emissive: 0xb3ae99, emissiveIntensity: 0.26 }));
+    // The seats: leather with its own grain and creases. One picture tilts the surface. The other shades and dulls the valleys.
+    const [bump, wear] = LEATHER ? [LEATHER.bump, LEATHER.wear].map(at => { const t = keep(new TextureLoader().load(at)); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; return t; }) : [null, null];
+    const skin = keep(new MeshStandardMaterial({ name: 'seat', vertexColors: true, roughness: bump ? 1 : 0.56, normalMap: bump, normalScale: new Vector2(0.6, 0.6), roughnessMap: wear, aoMap: wear }));
+    // The rear plate shows its own picture.
+    const drawn = plateSheet(sign), words = drawn ? keep(new CanvasTexture(drawn)) : null;
+    if (words) { words.colorSpace = SRGBColorSpace; words.anisotropy = 8; }
+    const tag = keep(new MeshStandardMaterial({ name: 'plate', map: words, color: words ? 0xffffff : 0xb9b8ae, roughness: 0.42 }));
+    more.push(metal, lens, haze, prism, beam, rim, dull, ember, hide, cloth, face, lining, skin, tag);
     /** Gives each corner of a part one colour. */
     const tint = (g: BufferGeometry, c: number, alpha: number | null = null) => {
       const { r, g: green, b } = new Color(c), n = g.attributes.position.count, k = alpha === null ? 3 : 4, a = new Float32Array(k * n);
@@ -840,33 +928,65 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
       g.setAttribute('color', new Float32BufferAttribute(a, k));
     };
     const own = (c: CloseCoat, g: BufferGeometry): Material => {
+      if (c === 0xb3ae98) { tint(g, 0xb3ae99); return lining; }
+      if (typeof c === 'number' && (HIDE.has(c) || CLOTH.has(c))) { tint(g, c); return HIDE.has(c) ? hide : cloth; }
       if (typeof c === 'number') return coat(c, g);
       if (c === 'prism') {
         tint(g, 0xf7f3e8);
         const p = g.attributes.uv, a = g.attributes.color;
-        for (let i = 0; i < p.count; i++) { const k = 1.3 * prismShade(p.getX(i), p.getY(i)); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
+        for (let i = 0; i < p.count; i++) { const k = 1.5 * (g.attributes.tone?.getX(i) ?? prismShade(p.getX(i), p.getY(i))); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
         return prism;
       }
+      if (c === 'glow') {
+        tint(g, 0xff6a02);
+        const w = g.attributes.tone, a = g.attributes.color;
+        if (w) for (let i = 0; i < w.count; i++) a.setXYZ(i, Math.max(0.82, 1.25 * w.getX(i)), a.getY(i) * w.getX(i) * 1.3, a.getZ(i) * w.getX(i));
+        return ember;
+      }
       // Old plastic: these covers blur what they mirror.
+      if (c === 'face') return face;
+      if (c === 'plateS' || c === 'plateL') return tag;
+      if (c === 'hide') {
+        // Each corner brings its shade: dark in a seam and where the back meets the cushion.
+        tint(g, 0xb8af92);
+        const w = g.attributes.tone, a = g.attributes.color;
+        if (w) for (let i = 0; i < w.count; i++) { const k = w.getX(i); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
+        return skin;
+      }
       if (c === 'ruby' || c === 'frost' || c === 'smoke') { tint(g, LENS[c][0], LENS[c][1]); return haze; }
       if (c === 'tail') {
         // The bulbs' bowls show through the ribs as brighter places. The back throws light back, so it is brighter than paint.
-        tint(g, 0xec3038);
+        tint(g, 0xf01226);
         const p = g.attributes.uv, a = g.attributes.color;
-        for (let i = 0; i < p.count; i++) { const k = 2 * tailShade(p.getX(i), p.getY(i)); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
+        for (let i = 0; i < p.count; i++) { const k = 2.6 * (g.attributes.tone?.getX(i) ?? tailShade(p.getX(i), p.getY(i))); a.setXYZ(i, a.getX(i) * k, a.getY(i) * k, a.getZ(i) * k); }
         return tail;
       }
       if (c === 'clear') {
         tint(g, LENS.clear[0], 0);
         const p = g.attributes.position, a = g.attributes.color;
-        for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), up = Math.min(1, Math.max(0, (y - 0.585) / 0.1)); a.setW(i, LENS.clear[1] + 0.17 * up * up + 0.05 * Math.sin(31 * x + 47 * y) * Math.sin(83 * y - 19 * x)); }
+        for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), up = Math.min(1, Math.max(0, (y - 0.585) / 0.1)); a.setW(i, LENS.clear[1] - 0.24 * Math.min(1, Math.max(0, (Math.abs(p.getZ(i)) - 0.685) / 0.03)) + 0.17 * up * up + 0.05 * Math.sin(31 * x + 47 * y) * Math.sin(83 * y - 19 * x)); }
         return haze;
       }
       if (c in LENS) { const [hex, alpha] = LENS[c as keyof typeof LENS]; tint(g, hex, alpha); return lens; }
+      if (c in WHEEL) {
+        const [hex, dusty] = WHEEL[c as keyof typeof WHEEL];
+        tint(g, hex);
+        const p = g.attributes.position, a = g.attributes.color;
+        // Brown brake dust lies in the barrel and in the corners. It is thickest far behind the face.
+        if (dusty) for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), y = p.getY(i), deep = Math.min(1, Math.max(0, (0.075 - p.getZ(i)) / 0.05)), spots = 0.5 + 0.5 * Math.sin(211 * x + 97 * y) * Math.sin(173 * y - 131 * x), d = dusty * (0.07 * spots + deep * (0.4 + 0.35 * spots));
+          a.setXYZ(i, a.getX(i) * (1 - 0.62 * d), a.getY(i) * (1 - 0.75 * d), a.getZ(i) * (1 - 0.86 * d));
+        }
+        return c === 'rim' || c === 'cap' ? rim : dull;
+      }
       if (c in METALS) { tint(g, METALS[c as keyof typeof METALS]); return metal; }
       return { paint: body, dark: trim, glass, chrome, beam, tail, plate, tyre }[c as 'paint'];
     };
-    for (const [c, g] of compactBody()) { K.put(own(c, g), g, K.at(0, 0, 0)); g.dispose(); }
+    for (const [c, g] of compactBody()) {
+      // The car carries one of its two rear plates.
+      if (c !== (sign === 'long' ? 'plateS' : 'plateL')) K.put(own(c, g), g, K.at(0, 0, 0));
+      g.dispose();
+    }
     const wheel = compactWheel(k.r), steer = (r() - 0.5) * 0.3;
     for (const x of [k.wb / 2, -k.wb / 2]) for (const z of [1, -1]) {
       const W = new Matrix4().compose(new Vector3(x, k.r, z * k.track! / 2), new Quaternion().setFromEuler(new Euler(0, x > 0 ? steer : 0, 0)), new Vector3(1, 1, 1));
@@ -1102,14 +1222,15 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     group.add(pad);
     if (!flat) finished(body, finish);
     if (k.close && !far && lamps) {
-      const turns = signals ?? { value: new Vector2() };
-      shine(more[4], 'mirror', lamps, turns, rig);
-      if (bits) shine(bits as MeshStandardMaterial, 'signal', lamps, turns, rig);
-      shine(tail, 'back', lamps, turns, rig);
-      shine(more[3], 'white', lamps, turns, rig);
-      shine(more[2], 'cover', lamps, turns, rig);
-      shine(more[1], 'amber', lamps, turns, rig);
-      const { geometry, material } = halos(lamps, turns, rig), halo = new Mesh(keep(geometry), keep(material));
+      const turns = signals ?? { value: new Vector2() }, back = reverse ?? { value: 0 };
+      shine(more[4], 'mirror', lamps, turns, back, rig);
+      if (bits) shine(bits as MeshStandardMaterial, 'signal', lamps, turns, back, rig);
+      shine(tail, 'back', lamps, turns, back, rig);
+      shine(more[3], 'white', lamps, turns, back, rig);
+      shine(more[2], 'cover', lamps, turns, back, rig);
+      shine(more[1], 'amber', lamps, turns, back, rig);
+      shine(more[7], 'amber', lamps, turns, back, rig);
+      const { geometry, material } = halos(lamps, turns, back, rig), halo = new Mesh(keep(geometry), keep(material));
       if (rig) {
         for (const name of ['hub', 'axle']) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * geometry.attributes.position.count), 3));
         const face2 = material.onBeforeCompile;
@@ -1121,7 +1242,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
       halo.renderOrder = 3;
       group.add(halo);
     }
-    if (k.close && !far) { ribbed(tail); ribbed(more[3]); treaded(tyre); clear(glass, 0.3, 0x14201d, 2.2); clear(more[1], 1, 0xffffff); clear(more[2], 1, 0xffffff); }
+    if (k.close && !far) { ribbed(tail); ribbed(more[3]); ribbed(more[7]); treaded(tyre); glass.roughness = 0.1; clear(glass, 0.3, 0x14201d, 2.2); clear(more[1], 1, 0xffffff); clear(more[2], 1, 0xffffff); passes(tail, false); passes(more[3], false); passes(more[2], true); }
     return { group, length: k.L, width: k.W, height: k.H, body, wb: k.wb, track: k.track ?? k.W - 0.32 };
   }
 }

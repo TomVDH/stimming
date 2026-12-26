@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-26T22:45:49Z
+updated_at: 2026-12-26T23:08:44Z
 parent: stimming-9y5h
 ---
 
@@ -246,4 +246,4 @@ Tom: "clean up the curve" (the chrome corner at the lower rear of the small side
 Tom: "Let's commit all here."
 
 - [x] tools/compact-sedan/ holds the current Blender file and builders (commit 976466bac), with a new views step.
-- [ ] The module code (car.ts, meshwork.ts, sizes.ts, the compact*.ts files) is not in shared/vehicles/. The working copy is behind main in sizes.ts and car.ts, and the toys would need the mesh data too. It is the first step of stimming-dn97.
+- [x] The module code is in shared/vehicles/ (2026-12-26, 16:10; stimming-dn97). Before that: The working copy is behind main in sizes.ts and car.ts, and the toys would need the mesh data too. It is the first step of stimming-dn97.

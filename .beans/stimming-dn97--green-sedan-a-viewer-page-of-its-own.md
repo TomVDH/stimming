@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-26T22:02:13Z
-updated_at: 2026-12-26T22:15:19Z
+updated_at: 2026-12-26T23:08:44Z
 ---
 
 Tom, 2026-12-26, asked what the car's separate thing is, a viewer page of its own or the diorama: "both -- we will". Earlier the same day: "we should pull this out to its separate thing since the car model is in a good state".
@@ -41,3 +41,15 @@ How the way back stays open (Claude's reading, for Tom to confirm):
 - [ ] A check that runs the module's own type check and tests against the track's export, so a break shows at once.
 - [ ] The three levels go into shared/vehicles/ when Tom calls the model done. The module's triangle budget decides which level traffic uses.
 - [ ] Level clean-up comes first: arch lips, sunroof frame, lid seam corner, fuel door line (see stimming-9qdv).
+
+## 2026-12-26, 16:10: the module code is in shared/vehicles
+
+Tom: "Yes, merge it in" (to: bring the car's module code into shared/vehicles).
+
+- [x] car.ts and meshwork.ts from the working copy. Their base was the last commit of both files, so no line of another session changed. sizes.ts needed no change.
+- [x] New: compactface.ts and compacthide.ts (empty pictures), compactplate.ts (the rear plate on a canvas). tools/build.mjs builds them.
+- [x] Toys still draw the older body. With it the near car has one more mesh (cabin cloth): 17 draw calls on the bench card, 241,774 triangles as before.
+- [x] Seen on the Vehicles bench card and in Transit hub with ?rare: no shader error. New on the older body: tighter red halos, and a small halo of the third brake light with no lamp under it.
+- [x] Tests: 47 of 47 in the vehicle and bench files. The fake canvas of two tests takes the plate's calls. One count goes from 6 to 7.
+- [ ] A build step that writes the three levels as compactBody() modules (now a script outside the repository). With it the toys can draw the Blender model.
+- [ ] makeVehicles().cars() does not pass plate or reverse yet.

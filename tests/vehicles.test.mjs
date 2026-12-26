@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 
-// The contact patch paints a canvas; here it paints nothing.
-globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
+// The contact patch and the number plate paint a canvas; here they paint nothing.
+const INK = new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 0 }) : () => {} });
+globalThis.document ??= { createElement: () => ({ getContext: () => INK }) };
 const { Box3, Color, Matrix4 } = await import('three');
 const { makeVehicles, VEHICLES } = await import('../shared/vehicles/index.ts');
 const { BUS, CAR, COACH, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');

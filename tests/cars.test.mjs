@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-// The contact patch paints a canvas; here it paints nothing.
-globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
+// The contact patch and the number plate paint a canvas; here they paint nothing.
+const INK = new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 0 }) : () => {} });
+globalThis.document ??= { createElement: () => ({ getContext: () => INK }) };
 const { CARS, FINISHES, makeCabin, makeCar } = await import('../shared/vehicles/car.ts');
 const { CAR } = await import('../shared/vehicles/sizes.ts');
 
@@ -189,8 +190,8 @@ test('a clown drives the clown truck, and its steel takes no paint', () => {
   assert.deepEqual(Object.keys(CARS).filter(k => CARS[k].steel), ['clown']);
   for (const far of [false, true]) for (const kind of Object.keys(CARS)) {
     const { group, body } = makeCar(x => x, { kind, far, rig: true, paint: 0xff0000 }), heads = group.children.filter(o => o.geometry.attributes.color);
-    // The compact sedan's lamps and grille have colours of their own. Near, so do its metals, its glass covers, its old plastic and its ribbed lamps.
-    assert.equal(heads.length, kind === 'clown' ? 1 : kind === 'compact' ? (far ? 1 : 6) : 0, `${kind}, far ${far}`);
+    // The compact sedan's lamps and grille have colours of their own. Near, so do its metals, its glass covers, its old plastic, its ribbed lamps and its cabin cloth.
+    assert.equal(heads.length, kind === 'clown' ? 1 : kind === 'compact' ? (far ? 1 : 7) : 0, `${kind}, far ${far}`);
     assert.equal(body.color.getHex() === 0xff0000, kind !== 'clown', kind);
     if (kind !== 'clown') continue;
     heads[0].geometry.computeBoundingBox();
