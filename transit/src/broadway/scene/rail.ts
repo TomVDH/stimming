@@ -1,8 +1,9 @@
-// The tracks: the guideway with its columns, the two tracks and the freight line in the trench, and the freight train as plain boxes.
-import { beside, columns, full, ground, lowerRail, nearest, trench, WAGON, WAY, within } from '../dims.ts';
+// The tracks: the guideway with its columns, and the two tracks and the freight line in the trench.
+import { beside, columns, full, ground, lowerRail, nearest, trench, WAY, within } from '../dims.ts';
+import { rail } from '../freight.ts';
 import { STATION, TRACKS } from '../map.ts';
 import type { Point } from '../map.ts';
-import { band, cars, fine, post } from './shapes.ts';
+import { band, fine, post } from './shapes.ts';
 import type { Height } from './shapes.ts';
 
 // Half the way between the two rails.
@@ -38,9 +39,5 @@ export function tracks() {
   for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) track(fine(full(line), 10), 1.7, low, lowerRail);
   // The flat strip between the rails drives the trains.
   for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) band('steel', fine(full(line), 10), -0.18, 0.18, x => lowerRail(x) - 0.17, x => lowerRail(x) - 0.05, false);
-  track(fine(full(TRACKS.freight), 10), 1.9, low, x => lowerRail(x) - 0.3);
-}
-/** Puts a freight train on its line as plain boxes, to show its size. */
-export function freight() {
-  cars(TRACKS.freight, 30, 8, WAGON, x => lowerRail(x) - 0.3, 'sign');
+  track(fine(full(TRACKS.freight), 10), 1.9, low, rail);
 }

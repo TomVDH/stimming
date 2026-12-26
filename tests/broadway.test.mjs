@@ -8,7 +8,8 @@ import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadw
 import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
-import { COACH, TRAINS } from '../shared/vehicles/sizes.ts';
+import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
+import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
 import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -123,6 +124,31 @@ test('a train is off the block before it goes away, and the cars keep their dist
       assert.ok(Math.abs(d - 17.02) < 0.25, `${track.id}: ${d} m between two cars at ${s}`);
     }
   }
+});
+
+test('a freight train is longer than the line, never stops, clears the hall, and comes back both ways', () => {
+  const { train, step } = makeFreight(), ways = new Set(), seen = new Set(), dt = 0.25;
+  let runs = 0, gap = 0, was = train.s;
+  assert.ok(train.wait <= 0 && train.s > 0, 'the place opens with a train');
+  for (let t = 0; t < 7200; t += dt) {
+    step(dt);
+    if (train.wait > 0) { gap += dt; was = -1; continue; }
+    if (train.s < was || was < 0) { runs++; assert.ok(!runs || gap > 60, `${gap} s between two trains`); gap = 0; ways.add(train.dir); } else assert.ok(Math.abs(train.s - was - SPEED * dt) < 1e-6, 'it stopped');
+    was = train.s;
+    assert.ok(train.long > FREIGHT.long, `${train.long} m`);
+    assert.equal(train.cars[0].body, 'dieselLoco');
+    const here = train.cars.filter(c => onRails(train, c)), count = {};
+    for (const c of here) { seen.add(c.body); count[c.body] = (count[c.body] ?? 0) + 1; }
+    for (const [body, n] of Object.entries(count)) assert.ok(n <= most(body), `${n} of ${body}`);
+    for (let i = 1; i < here.length; i++) assert.ok(here[i].mid - here[i - 1].mid >= (here[i].long + here[i - 1].long) / 2, 'two cars touch');
+  }
+  assert.ok(runs > 14 && runs < 40, `${runs} trains in two hours`);
+  assert.equal(ways.size, 2);
+  assert.deepEqual([...seen].sort(), ['dieselLoco', 'hopper', 'tankCar', 'wellCar']);
+  // Two containers high, and still under the hall and both bridges.
+  for (const [x] of walk(TRACKS.freight)) assert.ok(freightRail(x) + stack(1) + BOX.high < -8, `${x}`);
+  const { dx, dy, dz } = freightPlace({ s: 200, dir: -1, wait: 0 }, { mid: 20, long: 17 });
+  assert.ok(dx < 0 && Math.abs(Math.hypot(dx, dy, dz) - 1) < 1e-9);
 });
 
 test('each lane lies on its street and runs on without a jump', () => {

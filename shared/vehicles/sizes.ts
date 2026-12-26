@@ -2,12 +2,12 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'metroCab' | 'metroMid' | 'shunter' | 'coach' | 'coachFront' | 'coachRear' | 'rapidFront' | 'rapidRear' | 'trolleyPoles';
+export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'metroCab' | 'metroMid' | 'shunter' | 'coach' | 'coachFront' | 'coachRear' | 'rapidFront' | 'rapidRear' | 'trolleyPoles' | 'dieselLoco' | 'wellCar' | 'container' | 'hopper' | 'tankCar';
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
 export type BusKind = 'bus' | 'bendy' | 'trolley' | 'trolleyBendy' | 'rapid';
 /** The colours of a tram, a bus or a subway train. flemish is white, black and yellow; brussels is silver, gold and copper. */
 export type Livery = 'flemish' | 'brussels';
-export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'shunter';
+export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'shunter' | 'freight';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
 export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
@@ -107,15 +107,22 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
     label: 'Driverless metro, four cars', gap: 0.42, floor: 0.8, wire: 0,
     cars: [{ body: 'metroCab', long: 16.6, doors: [3.3, -0.8, -4.9] }, { body: 'metroMid', long: 16.6, doors: METRO_DOORS }, { body: 'metroMid', long: 16.6, doors: METRO_DOORS, back: true }, { body: 'metroCab', long: 16.6, doors: [3.3, -0.8, -4.9], back: true }],
   },
+  // One car of each kind. A toy makes its own long train of them. The well car carries BOX, one or two high.
+  freight: {
+    label: 'Freight train', gap: 0.5, floor: 1.68, wire: 0, driver: [7.6, 2.4],
+    cars: [{ body: 'dieselLoco', long: 21.8, doors: [] }, { body: 'wellCar', long: 16.6, doors: [] }, { body: 'hopper', long: 17.7, doors: [] }, { body: 'tankCar', long: 17.3, doors: [], back: true }],
+  },
   shunter: { label: 'Shunter', gap: 0.5, floor: 1.42, wire: 0, driver: [-1.6, 1.08], cars: [{ body: 'shunter', long: 9, doors: [] }] },
 };
+/** A container: its length, width and height, and the well car's floor over the rails. */
+export const BOX = { long: 12.19, wide: 2.44, high: 2.75, floor: 0.4 };
 /** The length of a train, from bumper to bumper. */
 const trainLong = ({ cars, gap }: TrainSize) => cars.reduce((sum, c) => sum + c.long + gap, -gap);
 
 /** One vehicle: its name, its family, its length, and its bodies from front to rear.
  * at is a body's x 0, behind the front bumper. A car has no list: makeCar() makes it whole.
- * poles is the place of the trolley poles, which reach past the rear. */
-export interface VehicleInfo { label: string; family: 'car' | 'bike' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[]; poles?: number }
+ * poles is the place of the trolley poles, which reach past the rear. loads are bodies that a car carries, up metres over the rails. */
+export interface VehicleInfo { label: string; family: 'car' | 'bike' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[]; poles?: number; loads?: { body: BodyId; at: number; up: number }[] }
 export type VehicleId = CarKind | 'bike' | BusKind | TrainKind;
 const bendy = (label: string, front: BodyId, rear: BodyId, poles?: number): VehicleInfo => ({ label, family: 'bus', long: COACH.bendy.long, bodies: [{ body: front, at: (COACH.first + COACH.bendy.second) / 2 }, { body: rear, at: (COACH.bendy.joint + COACH.bendy.last) / 2 }], poles });
 const car = (label: string, k: CarKind): VehicleInfo => ({ label, family: 'car', long: LONG[k], bodies: [] });
@@ -129,7 +136,8 @@ function train(k: TrainKind): VehicleInfo {
   });
   // A ring stands in the middle of each of the tram's joints.
   if (k === 'tram') size.cars.slice(0, -1).reduce((end, c) => { bodies.push({ body: 'tramFold', at: end + c.long + size.gap / 2 }); return end + c.long + size.gap; }, 0);
-  return { label: size.label, family: 'train', long: trainLong(size), bodies };
+  const well = bodies.find(b => b.body === 'wellCar'), loads = well && [0, 1].map(k => ({ body: 'container' as const, at: well.at, up: BOX.floor + k * BOX.high }));
+  return { label: size.label, family: 'train', long: trainLong(size), bodies, loads };
 }
 /** All the vehicles. */
 export const VEHICLES: Record<VehicleId, VehicleInfo> = {
@@ -139,5 +147,5 @@ export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
   trolley: { label: 'Trolleybus', family: 'bus', long: LONG.trolley, bodies: [{ body: 'coach', at: (COACH.first + COACH.solo.second) / 2 }], poles: COACH.solo.pole },
   trolleyBendy: bendy('Bendy trolleybus', 'coachFront', 'coachRear', COACH.bendy.pole), rapid: bendy('Fast bendy bus', 'rapidFront', 'rapidRear'),
-  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), metro: train('metro'), shunter: train('shunter'),
+  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), metro: train('metro'), shunter: train('shunter'), freight: train('freight'),
 };

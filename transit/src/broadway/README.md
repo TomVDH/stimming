@@ -8,6 +8,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `map.ts` | The place on the map. `../bake/map.py` writes it; do not edit it by hand |
 | `dims.ts` | The street's height, the trench, every level, and where a column may stand (pure, tested) |
 | `trains.ts` | The timetable of the four tracks (pure, tested) |
+| `freight.ts` | The freight train: its make-up, when it comes, and where each wagon stands (pure, tested) |
 | `lanes.ts` | The lanes from the map's lane tags, the ways through the corner, the bus routes, and where two ways share or join a lane (pure, tested) |
 | `traffic.ts` | The cars and the buses: the lights, the mix, who drives where, the stops (pure, tested) |
 | `wires.ts` | The trolley wires: the posts, the cross wires, the line over each route, and where the poles reach it (pure, tested) |
@@ -17,12 +18,13 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
-| `scene/shapes.ts` | Shapes at an angle: bands along a line, outlines, bars, glass walls, round roofs, freight wagons |
+| `scene/shapes.ts` | Shapes at an angle: bands along a line, outlines, bars, glass walls, round roofs |
 | `scene/land.ts` | Soil, trench, streets, bridges |
 | `scene/garden.ts` | The plants, with the shared trees |
 | `scene/buildings.ts` | The buildings: a look for each, shop fronts, windows, roofs |
-| `scene/rail.ts` | The guideway, the tracks in the trench, and a freight train as plain boxes |
+| `scene/rail.ts` | The guideway and the tracks in the trench |
 | `scene/trains.ts` | The metro trains, where the timetable has them |
+| `scene/freight.ts` | The freight train and its containers, where the timetable has them |
 | `scene/corner.ts` | Round kerbs, red bus lanes, lane marks, crossings, and the lights |
 | `scene/cars.ts` | The cars, where the traffic has them |
 | `scene/buses.ts` | The buses, and the poles of the trolleybuses |

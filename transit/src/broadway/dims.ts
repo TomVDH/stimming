@@ -44,7 +44,6 @@ export const HALL = { x0: -47.5, x1: -32.8, north: -67.5, y: 0.4, roof: 5.2 };
 export const DOWN = flight(HALL.x1, HALL.y, lower(-4), 1, LOWER.mid, 2.4);
 /** How wide and how high over the rail a train is. */
 export const CAR = { wide: 2.65, high: 3.28 };
-export const WAGON = { long: 17.6, wide: 2.9, high: 4.4, gap: 1 };
 
 const sum = (l: readonly Point[]) => l.reduce<number[]>((s, p, i) => [...s, i ? s[i - 1] + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0], []);
 /** A line that gives the point and the way at each distance from its start. */

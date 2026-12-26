@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees. The freight train, the weather, the dusk and the mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, and a freight train runs through the trench. The weather, the dusk and the mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -95,7 +95,10 @@ A train runs in at 11 m/s on the guideway or 14 m/s in the trench, brakes at 1 m
 The doors open on the side of the platform. The upper track to the north-west lies between two platforms, so both sides open.
 The place opens with a train at each station and one on the curve over the trench.
 The metro follows photographs of the newer trains here. It has no operator name, number or logo.
-The freight train still stands as plain boxes.
+
+A freight train comes now and then, and nobody calls it (Tom, 2026-12-25: "No, it just comes"). It goes 24 km/h, does not stop, and is longer than the trench, so it takes about two minutes. Then the line is empty for two to four minutes. The place opens with one on its way in.
+Two diesel locomotives pull 24 to 38 wagons, in blocks of one kind: well cars with containers, most of them two high, grain hoppers and tank cars. The make-up, the paint and the direction change each time.
+The speed, the times and the mix are guesses. The models follow photographs and the usual sizes here, with no operator name, number or logo.
 
 ## Streets
 
@@ -137,7 +140,6 @@ The two station houses are open at their ends now, and each has a hole in its up
 Each part has a surface of the shared Block surfaces, in a colour read from photographs: slabs of 1.2 m on the pavements, tiles of 0.8 m on the platforms, worn asphalt, concrete, brick, wood under the lower roofs, painted steel, and brown track beds.
 A yellow strip runs along each platform's edge.
 The buildings keep their true place and height. Each has one plain look: brick beside the station, a pale office and a grey bank at the corner, a cream market. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
-The freight train is still plain boxes.
 
 ## Green
 
