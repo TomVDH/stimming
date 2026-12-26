@@ -79,7 +79,7 @@ try {
     pipe.needsUpdate = true;
   };
   const { head } = alley, num = (k, d) => (query.has(k) ? +query.get(k) : d);
-  const pov = { bearing: num('bearing', head.bearing), pitch: head.pitch, lens: head.lens, side: 0, lift: 0 };
+  const pov = { bearing: num('bearing', head.bearing), pitch: num('pitch', head.pitch), lens: num('lens', head.lens), side: 0, lift: 0 };
   const light = { haze: num('haze', 0.006), hazeKm: 0.9, air: num('air', 0.045), fill: num('fill', 2.2), exposure: num('ev', -0.9), contrast: num('con', 1.16), sat: num('sat', 1.1), temp: num('temp', -52), tint: num('tint', 8) }, drag = { turn: 0, tilt: 0 };
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;

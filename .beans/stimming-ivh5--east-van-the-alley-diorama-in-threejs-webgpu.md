@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T22:05:54Z
+updated_at: 2026-12-26T22:26:08Z
 parent: stimming-fyt4
 ---
 
@@ -75,3 +75,13 @@ Tom: "proeed -- keep petals for now". Then: "can you step thru an alley on googl
 - The alley drops 17% at first, so their roofs stay under the skyline, the cranes and the mountains.
 - One green plank door wears black cover paint, as on the real lane.
 - Lots draw from their own chance (`random.Random(5)`), and `R` then steps 829,231 draws, so trees and grass keep their places. A new draw from `R` before the plants moves them all.
+
+## High quality models, 2026-12-26
+
+Tom: "A lot of the buildings feel simplistic -- we need high quality models for garages and geometry in the alley -- we'll have to iterate on that."
+- `eastvan/blender/kit.py` makes real parts: lapped boards, three-tab shingles with moss and repairs, a sagging ridge, rafter tails, gutter and downpipe, plank doors cut to the slope, a six-pane window, a vent, a lamp, a meter. `stage.py` renders one garage alone from six views.
+- One garage is about 10,000 triangles. The cut keeps what the eye can see, so the whole scene stays at 339,000.
+- Boards need a dark line under each lap: the eye looks down on the walls and never sees the undersides.
+- [x] The first garage on the right, as the standard
+- [ ] Tom judges it
+- [ ] The other near garages, each with its own look; then fences and bins; then the house roofs and backs

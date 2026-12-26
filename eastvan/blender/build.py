@@ -3,8 +3,11 @@
 #   Blender -b --factory-startup -P build.py -- scene.json pole.json out.blend out.png [width samples true|composed]
 # The far view can be true to the map, or composed: a nearer downtown, mountains further left.
 # World: x east, y north, z up, metres. The alley's own frame: X right, Y down the alley.
-import bpy, inspect, json, math, random, sys
+import bpy, inspect, json, math, os, random, sys
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit
 
 SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
 WIDTH, SAMPLES = (int(REST[0]) if REST else 1600), (int(REST[1]) if len(REST) > 1 else 96)
@@ -420,6 +423,12 @@ M.update({
     'shingle': boards('Shingles', (0.075, 0.07, 0.07), 0.14, rough=0.95), 'shingle brown': boards('Brown shingles', (0.11, 0.07, 0.05), 0.14, rough=0.95),
     'cedar': planks('Cedar planks', (0.27, 0.16, 0.09)), 'grey cedar': planks('Old cedar planks', (0.24, 0.215, 0.185)),
     'plank green': boards('Green plank door', (0.045, 0.12, 0.085), 0.14, upright=True, wear=0.55), 'cover paint': plain('Cover paint', (0.012, 0.014, 0.018), 0.8, vary=0.2), 'shake grey': shakes('Grey shakes', (0.21, 0.205, 0.195)),
+    # The full-detail garages: paint, bare wood, roof tabs, iron.
+    **{f'old white {i}': plain(f'Old white paint {i}', c, 0.85, vary=v, scale=2.2, bump=0.18) for i, (c, v) in enumerate((((0.50, 0.49, 0.45), 0.10), ((0.46, 0.45, 0.41), 0.16), ((0.53, 0.52, 0.48), 0.08), ((0.40, 0.39, 0.355), 0.20)))},
+    **{f'old green {i}': plain(f'Old green paint {i}', c, 0.8, vary=v, scale=3.0, bump=0.18) for i, (c, v) in enumerate((((0.040, 0.105, 0.075), 0.12), ((0.052, 0.120, 0.088), 0.18), ((0.032, 0.085, 0.062), 0.10)))},
+    **{f'tab {i}': plain(f'Roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.078, 0.077, 0.078), (0.095, 0.093, 0.092), (0.112, 0.109, 0.106), (0.135, 0.130, 0.124), (0.104, 0.095, 0.085)))},
+    'lap dirt': plain('Dirt under the laps', (0.125, 0.115, 0.100), 0.95, vary=0.2), 'shingle new': plain('New roof tabs', (0.052, 0.052, 0.056), 0.95, vary=0.08, scale=9, bump=0.9, shine=0.12), 'felt': plain('Roof felt', (0.012, 0.012, 0.013), 0.95, vary=0.05), 'moss': plain('Moss', (0.062, 0.074, 0.024), 1.0, vary=0.22, scale=14, bump=1.0, shine=0.05),
+    'raw wood': planks('Grey bare wood', (0.235, 0.205, 0.170)), 'raw wood dark': planks('Damp bare wood', (0.135, 0.112, 0.090)), 'iron': plain('Rusty iron', (0.050, 0.034, 0.026), 0.8, 0.3, vary=0.25, scale=20), 'brass': plain('Brass', (0.42, 0.28, 0.08), 0.4, 0.9), 'old concrete': plain('Old concrete', (0.255, 0.245, 0.225), 0.95, vary=0.2, scale=2.4, bump=0.8),
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
     'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
@@ -860,6 +869,26 @@ def garage(s, y, wide, wall, roof='shingle', top='gable', doors=1, kind='panel',
         stuff.box((face - s * 0.16, y, z + 2.42), (0.16, 0.13, 0.1), 'lamp')
 
 
+def fine_garage(s, y, wide, seed, deep=5.5, h=2.56, pitch=27, new=None):
+    """A garage in full detail, from kit.py. Its floor is level, so the footing shows where the alley falls."""
+    z = lane_z(y) + 0.05
+    a = Lot(stuff, s, s * (LANE / 2 + 0.55 + deep / 2), y, z)
+    low = [z - yard(s * (LANE / 2 + 1.2), y + e * wide / 2) for e in (-1, 1)]
+    ground = lambda u: lane_z(y + u) + 0.10 - z
+    kit.plank_garage(a, random.Random(seed), wide, deep, h, pitch,
+                     paint=[('old white 0', 7), ('old white 1', 3), ('old white 2', 4), ('old white 3', 0.35)], wood=[('raw wood', 3), ('raw wood dark', 1), ('old white 3', 1.5)],
+                     door=[('old green 0', 4), ('old green 1', 2), ('old green 2', 2)], tones=[f'tab {i}' for i in range(5)], new=new, low=low, ground=ground)
+    # The apron lies on the slope, in three broken slabs.
+    v0, v1, half = deep / 2 - 0.05, deep / 2 + 0.62, wide / 2 - 0.25
+    for i in range(3):
+        u0, u1 = -half + 2 * half * i / 3 + 0.008, -half + 2 * half * (i + 1) / 3 - 0.008
+        d = (0.0, 0.018, -0.008)[i]
+        top = [(u1, v0, ground(u1) + d), (u0, v0, ground(u0) + d), (u0, v1, ground(u0) - 0.005 + d), (u1, v1, ground(u1) - 0.005 + d)]
+        kit.sheet(a, [top[1], top[2], top[3], top[0]], 'old concrete')
+        for p, q in ((3, 0), (1, 2), (2, 3)):
+            kit.sheet(a, [top[q], top[p], (*top[p][:2], top[p][2] - 0.2), (*top[q][:2], top[q][2] - 0.2)], 'old concrete')
+
+
 def any_garage(s, y, room, near):
     """One garage from the rules, from y on. Gives its width."""
     twin = room > 5.6 and R.random() < 0.55
@@ -903,7 +932,7 @@ def bin_(x, y, mat, turn):
 
 
 # These garages stand where the eye looks first. Each row: from y, then garage().
-PLACED = {(1, 3): [(0.35, dict(wide=3.7, wall='worn white', kind='painted', pitch=27, glass=True)), (5.1, dict(wide=4.3, wall='worn blue', roof='shingle grey', top='hip', pitch=22))],
+PLACED = {(1, 3): [(0.35, dict(wide=3.7, fine=3, new=(0.7, 1.55, 0.3, 1.5))), (5.1, dict(wide=4.3, wall='worn blue', roof='shingle grey', top='hip', pitch=22))],
           (1, 4): [(0.3, dict(wide=5.9, wall='shake grey', doors=2, pitch=22))],
           (-1, 2): [(0.3, dict(wide=5.8, wall='worn cream', top='flat'))]}
 # The lots draw from their own chance, so a change here moves nothing else.
@@ -926,7 +955,10 @@ for s in (-1, 1):
                 ends = [y]
                 if (s, lot) in PLACED:
                     for at, look in PLACED[s, lot]:
-                        garage(s, y + at + look['wide'] / 2, **look)
+                        if 'fine' in look:
+                            fine_garage(s, y + at + look['wide'] / 2, look['wide'], look['fine'], new=look['new'])
+                        else:
+                            garage(s, y + at + look['wide'] / 2, **look)
                         ends += [y + at, y + at + look['wide']]
                 elif R.random() < 0.92:
                     at = y + R.uniform(0.2, 0.5)
@@ -939,7 +971,7 @@ for s in (-1, 1):
                         ivy(s * (LANE / 2 + 0.5), y + 0.2, y + 2.0, lane_z, 2.3, 0.06)
                 ends.append(y + 10.06)
                 # A fence fills each gap between the garages.
-                gaps = [(p, q) for p, q in zip(ends[::2], ends[1::2]) if q - p > 0.25]
+                gaps = [(p, q) for p, q in zip(ends[::2], ends[1::2]) if q - p > 0.5]
                 for p, q in gaps:
                     fence(s * (LANE / 2 + 0.6), p, q, R.uniform(1.6, 1.85), R.choice(('cedar', 'grey cedar', 'grey cedar')))
             if mid > 6 and gaps:
