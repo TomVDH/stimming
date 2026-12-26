@@ -6,8 +6,12 @@ import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadwa
 import { standers } from '../transit/src/broadway/people.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { TRAINS } from '../shared/vehicles/sizes.ts';
+import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, WAYS } from '../transit/src/broadway/lanes.ts';
+import { KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
+// How far a point lies past the nearest kerb: less than 0 is on a street.
+const kerb = p => Math.min(...ROADS.map(r => nearest(r.line, p).d - r.wide / 2));
 const walk = function* (line, step = 2) { const p = path(line); for (let s = 0; s <= p.long; s += step) { const q = p.at(s); if (onBlock([q.x, q.z])) yield [q.x, q.z]; } };
 
 test('the trench is as deep and as wide as the city measured it', () => {
@@ -76,6 +80,7 @@ test('everybody stands on a floor of the block', () => {
   for (const p of standers(200)) {
     assert.ok(onBlock([p.x, p.z]));
     const floors = [UPPER, HALL.y, lower(p.x), street(p.x, p.z)];
+    if (Math.abs(p.y - street(p.x, p.z)) < 0.01) assert.ok(kerb([p.x, p.z]) > 0.3, `${p.x}, ${p.z} is on a street`);
     assert.ok(floors.some(y => Math.abs(y - p.y) < 0.01), `${p.x}, ${p.y}, ${p.z}`);
   }
 });
@@ -123,4 +128,65 @@ test('a train is off the block before it goes away, and the cars keep their dist
       assert.ok(Math.abs(d - 17.02) < 0.25, `${track.id}: ${d} m between two cars at ${s}`);
     }
   }
+});
+
+test('each lane lies on its street and runs on without a jump', () => {
+  const p = {}, q = {};
+  for (const id of IDS) {
+    const w = WAYS[id];
+    assert.ok(w.line > 80 && w.clear > w.line + 8 && w.clear < w.long, `${id}: ${w.line}, ${w.clear}, ${w.long}`);
+    pose(id, 0, p); assert.ok(!onBlock([p.x, p.z]), `${id} starts on the block`);
+    pose(id, w.long, p); assert.ok(!onBlock([p.x, p.z]), `${id} ends on the block`);
+    for (let s = 0; s + 0.5 < w.long; s += 0.5) {
+      pose(id, s, p); pose(id, s + 0.5, q);
+      assert.ok(Math.abs(Math.hypot(q.x - p.x, q.z - p.z) - 0.5) < 0.02 && p.dx * q.dx + p.dz * q.dz > 0.99, `${id} jumps at ${s}`);
+      // The rounded kerbs and the wedges at the split widen the map's streets.
+      const wedge = p.x > -2 && p.x < 26 && p.z > -22 && p.z < 24, corner = Math.hypot(p.x - CORNER[0], p.z - CORNER[1]) < 21;
+      if (onBlock([p.x, p.z]) && !wedge && !corner) assert.ok(kerb([p.x, p.z]) < -0.8, `${id} leaves the street at ${p.x}, ${p.z}`);
+    }
+  }
+});
+
+test('the poles of the lights stand off the road and out of the buildings', () => {
+  for (const u of [-1, 1]) for (const v of [-1, 1]) {
+    const p = poleOf(u, v);
+    assert.ok(kerb(p) > 1 && !BUILDINGS.some(b => within(p, b.line)), `${p}`);
+    // The kerb is round: the pole lies inside the bend.
+    assert.ok(Math.hypot(...backOf(u, v).map(d => KERB.bend - d)) < KERB.bend - 0.5);
+  }
+});
+
+test('one group at a time has green', () => {
+  for (let t = 0; t < 200; t += 0.5) assert.ok(LIGHTS.turns.filter(g => lamp(g, t) !== 'red').length <= 1);
+});
+
+test('cars keep right, stop at red, never touch, and use every way', () => {
+  const road = makeTraffic(), used = new Set(), p = {}, dt = 1 / 30, body = a => [0.1, 0.5, 0.9].map(f => { pose(a.path, a.s - a.long * f, p); return [p.x, p.z]; });
+  assert.deepEqual([...new Set(road.all.map(a => a.kind))].sort(), [...KINDS].sort());
+  let on = 0, n = 0;
+  for (let i = 0; i < 9000; i++) {
+    const was = road.all.map(a => ({ s: a.s, out: a.out }));
+    road.step(dt);
+    const live = road.all.filter(a => !a.out);
+    on += live.length; n++;
+    road.all.forEach((a, k) => {
+      if (a.out || was[k].out) return;
+      used.add(a.path);
+      const w = WAYS[a.path];
+      assert.ok(a.s >= was[k].s && a.v < 15, `${a.path} at ${a.v} m/s`);
+      assert.ok(a.a > -6, `${a.path} brakes at ${a.a}`);
+      if (was[k].s <= w.line && a.s > w.line) assert.notEqual(lamp(w.group, road.t), 'red', `${a.path} runs a red light`);
+    });
+    if (i % 10) continue;
+    const all = live.map(body);
+    for (let x = 0; x < all.length; x++) for (let y = 0; y < x; y++) for (const g of all[x]) for (const h of all[y]) assert.ok(Math.hypot(g[0] - h[0], g[1] - h[1]) > 1.9, `${live[x].path} and ${live[y].path} touch`);
+  }
+  assert.equal(used.size, IDS.length);
+  assert.ok(on / n > 30 && on / n <= 44, `${on / n} cars`);
+});
+
+test('ways that share a lane know each other there', () => {
+  assert.ok(Math.abs(ON.eastInner.eastLeft[10] - 10) < 1);
+  assert.ok(Number.isNaN(ON.eastInner.westInner[100]));
+  assert.ok(Number.isNaN(ON.eastInner.eastOuter[60]));
 });

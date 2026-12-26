@@ -160,7 +160,8 @@ Local copies of shared code: none.
 | `src/dims.ts` | 203 | Every size (pure) |
 | `src/saved.ts` | 16 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 274 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/moves.ts` | 13 | How each kind of road vehicle moves, for both places (pure) |
+| `src/traffic.ts` | 269 | Road traffic: lights, followers, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 52 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 140 | The hub's floors, what stands on them, and the flights between them (pure) |
@@ -197,7 +198,7 @@ Local copies of shared code: none.
 | `src/yard.ts` | 95 | Who holds the blades, and the shunter with the IC's third coach (pure) |
 | `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `src/scene/traffic.ts` | 90 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/cars.ts` | 27 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
+| `src/scene/cars.ts` | 30 | The cars and vans of both places: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 169 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 13 | The shared vehicles: one set for the road and the rails |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |

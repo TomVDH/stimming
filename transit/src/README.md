@@ -33,6 +33,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `yard.ts` | Who holds the blades, and the shunter with the IC's third coach (pure, tested) |
 | `scene/switches.ts` | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `lanes.ts` | The lanes, the turning tram tracks, and where they meet (pure, tested) |
+| `moves.ts` | How each kind of road vehicle moves, for both places (pure) |
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
 | `zebras.ts` | The crossings: who walks where, and which lanes and tracks lie on them (pure, tested) |
@@ -40,7 +41,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `crowd.ts` | The hub's stops and gates, for `shared/diorama/crowd.ts` (pure, tested) |
 | `scene/people.ts` | The crowd, the riders and the cyclists on the cards of `shared/diorama/people.ts` |
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
-| `scene/cars.ts` | The cars and vans: the shared cars with paint, lamps and springs |
+| `scene/cars.ts` | The cars and vans of both places: the shared cars with paint, lamps and springs |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |

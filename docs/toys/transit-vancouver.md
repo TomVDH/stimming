@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 3 of 6: trains on both lines, in a grey block. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 4 of 6 has begun: cars on the streets and trains on both lines, in a grey block. Trolleybuses and people come next. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -25,6 +25,7 @@ Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first vie
 Tom, 2026-12-25: "Yes, build it grey".
 Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
 Tom, 2026-12-26: "Good, build the trains".
+Tom, 2026-12-26: "Good, build the streets".
 
 ## Controls
 
@@ -36,7 +37,7 @@ Tom, 2026-12-26: "Good, build the trains".
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Place (Belgium, Vancouver), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
-| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Traffic sim, Slow TV |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -68,7 +69,8 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The driverless metro (`metro`), traced reflections, Dev rows |
+| `shared/vehicles/index.js`, `sizes.js`, `springs.js`, `vehicles-fx.js` | The cars and the driverless metro (`metro`), traced reflections, springs, Dev rows |
+| `shared/trafficsim.js` | Paths, lights, drivers, Dev rows |
 <!-- /gen:shared -->
 
 ## Files
@@ -83,7 +85,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains only, no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains and cars, no lamps and no rain.
 The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
 
 ## Trains
@@ -95,6 +97,14 @@ The place opens with a train at each station and one on the curve over the trenc
 The metro follows photographs of the newer trains here. It has no operator name, number or logo.
 The freight train still stands as plain boxes.
 
+## Streets
+
+Up to 44 cars drive on Broadway and Commercial Drive, at up to 50 km/h. The lanes follow OpenStreetMap's lane tags, bus lanes included: cars keep out of those.
+One corner has lights: Broadway 26 s, its left turns 9 s, the Drive 20 s. The heads hang on arms over the far side, as they do here.
+The map gives the Drive no lane for a left turn, so nobody turns left from it.
+SUVs, sedans and pickups are the most common. The paint and the driving model are Transit hub's.
+The middle lines are yellow, once the block gets its colours.
+
 ## Sound
 
 None.
@@ -105,10 +115,10 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The trains run until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains stand still |
+| Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains and the cars stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms |
+| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms. With the cars, one forced frame takes about 12 ms at 834 by 846 points; not measured in a free run |
 
 ## State and storage
 
@@ -126,12 +136,14 @@ None.
 
 ## Tests and QA
 
-`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop.
+`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop. The cars stay on their streets, stop at red, never touch, and use every way.
 
 ## Known issues
 
 - The guideway's height and the spacing of its columns are guesses from photographs.
 - The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
+- Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
+- The seconds of the lights are guesses. Nobody turns right at red, though the law here allows it.
 - Nobody rides in the trains yet, and the people on the platforms stand still.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The shop beside the new platform is cut back to make room for it.

@@ -14,6 +14,7 @@ import { DAYTIME_FX } from '../../../../shared/daytime-fx.js';
 import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
 import { initPage } from '../../../../shared/stim.js';
 import type { SettingRow } from '../../../../shared/stim.js';
+import { TRAFFIC, TRAFFIC_ROWS } from '../../../../shared/trafficsim.js';
 import { FILM, GRADE } from '../film.ts';
 import { CUT, SKIN } from '../scene/grey.ts';
 import { FIGURES, GI, LIGHTS, LIT, SHADE, V } from '../scene/light.ts';
@@ -54,7 +55,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...fxRows(BLOCKSHADE_FX, SHADE.values, () => { SHADE.tune(); draw(); }),
     ...fxRows(PROBEGI_FX, GI.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') GI.tune(); else GI.relight(); draw(); }),
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),
-    ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }, { only: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint'] }),
+    ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }, { only: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint', 'rate', 'damp', 'high'] }),
     ...fxRows(FOLK_FX, FIGURES.values, () => { FIGURES.tune(); draw(); }),
     ...fxRows(GRADE_FX, GRADE.values, () => { GRADE.tune(); draw(); }),
     ...(filmRows(FILM.film, TOY, draw) as SettingRow[]),
@@ -67,6 +68,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     camera('ly', 'Look at height', [-20, 20, 0.1]),
     camera('lz', 'Look at depth', [-100, 108, 0.5]),
     ...fxRows(CUTAWAY_FX, CUT.values, () => draw()),
+    ...TRAFFIC_ROWS.map(([k, label, min, max, step]) => ({ id: `traffic-${k}`, label, group: 'Traffic sim', type: 'slider' as const, min, max, step, value: TRAFFIC[k], persist: true, onInput: (v: number) => { TRAFFIC[k] = v; } })),
     ...tv.devRows(),
   ],
 } });

@@ -18,8 +18,6 @@ export function placeTrains() {
     MODELS[body as keyof typeof MODELS].set(m, { near: near ? a.door : 0, far: far ? a.door : 0, leads: !back });
   });
   for (const b of Object.values(MODELS)) b.done();
-  V.boxes!.update();
 }
 /** Moves the trains on by dt seconds. */
 export function runTrains(dt: number) { trains.step(dt); placeTrains(); }
-placeTrains();

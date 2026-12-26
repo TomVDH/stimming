@@ -14,7 +14,7 @@ import { camera, fill, scene, WORLD } from './world.ts';
 
 export type { Tone };
 /** The grey of each tone: 0 is black, 255 is white. The real colours come with the materials. */
-const GREYS: Partial<Record<Tone, number>> = { slab: 140, floor: 124, wall: 116, soil: 66, steel: 84, pale: 164, road: 82, bed: 92, glass: 190, leaf: 98, zinc: 150, sign: 84, white: 205, blue: 176, black: 60, rail: 70 };
+const GREYS: Partial<Record<Tone, number>> = { slab: 140, floor: 124, wall: 116, soil: 66, steel: 84, pale: 164, road: 82, bed: 92, glass: 190, leaf: 98, zinc: 150, sign: 84, white: 205, blue: 176, black: 60, rail: 70, paint: 206, yellow: 176 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(`rgb(${Array(3).fill(GREYS[t] ?? 140).join(', ')})`)])) as Record<Tone, Color>;
 
 /** The puddles' mirror. It rests while the place is dry. */

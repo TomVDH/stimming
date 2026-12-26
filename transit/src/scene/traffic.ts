@@ -30,7 +30,7 @@ function axis(of: Part['of'], mid: number, axle: number) {
   line.bend = (fore.dz * aft.dx - fore.dx * aft.dz) / (2 * axle);
 }
 const own = (k: string) => road.all.filter(a => a.kind === k);
-const CARS = ([...SMALL, ...(V.rare ? [V.rare] : [])] as Small[]).map(kind => ({ of: own(kind), ...carsOf(kind, own(kind)) }));
+const CARS = ([...SMALL, ...(V.rare ? [V.rare] : [])] as Small[]).map(kind => ({ of: own(kind), ...carsOf(V, kind, own(kind)) }));
 
 // The bodies of the buses, and where people stand in them: along the body, then across it.
 const moving: Part[] = [], DRIVER = [BUS.front - 1.4, -0.7] as const;

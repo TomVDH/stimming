@@ -1,5 +1,6 @@
 // Who stands in the place, to show its size. No three.js here.
 import { edges, HALL, lower, LOWER, street, UPPER } from './dims.ts';
+import { KERB, square } from './lanes.ts';
 import { STATION } from './map.ts';
 import type { Point } from './map.ts';
 
@@ -14,8 +15,8 @@ export function standers(count: number): Stander[] {
     if (where < 2) { [x, z] = on(where ? STATION.outer : STATION.island, 0.04 + 0.92 * u, 0.15 + 0.7 * v); y = UPPER; } else if (where === 2) {
       x = LOWER.x0 + 3 + u * 84; z = v < 0.5 ? edges(x).north + 1.1 : edges(x).south - 1.1; y = lower(x);
     } else if (where === 3) { x = HALL.x0 + 1.5 + u * 11; z = -30 - v * 34; y = HALL.y; } else {
-      // The south corner, and the pavement along the Drive.
-      x = -44 + u * 14; z = 52 + u * 24 + v * 3; y = street(x, z);
+      // The pavement along the Drive, south of the corner.
+      [x, z] = square(KERB.drive + 0.8 + v * 1.8, KERB.broadway + 5 + u * 32); y = street(x, z);
     }
     return { x, y, z, dx: Math.cos(way), dz: Math.sin(way), size: 0.92 + 0.12 * part(i, 4), build: i % 3, pose: [0, 0, 1, 2, 0][Math.floor(part(i, 5) * 5)], seed: part(i, 6), ph: 0, gait: 0, state: 'wait', seen: 1 };
   });

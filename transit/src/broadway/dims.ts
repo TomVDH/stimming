@@ -56,6 +56,15 @@ export function path(line: readonly Point[]) {
   }
   return { long, at };
 }
+/** The points beside a line, off metres to its right. */
+export function beside(line: readonly Point[], off: number): Point[] {
+  return line.map((p, i) => {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], u: Point = [p[0] - a[0], p[1] - a[1]], v: Point = [b[0] - p[0], b[1] - p[1]];
+    const n = [u, v].filter(q => Math.hypot(...q) > 1e-6).map(q => { const d = Math.hypot(...q); return [-q[1] / d, q[0] / d]; });
+    const x = n.reduce((s, q) => s + q[0], 0) / n.length, z = n.reduce((s, q) => s + q[1], 0) / n.length, k = off / Math.max(0.3, x * x + z * z);
+    return [p[0] + x * k, p[1] + z * k];
+  });
+}
 /** A line that runs straight on at both ends, until it has faded. */
 export function full(line: readonly Point[]): Point[] {
   const on = (a: Point, b: Point): Point[] => {

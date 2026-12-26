@@ -54,7 +54,7 @@ export function soil() {
 }
 
 // The road lies a little over the ground, and a bridge's deck a little under it.
-const ROAD = 0.05;
+export const ROAD = 0.05;
 /** Builds the streets. The big ones run on past the block. */
 export function streets() {
   for (const { kind, wide, line } of ROADS) {

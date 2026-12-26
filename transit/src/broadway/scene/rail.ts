@@ -1,8 +1,8 @@
 // The tracks: the guideway with its columns, the two tracks and the freight line in the trench, and the freight train as plain boxes.
-import { columns, full, ground, lowerRail, nearest, trench, WAGON, WAY, within } from '../dims.ts';
+import { beside, columns, full, ground, lowerRail, nearest, trench, WAGON, WAY, within } from '../dims.ts';
 import { STATION, TRACKS } from '../map.ts';
 import type { Point } from '../map.ts';
-import { band, beside, cars, fine, post } from './shapes.ts';
+import { band, cars, fine, post } from './shapes.ts';
 import type { Height } from './shapes.ts';
 
 // Half the way between the two rails.
