@@ -1,6 +1,6 @@
 # Guide: give a toy weather
 
-Status: draft, 2026-12-24. Tom reviews. Bean `stimming-vqjw`.
+Status: draft, 2026-12-26. Tom reviews. Bean `stimming-vqjw`.
 Start with [README.md](README.md), Every job, every time.
 
 Tom, 2026-12-24: "I am still not confident that we properly got this done, over with and documented for re-use".
@@ -47,9 +47,12 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | Rain, snow | `precipfield.js` | `move(dt, wx.wind(), pfRain(wx.air.air))` |
 | Sea | `waterscape.ts` | `sea.set({ weather: wx.storm })` |
 | Wet ground | `wetground.js` | `wx.wet` for `wdPool()` and `wdSoak()`, `wx.air.air` for `wdRipple()`. The ground wets in 5 s and dries in 12 s; `set({ wet })` places it at once |
+| Pane drops | `wetglass.js`, `glassrain.js` | `wx.air.rain` sets the drops and `wx.air.fog` the mist; `wetGlassMotion().step(dt, speed)` slants the runs with the wind |
 | Fog as a volume | `fogvolume.js` | `wx.wind()` times the step moves `drift` for `fvSea()`; the key light and the sky fill go to `fvLight()` |
 | Flags, smoke, flames | the toy | `wx.wind()` with gusts, `wx.steady()` without |
 | Haze, fog, sun | `sky.js`, `bay-light.ts` | `wx.air.haze`, `fogD`, `fogH`, `sunK` |
+
+See it run: the Sky and weather card on the Shader bench (`shaderbench/?m=skyweather`). Storm drives the sky, the rain and the pane together; each module has a switch. The line to join each module is on its Wiring tab and in `docs/reference/modules.md`.
 
 The time of day is not in this state. `makeSkyWeather({ day, weather })` in `shared/system-skyweather.ts` joins `dayClock()` from `daytime.js` to it, and `env.join()` gives both to each part. Volcano is the first toy on it: `volcano/day.js` has its own colours and sun path. For the real sun, use `sunmoon.js` and `atmosphere.js`.
 

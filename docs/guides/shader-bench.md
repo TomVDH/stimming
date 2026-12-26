@@ -1,6 +1,6 @@
 # Guide: use the shader collection
 
-Status: draft, 2026-12-24. Tom reviews. Bean `stimming-sluc`.
+Status: draft, 2026-12-26. Tom reviews. Bean `stimming-sluc`.
 Start with [README.md](README.md), Every job, every time. The rules are in `docs/standards/shared-fx.md`; this page shows the steps and the code.
 
 Tom, 2026-12-24: "an immensely clean and reusable collection of shaders for the creation of these type of dioramas".
@@ -28,10 +28,23 @@ flowchart LR
 
 ## 1. Find the module
 
-1. Open `shaderbench/`. Pick the card.
-2. **Tune** shows the knobs. **Toys** shows who uses it and with which values.
-3. **Wiring** shows what it takes, what it gives, its files, and the code to copy.
-4. No card for the effect: ask the Shader bench chat (epic `stimming-sluc`). Never write a copy in the toy.
+1. Open `shaderbench/`. Pick the card. The picker groups the cards by family; `?m=<card>` opens one.
+2. No card for the effect: ask the Shader bench chat (epic `stimming-sluc`). Never write a copy in the toy.
+
+### Read a card
+
+| Part | What it shows |
+|---|---|
+| Facts line | The role, the family, the backends, and how many toys use it |
+| Picture | The module on Albedo, the standard scene, or on the card's own scene |
+| **Tune** | The knobs, in groups. A lit name is a knob off its default; a click on the name resets it. A tick marks a toy's value. |
+| Compare | Two sides: Default, Knobs, Effect off, or a toy. Drag the line. |
+| **Toys** | Each toy that loads the module, and the values it passes. A click on a row loads that toy's values. |
+| **Wiring** | A diagram of what the module takes and gives, then its partners, its files and the code to copy |
+
+A card in the Systems family shows a whole system on one scene. Sky and weather (`?m=skyweather`) has the system's root rows and a switch for each module that joins it. Its Wiring tab draws the system: the drivers above, the modules below.
+
+The same facts as text, for every card: `docs/reference/modules.md`.
 
 ## 2. Use one module alone
 
@@ -150,9 +163,10 @@ export const HAZE_FX = {
 
 3. Write the module: `({ THREE, TSL, renderer }, options)` in, `{ set, take(now, dt), step?, draw?, dispose }` out. With `take()`, it joins a system with no adapter.
 4. A signal that does not exist yet: add it to `shared/signals.ts`, with a driver that gives it.
-5. Add the card to `BENCH` in `shaderbench/cards.js`. Its knobs come from the front.
+5. Add the card to `BENCH` in `shaderbench/cards.js`. Its knobs come from the front. Add its module file to `FX` in `tools/stackaudit.mjs`.
 6. Register a `.ts` file in four places: `tools/build.mjs`, `shared/tsconfig.json`, root `tsconfig.json`, `.gitignore`.
 7. `node --test tests/fx-standard.test.mjs` holds the rules.
+8. Write the references again: `node tools/stackaudit.mjs --write`, then `node tools/benchuse.mjs` and `node tools/benchdocs.mjs`.
 
 ## 6. Add a system
 
@@ -170,6 +184,7 @@ export const SKYWEATHER = {
 ```
 
 Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it on their Wiring tab. A card whose file is `system-<id>.js` shows the whole system there: the drivers above, the modules below.
+Such a card joins a module when its switch goes on, and loads the module's files then (`throughSkyWeather()` in `shaderbench/scenes/throughgl.ts`).
 
 ## Checks
 
@@ -177,8 +192,15 @@ Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it 
 |---|---|
 | Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
+| The module reference | `node tools/benchdocs.mjs --check` |
 | The picture | The card in the in-app pane. Tom judges the look. |
 
-## Which toys use which card
+## Reference
+
+| File | What | Written by |
+|---|---|---|
+| `docs/reference/modules.md` | Every card: files, backends, role, signals, systems, knobs with range, default and tip | `node tools/benchdocs.mjs` |
+| `docs/reference/shader-use.md` | Which toys use which card, and own copies still in toys | `node tools/benchuse.mjs` |
+| `docs/reference/bench-cards.md` | Notes on single cards: scene, picks, figures | by hand |
 
 `docs/reference/shader-use.md` lists each card's toys, the toys that still hold their own copy, and how the cards combine in systems. Write it again with `node tools/stackaudit.mjs --write`, then `node tools/benchuse.mjs`.
