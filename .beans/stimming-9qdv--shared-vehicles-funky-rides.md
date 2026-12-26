@@ -164,5 +164,8 @@ Checks: all levels have 0 open edges and 0 over-full edges. Test page: 439,434, 
 Tom, on the one-mesh roof and pillars: "finally -- commit this model for sure".
 
 - [x] `tools/compact-sedan/`: the Blender file (4.6 MB, the current parts only), the builders, the steps, the car's lines and a README. `tools/` does not go to the public site. No photo is in it
-- [ ] Tom: "watch for curvature here n bootm" (picture of the rear lower corner of the side windows)
-- [ ] Tom: "lets clean up interior a bit more pls"
+- [x] Tom: "watch for curvature here n bootm" (picture of the rear lower corner of the side windows). The bright strip bulged out and curled back to a point at the door's seam. On the photos it comes down upright, turns in a tight corner and runs along the belt. Now it does, with a corner of 30 mm, and the small window follows it. Checked from the cameras of two photos
+- [x] At that corner 12 bright faces of the first model showed as a shard. They are out
+- [x] Tom: "lets clean up interior a bit more pls". Done in this pass: two solid cheeks join the middle panel to the tunnel, in place of two thin posts; a flat, pale trim covers the pillar between the doors, with the belt on it; the rear headrests are plain pads; the speaker cover has the door's colour; the seat rails end under the seat
+- [ ] Tom's look at the corner and the cabin. Then the Blender file in `tools/compact-sedan/` gets this state
+- [ ] Seen and left: a faint crease in the paint beside the new corner, at close range; the dark fold of the rubber in the small window's corner, 5 mm
