@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-26T22:58:21Z
+updated_at: 2026-12-26T23:01:54Z
 parent: stimming-1j4f
 ---
 
@@ -22,7 +22,7 @@ The sections up to "Not confirmed" hold facts, estimates from maps and what phot
 
 | Spot | What it is |
 |---|---|
-| **The station with its square and bus station (recommended)** | Trains, about 20 bus stops, a crossroads, cyclists and a road tunnel in one block, under a roof of white waves |
+| **The station with its square and bus station (Tom's choice)** | Trains, buses, cyclists, two squares and a road tunnel in one block, under a roof of white waves |
 | The crossroads at the north end of the tracks (Zandpoortvest, Leuvensesteenweg, Tangent) | The heaviest car traffic: 20,000 vehicles a day on the Tangent. All tracks cross over it, beside the river Dijle. It has no station and no platforms. About 500 m from the station |
 | Mechelen-Nekkerspoel station | A small station of 1903 with six platforms, about 1,400 passengers on a weekday. Quiet |
 
@@ -47,6 +47,33 @@ The sections up to "Not confirmed" hold facts, estimates from maps and what phot
 | Since November 2025 the cyclists share the road with the buses at one end of Stationsstraat (announced) | radioreflex.be, 20 November 2025 |
 | The Leuven canal lies about 250 m south-west of the square. The tracks cross it on old lattice bridges, and a road viaduct (Postzegelbrug) crosses beside them | OpenStreetMap; Bing aerial picture |
 
+## The finished station (the plan for 2030)
+
+Tom chose this one on 2026-12-26. It is a design, not a built place. The design dates from 2016 and 2017, and its dates slip.
+
+| Part | Design | Source |
+|---|---|---|
+| Roof | The waves lie over all 12 tracks. Steel arches 13 m high, clear plastic cushions (ETFE) and glass | mecheleninbeweging.be, 27 October 2016 and 23 January (2024) |
+| Level +1 | The platforms, with stairs, escalators and lifts | Project brochure, August 2017, section drawing |
+| Level 0 | An open station hall under the tracks, open to both sides. A road crosses it at a slant for buses, cyclists and walkers | the same |
+| Level -1 | Bicycle park, one of three kiss and ride zones, the Tangent beside them | the same |
+| Levels -1 to -3 | A car park for 2,000 cars, on the Arsenaal side | the same |
+| Bus station | 17 stops at street level on the Arsenaal side, on the roof of the car park. A city shuttle stops on the city side | the same; mecheleninbeweging.be, 27 October 2016 |
+| Bicycles | 5,000 places; 858 of them in a glazed part of the hall | the same |
+| City square | Terraces, trees, planting, water jets, few cars. The picture is an impression | mecheleninbeweging.be, pictures of the future |
+| Old bus station | Mostly green, with a small office building and a loading place | mecheleninbeweging.be, 27 October 2016; brochure, 2017 |
+| Buses from the south | A high bridge for buses, taxis, cyclists and walkers, beside the tracks | mecheleninbeweging.be, pictures of the future; radioreflex.be, 27 May 2025 |
+| Dates | Bus station 2028 or 2029, station and squares 2030 | mecheleninbeweging.be, timeline; radioreflex.be, 27 May 2025 |
+
+Design pictures, on the project's own site. They have no free licence: to look at only, never to copy or trace.
+
+- [The whole roof from the air](https://www.mecheleninbeweging.be/wp-content/uploads/2019/11/MST_LUIFEL-light.jpg)
+- [The new bus station](https://www.mecheleninbeweging.be/wp-content/uploads/2024/02/Busstation_2018_cropped.png)
+- [The city square with its water jets](https://www.mecheleninbeweging.be/wp-content/uploads/2024/02/Stationsplein_cropped.png)
+- [The bus road under the station](https://www.mecheleninbeweging.be/wp-content/uploads/2024/02/OP2_Tunnelcam_cropped.png)
+- [The hall](https://www.mecheleninbeweging.be/wp-content/uploads/2024/02/MST-stationshal-zicht-naar-plaza_cropped.png)
+- [The brochure of 2017, with the section through all levels on page 2](https://www.mecheleninbeweging.be/wp-content/uploads/2017/08/LR-20170804-Projectbrochure-II-Stationsgebouw-en-co-LR.pdf)
+
 ## Read off the map and the air picture (estimates, 2026-12-26)
 
 From OpenStreetMap and Bing Maps on the screen; no data was downloaded. Good to about 5 m. The air picture has no date and is older than the new roof on the city side.
@@ -60,7 +87,7 @@ From OpenStreetMap and Bing Maps on the screen; no data was downloaded. Good to 
 | All tracks and platforms, across | About 110 m |
 | Platforms over the square | About 5 m, by eye from a photograph |
 
-## Seen in photographs (2026-12-26)
+## Seen in photographs: the station today (2026-12-26)
 
 All stand on Wikimedia Commons under CC BY-SA 4.0. None is downloaded; the links hold them.
 
@@ -84,12 +111,14 @@ All stand on Wikimedia Commons under CC BY-SA 4.0. None is downloaded; the links
 
 ## Not confirmed
 
+- The design's sizes: the hall, the slanted road, the bus stops, the squares and the height of each level. The plans that were read have no measures.
+- Whether the design of 2017 is still the one that will be built, in each part.
+- Whether the bus station and the bus bridge still have their money. Wikipedia says no, with no source beside it.
 - Whether any of the Postzegelbrug came down in 2026. The plan said June to November 2026; no report of it was found.
 - Whether the roof over 9 and 10 is finished. The platforms are open.
 - The exact height of the tracks over the street, the depth of the Tangent under the platforms, and its lanes there.
 - The width of each platform, and the size of the arches over 1 and 2.
-- How the bus lines run through the bays.
-- How the people walk under the tracks today. One page names a traveller tunnel, another a container path.
+- How the bus lines run through the 17 stops.
 
 ## What makes this place different
 
@@ -98,29 +127,38 @@ All stand on Wikimedia Commons under CC BY-SA 4.0. None is downloaded; the links
 | Classic | An invented Belgian hub with trams and a large junction |
 | Vancouver | A green trench with a train line over it |
 | Brussels | A fan of tracks on a viaduct, with trams and a metro below |
-| **Mechelen** | A roof of white waves, a square full of buses, cars that drive under the platforms, and bicycles everywhere. No trams |
+| **Mechelen** | A roof of white waves over everything, and five levels in one cut: trains, buses, bicycles, a road tunnel and a car park. No trams |
 
-## The candidate blocks
+## The block
 
-| Block | Size | Shows | Leaves out |
-|---|---|---|---|
-| **A. The square (recommended)** | About 265 x 200 m | The crossroads, the whole bus station, the middle of all 12 tracks, the waves on both sides, the Tangent under the platforms, a strip of the Arsenaal side | The canal, the road viaduct, the platforms' ends |
-| B. The canal end | About 250 x 200 m | The canal, the lattice bridges, the road viaduct, the crossroads, the south ends of the platforms | Most of the bus station. The viaduct is due to come down |
-| C. The north crossroads | About 250 x 200 m | The busiest car junction, all tracks over it, the river | The station, the buses, the roof |
+Tom, 2026-12-26: "Station square". The canal end and the north crossroads are out.
 
-A is about 8% larger than Vancouver's block and 13% smaller than Brussels'.
+The finished station moves its buses to the Arsenaal side, so the block reaches farther that way than the one that was first drawn.
 
-**First view.** From about 50 m over the crossroads, at the west corner, to the east: the crossroads in front, the buses on the left, the waves and the trains behind.
-Second choice: from the south-west end along the tracks, with the waves on both sides. It shows the trains best, but it is like Vancouver's first view.
-The cut: the Arsenaal side opens, so that a turn of the block shows the cars in the tunnel under the trains.
+| | |
+|---|---|
+| Size | About 250 x 230 m, along and across the tracks |
+| City side | A strip of about 45 m: the square with trees and water jets, the green place of the old bus station |
+| Middle | About 110 m: all 12 tracks and the whole roof, the hall under it |
+| Arsenaal side | About 75 m: the new bus station, with the car park under it |
+| Below | The Tangent, the bicycle park, the kiss and ride, three levels of car park |
+| Leaves out | The canal, the bridges, the platforms' ends |
+
+It is about 17% larger than Vancouver's block and 6% smaller than Brussels'.
+
+**First view (recommended).** From about 50 m over the Arsenaal side, to the north-west, with the ground cut open in front: the bus station on top, the car park and the Tangent below it, the roof and the trains behind.
+Second choice: from over the city square, to the south-east. It shows the glass wave and the square best, and hides the buses.
+
+**What Tom loses against today.** The car crossroads on the city side grows quiet: the design sends the cars through the Tangent and the car park.
 
 ## What moves
 
 - Trains keep left. Intercity, local and double-deck trains stop; high-speed trains pass on the bypass.
-- Buses drive into the slanted bays, wait and leave.
-- Cars at the crossroads, and a steady row in the tunnel.
-- Cyclists on the road, on the cycle highway and at the racks.
-- People between the trains, the buses and the bicycles, with a strong rush at the start and the end of the working day.
+- Buses on the slanted road under the station and at the 17 stops.
+- Cars in the Tangent, down into the car park, and at the kiss and ride.
+- Cyclists on the slanted road, on the cycle highway and down to the bicycle park.
+- People between trains, buses, bicycles and cars, on five levels, and people who sit on the square.
+- The water jets on the city square.
 
 ## Already there
 
@@ -134,16 +172,16 @@ The cut: the Arsenaal side opens, so that a turn of the block shows the cars in 
 
 | Part | Size of the job |
 |---|---|
-| A map script and a map file for this place | Medium |
-| The wave roof: curved arches, timber, and the clear wall. The kit's field knows boxes only, so shadow, bounced light and rain cover need a trial | Large, the hardest part |
-| 20 bus stops with slanted bays, and buses that give way to each other | Large |
+| A map script and a map file for the tracks and streets that exist, and a drawn plan for the parts that do not | Medium |
+| The wave roof over all tracks: curved arches, timber, clear cushions. The kit's field knows boxes only, so shadow, bounced light and rain cover need a trial | Large, the hardest part |
+| The hall, the bicycle park, the kiss and ride, three levels of car park | Large |
+| The bus station with 17 stops, the slanted road, and buses that give way to each other | Large |
 | The Tangent in its tunnel, lit, with cars | Medium |
 | Cyclists on any street. Today they know Classic's path only | Medium. Classic belongs to the Transit hub session |
-| Old and new platforms, stairs, the way under the tracks | Medium |
-| The row of houses, the temporary hall, the workshops' edge | Medium |
+| The two squares, trees, planting, water jets. `shared/` is searched for a fountain first | Medium |
 | A Dutch intercity in yellow and blue, as seen here | Small to medium, in `shared/vehicles/` |
 
-Each part in `shared/` needs its own bean, Tom's yes, and word to the session that owns it.
+Each part in `shared/` needs its own bean, Tom's yes, and word to the session that owns it. The car park toys (`carpark/`) may have parts for the levels below; to check.
 
 ## What the scene can draw (an estimate)
 
@@ -153,17 +191,18 @@ The measure is Transit hub without its subway: 0.8 million triangles.
 |---|---|
 | Trains: five, with eight cars each, 12,000 a car | 480,000 |
 | Buses: 14 | 245,000 |
-| Cars: 35 | 88,000 |
+| Cars: 35 that drive | 88,000 |
+| Parked cars: 100, simple | 50,000 |
 | People: 900 | 90,000 |
 | Rails, masts and wires | 90,000 |
-| The wave roofs | 60,000 |
+| The wave roof over all tracks | 120,000 |
 | Parked bicycles: 600, simple | 60,000 |
-| Buildings, platforms, tunnel, ground | 40,000 |
+| Hall, platforms, tunnel, car park, buildings, ground | 70,000 |
 | Cyclists: 15 | 30,000 |
-| Trees: 30 | 15,000 |
-| Sum | about 1.2 million |
+| Trees: 60 | 30,000 |
+| Sum | about 1.35 million |
 
-That is about 50% more than Transit hub, and a little less than Brussels. Simple far models for trains and buses would bring it near 0.9 million. The shadow map draws the casters once more. The distance field takes about 12 MB at cells of 0.7 m. All guesses until a grey block stands.
+That is about 70% more than Transit hub, and about as much as Brussels. Simple far models for trains and buses would bring it near 1 million. The shadow map draws the casters once more. The distance field takes about 14 MB at cells of 0.7 m. All guesses until a grey block stands.
 
 ## Data (nothing is downloaded)
 
@@ -173,35 +212,36 @@ That is about 50% more than Transit hub, and a little less than Brussels. Simple
 | Buildings with heights, state of 15 October 2024 | Digitaal Vlaanderen, [3D GRB Gebouw LOD1 2024](https://download.vlaanderen.be/product/11099-3d-grb-gebouw-lod1-2024) | Not shown on the page | Free reuse by the older edition's record; to check for this one |
 | Ground heights, 1 m grid | Digitaal Vlaanderen, [height model II](https://download.vlaanderen.be/product/939-digitaal-hoogtemodel-vlaanderen-ii-dtm-raster-1-m) | Not shown on the page | Free open data, says the page; the licence's name is to check |
 
-The ground heights were flown from 2013 to 2015, before the bypass, the tunnel and the new platforms. They serve for the streets only. The station's levels must come from photographs. Tom gets the exact files and sizes before any download.
+The map data shows what stands today. The hall, the squares, the bus station and the levels are drawn by eye from the design pictures and the brochure. The ground heights were flown from 2013 to 2015, so they serve for the streets only. Tom gets the exact files and sizes before any download.
 
 ## Risks
 
+- It is a guess in part: no measured plans were found, and the real station may come out different. It is "as planned", not "true to the map".
 - The wave roof is what makes the place, and the kit has no curved roofs yet. A trial comes first.
-- The clear wall hides trains from a low view on the square.
-- Buses that block each other in the bays.
-- The site changes until 2030, so "today" needs a fixed date.
+- The roof covers all trains, so from above they show only through the clear parts and at the open ends.
+- Three levels of car park and a tunnel need lamps from the first stage with materials on.
 - Two Belgian stations at the same time: Brussels is not finished.
 
 ## Stages
 
 Each stage ends with Tom's look.
 
-1. Data and map file, then the grey block at true size, with the wave roof and the tunnel.
-2. Trains.
-3. Streets: cars, also in the tunnel, then buses.
-4. Cyclists, then people.
-5. Materials, then lamps and lit windows, then trees.
-6. Rain, dusk and the hours, from the shared parts.
-7. Details: signs, masts, parked bicycles, the city behind.
+1. A trial of one arch of the roof in the kit, with its shadow and light.
+2. Data and map file, then the grey block at true size, with the roof and all levels.
+3. Trains.
+4. Buses, then cars in the tunnel and the car park.
+5. Cyclists, then people.
+6. Materials, then lamps, then trees and the squares.
+7. Rain, dusk and the hours, from the shared parts.
+8. Details: signs, masts, parked bicycles, water jets, the city behind.
 
 ## Open questions for Tom
 
 One at a time, in this order. The first choice is the recommended one.
 
 - [x] The place and block? A: Tom, 2026-12-26: "Station square"
-- [ ] Which time: today (December 2026: new waves on both sides, old platforms in the middle), or finished as planned for 2030? The finished one is partly a guess
-- [ ] The first view: over the crossroads, or along the tracks?
+- [x] Today, or finished as planned for 2030? Finished: Tom, 2026-12-26: "no the finished one"
+- [ ] The first view: over the new bus station with the ground cut open, or over the city square?
 - [ ] When: after Brussels, or beside it?
 - [ ] Yes to the data list, once the files and sizes are known?
 
