@@ -76,7 +76,7 @@ import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
-import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
 import { offshoreWind, weather } from '../shared/weather.js';
@@ -153,14 +153,15 @@ const EXPLOSION_AT = {
 /** Knobs that a kind does not read. */
 const EXPLOSION_IDLE = { eruption: ['nitro'], giant: ['nitro'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
 /** Knobs that stand as buttons at the top. */
-const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
+const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes', 'version']);
 const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }, 'Low and far back.'], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }, 'Low and near.'], ['High', { pitch: 16, zoom: z * 0.95 }, 'From high up.'], ['Above', { pitch: 48, zoom: z * 0.9 }, 'From far above.']]; };
 /** The kinds that explosion-tsl.js draws so far; the others draw on WebGL2 (stimming-b15g). */
 const EXPLOSION_GPU = ['desert', 'ocean', 'underwater'], onGpu = v => v.backend !== 'webgl2' && EXPLOSION_GPU.includes(v.kind);
 /** What a kind sets on the card. */
-const explosionLoads = id => ({ ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 });
+const explosionLoads = id => ({ ...kindValues(id), version: 2, light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 });
 const explosionChips = v => [
   ['Jump to', 'Set it off again and run fast to this moment.', EXPLOSION_AT[v.kind].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it goes off.`])],
+  ...(v.kind in EXPLOSION_V1 ? [['Version', 'Sets it off again with the other numbers. The camera stays.', [[1, 'V1', 'Before the match with the test papers.'], [2, 'V2', 'Matched to the test papers.']].map(([n, name, tip]) => pick(v, 'version', n, name, tip, kindValues(v.kind, n)))]] : []),
   ['Time scale', 'How fast time runs. 1 is real speed.', [0.25, 0.5, 1, 2, 4].map(x => pick(v, 'rate', x, `${x}\u00d7`, x === 1 ? 'Real speed.' : x < 1 ? 'Slow motion.' : 'Fast.'))],
   ['Time of day', 'The sun and the sky.', [['Day', 'The sun is high.'], ['Dusk', 'The sun is low.'], ['Night', 'No sun.']].map(([n, tip], i) => pick(v, 'light', i, n, tip))],
   ['View', 'Where the camera stands.', explosionViews(v).map(([n, at, tip]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at, tip])],
@@ -667,12 +668,13 @@ export const BENCH = {
     family: 'fire', scene: 'Dry plain', sheet: true, load: v => (onGpu(v) ? import('./nukebench.js') : import('./explosionbench.js')), key: v => (EXPLOSION_GPU.includes(v.kind) ? 'explosion-nuke' : 'explosion'), needs: 'WebGPU',
     start: { kind: 'desert', ...explosionLoads('desert') }, run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
     picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, explosionLoads(id)])) }],
-    chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
+    model: v => kindValues(v.kind, v.version), chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
     read: (v, { live }) => (live.age >= 0 ? [...(EXPLOSION_GPU.includes(v.kind) ? [] : [['Backend', 'WebGL2', '']]), ['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]],
     units: { power: [100, ' %', 0], wind: [100, ' %', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
     ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['yaw', 'Camera yaw', -180, 180, 1, 25], ['pitch', 'Camera pitch', 0, 60, 0.5, 1], ['zoom', 'Zoom', 0.5, 4, 0.05, 1],
-      ['light', 'Time of day', 0, 2, 1, 1], ['rate', 'Time scale', 0.1, 4, 0.05, 1], ['show', 'Output', 0, 3, 1, 0], ['go', 'Jump', 0, 200, 0.1, 0], ['goes', 'Jumps', 0, 1e6, 1, 0]], {
+      ['light', 'Time of day', 0, 2, 1, 1], ['rate', 'Time scale', 0.1, 4, 0.05, 1], ['show', 'Output', 0, 3, 1, 0], ['go', 'Jump', 0, 200, 0.1, 0], ['goes', 'Jumps', 0, 1e6, 1, 0], ['version', 'Version', 1, 2, 1, 2]], {
+      version: 'V1 is before the match with the test papers. V2 is after it.',
       power: 'How big the shot is. A new value sets it off again.', wind: 'Leans the cloud.', yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
       step: 'A thirtieth of a second on, while paused.',
       light: 'The sun and the sky.', rate: 'How fast time runs. 1 is real speed.', show: 'The picture, or one part of the gas.', go: 'The moment to run to, after it goes off.', goes: 'Counts the jumps.',
@@ -769,13 +771,13 @@ export const BENCH = {
   // The Sky and weather system on Albedo: its roots, and a switch for each module that joins it.
   skyweather: { name: 'Sky and weather', file: 'system-skyweather.js',
     family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play'], autoplay: true,
-    start: { ...FX_PRESETS.albedo.weather, storm: 0.45, fog: 0 }, off: { rainOn: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf }, read: weatherRead,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.45, fog: 0 }, off: { rainOn: 0, paneOn: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf }, read: weatherRead,
     chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
-      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'rainOn', 'Rain', 'Rain over the terrace. Storm sets how hard it falls.')]]],
-    hide: k => k === 'rainOn',
-    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1]],
-      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.' }),
-    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'] },
+      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'rainOn', 'Rain', 'Rain over the terrace. Storm sets how hard it falls.'), flip(v, 'paneOn', 'Pane drops', 'A wet pane in front of the view. Storm and Fog set its drops and mist.')]]],
+    hide: k => k === 'rainOn' || k === 'paneOn',
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.', paneOn: 'A wet pane in front of the view.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
     // The roots are Weather's rows; their Dev group stays with the Weather card.
     dev: [] },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.

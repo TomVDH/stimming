@@ -3,7 +3,9 @@
 import { Matrix4, Matrix3, Quaternion, Vector3 } from 'three/webgpu';
 import { makeConditions } from '../../shared/conditions.js';
 import { dayAt } from '../../shared/daytime.js';
+import { GLASS_FX } from '../../shared/glass-fx.js';
 import { makeSkyWeather } from '../../shared/system-skyweather.js';
+import { wetGlassMotion } from '../../shared/wetglass.js';
 import type { Kit, Through } from './through.js';
 import type { V3 } from './types.js';
 
@@ -15,6 +17,8 @@ const LAMP_K = 300;
 const SUN_K = 4;
 // The drops' count at a full fall, and their lens: the World precipitation card's own.
 const PF_N = 4000, PF_LENS = { focus: 4, aper: 0.008 };
+// Rain values that draw no drop.
+const NO_RAIN = { scene: 0, call: 'rain', fall: 0, radius: 0, radiusVar: 0, flutter: 0, rate: 0, rateVar: 0, lobe: 0, expo: 0, gain: 0, count: 0 };
 // The sky's light on a drop, against the mean of the system's ambient light.
 const SKY_K = 12;
 
@@ -109,9 +113,25 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
   const env = makeSkyWeather({ day: { at: () => dayAt(v.hour) }, weather });
   /** The bench that draws the drops, and the drops' values for this rain. */
   let b: any = null, rain: Record<string, number> | null = null, loading = false, pfRain: (air: number) => Record<string, number>;
+  /** The pane's values for this weather; null when the pane is not joined. */
+  let pane: Record<string, any> | null = null;
+  const motion = wetGlassMotion();
+  const takePane = (now: { paneRain?: number; paneMist?: number; wind?: { x: number; z: number } }, dt: number) => {
+    const m = motion.step(dt, Math.hypot(now.wind?.x ?? 0, now.wind?.z ?? 0));
+    pane = { ...GLASS_FX.defaults, scene: 0, call: 'system', pmodel: 0, hour: v.hour, wet: now.paneRain ?? 0, fog: now.paneMist ?? 0, flow: m.flow, mx: m.m[0], my: m.m[1] };
+  };
+  const wants = () => !!(v.rainOn || v.paneOn);
   const takeRain = (now: { rain?: number }) => {
     const r = pfRain(now.rain ?? 0);
     rain = r.count > 0 ? { scene: 0, call: 'rain', flutter: 0, rate: 0, rateVar: 0, ...PF_LENS, ...r, count: Math.round(PF_N * r.count) } : null;
+  };
+  /** Joins and leaves the modules by their switches. */
+  const sync = () => {
+    for (const [id, on, take] of [['precip', v.rainOn, takeRain], ['glass', v.paneOn, takePane]] as const) {
+      const joined = env.joined.includes(id);
+      if (on && !joined) env.join({ [id]: take });
+      else if (!on && joined) { env.leave(id); if (id === 'precip') rain = null; else pane = null; }
+    }
   };
   const loadRain = async () => {
     loading = true;
@@ -128,7 +148,7 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
     });
     b.open = true;
     shoot.reset();
-    if (v.rainOn) env.join({ precip: takeRain });
+    sync();
     ask();
   };
   return {
@@ -136,21 +156,24 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
     set(next, other = null, at = 0) {
       v = next; left = other; split = at;
       weather.set({ storm: next.storm ?? 0, fog: next.fog ?? 0 });
-      const joined = env.joined.includes('precip');
-      if (next.rainOn && !loading) loadRain();
-      else if (next.rainOn && b && !joined) env.join({ precip: takeRain });
-      else if (!next.rainOn && joined) { env.leave('precip'); rain = null; }
+      if (wants() && !loading) loadRain();
+      else if (b) sync();
       env.to(t);
       read({ rain: env.now.rain ?? 0, wet: env.now.wet ?? 0, wind: Math.hypot(env.now.wind?.x ?? 0, env.now.wind?.z ?? 0), joined: env.joined.length });
     },
     tick(dt) { t += Math.min(0.05, dt); env.to(t); },
     show() {
-      if (!b || !rain) { shoot.show(); return; }
+      if (!b || (!rain && !pane)) { shoot.show(); return; }
       const { width: w, height: h } = renderer.domElement;
       clean(gl);
-      // The left side of a compare: the same weather, with or without the rain.
-      if (left) b.draw('precip', left.rainOn ? rain : { ...rain, count: 0 }, w, h, t, out);
-      b.draw('precip', rain, w, h, t, out, undefined, left ? Math.round(split * w) : 0);
+      // One side of the picture: the pane over the rain, the rain alone, or the bare scene.
+      const side = (on: Record<string, any>, clip: number) => {
+        const drops = on.rainOn && rain ? rain : null;
+        if (on.paneOn && pane) b.draw('glass', { ...pane, rain: drops }, w, h, t, out, undefined, clip);
+        else b.draw('precip', drops ?? { ...NO_RAIN, ...PF_LENS }, w, h, t, out, undefined, clip);
+      };
+      if (left) side(left, 0);
+      side(v, left ? Math.round(split * w) : 0);
       shoot.reset();
     },
     dispose() { gone = true; if (b) b.open = false; },

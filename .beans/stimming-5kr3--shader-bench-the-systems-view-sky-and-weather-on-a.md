@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T19:18:46Z
-updated_at: 2026-12-25T19:39:45Z
+updated_at: 2026-12-26T07:51:13Z
 parent: stimming-sluc
 ---
 
@@ -37,3 +37,10 @@ So the view needs new pictures on Albedo, one module at a time, each for Tom to 
 - The scene's own hour, cloud and fog still come from `bay-light.ts`, from the same Storm and Fog rows. Albedo does not take them from the system yet.
 - Seen in the pane: Rain and Storm conditions, the switch off and on. Not seen: Compare, the phone width.
 - Not built: pane drops (needs a target between two bench passes), wet terrace (Wet ground has no TSL half), shared Water in place of Albedo's sea, WebGPU rain, the wire diagram, All together's retirement.
+
+## 2026-12-26: Pane drops joined
+
+- A second switch, Pane drops, off at first. It joins `glass`: `paneRain` sets Drop amount, `paneMist` sets Condensation, the wind slants the runs through `wetGlassMotion()`.
+- `bench.js`: a host can put rain under the pane (`v.rain`). The drops go on the scene target, and the pane reads that target. No new target was needed.
+- Seen in the pane: pane over rain at Rain and at Storm, pane alone at Storm. Not seen: Compare, Fog and Mist with the pane, the phone width.
+- At Storm the pane is heavily misted and the runs lie near flat. That is what the system's signals give at wind 14 m/s. Tom judges it.

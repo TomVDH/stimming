@@ -688,7 +688,9 @@ export async function bench(gl, host) {
       gl.bindVertexArray(vao);
       const cl = id === 'clouds', dayCard = id === 'daytime', d = dayAt(cl ? v.cHour : v.hour);
       // On a host scene the post cards take its picture as their test image (cqs5).
-      const stdStage = !!host && (dayCard || ['glow', 'guard', 'glass'].includes(id)) && v.scene !== OWN, guard = id === 'guard';
+      // A host can put rain under the pane: v.rain holds the drops' values.
+      const under = host && id === 'glass' ? v.rain ?? null : null, rain = id === 'precip' ? v : under;
+      const stdStage = !!host && (dayCard || ['glow', 'guard', 'glass'].includes(id)) && v.scene !== OWN && !under, guard = id === 'guard';
       if (stdStage) {
         stageView = host.stage();
         gl.bindVertexArray(vao);
@@ -705,7 +707,7 @@ export async function bench(gl, host) {
         tri(gl, skyT, vao);
       }
       // Smoke and Precip take the host scene as their backdrop, the effect on top (cqs5).
-      const stageMode = host && ['smoke', 'precip'].includes(id) && v.scene !== OWN ? 2 : 0;
+      const stageMode = host && (['smoke', 'precip'].includes(id) || under) && v.scene !== OWN ? 2 : 0;
       if (stageMode) stageView = host.stage();
       gl.useProgram(P.scene.p);
       const u = P.scene.u;
@@ -730,7 +732,7 @@ export async function bench(gl, host) {
       gl.uniform2f(u.uTorch, torch[0], torch[1]);
       gl.uniform2f(u.uBad, guard ? v.nan : 0, guard ? v.inf : 0);
       gl.uniform1f(u.uZero, 0);
-      gl.uniform1i(u.uMode, id === 'noise' ? 6 : POST_CARDS.has(id) || guard ? 4 : id === 'precip' ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
+      gl.uniform1i(u.uMode, id === 'noise' ? 6 : POST_CARDS.has(id) || guard ? 4 : rain ? 3 : id === 'smoke' ? 2 : cl ? 1 : 0);
       gl.uniform2f(u.uLampS, 0.5 + LAMP[0] * PF_F * (sh / sw) * 0.5 / -LAMP[2], 0.5 + LAMP[1] * PF_F * 0.5 / -LAMP[2]);
       if (id === 'noise') gl.uniform1f(u.uNsz, v.size);
       if (id === 'noise') gl.uniform3f(u.uNs, v.slice, v.tiles, ['all', 'r', 'g', 'b'].indexOf(v.call));
@@ -798,14 +800,14 @@ export async function bench(gl, host) {
       }
       }
       // The drops add onto the scene target.
-      if (id === 'precip') {
+      if (rain) {
         const q = P.pf, w = q.u, by = host ? stageView : { f: PF_F, lamp: LAMP, lampC: LAMP_C };
         gl.useProgram(q.p);
         gl.uniform2f(w.uRes, sw, sh);
         gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, by.f);
-        for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], v[key]);
+        for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], rain[key]);
         // Light 1 is the toys' scale: their gain 2600 on a lamp of about 2.
-        gl.uniform1f(w.uGain, v.gain * PF_TOY);
+        gl.uniform1f(w.uGain, rain.gain * PF_TOY);
         gl.uniform3fv(w.uLampP, by.lamp); gl.uniform3fv(w.uLampC, by.lampC);
         // A host gives the sky's light on the drops; alone, the street is dark.
         gl.uniform3fv(w.uSky, by.sky ?? PF_SKY);
@@ -813,7 +815,7 @@ export async function bench(gl, host) {
         gl.viewport(0, 0, sw, sh);
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
         gl.bindVertexArray(vao);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, v.count);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, rain.count);
         gl.disable(gl.BLEND);
       }
       // Pane drops reads the scene through the pane into its own target.
