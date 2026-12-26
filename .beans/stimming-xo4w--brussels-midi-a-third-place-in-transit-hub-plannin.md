@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T21:41:36Z
+updated_at: 2026-12-26T21:48:05Z
 parent: stimming-1j4f
 ---
 
@@ -175,8 +175,9 @@ Nothing is downloaded. Each file needs Tom's yes first.
 | What | Source | Size | Licence |
 |---|---|---|---|
 | Tracks, switches, platforms, streets, lanes, stops, building outlines | OpenStreetMap, Overpass API, 300 m round the place | About 1 to 2 MB (a guess; Vancouver's tracks took 0.23 MB) | ODbL |
-| Buildings with heights, and the ground: "UrbIS - Landscape" | Brussels Region, geobru catalogue | Not known yet. Only the part round the station | CC0 |
-| Ground heights of 2012, as a grid | Brussels Region, `URBIS_DTM_GRID_2012.zip` | 1.43 GB for the whole region: too big, not proposed | Not checked |
+| Buildings in 3D, 5 December 2026: `UrbISBuildings3D_31370_SHP_147169_20261205.zip` and `..._148169_20261205.zip`, two squares of 1 km | Brussels Region, "UrbIS - 3D Constructions" | 4.9 MB and 5.9 MB | CC0 |
+| Contour lines, street surfaces, bridges and tunnels, about 940 shapes in a frame of about 600 x 550 m | Brussels Region, "UrbIS - Vector", asked from its map server | About 2 MB (a guess) | CC0 |
+| Ground heights of 2012, as a grid | Brussels Region, `URBIS_DTM_GRID_2012.zip` | 1.43 GB for the whole region: too big, not proposed; the contour lines take its place | Not checked |
 
 ## Risks
 
