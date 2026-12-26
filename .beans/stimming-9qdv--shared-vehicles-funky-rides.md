@@ -148,7 +148,10 @@ Tom: "there's weirdness on the roof -- topo flow seems strange here as well" (tw
 - [x] The sunroof panel is new: quads, a dark frame, 38 mm open at its rear edge as before
 - [x] Wing, body side and front bumper: the cells even out across the inner borders of each panel
 - [x] Front window pillars: half as many mesh rows on the painted strip (8, not 16, in 30 mm). A pale trim inside each pillar fills the room between the windscreen and the door glass, so the pillar is solid from both sides
-- [ ] Tom's look at the roof, the pillars and the cabin
+- [ ] Tom's look at the roof, the pillars and the cabin. First look, 2026-12-26: "Wayyy too bulbuous -- we have reference photos for crying out loud -- pls do visual cheks -- the inside looks FUCKED -- this is a regression"
+- [x] What was wrong, found by rendering from the camera of the interior photo and laying the two over each other: the dash had one hump 110 mm high and 0.8 m wide (read wrongly from a photo through the windscreen); the middle panel stood on a fat pale frame; the pillar trim was a tube 66 mm deep; the phone level had fallen to the coarsest cabin
+- [x] Now: a low, flat dash with a hood 55 mm high and 0.38 m wide over a pocket for the dials; the middle panel nearly flush with a thin rim; one dash colour; a flat pillar trim 29 mm deep; the old door speaker back in place of the pockets; the phone level keeps smooth seats, dash and wheel, and leaves out only the small parts
+- [x] Laid over the photo, the dash line, the hood, the wheel, the middle panel, the radio, the pocket, the glove box and the side vent agree within a few centimetres
 - [ ] Inside: no roof lining yet, and no trim on the middle and rear pillars. They show in a driver's view
 
-Checks: all levels have 0 open edges and 0 over-full edges. Test page: 454,488, 162,998 and 79,500 triangles; no console errors at full and phone level; the working copy of the car code passes the type check. Not checked: a real phone, and the far level by eye.
+Checks: all levels have 0 open edges and 0 over-full edges. Test page: 455,272, 173,006 and 79,648 triangles; no console errors at full and phone level; the working copy of the car code passes the type check. Not checked: a real phone, and the far level by eye.
