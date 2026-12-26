@@ -9468,7 +9468,13 @@
    "hand": []
   },
   "litter-tsl.js": {
-   "users": [],
+   "users": [
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    }
+   ],
    "sites": [],
    "hand": []
   },

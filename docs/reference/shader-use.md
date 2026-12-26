@@ -36,6 +36,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Screen-space GI and reflections](../../shaderbench/?m=screenlight) | light | – | – | 1 | 0 |
 | [Caustics](../../shaderbench/?m=caustics) | water | – | – | 1 | 0 |
 | [Photon2D](../../shaderbench/?m=photon2d) | matter | – | – | 1 | 0 |
+| [Leaf litter](../../shaderbench/?m=litter) | matter | – | – | 1 | 0 |
 | [Opal](../../shaderbench/?m=opal) | matter | – | – | 1 | 0 |
 | [Fluid 3D](../../shaderbench/?m=fluid3d) | fire | – | – | 0 | 0 |
 | [Jet exhaust](../../shaderbench/?m=jet) | fire | – | – | 0 | 0 |
@@ -54,7 +55,6 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
 | [Wet pane](../../shaderbench/?m=wetpane) | system | – | – | 0 | 0 |
 | [Picture chain](../../shaderbench/?m=picture) | system | – | – | 0 | 0 |
-| [Leaf litter](../../shaderbench/?m=litter) | matter | – | – | 0 | 0 |
 
 ## Cards that few toys use
 
@@ -87,7 +87,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Caustics | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
-| Leaf litter | none | none | no system |
+| Leaf litter | Caustic pool | none | no system |
 | Opal | Opal turn | none | no system |
 | World precipitation | Whiteout | Volcano | Sky and weather |
 
