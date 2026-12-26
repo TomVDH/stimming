@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T21:48:05Z
+updated_at: 2026-12-26T21:51:08Z
 parent: stimming-1j4f
 ---
 
@@ -38,22 +38,31 @@ The sections up to "Not found yet" hold facts, measures and what photographs sho
 | Trams: 31.85 m in five parts and 43.2 m in seven, both 2.3 m wide | tramtravels.com; Railway Gazette |
 | 22 million euro of works on the squares round the station, to be done by 2030 | BX1 |
 
-## Measured on the map (2026-12-26)
+## Measured on the map data (2026-12-26)
 
-Read by eye from OpenStreetMap's pages at zoom 18, so good to about 3 m. x runs along avenue Fonsny to the north-east (33 degrees east of north), z runs across it to the south-east. The zero point is the mouth of the covered street at avenue Fonsny.
+From the files below. x runs along avenue Fonsny to the north-east (38 degrees east of north), z runs across it to the south-east. The zero point is 50.83665 N, 4.33795 E, by the mouth of the covered street. The two sources agree within about 2 m at the tower. The block is x -72 to 178 and z -165 to 80: 250 x 245 m, as Tom chose.
 
-| Part | Where |
+| Part | Measure |
 |---|---|
-| The covered street (rue Couverte): trams, buses and people under all the tracks | About x -10 to 15, and about 120 m long under the viaduct |
-| The second street under the tracks (rue de l'Argonne), with tram tracks too | x 175 to 185. The viaduct is about 45 m wide there |
-| Between the two streets | About 165 m |
-| Avenue Fonsny, two carriageways | z 22 to 40 |
-| The houses and hotels on its far side | From z 45 on |
-| The square between the viaduct and avenue Fonsny: tram tracks, trees, the market | x 10 to 170, up to 40 m wide |
-| Esplanade de l'Europe, the square on the other side | z -100 to -135 |
-| The tower | About x 110, z -160 |
-| The bus station | Its south tip at about x 50, z -185. It runs on to about z -245 |
-| The metro tunnels | Under the covered street, square to the train tracks |
+| Track bed | 27.5 m over the sea, level over the whole block |
+| Street | 20.5 to 21.5 m over the sea nearly everywhere |
+| So the tracks lie | 6 to 7 m over the street |
+| Avenue Fonsny with its pavements | z 43 to 80. The houses on its far side stand past the block, so they never hide it |
+| Square between the viaduct and the avenue | x -8 to 142, z 24 to 47 |
+| Bridge over the second street | Its underside about 4 to 4.5 m over the road, its parapet at 28 m over the sea |
+| Viaduct across | 140 m at x -60, 120 m at the covered street, 50 m at x 150, 40 m at x 180 |
+| Tracks | 19 at x -60, up to 23 at x 60 with the switches, 15 at x 180. The six tracks to the centre begin past the block |
+| Switches on the block | 41 |
+| Platforms | Ten islands on the map, for tracks 3 to 22, about 8 m wide. Their ends lie between x -12 and 66 |
+| Covered street | Two tram platforms, 57 m long (z -40 to 17), at x -16 to -5. A road for buses beside them, with stops at x -35 |
+| Second street under the tracks | Tram tracks at x 144 to 148. They bend west over the square, along avenue Fonsny, to the covered street |
+| Tram ramp | From the north end of the covered street down into a tunnel, under the tracks |
+| Metro station | Two levels, platforms 95 m long (z -38 to 57), three on each level, all under the covered street at x -30 to -3 |
+| Tower | 151 m to the roof, about 154 m with the mast. It takes x 60 to 98, z -153 to -113 |
+| Station building at the entrance | About 19 m over the street, at x -79 to -38, z 24 to 52 |
+| Hotel and offices on the west side | Up to 43 m high. Only the end reaches onto the block |
+| Bus station | Its platform runs from z -163 to -222. The tip lies on the block, with 6 of the 19 bus stops here. 57 m more ground to the back would hold them all |
+| Buildings that reach onto the block | 26. Trees: 63 |
 
 ## Seen in photographs (2026-12-26)
 
@@ -86,9 +95,9 @@ Google Maps' satellite and Street View (November 2022) were looked at too. No si
 
 ## Not found yet
 
-- The exact height of the tracks and the clearance of the covered street. Taken as 6 m for now.
-- The height of each metro level, and the length of its platforms. Only the total depth is known.
-- The width of the platforms and the height of their roofs.
+- The clearance of the covered street. Taken as 4.5 m for now, like the second street.
+- The height of each metro level. Only the total depth is known.
+- The height of the platform roofs.
 - Which switches each train uses, and how the trams run through the bend. The map's track data gives the lines.
 - Which side the metro and the tunnel trams keep. The French page says left for this station; the Classic keeps right.
 
@@ -104,13 +113,13 @@ Google Maps' satellite and Street View (November 2022) were looked at too. No si
 
 Vancouver's block is 236 x 208 m. A is a quarter larger. A is the only small block with trains, trams, buses and metro in one picture, and it is what Tom's satellite picture shows.
 
-**Home view.** From over the houses of avenue Fonsny, at its north-east end, about 60 m up, to the west. In front: the avenue and the trams that bend into the covered street. In the middle: the viaduct with the trains. Behind: the platform roofs on the left, the tower on the right.
+**Home view.** From over the houses on the far side of avenue Fonsny, at the north-east end, about 60 m up, to the west. The houses are not on the block. In front: the avenue and the trams that bend into the covered street. In the middle: the viaduct with the trains. Behind: the platform roofs on the left, the tower on the right.
 Second choice: from the tower down the tracks, as in the 2026 photo. It shows the trains best, and the trams and buses least.
 
 ## The scene
 
 - Streets, tracks, platforms, buildings and heights follow the map. Buildings are simple shapes at their true size, as in Vancouver.
-- Levels: the tracks at about 6 m, the street, the ticket hall, and the two metro levels down to 17.75 m. The metro levels are there from the start (Tom, 2026-12-26). First guess for the floors: ticket hall 6 m down, upper platforms 12 m, lower platforms 17.75 m.
+- Levels: the tracks at 6 to 7 m, the street, the ticket hall, and the two metro levels down to 17.75 m. The metro levels are there from the start (Tom, 2026-12-26). First guess for the floors: ticket hall 6 m down, upper platforms 12 m, lower platforms 17.75 m.
 - The tower stands at its full 150 m. From some sides it hides the station, so it needs a way to sink or fade.
 - The palace of justice and the city stand far behind, in the haze.
 
@@ -136,7 +145,7 @@ Second choice: from the tower down the tracks, as in the 2026 photo. It shows th
 | Part | Size of the job |
 |---|---|
 | A bake script and a map file for this place. Vancouver's script is made for its trench | Medium |
-| The fan of tracks: about 20 tracks into six, with switches, and a rule that no two trains cross | Large, the hardest part |
+| The fan of tracks: 22 platform tracks into 15 on the block, 41 switches, and a rule that no two trains cross | Large, the hardest part |
 | The viaduct with two streets through it, walls, doors, masts and wires over all tracks | Large |
 | Platforms with their roofs and stairs, the curved glass roof | Medium |
 | The entrance building, the hotel, the tower, the houses | Medium |
@@ -170,14 +179,14 @@ That is about 60% more than Transit hub or Vancouver. The shadow map draws the c
 
 ## Data
 
-Nothing is downloaded. Each file needs Tom's yes first.
+Downloaded on 2026-12-26 on Tom's word ("Yes, download it"), to `eastvan/bake/raw/midi/`, git-ignored, with the scripts that measure it. 45 MB in all, three times the 15 MB that he was told: the contour lines come whole, and the map with all its tags.
 
 | What | Source | Size | Licence |
 |---|---|---|---|
-| Tracks, switches, platforms, streets, lanes, stops, building outlines | OpenStreetMap, Overpass API, 300 m round the place | About 1 to 2 MB (a guess; Vancouver's tracks took 0.23 MB) | ODbL |
-| Buildings in 3D, 5 December 2026: `UrbISBuildings3D_31370_SHP_147169_20261205.zip` and `..._148169_20261205.zip`, two squares of 1 km | Brussels Region, "UrbIS - 3D Constructions" | 4.9 MB and 5.9 MB | CC0 |
-| Contour lines, street surfaces, bridges and tunnels, about 940 shapes in a frame of about 600 x 550 m | Brussels Region, "UrbIS - Vector", asked from its map server | About 2 MB (a guess) | CC0 |
-| Ground heights of 2012, as a grid | Brussels Region, `URBIS_DTM_GRID_2012.zip` | 1.43 GB for the whole region: too big, not proposed; the contour lines take its place | Not checked |
+| Tracks, switches, platforms, streets, stops, trees, building outlines | OpenStreetMap, Overpass API | 11.6 MB | ODbL |
+| Buildings and bridges in 3D, 5 December 2026: squares 147169 and 148169 | Brussels Region, "UrbIS - 3D Constructions" | 4.9 MB and 5.9 MB | CC0 |
+| Contour lines, 0.5 m apart | Brussels Region, "UrbIS - Vector", its map server | 21.4 MB | CC0 |
+| Street surfaces, bridges, tunnels | the same | 0.8 MB | CC0 |
 
 ## Risks
 
@@ -212,13 +221,13 @@ One at a time, in this order.
 - [x] The tower: full height, or cut low? Tom, 2026-12-26: "Full height". It sinks when it is in the way
 - [x] The Sunday market? Tom, 2026-12-26: "Yes, as a last stage". A switch in Settings, off at first
 - [x] The names in the Place setting? Tom, 2026-12-26: "Classic, Brussels". Today's Belgian place is "Classic" (id `belgium` stays); this one becomes "Brussels" when there is something to see
-- [ ] Yes to the data list?
+- [x] Yes to the data list? Tom, 2026-12-26: "Yes, download it"
 
 ## Planning checklist (no build item)
 
 - [x] Facts, measures and photographs, with sources
 - [x] The candidate blocks and one recommendation
 - [x] What is new, and an estimate of the cost
-- [ ] Tom answers the open questions
-- [ ] The environmental report read for the heights
+- [x] Tom answers the open questions
+- [x] The heights, from the map data in place of the report
 - [ ] Tom ends the planning in his own words
