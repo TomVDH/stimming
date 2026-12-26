@@ -60,4 +60,8 @@ export type FxSystem = {
   readonly roots: readonly string[];
   /** The code that brings each front in, by id. A driver: its import and its option. A module: its join line. */
   readonly use: Readonly<Record<string, readonly string[]>>;
+  /** The signals the system adds itself, after the drivers' ones. */
+  readonly gives?: readonly SignalName[];
+  /** The passes of a chain, from the scene to the screen, by front id. */
+  readonly order?: readonly string[];
 };

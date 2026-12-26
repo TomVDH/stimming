@@ -11,6 +11,13 @@ import { SEA_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { GLASS_FX } from '../shared/glass-fx.js';
 import { SMOKEFIRE } from '../shared/system-smokefire.js';
+import { PICTURE } from '../shared/system-picture.js';
+import { FILM_FX } from '../shared/film.js';
+import { LENS_FX } from '../shared/lens-fx.js';
+import { GRADE_FX } from '../shared/grade-fx.js';
+import { GLOW_FX } from '../shared/glow-fx.js';
+import { BOKEH_FX } from '../shared/bokeh-fx.js';
+import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { BILLOWS_FX } from '../shared/billows-fx.js';
@@ -27,11 +34,11 @@ import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
-export const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
+export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE];
 // The diorama kit's fronts.
 const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, ...BLOCK].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // The system gives the frame step itself.
@@ -53,13 +60,15 @@ export function wiringOf(cardId, bench) {
   if (whole) return systemWiring(whole, card, bench);
   if (!fronts.length) return null;
   const ids = fronts.map((/** @type {any} */ f) => f.id), systems = SYSTEMS.filter(s => ids.some((/** @type {string} */ id) => /** @type {readonly string[]} */ (s.modules).includes(id)));
+  // A system adds some signals itself.
+  const own = (/** @type {string} */ signal) => systems.filter(s => /** @type {any} */ (s).gives?.includes(signal)).map(s => ({ id: s.id, name: s.name, card: null }));
   // Outside a system, the toy hands a signal on from any driver that gives it.
   const mates = (systems.length ? [...new Set(systems.flatMap(s => s.modules))] : Object.keys(FRONTS)).map(id => FRONTS[id]).filter(Boolean);
   /** @param {string} id */
   const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? bench[cardOf(bench, id) ?? '']?.name ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
   const takes = fronts.flatMap((/** @type {any} */ f) => Object.entries(f.takes ?? {}).map(([signal, call]) => ({
     signal, call: String(call), meaning: SIG[signal][1], unit: SIG[signal][0],
-    from: signal === 'dt' ? (systems.length ? [ref(CLOCK)] : []) : mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id)),
+    from: signal === 'dt' ? (systems.length ? [ref(CLOCK)] : []) : [...own(signal), ...mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id))],
   })));
   const gives = fronts.flatMap((/** @type {any} */ f) => (f.gives ?? []).map((/** @type {string} */ signal) => ({
     signal, meaning: SIG[signal][1], unit: SIG[signal][0],
@@ -69,7 +78,7 @@ export function wiringOf(cardId, bench) {
   const b = card.fx.backends, files = [...new Set([...(b ? [b.webgpu, b.webgl2] : []), card.file, ...(card.also ?? [])])];
   return {
     name: card.name, roles: [...new Set(fronts.map((/** @type {any} */ f) => ROLES[/** @type {keyof typeof ROLES} */ (f.role)]))], takes, gives, partners,
-    systems: systems.map(s => ({ id: s.id, name: s.name, file: `shared/system-${s.id}.ts`, code: codeFor(s, fronts) })),
+    systems: systems.map(s => ({ id: s.id, name: s.name, file: `shared/system-${s.id}.ts`, code: codeFor(s, fronts.filter((/** @type {any} */ f) => /** @type {readonly string[]} */ (s.modules).includes(f.id))) })),
     files: files.map(f => ({ file: `shared/${f}`, backend: b ? (f === b.webgpu ? 'WebGPU' : f === b.webgl2 ? 'WebGL2' : '') : '' })),
   };
 }
@@ -88,7 +97,7 @@ function systemWiring(sys, card, bench) {
   const row = (/** @type {string} */ signal) => ({ signal, call: '', meaning: SIG[signal][1], unit: SIG[signal][0] });
   return {
     name: sys.name, roles: ['System'],
-    takes: signals.map(s => ({ ...row(s), from: s === 'dt' ? [ref(CLOCK)] : drivers.filter(d => FRONTS[d].gives.includes(s)).map(ref) })),
+    takes: signals.map(s => ({ ...row(s), from: s === 'dt' ? [ref(CLOCK)] : sys.gives?.includes(s) ? [{ id: sys.id, name: sys.name, card: null }] : drivers.filter(d => FRONTS[d].gives.includes(s)).map(ref) })),
     gives: signals.map(s => ({ ...row(s), to: takers.filter(f => f.takes[s] !== undefined).map(f => ref(f.id)) })),
     partners: [],
     systems: [{ id: sys.id, name: sys.name, file: `shared/system-${sys.id}.ts`, code: codeFor(sys, fronts) }],
@@ -110,7 +119,7 @@ function codeFor(sys, fronts) {
     `import { ${MAKERS[sys.id]} } from '../shared/system-${sys.id}.js';`,
     ...need.map(d => sys.use[d][0]),
     '',
-    `const env = ${MAKERS[sys.id]}({ ${need.map(d => sys.use[d][1]).join(', ')} });`,
+    `const env = ${MAKERS[sys.id]}(${need.length ? `{ ${need.map(d => sys.use[d][1]).join(', ')} }` : ''});`,
     ...joins,
     '// Each frame, before anything draws:',
     'env.to(seconds);',
@@ -118,7 +127,7 @@ function codeFor(sys, fronts) {
   ].join('\n');
 }
 /** Each system's maker, by id. */
-const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire' });
+const MAKERS = /** @type {Record<string, string>} */ ({ skyweather: 'makeSkyWeather', smokefire: 'makeSmokeFire', picture: 'makePicture' });
 
 const esc = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }))[c]);
 

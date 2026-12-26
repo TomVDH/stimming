@@ -25,6 +25,8 @@ export function benchDocs() {
   out.push('## Systems', '');
   for (const s of SYSTEMS) {
     out.push(`### ${s.name}`, '', `File: \`shared/system-${s.id}.ts\`. Roots: ${list(s.roots.map(r => `\`${r}\``))}.`, '');
+    if (s.order) out.push(`Pass order, from the scene to the screen: ${s.order.join(', ')}.`, '');
+    if (s.gives) out.push(`The system adds: ${list(s.gives.map(g => `\`${g}\``))}.`, '');
     out.push('| Module | Role in the system | Line to join it |', '|---|---|---|');
     for (const id of s.modules) out.push(`| ${id} | ${s.drivers.includes(id) ? 'driver' : 'module'} | ${cell((s.use[id] ?? []).map(l => `\`${l}\``).join(' '))} |`);
     out.push('');

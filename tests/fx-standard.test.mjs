@@ -9,6 +9,7 @@ import { neutralValues, sidesOf } from '../shaderbench/values.js';
 import { SIGNALS } from '../shared/signals.js';
 import { SKYWEATHER } from '../shared/system-skyweather.js';
 import { SMOKEFIRE } from '../shared/system-smokefire.js';
+import { PICTURE } from '../shared/system-picture.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -197,7 +198,7 @@ test('a front\'s wiring names signals and fronts that exist', () => {
 });
 
 // A system that imports an effect would load it in every toy: the modules stay optional.
-const SYSTEMS = [SKYWEATHER, SMOKEFIRE];
+const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE];
 test('a system file imports no effect', () => {
   for (const sys of SYSTEMS) {
     const code = read(`shared/system-${sys.id}.ts`);
@@ -205,6 +206,9 @@ test('a system file imports no effect', () => {
     assert.ok(from.length, `${sys.id}: imports`);
     for (const [, type, file] of from) assert.ok(type || ['fxrows', 'system'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types, system.js and fxrows.js may load`);
     for (const id of sys.drivers) assert.ok(sys.modules.includes(id), `${sys.id}: the driver ${id} stands in modules`);
+    for (const s of sys.gives ?? []) assert.ok(SIGNALS[s], `${sys.id}: ${s} is no signal of shared/signals.ts`);
+    const known = new Set(cards.map(([, c]) => c.fx?.id));
+    for (const id of sys.order ?? []) assert.ok(known.has(id), `${sys.id}: ${id} in order is no front of a card`);
   }
   // The core that every system loads.
   for (const [, type, file] of read('shared/system.ts').matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)) assert.ok(type || file === 'fxrows', `system.ts imports ${file}.js`);

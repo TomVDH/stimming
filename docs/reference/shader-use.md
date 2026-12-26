@@ -183,6 +183,19 @@ Drivers: daytime, weather. Modules: daytime, weather, fire, jet, billows, explos
 | Jet exhaust | wind | nothing |
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
 
+### Picture chain (`shared/system-picture.ts`)
+
+Drivers: daytime, weather. Modules: daytime, weather, post3, colour, film, lens.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Grade | exposure | nothing |
+| Lens | key, keyColour, keyLevel, sunShare | nothing |
+| Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
+| Bloom, grade and depth of field | filming | nothing |
+| Film | nothing | nothing |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+
 ### Cards outside a system
 
 No system joins these yet. The table holds what each front states: its role, the scene values it takes, and the modules it works with.
@@ -190,13 +203,9 @@ No system joins these yet. The table holds what each front states: its role, the
 | Card | Role | Takes | Works with |
 |---|---|---|---|
 | Glow | Pass | nothing | Flash guard |
-| Grade | Pass | nothing | Film |
-| Lens | Part | nothing | Film |
 | Flash guard | Part | nothing | Glow, CRT screen |
 | Smoke | Part | nothing | Explosion |
 | Volume noise | Part | nothing | Cloud deck, Billows |
-| Bloom, grade and depth of field | Bundle | nothing | Flash guard |
-| Film | Bundle | nothing | Lens, Grade |
 | Spacecraft camera | Pass | nothing | no other module |
 | Burnt-in titles | Pass | nothing | no other module |
 | Scene GI | Effect | nothing | no other module |
@@ -219,4 +228,4 @@ No system joins these yet. The table holds what each front states: its role, the
 
 No wiring yet: Vehicles.
 
-Planned systems, each on Tom's yes: Picture chain; Wet pane; Sea.
+Planned systems, each on Tom's yes: Wet pane; Sea.

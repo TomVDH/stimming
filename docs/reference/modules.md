@@ -33,6 +33,23 @@ File: `shared/system-smokefire.ts`. Roots: `daytime.hour`, `weather.storm`.
 | billows | module | `env.join({ billows });` |
 | explosion | module | `env.join({ explosion: ex });` |
 
+### Picture chain
+
+File: `shared/system-picture.ts`. Roots: `daytime.hour`.
+
+Pass order, from the scene to the screen: bokeh, glow, post3, colour, film, lens.
+
+The system adds: `exposure`, `filming`.
+
+| Module | Role in the system | Line to join it |
+|---|---|---|
+| daytime | driver | `import { dayClock } from '../shared/daytime.js';` `day: dayClock({ hour: 18.3 })` |
+| weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.2, fog: 0 })` |
+| post3 | module | `env.join({ post3: grade });                // grade: what filmGrade() returns` |
+| colour | module | `env.join({ colour: grade });               // with makePicture({ exposure: now => stops })` |
+| film | module | `env.join({ film });` |
+| lens | module | `env.join({ lens: flares });                // with makePicture({ camera }); call flares.done() after env.to()` |
+
 ## Film and camera
 
 ### Film
@@ -40,8 +57,8 @@ File: `shared/system-smokefire.ts`. Roots: `daytime.hour`, `weather.storm`.
 Card: [`shaderbench/?m=film`](../../shaderbench/?m=film). Files: `shared/film-tsl.js`, `shared/film-gl.js`, `shared/film.js`.
 Backends: WebGPU `film-tsl.js`, WebGL2 `film-gl.js`.
 Scene: Albedo.
-Role: Bundle. Systems: none.
-Works with: Lens, Grade.
+Role: Bundle. Systems: Picture chain.
+Works with: Lens, Colour grade.
 
 | Knob | Key | Low | High | Default | Tip |
 |---|---|---|---|---|---|
@@ -357,7 +374,8 @@ Works with: Flash guard.
 Card: [`shaderbench/?m=lens`](../../shaderbench/?m=lens). Files: `shared/film-tsl.js`, `shared/film-gl.js`, `shared/lens-fx.js`.
 Backends: WebGPU `film-tsl.js`, WebGL2 `film-gl.js`.
 Scene: Albedo.
-Role: Part. Systems: none.
+Role: Part. Systems: Picture chain.
+Takes: `key`, `keyColour`, `keyLevel`, `sunShare`.
 Works with: Film.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -555,7 +573,8 @@ Takes: `sun`.
 Card: [`shaderbench/?m=grade`](../../shaderbench/?m=grade). Files: `shared/grade-tsl.js`, `shared/grade-gl.js`, `shared/grade-fx.js`.
 Backends: WebGPU `grade-tsl.js`, WebGL2 `grade-gl.js`.
 Scene: Albedo.
-Role: Pass. Systems: none.
+Role: Pass. Systems: Picture chain.
+Takes: `exposure`.
 Works with: Film.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -638,7 +657,8 @@ Works with: Film.
 
 Card: [`shaderbench/?m=post3`](../../shaderbench/?m=post3). Files: `shared/three-post.js`.
 Scene: Albedo.
-Role: Bundle. Systems: none.
+Role: Bundle. Systems: Picture chain.
+Takes: `filming`.
 Works with: Flash guard.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -660,7 +680,7 @@ Works with: Flash guard.
 
 Card: [`shaderbench/?m=daytime`](../../shaderbench/?m=daytime). Files: `shared/daytime.js`.
 Scene: Albedo.
-Role: Driver. Systems: Sky and weather, Smoke, gas and fire.
+Role: Driver. Systems: Sky and weather, Smoke, gas and fire, Picture chain.
 Gives: `hour`, `sun`, `moon`, `key`, `keyColour`, `keyLevel`, `ambient`, `day`, `night`, `stars`, `lamps`, `cloudLight`.
 Works with: Weather, Cloud deck, Sea, Fog.
 
@@ -711,7 +731,7 @@ Works with: Block light, Puddle mirror, Wet ground, World precipitation.
 
 Card: [`shaderbench/?m=weather`](../../shaderbench/?m=weather). Files: `shared/weather.js`.
 Scene: Albedo.
-Role: Driver. Systems: Sky and weather, Smoke, gas and fire.
+Role: Driver. Systems: Sky and weather, Smoke, gas and fire, Picture chain.
 Gives: `time`, `storm`, `fog`, `wind`, `windSteady`, `windDirection`, `cover`, `cloudTravel`, `rain`, `wet`, `paneRain`, `paneMist`, `rings`, `haze`, `fogDensity`, `fogHeight`, `visibility`, `sunShare`.
 Works with: Daytime, Cloud deck, Sea, World precipitation, Pane drops, Wet ground, Fog.
 

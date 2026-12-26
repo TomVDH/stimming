@@ -59,6 +59,10 @@ export type Signals = {
   visibility?: number;
   /** The share of direct sun that reaches the ground. */
   sunShare?: number;
+  /** The picture's exposure, in stops. A toy's own recipe gives it. */
+  exposure?: number;
+  /** 1 while Film draws the frame. Film then owns the grain. */
+  filming?: number;
 };
 export type SignalName = keyof Signals;
 
@@ -95,4 +99,6 @@ export const SIGNALS: Readonly<Record<SignalName, readonly [unit: string, meanin
   fogHeight: ['m', 'Fog layer height'],
   visibility: ['m', 'Visibility'],
   sunShare: ['0 to 1', 'Direct sun that reaches the ground'],
+  exposure: ['EV', 'Exposure'],
+  filming: ['0 or 1', 'Film draws the frame'],
 });

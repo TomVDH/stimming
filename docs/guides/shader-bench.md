@@ -116,6 +116,42 @@ ex.move(dt);
 - Smoke works out its shade again only when the light moved by a visible step.
 - Each module has its own scale of brightness. A toy's own light replaces the staged one: `makeSmokeFire({ from: env, light: now => ({ dir, sun, sky }) })`.
 
+### Picture chain
+
+The passes between the scene and the screen. The toy builds them, in this order:
+
+| Step | Pass | Card |
+|---|---|---|
+| 1 | Depth of field | Bokeh |
+| 2 | Bloom, before the tone curve | Glow |
+| 3 | Grade, in scene light | Bloom, grade and depth of field, or Colour grade |
+| 4 | One tone curve, to display colour | Colour grade |
+| 5 | Shutter, finish, lens and medium | Film, Lens |
+
+`PICTURE.order` holds the same order. The system gives three things the passes must agree on:
+
+```js
+import { makePicture } from '../shared/system-picture.js';
+import { lensLights } from '../shared/lenslights.js';
+
+const flares = lensLights(() => film, 'mytoy');
+// camera: the key light flares where this camera sees it.
+// exposure: the toy's own recipe, in stops.
+const pic = makePicture({ from: env, camera, exposure: now => -0.6 * now.day });
+
+pic.join({ film, lens: flares, colour: grade, post3: toyGrade });
+
+// Each frame, after env.to(seconds).
+pic.to(seconds);
+// After the toy's own flares.put() calls.
+flares.done();
+```
+
+- **Key light to the lens.** The sun, or the moon at night, is the lens light `key`. Fog and cloud dim it. Its style and size stand in `FX_PRESETS[toy].flares.key`. `lensGain` scales it.
+- **Exposure to the grade.** With a recipe, the grade's exposure follows it. With none, the grade keeps its own.
+- **Film owns the grain.** While Film draws, the grain of `filmGrade()` is 0. It comes back when Film stops. `pic.now.filming` says the same to the toy's own grade.
+- Every part is optional. A toy with Film alone joins Film alone.
+
 ## 4. Show the knobs in the toy's Dev sheet
 
 Every shared module in a toy shows its rows under `?dev` (AGENTS.md, Direction).
@@ -190,7 +226,7 @@ Such a card joins a module when its switch goes on, and loads the module's files
 
 | Check | Command |
 |---|---|
-| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/shaderbench-wiring.test.mjs` |
+| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/system-picture.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
 | The module reference | `node tools/benchdocs.mjs --check` |
 | The picture | The card in the in-app pane. Tom judges the look. |
