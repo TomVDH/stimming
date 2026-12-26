@@ -97,10 +97,11 @@ export async function makeAlley(renderer, url, { surfaces } = {}) {
   // The shared physical sky, and the sky's own colour for far air.
   const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
   const horizon = d => sky.at(normalize(vec3(d.x, 0.012, d.z)));
-  const dome = new THREE.NodeMaterial();
+  // A colour node, not a fragment node: Screen light's pass writes velocity too.
+  const dome = new THREE.MeshBasicNodeMaterial();
   dome.side = THREE.BackSide;
-  dome.depthWrite = dome.depthTest = false;
-  dome.fragmentNode = Fn(() => {
+  dome.depthWrite = dome.depthTest = dome.fog = false;
+  dome.colorNode = Fn(() => {
     const d = normalize(positionWorld.sub(cameraPosition)).toVar();
     const c = sky.at(normalize(vec3(d.x, max(d.y, 0.003), d.z)));
     return vec4(c.add(sky.A.disc(d, u.sun, 0.00465).mul(u.sunC).mul(40)), 1);

@@ -46,7 +46,10 @@ export function makePaints(G, T, materials, u, values) {
   const leaf = (() => {
     const b = row(3), is = b.a, bark = S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y });
     const c = S.leaves({ color: mix(base.rgb, b.rgb, hash(instanceIndex)), shade: base.rgb.mul(0.55), sun: cameraViewMatrix.mul(vec4(u.sun, 0)).xyz });
-    return make({ color: mix(bark.color, c.color, is), roughness: float(1), specular: float(1).sub(is).mul(0.5), bump: normalize(mix(normalView, c.bump, is)) });
+    return make({ color: mix(bark.color, c.color, is), roughness: float(1), specular: float(1).sub(is).mul(0.5), bump: normalize(mix(normalView, c.bump, is)) }, {
+      // Screen light skips see-through paint: thin blades would turn black.
+      transparent: true, forceSinglePass: true,
+    });
   })();
   const boards = row(6);
   // This place's own land: turf near, the town's roofs, then forest and snow on the hills, and the sea.

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-25T19:22:06Z
+updated_at: 2026-12-26T07:54:21Z
 parent: stimming-fyt4
 ---
 
@@ -43,3 +43,15 @@ Tom: "Start three.js". eastvan/spike-alley.html draws the cut scene on WebGPU, a
 
 
 - 2026-12-25, Tom: "Move the paints". The paints are the shared Surfaces now (stimming-tcaj), and their five knobs stand in this page's Dev column. Old against new, the same frame at 1280 by 800: 0.035% of the pixels changed, 0.009% by more than 2 of 255. Only the land's own mix of turf, town, forest, snow and sea stays in eastvan/alley-paints.js. This branch took in main and feature/stimming-tcaj.
+
+## Soft shade, 2026-12-26
+
+Tom: "Soft shade first". Then: "Something about the scene feels a bit busy still -- keep in mind we are fully ulling out of sinulated lighting from blender -- and instead doing the lighting with our sharecards -- we may iterate on this thing still".
+- The shared Screen light (GTAO) shades eaves, corners and contacts. Its knobs stand in the Dev column, without AO falloff: that knob does nothing since three.js r186.
+- Its smoothing replaces the 4x MSAA. A change draws 48 frames; at rest the page draws none.
+- Plants take no soft shade: it turned thin blades and petals black.
+- Works on WebGPU and on WebGL2. Not measured: speed. The pane was hidden and the Mac was busy.
+- Found: the power lines between the poles never reached the page. `pack.py` reads meshes only, and the lines are curves. Tom decides which lines come back, as the scene must get calmer.
+- `eastvan/blender/out/east-van-alley-look.blend` (local) is the copy open for Tom: no sun, plain colours, plants sorted by kind.
+
+- [ ] Tom names what makes the scene busy; `build.py` takes the change

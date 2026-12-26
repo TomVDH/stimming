@@ -49,12 +49,14 @@ import * as TSL from 'three/tsl';
 import { startRenderer } from '../shared/backend.js';
 import { fxValues } from '../shared/fxrows.js';
 import { makeGrade } from '../shared/grade-tsl.js';
+import { GI_FX } from '../shared/screenlight-fx.js';
+import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { makeAlley } from './alley.js';
 
 const query = new URLSearchParams(location.search), fail = document.getElementById('fail');
 try {
-  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas: document.getElementById('c'), antialias: true, reversedDepthBuffer: true, trackTimestamp: query.has('bench') });
+  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas: document.getElementById('c'), antialias: false, reversedDepthBuffer: true, trackTimestamp: query.has('bench') });
   const canvas = renderer.domElement;
   renderer.toneMapping = GPU.NoToneMapping;
   renderer.shadowMap.enabled = true;
@@ -62,26 +64,41 @@ try {
   const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), { surfaces });
   // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
   const grade = makeGrade(TSL, GPU, { look: { curve: 7, dither: 1 }, changed: () => ask() });
-  const pipe = new GPU.RenderPipeline(renderer, grade.node(TSL.pass(alley.scene, alley.cam, { samples: 4 }).getTextureNode()));
-  pipe.outputColorTransform = false;
+  // Screen light gives the soft shade and smooths the edges over frames. The grade goes on top.
+  const D = 'three/addons/tsl/display/', NODES = { ssgi: 'SSGINode', ao: 'GTAONode', ssr: 'SSRNode', traa: 'TRAANode', denoise: 'DenoiseNode', temporalReproject: 'TemporalReprojectNode', recurrentDenoise: 'RecurrentDenoiseNode' };
+  const nodes = Object.fromEntries(await Promise.all(Object.entries(NODES).map(async ([k, n]) => [k, (await import(`${D}${n}.js`))[k]])));
+  const screen = makeScreenLight(TSL, GPU, renderer, alley.scene, alley.cam, nodes), { pipe } = screen;
+  const shade = fxValues(GI_FX, 'eastvan');
+  let joined = null;
+  const reshade = () => {
+    screen.set({ gi: 'gtao', ssr: 'off' }, shade);
+    // A new graph loses the grade, so the grade joins it again.
+    if (pipe.outputNode === joined) return;
+    joined = pipe.outputNode = grade.node(TSL.convertToTexture(pipe.outputNode));
+    pipe.outputColorTransform = false;
+    pipe.needsUpdate = true;
+  };
   const { head } = alley, num = (k, d) => (query.has(k) ? +query.get(k) : d);
   const pov = { bearing: num('bearing', head.bearing), pitch: head.pitch, lens: head.lens, side: 0, lift: 0 };
   const light = { haze: num('haze', 0.006), hazeKm: 0.9, air: num('air', 0.045), fill: num('fill', 2.2), exposure: num('ev', -0.9), contrast: num('con', 1.16), sat: num('sat', 1.1), temp: num('temp', -52), tint: num('tint', 8) }, drag = { turn: 0, tilt: 0 };
-  let queued = 0, frames = 0;
+  // The smoothing settles in about 48 frames; then the page rests.
+  const SETTLE = 48;
+  let queued = 0, frames = 0, left = 0;
   const relight = () => { alley.light(light); grade.set({ ev: light.exposure, contrast: light.contrast, sat: light.sat, temp: light.temp, tint: light.tint }); };
   function draw() {
     queued = 0;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
     alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
-    pipe.render();
+    screen.render();
     frames++;
+    if (--left > 0) queued = requestAnimationFrame(draw);
     const i = renderer.info.render, read = document.getElementById('read');
     if (read && !query.has('bench')) read.textContent = `${backend} · ${i.drawCalls} calls · ${(i.triangles / 1000).toFixed(0)}k triangles with shadows`;
   }
-  const ask = () => { queued ||= requestAnimationFrame(draw); };
+  const ask = () => { left = SETTLE; queued ||= requestAnimationFrame(draw); };
   const fit = () => { renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
-  relight(); fit(); draw();
+  relight(); reshade(); fit(); draw(); ask();
   new ResizeObserver(() => { fit(); ask(); }).observe(canvas);
 
   // The drag is a small look round, never a walk.
@@ -103,20 +120,23 @@ try {
     const rows = [[pov, 'bearing', 'Bearing', 280, 304, 0.5, '°'], [pov, 'pitch', 'Pitch', -4, 6, 0.1, '°'], [pov, 'lens', 'Lens', 24, 60, 1, ' mm'], [pov, 'side', 'Side step', -0.6, 0.6, 0.05, ' m'], [pov, 'lift', 'Eye lift', -0.2, 0.2, 0.02, ' m'], [light, 'exposure', 'Exposure', -4, 3, 0.1, ' EV'], [light, 'contrast', 'Contrast', 0.7, 1.8, 0.02, '×'], [light, 'sat', 'Saturation', 0, 2, 0.05, '×'], [light, 'temp', 'Warmth', -120, 120, 5, ' mired'], [light, 'fill', 'Sky light', 0, 4, 0.1, '×'], [light, 'haze', 'Haze in the sky', 0, 0.06, 0.002, ' per km'], [light, 'air', 'Low air', 0, 0.2, 0.005, ' per km']];
     // The shared module's own rows, with its own labels, ranges and units.
     for (const [key, label, min, max, step, , tip] of SURFACES_FX.rows) rows.push([surfaces, key, label, min, max, step, SURFACES_FX.units[key], tip]);
+    // The rows of the shade model in use. AO falloff does nothing since three.js r186.
+    const HEAD = new Map([[pov, 'Camera'], [light, 'Light'], [surfaces, SURFACES_FX.group], [shade, GI_FX.group]]);
+    for (const [key, label, min, max, step, , tip, model] of GI_FX.rows) if ((model ?? 'gtao') === 'gtao' && key !== 'gFalloff') rows.push([shade, key, label, min, max, step, GI_FX.names[key] ?? GI_FX.units[key] ?? '', tip]);
     let group = null;
     for (const [bag, key, label, min, max, step, unit, tip = ''] of query.has('dev') ? rows : []) {
-      if (bag !== group) dev.append(Object.assign(document.createElement('h2'), { textContent: bag === pov ? 'Camera' : bag === light ? 'Light' : SURFACES_FX.group }));
+      if (bag !== group) dev.append(Object.assign(document.createElement('h2'), { textContent: HEAD.get(bag) }));
       group = bag;
       const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
       Object.assign(input, { type: 'range', min, max, step, value: bag[key] });
-      const show = () => { out.textContent = Array.isArray(unit) ? (bag[key] * unit[0]).toFixed(unit[2]) + unit[1] : bag[key] + unit; };
-      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (bag === surfaces) alley.paints.set(surfaces); ask(); });
+      const show = () => { out.textContent = !Array.isArray(unit) ? bag[key] + unit : typeof unit[0] === 'string' ? unit[bag[key]] : (bag[key] * unit[0]).toFixed(unit[2]) + unit[1]; };
+      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (bag === surfaces) alley.paints.set(surfaces); if (bag === shade) reshade(); ask(); });
       el.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), input, out);
       dev.append(el); show();
     }
     dev.append(Object.assign(document.createElement('span'), { id: 'read' }));
     dev.hidden = false;
-    window.alley = { alley, grade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
+    window.alley = { alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
   }
   if (query.has('bench')) {
     // The graphics card's own time for one still frame. A hidden pane cannot spoil it.
