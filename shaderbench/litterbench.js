@@ -5,17 +5,18 @@ import { LITTER_REACH } from '../shared/litter-fx.js';
 import { OUTPUT } from '../shared/output.js';
 import { dragOn } from './drag.js';
 
-const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', rad = Math.PI / 180, MAX = 11;
+const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', rad = Math.PI / 180, MAX = 13;
 // x, z, angle in degrees, size, kind, seed.
 const ALL = [
   [-1.75, -0.7, 24, 1, 0, 0.13], [0.35, -1.05, -38, 1.08, 2, 0.37], [2.05, -0.55, 100, 0.92, 0, 0.71], [-0.5, 0.75, 8, 1.05, 1, 0.29],
   [1.35, 1.0, -18, 1.02, 2, 0.83], [-2.1, 1.15, 118, 0.85, 2, 0.58], [0.45, 0.05, 62, 1.2, 3, 0.21], [-2.75, 0.25, -72, 0.95, 3, 0.66],
   [2.9, 0.75, 48, 0.9, 1, 0.92], [-0.75, -1.85, 172, 0.9, 1, 0.47], [2.35, -1.9, 205, 0.95, 3, 0.35],
+  [-0.75, 1.75, 35, 0.6, 4, 0.19], [0.95, -2.05, 210, 0.56, 4, 0.62],
 ];
 // One kind alone: three pieces side by side.
 const ONE = [[-1.45, -0.15, 62, 1.15, 0.13], [0.15, 0.1, 96, 1.2, 0.71], [1.7, -0.1, 128, 1.1, 0.42]];
 /** The pieces for a pick: 0 is a mix, then one kind each. */
-const piecesOf = kind => (kind ? ONE.map(([x, z, a, s, seed]) => [x, z, a, s, kind - 1, seed]) : ALL);
+const piecesOf = kind => (kind ? ONE.map(([x, z, a, s, seed]) => [x, z, a, kind === 5 ? s * 0.7 : s, kind - 1, seed]) : ALL);
 const SUN = [3.3, 3.05, 2.65], ZEN = [0.2, 0.36, 0.66], HOR = [0.72, 0.78, 0.82], GROUND = [0.16, 0.15, 0.135];
 
 /** The camera and the sun from the lab's knobs. */
@@ -54,7 +55,7 @@ async function webgpu(canvas) {
       const a = at.element(i).toVar(), b = as.element(i).toVar();
       If(skip(p, u.sun, a).not(), () => {
         const o = into(p.sub(vec3(a.x, 0, a.y)), b).div(a.z), h = L.trace(o, into(u.sun, b), b.z, b.w, float(0.02)).toVar();
-        If(h.x.greaterThan(self), () => { s.mulAssign(h.w.mul(select(b.z.greaterThan(2.5), float(-1), L.u.thin.mul(0.16).sub(1))).add(1)); });
+        If(h.x.greaterThan(self), () => { s.mulAssign(h.w.mul(select(b.z.greaterThan(2.5).and(b.z.lessThan(3.5)), float(-1), L.u.thin.mul(0.16).sub(1))).add(1)); });
       });
     });
     return s;
@@ -141,7 +142,7 @@ float lit(vec3 p, float self) {
     vec4 a = uAt[i], b = uAs[i];
     if (skip(p, uSun, a)) continue;
     vec4 h = ltTrace(into(p - vec3(a.x, 0.0, a.y), b) / a.z, into(uSun, b), b.z, b.w, 0.02);
-    if (h.x > self) s *= 1.0 + h.w * (b.z > 2.5 ? -1.0 : uLtB.y * 0.16 - 1.0);
+    if (h.x > self) s *= 1.0 + h.w * (b.z > 2.5 && b.z < 3.5 ? -1.0 : uLtB.y * 0.16 - 1.0);
   }
   return s;
 }

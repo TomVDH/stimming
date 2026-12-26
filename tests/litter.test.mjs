@@ -13,9 +13,9 @@ test('the WebGL2 half takes every knob of the front, each one once', () => {
 });
 
 test('each leaf kind has its colours, and a colour is a share of the light', () => {
-  const leaves = LITTER_KINDS.length - 1;
+  const leaves = LITTER_KINDS.indexOf('Twig');
   for (const name of ['green', 'turning', 'autumn', 'brown']) assert.equal(LITTER_COLOURS[name].length, leaves, name);
-  for (const c of Object.values(LITTER_COLOURS).flat(2)) assert.ok(c > 0 && c < 0.6);
+  for (const c of Object.values(LITTER_COLOURS).flat(2)) assert.ok(c > 0 && c < 1);
 });
 
 test('neutral gives a flat, plain, dry leaf', () => {

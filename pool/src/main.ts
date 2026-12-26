@@ -122,10 +122,7 @@ const PAL = {
   // Pale water white for droplets and foam; each pool brings its own tiles.
   TW: linFit(0.88, 0.045, 205),
   SCAT: mul(linFit(0.66, 0.13, 196), 0.55),
-  // Blossom petals and grit. The leaves and twigs bring their own colours.
-  PK: linFit(0.87, 0.085, 355),
-  PK2: linFit(0.94, 0.045, 25),
-  PKB: linFit(0.66, 0.17, 352),
+  // Grit. The leaves, twigs and petals bring their own colours.
   SPK: linFit(0.34, 0.035, 80),
   SPK2: linFit(0.52, 0.06, 105),
   // Night: a cool moon and two warm-white pool lamps.
@@ -556,8 +553,8 @@ vec2 poolGrad(vec2 p) {
 const PETAL_U = `uniform vec4 uPA[${NPM}], uPB[${NPM}];
 uniform int uNP;`;
 const PETAL_FN = `
-// Kinds: 0 is a petal, 1 to 4 are the leaves and the twig, 5 is grit.
-bool isLitter(float kind) { return kind > 0.5 && kind < 4.5; }
+// Kinds: 0 is grit. The others are the kinds of the shared Leaf litter, plus 1.
+bool isLitter(float kind) { return kind > 0.5; }
 // Returns the distance to floater i in world units.
 // q gets the local coordinates.
 float petalSd(vec2 p, int i, out vec2 q) {
@@ -569,17 +566,8 @@ float petalSd(vec2 p, int i, out vec2 q) {
     float far = length(d) - ${LITTER_REACH} * B.x;
     return far > 0.12 ? far : ltDist(q, B.z - 1.0, B.w) * B.x;
   }
-  float s;
-  if (B.z < 0.5) {
-    // A blossom petal widens outward and has a notch at the tip.
-    float w = 0.56 + 0.44 * smoothstep(-1.0, 0.45, q.x);
-    s = length(vec2(q.x, q.y / w)) - 1.0;
-    s = max(s, 0.2 - length(q - vec2(1.1, 0.0)));
-  } else {
-    // Grit: a lumpy little clump.
-    s = length(q) - (1.0 + 0.18 * sin(atan(q.y, q.x) * 3.0 + B.w * 6.28) + 0.08 * sin(atan(q.y, q.x) * 7.0));
-  }
-  return s * B.y;
+  // Grit: a lumpy little clump.
+  return (length(q) - (1.0 + 0.18 * sin(atan(q.y, q.x) * 3.0 + B.w * 6.28) + 0.08 * sin(atan(q.y, q.x) * 7.0))) * B.y;
 }
 float petals(vec2 p, out int k, out vec2 q) {
   float best = 1e3;
@@ -596,12 +584,12 @@ float petals(vec2 p, out int k, out vec2 q) {
 float touchSd(vec2 p, int i) {
   vec4 A = uPA[i], B = uPB[i];
   vec2 q, d = p - A.xy;
-  if (B.z < 0.5 || B.z > 3.5) return petalSd(p, i, q);
+  if (B.z < 0.5 || (B.z > 3.5 && B.z < 4.5)) return petalSd(p, i, q);
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.x;
   // The willow leaf is a rod; the wide leaves are ovals.
   if (B.z > 1.5 && B.z < 2.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
-  vec2 r = B.z < 1.5 ? vec2(0.86, 0.4) : vec2(0.5, 0.46);
-  if (B.z > 2.5) q.x += 0.12;
+  vec2 r = B.z < 1.5 ? vec2(0.86, 0.4) : B.z < 3.5 ? vec2(0.5, 0.46) : vec2(0.8, 0.6);
+  if (B.z > 2.5 && B.z < 3.5) q.x += 0.12;
   float k0 = length(q / r), k1 = length(q / (r * r));
   return k0 * (k0 - 1.0) / max(k1, 1e-3) * B.x;
 }
@@ -902,7 +890,7 @@ const CAUS_TINT = `
 vec3 csTint(vec2 p, vec2 uv) {
   float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
   // Light fades over the last cells to soften wall shadows.
-  vec3 t = mix(vec3(1.0), ty < 0.5 ? PETAL_T : ty < 3.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  vec3 t = mix(vec3(1.0), ty > 4.5 ? PETAL_T : ty > 0.5 && ty < 3.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
   // Foam scatters the light, so the floor under it goes dim.
   return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
@@ -1099,20 +1087,11 @@ vec3 shadeObj(int i, vec3 P, vec3 rd) {
   }
   return c;
 }
-// Paint for a petal or grit from its local point.
-// B.w varies each one: petal blush or grit tone.
-vec3 petalColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
+// Paint for grit. B.w varies its tone.
+vec3 gritColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
   vec4 A = uPA[k], B = uPB[k];
-  vec3 c;
-  float gloss = 0.1;
-  if (B.z < 0.5) {
-    c = mix(PKB, mix(PK, PK2, B.w), smoothstep(-0.95, 0.15, q.x));
-    float vein = smoothstep(0.55, 1.0, sin(atan(q.y, q.x + 1.3) * 30.0));
-    c *= 1.0 - 0.08 * vein * smoothstep(1.0, 0.2, length(q));
-  } else {
-    c = mix(SPK, SPK2, B.w);
-    gloss = 0.02;
-  }
+  vec3 c = mix(SPK, SPK2, B.w);
+  float gloss = 0.02;
   // The floater cups slightly and tilts with the water.
   vec2 side = vec2(-A.w, A.z) * q.y;
   vec3 pn = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.6) + vec3(side.x, 0.0, side.y) * 0.35);
@@ -1285,7 +1264,7 @@ void main() {
     water = mix(water, foamC, lace * 0.95);
   }
   float cov = k < 0 || isLitter(uPB[k].z) ? 0.0 : clamp(-ps / max(fwidth(ps), 1e-6) + 0.5, 0.0, 1.0);
-  water = mix(water, petalColor(max(k, 0), q, ps, n, rd), cov);
+  water = mix(water, gritColor(max(k, 0), q, ps, n, rd), cov);
 
   vec3 col = mix(mix(water, dry, mDry), deckC, mDeck);
   // The leaves and twigs lie on the water, in front of the far wall and rim.
@@ -1772,17 +1751,18 @@ function render(dt: number) {
 /* ---------- floaters: petals, leaves, twigs and grit ---------- */
 // Each kind gives a length and a width in world units.
 const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
-  R => [0.048 + 0.01 * R(), 0.036 + 0.006 * R()],
+  R => { const l = 0.007 + 0.006 * R(); return [l, l]; },
   // Beech, willow, maple, twig: half the length.
   R => { const l = 0.074 + 0.014 * R(); return [l, l]; },
   R => { const l = 0.086 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.08 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
-  R => { const l = 0.007 + 0.006 * R(); return [l, l]; },
+  // A petal.
+  R => { const l = 0.048 + 0.01 * R(); return [l, l]; },
 ];
 function seedPetals() {
   petals.length = 0;
-  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 2, 3, 0, 0, 4, 4, 5, 5, 5, 5];
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 2, 3, 5, 5, 4, 4, 0, 0, 0, 0];
   types.forEach((type, i) => {
     let x = 0, z = 0;
     for (let tries = 0; tries < 80; tries++) {

@@ -900,10 +900,10 @@ export const BENCH = {
     ]]],
     looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ['Dry', { wet: 0 }], ['Wet', { wet: 1 }]],
     units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
-    ...fromFront(LITTER_FX, [['kind', 'Piece', 0, 4, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 8, 85, 1, 40], ['yaw', 'Camera yaw', -180, 180, 1, 0], ['pitch', 'Camera pitch', 8, 89, 1, 52], ['zoom', 'Zoom', 0.6, 5, 0.05, 1]], {
+    ...fromFront(LITTER_FX, [['kind', 'Piece', 0, 5, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 8, 85, 1, 40], ['yaw', 'Camera yaw', -180, 180, 1, 0], ['pitch', 'Camera pitch', 8, 89, 1, 52], ['zoom', 'Zoom', 0.6, 5, 0.05, 1]], {
       kind: 'Which pieces lie on the slab.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'The height of the camera; 89 looks straight down.', zoom: 'How near the camera stands.',
     }),
-    names: { kind: ['All', ...LITTER_KINDS] }, nameTips: { kind: ['Every kind, mixed.', 'An oval leaf with straight side veins.', 'A long, narrow leaf.', 'A leaf with five lobes.', 'A forked twig with bark and buds.'] } },
+    names: { kind: ['All', ...LITTER_KINDS] }, nameTips: { kind: ['Every kind, mixed.', 'An oval leaf with straight side veins.', 'A long, narrow leaf.', 'A leaf with five lobes.', 'A forked twig with bark and buds.', 'A blossom petal with a notched tip.'] } },
   opal: { name: 'Opal', file: 'opal.js',
     family: 'matter', scene: 'Cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
     picks: [{ key: 'stone', label: 'Stone', tip: 'The kind of opal; each brings its own settings.',

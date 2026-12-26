@@ -30,7 +30,7 @@ export const LITTER_FX = {
 export type LitterValues = { -readonly [K in keyof typeof LITTER_FX.defaults]: number };
 
 /** The kinds, by number. */
-export const LITTER_KINDS = ['Beech', 'Willow', 'Maple', 'Twig'] as const;
+export const LITTER_KINDS = ['Beech', 'Willow', 'Maple', 'Twig', 'Petal'] as const;
 
 /** Linear RGB. A leaf goes from green over turning and autumn to brown, by kind. */
 export const LITTER_COLOURS = {
@@ -40,6 +40,8 @@ export const LITTER_COLOURS = {
   brown: [[0.17, 0.072, 0.027], [0.15, 0.095, 0.045], [0.15, 0.055, 0.026]],
   spot: [0.05, 0.022, 0.011], vein: [0.52, 0.45, 0.16],
   bark: [0.14, 0.094, 0.063], moss: [0.21, 0.19, 0.14], wood: [0.46, 0.32, 0.17],
+  // A petal is deep pink at its base and pale at its tip.
+  petalBase: [0.721, 0.114, 0.337], blush: [0.97, 0.52, 0.67], pale: [0.99, 0.74, 0.71],
 } as const;
 
 /** A piece fits in a circle of this radius, with half the leaf's length as 1. */
