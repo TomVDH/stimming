@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T07:49:56Z
-updated_at: 2026-12-26T08:03:25Z
+updated_at: 2026-12-26T08:07:40Z
 parent: stimming-sluc
 ---
 
@@ -18,7 +18,7 @@ V1 is each kind before the match with the papers. V2 is the match. Kinds: desert
 - [x] The card: a Version row, V1 and V2, on those five kinds only
 - [x] Look at both versions: ocean, underwater, fertilizer and bomb as stills. Desert: the switch only
 - [x] Type check and tests
-- [ ] Tom looks
+- [ ] Tom looks (2026-12-26: 'We keep both and I asses later'. V1 and V2 both stay)
 
 ## Result
 

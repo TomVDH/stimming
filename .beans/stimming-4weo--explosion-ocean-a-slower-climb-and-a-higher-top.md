@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T07:49:56Z
-updated_at: 2026-12-26T08:03:42Z
+updated_at: 2026-12-26T08:07:40Z
 parent: stimming-sluc
 ---
 
@@ -18,7 +18,7 @@ The fireball fits 2.8 Mt. The top climbs about 3 times too fast, then ends too l
 - [x] The stem, the rings and the shrouds hold
 - [x] Measure and look again, WebGPU and WebGL2
 - [x] Type check and tests
-- [ ] Tom looks
+- [ ] Tom looks (2026-12-26: 'We keep both and I asses later'. V1 and V2 both stay)
 
 ## Result
 
