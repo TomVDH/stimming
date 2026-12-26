@@ -31,6 +31,21 @@ for (s, lot), row in PLACED.items():
         before = len(stuff.f)
         fine_garage(s, y, wide, look['fine'], **{k: v for k, v in look.items() if k not in ('wide', 'fine')})
         print('GARAGE', name, sum(len(p) - 2 for p in stuff.f[before:]), 'triangles')
+# The bins: one of each kind, then the blue boxes.
+if not ONLY or any(o.startswith(('bins', 'bags')) for o in ONLY):
+    r, y = random.Random(4), 9.0
+    before = len(stuff.f)
+    for i, (body, lid, big, lift, bag) in enumerate((('cart grey', 'lid green', 1, 0, None), ('cart grey', 'lid grey', 0.5, 0, None), ('cart black', 'lid green', 1.5, 0.2, 'bag white'), ('cart old green', 'cart old green', 0.75, 0, None), ('cart blue', 'cart blue', 1, 0, None))):
+        kit.cart(kit.Spot(stuff, -1.7 + i * 0.85, y, lane_z(y), -math.pi / 2 + r.uniform(-0.5, 0.5)), r, body, lid, big, lift, bag)
+    print('GARAGE one bin', sum(len(p) - 2 for p in stuff.f[before:]) // 5, 'triangles')
+    for i in range(2):
+        kit.blue_box(kit.Spot(stuff, -0.9 + i * 0.75, y - 0.95, lane_z(y - 0.95), -1.3 - i * 0.5), r)
+    for i in range(3):
+        kit.paper_bag(kit.Spot(stuff, -0.15 + i * 0.55, y - 1.75 + 0.15 * i, lane_z(y - 1.7), -1.5 + 0.5 * i), r, 0.7 + 0.15 * i)
+    z = lane_z(y)
+    VIEWS['bags'] = ((0.5, y - 3.3, z + 1.35), (0.35, y - 1.7, z + 0.42), 40)
+    VIEWS['bins'] = ((0.5, y - 4.0, z + 1.7), (0.0, y - 0.2, z + 0.42), 34)
+    VIEWS['bins-back'] = ((-1.2, y + 2.4, z + 1.5), (0.2, y, z + 0.5), 30)
 stuff.done()
 ground = Build('Ground', LAND)
 for k in range(24):

@@ -435,6 +435,13 @@ M.update({
     **{f'brown tab {i}': plain(f'Brown roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.110, 0.080, 0.062), (0.135, 0.100, 0.078), (0.092, 0.070, 0.056), (0.155, 0.122, 0.098)))},
     **{f'green tab {i}': plain(f'Green roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.075, 0.098, 0.082), (0.092, 0.115, 0.097), (0.062, 0.080, 0.068), (0.110, 0.130, 0.112)))},
     **{f'roll {i}': plain(f'Rolled felt {i}', c, 0.95, vary=0.2, scale=1.3, bump=0.5, shine=0.1) for i, c in enumerate(((0.175, 0.172, 0.165), (0.150, 0.148, 0.143), (0.200, 0.195, 0.186)))},
+    # Bins: city plastic goes pale and dull in the sun.
+    'cart grey': plain('Grey bin plastic', (0.088, 0.093, 0.098), 0.62, vary=0.14, scale=2.4, shine=0.35), 'cart black': plain('Black bin plastic', (0.026, 0.027, 0.030), 0.6, vary=0.18, scale=2.4, shine=0.35), 'cart old green': plain('Old green bin plastic', (0.028, 0.085, 0.052), 0.65, vary=0.2, scale=2.4, shine=0.3), 'cart blue': plain('Blue bin plastic', (0.034, 0.074, 0.160), 0.6, vary=0.14, scale=2.4, shine=0.35),
+    'lid green': plain('Bright green lid', (0.095, 0.240, 0.060), 0.6, vary=0.12, scale=3, shine=0.35), 'lid grey': plain('Grey lid', (0.105, 0.110, 0.116), 0.62, vary=0.12, scale=3, shine=0.35), 'lid black': plain('Black lid', (0.030, 0.031, 0.034), 0.6, vary=0.16, scale=3, shine=0.35),
+    'stamp': plain('Worn white stamp', (0.36, 0.37, 0.37), 0.8, vary=0.3, scale=40), 'box plastic': plain('Blue box plastic', (0.034, 0.105, 0.290), 0.6, vary=0.12, scale=4, shine=0.35), 'bag black': plain('Black bag', (0.012, 0.012, 0.014), 0.35, vary=0.05), 'bag white': plain('White bag', (0.55, 0.55, 0.54), 0.45, vary=0.05),
+    **{f'newsprint {i}': plain(f'Newsprint {i}', c, 0.95, vary=0.12, scale=30) for i, c in enumerate(((0.44, 0.42, 0.38), (0.36, 0.34, 0.30), (0.52, 0.47, 0.40)))},
+    'bag yellow': plain('Yellow paper bag', (0.560, 0.360, 0.030), 0.6, vary=0.16, scale=7, shine=0.3), 'bag strap': plain('Bag strap', (0.400, 0.250, 0.025), 0.8), 'cardboard': plain('Cardboard', (0.300, 0.200, 0.115), 0.95, vary=0.12),
+    'bottle green': plain('Green bottle', (0.020, 0.090, 0.035), 0.15), 'bottle brown': plain('Brown bottle', (0.090, 0.040, 0.012), 0.15), 'tin': plain('Tin can', (0.42, 0.42, 0.41), 0.4, 0.8), 'milk jug': plain('Milk jug', (0.60, 0.62, 0.62), 0.5),
     'panel dirt': plain('Dirt on a door', (0.24, 0.225, 0.20), 0.9), 'splash': plain('Splashed dirt', (0.345, 0.305, 0.235), 0.98, vary=0.2, scale=4), 'crack': plain('Crack', (0.10, 0.092, 0.082), 0.95),
     'house wrap': plain('House wrap', (0.62, 0.64, 0.66), 0.6, vary=0.05), 'red tape': plain('Red tape', (0.48, 0.045, 0.04), 0.5), 'plywood': plain('Plywood', (0.40, 0.28, 0.16), 0.8, vary=0.15, scale=1.5), 'new wood': plain('New wood', (0.46, 0.34, 0.20), 0.8, vary=0.12),
     'raw wood': planks('Grey bare wood', (0.235, 0.205, 0.170)), 'raw wood dark': planks('Damp bare wood', (0.135, 0.112, 0.090)), 'iron': plain('Rusty iron', (0.050, 0.034, 0.026), 0.8, 0.3, vary=0.25, scale=20), 'brass': plain('Brass', (0.42, 0.28, 0.08), 0.4, 0.9), 'old concrete': plain('Old concrete', (0.255, 0.245, 0.225), 0.95, vary=0.2, scale=2.4, bump=0.8),
@@ -933,19 +940,28 @@ def ivy(x, y0, y1, z, tall, thick):
 green = Build('Ivy', PLANTS, FRAME)
 
 
-def bin_(x, y, mat, turn):
-    z, co, si = lane_z(y) + 0.08, math.cos(turn), math.sin(turn)
+CARTS = 0
 
-    def p(a, c, h):
-        return (x + a * co - c * si, y + a * si + c * co, z + h)
-    lo, hi = 0.22, 0.29
-    for q in ([(-1, -1), (1, -1)], [(1, -1), (1, 1)], [(1, 1), (-1, 1)], [(-1, 1), (-1, -1)]):
-        stuff.face([p(q[0][0] * lo, q[0][1] * lo * 1.15, 0.06), p(q[1][0] * lo, q[1][1] * lo * 1.15, 0.06), p(q[1][0] * hi, q[1][1] * hi * 1.15, 0.98), p(q[0][0] * hi, q[0][1] * hi * 1.15, 0.98)], mat)
-    stuff.box(p(0, 0.02, 1.01), (0.64, 0.74, 0.06), mat, turn)
-    stuff.box(p(0, 0, 1.055), (0.5, 0.58, 0.04), mat, turn)
-    stuff.tube(p(-0.27, 0.36, 0.95), p(0.27, 0.36, 0.95), 0.018, 0.018, mat, 6)
-    for k in (-1, 1):
-        stuff.tube(p(k * 0.24, 0.3, 0.12), p(k * 0.30, 0.3, 0.12), 0.12, 0.12, 'tyre', 14)
+
+def bin_(x, y, turn, pad=False):
+    """One city bin. Near the eye it comes from kit.py; far off, a plain shape stands for it."""
+    global CARTS
+    CARTS += 1
+    r = random.Random(900 + CARTS)
+    slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
+    z = yard(x, y) + 0.03 if pad else lane_z(y) + 0.085
+    # Garbage is grey or black. Food scraps have the green lid. A few old green ones are left.
+    kinds = [('cart grey', 'lid green')] * 5 + [('cart grey', 'lid grey')] * 3 + [('cart black', 'lid green')] * 2 + [('cart grey', 'lid black')] * 2 + [('cart old green', 'cart old green'), ('cart blue', 'cart blue')]
+    # The nearest ones are the common kind.
+    body, lid = kinds[0] if y < 18 else r.choice(kinds)
+    big = r.choice((0.5, 0.75, 1.0, 1.0, 1.5))
+    if y < 75:
+        lift = r.choice((0, 0, 0, 0, 0.16, 0.24))
+        kit.cart(kit.Spot(stuff, x, y, z, turn, slope), r, body, lid, big, lift, r.choice(('bag black', 'bag white')) if lift else None)
+        return
+    a, w, d, h = kit.Spot(stuff, x, y, z, turn, slope), 0.285 * big ** 0.6, 0.345 * big ** 0.6, 0.98 * big ** 0.45
+    kit.loft(a, [kit.soft(w * 0.8, d * 0.78, 0.05, 0.03, 1), kit.soft(w, d, 0.05, h * 0.93, 1)], body, cap=False)
+    kit.loft(a, [kit.soft(w + 0.02, d + 0.02, 0.06, h * 0.92, 1), kit.soft(w + 0.02, d + 0.02, 0.06, h * 0.97, 1), kit.soft(w * 0.8, d * 0.8, 0.05, h * 1.02, 1)], lid)
 
 
 # These garages stand where the eye looks first. Each row: from y, then garage().
@@ -1007,7 +1023,8 @@ for s in (-1, 1):
             if mid > 6 and gaps:
                 p, q = max(gaps, key=lambda k: k[1] - k[0])
                 for k in range(min(R.choice((1, 2, 2, 3)), int((q - p) / 0.8))):
-                    bin_(s * (LANE / 2 + (0.15 if not pad else 1.2)) + R.uniform(-0.1, 0.1), p + 0.45 + k * 0.82, ('bin green', 'bin grey')[k % 2], (math.pi / 2 if s < 0 else -math.pi / 2) + R.uniform(-0.25, 0.25))
+                    # Nobody lines them up.
+                    bin_(s * (LANE / 2 + (0.12 if not pad else 1.2)) + R.uniform(-0.22, 0.16), p + 0.45 + k * 0.82, (0 if s < 0 else math.pi) + R.gauss(0, 0.3), pad)
         y += 10.06
         lot += 1
 green.done()
@@ -1022,13 +1039,13 @@ stuff.box((LANE / 2 + 0.33, hy, lane_z(hy) + 3.35), (0.05, 1.15, 0.8), 'trim')
 for k in range(14):
     q = [2 * math.pi * (k + e) / 14 for e in (0, 1)]
     stuff.tube(*[(LANE / 2 + 0.08 + math.cos(v) * 0.23, hy + math.sin(v) * 0.23, lane_z(hy) + 3.08) for v in q], 0.012, 0.012, 'bin blue', 5)
-for s, y in ((1, 41.5), (-1, 44), (1, 63)):
-    # An open box: four thin sides, with paper in it.
-    x, z = s * (LANE / 2 + 0.1), lane_z(y) + 0.27
-    for k in (-1, 1):
-        stuff.box((x + k * 0.2, y, z), (0.02, 0.62, 0.34), 'bin blue')
-        stuff.box((x, y + k * 0.3, z), (0.4, 0.02, 0.34), 'bin blue')
-    stuff.box((x, y, z + 0.03), (0.36, 0.56, 0.22), 'curtain')
+# Cans and glass go in a blue box, paper in a yellow bag. They stand together on the day.
+SORTED = ((3.02, 16.75, 2.8, 'box'), (3.10, 16.22, 3.5, 'bag'), (-2.98, 21.9, -0.3, 'box'), (-2.95, 22.45, 0.5, 'bag'), (-3.02, 22.85, -0.4, 'bag'), (3.05, 41.5, 3.3, 'box'), (3.0, 42.1, 2.7, 'bag'),
+          (-3.05, 44.0, 0.2, 'box'), (-3.0, 44.6, 0.6, 'bag'), (3.05, 31.9, 3.4, 'bag'), (3.0, 63.0, 3.0, 'box'), (3.0, 63.6, 3.4, 'bag'))
+for n, (x, y, turn, what) in enumerate(SORTED):
+    slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
+    spot, r = kit.Spot(stuff, x, y, lane_z(y) + 0.10, turn, slope), random.Random(70 + n)
+    kit.blue_box(spot, r) if what == 'box' else kit.paper_bag(spot, r, r.uniform(0.6, 1.0))
 stuff.done()
 
 # The pole is the one from the East Van Alley toy (wires/), part for part.

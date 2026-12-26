@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-26T22:35:56Z
+updated_at: 2026-12-26T22:50:37Z
 parent: stimming-fyt4
 ---
 
@@ -85,5 +85,6 @@ Tom: "A lot of the buildings feel simplistic -- we need high quality models for 
 - [x] The first garage on the right, as the standard
 - [x] Tom judges it: "Yes, do the others"
 - [x] The other twelve near garages, each with its own look (`PLACED` in build.py). 355,000 triangles after the cut, 1.55 MB
-- [ ] Fences and bins; then the house roofs and backs
+- [x] Bins ("Bins first") and yellow bags ("then yellow plastic bags for paper trash"): four sizes, five colours of body and lid, some lids open on a sack; cans in blue boxes, paper in yellow bags. 364,000 triangles, 1.63 MB. The test's limit is 380,000
+- [ ] The house roofs and backs, then the fences
 - [ ] Garages past lot 6 still come from the old, plain rules

@@ -712,3 +712,201 @@ LOOK = dict(
     size=1.0,          # larger boards and tabs for a garage far off
     all=False,         # also the two walls that the eye never sees
 )
+
+
+# ---------- things that stand in the lane ----------
+class Spot:
+    """A place for one thing: v is its front, u its left seen from the front, z up. It leans with the slope of the ground."""
+
+    def __init__(self, b, x, y, z, way, slope=0.0):
+        self.b, self.s, self.at = b, 1, Vector((x, y, z))
+        self.f, self.l = Vector((math.cos(way), math.sin(way), 0)), Vector((math.sin(way), -math.cos(way), 0))
+        # Up stands square to the ground, which falls along y.
+        self.up = Vector((0, -slope, 1)).normalized()
+        self.slope = slope
+
+    def p(self, u, v, z):
+        q = self.at + self.l * u + self.f * v
+        q.z += (q.y - self.at.y) * self.slope
+        return tuple(q + self.up * z)
+
+    def quad(self, pts, mat):
+        self.b.face([self.p(*k) for k in pts], mat)
+
+
+def soft(hw, hd, rad, z, n=3, v=0.0):
+    """A ring round a box with soft corners, at height z. It runs left round, seen from above."""
+    out = []
+    for i, (x, y) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for j in range(n + 1):
+            t = math.pi / 2 * (i + j / n)
+            out.append(Vector((x * (hw - rad) + math.cos(t) * rad, v + y * (hd - rad) + math.sin(t) * rad, z)))
+    return out
+
+
+def loft(a, rings, mat, cap=True, foot=False):
+    """Skin over rings, from low to high."""
+    n = len(rings[0])
+    for p, q in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            sheet(a, [p[i], p[j], q[j], q[i]], mat)
+    if cap:
+        sheet(a, rings[-1], mat)
+    if foot:
+        sheet(a, rings[0][::-1], mat)
+
+
+def cart(a, r, body, lid, big=1.0, open_=0.0, bag=None):
+    """A city bin on two wheels. big 1 is the 240 litre size. open_ lifts the lid, in radians. bag is a full sack under it."""
+    w, d, h = 0.285 * big ** 0.6, 0.345 * big ** 0.6, 0.98 * big ** 0.45
+    # The foot steps in at the back, where the wheels sit.
+    rings = [soft(w * 0.76, d * 0.72, 0.05, 0.025, v=0.03), soft(w * 0.80, d * 0.76, 0.055, 0.06, v=0.03), soft(w * 0.84, d * 0.82, 0.055, h * 0.30, v=0.02), soft(w * 0.93, d * 0.93, 0.055, h * 0.80),
+             soft(w * 0.945, d * 0.95, 0.055, h * 0.865), soft(w * 1.0, d * 1.0, 0.06, h * 0.875), soft(w * 1.0, d * 1.0, 0.06, h * 0.945)]
+    loft(a, rings, body, cap=False, foot=True)
+    # A dark mouth, for a lid that stands open.
+    sheet(a, soft(w * 0.97, d * 0.97, 0.05, h * 0.93), 'felt')
+    front = lambda z: d * (0.82 + 0.11 * (z / h - 0.30) / 0.5) + 0.02 * (1 - z / h)
+    side = lambda z: w * (0.84 + 0.09 * (z / h - 0.30) / 0.5)
+    # Ribs down each side, and a raised panel in front.
+    for k in (-1, 1):
+        for v in (-0.42, 0.0, 0.42):
+            beam(a, (k * (side(h * 0.33) + 0.004), v * d, h * 0.33), (k * (side(h * 0.78) + 0.004), v * d, h * 0.78), 0.035, 0.014, body, up=(k, 0, 0))
+    lo, hi = h * 0.38, h * 0.62
+    q = [(w * 0.5, front(lo) + 0.009, lo), (-w * 0.5, front(lo) + 0.009, lo), (-w * 0.5, front(hi) + 0.009, hi), (w * 0.5, front(hi) + 0.009, hi)]
+    sheet(a, q, body)
+    for p, s in zip(q, q[1:] + q[:1]):
+        o = Vector((0, -0.012, 0))
+        sheet(a, [Vector(p) + o, Vector(s) + o, s, p][::-1], body)
+    # The bar that the truck grabs, across a dark pocket.
+    z = h * 0.70
+    sheet(a, [(w * 0.62, front(z) + 0.004, z - 0.045), (-w * 0.62, front(z) + 0.004, z - 0.045), (-w * 0.62, front(z) + 0.006, z + 0.045), (w * 0.62, front(z) + 0.006, z + 0.045)], 'felt')
+    pipe(a, [(w * 0.62, front(z) + 0.018, z), (-w * 0.62, front(z) + 0.018, z)], 0.013, 'galv' if r.random() < 0.6 else body, 8)
+    if r.random() < 0.75:
+        # A pale stamp, worn to a patch.
+        z, c = h * 0.55, w * r.uniform(-0.15, 0.15)
+        q = [(c + 0.055, front(z - 0.03) + 0.0105, z - 0.03), (c - 0.055, front(z - 0.03) + 0.0105, z - 0.03), (c - 0.055, front(z + 0.03) + 0.0105, z + 0.03), (c + 0.055, front(z + 0.03) + 0.0105, z + 0.03)]
+        sheet(a, q, 'stamp')
+    # Wheels, hubs and the axle.
+    back, wr = -d * 0.80, 0.115
+    pipe(a, [(-w * 0.95, back, wr), (w * 0.95, back, wr)], 0.012, 'galv', 6)
+    for k in (-1, 1):
+        x = k * w * 0.88
+        pipe(a, [(x - 0.024, back, wr), (x + 0.024, back, wr)], wr, 'tyre', 18)
+        pipe(a, [(x - 0.028, back, wr), (x + 0.028, back, wr)], wr * 0.62, body, 12)
+        pipe(a, [(x - 0.034, back, wr), (x + 0.034, back, wr)], wr * 0.2, 'galv', 8)
+    # The handle stands out behind the lid's hinge.
+    y = -d - 0.055
+    pipe(a, [(-w * 0.78, -d * 0.97, h * 0.91), (-w * 0.78, y, h * 0.945), (w * 0.78, y, h * 0.945), (w * 0.78, -d * 0.97, h * 0.91)], 0.014, body, 8)
+    # The lid: a lip that hangs over the rim, then a low dome with two steps.
+    pin, warp = Vector((0, -d * 0.99, h * 0.955)), r.uniform(-0.006, 0.006)
+
+    def swing(p):
+        c, s = math.cos(open_), math.sin(open_)
+        q = p - pin
+        return Vector((p.x, pin.y + q.y * c - q.z * s, pin.z + q.y * s + q.z * c + warp * p.x / w))
+    e = 0.016
+    dome = [soft(w + e, d + e, 0.065, h * 0.925), soft(w + e + 0.004, d + e + 0.004, 0.068, h * 0.965), soft(w * 0.95, d * 0.95, 0.06, h * 0.985), soft(w * 0.86, d * 0.84, 0.06, h * 1.0), soft(w * 0.80, d * 0.78, 0.055, h * 1.028)]
+    # The dome falls to the front, so rain runs off.
+    for ring in dome[2:]:
+        for p in ring:
+            p.z -= 0.022 * (p.y / d + 1) / 2
+    dome = [[swing(p) for p in ring] for ring in dome]
+    loft(a, dome, lid)
+    if open_:
+        sheet(a, [swing(p) for p in soft(w * 0.97, d * 0.97, 0.06, h * 0.955)][::-1], lid)
+    for k in (-0.62, 0.62):
+        pipe(a, [(k * w - 0.05, pin.y - 0.02, pin.z + 0.004), (k * w + 0.05, pin.y - 0.02, pin.z + 0.004)], 0.02, lid, 8)
+    # The tab that a hand lifts.
+    beam(a, swing(Vector((-0.07, d + e + 0.012, h * 0.95))), swing(Vector((0.07, d + e + 0.012, h * 0.95))), 0.03, 0.014, lid)
+    if bag:
+        sack(a, r, (0, d * 0.25, h * 0.86), w * 0.86, 0.2, bag, knot=False)
+
+
+def sack(a, r, at, wide, tall, mat, knot=True):
+    """A full plastic bag: creased, slumped, tied at the top."""
+    at, n, m = Vector(at), 12, 6
+    crease = [r.uniform(0.86, 1.1) for _ in range(n)]
+    rings = []
+    for i in range(m + 1):
+        f = i / m
+        k = (0.78 + 0.5 * math.sin(math.pi * min(1, f * 1.15)) ** 0.8) * (1 - 0.72 * max(0, f - 0.55) / 0.45) * wide * 0.8
+        rings.append([at + Vector((math.cos(2 * math.pi * j / n) * k * (1 + (crease[j] - 1) * (0.6 + f)) + r.uniform(-0.008, 0.008), math.sin(2 * math.pi * j / n) * k * (1 + (crease[(j + 3) % n] - 1) * (0.6 + f)) + r.uniform(-0.008, 0.008), tall * f + r.uniform(-0.01, 0.01))) for j in range(n)])
+    loft(a, rings, mat)
+    if knot:
+        top = at + Vector((0, 0, tall))
+        for j in range(5):
+            t = 2 * math.pi * j / 5 + r.random()
+            p, q = Vector((math.cos(t), math.sin(t), 0)) * 0.05, Vector((math.cos(t + 0.7), math.sin(t + 0.7), 0)) * 0.05
+            sheet(a, [top + Vector((0, 0, -0.01)), top + p + Vector((0, 0, 0.05)), top + q + Vector((0, 0, 0.055))], mat)
+
+
+def blue_box(a, r):
+    """An open recycling box with a rolled rim, full of bottles, tins and jugs."""
+    w, d, h = 0.26, 0.19, 0.33
+    out = [soft(w * 0.86, d * 0.84, 0.03, 0.0, 2), soft(w * 0.95, d * 0.94, 0.035, h * 0.86, 2), soft(w * 1.03, d * 1.05, 0.04, h * 0.87, 2), soft(w * 1.03, d * 1.05, 0.04, h, 2)]
+    loft(a, out, 'box plastic', cap=False, foot=True)
+    # The inside turns to the middle.
+    n, deep = len(out[0]), [soft(w * 0.97, d * 0.97, 0.035, h, 2), soft(w * 0.90, d * 0.88, 0.03, h * 0.4, 2)]
+    for i in range(n):
+        j = (i + 1) % n
+        sheet(a, [deep[0][j], deep[0][i], deep[1][i], deep[1][j]], 'box plastic')
+        sheet(a, [out[3][i], out[3][j], deep[0][j], deep[0][i]], 'box plastic')
+    sheet(a, deep[1], 'felt')
+    for i in range(11):
+        u, v, t = r.uniform(-0.17, 0.17), r.uniform(-0.1, 0.1), r.uniform(0, 6.28)
+        lean, mat = Vector((math.cos(t) * 0.09, math.sin(t) * 0.07, 0.2)), r.choice(('bottle green', 'bottle brown', 'tin', 'milk jug', 'bottle green'))
+        p = Vector((u * 0.8, v * 0.8, h * 0.42))
+        if mat in ('tin', 'milk jug'):
+            pipe(a, [p, p + lean * 0.6], 0.036 if mat == 'tin' else 0.05, mat, 9)
+        else:
+            pipe(a, [p, p + lean * 0.75, p + lean * 0.95, p + lean * 1.3], 0.034, mat, 9)
+
+
+def paper_bag(a, r, full=1.0):
+    """A yellow city bag for paper: a square foot, soft creased sides, an open mouth, two strap handles, and paper in it."""
+    w, d, h, n = 0.185, 0.125, 0.44, 2
+    # Two more points on each side let the plastic slump.
+    m = 4 * (n + 3)
+    fold = [r.uniform(-1, 1) for _ in range(m)]
+    lean = Vector((r.uniform(-0.05, 0.05), r.uniform(-0.03, 0.04), 0))
+    rings = []
+    for i, z in enumerate((0.0, 0.05, 0.15, 0.26, 0.36, h)):
+        f = z / h
+        bulge = 1 + 0.16 * math.sin(math.pi * min(1, f * 1.1)) * full
+        bare = soft(w * bulge, d * bulge, 0.035, z, n)
+        ring = []
+        for j, p in enumerate(bare):
+            ring.append(p)
+            if j % (n + 1) == n:
+                ring += [p.lerp(bare[(j + 1) % len(bare)], k) for k in (0.36, 0.68)]
+        for j, p in enumerate(ring):
+            # Creases deepen toward the mouth, and the rim droops between the handles.
+            o = Vector((p.x, p.y, 0)).normalized() * (fold[j] * 0.015 * (0.35 + f) * min(1, f * 6) + r.uniform(-0.004, 0.004))
+            ring[j] = p + o + lean * f * f + Vector((0, 0, -0.035 * f ** 4 * (1 + fold[(j * 5) % m]) / 2))
+        rings.append(ring)
+    loft(a, rings, 'bag yellow', cap=False, foot=True)
+    # The inside of the mouth.
+    mid = lean + Vector((0, 0, h))
+    deep = [mid + (p - mid) * 0.93 + Vector((0, 0, -0.10)) for p in rings[-1]]
+    for i in range(m):
+        j = (i + 1) % m
+        sheet(a, [rings[-1][j], rings[-1][i], deep[i], deep[j]], 'bag yellow')
+    sheet(a, deep, 'newsprint 1')
+    # Papers stand on edge, and a box flattened for the bag sticks out.
+    v = -d * 0.72
+    while v < d * 0.7:
+        thick, tall, mat = r.uniform(0.008, 0.03), r.uniform(0.02, 0.15) * full, r.choice(('newsprint 0', 'newsprint 1', 'newsprint 2', 'cardboard'))
+        half, tip = w * r.uniform(0.6, 0.92), r.uniform(-0.07, 0.07)
+        z = h - 0.11
+        beam(a, lean + Vector((-half, v, z + (tall + 0.05) / 2 - tip * half)), lean + Vector((half, v, z + (tall + 0.05) / 2 + tip * half)), thick, tall + 0.05, mat)
+        v += thick + r.uniform(0.004, 0.02)
+    for k in (-1, 1):
+        # Each strap stands or falls out.
+        out, y = r.uniform(-0.02, 0.07), k * d * 0.98
+        p = [Vector((-0.075, y, h - 0.09)), Vector((-0.07, y + k * out * 0.5, h + 0.03)), Vector((-0.04, y + k * out, h + 0.075)), Vector((0.04, y + k * out, h + 0.075)), Vector((0.07, y + k * out * 0.5, h + 0.03)), Vector((0.075, y, h - 0.09))]
+        p = [q + lean + Vector((0, k * 0.012, 0)) for q in p]
+        for q, s in zip(p, p[1:]):
+            o = (s - q).cross(Vector((0, 1, 0))).normalized() * 0.013
+            sheet(a, [q - o, s - o, s + o, q + o], 'bag strap')
+            sheet(a, [q + o, s + o, s - o, q - o], 'bag strap')
