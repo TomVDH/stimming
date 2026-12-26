@@ -248,6 +248,29 @@ def beside(p, l):
 posts = [p for p in (at(*f['geometry']['coordinates'][:2]) for f in load(CITY + 'poles.geojson')['features'] if f['geometry']) if X0 < p[0] < X1 and BACK < p[1] < FRONT and min(beside(p, l) for l in BIG) < 16]
 print(len(posts), 'lamp posts')
 
+# The street trees, with their shape and their height. The city gives the kind of each one.
+COLUMNS = ('BOWHALL', 'FASTIGIATA', 'ARMSTRONG', 'COLUMNARE', 'CHANTICLEER')
+
+
+def shape(k):
+    genus, own = k['genus_name'], (k.get('cultivar_name') or '') + ' ' + (k.get('common_name') or '')
+    if any(c in own for c in COLUMNS) or 'COLUMNAR' in own or 'PYRAMIDAL' in own:
+        return 'column'
+    if 'LAUREL' in own or genus == 'ILEX':
+        return 'laurel'
+    if 'CRIMSON' in own:
+        return 'red'
+    return 'cone' if genus in ('THUJA', 'CRYPTOMERIA') else 'spread' if genus in ('PARROTIA', 'PRUNUS', 'CRATAEGUS', 'MAGNOLIA') else 'round'
+
+
+trees = []
+for f in load(CITY + 'trees.geojson')['features']:
+    if f['geometry']:
+        p = at(*f['geometry']['coordinates'][:2])
+        if X0 + 1 < p[0] < X1 - 1 and BACK + 1 < p[1] < FRONT - 1:
+            trees.append((p, f['properties']['height_m'] or 4.6, shape(f['properties'])))
+print(len(trees), 'street trees')
+
 EXPO = [cut_line(join([923573491, 923573500, 1044143595])), cut_line(join([923573490, 1044143596]))]
 MILLENNIUM = [cut_line(line(426697396)), cut_line(line(426697400))]
 FREIGHT = cut_line(line(85244171))
@@ -282,6 +305,8 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        '/** The buildings: the roof\'s height and the outline. */',
        'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];',
        '/** The lamp posts along the two big streets. */',
-       f'export const POSTS: readonly Point[] = {ln(sorted(posts))};', '']
+       f'export const POSTS: readonly Point[] = {ln(sorted(posts))};',
+       '/** The street trees: the place, the height and the shape. */',
+       "export const TREES: readonly (readonly [x: number, z: number, high: number, shape: 'round' | 'column' | 'spread' | 'cone' | 'laurel' | 'red'])[] = [", *("  [%s, %s, %s, '%s']," % (one(p[0]), one(p[1]), one(h), k) for p, h, k in sorted(trees)), '];', '']
 with open('transit/src/broadway/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))

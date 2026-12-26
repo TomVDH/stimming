@@ -16,7 +16,7 @@ export type { Tone };
 /** The colours, read from photographs of the place. cream, ochre and lilac are painted walls, and cycle is the red of a bus lane. */
 const COLOURS: Partial<Record<Tone, number>> = {
   slab: 0x79756c, floor: 0x787570, wall: 0x716e66, soil: 0x4d3b2d, steel: 0x5f6567, pale: 0x8a867c, road: 0x565554, bed: 0x5a4538, glass: 0x35434a, leaf: 0x3d4a24, zinc: 0x989d9f,
-  sign: 0x573529, white: 0xc9cac7, blue: 0x24508c, black: 0x202326, rail: 0x6d5946, paint: 0xbdbbb3, yellow: 0xc98f14, cycle: 0x742b20, cream: 0xb3a88f, ochre: 0x94794f, lilac: 0x83989b, green: 0x3f6b4e, brick: 0x74382a, wood: 0x7d5431,
+  sign: 0x573529, white: 0xc9cac7, blue: 0x24508c, black: 0x202326, rail: 0x6d5946, paint: 0xbdbbb3, yellow: 0xc98f14, cycle: 0x742b20, cream: 0xb3a88f, ochre: 0x94794f, lilac: 0x83989b, green: 0x3f6b4e, brick: 0x74382a, wood: 0x7d5431, spray: 0x445127,
 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 

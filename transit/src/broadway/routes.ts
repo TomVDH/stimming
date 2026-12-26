@@ -5,6 +5,7 @@ import { BLOCK, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within 
 import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square } from './lanes.ts';
 import { BUILDINGS, DECKS, ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { STREET } from './green.ts';
 import { HOLDERS } from './wires.ts';
 import type { Corner } from './zebras.ts';
 import { ZEBRAS } from './zebras.ts';
@@ -67,7 +68,11 @@ export function besideKerb(p: { x: number; z: number; dx: number; dz: number }, 
 }
 /** The sign of a bus stop. */
 export function signAt(p: { x: number; z: number; dx: number; dz: number }): Point { return besideKerb(p, 0.5); }
-const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, 0.3)), ...[-1, 1].flatMap(u => [-1, 1].map(v => post(...poleOf(u, v), 0.15, 0.3))), ...SIGNS.map(p => post(...p, 0.05, 0.3))];
+/** True where less than 2 m lie between a building and the kerb. */
+const narrow = (p: Point) => BUILDINGS.some(b => nearest([...b.line, b.line[0]], p).d + Math.max(0, pastKerb(p)) < 2);
+const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, 0.3)), ...[-1, 1].flatMap(u => [-1, 1].map(v => post(...poleOf(u, v), 0.15, 0.3))), ...SIGNS.map(p => post(...p, 0.05, 0.3)),
+  // Where a pavement is narrow, people squeeze past the trunk.
+  ...STREET.filter(t => !t.back).map(t => post(t.x, t.z, 0.12, narrow([t.x, t.z]) ? 0.05 : 0.35))];
 const { houseEast, houseWest, overEast, overWest, island, outer, canopy } = STATION;
 
 // ---- The stairs ----

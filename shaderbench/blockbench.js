@@ -2,7 +2,7 @@
 // The Shader bench's diorama cards: shared/diorama/ on one small cut-open block, WebGL2, three.js 0.170.
 // Six cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
 // It draws on change. Play runs the rain, and turns the camera on the Cutaway card.
-import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
 import { makeConditions } from '../shared/conditions.js';
 import { makeCurbs } from '../shared/diorama/curb.js';
 import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
@@ -14,6 +14,7 @@ import { BLOCKLIGHT_FX } from '../shared/diorama/light-fx.js';
 import { makeLight } from '../shared/diorama/light.js';
 import { makeLit } from '../shared/diorama/lit.js';
 import { makeParts, TONES } from '../shared/diorama/parts.js';
+import { makeTrees } from '../shared/diorama/trees.js';
 import { makePeople } from '../shared/diorama/people.js';
 import { makeProbes } from '../shared/diorama/probes.js';
 import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
@@ -71,10 +72,9 @@ function build(P) {
   box('brick', 12, X - 0.6, PAVE, PAVE + 0.55, 6.1, 6.4);
   box('wood', 13.2, 16.2, PAVE + 0.4, PAVE + 0.48, 5.3, 5.8);
   for (const x of [13.5, 15.8]) box('steel', x, x + 0.08, PAVE, PAVE + 0.4, 5.35, 5.75);
-  for (const [x, z, r] of [[15, 9, 1.7], [19.2, 8.2, 1.3]]) {
-    add(new CylinderGeometry(0.1, 0.16, 2.6, 8).translate(x, 1.45, z), 'bark');
-    add(new IcosahedronGeometry(r, 2).scale(1, 1.15, 1).translate(x, 2.4 + r, z), 'leaf');
-  }
+  const { tree } = makeTrees(P);
+  tree({ x: 15, z: 9, foot: PAVE + 0.12, high: 5.4, shape: 'round' });
+  tree({ x: 19.2, z: 8.2, foot: PAVE + 0.12, high: 4.6, shape: 'column' });
   // The hall: columns, a glass box, rails and the stairs.
   for (const x of [-15, -5, 15]) for (const z of [-13, -3, 7]) box('pale', x - 0.35, x + 0.35, HALL, UNDER, z - 0.35, z + 0.35);
   box('glass', -13.5, -9.5, HALL, HALL + 2.6, -10, -6);

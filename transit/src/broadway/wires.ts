@@ -21,15 +21,17 @@ function foot(line: readonly Point[], [x, z]: Point): Point {
   }
   return best;
 }
-/** The posts. One that the map puts on the road moves out to the kerb. */
-export const HOLDERS: readonly Point[] = POSTS.map(p => {
+/** The place itself, or the nearest one that lies far metres past the kerb where the map puts it on a big street. */
+export function offRoad(p: Point, far: number): Point {
   let q = p;
   for (const { line, wide } of BIG) {
-    const f = foot(line, q), d = Math.hypot(q[0] - f[0], q[1] - f[1]), want = wide / 2 + 0.6;
+    const f = foot(line, q), d = Math.hypot(q[0] - f[0], q[1] - f[1]), want = wide / 2 + far;
     if (d < want && d > 0.1) q = [f[0] + (q[0] - f[0]) * want / d, f[1] + (q[1] - f[1]) * want / d];
   }
   return q;
-});
+}
+/** The posts. One that the map puts on the road moves out to the kerb. */
+export const HOLDERS: readonly Point[] = POSTS.map(p => offRoad(p, 0.6));
 /** How far the guideway overhead pushes the wires down. */
 function drop(x: number, z: number) {
   const d = Math.min(...UPPER.map(l => nearest(l, [x, z]).d)), t = Math.min(1, Math.max(0, (26 - d) / 16));

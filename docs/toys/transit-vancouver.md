@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 has begun: the block has its colours and surfaces, and plain fronts on the buildings. Green banks and trees come next. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees. The freight train, the weather, the dusk and the mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first vie
 Tom, 2026-12-25: "Yes, build it grey".
 Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
 Tom, 2026-12-26: "Good, build the trains".
-Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add the people". "Good, add materials".
+Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add the people". "Good, add materials". "Good, plant the green".
 
 ## Controls
 
@@ -137,7 +137,13 @@ The two station houses are open at their ends now, and each has a hole in its up
 Each part has a surface of the shared Block surfaces, in a colour read from photographs: slabs of 1.2 m on the pavements, tiles of 0.8 m on the platforms, worn asphalt, concrete, brick, wood under the lower roofs, painted steel, and brown track beds.
 A yellow strip runs along each platform's edge.
 The buildings keep their true place and height. Each has one plain look: brick beside the station, a pale office and a grey bank at the corner, a cream market. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
-The freight train is still plain boxes, and the banks of the trench are plain green.
+The freight train is still plain boxes.
+
+## Green
+
+The 98 street trees stand where the city's tree list has them, with its height and kind: maples, lindens, narrow street trees, cherries, ironwoods and laurels. A tree that the map puts on the road moves to the kerb.
+The rest is a guess from photographs: about 45 trees and low shrubs on the south bank, thick bushes on the steep north side, and weeds on the trench's floor.
+It is summer. The leaves do not move.
 
 ## Sound
 
@@ -165,12 +171,12 @@ None.
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | OpenStreetMap contributors: streets, tracks, platforms, station outlines, bridges | Data | ODbL 1.0 | `CREDITS.md` |
-| City of Vancouver open data: 1-metre contours, building footprints 2009 | Data | Open Government Licence - Vancouver | `CREDITS.md` |
+| City of Vancouver open data: 1-metre contours, building footprints 2009, lamp posts, street trees | Data | Open Government Licence - Vancouver | `CREDITS.md` |
 | three.js | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
 
-`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop. The cars stay on their streets, stop at red, never touch, and use every way. The buses keep to their stops. The wires clear the buses and the guideway, and the poles reach them all along each way. People reach every floor, stay off the road, step out only at green, and meet no moving car.
+`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop. The cars stay on their streets, stop at red, never touch, and use every way. The buses keep to their stops. The wires clear the buses and the guideway, and the poles reach them all along each way. People reach every floor, stay off the road, step out only at green, and meet no moving car. The trees stand off the road, the tracks and the buildings.
 
 ## Known issues
 

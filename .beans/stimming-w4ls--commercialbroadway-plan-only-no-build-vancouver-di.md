@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T10:52:17Z
-updated_at: 2026-12-26T11:47:47Z
+updated_at: 2026-12-26T12:09:11Z
 parent: stimming-1j4f
 ---
 
@@ -189,7 +189,7 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 2. Grey block at true size: the cut, the streets, the guideway, both stations. Tom looks. Built (`stimming-bwy2`).
 3. SkyTrain on both lines. Tom looks.
 4. Streets: cars (`stimming-ccbt`, done), trolleybuses with their wires (`stimming-ong4`, done), and people (`stimming-wwv5`, done). Tom looks after each.
-5. Materials (`stimming-eulu`, built), then banks and trees.
+5. Materials (`stimming-eulu`, done), then banks and trees (`stimming-5j59`, built).
 6. Freight train, weather, dusk, mountains.
 
 ## Open questions for Tom

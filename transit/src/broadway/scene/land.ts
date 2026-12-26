@@ -41,12 +41,13 @@ export function soil() {
   const bank = (x: number, z: number) => { const t = trench(x), k = (z - t.floorSouth) / (t.south - t.floorSouth); return t.floor + k * (street(x, t.south) - t.floor); };
   slope('soil', under(EDGE.front), EDGE.front);
   slope('floor', EDGE.front, EDGE.south, boxes(x => trench(x).south, () => front, street, 26));
-  slope('leaf', EDGE.south, EDGE.floorSouth, boxes(x => trench(x).floorSouth, x => trench(x).south, bank, 1.6));
+  // garden.ts draws the two sides of the trench. Here they go to the distance field.
+  PARTS.known('leaf', null, boxes(x => trench(x).floorSouth, x => trench(x).south, bank, 1.6));
   slope('bed', EDGE.floorSouth, EDGE.floorNorth, boxes(x => trench(x).floorNorth, x => trench(x).floorSouth, x => trench(x).floor, 40));
   const main = [under(EDGE.front), EDGE.front, EDGE.south, EDGE.floorSouth, EDGE.floorNorth, under(EDGE.floorNorth)];
   for (const x of [x0, x1]) end(x, main);
   PARTS.into('earth', () => {
-    slope('leaf', EDGE.floorNorth, EDGE.north, boxes(x => trench(x).floorNorth, x => trench(x).north, (x, z) => { const t = trench(x), k = (t.floorNorth - z) / (t.floorNorth - t.north); return t.floor + k * (street(x, t.north) - t.floor); }, 1.6));
+    PARTS.known('leaf', null, boxes(x => trench(x).floorNorth, x => trench(x).north, (x, z) => { const t = trench(x), k = (t.floorNorth - z) / (t.floorNorth - t.north); return t.floor + k * (street(x, t.north) - t.floor); }, 1.6));
     slope('floor', EDGE.north, EDGE.back, boxes(() => back, x => trench(x).north, street, 30));
     slope('soil', EDGE.back, under(EDGE.back));
     for (const x of [x0, x1]) end(x, [under(EDGE.floorNorth), EDGE.floorNorth, EDGE.north, EDGE.back, under(EDGE.back)]);

@@ -11,6 +11,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `lanes.ts` | The lanes from the map's lane tags, the ways through the corner, the bus routes, and where two ways share or join a lane (pure, tested) |
 | `traffic.ts` | The cars and the buses: the lights, the mix, who drives where, the stops (pure, tested) |
 | `wires.ts` | The trolley wires: the posts, the cross wires, the line over each route, and where the poles reach it (pure, tested) |
+| `green.ts` | Where trees, shrubs and undergrowth stand, and the shape of the banks (pure, tested) |
 | `zebras.ts` | The four crossings, and which ways of the cars lie on them (pure, tested) |
 | `routes.ts` | Where people can walk: eight floors, their walls, the stairs and the ramps (pure, tested) |
 | `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
@@ -18,6 +19,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/shapes.ts` | Shapes at an angle: bands along a line, outlines, bars, glass walls, round roofs, freight wagons |
 | `scene/land.ts` | Soil, trench, streets, bridges |
+| `scene/garden.ts` | The plants, with the shared trees |
 | `scene/buildings.ts` | The buildings: a look for each, shop fronts, windows, roofs |
 | `scene/rail.ts` | The guideway, the tracks in the trench, and a freight train as plain boxes |
 | `scene/trains.ts` | The metro trains, where the timetable has them |

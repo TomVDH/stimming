@@ -65,6 +65,8 @@ Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring,
 3. `makeShade`, `makeRays`, `makeLight`.
 4. `boot()` calls `lightUp()` when all parts and vehicles stand.
 
+Trees and bushes come from `makeTrees(parts)` (`trees.ts`). `parts.add()` takes a tint, so that no two have the same green.
+
 ## 4. People
 
 ```ts

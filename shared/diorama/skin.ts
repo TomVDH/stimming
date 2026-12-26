@@ -113,7 +113,7 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.color = c * (0.72 + 0.55 * grain.y) * (0.9 + 0.2 * sfHash(vec2(board, 5.0)).x) * (1.0 - 0.6 * gap);
     k.rough = 0.62;
     k.normal = normalize(n + sfSlope(p * vec3(0.12, 1.0, 1.6), n, 2.2) * uRelief * 0.4);
-  } else if (tone(${at('steel')}) || tone(${at('sign')}) || vTone > ${at('yellow')} - 0.5) {
+  } else if (tone(${at('steel')}) || tone(${at('sign')}) || vTone > ${at('yellow')} - 0.5 && vTone < ${at('blue')} + 0.5) {
     s = sfMetal(p, n, c, tone(${at('steel')}) ? 0.12 : 0.0);
     k = Skin(mix(c, s.color, 0.5), s.rough + 0.08, vTone > ${at('white')} - 0.5 ? 0.0 : 0.35, normalize(mix(n, s.normal, 0.3)));
   } else if (tone(${at('rail')})) {
@@ -130,7 +130,7 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.color = c * mix(vec3(0.82, 0.92, 0.72), vec3(1.2, 1.1, 0.95), clamp(near.y * 0.5 + wide.y * 0.6 - 0.05, 0.0, 1.0)) * (0.72 + 0.56 * blade.y);
     k.rough = 0.95;
     k.normal = normalize(n + sfSlope(p, n, 2.9) * uRelief * 1.5);
-  } else if (tone(${at('leaf')})) {
+  } else if (tone(${at('leaf')}) || tone(${at('spray')})) {
     vec4 clump = sfTone(p, n, 1.9), fine = sfTone(p.yzx, n.yzx, 6.7);
     k.color = c * mix(vec3(0.62, 0.75, 0.55), vec3(1.4, 1.25, 0.95), clamp(clump.y * 0.6 + fine.y * 0.6 - 0.1, 0.0, 1.0));
     k.rough = 0.72;
@@ -184,7 +184,7 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   float wet = uWet.x * smoothstep(0.3, 0.9, n.y);
   if (wet > 0.0) wet *= openSky(q);
   if (wet <= 0.0) return vec3(0.0);
-  bool green = tone(GRASS) || tone(LEAF), street = p.y < 0.6;
+  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), street = p.y < 0.6;
   float pool = green ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
   wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, green ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
   float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
@@ -200,7 +200,7 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
 export function makeSkin({ renderer, paving, roofs, top, wet, values = { ...SKIN_FX.defaults } }: SkinPlace) {
   const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
-  const glsl = GLSL(S.glsl, paving, at), rain = RAIN(roofs, top).replace('GRASS', at('grass')).replace('LEAF', at('leaf'));
+  const glsl = GLSL(S.glsl, paving, at), rain = RAIN(roofs, top).replace('GRASS', at('grass')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
   const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 } };
   /** Takes the knobs again. */
   const tune = () => { for (const k of ['detail', 'relief', 'shine'] as const) knobs[k].value = values[k]; };

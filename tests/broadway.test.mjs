@@ -5,6 +5,7 @@ import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER,
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
 import { GATES, makePlace } from '../transit/src/broadway/people.ts';
 import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
+import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { COACH, TRAINS } from '../shared/vehicles/sizes.ts';
@@ -290,4 +291,18 @@ test('people keep to the floors, cross while their light allows it, meet no movi
     }
   }
   assert.ok(seen.board > 50 && seen.over > 40 && seen.left > 1000, JSON.stringify(seen));
+});
+
+test('the trees stand off the road, the tracks and the buildings, and nothing grows on a bridge', () => {
+  const tracks = [TRACKS.lowerNorth, TRACKS.lowerSouth, TRACKS.freight], deck = p => Object.values(DECKS).some(d => within(p, d));
+  assert.ok(STREET.length > 90 && BANK.length > 30 && SHRUBS.length > 80);
+  for (const { x, z, foot, high, back } of STREET) {
+    assert.ok(onBlock([x, z]) && high > 2 && Math.abs(foot - street(x, z)) < 0.01, `${x}, ${z}`);
+    if (back) assert.ok(z < trench(x).north, `${x}, ${z}`); else assert.ok(pastKerb([x, z]) > 0.8 && !BUILDINGS.some(b => within([x, z], b.line)), `${x}, ${z}`);
+  }
+  for (const { x, z } of [...BANK, ...SHRUBS]) assert.ok(tracks.every(t => nearest(t, [x, z]).d > 2.4) && !deck([x, z]), `${x}, ${z}`);
+  for (const { x, z, nx, ny, nz } of [...undergrowth(false, 20), ...undergrowth(true, 20), ...weeds()]) {
+    assert.ok(tracks.every(t => nearest(t, [x, z]).d > 1.4), `${x}, ${z}`);
+    assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6);
+  }
 });
