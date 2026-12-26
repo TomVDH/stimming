@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T11:50:19Z
+updated_at: 2026-12-26T11:54:15Z
 parent: stimming-1j4f
 ---
 
@@ -32,6 +32,7 @@ The sections up to "Not found yet" hold facts, measures and what photographs sho
 | Street level: a covered tram stop with two side platforms. One level down: the ticket hall. Two and three levels down: metro and tram tunnel, one direction on each level, three platforms on each | Wikipedia (FR), Gare du Midi (métro de Bruxelles) |
 | Normal year: trams 51, 81 and 82 stop at street level, trams 4 and 10 and metro 2 and 6 below. Brussels buses 48, 49, 50, 73, 78; Flemish and Walloon buses too | the same |
 | Works from 27 April 2026 to the end of April 2027: the tunnel to the south is shut. Trams 4 and 10 use the street-level stop, 51 does not come, and 81 is a bus here | STIB, works notice; La Libre, 27 April 2026 |
+| The metro station is 17.75 m deep | metro3.be, 4 August 2022 (from a search summary) |
 | About 60,000 train passengers on a weekday | Wikipedia (NL and FR) |
 | The South Tower: 38 storeys, 150 m, glass since 1996 | Wikipedia, South Tower (Brussels) |
 | Trams: 31.85 m in five parts and 43.2 m in seven, both 2.3 m wide | tramtravels.com; Railway Gazette |
@@ -86,7 +87,7 @@ Google Maps' satellite and Street View (November 2022) were looked at too. No si
 ## Not found yet
 
 - The exact height of the tracks and the clearance of the covered street. Taken as 6 m for now.
-- The depth of the metro levels.
+- The height of each metro level, and the length of its platforms. Only the total depth is known.
 - The width of the platforms and the height of their roofs.
 - Which switches each train uses, and how the trams run through the bend. The map's track data gives the lines.
 - Which side the metro and the tunnel trams keep. The French page says left for this station; the Classic keeps right.
@@ -109,7 +110,7 @@ Second choice: from the tower down the tracks, as in the 2026 photo. It shows th
 ## The scene
 
 - Streets, tracks, platforms, buildings and heights follow the map. Buildings are simple shapes at their true size, as in Vancouver.
-- Levels: the tracks at about 6 m, the street, and later the ticket hall and the two metro levels.
+- Levels: the tracks at about 6 m, the street, the ticket hall, and the two metro levels down to 17.75 m. The metro levels are there from the start (Tom, 2026-12-26). First guess for the floors: ticket hall 6 m down, upper platforms 12 m, lower platforms 17.75 m.
 - The tower stands at its full 150 m. From some sides it hides the station, so it needs a way to sink or fade.
 - The palace of justice and the city stand far behind, in the haze.
 
@@ -118,6 +119,7 @@ Second choice: from the tower down the tracks, as in the 2026 photo. It shows th
 - Trains on the left track. They run in slowly over the switches, stop at the platforms and leave. Long trains run on past the block.
 - High-speed trains on the west side, standing for long.
 - Trams through the covered street and round the bend, in both directions.
+- Below: metro 2 and 6 and trams 4 and 10, one direction on each level.
 - Buses on avenue Fonsny, at the mouth of the covered street and round the tip of the bus station.
 - Cars, taxis, cyclists, and a large crowd with suitcases between trains, trams and buses.
 - On Sundays the market fills the square. A setting or a later stage, only on Tom's word.
@@ -143,7 +145,7 @@ Second choice: from the tower down the tracks, as in the 2026 photo. It shows th
 | `double` in Belgian colours. Today it looks Dutch | Small, in `shared/vehicles/` |
 | A modern Belgian local train, and a high-speed train as they run to London and Paris | Medium each, in `shared/vehicles/` |
 | Suitcases for the shared people | Small, in `shared/` |
-| The metro levels, a metro train as long as the real one | Large. A stage of its own, or left out |
+| The metro levels, a metro train as long as the real one | Large. In the grey block from the start |
 
 Each part in `shared/` needs its own bean, Tom's yes, and word to the session that owns it.
 
@@ -161,9 +163,10 @@ The measure is Transit hub without its subway: 0.8 million triangles and 107 dra
 | Rails, switches, masts and wires | 120,000 |
 | Buildings, viaduct, roofs, ground | 80,000 |
 | Trees: 60, 500 each | 30,000 |
-| Sum | about 1.15 million |
+| Metro levels, two metro trains, two trams | 170,000 |
+| Sum | about 1.3 million |
 
-That is about 40% more than Transit hub or Vancouver. The shadow map draws the casters once more. Trains need a simple model for far views; with it the sum comes near 0.9 million. The distance field at Vancouver's cells of 0.7 m takes about 20 MB, if it stops 40 m over the street. All guesses until the grey block stands.
+That is about 60% more than Transit hub or Vancouver. The shadow map draws the casters once more. Trains need a simple model for far views; with it the sum comes near 1.05 million. The distance field at Vancouver's cells of 0.7 m takes about 26 MB, if it stops 40 m over the street. All guesses until the grey block stands.
 
 ## Data
 
@@ -179,6 +182,7 @@ Nothing is downloaded. Each file needs Tom's yes first.
 
 - The fan of tracks: many switches, and trains that must not meet. If it is too much, fewer routes run and the other tracks stand still.
 - Frame cost: more trains than any place so far, and Transit hub in heavy rain is near its limit.
+- The metro lies square to the train tracks, so the front wall shows its tunnels end on. The cut that opens it needs a trial in the grey block.
 - The tower hides the view from the north-west.
 - Two streets in tunnels under a wide viaduct are dark by day. They need lamps from the first materials stage on.
 - The site changes: the tunnel works end in April 2027, and the squares are to be rebuilt by 2030.
@@ -187,13 +191,13 @@ Nothing is downloaded. Each file needs Tom's yes first.
 
 Each stage ends with Tom's look.
 
-1. Data and map file, then the grey block at true size.
-2. Trains.
+1. Data and map file, then the grey block at true size, with the ticket hall and both metro levels.
+2. Trains, above and below.
 3. Streets: cars, then trams, then buses.
 4. People.
 5. Materials, lamps, trees.
 6. Details: masts, signs, weather, the city behind.
-7. Only on Tom's word: the metro levels, the Sunday market.
+7. Only on Tom's word: the Sunday market.
 
 ## Open questions for Tom
 
@@ -202,7 +206,7 @@ One at a time, in this order.
 - [x] Which block? A: Tom, 2026-12-26: "Yes, the north end"
 - [x] Which home view? Tom, 2026-12-26: "Over avenue Fonsny"
 - [x] A normal year, or today with the tunnel works? Tom, 2026-12-26: "A normal year". Trams 51, 81 and 82 stop at street level
-- [ ] The metro levels: now, later or never? Recommended: later, as a stage of its own
+- [x] The metro levels: now, later or never? Tom, 2026-12-26: "From the start"
 - [ ] Which trains? Recommended: Belgian trains in today's colours, and high-speed trains on the west side
 - [ ] The tower: full height, or cut low? Recommended: full height, and it sinks when it is in the way
 - [ ] The Sunday market?
