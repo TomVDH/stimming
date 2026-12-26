@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-26T22:21:59Z
+updated_at: 2026-12-26T22:34:10Z
 parent: stimming-9y5h
 ---
 
@@ -231,3 +231,12 @@ Tom: "the far end towards the rear of the vehicle, the bottom silver trim around
 - [ ] Windshield from the front left: Tom marked the far half and the inner mirror. Cause not confirmed. The far door glass shows as a flat dark slab through two panes.
 - [ ] Door handles: the hollow is a black outline with a bar. A real hollow and flap from Blender is not started.
 - [ ] Level clean-up: arch lips, sunroof frame, lid seam corner, fuel door line, door seam at level 2.
+
+## 2026-12-26, 15:30: chrome corner and a hand-over package
+
+Tom: "clean up the curve" (the chrome corner at the lower rear of the small side window). And: "Give me a full package I can submit to GPT -- ensure it can find hte reference images -- as well as osme of the images that I have shared in the chat".
+
+- [x] The strip over the doors takes more rings in a tight corner (frames.py bar, turn). The corner had three rings and read as a chamfer.
+- [x] The panel edge at that corner is sharp (panels.py, after lining). Smooth shading across the edge wall gave a bright streak beside the strip.
+- [x] Checked at level 0 first, then levels 1 and 2. 0 open edges, no console errors. 452,338 / 165,664 / 71,118 triangles.
+- [x] Hand-over package for another model: a note, 39 own photos, 38 marked screenshots, a numbered contact sheet, links, level views, builders, the Blender file, the viewer code. It stays in the notes folder, outside the repository. Local paths and photo metadata are taken out.
