@@ -95,6 +95,24 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.color = mix(c * (0.9 + 0.2 * fine.y), vec3(0.13), worn * 0.7);
     k.rough = mix(0.55, 0.9, worn);
     k.normal = normalize(n + sfSlope(p, n, 6.1) * uRelief * 0.7);
+  } else if (tone(${at('brick')}) && !flatTop) {
+    // Bricks of 21 by 6 cm with joints of 1 cm, each course half a brick on. From afar only their tone stays.
+    vec2 size = vec2(0.22, 0.075), g = vec2(dot(p.xz, normalize(vec2(n.z, -n.x) + 1e-5)), p.y) / size;
+    g.x += 0.5 * mod(floor(g.y), 2.0);
+    vec2 id = floor(g), f = (0.5 - abs(fract(g) - 0.5)) * size, own = sfHash(id + 71.0);
+    float px = max(length(dFdx(p)), length(dFdy(p))), afar = smoothstep(0.012, 0.05, px), joint = (1.0 - smoothstep(0.005 - px * 0.5, 0.005 + px * 0.5, min(f.x, f.y))) * (1.0 - afar);
+    vec4 near = sfTone(p, n, 2.7), wide = sfTone(p + 4.4, n, 0.21);
+    vec3 fired = c * (0.72 + 0.5 * own.x) * mix(vec3(1.0), vec3(0.86, 0.78, 0.8), own.y);
+    k.color = mix(mix(fired, c * 0.94, afar), vec3(0.24, 0.225, 0.205), max(joint, 0.16 * afar)) * (0.86 + 0.2 * near.y) * (1.04 - 0.22 * wide.y);
+    k.rough = 0.9;
+    k.normal = normalize(n + sfSlope(p, n, 2.7) * uRelief * 0.5 + vec3(0.0, sign(fract(g.y) - 0.5) * smoothstep(0.012, 0.004, f.y) * 0.35 * uRelief * (1.0 - afar), 0.0));
+  } else if (tone(${at('wood')})) {
+    // Oiled boards of 14 cm, with the grain along the block.
+    float board = floor(p.z / 0.14), px = max(length(dFdx(p.z)), length(dFdy(p.z))), gap = (1.0 - smoothstep(0.004, 0.004 + px, (0.5 - abs(fract(p.z / 0.14) - 0.5)) * 0.14)) * (1.0 - smoothstep(0.02, 0.06, px));
+    vec4 grain = sfTone(p * vec3(0.12, 1.0, 1.6) + board * 0.37, n, 2.2);
+    k.color = c * (0.72 + 0.55 * grain.y) * (0.9 + 0.2 * sfHash(vec2(board, 5.0)).x) * (1.0 - 0.6 * gap);
+    k.rough = 0.62;
+    k.normal = normalize(n + sfSlope(p * vec3(0.12, 1.0, 1.6), n, 2.2) * uRelief * 0.4);
   } else if (tone(${at('steel')}) || tone(${at('sign')}) || vTone > ${at('yellow')} - 0.5) {
     s = sfMetal(p, n, c, tone(${at('steel')}) ? 0.12 : 0.0);
     k = Skin(mix(c, s.color, 0.5), s.rough + 0.08, vTone > ${at('white')} - 0.5 ? 0.0 : 0.35, normalize(mix(n, s.normal, 0.3)));

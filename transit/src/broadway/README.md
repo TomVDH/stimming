@@ -15,12 +15,13 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `routes.ts` | Where people can walk: eight floors, their walls, the stairs and the ramps (pure, tested) |
 | `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
-| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/shapes.ts` | Shapes at an angle: bands along a line, outlines, bars, glass walls, round roofs, freight wagons |
-| `scene/land.ts` | Soil, trench, streets, bridges, buildings |
+| `scene/land.ts` | Soil, trench, streets, bridges |
+| `scene/buildings.ts` | The buildings: a look for each, shop fronts, windows, roofs |
 | `scene/rail.ts` | The guideway, the tracks in the trench, and a freight train as plain boxes |
 | `scene/trains.ts` | The metro trains, where the timetable has them |
-| `scene/corner.ts` | Round kerbs, lane marks, crossings, and the lights |
+| `scene/corner.ts` | Round kerbs, red bus lanes, lane marks, crossings, and the lights |
 | `scene/cars.ts` | The cars, where the traffic has them |
 | `scene/buses.ts` | The buses, and the poles of the trolleybuses |
 | `scene/people.ts` | The people's cards, and who rides |

@@ -2,7 +2,7 @@
 import { ExtrudeGeometry, Shape, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
 import { BASE, BLOCK, crossings, MORE, street, trench } from '../dims.ts';
-import { BUILDINGS, DECKS, ROADS, TRENCH } from '../map.ts';
+import { DECKS, ROADS, TRENCH } from '../map.ts';
 import type { Point } from '../map.ts';
 import { PARTS } from './grey.ts';
 import type { Tone } from './grey.ts';
@@ -82,13 +82,5 @@ export function bridges() {
         if (x > x0 + 1 && x < x1 - 1) PARTS.box('slab', x - 0.5, x + 0.5, trench(x).floor - 0.5, foot(x, z), z - 0.5, z + 0.5);
       }
     }
-  }
-}
-/** Builds the buildings as plain masses. */
-export function buildings() {
-  for (const { top: roof, line } of BUILDINGS) {
-    const low = Math.min(...line.map(p => street(...p))) - 0.5, behind = line.every(p => p[1] < -70);
-    const lay = () => body('slab', line, low, roof);
-    if (behind) PARTS.into('back', lay); else lay();
   }
 }

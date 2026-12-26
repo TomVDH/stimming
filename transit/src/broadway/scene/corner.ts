@@ -44,6 +44,13 @@ const between = (knots: Knots, from: number, upTo: number): Knots => {
   const at = (s: number) => { const i = Math.max(1, knots.findIndex(k => k[0] >= s)), [a, b] = [knots[i - 1], knots[i]]; return [s, a[1] + (b[1] - a[1]) * (s - a[0]) / (b[0] - a[0])] as const; };
   return [at(from), ...knots.filter(k => k[0] > from && k[0] < upTo), at(upTo)];
 };
+// The red lies over the asphalt, and under the lines.
+const red = (line: Point[]) => band('cycle', fine(line, 8), -1.55, 1.55, under, (x, z) => street(x, z) + ROAD + 0.01, false);
+/** Paints the buses' own lanes red: to the west on Broadway as far as the corner, and to the north on the Drive's bridge. */
+function busLanes() {
+  red([...beside(WEST, 3.5).filter(p => p[0] > 20), ...along(BROADWAY, between([[0, -9.6], [FAR, -9.6]], east, PART)).reverse()]);
+  red(along(DRIVE, between([[-124, -8], [-102, -6.4], [-88, -6.4], [0, -6.4]], -124, -86)));
+}
 /** Paints the lanes, the middle lines, the stop lines and the crossings. */
 function marks() {
   const A = (knots: Knots, from: number, upTo: number) => along(BROADWAY, between(knots, from, upTo)), D = (knots: Knots, from: number, upTo: number) => along(DRIVE, between(knots, from, upTo)), END = 400;
@@ -133,4 +140,4 @@ export function light(t: number) {
   }
 }
 /** Builds the corner. Call it once, after the streets. */
-export function corner() { kerbs(); marks(); lights(); }
+export function corner() { kerbs(); busLanes(); marks(); lights(); }

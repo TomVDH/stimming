@@ -18,6 +18,9 @@ export function guideway() {
   for (const line of [TRACKS.upperWest, TRACKS.upperEast]) {
     const way = fine(line, 6);
     band('pale', way, -WAY.half, WAY.half, WAY.under, WAY.deck);
+    // The deck between the walls is brown with rust from the brakes.
+    band('bed', way, -1.2, 1.2, WAY.deck - 0.05, WAY.deck + 0.02, false);
+    band('steel', way, -0.18, 0.18, WAY.deck, WAY.rail - 0.05, false);
     track(way, 0, () => 0, () => WAY.rail);
     for (const s of [-1, 1]) {
       const side = beside(way, s * WAY.half);
@@ -33,6 +36,8 @@ export function guideway() {
 export function tracks() {
   const low: Height = x => trench(x).floor - 0.6;
   for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) track(fine(full(line), 10), 1.7, low, lowerRail);
+  // The flat strip between the rails drives the trains.
+  for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) band('steel', fine(full(line), 10), -0.18, 0.18, x => lowerRail(x) - 0.17, x => lowerRail(x) - 0.05, false);
   track(fine(full(TRACKS.freight), 10), 1.9, low, x => lowerRail(x) - 0.3);
 }
 /** Puts a freight train on its line as plain boxes, to show its size. */

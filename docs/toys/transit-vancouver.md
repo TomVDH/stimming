@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 4 of 6 is built: cars, buses and walking people, and trains on both lines, in a grey block. Materials come next. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 has begun: the block has its colours and surfaces, and plain fronts on the buildings. Green banks and trees come next. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first vie
 Tom, 2026-12-25: "Yes, build it grey".
 Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
 Tom, 2026-12-26: "Good, build the trains".
-Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add the people".
+Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add the people". "Good, add materials".
 
 ## Controls
 
@@ -105,7 +105,7 @@ The map gives the Drive no lane for a left turn, so nobody turns left from it.
 Cars that turn right give way to the people who walk beside them.
 SUVs, sedans and pickups are the most common. The paint and the driving model are Transit hub's.
 A car that waits too long to turn right from Broadway, beside a full bus lane, goes straight on.
-The middle lines are yellow, once the block gets its colours.
+The middle lines are yellow. The buses' lanes on both bridges are red, as in the photographs.
 
 ## Buses and wires
 
@@ -131,6 +131,13 @@ They cross at the four zebras while their light is green, and only when they hav
 Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
 People ride in the trains and the buses too.
 The two station houses are open at their ends now, and each has a hole in its upper floor for the stairs. Which doors the real houses have is a guess.
+
+## Materials
+
+Each part has a surface of the shared Block surfaces, in a colour read from photographs: slabs of 1.2 m on the pavements, tiles of 0.8 m on the platforms, worn asphalt, concrete, brick, wood under the lower roofs, painted steel, and brown track beds.
+A yellow strip runs along each platform's edge.
+The buildings keep their true place and height. Each has one plain look: brick beside the station, a pale office and a grey bank at the corner, a cream market. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
+The freight train is still plain boxes, and the banks of the trench are plain green.
 
 ## Sound
 

@@ -66,6 +66,11 @@ function build(P) {
   into('earth', () => box('soil', -X, X, BASE, UNDER, BACK - 4, BACK));
   // A lawn with two trees.
   box('grass', 12, X - 0.6, PAVE, PAVE + 0.12, 6.4, FRONT - 0.6);
+  // A brick wall stands round the grass, with a wooden bench before it.
+  box('brick', 11.7, 12, PAVE, PAVE + 0.55, 6.1, FRONT - 0.6);
+  box('brick', 12, X - 0.6, PAVE, PAVE + 0.55, 6.1, 6.4);
+  box('wood', 13.2, 16.2, PAVE + 0.4, PAVE + 0.48, 5.3, 5.8);
+  for (const x of [13.5, 15.8]) box('steel', x, x + 0.08, PAVE, PAVE + 0.4, 5.35, 5.75);
   for (const [x, z, r] of [[15, 9, 1.7], [19.2, 8.2, 1.3]]) {
     add(new CylinderGeometry(0.1, 0.16, 2.6, 8).translate(x, 1.45, z), 'bark');
     add(new IcosahedronGeometry(r, 2).scale(1, 1.15, 1).translate(x, 2.4 + r, z), 'leaf');

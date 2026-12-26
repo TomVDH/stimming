@@ -10,10 +10,17 @@ const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t,
 /** The roofs of the halls and the bridges over the street. */
 const ROOF = 11.6;
 
+/** A strip of yellow tiles on a platform's edge, on the side of its middle. */
+function studs(edge: Point[], [mx, mz]: Point, y: (x: number, z: number) => number) {
+  const [a, b] = [edge[0], edge[edge.length - 1]], right = (b[0] - a[0]) * (mz - a[1]) - (b[1] - a[1]) * (mx - a[0]) > 0;
+  band('yellow', edge, right ? 0.05 : -0.65, right ? 0.65 : -0.05, (x, z) => y(x, z) - 0.02, (x, z) => y(x, z) + 0.012, false);
+}
 /** Builds the upper station: an old island with an arched roof, and the new outer platform in its long hall. */
 export function upper() {
   const { island, outer, houseEast, houseWest, overEast, overWest, arch, canopy } = STATION, low = UPPER - 1.1;
   for (const p of [island, outer]) body('floor', p, low, UPPER);
+  // Yellow tiles with studs lie along each edge where a train stops.
+  for (const [p, a, b] of [[island, 0, 1], [island, 2, 3], [outer, 0, 1]] as [Point[], number, number][]) studs([p[a], p[b]], mix(p[0], p[2], 0.5), () => UPPER);
   // The hall over the outer platform and its track: a glass side, a glass roof, and a frame about every 6 m.
   const [a, b, c, d] = outer, over = (p: Point, q: Point) => mix(p, q, 1.52), e = over(c, b), f = over(d, a);
   PARTS.into('pane', () => { body('glass', [d, c, e, f], ROOF + 1, ROOF + 1.1); band('glass', [c, d], -0.03, 0.03, UPPER, ROOF + 1, false); });
@@ -65,8 +72,12 @@ export function below() {
   const { x0, x1, mid } = LOWER, xs = Array.from({ length: 13 }, (_, i) => x0 + (x1 - x0) * i / 12);
   // It bends with its tracks, piece by piece.
   for (const [i, x] of xs.slice(1).entries()) { const a = edges(xs[i]), b = edges(x); body('floor', [[xs[i], a.north], [x, b.north], [x, b.south], [xs[i], a.south]], q => trench(q).floor - 0.5, lower); }
-  // Each roof covers a track and half of the island.
-  for (const z of [mid - 5.1, mid + 5.1]) vault([x0, z], [x1, z], 4.4, 1.1, lower(-10) + 4.9, { skin: 'zinc', ribs: false });
+  for (const k of ['north', 'south'] as const) studs(xs.map((x): Point => [x, edges(x)[k]]), [x0, mid], x => lower(x));
+  // Each roof covers a track and half of the island. Its underside is wood.
+  for (const z of [mid - 5.1, mid + 5.1]) {
+    vault([x0, z], [x1, z], 4.4, 1.1, lower(-10) + 4.9, { skin: 'zinc', ribs: false });
+    vault([x0 + 0.1, z], [x1 - 0.1, z], 4.18, 1.06, lower(-10) + 4.72, { skin: 'wood', ribs: false });
+  }
   for (const x of lowerPosts()) {
     const y = lower(x), fork = lower(-10) + 4.9;
     post('steel', x, mid, 0, 0.35, 0.35, y, y + 3);
