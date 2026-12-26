@@ -57,7 +57,7 @@ test('a system card draws its drivers above and its modules below', () => {
     if (!id) continue;
     const w = wiringOf(id, BENCH), takers = s.modules.filter(m => !s.drivers.includes(m));
     assert.deepEqual(w.roles, ['System']);
-    assert.deepEqual([...new Set(w.gives.flatMap(g => g.to.map(t => t.id)))].sort(), [...takers].sort(), `${id}: every module takes a signal`);
+    assert.deepEqual([...new Set([...w.gives.flatMap(g => g.to.map(t => t.id)), ...w.reads.map(r => r.id)])].sort(), [...takers].sort(), `${id}: every module takes a signal, or the system reads it`);
     for (const t of w.takes) assert.ok(t.from.length, `${id}: ${t.signal} has no giver`);
     // The system, its drivers, the clock and its modules.
     assert.equal(wiringSvg(w).match(/<rect/g).length, 1 + s.drivers.length + 1 + takers.length);

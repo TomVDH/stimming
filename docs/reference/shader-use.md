@@ -1,6 +1,6 @@
 # Shader use: which toys use which card
 
-Written by `node tools/benchuse.mjs` from `shaderbench/data.json` (2026-12-25). Do not edit by hand.
+Written by `node tools/benchuse.mjs` from `shaderbench/data.json` (2026-12-26). Do not edit by hand.
 Main shelf: a toy with a version that is not archived. The counts come from a text audit; treat them as leads.
 
 - **Calls it**: the toy calls the module in its own code. The audit knows the call pattern of some modules only; a dash means it cannot tell.
@@ -52,6 +52,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Block rain](../../shaderbench/?m=blockrain) | sky | – | – | 0 | 0 |
 | [Wet ground](../../shaderbench/?m=wetground) | water | – | – | 0 | 0 |
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
+| [Picture chain](../../shaderbench/?m=picture) | system | – | – | 0 | 0 |
 
 ## Cards that few toys use
 
@@ -79,6 +80,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Block rain | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
 | Sky and weather | none | Transit hub, Volcano | Sky and weather |
+| Picture chain | none | none | Picture chain |
 | Caustics | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
@@ -195,6 +197,7 @@ Drivers: daytime, weather. Modules: daytime, weather, post3, colour, film, lens.
 | Bloom, grade and depth of field | filming | nothing |
 | Film | nothing | nothing |
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Picture chain | filming, exposure, key, keyColour, keyLevel, sunShare | filming, exposure, key, keyColour, keyLevel, sunShare |
 
 ### Cards outside a system
 

@@ -41,6 +41,8 @@ const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, PUDDLEMIRROR_F
 const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, SEA_FX, PRECIP_FX, GLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
+// What the diagram says of a module that takes no signal.
+const READ = 'read by the system';
 // The system gives the frame step itself.
 const CLOCK = 'system';
 
@@ -98,8 +100,10 @@ function systemWiring(sys, card, bench) {
   return {
     name: sys.name, roles: ['System'],
     takes: signals.map(s => ({ ...row(s), from: s === 'dt' ? [ref(CLOCK)] : sys.gives?.includes(s) ? [{ id: sys.id, name: sys.name, card: null }] : drivers.filter(d => FRONTS[d].gives.includes(s)).map(ref) })),
-    gives: signals.map(s => ({ ...row(s), to: takers.filter(f => f.takes[s] !== undefined).map(f => ref(f.id)) })),
+    gives: signals.map(s => ({ ...row(s), to: takers.filter(f => f.takes?.[s] !== undefined).map(f => ref(f.id)) })),
     partners: [],
+    // A module that takes no signal: the system reads its state.
+    reads: takers.filter(f => !Object.keys(f.takes ?? {}).length).map(f => ref(f.id)),
     systems: [{ id: sys.id, name: sys.name, file: `shared/system-${sys.id}.ts`, code: codeFor(sys, fronts) }],
     files: [{ file: `shared/${card.file.replace(/\.js$/, '.ts')}`, backend: '' }],
   };
@@ -143,9 +147,11 @@ export function wiringSvg(w) {
     for (const r of rows) for (const e of ends(r)) by.set(e.id, { name: e.name, signals: [...(by.get(e.id)?.signals ?? []), r.signal] });
     return [...by.values()];
   };
-  const above = group(w.takes, r => r.from), below = group(w.gives, r => r.to);
+  const above = group(w.takes, r => r.from), below = [...group(w.gives, r => r.to), ...(w.reads ?? []).map((/** @type {any} */ r) => ({ name: r.name, signals: [READ] }))];
   // One row per end: a trunk on the left, the box, then its signals.
   const W = 340, BOX = 28, LINE = 11, GAP = 8, TRUNK = 10, X = 26, BW = 172, WRAP = 22;
+  // The letters of a name that fit in a box.
+  const FIT = 20;
   /** @param {string[]} signals */
   const wrap = signals => signals.reduce((/** @type {string[]} */ lines, sg, k) => {
     const word = sg + (k < signals.length - 1 ? ',' : ''), last = lines[lines.length - 1];
@@ -156,7 +162,7 @@ export function wiringSvg(w) {
   /** @param {{ name: string, signals: string[] }[]} g @param {boolean} down */
   const rows = (g, down) => g.map(x => {
     const lines = wrap(x.signals), h = Math.max(BOX, lines.length * LINE + 6), mid = y + BOX / 2;
-    const row = `<rect class="b" x="${X + 0.5}" y="${y + 0.5}" width="${BW - 1}" height="${BOX - 1}"/><text class="n" x="${X + 10}" y="${y + 18}">${esc(x.name)}</text>`
+    const row = `<rect class="b" x="${X + 0.5}" y="${y + 0.5}" width="${BW - 1}" height="${BOX - 1}"/><text class="n" x="${X + 10}" y="${y + 18}">${x.name.length > FIT ? `<title>${esc(x.name)}</title>${esc(x.name.slice(0, FIT - 1))}\u2026` : esc(x.name)}</text>`
       + `<path class="l" d="M${TRUNK} ${mid}H${X - (down ? 6 : 0)}"/>${down ? `<path class="a" d="M${X - 7} ${mid - 4}v8l6 -4z"/>` : ''}`
       + lines.map((t, k) => `<text class="s" x="${X + BW + 10}" y="${y + 12 + k * LINE + (lines.length === 1 ? 6 : 0)}">${esc(t)}</text>`).join('');
     const at = { mid, row };

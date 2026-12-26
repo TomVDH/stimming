@@ -42,7 +42,7 @@ flowchart LR
 | **Toys** | Each toy that loads the module, and the values it passes. A click on a row loads that toy's values. |
 | **Wiring** | A diagram of what the module takes and gives, then its partners, its files and the code to copy |
 
-A card in the Systems family shows a whole system on one scene. Sky and weather (`?m=skyweather`) has the system's root rows and a switch for each module that joins it. Its Wiring tab draws the system: the drivers above, the modules below.
+A card in the Systems family shows a whole system on one scene. Sky and weather (`?m=skyweather`) has the system's root rows and a switch for each module that joins it. Its Wiring tab draws the system: the drivers above, the modules below. Picture chain (`?m=picture`) has a switch for the grade, Film and the lens.
 
 The same facts as text, for every card: `docs/reference/modules.md`.
 

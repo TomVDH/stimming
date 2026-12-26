@@ -1,7 +1,7 @@
 // The cards that open on the Albedo scene (scenes/through.ts, scenes/throughgl.ts).
 // Their other scenes stay in filmbench.js, gradebench.js, bokehbench.js, postbench.js and bench.js.
 import { makeSceneCard } from './scenes/card.js';
-import { throughBokeh, throughFilm, throughGrade, throughTitles } from './scenes/through.js';
+import { throughBokeh, throughFilm, throughGrade, throughPicture, throughTitles } from './scenes/through.js';
 import { throughBench, throughPost, throughSkyWeather } from './scenes/throughgl.js';
 
 // The page rewrites its query later, so ?gl is read at load.
@@ -19,6 +19,8 @@ export const posted = card({ through: throughPost, gl: true });
 /** The hour, the sky and the lamps, with no effect over them. */
 export const timed = card({});
 export const weathered = card({ sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH });
+/** The Picture chain system: the scene's hour and weather, and the passes that join them. */
+export const pictured = card({ through: throughPicture, sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH });
 /** One card of bench.js. @param {string} id */
 export const benched = id => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, ctx.post), gl: true }).make(canvas, ctx) });
 /** The Sky and weather system: the scene's hour and weather, and the modules that join them. */

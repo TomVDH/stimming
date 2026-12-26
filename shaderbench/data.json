@@ -1,5 +1,5 @@
 {
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "files": {
   "system-skyweather.js": {
    "users": [
@@ -14,6 +14,11 @@
      "shelf": "lab"
     }
    ],
+   "sites": [],
+   "hand": []
+  },
+  "system-picture.js": {
+   "users": [],
    "sites": [],
    "hand": []
   },

@@ -244,6 +244,14 @@ const weatherRead = v => {
   const w = weather(v.storm, { fog: v.fog });
   return [['wind', w.wind.toFixed(1), ' m/s', 'Mean wind'], ['visibility', w.vis >= 1e5 ? '100' : w.vis >= 1000 ? (w.vis / 1000).toFixed(1) : w.vis.toFixed(0), w.vis >= 1000 ? ' km' : ' m', 'How far the eye sees'], ['cloud', (w.clouds * 100).toFixed(0), ' %', 'Share of the sky under cloud'], ['rain', (w.air * 100).toFixed(0), ' %', 'Rain or snow in the air, against a full storm'], ['sun', (w.sunK * 100).toFixed(0), ' %', 'Direct sun that reaches the ground']];
 };
+/** The switches of the Picture chain card, one for each pass. */
+const PICTURE_SWITCHES = ['gradeOn', 'filmOn', 'lensOn'];
+/** The Picture chain card opens with the June sun low over the bay. */
+const PICTURE_HOUR = 20.5;
+const pictureRead = (v, { live, inst }) => [
+  ['key light', ((live.key ?? 0) * 100).toFixed(0), ' %', 'The key light that reaches the lens'], ['exposure', `${(live.ev ?? 0) > 0 ? '+' : ''}${(live.ev ?? 0).toFixed(2)}`, ' EV', 'The exposure the system gives the grade'],
+  ['film', '', live.filming ? 'draws' : 'off', 'The system\u2019s filming signal'], ['joined', `${live.joined ?? 0}`, ' modules', 'Modules that take signals now'], ...backendRead(v, { live, inst }),
+];
 const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough']] : v.engine ? [] : [
   ['waves', seaHeight(v.weather, v.waves).toFixed(1), ' m', 'Significant wave height'], ['sea state', '', seaName(seaHeight(v.weather, v.waves)).toLowerCase(), 'By WMO code table 3700'],
   ['wind', offshoreWind(v.weather).toFixed(0), ' m/s', 'Mean wind for this weather'],
@@ -778,6 +786,18 @@ export const BENCH = {
     ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
       { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.', paneOn: 'A wet pane in front of the view.' }),
     names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
+    // The roots are Weather's rows; their Dev group stays with the Weather card.
+    dev: [] },
+  // The Picture chain system on Albedo: its roots, and a switch for each pass that joins it.
+  picture: { name: 'Picture chain', file: 'system-picture.js',
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.pictured), run: ['play'], autoplay: true,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.05, fog: 0, hour: PICTURE_HOUR, summer: 1 }, off: Object.fromEntries(PICTURE_SWITCHES.map(k => [k, 0])), fmt: { hour: clockOf, nightEv: x => `${signed(x, 2)} EV` }, read: pictureRead,
+    chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
+      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'gradeOn', 'Grade', 'The grade takes the system\u2019s exposure, in stops.'), flip(v, 'filmOn', 'Film', 'Film draws the frame. The system says so to the other passes.'), flip(v, 'lensOn', 'Lens', 'The lens flares on the key light. Storm and Fog dim it.')]]],
+    hide: (k, v) => PICTURE_SWITCHES.includes(k) || k === 'nightEv' && !v.gradeOn,
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, PICTURE_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 1], ['view', 'View', 0, 2, 1, 0], ['nightEv', 'Night exposure', 0, 4, 0.05, 1.5], ['gradeOn', 'Grade', 0, 1, 1, 1], ['filmOn', 'Film', 0, 1, 1, 1], ['lensOn', 'Lens', 0, 1, 1, 1]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', nightEv: 'The card\u2019s own recipe: this many stops at night, none by day.', gradeOn: 'The grade, with the system\u2019s exposure.', filmOn: 'Film, with its shutter and grain.', lensOn: 'A flare on the key light.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], ...Object.fromEntries(PICTURE_SWITCHES.map(k => [k, ['Off', 'On']])) }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, gradeOn: ['The module is not joined.', 'The module takes the system\u2019s exposure.'], filmOn: ['The module is not joined.', 'The system reads if Film draws.'], lensOn: ['The module is not joined.', 'The module takes the system\u2019s key light.'] },
     // The roots are Weather's rows; their Dev group stays with the Weather card.
     dev: [] },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.

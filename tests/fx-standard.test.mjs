@@ -28,7 +28,8 @@ const OWED = {
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
   sheet: [],
   // No toy loads the module yet.
-  toys: ['bokeh'],
+  // picture: no toy joins the Picture chain system yet (stimming-2vcd).
+  toys: ['bokeh', 'picture'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.
