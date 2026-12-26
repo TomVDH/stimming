@@ -5,7 +5,7 @@ import { LITTER_REACH } from '../shared/litter-fx.js';
 import { OUTPUT } from '../shared/output.js';
 import { dragOn } from './drag.js';
 
-const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', rad = Math.PI / 180, MAX = 15;
+const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', rad = Math.PI / 180, MAX = 18;
 // x, z, angle in degrees, size, kind, seed.
 const ALL = [
   [-1.75, -0.7, 24, 1, 0, 0.13], [0.35, -1.05, -38, 1.08, 2, 0.37], [2.05, -0.55, 100, 0.92, 0, 0.71], [-0.5, 0.75, 8, 1.05, 1, 0.29],
@@ -13,6 +13,7 @@ const ALL = [
   [2.9, 0.75, 48, 0.9, 1, 0.92], [-0.75, -1.85, 172, 0.9, 1, 0.47], [2.35, -1.9, 205, 0.95, 3, 0.35],
   [-0.75, 1.75, 35, 0.6, 4, 0.19], [0.95, -2.05, 210, 0.56, 4, 0.62],
   [-2.3, -1.8, 50, 0.62, 5, 0.4], [0.65, 2.05, -70, 0.6, 5, 0.77],
+  [1.85, 0.3, 20, 0.34, 6, 0.23], [-1.3, 0.2, 80, 0.3, 6, 0.51], [-0.15, 1.55, 140, 0.36, 6, 0.88],
 ];
 // One kind alone: three pieces side by side.
 const ONE = [[-1.45, -0.15, 62, 1.15, 0.13], [0.15, 0.1, 96, 1.2, 0.71], [1.7, -0.1, 128, 1.1, 0.42]];
@@ -56,7 +57,7 @@ async function webgpu(canvas) {
       const a = at.element(i).toVar(), b = as.element(i).toVar();
       If(skip(p, u.sun, a).not(), () => {
         const o = into(p.sub(vec3(a.x, 0, a.y)), b).div(a.z), h = L.trace(o, into(u.sun, b), b.z, b.w, float(0.02)).toVar();
-        If(h.x.greaterThan(self), () => { s.mulAssign(h.w.mul(select(b.z.greaterThan(2.5).and(b.z.lessThan(3.5)), float(-1), L.u.thin.mul(0.16).sub(1))).add(1)); });
+        If(h.x.greaterThan(self), () => { s.mulAssign(h.w.mul(select(b.z.greaterThan(5.5).or(b.z.greaterThan(2.5).and(b.z.lessThan(3.5))), float(-1), L.u.thin.mul(0.16).sub(1))).add(1)); });
       });
     });
     return s;
@@ -64,7 +65,8 @@ async function webgpu(canvas) {
   const hash = p => { const q = fract(vec3(p.x, p.y, p.x).mul(0.1031)).toVar(); q.addAssign(dot(q, q.yzx.add(33.33))); return fract(q.x.add(q.y).mul(q.z)); };
   const vn = Fn(([p]) => { const i = floor(p), f = fract(p), k = f.mul(f).mul(f.mul(-2).add(3)); return mix(mix(hash(i), hash(i.add(vec2(1, 0))), k.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), k.x), k.y); });
   const scene = Fn(() => {
-    const s = uv().mul(2).sub(1), rd = normalize(u.f.add(u.r.mul(s.x.mul(u.tan.x))).add(u.u.mul(s.y.mul(u.tan.y)))).toVar(), view = rd.negate();
+    // QuadMesh's uv runs down the canvas.
+    const s = vec2(uv().x.mul(2).sub(1), uv().y.mul(-2).add(1)), rd = normalize(u.f.add(u.r.mul(s.x.mul(u.tan.x))).add(u.u.mul(s.y.mul(u.tan.y)))).toVar(), view = rd.negate();
     const best = vec4(1e5, 0, 0, 0).toVar(), who = vec4(0).toVar(), place = vec4(0).toVar();
     Loop({ start: 0, end: n, type: 'int' }, ({ i }) => {
       const a = at.element(i).toVar(), b = as.element(i).toVar();
@@ -143,13 +145,12 @@ float lit(vec3 p, float self) {
     vec4 a = uAt[i], b = uAs[i];
     if (skip(p, uSun, a)) continue;
     vec4 h = ltTrace(into(p - vec3(a.x, 0.0, a.y), b) / a.z, into(uSun, b), b.z, b.w, 0.02);
-    if (h.x > self) s *= 1.0 + h.w * (b.z > 2.5 && b.z < 3.5 ? -1.0 : uLtB.y * 0.16 - 1.0);
+    if (h.x > self) s *= 1.0 + h.w * (b.z > 5.5 || (b.z > 2.5 && b.z < 3.5) ? -1.0 : uLtB.y * 0.16 - 1.0);
   }
   return s;
 }
 void main() {
-  // vUv runs down the canvas.
-  vec2 s = vec2(vUv.x * 2.0 - 1.0, 1.0 - vUv.y * 2.0);
+  vec2 s = vUv * 2.0 - 1.0;
   vec3 rd = normalize(uF + uR * s.x * uTan.x + uU * s.y * uTan.y), view = -rd;
   vec4 best = vec4(1e5, 0.0, 0.0, 0.0), who = vec4(0.0), place = vec4(0.0);
   for (int i = 0; i < uN; i++) {

@@ -86,9 +86,21 @@ export function makeLitter(T, values = {}) {
     return min(min(blade, seedAt(w).sub(1).mul(0.125)), rod(q, vec2(-0.3, 0), vec2(-0.62, 0), 0.018));
   };
 
+  // A bark chip: a broken plate with six rough sides, longer along the grain.
+  const chip = fn('ltChip', 'float', [['q', 'vec2'], ['seed', 'float']], ([q, seed]) => {
+    const p = vec2(q.x, q.y.mul(1.5)).add(vec2(noise(q.mul(5).add(seed.mul(61))), noise(q.mul(5).add(seed.mul(83)))).sub(0.5).mul(0.2)).toVar(), d = float(-9).toVar();
+    for (let i = 0; i < 6; i++) {
+      const a = hash(vec2(i + 1, seed.mul(97))).sub(0.5).mul(0.7).add(i * Math.PI / 3), r = hash(vec2(i + 9, seed.mul(53))).mul(0.34).add(0.58);
+      d.assign(max(d, p.x.mul(T.cos(a)).add(p.y.mul(sin(a))).sub(r)));
+    }
+    return d.mul(0.7);
+  });
+  // The ridges of the bark run along the grain: 0 in a crack, 1 on a ridge.
+  const ridges = (q, seed) => noise(vec2(q.x.mul(2.4).add(seed.mul(31)), q.y.mul(8))).mul(0.62).add(noise(vec2(q.x.mul(8).add(seed.mul(17)), q.y.mul(23))).mul(0.38));
+
   const dist = fn('ltDist', 'float', [['p', 'vec2'], ['kind', 'float'], ['seed', 'float']], ([p, kind, seed]) => {
     const d = float(9).toVar();
-    If(kind.greaterThan(4.5), () => { d.assign(key(p)); }).ElseIf(kind.greaterThan(3.5), () => { d.assign(petal(p)); }).ElseIf(kind.greaterThan(2.5), () => { const t = twig(p, seed); d.assign(t.x.sub(t.y)); }).Else(() => {
+    If(kind.greaterThan(5.5), () => { d.assign(chip(p, seed)); }).ElseIf(kind.greaterThan(4.5), () => { d.assign(key(p)); }).ElseIf(kind.greaterThan(3.5), () => { d.assign(petal(p)); }).ElseIf(kind.greaterThan(2.5), () => { const t = twig(p, seed); d.assign(t.x.sub(t.y)); }).Else(() => {
       const q = vec2(p.x, p.y.sub(bow(seed).mul(p.x.mul(p.x).oneMinus()))).toVar(), z = abs(q.y).toVar(), k = clamp(q.x.mul(0.5).add(0.5), 0, 1).toVar();
       const past = abs(q.x).sub(1);
       If(kind.lessThan(0.5), () => {
@@ -118,21 +130,27 @@ export function makeLitter(T, values = {}) {
     const px = p.x.add(1.35), turn = p.y.div(px).mul(13).add(noise(p.mul(2.2).add(seed.mul(37))).mul(0.7)), ft = abs(fract(turn).sub(0.5));
     // The veins of a wing leave its thick edge and bend to the thin one.
     const wg = wing(p), fromEdge = max(float(0.07).sub(wg.y), 0), wt = abs(fract(wg.x.sub(sqrt(fromEdge).mul(1.7)).mul(13).add(noise(p.mul(4).add(seed.mul(37))).mul(0.6))).sub(0.5)), blade = smoothstep(0.3, 0.62, wg.x).mul(smoothstep(0.01, 0.05, fromEdge));
-    If(kind.greaterThan(4.5), () => { out.assign(vec3(mix(float(1), float(0.5).sub(wt).div(30), blade), wt.mul(wt).mul(-4).add(1).mul(0.5).mul(blade), 0)); })
+    If(kind.greaterThan(5.5), () => { out.assign(vec3(1, smoothstep(0.25, 0.7, ridges(p, seed)).mul(2.4), 0)); })
+      .ElseIf(kind.greaterThan(4.5), () => { out.assign(vec3(mix(float(1), float(0.5).sub(wt).div(30), blade), wt.mul(wt).mul(-4).add(1).mul(0.5).mul(blade), 0)); })
       .ElseIf(kind.greaterThan(3.5), () => { out.assign(vec3(float(0.5).sub(ft).mul(px).div(13), ft.mul(ft).mul(-4).add(1).mul(0.35), 0)); }).Else(() => { out.assign(vec3(min(mid, mix(float(1), off, from)), f.mul(f).mul(-4).add(1).mul(smoothstep(0, 0.06, z)), fall(0, 0.012, mid))); });
     return out;
   });
 
   // The blade's height without its veins. a: curl, bend, ripple.
   const sheet = fn('ltSheet', 'float', [['q', 'vec2'], ['kind', 'float'], ['seed', 'float'], ['a', 'vec3']], ([q, kind, seed, a]) => {
-    const s = fract(seed.mul(11.7)), wide = select(kind.lessThan(0.5), float(1.9), select(kind.lessThan(1.5), float(7), select(kind.lessThan(3.5), float(0.85), float(1.15))));
+    // Both branches below read s, so it is set before them.
+    const s = fract(seed.mul(11.7)).toVar(), wide = select(kind.lessThan(0.5), float(1.9), select(kind.lessThan(1.5), float(7), select(kind.lessThan(3.5), float(0.85), float(1.15))));
     const z2 = q.y.mul(q.y), end = q.x.sub(0.1), out = float(0).toVar();
     const h = z2.mul(wide).mul(a.x).mul(s.mul(0.5).add(0.6)).add(end.mul(end).mul(a.y).mul(0.34).mul(fract(seed.mul(17.3)).mul(0.7).add(0.5)));
     // Each leaf twists a little its own way.
     const leaf = h.add(q.x.mul(q.y).mul(s.sub(0.5)).mul(a.x).mul(0.8))
       .add(sin(q.x.mul(8.5).add(seed.mul(43)).add(step(0, q.y).mul(2))).mul(min(z2.mul(wide), 1)).mul(a.z).mul(0.11)).add(0.02);
     // The seed is a bump, the thick edge a ridge, and each wing lifts by its own amount.
-    If(kind.greaterThan(4.5), () => {
+    If(kind.greaterThan(5.5), () => {
+      // A thick plate, uneven on top, with steep broken sides.
+      const rise = smoothstep(0, 0.075, chip(q, seed).negate());
+      out.assign(rise.mul(noise(q.mul(2.2).add(seed.mul(29))).mul(0.1).add(0.1)).add(q.x.mul(s.sub(0.5)).mul(0.12)).add(0.01));
+    }).ElseIf(kind.greaterThan(4.5), () => {
       const w = wing(q).toVar(), r = seedAt(w).toVar(), side = mix(s, s.oneMinus(), step(0, q.y)), far = max(w.x.sub(0.25), 0).toVar(), rim = w.y.sub(0.03).div(0.04).toVar();
       out.assign(sqrt(max(r.mul(r).oneMinus(), 0)).mul(0.11).add(exp(rim.mul(rim).negate()).mul(0.022).mul(smoothstep(0.2, 0.4, w.x)))
         .add(far.mul(far).mul(a.y.mul(side.mul(0.4).add(0.08)))).add(w.y.mul(w.y).mul(a.x).mul(0.5))
@@ -147,7 +165,7 @@ export function makeLitter(T, values = {}) {
   const trace = fn('ltTrace', 'vec4', [['ro', 'vec3'], ['rd', 'vec3'], ['kind', 'float'], ['seed', 'float'], ['px', 'float'], ['a', 'vec3']], ([ro, rd, kind, seed, px, a]) => {
     const out = vec4(-1, 0, 0, 0).toVar(), R = LITTER_REACH;
     // The piece stands in a flat round box.
-    const top = select(isTwigAt(kind), float(0.13), a.x.mul(0.75).add(a.y.mul(0.85)).add(a.z.mul(0.11)).add(0.04));
+    const top = select(isTwigAt(kind), float(0.13), select(kind.greaterThan(4.5), float(0.3), float(0)).add(a.x.mul(0.75).add(a.y.mul(0.85)).add(a.z.mul(0.11)).add(0.04)));
     const low = select(isTwigAt(kind), float(-0.02), a.x.mul(-0.12).sub(a.z.mul(0.11)));
     const iy = float(1).div(select(abs(rd.y).lessThan(1e-4), float(1e-4), rd.y)).toVar(), y0 = low.sub(ro.y).mul(iy).toVar(), y1 = top.sub(ro.y).mul(iy).toVar();
     const A = max(dot(rd.xz, rd.xz), 1e-6).toVar(), B = dot(ro.xz, rd.xz).toVar(), q = B.mul(B).sub(A.mul(dot(ro.xz, ro.xz).sub(R * R))).toVar();
@@ -171,6 +189,15 @@ export function makeLitter(T, values = {}) {
               // One more step on the secant lands the point on the sheet.
               const g = h.y.sub(sheet(h.xz, kind, seed, a)).toVar();
               If(g.mul(fp).greaterThan(0), () => { x.assign(mix(x, t, g.div(g.sub(f)))); }).Else(() => { x.assign(mix(tp, x, fp.div(fp.sub(g).add(1e-9)))); });
+              // A steep side needs halving: the secant steps over it.
+              If(kind.greaterThan(4.5), () => {
+                const lo = tp.toVar(), hi = t.toVar();
+                for (let i = 0; i < 7; i++) {
+                  const m = lo.add(hi).mul(0.5).toVar(), y = ro.add(rd.mul(m)).toVar();
+                  If(y.y.sub(sheet(y.xz, kind, seed, a)).mul(fp).greaterThan(0), () => { lo.assign(m); }).Else(() => { hi.assign(m); });
+                }
+                x.assign(hi);
+              });
               h.assign(ro.add(rd.mul(x)));
               const cover = clamp(float(0.5).sub(dist(h.xz, kind, seed).div(max(px, 1e-4))), 0, 1).toVar();
               If(cover.greaterThan(0.01), () => { out.assign(vec4(x, h.x, h.z, cover)); Break(); });
@@ -189,7 +216,7 @@ export function makeLitter(T, values = {}) {
 
   /** The surface at a point of a piece. rd is the ray that met it. */
   function shade(q, rd, kind, seed, px) {
-    const a = shape(), isTwig = step(2.5, kind).mul(step(kind, 3.5)).toVar(), isPetal = step(3.5, kind).mul(step(kind, 4.5)).toVar(), isKey = step(4.5, kind).toVar(), e = max(px, 0.004).toVar(), rnd = k => fract(seed.mul(k));
+    const a = shape(), isTwig = step(2.5, kind).mul(step(kind, 3.5)).toVar(), isPetal = step(3.5, kind).mul(step(kind, 4.5)).toVar(), isKey = step(4.5, kind).mul(step(kind, 5.5)).toVar(), isChip = step(5.5, kind).toVar(), e = max(px, 0.004).toVar(), rnd = k => fract(seed.mul(k));
     const v = veins(q, kind, seed).toVar(), d = dist(q, kind, seed).toVar();
     // The veins blur into the blade before they are thinner than a pixel.
     const near = fall(0.012, 0.05, px).toVar(), line = fall(0, e.add(0.006), v.x).mul(near).toVar();
@@ -224,11 +251,15 @@ export function makeLitter(T, values = {}) {
     const wg = wing(q).toVar(), kernel = fall(0.85, 1.05, seedAt(wg)).mul(isKey).toVar(), ripe = mix(mix(vec3(...C.keyGreen), vec3(...C.keyTan), smoothstep(0.1, 0.5, t)), vec3(...C.keyBrown), smoothstep(0.65, 1, t));
     const paper = mix(ripe, vec3(...C.keyBlush), fall(0.25, 0.95, wg.x).mul(0.55).mul(rnd(31.1))).mul(fine.mul(0.35).add(0.82)).mul(line.mul(-0.24).add(1));
     c.assign(mix(c, mix(paper, ripe.mul(fine.mul(0.5).add(0.4)), kernel.mul(0.75)).mul(fall(0, 0.05, abs(wg.y.sub(0.035))).mul(-0.32).mul(kernel.oneMinus()).add(1)), isKey));
+    // Bark: grey plates with dark cracks and moss; red cork shows on the broken sides.
+    const ridge = ridges(q, seed).toVar(), plate = mix(mix(vec3(...C.spot).mul(0.7), vec3(...C.bark), smoothstep(0.28, 0.5, ridge)), vec3(...C.moss), smoothstep(0.55, 0.8, ridge).mul(smoothstep(0.42, 0.62, patch)).mul(0.8));
+    const broken = fall(0.03, 0.075, d.negate()).toVar(), layer = noise(vec2(d.mul(110), q.x.add(q.y).mul(4)));
+    c.assign(mix(c, mix(plate.mul(noise(q.mul(vec2(19, 60))).mul(0.7).add(0.62)), vec3(...C.cork).mul(layer.mul(1.1).add(0.4)), broken.mul(0.9)).mul(fine.mul(0.7).add(0.68)).mul(rnd(31.1).mul(0.5).add(0.8)), isChip));
     // Spots sit in cells; dry edges eat inward.
     const g = q.mul(5.5).add(seed.mul(57)).toVar(), id = floor(g).toVar(), o = fract(g).sub(0.5).sub(vec2(hash(id.add(3.1)), hash(id.add(8.7))).sub(0.5).mul(0.5)), sr = hash(id.add(17.3)).mul(0.2).add(0.04);
     const spot = fall(sr.mul(0.45), sr, length(o).add(fine.sub(0.5).mul(0.12))).mul(step(hash(id.add(41.9)), u.spots.mul(0.55))).toVar();
     const dry = fall(0, 0.1, d.negate().add(patch.sub(0.42).mul(0.3))).mul(u.spots).mul(smoothstep(0.1, 0.4, t));
-    const hurt = clamp(max(spot, dry.mul(0.85)), 0, 1).mul(isPetal.mul(-0.7).add(1)).mul(isKey.mul(-0.6).add(1)).toVar();
+    const hurt = clamp(max(spot, dry.mul(0.85)), 0, 1).mul(isPetal.mul(-0.7).add(1)).mul(isKey.mul(-0.6).add(1)).mul(isChip.oneMinus()).toVar();
     c.assign(mix(c, vec3(...C.spot).mul(fine.add(0.8)), hurt.mul(0.85)));
     // The underside is paler and matt.
     c.assign(mix(c, mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.55).mul(1.25).add(0.02), under));
@@ -239,7 +270,7 @@ export function makeLitter(T, values = {}) {
     // Water: a film, and round beads that stand on it.
     const wet = u.wet, bg = q.mul(5.5).add(seed.mul(13)).toVar(), bi = floor(bg).toVar(), bo = fract(bg).sub(0.5).sub(vec2(hash(bi.add(5.3)), hash(bi.add(2.9))).sub(0.5).mul(0.45)).toVar();
     const br = hash(bi.add(12.1)).mul(hash(bi.add(12.1))).mul(0.24).add(0.09).mul(smoothstep(0, 0.35, wet)).toVar(), bd = length(bo).div(max(br, 1e-3)).toVar();
-    const bead = fall(0.86, 1, bd).mul(step(hash(bi.add(33.7)), u.beads.mul(0.85))).mul(step(0.01, wet)).mul(under.oneMinus()).mul(isTwig.oneMinus()).mul(fall(0.02, 0.06, px)).mul(step(d, br.mul(-0.2))).toVar();
+    const bead = fall(0.86, 1, bd).mul(step(hash(bi.add(33.7)), u.beads.mul(0.85))).mul(step(0.01, wet)).mul(under.oneMinus()).mul(isTwig.max(isChip).oneMinus()).mul(fall(0.02, 0.06, px)).mul(step(d, br.mul(-0.2))).toVar();
     const dome = normalize(calm.add(vec3(bo.x, 0, bo.y).div(max(br, 1e-3)).mul(bead).mul(0.95)));
     c.mulAssign(mix(vec3(1), mix(vec3(0.62), pow(max(c, 1e-4), vec3(0.22)), 0.45), wet.mul(0.85)));
     // The rim of a bead is darker than its middle.
@@ -247,11 +278,11 @@ export function makeLitter(T, values = {}) {
     const coat = clamp(max(wet.mul(0.85).mul(fine.mul(0.5).add(0.75)), bead), 0, 1).toVar();
     return {
       color: c, normal: n, coat, coatNormal: normalize(mix(mix(n, calm, wet.mul(0.75)), dome, bead)).toVar(),
-      rough: clamp(u.rough.mul(fine.mul(0.35).add(0.82)).add(hurt.mul(0.25)).add(under.mul(0.25)).add(isTwig.mul(0.3)).sub(line.mul(0.1)), 0.12, 1).toVar(),
+      rough: clamp(u.rough.mul(fine.mul(0.35).add(0.82)).add(hurt.mul(0.25)).add(under.mul(0.25)).add(isTwig.max(isChip).mul(0.3)).sub(line.mul(0.1)), 0.12, 1).toVar(),
       coatRough: mix(float(0.2), float(0.13), bead),
       // A bead, and where the point lies in it, from its middle to its rim.
       bead, lens: vec2(bo).div(max(br, 1e-3)).toVar(),
-      thin: u.thin.mul(isTwig.oneMinus()).mul(isPetal.mul(0.4).add(1)).mul(isKey.mul(0.5).add(1)).mul(kernel.mul(-0.9).add(1)).mul(line.mul(-0.55).add(1)).mul(hurt.mul(-0.75).add(1)).mul(old.mul(-0.35).add(1)).toVar(),
+      thin: u.thin.mul(isTwig.oneMinus()).mul(isChip.oneMinus()).mul(isPetal.mul(0.4).add(1)).mul(isKey.mul(0.5).add(1)).mul(kernel.mul(-0.9).add(1)).mul(line.mul(-0.55).add(1)).mul(hurt.mul(-0.75).add(1)).mul(old.mul(-0.35).add(1)).toVar(),
       // The hollows between the veins and the sides of a twig see less sky.
       shade: mix(float(1).sub(line.mul(0.25).mul(u.veins)), crack.mul(0.35).add(0.65), isTwig).toVar(),
     };

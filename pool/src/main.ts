@@ -122,9 +122,6 @@ const PAL = {
   // Pale water white for droplets and foam; each pool brings its own tiles.
   TW: linFit(0.88, 0.045, 205),
   SCAT: mul(linFit(0.66, 0.13, 196), 0.55),
-  // Grit. The leaves, twigs and petals bring their own colours.
-  SPK: linFit(0.34, 0.035, 80),
-  SPK2: linFit(0.52, 0.06, 105),
   // Night: a cool moon and two warm-white pool lamps.
   MOON: mul(linFit(0.86, 0.035, 245), 0.24),
   AMBN: mul(linFit(0.5, 0.06, 262), 0.06),
@@ -509,7 +506,7 @@ const NPM = 13, NOB = 10;
 const CONSTS = `
 ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
-// Petals and leaves let some light through; twigs and grit do not.
+// Petals and leaves let some light through; twigs and bark do not.
 const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), KEY_T = vec3(0.42, 0.34, 0.16), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
 const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55;
 const float CAUS_K = 3.0, LAMPX = 0.0, LAMPY = -0.19, LENS_E = 2.6, BALL_R = 0.058;
@@ -553,21 +550,15 @@ vec2 poolGrad(vec2 p) {
 const PETAL_U = `uniform vec4 uPA[${NPM}], uPB[${NPM}];
 uniform int uNP;`;
 const PETAL_FN = `
-// Kinds: 0 is grit. The others are the kinds of the shared Leaf litter, plus 1.
-bool isLitter(float kind) { return kind > 0.5; }
 // Returns the distance to floater i in world units.
 // q gets the local coordinates.
 float petalSd(vec2 p, int i, out vec2 q) {
   vec4 A = uPA[i], B = uPB[i];
   vec2 d = p - A.xy;
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.xy;
-  if (isLitter(B.z)) {
-    // Far off, the circle round the piece is near enough.
-    float far = length(d) - ${LITTER_REACH} * B.x;
-    return far > 0.12 ? far : ltDist(q, B.z - 1.0, B.w) * B.x;
-  }
-  // Grit: a lumpy little clump.
-  return (length(q) - (1.0 + 0.18 * sin(atan(q.y, q.x) * 3.0 + B.w * 6.28) + 0.08 * sin(atan(q.y, q.x) * 7.0))) * B.y;
+  // Far off, the circle round the piece is near enough.
+  float far = length(d) - ${LITTER_REACH} * B.x;
+  return far > 0.12 ? far : ltDist(q, B.z, B.w) * B.x;
 }
 float petals(vec2 p, out int k, out vec2 q) {
   float best = 1e3;
@@ -584,14 +575,14 @@ float petals(vec2 p, out int k, out vec2 q) {
 float touchSd(vec2 p, int i) {
   vec4 A = uPA[i], B = uPB[i];
   vec2 q, d = p - A.xy;
-  if (B.z < 0.5 || (B.z > 3.5 && B.z < 4.5)) return petalSd(p, i, q);
+  if (B.z > 2.5 && B.z < 3.5) return petalSd(p, i, q);
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.x;
   // A maple key floats on its two seeds.
-  if (B.z > 5.5) return (length(vec2(q.x + 0.245, max(abs(q.y) - 0.17, 0.0))) - 0.13) * B.x;
+  if (B.z > 4.5 && B.z < 5.5) return (length(vec2(q.x + 0.245, max(abs(q.y) - 0.17, 0.0))) - 0.13) * B.x;
   // The willow leaf is a rod; the wide leaves are ovals.
-  if (B.z > 1.5 && B.z < 2.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
-  vec2 r = B.z < 1.5 ? vec2(0.86, 0.4) : B.z < 3.5 ? vec2(0.5, 0.46) : vec2(0.8, 0.6);
-  if (B.z > 2.5 && B.z < 3.5) q.x += 0.12;
+  if (B.z > 0.5 && B.z < 1.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
+  vec2 r = B.z < 0.5 ? vec2(0.86, 0.4) : B.z < 2.5 ? vec2(0.5, 0.46) : B.z < 4.5 ? vec2(0.8, 0.6) : vec2(0.68, 0.46);
+  if (B.z > 1.5 && B.z < 2.5) q.x += 0.12;
   float k0 = length(q / r), k1 = length(q / (r * r));
   return k0 * (k0 - 1.0) / max(k1, 1e-3) * B.x;
 }
@@ -892,7 +883,7 @@ const CAUS_TINT = `
 vec3 csTint(vec2 p, vec2 uv) {
   float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
   // Light fades over the last cells to soften wall shadows.
-  vec3 t = mix(vec3(1.0), ty > 5.5 ? KEY_T : ty > 4.5 ? PETAL_T : ty > 0.5 && ty < 3.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  vec3 t = mix(vec3(1.0), ty < 2.5 ? LEAF_T : ty < 3.5 || ty > 5.5 ? FLT_T : ty < 4.5 ? PETAL_T : KEY_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
   // Foam scatters the light, so the floor under it goes dim.
   return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
@@ -1089,19 +1080,6 @@ vec3 shadeObj(int i, vec3 P, vec3 rd) {
   }
   return c;
 }
-// Paint for grit. B.w varies its tone.
-vec3 gritColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
-  vec4 A = uPA[k], B = uPB[k];
-  vec3 c = mix(SPK, SPK2, B.w);
-  float gloss = 0.02;
-  // The floater cups slightly and tilts with the water.
-  vec2 side = vec2(-A.w, A.z) * q.y;
-  vec3 pn = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.6) + vec3(side.x, 0.0, side.y) * 0.35);
-  vec3 lit = c * (uSunC * (0.75 * max(dot(pn, uSun), 0.0) + 0.16) + uAmbC + WGLOW * uLamp * 0.3);
-  lit += uSunC * gloss * pow(max(dot(reflect(rd, pn), uSun), 0.0), 60.0);
-  // Its wet rim sits a touch darker.
-  return lit * (1.0 - 0.18 * smoothstep(-0.006 * B.y / 0.04, 0.0, ps));
-}
 vec3 turnTo(vec3 v, vec2 c) { return vec3(v.x * c.x + v.z * c.y, v.y, v.z * c.x - v.x * c.y); }
 vec3 turnBack(vec3 v, vec2 c) { return vec3(v.x * c.x - v.z * c.y, v.y, v.z * c.x + v.x * c.y); }
 // The nearest leaf or twig on the ray. x is its length, yz the leaf's point, w the cover.
@@ -1110,7 +1088,6 @@ vec4 traceLitter(vec3 rd, float pa, out int id) {
   id = -1;
   for (int i = 0; i < uNP; i++) {
     vec4 A = uPA[i], B = uPB[i];
-    if (!isLitter(B.z)) continue;
     vec3 o = uCam - vec3(A.x, 0.0, A.y);
     float near = -dot(o, rd);
     if (length(o + rd * near) > (${LITTER_REACH} + 0.2) * B.x + uHmax) continue;
@@ -1118,7 +1095,7 @@ vec4 traceLitter(vec3 rd, float pa, out int id) {
     vec4 w = texture(uSim, A.xy / uPool.xy * 0.5 + 0.5);
     vec2 lean = clamp(w.zw, -0.6, 0.6);
     vec3 ro = vec3(o.x, o.y - w.x - dot(lean, o.xz), o.z), dir = vec3(rd.x, rd.y - dot(lean, rd.xz), rd.z);
-    vec4 h = ltTrace(turnTo(ro, A.zw) / B.x, turnTo(dir, A.zw), B.z - 1.0, B.w, near * pa / B.x);
+    vec4 h = ltTrace(turnTo(ro, A.zw) / B.x, turnTo(dir, A.zw), B.z, B.w, near * pa / B.x);
     if (h.x > 0.0 && h.x * B.x < best.x) { best = vec4(h.x * B.x, h.yzw); id = i; }
   }
   return best;
@@ -1126,7 +1103,7 @@ vec4 traceLitter(vec3 rd, float pa, out int id) {
 vec3 shadeLitter(int i, vec4 h, vec3 rd, float pa) {
   vec4 A = uPA[i], B = uPB[i];
   vec3 v = turnTo(rd, A.zw), P = uCam + rd * h.x;
-  Litter m = ltShade(h.yz, v, B.z - 1.0, B.w, h.x * pa / B.x);
+  Litter m = ltShade(h.yz, v, B.z, B.w, h.x * pa / B.x);
   // The rim and the thrown things keep the sun off.
   float sh = reach(clamp(P.xz, -uPool.xy, uPool.xy)) * (uNO > 0 ? shadowObjs(P + vec3(0.0, 0.004, 0.0), uSun, 2.0, 12.0) : 1.0);
   // Sunlit water and tiles throw light up from below.
@@ -1265,8 +1242,6 @@ void main() {
     vec3 foamC = TW * (uSunC * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + uAmbC * 1.5 + WGLOW * uLamp * 0.9);
     water = mix(water, foamC, lace * 0.95);
   }
-  float cov = k < 0 || isLitter(uPB[k].z) ? 0.0 : clamp(-ps / max(fwidth(ps), 1e-6) + 0.5, 0.0, 1.0);
-  water = mix(water, gritColor(max(k, 0), q, ps, n, rd), cov);
 
   vec3 col = mix(mix(water, dry, mDry), deckC, mDeck);
   // The leaves and twigs lie on the water, in front of the far wall and rim.
@@ -1750,22 +1725,23 @@ function render(dt: number) {
   gl.bindVertexArray(null);
 }
 
-/* ---------- floaters: petals, leaves, twigs and grit ---------- */
+/* ---------- floaters: the shared Leaf litter ---------- */
+// The kinds are LITTER_KINDS, by number.
 // Each kind gives a length and a width in world units.
 const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
-  R => { const l = 0.007 + 0.006 * R(); return [l, l]; },
   // Beech, willow, maple, twig: half the length.
   R => { const l = 0.074 + 0.014 * R(); return [l, l]; },
   R => { const l = 0.086 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.08 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
-  // A petal, then a maple key.
+  // A petal, a maple key, then a bark chip.
   R => { const l = 0.048 + 0.01 * R(); return [l, l]; },
   R => { const l = 0.05 + 0.008 * R(); return [l, l]; },
+  R => { const l = 0.018 + 0.016 * R(); return [l, l]; },
 ];
 function seedPetals() {
   petals.length = 0;
-  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 2, 3, 5, 5, 4, 4, 6, 6, 0, 0, 0, 0];
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [0, 1, 2, 4, 4, 3, 3, 5, 5, 6, 6, 6, 6];
   types.forEach((type, i) => {
     let x = 0, z = 0;
     for (let tries = 0; tries < 80; tries++) {
