@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:21:44Z
-updated_at: 2026-12-26T11:55:33Z
+updated_at: 2026-12-26T22:21:59Z
 parent: stimming-9y5h
 ---
 
@@ -219,3 +219,15 @@ In the working copy and the Blender builders. Tom has not judged it. Each additi
 - [ ] "pull this out to its separate thing": waits for Tom's answer on what and where.
 
 Checks: all levels have 0 open edges and 0 over-full edges. Test page: 452,682, 165,652 and 71,102 triangles. No console errors at all three levels. The working copy passes the type check. Not checked: a real phone; a lit reverse lamp and indicators with the new lens light; Transit hub's light wrapper with the new lens light.
+
+## 2026-12-26, late afternoon: belt trim and door panels
+
+Tom: "the far end towards the rear of the vehicle, the bottom silver trim around the passenger windows is still curving downwards. This is a crease that you still haven't fixed." And: "interior cladding doesnt match outside geomtry -- bootom trim angles up way too much". And: "we'd like to clean up the door handles too please". And: "we also really need to clean up the LODs."
+
+- [x] Belt trim under the rear windows: one straight line, parallel to the glass (panels.py straight_belt, frames.py Zb). The traced line sagged 11.5 mm at its rear end.
+- [x] Paint beside the lower corner of the small window: a thin plate fairs the bump that the pillar fill left.
+- [x] Interior door panels: the roll at the glass follows the belt line outside (cabin.py card, belt_).
+- [x] Checked at level 0 first, then levels 1 and 2. 0 open edges, no console errors. 452,818 / 165,664 / 71,082 triangles.
+- [ ] Windshield from the front left: Tom marked the far half and the inner mirror. Cause not confirmed. The far door glass shows as a flat dark slab through two panes.
+- [ ] Door handles: the hollow is a black outline with a bar. A real hollow and flap from Blender is not started.
+- [ ] Level clean-up: arch lips, sunroof frame, lid seam corner, fuel door line, door seam at level 2.
