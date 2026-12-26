@@ -133,8 +133,22 @@ The Drive button on the test page starts it: an endless parking lot, cones to hi
 
 Tom: "lets find photos of the interior of a 97-00 honda civic or Acura EL pls", "allow me to pick the right interior", "the interior would only really show in ful ldetail on max fidelity -- any LOD down will have a simple version".
 
-- [ ] Tom picks the interior from five: cream leather, black leather or grey cloth of this model, beige or black cloth of its sister sedan
-- [ ] The cabin follows the picked photos. This model has a clock and hazard button between the vents, then push buttons and two sliders, then the radio. The model now has three round knobs: wrong for it
-- [ ] Full cabin only in the finest level. Each level down gets one simple cabin. Now they hold 46,176, 12,772 and 4,000 triangles
+- [x] Tom picks the interior from five. Tom, 2026-12-26: "A -- the EL parts are correct as well": cream leather, dark wheel, 5-speed, with this model's dials and middle panel
+- [x] The cabin follows the picked photos, in Blender. Two photos give the places of 27 points on the dash, to about 5 mm. New: the middle panel with vents, clock, hazard button, eight heater buttons, two sliders and the radio; a pocket and a socket under it; side vents; glove box lines and handle; a shelf, a lever frame and a leather boot; a wide wheel pad with four arms; door pockets. One drawn sheet holds the faces of the dials, the radio, the heater and the clock. The needles for speed and engine turn in the test drive
+- [x] Full cabin only in the finest level. Each level down gets one simple cabin: 58,584 triangles against 4,632, before the pillar trim
 
 Reference pages: [1999, 5-speed, cream leather](https://hondaswap.com/threads/1999-acura-1-6el-exclusive-in-usa.471508/), [1999, cream leather](https://www.reddit.com/r/Acura/comments/15q7g49/my_first_car_a_99_acura_el/), [2000, black leather](https://www.copart.com/lot/76047113/Photos/salvage-2000-acura-1-6el-premium-ab-edmonton), [2000, grey cloth](http://gtcarlot.com/data/Acura/EL/2000/61287596/Dashboard.html), [dials](https://www.ebay.ca/itm/286796596189). Links only: no photo goes in the repo.
+
+### Roof, mesh flow and front window pillars (2026-12-26)
+
+Tom: "there's weirdness on the roof -- topo flow seems strange here as well" (two pictures, five arrows). "can we please do something about those front window pillars lmfao".
+
+- [x] The odd line on the roof was an old dark strip from the first model. It ran on its own way and crossed the mesh. A new strip runs from the corner of the windscreen to the rear window, and the roof's mesh has it as a border
+- [x] The roof is three grids by three with the sunroof in the middle. Its lines run straight to the glass and to the strip
+- [x] The sunroof panel is new: quads, a dark frame, 38 mm open at its rear edge as before
+- [x] Wing, body side and front bumper: the cells even out across the inner borders of each panel
+- [x] Front window pillars: half as many mesh rows on the painted strip (8, not 16, in 30 mm). A pale trim inside each pillar fills the room between the windscreen and the door glass, so the pillar is solid from both sides
+- [ ] Tom's look at the roof, the pillars and the cabin
+- [ ] Inside: no roof lining yet, and no trim on the middle and rear pillars. They show in a driver's view
+
+Checks: all levels have 0 open edges and 0 over-full edges. Test page: 454,488, 162,998 and 79,500 triangles; no console errors at full and phone level; the working copy of the car code passes the type check. Not checked: a real phone, and the far level by eye.
