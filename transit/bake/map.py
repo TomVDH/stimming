@@ -231,6 +231,23 @@ for f in load(CITY + 'buildings.geojson')['features']:
     buildings.append((round(k['topelev_m'] - ZERO, 1), q))
 print(len(buildings), 'buildings; left out:', left)
 
+# The lamp posts along the two big streets. They hold the trolley wires too.
+BIG = [g for kind, _, g in roads if kind in ('primary', 'secondary')]
+
+
+def beside(p, l):
+    """How far a point lies from a line."""
+    best = 1e9
+    for a, b in zip(l, l[1:]):
+        u = (b[0] - a[0], b[1] - a[1])
+        t = min(1, max(0, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / max(u[0] ** 2 + u[1] ** 2, 1e-9)))
+        best = min(best, math.dist(p, (a[0] + u[0] * t, a[1] + u[1] * t)))
+    return best
+
+
+posts = [p for p in (at(*f['geometry']['coordinates'][:2]) for f in load(CITY + 'poles.geojson')['features'] if f['geometry']) if X0 < p[0] < X1 and BACK < p[1] < FRONT and min(beside(p, l) for l in BIG) < 16]
+print(len(posts), 'lamp posts')
+
 EXPO = [cut_line(join([923573491, 923573500, 1044143595])), cut_line(join([923573490, 1044143596]))]
 MILLENNIUM = [cut_line(line(426697396)), cut_line(line(426697400))]
 FREIGHT = cut_line(line(85244171))
@@ -263,6 +280,8 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        'export const STATION = {',
        *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802))), '};',
        '/** The buildings: the roof\'s height and the outline. */',
-       'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];', '']
+       'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];',
+       '/** The lamp posts along the two big streets. */',
+       f'export const POSTS: readonly Point[] = {ln(sorted(posts))};', '']
 with open('transit/src/broadway/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))

@@ -40,12 +40,12 @@ export function make(canvas, ctx) {
   const built = new Map();
   const m = new Matrix4(), sway = makeSway(), front = makeSway(), rear = makeSway(), hung = makeSway(), still = makeSway();
   // The bendy bus's rear body hangs on the front one at the joint.
-  const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung };
+  const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung, coach: front, coachFront: front, coachRear: hung, rapidFront: front, rapidRear: hung };
   const LIVERY = ['flemish', 'brussels'];
   let vals = { kind: 'sedan', livery: 0, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
   function build(name, kind) {
-    const first = scene.children.length, { family, long, bodies } = VEHICLES[kind];
+    const first = scene.children.length, { family, long, bodies, poles } = VEHICLES[kind];
     let draw;
     if (family === 'car') {
       const car = V.cars(kind, 1);
@@ -55,7 +55,11 @@ export function make(canvas, ctx) {
       const count = new Map(), models = new Map();
       for (const b of bodies) count.set(b.body, (count.get(b.body) ?? 0) + 1);
       for (const [id, n] of count) models.set(id, V.body(id, n, { livery: LIVERY[vals.livery] }));
+      // A trolleybus has two poles, up at their wire.
+      const booms = poles === undefined ? null : V.body('trolleyPoles', 1);
       draw = () => {
+        booms?.set(m.identity().setPosition(long / 2 - (poles ?? 0), 0, 0));
+        booms?.done();
         // The doors open on the side that faces the camera at yaw 0.
         for (const { body, at, back } of bodies) models.get(body).set(m.makeRotationY(back ? Math.PI : 0).setPosition(long / 2 - at, 0, 0), { near: back ? 0 : vals.doors, far: back ? vals.doors : 0, leads: !back, sway: SWAY[body] ?? still });
         for (const b of models.values()) b.done();

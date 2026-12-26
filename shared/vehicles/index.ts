@@ -1,4 +1,4 @@
-// The shared vehicles: cars, vans, a bicycle, buses, a tram, four trains, a subway train, a metro and a shunter, at true size.
+// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, four trains, a subway train, a metro and a shunter, at true size.
 // WebGL2, three.js 0.170. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //
@@ -11,6 +11,7 @@ import type { Camera, Color, Group, Material, Matrix4, Mesh, PerspectiveCamera, 
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { cityBike, farBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
+import { coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles } from './coach.js';
 import { blink, CARS, makeCar } from './car.js';
 import type { Signal } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
@@ -35,8 +36,8 @@ import { VEHICLES_FX } from './vehicles-fx.js';
 export { VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
-// Each body's builder. wire is the height of the wire over the rails. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter };
+// Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {

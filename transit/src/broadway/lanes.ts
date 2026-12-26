@@ -2,6 +2,7 @@
 // The lanes follow the lane tags of OpenStreetMap. Cars keep right, and out of the bus lanes.
 import { poseOn } from '../../../shared/trafficsim.js';
 import type { Chain, Pose, Seg } from '../../../shared/trafficsim.js';
+import type { BusKind } from '../../../shared/vehicles/sizes.js';
 import { beside, full, nearest, path } from './dims.ts';
 import { ROADS } from './map.ts';
 import type { Point } from './map.ts';
@@ -71,23 +72,28 @@ export const backOf = (u: number, v: number): readonly [number, number] => u < 0
 export const poleOf = (u: number, v: number): Point => { const [d, b] = backOf(u, v); return square(u * (KERB.drive + d), v * (KERB.broadway + b)); };
 
 /** The lanes to the corner, by the arm that they come from. Each runs in its own way, and on past the corner. */
-const IN: Record<Arm, Record<'left' | 'inner' | 'outer' | 'kerb', Point[] | null>> = {
+const IN: Record<Arm, Record<'left' | 'inner' | 'outer' | 'kerb', Point[] | null> & { bus?: Point[] }> = {
   west: { left: along(BROADWAY, cut(eastward(0), -FAR, -76, [-58, 0], [30, 0])), inner: along(BROADWAY, cut(eastward(0), -FAR, 30)), outer: along(BROADWAY, cut(eastward(1), -FAR, 30)), kerb: along(BROADWAY, cut(eastward(2), -FAR, 30)) },
   east: {
     left: [...half(WEST, 0, false), ...back(along(BROADWAY, [[-30, 0], [36, 0], [PART, -3.2]]))],
     inner: [...half(WEST, 0, false), ...back(along(BROADWAY, cut(westward(0), -30, PART)))],
     outer: [...half(WEST, 1, false), ...back(along(BROADWAY, cut(westward(1), -30, PART)))],
     kerb: [...half(WEST, 1, false), ...back(along(BROADWAY, [[-30, -9.6], [30, -9.6], [PART - 4, -6.4]]))],
+    bus: [...half(WEST, 2, false), ...back(along(BROADWAY, [[-30, -9.6], [PART, -9.6]]))],
   },
   north: { left: null, inner: along(DRIVE, cut(southward(0), -FAR, 30)), outer: along(DRIVE, cut(southward(1), -FAR, 30)), kerb: along(DRIVE, cut(southward(1), -FAR, -56, [-40, 8], [30, 8])) },
   south: { left: null, inner: back(along(DRIVE, cut(northward(0), -30, FAR))), outer: back(along(DRIVE, cut(northward(1), -30, FAR))), kerb: back(along(DRIVE, [[-30, -8], [36, -8], [54, -4.8], [FAR, -4.8]])) },
 };
+/** Between these distances from the corner a bus moves from its kerb lane into the outer lane of the Drive, on both arms. */
+const JOIN = { from: 40, upTo: 57 };
+// The buses' kerb lane by the corner, and their lane over the Drive's bridge. Between them the street is too narrow for one.
+const BUS_LANE: Knot[] = [[-FAR, -4.8], [-168, -4.8], [-150, -8], [-124, -8], [-102, -6.4], [-88, -6.4], [-74, -4.8], [-JOIN.upTo, -4.8], [-JOIN.from, -8], [30, -8]];
 /** The lanes away from the corner, by the arm that they go to. Each begins before the corner. */
 const OUT: Record<Arm, Record<'inner' | 'outer' | 'kerb', Point[]>> = {
   west: { inner: back(along(BROADWAY, cut(westward(0), -FAR, 30))), outer: back(along(BROADWAY, cut(westward(1), -FAR, 30))), kerb: back(along(BROADWAY, cut(westward(2), -FAR, 30))) },
   east: Object.fromEntries((['inner', 'outer', 'kerb'] as const).map((n, k) => [n, [...along(BROADWAY, cut(eastward(k), -30, PART)), ...half(EAST, k, true)]])) as Record<'inner' | 'outer' | 'kerb', Point[]>,
-  north: { inner: back(along(DRIVE, cut(northward(0), -FAR, 30))), outer: back(along(DRIVE, cut(northward(1), -FAR, 30))), kerb: [] },
-  south: { inner: along(DRIVE, cut(southward(0), -30, FAR)), outer: along(DRIVE, cut(southward(1), -30, FAR)), kerb: [] },
+  north: { inner: back(along(DRIVE, cut(northward(0), -FAR, 30))), outer: back(along(DRIVE, cut(northward(1), -FAR, 30))), kerb: back(along(DRIVE, BUS_LANE)) },
+  south: { inner: along(DRIVE, cut(southward(0), -30, FAR)), outer: along(DRIVE, cut(southward(1), -30, FAR)), kerb: along(DRIVE, [[-30, 8], [JOIN.from, 8], [JOIN.upTo, 4.8], [FAR, 4.8]]) },
 };
 /** Where two lines cross first: the point, and the number of the piece on each. */
 function meet(a: readonly Point[], b: readonly Point[]) {
@@ -129,8 +135,9 @@ export function chain(line: readonly Point[], turn = -1, r = 0): Chain {
 
 /** Each group of lights has its own green. The left turns from Broadway have the corner to themselves. */
 export type Group = 'broadway' | 'left' | 'drive';
-/** A way from one end of the block to another. line is where a front stops, and clear where a rear is out of the corner. share is how many cars take it. */
-export interface Way extends Chain { group: Group; line: number; clear: number; share: number }
+/** A way from one end of the block to another. line is where a front stops, and clear where a rear is out of the corner. share is how many cars take it.
+ * joins are the pieces where it moves over into a lane that others drive in. */
+export interface Way extends Chain { group: Group; line: number; clear: number; share: number; joins: { from: number; upTo: number }[] }
 const middle = (arm: Arm) => arm === 'west' || arm === 'east' ? BROADWAY : DRIVE;
 /** The length on a chain that lies d metres from the corner on an arm. */
 function reach(c: Chain, arm: Arm, d: number): number {
@@ -140,7 +147,7 @@ function reach(c: Chain, arm: Arm, d: number): number {
   for (let s = 0; s < c.long; s += 0.1) { poseOn(c, s, p); if (Math.hypot(p.x - m.x, p.z - m.z) > 16) continue; const off = Math.abs((p.x - m.x) * Math.cos(m.turn) + (p.z - m.z) * Math.sin(m.turn)); if (off < best) { best = off; out = s; } }
   return out;
 }
-type Lane = 'left' | 'inner' | 'outer' | 'kerb';
+type Lane = 'left' | 'inner' | 'outer' | 'kerb' | 'bus';
 function way(from: Arm, lane: Lane, to: Arm, into: 'inner' | 'outer' | 'kerb', share: number): Way {
   const a = IN[from][lane]!, b = OUT[to][into], straight = middle(from) === middle(to);
   let c: Chain;
@@ -154,7 +161,13 @@ function way(from: Arm, lane: Lane, to: Arm, into: 'inner' | 'outer' | 'kerb', s
     const line = full([...a.slice(0, i).filter(room), at, ...b.slice(k).filter(room)]);
     c = chain(line, line.findIndex(p => p === at), r);
   }
-  return { ...c, group: lane === 'left' ? 'left' : middle(from) === BROADWAY ? 'broadway' : 'drive', line: reach(c, from, stopAt(from)), clear: reach(c, to, ZEBRA[to] + HALF), share };
+  return { ...c, group: lane === 'left' ? 'left' : middle(from) === BROADWAY ? 'broadway' : 'drive', line: reach(c, from, stopAt(from)), clear: reach(c, to, ZEBRA[to] + HALF), share,
+    joins: [
+      ...(into === 'kerb' && middle(to) === DRIVE ? [{ from: reach(c, to, JOIN.from), upTo: reach(c, to, JOIN.upTo) }] : []),
+      ...(into === 'kerb' && to === 'north' ? [{ from: reach(c, to, 149), upTo: reach(c, to, 167) }] : []),
+      // The right turn from Broadway goes over into the lane of the buses.
+      ...(from === 'east' && lane === 'kerb' ? [{ from: reach(c, from, 49), upTo: reach(c, from, 31) }] : []),
+    ] };
 }
 // The map gives the Drive no lane for a left turn here, so nobody turns left from it.
 export const WAYS = {
@@ -163,14 +176,26 @@ export const WAYS = {
   westInner: way('east', 'inner', 'west', 'inner', 12), westOuter: way('east', 'outer', 'west', 'outer', 12), westLeft: way('east', 'left', 'south', 'inner', 4), westRight: way('east', 'kerb', 'north', 'outer', 4),
   southInner: way('north', 'inner', 'south', 'inner', 8), southOuter: way('north', 'outer', 'south', 'outer', 8), southRight: way('north', 'kerb', 'west', 'kerb', 4),
   northInner: way('south', 'inner', 'north', 'inner', 8), northOuter: way('south', 'outer', 'north', 'outer', 8), northRight: way('south', 'kerb', 'east', 'kerb', 4),
+  // The ways that only buses take. The kerb lanes over both bridges are theirs.
+  westBus: way('east', 'bus', 'west', 'kerb', 0), northBus: way('south', 'kerb', 'north', 'kerb', 0), southBus: way('north', 'kerb', 'south', 'kerb', 0), eastLeftBus: way('west', 'left', 'north', 'kerb', 0),
 };
 export type WayId = keyof typeof WAYS;
 export const IDS = Object.keys(WAYS) as WayId[];
+/** The bus routes: a way, and the place of the front bumper at the stop, in metres past the corner. The operator's station map gives the stops.
+ * A stop past the corner lies clear of the crossing for the whole bus. */
+const route = (way: WayId, arm: Arm, past: number, bus: BusKind, every: number) => { const c = WAYS[way]; return { way, bus, every, halt: past < 0 ? reach(c, arm, 0) + past : reach(c, arm, Math.min(past, 40)) + Math.max(0, past - 40) }; };
+export const ROUTES = {
+  east: route('eastKerb', 'east', 35, 'trolley', 80), west: route('westBus', 'east', -24, 'trolley', 80),
+  north: route('northBus', 'north', 37, 'trolleyBendy', 75), south: route('southBus', 'south', 37, 'trolleyBendy', 75),
+  // The fast bus ends here: it lets its people out on the Drive, turns round off the block, and starts again on Broadway.
+  ends: route('eastLeftBus', 'north', 103, 'rapid', 65), starts: route('westBus', 'east', -107, 'rapid', 65),
+};
+export type RouteId = keyof typeof ROUTES;
 /** Reads the point and the heading at s metres on a way. */
 export const pose = (id: WayId, s: number, out: Pose): Pose => poseOn(WAYS[id], s, out);
 
 // Two ways are one lane where they lie this near and point the same way.
-const NEAR = 1.7;
+const NEAR = 2.1;
 /** ON[a][b][u] is the length on way a of the point u metres along way b, or NaN where b is not in a's lane. */
 export const ON = Object.fromEntries(IDS.map(a => [a, Object.fromEntries(IDS.map(b => {
   const out = new Float32Array(Math.ceil(WAYS[b].long) + 1).fill(NaN);
@@ -183,3 +208,9 @@ export const ON = Object.fromEntries(IDS.map(a => [a, Object.fromEntries(IDS.map
   });
   return [b, out];
 }))])) as Record<WayId, Record<WayId, Float32Array>>;
+/** SHIFT[a][b] takes a length on way b to way a, where a joins a lane that b is in already. It is NaN for all other pairs. */
+export const SHIFT = Object.fromEntries(IDS.filter(a => WAYS[a].joins.length).map(a => [a, Object.fromEntries(IDS.map(b => {
+  const { from, upTo } = WAYS[a].joins[0], at = ON[a][b].findIndex(s => s >= upTo - 1 && s < upTo + 8);
+  // A way that lies in the same lane before the join comes over with it.
+  return [b, at < 0 || ON[a][b].some(s => s > from - 3 && s < from) ? NaN : ON[a][b][at] - at];
+}))])) as Partial<Record<WayId, Record<WayId, number>>>;

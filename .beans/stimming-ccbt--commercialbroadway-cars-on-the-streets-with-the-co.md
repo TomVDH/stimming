@@ -1,10 +1,11 @@
 ---
 # stimming-ccbt
 title: 'Commercial–Broadway: cars on the streets, with the corner''s lights'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-26T09:24:50Z
-updated_at: 2026-12-26T09:24:50Z
+updated_at: 2026-12-26T11:06:53Z
 parent: stimming-w4ls
 ---
 
@@ -18,4 +19,8 @@ The stage goes one look at a time: cars, then trolleybuses with their wires, the
 - [x] Lane marks, stop lines and the four zebra crossings
 - [x] The traffic rows in the Dev sheet
 - [x] Tests, and Transit hub's pictures the same as before
-- [ ] Tom's look
+- [x] Tom's look: "Good, build the buses", 2026-12-26
+
+## Summary of Changes
+
+Up to 44 shared cars drive on the lanes of the map, with lights at the corner, lane marks and four crossings. Commit 5c0e45d2c.

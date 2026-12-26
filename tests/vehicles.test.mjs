@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
 const { Box3, Color, Matrix4 } = await import('three');
 const { makeVehicles, VEHICLES } = await import('../shared/vehicles/index.ts');
-const { BUS, CAR, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');
+const { BUS, CAR, COACH, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');
 const { VEHICLES_FX } = await import('../shared/vehicles/vehicles-fx.ts');
 
 const world = (extra = {}) => {
@@ -57,6 +57,11 @@ test('the door leaves stand where the sizes put the doors', () => {
   }
   const bus = at('cityBus');
   for (const d of BUS.doors.bus) assert.ok(bus.some(x => Math.abs(BUS.front - d - x) < 0.1), `bus: no leaf at ${d}`);
+  for (const [id, { doors }] of [['trolley', COACH.solo], ['trolleyBendy', COACH.bendy], ['rapid', COACH.bendy]]) {
+    const xs = VEHICLES[id].bodies.flatMap(b => at(b.body).map(x => b.at - x));
+    for (const d of doors) assert.ok(xs.some(x => Math.abs(d - x) < 0.1), `${id}: no leaf at ${d}`);
+    for (const x of xs) assert.ok(doors.some(d => Math.abs(d - x) < 0.7), `${id}: a leaf at ${x}`);
+  }
 });
 
 test('a bus leans on its springs, and its wheels stay on the road', () => {
@@ -78,6 +83,16 @@ test('a pantograph touches its wire, and a toy can pass its own height', () => {
       V.body(body, 1, { wire: own });
       near(box(meshes).max.y, own ?? wire, 0.011, body);
     }
+  }
+});
+
+test('the trolley poles touch their wire behind their foot', () => {
+  for (const own of [undefined, 5]) {
+    const { V, meshes } = world();
+    V.body('trolleyPoles', 1, { wire: own });
+    const { min, max } = box(meshes);
+    near(max.y, own ?? COACH.pole.wire, 0.02, 'the shoes');
+    near(Math.hypot(min.x, max.y - COACH.pole.pivot), COACH.pole.long, 0.15, 'the poles');
   }
 });
 

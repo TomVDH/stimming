@@ -5,9 +5,10 @@ import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER,
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
 import { standers } from '../transit/src/broadway/people.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
-import { TRAINS } from '../shared/vehicles/sizes.ts';
-import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, WAYS } from '../transit/src/broadway/lanes.ts';
-import { KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
+import { COACH, TRAINS } from '../shared/vehicles/sizes.ts';
+import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
+import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
+import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
 // How far a point lies past the nearest kerb: less than 0 is on a street.
@@ -160,17 +161,18 @@ test('one group at a time has green', () => {
   for (let t = 0; t < 200; t += 0.5) assert.ok(LIGHTS.turns.filter(g => lamp(g, t) !== 'red').length <= 1);
 });
 
-test('cars keep right, stop at red, never touch, and use every way', () => {
+test('cars and buses keep right, stop at red, never touch, and use every way', () => {
   const road = makeTraffic(), used = new Set(), p = {}, dt = 1 / 30, body = a => [0.1, 0.5, 0.9].map(f => { pose(a.path, a.s - a.long * f, p); return [p.x, p.z]; });
-  assert.deepEqual([...new Set(road.all.map(a => a.kind))].sort(), [...KINDS].sort());
+  assert.deepEqual([...new Set(road.all.map(a => a.kind))].sort(), [...KINDS, ...Object.keys(FLEET)].sort());
   let on = 0, n = 0;
   for (let i = 0; i < 9000; i++) {
-    const was = road.all.map(a => ({ s: a.s, out: a.out }));
+    const was = road.all.map(a => ({ s: a.s, out: a.out, path: a.path }));
     road.step(dt);
     const live = road.all.filter(a => !a.out);
-    on += live.length; n++;
+    on += live.filter(a => !a.route).length; n++;
     road.all.forEach((a, k) => {
-      if (a.out || was[k].out) return;
+      // Who gives up a right turn takes the way straight on.
+      if (a.out || was[k].out || a.path !== was[k].path) return;
       used.add(a.path);
       const w = WAYS[a.path];
       assert.ok(a.s >= was[k].s && a.v < 15, `${a.path} at ${a.v} m/s`);
@@ -183,6 +185,63 @@ test('cars keep right, stop at red, never touch, and use every way', () => {
   }
   assert.equal(used.size, IDS.length);
   assert.ok(on / n > 30 && on / n <= 44, `${on / n} cars`);
+});
+
+test('each bus stops at its stop, opens its doors only there, and every route runs', () => {
+  const road = makeTraffic(), seen = new Set(), opened = new Set(), shut = new Map();
+  for (let i = 0; i < 6000; i++) {
+    road.step(1 / 20);
+    for (const a of road.all) {
+      if (!a.route || a.out) { shut.delete(a); continue; }
+      const { way, bus, halt } = ROUTES[a.route];
+      assert.ok(a.path === way && a.kind === bus);
+      seen.add(a.route);
+      if (a.door > 0) { opened.add(a.route); assert.ok(a.v < 0.8 && Math.abs(a.s - halt) < 1.2, `${a.route} opens at ${a.s - halt} m from its stop`); }
+      if (!a.served) assert.ok(a.s < halt + 0.7, `${a.route} misses its stop`);
+    }
+  }
+  assert.equal(seen.size, Object.keys(ROUTES).length);
+  assert.equal(opened.size, seen.size);
+});
+
+test('a stop lies on the block, and a bus at a stop past the corner is clear of the crossing', () => {
+  const p = {};
+  for (const [id, { way, bus, halt }] of Object.entries(ROUTES)) {
+    pose(way, halt, p);
+    const { line, clear } = WAYS[way], long = bus === 'trolley' ? COACH.solo.long : COACH.bendy.long;
+    assert.ok(onBlock([p.x, p.z]), id);
+    assert.ok(halt < line - 2 || halt - long > clear, `${id}: ${halt}, ${line}, ${clear}`);
+  }
+});
+
+test('the posts stand off the road, and the wires clear the buses, the guideway and the lights', () => {
+  for (const p of HOLDERS) assert.ok(kerb(p) > 0.4 && !BUILDINGS.some(b => within(p, b.line)), `${p}`);
+  assert.ok(SPANS.length > 14);
+  for (const line of [...Object.values(WIRES), TURN]) for (let s = Math.ceil(line.from); s < line.upTo; s++) {
+    const { x, z } = line.at[s], high = line.y[s] - street(x, z), over = Math.min(...[TRACKS.upperWest, TRACKS.upperEast].map(l => nearest(l, [x, z]).d));
+    assert.ok(high > COACH.pole.pivot + 0.8 && high <= WIRE.high + 1e-9, `${line.way}: ${high} m at ${s}`);
+    if (over < 6) assert.ok(WAY.under - line.y[s] > 0.4, `${line.way} at ${s}`);
+  }
+  // Two pairs cross in four points, and four routes cross each other. The left turn adds its own.
+  assert.ok(CROSSINGS.length >= 16);
+});
+
+test('the poles of a trolleybus reach its wires all along its way', () => {
+  const p = {}, tip = [0, 0, 0], near = [0, 0, 0];
+  for (const { way, bus } of Object.values(ROUTES)) {
+    const line = WIRES[way], back = bus === 'trolley' ? COACH.solo.pole : COACH.bendy.pole;
+    if (bus === 'rapid') { continue; }
+    for (let s = 40; s < WAYS[way].long - 2; s += 1.5) {
+      pose(way, s - back, p);
+      const foot = [p.x, street(p.x, p.z) + COACH.pole.pivot, p.z];
+      reach(line, s - back, foot, tip);
+      assert.ok(Math.abs(Math.hypot(...tip.map((v, i) => v - foot[i])) - COACH.pole.long) < 0.02, `${way} at ${s}`);
+      const least = Math.min(...Array.from({ length: 30 }, (_, i) => { onLine(line, s - back - i * 0.4, 0, near); return Math.hypot(...near.map((v, k) => v - tip[k])); }));
+      assert.ok(least < 0.21, `${way}: ${least} m from the wire at ${s}`);
+      // The poles lean to the side by a few degrees at most.
+      assert.ok(((tip[0] - p.x) * p.dx + (tip[2] - p.z) * p.dz) / COACH.pole.long < -0.85, `${way} at ${s}`);
+    }
+  }
 });
 
 test('ways that share a lane know each other there', () => {
