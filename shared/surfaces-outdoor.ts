@@ -100,27 +100,29 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
   };
 
   /* ---------- the ground ---------- */
-  /** Old asphalt. off is metres from the lane's middle: tyres polish at 1, grit lies past 3.5, rain stands at 0. */
+  /** Asphalt, from fresh to sun-bleached by the fade knob. off is metres from the lane's middle: tyres polish at 1, grit lies past 3.5, rain stands at 0. */
   const asphalt = ({ p, off }) => {
     const P = upright(p), flat = P.xy, big = noise(P.mul(0.35), 4), near = calm(p, 0.02).toVar();
     const chip = mx_worley_noise_vec2(flat.mul(75)), shade = cell(floor(P.x.mul(75)), floor(P.y.mul(75)));
-    let c = mix(vec3(0.020, 0.0215, 0.0245), vec3(0.036, 0.0375, 0.0415), ramp(big, 0.35, 0.65));
-    c = mix(c, vec3(0.105), mix(float(0.16), ramp(shade, 0.62, 0.95), near).mul(0.6));
-    c = mix(c, vec3(0.008), mix(float(0.25), ramp(chip.x, 0.35, 0.62), near).mul(0.6));
-    // Long cracks, and a fine net where the surface is worn.
+    // Sun and tyres wear the black tar off, and the pale stone shows.
+    const aged = (a, b) => mix(a, b, u.fade);
+    let c = mix(aged(vec3(0.020, 0.0215, 0.0245), vec3(0.128, 0.126, 0.122)), aged(vec3(0.036, 0.0375, 0.0415), vec3(0.168, 0.165, 0.158)), ramp(big, 0.35, 0.65));
+    c = mix(c, aged(vec3(0.105), vec3(0.235, 0.230, 0.220)), mix(float(0.16), ramp(shade, 0.62, 0.95), near).mul(0.6));
+    c = mix(c, aged(vec3(0.008), vec3(0.085, 0.083, 0.080)), mix(float(0.25), ramp(chip.x, 0.35, 0.62), near).mul(0.6));
+    // Long cracks, and a fine net where the surface is worn. Age spreads the net and straightens it.
     const wander = flat.add(vec2(noise(P.mul(1.1), 3), noise(P.mul(1.1).add(9), 3)));
-    const long = mx_worley_noise_vec2(wander.mul(0.42)), fine = mx_worley_noise_vec2(flat.add(vec2(noise(P.mul(5), 2), noise(P.mul(5).add(5), 2)).mul(0.5)).mul(4.6));
-    const worn = ramp(noise(P.mul(0.28), 2), 0.56, 0.64).mul(ramp(off, 0.9, 2));
+    const long = mx_worley_noise_vec2(wander.mul(0.42)), fine = mx_worley_noise_vec2(flat.add(vec2(noise(P.mul(5), 2), noise(P.mul(5).add(5), 2)).mul(float(0.5).sub(u.fade.mul(0.42)))).mul(4.6));
+    const worn = smoothstep(0.56, 0.64, noise(P.mul(0.28), 2).add(u.fade.mul(0.16))).mul(max(ramp(off, 0.9, 2), u.fade.mul(0.7)));
     const crack = max(ramp(long.y.sub(long.x), 0.020, 0.004).mul(ramp(noise(P.mul(0.5), 2), 0.5, 0.62)), ramp(fine.y.sub(fine.x), 0.12, 0.03).mul(worn)).mul(u.cracks).toVar();
-    c = mix(c, vec3(0.006), crack.mul(0.85));
-    c = mix(c, vec3(0.013, 0.0135, 0.015), clamp(ramp(abs(off.sub(0.95)), 0.42, 0.05).mul(0.45).mul(u.wear), 0, 1));
-    c = mix(c, vec3(0.005), clamp(ramp(noise(P.mul(1.9), 2), 0.70, 0.76).mul(ramp(off, 0.8, 1.8)).mul(0.8).mul(u.wear), 0, 1));
+    c = mix(c, aged(vec3(0.006), vec3(0.048, 0.045, 0.042)), crack.mul(0.85));
+    c = mix(c, aged(vec3(0.013, 0.0135, 0.015), vec3(0.112, 0.111, 0.109)), clamp(ramp(abs(off.sub(0.95)), 0.42, 0.05).mul(0.45).mul(u.wear), 0, 1));
+    c = mix(c, aged(vec3(0.005), vec3(0.055, 0.052, 0.049)), clamp(ramp(noise(P.mul(1.9), 2), 0.70, 0.76).mul(ramp(off, 0.8, 1.8)).mul(0.8).mul(u.wear), 0, 1));
     const edge = ramp(off.add(noise(P.mul(1.6), 3).mul(1.5)), 3.4, 4.0);
-    c = mix(c, mix(vec3(0.030, 0.028, 0.026), vec3(0.10, 0.096, 0.09), cell(floor(P.x.mul(30)), floor(P.y.mul(30)))), edge);
+    c = mix(c, mix(aged(vec3(0.030, 0.028, 0.026), vec3(0.070, 0.066, 0.060)), aged(vec3(0.10, 0.096, 0.09), vec3(0.20, 0.192, 0.178)), cell(floor(P.x.mul(30)), floor(P.y.mul(30)))), edge);
     // Old rain stands in the low middle, and the asphalt round it is damp.
     const pool = noise(P.mul(0.55), 3).add(u.pools.sub(0.5).mul(0.3)), mid = ramp(off, 1.6, 0.2).mul(smoothstep(0, 0.1, u.pools));
     const wet = ramp(pool, 0.535, 0.560).mul(mid).toVar(), damp = ramp(pool, 0.44, 0.545).mul(mid).toVar();
-    c = mix(mix(c, vec3(0.0065, 0.007, 0.008), damp.mul(0.72)), vec3(0.010), wet.mul(0.8));
+    c = mix(mix(c, aged(vec3(0.0065, 0.007, 0.008), vec3(0.038, 0.037, 0.036)), damp.mul(0.72)), aged(vec3(0.010), vec3(0.022)), wet.mul(0.8));
     return {
       color: c, roughness: clamp(float(0.95).sub(damp.mul(0.38)).sub(wet.mul(0.54)), 0.03, 1), specular: clamp(damp.mul(0.24).add(wet.mul(0.8)).add(0.04), 0, 1),
       bump: tip(chip.x.mul(-0.55).mul(near).sub(crack).mul(0.0066).mul(float(1).sub(wet))), wet,
