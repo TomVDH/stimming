@@ -8,6 +8,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `map.ts` | The place on the map. `../bake/map.py` writes it; do not edit it by hand |
 | `dims.ts` | The street's height, the trench, every level, and where a column may stand (pure, tested) |
 | `trains.ts` | The timetable of the four tracks (pure, tested) |
+| `busy.ts`, `hour.ts` | How many people and cars each hour brings (pure, tested), and the hour that the viewer chose |
 | `lamps.ts` | Where the lamps hang, on the posts and under the roofs (pure, tested) |
 | `freight.ts` | The freight train: its make-up, when it comes, and where each wagon stands (pure, tested) |
 | `lanes.ts` | The lanes from the map's lane tags, the ways through the corner, the bus routes, and where two ways share or join a lane (pure, tested) |

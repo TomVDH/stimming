@@ -174,8 +174,9 @@ Local copies of shared code: none.
 | `src/weather.ts`, `src/skies.ts` | 9, 18 | The hub's weather on the shared diorama kit; the choices and their row, for both places |
 | `src/scene/roofs.ts` | 11 | The bus shelters' roofs, for the rain and the wet ground |
 | `src/scene/wet.ts` | 18 | The wet street's mirror and the rain, made with the shared diorama kit |
-| `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
-| `src/hour.ts` | 12 | The hour that the viewer chose |
+| `src/hours.ts` | 30 | The hours, the working day, how fast the running day goes, and the row in the Settings, for each place (pure) |
+| `src/busy.ts` | 10 | How many people, cars and cyclists each hour brings (pure) |
+| `src/hour.ts` | 6 | The hour that the viewer chose |
 | `src/time.ts` | 28 | The hour for the shared diorama day: when the streets fill, and what the clocks and lamps need |
 | `src/scene/lamps.ts` | 55 | The night's lamps, and where they stand |
 | `src/film.ts` | 7 | The shared Look: Lively, or Film over the finished frame |

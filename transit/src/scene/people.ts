@@ -4,7 +4,7 @@ import { FOLK_FX } from '../../../shared/diorama/folk-fx.js';
 import { makePeople } from '../../../shared/diorama/people.js';
 import { MOST, peopleAt } from '../busy.ts';
 import { makeCrowd } from '../crowd.ts';
-import { opensAt } from '../hour.ts';
+import { OPENS } from '../hour.ts';
 import { TOY } from '../setup.ts';
 import { placeCyclists, RIDERS } from './cyclists.ts';
 import { CUT } from './grey.ts';
@@ -17,7 +17,7 @@ import { scene } from './world.ts';
 // A phone shows half the crowd.
 const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
 const COUNT = Math.round(MOST.people * 1.25 * SHARE), CARDS = COUNT + SEATS + BUS_SEATS + RIDERS;
-export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(opensAt()) * SHARE);
+export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(OPENS) * SHARE);
 /** Fills or empties the hub, as crowd.busy() does. */
 export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
 

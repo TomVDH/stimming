@@ -25,10 +25,9 @@ import { filmRows } from '../../../shared/film-dev.js';
 import type { SettingRow } from '../../../shared/stim.js';
 import { FILM } from '../film.ts';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
-import { HOURS } from '../busy.ts';
-import { chosen } from '../hour.ts';
+import { FIRST_HOUR } from '../hour.ts';
+import { hourRow } from '../hours.ts';
 import { DAY, HOUR } from '../time.ts';
-import type { Hour } from '../busy.ts';
 import { skyRow } from '../skies.ts';
 import { FIRST_SKY, WEATHER } from '../weather.ts';
 import { WEATHER_FX } from '../../../shared/weather-fx.js';
@@ -50,9 +49,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out a little'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'See the square again']],
   settings: [
     placeRow(),
-    { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
-      options: [['day', 'Slow day'], ['dawn', 'Dawn'], ['rush', 'Morning rush'], ['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { if (v === 'day') DAY.run(); else DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
+    hourRow({ first: FIRST_HOUR, day: DAY, wake() { tv.touch(); wake(); } }),
     skyRow({ first: FIRST_SKY, weather: WEATHER, puddle: PUDDLE, draw, wake() { tv.touch(); wake(); } }),
     FILM.row(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,

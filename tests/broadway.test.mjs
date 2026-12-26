@@ -14,6 +14,8 @@ import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../tr
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
+import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
+import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
 
 const HOLDERS_COUNT = HOLDERS.length;
@@ -349,6 +351,40 @@ test('a lamp hangs over the road from each post, and the others hang under a roo
     assert.ok(floors.length && y - Math.max(...floors) < 6.5, `${y} at ${x}, ${z}`);
     assert.ok(power > 0 && power < 1);
   }
+});
+
+test('the rush hours fill the block, and the night empties it', () => {
+  assert.ok(peopleAt(HOURS.rush) > 2.5 * peopleAt(HOURS.noon) && peopleAt(HOURS.night) < 60 && peopleAt(HOURS.afternoon) > 300);
+  assert.ok(carsAt(HOURS.rush) > carsAt(HOURS.noon) && carsAt(HOURS.night) < 10);
+  for (let h = 0; h < 24; h += 0.05) assert.ok(peopleAt(h) <= MOST.people && carsAt(h) <= MOST.cars, `${h}`);
+});
+
+test('in the rush hour the traffic still flows, and nobody walks before a moving car', () => {
+  const road = makeTraffic(5, carsAt(HOURS.rush), null, MOST.cars), trains = makeTrains(), crowd = makePlace(MOST.people, trains.all, road, peopleAt(HOURS.rush)), p = { x: 0, z: 0, dx: 1, dz: 0 }, dt = 0.05;
+  const here = () => crowd.all.filter(q => q.state !== 'away').length, on = () => road.all.filter(a => !a.out && !a.route).length;
+  let v = 0, n = 0;
+  for (let i = 0; i < 180 / dt; i++) {
+    road.step(dt); trains.step(dt); crowd.step(dt);
+    if (i % 20) continue;
+    const live = road.all.filter(a => !a.out), walkers = crowd.all.filter(q => q.state === 'walk' && q.gone && q.way[q.next]?.over !== undefined);
+    v += live.reduce((s, a) => s + a.v, 0) / live.length;
+    n++;
+    for (const a of live) if (a.v > 0.5) for (let u = 0; u < a.long; u++) { pose(a.path, a.s - u, p); assert.ok(!walkers.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.9), `${a.path} at ${a.s}`); }
+  }
+  assert.ok(v / n > 2.5, `${v / n} m/s`);
+  assert.ok(Math.abs(here() - peopleAt(HOURS.rush)) < 200, `${here()} people`);
+  // The night comes: the cars drive off, and the people go.
+  road.want = carsAt(HOURS.night);
+  crowd.busy(peopleAt(HOURS.night), 'fade');
+  for (let i = 0; i < 150 / dt; i++) { road.step(dt); trains.step(dt); crowd.step(dt); }
+  assert.ok(here() < 120 && on() < 16, `${here()} people and ${on()} cars at night`);
+});
+
+test('each place opens at its own saved hour, and in the slow day without one', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = { 'stimming.broadway.hour': 'dusk', 'stimming.other.hour': 'tea' };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept[k] ?? null } });
+  try { assert.deepEqual(['broadway', 'transit', 'other'].map(savedHour), ['dusk', 'day', 'day']); } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; }
+  assert.equal(hourOf('day'), HOURS.afternoon);
 });
 
 test('each place opens in its own saved weather, and dry without one', () => {

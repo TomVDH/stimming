@@ -36,7 +36,7 @@ Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add 
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Place (Classic, Vancouver), Weather (Dry, Light rain, Rain, Heavy rain), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Settings | Place (Classic, Vancouver), Weather (Dry, Light rain, Rain, Heavy rain), Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Look (Lively, Film), GI and ray tracing, Quality, Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Traffic sim, Slow TV |
 <!-- /gen:bar -->
 
@@ -102,7 +102,7 @@ The speed, the times and the mix are guesses. The models follow photographs and 
 
 ## Streets
 
-Up to 40 cars drive on Broadway and Commercial Drive, at up to 50 km/h. The lanes follow OpenStreetMap's lane tags, bus lanes included: cars keep out of those.
+Up to 45 cars drive on Broadway and Commercial Drive, at up to 50 km/h. The lanes follow OpenStreetMap's lane tags, bus lanes included: cars keep out of those.
 One corner has lights: Broadway 30 s, its left turns 14 s, the Drive 33 s. That is long enough for a slow person to cross. The heads hang on arms over the far side, as they do here.
 The map gives the Drive no lane for a left turn, so nobody turns left from it.
 Cars that turn right give way to the people who walk beside them.
@@ -128,7 +128,7 @@ The buses follow photographs of the ones here. They have no operator name, numbe
 
 ## People
 
-About 335 people are here on a normal screen, and half as many on a phone. They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
+From 36 people at night to 1170 in the morning rush are here on a normal screen, and half as many on a phone (Hours, below). They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
 They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and two ramps join them.
 They cross at the four zebras while their light is green, and only when they have the time to reach the other side.
 Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
@@ -155,6 +155,22 @@ The streets here climb 2 m in 100 m, so the puddles' mirror lies in that slope. 
 The sky in the puddles is weaker than the kit's own (`puddlemirror`, `sky` 0.3), or the pavement far off turns white.
 The traffic and the people do as in dry weather. Nobody has an umbrella.
 
+## Hours
+
+Tom, 2026-12-26: "Match Classic's hours". The choices, the clock times and the running day are those of the Classic place (`src/hours.ts`). The place opens in the slow day, which starts in the afternoon and passes an hour in a minute.
+
+| Hour | People | Cars |
+|---|---|---|
+| Dawn | 411 | 37 |
+| Morning rush | 1170 | 45 |
+| Noon | 450 | 39 |
+| Afternoon | 379 | 39 |
+| Golden hour | 1014 | 44 |
+| Dusk | 288 | 35 |
+| Night | 36 | 6 |
+
+The numbers are a guess, and stand in `src/broadway/busy.ts`. More than about 45 cars jam the corner. A phone shows half the people. The trains and the buses run as often at night as by day.
+
 ## Dusk
 
 Tom, 2026-12-26: "Good, build the dusk". The hour is that of the Classic place, 19:36.
@@ -162,7 +178,7 @@ A lamp hangs over the road from each of the 39 posts of the city's own list. Sli
 The lamps are the kit's (`shared/diorama/lamps.ts`), and so is their light: worked out once, with the shadows of the big parts, and bounced by the probes. A wet street mirrors their faces.
 Most shops and about half of the other windows are lit. Each is one pane of the kit's tone `glow`: dark glass by day, and warm shapes in the dusk. It is flat. The city kit's rooms behind glass (`shared/megacity/near/rooms.js`) are true rooms, and far too big a shader for windows this small.
 This place has less moonlight and stronger lamps than the kit (`daylight`: `moon` 0.06, `lamps` 2.2, `expose` 0.7), so that the lamps make pools of light. The windows' light is `blockskin`, `glow`.
-The signals keep their colour in the longer exposure. There is no dawn, night, rush hour or running day here yet; the Classic place has them. The lamps burn in heavy cloud only when the hour is late.
+The signals keep their colour in the longer exposure. The lamps burn in heavy cloud only when the hour is late.
 
 ## Sound
 

@@ -2,8 +2,9 @@
 import { fxValues } from '../../shared/fxrows.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { makeDay } from '../../shared/diorama/day.js';
-import { carsAt, cyclistsAt, HOURS, paceAt, peopleAt } from './busy.ts';
-import { chosen, opensAt } from './hour.ts';
+import { carsAt, cyclistsAt, peopleAt } from './busy.ts';
+import { FIRST_HOUR, OPENS } from './hour.ts';
+import { HOURS, paceAt } from './hours.ts';
 import { renderer, TOY } from './setup.ts';
 import { WEATHER } from './weather.ts';
 import { cyclists } from './scene/cyclists.ts';
@@ -21,7 +22,7 @@ export const HOUR = fxValues(DAYTIME_FX, TOY);
 export const DAY = makeDay({
   renderer, world: WORLD, lit: LIT, gi: GI, lights: LIGHTS, rays: RAYS, cut: CUT, weather: WEATHER,
   // The afternoon sun comes over the front.
-  hour: opensAt(), tau: HOUR.tau, runs: chosen() === 'day', front: { hour: HOURS.afternoon, way: [-36, 47, 86] },
+  hour: OPENS, tau: HOUR.tau, runs: FIRST_HOUR === 'day', front: { hour: HOURS.afternoon, way: [-36, 47, 86] },
   pace: paceAt,
   streets(hour, how) { road.want = carsAt(hour); cyclists.want = cyclistsAt(hour); busyPeople(peopleAt(hour), how); },
   tell({ hour, lamps, exposure, day }) { setHands(hour); LAMPS.shine(lamps); dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },

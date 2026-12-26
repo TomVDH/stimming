@@ -4,14 +4,14 @@ import { hangSway, makeSway, stepSway } from '../../../shared/vehicles/springs.j
 import type { Sway } from '../../../shared/vehicles/springs.js';
 import { pose } from '../lanes.ts';
 import { carsAt } from '../busy.ts';
-import { opensAt } from '../hour.ts';
+import { OPENS } from '../hour.ts';
 import { BRUSSELS, BUS, makeTraffic, SMALL } from '../traffic.ts';
 import { carsOf } from './cars.ts';
 import { uniforms } from './lit.ts';
 import type { Rare, Small } from '../traffic.ts';
 import { V } from './vehicles.ts';
 
-export const road = makeTraffic(7, carsAt(opensAt()), V.rare as Rare | null);
+export const road = makeTraffic(7, carsAt(OPENS), V.rare as Rare | null);
 /** One body of a bus: how to put it, its vehicle, its middle behind the front bumper, and half its axle distance.
  * sway is the body on its own springs, lean is what it draws, and lead is the body that a trailer hangs on. */
 interface Part { put: (m: Matrix4) => void; of: typeof road.all[number]; mid: number; axle: number; size: { wb: number; track: number }; sway: Sway; lean: Sway; lead?: Part }

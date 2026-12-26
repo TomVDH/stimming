@@ -37,9 +37,9 @@ export const KINDS = Object.keys(MIX) as (keyof typeof MIX)[];
 export interface Vehicle extends Driver { kind: Kind; paint: number; path: WayId; runs: boolean; out: boolean; route: RouteId | null; wait: number; door: number; served: boolean; idle: number }
 
 const TOTAL = IDS.reduce((sum, id) => sum + WAYS[id].share, 0);
-/** want is the number of cars on the roads. The rest wait in the dark. The buses come by the clock. rare: the kind that one early car takes, or null. */
-export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null) {
-  const next = chance(seed), pool = Math.round(want * 1.25), all: Vehicle[] = [];
+/** want is the number of cars on the roads, and most the highest number that an hour asks for. The rest wait in the dark. The buses come by the clock. rare: the kind that one early car takes, or null. */
+export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null, most = want) {
+  const next = chance(seed), pool = Math.round(most * 1.25), all: Vehicle[] = [];
   let t = 0;
   // Each kind gets its share of the pool, one at least.
   const kinds: Kind[] = KINDS.flatMap(k => Array.from({ length: Math.max(1, Math.round(pool * MIX[k] / 100)) }, () => k));
@@ -162,6 +162,6 @@ export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null) {
   }
   // The scene opens on full roads.
   for (let i = 0; i < 1500; i++) step(0.1);
-  return { all, step, walks, get t() { return t; } };
+  return { all, step, walks, get t() { return t; }, get want() { return want; }, set want(n: number) { want = n; } };
 }
 export type Road = ReturnType<typeof makeTraffic>;

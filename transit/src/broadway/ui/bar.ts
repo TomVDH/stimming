@@ -25,10 +25,11 @@ import { GI, LIGHTS, LIT, RAIN, SHADE, V } from '../scene/light.ts';
 import { FIGURES } from '../scene/people.ts';
 import { WORLD } from '../scene/world.ts';
 import { TOY } from '../setup.ts';
-import { chosen, DAY, draw, FIRST_SKY, HOUR, HOURS, tv, wake, WEATHER } from '../time.ts';
-import type { Hour } from '../time.ts';
+import { FIRST_HOUR } from '../hour.ts';
+import { DAY, draw, FIRST_SKY, HOUR, tv, wake, WEATHER } from '../time.ts';
 import { CAM, VIEW } from '../view.ts';
 import { placeRow } from '../../place.ts';
+import { hourRow } from '../../hours.ts';
 import { skyRow } from '../../skies.ts';
 
 const camera = (id: CamKey, label: string, [min, max, step]: [number, number, number]) => ({
@@ -45,9 +46,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out to the whole block'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', 'Look along the trench again']],
   settings: [
     placeRow(),
-    { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
-      options: [['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk']].map(([value, label]) => ({ value, label })),
-      onPick: (v: string) => { DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
+    hourRow({ first: FIRST_HOUR, day: DAY, wake() { tv.touch(); wake(); } }),
     skyRow({ first: FIRST_SKY, weather: WEATHER, puddle: PUDDLE, draw, wake() { tv.touch(); wake(); } }),
     FILM.row(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle' as const, group: 'Light', value: true, persist: true,

@@ -2,7 +2,7 @@
 import './ui/bar.ts';
 import { boot } from '../../shared/diorama/boot.js';
 import { FILM } from './film.ts';
-import { opensAt } from './hour.ts';
+import { OPENS } from './hour.ts';
 import { LOOP } from './loop.ts';
 import { STAGE } from './setup.ts';
 import { DAY } from './time.ts';
@@ -18,6 +18,6 @@ import { WORLD } from './scene/world.ts';
 
 boot({
   stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE,
-  begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(opensAt()); },
+  begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); },
   wet: () => FIRST_SKY !== 'dry',
 });
