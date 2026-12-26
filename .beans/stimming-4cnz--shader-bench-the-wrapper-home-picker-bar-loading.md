@@ -1,0 +1,36 @@
+---
+# stimming-4cnz
+title: 'Shader bench: the wrapper (home, picker, bar, loading)'
+status: draft
+type: task
+created_at: 2026-12-26T23:20:41Z
+updated_at: 2026-12-26T23:20:41Z
+parent: stimming-sluc
+---
+
+Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs just the tabs and knobs", then "Plan the wrapper". A plan; nothing is built. Each part is visible work: Tom's yes per part, one part at a time.
+
+## As it stands (seen in the pane, 2026-12-26)
+
+- The bench opens on one card. No view shows the collection or how modules combine.
+- Picker: 46 names in families, a dot each. No search field, no role, no backend, no picture. Systems stand last.
+- Bar: name, step arrows, Tune / Toys / Wiring, More. The backend (`?gl`) and Dev (`?dev`) are address flags only.
+- Facts line: role, family, backends, toy counts, as plain text.
+- More: All checks, Toy desk, Glass lab. No way to the guide or the references.
+- Loading: the picture is black for 20 to 30 s on an Albedo card; a small LOADING stands in the panel.
+
+## Parts, in the proposed order
+
+- [ ] 1. Home: `shaderbench/` with no `?m=` opens the collection. Systems first, each with its drivers and modules; then the families. A tile has the name, the role, the backends and the toy count.
+- [ ] 2. Picker: a search field, role and backend marks, Systems first, arrow keys.
+- [ ] 3. Loading and failure: a clear state over the picture, with a retry.
+- [ ] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys).
+- [ ] 5. More: the guide and the references; All checks; the other benches.
+- [ ] 6. Tile pictures: one still per card (how they are made is open: agents launch no Playwright).
+- [ ] 7. Close the finished beans of the epic.
+
+## Open
+
+- Whether the home is the default view, or opens from the bar.
+- Tile pictures now or later.
+- A map of all five systems on one page.
