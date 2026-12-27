@@ -61,7 +61,7 @@ try {
   renderer.toneMapping = GPU.NoToneMapping;
   renderer.shadowMap.enabled = true;
   const surfaces = fxValues(SURFACES_FX, 'eastvan');
-  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), { surfaces });
+  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), { surfaces, spot: query.has('spot') ? +query.get('spot') : null });
   // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
   const grade = makeGrade(TSL, GPU, { look: { curve: 7, dither: 1 }, changed: () => ask() });
   // Screen light gives the soft shade and smooths the edges over frames. The grade goes on top.

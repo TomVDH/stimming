@@ -6,6 +6,7 @@ import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { AIR_KM, makeSkyBake } from '../shared/atmosphere-tsl.js';
 import { makeCar } from '../shared/vehicles/car.js';
+import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
 
 /** Reads the packed scene: its head and a reader for each kind of stream. */
@@ -115,30 +116,58 @@ const AGED = new Map([
   [0xb9b8ae, { color: [0.40, 0.40, 0.37], vary: 0.15, scale: 12, rough: 0.6 }],
 ]);
 
-/** Parks the shared pickup on its place from Blender, in old coats. */
-function parkPickup({ at, ahead, up }, coat) {
-  const { group, body } = makeCar(o => o, { kind: 'pickup', paint: 0xffffff, seed: 58, round: true }), coats = new Map();
+/** Stands a car on its place from Blender. */
+function stand(group, { at, ahead, up }) {
+  const x = new THREE.Vector3(...ahead), y = new THREE.Vector3(...up), z = x.clone().cross(y);
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  group.position.set(...at);
   for (const part of [...group.children]) {
     // The scene shades the ground, so the painted shade goes.
     if (part.material.isMeshBasicMaterial) { group.remove(part); continue; }
+    part.castShadow = !part.material.transparent;
+    part.receiveShadow = true;
+    part.frustumCulled = false;
+  }
+  return group;
+}
+
+/** Paints the shared pickup in old coats. */
+function agedPickup(coat) {
+  const { group, body } = makeCar(o => o, { kind: 'pickup', paint: 0xffffff, seed: 58, round: true }), coats = new Map();
+  for (const part of group.children) {
+    if (part.material.isMeshBasicMaterial) continue;
     const key = part.material === body ? 'body' : part.material.color.getHex(), look = AGED.get(key);
     if (!look) throw new Error(`The pickup has a new part: ${key.toString(16)}`);
     if (!coats.has(key)) coats.set(key, coat(look));
     part.material = coats.get(key);
-    part.castShadow = part.receiveShadow = true;
-    part.frustumCulled = false;
   }
-  const x = new THREE.Vector3(...ahead), y = new THREE.Vector3(...up), z = x.clone().cross(y);
-  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  group.position.set(...at);
   group.name = 'pickup';
   return group;
 }
 
+/** The compact sedan in its metallic green.
+ * The shared flakes are WebGL2 only, so plain metal paint stands for them. */
+function greenSedan() {
+  const { group, body } = makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58 });
+  Object.assign(body, { metalness: 1, clearcoat: 0.45 }).color.multiplyScalar(1.5);
+  group.name = 'compact';
+  return group;
+}
+
+/** Picks a spot and a way to face by chance.
+ * pick names one: twice the spot's number, plus 1 to turn the car round. */
+export function pickSpot(places, pick = null) {
+  const spots = Object.keys(places).filter(k => k.startsWith('compact ')).map(k => places[k]);
+  if (!spots.length) return null;
+  const n = pick ?? Math.floor(Math.random() * spots.length * 2), spot = spots[(n >> 1) % spots.length];
+  return n & 1 ? { ...spot, ahead: spot.ahead.map(v => -v) } : spot;
+}
+
 /** Builds the scene. light() sets the sun; look() aims the camera. */
-export async function makeAlley(renderer, url, { surfaces } = {}) {
+export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, smoothstep, uniform, vec3, vec4 } = TSL;
-  const data = await readScene(url), { head } = data;
+  // Without its model file the sedan keeps a simpler body.
+  const [data] = await Promise.all([readScene(url), loadCompact().catch(() => {})]), { head } = data;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const u = { sun: uniform(new THREE.Vector3(...head.sun)), sunC: uniform(new THREE.Vector3()), air: uniform(0.045) };
 
@@ -197,7 +226,7 @@ export async function makeAlley(renderer, url, { surfaces } = {}) {
   };
   for (const family of new Set(head.still.map(p => p.family))) put(joinFaces(data, head.still.filter(p => p.family === family)), paints[family]).name = family;
   put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
-  if (head.places?.pickup) scene.add(parkPickup(head.places.pickup, paints.coat));
+  scene.add(stand(agedPickup(paints.coat), head.places.pickup), stand(greenSedan(), pickSpot(head.places, spot)));
   const at = new THREE.Object3D();
   at.rotation.order = 'YXZ';
   for (const p of head.plants) {

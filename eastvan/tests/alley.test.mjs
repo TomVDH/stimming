@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { pickSpot } from '../alley.js';
 import { paintTable } from '../alley-paints.js';
 
 const url = new URL('../data/alley.bin.gz', import.meta.url), raw = gunzipSync(readFileSync(url));
@@ -44,4 +45,21 @@ test('the pickup has a place: a foot, and two square unit ways', () => {
   assert.equal(at.length, 3);
   assert.ok(Math.abs(dot(ahead, ahead) - 1) < 1e-3 && Math.abs(dot(up, up) - 1) < 1e-3 && Math.abs(dot(ahead, up)) < 1e-3);
   assert.ok(up[1] > 0.95, 'it stands on its wheels');
+});
+
+test('the sedan has nine spots, and each is free of the pickup and of the others', () => {
+  const spots = Object.entries(head.places).filter(([k]) => k.startsWith('compact ')).map(([, p]) => p);
+  assert.equal(spots.length, 9);
+  for (const p of spots) assert.ok(p.up[1] > 0.95, 'it stands on its wheels');
+  const all = [...spots, head.places.pickup];
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]) > 3.5);
+});
+
+test('a visit picks any spot and either way to face; a number pins one', () => {
+  const near = Object.fromEntries(Object.entries(head.places)), seen = new Set();
+  for (let i = 0; i < 3000; i++) seen.add(JSON.stringify(pickSpot(near)));
+  assert.equal(seen.size, 18);
+  assert.deepEqual(pickSpot(near, 0), near['compact 0']);
+  assert.deepEqual(pickSpot(near, 1).ahead, near['compact 0'].ahead.map(v => -v));
+  assert.equal(pickSpot({ pickup: near.pickup }), null);
 });

@@ -1292,8 +1292,8 @@ drain.done()
 
 # Three car pads: two worn wheel tracks each, with grass between them.
 # The second one lies under the pickup.
-PADS = (2.1, 7.3, 21.6)
-# Garages cover the third pad. No plant grows inside them.
+PADS = (2.1, 7.3, 12.0)
+# Garages stand here on the right. No plant grows inside them.
 BUILT = (17.0, 27.4)
 pads = Build('Wheel tracks', ALLEY, FRAME)
 for c in PADS:
@@ -1994,15 +1994,20 @@ for _ in range(120):
 # ---------- places ----------
 # The page puts a shared model on each empty.
 # On an empty, x runs ahead and z runs up.
-def place(name, x, y, way, half, axle):
-    """Stands a car at x, y, its four wheels on the lawn.
+def tarmac(x, y):
+    """The top of the alley's asphalt. Its middle is low."""
+    return lane_z(y) + 0.101 - 0.07 * (1 - abs(x) / 3.35)
+
+
+def place(name, x, y, way, half, axle, ground=yard):
+    """Stands a car at x, y, its four wheels on the ground.
 
     way is its turn from straight across the alley.
     """
     ahead, side = Vector((math.cos(way), math.sin(way), 0)), Vector((-math.sin(way), math.cos(way), 0))
     foot = {(i, j): Vector((x, y, 0)) + ahead * i * axle + side * j * half for i in (-1, 1) for j in (-1, 1)}
     for p in foot.values():
-        p.z = yard(p.x, p.y) + 0.02
+        p.z = ground(p.x, p.y) + (0.02 if ground is yard else 0)
     f = (foot[1, 1] + foot[1, -1] - foot[-1, 1] - foot[-1, -1]).normalized()
     s = (foot[1, 1] + foot[-1, 1] - foot[1, -1] - foot[-1, -1]).normalized()
     up = f.cross(s).normalized()
@@ -2015,6 +2020,13 @@ def place(name, x, y, way, half, axle):
 
 # Nose to the fence, a little crooked, as people leave it.
 place('pickup', 6.15, 7.3, math.radians(-4), 0.81, 1.65)
+# The free spots for the compact sedan. The page picks one for each visit.
+# Each row: x, y, then its turn from the line of the alley, in degrees.
+SPOTS = ((2.2, 11.0, 1.5), (-2.35, 10.5, -1), (2.3, 26.5, -1), (-2.35, 28.2, 2), (2.05, 37.6, 1), (-2.2, 38.4, -1.5), (2.3, 49.5, 2), (-2.35, 50.0, 1))
+for n, (x, y, turn) in enumerate(SPOTS):
+    place(f'compact {n}', x, y, math.radians(90 + turn), 0.7375, 1.31, tarmac)
+# The last spot is the free pad on the lawn.
+place(f'compact {len(SPOTS)}', 5.9, 12.0, math.radians(3), 0.7375, 1.31)
 
 # ---------- camera, sun and sky ----------
 cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))

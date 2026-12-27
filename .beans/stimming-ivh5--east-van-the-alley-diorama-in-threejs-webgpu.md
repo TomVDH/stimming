@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-27T00:23:12Z
+updated_at: 2026-12-27T07:16:21Z
 parent: stimming-fyt4
 ---
 
@@ -68,6 +68,7 @@ Tom: "proeed -- keep petals for now". Then: "can you step thru an alley on googl
   - [x] Garages ("Garages first", 2026-12-26)
   - [x] Pale, dry, cracked asphalt ("Do the asphalt", 2026-12-26): the shared Fade knob, stimming-t3cd. Patches and tar seams come close to it in colour
   - [x] An old vehicle on the pad ("Add the pickup", 2026-12-26): the shared pickup, 5,900 triangles, drawn by the page and not packed. It is a traffic model: plain wheels, no cab inside, a modern shape. This close it looks simpler than the garages
+  - [x] Tom's green sedan ("put my acura in the alley too always at a random spot", 2026-12-27): on every visit, at one of nine free spots, facing either way
   - [ ] Junk
 
 ## Garages, 2026-12-26
