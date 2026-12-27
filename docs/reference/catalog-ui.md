@@ -36,7 +36,7 @@ The UI updates start from this page: one visible change at a time, each with its
 |---|---|---|---|
 | Object | `star`, no key in the spec; S opens the chart | `world`, W or M | `object`, O |
 | Filter | `filter`, F | `filter`, F | None; the probe camera stands under Dev |
-| Turn | `turn`, T | `turn`, T; a long press holds the globe | `turn`, T |
+| Turn | `turn`, T | `turn`, T; a long press holds the globe | `turn`, T; hidden on the cosmic web |
 | Info | `info`, I | `info`, I | `info`, I |
 | Step objects | [ and ] | [ and ] | [ and ] |
 | Next zoom stop | L | L | L |
@@ -68,7 +68,7 @@ Each row is one candidate change. Tom picks; none is decided here.
 | 2 | The place on the type line: brackets in Star Chart, a slash in the sisters | |
 | 3 | The card's figure and size chart stand in different places in Planetarium | |
 | 4 | Settled: Card backdrop under Picture and Card style under Dev in all three (`stimming-9r5y`) | |
-| 5 | Settled: Deep Field shows the turn clock (`stimming-lp3r`). Open: Turn still steps on the cosmic web, which keeps no time | `stimming-lp3r` |
+| 5 | Settled: Deep Field shows the turn clock; the cosmic web shows no clock and no Turn (`stimming-lp3r`) | |
 | 6 | Deep Field has no Filter button | |
 | 7 | The zoom followers exist three times | `stimming-5pq0` |
 | 8 | The switch between objects: a fade to black in Star Chart and Planetarium; Deep Field not checked | `stimming-m9at` |

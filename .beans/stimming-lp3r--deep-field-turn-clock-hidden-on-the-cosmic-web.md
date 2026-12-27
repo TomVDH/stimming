@@ -16,8 +16,8 @@ T steps speeds with no readout; the sisters show shared/catalog/clock.ts. Turn a
 - [x] Tom's yes (visible): 2026-12-27, 'Deep Field's turn clock'
 - [x] makeClock from the kit, as Planetarium's ui/info.ts: on a Turn press and with each card; an object switch hides it
 - [x] No clock on the cosmic web
-  [ ] No Turn on the cosmic web: a second visible change, waits for Tom's word
-  [ ] Tom's look at the clock
+- [x] No Turn on the cosmic web (Tom, 2026-12-27: 'Hide Turn on the web'): the button leaves the bar and T does nothing; checked in the pane, web to Milky Way and back
+- [ ] Tom's look at the clock and the bar
 
 Review: https://claude.ai/artifact/MM5T8k9MdWnXmUqCCjPL6a (2026-12-13, main at abf0c15). Re-verify against main before work.
 
