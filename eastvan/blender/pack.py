@@ -117,9 +117,13 @@ for o in sorted(scene.objects, key=lambda o: o.name):
                 thin += len(f[1]) - 2
                 continue
             ring = next(i for i in range(5) if d < RINGS[i + 1])
-            still.setdefault((FAMILY.get(kind, kind), ring), []).append(f)
+            # The cross streets stand apart: only they take the light of their own lamps.
+            family = FAMILY.get(kind, kind)
+            if o.name == 'Streets':
+                family = {'asphalt': 'road', 'paint': 'walk'}[family]
+            still.setdefault((family, ring), []).append(f)
 for (family, ring), rows in sorted(still.items()):
-    head['still'].append({'family': family, **streams(rows, tones=family == 'wall', maps=family not in ('paint', 'leaf'))})
+    head['still'].append({'family': family, **streams(rows, tones=family == 'wall', maps=family not in ('paint', 'leaf', 'walk'))})
 for name, obs in sorted(plants.items()):
     rows = list(faces(obs[0].data, np.eye(4)))
     spots = []
@@ -140,6 +144,8 @@ for o in scene.objects:
     if o.type == 'EMPTY' and o.name.startswith('Place '):
         m = np.array(o.matrix_world)
         head['places'][o.name[6:]] = {k: turn(m[:3, c]).round(5).tolist() for k, c in (('at', 3), ('ahead', 0), ('up', 2))}
+# The lanes of the cross streets, for the page's traffic.
+head['streets'] = json.loads(scene['streets'])
 cam = scene.camera
 look, sun = cam.matrix_world.to_3x3().col[2] * -1, scene.objects['Sun'].matrix_world.to_3x3().col[2]
 head['eye'] = turn(np.array(cam.matrix_world.translation)).round(4).tolist()

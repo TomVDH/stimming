@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-27T08:48:03Z
+updated_at: 2026-12-27T23:41:08Z
 parent: stimming-fyt4
 ---
 
@@ -25,7 +25,7 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [ ] A soaked film on the whole lane: the shared Wet ground needs a WebGPU half, and Tom's yes
 - [x] Step 9, join the walk ("Do step 9, then stop", 2026-12-27): `openAlley()` in `eastvan/alley-view.js`, stop 6 of `eastvan/index.html`
 - [x] Tom, 2026-12-27: "harbour centre needs to be redone altogether"; "our distant buildings need to be LoD ... more realistic rows on buildings": bands on the towers, a new Harbour Centre, no detail under a pixel up the lane
-- [ ] Tom, 2026-12-27: "need to see visible cross streets ith traffictoo"
+- [x] Tom, 2026-12-27: "need to see visible cross streets ith traffictoo" (`stimming-la07`)
 - [ ] The plan's step 10, and what is left of step 7; its lamps and windows are done
 
 ## From the Blender trial (measured 2026-12-25)

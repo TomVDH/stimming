@@ -18,6 +18,8 @@ import { WATER_FX } from '../shared/water-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
+import { FLOW, FLOW_ROWS } from './alley-traffic.js';
+import { TRAFFIC, TRAFFIC_ROWS } from '../shared/trafficsim.js';
 import { STOPS, clockText, dayOver, lookAt } from './hour.js';
 import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
 
@@ -64,7 +66,7 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
   const light = { haze: num('haze', 0.006), hazeKm: 0.9, air: num('air', 0.045), fill: num('fill', 2.2), exposure: num('ev', -0.9), contrast: num('con', 1.16), sat: num('sat', 1.1), temp: num('temp', -52), tint: num('tint', 8) }, drag = { turn: 0, tilt: 0 };
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;
-  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = false, due = true;
+  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = 'rest', due = true;
   // The shared clock eases the hour. The place gives its own sun and moon, and the system hands them on.
   const time = { ...DAYTIME_FX.defaults, hour: STOPS[query.get('hour')] ?? num('hour', STOPS.golden) };
   let clock = dayClock({ hour: time.hour, tau: time.tau });
@@ -112,11 +114,13 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
     if (!shown) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
-    const at = performance.now(), dt = Math.min(0.05, (at - then) / 1000), run = live();
+    const at = performance.now(), dt = Math.min(0.05, (at - then) / 1000), run = live(), stir = run && stirs();
     then = at;
     if (run) alley.u.time.value = seconds += dt;
     // Moving weather draws fewer pixels, so it stays smooth; at rest the picture is sharp again.
-    if (run !== moving) { moving = run; fit(); left = SETTLE; }
+    const pace = stir ? 'weather' : run ? 'traffic' : 'rest';
+    if (pace !== moving) { moving = pace; fit(); left = SETTLE; }
+    if (run) alley.traffic.run(dt); else alley.traffic.show();
     // The storm and the fog ease to the sky that was picked.
     const easing = Math.abs(wx.storm - sky.storm) + Math.abs(wx.fog - sky.fog) > 0.002;
     if (easing) { const k = calm.matches ? 1 : 1 - Math.exp(-dt / 0.9); wx.set({ storm: wx.storm + (sky.storm - wx.storm) * k, fog: wx.fog + (sky.fog - wx.fog) * k }); }
@@ -125,7 +129,7 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
     if (easing && calm.matches) wx.set({ wet: soak(wx.air.air) });
     if (clock.moving) { clock.step(dt); if (!clock.moving) clock.snap(); showHour(); stale = true; }
     if (easing || stale) { relight(); left = SETTLE; stale = false; due = true; }
-    else if (run) { env.to(seconds); if (frames % 6 === 0) wetten(); if (frames % 45 === 0 && wx.air.clouds > 0) alley.fill(); }
+    else if (stir) { env.to(seconds); if (frames % 6 === 0) wetten(); if (frames % 45 === 0 && wx.air.clouds > 0) alley.fill(); }
     alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
     if (alley.u.cloud.value && (run || !alley.deck.settled())) { alley.deck.view(alley.cam, canvas.width, canvas.height); }
     // The fill light takes the new clouds once their small map of the sky stands.
@@ -140,9 +144,10 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
     if (read && !query.has('bench')) read.textContent = `${backend} · ${i.drawCalls} calls · ${(i.triangles / 1000).toFixed(0)}k triangles with shadows`;
   }
   const ask = () => { left = SETTLE; awake = performance.now() + 60000; if (queued || !shown) return; then = performance.now(); queued = requestAnimationFrame(draw); };
-  // Clouds, fog and rain move for a minute after the last touch; then the page rests.
-  const live = () => !calm.matches && performance.now() < awake && (wx.air.clouds > 0 || wx.fog > 0 || wx.wet > 0.01);
-  const fit = () => { renderer.setPixelRatio(Math.min(moving ? 1.4 : 2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
+  // The traffic and the weather move for a minute after the last touch; then the page rests.
+  const live = () => !calm.matches && performance.now() < awake, stirs = () => wx.air.clouds > 0 || wx.fog > 0 || wx.wet > 0.01;
+  // With traffic alone, only a large window draws fewer pixels.
+  const fit = () => { renderer.setPixelRatio(Math.min({ weather: 1.4, traffic: Math.max(1.4, Math.sqrt(3.4e6 / (canvas.clientWidth * canvas.clientHeight || 1))), rest: 2 }[moving], 2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
   // The Hour control: five named hours, and the whole day on a slider.
   const bar = root.querySelector('.av-hour'), slide = bar.querySelector('input'), said = bar.querySelector('output'), names = [...bar.querySelectorAll('.sg-grp:first-child button')], skies = [...bar.querySelectorAll('.av-sky button')];
   function showHour() {
@@ -183,10 +188,12 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
     for (const [key, label, min, max, step, , tip] of WEATHER_FX.rows) rows.push([sky, key, label, min, max, step, WEATHER_FX.units[key], tip]);
     // The weather sets the cover and the high cloud.
     for (const [key, label, min, max, step, , tip] of CLOUDDECK_FX.rows) if (key !== 'cover' && key !== 'high') rows.push([clouds, key, label, min, max, step, CLOUDDECK_FX.units[key] ?? '', tip]);
+    for (const [key, label, min, max, step, unit, tip] of FLOW_ROWS) rows.push([FLOW, key, label, min, max, step, unit, tip]);
+    for (const [key, label, min, max, step] of TRAFFIC_ROWS) rows.push([TRAFFIC, key, label, min, max, step, '', '']);
     // The shared module's own rows, with its own labels, ranges and units.
     for (const [key, label, min, max, step, , tip] of SURFACES_FX.rows) rows.push([surfaces, key, label, min, max, step, SURFACES_FX.units[key], tip]);
     // The rows of the shade model in use. AO falloff does nothing since three.js r186.
-    const HEAD = new Map([[pov, 'Camera'], [light, 'Light'], [time, DAYTIME_FX.group], [sky, WEATHER_FX.group], [clouds, CLOUDDECK_FX.group], [surfaces, SURFACES_FX.group], [shade, GI_FX.group], [mirror, SSR_FX.group], [rings, WATER_FX.group]]);
+    const HEAD = new Map([[pov, 'Camera'], [light, 'Light'], [time, DAYTIME_FX.group], [sky, WEATHER_FX.group], [clouds, CLOUDDECK_FX.group], [FLOW, 'Traffic'], [TRAFFIC, 'Drivers'], [surfaces, SURFACES_FX.group], [shade, GI_FX.group], [mirror, SSR_FX.group], [rings, WATER_FX.group]]);
     for (const [key, label, min, max, step, , tip, model] of GI_FX.rows) if ((model ?? 'gtao') === 'gtao' && key !== 'gFalloff') rows.push([shade, key, label, min, max, step, GI_FX.names[key] ?? GI_FX.units[key] ?? '', tip]);
     for (const [key, label, min, max, step, , tip, model] of SSR_FX.rows) if ((model ?? 'mirror') === 'mirror') rows.push([mirror, key, label, min, max, step, SSR_FX.names[key] ?? SSR_FX.units[key] ?? '', tip]);
     for (const [key, label, min, max, step, , tip] of WATER_FX.rows) if (key in rings) rows.push([rings, key, label, min, max, step, WATER_FX.units[key], tip]);

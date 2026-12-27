@@ -866,8 +866,13 @@ blocks.done()
 # ---------- the alley ----------
 road = Build('Pavement', ALLEY, FRAME)
 xs = [-3.35, -1.8, 0, 1.8, 3.35]
-for k in range(int((D['length'] + 200) / 2.5)):
-    a, c = -14 + k * 2.5, -11.5 + k * 2.5
+# The lane stops at each street's walks. The streets draw what lies between.
+gaps = [(c - across(c)[1] - 2.35, c + across(c)[1] + 2.35) for c in D['crossings']]
+steps = {-14 + k * 2.5 for k in range(int((D['length'] + 200) / 2.5) + 1)}
+steps = sorted({k for k in steps if not any(p - 0.4 < k < q + 0.4 for p, q in gaps)} | {k for g in gaps for k in g})
+for a, c in zip(steps, steps[1:]):
+    if (a, c) in gaps:
+        continue
     for i in range(4):
         q = [(xs[i], a), (xs[i + 1], a), (xs[i + 1], c), (xs[i], c)]
         # The middle lies 7 cm lower, so water runs to it.
@@ -1059,12 +1064,19 @@ PLACED = {
 }
 # The lots draw from their own chance, so a change here moves nothing else.
 KEPT, R = R, random.Random(5)
+# The two lots before the first street and before the Drive are open ground, so both streets show from the eye.
+# Their garages still draw their chance, into a spare.
+OPEN, REAL, NONE = (7, 8, 16, 17), (stuff, green), (Build('Spare', ALLEY), Build('Spare', PLANTS))
+open_lots = []
 # The free ends of the gaps on the right. The poles stand there, so none blocks a garage door.
 ROOM = []
 for s in (-1, 1):
     y, lot = -13.0, 0
     while y < D['length'] - 8:
         mid = y + 5.03
+        stuff, green = NONE if lot in OPEN else REAL
+        if lot in OPEN:
+            open_lots.append((s, y))
         if not street(mid, 12):
             pad, near = s > 0 and mid < 17, mid < 130
             # The right side is open at first: car pads and low fences.
@@ -1107,6 +1119,10 @@ for s in (-1, 1):
                     bin_(s * (LANE / 2 + (0.12 if not pad else 1.2)) + R.uniform(-0.22, 0.16), p + 0.45 + k * 0.82, (0 if s < 0 else math.pi) + R.gauss(0, 0.3), pad)
         y += 10.06
         lot += 1
+stuff, green = REAL
+# A low fence at the back closes each open lot.
+for s, y in open_lots:
+    fence(s * 9.7, y, y + 10.06, 0.95, 'grey cedar')
 green.done()
 R = KEPT
 # The count of draws that puts each plant where it stood before.
@@ -1215,6 +1231,20 @@ for y in stands[::2]:
     kit.sheet(a, ring(0.94, 6.325)[::-1], 'pvc')
     kit.sheet(a, ring(0.72, 6.318)[::-1], 'street light')
     STREET.append(a.p(0, 1.83, 6.28))
+# Tall lamps light the cross streets. Each row: x, y, and the way that its arm reaches.
+CORNER = []
+for c, far_ in ((94, (-34, 5.4, 38)), (184, (-36, -5.6, 30)), (249, (5.6,)), (415, (-5.6,))):
+    for n, x in enumerate(far_):
+        h = across(c)[1]
+        y = c + h + 0.6
+        a = kit.Spot(poles, x, y, yard(x, y), -math.pi / 2)
+        kit.pipe(a, [(0, 0, 0), (0, 0, 4.2)], 0.085, 'galv', 6)
+        kit.pipe(a, [(0, 0, 4.2), (0, 0, 7.6), (0, 0.5, 8.15), (0, 1.7, 8.3)], 0.055, 'galv', 6)
+        ring = lambda k, z: [Vector((p.x, p.y + 2.0, z)) for p in kit.soft(0.16 * k, 0.38 * k, 0.06 * k, 0, 1)]
+        kit.loft(a, [ring(0.94, 8.25), ring(1.0, 8.29), ring(0.6, 8.40)], 'pvc')
+        kit.sheet(a, ring(0.9, 8.24)[::-1], 'street light')
+        if abs(x) < 6 and c < 200:
+            CORNER.append(a.p(0, 2.0, 8.2))
 poles.done(False)
 
 
@@ -1245,6 +1275,10 @@ for a, b in zip(runs, runs[1:]):
         spans.setdefault((round(q['r'], 4), MATS[q['mat']]), []).append(hang(*ends, q['sag'] * ((b - a) / 30) ** 2 * (0.6 if a < 0 else 1)))
 for (r, mat), runs_ in spans.items():
     wire(runs_, r, f'Line {r * 2000:.0f} mm {mat}', mat)
+# The trolleybus on the Drive runs under two pairs of wires.
+wire([hang(*((x, 184 + y, yard(x, 184 + y) + 5.55) for x in (a, a + 30)), 0.12) for a in (-60, -30, 0, 30) for y in (-2.3, -1.7, 1.7, 2.3)], 0.009, 'Trolley wires')
+
+
 def under_eave(s, y):
     """A point on the house wall that faces the alley, just under its eave."""
     for k in range(80):
@@ -1306,6 +1340,16 @@ for c in D['crossings']:
     for s in (-1, 1):
         for side in (-1, 1):
             strip([(side * x, c + s * (half + 1.6)) for x in gx if x >= 3.7], 0.75, 0.05, 'concrete')
+        # The walk goes on across the lane's mouth, and slopes to the street.
+        near, far_ = c + s * half, c + s * (half + 2.35)
+        for x0, x1 in ((-3.7, 0), (0, 3.7)):
+            q = [(x0, near), (x1, near), (x1, far_), (x0, far_)][::s]
+            roads.face([(x, y, lane_z(y) + (0.05 if y == near else 0.10)) for x, y in q], 'concrete')
+    # The far curb faces the eye.
+    for x0, x1 in zip(gx, gx[1:]):
+        if min(abs(x0), abs(x1)) >= 3.7:
+            y = c + half
+            roads.face([(x0, y, yard(x0, y) + 0.02), (x1, y, yard(x1, y) + 0.02), (x1, y, yard(x1, y) + 0.19), (x0, y, yard(x0, y) + 0.19)], 'concrete')
 for x in (-107, -39, 39, 107):
     strip([(x, y) for y in gy], 4.0, 0.045, 'asphalt')
     for s in (-1, 1):
@@ -1375,6 +1419,13 @@ for c in PADS:
         edge = [(3.15 + 5.7 * k / 26, c + off + 0.07 * math.sin(k * 0.6 + c), 0.27 + 0.07 * math.sin(k * 1.9 + c * 3) + R.uniform(-0.05, 0.05)) for k in range(27)]
         for (x0, y0, w0), (x1, y1, w1) in zip(edge, edge[1:]) if c < BUILT[0] else ():
             pads.face([(x, y, yard(x, y) + 0.018) for x, y in ((x0, y0 - w0), (x1, y1 - w1), (x1, y1 + w1), (x0, y0 + w0))], 'gravel')
+# Cars park on gravel in the open lots.
+for s, y in open_lots:
+    e = [3.3, 4.6, 6.0, 7.4, 8.7]
+    for x0, x1 in zip(e, e[1:]):
+        for y0, y1 in ((y + 1.2, y + 3.8), (y + 3.8, y + 6.4)):
+            q = [(s * x0, y0), (s * x1, y0), (s * x1, y1), (s * x0, y1)]
+            pads.face([(x, k, yard(x, k) + 0.03) for x, k in (q if s > 0 else q[::-1])], 'gravel')
 pads.done(True)
 
 # ---------- the city ----------
@@ -2189,6 +2240,8 @@ def lamp(name, p):
 # Each lamp costs a little in every frame, so only the near ones give light.
 for n, p in enumerate(STREET[:2]):
     lamp(f'street {n}', p)
+for n, p in enumerate(CORNER):
+    lamp(f'corner {n}', p)
 for n, p in enumerate(kit.LAMPS):
     lamp(f'door {n}', p)
 
@@ -2202,6 +2255,29 @@ for n, (x, y, turn) in enumerate(SPOTS):
     place(f'compact {n}', x, y, math.radians(90 + turn), 0.7375, 1.31, tarmac)
 # The last spot is the free pad on the lawn.
 place(f'compact {len(SPOTS)}', 5.9, 12.0, math.radians(3), 0.7375, 1.31)
+
+# Cars at the curb of the cross streets, and two on the open lots.
+# Each row: x, y, and the turn from the line of the street, in degrees.
+tar_ = lambda x, y: yard(x, y) + 0.05
+CURB = [(6.9, 97.3, 180.6), (12.6, 97.35, 179), (-7.4, 97.3, 181), (-13.2, 97.4, 180), (10.2, 90.7, 0.5), (-9.0, 90.7, -1),
+        (6.4, 189.4, 180), (-7.2, 189.5, 180.5), (-12.9, 189.4, 180), (9.4, 178.6, 0), (6.2, 252.2, 180), (-6.6, 252.2, 180)]
+for n, (x, y, turn) in enumerate(CURB):
+    place(f'parked {n}', x, y, math.radians(turn), 0.8, 1.4, tar_)
+place(f'parked {len(CURB)}', 6.3, 59.9, math.radians(178), 0.8, 1.4)
+place(f'parked {len(CURB) + 1}', -6.2, 70.1, math.radians(3), 0.8, 1.4)
+
+# Traffic keeps right. The lane nearer to the eye goes to +x, the other one to -x.
+# Each lane holds the road's height at even steps.
+STEP, REACH = 2, 48
+streets, base = [], Matrix.Rotation(-AXIS, 4, 'Z')
+for c in D['crossings']:
+    off = 2.0 if c == 184 else 1.35
+    lanes = []
+    for y in (c - off, c + off):
+        pts = [base @ Vector((x, y, yard(x, y) + 0.05)) for x in range(-REACH, REACH + 1, STEP)]
+        lanes.append([[round(p.x, 3), round(p.z, 3), round(-p.y, 3)] for p in (pts if y < c else pts[::-1])])
+    streets.append({'far': c, 'drive': c == 184, 'step': STEP, 'lanes': lanes})
+scene['streets'] = json.dumps(streets)
 
 # ---------- camera, sun and sky ----------
 cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))

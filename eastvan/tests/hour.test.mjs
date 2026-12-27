@@ -48,9 +48,9 @@ test('the lamps are off by day and on from dusk to night', () => {
   assert.deepEqual(on, { dawn: 0, noon: 0, golden: 0, dusk: 1, night: 1 });
 });
 
-test('Blender marks two street lamps and two garage lamps, over the ground', () => {
+test('Blender marks two street lamps, two corner lamps and two garage lamps, over the ground', () => {
   const lamps = Object.entries(head.places).filter(([k]) => k.startsWith('lamp '));
-  assert.deepEqual(lamps.map(([k]) => k).sort(), ['lamp door 0', 'lamp door 1', 'lamp street 0', 'lamp street 1']);
+  assert.deepEqual(lamps.map(([k]) => k).sort(), ['lamp corner 0', 'lamp corner 1', 'lamp door 0', 'lamp door 1', 'lamp street 0', 'lamp street 1']);
   assert.ok(lamps.every(([, p]) => p.at.every(Number.isFinite)));
   // One byte names a paint, so the table holds 256 at most.
   assert.ok(head.materials.length <= 256);

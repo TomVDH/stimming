@@ -10,6 +10,7 @@ import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
+import { makeTraffic } from './alley-traffic.js';
 
 /** Reads the packed scene: its head and a reader for each kind of stream. */
 export async function readScene(url) {
@@ -190,7 +191,7 @@ export function pickSpot(places, pick = null) {
 }
 
 // A lamp's colour, its strength on the screen, its reach in metres and its cone.
-const LAMPS = { street: [[1, 0.76, 0.50], 420, 46, 1.12, 0.85], door: [[1, 0.50, 0.20], 46, 16, 1.25, 1] };
+const LAMPS = { street: [[1, 0.76, 0.50], 420, 46, 1.12, 0.85], corner: [[1, 0.80, 0.56], 620, 60, 1.15, 0.8], door: [[1, 0.50, 0.20], 46, 16, 1.25, 1] };
 
 /** One real light for each lamp that Blender marks. The nearest street lamp casts shadows. */
 function hangLamps(places) {
@@ -282,8 +283,13 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   scene.add(sun, sun.target);
 
   const lamps = hangLamps(head.places);
-  for (const l of lamps) scene.add(l, l.target);
-  const paints = makePaints(THREE, TSL, head.materials, u, surfaces);
+  // Each light costs time in every pixel, so the far corner lamps light the cross streets only.
+  const corners = lamps.filter(l => l.name.startsWith('lamp corner'));
+  for (const l of lamps) if (corners.includes(l)) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); } else scene.add(l, l.target);
+  const paints = makePaints(THREE, TSL, head.materials, u, surfaces), traffic = makeTraffic(THREE, TSL, scene, head, u);
+  const crossLight = TSL.lights([sun, ...lamps.filter(l => l.name === 'lamp street 1'), ...corners, ...traffic.beams]);
+  Object.assign(paints, { road: paints.asphalt.clone(), walk: paints.paint.clone() });
+  for (const m of [paints.road, paints.walk, ...traffic.materials]) m.lightsNode = crossLight;
   const put = (g, m, shade = true) => {
     const mesh = new THREE.Mesh(g, m);
     mesh.castShadow = shade;
@@ -320,7 +326,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   // One target for every hour, so no material builds again.
   let env = null, seen = '';
   return {
-    scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps,
+    scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps, traffic,
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
      * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
     light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {

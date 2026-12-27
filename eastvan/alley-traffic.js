@@ -1,0 +1,217 @@
+// The traffic on the streets that cross the alley.
+// The drivers are shared/trafficsim.js. The cars and the trolleybus are shared/vehicles.
+// Metres and seconds. A lane's s runs from its start; a car's s is its front bumper.
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TRAFFIC, chance, comeIn, follow } from '../shared/trafficsim.js';
+import { CAR, COACH } from '../shared/vehicles/sizes.js';
+import { makeCar } from '../shared/vehicles/car.js';
+import { coach, trolleyPoles } from '../shared/vehicles/coach.js';
+import { makeKit } from '../shared/vehicles/kit.js';
+
+export const KINDS = ['sedan', 'hatch', 'suv', 'van', 'pickup', 'small', 'evhatch'];
+// Most cars here are white, grey or black.
+const COATS = [0xc9cac8, 0xb9bbbb, 0x8b8f92, 0x54585c, 0x24272a, 0x17191b, 0x1f3049, 0x5e1a18, 0x2d4036, 0x9a8f7a];
+// Each street by its distance: the seconds between two cars in a lane, and the top speed.
+const STREETS = { 94: [11, 8.3], 184: [4.4, 10], 249: [13, 8.3], 415: [6, 11], 519: [9, 9] };
+const MOVES = { top: 12, a: 1.4, b: 2.2, side: 2 }, BUS = { top: 8.5, a: 0.9, b: 1.6, side: 1.4 };
+// The trolleybus's middle axle point lies this far behind its front bumper.
+const NOSE = (COACH.first + COACH.solo.second) / 2;
+/** How many cars of one kind can show at once. */
+export const POOL = 6;
+/** The page's own knobs, with TRAFFIC from the shared sim. */
+export const FLOW = { cars: 1 };
+export const FLOW_ROWS = [['cars', 'Cars', 0, 2, 0.05, '×', 'How many cars come by.']];
+
+/** The drivers on all lanes. Pure: the same seed gives the same traffic. */
+export function makeFlow(streets, seed = 94) {
+  const rnd = chance(seed), pick = list => list[Math.floor(rnd() * list.length)];
+  const lanes = streets.flatMap(({ far, drive, step, lanes: both }) => both.map((points, way) => {
+    const [every, top] = STREETS[far] ?? [10, 9];
+    return { far, way, drive, step, points, every, top, long: (points.length - 1) * step, cars: [], due: every * rnd() };
+  }));
+  let time = 0, bus = null, busDue = 18;
+  const slots = Object.fromEntries(KINDS.map(k => [k, new Set()]));
+  function enter(lane) {
+    const last = lane.cars.at(-1), ahead = last ? { gap: last.s - last.long, v: last.v } : { gap: 1e3, v: lane.top };
+    if (ahead.gap < 6) return false;
+    const isBus = lane.drive && !bus && time > busDue, kind = isBus ? 'coach' : pick(KINDS);
+    let slot = 0;
+    if (!isBus) {
+      while (slots[kind].has(slot)) slot++;
+      if (slot >= POOL) return false;
+      slots[kind].add(slot);
+    }
+    const moves = isBus ? BUS : MOVES, keen = 0.9 + 0.2 * rnd(), top = Math.min(lane.top * keen, moves.top);
+    const car = { kind, slot, moves, keen, top, paint: pick(COATS), long: isBus ? COACH.solo.long : CAR[kind].L, s: 0, v: comeIn(ahead, moves, top), a: 0, think: 0 };
+    if (isBus) bus = car;
+    lane.cars.push(car);
+    return true;
+  }
+  function step(dt) {
+    time += dt;
+    for (const lane of lanes) {
+      lane.cars.forEach((car, i) => {
+        const next = lane.cars[i - 1];
+        follow(car, next ? { gap: next.s - next.long - car.s, v: next.v } : { gap: 1e3, v: car.top }, car.moves, car.top, dt, rnd);
+      });
+      const first = lane.cars[0];
+      if (first && first.s - first.long > lane.long) {
+        lane.cars.shift();
+        if (first === bus) { bus = null; busDue = time + 45 + 40 * rnd(); } else slots[first.kind].delete(first.slot);
+      }
+      if (time >= lane.due && FLOW.cars > 0) lane.due = enter(lane) ? time + lane.every * (0.35 + 1.3 * rnd()) / FLOW.cars : time + 0.5;
+    }
+  }
+  /** Runs dt seconds on, in short steps. */
+  const run = dt => { for (let left = dt; left > 1e-6; left -= 0.05) step(Math.min(left, 0.05)); };
+  // The picture opens with a car in the alley's view of the first street.
+  run(40);
+  const near = lanes.filter(l => l.far === lanes[0].far), seen = () => near.some(l => l.cars.some(c => Math.abs(c.s - c.long / 2 - l.long / 2) < 1.2));
+  for (let i = 0; i < 1200 && near.length && !seen(); i++) step(0.05);
+  return { lanes, run };
+}
+
+/** The point and the way ahead at s metres on a lane. */
+export function poseAt({ points, step }, s, at, ahead) {
+  const t = s / step, i = Math.min(points.length - 2, Math.max(0, Math.floor(t))), [a, b] = [points[i], points[i + 1]];
+  at.set(...a.map((v, k) => v + (b[k] - v) * (t - i)));
+  return ahead.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
+}
+
+/** Gives a geometry one colour and one finish: rough, metal, share of the car's own paint, its own light. */
+function coat(g, rgb, fin) {
+  const p = g.index ? g.toNonIndexed() : g.clone(), n = p.attributes.position.count, Attr = p.attributes.position.constructor;
+  for (const k of Object.keys(p.attributes)) if (k !== 'position' && k !== 'normal') p.deleteAttribute(k);
+  p.setAttribute('color', new Attr(new Float32Array(n * 3).map((_, i) => rgb[i % 3]), 3));
+  p.setAttribute('fin', new Attr(new Float32Array(n * 4).map((_, i) => fin[i % 4]), 4));
+  return p;
+}
+
+/** One far car as one geometry, and the soft dark under it. */
+function oneCar(kind) {
+  const { group, body, length } = makeCar(o => o, { kind, paint: 0xffffff, seed: 58, far: true }), parts = [];
+  let pad = null;
+  for (const m of group.children) {
+    m.updateMatrix();
+    const g = m.geometry.clone().applyMatrix4(m.matrix), { color, roughness, metalness } = m.material;
+    if (m.material.isMeshBasicMaterial) { pad = { geometry: g, material: m.material }; continue; }
+    const red = color.r > 3 * color.g && m.material !== body, p = coat(g, color.toArray(), [roughness, metalness * 0.7, m.material === body ? 1 : 0, red ? 5 : 0]);
+    if (color.getHex() === 0x969a9f) {
+      // The bright parts at the front are the headlamps.
+      const { position, color: c, fin } = p.attributes;
+      for (let i = 0; i < position.count; i++) if (position.getX(i) > length / 2 - 0.45 && position.getY(i) > 0.45) { c.setXYZ(i, 0.95, 0.88, 0.74); fin.setXYZW(i, 0.2, 0, 0, 9); }
+    }
+    parts.push(p);
+  }
+  return { body: mergeGeometries(parts), pad };
+}
+
+/** The trolleybus with its poles up, as one geometry. */
+function oneBus() {
+  const look = Object.fromEntries(['mirror', 'inside', 'lamps', 'glass', 'tint'].map(k => [k, { value: 0 }])), got = [], keep = o => o;
+  const kit = makeKit(look, { keep, add: m => got.push(m), room: null });
+  kit(1, coach);
+  const poles = got.length;
+  kit(1, () => trolleyPoles());
+  return mergeGeometries(got.map((m, i) => {
+    const g = m.geometry, fin = g.attributes.aFin;
+    if (i >= poles) g.translate(NOSE - COACH.solo.pole, 0, 0);
+    // The windows close the body, and the lamps inside light them at night.
+    if (!fin) return coat(g, [0.055, 0.050, 0.042], [0.1, 0, 0, 8]);
+    const p = coat(g, [0, 0, 0], [0, 0, 0, 0]);
+    p.attributes.color.array.set(g.attributes.color.array);
+    for (let k = 0; k < fin.count; k++) p.attributes.fin.setXYZW(k, fin.getX(k), fin.getY(k), 0, fin.getW(k) * 4);
+    return p;
+  }));
+}
+
+/** Puts the parked cars and the traffic in the scene. u.lamp is the lamps' level. */
+export function makeTraffic(G, T, scene, head, u) {
+  const { attribute, mix, vec4 } = T, flow = makeFlow(head.streets);
+  const look = own => {
+    const c = attribute('color', 'vec3'), fin = attribute('fin', 'vec4'), m = new G.MeshStandardNodeMaterial();
+    return Object.assign(m, { colorNode: vec4(own ? mix(c, attribute('paint', 'vec3'), fin.z) : c, 1), roughnessNode: fin.x, metalnessNode: fin.y, emissiveNode: c.mul(fin.w).mul(u.lamp) });
+  };
+  const paint = look(true), plain = look(false), colour = new G.Color(), at = new G.Vector3(), x = new G.Vector3(), y = new G.Vector3(0, 1, 0), z = new G.Vector3(), up = new G.Vector3(), place = new G.Matrix4();
+  // A copy that is off the road waits under the ground.
+  const away = new G.Matrix4().makeTranslation(0, -4000, 0);
+  const add = (g, m, n) => {
+    const mesh = new G.InstancedMesh(g, m, n);
+    for (let i = 0; i < n; i++) mesh.setMatrixAt(i, away);
+    mesh.instanceMatrix.setUsage(G.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  };
+  const models = Object.fromEntries(KINDS.map(k => [k, oneCar(k)])), sets = {};
+  for (const k of KINDS) {
+    const g = models[k].body.clone(), tint = new G.InstancedBufferAttribute(new Float32Array(POOL * 3), 3);
+    g.setAttribute('paint', tint);
+    sets[k] = { mesh: add(g, paint, POOL), tint, pad: add(models[k].pad.geometry, models[k].pad.material, POOL) };
+    sets[k].mesh.name = `traffic ${k}`;
+    sets[k].pad.receiveShadow = false;
+  }
+  const bus = add(oneBus(), plain, 1);
+  bus.name = 'traffic coach';
+
+  // The parked cars never move, so they join into one mesh that casts shadows.
+  const rnd = chance(12), spots = Object.entries(head.places).filter(([k]) => k.startsWith('parked ')).map(([, p]) => p);
+  const still = spots.map((p, i) => {
+    const kind = KINDS[(i * 3 + 1) % KINDS.length], own = colour.set(COATS[Math.floor(rnd() * COATS.length)]).toArray(), g = models[kind].body.clone(), { color, fin } = g.attributes;
+    x.set(...p.ahead); up.set(...p.up); z.crossVectors(x, up);
+    g.applyMatrix4(place.makeBasis(x, up, z).setPosition(...p.at));
+    for (let k = 0; k < fin.count; k++) { if (fin.getZ(k)) color.setXYZ(k, ...own); fin.setW(k, 0); }
+    return g;
+  });
+  if (still.length) {
+    const mesh = new G.Mesh(mergeGeometries(still), plain);
+    Object.assign(mesh, { name: 'parked', castShadow: true, receiveShadow: true, frustumCulled: false });
+    scene.add(mesh);
+  }
+
+  // One real light goes with the car that is nearest to the alley on each of the two near streets.
+  // It stays out of the scene, so it costs nothing outside the streets.
+  const beams = [...new Set(flow.lanes.map(l => l.far))].slice(0, 2).map(far => {
+    const lamp = new G.SpotLight(new G.Color(1, 0.86, 0.66), 0, 30, 0.42, 0.9, 2);
+    lamp.name = `headlamps ${far}`;
+    return { far, lamp };
+  });
+
+  /** Moves the copies to their cars. */
+  function show() {
+    for (const k of KINDS) for (let i = 0; i < POOL; i++) { sets[k].mesh.setMatrixAt(i, away); sets[k].pad.setMatrixAt(i, away); }
+    bus.setMatrixAt(0, away);
+    for (const b of beams) b.best = Infinity;
+    for (const lane of flow.lanes) for (const car of lane.cars) {
+      const isBus = car.kind === 'coach', mid = car.s - (isBus ? NOSE : car.long / 2);
+      poseAt(lane, mid, at, x);
+      z.crossVectors(x, y).normalize();
+      up.crossVectors(z, x);
+      place.makeBasis(x, up, z).setPosition(at);
+      if (isBus) bus.setMatrixAt(0, place);
+      else {
+        const set = sets[car.kind];
+        set.mesh.setMatrixAt(car.slot, place);
+        set.pad.setMatrixAt(car.slot, place);
+        colour.set(car.paint).toArray(set.tint.array, car.slot * 3);
+      }
+      const off = Math.abs(mid - lane.long / 2), b = beams.find(q => q.far === lane.far);
+      if (b && off < b.best) {
+        b.best = off;
+        b.lamp.position.copy(at).addScaledVector(x, car.long / 2).addScaledVector(up, 0.75);
+        b.lamp.target.position.copy(at).addScaledVector(x, car.long / 2 + 9);
+      }
+    }
+    // The light fades out behind the houses, so its change of car never shows.
+    for (const { lamp, best } of beams) {
+      lamp.updateMatrixWorld();
+      lamp.target.updateMatrixWorld();
+      lamp.intensity = u.lamp.value * 420 * Math.min(1, Math.max(0, (26 - best) / 8));
+    }
+    for (const k of KINDS) for (const o of [sets[k].mesh.instanceMatrix, sets[k].pad.instanceMatrix, sets[k].tint]) o.needsUpdate = true;
+    bus.instanceMatrix.needsUpdate = true;
+  }
+  show();
+  return { flow, show, beams: beams.map(b => b.lamp), materials: [paint, plain], run(dt) { flow.run(dt); show(); } };
+}
