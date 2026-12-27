@@ -1,8 +1,10 @@
 // The station under the roof: the deck on its columns, the tracks, the platforms with their stairs, the hall and the levels under it.
-import { spans } from '../../lines.ts';
+import { Color } from 'three';
+import { path, spans } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { BLOCK, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, outline, PARK, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SHOPS, STAIR, STREET, WELL } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
+import { faces } from '../../shapes.ts';
 import { COLUMNS } from '../columns.ts';
 import { PATHS, RAMP } from '../paths.ts';
 import { PLATFORMS } from '../map.ts';
@@ -34,8 +36,21 @@ export function deck() {
   for (let x = HALL.x1 + 8; x < x1; x += 14) for (const z of [56.6, 65.4]) if (z < edges(PLATFORMS[7], x).front) column('pale', x, z, 0.55, roadY(x), ceiling);
   for (const i of [0, 7]) band('pale', from(PLATFORMS[i].rows.map((r): Point => [r[0], i ? r[2] + 0.7 : r[1] - 0.7])), -0.15, 0.15, ceiling - 0.4, platform, false);
 }
-/** Lays two rails on each track. */
+/** A sleeper: half its length, half its width, and the space from one to the next. TIE is pale concrete, darkened by the brakes' dust. */
+const SLEEPER = { half: 1.25, wide: 0.13, step: 0.62 }, TIE = new Color(0.66, 0.62, 0.57);
+/** Lays the sleepers under one track. */
+function sleepers(line: readonly Point[]) {
+  const way = path(line), quads: number[][][] = [], low = top + 0.04, high = rail - 0.17;
+  for (let s = 0.3; s < way.long; s += SLEEPER.step) {
+    const { x, z, turn } = way.at(s), c = Math.cos(turn), n = Math.sin(turn);
+    const v = (u: number, w: number, y: number) => [x + c * u - n * w, y, z + n * u + c * w], { half: h, wide: d } = SLEEPER;
+    quads.push([v(-d, -h, high), v(-d, h, high), v(d, h, high), v(d, -h, high)], [v(-d, -h, low), v(-d, h, low), v(-d, h, high), v(-d, -h, high)], [v(d, -h, low), v(d, -h, high), v(d, h, high), v(d, h, low)]);
+  }
+  PARTS.into('wire', () => PARTS.add(faces(quads), 'pale', undefined, TIE));
+}
+/** Lays the sleepers, and two rails on each track. */
 export function tracks() {
+  RAILS.map(from).forEach(sleepers);
   for (const line of RAILS.map(from)) for (const s of [-1, 1]) band('rail', line, s * GAUGE - 0.04, s * GAUGE + 0.04, rail - 0.17, rail, false);
 }
 /** Builds the platforms, and the stairs down to the hall. */

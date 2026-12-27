@@ -1,11 +1,12 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
+import { TRAINS } from '../shared/vehicles/sizes.js';
 import { poseOn } from '../shared/trafficsim.js';
 import { makeCars } from '../transit/src/mechelen/cars.ts';
 import { LANES } from '../transit/src/mechelen/streets.ts';
@@ -15,6 +16,7 @@ import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
 import { BEDS, CYCLES, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
 import { POSTS, STRIPS } from '../transit/src/mechelen/lamps.ts';
 import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
+import { BEAM, footAt, HOLDS, MASTS, mastsAt, pieces, trackZ, WIRE } from '../transit/src/mechelen/wires.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -368,5 +370,31 @@ test('the cars of a train keep their distance, follow the rails, and clear every
         }
       });
     }
+  }
+});
+
+test('the wires hang at the height that the trains are made for, over the middle of each track, and under the roof', () => {
+  for (const k of Object.keys(STOCK)) assert.ok(Math.abs(DECK.rail + TRAINS[k].wire - WIRE.y) < 1e-9, k);
+  RAILS.forEach((line, t) => {
+    const all = pieces(t);
+    all.forEach((p, i) => {
+      for (const q of [p.a, p.b]) assert.ok(nearest(line, q).d < 0.05, `track ${t + 1} at ${q}`);
+      assert.ok(p.ya > 0.25 && p.ya <= WIRE.rise && p.yb > 0.25, `track ${t + 1}: the carrier is ${p.ya} m over the wire`);
+      if (i) assert.ok(Math.hypot(p.a[0] - all[i - 1].b[0], p.a[1] - all[i - 1].b[1]) < 0.01 && Math.abs(p.ya - all[i - 1].yb) < 0.01);
+    });
+  });
+  for (const x of feet()) assert.ok(BEAM.roof[0] > WIRE.y + WIRE.rise && BEAM.roof[1] < DECK.platform + waveAt(x) - WAVE.thick, `the beam at ${x}`);
+  HOLDS.slice(1).forEach((h, i) => assert.ok(h.x - HOLDS[i].x < 60, `from ${HOLDS[i].x} to ${h.x}`));
+});
+
+test('a mast stands clear of the trains, the lamps and the roof', () => {
+  for (const x of MASTS) {
+    assert.ok(x < WAVE.x0 - 1 || x > WAVE.x1 + 1);
+    mastsAt(x).forEach((z, i) => {
+      RAILS.forEach((_, t) => assert.ok(Math.abs(z - trackZ(t, x)) > BOXES.train.wide / 2 + 0.6, `mast ${i} at ${x}, track ${t + 1}`));
+      const { back, front } = edges(PLATFORMS[i], x);
+      if (footAt(i, x) === DECK.platform) assert.ok(z > back + 1 && z < front - 1);
+      assert.ok(POSTS.every(p => Math.hypot(p.x - x, p.z - z) > 2), `mast ${i} at ${x}`);
+    });
   }
 });

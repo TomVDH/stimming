@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block has its materials and colo
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square". "Yes, lamps". "Yes, rain and day".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square". "Yes, lamps". "Yes, rain and day". "Yes, details".
 
 ## Controls
 
@@ -116,6 +116,13 @@ One train at a time on each track. Trains keep left (Tom, 2026-12-25): the odd t
 The doors open on the platform's side. The left face cuts through a train too, so it shows the seats inside.
 Which train uses which track, and all the seconds, are guesses. The high-speed trains slow down for nobody: the bypass allows 160 km/h later, says the project.
 The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`). Each body of the red and the blue train stands on the two points of its own bogies (`place()` in `trains.ts`). The bodies of the red one share theirs.
+
+## Tracks and wires
+
+Each track has pale sleepers, one for each 62 cm, and its own overhead wire at 5.31 m over the rails, the height that the shared trains are made for.
+A carrier wire holds the contact wire and sags between its supports. Under the roof, slim beams hang between the arches at the four low points. Outside it, one row of masts at each end stands on the platforms, with lattice beams from mast to mast.
+`wires.ts` holds the places, and `scene/wires.ts` builds them. All places are guesses. The left face cuts the wires too.
+The wires cast no shadow. The masts and the beams do.
 
 ## Buses
 
@@ -219,7 +226,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars, the cyclists and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. In the rain: 43 ms for a forced frame in the first view at 2016 x 1504 pixels, against 23 ms when dry. In the rush hour: 1.4 ms for a step of the crowd. With the lamps: 37 ms for a forced frame at dusk in the first view at 2016 x 1504 pixels. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the sleepers and the wires: about 26 ms for a forced frame. In the rain: 43 ms for a forced frame in the first view at 2016 x 1504 pixels, against 23 ms when dry. In the rush hour: 1.4 ms for a step of the crowd. With the lamps: 37 ms for a forced frame at dusk in the first view at 2016 x 1504 pixels. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
 
 ## State and storage
 
@@ -237,7 +244,7 @@ None.
 
 ## Tests and QA
 
-`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. Lamp posts keep clear of streets, buses, trains and stairs. Trees, beds and terraces keep clear of streets, cycle paths and houses. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp.
+`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. Lamp posts keep clear of streets, buses, trains and stairs. Trees, beds and terraces keep clear of streets, cycle paths and houses. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp. The wires hang over the middle of each track at the trains' own height, and the masts stand clear of trains and lamps.
 `tests/mechelen-people.test.mjs`: a way leads from each stop and gate to each other one. People have room at every crossing, stair and gate. They board trains and buses, nobody waits too long, and no bus or car meets them. The night is quiet, and the rush hours are the busiest.
 
 ## Known issues
@@ -251,8 +258,8 @@ None.
 - The light on the timber under the roof shows some dark patches from near.
 - The houses' looks are read by eye from Street View, and nothing is copied. Which outline on the map belongs to which house in the picture is a match by eye too. The roofs' shapes and the houses behind the front rows are guesses. No shop has a name or a sign.
 - From behind and from near, the cutaway opens the houses, and they are empty.
-- The tracks have no sleepers.
-- The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.
+- The wires run in the middle of the track. Real ones go a little to the left and the right. They are thicker than real ones, so that they show.
+- People can walk through a mast, as through a lamp post on a platform.
 - The local train, the intercity and the yellow train are the shared ones. The modern local train and a real Dutch intercity are not built.
 - Nobody sits. Nobody goes to the car park or the short stop: they have no stairs yet.
 - At the left end of the bicycle level, 24 people only stand. Nobody sits on a terrace.
