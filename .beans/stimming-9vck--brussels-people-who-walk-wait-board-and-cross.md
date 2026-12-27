@@ -1,11 +1,11 @@
 ---
 # stimming-9vck
 title: 'Brussels: people who walk, wait, board and cross'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T21:48:43Z
-updated_at: 2026-12-27T22:06:20Z
+updated_at: 2026-12-27T22:48:52Z
 parent: stimming-xo4w
 ---
 
@@ -16,7 +16,7 @@ Stage 4 of stimming-xo4w. Tom, 2026-12-27, on the buses: "Good, now the people".
 - [x] Crossings where the map has them; those who drive let people go
 - [x] People board and leave, and some ride
 - [x] Tests, docs, a look by eye
-- [ ] Tom looks
+- [x] Tom looks: "Good, now the materials", 2026-12-27
 
 ## Notes
 
@@ -24,3 +24,7 @@ Stage 4 of stimming-xo4w. Tom, 2026-12-27, on the buses: "Good, now the people".
 - The stairs from the square went through the soil. They have a shaft now, as long as the real one.
 - transit/src/crossings.ts and transit/src/scene/riders.ts hold for any place. Mechelen has its own copies in zebras.ts, scene/trains.ts and scene/buses.ts, and could use these.
 - Left out: suitcases for the shared people (a change in shared/), escalators, lifts, cyclists.
+
+## Summary of Changes
+
+640 people walk, wait, board, ride and cross, over nine stairs and 16 crossings.

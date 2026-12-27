@@ -5,9 +5,12 @@ import { strips } from '../../shapes.ts';
 import { BLOCK, DEEP, HALL, HALLS, holeOver, island, LOWER_STEPS, lowOf, METRO_WAYS, railOf, ROOM, STAIRS, STREET, TUNNEL } from '../dims.ts';
 import type { Level } from '../dims.ts';
 import { STANDS } from '../map.ts';
+import { rgb } from './front.ts';
 import { band, body, column, PARTS } from './grey.ts';
 
 const { x0, x1, north, slab } = ROOM, front = BLOCK.front - 0.02, LEVELS: Level[] = ['upper', 'lower'];
+/** The pale grey tiles under the street, and the beige stone on its walls. */
+const TILES = rgb(1.25, 1.32, 1.42), STONE = rgb(1.05, 0.98, 0.86);
 /** A flight along z, from its top to its foot, with a side wall at each edge. */
 function flight({ x, w, z0, z1, y0, y1 }: { x: number; w: number; z0: number; z1: number; y0: number; y1: number }) {
   const n = Math.round((y0 - y1) / 0.17), run = (z1 - z0) / n, rise = (y0 - y1) / n;
@@ -24,6 +27,11 @@ export function shell() {
   PARTS.slab('bed', x0, x1, upper - slab, upper, north, front, [holeOver(STAIRS.lower)]);
   PARTS.box('bed', x0, x1, railOf('lower') - 0.5, railOf('lower') - 0.35, north, front);
   for (const [a, b] of [[x0, x0 + 0.5], [x1 - 0.5, x1]]) PARTS.box('wall', a, b, railOf('lower') - 0.4, HALL - slab, north, front);
+  // Beige stone covers the walls up to the height of a door.
+  for (const level of LEVELS) for (const [a, b] of [[x0 + 0.5, x0 + 0.56], [x1 - 0.56, x1 - 0.5]]) PARTS.box('cream', a, b, railOf(level), DEEP[level] + 2.5, north + 0.6, front);
+  // The ticket hall has stone on all its walls, where the soil would show.
+  const y0 = HALL, y1 = STREET.under;
+  for (const [a, b, c, d] of [[x0, x0 + 0.1, -70, room.c], [x1 - 0.1, x1, -70, room.c], [room.a, room.a + 0.1, room.c, front], [room.b - 0.1, room.b, room.c, front], [room.a, x0, room.c, room.c + 0.1], [x1, shaft.a, room.c, room.c + 0.1], [shaft.b, room.b, room.c, room.c + 0.1], [shaft.a, shaft.a + 0.08, shaft.c, room.c], [shaft.b - 0.08, shaft.b, shaft.c, room.c]]) PARTS.box('cream', a, b, y0, y1, c, d);
   // The north wall has a dark mouth for each track, and a short piece of tunnel behind it.
   const mouths = LEVELS.flatMap(level => [METRO_WAYS[`${level}Metro`], METRO_WAYS[`${level}Tram`]].map(line => { const x = line[1][0], y = railOf(level); return { a: x - 2.1, b: x + 2.1, y0: y - 0.4, y1: y + 4.5 }; }));
   for (const level of LEVELS) {
@@ -50,16 +58,16 @@ export function levels() {
     for (const { line } of STANDS.filter(s => s.level === level)) {
       const xs = line.map(p => p[0]), wide = Math.max(...xs) - Math.min(...xs) > 8;
       const hole = next && holeOver(next), cut: Point[][] = hole && wide ? [[[hole.a, hole.c], [hole.b, hole.c], [hole.b, hole.d], [hole.a, hole.d]]] : [];
-      if (!wide) { const y = nearest(metro, line[0]).d < nearest(tram, line[0]).d ? DEEP[level] : lowOf(level); body('floor', line, foot, y, strips(line, foot, y, 2)); continue; }
+      if (!wide) { const y = nearest(metro, line[0]).d < nearest(tram, line[0]).d ? DEEP[level] : lowOf(level); body('floor', line, foot, y, strips(line, foot, y, 2), [], TILES); continue; }
       // The shared island: the metro's floor on one half and the tram's on the other, with a few steps between them.
       const { metro: high, tram: low, edge: [e, f], left } = island(level);
-      for (const [part, y] of [[high, DEEP[level]], [low, lowOf(level)]] as const) body('floor', part, foot, y, strips(part, foot, y, 2), part === high ? cut : []);
+      for (const [part, y] of [[high, DEEP[level]], [low, lowOf(level)]] as const) body('floor', part, foot, y, strips(part, foot, y, 2), part === high ? cut : [], TILES);
       const { z: mids, w, run, count } = LOWER_STEPS, side = left ? 1 : -1, rise = DEEP[level] - lowOf(level);
       for (const z of mids) for (let i = 0; i < count - 1; i++) {
         const x = e[0] + (f[0] - e[0]) * (z - e[1]) / (f[1] - e[1]), u = x + side * run * i / (count - 1), v = x + side * run * (i + 1) / (count - 1);
         PARTS.box('pale', Math.min(u, v), Math.max(u, v), lowOf(level), DEEP[level] - rise * (i + 1) / count, z - w / 2, z + w / 2);
       }
-      for (let z = -34; z < 54; z += 8) if (z < STAIRS.lower.z1 - 1.5 || z > STAIRS.lower.z0 + 1.5) column('red', -17, z, 0.55, foot, level === 'upper' ? HALL - slab : railOf('upper') - 0.4 - slab);
+      for (let z = -34; z < 54; z += 8) if (z < STAIRS.lower.z1 - 1.5 || z > STAIRS.lower.z0 + 1.5) column(level === 'upper' ? 'red' : 'ochre', -17, z, 0.55, foot, level === 'upper' ? HALL - slab : railOf('upper') - 0.4 - slab);
     }
   }
   // The upper island goes on to the foot of the hall's stairs.

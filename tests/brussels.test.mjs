@@ -1,7 +1,7 @@
 // Transit hub, Brussels: the pure sizes. What stands on the map must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, canopies, CANOPY, DECK, DEEP, HALL, HALLS, holeOver, leftOf, lineAt, lowOf, railOf, ROOM, STAIRS, STREET } from '../transit/src/brussels/dims.ts';
+import { BLOCK, BOXES, canopies, CANOPY, DECK, DEEP, FACE, HALL, HALL_FRONT, HALLS, holeOver, leftOf, lineAt, lowOf, railOf, ROOM, STAIRS, STREET } from '../transit/src/brussels/dims.ts';
 import { BUILDINGS, METRO, PLATFORMS, STANDS, STREETS, SWITCHES, TRACKS, TRAMS, VIADUCT } from '../transit/src/brussels/map.ts';
 import { WAYS } from '../transit/src/brussels/tracks.ts';
 import { FOUL, LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/brussels/trains.ts';
@@ -59,6 +59,18 @@ test('the levels under the street stand clear of each other', () => {
   assert.ok(railOf('upper') - 0.4 - ROOM.slab - DEEP.lower > 3.4);
   assert.equal(DEEP.lower, -17.75);
   assert.ok(lowOf('lower') < DEEP.lower);
+});
+
+test('the brick face spans the covered street between the house and its end block, clear of trams and trains', () => {
+  const { a, b, low, ledge, high, stub } = FACE;
+  assert.ok(low > BOXES.tram.high + 0.5 && low < ledge && ledge < high);
+  assert.ok(BUILDINGS.some(h => h.part === 'station' && Math.min(...h.line.map(p => nearest([p, p], a).d)) < 1));
+  assert.ok(Math.abs(stub[0][0] - b[0]) < 0.1);
+  for (const t of TRACKS) for (const p of fine([a, b], 2)) assert.ok(nearest(t, p).d > BOXES.train.wide / 2 + 0.3, `${p}`);
+  for (const l of canopies()) for (const p of l) assert.ok(p[1] < a[1] - 0.3);
+  // The front of the hall stands before the viaduct's wall, and not in the way of the people.
+  for (const [x, z] of VIADUCT.east) if (x >= HALL_FRONT.x0 && x <= HALL_FRONT.x1) assert.ok(z < HALL_FRONT.z + 0.01);
+  assert.ok(HALL_FRONT.z + 0.3 < 29.2);
 });
 
 test('the metro platforms and tracks stand in the station\'s room, and a train clears them', () => {

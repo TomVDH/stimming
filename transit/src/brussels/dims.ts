@@ -17,6 +17,10 @@ export const STREET = { road: 0.03, walk: 0.15, halt: 0.3, under: -1.2 };
 export const DECK = { ceiling: 4.3, top: 5.6, rail: 5.8, platform: 6.5, wall: 6.9 };
 /** The roofs over the platforms: their underside from photographs, and where they end towards the city from satellite pictures. */
 export const CANOPY = { y: 10.5, thick: 0.35, end: -28 };
+/** The tall brick face of the station over the covered street. The 3D map has the house at its left end, and the block at its right end, both 12 m high. */
+export const FACE = { a: [-43.6, 25.9] as Point, b: [5, 27.1] as Point, low: DECK.ceiling, ledge: 8, high: 11.9, stub: [[5, 24.3], [8.7, 24.3], [8.7, 27.4], [5, 27.4]] as Point[] };
+/** The front of the hall under the tracks, on the square. */
+export const HALL_FRONT = { x0: 44.7, x1: 67.1, z: 28.82 };
 /** The arched roof on the west side: its height, its ends, and the space between two skylights. Guesses from photographs. */
 export const SHED = { y: 14.2, x1: -36, back: -118.5, front: -90, every: 9.4 };
 
@@ -97,5 +101,5 @@ export function leftOf(line: readonly Point[], x: number): Point[] {
     return [...(a[0] < x !== b[0] < x ? [at()] : []), ...(b[0] < x ? [b] : [])];
   });
 }
-/** The roofs over the platforms: the part of each platform that they cover. */
-export const canopies = () => PLATFORMS.filter(p => +p.tracks.split(', ')[1] > 4 && Math.max(...p.line.map(q => q[0])) > BLOCK.x0).map(p => leftOf(p.line, CANOPY.end));
+/** The roofs over the platforms: the part of each platform that they cover. The last one ends at the brick face. */
+export const canopies = () => PLATFORMS.filter(p => +p.tracks.split(', ')[1] > 4 && Math.max(...p.line.map(q => q[0])) > BLOCK.x0).map(p => leftOf(p.line, CANOPY.end).map(([x, z]): Point => [x, Math.min(z, FACE.a[1] - 0.5)]));

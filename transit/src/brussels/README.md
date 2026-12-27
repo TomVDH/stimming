@@ -20,9 +20,11 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `zebras.ts` | The crossings, and how long people and drivers wait there (pure, tested) |
 | `people.ts` | Where people board, come in and go out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
-| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
-| `scene/ground.ts` | Soil, streets, buildings |
-| `scene/viaduct.ts` | The deck, the covered street, tracks, platforms, roofs, the tram stop and its tunnel mouth |
+| `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/ground.ts` | Soil, streets, kerbs, lane lines |
+| `scene/buildings.ts` | The station's house, the hotel, the tower and the houses, with their materials |
+| `scene/front.ts` | Boxes and panes on one side of a building |
+| `scene/viaduct.ts` | The deck, the brick face and the doors on the square, the covered street, tracks, platforms, roofs, the tram stop and its tunnel mouth |
 | `scene/metro.ts` | The ticket hall and the two levels under it |
 | `scene/trains.ts` | The trains, the metro, and all trams, where the timetable or the traffic has them |
 | `scene/cars.ts` | The shared cars where the traffic has them, and the parked ones |
