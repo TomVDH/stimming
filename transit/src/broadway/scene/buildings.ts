@@ -4,6 +4,7 @@ import { PARTS_OF_IT as CENTRE } from '../centre.ts';
 import { BLOCK, nearest, street, within } from '../dims.ts';
 import { BUILDINGS, ROADS } from '../map.ts';
 import type { Point } from '../map.ts';
+import { PART as NORTHEAST } from '../northeast.ts';
 import { PARTS_OF_IT as NORTHWEST } from '../northwest.ts';
 import { PARTS } from './grey.ts';
 import type { Tone } from './grey.ts';
@@ -12,15 +13,15 @@ import { body } from './shapes.ts';
 /** One look: its walls, its trim, the plain band over the shops, or null for a house with no shop. wide gives ribbon windows. */
 interface Look { wall: Tone; trim: Tone; shop: Tone | null; wide?: boolean }
 const HOUSE: Look = { wall: 'cream', trim: 'white', shop: null };
-/** The looks by the buildings' places in map.ts, after the photographs: brick beside the station. */
+/** The looks by the buildings' places in map.ts, after the photographs. */
 const LOOKS: Record<number, Look> = {
   1: { wall: 'ochre', trim: 'white', shop: 'steel' },
-  4: { wall: 'cream', trim: 'pale', shop: 'green' }, 5: { wall: 'brick', trim: 'cream', shop: 'cream' }, 6: { wall: 'pale', trim: 'white', shop: null }, 7: { wall: 'lilac', trim: 'white', shop: null },
+  4: { wall: 'cream', trim: 'pale', shop: 'green' }, 6: { wall: 'pale', trim: 'white', shop: null }, 7: { wall: 'lilac', trim: 'white', shop: null },
   10: { wall: 'white', trim: 'zinc', shop: null }, 13: { wall: 'white', trim: 'zinc', shop: null }, 14: { wall: 'ochre', trim: 'pale', shop: 'steel' },
   16: { wall: 'slab', trim: 'slab', shop: 'steel', wide: true },
 };
-/** These have files of their own: the big market, the centre on the south-west corner, and the bank and the health centre on the north-west corner. */
-const OWN = new Set([8, 11, ...CENTRE, ...NORTHWEST]);
+/** These have files of their own: the big market, the centre on the south-west corner, the bank and the health centre on the north-west corner, and the brick house on the north-east corner. */
+const OWN = new Set([8, 11, NORTHEAST, ...CENTRE, ...NORTHWEST]);
 // A storey, a shop's height, and the windows of a house.
 const STOREY = 3.5, SHOP = 2.9, PANE = { wide: 1.3, high: 1.45, every: 3.1, sill: 0.95 };
 

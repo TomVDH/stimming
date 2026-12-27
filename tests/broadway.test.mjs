@@ -21,6 +21,7 @@ import { BOXES, grid, LOBBY, PIERS } from '../transit/src/broadway/south.ts';
 import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import * as centre from '../transit/src/broadway/centre.ts';
+import * as northeast from '../transit/src/broadway/northeast.ts';
 import * as northwest from '../transit/src/broadway/northwest.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
@@ -472,6 +473,22 @@ test('the bank and the health centre fill their own houses, with no part over th
     assert.ok(kerb(p) > 0.5, `a roof hangs over the road at ${p}`);
     for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.25, `${x}, ${z}`);
   }
+});
+
+test('the brick house has bays and piers by turns on both streets, and its canopy hangs clear of the road, the trees and the posts', () => {
+  const { along, BAYS, CORNER, EAST, HIGH, NORTH, OUT, PART, SIDES } = northeast, line = BUILDINGS[PART].line;
+  for (const [end, side, bays] of [[EAST, SIDES.broadway, BAYS.broadway], [NORTH, SIDES.drive, BAYS.drive]]) {
+    bays.forEach((b, i) => assert.ok(b.to - b.from > 2 && b.from >= (bays[i - 1]?.to ?? -1) + 0.9, `${b.from}`));
+    assert.ok(bays.at(-1).to <= side + 1e-6 && bays[0].kind === 'corner');
+    const out = Math.sign(kerb(along(CORNER, end, 5, 1)) - kerb(along(CORNER, end, 5, -1))) * -OUT.canopy;
+    for (let s = 0; s <= side; s += 0.5) {
+      const p = along(CORNER, end, s, out);
+      assert.ok(!within(p, line) && kerb(p) > 0.5, `the canopy hangs over the road at ${p}`);
+      for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.25, `${x}, ${z}`);
+    }
+  }
+  const { sill, glass, strip, canopy, panels, windows, brick, top } = HIGH, up = [sill, glass, strip, canopy, panels, windows, brick, top];
+  assert.ok(up.every((y, i) => !i || y > up[i - 1]));
 });
 
 test('the rush hours fill the block, and the night empties it', () => {

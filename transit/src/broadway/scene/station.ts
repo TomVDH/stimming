@@ -39,8 +39,8 @@ export function upper() {
   // The old roof: round hoops over the island and its west track.
   const [h, i, j, k] = island, west = (p: Point, q: Point) => mix(p, q, -0.36);
   vault(mix(west(i, j), j, 0.5), mix(west(h, k), k, 0.5), 5.3, 3.2, UPPER + 1.6);
-  // North of Broadway an arched roof covers both tracks.
-  vault(mix(arch[0], arch[1], 0.5), mix(arch[3], arch[2], 0.5), 8, 5, WAY.deck + 0.4);
+  // North of Broadway an arched roof covers both tracks. It stands clear of the brick house.
+  vault(mix(arch[0], arch[1], 0.62), mix(arch[3], arch[2], 0.62), 6.5, 5, WAY.deck + 0.4);
 
   // The two halls, and the bridges from them to the platforms. At street level only their ends at the trench are the station's: the store fills the rest.
   // The upper floors are open to the bridges.

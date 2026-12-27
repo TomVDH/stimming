@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T17:08:05Z
+updated_at: 2026-12-27T17:18:03Z
 parent: stimming-1j4f
 ---
 
@@ -23,7 +23,7 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [x] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
 - [x] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (0, 2, 12, 17). Tom, 2026-12-27: "The glass bank"
 - [x] North-west corner: a low dark bank with a red band (3), and west of it a health centre of four storeys, brick with big windows (15). Tom, 2026-12-27: "Dark bank and clinic"
-- [ ] North-east corner: brick with big windows and white bays, a glass canopy (5)
+- [x] North-east corner: brick with big windows and white bays, a glass canopy (5). Tom, 2026-12-27: "Brick house, white bays"
 - [ ] South-east corner: a closed low bank, grey concrete with a deep dark roof edge (16)
 - [ ] The upper station: a curved roof on leaning white masts north of Broadway, white lattice frames and a lattice wall south of it
 
@@ -36,3 +36,5 @@ The gates stand in `transit/src/broadway/gates.ts` and `scene/gates.ts`. Each wa
 The centre on the south-west corner stands in `transit/src/broadway/centre.ts` and `scene/centre.ts`. It fills four of the city's outlines: the bank, the stair tower and the concrete part south of it are one building.
 
 The two houses on the north-west corner stand in transit/src/broadway/northwest.ts, scene/bank.ts and scene/clinic.ts. bake/map.py writes the health centre's outline. The parts that two fronts share moved to scene/fronts.ts. People could not pass a lamp post on the Drive beside the bank, and went through the lane behind it: now they squeeze past it, as they do past a trunk.
+
+The brick house on the north-east corner stands in transit/src/broadway/northeast.ts and scene/brick.ts. It is 2 m higher than the city's outline says, so the station's arched roof cut into it: that roof is narrower now (scene/station.ts).
