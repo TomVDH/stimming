@@ -1,5 +1,5 @@
 // Both stations as plain shapes: platforms, halls, footbridges, stairs and roofs.
-import { DOWN, edges, HALL, LOWER, lower, street, trench, UPPER, WAY } from '../dims.ts';
+import { DOWN, edges, HALL, LOWER, lower, street, trench, UPPER } from '../dims.ts';
 import { STATION } from '../map.ts';
 import type { Point } from '../map.ts';
 import { lowerPosts, RAMP, STAIRS, wellOf } from '../routes.ts';
@@ -19,7 +19,7 @@ function studs(edge: Point[], [mx, mz]: Point, y: (x: number, z: number) => numb
 }
 /** Builds the upper station: an old island with an arched roof, and the new outer platform in its long hall. */
 export function upper() {
-  const { island, outer, houseEast, houseWest, overEast, overWest, arch, canopy } = STATION, low = UPPER - 1.1;
+  const { island, outer, houseEast, houseWest, overEast, overWest, canopy } = STATION, low = UPPER - 1.1;
   for (const [p, s] of [[island, STAIRS.island], [outer, STAIRS.outer]] as const) body('floor', p, low, UPPER, true, [wellOf(s)]);
   // Yellow tiles with studs lie along each edge where a train stops.
   for (const [p, a, b] of [[island, 0, 1], [island, 2, 3], [outer, 0, 1]] as [Point[], number, number][]) studs([p[a], p[b]], mix(p[0], p[2], 0.5), () => UPPER);
@@ -39,16 +39,16 @@ export function upper() {
   // The old roof: round hoops over the island and its west track.
   const [h, i, j, k] = island, west = (p: Point, q: Point) => mix(p, q, -0.36);
   vault(mix(west(i, j), j, 0.5), mix(west(h, k), k, 0.5), 5.3, 3.2, UPPER + 1.6);
-  // North of Broadway an arched roof covers both tracks. It stands clear of the brick house.
-  vault(mix(arch[0], arch[1], 0.62), mix(arch[3], arch[2], 0.62), 6.5, 5, WAY.deck + 0.4);
 
   // The two halls, and the bridges from them to the platforms. At street level only their ends at the trench are the station's: the store fills the rest.
   // The upper floors are open to the bridges.
   for (const [line, low, open, bare, doors, flight] of [[houseEast, LOW.east, [0], [3, 4], { 1: 5.2 }, STAIRS.east], [houseWest, LOW.west, [3], [3], { 1: 3.4 }, STAIRS.west]] as [Point[], Point[], number[], number[], Record<number, number>, typeof STAIRS.east][]) {
     body('floor', low, street, (x, z) => street(x, z) + 0.12, false);
     body('floor', line, UPPER - 0.4, UPPER, true, [wellOf(flight)]);
-    body('zinc', line, ROOF, ROOF + 0.35);
     glass(low, street, UPPER - 0.4, bare, doors);
+    // The old hall has an arch of its own (scene/roofs.ts).
+    if (line === houseWest) continue;
+    body('zinc', line, ROOF, ROOF + 0.35);
     glass(line, UPPER, ROOF, open);
   }
   for (const line of [overEast, overWest]) {

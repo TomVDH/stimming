@@ -1,7 +1,8 @@
 // Where the lamps hang: on the city's own posts, under the roofs of both stations, in the halls, and over the theatre's doors. Pure: no three.js here.
-import { HALL, LOWER, lower, nearest, path, street, UPPER, WAY, within } from './dims.ts';
+import { HALL, LOWER, lower, nearest, path, street, UPPER, within } from './dims.ts';
 import { ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { hallAt, hallHigh, MASTS, wingAt, wingHigh } from './roofs.ts';
 import { grid } from './south.ts';
 import { ENTRY, LOW } from './store.ts';
 import { DOORS } from './theatre.ts';
@@ -33,21 +34,24 @@ function over(line: Point[], step: number, y: number, power: number): Lamp[] {
   for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) for (let z = Math.min(...zs) + step / 2; z < Math.max(...zs); z += step) if (within([x, z], line) && nearest(loop, [x, z]).d > 1.2) out.push({ x, y, z, power });
   return out;
 }
-const { island, outer, arch, houseEast, houseWest, overEast, overWest } = STATION, side = (p: Point[], t: number): [Point, Point] => [mix(p[0], p[3], t), mix(p[1], p[2], t)];
+const { island, outer, houseEast, overEast, overWest } = STATION, side = (p: Point[], t: number): [Point, Point] => [mix(p[0], p[3], t), mix(p[1], p[2], t)];
 // A lamp near its floor needs less light than one over the street.
 const NEAR = 0.3;
 /** The lamps under the roofs. */
 export const INSIDE: readonly Lamp[] = [
   ...[-3.6, 3.6].flatMap(z => row([LOWER.x0, LOWER.mid + z], [LOWER.x1, LOWER.mid + z], 6.4, lower(-10) + 5.6, 0.55)),
   ...over([[HALL.x0, HALL.north], [HALL.x1, HALL.north], [HALL.x1, -24.8], [HALL.x0, -24.8]], 6, HALL.roof - 0.9, NEAR),
-  ...[houseEast, houseWest].flatMap(p => over(p, 6.5, ROOF - 0.7, NEAR)),
+  ...over(houseEast, 6.5, ROOF - 0.7, NEAR),
+  // Two rows under the old hall's arch.
+  ...[3, 9, 15, 21].flatMap(s => [0.3, 0.7].map((u): Lamp => { const [x, z] = hallAt(u, s); return { x, y: Math.min(hallHigh(s) - 0.5, UPPER + 4.4), z, power: NEAR }; })),
   ...[LOW.east, LOW.west].flatMap(p => over(p, 5, UPPER - 1.3, 0.55)),
   ...[1.5, 6].flatMap(d => [3.5, 9.5].map((o): Lamp => { const [x, z] = ENTRY.at(o, d); return { x, y: street(x, z) + ENTRY.high - 0.35, z, power: NEAR }; })),
   ...row([-79, -21.7], [-50, -21.3], 7, street(-64, -21.5) + 4.3, NEAR),
   ...[overEast, overWest].flatMap(p => over(p, 5, ROOF - 1.3, NEAR)),
   ...row(...side(outer, 0.5), 7, ROOF + 0.5, 0.4),
   ...row(...side(island, 0.5), 7, UPPER + 4.2, 0.4),
-  ...row(...side(arch, 0.5), 7, WAY.deck + 4.8, 0.4),
+  // One lamp hangs under the wing beside each mast.
+  ...MASTS.map(({ v }): Lamp => { const [x, z] = wingAt(0.55, v); return { x, y: wingHigh(0.55) - 0.75, z, power: 0.4 }; }),
   ...DOORS,
   // The south lobby.
   ...[[-19.8, 3], [-19.8, 15], [-19.8, 27], [-19.8, 40], [-6.5, 3], [-6.5, 13], [-8, 22], [-8, 34], [-8, 45]].map(([e, n]): Lamp => { const [x, z] = grid(e, n); return { x, y: street(x, z) + 5.2, z, power: 0.45 }; }),

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T20:37:46Z
+updated_at: 2026-12-27T20:57:14Z
 parent: stimming-1j4f
 ---
 
@@ -25,7 +25,8 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [x] North-west corner: a low dark bank with a red band (3), and west of it a health centre of four storeys, brick with big windows (15). Tom, 2026-12-27: "Dark bank and clinic"
 - [x] North-east corner: brick with big windows and white bays, a glass canopy (5). Tom, 2026-12-27: "Brick house, white bays"
 - [x] South-east corner: a closed low bank, grey concrete with a deep dark roof edge, a blue fence, and a small open shop at its south end (16). Tom, 2026-12-27: "Closed grey bank"
-- [ ] The upper station: a curved roof on leaning white masts north of Broadway, white lattice frames and a lattice wall south of it
+- [x] The upper station north of Broadway: a silver wing on five white masts with struts, and an arch over the old hall with walls of glass and fins. Tom, 2026-12-27: "Station roofs"
+- [ ] The upper station over and south of Broadway: white lattice frames and lattice walls on the bridge and the new platform's hall
 
 ## Notes
 
@@ -40,3 +41,5 @@ The two houses on the north-west corner stand in transit/src/broadway/northwest.
 The brick house on the north-east corner stands in transit/src/broadway/northeast.ts and scene/brick.ts. It is 2 m higher than the city's outline says, so the station's arched roof cut into it: that roof is narrower now (scene/station.ts).
 
 The closed bank on the south-east corner stands in transit/src/broadway/southeast.ts and scene/closed.ts. Its windows never light up. People walk round its fence (routes.ts). The advertising board on its roof is left out. All four corners of the crossing are done.
+
+The two roofs north of Broadway stand in transit/src/broadway/roofs.ts and scene/roofs.ts. The map's outline `arch` is the wing over the forecourt. It stood wrongly as a round roof over both tracks before. The old hall's arch comes down over its stairs, so `lowEnd` keeps people out of the last 8 m of that floor.

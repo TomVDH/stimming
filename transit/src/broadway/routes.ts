@@ -9,6 +9,7 @@ import type { Point } from './map.ts';
 import { STREET } from './green.ts';
 import { BLOCKS, ISLANDS, MASTS, onLot, PLANTS } from './carpark.ts';
 import { BACK_WALL, BOXES, PIERS, ROOMS, SOUTH_STAIRS, WEST_WALL } from './south.ts';
+import { lowEnd, MAST, MASTS as STEMS } from './roofs.ts';
 import { CLOSED } from './southeast.ts';
 import { ENTRY, LOW, STORE } from './store.ts';
 import { HOLDERS } from './wires.ts';
@@ -129,6 +130,8 @@ export const FLOORS: Record<FloorId, Floor> = {
       fence(ENTRY.at(-0.5), ENTRY.at(ENTRY.piers[0][1])), fence(ENTRY.at(ENTRY.piers[1][0]), ENTRY.at(ENTRY.wide)),
       // The hall's glass front, but for its way in, and its end inside the big house.
       fence([HALL.x0, -24.5], [-46.8, -24.5]), fence([-39.2, -24.5], [HALL.x1, -24.5]),
+      // The masts of the roof over the forecourt.
+      ...STEMS.map(m => post(...m.at, MAST.foot, 0.3)),
       ...[0.06, 0.35, 0.65, 0.94].map(t => post(...mix(mix(canopy[0], canopy[1], 0.5), mix(canopy[3], canopy[2], 0.5), t), 0.13, 0.3))]),
     inside: (x, z) => {
       if (x > BLOCK.x1 - 0.5 || x < BLOCK.x0 + 0.5 || z < BLOCK.back) return false;
@@ -149,7 +152,8 @@ export const FLOORS: Record<FloorId, Floor> = {
     walls: [foot(DOWN), ...lowerPosts().map(x => post(x, LOWER.mid, 0.18, 0.35))],
   },
   east: upper([houseEast, overEast, outer], [...fences(houseEast, [0]), ...fences(overEast, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well, OUTER.well]),
-  west: upper([houseWest, overWest, island], [...fences(houseWest, [3]), ...fences(overWest, [0, 2]), fence(island[0], island[1]), fence(island[2], island[3]), fence(island[3], island[0]), WEST.well, ISLAND.well]),
+  // Nobody walks where the old hall's roof comes down.
+  west: (f => ({ ...f, inside: (x: number, z: number) => f.inside(x, z) && !lowEnd([x, z]) }))(upper([houseWest, overWest, island], [...fences(houseWest, [3]), ...fences(overWest, [0, 2]), fence(island[0], island[1]), fence(island[2], island[3]), fence(island[3], island[0]), WEST.well, ISLAND.well])),
 };
 /** Where the posts of the lower platform's roof stand along x. */
 export function lowerPosts(): number[] {

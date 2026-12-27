@@ -24,6 +24,7 @@ import * as centre from '../transit/src/broadway/centre.ts';
 import * as northeast from '../transit/src/broadway/northeast.ts';
 import * as northwest from '../transit/src/broadway/northwest.ts';
 import * as southeast from '../transit/src/broadway/southeast.ts';
+import * as roofs from '../transit/src/broadway/roofs.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -511,6 +512,29 @@ test('the closed bank has deep bays between concrete, and its fence stands clear
   for (let i = 0; i < 600; i++) {
     road.step(1 / 20); trains.step(1 / 20); crowd.step(1 / 20);
     for (const a of crowd.all) if (a.state === 'walk' && a.way[a.next].floor === 'market') assert.ok(!within([a.x, a.z], CLOSED), `${a.x}, ${a.z}`);
+  }
+});
+
+test('the wing stands on five masts, clear of the brick house, the trains and the gates, and the old hall has headroom where people walk', () => {
+  const { BEAMS, HALL_ROOF, hallAt, hallHigh, HEADROOM, lowEnd, MAST, MASTS: masts, WING, wingAt, wingHigh } = roofs, house = BUILDINGS[northeast.PART].line, top = northeast.HIGH.foot + northeast.HIGH.top;
+  assert.equal(masts.length, 5);
+  masts.forEach(({ at: [x, z], struts }, i) => {
+    if (i) { const [a, b] = masts[i - 1].at; assert.ok(Math.abs(Math.hypot(x - a, z - b) - 7.5) < 0.3, `mast ${i}`); }
+    assert.ok(nearest([...house, house[0]], [x, z]).d > MAST.foot + 2 && !within([x, z], house) && kerb([x, z]) > 3);
+    assert.ok(nearest(TRACKS.upperWest, [x, z]).d > WAY.half + MAST.foot + 2, `mast ${i} at the track`);
+    for (const { lanes } of ROWS) for (const l of lanes) for (const p of [l.a, l.mid, l.b]) assert.ok(Math.hypot(p[0] - x, p[1] - z) > MAST.foot + l.w / 2 + 0.2, `mast ${i} in a gate`);
+    for (const s of struts) assert.ok(BEAMS.includes(s.u) && s.v > 0 && s.v < 1);
+  });
+  for (let v = 0; v <= 1; v += 0.05) for (let u = 0; u <= 1; u += 0.05) {
+    const p = wingAt(u, v), under = wingHigh(u) - WING.thick - 0.34;
+    if (within(p, house)) assert.ok(under > top, `the wing cuts the brick house at ${p}`);
+    if (nearest(TRACKS.upperWest, p).d < CAR.wide / 2 + 0.3) assert.ok(under > WAY.rail + CAR.high + 1, `a train hits the wing at ${p}`);
+    // Its tip hangs over the kerb, high over the lamps and the wires.
+    if (kerb(p) < 1 || HOLDERS.some(([x, z]) => Math.hypot(x - p[0], z - p[1]) < 3)) assert.ok(under - street(...p) > 11.5, `${p}`);
+  }
+  for (let s = 0; s <= HALL_ROOF.end; s += 0.5) {
+    assert.ok(hallHigh(s) > UPPER && hallHigh(s) <= HALL_ROOF.top);
+    if (s < HEADROOM) assert.ok(hallHigh(s) - 0.3 > UPPER + 2.2 && !lowEnd(hallAt(0.5, s)), `${s}`); else if (s > HEADROOM) assert.ok(lowEnd(hallAt(0.5, s)));
   }
 });
 
