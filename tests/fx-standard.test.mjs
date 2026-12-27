@@ -211,7 +211,8 @@ test('a system file imports no effect', () => {
     for (const [, type, file] of from) assert.ok(type || ['fxrows', 'system'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types, system.js and fxrows.js may load`);
     for (const id of sys.drivers) assert.ok(sys.modules.includes(id), `${sys.id}: the driver ${id} stands in modules`);
     for (const s of sys.gives ?? []) assert.ok(SIGNALS[s], `${sys.id}: ${s} is no signal of shared/signals.ts`);
-    const known = new Set(cards.map(([, c]) => c.fx?.id));
+    // post3 has no card: Tom retired it, 2026-12-26 (stimming-ncdu). Its front stays.
+    const known = new Set([...cards.map(([, c]) => c.fx?.id), 'post3']);
     for (const id of sys.order ?? []) assert.ok(known.has(id), `${sys.id}: ${id} in order is no front of a card`);
   }
   // The core that every system loads.

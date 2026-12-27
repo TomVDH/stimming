@@ -63,7 +63,6 @@ import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
 import { POLLEN_FX } from '../shared/pollen-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
-import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
 import { BILLOWS_FX } from '../shared/billows-fx.js';
@@ -266,7 +265,7 @@ const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixe
 ]);
 
 
-// The scene pick of the cards that bench.js or postbench.js draws: Albedo and the card's own test scene.
+// The scene pick of the cards that bench.js draws: Albedo and the card's own test scene.
 // hour is where Albedo opens; own names the test scene, and first opens the card on it.
 /** Smoke opens at civil dusk: the plume stands out from the sky. */
 const SMOKE_HOUR = 18.4;
@@ -590,11 +589,6 @@ export const BENCH = {
     // Size 0 draws the noise with no texture between.
     looks: [['Not baked', { size: 0 }]],
     ...fromFront(VOLNOISE_FX, [['slice', 'Slice', 0, 1, 0.01, 0.5], ['tiles', 'Tiles', 1, 4, 1, 2]], { slice: 'How deep the cut lies in the cube.', tiles: 'How many times the cube repeats across the frame.' }) },
-  // Bloom, film grade and depth of field on a three.js 0.170 canvas: shaderbench/postbench.js draws it.
-  // The defaults are Observatory's chain; a lens blur of 0 turns the depth of field off.
-  post3: withScene({ name: 'Bloom, grade and depth of field', file: 'three-post.js',
-    family: 'post', sheet: true, off: { strength: 0, dirt: 0, vig: 0, grain: 0, aperture: 0 },
-    ...fromFront(THREEPOST_FX, []) }, { load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.posted) : import('./postbench.js')), hour: LENS_HOUR, own: 'Night yard', tip: 'Rows of lamps on wet ground.', alone: true }),
   // One effect, two backends: shaderbench/filmbench.js films one scene with either.
   // The panel shows only the knobs that the medium uses.
   film: { ...FILMED, name: 'Film', file: 'film.js',

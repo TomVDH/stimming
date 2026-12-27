@@ -7,8 +7,12 @@ import { SIGNALS } from '../shared/signals.js';
 
 const CARDS = Object.keys(BENCH).filter(id => wiringOf(id, BENCH));
 
+// A module of a system with no card. post3: Tom retired its card, 2026-12-26 (stimming-ncdu); 8 toys load the module.
+const NO_CARD = ['post3'];
+
 test('each module of a system has a card with wiring', () => {
   for (const s of SYSTEMS) for (const id of s.modules) {
+    if (NO_CARD.includes(id)) { assert.ok(!Object.values(BENCH).some(c => c.fx?.id === id), `${id} has a card again; take it out of NO_CARD`); continue; }
     const card = Object.keys(BENCH).find(c => BENCH[c].fx && (BENCH[c].fx.id === id || BENCH[c].fx.of?.includes(id)));
     assert.ok(card && CARDS.includes(card), `${s.id}: ${id}`);
   }

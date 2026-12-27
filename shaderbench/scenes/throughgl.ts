@@ -1,5 +1,5 @@
-// The effects that are raw GLSL only: the lab's own bench (bench.js) and Three post (postbench.js).
-// Both run on the scene's WebGL2 context and read its frame.
+// The effects that are raw GLSL only: the lab's own bench (bench.js).
+// It runs on the scene's WebGL2 context and reads its frame.
 import { Matrix4, Matrix3, Quaternion, Vector3 } from 'three/webgpu';
 import { makeConditions } from '../../shared/conditions.js';
 import { dayAt } from '../../shared/daytime.js';
@@ -79,24 +79,6 @@ export async function throughBench(kit: Kit, id: string, post: Post): Promise<Th
       read({});
     },
     dispose() { b.open = false; },
-  };
-}
-
-/** Three post: the three 0.170 chain of three-post.ts, on the scene's frame. */
-export async function throughPost({ renderer, camera, shoot, raw }: Kit): Promise<Through> {
-  const gl = raw!, chain = (await import('../postbench.js' as string)).onFrame(gl, camera);
-  shoot.reset();
-  let now: Record<string, any> = {}, left: Record<string, any> | null = null, split = 0;
-  return {
-    after: true, splits: ['values'],
-    set(v, other = null, at = 0) { now = v; left = other; split = at; },
-    show() {
-      const { width: w, height: h } = renderer.domElement;
-      clean(gl);
-      chain.draw(shoot.handles(), w, h, now, left, split);
-      shoot.reset();
-    },
-    dispose() { chain.dispose(); },
   };
 }
 

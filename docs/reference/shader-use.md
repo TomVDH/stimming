@@ -23,10 +23,9 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Operator camera](../../shaderbench/?m=operator) | film | – | – | 18 | 0 |
 | [Daytime](../../shaderbench/?m=daytime) | sky | 8 | 16 | 9 | 11 |
 | [Lens](../../shaderbench/?m=lens) | light | 4 | 7 | 9 | 5 |
+| [Clouds](../../shaderbench/?m=clouds) | sky | 6 | 7 | 6 | 13 |
 | [Water](../../shaderbench/?m=water) | water | – | – | 5 | 3 |
 | [Pane drops](../../shaderbench/?m=glass) | glass | – | – | 5 | 0 |
-| [Bloom, grade and depth of field](../../shaderbench/?m=post3) | post | – | – | 5 | 0 |
-| [Clouds](../../shaderbench/?m=clouds) | sky | 5 | 6 | 5 | 13 |
 | [Volume noise](../../shaderbench/?m=noise) | matter | – | – | 3 | 0 |
 | [Spacecraft camera](../../shaderbench/?m=probe) | film | – | – | 3 | 0 |
 | [Scene GI](../../shaderbench/?m=probegi) | light | – | – | 2 | 0 |
@@ -122,9 +121,9 @@ Main-shelf toys by the count of hand-written shader materials and compiles in th
 | Frietkot | 31 |
 | Parcel sorter | 25 |
 | Sonder | 21 |
-| Observatory | 19 |
 | Tablecloth yank | 18 |
 | Flare stack | 17 |
+| Observatory | 16 |
 | Fruit slice | 15 |
 | Fireworks | 12 |
 | Lit motorway | 12 |
@@ -200,7 +199,6 @@ Drivers: daytime, weather. Modules: daytime, weather, post3, colour, film, lens.
 | Grade | exposure | nothing |
 | Lens | key, keyColour, keyLevel, sunShare | nothing |
 | Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
-| Bloom, grade and depth of field | filming | nothing |
 | Film | nothing | nothing |
 | Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
 | Picture chain | filming, exposure, key, keyColour, keyLevel, sunShare | filming, exposure, key, keyColour, keyLevel, sunShare |

@@ -175,7 +175,7 @@ These are the naming risks found in this pass. The other names are sufficiently 
 | `probegi.ts` + `raygi.ts` | Bounced light worked out from the scene, by probes or by rays | Scene GI |
 | `screenlight-tsl.ts` | Bounced light, contact shade and reflections worked out from the frame | Screen-space GI and reflections |
 | `probecam.ts` | The looks of space probes' cameras | Spacecraft camera |
-| `three-post.ts` | Bloom, film grade and depth of field for three.js | Bloom, grade and depth of field |
+| `three-post.ts` | Bloom, film grade and depth of field for three.js | None: the card is retired (Tom, 2026-12-26). Picture chain is the card for new work |
 | `clouds.js` | Cloud light and shafts | Cloud light |
 | `clouddeck.ts` | Volumetric cumulus deck | Cloud deck |
 | `cloudnoise.js` | Cloud texture bake | Cloud noise |

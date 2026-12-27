@@ -677,27 +677,6 @@ Works with: Film.
 | Overlay | `check` | Off | Clipping | Off | Shows levels in place of the picture. |
 | Dither | `dither` | 0 LSB | 2 LSB | 1 LSB | Noise before rounding to 8 bits, so dark gradients show no bands. 1 is one step of 255. |
 
-### Bloom, grade and depth of field
-
-Card: [`shaderbench/?m=post3`](../../shaderbench/?m=post3). Files: `shared/three-post.js`.
-Scene: Albedo.
-Role: Bundle. Systems: Picture chain.
-Takes: `filming`.
-Works with: Flash guard.
-
-| Knob | Key | Low | High | Default | Tip |
-|---|---|---|---|---|---|
-| Strength | `strength` | 0 | 2 | 0.5 | How much bloom is added. |
-| Radius | `radius` | 0 | 1 | 0.5 | Weights the wide bloom levels against the tight ones. |
-| Threshold | `threshold` | 0 | 6 | 2 | Light above this level blooms. |
-| Lens dirt | `dirt` | 0 | 4 | 1.6 | Smudges and specks that light up where the bloom is bright. |
-| Vignette | `vig` | 0 | 1 | 0.6 | Darkens the corners. |
-| Grain | `grain` | 0 | 0.3 | 0.075 | Film grain that moves with each drawn frame. |
-| Focus | `focus` | 1 m | 40 m | 6.5 m | The distance that is sharp. |
-| Aperture | `aperture` | 0 | 0.04 | 0.006 | How fast things blur off focus; 0 turns the depth of field off. |
-| Blur kernel | `bokeh` | Gaussian | Disc | Gaussian | The shape of the blur. |
-| Exposure | `exposure` | 0.2× | 3× | 1.21× | Scales the light before the tone curve. |
-
 ## Sky and weather
 
 ### Daytime
