@@ -7,7 +7,7 @@ import { MOVES } from '../moves.ts';
 import { ROUTES } from './lanes.ts';
 import type { Give, Route } from './lanes.ts';
 import { BUSES } from './dims.ts';
-import { clear, look } from './sight.ts';
+import { clear, look } from '../sight.ts';
 import { heed, partsOf } from './zebras.ts';
 import type { Part, Walk } from './zebras.ts';
 

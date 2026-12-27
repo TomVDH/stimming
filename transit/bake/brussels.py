@@ -130,22 +130,25 @@ def area(p):
 
 
 def thin(poly, off=0.15):
-    """The outline without the points that lie on a straight side."""
-    if len(poly) > 1 and math.dist(poly[0][:2], poly[-1][:2]) < 0.05:
-        poly = poly[:-1]
-    more = True
-    while more and len(poly) > 3:
-        more, out = False, []
-        for i, p in enumerate(poly):
-            a, b = out[-1] if out else poly[-1], poly[(i + 1) % len(poly)]
-            if abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / max(math.dist(a[:2], b[:2]), 0.01) > off and math.dist(a[:2], p[:2]) > 0.2:
-                out.append(p)
-            else:
-                more = True
-        if len(out) < 3:
-            return []
-        poly = out
-    return poly
+    """The outline without the points that lie on a straight side. No point that goes lies more than off from the new outline."""
+    ring = [p for i, p in enumerate(poly) if math.dist(p[:2], poly[i - 1][:2]) > 0.05]
+    if len(ring) < 4:
+        return ring if len(ring) == 3 else []
+
+    def part(l):
+        a, b = l[0], l[-1]
+        long = math.dist(a[:2], b[:2])
+        far = [abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / long if long > 0.01 else math.dist(a[:2], p[:2]) for p in l[1:-1]]
+        if not far or max(far) <= off:
+            return [a]
+        k = far.index(max(far)) + 1
+        return part(l[:k + 1]) + part(l[k:])
+    # The two halves start at points that are corners for sure: the far ends of the outline.
+    i = min(range(len(ring)), key=lambda k: ring[k][:2])
+    ring = ring[i:] + ring[:i]
+    k = max(range(len(ring)), key=lambda k: math.dist(ring[0][:2], ring[k][:2]))
+    out = part(ring[:k + 1]) + part(ring[k:] + ring[:1])
+    return out if len(out) > 2 else []
 
 
 OSM = [e for e in load('osm/all.json')['elements'] if e.get('tags')]
@@ -226,6 +229,10 @@ def clear(line):
 
 platforms = [(r, clear(l)) for r, l in platforms]
 trams = [p for i, t, l in WAYS if t.get('railway') == 'tram' and not t.get('tunnel') for p in pieces(l)]
+# The streets that cars may use, each in the way that they drive.
+CARS = ('primary', 'secondary', 'residential', 'unclassified')
+near = lambda l: any(X0 - 66 < x < X1 + 66 and BACK - 50 < z < FRONT + 70 for x, z in l)
+roads = [(l, t.get('oneway') != 'yes') for i, t, l in WAYS if t.get('highway') in CARS and t.get('access') != 'no' and near(l)]
 switches = [at(*lambert(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and e['tags'].get('railway') == 'switch']
 switches = [p for p in switches if X0 < p[0] < X1 and -140 < p[1] < 40]
 
@@ -302,6 +309,8 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        f'export const SWITCHES: Point[] = {ln(switches)};',
        '/** The middle of each piece of tram track in the street. */',
        'export const TRAMS: Point[][] = [', *lines(trams), '];',
+       '/** The middle of each street that cars use, in the way that they drive. Where both is true they drive in both ways. */',
+       'export const ROADS: { both: boolean; line: Point[] }[] = [', *("  { both: %s, line: %s }," % (str(b).lower(), ln(l)) for l, b in roads), '];',
        '/** The four tracks under the covered street, from north to south, and the platforms of the two levels. */',
        "export const METRO: Record<'upperMetro' | 'upperTram' | 'lowerMetro' | 'lowerTram', Point[]> = {", *(f'  {k}: {ln(l)},' for k, l in metro.items()), '};',
        "export const STANDS: { level: 'upper' | 'lower'; line: Point[] }[] = [", *("  { level: '%s', line: %s }," % ('upper' if v == '-3' else 'lower', ln(l)) for v, l in stands), '];',
@@ -312,4 +321,4 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        f'export const TREES: Point[] = {ln(trees)};', '']
 with open('transit/src/brussels/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
-print(len(streets), 'surfaces,', len(tracks), 'tracks,', len(switches), 'switches,', len(trams), 'tram tracks,', len(buildings), 'roofs,', len(stands), 'stands,', len(trees), 'trees')
+print(len(streets), 'surfaces,', len(tracks), 'tracks,', len(switches), 'switches,', len(trams), 'tram tracks,', len(roads), 'roads,', len(buildings), 'roofs,', len(stands), 'stands,', len(trees), 'trees')

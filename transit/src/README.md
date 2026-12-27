@@ -11,6 +11,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `broadway/`, `broadway.ts` | The Vancouver place, with its own [README](broadway/README.md) |
 | `brussels/`, `brussels.ts` | The Brussels place, with its own [README](brussels/README.md) |
 | `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
+| `ways.ts`, `sight.ts` | Ways for road vehicles, metre by metre, and what a driver sees there, for a place from a map (pure). Mechelen and Brussels use them |
 | `hub.ts` | Classic: boot, through `shared/diorama/boot.ts`. All modules below are its own |
 | `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |

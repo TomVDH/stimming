@@ -1,5 +1,5 @@
 // What a driver sees: who is ahead on the way, and who comes where it wants to join. Buses and cars share it. Pure: no three.js here.
-import type { Ahead, Driver } from '../../../shared/trafficsim.js';
+import type { Ahead, Driver } from '../../shared/trafficsim.js';
 
 /** A line where one waits before it joins others. s is the front's place, and clear the length of way that it needs free. */
 export interface Stop { key: string; s: number; clear: number }

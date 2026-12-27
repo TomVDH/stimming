@@ -4,7 +4,8 @@ import { block, chance, comeIn, follow, lampAt } from '../../../shared/trafficsi
 import type { Ahead, Driver, Lamp } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
 import { MOVES } from '../moves.ts';
-import { clear, look } from './sight.ts';
+import { clear, look } from '../sight.ts';
+import { paceAt } from '../ways.ts';
 import { heed, partsOf } from './zebras.ts';
 import type { Part, Walk } from './zebras.ts';
 import { LANES } from './streets.ts';
@@ -36,12 +37,6 @@ export function makeCars(seed = 11, walks: Walk[] = []) {
     all.push({ kind, place, paint: next(), route, path: '', s: 0, v: 0, a: 0, keen: 0.88 + 0.2 * next(), think: 0, long: LONG[kind], out: place !== 'park', passed: 0, runs: false, wait: place === 'tunnel' ? 0.7 * i : 1.6 * i, parts: PARTS.get(route)! });
   }
   const groups = { tunnel: all.filter(a => a.place === 'tunnel'), square: all.filter(a => a.place === 'square'), park: all.filter(a => a.place === 'park') };
-  const top = (a: Car) => {
-    const { bend, top } = a.route, k = MOVES[a.kind], s = Math.max(0, Math.floor(a.s));
-    let v = top * a.keen;
-    for (let d = -2; d < 26; d += 2) { const b = bend[s + d]; if (b > 0.004) v = Math.min(v, Math.sqrt(k.side * a.keen / b + 1.5 * k.b * Math.max(0, d))); }
-    return v;
-  };
   /** Sends a car in on a lane at random, when the start of the lane is free. */
   function enter(a: Car): boolean {
     let n = next() * 100;
@@ -75,7 +70,7 @@ export function makeCars(seed = 11, walks: Walk[] = []) {
       const d = give.s - a.s;
       if (d < LOOK && clear(a, give, own, 1.6, b => Math.max(9, b.v * COMES), b => b.route === route, 2.6)) a.passed++; else block(ahead, Math.max(0.05, d + 0.6));
     }
-    follow(a, ahead, k, top(a), dt, next);
+    follow(a, ahead, k, paceAt(route, a.s, route.top, k, a.keen), dt, next);
     if (route.round) { if (a.s > route.long) a.s -= route.long; } else if (a.s - a.long > route.long) { a.out = true; a.wait = (a.place === 'tunnel' ? 2 : 5) * (0.4 + 1.6 * next()); }
   }
   groups.park.forEach((a, i) => { a.path = a.route.id; a.s = 40 + 130 * i; a.v = 3; });

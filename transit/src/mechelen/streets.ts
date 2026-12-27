@@ -1,36 +1,24 @@
 // The ways of the cars: two lanes each way in the road tunnel, the streets on the city square, and one round on each floor of the car park.
 // Cars keep right. The streets are those of today, so the finished square may have fewer. Pure: no three.js here.
-import type { Pose } from '../../../shared/trafficsim.js';
-import { beside, path } from '../lines.ts';
+import { beside } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { PARK, roadY, smooth, STREET } from './dims.ts';
 import { TANGENT } from './map.ts';
-import type { Stop } from './sight.ts';
+import type { Stop } from '../sight.ts';
+import { spotsOn } from '../ways.ts';
+import type { Spots } from '../ways.ts';
 
 export type Group = 'west' | 'north' | 'east';
 /** One way: its points, its top speed and how the road bends it, its height at x, where it waits for the lights, and where it gives way.
  * share is how many of a hundred cars of its place take it. round: it ends where it starts. */
-export interface Lane { id: string; place: 'tunnel' | 'square' | 'park' | 'cycle'; share: number; spots: Float32Array; long: number; top: number; bend: Float32Array; y: (x: number) => number; light?: { group: Group; at: number }; gives: Stop[]; round: boolean }
+export interface Lane extends Spots { id: string; place: 'tunnel' | 'square' | 'park' | 'cycle'; share: number; top: number; y: (x: number) => number; light?: { group: Group; at: number }; gives: Stop[]; round: boolean }
 /** Metres from the middle of a road to the middle of its lane. */
 const HALF = 1.75;
 const flat = () => STREET.road;
 type Make = Partial<Pick<Lane, 'y' | 'gives' | 'light' | 'round'>>;
 /** Makes a lane from the line of its middle. */
 export function lane(id: string, place: Lane['place'], share: number, top: number, line: readonly Point[], more: Make = {}): Lane {
-  const way = path(line), n = Math.floor(way.long) + 1, spots = new Float32Array(2 * n), bend = new Float32Array(n);
-  for (let s = 0; s < n; s++) { const p = way.at(s); spots[2 * s] = p.x; spots[2 * s + 1] = p.z; }
-  // How much the way turns in 6 m, as one over the radius.
-  for (let s = 0; s < n; s++) {
-    const a = 2 * Math.max(0, s - 3), b = 2 * s, c = 2 * Math.min(n - 1, s + 3), u = Math.atan2(spots[b + 1] - spots[a + 1], spots[b] - spots[a]), v = Math.atan2(spots[c + 1] - spots[b + 1], spots[c] - spots[b]);
-    bend[s] = s < 3 || s > n - 4 ? 0 : Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))) / 3;
-  }
-  return { id, place, share, spots, long: n - 1, top, bend, y: flat, gives: [], round: false, ...more };
-}
-/** Reads the point and the heading at s metres. It runs straight on past both ends, or round. */
-export function poseAt({ spots, long, round }: Pick<Lane, 'spots' | 'long' | 'round'>, s: number, out: Pose): Pose {
-  if (round) s = (s % long + long) % long;
-  const i = Math.min(long - 1, Math.max(0, Math.floor(s))), k = 2 * i, dx = spots[k + 2] - spots[k], dz = spots[k + 3] - spots[k + 1], t = s - i, d = Math.hypot(dx, dz) || 1;
-  return Object.assign(out, { x: spots[k] + dx * t, z: spots[k + 1] + dz * t, dx: dx / d, dz: dz / d });
+  return { id, place, share, ...spotsOn(line), top, y: flat, gives: [], round: false, ...more };
 }
 /** The length on a line that lies nearest to a point. */
 function at({ spots, long }: Lane, [x, z]: Point): number {

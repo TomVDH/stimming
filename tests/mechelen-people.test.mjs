@@ -11,7 +11,7 @@ import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { ROUTES } from '../transit/src/mechelen/lanes.ts';
 import { makeCars } from '../transit/src/mechelen/cars.ts';
 import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
-import { poseAt } from '../transit/src/mechelen/streets.ts';
+import { poseAt } from '../transit/src/ways.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
 // The floors leave room to their edges, so this much past the line is still on the floor.

@@ -4,7 +4,7 @@ import { block, chance, follow } from '../../../shared/trafficsim.js';
 import type { Ahead, Driver, Moves } from '../../../shared/trafficsim.js';
 import { RIDES } from './paths.ts';
 import type { Ride } from './paths.ts';
-import { clear, look } from './sight.ts';
+import { clear, look } from '../sight.ts';
 
 export const COUNT = 18;
 const MOVES: Moves = { a: 1, b: 1.8, side: 1.6, top: 5 }, WALK = 1.15, EYES = { sight: 16, near: 0.7, step: 0.6 }, LONG = 1.8;

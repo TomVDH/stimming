@@ -9,6 +9,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `dims.ts` | Every level, the metro station's room, the stairs, the sizes of the plain boxes (pure, tested) |
 | `tracks.ts` | The train tracks as ways through the switches (pure, tested) |
 | `trains.ts` | The timetable of the 19 tracks, the metro and the trams below, and who may use the switches (pure, tested) |
+| `streets.ts` | The ways of the cars over the map's streets, and where they give way (pure, tested) |
+| `cars.ts` | The cars' drivers, and the cars in the bays (pure, tested) |
 | `people.ts` | Who stands in the place (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
@@ -16,10 +18,11 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/viaduct.ts` | The deck, the covered street, tracks, platforms, roofs, and the trams and buses as plain boxes |
 | `scene/metro.ts` | The ticket hall and the two levels under it |
 | `scene/trains.ts` | The trains, the metro and the trams below, where the timetable has them |
+| `scene/cars.ts` | The shared cars where the traffic has them, and the parked ones |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `time.ts` | The hour and the frame loop |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
 
-`../lines.ts` and `../shapes.ts` hold the lines and the shapes at an angle. They know no place, so another one can use them.
+`../lines.ts`, `../shapes.ts`, `../ways.ts` and `../sight.ts` hold lines, shapes at an angle, ways for road vehicles and what a driver sees. They know no place, so another one can use them.
 `python3 -I transit/bake/brussels.py` needs the raw files in `eastvan/bake/raw/midi/`, which are not in git.
 Test: `tests/brussels.test.mjs`.

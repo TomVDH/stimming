@@ -125,7 +125,7 @@ How many buses run, where they go and how long they stand are guesses.
 - **Car park:** one car on each floor drives round at walking pace.
 
 The crossroads by the pillar has traffic lights with three groups, one green at a time. Cars from the station street give way at two places.
-A car follows the one ahead, stops at red, and never joins where another car is near (`sight.ts`, which the buses and the cyclists share).
+A car follows the one ahead, stops at red, and never joins where another car is near (`transit/src/sight.ts`, which the buses and the cyclists share).
 How many cars drive, the kinds, the paints, the seconds of the lights and the way round the car park are guesses.
 
 ## Cyclists

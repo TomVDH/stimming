@@ -2,10 +2,11 @@
 import { Color, InstancedMesh, Matrix4, MeshBasicMaterial, SphereGeometry } from 'three';
 import type { Pose } from '../../../../shared/trafficsim.js';
 import { carsOf } from '../../scene/cars.ts';
+import { poseAt } from '../../ways.ts';
 import { KINDS, makeCars } from '../cars.ts';
 import type { Car } from '../cars.ts';
 import { BLOCK, PARK } from '../dims.ts';
-import { LIGHTS, poseAt } from '../streets.ts';
+import { LIGHTS } from '../streets.ts';
 import { walks } from './crossings.ts';
 import { column, post } from './grey.ts';
 import { V } from './light.ts';

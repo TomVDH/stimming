@@ -3,10 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCK, BOXES, canopies, CANOPY, DECK, DEEP, HALL, HALLS, holeOver, leftOf, lineAt, lowOf, railOf, ROOM, STAIRS, STREET } from '../transit/src/brussels/dims.ts';
 import { BUILDINGS, METRO, PLATFORMS, STANDS, STREETS, SWITCHES, TRACKS, TRAMS, VIADUCT } from '../transit/src/brussels/map.ts';
+import { makeCars, LIMIT, PARKED } from '../transit/src/brussels/cars.ts';
 import { standers, standY } from '../transit/src/brussels/people.ts';
+import { GIVES, ROUTES } from '../transit/src/brussels/streets.ts';
 import { WAYS } from '../transit/src/brussels/tracks.ts';
 import { FOUL, LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/brussels/trains.ts';
 import { fine, nearest, path, spans, within } from '../transit/src/lines.ts';
+import { poseAt } from '../transit/src/ways.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
 const through = WAYS.filter(w => w.length > 4);
@@ -177,4 +180,53 @@ test('the metro fills its platform, and the trams fit in it, with one direction 
     const kind = t.runs[0], front = t.way.at(stopOf({ track: t, kind })).z, rear = t.way.at(stopOf({ track: t, kind }) - STOCK[kind].long).z;
     assert.ok(Math.min(front, rear) > -38 && Math.max(front, rear) < 57, `${kind} from ${rear} to ${front}`);
   }
+});
+
+// Two rows of points along the sides of a car, from its front to its rear.
+const sides = (route, s, long, half = 0.85) => { const p = {}, out = []; for (let d = 0.3; d < long; d += 1) { poseAt(route, s - d, p); for (const v of [-half, half]) out.push([p.x - v * p.dz, p.z + v * p.dx]); } return out; };
+const roads = STREETS.filter(s => s.kind === 'road' || s.kind === 'tram'), onRoad = p => roads.some(r => within(p, r.line) && !(r.holes ?? []).some(h => within(p, h)));
+
+test('each way of the cars stays on the road, keeps to the right and takes no sharp bend', () => {
+  assert.equal(ROUTES.length, 18);
+  for (const r of ROUTES) {
+    for (let s = 1; s < r.long; s++) for (const p of sides(r, s, 0.5)) if (onBlock(p)) assert.ok(onRoad(p), `${r.id} leaves the road at ${p}`);
+    assert.ok(1 / Math.max(...r.bend) > 3, `${r.id}: ${1 / Math.max(...r.bend)} m`);
+  }
+  // On avenue Fonsny those to the north-east drive on the front side.
+  const z = id => { const r = ROUTES.find(q => q.id === id), p = {}; for (let s = 0; s < r.long; s++) if (Math.abs(poseAt(r, s, p).x - 90) < 1) return p.z; };
+  assert.ok(z('west to east') > z('east to west') + 6);
+  for (const g of GIVES) assert.ok(ROUTES.some(r => r.gives.some(q => q.key === g.key)), `nobody gives way at ${g.key}`);
+});
+
+test('the cars pass clear of the bridge and the columns under it', () => {
+  // Each row of columns stands on a strip between two roads.
+  for (let z = -33; z < 24; z += 7) for (const x of [151.5, 161.7 - 0.017 * z]) for (const r of ROUTES) for (let s = 0; s <= r.long; s++) assert.ok(Math.hypot(r.spots[2 * s] - x, r.spots[2 * s + 1] - z) > 0.5 + 0.95, `${r.id} at ${x}, ${z}`);
+});
+
+test('the parked cars stand in their bays, clear of each other and of those who drive', () => {
+  assert.ok(PARKED.length > 6);
+  PARKED.forEach((a, i) => {
+    for (const x of [-1.9, 0, 1.9]) assert.ok(onRoad([a.x + x, a.z]), `${a.x}`);
+    for (const b of PARKED.slice(0, i)) assert.ok(Math.abs(a.x - b.x) > 5);
+    for (const r of ROUTES) for (let s = 0; s <= r.long; s++) assert.ok(Math.abs(r.spots[2 * s] - a.x) > 2.4 || Math.abs(r.spots[2 * s + 1] - a.z) > 1.95, `${r.id} at ${a.x}`);
+  });
+});
+
+for (const seed of [7, 19]) test(`the cars keep to 30 km/h, never touch and never get stuck (seed ${seed})`, () => {
+  const cars = makeCars(seed), dt = 1 / 30, waits = cars.all.map(() => 0), runs = {};
+  for (let i = 0; i < 30 * 900; i++) {
+    const was = cars.all.map(a => [a.s, a.out]);
+    cars.step(dt);
+    cars.all.forEach((a, k) => {
+      if (a.out && !was[k][1]) runs[a.path] = (runs[a.path] ?? 0) + 1;
+      if (a.out || was[k][1]) { waits[k] = 0; return; }
+      assert.ok(a.s >= was[k][0] && a.s - was[k][0] < LIMIT * 1.1 * dt, `${a.path} jumps`);
+      waits[k] = a.v < 0.05 ? waits[k] + dt : 0;
+      assert.ok(waits[k] < 150, `a car stands for ${waits[k]} s on ${a.path}`);
+    });
+    if (i % 10) continue;
+    const on = cars.all.filter(a => !a.out).map(a => sides(a.route, a.s, a.long));
+    on.forEach((m, k) => { for (let j = 0; j < k; j++) if (Math.hypot(m[0][0] - on[j][0][0], m[0][1] - on[j][0][1]) < 14) for (const [x, z] of m) for (const [u, v] of on[j]) assert.ok(Math.hypot(x - u, z - v) > 0.3, `two cars touch at ${x}, ${z}`); });
+  }
+  for (const r of ROUTES) assert.ok(runs[r.id] > 0, `nobody drives ${r.id}`);
 });

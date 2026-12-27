@@ -14,13 +14,15 @@ export function viaduct() {
   for (const line of [VIADUCT.deck, VIADUCT.bridge, VIADUCT.past]) {
     body('pale', line, ceiling, top, strips(line, ceiling, top, 2));
     body('bed', line, top, top + 0.04);
-    // The wall stands along the sides, and not where the deck goes on.
+    // The wall stands along the sides, and not where the deck goes on or a track runs.
     line.forEach((b, i) => {
       const a = line[(i || line.length) - 1], along = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), ends = Math.abs(a[0] - b[0]) < 0.1 && (a[0] < x0 || a[0] > x1);
-      if (along && !ends) band('pale', [a, b], -0.15, 0.15, top - 0.1, wall, false);
+      const free = () => fine([a, b], 1).every(p => TRACKS.every(t => nearest(t, p).d > 2));
+      if (along && !ends && free()) band('pale', [a, b], -0.15, 0.15, top - 0.1, wall, false);
     });
   }
-  for (const line of [VIADUCT.east, VIADUCT.pastFoot]) body('wall', line, 0, ceiling, strips(line, 0, ceiling, 4));
+  // The strips for the distance field are thin, or the wall by the trams lies inside one and turns black.
+  for (const line of [VIADUCT.east, VIADUCT.pastFoot]) body('wall', line, 0, ceiling, strips(line, 0, ceiling, 1));
   // Under the station the hall is open: columns, a floor, and a wall on the north side.
   body('floor', VIADUCT.west, 0, STREET.walk, []);
   const line = VIADUCT.west, north = line.slice(-2);
@@ -28,8 +30,8 @@ export function viaduct() {
   for (let x = x0 + 6; x < -38; x += 8) for (let z = -112; z < 22; z += 8) post('pale', x, z, 0, 0.8, 0.8, STREET.walk, ceiling);
   // The covered street: round columns behind the tram platforms, and a row along the hall.
   for (let z = -84; z < 22; z += 8) { column('pale', -17.6, z, 0.55, STREET.walk, ceiling); column('pale', -3.4, z, 0.55, STREET.walk, ceiling); post('pale', -35.8, z, 0, 0.8, 0.8, STREET.walk, ceiling); }
-  // The bridge over the second street stands on two rows.
-  for (const x of [151.5, 164]) for (let z = -33; z < 24; z += 7) column('pale', x, z, 0.5, 0, ceiling);
+  // The bridge over the second street stands on two rows: beside the trams, and on the strip between the two roads for cars.
+  for (let z = -33; z < 24; z += 7) { column('pale', 151.5, z, 0.5, 0, ceiling); column('pale', 161.7 - 0.017 * z, z, 0.5, 0, ceiling); }
 }
 /** Two rails on a line. */
 function rails(line: readonly Point[], high: number, deep = 0.17) {
@@ -70,5 +72,5 @@ export function boxes() {
   street(longest.find(l => l.every(p => p[0] > 10) && l.some(p => p[1] > 40))!, 40);
   street([[-9.1, -40], [-9.1, 20]], 6);
   street([[-13.1, -40], [-13.1, 20]], 20);
-  for (const [a, b] of [[[96, 58.5], [84, 58.3]], [[-29, -20], [-28.6, -8]], [[66, -90], [54, -94]], [[118, 72], [130, 72]]] as [Point, Point][]) cars('white', [a, b], 0, 1, bus, STREET.road);
+  for (const [a, b] of [[[96, 58.5], [84, 58.3]], [[-29, -20], [-28.6, -8]]] as [Point, Point][]) cars('white', [a, b], 0, 1, bus, STREET.road);
 }

@@ -14,7 +14,6 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `cars.ts` | The cars' drivers and the clock of the traffic lights (pure, tested) |
 | `paths.ts` | The cycle paths, the ramp and the ways of the cyclists (pure, tested) |
 | `cyclists.ts` | The cyclists: where they ride, wait and walk (pure, tested) |
-| `sight.ts` | What a driver sees, for buses, cars and cyclists (pure) |
 | `columns.ts` | The columns in the hall and below it (pure) |
 | `zebras.ts` | The 22 crossings, and who may go: the people or the vehicles (pure, tested) |
 | `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
