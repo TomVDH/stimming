@@ -79,13 +79,22 @@ test('a bus leans on its springs, and its wheels stay on the road', () => {
 });
 
 test('a pantograph touches its wire, and a toy can pass its own height', () => {
-  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['doubleMid', TRAINS.double.wire]]) {
+  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['redPower', TRAINS.hstRed.wire], ['doubleMid', TRAINS.double.wire]]) {
     for (const own of [undefined, wire + 0.3]) {
       const { V, meshes } = world();
       V.body(body, 1, { wire: own });
       near(box(meshes).max.y, own ?? wire, 0.011, body);
     }
   }
+});
+
+test('the red HST is 200.19 m long, and its trailers share their bogies', () => {
+  const { cars } = TRAINS.hstRed, { long, bodies } = VEHICLES.hstRed;
+  near(long, 200.19, 0.001, 'the train');
+  // Each body's two bogies, from the train's front. A body that faces the rear has them the other way round.
+  const bogies = i => cars[i].bogies.map(x => bodies[i].at + (cars[i].back ? x : -x)).sort((a, b) => a - b);
+  for (let i = 1; i < 8; i++) near(bogies(i)[1], bogies(i + 1)[0], 0.001, `the joint behind body ${i}`);
+  for (const [i, j] of [[0, 1], [8, 9]]) assert.ok(bogies(j)[0] - bogies(i)[1] > 3, 'a power car has its own bogies');
 });
 
 test('the trolley poles touch their wire behind their foot', () => {

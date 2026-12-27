@@ -30,7 +30,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
-| `intercity.ts`, `highspeed.ts`, `doubledeck.ts`, `shunter.ts`, `metro.ts`, `carriage.ts` | The IC, the HST, the two-floor IR, the shunter, the driverless metro, and the parts that carriages share | new |
+| `intercity.ts`, `highspeed.ts`, `redhst.ts`, `doubledeck.ts`, `shunter.ts`, `metro.ts`, `carriage.ts` | The IC, the HST, the red HST with shared bogies, the two-floor IR, the shunter, the driverless metro, and the parts that carriages share | new |
 | `coach.ts` | The North American buses: a trolleybus, a bendy trolleybus and a fast bendy bus, and the pair of poles | new |
 | `freight.ts` | The North American freight train: a diesel locomotive, a well car, a hopper, a tank car and a container | new |
 | `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |
