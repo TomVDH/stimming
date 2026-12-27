@@ -6,6 +6,7 @@ import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { AIR_KM, makeSkyBake } from '../shared/atmosphere-tsl.js';
 import { makeSkyTSL } from '../shared/sky-tsl.js';
+import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
@@ -191,19 +192,24 @@ function hangLamps(places) {
 
 /** Builds the scene. light() sets the sun; look() aims the camera. */
 export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
-  const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, smoothstep, uniform, vec3, vec4 } = TSL;
+  const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, screenUV, smoothstep, uniform, vec3, vec4 } = TSL;
   // Without its model file the sedan keeps a simpler body.
   const [data] = await Promise.all([readScene(url), loadCompact().catch(() => {})]), { head } = data;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
-  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0) };
+  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0), cloud: uniform(0), disc: uniform(1) };
 
   // The shared physical sky, and the sky's own colour for far air.
   const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
   // At night the shared night sky and the town's own glow join it. Its full moon stays under the ground.
   const S = makeSkyTSL(TSL), above = d => sky.at(d).add(S.night(d, vec3(0, -1, 0)).mul(u.night)).add(sky.A.city(d, vec3(1, 0.62, 0.36), u.town));
-  const horizon = d => above(normalize(vec3(d.x, 0.012, d.z)));
+  // The shared cloud deck. cloud is 0 under a clear sky, so the deck then costs no march and changes nothing.
+  const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt: d => above(normalize(vec3(d.x, max(d.y, 0.003), d.z))), steps: 30 });
+  const under = (c, d) => mix(c, deck.mirror(c, d), u.cloud), cloudy = d => under(above(d), d);
+  // Far haze takes the mean of the clouds round it, so no single cloud paints a column.
+  const veiled = c => [[-0.4, 0.86], [-0.95, 0.1], [-0.8, -0.55], [-0.2, -0.95], [0.6, -0.7]].reduce((s, [x, z]) => s.add(deck.mirror(c, normalize(vec3(x, 0.3, z)))), vec3(0)).div(5);
+  const hazy = d => mix(above(d), veiled(above(d)), u.cloud.mul(0.6)), horizon = d => hazy(normalize(vec3(d.x, 0.012, d.z)));
   // A colour node, not a fragment node: Screen light's pass writes velocity too.
   const dome = new THREE.MeshBasicNodeMaterial();
   dome.side = THREE.BackSide;
@@ -214,7 +220,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     // The moon is drawn twice its size, so its thin edge shows.
     const near = max(dot(d, u.moon), 0), moon = vec3(1, 0.95, 0.86).mul(sky.A.moon(d, u.moon, u.sun, 0.0093).mul(5).add(near.pow(2200).mul(0.03)));
     const veil = smoothstep(-0.01, 0.12, u.moon.y).mul(u.night);
-    return vec4(c.add(sky.A.disc(d, u.sun, 0.00465).mul(u.sunC).mul(40)).add(S.starField(d, float(0)).mul(u.stars)).add(moon.mul(veil)), 1);
+    const bare = c.add(sky.A.disc(d, u.sun, 0.00465).mul(u.sunC).mul(u.disc).mul(40)).add(S.starField(d, float(0)).mul(u.stars)).add(moon.mul(veil)).toVar();
+    return vec4(mix(bare, deck.over(bare, screenUV), u.cloud), 1);
   })();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(60000, 32, 16), dome);
   ball.renderOrder = -1;
@@ -229,7 +236,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   roomMat.side = THREE.BackSide;
   roomMat.fragmentNode = Fn(() => {
     const d = normalize(positionWorld).toVar();
-    const up = above(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
+    const up = cloudy(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
     const down = horizon(d).mul(0.10).add(u.keyC.mul(max(u.key.y, 0)).mul(0.03));
     // Bright low haze greys the shade: clear sky alone turns it cobalt.
     const c = mix(down, up, smoothstep(-0.05, 0.02, d.y)).toVar();
@@ -246,6 +253,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   sun.shadow.normalBias = 0.03;
   const csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 420, mode: 'practical', lightMargin: 260 });
   sun.shadow.shadowNode = csm;
+  // The clouds' own shadow lies on the land.
+  sun.colorNode = u.keyC.mul(mix(1, deck.shade(positionWorld), u.cloud));
   scene.add(sun, sun.target);
 
   const lamps = hangLamps(head.places);
@@ -282,7 +291,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   // One target for every hour, so no material builds again.
   let env = null, seen = '';
   return {
-    scene, cam, head, sun, csm, u, sky, paints, lamps,
+    scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps,
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
      * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
     light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
@@ -300,6 +309,10 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
       sun.color.setRGB(k[0] / top, k[1] / top, k[2] / top);
       sun.intensity = top;
       sun.position.set(...key).multiplyScalar(400);
+      this.fill();
+    },
+    /** Draws the fill light again, for clouds that moved. */
+    fill() {
       env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });
       scene.environment = env.texture;
     },

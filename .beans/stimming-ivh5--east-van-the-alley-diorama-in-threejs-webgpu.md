@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-27T08:13:36Z
+updated_at: 2026-12-27T08:48:03Z
 parent: stimming-fyt4
 ---
 
@@ -20,7 +20,8 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [ ] The inlet opens behind them; the mountains swing left (Tom decides)
 - [x] Light and the Hour control ("Start the Hour control", 2026-12-27): dawn, noon, golden, dusk, night and a slider, with Vancouver's real sun and moon
 - [x] Night in the lane ("Do the lamps", 2026-12-27): two street lamps, two garage lamps, evening windows; they come on at dusk
-- [ ] The plan's steps 6 to 10
+- [x] Step 6, weather ("Do step 6, then stop", 2026-12-27): cloud deck, fog over the inlet, rain, the Weather control
+- [ ] The plan's steps 7 to 10; of step 7 the lamps and the windows are done
 
 ## From the Blender trial (measured 2026-12-25)
 

@@ -45,7 +45,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 <canvas id="c" aria-label="An East Van back alley in spring, with downtown Vancouver and the mountains behind"></canvas>
 <div id="credit"><a href="https://www.openstreetmap.org/copyright">Buildings © OpenStreetMap contributors (ODbL)</a><br>Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved<br>Contains information licensed under the <a href="https://opendata.vancouver.ca/pages/licence/">Open Government Licence – Vancouver</a></div>
 <div id="dev" class="sg-ui" hidden></div>
-<div id="hour" class="sg-ui" data-v5 hidden><div class="sg-bar" role="group" aria-label="Hour"><div class="sg-grp"><div class="sg-seg"><button type="button" class="sg-btn" value="dawn"><span>Dawn</span></button><button type="button" class="sg-btn" value="noon"><span>Noon</span></button><button type="button" class="sg-btn" value="golden"><span>Golden</span></button><button type="button" class="sg-btn" value="dusk"><span>Dusk</span></button><button type="button" class="sg-btn" value="night"><span>Night</span></button></div></div><div class="sg-grp"><label class="sg-slider"><span>Hour <output></output></span><input type="range" min="0" max="23.99" step="0.01" aria-label="Hour of the day"></label></div></div></div>
+<div id="hour" class="sg-ui" data-v5 hidden><div class="sg-bar" role="group" aria-label="Hour and weather"><div class="sg-grp"><div class="sg-seg"><button type="button" class="sg-btn" value="dawn"><span>Dawn</span></button><button type="button" class="sg-btn" value="noon"><span>Noon</span></button><button type="button" class="sg-btn" value="golden"><span>Golden</span></button><button type="button" class="sg-btn" value="dusk"><span>Dusk</span></button><button type="button" class="sg-btn" value="night"><span>Night</span></button></div></div><div class="sg-grp"><label class="sg-slider"><span>Hour <output></output></span><input type="range" min="0" max="23.99" step="0.01" aria-label="Hour of the day"></label></div><div class="sg-grp"><div class="sg-seg" id="sky" role="group" aria-label="Weather"><button type="button" class="sg-btn" value="clear"><span>Clear</span></button><button type="button" class="sg-btn" value="clouds"><span>Clouds</span></button><button type="button" class="sg-btn" value="fog"><span>Fog</span></button><button type="button" class="sg-btn" value="rain"><span>Rain</span></button></div></div></div></div>
 <p id="fail" hidden></p>
 <script type="module">
 // The alley on WebGPU. It draws on input only; ?dev shows the rows, ?bench runs free.
@@ -59,9 +59,14 @@ import { makeGrade } from '../shared/grade-tsl.js';
 import { GI_FX } from '../shared/screenlight-fx.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { SURFACES_FX } from '../shared/surfaces-fx.js';
+import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
+import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
+import { WEATHER_FX } from '../shared/weather-fx.js';
+import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, clockText, dayOver, lookAt } from './hour.js';
+import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
 
 const query = new URLSearchParams(location.search), fail = document.getElementById('fail');
 try {
@@ -78,12 +83,16 @@ try {
   const nodes = Object.fromEntries(await Promise.all(Object.entries(NODES).map(async ([k, n]) => [k, (await import(`${D}${n}.js`))[k]])));
   const screen = makeScreenLight(TSL, GPU, renderer, alley.scene, alley.cam, nodes), { pipe } = screen;
   const shade = fxValues(GI_FX, 'eastvan');
+  // The fog lies on the finished light, and the rain falls in front of it.
+  const farCam = alley.cam.clone(), inlet = makeInletFog(GPU, TSL, renderer, alley.scene, farCam, alley.hazy, alley.u);
+  const rain = makeRain(GPU, TSL, alley.head.places['lamp street 0']);
   let joined = null;
   const reshade = () => {
     screen.set({ gi: 'gtao', ssr: 'off' }, shade);
-    // A new graph loses the grade, so the grade joins it again.
+    // A new graph loses the air and the grade, so they join it again.
     if (pipe.outputNode === joined) return;
-    joined = pipe.outputNode = grade.node(TSL.convertToTexture(pipe.outputNode));
+    const seen = inlet.over(TSL.convertToTexture(pipe.outputNode));
+    joined = pipe.outputNode = grade.node(TSL.convertToTexture(TSL.vec4(seen.rgb.add(TSL.pass(rain.scene, alley.cam).rgb), 1)));
     pipe.outputColorTransform = false;
     pipe.needsUpdate = true;
   };
@@ -92,42 +101,84 @@ try {
   const light = { haze: num('haze', 0.006), hazeKm: 0.9, air: num('air', 0.045), fill: num('fill', 2.2), exposure: num('ev', -0.9), contrast: num('con', 1.16), sat: num('sat', 1.1), temp: num('temp', -52), tint: num('tint', 8) }, drag = { turn: 0, tilt: 0 };
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;
-  let queued = 0, frames = 0, left = 0, then = performance.now();
+  let queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = false, due = true;
   // The shared clock eases the hour. The place gives its own sun and moon, and the system hands them on.
   const time = { ...DAYTIME_FX.defaults, hour: STOPS[query.get('hour')] ?? num('hour', STOPS.golden) };
   let clock = dayClock({ hour: time.hour, tau: time.tau });
   let d = dayOver(clock.hour);
-  const env = makeSkyWeather({ day: { at: () => d } });
+  // One state holds the storm, the fog, the wind and the wet ground. The picture eases to a new sky.
+  const sky = { ...WEATHER_FX.defaults, ...(SKIES[query.get('sky')] ?? SKIES.clear) }, wx = makeWeather(query.get('sky'));
+  const clouds = { ...CLOUDDECK_FX.defaults, base: 1.1, top: 3.2, dens: 11, pattern: 3 }, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const env = makeSkyWeather({ day: { at: () => d }, weather: wx });
+  env.join({
+    clouddeck: now => { alley.deck.set({ ...clouds, cover: now.cover, high: wx.air.high }); alley.deck.move(now.time, now.cloudTravel); },
+    precip: (now, dt) => rain.take(now, dt),
+    fog: (now, dt) => { inlet.set(inletFog(now.fog)); inlet.flow(now.windDirection.x, now.windDirection.z); inlet.move(dt * 4); },
+  });
   /** Lights the picture for the clock's hour. The rows of Light set the golden hour; each other hour moves from there. */
   function relight() {
     d = dayOver(clock.hour);
-    env.to(performance.now() / 1000);
-    const { now } = env, k = lookAt(d), dark = now.night * k.screen;
+    env.to(seconds);
+    const { now } = env, { air } = wx, k = lookAt(d), dark = now.night * k.screen, w = weatherLook(air, now.day, d.height), town = dark * 0.085, moonlight = now.key === now.sun ? null : now.keyColour.map(c => c * now.keyLevel * k.screen * 7);
+    alley.u.cloud.value = air.clouds > 0 ? 1 : 0;
+    alley.u.disc.value = w.disc;
+    // The sun lights high cloud from under the horizon; then the moon takes over.
+    const late = d.height < -7;
+    alley.deck.light({ dir: late ? now.moon : now.sun, gain: late ? 0.2 * Math.max(...(moonlight ?? [0])) : 20 * Math.min(1, Math.max(0, (d.height + 7) / 1.5)), night: [0.014 * 0.7 * dark + town * 0.9, 0.024 * 0.7 * dark + town * 0.56, 0.05 * 0.7 * dark + town * 0.34], haze: light.haze, hazeKm: light.hazeKm });
+    // A dark sky brings the lamps on early.
+    const lamp = k.screen * photocell(Math.min(1, now.lamps + w.dark), 0.55, time.cell), drops = k.screen * (0.05 + 0.5 * now.day);
+    rain.u.sky.value.set(drops * 0.9, drops * 0.97, drops);
     alley.light({
-      ...light, fill: light.fill * k.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight: now.key === now.sun ? null : now.keyColour.map(c => c * now.keyLevel * k.screen * 7),
-      night: dark * 0.7, stars: now.stars * k.screen * 0.35, town: dark * 0.085, glow: k.screen * k.glow, lamp: k.screen * photocell(now.lamps, 0.55, time.cell),
+      ...light, air: light.air + air.murk, fill: light.fill * k.fill * w.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight,
+      night: dark * 0.7, stars: now.stars * k.screen * 0.35, town, glow: k.screen * k.glow, lamp,
     });
+    rain.u.lamp.value.set(1, 0.76, 0.5).multiplyScalar(lamp * 420);
     document.documentElement.classList.toggle('dark', k.dark > 0.3 || d.height < 4);
-    alley.paints.set({ ...surfaces, lit: surfaces.lit * k.windows });
-    grade.set({ ev: light.exposure + k.ev, contrast: light.contrast * k.contrast, sat: light.sat, temp: light.temp + k.temp, tint: light.tint + k.tint });
+    wetten();
+    grade.set({ ev: light.exposure + k.ev + w.ev, contrast: light.contrast * k.contrast * w.contrast, sat: light.sat * w.sat, temp: light.temp + k.temp + w.temp, tint: light.tint + k.tint });
+  }
+  /** Rain fills the low middle of the lane, and its asphalt goes dark. */
+  function wetten() {
+    const { wet } = env.now;
+    alley.paints.set({ ...surfaces, lit: surfaces.lit * lookAt(d).windows, pools: Math.max(surfaces.pools, wet * 0.8), fade: surfaces.fade * (1 - 0.6 * wet) });
   }
   function draw() {
     queued = 0;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
-    if (clock.moving) { clock.step(Math.min(0.05, (performance.now() - then) / 1000)); if (!clock.moving) clock.snap(); relight(); showHour(); left = SETTLE; }
-    then = performance.now();
+    const at = performance.now(), dt = Math.min(0.05, (at - then) / 1000), run = live();
+    then = at;
+    if (run) seconds += dt;
+    // Moving weather draws fewer pixels, so it stays smooth; at rest the picture is sharp again.
+    if (run !== moving) { moving = run; fit(); left = SETTLE; }
+    // The storm and the fog ease to the sky that was picked.
+    const easing = Math.abs(wx.storm - sky.storm) + Math.abs(wx.fog - sky.fog) > 0.002;
+    if (easing) { const k = calm.matches ? 1 : 1 - Math.exp(-dt / 0.9); wx.set({ storm: wx.storm + (sky.storm - wx.storm) * k, fog: wx.fog + (sky.fog - wx.fog) * k }); }
+    else if (wx.storm !== sky.storm || wx.fog !== sky.fog) wx.set(sky);
+    // With reduced motion nothing runs, so the ground is wet or dry at once.
+    if (easing && calm.matches) wx.set({ wet: soak(wx.air.air) });
+    if (clock.moving) { clock.step(dt); if (!clock.moving) clock.snap(); showHour(); stale = true; }
+    if (easing || stale) { relight(); left = SETTLE; stale = false; due = true; }
+    else if (run) { env.to(seconds); if (frames % 6 === 0) wetten(); if (frames % 45 === 0 && wx.air.clouds > 0) alley.fill(); }
     alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
+    if (alley.u.cloud.value && (run || !alley.deck.settled())) { alley.deck.view(alley.cam, canvas.width, canvas.height); }
+    // The fill light takes the new clouds once their small map of the sky stands.
+    if (due && alley.u.cloud.value && alley.deck.domeSettled()) { alley.fill(); due = false; }
+    rain.view(alley.cam);
+    farCam.copy(alley.cam);
+    inlet.render(dt);
     screen.render();
     frames++;
-    if (--left > 0) queued = requestAnimationFrame(draw);
+    if (--left > 0 || run) queued = requestAnimationFrame(draw);
     const i = renderer.info.render, read = document.getElementById('read');
     if (read && !query.has('bench')) read.textContent = `${backend} · ${i.drawCalls} calls · ${(i.triangles / 1000).toFixed(0)}k triangles with shadows`;
   }
-  const ask = () => { left = SETTLE; queued ||= requestAnimationFrame(draw); };
-  const fit = () => { renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
+  const ask = () => { left = SETTLE; awake = performance.now() + 60000; if (queued) return; then = performance.now(); queued = requestAnimationFrame(draw); };
+  // Clouds, fog and rain move for a minute after the last touch; then the page rests.
+  const live = () => !calm.matches && performance.now() < awake && (wx.air.clouds > 0 || wx.fog > 0 || wx.wet > 0.01);
+  const fit = () => { renderer.setPixelRatio(Math.min(moving ? 1.4 : 2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); };
   // The Hour control: five named hours, and the whole day on a slider.
-  const bar = document.getElementById('hour'), slide = bar.querySelector('input'), said = bar.querySelector('output'), names = [...bar.querySelectorAll('button')];
+  const bar = document.getElementById('hour'), slide = bar.querySelector('input'), said = bar.querySelector('output'), names = [...bar.querySelectorAll('.sg-grp:first-child button')], skies = [...bar.querySelectorAll('#sky button')];
   function showHour() {
     const h = clock.moving ? clock.target : clock.hour;
     slide.value = time.hour = h;
@@ -135,11 +186,13 @@ try {
     slide.setAttribute('aria-valuetext', said.textContent = clockText(h));
     for (const b of names) b.setAttribute('aria-pressed', String(Math.abs(STOPS[b.value] - h) < 0.01));
   }
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const goTo = (h, jump = calm.matches) => { clock.to(h); if (jump) { clock.snap(); relight(); } then = performance.now(); showHour(); ask(); };
+  const goTo = (h, jump = calm.matches) => { clock.to(h); if (jump) { clock.snap(); stale = true; } showHour(); ask(); };
   for (const b of names) b.addEventListener('click', () => goTo(STOPS[b.value]));
   slide.addEventListener('input', () => goTo(+slide.value, true));
-  showHour(); bar.hidden = false;
+  const showSky = () => { for (const b of skies) b.setAttribute('aria-pressed', String(SKIES[b.value].storm === sky.storm && SKIES[b.value].fog === sky.fog)); };
+  const setSky = next => { Object.assign(sky, next); showSky(); ask(); };
+  for (const b of skies) b.addEventListener('click', () => setSky(SKIES[b.value]));
+  showHour(); showSky(); bar.hidden = false;
   relight(); reshade(); fit(); draw(); ask();
   new ResizeObserver(() => { fit(); ask(); }).observe(canvas);
 
@@ -161,10 +214,13 @@ try {
     const dev = document.getElementById('dev');
     const rows = [[pov, 'bearing', 'Bearing', 280, 304, 0.5, '°'], [pov, 'pitch', 'Pitch', -4, 6, 0.1, '°'], [pov, 'lens', 'Lens', 24, 60, 1, ' mm'], [pov, 'side', 'Side step', -0.6, 0.6, 0.05, ' m'], [pov, 'lift', 'Eye lift', -0.2, 0.2, 0.02, ' m'], [light, 'exposure', 'Exposure', -4, 3, 0.1, ' EV'], [light, 'contrast', 'Contrast', 0.7, 1.8, 0.02, '×'], [light, 'sat', 'Saturation', 0, 2, 0.05, '×'], [light, 'temp', 'Warmth', -120, 120, 5, ' mired'], [light, 'fill', 'Sky light', 0, 4, 0.1, '×'], [light, 'haze', 'Haze in the sky', 0, 0.06, 0.002, ' per km'], [light, 'air', 'Low air', 0, 0.2, 0.005, ' per km']];
     for (const [key, label, min, max, step, , tip] of DAYTIME_FX.rows) rows.push([time, key, label, min, max, step, DAYTIME_FX.units[key] ?? '', tip]);
+    for (const [key, label, min, max, step, , tip] of WEATHER_FX.rows) rows.push([sky, key, label, min, max, step, WEATHER_FX.units[key], tip]);
+    // The weather sets the cover and the high cloud.
+    for (const [key, label, min, max, step, , tip] of CLOUDDECK_FX.rows) if (key !== 'cover' && key !== 'high') rows.push([clouds, key, label, min, max, step, CLOUDDECK_FX.units[key] ?? '', tip]);
     // The shared module's own rows, with its own labels, ranges and units.
     for (const [key, label, min, max, step, , tip] of SURFACES_FX.rows) rows.push([surfaces, key, label, min, max, step, SURFACES_FX.units[key], tip]);
     // The rows of the shade model in use. AO falloff does nothing since three.js r186.
-    const HEAD = new Map([[pov, 'Camera'], [light, 'Light'], [time, DAYTIME_FX.group], [surfaces, SURFACES_FX.group], [shade, GI_FX.group]]);
+    const HEAD = new Map([[pov, 'Camera'], [light, 'Light'], [time, DAYTIME_FX.group], [sky, WEATHER_FX.group], [clouds, CLOUDDECK_FX.group], [surfaces, SURFACES_FX.group], [shade, GI_FX.group]]);
     for (const [key, label, min, max, step, , tip, model] of GI_FX.rows) if ((model ?? 'gtao') === 'gtao' && key !== 'gFalloff') rows.push([shade, key, label, min, max, step, GI_FX.names[key] ?? GI_FX.units[key] ?? '', tip]);
     let group = null;
     for (const [bag, key, label, min, max, step, unit, tip = ''] of query.has('dev') ? rows : []) {
@@ -173,13 +229,13 @@ try {
       const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
       Object.assign(input, { type: 'range', min, max, step, value: bag[key] });
       const show = () => { out.textContent = !Array.isArray(unit) ? bag[key] + unit : typeof unit[0] === 'string' ? unit[bag[key]] : (bag[key] * unit[0]).toFixed(unit[2]) + unit[1]; };
-      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (key === 'cell') relight(); if (key === 'hour') goTo(time.hour, true); if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau }); if (bag === surfaces) relight(); if (bag === shade) reshade(); ask(); });
+      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (key === 'cell') relight(); if (key === 'hour') goTo(time.hour, true); if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau }); if (bag === surfaces || bag === clouds) stale = true; if (bag === sky) showSky(); if (bag === shade) reshade(); ask(); });
       el.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), input, out);
       dev.append(el); show();
     }
     dev.append(Object.assign(document.createElement('span'), { id: 'read' }));
     dev.hidden = false;
-    window.alley = { get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
+    window.alley = { rest() { awake = 0; }, wx, sky, setSky, rain, inlet, get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
   }
   if (query.has('bench')) {
     // The graphics card's own time for one still frame. A hidden pane cannot spoil it.
