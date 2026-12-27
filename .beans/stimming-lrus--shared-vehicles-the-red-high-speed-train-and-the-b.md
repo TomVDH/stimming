@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T00:08:33Z
-updated_at: 2026-12-27T06:38:14Z
+updated_at: 2026-12-27T06:56:28Z
 parent: stimming-oz7v
 ---
 
@@ -20,7 +20,7 @@ Two new kinds of train in `shared/vehicles/`, one after the other. No real names
 - [x] The Vehicles card of the Shader bench shows the red train
 - [x] The Vehicles card of the Shader bench shows the blue train
 - [ ] Mechelen: they pass on tracks 11 and 12 now and then, and do not stop (`transit/src/mechelen/trains.ts`)
-- [ ] Tom looks at each one
+- [x] Tom looks at each one
 
 Reference: [a red train passing Mechelen, 2023](https://commons.wikimedia.org/wiki/File:Station_Mechelen_2023_9.jpg), Smiley.toerist, CC BY-SA 4.0. To look at only.
 
@@ -109,3 +109,8 @@ Looked at before and beside the model, on Wikimedia Commons, to look at only: `E
 - Roof: a high navy roof along each car, with a gap round each pantograph.
 - No name, number or logo.
 - Simpler than the real train: the high roof is a plain box, and the nose has no wipers or grilles.
+
+## Tom's verdicts
+
+- The red train, 2026-12-26: "Yes, build blue", after the rebuilt model.
+- The blue train, 2026-12-26: "Looks right".
