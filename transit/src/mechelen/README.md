@@ -15,14 +15,16 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `paths.ts` | The cycle paths, the ramp and the ways of the cyclists (pure, tested) |
 | `cyclists.ts` | The cyclists: where they ride, wait and walk (pure, tested) |
 | `columns.ts` | The columns in the hall and below it (pure) |
-| `zebras.ts` | The 22 crossings, and who may go: the people or the vehicles (pure, tested) |
+| `green.ts` | The city square: trees, beds, cycle paths, road paint, terraces, the monument's piers (pure, tested) |
+| `zebras.ts` | The 24 crossings, and who may go: the people or the vehicles (pure, tested) |
 | `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
 | `houses.ts` | What each house looks like, by its place in `map.ts` (pure, tested) |
 | `people.ts` | The crowd: where it boards, comes in and goes out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
-| `scene/ground.ts` | Soil, streets, squares, bus station, car park, office, plain trees |
+| `scene/ground.ts` | Soil, streets, squares, bus station, car park, office |
 | `scene/houses.ts` | The houses: walls, roofs, windows and shops |
+| `scene/square.ts` | Builds what `green.ts` has |
 | `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent |
 | `scene/trains.ts` | The shared trains where the timetable has them, and who rides in them |
 | `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |

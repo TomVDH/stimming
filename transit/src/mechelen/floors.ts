@@ -4,6 +4,7 @@ import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
 import { beside, fine, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { COLUMNS } from './columns.ts';
+import { BEDS, PIERS, PLANTERS, TERRACES, TREES } from './green.ts';
 import { BLOCK, BUSES, DECK, edges, feet, flights, LOW, middle, RACKS, SHOPS, SLANT, SQUARE, STAIR, stops, STREET, WELL } from './dims.ts';
 import { PLATFORMS, PLAZAS, ROADS } from './map.ts';
 import { RAMP } from './paths.ts';
@@ -26,13 +27,18 @@ const BUSWAY: Wall[] = [
 /** The streets on the city side. */
 const STREETS: Wall[] = ROADS.filter(l => !l.some(p => p[0] > -20 && p[1] > -76)).flatMap(l => l.slice(1).map((p, i): [Point, Point] => [l[i], p])).filter(([a, b]) => Math.max(a[0], b[0]) > -112 && Math.min(a[0], b[0]) < 100 && Math.max(a[1], b[1]) > -140 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.1).map(([a, b]) => strip(a, b, 3.4));
 const EDGE_IN = fine(beside(SLANT, -3.5), 3), EDGE_OUT = fine(beside(SLANT, 5.5), 3);
-const HALL: Point[] = [...EDGE_IN.filter(p => p[0] > -97 && p[1] < 66), [14, LANE], [74.5, LANE], [74.5, -44.3], [x1 - 0.5, -44.3], [x1 - 0.5, -62], [90, -62], [86, -67], [9, -67], [7, -85], [-46, -84.4], [-52, -78], [-62, -76.4], [-85, -78], [-96, -74]];
+const HALL: Point[] = [...EDGE_IN.filter(p => p[0] > -97 && p[1] < 66), [14, LANE], [74.5, LANE], [74.5, -44.3], [x1 - 0.5, -44.3], [x1 - 0.5, -62], [90, -62], [86, -67], [9, -67], [7, -85], [-46, -84.4], [-52, -78], [-62, -76.4], [-78, -78.9], [-89, -79.4], [-96, -75]];
 /** People keep to the way beside the slanted road, and to the strip before the buses. So few corners make the ways quick to find. */
 const YARD: Point[] = [[x0 + 0.5, 57], [-34, 57], [-66, -9], ...EDGE_OUT.filter(p => p[1] > -9 && p[1] < 61), [4, LANE], [-114.6, LANE], [-114.6, FRONT], [66, FRONT], [66, 97.3], [x0 + 0.5, 97.3]];
 const ISLE: Point[] = [[-38, -92.1], [-17, -92.1], [-17, -118]], [TOWN] = PLAZAS;
 /** The pavement between the crossing and the paving on the side of the town. */
 const APRON: Point[] = [[-33.6, -108.6], [-30.1, -112.2], [-30, -116], [-39, -112]];
+/** The island with the monument, which joins the town, and the paving on the left side. */
+const ISLAND: Point[] = [[-88.6, -90.6], [-85.4, -86.2], [-70, -86], [-54, -85.4], [-47.8, -91], [-36, -105], [-38.6, -111], [-57.6, -111.4], [-70, -108.6], [-79, -101.4]];
+const WEST: Point[] = [[-123, -125.6], [-123.2, -96.2], [-111, -97.4], [-98, -100], [-91.6, -98], [-86.4, -99.6], [-80, -104.6], [-76, -109.6], [-72.6, -117], [-72.4, -130.8], [-108.6, -130], [-113, -132.6]];
 const [PAVED] = [SQUARE.paved], KERB = STREET.walk - 0.05;
+/** What stands on the squares: trunks, beds, boxes with plants, terraces and the monument. */
+const GREEN: Wall[] = [...TREES.filter(t => t.z < -88).map(t => post(t.x, t.z, 0.14, 0.22)), ...BEDS.flatMap(l => l.slice(1).map((p, i) => strip(l[i], p, 0.1, 0.2)).concat(strip(l[l.length - 1], l[0], 0.1, 0.2))), ...PLANTERS.map(([x, z, a, b]) => wall(x - a / 2, x + a / 2, z - b / 2, z + b / 2, 0.25)), ...TERRACES.map(t => box(t, 0.25)), ...PIERS.map(([x, z]) => post(x, z, 0.68, 0.25)), wall(-65.4, -60.6, -96.4, -91.6, 0.25)];
 const inAny = (x: number, z: number, ...l: (readonly Point[])[]) => l.some(o => within([x, z], o));
 const posts = (y: number) => COLUMNS.filter(c => c.y === y && (!y || c.x > 0)).map(({ x, z, r }) => post(x, z, r, 0.25));
 
@@ -62,7 +68,8 @@ export const FLOORS = {
     walls: [...RACKS.filter(r => r[1] > 0).map(r => box(r, 0.25)), wall(STAIR.x0, STAIR.x1, STAIR.foot, WELL.d, 0.35), wall(RAMP.x - RAMP.wide / 2, RAMP.x + RAMP.wide / 2, RAMP.top, RAMP.foot, 0.3), ...posts(LOW.floor)],
   },
   isle: { y: 0, lane: 0.4, inside: (x, z) => inAny(x, z, ISLE), walls: STREETS },
-  town: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, TOWN, APRON), rise: (x, z) => inAny(x, z, TOWN) ? KERB : 0, walls: STREETS },
+  town: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, TOWN, APRON, ISLAND), rise: (x, z) => inAny(x, z, TOWN) ? KERB : 0, walls: [...STREETS, ...GREEN] },
+  west: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, WEST), rise: (x, z) => inAny(x, z, PLAZAS[1]) ? KERB : 0, walls: [...STREETS, ...GREEN] },
   ...Object.fromEntries(PLATFORMS.map((_, i) => [`p${i}`, platform(i)])),
   ...Object.fromEntries(stops().map((_, i) => [`s${i}`, stop(i)])),
 } as Record<FloorId, Floor>;

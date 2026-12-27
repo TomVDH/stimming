@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block has its materials and colo
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square".
 
 ## Controls
 
@@ -155,14 +155,24 @@ How many cars drive, the kinds, the paints, the seconds of the lights and the wa
 
 About 420 people, and half of them on a phone. The shared crowd (`shared/diorama/crowd.ts`) moves them.
 
-- **In and out:** the end of the station street, two ways from the town, the left end of the bus station, and the racks below.
+- **In and out:** the end of the station street, two ways from the town, two on the left side of the crossroads, the left end of the bus station, and the racks below.
 - **Goals:** 12 tracks and 17 bus stops. They take the escalators, wait on the platform or at the stop, let others get off first, and board.
 - **Below:** wide steps lead down the well to the bicycles.
 
-22 crossings (`zebras.ts`): two over the slanted road, 18 in the bus station, and two over the streets on the way to the town. The last two are on the map.
+24 crossings (`zebras.ts`): two over the slanted road, 18 in the bus station, and four over the streets on the city side. The last four are on the map.
 Stops 9 to 15 have a crossing at the front only, because buses turn before their other end. People reach them over stop 8.
 People look for a gap. After 25 s the buses and cars that can stop with ease let them go. After 12 s they let the vehicles go again. Cyclists brake for people, and after 4 s they go round them.
 How many people there are, where they go and all the seconds are guesses.
+
+## The square
+
+The city square as it is today, with the parts of the plan by the station.
+
+- **From the map:** the cycle paths beside the streets, four zebras, the largest bed, and the monument's place.
+- **By eye, after Street View (April 2026):** the other beds with lavender, tall grass and shrubs, the trees with dark red leaves, boxes of rusty steel, three terraces with glass screens and sunshades, and the monument's parts.
+- **Road paint:** lines along the middle of the streets, and a line at each traffic light.
+
+`green.ts` holds the places, and `scene/square.ts` builds them. All trees are the shared ones (`shared/diorama/trees.ts`), also those by the station.
 
 ## Sound
 
@@ -177,7 +187,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars, the cyclists and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
 
 ## State and storage
 
@@ -195,7 +205,7 @@ None.
 
 ## Tests and QA
 
-`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp.
+`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. Trees, beds and terraces keep clear of streets, cycle paths and houses. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp.
 `tests/mechelen-people.test.mjs`: a way leads from each stop and gate to each other one. People have room at every crossing, stair and gate. They board trains and buses, nobody waits too long, and no bus or car meets them.
 
 ## Known issues
@@ -203,27 +213,26 @@ None.
 - The hall, the levels, the slanted road, the squares, the bus station and the small office are guesses. No plan with measures was found.
 - The wave's length, its low points and the feet of the arches are read from photographs. Only the height of 13 m is published.
 - The map shows a building site at tracks 7 and 8. Track 7 and four platforms are moved or widened to fit the finished station.
-- The city square mixes two times: the streets, the paving, the houses and the pillar as they are today, and beds, trees and water by the station from the design picture.
+- The city square mixes two times: the streets, the paving, the houses and the pillar as they are today, and the beds, the green place and the water by the station from the design picture.
 - The ground is flat here. The real Arsenaal side lies about 0.5 m lower.
 - The hall is dark: no lamp stands yet. So the timber looks darker than in the design pictures.
 - The light on the timber under the roof shows some dark patches from near.
 - The houses' looks are read by eye from Street View, and nothing is copied. Which outline on the map belongs to which house in the picture is a match by eye too. The roofs' shapes and the houses behind the front rows are guesses. No shop has a name or a sign.
 - From behind and from near, the cutaway opens the houses, and they are empty.
-- The trees are still plain shapes, and the tracks have no sleepers.
+- The tracks have no sleepers.
 - The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.
 - The local train, the intercity and the yellow train are the shared ones. The modern local train and a real Dutch intercity are not built.
 - Nobody sits. Nobody goes to the car park or the short stop: they have no stairs yet.
-- On the paving across the big crossroads and at the left end of the bicycle level, 48 people only stand.
+- At the left end of the bicycle level, 24 people only stand. Nobody sits on a terrace.
 - By the arch near the upper end of eight escalators, heads can touch the foot of the arch.
 - A bus at the right end of the bus station can wait more than a minute with shut doors, when many others pass.
 - The sun is right at noon only, as in Brussels.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 - No car goes into or out of the car park, or into the tunnel from the square.
-- The streets have no lane lines and no stop lines.
+- The streets have no arrows and no edge lines. No cyclist rides on the cycle paths of the city side.
 
 - The racks are plain blocks: no parked bicycle stands in them yet.
-- No cyclist rides on the streets of the square.
 
 ## Legacy build
 

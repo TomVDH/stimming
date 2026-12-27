@@ -17,7 +17,7 @@ import { camera, fill, scene, WORLD } from './world.ts';
  * floor is pale stone, brick and cream are the houses' walls, cycle is the red asphalt of a cycle path, and red and blue are cars. */
 const COLOURS: Partial<Record<Tone, number>> = {
   slab: 0x827e76, floor: 0x8f8a80, pale: 0x9f9b92, wall: 0x85817a, soil: 0x4d3b2d, bed: 0x57483d, road: 0x4b4b4c, steel: 0x5f6567, zinc: 0xaeb1b0, rail: 0x6d5946, white: 0xc3c2bc, wood: 0xb98650, glass: 0x9fb2ba,
-  cycle: 0x7a3428, paint: 0xbdbbb3, brick: 0x74382a, cream: 0xb9b4a6, curb: 0xaaa69c, ribs: 0x5c5a56, grass: 0x5d6f38, leaf: 0x4c6030, bark: 0x54483c, blue: 0x2f4a68, red: 0x7c2a26, green: 0x3f6b4e, yellow: 0xc98f14, black: 0x202326,
+  cycle: 0x7a3428, paint: 0xbdbbb3, brick: 0x74382a, cream: 0xb9b4a6, curb: 0xaaa69c, ribs: 0x5c5a56, grass: 0x5d6f38, leaf: 0x4c6030, bark: 0x54483c, blue: 0x2f4a68, red: 0x7c2a26, green: 0x3f6b4e, yellow: 0xc98f14, black: 0x202326, sign: 0x6b3f28,
 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 /** The puddles' mirror. It rests while the place is dry. */

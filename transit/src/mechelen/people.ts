@@ -6,24 +6,21 @@ import type { Person, Stop as AnyStop } from '../../../shared/diorama/crowd.js';
 import type { Spot } from '../../../shared/diorama/routes.js';
 import { BUS as SIZE } from '../../../shared/vehicles/sizes.js';
 import type { Point } from '../lines.ts';
-import { within } from '../lines.ts';
 import type { Bus, Kind } from './buses.ts';
-import { BLOCK, LOW, stops, STREET } from './dims.ts';
+import { BLOCK, LOW, stops } from './dims.ts';
 import { ROUTES as WAYS } from './floors.ts';
 import { ROUTES } from './lanes.ts';
-import { PLATFORMS, PLAZAS } from './map.ts';
+import { PLATFORMS } from './map.ts';
 import { place, STOCK, stopOf } from './trains.ts';
 import type { Train } from './trains.ts';
 import type { FloorId, Walk } from './zebras.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
-/** Puts count people on the far side of the square and by the bicycles at the left end. No way leads there yet. */
+/** Puts count people by the bicycles at the left end. No way leads there yet. */
 export function standers(count: number): Person[] {
   return Array.from({ length: count }, (_, i) => {
-    const way = part(i, 3) * Math.PI * 2, line = PLAZAS[1], xs = line.map(p => p[0]), zs = line.map(p => p[1]), [a, c] = [Math.min(...xs), Math.min(...zs)], below = i % 2 > 0;
-    let at: Point = [BLOCK.x0 + 3 + 7 * Math.floor(part(i, 11) * 18), -40 + 70 * part(i, 61)];
-    for (let t = 0; t < 40 && !below; t++) { at = [a + (Math.max(...xs) - a) * part(i, 11 + t), c + (Math.max(...zs) - c) * part(i, 61 + t)]; if (within(at, line)) break; }
-    return { x: at[0], y: below ? LOW.floor : STREET.walk - 0.05, z: at[1], dx: Math.cos(way), dz: Math.sin(way), size: 0.92 + 0.12 * part(i, 4), build: i % 3, pose: [0, 0, 1, 2, 0][Math.floor(part(i, 5) * 5)], seed: part(i, 6), ph: 0, gait: 0, state: 'wait', seen: 1 } as unknown as Person;
+    const way = part(i, 3) * Math.PI * 2;
+    return { x: BLOCK.x0 + 3 + 7 * Math.floor(part(i, 11) * 18), y: LOW.floor, z: -40 + 70 * part(i, 61), dx: Math.cos(way), dz: Math.sin(way), size: 0.92 + 0.12 * part(i, 4), build: i % 3, pose: [0, 0, 1, 2, 0][Math.floor(part(i, 5) * 5)], seed: part(i, 6), ph: 0, gait: 0, state: 'wait', seen: 1 } as unknown as Person;
   });
 }
 
@@ -47,9 +44,9 @@ function busStop(i: number, all: readonly Bus[]): Stop {
   const doors = { bus: at('bus'), bendy: at('bendy') }, here = () => all.find(b => b.route.stop === i && !b.out && b.door > 0.7);
   return { floor: `s${i}`, get doors() { return doors[here()?.kind ?? 'bus']; }, nx: p.dz, nz: -p.dx, ...BUS, now: 0, stands: () => { const b = here(); return b ? b.wait + SHUT - 2.6 : 0; } };
 }
-/** Where people come in and go out: the end of the station street, the square, two ways to the town, the left end, and the racks. */
+/** Where people come in and go out: the end of the station street, two ways to the town and two on the left side of it, the left end, and the racks. */
 export const GATES: Spot<FloorId>[] = [
-  { floor: 'hall', x: 131, z: -53 }, { floor: 'town', x: -23, z: -127.5 }, { floor: 'town', x: -54, z: -120 }, { floor: 'yard', x: BLOCK.x0 + 2, z: 78 },
+  { floor: 'hall', x: 131, z: -53 }, { floor: 'town', x: -23, z: -127.5 }, { floor: 'town', x: -55, z: -123 }, { floor: 'west', x: -104, z: -127.8 }, { floor: 'west', x: -121, z: -117 }, { floor: 'yard', x: BLOCK.x0 + 2, z: 78 },
   { floor: 'bikes', x: 16.3, z: -6 }, { floor: 'bikes', x: 51.3, z: -12 },
 ];
 /** Makes the crowd. count is the most people. */

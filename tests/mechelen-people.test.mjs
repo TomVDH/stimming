@@ -1,7 +1,7 @@
 // Transit hub, Mechelen: where people can walk, and that they board, get off and cross with no harm.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BUSES, edges, flights, LOW, STREET } from '../transit/src/mechelen/dims.ts';
+import { BLOCK, BUSES, edges, flights, LOW } from '../transit/src/mechelen/dims.ts';
 import { PLATFORMS } from '../transit/src/mechelen/map.ts';
 import { FLOORS, ROUTES as WAYS } from '../transit/src/mechelen/floors.ts';
 import { GATES, makePlace, standers } from '../transit/src/mechelen/people.ts';
@@ -18,7 +18,7 @@ const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back &&
 const near = (id, x, z) => [-0.35, 0, 0.35].some(a => [-0.35, 0, 0.35].some(b => FLOORS[id].inside(x + a, z + b)));
 
 test('those who only stand have a floor under them', () => {
-  for (const p of standers(48)) { assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`); assert.ok(p.y === LOW.floor || p.y === STREET.walk - 0.05); }
+  for (const p of standers(24)) { assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`); assert.equal(p.y, LOW.floor); }
 });
 
 test('a way leads from each place to each other place, and every crossing, stair and gate has room to stand', () => {

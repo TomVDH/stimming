@@ -13,7 +13,7 @@ import { TRAIN_SEATS, trainRiders, trains } from './trains.ts';
 import { scene } from './world.ts';
 
 // A phone shows half the crowd.
-const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, COUNT = Math.round(PEOPLE * 1.25 * SHARE), still = standers(48);
+const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, COUNT = Math.round(PEOPLE * 1.25 * SHARE), still = standers(24);
 export const crowd = makePlace(COUNT, trains.all, buses.all, walks, PEOPLE * SHARE);
 /** Moves the people on by dt seconds, after the trains and the traffic. */
 export const runPeople = (dt: number) => crowd.step(Math.min(dt, 0.1));

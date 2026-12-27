@@ -12,6 +12,7 @@ import { LANES } from '../transit/src/mechelen/streets.ts';
 import { poseAt } from '../transit/src/ways.ts';
 import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
 import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
+import { BEDS, CYCLES, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
 import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
@@ -237,6 +238,18 @@ for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and wal
     on.forEach((a, i) => on.slice(0, i).forEach(b => { if (a.route.path === b.route.path) for (const u of [0.1, 0.9, 1.7]) for (const v of [0.1, 0.9, 1.7]) { const [x, z] = at(a, u), [p, q] = at(b, v); assert.ok(Math.hypot(x - p, z - q) > 0.6, `two cyclists touch on ${a.route.id} at ${a.s}`); } }));
   }
   for (const id of Object.keys(PATHS)) assert.ok(runs[id] > 10, `${id}: ${runs[id]} cyclists`);
+});
+
+test('trees, beds, boxes and terraces stand clear of the streets, the cycle paths and the houses', () => {
+  const clear = (what, p, by) => { assert.ok(onBlock(p), `${what} at ${p}`); assert.ok(offStreets(p) > by, `${what} on a street at ${p}`); assert.ok(offCycles(p) > by, `${what} on a cycle path at ${p}`); assert.ok(!HOUSES.some(h => within(p, h.line)), `${what} in a house at ${p}`); };
+  for (const { x, z } of TREES) { clear('a tree', [x, z], 0.35); assert.ok(!TERRACES.some(([a, b, c, d]) => x > a - 0.4 && x < b + 0.4 && z > c - 0.4 && z < d + 0.4), `a tree on a terrace at ${x}, ${z}`); }
+  for (const l of BEDS) for (const p of fine([...l, l[0]], 1)) clear('a bed', p, 0);
+  for (const [x, z, a, b] of PLANTERS) for (const u of [-a / 2, a / 2]) for (const v of [-b / 2, b / 2]) clear('a box', [x + u, z + v], 0.1);
+  for (const [a, b, c, d] of TERRACES) for (const p of [[a, c], [b, c], [a, d], [b, d]]) clear('a terrace', p, 0.3);
+  for (const [x, z] of PIERS) clear('a pier', [x, z], 0.8);
+  // The paths lie beside the streets, but for one that crosses the short street. The paint lies on the streets.
+  for (const { line, half } of CYCLES) for (const p of line) { assert.ok(offStreets(p) > half - 0.45 || Math.hypot(p[0] + 14, p[1] + 117) < 6, `a cycle path on a street at ${p}`); assert.ok(!HOUSES.some(h => within(p, h.line)), `a cycle path in a house at ${p}`); }
+  for (const [a, b] of STROKES) for (const p of [a, b]) assert.ok(offStreets(p) < 0.3, `paint beside a street at ${p}`);
 });
 
 test('each look belongs to a house, and its floors fit the height from the map', () => {

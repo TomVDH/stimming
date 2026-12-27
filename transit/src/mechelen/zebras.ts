@@ -1,5 +1,5 @@
 // The crossings: over the slanted road, over the lanes of the bus station, and over two streets. Buses and cars let people go. Pure: no three.js here.
-// Where they lie is a guess, but for the two over the streets, which are on the map.
+// Where they lie is a guess, but for the four over the streets, which are on the map.
 import { block } from '../../../shared/trafficsim.js';
 import type { Ahead } from '../../../shared/trafficsim.js';
 import { BEHIND } from '../../../shared/diorama/crowd.js';
@@ -12,7 +12,7 @@ import { BUSES, SLANT_AT, stops, STREET } from './dims.ts';
 
 /** The floors that people walk on. hall holds the square too, and yard the ground from the slanted road round to the front of the bus station.
  * A platform is p and its number from the city side, and a stop of a bus is s and its number from the left. */
-export type FloorId = 'hall' | 'yard' | 'bikes' | 'isle' | 'town' | `p${number}` | `s${number}`;
+export type FloorId = 'hall' | 'yard' | 'bikes' | 'isle' | 'town' | 'west' | `p${number}` | `s${number}`;
 const { x: PX, z: PZ, dx: DX, dz: DZ } = SLANT_AT, HALF = 1.3;
 /** A point beside the slanted road at height z, off metres to the right of the way down. */
 const beside = (z: number, off: number): Point => { const t = (z - PZ) / DZ; return [PX + t * DX - off * DZ, z + off * DX]; };
@@ -27,9 +27,12 @@ export const ZEBRAS: Zebra[] = [
   ...[-6, 34].map((z): Zebra => ({ a: beside(z, -3.5 - BEHIND), b: beside(z, 5.5 + BEHIND), half: HALF, ends: ['hall', 'yard'] })),
   ...NEAR.map((i): Zebra => { const b = onStop(i, END); return { a: [b[0], TOP - BEHIND - 0.1], b, half: 1, ends: [i > 9 ? 'hall' : 'yard', `s${i}`] }; }),
   ...ROUND.map((i): Zebra => { const a = onStop(i, -END); return { a, b: [a[0], FRONT + BEHIND], half: 1, ends: [`s${i}`, 'yard'] }; }),
-  // Over the station street, and on over the street to the town.
+  // Over the station street, and on over the street to the town. These four are on the map.
   { a: [-28, -84.1], b: [-28, -93.2], half: 1.6, ends: ['hall', 'isle'] },
   { a: [-25.9, -104.8], b: [-32.1, -110.6], half: 1.6, ends: ['isle', 'town'] },
+  // Over the two streets by the monument.
+  { a: [-83.4, -78.1], b: [-83.4, -86.9], half: 1.6, ends: ['hall', 'town'] },
+  { a: [-84.3, -91.8], b: [-89, -99], half: 1.6, ends: ['town', 'west'] },
 ];
 /** A part of a way that lies on crossing i. A front stops before at, and a rear is clear at past. */
 export interface Part { i: number; at: number; past: number }

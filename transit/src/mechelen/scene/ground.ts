@@ -1,13 +1,13 @@
 // The ground: the soil with every room cut out of it, the streets, the city square, and the bus station.
-import { Color, CylinderGeometry, IcosahedronGeometry } from 'three';
-import { fine, nearest, within } from '../../lines.ts';
+import { Color, CylinderGeometry } from 'three';
+import { fine } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BASE, BLOCK, BUSES, from, LOW, PARK, PILLAR, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
+import { BASE, BLOCK, BUSES, from, LOW, PARK, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
 import { PLAZAS, ROADS as STREETS } from '../map.ts';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import { PATHS } from '../paths.ts';
 import { AISLES } from '../streets.ts';
-import { band, body, column, PARTS, post } from './grey.ts';
+import { band, body, PARTS } from './grey.ts';
 
 const { x0, x1, back, front } = BLOCK, { bikes, stop, tunnel, park, trench } = ROOMS, high = STREET.road;
 /** The line between the station's own stone and the pavements of the town. It runs along the middle of the streets. */
@@ -56,7 +56,7 @@ export function streets() {
   body('road', rect(68, x1 + 44, out - 2.2, out + 2.2), -0.3, high + 0.004);
   for (const [x, z] of stops()) { const u = Math.cos(BUSES.turn), v = Math.sin(BUSES.turn); body('floor', [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]): Point => [x + i * BUSES.long / 2 * u - j * BUSES.wide / 2 * v, z + i * BUSES.long / 2 * v + j * BUSES.wide / 2 * u]), -0.1, STREET.walk); }
 }
-/** Builds the city square, the green place, the office, the pillar and the planting by the bus station. */
+/** Builds the city square, the green place, the office and the planting by the bus station. */
 export function squares() {
   const [a, b, c, d] = SQUARE.paved, [e, f, g, h] = SQUARE.water, [i, j, k, l] = SQUARE.green, [m, n, o, p] = SQUARE.office;
   body('floor', rect(a, b, c, d), -0.1, STREET.walk - 0.05);
@@ -72,27 +72,9 @@ export function squares() {
     body('grass', rect(m + 0.5, n - 0.5, o + 0.5, p - 0.5), SQUARE.office_high, SQUARE.office_high + 0.12);
     for (const y of [0.9, 4.2, 7.3]) body('glass', rect(m - 0.05, n + 0.05, o - 0.05, p + 0.05), y, y + 1.7, [], [], new Color(0.2, 0.24, 0.27));
   });
-  column('slab', ...PILLAR, 1.1, 0, 13);
-  for (const u of [-4.2, 4.2]) for (const v of [-4.2, 0, 4.2]) post('brick', PILLAR[0] + u, PILLAR[1] + v, 0, 1.2, 1.2, 0, 6);
   // The planted strip along the front of the bus station.
   body('grass', rect(x0 + 1, 92, 97.5, 104), -0.1, 0.35);
 }
-/** A plain tree: a trunk and a round crown. */
-function tree(x: number, z: number, tall: number) {
-  PARTS.add(new CylinderGeometry(0.12, 0.17, tall * 0.5, 6).translate(x, tall * 0.25, z), 'bark');
-  PARTS.add(new IcosahedronGeometry(tall * 0.27, 2).scale(1, 1.25, 1).translate(x, tall * 0.66, z), 'leaf');
-}
-export function trees() {
-  for (let x = x0 + 7; x < 92; x += 12) tree(x, 100.6, 6.5 + x * 7 % 2);
-  for (let x = 16; x < 84; x += 11) { tree(x, -72, 9 + x * 5 % 2); if (x < 80) tree(x + 5, -81, 8 + x * 3 % 2); }
-  for (const [u, v] of SQUARE.beds) for (let x = u + 3; x < v; x += 8) tree(x, -61.8, 8 + x * 3 % 1.5);
-  // Two rows on the far side of the square.
-  for (const line of PLAZAS) {
-    const xs = line.map(p => p[0]), zs = line.map(p => p[1]), [l, r, t, u] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-    for (let x = l + 4; x < r; x += 10) for (let z = t + 4; z < u; z += 11) if (within([x, z], line) && STREETS.every(s => nearest(s, [x, z]).d > 5.5)) tree(x, z, 8.5 + (x * 7 + z) % 1.5);
-  }
-}
-
 // A plain car from the side: the body and its windows, from the tail to the nose.
 const BODY: [number, number][] = [[-2.05, 0.32], [2.05, 0.32], [2.08, 0.72], [1.95, 0.88], [1.15, 1], [0.45, 1.44], [-1.1, 1.47], [-1.85, 1.08], [-2.08, 0.95]], PANES: [number, number][] = [[-1.72, 0.98], [1.02, 0.98], [0.4, 1.36], [-1.06, 1.39]];
 /** A plain car that stands across the aisle, for the rows that nobody sees from near. d is where its nose points. */
