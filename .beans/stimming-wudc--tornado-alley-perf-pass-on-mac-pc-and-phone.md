@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-12-27T06:27:35Z
+updated_at: 2026-12-27T07:14:22Z
 parent: stimming-dwwg
 ---
 
@@ -132,9 +132,17 @@ M3 Pro, three F4.5 funnels, glass off, 35 mm. In the visible but unfocused pane,
 
 At 1926 x 1640 the median was 43.9 ms for 45 frames with a moving clock and one-pixel sync. Timed draws outside the animation loop, targeting 30 fps: at 1.8 MP, 107 of 138 missed 33.3 ms (median 35.8, p95 40.5 ms). At 1.5 MP two runs missed 71 of 142 and 61 of 143. At 1.2 MP, 19 of 173 missed (median 29.7, p95 33.8 ms). No GL errors. These are render timings, not a live frame rate. No settings changed.
 
-NEXT: Resume after the rim regression in stimming-vyxa. Check that swaps register the active Tube program for its band uniforms. Sustained 30 fps stays open.
+NEXT: Compare the deck noise loop in alternating pairs. Register each Tube variant for the band uniforms. Sustained 30 fps stays open.
 
 Tom approved another pass on the storm renderer at the same resolution.
 
-- [ ] Time the live march and its other passes.
+- [x] Time the live march and its other passes.
 - [ ] Compare candidate changes against the approved pixels and timing.
+
+## After the approved rim (PR #250)
+
+At 1610 x 1118 with three F4.5 funnels, 35 mm and glass off, the storm drew at 564 x 391. Medians over 18 frames in ms: far march 2.8, far composite 1.0, live march 21.3, live composite 3.2. Each draw waited for a pixel from its own target. These include the read stalls. The complete storm with those stalls took 29.5 ms. Do not divide the time of repeated identical draws: the GPU can drop overwritten work.
+
+The QA sync timer let history expire and read only the storm target even for a whole frame. Both timers now refresh the live clock for every draw and restore the prior hold. A frame read waits for the canvas. A storm read waits for the storm target.
+
+On this Mac, back-to-back GPU queries returned 68 to 162 ms for a single storm. With one outstanding query, the same helper returned 19 to 31 ms, median 25.2. Readback median 27.6. All six timed draws plus warm-up used one far and one live march, for the storm and the frame alike. The missing-extension path leaves the hold alone. Build, types and GL passed.

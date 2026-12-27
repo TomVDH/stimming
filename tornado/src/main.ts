@@ -2444,63 +2444,74 @@ if (qs.has('rope')) { tors.forEach(t => { t.roping = true; }); qaRun(+qs.get('ro
     else { build = { t: 0, dur: clamp(bu, 10, 600), to: storm, spawned: false }; storm = 0; ui.slider?.set(0); }
   }
 }
-// QA: GPU time per frame, or of the funnel pass alone, from timer queries.
-// The frame holds px pixels at the canvas's own shape, so runs compare at one size.
-async function gpuTime(n = 20, part: string = 'frame', px = 1.8e6) {
+// Hold the simulation, but keep the live jitter and history.
+async function timedDraws<T>(part: string, px: number, measure: (draw: () => void, size: number[]) => T) {
   const k = Math.sqrt(px / (canvas.clientWidth * canvas.clientHeight));
   const fw = Math.round(canvas.clientWidth * k), fh = Math.round(canvas.clientHeight * k);
-  // The loop stops while the queries run, so no other frame shares the GPU.
+  const draw = () => {
+    fun.loopT = performance.now();
+    if (part === 'pass') funnelPass(fw, fh); else env.draw(fw, fh);
+  };
+  const held = qaHold;
   qaHold = true;
-  await new Promise(r => setTimeout(r, 100));
-  // One frame first: the funnel targets take this size before the timing.
-  if (part === 'pass') funnelPass(fw, fh); else env.draw(fw, fh);
+  try {
+    await new Promise(r => setTimeout(r, 100));
+    draw(); // Allocate the targets before timing.
+    return await measure(draw, [fw, fh, fun.w, fun.h]);
+  } finally {
+    qaHold = held;
+    if (!held) env.touch();
+  }
+}
+// QA: GPU time per frame, or of the funnel pass alone.
+async function gpuTime(n = 20, part: string = 'frame', px = 1.8e6) {
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   if (!ext) return null;
-  const list: WebGLQuery[] = [];
-  for (let i = 0; i < n; i++) {
-    const q = gl.createQuery() as WebGLQuery;
-    // Each timed frame counts as a running one: one draw with history, not a still's four.
-    fun.loopT = performance.now();
-    gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
-    if (part === 'pass') funnelPass(fw, fh); else env.draw(fw, fh);
-    gl.endQuery(ext.TIME_ELAPSED_EXT);
-    gl.flush();
-    list.push(q);
-    await new Promise(r => setTimeout(r, 20));
-  }
-  // A hidden pane can leave queries pending: wait for each, and drop the ones that never land.
-  const avail = (q: WebGLQuery) => gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE);
-  for (let k = 0; k < 300 && !list.every(avail); k++) await new Promise(r => setTimeout(r, 20));
-  qaHold = false;
-  env.touch();
-  if (gl.getParameter(ext.GPU_DISJOINT_EXT)) return 'disjoint';
-  const ms = list.filter(avail).map(q => gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6).filter(v => v > 0).sort((p, q) => p - q);
-  list.forEach(q => gl.deleteQuery(q));
-  if (!ms.length) return 'no results';
-  n = ms.length;
-  return { n, median: +ms[n >> 1].toFixed(2), min: +ms[0].toFixed(2), max: +ms[n - 1].toFixed(2), size: [fw, fh, fun.w, fun.h] };
+  return timedDraws(part, px, async (draw, size) => {
+    const ms: number[] = [];
+    // Drain the warm-up first. Queued frames inflate later queries on Metal.
+    for (let i = -1; i < n; i++) {
+      const q = gl.createQuery();
+      if (!q) break;
+      try {
+        gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+        try { draw(); } finally { gl.endQuery(ext.TIME_ELAPSED_EXT); }
+        gl.flush();
+        const deadline = performance.now() + 6000;
+        while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) {
+          if (performance.now() >= deadline || gl.isContextLost()) return 'no results';
+          await new Promise(r => setTimeout(r, 4));
+        }
+        if (gl.getParameter(ext.GPU_DISJOINT_EXT)) return 'disjoint';
+        const elapsed = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+        if (i >= 0 && elapsed > 0) ms.push(elapsed);
+      } finally {
+        gl.deleteQuery(q);
+      }
+    }
+    if (!ms.length) return 'no results';
+    ms.sort((a, b) => a - b);
+    return { n: ms.length, median: +ms[ms.length >> 1].toFixed(2), min: +ms[0].toFixed(2), max: +ms[ms.length - 1].toFixed(2), size };
+  });
 }
 // QA: the same timing by the wall clock, each frame waited out with a pixel read.
 // It counts the CPU's share too; timer queries can stall in a hidden pane.
 async function syncTime(n = 20, part: string = 'frame', px = 1.8e6) {
-  const k = Math.sqrt(px / (canvas.clientWidth * canvas.clientHeight));
-  const fw = Math.round(canvas.clientWidth * k), fh = Math.round(canvas.clientHeight * k);
-  qaHold = true;
-  await new Promise(r => setTimeout(r, 100));
-  // The pass is read back from its own target: the read waits for it to finish.
-  const pix = new Float32Array(4), run = () => {
-    if (part === 'pass') funnelPass(fw, fh); else env.draw(fw, fh);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, (fun.A as Target).fb);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, pix);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  };
-  run();
-  const ms: number[] = [];
-  for (let i = 0; i < n; i++) { const t0 = performance.now(); run(); ms.push(performance.now() - t0); }
-  qaHold = false;
-  env.touch();
-  ms.sort((p, q) => p - q);
-  return { median: +ms[n >> 1].toFixed(2), min: +ms[0].toFixed(2), size: [fw, fh, fun.w, fun.h] };
+  return timedDraws(part, px, (draw, size) => {
+    // Wait for the last output of the requested work.
+    const stormOnly = part === 'pass';
+    const pix = stormOnly ? new Float32Array(4) : new Uint8Array(4);
+    const read = () => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, stormOnly ? (fun.A as Target).fb : null);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, stormOnly ? gl.FLOAT : gl.UNSIGNED_BYTE, pix);
+      if (stormOnly) gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    };
+    read();
+    const ms: number[] = [];
+    for (let i = 0; i < n; i++) { const t0 = performance.now(); draw(); read(); ms.push(performance.now() - t0); }
+    ms.sort((p, q) => p - q);
+    return { median: +ms[n >> 1].toFixed(2), min: +ms[0].toFixed(2), size };
+  });
 }
 if (qs.has('qa')) window.__qa = { vd, tod: act.tod, bolt, preset: act.preset, traf, trees, trafficRun, line, lineReset, dmg, farmS, inf, hold: (v: unknown) => { qaHold = !!v; }, passAll: (v: unknown) => { qaAll = !!v; }, syncTime, tors, live, ropeOut, setF, step, gpuTime, fun, env, canvas, funnel: act.funnel, pass: funnelPass };
 lastInput = performance.now();
