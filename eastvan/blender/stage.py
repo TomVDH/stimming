@@ -46,6 +46,17 @@ if not ONLY or any(o.startswith(('bins', 'bags')) for o in ONLY):
     VIEWS['bags'] = ((0.5, y - 3.3, z + 1.35), (0.35, y - 1.7, z + 0.42), 40)
     VIEWS['bins'] = ((0.5, y - 4.0, z + 1.7), (0.0, y - 0.2, z + 0.42), 34)
     VIEWS['bins-back'] = ((-1.2, y + 2.4, z + 1.5), (0.2, y, z + 0.5), 30)
+# Each piece of junk alone, and the wall that some of it leans on. A name is junk, or junk and a piece.
+if any(o.startswith('junk') for o in ONLY):
+    y = 9.0
+    spot = lambda x: kit.Spot(stuff, x, y, lane_z(y), -math.pi / 2, (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6)
+    PIECES = {'mattress': lambda a, r: junk.mattress(a, r), 'tyres': lambda a, r: (junk.tyre(a, r, (0, 0, 0.10), (0.03, 0.05, 1)), junk.tyre(a, r, (0.42, -0.02, 0.31), (0.1, 1, 0.22))), 'pipe': junk.drain_pipe, 'pot': junk.stone_pot, 'mirror': lambda a, r: junk.round_mirror(a, r, 1.2), 'tarp': junk.tarp_load}
+    for i, (name, make) in enumerate(PIECES.items()):
+        x, n = -9 + 3.2 * i, len(stuff.f)
+        make(spot(x), random.Random(60 + i))
+        print('GARAGE junk', name, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
+        z, near = lane_z(y), 0.55 if name in ('pot', 'tyres', 'pipe') else 1.0
+        VIEWS[f'junk-{name}'] = ((x + 0.9 * near, y - 3.4 * near, z + 1.5 * near), (x, y, z + (1.1 if name == 'mirror' else 0.45 * near)), 34)
 # One run of each kind of fence, on the slope of the alley. A name is fence, or fence and a kind.
 if any(o.startswith('fence') for o in ONLY):
     for i, kinds in enumerate((('old',), ('lattice',), ('slat',), ('block',), ('reed',), ('link',), ('old', 'old', 'lattice', 'old'))):

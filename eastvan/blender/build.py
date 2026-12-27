@@ -7,7 +7,7 @@ import bpy, inspect, json, math, os, random, sys
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import houses, kit
+import houses, junk, kit
 
 SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
 WIDTH, SAMPLES = (int(REST[0]) if REST else 1600), (int(REST[1]) if len(REST) > 1 else 96)
@@ -442,6 +442,10 @@ M.update({
     **{f'newsprint {i}': plain(f'Newsprint {i}', c, 0.95, vary=0.12, scale=30) for i, c in enumerate(((0.44, 0.42, 0.38), (0.36, 0.34, 0.30), (0.52, 0.47, 0.40)))},
     'bag yellow': plain('Yellow paper bag', (0.560, 0.360, 0.030), 0.6, vary=0.16, scale=7, shine=0.3), 'bag strap': plain('Bag strap', (0.400, 0.250, 0.025), 0.8), 'cardboard': plain('Cardboard', (0.300, 0.200, 0.115), 0.95, vary=0.12),
     'bottle green': plain('Green bottle', (0.020, 0.090, 0.035), 0.15), 'bottle brown': plain('Brown bottle', (0.090, 0.040, 0.012), 0.15), 'tin': plain('Tin can', (0.42, 0.42, 0.41), 0.4, 0.8), 'milk jug': plain('Milk jug', (0.60, 0.62, 0.62), 0.5),
+    # Junk: sun and rain take the colour out.
+    'mattress': plain('Old mattress', (0.500, 0.450, 0.360), 0.95, vary=0.12, scale=2.5), 'mattress side': plain('Mattress side', (0.330, 0.345, 0.360), 0.95, vary=0.14, scale=5), 'mattress stain': plain('Stained mattress', (0.375, 0.325, 0.245), 0.95, vary=0.16, scale=5), 'mattress cord': plain('Mattress cord', (0.200, 0.215, 0.235), 0.9), 'ticking': plain('Blue ticking', (0.130, 0.175, 0.270), 0.95),
+    'old tyre': plain('Old tyre', (0.030, 0.029, 0.028), 0.95, vary=0.25, scale=9), 'tarp blue': plain('Blue tarp', (0.052, 0.112, 0.200), 0.55, vary=0.16, scale=2.2, shine=0.4), 'tarp pale': plain('Worn blue tarp', (0.095, 0.160, 0.240), 0.65, vary=0.18, scale=4, shine=0.35),
+    'mirror': plain('Mirror', (0.80, 0.82, 0.83), 0.06, 1.0, vary=0.0), 'mirror rim': plain('Orange rim', (0.480, 0.130, 0.020), 0.6, vary=0.12, scale=6),
     # Houses: calm walls, a strong colour now and then.
     **{f'clad {k}': boards(f'House boards {k}', c, 0.13, wear=0.22) for k, c in (('white', (0.55, 0.545, 0.52)), ('grey', (0.30, 0.31, 0.315)), ('cream', (0.52, 0.47, 0.36)), ('navy', (0.055, 0.085, 0.130)), ('sage', (0.225, 0.260, 0.200)), ('barn red', (0.200, 0.050, 0.038)), ('mustard', (0.420, 0.285, 0.080)), ('blue', (0.150, 0.215, 0.280)))},
     'clad charcoal': boards('Charcoal upright boards', (0.052, 0.054, 0.058), 0.16, upright=True, wear=0.06), 'panel white': plain('White panel', (0.60, 0.60, 0.585), 0.7, vary=0.04, scale=0.6),
@@ -1113,6 +1117,29 @@ for n, (x, y, turn, what) in enumerate(SORTED):
     slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
     spot, r = kit.Spot(stuff, x, y, lane_z(y) + 0.10, turn, slope), random.Random(70 + n)
     kit.blue_box(spot, r) if what == 'box' else kit.paper_bag(spot, r, r.uniform(0.6, 1.0))
+
+
+def left(x, y, turn, lawn=False, up=0.0):
+    """A spot for one piece of junk. turn is the way that it faces, in degrees from the eye."""
+    slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
+    a = kit.Spot(stuff, x, y, yard(x, y) + 0.02 if lawn else lane_z(y) + 0.09, math.radians(turn - 90), slope)
+    a.at += a.up * up
+    return a
+
+
+# The junk stays in four places, so the lane still looks calm.
+# It keeps clear of SPOTS, where the sedan parks.
+junk.mattress(left(6.75, 17.19, 0, True), random.Random(60))
+a, r = left(4.0, 16.62, 0, True), random.Random(61)
+junk.tyre(a, r, (0, 0, 0.09), (0.03, 0.05, 1))
+junk.tyre(a, r, (-0.10, -0.58, 0.29), (0.12, 1, 0.24))
+junk.drain_pipe(left(-2.60, 16.05, 96), random.Random(62))
+junk.stone_pot(left(-2.72, 15.22, 0), random.Random(63))
+junk.round_mirror(left(3.32, 21.85, -16), random.Random(64), 2.25)
+# The pickup carries a load. Its bed starts behind the cab, 0.86 m up.
+PICKUP = (6.15, 7.3, -4)
+c, s = math.cos(math.radians(PICKUP[2])), math.sin(math.radians(PICKUP[2]))
+junk.tarp_load(left(PICKUP[0] - 1.77 * c, PICKUP[1] - 1.77 * s, PICKUP[2], True, 0.86), random.Random(65))
 stuff.done()
 
 # The pole is the one from the East Van Alley toy (wires/), part for part.
@@ -2019,7 +2046,7 @@ def place(name, x, y, way, half, axle, ground=yard):
 
 
 # Nose to the fence, a little crooked, as people leave it.
-place('pickup', 6.15, 7.3, math.radians(-4), 0.81, 1.65)
+place('pickup', *PICKUP[:2], math.radians(PICKUP[2]), 0.81, 1.65)
 # The free spots for the compact sedan. The page picks one for each visit.
 # Each row: x, y, then its turn from the line of the alley, in degrees.
 SPOTS = ((2.2, 11.0, 1.5), (-2.35, 10.5, -1), (2.3, 26.5, -1), (-2.35, 28.2, 2), (2.05, 37.6, 1), (-2.2, 38.4, -1.5), (2.3, 49.5, 2), (-2.35, 50.0, 1))
