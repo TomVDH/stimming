@@ -4,7 +4,7 @@
 // The billows bake once at load, on the GPU, in the dust's flow frame.
 // Front to back, fixed sample offsets, Beer-Lambert, baked self-shade.
 import {
-  Fn, Loop, If, Break, float, int, vec2, vec3, vec4, uniform, texture, texture3D, uv, positionWorld, cameraPosition, cameraProjectionMatrix, screenCoordinate, screenSize,
+  Fn, Loop, If, Break, float, int, vec2, vec3, vec4, uniform, texture, texture3D, uv, positionWorld, cameraPosition, cameraProjectionMatrix, cameraWorldMatrix, screenCoordinate, screenSize,
   normalize, length, atan, cos, sin, exp, log, pow, sqrt, max, min, abs, clamp, fract, floor, ceil, dot, step, mix,
 } from 'three/tsl';
 import {
@@ -14,6 +14,7 @@ import {
 import type { WebGPURenderer } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
 import { milkyWay, type ArmMap } from './milkyway.ts';
+import { bakeBar, BAR_SIZE, BAR_STEP } from './milkybar.ts';
 import { discSamples, TILE } from './disc-samples.ts';
 
 const TAU = Math.PI * 2;
@@ -85,6 +86,13 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     offsets.wrapS = offsets.wrapT = RepeatWrapping;
     offsets.minFilter = offsets.magFilter = NearestFilter;
     offsets.needsUpdate = true;
+  }
+  // One trilinear lookup replaces both central density profiles.
+  const bar = milky ? new Data3DTexture(bakeBar(g), ...BAR_SIZE) : null;
+  if (bar) {
+    bar.format = RedFormat;
+    bar.minFilter = bar.magFilter = LinearFilter;
+    bar.needsUpdate = true;
   }
   // Angular speed in turns per base turn; 1 at the half-light radius.
   const omK = g.rhl / vcJS(g.rhl, g.rt);
@@ -215,7 +223,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     return vec4(c.r, sh.div(ws), c.b, dep);
   });
   // The arm pattern, in its own frame. R: arm light. G: young light.
-  // B: the dust envelope. A: pink or blue knots.
+  // B: the dust envelope. A: hydrogen emission or knot colour.
   const map = milky ? milkyWay(PA, PR, R * RMAX) : undefined;
   const rtArms = map ? null : new RenderTarget(PA, PR, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false });
   const pattern = map ? new DataTexture(map.data, PA, PR) : rtArms.texture;
@@ -376,7 +384,20 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
         const winS = sstep(1, 0.55, length(vec3(p.x.div(RB), h.div(H), p.z.div(RB))));
         const jd = exp(r.div(-g.Rd)).mul(exp(abs(h).div(-g.hz))).mul(arm.mul(0.5).add(0.75)).mul(g.disc.L);
         const jy = pat.g.mul(exp(r.div(-1.3 * g.Rd))).mul(exp(sq(h.div(g.hz * 0.5)).negate())).mul(g.disc.young);
-        const em = C_OLD.mul(jb.add(jbar).add(jh).mul(winS)).add(U.discC.mul(jd).add(U.youngC.mul(jy)).mul(win).mul(U.discK)).mul(U.starL).toVar();
+        let light;
+        if (bar) {
+          const xyz = abs(vec3(xb, zb, h)).div(vec3(...BAR_STEP)).add(0.5).div(vec3(...BAR_SIZE));
+          const centre = sq(texture3D(bar, xyz).level(0).r.mul(2.5));
+          // The old disc extends through the gaps between young associations.
+          const old = exp(r.div(-3.18)).mul(exp(abs(h).div(-g.hz))).mul(g.disc.L)
+            .mul(arm.mul(0.33).add(0.88)).mul(sstep(0.55, 5.2, r).mul(0.79).add(0.21));
+          const clusters = mix(U.youngC, vec3(1.52, 0.32, 0.64), pat.a);
+          const discLight = U.discC.mul(old).add(clusters.mul(jy)).mul(win).mul(U.discK);
+          light = vec3(1, 0.635, 0.31).mul(centre).add(discLight);
+        } else {
+          light = C_OLD.mul(jb.add(jbar).add(jh).mul(winS)).add(U.discC.mul(jd).add(U.youngC.mul(jy)).mul(win).mul(U.discK));
+        }
+        const em = light.mul(U.starL).toVar();
 
         // Dust, only in the dust layer.
         const rho = float(0).toVar();
@@ -433,7 +454,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
           em.addAssign(U.dustC.mul(rho.mul(U.dustS).mul(float(1).sub(wD.mul(U.closeLit))).mul(lc).mul(selfSh)));
           // Star-forming knots ride the flow: pink hydrogen, or a blue young cluster.
           const kn = nA.b.mul(U.wA).add(nB.b.mul(wB)).mul(pow(arm, 1.2)).mul(vert).mul(g.disc.knots).mul(U.knotL);
-          em.addAssign(mix(C_PINK, C_BLUE, pat.a).mul(kn));
+          em.addAssign(mix(C_PINK, C_BLUE, milky ? float(1).sub(pat.a) : pat.a).mul(kn));
         });
         // Attenuate light within an optically thick step as well as behind it.
         const travel = milky ? dt.div(float(1).add(rho.mul(dt).mul(0.5))) : dt;
@@ -441,6 +462,11 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
         T.mulAssign(exp(KAPPA.mul(rho.mul(dt).negate())));
       });
     });
+    if (milky) {
+      // A long view through the disc can wash out the bar.
+      const edge = sstep(0.58, 0.05, abs(cameraWorldMatrix.element(2).y));
+      L.divAssign(float(1).add(edge.mul(L.g).mul(0.82)));
+    }
     return vec4(L, float(1).sub(T.g));
   });
   mat.fragmentNode = out();

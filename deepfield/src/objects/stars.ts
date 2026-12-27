@@ -61,11 +61,12 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
         thc = lr / tanP + TAU * Math.floor(rand() * g.arms.m) / g.arms.m + (minor ? Math.PI / g.arms.m : 0) + gauss() * 0.12;
       }
       const xc = rc * Math.cos(thc), zc = rc * Math.sin(thc), age = rand();
-      const n = Math.min(count - i, 1 + Math.floor(Math.pow(rand(), 2.2) * 36));
-      // Half the clusters glow in the pink of their hydrogen: a knot at the centre.
-      if (rand() < 0.5 && i < count) put(i++, rc, thc, gauss() * g.hz * 0.2, KNOT, age, 1);
+      const n = Math.min(count - i, 1 + Math.floor(Math.pow(rand(), 2.2) * (gal.map ? 25 : 36)));
+      // Only some young associations still have glowing hydrogen.
+      if (rand() < (gal.map ? 0.25 : 0.5) && i < count) put(i++, rc, thc, gauss() * g.hz * 0.2, KNOT, age, 1);
+      const spread = gal.map ? 0.045 + 0.13 * rand() : 0.12;
       for (let k = 0; k < n && i < count; k++) {
-        const x = xc + gauss() * 0.12, z = zc + gauss() * 0.12;
+        const x = xc + gauss() * spread, z = zc + gauss() * spread;
         put(i++, Math.hypot(x, z), Math.atan2(z, x), gauss() * g.hz * 0.45, YOUNG, (age + rand() * 0.02) % 1, lumOf(YOUNG));
       }
       continue;
@@ -123,13 +124,29 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const dv = cameraPosition.sub(pos);
   const dy = step(0, dv.y).mul(2).sub(1).mul(max(abs(dv.y), 1e-5));
   const t1 = float(-gal.HD).sub(h).div(dy), t2 = float(gal.HD).sub(h).div(dy);
-  const tIn = clamp(min(t1, t2), 0, 1), tOut = clamp(max(t1, t2), 0, 1);
+  const tIn = clamp(min(t1, t2), 0, 1);
+  let tOut = clamp(max(t1, t2), 0, 1);
+  if (gal.map) {
+    // A distant camera puts both sample points beyond the disc.
+    const a = max(dot(dv.xz, dv.xz), 1e-8), b = dot(pos.xz, dv.xz);
+    const c = dot(pos.xz, pos.xz).sub((1.15 * g.R) ** 2);
+    const exit = max(b.mul(b).sub(a.mul(c)), 0).sqrt().sub(b).div(a);
+    tOut = clamp(exit, tIn, tOut);
+  }
   let col = float(0);
   // Fixed midpoints expose whole rows of stars through a lane.
   // Stagger long sight lines by star.
-  const phase = gal.map ? mix(float(0.5), b.z, sstep(0.6, 2, tOut.sub(tIn).mul(length(dv)))) : float(0.5);
+  const path = tOut.sub(tIn).mul(length(dv));
+  const phase = gal.map ? mix(float(0.5), b.z, sstep(0.6, 2, path)) : float(0.5);
   for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, phase.add(k).div(NCOL))))));
-  const tau = col.mul(tOut.sub(tIn).mul(length(dv)).div(NCOL)).mul(U.dustK);
+  let density = col.div(NCOL);
+  if (gal.map) {
+    // Two clear samples cannot resolve every intervening cloud.
+    const height = h.add(dv.y.mul(tIn.add(tOut).mul(0.5))).div(g.hd);
+    const diffuse = exp(height.mul(height).negate()).mul(g.dust.floor * 0.16);
+    density = max(density, diffuse.mul(sstep(2, 9, path)));
+  }
+  const tau = density.mul(path).mul(U.dustK);
   const dim = exp(KAPPA.mul(tau).negate());
 
   // Old stars show as the zoom closes in; young stars, knots and clusters show at every stop.
@@ -139,12 +156,14 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const glow = sstep(0, 0.15, age).mul(sstep(1, 0.55, age));
   const bright = isO.add(isB).mul(showOld).mul(lum.mul(2).add(0.15))
     .add(isY.sub(isK).mul(flash).mul(lum.mul(1.8).add(0.3)))
-    .add(isK.mul(glow).mul(0.45))
+    .add(isK.mul(glow).mul(gal.map ? 0.92 : 0.45))
     .add(isG.mul(lum.mul(0.8).add(0.35)));
   const tint = mix(vec3(1.0, 0.9, 0.78), vec3(1.0, 0.76, 0.5), isB.add(isG))
     .mul(float(1).sub(isY))
-    .add(mix(mix(vec3(0.55, 0.7, 1.0), vec3(0.95, 0.95, 1.0), age.mul(0.7)), vec3(1.0, 0.42, 0.55), isK).mul(isY));
-  const vCol = varying(tint.mul(bright).mul(dim).mul(U.fade).mul(U.gain));
+    .add(mix(mix(gal.map ? vec3(0.3, 0.58, 1.32) : vec3(0.55, 0.7, 1.0), vec3(0.95, 0.95, 1.0), age.mul(0.7)), vec3(1.0, 0.42, 0.55), isK).mul(isY));
+  // Distant outer associations resolve into fewer bright points.
+  const resolve = gal.map ? float(1).sub(sstep(8, 15, r).mul(float(1).sub(U.zoomK)).mul(0.76)) : float(1);
+  const vCol = varying(tint.mul(bright).mul(dim).mul(U.fade).mul(U.gain).mul(resolve));
   const vSoft = varying(isK);
   // Each knot reads its own patch of the noise volume.
   const vSeed = varying(b.z.mul(5.3));

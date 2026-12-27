@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { byId } from '../deepfield/src/objects.ts';
 import { armAt, birthplace, milkyWay } from '../deepfield/src/objects/milkyway.ts';
+import { BAR_SIZE, BAR_STEP, bakeBar, centralLight } from '../deepfield/src/objects/milkybar.ts';
 
 const g = byId('milkyway').spec;
 const map = milkyWay(1024, 512, 1.15 * g.R);
@@ -84,4 +85,37 @@ test('clusters are born on the same light map as the clouds', () => {
     const { r, angle } = birthplace(map, rand);
     assert.ok(young(r, Math.floor(angle * width / (2 * Math.PI))) > 0);
   }
+});
+
+test('the thick inner bar tapers into a thin 5 kpc half-bar', () => {
+  const at = (x, h) => centralLight(g, x, 0, h);
+  assert.equal(g.bar.len, 5);
+  assert.ok(at(1.15, 0.6) > at(0, 0.6));
+  assert.ok(at(1.15, 0.6) / at(1.15, 0) > 4 * at(4, 0.6) / at(4, 0));
+  assert.ok(at(5.6, 0) < 0.02 * at(5, 0));
+  assert.ok(at(2, 0) > 4 * centralLight(g, 0, 2, 0));
+});
+
+test('the mirrored light volume preserves the centre and fades to zero at its bounds', () => {
+  const data = bakeBar(g);
+  const [nx, nz, nh] = BAR_SIZE;
+  const [dx, dz, dh] = BAR_STEP;
+  assert.equal(data.length, nx * nz * nh);
+  for (let h = 0; h < nh; h++) for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) {
+    const encoded = data[(h * nz + z) * nx + x];
+    if (x === nx - 1 || z === nz - 1 || h === nh - 1) assert.equal(encoded, 0);
+    else if (x % 7 === 0 && z % 5 === 0 && h % 3 === 0) {
+      const actual = encoded / 255 * 2.5;
+      assert.ok(Math.abs(actual - Math.sqrt(centralLight(g, x * dx, z * dz, h * dh))) < 0.005);
+    }
+  }
+});
+
+test('pink emission is sparse in the young light map', () => {
+  let light = 0, pink = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    light += data[i + 1];
+    pink += data[i + 1] * data[i + 3] / 255;
+  }
+  assert.ok(pink > 0.01 * light && pink < 0.08 * light);
 });
