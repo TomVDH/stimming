@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, HALL, holeOver, LOW, middle, offSlant, PARK, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { free, standers } from '../transit/src/mechelen/people.ts';
+import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { fine, nearest } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -104,4 +105,61 @@ test('everybody stands on a floor of the block', () => {
     if (p.y === 0) assert.ok(free([p.x, p.z]), `${p.x}, ${p.z}`);
   }
   assert.ok(middle(PLATFORMS[0], 0) < -38);
+});
+
+test('trains keep left, and each opens its doors to its own platform', () => {
+  for (const { n, way, mid, right } of LINES) {
+    const p = way.at(mid), q = way.at(mid + 5), row = PLATFORMS.find(r => r.tracks.split(', ').includes(String(n)));
+    assert.equal(q.x > p.x, n % 2 === 1, `track ${n}`);
+    // The right of the way lies at +z for a train that goes to the right.
+    const side = Math.sign(middle(row, p.x) - p.z) * Math.sign(q.x - p.x);
+    assert.equal(side > 0, right, `track ${n}`);
+  }
+});
+
+test('trains run at real speed, stop under the roof, open their doors only at a stop, and come back', () => {
+  const { all, step } = makeTrains(), dt = 1 / 30, seen = LINES.map(() => ({ runs: 0, stops: 0, passes: 0 }));
+  for (const a of all) if (a.state === 'stand') assert.ok(shown(a, 0) && shown(a, STOCK[a.kind].cars.length - 1), `track ${a.track.n}`);
+  for (let t = 0; t < 1500; t += dt) {
+    const was = all.map(a => ({ s: a.s, v: a.v, state: a.state }));
+    step(dt);
+    all.forEach((a, i) => {
+      const { top, pull, stand, long } = STOCK[a.kind], b = was[i];
+      assert.ok(a.v <= top + 1e-6);
+      if (a.door > 0) assert.ok(a.state === 'stand' && a.v === 0, `track ${a.track.n} drives with open doors`);
+      if (b.state === a.state && a.state !== 'away') {
+        assert.ok(a.s >= b.s && a.s - b.s <= top * dt + 1e-6, `track ${a.track.n} jumps`);
+        // Nobody falls over.
+        assert.ok(Math.abs(a.v - b.v) <= (pull + 0.15) * dt + 1e-6, `track ${a.track.n} jerks at ${a.s}: ${b.v} to ${a.v}`);
+      }
+      if (b.state !== 'stand' && a.state === 'stand') {
+        seen[i].stops++;
+        assert.equal(a.s, stopOf(a));
+        for (const s of [a.s, a.s - long]) { const { x } = a.track.way.at(s); assert.ok(x > BLOCK.x0 + 3 && x < BLOCK.x1 - 3, `track ${a.track.n} stops with an end at ${x}`); }
+      }
+      if (b.state === 'away' && a.state !== 'away') { seen[i].runs++; if (!stand) seen[i].passes++; }
+    });
+  }
+  seen.forEach((s, i) => { assert.ok(s.runs >= 6, `track ${i + 1}: ${s.runs} trains in 25 minutes`); assert.ok(s.stops > 2); });
+  assert.ok(seen[10].passes > 2 && seen[11].passes > 2);
+});
+
+test('the cars of a train keep their distance, follow the rails, and clear every platform', () => {
+  for (const track of LINES) for (const kind of track.runs) {
+    const { cars, long } = STOCK[kind];
+    for (let s = long; s < track.way.long; s += 7) {
+      const a = { track, kind, state: 'out', s }, spots = cars.map((_, i) => place(a, i));
+      spots.forEach((p, i) => {
+        if (i) { const d = Math.hypot(p.x - spots[i - 1].x, p.z - spots[i - 1].z), want = (cars[i].long + cars[i - 1].long) / 2 + STOCK[kind].gap; assert.ok(Math.abs(d - want) < 0.12, `${kind} on track ${track.n}: ${d} for ${want}`); }
+        if (p.x < BLOCK.x0 || p.x > BLOCK.x1) return;
+        // The body, at both ends and in the middle.
+        for (const u of [-1, 0, 1]) for (const v of [-1, 1]) {
+          const x = p.x + u * cars[i].long / 2 * p.dx - v * 1.42 * p.dz, z = p.z + u * cars[i].long / 2 * p.dz + v * 1.42 * p.dx;
+          // Past the cut nothing shows.
+          if (x < BLOCK.x0 || x > BLOCK.x1) continue;
+          for (const row of PLATFORMS) { const e = edges(row, x); assert.ok(z < e.back + 0.06 || z > e.front - 0.06, `${kind} on track ${track.n} cuts platform ${row.tracks} at ${x}`); }
+        }
+      });
+    }
+  }
 });

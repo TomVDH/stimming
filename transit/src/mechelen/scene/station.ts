@@ -1,10 +1,10 @@
 // The station under the roof: the deck on its columns, the tracks, the platforms with their stairs, the hall and the levels under it.
 import { fine, nearest, spans } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BLOCK, BOXES, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, offSlant, outline, PARK, ROAD, ROADS, roadY, ROOMS, STREET, WELL } from '../dims.ts';
+import { BLOCK, BOXES, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, offSlant, outline, PARK, RAILS, ROAD, ROADS, roadY, ROOMS, STREET, WELL } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
-import { PLATFORMS, TRACKS } from '../map.ts';
-import { band, body, cars, column, PARTS, post } from './grey.ts';
+import { PLATFORMS } from '../map.ts';
+import { band, body, column, PARTS, post } from './grey.ts';
 
 const { x0, x1 } = BLOCK, { ceiling, top, rail, platform } = DECK, FLIGHTS = flights(), HOLES = FLIGHTS.map(holeOver), GAUGE = 0.75;
 const loop = ({ a, b, c, d }: Hole): Point[] => [[a, c], [b, c], [b, d], [a, d]];
@@ -32,7 +32,7 @@ export function deck() {
 }
 /** Lays two rails on each track. */
 export function tracks() {
-  for (const line of TRACKS.map(from)) for (const s of [-1, 1]) band('rail', line, s * GAUGE - 0.04, s * GAUGE + 0.04, rail - 0.17, rail, false);
+  for (const line of RAILS.map(from)) for (const s of [-1, 1]) band('rail', line, s * GAUGE - 0.04, s * GAUGE + 0.04, rail - 0.17, rail, false);
 }
 /** Builds the platforms, and the stairs down to the hall. */
 export function platforms() {
@@ -78,11 +78,9 @@ export function tangent() {
   body('soil', [[ROAD.climb, c], [x1, c], [x1, d], [ROAD.climb, d]], ROAD.floor - 0.1, x => y(x) - 0.4);
 }
 const nearestAt = (l: Point[], x: number) => l.reduce((m, p, i) => Math.abs(p[0] - x) < Math.abs(l[m][0] - x) ? i : m, 0);
-/** Puts trains on the tracks and cars in the tunnel, as plain boxes, to show their size. */
+/** Puts cars in the tunnel, as plain boxes, to show their size. */
 export function boxes() {
-  const { train, car } = BOXES;
-  // The track, where the train's back end stands, and how many cars.
-  for (const [n, x, count] of [[1, -80, 6], [4, -112, 4], [5, 20, 4], [8, -60, 5], [9, -112, 5], [11, -30, 6]]) cars('blue', fine(from(TRACKS[n - 1]), 4), x - x0, count, train, rail);
+  const { car } = BOXES;
   for (const [i, line] of ROADS.entries()) for (const s of [-1.9, 1.9]) {
     const lane = line.map((p): Point => [p[0], p[1] + s]);
     for (let k = 0; k < 13; k++) { const x = x0 + 6 + k * 19 + (i * 7 + (s > 0 ? 9 : 0)) % 17, p = lane[nearestAt(lane, x)]; if (x < x1 - 4 && nearest(lane, p).d < 1) post(['white', 'steel', 'red', 'blue'][(k + i) % 4] as 'white', p[0], p[1], Math.atan2(4, 50), car.long, car.wide, roadY(p[0]) + 0.25, roadY(p[0]) + car.high); }

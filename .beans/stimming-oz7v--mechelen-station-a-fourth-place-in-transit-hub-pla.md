@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-26T23:31:25Z
+updated_at: 2026-12-27T00:06:58Z
 parent: stimming-1j4f
 ---
 
@@ -233,7 +233,7 @@ Each stage ends with Tom's look.
 
 1. A trial of the wave roof in the kit, with its shadow and light. Built (`stimming-0jyc`): no change in the kit.
 2. Data and map file, then the grey block at true size, with the roof and all levels. Built (`stimming-0jyc`).
-3. Trains.
+3. Trains. Built (`stimming-scfc`).
 4. Buses, then cars in the tunnel and the car park.
 5. Cyclists, then people.
 6. Materials, then lamps, then trees and the squares.

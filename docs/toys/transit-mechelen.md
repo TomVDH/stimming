@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver an
 ## Idea
 
 The railway station of Mechelen as it is planned for 2030, at true size. Twelve tracks lie under a roof of white waves. Below them are an open hall with a slanted road for buses, a level for bicycles, a road tunnel, and a car park with the bus station on its roof. The left face cuts through all of it.
-It is the fourth diorama on the shared kit. The block stands in plain grey. Nothing moves. The stages and the sources stand in bean `stimming-oz7v`.
+It is the fourth diorama on the shared kit. The block stands in plain grey, and trains run on all twelve tracks. Nothing else moves. The stages and the sources stand in bean `stimming-oz7v`.
 
 ## Rules
 
@@ -22,7 +22,7 @@ It is the fourth diorama on the shared kit. The block stands in plain grey. Noth
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains".
 
 ## Controls
 
@@ -34,7 +34,7 @@ Tom, 2026-12-26: "Yes, build it grey".
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Place (Classic, Vancouver, Brussels, Mechelen), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
-| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -66,7 +66,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `vehicles-fx.js` | An empty set, for the rays. No vehicle drives yet |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double` and `hst`, traced reflections, Dev rows |
 <!-- /gen:shared -->
 
 ## Files
@@ -81,10 +81,25 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with no lamps, no rain and no vehicles.
+As Transit hub (`docs/toys/transit.md`), with trains, and with no lamps and no rain.
 The roof is a sheet that follows a wave. The distance field knows it as flat boxes inside the sheet, one for each 2.65 m, so the kit needed no change.
 The clear strips and walls are the kit's `pane`. They cast no shadow.
 Nothing runs on past the left face: it is a clean cut. The houses and the office are the kit's back walls and sink when they are in the way.
+
+## Trains
+
+One train at a time on each track. Trains keep left (Tom, 2026-12-25): the odd tracks go to the right end, the even ones to the left. They run in at 15 m/s, stand about 40 to 50 s in the middle of the roof, and leave. The track is then empty for about 55 s.
+
+| Tracks | Train |
+|---|---|
+| 1, 4, 6, 7, 9 | Belgian local train, three cars |
+| 2, 3, 8, 10 | Belgian intercity: a locomotive and four coaches |
+| 5 | Yellow train with two floors, three cars |
+| 11, 12 | In turn: a white high-speed train of 200 m, which passes at 28 m/s (100 km/h), and a local train that stops |
+
+The doors open on the platform's side. The left face cuts through a train too, so it shows the seats inside.
+Which train uses which track, and all the seconds, are guesses. The high-speed trains slow down for nobody: the bypass allows 160 km/h later, says the project.
+The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`).
 
 ## Sound
 
@@ -96,10 +111,10 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The loop rests while the view stands still |
-| Reduced motion | A drag turns with no ease and no throw |
+| Idle | The trains run until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the trains stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | Nothing yet |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run |
 
 ## State and storage
 
@@ -117,7 +132,7 @@ None.
 
 ## Tests and QA
 
-`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor.
+`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform.
 
 ## Known issues
 
@@ -126,6 +141,9 @@ None.
 - The map shows a building site at tracks 7 and 8. Track 7 and four platforms are moved or widened to fit the finished station.
 - The ground is flat here. The real Arsenaal side lies about 0.5 m lower.
 - The hall is dark: no lamp stands yet.
+- The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.
+- The local train, the intercity and the yellow train are the shared ones. The modern local train and a real Dutch intercity are not built.
+- The people on the platforms only stand: nobody boards.
 - The sun is right at noon only, as in Brussels.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 

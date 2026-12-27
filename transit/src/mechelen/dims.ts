@@ -4,7 +4,7 @@
 import type { Hole } from '../../../shared/diorama/flights.js';
 import { fine, nearest } from '../lines.ts';
 import type { Point } from '../lines.ts';
-import { BLOCK, PLATFORMS, ROOF, TANGENT } from './map.ts';
+import { BLOCK, PLATFORMS, ROOF, TANGENT, TRACKS } from './map.ts';
 
 export { BLOCK };
 /** The foot of the soil under the block. */
@@ -26,6 +26,15 @@ export const STREET = { road: 0.03, walk: 0.15, slab: -0.6 };
 export const DECK = { ceiling: 3.9, top: 4.9, rail: 5.2, platform: 5.96 };
 /** The hall under the tracks runs from the left face to here. Solid ground carries the tracks past it. */
 export const HALL = { x1: 75, back: -44.5 };
+
+/** A line with its corners cut twice, so that a train turns gently. */
+function smooth(line: readonly Point[]): Point[] {
+  let l = [...line];
+  for (let k = 0; k < 2; k++) l = [l[0], ...l.slice(1).flatMap((b, i): Point[] => { const a = l[i]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]]; }), l[l.length - 1]];
+  return l;
+}
+/** The middle of the twelve tracks. The rails and the trains follow it. */
+export const RAILS = TRACKS.map(smooth);
 
 /** The levels under the ground. The bicycles and the short stop share the first one. */
 export const LOW = { floor: -3.6, slab: 0.6 };
@@ -89,7 +98,7 @@ export const waveAt = (x: number) => WAVE.trough + (WAVE.crest - WAVE.trough) * 
 /** Where the feet stand. */
 export const feet = () => Array.from({ length: Math.round((WAVE.x1 - WAVE.x0) / WAVE.long) }, (_, i) => WAVE.x0 + (i + 0.5) * WAVE.long);
 
-/** Trains, buses and cars as plain boxes. */
+/** Buses and cars as plain boxes, and the size of a train. */
 export const BOXES = { train: { long: 26.4, wide: 2.85, high: 4.2, gap: 0.6 }, bus: { long: 12, wide: 2.55, high: 3.1, gap: 0.6 }, car: { long: 4.4, wide: 1.8, high: 1.5, gap: 9 } };
 /** The city square: the paved part by the station, its water, the green place of the old bus station, and the small office. */
 export const SQUARE = { paved: [-52, 74, -66, -45.5], water: [4, 24, -62, -51], green: [10, 84, -86, -68], office: [92, 124, -84, -64], office_high: 10 } as const;
