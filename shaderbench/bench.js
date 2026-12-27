@@ -697,7 +697,7 @@ export async function bench(gl, host) {
       } else {
       if (!skyT) skyT = target(gl, 256, 128);
       // The scattering sky bakes when the hour moves; every other card keeps the classic sky.
-      const scat = dayCard && v.sky === 0, atm = scat ? atmosphereFor(d.sun, d.moon, { multi: true }) : null;
+      const scat = dayCard, atm = scat ? atmosphereFor(d.sun, d.moon, { multi: true }) : null;
       if (scat && skyHour !== v.hour) {
         skyHour = v.hour;
         const b = P.skyBake;
@@ -788,7 +788,7 @@ export async function bench(gl, host) {
         const sw1 = v.sway * (0.65 * Math.sin(goboSway) + 0.35 * Math.sin(goboSway * 2.3 + 1));
         const sun = goboSun(v.az, v.el, v.size), sun2 = goboSun(v.az + 1.5 * sw1, v.el + 0.5 * sw1, v.size);
         const lean = [0, 1].map(i => sun2.dir[i] / sun2.dir[2] - sun.dir[i] / sun.dir[2]);
-        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: sun2, lean, soft: v.soft, depth: v.depth, filter: v.filter ?? 'clean' });
+        gobo.render({ br: wind.pack(), pt: wind.pt, pf: wind.pf, taps: v.taps, sun: sun2, lean, soft: v.soft, depth: v.depth, filter: 'clean' });
         const g = P.gobo, r = gobo.rect;
         gl.useProgram(g.p);
         bind(gl, g, 'uFar', 0, gobo.far);

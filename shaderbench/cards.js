@@ -537,16 +537,16 @@ export const BENCH = {
     ], { nan: 'Pixels that hold no number.', inf: 'Pixels past the top of a half float.', spread: 'Blur steps: how far one broken pixel spreads.', strength: 'How much of the blur is added.' }), dev: undefined,
   }, { load: () => import('./albedobench.js').then(m => m.benched('guard')), hour: LENS_HOUR, own: 'Test card', tip: 'Lamps with broken pixels.', first: true }),
   // The sky is shared/atmosphere.js (Rayleigh, Mie and ozone single scatter on air.js), baked small on each hour change;
-  // Classic is the card's first gradient sky. Clouds are the Clouds card's deck march, over the sky.
+  // Clouds are the Clouds card's deck march, over the sky.
   daytime: { name: 'Daytime', file: 'daytime.js',
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.timed), loadFor: v => v.scene === ON_ALBEDO, needs: 'WebGL2', start: { hour: ALBEDO_HOUR },
-    fallback: { scene: ON_CHART }, fallbackName: 'Field', rehide: ['sky', 'clouds'], figs: DAYTIME_FIGS, fmt: { hour: clockOf }, units: { cover: [100, ' %', 0], haze: [1, '\u00d7', 2] },
+    fallback: { scene: ON_CHART }, fallbackName: 'Field', rehide: ['clouds'], figs: DAYTIME_FIGS, fmt: { hour: clockOf }, units: { cover: [100, ' %', 0], haze: [1, '\u00d7', 2] },
     chips: v => [['Scene', 'The test scene.', [pick(v, 'scene', ON_ALBEDO, 'Albedo', ALBEDO_TIP), pick(v, 'scene', ON_CHART, 'Field', 'A sky, a field and six street lamps.')]]],
-    hide: (k, v) => k === 'scene' || (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['sky', 'haze', 'clouds', 'cover'].includes(k)) || (v.sky === 1 && (k === 'haze' || k === 'clouds' || k === 'cover')) || (k === 'cover' && !v.clouds),
+    hide: (k, v) => k === 'scene' || (['view', 'plane'].includes(k) && v.scene !== ON_ALBEDO) || (k === 'cell' && v.scene !== ON_CHART) || (v.scene !== ON_CHART && ['haze', 'clouds', 'cover'].includes(k)) || (k === 'cover' && !v.clouds),
     ...fromFront(DAYTIME_FX, [
-      ['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['sky', 'Sky', 0, 1, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5],
-    ], { scene: 'The test scene.', view: 'Camera position.', plane: 'An airplane in the sky.', sky: 'How the sky is drawn.', haze: 'How far the horizon haze reaches over the ground.', clouds: 'A cloud deck over the sky.', cover: 'How much of the sky the deck covers.' }),
-    names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field'] },
+      ['scene', 'Scene', 0, 1, 1, ON_ALBEDO], ['view', 'View', 0, 2, 1, 0], ['plane', 'Airplane', 0, 2, 1, 0], ['haze', 'Haze', 0, 2, 0.05, 1], ['clouds', 'Clouds', 0, 1, 1, 0], ['cover', 'Cloud cover', 0, 1, 0.01, 0.5],
+    ], { scene: 'The test scene.', view: 'Camera position.', plane: 'An airplane in the sky.', haze: 'How far the horizon haze reaches over the ground.', clouds: 'A cloud deck over the sky.', cover: 'How much of the sky the deck covers.' }),
+    names: { clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field'] },
     nameTips: { view: VIEW_TIPS, plane: PLANE_TIPS, sky: ['Light scattered by the air: Rayleigh, Mie and ozone.', 'The first gradient sky.'], clouds: ['No clouds.', 'A cloud deck over the sky.'] } },
   // Cloud deck and Storm base: the same march in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
@@ -764,8 +764,7 @@ export const BENCH = {
   // groups put a heading over each run of knobs.
   gobo: { name: 'Gobo', file: 'gobo.js',
     family: 'light', scene: 'Plaster wall', sheet: true, run: ['play', 'gust'], off: { depth: 0 }, callLabel: 'Output', calls: [['shadow', 'Mask'], ['lit', 'Lit wall']], callTips: { shadow: 'The mask alone: white is full sun.', lit: 'The mask on a plaster wall in the sun.' },
-    // The card draws the clean filter; Compare puts the toy's own on the left.
-    looks: [['Original filter', { filter: 'v1' }]], postK: { grain: 0.004 },
+    postK: { grain: 0.004 },
     units: { span: [1, ' m', 2] },
     ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
