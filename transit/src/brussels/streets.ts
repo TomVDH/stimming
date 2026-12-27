@@ -69,8 +69,12 @@ export const GIVES: { key: string; at: Point; dx: number; dz: number; clear: num
   { key: 'north', at: [156.6, 65.9], dx: 0.5, dz: -0.8, clear: 20 },
   { key: 'townOut', at: [50.5, 67.6], dx: 0, dz: 1, clear: 9 }, { key: 'england', at: [-32.3, 67.2], dx: 0, dz: 1, clear: 9 },
   // By the back of the viaduct.
-  { key: 'right', at: [167.6, -68.6], dx: -1, dz: -0.3, clear: 26 }, { key: 'back', at: [152.4, -73.6], dx: 1, dz: 0.3, clear: 18 }, { key: 'corner', at: [0, -171], dx: -1, dz: 0, clear: 16 },
+  { key: 'right', at: [167.6, -68.6], dx: -1, dz: -0.3, clear: 26 }, { key: 'corner', at: [0, -171], dx: -1, dz: 0, clear: 16 },
+  // Before the trams. By the back of the viaduct a car crosses their tracks and the corner in one go.
+  { key: 'avenue', at: [-21, 61.4], dx: -1, dz: 0, clear: 42 }, { key: 'back', at: [139.5, -78.2], dx: 1, dz: 0.3, clear: 32 }, { key: 'tracks', at: [150.8, -77.4], dx: -1, dz: -0.3, clear: 14 },
 ];
+/** At these lines a car looks for trams only. */
+export const TRACKS = ['avenue', 'tracks'];
 /** The length on a way that lies nearest to a point. */
 export function nearestOn({ spots, long }: Pick<Spots, 'spots' | 'long'>, [x, z]: Point) {
   let s = 0, d = Infinity;

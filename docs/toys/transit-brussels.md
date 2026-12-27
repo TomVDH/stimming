@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 3 of 7 is in work: trains run on the viaduct, metro trains and trams under the street, and cars in the streets, in a grey block. The trams and the buses in the streets come next. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 3 of 7 is in work: trains run on the viaduct, metro trains and trams under the street, and cars and trams in the streets, in a grey block. The buses come next. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -25,6 +25,7 @@ Tom, 2026-12-26: the block is "the north end"; the first view is "Over avenue Fo
 Tom, 2026-12-26: "Yes, build it grey".
 Tom, 2026-12-27, on the grey block and on trains as the next step: "ok".
 Tom, 2026-12-27, on the trains and on the streets as the next step: "Good, build the streets".
+Tom, 2026-12-27, on the cars and on the trams as the next step: "Good, now the trams".
 
 ## Controls
 
@@ -111,7 +112,21 @@ No traffic light stands on this block on the map. A side street gives way to ave
 Cars stand in the bays along the front side of avenue Fonsny, between the trees. The bays come from the map. Parked cars have their lamps off.
 How many cars there are, their kinds and where they go are guesses.
 From two side streets on the front, all cars turn right. A left turn from there would cross both ways of the avenue and lock the traffic.
-The covered street and the lanes beside it are closed to cars on the map. The plain boxes there stand for the trams and buses to come.
+The covered street and the lanes beside it are closed to cars on the map. The two plain boxes stand for the buses to come.
+
+## Trams in the street
+
+Trams of 32 m in Brussels colours run on the ways of lines 51, 81 and 82 on the map, in a normal year. They show no number.
+
+| Way | Runs |
+|---|---|
+| From the west | Along avenue Fonsny, round the bend, through the covered street, into the tunnel |
+| To the west | Out of the tunnel, and the same way back |
+| To the second street | Out of the tunnel, along the square, under the tracks, and to the back of the block. There the driver changes ends for about a minute, and the tram runs home |
+
+All stop in the covered street, with their doors open on the platform's side. About one a minute comes each way. That is more often than in the city, and a guess.
+Two trams never cross in the bend: a tram holds its whole way through it, and the others wait. A tram goes before the cars. Cars stop where the tracks cross avenue Fonsny and the street behind the viaduct, and a tram lets the last cars drive off first.
+The tram tunnel's mouth in the covered street is a dark opening with a level floor. The real one goes down.
 
 ## Sound
 
@@ -126,7 +141,7 @@ None.
 | Idle | The trains and the cars run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains and the cars stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With the cars there are about 1.5 million triangles, and a step of the traffic takes under 0.1 ms. The frame with cars is not measured well yet: other programs held the graphics chip. Not measured in a free run, nor on a phone |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With the cars and the trams there are about 1.8 million triangles. On the same day, with another program on the graphics chip, a frame took as long as Mechelen's: the fastest 19 ms for Brussels and 18 ms for Mechelen, at 1501 by 932 pixels. Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -144,7 +159,7 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. In 15 minutes no two cars touch, none drives too fast, and none stands for 150 seconds.
+`tests/brussels.test.mjs` and `tests/brussels-streets.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. In 15 minutes no car or tram touches another one, none drives too fast, and none gets stuck.
 
 ## Known issues
 
@@ -153,9 +168,9 @@ None.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.
 - The map puts some platforms up to half a metre too near to a track. The bake moves those edges to their place beside the track.
 - The sun is right at noon only. The shared sun moves the other way on this map, so the afternoon light comes from the east.
-- The trains have no wires over them yet, and nobody rides in them.
+- The trains and the trams have no wires over them yet, and nobody rides in them.
 - On the west side a train may wait up to five minutes for the switches, since nine tracks share two into the city.
-- The tram ramp from the covered street into the tunnel is not built. Its tracks end at the wall.
+- The trams go into a level, dark opening. The real ramp down to the tunnel is not built.
 
 ## Legacy build
 

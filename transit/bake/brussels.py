@@ -168,6 +168,11 @@ for f in load('urbis/StreetSurfaces.json')['features']:
         if len(line) > 2 and area(line) > 3:
             streets.append((kind, line, [h for h in holes if len(h) > 2 and area(h) > 3]))
 
+# The survey calls the whole floor of the tram stop a pavement. Its middle is the bed of the tracks, and the platforms lie on it.
+streets = [('tram' if kind == 'walk' and abs(area(line) - area(clip(line, -17, 3.1))) < 0.1 and min(p[1] for p in line) < -80 and max(p[1] for p in line) > 26 and min(p[0] for p in line) < -16 else kind, line, holes) for kind, line, holes in streets]
+# They end a little before the bend, where the end of a tram swings out.
+halts = [thin(clip(WAY[i][1], z1=14)) for i in (493976524, 493976526)]
+
 # The viaduct: its deck, and the walls that hold it.
 ALL = faces('BuildingFaces')
 name = lambda r: r['BUSOLID_ID'].split('/')[-1]
@@ -258,6 +263,51 @@ metro = {
 stands = [(t['level'], thin(l, 0.3)) for i, t, l in WAYS if t.get('railway') == 'platform' and t.get('level') in ('-3', '-4') and i != 511510949 and l[0][1] < 200]
 
 
+def chain(ids):
+    """Ways of trams that touch, as one line in the way that they run. In the tunnel it ends a little past its mouth."""
+    out = []
+    for i in ids:
+        t, q = WAY[i]
+        if t.get('layer') == '-1':
+            q = max(pieces(q, x1=62), key=len)
+        elif q[0][0] < -150 or q[-1][0] < -150:
+            q = max(pieces(q, x0=-150), key=len)
+        if not out:
+            # The first way ends where the second one starts.
+            n = WAY[ids[1]][1]
+            q = q if min(math.dist(q[-1], n[0]), math.dist(q[-1], n[-1])) < 0.1 else q[::-1]
+            out = list(q)
+            continue
+        q = q if math.dist(out[-1], q[0]) < 0.1 else q[::-1]
+        assert math.dist(out[-1], q[0]) < 0.1, i
+        out += q[1:]
+    return out
+
+
+# The ways of the trams in the street, from the map's own lines: from the west into the tunnel, and back;
+# and out of the tunnel to the second street, where the tram turns back, and home.
+TUNNEL_IN, TUNNEL_OUT = [1423267737, 29063661, 1110253116, 308868887, 23195701], [308868906, 308868890, 408268380, 1110246218]
+lines_of = {
+    'in': chain([308868892, 308868883, *TUNNEL_IN]), 'out': chain([*TUNNEL_OUT, 308868879, 308868891]),
+    'loop': chain([*TUNNEL_OUT, 308868888, 31250096, 589930171, 1109713974, 777471086, 1110246215]),
+    'home': chain([1110246215, 1110246214, 1109713973, 589930173, 589930183, 31250121, *TUNNEL_IN]),
+}
+
+# The mouth of the tram tunnel, cut into the solid part under the tracks: this wide beside the outer tracks, and up to this x.
+WIDE, DEEP = 2.1, 22
+
+
+def mouth(line):
+    south = [(x, z + WIDE) for x, z in WAY[308868887][1] if 12 < x < DEEP]
+    north = [(x, z - WIDE) for x, z in WAY[308868890][1] if 12 < x < DEEP]
+    north.sort()
+    k = next(i for i, p in enumerate(line) if {round(p[0], 1), round(line[(i + 1) % len(line)][0], 1)} == {3.5, 15.2})
+    a, b = line[k], line[(k + 1) % len(line)]
+    on = lambda z: (a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]), z)
+    cut = [on(south[0][1]), *south, *north[::-1], on(north[0][1])]
+    return line[:k + 1] + (cut if a[1] > b[1] else cut[::-1]) + line[k + 1:]
+
+
 def plane(p):
     """The height as a + b x + c z: least squares on the points of a face."""
     n, mx, mz, my = len(p), *(sum(q[k] for q in p) / len(p) for k in (0, 1, 2))
@@ -301,7 +351,7 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        *("  { kind: '%s', line: %s%s }," % (k, ln(l), ', holes: [%s]' % ', '.join(ln(h) for h in hs) if hs else '') for k, l, hs in streets), '];',
        '/** The viaduct: the deck of the station, the bridge over the second street, and the deck past it. pastFoot is what holds the last one on the block. east is the solid part under the tracks, and west the station. */',
        'export const VIADUCT = {',
-       *(f'  {k}: {ln(l)} as Point[],' for k, l in (('deck', thin(deck)), ('bridge', thin(bridge)), ('past', thin(clip(past, X0, X1 + MORE, -140, 60))), ('pastFoot', thin(clip(past))), ('east', thin(clip(east))), ('west', thin(clip(west, X0, X1, -140, 30))))), '};',
+       *(f'  {k}: {ln(l)} as Point[],' for k, l in (('deck', thin(deck)), ('bridge', thin(bridge)), ('past', thin(clip(past, X0, X1 + MORE, -140, 60))), ('pastFoot', thin(clip(past))), ('east', thin(mouth([p[:2] for p in clip(east)]))), ('west', thin(clip(west, X0, X1, -140, 30))))), '};',
        '/** The train platforms, by the numbers of their two tracks. */',
        'export const PLATFORMS: { tracks: string; line: Point[] }[] = [', *("  { tracks: '%s', line: %s }," % (r.replace(';', ', '), ln(l)) for r, l in platforms), '];',
        '/** The middle of each piece of train track, and the switches. */',
@@ -309,6 +359,10 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        f'export const SWITCHES: Point[] = {ln(switches)};',
        '/** The middle of each piece of tram track in the street. */',
        'export const TRAMS: Point[][] = [', *lines(trams), '];',
+       '/** The ways of the trams in the street, each in the way that they run. in and home end in the tunnel; out and loop start there. loop ends where the tram turns back, and home starts there. */',
+       "export const TRAM_WAYS: Record<'in' | 'out' | 'loop' | 'home', Point[]> = {", *(f"  {k}: {ln(l)}," for k, l in lines_of.items()), '};',
+       '/** The two platforms of the tram stop in the covered street: for the trams to the south, and to the north. */',
+       'export const HALTS: Point[][] = [', *lines(halts), '];',
        '/** The middle of each street that cars use, in the way that they drive. Where both is true they drive in both ways. */',
        'export const ROADS: { both: boolean; line: Point[] }[] = [', *("  { both: %s, line: %s }," % (str(b).lower(), ln(l)) for l, b in roads), '];',
        '/** The four tracks under the covered street, from north to south, and the platforms of the two levels. */',

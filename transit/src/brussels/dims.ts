@@ -11,8 +11,8 @@ export const BASE = -23;
 /** The lines run on past the block by this much, and fade. */
 export const MORE = 42;
 
-/** The street's own levels: a road lies a little over the ground, and a pavement one kerb over it. */
-export const STREET = { road: 0.03, walk: 0.15, under: -1.2 };
+/** The street's own levels: a road lies a little over the ground, a pavement one kerb over it, and a tram's platform a little higher. */
+export const STREET = { road: 0.03, walk: 0.15, halt: 0.3, under: -1.2 };
 /** The viaduct, from the 3D map: the ceiling under it, the deck, the top of the rails and the platforms. */
 export const DECK = { ceiling: 4.3, top: 5.6, rail: 5.8, platform: 6.5, wall: 6.9 };
 /** The roofs over the platforms: their underside from photographs, and where they end towards the city from satellite pictures. */

@@ -86,14 +86,16 @@ export interface Place { x: number; y: number; z: number; dx: number; dz: number
 export const stopOf = ({ track: { mark, city, under }, kind: k }: Pick<Train, 'track' | 'kind'>) => mark + (under ? STOCK[k].long / 2 : city ? 0 : STOCK[k].long);
 // The bogies of a car along it from its middle, the front one first. A short part of a tram has them near its ends.
 const bogies = ({ long, bogies }: Unit): readonly [number, number] => { const half = long < 14 ? long * 0.3 : Math.min(9, long / 2 - 4); return bogies ?? [half, -half]; };
+/** What place() and joint() need: a way with its height, the kind, and the front's place on the way. */
+export interface OnWay { track: Pick<Track, 'way' | 'y'>; kind: Stock; s: number }
 /** Reads where car i of a train stands. */
-export function place({ track: { way, y }, kind: k, s }: Train, i: number): Place {
+export function place({ track: { way, y }, kind: k, s }: OnWay, i: number): Place {
   // f is -1 for a car that faces the rear.
   const { mids, cars } = STOCK[k], [u, v] = bogies(cars[i]), f = cars[i].back ? -1 : 1, a = way.at(s - mids[i] + f * u), b = way.at(s - mids[i] + f * v), d = f * Math.hypot(a.x - b.x, a.z - b.z), t = u / (u - v);
   return { x: a.x + (b.x - a.x) * t, y, z: a.z + (b.z - a.z) * t, dx: (a.x - b.x) / d, dz: (a.z - b.z) / d };
 }
 /** Reads where the joint behind car i stands. */
-export function joint({ track: { way, y }, kind: k, s }: Train, i: number): Place {
+export function joint({ track: { way, y }, kind: k, s }: OnWay, i: number): Place {
   const { mids, cars, gap } = STOCK[k], at = s - mids[i] - cars[i].long / 2 - gap / 2, a = way.at(at + 1), b = way.at(at - 1), d = Math.hypot(a.x - b.x, a.z - b.z);
   return { x: (a.x + b.x) / 2, y, z: (a.z + b.z) / 2, dx: (a.x - b.x) / d, dz: (a.z - b.z) / d };
 }

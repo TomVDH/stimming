@@ -30,7 +30,7 @@ export const DAY = makeDay({
   tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
 });
 // The rays take the vehicles once all of them stand.
-const place = () => { placeTrains(); placeCars(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runCars(Math.min(dt, 0.1)); V.boxes!.update(); };
+const place = () => { placeCars(); placeTrains(); V.boxes!.update(); }, run = (dt: number) => { runCars(Math.min(dt, 0.1)); runTrains(dt); V.boxes!.update(); };
 place();
 /** The loop. It runs while the trains and the cars do. */
 export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw });

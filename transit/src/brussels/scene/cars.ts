@@ -3,15 +3,16 @@ import { Matrix4 } from 'three';
 import type { Pose } from '../../../../shared/trafficsim.js';
 import { carsOf } from '../../scene/cars.ts';
 import { poseAt } from '../../ways.ts';
-import { KINDS, makeCars, PARKED } from '../cars.ts';
+import { KINDS, makeTraffic, PARKED } from '../cars.ts';
 import type { Car } from '../cars.ts';
 import { STREET } from '../dims.ts';
 import { V } from './light.ts';
 
-export const cars = makeCars();
+/** The cars and the trams in the streets. scene/trains.ts draws the trams. */
+export const traffic = makeTraffic();
 /** The parked cars as carsOf() takes them, with their lamps and brakes off. */
 const still = PARKED.map(p => ({ ...p, path: '', s: 0, v: 1, a: 0, dark: true, at: new Matrix4().makeTranslation(p.x, STREET.road, p.z) }));
-const MODELS = KINDS.map(kind => { const of = cars.all.filter(a => a.kind === kind), parked = still.filter(p => p.kind === kind); return { of, parked, ...carsOf(V, kind, [...of, ...parked]) }; }).filter(c => c.of.length + c.parked.length);
+const MODELS = KINDS.map(kind => { const of = traffic.cars.filter(a => a.kind === kind), parked = still.filter(p => p.kind === kind); return { of, parked, ...carsOf(V, kind, [...of, ...parked]) }; }).filter(c => c.of.length + c.parked.length);
 const m = new Matrix4(), fore: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, aft: Pose = { ...fore };
 /** Puts a car on its axles, and returns how much its way bends to the right. */
 function stand({ route, s }: Car, mid: number, axle: number): number {
@@ -29,5 +30,5 @@ export function placeCars(dt = 0) {
     done();
   }
 }
-/** Moves the cars on by dt seconds. */
-export function runCars(dt: number) { cars.step(dt); placeCars(dt); }
+/** Moves the cars and the trams on by dt seconds, and puts the cars. */
+export function runCars(dt: number) { traffic.step(dt); placeCars(dt); }
