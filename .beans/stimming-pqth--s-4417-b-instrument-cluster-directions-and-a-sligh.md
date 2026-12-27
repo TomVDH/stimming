@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T08:29:22Z
+updated_at: 2026-12-27T08:36:43Z
 parent: stimming-xznd
 ---
 
@@ -56,3 +56,15 @@ Tom, 2026-12-27: "marks in glass is a shortlsited -- we can do fkn better -- com
 4. Heartbeats and stress: 2 and 3 in one pane.
 
 In 1, 2 and 4 the cracks leak the lamp's light and dim what lies below them. The bands are a drawn approximation, not a stress calculation. NEXT: Tom picks a version.
+
+## Further directions, 27 December
+
+Tom, 2026-12-27: "we need far more divergent directions here -- with the glass marks a fave so far -- we still havent discounted any eexcept for the paper dials and paper seismograph ahh thing".
+
+Still alive, all drawn on stills, none built in the toy:
+
+- http://localhost:8000/docs/plans/gasgiant-instruments.html: glow in the ceramic, dark under the glaze, raised pins, marks in the glass (first sketch), line round the window, thrown from behind, scale over the window (put back: Tom did not drop it).
+- http://localhost:8000/docs/plans/gasgiant-marks.html, Tom's favourite so far: the map that runs out, one point a heartbeat, the glass shows its stress, heartbeats and stress.
+- http://localhost:8000/docs/plans/gasgiant-further.html: floating drop, dust figures, vessels, breath on the glass, the level, four lights.
+
+Out: three dials, paper recorder.

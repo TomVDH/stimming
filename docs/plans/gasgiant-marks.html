@@ -10,6 +10,8 @@
 body{margin:0;background:#0b0c0d;color:#cfd3d2;font:15px/1.5 "Iosevka Charon",monospace}
 main{max-width:1320px;margin:auto;padding:20px}
 canvas{display:block;width:100%;background:#000}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;padding-bottom:12px}
+a{color:#aeb4b3}a[aria-current]{color:#cfd3d2;text-decoration:none}
 nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:14px 0}
 nav div{display:flex;flex-wrap:wrap;gap:6px}
 button{min-height:44px;padding:0 14px;background:#161819;color:#aeb4b3;border:1px solid #2b2f30;font:500 15px "Iosevka Charon",monospace;cursor:pointer}
@@ -21,6 +23,7 @@ dt{color:#7f8786}dd{margin:0}
 @media(max-width:800px){.low{grid-template-columns:1fr}}
 </style>
 <main>
+<header><a href="gasgiant-instruments.html">In the ceramic and the glass</a><a href="gasgiant-marks.html" aria-current="page">Marks in the glass</a><a href="gasgiant-further.html">Further directions</a></header>
 <canvas id="view" width="2528" height="1376" role="img"></canvas>
 <nav>
 <div id="which" role="group" aria-label="Version"></div>

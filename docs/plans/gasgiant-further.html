@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>S 4417 b · Further instrument directions</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0d;color:#cfd3d2;font:15px/1.5 "Iosevka Charon",monospace}
+main{max-width:1320px;margin:auto;padding:20px}
+canvas{display:block;width:100%;background:#000}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;padding-bottom:12px}
+a{color:#aeb4b3}a[aria-current]{color:#cfd3d2;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:14px 0}
+nav div{display:flex;flex-wrap:wrap;gap:6px}
+button{min-height:44px;padding:0 14px;background:#161819;color:#aeb4b3;border:1px solid #2b2f30;font:500 15px "Iosevka Charon",monospace;cursor:pointer}
+button[aria-pressed=true]{background:#cfd3d2;color:#0b0c0d;border-color:#cfd3d2}
+button:focus-visible,a:focus-visible{outline:2px solid #e0a45a;outline-offset:2px}
+.low{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+dl{margin:0;display:grid;grid-template-columns:5.5em 1fr;gap:10px 14px}
+dt{color:#7f8786}dd{margin:0}
+@media(max-width:800px){.low{grid-template-columns:1fr}}
+</style>
+<main>
+<header><a href="gasgiant-instruments.html">In the ceramic and the glass</a><a href="gasgiant-marks.html">Marks in the glass</a><a href="gasgiant-further.html" aria-current="page">Further directions</a></header>
+<canvas id="view" width="2528" height="1376" role="img"></canvas>
+<nav>
+<div id="which" role="group" aria-label="Direction"></div>
+<div id="deep" role="group" aria-label="Depth"></div>
+</nav>
+<section class="low">
+<canvas id="near" width="1264" height="900" role="img"></canvas>
+<dl id="facts"></dl>
+</section>
+</main>
+<script type="module">
+import { DEPTHS, bent, clamp, corners, eye, mix, noise, project, random, rayAt, smooth, wall } from './gasgiant-instruments/cabin.mjs';
+const W = 2528, H = 1376, $ = id => document.getElementById(id), view = $('view'), near = $('near'), query = new URLSearchParams(location.search);
+const stills = await Promise.all(DEPTHS.map(d => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = `gasgiant-instruments/${d.km}.webp`; })));
+await Promise.all(['300', '400'].map(w => document.fonts.load(`${w} 10px "Iosevka Charon"`)));
+// Read-only copies of the stills, for reflections.
+const pixels = stills.map(s => { const c = new OffscreenCanvas(1264, 688), g = c.getContext('2d'); g.drawImage(s, 0, 0); return g.getImageData(0, 0, 1264, 688).data; });
+const sample = (n, x, y) => { const i = 4*(clamp(Math.round(y), 0, 687)*1264 + clamp(Math.round(x), 0, 1263)), p = pixels[n]; return [p[i], p[i + 1], p[i + 2]]; };
+const mean = (n, x, y, r) => { const s = [0, 0, 0]; let k = 0; for (let j = -r; j <= r; j += 4) for (let i = -r; i <= r; i += 4) { const c = sample(n, x + i, y + j); s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; k++; } return s.map(v => v/k); };
+const rgb = (c, k = 1, a = 1) => `rgba(${c.map(v => Math.round(clamp(v*k, 0, 255)))},${a})`;
+const poly = (g, points) => { g.beginPath(); for (const p of points) g.lineTo(p[0], p[1]); g.closePath(); };
+const paneShape = d => { const out = []; for (let s = 0; s < 8; s++) for (let i = 0; i < 24; i++) out.push(wall(s, i/24, 0.1225, d)); return out; };
+
+/* ---------- 1: a floating drop ---------- */
+function drop(g, d, n) {
+  const flat = [1, 0.88, 0.68, 0.50, 0.46][n], size = 0.038, at = [0.214, -0.036, -0.018], rnd = random(12);
+  const bodies = n === 4 ? [[0, 0, 0, 0.80], [0.046, -0.020, 0.004, 0.28], [-0.050, 0.014, 0.006, 0.22], [0.020, 0.030, -0.004, 0.15], [-0.022, -0.034, 0.008, 0.12]] : [[0, 0, 0, 1]];
+  const lamp = mean(n, 420, 330, 160).map(v => v*1.5 + 6);
+  for (const [bx, by, bz, k] of bodies) {
+    const c = [at[0] + bx, at[1] + by, at[2] + bz], [sx, sy] = project(...c), a = size*k*(1 + 0.45*(1 - flat)), b = size*k*mix(flat, 1, k < 0.5 ? 0.6 : 0), R = Math.ceil(a/0.5*592*1.25);
+    const o = new OffscreenCanvas(R*4, R*4), q = o.getContext('2d'), img = q.createImageData(R*4, R*4);
+    for (let j = 0; j < R*4; j++) for (let i = 0; i < R*4; i++) {
+      let hit = 0; const sum = [0, 0, 0];
+      for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+        const v = rayAt(sx - R + (i + ox)/2, sy - R + (j + oy)/2), e = eye.map((x, m) => x - c[m]), s = [1/a, 1/b, 1/a];
+        const E = e.map((x, m) => x*s[m]), V = v.map((x, m) => x*s[m]), A = V[0]**2 + V[1]**2 + V[2]**2, B = E[0]*V[0] + E[1]*V[1] + E[2]*V[2], C = E[0]**2 + E[1]**2 + E[2]**2 - 1, D = B*B - A*C;
+        if (D < 0) continue;
+        const t = (-B - Math.sqrt(D))/A, p = e.map((x, m) => x + v[m]*t), N = p.map((x, m) => x*s[m]*s[m]);
+        // The hull's shake rides on the drop as rings.
+        const shake = [0, 0.004, 0.010, 0.030, 0.030][n], ring = Math.hypot(p[0], p[2])/a, wave = shake*Math.sin(ring*21 + n)*ring;
+        N[0] += wave*p[0]/a/a*a*18; N[2] += wave*p[2]/a/a*a*18;
+        const l = Math.hypot(...N), m = N.map(x => x/l), dn = v[0]*m[0] + v[1]*m[1] + v[2]*m[2], r = v.map((x, q_) => x - 2*dn*m[q_]);
+        const P = p.map((x, m_) => x + c[m_]);
+        const see = (from, way) => {
+          if (way[2] < -0.02) { const w = (-0.123 - from[2])/way[2], [px, py] = project(from[0] + way[0]*w, from[1] + way[1]*w, -0.123), off = Math.max(0, -px, px - 1263, -py, py - 687); return sample(n, px, py).map(x => x*(1 - smooth(0, 700, off)*0.7)); }
+          // Behind the sleeper there is only the dark wall and the rear slit.
+          const w = (0.8 - from[2])/Math.max(0.05, way[2]), hx = from[0] + way[0]*w, hy = from[1] + way[1]*w - 0.15, slit = smooth(0.32, 0.27, Math.abs(hx))*smooth(0.034, 0.012, Math.abs(hy));
+          return lamp.map(x => x*(0.03 + 2.2*slit));
+        };
+        const bend = (way, m_, k_) => { const c1 = -(way[0]*m_[0] + way[1]*m_[1] + way[2]*m_[2]), q2 = 1 - k_*k_*(1 - c1*c1); return q2 < 0 ? null : way.map((x, q_) => k_*x + (k_*c1 - Math.sqrt(q2))*m_[q_]); };
+        // The ray bends into the drop, crosses it and bends out: the storm hangs upside down in it.
+        const into = bend(v, m, 1/1.33), S = into.map((x, q_) => x*s[q_]), Q = p.map((x, q_) => x*s[q_]), A2 = S[0]**2 + S[1]**2 + S[2]**2, B2 = Q[0]*S[0] + Q[1]*S[1] + Q[2]*S[2];
+        const t2 = -2*B2/A2, p2 = p.map((x, q_) => x + into[q_]*t2), N2 = p2.map((x, q_) => x*s[q_]*s[q_]), l2 = Math.hypot(...N2), out = bend(into, N2.map(x => -x/l2), 1.33);
+        const fre = 0.02 + 0.98*(1 + dn)**5, through = out ? see(p2.map((x, q_) => x + c[q_]), out) : [6, 6, 7], back = see(P, r), col = through.map((x, q_) => x*(1 - fre)*1.06 + back[q_]*fre + 2.2*back[q_]*0.02);
+        hit++;
+        for (let q_ = 0; q_ < 3; q_++) sum[q_] += col[q_];
+      }
+      const k4 = 4*(j*R*4 + i); if (hit) { for (let q_ = 0; q_ < 3; q_++) img.data[k4 + q_] = sum[q_]/hit; img.data[k4 + 3] = 255*hit/4; }
+    }
+    q.putImageData(img, 0, 0);
+    // It keeps the light off the seat behind it.
+    g.save(); g.filter = 'blur(16px)'; g.fillStyle = 'rgba(0,0,0,.12)'; g.beginPath(); g.ellipse(sx + 16, sy + 20, a*592/0.5*0.95, b*592/0.5*0.9, 0.1, 0, 7); g.fill(); g.restore();
+    g.drawImage(o, sx - R, sy - R, 2*R, 2*R);
+  }
+}
+
+/* ---------- 2: dust that the hull shakes into figures ---------- */
+function dust(g, d, n) {
+  const rnd = random(77 + n), z0 = 0.026, z1 = 0.087;
+  const modes = [[1, 7, 0.1], [2, 12, 0.45], [2, 19, 0.75], [3, 26, 0.5], [4, 33, 0.8]][n], loose = [0.02, 0.05, 0.08, 0.18, 0.46][n];
+  for (const side of [5, 3]) {
+    const len = side === 5 ? 6.0 : 6.0, tone = mean(n, side === 5 ? 180 : 960, side === 5 ? 560 : 590, 14);
+    for (let i = 0; i < 150000; i++) {
+      const t = rnd(), v = rnd(), u = t*len, [m, k, q] = modes;
+      // A plate's still lines: where two standing waves cancel.
+      const f = Math.cos(m*Math.PI*v)*Math.cos(k*Math.PI*u/len) + (0.55 + q*0.5)*Math.cos((m + 1)*Math.PI*v + 0.3)*Math.cos((k + 3)*Math.PI*u/len + q);
+      const keep = Math.exp(-((f/0.085)**2)) + loose*0.35*noise(u*9, v*7);
+      if (rnd() > keep) continue;
+      const p = wall(side, t + 0.0006*(rnd() - 0.5), mix(z1, z0, clamp(v + 0.012*(rnd() - 0.5), 0.01, 0.99)), d), s = 0.20 + 0.24*rnd();
+      const pale = rnd() < 0.62; g.fillStyle = pale ? rgb(tone.map(v => v + 9), 2.3 + 1.7*rnd(), 0.85) : 'rgba(2,2,2,.60)'; if (!pale) p[1] += 0.55;
+      g.fillRect(p[0] - s, p[1] - s, 2*s, 2*s);
+    }
+  }
+  // Near the end the shocks throw it off the sill.
+  if (n === 4) for (let i = 0; i < 900; i++) { const p = wall(rnd() < 0.6 ? 5 : 3, rnd(), mix(z1, z0, rnd()), d), up = rnd()**2*150; g.fillStyle = `rgba(14,6,3,${0.6*(1 - up/170)})`; g.beginPath(); g.ellipse(p[0] + 14*(rnd() - 0.5), p[1] - up, 0.5 + rnd()*0.5, 0.8 + up*0.02, 0, 0, 7); g.fill(); }
+}
+
+/* ---------- 3: vessels under the ceramic ---------- */
+function vessels(g, d, n) {
+  const rnd = random(301), fluid = [[2, 9, 11], [2, 2, 9], [5, 0, 6], [150, 40, 10], [22, 8, 4]][n], dead = [0, 0, 0.08, 0.38, 0.80][n];
+  const lines = [];
+  // A trunk runs round the window near the rim. Branches reach for the hot seat and split.
+  const grow = (side, t, v, dt, dv, w, left) => {
+    const path = [[side, t, v]];
+    for (let i = 0; i < left; i++) { t += dt + 0.0022*(rnd() - 0.5); v += dv; dt = dt*0.97 + 0.0011*(rnd() - 0.5); if (t < 0.01 || t > 0.99 || v > 0.0905) break; path.push([side, t, v]);
+      if (w > 0.30 && rnd() < 0.13) grow(side, t, v, dt + (rnd() < 0.5 ? -1 : 1)*(0.0020 + 0.0026*rnd()), dv*(0.6 + 0.4*rnd()), w*0.66, Math.round(left*0.7)); }
+    lines.push({ path, w, alive: rnd() > dead });
+  };
+  const sides = corners(0.056).map((c, i, all) => Math.hypot(c[0] - all[(i + 1)%8][0], c[1] - all[(i + 1)%8][1]));
+  for (let s = 0; s < 8; s++) {
+    const trunk = []; for (let i = 0; i <= 60; i++) trunk.push([s, i/60, 0.034 + 0.005*(noise(i*0.13 + s*9, 3) - 0.5)*Math.sin(Math.PI*i/60)*2]);
+    lines.push({ path: trunk, w: 2.3, alive: true });
+    const count = Math.round(sides[s]*46); for (let i = 0; i < count; i++) grow(s, (i + 0.2 + 0.6*rnd())/count, 0.034, 0.003*(rnd() - 0.5), 0.0019, 0.9 + 0.7*rnd(), 34);
+  }
+  const layer = (blur, wide, style) => { const c = new OffscreenCanvas(W, H), q = c.getContext('2d', { willReadFrequently: true }); q.scale(2, 2); q.lineCap = q.lineJoin = 'round';
+    for (const l of lines) { const s = style(l); if (!s) continue; q.strokeStyle = s; q.lineWidth = Math.max(0.35, l.w*wide*1.15); q.beginPath(); for (const [side, t, z] of l.path) { const p = wall(side, t, z, d); q.lineTo(p[0], p[1]); } q.stroke(); }
+    g.save(); g.filter = `blur(${2*blur}px)`; g.drawImage(c, 0, 0, 1264, 688); g.restore(); };
+  layer(5, 2.8, l => `rgba(0,0,0,${0.20})`);
+  layer(1.6, 1.25, l => l.alive ? rgb(fluid, 1, [0.86, 0.92, 0.94, 0.72, 0.80][n]) : `rgba(5,3,2,.62)`);
+  layer(0.6, 0.45, l => l.alive && n < 4 ? rgb(n === 3 ? [255, 120, 40] : mean(n, 1080, 330, 14).map(v => v + 10), n === 3 ? 1 : 2.3, [0.42, 0.50, 0.58, 0.42, 0][n]) : null);
+  // Where a vessel boils dry it bursts and stains the ceramic.
+  if (n > 2) for (const l of lines) if (!l.alive && rnd() < 0.12) { const [side, t, z] = l.path.at(-1), p = wall(side, t, z, d), r = 3 + rnd()*9, s = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); s.addColorStop(0, 'rgba(4,2,1,.85)'); s.addColorStop(0.45, 'rgba(8,4,2,.42)'); s.addColorStop(1, 'rgba(8,4,2,0)'); g.fillStyle = s; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); }
+}
+
+/* ---------- 4: breath on the glass ---------- */
+function breath(g, d, n) {
+  const life = [1, 0.62, 0, 0, 0][n]; if (!life) return;
+  const c = new OffscreenCanvas(W, H), q = c.getContext('2d'); q.scale(2, 2);
+  q.filter = 'blur(26px) brightness(1.45) saturate(.6)'; q.drawImage(stills[n], 0, 0); q.filter = 'none';
+  q.fillStyle = rgb(mean(n, 500, 380, 90), 1.7, 0.46); q.fillRect(0, 0, 1264, 688);
+  // The mask: a ragged oval of mist, with the figures left dry in it.
+  const m = new OffscreenCanvas(632, 344), k = m.getContext('2d'), img = k.createImageData(632, 344), o = project(-0.075, -0.045, -0.085), rx = 185*life + 15, ry = 128*life + 8;
+  for (let j = 0; j < 344; j++) for (let i = 0; i < 632; i++) { const x = (i*2 - o[0])/rx, y = (j*2 - o[1])/ry, r = Math.hypot(x, y) + 0.34*(noise(i*0.035, j*0.035) - 0.5) + 0.12*(noise(i*0.16, j*0.16) - 0.5); img.data[4*(j*632 + i) + 3] = 255*smooth(1.0, 0.42, r)*(0.80 + 0.20*noise(i*0.9, j*0.9))*[1.0, 0.80][n]; }
+  k.putImageData(img, 0, 0);
+  const f = new OffscreenCanvas(1264, 688), t = f.getContext('2d'); t.drawImage(m, 0, 0, 1264, 688);
+  t.globalCompositeOperation = 'destination-out'; t.translate(o[0], o[1]); t.rotate(0.115); t.textAlign = 'center'; t.fillStyle = 'rgba(0,0,0,.92)'; t.filter = 'blur(1.3px)';
+  t.font = '300 74px "Iosevka Charon"'; t.fillText(`${d.km} km`, 0, 6); t.font = '300 34px "Iosevka Charon"'; t.fillText(`${d.bar < 10 ? d.bar.toFixed(1) : Math.round(d.bar)} bar    ${d.pulse}`, 0, 58);
+  // Some strokes run.
+  const rnd = random(9); t.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = (rnd() - 0.5)*170; t.lineWidth = 1.3 + rnd()*1.6; t.strokeStyle = 'rgba(0,0,0,.8)'; t.beginPath(); t.moveTo(x, 8 + rnd()*40); t.lineTo(x + 2*rnd(), 34 + rnd()*78); t.stroke(); }
+  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'destination-in'; q.drawImage(f, 0, 0, W, H);
+  g.save(); poly(g, paneShape(d)); g.clip(); g.drawImage(c, 0, 0, 1264, 688); g.restore();
+}
+
+/* ---------- 5: the level ---------- */
+function level(g, d, n) {
+  // The level stays true while the cabin tilts round it.
+  const y = mix(676, -30, clamp(d.km/650)**0.95), ring = z => { const out = []; for (let s = 0; s < 8; s++) for (let i = 0; i < 24; i++) out.push(wall(s, i/24, z, d)); return out; };
+  const edge = x => y + 1.8*(noise(x*0.012, n*7) - 0.5) + 0.7*(noise(x*0.06, n*3) - 0.5), warm = [[196, 214, 210], [186, 196, 224], [206, 190, 220], [255, 176, 112], [255, 196, 128]][n], power = [0.42, 0.34, 0.30, 0.34, 0.40][n];
+  const c = new OffscreenCanvas(W, H), q = c.getContext('2d', { willReadFrequently: true }); q.scale(2, 2);
+  q.beginPath(); for (const z of [0.0265, 0.0855]) { const p = ring(z); q.moveTo(p[0][0], p[0][1]); for (const k of p) q.lineTo(k[0], k[1]); q.closePath(); } q.clip('evenodd');
+  // The ceramic is lit from behind up to the level, brightest just under it.
+  const fill = q.createLinearGradient(0, y, 0, y + 360); fill.addColorStop(0, rgb(warm, 1, power)); fill.addColorStop(0.12, rgb(warm, 1, power*0.62)); fill.addColorStop(1, rgb(warm, 1, power*0.34));
+  q.fillStyle = fill; q.beginPath(); q.moveTo(-10, 700); for (let x = -10; x <= 1274; x += 6) q.lineTo(x, edge(x)); q.lineTo(1274, 700); q.closePath(); q.fill();
+  const haze = q.createLinearGradient(0, y - 34, 0, y); haze.addColorStop(0, rgb(warm, 1, 0)); haze.addColorStop(1, rgb(warm, 1, power*0.34)); q.fillStyle = haze; q.fillRect(0, y - 34, 1264, 34);
+  q.strokeStyle = rgb(warm, 1.15, power*1.5); q.lineWidth = 0.9; q.beginPath(); for (let x = -10; x <= 1274; x += 6) q.lineTo(x, edge(x)); q.stroke();
+  // Beyond a split the light no longer arrives.
+  if (n === 4) { q.globalCompositeOperation = 'destination-out'; q.filter = 'blur(22px)'; q.fillStyle = 'rgba(0,0,0,.82)'; const cut = [wall(0, 0.56, 0.026, d), wall(0, 0.60, 0.086, d), wall(0, 0.97, 0.086, d), wall(1, 0.5, 0.086, d), wall(2, 0.40, 0.086, d), wall(2, 0.42, 0.026, d), wall(1, 0.5, 0.026, d), wall(0, 0.98, 0.026, d)]; poly(q, cut); q.fill(); }
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35; g.filter = 'blur(18px)'; g.drawImage(c, 0, 0, 1264, 688); g.filter = 'none'; g.globalAlpha = 1; g.drawImage(c, 0, 0, 1264, 688); g.restore();
+}
+
+/* ---------- 6: four lights ---------- */
+function lights(g, d, n) {
+  const LOST = [-98, 43, 351];
+  for (let i = 0; i < 4; i++) {
+    const p = wall(0, 0.800 + i*0.042, 0.056, d), on = i === 3 || d.km < LOST[i], pulse = i === 3 ? [1, 1, 1, 0.9, 0.85][n] : 0.85, c = i === 3 && n > 2 ? [255, 176, 112] : [255, 226, 190];
+    g.fillStyle = 'rgba(0,0,0,.9)'; g.beginPath(); g.arc(p[0], p[1], 2.3, 0, 7); g.fill();
+    if (!on) { g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 0.5; g.beginPath(); g.arc(p[0], p[1], 2.3, 0.4, 2.6); g.stroke(); continue; }
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [r, a] of [[46, 0.10], [17, 0.20], [6, 0.42]]) { const s = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); s.addColorStop(0, rgb(c, 1, a*pulse)); s.addColorStop(1, rgb(c, 1, 0)); g.fillStyle = s; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fill(); }
+    g.fillStyle = rgb([255, 246, 232], 1, 0.95*pulse); g.beginPath(); g.arc(p[0], p[1], 1.35, 0, 7); g.fill(); g.restore();
+  }
+}
+
+const WAYS = [
+  { name: '1 Floating drop', draw: drop, spot: [880, 390], wide: 430, facts: {
+    See: 'A drop of clear liquid floats before the window, held there by the pod. The whole storm hangs in it, small and upside down.',
+    Reads: 'Load by its shape: round at the top, pressed flat at depth. The hull’s shake shows as rings on its skin.',
+    Ends: 'It bursts into beads that drift apart. When the pod loses its hold, they fall.',
+    Type: 'None.' } },
+  { name: '2 Dust figures', draw: dust, spot: [300, 560], wide: 560, facts: {
+    See: 'Fine dust lies on the lower sill. The hull’s vibration shakes it into lines, as sand does on a sounding plate.',
+    Reads: 'Each layer of the planet shakes the pod in its own way, so each layer draws its own figure. More load, finer figures.',
+    Ends: 'The lines break up. At the folds the shocks throw the dust into the air.',
+    Type: 'None.' } },
+  { name: '3 Vessels', draw: vessels, spot: [1010, 330], wide: 640, facts: {
+    See: 'Fine vessels run under the ceramic round the whole window and carry coolant to the hot seat, like the back of a leaf or an eye.',
+    Reads: 'They swell with each beat of the pump. Dark and full above, glowing with the heat they carry below.',
+    Ends: 'They boil dry from the tips, burst and leave black stains. At the end only the main ring is left.',
+    Type: 'None.' } },
+  { name: '4 Breath on the glass', draw: breath, spot: [560, 400], wide: 620, facts: {
+    See: 'Nothing, until you breathe out. Your breath mists the cold glass, and the figures stay dry in it. They fade with the mist.',
+    Reads: 'Depth, pressure and pulse, once for each breath.',
+    Ends: 'The glass warms. The mist gets smaller, and near 250 km it stops. After that the pod tells you nothing more.',
+    Type: 'Iosevka Charon Light.' } },
+  { name: '5 The level', draw: level, spot: [632, 344], wide: 966, facts: {
+    See: 'The ceramic round the window fills with light from the bottom, like a vessel. The level stays true while the pod tilts round it.',
+    Reads: 'Depth. It starts under the window and passes your eyes near the Nave.',
+    Ends: 'You sink below it. When the frame folds, the part beyond the split goes dark.',
+    Type: 'None.' } },
+  { name: '6 Four lights', draw: lights, spot: [905, 175], wide: 420, facts: {
+    See: 'Four pinholes of light in the ceramic over the window. One for each pod.',
+    Reads: 'Who is still there. Nothing else.',
+    Ends: 'The first is out before the clouds. The others go at 43 and 351 km. Yours stays on until the crush.',
+    Type: 'None.' } },
+];
+let way = clamp((+query.get('n') || 1) - 1, 0, 5), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km')));
+function show() {
+  const w = WAYS[way], d = DEPTHS[at], g = view.getContext('2d', { willReadFrequently: true });
+  g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(stills[at], 0, 0);
+  g.save(); w.draw(g, d, at); g.restore();
+  const n = near.getContext('2d'), wide = w.wide, tall = wide*900/1264; n.imageSmoothingQuality = 'high'; n.fillStyle = '#000'; n.fillRect(0, 0, 1264, 900);
+  const x = clamp(w.spot[0] - wide/2, 0, 1264 - wide), y = tall > 688 ? (688 - tall)/2 : clamp(w.spot[1] - tall/2, 0, 688 - tall);
+  n.drawImage(view, 2*x, 2*y, 2*wide, 2*tall, 0, 0, 1264, 900);
+  view.setAttribute('aria-label', `${w.name}, ${d.km} km down`); near.setAttribute('aria-label', `${w.name}, ${d.km} km down, close`);
+  $('facts').replaceChildren(...Object.entries(w.facts).flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
+  for (const [i, b] of [...$('which').children].entries()) b.setAttribute('aria-pressed', i === way);
+  for (const [i, b] of [...$('deep').children].entries()) b.setAttribute('aria-pressed', i === at);
+}
+const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { go(); show(); }; return b; };
+$('which').append(...WAYS.map((w, i) => button(w.name, () => { way = i; })));
+$('deep').append(...DEPTHS.map((d, i) => button(d.km + ' km', () => { at = i; })));
+addEventListener('keydown', e => {
+  if (/^[1-6]$/.test(e.key)) way = e.key - 1;
+  else if (e.key === 'ArrowRight') at = Math.min(4, at + 1);
+  else if (e.key === 'ArrowLeft') at = Math.max(0, at - 1);
+  else return;
+  show();
+});
+show();
+</script>
+</html>
