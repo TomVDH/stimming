@@ -2,6 +2,7 @@
 import { HALL, LOWER, lower, nearest, path, street, UPPER, WAY, within } from './dims.ts';
 import { ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { grid } from './south.ts';
 import { ENTRY, LOW } from './store.ts';
 import { DOORS } from './theatre.ts';
 import { HOLDERS, WIRE } from './wires.ts';
@@ -48,4 +49,6 @@ export const INSIDE: readonly Lamp[] = [
   ...row(...side(island, 0.5), 7, UPPER + 4.2, 0.4),
   ...row(...side(arch, 0.5), 7, WAY.deck + 4.8, 0.4),
   ...DOORS,
+  // The south lobby.
+  ...[[-19.8, 3], [-19.8, 15], [-19.8, 27], [-19.8, 40], [-6.5, 3], [-6.5, 13], [-8, 22], [-8, 34], [-8, 45]].map(([e, n]): Lamp => { const [x, z] = grid(e, n); return { x, y: street(x, z) + 5.2, z, power: 0.45 }; }),
 ];

@@ -129,14 +129,14 @@ The buses follow photographs of the ones here. They have no operator name, numbe
 ## People
 
 From 36 people at night to 1170 in the morning rush are here on a normal screen, and half as many on a phone (Hours, below). They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
-They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and a ramp join them.
+They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and a ramp join them. In the south lobby one flight leads up to each platform, near its real place.
 They cross at the four zebras while their light is green, and only when they have the time to reach the other side.
 Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
 People ride in the trains and the buses too.
 Each of the two station houses has a hole in its upper floor for the stairs. The big house's stairs come up from the hall, as on the map.
 
-Tom, 2026-12-27: "Good, fare gates". A row of gates stands behind each of the station's two doors north of Broadway, ten lanes in all. Nobody comes to a train without one.
-Tom, 2026-12-27: "you invented an entrance where the shoppers drug mart is". The doors are at their real places now: on Broadway between the brick house and the drugstore, and on the Drive beside the trench. The drugstore fills the ground under the guideway (Buildings, below).
+Tom, 2026-12-27: "Good, fare gates". Four rows of gates, 18 lanes in all, stand behind the station's doors: one row at each of the two doors north of Broadway, and two in the lobby south of it. Nobody comes to a train without one.
+Tom, 2026-12-27: "you invented an entrance where the shoppers drug mart is". The doors are at their real places now: on Broadway between the brick house and the drugstore, on the Drive beside the trench, and south of Broadway beside the market. The drugstore fills the ground under the guideway (Buildings, below).
 People who go in keep to the right half of a row, and people who come out take the other half. Each row has one wide lane for both ways. The dark paddles slide away for each person, and shut after.
 The cabinets, the round readers and the beams follow photographs, with no words on them. Where each row stands behind its door is a guess.
 
@@ -149,7 +149,9 @@ The buildings keep their true place and height. Each has one plain look: brick b
 Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . faregates-- the safeway -- rio theatre etc". They come one at a time (bean `stimming-1lga`).
 The theatre on Broadway is the first. Its front follows Street View (July 2024): dark tiles, a white and red arch, a red upright sign, a round marquee over the doors, and striped awnings. It is 16.6 m wide and 13 m high; both are read from the pictures. The bulbs, the red tubes and the doors light up in the dusk. The sign is blank, and nobody can read the board.
 The drugstore north of Broadway stands under the guideway and east of it: one storey, brick piers, wide windows, a red band and a thin canopy, with no name. Its outline is on the map (`bake/map.py`); its part under the guideway follows Street View.
-The station's front stands beside it: a white beam with a blue field on two white piers, and a glass roof as far as the gates.
+The big market south of Broadway (Tom, 2026-12-27: "Right, do the Safeway") has its outline from the map, and its fronts from Street View: olive walls over terracotta panels, pale piers with round lamps, trellises on Broadway, and a gabled porch with a plain red disc at the car park. No name and no logo.
+The station's south lobby lies beside it under the platforms: a white front with two wide doors, glass on the west side, and closed rooms in the middle.
+The station's front stands beside the drugstore: a white beam with a blue field on two white piers, and a glass roof as far as the gates.
 
 ## Green
 
@@ -229,8 +231,8 @@ None.
 - The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
 - Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
 - The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
-- Trees and posts block the pavements on the south side of Broadway and at the far ends of the Drive, so nobody walks past the theatre. Four of the eight places where people come in lead nowhere (`stimming-q5js`).
-- The real station has a door south of Broadway too, with its own gates. It is missing here.
+- The station's door on 10th Avenue, at the south end of the platforms, is missing. So are the rooms for bicycles beside it.
+- The market's car park is bare pavement, with no cars.
 - People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The health centre west of the north-west corner is newer, so it is missing. The shop beside the new platform is cut back to make room for it.

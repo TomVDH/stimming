@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T08:07:45Z
+updated_at: 2026-12-27T08:30:05Z
 parent: stimming-1j4f
 ---
 
@@ -16,7 +16,10 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [x] The theatre: a red upright sign with bulbs, a white and red arch on dark tiles, a round marquee, striped awnings (building 4 in `map.ts`, and the first 3 m of 1)
 - [x] The fare gates: rows of grey cabinets with blue fronts and dark paddles in both station houses, and the people walk through them
 - [x] The drugstore under the guideway, and the station's real doors. Tom, 2026-12-27: "you invented an entrance where the shoppers drug mart is"
-- [ ] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
+- [x] The station's south lobby beside the market, with two rows of gates and a flight of stairs to each platform
+- [ ] The market's car park, with cars
+- [ ] The station's door on 10th Avenue
+- [x] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
 - [ ] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (2, 17)
 - [ ] North-west corner: a low dark bank with a red band (3). West of it a health centre of four storeys, brick with big windows; the 2009 data still has a small roof there (15)
 - [ ] North-east corner: brick with big windows and white bays, a glass canopy (5)
@@ -27,4 +30,4 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 
 The theatre stands in `transit/src/broadway/theatre.ts` and `scene/theatre.ts`. Tom, 2026-12-27: "Good, fare gates".
 
-The gates stand in `transit/src/broadway/gates.ts` and `scene/gates.ts`. Each way through a row gets a lane of its own direction by chance. The crowd costs no more than before (about 1.5 ms a step for 1170 people in Node). A hole in the walls of the big station house is shut too: some people walked over the trench. The first version put rows in both houses at Broadway, where the drugstore stands: wrong. Now two rows stand behind the two real doors north of Broadway. The station's south door is not built.
+The gates stand in `transit/src/broadway/gates.ts` and `scene/gates.ts`. Each way through a row gets a lane of its own direction by chance. The crowd costs no more than before (about 1.5 ms a step for 1170 people in Node). A hole in the walls of the big station house is shut too: some people walked over the trench. The first version put rows in both houses at Broadway, where the drugstore stands: wrong. Now two rows stand behind the two real doors north of Broadway. Tom, 2026-12-27: "Right, do the Safeway". The market is `scene/market.ts`, and the lobby `south.ts` and `scene/lobby.ts`.

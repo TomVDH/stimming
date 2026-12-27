@@ -3,6 +3,7 @@ import { DOWN, edges, HALL, LOWER, lower, street, trench, UPPER, WAY } from '../
 import { STATION } from '../map.ts';
 import type { Point } from '../map.ts';
 import { lowerPosts, RAMP, STAIRS, wellOf } from '../routes.ts';
+import { PIERS } from '../south.ts';
 import { LOW } from '../store.ts';
 import { PARTS } from './grey.ts';
 import { band, bar, body, glass, post, vault } from './shapes.ts';
@@ -19,7 +20,7 @@ function studs(edge: Point[], [mx, mz]: Point, y: (x: number, z: number) => numb
 /** Builds the upper station: an old island with an arched roof, and the new outer platform in its long hall. */
 export function upper() {
   const { island, outer, houseEast, houseWest, overEast, overWest, arch, canopy } = STATION, low = UPPER - 1.1;
-  for (const p of [island, outer]) body('floor', p, low, UPPER);
+  for (const [p, s] of [[island, STAIRS.island], [outer, STAIRS.outer]] as const) body('floor', p, low, UPPER, true, [wellOf(s)]);
   // Yellow tiles with studs lie along each edge where a train stops.
   for (const [p, a, b] of [[island, 0, 1], [island, 2, 3], [outer, 0, 1]] as [Point[], number, number][]) studs([p[a], p[b]], mix(p[0], p[2], 0.5), () => UPPER);
   // The hall over the outer platform and its track: a glass side, a glass roof, and a frame about every 6 m.
@@ -34,10 +35,7 @@ export function upper() {
     post('white', ...mix(p, q, 0.98), turn, 0.25, 0.25, UPPER, ROOF + 1);
   }
   // Two piers hold both platforms about every 20 m.
-  for (const p of [island, outer]) for (const t of [0.12, 0.37, 0.62, 0.87]) {
-    const [x, z] = mix(mix(p[0], p[3], 0.5), mix(p[1], p[2], 0.5), t);
-    post('pale', x, z, turn, 1.2, 1.2, street(x, z) - 0.5, low);
-  }
+  for (const [x, z] of PIERS) post('pale', x, z, turn, 1.2, 1.2, street(x, z) - 0.5, low);
   // The old roof: round hoops over the island and its west track.
   const [h, i, j, k] = island, west = (p: Point, q: Point) => mix(p, q, -0.36);
   vault(mix(west(i, j), j, 0.5), mix(west(h, k), k, 0.5), 5.3, 3.2, UPPER + 1.6);
@@ -60,7 +58,7 @@ export function upper() {
   }
   // Stairs climb along each hall. A rail stands at each side, and round the hole over them.
   for (const [k, s] of Object.entries(STAIRS)) {
-    const { foot: a, top: b, w } = s, y = k === 'east' ? HALL.y : street(...a) + 0.12, long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / long * w / 2, (b[0] - a[0]) / long * w / 2], well = wellOf(s);
+    const { foot: a, top: b, w } = s, y = k === 'east' ? HALL.y : street(...a) + (k === 'west' ? 0.12 : 0), long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / long * w / 2, (b[0] - a[0]) / long * w / 2], well = wellOf(s);
     bar('steel', a, b, y, UPPER, w, 0.5);
     for (const k of [-1, 1]) bar('pale', [a[0] + n[0] * k, a[1] + n[1] * k], [b[0] + n[0] * k, b[1] + n[1] * k], y + 0.95, UPPER + 0.95, 0.08, 0.95);
     for (const i of [0, 1, 2]) bar('pale', well[i], well[i + 1], UPPER + 0.95, UPPER + 0.95, 0.08, 0.95);

@@ -10,13 +10,15 @@ import { body } from './shapes.ts';
 /** One look: its walls, its trim, the plain band over the shops, or null for a house with no shop. wide gives ribbon windows. */
 interface Look { wall: Tone; trim: Tone; shop: Tone | null; wide?: boolean }
 const HOUSE: Look = { wall: 'cream', trim: 'white', shop: null };
-/** The looks by the buildings' places in map.ts, after the photographs: brick beside the station, a pale office on the corner, a grey bank, a cream market. */
+/** The looks by the buildings' places in map.ts, after the photographs: brick beside the station, a pale office on the corner, a grey bank. */
 const LOOKS: Record<number, Look> = {
   0: { wall: 'brick', trim: 'pale', shop: 'black' }, 1: { wall: 'ochre', trim: 'white', shop: 'steel' }, 2: { wall: 'lilac', trim: 'white', shop: 'steel', wide: true }, 3: { wall: 'pale', trim: 'zinc', shop: 'brick', wide: true },
-  4: { wall: 'cream', trim: 'pale', shop: 'green' }, 5: { wall: 'brick', trim: 'cream', shop: 'cream' }, 6: { wall: 'pale', trim: 'white', shop: null }, 7: { wall: 'lilac', trim: 'white', shop: null }, 8: { wall: 'cream', trim: 'pale', shop: 'brick' },
-  10: { wall: 'white', trim: 'zinc', shop: null }, 11: { wall: 'cream', trim: 'pale', shop: 'brick' }, 12: { wall: 'brick', trim: 'white', shop: null }, 13: { wall: 'white', trim: 'zinc', shop: null }, 14: { wall: 'ochre', trim: 'pale', shop: 'steel' },
+  4: { wall: 'cream', trim: 'pale', shop: 'green' }, 5: { wall: 'brick', trim: 'cream', shop: 'cream' }, 6: { wall: 'pale', trim: 'white', shop: null }, 7: { wall: 'lilac', trim: 'white', shop: null },
+  10: { wall: 'white', trim: 'zinc', shop: null }, 12: { wall: 'brick', trim: 'white', shop: null }, 13: { wall: 'white', trim: 'zinc', shop: null }, 14: { wall: 'ochre', trim: 'pale', shop: 'steel' },
   15: { wall: 'ochre', trim: 'white', shop: null }, 16: { wall: 'slab', trim: 'slab', shop: 'steel', wide: true }, 17: { wall: 'ochre', trim: 'pale', shop: 'blue' },
 };
+/** The big market has a file of its own: scene/market.ts. */
+const OWN = new Set([8, 11]);
 // A storey, a shop's height, and the windows of a house.
 const STOREY = 3.5, SHOP = 2.9, PANE = { wide: 1.3, high: 1.45, every: 3.1, sill: 0.95 };
 
@@ -78,6 +80,7 @@ function dress({ trim, shop, wide }: Look, a: Point, b: Point, out: Point, roof:
 export function buildings() {
   const edge = ([x, z]: Point) => x < BLOCK.x0 + 0.4 || x > BLOCK.x1 - 0.4 || z > BLOCK.front - 0.4;
   BUILDINGS.forEach(({ top: roof, line }, i) => {
+    if (OWN.has(i)) return;
     const look = LOOKS[i] ?? HOUSE, low = Math.min(...line.map(p => street(...p))) - 0.5;
     body(look.wall, line, low, roof);
     // Gravel lies on the roof.

@@ -15,6 +15,7 @@ import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } 
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
 import { GATE, LANES, ROWS } from '../transit/src/broadway/gates.ts';
+import { BOXES, grid, LOBBY, PIERS } from '../transit/src/broadway/south.ts';
 import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
@@ -292,8 +293,7 @@ test('the fare gates shut both stations off, and everybody goes in and out throu
     assert.ok(r.boxes[0] - GATE.wide / 2 > r.ends[0] && r.boxes[r.boxes.length - 1] + GATE.wide / 2 < r.ends[1], `a row does not fit at ${r.mid}`);
     for (const { a, b } of r.lanes) assert.ok(PATHS.free(r.floor, ...a) && PATHS.free(r.floor, ...b), `${a}`);
   }
-  const paid = [['lower', 20, LOWER.mid], ['east', 15.3, 56.4], ['west', -10, 33]].map(([floor, x, z]) => ({ floor, x, z })), outside = GATES.filter(g => PATHS.route(g, paid[0])), used = new Set();
-  assert.ok(outside.length > 3);
+  const paid = [['lower', 20, LOWER.mid], ['east', 15.3, 56.4], ['west', -10, 33]].map(([floor, x, z]) => ({ floor, x, z })), outside = GATES, used = new Set();
   const through = (a, b, ways) => { const way = PATHS.route(a, b), lanes = way.filter(p => p.lane !== undefined); assert.equal(lanes.length, 1, `${a.floor} to ${b.floor}`); used.add(lanes[0].lane); assert.ok(ways.includes(LANES[lanes[0].lane].way)); };
   for (let i = 0; i < 30; i++) for (const a of outside) for (const b of paid) { through(a, b, ['in', 'both']); through(b, a, ['out', 'both']); }
   assert.ok(used.size > LANES.length * 0.6, `${used.size} lanes in use`);
@@ -307,6 +307,24 @@ test('the store fills the station houses as far as the trench, and no way, gate,
   for (const l of STORE) for (const p of l) assert.ok(kerb(p) > 3, `${p} leaves no pavement`);
   // From Broadway nobody walks into a house: the store is there.
   for (const [x, z] of [[-16.5, -3], [-24.7, 3]]) assert.ok(store([x, z]) && !LOW.east.concat(LOW.west).some(p => Math.hypot(p[0] - x, p[1] - z) < 3), `${x}, ${z}`);
+});
+
+test('people reach every stop and every end of a pavement from every other', () => {
+  for (const a of GATES) for (const b of GATES) if (a !== b) assert.ok(PATHS.route(a, b), `no way from ${a.floor} ${a.x}, ${a.z} to ${b.floor} ${b.x}, ${b.z}`);
+  const road = makeTraffic(), crowd = makePlace(60, makeTrains().all, road);
+  for (const s of crowd.stops) for (const a of GATES) assert.ok(PATHS.route(a, crowd.place(s)), `no way from ${a.floor} to ${s.floor}`);
+});
+
+test('the south lobby has its own way to both platforms, and the market stands clear of it', () => {
+  for (const [e, up, u, v] of [[-20, 'west', -19, 60], [-6.5, 'east', -5, 40]]) {
+    const [x, z] = grid(e, 1.5), [tx, tz] = grid(u, v), to = { floor: up, x: tx, z: tz }, way = PATHS.route({ floor: 'market', x, z }, to);
+    assert.ok(way && way.every(p => p.floor === 'market' || p.floor === up), `${up}: ${way?.map(p => p.floor)}`);
+    assert.equal(way.filter(p => p.lane !== undefined).length, 1);
+  }
+  const [x, z] = grid(LOBBY.west + 2, LOBBY.back - 2);
+  assert.ok(PATHS.route({ floor: 'market', x, z }, GATES[7]).some(p => p.lane !== undefined), 'the lobby leaks');
+  for (const p of PIERS) assert.ok(!BOXES.some(b => within(p, b)));
+  for (const b of BOXES) for (const p of b) assert.ok(kerb(p) > 3, `${p}`);
 });
 
 test('nobody walks through a cabinet or a paddle', () => {
