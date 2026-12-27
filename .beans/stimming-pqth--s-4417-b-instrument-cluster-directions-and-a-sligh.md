@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T09:28:01Z
+updated_at: 2026-12-27T23:45:33Z
 parent: stimming-xznd
 ---
 
@@ -97,3 +97,12 @@ Tom, 2026-12-27: "Impressive -- I like blades and shafts -- fave them -- window 
 - Parked as too wonky: rods, drums, press, black well, wheel, and ten small meters (cones, crush plugs, reeds, pins, flow balls, level, breakers, seals, stays, vent flaps).
 
 All are solid models lit live on the study page, over stills. None is in the toy and none moves.
+
+## Blades, live on trial, 27 December
+
+Tom picked Blades to build live first. It is in the cabin pass behind Dev > Instrument > Pressure meter, off by default: `gasgiant/src/blades.ts`. Preview > Blades break plays the failure.
+
+- [x] Blades turn with pressure and temperature, bend, tear and drop
+- [x] WebGPU and WebGL2, stored setting, default display unchanged
+- [ ] Tom judges it live
+- [ ] Then: the reflection from the wall behind, and what the alarm does with no red panel

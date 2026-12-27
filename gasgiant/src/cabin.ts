@@ -4,6 +4,7 @@
 // Output: one RGBA16F target, linear light before the grade.
 import { PANE } from './port.js';
 import { ALARM_SECONDS } from './world.js';
+import { BLADE_GLSL, BLADE_UNIFORMS } from './blades.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
 import { SMOKE } from '../../shared/smoke.js';
@@ -67,6 +68,7 @@ uniform mat3 uLook;
 uniform vec2 uTan, uShake;
 // uFrame: 0 takes the window away, so the outside fills the screen.
 uniform float uFrame;
+${BLADE_UNIFORMS}
 uniform float uBloomK, uTime, uWipe, uFrost, uWet, uHeat, uFlash, uAsp, uEntry;
 const float PI = 3.14159265;
 // The window, metres: the rim opening narrows to the outer pane.
@@ -791,6 +793,7 @@ vec2 brushing(float along, float across, float foot) {
   vec3 line = vec3(vn(vec2(along*5.0,across*k.x)),vn(vec2(along*14.0+7.3,across*k.y)),vn(vec2(along*31.0+2.9,across*k.z)));
   return vec2(dot(w,line-0.5),dot(w,vec3(vn(vec2(along*5.0,across*k.x+0.5)),vn(vec2(along*14.0+7.3,across*k.y+0.5)),vn(vec2(along*31.0+2.9,across*k.z+0.5)))-line));
 }
+${BLADE_GLSL}
 float slit(float x, float h) { return 1.0-smoothstep(h-0.0005,h+0.0005,abs(x)); }
 void main() {
   vec2 cc = (vUv + uShake) * 2.0 - 1.0;
@@ -987,6 +990,7 @@ void main() {
       // The fold hides its own floor from the pane.
       m.open *= 1.0-0.72*yielded.y*exp(-abs(yielded.x)/mix(0.012,0.0032,deep));
       m.open *= 1.0-0.9*split;
+      if (uBladeIs.x>0.5 && Q.x<-0.36) m.open *= bladeShadow(1000.0*bladeLocal(Q-bladeSeat()).xy);
       col = shade(vec3(rest,Q.z),n,v,m,axis,true);
       // A polished return lip catches the pane.
       float returnLip = slit(z-0.094,0.0015);
@@ -1001,7 +1005,7 @@ void main() {
         float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
         col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.64+0.72*grain.x)*(1.0-0.86*band);
       }
-      if (Q.x>0.34 && abs(Q.y-0.005)<0.11) {
+      if (uBladeIs.x<0.5 && Q.x>0.34 && abs(Q.y-0.005)<0.11) {
         vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
         col = instrument(col,mm);
         if (contact.r>0.0) col += trackingArc(mm,contact)*uGauge.z;
@@ -1176,11 +1180,13 @@ void main() {
         vec3 reflected = filings(inner,vec3(d.xy,-d.z),terminal(),uShort.x,0.62);
         refl += reflected*uGauge.z*(2.65-0.84*dirt)*smoothstep(0.0,0.008,edge);
       }
+      if (uBladeIs.x>0.5) refl += (1.0-0.3*dirt)*(bladeMirror(X,r)+bladeMirror(inner,vec3(d.xy,-d.z)));
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
     }
   }
+  if (uBladeIs.x>0.5) col = bladesOver(col,d,mat2x3(uLook[0]*pixel*-dE.z,uLook[1]*pixel*-dE.z));
   if (uShort.y>0.0 && uShort.x>=0.0 && uShort.x<2.1) {
     vec3 pin = terminal();
     vec4 smoke = burntInsulation(d,pin,uShort.x,contact*uGauge.z,W);
