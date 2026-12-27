@@ -53,6 +53,18 @@ body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-temp
 /* More: the lab's other views, then the other benches. */
 .more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .view { position: relative; overflow: hidden; }
+/* The loading or failed state of a card, over its picture. */
+.state { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: var(--s-3); padding: var(--s-5); background: var(--bg); text-align: center; }
+.state[hidden] { display: none; }
+.state b { font: 700 var(--fs-title)/1.2 var(--sans); letter-spacing: -0.015em; }
+.state p { max-width: 56ch; margin: 0; color: var(--muted); font: 400 var(--fs-text)/1.4 var(--sans); overflow-wrap: anywhere; }
+.state p:empty, .state .w[hidden] { display: none; }
+.state .w { border: 1px solid var(--line); font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.state .run { width: 160px; height: 2px; background: var(--line); overflow: hidden; }
+.state .run::before { content: ""; display: block; width: 40%; height: 100%; background: var(--fg); animation: stateRun 1.4s ease-in-out infinite alternate; }
+.state:not([data-kind="loading"]) .run { display: none; }
+@keyframes stateRun { from { transform: translateX(0); } to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .state .run::before { animation: none; width: 100%; opacity: 0.5; } }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 .side { position: absolute; top: 12px; padding: 4px 9px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
 .side.a { left: 12px; } .side.b { right: 12px; }
@@ -388,6 +400,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   <div class="split" id="split"></div>
   <div class="side a" id="tagA"></div>
   <div class="side b" id="tagB"></div>
+  <div class="state" id="state" role="status" hidden><b id="stateTitle"></b><div class="run"></div><p id="stateText"></p><button class="w" type="button" id="stateAct" hidden></button></div>
 </div>
 <aside>
   <!-- Hidden until setMode() picks the view. -->
@@ -1129,7 +1142,7 @@ function setMode(v, t = tab) {
   const query = [...(v === 'bench' ? [`m=${benchId}`] : []), ...FLAGS].join('&');
   history.replaceState(null, '', query ? `?${query}` : location.pathname);
   if (v === 'bench') benchPanel(); else bar();
-  if (v !== 'bench') { frame.hide(); closeRows(); }
+  if (v !== 'bench') { frame.hide(); closeRows(); stateNow(); }
   tags(); touch();
 }
 const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
@@ -1238,7 +1251,7 @@ let panel = null;
 const shared = sharedCard({ gl, view, bench: B, post: postNow, src, onDraw: () => panel?.update() });
 const frame = cardFrame({
   view, base: cv, shared, post: postNow, reduced: matchMedia('(prefers-reduced-motion: reduce)'),
-  onState: () => panel?.update(),
+  onState: () => { panel?.update(); stateNow(); },
   // A drag on the picture moves knobs; a second copy must follow it.
   onView: p => {
     Object.assign(bval[benchId], p);
@@ -1270,13 +1283,27 @@ const benchCtx = id => {
     },
   };
 };
+// The state over the picture: a card that loads, cannot draw or did not load.
+function stateNow() {
+  const st = mode === 'bench' && benchId !== 'plain' ? frame.status : null, box = $('state');
+  box.hidden = !st;
+  if (!st) return;
+  box.dataset.kind = st.kind;
+  $('stateTitle').textContent = st.title;
+  $('stateText').textContent = st.text;
+  $('stateAct').hidden = !st.action;
+  $('stateAct').textContent = st.action === 'reload' ? 'Reload the page' : 'Try again';
+  $('stateAct').dataset.act = st.action ?? '';
+}
+$('stateAct').addEventListener('click', e => { if (e.currentTarget.dataset.act === 'reload') location.reload(); else frame.retry(); });
 function drawBench() {
   dirty = false;
   // Plain modules have no picture.
-  if (benchId === 'plain') { frame.hide(); shared.blank(); return; }
+  if (benchId === 'plain') { frame.hide(); shared.blank(); stateNow(); return; }
   const card = BENCH[benchId], cmp = cmpNow(), side = k => sideValues(card, k, bval[benchId], auditOf(benchId));
   frame.show(benchId, card, { right: side(cmp.right), left: cmp.left ? side(cmp.left) : null, split });
   panel?.update();
+  stateNow();
 }
 // Plain modules: each export, how many toys import it, and who skips a common one.
 function plainCard() {

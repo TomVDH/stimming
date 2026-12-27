@@ -20,6 +20,7 @@ This file holds the rules. How to use the collection, with code: `docs/guides/sh
 - A knob is the module's, or the lab's when the card lists it in `lab`. A module knob comes from the module's Dev rows through `bare()` or `row()`.
 - The picker groups the cards in families (`FAMILIES`; Tom, 2026-12-19): Systems first, then the other families, then Plain (`pickerGroups()` in `home.js`). The bar walks them in that order, one at a time. `?m=<id>` opens one.
 - The picker has a search field. It matches a card's name, family, role and backends. Each card shows its role and backends under its name. Arrow keys walk the cards; Enter in the field opens the first match.
+- A card that loads, cannot draw or did not load shows that over its picture (`frameStatus()` in `frame.js`, `#state` in `index.html`). A failed card has Try again (`frame.retry()`); after a second failure the button reloads the page. The panel does not repeat that line.
 - With no `?m=` the bench opens on the home (`home.js`; Tom, 2026-12-26: "Build the home"): the systems first, then a tile for each card. It is text only and draws no frame. `homeHtml()` reads the cards, the fronts and `data.json`; write no name by hand.
 - Lens is the pattern for every card (Tom, 2026-12-19: "what we do here in the Lens Lab is going to be the absolute pattern going forward"):
   1. One effect, one front, one card. Two backends draw one picture; Compare puts WebGL2 beside WebGPU and shows no seam.

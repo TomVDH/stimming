@@ -46,9 +46,27 @@
  * @property {CardInst | null} inst
  * @property {boolean} ready
  * @property {string} note The loading, missing or error line.
+ * @property {'loading' | 'ready' | 'missing' | 'failed'} state
+ * @property {string} title What loads, for the state over the picture.
+ * @property {string} why The error's own words, after a failure.
  * @property {string} size
  * @property {boolean} shown
  */
+
+/**
+ * The state that stands over the picture, or null when the picture draws.
+ * @param {(Pick<Slot, 'state' | 'note' | 'title' | 'why'> | null)[]} slots The open copies, the right one first.
+ * @param {number} fails How many times the open card did not load.
+ * @returns {{ kind: 'loading' | 'failed' | 'missing', title: string, text: string, action: 'retry' | 'reload' | null } | null}
+ */
+export function frameStatus(slots, fails = 0) {
+  const s = slots.find(x => x?.state === 'failed') ?? slots.find(x => x?.state === 'missing') ?? slots.find(x => x?.state === 'loading');
+  if (!s) return null;
+  if (s.state === 'loading') return { kind: 'loading', title: `Loading ${s.title}`, text: '', action: null };
+  if (s.state === 'missing') return { kind: 'missing', title: `${s.title} cannot draw here`, text: s.note, action: null };
+  // A second failure is not a dropped request: a new page load is the next step.
+  return { kind: 'failed', title: `${s.title} did not load`, text: s.why, action: fails > 1 ? 'reload' : 'retry' };
+}
 
 /** A small seeded generator, so two copies draw the same chance. */
 const seeded = (a = 7) => () => {
@@ -74,7 +92,7 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
   /** @type {Map<string, Slot>} */
   const slots = new Map();
   /** @type {Slot} */
-  const bench = { key: 'shared', canvas: base, inst: shared, ready: true, note: '', size: '', shown: false };
+  const bench = { key: 'shared', canvas: base, inst: shared, ready: true, note: '', size: '', shown: false, state: 'ready', title: '', why: '' };
   /** Which cards play; a card keeps its state while another is open. */
   const playing = new Map();
   /** @type {Slot | null} */
@@ -87,6 +105,8 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
   let live = {};
   /** Why the plain scene stands in, until another card or scene opens. */
   let fell = '';
+  /** How many times each card did not load. @type {Map<string, number>} */
+  const fails = new Map();
 
   /** True when the card's own file draws this side; else bench.js does. @param {any} card @param {Side} side */
   const loads = (card, side) => !!card.load && (!card.loadFor || (typeof card.loadFor === 'function' ? card.loadFor(side.values) : card.loadFor.includes(side.values.call)));
@@ -97,8 +117,9 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
     const canvas = document.createElement('canvas');
     canvas.style.display = 'none';
     after.after(canvas);
+    const stage = card.stage?.(side.values);
     /** @type {Slot} */
-    const s = { key, canvas, inst: null, ready: false, note: 'Loading…', size: '', shown: false };
+    const s = { key, canvas, inst: null, ready: false, note: 'Loading…', size: '', shown: false, state: 'loading', why: '', title: stage ? `${card.name} on ${stage}` : card.name };
     /** @type {CardCtx} */
     const ctx = {
       read: r => { if (s !== cur) return; live = r; onState(); },
@@ -112,12 +133,17 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
       s.canvas = inst?.canvas ?? canvas;
       s.ready = !!inst;
       s.note = inst ? '' : `${card.name} needs ${card.needs ?? 'WebGL2'}. This browser has none.`;
+      s.state = inst ? 'ready' : 'missing';
+      if (inst) fails.delete(key);
       // A copy dropped while it loaded goes at once.
       if (s !== cur && s !== twin && slots.get(key) !== s) { drop(s); return; }
       if (now) draw();
       onState();
     }).catch(e => {
       s.note = `${card.name} did not load: ${e.message}`;
+      s.state = 'failed';
+      s.why = e.message;
+      fails.set(key, (fails.get(key) ?? 0) + 1);
       console.error(s.note, e);
       // The card's plain scene takes over; a new pick of the lost scene tries again.
       const to = card.stage?.(side.values) && card.fallback;
@@ -278,10 +304,25 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
       for (const s of [cur, twin]) s?.inst?.[name]?.();
     },
     get playing() { return !!(now && playing.get(now.id)); },
+    /** The loading, missing or failed state over the picture; null when the picture draws. */
+    get status() { return now ? frameStatus([cur, twin], Math.max(0, ...[cur, twin].map(s => (s ? fails.get(s.key) ?? 0 : 0)))) : null; },
+    /** Loads the open card again after a failure. */
+    retry() {
+      if (!now) return;
+      for (const s of [cur, twin]) {
+        if (s?.state !== 'failed') continue;
+        for (const [k, x] of slots) if (x === s) slots.delete(k);
+        drop(s);
+        if (cur === s) cur = null; else twin = null;
+      }
+      draw();
+      onState();
+    },
     /** The loading, missing or error line of the open card. */
     get note() {
       const off = [cur, twin].some((s, i) => { const want = (i ? now?.left : now?.right)?.values.backend; return !!s?.inst?.backend && !!want && s.inst.backend !== want; });
-      return cur?.note || twin?.note || fell || (off ? 'This browser has no WebGPU. WebGL2 draws the picture.' : '');
+      // The state over the picture says what loads or fails; the panel does not repeat it.
+      return (this.status ? '' : cur?.note || twin?.note) || fell || (off ? 'This browser has no WebGPU. WebGL2 draws the picture.' : '');
     },
     /** The open card's live numbers. */
     get live() { return live; },

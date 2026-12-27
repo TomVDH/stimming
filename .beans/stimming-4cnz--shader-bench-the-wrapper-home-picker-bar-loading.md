@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T00:28:11Z
+updated_at: 2026-12-27T00:43:52Z
 parent: stimming-sluc
 ---
 
@@ -24,7 +24,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 
 - [x] 1. Home (2026-12-26): `shaderbench/` with no `?m=` opens the collection. Systems first, each with its drivers and modules; then the families. A tile has the name, the role, the backends and the toy count.
 - [x] 2. Picker: a search field, role and backend marks, Systems first, arrow keys. (2026-12-26)
-- [ ] 3. Loading and failure: a clear state over the picture, with a retry.
+- [x] 3. Loading and failure: a clear state over the picture, with a retry. (2026-12-26)
 - [ ] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys).
 - [ ] 5. More: the guide and the references; All checks; the other benches.
 - [ ] 6. Tile pictures: one still per card (how they are made is open: agents launch no Playwright).
@@ -52,3 +52,13 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - Arrow keys walk the cards by their boxes; Up from the first row goes to the field; a letter goes to the field.
 - Code: `pickerGroups`, `pickerHtml`, `pickerMatch`, `pickerStep` in `shaderbench/home.js`. Tests in `tests/shaderbench-home.test.mjs`.
 - Seen in the pane, wide and at 375 px. Fonts: B612 700 for names, Iosevka Term Slab 500 for marks; no new size.
+
+## Part 3, loading and failure (2026-12-26)
+
+- `frameStatus()`, `frame.status` and `frame.retry()` in `shaderbench/frame.js`; the `#state` box in `index.html`.
+- Loading: the card name (and its scene) with a moving bar; a still bar under reduced motion.
+- Failed: the error, and Try again. After a second failure the button reloads the page.
+- No backend: the reason, no button.
+- The panel does not repeat the line.
+- Checked in the pane with a temporary failure switch, which is removed. A real dropped request was not caught in the act.
+- Fonts: B612 700 at 20 px for the title, B612 400 at 14 px for the reason, Iosevka Term Slab 800 for the button.
