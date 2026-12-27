@@ -163,6 +163,7 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
    * offices 1 lights whole floors. slab is the share of a floor that shows its white edge. key tells one tower from the next.
    * Near, a room runs over one to three windows, with a lamp, a blind and a level of its own.
    * Far, windows smaller than a pixel become points of light with the same brightness.
+   * The knobs glint and haze set the size and the soft edge of each light, near and far.
    * After Sonder's far towers (sonder/gpu/far.js) and its horizon city (farcity.js).
    */
   const towerWall = ({ uv, wall, glass, grid = vec2(3.1, 3.2), hole, key = 0, lit = 0.05, warm = vec3(0.5, 0.31, 0.15), offices = 0, slab = 0, gloss = 0.1 }) => {
@@ -195,21 +196,27 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
     // The lamp stands off the middle of its room, and the ceiling is brighter than the floor.
     const lampX = here.start.add(here.long.mul(cell(here.start, n.y, id.add(67)).mul(0.5).add(0.25))), d = vec2(q.x.sub(lampX).mul(1.3), f.y.sub(0.66).mul(2.1));
     const spot = dot(d, d).mul(-2.4).exp().mul(1.05).add(0.42).mul(smoothstep(hole.z, hole.w, f.y).mul(0.5).add(0.6));
-    const near = light.mul(mix(spot, 1, of.mul(0.75))).mul(blind.mul(0.55).oneMinus()).mul(pane);
+    // Each pane holds a light of its own, smaller than the glass. The rest of the glass keeps a faint glow.
+    const from = abs(f.sub(hole.xz.add(hole.yw).mul(0.5))).div(hole.yw.sub(hole.xz).mul(0.5));
+    const rim = w.div(hole.yw.sub(hole.xz)).add(u.haze.mul(u.glint).mul(0.6));
+    const inner = vec2(1).sub(smoothstep(u.glint.sub(rim), u.glint.add(rim), from)), core = mix(0.10, 1, inner.x.mul(inner.y));
+    const near = light.mul(mix(spot, 1, of.mul(0.75))).mul(blind.mul(0.55).oneMinus()).mul(core).mul(pane);
     // The room below lights the slab edge over it.
     const edge = step(f.y, slab).toVar(), glow = room(n.x, n.y.sub(1)).light.mul(edge).mul(0.10);
     // Far off, cells double with distance. Each holds one point, bright enough to keep the wall's mean.
     const hold = float(hole.y).sub(hole.x).mul(float(hole.w).sub(hole.z));
     const mean = mix(share, u.lit.mul(0.05).mul(full), of).mul(hold).mul(0.62);
+    // A point's radius against one pixel.
+    const dot1 = u.glint.mul(u.haze.mul(0.6).add(0.7)).toVar();
     const points = l => {
       const sc = l.exp2(), g = q.div(sc), c = floor(g), z = fract(g), h = cell(c.x, c.y, id.add(l.mul(7)).add(83)), j = cell(c.y, c.x, id.add(l.mul(5)).add(97));
       // Light gathers in patches of rooms and in rows of floors.
       const crowd = mix(cell(floor(c.x.div(3)), floor(c.y.div(4)), id.add(101)).mul(1.3).add(0.35), step(0.62, cell(1, c.y, id.add(103))).mul(2.4).add(0.12), of);
       const chance = clamp(mean.mul(3.2).mul(crowd), 0, 0.8), o = z.sub(vec2(j.mul(0.4).add(0.3), fract(h.mul(57.3)).mul(0.4).add(0.3))).div(max(w.div(sc), vec2(0.02)));
-      const size = clamp(w.x.mul(w.y).div(sc.mul(sc)).mul(2.86), 0.05, 1), power = clamp(mean.mul(crowd).div(max(chance.mul(size), 0.01)), 0, 1.7);
-      return mix(lampTint(fract(j.mul(31.7)).mul(0.93)), vec3(1, 0.80, 0.55), of.mul(0.6)).mul(step(chance.oneMinus(), h)).mul(dot(o, o).mul(-1.1).exp()).mul(power).mul(j.mul(1.1).add(0.45));
+      const size = clamp(w.x.mul(w.y).div(sc.mul(sc)).mul(2.86).mul(dot1).mul(dot1), 0.05, 1), power = clamp(mean.mul(crowd).div(max(chance.mul(size), 0.01)), 0, 1.7);
+      return mix(lampTint(fract(j.mul(31.7)).mul(0.93)), vec3(1, 0.80, 0.55), of.mul(0.6)).mul(step(chance.oneMinus(), h)).mul(dot(o, o).mul(-1.1).div(dot1.mul(dot1)).exp()).mul(power).mul(j.mul(1.1).add(0.45));
     };
-    const lod = max(wide.mul(3.2).log2(), 0).toVar(), l0 = floor(lod), k = fract(lod), far = smoothstep(0.30, 0.75, wide).toVar();
+    const lod = max(wide.mul(3.2).log2(), 0).toVar(), l0 = floor(lod), k = fract(lod), far = smoothstep(0.22, 0.55, wide).toVar();
     const stars = mix(points(l0), points(l0.add(1)), k);
     // Every third bay is a balcony, so it sits in shade behind a pale rail.
     const homes = step(0.01, slab), deep = step(fract(n.x.div(3)), 0.2).mul(homes), rail = deep.mul(step(f.y, 0.40)).mul(far.oneMinus());

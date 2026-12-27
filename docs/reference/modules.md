@@ -1239,6 +1239,8 @@ Works with: Daytime, Wet ground, Screen-space GI and reflections.
 | Fade | `fade` | 0 % | 100 % | 0 % | The age of the asphalt. 0 is fresh and black, 1 is pale grey with a net of cracks. |
 | Standing water | `pools` | 0 % | 100 % | 50 % | How far rain fills the low middle of the asphalt. 0 is dry. |
 | Lit windows | `lit` | 0× | 12× | 1× | The number of tower windows with light. 1 is early evening. |
+| Light size | `glint` | 0.3× | 1.5× | 0.65× | How much of a tower window its light fills. 1 is the whole pane. |
+| Light blur | `haze` | 0 % | 100 % | 60 % | How soft the edge of each window light is. |
 
 ### Photon2D
 
