@@ -566,7 +566,7 @@ const Z_REAR = -1.1, Z_J1 = -0.2, Z_J2 = 0.95, Z_CELL = 2.12;
 // The rear section tapers toward the eyepiece.
 const rearR = (z: number): number => R_REAR1 + (R_REAR0 - R_REAR1) * ((z - Z_REAR) / (Z_J1 - Z_REAR));
 // The objective: its radius and its rim's plane.
-const GLASS_R = 0.138, GLASS_Z = 2.27;
+export const GLASS_R = 0.138, GLASS_Z = 2.27;
 // The cell's bore, its front face, its radius, and the dew shield.
 const BORE_R = 0.148, CELL_Z = 2.3, CELL_R = 0.172, SHIELD_R = 0.1815;
 // The shield's clamp ring is its widest part.

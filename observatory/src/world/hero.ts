@@ -1418,6 +1418,8 @@ function buildBigHero(main: Dome, tx: Painted): Built {
     for (let e = step / 2; e < Math.PI; e += step) {
       pl.box(u(0.03), u(0.06), RH * 0.8, mat(0, 0, RH * 0.4).premultiply(onSphere(R, side * (SB + RAIL_B), e)));
     }
+    // The next rail and header use cupola coordinates.
+    pl.at();
   }
   // A header girder closes the opening's top end.
   pl.sweep([[-u(0.35), 0], [u(0.35), 0], [u(0.35), RH * 0.8], [-u(0.35), RH * 0.8]], framesAlongB(R, SLIT_E, -SB - RAIL_B, SB + RAIL_B, 20));
@@ -1429,7 +1431,7 @@ function buildBigHero(main: Dome, tx: Painted): Built {
     const bc = side * (SB + RAIL_B + u(0.7) / R), e0 = 0.03, e1 = 1.45;
     for (const off of [-1, 1]) {
       const bs2 = bc + off * u(0.25) / R;
-      lad.sweep(um([[-0.025, 0.12], [0.025, 0.12], [0.025, 0.2], [-0.025, 0.2]]), framesAlongE(R, bs2, e0, e1, 60, side));
+      lad.at().sweep(um([[-0.025, 0.12], [0.025, 0.12], [0.025, 0.2], [-0.025, 0.2]]), framesAlongE(R, bs2, e0, e1, 60, side));
       for (let e = e0 + 0.02; e < e1; e += u(1.5) / R) lad.box(u(0.04), u(0.04), u(0.12), mat(0, 0, u(0.06)).premultiply(onSphere(R, bs2, e)));
     }
     for (let e = e0 + 0.01; e < e1; e += u(0.3) / R) lad.box(u(0.5), u(0.03), u(0.03), mat(0, 0, u(0.16)).premultiply(onSphere(R, bc, e)));

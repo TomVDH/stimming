@@ -4,26 +4,25 @@ import type { Phase } from './machine.ts';
 import { SHUTTER_S } from './dome.ts';
 
 export type Shot = 'edge' | 'slit' | 'lift' | 'roll' | 'glass' | 'mirror';
-// Each cut is a locked camera.
-// fov: the vertical field of view in degrees, fixed for the cut.
+// fov: the vertical field of view inside the film frame.
 // phase: the machine phase the cut shows.
 export type Cut = { shot: Shot; fov: number; phase: 'open' | 'slew' };
 
 // edge: low and close, the dome on the stars; it turns while the leaves part.
 // slit: the lower leaf drops.
 // The slit opens on the tube.
-// lift: inside, the tube lifts toward the slit and the stars.
+// lift: across the mount as the tube rises.
 // roll: outside, the tube in the slit.
 // The cupola carries it round.
 // glass: close on the objective glass, with tonight's stars in it.
-// The glass rises into the frame, stops and holds.
+// The camera approaches the glass as the tube settles.
 // mirror: the reflector's extra shot, after the glass shot.
 // A fast push: the secondary's white disk wipes up over the camera.
 // The focus pulls to the primary, with the starry sky in it.
 export const CUTS: Cut[] = [
   { shot: 'edge', fov: 18, phase: 'open' },
   { shot: 'slit', fov: 17, phase: 'open' },
-  { shot: 'lift', fov: 34, phase: 'slew' },
+  { shot: 'lift', fov: 55, phase: 'slew' },
   { shot: 'roll', fov: 9, phase: 'slew' },
   { shot: 'glass', fov: 20, phase: 'slew' },
   { shot: 'mirror', fov: 40, phase: 'slew' },
@@ -41,10 +40,9 @@ export const LIFT_CUT = 2.5;
 // The roll always plays.
 // It holds this long at least and this long at most.
 export const ROLL_MIN = 2.5, ROLL_MAX = 9;
-// The glass shot starts with this many degrees still to lift.
-// Then the glass enters from under the frame.
+// Start the approach with this much lift left, in degrees.
 export const GLASS_ENTER = 6;
-// The glass rises this many seconds at least before it stops.
+// Allow this many seconds for the last part of the lift.
 export const GLASS_RISE = 2;
 // The glass shot holds this long on the settled glass.
 export const GLASS_HOLD = 1.5;
@@ -143,7 +141,7 @@ export function cadence(c: Cadence, dt: number, fps = CUT_FPS): boolean {
 // A tap or Esc ends the sequence at once.
 export const skipSeq = (s: Seq): Seq => ({ ...s, done: true });
 
-// One locked camera per cut, from a maker the caller gives.
+// Each cut keeps one camera plan.
 // The first ask in a cut makes its camera.
 // Later asks in that cut give the same camera back.
 export type Locks<C> = { of(cut: Cut): C; clear(): void };
