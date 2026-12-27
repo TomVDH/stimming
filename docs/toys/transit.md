@@ -18,6 +18,13 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 | Signed off | No |
 <!-- /gen:identity -->
 
+## Places
+
+The toy has four places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Vancouver, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)), a grey block so far; and Mechelen, its station as planned for 2030 ([transit-mechelen.md](transit-mechelen.md)), a grey block too.
+Tom, 2026-12-25, on Commercial–Broadway: "its part of the traffic junction one". 2026-12-26: "One toy, pick a place".
+The first place was called Belgium until 2026-12-26, when Tom chose "Classic" for it. Its id stays `belgium`.
+The choice stands in Settings, Place. `?place=belgium`, `?place=vancouver`, `?place=brussels` and `?place=mechelen` open one directly. Each place keeps its own hour, weather and Dev values.
+
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, and a concourse at the bottom. Two subway lines in an X are built, but out for now: `SUBWAY` in `dims.ts` brings them back (Tom, 2026-12-25: "take off the subway out of this one for now"). Behind the station lies a bus and tram square with a roundabout and a small park.
@@ -86,7 +93,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
+| Settings | Place: Classic, Vancouver, Brussels or Mechelen. Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime (hour), Daylight, Weather (storm), Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Vehicles, People, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
@@ -142,7 +149,13 @@ Local copies of shared code: none.
 | File | Lines | Role |
 |---|---|---|
 | `index.html` | 134 | The page |
-| `src/main.ts` | 22 | Boot, through the shared diorama kit |
+| `src/main.ts` | 10 | The start: it loads the chosen place |
+| `src/place.ts` | 27 | Which place opens, and the Place setting |
+| `src/hub.ts` | 22 | Classic: boot, through the shared diorama kit |
+| `src/broadway.ts`, `src/broadway/` | | The Vancouver place: [transit-vancouver.md](transit-vancouver.md) |
+| `src/brussels.ts`, `src/brussels/` | | The Brussels place: [transit-brussels.md](transit-brussels.md) |
+| `src/mechelen.ts`, `src/mechelen/` | | The Mechelen place: [transit-mechelen.md](transit-mechelen.md) |
+| `src/lines.ts`, `src/shapes.ts` | 59, 87 | Lines on a map (pure), and shapes at an angle, for a place from a map |
 | `src/setup.ts` | 9 | The page: the shared diorama stage |
 | `src/loop.ts` | 42 | What moves in a frame, for the shared diorama loop |
 | `src/view.ts` | 10 | The camera's numbers for the shared diorama view: turn, tilt, zoom, canvas size |
@@ -151,20 +164,22 @@ Local copies of shared code: none.
 | `src/dims.ts` | 203 | Every size (pure) |
 | `src/saved.ts` | 16 | Moves the saved values of the Dev rows that have a new name (pure) |
 | `src/lanes.ts` | 315 | The lanes, the bus routes, the trams' turning tracks, and where two of them meet (pure) |
-| `src/traffic.ts` | 274 | Road traffic: lights, followers, how each kind drives, and the give-way rule at the roundabout (pure) |
+| `src/moves.ts` | 13 | How each kind of road vehicle moves, for both places (pure) |
+| `src/traffic.ts` | 269 | Road traffic: lights, followers, and the give-way rule at the roundabout (pure) |
 | `src/rail.ts` | 219 | The timetable: run in, stand, leave; trams wait for the lights (pure) |
 | `src/zebras.ts` | 52 | The crossings: who walks where, and which lanes and tracks lie on them (pure) |
 | `src/routes.ts` | 140 | The hub's floors, what stands on them, and the flights between them (pure) |
 | `src/crowd.ts` | 71 | The hub's stops and gates, for the shared diorama crowd (pure) |
 | `src/scene/people.ts` | 38 | The hub's people on the shared diorama cards: the crowd, riders and cyclists |
 | `src/conditions.ts` | 5 | The weather state, on the shared conditions (pure) |
-| `src/weather.ts` | 13 | The weather choice, for the shared diorama weather |
+| `src/weather.ts`, `src/skies.ts` | 9, 18 | The hub's weather on the shared diorama kit; the choices and their row, for both places |
 | `src/scene/roofs.ts` | 11 | The bus shelters' roofs, for the rain and the wet ground |
 | `src/scene/wet.ts` | 18 | The wet street's mirror and the rain, made with the shared diorama kit |
-| `src/busy.ts` | 20 | The hours, and how many people and cars each one brings (pure) |
-| `src/hour.ts` | 12 | The hour that the viewer chose |
+| `src/hours.ts` | 30 | The hours, the working day, how fast the running day goes, and the row in the Settings, for each place (pure) |
+| `src/busy.ts` | 10 | How many people, cars and cyclists each hour brings (pure) |
+| `src/hour.ts` | 6 | The hour that the viewer chose |
 | `src/time.ts` | 28 | The hour for the shared diorama day: when the streets fill, and what the clocks and lamps need |
-| `src/scene/lamps.ts` | 80 | The night's lamps, and where they stand |
+| `src/scene/lamps.ts` | 55 | The night's lamps, and where they stand |
 | `src/film.ts` | 7 | The shared Look: Lively, or Film over the finished frame |
 | `src/scene/grade.ts` | 8 | The shared Colour grade as the last step of every material |
 | `src/scene/light.ts` | 21 | The traced shadows, the mirrors and the light on every material, made with the shared diorama kit |
@@ -188,7 +203,7 @@ Local copies of shared code: none.
 | `src/yard.ts` | 95 | Who holds the blades, and the shunter with the IC's third coach (pure) |
 | `src/scene/switches.ts` | 114 | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `src/scene/traffic.ts` | 90 | The road vehicles: place, the buses' bodies, moving copies, the people who ride in the buses |
-| `src/scene/cars.ts` | 27 | The cars and vans: the shared cars as moving copies, with paint, lamps and springs |
+| `src/scene/cars.ts` | 30 | The cars and vans of both places: the shared cars as moving copies, with paint, lamps and springs |
 | `src/scene/rail.ts` | 169 | The trams, trains and subway: place, moving copies, the people who ride in them |
 | `src/scene/vehicles.ts` | 13 | The shared vehicles: one set for the road and the rails |
 | `src/scene/wires.ts` | 127 | The overhead wires, their poles and gantries |

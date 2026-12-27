@@ -12,7 +12,7 @@ export const CLOUDDECK_FX = {
   neutral: { cover: 0, high: 0 },
   rows: [
     ['cover', 'Cloud cover', 0, 1, 0.01, D.cover, 'How much of the sky the low clouds fill: 0 is clear, 1 is overcast.'],
-    ['base', 'Cloud base', 0.3, 4, 0.05, D.base, 'The height of the flat undersides, in km.'],
+    ['base', 'Cloud base', 0.3, 4, 0.05, D.base, 'Height of the underside before any folds or wall cloud, in km.'],
     ['top', 'Cloud top', 0.8, 8, 0.05, D.top, 'The tallest a cloud can stand, in km. Scattered cloud reaches about half of it.'],
     ['dens', 'Density', 1, 30, 0.5, D.dens, 'Light lost per km of cloud. Low is thin and hazy, high is solid and white.'],
     ['pattern', 'Pattern', 0, 40, 1, D.pattern, 'Another stretch of the same sky.'],

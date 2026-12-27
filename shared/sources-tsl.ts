@@ -108,18 +108,20 @@ export function waterColumn(T, G, { unit }) {
     at: uniform(new G.Vector3()), radius: uniform(1), wall: uniform(1), speed: uniform(0), smoke: uniform(0),
     // How high the water has been thrown, in units, and how far the column leans out for each unit of height.
     top: uniform(5), flare: uniform(0),
+    // How much the crown curls out, 0 to 1.
+    crown: uniform(0),
   };
   const sheet = (P, top) => {
     const h = P.y.sub(u.at.y).div(unit).toVar();
     // The column leans out a little. Its crown curls out to three radii.
-    const lean = h.mul(0.012).add(1).add(smoothstep(0.55, 1, h.div(u.top)).mul(2));
+    const lean = h.mul(0.012).add(1).add(smoothstep(0.55, 1, h.div(u.top)).mul(2).mul(u.crown));
     return fade(T, u.wall.mul(0.3), u.wall, abs(length(P.xz.sub(u.at.xz)).sub(u.radius.mul(lean)).sub(h.mul(u.flare)))).mul(fade(T, float(top).mul(0.7), float(top), h));
   };
   return {
     u,
     push(v, { P }) {
       If(u.speed.greaterThan(0), () => {
-        const d = P.xz.sub(u.at.xz), way = d.div(max(length(d), unit)).mul(u.speed).mul(u.flare.add(0.05).add(smoothstep(0.72, 1, P.y.sub(u.at.y).div(unit).div(u.top)).mul(1.5))).toVar();
+        const d = P.xz.sub(u.at.xz), way = d.div(max(length(d), unit)).mul(u.speed).mul(u.flare.add(0.05).add(smoothstep(0.72, 1, P.y.sub(u.at.y).div(unit).div(u.top)).mul(u.crown.add(1).mul(0.75)))).toVar();
         v.assign(mix(v, vec3(way.x, u.speed, way.y), sheet(P, u.top).mul(0.8)));
       });
     },

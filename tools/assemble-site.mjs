@@ -16,6 +16,9 @@ export const PUBLIC_NESTED_HTML = [
   'tvtree/channels.html',
 ];
 
+// Old addresses that send the visitor on. Their folders hold no toy.
+export const MOVED_PAGES = ['broadway/index.html'];
+
 const ROOT_FILES = ['toys.json', 'series.json', '.nojekyll'];
 const SITE_FOLDERS = ['credits', 'shared'];
 const SOURCE_DIRS = new Set(['src', 'node_modules']);
@@ -72,6 +75,7 @@ export function planSite(root) {
     if (!isFile(join(folder, 'index.html'))) { skippedToys.push(id); continue; }
     walk(folder, id, 'toy');
   }
+  for (const page of MOVED_PAGES) if (isFile(join(root, page))) add(page, join(root, page));
   for (const folder of SITE_FOLDERS) {
     if (existsSync(join(root, folder))) walk(join(root, folder), folder, folder);
   }

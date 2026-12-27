@@ -24,8 +24,9 @@ export type CamKey = keyof Cam;
 const rad = Math.PI / 180, AXES = ['az', 'el', 'zoom'] as const;
 // The camera closes the gap at this rate a second.
 const EASE = 9;
-/** Makes the view. It starts at cam, and moves cam's own numbers. floors are what a close view can look at. */
-export function makeView({ renderer, stage, camera, cam: CAM, floors, ends }: { renderer: WebGLRenderer; stage: HTMLElement; camera: PerspectiveCamera; cam: Cam; floors: readonly Floor[]; ends: readonly [number, number] }) {
+/** Makes the view. It starts at cam, and moves cam's own numbers. floors are what a close view can look at.
+ * middle is the point that the farthest view looks at, for a view that starts at one part of the block. */
+export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, middle }: { renderer: WebGLRenderer; stage: HTMLElement; camera: PerspectiveCamera; cam: Cam; floors: readonly Floor[]; ends: readonly [number, number]; middle?: readonly [number, number, number] }) {
   let settled = () => {};
   /** Runs fn when the picture's size changes for the speed. */
   const onRung = (fn: () => void) => { settled = fn; };
@@ -33,7 +34,7 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends }: { 
 
   /** The look-at point. */
   const look = new Vector3();
-  const START = { ...CAM };
+  const START = { ...CAM }, all = middle && new Vector3(...middle);
   // The block's own look-at point for a bearing and a pitch.
   const base = (az: number, el: number, to: Vector3) => to.set(CAM.lx, CAM.ly - CAM.dip * MathUtils.clamp((START.el - el) / (START.el - CAM.low), 0, 1), CAM.lz + CAM.slide * Math.cos(az * rad));
   // A close view looks at the focus instead.
@@ -41,6 +42,7 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends }: { 
   function aim() {
     const a = CAM.az * rad, e = CAM.el * rad;
     look.lerpVectors(focus, base(CAM.az, CAM.el, own), share(CAM.zoom, CAM.near));
+    if (all) look.lerp(all, MathUtils.smoothstep(CAM.zoom, 1, CAM.far));
     camera.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar((CAM.dist + CAM.end * Math.sin(a) ** 2) * CAM.zoom).add(look);
     camera.lookAt(look);
     // A far view needs no near plane at the lens. A longer way to it keeps close faces apart.

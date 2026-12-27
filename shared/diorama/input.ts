@@ -22,6 +22,19 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
   // The second finger, and the last distance between the two.
   let pinch: { id: number; x: number; y: number; far: number } | null = null;
   const end = () => { press = pinch = null; canvas.classList.remove('drag'); };
+  function start(id: number, e: MouseEvent) {
+    press = { id, x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, speed: 0, drag: false };
+    canvas.setPointerCapture(id);
+  }
+  /** Ends the press. A quick release throws the turn on. */
+  function release(t: number) {
+    const p = press!;
+    end();
+    if (p.drag && !reduced() && t - p.t < 80) {
+      turn(Math.max(-60, Math.min(60, p.speed * THROW)));
+      wake();
+    }
+  }
   canvas.addEventListener('pointerdown', e => {
     if (press && !pinch && e.pointerType === 'touch') {
       pinch = { id: e.pointerId, x: e.clientX, y: e.clientY, far: Math.hypot(e.clientX - press.last, e.clientY - press.lastY) };
@@ -29,9 +42,14 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
       return;
     }
     if (e.button !== 0 || press) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, speed: 0, drag: false };
-    canvas.setPointerCapture(e.pointerId);
+    start(e.pointerId, e);
   });
+  // A browser that missed the release of the right button sends no pointerdown and no pointerup for the left one.
+  // Its mousedown and mouseup still come.
+  let mouse: number | null = null;
+  canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse = e.pointerId; });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0 && !press && mouse !== null) start(mouse, e); });
+  addEventListener('mouseup', e => { if (e.button === 0 && press && press.id === mouse && !pinch) release(e.timeStamp); });
   canvas.addEventListener('pointermove', e => {
     if (press && pinch && (e.pointerId === press.id || e.pointerId === pinch.id)) {
       if (e.pointerId === pinch.id) { pinch.x = e.clientX; pinch.y = e.clientY; } else { press.last = e.clientX; press.lastY = e.clientY; }
@@ -60,13 +78,7 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
   canvas.addEventListener('pointerup', e => {
     // The end of a pinch ends the drag too, so the view never jumps.
     if (pinch) { if (e.pointerId === pinch.id || e.pointerId === press?.id) end(); return; }
-    if (!press || e.pointerId !== press.id) return;
-    const p = press;
-    end();
-    if (p.drag && !reduced() && e.timeStamp - p.t < 80) {
-      turn(Math.max(-60, Math.min(60, p.speed * THROW)));
-      wake();
-    }
+    if (press && e.pointerId === press.id) release(e.timeStamp);
   });
   for (const type of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(type, e => { if (press?.id === e.pointerId || pinch?.id === e.pointerId) end(); });
   canvas.addEventListener('wheel', e => {

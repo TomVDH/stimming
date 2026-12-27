@@ -199,8 +199,6 @@ uniform vec2 uFarFoc;
 // Lightning: the channel's top in camera km, and its light, seed, kind and glow (see main.js).
 uniform vec3 uBoltT;
 uniform vec4 uBolt;
-// The bake's slice: it draws only rows whose index mod 8 is this; -1 draws them all.
-uniform int uSlice;
 // Light through: how much sun passes through the funnel's own body, 0 to 1.
 uniform float uTrans;
 // Dev's knobs, live: the funnel's shape terms and its colour terms. KNOBS in funnel.js lists them.
@@ -826,7 +824,6 @@ vec4 rainBatch(vec3 rc, float t0, float t1, float jt, bool bake, float farD, flo
   return vec4(acc, 1.0 - T);
 }
 void main() {
-  if (uMode == 1 && uSlice >= 0 && int(gl_FragCoord.y) % 8 != uSlice) discard;
   vec2 fc = gl_FragCoord.xy + uJit;
   float asp = uRes.x / uRes.y;
   vec2 s = vec2((fc.x / uRes.x - 0.5) * asp, fc.y / uRes.y - uHz);
@@ -875,6 +872,8 @@ void main() {
   float farD = uFarD * 1000.0, band = max(750.0, 0.125 * farD);
   float tEnd = sky ? (bake ? tMax : min(tMax, farD)) : min(tMax, aEnd);
   float t = sky ? (bake ? farD - band : min(1000.0, aStart)) : aStart;
+  // A steep ray can jump through the lit lip of a fold. Shorten its empty steps.
+  float stride = 1.0 - 0.4 * smoothstep(0.12, 0.3, rc.y) * smoothstep(0.0, 0.3, uStormBase.x);
   float cosT = dot(rc, gSunC);
   // Two lobes: some light bounces back toward the eye, most runs on.
   float ph0 = mix(hg(cosT, 0.6), hg(cosT, -0.25), 0.55);
@@ -1011,7 +1010,7 @@ void main() {
         if (d < soft && outside && !inA) { outside = false; t += inStep * jit; skip = true; break; }
         if (d < soft) outside = false;
         // Outside the cloud, step by its distance; a step scale per pixel keeps rays off one lattice.
-        tDn = t + (d < soft ? inStep : (d * 750.0 + 0.01 * t) * (0.85 + 0.3 * jit));
+        tDn = t + (d < soft ? inStep : (d * 750.0 + 0.01 * t) * (0.85 + 0.3 * jit) * stride);
         cSig = 0.0;
         if (d >= soft) continue;
         // A full step through dense cloud covers 0.8 of what lies behind it.

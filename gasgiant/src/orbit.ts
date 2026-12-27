@@ -161,11 +161,11 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   vec3 base = mix(vec3(0.11,0.24,0.32), vec3(0.26,0.51,0.47), w.g);
   base = mix(base, vec3(0.43,0.32,0.54), 0.68*w.b);
   vec3 ice = mix(vec3(0.75,0.89,0.85), vec3(1.0,0.92,0.79), w.g);
-  vec3 alb = mix(base, ice, smoothstep(0.24, 0.84, w.r));
+  vec3 alb = cloudColour(mix(base, ice, smoothstep(0.24, 0.84, w.r)));
   alb *= 0.66 + 0.6*w.r + 0.22*(w.a-0.5);
   if (uPupil > 0.0) {
     // The cloud frays the eye's edge. A pale wall stands round it.
-    ring += 0.34*(w.r-0.5);
+    ring = ring / eyeScale() + 0.34*(w.r-0.5);
     alb *= 1.0+uPupil*(0.3*exp(-9.0*(ring-0.62)*(ring-0.62))-0.86*(1.0-smoothstep(0.08,0.5,ring)));
   }
   float range = length(p.xz - ST_C);
@@ -205,7 +205,7 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   float direct = pow(0.5*(mu+sqrt(mu*mu+0.0016)),0.68)*day;
   vec3 light = (0.18 * day + 2.1 * direct) * shade * vec3(1.0,0.97,0.9);
   light += vec3(0.012,0.025,0.04) * (0.42 + 0.58 * cos(lat));
-  vec3 limb = vec3(0.32,0.63,0.71);
+  vec3 limb = cloudColour(vec3(0.32,0.63,0.71));
   limb *= 0.02 + day * (0.19 + 0.54 * shade);
   vec3 farDeck = mix(alb * light, limb, 0.78 * pow(max(0.0,1.0-facing), 3.2));
   // Bring up the forward-scattered light as the camera clears the night side.

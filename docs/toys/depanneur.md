@@ -52,7 +52,7 @@ A Montréal corner store at night, in falling snow, on a street corner, seen fro
 
 ## Renderer and libraries
 
-three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is ramen's, word for word. `shared/screenlight-tsl.ts` runs SSGI on WebGPU and adds Mirror on adapters with at least 40 colour attachment bytes per sample. Both are off on WebGL2. Presets: `FX_PRESETS.depanneur.gi` and `.ssr`.
+three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). Safari takes WebGL2 too: it refuses a shader with more than 8192 bytes of private variables, and the lit shaders here take up to 15,000 (an iPhone 15 on Safari 26.6.1 left out the walls and the ground snow, 2026-12-26). `takesLitShaders()` in `src/view.ts` tests the browser for that limit, not for its name. The importmap is ramen's, word for word. `shared/screenlight-tsl.ts` runs SSGI on WebGPU and adds Mirror on adapters with at least 40 colour attachment bytes per sample. Both are off on WebGL2. Presets: `FX_PRESETS.depanneur.gi` and `.ssr`.
 
 ## Shared modules
 

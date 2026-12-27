@@ -25,6 +25,8 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
+import { LITTER_FX } from './litter-fx.js';
+import { POLLEN_FX } from './pollen-fx.js';
 import { WETGROUND_FX } from './wetground-fx.js';
 import { CUTAWAY_FX } from './diorama/cut-fx.js';
 import { SKIN_FX } from './diorama/skin-fx.js';
@@ -44,7 +46,7 @@ import { SURGE_FX } from './surge-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
 import { VEHICLES_FX } from './vehicles/vehicles-fx.js';
-import { CLOUDLIGHT_FX } from './clouds-fx.js';
+import { CLOUDLIGHT_FX, STORMBASE_FX } from './clouds-fx.js';
 import { SEA_FX, WATER_FX } from './water-fx.js';
 import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
 import { OPAL_FX } from './opal-fx.js';
@@ -108,6 +110,7 @@ export const DEV_ROWS = {
   daytime: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYTIME_FX)),
   // clShaftLook k = clShaftGate() × gain; clShaftsField(base, top, ext, reach).
   clouds: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDLIGHT_FX)),
+  stormbase: /** @type {DevGroup} */ (/** @type {unknown} */ (STORMBASE_FX)),
   smoke: /** @type {DevGroup} */ (/** @type {unknown} */ (SMOKE_FX)),
   fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
   // createFluid3D(THREE, renderer, o): set(values) takes the knobs.
@@ -151,6 +154,8 @@ export const DEV_ROWS = {
   raygi: /** @type {DevGroup} */ (/** @type {unknown} */ (RAYGI_FX)),
   // Caustics: the light under moving water, raw WebGL2.
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
+  litter: /** @type {DevGroup} */ (/** @type {unknown} */ (LITTER_FX)),
+  pollen: /** @type {DevGroup} */ (/** @type {unknown} */ (POLLEN_FX)),
   // Wet ground: rain on a street, WebGL2.
   wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
   cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),

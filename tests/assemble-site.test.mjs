@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assembleSite, LOCAL_ONLY, planSite, PUBLIC_NESTED_HTML } from '../tools/assemble-site.mjs';
+import { assembleSite, LOCAL_ONLY, MOVED_PAGES, planSite, PUBLIC_NESTED_HTML } from '../tools/assemble-site.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -113,7 +113,8 @@ test('real manifest includes every existing toy and only public top-level folder
     assert.ok(files.has(path), path);
   }
 
-  const allowedTop = new Set(['index.html', 'toys.json', 'series.json', 'updates.json', '.nojekyll', 'credits', 'shared', ...existing]);
+  const allowedTop = new Set(['index.html', 'toys.json', 'series.json', 'updates.json', '.nojekyll', 'credits', 'shared', ...existing, ...MOVED_PAGES.map(path => path.split('/')[0])]);
+  for (const path of MOVED_PAGES) assert.ok(files.has(path), path);
   for (const path of files) {
     const top = path.split('/')[0];
     assert.ok(allowedTop.has(top), `unexpected top-level route: ${path}`);

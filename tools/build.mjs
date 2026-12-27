@@ -108,7 +108,7 @@ const putAnnex = async (req, res, id) => {
 };
 
 // A toy may build more pages than main.ts: each extra entry writes <toy>/dist/<name>.js.
-const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'], tvtree: ['viewer'], planetarium: ['lab'], starchart: ['sun', 'chart', 'glyphs', 'facts', 'info', 'rail', 'clock', 'choir', 'legacy', 'sound', 'articles'] };
+const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'], tvtree: ['viewer'], transit: ['hub', 'broadway', 'brussels', 'mechelen'], planetarium: ['lab'], starchart: ['sun', 'chart', 'glyphs', 'facts', 'info', 'rail', 'clock', 'choir', 'legacy', 'sound', 'articles'] };
 const extraOptions = (toy, name) => ({
   ...options(toy),
   entryPoints: [join(root, toy, 'src', `${name}.ts`)],
@@ -132,6 +132,7 @@ menuEntries.push('shared/billows-tsl.ts', 'shared/billows.ts', 'shared/billows-f
 menuEntries.push('shared/explosion-tsl.ts', 'shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
 // The parts of a blast on WebGPU.
 menuEntries.push('shared/sources-tsl.ts', 'shared/flame-tsl.ts', 'shared/mist-tsl.ts', 'shared/shockwave-tsl.ts');
+menuEntries.push('shared/stormbase-tsl.ts', 'shared/stormbase.ts');
 // A dense cloud that runs over the ground: WebGPU, its WebGL2 twin, its front and its map.
 menuEntries.push('shared/surge-tsl.ts', 'shared/surge.ts', 'shared/surge-fx.ts', 'shared/surge-map.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
@@ -162,9 +163,9 @@ menuEntries.push('shared/surfaces.ts', 'shared/surfaces-outdoor.ts', 'shared/sur
 // The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
 menuEntries.push('shared/conditions.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).
-menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts');
+menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts', 'shared/system-picture.ts', 'shared/system-wetpane.ts', 'shared/system-seastate.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'doubledeck', 'shunter', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactnear', 'compactplate', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'coach', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'redhst', 'bluehst', 'doubledeck', 'shunter', 'freight', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'metro', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
 // Diorama kit: the parts of a cut-open block (stimming-mgeh).
 menuEntries.push(...readdirSync(join(root, 'shared/diorama')).filter(f => f.endsWith('.ts')).map(f => `shared/diorama/${f}`));
 // CRT screen: a phosphor tube face for raw WebGL2.
@@ -181,6 +182,10 @@ menuEntries.push('shared/probegi.ts', 'shared/probegi-fx.ts');
 menuEntries.push('shared/raygi.ts', 'shared/raygi-fx.ts', 'shared/raygi-gl.ts');
 // Caustics: light that moving water gathers on the floor, for raw WebGL2 (stimming-pqkv).
 menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
+// Leaf litter: leaves and twigs up close, for both backends (stimming-zgev).
+menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
+// Pollen film: dust that floats on water, for both backends (stimming-867q).
+menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

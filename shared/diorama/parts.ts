@@ -9,7 +9,8 @@ import type { Flight, Hole } from './flights.js';
 export const TONES = { slab: new Color(0x9b9994), floor: new Color(0xaaa8a2), wall: new Color(0x86847f), soil: new Color(0x4b4946), steel: new Color(0x5d6063), pale: new Color(0xbcbab4), road: new Color(0x5f6061), bed: new Color(0x807e79),
   glass: new Color(0x30353a),
   grass: new Color(0x66764a), leaf: new Color(0x53663f), bark: new Color(0x5a5047), cream: new Color(0xeae3cc), ochre: new Color(0xd6a03c), lilac: new Color(0x9c78b0),
-  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b), cycle: new Color(0x8a4034), curb: new Color(0xbab9b4), ribs: new Color(0xd2d0c9), yellow: new Color(0xe3a81a), zinc: new Color(0xa3a7aa), black: new Color(0x1e2022), white: new Color(0xe2e0da), red: new Color(0xd23a2e), green: new Color(0x4f9a4a), pink: new Color(0xc95a8c), teal: new Color(0x2f8f94), blue: new Color(0x2f6cc4) };
+  sign: new Color(0x5a5e63), paint: new Color(0xc4c2bb), rail: new Color(0x6a625b), cycle: new Color(0x8a4034), curb: new Color(0xbab9b4), ribs: new Color(0xd2d0c9), yellow: new Color(0xe3a81a), zinc: new Color(0xa3a7aa), black: new Color(0x1e2022), white: new Color(0xe2e0da), red: new Color(0xd23a2e), green: new Color(0x4f9a4a), pink: new Color(0xc95a8c), teal: new Color(0x2f8f94), blue: new Color(0x2f6cc4),
+  brick: new Color(0x8c4d3b), wood: new Color(0x8f6238), spray: new Color(0x53663f), glow: new Color(0xffc98c) };
 export type Tone = keyof typeof TONES;
 
 // Solid parts never open. A wire is too thin to cast a clean shadow. A wall opens when it faces the camera.
@@ -39,15 +40,17 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
   const blocks: Block[] = [];
   // The solid parts as meshes, for the rays: the thin ones, then the big boxes.
   const solid: { solid?: Mesh; big?: Mesh } = {};
+  // Every welded mesh but the wires, for the picture from above.
+  const meshes: Mesh[] = [];
   /** Sends the parts that build() adds to one kind. */
   function into(k: Kind, build: () => void) {
     kind = k;
     build();
     kind = 'solid';
   }
-  /** Adds a part in world metres. shades makes each of its points lighter or darker. */
-  function add(g: BufferGeometry, tone: Tone, shades?: number[]) {
-    const p = g.index ? g.toNonIndexed() : g, n = p.attributes.position.count, c = tones[tone], rgb = new Float32Array(n * 3);
+  /** Adds a part in world metres. shades makes each of its points lighter or darker, and tint colours all of it. */
+  function add(g: BufferGeometry, tone: Tone, shades?: number[], tint?: Color) {
+    const p = g.index ? g.toNonIndexed() : g, n = p.attributes.position.count, c = tint ? tones[tone].clone().multiply(tint) : tones[tone], rgb = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { c.toArray(rgb, i * 3); if (shades) for (let k = 0; k < 3; k++) rgb[i * 3 + k] *= shades[i]; }
     p.deleteAttribute('uv');
     p.setAttribute('color', new Float32BufferAttribute(rgb, 3));
@@ -64,6 +67,14 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
     }
     add(new BoxGeometry(...size).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), tone);
     if (big) kind = 'solid';
+  }
+  /** A part of any shape that the field knows as these boxes. Their tone is the part's. With no box it goes to the shadow map alone. With no shape, only the field gets it. */
+  function known(tone: Tone, g: BufferGeometry | null, boxes: readonly Omit<Block, 'tone'>[]) {
+    const was = kind;
+    for (const b of boxes) blocks.push({ ...b, tone: names.indexOf(tone) });
+    if (kind === 'solid' && boxes.length) kind = 'big';
+    if (g) add(g, tone);
+    kind = was;
   }
   /** A slab with holes: one box for each cell that no hole covers. */
   function slab(tone: Tone, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, holes: Hole[]) {
@@ -144,12 +155,13 @@ export function makeParts({ scene, front, paint, depth, tones = TONES }: Place) 
       m.castShadow = k === 'solid';
       if (k === 'big') { big = m; mapBig(mapped); }
       if (k === 'big' || k === 'solid') solid[k] = m;
+      if (k !== 'wire') meshes.push(m);
       if (depth) m.customDepthMaterial = depth;
       m.receiveShadow = true;
       parts[k].length = 0;
       scene.add(m);
     }
   }
-  return { tones, blocks, solid, into, add, box, slab, plate, prism, escalator, piece, mapBig, weld };
+  return { tones, blocks, solid, meshes, into, add, known, box, slab, plate, prism, escalator, piece, mapBig, weld };
 }
 export type Parts = ReturnType<typeof makeParts>;

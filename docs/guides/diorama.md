@@ -4,7 +4,7 @@ Status: draft, 2026-12-25. Tom reviews. Bean `stimming-mgeh`.
 Start with [README.md](README.md), Every job, every time.
 
 Tom, 2026-12-25: "Yes, build the kit". The kit is `shared/diorama/`: all that a cut-open block of city needs and that is not the place itself.
-A new diorama is built only on Tom's word (AGENTS.md, hard rule 14). Transit hub (`transit/`) is the first user and the example for each step.
+A new diorama is built only on Tom's word (AGENTS.md, hard rule 14). Transit hub (`transit/`) is the first user and the example for each step. Its second place, Commercial–Broadway in Vancouver (`transit/src/broadway/`), is the second: a place from map data, with trains only.
 
 ```mermaid
 flowchart LR
@@ -42,9 +42,10 @@ export const VIEW = makeView({ renderer, stage, camera, cam: CAM, floors: FLOORS
 ## 2. The block
 
 ```ts
-export const PUDDLE = makePuddle({ renderer, scene, camera, fill, values: fxValues(WETGROUND_FX, TOY) });
+export const PUDDLE = makePuddle({ renderer, scene, camera, fill, street: [0, 0, 0], values: fxValues(WETGROUND_FX, TOY) });
+export const COVER = makeCover({ renderer, lo, hi });
 export const CUT = makeCut({ dark, x0, x1, back, front, ways, high, highFront, storeys, earth });
-export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: roofGlsl([], 0), top: 11, paving });
+export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: roofGlsl([], 0), top: 11, cover: COVER, paving });
 export const BLOCK = makeParts({ scene, front, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
 
 BLOCK.box('road', x0, x1, -1.2, 0, z0, z1);
@@ -54,6 +55,8 @@ BLOCK.weld();
 
 - `into()` sends parts to a kind. A `left`, `right`, `front` or `back` wall opens when it faces the camera. A `wire` casts no shadow.
 - A solid box of 25 cm or more goes into the distance field by itself. Then it casts the long shadows and shades the rooms.
+- `street` is the street's height at the origin and its climb a metre in `x` and in `z`. The puddles' mirror lies in that plane.
+- `makeCover()` (`cover.ts`) draws the block once from above. Give it to `makeSkin`, `makeRain` and `makeLight`: then every roof keeps the rain off, however thin, and a deep trench gets wet too. Without it the rain walks through the distance field, and `roofGlsl()` names the thin roofs.
 - Vehicles take `CUT.dress`, so that they fade past the block too.
 
 ## 3. The light
@@ -65,6 +68,9 @@ Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring,
 3. `makeShade`, `makeRays`, `makeLight`.
 4. `boot()` calls `lightUp()` when all parts and vehicles stand.
 
+Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
+Trees and bushes come from `makeTrees(parts)` (`trees.ts`). `parts.add()` takes a tint, so that no two have the same green.
+
 ## 4. People
 
 ```ts
@@ -73,7 +79,8 @@ export const crowd = makeCrowd({ count, want, routes: ROUTES, stops, gates, walk
 export const FIGURES = makePeople({ scene, cut: CUT, folk: FOLK, crowd, count, more });
 ```
 
-A floor is a test (`inside`) and the walls on it: `wall()`, `post()`, `round()`. Flights join two floors. `route()` finds the quickest way.
+A floor is a test (`inside`) and the walls on it: `wall()`, `post()`, `round()`. Flights join two floors, and so do `stairs`: `{ a, b, ends, w }`, at any angle, walked and not ridden. `route()` finds the quickest way.
+A floor with `rise(x, z)` slopes. A crossing with `dip` lies that far under the kerb; with none its road lies at height 0. `soft: true` lets people fade in and out at the gates, for a place whose ground ends there. The Vancouver place uses all three.
 These files hold no three.js, so a Node test can walk the crowd for minutes: `tests/transit-crowd.test.mjs`.
 
 ## 5. Hour, weather and loop
@@ -99,6 +106,6 @@ That file is also the shortest whole diorama to copy the wiring from.
 ## Limits now
 
 - WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
-- The walls that sink lie square to the axes. A slanted trench needs a new kind of wall in `cut.ts`.
-- One street level: puddles and mirrors lie at height 0. A second wet level needs a second mirror.
+- The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `transit/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
+- One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. A second mirror level needs a second view.
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

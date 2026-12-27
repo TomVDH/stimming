@@ -53,6 +53,8 @@ export function defaultValues(card, v) {
   /** @type {Values} */
   const model = { ...card.presets?.[v.call] };
   for (const p of card.picks ?? []) Object.assign(model, p.loads?.[v[p.key]]);
+  // A card with versions names the open one's numbers.
+  Object.assign(model, card.model?.(v));
   for (const [k, , , , , d, , call] of card.knobs) {
     // A key may have a row per call; the open call's row counts.
     if (lab.has(k) || (call && call !== v.call) || seen.has(k)) continue;
@@ -146,7 +148,10 @@ export const sidesOf = (card, audit, nameOf) => ({
 export function sideValues(card, key, v, audit) {
   // The knobs go live: a wired card writes its driven roots back to them.
   if (key === 'knobs') return { values: drive(card, v), kind: 'values' };
-  if (key === 'off') return card.off === true ? { values: v, kind: 'off' } : { values: Object.assign(structuredClone(v), card.off), kind: 'values' };
+  if (key === 'off') {
+    const off = typeof card.off === 'function' ? card.off(v) : card.off;
+    return off === true ? { values: v, kind: 'off' } : { values: Object.assign(structuredClone(v), off), kind: 'values' };
+  }
   if (key.startsWith('look:')) return { values: Object.assign(structuredClone(v), card.looks[+key.slice(5)][1]), kind: 'values' };
   const base = defaultValues(card, v);
   return { values: drive(card, key.startsWith('toy:') ? Object.assign(base, toyPatch(card, key.slice(4), audit)) : base), kind: 'values' };

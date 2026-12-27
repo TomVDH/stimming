@@ -2,13 +2,13 @@
 import { Color, Matrix4, Vector3 } from 'three';
 import { cyclistsAt, MOST } from '../busy.ts';
 import { makeCyclists, spotOf } from '../cyclists.ts';
-import { opensAt } from '../hour.ts';
+import { OPENS } from '../hour.ts';
 import { BIKE_PAINTS } from './bikes.ts';
 import { V } from './vehicles.ts';
 
 /** The most riders at a time. */
 export const RIDERS = MOST.cyclists;
-export const cyclists = makeCyclists(RIDERS, cyclistsAt(opensAt()));
+export const cyclists = makeCyclists(RIDERS, cyclistsAt(OPENS));
 const { set, done } = V.body('cityBike', RIDERS), m = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3();
 // The wheels stand this far from the middle, so a bicycle follows a bend and a slope.
 const WHEELS = 0.55, tint = BIKE_PAINTS.map(c => new Color(c));

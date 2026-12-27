@@ -23,7 +23,7 @@
 // calls, picks    the model, and more pickers; presets and loads set knobs with a pick.
 // chips           rows of buttons over the knobs.
 // start           values at first open that no knob holds.
-// off             the effect switched off: a patch, or true when the card draws its own clean frame.
+// off             the effect switched off: a patch, a patch per model (v), or true for the card's clean frame.
 // looks           more sides for Compare, as name and patch.
 // run, autoplay   the Run row's buttons (again replays, copy takes the changed settings); autoplay starts on open.
 // read            the numbers under Run.
@@ -51,7 +51,7 @@ import { flareGallery } from './flaregallery.js';
 import { LENSES } from '../shared/lens.js';
 import { operatorCard } from './operatorcard.js';
 import { CLOUDDECK_FX, deckTop } from '../shared/clouddeck-fx.js';
-import { CLOUDS_FX, cloudIdle } from '../shared/clouds-fx.js';
+import { CLOUDS_FX, STORMBASE_FX, cloudIdle } from '../shared/clouds-fx.js';
 import { GLOW_FX } from '../shared/glow-fx.js';
 import { BOKEH_FX } from '../shared/bokeh-fx.js';
 import { BURNIN_FX } from '../shared/burnin-fx.js';
@@ -60,6 +60,8 @@ import { GOBO_FX } from '../shared/gobo-fx.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
+import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
+import { POLLEN_FX } from '../shared/pollen-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
@@ -76,7 +78,7 @@ import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
-import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
 import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
@@ -133,7 +135,7 @@ const EXPLOSION_AT = {
   giant: [['Opening', 3], ['Column', 10], ['Billows', 22], ['Spreading', 40], ['Whole sky', 70], ['Dying', 165]],
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
   desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Towers', 45], ['Late', 72]],
-  ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Fade', 68]],
+  ocean: [['Flash', 0.2], ['Fireball', 3], ['Rise', 9], ['Cap', 24], ['Late', 68]],
   underwater: [['Dome', 2.5], ['Column', 9], ['Crown', 14], ['Fall', 26], ['Surge', 48]],
   fertilizer: [['Fire', 4], ['Blast', 5.12], ['Dome', 6.1], ['Rise', 12], ['Cap', 26], ['Fade', 60]],
   bomb: [['Flash', 0.08], ['Fan', 0.9], ['Smoke', 5], ['Rise', 14], ['Fade', 38]],
@@ -154,14 +156,15 @@ const EXPLOSION_AT = {
 /** Knobs that a kind does not read. */
 const EXPLOSION_IDLE = { eruption: ['nitro'], giant: ['nitro'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
 /** Knobs that stand as buttons at the top. */
-const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes']);
+const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes', 'version']);
 const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }, 'Low and far back.'], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }, 'Low and near.'], ['High', { pitch: 16, zoom: z * 0.95 }, 'From high up.'], ['Above', { pitch: 48, zoom: z * 0.9 }, 'From far above.']]; };
 /** The kinds that explosion-tsl.js draws so far; the others draw on WebGL2 (stimming-b15g). */
 const EXPLOSION_GPU = ['desert', 'ocean', 'underwater'], onGpu = v => v.backend !== 'webgl2' && EXPLOSION_GPU.includes(v.kind);
 /** What a kind sets on the card. */
-const explosionLoads = id => ({ ...kindValues(id), light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 });
+const explosionLoads = id => ({ ...kindValues(id), version: 2, light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 });
 const explosionChips = v => [
   ['Jump to', 'Set it off again and run fast to this moment.', EXPLOSION_AT[v.kind].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it goes off.`])],
+  ...(v.kind in EXPLOSION_V1 ? [['Version', 'Sets it off again with the other numbers. The camera stays.', [[1, 'V1', 'Before the match with the test papers.'], [2, 'V2', 'Matched to the test papers.']].map(([n, name, tip]) => pick(v, 'version', n, name, tip, kindValues(v.kind, n)))]] : []),
   ['Time scale', 'How fast time runs. 1 is real speed.', [0.25, 0.5, 1, 2, 4].map(x => pick(v, 'rate', x, `${x}\u00d7`, x === 1 ? 'Real speed.' : x < 1 ? 'Slow motion.' : 'Fast.'))],
   ['Time of day', 'The sun and the sky.', [['Day', 'The sun is high.'], ['Dusk', 'The sun is low.'], ['Night', 'No sun.']].map(([n, tip], i) => pick(v, 'light', i, n, tip))],
   ['View', 'Where the camera stands.', explosionViews(v).map(([n, at, tip]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at, tip])],
@@ -244,6 +247,20 @@ const weatherRead = v => {
   const w = weather(v.storm, { fog: v.fog });
   return [['wind', w.wind.toFixed(1), ' m/s', 'Mean wind'], ['visibility', w.vis >= 1e5 ? '100' : w.vis >= 1000 ? (w.vis / 1000).toFixed(1) : w.vis.toFixed(0), w.vis >= 1000 ? ' km' : ' m', 'How far the eye sees'], ['cloud', (w.clouds * 100).toFixed(0), ' %', 'Share of the sky under cloud'], ['rain', (w.air * 100).toFixed(0), ' %', 'Rain or snow in the air, against a full storm'], ['sun', (w.sunK * 100).toFixed(0), ' %', 'Direct sun that reaches the ground']];
 };
+/** The switches of the Picture chain card, one for each pass. */
+const PICTURE_SWITCHES = ['gradeOn', 'filmOn', 'lensOn'];
+/** The Picture chain card opens with the June sun low over the bay. */
+const PICTURE_HOUR = 20.5;
+const pictureRead = (v, { live, inst }) => [
+  ['key light', ((live.key ?? 0) * 100).toFixed(0), ' %', 'The key light that reaches the lens'], ['exposure', `${(live.ev ?? 0) > 0 ? '+' : ''}${(live.ev ?? 0).toFixed(2)}`, ' EV', 'The exposure the system gives the grade'],
+  ['film', '', live.filming ? 'draws' : 'off', 'The system\u2019s filming signal'], ['joined', `${live.joined ?? 0}`, ' modules', 'Modules that take signals now'], ...backendRead(v, { live, inst }),
+];
+/** What the Wet pane card joins, by its Pane value. */
+const WETPANE_PANES = [['None', 'No pane joins. The view is bare.'], ['Pane drops', 'The drawn pane. It takes the water, the mist and the air speed.'], ['Simulated pane', 'Drops land, merge and run. Drag the picture to wipe.']];
+const wetPaneRead = (_v, { live }) => [
+  ['rain', (live.rain ?? 0).toFixed(2), '', 'The rain that reaches the pane, 0 to 1.4'], ['water', (live.wet ?? 0).toFixed(2), '', 'The water the pane holds now'],
+  ['air', (live.speed ?? 0).toFixed(1), ' m/s', 'The air\u2019s speed over the pane'], ['joined', `${live.joined ?? 0}`, ' modules', 'Modules that take signals now'],
+];
 const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough']] : v.engine ? [] : [
   ['waves', seaHeight(v.weather, v.waves).toFixed(1), ' m', 'Significant wave height'], ['sea state', '', seaName(seaHeight(v.weather, v.waves)).toLowerCase(), 'By WMO code table 3700'],
   ['wind', offshoreWind(v.weather).toFixed(0), ' m/s', 'Mean wind for this weather'],
@@ -305,7 +322,7 @@ const GLASS_ROOTS = new Set(GLASS_FX.rows.map(r => r[0]));
 /** The picker's families, in order. */
 export const FAMILIES = [
   ['film', 'Film and camera'], ['light', 'Light and lens'], ['post', 'Post'], ['sky', 'Sky and weather'],
-  ['water', 'Water'], ['fire', 'Fire and smoke'], ['glass', 'Glass'], ['matter', 'Matter'],
+  ['water', 'Water'], ['fire', 'Fire and smoke'], ['glass', 'Glass'], ['matter', 'Matter'], ['system', 'Systems'],
 ];
 // Glow's frame also runs grade.js and output.js, at their defaults (POST in bench.js).
 const CHAIN = ['glow'];
@@ -533,29 +550,32 @@ export const BENCH = {
     ], { scene: 'The test scene.', view: 'Camera position.', plane: 'An airplane in the sky.', sky: 'How the sky is drawn.', haze: 'How far the horizon haze reaches over the ground.', clouds: 'A cloud deck over the sky.', cover: 'How much of the sky the deck covers.' }),
     names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field'] },
     nameTips: { view: VIEW_TIPS, plane: PLANE_TIPS, sky: ['Light scattered by the air: Rayleigh, Mie and ozone.', 'The first gradient sky.'], clouds: ['No clouds.', 'A cloud deck over the sky.'] } },
-  // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
+  // Cloud deck and Storm base: the same march in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
-  clouds: { name: 'Clouds', file: 'clouds.js',
-    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain'], load: () => import('./cloudsbench.js'), loadFor: ['deck'], needs: 'WebGL2', run: ['play'],
-    callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
-    callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
-    start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
+  clouds: { name: 'Clouds', file: 'clouds.js', also: ['stormbase-tsl.js', 'stormbase.js'],
+    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds', 'stormbase'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain', 'folds'],
+    load: async v => { const c = await import('./cloudsbench.js'); return { make: v.call === 'storm' ? c.makeStorm : c.make }; },
+    key: v => `clouds-${v.call}`, loadFor: ['deck', 'storm'], needs: 'WebGL2', run: ['play'],
+    callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['storm', 'Storm base'], ['light', 'Cloud light']],
+    callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', storm: 'A rotating wall cloud and rolling folds under the low deck.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
+    start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, storm: { ...CLOUDDECK_FX.defaults, ...STORMBASE_FX.defaults, cover: 1, base: 1.35, hour: 17.5 }, light: { cover: 0.45, base: 1.5, top: 2.7 } },
     chips: v => [...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
       const all = { ...ALBEDO_REST, ...patch };
       return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
     })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
-    off: { cover: 0, high: 0 }, lab: ['cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
+    off: v => v.call === 'storm' ? STORMBASE_FX.neutral : CLOUDDECK_FX.neutral, lab: ['cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
     names: { view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
     nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: PLANE_TIPS },
     hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
-    fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
+    fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call !== 'light',
     tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
-    // A key that both models have keeps the deck's row last: its default opens the card.
+    // A shared key keeps the deck's row last: its default opens the card.
     knobs: [
       ...[['cHour', 'Time of day', 4, 21, 0.01, 6.7], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0],
         row('clouddeck', 'cover'), row('clouds', 'base'), row('clouds', 'top'), row('clouds', 'gain'), row('clouds', 'reach'), row('clouds', 'ext'),
         ['gF', 'Forward phase g', 0, 0.95, 0.01, 0.72], ['gB', 'Back phase g', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
-      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, CLOUD_LABELS[k] ?? label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, 'deck')),
+      ...bare('stormbase').map(k => forCall(k, 'storm')),
+      ...['storm', 'deck'].flatMap(call => [...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, CLOUD_LABELS[k] ?? label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, call))),
     ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',
@@ -668,12 +688,13 @@ export const BENCH = {
     family: 'fire', scene: 'Dry plain', sheet: true, load: v => (onGpu(v) ? import('./nukebench.js') : import('./explosionbench.js')), key: v => (EXPLOSION_GPU.includes(v.kind) ? 'explosion-nuke' : 'explosion'), needs: 'WebGPU',
     start: { kind: 'desert', ...explosionLoads('desert') }, run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
     picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, explosionLoads(id)])) }],
-    chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
+    model: v => kindValues(v.kind, v.version), chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
     read: (v, { live }) => (live.age >= 0 ? [...(EXPLOSION_GPU.includes(v.kind) ? [] : [['Backend', 'WebGL2', '']]), ['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]],
     units: { power: [100, ' %', 0], wind: [100, ' %', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
     ...fromFront(EXPLOSION_FX, [['power', 'Yield', 0, 1, 0.05, 0.7], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['yaw', 'Camera yaw', -180, 180, 1, 25], ['pitch', 'Camera pitch', 0, 60, 0.5, 1], ['zoom', 'Zoom', 0.5, 4, 0.05, 1],
-      ['light', 'Time of day', 0, 2, 1, 1], ['rate', 'Time scale', 0.1, 4, 0.05, 1], ['show', 'Output', 0, 3, 1, 0], ['go', 'Jump', 0, 200, 0.1, 0], ['goes', 'Jumps', 0, 1e6, 1, 0]], {
+      ['light', 'Time of day', 0, 2, 1, 1], ['rate', 'Time scale', 0.1, 4, 0.05, 1], ['show', 'Output', 0, 3, 1, 0], ['go', 'Jump', 0, 200, 0.1, 0], ['goes', 'Jumps', 0, 1e6, 1, 0], ['version', 'Version', 1, 2, 1, 2]], {
+      version: 'V1 is before the match with the test papers. V2 is after it.',
       power: 'How big the shot is. A new value sets it off again.', wind: 'Leans the cloud.', yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
       step: 'A thirtieth of a second on, while paused.',
       light: 'The sun and the sky.', rate: 'How fast time runs. 1 is real speed.', show: 'The picture, or one part of the gas.', go: 'The moment to run to, after it goes off.', goes: 'Counts the jumps.',
@@ -736,7 +757,7 @@ export const BENCH = {
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
     ...onBlock(CUTAWAY_FX, [BLOCK_WIDE, ['Back', { yaw: 205, pitch: 24, zoom: 1, height: -0.6, depth: -3 }, 'From behind: the back wall and the earth sink.'], ['From above', { yaw: 28, pitch: 62, zoom: 1, height: -0.6, depth: -3 }, 'High over the block.']], {}, { off: true, run: ['play'] }) },
   blockskin: { name: 'Block surfaces', file: 'diorama/skin.js', family: 'matter',
-    ...onBlock(SKIN_FX, [['Street', { yaw: 24, pitch: 22, zoom: 2.6, height: 0.4, depth: -3 }, 'Asphalt, paint, curbs, pavers and grass.'], BLOCK_WIDE, BLOCK_HALL], {}, { off: { detail: 0, relief: 0, shine: 0 } }) },
+    ...onBlock(SKIN_FX, [['Street', { yaw: 24, pitch: 22, zoom: 2.6, height: 0.4, depth: -3 }, 'Asphalt, paint, curbs, pavers and grass.'], BLOCK_WIDE, BLOCK_HALL, ['Windows', { yaw: 16, pitch: 7, zoom: 3, height: 5, depth: -10 }, 'Lit rooms, seen best at night.']], {}, { off: { detail: 0, relief: 0, shine: 0, glow: 0 } }) },
   blocklight: { name: 'Block light', file: 'diorama/light.js', family: 'light',
     ...onBlock(BLOCKLIGHT_FX, [BLOCK_WIDE, BLOCK_HALL, BLOCK_STREET], {}, { off: { room: 0, sun: 0 }, looks: [['No GI and rays', { full: 0 }]] }) },
   blockshade: { name: 'Traced shadows', file: 'diorama/shade.js', family: 'light',
@@ -767,6 +788,42 @@ export const BENCH = {
       ['wHour', 'Time of day', 4, 21, 0.01, 8.5], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0]],
     { scene: 'The test scene.', hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', wHour: 'The sun and the sky follow the hour.', yaw: 'Turns the camera left and right.' }),
     names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS } },
+  // The Sky and weather system on Albedo: its roots, and a switch for each module that joins it.
+  skyweather: { name: 'Sky and weather', file: 'system-skyweather.js',
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play'], autoplay: true,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.45, fog: 0 }, off: { rainOn: 0, paneOn: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf }, read: weatherRead,
+    chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
+      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'rainOn', 'Rain', 'Rain over the terrace. Storm sets how hard it falls.'), flip(v, 'paneOn', 'Pane drops', 'A wet pane in front of the view. Storm and Fog set its drops and mist.')]]],
+    hide: k => k === 'rainOn' || k === 'paneOn',
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.', paneOn: 'A wet pane in front of the view.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
+    // The roots are Weather's rows; their Dev group stays with the Weather card.
+    dev: [] },
+  // The Wet pane system on Albedo: the weather's roots, and the pane that joins it.
+  wetpane: { name: 'Wet pane', file: 'system-wetpane.js',
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.wetPaned), needs: 'WebGL2', run: ['play'], autoplay: true,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.6, fog: 0.2, hour: 19.5 }, off: { pane: 0 }, fmt: { hour: clockOf, ride: x => `${x.toFixed(1)} m/s` }, read: wetPaneRead,
+    chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
+      ['Modules', 'One pane joins the system at a time. Its files load then.', WETPANE_PANES.map(([n, tip], i) => pick(v, 'pane', i, n, tip))]],
+    hide: k => k === 'pane',
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, 19.5], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['pane', 'Pane', 0, 2, 1, 1], ['ride', 'Vehicle speed', 0, 40, 0.5, 0], ['shelter', 'Shelter', 0, 1, 0.01, 0]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', pane: 'The pane that joins the system.', ride: 'The air\u2019s speed over the pane on a vehicle. At 0 the wind sets it.', shelter: 'The share of the rain that a roof or a tunnel stops. The pane dries slowly.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], pane: WETPANE_PANES.map(p => p[0]) }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, pane: WETPANE_PANES.map(p => p[1]) },
+    // The roots are Weather's rows; their Dev group stays with the Weather card.
+    dev: [] },
+  // The Picture chain system on Albedo: its roots, and a switch for each pass that joins it.
+  picture: { name: 'Picture chain', file: 'system-picture.js',
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.pictured), run: ['play'], autoplay: true,
+    start: { ...FX_PRESETS.albedo.weather, storm: 0.05, fog: 0, hour: PICTURE_HOUR, summer: 1 }, off: Object.fromEntries(PICTURE_SWITCHES.map(k => [k, 0])), fmt: { hour: clockOf, nightEv: x => `${signed(x, 2)} EV` }, read: pictureRead,
+    chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
+      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'gradeOn', 'Grade', 'The grade takes the system\u2019s exposure, in stops.'), flip(v, 'filmOn', 'Film', 'Film draws the frame. The system says so to the other passes.'), flip(v, 'lensOn', 'Lens', 'The lens flares on the key light. Storm and Fog dim it.')]]],
+    hide: (k, v) => PICTURE_SWITCHES.includes(k) || k === 'nightEv' && !v.gradeOn,
+    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, PICTURE_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 1], ['view', 'View', 0, 2, 1, 0], ['nightEv', 'Night exposure', 0, 4, 0.05, 1.5], ['gradeOn', 'Grade', 0, 1, 1, 1], ['filmOn', 'Film', 0, 1, 1, 1], ['lensOn', 'Lens', 0, 1, 1, 1]],
+      { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', nightEv: 'The card\u2019s own recipe: this many stops at night, none by day.', gradeOn: 'The grade, with the system\u2019s exposure.', filmOn: 'Film, with its shutter and grain.', lensOn: 'A flare on the key light.' }),
+    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], ...Object.fromEntries(PICTURE_SWITCHES.map(k => [k, ['Off', 'On']])) }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, gradeOn: ['The module is not joined.', 'The module takes the system\u2019s exposure.'], filmOn: ['The module is not joined.', 'The system reads if Film draws.'], lensOn: ['The module is not joined.', 'The module takes the system\u2019s key light.'] },
+    // The roots are Weather's rows; their Dev group stays with the Weather card.
+    dev: [] },
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
   water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
     family: 'water', scene: 'Lake and open sea', sheet: true, run: ['play'],
@@ -797,6 +854,14 @@ export const BENCH = {
       disc: 'A red disc on the water that stops the light, as a floater does.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera, as a drag on the picture does.',
     }),
     names: { disc: ['Off', 'On'] }, nameTips: { disc: ['Open water.', 'A red disc floats on the water.'] } },
+  // Yellow dust that floats on water and rides its flow (stimming-867q).
+  pollen: { name: 'Pollen film', file: 'pollen-tsl.js',
+    family: 'water', scene: 'Still pond', sheet: true, load: () => import('./pollenbench.js'), needs: 'WebGPU', run: ['play', 'clear'], off: { cover: 0 }, read: backendRead,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    units: { drops: [1, ' /s', 1], zoom: [1, '\u00d7', 2] },
+    ...fromFront(POLLEN_FX, [['drops', 'Drops', 0, 3, 0.1, 0.7], ['zoom', 'Zoom', 1, 8, 0.05, 1]], {
+      drops: 'How often a drop falls on the pond while it plays.', zoom: 'How near the camera stands. Drag the picture to stir the water.',
+    }) },
   // Rain on the ground: puddles, a wet film, rings and the mirrored street, on a street of its own.
   wetground: { name: 'Wet ground', file: 'wetground.js',
     family: 'water', scene: 'Night street', sheet: true, load: () => import('./wetgroundbench.js'), run: ['play'], dragsKnobs: true, off: { puddles: 0, dark: 0, film: 1, mirror: 0, rings: 0 }, figs: WETGROUND_FIGS,
@@ -850,6 +915,21 @@ export const BENCH = {
     presets: { scope: { ...CRT }, sonar: { ...CRT, ...FX_PRESETS.sonar.crt } },
     ...fromFront(CRT_FX, [], { call: 'The toy whose phosphor and settings the tube takes.' }) },
   // Play of colour on a cabochon: shared/opal.js on its own WebGL2 canvas. A stone loads its numbers into the roots.
+  // Fallen leaves and twigs up close (stimming-zgev).
+  litter: { name: 'Leaf litter', file: 'litter-tsl.js',
+    family: 'matter', scene: 'Stone slab', sheet: true, load: () => import('./litterbench.js'), needs: 'WebGPU', dragsKnobs: true, read: backendRead,
+    chips: v => [['State', 'Settings to try.', [
+      ['Fresh', v.age < 0.2 && !v.wet, { age: 0, vary: 0.2, curl: 0.25, rough: 0.38, wet: 0, beads: LITTER_FX.defaults.beads, spots: 0.2, sunAz: 300 }, 'Green leaves, just fallen.'],
+      ['Autumn', v.age === LITTER_FX.defaults.age && !v.wet, { ...LITTER_FX.defaults, sunAz: 300 }, 'The module\u2019s own settings.'],
+      ['Dry', v.age > 0.8, { age: 0.92, vary: 0.4, curl: 0.85, rough: 0.75, wet: 0, spots: 0.6, sunAz: 300 }, 'Brown leaves that curl.'],
+      ['Rain', v.wet > 0.5, { ...LITTER_FX.defaults, wet: 1, beads: 0.8, curl: 0.3, sunAz: 205 }, 'A film of water, with beads on it.'],
+    ]]],
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ['Dry', { wet: 0 }], ['Wet', { wet: 1 }]],
+    units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], sunAz: [1, '\u00b0', 0], sunEl: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(LITTER_FX, [['kind', 'Piece', 0, 8, 1, 0], ['sunAz', 'Sun azimuth', 0, 360, 1, 300], ['sunEl', 'Sun elevation', 8, 85, 1, 40], ['yaw', 'Camera yaw', -180, 180, 1, 0], ['pitch', 'Camera pitch', 8, 89, 1, 52], ['zoom', 'Zoom', 0.6, 5, 0.05, 1]], {
+      kind: 'Which pieces lie on the slab.', sunAz: 'The compass direction of the sun.', sunEl: 'The height of the sun.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'The height of the camera; 89 looks straight down.', zoom: 'How near the camera stands.',
+    }),
+    names: { kind: ['All', ...LITTER_KINDS] }, nameTips: { kind: ['Every kind, mixed.', 'An oval leaf with straight side veins.', 'A long, narrow leaf.', 'A leaf with five lobes.', 'A forked twig with bark and buds.', 'A blossom petal with a notched tip.', 'Two maple seeds on one stalk, each with a wing.', 'A thick piece of rough bark.', 'A dead bee on its back.'] } },
   opal: { name: 'Opal', file: 'opal.js',
     family: 'matter', scene: 'Cabochon', sheet: true, load: () => import('./opalbench.js'), dragsKnobs: true, off: { play: 0 }, figs: OPAL_FIGS,
     picks: [{ key: 'stone', label: 'Stone', tip: 'The kind of opal; each brings its own settings.',

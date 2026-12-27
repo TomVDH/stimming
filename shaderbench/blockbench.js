@@ -2,7 +2,7 @@
 // The Shader bench's diorama cards: shared/diorama/ on one small cut-open block, WebGL2, three.js 0.170.
 // Six cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
 // It draws on change. Play runs the rain, and turns the camera on the Cutaway card.
-import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, Matrix4, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
 import { makeConditions } from '../shared/conditions.js';
 import { makeCurbs } from '../shared/diorama/curb.js';
 import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
@@ -13,7 +13,9 @@ import { makeFolk } from '../shared/diorama/folk.js';
 import { BLOCKLIGHT_FX } from '../shared/diorama/light-fx.js';
 import { makeLight } from '../shared/diorama/light.js';
 import { makeLit } from '../shared/diorama/lit.js';
+import { makeLamps } from '../shared/diorama/lamps.js';
 import { makeParts, TONES } from '../shared/diorama/parts.js';
+import { makeTrees } from '../shared/diorama/trees.js';
 import { makePeople } from '../shared/diorama/people.js';
 import { makeProbes } from '../shared/diorama/probes.js';
 import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
@@ -66,10 +68,14 @@ function build(P) {
   into('earth', () => box('soil', -X, X, BASE, UNDER, BACK - 4, BACK));
   // A lawn with two trees.
   box('grass', 12, X - 0.6, PAVE, PAVE + 0.12, 6.4, FRONT - 0.6);
-  for (const [x, z, r] of [[15, 9, 1.7], [19.2, 8.2, 1.3]]) {
-    add(new CylinderGeometry(0.1, 0.16, 2.6, 8).translate(x, 1.45, z), 'bark');
-    add(new IcosahedronGeometry(r, 2).scale(1, 1.15, 1).translate(x, 2.4 + r, z), 'leaf');
-  }
+  // A brick wall stands round the grass, with a wooden bench before it.
+  box('brick', 11.7, 12, PAVE, PAVE + 0.55, 6.1, FRONT - 0.6);
+  box('brick', 12, X - 0.6, PAVE, PAVE + 0.55, 6.1, 6.4);
+  box('wood', 13.2, 16.2, PAVE + 0.4, PAVE + 0.48, 5.3, 5.8);
+  for (const x of [13.5, 15.8]) box('steel', x, x + 0.08, PAVE, PAVE + 0.4, 5.35, 5.75);
+  const { tree } = makeTrees(P);
+  tree({ x: 15, z: 9, foot: PAVE + 0.12, high: 5.4, shape: 'round' });
+  tree({ x: 19.2, z: 8.2, foot: PAVE + 0.12, high: 4.6, shape: 'column' });
   // The hall: columns, a glass box, rails and the stairs.
   for (const x of [-15, -5, 15]) for (const z of [-13, -3, 7]) box('pale', x - 0.35, x + 0.35, HALL, UNDER, z - 0.35, z + 0.35);
   box('glass', -13.5, -9.5, HALL, HALL + 2.6, -10, -6);
@@ -84,6 +90,8 @@ function build(P) {
   for (let x = -X + 1; x < X; x += 2.1) for (const [a, b] of [[PAVE, 4], [4.3, TOP - 0.4]]) box('steel', x - 0.04, x + 0.04, a, b, HOUSE - 0.04, HOUSE + 0.04);
   into('pane', () => { box('glass', -X, X, PAVE, 4, HOUSE - 0.02, HOUSE + 0.02); box('glass', -X, X, 4.3, TOP - 0.4, HOUSE - 0.02, HOUSE + 0.02); });
   for (const x of [-17, -6, 6, 16]) { box('ochre', x - 1.2, x + 1.2, PAVE, 1.05, -17, -16.2); box('cream', x - 1, x + 1, 4.3, 5.1, -17, -16.2); }
+  // Lit rooms upstairs, for the window light.
+  for (const [k, x] of [-X + 1.04, -X + 3.14, -X + 9.44, 1.04, 5.24, 7.34, 13.64].entries()) add(new BoxGeometry(2.02, 3, 0.04).translate(x + 1.05, 6, HOUSE + 0.06), 'glow', undefined, new Color(k % 3 ? 1 : 0.6, k % 3 ? 1 : 0.56, k % 2 ? 1 : 1.3));
   // The walls that open.
   into('left', () => { box('wall', -X, -X + 0.5, HALL, UNDER, BACK, FRONT); box('wall', -X, -X + 0.3, PAVE, 4, BACK, HOUSE); box('wall', -X, -X + 0.3, 4.3, TOP, BACK, HOUSE); });
   into('right', () => { box('wall', X - 0.5, X, HALL, UNDER, BACK, FRONT); box('wall', X - 0.3, X, PAVE, 4, BACK, HOUSE); box('wall', X - 0.3, X, 4.3, TOP, BACK, HOUSE); });
@@ -148,11 +156,9 @@ export async function make(canvas, ctx) {
   build(parts);
   parts.weld();
   // The lamps' faces.
-  const glow = new MeshBasicMaterial(), faces = new InstancedMesh(new BoxGeometry(0.24, 0.03, 0.58), glow, LAMPS.length), m = new Matrix4();
-  LAMPS.forEach(([x, y, z], i) => faces.setMatrixAt(i, m.makeTranslation(x, y - 0.01, z)));
-  let lamps = 0;
-  const flare = (/** @type {number} */ times) => { glow.color.setRGB(1, 0.6, 0.3).multiplyScalar(0.06 + 5 * lamps * times); };
-  scene.add(faces);
+  const lamps = makeLamps({ scene, parts }), m = new Matrix4();
+  for (const [x, y, z] of LAMPS) lamps.light(x, y - 0.01, z);
+  lamps.build();
 
   const area = /** @type {const} */ ({ lo: [-32, -28], hi: [32, 20], floors: [] });
   const vehicles = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: cut.dress, mirror: area });
@@ -167,7 +173,7 @@ export async function make(canvas, ctx) {
   const lit = makeLit({ renderer, camera, key, values: own.blocklight }), folk = makeFolk();
   const low = /** @type {[number, number, number]} */ ([-32, BASE - 0.4, -28]);
   const solids = () => makeSolids(parts.blocks, { lo: low, size: [64, 18.4, FRONT + 28], cell: 0.5 }, lit.uniforms);
-  const soft = makeSoft({ renderer, uniforms: lit.uniforms, low: [-36, low[1], -30], cells: [48, 13, 32], lamps: { at: () => LAMPS, warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
+  const soft = makeSoft({ renderer, uniforms: lit.uniforms, low: [-36, low[1], -30], cells: [48, 13, 32], lamps: lamps.source });
   const gi = makeProbes({
     renderer, lit, soft, key, fill, tones: TONES, horizon: [-6, 6],
     room: { lo: [-X + 1, HALL + 0.6, BACK + 1], hi: [X - 1, 10, FRONT - 0.6], count: [19, 7, 15] },
@@ -178,7 +184,7 @@ export async function make(canvas, ctx) {
   const rain = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(-34, 0, -30), size: new Vector3(68, 20, 48), roofs, top: 9, far: 9000, near: 5000, values: own.blockrain });
   const shade = makeShade({ renderer, camera, key, values: own.blockshade });
   const place = { scene, lit, soft, gi, rain, parts, uReach: cut.uReach, vehicles };
-  const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle, area, mid: new Vector3(0, 2, -4), top: 11, flare });
+  const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle, area, mid: new Vector3(0, 2, -4), top: 11, flare: lamps.flare });
   const lights = makeLight({ ...place, shade, rays, solids });
   const all = STANDS.map(([x, y, z, dx, dz, gait], i) => ({ x, y, z, dx, dz, gait, ph: i * 1.7, build: i % 3, pose: gait ? 0 : [0, 2, 1][i % 3], seed: (i * 0.37) % 1, size: 0.94 + 0.02 * (i % 6), state: 'wait', seen: 1 }));
   const people = makePeople({ scene, cut, folk, crowd: { all: /** @type {any} */ (all), t: 0 }, count: all.length });
@@ -186,7 +192,7 @@ export async function make(canvas, ctx) {
   const weather = makeWeather({ conditions: makeConditions({ direction: { x: 0.82, z: -0.57 } }), uWet: puddle.uniforms.uWet });
   const day = makeDay({
     renderer, world, lit, gi, lights, rays, cut, weather, hour: 16, runs: false, front: { hour: 16.13, way: [-36, 47, 86] }, pace: () => 0, streets: () => {},
-    tell(now) { lamps = now.lamps; flare(1); people.dim(0.3 + 0.7 * now.day); },
+    tell(now) { lamps.shine(now.lamps); people.dim(0.3 + 0.7 * now.day); },
   });
 
   let vals = /** @type {Record<string, any>} */ ({ yaw: 28, pitch: 20, zoom: 1, height: -0.6, depth: -3, hour: 16, storm: 0, full: 1 }), id = 'cutaway', off = false;

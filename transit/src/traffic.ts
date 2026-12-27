@@ -1,10 +1,11 @@
 // The road traffic: lights, followers and how each kind drives. Pure: no three.js here.
 import { bendTop, block, canStop, chance, comeIn, follow, lampAt, TRAFFIC } from '../../shared/trafficsim.js';
-import type { Ahead, Lamp, Moves } from '../../shared/trafficsim.js';
+import type { Ahead, Lamp } from '../../shared/trafficsim.js';
 import { BUS, LONG } from '../../shared/vehicles/sizes.js';
 import { DOOR } from './dims.ts';
 import { BONDS, GIVE, HOLD, IDS, LAST, LEADS, lengthOf, PATHS, STOPS_FOR, TRACK, TRACK_IDS, WAYS, YIELDS } from './lanes.ts';
 import type { BayStop, Cross, Group, Heading, PathId, TrackId } from './lanes.ts';
+import { MOVES } from './moves.ts';
 import { ON, ZEBRAS } from './zebras.ts';
 
 /** The lights: seconds of green for each group in turn, then yellow, then all red. */
@@ -30,12 +31,6 @@ export const BRUSSELS = 0.2;
 export interface Vehicle { kind: Kind; paint: number; path: PathId; s: number; v: number; a: number; keen: number; think: number; idle: number; bold: boolean; runs: boolean; long: number; wait: number; door: number; served: boolean; out: boolean }
 
 const isBus = (a: Vehicle) => a.kind === 'bus' || a.kind === 'bendy';
-// Top speed, pull-away, brakes and sideways pull in a turn, for each kind.
-const MOVES: Record<Kind, Moves> = {
-  sedan: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, hatch: { top: 13.9, a: 2.1, b: 2.4, side: 2.9 }, small: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, estate: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, van: { top: 13, a: 1.7, b: 2.2, side: 2.4 },
-  compact: { top: 13.9, a: 2, b: 2.4, side: 2.8 }, pickup: { top: 13, a: 1.8, b: 2.2, side: 2.4 }, covered: { top: 13, a: 1.8, b: 2.2, side: 2.4 },
-  bus: { top: 11.5, a: 1.1, b: 1.5, side: 1.5 }, bendy: { top: 11.5, a: 1, b: 1.4, side: 1.4 },
-};
 // The seconds at the ring after which a driver goes at the first small gap.
 const BOLD = 35;
 // People keep a crossing for turn seconds while a vehicle waits.

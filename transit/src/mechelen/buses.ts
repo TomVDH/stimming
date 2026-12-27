@@ -1,0 +1,80 @@
+// The buses: they come in from both ends, take a free stop, stand there, and leave. Pure: no three.js here.
+// How many run, where they go and how long they stand are guesses.
+import { bendTop, block, chance, follow } from '../../../shared/trafficsim.js';
+import type { Ahead, Driver } from '../../../shared/trafficsim.js';
+import { LONG } from '../../../shared/vehicles/sizes.js';
+import { MOVES } from '../moves.ts';
+import { ROUTES } from './lanes.ts';
+import type { Give, Route } from './lanes.ts';
+import { BUSES } from './dims.ts';
+import { clear, look } from './sight.ts';
+
+export type Kind = 'bus' | 'bendy';
+/** The buses that this place has. */
+export const FLEET: Kind[] = Array.from({ length: 13 }, (_, i) => i % 4 === 3 ? 'bendy' : 'bus');
+/** Top speed here, the seconds at a stop, away, for the doors to move, and with shut doors before a bus leaves. */
+const TOP = 8, STAND = 46, AWAY = 14, DOOR = 1.6, SHUT = 2.6;
+// A bus looks this far ahead. Two buses on one way are nearer than NEAR; two lanes lie farther apart.
+const PART = 2.4, EYES = { sight: 34, near: 2.3, step: PART };
+// Who joins waits for a bus that comes in this many seconds, and looks from this many metres before the line.
+const COMES = { join: 8, stop: 6, loop: 6.5 }, LOOK = 5;
+// After this many seconds the others let a bus out of its stop, as the law asks here. They stop for it with ease.
+const LONG_WAIT = 8, ease = (v: number, wait: number) => Math.max(7, 10 - (wait - LONG_WAIT) / 10) + v * v / 2.6;
+/** How far a bus gets in t seconds when it speeds up. */
+const far = (v: number, t: number) => Math.min(TOP * t, v * t + t * t / 2);
+// This share of the buses leaves to the city side, and so takes the loop.
+const CITY = 0.35;
+
+/** One bus. s is its front on the way. passed counts the lines that it no longer waits at. wait counts down at the stop or away. door is 0 shut to 1 open. */
+export interface Bus extends Driver { kind: Kind; route: Route; out: boolean; served: boolean; passed: number; wait: number; door: number }
+
+export function makeBuses(seed = 5) {
+  const next = chance(seed), about = (s: number) => s * (0.65 + 0.7 * next()), ahead: Ahead = { gap: 0, v: 0 };
+  const all = FLEET.map((kind): Bus => ({ kind, route: ROUTES[0], s: 0, v: 0, a: 0, keen: 0.92 + 0.14 * next(), think: 0, long: LONG[kind], out: true, served: false, passed: 0, wait: about(AWAY), door: 0 }));
+  /** True when a may join. One that joined here before a drives on ahead, so a follows it. */
+  function free(a: Bus, give: Give): boolean {
+    const { key, s } = give, pressed = key === 'stop' && a.wait < -LONG_WAIT;
+    return clear(a, give, all, PART, b => pressed ? ease(b.v, -a.wait) : far(b.v, COMES[key]),
+      b => key !== 'stop' && b.route.gives.some((g, i) => g.key === key && i < b.passed) && b.route.gives[0].key === a.route.gives[0].key && b.s > s);
+  }
+  /** Sends a bus in on a way with a free stop, when its end of the road is free. */
+  function enter(a: Bus): boolean {
+    const taken = new Set(all.filter(b => !b.out && b.s - b.long < b.route.past).map(b => b.route.stop)), to = next() < CITY ? 'west' : 'east', open = ROUTES.filter(r => !taken.has(r.stop) && r.to === to), route = open[Math.floor(next() * open.length)];
+    if (!route || all.some(b => !b.out && b.route.from === route.from && b.s - b.long < 16)) return false;
+    Object.assign(a, { route, s: 0, v: TOP, a: 0, out: false, served: false, passed: 0, door: 0 });
+    return true;
+  }
+  function move(a: Bus, dt: number) {
+    if (a.out) {
+      a.wait -= dt;
+      if (a.wait <= 0 && !enter(a)) a.wait = 1;
+      return;
+    }
+    const { route } = a, k = MOVES[a.kind], stands = !a.served && a.v === 0 && route.halt - a.s < 0.5, give = a.route.gives[a.passed] as Give | undefined;
+    if (stands) a.wait -= dt;
+    a.door = Math.min(1, Math.max(0, a.door + (stands && a.wait > SHUT ? dt : -dt) / DOOR));
+    look(a, all, ahead, EYES);
+    if (give) {
+      const d = give.s - a.s;
+      // At its stop a bus waits first. Then it leaves when the way out is free.
+      if (give.key === 'stop' ? stands && a.wait <= 0 && free(a, give) : d < LOOK && free(a, give)) { a.passed++; if (give.key === 'stop') a.served = true; } else block(ahead, Math.max(0.05, d + (give.key === 'stop' ? 1.6 : 0)));
+    }
+    const top = bendTop(a, route.line.segs, k, TOP * a.keen);
+    follow(a, ahead, k, top, dt, next);
+    if (!a.served && a.s >= route.halt - 0.05) { a.s = Math.min(a.s, route.halt); a.v = a.a = 0; }
+    if (a.s - a.long > route.line.long) { a.out = true; a.wait = about(AWAY); }
+  }
+  // The place opens with eight buses at their stops, one on the slanted road, and one that comes in from the right.
+  all.forEach((a, i) => {
+    if (i > 9) return;
+    const stop = i * 7 % BUSES.count, west = i % 2 === 0;
+    a.route = ROUTES.find(r => r.stop === stop && r.from === (west ? 'west' : 'east') && r.to === (i % 3 ? 'east' : 'west'))!;
+    a.out = false;
+    if (i > 7) { a.s = west ? 78 : 40; a.v = 5; return; }
+    a.s = a.route.halt;
+    a.passed = a.route.gives.findIndex(g => g.key === 'stop');
+    a.wait = 6 + STAND * next();
+    a.door = a.wait > SHUT ? 1 : 0;
+  });
+  return { all, step(dt: number) { for (const a of all) move(a, dt); } };
+}

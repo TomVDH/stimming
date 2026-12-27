@@ -448,7 +448,8 @@ function swap(on: boolean): void {
     heroNow?.show(on);
     dome.show(!on);
   }
-  if (on) heroNow?.follow(dome);
+  // The mount and slit pause with the film.
+  if (on) heroNow?.follow(dome, mode === 'off' ? undefined : seq.total * 1000);
 }
 
 // The catalog waits here until the hero's glass can take it.

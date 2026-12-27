@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cyclistsAt, HOURS, MOST } from '../transit/src/busy.ts';
+import { cyclistsAt, MOST } from '../transit/src/busy.ts';
+import { HOURS } from '../transit/src/hours.ts';
 import { HALF, makeCyclists, ROUTES, spotOf } from '../transit/src/cyclists.ts';
 import { AVENUE, BIKE_RAMP, cycleZ, FLOOR } from '../transit/src/dims.ts';
 import { pose } from '../transit/src/lanes.ts';

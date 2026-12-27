@@ -14,18 +14,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { reduced } from '../../../shared/stim.js';
 import { bloomPass, dofPass, filmGrade } from '../../../shared/three-post.js';
-import { camera, onLeave, renderer, scene } from '../setup.ts';
+import { camera, onLeave, post, renderer, scene } from '../setup.ts';
 import { makeDepthTap, makeMist } from './mist.ts';
 
 /* ---------- post chain: render, mist, bloom, grade, tone map ---------- */
-// Railgun's look values: the bloom's strength, radius and threshold.
-// Then the tint, the vignette and the grain.
-const POST = { bloom: [0.5, 0.5, 2.0] as const, tint: [0.0008, 0.0009, 0.0016] as [number, number, number], vig: 0.6, vigIn: 0.38, grain: 0.075 };
 // The output pass maps the tones with ACES.
 // Railgun does the same by default.
 renderer.toneMapping = ACESFilmicToneMapping;
-// Railgun's night exposure: 2.2 for the night times 0.55 for the setting.
-renderer.toneMappingExposure = 2.2 * 0.55;
+renderer.toneMappingExposure = post.exposure;
 
 // The scene renders with 4x multisampling into a half-float target.
 // The target keeps the scene's depth for the depth of field.
@@ -45,9 +41,10 @@ composer.addPass(dof);
 setTimeout(() => dof.warm(renderer), 0);
 const mist = makeMist(camera);
 composer.addPass(mist);
-const [strength, radius, threshold] = POST.bloom;
-composer.addPass(bloomPass(THREE, UnrealBloomPass, { strength, radius, threshold, renderer }));
-const grade = filmGrade(THREE, ShaderPass, POST);
+const { strength, radius, threshold, dirt, vig, grain } = post;
+const bloom = bloomPass(THREE, UnrealBloomPass, { strength, radius, threshold, dirt, renderer });
+composer.addPass(bloom);
+const grade = filmGrade(THREE, ShaderPass, { tint: [0.0008, 0.0009, 0.0016], vigIn: 0.38, vig, grain });
 composer.addPass(grade);
 composer.addPass(new OutputPass());
 // The composer frees its two targets.
@@ -74,9 +71,21 @@ export function cutFocus(f: { focus: number; aperture: number } | null): void {
 // The cuts' grain: k 0 is the wide shot's.
 // k 1 is the cuts'.
 // The cuts take twice the grain, in cells 1.6 pixels wide.
+let cut = 0;
 export function cutGrain(k: number): void {
-  grade.uniforms.uGrain.value = POST.grain * (1 + k);
+  cut = k;
+  grade.uniforms.uGrain.value = post.grain * (1 + k);
   grade.uniforms.uCell.value = 1 + 0.6 * k;
+}
+
+export function tunePost(): void {
+  bloom.strength = post.strength;
+  bloom.radius = post.radius;
+  bloom.threshold = post.threshold;
+  bloom.compositeMaterial.uniforms.uDirtK.value = post.dirt;
+  renderer.toneMappingExposure = post.exposure;
+  grade.uniforms.uVig.value = post.vig;
+  cutGrain(cut);
 }
 
 // The cuts turn the mist off inside a dome.

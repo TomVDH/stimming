@@ -1,0 +1,238 @@
+<!--
+Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
+-->
+
+# Transit hub, Vancouver: Commercial–Broadway (`transit/src/broadway/`)
+
+A place in Transit hub ([transit.md](transit.md)), next to the first one, Classic. Settings, Place, or `?place=vancouver`.
+Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
+
+## Idea
+
+A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
+It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, it can rain, and the lamps burn in the dusk. The mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
+
+## Rules
+
+- What comes from the map comes from `bake/map.py`. Never move a street or a track by hand.
+- Every other level lives in `dims.ts`, in metres, with its test.
+- No operator, shop or maker names, numbers or logos.
+- Each stage is one look by Tom.
+
+## Direction
+
+Tom, 2026-12-25: "True to the map". "Today". "Along the trench" is the first view. The freight train: "No, it just comes".
+Tom, 2026-12-25: "Yes, build it grey".
+Tom, 2026-12-25, on the grey block: "how did you get it so close to the real thing".
+Tom, 2026-12-26: "Good, build the trains".
+Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add the people". "Good, add materials". "Good, plant the green".
+
+## Controls
+
+<!-- gen:bar -->
+| Group | Holds |
+|---|---|
+| Choice | None |
+| Actions | None |
+| Slider | None |
+| How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
+| Settings | Place (Classic, Vancouver), Weather (Dry, Light rain, Rain, Heavy rain), Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Traffic sim, Slow TV |
+<!-- /gen:bar -->
+
+| Gesture | Does |
+|---|---|
+| Click or tap | Nothing |
+| Drag | Turns and tilts the block |
+| Keys | Arrows turn and tilt, + and − zoom, Home goes back |
+| Wheel, pinch | Zooms in at the pointer, or out to the whole block |
+
+## Renderer and libraries
+
+<!-- gen:stack -->
+| | |
+|---|---|
+| Stack type | Scene |
+| Tier | three.js |
+| Libraries | three; `BufferGeometryUtils` |
+| Importmap | Word for word |
+<!-- /gen:stack -->
+
+A block with depth and a camera that turns round it is a Scene.
+
+## Shared modules
+
+<!-- gen:shared -->
+| Module | Imports |
+|---|---|
+| `shared/diorama/` | Parts, cutaway, surfaces, light, rays, camera, day, loop, people. Guide: `docs/guides/diorama.md` |
+| `shared/stim.js` | `initPage` |
+| `shared/conditions.js`, `daytime-fx.js`, `weather-fx.js`, `wetground-fx.js` | The weather state, the hour, the wet ground |
+| `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
+| `shared/vehicles/index.js`, `sizes.js`, `springs.js`, `vehicles-fx.js` | The cars, the North American buses (`coach`) and the driverless metro (`metro`), traced reflections, springs, Dev rows |
+| `shared/trafficsim.js` | Paths, lights, drivers, Dev rows |
+<!-- /gen:shared -->
+
+## Files
+
+<!-- gen:files -->
+| File | Role |
+|---|---|
+| `transit/src/broadway/` | See its `README.md`. The bundle is `transit/dist/broadway.js` |
+| `transit/bake/map.py` | Writes `map.ts` from the map data |
+| `broadway/index.html` | The old address. It opens this place in Transit hub |
+<!-- /gen:files -->
+
+## Render pipeline
+
+As Transit hub (`docs/toys/transit.md`), with trains, cars, buses, people and lamps.
+The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
+
+## Trains
+
+One train on each of the four tracks: four cars, 68 m, no driver. They keep right.
+A train runs in at 11 m/s on the guideway or 14 m/s in the trench, brakes at 1 m/s², stands about 24 s, and leaves. The track is then empty for about 26 s.
+The doors open on the side of the platform. The upper track to the north-west lies between two platforms, so both sides open.
+The place opens with a train at each station and one on the curve over the trench.
+The metro follows photographs of the newer trains here. It has no operator name, number or logo.
+
+A freight train comes now and then, and nobody calls it (Tom, 2026-12-25: "No, it just comes"). It goes 24 km/h, does not stop, and is longer than the trench, so it takes about two minutes. Then the line is empty for two to four minutes. The place opens with one on its way in.
+Two diesel locomotives pull 24 to 38 wagons, in blocks of one kind: well cars with containers, most of them two high, grain hoppers and tank cars. The make-up, the paint and the direction change each time.
+The speed, the times and the mix are guesses. The models follow photographs and the usual sizes here, with no operator name, number or logo.
+
+## Streets
+
+Up to 45 cars drive on Broadway and Commercial Drive, at up to 50 km/h. The lanes follow OpenStreetMap's lane tags, bus lanes included: cars keep out of those.
+One corner has lights: Broadway 30 s, its left turns 14 s, the Drive 33 s. That is long enough for a slow person to cross. The heads hang on arms over the far side, as they do here.
+The map gives the Drive no lane for a left turn, so nobody turns left from it.
+Cars that turn right give way to the people who walk beside them.
+SUVs, sedans and pickups are the most common. The paint and the driving model are Transit hub's.
+A car that waits too long to turn right from Broadway, beside a full bus lane, goes straight on.
+The middle lines are yellow. The buses' lanes on both bridges are red, as in the photographs.
+
+## Buses and wires
+
+Six routes run, with the stops of the operator's station map (June 2020). One bus comes on each about every 65 to 80 s, stands 15 s at its stop, and opens its doors only there.
+
+| Bus | Runs on | Stops |
+|---|---|---|
+| Trolleybus, 12.5 m | Broadway, both ways | Past the corner to the east; before it to the west |
+| Bendy trolleybus, 18.5 m | The Drive, both ways | Past the corner, both ways |
+| Fast bendy bus, no wire | In on Broadway and left onto the Drive; out on Broadway to the west | On the Drive's bridge, to let people out; on Broadway's bridge, to start |
+
+The fast bus ends here: it turns round off the block. The kerb lanes over both bridges belong to the buses.
+A bus moves over into the cars' lane when it is free, and the cars let it in.
+The wires follow the streets that the map marks with a trolley wire. They hang from cross wires between the city's own lamp posts. A post that the map puts on the road moves out to the kerb.
+The wires hang 5.5 m over the street, and lower under the guideway. Each pair of poles turns to its wires.
+The buses follow photographs of the ones here. They have no operator name, number or logo.
+
+## People
+
+From 36 people at night to 1170 in the morning rush are here on a normal screen, and half as many on a phone (Hours, below). They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
+They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and two ramps join them.
+They cross at the four zebras while their light is green, and only when they have the time to reach the other side.
+Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
+People ride in the trains and the buses too.
+The two station houses are open at their ends now, and each has a hole in its upper floor for the stairs. Which doors the real houses have is a guess.
+
+## Materials
+
+Each part has a surface of the shared Block surfaces, in a colour read from photographs: slabs of 1.2 m on the pavements, tiles of 0.8 m on the platforms, worn asphalt, concrete, brick, wood under the lower roofs, painted steel, and brown track beds.
+A yellow strip runs along each platform's edge.
+The buildings keep their true place and height. Each has one plain look: brick beside the station, a pale office and a grey bank at the corner, a cream market. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
+
+## Green
+
+The 98 street trees stand where the city's tree list has them, with its height and kind: maples, lindens, narrow street trees, cherries, ironwoods and laurels. A tree that the map puts on the road moves to the kerb.
+The rest is a guess from photographs: about 45 trees and low shrubs on the south bank, thick bushes on the steep north side, and weeds on the trench's floor.
+It is summer. The leaves do not move.
+
+## Rain
+
+Tom, 2026-12-26: "Good, add the rain". The choices are those of the Classic place, and the place opens dry.
+The rain falls on the streets, the roofs and into the trench, with a wind from the south-east; the wind's direction is a guess. It stays dry under each roof, both bridges and the guideway: the kit draws the block once from above, and the wet ground and the drops read that picture.
+The streets here climb 2 m in 100 m, so the puddles' mirror lies in that slope. The trench gets wet and mirrors only the sky.
+The sky in the puddles is weaker than the kit's own (`puddlemirror`, `sky` 0.3), or the pavement far off turns white.
+The traffic and the people do as in dry weather. Nobody has an umbrella.
+
+## Hours
+
+Tom, 2026-12-26: "Match Classic's hours". The choices, the clock times and the running day are those of the Classic place (`src/hours.ts`). The place opens in the slow day, which starts in the afternoon and passes an hour in a minute.
+
+| Hour | People | Cars |
+|---|---|---|
+| Dawn | 411 | 37 |
+| Morning rush | 1170 | 45 |
+| Noon | 450 | 39 |
+| Afternoon | 379 | 39 |
+| Golden hour | 1014 | 44 |
+| Dusk | 288 | 35 |
+| Night | 36 | 6 |
+
+The numbers are a guess, and stand in `src/broadway/busy.ts`. More than about 45 cars jam the corner. A phone shows half the people. The trains and the buses run as often at night as by day.
+
+## Dusk
+
+Tom, 2026-12-26: "Good, build the dusk". The hour is that of the Classic place, 19:36.
+A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, in the halls, on the bridges and over the upper platforms, 97 in all. The shapes of the lamps and the places indoors are a guess from photographs.
+The lamps are the kit's (`shared/diorama/lamps.ts`), and so is their light: worked out once, with the shadows of the big parts, and bounced by the probes. A wet street mirrors their faces.
+Most shops and about half of the other windows are lit. Each is one pane of the kit's tone `glow`: dark glass by day, and warm shapes in the dusk. It is flat. The city kit's rooms behind glass (`shared/megacity/near/rooms.js`) are true rooms, and far too big a shader for windows this small.
+This place has less moonlight and stronger lamps than the kit (`daylight`: `moon` 0.06, `lamps` 2.2, `expose` 0.7), so that the lamps make pools of light. The windows' light is `blockskin`, `glow`.
+The signals keep their colour in the longer exposure. The lamps burn in heavy cloud only when the hour is late.
+
+## Sound
+
+None.
+
+## Quality and performance
+
+| | |
+|---|---|
+| Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
+| Slow-frame step | `detail` |
+| Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the strip sinks at once; the trains, the cars, the buses and the people stand still |
+| Start-up | Shell default. A build error or a failed module shows the fail line |
+| Measured | 2026-12-26, a busy Mac, 841 by 910 pixels: a frame takes about 14 ms, of which the traced reflections take 5.5 ms and the trains' step 2 ms. With the cars, one forced frame takes about 12 ms at 834 by 846 points; not measured in a free run. With the buses, 20 forced frames took about 6.5 ms each at 1022 by 1369 pixels in the home view; the two numbers do not compare. With the people, about 9 ms, home view and corner. The people's step takes 0.3 ms. The rain adds about 2 ms to a forced frame of 28 ms at 1300 by 800 points |
+
+## State and storage
+
+| Key | Holds |
+|---|---|
+| `stimming.broadway.*` | This place's settings and Dev row values |
+
+## Attributions
+
+| Source | Kind | Licence | Credit shows |
+|---|---|---|---|
+| OpenStreetMap contributors: streets, tracks, platforms, station outlines, bridges | Data | ODbL 1.0 | `CREDITS.md` |
+| City of Vancouver open data: 1-metre contours, building footprints 2009, lamp posts, street trees | Data | Open Government Licence - Vancouver | `CREDITS.md` |
+| three.js | Library | MIT | `CREDITS.md` |
+
+## Tests and QA
+
+`tests/broadway.test.mjs`: the trench has its measured size, the tracks lie on its floor and clear the platforms, the guideway clears the streets, each column stands on free ground, both bridges span the trench, no building stands in it, and everybody stands on a floor. The trains keep right, stop along their platforms, never jump, and open their doors only at a stop. The cars stay on their streets, stop at red, never touch, and use every way. The buses keep to their stops. The wires clear the buses and the guideway, and the poles reach them all along each way. People reach every floor, stay off the road, step out only at green, and meet no moving car. The trees stand off the road, the tracks and the buildings.
+
+## Known issues
+
+- The guideway's height and the spacing of its columns are guesses from photographs.
+- The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
+- Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
+- The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
+- People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
+- The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
+- The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
+- The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
+- The puddles' mirror knows one street level, and this street climbs about 4 m. It needs work before rain.
+
+## Legacy build
+
+None. Classic builds are gone (Tom, 2026-11-30).
+
+## History
+
+| | |
+|---|---|
+| Epic | `stimming-1j4f`; plan and stages: `stimming-w4ls` |
+| Plans | In the bean |
+| Version | None |

@@ -27,8 +27,8 @@ const FWD = [Math.sin(LOOK), -Math.cos(LOOK)], SIDE = [Math.cos(LOOK), Math.sin(
 const world = (x, y, z) => [x * SIDE[0] - z * FWD[0], y + DECK, x * SIDE[1] - z * FWD[1]];
 const HAZE_KM = BAY.hazeKm;
 
-export const makeAlbedo: MakeScene = renderer => {
-  const v = { ...ALBEDO_DECK, storm: BAY.storm, fog: BAY.fog, ...Object.fromEntries(ALBEDO_KNOBS.map(k => [k[0], k[5]])) } as Record<string, number>;
+export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
+  const v = { ...ALBEDO_DECK, ...base?.defaults, storm: BAY.storm, fog: BAY.fog, ...Object.fromEntries(ALBEDO_KNOBS.map(k => [k[0], k[5]])) } as Record<string, number>;
   const sky = makeSkyBake(THREE, TSL, renderer), S = makeSkyTSL(TSL), A = sky.A;
   const illuminate = makeBayLight(AHEAD, sky, hazeSun, smokeSun);
   const u = {
@@ -49,7 +49,8 @@ export const makeAlbedo: MakeScene = renderer => {
   };
   // S.night() paints a wide white blob for a moon; a moon underfoot keeps it off the sky.
   const skyAt = dir => sky.at(dir).mul(u.e).add(S.night(dir, vec3(0, -1, 0)).add(halo(dir)).mul(u.night));
-  const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt });
+  const stormBase = base?.make(TSL, { centre: FWD.map(x => x * 4.6), radius: 1.8 });
+  const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });
   // The sky with its clouds, for mirrors and for fill light.
   const cloudy = dir => deck.mirror(skyAt(dir), dir);
   // Far air is the sky at the horizon: land and sea meet it with no seam.

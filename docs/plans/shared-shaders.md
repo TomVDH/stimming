@@ -236,7 +236,7 @@ Tom, 2026-11-22: "dont alter look of current adopters".
 - A new flare uses `flBuoy()`. A raw WebGL2 toy calls it in its shader; a three.js toy with many lights uses `new ShaderPass(flarePass({ slots: buoySlots(n) }))`.
 - `flRingTap()` gives the nine depth taps round the light. The toy tests its own depth, because each toy stores depth its own way.
 - `flareFade()` and `flareEdge()` fade a light with distance and at the frame edge, as Buoy Business does.
-- fxlab: the Buoy Business copy and `spike-flare-buoy.html` (Havoc, `flFlare()`, `flBuoy()` side by side).
+- fxlab: the Buoy Business copy and `spikes/flare-buoy.html` (Havoc, `flFlare()`, `flBuoy()` side by side).
 
 Rules:
 

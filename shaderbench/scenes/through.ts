@@ -2,13 +2,16 @@
 // Each one takes the kit of card.ts and draws to the screen.
 // On WebGL2, Film and the grade run their GLSL files on the scene's own GL context.
 import * as GPU from 'three/webgpu';
-import { HalfFloatType, NoToneMapping, RenderTarget, type PerspectiveCamera, type WebGPURenderer } from 'three/webgpu';
+import { HalfFloatType, NoToneMapping, Raycaster, RenderTarget, Vector3, type PerspectiveCamera, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { makeBokeh } from '../../shared/bokeh-tsl.js';
 import { titlePlace, titleStrip, typing } from '../../shared/burnin.js';
 import { makeBurnIn } from '../../shared/burnin-tsl.js';
+import { makeConditions } from '../../shared/conditions.js';
+import { dayAt } from '../../shared/daytime.js';
 import { FILM, FILM_FX, filmClock, filmTrail } from '../../shared/film.js';
 import { LENS_FX } from '../../shared/lens-fx.js';
+import { makePicture } from '../../shared/system-picture.js';
 import { makeLights } from './lights.js';
 import type { makeShoot } from './shoot.js';
 import type { LabScene, View } from './types.js';
@@ -209,5 +212,109 @@ export const throughBokeh: MakeThrough = async ({ renderer, lab, camera, shoot }
       bk.render();
     },
     dispose() { bk.dispose(); },
+  };
+};
+
+// The grade's curve nearest to the scene's own tone mapping: ACES (Hill).
+const ACES_HILL = 5;
+// The sun's radius in radians.
+const SUN_R = 0.00465;
+// Night is full at civil dusk: the sine of 6 degrees under the horizon.
+const DUSK = 0.1045;
+// The id of each pass's switch on the card.
+const SWITCH = { colour: 'gradeOn', film: 'filmOn', lens: 'lensOn' } as const;
+
+/**
+ * Picture chain on the scene's frame (shared/system-picture.ts).
+ * The scene holds the hour and the weather; the system gives each joined pass its signals.
+ * A pass joins when its switch is on: its files load then.
+ */
+export const throughPicture: MakeThrough = async ({ renderer, lab, camera, shoot, ask, read }) => {
+  const weather = makeConditions({ storm: 0, fog: 0 });
+  let v: Record<string, any> = { hour: 12 }, t = 0, gone = false, filmOn = false, ready: Promise<void> | null = null;
+  // The bay turns the sun, so the key light is the scene's own. Cloud dims it once, in the system.
+  const day = { at: () => {
+    const d = dayAt(v.hour ?? 12), s = lab.lights().sun, night = Math.min(1, Math.max(0, -s.at[1] / DUSK));
+    return { ...d, sun: s.at, key: s.at, light: s.colour, level: s.level > 0 ? 1 : 0, night, day: 1 - night };
+  } };
+  // The card's own recipe: more exposure at night.
+  const pic = makePicture({ day: day as any, weather, camera, exposure: now => (v.nightEv ?? 0) * (now.night ?? 0) });
+  const pipe = (node: unknown) => { const p = new (GPU as any).RenderPipeline(renderer, node); p.outputColorTransform = false; return p; };
+  // With no grade, the renderer's tone mapping makes the display colour.
+  const plain = pipe(TSL.renderOutput(TSL.texture(shoot.frame.texture)));
+  const clock = filmClock(FILM.fps), ray = new Raycaster(), dir = new Vector3();
+  let grade: any = null, graded: any = null, film: any = null, lens: object | null = null, flares: any = null;
+  let loadingGrade = false, loadingFilm = false;
+  const wait = () => { if (film.ready && film.ready !== ready) { ready = film.ready; film.ready.then(ask, (e: unknown) => console.error(e)); } };
+  /** Joins and leaves the passes by their switches. */
+  const sync = () => {
+    const made = { colour: grade, film, lens };
+    for (const id of ['colour', 'film', 'lens'] as const) {
+      const on = !!v[SWITCH[id]] && !!made[id], joined = pic.joined.includes(id);
+      if (on && !joined) pic.join({ [id]: made[id] });
+      else if (!on && joined) { pic.leave(id); if (id === 'lens') film.setLight(null); }
+    }
+    if (film && filmOn !== !!v.filmOn) {
+      filmOn = !!v.filmOn;
+      film.set(filmOn ? FILM_FX.defaults : null);
+      clock.fps = film.look.fps;
+      wait();
+    }
+  };
+  const loadGrade = async () => {
+    loadingGrade = true;
+    const g: any = (await import('../../shared/grade-tsl.js')).makeGrade(TSL as any, GPU as any, { changed: ask });
+    if (gone) { g.dispose(); return; }
+    g.set({ curve: ACES_HILL });
+    grade = g;
+    graded = pipe(g.node(TSL.texture(shoot.frame.texture)));
+    sync();
+    ask();
+  };
+  const loadFilm = async () => {
+    loadingFilm = true;
+    const [{ makeToyFilm }, { lensLights }] = await Promise.all([import('../../shared/film-tsl.js'), import('../../shared/lenslights.js')]);
+    // glass: the lens draws its flares while Film is off too.
+    const f: any = makeToyFilm(TSL as any, GPU as any, renderer, { camera, depth: TSL.texture(shoot.frame.depthTexture!), was: lab.was, look: null, glass: true } as any);
+    f.setFinish(FILM_FX.defaults);
+    f.setMedium(FILM_FX.defaults);
+    f.setLens({ ...LENS_FX.defaults, ...LENS_FX.neutral });
+    await f.ready;
+    if (gone) { f.dispose?.(); return; }
+    film = f;
+    flares = lensLights(() => film, 'albedo');
+    // The system names the key light; the scene says if a building hides it.
+    lens = { put(name: string, at: { x: number; y: number; z: number }, o: Record<string, any>) {
+      ray.set(camera.position, dir.set(at.x, at.y, at.z).normalize());
+      flares.put(name, at, { ...o, cover: ray.intersectObject(lab.group, true).length ? 0 : 1, r: SUN_R / (2 * Math.tan(camera.fov * Math.PI / 360)) });
+    } };
+    sync();
+    ask();
+  };
+  return {
+    after: true,
+    due: now => !filmOn || clock.due(now),
+    reset: () => film?.reset(),
+    set(next) {
+      v = next;
+      weather.set({ storm: next.storm ?? 0, fog: next.fog ?? 0 });
+      if (next.gradeOn && !loadingGrade) loadGrade();
+      if ((next.filmOn || next.lensOn) && !loadingFilm) loadFilm();
+      sync();
+    },
+    tick(dt) { t += Math.min(0.05, dt); },
+    show(now, cut) {
+      pic.to(t);
+      if (pic.joined.includes('lens')) flares.done(now);
+      const to = film?.frame(now) ?? null;
+      renderer.setRenderTarget(to);
+      (pic.joined.includes('colour') ? graded : plain).render();
+      renderer.setRenderTarget(null);
+      if (to) film.render(now);
+      leftOf(renderer, cut, () => shoot.show());
+      const n = pic.now;
+      read({ key: n.key ? (n.keyLevel ?? 0) * (n.sunShare ?? 1) : 0, ev: n.exposure ?? 0, filming: n.filming ?? 0, joined: pic.joined.length });
+    },
+    dispose() { gone = true; film?.dispose?.(); grade?.dispose(); graded?.dispose(); plain.dispose(); },
   };
 };

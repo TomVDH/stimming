@@ -1,0 +1,400 @@
+// Commercial–Broadway: the pure sizes. What stands on the map must fit together.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../transit/src/broadway/dims.ts';
+import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
+import { GATES, makePlace } from '../transit/src/broadway/people.ts';
+import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
+import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
+import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
+import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
+import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
+import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
+import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
+import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
+import { savedSky, SKIES } from '../transit/src/skies.ts';
+import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
+import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
+import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
+import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
+
+const HOLDERS_COUNT = HOLDERS.length;
+const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
+// How far a point lies past the nearest kerb: less than 0 is on a street.
+const kerb = p => Math.min(...ROADS.map(r => nearest(r.line, p).d - r.wide / 2));
+const walk = function* (line, step = 2) { const p = path(line); for (let s = 0; s <= p.long; s += step) { const q = p.at(s); if (onBlock([q.x, q.z])) yield [q.x, q.z]; } };
+
+test('the trench is as deep and as wide as the city measured it', () => {
+  for (let x = LOWER.x0; x <= LOWER.x1; x += 5) {
+    const t = trench(x), wide = t.south - t.north, floor = t.floorSouth - t.floorNorth, deep = street(x, t.south) - t.floor;
+    assert.ok(wide > 46 && wide < 53, `${wide} m across at ${x}`);
+    assert.ok(floor > 22 && floor < 27, `${floor} m floor at ${x}`);
+    assert.ok(deep > 17 && deep < 20, `${deep} m deep at ${x}`);
+  }
+  assert.ok(Math.abs(street(0, -20)) < 1);
+});
+
+test('the ground runs on without a cliff over the banks', () => {
+  for (let x = BLOCK.x0; x <= BLOCK.x1; x += 9) for (let z = BLOCK.back; z < BLOCK.front; z += 0.5) assert.ok(Math.abs(ground(x, z + 0.5) - ground(x, z)) < 5, `${x}, ${z}`);
+});
+
+test('the lower tracks lie on the floor, clear of the platform and of each other', () => {
+  for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth, TRACKS.freight]) for (const [x, z] of walk(line)) {
+    const t = trench(x), over = lowerRail(x) - t.floor;
+    assert.ok(z > t.floorNorth - 0.5 && z < t.floorSouth + 0.5, `${x}, ${z} is off the floor`);
+    assert.ok(over > 0.35 && over < 1.6, `the rail is ${over} m over the floor at ${x}`);
+  }
+  for (const [x, z] of walk(TRACKS.lowerSouth)) assert.ok(nearest(TRACKS.freight, [x, z]).d > 4, `${x}`);
+  for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) for (const [x, z] of walk(line)) if (x > LOWER.x0 && x < LOWER.x1) {
+    const gap = Math.max(edges(x).north - z, z - edges(x).south);
+    assert.ok(gap > CAR.wide / 2 - 0.2 && gap < CAR.wide / 2 + 0.3, `${gap} m from the platform at ${x}`);
+  }
+});
+
+test('the guideway clears the streets, and no column stands on a street, a track or a bridge', () => {
+  for (const line of [TRACKS.upperWest, TRACKS.upperEast]) {
+    for (const p of walk(line)) for (const r of ROADS) if (nearest(r.line, p).d < r.wide / 2) assert.ok(WAY.under - street(...p) > 4.5, `${p}`);
+    const all = columns(line);
+    assert.ok(all.length > 5);
+    for (const { x, z } of all) assert.ok(free([x, z]), `${x}, ${z}`);
+    all.slice(1).forEach((c, i) => assert.ok(Math.hypot(c.x - all[i].x, c.z - all[i].z) < 50));
+  }
+});
+
+test('a train at an upper platform stands beside it, and never in it', () => {
+  for (const [line, edge] of [[TRACKS.upperWest, STATION.island], [TRACKS.upperEast, STATION.island], [TRACKS.upperEast, STATION.outer]]) {
+    const near = [...walk(line)].map(p => nearest([...edge, edge[0]], p).d).filter(d => d < 3);
+    assert.ok(near.length > 30 && near.every(d => d > CAR.wide / 2 - 0.25), `${Math.min(...near)}`);
+  }
+});
+
+test('the stairs go from the hall to the lower platform', () => {
+  assert.equal(DOWN.x1, HALL.x1);
+  assert.ok(Math.abs(DOWN.y2 - lower(DOWN.x2)) < 0.1 && DOWN.x2 < LOWER.x1);
+  assert.ok(DOWN.z - DOWN.w / 2 > edges(DOWN.x2).north + 1.5 && DOWN.z + DOWN.w / 2 < edges(DOWN.x2).south - 1.5);
+});
+
+test('each bridge spans the whole trench', () => {
+  for (const [name, deck] of Object.entries(DECKS)) for (const z of [-30, -45, -60, -68]) assert.equal(crossings(deck, z).length, 2, `${name} at ${z}`);
+});
+
+test('no building stands in the trench, on a big street or in the station', () => {
+  for (const { line } of BUILDINGS) for (const p of line) {
+    const t = trench(p[0]);
+    assert.ok(p[1] > t.south || p[1] < t.north, `${p}`);
+    assert.ok(!Object.values(STATION).slice(0, 2).some(s => within(p, s)), `${p}`);
+  }
+});
+
+test('each train keeps right, and its doors open to its platform only', () => {
+  const sides = Object.fromEntries(LINES.map(l => [l.id, [l.right, l.left]]));
+  assert.deepEqual(sides, { upperEast: [true, true], upperWest: [false, true], lowerSouth: [false, true], lowerNorth: [false, true] });
+});
+
+test('a train at its stop stands along its platform', () => {
+  for (const track of LINES) {
+    const train = { track, state: 'stand', s: track.stop }, spots = MIDS.map((_, i) => place(train, i));
+    if (track.id.startsWith('lower')) for (const p of spots) assert.ok(p.x - 9 > LOWER.x0 && p.x + 9 < LOWER.x1, `${track.id} at ${p.x}`);
+    else for (const p of spots) assert.ok(nearest([...STATION.island, STATION.island[0]], [p.x, p.z]).d < 2.2, `${track.id} at ${p.x}, ${p.z}`);
+    const floor = spots[0].y + TRAINS.metro.floor;
+    assert.ok(Math.abs(floor - (track.id.startsWith('lower') ? lower(spots[0].x) : UPPER)) < 0.01);
+  }
+});
+
+test('trains run at real speed, stop, open their doors only at a stop, and come back', () => {
+  const trains = makeTrains(), seen = new Map(LINES.map(l => [l, new Set()])), dt = 1 / 30;
+  const was = trains.all.map(a => ({ s: a.s, v: a.v, state: a.state }));
+  for (let t = 0; t < 400; t += dt) {
+    trains.step(dt);
+    trains.all.forEach((a, i) => {
+      const b = was[i];
+      seen.get(a.track).add(a.state);
+      assert.ok(a.v <= 14 && a.v >= 0);
+      if (a.state === b.state && a.state !== 'away') {
+        assert.ok(a.s >= b.s - 1e-9 && a.s - b.s <= 14 * dt + 1e-9, `${a.track.id} jumps`);
+        assert.ok(a.v - b.v < 1.05 * dt && b.v - a.v < 1.3 * dt, `${a.track.id}: ${(a.v - b.v) / dt} m/s2`);
+      }
+      if (a.door > 0) assert.ok(a.state === 'stand' && a.s === a.track.stop, `${a.track.id} opens a door on the way`);
+      Object.assign(b, { s: a.s, v: a.v, state: a.state });
+    });
+  }
+  for (const [l, states] of seen) assert.equal(states.size, 4, l.id);
+});
+
+test('a train is off the block before it goes away, and the cars keep their distance', () => {
+  for (const track of LINES) {
+    for (const s of [0, track.way.long + LONG]) MIDS.forEach((_, i) => { const p = place({ track, s }, i); if (shown({ track, state: 'out', s }, i)) assert.ok(!onBlock([p.x, p.z]), `${track.id} at ${s}`); });
+    for (let s = LONG; s < track.way.long; s += 3) for (let i = 1; i < MIDS.length; i++) {
+      const a = place({ track, s }, i - 1), b = place({ track, s }, i), d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      assert.ok(Math.abs(d - 17.02) < 0.25, `${track.id}: ${d} m between two cars at ${s}`);
+    }
+  }
+});
+
+test('a freight train is longer than the line, never stops, clears the hall, and comes back both ways', () => {
+  const { train, step } = makeFreight(), ways = new Set(), seen = new Set(), dt = 0.25;
+  let runs = 0, gap = 0, was = train.s;
+  assert.ok(train.wait <= 0 && train.s > 0, 'the place opens with a train');
+  for (let t = 0; t < 7200; t += dt) {
+    step(dt);
+    if (train.wait > 0) { gap += dt; was = -1; continue; }
+    if (train.s < was || was < 0) { runs++; assert.ok(!runs || gap > 60, `${gap} s between two trains`); gap = 0; ways.add(train.dir); } else assert.ok(Math.abs(train.s - was - SPEED * dt) < 1e-6, 'it stopped');
+    was = train.s;
+    assert.ok(train.long > FREIGHT.long, `${train.long} m`);
+    assert.equal(train.cars[0].body, 'dieselLoco');
+    const here = train.cars.filter(c => onRails(train, c)), count = {};
+    for (const c of here) { seen.add(c.body); count[c.body] = (count[c.body] ?? 0) + 1; }
+    for (const [body, n] of Object.entries(count)) assert.ok(n <= most(body), `${n} of ${body}`);
+    for (let i = 1; i < here.length; i++) assert.ok(here[i].mid - here[i - 1].mid >= (here[i].long + here[i - 1].long) / 2, 'two cars touch');
+  }
+  assert.ok(runs > 14 && runs < 40, `${runs} trains in two hours`);
+  assert.equal(ways.size, 2);
+  assert.deepEqual([...seen].sort(), ['dieselLoco', 'hopper', 'tankCar', 'wellCar']);
+  // Two containers high, and still under the hall and both bridges.
+  for (const [x] of walk(TRACKS.freight)) assert.ok(freightRail(x) + stack(1) + BOX.high < -8, `${x}`);
+  const { dx, dy, dz } = freightPlace({ s: 200, dir: -1, wait: 0 }, { mid: 20, long: 17 });
+  assert.ok(dx < 0 && Math.abs(Math.hypot(dx, dy, dz) - 1) < 1e-9);
+});
+
+test('each lane lies on its street and runs on without a jump', () => {
+  const p = {}, q = {};
+  for (const id of IDS) {
+    const w = WAYS[id];
+    assert.ok(w.line > 80 && w.clear > w.line + 8 && w.clear < w.long, `${id}: ${w.line}, ${w.clear}, ${w.long}`);
+    pose(id, 0, p); assert.ok(!onBlock([p.x, p.z]), `${id} starts on the block`);
+    pose(id, w.long, p); assert.ok(!onBlock([p.x, p.z]), `${id} ends on the block`);
+    for (let s = 0; s + 0.5 < w.long; s += 0.5) {
+      pose(id, s, p); pose(id, s + 0.5, q);
+      assert.ok(Math.abs(Math.hypot(q.x - p.x, q.z - p.z) - 0.5) < 0.02 && p.dx * q.dx + p.dz * q.dz > 0.99, `${id} jumps at ${s}`);
+      // The rounded kerbs and the wedges at the split widen the map's streets.
+      const wedge = p.x > -2 && p.x < 26 && p.z > -22 && p.z < 24, corner = Math.hypot(p.x - CORNER[0], p.z - CORNER[1]) < 21;
+      if (onBlock([p.x, p.z]) && !wedge && !corner) assert.ok(kerb([p.x, p.z]) < -0.8, `${id} leaves the street at ${p.x}, ${p.z}`);
+    }
+  }
+});
+
+test('the poles of the lights stand off the road and out of the buildings', () => {
+  for (const u of [-1, 1]) for (const v of [-1, 1]) {
+    const p = poleOf(u, v);
+    assert.ok(kerb(p) > 1 && !BUILDINGS.some(b => within(p, b.line)), `${p}`);
+    // The kerb is round: the pole lies inside the bend.
+    assert.ok(Math.hypot(...backOf(u, v).map(d => KERB.bend - d)) < KERB.bend - 0.5);
+  }
+});
+
+test('one group at a time has green', () => {
+  for (let t = 0; t < 200; t += 0.5) assert.ok(LIGHTS.turns.filter(g => lamp(g, t) !== 'red').length <= 1);
+});
+
+test('cars and buses keep right, stop at red, never touch, and use every way', () => {
+  const road = makeTraffic(), used = new Set(), p = {}, dt = 1 / 30, body = a => [0.1, 0.5, 0.9].map(f => { pose(a.path, a.s - a.long * f, p); return [p.x, p.z]; });
+  assert.deepEqual([...new Set(road.all.map(a => a.kind))].sort(), [...KINDS, ...Object.keys(FLEET)].sort());
+  let on = 0, n = 0;
+  for (let i = 0; i < 9000; i++) {
+    const was = road.all.map(a => ({ s: a.s, out: a.out, path: a.path }));
+    road.step(dt);
+    const live = road.all.filter(a => !a.out);
+    on += live.filter(a => !a.route).length; n++;
+    road.all.forEach((a, k) => {
+      // Who gives up a right turn takes the way straight on.
+      if (a.out || was[k].out || a.path !== was[k].path) return;
+      used.add(a.path);
+      const w = WAYS[a.path];
+      assert.ok(a.s >= was[k].s && a.v < 15, `${a.path} at ${a.v} m/s`);
+      assert.ok(a.a > -6, `${a.path} brakes at ${a.a}`);
+      if (was[k].s <= w.line && a.s > w.line) assert.notEqual(lamp(w.group, road.t), 'red', `${a.path} runs a red light`);
+    });
+    if (i % 10) continue;
+    const all = live.map(body);
+    for (let x = 0; x < all.length; x++) for (let y = 0; y < x; y++) for (const g of all[x]) for (const h of all[y]) assert.ok(Math.hypot(g[0] - h[0], g[1] - h[1]) > 1.9, `${live[x].path} and ${live[y].path} touch`);
+  }
+  assert.equal(used.size, IDS.length);
+  assert.ok(on / n > 30 && on / n <= 40, `${on / n} cars`);
+});
+
+test('each bus stops at its stop, opens its doors only there, and every route runs', () => {
+  const road = makeTraffic(), seen = new Set(), opened = new Set(), shut = new Map();
+  for (let i = 0; i < 6000; i++) {
+    road.step(1 / 20);
+    for (const a of road.all) {
+      if (!a.route || a.out) { shut.delete(a); continue; }
+      const { way, bus, halt } = ROUTES[a.route];
+      assert.ok(a.path === way && a.kind === bus);
+      seen.add(a.route);
+      if (a.door > 0) { opened.add(a.route); assert.ok(a.v < 0.8 && Math.abs(a.s - halt) < 1.2, `${a.route} opens at ${a.s - halt} m from its stop`); }
+      if (!a.served) assert.ok(a.s < halt + 0.7, `${a.route} misses its stop`);
+    }
+  }
+  assert.equal(seen.size, Object.keys(ROUTES).length);
+  assert.equal(opened.size, seen.size);
+});
+
+test('a stop lies on the block, and a bus at a stop past the corner is clear of the crossing', () => {
+  const p = {};
+  for (const [id, { way, bus, halt }] of Object.entries(ROUTES)) {
+    pose(way, halt, p);
+    const { line, clear } = WAYS[way], long = bus === 'trolley' ? COACH.solo.long : COACH.bendy.long;
+    assert.ok(onBlock([p.x, p.z]), id);
+    assert.ok(halt < line - 2 || halt - long > clear, `${id}: ${halt}, ${line}, ${clear}`);
+  }
+});
+
+test('the posts stand off the road, and the wires clear the buses, the guideway and the lights', () => {
+  for (const p of HOLDERS) assert.ok(kerb(p) > 0.4 && !BUILDINGS.some(b => within(p, b.line)), `${p}`);
+  assert.ok(SPANS.length > 14);
+  for (const line of [...Object.values(WIRES), TURN]) for (let s = Math.ceil(line.from); s < line.upTo; s++) {
+    const { x, z } = line.at[s], high = line.y[s] - street(x, z), over = Math.min(...[TRACKS.upperWest, TRACKS.upperEast].map(l => nearest(l, [x, z]).d));
+    assert.ok(high > COACH.pole.pivot + 0.8 && high <= WIRE.high + 1e-9, `${line.way}: ${high} m at ${s}`);
+    if (over < 6) assert.ok(WAY.under - line.y[s] > 0.4, `${line.way} at ${s}`);
+  }
+  // Two pairs cross in four points, and four routes cross each other. The left turn adds its own.
+  assert.ok(CROSSINGS.length >= 16);
+});
+
+test('the poles of a trolleybus reach its wires all along its way', () => {
+  const p = {}, tip = [0, 0, 0], near = [0, 0, 0];
+  for (const { way, bus } of Object.values(ROUTES)) {
+    const line = WIRES[way], back = bus === 'trolley' ? COACH.solo.pole : COACH.bendy.pole;
+    if (bus === 'rapid') { continue; }
+    for (let s = 40; s < WAYS[way].long - 2; s += 1.5) {
+      pose(way, s - back, p);
+      const foot = [p.x, street(p.x, p.z) + COACH.pole.pivot, p.z];
+      reach(line, s - back, foot, tip);
+      assert.ok(Math.abs(Math.hypot(...tip.map((v, i) => v - foot[i])) - COACH.pole.long) < 0.02, `${way} at ${s}`);
+      const least = Math.min(...Array.from({ length: 30 }, (_, i) => { onLine(line, s - back - i * 0.4, 0, near); return Math.hypot(...near.map((v, k) => v - tip[k])); }));
+      assert.ok(least < 0.21, `${way}: ${least} m from the wire at ${s}`);
+      // The poles lean to the side by a few degrees at most.
+      assert.ok(((tip[0] - p.x) * p.dx + (tip[2] - p.z) * p.dz) / COACH.pole.long < -0.85, `${way} at ${s}`);
+    }
+  }
+});
+
+test('ways that share a lane know each other there', () => {
+  assert.ok(Math.abs(ON.eastInner.eastLeft[10] - 10) < 1);
+  assert.ok(Number.isNaN(ON.eastInner.westInner[100]));
+  assert.ok(Number.isNaN(ON.eastInner.eastOuter[60]));
+});
+
+test('people come free at each end of the stairs, the crossings and the gates, and every floor joins every other', () => {
+  const { free, route } = PATHS, spots = [...CLIMBS, ...ZEBRAS].flatMap(({ a, b, ends }) => [[ends[0], ...a], [ends[1], ...b]]);
+  for (const [floor, x, z] of [...spots, ...GATES.map(g => [g.floor, g.x, g.z])]) assert.ok(free(floor, x, z), `${floor} ${x}, ${z}`);
+  const some = Object.fromEntries(spots.map(([floor, x, z]) => [floor, { floor, x, z }]));
+  some.lower = { floor: 'lower', x: 20, z: LOWER.mid };
+  assert.equal(Object.keys(some).length, Object.keys(FLOORS).length);
+  for (const a of Object.values(some)) for (const b of Object.values(some)) if (a !== b) assert.ok(route(a, b), `no way from ${a.floor} to ${b.floor}`);
+});
+
+test('each crossing lies before the stop line, and only cars that turn right share its green', () => {
+  for (const [id, over] of Object.entries(OVER)) {
+    assert.equal(over.length, 2, id);
+    assert.ok(over[0].at > WAYS[id].line, id);
+    assert.equal(over.some(c => c.beside), id.endsWith('Right'), id);
+  }
+});
+
+test('people keep to the floors, cross while their light allows it, meet no moving car, board and get off', () => {
+  const road = makeTraffic(), trains = makeTrains(), crowd = makePlace(430, trains.all, road), p = {}, seen = { board: 0, over: 0, left: 0 }, dt = 1 / 20;
+  const streets = new Set(['station', 'shops', 'south', 'market']), was = new Map();
+  for (let i = 0; i < 4000; i++) {
+    road.step(dt); trains.step(dt); crowd.step(dt);
+    for (const a of crowd.all) {
+      const next = a.way[a.next], over = a.state === 'walk' ? next?.over : undefined;
+      if (over !== undefined && a.gone && !was.get(a)) { seen.over++; assert.equal(lamp(ZEBRAS[over].group, road.t), 'green', 'steps out at red'); }
+      was.set(a, over !== undefined && a.gone > 0);
+      if (a.state === 'board') seen.board++;
+    }
+    if (i % 10) continue;
+    for (const a of crowd.all) {
+      if (a.state === 'away') continue;
+      const next = a.way[a.next], over = a.state === 'walk' ? next?.over : undefined;
+      if (a.state === 'wait') assert.ok(PATHS.free(a.goal.floor, a.x, a.z) && Math.abs(a.y - PATHS.heightOf(a.goal.floor, a.x, a.z)) < 0.01, `${a.goal.floor} ${a.x}, ${a.z}`);
+      if (a.state === 'walk' && over === undefined && streets.has(next.floor) && !next.climb && !next.ride && a.next > 2) {
+        seen.left++;
+        assert.ok(Math.abs(a.y - PATHS.heightOf(next.floor, a.x, a.z)) < 0.05 || a.way[a.next - 1].over !== undefined || a.way[a.next - 1].climb, `${next.floor}: ${a.y} at ${a.x}, ${a.z}`);
+        // A step aside from a crossing may still be over the kerb.
+        if (a.way[a.next - 1].over === undefined) assert.ok(pastKerb([a.x, a.z]) > -2, `${next.floor} on the road at ${a.x}, ${a.z}`);
+      }
+      if (over === undefined || !a.gone) continue;
+      for (const c of road.all) if (!c.out && c.v > 0.5) for (let f = 0.5; f < c.long; f += 1) {
+        pose(c.path, c.s - f, p);
+        assert.ok(Math.hypot(a.x - p.x, a.z - p.z) > 0.9, `${c.path} hits a person on crossing ${over}`);
+      }
+    }
+  }
+  assert.ok(seen.board > 50 && seen.over > 40 && seen.left > 1000, JSON.stringify(seen));
+});
+
+test('the trees stand off the road, the tracks and the buildings, and nothing grows on a bridge', () => {
+  const tracks = [TRACKS.lowerNorth, TRACKS.lowerSouth, TRACKS.freight], deck = p => Object.values(DECKS).some(d => within(p, d));
+  assert.ok(STREET.length > 90 && BANK.length > 30 && SHRUBS.length > 80);
+  for (const { x, z, foot, high, back } of STREET) {
+    assert.ok(onBlock([x, z]) && high > 2 && Math.abs(foot - street(x, z)) < 0.01, `${x}, ${z}`);
+    if (back) assert.ok(z < trench(x).north, `${x}, ${z}`); else assert.ok(pastKerb([x, z]) > 0.8 && !BUILDINGS.some(b => within([x, z], b.line)), `${x}, ${z}`);
+  }
+  for (const { x, z } of [...BANK, ...SHRUBS]) assert.ok(tracks.every(t => nearest(t, [x, z]).d > 2.4) && !deck([x, z]), `${x}, ${z}`);
+  for (const { x, z, nx, ny, nz } of [...undergrowth(false, 20), ...undergrowth(true, 20), ...weeds()]) {
+    assert.ok(tracks.every(t => nearest(t, [x, z]).d > 1.4), `${x}, ${z}`);
+    assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6);
+  }
+});
+
+test('a lamp hangs over the road from each post, and the others hang under a roof with room for people', () => {
+  assert.equal(LAMPS.length, HOLDERS_COUNT);
+  for (const { post, x, y, z } of LAMPS) {
+    assert.ok(Math.abs(Math.hypot(x - post[0], z - post[1]) - ARM) < 1e-9);
+    assert.ok(kerb([x, z]) < kerb(post) - 1.5, `${x}, ${z} does not reach over the road`);
+    assert.ok(y - street(x, z) > 7.5 && y - street(x, z) < 10, `${y} at ${x}, ${z}`);
+  }
+  assert.ok(INSIDE.length > 60 && INSIDE.length < 130, `${INSIDE.length} lamps`);
+  for (const { x, y, z, power } of INSIDE) {
+    const floors = [lower(x), HALL.y, street(x, z), UPPER].filter(f => f < y - 2);
+    assert.ok(floors.length && y - Math.max(...floors) < 6.5, `${y} at ${x}, ${z}`);
+    assert.ok(power > 0 && power < 1);
+  }
+});
+
+test('the rush hours fill the block, and the night empties it', () => {
+  assert.ok(peopleAt(HOURS.rush) > 2.5 * peopleAt(HOURS.noon) && peopleAt(HOURS.night) < 60 && peopleAt(HOURS.afternoon) > 300);
+  assert.ok(carsAt(HOURS.rush) > carsAt(HOURS.noon) && carsAt(HOURS.night) < 10);
+  for (let h = 0; h < 24; h += 0.05) assert.ok(peopleAt(h) <= MOST.people && carsAt(h) <= MOST.cars, `${h}`);
+});
+
+test('in the rush hour the traffic still flows, and nobody walks before a moving car', () => {
+  const road = makeTraffic(5, carsAt(HOURS.rush), null, MOST.cars), trains = makeTrains(), crowd = makePlace(MOST.people, trains.all, road, peopleAt(HOURS.rush)), p = { x: 0, z: 0, dx: 1, dz: 0 }, dt = 0.05;
+  const here = () => crowd.all.filter(q => q.state !== 'away').length, on = () => road.all.filter(a => !a.out && !a.route).length;
+  let v = 0, n = 0;
+  for (let i = 0; i < 180 / dt; i++) {
+    road.step(dt); trains.step(dt); crowd.step(dt);
+    if (i % 20) continue;
+    const live = road.all.filter(a => !a.out), walkers = crowd.all.filter(q => q.state === 'walk' && q.gone && q.way[q.next]?.over !== undefined);
+    v += live.reduce((s, a) => s + a.v, 0) / live.length;
+    n++;
+    for (const a of live) if (a.v > 0.5) for (let u = 0; u < a.long; u++) { pose(a.path, a.s - u, p); assert.ok(!walkers.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 0.9), `${a.path} at ${a.s}`); }
+  }
+  assert.ok(v / n > 2.5, `${v / n} m/s`);
+  assert.ok(Math.abs(here() - peopleAt(HOURS.rush)) < 200, `${here()} people`);
+  // The night comes: the cars drive off, and the people go.
+  road.want = carsAt(HOURS.night);
+  crowd.busy(peopleAt(HOURS.night), 'fade');
+  for (let i = 0; i < 150 / dt; i++) { road.step(dt); trains.step(dt); crowd.step(dt); }
+  assert.ok(here() < 120 && on() < 16, `${here()} people and ${on()} cars at night`);
+});
+
+test('each place opens at its own saved hour, and in the slow day without one', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = { 'stimming.broadway.hour': 'dusk', 'stimming.other.hour': 'tea' };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept[k] ?? null } });
+  try { assert.deepEqual(['broadway', 'transit', 'other'].map(savedHour), ['dusk', 'day', 'day']); } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; }
+  assert.equal(hourOf('day'), HOURS.afternoon);
+});
+
+test('each place opens in its own saved weather, and dry without one', () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), kept = { 'stimming.broadway.sky': 'storm', 'stimming.other.sky': 'snow' };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept[k] ?? null } });
+  try {
+    assert.equal(savedSky('broadway'), 'storm');
+    assert.equal(savedSky('transit'), 'dry');
+    assert.equal(savedSky('other'), 'dry');
+  } finally { if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage; }
+  assert.equal(SKIES.dry, 0);
+  assert.ok(SKIES.light < SKIES.rain && SKIES.rain < SKIES.storm);
+});

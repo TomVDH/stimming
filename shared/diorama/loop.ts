@@ -11,11 +11,11 @@ import type { View } from './view.js';
 import type { Weather } from './weather.js';
 import type { World } from './world.js';
 
-/** What the loop needs. The host moves its own things: drive() moves them on by dt seconds, still() puts them in place for a still view,
+/** What the loop needs. The host moves its own things: drive() moves them on by dt seconds and gives false while nothing moves, still() puts them in place for a still view,
  * people() draws the people for a camera bearing in degrees, and before() runs before each picture. */
 export interface LoopPlace {
   toy: string; stage: Stage; world: World; view: View; cut: Cut; film: Look; rays: Rays; rain: Rain; weather: Weather; day: Day;
-  drive: (dt: number) => void; still: () => void; people: (bearing: number) => void; before?: () => void;
+  drive: (dt: number) => void | boolean; still: () => void; people: (bearing: number) => void; before?: () => void;
 }
 /** Makes the loop. draw() draws a still view, and wake() starts the loop. */
 export function makeLoop({ toy, stage: { renderer, state, held }, world: { scene, camera }, view, cut, film, rays, rain, weather, day, ...host }: LoopPlace) {
@@ -25,10 +25,11 @@ export function makeLoop({ toy, stage: { renderer, state, held }, world: { scene
   // Moves the scene on by dt seconds. True while it drives.
   function drive(dt: number): boolean {
     if (reduced() || !tv.running()) return false;
-    host.drive(dt * tv.level);
+    const moves = host.drive(dt * tv.level) !== false;
     weather.run(dt * tv.level);
     rain.step(dt * tv.level, air(), weather.wind());
-    return true;
+    // A scene where nothing moves rests, but for its rain.
+    return moves || air() > 0.01;
   }
   /** Draws the frame: first the small pictures that the materials read, then the scene. */
   function paint(still = false) {

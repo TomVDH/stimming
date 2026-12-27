@@ -1099,7 +1099,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
 const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
-let lately = false, frameNo = 0, mapAge = 1e9, spun = false;
+let lately = false, frameNo = 0, mapAge = 1e9, spun = false, archive = false;
 let lastKick = -1;
 function render(dt: number) {
   const b = basis();
@@ -1121,7 +1121,7 @@ function render(dt: number) {
   const updateMap = frameNo === 0 || (mapAge >= (S.alt < -4 ? 0.25 : 1 / 30) && S.approach > 0.06 && S.alt > WATER_BASE);
   if (updateMap) mapAge = 0;
   const m = marchCut();
-  const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
+  const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0, uArchive: 0 };
   // Match the march's distant fog. Fade out the sky inside the ammonia.
   const [r, g, blue, direct] = lightAt(S.alt - 33);
   const scatter = 1 - 0.5 * direct;
@@ -1445,12 +1445,13 @@ function render(dt: number) {
   const spin = shot ? shot.spin : 0;
   const shut = march.uShut = shot?.shut ?? 0;
   const plain = march.uPlain = shot?.globe?.plain ? 1 : 0;
-  if (spin || shut || plain || spun || (lately && !turned)) {
+  if (spin || shut || plain || spun || (lately && !turned) || archive !== !!march.uArchive) {
     march.uTMap = S.tMap + spin;
     f.updateMap = true;
   }
   lately = turned;
-  spun = spin !== 0 || shut > 0 || plain > 0;
+  archive = !!march.uArchive;
+  spun = spin !== 0 || shut !== 0 || plain > 0;
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(shot ? { right: shot.eye.uRight, up: shot.eye.uUp, fwd: shot.eye.uFwd } : b) : undefined);
   else {
     renderGL(f);
@@ -1486,7 +1487,7 @@ function renderGL(f: Frame) {
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, funnel);
   if (f.updateMap) {
-    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut, uPlain: f.march.uPlain });
+    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut, uPlain: f.march.uPlain, uArchive: f.march.uArchive });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);

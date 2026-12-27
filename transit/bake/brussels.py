@@ -1,0 +1,313 @@
+# Writes transit/src/brussels/map.ts: the north end of Brussels-Midi, in metres, with x along avenue Fonsny.
+# Sources (not in git, eastvan/bake/raw/midi/): OpenStreetMap (ODbL) and UrbIS of the Brussels Region (CC0).
+# Run from the repository's root: python3 -I transit/bake/brussels.py
+import json, math, struct, zipfile
+
+RAW = 'eastvan/bake/raw/midi/'
+# The zero point by the mouth of the covered street, and the street's height there over the sea.
+MIDDLE, ZERO = (50.83665, 4.33795), 21
+# x points this many degrees from north to east.
+TURN = 38.06
+X0, X1, BACK, FRONT = -72, 178, -165, 80
+# The streets and the tracks run on past the block by this much.
+MORE = 45
+
+
+def lambert(lat, lon):
+    """WGS 84 to Belgian Lambert 72, in metres."""
+    def geo(a, f):
+        return a, f * (2 - f)
+    a, e2 = geo(6378137.0, 1 / 298.257223563)
+    la, lo = math.radians(lat), math.radians(lon)
+    n = a / math.sqrt(1 - e2 * math.sin(la) ** 2)
+    x, y, z = n * math.cos(la) * math.cos(lo) + 125.8, n * math.cos(la) * math.sin(lo) - 79.9, n * (1 - e2) * math.sin(la) + 100.5
+    a, e2 = geo(6378388.0, 1 / 297)
+    p, la, lo = math.hypot(x, y), math.atan2(z, math.hypot(x, y) * (1 - e2)), math.atan2(y, x)
+    for _ in range(6):
+        la = math.atan2(z + e2 * a / math.sqrt(1 - e2 * math.sin(la) ** 2) * math.sin(la), p)
+    e = math.sqrt(e2)
+    s = e * math.sin(la)
+    r = 11565915.812935 * (math.tan(math.pi / 4 - la / 2) / ((1 - s) / (1 + s)) ** (e / 2)) ** 0.7716421928
+    t = 0.7716421928 * (lo - 0.076042943) - 0.00014204
+    return 150000.01256 + r * math.sin(t), 5400088.4378 - r * math.cos(t)
+
+
+OX, OY = lambert(*MIDDLE)
+C, S = math.sin(math.radians(TURN)), math.cos(math.radians(TURN))
+
+
+def at(x, y):
+    """Lambert 72 to the block's x and z."""
+    return (x - OX) * C + (y - OY) * S, (x - OX) * S - (y - OY) * C
+
+
+def load(name):
+    with open(RAW + name, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def table(b):
+    count, head, row = struct.unpack('<IHH', b[4:12])
+    cols, p, off = [], 32, 1
+    while b[p] != 13:
+        cols.append((b[p:p + 11].split(b'\0')[0].decode(), off, b[p + 16]))
+        off += b[p + 16]
+        p += 32
+    return [{k: b[head + i * row + o:head + i * row + o + n].decode('utf-8', 'replace').strip() for k, o, n in cols} for i in range(count)]
+
+
+def faces(kind):
+    """The faces of a 3D layer: the row, and the outer ring as x, z and height."""
+    out = []
+    for t in ('b147', 'b148'):
+        z = zipfile.ZipFile(f'{RAW}{t}/{t}.zip')
+        name = next(n for n in z.namelist() if n.endswith(kind + '.shp'))
+        b, rows, p, i = z.read(name), table(z.read(name[:-3] + 'dbf')), 100, 0
+        while p < len(b):
+            long, q = struct.unpack('>i', b[p + 4:p + 8])[0] * 2, p + 8
+            if struct.unpack('<i', b[q:q + 4])[0] == 31:
+                parts, n = struct.unpack('<2i', b[q + 36:q + 44])
+                first = struct.unpack(f'<{parts}i', b[q + 44:q + 44 + 4 * parts])
+                o = q + 44 + 8 * parts
+                xy, zs = struct.unpack(f'<{2 * n}d', b[o:o + 16 * n]), struct.unpack(f'<{n}d', b[o + 16 * n + 16:o + 24 * n + 16])
+                out.append((rows[i], [(*at(xy[2 * k], xy[2 * k + 1]), zs[k] - ZERO) for k in range(first[1] if parts > 1 else n)]))
+            p += 8 + long
+            i += 1
+    return out
+
+
+def clip(poly, x0=X0, x1=X1, z0=BACK, z1=FRONT):
+    """The part of an outline that lies in a box. Every number of a point goes along."""
+    for k, v, sign in ((0, x0, 1), (0, x1, -1), (1, z0, 1), (1, z1, -1)):
+        out = []
+        for i, b in enumerate(poly):
+            a = poly[i - 1]
+            if ((a[k] - v) * sign >= 0) != ((b[k] - v) * sign >= 0):
+                t = (v - a[k]) / (b[k] - a[k])
+                out.append(tuple(p + (q - p) * t for p, q in zip(a, b)))
+            if (b[k] - v) * sign >= 0:
+                out.append(b)
+        poly = out
+        if not poly:
+            return []
+    return poly
+
+
+def pieces(line, x0=X0 - MORE, x1=X1 + MORE, z0=BACK - MORE, z1=FRONT + MORE):
+    """The parts of an open line that lie in a box."""
+    out, now = [], []
+    for a, b in zip(line, line[1:]):
+        t0, t1 = 0, 1
+        for k, lo, hi in ((0, x0, x1), (1, z0, z1)):
+            d = b[k] - a[k]
+            if abs(d) < 1e-9:
+                if not lo <= a[k] <= hi:
+                    t0, t1 = 1, 0
+                continue
+            u, v = sorted(((lo - a[k]) / d, (hi - a[k]) / d))
+            t0, t1 = max(t0, u), min(t1, v)
+        if t0 >= t1:
+            if now:
+                out.append(now)
+            now = []
+            continue
+        p, q = (tuple(a[j] + (b[j] - a[j]) * t for j in (0, 1)) for t in (t0, t1))
+        if t0 > 0 or not now:
+            if now:
+                out.append(now)
+            now = [p]
+        now.append(q)
+        if t1 < 1:
+            out.append(now)
+            now = []
+    if now:
+        out.append(now)
+    return [l for l in out if sum(math.dist(a, b) for a, b in zip(l, l[1:])) > 1]
+
+
+def area(p):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))) / 2
+
+
+def thin(poly, off=0.15):
+    """The outline without the points that lie on a straight side."""
+    if len(poly) > 1 and math.dist(poly[0][:2], poly[-1][:2]) < 0.05:
+        poly = poly[:-1]
+    more = True
+    while more and len(poly) > 3:
+        more, out = False, []
+        for i, p in enumerate(poly):
+            a, b = out[-1] if out else poly[-1], poly[(i + 1) % len(poly)]
+            if abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / max(math.dist(a[:2], b[:2]), 0.01) > off and math.dist(a[:2], p[:2]) > 0.2:
+                out.append(p)
+            else:
+                more = True
+        if len(out) < 3:
+            return []
+        poly = out
+    return poly
+
+
+OSM = [e for e in load('osm/all.json')['elements'] if e.get('tags')]
+WAYS = [(e['id'], e['tags'], [at(*lambert(g['lat'], g['lon'])) for g in e['geometry'] if g]) for e in OSM if e['type'] == 'way' and e.get('geometry')]
+WAY = {i: (t, l) for i, t, l in WAYS}
+
+# The streets by their surface. A roadway runs on past the block; a pavement ends with it.
+KINDS = {'S': 'road', 'I': 'road', 'A': 'road', 'C': 'tram', 'IC': 'tram', 'SC': 'tram', 'SW': 'walk', 'P': 'square', 'M': 'island'}
+streets = []
+for f in load('urbis/StreetSurfaces.json')['features']:
+    kind, g = KINDS.get(f['properties']['TYPE']), f['geometry']
+    if not kind or f['properties']['LVL']:
+        continue
+    m = MORE if kind in ('road', 'tram') else 0
+    for rings in [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']:
+        line, *holes = [thin(clip([at(*p[:2]) for p in r], X0 - m, X1 + m, BACK - m, FRONT + m)) for r in rings]
+        if len(line) > 2 and area(line) > 3:
+            streets.append((kind, line, [h for h in holes if len(h) > 2 and area(h) > 3]))
+
+# The viaduct: its deck, and the walls that hold it.
+ALL = faces('BuildingFaces')
+name = lambda r: r['BUSOLID_ID'].split('/')[-1]
+STATION, HALL, TOWER, HOTEL = '588440', '568743', '563409', '602904'
+own = lambda i, kind: [p for r, p in ALL if name(r) == i and r['TYPE'] == kind]
+deck = max(own(STATION, 'ROOFSURFACE'), key=area)
+grounds = sorted(own(STATION, 'GROUNDSURFACE'), key=area)
+east, west = grounds[0], grounds[-1]
+bridge = next(f for f in load('urbis/Bridges.json')['features'] if f['properties']['AREA'] == 2271)
+bridge = [at(*p[:2]) for p in bridge['geometry']['coordinates'][0]]
+# It reaches under both decks, or a slit shows between them.
+bridge = [(x - 2.6 if x < 157 else x + 3.5, z) for x, z in bridge]
+# The viaduct past the bridge runs on until it fades.
+past = WAY[972636143][1]
+
+platforms = sorted(((t['ref'], thin(clip(l, X0 - MORE, X1))) for i, t, l in WAYS if t.get('railway') == 'platform' and t.get('level') == '1' and t.get('ref')), key=lambda p: int(p[0].split(';')[0]))
+
+# The data leaves the north platform out of the deck, as a notch. Its points go, and the corner comes back.
+deck = clip([p[:2] for p in deck], X0 - MORE, X1, -140, 30)
+first = next(i for i, p in enumerate(deck) if p[0] < X0 - MORE + 0.1 and p[1] < 0)
+last = max(i for i, p in enumerate(deck) if p[0] < X0 + 10 and p[1] < 0 and i >= first)
+deck[first:last + 1] = [(X0 - MORE, -126)]
+tracks = [l for i, t, l in WAYS if t.get('railway') == 'rail' and t.get('layer', '1') != '-1']
+tracks = [p for l in tracks for p in pieces(l, z0=-140, z1=40)]
+
+
+def nearest(p, lines):
+    """How far a point lies from the nearest line, and where that is."""
+    best = (1e9, p)
+    for l in lines:
+        for a, b in zip(l, l[1:]):
+            u = (b[0] - a[0], b[1] - a[1])
+            k = min(1, max(0, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / max(u[0] ** 2 + u[1] ** 2, 1e-9)))
+            q = (a[0] + u[0] * k, a[1] + u[1] * k)
+            best = min(best, (math.dist(p, q), q))
+    return best
+
+
+# A platform's edge lies this far from the middle of its track. The map is off by up to half a metre.
+EDGE = 1.6
+
+
+def clear(line):
+    """The platform with each point of its edge moved clear of the tracks."""
+    out = []
+    for a, b in zip(line, line[1:] + line[:1]):
+        n = max(1, math.ceil(math.dist(a, b) / 6))
+        for i in range(n):
+            p = (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+            for _ in range(3):
+                d, q = nearest(p, tracks)
+                if d < EDGE and d > 1e-6:
+                    p = (q[0] + (p[0] - q[0]) * EDGE / d, q[1] + (p[1] - q[1]) * EDGE / d)
+            out.append(p)
+    return thin(out, 0.08)
+
+
+platforms = [(r, clear(l)) for r, l in platforms]
+trams = [p for i, t, l in WAYS if t.get('railway') == 'tram' and not t.get('tunnel') for p in pieces(l)]
+switches = [at(*lambert(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and e['tags'].get('railway') == 'switch']
+switches = [p for p in switches if X0 < p[0] < X1 and -140 < p[1] < 40]
+
+
+def join(ids, z0, z1):
+    """Ways that touch, as one line from z0 to z1."""
+    out = list(WAY[ids[0]][1])
+    for i in ids[1:]:
+        q = WAY[i][1]
+        best = min((math.dist(e, f), w, r) for w, e in ((0, out[0]), (1, out[-1])) for r, f in ((0, q[0]), (1, q[-1])))
+        q = q[::-1] if (best[1] == 1) == (best[2] == 1) else q
+        out = out + q[1:] if best[1] else q[:-1] + out
+    out = max(pieces(out, -80, 60, z0, z1), key=len)
+    return out if out[0][1] < out[-1][1] else out[::-1]
+
+
+# The metro station: its north end is where the tunnels part.
+NORTH = -66
+metro = {
+    'upperMetro': join([496148051, 496074499, 497895819], NORTH, FRONT), 'upperTram': join([39972405], NORTH, FRONT),
+    'lowerMetro': join([496074497], NORTH, FRONT), 'lowerTram': join([496074510], NORTH, FRONT),
+}
+stands = [(t['level'], thin(l, 0.3)) for i, t, l in WAYS if t.get('railway') == 'platform' and t.get('level') in ('-3', '-4') and i != 511510949 and l[0][1] < 200]
+
+
+def plane(p):
+    """The height as a + b x + c z: least squares on the points of a face."""
+    n, mx, mz, my = len(p), *(sum(q[k] for q in p) / len(p) for k in (0, 1, 2))
+    xx, zz, xz = (sum((q[a] - m) * (q[b] - o) for q in p) for a, b, m, o in ((0, 0, mx, mx), (1, 1, mz, mz), (0, 1, mx, mz)))
+    xy, zy = (sum((q[a] - m) * (q[2] - my) for q in p) for a, m in ((0, mx), (1, mz)))
+    d = xx * zz - xz * xz
+    b, c = ((xy * zz - zy * xz) / d, (zy * xx - xy * xz) / d) if abs(d) > 1e-6 and max(q[2] for q in p) - min(q[2] for q in p) > 0.4 else (0, 0)
+    return my - b * mx - c * mz, b, c
+
+
+buildings = []
+for r, p in ALL:
+    i = name(r)
+    if r['TYPE'] != 'ROOFSURFACE' or i == STATION or max(q[2] for q in p) < 2.5:
+        continue
+    q = thin(clip(p))
+    # The houses past the front edge are off the block.
+    if len(q) < 3 or area(q) < 8 or min(a[1] for a in q) > 70:
+        continue
+    part = 'tower' if i == TOWER else 'hotel' if i == HOTEL else 'station' if i == HALL else 'house'
+    buildings.append((part, plane(p), q))
+buildings.sort(key=lambda b: (b[0], -area(b[2])))
+trees = [at(*lambert(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and e['tags'].get('natural') == 'tree']
+trees = sorted(p for p in trees if X0 + 1 < p[0] < X1 - 1 and BACK + 1 < p[1] < FRONT - 1)
+
+num = lambda v, d=1: '%g' % (round(v, d) + 0)
+pt = lambda p: '[%s, %s]' % (num(p[0]), num(p[1]))
+ln = lambda l: '[' + ', '.join(pt(p) for p in l) + ']'
+lines = lambda ls: [f'  {ln(l)},' for l in ls]
+out = ['// The place on the map, in metres: x along avenue Fonsny to the north-east, z across it to the south-east. No three.js here.',
+       '// Written by bake/brussels.py. Do not edit it by hand.',
+       '// OpenStreetMap contributors (ODbL), and UrbIS of the Brussels Region (CC0).',
+       "import type { Point } from '../lines.ts';",
+       '/** The block on the map. */',
+       f'export const BLOCK = {{ x0: {X0}, x1: {X1}, back: {BACK}, front: {FRONT} }};',
+       '/** x points this many degrees from north to east. */',
+       f'export const TURN = {TURN};',
+       '/** The streets by their surface: the roads and the tram ways run on past the block. */',
+       "export type Surface = 'road' | 'tram' | 'walk' | 'square' | 'island';",
+       'export const STREETS: { kind: Surface; line: Point[]; holes?: Point[][] }[] = [',
+       *("  { kind: '%s', line: %s%s }," % (k, ln(l), ', holes: [%s]' % ', '.join(ln(h) for h in hs) if hs else '') for k, l, hs in streets), '];',
+       '/** The viaduct: the deck of the station, the bridge over the second street, and the deck past it. pastFoot is what holds the last one on the block. east is the solid part under the tracks, and west the station. */',
+       'export const VIADUCT = {',
+       *(f'  {k}: {ln(l)} as Point[],' for k, l in (('deck', thin(deck)), ('bridge', thin(bridge)), ('past', thin(clip(past, X0, X1 + MORE, -140, 60))), ('pastFoot', thin(clip(past))), ('east', thin(clip(east))), ('west', thin(clip(west, X0, X1, -140, 30))))), '};',
+       '/** The train platforms, by the numbers of their two tracks. */',
+       'export const PLATFORMS: { tracks: string; line: Point[] }[] = [', *("  { tracks: '%s', line: %s }," % (r.replace(';', ', '), ln(l)) for r, l in platforms), '];',
+       '/** The middle of each piece of train track, and the switches. */',
+       'export const TRACKS: Point[][] = [', *lines(tracks), '];',
+       f'export const SWITCHES: Point[] = {ln(switches)};',
+       '/** The middle of each piece of tram track in the street. */',
+       'export const TRAMS: Point[][] = [', *lines(trams), '];',
+       '/** The four tracks under the covered street, from north to south, and the platforms of the two levels. */',
+       "export const METRO: Record<'upperMetro' | 'upperTram' | 'lowerMetro' | 'lowerTram', Point[]> = {", *(f'  {k}: {ln(l)},' for k, l in metro.items()), '};',
+       "export const STANDS: { level: 'upper' | 'lower'; line: Point[] }[] = [", *("  { level: '%s', line: %s }," % ('upper' if v == '-3' else 'lower', ln(l)) for v, l in stands), '];',
+       '/** The roofs of the buildings: the height as a + b x + c z, and the outline. */',
+       "export const BUILDINGS: { part: 'tower' | 'hotel' | 'station' | 'house'; top: readonly [a: number, b: number, c: number]; line: Point[] }[] = [",
+       *("  { part: '%s', top: [%s, %s, %s], line: %s }," % (k, num(t[0], 2), num(t[1], 4), num(t[2], 4), ln(q)) for k, t, q in buildings), '];',
+       '/** The street trees. */',
+       f'export const TREES: Point[] = {ln(trees)};', '']
+with open('transit/src/brussels/map.ts', 'w', encoding='utf-8') as f:
+    f.write('\n'.join(out))
+print(len(streets), 'surfaces,', len(tracks), 'tracks,', len(switches), 'switches,', len(trams), 'tram tracks,', len(buildings), 'roofs,', len(stands), 'stands,', len(trees), 'trees')

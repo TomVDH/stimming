@@ -129,6 +129,8 @@ __pycache__/
 /shared/clouddeck-tsl.js
 /shared/clouddeck-fx.js
 /shared/clouds-fx.js
+/shared/stormbase-tsl.js
+/shared/stormbase.js
 /shared/glow-fx.js
 /shared/bokeh-fx.js
 /shared/screenlight-fx.js
@@ -187,6 +189,12 @@ shared/lens-fx.js
 /shared/raygi-gl.js
 /shared/caustics.js
 /shared/caustics-fx.js
+/shared/litter-fx.js
+/shared/litter-tsl.js
+/shared/litter.js
+/shared/pollen-fx.js
+/shared/pollen-tsl.js
+/shared/pollen.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

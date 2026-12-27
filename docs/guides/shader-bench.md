@@ -1,6 +1,6 @@
 # Guide: use the shader collection
 
-Status: draft, 2026-12-24. Tom reviews. Bean `stimming-sluc`.
+Status: draft, 2026-12-26. Tom reviews. Bean `stimming-sluc`.
 Start with [README.md](README.md), Every job, every time. The rules are in `docs/standards/shared-fx.md`; this page shows the steps and the code.
 
 Tom, 2026-12-24: "an immensely clean and reusable collection of shaders for the creation of these type of dioramas".
@@ -28,10 +28,23 @@ flowchart LR
 
 ## 1. Find the module
 
-1. Open `shaderbench/`. Pick the card.
-2. **Tune** shows the knobs. **Toys** shows who uses it and with which values.
-3. **Wiring** shows what it takes, what it gives, its files, and the code to copy.
-4. No card for the effect: ask the Shader bench chat (epic `stimming-sluc`). Never write a copy in the toy.
+1. Open `shaderbench/`. It opens on the home: the five systems with their drivers and modules, then every card by family. Pick the card there or in the picker (`/` opens it; type a name, a role or a backend, then Enter or the arrow keys); `?m=<card>` opens one. On a card, All modules on the facts line goes back. The bar has two switches: WebGPU or WebGL2 for the page, and Dev (the Copies tab and the developer facts). Each loads the page again, so the knobs go back to their start values. On the facts line, the family and the systems open their place on the home, and the toy counts open the Toys tab. More holds this guide, the weather guide, the references, the standard and the other benches. While a card loads, its name stands over the picture; if it does not load, Try again loads it again.
+2. No card for the effect: ask the Shader bench chat (epic `stimming-sluc`). Never write a copy in the toy.
+
+### Read a card
+
+| Part | What it shows |
+|---|---|
+| Facts line | The role, the family, the backends, and how many toys use it |
+| Picture | The module on Albedo, the standard scene, or on the card's own scene |
+| **Tune** | The knobs, in groups. A lit name is a knob off its default; a click on the name resets it. A tick marks a toy's value. |
+| Compare | Two sides: Default, Knobs, Effect off, or a toy. Drag the line. |
+| **Toys** | Each toy that loads the module, and the values it passes. A click on a row loads that toy's values. |
+| **Wiring** | A diagram of what the module takes and gives, then its partners, its files and the code to copy |
+
+A card in the Systems family shows a whole system on one scene. Sky and weather (`?m=skyweather`) has the system's root rows and a switch for each module that joins it. Its Wiring tab draws the system: the drivers above, the modules below. Picture chain (`?m=picture`) has a switch for the grade, Film and the lens. Wet pane (`?m=wetpane`) joins one pane at a time, the drawn one or the simulated one.
+
+The same facts as text, for every card: `docs/reference/modules.md`.
 
 ## 2. Use one module alone
 
@@ -47,6 +60,19 @@ const DECK = fxValues(CLOUDDECK_FX, 'mytoy');
 const deck = makeCloudDeckTSL(THREE, TSL, renderer, { skyAt });
 deck.set(DECK);
 ```
+
+For the Clouds card's Storm base model, pass the part when you build the deck. The centre is an x,z position in km. `deck.move()` turns the wall and carries the folds with the wind.
+
+```js
+import { STORMBASE_FX } from '../shared/clouds-fx.js';
+import { makeStormBase } from '../shared/stormbase-tsl.js';
+
+const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });
+const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });
+deck.set({ ...DECK, ...fxValues(STORMBASE_FX, 'mytoy') });
+```
+
+With your own WebGL2 march, define `vec2 sbNoise(vec3 p)` before `STORM_BASE` from `shared/stormbase.js`. It reads smooth noise and Worley cells from one tiled volume. Bind `stormBaseUniform(values)` to `uStormBase`. Subtract `sbFold(windShiftedXZ, offsetFromUpdraft, seconds)` from the distance for both the eye and the light. `sbWall(offset / radius, turn)` gives the share of `wallDrop(values, base, strength)` at a point. `wallProfile(x / radius, z / radius, turn)` gives the same share on the CPU. Tornado alley uses it where walls overlap.
 
 ## 3. Use modules together: a system
 
@@ -103,6 +129,93 @@ ex.move(dt);
 - Smoke works out its shade again only when the light moved by a visible step.
 - Each module has its own scale of brightness. A toy's own light replaces the staged one: `makeSmokeFire({ from: env, light: now => ({ dir, sun, sky }) })`.
 
+### Picture chain
+
+The passes between the scene and the screen. The toy builds them, in this order:
+
+| Step | Pass | Card |
+|---|---|---|
+| 1 | Depth of field | Bokeh |
+| 2 | Bloom, before the tone curve | Glow |
+| 3 | Grade, in scene light | Bloom, grade and depth of field, or Colour grade |
+| 4 | One tone curve, to display colour | Colour grade |
+| 5 | Shutter, finish, lens and medium | Film, Lens |
+
+`PICTURE.order` holds the same order. The system gives three things the passes must agree on:
+
+```js
+import { makePicture } from '../shared/system-picture.js';
+import { lensLights } from '../shared/lenslights.js';
+
+const flares = lensLights(() => film, 'mytoy');
+// camera: the key light flares where this camera sees it.
+// exposure: the toy's own recipe, in stops.
+const pic = makePicture({ from: env, camera, exposure: now => -0.6 * now.day });
+
+pic.join({ film, lens: flares, colour: grade, post3: toyGrade });
+
+// Each frame, after env.to(seconds).
+pic.to(seconds);
+// After the toy's own flares.put() calls.
+flares.done();
+```
+
+- **Key light to the lens.** The sun, or the moon at night, is the lens light `key`. Fog and cloud dim it. Its style and size stand in `FX_PRESETS[toy].flares.key`. `lensGain` scales it.
+- **Exposure to the grade.** With a recipe, the grade's exposure follows it. With none, the grade keeps its own.
+- **Film owns the grain.** While Film draws, the grain of `filmGrade()` is 0. It comes back when Film stops. `pic.now.filming` says the same to the toy's own grade.
+- Every part is optional. A toy with Film alone joins Film alone.
+
+### Wet pane
+
+The water on a window. The toy draws the pane and the blurred scene behind it. The system says how wet the pane is and how fast the air moves over it.
+
+```js
+import { makeWetPane } from '../shared/system-wetpane.js';
+import { wetGlassMotion } from '../shared/wetglass.js';
+
+const motion = wetGlassMotion();
+// speed: the air's speed over the pane in m/s. Absent, it is the wind's.
+// rain: the rain that reaches this pane. Absent, it is the weather's.
+const pane = makeWetPane({ from: env, speed: () => train.speed, rain: now => now.paneRain * (1 - tunnel) });
+
+pane.join({ glass: motion });      // the analytic pane: wgPane()
+pane.join({ wetglass: sim });      // the simulated pane: createWetGlassSim()
+
+// Each frame, after env.to(seconds).
+pane.to(seconds);
+const { paneWet, paneMist } = pane.now;   // wet and fog for wgPane(), with motion.flow and motion.m
+```
+
+- **`paneWet`.** The pane rain, eased: the pane wets in 1.2 s and dries in 4 s (`wetIn`, `dryOut`).
+- **`paneSpeed`.** In m/s. It slants the runs of the analytic pane and blows the drops of the simulated one.
+- **The simulated pane.** It takes drops a second: 30 of rain and 260 of spray at a pane rain of 1 (`rates`). Its wind is the speed over 15 m/s, to 1.6 at most. `side` says where the air comes from. `reduce` passes reduced motion on.
+- Every part is optional. A toy with one pane joins one pane.
+
+### Sea
+
+The state of the water, open sea or lake. The toy steps and draws the water. The system says how rough it is and what time it shows.
+
+```js
+import { makeSea } from '../shared/system-seastate.js';
+
+// state: the toy's own sea state, 0 to 1. Absent, it is the storm.
+// pace: the water's clock against the scene's.
+const water = makeSea({ from: env, state: now => 0.6 * now.storm, pace: 0.6 });
+
+water.join({ sea });      // the open sea: createWaterscape()
+water.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });   // the lake: wtWaves() and wtRings()
+
+// Each frame, after env.to(seconds).
+water.to(seconds);
+sea.step(dt * 0.6, camera);
+```
+
+- **`seaState`.** 0 is calm, 1 is a full storm. A sheltered bay or a wind knob is the toy's `state` recipe.
+- **The open sea.** It gets a new state only when it moves by 0.01 (`grain`): each `set()` builds the spectra again.
+- **The lake.** Its slopes, its grouping and its rain rings are the weather's own. Fog calms them.
+- **`seaTime`.** The lake's clock. The open sea keeps its own clock: step it at the same pace.
+- **One system for a sea.** A sea in this system does not also join Sky and weather: both would set its weather.
+
 ## 4. Show the knobs in the toy's Dev sheet
 
 Every shared module in a toy shows its rows under `?dev` (AGENTS.md, Direction).
@@ -150,9 +263,10 @@ export const HAZE_FX = {
 
 3. Write the module: `({ THREE, TSL, renderer }, options)` in, `{ set, take(now, dt), step?, draw?, dispose }` out. With `take()`, it joins a system with no adapter.
 4. A signal that does not exist yet: add it to `shared/signals.ts`, with a driver that gives it.
-5. Add the card to `BENCH` in `shaderbench/cards.js`. Its knobs come from the front.
+5. Add the card to `BENCH` in `shaderbench/cards.js`. Its knobs come from the front. Add its module file to `FX` in `tools/stackaudit.mjs`.
 6. Register a `.ts` file in four places: `tools/build.mjs`, `shared/tsconfig.json`, root `tsconfig.json`, `.gitignore`.
 7. `node --test tests/fx-standard.test.mjs` holds the rules.
+8. Write the references again: `node tools/stackaudit.mjs --write`, then `node tools/benchuse.mjs` and `node tools/benchdocs.mjs`.
 
 ## 6. Add a system
 
@@ -169,16 +283,24 @@ export const SKYWEATHER = {
 } as const satisfies FxSystem;
 ```
 
-Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it on their Wiring tab.
+Add it to `SYSTEMS` in `shaderbench/wiring.js`. Its modules' cards then show it on their Wiring tab. A card whose file is `system-<id>.js` shows the whole system there: the drivers above, the modules below.
+Such a card joins a module when its switch goes on, and loads the module's files then (`throughSkyWeather()` in `shaderbench/scenes/throughgl.ts`).
 
 ## Checks
 
 | Check | Command |
 |---|---|
-| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/shaderbench-wiring.test.mjs` |
+| Fronts, wiring, systems | `node --test tests/fx-standard.test.mjs tests/system-skyweather.test.mjs tests/system-smokefire.test.mjs tests/system-picture.test.mjs tests/system-wetpane.test.mjs tests/system-seastate.test.mjs tests/shaderbench-wiring.test.mjs` |
 | Types | `npm run check` |
+| The module reference | `node tools/benchdocs.mjs --check` |
 | The picture | The card in the in-app pane. Tom judges the look. |
 
-## Which toys use which card
+## Reference
+
+| File | What | Written by |
+|---|---|---|
+| `docs/reference/modules.md` | Every card: files, backends, role, signals, systems, knobs with range, default and tip | `node tools/benchdocs.mjs` |
+| `docs/reference/shader-use.md` | Which toys use which card, and own copies still in toys | `node tools/benchuse.mjs` |
+| `docs/reference/bench-cards.md` | Notes on single cards: scene, picks, figures | by hand |
 
 `docs/reference/shader-use.md` lists each card's toys, the toys that still hold their own copy, and how the cards combine in systems. Write it again with `node tools/stackaudit.mjs --write`, then `node tools/benchuse.mjs`.

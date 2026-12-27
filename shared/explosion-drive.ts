@@ -2,7 +2,7 @@
 // explosion.ts (WebGL2) and explosion-tsl.ts (WebGPU) both run on it, so a kind plays the same on each.
 // It writes plain { value } boxes. Each backend reads them in its own way.
 import type * as Three from 'three';
-import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_SMOKE, type ExplosionKind, type ExplosionValues } from './explosion-fx.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_SMOKE, paceOf, type ExplosionKind, type ExplosionValues, type ExplosionVersion } from './explosion-fx.js';
 
 type V3 = readonly [number, number, number];
 
@@ -62,8 +62,8 @@ export type BlastFrame = {
   dustRadius: number; dust: number; push: number;
   /** A hollow column of water: radius, wall, speed, smoke. */
   tube: readonly [number, number, number, number];
-  /** How high that column stands, in units. */
-  tubeTop: number;
+  /** How high that column stands, in units; then how much its crown curls out, 0 to 1. */
+  tubeTop: number; crown: number;
   /** The gas that breaks out through the column, as jet 0; then how far along x it stands from the middle, in units. */
   jet: Vent | null; jetX: number;
   /** The shock's cloud: radius, depth, density. */
@@ -79,9 +79,9 @@ const ease = (a: number, b: number, t: number) => { const x = Math.min(1, Math.m
 export type Blast = Exclude<ExplosionKind, 'eruption' | 'giant'>;
 
 /** A blast t seconds on its own clock after it goes off, for power p from 0 to 1. unit is a length unit in world units. */
-export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFrame {
+export function blastAt(kind: Blast, t: number, p: number, unit = 70, version: ExplosionVersion = 2): BlastFrame {
   const s = Math.cbrt(0.2 + 0.8 * p);
-  const none = { tube: [1, 1, 0, 0], jet: null, jetX: 0, dome: [0, 1, 0], pull: 1, tubeTop: 5, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0, other: [0.9, 0.88, 0.84], wall: [1, 1, 0, 0], wallPush: [0, 0], flare: 0, sink: 0, burst: 0 } as const;
+  const none = { tube: [1, 1, 0, 0], jet: null, jetX: 0, dome: [0, 1, 0], pull: 1, tubeTop: 5, crown: 0, shift: [0, 0], shape: [1, 0, 0], start: 0, pale: 0, other: [0.9, 0.88, 0.84], wall: [1, 1, 0, 0], wallPush: [0, 0], flare: 0, sink: 0, burst: 0 } as const;
   const rise = s * (6 + 34 * (1 - Math.exp(-t / 26)));
   if (kind === 'desert') return {
     ...none, radius: 8 * s, height: 6.4 * s, on: t < 0.35 ? 1 : 0, out: 45 * s, hot: 8, smoke: 4.5,
@@ -225,19 +225,21 @@ export function blastAt(kind: Blast, t: number, p: number, unit = 70): BlastFram
   };
   // Underwater: no ball in the air. A tube of water breaks out, the shock's cloud hides it, then the water falls.
   const go = 1 - ease(8.5, 12.5, t), out = 1 - ease(7, 11, t);
-  return {
+  const frame = {
     ...none,
     radius: 5 * s, height: 1, on: 0, out: 0, hot: 0, smoke: 0,
     // The falling water drives the surge out over the sea.
     dustRadius: 9 * s, dust: 0.9 * (go + ease(11, 14, t) * (1 - ease(18, 26, t))), push: 200 * s * ease(11, 14, t) * (1 - ease(20, 34, t)),
     // Test Baker: a thin column under a cloud three times as wide.
-    tube: [2.4 * s, 1.6 * s, 260 * Math.sqrt(s) * go, 7 * out], tubeTop: s * (5 + 29 * ease(0, 10, t)),
+    tube: [2.4 * s, 1.6 * s, 260 * Math.sqrt(s) * go, 7 * out], tubeTop: s * (5 + 29 * ease(0, 10, t)), crown: 1,
     jet: go > 0 ? { radius: 2.4 * s * unit, length: s * (6 + 14 * ease(0, 7, t)) * unit, speed: 280 * Math.sqrt(s) * go, heat: 2.2 * out, smoke: 1.2 * out } : null,
     dome: [s * (4 + 26 * (1 - Math.exp(-t / 1.5))), s * (3 + 5 * ease(0.2, 2.5, t)), 1.1 * ease(0.15, 0.6, t) * (1 - ease(2.6, 5.2, t))],
     // The water hangs, then falls back all at once.
     pull: 0.1 + 0.9 * ease(11, 17, t),
     flash: 0.5 * Math.exp(-t / 0.35), heat: 0.25 * Math.exp(-t / 3), rise: 3,
-  };
+  } satisfies BlastFrame;
+  // Version 1: a column twice as wide, with no crown and no push from the falling water.
+  return version === 1 ? { ...frame, dust: 0.9 * go, push: 0, tube: [5 * s, 2.4 * s, frame.tube[2], frame.tube[3]], crown: 0, jet: frame.jet && { ...frame.jet, radius: 4.6 * s * unit } } : frame;
 }
 
 /**
@@ -267,7 +269,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
   /** What the gas passes read. */
   const G = {
     uJetP: { value: [vec4(), vec4()] }, uJetA: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] }, uJetK: { value: [vec4(), vec4()] },
-    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uFlare: { value: 0 }, uSink: { value: 0 }, uPaint: { value: 0 }, uBoil: { value: 0 }, uShape: { value: vec3([1, 0, 0]) }, uWall: { value: vec4() }, uWallPush: { value: new THREE.Vector2() }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
+    uBall: { value: new THREE.Vector4(0, floor, 0, 1) }, uBallK: { value: vec4() }, uGround: { value: new THREE.Vector4(1, unit * 2.5, 0, 0) }, uFloor: { value: floor }, uUnit: { value: unit }, uTube: { value: new THREE.Vector4(1, 1, 0, 0) }, uTubeTop: { value: 5 }, uCrown: { value: 0 }, uFlare: { value: 0 }, uSink: { value: 0 }, uPaint: { value: 0 }, uBoil: { value: 0 }, uShape: { value: vec3([1, 0, 0]) }, uWall: { value: vec4() }, uWallPush: { value: new THREE.Vector2() }, uLift: { value: null as Three.Texture | null }, uMoist: { value: 0 }, uDome: { value: vec3() },
     uStep: { value: 0 }, uWind: { value: new THREE.Vector2() }, uSwell: { value: 0 }, uDiss: { value: 0 }, uCool: { value: 0 },
     uCeil: { value: vec4() }, uDrain: { value: vec3([drain.lo, drain.hi, drain.rate]) },
   };
@@ -283,7 +285,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
   };
 
   const own = vec3(), other = vec3();
-  let shot: { kind: ExplosionKind; at: V3; power: number; age: number } | null = null;
+  let shot: { kind: ExplosionKind; at: V3; power: number; age: number; version: ExplosionVersion } | null = null;
   const v: ExplosionValues = { ...EXPLOSION_FX.defaults };
   /** New knob values; the next step and the next frame read them. */
   function set(next: Readonly<Partial<Record<string, number>>> = {}) {
@@ -339,9 +341,9 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
   /** The fire's light now, for the host's own ground and sky. */
   const light = { at: [0, 0, 0] as V3, heat: 0, flash: 0 };
 
-  /** Sets a whole eruption or blast off. at is on the ground; power runs from 0 to 1. */
-  function fire(kind: ExplosionKind, { at = [0, floor, 0], power = 0.6 }: { at?: V3; power?: number } = {}) {
-    shot = { kind, at, power: Math.min(1, Math.max(0, power)), age: 0 };
+  /** Sets a whole eruption or blast off. at is on the ground; power runs from 0 to 1. version 1 is the kind before its match with the test papers. */
+  function fire(kind: ExplosionKind, { at = [0, floor, 0], power = 0.6, version = 2 }: { at?: V3; power?: number; version?: ExplosionVersion } = {}) {
+    shot = { kind, at, power: Math.min(1, Math.max(0, power)), age: 0, version };
     held = 0;
     dye();
   }
@@ -371,7 +373,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
       shock.uExFrontY.value = at[1] - 0.6 * f.radius;
       shock.uExFrontK.value.set(f.shell, f.dust).multiplyScalar(v.shock);
     } else {
-      const b = blastAt(kind, t, p, unit), look = EXPLOSION_KINDS[kind];
+      const b = blastAt(kind, t, p, unit, shot.version), look = EXPLOSION_KINDS[kind];
       G.uBall.value.set(at[0] + b.shift[0] * unit, at[1] + b.height * unit, at[2] + b.shift[1] * unit, b.radius * unit);
       G.uShape.value.set(...b.shape);
       G.uWall.value.set(...b.wall); G.uWallPush.value.set(...b.wallPush);
@@ -379,7 +381,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
       G.uBallK.value.set(b.out, b.hot, b.smoke, b.on);
       G.uGround.value.set(b.dustRadius * unit, unit * 2.5, b.dust, b.push);
       G.uTube.value.set(b.tube[0] * unit, b.tube[1] * unit, b.tube[2], b.tube[3]);
-      G.uTubeTop.value = b.tubeTop; G.uFlare.value = b.flare; G.uSink.value = b.sink;
+      G.uTubeTop.value = b.tubeTop; G.uCrown.value = b.crown; G.uFlare.value = b.flare; G.uSink.value = b.sink;
       G.uDome.value.set(...b.dome);
       on.gas({ weight: v.weight * b.pull });
       jet(0, [at[0] + b.jetX * unit, at[1], at[2]], [0, 1, 0], b.jet ?? STILL);
@@ -392,7 +394,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
       // The ball starts white-hot, then its fire shows.
       uniforms.uExK.value.y = v.flame * (1 + look.glare * b.flash);
       // The front runs in real time, whatever the pace of the cloud.
-      const f = shockAt(Math.max(0, t - b.start) / look.pace, p, 340 / look.scale);
+      const f = shockAt(Math.max(0, t - b.start) / paceOf(kind, shot.version), p, 340 / look.scale);
       shock.uExFront.value.set(at[0], at[1] + b.burst * unit, at[2], f.radius);
       shock.uExFrontY.value = at[1];
       if ('fan' in look) fan.uExFan.value.set(t < b.start ? 0 : t - b.start + 0.02, look.fan[0], look.fan[1] * Math.sqrt(0.6 + 0.57 * p), look.fan[2]);
@@ -406,7 +408,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
     const look = shot && EXPLOSION_KINDS[shot.kind], stop = look && 'stop' in look ? look.stop : null;
     // Time stands still for a while at the shot's peak.
     if (shot && stop && shot.age >= stop[0] && held < stop[1]) { held += real; return; }
-    const dt = look ? real * look.pace : real;
+    const dt = shot ? real * paceOf(shot.kind, shot.version) : real;
     play(dt);
     G.uStep.value = dt;
     on.move(dt, v.moist > 0);
@@ -425,7 +427,7 @@ export function createDrive(THREE: Pick<typeof Three, 'Vector2' | 'Vector3' | 'V
     G.uBallK.value.set(0, 0, 0, 0); G.uGround.value.set(1, unit * 2.5, 0, 0);
     glow([0, floor, 0], 0, 0);
     shock.uExFrontK.value.set(0, 0);
-    G.uWall.value.set(1, 1, 0, 0); G.uWallPush.value.set(0, 0); G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0); G.uFlare.value = 0; G.uSink.value = 0; fan.uExFan.value.set(0, 0, 0, 0); held = 0;
+    G.uWall.value.set(1, 1, 0, 0); G.uWallPush.value.set(0, 0); G.uTube.value.set(1, 1, 0, 0); G.uDome.value.set(0, 1, 0); G.uCrown.value = 0; G.uFlare.value = 0; G.uSink.value = 0; fan.uExFan.value.set(0, 0, 0, 0); held = 0;
     on.wipe();
   }
 

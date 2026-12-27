@@ -3,14 +3,18 @@
 // It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
 import { makeVehicles, plainRoom, VEHICLES } from '../shared/vehicles/index.js';
+import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { BUS } from '../shared/vehicles/sizes.js';
 import { hangSway, makeSway, stepSway } from '../shared/vehicles/springs.js';
 
-const GREY = 0x2a2d31, PAINT = new Color(0x7c2a26), DEG = Math.PI / 180;
+const GREY = 0x2a2d31, PAINT = new Color(0x7c2a26), LOAD = new Color(0x2f5f8a), DEG = Math.PI / 180;
 // A pull-away and a stop: the seconds of each part, then its push in m/s2.
 const DRIVE = [[2.5, 3], [1.5, 0], [1.5, -5], [2, 0]], LOOP = DRIVE.reduce((sum, [t]) => sum + t, 0);
 /** The push at a time in the drive. */
 const push = t => { for (const [long, a] of DRIVE) { if (t < long) return a; t -= long; } return 0; };
+
+// The card always shows the rare car's near model.
+await loadCompact().catch(() => {});
 
 /**
  * Builds the Vehicles card on the frame's canvas.
@@ -40,12 +44,12 @@ export function make(canvas, ctx) {
   const built = new Map();
   const m = new Matrix4(), sway = makeSway(), front = makeSway(), rear = makeSway(), hung = makeSway(), still = makeSway();
   // The bendy bus's rear body hangs on the front one at the joint.
-  const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung };
+  const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung, coach: front, coachFront: front, coachRear: hung, rapidFront: front, rapidRear: hung };
   const LIVERY = ['flemish', 'brussels'];
   let vals = { kind: 'sedan', livery: 0, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
   function build(name, kind) {
-    const first = scene.children.length, { family, long, bodies } = VEHICLES[kind];
+    const first = scene.children.length, { family, long, bodies, poles, loads = [] } = VEHICLES[kind];
     let draw;
     if (family === 'car') {
       const car = V.cars(kind, 1);
@@ -53,11 +57,16 @@ export function make(canvas, ctx) {
     } else {
       // Bodies with one model share its meshes.
       const count = new Map(), models = new Map();
-      for (const b of bodies) count.set(b.body, (count.get(b.body) ?? 0) + 1);
+      for (const b of [...bodies, ...loads]) count.set(b.body, (count.get(b.body) ?? 0) + 1);
       for (const [id, n] of count) models.set(id, V.body(id, n, { livery: LIVERY[vals.livery] }));
+      // A trolleybus has two poles, up at their wire.
+      const booms = poles === undefined ? null : V.body('trolleyPoles', 1);
       draw = () => {
+        booms?.set(m.identity().setPosition(long / 2 - (poles ?? 0), 0, 0));
+        booms?.done();
         // The doors open on the side that faces the camera at yaw 0.
         for (const { body, at, back } of bodies) models.get(body).set(m.makeRotationY(back ? Math.PI : 0).setPosition(long / 2 - at, 0, 0), { near: back ? 0 : vals.doors, far: back ? vals.doors : 0, leads: !back, sway: SWAY[body] ?? still });
+        for (const { body, at, up } of loads) models.get(body).set(m.identity().setPosition(long / 2 - at, up, 0), { paint: LOAD });
         for (const b of models.values()) b.done();
       };
     }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { billowWeight } from '../shared/billows-fx.js';
 import { blastAt, giantVent, GIANT_TIME, shockAt, ventJet, ventTime } from '../shared/explosion.js';
-import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues, paceOf } from '../shared/explosion-fx.js';
 
 test('each kind sets known knobs, inside their range', () => {
   const rows = new Map(EXPLOSION_FX.rows.map(r => [r[0], r]));
@@ -26,6 +26,20 @@ test('the card has moments and a preset for each kind', () => {
     assert.ok(jump.length >= 4, kind);
     for (const k of ['light', 'zoom', 'pitch']) assert.equal(typeof loads[kind][k], 'number', `${kind}.${k}`);
   }
+});
+
+test('the card switches between the versions of the kinds that have two', () => {
+  const card = BENCH.explosion, rows = new Map(EXPLOSION_FX.rows.map(r => [r[0], r]));
+  for (const kind of Object.keys(EXPLOSION_KINDS)) {
+    const v = { kind, goes: 0, rate: 1, light: 0, pitch: 1, zoom: 1, show: 0, version: 2 }, row = card.chips(v).find(r => r[0] === 'Version');
+    assert.equal(!!row, kind in EXPLOSION_V1, kind);
+    if (!row) continue;
+    for (const [k, x] of Object.entries(EXPLOSION_V1[kind].values)) assert.ok(x >= rows.get(k)[2] && x <= rows.get(k)[3] && x !== kindValues(kind)[k], `${kind}.${k}`);
+    row[2].forEach(([, , patch], i) => assert.deepEqual(patch, { version: i + 1, ...kindValues(kind, i + 1) }, kind));
+    assert.deepEqual(card.model({ ...v, version: 1 }), kindValues(kind, 1), kind);
+  }
+  assert.equal(paceOf('ocean', 1), 0.5);
+  assert.ok(blastAt('underwater', 5, 0.7, 70, 1).tube[0] > 2 * blastAt('underwater', 5, 0.7).tube[0]);
 });
 
 const BLASTS = Object.keys(EXPLOSION_KINDS).filter(k => k !== 'eruption' && k !== 'giant');

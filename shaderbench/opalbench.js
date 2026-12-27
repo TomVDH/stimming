@@ -4,6 +4,7 @@
 import { TRI_VS, program, uniforms, tri } from '../shared/gl.js';
 import { OPAL_GLSL, OPAL_DEFAULT, opalDomains, opalGL } from '../shared/opal.js';
 import { OUTPUT } from '../shared/output.js';
+import { dragOn } from './drag.js';
 
 const FS = `#version 300 es
 precision highp float;
@@ -127,15 +128,7 @@ export function make(canvas, ctx) {
     ctx.view({ tiltX: vals.tiltX, tiltY: vals.tiltY });
     if (shown) draw();
   }
-  let drawing = false;
-  canvas.addEventListener('pointerdown', e => {
-    drawing = true; canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (!drawing) return;
-    tilt(vals.tiltX + e.movementY * 0.0017, vals.tiltY + e.movementX * 0.0017);
-  });
-  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { drawing = false; });
+  dragOn(canvas, (dx, dy) => tilt(vals.tiltX + dy * 0.0017, vals.tiltY + dx * 0.0017));
   canvas.addEventListener('dblclick', () => tilt(0.1, -0.15));
 
   return {

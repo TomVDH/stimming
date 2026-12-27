@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 
-// The contact patch paints a canvas; here it paints nothing.
-globalThis.document ??= { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), setTransform() {}, fillRect() {} }) }) };
+// The contact patch and the number plate paint a canvas; here they paint nothing.
+const INK = new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 0 }) : () => {} });
+globalThis.document ??= { createElement: () => ({ getContext: () => INK }) };
 const { Box3, Color, Matrix4 } = await import('three');
 const { makeVehicles, VEHICLES } = await import('../shared/vehicles/index.ts');
-const { BUS, CAR, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');
+const { BUS, CAR, COACH, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');
 const { VEHICLES_FX } = await import('../shared/vehicles/vehicles-fx.ts');
 
 const world = (extra = {}) => {
@@ -57,6 +59,11 @@ test('the door leaves stand where the sizes put the doors', () => {
   }
   const bus = at('cityBus');
   for (const d of BUS.doors.bus) assert.ok(bus.some(x => Math.abs(BUS.front - d - x) < 0.1), `bus: no leaf at ${d}`);
+  for (const [id, { doors }] of [['trolley', COACH.solo], ['trolleyBendy', COACH.bendy], ['rapid', COACH.bendy]]) {
+    const xs = VEHICLES[id].bodies.flatMap(b => at(b.body).map(x => b.at - x));
+    for (const d of doors) assert.ok(xs.some(x => Math.abs(d - x) < 0.1), `${id}: no leaf at ${d}`);
+    for (const x of xs) assert.ok(doors.some(d => Math.abs(d - x) < 0.7), `${id}: a leaf at ${x}`);
+  }
 });
 
 test('a bus leans on its springs, and its wheels stay on the road', () => {
@@ -72,12 +79,44 @@ test('a bus leans on its springs, and its wheels stay on the road', () => {
 });
 
 test('a pantograph touches its wire, and a toy can pass its own height', () => {
-  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['doubleMid', TRAINS.double.wire]]) {
+  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['redPower', TRAINS.hstRed.wire], ['bluePower', TRAINS.hstBlue.wire], ['doubleMid', TRAINS.double.wire]]) {
     for (const own of [undefined, wire + 0.3]) {
       const { V, meshes } = world();
       V.body(body, 1, { wire: own });
       near(box(meshes).max.y, own ?? wire, 0.011, body);
     }
+  }
+});
+
+test('the red HST is 200.19 m long, and its trailers share their bogies', () => {
+  const { cars } = TRAINS.hstRed, { long, bodies } = VEHICLES.hstRed;
+  near(long, 200.19, 0.001, 'the train');
+  // Each body's two bogies, from the train's front. A body that faces the rear has them the other way round.
+  const bogies = i => cars[i].bogies.map(x => bodies[i].at + (cars[i].back ? x : -x)).sort((a, b) => a - b);
+  for (let i = 1; i < 8; i++) near(bogies(i)[1], bogies(i + 1)[0], 0.001, `the joint behind body ${i}`);
+  for (const [i, j] of [[0, 1], [8, 9]]) assert.ok(bogies(j)[0] - bogies(i)[1] > 3, 'a power car has its own bogies');
+});
+
+test('the blue HST is 398.92 m long: sixteen cars, each on its own two bogies', () => {
+  const { cars } = TRAINS.hstBlue, { long } = VEHICLES.hstBlue;
+  assert.equal(cars.length, 16);
+  near(long, 398.92, 0.001, 'the train');
+  cars.forEach((c, i) => {
+    near(c.bogies[0] - c.bogies[1], 17.375, 0.001, `the bogies of body ${i}`);
+    assert.ok(c.doors.length > 0 && c.doors.every(x => Math.abs(x) + 0.45 < c.long / 2), `body ${i} holds its doors`);
+    // The rear half mirrors the front half.
+    assert.equal(c.body, cars[15 - i].body);
+    assert.equal(!!c.back, i > 7);
+  });
+});
+
+test('the trolley poles touch their wire behind their foot', () => {
+  for (const own of [undefined, 5]) {
+    const { V, meshes } = world();
+    V.body('trolleyPoles', 1, { wire: own });
+    const { min, max } = box(meshes);
+    near(max.y, own ?? COACH.pole.wire, 0.02, 'the shoes');
+    near(Math.hypot(min.x, max.y - COACH.pole.pivot), COACH.pole.long, 0.15, 'the poles');
   }
 });
 
@@ -166,4 +205,9 @@ test('a parked bicycle casts no shadow, meets no ray, and takes a paint of its o
   const far = from.meshes[0].geometry.attributes.position.count / 3, [a, z] = [box(meshes), box(from.meshes)];
   assert.ok(far < 240, `${far} triangles from afar`);
   for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(a[end][k] - z[end][k]) < 0.05, `${end} ${k}`);
+});
+
+test('the build makes every file of the vehicles, so the published page has them all', () => {
+  const list = readFileSync(new URL('../tools/build.mjs', import.meta.url), 'utf8').split('\n').find(l => l.includes('shared/vehicles/${f}.ts'));
+  for (const f of readdirSync(new URL('../shared/vehicles/', import.meta.url))) if (f.endsWith('.ts')) assert.ok(list.includes(`'${f.slice(0, -3)}'`), `tools/build.mjs leaves out ${f}`);
 });

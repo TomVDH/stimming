@@ -1,6 +1,6 @@
 # Shader use: which toys use which card
 
-Written by `node tools/benchuse.mjs` from `shaderbench/data.json` (2026-12-25). Do not edit by hand.
+Written by `node tools/benchuse.mjs` from `shaderbench/data.json` (2026-12-26). Do not edit by hand.
 Main shelf: a toy with a version that is not archived. The counts come from a text audit; treat them as leads.
 
 - **Calls it**: the toy calls the module in its own code. The audit knows the call pattern of some modules only; a dash means it cannot tell.
@@ -36,10 +36,13 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Burnt-in titles](../../shaderbench/?m=burnin) | film | – | – | 1 | 0 |
 | [Screen-space GI and reflections](../../shaderbench/?m=screenlight) | light | – | – | 1 | 0 |
 | [Caustics](../../shaderbench/?m=caustics) | water | – | – | 1 | 0 |
+| [Pollen film](../../shaderbench/?m=pollen) | water | – | – | 1 | 0 |
 | [Photon2D](../../shaderbench/?m=photon2d) | matter | – | – | 1 | 0 |
+| [Leaf litter](../../shaderbench/?m=litter) | matter | – | – | 1 | 0 |
 | [Opal](../../shaderbench/?m=opal) | matter | – | – | 1 | 0 |
 | [Fluid 3D](../../shaderbench/?m=fluid3d) | fire | – | – | 0 | 0 |
 | [Jet exhaust](../../shaderbench/?m=jet) | fire | – | – | 0 | 0 |
+| [Sky and weather](../../shaderbench/?m=skyweather) | system | – | – | 0 | 0 |
 | [Billows](../../shaderbench/?m=billows) | fire | – | – | 0 | 0 |
 | [Explosion](../../shaderbench/?m=explosion) | fire | – | – | 0 | 0 |
 | [Surge](../../shaderbench/?m=surge) | fire | – | – | 0 | 0 |
@@ -52,6 +55,8 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Block rain](../../shaderbench/?m=blockrain) | sky | – | – | 0 | 0 |
 | [Wet ground](../../shaderbench/?m=wetground) | water | – | – | 0 | 0 |
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
+| [Wet pane](../../shaderbench/?m=wetpane) | system | – | – | 0 | 0 |
+| [Picture chain](../../shaderbench/?m=picture) | system | – | – | 0 | 0 |
 
 ## Cards that few toys use
 
@@ -78,9 +83,14 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Puddle mirror | none | Transit hub | no system |
 | Block rain | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
+| Sky and weather | none | Transit hub, Volcano | Sky and weather |
+| Wet pane | none | none | Wet pane |
+| Picture chain | none | none | Picture chain |
 | Caustics | Caustic pool | none | no system |
+| Pollen film | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
 | Photon2D | Prism | none | no system |
+| Leaf litter | Caustic pool | none | no system |
 | Opal | Opal turn | none | no system |
 | World precipitation | Whiteout | Volcano | Sky and weather |
 
@@ -161,9 +171,10 @@ Drivers: daytime, weather. Modules: daytime, weather, clouddeck, sea, precip, gl
 |---|---|---|
 | Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
 | Clouds | cover, time, cloudTravel, cloudLight | nothing |
-| Pane drops | paneRain, paneMist, dt, wind | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
-| Water | storm | nothing |
+| Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
+| Sky and weather | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient | cover, time, cloudTravel, cloudLight, storm, dt, wind, rain, paneRain, paneMist, wet, key, keyColour, ambient |
+| Water | storm, seaState, seaTime, lakeSwell, lakeChop, lakeSets, rings | nothing |
 | Wet ground | wet, rain, time | nothing |
 | Fog | key, keyColour, ambient, wind, time | nothing |
 | World precipitation | dt, wind, rain | nothing |
@@ -179,7 +190,40 @@ Drivers: daytime, weather. Modules: daytime, weather, fire, jet, billows, explos
 | Explosion | key, keyColour, ambient, wind | nothing |
 | Fire | wind | nothing |
 | Jet exhaust | wind | nothing |
-| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, haze, fogDensity, fogHeight, visibility, sunShare |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
+
+### Picture chain (`shared/system-picture.ts`)
+
+Drivers: daytime, weather. Modules: daytime, weather, post3, colour, film, lens.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Grade | exposure | nothing |
+| Lens | key, keyColour, keyLevel, sunShare | nothing |
+| Daytime | nothing | hour, sun, moon, key, keyColour, keyLevel, ambient, day, night, stars, lamps, cloudLight |
+| Bloom, grade and depth of field | filming | nothing |
+| Film | nothing | nothing |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
+| Picture chain | filming, exposure, key, keyColour, keyLevel, sunShare | filming, exposure, key, keyColour, keyLevel, sunShare |
+
+### Wet pane (`shared/system-wetpane.ts`)
+
+Drivers: weather. Modules: weather, glass, wetglass.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Pane drops | paneRain, paneWet, paneMist, dt, wind, paneSpeed, paneWet, paneMist, paneSpeed, dt | nothing |
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
+| Wet pane | paneRain, paneWet, paneMist, dt, wind, paneSpeed | paneRain, paneWet, paneMist, dt, wind, paneSpeed |
+
+### Sea (`shared/system-seastate.ts`)
+
+Drivers: weather. Modules: weather, sea, water.
+
+| Module | Takes | Gives |
+|---|---|---|
+| Weather | nothing | time, storm, fog, wind, windSteady, windDirection, cover, cloudTravel, rain, wet, paneRain, paneMist, rings, lakeSwell, lakeChop, lakeSets, haze, fogDensity, fogHeight, visibility, sunShare |
+| Water | storm, seaState, seaTime, lakeSwell, lakeChop, lakeSets, rings | nothing |
 
 ### Cards outside a system
 
@@ -188,13 +232,9 @@ No system joins these yet. The table holds what each front states: its role, the
 | Card | Role | Takes | Works with |
 |---|---|---|---|
 | Glow | Pass | nothing | Flash guard |
-| Grade | Pass | nothing | Film |
-| Lens | Part | nothing | Film |
 | Flash guard | Part | nothing | Glow, CRT screen |
 | Smoke | Part | nothing | Explosion |
 | Volume noise | Part | nothing | Cloud deck, Billows |
-| Bloom, grade and depth of field | Bundle | nothing | Flash guard |
-| Film | Bundle | nothing | Lens, Grade |
 | Spacecraft camera | Pass | nothing | no other module |
 | Burnt-in titles | Pass | nothing | no other module |
 | Scene GI | Effect | nothing | no other module |
@@ -203,7 +243,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Surge | Effect | key, keyColour, ambient, time | Daytime, Explosion, Volume noise |
 | Cutaway | Part | nothing | Block surfaces, Block light, Vehicles |
-| Block surfaces | Part | wet, rain, time | Wet ground |
+| Block surfaces | Part | wet, rain, time, lamps | Wet ground |
 | Block light | Effect | key, keyColour, ambient, lamps | Scene GI, Vehicles |
 | Traced shadows | Pass | key | Block light, Vehicles, People |
 | Puddle mirror | Pass | wet, rain, time, ambient | Block surfaces, Block light, Wet ground |
@@ -211,11 +251,11 @@ No system joins these yet. The table holds what each front states: its role, the
 | Gobo | Part | sun | no other module |
 | Caustics | Part | key | Water |
 | Surfaces | Part | wet | Daytime, Wet ground, Screen-space GI and reflections |
+| Pollen film | Part | dt | Water, Leaf litter, Caustics |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
+| Leaf litter | Part | wet, key | Weather, Daytime, Caustics, Wet ground |
 | Opal | Part | key | no other module |
 | Operator camera | Driver | dt | Lens, Film |
 
 No wiring yet: Vehicles.
-
-Planned systems, each on Tom's yes: Picture chain; Wet pane; Sea.

@@ -1,10 +1,11 @@
 ---
 # stimming-e3aw
 title: 'Explosion, desert: the top goes on billowing upward'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-25T19:07:53Z
-updated_at: 2026-12-25T19:07:53Z
+updated_at: 2026-12-26T07:49:56Z
 parent: stimming-sluc
 ---
 
@@ -17,7 +18,7 @@ The top reaches 3.7 km at 17 s, then nearly stops; it ends at 4.5 km. A 7 kt tes
 - [x] The first 20 s and the stem hold
 - [x] Measure and look again, WebGPU and WebGL2
 - [x] Type check and tests
-- [ ] Tom looks
+- [x] Tom looks (2026-12-26: 'Yes, ocean next')
 
 ## Result
 
@@ -36,3 +37,7 @@ Real metres and seconds, 70 % yield, WebGPU. One cell is 56 m.
 - Two of the desert's own knob values in `shared/explosion-fx.ts` change: Stabilisation strength 0.3 to 0.25, Latent heat 0.5 to 0.65. The camera stays.
 - The card's frame ends at 5240 m and its box of air at 6160 m, so 8 km (a 7 kt test) does not fit. The first climb is still faster than a real one.
 - Seen as stills on the card. WebGPU at the final values; WebGL2 at Latent heat 0.75. Live motion is not judged.
+
+## Summary of Changes
+
+The desert's cap goes on climbing to the end of the shot: Stabilisation strength 0.25 and Latent heat 0.65 (commit c78a950e1).

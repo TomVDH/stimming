@@ -43,8 +43,10 @@ const names = log => log.map(x => x[0]);
 test('a card loads once, is sized, set and shown, and hides when another opens', async () => {
   const { frame, shared } = setup(), a = card(), b = card();
   frame.show('a', a, { right: side(1), left: null, split: 0.5 });
-  assert.equal(frame.note, 'Loading…');
+  // The state over the picture says it; the panel's note stays empty.
+  assert.deepEqual([frame.status?.kind, frame.status?.title, frame.note], ['loading', 'Loading Test', '']);
   await tick();
+  assert.equal(frame.status, null);
   assert.deepEqual(names(a.log), ['make', 'size', 'set', 'show', 'play']);
   assert.equal(frame.note, '');
   frame.show('b', b, { right: side(1), left: null, split: 0.5 });
@@ -67,16 +69,27 @@ test('a card is sized again only when the view changes', async () => {
   assert.deepEqual(a.log.filter(x => x[0] === 'size').at(-1), ['size', 0, 400, 600]);
 });
 
-test('a missing GPU and a failed load each leave a note', async () => {
+test('a missing GPU and a failed load each show a state; a retry loads the card again', async () => {
   const { frame } = setup(), quiet = console.error;
   console.error = () => {};
   frame.show('a', { name: 'Fire', needs: 'WebGPU', load: async () => ({ make: () => null }) }, { right: side(1), left: null, split: 0.5 });
   await tick();
-  assert.equal(frame.note, 'Fire needs WebGPU. This browser has none.');
-  frame.show('b', { name: 'Jet', load: async () => { throw new Error('offline'); } }, { right: side(1), left: null, split: 0.5 });
+  assert.deepEqual(frame.status, { kind: 'missing', title: 'Fire cannot draw here', text: 'Fire needs WebGPU. This browser has none.', action: null });
+  let fail = 2;
+  const jet = { ...card(), name: 'Jet' }, make = jet.load;
+  jet.load = async () => { if (fail-- > 0) throw new Error('offline'); return make(); };
+  frame.show('b', jet, { right: side(1), left: null, split: 0.5 });
+  await tick();
+  assert.deepEqual(frame.status, { kind: 'failed', title: 'Jet did not load', text: 'offline', action: 'retry' });
+  assert.equal(frame.note, '');
+  frame.retry();
+  await tick();
+  assert.equal(frame.status?.action, 'reload');
+  frame.retry();
   await tick();
   console.error = quiet;
-  assert.equal(frame.note, 'Jet did not load: offline');
+  assert.equal(frame.status, null);
+  assert.ok(names(jet.log).includes('show'));
 });
 
 test('a card that splits itself gets the left side; another gets a second copy', async () => {

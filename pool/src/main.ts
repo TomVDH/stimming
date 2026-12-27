@@ -7,6 +7,10 @@ import { dayAt, dayClock, photocell } from '../../shared/daytime.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { CAUSTICS_FX } from '../../shared/caustics-fx.js';
 import { makeCaustics } from '../../shared/caustics.js';
+import { LITTER_FX, LITTER_REACH } from '../../shared/litter-fx.js';
+import { LITTER, litterUniforms } from '../../shared/litter.js';
+import { POLLEN_FX } from '../../shared/pollen-fx.js';
+import { POLLEN, pollenUniforms } from '../../shared/pollen.js';
 import type { Caustics } from '../../shared/caustics.js';
 import type { Prog as ProgramInfo } from '../../shared/gl.js';
 import { RAYGI_FX } from '../../shared/raygi-fx.js';
@@ -53,7 +57,7 @@ const camSlider = (key: CamKey | 'fov', label: string, min: number, max: number,
 // The Dev rows write here; the light map copies it.
 const csValues = fxValues(CAUSTICS_FX, 'pool');
 let cs = null as unknown as Caustics;
-const dtValues = fxValues(DAYTIME_FX, 'pool');
+const dtValues = fxValues(DAYTIME_FX, 'pool'), ltValues = fxValues(LITTER_FX, 'pool'), plValues = fxValues(POLLEN_FX, 'pool');
 // The bounced light. ?gi=rays or ?gi=off picks it. Touch screens keep it off: no phone has a measured time.
 const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'off', label: 'Off' }];
 const giValues = fxValues(RAYGI_FX, 'pool') as RayGIValues;
@@ -79,6 +83,8 @@ const ui = initPage({ id: 'pool', bar: {
     camSlider('fov', 'Field of view', 12, 50, 1, 22),
     { type: 'button', id: 'cam-home', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => camHome() },
     ...fxRows(DAYTIME_FX, dtValues, () => act.hour(clockHour()), { only: ['tau', 'cell'] }),
+    ...fxRows(LITTER_FX, ltValues, () => wake()),
+    ...fxRows(POLLEN_FX, plValues, () => wake()),
     ...fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
     { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: v => setGi(v) },
     ...fxRows(RAYGI_FX, giValues, (key, v) => { rays?.tune(key as keyof RayGIValues, v); wake(); }),
@@ -119,17 +125,6 @@ const PAL = {
   // Pale water white for droplets and foam; each pool brings its own tiles.
   TW: linFit(0.88, 0.045, 205),
   SCAT: mul(linFit(0.66, 0.13, 196), 0.55),
-  // Floaters: blossom petals, green and turned leaves, twigs and grit.
-  PK: linFit(0.87, 0.085, 355),
-  PK2: linFit(0.94, 0.045, 25),
-  PKB: linFit(0.66, 0.17, 352),
-  LF: linFit(0.56, 0.15, 142),
-  LF2: linFit(0.74, 0.16, 120),
-  LFA: linFit(0.68, 0.14, 70),
-  LFB: linFit(0.48, 0.08, 55),
-  TWG: linFit(0.44, 0.05, 62),
-  SPK: linFit(0.34, 0.035, 80),
-  SPK2: linFit(0.52, 0.06, 105),
   // Night: a cool moon and two warm-white pool lamps.
   MOON: mul(linFit(0.86, 0.035, 245), 0.24),
   AMBN: mul(linFit(0.5, 0.06, 262), 0.06),
@@ -510,12 +505,12 @@ function bedLevel(e: number) {
 }
 
 /* ---------- shaders ---------- */
-const NPM = 11, NOB = 10;
+const NPM = 14, NOB = 10, NKICK = 6;
 const CONSTS = `
 ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
-// Petals and leaves let some light through; twigs and grit do not.
-const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
+// Petals and leaves let some light through; twigs and bark do not.
+const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), KEY_T = vec3(0.42, 0.34, 0.16), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
 const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55;
 const float CAUS_K = 3.0, LAMPX = 0.0, LAMPY = -0.19, LENS_E = 2.6, BALL_R = 0.058;
 const int NPM = ${NPM}, NOB = ${NOB};`;
@@ -564,27 +559,9 @@ float petalSd(vec2 p, int i, out vec2 q) {
   vec4 A = uPA[i], B = uPB[i];
   vec2 d = p - A.xy;
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.xy;
-  float s;
-  if (B.z < 0.5) {
-    // A blossom petal widens outward and has a notch at the tip.
-    float w = 0.56 + 0.44 * smoothstep(-1.0, 0.45, q.x);
-    s = length(vec2(q.x, q.y / w)) - 1.0;
-    s = max(s, 0.2 - length(q - vec2(1.1, 0.0)));
-  } else if (B.z < 1.5) {
-    // A leaf narrows to a point at both ends and trails a short stalk.
-    s = max(abs(q.y) - (1.0 - q.x * q.x) * (1.0 + 0.2 * q.x), abs(q.x) - 1.0);
-    s = min(s, max(abs(q.y) - 0.05, abs(q.x + 1.15) - 0.17));
-  } else if (B.z < 2.5) {
-    // A twig bows a little and forks once.
-    float y = q.y - 0.12 * q.x * q.x;
-    s = length(vec2(max(abs(q.x) - 1.0, 0.0), y)) - 0.12 * (1.0 - 0.25 * q.x);
-    vec2 a = q - vec2(0.15, 0.0), b = vec2(0.45, 0.4);
-    s = min(s, length(a - b * clamp(dot(a, b) / dot(b, b), 0.0, 1.0)) - 0.07);
-  } else {
-    // Grit: a lumpy little clump.
-    s = length(q) - (1.0 + 0.18 * sin(atan(q.y, q.x) * 3.0 + B.w * 6.28) + 0.08 * sin(atan(q.y, q.x) * 7.0));
-  }
-  return s * B.y;
+  // Far off, the circle round the piece is near enough.
+  float far = length(d) - ${LITTER_REACH} * B.x;
+  return far > 0.12 ? far : ltDist(q, B.z, B.w) * B.x;
 }
 float petals(vec2 p, out int k, out vec2 q) {
   float best = 1e3;
@@ -597,12 +574,30 @@ float petals(vec2 p, out int k, out vec2 q) {
   }
   return best;
 }
+// The part of a floater that touches the water. A leaf holds its teeth and tips clear of it.
+float touchSd(vec2 p, int i) {
+  vec4 A = uPA[i], B = uPB[i];
+  vec2 q, d = p - A.xy;
+  if (B.z > 2.5 && B.z < 3.5) return petalSd(p, i, q);
+  q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.x;
+  // A maple key floats on its two seeds.
+  if (B.z > 4.5 && B.z < 5.5) return (length(vec2(q.x + 0.245, max(abs(q.y) - 0.17, 0.0))) - 0.13) * B.x;
+  // A bee floats on its back.
+  if (B.z > 6.5) return (length(vec2(max(abs(q.x + 0.1) - 0.5, 0.0), q.y)) - 0.2) * B.x;
+  // The willow leaf is a rod; the wide leaves are ovals.
+  if (B.z > 0.5 && B.z < 1.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
+  vec2 r = B.z < 0.5 ? vec2(0.86, 0.4) : B.z < 2.5 ? vec2(0.5, 0.46) : B.z < 4.5 ? vec2(0.8, 0.6) : vec2(0.68, 0.46);
+  if (B.z > 1.5 && B.z < 2.5) q.x += 0.12;
+  float k0 = length(q / r), k1 = length(q / (r * r));
+  return k0 * (k0 - 1.0) / max(k1, 1e-3) * B.x;
+}
 // Water climbs a floater's edge.
 // The surface slopes up toward the floater.
-vec2 meniscus(vec2 p, int k, float s) {
-  if (k < 0 || s <= 0.0 || s > 0.12) return vec2(0.0);
-  vec2 q;
-  vec2 n = vec2(petalSd(p + vec2(0.002, 0.0), k, q) - s, petalSd(p + vec2(0.0, 0.002), k, q) - s) / 0.002;
+vec2 meniscus(vec2 p, int k, float near) {
+  if (k < 0 || near > 0.12) return vec2(0.0);
+  float s = touchSd(p, k);
+  if (s <= 0.0 || s > 0.12) return vec2(0.0);
+  vec2 n = vec2(touchSd(p + vec2(0.002, 0.0), k) - s, touchSd(p + vec2(0.0, 0.002), k) - s) / 0.002;
   // The rise starts flat at the edge, so light bends gently.
   float x = s / MEN_L;
   return -MEN * x * exp(1.0 - x) * n;
@@ -837,7 +832,7 @@ void main() {
   }
   o = vec4(e.xy / 1024.0, e.z, 0.0);
 }`;
-// White water: foam rides the slopes, spreads a little and fades.
+// White water in the first channel: foam rides the slopes, spreads a little and fades.
 // Torn, fast water and cut trenches whip up new foam.
 const FOAM_FS = `${HEAD}
 uniform sampler2D uSim, uFoam;
@@ -846,8 +841,11 @@ uniform float uDt;
 uniform vec4 uCut[4];
 uniform vec2 uCutV[4];
 uniform int uNC;
+// Each splash: its place, its age and its power.
+uniform vec4 uKick[${NKICK}];
 out vec4 o;
 ${SHAPE}
+${POLLEN}
 void main() {
   vec2 n = vec2(textureSize(uFoam, 0)), uv = gl_FragCoord.xy / n, w = (uv * 2.0 - 1.0) * uPool.xy;
   if (poolSd(w) > 0.0) { o = vec4(0.0); return; }
@@ -864,7 +862,23 @@ void main() {
     src += (1.0 - smoothstep(0.8 * r, 2.0 * r, d)) * (2.0 + 25.0 * length(uCutV[i]));
   }
   f = (f + src * uDt) * exp(-uDt / 2.5);
-  o = vec4(min(f, 1.5), 0.0, 0.0, 1.0);
+  // The pollen rides the same waves, in the other three channels.
+  vec2 flow = clamp(-s.zw, -1.2, 1.2);
+  float spread = 0.0, torn = src * 0.7;
+  // A splash shoves the dust outward, on the ring that runs from it.
+  for (int i = 0; i < ${NKICK}; i++) {
+    vec4 k = uKick[i];
+    if (k.w <= 0.0 || k.z > 3.0) continue;
+    vec2 d = w - k.xy;
+    float r = max(length(d), 1e-3), a = r - ${f5(WAVE_C)} * k.z, push = k.w * 2.6 * exp(-r / 0.55) * exp(-a * a * 150.0);
+    flow += d / r * push;
+    spread += push * (1.0 / r - 300.0 * a - 1.0 / 0.55);
+    torn += k.w * 10.0 * exp(-dot(d, d) * 260.0) * exp(-k.z * 8.0);
+  }
+  for (int i = 0; i < uNC; i++) { vec2 d = w - uCut[i].xy; flow += uCutV[i] * exp(-dot(d, d) / (3.0 * uCut[i].z * uCut[i].z)); }
+  float gather = -((texture(uSim, uv + vec2(px.x, 0.0)).z - texture(uSim, uv - vec2(px.x, 0.0)).z) * n.x / uPool.x
+                 + (texture(uSim, uv + vec2(0.0, px.y)).w - texture(uSim, uv - vec2(0.0, px.y)).w) * n.y / uPool.y) * 0.25 + clamp(spread, -8.0, 8.0);
+  o = vec4(min(f, 1.5), plCarry(texture(uFoam, plFrom(uv, flow, 2.0 * uPool.xy, uDt)).yzw, flow, gather, torn, uDt));
 }`;
 // What the shared caustics needs: the water's height and slope, then the light it lets through.
 const CAUS_SURFACE = `
@@ -876,6 +890,7 @@ ${PETAL_U}
 ${CONSTS}
 ${SHAPE}
 ${SWELL}
+${LITTER}
 ${PETAL_FN}
 // The floater at this point, for csTint().
 int gK;
@@ -892,7 +907,7 @@ const CAUS_TINT = `
 vec3 csTint(vec2 p, vec2 uv) {
   float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
   // Light fades over the last cells to soften wall shadows.
-  vec3 t = mix(vec3(1.0), ty < 0.5 ? PETAL_T : ty < 1.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  vec3 t = mix(vec3(1.0), ty < 2.5 ? LEAF_T : ty > 6.5 ? KEY_T : ty < 3.5 || ty > 5.5 ? FLT_T : ty < 4.5 ? PETAL_T : KEY_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
   // Foam scatters the light, so the floor under it goes dim.
   return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
@@ -920,6 +935,8 @@ ${SHAPE}
 ${SKY}
 ${NOISE}
 ${SWELL}
+${LITTER}
+${POLLEN}
 ${PETAL_FN}
 ${OBJ_FN}
 ${TONE}
@@ -1088,39 +1105,36 @@ vec3 shadeObj(int i, vec3 P, vec3 rd) {
   }
   return c;
 }
-// Paint for each floater from its local point.
-// B.w varies each one: petal blush, leaf season, grit tone.
-vec3 petalColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
-  vec4 A = uPA[k], B = uPB[k];
-  vec3 c;
-  float gloss = 0.1;
-  if (B.z < 0.5) {
-    c = mix(PKB, mix(PK, PK2, B.w), smoothstep(-0.95, 0.15, q.x));
-    float vein = smoothstep(0.55, 1.0, sin(atan(q.y, q.x + 1.3) * 30.0));
-    c *= 1.0 - 0.08 * vein * smoothstep(1.0, 0.2, length(q));
-  } else if (B.z < 1.5) {
-    // Some leaves are fresh green, others have turned yellow or brown.
-    vec3 g = mix(LF, LF2, 0.4 * smoothstep(-1.0, 1.0, q.x));
-    vec3 au = mix(LFA, LFB, smoothstep(0.75, 1.0, B.w));
-    c = mix(g, au, smoothstep(0.45, 0.6, B.w));
-    float mid = 1.0 - smoothstep(0.025, 0.07, abs(q.y));
-    float vein = smoothstep(0.82, 1.0, sin((q.x - abs(q.y) * 1.3) * 19.0)) * (1.0 - mid);
-    c = mix(c, c * 1.45 + 0.015, max(mid * 0.75, vein * 0.3));
-  } else if (B.z < 2.5) {
-    // Bark: darker toward the broken ends.
-    c = TWG * (0.75 + 0.3 * smoothstep(1.0, 0.3, abs(q.x)));
-    gloss = 0.03;
-  } else {
-    c = mix(SPK, SPK2, B.w);
-    gloss = 0.02;
+vec3 turnTo(vec3 v, vec2 c) { return vec3(v.x * c.x + v.z * c.y, v.y, v.z * c.x - v.x * c.y); }
+vec3 turnBack(vec3 v, vec2 c) { return vec3(v.x * c.x - v.z * c.y, v.y, v.z * c.x + v.x * c.y); }
+// The nearest leaf or twig on the ray. x is its length, yz the leaf's point, w the cover.
+vec4 traceLitter(vec3 rd, float pa, out int id) {
+  vec4 best = vec4(1e5, 0.0, 0.0, 0.0);
+  id = -1;
+  for (int i = 0; i < uNP; i++) {
+    vec4 A = uPA[i], B = uPB[i];
+    vec3 o = uCam - vec3(A.x, 0.0, A.y);
+    float near = -dot(o, rd);
+    if (length(o + rd * near) > (${LITTER_REACH} + 0.2) * B.x + uHmax) continue;
+    // The piece rides on the water and leans with it.
+    vec4 w = texture(uSim, A.xy / uPool.xy * 0.5 + 0.5);
+    vec2 lean = clamp(w.zw, -0.6, 0.6);
+    vec3 ro = vec3(o.x, o.y - w.x - dot(lean, o.xz), o.z), dir = vec3(rd.x, rd.y - dot(lean, rd.xz), rd.z);
+    vec4 h = ltTrace(turnTo(ro, A.zw) / B.x, turnTo(dir, A.zw), B.z, B.w, near * pa / B.x);
+    if (h.x > 0.0 && h.x * B.x < best.x) { best = vec4(h.x * B.x, h.yzw); id = i; }
   }
-  // The floater cups slightly and tilts with the water.
-  vec2 side = vec2(-A.w, A.z) * q.y;
-  vec3 pn = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.6) + vec3(side.x, 0.0, side.y) * 0.35);
-  vec3 lit = c * (uSunC * (0.75 * max(dot(pn, uSun), 0.0) + 0.16) + uAmbC + WGLOW * uLamp * 0.3);
-  lit += uSunC * gloss * pow(max(dot(reflect(rd, pn), uSun), 0.0), 60.0);
-  // Its wet rim sits a touch darker.
-  return lit * (1.0 - 0.18 * smoothstep(-0.006 * B.y / 0.04, 0.0, ps));
+  return best;
+}
+vec3 shadeLitter(int i, vec4 h, vec3 rd, float pa) {
+  vec4 A = uPA[i], B = uPB[i];
+  vec3 v = turnTo(rd, A.zw), P = uCam + rd * h.x;
+  Litter m = ltShade(h.yz, v, B.z, B.w, h.x * pa / B.x);
+  // The rim and the thrown things keep the sun off.
+  float sh = reach(clamp(P.xz, -uPool.xy, uPool.xy)) * (uNO > 0 ? shadowObjs(P + vec3(0.0, 0.004, 0.0), uSun, 2.0, 12.0) : 1.0);
+  // Sunlit water and tiles throw light up from below.
+  vec3 above = uAmbC + uSunC * 0.1 + WGLOW * uLamp * 0.3, below = uAmbC * 0.7 + uSunC * 0.3 + WGLOW * uLamp * 1.2;
+  vec3 b = turnBack(reflect(v, m.coatNormal), A.zw);
+  return ltLight(m, -v, turnTo(uSun, A.zw)) * uSunC * sh + ltFill(m, above, below) + mix(below, sky(b), smoothstep(-0.1, 0.15, b.y)) * ltGloss(m, -v);
 }
 void main() {
   vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0, PH = uPool.xy;
@@ -1243,9 +1257,15 @@ void main() {
     if (ui >= 0) under = mix(under, shadeObj(ui, S0 + tr * tu, tr) * exp(-SIG * tu) + scat * (1.0 - exp(-SIGS * tu)), ua);
   }
   vec3 water = mix(under, refl, F);
+  // Pollen lies on the water, matt and in the same light.
+  vec4 film = texture(uFoam, wp / PH * 0.5 + 0.5);
+  if (uPlA.x > 0.0) {
+    vec2 dust = plFilm(wp, film.yzw, pa * t0);
+    water = mix(water, plColor(dust.y) * (uSunC * (0.06 + 0.36 * max(dot(n, uSun), 0.0) * reach(wp)) + uAmbC * 0.8 + WGLOW * uLamp * 0.4), dust.x);
+  }
   // White water: a lace whose holes close as the foam thickens.
   // The lace edge is hard, like a cut stencil.
-  float fo = clamp(texture(uFoam, wp / PH * 0.5 + 0.5).r, 0.0, 1.0);
+  float fo = clamp(film.r, 0.0, 1.0);
   if (fo > 0.01) {
     vec2 fp = wp * 64.0 + vec2(uT * 0.4, -uT * 0.3);
     float e = 0.62 * vnoise(fp) + 0.38 * vnoise(fp * 2.7 + 13.1) - (1.0 - fo);
@@ -1253,13 +1273,18 @@ void main() {
     vec3 foamC = TW * (uSunC * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + uAmbC * 1.5 + WGLOW * uLamp * 0.9);
     water = mix(water, foamC, lace * 0.95);
   }
-  float cov = k < 0 ? 0.0 : clamp(-ps / max(fwidth(ps), 1e-6) + 0.5, 0.0, 1.0);
-  water = mix(water, petalColor(max(k, 0), q, ps, n, rd), cov);
 
   vec3 col = mix(mix(water, dry, mDry), deckC, mDeck);
+  // The leaves and twigs lie on the water, in front of the far wall and rim.
+  float tEnd = mDeck > 0.5 ? tQ : mDry > 0.5 ? tDry : t0;
+  int li;
+  vec4 leaf = traceLitter(rd, pa, li);
+  if (li >= 0 && (leaf.x < tEnd || mDeck + mDry < 0.5)) {
+    col = mix(col, shadeLitter(li, leaf, rd, pa), leaf.w);
+    if (leaf.w > 0.5) tEnd = min(tEnd, leaf.x);
+  }
   // Things in the air sit in front of all of it.
   if (uNO > 0) {
-    float tEnd = mDeck > 0.5 ? tQ : mDry > 0.5 ? tDry : t0;
     int oi;
     float oa;
     float to = traceObjs(uCam, rd, tEnd, pa, 0.0, oi, oa);
@@ -1330,7 +1355,7 @@ interface UniformArgs {
   '3fv': [Float32List];
 }
 let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
-let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, foamDirty = false;
+let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, pollenUntil = 0, foamDirty = false;
 let sim = [null, null] as unknown as Target[], cur = 0, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
 const PW = NPM + NOB + 1, EI = (NPM + NOB) * 4;
 const probeData = new Float32Array(PW * 4);
@@ -1446,6 +1471,7 @@ function allocPool() {
   foam.forEach(freeTarget);
   sim = [target(NX, NZ, SIMFMT, gl.LINEAR), target(NX, NZ, SIMFMT, gl.LINEAR)];
   cur = 0;
+  KICKS.fill(0);
   cs.size(NX, NZ, SIMN >= 256 ? 4 : 3);
   foam = [target(NX, NZ, gl.RGBA16F, gl.LINEAR), target(NX, NZ, gl.RGBA16F, gl.LINEAR)];
   fcur = 0;
@@ -1568,9 +1594,18 @@ function probe() {
 }
 // Foam steps while the water moves and for a while after.
 // Old foam clears once, so no ghost lace stays behind.
+// The last splashes: place, age and power of each.
+const KICKS = new Float32Array(NKICK * 4);
+let kickAt = 0;
+function shove(x: number, z: number, power: number) {
+  KICKS.set([x, z, 0, power], kickAt * 4);
+  kickAt = (kickAt + 1) % NKICK;
+}
 function stepFoam(dt: number) {
-  if (simActive || cutters.size) foamUntil = clock + 8;
-  if (clock >= foamUntil) {
+  for (let i = 0; i < NKICK; i++) KICKS[i * 4 + 2] += dt;
+  // The pollen drifts back for longer than the foam lasts.
+  if (simActive || cutters.size) { foamUntil = clock + 8; pollenUntil = clock + Math.min(4.5 / plValues.heal, 60); }
+  if (clock >= Math.max(foamUntil, pollenUntil)) {
     if (foamDirty) {
       for (const t of foam) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       foamDirty = false;
@@ -1579,7 +1614,9 @@ function stepFoam(dt: number) {
   }
   const pr = P.foam, dst = foam[fcur ^ 1];
   gl.useProgram(pr.p);
+  for (const [name, v] of Object.entries(pollenUniforms(plValues))) gl.uniform4fv(pr.u[name], v);
   gl.uniform1f(pr.u.uDt, dt);
+  gl.uniform4fv(pr.u.uKick, KICKS);
   gl.uniform1i(pr.u.uNC, nCut);
   if (nCut) {
     gl.uniform4fv(pr.u.uCut, CUT);
@@ -1683,6 +1720,7 @@ function render(dt: number) {
   bounce(dt);
   gl.useProgram(P.view.p);
   lightU(P.view);
+  for (const [name, v] of Object.entries({ ...litterUniforms(ltValues), ...pollenUniforms(plValues) })) gl.uniform4fv(P.view.u[name], v);
   gl.uniform3fv(P.view.u.uSun, now.key);
   gl.uniform3fv(P.view.u.uSunD, now.sun);
   gl.uniform3fv(P.view.u.uMoonD, now.moon);
@@ -1730,17 +1768,24 @@ function render(dt: number) {
   gl.bindVertexArray(null);
 }
 
-/* ---------- floaters: petals, leaves, twigs and grit ---------- */
+/* ---------- floaters: the shared Leaf litter ---------- */
+// The kinds are LITTER_KINDS, by number.
 // Each kind gives a length and a width in world units.
 const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
-  R => [0.048 + 0.01 * R(), 0.036 + 0.006 * R()],
-  R => [0.078 + 0.012 * R(), 0.03 + 0.004 * R()],
+  // Beech, willow, maple, twig: half the length.
+  R => { const l = 0.074 + 0.014 * R(); return [l, l]; },
+  R => { const l = 0.086 + 0.016 * R(); return [l, l]; },
+  R => { const l = 0.08 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
-  R => { const l = 0.007 + 0.006 * R(); return [l, l]; },
+  // A petal, a maple key, a bark chip, then a bee.
+  R => { const l = 0.048 + 0.01 * R(); return [l, l]; },
+  R => { const l = 0.05 + 0.008 * R(); return [l, l]; },
+  R => { const l = 0.018 + 0.016 * R(); return [l, l]; },
+  R => { const l = 0.03 + 0.004 * R(); return [l, l]; },
 ];
 function seedPetals() {
   petals.length = 0;
-  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 1, 1, 0, 0, 2, 2, 3, 3, 3, 3];
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [0, 1, 2, 4, 4, 3, 3, 5, 5, 6, 6, 6, 6, 7];
   types.forEach((type, i) => {
     let x = 0, z = 0;
     for (let tries = 0; tries < 80; tries++) {
@@ -1816,6 +1861,7 @@ function addDrop(x: number, z: number, r: number, s: number) {
 }
 // The ring reaches each floater and floating thing and shoves it outward.
 function kick(x: number, z: number, power: number) {
+  shove(x, z, clamp(power * 8));
   for (const p of [...petals, ...objs.filter(o => o.K.float)]) {
     const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1e-3;
     if (d < 0.02) continue;
@@ -1833,6 +1879,7 @@ function raindrop() {
   let x = 0, z = 0;
   for (let i = 0; i < 6; i++) { x = rand(-1, 1) * PX; z = rand(-1, 1) * PZ; if (poolSd(x, z) < 0) break; }
   addDrop(x, z, 0.014, -0.0042 * rand(0.6, 1.3));
+  shove(x, z, 0.12);
   if (Math.random() < 0.55) tick(pan(x, z));
 }
 /* ---------- cutting: a press opens a hole, a drag ploughs a trench ---------- */

@@ -155,7 +155,7 @@ const curve = (k: Curve, label: string, hint: string) => [
 const r = (k: keyof GradeLook) => [GRADE_RANGE[k][0], GRADE_RANGE[k][1]] as const;
 /** Grade's front: both backends take these keys. The rows follow the light to the screen. */
 export const GRADE_FX = {
-  id: 'colour', role: 'pass', partners: ['film'],
+  id: 'colour', role: 'pass', partners: ['film'], takes: { exposure: 'ev' },
   group: 'Colour grade',
   defaults: D,
   neutral: { dither: 0 },

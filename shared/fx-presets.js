@@ -58,6 +58,9 @@ export const FX_PRESETS = {
   // Dépanneur: a steady snowfall; flakes a little shorter than Whiteout's.
   depanneur: { gi: {}, weather: { storm: 0.4, fog: 0 }, sky: { skHour: 23, stars: 1 }, precip: { fall: 3.86, radius: 0.0009, radiusVar: 0.0017, flutter: 0.8, rate: 2.07, rateVar: 2.42, lobe: 0.8, expo: 0 }, film: { fps: 30, blend: 0.07, shutter: 0.23, grain: 1, split: 0, hal: 1, dirt: 2.49, roll: 3.68 }, rushfog: { puff: 0.0265, drift: 0.6, driftH: 0.5, driftRun: 0.6, curtain: 0.3, bank: 0.28, cover: 0.8, gust: 2.8, size: 0.3, near: 3, far: 30, steps: 36, tail: 90, tailSteps: 6 }, rushbody: { part: 1, body: 6, low: 4, swell: 1.2, swellSize: 18, lift: 0.3, aloft: 0.06 }, rooms: { light: 0.8, city: 0 } },
   // Keep the colours visible after the prism spreads the beam.
+  // Caustic pool: floating leaves lie flatter than dry ones, and wet.
+  // The pollen stays thin, so the light on the floor shows.
+  pool: { litter: { curl: 0.35, bend: 0.25, ripple: 0.3, wet: 0.6 }, pollen: { cover: 0.32, patch: 0.45, opacity: 0.6 } },
   // Rose window: twice the true bounce, so the coloured patches read on the dark stone.
   rosewindow: { probegi: { gain: 2 }, raygi: { gain: 2, rays: 1, samples: 256, res: 0.35 } },
   prism: { photon2d: { cellsPerWave: 8, average: 240, warm: 1.75, sponge: 48, exposure: 4.4, view: 0, live: 0.3, show: 0, pulse: 0, pulseLen: 3, pol: 0 } },
@@ -72,6 +75,10 @@ export const FX_PRESETS = {
   // Colour grade: ACES (Hill) with 1 / 0.6 of light is the ACES of three.js, the toy's look so far.
   // Transit hub: its pale paving fills the frame, so the glow and the warm white stay low.
   transit: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
+  // Transit hub's Vancouver place, Commercial–Broadway.
+  broadway: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, daylight: { moon: 0.06, lamps: 2.2, expose: 0.7 }, blockskin: { glow: 0.2 }, wetground: { mirror: 1.6 }, puddlemirror: { sky: 0.3 }, vehicles: { tint: 0.5, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
+  // Transit hub's Brussels place, the north end of Brussels-Midi.
+  brussels: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, colour: { curve: 5, ev: 0.737 } },
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

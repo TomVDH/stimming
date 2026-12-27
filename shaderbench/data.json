@@ -1,6 +1,32 @@
 {
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "files": {
+  "system-skyweather.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    },
+    {
+     "id": "volcano",
+     "name": "Volcano",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "system-picture.js": {
+   "users": [],
+   "sites": [],
+   "hand": []
+  },
+  "system-wetpane.js": {
+   "users": [],
+   "sites": [],
+   "hand": []
+  },
   "wetglass.js": {
    "users": [
     {
@@ -381,7 +407,7 @@
      "id": "tornado",
      "module": "sky",
      "file": "tornado/src/main.ts",
-     "line": 1976,
+     "line": 2004,
      "values": {
       "skHour": {
        "expr": "S.hour"
@@ -4240,7 +4266,7 @@
      "shelf": "main",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "tornado/src/main.ts",
-     "line": 1976,
+     "line": 2004,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     },
     {
@@ -4300,6 +4326,11 @@
      "shelf": "main"
     },
     {
+     "id": "tornado",
+     "name": "Tornado alley",
+     "shelf": "main"
+    },
+    {
      "id": "hurricane",
      "name": "Hurricane eye",
      "shelf": "lab"
@@ -4314,6 +4345,15 @@
      "values": {
       "phase": false,
       "shafts": true
+     }
+    },
+    {
+     "id": "tornado",
+     "module": "clouds",
+     "file": "tornado/src/main.ts",
+     "line": 199,
+     "values": {
+      "mode": "storm"
      }
     },
     {
@@ -9436,6 +9476,28 @@
      "id": "volcano",
      "name": "Volcano",
      "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "litter-tsl.js": {
+   "users": [
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "pollen-tsl.js": {
+   "users": [
+    {
+     "id": "pool",
+     "name": "Caustic pool",
+     "shelf": "main"
     }
    ],
    "sites": [],

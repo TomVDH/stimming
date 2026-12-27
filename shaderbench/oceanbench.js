@@ -12,6 +12,7 @@ import { applySeaPalette, SEA_PALETTE_NAMES } from '../shared/ocean-recipe.js';
 import { legSway } from '../shared/ocean-surface.js';
 import { createStormSea } from '../shared/stormsea.js';
 import { LAB_SEA } from './seafigs.js';
+import { dragOn } from './drag.js';
 
 // The lab's look, from the hour and the water's depth.
 // palette: 0 is the lab's own colours, then SEA_PALETTE_NAMES in order.
@@ -158,7 +159,7 @@ export function make(canvas, ctx) {
   };
   const tell = () => ctx.view({ yaw: Math.round(view.yaw), pitch: Math.round(view.pitch), dist: Math.round(view.dist / 5) * 5 });
 
-  let speed = 1, on = false, running = false, raf = 0, last = 0, drag = null;
+  let speed = 1, on = false, running = false, raf = 0, last = 0;
   function pickEngine(e) {
     engine = e;
     if (engine && !storm) { storm = createStormSea(renderer); scene.add(storm.group); }
@@ -205,19 +206,12 @@ export function make(canvas, ctx) {
   function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   // Drag turns the view, the wheel moves in and out, a double click resets it.
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!drag) return;
-    view.yaw -= (e.clientX - drag.x) * 0.4;
-    view.pitch += (e.clientY - drag.y) * 0.3;
-    drag = { x: e.clientX, y: e.clientY };
+  dragOn(canvas, (dx, dy) => {
+    view.yaw -= dx * 0.4;
+    view.pitch += dy * 0.3;
     clampView(); tell();
     if (!running) draw();
   });
-  const release = () => { drag = null; };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('lostpointercapture', release);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     view.dist *= Math.exp(e.deltaY * 0.001);

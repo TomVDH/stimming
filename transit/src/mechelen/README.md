@@ -1,0 +1,34 @@
+# Mechelen: the station as planned for 2030
+
+A place in Transit hub. `../mechelen.ts` bundles it to `transit/dist/mechelen.js`, and `../main.ts` loads that when the place is chosen.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=mechelen>.
+
+| Module | Holds |
+|---|---|
+| `map.ts` | The place on the map. `../../bake/mechelen.py` writes it; do not edit it by hand |
+| `dims.ts` | Every level, the rooms under the ground, the slanted road, the bus stops, the stairs, the roof's wave (pure, tested) |
+| `trains.ts` | The timetable of the twelve tracks (pure, tested) |
+| `lanes.ts` | The ways of the buses, and where they give way (pure, tested) |
+| `buses.ts` | The buses' timetable and drivers (pure, tested) |
+| `streets.ts` | The lanes of the cars, their lights, and where they give way (pure, tested) |
+| `cars.ts` | The cars' drivers and the clock of the traffic lights (pure, tested) |
+| `paths.ts` | The cycle paths, the ramp and the ways of the cyclists (pure, tested) |
+| `cyclists.ts` | The cyclists: where they ride, wait and walk (pure, tested) |
+| `sight.ts` | What a driver sees, for buses, cars and cyclists (pure) |
+| `people.ts` | Who stands in the place (pure, tested) |
+| `scene/world.ts` | Scene, camera, sun |
+| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/ground.ts` | Soil, streets, squares, bus station, car park, houses, plain trees |
+| `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent |
+| `scene/trains.ts` | The shared trains where the timetable has them, and who rides in them |
+| `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |
+| `scene/cars.ts` | The shared cars where the traffic has them, the parked front row, the traffic lights |
+| `scene/cyclists.ts` | The shared bicycle for each cyclist, and the rider on it |
+| `scene/people.ts` | The people's cards |
+| `scene/roof.ts` | The wave roof, its arches and its clear walls |
+| `scene/light.ts` | All of the light, and the shared vehicles |
+| `time.ts` | The hour and the frame loop |
+| `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
+
+`python3 -I transit/bake/mechelen.py` needs the raw files in `eastvan/bake/raw/mechelen/`, which are not in git.
+Test: `tests/mechelen.test.mjs`.

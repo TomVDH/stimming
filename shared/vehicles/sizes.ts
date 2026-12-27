@@ -2,12 +2,12 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'shunter';
+export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'metroCab' | 'metroMid' | 'shunter' | 'coach' | 'coachFront' | 'coachRear' | 'rapidFront' | 'rapidRear' | 'trolleyPoles' | 'dieselLoco' | 'wellCar' | 'container' | 'hopper' | 'tankCar' | 'redPower' | 'redEnd' | 'redMid' | 'blueCab' | 'blueMid' | 'blueTwin' | 'bluePower';
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
-export type BusKind = 'bus' | 'bendy';
+export type BusKind = 'bus' | 'bendy' | 'trolley' | 'trolleyBendy' | 'rapid';
 /** The colours of a tram, a bus or a subway train. flemish is white, black and yellow; brussels is silver, gold and copper. */
 export type Livery = 'flemish' | 'brussels';
-export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'shunter';
+export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'shunter' | 'freight' | 'hstRed' | 'hstBlue';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
 export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
@@ -27,24 +27,41 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
 
 /** The rare car: the close-up compact sedan. It has far more triangles than all other cars, so a page has one at most. odds is the chance for one page. */
 export const RARE: { kind: CarKind; odds: number } = { kind: 'compact', odds: 0.3 };
-/** Rolls the dice for a page: the rare kind, or null. The address with ?rare always wins. */
-export const rareCar = (roll = Math.random(), search = globalThis.location?.search ?? ''): CarKind | null => (roll < RARE.odds || new URLSearchParams(search).has('rare') ? RARE.kind : null);
+let page: CarKind | null | undefined;
+/** Rolls the dice: the rare kind, or null. The address with ?rare always wins. Without a roll of its own, a page gets one answer, however often it asks. */
+export const rareCar = (roll?: number, search = globalThis.location?.search ?? ''): CarKind | null => {
+  const dice = (r: number) => (r < RARE.odds || new URLSearchParams(search).has('rare') ? RARE.kind : null);
+  if (roll !== undefined) return dice(roll);
+  if (page === undefined) page = dice(Math.random());
+  return page;
+};
 
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
  * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
  * fold is half the length of the bellows. track is the width between the wheels. floor is the floor's height. */
 export const BUS = { front: 5.65, axle: 2.95, joint: 10.25, last: 14.6, fold: 0.7, track: 2.3, floor: 0.33, long: { bus: 12, bendy: 18 }, doors: { bus: [1.35, 5.85, 10], bendy: [1.35, 5.85, 12.5, 16] } };
 
+/** The North American buses: the trolleybus (solo), and the two bendy ones. first is the front axle of all three.
+ * All numbers count back from the front bumper, as in BUS. pole there is the foot of the trolley poles.
+ * COACH.pole holds the poles: their length, half the space between them, their foot's height, and the wire's height over the road. */
+export const COACH = {
+  wide: 2.59, floor: 0.38, track: 2.18, fold: 0.6, first: 2.45, pole: { long: 6.2, apart: 0.3, pivot: 3.45, wire: 5.5 },
+  solo: { long: 12.5, second: 9.75, pole: 8.2, doors: [1.24, 7.95] },
+  bendy: { long: 18.5, second: 8.25, joint: 10.3, last: 15.7, pole: 12.1, doors: [1.24, 6.5, 13.95] },
+};
+
 /** The bicycle: its length, its front tyre from its x 0, and its handlebar's width. */
 export const BIKE = { long: 1.8, front: 0.9, wide: 0.57 };
 
 /** The length of each road vehicle. */
-export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, suv: CAR.suv.L, evhatch: CAR.evhatch.L, evsedan: CAR.evsedan.L, compact: CAR.compact.L, ...BUS.long };
+export const LONG: Record<CarKind | BusKind, number> = { sedan: CAR.sedan.L, hatch: CAR.hatch.L, van: CAR.van.L, pickup: CAR.pickup.L, clown: CAR.clown.L, covered: CAR.covered.L, small: CAR.small.L, estate: CAR.estate.L, suv: CAR.suv.L, evhatch: CAR.evhatch.L, evsedan: CAR.evsedan.L, compact: CAR.compact.L, ...BUS.long, trolley: COACH.solo.long, trolleyBendy: COACH.bendy.long, rapid: COACH.bendy.long };
 
 /** The rails' gauge. */
 export const GAUGE = 1.435;
-/** One body of a train: its model, its length, and its doors from its middle. back: it faces the rear. */
-export interface Unit { body: BodyId; long: number; doors: number[]; back?: boolean }
+/** One body of a train: its model, its length, and its doors from its middle. back: it faces the rear.
+ * bogies: the middles of its two bogies, along it from its middle. A toy puts the body on these two points of the track.
+ * A bogie past the body's end lies in the joint: the next body shares it. */
+export interface Unit { body: BodyId; long: number; doors: number[]; back?: boolean; bogies?: readonly [number, number] }
 /** A kind of train. A new kind is one more list of bodies.
  * The list is the usual make-up. The toy places each body, so a coach can leave one train and join the next. */
 export interface TrainSize {
@@ -63,7 +80,19 @@ export interface TrainSize {
   bogie?: number;
 }
 const HST_DOORS = [-10.9, 10.9], hstCar = (body: BodyId): Unit => ({ body, long: 24.25, doors: HST_DOORS });
-const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45];
+const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45], METRO_DOORS = [4.4, 0, -4.4];
+// The red HST. Published: 22.15 m for a power car, 21.845 m for the first and last trailer, 18.7 m for the six others.
+// Those lengths count to the middle of each joint, so each body here is one gap shorter.
+// Estimates: the power car's bogies, the end trailer's own bogie, the doors, the floor.
+const RED_POWER: Unit = { body: 'redPower', long: 21.9, doors: [], bogies: [5.95, -8.05] };
+const RED_END: Unit = { body: 'redEnd', long: 21.345, doors: [7.77], bogies: [7.7775, -10.9225] };
+const RED_MID: Unit = { body: 'redMid', long: 18.2, doors: [7.85], bogies: [9.35, -9.35] };
+// The blue HST. Published: 26.035 m for an end car and 24.775 m for the others, with the couplings; bogies 17.375 m apart.
+// Those lengths count to the middle of each joint. Estimates, from a side drawing: the doors, and the cars with two.
+const BLUE_CAB: Unit = { body: 'blueCab', long: 25.785, doors: [4.5], bogies: [7.9325, -9.4425] };
+const blueCar = (body: BodyId, back: boolean): Unit => ({ body, long: 24.275, doors: body === 'blueMid' ? [11.2] : [11.2, -11.2], bogies: [8.6875, -8.6875], back });
+/** Eight cars from a nose to the train's middle. The second and the fifth have a pantograph. */
+const blueHalf = (back: boolean): Unit[] => [{ ...BLUE_CAB, back }, ...(['bluePower', 'blueMid', 'blueMid', 'bluePower', 'blueMid', 'blueMid', 'blueTwin'] as const).map(body => blueCar(body, back))];
 export const TRAINS: Record<TrainKind, TrainSize> = {
   // The tram's second and fourth parts hang between the others.
   tram: {
@@ -84,6 +113,17 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
     label: 'HST, eight cars', gap: 0.5, floor: 1.2, wire: 5.31, driver: [7.95, 0.92],
     cars: [{ body: 'hstCab', long: 25.5, doors: [-11.55] }, hstCar('hstPower'), ...Array.from({ length: 4 }, () => hstCar('hstMid')), { ...hstCar('hstPower'), back: true }, { body: 'hstCab', long: 25.5, doors: [-11.55], back: true }],
   },
+  // A power car at each end has no seats. The eight trailers hang between shared bogies, 18.7 m apart.
+  // Put each body on the two points of its bogies: a point inside a trailer makes the joints open in a bend.
+  hstRed: {
+    label: 'HST to Paris, red, ten cars', gap: 0.5, floor: 1.1, wire: 5.31, driver: [7.39, 1.28],
+    cars: [RED_POWER, RED_END, ...Array.from({ length: 3 }, () => RED_MID), ...Array.from({ length: 3 }, () => ({ ...RED_MID, back: true })), { ...RED_END, back: true }, { ...RED_POWER, back: true }],
+  },
+  // Two halves of eight cars, back to back.
+  hstBlue: {
+    label: 'HST to London, blue, sixteen cars', gap: 0.5, floor: 1.24, wire: 5.31, driver: [8.7, 1.3],
+    cars: [...blueHalf(false), ...blueHalf(true).reverse()],
+  },
   // floor is the floor by the doors. The two floors lie at 0.42 and 2.5 m.
   double: {
     label: 'IR with two floors', gap: 0.5, floor: 0.78, wire: 5.31, driver: [10.3, 0.86],
@@ -93,15 +133,29 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
     label: 'Subway train', gap: 0.5, floor: 1.05, wire: 0,
     cars: [{ body: 'subCab', long: 17.2, doors: SUB_DOORS }, { body: 'subMid', long: 17.2, doors: SUB_DOORS }, { body: 'subCab', long: 17.2, doors: SUB_DOORS, back: true }],
   },
+  // No driver: people sit behind the front window. The cars are open to each other.
+  metro: {
+    label: 'Driverless metro, four cars', gap: 0.42, floor: 0.8, wire: 0,
+    cars: [{ body: 'metroCab', long: 16.6, doors: [3.3, -0.8, -4.9] }, { body: 'metroMid', long: 16.6, doors: METRO_DOORS }, { body: 'metroMid', long: 16.6, doors: METRO_DOORS, back: true }, { body: 'metroCab', long: 16.6, doors: [3.3, -0.8, -4.9], back: true }],
+  },
+  // One car of each kind. A toy makes its own long train of them. The well car carries BOX, one or two high.
+  freight: {
+    label: 'Freight train', gap: 0.5, floor: 1.68, wire: 0, driver: [7.6, 2.4],
+    cars: [{ body: 'dieselLoco', long: 21.8, doors: [] }, { body: 'wellCar', long: 16.6, doors: [] }, { body: 'hopper', long: 17.7, doors: [] }, { body: 'tankCar', long: 17.3, doors: [], back: true }],
+  },
   shunter: { label: 'Shunter', gap: 0.5, floor: 1.42, wire: 0, driver: [-1.6, 1.08], cars: [{ body: 'shunter', long: 9, doors: [] }] },
 };
+/** A container: its length, width and height, and the well car's floor over the rails. */
+export const BOX = { long: 12.19, wide: 2.44, high: 2.75, floor: 0.4 };
 /** The length of a train, from bumper to bumper. */
 const trainLong = ({ cars, gap }: TrainSize) => cars.reduce((sum, c) => sum + c.long + gap, -gap);
 
 /** One vehicle: its name, its family, its length, and its bodies from front to rear.
- * at is a body's x 0, behind the front bumper. A car has no list: makeCar() makes it whole. */
-export interface VehicleInfo { label: string; family: 'car' | 'bike' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[] }
+ * at is a body's x 0, behind the front bumper. A car has no list: makeCar() makes it whole.
+ * poles is the place of the trolley poles, which reach past the rear. loads are bodies that a car carries, up metres over the rails. */
+export interface VehicleInfo { label: string; family: 'car' | 'bike' | 'bus' | 'train'; long: number; bodies: { body: BodyId; at: number; back?: boolean }[]; poles?: number; loads?: { body: BodyId; at: number; up: number }[] }
 export type VehicleId = CarKind | 'bike' | BusKind | TrainKind;
+const bendy = (label: string, front: BodyId, rear: BodyId, poles?: number): VehicleInfo => ({ label, family: 'bus', long: COACH.bendy.long, bodies: [{ body: front, at: (COACH.first + COACH.bendy.second) / 2 }, { body: rear, at: (COACH.bendy.joint + COACH.bendy.last) / 2 }], poles });
 const car = (label: string, k: CarKind): VehicleInfo => ({ label, family: 'car', long: LONG[k], bodies: [] });
 function train(k: TrainKind): VehicleInfo {
   const size = TRAINS[k];
@@ -113,7 +167,8 @@ function train(k: TrainKind): VehicleInfo {
   });
   // A ring stands in the middle of each of the tram's joints.
   if (k === 'tram') size.cars.slice(0, -1).reduce((end, c) => { bodies.push({ body: 'tramFold', at: end + c.long + size.gap / 2 }); return end + c.long + size.gap; }, 0);
-  return { label: size.label, family: 'train', long: trainLong(size), bodies };
+  const well = bodies.find(b => b.body === 'wellCar'), loads = well && [0, 1].map(k => ({ body: 'container' as const, at: well.at, up: BOX.floor + k * BOX.high }));
+  return { label: size.label, family: 'train', long: trainLong(size), bodies, loads };
 }
 /** All the vehicles. */
 export const VEHICLES: Record<VehicleId, VehicleInfo> = {
@@ -121,5 +176,7 @@ export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   bike: { label: 'City bicycle', family: 'bike', long: BIKE.long, bodies: [{ body: 'cityBike', at: BIKE.front }] },
   bus: { label: 'City bus', family: 'bus', long: LONG.bus, bodies: [{ body: 'cityBus', at: BUS.front }] },
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
-  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), double: train('double'), subway: train('subway'), shunter: train('shunter'),
+  trolley: { label: 'Trolleybus', family: 'bus', long: LONG.trolley, bodies: [{ body: 'coach', at: (COACH.first + COACH.solo.second) / 2 }], poles: COACH.solo.pole },
+  trolleyBendy: bendy('Bendy trolleybus', 'coachFront', 'coachRear', COACH.bendy.pole), rapid: bendy('Fast bendy bus', 'rapidFront', 'rapidRear'),
+  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), hstRed: train('hstRed'), hstBlue: train('hstBlue'), double: train('double'), subway: train('subway'), metro: train('metro'), shunter: train('shunter'), freight: train('freight'),
 };

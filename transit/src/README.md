@@ -1,18 +1,24 @@
 # Transit hub source
 
-TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
+TypeScript. `tools/build.mjs` makes four bundles in `../dist/`: `main.js` picks the place, `hub.js` is Classic, the Belgian one, `broadway.js` is Vancouver, and `brussels.js` is Brussels. `index.html` loads `main.js`, and that loads one place only.
 Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>.
 
 ## Modules
 
 | Module | Holds |
 |---|---|
-| `main.ts` | Boot, through `shared/diorama/boot.ts` |
+| `main.ts`, `place.ts` | The start: which place opens, and the Place setting (`place.ts` is tested) |
+| `broadway/`, `broadway.ts` | The Vancouver place, with its own [README](broadway/README.md) |
+| `brussels/`, `brussels.ts` | The Brussels place, with its own [README](brussels/README.md) |
+| `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
+| `hub.ts` | Classic: boot, through `shared/diorama/boot.ts`. All modules below are its own |
 | `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
 | `view.ts`, `loop.ts` | The camera's numbers for the shared view, and what moves in a frame for the shared loop (`shared/diorama/`) |
-| `conditions.ts`, `weather.ts` | The weather state (pure), and the viewer's choice |
+| `conditions.ts`, `weather.ts` | The weather state (pure), and the hub's weather |
+| `hours.ts` | The hours to pick from, the running day, and their row in the Settings, for each place (pure) |
+| `skies.ts` | The weather to pick from, and its row in the Settings, for each place |
 | `time.ts` | The hour, for `shared/diorama/day.ts`: when the streets fill, and what the clocks and lamps need |
 | `film.ts` | The shared Film over the finished frame |
 | `focus.ts` | The floors that a close view can look at (pure, tested) |
@@ -31,6 +37,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `yard.ts` | Who holds the blades, and the shunter with the IC's third coach (pure, tested) |
 | `scene/switches.ts` | The station's rails: blades that move, frogs, check rails, motors, small signals |
 | `lanes.ts` | The lanes, the turning tram tracks, and where they meet (pure, tested) |
+| `moves.ts` | How each kind of road vehicle moves, for both places (pure) |
 | `traffic.ts` | Road traffic: lights, followers and the give-way rule (pure, tested) |
 | `rail.ts` | The timetable of trams, trains and subway (pure, tested) |
 | `zebras.ts` | The crossings: who walks where, and which lanes and tracks lie on them (pure, tested) |
@@ -38,7 +45,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `crowd.ts` | The hub's stops and gates, for `shared/diorama/crowd.ts` (pure, tested) |
 | `scene/people.ts` | The crowd, the riders and the cyclists on the cards of `shared/diorama/people.ts` |
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
-| `scene/cars.ts` | The cars and vans: the shared cars with paint, lamps and springs |
+| `scene/cars.ts` | The cars and vans of both places: the shared cars with paint, lamps and springs |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
@@ -48,4 +55,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 ## Checks
 
 - Strict TypeScript. Run `npm run check` from the repo root.
-- `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/diorama.test.mjs` tests the field and the parts in `shared/diorama/`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.
+- `tests/transit-place.test.mjs` tests `place.ts`; `tests/broadway.test.mjs` tests `broadway/`; `tests/brussels.test.mjs` tests `brussels/` and `lines.ts`; `tests/transit-dims.test.mjs` tests `dims.ts`; `tests/transit-saved.test.mjs` tests `saved.ts`; `tests/transit-traffic.test.mjs` tests `lanes.ts` and `traffic.ts`; `tests/transit-rail.test.mjs` tests `rail.ts`; `tests/transit-focus.test.mjs` tests `focus.ts`; `tests/diorama.test.mjs` tests the field and the parts in `shared/diorama/`; `tests/transit-switches.test.mjs` tests `switches.ts`; `tests/transit-yard.test.mjs` tests `yard.ts`; `tests/transit-crowd.test.mjs` tests `routes.ts`, `zebras.ts` and `crowd.ts`.

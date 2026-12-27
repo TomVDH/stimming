@@ -50,7 +50,21 @@ export type Signals = {
   wet?: number;
   /** Rain on a pane. */
   paneRain?: number;
+  /** The water a pane holds now. It follows paneRain: fast up, slowly down. */
+  paneWet?: number;
+  /** The air's speed over a pane. */
+  paneSpeed?: number;
   paneMist?: number;
+  /** The lake's long waves, as a slope. */
+  lakeSwell?: number;
+  /** The lake's fine waves, as a slope. */
+  lakeChop?: number;
+  /** 0 is even waves; 1 is groups with calm between. */
+  lakeSets?: number;
+  /** How rough the water is: 0 is calm, 1 is a full storm. */
+  seaState?: number;
+  /** The water's own clock. */
+  seaTime?: number;
   /** Rain rings on still water. */
   rings?: number;
   haze?: number;
@@ -59,6 +73,10 @@ export type Signals = {
   visibility?: number;
   /** The share of direct sun that reaches the ground. */
   sunShare?: number;
+  /** The picture's exposure, in stops. A toy's own recipe gives it. */
+  exposure?: number;
+  /** 1 while Film draws the frame. Film then owns the grain. */
+  filming?: number;
 };
 export type SignalName = keyof Signals;
 
@@ -88,11 +106,20 @@ export const SIGNALS: Readonly<Record<SignalName, readonly [unit: string, meanin
   rain: ['0 to 1', 'Rain or snow in the air'],
   wet: ['0 to 1', 'Water on the ground'],
   paneRain: ['0 to 1.4', 'Rain on a pane'],
+  paneWet: ['0 to 1.4', 'Water a pane holds'],
+  paneSpeed: ['m/s', 'Air speed over a pane'],
   paneMist: ['0 to 0.5', 'Mist on a pane'],
   rings: ['0 to 1', 'Rain rings on water'],
+  lakeSwell: ['slope', 'Long waves on a lake'],
+  lakeChop: ['slope', 'Fine waves on a lake'],
+  lakeSets: ['0 to 1', 'Wave grouping on a lake'],
+  seaState: ['0 to 1', 'Sea state'],
+  seaTime: ['s', 'Water clock'],
   haze: ['0 to 1', 'Haze'],
   fogDensity: ['1/m', 'Fog density at the ground'],
   fogHeight: ['m', 'Fog layer height'],
   visibility: ['m', 'Visibility'],
   sunShare: ['0 to 1', 'Direct sun that reaches the ground'],
+  exposure: ['EV', 'Exposure'],
+  filming: ['0 or 1', 'Film draws the frame'],
 });

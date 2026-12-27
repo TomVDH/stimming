@@ -3,6 +3,7 @@
 import { type Material, type Mesh, MeshStandardMaterial, type Scene, ShaderChunk, type Vector4 } from 'three';
 import { MIRROR_READ, mirrorBlur, mirrorUse } from '../vehicles/mirror.js';
 import type { Vehicles } from '../vehicles/index.js';
+import type { Cover } from './cover.js';
 import { f, NEAR_GLSL } from './lit.js';
 import type { Lit } from './lit.js';
 import type { Parts } from './parts.js';
@@ -15,10 +16,11 @@ import type { Shade } from './shade.js';
 import type { Soft } from './soft.js';
 import type { Solids } from './solid.js';
 
-/** The parts of the light, and the host's scene. solids makes the field, once the block stands. */
-export interface LightPlace { scene: Scene; parts: Parts; uReach: { value: Vector4 }; lit: Lit; soft: Soft; gi: Probes; shade: Shade; rays: Rays; rain: Rain; vehicles: Vehicles; solids: () => Solids }
+/** The parts of the light, and the host's scene. solids makes the field, once the block stands.
+ * cover is the picture from above, for a place that has one. */
+export interface LightPlace { scene: Scene; parts: Parts; uReach: { value: Vector4 }; lit: Lit; soft: Soft; gi: Probes; shade: Shade; rays: Rays; rain: Rain; vehicles: Vehicles; solids: () => Solids; cover?: Cover }
 /** Joins the parts of the light. */
-export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, shade, rays, rain, vehicles, solids }: LightPlace) {
+export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, shade, rays, rain, vehicles, solids, cover }: LightPlace) {
   // What the viewer wants. uFull follows it as soon as the soft light can take over.
   let wanted = true, built = false;
   /** The one switch for bounced light, traced shadows and all reflections. Off, the soft light and the shadow map take their place. */
@@ -36,6 +38,7 @@ export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, s
   }
   let solid: Solids;
   async function build() {
+    cover?.draw(parts.meshes);
     const { later } = await gi.build(solid);
     built = true;
     const done = later.then(() => setFull(wanted)).catch(err => console.warn('Diorama: no soft light', err));

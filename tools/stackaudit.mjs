@@ -71,7 +71,8 @@ function sharedClosure(start) {
     seen.add(f);
     if (!follow || followed.has(f)) continue;
     followed.add(f);
-    const t = read(f);
+    // Wiring examples are quoted imports, not dependencies of a system's users.
+    const t = read(f).replace(/["']import \{[^}]*\} from [^\n;]+;/g, '');
     // A file fetched as text downloads, but its imports never run.
     for (const m of t.matchAll(/(fetch\(\s*)?(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g)) {
       const to = normalize(join(dirname(f), m[2]));
@@ -170,6 +171,7 @@ function callArgs(t, open) {
 const objArgs = body => Object.fromEntries([...body.matchAll(/(\w+)\s*:\s*([^,}]+(?:\([^)]*\))?)/g)].map(m => [m[1], num(m[2])]));
 const vec3 = v => { const m = v.match(/^\s*vec3\(([^)]*)\)\s*$/); if (!m) return num(v); const a = m[1].split(',').map(x => num(x)); return a.length === 1 ? [a[0], a[0], a[0]] : a; };
 const SITES = [
+  { module: 'clouds', re: /\$\{STORM_BASE\}|\bmakeStormBase\(/g, read: () => ({ mode: 'storm' }) },
   { module: 'glow', re: /\.render\(([^;]*?)\{([^}]*threshold[^}]*)\}/g, read: m => objArgs(m[2]) },
   { module: 'grade', re: /\bgdGrade\(/g, read: (m, t) => {
     const a = callArgs(t, m.index + m[0].length - 1);
@@ -424,10 +426,11 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // shaderbench/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'caustics.js', 'wetground.js', 'surge-tsl.js', 'surfaces.js', 'vehicles/index.js', 'diorama/cut.js', 'diorama/skin.js', 'diorama/light.js', 'diorama/shade.js', 'diorama/puddle.js', 'diorama/rain.js'];
+  const FX = ['system-skyweather.js', 'system-picture.js', 'system-wetpane.js', 'wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'litter-tsl.js', 'pollen-tsl.js', 'caustics.js', 'wetground.js', 'surge-tsl.js', 'vehicles/index.js', 'diorama/cut.js', 'diorama/skin.js', 'diorama/light.js', 'diorama/shade.js', 'diorama/puddle.js', 'diorama/rain.js', 'surfaces.js'];
   // One card shows both backends, so a toy that loads either file counts.
   // Explosion carries the billows, so its toys count for them.
-  const BACKENDS = { 'explosion-tsl.js': ['explosion.js'], 'surge-tsl.js': ['surge.js'], 'surfaces.js': ['surfaces-outdoor.js', 'surfaces-gl.js'], 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
+  const BACKENDS = { 'explosion-tsl.js': ['explosion.js'], 'surge-tsl.js': ['surge.js'], 'litter-tsl.js': ['litter.js'], 'pollen-tsl.js': ['pollen.js'], 'surfaces.js': ['surfaces-outdoor.js', 'surfaces-gl.js'], 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
+  BACKENDS['clouds.js'] = ['stormbase.js', 'stormbase-tsl.js'];
   // Lens draws flare.js's two formulas: a toy's call becomes Lens's keys.
   const lensSite = ({ values: { mode, via, look, k, orb, ...v }, ...x }) => ({ ...x, values: { flare: mode === 'buoy' ? 3 : 2, veil: orb ?? k, streak: k, ghost: k, ...v, streakTint: 0, ghostBack: mode === 'buoy' ? 0 : 1 } });
   // Grade draws output.js's curves: a toy's exposure and curve become its keys.
