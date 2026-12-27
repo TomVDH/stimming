@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-27T07:50:13Z
+updated_at: 2026-12-27T08:04:19Z
 parent: stimming-fyt4
 ---
 
@@ -18,7 +18,9 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [ ] Tom judges the Blender trial; what works there sets the target here
 - [ ] Low houses in place of the big block on the right
 - [ ] The inlet opens behind them; the mountains swing left (Tom decides)
-- [ ] Light and the Hour control, then the plan's steps 5 to 10
+- [x] Light and the Hour control ("Start the Hour control", 2026-12-27): dawn, noon, golden, dusk, night and a slider, with Vancouver's real sun and moon
+- [ ] Night in the lane: lamps that give light, lit house windows
+- [ ] The plan's steps 6 to 10
 
 ## From the Blender trial (measured 2026-12-25)
 

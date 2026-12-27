@@ -26,7 +26,7 @@ export function paintTable(materials) {
   return { data: t, width: w, height: ROWS };
 }
 
-/** The materials by family. u.sun is the unit direction to the sun. S takes the knobs of SURFACES_FX. */
+/** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows. S takes the knobs of SURFACES_FX. */
 export function makePaints(G, T, materials, u, values) {
   const { abs, attribute, cameraViewMatrix, clamp, float, hash, instanceIndex, int, ivec2, length, mix, normalView, normalize, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec3, vec4 } = T;
   const S = makeOutdoor(T, { values });
@@ -41,11 +41,11 @@ export function makePaints(G, T, materials, u, values) {
     return Object.assign(mat, { side: G.DoubleSide, colorNode: color, roughnessNode: roughness }, bump && { normalNode: bump }, specular && { specularIntensityNode: specular }, emissive && { emissiveNode: emissive }, more);
   };
 
-  const paint = make(S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y, bump: how.z }), { roughnessNode: base.a, metalnessNode: glow.a, emissiveNode: glow.rgb, specularIntensityNode: clamp(how.w.mul(2), 0, 1) });
+  const paint = make(S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y, bump: how.z }), { roughnessNode: base.a, metalnessNode: glow.a, emissiveNode: glow.rgb.mul(u.glow), specularIntensityNode: clamp(how.w.mul(2), 0, 1) });
   // Leaves and their bark share one material, so a plant is one draw.
   const leaf = (() => {
     const b = row(3), is = b.a, bark = S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y });
-    const c = S.leaves({ color: mix(base.rgb, b.rgb, hash(instanceIndex)), shade: base.rgb.mul(row(5).x), sun: cameraViewMatrix.mul(vec4(u.sun, 0)).xyz });
+    const c = S.leaves({ color: mix(base.rgb, b.rgb, hash(instanceIndex)), shade: base.rgb.mul(row(5).x), sun: cameraViewMatrix.mul(vec4(u.key, 0)).xyz });
     return make({ color: mix(bark.color, c.color, is), roughness: float(1), specular: float(1).sub(is).mul(0.5), bump: normalize(mix(normalView, c.bump, is)) }, {
       // Screen light skips see-through paint: thin blades would turn black.
       transparent: true, forceSinglePass: true,
@@ -68,7 +68,7 @@ export function makePaints(G, T, materials, u, values) {
     const body = row(3), grid = row(5), k = row(6), tone = varying(attribute('tone', 'vec3')), shed = k.z;
     const c = S.towerWall({
       uv: m, wall: mix(mix(tone, mix(body.rgb, tone, 0.35), step(0.01, body.a)), S.ribbedMetal({ uv: m, color: tone }).color, shed), glass: base.rgb, gloss: base.a,
-      grid: grid.xy, hole: row(4), key: tone.x.mul(97), lit: k.x, warm: glow.rgb.mul(shed.oneMinus()), offices: grid.w, slab: grid.z,
+      grid: grid.xy, hole: row(4), key: tone.x.mul(97), lit: k.x, warm: glow.rgb.mul(shed.oneMinus()).mul(u.glow), offices: grid.w, slab: grid.z,
     });
     return make(c);
   })();

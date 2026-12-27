@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { AIR_KM, makeSkyBake } from '../shared/atmosphere-tsl.js';
+import { makeSkyTSL } from '../shared/sky-tsl.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
@@ -169,19 +170,26 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   // Without its model file the sedan keeps a simpler body.
   const [data] = await Promise.all([readScene(url), loadCompact().catch(() => {})]), { head } = data;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
-  const u = { sun: uniform(new THREE.Vector3(...head.sun)), sunC: uniform(new THREE.Vector3()), air: uniform(0.045) };
+  const vec = () => uniform(new THREE.Vector3(...head.sun));
+  // night and stars are levels in scene light, so they hold their place on the screen.
+  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1) };
 
   // The shared physical sky, and the sky's own colour for far air.
   const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
-  const horizon = d => sky.at(normalize(vec3(d.x, 0.012, d.z)));
+  // At night the shared night sky and the town's own glow join it. Its full moon stays under the ground.
+  const S = makeSkyTSL(TSL), above = d => sky.at(d).add(S.night(d, vec3(0, -1, 0)).mul(u.night)).add(sky.A.city(d, vec3(1, 0.62, 0.36), u.town));
+  const horizon = d => above(normalize(vec3(d.x, 0.012, d.z)));
   // A colour node, not a fragment node: Screen light's pass writes velocity too.
   const dome = new THREE.MeshBasicNodeMaterial();
   dome.side = THREE.BackSide;
   dome.depthWrite = dome.depthTest = dome.fog = false;
   dome.colorNode = Fn(() => {
     const d = normalize(positionWorld.sub(cameraPosition)).toVar();
-    const c = sky.at(normalize(vec3(d.x, max(d.y, 0.003), d.z)));
-    return vec4(c.add(sky.A.disc(d, u.sun, 0.00465).mul(u.sunC).mul(40)), 1);
+    const c = above(normalize(vec3(d.x, max(d.y, 0.003), d.z)));
+    // The moon is drawn twice its size, so its thin edge shows.
+    const near = max(dot(d, u.moon), 0), moon = vec3(1, 0.95, 0.86).mul(sky.A.moon(d, u.moon, u.sun, 0.0093).mul(5).add(near.pow(2200).mul(0.03)));
+    const veil = smoothstep(-0.01, 0.12, u.moon.y).mul(u.night);
+    return vec4(c.add(sky.A.disc(d, u.sun, 0.00465).mul(u.sunC).mul(40)).add(S.starField(d, float(0)).mul(u.stars)).add(moon.mul(veil)), 1);
   })();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(60000, 32, 16), dome);
   ball.renderOrder = -1;
@@ -196,8 +204,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   roomMat.side = THREE.BackSide;
   roomMat.fragmentNode = Fn(() => {
     const d = normalize(positionWorld).toVar();
-    const up = sky.at(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
-    const down = horizon(d).mul(0.10).add(u.sunC.mul(max(u.sun.y, 0)).mul(0.03));
+    const up = above(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
+    const down = horizon(d).mul(0.10).add(u.keyC.mul(max(u.key.y, 0)).mul(0.03));
     // Bright low haze greys the shade: clear sky alone turns it cobalt.
     const c = mix(down, up, smoothstep(-0.05, 0.02, d.y)).toVar();
     return vec4(mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.4), 1);
@@ -244,22 +252,27 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     scene.add(mesh);
   }
 
+  // One target for every hour, so no material builds again.
   let env = null, seen = '';
   return {
     scene, cam, head, sun, csm, u, sky, paints,
-    /** Sets the sun by its unit direction, the haze and the low air per km, and the sky's fill. */
-    light({ dir = head.sun, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
+    /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
+     * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town and glow are levels in scene light. */
+    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
       scene.environmentIntensity = fill;
       u.sun.value.set(...dir);
+      u.moon.value.set(...moon);
+      u.key.value.set(...key);
+      Object.entries({ night, stars, town, glow }).forEach(([k, v]) => { u[k].value = v; });
       u.air.value = air;
       sky.render({ dir, sunE: 20, eyeKm: 0.06, haze, hazeKm });
-      const c = sky.sunShare(dir[1]).map(k => k * 20), top = Math.max(...c, 1e-6);
+      const c = sky.sunShare(dir[1]).map(k => k * 20), k = moonlight ?? c, top = Math.max(...k, 1e-6);
       u.sunC.value.set(...c);
-      sun.color.setRGB(c[0] / top, c[1] / top, c[2] / top);
+      u.keyC.value.set(...k);
+      sun.color.setRGB(k[0] / top, k[1] / top, k[2] / top);
       sun.intensity = top;
-      sun.position.set(...dir).multiplyScalar(400);
-      env?.dispose();
-      env = pmrem.fromScene(room, 0, 0.1, 100);
+      sun.position.set(...key).multiplyScalar(400);
+      env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });
       scene.environment = env.texture;
     },
     /** pov: bearing and pitch in degrees, lens in mm, steps from the eye in metres. */
@@ -272,7 +285,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
       // The scene stands still, so its shadows draw only after a move.
-      const now = [...cam.matrixWorld.elements, cam.fov, cam.aspect, ...u.sun.value].join();
+      const now = [...cam.matrixWorld.elements, cam.fov, cam.aspect, ...u.key.value].join();
       if (now === seen) return;
       // The first frame makes the shadow cameras.
       if (!csm.lights.length) return;
