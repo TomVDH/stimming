@@ -21,7 +21,9 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [x] Light and the Hour control ("Start the Hour control", 2026-12-27): dawn, noon, golden, dusk, night and a slider, with Vancouver's real sun and moon
 - [x] Night in the lane ("Do the lamps", 2026-12-27): two street lamps, two garage lamps, evening windows; they come on at dusk
 - [x] Step 6, weather ("Do step 6, then stop", 2026-12-27): cloud deck, fog over the inlet, rain, the Weather control
-- [ ] The plan's steps 7 to 10; of step 7 the lamps and the windows are done
+- [x] Step 8, lane dressing ("Do the lane dressing, wires and wet lane in rain", 2026-12-27): the power lines and house drops, the poles on the right side ("may wanna move the poles to the other side of the alley"), puddles with rain rings and a mirror
+- [ ] A soaked film on the whole lane: the shared Wet ground needs a WebGPU half, and Tom's yes
+- [ ] The plan's steps 7, 9 and 10; of step 7 the lamps and the windows are done
 
 ## From the Blender trial (measured 2026-12-25)
 
@@ -54,7 +56,7 @@ Tom: "Soft shade first". Then: "Something about the scene feels a bit busy still
 - Its smoothing replaces the 4x MSAA. A change draws 48 frames; at rest the page draws none.
 - Plants take no soft shade: it turned thin blades and petals black.
 - Works on WebGPU and on WebGL2. Not measured: speed. The pane was hidden and the Mac was busy.
-- Found: the power lines between the poles never reached the page. `pack.py` reads meshes only, and the lines are curves. Tom decides which lines come back, as the scene must get calmer.
+- Found: the power lines between the poles never reached the page. `pack.py` reads meshes only, and the lines are curves. Fixed on 2026-12-27: `pack.py` writes the curves' points.
 - `eastvan/blender/out/east-van-alley-look.blend` (local) is the copy open for Tom: no sun, plain colours, plants sorted by kind.
 
 - [ ] Tom names what makes the scene busy; `build.py` takes the change

@@ -1,6 +1,7 @@
 // The alley's materials: the shared Surfaces, with this place's own numbers from eastvan/blender/build.py.
 // One material draws a whole family. Each face names its paint, and a table holds the numbers.
 import { makeOutdoor } from '../shared/surfaces-outdoor.js';
+import { makeWaterTSL } from '../shared/water-tsl.js';
 
 const ROWS = 7;
 
@@ -28,9 +29,9 @@ export function paintTable(materials) {
   return { data: t, width: w, height: ROWS };
 }
 
-/** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. S takes the knobs of SURFACES_FX. */
+/** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. u.rain, u.time and u.ring draw the rain's rings in the puddles. S takes the knobs of SURFACES_FX. */
 export function makePaints(G, T, materials, u, values) {
-  const { abs, attribute, cameraViewMatrix, clamp, float, hash, instanceIndex, int, ivec2, length, mix, normalView, normalize, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec3, vec4 } = T;
+  const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec2, vec3, vec4, viewportSize } = T;
   const S = makeOutdoor(T, { values });
   const { data, width, height } = paintTable(materials);
   const table = new G.DataTexture(data, width, height, G.RGBAFormat, G.FloatType);
@@ -55,6 +56,24 @@ export function makePaints(G, T, materials, u, values) {
   })();
   /** Old paint, rubber or metal for a shared model. o: colour, vary, scale, rough, metal. */
   const coat = ({ color, vary = 0.2, scale = 1.5, rough = 0.7, metal = 0 }) => make({ ...S.wornPaint({ p, color: vec3(...color), vary, scale }), roughness: float(rough) }, { metalnessNode: float(metal) });
+  // A wire is a flat strip that faces the eye and takes a round normal.
+  const wire = (() => {
+    const at = positionGeometry, side = attribute('side', 'float'), eye = cameraPosition.sub(at), over = normalize(cross(attribute('way', 'vec3'), eye));
+    // A far wire keeps one pixel of width and gives way to the sky by its cover.
+    const pixel = length(eye).mul(2).div(viewportSize.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y)), half = attribute('thick', 'float'), wide = max(half, pixel.mul(0.5));
+    const s = varying(side, 'vWireSide'), across = varying(over, 'vWireOver'), cover = varying(half.div(wide), 'vWireCover');
+    const round = across.mul(s).add(normalize(cameraPosition.sub(positionWorld)).mul(s.mul(s).oneMinus().max(0).sqrt()));
+    return make({ color: base.rgb, roughness: base.a, bump: normalize(cameraViewMatrix.mul(vec4(round, 0)).xyz) }, {
+      positionNode: at.add(over.mul(side).mul(wide)), metalnessNode: glow.a, opacityNode: cover, transparent: true, forceSinglePass: true, depthWrite: false,
+    });
+  })();
+  // Drops lay rings in the standing water. Far rings blur it instead.
+  const asphalt = (() => {
+    const c = S.asphalt({ p, off: abs(m.x) }), W = makeWaterTSL(T);
+    const { slope, sig2 } = W.rings(p.xz, u.time, length(fwidth(p.xz)), u.rain, u.ring, 2, vec2(0), float(0));
+    const tilt = cameraViewMatrix.mul(vec4(slope.x, 0, slope.y, 0)).xyz.mul(c.wet).mul(step(0.001, u.rain));
+    return make({ ...c, bump: normalize(c.bump.sub(tilt)), roughness: max(c.roughness, sig2.mul(2).mul(c.wet).sqrt().sqrt()) });
+  })();
   const boards = row(6);
   // This place's own land: turf near, the town's roofs, then forest and snow on the hills, and the sea.
   const ground = (() => {
@@ -75,9 +94,9 @@ export function makePaints(G, T, materials, u, values) {
     return make(c);
   })();
   return {
-    set: S.set, coat, paint, leaf, ground, wall,
+    set: S.set, coat, paint, leaf, wire, ground, wall,
     boards: make(S.siding({ p, uv: m, color: base.rgb, pitch: boards.y, stand: boards.z, wear: boards.w, rough: base.a })),
     shakes: make(S.shakes({ uv: m, color: base.rgb })), bricks: make(S.brick({ uv: m })), planks: make(S.planks({ p, color: base.rgb })), polewood: make(S.poleWood({ p })),
-    asphalt: make(S.asphalt({ p, off: abs(m.x) })), gravel: make(S.gravel({ p })),
+    asphalt, gravel: make(S.gravel({ p })),
   };
 }

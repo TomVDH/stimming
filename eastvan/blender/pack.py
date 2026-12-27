@@ -8,7 +8,7 @@ import numpy as np
 OUT = sys.argv[-1]
 scene = bpy.context.scene
 bpy.context.view_layer.update()
-body, head = bytearray(), {'materials': [], 'still': [], 'smooth': [], 'plants': []}
+body, head = bytearray(), {'materials': [], 'still': [], 'smooth': [], 'plants': [], 'lines': []}
 MATS = {}
 # Near things need millimetres; far things do not. Each ring has its own scale.
 RINGS = (0, 30, 250, 1200, 6000, 1e9)
@@ -114,6 +114,11 @@ for name, obs in sorted(plants.items()):
         spots.append((p.x, p.z, -p.y, e.z % (2 * math.pi), s.x))
     spots.sort(key=lambda p: (round(p[2]), p[0]))
     head['plants'].append({'name': name, **streams(rows, maps=False), 'spots': packed(np.array(spots))})
+# A wire goes as the points of its runs. The page gives it a width.
+for o in sorted((o for o in scene.objects if o.type == 'CURVE'), key=lambda o: o.name):
+    world, runs = np.array(o.matrix_world), [np.array([q.co[:3] for q in s.points]) for s in o.data.splines]
+    co = np.concatenate(runs)
+    head['lines'].append({'mat': mat(o.data.materials[0]), 'r': round(o.data.bevel_depth, 5), 'pos': packed(turn(co @ world[:3, :3].T + world[:3, 3])), 'len': raw(np.array([len(r) for r in runs], np.uint8))})
 # A place holds a foot, a way ahead and an up.
 head['places'] = {}
 for o in scene.objects:
@@ -130,4 +135,4 @@ text += b' ' * (-(len(text) + 4) % 4)
 data = struct.pack('<I', len(text)) + text + body
 small = gzip.compress(bytes(data), 9, mtime=0)
 open(OUT, 'wb').write(small)
-print('PACK', len(MATS), 'materials,', len(head['still']), 'still parts,', len(head['plants']), 'plant shapes,', sum(len(v) for v in plants.values()), 'plants;', f'{len(data) / 1e6:.2f} MB raw, {len(small) / 1e6:.2f} MB gzip')
+print('PACK', len(MATS), 'materials,', len(head['still']), 'still parts,', len(head['plants']), 'plant shapes,', sum(len(v) for v in plants.values()), 'plants,', sum(l['pos']['n'] for l in head['lines']), 'wire points;', f'{len(data) / 1e6:.2f} MB raw, {len(small) / 1e6:.2f} MB gzip')

@@ -73,6 +73,30 @@ export function joinFaces(data, parts) {
   return g;
 }
 
+/** Joins the wires into flat strips. The paint turns each strip to the eye and gives it its width. */
+export function joinLines(data, lines) {
+  const pos = [], way = [], side = [], half = [], mat = [], index = [];
+  for (const line of lines) {
+    const P = unpack(data, line.pos), v = new THREE.Vector3();
+    let a = 0;
+    for (const n of data.take(Uint8Array, line.len)) {
+      for (let k = 0; k < n; k++) {
+        const i = (a + k) * 3, before = (a + Math.max(k - 1, 0)) * 3, after = (a + Math.min(k + 1, n - 1)) * 3, at = pos.length / 3;
+        v.set(P[after] - P[before], P[after + 1] - P[before + 1], P[after + 2] - P[before + 2]).normalize();
+        for (const s of [-1, 1]) { pos.push(P[i], P[i + 1], P[i + 2]); way.push(v.x, v.y, v.z); side.push(s); half.push(line.r); mat.push(line.mat); }
+        if (k < n - 1) index.push(at, at + 1, at + 3, at, at + 3, at + 2);
+      }
+      a += n;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  for (const [name, list, size] of [['position', pos, 3], ['way', way, 3], ['side', side, 1], ['thick', half, 1], ['mat', mat, 1]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
+  // The strips show their own round normal, so this one is a stand-in.
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(way, 3));
+  g.setIndex(index);
+  return g;
+}
+
 /** Turns each leaf's normal to the sky by its paint's up, so a lawn takes one even light. */
 function turnUp(g, materials) {
   const n = g.attributes.normal, mat = g.attributes.mat, v = new THREE.Vector3(), sky = new THREE.Vector3(0, 1, 0);
@@ -198,7 +222,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
-  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0), cloud: uniform(0), disc: uniform(1) };
+  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0), cloud: uniform(0), disc: uniform(1), rain: uniform(0), time: uniform(0), ring: uniform(0.6) };
 
   // The shared physical sky, and the sky's own colour for far air.
   const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
@@ -269,6 +293,11 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     return mesh;
   };
   for (const family of new Set(head.still.map(p => p.family))) put(joinFaces(data, head.still.filter(p => p.family === family)), paints[family]).name = family;
+  // A wire is thinner than a shadow texel, so it casts none.
+  const wires = put(joinLines(data, head.lines), paints.wire, false);
+  wires.name = 'wires';
+  // The leaves count as see-through, so the wires go after them.
+  wires.renderOrder = 1;
   put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
   scene.add(stand(agedPickup(paints.coat), head.places.pickup), stand(greenSedan(), pickSpot(head.places, spot)));
   const at = new THREE.Object3D();

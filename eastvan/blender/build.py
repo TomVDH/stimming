@@ -5,6 +5,7 @@
 # World: x east, y north, z up, metres. The alley's own frame: X right, Y down the alley.
 import bpy, inspect, json, math, os, random, sys
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import houses, junk, kit
@@ -1056,6 +1057,8 @@ PLACED = {
 }
 # The lots draw from their own chance, so a change here moves nothing else.
 KEPT, R = R, random.Random(5)
+# The free ends of the gaps on the right. The poles stand there, so none blocks a garage door.
+ROOM = []
 for s in (-1, 1):
     y, lot = -13.0, 0
     while y < D['length'] - 8:
@@ -1093,6 +1096,8 @@ for s in (-1, 1):
                 gaps = [(p, q) for p, q in zip(ends[::2], ends[1::2]) if q - p > 0.5]
                 for p, q in gaps:
                     fence(s * (LANE / 2 + 0.6), p, q, R.uniform(1.6, 1.85), R.choice(('cedar', 'grey cedar', 'grey cedar')))
+            if s > 0:
+                ROOM += [q - 0.35 for _, q in gaps]
             if mid > 6 and gaps:
                 p, q = max(gaps, key=lambda k: k[1] - k[0])
                 for k in range(min(R.choice((1, 2, 2, 3)), int((q - p) / 0.8))):
@@ -1151,16 +1156,17 @@ stuff.done()
 # The pole is the one from the East Van Alley toy (wires/), part for part.
 MATS = dict(wood='pole', timber='timber', steel='galv', paint='can', porcelain='glaze', rubber='wire', alu='alu', copper='alu', pvc='pvc', poly='polymer')
 poles = Build('Poles', ALLEY, FRAME)
-px, stands = -LANE / 2 - 0.05, []
-y = 17.0
-while y < D['length'] + 150:
+# The poles line the right side of the alley. The first one stands behind the pickup, between downtown and the peaks.
+px, stands = LANE / 2 + 0.12, [8.6]
+while stands[-1] < D['length'] + 120:
+    y = stands[-1] + 30
+    y = min((k for k in ROOM if 20 < k - stands[-1] < 42 and not street(k, 7)), key=lambda k: abs(k - y), default=y)
     stands.append(y - 10 if street(y, 7) else y)
-    y += 30
+print('POLES', [round(y, 1) for y in stands])
 
 
 def toy_part(q, at, n):
-    # The toy's pole stands right of its lane and ours left, so x is mirrored.
-    a, b = (Vector((at[0] - e[0], at[1] + e[1], at[2] + e[2])) for e in (q['a'], q['b']))
+    a, b = (Vector((at[0] + e[0], at[1] + e[1], at[2] + e[2])) for e in (q['a'], q['b']))
     mat = MATS[q['mat']]
     if q['kind'] != 2:
         poles.tube(a, b, q['r0'], q['r1'], mat, 20 if q['mat'] in ('wood', 'paint') and n > 6 else 5 if q['kind'] == 0 else n)
@@ -1198,7 +1204,7 @@ for i, y in enumerate(stands):
 # Every other pole holds a street lamp on an arm, over the lane.
 STREET = []
 for y in stands[::2]:
-    a = kit.Spot(poles, px, y, lane_z(y), 0)
+    a = kit.Spot(poles, px, y, lane_z(y), math.pi)
     kit.pipe(a, [(0, 0.12, 5.75), (0, 0.45, 6.12), (0, 0.95, 6.32), (0, 1.55, 6.38)], 0.028, 'galv', 8 if y < 60 else 5)
     kit.beam(a, (0, 0.10, 5.60), (0, 0.10, 5.92), 0.10, 0.05, 'galv', up=(0, 1, 0))
     # A flat head: a thin shell, and the light under it.
@@ -1233,16 +1239,37 @@ runs = [stands[0] - 30] + stands
 spans = {}
 for a, b in zip(runs, runs[1:]):
     for q in TOY['lines']:
-        ends = [(px - q['at'][0], y + q['at'][1], lane_z(y) - 0.05 + q['at'][2]) for y in (a, b)]
+        ends = [(px + q['at'][0], y + q['at'][1], lane_z(y) - 0.05 + q['at'][2]) for y in (a, b)]
         spans.setdefault((round(q['r'], 4), MATS[q['mat']]), []).append(hang(*ends, q['sag'] * ((b - a) / 30) ** 2 * (0.6 if a < 0 else 1)))
 for (r, mat), runs_ in spans.items():
     wire(runs_, r, f'Line {r * 2000:.0f} mm {mat}', mat)
+def under_eave(s, y):
+    """A point on the house wall that faces the alley, just under its eave."""
+    for k in range(80):
+        z = yard(s * 18, y) + 10 - k * 0.12
+        at, n, _, _ = SIDES.ray_cast(Vector((s * 7.5, y, z)), Vector((s, 0, 0)), 22)
+        if at is not None and abs(n.z) < 0.2 and abs(n.x) > 0.9:
+            return at - Vector((s * 0.03, 0, 0.5))
+
+
+def clear(run):
+    """True while the wire touches no garage, fence or roof on its way."""
+    return all(tree.ray_cast(a, b - a, (b - a).length)[0] is None for a, b in zip(run[1:-1], run[2:]) for tree in (SIDES, YARDS))
+
+
+SIDES, YARDS = (BVHTree.FromPolygons(b.v, b.f) for b in (rows, stuff))
 drops = []
 for i, y in enumerate(stands[:7]):
-    for s, dy, h in ((1, 4, 2.7), (-1, 5, 5.7), (1, -6, 2.7)):
-        x = s * 16.2
-        if not street(y + dy, 9):
-            drops.append(hang((px + 0.06 * s, y - 0.22, lane_z(y) + TOY['hook']), (x, y + dy, yard(s * 18, y + dy) + 5.4), 0.6))
+    # The first pole keeps one, so the sky by the sun stays calm.
+    for s, want in ((1, 4), (-1, 5), (1, -6))[:1 if i == 0 else 3]:
+        # The wire goes to the nearest wall that it reaches in the free air.
+        for dy in sorted((want + k * 0.75 for k in range(-8, 9)), key=lambda d: abs(d - want)):
+            end = None if street(y + dy, 9) else under_eave(s, y + dy)
+            run = end and hang((px + 0.06 * s, y - 0.22, lane_z(y) + TOY['hook']), end, 0.35)
+            if run and clear(run):
+                drops.append(run)
+                break
+print('DROPS', len(drops), [tuple(round(c, 1) for c in d[-1]) for d in drops])
 wire(drops, 0.011, 'House drops')
 
 # ---------- streets ----------
@@ -2080,8 +2107,9 @@ for n, p in enumerate(kit.LAMPS):
 place('pickup', *PICKUP[:2], math.radians(PICKUP[2]), 0.81, 1.65)
 # The free spots for the compact sedan. The page picks one for each visit.
 # Each row: x, y, then its turn from the line of the alley, in degrees.
-SPOTS = ((2.2, 11.0, 1.5), (-2.35, 10.5, -1), (2.3, 26.5, -1), (-2.35, 28.2, 2), (2.05, 37.6, 1), (-2.2, 38.4, -1.5), (2.3, 49.5, 2), (-2.35, 50.0, 1))
+SPOTS = ((2.2, 11.5, 1.5), (-2.35, 10.5, -1), (2.3, 26.5, -1), (-2.35, 28.2, 2), (1.85, 37.6, 1), (-2.2, 38.4, -1.5), (2.3, 49.5, 2), (-2.35, 50.0, 1))
 for n, (x, y, turn) in enumerate(SPOTS):
+    assert all(abs(k - y) > 2.45 or px - x > 1.1 for k in stands), f'Spot {n} hits a pole.'
     place(f'compact {n}', x, y, math.radians(90 + turn), 0.7375, 1.31, tarmac)
 # The last spot is the free pad on the lawn.
 place(f'compact {len(SPOTS)}', 5.9, 12.0, math.radians(3), 0.7375, 1.31)

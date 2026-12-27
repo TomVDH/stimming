@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { pickSpot } from '../alley.js';
+import { joinLines, pickSpot, unpack } from '../alley.js';
 import { paintTable } from '../alley-paints.js';
 
 const url = new URL('../data/alley.bin.gz', import.meta.url), raw = gunzipSync(readFileSync(url));
@@ -31,6 +31,21 @@ test('the still scene and the plants stay in the triangle budget', () => {
   const tris = p => bytes(p.len).reduce((a, k) => a + k - 2, 0);
   const all = head.still.reduce((s, p) => s + tris(p), 0) + head.plants.reduce((s, p) => s + tris(p) * p.spots.n, 0) + head.smooth.reduce((s, p) => s + p.index[1] / 3, 0);
   assert.ok(all > 300e3 && all < 380e3, String(all));
+});
+
+test('the wires fill their runs, and each strip has a width and a way', () => {
+  const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), data = { buf, base: 4 + text, take: (Kind, [at, n]) => new Kind(buf, 4 + text + at, n) };
+  const points = head.lines.reduce((s, l) => s + l.pos.n, 0), runs = head.lines.reduce((s, l) => s + l.len[1], 0), g = joinLines(data, head.lines);
+  assert.ok(runs > 100);
+  for (const l of head.lines) {
+    assert.equal(bytes(l.len).reduce((a, k) => a + k, 0), l.pos.n);
+    assert.ok(l.r > 0.003 && l.r < 0.03 && head.materials[l.mat]);
+    assert.ok(unpack(data, l.pos).every(Number.isFinite));
+  }
+  assert.equal(g.attributes.position.count, points * 2);
+  assert.equal(g.index.count, (points - runs) * 6);
+  const way = g.attributes.way;
+  for (let i = 0; i < way.count; i += 97) assert.ok(Math.abs(Math.hypot(way.getX(i), way.getY(i), way.getZ(i)) - 1) < 1e-4);
 });
 
 test('the table holds the numbers of build.py', () => {
