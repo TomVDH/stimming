@@ -20,6 +20,7 @@ import { BAYS, BLOCKS, GROUND, ISLANDS, MASTS, PARKED, PLANTS } from '../transit
 import { BOXES, grid, LOBBY, PIERS } from '../transit/src/broadway/south.ts';
 import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
+import * as centre from '../transit/src/broadway/centre.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -436,6 +437,22 @@ test('the theatre stands in its houses, and its sign hangs over the pavement, cl
   assert.ok(kerb(before(FRONT.mid, FRONT.sign)) > 1, 'the sign hangs over the road');
   for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) for (let s = 0; s <= FRONT.wide; s += 0.5) assert.ok(Math.hypot(x - before(s, 1.5)[0], z - before(s, 1.5)[1]) > 0.7, `${x}, ${z}`);
   assert.ok(Math.abs(FOOT - street(...before(0, 0))) < 0.5 && Math.abs(FOOT - street(...before(FRONT.wide, 0))) < 0.5);
+});
+
+test('the centre on the corner fills its own houses, and its canopies hang over the pavement, clear of trees and posts', () => {
+  const { at, CANOPY, END, GREY, HALL, LOWS, PARTS_OF_IT, quad, RAW, TOWER } = centre, own = PARTS_OF_IT.map(i => BUILDINGS[i].line), in_ = p => own.some(l => within(p, l));
+  for (let w = 0.3; w < GREY.w[1]; w += 0.5) assert.ok(in_(at(w, 0.3)), `${w} on Broadway`);
+  for (let n = 0.3; n < 40; n += 0.5) assert.ok(in_(at(0.3, n)), `${n} on the Drive`);
+  assert.ok(LOWS.n[1] === TOWER.n[0] && TOWER.n[1] === RAW.n[0] && LOWS.w[1] === HALL.w[0]);
+  assert.ok(Math.abs(at(0, END)[1] - BLOCK.front) < 0.01 && END > RAW.n[0] + 3, `${END}`);
+  for (const [, z] of quad(RAW.w, RAW.n)) assert.ok(z <= BLOCK.front + 0.01, `${z}`);
+  // The grey part ends where the theatre begins.
+  assert.ok(Math.hypot(at(GREY.w[1], 0)[0] - before(0, 0)[0], at(GREY.w[1], 0)[1] - before(0, 0)[1]) < 0.1);
+  const edge = [...Array.from({ length: 54 }, (_, i) => at(i / 2, -CANOPY.out)), ...Array.from({ length: 86 }, (_, i) => at(-CANOPY.out, i / 2))], thin = [...HOLDERS, ...STREET.map(t => [t.x, t.z])];
+  for (const p of edge) {
+    assert.ok(kerb(p) > 0.5, `the canopy hangs over the road at ${p}`);
+    for (const [x, z] of thin) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.25, `${x}, ${z}`);
+  }
 });
 
 test('the rush hours fill the block, and the night empties it', () => {

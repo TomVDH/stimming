@@ -1,5 +1,6 @@
 // The buildings at their true place and height, with plain fronts: shop windows on the street, windows over them, a roof edge. No names.
 import { BoxGeometry, Color } from 'three';
+import { PARTS_OF_IT } from '../centre.ts';
 import { BLOCK, nearest, street, within } from '../dims.ts';
 import { BUILDINGS, ROADS } from '../map.ts';
 import type { Point } from '../map.ts';
@@ -10,15 +11,15 @@ import { body } from './shapes.ts';
 /** One look: its walls, its trim, the plain band over the shops, or null for a house with no shop. wide gives ribbon windows. */
 interface Look { wall: Tone; trim: Tone; shop: Tone | null; wide?: boolean }
 const HOUSE: Look = { wall: 'cream', trim: 'white', shop: null };
-/** The looks by the buildings' places in map.ts, after the photographs: brick beside the station, a pale office on the corner, a grey bank. */
+/** The looks by the buildings' places in map.ts, after the photographs: brick beside the station, a grey bank. */
 const LOOKS: Record<number, Look> = {
-  0: { wall: 'brick', trim: 'pale', shop: 'black' }, 1: { wall: 'ochre', trim: 'white', shop: 'steel' }, 2: { wall: 'lilac', trim: 'white', shop: 'steel', wide: true }, 3: { wall: 'pale', trim: 'zinc', shop: 'brick', wide: true },
+  1: { wall: 'ochre', trim: 'white', shop: 'steel' }, 3: { wall: 'pale', trim: 'zinc', shop: 'brick', wide: true },
   4: { wall: 'cream', trim: 'pale', shop: 'green' }, 5: { wall: 'brick', trim: 'cream', shop: 'cream' }, 6: { wall: 'pale', trim: 'white', shop: null }, 7: { wall: 'lilac', trim: 'white', shop: null },
-  10: { wall: 'white', trim: 'zinc', shop: null }, 12: { wall: 'brick', trim: 'white', shop: null }, 13: { wall: 'white', trim: 'zinc', shop: null }, 14: { wall: 'ochre', trim: 'pale', shop: 'steel' },
-  15: { wall: 'ochre', trim: 'white', shop: null }, 16: { wall: 'slab', trim: 'slab', shop: 'steel', wide: true }, 17: { wall: 'ochre', trim: 'pale', shop: 'blue' },
+  10: { wall: 'white', trim: 'zinc', shop: null }, 13: { wall: 'white', trim: 'zinc', shop: null }, 14: { wall: 'ochre', trim: 'pale', shop: 'steel' },
+  15: { wall: 'ochre', trim: 'white', shop: null }, 16: { wall: 'slab', trim: 'slab', shop: 'steel', wide: true },
 };
-/** The big market has a file of its own: scene/market.ts. */
-const OWN = new Set([8, 11]);
+/** The big market and the centre on the corner have files of their own: scene/market.ts and scene/centre.ts. */
+const OWN = new Set([8, 11, ...PARTS_OF_IT]);
 // A storey, a shop's height, and the windows of a house.
 const STOREY = 3.5, SHOP = 2.9, PANE = { wide: 1.3, high: 1.45, every: 3.1, sill: 0.95 };
 

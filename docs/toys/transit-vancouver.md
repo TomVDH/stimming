@@ -144,7 +144,7 @@ The cabinets, the round readers and the beams follow photographs, with no words 
 
 Each part has a surface of the shared Block surfaces, in a colour read from photographs: slabs of 1.2 m on the pavements, tiles of 0.8 m on the platforms, worn asphalt, concrete, brick, wood under the lower roofs, painted steel, and brown track beds.
 A yellow strip runs along each platform's edge.
-The buildings keep their true place and height. Each has one plain look: brick beside the station, a pale office and a grey bank at the corner, a cream market. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
+The buildings keep their true place and height. Each has one plain look, such as brick beside the station and a grey bank at the corner. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
 
 Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . faregates-- the safeway -- rio theatre etc". They come one at a time (bean `stimming-1lga`).
 The theatre on Broadway is the first. Its front follows Street View (July 2024): dark tiles, a white and red arch, a red upright sign, a round marquee over the doors, and striped awnings. It is 16.6 m wide and 13 m high; both are read from the pictures. The bulbs, the red tubes and the doors light up in the dusk. The sign is blank, and nobody can read the board.
@@ -152,6 +152,7 @@ The drugstore north of Broadway stands under the guideway and east of it: one st
 The big market south of Broadway (Tom, 2026-12-27: "Right, do the Safeway") has its outline from the map, and its fronts from Street View: olive walls over terracotta panels, pale piers with round lamps, trellises on Broadway, and a gabled porch with a plain red disc at the car park. No name and no logo.
 Its car park (Tom, 2026-12-27: "Good, car park next") follows the view from the air: four double rows of bays at 60 degrees in yellow paint, one-way lanes with arrows, kerbed islands with a tree and shrubs, and three lamp posts. 35 cars stand in 56 bays with their lamps off, and never drive. The way in is on Broadway, and the way out on 10th Avenue.
 The station's south lobby lies beside it under the platforms: a white front with two wide doors, glass on the west side, and closed rooms in the middle.
+The shopping centre on the south-west corner (Tom, 2026-12-27: "The glass bank") has its place from the city's outlines, and its fronts from Street View: a green-blue glass wall of three storeys on Broadway, a blank blue band, dark red canopies, a low concrete front on the Drive, a roof of three teeth, a metal stair tower, and a raw concrete part at the block's edge. In the dusk the ceiling lamps of some rooms show behind the glass. No name and no logo.
 The station's front stands beside the drugstore: a white beam with a blue field on two white piers, and a glass roof as far as the gates.
 
 ## Green
