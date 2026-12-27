@@ -2,12 +2,12 @@
 // x runs along a vehicle, y is height over the road or the rails, z is across it.
 
 /** The three.js models, by name. index.ts builds them. */
-export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'metroCab' | 'metroMid' | 'shunter' | 'coach' | 'coachFront' | 'coachRear' | 'rapidFront' | 'rapidRear' | 'trolleyPoles' | 'dieselLoco' | 'wellCar' | 'container' | 'hopper' | 'tankCar' | 'redPower' | 'redEnd' | 'redMid';
+export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyRear' | 'tramCab' | 'tramHung' | 'tramMid' | 'tramFold' | 'trainCab' | 'trainMid' | 'icLoco' | 'icCoach' | 'hstCab' | 'hstMid' | 'hstPower' | 'doubleCab' | 'doubleMid' | 'subCab' | 'subMid' | 'metroCab' | 'metroMid' | 'shunter' | 'coach' | 'coachFront' | 'coachRear' | 'rapidFront' | 'rapidRear' | 'trolleyPoles' | 'dieselLoco' | 'wellCar' | 'container' | 'hopper' | 'tankCar' | 'redPower' | 'redEnd' | 'redMid' | 'blueCab' | 'blueMid' | 'blueTwin' | 'bluePower';
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
 export type BusKind = 'bus' | 'bendy' | 'trolley' | 'trolleyBendy' | 'rapid';
 /** The colours of a tram, a bus or a subway train. flemish is white, black and yellow; brussels is silver, gold and copper. */
 export type Livery = 'flemish' | 'brussels';
-export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'shunter' | 'freight' | 'hstRed';
+export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'shunter' | 'freight' | 'hstRed' | 'hstBlue';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
 export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number; r: number }> = {
@@ -87,6 +87,12 @@ const SUB_DOORS = [-6.45, -2.15, 2.15, 6.45], METRO_DOORS = [4.4, 0, -4.4];
 const RED_POWER: Unit = { body: 'redPower', long: 21.9, doors: [], bogies: [5.95, -8.05] };
 const RED_END: Unit = { body: 'redEnd', long: 21.345, doors: [7.77], bogies: [7.7775, -10.9225] };
 const RED_MID: Unit = { body: 'redMid', long: 18.2, doors: [7.85], bogies: [9.35, -9.35] };
+// The blue HST. Published: 26.035 m for an end car and 24.775 m for the others, with the couplings; bogies 17.375 m apart.
+// Those lengths count to the middle of each joint. Estimates, from a side drawing: the doors, and the cars with two.
+const BLUE_CAB: Unit = { body: 'blueCab', long: 25.785, doors: [4.5], bogies: [7.9325, -9.4425] };
+const blueCar = (body: BodyId, back: boolean): Unit => ({ body, long: 24.275, doors: body === 'blueMid' ? [11.2] : [11.2, -11.2], bogies: [8.6875, -8.6875], back });
+/** Eight cars from a nose to the train's middle. The second and the fifth have a pantograph. */
+const blueHalf = (back: boolean): Unit[] => [{ ...BLUE_CAB, back }, ...(['bluePower', 'blueMid', 'blueMid', 'bluePower', 'blueMid', 'blueMid', 'blueTwin'] as const).map(body => blueCar(body, back))];
 export const TRAINS: Record<TrainKind, TrainSize> = {
   // The tram's second and fourth parts hang between the others.
   tram: {
@@ -112,6 +118,11 @@ export const TRAINS: Record<TrainKind, TrainSize> = {
   hstRed: {
     label: 'HST to Paris, red, ten cars', gap: 0.5, floor: 1.1, wire: 5.31, driver: [7.39, 1.28],
     cars: [RED_POWER, RED_END, ...Array.from({ length: 3 }, () => RED_MID), ...Array.from({ length: 3 }, () => ({ ...RED_MID, back: true })), { ...RED_END, back: true }, { ...RED_POWER, back: true }],
+  },
+  // Two halves of eight cars, back to back.
+  hstBlue: {
+    label: 'HST to London, blue, sixteen cars', gap: 0.5, floor: 1.24, wire: 5.31, driver: [8.7, 1.3],
+    cars: [...blueHalf(false), ...blueHalf(true).reverse()],
   },
   // floor is the floor by the doors. The two floors lie at 0.42 and 2.5 m.
   double: {
@@ -167,5 +178,5 @@ export const VEHICLES: Record<VehicleId, VehicleInfo> = {
   bendy: { label: 'Bendy bus', family: 'bus', long: LONG.bendy, bodies: [{ body: 'bendyFront', at: BUS.front }, { body: 'bendyRear', at: (BUS.joint + BUS.last) / 2 }] },
   trolley: { label: 'Trolleybus', family: 'bus', long: LONG.trolley, bodies: [{ body: 'coach', at: (COACH.first + COACH.solo.second) / 2 }], poles: COACH.solo.pole },
   trolleyBendy: bendy('Bendy trolleybus', 'coachFront', 'coachRear', COACH.bendy.pole), rapid: bendy('Fast bendy bus', 'rapidFront', 'rapidRear'),
-  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), hstRed: train('hstRed'), double: train('double'), subway: train('subway'), metro: train('metro'), shunter: train('shunter'), freight: train('freight'),
+  tram: train('tram'), train: train('train'), ic: train('ic'), hst: train('hst'), hstRed: train('hstRed'), hstBlue: train('hstBlue'), double: train('double'), subway: train('subway'), metro: train('metro'), shunter: train('shunter'), freight: train('freight'),
 };

@@ -79,7 +79,7 @@ test('a bus leans on its springs, and its wheels stay on the road', () => {
 });
 
 test('a pantograph touches its wire, and a toy can pass its own height', () => {
-  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['redPower', TRAINS.hstRed.wire], ['doubleMid', TRAINS.double.wire]]) {
+  for (const [body, wire] of [['tramMid', TRAINS.tram.wire], ['trainMid', TRAINS.train.wire], ['icLoco', TRAINS.ic.wire], ['hstPower', TRAINS.hst.wire], ['redPower', TRAINS.hstRed.wire], ['bluePower', TRAINS.hstBlue.wire], ['doubleMid', TRAINS.double.wire]]) {
     for (const own of [undefined, wire + 0.3]) {
       const { V, meshes } = world();
       V.body(body, 1, { wire: own });
@@ -95,6 +95,19 @@ test('the red HST is 200.19 m long, and its trailers share their bogies', () => 
   const bogies = i => cars[i].bogies.map(x => bodies[i].at + (cars[i].back ? x : -x)).sort((a, b) => a - b);
   for (let i = 1; i < 8; i++) near(bogies(i)[1], bogies(i + 1)[0], 0.001, `the joint behind body ${i}`);
   for (const [i, j] of [[0, 1], [8, 9]]) assert.ok(bogies(j)[0] - bogies(i)[1] > 3, 'a power car has its own bogies');
+});
+
+test('the blue HST is 398.92 m long: sixteen cars, each on its own two bogies', () => {
+  const { cars } = TRAINS.hstBlue, { long } = VEHICLES.hstBlue;
+  assert.equal(cars.length, 16);
+  near(long, 398.92, 0.001, 'the train');
+  cars.forEach((c, i) => {
+    near(c.bogies[0] - c.bogies[1], 17.375, 0.001, `the bogies of body ${i}`);
+    assert.ok(c.doors.length > 0 && c.doors.every(x => Math.abs(x) + 0.45 < c.long / 2), `body ${i} holds its doors`);
+    // The rear half mirrors the front half.
+    assert.equal(c.body, cars[15 - i].body);
+    assert.equal(!!c.back, i > 7);
+  });
 });
 
 test('the trolley poles touch their wire behind their foot', () => {
