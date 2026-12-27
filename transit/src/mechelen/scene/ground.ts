@@ -2,8 +2,10 @@
 import { CylinderGeometry, IcosahedronGeometry } from 'three';
 import { fine, nearest, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BASE, BLOCK, BOXES, BUSES, from, LOW, PARK, PILLAR, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
+import { BASE, BLOCK, BUSES, from, LOW, PARK, PILLAR, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
 import { HOUSES, PLAZAS, ROADS as STREETS } from '../map.ts';
+import type { Tone } from '../../../../shared/diorama/parts.js';
+import { AISLES } from '../streets.ts';
 import { band, body, column, PARTS, post } from './grey.ts';
 
 const { x0, x1, back, front } = BLOCK, { bikes, stop, tunnel, park, trench } = ROOMS, high = STREET.road;
@@ -26,6 +28,9 @@ export function streets() {
     // A round piece closes the gap where two streets meet.
     for (const [x, z] of [line[0], line[line.length - 1]]) if (x > x0 + 4 && x < x1 - 4 && z > back + 4) PARTS.add(new CylinderGeometry(3.4, 3.4, 0.3, 24).translate(x, high - 0.152, z), 'road');
   }
+  // The crossroads, and the corner where cars turn off the station street.
+  body('road', [[-114, -77], [-97, -78.4], [-86, -78.8], [-88, -90], [-97, -92], [-114, -89.5]], -0.3, high);
+  body('road', [[-10.4, -103], [-10.4, -93], [0.5, -94]], -0.3, high);
   band('road', fine(SLANT, 6), -SLANT_WIDE / 2 + 2.2, SLANT_WIDE / 2 - 2.2, -0.3, high + 0.01, false);
   // A pavement lies on the side of the hall, and a path for bicycles on the other one.
   // Both end where the buses turn.
@@ -74,16 +79,27 @@ export function trees() {
 /** Builds the houses behind the square. They sink when they are in the way, so they stay out of the distance field. */
 export function houses() { for (const { high: tall, line } of HOUSES) PARTS.into('back', () => body('pale', line, -0.05, tall)); }
 
+// A plain car from the side: the body and its windows, from the tail to the nose.
+const BODY: [number, number][] = [[-2.05, 0.32], [2.05, 0.32], [2.08, 0.72], [1.95, 0.88], [1.15, 1], [0.45, 1.44], [-1.1, 1.47], [-1.85, 1.08], [-2.08, 0.95]], PANES: [number, number][] = [[-1.72, 0.98], [1.02, 0.98], [0.4, 1.36], [-1.06, 1.39]];
+/** A plain car that stands across the aisle, for the rows that nobody sees from near. d is where its nose points. */
+function plainCar(tone: Tone, x: number, y: number, z: number, d: 1 | -1) {
+  const at = (l: [number, number][]) => { const out = l.map(([u, h]): [number, number] => [z + d * u, y + h]); return d > 0 ? out : out.reverse(); };
+  PARTS.prism(tone, at(BODY), 'x', x - 0.87, x + 0.87);
+  PARTS.prism('black', at(PANES), 'x', x - 0.875, x + 0.875);
+  for (const u of [-1.28, 1.28]) PARTS.add(new CylinderGeometry(0.31, 0.31, 1.78, 10).rotateZ(Math.PI / 2).translate(x, y + 0.31, z + u), 'black');
+}
 /** Builds the car park: its floors, columns and back wall, and cars as plain boxes. */
 export function parking() {
   const p3 = PARK.floors[2];
   for (const y of PARK.floors) PARTS.box('floor', x0, PARK.x1, y - PARK.slab, y, PARK.z0, front - 0.02);
   PARTS.box('wall', x0, PARK.x1, p3, STREET.slab, PARK.z0, PARK.z0 + 0.4);
   for (let x = x0 + 8; x < PARK.x1; x += 16) for (const z of [74.5, 85, 95.5, 105]) PARTS.box('pale', x - 0.3, x + 0.3, p3, STREET.slab, z - 0.3, z + 0.3);
-  const { long, wide, high: tall } = BOXES.car;
-  for (const [f, y] of PARK.floors.entries()) for (let i = 0; i < 68; i++) for (const [r, z] of [71.6, 82, 88, 98.6, 104.6].entries()) {
-    const seed = Math.sin(i * 12.9 + r * 78.2 + f * 37.7) * 43758.5, x = x0 + 3 + i * 2.75;
-    if (seed - Math.floor(seed) > 0.62 || Math.abs((x - x0 - 8) % 16) < 1.4 || Math.abs((x - x0 - 8) % 16) > 14.6) continue;
-    post(['blue', 'white', 'steel', 'zinc', 'red'][Math.floor((seed - Math.floor(seed)) * 8)] as 'blue', x, z, Math.PI / 2, long, wide, y + 0.25, y + tall);
+  // The shared cars stand in the front row (cars.ts).
+  for (const [f, y] of PARK.floors.entries()) for (let i = 0; i < 77; i++) for (const [r, z] of [71.6, 82, 88, 98.6].entries()) {
+    const seed = Math.sin(i * 12.9 + r * 78.2 + f * 37.7) * 43758.5, u = seed - Math.floor(seed), x = x0 + 3 + i * 2.75, off = (x - x0 - 8) % 16;
+    if (u > 0.62 || Math.abs(off) < 1.4 || Math.abs(off) > 14.6 || x > PARK.x1 - 2) continue;
+    // The cars that drive round turn here.
+    if ((r === 1 || r === 2) && (x < AISLES.x0 + 4.5 || x > AISLES.x1 - 4.5)) continue;
+    plainCar((['blue', 'white', 'steel', 'zinc', 'red'] as const)[Math.floor(u * 8)], x, y, z, r % 2 ? 1 : -1);
   }
 }

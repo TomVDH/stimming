@@ -10,13 +10,17 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `trains.ts` | The timetable of the twelve tracks (pure, tested) |
 | `lanes.ts` | The ways of the buses, and where they give way (pure, tested) |
 | `buses.ts` | The buses' timetable and drivers (pure, tested) |
+| `streets.ts` | The lanes of the cars, their lights, and where they give way (pure, tested) |
+| `cars.ts` | The cars' drivers and the clock of the traffic lights (pure, tested) |
+| `sight.ts` | What a driver sees, for buses and cars (pure) |
 | `people.ts` | Who stands in the place (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, squares, bus station, car park, houses, plain trees |
-| `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent, and cars as plain boxes |
+| `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent |
 | `scene/trains.ts` | The shared trains where the timetable has them, and who rides in them |
 | `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |
+| `scene/cars.ts` | The shared cars where the traffic has them, the parked front row, the traffic lights |
 | `scene/people.ts` | The people's cards |
 | `scene/roof.ts` | The wave roof, its arches and its clear walls |
 | `scene/light.ts` | All of the light, and the shared vehicles |

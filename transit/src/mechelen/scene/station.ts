@@ -1,11 +1,11 @@
 // The station under the roof: the deck on its columns, the tracks, the platforms with their stairs, the hall and the levels under it.
-import { fine, nearest, spans } from '../../lines.ts';
+import { spans } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BLOCK, BOXES, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, offSlant, outline, PARK, RAILS, ROAD, ROADS, roadY, ROOMS, STREET, WELL } from '../dims.ts';
+import { BLOCK, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, offSlant, outline, PARK, RAILS, ROAD, ROADS, roadY, ROOMS, STREET, WELL } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
 import { offBuses } from '../lanes.ts';
 import { PLATFORMS } from '../map.ts';
-import { band, body, column, PARTS, post } from './grey.ts';
+import { band, body, column, PARTS } from './grey.ts';
 
 const { x0, x1 } = BLOCK, { ceiling, top, rail, platform } = DECK, FLIGHTS = flights(), HOLES = FLIGHTS.map(holeOver), GAUGE = 0.75;
 const loop = ({ a, b, c, d }: Hole): Point[] => [[a, c], [b, c], [b, d], [a, d]];
@@ -74,16 +74,10 @@ export function tangent() {
   const left = inside(a), right = inside(b);
   body('wall', [...left.map((p): Point => [p[0], p[1] - half - 0.2]), [x1, c], [x0, c]], ROAD.floor, roofY);
   body('wall', [...right.map((p): Point => [p[0], Math.min(d, p[1] + half + 0.2)]), [x1, d + 0.02], [x0, d + 0.02]], ROAD.floor, roofY);
-  for (const x of left.map(p => p[0]).filter((_, i) => i % 2)) { const za = a[nearestAt(a, x)][1] + half, zb = b[nearestAt(b, x)][1] - half; if (zb - za > 0.2) PARTS.box('pale', x - 0.4, x + 0.4, y(x), roofY(x), za, zb); }
+  // A low kerb fills the gap between the two roads. The columns stand on it, as far as the hall.
+  body('pale', [...left.map((p): Point => [p[0], p[1] + half]), ...right.map((p): Point => [p[0], p[1] - half]).reverse()], x => y(x) - 0.4, x => y(x) + 0.25);
+  for (const x of left.map(p => p[0]).filter((x, i) => i % 2 && x < HALL.x1)) { const za = a[nearestAt(a, x)][1] + half, zb = b[nearestAt(b, x)][1] - half; if (zb - za > 0.2) PARTS.box('pale', x - 0.4, x + 0.4, y(x), roofY(x), za, zb); }
   // The ground under the climbing road.
   body('soil', [[ROAD.climb, c], [x1, c], [x1, d], [ROAD.climb, d]], ROAD.floor - 0.1, x => y(x) - 0.4);
 }
 const nearestAt = (l: Point[], x: number) => l.reduce((m, p, i) => Math.abs(p[0] - x) < Math.abs(l[m][0] - x) ? i : m, 0);
-/** Puts cars in the tunnel, as plain boxes, to show their size. */
-export function boxes() {
-  const { car } = BOXES;
-  for (const [i, line] of ROADS.entries()) for (const s of [-1.9, 1.9]) {
-    const lane = line.map((p): Point => [p[0], p[1] + s]);
-    for (let k = 0; k < 13; k++) { const x = x0 + 6 + k * 19 + (i * 7 + (s > 0 ? 9 : 0)) % 17, p = lane[nearestAt(lane, x)]; if (x < x1 - 4 && nearest(lane, p).d < 1) post(['white', 'steel', 'red', 'blue'][(k + i) % 4] as 'white', p[0], p[1], Math.atan2(4, 50), car.long, car.wide, roadY(p[0]) + 0.25, roadY(p[0]) + car.high); }
-  }
-}

@@ -55,7 +55,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
     ...fxRows(BLOCKSHADE_FX, SHADE.values, () => { SHADE.tune(); draw(); }),
     ...fxRows(PROBEGI_FX, GI.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') GI.tune(); else GI.relight(); draw(); }),
     ...fxRows(SKIN_FX, SKIN.values, () => { SKIN.tune(); draw(); }),
-    ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }, { only: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint', 'busRate', 'busDamp', 'busHigh'] }),
+    ...fxRows(VEHICLES_FX, V.values, () => { V.tune(); draw(); }, { only: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint', 'rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] }),
     ...fxRows(FOLK_FX, FIGURES.values, () => { FIGURES.tune(); draw(); }),
     ...fxRows(GRADE_FX, GRADE.values, () => { GRADE.tune(); draw(); }),
     ...(filmRows(FILM.film, TOY, draw) as SettingRow[]),

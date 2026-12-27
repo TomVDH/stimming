@@ -1,14 +1,16 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { free, standers } from '../transit/src/mechelen/people.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
 import { poseOn } from '../shared/trafficsim.js';
-import { fine, nearest } from '../transit/src/lines.ts';
+import { makeCars } from '../transit/src/mechelen/cars.ts';
+import { LANES, poseAt } from '../transit/src/mechelen/streets.ts';
+import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
 const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
@@ -145,6 +147,46 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
     marks.forEach((m, i) => { for (let j = 0; j < i; j++) for (const [x, z] of m) for (const [u, v] of marks[j]) assert.ok(Math.hypot(x - u, z - v) > 0.05, `two buses touch at ${x}, ${z}`); });
   }
   assert.ok(count.served > 40 && count.west > 8 && count.east > 8, JSON.stringify(count));
+});
+
+test('each lane for cars is a gentle line on its own road', () => {
+  const p = {};
+  for (const l of LANES) {
+    assert.ok(l.bend.every(b => b < (l.place === 'park' ? 0.3 : 0.16)), `${l.id} has a bend of ${1 / Math.max(...l.bend)} m`);
+    for (let s = 0; s <= l.long; s += 2) {
+      const { x, z } = poseAt(l, s, p);
+      if (!onBlock([x, z])) continue;
+      if (l.place === 'tunnel') assert.ok(ROADS.some(r => nearest(r, [x, z]).d < ROAD.half - 0.9), `${l.id} at ${x}, ${z}`);
+      if (l.place === 'square') { assert.ok(z < -68 && !HOUSES.some(h => within([x, z], h.line)), `${l.id} at ${x}, ${z}`); assert.ok(Math.hypot(x - PILLAR[0], z - PILLAR[1]) > 6.5, `the pillar at ${x}, ${z}`); }
+      if (l.place === 'park') assert.ok(z > PARK.z0 + 1.5 && z < BLOCK.front - 5 && x < PARK.x1 - 2);
+    }
+    if (l.light) assert.ok(l.light.at > 20 && l.light.at < l.long - 20);
+  }
+  // The four lanes of the tunnel come out at the height that the deck leaves free.
+  assert.equal(LANES.filter(l => l.place === 'tunnel').length, 4);
+});
+
+for (const seed of [11, 4]) test(`the cars keep moving, stop at red and never touch (seed ${seed})`, () => {
+  const cars = makeCars(seed), dt = 1 / 30, p = {}, waits = cars.all.map(() => 0), runs = {};
+  const round = a => { const out = []; for (let s = 0.3; s < a.long; s += 1.2) { poseAt(a.route, a.s - s, p); for (const v of [-0.85, 0.85]) out.push([p.x - v * p.dz, p.z + v * p.dx]); } return out; };
+  for (let n = 0; n < 400 / dt; n++) {
+    const was = cars.all.map(a => [a.s, a.out]);
+    cars.step(dt);
+    cars.all.forEach((a, i) => {
+      if (a.out && !was[i][1]) runs[a.path] = (runs[a.path] ?? 0) + 1;
+      if (a.out || was[i][1]) return;
+      const { light } = a.route;
+      if (light && was[i][0] < light.at && a.s >= light.at) assert.notEqual(cars.lamp(light.group), 'red', `a car runs a red light on ${a.path}`);
+      waits[i] = a.v > 0.1 ? 0 : waits[i] + dt;
+      assert.ok(waits[i] < 90, `a car waits on ${a.path} at ${a.s}`);
+    });
+    if (n % 12) continue;
+    for (const place of ['tunnel', 'square']) {
+      const on = cars.all.filter(a => !a.out && a.place === place && onBlock([poseAt(a.route, a.s - a.long / 2, p).x, p.z])).map(round);
+      on.forEach((m, i) => { for (let j = 0; j < i; j++) for (const [x, z] of m) for (const [u, v] of on[j]) assert.ok(Math.hypot(x - u, z - v) > 0.1, `two cars touch at ${x}, ${z}`); });
+    }
+  }
+  for (const l of LANES) if (!l.round) assert.ok(runs[l.id] > 3, `${l.id}: ${runs[l.id]} cars`);
 });
 
 test('the houses stand behind the square, with a height from the surface picture', () => {

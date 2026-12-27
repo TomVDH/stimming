@@ -28,7 +28,7 @@ export const DECK = { ceiling: 3.9, top: 4.9, rail: 5.2, platform: 5.96 };
 export const HALL = { x1: 75, back: -44.5 };
 
 /** A line with its corners cut twice, so that a train turns gently. */
-function smooth(line: readonly Point[]): Point[] {
+export function smooth(line: readonly Point[]): Point[] {
   let l = [...line];
   for (let k = 0; k < 2; k++) l = [l[0], ...l.slice(1).flatMap((b, i): Point[] => { const a = l[i]; return [[a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]]; }), l[l.length - 1]];
   return l;
@@ -41,7 +41,7 @@ export const LOW = { floor: -3.6, slab: 0.6 };
 /** The car park: three floors, and the thickness of each. */
 export const PARK = { x1: 75, z0: 68, floors: [-3.4, -6.4, -9.4], slab: 0.35 };
 /** The Tangent: its tunnel's floor, where it starts to climb, its slope, and the height of its room. */
-export const ROAD = { floor: -8.7, climb: 45, slope: 0.05, half: 4.2, ceiling: LOW.floor - LOW.slab };
+export const ROAD = { floor: -8.7, climb: 45, slope: 0.05, half: 3.5, ceiling: LOW.floor - LOW.slab };
 /** The road's height at x. */
 export const roadY = (x: number) => ROAD.floor + Math.max(0, x - ROAD.climb) * ROAD.slope;
 /** The rooms cut out of the soil. The first four run out through the left face, and the car park through the front one too. */
