@@ -59,8 +59,11 @@ const RARE_PAINT = 0x0a4638;
 const CLOSE = 0.1;
 // The tail lamps' light: on the move, then with the brakes on.
 const DIM = 0.12, FULL = 0.6;
-/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. The rare car shows signal on its indicators, and keeps its own paint. */
-export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color; signal?: Signal }
+// A copy with less than no light has its head lamps off too.
+const OFF = -1;
+/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. The rare car shows signal on its indicators, and keeps its own paint.
+ * dark: all lamps are off, for a car that is parked. The rare car takes no dark. */
+export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color; signal?: Signal; dark?: boolean }
 /** set adds one car for this frame; done draws the cars that set added. */
 export interface Cars { length: number; wb: number; track: number; set: (m: Matrix4, state: CarState) => void; done: () => void }
 
@@ -161,10 +164,10 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
       if (far) place.dress?.(far.group.children[0].customDepthMaterial!, 'shadow');
       return {
         length, wb, track,
-        set(m, { way, sway, brake, paint, signal = 'off' }) {
+        set(m, { way, sway, brake, paint, signal = 'off', dark = false }) {
           m.toArray(spots.array, 16 * n);
           ride.setXYZW(n, way, sway.y, sway.pitch, sway.roll);
-          glow.setX(n, brake ? FULL : DIM);
+          glow.setX(n, dark && !rare ? OFF : brake ? FULL : DIM);
           if (rare) { blink(turns.value, signal, performance.now() / 1000, calm); n++; } else paint.toArray(tint.array, 3 * n++);
         },
         done() {

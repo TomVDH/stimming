@@ -550,10 +550,10 @@ function rigged<T extends Material>(m: T): T {
   m.userData.move = m.onBeforeCompile;
   return m;
 }
-// lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0.
+// lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0. A glow under 0 puts all lamps out.
 const LAMPS = {
-  head: { on: 'hub.y == 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79' },
-  tail: { on: 'glow', rgb: '0.63, 0.008, 0.004' },
+  head: { on: 'hub.y == 0.0 && glow >= 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79' },
+  tail: { on: 'max( glow, 0.0 )', rgb: '0.63, 0.008, 0.004' },
 };
 /** Lights the lamps of a rigged material. */
 function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: number }) {
@@ -841,7 +841,7 @@ export interface CarOptions {
   round?: boolean;
   /**
    * The headlamps and tail lamps glow at this strength, live. It needs rig, or a close-up car, and WebGLRenderer.
-   * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1.
+   * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1. Under 0 the headlamps are off too.
    */
   lamps?: { value: number } | null;
   /** The indicators of a close-up car with lamps: how bright the left ones and the right ones are now, 0 to 1. blink() makes them. */

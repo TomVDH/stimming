@@ -160,6 +160,16 @@ test('cars take their paint, and the lamps and springs follow the knobs', () => 
   assert.equal(LONG.van, CAR.van.L);
 });
 
+test('a parked car can have its lamps off, and the others keep theirs', () => {
+  const { V, meshes } = world(), cars = V.cars('sedan', 3), m = new Matrix4(), state = { way: 0, sway: { y: 0, pitch: 0, roll: 0 }, paint: new Color(0xffffff) };
+  cars.set(m, { ...state, brake: false });
+  cars.set(m, { ...state, brake: true, dark: true });
+  cars.set(m, { ...state, brake: true });
+  cars.done();
+  const { glow } = meshes[0].geometry.attributes;
+  assert.ok(glow.getX(0) > 0 && glow.getX(1) < 0 && glow.getX(2) > glow.getX(0), [...glow.array].join());
+});
+
 test('the rays know where each vehicle stands, and a cell lists the nearest ones first', () => {
   const area = { lo: [-40, -40], hi: [40, 40], floors: [5] }, { V } = world({ mirror: area }), bus = V.body('cityBus', 12), m = new Matrix4();
   for (let i = 0; i < 12; i++) bus.set(m.makeTranslation(0, i === 11 ? 8 : 0, -33 + i * 6));

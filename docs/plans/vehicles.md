@@ -47,7 +47,7 @@ The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for w
 VEHICLES.tram                 // label, family, size, and its bodies from front to rear
 makeCar(keep, { kind, … })    // one car, as today
 const V = makeVehicles({ keep, add, room, values, dress })   // V.tune() takes values again
-V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint }), done()
+V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint, dark }), done()
 V.body('trainCab', count, { wire, livery, parked })   // set(matrix, { near, far, leads }), done()
 ```
 

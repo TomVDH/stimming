@@ -16,8 +16,8 @@ import { V } from './light.ts';
 
 /** The traffic, which the buses share. */
 export const road = makeTraffic(5, carsAt(OPENS), V.rare as Rare | null, MOST.cars);
-/** The cars in the car park, as carsOf() takes them: they stand, with their brakes off. */
-const still = PARKED.map(p => ({ ...p, path: '', v: 1, a: 0 }));
+/** The cars in the car park, as carsOf() takes them: they stand, with their lamps and brakes off. */
+const still = PARKED.map(p => ({ ...p, path: '', v: 1, a: 0, dark: true }));
 const CARS = ([...KINDS, ...(V.rare ? [V.rare] : [])] as CarKind[]).map(kind => { const of = road.all.filter(a => a.kind === kind), parked = still.filter(p => p.kind === kind); return { of, parked, ...carsOf(V, kind, [...of, ...parked]) }; });
 const m = new Matrix4(), fore: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, aft: Pose = { ...fore };
 // The street is one plane. Its normal is every car's up.
