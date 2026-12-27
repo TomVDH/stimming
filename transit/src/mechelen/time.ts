@@ -8,6 +8,7 @@ import { makeWeather } from '../../../shared/diorama/weather.js';
 import { FILM } from './film.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
+import { placeBuses, runBuses } from './scene/buses.ts';
 import { FIGURES } from './scene/people.ts';
 import { placeTrains, runTrains } from './scene/trains.ts';
 import { SUN, WORLD } from './scene/world.ts';
@@ -29,9 +30,9 @@ export const DAY = makeDay({
   hour: HOURS[first], tau: HOUR.tau, runs: false, front: { hour: HOURS.noon, way: SUN }, pace: () => 0, streets: () => {},
   tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
 });
-// The rays take the trains once all of them stand.
-const place = () => { placeTrains(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); V.boxes!.update(); };
+// The rays take the vehicles once all of them stand.
+const place = () => { placeTrains(); placeBuses(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runBuses(dt); V.boxes!.update(); };
 place();
-/** The loop. It runs while the trains do. */
+/** The loop. It runs while the traffic does. */
 export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw });
 export const { tv, draw, wake } = LOOP;

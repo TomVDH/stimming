@@ -2,12 +2,13 @@
 import type { Person } from '../../../shared/diorama/crowd.js';
 import type { Point } from '../lines.ts';
 import { BLOCK, BUSES, DECK, edges, flights, HALL, LOW, offSlant, SQUARE, stops, STREET, WELL } from './dims.ts';
+import { offBuses } from './lanes.ts';
 import { PLATFORMS } from './map.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
 const FLIGHTS = flights();
 /** True where nothing stands in the hall, and no bus drives. */
-export const free = ([x, z]: Point) => offSlant([x, z], 0.5) && !(x > WELL.a - 0.6 && x < WELL.b + 0.6 && z > WELL.c - 0.6 && z < WELL.d + 0.6)
+export const free = ([x, z]: Point) => offSlant([x, z], 0.5) && offBuses([x, z]) > 2.4 && !(x > WELL.a - 0.6 && x < WELL.b + 0.6 && z > WELL.c - 0.6 && z < WELL.d + 0.6)
   && FLIGHTS.every(f => Math.abs(z - f.z) > f.w / 2 + 0.5 || x < Math.min(f.x1, f.x2) - 1 || x > Math.max(f.x1, f.x2) + 1);
 /** Puts count people on the platforms, in the hall, on the square, at the buses and by the bicycles. */
 export function standers(count: number): Person[] {

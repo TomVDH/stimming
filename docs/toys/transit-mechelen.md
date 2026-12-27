@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver an
 ## Idea
 
 The railway station of Mechelen as it is planned for 2030, at true size. Twelve tracks lie under a roof of white waves. Below them are an open hall with a slanted road for buses, a level for bicycles, a road tunnel, and a car park with the bus station on its roof. The left face cuts through all of it.
-It is the fourth diorama on the shared kit. The block stands in plain grey, and trains run on all twelve tracks. Nothing else moves. The stages and the sources stand in bean `stimming-oz7v`.
+It is the fourth diorama on the shared kit. The block stands in plain grey, trains run on all twelve tracks, and buses use the bus station. Nothing else moves. The stages and the sources stand in bean `stimming-oz7v`.
 
 ## Rules
 
@@ -22,7 +22,7 @@ It is the fourth diorama on the shared kit. The block stands in plain grey, and 
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses".
 
 ## Controls
 
@@ -66,7 +66,8 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double` and `hst`, traced reflections, Dev rows |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double` and `hst`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows |
+| `shared/trafficsim.js` | The lines of the buses' ways, and their drivers |
 <!-- /gen:shared -->
 
 ## Files
@@ -81,7 +82,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains, and with no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains and buses, and with no lamps and no rain.
 The roof is a sheet that follows a wave. The distance field knows it as flat boxes inside the sheet, one for each 2.65 m, so the kit needed no change.
 The clear strips and walls are the kit's `pane`. They cast no shadow.
 Nothing runs on past the left face: it is a clean cut. The houses and the office are the kit's back walls and sink when they are in the way.
@@ -101,6 +102,19 @@ The doors open on the platform's side. The left face cuts through a train too, s
 Which train uses which track, and all the seconds, are guesses. The high-speed trains slow down for nobody: the bypass allows 160 km/h later, says the project.
 The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`).
 
+## Buses
+
+15 buses, one in four of them a bendy bus, in the Flemish colours. About five come and go a minute. Each takes a free stop, stands about 45 s with its doors open to the kerb, and leaves.
+
+- **In:** down the slanted road under the station from the city side, or along the trench from the right.
+- **Round:** to the left end, back along the front, and into a stop with a bend to the left.
+- **Out:** behind the stops to the right. One in three goes round the loop there, and back under the station.
+
+Buses keep right, at up to 30 km/h here. They give way at three places: where the slanted road joins, at the end of the loop, and when they leave a stop. After 8 s the others let a bus out of its stop, as the law asks here.
+`lanes.ts` holds the 68 ways: two ends in, 17 stops, two ends out. No two ways cross. They only join and part.
+For this the stops stand steeper and closer than in the first grey block, and the buses have a second lane by the station.
+How many buses run, where they go and how long they stand are guesses.
+
 ## Sound
 
 None.
@@ -111,10 +125,10 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The trains run until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw; the trains stand still |
+| Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the trains and the buses stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses |
 
 ## State and storage
 
@@ -132,7 +146,7 @@ None.
 
 ## Tests and QA
 
-`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform.
+`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop.
 
 ## Known issues
 
@@ -143,7 +157,8 @@ None.
 - The hall is dark: no lamp stands yet.
 - The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.
 - The local train, the intercity and the yellow train are the shared ones. The modern local train and a real Dutch intercity are not built.
-- The people on the platforms only stand: nobody boards.
+- The people only stand: nobody boards a train or a bus.
+- A bus at the right end of the bus station can wait more than a minute with shut doors, when many others pass.
 - The sun is right at noon only, as in Brussels.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 

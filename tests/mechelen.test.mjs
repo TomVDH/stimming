@@ -5,6 +5,9 @@ import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, HALL, holeOver, LOW, m
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { free, standers } from '../transit/src/mechelen/people.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
+import { makeBuses } from '../transit/src/mechelen/buses.ts';
+import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
+import { poseOn } from '../shared/trafficsim.js';
 import { fine, nearest } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -74,21 +77,70 @@ test('the stairs climb at 30 degrees from the hall, stay on their platform, and 
   });
 });
 
-test('17 bus stops stand on the car park, clear of each other and of the station', () => {
+test('17 bus stops stand on the car park, clear of each other and of the lanes', () => {
   assert.equal(stops().length, 17);
-  const deep = BUSES.long / 2 * Math.abs(Math.sin(BUSES.turn)) + BUSES.wide / 2, long = BUSES.long / 2 * Math.cos(BUSES.turn) + BUSES.wide / 2;
+  const { long, wide, turn, step, lanes } = BUSES, deep = long / 2 * Math.abs(Math.sin(turn)) + wide / 2 * Math.cos(turn), half = BOXES.bus.wide / 2;
   for (const [x, z] of stops()) {
-    assert.ok(onBlock([x - long, z]) && onBlock([x + long, z]), `${x}`);
-    assert.ok(z - deep > BUSES.lane[0] + 3.5 && z + deep < BUSES.lane[1] - 3.5);
+    assert.ok(onBlock([x - long / 2 - 1, z]) && x + long / 2 + 1 < BUSES.right, `${x}`);
+    assert.ok(z - deep > lanes.away + half && z + deep < lanes.front - half);
   }
   // A bus fits between two stops, across them.
-  assert.ok(BUSES.step * Math.abs(Math.sin(BUSES.turn)) - BUSES.wide > BOXES.bus.wide - 0.1);
+  assert.ok(step * Math.abs(Math.sin(turn)) - wide > BOXES.bus.wide + 0.1);
 });
 
 test('the slanted road runs from the city side to the bus station', () => {
-  assert.ok(SLANT[0][1] < HALL.back && SLANT[SLANT.length - 1][1] > BUSES.lane[0]);
+  assert.ok(SLANT[0][1] < HALL.back && SLANT[SLANT.length - 1][1] < BUSES.lanes.back);
   for (const p of fine(SLANT, 4)) assert.ok(onBlock(p));
   assert.ok(nearest(SLANT, [WELL.a, WELL.d]).d > SLANT_WIDE);
+});
+
+test('each way of a bus is one smooth line, on the road and clear of the trench, the well and the stairs', () => {
+  assert.equal(ROUTES.length, 17 * 4);
+  const p = {}, [low, high] = BUSES.lane;
+  for (const { line, halt, stop, gives } of ROUTES) {
+    line.segs.forEach((g, i) => {
+      if (!i) return;
+      poseOn({ segs: [line.segs[i - 1]] }, g.s, p);
+      assert.ok(Math.hypot(p.x - g.x, p.z - g.z) < 0.02 && Math.hypot(p.dx - g.dx, p.dz - g.dz) < 0.01, `stop ${stop}, piece ${i}`);
+      if (g.r) assert.ok(g.r >= 8.5, `a bend of ${g.r} m`);
+    });
+    // The middle of a standing bus lies at the middle of its stop.
+    poseOn(line, halt - 5, p);
+    assert.ok(Math.hypot(p.x - bay(stop)[0], p.z - bay(stop)[1]) < 0.02 && Math.abs(Math.atan2(p.dz, p.dx) - BUSES.turn) < 0.001);
+    assert.ok(gives.every((g, i) => !i || g.s > gives[i - 1].s));
+    for (let s = 0; s < line.long; s += 2) {
+      poseOn(line, s, p);
+      if (!onBlock([p.x, p.z])) continue;
+      const q = [p.x, p.z];
+      if (p.z > 70.5) assert.ok(p.z > low + 1.2 && p.z < high + 1.5 && p.x > BLOCK.x0 + 1.3, `${q}`);
+      assert.ok(q[0] < ROOMS.trench.a || q[1] > ROOMS.trench.d + 1.3, `over the trench at ${q}`);
+      assert.ok(q[0] < WELL.a - 2 || q[0] > WELL.b + 2 || q[1] < WELL.c - 2 || q[1] > WELL.d + 2);
+      for (const f of flights()) assert.ok(Math.abs(q[1] - f.z) > 3 || q[0] < Math.min(f.x1, f.x2) - 1.5 || q[0] > Math.max(f.x1, f.x2) + 1.5, `the stairs at ${q}`);
+    }
+  }
+});
+
+for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open their doors only at a stop (seed ${seed})`, () => {
+  const { all, step } = makeBuses(seed), dt = 1 / 30, p = {}, waits = all.map(() => 0), count = { served: 0, west: 0, east: 0 };
+  // Points round the outline of a bus.
+  const round = a => { const out = []; for (let s = 0.4; s < a.long; s += 1.6) { poseOn(a.route.line, a.s - s, p); for (const v of [-1.2, 1.2]) out.push([p.x - v * p.dz, p.z + v * p.dx]); } return out; };
+  for (let n = 0; n < 700 / dt; n++) {
+    const was = all.map(a => [a.served, a.s, a.out]);
+    step(dt);
+    all.forEach((a, i) => {
+      if (a.door > 0) assert.ok(a.v === 0 && Math.abs(a.s - a.route.halt) < 0.6, 'a bus drives with open doors');
+      if (a.served && !was[i][0]) { count.served++; count[a.route.to]++; }
+      if (!a.out && !was[i][2]) assert.ok(a.s >= was[i][1] && a.s - was[i][1] < 9.5 * dt, 'a bus jumps');
+      waits[i] = a.out || a.v > 0.1 || a.wait > 0 ? 0 : waits[i] + dt;
+      assert.ok(waits[i] < 200, `a bus waits for ${waits[i]} s at ${a.s} on the way ${a.route.from} ${a.route.stop} ${a.route.to}`);
+    });
+    if (n % 15) continue;
+    const on = all.filter(a => !a.out), marks = on.map(round);
+    // No two buses have the same stop.
+    assert.equal(new Set(on.filter(a => !a.served).map(a => a.route.stop)).size, on.filter(a => !a.served).length);
+    marks.forEach((m, i) => { for (let j = 0; j < i; j++) for (const [x, z] of m) for (const [u, v] of marks[j]) assert.ok(Math.hypot(x - u, z - v) > 0.05, `two buses touch at ${x}, ${z}`); });
+  }
+  assert.ok(count.served > 40 && count.west > 8 && count.east > 8, JSON.stringify(count));
 });
 
 test('the houses stand behind the square, with a height from the surface picture', () => {

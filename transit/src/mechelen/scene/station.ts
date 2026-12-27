@@ -3,6 +3,7 @@ import { fine, nearest, spans } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { BLOCK, BOXES, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, offSlant, outline, PARK, RAILS, ROAD, ROADS, roadY, ROOMS, STREET, WELL } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
+import { offBuses } from '../lanes.ts';
 import { PLATFORMS } from '../map.ts';
 import { band, body, column, PARTS, post } from './grey.ts';
 
@@ -42,7 +43,7 @@ export function platforms() {
 /** Builds the hall: its floor, its columns, the rail round the well, and the glass on the city side. */
 export function hall() {
   // The columns stand clear of the slanted road, the stairs and the well.
-  const clear = (x: number, z: number) => offSlant([x, z]) && !(x > WELL.a - 1.5 && x < WELL.b + 1.5 && z > WELL.c - 1.5 && z < WELL.d + 1.5) && FLIGHTS.every(f => Math.abs(z - f.z) > 2.2 || x < Math.min(f.x1, f.x2) - 2 || x > Math.max(f.x1, f.x2) + 2);
+  const clear = (x: number, z: number) => offSlant([x, z]) && offBuses([x, z]) > 2.6 && !(x > WELL.a - 1.5 && x < WELL.b + 1.5 && z > WELL.c - 1.5 && z < WELL.d + 1.5) && FLIGHTS.every(f => Math.abs(z - f.z) > 2.2 || x < Math.min(f.x1, f.x2) - 2 || x > Math.max(f.x1, f.x2) + 2);
   for (let x = x0 + 5; x < HALL.x1 - 2; x += 10) for (const z of [-41, -26, -11.5, 2, 15.5, 30, 43, 55.5]) if (clear(x, z) && z < edges(PLATFORMS[7], x).front) column('pale', x, z, 0.5, 0, ceiling);
   const { a, b, c, d } = WELL;
   PARTS.into('pane', () => { for (const [p, q] of [[[a, c], [b, c]], [[a, d], [b, d]], [[a, c], [a, d]], [[b, c], [b, d]]] as [Point, Point][]) band('glass', [p, q], -0.04, 0.04, 0, 1.1, false); });

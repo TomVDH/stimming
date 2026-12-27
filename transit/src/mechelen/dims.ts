@@ -55,12 +55,15 @@ export const ROOMS = {
 export const ROADS = TANGENT.map(l => fine(from(l).filter(p => p[0] <= BLOCK.x1 + 11), 5));
 
 /** The road for buses, cyclists and walkers: from the city side at a slant under the station, and round the bus station. */
-export const SLANT: Point[] = [[BLOCK.x0, -68], [-108, -67], [-94, -61], [-84, -50], [8, 60], [13, 68], [14, 76]];
+/** The middle of the slanted road: a point on it, its way, and the z of its level part on the city side. */
+export const SLANT_AT = { x: -84, z: -50, dx: 92 / Math.hypot(92, 110), dz: 110 / Math.hypot(92, 110), level: -68 };
+export const SLANT: Point[] = [[BLOCK.x0, -68], [-105.5, -68], [-102.2, -67.2], [-99, -65.5], [-94.9, -63], [-84, -50], [8, 60], [14.7, 68]];
 export const SLANT_WIDE = 11;
 /** True where a point stands clear of the slanted road by this much. */
 export const offSlant = (p: Point, by = 1.5) => nearest(SLANT, p).d > SLANT_WIDE / 2 + by;
-/** The bus station: 17 slanted stops in one row between two lanes. */
-export const BUSES = { count: 17, x0: -99, step: 11.2, z: 83.5, long: 15, wide: 2.6, turn: -0.5, lane: [72, 95] } as const;
+/** The bus station: 17 slanted stops in one row. lanes gives the z of its lanes: to the left, away from the stops to the right, to the stops to the right, and out at the right end.
+ * turnX is where the first one turns round to the last, and loopX where a bus turns back at the right end. */
+export const BUSES = { count: 17, x0: -82, step: 7.9, z: 84, long: 15, wide: 2.6, turn: -0.75, lanes: { back: 71, away: 75.4, front: 93.5, out: 95 }, turnX: -101, loopX: 58, lane: [69.1, 95.4], right: 97 } as const;
 export const stops = (): Point[] => Array.from({ length: BUSES.count }, (_, i) => [BUSES.x0 + i * BUSES.step, BUSES.z]);
 
 /** The way down from the hall to the bicycles, open to the light. */

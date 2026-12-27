@@ -1,11 +1,11 @@
 ---
 # stimming-scfc
 title: 'Mechelen: trains on the twelve tracks'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T00:05:06Z
-updated_at: 2026-12-27T00:06:58Z
+updated_at: 2026-12-27T00:21:31Z
 parent: stimming-oz7v
 ---
 
@@ -17,6 +17,10 @@ Stage 3 of stimming-oz7v. Tom, 2026-12-26: "Good, build trains". The grey block 
 - [x] Drivers and riders
 - [x] Vehicle rows in the Dev sheet
 - [x] Tests, docs
-- [ ] Tom looks
+- [x] Tom's look: "Yes, build the buses", 2026-12-26
 
 Not checked: a free run's frame rate (the pane was hidden), a phone, golden hour and dusk.
+
+## Summary of Changes
+
+Trains run on the twelve tracks with a timetable, doors, drivers and riders. Commit 884de2a37.

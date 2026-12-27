@@ -8,12 +8,15 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `map.ts` | The place on the map. `../../bake/mechelen.py` writes it; do not edit it by hand |
 | `dims.ts` | Every level, the rooms under the ground, the slanted road, the bus stops, the stairs, the roof's wave (pure, tested) |
 | `trains.ts` | The timetable of the twelve tracks (pure, tested) |
+| `lanes.ts` | The ways of the buses, and where they give way (pure, tested) |
+| `buses.ts` | The buses' timetable and drivers (pure, tested) |
 | `people.ts` | Who stands in the place (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, squares, bus station, car park, houses, plain trees |
 | `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent, and cars as plain boxes |
 | `scene/trains.ts` | The shared trains where the timetable has them, and who rides in them |
+| `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |
 | `scene/people.ts` | The people's cards |
 | `scene/roof.ts` | The wave roof, its arches and its clear walls |
 | `scene/light.ts` | All of the light, and the shared vehicles |

@@ -4,7 +4,7 @@ import { fine } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { BASE, BLOCK, BOXES, BUSES, from, LOW, PARK, PILLAR, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
 import { HOUSES, ROADS as STREETS } from '../map.ts';
-import { band, body, cars, column, PARTS, post } from './grey.ts';
+import { band, body, column, PARTS, post } from './grey.ts';
 
 const { x0, x1, back, front } = BLOCK, { bikes, stop, tunnel, park, trench } = ROOMS, high = STREET.road;
 /** Builds the soil in layers, from the square down. */
@@ -27,13 +27,19 @@ export function streets() {
     for (const [x, z] of [line[0], line[line.length - 1]]) if (x > x0 + 4 && x < x1 - 4 && z > back + 4) PARTS.add(new CylinderGeometry(3.4, 3.4, 0.3, 24).translate(x, high - 0.152, z), 'road');
   }
   band('road', fine(SLANT, 6), -SLANT_WIDE / 2 + 2.2, SLANT_WIDE / 2 - 2.2, -0.3, high + 0.01, false);
-  // A path for bicycles lies on the left side of the slanted road, and a pavement on the right.
-  band('steel', fine(SLANT.slice(0, -1), 6), -SLANT_WIDE / 2, -SLANT_WIDE / 2 + 2, -0.3, high, false);
-  band('floor', fine(SLANT.slice(0, -1), 6), SLANT_WIDE / 2 - 2.2, SLANT_WIDE / 2, -0.3, STREET.walk, false);
+  // A pavement lies on the side of the hall, and a path for bicycles on the other one.
+  // Both end where the buses turn.
+  const path = [...SLANT.slice(0, -2), [1.5, 52.2] as Point];
+  band('floor', fine(path, 6), -SLANT_WIDE / 2, -SLANT_WIDE / 2 + 2, -0.3, STREET.walk, false);
+  band('steel', fine([...SLANT.slice(0, -2), [-9.5, 39.1] as Point], 6), SLANT_WIDE / 2 - 2, SLANT_WIDE / 2, -0.3, high, false);
   const [a, b] = BUSES.lane;
-  body('road', rect(x0 + 3, x1 - 28, a, b), -0.3, high);
-  // The bus road leaves to the right, along the edge of the block.
-  band('road', [[x1 - 30, (a + b) / 2], [x1 + 44, (a + b) / 2 + 2]], -4, 4, -0.3, high, false);
+  body('road', rect(x0 + 0.5, BUSES.right, a, b), -0.3, high);
+  // The corner where a bus turns in from the slanted road.
+  body('road', [[-6, a + 0.1], [2.2, 53.4], [9, 61.5], [27, a + 0.1]], -0.3, high);
+  // Two roads go on to the right: the way in beside the trench, and the way out by the front.
+  const { back: into, out } = BUSES.lanes;
+  body('road', rect(BUSES.right - 0.1, x1 + 44, a, into + 2.2), -0.3, high);
+  body('road', rect(68, x1 + 44, out - 2.2, out + 2.2), -0.3, high + 0.004);
   for (const [x, z] of stops()) { const u = Math.cos(BUSES.turn), v = Math.sin(BUSES.turn); body('pale', [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]): Point => [x + i * BUSES.long / 2 * u - j * BUSES.wide / 2 * v, z + i * BUSES.long / 2 * v + j * BUSES.wide / 2 * u]), -0.1, STREET.walk); }
 }
 /** Builds the city square, the green place, the office, the pillar and the planting by the bus station. */
@@ -73,12 +79,4 @@ export function parking() {
     if (seed - Math.floor(seed) > 0.62 || Math.abs((x - x0 - 8) % 16) < 1.4 || Math.abs((x - x0 - 8) % 16) > 14.6) continue;
     post(['blue', 'white', 'steel', 'zinc', 'red'][Math.floor((seed - Math.floor(seed)) * 8)] as 'blue', x, z, Math.PI / 2, long, wide, y + 0.25, y + tall);
   }
-}
-/** Puts buses in the stops and on the slanted road. */
-export function buses() {
-  const { bus } = BOXES, u = Math.cos(BUSES.turn), v = Math.sin(BUSES.turn), side = BUSES.wide / 2 + bus.wide / 2 + 0.15;
-  for (const [i, [x, z]] of stops().entries()) if (![2, 5, 9, 12, 16].includes(i)) post('ochre', x + side * v, z - side * u, BUSES.turn, bus.long, bus.wide, 0.35, bus.high);
-  const way = fine(SLANT, 3);
-  cars('ochre', way, 34, 1, bus, high);
-  cars('ochre', way, 100, 1, bus, high);
 }

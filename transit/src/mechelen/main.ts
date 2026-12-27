@@ -3,7 +3,7 @@ import './ui/bar.ts';
 import { boot } from '../../../shared/diorama/boot.js';
 import { FILM, GRADE } from './film.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
-import { buses, houses, parking, soil, squares, streets, trees } from './scene/ground.ts';
+import { houses, parking, soil, squares, streets, trees } from './scene/ground.ts';
 import { LIGHTS, RAYS } from './scene/light.ts';
 import { waves } from './scene/roof.ts';
 import { boxes, deck, hall, lower, platforms, tangent, tracks } from './scene/station.ts';
@@ -12,6 +12,6 @@ import { STAGE } from './setup.ts';
 import { chosen, DAY, HOURS, LOOP } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, streets, squares, trees, houses, parking, buses, tangent, lower, hall, deck, tracks, platforms, waves, boxes]) build();
+for (const build of [soil, streets, squares, trees, houses, parking, tangent, lower, hall, deck, tracks, platforms, waves, boxes]) build();
 PARTS.weld();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { DAY.set(HOURS[chosen()]); }, wet: () => false });
