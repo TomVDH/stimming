@@ -13,13 +13,14 @@ import { FIRST_HOUR, OPENS } from './hour.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
 import { buses, placeBuses, runBuses } from './scene/buses.ts';
+import { showBikes } from './scene/bikes.ts';
 import { cars, dimSignals, placeCars, runCars } from './scene/cars.ts';
 import { runCrossings } from './scene/crossings.ts';
 import { cyclists, placeCyclists, runCyclists } from './scene/cyclists.ts';
 import { shine } from './scene/lamps.ts';
 import { busyPeople, crowd, FIGURES, runPeople } from './scene/people.ts';
 import { placeTrains, runTrains, trains } from './scene/trains.ts';
-import { SUN, WORLD } from './scene/world.ts';
+import { camera, SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
 import { VIEW } from './view.ts';
 
@@ -39,5 +40,5 @@ const rolling = [...buses.all, ...cars.all];
 const place = () => { placeTrains(); placeBuses(); placeCars(); placeCyclists(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runCrossings(rolling, dt); runBuses(dt); runCars(dt); runCyclists(dt, crowd.all); runPeople(dt); V.boxes!.update(); };
 place();
 /** The loop. It runs while the traffic does. */
-export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw });
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw, before: () => showBikes(camera.position) });
 export const { tv, draw, wake } = LOOP;

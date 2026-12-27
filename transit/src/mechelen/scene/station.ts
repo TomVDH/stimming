@@ -2,7 +2,7 @@
 import { Color } from 'three';
 import { path, spans } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BLOCK, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, outline, PARK, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SHOPS, STAIR, STREET, WELL } from '../dims.ts';
+import { BLOCK, DECK, edges, flights, from, HALL, holeOver, LOW, MORE, outline, PARK, RAILS, ROAD, ROADS, roadY, ROOMS, SHOPS, STAIR, STREET, WELL } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
 import { faces } from '../../shapes.ts';
 import { COLUMNS } from '../columns.ts';
@@ -80,7 +80,6 @@ export function lower() {
   PARTS.box('floor', x0, bikes.b, floor - LOW.slab, floor, bikes.c, bikes.d);
   PARTS.box('road', x0, stop.b, floor - LOW.slab, floor, stop.c, stop.d);
   PARTS.box('wall', x0, stop.b, floor, STREET.slab, bikes.d, stop.c);
-  for (const [u, v, w, t] of RACKS) PARTS.box('zinc', u, v, floor, floor + 1.05, w, t);
   // The ramp for bicycles starts at the other end of the well. Glass stands at its open side.
   const [r, s] = [RAMP.x - RAMP.wide / 2, RAMP.x + RAMP.wide / 2], down = (_: number, z: number) => PATHS.park.y + (floor - PATHS.park.y) * Math.min(1, Math.max(0, (z - RAMP.top) / (RAMP.foot - RAMP.top)));
   body('cycle', [[r, RAMP.top - 0.1], [s, RAMP.top - 0.1], [s, RAMP.foot], [r, RAMP.foot]], (x, z) => Math.max(floor - 0.02, down(x, z) - 0.35), down);

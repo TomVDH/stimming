@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block has its materials and colo
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square". "Yes, lamps". "Yes, rain and day". "Yes, details".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square". "Yes, lamps". "Yes, rain and day". "Yes, details". "Yes, bicycles".
 
 ## Controls
 
@@ -68,7 +68,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/conditions.js`, `daytime-fx.js` | The weather state and the hour |
 | `shared/weather-fx.js`, `wetground-fx.js` | Dev rows and values of the rain and the wet ground |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst`, `hstRed` and `hstBlue`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch`. The bicycle `cityBike` |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst`, `hstRed` and `hstBlue`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch`. The bicycles `cityBike` and `farBike` |
 | `shared/trafficsim.js` | The lines of the buses' ways, the drivers of buses and cars, the cyclists, the clock of the traffic lights |
 <!-- /gen:shared -->
 
@@ -159,6 +159,12 @@ How many cars drive, the kinds, the paints, the seconds of the lights and the wa
 
 `paths.ts` holds the paths and the ten ways. The paths, the ramp and the number of cyclists are guesses. The project says only that cyclists use the slanted road, and that a level for bicycles lies under the hall.
 
+### Parked bicycles
+
+The racks under the hall have about 5,000 places, as the project plans, and four of five are taken. Two bicycles stand front to front, and every other one stands higher. Which places are taken is a guess.
+They are the shared models: `cityBike` up to 24 m from the eye, and `farBike` up to 70 m, or 140 m from outside the left face. A row that the eye cannot see is not drawn (`modelFor` in `bikes.ts`), so the first view draws three rows of 27.
+They show best from low on the left side, through the cut.
+
 ## People
 
 About 420 people in the afternoon, and half of them on a phone. The shared crowd (`shared/diorama/crowd.ts`) moves them.
@@ -226,7 +232,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars, the cyclists and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the sleepers and the wires: about 26 ms for a forced frame. In the rain: 43 ms for a forced frame in the first view at 2016 x 1504 pixels, against 23 ms when dry. In the rush hour: 1.4 ms for a step of the crowd. With the lamps: 37 ms for a forced frame at dusk in the first view at 2016 x 1504 pixels. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the parked bicycles: 0.1 million triangles in the first view and up to 0.8 million close to the racks, 20 ms for a forced frame in the first view, with or without them. With the sleepers and the wires: about 26 ms for a forced frame. In the rain: 43 ms for a forced frame in the first view at 2016 x 1504 pixels, against 23 ms when dry. In the rush hour: 1.4 ms for a step of the crowd. With the lamps: 37 ms for a forced frame at dusk in the first view at 2016 x 1504 pixels. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
 
 ## State and storage
 
@@ -244,7 +250,7 @@ None.
 
 ## Tests and QA
 
-`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. Lamp posts keep clear of streets, buses, trains and stairs. Trees, beds and terraces keep clear of streets, cycle paths and houses. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp. The wires hang over the middle of each track at the trains' own height, and the masts stand clear of trains and lamps.
+`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. Lamp posts keep clear of streets, buses, trains and stairs. Trees, beds and terraces keep clear of streets, cycle paths and houses. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp. The wires hang over the middle of each track at the trains' own height, and the masts stand clear of trains and lamps. The racks have the plan's places, and each bicycle stands in one.
 `tests/mechelen-people.test.mjs`: a way leads from each stop and gate to each other one. People have room at every crossing, stair and gate. They board trains and buses, nobody waits too long, and no bus or car meets them. The night is quiet, and the rush hours are the busiest.
 
 ## Known issues
@@ -272,7 +278,7 @@ None.
 - No car goes into or out of the car park, or into the tunnel from the square.
 - The streets have no arrows and no edge lines. No cyclist rides on the cycle paths of the city side.
 
-- The racks are plain blocks: no parked bicycle stands in them yet.
+- No rider takes a parked bicycle or leaves one: the racks stay as they are.
 
 ## Legacy build
 

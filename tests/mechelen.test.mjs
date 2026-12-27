@@ -1,7 +1,7 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
@@ -17,6 +17,8 @@ import { BEDS, CYCLES, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES
 import { POSTS, STRIPS } from '../transit/src/mechelen/lamps.ts';
 import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
 import { BEAM, footAt, HOLDS, MASTS, mastsAt, pieces, trackZ, WIRE } from '../transit/src/mechelen/wires.ts';
+import { modelFor, ROWS } from '../transit/src/mechelen/bikes.ts';
+import { COLUMNS } from '../transit/src/mechelen/columns.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -397,4 +399,23 @@ test('a mast stands clear of the trains, the lamps and the roof', () => {
       assert.ok(POSTS.every(p => Math.hypot(p.x - x, p.z - z) > 2), `mast ${i} at ${x}`);
     });
   }
+});
+
+test('the racks have about the 5,000 places of the plan, and each bicycle stands in one, clear of the columns', () => {
+  const places = ROWS.reduce((sum, r) => sum + r.places, 0), all = ROWS.flatMap(r => r.bikes);
+  assert.ok(places > 4800 && places < 5600, `${places} places`);
+  assert.ok(all.length > 0.7 * places && all.length < 0.85 * places, `${all.length} bicycles`);
+  for (const { x, y, z } of all) {
+    assert.ok(RACKS.some(([a, b, c, d]) => x - 0.9 >= a && x + 0.9 <= b && z > c && z < d), `${x}, ${z}`);
+    assert.ok(y >= LOW.floor && y < LOW.floor + 0.4);
+  }
+  for (const q of COLUMNS.filter(c => c.y < 0)) for (const [a, b, c, d] of RACKS) assert.ok(q.x + q.r < a || q.x - q.r > b || q.z + q.r < c || q.z - q.r > d, `column ${q.x}, ${q.z}`);
+});
+
+test('few bicycles are drawn in the first view, and none that an eye on a platform cannot see', () => {
+  const shown = eye => ROWS.map(r => modelFor(r, eye));
+  assert.deepEqual(shown({ x: -260, y: 110, z: 220 }).filter(Boolean), ['far', 'far', 'far']);
+  assert.ok(shown({ x: -42, y: 10, z: -21 }).slice(0, 18).every(k => !k));
+  assert.ok(shown({ x: -145, y: -2, z: -10 }).slice(0, 3).every(k => k === 'near'));
+  assert.ok(shown({ x: 40, y: 3, z: 0 }).includes('near'));
 });

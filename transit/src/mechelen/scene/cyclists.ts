@@ -9,7 +9,8 @@ import { V } from './light.ts';
 
 export const cyclists = makeCyclists(), CYCLISTS = COUNT;
 const { set, done } = V.body('cityBike', COUNT), m = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3(), a = new Vector3(), b = new Vector3();
-const PAINT = [0x16181a, 0x1b2430, 0x5a1a18, 0x2e4a3a, 0x6f7376, 0x8a8f92, 0x274a63, 0x3a2c22, 0xa58a4a, 0x7c3b2a].map(c => new Color(c));
+/** The bicycles' paints. */
+export const PAINT = [0x16181a, 0x1b2430, 0x5a1a18, 0x2e4a3a, 0x6f7376, 0x8a8f92, 0x274a63, 0x3a2c22, 0xa58a4a, 0x7c3b2a].map(c => new Color(c));
 /** Half a bicycle, and how far each wheel stands from its middle. */
 const HALF = 0.9, WHEEL = 0.55;
 /** Reads the point of a way at s metres. */
