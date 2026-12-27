@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { build } from 'esbuild';
 import { direct, descent } from './cuts.mjs';
+import { exposeRecord, register, ring, ringProof } from './ring.mjs';
 import { aperture, remaster } from './remaster.mjs';
 import { base, duration, locate, orders, original, reframe, remap, runs, scenes, sequence, stretch } from './reel.mjs';
 
@@ -77,4 +79,44 @@ test('Remaster joins the fall to the closing eye and preserves the source', () =
   reframe(fall,'zoom',2);
   assert.deepEqual(source,before);
   assert.equal(remaster(source,'storm').cut.from.zoom,storm.cut.from.zoom);
+});
+
+test('Remaster X projects all 45 source cameras, including the same lens across AP/Y', async () => {
+  const {outputFiles} = await build({
+    stdin:{resolveDir:import.meta.dirname,contents:`
+      export {CUTS,makeBrief} from '../../src/brief.ts';
+      export {WORDS} from '../../src/words.ts';`},
+    bundle:true,format:'esm',write:false
+  });
+  const {CUTS,WORDS,makeBrief} = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+  const original = structuredClone({CUTS,WORDS}), slot = CUTS.length;
+  const brief = makeBrief(() => false);
+  brief.show(true);
+  function frame(take,k) {
+    const t = k * take.out;
+    CUTS[slot] = take.correction ? register(take,t) : take.cut;
+    brief.hold = [slot,t];
+    const shot = brief.frame([.86,.17,-.48],16/9);
+    if (shot.photo) exposeRecord(take,shot.photo,false);
+    return shot;
+  }
+  for (const {id} of scenes) {
+    const take = ring({CUTS,WORDS},id);
+    const start = frame(take,0);
+    for (const k of [.21,.41,ringProof(id),.8,1]) {
+      const {eye,photo} = frame(take,k);
+      assert.ok([eye.uCam,eye.uFwd,eye.uUp,eye.uRight].flat().every(Number.isFinite),id);
+      if (photo?.page) assert.ok(photo.page.k >= 0 && photo.page.k <= 1,id);
+      if (photo) assert.ok(photo.n >= 0 && photo.n < (photo.kind ? 4 : 6),id);
+    }
+    assert.deepEqual(frame(take,0),start,id);
+  }
+  const approach = frame(ring({CUTS,WORDS},'fall'),1);
+  const last = ring({CUTS,WORDS},'storm'), join = frame(last,0);
+  assert.deepEqual(approach.eye,join.eye);
+  assert.equal(approach.spin,join.spin);
+  assert.equal(join.shut,0);
+  assert.equal(frame(last,.88).shut,1);
+  assert.equal(frame(ring({CUTS,WORDS},'crew'),1).shut,0);
+  assert.deepEqual({CUTS:CUTS.slice(0,slot),WORDS},original);
 });
