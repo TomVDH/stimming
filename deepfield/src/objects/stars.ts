@@ -93,7 +93,7 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const U = {
     pat: uniform(0), tau: uniform(0), dustK: uniform(g.dust.k), px: uniform(0.001),
     // zoomK: 0 at the full view, 1 at the long lens. fade: 0 past the full view.
-    zoomK: uniform(0), fade: uniform(1), gain: uniform(1),
+    zoomK: uniform(0), fade: uniform(1), gain: uniform(g.pattern === 'milkyway' ? 0.36 : 1),
   };
   const fwd = new Vector3(0, 0, -1);
   const uFwd = uniform(fwd);

@@ -1,5 +1,11 @@
-// Distances in kpc. Angles increase from the near bar end.
+// Distances in kpc. The renderer measures angle from the near bar end.
 const TAU = 2 * Math.PI;
+const DEG = Math.PI / 180;
+// Reid et al. (2019) place the Sun at beta = 0. Beta increases with rotation.
+// Wegg et al. (2015) put the near end of the bar at beta = 28 to 33 degrees.
+export const BAR_ANGLE = 30;
+export const SUN_RADIUS = 8.15;
+export const SUN_ANGLE = -BAR_ANGLE * DEG;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const ramp = (x: number) => smooth(clamp(x));
@@ -20,19 +26,75 @@ function noise(x: number, y: number) {
   return top * (1 - b) + bottom * b;
 }
 
-// Start angle, end angle, initial radius, winding, width, strength.
-// The short Orion spur crosses the Sun's neighbourhood at 8.2 kpc.
-const branches = [
-  // Four long arms wrap the bar. Each has its own pitch.
-  [-0.36, 5.32, 3.97, 0.244, 0.56, 1],
-  [1.13, 7.26, 3.94, 0.222, 0.51, 0.9],
-  [2.86, 8.92, 4.02, 0.217, 0.6, 0.96],
-  [4.38, 10.16, 4.12, 0.238, 0.53, 0.93],
-  // Short branches and the Orion spur.
-  [4.12, 5.94, 6.64, 0.242, 0.28, 0.56],
-  [2.45, 3.98, 7.95, 0.28, 0.29, 0.38],
-  [0.58, 1.81, 8.45, 0.29, 0.34, 0.37],
+// Reid et al. (2019), Table 2. Range of parallax data, kink azimuth and
+// radius, pitches on either side (degrees), perpendicular width (1 sigma).
+const fits = {
+  norma:       [  5,  54, 18,  4.46, -1.0, 19.5, 0.14],
+  scutum:      [  0, 104, 23,  4.91, 14.1, 12.1, 0.23],
+  sagittarius: [  2,  97, 24,  6.04, 17.1,  1.0, 0.27],
+  local:       [ -8,  34,  9,  8.26, 11.4, 11.4, 0.31],
+  perseus:     [-23, 115, 40,  8.87, 10.3,  8.7, 0.35],
+  outer:       [-16,  71, 18, 12.24,  3.0,  9.4, 0.65],
+} as const;
+type Arm = keyof typeof fits;
+
+export function armAt(arm: Arm, beta: number) {
+  const [lo, hi, kink, radius, before, after, width] = fits[arm];
+  let pitch: number = beta <= kink ? before : after;
+  let mid = radius * Math.exp((kink - beta) * DEG * Math.tan(pitch * DEG));
+  // Reconstructed continuations. Anchor each change of pitch on the fit.
+  // Carina turns past the fourth-quadrant tangent (Reid, section 3.2).
+  const extend = (from: number, to: number) => {
+    mid = radius * Math.exp(DEG * ((kink - from) * Math.tan(pitch * DEG) + (from - beta) * Math.tan(to * DEG)));
+    pitch = to;
+  };
+  if (arm === 'sagittarius' && beta < -33) extend(-33, 10);
+  if (arm === 'sagittarius' && beta > hi) extend(hi, 10);
+  if (arm === 'scutum' && beta < -45) extend(-45, 12.5);
+  if (arm === 'perseus' && beta > hi) extend(hi, 14);
+  // Extend the Local Arm into quadrant III (Poggio et al. 2026).
+  if (arm === 'local' && beta < lo) extend(lo, 16);
+  const sigma = width + 0.042 * (mid - radius);
+  return { mid, sigma, pitch, extrapolated: beta < lo || beta > hi };
+}
+
+// Visible spans, end fades in degrees and relative light are illustrative.
+// Scutum continues for more than one turn. Norma joins Outer below.
+const spans: [Arm, number, number, number, number][] = [
+  ['norma', -60, 65, 12, 0.88],
+  ['scutum', -306, 116, 18, 1],
+  ['sagittarius', -177, 226, 20, 0.92],
+  ['local', -45, 43, 10, 0.86],
+  ['perseus', -54, 269, 28, 0.94],
+  ['outer', -46, 71, 20, 0.77],
 ];
+const outer = armAt('outer', 71), norma = armAt('norma', -60);
+// bell() uses exp(-d²). Convert perpendicular sigma to radial scale.
+const spreadOf = ({ sigma, pitch }: ReturnType<typeof armAt>) => Math.SQRT2 * sigma / Math.cos(pitch * DEG);
+
+function tracksAt(beta: number) {
+  const tracks = [];
+  // A possible far-side link from Outer at 71 degrees to Norma at 300.
+  if (beta > 71 && beta < 300) {
+    const t = (beta - 71) / 229;
+    const mid = outer.mid * (norma.mid / outer.mid) ** t;
+    const spread = spreadOf(outer) * (1 - t) + spreadOf(norma) * t;
+    tracks.push({ mid, k: 0.77 + 0.11 * t, spread });
+  }
+  for (const [arm, start, end, fade, gain] of spans) {
+    for (let b = beta; b >= start; b -= 360) {
+      if (b > end) continue;
+      const fit = armAt(arm, b);
+      let k = gain;
+      if (arm !== 'norma') k *= ramp((b - start) / fade);
+      if (arm !== 'outer') k *= ramp((end - b) / fade);
+      // The Sagittarius gap is about 2 kpc across at the kink.
+      if (arm === 'sagittarius') k *= 0.16 + 0.84 * ramp(Math.abs(b - 24) / 12);
+      tracks.push({ mid: fit.mid, k, spread: spreadOf(fit) });
+    }
+  }
+  return tracks;
+}
 
 export type ArmMap = { data: Uint8Array; width: number; height: number; radius: number };
 
@@ -40,15 +102,7 @@ export function milkyWay(width: number, height: number, radius: number): ArmMap 
   const data = new Uint8Array(width * height * 4);
   for (let i = 0; i < width; i++) {
     const angle = (i + 0.5) * TAU / width, c = Math.cos(angle), s = Math.sin(angle);
-    const tracks = [];
-    for (const [start, end, r, pitch, w, strength] of branches) {
-      const a = (angle - start + TAU) % TAU;
-      if (a > end - start) continue;
-      const bend = 0.19 * Math.sin(a * 3 + start) + 0.11 * Math.cos(a * 5 - start);
-      const mid = r * Math.exp(pitch * a) + bend;
-      const k = strength * ramp(a / 0.49) * ramp((end - start - a) / 0.86);
-      tracks.push({ mid, k, spread: w * (0.65 + mid / 22) });
-    }
+    const tracks = tracksAt((angle / DEG + BAR_ANGLE) % 360);
     for (let j = 0; j < height; j++) {
       const r = (j + 0.5) * radius / height;
       if (r < 0.4 || r >= 16.8) continue;
@@ -62,11 +116,11 @@ export function milkyWay(width: number, height: number, radius: number): ArmMap 
       const cloud = big * 0.52 + small * 0.31 + grit * 0.21 + fine * 0.14;
       let old = 0, young = 0, dust = 0;
       for (const { mid, k, spread } of tracks) {
-        const d = (r - mid + bend) / spread;
+        const d = (r - mid) / spread + bend * 1.25;
         if (Math.abs(d) > 4) continue;
         const strand = noise(3 * d + 2, u * 1.7 + v * 0.61);
         const breadth = 1 + 0.29 * big + 0.19 * strand;
-        old += k * bell(d * 0.56);
+        old += 0.72 * k * bell(d * 0.56);
         young += k * (0.72 * bell(d / breadth) + 0.19 * bell((d - 1.16 - small * 0.43) * 1.5))
           * (0.34 + 0.82 * ramp(0.44 + 1.6 * cloud + 0.42 * strand));
         // The lane doubles back in thin filaments along the inner edge.
@@ -75,13 +129,14 @@ export function milkyWay(width: number, height: number, radius: number): ArmMap 
           + 0.48 * bell(d * 0.68) * ramp(0.29 + strand + cloud));
       }
       const end = ramp((16.8 - r + warp) / 3.6);
-      const bar = z * Math.sign(x) + 0.62 - 0.04 * x * x + bend * 0.48;
-      const lane = bell(bar / 0.24) * ramp((Math.abs(x) - 0.24) / 0.95) * ramp((5.1 - r) / 1.4);
+      // Place the two dust lanes on the leading sides of the rotating bar.
+      const bar = z * Math.sign(x) - 0.84 + 0.036 * x * x + bend * 0.65;
+      const lane = bell(bar / 0.19) * ramp((Math.abs(x) - 0.45) / 1.1) * ramp((5.1 - r) / 1.4);
       const offset = (j * width + i) * 4;
       data[offset] = 255 * clamp(old * end * (0.76 + cloud * 0.32));
       data[offset + 1] = 255 * clamp(young * end * (0.87 + cloud * 0.84));
-      data[offset + 2] = 255 * clamp((dust * (0.74 + 0.46 * small) + lane * 0.76
-        + (0.053 + 0.05 * cloud) * ramp((r - 0.8) / 2)) * end);
+      data[offset + 2] = 255 * clamp((dust * (0.68 + 0.46 * small) + lane * (0.36 + 0.29 * big)
+        + (0.085 + 0.16 * cloud) * ramp((r - 0.8) / 2)) * end);
       data[offset + 3] = 255 * ramp(0.91 - 1.4 * cloud);
     }
   }

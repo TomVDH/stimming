@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { byId } from '../deepfield/src/objects.ts';
-import { birthplace, milkyWay } from '../deepfield/src/objects/milkyway.ts';
+import { armAt, birthplace, milkyWay } from '../deepfield/src/objects/milkyway.ts';
 
 const g = byId('milkyway').spec;
 const map = milkyWay(1024, 512, 1.15 * g.R);
@@ -9,20 +9,59 @@ const { data, width, height, radius } = map;
 const row = r => Math.floor(height * r / radius) * width;
 const young = (r, i) => data[4 * (row(r) + i) + 1];
 
-test('four separate star-forming arms cross the middle disc', () => {
-  const sectors = Array.from({ length: 32 }, (_, i) => {
-    let light = 0;
-    for (let j = 0; j < 32; j++) light += young(7, i * 32 + j);
-    return light / 32;
-  });
-  for (const start of [0, 8, 16, 23]) {
-    assert.ok(Math.max(...sectors.slice(start, start + 4)) > 90);
+test('the six spiral fits recover the Reid et al. Table 2 anchors and widths', () => {
+  for (const [arm, beta, mid, sigma] of [
+    ['norma', 18, 4.46, 0.14], ['scutum', 23, 4.91, 0.23],
+    ['sagittarius', 24, 6.04, 0.27], ['local', 9, 8.26, 0.31],
+    ['perseus', 40, 8.87, 0.35], ['outer', 18, 12.24, 0.65],
+  ]) {
+    const fit = armAt(arm, beta);
+    assert.equal(fit.mid, mid);
+    assert.equal(fit.sigma, sigma);
+    assert.equal(fit.extrapolated, false);
+    const i = Math.floor((beta + 330) % 360 / 360 * width);
+    let peak = 0;
+    for (let r = mid - sigma; r < mid + sigma; r += radius / height) peak = Math.max(peak, young(r, i));
+    assert.ok(peak > 0, arm);
   }
-  for (const gap of [5, 14, 21, 30]) assert.ok(sectors[gap] < 15);
 });
 
-test('the long lens follows a luminous stretch of the Orion spur', () => {
+test('the Sagittarius kink turns from a steep to a shallow inward spiral', () => {
+  const before = armAt('sagittarius', 4), after = armAt('sagittarius', 44);
+  assert.ok(Math.abs(before.mid - 6.725) < 0.01);
+  assert.ok(Math.abs(after.mid - 6.003) < 0.01);
+  assert.ok(before.sigma > 0.27 && after.sigma < 0.27);
+});
+
+test('the Sagittarius gap is dimmer than the arm to either side', () => {
+  const light = beta => {
+    const { mid, sigma } = armAt('sagittarius', beta);
+    const i = Math.floor((beta + 330) % 360 / 360 * width);
+    let sum = 0;
+    for (let r = mid - sigma; r < mid + sigma; r += radius / height) sum += young(r, i);
+    return sum;
+  };
+  assert.ok(light(24) < 0.5 * Math.min(light(12), light(36)));
+});
+
+test('the Local Arm reaches 10 kpc including its inferred quadrant III extension', () => {
+  let length = 0;
+  for (let b = -36; b < 34; b++) {
+    const a = armAt('local', b), next = armAt('local', b + 1);
+    assert.equal(a.extrapolated, b < -8);
+    length += Math.hypot(a.mid - next.mid, a.mid * Math.PI / 180);
+    const i = Math.floor((b + 330) % 360 / 360 * width);
+    assert.ok(young(a.mid, i) > 0);
+  }
+  assert.ok(length >= 10);
+});
+
+test('the long lens aims at the solar radius inside the Local Arm ridge', () => {
   const [x, , z] = g.stops.long.at;
+  assert.ok(Math.abs(Math.hypot(x, z) - 8.15) < 1e-6);
+  assert.ok(Math.abs(Math.atan2(z, x) + Math.PI / 6) < 1e-6);
+  assert.ok(Math.abs(armAt('local', 0).mid - 8.526) < 0.001);
+  assert.ok(armAt('sagittarius', 0).mid < 8.15 && armAt('perseus', 0).mid > 8.526);
   const i = Math.floor((1 + Math.atan2(z, x) / (2 * Math.PI)) * width);
   assert.ok(young(Math.hypot(x, z), i) > 40);
 });

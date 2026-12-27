@@ -42,8 +42,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwhee
 - Each article matches Star Chart's length and plain voice (Tom, 2026-12-07).
 - Each view past the web's full view has a short card (Tom, 2026-12-07): the edge, the mirrors and each threshold. It plays 2 s after the zoom rests there. A name, a type line, an idea and a source line, from the idea's Wikipedia article (`SHORT` in `src/facts.ts`). It has no article, so its I hint is off.
 - Each object has its own colour, from its look (`src/ui/tint.ts`). The bar, the card, the article and the photo dither take it, as in Star Chart (Tom, 2026-12-07).
-- Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
-- The Milky Way models four long spiral arms and shorter branches around a warm bar. The long lens follows the Orion Spur at 8.2 kpc. Young clusters form in the same clouds that light the arms.
+- The other galaxies open at their tilt as seen from Earth. The Milky Way opens from an imagined viewpoint 30° off its pole. The long lens follows the Sun's neighbourhood on the inner side of the Local (Orion) Arm.
 - Every visit opens at x32 and glides in to the full view, after the intro.
 - Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
 - The cosmic web fills all space in 3D, out to the edge of the observable universe (14.3 Gpc). Its matter grows as real structure grows: a random density field with a cold dark matter spectrum moves a grid of particles (the Zel'dovich step), so they meet in sheets, threads and knots with lace at every scale. Particles in the voids drop out, so the voids stay dark. Each particle is a soft splat 3 Mpc across, so the strands read as violet smoke; dense knots turn warm white, and a few galaxies show a sharp core. Only 450 Mpc of depth shows, fading to black; deeper, the threads stack into grey. A pull-back flies backward through it: near strands stream past the eye. Far galaxies redden. Near x16 the eye flies out through the edge in a wash of first light; the ball's foam and skin fade in once the ball nearly fits the frame, so no flat face fills the screen.
@@ -51,6 +50,14 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwhee
 - Its first step is built: from x32 to x128 the web pulls back to the edge of what we can see. The observable universe shows as a ball, 14.3 Gpc in radius, with nothing round it.
 - Its second step: from x128 to x1024 the ball repeats on every side, a hall of mirrors (a wraparound universe), each copy turned 36 degrees. The copies line up with the view, so the layers behind shrink toward the middle as in two facing mirrors.
 - Its third step: from x1024 to x8192 a threshold shows, one of fifteen, picked at random; none repeats until all are seen. Built so far: the bubble multiverse (other bubbles boil round ours; a neighbour left a warm bruise) render distance (past the hall the world has not loaded: wireframes, blocks, a grid floor, a load mark), quantum foam (spacetime churns as a sheet; wells open with warm horizons, wormholes arch between them, particle pairs flash and die), the hollow universe (the hall's lattice curls into a shell round a half-lit sun, open at the poles, with auroras; the hall gives way to it), branes (our hall rides one of two rippled membranes; open strings end on the sheets, closed loops drift free; the sheets close, clap in a wall of fire, part, and the hall grows back) the firmament (the sky is a riveted steel dome under a sea, with bubbles from its seams; zoom on and the hatch swings wide, the eye flies in, and the stars are gold paint on lapis, with the sun and moon hung on chains over the waters below), inside a black hole (the hall goes dark inside a horizon and our ball freezes there, reddening; pull back and the hole is Star Chart's Gargantua, traced the same way, its shadow round the hall), the snow globe (our universe is galaxies of snow in a glass globe on a walnut base, a souvenir on a desk; now and then the desk is bumped, the globe rocks and the snow lifts and settles), cycles of aeons (behind our first light stands an older, faded universe, and older ones behind it, each fainter; the black holes of each aeon send out waves that print warm rings and hot spots on the next one's first light), the zoo (our universe floats in a labelled jar on a lab shelf, with six other model universes and a cabinet of drawers below; behind one-way glass an eye looks from jar to jar and blinks), the studio set (the hall is paint on a canvas drop on a sound stage; our ball hangs on a wire as a prop, each lamp throws its own shadow of it, and round it stand scaffolding, lamps in haze and an empty director's chair), here be dragons (the hall is the known world on an old sea chart in ink and wash, our ball the gilt roundel at its heart, the rhumb lines running out from it; past the drawn coast the sea runs to the margin, where two serpents swim; the chart lies on a ship's chart table, and a lantern swings over it in the roll) and the desk toy (our universe is one toy on this menu's Signal Dial, at six o'clock among the real toy icons; a cursor glides in, hovers, and taps it, and the readout names it; pull back and the menu is on a monitor on a desk at night, by a keyboard, a mug and a mouse that moves on its own). Clicks in the world do nothing: the zoom drives every scene.
+
+### Milky Way reconstruction
+
+- **Star formation.** [Reid et al. (2019), Table 2 and §3](https://doi.org/10.3847/1538-4357/ab4a11) fit spiral segments to distances from maser parallaxes and to arm tangencies. `armAt()` uses their kink radii, pitch angles and perpendicular widths for Norma, Scutum–Centaurus, Sagittarius–Carina, Local, Perseus and Outer. Width changes by 42 pc per kpc from each kink. These are six fitted segments of a proposed four-arm system. The 3 kpc feature near the bar is omitted. The map reduces star formation near the observed Sagittarius gap at β = 24°.
+- **Orientation.** β is zero toward the Sun and increases with Galactic rotation. The lens uses the fit's solar radius of 8.15 kpc. The near end of the bar sits at β = 30°. [Wegg, Gerhard & Portail (2015)](https://doi.org/10.1093/mnras/stv745) give 28–33° and a half-length of 5.0 ± 0.2 kpc. The renderer approximates that length with the 20% contour of a Gaussian. The external camera tilt is a separate choice.
+- **Where the fits end.** `fits` gives the parallax range of each segment in degrees. `spans` gives the longer arcs drawn. [Poggio et al. (2026)](https://doi.org/10.3847/1538-4357/aea55f) trace the Local Arm for at least 10 kpc. The model extends it into quadrant III with an illustrative 16° pitch. For Perseus it keeps the maser fit; young giants trace a more open spiral.
+- **Far side.** The link between Outer at β = 71° and Norma at 300°, the end fades and the paths beyond the fitted ranges are reconstructions. [Xu et al. (2023)](https://doi.org/10.3847/1538-4357/acc45c) propose a different arrangement with two symmetric inner arms. The far-side connections remain uncertain.
+- **Appearance.** [ESA/Gaia's face-on illustration](https://www.cosmos.esa.int/web/gaia/milky-way) guides the contrast between the bar, the older disc and young clouds. Colour, brightness, dust filaments, the positions of individual clusters and their motion are illustrative. Clusters sample the young light in the same map as the volume. No image texture comes from the illustration.
 
 ## Controls
 
@@ -117,14 +124,14 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | `index.html` | 90 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
 | `src/main.ts` | 426 | Boot, camera, turn, input, the card's timing |
-| `src/objects.ts` | 292 | The objects' specs and stops |
+| `src/objects.ts` | 293 | The objects' specs and stops |
 | `src/post.ts` | 178 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 117 | Renderer, camera, frame loop, sleep |
 | `src/view/volume.ts` | 68 | Close views of a disc: the volume draws separately from the stars |
 | `src/view/zoom.ts` | 149 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 404 | The disc galaxy's dust and arm bakes and volume march |
-| `src/objects/milkyway.ts` | 102 | The Milky Way's arms, dust lanes and cluster birthplaces |
+| `src/objects/milkyway.ts` | 157 | The Milky Way's arms, dust lanes and cluster birthplaces |
 | `src/objects/stars.ts` | 180 | Resolved stars, young clusters, knots |
 | `src/objects/elliptical.ts` | 174 | An elliptical galaxy: the marched body, globular clusters, resolved stars, ring clusters, the core point |
 | `src/objects/ring.ts` | 109 | A ring of young stars round the core: a flat band with knots, and a far galaxy in the gap |
@@ -186,7 +193,7 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
-| `dustK` | float | Dust opacity per kpc | Milky Way 42, Sombrero 30 |
+| `dustK` | float | Dust opacity per kpc | Milky Way 34, Sombrero 30 |
 | `starL` | float | Starlight gain | 1 |
 | `knotL` | float | Volume knot gain | 1 |
 | `pat` | float | The arm pattern's angle, in turns | 0 to 1 |

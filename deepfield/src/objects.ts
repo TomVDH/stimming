@@ -1,6 +1,7 @@
 // The objects in the MVP: the Milky Way, the Sombrero, the cosmic web.
 // A disc's lengths are in kpc; the web's are in Mpc. Angles are in degrees.
 import type { Frame } from './view/zoom.ts';
+import { SUN_ANGLE, SUN_RADIUS } from './objects/milkyway.ts';
 
 export type Disc = {
   kind: 'disc';
@@ -89,21 +90,21 @@ export type Ell = {
 
 export type Obj = { id: string; name: string; group: string; colour: string; spec: Disc | Web | Ell };
 
-// The Milky Way: a barred spiral at a 30 degree tilt, as the Gaia maps draw it.
+// The external camera tilt is independent of the bar's angle to the Sun.
 const MILKY_WAY: Disc = {
   kind: 'disc', pattern: 'milkyway', R: 16, Rd: 2.6, hz: 0.3, hd: 0.1, H: 3.2, rhl: 5.5, rt: 1.2, rco: 9,
   arms: { m: 4, pitch: 12.5, sharp: 3, minor: 0, start: 0.24, amp: 1 },
   bulge: { a: 0.52, q: 0.6, L: 0.57 },
-  bar: { len: 3.95, w: 0.97, L: 0.56 },
+  // Approximate the 5 kpc half-length by the Gaussian's 20% light contour.
+  bar: { len: 5 / Math.sqrt(Math.log(5)), w: 0.97, L: 0.69 },
   halo: { a: 6, L: 0 },
   // White and lavender arms, as the ESO and Hubble pictures (Tom, 2026-12-06).
-  disc: { L: 0.68, young: 5, knots: 0.06, k: 1.48, tint: [0.96, 0.82, 0.88], youngTint: [0.49, 0.64, 1.16] },
+  disc: { L: 0.76, young: 2.25, knots: 0.06, k: 1.8, tint: [0.96, 0.82, 0.88], youngTint: [0.49, 0.64, 1.16] },
   // lit: the clouds catch the bulge's light, as 3C 273's band. soft: smooth billow edges.
-  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.05, edge: 0.98, lit: 0.35, tint: [0.95, 0.71, 0.61], soft: 0.09, erode: 0.6 },
+  dust: { k: 34, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.05, edge: 0.98, lit: 0.35, tint: [0.95, 0.71, 0.61], soft: 0.09, erode: 0.6 },
   view: { inc: 30, pa: 0 },
   stops: {
-    // The Sun's stretch of arm, 8.2 kpc out, with no label.
-    long: { at: [8.2 * Math.cos(4.99), 0, 8.2 * Math.sin(4.99)], hw: 1.4 },
+    long: { at: [SUN_RADIUS * Math.cos(SUN_ANGLE), 0, SUN_RADIUS * Math.sin(SUN_ANGLE)], hw: 1.4 },
     wide: { at: [3.2 * Math.cos(3.9), 0, 3.2 * Math.sin(3.9)], hw: 6.5 },
     full: { at: [0, 0, 0], hw: 17.5 },
   },
