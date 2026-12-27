@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-12-27T00:37:05Z
+updated_at: 2026-12-27T00:38:51Z
 parent: stimming-dwwg
 ---
 
@@ -120,4 +120,4 @@ M3 Pro, three F4.5, 1469 x 1021, storm 514 x 357, alternating blocks of eight, 9
 
 Checked full vs 24 strips with time advancing on Tube and Shells. No difference. Verified eight frames during Rise and opening, 24 after, no crop on nearby draws, no GL errors. Build and Tornado type check passed. Site check failed in unrelated shared/system-*.js and shaderbench/scenes/throughgl.ts.
 
-NEXT: Tom checks the slower distant cloud motion in the Dev pane before the next pass.
+NEXT: Ask Tom to try one draw for both object layers in shared/environment.js. Check against the current frame and measure the full scene.
