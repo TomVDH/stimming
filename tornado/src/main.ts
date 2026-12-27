@@ -523,11 +523,11 @@ float stormNoise(vec3 p, float d) {
     else if (w > w2) { w2 = w; p2 = q; }
   }
   float W = w1 + w2, wS = clamp(W, 0.0, 1.0);
-  // The still deck and each whirl read only where they show.
+  // Full cover hides the still deck. The stronger whirl comes first.
   // One loop holds the one deckN() call: D3D11 pastes each call whole.
   float n0 = 0.0, n1 = 0.0, n2 = 0.0;
-  for (int k = ROLL0; k < 3; k++) {
-    if (k == 0 ? wS >= 1.0 : k == 1 ? w1 <= 1e-4 : w2 <= 0.02) continue;
+  int count = w2 > 0.02 ? 3 : w1 > 1e-4 ? 2 : 1;
+  for (int k = wS >= 1.0 ? 1 : 0; k < count; k++) {
     float n = deckN(p, k == 0 ? p : k == 1 ? p1 : p2, calm);
     if (k == 0) n0 = n; else if (k == 1) n1 = n; else n2 = n;
   }

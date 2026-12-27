@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-12-27T07:14:22Z
+updated_at: 2026-12-27T07:19:21Z
 parent: stimming-dwwg
 ---
 
@@ -132,12 +132,12 @@ M3 Pro, three F4.5 funnels, glass off, 35 mm. In the visible but unfocused pane,
 
 At 1926 x 1640 the median was 43.9 ms for 45 frames with a moving clock and one-pixel sync. Timed draws outside the animation loop, targeting 30 fps: at 1.8 MP, 107 of 138 missed 33.3 ms (median 35.8, p95 40.5 ms). At 1.5 MP two runs missed 71 of 142 and 61 of 143. At 1.2 MP, 19 of 173 missed (median 29.7, p95 33.8 ms). No GL errors. These are render timings, not a live frame rate. No settings changed.
 
-NEXT: Compare the deck noise loop in alternating pairs. Register each Tube variant for the band uniforms. Sustained 30 fps stays open.
+NEXT: Tom checks the shorter loop in motion. Sustained 30 fps stays open. Measure the complete scene on an idle Mac and compare the PC and phone before any quality choice.
 
 Tom approved another pass on the storm renderer at the same resolution.
 
 - [x] Time the live march and its other passes.
-- [ ] Compare candidate changes against the approved pixels and timing.
+- [x] Compare candidate changes against the approved pixels and timing.
 
 ## After the approved rim (PR #250)
 
@@ -146,3 +146,13 @@ At 1610 x 1118 with three F4.5 funnels, 35 mm and glass off, the storm drew at 5
 The QA sync timer let history expire and read only the storm target even for a whole frame. Both timers now refresh the live clock for every draw and restore the prior hold. A frame read waits for the canvas. A storm read waits for the storm target.
 
 On this Mac, back-to-back GPU queries returned 68 to 162 ms for a single storm. With one outstanding query, the same helper returned 19 to 31 ms, median 25.2. Readback median 27.6. All six timed draws plus warm-up used one far and one live march, for the storm and the frame alike. The missing-extension path leaves the hold alone. Build, types and GL passed.
+
+## Shorter cloud loop (2026-12-27)
+
+Start at the first visible deck layer and stop at the last visible whirl. Their weights are already in descending order. The shader samples the same layers in the same order. No resolution, history, lighting or cache cadence change. Reusing wall heights changed some raw samples, so that trial stays out.
+
+The old and new layer lists matched on 105 ordered pairs around the cutoffs. Raw march pixels matched on both funnel modes at 1610 x 1118, phone layouts and an odd size with no funnel. Final frames matched at 1600 x 980 with three F4.5 funnels and at F2 at 19:45. No GL errors. Build, Tornado types and 174 focused tests passed.
+
+M3 Pro, 1610 x 1118, storm 564 x 391, 35 mm, glass off. Within each pair keep the simulation time and jitter fixed. Alternate which goes first. Median GPU query in ms with three F4.5: storm 31.07 to 28.45 (46 of 72 pairs faster; p95 39.34 to 39.74). One funnel 18.37 to 17.42, no funnel 11.75 to 10.05 (36 pairs each). Separate readback run, three funnels: storm 32.3 to 31.7 (72 pairs), frame 56.4 to 50.6 (40 pairs). System load varied. These timings do not predict a live frame rate.
+
+In the pane with three F4.5 and the pixel ratio held at 2 for this check, 156 frames in 10.006 s and 154 in 10.002 s. The automatic drop to 789 x 543 reached 275 in 8.025 s. Tom wants resolution preserved. Neither the pixel ratio nor the detail watch changes in the toy.
