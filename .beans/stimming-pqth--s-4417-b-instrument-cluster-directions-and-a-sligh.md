@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T08:59:46Z
+updated_at: 2026-12-27T09:28:01Z
 parent: stimming-xznd
 ---
 
@@ -86,3 +86,14 @@ http://localhost:8000/docs/plans/gasgiant-heavy.html: five solid meters, path tr
 - Seen only as a reflection in the window: blades, figures.
 
 Type: Iosevka Term Slab Medium, Iosevka Charon Light and Medium. gasgiant-instruments/still.html loads the toy without its display, for clean stills.
+
+## Sleek meters and the sheet, 27 December
+
+Tom, 2026-12-27: "Impressive -- I like blades and shafts -- fave them -- window reflectiosn also ok -- maybe iterations -- pls keep a sheet of all the ones we have". Then "We want 10 more -- we can include other ancilrarry meters". Then, on what came next: "You're going way too wonky. We need sleek, Villeneuvian. We need something that fits, like the slats and the shafts and the blades and on screen, on window kind of things".
+
+- Every direction on one sheet: http://localhost:8000/docs/plans/gasgiant-sheet.html
+- Favourites: blades, shafts.
+- Ten sleek ones in their line, http://localhost:8000/docs/plans/gasgiant-heavy.html. Cut into the wall: fine slats, long slats, slit, twin shafts, steps. On the window: horizon, shafts in the window, hairlines, line at the edge, number in lines.
+- Parked as too wonky: rods, drums, press, black well, wheel, and ten small meters (cones, crush plugs, reeds, pins, flow balls, level, breakers, seals, stays, vent flaps).
+
+All are solid models lit live on the study page, over stills. None is in the toy and none moves.

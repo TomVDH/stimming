@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>S 4417 b · Heavy meters</title>
+<title>S 4417 b · Solid meters</title>
 <link rel="stylesheet" href="../../shared/fonts/fonts.css">
 <style>
 *{box-sizing:border-box}
@@ -13,6 +13,7 @@ canvas{display:block;width:100%;background:#000}
 header{display:flex;flex-wrap:wrap;gap:4px 24px;padding-bottom:12px}
 a{color:#aeb4b3}a[aria-current]{color:#cfd3d2;text-decoration:none}
 nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:14px 0}
+details{flex-basis:100%;order:3}summary{min-height:44px;line-height:44px;cursor:pointer;color:#aeb4b3}
 nav div{display:flex;flex-wrap:wrap;gap:6px}
 button{min-height:44px;padding:0 14px;background:#161819;color:#aeb4b3;border:1px solid #2b2f30;font:500 15px "Iosevka Charon",monospace;cursor:pointer}
 button[aria-pressed=true]{background:#cfd3d2;color:#0b0c0d;border-color:#cfd3d2}
@@ -23,10 +24,11 @@ dt{color:#7f8786}dd{margin:0}
 @media(max-width:800px){.low{grid-template-columns:1fr}}
 </style>
 <main>
-<header><a href="gasgiant-heavy.html" aria-current="page">Heavy meters</a><a href="gasgiant-meters.html">Meters</a><a href="gasgiant-marks.html">Marks in the glass</a><a href="gasgiant-instruments.html">In the ceramic and the glass</a><a href="gasgiant-further.html">Further directions</a></header>
+<header><a href="gasgiant-sheet.html">Every instrument</a><a href="gasgiant-heavy.html" aria-current="page">Solid meters</a><a href="gasgiant-meters.html">Meters</a><a href="gasgiant-marks.html">Marks in the glass</a><a href="gasgiant-instruments.html">In the ceramic and the glass</a><a href="gasgiant-further.html">Further directions</a></header>
 <canvas id="view" width="1896" height="1032" role="img"></canvas>
 <nav>
 <div id="which" role="group" aria-label="Meter"></div>
+<details id="old"><summary>Parked</summary><div id="parked" role="group" aria-label="Parked meters"></div></details>
 <div id="deep" role="group" aria-label="Depth"></div>
 </nav>
 <section class="low">
@@ -35,12 +37,12 @@ dt{color:#7f8786}dd{margin:0}
 </section>
 </main>
 <script type="module">
-import { DEPTHS, clamp, wall3 } from './gasgiant-instruments/cabin.mjs';
-import { makeTracer } from './gasgiant-instruments/tracer.mjs?3';
+import { DEPTHS, bent3, clamp, wall3 } from './gasgiant-instruments/cabin.mjs';
+import { makeTracer } from './gasgiant-instruments/tracer.mjs?11';
 const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), D = Math.PI/180;
 const load = name => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = `gasgiant-instruments/${name}.webp`; });
 const [rest, left] = await Promise.all(['', 'left-'].map(p => Promise.all(DEPTHS.map(d => load(p + d.km)))));
-await Promise.all(['500 10px "Iosevka Charon"', '300 10px "Iosevka Charon"', '500 10px "Iosevka Term Slab"'].map(f => document.fonts.load(f)));
+await Promise.all(['700 10px "Iosevka Charon"', '500 10px "Iosevka Charon"', '300 10px "Iosevka Charon"', '500 10px "Iosevka Term Slab"'].map(f => document.fonts.load(f)));
 
 /* ---------- cameras ---------- */
 const camera = (eye, yaw, pitch, roll, f) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); return { uEye: eye, uF: f, uLook: [cy*cr - sy*sp*sr, cp*sr, sy*cr + cy*sp*sr, -cy*sr - sy*sp*cr, cp*cr, -sy*sr + cy*sp*cr, -sy*cp, -sp, cy*cp] }; };
@@ -61,48 +63,128 @@ const hullK = v => Math.log10(1 + v)/Math.log10(1001), gasK = v => v/1200, bars 
 function figures(w, h, draw) { const c = document.createElement('canvas'), k = 2048/(2*w); c.width = 2048; c.height = Math.round(2*h*k); const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, w*k, h*k); g.globalCompositeOperation = 'lighter'; draw((text, x, y, size, { font = 'Iosevka Charon', weight = 500, align = 'left', cut = false, k: a = 1 } = {}) => { g.font = `${weight} ${size}px "${font}"`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = cut ? `rgba(0,255,0,${a})` : `rgba(255,0,0,${a})`; g.fillText(text, x, -y); }, (x, y, ww, hh, { cut = false, k: a = 1 } = {}) => { g.fillStyle = cut ? `rgba(0,255,0,${a})` : `rgba(255,0,0,${a})`; g.fillRect(x, -y - hh, ww, hh); }); return c; }
 const slab = { font: 'Iosevka Term Slab', cut: true };
 const cheek = d => { const s = seat(6, 0.50, 0.056, d); return { uO: s.o, uU: s.deep, uV: s.along, uN: s.n }; };
+const corner = d => { const s = seat(5, 0.40, 0.058, d); return { uO: s.o, uU: neg(s.along), uV: s.deep, uN: s.n }; };
+const lying = d => { const s = seat(5, 0.40, 0.056, d); return { uO: s.o, uU: neg(s.deep), uV: neg(s.along), uN: s.n }; };
+const spotted = (side, t, z = 0.058) => d => { const q = seat(side, t, z, d), low = side > 1 && side < 6; return { uO: q.o, uU: low ? neg(q.along) : q.along, uV: low ? q.deep : neg(q.deep), uN: q.n }; }, plain = (w, h) => () => figures(w, h, () => {});
+// Draws on the pane itself, in millimetres from its middle.
+const glass = draw => { const c = document.createElement('canvas'), k = 4096/820; c.width = 4096; c.height = Math.round(426*k); const g = c.getContext('2d'); g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, -k, 410*k, 213*k); g.fillStyle = g.strokeStyle = '#f00'; draw(g, (t, x, y, size, weight = '500') => { g.save(); g.scale(1, -1); g.font = `${weight} ${size}px "Iosevka Charon"`; g.fillText(t, x, -y); g.restore(); }); return c; };
 const WAYS = [
-  { name: '1 Blades', view: 'left', box: [30, 92], seat: cheek, spot: [250, 290], wide: 420,
+  { name: '1 Blades', solid: 'blades', view: 'left', box: [30, 92], seat: cheek, spot: [250, 290], wide: 420,
     k: d => [hullK(d.hull), gasK(d.gas), 0, 0],
     figures: () => figures(30, 92, (text, line) => { for (const v of [1, 10, 100, 1000]) { const y = -78 + 156*hullK(v); text(String(v), 9.2, Math.min(y, 76) - 1.2, 3.9, { ...slab, align: 'center' }); line(4.4, Math.min(y, 76) - 2.6, 9.4, 0.45, { cut: true }); } }),
     facts: { Place: 'Left of the window, in one iron casting.', Reads: 'Hull pressure in the wide channel, gas temperature in the narrow one. A blade turns on edge for each step, and lets out the light behind it.', Fails: '575 km: some blades bend and stick. 626 km: the casting tears open across its middle. Blades drop out and hang in the mouth, and the bare light glares through.', Type: 'Iosevka Term Slab Medium, cut into the iron.' } },
-  { name: '2 Shafts', view: 'left', box: [31, 93], seat: cheek, spot: [250, 290], wide: 420,
+  { name: '2 Shafts', solid: 'shafts', view: 'left', box: [31, 93], seat: cheek, spot: [250, 290], wide: 420,
     k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0],
     figures: () => figures(31, 93, text => { text('HULL', -15.5, -88.2, 4.2, { ...slab, align: 'center' }); text('GAS', 3.5, -88.2, 4.2, { ...slab, align: 'center' }); text('COOL', 19.5, -88.2, 4.2, { ...slab, align: 'center' }); }),
     facts: { Place: 'Left of the window, one block of ceramic.', Reads: 'Hull pressure, gas temperature and coolant. Light stands in three deep shafts and rises or falls like water.', Fails: '575 km: the light breaks up in the shafts. 626 km: the block shears through. The top half slides off its seat and goes dark, and light spills from the broken ends.', Type: 'Iosevka Term Slab Medium, cut into the ceramic.' } },
-  { name: '3 Cast glass', view: 'rest', box: [66, 25], seat: d => { const s = seat(5, 0.40, 0.058, d); return { uO: s.o, uU: neg(s.along), uV: s.deep, uN: s.n }; }, spot: [235, 545], wide: 470,
+  { name: '3 Cast glass', solid: 'slab', view: 'rest', box: [66, 25], seat: d => { const s = seat(5, 0.40, 0.058, d); return { uO: s.o, uU: neg(s.along), uV: s.deep, uN: s.n }; }, spot: [235, 545], wide: 470,
     k: () => [0, 0, 0, 0],
     figures: d => figures(66, 25, text => { text(bars(d.hull), 14, -6, 37, { align: 'right', weight: 300 }); text('bar', 17, -6, 7, { k: 0.55 }); text(`${d.gas} K`, 60, 9, 12, { align: 'right' }); text(`${d.cool} %`, 60, -6, 12, { align: 'right' }); }),
     facts: { Place: 'The lower left corner of the window.', Reads: 'Hull pressure large, gas temperature and coolant small. The figures hang deep in a slab of cast glass.', Fails: '575 km: the slab cracks inside and the figures slip. 626 km: it breaks into pieces that each show a different part of the number. Some go dark.', Type: 'Iosevka Charon Light for the large figure, Medium for the small ones.' } },
-  { name: '4 Blades in the window', view: 'rest', box: [30, 92], solid: 0, aft: 1, unit: 0.0027, seat: () => ({ uO: [-0.24, 0.10, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [400, 280], wide: 560,
+  { name: '4 Blades in the window', view: 'rest', box: [30, 92], solid: 'blades', aft: 1, unit: 0.0027, seat: () => ({ uO: [-0.24, 0.10, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [400, 280], wide: 560,
     k: d => [hullK(d.hull), gasK(d.gas), 0, 0], figures: d => WAYS[0].figures(d),
     facts: { Place: 'The blades again, half a metre tall, on the wall behind the sleeper. It is only ever seen as a reflection in the window.', Reads: 'Hull pressure in the wide channel, gas temperature in the narrow one.', Fails: 'Each crack in the window cuts the reflection, and the pieces slide apart. 626 km: the casting tears and the blades drop, all of it behind your back.', Type: 'Iosevka Term Slab Medium, cut into the iron. Too small to read in the glass.' } },
-  { name: '5 Figures in the window', solid: 3, view: 'rest', box: [250, 78], aft: 1, seat: () => ({ uO: [-0.20, 0.115, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [430, 290], wide: 620,
+  { name: '5 Figures in the window', solid: 'plate', view: 'rest', box: [250, 78], aft: 1, seat: () => ({ uO: [-0.20, 0.115, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [430, 290], wide: 620,
     k: () => [0, 0, 0, 0],
     figures: d => figures(250, 78, (text, line) => { text(bars(d.hull), -235, -18, 118, { weight: 300 }); text(String(d.gas), 232, -18, 118, { align: 'right', weight: 300 }); for (const [x, k] of [[-235, hullK(d.hull)], [18, gasK(d.gas)]]) for (let i = 0; i < 30; i++) line(x + i*7.2, -62, 4.6, 22, { k: i/30 < k ? 1 : 0.07 }); }),
     facts: { Place: 'On the wall behind the sleeper. It is only ever seen as a reflection in the window, and it is built mirrored so that it reads right there.', Reads: 'Hull pressure and gas temperature, with a bar under each.', Fails: 'Each crack in the window cuts the reflection, and the pieces slide apart. 626 km: the plate drops off one mount, hangs crooked, and half of it dies.', Type: 'Iosevka Charon Light.' } },
+  { name: '6 Rods', solid: 'rods', view: 'left', box: [30, 86], seat: cheek, spot: [250, 290], wide: 420,
+    k: d => [hullK(d.hull), 0, 0, 0], figures: () => figures(30, 86, () => {}),
+    facts: { Place: 'Left of the window, one iron block.', Reads: 'Hull pressure, in 30 steps. Each step pushes one iron head out of the block, on a neck of lit glass.', Fails: '575 km: some heads stick halfway. 626 km: heads bend, tear off and leave bare holes of light.', Type: 'None.' } },
+  { name: '7 Drums', solid: 'drums', view: 'rest', box: [68, 27], seat: corner, spot: [235, 545], wide: 470,
+    k: d => { const v = Math.round(d.hull), one = v%10, bad = at === 4 ? [0, 0.42, -0.36] : at === 3 ? [0, 0.12, -0.18] : [0, 0, 0]; return [Math.floor(v/100) + bad[0], Math.floor(v/10)%10 + bad[1], one + bad[2], 0]; },
+    figures: () => { const c = document.createElement('canvas'); c.width = 4200; c.height = 240; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 4200, 240); g.fillStyle = '#f00'; g.font = '700 238px "Iosevka Charon"'; g.textAlign = 'center'; for (let i = 0; i < 10; i++) { g.save(); g.translate(420*i + 210, 207); g.scale(1.75, 1); g.fillText(String(i), 0, 0); g.restore(); } return c; },
+    facts: { Place: 'The lower left corner of the window.', Reads: 'Hull pressure in bar, on three iron drums. The figures are cut through to the light inside.', Fails: '575 km: the drums stop between figures. 626 km: the middle drum cracks and jumps off its axle, and light leaks from its ends.', Type: 'Iosevka Charon Bold, stretched wide.' } },
+  { name: '8 Press', solid: 'press', view: 'left', box: [30, 90], seat: cheek, spot: [250, 290], wide: 420,
+    k: d => [hullK(d.hull), 0, 0, 0], figures: () => figures(30, 90, () => {}),
+    facts: { Place: 'Left of the window, one iron frame.', Reads: 'Hull pressure. An iron ram squeezes a stack of ceramic plates, and the light between them gets thinner. The top of the stack reads against the cut scale.', Fails: '575 km: the first plates crack. 626 km: the stack shatters, one plate bursts out in two pieces, and light breaks through again.', Type: 'None.' } },
+  { name: '9 Black well', solid: 'well', view: 'left', box: [28, 94], seat: cheek, spot: [250, 290], wide: 420,
+    k: d => [hullK(d.hull), 0, 0, 0], figures: () => figures(28, 94, () => {}),
+    facts: { Place: 'Left of the window, one block of ceramic.', Reads: 'Hull pressure. A black liquid metal climbs a lit well and covers the light.', Fails: '626 km: the block cracks below the surface. The metal runs out and down the face, and drops hang in the cabin.', Type: 'None.' } },
+  { name: '10 Wheel', solid: 'wheel', view: 'rest', box: [34, 34], seat: corner, spot: [235, 545], wide: 400,
+    k: d => [hullK(d.hull), 0, 0, 0], figures: () => figures(34, 34, () => {}),
+    facts: { Place: 'The lower left corner of the window.', Reads: 'Hull pressure. A thick iron wheel turns, and the light in its one slot points at a cut scale.', Fails: '575 km: the wheel sits crooked. 626 km: it breaks across, and half of it falls out of its seat and bares the light.', Type: 'None.' } },
+  { name: '11 Blades, lying', solid: 'blades', view: 'rest', box: [30, 92], seat: lying, spot: [250, 545], wide: 520,
+    k: d => [hullK(d.hull), gasK(d.gas), 0, 0], figures: d => WAYS[0].figures(d),
+    facts: { Place: 'The blades again, on the lower left sill. The resting view shows them.', Reads: 'Hull pressure in the wide channel, gas temperature in the narrow one.', Fails: 'As the blades on the left wall.', Type: 'Iosevka Term Slab Medium, cut into the iron.' } },
+  { name: '12 Shafts, lying', solid: 'shafts', view: 'rest', box: [31, 93], seat: lying, spot: [250, 545], wide: 520,
+    k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: d => WAYS[1].figures(d),
+    facts: { Place: 'The shafts again, on the lower left sill. The resting view shows them.', Reads: 'Hull pressure, gas temperature and coolant.', Fails: 'As the shafts on the left wall.', Type: 'Iosevka Term Slab Medium, cut into the ceramic.' } },
+  { name: '13 Cones', small: true, solid: 'cones', view: 'rest', box: [38, 15], seat: spotted(5, 0.40), spot: [235, 555], wide: 300, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(38, 15),
+    facts: { Place: 'The lower left corner.', Reads: 'Gas temperature. Five clay cones, each made to slump at its own heat, as in a kiln.', Fails: 'They go down one after another. 626 km: four have melted and one lies broken.', Type: 'None.' } },
+  { name: '14 Crush plugs', small: true, solid: 'plugs', view: 'left', box: [30, 34], seat: d => ({ ...cheek(d), uO: seat(6, 0.42, 0.056, d).o }), spot: [255, 300], wide: 260, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(30, 34),
+    facts: { Place: 'Left of the window.', Reads: 'Peak pressure. Pistons squash three plugs of soft metal, and the plugs never recover.', Fails: 'They flatten in turn. 626 km: two split, and one piston comes off its line.', Type: 'None.' } },
+  { name: '15 Reeds', small: true, solid: 'reeds', view: 'rest', box: [39, 14], seat: spotted(5, 0.40), spot: [235, 555], wide: 300, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(39, 14),
+    facts: { Place: 'The lower left corner.', Reads: 'How fast the hull shakes. Eleven steel reeds, and the one in tune blurs.', Fails: '575 km: they all start to shake. 626 km: some snap.', Type: 'None.' } },
+  { name: '16 Pins', small: true, solid: 'pins', view: 'rest', box: [32, 24], seat: spotted(0, 0.52), spot: [695, 105], wide: 300, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(32, 24),
+    facts: { Place: 'Over the window, across a seam.', Reads: 'How far the seam has opened. Six ceramic pins bridge it.', Fails: 'Each pin snaps at its own load. 626 km: the seam gapes and all six are gone.', Type: 'None.' } },
+  { name: '17 Flow balls', small: true, solid: 'flow', view: 'left', box: [28, 44], seat: d => ({ ...cheek(d), uO: seat(6, 0.45, 0.056, d).o }), spot: [255, 300], wide: 290, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(28, 44),
+    facts: { Place: 'Left of the window.', Reads: 'Coolant flow in three lines. An iron ball rides in each.', Fails: 'The balls sink. 626 km: the block cracks and one ball falls out.', Type: 'None.' } },
+  { name: '18 Level', small: true, solid: 'level_', view: 'rest', box: [40, 13], seat: spotted(5, 0.40), spot: [235, 555], wide: 300, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(40, 13),
+    facts: { Place: 'The lower left corner.', Reads: 'How far the pod leans. A bubble runs in a lit trough.', Fails: '575 km: the bubble hits the end. 626 km: the trough splits and drains.', Type: 'None.' } },
+  { name: '19 Breakers', small: true, solid: 'breakers', view: 'rest', box: [41, 15], seat: spotted(5, 0.40), spot: [235, 555], wide: 300, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(41, 15),
+    facts: { Place: 'The lower left corner.', Reads: 'Six circuits. A lit bar over each lever that still holds.', Fails: 'The levers trip one by one. 626 km: all are down and one has blown off.', Type: 'None.' } },
+  { name: '20 Seals', small: true, solid: 'seals', view: 'left', box: [40, 11], seat: spotted(7, 0.50), spot: [345, 95], wide: 290, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(40, 11),
+    facts: { Place: 'The upper left corner.', Reads: 'The five seals of the pod, one deep lamp each.', Fails: 'They go out one by one. 626 km: the block breaks and one lamp is left.', Type: 'None.' } },
+  { name: '21 Stays', small: true, solid: 'stays', view: 'rest', box: [52, 14], seat: spotted(0, 0.52), spot: [695, 105], wide: 340, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(52, 14),
+    facts: { Place: 'Over the window.', Reads: 'The load on the frame. Four steel cables, pulled tight.', Fails: 'A cable parts at 400 km. 626 km: three have parted and curled back, and one holds.', Type: 'None.' } },
+  { name: '22 Vent flaps', small: true, solid: 'flaps', view: 'rest', box: [36, 15], seat: spotted(5, 0.40), spot: [235, 555], wide: 300, k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0], figures: plain(36, 15),
+    facts: { Place: 'The lower left corner.', Reads: 'Pressure behind the liner. Three iron flaps, each heavier than the last.', Fails: 'They lift in turn. 626 km: one is torn off and one is bent back.', Type: 'None.' } },
+  { name: '23 Fine slats', sleek: true, flush: true, solid: 'slats', view: 'left', box: [10, 94], pitch: 3.3, seat: cheek, spot: [250, 290], wide: 420, k: d => [hullK(d.hull), 0, 0, 0], figures: plain(10, 94),
+    facts: { Place: 'Cut into the wall, left of the window.', Reads: 'Hull pressure. Fifty six slats turn in a wave and let out the light behind them.', Fails: '575 km: a few slats shut. 626 km: the wall shears, five slats are gone, and all above the break is dark.', Type: 'None.' } },
+  { name: '24 Long slats', sleek: true, flush: true, solid: 'slats', view: 'rest', box: [13, 128], pitch: 4.2, seat: lying, spot: [255, 545], wide: 560, k: d => [hullK(d.hull), 0, 0, 0], figures: plain(13, 128),
+    facts: { Place: 'Cut into the lower left sill, 26 cm long.', Reads: 'Hull pressure.', Fails: 'As the fine slats.', Type: 'None.' } },
+  { name: '25 Slit', sleek: true, flush: true, solid: 'slit', view: 'rest', box: [12, 140], seat: lying, spot: [255, 545], wide: 560, k: d => [hullK(d.hull), 0, 0, 0], figures: plain(12, 140),
+    facts: { Place: 'One groove in the lower left sill, 28 cm long.', Reads: 'Hull pressure. The light grows along the groove.', Fails: '575 km: a dark gap opens in the light. 626 km: the sill shears and the two halves no longer meet.', Type: 'None.' } },
+  { name: '26 Twin shafts', sleek: true, flush: true, solid: 'twins', view: 'left', box: [16, 94], seat: cheek, spot: [250, 290], wide: 420, k: d => [hullK(d.hull), gasK(d.gas), 0, 0], figures: plain(16, 94),
+    facts: { Place: 'Cut into the wall, left of the window.', Reads: 'Hull pressure in the wide shaft, gas temperature in the narrow one.', Fails: '575 km: the narrow shaft dims. 626 km: the wall shears, and the light stands only below the break.', Type: 'None.' } },
+  { name: '27 Steps', sleek: true, flush: true, solid: 'steps', view: 'left', box: [27, 90], seat: cheek, spot: [250, 290], wide: 420, k: d => [hullK(d.hull), 0, 0, 0], figures: plain(27, 90),
+    facts: { Place: 'Cut into the wall, left of the window.', Reads: 'Hull pressure. Six steps go down into the wall, and a line of light wakes at the foot of each.', Fails: '626 km: the wall shears, and every line stops at the break.', Type: 'None.' } },
+  { name: '28 Horizon', sleek: true, flush: true, aft: 1, unit: 0.0052, solid: 'slats', view: 'rest', box: [9, 128], pitch: 5, seat: () => ({ uO: [-0.10, -0.03, 0.74], uU: [0, -1, 0], uV: [1, 0, 0], uN: [0, 0, -1] }), spot: [520, 330], wide: 900, k: d => [hullK(d.hull), 0, 0, 0], figures: plain(9, 128),
+    facts: { Place: 'Slats along the whole wall behind the sleeper, seen in the window.', Reads: 'Hull pressure. The line of light grows from left to right.', Fails: 'Each crack in the window breaks the line. 626 km: the slats shear and the right side goes dark.', Type: 'None.' } },
+  { name: '29 Shafts in the window', sleek: true, flush: true, aft: 1, unit: 0.0027, solid: 'twins', view: 'rest', box: [16, 94], seat: () => ({ uO: [-0.36, 0.09, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [360, 290], wide: 560, k: d => [hullK(d.hull), gasK(d.gas), 0, 0], figures: plain(16, 94),
+    facts: { Place: 'The twin shafts on the wall behind the sleeper, seen in the window.', Reads: 'Hull pressure and gas temperature.', Fails: 'The cracks cut the image. 626 km: the shafts shear.', Type: 'None.' } },
+  { name: '30 Hairlines', sleek: true, aft: 2, solid: 'slit', view: 'rest', box: [410, 213], seat: cheek, spot: [235, 260], wide: 420, k: () => [0, 0, 0, 0],
+    figures: d => glass((g, text) => { const n = 43, k = hullK(d.hull)*n; for (let i = 0; i <= n; i++) { const y = -44 + i*3.95, long = i%5 ? 13 : 26, dead = at === 4 && i > 19 && i < 31 || at === 3 && i > 30 && i < 34; g.globalAlpha = dead ? 0.03 : i < k ? 1 : 0.07; g.fillRect(-392, y, long, i%5 ? 0.45 : 0.7); } g.globalAlpha = 0.9; for (const v of [1, 10, 100, 1000]) text(String(v), -360, -44 + hullK(v)*n*3.95 - 2.4, 7); g.globalAlpha = 1; }),
+    facts: { Place: 'Cut inside the window, along its left edge.', Reads: 'Hull pressure. Forty three hairlines take light from the edge of the pane.', Fails: 'The cracks shift them. 626 km: a whole band gets no light.', Type: 'Iosevka Charon Medium.' } },
+  { name: '31 Line at the edge', sleek: true, aft: 2, solid: 'slit', view: 'rest', box: [410, 213], seat: cheek, spot: [600, 344], wide: 964, k: () => [0, 0, 0, 0],
+    figures: d => glass(g => {
+      // The line follows the frame as it bends.
+      const c = [[-60, -199], [-396, -47], [-396, 126], [-322, 199], [322, 199], [396, 126], [396, -47], [60, -199], [-60, -199]], pts = [];
+      for (let k = 1; k < c.length; k++) for (let u = 0; u < 1; u += 1/60) { const p = bent3((c[k - 1][0] + (c[k][0] - c[k - 1][0])*u)/1000, (c[k - 1][1] + (c[k][1] - c[k - 1][1])*u)/1000, 0.123, DEPTHS[at]); pts.push([p[0]*1000, p[1]*1000]); }
+      const cut = at === 4 ? [[0.36, 0.42], [0.60, 1]] : at === 3 ? [[0.38, 0.41]] : [], to = hullK(d.hull), n = pts.length, run = (a, b, w, alpha) => { g.globalAlpha = alpha; g.lineWidth = w; g.beginPath(); for (let k = Math.round(a*n); k <= Math.round(b*n); k++) g.lineTo(...pts[k%n]); g.stroke(); };
+      run(0, 1, 0.35, 0.12); let from = 0; for (const [a, b] of [...cut, [1, 1]]) { if (from < Math.min(a, to)) run(from, Math.min(a, to), 1.1, 1); from = b; } g.globalAlpha = 1;
+    }),
+    facts: { Place: 'Inside the window, a finger from its edge.', Reads: 'Hull pressure. One line of light runs round the pane from the bottom, clockwise.', Fails: '626 km: it no longer passes the cracks, and the last third is dark.', Type: 'None.' } },
+  { name: '32 Number in lines', sleek: true, aft: 2, solid: 'slit', view: 'rest', box: [410, 213], seat: cheek, spot: [330, 300], wide: 620, k: () => [0, 0, 0, 0],
+    figures: d => glass((g, text) => { text(bars(d.hull), -372, -26, 128, '700'); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 60; i++) { const y = -30 + i*2.9, dead = at === 4 && (i > 9 && i < 18 || i === 24 || i === 25) || at === 3 && (i === 12 || i === 13); g.fillRect(-410, y + (dead ? -0.2 : 0.75), 820, dead ? 3.1 : 2.15); } g.globalCompositeOperation = 'source-over'; }),
+    facts: { Place: 'Cut inside the window, at the left.', Reads: 'Hull pressure as one large number, drawn in fine level lines.', Fails: 'The cracks pull the number apart, and bands of lines go dark.', Type: 'Iosevka Charon Bold.' } },
 ];
 const mean = (img, cx, cy) => { const c = new OffscreenCanvas(24, 24), g = c.getContext('2d'); g.drawImage(img, cx - 14, cy - 14, 28, 28, 0, 0, 24, 24); const p = g.getImageData(0, 0, 24, 24).data, s = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (p[i + k]/255)**2.2; return s.map(v => v/576); };
 const points = { SILL: [0.084, -0.104], RAIL: [-0.164, 0.090], CHEEK: [0.238, 0.050], LOWER: [-0.027, -0.079], UPPER: [-0.057, 0.043], LATCH: [0.106, 0.014] };
-let way = clamp((+query.get('n') || 1) - 1, 0, 4), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km'))), turn = 0;
+let way = clamp((+query.get('n') || 1) - 1, 0, WAYS.length - 1), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km'))), turn = 0;
 const panes = [[$('view'), makeTracer($('view'), points)], [$('near'), makeTracer($('near'), points)]];
 async function show() {
   const mine = ++turn, w = WAYS[way], v = VIEWS[w.view], d = DEPTHS[at], still = v.stills[at], s = w.seat(d);
-  for (const [i, b] of [...$('which').children].entries()) b.setAttribute('aria-pressed', i === way);
+  for (const [i, b] of tabs.entries()) b.setAttribute('aria-pressed', i === way);
+  if (tabs[way].parentElement?.id === 'parked') $('old').open = true;
   for (const [i, b] of [...$('deep').children].entries()) b.setAttribute('aria-pressed', i === at);
   $('facts').replaceChildren(...Object.entries(w.facts).flatMap(([k, t]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = t; return [a, b]; }));
-  const spot = w.view === 'left' ? [218, 240] : [200, 590], values = { uEye: v.uEye, uF: v.uF, uLook: v.uLook, ...s, uTone: mean(still, ...spot), uK: w.k(DATA[at]), uHurt: [[1.5, 1.25, 1.2, 1.5, 1.8][at], w.aft ? [1.5, 1.2, 1.2, 1.4, 2.2][at] : 1, 0, 0], uBox: w.box, uWay: w.solid ?? way, uState: at, uAft: w.aft ?? 0, uUnit: w.unit ?? 0.001 }, art = w.figures(DATA[at]);
-  const jobs = panes.map(([c, draw], i) => { const scale = i ? c.width/w.wide : c.width/1264, tall = c.height/scale; c.setAttribute('aria-label', `${w.name}, ${d.km} km down${i ? ', close' : ''}`); return draw({ still, figures: art, scale, grain: 0.012, origin: i ? [clamp(w.spot[0] - w.wide/2, 0, 1264 - w.wide), clamp(w.spot[1] - tall/2, 0, 688 - tall)] : [0, 0], values }, 160); });
+  const spot = w.view === 'left' ? [218, 240] : [200, 590], values = { uEye: v.uEye, uF: v.uF, uLook: v.uLook, ...s, uTone: mean(still, ...spot), uK: w.k(DATA[at]), uHurt: [[1.5, 1.25, 1.2, 1.5, 1.8][at]*(w.small ? 0.5 : 1), w.aft ? [1.5, 1.2, 1.2, 1.4, 2.2][at]*(w.sleek ? 1.7 : 1) : 1, w.pitch ?? 3, 0], uBox: w.box, uState: at, uAft: w.aft ?? 0, uUnit: w.unit ?? 0.001, uFloor: w.flush ? -34 : -1 }, art = w.figures(DATA[at]);
+  const jobs = panes.map(([c, draw], i) => { const scale = i ? c.width/w.wide : c.width/1264, tall = c.height/scale; c.setAttribute('aria-label', `${w.name}, ${d.km} km down${i ? ', close' : ''}`); return draw({ solid: w.solid, still, figures: art, scale, grain: 0.012, origin: i ? [clamp(w.spot[0] - w.wide/2, 0, 1264 - w.wide), clamp(w.spot[1] - tall/2, 0, 688 - tall)] : [0, 0], values }, 160); });
   document.body.dataset.done = '';
   for (let more = true; more && mine === turn;) { more = false; for (const j of jobs) if (!j.step(4)) more = true; await new Promise(r => setTimeout(r, 0)); }
   jobs.forEach(j => j.end()); if (mine === turn) document.body.dataset.done = `${way + 1}-${d.km}`;
 }
 window.study = { show: async (a, b) => { way = a; at = b; await show(); } };
 const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { go(); show(); }; return b; };
-$('which').append(...WAYS.map((w, i) => button(w.name, () => { way = i; })));
+const kept = [0, 1, 3, 4], tabs = WAYS.map((w, i) => button(w.name, () => { way = i; }));
+$('which').append(...tabs.filter((b, i) => WAYS[i].sleek || kept.includes(i)));
+$('parked').append(...tabs.filter((b, i) => !WAYS[i].sleek && !kept.includes(i)));
 $('deep').append(...DEPTHS.map((d, i) => button(d.km + ' km', () => { at = i; })));
 addEventListener('keydown', e => {
-  if (/^[1-5]$/.test(e.key)) way = e.key - 1;
+  const row = tabs.map((b, i) => i).filter(i => WAYS[i].sleek || kept.includes(i));
+  if (e.key === '[' || e.key === ']') way = row[(Math.max(0, row.indexOf(way)) + (e.key === ']' ? 1 : row.length - 1))%row.length];
   else if (e.key === 'ArrowRight') at = Math.min(4, at + 1);
   else if (e.key === 'ArrowLeft') at = Math.max(0, at - 1);
   else return;
