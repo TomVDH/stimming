@@ -3,6 +3,7 @@ import { dayAt, photocell } from '../shared/daytime.js';
 import { weather } from '../shared/weather.js';
 import { clShaftGate } from '../shared/clouds.js';
 import { deckLight, deckTop } from '../shared/clouddeck-fx.js';
+import { wallDrop, wallProfile } from '../shared/stormbase.js';
 import { bankMarch, rushMarch } from '../shared/fog-fx.js';
 import { clamp, dot, many, n1, part, path, plot, text } from './figs.js';
 
@@ -211,5 +212,23 @@ const veil = {
   name: 'Shade under the cloud', hide: lightOff, tip: 'The sunlight that is left behind a cloud of full density, against the path through it. The line ends its fall at Shade depth.',
   draw: v => { const p = plot(0, 3, 0, 1, [[0, '0'], [1.5, '1.5'], [3, '3']], [[0, '0'], [1, '1']]), f = x => Math.exp(-Math.min(x, v.reach) * v.ext); return [p.grid + p.line(f, 'line', 192) + dot(p.X(v.reach), p.Y(f(v.reach))), `${(f(9) * 100).toFixed(f(9) < 0.1 ? 1 : 0)} % left`]; },
 };
+const stormSection = {
+  name: 'Storm base in section', h: 124, parts: true, hide: v => v.call !== 'storm',
+  tip: 'A sketch of the folds and the wall above an updraft. The height is at the centre of the wall.',
+  draw: v => {
+    const wall = wallDrop(v, v.base, 1), floor = v.base - wall;
+    const line = many(161, i => {
+      const x = (i - 80) / 16, pit = v.wall > 0 ? wallProfile(x / 1.8, 0, 0) : 0;
+      const fold = v.folds * Math.cos(x * 3.6 / v.span);
+      return [176 + 34 * x, 44 + 62 * Math.min(v.base - 0.12, fold * (1 - pit) + wall * pit)];
+    });
+    return [path([[6, 44], [346, 44]], 'grid') + path(line, 'line')
+      + part('folds', 'Fold depth', v.folds > 0, 6, 103, 'start')
+      + part('span', 'Fold width', v.folds > 0, 6, 119, 'start')
+      + part('wall', 'Wall cloud drop', v.wall > 0, 176, 103, 'middle')
+      + part('grazing', 'Edge light', v.grazing > 0, 344, 103, 'end'),
+    v.cover ? `${Math.round(floor * 1000)} m above ground` : 'no low cloud'];
+  },
+};
 /** The Clouds card's figures, by section of CLOUDS_FX. @type {Record<string, import('./figs.js').Fig[]>} */
-export const CLOUD_FIGS = { 'Low cloud': [deckSection, growth, through, shafts, phase], 'High cloud': [afterglow], 'Light shafts': [gate, veil] };
+export const CLOUD_FIGS = { 'Storm base': [stormSection], 'Low cloud': [deckSection, growth, through, shafts, phase], 'High cloud': [afterglow], 'Light shafts': [gate, veil] };

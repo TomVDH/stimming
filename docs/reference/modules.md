@@ -13,7 +13,7 @@ File: `shared/system-skyweather.ts`. Roots: `daytime.hour`, `weather.storm`, `we
 |---|---|---|
 | daytime | driver | `import { dayClock } from '../shared/daytime.js';` `day: dayClock({ hour: 18.3 })` |
 | weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.2, fog: 0 })` |
-| clouddeck | module | `env.join({ clouddeck: deck });` |
+| clouddeck | module | `import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';` `import { makeStormBase } from '../shared/stormbase-tsl.js';` `// Optional storm base. The updraft centre and radius are in km.` `const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });` `const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });` `env.join({ clouddeck: deck });` |
 | sea | module | `env.join({ sea });` |
 | precip | module | `env.join({ precip: (now, dt) => { rain = move(dt, now.wind, pfRain(now.rain)); } });` |
 | glass | module | `env.join({ glass: (now, dt) => { pane.step(dt, Math.hypot(now.wind.x, now.wind.z)); wet = now.paneRain; mist = now.paneMist; } });` |
@@ -716,22 +716,26 @@ Works with: Weather, Cloud deck, Sea, Fog.
 
 ### Clouds
 
-Card: [`shaderbench/?m=clouds`](../../shaderbench/?m=clouds). Files: `shared/clouddeck-tsl.js`, `shared/clouds.js`.
+Card: [`shaderbench/?m=clouds`](../../shaderbench/?m=clouds). Files: `shared/clouddeck-tsl.js`, `shared/clouds.js`, `shared/stormbase-tsl.js`, `shared/stormbase.js`.
 Backends: WebGPU `clouddeck-tsl.js`, WebGL2 `clouddeck-tsl.js`.
 Scene: Albedo.
-Role: Effect. Systems: Sky and weather.
+Role: Effect, Part. Systems: Sky and weather.
 Takes: `cover`, `time`, `cloudTravel`, `cloudLight`.
 Works with: Daytime, Weather, Sea.
 
 | Knob | Key | Low | High | Default | Tip |
 |---|---|---|---|---|---|
 | Cloud cover | `cover` | 0 % | 100 % | 30 % | How much of the sky the low clouds fill: 0 is clear, 1 is overcast. |
-| Cloud base | `base` | 0.3 km | 4 km | 1.4 km | The height of the flat undersides, in km. |
+| Cloud base | `base` | 0.3 km | 4 km | 1.4 km | Height of the underside before any folds or wall cloud, in km. |
 | Cloud top | `top` | 0.8 km | 8 km | 3.6 km | The tallest a cloud can stand, in km. Scattered cloud reaches about half of it. |
 | Density | `dens` | 1 /km | 30 /km | 9 /km | Light lost per km of cloud. Low is thin and hazy, high is solid and white. |
 | Pattern | `pattern` | 0 | 40 | 1 | Another stretch of the same sky. |
 | High cloud | `high` | 0 % | 100 % | 30 % | How much of the sky the thin high sheet fills. It turns red from below after sunset. |
 | High cloud height | `sheet` | 5 km | 12 km | 7 km | In km. A higher sheet keeps the sun longer after sunset. |
+| Fold depth | `folds` | 0 m | 600 m | 340 m | How far the broad rolls hang below the cloud base. |
+| Fold width | `span` | 0.5× | 3× | 1× | Spreads the rolls apart without changing their depth. |
+| Wall cloud drop | `wall` | 0 m | 700 m | 550 m | How far the rotating cloud lowers over each updraft. |
+| Edge light | `grazing` | 0× | 2× | 1× | Light on folds that face the sun. Strongest at a low sun. |
 | Shaft intensity | `gain` | 0× | 3× | 1.6× | How bright the light shafts are. 0 is off. |
 | Extinction | `ext` | 1 /km | 20 /km | 7 /km | How fast the cloud shade darkens the veil. |
 | Shade depth | `reach` | 0.1 km | 3 km | 0.8 km | The longest path through cloud that counts as shade. It keeps a low sun from full shade. |

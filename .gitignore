@@ -127,6 +127,8 @@ __pycache__/
 /shared/clouddeck-tsl.js
 /shared/clouddeck-fx.js
 /shared/clouds-fx.js
+/shared/stormbase-tsl.js
+/shared/stormbase.js
 /shared/glow-fx.js
 /shared/bokeh-fx.js
 /shared/screenlight-fx.js

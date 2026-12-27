@@ -21,19 +21,38 @@ export const CLOUDLIGHT_FX = {
   units: { gain: [1, '\u00d7', 2] },
 } as const satisfies FxSpec;
 
-/** Both models, for the card. Base and top take the deck's rows: the light has its own on the card. */
+const B = { folds: 0.34, span: 1, wall: 0.55, grazing: 1 };
+/** A part of the low deck. A host with its own cloud march can use this part alone. */
+export const STORMBASE_FX = {
+  id: 'stormbase', group: 'Clouds', role: 'part', defaults: B,
+  neutral: { folds: 0, wall: 0, grazing: 0 },
+  rows: [
+    ['folds', 'Fold depth', 0, 0.6, 0.01, B.folds, 'How far the broad rolls hang below the cloud base.'],
+    ['span', 'Fold width', 0.5, 3, 0.05, B.span, 'Spreads the rolls apart without changing their depth.'],
+    ['wall', 'Wall cloud drop', 0, 0.7, 0.01, B.wall, 'How far the rotating cloud lowers over each updraft.'],
+    ['grazing', 'Edge light', 0, 2, 0.05, B.grazing, 'Light on folds that face the sun. Strongest at a low sun.'],
+  ],
+  sections: [['Storm base', ['folds', 'span', 'wall', 'grazing']]],
+  parts: { folds: ['span'] },
+  units: { folds: [1000, ' m', 0], span: [1, '×', 2], wall: [1000, ' m', 0], grazing: [1, '×', 2] },
+  backends: { webgpu: 'stormbase-tsl.js', webgl2: 'stormbase.js' },
+} as const satisfies FxSpec;
+
+/** Base and top take the deck's rows: the light has its own on the card. */
 export const CLOUDS_FX = {
-  id: 'clouds-card', role: 'effect', partners: ['volnoise'], of: ['clouddeck'], group: 'Clouds', defaults: { ...CLOUDDECK_FX.defaults, gain: D.gain, ext: D.ext, reach: D.reach },
-  neutral: { ...CLOUDDECK_FX.neutral, ...CLOUDLIGHT_FX.neutral },
-  rows: [...CLOUDDECK_FX.rows, ...CLOUDLIGHT_FX.rows.slice(0, SHAFTS.length)],
-  sections: [...CLOUDDECK_FX.sections, ['Light shafts', SHAFTS]],
-  parts: { ...CLOUDDECK_FX.parts, ...CLOUDLIGHT_FX.parts },
-  units: { ...CLOUDDECK_FX.units, ...CLOUDLIGHT_FX.units },
+  id: 'clouds-card', role: 'effect', partners: ['volnoise'], of: ['clouddeck', 'stormbase'], group: 'Clouds', defaults: { ...CLOUDDECK_FX.defaults, ...B, gain: D.gain, ext: D.ext, reach: D.reach },
+  neutral: { ...CLOUDDECK_FX.neutral, ...CLOUDLIGHT_FX.neutral, ...STORMBASE_FX.neutral },
+  rows: [...CLOUDDECK_FX.rows, ...STORMBASE_FX.rows, ...CLOUDLIGHT_FX.rows.slice(0, SHAFTS.length)],
+  sections: [...STORMBASE_FX.sections, ...CLOUDDECK_FX.sections, ['Light shafts', SHAFTS]],
+  parts: { ...CLOUDDECK_FX.parts, ...CLOUDLIGHT_FX.parts, ...STORMBASE_FX.parts },
+  units: { ...CLOUDDECK_FX.units, ...CLOUDLIGHT_FX.units, ...STORMBASE_FX.units },
   backends: CLOUDDECK_FX.backends,
 } as const satisfies FxSpec;
 
 /** True when the open model does not read the setting now. */
 export function cloudIdle(k: string, v: Record<string, number>): boolean {
+  if (k in B && !(v.cover > 0)) return true;
+  if (k === 'span') return !(v.folds > 0);
   if (k === 'sheet') return !(v.high > 0);
   if (k === 'reach') return !(v.gain > 0);
   return (CLOUDDECK_FX.parts.cover as readonly string[]).includes(k) && !(v.cover > 0);
