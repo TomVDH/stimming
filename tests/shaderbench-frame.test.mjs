@@ -162,6 +162,6 @@ test('a card on Albedo needs WebGPU or WebGL2; on its own scene it needs what th
   }
   assert.equal(needsOf(BENCH.clouds, { call: 'deck' }), 'WebGPU or WebGL2');
   assert.equal(needsOf(BENCH.clouds, { call: 'light' }), 'WebGL2');
-  assert.equal(needsOf(BENCH.fluid3d, {}), 'WebGL2');
+  assert.equal(needsOf(BENCH.fluid3d, {}), 'WebGPU or WebGL2');
   assert.equal(needsOf(BENCH.fire, {}), 'WebGPU');
 });

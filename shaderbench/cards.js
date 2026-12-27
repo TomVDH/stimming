@@ -669,9 +669,10 @@ export const BENCH = {
     nameTips: { view: VIEW_TIPS, show: ['The finished picture.', 'The blur alone: black is sharp, white is a full disc.'] } },
   // Fire's fluid on a WebGPU canvas: shaderbench/firebench.js draws it, not this bench.
   // The knobs are fire.u scalars at the module's defaults.
-  // The WebGL2 gas solver on its own canvas, with a plain source and march of the card's own.
+  // The gas solver on its own canvas, with a plain source and march of the card's own.
+  // fluid3dbench.js runs it: fluid3d-tsl.ts on WebGPU, fluid3d.js on WebGL2.
   fluid3d: { name: 'Fluid 3D', file: 'fluid3d.js',
-    family: 'fire', scene: 'Gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGL2', run: ['play', 'clear'], autoplay: true,
+    family: 'fire', scene: 'Gas box', sheet: true, load: () => import('./fluid3dbench.js'), needs: 'WebGPU or WebGL2', read: backendRead, run: ['play', 'clear'], autoplay: true,
     looks: [['No swirl', { turbulence: 0, vorticity: 0 }]],
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
   // Round smoke lobes that ride a gas: WebGPU first, with a WebGL2 twin (Tom, 2026-12-24: "this is a webgpu shader first").

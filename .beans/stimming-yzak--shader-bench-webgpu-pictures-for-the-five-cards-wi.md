@@ -1,11 +1,11 @@
 ---
 # stimming-yzak
 title: 'Shader bench: WebGPU pictures for the five cards with a hidden twin'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T07:02:48Z
-updated_at: 2026-12-27T21:51:48Z
+updated_at: 2026-12-27T21:56:10Z
 parent: stimming-sluc
 ---
 
@@ -15,7 +15,7 @@ Tom, 2026-12-26: 'Port them, one card at a time'. Each card on Tom's word, most-
 - [x] World precipitation (precipfield-tsl)
 - [x] Pane drops (wetglass-tsl)
 - [x] Volume noise (volnoise-tsl)
-- [ ] Fluid 3D (fluid3d-tsl)
+- [x] Fluid 3D (fluid3d-tsl)
 
 ## Water (2026-12-27)
 
@@ -54,3 +54,17 @@ Tom, 2026-12-26: 'Port them, one card at a time'. Each card on Tom's word, most-
 - Seen in the pane: the three panels show the same shapes in the same places on both backends; one channel alone; size 128 is finer; `?gl` gives WebGL2. Not seen: the Not baked look.
 - Open, for Tom: the finish differs, as on the two cards before. WebGL2 has the bench's glow, vignette, grain and tone curve. WebGPU shows the slice as plain linear light.
 - Fonts: no type change.
+
+## Fluid 3D (2026-12-27)
+
+- The card runs on WebGPU first: `shaderbench/fluid3dbench.js` runs `fluid3d-tsl.ts` in compute, with the same source, dye pass and march as the WebGL2 side. WebGL2 stays, from `fluid3d.js`.
+- The card's Backend row now switches the gas. The page's WebGL2 switch and a browser with no WebGPU give the WebGL2 picture. The read-out names the backend.
+- No change in `shared/`: `FLUID3D_FX` named the two files already.
+- Seen in the pane: the gas rises with a warm core on both backends, in the same place and with the same finish; `?gl` gives WebGL2.
+- Fonts: no type change.
+
+## Summary of Changes
+
+The five cards with a hidden WebGPU file draw on WebGPU first: Water (Lake), World precipitation (Albedo), Pane drops (Simulated on Albedo), Volume noise and Fluid 3D. Each keeps WebGL2 as the other backend, has a Backend row, and follows the page's backend switch.
+
+Open, for Tom: on World precipitation, Pane drops and Volume noise the WebGL2 side has the bench's own finish (glow, vignette, grain) and the WebGPU side has none.
