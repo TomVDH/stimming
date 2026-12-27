@@ -1,10 +1,11 @@
 ---
 # stimming-4cnz
 title: 'Shader bench: the wrapper (home, picker, bar, loading)'
-status: draft
+status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-26T23:20:41Z
+updated_at: 2026-12-27T00:20:17Z
 parent: stimming-sluc
 ---
 
@@ -21,7 +22,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 
 ## Parts, in the proposed order
 
-- [ ] 1. Home: `shaderbench/` with no `?m=` opens the collection. Systems first, each with its drivers and modules; then the families. A tile has the name, the role, the backends and the toy count.
+- [x] 1. Home (2026-12-26): `shaderbench/` with no `?m=` opens the collection. Systems first, each with its drivers and modules; then the families. A tile has the name, the role, the backends and the toy count.
 - [ ] 2. Picker: a search field, role and backend marks, Systems first, arrow keys.
 - [ ] 3. Loading and failure: a clear state over the picture, with a retry.
 - [ ] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys).
@@ -34,3 +35,11 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - Whether the home is the default view, or opens from the bar.
 - Tile pictures now or later.
 - A map of all five systems on one page.
+
+## Part 1, the home (2026-12-26)
+
+- `shaderbench/home.js`: `homeHtml()` and `tileFacts()`; `systemsMap()` in `wiring.js`.
+- `index.html`: a third mode, home. No `?m=` opens it; All modules on a card’s facts line and in More goes back. Home draws no frame.
+- The system cards head their systems; the Systems family has no tiles of its own.
+- Tests: `tests/shaderbench-home.test.mjs`.
+- Seen in the pane, wide and at 375 px. Fonts: B612 700 for names, Iosevka Term Slab 500 and 800 for facts and labels; no new size.

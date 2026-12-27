@@ -55,6 +55,22 @@ const frontsOf = card => (card?.fx ? (card.fx.of ?? [card.fx.id]).map((/** @type
 const cardOf = (bench, id) => Object.keys(bench).find(c => bench[c].fx && (bench[c].fx.id === id || bench[c].fx.of?.includes(id))) ?? null;
 
 /**
+ * Every system for the home: its card, its drivers, its modules and the signals it adds.
+ * @param {Record<string, any>} bench
+ */
+export function systemsMap(bench) {
+  const ref = (/** @type {string} */ id) => ({ id, name: FRONTS[id]?.group ?? id, card: cardOf(bench, id) });
+  return SYSTEMS.map(s => {
+    const drivers = /** @type {string[]} */ ([...s.drivers]);
+    return {
+      id: s.id, name: s.name, card: Object.keys(bench).find(c => bench[c].file === `system-${s.id}.js`) ?? null,
+      drivers: drivers.map(ref), modules: /** @type {string[]} */ ([...s.modules]).filter(m => !drivers.includes(m)).map(ref),
+      gives: /** @type {string[]} */ ([.../** @type {any} */ (s).gives ?? []]),
+    };
+  });
+}
+
+/**
  * A card's wiring, or null when its front does not say it yet.
  * @param {string} cardId @param {Record<string, any>} bench
  */

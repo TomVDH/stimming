@@ -19,6 +19,36 @@ body { padding: 0; font: 500 14px/1.35 var(--sans); }
 /* The Bench grid (picture left, knob aside right) is a kit part: desk.css .bench. */
 .facts b { color: var(--fg); font-weight: 800; }
 .toy small { margin-left: 2px; }
+/* Home: the collection. The picture and the panel give it their place. */
+.bench.at-home > .view, .bench.at-home > aside { display: none; }
+/* The home takes the rest of the page at every width. */
+body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+/* desk.css centres a main and makes it a grid; the home fills the page. */
+.home { grid-column: 1 / -1; display: block; max-width: none; margin: 0; overflow: auto; padding: var(--s-4) clamp(16px, 2.5vw, 48px) 96px; }
+/* With no tabs in the bar, More keeps its place on the right. */
+.top .more { margin-left: auto; }
+.home[hidden] { display: none; }
+.home .hd { margin: var(--s-5) 0 var(--s-3); }
+.home .hd:first-child { margin-top: var(--s-2); }
+.home .hd small { margin-left: 6px; font: 500 var(--fs-label)/1 var(--slab); letter-spacing: 0.04em; opacity: 0.7; }
+.home button { appearance: none; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-slab); }
+.home button:hover, .home button:focus-visible { background: var(--line); outline: none; }
+.systems { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-3); }
+.sys { padding: var(--s-3) var(--s-4) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-slab); }
+.sys h2 { margin: 0 0 var(--s-3); font: 700 var(--fs-title)/1 var(--sans); letter-spacing: -0.015em; text-transform: none; color: var(--fg); }
+.sys h2 button { margin: -6px -8px; padding: 6px 8px; }
+.sys dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-2) var(--s-3); margin: 0; }
+.sys dt { padding-top: 6px; font: 800 var(--fs-label)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--muted); }
+.sys dd { display: flex; flex-wrap: wrap; gap: 2px var(--s-1); margin: 0 0 0 -8px; font: 400 var(--fs-text)/1.2 var(--sans); }
+.sys dd > * { padding: 5px 8px; }
+.sys dd.sig { font: 500 var(--fs-fact)/1.2 var(--slab); color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-1) var(--s-3); margin-left: -10px; }
+.tiles button { display: grid; gap: 5px; align-content: start; min-height: var(--h-control); padding: 9px 10px; }
+.tiles b { font: 700 var(--fs-text)/1.2 var(--sans); }
+.tiles small { font: 500 var(--fs-label)/1.3 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+/* The way home, first on a card's facts line. */
+.facts button { appearance: none; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.facts button:hover, .facts button:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
 .who [data-step][hidden] { display: none; }
 /* More: the lab's other views, then the other benches. */
 .more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
@@ -338,11 +368,12 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   <div class="strip" id="strip" aria-label="Modules"></div>
 </div>
 <div class="pop more" id="more" popover>
-  <div class="list views" id="views"><button class="w" type="button" data-v="check">All checks</button></div>
+  <div class="list views" id="views"><button class="w" type="button" data-v="home">All modules</button><button class="w" type="button" data-v="check">All checks</button></div>
   <nav class="list" aria-label="Pages">
     <a class="w" href="../accesslab/">Toy desk</a><a class="w" href="../glasslab/">Glass lab</a>
   </nav>
 </div>
+<main class="home" id="home" hidden></main>
 <div class="view" id="view">
   <canvas id="cv"></canvas>
   <div class="split" id="split"></div>
@@ -394,7 +425,8 @@ import { sharedCard } from './sharedcard.js';
 import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch } from './values.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
-import { wiringOf, wiringHtml } from './wiring.js';
+import { SYSTEMS, wiringOf, wiringHtml } from './wiring.js';
+import { homeHtml } from './home.js';
 import './tips.js';
 
 // The bench was the FX lab until 2026-12-24: its stored values move to the new keys once.
@@ -673,9 +705,11 @@ async function checkAll() {
 }
 $('check').addEventListener('click', checkAll);
 window.shaderbench = { checkAll };
-// The bench opens on a card; the check is the second mode.
+// The modes: home (the collection), bench (one card) and check (a toy's copy against a module).
 let mode = 'bench';
 const touch = () => {
+  // Home has no picture: it draws no frame.
+  if (mode === 'home') return;
   if (!dirty) { dirty = true; requestAnimationFrame(() => (mode === 'bench' ? drawBench() : draw())); }
 };
 
@@ -1077,6 +1111,10 @@ function setMode(v, t = tab) {
     x.setAttribute('aria-pressed', String(lit));
   }
   $('pCheck').hidden = v !== 'check'; $('pBench').hidden = v !== 'bench';
+  $('home').hidden = v !== 'home';
+  document.body.classList.toggle('at-home', v === 'home');
+  // The home is made once: its data does not change.
+  if (v === 'home' && !$('home').firstChild) $('home').innerHTML = homeHtml(BENCH, FAMILIES, TOYS);
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
   // The address keeps the page's flags: a card's file reads them when it loads.
   const query = [...(v === 'bench' ? [`m=${benchId}`] : []), ...FLAGS].join('&');
@@ -1089,12 +1127,14 @@ const plural = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
 // The bar, the facts line and the picker follow the mode and module.
 function bar() {
   const bench = mode === 'bench' || !!compareFrom, i = ORDER.indexOf(benchId);
-  $('who').innerHTML = bench ? `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>` : `All checks <small>▾ pick a module</small>`;
+  $('who').innerHTML = bench ? `${modName(benchId)} <small>${i + 1} / ${ORDER.length}</small>` : mode === 'home' ? `Shader bench <small>▾ pick a module</small>` : `All checks <small>▾ pick a module</small>`;
   for (const b of document.querySelectorAll('[data-step]')) b.hidden = !bench;
   // The module tabs show only while a module is open; the name opens the picker.
   $('mode').hidden = !bench;
   let facts;
-if (mode === 'check' && !compareFrom) {
+if (mode === 'home') {
+    facts = [plural(ORDER.length - 1, 'module'), plural(SYSTEMS.length, 'system'), plural(new Set(Object.values(TOYS).flatMap(f => f.users.map(u => u.id))).size, 'toy')];
+  } else if (mode === 'check' && !compareFrom) {
     facts = [plural(PRESETS.length, 'copy').replace('copys', 'copies'), plural(new Set(PRESETS.map(p => p.fx || 'flare')).size, 'effect')];
   } else if (benchId === 'plain') {
     const p = DATA.plain ?? {};
@@ -1110,7 +1150,8 @@ if (mode === 'check' && !compareFrom) {
     if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
     if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
   }
-  $('head').innerHTML = facts.map(f => `<span>${f}</span>`).join('');
+  // A card's facts start with the way home.
+  $('head').innerHTML = (mode === 'home' ? '' : '<button type="button" id="toHome">‹ All modules</button>') + facts.map(f => `<span>${f}</span>`).join('');
   const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
   $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
   document.querySelector('#mode [data-t="wiring"]').hidden = !wiringOf(benchId, BENCH);
@@ -1127,6 +1168,8 @@ function go(k, group) {
   if (group) panel?.reveal(group);
 }
 $('strip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
+$('home').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
+$('head').addEventListener('click', e => { if (e.target.closest('#toHome')) { compareFrom = null; setMode('home'); } });
 const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
 for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => step(Number(b.dataset.step));
 // Arrows step through modules on the bench; slash opens the picker. Inputs keep their keys.
@@ -1292,7 +1335,8 @@ new ResizeObserver(setTopH).observe(topBar);
 setTopH();
 
 useFx('flare');
-setMode(!qm && kept.mode === 'check' ? 'check' : 'bench');
+// An address with a card opens the card. With none, the bench opens on its home.
+setMode(qm ? 'bench' : kept.mode === 'check' ? 'check' : 'home');
 </script>
 </body>
 </html>

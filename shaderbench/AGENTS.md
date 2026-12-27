@@ -19,6 +19,7 @@ This file holds the rules. How to use the collection, with code: `docs/guides/sh
 - The old harbour scene (the dockyard diorama and the quay stage) is retired and its files are gone (stimming-siye; Tom, 2026-12-24). A card opens on Albedo and falls back on its own scene.
 - A knob is the module's, or the lab's when the card lists it in `lab`. A module knob comes from the module's Dev rows through `bare()` or `row()`.
 - The picker groups the cards in families (`FAMILIES`; Tom, 2026-12-19), then Plain. The bar walks them one at a time. `?m=<id>` opens one.
+- With no `?m=` the bench opens on the home (`home.js`; Tom, 2026-12-26: "Build the home"): the systems first, then a tile for each card. It is text only and draws no frame. `homeHtml()` reads the cards, the fronts and `data.json`; write no name by hand.
 - Lens is the pattern for every card (Tom, 2026-12-19: "what we do here in the Lens Lab is going to be the absolute pattern going forward"):
   1. One effect, one front, one card. Two backends draw one picture; Compare puts WebGL2 beside WebGPU and shows no seam.
   2. One amount for each part of the effect, always in view; 0 is off. Its own settings stand under it and hide at 0 (`parts` in the front).

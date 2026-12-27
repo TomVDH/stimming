@@ -28,7 +28,7 @@ flowchart LR
 
 ## 1. Find the module
 
-1. Open `shaderbench/`. Pick the card. The picker groups the cards by family; `?m=<card>` opens one.
+1. Open `shaderbench/`. It opens on the home: the five systems with their drivers and modules, then every card by family. Pick the card there or in the picker; `?m=<card>` opens one. On a card, All modules on the facts line goes back.
 2. No card for the effect: ask the Shader bench chat (epic `stimming-sluc`). Never write a copy in the toy.
 
 ### Read a card
