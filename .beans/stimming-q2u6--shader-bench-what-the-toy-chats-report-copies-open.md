@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-27T01:04:01Z
+updated_at: 2026-12-27T06:55:09Z
 parent: stimming-sluc
 ---
 
@@ -104,3 +104,9 @@ Performance first. Test a scissor for the distant storm cache, as in Gas giant d
 
 ### Tornado alley (stimming-8adv)
 Tom approved a shared Storm base model on Clouds. Broad folds, a rotating wall and warm edge light on WebGPU and WebGL2. The first host is Tornado alley. This covers the underside in stimming-tmuk step 3.
+
+### Tornado alley (stimming-wudc, storm timing)
+After Storm base: profile the live WebGL2 march and remove redundant work at the same resolution. Check pixels against the approved sky. No shared module change.
+
+### Tornado alley (stimming-vyxa)
+Tom reports the funnel rim light lost contrast. Matched old and new shots isolate the bright cloud edge behind the funnel. Trial: tune Tornado’s existing sun scatter at grazing angles and reduce its Storm base edge light. Tom approved the trial. Add the updraft rim to Storm base on both backends. Tornado preset: edge light 0.24 and rim 0.82.

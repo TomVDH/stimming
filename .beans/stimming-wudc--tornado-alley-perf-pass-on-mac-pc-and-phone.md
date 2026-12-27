@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-12-27T00:49:16Z
+updated_at: 2026-12-27T06:27:35Z
 parent: stimming-dwwg
 ---
 
@@ -124,4 +124,17 @@ Checked full vs 24 strips with time advancing on Tube and Shells. No difference.
 
 Tom approved the shared runner change. The frame matches. At 1.50 MP with three F4.5 funnels, object draws fell from 26 to 13. Two paired runs gave 112.7 to 85.7 ms and 77.0 to 51.4 ms for the entire frame. The pane throttled animation callbacks to one per second. No live rate from this check.
 
-NEXT: Check the combined layers live with Tom. The sustained 30 fps target stays open.
+## After the storm base (PR #249)
+
+- [x] Separate missed animation callbacks from slow frames on the approved sky.
+
+M3 Pro, three F4.5 funnels, glass off, 35 mm. In the visible but unfocused pane, the browser gave five animation callbacks in 5.07 s with rendering stopped. A 20 ms interval ran 253 times. The same one-second gaps appeared during playback. The detail watch ignores gaps over 500 ms, so it stayed on High.
+
+At 1926 x 1640 the median was 43.9 ms for 45 frames with a moving clock and one-pixel sync. Timed draws outside the animation loop, targeting 30 fps: at 1.8 MP, 107 of 138 missed 33.3 ms (median 35.8, p95 40.5 ms). At 1.5 MP two runs missed 71 of 142 and 61 of 143. At 1.2 MP, 19 of 173 missed (median 29.7, p95 33.8 ms). No GL errors. These are render timings, not a live frame rate. No settings changed.
+
+NEXT: Resume after the rim regression in stimming-vyxa. Check that swaps register the active Tube program for its band uniforms. Sustained 30 fps stays open.
+
+Tom approved another pass on the storm renderer at the same resolution.
+
+- [ ] Time the live march and its other passes.
+- [ ] Compare candidate changes against the approved pixels and timing.
