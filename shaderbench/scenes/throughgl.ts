@@ -24,7 +24,7 @@ const NO_RAIN = { scene: 0, call: 'rain', fall: 0, radius: 0, radiusVar: 0, flut
 const SKY_K = 12;
 
 /** Where the camera stands, for an effect with a space of its own. */
-function sight({ lab, camera, view }: Kit) {
+export function sight({ lab, camera, view }: Kit) {
   const home = new Matrix4(), turn = new Matrix3(), q = new Quaternion(), p = new Vector3();
   return () => {
     const { eye, target, fov } = view(), f = camera.projectionMatrix.elements[5];

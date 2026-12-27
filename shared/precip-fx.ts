@@ -6,6 +6,7 @@ import { PF_SNOW } from './precipfield.js';
 export const PRECIP_FX = {
   id: 'precip', group: 'World precipitation', defaults: PF_SNOW,
   role: 'effect',
+  backends: { webgpu: 'precipfield-tsl.js', webgl2: 'precipfield.js' },
   takes: { dt: 'pfMotion()(dt, wind, kind)', wind: 'pfMotion()(dt, wind, kind)', rain: 'pfRain(rain)' },
   partners: ['weather'],
   neutral: { radius: 0, radiusVar: 0 },

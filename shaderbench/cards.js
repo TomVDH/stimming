@@ -924,6 +924,8 @@ export const BENCH = {
   // A kind loads its PF_KINDS preset; Drops and Light take its count and gain.
   precip: withScene({ name: 'World precipitation', file: 'precipfield.js',
     family: 'sky', sheet: true, run: ['play'], start: { call: 'snow' }, off: { gain: 0 }, figs: PRECIP_FIGS,
+    // The Night street draws on WebGL2 only, so it shows no Backend row.
+    hide: (k, v) => k === 'backend' && v.scene !== ON_ALBEDO, read: backendRead,
     marks: Object.fromEntries(Object.keys(PF_SNOW).map(k => [k, [['PF_SNOW', PF_SNOW[k]], ['PF_RAIN', PF_RAIN[k]]]])), callLabel: 'Kind',
     calls: Object.keys(PF_KINDS).filter(k => k !== 'none').map(k => [k, k[0].toUpperCase() + k.slice(1)]),
     presets: Object.fromEntries(Object.entries(PF_KINDS).map(([k, p]) => [k, { ...p, count: Math.round(PF_N * p.count) }])),
@@ -932,7 +934,7 @@ export const BENCH = {
       ['count', 'Particle count', 500, 20000, 100, PF_N * PF_KINDS.snow.count], ['gain', 'Light gain', 0, 3, 0.01, PF_KINDS.snow.gain],
       ['focus', 'Focus distance', 1, 12, 0.1, 4], ['aper', 'Aperture', 0, 0.03, 0.0005, 0.008],
     ], { count: 'How many drops the air holds.', gain: 'The lamp\u2019s light on the drops. Each kind sets it.', focus: 'The distance where drops are sharp.', aper: 'How fast a drop blurs away from the focus distance.' }),
-    units: { focus: [1, ' m', 1], gain: [1, '\u00d7', 2] } }, { load: () => import('./albedobench.js').then(m => m.benched('precip')), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.' }),
+    units: { focus: [1, ' m', 1], gain: [1, '\u00d7', 2] } }, { load: () => import('./albedobench.js').then(m => m.rained), hour: LENS_HOUR, own: 'Night street', tip: 'One lamp on a dark street.' }),
 };
 // The operator films the Albedo scene through the whole Lens and the whole Film.
 Object.assign(BENCH, { operator: operatorCard(BENCH.lens, BENCH.film, bare) });

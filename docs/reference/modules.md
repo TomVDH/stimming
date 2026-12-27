@@ -788,7 +788,8 @@ Works with: Weather, Daytime.
 
 ### World precipitation
 
-Card: [`shaderbench/?m=precip`](../../shaderbench/?m=precip). Files: `shared/precipfield.js`.
+Card: [`shaderbench/?m=precip`](../../shaderbench/?m=precip). Files: `shared/precipfield-tsl.js`, `shared/precipfield.js`.
+Backends: WebGPU `precipfield-tsl.js`, WebGL2 `precipfield.js`.
 Scene: Albedo.
 Role: Effect. Systems: Sky and weather.
 Takes: `dt`, `wind`, `rain`.

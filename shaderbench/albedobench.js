@@ -3,6 +3,8 @@
 import { makeSceneCard } from './scenes/card.js';
 import { throughBokeh, throughFilm, throughGrade, throughPicture, throughTitles } from './scenes/through.js';
 import { throughBench, throughSkyWeather, throughWetPane } from './scenes/throughgl.js';
+import { throughPrecip } from './scenes/throughprecip.js';
+import { canWebGPU, forceGL } from '../shared/backend.js';
 
 // The page rewrites its query later, so ?gl is read at load.
 const SEARCH = location.search;
@@ -22,6 +24,11 @@ export const weathered = card({ sceneKeys: ['hour', 'summer', 'storm', 'fog'], s
 export const pictured = card({ through: throughPicture, sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH });
 /** One card of bench.js. @param {string} id */
 export const benched = id => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, ctx.post), gl: true }).make(canvas, ctx) });
+/** World precipitation: precipfield-tsl.ts on WebGPU; precipfield.js where the card or the page asks for WebGL2, or WebGPU is absent. */
+export const rained = { make: async (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => {
+  const gpu = ctx.backend !== 'webgl2' && !forceGL(SEARCH, navigator.userAgent) && await canWebGPU();
+  return (gpu ? card({ through: throughPrecip, search: SEARCH }) : benched('precip')).make(canvas, { ...ctx, backend: gpu ? 'webgpu' : 'webgl2' });
+} };
 /** The Sky and weather system: the scene's hour and weather, and the modules that join them. */
 export const skyWeather = { make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughSkyWeather(kit, ctx.post), gl: true, sceneKeys: ['hour', 'summer', 'storm', 'fog'] }).make(canvas, ctx) };
 /** The Wet pane system: the scene's weather, and the pane that joins it. */
