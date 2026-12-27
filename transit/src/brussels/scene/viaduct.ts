@@ -1,10 +1,10 @@
-// The viaduct: the deck on its walls and columns, the tracks, the platforms with their roofs, and the buses as plain boxes.
+// The viaduct: the deck on its walls and columns, the tracks, and the platforms with their roofs.
 import { fine, nearest, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
-import { BLOCK, BOXES, canopies, CANOPY, DECK, SHED, STREET } from '../dims.ts';
+import { BLOCK, canopies, CANOPY, COLUMNS, DECK, SHED, STREET } from '../dims.ts';
 import { HALTS, PLATFORMS, TRACKS, TRAM_WAYS, TRAMS, VIADUCT } from '../map.ts';
-import { band, body, cars, column, PARTS, post, vault } from './grey.ts';
+import { band, body, column, PARTS, post, vault } from './grey.ts';
 
 // Half the way between the two rails.
 const GAUGE = 0.75;
@@ -28,9 +28,9 @@ export function viaduct() {
   const line = VIADUCT.west, north = line.slice(-2);
   band('wall', north, -0.3, 0.3, STREET.walk, ceiling);
   for (let x = x0 + 6; x < -38; x += 8) for (let z = -112; z < 22; z += 8) post('pale', x, z, 0, 0.8, 0.8, STREET.walk, ceiling);
-  // The covered street: round columns behind the tram platforms, and a row along the hall. None stands where the trams turn into their tunnel.
+  // The covered street: round columns on both sides of the trams and the buses, and a row along the hall. None stands where the trams turn into their tunnel.
   for (let z = -84; z < 22; z += 8) {
-    for (const x of [-17.6, -3.4]) if (TRAMS.every(t => nearest(t, [x, z]).d > 2.2)) column('pale', x, z, 0.55, STREET.walk, ceiling);
+    for (const x of COLUMNS(z)) column('pale', x, z, 0.55, STREET.walk, ceiling);
     post('pale', -35.8, z, 0, 0.8, 0.8, STREET.walk, ceiling);
   }
   // The bridge over the second street stands on two rows: beside the trams, and on the strip between the two roads for cars.
@@ -70,9 +70,4 @@ export function platforms() {
       if (on && x > x0) post('pale', x, z, 0, 0.6, 0.6, top, y);
     }
   }
-}
-/** Puts buses in the streets as plain boxes, to show their size. */
-export function boxes() {
-  const { bus } = BOXES;
-  for (const [a, b] of [[[96, 58.5], [84, 58.3]], [[-29, -20], [-28.6, -8]]] as [Point, Point][]) cars('white', [a, b], 0, 1, bus, STREET.road);
 }

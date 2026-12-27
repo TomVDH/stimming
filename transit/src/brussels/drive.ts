@@ -1,0 +1,24 @@
+// How all drive in the streets: each follows the one ahead, and waits before a junction until its way is free. Pure: no three.js here.
+import { block, follow } from '../../../shared/trafficsim.js';
+import type { Ahead, Moves } from '../../../shared/trafficsim.js';
+import { look } from '../sight.ts';
+import { paceAt } from '../ways.ts';
+import type { Spots } from '../ways.ts';
+import { lineOf } from './junctions.ts';
+import type { Passer } from './junctions.ts';
+
+/** The limit in the whole city, which is 30 km/h. */
+export const LIMIT = 30 / 3.6;
+export interface Drives extends Passer { route: Spots & Passer['route']; path: string }
+/** Seconds that a driver thinks ahead, and metres, when it comes to a junction. */
+const AHEAD = 1.5, NEAR = 5;
+/** Moves one on by dt seconds. met are all that it may meet, and room is how near to its way another one is in the way. stop is where the front halts next. t is the time. */
+export function drive(a: Drives, met: readonly Passer[], ahead: Ahead, k: Moves, room: number, t: number, dt: number, next: () => number, stop = Infinity) {
+  look(a, met, ahead, { sight: 45, near: room, step: 1.4 });
+  const line = lineOf(a);
+  // It asks in time to drive on without a brake. Only the first one at a line asks, and nobody asks before its own stop.
+  if (a.asked < 0 && line < a.v * a.v / (1.6 * k.b) + a.v * AHEAD + NEAR && ahead.gap > line && stop > a.s + line) a.asked = t;
+  if (line < Infinity) block(ahead, Math.max(0.05, line + 0.6));
+  if (stop < Infinity) block(ahead, stop - a.s);
+  follow(a, ahead, k, paceAt(a.route, a.s, LIMIT, k, a.keen), dt, next);
+}

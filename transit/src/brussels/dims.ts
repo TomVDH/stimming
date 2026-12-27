@@ -20,6 +20,9 @@ export const CANOPY = { y: 10.5, thick: 0.35, end: -28 };
 /** The arched roof on the west side: its height, its ends, and the space between two skylights. Guesses from photographs. */
 export const SHED = { y: 14.2, x1: -36, back: -118.5, front: -90, every: 9.4 };
 
+/** Where the round columns of the covered street stand at z: on the strip between the two lanes of the buses, and behind the trams' platform. */
+export const COLUMNS = (z: number): number[] => [...(z > -56 ? [-21.4 + 0.0175 * (22 - z)] : z > -88 ? [-21] : []), ...(z > -60 || z < -80 ? [-3.4] : [])];
+
 /** The levels under the covered street. The lowest floor lies 17.75 m down; the two others are guesses.
  * A metro platform stands 1 m over its rails, and a tram platform 0.3 m. */
 export const HALL = -6;
@@ -44,11 +47,8 @@ export function holeOver({ x, w, z0, z1 }: { x: number; w: number; z0: number; z
   const end = z0 + (z1 - z0) * part;
   return { a: x - w / 2, b: x + w / 2, c: Math.min(z0, end), d: Math.max(z0, end) };
 }
-/** Trains, trams and buses as plain boxes. */
-export const BOXES = {
-  train: { long: 26.4, wide: 2.85, high: 4.2, gap: 0.6 }, tram: { long: 6.1, wide: 2.3, high: 3.4, gap: 0.3 },
-  metro: { long: 15.2, wide: 2.7, high: 3.4, gap: 0.4 }, bus: { long: 12, wide: 2.55, high: 3.1, gap: 0.6 },
-};
+/** The outside of a train and of a tram, which the place must have room for. */
+export const BOXES = { train: { wide: 2.85, high: 4.2 }, tram: { wide: 2.3, high: 3.4 } };
 
 /** The tunnels go on from the north wall to this z. From the front face the tracks run on past the block, as the streets do. */
 export const TUNNEL = -84;

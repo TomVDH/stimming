@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 3 of 7 is in work: trains run on the viaduct, metro trains and trams under the street, and cars and trams in the streets, in a grey block. The buses come next. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 3 of 7 is built: trains run on the viaduct, metro trains and trams under the street, and cars, trams and buses in the streets, in a grey block. The people come next. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -26,6 +26,7 @@ Tom, 2026-12-26: "Yes, build it grey".
 Tom, 2026-12-27, on the grey block and on trains as the next step: "ok".
 Tom, 2026-12-27, on the trains and on the streets as the next step: "Good, build the streets".
 Tom, 2026-12-27, on the cars and on the trams as the next step: "Good, now the trams".
+Tom, 2026-12-27, on the trams and on the buses as the next step: "Good, now the buses".
 
 ## Controls
 
@@ -69,7 +70,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains, the metro, the trams, the cars, and their traced reflections |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains, the metro, the trams, the cars, the buses, and their traced reflections |
 <!-- /gen:shared -->
 
 ## Files
@@ -107,12 +108,12 @@ Still to come from the mix that Tom chose: the two-floor train in Belgian colour
 
 ## Cars
 
-34 cars drive on 18 ways over the streets of the map, by its one-way rules. They keep right, and drive 30 km/h at most, which is the limit of the whole city.
-No traffic light stands on this block on the map. A side street gives way to avenue Fonsny, and so does who turns left over the other lane. A driver waits at a line until nobody comes there within 5.5 seconds.
+30 cars drive on 18 ways over the streets of the map, by its one-way rules. They keep right, and drive 30 km/h at most, which is the limit of the whole city.
+No traffic light stands on this block on the map.
 Cars stand in the bays along the front side of avenue Fonsny, between the trees. The bays come from the map. Parked cars have their lamps off.
 How many cars there are, their kinds and where they go are guesses.
-From two side streets on the front, all cars turn right. A left turn from there would cross both ways of the avenue and lock the traffic.
-The covered street and the lanes beside it are closed to cars on the map. The two plain boxes stand for the buses to come.
+From two side streets on the front, all cars turn right. A bus may turn left from the one in the middle.
+The covered street and the lanes beside it are closed to cars on the map.
 
 ## Trams in the street
 
@@ -124,9 +125,26 @@ Trams of 32 m in Brussels colours run on the ways of lines 51, 81 and 82 on the 
 | To the west | Out of the tunnel, and the same way back |
 | To the second street | Out of the tunnel, along the square, under the tracks, and to the back of the block. There the driver changes ends for about a minute, and the tram runs home |
 
-All stop in the covered street, with their doors open on the platform's side. About one a minute comes each way. That is more often than in the city, and a guess.
-Two trams never cross in the bend: a tram holds its whole way through it, and the others wait. A tram goes before the cars. Cars stop where the tracks cross avenue Fonsny and the street behind the viaduct, and a tram lets the last cars drive off first.
+All stop in the covered street, with their doors open on the platform's side. About one comes each way in 75 to 90 seconds. That is more often than in the city, and a guess.
 The tram tunnel's mouth in the covered street is a dark opening with a level floor. The real one goes down.
+
+## Buses
+
+City buses of 12 m and bendy buses of 18 m run on the bus ways of the map, and stop where the map has their stops. They show no number and no name. Most have the Brussels colours, and the others the Flemish ones.
+
+| Way | Colours | Runs |
+|---|---|---|
+| Round the covered street (three stops) | Brussels | From the west on the trams' lane, up one side of the covered street and back down the other. Then to the west again, or over the avenue to the side street |
+| From the middle side street to the west | Brussels | Left onto the avenue, with a stop at the kerb |
+| Between that side street and the back, both ways | Flemish | On the trams' tracks along the square and under the viaduct, then along the street behind it |
+| Round the tip of the bus station | Both | With a stop at the platform |
+
+How often they come is a guess. The yellow and red Walloon buses, which the map has too, are left out: no model has their colours.
+
+## Junctions
+
+Cars, buses and trams share one rule (`junctions.ts`). Before a junction each asks for its whole way through it, and holds it until its rear is past those that it crosses. Two ways that cross or join are never in use together. Who asks first goes first, and trams ask a little earlier. Nobody drives in who could not drive out.
+On avenue Fonsny this makes a queue at times. In the tests the longest wait was about three minutes.
 
 ## Sound
 
@@ -141,7 +159,7 @@ None.
 | Idle | The trains and the cars run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains and the cars stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With the cars and the trams there are about 1.8 million triangles. On the same day, with another program on the graphics chip, a frame took as long as Mechelen's: the fastest 19 ms for Brussels and 18 ms for Mechelen, at 1501 by 932 pixels. Not measured in a free run, nor on a phone |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With the cars and the trams there were about 1.8 million triangles; the buses are not counted yet. On the same day, with another program on the graphics chip, a frame took as long as Mechelen's: the fastest 19 ms for Brussels and 18 ms for Mechelen, at 1501 by 932 pixels. Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -159,7 +177,7 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs` and `tests/brussels-streets.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. In 15 minutes no car or tram touches another one, none drives too fast, and none gets stuck.
+`tests/brussels.test.mjs` and `tests/brussels-streets.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck.
 
 ## Known issues
 

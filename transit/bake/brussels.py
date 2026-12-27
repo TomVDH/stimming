@@ -293,6 +293,12 @@ lines_of = {
     'home': chain([1110246215, 1110246214, 1109713973, 589930173, 589930183, 31250121, *TUNNEL_IN]),
 }
 
+# The ways of the buses that no car may use: round the covered street and back to the bend, from there to the side street, over the avenue to the tram lane, and round the bus station.
+buses_of = {
+    'covered': chain([31275936, 14622087, 442601787, 31275937, 351522303, 408211682, 791336247, 442601783]), 'side': chain([308868849, 14622085, 108931599]),
+    'cross': WAY[31250116][1], 'station': chain([256454390, 256454389, 256454395, 256454394, 256454393, 256644379, 256644283, 256644282, 256644281, 256454392]),
+}
+
 # The mouth of the tram tunnel, cut into the solid part under the tracks: this wide beside the outer tracks, and up to this x.
 WIDE, DEEP = 2.1, 22
 
@@ -361,6 +367,8 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        'export const TRAMS: Point[][] = [', *lines(trams), '];',
        '/** The ways of the trams in the street, each in the way that they run. in and home end in the tunnel; out and loop start there. loop ends where the tram turns back, and home starts there. */',
        "export const TRAM_WAYS: Record<'in' | 'out' | 'loop' | 'home', Point[]> = {", *(f"  {k}: {ln(l)}," for k, l in lines_of.items()), '};',
+       '/** The ways of the buses where no car may drive: round the covered street, from the bend to the side street, from the avenue to the trams, and round the bus station. */',
+       "export const BUS_WAYS: Record<'covered' | 'side' | 'cross' | 'station', Point[]> = {", *(f"  {k}: {ln(l)}," for k, l in buses_of.items()), '};',
        '/** The two platforms of the tram stop in the covered street: for the trams to the south, and to the north. */',
        'export const HALTS: Point[][] = [', *lines(halts), '];',
        '/** The middle of each street that cars use, in the way that they drive. Where both is true they drive in both ways. */',
