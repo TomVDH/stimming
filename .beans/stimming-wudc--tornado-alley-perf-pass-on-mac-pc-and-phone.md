@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:39:10Z
+updated_at: 2026-12-27T00:37:05Z
 parent: stimming-dwwg
 ---
 
@@ -92,3 +92,32 @@ The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
 | All again | 50.6 | +8.0: the machine was busy |
 
 Still to do: run it on the PC and a phone.
+
+## Dev pane baseline, 2026-12-26
+
+- [x] Open the current build and check the M3 Pro baseline before the look and shared FX pass.
+
+At 1.50 MP with three F4.5 funnels, the two bench runs drifted from 216.7 to 45.5 ms and 57.8 to 82.2 ms. In the second run, skipping the storm gave 22.7 ms and skipping the objects gave 32.1 ms. Treat these as leads only. No reliable per-pass savings yet.
+
+Tom chose performance first, with Gas giant dive as the reference.
+
+## Gas giant dive reference: far view strips
+
+- [x] Test contiguous vertical strips against interleaved rows in the same running build. Hold the storm at three F4.5, 1.50 MP, 35 mm, glass off.
+- [x] Limit both draws to the strip. Check whole and partial updates, odd widths and motion.
+- [ ] Tom judges the distant deck live.
+
+M3 Pro, 80 frames each, alternating runs of eight. Median in ms, original rows / vertical strips: far pass alone 6.2 / 5.8, entire storm 23.1 / 23.2. No material overall speedup at eight. Fixed clock: no difference in the far image. Full vs strips identical for Tube at four sizes and Shells at one, including odd widths. The scissor releases before the live draw.
+
+Tom: try slower updates, keeping fast refresh for the opening build and camera moves.
+- [ ] Time longer cycles with the same near pass and resolution. Check the blend and the change back to fast refresh.
+
+## Trial result
+
+Use one snapshot of the weather, time and camera per distant view. Crop both draws to one vertical strip. The nearby storm and funnels still draw every frame. The full view refreshes over 24 frames, or eight during the opening and Rise. A new size gets a complete view first.
+
+M3 Pro, three F4.5, 1469 x 1021, storm 514 x 357, alternating blocks of eight, 96 samples per path. Medians in ms, original rows / slower strips: distant pass 10.0 / 7.0, total storm 33.0 / 26.8. Held scene, identical distant pixels. Timings vary with GPU load. Live under load: 68 frames in 3.23 s with three funnels at 525 x 420 storm size. Target 30 fps still open.
+
+Checked full vs 24 strips with time advancing on Tube and Shells. No difference. Verified eight frames during Rise and opening, 24 after, no crop on nearby draws, no GL errors. Build and Tornado type check passed. Site check failed in unrelated shared/system-*.js and shaderbench/scenes/throughgl.ts.
+
+NEXT: Tom checks the slower distant cloud motion in the Dev pane before the next pass.

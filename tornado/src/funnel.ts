@@ -199,8 +199,6 @@ uniform vec2 uFarFoc;
 // Lightning: the channel's top in camera km, and its light, seed, kind and glow (see main.js).
 uniform vec3 uBoltT;
 uniform vec4 uBolt;
-// The bake's slice: it draws only rows whose index mod 8 is this; -1 draws them all.
-uniform int uSlice;
 // Light through: how much sun passes through the funnel's own body, 0 to 1.
 uniform float uTrans;
 // Dev's knobs, live: the funnel's shape terms and its colour terms. KNOBS in funnel.js lists them.
@@ -826,7 +824,6 @@ vec4 rainBatch(vec3 rc, float t0, float t1, float jt, bool bake, float farD, flo
   return vec4(acc, 1.0 - T);
 }
 void main() {
-  if (uMode == 1 && uSlice >= 0 && int(gl_FragCoord.y) % 8 != uSlice) discard;
   vec2 fc = gl_FragCoord.xy + uJit;
   float asp = uRes.x / uRes.y;
   vec2 s = vec2((fc.x / uRes.x - 0.5) * asp, fc.y / uRes.y - uHz);

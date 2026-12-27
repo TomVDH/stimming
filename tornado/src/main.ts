@@ -30,7 +30,9 @@ interface FunState {
   noise: WebGLTexture | null; A: Target | null; B: Target | null; M?: Target | null;
   farA: Target | null; farB: Target | null; farC: Target | null;
   w: number; h: number; on: boolean; loopT: number; frame: number; fresh: boolean; farT: number; farDur: number;
-  farKey: string; farRow: number; farBusy: boolean; farHold: boolean; farReady: boolean; farLens: number[];
+  farKey: string; farHold: boolean; farReady: boolean;
+  farJob?: { strip: number; start: number; time: number; foc: number; yaw: number; height: number;
+    storm: number; base: number; lit: number; green: number; beam: Float32Array };
   farFocA: number; farFocC: number;
   [key: string]: unknown;
 }
@@ -1861,8 +1863,7 @@ function packFunnels(rw: number, rh: number) {
 }
 // The far field: past Bake from (farD km) the deck is baked, not marched each frame (the camera is locked off).
 // It renews when the light, the base, the storm, the eye or the lens change, in strips over frames.
-// The bake's slices: funnel.js discards rows by the same count, 8.
-const FAR_STRIPS = 8;
+const FAR_STRIPS = 24, MOVING_STRIPS = 8;
 // Dev's Bake from and Deck reach, in km.
 let farD = 16, deckReach = 146;
 // Dev's Front edge, km ahead of the eye.
@@ -1899,24 +1900,36 @@ const greenK = () => sstep(0.3, 0.5, storm) * (1 - sstep(0.62, 0.85, storm));
 let build: { t: number; dur: number; to: number; spawned: boolean } | null = null;
 // Long, soft ends and no fast middle.
 const easeSine = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * x);
-function bakeFar(u: Record<string, UniformBinding[]>, rw: number, rh: number, n: number) {
+function bakeFar(u: Record<string, UniformBinding[]>, rw: number, rh: number) {
   // The key holds the whole projection: a new aspect with the same buffer moves the deck on screen.
-  // Storm counts in steps of 0.02: the build-up moves it every frame.
+  // Finish each snapshot even during a fast build.
   // During the Rise the eye and the lens leave the key: the far field is read through its own lens.
   const lens = rise.dir ? ['rise'] : [camH, focal(), yaw()];
-  const key = [S.hour, sunAz, base, Math.round(storm * 50) / 50, ...lens, horizon(), farD, deckReach, front, rw, rh].map(v => (typeof v === 'string' ? v : +(+v).toFixed(4))).join();
+  const strips = build || rise.dir ? MOVING_STRIPS : FAR_STRIPS;
+  const key = [S.hour, sunAz, base, build ? 'build' : storm, ...windDir, ...lens, horizon(), farD, deckReach, front, rw, rh].map(v => (typeof v === 'string' ? v : +(+v).toFixed(4))).join();
   // A change bakes whole at once, so the far field follows a moving slider with no lag.
   const moved = key !== fun.farKey;
-  if (moved) { fun.farKey = key; fun.farRow = 0; fun.farBusy = true; }
+  if (moved) { fun.farKey = key; fun.farJob = undefined; }
   // The build-up moves Storm in small steps: it renews in strips, so no frame stalls on a whole bake.
   const whole = !fun.farReady || fun.farHold || (moved && !build);
   // A running page renews the far field strip by strip, so its breaks drift with the deck.
-  if (!fun.farBusy) { if (fun.farHold) return; fun.farRow = 0; fun.farBusy = true; }
+  if (fun.farHold && !moved && !fun.farJob && fun.farReady) return;
   if (!whole && benchOff.has('bake')) return;
-  // A bake keeps the lens it started with through all its strips.
-  if (fun.farRow === 0) fun.farLens = [focal(), yaw()];
-  funU.uniform1f(u.uFoc, fun.farLens[0]);
-  funU.uniform1f(u.uYaw, fun.farLens[1]);
+  // Freeze the storm and camera together to prevent strip seams.
+  if (whole || !fun.farJob) {
+    fun.farJob = { strip: 0, start: performance.now(), time: simT, foc: focal(), yaw: yaw(), height: camH,
+      storm, base: baseNow(), lit: plainLit(), green: greenK(), beam: beam.slice() };
+  }
+  const job = fun.farJob;
+  funU.uniform1f(u.uT, job.time);
+  funU.uniform1f(u.uFoc, job.foc);
+  funU.uniform1f(u.uYaw, job.yaw);
+  funU.uniform1f(u.uCamH, job.height);
+  funU.uniform1f(u.uStorm, job.storm);
+  funU.uniform1f(u.uBase, job.base);
+  funU.uniform1f(u.uPlainLit, job.lit);
+  funU.uniform1f(u.uGreen, job.green);
+  funU.uniform3fv(u.uBeam, job.beam);
   // The bake reads no tornado and no history; its noise keeps the time it was baked at.
   funU.uniform1i(u.uMode, 1);
   funU.uniform1f(u.uFarD, farD);
@@ -1928,25 +1941,28 @@ function bakeFar(u: Record<string, UniformBinding[]>, rw: number, rh: number, n:
   // That loop drops the draw, and the far field came out empty on the first load.
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, (fun.farA as Target).tex); funU.uniform1i(u.tFar, 7);
   gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, (fun.farC as Target).tex); funU.uniform1i(u.tFarPrev, 8);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, (fun.farB as Target).fb);
   gl.viewport(0, 0, rw, rh);
-  // The first bake, or a still page, bakes whole; a running page bakes one slice a frame.
-  // A slice is every eighth row, not a band: a band across the horizon cost far more and hitched.
-  if (whole) { funU.uniform1i(u.uSlice, -1); funDraw((fun.farB as Target).fb); fun.farRow = FAR_STRIPS; }
-  else { funU.uniform1i(u.uSlice, fun.farRow); funDraw((fun.farB as Target).fb); fun.farRow++; }
+  // Vertical strips share the costly horizon across all frames.
+  // Keep the full viewport so both passes use the same rays.
+  if (!whole) {
+    const x = Math.floor(rw * job.strip / strips);
+    const end = Math.floor(rw * (job.strip + 1) / strips);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(x, 0, end - x, rh);
+  }
+  funDraw((fun.farB as Target).fb);
+  if (!whole) gl.disable(gl.SCISSOR_TEST);
   // A finished bake fades in over the last one: no step shows, during the build-up or a drag.
-  if (fun.farRow >= FAR_STRIPS) {
+  if (whole || ++job.strip >= strips) {
     [fun.farC, fun.farA, fun.farB] = [fun.farA, fun.farB, fun.farC];
     // Each picture keeps the lens it was baked through: the live read reprojects by it.
-    [fun.farFocC, fun.farFocA] = [fun.farFocA ?? fun.farLens[0], fun.farLens[0]];
-    fun.farT = performance.now(); fun.farDur = !fun.farReady ? 0 : build ? 2500 : rise.dir ? 400 : 250;
-    fun.farBusy = false; fun.farReady = true;
+    [fun.farFocC, fun.farFocA] = [fun.farFocA ?? job.foc, job.foc];
+    fun.farT = performance.now();
+    // Blend the distant view over one measured refresh cycle.
+    const cycle = Math.min(1200, fun.farT - job.start);
+    fun.farDur = !fun.farReady ? 0 : build ? 2500 : rise.dir ? 400 : whole ? 250 : cycle;
+    fun.farJob = undefined; fun.farReady = true;
   }
-  // The live draw that follows takes these back.
-  funU.uniform1f(u.uFoc, focal());
-  funU.uniform1f(u.uYaw, yaw());
-  funU.uniform1i(u.uN, n);
-  funU.uniform1f(u.uTorOn, n ? 1 : 0);
 }
 // Draws every tornado into the funnel target. The runner calls it before its passes.
 function funnelPass(w: number, h: number) {
@@ -1958,7 +1974,7 @@ function funnelPass(w: number, h: number) {
     for (const k of ['A', 'B', 'farA', 'farB', 'farC']) free(gl, fun[k] as Target | null);
     fun.A = glTarget(gl, rw, rh, { clear: true }); fun.B = glTarget(gl, rw, rh, { clear: true });
     fun.farA = glTarget(gl, rw, rh, { clear: true }); fun.farB = glTarget(gl, rw, rh, { clear: true }); fun.farC = glTarget(gl, rw, rh, { clear: true });
-    fun.w = rw; fun.h = rh; fun.fresh = true; fun.farKey = '';
+    fun.w = rw; fun.h = rh; fun.fresh = true; fun.farKey = ''; fun.farReady = false;
   }
   const n = fun.n = packFunnels(rw, rh);
   // The history blend runs only while the loop runs; a still frame draws whole.
@@ -1984,29 +2000,33 @@ function funnelPass(w: number, h: number) {
   if (P === fun.progs.tube) { funU.uniform1f(u.uTbBands, KNOB.tbBands); funU.uniform1f(u.uTbCount, KNOB.tbCount); funU.uniform1f(u.uTbStretch, KNOB.tbStretch); }
   funU.uniform3fv(u.uSun, sun); funU.uniform3fv(u.uSunCol, sunCol); funU.uniform3fv(u.uAmb, amb);
   funU.uniform3fv(u.uZen, sk.zen); funU.uniform3fv(u.uMid, sk.mid); funU.uniform3fv(u.uBand, sk.band); funU.uniform3fv(u.uAnti, sk.anti);
-  funU.uniform1f(u.uFoc, focal()); funU.uniform1f(u.uHz, horizon()); funU.uniform1f(u.uYaw, yaw()); funU.uniform1f(u.uStorm, storm); funU.uniform1f(u.uT, simT);
-  funU.uniform1i(u.uN, n);
-  funU.uniform1f(u.uBase, baseNow());
+  funU.uniform1f(u.uHz, horizon());
   funU.uniform1f(u.uReach, deckReach);
   funU.uniform1f(u.uFront, front);
   funU.uniform1f(u.uGod, god);
-  funU.uniform1f(u.uPlainLit, plainLit());
-  funU.uniform1f(u.uGreen, greenK());
   funU.uniform3fv(u.uBoltT, bolt.top);
   funU.uniform4fv(u.uBolt, bolt.u);
-  funU.uniform3fv(u.uBeam, beamSpot());
+  beamSpot();
   funU.uniform2f(u.uWDir, windDir[0], windDir[1]);
-  funU.uniform1f(u.uCamH, camH);
   funU.uniform2f(u.uWindC, windC[0], windC[1]);
   funU.uniform1f(u.uWind, wind);
   for (const k of ['A', 'B', 'C', 'D', 'E', 'F']) funU.uniform4fv(u['uT' + k], pk[k] as Float32Array);
   funU.uniform2fv(u.uPhs, pk.ph);
   // The storm GLSL reads every tornado too: the horns' calm and shade.
-  funU.uniform1f(u.uTorOn, n ? 1 : 0); funU.uniform4fv(u.uTorZ, pk.Z); funU.uniform4fv(u.uTorN, pk.NR); funU.uniform4fv(u.uTorH, pk.H);
+  funU.uniform4fv(u.uTorZ, pk.Z); funU.uniform4fv(u.uTorN, pk.NR); funU.uniform4fv(u.uTorH, pk.H);
   gl.bindVertexArray(null);
   // The first bake is whole: that frame skips the extra still draws.
   const first = !fun.farReady;
-  bakeFar(u, rw, rh, n);
+  bakeFar(u, rw, rh);
+  // Nearby clouds and funnels always use this frame's weather and camera.
+  funU.uniform1f(u.uFoc, focal()); funU.uniform1f(u.uYaw, yaw()); funU.uniform1f(u.uStorm, storm); funU.uniform1f(u.uT, simT);
+  funU.uniform1f(u.uCamH, camH);
+  funU.uniform1f(u.uBase, baseNow());
+  funU.uniform1f(u.uPlainLit, plainLit());
+  funU.uniform1f(u.uGreen, greenK());
+  funU.uniform3fv(u.uBeam, beam);
+  funU.uniform1i(u.uN, n);
+  funU.uniform1f(u.uTorOn, n ? 1 : 0);
   funU.uniform1i(u.uMode, 0);
   funU.uniform1f(u.uFarD, farD);
   gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, (fun.farA as Target).tex); funU.uniform1i(u.tFar, 7);

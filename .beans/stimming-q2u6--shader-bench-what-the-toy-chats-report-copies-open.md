@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T06:05:20Z
+updated_at: 2026-12-27T00:25:46Z
 parent: stimming-sluc
 ---
 
@@ -98,3 +98,6 @@ Not yet replied: Fable nukes (it waits on Tom's input in its own chat).
 - Uses, unchanged: daytime, conditions, system-skyweather, atmosphere, clouddeck, precipfield, fogvolume, wetground, lens-fx, grade, Film's stage. No edits in shared/.
 - Gaps it may bring later: lit windows on footprint buildings; wetground on WebGPU.
 - Tell it before any of these modules changes its calls. Labels, tips and units are not calls.
+
+### Tornado alley (stimming-wudc, 2026-12-26)
+Performance first. Test a scissor for the distant storm cache, as in Gas giant dive. The existing supercell and funnel draw on raw WebGL2. The shared Cloud deck storm work is stimming-tmuk, step 3. No shared files claimed.
