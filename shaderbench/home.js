@@ -20,22 +20,26 @@ export function tileFacts(id, bench, toys) {
   ].filter(Boolean);
 }
 
+/** A card's tile picture. It has its size, so the page does not jump. @param {string} id */
+const tileImg = id => `<img src="tiles/${esc(id)}.webp" width="448" height="252" alt="" loading="lazy" decoding="async">`;
+
 /** A module of a system: a button when a card shows it. @param {{ name: string, card: string | null }} m */
 const part = m => (m.card ? `<button type="button" data-id="${esc(m.card)}">${esc(m.name)}</button>` : `<span>${esc(m.name)}</span>`);
 
 /**
  * The home page's markup.
  * @param {Record<string, any>} bench @param {readonly (readonly [string, string])[]} families @param {Record<string, any>} toys
+ * @param {readonly string[]} [tiles] The cards that have a picture.
  */
-export function homeHtml(bench, families, toys) {
+export function homeHtml(bench, families, toys, tiles = []) {
   const systems = systemsMap(bench).map(s => `<section class="sys" id="home-system-${esc(s.id)}">
-<h2>${s.card ? `<button type="button" data-id="${esc(s.card)}">${esc(s.name)}</button>` : esc(s.name)}</h2>
+${s.card && tiles.includes(s.card) ? `<button type="button" class="pic" data-id="${esc(s.card)}" tabindex="-1" aria-hidden="true">${tileImg(s.card)}</button>` : ''}<h2>${s.card ? `<button type="button" data-id="${esc(s.card)}">${esc(s.name)}</button>` : esc(s.name)}</h2>
 <dl><dt>Drivers</dt><dd>${s.drivers.map(part).join('')}</dd><dt>Modules</dt><dd>${s.modules.map(part).join('')}</dd>${s.gives.length ? `<dt>Adds</dt><dd class="sig">${s.gives.map(g => `<span>${esc(g)}</span>`).join('')}</dd>` : ''}</dl>
 </section>`).join('');
   // The system cards stand in the Systems part above.
   const groups = families.filter(([f]) => f !== 'system').map(([f, name]) => {
     const ids = Object.keys(bench).filter(id => bench[id].family === f);
-    return ids.length ? `<p class="hd" id="home-family-${esc(f)}">${esc(name)} <small>${ids.length}</small></p><div class="tiles">${ids.map(id => `<button type="button" data-id="${esc(id)}"><b>${esc(bench[id].name)}</b><small>${tileFacts(id, bench, toys).map(esc).join(' · ')}</small></button>`).join('')}</div>` : '';
+    return ids.length ? `<p class="hd" id="home-family-${esc(f)}">${esc(name)} <small>${ids.length}</small></p><div class="tiles">${ids.map(id => `<button type="button" data-id="${esc(id)}">${tiles.includes(id) ? tileImg(id) : ''}<b>${esc(bench[id].name)}</b><small>${tileFacts(id, bench, toys).map(esc).join(' · ')}</small></button>`).join('')}</div>` : '';
   }).join('');
   return `<p class="hd" id="home-family-system">Systems <small>${systemsMap(bench).length}</small></p><div class="systems">${systems}</div>${groups}`;
 }
@@ -65,11 +69,14 @@ export function pickerMatch(query, id, family, bench) {
 /**
  * The picker's list. Each button holds its family, for the search.
  * @param {[string, string[]][]} groups @param {Record<string, any>} bench @param {string | null} current
+ * @param {readonly string[]} [tiles] The cards that have a picture.
  */
-export function pickerHtml(groups, bench, current) {
+export function pickerHtml(groups, bench, current, tiles = []) {
   return groups.map(([g, ids]) => `<p class="hd">${esc(g)}</p>` + ids.map(id => {
     const marks = pickerMarks(id, bench);
-    return `<button type="button" data-id="${esc(id)}" data-family="${esc(g)}" aria-current="${id === current}"><b>${esc(bench[id]?.name ?? 'Plain')}</b>${marks.length ? `<small>${marks.map(esc).join(' · ')}</small>` : ''}</button>`;
+    // In a group with pictures, a card with none keeps an empty place.
+    const pic = tiles.includes(id) ? tileImg(id) : ids.some(x => tiles.includes(x)) ? '<i class="nopic"></i>' : '';
+    return `<button type="button" data-id="${esc(id)}" data-family="${esc(g)}" aria-current="${id === current}">${pic}<span><b>${esc(bench[id]?.name ?? 'Plain')}</b>${marks.length ? `<small>${marks.map(esc).join(' · ')}</small>` : ''}</span></button>`;
   }).join('')).join('');
 }
 

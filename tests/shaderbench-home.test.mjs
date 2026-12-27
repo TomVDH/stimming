@@ -51,9 +51,9 @@ test('the picker has Systems first, every card once, and Plain last', () => {
 
 test('a picker button shows the role and backends, and marks the open card', () => {
   const list = pickerHtml(pickerGroups(BENCH, FAMILIES), BENCH, 'weather');
-  assert.ok(list.includes('data-id="weather" data-family="Sky and weather" aria-current="true"><b>Weather</b><small>Driver · WebGPU, WebGL2</small>'));
+  assert.ok(list.includes('data-id="weather" data-family="Sky and weather" aria-current="true"><span><b>Weather</b><small>Driver · WebGPU, WebGL2</small></span>'));
   assert.equal((list.match(/aria-current="true"/g) ?? []).length, 1);
-  assert.ok(list.includes('<b>Plain</b></button>'));
+  assert.ok(list.includes('<b>Plain</b></span></button>'));
   assert.deepEqual(pickerMarks('plain', BENCH), []);
 });
 
@@ -118,4 +118,24 @@ test('More links to docs and benches that exist', () => {
   assert.ok(benches.length >= 2);
   for (const b of benches) assert.ok(existsSync(new URL(`../shaderbench/${b}index.html`, import.meta.url)), b);
   assert.equal(docs.length + benches.length, links.length);
+});
+
+test('a card with a tile shows its picture on the home and in the picker; a card with none shows none', () => {
+  const home = homeHtml(BENCH, FAMILIES, TOYS, ['fog', 'skyweather']);
+  assert.ok(home.includes('data-id="fog"><img src="tiles/fog.webp" width="448" height="252" alt="" loading="lazy" decoding="async"><b>Fog</b>'));
+  assert.ok(home.includes('class="pic" data-id="skyweather" tabindex="-1" aria-hidden="true"><img src="tiles/skyweather.webp"'));
+  assert.equal((home.match(/<img /g) ?? []).length, 2);
+  assert.equal(html.includes('<img'), false);
+  const list = pickerHtml(pickerGroups(BENCH, FAMILIES), BENCH, null, ['fog']);
+  assert.ok(list.includes('data-id="fog" data-family="Sky and weather" aria-current="false"><img src="tiles/fog.webp"'));
+  // The other cards of that group keep an empty place; another group has none.
+  assert.ok(list.includes('data-id="weather" data-family="Sky and weather" aria-current="false"><i class="nopic"></i>'));
+  assert.ok(list.includes('data-id="fire" data-family="Fire and smoke" aria-current="false"><span>'));
+});
+
+test('the tile list names the pictures that exist, and each is a card', async () => {
+  const { tileIds } = await import('../tools/benchtiles.mjs');
+  const dir = new URL('../shaderbench/tiles/', import.meta.url), ids = JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'));
+  assert.deepEqual(ids, tileIds(dir.pathname.replace(/%20/g, ' ')));
+  for (const id of ids) assert.ok(BENCH[id], `${id} is no card`);
 });

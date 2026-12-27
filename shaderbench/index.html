@@ -60,6 +60,10 @@ body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-temp
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-1) var(--s-3); margin-left: -10px; }
 .tiles button { display: grid; gap: 5px; align-content: start; min-height: var(--h-control); padding: 9px 10px; }
 .tiles b { font: 700 var(--fs-text)/1.2 var(--sans); }
+/* A tile picture is 16:9. */
+.tiles img, .sys .pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-slab); background: var(--line); object-fit: cover; }
+.tiles img { margin-bottom: 4px; }
+.sys .pic { display: block; width: calc(100% + 2 * var(--s-4)); margin: calc(-1 * var(--s-3)) calc(-1 * var(--s-4)) var(--s-3); padding: 0; }
 .tiles small { font: 500 var(--fs-label)/1.3 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 /* The way home, first on a card's facts line. */
 .facts button { appearance: none; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
@@ -247,7 +251,9 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 @media (min-width: 501px) { .who { flex-basis: 450px; width: 450px; } }
 /* The picker: a search field, then each card with its role and backends under its name. */
 .picker .strip { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
-.picker .strip button { display: grid; align-content: center; gap: 4px; height: auto; min-height: var(--h-compact); padding: 7px 8px; }
+.picker .strip button { display: flex; align-items: center; gap: var(--s-3); height: auto; min-height: var(--h-compact); padding: 7px 8px; }
+.picker .strip button > span { display: grid; gap: 4px; min-width: 0; white-space: normal; }
+.picker .strip :is(img, .nopic) { flex: none; width: 64px; height: 36px; border-radius: var(--r-slab); background: var(--line); object-fit: cover; }
 .picker .strip b { font: 700 var(--fs-text)/1.2 var(--sans); }
 .picker .strip small { font: 500 var(--fs-label)/1.3 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .picker .strip button[aria-current="true"] small { color: inherit; }
@@ -993,6 +999,8 @@ S.light = src;
 // The audit's record per module file; tools/stackaudit.mjs --write makes it.
 const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
 const TOYS = { ...DATA.files };
+// The cards that have a tile picture (tools/benchtiles.mjs).
+const TILES = await fetch('tiles/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []);
 // A card with two modules counts the toys of both.
 for (const c of Object.values(BENCH)) for (const f of c.also ?? []) {
   const a = TOYS[c.file], b = TOYS[f], ids = new Set(a?.users.map(u => u.id));
@@ -1159,7 +1167,7 @@ function setMode(v, t = tab) {
   $('home').hidden = v !== 'home';
   document.body.classList.toggle('at-home', v === 'home');
   // The home is made once: its data does not change.
-  if (v === 'home' && !$('home').firstChild) $('home').innerHTML = homeHtml(BENCH, FAMILIES, TOYS);
+  if (v === 'home' && !$('home').firstChild) $('home').innerHTML = homeHtml(BENCH, FAMILIES, TOYS, TILES);
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
   // The address keeps the page's flags: a card's file reads them when it loads.
   const query = [...(v === 'bench' ? [`m=${benchId}`] : []), ...FLAGS].join('&');
@@ -1197,7 +1205,7 @@ if (mode === 'home') {
   $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
   document.querySelector('#mode [data-t="wiring"]').hidden = !wiringOf(benchId, BENCH);
   $('nCopies').textContent = plain ? (DATA.plainHand ?? []).length : file?.hand.length ?? 0;
-  $('strip').innerHTML = pickerHtml(GROUPS, BENCH, bench ? benchId : null);
+  $('strip').innerHTML = pickerHtml(GROUPS, BENCH, bench ? benchId : null, TILES);
 }
 // A picked module opens on the bench.
 function go(k, group) {

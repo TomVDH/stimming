@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T06:03:25Z
+updated_at: 2026-12-27T06:33:15Z
 parent: stimming-sluc
 ---
 
@@ -27,7 +27,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - [x] 3. Loading and failure: a clear state over the picture, with a retry. (2026-12-26)
 - [x] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys). (2026-12-26)
 - [x] 5. More: the guide and the references; All checks; the other benches. (2026-12-26)
-- [ ] 6. Tile pictures: one still per card (how they are made is open: agents launch no Playwright).
+- [x] 6. Tile pictures: one still per card, on the home and in the picker.
 - [ ] 7. Close the finished beans of the epic.
 
 ## Open
@@ -83,3 +83,12 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - A test checks that each linked file and bench exists.
 
 - Part 5's push waited on two uncommitted files in the shared checkout (`docs/inventory-stack.json`, restored on Tom's word; `tools/build.mjs`, cleared by the trains chat).
+
+## Part 6, Tile pictures (2026-12-26)
+
+- `shaderbench/tiles/<id>.webp` (448 x 252, 45 files, 344 KB in all) and `tiles/index.json`. `tools/benchtiles.mjs <folder>` makes them from `<id>.png` stills with `cwebp`.
+- The home shows a picture on each tile and on a system box that has a card. The picker shows a small picture (64 x 36) before each name. A card with no listed picture shows none.
+- How the stills were made: the in-app pane's zoom on each card's picture, default knobs. The pane was hidden, so each card needed some frames pumped before it loaded. No Playwright.
+- Seen in the pane: the home wide and at 375 px, the picker at 375 px; 45 pictures on each, none broken.
+- Open: several cards on the Albedo day scene have nearly the same picture (Grade, Daytime, Clouds, Operator camera). A better still needs a knob set per card.
+- Fonts: no type change.
