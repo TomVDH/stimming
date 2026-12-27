@@ -10,6 +10,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `trains.ts` | The timetable of the four tracks (pure, tested) |
 | `busy.ts`, `hour.ts` | How many people and cars each hour brings (pure, tested), and the hour that the viewer chose |
 | `lamps.ts` | Where the lamps hang, on the posts and under the roofs (pure, tested) |
+| `theatre.ts` | Where the theatre's front stands on Broadway (pure, tested) |
 | `freight.ts` | The freight train: its make-up, when it comes, and where each wagon stands (pure, tested) |
 | `lanes.ts` | The lanes from the map's lane tags, the ways through the corner, the bus routes, and where two ways share or join a lane (pure, tested) |
 | `traffic.ts` | The cars and the buses: the lights, the mix, who drives where, the stops (pure, tested) |
@@ -24,6 +25,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/land.ts` | Soil, trench, streets, bridges |
 | `scene/garden.ts` | The plants, with the shared trees |
 | `scene/buildings.ts` | The buildings: a look for each, shop fronts, windows, roofs |
+| `scene/theatre.ts` | The theatre's front: the arch, the upright sign, the marquee, the awnings |
 | `scene/rail.ts` | The guideway and the tracks in the trench |
 | `scene/trains.ts` | The metro trains, where the timetable has them |
 | `scene/freight.ts` | The freight train and its containers, where the timetable has them |

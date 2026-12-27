@@ -141,6 +141,9 @@ Each part has a surface of the shared Block surfaces, in a colour read from phot
 A yellow strip runs along each platform's edge.
 The buildings keep their true place and height. Each has one plain look: brick beside the station, a pale office and a grey bank at the corner, a cream market. They have shop windows on the big streets, windows over them, a roof edge, and a few machines on the roof. The fronts are simple, and not copies of the real ones.
 
+Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . faregates-- the safeway -- rio theatre etc". They come one at a time (bean `stimming-1lga`).
+The theatre on Broadway is the first. Its front follows Street View (July 2024): dark tiles, a white and red arch, a red upright sign, a round marquee over the doors, and striped awnings. It is 16.6 m wide and 13 m high; both are read from the pictures. The bulbs, the red tubes and the doors light up in the dusk. The sign is blank, and nobody can read the board.
+
 ## Green
 
 The 98 street trees stand where the city's tree list has them, with its height and kind: maples, lindens, narrow street trees, cherries, ironwoods and laurels. A tree that the map puts on the road moves to the kerb.
@@ -221,7 +224,7 @@ None.
 - The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
 - People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
-- The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
+- The buildings are from 2009. The health centre west of the north-west corner is newer, so it is missing. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. The wet trench is lower, so it mirrors only the sky.
 - The strip north of the trench is bare pavement with a few trees. Street View (July 2024) shows bushes, thick trees and houses there.

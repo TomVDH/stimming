@@ -1,7 +1,8 @@
-// Where the lamps hang: on the city's own posts, under the roofs of both stations, and in the halls. Pure: no three.js here.
+// Where the lamps hang: on the city's own posts, under the roofs of both stations, in the halls, and over the theatre's doors. Pure: no three.js here.
 import { HALL, LOWER, lower, nearest, path, street, UPPER, WAY, within } from './dims.ts';
 import { ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { DOORS } from './theatre.ts';
 import { HOLDERS, WIRE } from './wires.ts';
 
 /** A lamp over the street: its post, its own place, and the way of its arm. */
@@ -42,4 +43,5 @@ export const INSIDE: readonly Lamp[] = [
   ...row(...side(outer, 0.5), 7, ROOF + 0.5, 0.4),
   ...row(...side(island, 0.5), 7, UPPER + 4.2, 0.4),
   ...row(...side(arch, 0.5), 7, WAY.deck + 4.8, 0.4),
+  ...DOORS,
 ];

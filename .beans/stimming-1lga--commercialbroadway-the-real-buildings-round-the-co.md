@@ -1,0 +1,27 @@
+---
+# stimming-1lga
+title: 'Commercial–Broadway: the real buildings round the corner'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-27T07:39:23Z
+updated_at: 2026-12-27T07:43:05Z
+parent: stimming-1j4f
+---
+
+Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . faregates-- the safeway -- rio theatre etc".
+
+Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to 2025). Looked at only; nothing is copied. No shop, theatre or operator names, numbers or logos on the models. One building at a time, and Tom looks after each.
+
+- [x] The theatre: a red upright sign with bulbs, a white and red arch on dark tiles, a round marquee, striped awnings (building 4 in `map.ts`, and the first 3 m of 1)
+- [ ] The fare gates: rows of grey cabinets with blue fronts and dark paddles in both station houses, and the people walk through them
+- [ ] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
+- [ ] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (2, 17)
+- [ ] North-west corner: a low dark bank with a red band (3). West of it a health centre of four storeys, brick with big windows; the 2009 data still has a small roof there (15)
+- [ ] North-east corner: brick with big windows and white bays, a glass canopy (5)
+- [ ] South-east corner: a closed low bank, grey concrete with a deep dark roof edge (16)
+- [ ] The upper station: a curved roof on leaning white masts north of Broadway, white lattice frames and a lattice wall south of it
+
+## Notes
+
+The theatre stands in `transit/src/broadway/theatre.ts` and `scene/theatre.ts`. Tom has not looked yet.

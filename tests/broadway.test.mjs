@@ -14,6 +14,7 @@ import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../tr
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
+import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -351,6 +352,13 @@ test('a lamp hangs over the road from each post, and the others hang under a roo
     assert.ok(floors.length && y - Math.max(...floors) < 6.5, `${y} at ${x}, ${z}`);
     assert.ok(power > 0 && power < 1);
   }
+});
+
+test('the theatre stands in its houses, and its sign hangs over the pavement, clear of trees and posts', () => {
+  for (const s of [0.3, FRONT.mid, FRONT.wide - 0.3]) assert.ok(BUILDINGS.some(b => within(before(s, -1), b.line)) && !BUILDINGS.some(b => within(before(s, 0.5), b.line)), `${s}`);
+  assert.ok(kerb(before(FRONT.mid, FRONT.sign)) > 1, 'the sign hangs over the road');
+  for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) for (let s = 0; s <= FRONT.wide; s += 0.5) assert.ok(Math.hypot(x - before(s, 1.5)[0], z - before(s, 1.5)[1]) > 0.7, `${x}, ${z}`);
+  assert.ok(Math.abs(FOOT - street(...before(0, 0))) < 0.5 && Math.abs(FOOT - street(...before(FRONT.wide, 0))) < 0.5);
 });
 
 test('the rush hours fill the block, and the night empties it', () => {
