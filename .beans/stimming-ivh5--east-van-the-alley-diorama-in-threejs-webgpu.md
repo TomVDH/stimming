@@ -23,7 +23,8 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [x] Step 6, weather ("Do step 6, then stop", 2026-12-27): cloud deck, fog over the inlet, rain, the Weather control
 - [x] Step 8, lane dressing ("Do the lane dressing, wires and wet lane in rain", 2026-12-27): the power lines and house drops, the poles on the right side ("may wanna move the poles to the other side of the alley"), puddles with rain rings and a mirror
 - [ ] A soaked film on the whole lane: the shared Wet ground needs a WebGPU half, and Tom's yes
-- [ ] The plan's steps 7, 9 and 10; of step 7 the lamps and the windows are done
+- [x] Step 9, join the walk ("Do step 9, then stop", 2026-12-27): `openAlley()` in `eastvan/alley-view.js`, stop 6 of `eastvan/index.html`
+- [ ] The plan's step 10, and what is left of step 7; its lamps and windows are done
 
 ## From the Blender trial (measured 2026-12-25)
 

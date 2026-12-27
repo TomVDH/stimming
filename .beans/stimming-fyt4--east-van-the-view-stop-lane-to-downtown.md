@@ -17,11 +17,11 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 - [x] Tom's yes to the data downloads (2026-12-24)
 - [ ] Bake: `eastvan/data/view.bin`, 700 KB or less, with a node test
 - [ ] Blockout: Tom judges the frame; the renderer is decided
-- [ ] Light: the Hour control
-- [ ] Weather: clouds, fog, rain
-- [ ] Night city: windows, lamps, city glow
-- [ ] Lane dressing
-- [ ] Join the walk: stop 6, credits, Dev rows
+- [x] Light: the Hour control
+- [x] Weather: clouds, fog, rain
+- [x] Night city: windows, lamps, city glow
+- [x] Lane dressing
+- [x] Join the walk: stop 6, "View", key 6, credits, Dev rows (2026-12-27)
 - [ ] Finish: docs, reduced motion, idle sleep
 
 ## Notes

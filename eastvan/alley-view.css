@@ -1,0 +1,19 @@
+/* The View: the alley's canvas, its credits, its Dev rows and its Hour and Weather bar. */
+/* --av-top keeps the top edge free for the page's own buttons. */
+.av { position: fixed; inset: 0; z-index: 0; background: #c9d2d8; }
+.av canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.av [hidden] { display: none; }
+/* Wires cross the sky, so the credits stand on a dark plate. */
+.av-credit { position: absolute; right: 12px; top: calc(12px + var(--av-top, 0px)); max-width: min(46vw, 460px); padding: 6px 10px; border-radius: 8px; background: rgb(20 22 26 / 0.6); text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #e9edf0; }
+.av-credit a { color: inherit; }
+.av .av-dev { position: absolute; inset: calc(104px + var(--av-top, 0px)) 12px auto auto; width: 292px; max-height: calc(100vh - 178px - var(--av-top, 0px)); overflow: auto; box-sizing: border-box; border-radius: 0; background: rgb(20 22 26 / 0.86); color: #fff; padding: 8px 12px; }
+.av-dev label { display: grid; grid-template-columns: 1fr 96px 74px; gap: 8px; align-items: center; min-height: 28px; font: 500 12px/1.2 "B612", sans-serif; }
+.av-dev input { appearance: auto; width: 96px; accent-color: #ffb02e; }
+.av-dev h2 { margin: 8px 0 2px; font: 700 12px/1.3 "B612", sans-serif; }
+.av-dev output { min-width: 5ch; font-variant-numeric: tabular-nums; }
+.av-read { font: 500 12px/1.3 "B612", sans-serif; padding: 0 8px; }
+.av .av-hour { position: absolute; border-radius: 0; --fg: #fff; --bg: #0b0c10; --acc-ink: #ffb02e; --acc-img: linear-gradient(#ffb02e, #ffb02e); --acc-fill: var(--acc-img); --acc-on: #0b0c10; }
+.av-hour output { display: inline-block; min-width: 5ch; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .av-hour .sg-grp ~ .sg-grp::before { display: none !important; } }
+/* A phone has room for the credits under the buttons, across the picture. */
+@media (max-width: 640px) { .av-credit { left: 12px; max-width: none; font-size: 10px; text-align: left; } }
