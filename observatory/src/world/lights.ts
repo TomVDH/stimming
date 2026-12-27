@@ -3,7 +3,7 @@ import './lamp.ts';
 import { BoxGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, PointLight, SphereGeometry, Vector3 } from 'three';
 import { disposeTree, onLeave, scene } from '../setup.ts';
 import { hillHeight } from './hill.ts';
-import { ROAD, complex, type Complex } from './complex.ts';
+import { ROAD, ROAD_LAMPS, complex, roadPool, type Complex } from './complex.ts';
 import { BIG_DOOR_K, BIG_WALL_R } from './observatory.ts';
 
 /* ---------- the complex lights: window panes, door lamps, road lamps ---------- */
@@ -16,16 +16,13 @@ import { BIG_DOOR_K, BIG_WALL_R } from './observatory.ts';
 
 // Linear colours.
 // Values over 2 cross the bloom threshold.
-const PANE_OFF = new Color(0.012, 0.012, 0.013), PANE_ON = new Color(0.95, 1.1, 1.35);
-const LAMP_OFF = new Color(0.02, 0.02, 0.02), LAMP_ON = new Color(4.4, 4.8, 5.6);
+const PANE_OFF = new Color(0.012, 0.012, 0.013), PANE_ON = new Color(2.1, 0.82, 0.23);
+const LAMP_OFF = new Color(0.02, 0.02, 0.02), LAMP_ON = new Color(9.4, 3.65, 0.82);
 // The door lamp's light on the drum and the ground, in candela.
-const DOOR_CD = 2.5;
+const DOOR_CD = 16;
 // The door glow at full light.
 const DOOR_GLOW_K = 0.9;
 
-// Indices into ROAD, whose points stand 2.3 m apart.
-// The lamps stand about 16 m apart.
-const ROAD_LAMPS = [3, 10, 17, 24, 31, 38];
 // A road lamp stands this far from the road's centre line.
 const ROAD_SIDE = 3.6;
 const POST_H = 4;
@@ -58,13 +55,18 @@ export function buildLights(c: Complex): Lights {
     pl.position.set(0, 2.6 * k, z - 0.62 * k);
     d.root.add(m, pl);
     const bulbLamp = glow(mat, 1);
-    return (k) => { bulbLamp(k); d.door.emissiveIntensity = DOOR_GLOW_K * k; pl.intensity = DOOR_CD * k; };
+    return (k) => {
+      bulbLamp(k);
+      d.door.emissiveIntensity = DOOR_GLOW_K * k;
+      if (d.glass) d.glass.emissiveIntensity = k;
+      pl.intensity = DOOR_CD * k;
+    };
   });
 
   // Lamp posts along the road near the complex, in world space.
   const road = new Group();
   const post = new CylinderGeometry(0.08, 0.1, POST_H, 6).translate(0, POST_H / 2, 0);
-  const head = new BoxGeometry(0.5, 0.22, 0.5);
+  const head = new BoxGeometry(0.58, 0.32, 0.58);
   const postMat = new MeshLambertMaterial({ color: 0x505050 });
   const side = new Vector3();
   const roadLamps: Lamp[] = ROAD_LAMPS.map((i) => {
@@ -77,7 +79,8 @@ export function buildLights(c: Complex): Lights {
     const hm = new Mesh(head, mat);
     hm.position.set(x, y + POST_H + 0.11, z);
     road.add(pm, hm);
-    return glow(mat, 1);
+    const bulbLamp = glow(mat, 1);
+    return (k) => { bulbLamp(k); roadPool(i, k); };
   });
   scene.add(road);
   onLeave(() => { disposeTree(road); for (const m of bulbs) disposeTree(m); });

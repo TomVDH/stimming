@@ -7,10 +7,10 @@ import {
   type Axis, type Limits, type Shutter,
 } from './core/dome.ts';
 import { Vector3 } from 'three';
-import { camHooks, camera, lookHooks, renderer, skyHooks, stageEl, ui } from './setup.ts';
+import { camHooks, camera, exterior, lookHooks, renderer, skyHooks, stageEl, ui } from './setup.ts';
 import { NIGHTS, SITES, bortleGlow, bortleMag, nightShiftMs } from './core/skyctl.ts';
 import { skyU } from './sky/haze.ts';
-import { renderPost } from './post/chain.ts';
+import { renderPost, tunePost } from './post/chain.ts';
 import { TUBE_PARK_ALT, TUBE_REST_ALT, type Dome } from './world/observatory.ts';
 import { complex } from './world/complex.ts';
 import { altAzDir } from './sky/altaz.ts';
@@ -118,6 +118,7 @@ let nightSet = false;
 // The cuts' film beat.
 const film = { acc: 1 / CUT_FPS };
 let raf = 0, lastT = 0, lastInput = -Infinity, visible = true, dirty = true, frames = 0;
+exterior.refresh = () => { tunePost(); draw(); };
 // Draws so far, for QA: a slow track draws every few seconds.
 let draws = 0;
 

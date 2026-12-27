@@ -22,7 +22,7 @@ const AREA = { x0: -760, x1: 760, z0: -620, z1: 760 };
 // The gaps are round the eye's foot, the clearing and the road.
 const EYE_GAP = 75, CLEAR_GAP = 6, ROAD_GAP = 6;
 // The treeline is ragged by this many metres either way.
-const TREELINE_JAG = 14;
+const TREELINE_JAG = 18;
 // No tree stands on ground steeper than this slope, rise over run.
 const MAX_SLOPE = 1.45;
 
@@ -324,9 +324,9 @@ function woodsMaterial(map: Texture, card: boolean, normals?: Texture): MeshLamb
 /* ---------- the woods: near trees as the mesh, far trees as cards ---------- */
 // Trees this near the clearing are the full mesh.
 // Close shots of the domes can frame them.
-const MESH_SITE = 110;
+const MESH_SITE = 87;
 // Trees this near the wide eye are the full mesh too.
-const MESH_EYE = 150;
+const MESH_EYE = 109;
 
 // dispose frees the meshes, the materials, the texture and the atlases.
 export type Woods = { root: Group; near: InstancedMesh; far: InstancedMesh; bakeMs: number; dispose(): void };
@@ -342,7 +342,7 @@ export function buildWoods(pine: Pine): Woods {
       if (Math.hypot(tx - RISE.x, tz - RISE.z) < EYE_GAP) continue;
       const gh = hillHeight(tx, tz);
       // Rock and snow lie over the treeline; it climbs higher in the gullies.
-      if (gh > TREELINE + (vnoise(tx / 40, tz / 40, 5) - 0.5) * 2 * TREELINE_JAG - rand() * 6) continue;
+      if (gh > TREELINE + 11 + (vnoise(tx / 40, tz / 40, 5) - 0.5) * 2 * TREELINE_JAG - rand() * 6) continue;
       // Cliffs and rock ribs stay bare.
       const sl = Math.hypot(hillHeight(tx + 2, tz) - hillHeight(tx - 2, tz), hillHeight(tx, tz + 2) - hillHeight(tx, tz - 2)) / 4;
       if (sl > MAX_SLOPE) continue;
@@ -366,8 +366,9 @@ export function buildWoods(pine: Pine): Woods {
     // qw sets the width alone, so brown trees are not always broad.
     const q = hash(x, z), q2 = hash(z, x), qw = hash(x * 1.618 + 31.4, z * 0.618 - 27.1);
     // The crown height h starts 1 m over the ground.
-    const h = (12 + 8 * r) * (0.82 + 0.26 * q);
-    o.position.set(x, hillHeight(x, z), z);
+    const y = hillHeight(x, z);
+    const h = (12 + 8 * r) * (0.82 + 0.26 * q) * Math.max(0.37, Math.min(1, (TREELINE + 31 - y) / 40));
+    o.position.set(x, y - 0.32, z);
     // Boreal spruce: most crowns are slim spires.
     const w = h * (0.22 + 0.1 * qw) / pine.R;
     o.scale.set(w, h + 1, w * (0.9 + 0.2 * q));
