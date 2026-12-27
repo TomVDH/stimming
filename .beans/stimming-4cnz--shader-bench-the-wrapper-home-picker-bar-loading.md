@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T00:43:52Z
+updated_at: 2026-12-27T01:00:58Z
 parent: stimming-sluc
 ---
 
@@ -25,7 +25,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - [x] 1. Home (2026-12-26): `shaderbench/` with no `?m=` opens the collection. Systems first, each with its drivers and modules; then the families. A tile has the name, the role, the backends and the toy count.
 - [x] 2. Picker: a search field, role and backend marks, Systems first, arrow keys. (2026-12-26)
 - [x] 3. Loading and failure: a clear state over the picture, with a retry. (2026-12-26)
-- [ ] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys).
+- [x] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys). (2026-12-26)
 - [ ] 5. More: the guide and the references; All checks; the other benches.
 - [ ] 6. Tile pictures: one still per card (how they are made is open: agents launch no Playwright).
 - [ ] 7. Close the finished beans of the epic.
@@ -62,3 +62,13 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - The panel does not repeat the line.
 - Checked in the pane with a temporary failure switch, which is removed. A real dropped request was not caught in the act.
 - Fonts: B612 700 at 20 px for the title, B612 400 at 14 px for the reason, Iosevka Term Slab 800 for the button.
+
+## Part 4, the bar (2026-12-26)
+
+- Switches on a card: WebGPU or WebGL2 (`gl`) and Dev (`dev`). A switch loads the page again, because a card file reads the flags at load. `flagsAfter()` in `home.js`.
+- Facts line from `cardFacts()`: role, family, systems, backends, toys. Family and system open their place on the home; the toy counts open the Toys tab. A module in three or more systems shows their count.
+- Every card with a front now shows role, family and systems; before, a card with no backends showed its files.
+- Bar layout: one line when wide (the tabs scroll); name and More, then tabs and switches, to 960 px; the switches take their own line on a phone.
+- The panel note under `?gl` no longer says that the browser has no WebGPU.
+- Open: a switch resets the knobs (values are not stored). A card that has its own Backend row still shows WebGPU there while the page is on WebGL2.
+- Fonts: Iosevka Term Slab 800 for the switches, as the tabs; no new size.

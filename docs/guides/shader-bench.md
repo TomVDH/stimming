@@ -28,7 +28,7 @@ flowchart LR
 
 ## 1. Find the module
 
-1. Open `shaderbench/`. It opens on the home: the five systems with their drivers and modules, then every card by family. Pick the card there or in the picker (`/` opens it; type a name, a role or a backend, then Enter or the arrow keys); `?m=<card>` opens one. On a card, All modules on the facts line goes back. While a card loads, its name stands over the picture; if it does not load, Try again loads it again.
+1. Open `shaderbench/`. It opens on the home: the five systems with their drivers and modules, then every card by family. Pick the card there or in the picker (`/` opens it; type a name, a role or a backend, then Enter or the arrow keys); `?m=<card>` opens one. On a card, All modules on the facts line goes back. The bar has two switches: WebGPU or WebGL2 for the page, and Dev (the Copies tab and the developer facts). Each loads the page again, so the knobs go back to their start values. On the facts line, the family and the systems open their place on the home, and the toy counts open the Toys tab. While a card loads, its name stands over the picture; if it does not load, Try again loads it again.
 2. No card for the effect: ask the Shader bench chat (epic `stimming-sluc`). Never write a copy in the toy.
 
 ### Read a card

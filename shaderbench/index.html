@@ -27,6 +27,16 @@ body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-temp
 .home { grid-column: 1 / -1; display: block; max-width: none; margin: 0; overflow: auto; padding: var(--s-4) clamp(16px, 2.5vw, 48px) 96px; }
 /* With no tabs in the bar, More keeps its place on the right. */
 .top .more { margin-left: auto; }
+/* The page switches: the backend and Dev. */
+.top .flags { margin-left: 0; flex-wrap: nowrap; }
+.top .flags[hidden] { display: none; }
+.top .flags + .more { margin-left: 0; }
+/* A wide bar is one line; the tabs scroll when it is tight. */
+@media (min-width: 961px) { .top { flex-wrap: nowrap; } .top .tabs { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .top .flags { flex: none; } }
+/* A narrow bar: the name and More, then the tabs with the switches. */
+@media (max-width: 960px) { .top .who { flex: 1 1 calc(100% - 100px); width: auto; min-width: 0; } .top .tabs { flex: 1 1 calc(100% - 270px); min-width: 0; } .top .flags { order: 3; flex: none; } }
+/* A phone: the switches take their own line. */
+@media (max-width: 760px) { .top .tabs { flex: 0 0 100%; } .top .flags { order: 4; flex: 0 0 100%; margin-left: -11px; } }
 .home[hidden] { display: none; }
 .home .hd { margin: var(--s-5) 0 var(--s-3); }
 .home .hd:first-child { margin-top: var(--s-2); }
@@ -380,6 +390,7 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
     <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
   </div>
   <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="wiring">Wiring</button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
+  <nav class="bar flags" id="flags" aria-label="Page switches" hidden><button class="w" type="button" data-backend="webgpu" title="Draw the cards on WebGPU. The page loads again.">WebGPU</button><button class="w" type="button" data-backend="webgl2" title="Draw every card on WebGL2. The page loads again.">WebGL2</button><span class="sl">/</span><button class="w" type="button" id="devFlag" title="Show the Copies tab and the developer facts. The page loads again.">Dev</button></nav>
   <button class="w more" type="button" popovertarget="more">More</button>
 </header>
 <div class="facts" id="head"></div>
@@ -448,7 +459,7 @@ import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch
 import { DEV_WIRES } from '../shared/devrows.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
 import { SYSTEMS, wiringOf, wiringHtml } from './wiring.js';
-import { homeHtml, pickerGroups, pickerHtml, pickerMatch, pickerStep } from './home.js';
+import { homeHtml, pickerGroups, pickerHtml, pickerMatch, pickerStep, cardFacts, factsHtml, flagsAfter } from './home.js';
 import './tips.js';
 
 // The bench was the FX lab until 2026-12-24: its stored values move to the new keys once.
@@ -1153,6 +1164,7 @@ function bar() {
   for (const b of document.querySelectorAll('[data-step]')) b.hidden = !bench;
   // The module tabs show only while a module is open; the name opens the picker.
   $('mode').hidden = !bench;
+  $('flags').hidden = !bench;
   let facts;
 if (mode === 'home') {
     facts = [plural(ORDER.length - 1, 'module'), plural(SYSTEMS.length, 'system'), plural(new Set(Object.values(TOYS).flatMap(f => f.users.map(u => u.id))).size, 'toy')];
@@ -1162,18 +1174,13 @@ if (mode === 'home') {
     const p = DATA.plain ?? {};
     facts = [Object.keys(p).map(f => `shared/${f}`).join(', '), plural(new Set(Object.values(p).flatMap(x => x.users.map(u => u.id))).size, 'toy')];
   } else {
-    const f = TOYS[BENCH[benchId].file];
-    // The standard head: role, family, backends with WebGPU first. The files stand on the Wiring tab.
-    const w = wiringOf(benchId, BENCH), b = BENCH[benchId].fx?.backends;
-    // A driver draws nothing: it runs with both backends.
-    const any = BENCH[benchId].fx?.role === 'driver';
-    facts = w && (b || any) ? [`<b>${w.roles.join(', ')}</b>`, FAMILIES.find(x => x[0] === BENCH[benchId].family)[1], [(any || b.webgpu) && 'WebGPU', (any || b.webgl2) && 'WebGL2'].filter(Boolean).join(', ')]
-      : [BENCH[benchId].file, ...BENCH[benchId].also ?? []].map(x => `shared/${x}`);
-    if (f) facts.push(plural(f.users.length, 'toy'), `<b>${f.users.filter(u => u.shelf === 'main').length}</b> main shelf`);
-    if (f && DEV) facts.push(plural(f.hand?.length ?? 0, 'own copy').replace('copys', 'copies'));
+    // The standard head: role, family, systems, backends with WebGPU first. The files stand on the Wiring tab.
+    const f = TOYS[BENCH[benchId].file], list = cardFacts(benchId, BENCH, FAMILIES, TOYS);
+    if (f && DEV) list.push({ text: (f.hand?.length ?? 0) === 1 ? 'own copy' : 'own copies', strong: String(f.hand?.length ?? 0) });
+    facts = factsHtml(list);
   }
   // A card's facts start with the way home.
-  $('head').innerHTML = (mode === 'home' ? '' : '<button type="button" id="toHome">‹ All modules</button>') + facts.map(f => `<span>${f}</span>`).join('');
+  $('head').innerHTML = (mode === 'home' ? '' : '<button type="button" id="toHome">‹ All modules</button>') + (typeof facts === 'string' ? facts : facts.map(f => `<span>${f}</span>`).join(''));
   const plain = benchId === 'plain', file = plain ? null : TOYS[BENCH[benchId].file];
   $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
   document.querySelector('#mode [data-t="wiring"]').hidden = !wiringOf(benchId, BENCH);
@@ -1219,7 +1226,23 @@ $('picker').addEventListener('keydown', e => {
   } else if (e.key.length === 1 && e.key !== ' ') $('find').focus();
 });
 $('home').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
-$('head').addEventListener('click', e => { if (e.target.closest('#toHome')) { compareFrom = null; setMode('home'); } });
+$('head').addEventListener('click', e => {
+  if (e.target.closest('#toHome')) { compareFrom = null; setMode('home'); return; }
+  // A fact that is a link: a family or a system on the home, or the Toys tab.
+  const [kind, id] = (e.target.closest('[data-to]')?.dataset.to ?? '').split(':');
+  if (kind === 'tab') setMode('bench', id);
+  else if (kind) { compareFrom = null; setMode('home'); document.getElementById(`home-${kind}-${id}`)?.scrollIntoView({ block: 'start' }); }
+});
+// The page switches. A card's file reads the flags when it loads, so the page loads again.
+for (const b of $('flags').querySelectorAll('[data-backend]')) b.setAttribute('aria-pressed', String((b.dataset.backend === 'webgl2') === FLAGS.includes('gl')));
+$('devFlag').setAttribute('aria-pressed', String(DEV));
+$('flags').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || (b.dataset.backend && b.getAttribute('aria-pressed') === 'true')) return;
+  const next = flagsAfter(FLAGS, b.dataset.backend ? { backend: b.dataset.backend } : { dev: !DEV });
+  BENCH[benchId]?.share?.(benchId, bval);
+  location.search = [`m=${benchId}`, ...next].join('&');
+});
 const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
 for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => step(Number(b.dataset.step));
 // Arrows step through modules on the bench; slash opens the picker. Inputs keep their keys.

@@ -28,16 +28,16 @@ const part = m => (m.card ? `<button type="button" data-id="${esc(m.card)}">${es
  * @param {Record<string, any>} bench @param {readonly (readonly [string, string])[]} families @param {Record<string, any>} toys
  */
 export function homeHtml(bench, families, toys) {
-  const systems = systemsMap(bench).map(s => `<section class="sys">
+  const systems = systemsMap(bench).map(s => `<section class="sys" id="home-system-${esc(s.id)}">
 <h2>${s.card ? `<button type="button" data-id="${esc(s.card)}">${esc(s.name)}</button>` : esc(s.name)}</h2>
 <dl><dt>Drivers</dt><dd>${s.drivers.map(part).join('')}</dd><dt>Modules</dt><dd>${s.modules.map(part).join('')}</dd>${s.gives.length ? `<dt>Adds</dt><dd class="sig">${s.gives.map(g => `<span>${esc(g)}</span>`).join('')}</dd>` : ''}</dl>
 </section>`).join('');
   // The system cards stand in the Systems part above.
   const groups = families.filter(([f]) => f !== 'system').map(([f, name]) => {
     const ids = Object.keys(bench).filter(id => bench[id].family === f);
-    return ids.length ? `<p class="hd">${esc(name)} <small>${ids.length}</small></p><div class="tiles">${ids.map(id => `<button type="button" data-id="${esc(id)}"><b>${esc(bench[id].name)}</b><small>${tileFacts(id, bench, toys).map(esc).join(' · ')}</small></button>`).join('')}</div>` : '';
+    return ids.length ? `<p class="hd" id="home-family-${esc(f)}">${esc(name)} <small>${ids.length}</small></p><div class="tiles">${ids.map(id => `<button type="button" data-id="${esc(id)}"><b>${esc(bench[id].name)}</b><small>${tileFacts(id, bench, toys).map(esc).join(' · ')}</small></button>`).join('')}</div>` : '';
   }).join('');
-  return `<p class="hd">Systems <small>${systemsMap(bench).length}</small></p><div class="systems">${systems}</div>${groups}`;
+  return `<p class="hd" id="home-family-system">Systems <small>${systemsMap(bench).length}</small></p><div class="systems">${systems}</div>${groups}`;
 }
 
 /**
@@ -87,4 +87,50 @@ export function pickerStep(boxes, at, key) {
   if (!rows.length) return down ? at : -1;
   const row = rows.reduce((a, b) => (Math.abs(b.top - here.top) < Math.abs(a.top - here.top) ? b : a)).top;
   return rows.filter(b => Math.abs(b.top - row) < 1).reduce((a, b) => (Math.abs(b.left - here.left) < Math.abs(a.left - here.left) ? b : a)).i;
+}
+
+/** The systems a module is in: each by name, or their count when there are many. @param {{ id: string, name: string }[]} systems */
+const systemFacts = systems => (systems.length > 2
+  ? [{ text: 'systems', strong: String(systems.length), to: 'family:system' }]
+  : systems.map(s => ({ text: `${s.name} system`, to: `system:${s.id}` })));
+
+/**
+ * A card's facts line. A fact with `to` is a link: a family or a system on the home, or the Toys tab.
+ * @param {string} id @param {Record<string, any>} bench @param {readonly (readonly [string, string])[]} families @param {Record<string, any>} toys
+ * @returns {{ text: string, strong?: string, to?: string }[]}
+ */
+export function cardFacts(id, bench, families, toys) {
+  const card = bench[id], w = wiringOf(id, bench), b = card.fx?.backends, any = card.fx?.role === 'driver', f = toys[card.file];
+  /** @type {{ text: string, strong?: string, to?: string }[]} */
+  const backends = [(any || b?.webgpu) && 'WebGPU', (any || b?.webgl2) && 'WebGL2'].filter(Boolean).join(', ');
+  // A card with no front shows its files.
+  const facts = w
+    ? [
+      { text: '', strong: w.roles.join(', ') },
+      { text: families.find(x => x[0] === card.family)?.[1] ?? '', to: `family:${card.family}` },
+      // A system card is its own system.
+      ...(card.family === 'system' ? [] : systemFacts(w.systems ?? [])),
+      // A driver draws nothing: it runs with both backends.
+      ...(backends ? [{ text: backends }] : []),
+    ]
+    : [card.file, ...card.also ?? []].map(x => ({ text: `shared/${x}` }));
+  if (f) facts.push({ text: plural(f.users.length, 'toy').replace(/^\d+ /, ''), strong: String(f.users.length), to: 'tab:toys' }, { text: 'main shelf', strong: String(f.users.filter((/** @type {any} */ u) => u.shelf === 'main').length), to: 'tab:toys' });
+  return facts;
+}
+
+/** A facts line as markup. @param {{ text: string, strong?: string, to?: string }[]} facts */
+export const factsHtml = facts => facts.map(f => {
+  const inner = `${f.strong ? `<b>${esc(f.strong)}</b>${f.text ? ' ' : ''}` : ''}${esc(f.text)}`;
+  return f.to ? `<button type="button" data-to="${esc(f.to)}">${inner}</button>` : `<span>${inner}</span>`;
+}).join('');
+
+/**
+ * The page's flags after a switch. The backend is WebGPU with no flag, WebGL2 with `gl`.
+ * @param {readonly string[]} flags @param {{ backend?: 'webgpu' | 'webgl2', dev?: boolean }} change
+ */
+export function flagsAfter(flags, change) {
+  let out = flags.filter(f => /^(dev|gl|gpu)$/.test(f));
+  if (change.backend) out = [...out.filter(f => f !== 'gl' && (change.backend === 'webgpu' || f !== 'gpu')), ...(change.backend === 'webgl2' ? ['gl'] : [])];
+  if (change.dev !== undefined) out = [...out.filter(f => f !== 'dev'), ...(change.dev ? ['dev'] : [])];
+  return out;
 }

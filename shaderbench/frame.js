@@ -322,7 +322,7 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
     get note() {
       const off = [cur, twin].some((s, i) => { const want = (i ? now?.left : now?.right)?.values.backend; return !!s?.inst?.backend && !!want && s.inst.backend !== want; });
       // The state over the picture says what loads or fails; the panel does not repeat it.
-      return (this.status ? '' : cur?.note || twin?.note) || fell || (off ? 'This browser has no WebGPU. WebGL2 draws the picture.' : '');
+      return (this.status ? '' : cur?.note || twin?.note) || fell || (off ? (/[?&]gl\b/.test(globalThis.location?.search ?? '') ? 'The page is on WebGL2 (the switch in the bar). WebGL2 draws the picture.' : 'This browser has no WebGPU. WebGL2 draws the picture.') : '');
     },
     /** The open card's live numbers. */
     get live() { return live; },

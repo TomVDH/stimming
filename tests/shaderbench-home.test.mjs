@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { homeHtml, tileFacts, pickerGroups, pickerHtml, pickerMarks, pickerMatch, pickerStep } from '../shaderbench/home.js';
+import { homeHtml, tileFacts, pickerGroups, pickerHtml, pickerMarks, pickerMatch, pickerStep, cardFacts, factsHtml, flagsAfter } from '../shaderbench/home.js';
 import { SYSTEMS, systemsMap } from '../shaderbench/wiring.js';
 import { BENCH, FAMILIES } from '../shaderbench/cards.js';
 
@@ -78,4 +78,31 @@ test('arrow keys walk a grid of cards by their boxes', () => {
   assert.equal(pickerStep(b, 5, 'ArrowDown'), 5);
   assert.equal(pickerStep(b, 5, 'ArrowUp'), 3);
   assert.equal(pickerStep(b, 1, 'ArrowUp'), -1);
+});
+
+test('a card\'s facts: role, family, systems, backends, toys; the links name a place that the home has', () => {
+  const fog = cardFacts('fog', BENCH, FAMILIES, TOYS);
+  assert.deepEqual(fog.slice(0, 4), [{ text: '', strong: 'Effect' }, { text: 'Sky and weather', to: 'family:sky' }, { text: 'Sky and weather system', to: 'system:skyweather' }, { text: 'WebGPU, WebGL2' }]);
+  assert.deepEqual(fog.slice(4).map(f => [f.text, f.to]), [['toys', 'tab:toys'], ['main shelf', 'tab:toys']]);
+  // A module in many systems shows their count.
+  assert.ok(cardFacts('weather', BENCH, FAMILIES, TOYS).some(f => f.text === 'systems' && f.strong === String(SYSTEMS.length) && f.to === 'family:system'));
+  // A system card does not name itself as its system.
+  assert.equal(cardFacts('wetpane', BENCH, FAMILIES, TOYS).some(f => f.to?.startsWith('system:')), false);
+  for (const id of Object.keys(BENCH)) for (const f of cardFacts(id, BENCH, FAMILIES, TOYS)) {
+    const [kind, to] = (f.to ?? '').split(':');
+    if (kind === 'family' || kind === 'system') assert.ok(html.includes(`id="home-${kind}-${to}"`), `${id}: ${f.to}`);
+  }
+});
+
+test('a fact with a link is a button; text is escaped', () => {
+  assert.equal(factsHtml([{ text: 'a<b', strong: '2', to: 'tab:toys' }, { text: 'x' }]), '<button type="button" data-to="tab:toys"><b>2</b> a&lt;b</button><span>x</span>');
+});
+
+test('the switches change only their own flag', () => {
+  assert.deepEqual(flagsAfter([], { backend: 'webgl2' }), ['gl']);
+  assert.deepEqual(flagsAfter(['dev', 'gl'], { backend: 'webgpu' }), ['dev']);
+  assert.deepEqual(flagsAfter(['gpu', 'dev'], { backend: 'webgl2' }), ['dev', 'gl']);
+  assert.deepEqual(flagsAfter(['gpu'], { backend: 'webgpu' }), ['gpu']);
+  assert.deepEqual(flagsAfter(['gl'], { dev: true }), ['gl', 'dev']);
+  assert.deepEqual(flagsAfter(['dev', 'gl', 'junk'], { dev: false }), ['gl']);
 });
