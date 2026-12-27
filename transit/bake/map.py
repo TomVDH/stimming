@@ -229,6 +229,15 @@ for f in load(CITY + 'buildings.geojson')['features']:
         left.append((k['id'], [round(v) for v in m], round(k['hgt_agl'], 1)))
         continue
     buildings.append((round(k['topelev_m'] - ZERO, 1), q))
+# The health centre beside the bank on the north-west corner is newer than the city's outlines. Street View (July 2024) gives its height.
+# It runs from the bank's west end to the block's edge, as deep as the bank.
+bank, old = (next(b for b in buildings if within(p, b[1])) for p in ((-88, 40), (-122, 45)))
+east, west, back = bank[1][3], bank[1][4], bank[1][2]
+way = lambda a, b: tuple((b[i] - a[i]) / math.dist(a, b) for i in (0, 1))
+w, n, deep = way(east, west), way(east, back), math.dist(east, back)
+far = (west[0] + n[0] * deep, west[1] + n[1] * deep)
+edge = lambda p: (X0, p[1] + w[1] * (X0 - p[0]) / w[0])
+buildings[buildings.index(old)] = (13.9, [west, edge(west), edge(far), far])
 print(len(buildings), 'buildings; left out:', left)
 
 # The lamp posts along the two big streets. They hold the trolley wires too.

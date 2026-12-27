@@ -83,10 +83,10 @@ export function besideKerb(p: { x: number; z: number; dx: number; dz: number }, 
 export function signAt(p: { x: number; z: number; dx: number; dz: number }): Point { return besideKerb(p, 0.5); }
 /** True where less than 2 m lie between a building and the kerb. */
 const narrow = (p: Point) => BUILDINGS.some(b => nearest([...b.line, b.line[0]], p).d + Math.max(0, pastKerb(p)) < 2);
-const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, 0.3)), ...[-1, 1].flatMap(u => [-1, 1].map(v => post(...poleOf(u, v), 0.15, 0.3))), ...SIGNS.map(p => post(...p, 0.05, 0.3)),
+// Where a pavement is narrow, people squeeze past a trunk or a lamp post.
+const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, narrow(p) ? 0.05 : 0.3)), ...[-1, 1].flatMap(u => [-1, 1].map(v => post(...poleOf(u, v), 0.15, 0.3))), ...SIGNS.map(p => post(...p, 0.05, 0.3)),
   // The guideway's columns.
   ...[TRACKS.upperWest, TRACKS.upperEast].flatMap(columns).filter(c => c.z > -26 && c.z < BLOCK.front).map(c => post(c.x, c.z, 0.7, 0.35)),
-  // Where a pavement is narrow, people squeeze past the trunk.
   ...STREET.filter(t => !t.back).map(t => post(t.x, t.z, 0.12, narrow([t.x, t.z]) ? 0.05 : 0.35))];
 const { houseEast, houseWest, overEast, overWest, island, outer, canopy } = STATION;
 

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T09:20:46Z
+updated_at: 2026-12-27T17:08:05Z
 parent: stimming-1j4f
 ---
 
@@ -22,7 +22,7 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [ ] The station's door on 10th Avenue
 - [x] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
 - [x] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (0, 2, 12, 17). Tom, 2026-12-27: "The glass bank"
-- [ ] North-west corner: a low dark bank with a red band (3). West of it a health centre of four storeys, brick with big windows; the 2009 data still has a small roof there (15)
+- [x] North-west corner: a low dark bank with a red band (3), and west of it a health centre of four storeys, brick with big windows (15). Tom, 2026-12-27: "Dark bank and clinic"
 - [ ] North-east corner: brick with big windows and white bays, a glass canopy (5)
 - [ ] South-east corner: a closed low bank, grey concrete with a deep dark roof edge (16)
 - [ ] The upper station: a curved roof on leaning white masts north of Broadway, white lattice frames and a lattice wall south of it
@@ -34,3 +34,5 @@ The theatre stands in `transit/src/broadway/theatre.ts` and `scene/theatre.ts`. 
 The gates stand in `transit/src/broadway/gates.ts` and `scene/gates.ts`. Each way through a row gets a lane of its own direction by chance. The crowd costs no more than before (about 1.5 ms a step for 1170 people in Node). A hole in the walls of the big station house is shut too: some people walked over the trench. The first version put rows in both houses at Broadway, where the drugstore stands: wrong. Now two rows stand behind the two real doors north of Broadway. Tom, 2026-12-27: "Right, do the Safeway". The market is `scene/market.ts`, and the lobby `south.ts` and `scene/lobby.ts`.
 
 The centre on the south-west corner stands in `transit/src/broadway/centre.ts` and `scene/centre.ts`. It fills four of the city's outlines: the bank, the stair tower and the concrete part south of it are one building.
+
+The two houses on the north-west corner stand in transit/src/broadway/northwest.ts, scene/bank.ts and scene/clinic.ts. bake/map.py writes the health centre's outline. The parts that two fronts share moved to scene/fronts.ts. People could not pass a lamp post on the Drive beside the bank, and went through the lane behind it: now they squeeze past it, as they do past a trunk.

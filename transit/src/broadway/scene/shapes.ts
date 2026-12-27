@@ -39,15 +39,19 @@ export function band(tone: Tone, line: readonly Point[], left: number, right: nu
   quads.push([v(a[0], lo), v(b[0], lo), v(b[0], hi), v(a[0], hi)], [v(a[n], lo), v(a[n], hi), v(b[n], hi), v(b[n], lo)]);
   PARTS.known(tone, faces(quads), boxes);
 }
-/** An outline as a body, from low to high. An outline that boxes cannot fill casts through the shadow map alone. So does one with holes. */
-export function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, field = true, holes: readonly (readonly Point[])[] = []) {
+/** An outline as a body, from low to high. An outline that boxes cannot fill casts through the shadow map alone. So does one with holes. tint colours all of it. */
+export function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, field = true, holes: readonly (readonly Point[])[] = [], tint?: Color) {
   const flatten = (l: readonly Point[]) => l.map(([x, z]) => new Vector2(x, -z)), shape = new Shape(flatten(line));
   shape.holes = holes.map(h => new Path(flatten(h)));
   const g = new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), p = g.attributes.position, lo = flat(low), hi = flat(high);
   for (let i = 0; i < p.count; i++) p.setY(i, (p.getY(i) > 0.5 ? hi : lo)(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();
   const x = line.reduce((s, q) => s + q[0], 0) / line.length, z = line.reduce((s, q) => s + q[1], 0) / line.length, { blocks, fill } = boxesIn(line, lo(x, z), hi(x, z));
-  PARTS.known(tone, g, field && !holes.length && Math.abs(fill - 1) < 0.06 ? blocks : []);
+  const own = field && !holes.length && Math.abs(fill - 1) < 0.06 ? blocks : [];
+  if (!tint) return PARTS.known(tone, g, own);
+  // The field knows the boxes, and the tinted shape goes with the big parts.
+  PARTS.known(tone, null, own);
+  if (own.length) PARTS.into('big', () => PARTS.add(g, tone, undefined, tint)); else PARTS.add(g, tone, undefined, tint);
 }
 /** A bar from a to b with a height at each end. wide lies across it, and thick under it. */
 export function bar(tone: Tone, a: Point, b: Point, ya: number, yb: number, wide: number, thick: number) {

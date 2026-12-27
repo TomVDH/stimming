@@ -21,6 +21,7 @@ import { BOXES, grid, LOBBY, PIERS } from '../transit/src/broadway/south.ts';
 import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import * as centre from '../transit/src/broadway/centre.ts';
+import * as northwest from '../transit/src/broadway/northwest.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -452,6 +453,24 @@ test('the centre on the corner fills its own houses, and its canopies hang over 
   for (const p of edge) {
     assert.ok(kerb(p) > 0.5, `the canopy hangs over the road at ${p}`);
     for (const [x, z] of thin) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.25, `${x}, ${z}`);
+  }
+});
+
+test('the bank and the health centre fill their own houses, with no part over the road or in a tree', () => {
+  const { at, BANK, BAYS, CLINIC, LONG, OPENINGS, PARTS_OF_IT, quad, RED, UPPER } = northwest, [bank, clinic] = PARTS_OF_IT.map(i => BUILDINGS[i].line);
+  for (let w = 0.3; w < BANK.w; w += 0.5) assert.ok(within(at(w, 0.3), bank), `${w} on Broadway`);
+  for (let n = 0.3; n < BANK.n; n += 0.5) assert.ok(within(at(0.4, n), bank), `${n} on the Drive`);
+  // The openings lie in order, with a pier between them, and end before the wall does.
+  for (const [list, end] of [[OPENINGS.broadway, BANK.w], [OPENINGS.drive, BANK.n]]) list.forEach((o, i) => { assert.ok(o.to > o.from && o.from > (list[i - 1]?.to ?? 0) + 0.3 && o.to < end - 0.2, `${o.from}`); });
+  for (const [[first, step, wide, count], end] of [[UPPER.broadway, BANK.w], [UPPER.drive, BANK.n]]) assert.ok(first + (count - 1) * step + wide < end - 0.1);
+  // The health centre begins at the bank and ends at the block's edge.
+  assert.ok(Math.hypot(clinic[0][0] - at(BANK.w, 0)[0], clinic[0][1] - at(BANK.w, 0)[1]) < 0.1 && Math.abs(at(BANK.w + LONG, 0)[0] - BLOCK.x0) < 0.1);
+  assert.ok(BAYS.every((b, i) => b.from > (BAYS[i - 1]?.to ?? 0) + 0.5) && BAYS[4].to < LONG - 0.3);
+  for (const [x] of quad([BANK.w, BANK.w + 80], [0, BANK.n])) assert.ok(x >= BLOCK.x0 - 0.01);
+  const edge = [...Array.from({ length: 80 }, (_, i) => at(BANK.w + LONG * i / 80, -CLINIC.out)), ...Array.from({ length: 20 }, (_, i) => at(RED.w * i / 20, -RED.out)), ...Array.from({ length: 20 }, (_, i) => at(-RED.out, RED.n * i / 20))];
+  for (const p of edge) {
+    assert.ok(kerb(p) > 0.5, `a roof hangs over the road at ${p}`);
+    for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.25, `${x}, ${z}`);
   }
 });
 
