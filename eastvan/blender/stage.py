@@ -57,6 +57,13 @@ if any(o.startswith('junk') for o in ONLY):
         print('GARAGE junk', name, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
         z, near = lane_z(y), 0.55 if name in ('pot', 'tyres', 'pipe') else 1.0
         VIEWS[f'junk-{name}'] = ((x + 0.9 * near, y - 3.4 * near, z + 1.5 * near), (x, y, z + (1.1 if name == 'mirror' else 0.45 * near)), 34)
+    # The tent stands on the slope of its own pad.
+    if any(o.startswith('junk-carport') for o in ONLY):
+        a, n, z = kit.Spot(stuff, 4, 20, lane_z(20), math.pi), len(stuff.f), lane_z(20)
+        junk.carport(a, random.Random(66), lambda u, v: lane_z(20 + u) - z)
+        print('GARAGE junk carport', sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
+        VIEWS['junk-carport'] = ((-0.6, 13.6, z + 3.4), (4.0, 20.1, z + 1.1), 30)
+        VIEWS['junk-carport-board'] = ((1.6, 17.6, z + 1.6), (2.6, 21.3, z + 0.3), 34)
 # One run of each kind of fence, on the slope of the alley. A name is fence, or fence and a kind.
 if any(o.startswith('fence') for o in ONLY):
     for i, kinds in enumerate((('old',), ('lattice',), ('slat',), ('block',), ('reed',), ('link',), ('old', 'old', 'lattice', 'old'))):

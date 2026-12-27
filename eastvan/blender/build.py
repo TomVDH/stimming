@@ -446,6 +446,7 @@ M.update({
     'mattress': plain('Old mattress', (0.500, 0.450, 0.360), 0.95, vary=0.12, scale=2.5), 'mattress side': plain('Mattress side', (0.330, 0.345, 0.360), 0.95, vary=0.14, scale=5), 'mattress stain': plain('Stained mattress', (0.375, 0.325, 0.245), 0.95, vary=0.16, scale=5), 'mattress cord': plain('Mattress cord', (0.200, 0.215, 0.235), 0.9), 'ticking': plain('Blue ticking', (0.130, 0.175, 0.270), 0.95),
     'old tyre': plain('Old tyre', (0.030, 0.029, 0.028), 0.95, vary=0.25, scale=9), 'tarp blue': plain('Blue tarp', (0.052, 0.112, 0.200), 0.55, vary=0.16, scale=2.2, shine=0.4), 'tarp pale': plain('Worn blue tarp', (0.095, 0.160, 0.240), 0.65, vary=0.18, scale=4, shine=0.35),
     'mirror': plain('Mirror', (0.80, 0.82, 0.83), 0.06, 1.0, vary=0.0), 'mirror rim': plain('Orange rim', (0.480, 0.130, 0.020), 0.6, vary=0.12, scale=6),
+    'tent white': plain('Torn tent', (0.540, 0.540, 0.520), 0.75, vary=0.12, scale=2.2), 'tent stained': plain('Stained tent', (0.400, 0.395, 0.345), 0.85, vary=0.2, scale=4), 'sign green': plain('Road sign green', (0.020, 0.115, 0.075), 0.5, vary=0.14, scale=5),
     # Houses: calm walls, a strong colour now and then.
     **{f'clad {k}': boards(f'House boards {k}', c, 0.13, wear=0.22) for k, c in (('white', (0.55, 0.545, 0.52)), ('grey', (0.30, 0.31, 0.315)), ('cream', (0.52, 0.47, 0.36)), ('navy', (0.055, 0.085, 0.130)), ('sage', (0.225, 0.260, 0.200)), ('barn red', (0.200, 0.050, 0.038)), ('mustard', (0.420, 0.285, 0.080)), ('blue', (0.150, 0.215, 0.280)))},
     'clad charcoal': boards('Charcoal upright boards', (0.052, 0.054, 0.058), 0.16, upright=True, wear=0.06), 'panel white': plain('White panel', (0.60, 0.60, 0.585), 0.7, vary=0.04, scale=0.6),
@@ -1140,6 +1141,10 @@ junk.round_mirror(left(3.32, 21.85, -16), random.Random(64), 2.25)
 PICKUP = (6.15, 7.3, -4)
 c, s = math.cos(math.radians(PICKUP[2])), math.sin(math.radians(PICKUP[2]))
 junk.tarp_load(left(PICKUP[0] - 1.77 * c, PICKUP[1] - 1.77 * s, PICKUP[2], True, 0.86), random.Random(65))
+# The tent stands over the free pad, so the sedan can park under it.
+a = left(6.35, 12.0, -90, True)
+a.up, a.slope = Vector((0, 0, 1)), 0.0
+junk.carport(a, random.Random(66), lambda u, v: yard(6.35 - v, 12.0 + u) - a.at.z + 0.01)
 stuff.done()
 
 # The pole is the one from the East Van Alley toy (wires/), part for part.

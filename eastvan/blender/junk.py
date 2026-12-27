@@ -1,4 +1,4 @@
-# Things that people leave in a lane: a mattress, old tyres, a tarp on a heap.
+# Things that people leave in a lane: a mattress, old tyres, a tarp on a load, a torn tent.
 # Each part draws on a kit.Spot: u is left, v is the front, z is up, in metres.
 # The list comes from docs/research/east-van-alleys/what-stands-in-a-lane.md.
 import math
@@ -158,3 +158,128 @@ def tarp_load(a, r, long=1.5, deep=1.42, tall=0.74):
         z, v = tall * 0.46 + 0.05 * k, r.uniform(-0.4, 0.4)
         beam(a, (0, v, z), (long / 2 + r.uniform(0.2, 0.75), v + r.uniform(-0.1, 0.1), z + r.uniform(-0.03, 0.06)), 0.14, 0.04, r.choice(('raw wood', 'raw wood dark', 'new wood')))
 
+
+
+# Block letters for a road-name board: strokes on a grid, 4 wide and 6 high.
+LETTERS = {
+    'A': (((0, 0), (0, 4), (2, 6), (4, 4), (4, 0)), ((0, 2.4), (4, 2.4))), 'D': (((0, 0), (0, 6), (2.6, 6), (4, 4.6), (4, 1.4), (2.6, 0), (0, 0)),),
+    'I': (((2, 0), (2, 6)),), 'L': (((0, 6), (0, 0), (4, 0)),), 'M': (((0, 0), (0, 6), (2, 2.6), (4, 6), (4, 0)),),
+    'O': (((1.3, 0), (0, 1.3), (0, 4.7), (1.3, 6), (2.7, 6), (4, 4.7), (4, 1.3), (2.7, 0), (1.3, 0)),),
+    'R': (((0, 0), (0, 6), (2.8, 6), (4, 4.9), (4, 3.9), (2.8, 2.8), (0, 2.8)), ((2.2, 2.8), (4, 0))),
+    'S': (((4, 5), (3, 6), (1, 6), (0, 5), (0, 4), (1, 3.1), (3, 2.9), (4, 2), (4, 1), (3, 0), (1, 0), (0, 1)),), 'W': (((0, 6), (0.9, 0), (2, 3.6), (3.1, 0), (4, 6)),),
+}
+
+
+def name_board(a, r, at, along, up, words, long=1.85, tall=0.30):
+    """A long road-name board. at is its middle, along runs with the words, up runs up its face."""
+    at, along, up = Vector(at), Vector(along).normalized(), Vector(up).normalized()
+    out = along.cross(up)
+    put = lambda x, y, lift: at + along * x + up * y + out * lift
+    beam(a, put(-long / 2, 0, 0), put(long / 2, 0, 0), 0.012, tall, 'sign green', up=up)
+    h, w, e = long / 2 - 0.022, tall / 2 - 0.022, 0.009
+    # A pale line runs round the edge.
+    for p, q in (((-h, -w), (h, -w)), ((-h, w), (h, w)), ((-h, -w), (-h, w)), ((h, -w), (h, w))):
+        beam(a, put(*p, e), put(*q, e), 0.008, 0.003, 'stamp', up=out)
+    size = tall * 0.50 / 6
+    step = min(size * 5.9, (long - 0.16) / len(words))
+    k, x = min(size, step / 5.4), -step * len(words) / 2
+    for c in words:
+        for line in LETTERS.get(c, ()):
+            p = [put(x + u * k + step * 0.08, (v - 3) * size, e) for u, v in line]
+            for q, s in zip(p, p[1:]):
+                beam(a, q, s, size * 1.05, 0.003, 'stamp', up=out, ends=False)
+        x += step
+
+
+def rag(a, r, at, cols, short, far, rows=6):
+    """Torn cloth that hangs from a pole. at(s, t) is its skin: s runs along the pole, t down from it."""
+    reach, last = [], r.uniform(short, far)
+    for _ in range(cols):
+        last = min(far, max(short, last + r.uniform(-0.45, 0.45) * (far - short)))
+        reach.append(last if r.random() > 0.12 else short * 0.5)
+    for i, end in enumerate(reach):
+        tip, tear, bias = r.uniform(0.05, 0.35), r.uniform(0.35, 0.65), r.uniform(-0.3, 0.3)
+        edge = []
+        for j in range(rows + 1):
+            t = j / rows
+            # A tongue keeps its full width down to the tear.
+            thin = 1 if t < tear else 1 - (1 - tip) * (t - tear) / (1 - tear)
+            mid = (i + 0.5 + bias * (1 - thin)) / cols
+            edge.append([at(mid + k * thin * 0.5 / cols, t * end) for k in (-1, 1)])
+        mat = 'tent stained' if r.random() < 0.22 else 'tent white'
+        for p, q in zip(edge, edge[1:]):
+            sheet(a, [p[0], p[1], q[1], q[0]], mat)
+
+
+def carport(a, r, ground, wide=3.1, long=4.8):
+    """What is left of a tent carport: a bent steel frame and rags. v runs out to the lane, u across, down the slope.
+
+    ground(u, v) is the height of the lawn there."""
+    w, eave, top, hoops = wide / 2, 1.92, 2.52, []
+    for i in range(4):
+        v = -long / 2 + long * i / 3
+        # The frame leans down the slope, more at the lane end.
+        lean, drop = 0.10 + 0.07 * i, (0, 0.02, 0.10, 0.42)[i]
+        j = lambda: Vector((r.uniform(-0.025, 0.025), r.uniform(-0.03, 0.03), r.uniform(-0.02, 0.02)))
+        feet = [Vector((k * w, v, ground(k * w, v))) for k in (-1, 1)]
+        e0, e1 = Vector((-w + lean, v, eave)) + j(), Vector((w + lean, v, eave - drop * 0.4)) + j()
+        ridge = Vector((lean, v + drop * 0.35, top - drop)) + j()
+        hoops.append([feet[0], e0, (e0 + ridge) / 2, ridge, (ridge + e1) / 2, e1, feet[1]])
+    # A car once hit the last hoop: one leg has a knee, and one rafter hangs low.
+    bent = hoops[3]
+    bent[4] += Vector((0.02, 0.10, -0.16))
+    knee = (bent[5] + bent[6]) / 2 + Vector((-0.24, 0.16, 0.05))
+    steel = 'steel'
+    for i, p in enumerate(hoops):
+        pipe(a, p[:6] + ([knee] if i == 3 else []) + [p[6]], 0.021, steel, 7)
+        for k in (0, 6):
+            # A square foot plate, and rust where the leg meets the grass.
+            beam(a, p[k] + Vector((-0.07, 0, 0.008)), p[k] + Vector((0.07, 0, 0.008)), 0.14, 0.008, 'iron')
+            pipe(a, [p[k], p[k] + (p[1 if k == 0 else 5] - p[k]) * 0.07], 0.0225, 'iron', 7)
+        for k in (1, 3, 5):
+            # The joints are sleeves.
+            for q in (p[k - 1], p[k + 1]):
+                if i == 3 and k == 5 and q is p[6]:
+                    q = knee
+                pipe(a, [p[k], p[k] + (q - p[k]).normalized() * 0.13], 0.027, steel, 7)
+    for k in (1, 2, 3, 4, 5):
+        for i in range(3):
+            p, q = hoops[i][k], hoops[i + 1][k]
+            if (k, i) == (2, 1):
+                continue
+            if (k, i) == (4, 2):
+                # This rail came loose at one end and hangs, just over a car's roof.
+                q = Vector((q.x + 0.06, q.y - 0.12, 1.62))
+            pipe(a, [p, q], 0.017, steel, 6)
+    # Rags. Each starts on a rail, runs down the slope, then falls free.
+    fold = [r.uniform(0, 6.28) for _ in range(3)]
+
+    def skin(i, k, way, s0, s1):
+        """The cloth of one bay from rail k, toward rail k + way."""
+        def at(s, t):
+            s = s0 + (s1 - s0) * s
+            p, q = hoops[i][k].lerp(hoops[i + 1][k], s), hoops[i][k + way].lerp(hoops[i + 1][k + way], s)
+            d = (q - p).normalized()
+            flat = min(t, 0.45)
+            x = p + d * flat + Vector((0, 0, 0.024 - 0.10 * flat))
+            # Past the rail the cloth hangs, and the wind moves its foot.
+            x += (Vector((d.x * 0.16, 0, -1)) * (t - flat)) if t > flat else Vector()
+            blow = 0.02 + 0.10 * t
+            return x + Vector((math.sin(s * 19 + t * 5 + fold[0]) * blow * 0.6, math.sin(s * 11 + t * 7 + fold[1]) * blow * 0.5, math.sin(s * 27 + fold[2]) * 0.012))
+        return at
+    rag(a, r, skin(2, 3, -1, 0.08, 0.97), 13, 0.25, 1.15)
+    rag(a, r, skin(2, 3, 1, 0.02, 0.70), 9, 0.2, 0.9)
+    rag(a, r, skin(1, 3, -1, 0.45, 1.0), 6, 0.12, 0.6)
+    rag(a, r, skin(1, 5, 1, 0.1, 0.9), 10, 0.10, 0.75)
+    rag(a, r, skin(2, 1, -1, 0.35, 0.95), 7, 0.08, 0.42)
+    rag(a, r, skin(0, 1, -1, 0.1, 0.6), 6, 0.08, 0.5)
+    # Someone tied the cloth down. The cord still holds a brick.
+    p, u = hoops[3][1], -w - 0.35
+    q = Vector((u, long / 2 + 0.25, ground(u, long / 2 + 0.25) + 0.06))
+    pipe(a, [p, p.lerp(q, 0.5) + Vector((0, 0, -0.10)), q], 0.005, 'bag strap', 4)
+    beam(a, q + Vector((-0.10, 0.02, 0)), q + Vector((0.10, -0.03, 0)), 0.09, 0.06, 'clay')
+    # The board leans on the lower legs, one end on the ground.
+    u = w - 0.13
+    ends = [Vector((u, long / 2 - 0.02, ground(u, long / 2) + 0.18)), Vector((u, long / 2 - 1.86, ground(u, long / 2 - 1.86) + 0.36))]
+    name_board(a, r, (ends[0] + ends[1]) / 2, ends[1] - ends[0], (0.20, 0, 1), 'OLD SAWMILL RD')
+    beam(a, (u + 0.05, long / 2 - 1.75, ground(u, long / 2 - 1.75) + 0.09), (u - 0.16, long / 2 - 1.60, ground(u, long / 2 - 1.6) + 0.09), 0.14, 0.18, 'old concrete')
