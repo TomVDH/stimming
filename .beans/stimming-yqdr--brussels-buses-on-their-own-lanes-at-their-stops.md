@@ -1,11 +1,11 @@
 ---
 # stimming-yqdr
 title: 'Brussels: buses on their own lanes, at their stops'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-27T21:28:55Z
-updated_at: 2026-12-27T21:43:50Z
+updated_at: 2026-12-27T21:48:43Z
 parent: stimming-xo4w
 ---
 
@@ -16,7 +16,7 @@ Stage 3c of stimming-xo4w. Tom, 2026-12-27, on the trams: "Good, now the buses".
 - [x] Buses, trams and cars give way to each other
 - [x] The last plain boxes go
 - [x] Tests, docs, a look by eye
-- [ ] Tom looks
+- [x] Tom looks: "Good, now the people", 2026-12-27
 
 ## Notes
 
@@ -24,3 +24,7 @@ Stage 3c of stimming-xo4w. Tom, 2026-12-27, on the trams: "Good, now the buses".
 - The columns of the covered street stood in a lane of the buses. They stand on the strip between the two lanes now.
 - Left out: the Walloon buses, since no model has their colours; riders; stop poles.
 - transit/src/scene/buses.ts holds the look of the European buses for any place. Mechelen has its own copy of that code in scene/buses.ts and could use this one.
+
+## Summary of Changes
+
+Buses run on the bus ways of the map, and all in the streets share the junctions.

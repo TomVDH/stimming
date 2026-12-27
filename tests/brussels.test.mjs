@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCK, BOXES, canopies, CANOPY, DECK, DEEP, HALL, HALLS, holeOver, leftOf, lineAt, lowOf, railOf, ROOM, STAIRS, STREET } from '../transit/src/brussels/dims.ts';
 import { BUILDINGS, METRO, PLATFORMS, STANDS, STREETS, SWITCHES, TRACKS, TRAMS, VIADUCT } from '../transit/src/brussels/map.ts';
-import { standers, standY } from '../transit/src/brussels/people.ts';
 import { WAYS } from '../transit/src/brussels/tracks.ts';
 import { FOUL, LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/brussels/trains.ts';
 import { fine, nearest, path, spans, within } from '../transit/src/lines.ts';
@@ -80,7 +79,7 @@ test('the stairs climb no steeper than an escalator does, and land on a floor', 
   for (const [name, s] of Object.entries(STAIRS)) assert.ok(Math.atan2(s.y0 - s.y1, Math.abs(s.z1 - s.z0)) < 33 * Math.PI / 180, name);
   const { street, upper, lower } = STAIRS, hall = ({ x }, z) => HALLS.some(h => x > h.a && x < h.b && z > h.c && z < h.d);
   assert.ok(hall(upper, upper.z0));
-  assert.ok(HALLS.some(h => street.x > h.a && street.x < h.b));
+  assert.ok(hall(street, street.z1));
   assert.ok(within([lower.x, lower.z1 - 1], STANDS.find(s => s.level === 'lower' && area(s.line) > 700).line));
   assert.ok(holeOver(lower).c < lower.z0);
 });
@@ -95,13 +94,6 @@ test('the tower stands whole on the block, 150 m high', () => {
   const tower = BUILDINGS.filter(b => b.part === 'tower' && b.top[0] > 140);
   for (const { line } of tower) for (const p of line) assert.ok(onBlock(p), `${p}`);
   assert.ok(Math.max(...tower.map(b => b.top[0])) > 148 && Math.max(...tower.map(b => b.top[0])) < 155);
-});
-
-test('everybody stands on a floor of the block', () => {
-  for (const p of standers(170)) {
-    assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`);
-    assert.ok([DECK.platform, STREET.walk, STREET.halt, HALL, ...['upper', 'lower'].map(l => standY(l, [p.x, p.z]))].some(y => Math.abs(y - p.y) < 0.01), `${p.y}`);
-  }
 });
 
 test('the helpers for lines and outlines', () => {

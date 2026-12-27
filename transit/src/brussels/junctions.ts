@@ -1,6 +1,7 @@
 // The junctions of the streets: who may drive through now. Pure: no three.js here.
 // A driver asks for the whole way through a junction, and holds it until the rear is out. Nobody else gets a way that still crosses or joins it.
 // Who asks first goes first, so that everybody gets a turn.
+import type { Part } from '../crossings.ts';
 import type { Point } from '../lines.ts';
 import { within } from '../lines.ts';
 import type { Body, Way } from '../sight.ts';
@@ -10,9 +11,9 @@ const AREAS = {
   /** Where the trams and the buses bend from avenue Fonsny to the covered street, over the cars, with the side street on the front. */
   bend: [[-61, 56], [-61, 68.4], [-43, 68.6], [-43, 76], [-22, 76], [-21, 58], [2, 53], [2, 40], [-7, 15.5], [-16.4, 15.5], [-16.4, 24], [-21, 24], [-28.5, 34], [-28.5, 45.5], [-34, 45.5], [-37, 55]],
   /** Where a bus comes out of its stop on the avenue, back into the lane of the cars. */
-  stop: [[-19.5, 54], [-19.5, 64.5], [-5.2, 64.5], [-5.2, 54]],
+  stop: [[-19.5, 54], [-19.5, 64.5], [-0.6, 64.5], [-0.6, 54]],
   /** The side street in the middle of the avenue, where buses go over to the trams' tracks. */
-  town: [[36, 45], [36, 53], [40, 60], [40, 75.4], [48, 76.2], [57, 76.2], [66, 75.4], [66, 60], [74, 53], [74, 45]],
+  town: [[36, 45], [36, 53], [40, 60], [40, 75.4], [48, 76.2], [48, 81.6], [57.4, 81.6], [57.4, 76.2], [66, 75.4], [66, 60], [74, 53], [74, 45]],
   /** The end of the avenue, where the street through the viaduct begins. */
   argonne: [[148, 59.6], [148, 75.6], [152, 76.4], [156, 76.4], [174, 75.4], [174, 58], [168, 46], [161, 46], [160, 57.4], [153, 57.6]],
   /** Behind the viaduct: the second street with the trams, and the corner next to it. */
@@ -58,7 +59,7 @@ const last = (a: Pass, b: Pass) => { const key = a.n * 4096 + b.n; let v = LAST.
 export const foul = (a: Pass, b: Pass) => last(a, b) >= 0;
 
 /** One who drives through junctions. next is the number of the next pass, and holds those that it has now. asked is when it asked for the next one, or -1. */
-export interface Passer extends Body { route: Way & { passes: Pass[] }; next: number; holds: Pass[]; asked: number }
+export interface Passer extends Body { route: Way & { passes: Pass[]; parts: Part[] }; next: number; holds: Pass[]; asked: number }
 export const passer = () => ({ next: 0, holds: [] as Pass[], asked: -1 });
 /** The next junction's line, in metres from the front, or Infinity where it need not wait. */
 export function lineOf(a: Passer): number {

@@ -1,5 +1,7 @@
-// The trains, the metro, and the trams in the street and under it: the shared vehicles, where the timetable has them. Nobody rides in them yet.
+// The trains, the metro, and the trams in the street and under it: the shared vehicles, where the timetable has them, with those who ride in them.
 import { Matrix4 } from 'three';
+import { rideTrain, seatsIn } from '../../scene/riders.ts';
+import type { Ride } from '../../scene/riders.ts';
 import type { BodyId } from '../../../../shared/vehicles/sizes.js';
 import type { Body } from '../../../../shared/vehicles/index.js';
 import { joint, LINES, makeTrains, place, shown, STOCK } from '../trains.ts';
@@ -34,6 +36,15 @@ export function placeTrains() {
   for (const a of traffic.trams) put(a, true, false, i => seen(a, i));
   for (const b of MODELS.values()) b.done();
   folds.done();
+}
+const most = (kinds: readonly Stock[]) => Math.max(...kinds.map(k => seatsIn(STOCK[k].of, STOCK[k].cars))), TRAM_PLACES = most(['tram']);
+const FIRST = trains.all.reduce<number[]>((l, a) => [...l, l[l.length - 1] + most(a.track.runs)], [0]), ALL_TRAINS = FIRST[FIRST.length - 1];
+/** How many people ride in the trains and the trams at most, the drivers included. */
+export const TRAIN_PLACES = ALL_TRAINS + POOL * TRAM_PLACES;
+/** Calls put for each person in a train or a tram. */
+export function trainRiders(put: Ride) {
+  trains.all.forEach((a, t) => { if (a.state !== 'away') rideTrain(STOCK[a.kind].of, STOCK[a.kind].cars, FIRST[t], i => shown(a, i) ? place(a, i) : null, put); });
+  traffic.trams.forEach((a, t) => rideTrain('tram', STOCK.tram.cars, ALL_TRAINS + t * TRAM_PLACES, i => seen(a, i) ? place(a, i) : null, put));
 }
 /** Moves the trains on by dt seconds. */
 export function runTrains(dt: number) { trains.step(dt); placeTrains(); }

@@ -170,8 +170,8 @@ for f in load('urbis/StreetSurfaces.json')['features']:
 
 # The survey calls the whole floor of the tram stop a pavement. Its middle is the bed of the tracks, and the platforms lie on it.
 streets = [('tram' if kind == 'walk' and abs(area(line) - area(clip(line, -17, 3.1))) < 0.1 and min(p[1] for p in line) < -80 and max(p[1] for p in line) > 26 and min(p[0] for p in line) < -16 else kind, line, holes) for kind, line, holes in streets]
-# They end a little before the bend, where the end of a tram swings out.
-halts = [thin(clip(WAY[i][1], z1=14)) for i in (493976524, 493976526)]
+# They end a little before the bend, where the end of a tram swings out. At the other end they go on to the crossing of the map.
+halts = [[(x, -43.8) if z < -39 else (x, z) for x, z in thin(clip(WAY[i][1], z1=14))] for i in (493976524, 493976526)]
 
 # The viaduct: its deck, and the walls that hold it.
 ALL = faces('BuildingFaces')

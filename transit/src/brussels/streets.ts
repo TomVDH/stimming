@@ -1,5 +1,7 @@
 // The ways of the cars: from one end of the block to another, over the streets of the map and their one-way rules.
 // Cars keep right. No traffic light stands here: at a junction the first one goes first (junctions.ts). Pure: no three.js here.
+import { partsOf } from '../crossings.ts';
+import type { Part } from '../crossings.ts';
 import type { Point } from '../lines.ts';
 import type { Stop } from '../sight.ts';
 import { spotsOn } from '../ways.ts';
@@ -7,6 +9,7 @@ import type { Spots } from '../ways.ts';
 import { passesOf } from './junctions.ts';
 import type { Pass } from './junctions.ts';
 import { ROADS } from './map.ts';
+import { ZEBRAS } from './zebras.ts';
 
 /** Where cars come in from the dark, and where they go out: points of the map past the block. */
 export const ENDS = {
@@ -16,7 +19,7 @@ export const ENDS = {
 } as const satisfies Record<string, { in: Point | null; out: Point | null }>;
 type End = keyof typeof ENDS;
 /** One way through. share is how many of a hundred cars take it. */
-export interface Route extends Spots { id: string; share: number; gives: Stop[]; passes: Pass[] }
+export interface Route extends Spots { id: string; share: number; gives: Stop[]; passes: Pass[]; parts: Part[] }
 
 /** A road in both ways has its lanes this far from its middle. Short pieces between two roads have one lane. */
 const HALF = 1.6, SHORT = 6;
@@ -78,7 +81,7 @@ export function nearestOn({ spots, long }: Pick<Spots, 'spots' | 'long'>, [x, z]
 }
 function route(from: End, to: End, share: number, skip: readonly Point[] = []): Route {
   const way = spotsOn(lay(over(ENDS[from].in!, ENDS[to].out!, skip), ROUND));
-  return { ...way, id: `${from} to ${to}`, share, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE) };
+  return { ...way, id: `${from} to ${to}`, share, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE), parts: partsOf(ZEBRAS, way.spots, 1) };
 }
 /** The map draws the turn off avenue Fonsny under the viaduct as a hook. */
 const HOOK: Point[] = [[162.4, 63.3], [163.7, 60.9]];

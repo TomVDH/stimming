@@ -2,6 +2,8 @@
 // The ways are those of lines 51, 81 and 82 on the map. How often they come is a guess.
 import { chance, TRAFFIC } from '../../../shared/trafficsim.js';
 import type { Ahead, Moves } from '../../../shared/trafficsim.js';
+import { partsOf } from '../crossings.ts';
+import type { Part, Walk } from '../crossings.ts';
 import { path } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { look } from '../sight.ts';
@@ -16,19 +18,20 @@ import type { Pass, Passer } from './junctions.ts';
 import { TRAM_WAYS } from './map.ts';
 import { nearestOn } from './streets.ts';
 import { STOCK } from './trains.ts';
+import { ZEBRAS } from './zebras.ts';
 import type { Train } from './trains.ts';
 
 export type LineId = keyof typeof TRAM_WAYS;
 export const LONG = STOCK.tram.long;
 /** One way. halt is where the front stops. */
-export interface TramLine extends Spots { id: LineId; track: Pick<Train['track'], 'way' | 'y'>; halt: number; gives: Stop[]; passes: Pass[] }
+export interface TramLine extends Spots { id: LineId; track: Pick<Train['track'], 'way' | 'y'>; halt: number; gives: Stop[]; passes: Pass[]; parts: Part[] }
 /** The stops, where the front of a tram stands: at the platforms' ends by the map, and the place in the second street where a tram turns back. */
 const STOPS: Record<LineId, Point> = { in: [-9, -39.7], home: [-9, -39.7], out: [-12.5, 13], loop: [144.9, -160] };
 /** Half the width of a tram. */
 const HALT: Point = STOPS.out, WIDE = 1.15;
 export const LINES = Object.fromEntries((Object.keys(TRAM_WAYS) as LineId[]).map((id): [LineId, TramLine] => {
   const line = TRAM_WAYS[id], way = spotsOn(line);
-  return [id, { ...way, id, track: { way: path(line), y: STREET.road }, halt: nearestOn(way, STOPS[id]).s, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE) }];
+  return [id, { ...way, id, track: { way: path(line), y: STREET.road }, halt: nearestOn(way, STOPS[id]).s, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE), parts: partsOf(ZEBRAS, way.spots) }];
 })) as Record<LineId, TramLine>;
 
 /** How a tram moves here: 30 km/h at most, and slow in a bend. */
@@ -50,7 +53,7 @@ export function seen({ out, s, track }: Tram, i: number): boolean {
 }
 /** One tram. calls are the places where it still stops. still is true while it stands there. track and kind say where its parts stand (place() in trains.ts). */
 export interface Tram extends Drives { kind: 'tram'; route: TramLine; track: TramLine['track']; calls: number[]; wait: number; door: number; still: boolean; path: LineId }
-export function makeTrams(seed = 5) {
+export function makeTrams(seed = 5, walks: readonly Walk[] = []) {
   const next = chance(seed), ahead: Ahead = { gap: 0, v: 0 }, about = (s: number) => s * (0.8 + 0.4 * next());
   const all: Tram[] = Array.from({ length: POOL }, () => ({ kind: 'tram', route: LINES.in, track: LINES.in.track, path: 'in', calls: [], s: 0, v: 0, a: 0, keen: 1, think: 0, long: LONG, out: true, passed: 0, wait: 0, door: 0, still: false, ...passer() }));
   // The first tram out of the tunnel goes to the second street, so that the scene opens with one on the avenue.
@@ -92,7 +95,7 @@ export function makeTrams(seed = 5) {
     }
     const [call] = a.calls;
     if (call !== undefined && call - a.s < 0.6 && a.v < 0.3) { Object.assign(a, { still: true, v: 0, a: 0, calls: a.calls.slice(1), wait: a.path === 'loop' && a.calls.length === 1 ? about(TURN) : about(STAND) }); return; }
-    drive(a, met, ahead, MOVES, NEAR, t, dt, next, call === undefined ? Infinity : call + TRAFFIC.gap);
+    drive(a, met, ahead, MOVES, NEAR, t, dt, next, walks, call === undefined ? Infinity : call + TRAFFIC.gap);
     if (a.s - a.long > route.long) a.out = true;
   }
   return {

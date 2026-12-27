@@ -327,8 +327,8 @@ export const BUS_WAYS: Record<'covered' | 'side' | 'cross' | 'station', Point[]>
 };
 /** The two platforms of the tram stop in the covered street: for the trams to the south, and to the north. */
 export const HALTS: Point[][] = [
-  [[-15.9, 14], [-13.9, 14], [-13.1, -39.8], [-15.1, -39.9]],
-  [[-8.4, 14], [-7.6, -39.7], [-4.7, -39.7], [-5.5, 14]],
+  [[-15.9, 14], [-13.9, 14], [-13.1, -43.8], [-15.1, -43.8]],
+  [[-8.4, 14], [-7.6, -43.8], [-4.7, -43.8], [-5.5, 14]],
 ];
 /** The middle of each street that cars use, in the way that they drive. Where both is true they drive in both ways. */
 export const ROADS: { both: boolean; line: Point[] }[] = [

@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 3 of 7 is built: trains run on the viaduct, metro trains and trams under the street, and cars, trams and buses in the streets, in a grey block. The people come next. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 4 of 7 is built: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them, in a grey block. The materials, lamps and trees come next. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -27,6 +27,7 @@ Tom, 2026-12-27, on the grey block and on trains as the next step: "ok".
 Tom, 2026-12-27, on the trains and on the streets as the next step: "Good, build the streets".
 Tom, 2026-12-27, on the cars and on the trams as the next step: "Good, now the trams".
 Tom, 2026-12-27, on the trams and on the buses as the next step: "Good, now the buses".
+Tom, 2026-12-27, on the buses and on the people as the next step: "Good, now the people".
 
 ## Controls
 
@@ -146,6 +147,22 @@ How often they come is a guess. The yellow and red Walloon buses, which the map 
 Cars, buses and trams share one rule (`junctions.ts`). Before a junction each asks for its whole way through it, and holds it until its rear is past those that it crosses. Two ways that cross or join are never in use together. Who asks first goes first, and trams ask a little earlier. Nobody drives in who could not drive out.
 On avenue Fonsny this makes a queue at times. In the tests the longest wait was about three minutes.
 
+## People
+
+640 people at one time, and half of that on a phone. They come in at the faces of the block, at the far ends of five platforms and at the ends of the ticket hall. They walk the quickest way to a stop, wait, board and get off. Others ride in the trains, the metro, the trams and the buses.
+
+| Place | How people reach it |
+|---|---|
+| Platforms of tracks 3 to 20 | Nine stairs from the hall under the tracks, where the map has them. The real ones start past the block and have a landing half-way. For tracks 3 and 4 the map has a lift |
+| Trams in the covered street | From the platforms' far end, or from the crossing at the open end |
+| Ticket hall | Stairs from the square |
+| Metro and trams below | Stairs from the hall to the wide platform on each level. Four steps join its high half, for the metro, to its low half, for the trams |
+| Buses | From the pavement beside each stop |
+
+16 zebra crossings lie where the map has them. Some of the map's long ones are cut in two, at a strip where people can wait. Cars and buses let people go after a few seconds, and nobody stops on a crossing in a queue. People let a tram go first. While a tram stands at its stop they may cross before it, and it waits for them.
+One crossing of the map is left out: before the station it goes over the avenue and the trams in 19 m, with no place to wait, and nobody found a gap there.
+How many people there are, and where they go, are guesses.
+
 ## Sound
 
 None.
@@ -157,9 +174,9 @@ None.
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
 | Idle | The trains and the cars run until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw; the trains and the cars stand still |
+| Reduced motion | A drag turns with no ease and no throw; the trains, the cars and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With the cars and the trams there were about 1.8 million triangles; the buses are not counted yet. On the same day, with another program on the graphics chip, a frame took as long as Mechelen's: the fastest 19 ms for Brussels and 18 ms for Mechelen, at 1501 by 932 pixels. Not measured in a free run, nor on a phone |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic and the people there are about 2 million triangles in 163 calls. On the same day, with another program on the graphics chip, a frame took 19 ms here and 16 ms in Mechelen, at 1501 by 932 pixels. A step of all that moves takes about 0.5 ms. Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -177,7 +194,7 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs` and `tests/brussels-streets.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck.
+`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` and `tests/brussels-people.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing.
 
 ## Known issues
 
@@ -186,7 +203,10 @@ None.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.
 - The map puts some platforms up to half a metre too near to a track. The bake moves those edges to their place beside the track.
 - The sun is right at noon only. The shared sun moves the other way on this map, so the afternoon light comes from the east.
-- The trains and the trams have no wires over them yet, and nobody rides in them.
+- The trains and the trams have no wires over them yet.
+- No stairs lead to the platform of tracks 21 and 22, nor to the narrow platforms under the street. The people there only stand.
+- Nobody boards at the bus station. The pavement before the station's house has nobody, since the house fills the space under its canopy.
+- Nobody walks east of the second street.
 - On the west side a train may wait up to five minutes for the switches, since nine tracks share two into the city.
 - The trams go into a level, dark opening. The real ramp down to the tunnel is not built.
 

@@ -3,6 +3,7 @@
 import { chance, comeIn } from '../../../shared/trafficsim.js';
 import type { Ahead } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
+import type { Walk } from '../crossings.ts';
 import { within } from '../lines.ts';
 import { MOVES } from '../moves.ts';
 import { look } from '../sight.ts';
@@ -26,7 +27,7 @@ const kindOf = (n: number): Kind => KINDS.find(k => (n -= MIX[k]) < 0)!;
 
 /** One car. paint is its colour, 0 to 1. path is the name of its way. out is true while it waits in the dark. */
 export interface Car extends Drives { kind: Kind; paint: number; route: Route; path: string; wait: number }
-export function makeCars(seed = 7) {
+export function makeCars(seed = 7, walks: readonly Walk[] = []) {
   const next = chance(seed), ahead: Ahead = { gap: 0, v: 0 };
   const all: Car[] = Array.from({ length: COUNT }, (_, i) => {
     const kind = kindOf((i * 37 + 11) % 100);
@@ -49,7 +50,7 @@ export function makeCars(seed = 7) {
       if (a.wait <= 0 && !enter(a, met)) a.wait = 1;
       return;
     }
-    drive(a, met, ahead, MOVES[a.kind], NEAR, t, dt, next);
+    drive(a, met, ahead, MOVES[a.kind], NEAR, t, dt, next, walks);
     if (a.s - a.long > a.route.long) { a.out = true; a.wait = 1 + 5 * next(); }
   }
   return {

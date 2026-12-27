@@ -4,6 +4,8 @@ import { chance, comeIn, TRAFFIC } from '../../../shared/trafficsim.js';
 import type { Ahead } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
 import type { Livery } from '../../../shared/vehicles/sizes.js';
+import { partsOf } from '../crossings.ts';
+import type { Part, Walk } from '../crossings.ts';
 import { fine } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { MOVES } from '../moves.ts';
@@ -18,10 +20,11 @@ import type { Pass, Passer } from './junctions.ts';
 import { BUS_WAYS, TRAM_WAYS } from './map.ts';
 import { ENDS, lay, nearestOn, over } from './streets.ts';
 import type { Piece } from './streets.ts';
+import { ZEBRAS } from './zebras.ts';
 
 export type Kind = 'bus' | 'bendy';
 /** One way of the buses: the colours that they wear there, where the front stops, and how many seconds lie between two buses. */
-export interface BusRoute extends Spots { id: string; livery: Livery; halt: number; every: number; gives: Stop[]; passes: Pass[] }
+export interface BusRoute extends Spots { id: string; livery: Livery; halt: number; every: number; gives: Stop[]; passes: Pass[]; parts: Part[] }
 
 /** A corner is rounded over this many metres to each side: a bus needs more room than a car. */
 const ROUND = 9;
@@ -35,24 +38,24 @@ const BEND: Point[] = [[-39.8, 60.6], [-36, 58.2], [-32, 56.3]], HALF = 1.4;
 const lane = TRAM_WAYS.in.filter(p => p[0] < -46), west = TRAM_WAYS.out.filter(p => p[0] < -50 && p[1] > 50);
 const { in: TOWN_IN, out: TOWN_OUT } = ENDS.town, { in: HOTEL_IN, out: HOTEL_OUT } = ENDS.hotel, CROSS: Point = [52.2, 62.5], SECOND: Point = [144, -78.4];
 /** On the avenue the bus to the west leaves the lane of the cars for its stop. */
-const KERB = 4.4, stopBay = (pieces: Piece[]) => pieces.flatMap(({ a, b, off }) => along(fine([a, b], 3), off)).map(q => { const x = (q.a[0] + q.b[0]) / 2; return x < 36 && x > -11 && q.a[1] < 64 ? { ...q, off: q.off + KERB } : q; });
+const KERB = 6, stopBay = (pieces: Piece[]) => pieces.flatMap(({ a, b, off }) => along(fine([a, b], 3), off)).map(q => { const x = (q.a[0] + q.b[0]) / 2; return x < 32 && x > -11 && q.a[1] < 64 ? { ...q, off: q.off + KERB } : q; });
 
 /** Half the width that a bus needs at a junction, where its corners swing out. */
 const WIDE = 1.8;
 function route(id: string, livery: Livery, every: number, stop: Point, pieces: Piece[]): BusRoute {
   const way = spotsOn(lay(pieces, ROUND));
-  return { ...way, id, livery, every, halt: nearestOn(way, stop).s, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE) };
+  return { ...way, id, livery, every, halt: nearestOn(way, stop).s, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE), parts: partsOf(ZEBRAS, way.spots) };
 }
 // In a turn to the left a bus keeps to the outside.
 const turn = BUS_WAYS.covered.findIndex(p => p[1] < -60), after = BUS_WAYS.covered.findIndex((p, i) => i > turn && p[0] < -24);
-const covered = [along(lane), along(BEND, HALF), along(BUS_WAYS.covered.slice(0, turn + 1), 0.4), along(BUS_WAYS.covered.slice(turn, after), 1.3), along(BUS_WAYS.covered.slice(after - 1))], home = [along(back(BEND), HALF), along(west)];
+const covered = [along(lane), along(BEND, HALF), along(BUS_WAYS.covered.slice(0, turn + 1), 0.4), along(BUS_WAYS.covered.slice(turn, after), 1.3), along(BUS_WAYS.covered.slice(after - 1), 0.8)], home = [along(back(BEND), HALF), along(west)];
 /** The trams' tracks along the square and under the viaduct. */
 const square = (line: readonly Point[]) => line.filter(([x, z]) => x > 57 && z > -71 && (x > 100 || z > 40));
 export const ROUTES: BusRoute[] = [
   route('covered south', 'brussels', 290, [-29.4, -53.8], join(...covered, ...home)),
   route('covered middle', 'brussels', 290, [-30.4, 5.3], join(...covered, ...home)),
   route('covered to town', 'brussels', 290, [-31, 44.7], join(...covered, along(BUS_WAYS.side))),
-  route('town to west', 'brussels', 260, [-2.8, 58.2], join(stopBay(over(TOWN_IN, [-39.8, 60.6])), along(west))),
+  route('town to west', 'brussels', 260, [1.2, 56], join(stopBay(over(TOWN_IN, [-39.8, 60.6])), along(west))),
   route('town to hotel', 'flemish', 270, [5.1, -137.8], join(over(TOWN_IN, CROSS), along([CROSS, [52.4, 49.4]], 0.4), along(square(TRAM_WAYS.loop).filter(([x, z]) => x > 68 && z > -66)), along([[147, -79.4], [142, -80.8]]), over([136.6, -80.8], HOTEL_OUT))),
   route('hotel to town', 'flemish', 270, [-2.5, -154.8], join(over(HOTEL_IN, [136.6, -80.8]), along([[136.6, -80.8], [147.4, -77.3]], 1.3), along([[147, -76], [145.6, -63]]), along(square(TRAM_WAYS.home).filter(([, z]) => z > -50)), along(back(BUS_WAYS.cross.slice(0, 2)), 1.4), over(CROSS, TOWN_OUT))),
   route('station', 'brussels', 110, [44.7, -163.7], along(BUS_WAYS.station, -1.8)), route('station', 'flemish', 95, [30, -171], along(BUS_WAYS.station, -1.8)),
@@ -64,7 +67,7 @@ const NEAR = 2.8, STAND = 20, DOOR = 1.6, SHUT = 2.6;
 
 /** One bus. wait counts down at its stop, and door is 0 shut to 1 open. served is true after the stop. */
 export interface Bus extends Drives { kind: Kind; livery: Livery; route: BusRoute; path: string; served: boolean; still: boolean; wait: number; door: number }
-export function makeBuses(seed = 3) {
+export function makeBuses(seed = 3, walks: readonly Walk[] = []) {
   const next = chance(seed), ahead: Ahead = { gap: 0, v: 0 }, about = (s: number) => s * (0.75 + 0.5 * next());
   const all: Bus[] = FLEET.map(({ kind, livery }) => ({ kind, livery, route: ROUTES[0], path: '', s: 0, v: 0, a: 0, keen: 0.95 + 0.1 * next(), think: 0, long: LONG[kind], out: true, passed: 0, served: false, still: false, wait: 0, door: 0, ...passer() }));
   /** The seconds until the next bus of each way. */
@@ -87,7 +90,7 @@ export function makeBuses(seed = 3) {
     if (a.still) { a.wait -= dt; if (a.wait > 0) return; a.still = false; a.served = true; }
     const { route } = a, to = route.halt - a.s;
     if (!a.served && to < 0.6 && a.v < 0.3) { Object.assign(a, { still: true, wait: about(STAND), v: 0, a: 0 }); return; }
-    drive(a, met, ahead, MOVES[a.kind], NEAR, t, dt, next, a.served ? Infinity : route.halt + TRAFFIC.gap);
+    drive(a, met, ahead, MOVES[a.kind], NEAR, t, dt, next, walks, a.served ? Infinity : route.halt + TRAFFIC.gap);
     if (a.s - a.long > route.long) a.out = true;
   }
   return {

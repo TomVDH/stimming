@@ -2,7 +2,7 @@
 import { fine, nearest } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
-import { BLOCK, DEEP, HALL, holeOver, lowOf, METRO_WAYS, railOf, ROOM, STAIRS, STREET, TUNNEL } from '../dims.ts';
+import { BLOCK, DEEP, HALL, HALLS, holeOver, island, LOWER_STEPS, lowOf, METRO_WAYS, railOf, ROOM, STAIRS, STREET, TUNNEL } from '../dims.ts';
 import type { Level } from '../dims.ts';
 import { STANDS } from '../map.ts';
 import { band, body, column, PARTS } from './grey.ts';
@@ -17,6 +17,9 @@ function flight({ x, w, z0, z1, y0, y1 }: { x: number; w: number; z0: number; z1
 /** Builds the station's shell: the hall's floor, the slab between the levels, the walls and the round columns. */
 export function shell() {
   PARTS.slab('floor', x0, x1, HALL - slab, HALL, north, front, [holeOver(STAIRS.upper)]);
+  // The floor of the wide room beside it, and of the shaft of the stairs.
+  const [, room, shaft] = HALLS;
+  for (const [a, b, c, d] of [[room.a, x0, room.c, room.d], [x1, room.b, room.c, room.d], [shaft.a, shaft.b, STAIRS.street.z1, room.c]]) PARTS.box('floor', a, b, HALL - slab, HALL, c, d);
   const upper = railOf('upper') - 0.4;
   PARTS.slab('bed', x0, x1, upper - slab, upper, north, front, [holeOver(STAIRS.lower)]);
   PARTS.box('bed', x0, x1, railOf('lower') - 0.5, railOf('lower') - 0.35, north, front);
@@ -47,25 +50,20 @@ export function levels() {
     for (const { line } of STANDS.filter(s => s.level === level)) {
       const xs = line.map(p => p[0]), wide = Math.max(...xs) - Math.min(...xs) > 8;
       const hole = next && holeOver(next), cut: Point[][] = hole && wide ? [[[hole.a, hole.c], [hole.b, hole.c], [hole.b, hole.d], [hole.a, hole.d]]] : [];
-      // The shared island has the metro's floor on one half and the tram's on the other. A stair of its own takes the whole island.
-      const high = nearest(metro, line[0]).d < nearest(tram, line[0]).d ? DEEP[level] : lowOf(level);
-      if (!wide) { body('floor', line, foot, high, strips(line, foot, high, 2)); continue; }
-      const [a, b, c, d] = line.length === 4 ? order(line) : order(line.slice(0, 4)), at = (p: Point, q: Point, t: number): Point => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-      // a and d lie on the left, so the parts run from the metro's side or to it.
-      const left = nearest(metro, at(a, d, 0.5)).d < nearest(tram, at(a, d, 0.5)).d, share = left ? 0.72 : 0.28;
-      const parts: [Point[], boolean][] = [[[a, at(a, b, share), at(d, c, share), d], left], [[at(a, b, share), b, c, at(d, c, share)], !left]];
-      for (const [part, up] of parts) { const y = up ? DEEP[level] : lowOf(level); body('floor', part, foot, y, strips(part, foot, y, 2), up ? cut : []); }
-      for (let z = -34; z < 54; z += 8) if (!hole || z < hole.c - 1 || z > hole.d + 1) column('red', -17, z, 0.55, foot, level === 'upper' ? HALL - slab : railOf('upper') - 0.4 - slab);
+      if (!wide) { const y = nearest(metro, line[0]).d < nearest(tram, line[0]).d ? DEEP[level] : lowOf(level); body('floor', line, foot, y, strips(line, foot, y, 2)); continue; }
+      // The shared island: the metro's floor on one half and the tram's on the other, with a few steps between them.
+      const { metro: high, tram: low, edge: [e, f], left } = island(level);
+      for (const [part, y] of [[high, DEEP[level]], [low, lowOf(level)]] as const) body('floor', part, foot, y, strips(part, foot, y, 2), part === high ? cut : []);
+      const { z: mids, w, run, count } = LOWER_STEPS, side = left ? 1 : -1, rise = DEEP[level] - lowOf(level);
+      for (const z of mids) for (let i = 0; i < count - 1; i++) {
+        const x = e[0] + (f[0] - e[0]) * (z - e[1]) / (f[1] - e[1]), u = x + side * run * i / (count - 1), v = x + side * run * (i + 1) / (count - 1);
+        PARTS.box('pale', Math.min(u, v), Math.max(u, v), lowOf(level), DEEP[level] - rise * (i + 1) / count, z - w / 2, z + w / 2);
+      }
+      for (let z = -34; z < 54; z += 8) if (z < STAIRS.lower.z1 - 1.5 || z > STAIRS.lower.z0 + 1.5) column('red', -17, z, 0.55, foot, level === 'upper' ? HALL - slab : railOf('upper') - 0.4 - slab);
     }
   }
   // The upper island goes on to the foot of the hall's stairs.
   PARTS.box('floor', STAIRS.upper.x - 3.4, STAIRS.upper.x + 3.4, railOf('upper') - 0.4, DEEP.upper, 56.4, 66);
-}
-/** The corners of a four-sided platform: back left, back right, front right, front left. */
-function order(line: readonly Point[]): [Point, Point, Point, Point] {
-  const [p, q, r, s] = [...line].sort((a, b) => a[1] - b[1]), by = (a: Point, b: Point): [Point, Point] => a[0] < b[0] ? [a, b] : [b, a];
-  const [a, b] = by(p, q), [d, c] = by(r, s);
-  return [a, b, c, d];
 }
 /** Builds the stairs. */
 export function stairs() { for (const s of Object.values(STAIRS)) flight(s); }
