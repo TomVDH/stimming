@@ -63,10 +63,9 @@ export function createBar(h: {
       { verb: 'info', label: 'Info', key: 'I', onPress: () => h.info() },
     ],
     settings: [
-      { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
-        options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
       // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
-      { type: 'choice', id: 'cardShade', group: 'Card', label: 'Card backdrop', hint: 'Dims and blurs the object behind the card and the article.', value: 'off', persist: true,
+      // It stands under Picture, as Star Chart's.
+      { type: 'choice', id: 'cardShade', group: 'Picture', label: 'Card backdrop', hint: 'Dims and blurs the object behind the card and the article.', value: 'off', persist: true,
         options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
       ...h.probe.settings,
     ],
@@ -82,7 +81,11 @@ export function createBar(h: {
         options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: (v: string) => h.onDetail(v) },
     ],
     // Shared Film's rows; Copy FX gives them for fx-presets.js.
-    dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()), ...h.probe.dev],
+    dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()),
+      // Card style stands under Dev, as Star Chart's.
+      { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
+        options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
+      ...h.probe.dev],
     keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
     help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
       ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through objects'], ['T', 'Change the turn speed'], ['I', 'Card, then article']],

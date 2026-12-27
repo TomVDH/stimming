@@ -3,8 +3,9 @@
 title: 'Planetarium: Lens and Card backdrop stand under Picture in Settings, as Star Chart''s'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-27T07:48:27Z
-updated_at: 2026-12-27T07:48:27Z
+updated_at: 2026-12-27T07:58:58Z
 parent: stimming-f492
 ---
 
@@ -20,3 +21,10 @@ Deep Field's share (Card style to Dev, Card backdrop to Picture) waits: another 
 ## Checked
 
 Planetarium's tsconfig passes. In the pane, Settings shows the Picture heading with Lens and Card backdrop under it; no console errors. No stored key changed.
+
+## Deep Field's share (Tom, 2026-12-27: 'Deep Field's share')
+
+- [x] deepfield/src/ui/bar.ts: Card style under Dev, group Card; Card backdrop under Picture
+- [x] Deep Field's tsconfig passes; in the pane Settings shows Picture with Card backdrop, and the Dev sheet holds Card style; no console errors
+- [x] docs/toys/deepfield.md and docs/reference/catalog-ui.md say so
+- [ ] Tom's look
