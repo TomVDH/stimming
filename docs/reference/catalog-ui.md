@@ -46,7 +46,7 @@ The UI updates start from this page: one visible change at a time, each with its
 | Row | Star Chart | Planetarium | Deep Field |
 |---|---|---|---|
 | Performance: Look, Battery saver, Detail | Yes | Yes | Yes |
-| Card backdrop | Group Picture | Settings, no group | Group Card |
+| Card backdrop | Group Picture | Group Picture, with Lens | Group Card |
 | Card style | Group Card | Under Dev | Group Card |
 | Sound rows | Choir, Rumble, Far hum | None | None |
 
@@ -67,7 +67,7 @@ Each row is one candidate change. Tom picks; none is decided here.
 | 1 | The object button has three names and three keys: `star` (S), `world` (W, M), `object` (O) | |
 | 2 | The place on the type line: brackets in Star Chart, a slash in the sisters | |
 | 3 | The card's figure and size chart stand in different places in Planetarium | |
-| 4 | Card backdrop and Card style stand in three different groups | |
+| 4 | Card backdrop and Card style: Planetarium matches Star Chart (`stimming-9r5y`). Deep Field still shows Card style in Settings and both rows under Card | |
 | 5 | Deep Field has no turn clock | `stimming-lp3r` |
 | 6 | Deep Field has no Filter button | |
 | 7 | The zoom followers exist three times | `stimming-5pq0` |

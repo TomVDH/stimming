@@ -305,13 +305,14 @@ export const ui = initPage({ id: TOY, bar: {
     { type: 'choice', id: 'detail', label: 'Detail', hint: 'How many pixels the world draws with.', value: state.detail, persist: true,
       options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: (v: string) => { state.detail = v as typeof state.detail; H.post(); } },
   ],
+  // Both rows stand under Picture, as Star Chart's.
   settings: [
     // Tom, 2026-12-07: a longer lens for the orbit view.
     // Each value is the vertical view in degrees on a 35 mm frame.
-    { type: 'choice', id: 'lens', label: 'Lens', hint: 'A longer lens stands farther out and flattens the globe.', value: '27', persist: true,
+    { type: 'choice', id: 'lens', group: 'Picture', label: 'Lens', hint: 'A longer lens stands farther out and flattens the globe.', value: '27', persist: true,
       options: [{ value: '27', label: '50 mm' }, { value: '6.87', label: '200 mm' }, { value: '0.917', label: '1500 mm' }], onPick: () => H.camera() },
     // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
-    { type: 'choice', id: 'cardShade', label: 'Card backdrop', hint: 'Dims and blurs the world behind the card and the article.', value: 'off', persist: true,
+    { type: 'choice', id: 'cardShade', group: 'Picture', label: 'Card backdrop', hint: 'Dims and blurs the world behind the card and the article.', value: 'off', persist: true,
       options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
   ],
   dev: [
