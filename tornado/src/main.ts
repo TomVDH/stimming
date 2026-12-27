@@ -1570,7 +1570,7 @@ try {
     scene: SCENE,
     // The scene compiles in parts: one program per pass, then the composite.
     layers: ['tLayB', 'tLayF', 'tLayG', 'tLayX'],
-    // Each pass names the layers it fills: the runner draws it once for each.
+    // The front and back layers share one draw where supported.
     passes: [
       // The sky marches the storm in passStorm only until the storm pass runs.
       { fn: 'passGround', layers: ['tLayX'], on: () => !benchOff.has('ground') }, when({ fn: 'passStorm', layers: ['tLayX'] }, () => !fun.on),

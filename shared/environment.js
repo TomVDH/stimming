@@ -65,21 +65,30 @@ ${PRECIP}
 ${GLOW}`;
 // A layer pass: one scene function writes each layer, premultiplied.
 // The runner blends the passes in order, so each one lays over the last.
-// The program has one output; the runner draws it once per layer, and uLay names the layer.
-// D3D11 compiles a program with several outputs again at its first draw, on the GPU's one thread.
-const passFS = (scene, fn, n) => {
+const passFS = (scene, { fn, ks, multi }, n) => {
   const vars = Array.from({ length: n }, (_, k) => `l${k}`);
-  const pick = vars.slice(0, -1).reduceRight((rest, v, k) => `uLay == ${k} ? ${v} : ${rest}`, vars[n - 1]);
-  return pruneGLSL('#version 300 es\nprecision highp float;\nout vec4 outL;\nuniform int uLay;\n' + ENV_UNIFORMS + BUNDLES + `
+  // Output slots follow attachment order, not scene sampler indices.
+  const outputs = multi
+    ? ks.map((_, i) => `layout(location = ${i}) out vec4 outL${i};`).join('\n')
+    : 'out vec4 outL;\nuniform int uLay;';
+  const write = multi
+    ? ks.map((k, i) => `outL${i} = ${vars[k]};`).join(' ')
+    : `outL = ${vars.slice(0, -1).reduceRight((rest, v, k) => `uLay == ${k} ? ${v} : ${rest}`, vars[n - 1])};`;
+  return pruneGLSL(`#version 300 es\nprecision highp float;\n${outputs}\n` + ENV_UNIFORMS + BUNDLES + `
 ${scene}
-void main() { vec4 ${vars.join(', ')}; ${fn}(gl_FragCoord.xy / uRes, ${vars.join(', ')}); outL = ${pick}; }`);
+void main() { vec4 ${vars.join(', ')}; ${fn}(gl_FragCoord.xy / uRes, ${vars.join(', ')}); ${write} }`);
 };
 // A pass is a function name, or { fn, layers }: the layers it fills, by sampler name.
 // A pass that names its layers skips the draws for the others.
 /** @param {string | { fn: string, layers?: string[], box?: boolean, on?: () => boolean }} pass @param {string[]} layers */
 const passOf = (pass, layers) => {
   const { fn, layers: own = layers, box = false, on = null } = typeof pass === 'string' ? { fn: pass } : pass;
-  return { fn, box, on, ks: own.map(name => layers.indexOf(name)).filter(k => k >= 0) };
+  const ks = own.map(name => layers.indexOf(name)).filter(k => k >= 0);
+  // WebGL2 guarantees four outputs. Box probes accumulate into one.
+  // D3D11 stalls on first draw to recompile multiple outputs (stimming-azxj).
+  const multi = !box && ks.length > 1 && ks.length <= 4 &&
+    new Set(ks).size === ks.length && !/Windows/i.test(navigator.userAgent);
+  return { fn, box, on, ks, multi };
 };
 // The scene pass: the toy's scene, then rain or snow in the air.
 const sceneFS = scene => HEAD + ENV_UNIFORMS + BUNDLES + `
@@ -196,6 +205,7 @@ void main() {
 //             Each pass is its own program, so a large scene compiles in parts.
 //             With passes, each program keeps only the functions it calls.
 //             A pass may be { fn, layers: ['tLayA'] }: it then draws only those layers.
+//             Up to four distinct layers share one draw outside Windows and box probes.
 //             A pass with on: () => boolean skips its draws while on() is false.
 //             Give on to a pass that draws nothing at times: no cars, no debris.
 //             A pass with box: true draws only over the box it covers on screen.
@@ -260,7 +270,7 @@ function envContext(canvas) {
 /** @param {WebGL2RenderingContext} gl @param {EnvOptions} options */
 function startPrograms(gl, { scene, glass = GLASS_MOD, pane = {}, layers = [], passes = [] }) {
   const sceneSrc = passes.length ? pruneGLSL(sceneFS(scene)) : sceneFS(scene);
-  const passSrc = passes.map(pass => passFS(scene, passOf(pass, layers).fn, layers.length));
+  const passSrc = passes.map(pass => passFS(scene, passOf(pass, layers), layers.length));
   return [sceneSrc, DOWN_FS, BOK_FS, paneFS(glass, pane.head), FINAL_FS, ...passSrc].map(fs => {
     const p = gl.createProgram(), sh = [];
     for (const [type, src] of /** @type {[number, string][]} */ ([[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]])) {
@@ -310,11 +320,14 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
   }
   const rtScene = target(), rt4 = target(), rt8 = target(), rtBok = target(), rtPane = target();
   const [progScene, progDown, progBok, progPane, progFinal, ...progPass] = progs;
-  // The passes' layers: one texture and one framebuffer per layer.
+  // A group reuses the layer textures, including after a resize.
   const lay = layers.length ? layerTargets() : null;
   // Each pass's program and the layers it fills.
   // rect is the measured box in uv: null draws the whole frame, [] draws nothing.
-  const passList = passes.map((pass, i) => ({ ...passOf(pass, layers), pr: progPass[i], rect: null }));
+  const passList = passes.map((pass, i) => {
+    const p = passOf(pass, layers);
+    return { ...p, pr: progPass[i], rect: null, group: p.multi ? lay.group(p.ks) : null };
+  });
   // The box probe: one box pass a frame at a quarter size, read back with no stall.
   const boxed = passList.filter(p => p.box);
   const probe = boxed.length ? { rt: target(), pbo: gl.createBuffer(), fence: null, pass: null, gen: 0, at: 0, key: '', buf: null } : null;
@@ -332,7 +345,24 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
       texs.push(tex);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    const t = { fbos, texs, w: 0, h: 0, size(w, h) {
+    // Passes with the same ordered layers share one framebuffer.
+    const groups = new Map();
+    function group(ks) {
+      const key = ks.join(',');
+      if (groups.has(key)) return groups.get(key);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      const buffers = ks.map((k, i) => {
+        const slot = gl.COLOR_ATTACHMENT0 + i;
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, slot, gl.TEXTURE_2D, texs[k], 0);
+        return slot;
+      });
+      gl.drawBuffers(buffers);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      groups.set(key, fbo);
+      return fbo;
+    }
+    const t = { fbos, texs, group, w: 0, h: 0, size(w, h) {
       if (t.w === w && t.h === h) return;
       t.w = w; t.h = h;
       for (const tex of texs) {
@@ -535,8 +565,8 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       if (probe) boxRead();
-      // Each pass draws once per layer it fills; each layer takes the passes in order.
-      for (const { pr, ks, rect, on } of passList) {
+      // Every layer takes the passes in order.
+      for (const { pr, ks, rect, on, group } of passList) {
         if ((rect && !rect.length) || (on && !on())) continue;
         sceneParts(pr);
         if (rect) {
@@ -544,7 +574,10 @@ function runner(canvas, gl, { uniforms = {}, textures = {}, animated = false, ac
           const x0 = Math.floor(rect[0] * w), y0 = Math.floor(rect[1] * h);
           gl.scissor(x0, y0, Math.ceil(rect[2] * w) - x0, Math.ceil(rect[3] * h) - y0);
         }
-        for (const k of ks) {
+        if (group) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, group);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        } else for (const k of ks) {
           gl.bindFramebuffer(gl.FRAMEBUFFER, lay.fbos[k]);
           gl.uniform1i(pr.loc('uLay'), k);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
