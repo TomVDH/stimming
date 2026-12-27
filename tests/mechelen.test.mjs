@@ -215,6 +215,18 @@ test('trains keep left, and each opens its doors to its own platform', () => {
   }
 });
 
+test('the bodies of the red high-speed train keep their joints shut in the bends', () => {
+  const { cars } = STOCK.hstRed, end = (p, x, back) => { const f = back ? -1 : 1; return [p.x + f * x * p.dx, p.z + f * x * p.dz]; };
+  for (const track of LINES.filter(l => l.runs.includes('hstRed'))) for (let s = 210; s < track.way.long; s += 3) {
+    const at = cars.map((_, i) => place({ track, kind: 'hstRed', s }, i));
+    for (let i = 1; i + 2 < cars.length; i++) {
+      // The bogie at the joint belongs to both bodies.
+      const rear = end(at[i], cars[i].bogies[cars[i].back ? 0 : 1], cars[i].back), front = end(at[i + 1], cars[i + 1].bogies[cars[i + 1].back ? 1 : 0], cars[i + 1].back), d = Math.hypot(rear[0] - front[0], rear[1] - front[1]);
+      assert.ok(d < 0.05, `track ${track.n}, joint ${i} at ${s} m: ${d}`);
+    }
+  }
+});
+
 test('trains run at real speed, stop under the roof, open their doors only at a stop, and come back', () => {
   const { all, step } = makeTrains(), dt = 1 / 30, seen = LINES.map(() => ({ runs: 0, stops: 0, passes: 0 }));
   for (const a of all) if (a.state === 'stand') assert.ok(shown(a, 0) && shown(a, STOCK[a.kind].cars.length - 1), `track ${a.track.n}`);

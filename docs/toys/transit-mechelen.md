@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block stands in plain grey, trai
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too".
 
 ## Controls
 
@@ -67,7 +67,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double` and `hst`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch` |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst` and `hstRed`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch` |
 | `shared/trafficsim.js` | The lines of the buses' ways, the drivers of buses and cars, the clock of the traffic lights |
 <!-- /gen:shared -->
 
@@ -97,11 +97,11 @@ One train at a time on each track. Trains keep left (Tom, 2026-12-25): the odd t
 | 1, 4, 6, 7, 9 | Belgian local train, three cars |
 | 2, 3, 8, 10 | Belgian intercity: a locomotive and four coaches |
 | 5 | Yellow train with two floors, three cars |
-| 11, 12 | In turn: a white high-speed train of 200 m, which passes at 28 m/s (100 km/h), and a local train that stops |
+| 11, 12 | In turn: a white high-speed train, a local train that stops, a red high-speed train, and a local train. The two high-speed trains are 200 m long and pass at 28 m/s (100 km/h) |
 
 The doors open on the platform's side. The left face cuts through a train too, so it shows the seats inside.
 Which train uses which track, and all the seconds, are guesses. The high-speed trains slow down for nobody: the bypass allows 160 km/h later, says the project.
-The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`).
+The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`). The bodies of the red train share their bogies, so each stands on the two points of its own (`place()` in `trains.ts`).
 
 ## Buses
 
