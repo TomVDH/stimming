@@ -621,50 +621,112 @@ vec3 instrument(vec3 liner, vec2 mm) {
   }
   return dark+status*readout(digits,reading,decimals,fault)*1.84;
 }
-// The window is an area light. Grooves spread its reflection across the grain.
-vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 grainDir) {
-  vec3 Lp = vec3(0.0, -0.13*smoothstep(520.0,575.0,uGauge.y), -DEPTH) - P;
-  float d2 = dot(Lp, Lp);
-  vec3 l = Lp * inversesqrt(d2);
-  // The window's area as seen from P, with its own facing.
-  float face = clamp(-l.z, 0.0, 1.0);
-  float area = 0.07;
-  float E = face * area / (d2 + area * 0.6);
-  float nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3);
-  vec3 h = normalize(l + v);
-  // A big light widens the lobe: roughness grows with its size over distance.
-  float a = clamp(rough * rough + 0.25 * area / (d2 + 0.05), 0.02, 1.0);
-  vec3 f0 = mix(vec3(0.04), base, metal);
-  vec3 F = fres(f0, dot(h, v));
-  vec3 crossGrain = normalize(cross(n,grainDir));
-  vec3 tangent = cross(crossGrain,n);
-  float stretch = 1.0+0.62*metal;
-  vec2 width = vec2(a/stretch,min(1.0,a*stretch));
-  vec3 slope = vec3(vec2(dot(h,tangent),dot(h,crossGrain))/width,dot(n,h));
-  float len2 = dot(slope,slope);
-  float distribution = 1.0/(PI*width.x*width.y*len2*len2);
-  vec3 spec = F * distribution * vis(nl, nv, a);
-  vec3 diff = (1.0 - F) * (1.0 - metal) * base / PI;
-  vec3 incident = mix(west,east,smoothstep(-0.36,0.36,P.x));
-  vec3 c = incident * E * nl * (diff + spec) * PI;
-  c += base * indirect(P) * (1.0 - 0.42 * metal);
-  // Direct light from the rear opening. The recessed lip cuts off grazing light.
-  vec3 back = vec3(0.35*uSlit.x,0.15+uSlit.w,0.8)-P;
-  vec3 aftDir = back*inversesqrt(max(dot(back,back),0.0001));
-  float across = abs(dot(aftDir.xy,vec2(-sin(uSlit.y),cos(uSlit.y))));
-  float visible = max(0.0,aftDir.z-0.038*across/uSlit.z);
-  float reach = 0.60*uSlit.z*visible/(0.045+dot(back,back));
-  vec3 aft = mix(aftLeft,aftRight,smoothstep(-0.32,0.32,-back.x));
-  c += aft*base*reach*max(0.0,dot(n,aftDir));
-  // The port reflects in the brushed rim.
+// Distance outside the unloaded pane. Reflections need no more.
+float paneEdge(vec2 p) {
+  p.x = abs(p.x);
+  return max(max(p.x-0.410,(p.x+p.y-0.541)*0.7071),max(abs(p.y)-0.213,(0.468*(p.x-0.066)-p.y-0.213)*0.9058));
+}
+// One edge of a polygon light, after Heitz and Hill.
+vec3 edgeForm(vec3 a, vec3 b) {
+  float x = dot(a,b), y = abs(x);
+  float k = (0.8543985+(0.4965155+0.0145206*y)*y)/(3.4175940+(4.1616724+y)*y);
+  return cross(a,b)*(x>0.0 ? k : 0.5*inversesqrt(max(1.0-x*x,1e-6))-k);
+}
+// The share of a surface's sky that the pane fills, 0 to 1.
+float paneForm(vec3 P, vec3 n) {
+  P.z = max(P.z,0.002-DEPTH);
+  // The pane's corners, clockwise as the cabin sees them.
+  float z = -DEPTH-P.z;
+  vec3 a = normalize(vec3(vec2(-0.328,0.213)-P.xy,z)), b = normalize(vec3(vec2(0.328,0.213)-P.xy,z));
+  vec3 c = normalize(vec3(vec2(0.410,0.131)-P.xy,z)), d = normalize(vec3(vec2(0.410,-0.052)-P.xy,z));
+  vec3 e = normalize(vec3(vec2(0.066,-0.213)-P.xy,z)), f = normalize(vec3(vec2(-0.066,-0.213)-P.xy,z));
+  vec3 g = normalize(vec3(vec2(-0.410,-0.052)-P.xy,z)), h = normalize(vec3(vec2(-0.410,0.131)-P.xy,z));
+  vec3 sum = edgeForm(a,b)+edgeForm(b,c)+edgeForm(c,d)+edgeForm(d,e)+edgeForm(e,f)+edgeForm(f,g)+edgeForm(g,h)+edgeForm(h,a);
+  float len = max(length(sum),1e-5);
+  return max(0.0,(len*len+dot(sum,n)/len)/(len+1.0))*len*(1.0-uFold);
+}
+// The sky along a cabin ray. The port's mean fills in beyond the screen.
+vec3 skyAlong(vec3 ray, float x) {
+  vec3 mean = mix(west,east,smoothstep(-0.3,0.3,x));
+  vec3 e = ray*uLook;
+  vec2 q = e.xy/(max(0.05,-e.z)*uTan);
+  float seen = (1.0-smoothstep(0.86,1.0,max(abs(q.x),abs(q.y))))*step(0.05,-e.z);
+  if (seen<=0.0) return mean;
+  vec3 c = textureLod(uScene,0.5+0.5*q,0.0).rgb;
+  return mix(mean,c/(1.0+dot(c,vec3(0.025,0.05,0.01))),seen);
+}
+struct Skin { vec3 diffuse; vec3 f0; float rough; float brush; float open; };
+// Brushing narrows the reflection along the grain and spreads it across.
+// Six rays follow that spread through the port.
+vec3 shade(vec3 P, vec3 n, vec3 v, Skin m, vec3 grainDir, bool facesPort) {
+  vec3 across = normalize(cross(n,grainDir));
+  float a = m.rough*m.rough;
+  vec2 lobe = vec2(a/(1.0+m.brush),min(0.6,a*(1.0+m.brush)));
+  float nv = max(dot(n,v),0.02);
+  vec3 F = fres(m.f0,nv)*(1.0-0.55*m.rough);
+  vec3 mean = mix(west,east,smoothstep(-0.36,0.36,P.x));
+  vec3 c = vec3(0.0);
+  if (facesPort) {
+    vec3 mirror = vec3(0.0), near = vec3(0.0);
+    float share = 0.0, total = 0.0;
+    float blur = 0.007+0.10*lobe.x;
+    // The jitter blends the six images. Film grain covers it.
+    float jitter = h12(gl_FragCoord.xy+2.7);
+    for (int i=0; i<6; i++) {
+      float s = (float(i)-3.0+jitter)*0.4;
+      vec3 r = reflect(-v,normalize(n+across*s*1.5*lobe.y));
+      float w = exp(-1.7*s*s);
+      total += w;
+      w *= step(0.0,dot(r,n));
+      vec3 far = 0.08*mean;
+      if (r.z<-0.01) {
+        vec2 hit = P.xy-r.xy*(P.z+DEPTH)/r.z;
+        float inside = (1.0-smoothstep(-blur,blur,paneEdge(hit)))*w;
+        if (inside>0.0) {
+          vec3 sky = skyAlong(r,hit.x);
+          mirror += sky*inside;
+          near += sky*inside;
+          share += inside;
+          w -= inside;
+        }
+      }
+      mirror += far*w;
+    }
+    c += F*mirror/total*m.open;
+    // The nearest sky tints the light on the matte part.
+    vec3 light = mix(mean,near/max(share,0.001),0.6*smoothstep(0.0,0.8,share));
+    // Light crosses the recess more than once.
+    c += (light*paneForm(P,n)+0.11*mean*step(P.z,-0.001))*m.diffuse*m.open;
+  }
+  c += (m.diffuse+2.4*m.f0)*indirect(P)*m.open;
+  // The rear slit is a narrow strip light. Its recessed lip cuts off grazing light.
+  vec3 back = vec3(0.35*uSlit.x,0.15+uSlit.w,0.8);
+  vec2 along = vec2(cos(uSlit.y),sin(uSlit.y));
   vec3 r = reflect(-v,n);
-  c += sideLight*throughSlit(P,r)*fres(f0,nv)*(1.0-rough)*0.4;
-  float blur = rough*rough*0.34;
-  vec2 port = P.xy + r.xy * (P.z + DEPTH) / max(0.01,-r.z);
-  vec3 env = mix(west,east,smoothstep(-0.3,0.3,port.x))
-    * (1.0-smoothstep(-blur,blur,sdRecess(port,-DEPTH))) * step(r.z,0.0);
-  c += env * fres(f0,nv) * (1.0 - rough*0.75);
+  vec2 hit = P.xy+r.xy*((back.z-P.z)/max(0.08,r.z));
+  back.xy += along*clamp(dot(hit-back.xy,along),-0.30,0.30);
+  vec3 L = back-P;
+  float d2 = max(dot(L,L),0.0001);
+  vec3 l = L*inversesqrt(d2);
+  float lip = max(0.0,l.z-0.038*abs(dot(l.xy,vec2(-along.y,along.x)))/uSlit.z);
+  vec3 aft = mix(aftLeft,aftRight,smoothstep(-0.32,0.32,back.x));
+  vec3 E = aft*0.60*uSlit.z*lip/(0.045+d2)*max(0.0,dot(n,l));
+  vec3 h = normalize(l+v);
+  // The strip's own width softens the lobe.
+  vec2 wide = lobe+vec2(0.12,0.5*uSlit.z)/sqrt(d2)*0.5;
+  vec3 slope = vec3(vec2(dot(h,grainDir),dot(h,across))/wide,dot(n,h));
+  float len2 = dot(slope,slope);
+  float lobeD = 1.0/(PI*wide.x*wide.y*len2*len2);
+  c += E*(m.diffuse+fres(m.f0,dot(h,v))*lobeD*vis(max(dot(n,l),0.0),nv,a))*m.open;
   return c;
+}
+// Brushed lines at three scales. Each fades before it is finer than two pixels.
+// x is the mean tone and y the slope across the grain.
+vec2 brushing(float along, float across, float foot) {
+  vec3 k = vec3(150.0,430.0,1150.0);
+  vec3 w = vec3(0.30,0.50,0.40)*(1.0-smoothstep(vec3(0.35),vec3(1.0),k*foot));
+  vec3 line = vec3(vn(vec2(along*5.0,across*k.x)),vn(vec2(along*14.0+7.3,across*k.y)),vn(vec2(along*31.0+2.9,across*k.z)));
+  return vec2(dot(w,line-0.5),dot(w,vec3(vn(vec2(along*5.0,across*k.x+0.5)),vn(vec2(along*14.0+7.3,across*k.y+0.5)),vn(vec2(along*31.0+2.9,across*k.z+0.5)))-line));
 }
 float slit(float x, float h) { return 1.0-smoothstep(h-0.0005,h+0.0005,abs(x)); }
 void main() {
@@ -692,17 +754,33 @@ void main() {
   float t = min(min(wall.x,wall.y),wall.z);
   vec3 P = uEye + d * t;
   bool front = wall.z == t && d.z < 0.0;
+  // One pixel's width on the surface, in metres.
+  float pixel = 2.0*uTan.y/float(textureSize(uScene,0).y);
   float sdw = front ? sdRecess(P.xy,0.0) : 1.0;
   if (sdw > 0.0) {
+    float foot = pixel*t/max(0.12,wall.x == t ? abs(d.x) : wall.y == t ? abs(d.y) : abs(d.z));
     if (sdw < BZW) {
       // A flush compression band hides the fasteners from inside.
       vec2 g = normalize(vec2(sdRecess(P.xy + vec2(1e-3, 0.0),0.0) - sdw, sdRecess(P.xy + vec2(0.0, 1e-3),0.0) - sdw) + 1e-6);
       float slope = smoothstep(0.019,0.026,sdw) + smoothstep(0.0,0.006,sdw) - 1.0;
-      float brush = 0.5+brushed*(vn(vec2(dot(P.xy,vec2(-g.y,g.x))*18.0,sdw*570.0))-0.5);
-      vec3 n = normalize(vec3(g*(slope+0.085*(brush-0.5)),1.0));
-      vec3 base = vec3(0.37,0.4,0.42)*(0.84+0.32*brush);
-      col = shade(P,n,v,base,0.5+0.15*brush,0.72,vec3(-g.y,g.x,0.0));
-      col *= 1.0-0.85*slit(sdw-0.006,0.001)-0.6*slit(sdw-0.019,0.001);
+      vec3 axis = vec3(-g.y,g.x,0.0);
+      float along = dot(P.xy,axis.xy);
+      vec2 brush = brushing(along,sdw,foot)*brushed;
+      // Handling wears the oxide off both arrises.
+      float rub = vf(vec2(along*13.0,3.7));
+      float arris = exp(-abs(sdw-0.0035)*620.0)+0.7*exp(-abs(sdw-0.0225)*620.0);
+      float bare = arris*smoothstep(0.34,0.68,rub);
+      float stain = vf(P.xy*vec2(9.0,15.0)+4.0);
+      vec3 n = normalize(vec3(g*(0.62*slope+0.30*brush.y+0.05*(rub-0.5)),1.0));
+      float groove = 1.0-0.88*slit(sdw-0.006,0.001)-0.7*slit(sdw-0.019,0.001);
+      groove *= 0.42+0.58*smoothstep(0.0,0.006,min(abs(sdw-0.006),abs(sdw-0.019)));
+      Skin m;
+      m.diffuse = vec3(0.030,0.032,0.033)*(0.7+0.6*stain);
+      m.f0 = mix(vec3(0.42,0.425,0.43)*(0.62+0.76*stain),vec3(0.72,0.70,0.66),bare)*(1.0+0.5*brush.x);
+      m.rough = clamp(0.47+0.16*(stain-0.5)-0.13*bare+0.12*brush.x,0.2,0.9);
+      m.brush = 0.9;
+      m.open = groove;
+      col = shade(P,n,v,m,axis,abs(slope)>0.02);
       col *= 1.0-0.6*crease(P.xy).x;
       col += iron*0.16*exp(-sdw*105.0);
     } else {
@@ -710,9 +788,9 @@ void main() {
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
       vec3 y = abs(cross(x,n));
       vec2 q = vec2(dot(x,P),dot(y,P));
-      float peel = vf(q*vec2(13.0,290.0));
-      n = normalize(n+y*0.085*(peel-0.5));
-      vec3 base = vec3(0.17,0.183,0.19)*(0.83+0.34*peel);
+      vec2 peel = brushing(q.x,q.y,foot);
+      float stain = vf(q*vec2(5.0,11.0));
+      n = normalize(n+y*(0.16*peel.y+0.03*(stain-0.5)));
       // The wall curves into a recessed seat under the band.
       float seat = sdw-BZW;
       float roll = 1.0-smoothstep(0.0,0.048,seat);
@@ -720,8 +798,14 @@ void main() {
         vec2 radial = normalize(vec2(sdRecess(P.xy+vec2(0.001,0),0.0),sdRecess(P.xy+vec2(0,0.001),0.0))-sdw);
         n = normalize(n-vec3(radial,0.0)*roll*0.72);
       }
-      col = shade(P,n,v,base,0.62+0.15*peel-0.08*roll,0.32,x);
-      col *= 0.18+0.82*smoothstep(0.002,0.028,seat);
+      Skin m;
+      m.diffuse = vec3(0.105,0.112,0.116)*(0.72+0.5*stain+0.4*peel.x);
+      m.f0 = vec3(0.075,0.078,0.082);
+      m.rough = 0.62+0.16*(stain-0.5)-0.08*roll;
+      m.brush = 0.45;
+      // The band shades its own seat.
+      m.open = 0.10+0.90*smoothstep(0.001,0.034,seat);
+      col = shade(P,n,v,m,x,!front);
       if (wall.z == t && d.z > 0.0) {
         vec2 local = P.xy-vec2(0.35*uSlit.x,0.15+uSlit.w);
         float cs = cos(uSlit.y), sn = sin(uSlit.y);
@@ -753,29 +837,58 @@ void main() {
       float bevel = 0.65*rim*sign(z-0.06)+0.4*slit(z-0.003,0.003);
       vec3 axis = vec3(-g.y,g.x,0.0);
       float along = dot(axis.xy,Q.xy);
-      vec2 mill = vec2(along*17.0,z*425.0);
-      float grain = 0.5+brushed*(0.68*vn(mill)+0.32*vn(mill*vec2(3.1,2.2))-0.5);
-      vec3 n = normalize(vec3(-g,0.35+bevel+0.15*(grain-0.5)));
-      vec3 base = mix(vec3(0.095,0.11,0.13),vec3(0.25,0.275,0.285),sill);
-      base *= (0.79+0.42*grain)*(1.0-0.8*band);
-      col = shade(Q,n,v,base,0.56+0.18*grain-0.22*rim,0.53-0.27*sill,axis);
-      col += base*W*(0.03+0.36*deep)*(1.0-0.9*band);
-      col *= (1.0-0.77*slit(seam,0.005))*(1.0+1.2*rim);
-      col *= 0.12+0.88*(1.0-smoothstep(0.88,0.98,deep));
-      // The liner turns into the dark seal on a polished edge.
-      float returnLip = slit(z-0.094,0.002);
-      col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
-      col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
+      float foot = pixel*length(Q-uEye)/max(0.12,abs(dot(d.xy,g)));
+      // The ceramic takes only a light grinding.
+      vec2 grain = brushing(along,z,foot)*mix(brushed,0.16+0.29*brushed,sill);
+      // Knocks and hand wear turn the metal by a degree or two.
+      float knock = vn(vec2(along*9.0,z*38.0))-0.5;
+      float rub = vf(vec2(along*15.0+1.7,z*21.0));
+      float stain = mix(vf(vec2(along*6.0,z*31.0)+9.0),vf(vec2(along*17.0,z*19.0)+4.0),sill);
+      // Two graphite gaskets, a ceramic sill and a metal seat.
+      float metal = 1.0-sill;
+      float arris = exp(-abs(seam-0.0085)*900.0)+exp(-abs(z-0.0025)*700.0)+0.8*exp(-abs(z-0.0945)*900.0);
+      float bare = min(1.0,arris)*smoothstep(0.32,0.70,rub);
+      // Hot gas leaves soot at the seat. It creeps along the gaskets.
+      float grime = smoothstep(0.22,0.80,mix(stain,0.28+0.30*stain,sill)+0.30*exp(-(DEPTH-z)*70.0)+0.42*exp(-seam*150.0)-0.18);
+      // Scorch fades up the ceramic in broad drifts and deepens with the heat.
+      float burn = 0.25+0.75*smoothstep(620.0,1120.0,uGauge.w);
+      float drift = 0.7*vn(vec2(along*7.0,2.3))+0.3*vf(vec2(along*24.0,z*30.0));
+      float scorch = exp(-max(0.0,0.095-z)/(0.005+0.052*drift*burn))*sill;
+      grime = max(grime,scorch*(0.7+0.3*vn(vec2(along*90.0,z*90.0)))*(0.4+0.6*burn));
+      grime *= 1.0-0.85*bare;
+      // Each gasket stands proud as a rounded bead.
+      float bead = band*clamp(((z<0.06 ? 0.015 : 0.103)-z)/0.008,-1.0,1.0);
+      vec3 n = normalize(vec3(-g*(1.0+0.05*knock),0.35+bevel+1.1*bead+0.55*grain.y*(1.0-band)+0.07*knock));
+      Skin m;
+      m.diffuse = mix(vec3(0.034,0.036,0.038),vec3(0.60,0.60,0.575),sill)*(0.86+0.28*stain+0.5*grain.x);
+      m.diffuse = mix(m.diffuse,vec3(0.017,0.016,0.015),max(0.72*grime,band));
+      vec3 steel = mix(vec3(0.44,0.44,0.435),vec3(0.70,0.68,0.64),bare);
+      // Above 500 K the bare seat takes on straw and violet oxide.
+      float temper = smoothstep(500.0,760.0,uGauge.w)*metal*smoothstep(0.35,0.95,deep+0.3*(stain-0.5));
+      steel *= mix(vec3(1.0),mix(vec3(1.0,0.82,0.54),vec3(0.62,0.52,0.72),smoothstep(0.72,0.98,deep)),0.55*temper);
+      m.f0 = mix(steel,vec3(0.15,0.152,0.15),sill*(1.0-0.75*bare))*(1.0+0.45*grain.x);
+      m.f0 = mix(m.f0,vec3(0.040),max(0.8*grime,band));
+      m.rough = clamp(mix(0.36,0.47,sill)+0.20*(stain-0.5)+0.20*grime-0.10*bare+0.10*grain.x,0.2,0.92);
+      m.rough = mix(m.rough,0.60,band);
+      m.brush = mix(1.0,0.35,max(sill,band));
+      // Contact shade: the gaskets sit below the faces and the glass meets the seat.
+      m.open = mix(1.0,0.30,band)*(0.40+0.60*smoothstep(0.0,0.0045,abs(seam-0.0085)));
+      m.open *= 1.0-0.9*smoothstep(0.955,1.0,deep);
+      col = shade(Q,n,v,m,axis,true);
+      // A polished return lip catches the pane.
+      float returnLip = slit(z-0.094,0.0015);
+      col += W*returnLip*(0.03+0.11*bare)*(0.4+0.6*abs(g.y));
       vec2 fold = crease(Q.xy);
       col = col*(1.0-0.65*fold.x)+W*0.09*fold.y*(1.0-0.7*band);
-      // The seat glows at the glass and cools towards the cabin.
-      col += iron*(0.85*exp(-(DEPTH-z)*46.0)+0.05);
+      // Soot and oxide glow. Bare metal stays darker.
+      float emit = mix(0.22,0.9,max(grime,0.7*band))*(0.55+0.45*m.open)*(0.55+0.9*stain);
+      col += iron*emit*(0.85*exp(-(DEPTH-z)*46.0)+0.05);
       if (contact.r>0.0) {
         vec3 toArc = terminal()-Q;
         float pool = pfPoint(0.0012,dot(toArc,toArc),0.00029,9.0);
         float incidence = max(0.0,dot(n,normalize(toArc)));
         float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
-        col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
+        col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.64+0.72*grain.x)*(1.0-0.86*band);
       }
       if (Q.x>0.34 && abs(Q.y-0.005)<0.11) {
         vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
