@@ -451,12 +451,6 @@ export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 export const PLANET = /* glsl */`
 uniform float uArchive;
 float eyeScale() { return mix(2.45, 1.0, uArchive); }
-// The raised lip descends with the eye. Outer banks stay put.
-float eyeLip(float radius, float opening) {
-  float edge = 0.22 * opening;
-  return (1.0 - uArchive) * smoothstep(0.02, 0.54, opening)
-       * (1.0 - smoothstep(edge, edge + 0.30, radius));
-}
 vec3 cloudColour(vec3 c) {
   return c * mix(vec3(0.962, 0.985, 1.085), vec3(1.0), uArchive);
 }

@@ -1120,7 +1120,6 @@ float dens(vec3 p, float lod, float fine, float full) {
       // The wall shields the lower, purple cloud from the grazing sun.
       float shelter = wS * (1.0 - smoothstep(0.08, 0.72, m.r));
       shelter = mix(shelter, 1.0 - smoothstep(0.04, 0.24, wall + 0.065 * (bank.r - 0.5)), spiral);
-      shelter = mix(shelter, 1.0 - smoothstep(-0.09, 0.68, m.r), eyeLip(sr, eyeScale()));
       gAlb *= mix(vec3(1.0), vec3(0.052, 0.044, 0.105), shelter);
       gOpen = clamp(1.0 - (top - h) / 6.0, 0.0, 1.0) * ao;
       // Folds and troughs between the arms go dark; the crests keep the light.
