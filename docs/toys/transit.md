@@ -20,7 +20,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Places
 
-The toy has four places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Vancouver, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)), a grey block so far; and Mechelen, its station as planned for 2030 ([transit-mechelen.md](transit-mechelen.md)), with materials, lamps, rain and a slow day.
+The toy has four places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Vancouver, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)); and Mechelen, its station as planned for 2030 ([transit-mechelen.md](transit-mechelen.md)), with materials, lamps, rain and a slow day.
 Tom, 2026-12-25, on Commercial–Broadway: "its part of the traffic junction one". 2026-12-26: "One toy, pick a place".
 The first place was called Belgium until 2026-12-26, when Tom chose "Classic" for it. Its id stays `belgium`.
 The choice stands in Settings, Place. `?place=belgium`, `?place=vancouver`, `?place=brussels` and `?place=mechelen` open one directly. Each place keeps its own hour, weather and Dev values.
