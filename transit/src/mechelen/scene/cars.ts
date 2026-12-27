@@ -40,7 +40,9 @@ export function parkCars() {
 
 // Each post has three lamps, one over the other: red, yellow and green.
 const HIGH = [3.25, 2.95, 2.65], ON = [0xff3a22, 0xffb020, 0x35e070].map(c => new Color(c)), OFF = new Color(0x1a1c1e), STATES = ['red', 'yellow', 'green'];
-const lamps = new InstancedMesh(new SphereGeometry(0.115, 10, 8), new MeshBasicMaterial(), LIGHTS.length * 3);
+const face = new MeshBasicMaterial(), lamps = new InstancedMesh(new SphereGeometry(0.115, 10, 8), face, LIGHTS.length * 3);
+/** Dims the traffic lights for a long exposure at night. */
+export const dimSignals = (k: number) => { face.color.setScalar(k); };
 /** Builds the posts of the traffic lights. */
 export function signals() {
   LIGHTS.forEach(({ at: [x, z], turn }, i) => {

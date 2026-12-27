@@ -7,6 +7,7 @@ import { crossings } from './scene/crossings.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
 import { parking, soil, squares, streets } from './scene/ground.ts';
 import { houses } from './scene/houses.ts';
+import { lamps } from './scene/lamps.ts';
 import { LIGHTS, RAYS } from './scene/light.ts';
 import { waves } from './scene/roof.ts';
 import { beds, monument, paths, terraces, trees } from './scene/square.ts';
@@ -16,7 +17,7 @@ import { STAGE } from './setup.ts';
 import { chosen, DAY, HOURS, LOOP } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, streets, squares, paths, beds, terraces, monument, trees, houses, parking, tangent, lower, hall, deck, tracks, platforms, waves, signals, crossings]) build();
+for (const build of [soil, streets, squares, paths, beds, terraces, monument, trees, houses, parking, tangent, lower, hall, deck, tracks, platforms, waves, signals, crossings, lamps]) build();
 PARTS.weld();
 parkCars();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { DAY.set(HOURS[chosen()]); }, wet: () => false });

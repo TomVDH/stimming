@@ -40,7 +40,7 @@ export const ui = initPage({ id: TOY, silent: true, bar: {
   settings: [
     placeRow(),
     { id: 'hour', label: 'Time of day', type: 'choice' as const, display: 'stepper' as const, value: chosen(), persist: true,
-      options: [['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk']].map(([value, label]) => ({ value, label })),
+      options: [['noon', 'Noon'], ['afternoon', 'Afternoon'], ['golden', 'Golden hour'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })),
       onPick: (v: string) => { DAY.goTo(HOURS[v as Hour]); tv.touch(); wake(); } },
     FILM.row(() => { draw(); wake(); }),
     { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light and traced shadows.', type: 'toggle' as const, group: 'Light', value: true, persist: true,

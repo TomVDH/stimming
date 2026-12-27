@@ -13,6 +13,7 @@ import { poseAt } from '../transit/src/ways.ts';
 import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
 import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
 import { BEDS, CYCLES, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
+import { POSTS, STRIPS } from '../transit/src/mechelen/lamps.ts';
 import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
@@ -250,6 +251,28 @@ test('trees, beds, boxes and terraces stand clear of the streets, the cycle path
   // The paths lie beside the streets, but for one that crosses the short street. The paint lies on the streets.
   for (const { line, half } of CYCLES) for (const p of line) { assert.ok(offStreets(p) > half - 0.45 || Math.hypot(p[0] + 14, p[1] + 117) < 6, `a cycle path on a street at ${p}`); assert.ok(!HOUSES.some(h => within(p, h.line)), `a cycle path in a house at ${p}`); }
   for (const [a, b] of STROKES) for (const p of [a, b]) assert.ok(offStreets(p) < 0.3, `paint beside a street at ${p}`);
+});
+
+test('lamp posts stand clear of streets, buses, trains, stairs and trees, and strips hang under a ceiling with room for a head', () => {
+  const lanes = ROUTES.flatMap(r => Array.from({ length: r.spots.length / 2 }, (_, i) => [r.spots[2 * i], r.spots[2 * i + 1]])).filter(onBlock);
+  assert.ok(POSTS.length > 120 && STRIPS.length > 300);
+  for (const { x, z, foot, high, dx, dz, reach } of POSTS) {
+    assert.ok(onBlock([x, z]));
+    if (foot > 5) {
+      // The heads hang over the platform, and not over a train.
+      const row = PLATFORMS.find(r => { const { back, front } = edges(r, x); return z > back && z < front; }), { back, front } = edges(row, x);
+      for (const s of [-1, 1]) assert.ok(z + s * dz * reach > back + 0.5 && z + s * dz * reach < front - 0.5, `a lamp over the track at ${x}, ${z}`);
+      for (const f of flights()) if (Math.abs(f.z - z) < 2) { const h = holeOver(f); assert.ok(x < h.a - 1 || x > h.b + 1, `a post on the stairs at ${x}`); }
+      for (const f of feet()) assert.ok(Math.abs(x - f) > 3.2, `a post in the roof's foot at ${x}`);
+      assert.ok(x < WAVE.x0 || x > WAVE.x1 || foot + high < DECK.platform + waveAt(x) - WAVE.thick, `a post through the roof at ${x}`);
+    } else {
+      assert.ok(offStreets([x, z]) > 0.4, `a post on a street at ${x}, ${z}`);
+      assert.ok(lanes.every(q => Math.hypot(q[0] - x, q[1] - z) > 1.35), `a bus meets a post at ${x}, ${z}`);
+      assert.ok(TREES.every(t => Math.hypot(t.x - x, t.z - z) > 1.5) && !HOUSES.some(h => within([x, z], h.line)), `a post in a tree or a house at ${x}, ${z}`);
+    }
+  }
+  const floors = [0, LOW.floor, ROAD.floor, ...PARK.floors];
+  for (const { x, y } of STRIPS) { assert.ok(x > BLOCK.x0 && x < HALL.x1 + 1); assert.ok(floors.some(f => y - f > 2.2 && y - f < 4.8), `a strip at ${y}`); }
 });
 
 test('each look belongs to a house, and its floors fit the height from the map', () => {

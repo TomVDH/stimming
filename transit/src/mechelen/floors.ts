@@ -6,6 +6,7 @@ import type { Point } from '../lines.ts';
 import { COLUMNS } from './columns.ts';
 import { BEDS, PIERS, PLANTERS, TERRACES, TREES } from './green.ts';
 import { BLOCK, BUSES, DECK, edges, feet, flights, LOW, middle, RACKS, SHOPS, SLANT, SQUARE, STAIR, stops, STREET, WELL } from './dims.ts';
+import { POSTS } from './lamps.ts';
 import { PLATFORMS, PLAZAS, ROADS } from './map.ts';
 import { RAMP } from './paths.ts';
 import { ZEBRAS } from './zebras.ts';
@@ -40,27 +41,31 @@ const [PAVED] = [SQUARE.paved], KERB = STREET.walk - 0.05;
 /** What stands on the squares: trunks, beds, boxes with plants, terraces and the monument. */
 const GREEN: Wall[] = [...TREES.filter(t => t.z < -88).map(t => post(t.x, t.z, 0.14, 0.22)), ...BEDS.flatMap(l => l.slice(1).map((p, i) => strip(l[i], p, 0.1, 0.2)).concat(strip(l[l.length - 1], l[0], 0.1, 0.2))), ...PLANTERS.map(([x, z, a, b]) => wall(x - a / 2, x + a / 2, z - b / 2, z + b / 2, 0.25)), ...TERRACES.map(t => box(t, 0.25)), ...PIERS.map(([x, z]) => post(x, z, 0.68, 0.25)), wall(-65.4, -60.6, -96.4, -91.6, 0.25)];
 const inAny = (x: number, z: number, ...l: (readonly Point[])[]) => l.some(o => within([x, z], o));
+/** The lamp posts on a floor of this height, about. */
+const lampPosts = (y: number) => POSTS.filter(p => Math.abs(p.foot - y) < 0.2).map(p => post(p.x, p.z, 0.08, 0.25));
+/** True where nobody would stand in a post. Such a post is no wall: a wall for each would make the ways slow to find. */
+const offPosts = (x: number, z: number, y: number) => POSTS.every(p => p.foot !== y || Math.abs(p.x - x) > 0.25 || Math.abs(p.z - z) > 0.25);
 const posts = (y: number) => COLUMNS.filter(c => c.y === y && (!y || c.x > 0)).map(({ x, z, r }) => post(x, z, r, 0.25));
 
 const platform = (i: number): Floor => {
   const row = PLATFORMS[i], from = Math.max(x0, row.rows[0][0]) + 1;
   return {
     y: DECK.platform, lane: 0.35,
-    inside: (x, z) => { if (x < from || x > x1 - 1) return false; const { back, front } = edges(row, x); return z > back + 0.5 && z < front - 0.5; },
+    inside: (x, z) => { if (x < from || x > x1 - 1) return false; const { back, front } = edges(row, x); return z > back + 0.5 && z < front - 0.5 && offPosts(x, z, DECK.platform); },
     // An arch leaves the platform at a slope, so nobody walks under its foot.
     walls: [...FLIGHTS.filter((_, k) => k >> 1 === i).map(f => top(f, DECK.platform - DECK.ceiling, 0.3)), ...feet().map(x => wall(x - 2.5, x + 2.5, middle(row, x) - 0.6, middle(row, x) + 0.6, 0.3))],
   };
 };
 const stop = (i: number): Floor => {
   const [x, z] = stops()[i], c = Math.cos(BUSES.turn), s = Math.sin(BUSES.turn);
-  return { y: STREET.walk, lane: 0.25, walls: [], inside: (u, v) => Math.abs((u - x) * c + (v - z) * s) < BUSES.long / 2 - 0.4 && Math.abs((v - z) * c - (u - x) * s) < BUSES.wide / 2 - 0.3 };
+  return { y: STREET.walk, lane: 0.25, walls: [], inside: (u, v) => Math.abs((u - x) * c + (v - z) * s) < BUSES.long / 2 - 0.4 && Math.abs((v - z) * c - (u - x) * s) < BUSES.wide / 2 - 0.3 && offPosts(u, v, STREET.walk) };
 };
 export const FLOORS = {
   hall: {
     y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, HALL),
     rise: (x, z) => x > PAVED[0] && x < PAVED[1] && z > PAVED[2] && z < PAVED[3] ? KERB : 0,
     walls: [...BUSWAY, ...STREETS, ...FLIGHTS.map(f => foot(f, 0.3)), wall(WELL.a, WELL.b, WELL.c, WELL.d, 0.35), ...SHOPS.map(s => box(s, 0.4)), wall(75, x1 + 40, -44.1, LANE, 0.3),
-      box(SQUARE.water, 0.4), ...SQUARE.beds.map(([a, b]) => wall(a, b, -64, -59.5, 0.4)), box(SQUARE.green, 0.4), box(SQUARE.office, 0.4), ...posts(0)],
+      box(SQUARE.water, 0.4), ...SQUARE.beds.map(([a, b]) => wall(a, b, -64, -59.5, 0.4)), box(SQUARE.green, 0.4), box(SQUARE.office, 0.4), ...posts(0), ...lampPosts(0)],
   },
   yard: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, YARD), walls: [...BUSWAY, ...posts(0)] },
   bikes: {
@@ -68,8 +73,8 @@ export const FLOORS = {
     walls: [...RACKS.filter(r => r[1] > 0).map(r => box(r, 0.25)), wall(STAIR.x0, STAIR.x1, STAIR.foot, WELL.d, 0.35), wall(RAMP.x - RAMP.wide / 2, RAMP.x + RAMP.wide / 2, RAMP.top, RAMP.foot, 0.3), ...posts(LOW.floor)],
   },
   isle: { y: 0, lane: 0.4, inside: (x, z) => inAny(x, z, ISLE), walls: STREETS },
-  town: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, TOWN, APRON, ISLAND), rise: (x, z) => inAny(x, z, TOWN) ? KERB : 0, walls: [...STREETS, ...GREEN] },
-  west: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, WEST), rise: (x, z) => inAny(x, z, PLAZAS[1]) ? KERB : 0, walls: [...STREETS, ...GREEN] },
+  town: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, TOWN, APRON, ISLAND), rise: (x, z) => inAny(x, z, TOWN) ? KERB : 0, walls: [...STREETS, ...GREEN, ...lampPosts(0)] },
+  west: { y: 0, lane: 0.5, inside: (x, z) => inAny(x, z, WEST), rise: (x, z) => inAny(x, z, PLAZAS[1]) ? KERB : 0, walls: [...STREETS, ...GREEN, ...lampPosts(0)] },
   ...Object.fromEntries(PLATFORMS.map((_, i) => [`p${i}`, platform(i)])),
   ...Object.fromEntries(stops().map((_, i) => [`s${i}`, stop(i)])),
 } as Record<FloorId, Floor>;
