@@ -12,6 +12,7 @@ import { LANES } from '../transit/src/mechelen/streets.ts';
 import { poseAt } from '../transit/src/ways.ts';
 import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
 import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
+import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -236,6 +237,13 @@ for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and wal
     on.forEach((a, i) => on.slice(0, i).forEach(b => { if (a.route.path === b.route.path) for (const u of [0.1, 0.9, 1.7]) for (const v of [0.1, 0.9, 1.7]) { const [x, z] = at(a, u), [p, q] = at(b, v); assert.ok(Math.hypot(x - p, z - q) > 0.6, `two cyclists touch on ${a.route.id} at ${a.s}`); } }));
   }
   for (const id of Object.keys(PATHS)) assert.ok(runs[id] > 10, `${id}: ${runs[id]} cyclists`);
+});
+
+test('each look belongs to a house, and its floors fit the height from the map', () => {
+  for (const i of Object.keys(LOOKS)) assert.ok(HOUSES[i], `look ${i}`);
+  HOUSES.forEach((_, i) => assert.ok(lookOf(i).bays > 0));
+  // A street floor of 3.4 m, then the floors, then the roof.
+  for (const [i, { storeys, roof, rise = 3 }] of Object.entries(LOOKS)) if (storeys) { const floor = (HOUSES[i].high - (roof === 'flat' ? 0 : rise) - 3.65) / storeys; assert.ok(floor > 2.2 && floor < 4.8, `house ${i}: ${floor} m for a floor`); }
 });
 
 test('the houses stand behind the square, with a height from the surface picture', () => {

@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block has its materials and colo
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood".
 
 ## Controls
 
@@ -94,7 +94,7 @@ The surfaces are the shared ones (`shared/diorama/skin.ts`), with no change ther
 | Hall | Boards of timber on the ceiling, white round columns, pale stone on the floor |
 | Platforms | Pale slabs, a white line at each edge along a track, and a dark strip with ribs |
 | Ground | Pale stone round the station, darker slabs in the town, asphalt on the roads, red asphalt on the cycle paths |
-| Houses | Brick or painted walls, tiled or flat roofs, windows, and shops where a street is near (`scene/houses.ts`) |
+| Houses | One look for each house on the square and its streets, after Street View (April 2026): wall, floors, windows, roof and shop front (`houses.ts`) |
 | Office | Timber walls, rows of windows, grass on the roof |
 
 The colours follow the design pictures and photographs of today. They lie a step darker, or the noon sun burns them out.
@@ -207,7 +207,7 @@ None.
 - The ground is flat here. The real Arsenaal side lies about 0.5 m lower.
 - The hall is dark: no lamp stands yet. So the timber looks darker than in the design pictures.
 - The light on the timber under the roof shows some dark patches from near.
-- Which house is brick and which is painted, their roofs, windows and shops are guesses. Only the outlines and the heights are from the map.
+- The houses' looks are read by eye from Street View, and nothing is copied. Which outline on the map belongs to which house in the picture is a match by eye too. The roofs' shapes and the houses behind the front rows are guesses. No shop has a name or a sign.
 - From behind and from near, the cutaway opens the houses, and they are empty.
 - The trees are still plain shapes, and the tracks have no sleepers.
 - The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.

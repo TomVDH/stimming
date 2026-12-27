@@ -17,6 +17,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `columns.ts` | The columns in the hall and below it (pure) |
 | `zebras.ts` | The 22 crossings, and who may go: the people or the vehicles (pure, tested) |
 | `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
+| `houses.ts` | What each house looks like, by its place in `map.ts` (pure, tested) |
 | `people.ts` | The crowd: where it boards, comes in and goes out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
