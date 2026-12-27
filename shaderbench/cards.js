@@ -552,7 +552,7 @@ export const BENCH = {
   // Cloud deck and Storm base: the same march in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
   clouds: { name: 'Clouds', file: 'clouds.js', also: ['stormbase-tsl.js', 'stormbase.js'],
-    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds', 'stormbase'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain', 'folds'],
+    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds', 'stormbase'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain', 'folds', 'wall'],
     load: async v => { const c = await import('./cloudsbench.js'); return { make: v.call === 'storm' ? c.makeStorm : c.make }; },
     key: v => `clouds-${v.call}`, loadFor: ['deck', 'storm'], needs: 'WebGL2', run: ['play'],
     callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['storm', 'Storm base'], ['light', 'Cloud light']],

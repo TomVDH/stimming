@@ -172,7 +172,8 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, sto
             const crease = clamp(float(0.7).sub(s.y.mul(1.4).div(max(s.z, 0.05))), 0.15, 1.2);
             const open = exp(max(s.w, 0).mul(-3)).mul(crease);
             S.addAssign(mix(lowSky, topSky, h01).mul(open.mul(0.8).add(0.3)));
-            if (stormBase) S.assign(stormBase.light(S, key, lowSky, s.w.sub(probe.first).div(0.15), u.sun.y, h01.oneMinus(), open, u.dens));
+            if (stormBase) S.assign(stormBase.light(S, key, lowSky, s.w.sub(probe.first).div(0.15), u.sun.y, h01.oneMinus(), open, u.dens,
+              { p, base: u.base, ray: d, sun: u.sun, od, phase }));
             const a = float(1).sub(exp(dn.mul(st).mul(u.dens).negate())), w = Tr.mul(a).toVar();
             col.addAssign(S.mul(w));
             dist.addAssign(t.mul(w));

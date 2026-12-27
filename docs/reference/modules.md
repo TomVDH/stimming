@@ -13,7 +13,7 @@ File: `shared/system-skyweather.ts`. Roots: `daytime.hour`, `weather.storm`, `we
 |---|---|---|
 | daytime | driver | `import { dayClock } from '../shared/daytime.js';` `day: dayClock({ hour: 18.3 })` |
 | weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.2, fog: 0 })` |
-| clouddeck | module | `import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';` `import { makeStormBase } from '../shared/stormbase-tsl.js';` `// Optional storm base. The updraft centre and radius are in km.` `const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });` `const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });` `env.join({ clouddeck: deck });` |
+| clouddeck | module | `import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';` `import { makeStormBase } from '../shared/stormbase-tsl.js';` `import { STORMBASE_FX } from '../shared/clouds-fx.js';` `import { fxValues } from '../shared/fxrows.js';` `// Optional storm base. The updraft centre and radius are in km.` `const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });` `const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });` `deck.set(fxValues(STORMBASE_FX, 'mytoy'));` `env.join({ clouddeck: deck });` |
 | sea | module | `env.join({ sea });` |
 | precip | module | `env.join({ precip: (now, dt) => { rain = move(dt, now.wind, pfRain(now.rain)); } });` |
 | glass | module | `env.join({ glass: (now, dt) => { pane.step(dt, Math.hypot(now.wind.x, now.wind.z)); wet = now.paneRain; mist = now.paneMist; } });` |
@@ -735,7 +735,8 @@ Works with: Daytime, Weather, Sea.
 | Fold depth | `folds` | 0 m | 600 m | 340 m | How far the broad rolls hang below the cloud base. |
 | Fold width | `span` | 0.5× | 3× | 1× | Spreads the rolls apart without changing their depth. |
 | Wall cloud drop | `wall` | 0 m | 700 m | 550 m | How far the rotating cloud lowers over each updraft. |
-| Edge light | `grazing` | 0× | 2× | 1× | Light on folds that face the sun. Strongest at a low sun. |
+| Edge light | `grazing` | 0× | 2× | 1× | Lights the folds facing the sun, most strongly at sunset. |
+| Updraft rim | `updraftRim` | 0× | 2× | 0× | Brightens the sunlit outline of a wall cloud or funnel. |
 | Shaft intensity | `gain` | 0× | 3× | 1.6× | How bright the light shafts are. 0 is off. |
 | Extinction | `ext` | 1 /km | 20 /km | 7 /km | How fast the cloud shade darkens the veil. |
 | Shade depth | `reach` | 0.1 km | 3 km | 0.8 km | The longest path through cloud that counts as shade. It keeps a low sun from full shade. |

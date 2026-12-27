@@ -3,6 +3,7 @@
 // Subtract the fold drop from the distance. Use the same distance for light.
 export const STORM_BASE = /* glsl */`
 uniform vec3 uStormBase; // fold depth (km), width, edge light
+uniform float uStormRim;
 float sbWall(vec2 q, float turn) {
   if (dot(q, q) > 2.56) return 0.0;
   float r = length(q), a = turn - r * 2.6;
@@ -27,6 +28,16 @@ vec3 sbLight(vec3 key, vec3 sky, float slope, float sunY, float nearBase) {
   float face = smoothstep(-0.45, 0.75, slope), low = 1.0 - smoothstep(0.05, 0.65, abs(sunY));
   vec3 rim = key * vec3(1.0, 0.88, 0.72) * (0.042 * low * face);
   return (rim + sky * vec3(0.67, 0.88, 1.0) * 0.22) * (face * nearBase * uStormBase.z);
+}
+// q points from the axis to this sample. xr counts radii.
+float sbUpdraftRim(vec2 q, float xr, vec3 ray, vec3 sun, float od, float phase) {
+  vec2 radial = q * inversesqrt(max(dot(q, q), 1e-10));
+  vec2 view = ray.xz * inversesqrt(max(dot(ray.xz, ray.xz), 1e-10));
+  float graze = max(0.0, 1.0 - abs(dot(radial, view)));
+  float side = smoothstep(-0.1, 0.55, dot(radial, sun.xz));
+  float rim = side * graze * (0.72 + 0.28 * graze) * smoothstep(0.4, 0.9, xr)
+            * (1.0 - 0.68 * smoothstep(1.0, 1.46, xr));
+  return uStormRim * rim * exp(-0.42 * od) * (0.65 + min(phase, 2.0));
 }
 `;
 

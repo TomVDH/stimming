@@ -74,6 +74,18 @@ deck.set({ ...DECK, ...fxValues(STORMBASE_FX, 'mytoy') });
 
 With your own WebGL2 march, define `vec2 sbNoise(vec3 p)` before `STORM_BASE` from `shared/stormbase.js`. It reads smooth noise and Worley cells from one tiled volume. Bind `stormBaseUniform(values)` to `uStormBase`. Subtract `sbFold(windShiftedXZ, offsetFromUpdraft, seconds)` from the distance for both the eye and the light. `sbWall(offset / radius, turn)` gives the share of `wallDrop(values, base, strength)` at a point. `wallProfile(x / radius, z / radius, turn)` gives the same share on the CPU. Tornado alley uses it where walls overlap.
 
+**Edge light** controls the folds. **Updraft rim** controls the sunlit outline independently. The deck applies it to the lowered wall. A host with a funnel can use `stormBase.updraftRim(q, xr, ray, sun, od, phase)` in TSL or the following in raw WebGL2:
+
+```js
+gl.uniform1f(uniforms.uStormRim, values.updraftRim);
+```
+
+```glsl
+sunL += sunColour * sbUpdraftRim(q, xr, ray, sun, od, phase);
+```
+
+`q` is the horizontal offset from the local axis. `xr` is the distance in local radii. `ray` points from the eye and `sun` toward the sun, both unit vectors in the same frame as `q`. Pass the optical depth toward the sun and the forward phase at the sample. Apply the material colour and haze afterwards.
+
 ## 3. Use modules together: a system
 
 The system gives each joined module its signals, each frame. A module that the toy does not join is not loaded.
