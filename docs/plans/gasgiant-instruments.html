@@ -43,34 +43,37 @@ const project = ([a, b, c]) => {
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const mix = (a, b, k) => a + (b - a)*k;
 const smooth = (a, b, x) => { const t = clamp((x - a)/(b - a)); return t*t*(3 - 2*t); };
-// load is the frame's bend, from furnaceLoad() in world.ts.
+// bow, rail, cheek and soft are the frame's bend, from frameBend() and furnaceLoad() in world.ts.
 const DEPTHS = [
-  { km: 20, bar: 1.84, k: 196, load: 0, pulse: 44 },
-  { km: 205, bar: 43.6, k: 485, load: 0, pulse: 47 },
-  { km: 400, bar: 240, k: 790, load: 0, pulse: 58 },
-  { km: 575, bar: 680, k: 1063, load: 0.522, pulse: 96 },
-  { km: 620, bar: 850, k: 1134, load: 0.77, pulse: 148 },
+  { km: 20, bar: 1.84, k: 196, pulse: 44, bow: 0, rail: 0, cheek: 0, soft: 0 },
+  { km: 205, bar: 43.6, k: 485, pulse: 47, bow: 0, rail: 0, cheek: 0, soft: 0 },
+  { km: 400, bar: 240, k: 790, pulse: 58, bow: 0, rail: 0, cheek: 0, soft: 0 },
+  { km: 575, bar: 680, k: 1063, pulse: 96, bow: 0.73, rail: 0, cheek: 0, soft: 0.112 },
+  { km: 626, bar: 875, k: 1143, pulse: 148, bow: 1, rail: 1, cheek: 1, soft: 0.12 },
 ];
-const hinge = (x, l, r) => Math.max(0, 1 - (Math.sqrt(x*x + 0.00003) - 0.0055)/(x < 0 ? l : r));
-// The two faces, in millimetres. Cheek: u from the glass, v down. Rail: u from the port's middle, v towards the glass.
+const hinge = (x, l, r, bend) => Math.max(0, 1 - (Math.sqrt(x*x + bend*bend) - bend)/(x < 0 ? l : r));
+// Moves a point of the straight frame to where the bent frame has it.
+function bent(x, y, z, d) {
+  const deep = clamp(z/0.123), give = mix(0.28, 1, deep), fan = mix(0.060, 0.013, deep);
+  const arcX = Math.max(0, 1 - (x - 0.04)**2/0.21), arcY = Math.max(0, 1 - (y - 0.03)**2/0.034);
+  const bowY = (d.bow + d.soft)*(1 - 0.45*d.rail), bowX = (d.bow + d.soft)*(1 - 0.45*d.cheek);
+  const top = bowY*(0.004 + 0.019*arcX) + 0.057*d.rail*hinge(x - 0.092, 0.43, 0.26, fan);
+  const side = bowX*(0.003 + 0.011*arcY) + 0.035*d.cheek*hinge(y - 0.055, 0.2, 0.13, 0.6*fan);
+  const qx = x/0.41, qy = y/0.213;
+  return project([x - give*(side*clamp(qx) - 0.005*(bowX + d.cheek)*clamp(-qx)), y - give*(top*clamp(qy) - 0.006*(bowY + d.rail)*clamp(-qy)), -z]);
+}
+// Flat faces, in millimetres. Cheek: u from the glass, v down. Rail: u from the port's middle, v towards the glass.
 const FACES = {
-  cheek(u, v, load) {
-    const z = 0.088 - u/1000, y = 0.131 - v/1000, deep = z/0.123;
-    const x = mix(0.461, 0.410, deep) - load*mix(0.26, 1, deep)*(0.01 + 0.034*hinge(y - 0.055, 0.2, 0.13));
-    return project([x, y, -z]);
-  },
-  rail(u, v, load) {
-    const x = u/1000, z = 0.024 + v/1000, deep = z/0.123;
-    const y = mix(0.254, 0.213, deep) - load*mix(0.26, 1, deep)*(0.01 + 0.056*hinge(x - 0.092, 0.43, 0.26));
-    return project([x, y, -z]);
-  },
+  cheek(u, v, d) { const z = 0.088 - u/1000; return bent(mix(0.461, 0.410, z/0.123), 0.131 - v/1000, z, d); },
+  rail(u, v, d) { const z = 0.024 + v/1000; return bent(u/1000, mix(0.254, 0.213, z/0.123), z, d); },
+  pane(u, v, d) { return bent(0.300 + u/1000, 0.128 - v/1000, 0.123, d); },
 };
 let seed = 1;
 const rnd = () => { seed = (seed*16807) % 2147483647; return seed/2147483647; };
 
 const PX = 9;
 // Draws a flat plate of w by h millimetres and folds it onto its face.
-function plate(ctx, face, box, load, light, paint, glow = false) {
+function plate(ctx, face, box, d, light, paint, glow = false) {
   const [u0, v0, w, h] = box, c = new OffscreenCanvas(w*PX, h*PX), g = c.getContext('2d');
   g.scale(PX, PX);
   paint(g);
@@ -87,9 +90,9 @@ function plate(ctx, face, box, load, light, paint, glow = false) {
   ctx.save();
   if (glow) ctx.globalCompositeOperation = 'lighter';
   for (let v = 0; v < h; v += step) for (let u = 0; u < w; u += step) {
-    const a = at(u0 + u, v0 + v, load), b = at(u0 + u + step, v0 + v, load), d = at(u0 + u, v0 + v + step, load), e = at(u0 + u + step, v0 + v + step, load);
+    const a = at(u0 + u, v0 + v, d), b = at(u0 + u + step, v0 + v, d), c1 = at(u0 + u, v0 + v + step, d), e = at(u0 + u + step, v0 + v + step, d);
     const s = step*PX, x = u*PX, y = v*PX;
-    for (const [o, p, q, tri] of [[a, b, d, 0], [e, d, b, 1]]) {
+    for (const [o, p, q, tri] of [[a, b, c1, 0], [e, c1, b, 1]]) {
       ctx.save();
       ctx.beginPath();
       const mx = (o[0] + p[0] + q[0])/3, my = (o[1] + p[1] + q[1])/3;
@@ -103,193 +106,195 @@ function plate(ctx, face, box, load, light, paint, glow = false) {
   }
   ctx.restore();
 }
-const line = (g, ...p) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-function crack(g, x, y, a, len, w = 0.22) {
-  g.lineWidth = w; g.beginPath(); g.moveTo(x, y);
-  for (let i = 0; i < 9; i++) { a += (rnd() - 0.5)*0.7; x += Math.cos(a)*len/9; y += Math.sin(a)*len/9; g.lineTo(x, y); }
-  g.stroke();
+const LIGHT = '300 21px "Iosevka Charon"', UNIT = '400 6.4px "Iosevka Charon"';
+const show4 = d => [[d.bar < 10 ? d.bar.toFixed(2) : String(Math.round(d.bar)), 'bar'], [String(d.k), 'K'], [String(d.km), 'km'], [String(d.pulse), 'per min']];
+const ROWS = [30, 73, 115, 157], SPLIT = 76;
+function rows(g, d, font = LIGHT, unit = UNIT, alpha = [1, 1, 1, 1]) {
+  g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+  for (const [i, [text, name]] of show4(d).entries()) {
+    g.globalAlpha = alpha[i];
+    g.font = font; g.fillText(text, 55, ROWS[i] + 5);
+    g.font = unit; g.fillText(name, 54.4, ROWS[i] + 14);
+  }
+  g.globalAlpha = 1;
 }
-
-/* ---------- 1: three dials ---------- */
-const DIALS = [
-  { v: 30, unit: 'bar', at: d => Math.log10(1 + d.bar)/3, marks: [0, 10, 100, 1000], place: n => Math.log10(1 + n)/3 },
-  { v: 85, unit: 'K', at: d => d.k/1000, marks: [0, 200, 400, 600, 800, 1000], place: n => n/1000 },
-  { v: 140, unit: 'km', at: d => d.km/600, marks: [0, 100, 200, 300, 400, 500, 600], place: n => n/600 },
-];
-const turn = k => (-225 + 270*k)*Math.PI/180;
-function dials(ctx, d, light) {
-  const n = DEPTHS.indexOf(d), heat = smooth(850, 1130, d.k);
-  for (const [i, dial] of DIALS.entries()) {
-    seed = 77 + i*13;
-    plate(ctx, 'cheek', [4, dial.v - 28, 56, 56], d.load, light, g => {
-      g.translate(28, 28); g.scale(1.17, 1.17);
-      // The bezel sits in a dark recess.
-      g.fillStyle = '#050505'; g.beginPath(); g.arc(0, 0, 23.4, 0, 7); g.fill();
-      const rim = g.createLinearGradient(-20, 4, 20, -4);
-      rim.addColorStop(0, '#d8d4ca'); rim.addColorStop(0.35, '#55534e'); rim.addColorStop(1, '#1b1a19');
-      g.strokeStyle = rim; g.lineWidth = 1.7; g.beginPath(); g.arc(0, 0, 21.9, 0, 7); g.stroke();
-      const face = g.createRadialGradient(-5, -2, 2, 0, 0, 21);
-      const tone = (a, b, k) => `rgb(${a.map((x, j) => Math.round(mix(x, b[j], k)))})`;
-      face.addColorStop(0, tone([236, 230, 214], [150, 108, 62], heat*0.8));
-      face.addColorStop(1, tone([170, 164, 150], [46, 30, 20], heat*0.95));
-      g.fillStyle = face; g.beginPath(); g.arc(0, 0, 20.9, 0, 7); g.fill();
-      g.strokeStyle = '#17130f'; g.fillStyle = '#17130f'; g.lineCap = 'butt';
-      for (let k = 0; k <= 30; k++) {
-        const a = turn(k/30), big = k % 5 === 0;
-        g.lineWidth = big ? 0.8 : 0.35;
-        line(g, Math.cos(a)*19.2, Math.sin(a)*19.2, Math.cos(a)*(big ? 16 : 17.4), Math.sin(a)*(big ? 16 : 17.4));
-      }
-      g.font = '4.9px B612'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (const m of dial.marks) { if (dial.marks.length > 6 && m % 200) continue; const a = turn(dial.place(m)); g.fillText(m, Math.cos(a)*12.2, Math.sin(a)*12.2); }
-      g.font = '5.2px B612'; g.fillText(dial.unit, 0, 14.6);
-      // Past its range the needle leans on the stop. The last one hangs.
-      let k = dial.at(d), a = turn(Math.min(1.045, k));
-      if (n === 4 && i === 1) a = turn(1.12);
-      if (n === 4 && i === 2) a = Math.PI*0.47;
-      g.save(); g.rotate(a);
-      g.shadowColor = '#0009'; g.shadowBlur = 8; g.shadowOffsetX = 10; g.shadowOffsetY = 5;
-      g.fillStyle = '#120d0a'; g.beginPath(); g.moveTo(-5, -0.9); g.lineTo(17.6, -0.22); g.lineTo(17.6, 0.22); g.lineTo(-5, 0.9); g.fill();
-      g.beginPath(); g.arc(0, 0, 2.3, 0, 7); g.fill(); g.restore();
-      // Blistered enamel, then broken dial glass.
-      if (heat > 0.3) for (let j = 0; j < 90*heat; j++) {
-        const r = Math.sqrt(rnd())*20, t = rnd()*6.28; g.fillStyle = `rgba(28,15,8,${0.35*rnd()})`;
-        g.beginPath(); g.ellipse(Math.cos(t)*r, Math.sin(t)*r, 0.3 + rnd()*1.7, 0.2 + rnd()*1.1, t, 0, 7); g.fill();
-      }
-      g.save(); g.beginPath(); g.arc(0, 0, 20.9, 0, 7); g.clip();
-      g.strokeStyle = 'rgba(255,250,238,.75)';
-      if (n === 2 && i === 0) crack(g, 20, -7, 2.9, 24, 0.18);
-      if (n === 3 && i !== 2) for (const s of [2.7, 3.3]) crack(g, 20, -6, s, 36);
-      if (n === 4) for (let j = 0; j < (i === 1 ? 8 : 4); j++) crack(g, i === 1 ? 6 : 17, i === 1 ? -9 : 8, j*0.8 + i, 34, 0.26);
-      if (n === 4 && i === 1) { g.fillStyle = '#060403'; g.beginPath(); g.moveTo(6, -9); g.lineTo(21, -13); g.lineTo(18, 2); g.lineTo(9, -1); g.fill(); }
-      const sheen = g.createLinearGradient(-20, -8, 14, 12);
-      sheen.addColorStop(0, 'rgba(255,255,255,.34)'); sheen.addColorStop(0.28, 'rgba(255,255,255,.05)'); sheen.addColorStop(1, 'rgba(0,0,0,.25)');
-      g.fillStyle = sheen; g.fillRect(-21, -21, 42, 42); g.restore();
-    });
+// The ceramic splits under the second row. What lies below slips.
+function broken(g, d, paint, below) {
+  if (!d.cheek) return paint(g);
+  for (const low of [false, true]) {
+    g.save(); g.beginPath();
+    g.moveTo(-10, low ? 200 : -20);
+    for (let x = -10; x <= 80; x += 3) g.lineTo(x, SPLIT + 3*Math.sin(x*0.33) + 1.6*Math.sin(x*1.13) + (low ? 2.2 : -2.2));
+    g.lineTo(80, low ? 200 : -20); g.closePath(); g.clip();
+    if (low) { g.translate(-3.4, 2.2); g.globalAlpha = below; g.filter = 'blur(5px)'; }
+    paint(g); g.restore();
   }
 }
 
-/* ---------- 2: one long scale over the window ---------- */
-const X0 = -116, LONG = 408;
-const ROWS = [
-  { v: 9, unit: 'km', at: d => d.km/640, marks: [0, 100, 200, 300, 400, 500, 600], place: n => n/640 },
-  { v: 26, unit: 'bar', at: d => Math.log10(1 + d.bar)/3.05, marks: [1, 10, 100, 1000], place: n => Math.log10(1 + n)/3.05 },
-  { v: 43, unit: 'K', at: d => d.k/1200, marks: [200, 400, 600, 800, 1000], place: n => n/1200 },
-];
-function scale(ctx, d, light) {
-  const n = DEPTHS.indexOf(d), span = 384, fold = 92 - X0;
-  plate(ctx, 'rail', [X0, 2, LONG, 60], d.load, light, g => {
-    g.fillStyle = '#0b0a09'; g.strokeStyle = '#0b0a09';
-    for (const row of ROWS) {
-      // A milled channel: dark floor, bright lower lip.
-      g.fillStyle = '#040404'; g.fillRect(12, row.v, span, 3.6);
-      g.fillStyle = 'rgba(255,255,250,.75)'; g.fillRect(12, row.v + 3.6, span, 0.5);
-      g.fillStyle = '#0d0c0b';
-      for (let k = 0; k <= 64; k++) { const big = k % 10 === 0; g.fillRect(12 + span*k/64, row.v + 4.6, big ? 0.8 : 0.4, big ? 3.2 : 1.7); }
-      g.font = '500 9px "Iosevka Term Slab"'; g.textBaseline = 'top';
-      for (const m of row.marks) { g.textAlign = 'left'; g.fillText(m, 13.6 + span*row.place(m), row.v + 5.6); }
-      g.font = '500 6px "Iosevka Term Slab"'; g.textAlign = 'right'; g.fillText(row.unit, 10.4, row.v - 0.8);
-    }
-    if (n === 4) {
-      // The scale snaps where the rail folds.
-      g.globalCompositeOperation = 'source-over'; g.fillStyle = '#050302';
-      g.beginPath(); g.moveTo(fold - 2, 0); g.lineTo(fold + 1.6, 0); g.lineTo(fold + 0.2, 17); g.lineTo(fold + 3, 33); g.lineTo(fold + 1, 60); g.lineTo(fold - 2.4, 60); g.lineTo(fold - 0.7, 34); g.lineTo(fold - 3, 18); g.fill();
-    }
-  });
-  plate(ctx, 'rail', [X0, 2, LONG, 60], d.load, null, g => {
-    for (const [i, row] of ROWS.entries()) {
-      const k = Math.min(1, row.at(d)), x = 12 + span*k, dead = n === 4 && x > fold;
-      if (dead) continue;
-      const power = n === 3 ? [0.5, 0.95, 0.28][i] : 0.9, warm = n >= 2 && i > 0;
-      const c = warm ? '255,150,62' : '255,226,178';
-      const halo = g.createRadialGradient(x, row.v + 1.8, 0, x, row.v + 1.8, 15);
-      halo.addColorStop(0, `rgba(${c},${0.42*power})`); halo.addColorStop(0.3, `rgba(${c},${0.13*power})`); halo.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = halo; g.fillRect(x - 15, row.v - 13, 30, 30);
-      g.fillStyle = `rgba(${c},${power})`; g.fillRect(x - 0.8, row.v + 0.3, 1.6, 3);
-    }
-    if (n === 4) {
-      const halo = g.createRadialGradient(fold, 18, 0, fold, 18, 16);
-      halo.addColorStop(0, 'rgba(255,120,40,.55)'); halo.addColorStop(0.2, 'rgba(255,90,20,.16)'); halo.addColorStop(1, 'rgba(255,80,20,0)');
-      g.fillStyle = halo; g.fillRect(fold - 16, 2, 32, 32);
-    }
+/* ---------- 1: figures glow inside the ceramic ---------- */
+function inside(ctx, d) {
+  const n = DEPTHS.indexOf(d), hot = [0, 0, 0.12, 0.55, 0.9][n];
+  const tint = [mix(232, 255, hot), mix(236, 176, hot), mix(230, 104, hot)].map(Math.round), power = [0.60, 0.50, 0.44, 0.58, 0.70][n];
+  // The light spreads in the ceramic first. The figure sits in the middle of its own haze.
+  for (const [blur, k] of [[50, 0.62], [17, 0.58], [n > 2 ? 6 : 4.2, 0.66]]) plate(ctx, 'cheek', [0, 0, 64, 176], d, null, g => {
+    g.filter = `blur(${blur}px)`; g.fillStyle = `rgba(${tint},${k*power})`;
+    if (!d.cheek) return rows(g, d, LIGHT, UNIT, n === 3 ? [1, 0.9, 0.55, 0.8] : [1, 1, 1, 1]);
+    const c = new OffscreenCanvas(64*PX, 176*PX), h = c.getContext('2d'); h.scale(PX, PX); h.fillStyle = g.fillStyle;
+    broken(h, d, q => rows(q, d, LIGHT, UNIT, [0.9, 1, 0.5, 0.16]), 0.3);
+    g.drawImage(c, 0, 0, 64, 176);
   }, true);
 }
 
-/* ---------- 3: paper recorder ---------- */
-const LENGTH = [22, 58, 96, 128, 74];
-function paper(ctx, d, light) {
-  const n = DEPTHS.indexOf(d), len = LENGTH[n], brown = [0, 0.03, 0.12, 0.55, 0.85][n];
-  seed = 311;
-  // Newest at the slot. t runs back up the dive.
-  const past = t => { const km = Math.max(0, d.km - t*4.6); return { km, p: Math.min(1, Math.log10(1 + km*km/660)/3), pulse: 44 + 4*Math.sin(km*0.13) + 14*smooth(250, 420, km) + 44*smooth(440, 590, km) + 60*smooth(590, 625, km) }; };
-  const edge = [];
-  for (let x = 0; x <= 46; x += 1) edge.push(len + (n === 4 ? 6*Math.sin(x*0.13 + 1) + 3*Math.sin(x*0.47) + 2.4*(rnd() - 0.5) : 0));
-  const sheet = g => { g.beginPath(); g.moveTo(6, 8); for (const [x, y] of edge.entries()) g.lineTo(6 + x*44/46, 8 + y); g.lineTo(50, 8); g.closePath(); };
-  plate(ctx, 'cheek', [4, 14, 60, 152], d.load, light, g => {
-    g.save(); g.translate(2.6, 1.8); g.filter = 'blur(14px)'; g.fillStyle = 'rgba(0,0,0,.75)'; sheet(g); g.fill(); g.restore();
-    g.filter = 'none';
-    g.save(); sheet(g); g.clip();
-    const tone = g.createLinearGradient(0, 8, 0, 8 + len);
-    const c = (a, b, k) => `rgb(${a.map((x, i) => Math.round(mix(x, b[i], k)))})`;
-    tone.addColorStop(0, c([250, 246, 234], [196, 146, 86], brown*0.7));
-    tone.addColorStop(0.6, c([246, 241, 228], [150, 92, 44], brown));
-    tone.addColorStop(1, c([214, 208, 194], [30, 16, 9], Math.min(1, brown*1.15)));
-    g.fillStyle = tone; g.fillRect(0, 0, 60, 152);
-    g.strokeStyle = 'rgba(120,70,50,.35)'; g.lineWidth = 0.16;
-    for (let y = 8; y < 8 + len + 12; y += 4) line(g, 6, y, 50, y);
-    for (let x = 6; x <= 50; x += 5.5) line(g, x, 8, x, 160);
-    g.strokeStyle = '#140d0b'; g.lineWidth = 0.55; g.lineJoin = 'round';
-    g.beginPath(); for (let y = 0; y < len + 12; y += 0.35) { const q = past(y); g.lineTo(9 + (q.pulse - 40)*0.115 + (rnd() - 0.5)*(0.4 + 2.6*smooth(500, 620, q.km)), 8 + y); } g.stroke();
-    g.beginPath(); for (let y = 0; y < len + 12; y += 0.5) { const q = past(y); g.lineTo(28 + q.p*19, 8 + y); } g.stroke();
-    g.fillStyle = '#140d0b'; g.font = '5px "Iosevka Charon"'; g.textAlign = 'right';
-    for (let km = 0; km < d.km; km += 100) { const y = (d.km - km)/4.6; if (y > 14 && y < len + 6) { g.fillText(km + ' km', 49, 8 + y - 0.7); line(g, 6, 8 + y, 50, 8 + y); } }
-    if (n === 4) for (const [x, y, r] of [[36, 40, 7], [17, 58, 4]]) { const hole = g.createRadialGradient(x, y, r*0.5, x, y, r*2); hole.addColorStop(0, '#050201'); hole.addColorStop(0.42, '#140702'); hole.addColorStop(1, 'rgba(30,12,4,0)'); g.fillStyle = hole; g.fillRect(x - 15, y - 15, 30, 30); }
-    const curl = g.createLinearGradient(6, 0, 50, 0);
-    curl.addColorStop(0, 'rgba(255,255,255,.12)'); curl.addColorStop(0.5, 'rgba(0,0,0,.04)'); curl.addColorStop(1, 'rgba(0,0,0,.42)');
-    g.fillStyle = curl; g.fillRect(0, 0, 60, 152);
-    const lip = g.createLinearGradient(0, 8, 0, 14); lip.addColorStop(0, 'rgba(0,0,0,.7)'); lip.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lip; g.fillRect(0, 8, 60, 6);
-    g.restore();
-    // The slot and its brushed lip.
-    g.fillStyle = '#030303'; g.fillRect(3, 5.4, 50, 3.2);
-    const bar = g.createLinearGradient(0, 0, 0, 5.4); bar.addColorStop(0, '#8e8b84'); bar.addColorStop(0.5, '#5a5853'); bar.addColorStop(1, '#23221f');
-    g.fillStyle = bar; g.fillRect(3, 1.4, 50, 4);
-    g.fillStyle = '#0a0908'; g.font = '500 3.7px "Iosevka Charon"'; g.textAlign = 'left'; g.fillText('PULSE', 7, 4.7); g.textAlign = 'right'; g.fillText('BAR', 49, 4.7);
+/* ---------- 2: figures darken under the glaze ---------- */
+function stain(ctx, d, light) {
+  const n = DEPTHS.indexOf(d), sink = [0.86, 0.86, 0.90, 0.62, 0.52][n];
+  for (const [blur, k] of [[16, 0.42], [3.4, 0.86]]) plate(ctx, 'cheek', [0, 0, 64, 176], d, null, g => {
+    const c = new OffscreenCanvas(64*PX, 176*PX), h = c.getContext('2d'); h.scale(PX, PX); h.fillStyle = `rgba(6,5,6,${k*sink})`;
+    broken(h, d, q => rows(q, d, '500 21px "Iosevka Charon"', '500 6.4px "Iosevka Charon"'), 0.7);
+    // In the heat the stain bleeds out of the figures.
+    if (n > 2) { seed = 41; h.filter = 'blur(26px)'; for (let i = 0; i < 40; i++) { h.fillStyle = `rgba(6,4,4,${(n - 2)*0.055*(0.4 + rnd())})`; h.beginPath(); h.ellipse(26 + rnd()*30, 24 + 3.6*i, 12 + rnd()*10, 12 + rnd()*12, 0, 0, 7); h.fill(); } }
+    g.filter = `blur(${blur}px)`; g.drawImage(c, 0, 0, 64, 176);
   });
-  if (n >= 3) plate(ctx, 'cheek', [4, 14, 60, 152], d.load, null, g => {
-    // The ember runs along the edge in broken stretches.
-    seed = 9;
-    const ember = (points, k) => { for (let i = 1; i < points.length; i++) {
-      const heat = k*smooth(0.25, 0.8, 0.5 + 0.5*Math.sin(i*0.61 + points.length) + 0.35*(rnd() - 0.5));
-      g.lineCap = 'round'; g.lineWidth = 0.25 + 0.4*heat; g.strokeStyle = `rgba(${Math.round(150 + 90*heat)},${Math.round(34 + 76*heat)},${Math.round(8 + 22*heat)},${heat})`;
-      g.shadowColor = `rgba(210,60,10,${heat*0.6})`; g.shadowBlur = 12; line(g, ...points[i - 1], ...points[i]);
-    } };
-    ember(edge.map((y, x) => [6 + x*44/46, 8 + y]), n === 4 ? 0.95 : 0.45);
-    if (n === 4) for (const [x, y, r] of [[36, 40, 4], [17, 58, 2.3]]) ember(Array.from({ length: 19 }, (_, i) => { const a = i*Math.PI/9, q = r*(0.86 + 0.16*Math.sin(a*3 + x)); return [x + Math.cos(a)*q, y + Math.sin(a)*q]; }), 0.8);
+}
+
+/* ---------- 3: figures rise out of the surface ---------- */
+function raised(ctx, d, light) {
+  const n = DEPTHS.indexOf(d), pitch = 1.3, W = 64, H = 176, S = 6;
+  const m = new OffscreenCanvas(W*S, H*S), q = m.getContext('2d', { willReadFrequently: true }); q.scale(S, S); q.fillStyle = '#fff'; q.filter = 'blur(1.2px)';
+  rows(q, d, '700 22px "Iosevka Charon"', '700 7px "Iosevka Charon"');
+  const px = q.getImageData(0, 0, W*S, H*S).data; seed = 5;
+  plate(ctx, 'cheek', [0, 0, W, H], d, light, g => {
+    const pins = [];
+    for (let y = 10; y < 172; y += pitch) for (let x = 6 + (Math.round(y/pitch) % 2)*pitch/2; x < 58; x += pitch) {
+      let up = px[4*(Math.round(y*S)*W*S + Math.round(x*S)) + 3]/255;
+      if (n === 2 && rnd() < 0.03) up = 0.7*rnd();
+      if (n === 3) up = rnd() < 0.16 ? rnd() : up*(0.75 + 0.25*rnd());
+      if (n === 4) { const near = Math.exp(-Math.abs(y - SPLIT)/26); up = rnd() < 0.18 + 0.75*near ? rnd()*0.95 : up*(y < SPLIT ? 0.9 : 0.55); }
+      pins.push([x, y, up]);
+    }
+    // The window stands on the left, so each raised pin throws its shade to the right.
+    for (const [x, y, up] of pins) if (up > 0.08) { g.fillStyle = `rgba(0,0,0,${0.82*up})`; g.beginPath(); g.ellipse(x + 1.25*up, y + 0.35*up, 0.62 + 1.05*up, 0.60, 0.25, 0, 7); g.fill(); }
+    for (const [x, y, up] of pins) {
+      if (up <= 0.08) { g.fillStyle = 'rgba(0,0,0,.20)'; g.beginPath(); g.arc(x, y, 0.52, 0, 7); g.fill(); g.fillStyle = 'rgba(190,188,180,.34)'; g.beginPath(); g.arc(x, y, 0.42, 0, 7); g.fill(); continue; }
+      const t = Math.round((150 + 105*up)*(n > 2 ? 0.74 : 1)); g.fillStyle = `rgb(${t},${t},${t - 6})`; g.beginPath(); g.arc(x, y, 0.56, 0, 7); g.fill();
+      g.strokeStyle = `rgba(255,255,250,${up*(n > 2 ? 0.5 : 1)})`; g.lineWidth = 0.24; g.beginPath(); g.arc(x, y, 0.5, 2.3, 4.2); g.stroke();
+    }
+  });
+}
+
+/* ---------- 4: small marks inside the glass ---------- */
+function marks(ctx, d) {
+  const n = DEPTHS.indexOf(d), W = 112, H = 172, S = 4;
+  const m = new OffscreenCanvas(W*S, H*S), q = m.getContext('2d', { willReadFrequently: true }); q.scale(S, S); q.fillStyle = q.strokeStyle = '#fff'; q.lineWidth = 0.55;
+  // A depth scale stands in the edge of the pane. The figures hang at the present depth.
+  const at = 16 + 136*d.km/640;
+  for (let k = 0; k <= 64; k += 2) { const y = 16 + 136*k/64, big = k % 10 === 0; q.fillRect(big ? 98.5 : 101, y - 0.28, big ? 5.5 : 3, 0.56); }
+  q.fillRect(80, at - 0.4, 24, 0.8); q.textAlign = 'right';
+  const top = Math.min(at, 112);
+  for (const [i, [text, name]] of show4(d).entries()) { q.font = '400 11.5px "Iosevka Charon"'; q.fillText(text, 64, top + 1 + i*12.5 - 3); q.font = '400 6px "Iosevka Charon"'; q.textAlign = 'left'; q.fillText(name, 66, top + 1 + i*12.5 - 3); q.textAlign = 'right'; }
+  const px = q.getImageData(0, 0, W*S, H*S).data; seed = 23;
+  const c = ['212,232,228', '206,214,240', '226,208,240', '255,190,140', '255,206,140'][n];
+  // Against the fire the points stand out by their own shade.
+  const layers = [[1.5, 0.30, true], [0, 0.95, true]];
+  if (n > 2) layers.unshift([-0.35, 0.8, false]);
+  for (const [shift, k, bright] of layers) plate(ctx, 'pane', [0, 0, W, H], d, null, g => {
+    for (let y = 1; y < H; y += 0.62) for (let x = 1; x < W; x += 0.62) {
+      let up = px[4*(Math.round(y*S)*W*S + Math.round(x*S)) + 3]/255;
+      if (up < 0.35) continue;
+      // A crack crosses here. Beyond it the edge light does not arrive.
+      const wall = 53 + 4*Math.sin(x*0.07), beyond = n >= 2 && y > wall, far = n === 4 && x < 66;
+      if (beyond) up *= n === 2 ? 0.62 : n === 3 ? 0.42 : 0.16;
+      if (far) up *= rnd() < 0.5 ? 0.15 : 0.5;
+      g.fillStyle = `rgba(${bright ? c : '24,6,2'},${k*up*(0.72 + 0.28*rnd())})`;
+      g.beginPath(); g.arc(x - shift + (beyond ? 1.6 : 0) + 0.12*rnd(), y + (beyond ? 0.9 : 0), bright ? 0.27 : 0.36, 0, 7); g.fill();
+    }
+  }, bright);
+}
+
+/* ---------- 5: one line of light round the window ---------- */
+function outline(z, right) {
+  const bx = mix(0.461, 0.410, z/0.123), by = mix(0.254, 0.213, z/0.123), s = right ? 1 : -1;
+  return [[0, -by], [s*(bx - 0.344), -by], [s*bx, 0.161 - by], [s*bx, by - 0.082], [s*(bx - 0.082), by], [0.092, by]];
+}
+function ring(ctx, d) {
+  const n = DEPTHS.indexOf(d), z = 0.0905, fill = Math.log10(1 + d.bar)/Math.log10(931), hot = smooth(300, 1100, d.k);
+  const tint = [mix(214, 255, hot), mix(230, 184, hot), mix(236, 124, hot)].map(Math.round);
+  for (const right of [true, false]) {
+    const corners = outline(z, right), path = [];
+    for (let i = 1; i < corners.length; i++) for (let k = 0; k < 40; k++) path.push([mix(corners[i - 1][0], corners[i][0], k/40), mix(corners[i - 1][1], corners[i][1], k/40)]);
+    path.push(corners.at(-1));
+    let run = 0; const at = path.map((p, i) => i ? run += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0);
+    const spots = path.map(p => bent(p[0], p[1], z, d));
+    const stroke = (from, to, width, style, blur = 0) => {
+      ctx.beginPath(); let on = false;
+      for (let i = 0; i < path.length; i++) if (at[i]/run >= from && at[i]/run <= to) { ctx.lineTo(...spots[i]); on = true; }
+      if (!on) return;
+      ctx.filter = blur ? `blur(${blur}px)` : 'none'; ctx.lineWidth = width; ctx.strokeStyle = style; ctx.lineJoin = 'round'; ctx.stroke(); ctx.filter = 'none';
+    };
+    ctx.save();
+    stroke(0, 1, 2.6, 'rgba(0,0,0,.62)');
+    ctx.globalCompositeOperation = 'lighter';
+    // Folds cut the line. The parts beyond them fade on their own.
+    const cuts = n === 4 ? (right ? [[0, 0.655, 1], [0.675, 0.90, 0.34], [0.93, 0.975, 0.10]] : [[0, 0.44, 0.9], [0.46, 0.80, 0.55], [0.82, 0.95, 0.22]]) : [[0, fill, 1]];
+    for (const [a, b, k] of cuts) {
+      const p = k*[0.80, 0.78, 0.74, 0.78, 0.9][n];
+      stroke(a, b, 26, `rgba(${tint},${0.10*p})`, 22); stroke(a, b, 8, `rgba(${tint},${0.20*p})`, 7); stroke(a, b, 1.6, `rgba(${tint},${0.66*p})`, 1);
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- 6: figures thrown on the ceramic from behind ---------- */
+function thrown(ctx, d) {
+  const n = DEPTHS.indexOf(d), tint = ['236,238,230', '232,234,238', '240,232,232', '255,214,176', '255,220,170'][n], power = [0.50, 0.62, 0.66, 0.60, 0.62][n];
+  const text = `${show4(d)[0][0]} bar   ${d.k} K   ${d.km} km`;
+  plate(ctx, 'rail', [-128, 2, 432, 60], d, null, g => {
+    const field = g.createLinearGradient(0, 0, 432, 0); field.addColorStop(0, `rgba(${tint},0)`); field.addColorStop(0.12, `rgba(${tint},${0.075*power})`); field.addColorStop(0.88, `rgba(${tint},${0.075*power})`); field.addColorStop(1, `rgba(${tint},0)`);
+    g.filter = 'blur(20px)'; g.fillStyle = field; g.fillRect(0, 8, 432, 44);
+    // The beam loses focus as the frame moves away from it.
+    for (const [blur, k] of [[22, 0.30], [[3.5, 3.5, 4, 8, 7][n], 0.86]]) { g.filter = `blur(${blur}px)`; g.font = '300 34px "Iosevka Charon"'; g.textAlign = 'center'; g.fillStyle = `rgba(${tint},${k*power})`; g.fillText(text, 212 + (n === 4 ? 9 : 0), 42 + (n === 4 ? -3 : 0)); }
+    if (n === 4) { g.globalCompositeOperation = 'destination-out'; g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.beginPath(); g.moveTo(216, 0); g.lineTo(232, 0); g.lineTo(222, 60); g.lineTo(208, 60); g.fill(); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(232, 0, 210, 60); }
   }, true);
 }
 
 const WAYS = [
-  { name: '1 Three dials', draw: dials, spot: [1072, 398], facts: {
-    Place: 'Right of the glass, where the display is now. Three 50 mm dials let into the ceramic.',
-    Reads: 'Pressure, gas temperature, depth. Needles, no lamp: only the light from the window shows them.',
-    Fails: '400 km: a hairline in one dial glass. 575 km: the temperature needle leans on its stop and the enamel browns. 620 km: the fold in the frame breaks the middle dial, and the depth needle drops.',
-    Type: 'B612 Regular, printed on enamel.' } },
-  { name: '2 Scale over the window', draw: scale, spot: [735, 150], facts: {
-    Place: 'Above the glass, 38 cm along the upper sill. The right side stays bare ceramic.',
-    Reads: 'Depth, pressure, gas temperature. Three milled channels with one small light in each.',
-    Fails: '400 km: two lights turn amber. 575 km: they dim unevenly. 620 km: the scale snaps where the rail folds, and all lights beyond the fold go out.',
-    Type: 'Iosevka Term Slab Medium, cut into the ceramic.' } },
-  { name: '3 Paper recorder', draw: paper, spot: [1072, 398], facts: {
-    Place: 'Right of the glass. A slot at the top, and paper that grows down the ceramic during the dive.',
-    Reads: 'The sleeper’s pulse and the hull pressure, drawn by two pens, with each 100 km printed. No number on a screen.',
-    Fails: '400 km: the pulse starts to climb. 575 km: the paper browns and its end smoulders. 620 km: it burns up towards the slot.',
-    Type: 'Iosevka Charon Regular on the paper, Medium on the metal lip.' } },
+  { name: '1 Glow in the ceramic', draw: inside, spot: [1060, 400], wide: 330, facts: {
+    Place: 'Right of the glass. The ceramic is blank until the figures light up inside it. No screen, no edge.',
+    Reads: 'Pressure, gas temperature, depth, the sleeper’s pulse.',
+    Fails: '400 km: they turn warm. 575 km: they blur into the hot ceramic. 626 km: the split cuts them, the lower half slips and dies.',
+    Type: 'Iosevka Charon Light. Units: Iosevka Charon Regular.' } },
+  { name: '2 Dark under the glaze', draw: stain, spot: [1060, 400], wide: 330, facts: {
+    Place: 'Right of the glass. The figures darken in the ceramic like a bruise. They give no light, so the window shows them.',
+    Reads: 'Pressure, gas temperature, depth, the sleeper’s pulse.',
+    Fails: '400 km: hard to see in the dark. 575 km: the stain spreads out of the figures. 626 km: the split cuts them and the whole patch goes dark.',
+    Type: 'Iosevka Charon Medium.' } },
+  { name: '3 Raised pins', draw: raised, spot: [1060, 400], wide: 330, facts: {
+    Place: 'Right of the glass. Thousands of fine pins stand out of the surface and form the figures. A hand can read them in the dark.',
+    Reads: 'Pressure, gas temperature, depth, the sleeper’s pulse.',
+    Fails: '400 km: single pins stick. 575 km: many stay half out. 626 km: the pins round the split jam at random heights.',
+    Type: 'Iosevka Charon Bold, drawn in pins.' } },
+  { name: '4 Marks in the glass', draw: marks, spot: [900, 420], wide: 430, facts: {
+    Place: 'Inside the right edge of the pane. Tiny points in the glass, lit from its edge, with a depth scale down the side.',
+    Reads: 'Depth on the scale. Pressure, gas temperature and pulse hang beside the mark and sink with it.',
+    Fails: '400 km: the first crack cuts the light to the lower part and shifts it. 626 km: all of it is lost against the fire.',
+    Type: 'Iosevka Charon Regular, drawn in points.' } },
+  { name: '5 Line round the window', draw: ring, spot: [780, 330], wide: 900, facts: {
+    Place: 'A 1.5 mm line of light in the ceramic, all the way round the glass. No figures.',
+    Reads: 'Pressure is its length: it climbs both sides from the bottom, and the ends meet where the rail folds. Gas temperature is its colour. It beats with the pulse.',
+    Fails: 'The folds cut it into pieces. Each piece fades alone. The loop closes just before the pane goes.',
+    Type: 'None.' } },
+  { name: '6 Thrown from behind', draw: thrown, spot: [735, 150], wide: 560, facts: {
+    Place: 'Large and faint on the ceramic over the window, thrown by a beam from behind the sleeper’s head.',
+    Reads: 'Pressure, gas temperature, depth.',
+    Fails: '575 km: the frame moves and the beam loses focus. 626 km: the figures bend over the fold, and the part beyond it goes dim.',
+    Type: 'Iosevka Charon Light.' } },
 ];
 const $ = id => document.getElementById(id);
 const view = $('view'), near = $('near');
 const query = new URLSearchParams(location.search);
-let way = clamp((+query.get('n') || 1) - 1, 0, 2), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km')));
+let way = clamp((+query.get('n') || 1) - 1, 0, 5), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km')));
 const stills = await Promise.all(DEPTHS.map(d => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = `gasgiant-instruments/${d.km}.webp`; })));
-await Promise.all(['400 10px B612', '500 10px "Iosevka Term Slab"', '400 10px "Iosevka Charon"', '500 10px "Iosevka Charon"'].map(f => document.fonts.load(f)));
+await Promise.all([300, 400, 500, 700].map(w => `${w} 10px "Iosevka Charon"`).map(f => document.fonts.load(f)));
 // The ceramic's own colour in the still lights the plate.
 function lightAt(img, x, y, albedo) {
   const c = new OffscreenCanvas(1, 1), g = c.getContext('2d');
@@ -301,8 +306,8 @@ function show() {
   const w = WAYS[way], d = DEPTHS[at], g = view.getContext('2d');
   g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingQuality = 'high';
   g.drawImage(stills[at], 0, 0);
-  w.draw(g, d, lightAt(stills[at], ...(w.draw === scale ? [760, 118] : [1066, 330]), w.draw === paper ? 3.1 : 2.3));
-  const n = near.getContext('2d'), wide = way === 1 ? 560 : 330, tall = wide*900/1264;
+  w.draw(g, d, lightAt(stills[at], 1066, 330, 1.9));
+  const n = near.getContext('2d'), wide = w.wide, tall = wide*900/1264;
   n.imageSmoothingQuality = 'high';
   n.drawImage(view, 2*clamp(w.spot[0] - wide/2, 0, 1264 - wide), 2*clamp(w.spot[1] - tall/2, 0, 688 - tall), 2*wide, 2*tall, 0, 0, 1264, 900);
   view.setAttribute('aria-label', `${w.name}, ${d.km} km down`); near.setAttribute('aria-label', `${w.name}, ${d.km} km down, close`);
@@ -314,7 +319,7 @@ const button = (text, go) => { const b = document.createElement('button'); b.typ
 $('which').append(...WAYS.map((w, i) => button(w.name, () => { way = i; })));
 $('deep').append(...DEPTHS.map((d, i) => button(d.km + ' km', () => { at = i; })));
 addEventListener('keydown', e => {
-  if (/^[1-3]$/.test(e.key)) way = e.key - 1;
+  if (/^[1-6]$/.test(e.key)) way = e.key - 1;
   else if (e.key === 'ArrowRight') at = Math.min(4, at + 1);
   else if (e.key === 'ArrowLeft') at = Math.max(0, at - 1);
   else return;

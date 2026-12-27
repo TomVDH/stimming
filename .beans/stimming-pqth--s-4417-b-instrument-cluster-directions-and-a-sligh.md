@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T07:48:06Z
+updated_at: 2026-12-27T08:21:19Z
 parent: stimming-xznd
 ---
 
@@ -32,3 +32,16 @@ Page: http://localhost:8000/docs/plans/gasgiant-instruments.html (keys 1 to 3, l
 5. Under load the view creeps a few centimetres towards the glass (the lean that exists now).
 
 NEXT: Tom picks a direction, and which of the five he wants.
+
+## New directions, 27 December
+
+Tom, 2026-12-27: "are paper dials etc SUITABLE for the fucking style and time period here?" and "Make more directiosn ffs". The three first directions are out: they belong to the 1950s and 60s, and the story is set in 2456. The page now holds six others, on stills with the new frame and cracks:
+
+1. Glow in the ceramic
+2. Dark under the glaze
+3. Raised pins
+4. Marks in the glass
+5. Line round the window
+6. Thrown from behind
+
+All type is Iosevka Charon. NEXT: Tom picks.
