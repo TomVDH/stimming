@@ -1,6 +1,6 @@
 // The Shader bench's Volume noise card: one slice through the cube, on either backend.
 // WebGPU draws shared/volnoise-tsl.ts: the baked atlas, or the noise itself at size 0.
-// WebGL2 draws shared/volnoise.js through bench.js, with the bench's own finish.
+// WebGL2 draws shared/volnoise.js through bench.js, with no finish over it.
 // It draws on change only.
 import { canWebGPU, forceGL } from '../shared/backend.js';
 
@@ -17,7 +17,8 @@ async function webgl2(canvas, ctx) {
   return {
     backend: 'webgl2',
     size(w, h) { canvas.width = w; canvas.height = h; },
-    draw(v) { b.draw('noise', v, canvas.width, canvas.height, 0, ctx.post('noise', v)); },
+    // The slice is linear light: no glow, vignette, grain or tone curve, as WebGPU shows it.
+    draw(v) { b.draw('noise', v, canvas.width, canvas.height, 0, { ...ctx.post('noise', v), glow: false, grade: false, output: false }); },
     dispose() {},
   };
 }

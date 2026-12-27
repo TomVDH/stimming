@@ -23,12 +23,14 @@ export const timed = card({});
 export const weathered = card({ sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH });
 /** The Picture chain system: the scene's hour and weather, and the passes that join them. */
 export const pictured = card({ through: throughPicture, sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH });
-/** One card of bench.js. @param {string} id */
-export const benched = id => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, ctx.post), gl: true }).make(canvas, ctx) });
+/** The finish that WebGPU shows: the scene's tone curve, with no glow, vignette or grain. @param {import('./frame.js').CardCtx['post']} post */
+const plainPost = post => (/** @type {string} */ id, /** @type {Record<string, any>} */ v) => ({ ...post(id, v), glow: false, grade: false, vig: 0, grain: 0, curve: 'ouFilmAces' });
+/** One card of bench.js. plain: a card with a WebGPU side takes that side's finish. @param {string} id @param {boolean} [plain] */
+export const benched = (id, plain = false) => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, plain ? plainPost(ctx.post) : ctx.post), gl: true }).make(canvas, ctx) });
 /** World precipitation: precipfield-tsl.ts on WebGPU; precipfield.js where the card or the page asks for WebGL2, or WebGPU is absent. */
 export const rained = { make: async (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => {
   const gpu = ctx.backend !== 'webgl2' && !forceGL(SEARCH, navigator.userAgent) && await canWebGPU();
-  return (gpu ? card({ through: throughPrecip, search: SEARCH }) : benched('precip')).make(canvas, { ...ctx, backend: gpu ? 'webgpu' : 'webgl2' });
+  return (gpu ? card({ through: throughPrecip, search: SEARCH }) : benched('precip', true)).make(canvas, { ...ctx, backend: gpu ? 'webgpu' : 'webgl2' });
 } };
 /**
  * Pane drops: the Simulated pane draws from wetglass-tsl.ts on WebGPU.
@@ -38,7 +40,7 @@ export const rained = { make: async (/** @type {HTMLCanvasElement} */ canvas, /*
 export const paned = simulated => ({ make: async (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => {
   const gpu = simulated && ctx.backend !== 'webgl2' && !forceGL(SEARCH, navigator.userAgent) && await canWebGPU();
   if (gpu) return card({ through: throughPane, search: SEARCH }).make(canvas, { ...ctx, backend: 'webgpu' });
-  const inst = await benched('glass').make(canvas, ctx);
+  const inst = await benched('glass', simulated).make(canvas, ctx);
   // The Analytic pane has one backend, so it names none.
   return simulated ? inst : { ...inst, backend: undefined };
 } });
