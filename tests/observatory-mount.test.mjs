@@ -1,7 +1,23 @@
 // The slit offset for the hero's German mount.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { slitAzFor, slitOffset } from '../observatory/src/core/mount.ts';
+import { flipFraction, flipSlit, slitAzFor, slitOffset } from '../observatory/src/core/mount.ts';
+
+test('the slit crosses each meridian without a one-frame jump during a flip', () => {
+  for (const meridian of [0, 180]) for (const direction of [-1, 1]) {
+    const az = i => (360 + meridian + direction * (i + 0.5) * 2 / 30) % 360;
+    const from = slitOffset(5, az(-1));
+    assert.ok(Math.abs(slitOffset(5, az(0)) - from) > 15);
+    let previous = from;
+    for (let i = 0; i <= 48; i++) {
+      const goal = slitOffset(5, az(i));
+      const offset = flipSlit(from, goal, flipFraction(i * 1000 / 30));
+      assert.ok(Math.abs(offset - previous) < 0.5, `frame ${i} at ${az(i)}°`);
+      previous = offset;
+    }
+    assert.ok(Math.abs(previous - slitOffset(5, az(48))) < 1e-6);
+  }
+});
 
 test('the slit offset stays small, finite and smooth across the sky', () => {
   let prev = null;

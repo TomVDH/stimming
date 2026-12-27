@@ -605,7 +605,7 @@ type Built = {
   // Puts the hero under the main dome's root, or takes it away.
   show(on: boolean): void;
   // Copies the light model's pose: cupola, shutter, tube, door glow.
-  follow(d: Dome): void;
+  follow(d: Dome, now?: number): void;
 };
 
 function buildHero(main: Dome, tx: Painted): Built {
@@ -1107,7 +1107,7 @@ function buildHero(main: Dome, tx: Painted): Built {
   if (scope.glass.material instanceof MeshStandardMaterial) mats.push(scope.glass.material);
   for (const m of mats) duskPatch(m);
 
-  let shown = false;
+  let shown = false, firstPose = true;
   return {
     root,
     scope,
@@ -1115,11 +1115,14 @@ function buildHero(main: Dome, tx: Painted): Built {
     show(on) {
       if (on === shown) return;
       shown = on;
+      firstPose = true;
       if (on) main.root.add(root);
       else root.removeFromParent();
     },
-    follow(d) {
+    follow(d, now) {
       const P = d.pose;
+      scope.setTube(P.tube.alt, P.tube.az, now, firstPose);
+      firstPose = false;
       // The slit turns past the cupola's azimuth, so the off-axis tube sits centred.
       const az = heroSlitAz(d);
       cupola.rotation.y = -az * DEG;
@@ -1139,7 +1142,6 @@ function buildHero(main: Dome, tx: Painted): Built {
         const teethPast = (a - az * DEG) * RING_N / (2 * Math.PI);
         pinions[i].rotation.y = -(a + Math.PI + Math.PI / PIN_N + teethPast * 2 * Math.PI / PIN_N);
       });
-      scope.setTube(P.tube.alt, P.tube.az);
       glow.emissiveIntensity = d.door.emissiveIntensity;
     },
   };
@@ -1228,6 +1230,7 @@ function bigScope(main: Dome, m: ModernScope, floorY: number, size: number): Cut
   return {
     root: m.root, glass,
     // An alt-az fork never flips over the pole.
+    slitOffset: 0,
     setTube(alt, az) { m.setTube(alt, az); return false; },
     step: () => false,
     // The clearance check reads the refractor's joints; these stay empty.
@@ -1674,14 +1677,18 @@ setTimeout(start, 0);
 
 // The hero's slit azimuth: the cupola's, plus the German mount's offset.
 // The big dome's fork stands on the axis, so it needs no offset.
-export const heroSlitAz = (d: Dome): number => d.pose.az + (d.big ? 0 : slitOffset(d.pose.tube.alt, d.pose.tube.az));
+export function heroSlitAz(d: Dome): number {
+  if (d.big) return d.pose.az;
+  const offset = built?.root.parent === d.root ? built.scope.slitOffset : slitOffset(d.pose.tube.alt, d.pose.tube.az);
+  return d.pose.az + offset;
+}
 // One dome's close model, as the cuts use it.
-export type HeroOf = { readonly ready: boolean; readonly scope: CutScope | null; show(on: boolean): void; follow(d: Dome): void };
+export type HeroOf = { readonly ready: boolean; readonly scope: CutScope | null; show(on: boolean): void; follow(d: Dome, now?: number): void };
 const mainOf: HeroOf = {
   get ready() { return ready; },
   get scope() { return built?.scope ?? null; },
   show(on) { built?.show(on); },
-  follow(d) { built?.follow(d); },
+  follow(d, now) { built?.follow(d, now); },
 };
 const bigOf: HeroOf = {
   get ready() { return bigReady; },

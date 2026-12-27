@@ -1,11 +1,11 @@
 // Load order: world/hero runs first.
 import '../world/hero.ts';
-import { Box3, MathUtils, Ray, Texture, Vector3 } from 'three';
+import { Box3, MathUtils, Matrix4, Ray, Texture, Vector3 } from 'three';
 import { reduced } from '../../../shared/stim.js';
 import { MIRROR_PUSH, cutOf, lens, makeLocks, skipSeq, startSeq, stepSeq, type Cut, type Lift, type Seq, type Shot } from '../core/sequence.ts';
+import { AXES_UP, D_OFF, targetPose, TUBE_SHIFT } from '../core/clearance.ts';
 import type { Phase } from '../core/machine.ts';
-import { TUBE_FRONT, TUBE_R, type Dome } from '../world/observatory.ts';
-import { GLASS_R, GLASS_Z } from '../world/hero-scope.ts';
+import type { Dome } from '../world/observatory.ts';
 import type { Star } from '../core/catalog.ts';
 import type { AltAz } from '../core/sky.ts';
 import { azDelta } from '../core/dome.ts';
@@ -18,11 +18,13 @@ import { altAzDir } from '../sky/altaz.ts';
 import { applyCamera, applyShot } from './camera.ts';
 import { cutFocus, cutGrain, cutMist } from '../post/chain.ts';
 
-/* ---------- the pick sequence ---------- */
+/* ---------- the pick sequence: locked cuts of the main dome ---------- */
+// A pick from rest cuts to close shots of the main dome.
 // Hard cuts join the shots.
 // After the last shot, the glass opens into the view through the telescope.
 // Without that view, a quick dip to black leads to the wide shot.
-// The camera holds through the lift, then approaches the optics.
+// Each cut is a locked camera: one eye, one aim, one lens.
+// Only the machine moves in the frame.
 
 const DEG = MathUtils.DEG2RAD;
 // The cupola's radius at size 1, from world/observatory.ts.
@@ -50,8 +52,13 @@ const PLANS: Record<Exclude<Shot, 'glass' | 'mirror'>, Plan> = {
   // The lower shutter drops and the slit opens on the tube.
   // The eye stays on the summit, so the lens is 17 degrees.
   slit: { eye: [3.6, 0, -0.3], look: [0.6, 0, 0.4], aperture: 0.006 },
-  // c. Across the equatorial mount, with room for the rising objective.
-  lift: { eye: [-0.26, -0.71, -0.02], look: [0.27, 0, 0.1], inside: true, aperture: 0.003 },
+  // c. Inside, low, behind the mount, left of the slit.
+  // The pier and mount stand dark on the right.
+  // The wall lamp lights them red.
+  // The tube lifts on a diagonal toward the slit and its stars.
+  // The ring beam's curve runs along the foot of the frame.
+  // A portrait frame aims at the tube's middle.
+  lift: { eye: [-0.55, -0.45, -0.42], look: [0.35, 0, 0.24], tall: [0.25, -0.05, 0.14], inside: true, aperture: 0.012 },
   // d. Low and far on the slit's right, a narrow lens.
   // The dome's plates fill the left and the middle.
   // The open slit stands on the right, the tube rising inside it.
@@ -61,8 +68,9 @@ const PLANS: Record<Exclude<Shot, 'glass' | 'mirror'>, Plan> = {
 // The edge shot locks up to this many degrees ahead of the slit.
 // The slit then turns through the frame, not out of it.
 const EDGE_LEAD = 4.5;
-// Look past the mirror cell to the fork and front ring.
-const BIG_LIFT: Plan = { eye: [-0.38, 0.57, 0.26], look: [0.055, 0, 0.115], inside: true, aperture: 0.003 };
+// The big dome's floor lies a third of a radius under the centre.
+// Its lift shot stands higher, behind the fork, on the tube's middle.
+const BIG_LIFT: Plan = { eye: [-0.55, -0.45, -0.2], look: [0.2, 0, 0.5], tall: [0.15, 0, 0.45], inside: true, aperture: 0.012 };
 // A shot's plan in the dome the cuts show.
 const planOf = (shot: Exclude<Shot, 'glass' | 'mirror'>): Plan => (shot === 'lift' && dome.big ? BIG_LIFT : PLANS[shot]);
 // The eye turns about the cupola by these steps to clear a building.
@@ -95,11 +103,11 @@ const renderFov = (fov: number, aspect: number): number =>
 
 const ease = (k: number): number => k * k * (3 - 2 * k);
 
-// A camera in world space.
+// A locked camera in world space.
 // aim: the point it looks at.
 // fov: its vertical lens in degrees.
 // glass: the glass shot's eye distance, in metres.
-// The eye follows the moving glass during the approach.
+// Its eye follows the glass's place of rest each frame.
 // focus: metres from the eye to the sharp plane.
 // az: the slit's azimuth in degrees that the plan turned with.
 type Framed = { eye: Vector3; aim: Vector3; fov: number; focus: number; aperture: number; glass?: { dist: number }; mirror?: boolean; az?: number };
@@ -178,7 +186,7 @@ const slitNow = (): number => heroSlitAz(dome);
 // aspect: the frame's width over its height.
 // The look point turns with the slit, not with the eye.
 function place(cut: Cut, az: number, aspect: number): Framed {
-  if (cut.shot === 'glass' || cut.shot === 'mirror') return placeGlass(cut);
+  if (cut.shot === 'glass' || cut.shot === 'mirror') return placeGlass(cut, aspect);
   const plan = planOf(cut.shot);
   const look = slitPoint(plan.look, az * DEG, new Vector3());
   const { fov, tall } = lens(cut.fov, aspect);
@@ -204,9 +212,18 @@ function place(cut: Cut, az: number, aspect: number): Framed {
 // These shots stand inside the dome, so they take no mist.
 const INDOOR = new Set<Shot>(['lift', 'glass', 'mirror']);
 
-/* ---------- the approach to the glass ---------- */
-// Leave room for the dew shield around the objective.
-const GLASS_FILL = 0.52, RING_FILL = 0.8;
+/* ---------- the glass shot: locked on the glass's place of rest ---------- */
+// Copied from world/hero-scope.ts, in dome units.
+// The site's latitude in degrees.
+const LAT = 51;
+// The glass's face, along the tube from the declination axis.
+const GLASS_Z = 2.27;
+// The glass's diameter.
+const GLASS_D = 0.276;
+// The glass fills this share of a landscape frame's height.
+const GLASS_FILL = 0.6;
+// It fills this share of a portrait frame's width.
+const GLASS_FILL_TALL = 0.7;
 // The eye sits this many degrees under the tube's axis.
 // The glass then mirrors the sky, not the ground.
 const GLASS_UNDER = 4 * DEG;
@@ -214,39 +231,53 @@ const GLASS_UNDER = 4 * DEG;
 const GLASS_APERTURE = 0.016;
 // The picked star shines this much brighter in the glass.
 const TARGET_K = 1.5;
+const gm = new Matrix4(), gr = new Matrix4();
 const gp = new Vector3(), ga = new Vector3(), gu = new Vector3();
 
-// Read the actual tube, including a flip across the pole.
+// The glass's centre, axis and up in world space.
+// alt and az: the tube's pose in degrees.
+// The maths follow the mount in world/hero-scope.ts.
+// The real model never moves for it.
 function glassAt(alt: number, az: number): void {
-  const sc = useHero ? heroScope() : null;
+  // The big dome's reflector gives its own pose.
+  const sc = heroScope();
   if (sc?.restGlass) { sc.restGlass(alt, az, gp, ga, gu); return; }
-  // The wide model faces -Z. The refractor faces +Z.
-  const tube = sc?.parts.tube ?? dome.tube;
-  tube.localToWorld(gp.set(0, 0, sc ? GLASS_Z : -TUBE_FRONT));
-  ga.set(0, 0, sc ? 1 : -1).transformDirection(tube.matrixWorld);
+  // The joint angles come from core/clearance.ts, as the hero's do.
+  const p = targetPose(alt, az, 0);
+  gm.makeTranslation(0, dome.turnY + AXES_UP, 0)
+    .multiply(gr.makeRotationX(LAT * DEG - Math.PI / 2))
+    .multiply(gr.makeRotationY(p.ra))
+    .multiply(gr.makeRotationX(p.dec))
+    .multiply(gr.makeTranslation(D_OFF, 0, TUBE_SHIFT))
+    .premultiply(dome.root.matrixWorld);
+  gp.set(0, 0, GLASS_Z).applyMatrix4(gm);
+  ga.set(0, 0, 1).transformDirection(gm);
   // Up lies across the axis, toward the sky.
   gu.set(0, 1, 0).addScaledVector(ga, -ga.y).normalize();
 }
 
-// Measure from the front ring, not the primary behind it.
-function placeGlass(cut: Cut): Framed {
-  const sc = useHero ? heroScope() : null;
-  const span = sc?.aperture ? sc.aperture / RING_FILL : 2 * (sc ? GLASS_R : TUBE_R) * dome.root.scale.x / GLASS_FILL;
-  const dist = span / (2 * Math.tan(cutOf('glass').fov * DEG / 2));
-  return { eye: new Vector3(), aim: new Vector3(), fov: cut.fov, focus: dist, aperture: GLASS_APERTURE, glass: { dist }, mirror: cut.shot === 'mirror' };
+// The glass shot's lens and eye distance, fixed at its first frame.
+// A landscape frame holds the glass at GLASS_FILL of its height.
+// A portrait frame holds it at GLASS_FILL_TALL of its width.
+function placeGlass(cut: Cut, aspect: number): Framed {
+  // The reflector frames its front ring; the refractor, its glass.
+  const d = heroScope()?.aperture ?? GLASS_D * dome.root.scale.x;
+  const dist = d / GLASS_FILL / 2 / Math.tan(cut.fov * DEG / 2);
+  const fov = aspect < 1 ? 2 * Math.atan(d / GLASS_FILL_TALL / aspect / 2 / dist) / DEG : cut.fov;
+  return { eye: new Vector3(), aim: new Vector3(), fov, focus: dist, aperture: GLASS_APERTURE, glass: { dist }, mirror: cut.shot === 'mirror' };
 }
 
-// Finish the push before even the shortest hold ends.
-const APPROACH_S = 1.35;
-function glassEye(s: Framed, v: View, t: number): void {
-  const k = 1 - ease(Math.min(1, t / APPROACH_S));
-  glassAt(v.tubeAlt, v.tubeAz);
-  const front = useHero ? heroScope()?.frontDist ?? 0 : 0;
-  const d = s.glass!.dist * (1 + k * (front ? 0.25 : 0.58));
-  const below = (d + front) * Math.tan(GLASS_UNDER);
-  s.aim.copy(gp).addScaledVector(ga, front);
-  s.eye.copy(s.aim).addScaledVector(ga, d).addScaledVector(gu, -below);
-  s.focus = Math.hypot(d, below);
+// Puts the glass shot's eye before the glass's place of rest.
+// At rest the tube stands at its goal altitude.
+// Its azimuth is the one it has now.
+// So the eye turns with the tube and the dome.
+// The glass rises into the frame and stops at its centre.
+function glassEye(s: Framed, v: View): void {
+  glassAt(v.restAlt, v.tubeAz);
+  const d = s.glass!.dist;
+  s.focus = d;
+  s.eye.copy(gp).addScaledVector(ga, d * Math.cos(GLASS_UNDER)).addScaledVector(gu, -d * Math.sin(GLASS_UNDER));
+  s.aim.copy(gp);
 }
 
 /* ---------- the mirror shot: the disk wipe onto the reflector's primary ---------- */
@@ -265,12 +296,12 @@ const smooth = (a: number, b: number, x: number): number => ease(Math.min(1, Mat
 // It turns from under the axis to between two vanes before it reaches them.
 function mirrorEye(s: Framed, v: View, t: number): void {
   const sc = heroScope();
-  if (!sc?.restGlass || sc.mirrorR === undefined || sc.secR === undefined || sc.aperture === undefined || sc.frontDist === undefined) { glassEye(s, v, APPROACH_S); return; }
-  sc.restGlass(v.tubeAlt, v.tubeAz, gp, ga, gu);
+  if (!sc?.restGlass || sc.mirrorR === undefined || sc.secR === undefined || sc.aperture === undefined || sc.frontDist === undefined) { glassEye(s, v); return; }
+  sc.restGlass(v.restAlt, v.tubeAz, gp, ga, gu);
   const k = ease(Math.min(1, t / MIRROR_PUSH));
   const fov0 = cutOf('glass').fov, fov1 = cutOf('mirror').fov;
   s.fov = fov0 + (fov1 - fov0) * k;
-  const d0 = s.glass!.dist + sc.frontDist;
+  const d0 = sc.aperture / GLASS_FILL / 2 / Math.tan(fov0 * DEG / 2);
   const d1 = sc.mirrorR / MIRROR_FILL / Math.tan(fov1 * DEG / 2);
   const d = d0 + (d1 - d0) * k;
   const o = Math.max(d * Math.tan(GLASS_UNDER), (sc.secR + sc.aperture / 2) / 2);
@@ -278,9 +309,9 @@ function mirrorEye(s: Framed, v: View, t: number): void {
   side.crossVectors(ga, gu);
   off.copy(gu).multiplyScalar(-Math.cos(turn)).addScaledVector(side, Math.sin(turn));
   s.eye.copy(gp).addScaledVector(ga, d).addScaledVector(off, o);
-  s.aim.copy(gp).addScaledVector(ga, sc.frontDist * (1 - k));
+  s.aim.copy(gp);
   // The focus starts on the disk at the tube's front, then pulls to the primary.
-  const toMirror = s.eye.distanceTo(gp), toDisk = Math.hypot(d - sc.frontDist, o);
+  const toMirror = s.eye.distanceTo(gp), toDisk = Math.max(0.3, d - sc.frontDist);
   s.focus = toDisk + (toMirror - toDisk) * smooth(PULL_A, PULL_B, k);
   s.aperture = MIRROR_APERTURE;
 }
@@ -352,9 +383,10 @@ function showBars(on: boolean, opacity = 1): void {
 
 /* ---------- the player ---------- */
 // The loop hands the cuts the tube and its lift each frame.
+// restAlt: the altitude the tube lifts to.
 // shutter: the shutter's travel, 1 when open.
 // cupAz and cupGoal: the cupola's azimuth and the azimuth it turns to.
-export type View = Lift & { tubeAlt: number; tubeAz: number; shutter: number; cupAz: number; cupGoal: number };
+export type View = Lift & { tubeAlt: number; tubeAz: number; restAlt: number; shutter: number; cupAz: number; cupGoal: number };
 // A skip asks the loop for a frame through this hook.
 let redraw: () => void = () => {};
 // The view that the glass shot opens into, from the loop.
@@ -378,7 +410,7 @@ let mode: 'off' | 'cuts' | 'dip' | 'wait' | 'still' | 'fade' | 'away' = 'off';
 let into = false;
 let seq: Seq = startSeq('open', { altLeft: 0, altEta: 0 });
 // The tube as the loop last reported it.
-let view: View = { altLeft: 0, altEta: 0, tubeAlt: 0, tubeAz: 0, shutter: 0, cupAz: 0, cupGoal: 0 };
+let view: View = { altLeft: 0, altEta: 0, tubeAlt: 0, tubeAz: 0, restAlt: 0, shutter: 0, cupAz: 0, cupGoal: 0 };
 let stillT = 0, fadeT = 0, grab = false;
 // The time in the dip.
 // dipWide is true once the black hides the change to the wide shot.
@@ -391,7 +423,7 @@ let inT = 0;
 let rendered: Shot | null = null;
 // The shot the dip holds.
 let lastShot: Shot = 'glass';
-// Each cut sets its camera plan on the first frame.
+// The locked cameras: each cut sets its own on its first frame.
 // The cupola can turn after the pick.
 // So each cut frames the slit where it stands at the cut.
 // The aspect is fixed then too: a resize keeps the aim and the lens.
@@ -416,7 +448,8 @@ function swap(on: boolean): void {
     heroNow?.show(on);
     dome.show(!on);
   }
-  if (on) heroNow?.follow(dome);
+  // The mount and slit pause with the film.
+  if (on) heroNow?.follow(dome, mode === 'off' ? undefined : seq.total * 1000);
 }
 
 // The catalog waits here until the hero's glass can take it.
@@ -626,7 +659,7 @@ export const cuts = {
     // Only the mirror shot lifts the stars.
     starLift(!!s.mirror);
     if (s.mirror) mirrorEye(s, view, mode === 'cuts' ? seq.t : MIRROR_PUSH);
-    else if (s.glass) glassEye(s, view, mode === 'cuts' ? seq.t : APPROACH_S);
+    else if (s.glass) glassEye(s, view);
     // The projection follows the canvas, so a resize never stretches the frame.
     // The film lens fills the band between the bars.
     applyShot(camera.aspect, s.eye, s.aim, renderFov(s.fov, camera.aspect));
