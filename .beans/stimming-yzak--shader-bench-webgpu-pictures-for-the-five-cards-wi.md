@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:02:48Z
-updated_at: 2026-12-27T21:38:03Z
+updated_at: 2026-12-27T21:51:48Z
 parent: stimming-sluc
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-26: 'Port them, one card at a time'. Each card on Tom's word, most-
 - [x] Water (water-tsl)
 - [x] World precipitation (precipfield-tsl)
 - [x] Pane drops (wetglass-tsl)
-- [ ] Volume noise (volnoise-tsl)
+- [x] Volume noise (volnoise-tsl)
 - [ ] Fluid 3D (fluid3d-tsl)
 
 ## Water (2026-12-27)
@@ -44,4 +44,13 @@ Tom, 2026-12-26: 'Port them, one card at a time'. Each card on Tom's word, most-
 - `shared/glass-fx.ts`: `WETGLASS_FX` and `GLASSES_FX` name the two files in `backends`. No other change in `shared/`.
 - Seen in the pane: drops, runs and mist on both backends; a drag wipes the pane on WebGPU; `?gl` gives WebGL2; Analytic and Field draw as before.
 - Open, for Tom: the finish differs, as on World precipitation. WebGL2 has the bench's glow, vignette and grain, and Train Ride's bokeh behind the mist. WebGPU keeps the scene's own tone curve and a plain soft copy behind the mist.
+- Fonts: no type change.
+
+## Volume noise (2026-12-27)
+
+- The card draws on WebGPU first: `shaderbench/noisebench.js` reads the baked atlas of `volnoise-tsl.ts`, or the noise itself at size 0. WebGL2 stays, from `volnoise.js` through `bench.js`.
+- The card has a Backend row. The page's WebGL2 switch and a browser with no WebGPU give the WebGL2 picture. The read-out names the backend.
+- `shared/volnoise-fx.ts`: `VOLNOISE_FX` names the two files in `backends`. No other change in `shared/`.
+- Seen in the pane: the three panels show the same shapes in the same places on both backends; one channel alone; size 128 is finer; `?gl` gives WebGL2. Not seen: the Not baked look.
+- Open, for Tom: the finish differs, as on the two cards before. WebGL2 has the bench's glow, vignette, grain and tone curve. WebGPU shows the slice as plain linear light.
 - Fonts: no type change.

@@ -1148,7 +1148,8 @@ Works with: Weather.
 
 ### Volume noise
 
-Card: [`shaderbench/?m=noise`](../../shaderbench/?m=noise). Files: `shared/volnoise.js`.
+Card: [`shaderbench/?m=noise`](../../shaderbench/?m=noise). Files: `shared/volnoise-tsl.js`, `shared/volnoise.js`.
+Backends: WebGPU `volnoise-tsl.js`, WebGL2 `volnoise.js`.
 Scene: Noise slice.
 Role: Part. Systems: none.
 Works with: Cloud deck, Billows.

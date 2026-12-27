@@ -583,9 +583,10 @@ export const BENCH = {
     ...fromFront(SMOKE_FX, [
       ['lightAz', 'Light azimuth', -3.14, 3.14, 0.01, 2.6], ['lightEl', 'Light elevation', -0.2, 1.4, 0.01, 0.35], ['dens', 'Density', 0, 3, 0.01, 1],
     ], { lightAz: 'Turns the light round the plume.', lightEl: 'How high the light stands.', dens: 'How thick the plume is.' }) }, { load: () => import('./albedobench.js').then(m => m.benched('smoke')), hour: SMOKE_HOUR, own: 'Gradient', tip: 'The plume on a dark gradient.' }),
-  // One slice through the baked cube, live from VOL_NOISE; the call picks the channel.
+  // One slice through the baked cube; the call picks the channel.
+  // noisebench.js draws it: volnoise-tsl.ts on WebGPU, VOL_NOISE through bench.js on WebGL2.
   noise: { name: 'Volume noise', file: 'volnoise.js',
-    family: 'matter', scene: 'Noise slice', sheet: true, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
+    family: 'matter', scene: 'Noise slice', sheet: true, load: () => import('./noisebench.js'), needs: 'WebGPU or WebGL2', read: backendRead, figs: NOISE_FIGS, callLabel: 'Channel', calls: [['all', 'R, G, B'], ['r', 'R'], ['g', 'G'], ['b', 'B']],
     callTips: { all: 'The three channels side by side.', r: 'Soft billows, for the large shapes.', g: 'Fine cells, to erode the edges.', b: 'Coarse cells.' },
     units: { slice: [100, ' %', 0], tiles: [1, '\u00d7', 0] },
     // Size 0 draws the noise with no texture between.
