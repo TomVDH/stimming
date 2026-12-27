@@ -58,7 +58,7 @@ export function lower() {
   PARTS.box('wall', x0, stop.b, floor, STREET.slab, bikes.d, stop.c);
   for (let x = x0 + 5; x < bikes.b; x += 10) for (const z of [-41, -26, -11.5, 2, 15.5, 30, 51]) if (x < WELL.a - 1 || x > WELL.b + 1 || z < WELL.c || z > WELL.d) column('pale', x, z, 0.4, floor, STREET.slab);
   // Two rows of racks stand back to back, with a way between.
-  for (let x = x0 + 4; x < bikes.b - 6; x += 7) for (let z = -38; z < 32; z += 14) if (x + 4 < WELL.a || x > WELL.b) PARTS.box('steel', x, x + 3.6, floor, floor + 1.05, z, Math.min(z + 10, 32));
+  for (let x = x0 + 4; x < bikes.b - 6; x += 7) for (let z = -38; z < 32; z += 14) if (x + 4 < WELL.a || x > WELL.b) PARTS.box('steel', x, x + 3.6, floor, floor + 1.05, z, Math.min(z + 10, 31));
   // Wide steps lead down the well.
   const n = 21;
   for (let i = 0; i < n; i++) PARTS.box('pale', 37, 44, -(i + 1) * 3.6 / n - 0.25, -(i + 1) * 3.6 / n, WELL.d - 0.5 - i * 0.32, WELL.d - 0.5 - (i + 1) * 0.32);

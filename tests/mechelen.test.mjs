@@ -1,7 +1,7 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, HALL, holeOver, LOW, middle, offSlant, PARK, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { free, standers } from '../transit/src/mechelen/people.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
@@ -13,9 +13,9 @@ import { fine, nearest } from '../transit/src/lines.ts';
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
 const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
 
-test('the block is 250 by 230 m, as in the plan', () => {
-  assert.equal(BLOCK.x1 - BLOCK.x0, 250);
-  assert.equal(BLOCK.front - BLOCK.back, 230);
+test('the block is 275 by 273 m, with the whole city square', () => {
+  assert.equal(BLOCK.x1 - BLOCK.x0, 275);
+  assert.equal(BLOCK.front - BLOCK.back, 273);
 });
 
 test('twelve tracks cross the block in order, with no sharp bend', () => {
@@ -27,10 +27,14 @@ test('twelve tracks cross the block in order, with no sharp bend', () => {
   }
 });
 
+test('no line has two points in one place where the left face cuts it', () => {
+  for (const l of [...TRACKS, ...TANGENT, ...PLATFORMS.map(p => p.rows.map(r => [r[0], r[1]]))].map(from)) l.slice(1).forEach((p, i) => assert.ok(Math.hypot(p[0] - l[i][0], p[1] - l[i][1]) > 1e-6, `${p}`));
+});
+
 test('each track has its platform beside it, and a train clears every platform', () => {
   assert.deepEqual(PLATFORMS.flatMap(p => p.tracks.split(', ').map(Number)), Array.from({ length: 12 }, (_, i) => i + 1));
   const half = BOXES.train.wide / 2;
-  for (const row of PLATFORMS) for (const x of steps(BLOCK.x0, BLOCK.x1, 5)) {
+  for (const row of PLATFORMS) for (const x of steps(Math.max(BLOCK.x0, row.rows[0][0]), BLOCK.x1, 5)) {
     const { back, front } = edges(row, x);
     assert.ok(front - back > 3.5, `platform ${row.tracks} is ${front - back} m wide at ${x}`);
     for (const [i, t] of TRACKS.entries()) {
@@ -145,12 +149,12 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
 
 test('the houses stand behind the square, with a height from the surface picture', () => {
   assert.ok(HOUSES.length > 15);
-  for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 17); for (const p of line) assert.ok(onBlock(p) && p[1] < -100); }
+  for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 22); for (const p of line) assert.ok(onBlock(p) && p[1] < -100); }
 });
 
 test('everybody stands on a floor of the block', () => {
   const floors = [DECK.platform, 0, STREET.walk, STREET.walk - 0.05, LOW.floor];
-  for (const p of standers(260)) {
+  for (const p of standers(320)) {
     assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`);
     assert.ok(floors.some(y => Math.abs(y - p.y) < 0.01), `${p.y}`);
     if (p.y === DECK.platform) assert.ok(PLATFORMS.some(row => { const { back, front } = edges(row, p.x); return p.z > back + 0.5 && p.z < front - 0.5; }), `${p.x}, ${p.z}`);
@@ -209,7 +213,7 @@ test('the cars of a train keep their distance, follow the rails, and clear every
           const x = p.x + u * cars[i].long / 2 * p.dx - v * 1.42 * p.dz, z = p.z + u * cars[i].long / 2 * p.dz + v * 1.42 * p.dx;
           // Past the cut nothing shows.
           if (x < BLOCK.x0 || x > BLOCK.x1) continue;
-          for (const row of PLATFORMS) { const e = edges(row, x); assert.ok(z < e.back + 0.06 || z > e.front - 0.06, `${kind} on track ${track.n} cuts platform ${row.tracks} at ${x}`); }
+          for (const row of PLATFORMS) if (x > row.rows[0][0]) { const e = edges(row, x); assert.ok(z < e.back + 0.06 || z > e.front - 0.06, `${kind} on track ${track.n} cuts platform ${row.tracks} at ${x}`); }
         }
       });
     }

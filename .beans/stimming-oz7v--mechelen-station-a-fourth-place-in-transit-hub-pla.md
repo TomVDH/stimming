@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-27T00:21:31Z
+updated_at: 2026-12-27T00:31:17Z
 parent: stimming-1j4f
 ---
 
@@ -145,6 +145,8 @@ The finished station moves its buses to the Arsenaal side, so the block reaches 
 | Leaves out | The canal, the bridges, the platforms' ends |
 
 It is about 17% larger than Vancouver's block and 6% smaller than Brussels'.
+
+Tom, 2026-12-26: "take more of the city square in front in the diorama as well". Since then the block is 275 x 273 m: 43 m more to the city and 25 m more to the south-west, with the whole of Koning Albertplein and the houses round it. That is about 31% more ground than before, and 53% more than Vancouver.
 
 **First view (Tom's choice).** From about 50 m over the Arsenaal side, to the north-west, with the ground cut open in front: the bus station on top, the car park and the Tangent below it, the roof and the trains behind.
 Not chosen: from over the city square, to the south-east.

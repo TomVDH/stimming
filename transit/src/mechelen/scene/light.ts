@@ -28,14 +28,14 @@ export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_
 export const FOLK = makeFolk({ floor: BASE });
 /** The distance field, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.8 }, LIT.uniforms);
-const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [183, 26, 168], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
+const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [200, 26, 196], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [-14, 0],
   // The ceilings under the ground are lit, and the hall's a little less.
   rooms: `p.y < ${(STREET.slab + 0.4).toFixed(1)} ? 1.0 : abs(p.y - ${DECK.ceiling.toFixed(1)}) < 0.5 ? 0.6 : 0.0`,
-  // The probes reach past the block, so its cut faces get light too. A row stands in each level.
-  room: { lo: [x0 - 4, -10.9, back - 3], hi: [x1 + 4, 25.1, front + 3], count: [36, 13, 34] },
+  // The probes reach past the block, so its cut faces get light too. A row stands in each level. One texture holds 16,384 probes at most.
+  room: { lo: [x0 - 4, -10.9, back - 3], hi: [x1 + 4, 25.1, front + 3], count: [36, 13, 35] },
   values: fxValues(PROBEGI_FX, TOY),
 });
 /** The drops. None falls yet. */

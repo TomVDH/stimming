@@ -3,7 +3,8 @@ import type { Person } from '../../../shared/diorama/crowd.js';
 import type { Point } from '../lines.ts';
 import { BLOCK, BUSES, DECK, edges, flights, HALL, LOW, offSlant, SQUARE, stops, STREET, WELL } from './dims.ts';
 import { offBuses } from './lanes.ts';
-import { PLATFORMS } from './map.ts';
+import { within } from '../lines.ts';
+import { PLATFORMS, PLAZAS } from './map.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
 const FLIGHTS = flights();
@@ -17,9 +18,16 @@ export function standers(count: number): Person[] {
     let at: Point = [0, 0], y: number = DECK.platform;
     for (let t = 0; t < 40; t++) {
       const u = part(i, 11 + t), v = part(i, 61 + t);
-      if (where < 3) { const x = BLOCK.x0 + 2 + (BLOCK.x1 - BLOCK.x0 - 4) * u, { back, front } = edges(PLATFORMS[Math.floor(part(i, 1) * 8)], x); at = [x, back + 0.8 + (front - back - 1.6) * v]; y = DECK.platform; }
+      if (where < 3) { const row = PLATFORMS[Math.floor(part(i, 1) * 8)], x0 = Math.max(BLOCK.x0, row.rows[0][0]) + 2, x = x0 + (BLOCK.x1 - 2 - x0) * u, { back, front } = edges(row, x); at = [x, back + 0.8 + (front - back - 1.6) * v]; y = DECK.platform; }
       else if (where < 5) { at = [-90 + (HALL.x1 + 88) * u, -42 + 100 * v]; y = 0; }
-      else if (where === 5) { const [a, b, c, d] = SQUARE.paved; at = [a + 1 + (b - a - 2) * u, c + 1 + (d - c - 2) * v]; y = STREET.walk - 0.05; }
+      else if (where === 5 && i % 16 === 5) {
+        // The far side of the square.
+        const line = PLAZAS[i % 32 < 16 ? 0 : 1], xs = line.map(p => p[0]), zs = line.map(p => p[1]), a = Math.min(...xs), c = Math.min(...zs);
+        at = [a + (Math.max(...xs) - a) * u, c + (Math.max(...zs) - c) * v];
+        y = STREET.walk - 0.05;
+        if (!within(at, line)) continue;
+        break;
+      } else if (where === 5) { const [a, b, c, d] = SQUARE.paved; at = [a + 1 + (b - a - 2) * u, c + 1 + (d - c - 2) * v]; y = STREET.walk - 0.05; const [e, f, g, h] = SQUARE.water; if (at[0] > e - 0.5 && at[0] < f + 0.5 && at[1] > g - 0.5 && at[1] < h + 0.5) continue; }
       else if (where === 6) { const [x, z] = stops()[Math.floor(part(i, 1) * BUSES.count)], s = (u - 0.5) * (BUSES.long - 2); at = [x + s * Math.cos(BUSES.turn), z + s * Math.sin(BUSES.turn)]; y = STREET.walk; break; }
       else { at = [BLOCK.x0 + 3 + 7 * Math.floor(u * 20), -40 + 70 * v]; y = LOW.floor; if (at[0] < WELL.a - 1 || at[0] > WELL.b + 1) break; }
       if (where < 3 ? free(at) || Math.abs(at[0] - 40) > 30 : free(at)) break;

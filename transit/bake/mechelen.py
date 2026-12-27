@@ -8,7 +8,7 @@ RAW = 'eastvan/bake/raw/mechelen/'
 MIDDLE, ZERO = (51.01775, 4.48395), 12
 # x points this many degrees from north to east.
 TURN = 38.5
-X0, X1, BACK, FRONT = -115, 135, -122, 108
+X0, X1, BACK, FRONT = -140, 135, -165, 108
 # The tracks and the roads run on past the block by this much.
 MORE = 45
 # A platform's edge lies this far from the middle of its track.
@@ -131,8 +131,8 @@ with open(RAW + 'osm/all.json', encoding='utf-8') as f:
 WAYS = [(e['id'], e['tags'], [at(*lambert(g['lat'], g['lon'])) for g in e['geometry'] if g]) for e in OSM if e['type'] == 'way' and e.get('geometry')]
 WAY = {i: l for i, t, l in WAYS}
 
-# The tracks, read every 10 m. Twelve of them cross the block, and no switch lies on it.
-STEPS = list(range(X0 - MORE, X1 + MORE + 1, 10))
+# The tracks, read every 10 m. Twelve of them cross the block, and no switch lies on it. The first switches lie past x -176.
+STEPS = list(range(X0 - 30, X1 + MORE + 1, 10))
 RAILS = [l for i, t, l in WAYS if t.get('railway') in ('rail', 'construction', 'disused')]
 found = []
 for x in STEPS:
@@ -191,11 +191,18 @@ with open(RAW + 'grb/GBG.json', encoding='utf-8') as f:
                 continue
             xs, zs = [p[0] for p in line], [p[1] for p in line]
             tops = sorted(top(x, z) for x in range(math.ceil(min(xs)), math.ceil(max(xs))) for z in range(math.ceil(min(zs)), math.ceil(max(zs))) if within((x, z), line))
-            if tops and tops[len(tops) * 3 // 4] > 2.5:
-                houses.append((tops[len(tops) * 3 // 4], line))
+            high = tops[len(tops) * 3 // 4] if tops else 0
+            # Over 20 m a tree hangs over the house.
+            if high > 20:
+                high = tops[len(tops) // 4]
+            if high > 2.5:
+                houses.append((high, line))
 houses.sort(key=lambda h: h[1][0][0])
 # The streets for cars that stay, by the middle of the road.
 streets = [(t.get('name', ''), l) for i, t, l in WAYS if t.get('highway') in ('secondary', 'tertiary', 'residential', 'unclassified') and not t.get('bridge') and any(X0 < p[0] < X1 and BACK < p[1] < -60 for p in l)]
+# The parts of the square for people on foot, as they lie today.
+plazas = [thin(clip(l)) for i, t, l in WAYS if t.get('highway') == 'pedestrian' and t.get('area') == 'yes']
+plazas = [l for l in plazas if len(l) > 2 and area(l) > 100 and max(p[1] for p in l) < -60]
 base = [round(floor(x, z), 1) for x in range(-100, 131, 20) for z in (-34, -19, -4)]
 
 num = lambda v, d=1: '%g' % (round(v, d) + 0)
@@ -219,7 +226,9 @@ out = ['// The place on the map, in metres: x along the tracks to the north-east
        '/** The houses behind the square: height and outline. */',
        'export const HOUSES: { high: number; line: Point[] }[] = [', *(f'  {{ high: {num(h)}, line: {ln(l)} }},' for h, l in houses), '];',
        '/** The middle of the streets on the city side, as they lie today. */',
-       'export const ROADS: Point[][] = [', *(f'  {ln(l)},' for n, l in streets), '];', '']
+       'export const ROADS: Point[][] = [', *(f'  {ln(l)},' for n, l in streets), '];',
+       '/** The paved parts of the square, as they lie today. */',
+       'export const PLAZAS: Point[][] = [', *(f'  {ln(l)},' for l in plazas), '];', '']
 with open('transit/src/mechelen/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
-print(len(houses), 'houses,', len(streets), 'roads', sorted({n for n, l in streets}), 'track bed over the square', sorted(base)[len(base) // 2])
+print(len(houses), 'houses,', len(plazas), 'plazas,', len(streets), 'roads', sorted({n for n, l in streets}), 'track bed over the square', sorted(base)[len(base) // 2])

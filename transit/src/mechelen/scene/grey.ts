@@ -26,7 +26,7 @@ export const CUT = makeCut({
   ways: { left: [1 - BLOCK.x0, 1 - BLOCK.x0], right: [BLOCK.x1 + MORE, BLOCK.x1 + 2], back: [MORE - BLOCK.back, 2 - BLOCK.back], front: [BLOCK.front + MORE, BLOCK.front + 2] },
   // The left face is a clean cut through all levels: nothing runs on past it.
   high: [-1.5, 4], highFront: [-1.5, 4],
-  storeys: [{ foot: 0, top: 17 }], earth: [0, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),
+  storeys: [{ foot: 0, top: 21 }], earth: [0, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),
 });
 /** The surfaces. The Dev sheet (?dev) edits SKIN.values. */
 export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, paving: { wide: 'abs(p.y) < 5.0', hall: 'true', smooth: 'false' }, values: fxValues(SKIN_FX, TOY) });

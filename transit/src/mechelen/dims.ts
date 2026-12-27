@@ -17,7 +17,7 @@ const RUN = BLOCK.x0 - 1, OUT = BLOCK.front + 1;
 export function from(line: readonly Point[]): Point[] {
   return line.flatMap((b, i) => {
     const a = line[i - 1], at = (): Point => [BLOCK.x0, a[1] + (b[1] - a[1]) * (BLOCK.x0 - a[0]) / (b[0] - a[0])];
-    return [...(a && a[0] < BLOCK.x0 !== b[0] < BLOCK.x0 ? [at()] : []), ...(b[0] >= BLOCK.x0 ? [b] : [])];
+    return [...(a && (a[0] - BLOCK.x0) * (b[0] - BLOCK.x0) < 0 ? [at()] : []), ...(b[0] >= BLOCK.x0 ? [b] : [])];
   });
 }
 /** The street's own levels: a road lies a little over the ground, and a kerb over it. */
@@ -46,8 +46,8 @@ export const ROAD = { floor: -8.7, climb: 45, slope: 0.05, half: 4.2, ceiling: L
 export const roadY = (x: number) => ROAD.floor + Math.max(0, x - ROAD.climb) * ROAD.slope;
 /** The rooms cut out of the soil. The first four run out through the left face, and the car park through the front one too. */
 export const ROOMS = {
-  bikes: { a: RUN, b: HALL.x1, c: -42, d: 34 }, stop: { a: RUN, b: HALL.x1, c: 34.6, d: 67.4 },
-  tunnel: { a: RUN, b: BLOCK.x1 + 1, c: 34.6, d: 67.4 }, park: { a: RUN, b: PARK.x1, c: PARK.z0, d: OUT },
+  bikes: { a: RUN, b: HALL.x1, c: -42, d: 32 }, stop: { a: RUN, b: HALL.x1, c: 32.6, d: 67.4 },
+  tunnel: { a: RUN, b: BLOCK.x1 + 1, c: 32.6, d: 67.4 }, park: { a: RUN, b: PARK.x1, c: PARK.z0, d: OUT },
   /** Past the hall the road lies open: under the tracks, and beside platform 12. */
   trench: { a: HALL.x1 + 1, b: BLOCK.x1 + 1, c: 46, d: 67.4 },
 } satisfies Record<string, Hole>;
@@ -103,7 +103,7 @@ export const feet = () => Array.from({ length: Math.round((WAVE.x1 - WAVE.x0) / 
 
 /** Buses and cars as plain boxes, and the size of a train. */
 export const BOXES = { train: { long: 26.4, wide: 2.85, high: 4.2, gap: 0.6 }, bus: { long: 12, wide: 2.55, high: 3.1, gap: 0.6 }, car: { long: 4.4, wide: 1.8, high: 1.5, gap: 9 } };
-/** The city square: the paved part by the station, its water, the green place of the old bus station, and the small office. */
-export const SQUARE = { paved: [-52, 74, -66, -45.5], water: [4, 24, -62, -51], green: [10, 84, -86, -68], office: [92, 124, -84, -64], office_high: 10 } as const;
+/** The city square: the paved part by the station, its water between two planted beds, the green place of the old bus station, and the small office. */
+export const SQUARE = { paved: [-78, 74, -66, -45.5], water: [-44, -22, -62.5, -51.5], beds: [[-72, -50], [-16, 4]], green: [10, 84, -86, -68], office: [92, 124, -84, -64], office_high: 10 } as const;
 /** The old pillar on the crossroads. */
 export const PILLAR: Point = [-63, -94];

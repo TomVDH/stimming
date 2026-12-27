@@ -14,7 +14,7 @@ export interface Route { from: End; stop: number; to: End; line: Chain; halt: nu
 /** Half the space between the two lanes of the slanted road, the bends, and the lanes of the bus station by their z: in to the left, then to the right along the stops' front, then out behind them, and the one that leaves the block. */
 const HALF = 1.65, WIDE = 14, TIGHT = 8.5, BAY = 12, LOOP = 9, { back: BACK, away: AWAY, front: FRONT, out: OUT } = BUSES.lanes;
 /** The ways start and end in the dark, past the block. */
-const DARK = { west: -160, east: 182 };
+const DARK = { west: -170, east: 182 };
 const { x: PX, z: PZ, dx: DX, dz: DZ } = SLANT_AT, TURN = Math.atan2(DZ, DX);
 type Pen = ReturnType<typeof pen>;
 /** Goes straight on by long metres, on any heading. */

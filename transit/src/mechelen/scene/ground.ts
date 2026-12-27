@@ -1,9 +1,9 @@
 // The ground: the soil with every room cut out of it, the streets, the city square, the bus station and the houses.
 import { CylinderGeometry, IcosahedronGeometry } from 'three';
-import { fine } from '../../lines.ts';
+import { fine, nearest, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { BASE, BLOCK, BOXES, BUSES, from, LOW, PARK, PILLAR, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
-import { HOUSES, ROADS as STREETS } from '../map.ts';
+import { HOUSES, PLAZAS, ROADS as STREETS } from '../map.ts';
 import { band, body, column, PARTS, post } from './grey.ts';
 
 const { x0, x1, back, front } = BLOCK, { bikes, stop, tunnel, park, trench } = ROOMS, high = STREET.road;
@@ -33,7 +33,7 @@ export function streets() {
   band('floor', fine(path, 6), -SLANT_WIDE / 2, -SLANT_WIDE / 2 + 2, -0.3, STREET.walk, false);
   band('steel', fine([...SLANT.slice(0, -2), [-9.5, 39.1] as Point], 6), SLANT_WIDE / 2 - 2, SLANT_WIDE / 2, -0.3, high, false);
   const [a, b] = BUSES.lane;
-  body('road', rect(x0 + 0.5, BUSES.right, a, b), -0.3, high);
+  body('road', rect(-114.5, BUSES.right, a, b), -0.3, high);
   // The corner where a bus turns in from the slanted road.
   body('road', [[-6, a + 0.1], [2.2, 53.4], [9, 61.5], [27, a + 0.1]], -0.3, high);
   // Two roads go on to the right: the way in beside the trench, and the way out by the front.
@@ -46,7 +46,9 @@ export function streets() {
 export function squares() {
   const [a, b, c, d] = SQUARE.paved, [e, f, g, h] = SQUARE.water, [i, j, k, l] = SQUARE.green, [m, n, o, p] = SQUARE.office;
   body('floor', rect(a, b, c, d), -0.1, STREET.walk - 0.05);
+  for (const line of PLAZAS) body('floor', line, -0.1, STREET.walk - 0.05);
   body('steel', rect(e, f, g, h), -0.1, STREET.walk);
+  for (const [u, v] of SQUARE.beds) body('grass', rect(u, v, -64, -59.5), -0.1, 0.45);
   body('grass', rect(i, j, k, l), -0.1, 0.3);
   PARTS.into('back', () => body('pale', rect(m, n, o, p), -0.05, SQUARE.office_high));
   column('steel', ...PILLAR, 1.1, 0, 13);
@@ -62,7 +64,12 @@ function tree(x: number, z: number, tall: number) {
 export function trees() {
   for (let x = x0 + 7; x < 92; x += 12) tree(x, 100.6, 6.5 + x * 7 % 2);
   for (let x = 16; x < 84; x += 11) { tree(x, -72, 9 + x * 5 % 2); if (x < 80) tree(x + 5, -81, 8 + x * 3 % 2); }
-  for (let x = -46; x < 0; x += 11) tree(x, -62, 8);
+  for (const [u, v] of SQUARE.beds) for (let x = u + 3; x < v; x += 8) tree(x, -61.8, 8 + x * 3 % 1.5);
+  // Two rows on the far side of the square.
+  for (const line of PLAZAS) {
+    const xs = line.map(p => p[0]), zs = line.map(p => p[1]), [l, r, t, u] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    for (let x = l + 4; x < r; x += 10) for (let z = t + 4; z < u; z += 11) if (within([x, z], line) && STREETS.every(s => nearest(s, [x, z]).d > 5.5)) tree(x, z, 8.5 + (x * 7 + z) % 1.5);
+  }
 }
 /** Builds the houses behind the square. They sink when they are in the way, so they stay out of the distance field. */
 export function houses() { for (const { high: tall, line } of HOUSES) PARTS.into('back', () => body('pale', line, -0.05, tall)); }

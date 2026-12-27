@@ -10,7 +10,7 @@ import { FOLK } from './light.ts';
 import { TRAIN_SEATS, trainRiders } from './trains.ts';
 import { scene } from './world.ts';
 
-const all = standers(260);
+const all = standers(320);
 /** The cards. The Dev sheet (?dev) edits FIGURES.values. */
 export const FIGURES = makePeople({
   scene, cut: CUT, folk: FOLK, crowd: { all, t: 0 }, count: all.length + TRAIN_SEATS + BUS_SEATS, values: fxValues(FOLK_FX, TOY),

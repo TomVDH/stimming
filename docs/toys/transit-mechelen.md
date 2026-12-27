@@ -9,6 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver an
 ## Idea
 
 The railway station of Mechelen as it is planned for 2030, at true size. Twelve tracks lie under a roof of white waves. Below them are an open hall with a slanted road for buses, a level for bicycles, a road tunnel, and a car park with the bus station on its roof. The left face cuts through all of it.
+On the city side lies the whole of Koning Albertplein with the houses round it. The block is 275 x 273 m.
 It is the fourth diorama on the shared kit. The block stands in plain grey, trains run on all twelve tracks, and buses use the bus station. Nothing else moves. The stages and the sources stand in bean `stimming-oz7v`.
 
 ## Rules
@@ -22,7 +23,7 @@ It is the fourth diorama on the shared kit. The block stands in plain grey, trai
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well".
 
 ## Controls
 
@@ -140,7 +141,7 @@ None.
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| OpenStreetMap contributors: tracks, platforms, the Tangent, streets, the standing roof's ends | Data | ODbL 1.0 | `CREDITS.md` |
+| OpenStreetMap contributors: tracks, platforms, the Tangent, streets, the square's paving, the standing roof's ends | Data | ODbL 1.0 | `CREDITS.md` |
 | Digitaal Vlaanderen: house outlines (GRB) and heights (height model II, 2013 to 2015) | Data | Modellicentie voor gratis hergebruik v1.0 | `CREDITS.md` |
 | three.js | Library | MIT | `CREDITS.md` |
 
@@ -153,6 +154,7 @@ None.
 - The hall, the levels, the slanted road, the squares, the bus station and the small office are guesses. No plan with measures was found.
 - The wave's length, its low points and the feet of the arches are read from photographs. Only the height of 13 m is published.
 - The map shows a building site at tracks 7 and 8. Track 7 and four platforms are moved or widened to fit the finished station.
+- The city square mixes two times: the streets, the paving, the houses and the pillar as they are today, and beds, trees and water by the station from the design picture.
 - The ground is flat here. The real Arsenaal side lies about 0.5 m lower.
 - The hall is dark: no lamp stands yet.
 - The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.
