@@ -451,6 +451,11 @@ M.update({
     'river stone': plain('River stone', (0.255, 0.240, 0.220), 0.92, vary=0.34, scale=5.5, bump=1.0), 'white iron': plain('White iron', (0.62, 0.62, 0.60), 0.45), 'black frame': plain('Black frame', (0.022, 0.022, 0.024), 0.45), 'rail glass': plain('Rail glass', (0.16, 0.19, 0.20), 0.08, vary=0.0), 'blind': plain('Window blind', (0.40, 0.385, 0.35), 0.8, vary=0.05),
     **{f'cloth {k}': plain(f'Washing {k}', c, 0.95, vary=0.06) for k, c in (('white', (0.62, 0.62, 0.60)), ('blue', (0.10, 0.17, 0.30)), ('red', (0.34, 0.07, 0.06)), ('grey', (0.27, 0.27, 0.28)))},
     'pot green': plain('Pot plants', (0.050, 0.105, 0.030), 0.9, vary=0.25, scale=9), 'awning green': plain('Awning green', (0.045, 0.150, 0.085), 0.5), 'solar': plain('Solar panel', (0.014, 0.020, 0.042), 0.18, 0.2, vary=0.05),
+    # Fences: grey with age, or new and orange.
+    **{f'weathered {i}': planks(f'Weathered board {i}', c) for i, c in enumerate(((0.255, 0.238, 0.212), (0.210, 0.195, 0.174), (0.300, 0.282, 0.252), (0.165, 0.148, 0.127)))},
+    **{k: planks(f'Fence {k}', c) for k, c in (('new cedar', (0.400, 0.225, 0.110)), ('cedar 1', (0.350, 0.190, 0.092)), ('cedar 2', (0.430, 0.260, 0.140)), ('dark stain 0', (0.034, 0.032, 0.031)), ('dark stain 1', (0.045, 0.041, 0.038)))},
+    'pale block': plain('Pierced block', (0.430, 0.415, 0.375), 0.95, vary=0.16, scale=3, bump=0.6), 'pale block 1': plain('Pierced block, stained', (0.350, 0.335, 0.300), 0.95, vary=0.22, scale=3, bump=0.6),
+    **{f'reed {i}': plain(f'Reed {i}', c, 0.95, vary=0.2, scale=6) for i, c in enumerate(((0.330, 0.270, 0.170), (0.250, 0.200, 0.125), (0.400, 0.340, 0.230)))},
     'vent metal': plain('Vent metal', (0.085, 0.085, 0.088), 0.6, 0.4, vary=0.15), 'clay': plain('Clay pot', (0.290, 0.120, 0.070), 0.9, vary=0.2, scale=6),
     **{f'dark tab {i}': plain(f'Dark roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.104, 0.099, 0.094), (0.124, 0.118, 0.111), (0.146, 0.139, 0.130), (0.088, 0.084, 0.080)))},
     'panel dirt': plain('Dirt on a door', (0.24, 0.225, 0.20), 0.9), 'splash': plain('Splashed dirt', (0.345, 0.305, 0.235), 0.98, vary=0.2, scale=4), 'crack': plain('Crack', (0.10, 0.092, 0.082), 0.95),
@@ -863,22 +868,36 @@ road.done(True)
 stuff = Build('Garages and fences', ALLEY, FRAME)
 
 
+FENCES = ('old', 'lattice', 'block', 'old', 'slat', 'reed', 'old', 'lattice', 'link')
+SET = 0
+
+
 def fence(x, a, c, tall, mat):
+    """A fence along the alley. Near the eye it comes from kit.py, and the plain one goes to a spare, so R stays in step."""
+    global SET
+    near = -4 < c and a < 75
+    b = Build('Spare', ALLEY) if near else stuff
     foot = (lambda q: yard(x, q)) if abs(x) > 4 else lane_z
     y = a
     while y < c:
         w, h = R.uniform(0.13, 0.15), tall + R.uniform(-0.03, 0.03)
         if R.random() > 0.015:
-            stuff.box((x + R.uniform(-0.008, 0.008), y + w / 2, foot(y) + h / 2 + 0.05), (0.022, w - 0.012, h), mat, R.uniform(-0.02, 0.02))
+            b.box((x + R.uniform(-0.008, 0.008), y + w / 2, foot(y) + h / 2 + 0.05), (0.022, w - 0.012, h), mat, R.uniform(-0.02, 0.02))
         y += w
     n = max(1, round((c - a) / 2.4))
     for k in range(n + 1):
         y = a + (c - a) * k / n
-        stuff.box((x + 0.06 * (1 if x > 0 else -1), y, foot(y) + tall / 2 - 0.2), (0.09, 0.09, tall + 0.45), mat)
+        b.box((x + 0.06 * (1 if x > 0 else -1), y, foot(y) + tall / 2 - 0.2), (0.09, 0.09, tall + 0.45), mat)
     for z in (0.35, tall - 0.25):
         for k in range(n):
             y0, y1 = a + (c - a) * k / n, a + (c - a) * (k + 1) / n
-            stuff.tube((x + 0.035 * (1 if x > 0 else -1), y0, foot(y0) + z), (x + 0.035 * (1 if x > 0 else -1), y1, foot(y1) + z), 0.045, 0.045, mat, 4, False)
+            b.tube((x + 0.035 * (1 if x > 0 else -1), y0, foot(y0) + z), (x + 0.035 * (1 if x > 0 else -1), y1, foot(y1) + z), 0.045, 0.045, mat, 4, False)
+    if near:
+        r = random.Random(500 + SET)
+        # The long fence on the right is a patchwork of three owners.
+        kinds = ('old', 'old', 'lattice', 'old') if abs(x) > 6 else (FENCES[SET % len(FENCES)],)
+        kit.fence(stuff, r, 1 if x > 0 else -1, x, a, c, foot, tall, kinds, abs(x) < 6 and c - a > 1.6 and r.random() < 0.7)
+        SET += 1
     if R.random() < 0.3 and c - a > 2:
         y0 = R.uniform(a, c - 1.8)
         ivy(x, y0, min(c, y0 + R.uniform(1.8, 4)), foot, tall + 0.15, 0.08)

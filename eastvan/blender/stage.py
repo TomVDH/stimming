@@ -16,7 +16,7 @@ exec(compile(part, __file__, 'exec'))
 part = text[text.index('PLACED = {'):text.index('# The lots draw from their own chance')]
 exec(compile(part, __file__, 'exec'))
 stuff = Build('Garages', ALLEY, FRAME)
-VIEWS = {}
+VIEWS, ground_at = {}, []
 FRAME.rotation_euler.z = 0
 for (s, lot), row in PLACED.items():
     for n, (at, look) in enumerate(row):
@@ -46,6 +46,15 @@ if not ONLY or any(o.startswith(('bins', 'bags')) for o in ONLY):
     VIEWS['bags'] = ((0.5, y - 3.3, z + 1.35), (0.35, y - 1.7, z + 0.42), 40)
     VIEWS['bins'] = ((0.5, y - 4.0, z + 1.7), (0.0, y - 0.2, z + 0.42), 34)
     VIEWS['bins-back'] = ((-1.2, y + 2.4, z + 1.5), (0.2, y, z + 0.5), 30)
+# One run of each kind of fence, on the slope of the alley. A name is fence, or fence and a kind.
+if any(o.startswith('fence') for o in ONLY):
+    for i, kinds in enumerate((('old',), ('lattice',), ('slat',), ('block',), ('reed',), ('link',), ('old', 'old', 'lattice', 'old'))):
+        x, n = 20 + 9 * i, len(stuff.f)
+        kit.fence(stuff, random.Random(40 + i), 1, x, 9, 13 if i < 6 else 18.4, lane_z, 1.7 if i < 6 else 1.0, kinds, i in (0, 1, 2))
+        print('GARAGE fence', kinds, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
+        name = f'fence-{kinds[0]}' if i < 6 else 'fence-mixed'
+        VIEWS[name] = ((x - 3.4, 9.2, lane_z(9.2) + 1.5), (x, 11.2, lane_z(11.2) + 0.85), 26) if i < 6 else ((x - 4.6, 7.4, lane_z(7.4) + 1.6), (x, 13.2, lane_z(13.2) + 0.5), 26)
+        ground_at.append(x)
 # The six houses, each on flat ground with room round it. A name is house-box, or house-box-roof.
 if any(o.startswith('house') for o in ONLY):
     for i, kind in enumerate(HOMES):
@@ -62,6 +71,10 @@ ground = Build('Ground', LAND)
 for k in range(24):
     y0, y1 = 2.5 * k, 2.5 * k + 2.5
     ground.face([(-13, y0, lane_z(y0) - 0.02), (13, y0, lane_z(y0) - 0.02), (13, y1, lane_z(y1) - 0.02), (-13, y1, lane_z(y1) - 0.02)], 'old concrete')
+for k in range(10):
+    if ground_at:
+        y0, y1 = 4 + 2.5 * k, 6.5 + 2.5 * k
+        ground.face([(13, y0, lane_z(y0) - 0.01), (90, y0, lane_z(y0) - 0.01), (90, y1, lane_z(y1) - 0.01), (13, y1, lane_z(y1) - 0.01)], 'old concrete')
 ground.face([(30, -90, 0), (140, -90, 0), (140, 0, 0), (30, 0, 0)], 'old concrete')
 ground.done()
 sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))

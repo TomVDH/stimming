@@ -855,6 +855,226 @@ def chimney(a, r, u, v, z, h, wide=0.58):
         sheet(a, [p + Vector((math.cos(2 * math.pi * j / 9) * 0.114, math.sin(2 * math.pi * j / 9) * 0.114, 0.318)) for j in range(9)], 'felt')
 
 
+# ---------- fences ----------
+class Line:
+    """The line of a fence: t runs along the alley, o out toward it, z up from the ground at t. Each bay leans its own way."""
+
+    def __init__(self, b, side, x, y, ground, leans, bay):
+        self.b, self.s, self.x, self.y, self.ground, self.leans, self.bay = b, side, x, y, ground, leans, bay
+
+    def lean(self, t):
+        k = min(max(t / self.bay, 0), len(self.leans) - 1.001)
+        i = int(k)
+        return self.leans[i] + (self.leans[i + 1] - self.leans[i]) * (k - i)
+
+    def p(self, t, o, z):
+        return (self.x - self.s * (o + self.lean(t) * z), self.y + t, self.ground(self.y + t) + z)
+
+    def quad(self, pts, mat):
+        q = [self.p(*k) for k in pts]
+        self.b.face(q if self.s > 0 else q[::-1], mat)
+
+
+def picket(a, r, t, w, lo, hi, mat, o=0.0, tilt=0.0, ears=True, broken=False, thick=0.019):
+    """One upright board. ears cuts its top corners; broken leaves a splintered end."""
+    x = lambda f, z: t + w * f + tilt * (z - lo)
+    if broken:
+        top = [(1, hi - r.uniform(0, 0.12)), (0.72, hi - r.uniform(0.02, 0.16)), (0.5, hi), (0.22, hi - r.uniform(0.04, 0.2)), (0, hi - r.uniform(0, 0.1))]
+    elif ears:
+        top = [(1, hi - 0.032), (0.76, hi), (0.24, hi), (0, hi - 0.032)]
+    else:
+        top = [(1, hi), (0, hi)]
+    # Seen from the alley, t runs to the left.
+    ring = [Vector((x(1, lo), o, lo)), Vector((x(0, lo), o, lo))] + [Vector((x(f, z), o, z)) for f, z in top[::-1]]
+    sheet(a, ring, mat)
+    back = [p - Vector((0, thick, 0)) for p in ring]
+    sheet(a, back[::-1], mat)
+    n = len(ring)
+    for i in range(1, n):
+        j = (i + 1) % n
+        sheet(a, [ring[j], ring[i], back[i], back[j]], mat)
+
+
+def post(a, t, z, mat, o=-0.07, size=0.092, cap=None):
+    beam(a, (t, o, -0.25), (t, o, z), size, size, mat, up=(1, 0, 0))
+    if cap:
+        h, e = size / 2 + 0.016, [(1, 1), (-1, 1), (-1, -1), (1, -1)]
+        low = [Vector((t + i * h, o + j * h, z)) for i, j in e]
+        rim = [p + Vector((0, 0, 0.018)) for p in low]
+        for i in range(4):
+            j = (i + 1) % 4
+            sheet(a, [low[i], low[j], rim[j], rim[i]], cap)
+            sheet(a, [rim[i], rim[j], Vector((t, o, z + 0.06))], cap)
+
+
+def planks_old(a, r, t0, t1, tall, front_rails=False):
+    """Grey boards of many years: gaps, slipped and broken ones, a few late repairs, rails that sag."""
+    mats, t = [('weathered 0', 5), ('weathered 1', 4), ('weathered 2', 3), ('weathered 3', 1.5)], t0
+    late = t0 + (t1 - t0) * r.uniform(0.1, 0.8) if r.random() < 0.5 else None
+    while t < t1 - 0.05:
+        w = min(r.uniform(0.125, 0.15), t1 - t)
+        k, gap = r.random(), r.uniform(0.003, 0.013)
+        fresh = late and late < t < late + 0.45
+        if k > 0.025:
+            hi = tall + r.uniform(-0.022, 0.022)
+            drop, tilt = (r.uniform(0.03, 0.09), r.uniform(-0.05, 0.05)) if k < 0.07 else (0, r.gauss(0, 0.005))
+            broken = 0.07 < k < 0.10
+            picket(a, r, t, w - gap, 0.05 - drop + r.uniform(0, 0.03), (hi * r.uniform(0.62, 0.85) if broken else hi) - drop, 'new cedar' if fresh else pick(r, mats), r.uniform(-0.004, 0.004), tilt, True, broken)
+        t += w
+    o = 0.024 if front_rails else -0.042
+    for z in ((0.28, tall - 0.2) if tall < 1.3 else (0.28, tall * 0.55, tall - 0.22)):
+        m = 4
+        for i in range(m):
+            f0, f1 = i / m, (i + 1) / m
+            s0, s1 = (-0.018 * math.sin(math.pi * f) for f in (f0, f1))
+            beam(a, (t0 + (t1 - t0) * f0, o, z + s0), (t0 + (t1 - t0) * f1, o, z + s1), 0.038, 0.088, 'weathered 3', ends=i in (0, m - 1))
+
+
+def cedar_lattice(a, r, t0, t1, tall):
+    """A newer cedar panel: tight boards in a frame, a strip of lattice on top, posts with caps."""
+    mats, deep = [('new cedar', 4), ('cedar 1', 3), ('cedar 2', 2)], 0.36 if tall > 1.3 else 0.24
+    low, t = tall - deep, t0 + 0.05
+    n = max(3, round((t1 - t0 - 0.1) / 0.14))
+    w = (t1 - t0 - 0.1) / n
+    for i in range(n):
+        picket(a, r, t + i * w + 0.001, w - 0.003, 0.07, low, pick(r, mats), 0.0, 0.0, False)
+    for z in (0.10, low, tall):
+        beam(a, (t0 + 0.03, 0.004, z), (t1 - 0.03, 0.004, z), 0.05, 0.07 if z < tall else 0.045, 'new cedar')
+    # Two layers of strips cross; each strip is cut by the frame.
+    span, h = t1 - t0 - 0.08, deep - 0.05
+    for way, o in ((1, 0.004), (-1, -0.006)):
+        s = -h
+        while s < span:
+            p, q = (s, 0.0), (s + h, h)
+            if p[0] < 0:
+                p = (0.0, -s)
+            if q[0] > span:
+                q = (span, span - s)
+            if q[0] - p[0] > 0.02:
+                f = [(x if way > 0 else span - x, z) for x, z in (p, q)]
+                c, d = (Vector((t0 + 0.04 + x, o, low + 0.03 + z)) for x, z in f)
+                beam(a, c, d, 0.007, 0.03, 'cedar 1', ends=False)
+            s += 0.105
+
+
+def slats(a, r, t0, t1, tall):
+    """Dark boards that lie level, with a thin gap between: a new fence for a new house."""
+    z, n = 0.08, round((tall - 0.08) / 0.155)
+    for i in range(n):
+        beam(a, (t0 + 0.01, 0.0, z + 0.07), (t1 - 0.01, 0.0, z + 0.07), 0.022, 0.138, f'dark stain {r.randrange(2)}')
+        z += 0.155
+
+
+def chain_link(a, r, t0, t1, tall):
+    """Galvanised mesh on pipes, slack in the middle."""
+    for t in (t0, t1):
+        pipe(a, [(t, 0, -0.2), (t, 0, tall + 0.04)], 0.03, 'galv', 8)
+        pipe(a, [(t, 0, tall + 0.04), (t, 0, tall + 0.07)], 0.036, 'galv', 8)
+    pipe(a, [(t0, 0, tall), (t1, 0, tall)], 0.021, 'galv', 6)
+    span, h, step = t1 - t0, tall - 0.06, 0.085
+    for way in (1, -1):
+        s = -h
+        while s < span:
+            p, q = (max(s, 0.0), max(-s, 0.0)), (min(s + h, span), min(h, span - s))
+            if q[0] - p[0] > 0.02:
+                c, d = (Vector((t0 + (x if way > 0 else span - x), 0.004 * way, 0.04 + z)) for x, z in (p, q))
+                beam(a, c, d, 0.004, 0.005, 'galv', ends=False)
+            s += step
+
+
+def block_wall(a, r, t0, t1, tall):
+    """Pierced concrete blocks with a flower in each, on two solid courses, under a cap."""
+    size, base = 0.29, 0.2
+    n = max(1, round((t1 - t0) / size))
+    size = (t1 - t0) / n
+    rows = max(2, round((min(tall, 1.35) - base) / size))
+    beam(a, (t0, -0.05, base / 2 - 0.12), (t1, -0.05, base / 2 - 0.12), 0.11, base + 0.24, 'pale block')
+    for i in range(n):
+        for j in range(rows):
+            c, z, mat = t0 + (i + 0.5) * size, base + (j + 0.5) * size, f"pale block{r.choice(('', '', ' 1'))}"
+            e, m = size / 2 - 0.004, 5
+            P = lambda x, y, o: Vector((c - x, o, z + y))
+            for q in range(4):
+                g = lambda x, y: ((x, y), (-y, x), (-x, -y), (y, -x))[q]
+                # The rim of the block, then an arc from corner to corner that makes the petals.
+                f = [P(*g(-e, -e), 0), P(*g(e, -e), 0), P(*g(e - 0.026, -e + 0.026), 0), P(*g(-e + 0.026, -e + 0.026), 0)]
+                sheet(a, f, mat)
+                sheet(a, [f[3], f[2], f[2] - Vector((0, 0.09, 0)), f[3] - Vector((0, 0.09, 0))], mat)
+                last = None
+                for k in range(m + 1):
+                    u = math.radians(45 + 90 * k / m)
+                    ring = [g(math.cos(u) * rad, -e * 1.0 - 0.0 + math.sin(u) * rad - e * 0.32) for rad in (e * 1.02, e * 1.02 + 0.026)]
+                    if last:
+                        s = [P(*last[0], -0.004), P(*ring[0], -0.004), P(*ring[1], -0.004), P(*last[1], -0.004)]
+                        sheet(a, s, mat)
+                        sheet(a, [s[0], s[0] - Vector((0, 0.08, 0)), s[1] - Vector((0, 0.08, 0)), s[1]], mat)
+                    last = ring
+    top = base + rows * size
+    beam(a, (t0 - 0.02, -0.05, top + 0.025), (t1 + 0.02, -0.05, top + 0.025), 0.17, 0.05, 'pale block 1')
+    for t in (t0, t1):
+        beam(a, (t, -0.05, -0.2), (t, -0.05, top + 0.12), 0.2, 0.2, 'pale block 1', up=(1, 0, 0))
+
+
+def reeds(a, r, t0, t1, tall):
+    """Thin canes wired to two rails, gone ragged on top."""
+    t = t0
+    while t < t1:
+        w = r.uniform(0.010, 0.017)
+        if r.random() > 0.04:
+            hi, tilt = tall + r.gauss(0, 0.035) - (r.uniform(0.1, 0.5) if r.random() < 0.05 else 0), r.gauss(0, 0.012)
+            o = r.uniform(-0.006, 0.006)
+            sheet(a, [(t + w, o, 0.02), (t, o, 0.02), (t + tilt, o, hi), (t + w + tilt, o, hi)], f'reed {r.randrange(3)}')
+        t += w - r.uniform(0, 0.002)
+    for z in (0.3, tall * 0.62, tall - 0.14):
+        beam(a, (t0, 0.012, z), (t1, 0.012, z), 0.004, 0.012, 'iron', ends=False)
+        beam(a, (t0, -0.04, z), (t1, -0.04, z), 0.04, 0.06, 'weathered 3')
+
+
+def gate(a, r, t0, t1, tall, mats, bars):
+    """A garden gate that hangs a little low, with a ledge and brace, two strap hinges and a latch."""
+    n, sag = max(4, round((t1 - t0) / 0.14)), r.uniform(0.012, 0.03)
+    w = (t1 - t0 - 0.03) / n
+    for i in range(n):
+        picket(a, r, t0 + 0.015 + i * w, w - 0.004, 0.07 - sag * i / n, tall - sag * i / n + 0.03 * math.sin(math.pi * (i + 0.5) / n), pick(r, mats), 0.004, 0.0, False)
+    for z in (0.3, tall - 0.28):
+        beam(a, (t0 + 0.03, 0.02, z), (t1 - 0.03, 0.02, z - sag), 0.03, 0.09, bars)
+    beam(a, (t0 + 0.08, 0.02, 0.36), (t1 - 0.08, 0.02, tall - 0.36), 0.028, 0.085, bars)
+    for z in (0.3, tall - 0.28):
+        beam(a, (t0 - 0.05, 0.04, z), (t0 + 0.34, 0.04, z), 0.006, 0.04, 'iron')
+    beam(a, (t1 - 0.13, 0.03, tall * 0.62), (t1 + 0.05, 0.03, tall * 0.62), 0.014, 0.03, 'iron')
+    pipe(a, [(t1 - 0.1, 0.02, tall * 0.62 + 0.05), (t1 - 0.1, 0.07, tall * 0.62 + 0.06), (t1 - 0.1, 0.07, tall * 0.62 + 0.17), (t1 - 0.1, 0.02, tall * 0.62 + 0.18)], 0.007, 'iron', 6)
+
+
+def fence(b, r, side, x, y0, y1, ground, tall, kinds, way_in=False):
+    """A run of fence in bays, one kind after another. way_in puts a gate in the first bay that has room."""
+    long = y1 - y0
+    n = max(1, round(long / 2.35))
+    bay = long / n
+    old = [k in ('old', 'reed') for k in kinds]
+    a = Line(b, side, x, y0, ground, [r.gauss(0, 0.045) if old[min(i, n - 1) % len(kinds)] else r.gauss(0, 0.006) for i in range(n + 1)], bay)
+    for i in range(n):
+        kind, t0, t1 = kinds[i % len(kinds)], i * bay, (i + 1) * bay
+        if way_in and bay > 1.25 and kind in ('old', 'lattice', 'slat'):
+            wide, way_in = 0.92, False
+            mats = [('weathered 0', 2), ('weathered 1', 2)] if kind == 'old' else [('new cedar', 2), ('cedar 1', 1)] if kind == 'lattice' else [('dark stain 0', 1), ('dark stain 1', 1)]
+            gate(a, r, t0 + 0.09, t0 + 0.09 + wide, tall, mats, mats[1][0])
+            t0 += wide + 0.18
+            post(a, t0 - 0.045, tall + 0.05, mats[0][0])
+        {'old': lambda: planks_old(a, r, t0, t1, tall, side > 0 and x > 6 and i % 2 == 1), 'lattice': lambda: cedar_lattice(a, r, t0, t1, tall), 'slat': lambda: slats(a, r, t0, t1, tall),
+         'link': lambda: chain_link(a, r, t0, t1, min(tall, 1.45)), 'block': lambda: block_wall(a, r, t0, t1, tall), 'reed': lambda: reeds(a, r, t0, t1, tall)}[kind]()
+    for i in range(n + 1):
+        near = {kinds[min(max(k, 0), n - 1) % len(kinds)] for k in (i - 1, i)}
+        t = min(max(i * bay, 0.045), long - 0.045)
+        if near <= {'block', 'link'}:
+            continue
+        if 'lattice' in near:
+            post(a, t, tall + 0.05, 'new cedar', o=-0.03, cap='cedar 2')
+        elif 'slat' in near:
+            post(a, t, tall + 0.03, 'dark stain 0', o=-0.06)
+        else:
+            post(a, t, tall + r.uniform(-0.12, 0.10), 'weathered 3', size=r.uniform(0.085, 0.1))
+
+
 # ---------- things that stand in the lane ----------
 class Spot:
     """A place for one thing: v is its front, u its left seen from the front, z up. It leans with the slope of the ground."""
