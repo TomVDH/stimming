@@ -1,5 +1,7 @@
 # Star Chart (`starchart`)
 
+The space band's UI, toy by toy: `docs/reference/catalog-ui.md`. J1407b beside the other toys' planets: `docs/reference/bodies.md`.
+
 Named Solar loop, then Star catalog, Aster and Spectral Sightings, until 2026-11-24 (Tom renamed it Star Chart, Dutch Sterrenkaart). The folder and address moved from `solarloop` to `starchart` the same night (Tom: "change slug too"); `solarloop/index.html` redirects to the new address, and saved settings carry over to the new id.
 
 Main shelf, number 75, series Out there (Vistas until 2026-12-06), stage alpha, version 1.5 (Tom, 2026-11-24: "we are promoting this toy to main as well to great fanfare"). Idea 238. Bean `stimming-e35i`. Plan: `docs/plans/starchart.md`. The menu's hover circle shows `shared/stills/starchart.webp`.

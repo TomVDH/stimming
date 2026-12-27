@@ -14,6 +14,8 @@
 | Signed off | No |
 <!-- /gen:identity -->
 
+Render standard for bodies: `docs/standards/bodies.md` (draft). What this toy draws today: `docs/reference/bodies.md`. Its UI beside its sisters: `docs/reference/catalog-ui.md`.
+
 ## Idea
 
 The worlds of the Solar System, one at a time, in true 3D. Each world turns at its true rate, sped up, with its true tilt, lit by the Sun from the side.

@@ -14,6 +14,8 @@
 | Signed off | No |
 | Size | Supra S: up to 15 MB for the toy's own files |
 
+Render standard for bodies: `docs/standards/bodies.md` (draft). The orbit view beside Planetarium's giants: `docs/reference/bodies.md`.
+
 ## Idea
 
 Idea 367, group C: approach a ringed planet from space, then fall from 260 km above the cloud tops to crush depth, 640 km down at about 1,000 bar. Bean `stimming-vxno`. Plan: [gasgiant.md](../plans/gasgiant.md).

@@ -8,6 +8,7 @@ Code every toy uses. A change here reaches every page.
 - Shell, menu or multi-toy changes go on a worktree and a PR, with `/code-review` before merge.
 - One module at a time. A reference toy proves it first. Other toys adopt it in their own chats.
 - A module that should give the same frame must give it: 1/255 on a few pixels at most.
+- How a planet, a moon or rings is drawn: `docs/standards/bodies.md` (draft). The space band's UI as it stands: `docs/reference/catalog-ui.md`.
 - Shared-FX terms and composition rules: `docs/standards/shared-fx.md`. A module is a file; a bundle composes parts that callers commonly need together.
 
 ## Files

@@ -19,6 +19,8 @@ A section marked (gen) comes from toys.json, series.json or the page source.
 | Signed off | No |
 <!-- /gen:identity -->
 
+The space band's UI, toy by toy: `docs/reference/catalog-ui.md`. Deep Field draws no planet (`docs/reference/bodies.md`).
+
 ## Idea
 
 A catalog of galaxies and larger, stranger things, seen from Earth. Star Chart's sister in the Out there band.

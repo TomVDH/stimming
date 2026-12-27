@@ -55,6 +55,8 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Any effect, shader or post pass | `docs/standards/shared-fx.md`, `docs/guides/shader-bench.md`, `shared/AGENTS.md` (Files) and its `shaderbench/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | Weather in a toy: clouds, rain, wind, sea | `docs/guides/weather.md` |
+| A planet, a moon or rings in a toy | `docs/standards/bodies.md` (draft), `docs/reference/bodies.md` |
+| The card, article, rail, clock, tray or bar of Star Chart, Planetarium or Deep Field | `docs/reference/catalog-ui.md` |
 | A TypeScript port or toy | `docs/standards/typescript.md` |
 | Beans, git, QA, sign-off | `docs/standards/process.md` |
 | Instruction files, skills, memory | `docs/standards/agents.md` |
