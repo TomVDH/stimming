@@ -204,59 +204,100 @@ const vec2 cheekTip = vec2(0.238,0.050);
 const vec2 lowerFork = vec2(-0.027,-0.079);
 const vec2 upperFork = vec2(-0.057,0.043);
 const vec2 latch = vec2(0.106,0.014);
-const vec4 runs[12] = vec4[12](
-  vec4(0.126,-0.185,sillTip),
-  vec4(sillTip,lowerFork),
-  vec4(-0.262,0.213,railTip),
-  vec4(sillTip,0.079,-0.036),
-  vec4(0.410,0.073,cheekTip),
-  vec4(railTip,upperFork),
-  vec4(railTip,-0.189,0.026),
-  vec4(cheekTip,latch),
-  vec4(lowerFork,-0.196,-0.049),
-  vec4(cheekTip,0.138,0.147),
-  vec4(upperFork,latch),
-  vec4(latch,sillTip)
-);
-float wander(float u, float seed) {
-  vec2 x = u*vec2(32.0,179.0);
-  vec2 i = floor(x);
-  float j = mix(h12(i.xx+seed),h12(i.xx+seed+1.0),fract(x.x));
-  float chip = mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y));
-  return 0.013*(j-0.5)+0.0021*(chip-0.5);
+// The outer ply, metres. A crack is a wall through it, from the near face to the far face.
+const float PLY = 0.010;
+struct Crack { float cover; float edge; vec2 across; float depth; float along; float back; float rough; float rib; float id; };
+Crack crack;
+vec2 plyShift;
+float halfPixel;
+// A long sweep, a slow waver and a fine tooth.
+float sweep(float u, float seed) {
+  return 0.026*(vn(vec2(u*8.0,seed*7.3))-0.5)+0.0052*(vn(vec2(u*41.0,seed+3.7))-0.5)+0.0009*(vn(vec2(u*330.0,seed))-0.5);
 }
-float cracks(vec2 p, float s, out vec2 dir, out float glint) {
-  dir = vec2(0.0);
-  glint = 0.0;
-  float res = 0.0;
-  for (int i = 0; i < 12; i++) {
-    float stage = s-float(i);
-    if (stage<=0.0) break;
-    vec4 path = runs[i];
-    vec2 axis = path.zw-path.xy;
-    float len = length(axis);
-    axis /= len;
-    vec2 across = vec2(-axis.y,axis.x);
-    vec2 q = p-path.xy;
-    float u = dot(q,axis);
-    float v = dot(q,across);
-    if (u<0.0 || u>len || abs(v)>0.011) continue;
-    v -= wander(u,float(i))*smoothstep(0.0,0.018,min(u,len-u));
-    // A short arrest separates the initial snap from the run.
-    float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage));
-    float walk = i==0 ? uWalk.x : i==2 ? uWalk.y : i==4 ? uWalk.z : i==6 ? uWalk.w : 1.0;
-    float creep = 0.48*smoothstep(0.0,0.33,walk)+0.19*smoothstep(0.39,0.54,walk)+0.33*smoothstep(0.69,1.0,walk);
-    tip *= 0.65+0.35*creep;
-    float width = (0.00094+0.00072*uStress)*(1.0-0.37*u/len);
-    float line = (1.0-smoothstep(0.0,width,abs(v)))*smoothstep(-0.0005,0.001,tip-u);
-    if (line>res) {
-      res = line;
-      dir = across*sign(v+1e-6);
-      glint = (1.0-smoothstep(0.0,0.024,tip-u))*(1.0-smoothstep(0.8,1.0,stage));
-      if (walk>0.0 && walk<1.0) glint = 0.65*(1.0-smoothstep(0.0,0.011,tip-u));
-    }
+// arrest holds the two places where the front stopped, metres from the start.
+void fracture(vec2 p, vec2 from, vec2 axis, float len, float tip, vec2 arrest, float root, float joined, float id) {
+  if (tip<=0.0) return;
+  vec2 across = vec2(-axis.y,axis.x);
+  vec2 q = p-from;
+  float u = dot(q,axis), v = dot(q,across);
+  float du = dot(plyShift,axis), dv = dot(plyShift,across);
+  if (max(u,u+du)<0.0 || min(u,u+du)>tip || min(abs(v),abs(v+dv))>0.018+abs(dv)) return;
+  // It leans away from the seat's line of sight, so a sliver always shows.
+  float lean = dot(from+axis*0.5*min(len,0.1)-vec2(-0.137,0.008),across)>0.0 ? 0.24 : -0.24;
+  float pin = smoothstep(0.0,0.030,min(u,len-u));
+  // The wall leans and twists on its way through the glass.
+  float near = v-sweep(u,id)*pin;
+  // A side branch cuts part of the ply. Every run thins out towards its tip.
+  // Where another run takes over, the wall stays whole.
+  float through = root*max(joined,smoothstep(-0.004,0.060,tip-u));
+  float far = near+through*(dv+PLY*(lean+0.26*(vn(vec2(u*13.0,id*5.1+20.0))-0.5)+0.12*(vn(vec2(u*75.0,id))-0.5)));
+  float w = clamp(-near/(abs(far-near)<1e-6 ? 1e-6 : far-near),0.0,1.0);
+  float at = u+du*w;
+  // The front leads in mid-ply and trails at both faces.
+  float back = tip+0.002*joined-0.007*(1.0-joined)*(2.0*w-1.0)*(2.0*w-1.0)-at;
+  float live = smoothstep(-halfPixel,halfPixel,back)*step(0.0,at);
+  if (live<=0.0) return;
+  float cover = clamp(min(max(near,far),halfPixel)-max(min(near,far),-halfPixel),0.0,2.0*halfPixel)/(2.0*halfPixel)*live;
+  float edge = max(1.0-smoothstep(0.3*halfPixel,1.5*halfPixel,abs(near)),0.65*(1.0-smoothstep(0.3*halfPixel,1.5*halfPixel,abs(far))))*live;
+  if (cover+edge<=crack.cover+crack.edge) return;
+  // Each stop leaves a rib, and a frosted patch just before it.
+  vec2 stop = at-arrest+0.004*(2.0*w-1.0)*(2.0*w-1.0);
+  vec2 rib = exp(-abs(stop)*1500.0);
+  vec2 frost = exp(-abs(stop+0.006)*170.0)*step(stop,vec2(0.0));
+  float rough = 0.10+0.62*max(frost.x,frost.y)+0.30*(1.0-joined)*exp(-back*160.0);
+  crack = Crack(cover,edge,across,w,at,back+0.04*joined,min(1.0,rough),max(rib.x,rib.y),id);
+}
+void run(vec2 p, vec2 from, vec2 to, float stage, float walk, float root, float next, float id) {
+  if (stage<=0.0) return;
+  vec2 axis = to-from;
+  float len = length(axis);
+  axis /= len;
+  // A short arrest separates the initial snap from the run.
+  float creep = 0.48*smoothstep(0.0,0.33,walk)+0.19*smoothstep(0.39,0.54,walk)+0.33*smoothstep(0.69,1.0,walk);
+  float reach = 0.65+0.35*creep;
+  float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage))*reach;
+  vec2 arrest = len*vec2(0.39*reach,0.65);
+  float joined = smoothstep(0.0,0.2,next)*step(len-0.001,tip);
+  fracture(p,from,axis,len,tip,arrest,root,joined,id);
+  // One side branch leaves a stop at a shallow angle and dies in the glass.
+  float stop = h12(vec2(id,5.5))<0.5 ? arrest.x : arrest.y;
+  float grown = smoothstep(stop+0.004,stop+0.055,tip);
+  if (grown>0.0) {
+    vec2 seed = vec2(id*3.1,17.0);
+    float turn = (h12(seed)<0.5 ? -1.0 : 1.0)*(0.24+0.26*h12(seed+4.0));
+    float cs = cos(turn), sn = sin(turn), size = 0.030+0.050*h12(seed+9.0);
+    vec2 fork = vec2(axis.x*cs-axis.y*sn,axis.x*sn+axis.y*cs);
+    vec2 base = from+axis*stop+vec2(-axis.y,axis.x)*sweep(stop,id)*smoothstep(0.0,0.030,min(stop,len-stop));
+    fracture(p,base,fork,1.0,size*grown,vec2(-1.0),0.42,0.0,id+0.37);
   }
-  return res;
+}
+void cracks(vec2 p, float s) {
+  crack = Crack(0.0,0.0,vec2(0.0),0.0,0.0,1.0,0.0,0.0,0.0);
+  if (s<=0.0) return;
+  run(p,vec2(0.126,-0.185),sillTip,s,uWalk.x,1.0,s-1.0,0.0);
+  run(p,sillTip,lowerFork,s-1.0,1.0,1.0,s-8.0,1.0);
+  run(p,vec2(-0.262,0.213),railTip,s-2.0,uWalk.y,1.0,s-5.0,2.0);
+  run(p,sillTip,vec2(0.079,-0.036),s-3.0,1.0,0.7,0.0,3.0);
+  run(p,vec2(0.410,0.073),cheekTip,s-4.0,uWalk.z,1.0,s-7.0,4.0);
+  run(p,railTip,upperFork,s-5.0,1.0,1.0,s-10.0,5.0);
+  run(p,railTip,vec2(-0.189,0.026),s-6.0,uWalk.w,0.7,0.0,6.0);
+  run(p,cheekTip,latch,s-7.0,1.0,1.0,s-11.0,7.0);
+  run(p,lowerFork,vec2(-0.196,-0.049),s-8.0,1.0,1.0,0.0,8.0);
+  run(p,cheekTip,vec2(0.138,0.147),s-9.0,1.0,0.7,0.0,9.0);
+  run(p,upperFork,latch,s-10.0,1.0,1.0,1.0,10.0);
+  run(p,latch,sillTip,s-11.0,1.0,1.0,1.0,11.0);
+}
+// A shell chips out of the seat where a run starts. Returns its slope and cover.
+vec3 shell(vec2 p, vec2 seat, float grown, float seed) {
+  vec2 q = p-seat;
+  float r = length(q);
+  if (grown<=0.0 || r>0.026) return vec3(0.0);
+  float a = atan(q.y,q.x);
+  float size = 0.013*(0.75+0.6*vn(vec2(a*1.7+9.0,seed)));
+  float t = r/size;
+  // Ripples ring the point of failure.
+  float bowl = 0.60*t+0.10*sin(r*1050.0+5.0*vn(q*110.0+seed))*t;
+  return vec3(q/max(r,1e-5)*bowl,(1.0-smoothstep(0.92,1.0,t))*grown);
 }
 // Straight cuts radiate from the loaded cheek. Chords split each wedge.
 float cut(float i) { return (i+0.7*(h12(vec2(i,4.3))-0.5))/5.1; }
@@ -273,7 +314,7 @@ vec3 splinters(vec2 p, float front) {
   float ring = floor(row);
   float chord = u*min(row-ring,1.0-row+ring)/1.6;
   float d = min(chord,len*min(sin(a-lo),sin(hi-a)));
-  return vec3(h22(vec2(i,ring)+8.7)-0.5,1.0-smoothstep(0.0,0.0021,d))*front;
+  return vec3(h22(vec2(i,ring)+8.7)-0.5,1.0-smoothstep(0.0,0.0015,d))*front;
 }
 // Low delta: straight cheeks, clipped upper corners and a shallow keel.
 float joinFaces(float a, float b) {
@@ -996,18 +1037,21 @@ void main() {
         slope *= soak*soak*(0.3+0.7*smoothstep(0.0,0.09,edge));
         uv += slope*vec2(0.013/uAsp,0.013)+vec2(0.0,0.03*wash);
       }
-      // Cracks bend the view along them; cracked facets each tilt their piece of it.
-      vec2 cdir;
-      float glint;
-      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir, glint);
+      // The far face of the ply sits behind the near face along the bent ray.
+      plyShift = PLY*d.xy/sqrt(2.25-dot(d.xy,d.xy));
+      halfPixel = 0.5*pixel*length(X-uEye);
+      float split = min(uDamage + uShort.y*150.0*uCrush, 12.0);
+      cracks(p,split);
+      vec3 chip = shell(p,vec2(0.126,-0.206),smoothstep(0.0,0.1,split),1.0)
+        +shell(p,vec2(-0.262,0.208),smoothstep(2.0,2.1,split),2.0)
+        +shell(p,vec2(0.405,0.073),smoothstep(4.0,4.1,split),3.0);
       float breach = uShort.y*step(0.00001+0.009*length(p-vec2(0.41,0.07)),uCrush);
       vec3 shard = vec3(0.0);
       if (breach>0.0) {
         shard = splinters(p,breach);
         uv += (shard.xy-0.42*pn*breach)*uCrush*8.0;
-        crack = max(crack,shard.z);
       }
-      uv += cdir * crack * 0.003 * vec2(1.0 / uAsp, 1.0);
+      uv += chip.xy*chip.z*0.05*vec2(1.0/uAsp,1.0);
       // Refraction through the pressure stack increases towards grazing angles.
       vec2 at = uv - 0.009 * (1.0 - abs(d.z)) * cc;
       // Fog axes: up the pane, out from it, across it.
@@ -1081,18 +1125,44 @@ void main() {
         out_ = mix(out_,soft,min(0.8,0.24*soak*soak+wash));
         out_ += uGauge.z*backlight*0.75*wash*wash;
       }
-      vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
-      // The fresh split reflects a sliver of the passing cloud.
-      lip += out_*(0.9+0.95*(1.0-smoothstep(1.0,4.0,uDamage)));
-      lip += (W+out_)*glint*2.4;
-      lip += backlight*uGauge.z*(0.6*wash+1.2*soak*smoothstep(756.0,935.0,uGauge.x));
-      lip += vec3(1.0,0.42,0.085)*uGauge.z*2.6*breach;
-      out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
+      // Light inside a crack: the seat, the warning lamp and the arc.
+      vec3 caught = hot*1.4+lamp*uGauge.z*falloff;
+      caught += backlight*uGauge.z*(0.35*wash+0.55*soak*smoothstep(756.0,935.0,uGauge.x));
+      if (crack.cover+crack.edge>0.0) {
+        // Ridges fan out along the run and frost its face.
+        float ridge = vn(vec2(crack.along*620.0+9.0*crack.depth,crack.depth*2.6+crack.id*7.0));
+        float frost = clamp(crack.rough*(0.6+0.8*ridge),0.0,1.0);
+        vec2 facing = normalize(crack.across+0.30*(ridge-0.5)*crack.rough*vec2(-crack.across.y,crack.across.x));
+        // Past the critical angle the wall is a mirror. It shows the sky from the other side.
+        vec3 mirror = vec3(d.xy-2.0*dot(d.xy,facing)*facing,d.z);
+        mirror.xy += 0.10*frost*(vec2(h12(gl_FragCoord.xy),h12(gl_FragCoord.yx+4.0))-0.5);
+        vec3 far = skyAlong(mirror,p.x)*mix(vec3(0.90,0.97,0.95),vec3(1.0),0.4);
+        vec3 wall = mix(far,0.42*W+0.30*far+0.6*bounce,frost);
+        // One flank turns away from the light and carries the dark cabin.
+        float flank = 0.5+0.5*dot(facing,normalize(vec2(-0.45,0.89)))*(d.x*crack.across.x+d.y*crack.across.y>0.0 ? 1.0 : -1.0);
+        wall *= mix(0.55,1.18,flank)*(1.0+0.9*(ridge-0.5)*crack.rough);
+        wall += caught*(0.25+0.75*frost)+0.55*(W+far)*crack.rib;
+        // The faces still touch at the tip, so it fades there.
+        float gape = smoothstep(0.0,0.030,crack.back)*0.86+0.08;
+        out_ = mix(out_,wall,crack.cover*gape);
+        // The line on each face is a groove with one lit side.
+        float lit = smoothstep(0.46,0.80,vn(vec2(crack.along*64.0,crack.id*3.0+2.0*crack.depth))+0.24*dot(crack.across,normalize(vec2(0.35,-1.0))));
+        out_ = mix(out_,0.22*out_+lit*(0.95*W+0.80*max(far,out_)+caught),crack.edge*(0.46+0.34*gape));
+      }
+      if (chip.z>0.0) {
+        vec3 far = skyAlong(vec3(d.xy+0.9*chip.xy,d.z),p.x);
+        out_ = mix(out_,(0.45*far+0.18*W+0.5*caught)*(0.7+0.6*dot(chip.xy,vec2(0.35,-0.94))+0.3),0.72*chip.z);
+      }
+      if (shard.z>0.0) {
+        // Broken edges take the light only where they face it.
+        float lit = pow(clamp(0.5+shard.x+0.6*shard.y,0.0,1.0),2.0);
+        out_ = mix(out_,0.16*out_+lit*(1.1*W+0.7*out_+caught),shard.z*(0.35+0.65*breach));
+      }
       out_ *= 1.0+breach*(0.9*shard.y-0.12);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18+slope*0.22,1.0));
+      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+chip.xy*chip.z*0.5+slope*0.22,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);

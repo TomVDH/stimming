@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T07:59:47Z
+updated_at: 2026-12-27T08:11:40Z
 parent: stimming-xznd
 ---
 
@@ -17,8 +17,8 @@ Tom, 2026-12-27: "inner frame pbr and buckle / pressure crack effect". One visua
 - [x] Step 1: both backends, tests, frame cost
 - [x] Tom judges step 1 (2026-12-27: "Yes, do the buckling")
 - [x] Step 2: thick metal bows, holds, folds; stress marks at the crease
-- [ ] Tom judges step 2
-- [ ] Step 3: cracks start at the seat, creep, stop, branch; depth and light in the fracture
+- [x] Tom judges step 2 (2026-12-27: "Yes, do the cracks")
+- [x] Step 3: cracks start at the seat, creep, stop, branch; depth and light in the fracture
 - [ ] Tom judges step 3
 
 ## Step 1, 27 December
@@ -44,3 +44,17 @@ Checked: WebGPU at -20, -599, -601, -626 km and the crush; a live fall through t
 Stills: `docs/qa/gasgiant/cabin-buckle-2026-12-27.jpg` and `cabin-buckle-close-2026-12-27.jpg`.
 
 NEXT: Tom judges step 2, then step 3, the cracks in the glass.
+
+## Step 3, 27 December
+
+`fracture()` in `cabin.ts` traces each crack as a wall through the ply: near edge, far edge, and a mirror face between them. The stages, depths, creep and sounds are unchanged. The crush uses darker, thinner broken edges in place of glowing lines.
+
+A first version had lens-shaped side branches that looked like leaves. Side branches now cut part of the ply, thin out towards the tip and leave at 14 to 29 degrees.
+
+Cost: the cabin pass takes 2.1 ms, against 1.9 after step 2 (WebGPU, 2,075 x 1,157, -620 km, my rough timing).
+
+Checked: WebGPU at -26, -205, -400, -626 km and the crush, two held growth stages, WebGL2 at -626 km. Not checked: the cracks growing in a live dive, a lightning flash in a crack, a phone, reduced motion.
+
+Stills: `docs/qa/gasgiant/cabin-cracks-2026-12-27.jpg`.
+
+NEXT: Tom judges step 3. Then the bean can close.
