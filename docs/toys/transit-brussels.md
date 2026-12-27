@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 5 of 7 is half built: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials. The lamps and the trees come next. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 5 of 7 is half built: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials and its lamps. The trees come next. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -29,6 +29,7 @@ Tom, 2026-12-27, on the cars and on the trams as the next step: "Good, now the t
 Tom, 2026-12-27, on the trams and on the buses as the next step: "Good, now the buses".
 Tom, 2026-12-27, on the buses and on the people as the next step: "Good, now the people".
 Tom, 2026-12-27, on the people and on the materials as the next step: "Good, now the materials".
+Tom, 2026-12-27, on the materials and on the lamps as the next step: "Good, now the lamps".
 
 ## Controls
 
@@ -39,7 +40,7 @@ Tom, 2026-12-27, on the people and on the materials as the next step: "Good, now
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Place (Classic, Vancouver, Brussels), Time of day (Noon, Afternoon, Golden hour, Dusk), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Settings | Place (Classic, Vancouver, Brussels), Time of day (Noon, Afternoon, Golden hour, Dusk, Night), Look (Lively, Film), GI and ray tracing, Quality, Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
@@ -88,7 +89,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains, and with no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains and lamps, and with no rain.
 The ceilings under the street and in the covered street give light of their own, or both would be black.
 The tower, its low neighbours and the hotel are the kit's back walls: they sink when they stand between the eye and the station. The houses on the right do the same. They cast no shadow, because a shadow would stay behind when they sink.
 
@@ -110,7 +111,23 @@ All surfaces come from the shared diorama kit (`shared/diorama/skin.ts`). The co
 
 The tall brick face over the covered street is not in the 3D map, which has only its two ends, 12 m high. Its height comes from those and from Street View.
 Guesses: which house has which colour, the look of the low halls beside the tower, and which metro level has which columns.
-A part of the windows has light in the dusk. The tower's have none yet.
+
+## Lamps
+
+The posts and the lights under the roofs come on at dusk, and their light is worked out once, when the page opens. The strips on the ceilings always burn.
+
+| Place | Lamps |
+|---|---|
+| Avenue Fonsny | Tall slim posts on the strip in the middle, with an arm over each road |
+| Squares | Dark masts with four heads |
+| Side streets | Lower posts with one arm or two |
+| Platforms | Two long lines of white light under each roof, and white posts with two heads past it |
+| Covered street | Yellow lamps beside the columns, over the buses and the trams |
+| Hall and metro | Lines of white light on the ceilings |
+| Windows | About a third of them light up. In the tower some floors have a few lit panes |
+
+The kinds of lamp follow Street View (2024). The map has no lamp on this block, so their places are guesses, 57 posts in all.
+On the platforms the light is paler than in the streets. One height parts the two, so a wall over 5.8 m has the pale light too.
 
 ## Trains
 
@@ -215,7 +232,7 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` and `tests/brussels-people.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing.
+`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs` and `tests/brussels-lamps.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post stands in the way of a car, a tram, a bus or a person.
 
 ## Known issues
 

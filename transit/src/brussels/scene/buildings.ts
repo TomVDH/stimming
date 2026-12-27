@@ -1,5 +1,6 @@
 // The buildings with their materials, after photographs: the station's brick house, the hotel, the blue tower, and the houses on the right.
 // No name and no sign stands on them.
+import type { BufferGeometry } from 'three';
 import { strips } from '../../shapes.ts';
 import type { Point } from '../../lines.ts';
 import { BLOCK } from '../dims.ts';
@@ -88,6 +89,8 @@ function hotel(b: Building, i: number) {
 /** The glass of the tower at a height from 0 to 1. It mirrors the city low down and more of the sky higher up. own makes each pane a little different. */
 const blue = (up: number, own: number) => { const k = (0.55 + 1.15 * up) * (0.93 + 0.14 * own); return rgb(0.85 * k, 1.75 * k, 2.75 * k); };
 const BAND = rgb(1.05, 1.06, 1.05), LINE = rgb(0.35, 0.6, 0.85);
+/** The panes of the tower with a light behind them after dusk. lamps.ts lights them. */
+export const OFFICES: BufferGeometry[] = [];
 /** The tower: blue glass from the ground up, with pale bands that part it. The bands are read from photographs. */
 function tower(b: Building) {
   const [a, , slope] = b.top, high = heightOf(b);
@@ -114,6 +117,8 @@ function tower(b: Building) {
       for (let j = 0; j < n; j++) f.flat('glass', j * w + 0.08, (j + 1) * w - 0.08, y + 0.3, y + h, 0.06, blue(k / storeys, part(j + f.a[0], k + f.a[1])));
       // Where the bands stand: rows at both sides near the top, three short pairs, and single ones in the middle.
       const across: [number, number][] = k === storeys - 1 ? [[0, n]] : k > 34 ? [[0, 3], [n - 3, n]] : k === 34 ? [[3, n - 3]] : k === 31 || k === 30 || k === 18 || k === 17 ? [[0.4, 3], [5.5, 7.5], [n - 3, n - 0.4]] : k === 25 || k === 11 ? [[4, 9]] : [];
+      // On some floors people still work: a few panes side by side are lit.
+      if (!across.length && part(k, 7) < 0.45) for (let j = 0; j < n; j++) if (part((j >> 1) + f.a[0], k + f.a[1] + 5) < 0.3) OFFICES.push(f.sheet(j * w + 0.08, (j + 1) * w - 0.08, y + 0.3, y + h - 0.5, 0.09));
       for (const [p, q] of across) f.box('cream', p * w + 0.1, q * w - 0.1, y + 0.7, y + h - 0.7, 0.12, BAND);
     }
   });

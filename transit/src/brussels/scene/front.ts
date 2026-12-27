@@ -18,13 +18,16 @@ export const DARK = rgb(0.45, 0.5, 0.52);
 export function makeFront(a: Point, b: Point, off: Point) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u: Point = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], turn = Math.atan2(off[0], off[1]);
   const at = (s: number, d: number): Point => [a[0] + u[0] * s + off[0] * d, a[1] + u[1] * s + off[1] * d];
-  const put = (g: BufferGeometry, tone: Tone, s: number, y: number, d: number, tint?: Color) => { const [x, z] = at(s, d); PARTS.add(g.rotateY(turn).translate(x, y, z), tone, undefined, tint); };
+  const stand = (g: BufferGeometry, s: number, y: number, d: number) => { const [x, z] = at(s, d); return g.rotateY(turn).translate(x, y, z); };
+  const put = (g: BufferGeometry, tone: Tone, s: number, y: number, d: number, tint?: Color) => PARTS.add(stand(g, s, y, d), tone, undefined, tint);
   /** A box that stands d out from the wall. */
   const box = (tone: Tone, s0: number, s1: number, y0: number, y1: number, d: number, tint?: Color, from = -0.04) => put(new BoxGeometry(s1 - s0, y1 - y0, d - from), tone, (s0 + s1) / 2, (y0 + y1) / 2, (d + from) / 2, tint);
   const flat = (tone: Tone, s0: number, s1: number, y0: number, y1: number, d: number, tint?: Color) => put(new PlaneGeometry(s1 - s0, y1 - y0), tone, (s0 + s1) / 2, (y0 + y1) / 2, d, tint);
+  /** A flat field that belongs to no part yet. */
+  const sheet = (s0: number, s1: number, y0: number, y1: number, d: number) => stand(new PlaneGeometry(s1 - s0, y1 - y0), (s0 + s1) / 2, (y0 + y1) / 2, d);
   /** A pane of glass. In this share of them a light burns in the dusk. */
   const pane = (s0: number, s1: number, y0: number, y1: number, d: number, share = 0.35, tint = DARK) => { const h = part(a[0] + s0 * 3.7, a[1] + y0 * 9.3); if (h < share) flat('glow', s0, s1, y0, y1, d, LIT[Math.floor(h / share * LIT.length)]); else flat('glass', s0, s1, y0, y1, d, tint); };
-  return { long, at, box, flat, pane, off, a, b };
+  return { long, at, box, flat, pane, sheet, off, a, b };
 }
 export type Front = ReturnType<typeof makeFront>;
 /** The sides of building i, each with the height where it comes free of the houses beside it. */

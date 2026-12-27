@@ -4,6 +4,7 @@ import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
 import { within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, CLIMB, COLUMNS, DECK, DEEP, freePost, HALL, HALLS, holeOver, island, LOWER_STEPS, lowOf, REFUGE, STAIRS, STREET, UPS } from './dims.ts';
+import { POSTS } from './lamps.ts';
 import { HALTS, PLATFORMS } from './map.ts';
 import { ZEBRAS } from './zebras.ts';
 import type { FloorId } from './zebras.ts';
@@ -11,9 +12,14 @@ import type { FloorId } from './zebras.ts';
 /** People keep this far from an edge, in metres. */
 const EDGE = 0.4;
 const inAny = (x: number, z: number, lines: readonly (readonly Point[])[]) => lines.some(l => within([x, z], l));
+/** The lamp posts on a floor at height y. */
+const lampPosts = (y: number, lines: readonly (readonly Point[])[]) => POSTS.filter(p => Math.abs(p.foot - y) < 0.2 && inAny(p.x, p.z, lines));
 /** True inside one of the outlines, and not at an edge. */
 const inside = (lines: readonly (readonly Point[])[], edge = EDGE) => (x: number, z: number) => [[0, 0], [edge, 0], [-edge, 0], [0, edge], [0, -edge]].every(([u, v]) => inAny(x + u, z + v, lines));
-const floor = (lines: readonly (readonly Point[])[], walls: Wall[] = [], y: number = STREET.walk, lane = 0.5, edge = EDGE): Floor => ({ y, lane, walls, inside: inside(lines, edge) });
+const floor = (lines: readonly (readonly Point[])[], walls: Wall[] = [], y: number = STREET.walk, lane = 0.5, edge = EDGE): Floor => {
+  const lamps = lampPosts(y, lines), free = inside(lines, edge);
+  return { y, lane, walls: [...walls, ...lamps.map(p => post(p.x, p.z, 0.1, 0.25))], inside: (x, z) => free(x, z) && lamps.every(p => Math.abs(p.x - x) > 0.3 || Math.abs(p.z - z) > 0.3) };
+};
 const LEFT = BLOCK.x0 + 0.4;
 
 const posts: Wall[] = [];
@@ -52,8 +58,8 @@ const UP = island('upper'), DOWN = island('lower'), LAND: Point[] = [[STAIRS.upp
 const red = Array.from({ length: 11 }, (_, i) => -34 + 8 * i).filter(z => z < STAIRS.lower.z1 - 1.5 || z > STAIRS.lower.z0 + 1.5).map(z => post(-17, z, 0.5, 0.25)), well = holeOver(STAIRS.lower), { upper, lower, street } = STAIRS;
 /** The platforms of the trains, each with the hole of its stairs. */
 const platform = (i: number): Floor => {
-  const { line } = PLATFORMS[i], up = UPS.find(u => u.i === i), part: Point[][] = [line];
-  return { y: DECK.platform, lane: 0.4, walls: up ? [wall(up.hole.a - 0.1, up.hole.b - 0.5, up.hole.c - 0.1, up.hole.d + 0.1, 0.3)] : [], inside: (x, z) => x > BLOCK.x0 + 0.6 && x < BLOCK.x1 && inside(part, 0.55)(x, z) };
+  const { line } = PLATFORMS[i], up = UPS.find(u => u.i === i), part: Point[][] = [line], lamps = lampPosts(DECK.platform, part);
+  return { y: DECK.platform, lane: 0.4, walls: [...(up ? [wall(up.hole.a - 0.1, up.hole.b - 0.5, up.hole.c - 0.1, up.hole.d + 0.1, 0.3)] : []), ...lamps.map(p => post(p.x, p.z, 0.1, 0.25))], inside: (x, z) => x > BLOCK.x0 + 0.6 && x < BLOCK.x1 && inside(part, 0.55)(x, z) && lamps.every(p => Math.abs(p.x - x) > 0.3 || Math.abs(p.z - z) > 0.3) };
 };
 /** The platforms that people reach: those of tracks 3 to 20. */
 export const OWN = PLATFORMS.map((p, i) => ({ i, n: +p.tracks.split(', ')[1] })).filter(p => p.n > 3 && p.n < 22).map(p => p.i);
