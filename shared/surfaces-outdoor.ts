@@ -152,24 +152,76 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
   };
 
   /* ---------- tower walls ---------- */
+  // A lamp's colour by chance h: most rooms are warm, some are cool, and a few show a screen.
+  const lampTint = h => {
+    const pick = (lim, c, rest) => mix(c, rest, step(lim, h));
+    return pick(0.30, vec3(1, 0.53, 0.22), pick(0.56, vec3(1, 0.63, 0.34), pick(0.76, vec3(1, 0.77, 0.54), pick(0.88, vec3(0.94, 0.95, 0.92), pick(0.95, vec3(0.42, 0.60, 1), vec3(1, 0.40, 0.30))))));
+  };
   /**
    * A wall of windows, on a uv in metres. grid is a bay's width and a floor's height.
    * hole is left, right, low and high inside one bay, 0 to 1. lit is the share of lit rooms.
    * offices 1 lights whole floors. slab is the share of a floor that shows its white edge. key tells one tower from the next.
+   * Near, a room runs over one to three windows, with a lamp, a blind and a level of its own.
+   * Far, windows smaller than a pixel become points of light with the same brightness.
+   * After Sonder's far towers (sonder/gpu/far.js) and its horizon city (farcity.js).
    */
   const towerWall = ({ uv, wall, glass, grid = vec2(3.1, 3.2), hole, key = 0, lit = 0.05, warm = vec3(0.5, 0.31, 0.15), offices = 0, slab = 0, gloss = 0.1 }) => {
-    const q = uv.div(grid).toVar(), f = fract(q), n = floor(q).toVar(), w = fwidth(q).toVar();
+    const q = uv.div(grid).toVar(), f = fract(q), n = floor(q).toVar(), w = fwidth(q).toVar(), wide = max(w.x, w.y).toVar();
+    const id = float(key), of = float(offices), W = float(warm.x).max(warm.y).max(warm.z).toVar(), hue = vec3(warm).div(max(W, 1e-4));
     // The share of a pixel that is window: far off, the grid becomes one even tone.
     const band = (x, lo, hi, s) => mix(smoothstep(lo.sub(s), lo.add(s), x).mul(float(1).sub(smoothstep(hi.sub(s), hi.add(s), x))), hi.sub(lo), smoothstep(0.5, 1.4, s.mul(2)));
     const pane = band(f.x, hole.x, hole.y, w.x.mul(0.5)).mul(band(f.y, hole.z, hole.w, w.y.mul(0.5))).toVar();
-    const pick = cell(n.x, n.y, key), share = float(lit).mul(u.lit), room = step(share.oneMinus(), pick);
-    const office = step(float(1).sub(u.lit.mul(0.07)), cell(3, n.y, key)).mul(step(0.45, pick));
-    const on = mix(room, office, offices).mul(step(0.001, share.add(float(offices).mul(u.lit))));
-    // Every third bay is a balcony, so it sits in shade.
-    const deep = step(fract(n.x.div(3)), 0.2).mul(step(0.01, slab));
+    // Some towers are full, and some are half empty.
+    const full = cell(id, 1, 71).mul(1.1).add(0.45).toVar(), share = clamp(float(lit).mul(u.lit).mul(full), 0, 0.85).toVar();
+    /** The room behind bay x on floor y: its light, its first bay and its width in bays. */
+    const room = (x, y) => {
+      const block = floor(x.div(3)), m = x.sub(block.mul(3)), h = cell(block, y, id.add(17));
+      // Three bays hold one room, two rooms or three.
+      const one = step(h, 0.30), two = step(h, 0.72).mul(one.oneMinus()), three = one.add(two).oneMinus();
+      const from = two.mul(step(1.5, m)).mul(2).add(three.mul(m)), long = one.mul(3).add(two.mul(mix(2, 1, step(1.5, m)))).add(three);
+      const start = block.mul(3).add(from), pick = cell(start, y, id), lamp = cell(start, y, id.add(29));
+      const home = step(share.oneMinus(), pick);
+      // An office floor burns end to end, with a dark zone here and there.
+      const floorOn = step(float(1).sub(u.lit.mul(0.07).mul(full)), cell(3, y, id)), zone = step(0.28, cell(floor(x.div(5)), y, id.add(41)));
+      const work = max(floorOn.mul(zone), step(float(1).sub(u.lit.mul(0.012)), pick)).mul(step(0.001, u.lit));
+      const level = cell(start, y, id.add(53)).pow(1.7).mul(1.5).add(0.28);
+      const tint = mix(lampTint(lamp), mix(vec3(1, 0.76, 0.48), vec3(0.92, 0.95, 0.94), step(0.7, cell(id, 5, 7))), of);
+      return { light: mix(tint, tint.mul(hue).mul(1.25), 0.35).mul(mix(home.mul(level), work.mul(level.mul(0.35).add(0.32)), of)), start, long };
+    };
+    const here = room(n.x, n.y), light = here.light.toVar();
+    // Blinds hang to their own height. They dim a lamp and pale the glass by day.
+    const drop = cell(n.x, n.y, id.add(61)), low = mix(hole.w, hole.z, clamp(drop.sub(0.45).mul(2.2), 0, 1));
+    const blind = smoothstep(low.sub(w.y.mul(0.5)), low.add(w.y.mul(0.5)).add(0.001), f.y).mul(step(0.45, drop)).mul(of.mul(0.8).oneMinus()).toVar();
+    // The lamp stands off the middle of its room, and the ceiling is brighter than the floor.
+    const lampX = here.start.add(here.long.mul(cell(here.start, n.y, id.add(67)).mul(0.5).add(0.25))), d = vec2(q.x.sub(lampX).mul(1.3), f.y.sub(0.66).mul(2.1));
+    const spot = dot(d, d).mul(-2.4).exp().mul(1.05).add(0.42).mul(smoothstep(hole.z, hole.w, f.y).mul(0.5).add(0.6));
+    const near = light.mul(mix(spot, 1, of.mul(0.75))).mul(blind.mul(0.55).oneMinus()).mul(pane);
+    // The room below lights the slab edge over it.
+    const edge = step(f.y, slab).toVar(), glow = room(n.x, n.y.sub(1)).light.mul(edge).mul(0.10);
+    // Far off, cells double with distance. Each holds one point, bright enough to keep the wall's mean.
+    const hold = float(hole.y).sub(hole.x).mul(float(hole.w).sub(hole.z));
+    const mean = mix(share, u.lit.mul(0.05).mul(full), of).mul(hold).mul(0.62);
+    const points = l => {
+      const sc = l.exp2(), g = q.div(sc), c = floor(g), z = fract(g), h = cell(c.x, c.y, id.add(l.mul(7)).add(83)), j = cell(c.y, c.x, id.add(l.mul(5)).add(97));
+      // Light gathers in patches of rooms and in rows of floors.
+      const crowd = mix(cell(floor(c.x.div(3)), floor(c.y.div(4)), id.add(101)).mul(1.3).add(0.35), step(0.62, cell(1, c.y, id.add(103))).mul(2.4).add(0.12), of);
+      const chance = clamp(mean.mul(3.2).mul(crowd), 0, 0.8), o = z.sub(vec2(j.mul(0.4).add(0.3), fract(h.mul(57.3)).mul(0.4).add(0.3))).div(max(w.div(sc), vec2(0.02)));
+      const size = clamp(w.x.mul(w.y).div(sc.mul(sc)).mul(2.86), 0.05, 1), power = clamp(mean.mul(crowd).div(max(chance.mul(size), 0.01)), 0, 1.7);
+      return mix(lampTint(fract(j.mul(31.7)).mul(0.93)), vec3(1, 0.80, 0.55), of.mul(0.6)).mul(step(chance.oneMinus(), h)).mul(dot(o, o).mul(-1.1).exp()).mul(power).mul(j.mul(1.1).add(0.45));
+    };
+    const lod = max(wide.mul(3.2).log2(), 0).toVar(), l0 = floor(lod), k = fract(lod), far = smoothstep(0.30, 0.75, wide).toVar();
+    const stars = mix(points(l0), points(l0.add(1)), k);
+    // Every third bay is a balcony, so it sits in shade behind a pale rail.
+    const homes = step(0.01, slab), deep = step(fract(n.x.div(3)), 0.2).mul(homes), rail = deep.mul(step(f.y, 0.40)).mul(far.oneMinus());
+    // Each tower has its own glass: green, blue-green, blue or grey. Each pane leans its own way.
+    const g = cell(id, 2, 73), own = mix(vec3(0.75, 1.2, 1.0), mix(vec3(0.9, 1.05, 1.1), mix(vec3(0.75, 1.0, 1.35), vec3(1, 1, 1), step(0.86, g)), step(0.62, g)), step(0.34, g));
+    const shade = glass.mul(own).mul(cell(n.x, n.y, 9).sub(0.5).mul(mix(0.6, 0.22, of)).add(1)), cloth = vec3(0.34, 0.33, 0.30).mul(cell(n.x, n.y, 19).mul(0.4).add(0.6));
+    const view = mix(mix(shade, cloth, blind.mul(0.55)), shade.mul(0.45), deep.mul(0.8));
+    const lean = vec3(cell(n.x, n.y, id.add(107)).sub(0.5), cell(n.x, n.y, id.add(109)).sub(0.5), 0).mul(0.045).mul(pane).mul(far.oneMinus()).mul(u.relief);
     return {
-      color: mix(mix(wall, vec3(0.60, 0.59, 0.56), step(f.y, slab)), mix(glass, glass.mul(0.45), max(deep, cell(n.x, n.y, 9).mul(0.5))), pane),
-      roughness: mix(0.78, gloss, pane), emissive: warm.mul(on).mul(pane), pane,
+      color: mix(mix(mix(wall, vec3(0.60, 0.59, 0.56), edge), view, pane), vec3(0.30, 0.34, 0.34), rail.mul(0.5)),
+      roughness: mix(0.78, gloss, pane.mul(blind.mul(0.3).oneMinus())), bump: normalize(normalView.add(lean)),
+      emissive: mix(near.mul(rail.mul(0.5).oneMinus()).add(glow), stars.mul(1.4), far).mul(W).mul(1.5), pane,
     };
   };
   /** A metal shed: ribs, and dirt at the foot. */
