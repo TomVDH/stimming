@@ -1,11 +1,11 @@
 ---
 # stimming-4cnz
 title: 'Shader bench: the wrapper (home, picker, bar, loading)'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T06:33:15Z
+updated_at: 2026-12-27T06:54:15Z
 parent: stimming-sluc
 ---
 
@@ -28,7 +28,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - [x] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys). (2026-12-26)
 - [x] 5. More: the guide and the references; All checks; the other benches. (2026-12-26)
 - [x] 6. Tile pictures: one still per card, on the home and in the picker.
-- [ ] 7. Close the finished beans of the epic.
+- [x] 7. Close the finished beans of the epic.
 
 ## Open
 
@@ -92,3 +92,13 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - Seen in the pane: the home wide and at 375 px, the picker at 375 px; 45 pictures on each, none broken.
 - Open: several cards on the Albedo day scene have nearly the same picture (Grade, Daytime, Clouds, Operator camera). A better still needs a knob set per card.
 - Fonts: no type change.
+
+## Part 7, the epic's beans (2026-12-26)
+
+- Closed: stimming-wykk (Wiring tab), stimming-j3st (one card layout), and this bean.
+- Checked against the code and left open with their items brought up to date: stimming-is1b, stimming-12le, stimming-ep8b, stimming-2yho, stimming-rh6w.
+- Left as they are: stimming-g8pa (Tom decides), stimming-5kr3 and stimming-y5pp (open items), stimming-4q7u (one later item), stimming-q2u6 (another chat has edits in it), stimming-4weo, stimming-5cwj and stimming-y4rj (Tom assesses later).
+
+## Summary of Changes
+
+The Shader bench page has a home (systems, then cards by family, with tile pictures), a picker with search, marks and arrow keys, a loading and failure state on the picture, backend and Dev switches in the bar, a facts line with links, and More with the guide, the references and the other benches. Open from part 4: a switch resets the knobs; a card's own Backend row can differ from the page's switch.

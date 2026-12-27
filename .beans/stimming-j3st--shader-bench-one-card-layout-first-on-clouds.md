@@ -1,20 +1,20 @@
 ---
 # stimming-j3st
 title: 'Shader bench: one card layout, first on Clouds'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:07Z
-updated_at: 2026-12-25T12:52:23Z
+updated_at: 2026-12-27T06:54:15Z
 parent: stimming-sluc
 ---
 
 The standard card layout (Head, Picture, Tune, Wiring, Toys, Copies) and control kinds, on one card first. Tom looks, then the next card. Head shows role, family and backends with WebGPU first. Scene is the first chip row. One-off UI today: rows.js daytime() and water(), flaregallery.js, card chips in cards.js, pinned scope, Version row, wired rows.
 
-- [ ] Clouds card (built and pushed: head, Scene row, labels, units, tips). Tom looks
-- [ ] Weather card (built and pushed). Tom looks
-- [ ] Daytime, Water, World precipitation, Pane drops
-- [ ] Each other family, one at a time
+- [x] Clouds card (built and pushed: head, Scene row, labels, units, tips)
+- [x] Weather card (built and pushed)
+- [x] Daytime, Water, World precipitation, Pane drops
+- [x] Each other family, one at a time
 
 Daytime, 2026-12-24: on the standard. Scene row is Albedo and Field; the Dockyard pick is gone and Field is the fallback. Front labels: Time of day, Clock ease, Lamp fade-in, with plain tips; the same words now show in toys' Dev sheets. Option tips for View, Airplane, Sky, Clouds. Checked in the pane: both scenes draw. Tom looks. Next: Water.
 
@@ -64,3 +64,7 @@ Jet exhaust, 2026-12-25: its one long tip is short now, so it leaves the test's 
 - Volume noise (Tom, 2026-12-25: 'Go on to Volume noise'): the size tip is one sentence (the memory figure shows the cost); the channel tips are plain words; Slice shows as a percentage and Tiles as a multiple. Seen in the pane: the three channels and the Texture group.
 
 - Bloom, grade and depth of field (Tom, 2026-12-25: 'Go on to the bundle'): tips are one sentence and name no function; the blur kernel's two options have tips; the front needs Flash guard. The card leaves the test's tipCode list, which is empty now. Seen in the pane: the panel and the Wiring tab; the picture was not seen (hidden pane).
+
+## Summary of Changes
+
+Every card is on the one layout: head with role, family and backends, the Scene row first, labels without units, units in the front, short tips, option tips. The notes above list each card. Tom named each next card or family himself (2026-12-24 and 2026-12-25); he gave no separate sign-off per card. What is left stands in stimming-12le (words and units), stimming-ep8b (tips) and stimming-g8pa (old and doubled cards).

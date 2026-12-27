@@ -26,4 +26,9 @@ docs/reference/shader-use.md lists role, takes and partners per card.
 - [x] Role on every front but Vehicles (the Shared vehicles chat owns that front)
 - [ ] Takes for the modules not yet read line by line: Fog, Smoke, Caustics, Scene GI, Fluid 3D, the picture chain
 - [ ] Vehicles' role, with the Shared vehicles chat
-- [ ] Systems for these families (plan step 10), each on Tom's yes
+- [x] Systems for these families (plan step 10), each on Tom's yes
+
+## Check, 2026-12-26
+
+- The five systems stand on `main`.
+- Not done: `OWED.role` still lists `vehicles`. 18 fronts state no takes and no gives: glow, guard, clouds, smoke, noise, film, probe, burnin, probegi, screenlight, bokeh, fluid3d, glass, vehicles, cutaway, water, photon2d, crt.
