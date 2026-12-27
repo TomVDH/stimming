@@ -237,7 +237,7 @@ Each stage ends with Tom's look.
 2. Data and map file, then the grey block at true size, with the roof and all levels. Built (`stimming-0jyc`).
 3. Trains. Built (`stimming-scfc`).
 4. Buses (built, `stimming-1z34`), then cars in the tunnel, on the square and in the car park (built, `stimming-v7bh`).
-5. Cyclists, then people.
+5. Cyclists (built, `stimming-axvr`), then people.
 6. Materials, then lamps, then trees and the squares.
 7. Rain, dusk and the hours, from the shared parts.
 8. Details: signs, masts, parked bicycles, water jets, the city behind.

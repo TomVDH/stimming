@@ -10,12 +10,13 @@ import type { Stop } from './sight.ts';
 export type Group = 'west' | 'north' | 'east';
 /** One way: its points, its top speed and how the road bends it, its height at x, where it waits for the lights, and where it gives way.
  * share is how many of a hundred cars of its place take it. round: it ends where it starts. */
-export interface Lane { id: string; place: 'tunnel' | 'square' | 'park'; share: number; spots: Float32Array; long: number; top: number; bend: Float32Array; y: (x: number) => number; light?: { group: Group; at: number }; gives: Stop[]; round: boolean }
+export interface Lane { id: string; place: 'tunnel' | 'square' | 'park' | 'cycle'; share: number; spots: Float32Array; long: number; top: number; bend: Float32Array; y: (x: number) => number; light?: { group: Group; at: number }; gives: Stop[]; round: boolean }
 /** Metres from the middle of a road to the middle of its lane. */
 const HALF = 1.75;
 const flat = () => STREET.road;
 type Make = Partial<Pick<Lane, 'y' | 'gives' | 'light' | 'round'>>;
-function lane(id: string, place: Lane['place'], share: number, top: number, line: readonly Point[], more: Make = {}): Lane {
+/** Makes a lane from the line of its middle. */
+export function lane(id: string, place: Lane['place'], share: number, top: number, line: readonly Point[], more: Make = {}): Lane {
   const way = path(line), n = Math.floor(way.long) + 1, spots = new Float32Array(2 * n), bend = new Float32Array(n);
   for (let s = 0; s < n; s++) { const p = way.at(s); spots[2 * s] = p.x; spots[2 * s + 1] = p.z; }
   // How much the way turns in 6 m, as one over the radius.

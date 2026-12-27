@@ -20,7 +20,7 @@ export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
 const EYES = { sight: 40, near: 1.7, step: 1.6 }, COMES = 6, LOOK = 4;
 
 /** One car. paint is its colour, 0 to 1. path is the name of its lane. runs is true when it is too near to stop at the lights. */
-export interface Car extends Driver { kind: Kind; place: Lane['place']; paint: number; route: Lane; path: string; out: boolean; passed: number; runs: boolean; wait: number }
+export interface Car extends Driver { kind: Kind; place: keyof typeof CARS; paint: number; route: Lane; path: string; out: boolean; passed: number; runs: boolean; wait: number }
 
 export function makeCars(seed = 11) {
   const next = chance(seed), ahead: Ahead = { gap: 0, v: 0 }, all: Car[] = [];

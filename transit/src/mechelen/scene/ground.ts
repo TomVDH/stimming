@@ -5,6 +5,7 @@ import type { Point } from '../../lines.ts';
 import { BASE, BLOCK, BUSES, from, LOW, PARK, PILLAR, ROAD, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WELL } from '../dims.ts';
 import { HOUSES, PLAZAS, ROADS as STREETS } from '../map.ts';
 import type { Tone } from '../../../../shared/diorama/parts.js';
+import { PATHS } from '../paths.ts';
 import { AISLES } from '../streets.ts';
 import { band, body, column, PARTS, post } from './grey.ts';
 
@@ -32,11 +33,10 @@ export function streets() {
   body('road', [[-114, -77], [-97, -78.4], [-86, -78.8], [-88, -90], [-97, -92], [-114, -89.5]], -0.3, high);
   body('road', [[-10.4, -103], [-10.4, -93], [0.5, -94]], -0.3, high);
   band('road', fine(SLANT, 6), -SLANT_WIDE / 2 + 2.2, SLANT_WIDE / 2 - 2.2, -0.3, high + 0.01, false);
-  // A pavement lies on the side of the hall, and a path for bicycles on the other one.
-  // Both end where the buses turn.
+  // A pavement lies on the side of the hall. It ends where the buses turn. The cycle path lies on the other side.
   const path = [...SLANT.slice(0, -2), [1.5, 52.2] as Point];
   band('floor', fine(path, 6), -SLANT_WIDE / 2, -SLANT_WIDE / 2 + 2, -0.3, STREET.walk, false);
-  band('steel', fine([...SLANT.slice(0, -2), [-9.5, 39.1] as Point], 6), SLANT_WIDE / 2 - 2, SLANT_WIDE / 2, -0.3, high, false);
+  for (const { line, half, y } of Object.values(PATHS)) band('steel', fine(from([...line]), 6), -half, half, -0.3, y, false);
   const [a, b] = BUSES.lane;
   body('road', rect(-114.5, BUSES.right, a, b), -0.3, high);
   // The corner where a bus turns in from the slanted road.

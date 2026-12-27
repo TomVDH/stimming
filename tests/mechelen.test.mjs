@@ -10,6 +10,8 @@ import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
 import { poseOn } from '../shared/trafficsim.js';
 import { makeCars } from '../transit/src/mechelen/cars.ts';
 import { LANES, poseAt } from '../transit/src/mechelen/streets.ts';
+import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
+import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -187,6 +189,46 @@ for (const seed of [11, 4]) test(`the cars keep moving, stop at red and never to
     }
   }
   for (const l of LANES) if (!l.round) assert.ok(runs[l.id] > 3, `${l.id}: ${runs[l.id]} cars`);
+});
+
+test('the cycle paths keep clear of the buses, the houses and the stairs, and the ramp leads down the well', () => {
+  const lanes = ROUTES.flatMap(r => Array.from({ length: r.spots.length / 2 }, (_, i) => [r.spots[2 * i], r.spots[2 * i + 1]])).filter(onBlock);
+  for (const r of RIDES) for (let s = 0; s <= r.long; s++) {
+    const p = [r.spots[2 * s], r.spots[2 * s + 1]], y = r.ys[s];
+    if (s) assert.ok(Math.abs(y - r.ys[s - 1]) < 0.14, `${r.id} jumps at ${s} m`);
+    if (!onBlock(p)) continue;
+    assert.ok(r.bend[s] < 0.5, `${r.id} has a bend of ${1 / r.bend[s]} m`);
+    if (y > -0.1) {
+      assert.ok(lanes.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 2.1), `${r.id} meets a bus at ${p}`);
+      assert.ok(!HOUSES.some(h => within(p, h.line)), `${r.id} in a house`);
+      assert.ok(LANES.filter(l => l.place === 'square').every(l => { for (let k = 0; k <= l.long; k += 2) if (Math.hypot(l.spots[2 * k] - p[0], l.spots[2 * k + 1] - p[1]) < 1.7) return false; return true; }), `${r.id} meets a car at ${p}`);
+    }
+    if (y > -3) for (const f of flights()) assert.ok(Math.abs(p[1] - f.z) > f.w / 2 + 0.5 || p[0] < Math.min(f.x1, f.x2) - 1 || p[0] > Math.max(f.x1, f.x2) + 1, `${r.id} on the stairs at ${p}`);
+  }
+  assert.ok(RAMP.x - RAMP.wide / 2 > WELL.a && RAMP.x + RAMP.wide / 2 < WELL.b && RAMP.top === WELL.c);
+  // One in eight, and level ground before the stairs.
+  assert.ok((RAMP.foot - RAMP.top) / (PATHS.park.y - LOW.floor) > 7.5);
+  assert.ok(WELL.d - 0.5 - 21 * 0.32 - RAMP.foot > 5);
+  for (const p of standers(320)) if (p.y >= 0 && p.y < 1) assert.ok(offPaths([p.x, p.z]) > 1.2, `somebody stands on a path at ${p.x}, ${p.z}`);
+});
+
+for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and walk on the ramp (seed ${seed})`, () => {
+  const { all, step } = makeCyclists(seed), dt = 1 / 30, waits = all.map(() => 0), runs = {};
+  const at = (a, back) => { const s = Math.max(0, Math.min(a.route.long - 0.001, a.s - back)), i = Math.floor(s), t = s - i, p = a.route.spots; return [p[2 * i] + (p[2 * i + 2] - p[2 * i]) * t, p[2 * i + 1] + (p[2 * i + 3] - p[2 * i + 1]) * t]; };
+  for (let n = 0; n < 600 / dt; n++) {
+    const was = all.map(a => a.out);
+    step(dt);
+    all.forEach((a, i) => {
+      if (a.out && !was[i]) runs[a.route.path] = (runs[a.route.path] ?? 0) + 1;
+      waits[i] = a.out || a.v > 0.05 ? 0 : waits[i] + dt;
+      assert.ok(waits[i] < 30, `a cyclist waits on ${a.route.id} at ${a.s}`);
+      if (!a.out && a.route.ys[Math.floor(a.s - 0.9)] < -0.1) assert.ok(a.walks && a.v < 1.6, `${a.route.id} rides on the ramp`);
+    });
+    if (n % 10) continue;
+    const on = all.filter(a => !a.out);
+    on.forEach((a, i) => on.slice(0, i).forEach(b => { if (a.route.path === b.route.path) for (const u of [0.1, 0.9, 1.7]) for (const v of [0.1, 0.9, 1.7]) { const [x, z] = at(a, u), [p, q] = at(b, v); assert.ok(Math.hypot(x - p, z - q) > 0.6, `two cyclists touch on ${a.route.id} at ${a.s}`); } }));
+  }
+  for (const id of Object.keys(PATHS)) assert.ok(runs[id] > 10, `${id}: ${runs[id]} cyclists`);
 });
 
 test('the houses stand behind the square, with a height from the surface picture', () => {

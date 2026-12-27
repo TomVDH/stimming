@@ -66,7 +66,7 @@ export const offSlant = (p: Point, by = 1.5) => nearest(SLANT, p).d > SLANT_WIDE
 export const BUSES = { count: 17, x0: -82, step: 7.9, z: 84, long: 15, wide: 2.6, turn: -0.75, lanes: { back: 71, away: 75.4, front: 93.5, out: 95 }, turnX: -101, loopX: 58, lane: [69.1, 95.4], right: 97 } as const;
 export const stops = (): Point[] => Array.from({ length: BUSES.count }, (_, i) => [BUSES.x0 + i * BUSES.step, BUSES.z]);
 
-/** The way down from the hall to the bicycles, open to the light. */
+/** The way down from the hall to the bicycles, open to the light. Stairs lead down at one end, and a ramp at the other (paths.ts). */
 export const WELL: Hole = { a: 35, b: 46, c: -28, d: 16 };
 /** The stairs from the hall to each platform: where the foot stands, and which way they climb. */
 export const CLIMB = { feet: [[22, 1], [58, -1]] as const, wide: 2.2 };

@@ -22,9 +22,12 @@ function points({ route: { spots } }: Body, from: number, upTo: number, step: nu
 export function look(a: Body, all: readonly Body[], ahead: Ahead, { sight, near, step }: { sight: number; near: number; step: number }) {
   ahead.gap = 1e3;
   ahead.v = a.v;
-  const { spots } = a.route, k0 = Math.round(a.s);
+  const { spots } = a.route, k0 = Math.round(a.s), at = 2 * Math.min(spots.length / 2 - 1, Math.max(0, k0));
   for (const b of all) {
     if (b === a || b.out) continue;
+    // One that is farther off than its length and the sight is not ahead.
+    const s = b.route.spots, k = 2 * Math.min(s.length / 2 - 1, Math.max(0, Math.round(b.s))), far = sight + b.long + near + 2;
+    if ((s[k] - spots[at]) ** 2 + (s[k + 1] - spots[at + 1]) ** 2 > far * far) continue;
     for (let d = 1; d < Math.min(sight, ahead.gap); d++) {
       const k = 2 * (k0 + d);
       if (k + 1 >= spots.length) break;

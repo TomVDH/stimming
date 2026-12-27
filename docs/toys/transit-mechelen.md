@@ -10,7 +10,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver an
 
 The railway station of Mechelen as it is planned for 2030, at true size. Twelve tracks lie under a roof of white waves. Below them are an open hall with a slanted road for buses, a level for bicycles, a road tunnel, and a car park with the bus station on its roof. The left face cuts through all of it.
 On the city side lies the whole of Koning Albertplein with the houses round it. The block is 275 x 273 m.
-It is the fourth diorama on the shared kit. The block stands in plain grey, trains run on all twelve tracks, buses use the bus station, and cars drive in the tunnel, on the square and in the car park. The people stand still. The stages and the sources stand in bean `stimming-oz7v`.
+It is the fourth diorama on the shared kit. The block stands in plain grey, trains run on all twelve tracks, buses use the bus station, cars drive in the tunnel, on the square and in the car park, and cyclists ride on three paths. The other people stand still. The stages and the sources stand in bean `stimming-oz7v`.
 
 ## Rules
 
@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block stands in plain grey, trai
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists".
 
 ## Controls
 
@@ -67,8 +67,8 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst` and `hstRed`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch` |
-| `shared/trafficsim.js` | The lines of the buses' ways, the drivers of buses and cars, the clock of the traffic lights |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst` and `hstRed`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch`. The bicycle `cityBike` |
+| `shared/trafficsim.js` | The lines of the buses' ways, the drivers of buses and cars, the cyclists, the clock of the traffic lights |
 <!-- /gen:shared -->
 
 ## Files
@@ -83,7 +83,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains, buses and cars, and with no lamps and no rain.
+As Transit hub (`docs/toys/transit.md`), with trains, buses, cars and bicycles, and with no lamps and no rain.
 The roof is a sheet that follows a wave. The distance field knows it as flat boxes inside the sheet, one for each 2.65 m, so the kit needed no change.
 The clear strips and walls are the kit's `pane`. They cast no shadow.
 Nothing runs on past the left face: it is a clean cut. The houses and the office are the kit's back walls and sink when they are in the way.
@@ -125,8 +125,18 @@ How many buses run, where they go and how long they stand are guesses.
 - **Car park:** one car on each floor drives round at walking pace.
 
 The crossroads by the pillar has traffic lights with three groups, one green at a time. Cars from the station street give way at two places.
-A car follows the one ahead, stops at red, and never joins where another car is near (`sight.ts`, which the buses share).
+A car follows the one ahead, stops at red, and never joins where another car is near (`sight.ts`, which the buses and the cyclists share).
 How many cars drive, the kinds, the paints, the seconds of the lights and the way round the car park are guesses.
+
+## Cyclists
+
+18 cyclists at most, at up to 19 km/h. They keep right and slow down for a bend.
+
+- **Beside the slanted road:** from the city side under the station, then to the left end, between the station and the first bus lane.
+- **Along the front:** the cycle highway from Antwerp to Brussels, which runs on this side.
+- **To the bicycle level:** from the station street over the square, and down a ramp of 1 in 8 in the well. There they walk with the bicycle at the hand, and go in between the racks.
+
+`paths.ts` holds the paths and the ten ways. The paths, the ramp and the number of cyclists are guesses. The project says only that cyclists use the slanted road, and that a level for bicycles lies under the hall.
 
 ## Sound
 
@@ -139,9 +149,9 @@ None.
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw; the trains, the buses and the cars stand still |
+| Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars and the cyclists stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and 0.2 ms for a step of the cars |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists |
 
 ## State and storage
 
@@ -159,7 +169,7 @@ None.
 
 ## Tests and QA
 
-`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch.
+`tests/mechelen.test.mjs`: twelve tracks cross the block, each with its platform beside it, and a train clears every platform. The roof has the length of the one that stands and clears a train. The levels, the tunnel, the stairs, the well, the 17 bus stops and the slanted road keep clear of each other. Everybody stands on a floor. Trains keep left, stop under the roof, never jump, open their doors only at a stop and to their own platform, keep their cars together, and clear every platform. Each way of a bus is one smooth line, clear of the trench, the well and the stairs. The buses keep moving, never touch, and open their doors only at their own stop. Each lane of a car is a gentle line on its own road, clear of houses and the pillar. The cars keep moving, stop at red and never touch. The cycle paths keep clear of buses, cars, houses and stairs. The cyclists keep moving, never touch, and walk on the ramp.
 
 ## Known issues
 
@@ -179,6 +189,9 @@ None.
 - No car goes into or out of the car park, or into the tunnel from the square.
 - The streets have no paint: no lane lines, no crossings, no stop lines.
 - No car waits for a person, since nobody walks yet.
+
+- The racks are plain blocks: no parked bicycle stands in them yet.
+- No cyclist rides on the streets of the square.
 
 ## Legacy build
 
