@@ -16,7 +16,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `cyclists.ts` | The cyclists: where they ride, wait and walk (pure, tested) |
 | `columns.ts` | The columns in the hall and below it (pure) |
 | `green.ts` | The city square: trees, beds, cycle paths, road paint, terraces, the monument's piers (pure, tested) |
-| `zebras.ts` | The 24 crossings, and who may go: the people or the vehicles (pure, tested) |
+| `zebras.ts` | Where the 24 crossings lie, and their paint (pure, tested). Who may go is in `../crossings.ts` |
 | `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
 | `houses.ts` | What each house looks like, by its place in `map.ts` (pure, tested) |
 | `people.ts` | The crowd: where it boards, comes in and goes out (pure, tested) |
@@ -26,8 +26,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/houses.ts` | The houses: walls, roofs, windows and shops |
 | `scene/square.ts` | Builds what `green.ts` has |
 | `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent |
-| `scene/trains.ts` | The shared trains where the timetable has them, and who rides in them |
-| `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |
+| `scene/trains.ts` | The shared trains where the timetable has them. Who rides is in `../scene/riders.ts` |
+| `scene/buses.ts` | The buses where the timetable has them, on `../scene/buses.ts` |
 | `scene/cars.ts` | The shared cars where the traffic has them, the parked front row, the traffic lights |
 | `scene/cyclists.ts` | The shared bicycle for each cyclist, and the rider on it |
 | `scene/crossings.ts` | The white bars of the crossings |

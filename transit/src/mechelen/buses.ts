@@ -8,8 +8,9 @@ import { ROUTES } from './lanes.ts';
 import type { Give, Route } from './lanes.ts';
 import { BUSES } from './dims.ts';
 import { clear, look } from '../sight.ts';
-import { heed, partsOf } from './zebras.ts';
-import type { Part, Walk } from './zebras.ts';
+import { heed, partsOf } from '../crossings.ts';
+import type { Part, Walk } from '../crossings.ts';
+import { ZEBRAS } from './zebras.ts';
 
 export type Kind = 'bus' | 'bendy';
 /** The buses that this place has. */
@@ -30,7 +31,7 @@ const CITY = 0.35;
 /** One bus. s is its front on the way. passed counts the lines that it no longer waits at. wait counts down at the stop or away. door is 0 shut to 1 open. */
 export interface Bus extends Driver { kind: Kind; route: Route; out: boolean; served: boolean; passed: number; wait: number; door: number; parts: Part[]; still: boolean }
 /** The crossings on each way. */
-const PARTS = new Map(ROUTES.map(r => [r, partsOf(r.spots)]));
+const PARTS = new Map(ROUTES.map(r => [r, partsOf(ZEBRAS, r.spots)]));
 
 export function makeBuses(seed = 5, walks: Walk[] = []) {
   const next = chance(seed), about = (s: number) => s * (0.65 + 0.7 * next()), ahead: Ahead = { gap: 0, v: 0 };
@@ -59,12 +60,12 @@ export function makeBuses(seed = 5, walks: Walk[] = []) {
     a.still = stands && a.wait > SHUT;
     a.door = Math.min(1, Math.max(0, a.door + (stands && a.wait > SHUT ? dt : -dt) / DOOR));
     look(a, all, ahead, EYES);
+    if (!stands) heed(a, walks, ahead);
     if (give) {
       const d = give.s - a.s;
       // At its stop a bus waits first. Then it leaves when the way out is free.
       if (give.key === 'stop' ? stands && a.wait <= 0 && free(a, give) : d < LOOK && free(a, give)) { a.passed++; if (give.key === 'stop') a.served = true; } else block(ahead, Math.max(0.05, d + (give.key === 'stop' ? 1.6 : 0)));
     }
-    if (!stands) heed(a, walks, ahead);
     const top = bendTop(a, route.line.segs, k, TOP * a.keen);
     follow(a, ahead, k, top, dt, next);
     if (!a.served && a.s >= route.halt - 0.05) { a.s = Math.min(a.s, route.halt); a.v = a.a = 0; }

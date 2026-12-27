@@ -10,7 +10,7 @@ export interface Stands { x: number; y: number; z: number; dx: number; dz: numbe
 type Seat = readonly [x: number, z: number, up?: number];
 const AISLE: Seat[] = [[-7.2, 0.3], [-6.6, -0.4], [-4.8, 0.05], [-2.6, -0.1], [0.3, 0.1], [2.9, -0.1], [5, 0.05], [6.7, 0.45], [7.3, -0.25]], COACH: Seat[] = [[-11.9, 0.3], [-7.1, 0.05], [-3.6, -0.05], [0.4, 0.05], [4.2, 0], [8.3, -0.05], [11.7, 0.4]];
 const METRO: Seat[] = [[-6.2, 0.3], [-4.6, -0.3], [-2.4, 0.1], [-0.6, -0.3], [1.4, 0.3], [3.4, -0.1], [5.6, 0.2]], TRAM: Seat[] = [[-1.9, 0.1], [-0.4, -0.2], [1.1, 0.2], [2, -0.1]];
-const SEATS: Partial<Record<TrainKind, Seat[]>> = { train: AISLE, ic: COACH, hst: [[-7.4, 0.05], [-1.2, -0.05], [4.6, 0]], hstRed: [[-5.2, 0.05], [0.6, -0.05], [5.4, 0]], hstBlue: [[-6.8, 0.05], [-0.8, -0.05], [3, 0]], subway: METRO, metro: METRO, tram: TRAM };
+const SEATS: Partial<Record<TrainKind, Seat[]>> = { train: AISLE, ic: COACH, hst: [[-7.4, 0.05], [-1.2, -0.05], [4.6, 0]], hstRed: [[-5.2, 0.05], [0.6, -0.05], [5.4, 0]], hstBlue: [[-6.8, 0.05], [-0.8, -0.05], [3, 0]], double: [[-7.2, 0.3], [6.8, 0.35], [-3.5, 0.05, -0.36], [1.8, 0, -0.36], [-5.3, 0.05, 1.72], [-0.1, 0, 1.72], [3.6, -0.05, 1.72]], subway: METRO, metro: METRO, tram: TRAM };
 /** This share of the places is empty. */
 const EMPTY = 0.35, FULL = new Set(['icLoco', 'redPower']);
 /** The places in a train of these cars, with the driver's. */

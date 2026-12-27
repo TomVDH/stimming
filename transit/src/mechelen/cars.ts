@@ -6,8 +6,9 @@ import { LONG } from '../../../shared/vehicles/sizes.js';
 import { MOVES } from '../moves.ts';
 import { clear, look } from '../sight.ts';
 import { paceAt } from '../ways.ts';
-import { heed, partsOf } from './zebras.ts';
-import type { Part, Walk } from './zebras.ts';
+import { heed, partsOf } from '../crossings.ts';
+import type { Part, Walk } from '../crossings.ts';
+import { ZEBRAS } from './zebras.ts';
 import { LANES } from './streets.ts';
 import type { Group, Lane } from './streets.ts';
 
@@ -25,7 +26,7 @@ const EYES = { sight: 40, near: 1.7, step: 1.6 }, COMES = 6, LOOK = 4;
 /** One car. paint is its colour, 0 to 1. path is the name of its lane. runs is true when it is too near to stop at the lights. */
 export interface Car extends Driver { kind: Kind; place: keyof typeof CARS; paint: number; route: Lane; path: string; out: boolean; passed: number; runs: boolean; wait: number; parts: Part[] }
 /** The crossings on each street. */
-const PARTS = new Map(LANES.map(l => [l, l.place === 'square' ? partsOf(l.spots, 1) : []]));
+const PARTS = new Map(LANES.map(l => [l, l.place === 'square' ? partsOf(ZEBRAS, l.spots, 1) : []]));
 
 export function makeCars(seed = 11, walks: Walk[] = []) {
   const next = chance(seed), ahead: Ahead = { gap: 0, v: 0 }, all: Car[] = [];
@@ -57,6 +58,7 @@ export function makeCars(seed = 11, walks: Walk[] = []) {
     }
     const { route } = a, k = MOVES[a.kind], own = groups[a.place], give = route.gives[a.passed];
     look(a, own, ahead, EYES);
+    heed(a, walks, ahead);
     if (route.light) {
       const line = route.light.at - a.s, state = lamp(route.light.group, t);
       if (line > 0) {
@@ -65,7 +67,6 @@ export function makeCars(seed = 11, walks: Walk[] = []) {
         if (state !== 'green' && !a.runs) block(ahead, line + 0.6);
       }
     }
-    heed(a, walks, ahead);
     if (give) {
       const d = give.s - a.s;
       if (d < LOOK && clear(a, give, own, 1.6, b => Math.max(9, b.v * COMES), b => b.route === route, 2.6)) a.passed++; else block(ahead, Math.max(0.05, d + 0.6));

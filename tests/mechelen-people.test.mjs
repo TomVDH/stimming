@@ -5,7 +5,8 @@ import { BLOCK, BUSES, edges, flights, LOW } from '../transit/src/mechelen/dims.
 import { PLATFORMS } from '../transit/src/mechelen/map.ts';
 import { FLOORS, ROUTES as WAYS } from '../transit/src/mechelen/floors.ts';
 import { GATES, makePlace, standers } from '../transit/src/mechelen/people.ts';
-import { lookOut, makeWalks, partsOf, ZEBRAS } from '../transit/src/mechelen/zebras.ts';
+import { lookOut, makeWalks, partsOf } from '../transit/src/crossings.ts';
+import { ZEBRAS } from '../transit/src/mechelen/zebras.ts';
 import { makeTrains } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { ROUTES } from '../transit/src/mechelen/lanes.ts';
@@ -22,7 +23,7 @@ test('those who only stand have a floor under them', () => {
 });
 
 test('a way leads from each place to each other place, and every crossing, stair and gate has room to stand', () => {
-  const T = makeTrains(), walks = makeWalks(), B = makeBuses(5, walks), { stops: goals, place: spot } = makePlace(0, T.all, B.all, walks, 0);
+  const T = makeTrains(), walks = makeWalks(ZEBRAS.length), B = makeBuses(5, walks), { stops: goals, place: spot } = makePlace(0, T.all, B.all, walks, 0);
   assert.equal(goals.length, 12 + BUSES.count);
   for (const { a, b, ends } of ZEBRAS) { assert.ok(WAYS.free(ends[0], ...a), `${ends[0]} at ${a}`); assert.ok(WAYS.free(ends[1], ...b), `${ends[1]} at ${b}`); }
   for (const g of GATES) assert.ok(WAYS.free(g.floor, g.x, g.z), `${g.floor} at ${g.x}, ${g.z}`);
@@ -35,11 +36,11 @@ test('a way leads from each place to each other place, and every crossing, stair
 });
 
 test('a bus at its stop leaves the crossing before it free', () => {
-  for (const r of ROUTES) for (const { at, past } of partsOf(r.spots)) assert.ok(at > r.halt + 0.2 || past < r.halt - 12, `stop ${r.stop}: ${at} to ${past}, halt ${r.halt}`);
+  for (const r of ROUTES) for (const { at, past } of partsOf(ZEBRAS, r.spots)) assert.ok(at > r.halt + 0.2 || past < r.halt - 12, `stop ${r.stop}: ${at} to ${past}, halt ${r.halt}`);
 });
 
 for (const seed of [11, 3]) test(`people walk, board and get off, and no bus or car meets them (seed ${seed})`, () => {
-  const walks = makeWalks(), T = makeTrains(), B = makeBuses(5, walks), C = makeCars(11, walks), Y = makeCyclists(), P = makePlace(525, T.all, B.all, walks, 420, seed), dt = 1 / 30, p0 = {};
+  const walks = makeWalks(ZEBRAS.length), T = makeTrains(), B = makeBuses(5, walks), C = makeCars(11, walks), Y = makeCyclists(), P = makePlace(525, T.all, B.all, walks, 420, seed), dt = 1 / 30, p0 = {};
   const rolling = [...B.all, ...C.all], board = { p: 0, s: 0 }, waits = new Map(), stood = B.all.map(() => 0), doors = B.all.map(() => 0);
   for (let n = 0; n < 270 / dt; n++) {
     const was = P.all.map(p => p.state), open = B.all.map(b => b.door > 0);

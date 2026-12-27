@@ -13,7 +13,8 @@ import { ROUTES } from './lanes.ts';
 import { PLATFORMS } from './map.ts';
 import { place, STOCK, stopOf } from './trains.ts';
 import type { Train } from './trains.ts';
-import type { FloorId, Walk } from './zebras.ts';
+import type { Walk } from '../crossings.ts';
+import type { FloorId } from './zebras.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
 /** Puts count people by the bicycles at the left end. No way leads there yet. */

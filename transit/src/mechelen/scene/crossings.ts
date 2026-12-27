@@ -1,11 +1,12 @@
 // The crossings: white bars on the roads, and who may go now. The buses, the cars and the people share walks.
 import { fine } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { lookOut, makeWalks, PAINT, paintOf, ZEBRAS } from '../zebras.ts';
-import type { Rolls } from '../zebras.ts';
+import { lookOut, makeWalks } from '../../crossings.ts';
+import type { Rolls } from '../../crossings.ts';
+import { PAINT, paintOf, ZEBRAS } from '../zebras.ts';
 import { body } from './grey.ts';
 
-export const walks = makeWalks();
+export const walks = makeWalks(ZEBRAS.length);
 /** Looks at the vehicles on the crossings, dt seconds on. */
 export const runCrossings = (all: readonly Rolls[], dt: number) => lookOut(walks, all, dt);
 /** Paints the bars along the way of the vehicles. */

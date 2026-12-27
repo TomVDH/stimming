@@ -1,12 +1,8 @@
-// The crossings: over the slanted road, over the lanes of the bus station, and over two streets. Buses and cars let people go. Pure: no three.js here.
+// The crossings: over the slanted road, over the lanes of the bus station, and over the streets. Who may go is in ../crossings.ts. Pure: no three.js here.
 // Where they lie is a guess, but for the four over the streets, which are on the map.
-import { block } from '../../../shared/trafficsim.js';
-import type { Ahead } from '../../../shared/trafficsim.js';
 import { BEHIND } from '../../../shared/diorama/crowd.js';
-import type { Way } from '../../../shared/diorama/crowd.js';
-import { lengthOver } from '../../../shared/diorama/routes.js';
 import type { Crossing } from '../../../shared/diorama/routes.js';
-import { nearest } from '../lines.ts';
+import { paintOf as kerbs } from '../crossings.ts';
 import type { Point } from '../lines.ts';
 import { BUSES, SLANT_AT, stops, STREET } from './dims.ts';
 
@@ -34,71 +30,10 @@ export const ZEBRAS: Zebra[] = [
   { a: [-83.4, -78.1], b: [-83.4, -86.9], half: 1.6, ends: ['hall', 'town'] },
   { a: [-84.3, -91.8], b: [-89, -99], half: 1.6, ends: ['town', 'west'] },
 ];
-/** A part of a way that lies on crossing i. A front stops before at, and a rear is clear at past. */
-export interface Part { i: number; at: number; past: number }
-/** The crossings on a way, the first one first. spots has a point for each metre, and wide is half the vehicle's width. */
-export function partsOf(spots: Float32Array, wide = 1.3): Part[] {
-  return ZEBRAS.flatMap(({ a, b, half }, i): Part[] => {
-    // The ends of the line lie behind the kerbs.
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), k = BEHIND / long, line: Point[] = [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [b[0] + (a[0] - b[0]) * k, b[1] + (a[1] - b[1]) * k]], out: Part[] = [];
-    for (let s = 0; 2 * s < spots.length; s++) {
-      if (nearest(line, [spots[2 * s], spots[2 * s + 1]]).d > half + wide) continue;
-      const last = out[out.length - 1];
-      // A way that comes back crosses twice.
-      if (last && s - last.past < 4) last.past = s + 1; else out.push({ i, at: s - 0.6, past: s + 1 });
-    }
-    return out;
-  }).sort((p, q) => p.at - q.at);
-}
-
-/** One who drives over crossings. */
-export interface Rolls { s: number; v: number; long: number; out: boolean; parts: readonly Part[]; still?: boolean }
-/** A crossing now. since counts the seconds that somebody asks, kept those that a vehicle waits for the people, and rest those until the vehicles let people go again.
- * full is true while a vehicle stands or drives on it, and halts while the vehicles let people go. */
-export interface Walk extends Way { since: number; kept: number; rest: number; full: boolean; halts: boolean }
-/** People look for a gap of GAP seconds. After PATIENCE seconds the vehicles that can stop let them go, and after KEPT seconds the people let a vehicle go.
- * Then the vehicles have REST seconds. */
-const GAP = 3, PATIENCE = 25, KEPT = 12, REST = 30, BRAKE = 2;
-/** Metres that a vehicle needs to stop with ease. */
-const ease = (v: number) => v * v / (2 * BRAKE) + 1.5;
-export const makeWalks = (): Walk[] => ZEBRAS.map(() => ({ on: 0, asks: false, go: false, tram: Infinity, since: 0, kept: 0, rest: 0, full: false, halts: false }));
-/** Says for each crossing whether people may go. all are those who drive there. */
-export function lookOut(walks: Walk[], all: readonly Rolls[], dt: number) {
-  for (const w of walks) {
-    w.since = w.asks ? w.since + dt : 0;
-    w.rest -= dt;
-    if (w.halts && (w.kept > KEPT || !w.asks && !w.on)) w.rest = REST;
-    w.halts = w.rest <= 0 && !w.full && w.since > PATIENCE || w.halts && w.rest <= 0;
-    w.go = true;
-    w.full = false;
-  }
-  const kept = new Set<number>();
-  for (const a of all) {
-    if (a.out) continue;
-    for (const { i, at, past } of a.parts) {
-      const d = at - a.s, w = walks[i];
-      if (d > 45 || a.s - a.long > past) continue;
-      if (d < 0.2) { w.go = false; w.full = true; continue; }
-      // One that stands at its stop goes nowhere yet.
-      if (a.still) continue;
-      if (a.v < 0.3 && d < 4) kept.add(i);
-      if (d < (w.halts ? ease(a.v) : Math.max(ease(a.v), a.v * GAP, a.v < 0.3 ? 0 : 6))) w.go = false;
-    }
-  }
-  walks.forEach((w, i) => { w.kept = kept.has(i) && (w.on > 0 || w.halts) ? w.kept + dt : 0; if (w.kept > KEPT) w.go = false; });
-}
-/** A driver stops before a crossing with people on it, and for those who wait long. */
-export function heed({ s, v, parts }: Rolls, walks: readonly Walk[], ahead: Ahead) {
-  for (const { i, at } of parts) {
-    const d = at - s, w = walks[i];
-    if (!w || d < 0 || d > 40) continue;
-    if (w.on > 0 || w.halts && d > ease(v) - 1) block(ahead, d + 0.6);
-  }
-}
 /** The height of the paint on a road. */
 export const PAINT = STREET.road + 0.03;
-/** The two ends of the paint on a crossing: from kerb to kerb, and not on a cycle path. */
+/** The two ends of the paint on a crossing: from kerb to kerb, and not on the cycle path beside the slanted road. */
 export function paintOf(i: number): [Point, Point] {
-  const { a, b } = ZEBRAS[i], long = lengthOver(ZEBRAS[i]), at = (s: number): Point => [a[0] + (b[0] - a[0]) * s / long, a[1] + (b[1] - a[1]) * s / long];
-  return [at(BEHIND + 0.2), at(i < 2 ? BEHIND + 6.8 : long - BEHIND - 0.2)];
+  const [p, q] = kerbs(ZEBRAS[i]), long = Math.hypot(q[0] - p[0], q[1] - p[1]), k = 6.6 / long;
+  return i < 2 ? [p, [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]] : [p, q];
 }

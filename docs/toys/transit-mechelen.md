@@ -161,7 +161,7 @@ About 420 people, and half of them on a phone. The shared crowd (`shared/diorama
 
 24 crossings (`zebras.ts`): two over the slanted road, 18 in the bus station, and four over the streets on the city side. The last four are on the map.
 Stops 9 to 15 have a crossing at the front only, because buses turn before their other end. People reach them over stop 8.
-People look for a gap. After 25 s the buses and cars that can stop with ease let them go. After 12 s they let the vehicles go again. Cyclists brake for people, and after 4 s they go round them.
+People look for a gap. After 25 s the buses and cars that can stop with ease let them go. After 12 s they let the vehicles go again. No vehicle stops on a crossing in a queue. The rules are the shared ones of `transit/src/crossings.ts`. Cyclists brake for people, and after 4 s they go round them.
 How many people there are, where they go and all the seconds are guesses.
 
 ## The square
