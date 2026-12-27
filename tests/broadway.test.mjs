@@ -23,6 +23,7 @@ import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import * as centre from '../transit/src/broadway/centre.ts';
 import * as northeast from '../transit/src/broadway/northeast.ts';
 import * as northwest from '../transit/src/broadway/northwest.ts';
+import * as southeast from '../transit/src/broadway/southeast.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -489,6 +490,28 @@ test('the brick house has bays and piers by turns on both streets, and its canop
   }
   const { sill, glass, strip, canopy, panels, windows, brick, top } = HIGH, up = [sill, glass, strip, canopy, panels, windows, brick, top];
   assert.ok(up.every((y, i) => !i || y > up[i - 1]));
+});
+
+test('the closed bank has deep bays between concrete, and its fence stands clear of the road, the trees and the posts, with room to walk past', () => {
+  const { at, BACK, BROADWAY, CLOSED, DRIVE, FENCE, HIGH, LANE, LONG, PART, SIGN, WALLS, WIDE } = southeast, line = BUILDINGS[PART].line;
+  for (const [bays, end] of [[[BROADWAY.corner, BROADWAY.doors, BROADWAY.end], WIDE], [[DRIVE.corner, DRIVE.window, DRIVE.shop], LONG]]) bays.forEach(({ front: [a, b], glass: [c, d] }, i) => {
+    assert.ok(a >= (bays[i - 1]?.front[1] ?? -1.9) + 1.9 && b <= end + 1e-6 && c >= a && d <= b && d - c > 2, `${a} to ${b}`);
+  });
+  assert.ok(SIGN.from > DRIVE.window.front[1] && LANE.glass < LANE.bay && LANE.bay < LONG && BACK < 2);
+  const loop = [...line, line[0]];
+  for (const p of WALLS) assert.ok(within(p, line) || nearest(loop, p).d < 0.2, `${p}`);
+  const { foot, board: [b0, b1], glass, edge, top } = HIGH, up = [0.7, b0, b1, glass, edge, top];
+  assert.ok(up.every((y, i) => !i || y > up[i - 1]) && Math.abs(foot - street(...at(0, 0))) < 1e-9);
+  for (const p of walk(FENCE.line, 0.5)) {
+    assert.ok(kerb(p) > 2, `the fence leaves no room at ${p}`);
+    for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 1.5, `${x}, ${z}`);
+  }
+  // Nobody walks inside the fence.
+  const road = makeTraffic(), trains = makeTrains(), crowd = makePlace(600, trains.all, road);
+  for (let i = 0; i < 600; i++) {
+    road.step(1 / 20); trains.step(1 / 20); crowd.step(1 / 20);
+    for (const a of crowd.all) if (a.state === 'walk' && a.way[a.next].floor === 'market') assert.ok(!within([a.x, a.z], CLOSED), `${a.x}, ${a.z}`);
+  }
 });
 
 test('the rush hours fill the block, and the night empties it', () => {

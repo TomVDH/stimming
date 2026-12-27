@@ -9,6 +9,7 @@ import type { Point } from './map.ts';
 import { STREET } from './green.ts';
 import { BLOCKS, ISLANDS, MASTS, onLot, PLANTS } from './carpark.ts';
 import { BACK_WALL, BOXES, PIERS, ROOMS, SOUTH_STAIRS, WEST_WALL } from './south.ts';
+import { CLOSED } from './southeast.ts';
 import { ENTRY, LOW, STORE } from './store.ts';
 import { HOLDERS } from './wires.ts';
 import type { Corner } from './zebras.ts';
@@ -137,8 +138,8 @@ export const FLOORS: Record<FloorId, Floor> = {
     rise: (x, z) => street(x, z) + (within([x, z], LOW.west) ? 0.12 : 0),
   },
   shops: corner(-1, -1), south: corner(-1, 1),
-  // The south lobby has rooms in its middle, and is open to the street on both sides of them.
-  market: { ...corner(1, 1, [...BOXES.map(l => round(l, 0.35)), round(ROOMS, 0.35), round(WEST_WALL, 0.35), round(BACK_WALL, 0.35), ...PIERS.map(p => post(...p, 0.6, 0.35)), OUTER.low, ISLAND.low, ...SHUT('market'),
+  // The south lobby has rooms in its middle, and is open to the street on both sides of them. The closed bank has a fence.
+  market: { ...corner(1, 1, [round(CLOSED, 0.3), ...BOXES.map(l => round(l, 0.35)), round(ROOMS, 0.35), round(WEST_WALL, 0.35), round(BACK_WALL, 0.35), ...PIERS.map(p => post(...p, 0.6, 0.35)), OUTER.low, ISLAND.low, ...SHUT('market'),
     // The rows of parked cars, the islands, the trees and the lamp posts of the car park.
     ...[...BLOCKS, ...ISLANDS].map(l => round(l, 0.35)), ...PLANTS.filter(p => p.kind !== 'laurel').map(p => post(p.x, p.z, 0.15, 0.3)), ...MASTS.map(p => post(...p, 0.32, 0.3))]),
     rise: (x, z) => street(x, z) + (onLot([x, z]) ? 0.05 : 0) },

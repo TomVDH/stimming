@@ -6,27 +6,27 @@ import { BUILDINGS, ROADS } from '../map.ts';
 import type { Point } from '../map.ts';
 import { PART as NORTHEAST } from '../northeast.ts';
 import { PARTS_OF_IT as NORTHWEST } from '../northwest.ts';
+import { PART as SOUTHEAST } from '../southeast.ts';
 import { PARTS } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { body } from './shapes.ts';
 
-/** One look: its walls, its trim, the plain band over the shops, or null for a house with no shop. wide gives ribbon windows. */
-interface Look { wall: Tone; trim: Tone; shop: Tone | null; wide?: boolean }
+/** One look: its walls, its trim, the plain band over the shops, or null for a house with no shop. */
+interface Look { wall: Tone; trim: Tone; shop: Tone | null }
 const HOUSE: Look = { wall: 'cream', trim: 'white', shop: null };
 /** The looks by the buildings' places in map.ts, after the photographs. */
 const LOOKS: Record<number, Look> = {
   1: { wall: 'ochre', trim: 'white', shop: 'steel' },
   4: { wall: 'cream', trim: 'pale', shop: 'green' }, 6: { wall: 'pale', trim: 'white', shop: null }, 7: { wall: 'lilac', trim: 'white', shop: null },
   10: { wall: 'white', trim: 'zinc', shop: null }, 13: { wall: 'white', trim: 'zinc', shop: null }, 14: { wall: 'ochre', trim: 'pale', shop: 'steel' },
-  16: { wall: 'slab', trim: 'slab', shop: 'steel', wide: true },
 };
-/** These have files of their own: the big market, the centre on the south-west corner, the bank and the health centre on the north-west corner, and the brick house on the north-east corner. */
-const OWN = new Set([8, 11, NORTHEAST, ...CENTRE, ...NORTHWEST]);
+/** These have files of their own: the big market, the centre on the south-west corner, the bank and the health centre on the north-west corner, the brick house on the north-east corner, and the closed bank on the south-east corner. */
+const OWN = new Set([8, 11, NORTHEAST, SOUTHEAST, ...CENTRE, ...NORTHWEST]);
 // A storey, a shop's height, and the windows of a house.
 const STOREY = 3.5, SHOP = 2.9, PANE = { wide: 1.3, high: 1.45, every: 3.1, sill: 0.95 };
 
 // The rooms behind the windows: warm, paler, and one with a small lamp.
-const LIT = [new Color(1, 1, 1), new Color(0.95, 1.12, 1.35), new Color(0.75, 0.7, 0.62), new Color(0.4, 0.36, 0.3)], HOME = 0.42, OFFICE = 0.55, OPEN = 0.85;
+const LIT = [new Color(1, 1, 1), new Color(0.95, 1.12, 1.35), new Color(0.75, 0.7, 0.62), new Color(0.4, 0.36, 0.3)], HOME = 0.42, OPEN = 0.85;
 /** A wall seen from the street: puts boxes on it by metres along it, and by height. */
 export function face(a: Point, b: Point, out: Point) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], turn = Math.atan2(u[1], u[0]);
@@ -45,7 +45,7 @@ export function face(a: Point, b: Point, out: Point) {
 }
 const big = ROADS.filter(r => r.kind === 'primary' || r.kind === 'secondary');
 /** Dresses one side. n is the number of storeys, and foot the street there. */
-function dress({ trim, shop, wide }: Look, a: Point, b: Point, out: Point, roof: number) {
+function dress({ trim, shop }: Look, a: Point, b: Point, out: Point, roof: number) {
   const { long, put, pane } = face(a, b, out), mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], foot = Math.max(street(...a), street(...b)), high = roof - foot, n = Math.max(1, Math.round(high / STOREY)), storey = high / n;
   // A shop front looks at a big street. The other sides are plain.
   const front = Math.min(...big.map(r => nearest(r.line, mid).d - r.wide / 2)) < 17, sells = front && shop !== null;
@@ -64,12 +64,6 @@ function dress({ trim, shop, wide }: Look, a: Point, b: Point, out: Point, roof:
   for (let i = sells ? 1 : 0; i < n; i++) {
     const y = foot + i * storey + (i || sells ? PANE.sill : 1.2);
     if (y + PANE.high > roof - 0.25) break;
-    if (wide) {
-      const bays = Math.max(1, Math.round((long - 1.4) / 1.8)), bay = (long - 1.4) / bays;
-      for (let k = 0; k < bays; k += 3) pane(0.7 + k * bay, 0.7 + Math.min(bays, k + 3) * bay, y, y + PANE.high, 0.05, OFFICE);
-      for (let k = 0; k <= bays; k++) put('zinc', 0.7 + k * bay - 0.04, 0.7 + k * bay + 0.04, y, y + PANE.high, 0.09);
-      continue;
-    }
     const k = Math.floor((long - 1) / PANE.every), gap = k ? long / k : 0;
     for (let j = 0; j < k; j++) {
       const s = (j + 0.5) * gap;
