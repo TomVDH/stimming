@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T08:36:43Z
+updated_at: 2026-12-27T08:45:20Z
 parent: stimming-xznd
 ---
 
@@ -68,3 +68,9 @@ Still alive, all drawn on stills, none built in the toy:
 - http://localhost:8000/docs/plans/gasgiant-further.html: floating drop, dust figures, vessels, breath on the glass, the level, four lights.
 
 Out: three dials, paper recorder.
+
+## Actual meters, 27 December
+
+Tom, 2026-12-27: "Can we stick to actual meters and different layouts and tryotus of diegetic kind of instrumetns that can dramatically fail? there's a lot of conceptual bullshit here".
+
+So the study now holds real meters with readings, in http://localhost:8000/docs/plans/gasgiant-meters.html. Six layouts, drawn on the stills at five depths, none built in the toy: column, row over the window, console below, round meters, unit on an arm, three tubes. Each one breaks in its own way. Type: B612 Bold and B612 Regular.

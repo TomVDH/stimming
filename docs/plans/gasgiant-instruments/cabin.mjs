@@ -28,14 +28,15 @@ export const DEPTHS = [
 ];
 const hinge = (x, l, r, bend) => Math.max(0, 1 - (Math.sqrt(x*x + bend*bend) - bend)/(x < 0 ? l : r));
 // Where the bent frame has a point of the straight frame. z is the depth in the recess, 0 to 0.123.
-export function bent(x, y, z, d) {
+export const bent = (x, y, z, d) => project(...bent3(x, y, z, d));
+export function bent3(x, y, z, d) {
   const deep = clamp(z/0.123), give = mix(0.28, 1, deep), fan = mix(0.060, 0.013, deep);
   const arcX = Math.max(0, 1 - (x - 0.04)**2/0.21), arcY = Math.max(0, 1 - (y - 0.03)**2/0.034);
   const bowY = (d.bow + d.soft)*(1 - 0.45*d.rail), bowX = (d.bow + d.soft)*(1 - 0.45*d.cheek);
   const top = bowY*(0.004 + 0.019*arcX) + 0.057*d.rail*hinge(x - 0.092, 0.43, 0.26, fan);
   const side = bowX*(0.003 + 0.011*arcY) + 0.035*d.cheek*hinge(y - 0.055, 0.2, 0.13, 0.6*fan);
   const qx = x/0.41, qy = y/0.213;
-  return project(x - give*(side*clamp(qx) - 0.005*(bowX + d.cheek)*clamp(-qx)), y - give*(top*clamp(qy) - 0.006*(bowY + d.rail)*clamp(-qy)), -z);
+  return [x - give*(side*clamp(qx) - 0.005*(bowX + d.cheek)*clamp(-qx)), y - give*(top*clamp(qy) - 0.006*(bowY + d.rail)*clamp(-qy)), -z];
 }
 // The recess's eight corners at depth z, clockwise from the upper left.
 export function corners(z) {
@@ -43,9 +44,10 @@ export function corners(z) {
   return [[0.082 - x, y], [x - 0.082, y], [x, y - 0.082], [x, 0.161 - y], [x - 0.344, -y], [0.344 - x, -y], [-x, 0.161 - y], [-x, y - 0.082]];
 }
 // A point on the recess: side 0 to 7 with the corners' order, t along that side, z deep.
-export function wall(side, t, z, d) {
+export const wall = (side, t, z, d) => project(...wall3(side, t, z, d));
+export function wall3(side, t, z, d) {
   const c = corners(z), a = c[side], b = c[(side + 1)%8];
-  return bent(mix(a[0], b[0], t), mix(a[1], b[1], t), z, d);
+  return bent3(mix(a[0], b[0], t), mix(a[1], b[1], t), z, d);
 }
 const fract = x => x - Math.floor(x);
 const h12 = (x, y) => { let a = fract(x*0.1031), b = fract(y*0.1031), c = a; const k = a*(b + 33.33) + b*(c + 33.33) + c*(a + 33.33); a += k; b += k; c += k; return fract((a + b)*c); };

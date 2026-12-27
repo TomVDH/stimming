@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>S 4417 b · Meters</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0d;color:#cfd3d2;font:15px/1.5 "Iosevka Charon",monospace}
+main{max-width:1320px;margin:auto;padding:20px}
+canvas{display:block;width:100%;background:#000}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;padding-bottom:12px}
+a{color:#aeb4b3}a[aria-current]{color:#cfd3d2;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:14px 0}
+nav div{display:flex;flex-wrap:wrap;gap:6px}
+button{min-height:44px;padding:0 14px;background:#161819;color:#aeb4b3;border:1px solid #2b2f30;font:500 15px "Iosevka Charon",monospace;cursor:pointer}
+button[aria-pressed=true]{background:#cfd3d2;color:#0b0c0d;border-color:#cfd3d2}
+button:focus-visible,a:focus-visible{outline:2px solid #e0a45a;outline-offset:2px}
+.low{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+dl{margin:0;display:grid;grid-template-columns:5.5em 1fr;gap:10px 14px}
+dt{color:#7f8786}dd{margin:0}
+@media(max-width:800px){.low{grid-template-columns:1fr}}
+</style>
+<main>
+<header><a href="gasgiant-meters.html" aria-current="page">Meters</a><a href="gasgiant-marks.html">Marks in the glass</a><a href="gasgiant-instruments.html">In the ceramic and the glass</a><a href="gasgiant-further.html">Further directions</a></header>
+<canvas id="view" width="2528" height="1376" role="img"></canvas>
+<nav>
+<div id="which" role="group" aria-label="Layout"></div>
+<div id="deep" role="group" aria-label="Depth"></div>
+</nav>
+<section class="low">
+<canvas id="near" width="1580" height="1125" role="img"></canvas>
+<dl id="facts"></dl>
+</section>
+</main>
+<script type="module">
+import { DEPTHS, clamp, eye, mix, noise, project, random, smooth, wall3 } from './gasgiant-instruments/cabin.mjs';
+const $ = id => document.getElementById(id), view = $('view'), near = $('near'), query = new URLSearchParams(location.search);
+const stills = await Promise.all(DEPTHS.map(d => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = `gasgiant-instruments/${d.km}.webp`; })));
+await Promise.all(['400', '700'].map(w => document.fonts.load(`${w} 10px B612`)));
+const pixels = stills.map(s => { const c = new OffscreenCanvas(1264, 688), g = c.getContext('2d'); g.drawImage(s, 0, 0); return g.getImageData(0, 0, 1264, 688).data; });
+const mean = (n, x, y, r) => { const s = [0, 0, 0]; let k = 0; for (let j = -r; j <= r; j += 3) for (let i = -r; i <= r; i += 3) { const o = 4*(clamp(Math.round(y + j), 0, 687)*1264 + clamp(Math.round(x + i), 0, 1263)); s[0] += pixels[n][o]; s[1] += pixels[n][o + 1]; s[2] += pixels[n][o + 2]; k++; } return s.map(v => v/k); };
+const rgb = (c, k = 1, a = 1) => `rgba(${c.map(v => Math.round(clamp(v*k, 0, 255)))},${a})`;
+
+/* ---------- readings ---------- */
+const DATA = [
+  { hull: 1.84, gas: 196, depth: 20, glass: 196, load: 0, cool: 100, power: 100, pulse: 44 },
+  { hull: 43.6, gas: 485, depth: 205, glass: 480, load: 5, cool: 96, power: 98, pulse: 47 },
+  { hull: 240, gas: 790, depth: 400, glass: 788, load: 26, cool: 81, power: 92, pulse: 58 },
+  { hull: 680, gas: 1063, depth: 575, glass: 1055, load: 73, cool: 34, power: 70, pulse: 96 },
+  { hull: 875, gas: 1143, depth: 626, glass: 1137, load: 94, cool: 6, power: 22, pulse: 148 },
+];
+const METERS = {
+  hull: { label: 'HULL', unit: 'bar', k: v => Math.log10(1 + v)/Math.log10(1001), limit: 0.93, text: v => v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : String(Math.round(v)) },
+  gas: { label: 'GAS', unit: 'K', k: v => v/1200, limit: 0.83, text: String }, glass: { label: 'GLASS', unit: 'K', k: v => v/1200, limit: 0.80, text: String },
+  depth: { label: 'DEPTH', unit: 'km', k: v => v/640, limit: 0.94, text: String }, load: { label: 'LOAD', unit: '%', k: v => v/100, limit: 0.70, text: String },
+  cool: { label: 'COOLANT', unit: '%', k: v => v/100, limit: 0.25, low: true, text: String }, power: { label: 'POWER', unit: '%', k: v => v/100, limit: 0.30, low: true, text: String },
+  pulse: { label: 'PULSE', unit: '/min', k: v => v/180, limit: 0.62, text: String },
+};
+const over = (id, n) => { const m = METERS[id], k = m.k(DATA[n][id]); return m.low ? k < m.limit : k > m.limit; };
+const WHITE = [236, 232, 214], AMBER = [255, 170, 74], RED = [255, 58, 30], OFF = [40, 41, 40];
+
+/* ---------- solids in capsule space ---------- */
+const add = (a, b, k = 1) => a.map((v, i) => v + b[i]*k), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const unit = a => { const l = Math.hypot(...a); return a.map(v => v/l); }, cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const spin = (v, axis, a) => { const c = Math.cos(a), s = Math.sin(a), k = dot(v, axis)*(1 - c), x = cross(axis, v); return v.map((p, i) => p*c + x[i]*s + axis[i]*k); };
+// A rigid seat on the recess: U along the side, V towards the glass, N out of the ceramic.
+function mount(side, t, z, d, flipU = 1, flipV = 1) {
+  const o = wall3(side, t, z, d), U = unit(sub(wall3(side, t + 0.01, z, d), wall3(side, t - 0.01, z, d))).map(v => v*flipU);
+  let V = sub(wall3(side, t, z + 0.006, d), wall3(side, t, z - 0.006, d)); V = unit(add(V, U, -dot(V, U))).map(v => v*flipV);
+  let N = cross(U, V); if (dot(N, sub([0, 0, -0.03], o)) < 0) N = N.map(v => -v);
+  return { o, U, V, N };
+}
+const turned = (f, axis, a) => ({ o: f.o, U: spin(f.U, axis, a), V: spin(f.V, axis, a), N: spin(f.N, axis, a) });
+const shifted = (f, u, v, n) => ({ ...f, o: add(add(add(f.o, f.U, u/1000), f.V, v/1000), f.N, n/1000) });
+const at = (f, u, v, n) => add(add(add(f.o, f.U, u/1000), f.V, v/1000), f.N, n/1000);
+
+// Folds a painted sheet over a grid of points. place(u, v) gives capsule metres.
+function sheet(g, texture, w, h, place, cells = 5) {
+  const P = []; for (let j = 0; j <= cells; j++) for (let i = 0; i <= cells; i++) P.push(project(...place(w*i/cells, h*j/cells)));
+  const sx = texture.width/cells, sy = texture.height/cells;
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+    const a = P[j*(cells + 1) + i], b = P[j*(cells + 1) + i + 1], c = P[(j + 1)*(cells + 1) + i], e = P[(j + 1)*(cells + 1) + i + 1];
+    for (const [o, p, q, far] of [[a, b, c, 0], [e, c, b, 1]]) {
+      g.save(); g.beginPath(); const mx = (o[0] + p[0] + q[0])/3, my = (o[1] + p[1] + q[1])/3;
+      for (const t of [o, p, q]) { const r = Math.hypot(t[0] - mx, t[1] - my) || 1; g.lineTo(t[0] + (t[0] - mx)/r*0.45, t[1] + (t[1] - my)/r*0.45); }
+      g.clip();
+      if (far) g.transform((o[0] - p[0])/sx, (o[1] - p[1])/sx, (o[0] - q[0])/sy, (o[1] - q[1])/sy, p[0] + q[0] - o[0], p[1] + q[1] - o[1]);
+      else g.transform((p[0] - o[0])/sx, (p[1] - o[1])/sx, (q[0] - o[0])/sy, (q[1] - o[1])/sy, o[0], o[1]);
+      g.drawImage(texture, i*sx, j*sy, sx, sy, 0, 0, sx, sy); g.restore();
+    }
+  }
+}
+const PX = 12;
+const canvas = (w, h) => { const c = new OffscreenCanvas(Math.round(w*PX), Math.round(h*PX)), g = c.getContext('2d', { willReadFrequently: true }); g.scale(PX, PX); return [c, g]; };
+// Paints metal and lamps apart: the cabin lights the metal, the lamps light themselves.
+function face(w, h, tone, metal, lamps) {
+  const [c, g] = canvas(w, h); metal(g);
+  const [t, q] = canvas(w, h); q.drawImage(c, 0, 0, w, h); q.globalCompositeOperation = 'multiply'; q.fillStyle = rgb(tone); q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'destination-in'; q.drawImage(c, 0, 0, w, h); q.globalCompositeOperation = 'source-over';
+  const [l, k] = canvas(w, h); if (lamps) { lamps(k); q.save(); q.globalCompositeOperation = 'lighter'; q.filter = `blur(${0.7*PX}px)`; q.globalAlpha = 0.5; q.drawImage(l, 0, 0, w, h); q.restore(); q.drawImage(l, 0, 0, w, h); }
+  return [t, l];
+}
+// A cast housing, w by h by deep millimetres, with its painted front.
+function housing(g, f, w, h, deep, scene, metal, lamps, warp = null) {
+  const place = (u, v, n) => { const p = at(f, u, v, n); return warp ? add(p, warp(u, v, n)) : p; }, mid = project(...at(f, 0, 0, 0));
+  const eyeSide = p => sub(eye, p), windowAt = [0, 0, -0.123], tone = scene.tone;
+  // Its shade on the ceramic falls away from the window.
+  g.save(); g.filter = `blur(${3.2*scene.scale}px)`; g.fillStyle = 'rgba(0,0,0,.62)'; g.beginPath(); for (const [u, v] of [[-w/2, -h/2], [w/2, -h/2], [w/2, h/2], [-w/2, h/2]]) { const p = project(...add(place(u*1.06, v*1.06, 0), unit(sub(f.o, windowAt)), 0.007)); g.lineTo(p[0], p[1]); } g.fill(); g.restore();
+  const sides = [[[-w/2, -h/2], [w/2, -h/2], f.V.map(v => -v)], [[w/2, -h/2], [w/2, h/2], f.U], [[w/2, h/2], [-w/2, h/2], f.V], [[-w/2, h/2], [-w/2, -h/2], f.U.map(v => -v)]];
+  for (const [a, b, n] of sides) {
+    const c = place((a[0] + b[0])/2, (a[1] + b[1])/2, deep/2); if (dot(n, eyeSide(c)) <= 0) continue;
+    const light = 0.26 + 0.95*Math.max(0, dot(n, unit(sub(windowAt, c)))), long = Math.hypot(b[0] - a[0], b[1] - a[1]), [t, q] = canvas(long, deep);
+    const s = q.createLinearGradient(0, 0, 0, deep); s.addColorStop(0, rgb(tone, light*0.42)); s.addColorStop(0.75, rgb(tone, light*0.62)); s.addColorStop(0.93, rgb(tone, light*1.05)); s.addColorStop(1, rgb(tone, light*0.7)); q.fillStyle = s; q.fillRect(0, 0, long, deep);
+    sheet(g, t, long, deep, (u, v) => place(mix(a[0], b[0], u/long), mix(a[1], b[1], u/long), v), 3);
+  }
+  const front = 0.42 + 0.75*Math.max(0, dot(f.N, unit(sub(windowAt, f.o)))), [t, l] = face(w, h, tone.map(v => v*front), metal, lamps);
+  sheet(g, t, w, h, (u, v) => place(u - w/2, v - h/2, deep), warp ? 10 : 5);
+  if (lamps) scene.glow(l, w, h, (u, v) => place(u - w/2, v - h/2, deep + 0.5));
+  return (u, v, n = deep) => project(...place(u, v, n));
+}
+
+/* ---------- parts of a meter ---------- */
+const rnd0 = random(5);
+function cast(g, w, h, r = 3) {
+  g.fillStyle = '#6b6c69'; g.beginPath(); g.roundRect(0, 0, w, h, r); g.fill();
+  g.save(); g.clip(); for (let i = 0; i < w*h*0.8; i++) { g.fillStyle = rnd0() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.09)'; g.fillRect(rnd0()*w, rnd0()*h, 0.35, 0.35); }
+  g.strokeStyle = 'rgba(255,255,250,.75)'; g.lineWidth = 0.7; g.beginPath(); g.roundRect(0.35, 0.35, w - 0.7, h - 0.7, r); g.stroke();
+  // Hands and straps wore the corners.
+  for (const [x, y] of [[0, 0], [w, 0], [0, h], [w, h]]) { const s = g.createRadialGradient(x, y, 0, x, y, 7); s.addColorStop(0, 'rgba(255,252,240,.5)'); s.addColorStop(1, 'rgba(255,252,240,0)'); g.fillStyle = s; g.fillRect(x - 7, y - 7, 14, 14); }
+  g.restore();
+}
+function pane(g, x, y, w, h, r = 1.6) {
+  g.fillStyle = '#050606'; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); g.strokeStyle = 'rgba(0,0,0,.9)'; g.lineWidth = 0.9; g.stroke();
+  g.save(); g.clip(); const s = g.createLinearGradient(x, y, x + w*0.6, y + h); s.addColorStop(0, 'rgba(255,255,255,.20)'); s.addColorStop(0.32, 'rgba(255,255,255,.03)'); s.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = s; g.fillRect(x, y, w, h); g.restore();
+}
+const label = (g, text, x, y, size = 3.4, align = 'left', fill = '#e9e7dc') => { g.font = `400 ${size}px B612`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = fill; g.fillText(text, x, y); };
+// Lit figures. dead is the share of thin rows that have failed.
+function value(g, text, x, y, size, colour, power = 1, dead = 0, align = 'right', seed = 3) {
+  g.save(); g.font = `700 ${size}px B612`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = rgb(colour, 1, power); g.fillText(text, x, y); 
+  if (dead) { const r = random(seed); g.globalCompositeOperation = 'destination-out'; const w = g.measureText(text).width + 2, x0 = align === 'right' ? x - w : x; for (let j = 0; j < size*0.85; j += 0.8) if (r() < dead) { g.fillStyle = `rgba(0,0,0,${0.75 + 0.25*r()})`; const cut = r() < 0.5 ? 0 : r()*w*0.6; g.fillRect(x0 + cut, y - size*0.82 + j, w - cut, 0.8); } }
+  g.restore();
+}
+function bar(g, x, y, w, h, id, n, { count = 20, up = false, power = 1, dead = 0, seed = 8, stuck = null } = {}) {
+  const m = METERS[id], k = stuck ?? clamp(m.k(DATA[n][id])), r = random(seed), bad = over(id, n);
+  for (let i = 0; i < count; i++) {
+    const s = i/count, on = s < k, beyond = m.low ? s < m.limit : s >= m.limit, c = on && bad && beyond ? RED : on && bad ? AMBER : WHITE, gone = r() < dead;
+    g.fillStyle = gone ? 'rgba(0,0,0,0)' : on ? rgb(c, 1, power*(0.86 + 0.14*r())) : rgb(beyond ? [96, 30, 20] : OFF, 1, 0.55);
+    if (up) g.fillRect(x, y + h - (i + 0.86)*h/count, w, h/count*0.72); else g.fillRect(x + (i + 0.14)*w/count, y, w/count*0.72, h);
+  }
+}
+const lit = (g, text, x, y, size = 3.6, align = 'left', power = 0.62) => label(g, text, x, y, size, align, rgb([226, 214, 184], 1, power));
+const lamp = (g, text, x, y, w, h, colour, on) => { g.fillStyle = on ? rgb(colour, 1, 0.95) : rgb(colour, 0.20, 0.8); g.beginPath(); g.roundRect(x, y, w, h, 0.8); g.fill(); g.font = `700 ${h*0.62}px B612`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = on ? '#0c0504' : rgb(colour, 0.5, 0.9); g.fillText(text, x + w/2, y + h*0.54); };
+
+/* ---------- damage ---------- */
+function starred(g, x, y, w, h, cx, cy, seed, open = 0) {
+  const r = random(seed); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const spokes = 9 + Math.floor(r()*5), ends = []; g.lineCap = 'round';
+  for (let i = 0; i < spokes; i++) { let a = i/spokes*6.283 + r()*0.4, px = cx, py = cy; g.strokeStyle = `rgba(255,255,250,${0.55 + 0.4*r()})`; g.lineWidth = 0.14 + 0.22*r(); g.beginPath(); g.moveTo(px, py); const pts = []; for (let k = 0; k < 9; k++) { a += (r() - 0.5)*0.35; px += Math.cos(a)*w/11; py += Math.sin(a)*w/11; g.lineTo(px, py); pts.push([px, py]); } g.stroke(); ends.push(pts); }
+  for (let ring = 0; ring < 3; ring++) for (let i = 0; i < spokes; i++) { const p = ends[i][ring*2 + 1], q = ends[(i + 1)%spokes][ring*2 + (r() < 0.5 ? 1 : 0)]; if (r() < 0.25) continue; g.lineWidth = 0.16; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); }
+  // Pieces have dropped out and show the board.
+  for (let i = 0; i < spokes; i++) if (r() < open) { const k = 1 + Math.floor(r()*4), p = ends[i][k], q = ends[(i + 1)%spokes][k]; g.fillStyle = '#0a0f0c'; g.beginPath(); g.moveTo(cx, cy); g.lineTo(...p); g.lineTo(...q); g.fill(); g.strokeStyle = 'rgba(255,255,250,.7)'; g.lineWidth = 0.3; g.stroke(); g.strokeStyle = 'rgba(150,110,50,.55)'; g.lineWidth = 0.2; for (let j = 0; j < 3; j++) { g.beginPath(); g.moveTo(mix(cx, p[0], 0.5 + 0.15*j), mix(cy, p[1], 0.5 + 0.15*j)); g.lineTo(mix(cx, q[0], 0.5 + 0.15*j), mix(cy, q[1], 0.5 + 0.15*j)); g.stroke(); } }
+  g.restore();
+}
+function scorch(g, x, y, r, seed) { const q = random(seed); for (let i = 0; i < 14; i++) { const a = q()*6.283, l = r*q()*0.7, s = g.createRadialGradient(x + l*Math.cos(a), y + l*Math.sin(a), 0, x + l*Math.cos(a), y + l*Math.sin(a), r*(0.4 + 0.6*q())); s.addColorStop(0, 'rgba(0,0,0,.34)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(x - 2*r, y - 2*r, 4*r, 4*r); } }
+function sparks(g, x, y, count, reach, seed, lean = 0) {
+  const r = random(seed); g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  const s = g.createRadialGradient(x, y, 0, x, y, reach*0.55); s.addColorStop(0, 'rgba(255,238,205,.95)'); s.addColorStop(0.07, 'rgba(255,190,110,.5)'); s.addColorStop(0.35, 'rgba(255,120,40,.12)'); s.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = s; g.fillRect(x - reach, y - reach, 2*reach, 2*reach);
+  for (let i = 0; i < count; i++) { const a = -1.57 + lean + (r() - 0.5)*3.9, v = reach*(0.25 + 0.95*r()*r()), t = 0.35 + 0.65*r(), f = u => [x + Math.cos(a)*v*u, y + Math.sin(a)*v*u + reach*0.75*u*u]; const from = f(Math.max(0, t - 0.10 - 0.07*r())), to = f(t), hot = 1 - t;
+    g.strokeStyle = rgb([255, 150 + 100*hot, 60 + 170*hot], 1, 0.5 + 0.5*hot); g.lineWidth = 0.35 + 0.55*hot; g.beginPath(); g.moveTo(...from); g.lineTo(...to); g.stroke(); }
+  g.restore();
+}
+function smoke(g, x, y, high, tone, seed, strength = 1) { const r = random(seed); g.save(); for (let i = 0; i < 46; i++) { const t = i/46, w = high*(0.05 + 0.20*t), px = x + high*(0.16*Math.sin(t*5 + seed)*t + 0.10*t) + (r() - 0.5)*w, py = y - high*t, s = g.createRadialGradient(px, py, 0, px, py, w); const a = 0.15*strength*(1 - t)**0.8; s.addColorStop(0, rgb(tone.map(v => v*0.9 + 14), 1, a)); s.addColorStop(1, rgb(tone, 1, 0)); g.fillStyle = s; g.fillRect(px - w, py - w, 2*w, 2*w); } g.restore(); }
+function cable(g, points, width, tone) { for (const [w, k] of [[width, 0.10], [width*0.5, 0.42], [width*0.18, 0.9]]) { g.strokeStyle = rgb(tone, k); g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...points[0]); g.bezierCurveTo(...points[1], ...points[2], ...points[3]); g.stroke(); } }
+
+/* ---------- a square module, used by the column and the row ---------- */
+function module(g, f, id, n, scene, { w = 58, h = 38, deep = 13, flip = false, state = 'on', seed = 1, warp = null, blank = false } = {}) {
+  const v = METERS[id].text(DATA[n][id]), bad = over(id, n), live = state === 'on' || state === 'hurt', col = bad ? (n > 3 || METERS[id].low ? RED : AMBER) : WHITE;
+  return housing(g, f, w, h, deep, scene, q => {
+    cast(q, w, h); pane(q, 3.4, 9, w - 6.8, h - 12.2);
+    if (state === 'hurt') starred(q, 3.4, 9, w - 6.8, h - 12.2, w*0.78, h*0.62, seed, 0);
+    if (state === 'dead') { scorch(q, w*0.55, h*0.55, 16, seed); starred(q, 3.4, 9, w - 6.8, h - 12.2, w*0.42, h*0.55, seed, 0.55); }
+  }, q => {
+    if (state === 'dead') return;
+    lit(q, METERS[id].label, 4.4, 7.1, 4.7); lit(q, METERS[id].unit, w - 4.4, 7.1, 4.7, 'right');
+    const dead = state === 'hurt' ? 0.32 : 0;
+    value(q, v, w - 6, h - 13.4, 16.5, col, 0.95, dead, 'right', seed); bar(q, 6, h - 9.6, w - 12, 3.6, id, n, { count: 26, dead: dead*0.8, seed });
+  }, warp);
+}
+
+/* ---------- 1: column ---------- */
+function column(g, d, n, scene) {
+  const ids = ['hull', 'gas', 'depth', 'cool'], ts = [0.115, 0.365, 0.625, 0.885], z = 0.0565;
+  scene.tone = scene.toneAt(1070, 330, 2.6);
+  const seats = ids.map((id, i) => mount(2, ts[i], z, d, 1, -1)).map(f => ({ o: f.o, U: f.V, V: f.U, N: f.N }));
+  const states = [['on', 'on', 'on', 'on'], ['on', 'on', 'on', 'on'], ['on', 'hurt', 'on', 'on'], ['on', 'hurt', 'on', 'hurt'], ['hurt', 'on', 'dead', 'hurt']][n];
+  let torn = null;
+  for (const [i, id] of ids.entries()) {
+    let f = seats[i];
+    if (n === 4 && i === 1) { const wallAt = project(...at(f, -10, 12, 2)); f = turned(turned(shifted(f, -6, 9, 17), f.N, 0.30), f.V, -0.50); torn = { f, wallAt }; }
+    if (n === 4 && i === 2) f = turned(f, f.N, -0.07);
+    if (torn && i === 1) { const back = project(...at(f, 8, -4, 0)); cable(g, [torn.wallAt, [torn.wallAt[0] - 6, torn.wallAt[1] + 22], [back[0] + 14, back[1] + 26], back], 3.2, scene.tone); }
+    const p = module(g, f, id, n, scene, { w: 60, h: 39, state: states[i], seed: 11 + i*7 });
+    if (n === 4 && i === 1) { const s = p(28, 16, 4); sparks(g, s[0], s[1], 46, 62, 4, 0.4); }
+    if (n === 4 && i === 2) { const s = p(0, -10); smoke(g, s[0], s[1], 120, scene.tone, 2, 1); }
+    if (n === 3 && i === 3) { const s = p(18, -10); smoke(g, s[0], s[1], 60, scene.tone, 5, 0.6); }
+  }
+}
+
+/* ---------- 2: row over the window ---------- */
+function row(g, d, n, scene) {
+  const ids = ['hull', 'gas', 'glass', 'load', 'depth'], us = [-78, 4, 92, 178, 256], z = 0.056, half = 0.656;
+  scene.tone = scene.toneAt(720, 96, 2.6);
+  const tOf = u => (u/1000 + 0.3508)/0.7016, states = [['on', 'on', 'on', 'on', 'on'], ['on', 'on', 'on', 'on', 'on'], ['on', 'on', 'hurt', 'on', 'on'], ['on', 'on', 'hurt', 'on', 'hurt'], ['hurt', 'hurt', 'dead', 'dead', 'dead']][n];
+  const order = n === 4 ? [4, 3, 1, 0, 2] : [4, 3, 2, 1, 0];
+  for (const i of order) {
+    let f = mount(0, tOf(us[i]), z, d), warp = null;
+    if (n === 4 && i === 2) {
+      // The fold runs through this one. It takes the crease, and its cover bursts.
+      const base = f; warp = (u, v, k) => add(add(wall3(0, tOf(us[2] + u), z, d), f.o, -1).map((x, a) => x - base.U[a]*u/1000), base.N, -0.004*Math.exp(-Math.abs(u)/7) + 0.010*Math.exp(-(((Math.abs(u) - 15)/8)**2)));
+    }
+    if (n === 4 && i === 3) f = turned(shifted(f, 0, 2, 9), f.U, -0.36);
+    const p = module(g, f, ids[i], n, scene, { w: 74, h: 42, deep: 14, state: states[i], seed: 31 + i*5, warp });
+    if (n === 4 && i === 2) { const s = p(3, 4); smoke(g, s[0], s[1], 90, scene.tone, 3, 0.9); sparks(g, s[0], s[1], 64, 86, 9, 0.1); }
+    if (n === 4 && i === 3) { const s = p(-20, 18); sparks(g, s[0], s[1], 16, 34, 12, 0.6); }
+    if (n === 3 && i === 2) { const s = p(20, -8); smoke(g, s[0], s[1], 40, scene.tone, 6, 0.5); }
+  }
+}
+
+/* ---------- 3: console on the lower sill ---------- */
+function console3(g, d, n, scene) {
+  scene.tone = scene.toneAt(1010, 575, 2.7);
+  const W = 214, H = 60, f0 = mount(3, 0.335, 0.056, d, -1, -1), f = n === 4 ? turned(f0, f0.U, 0.10) : f0, v = DATA[n], dead = [0, 0, 0, 0.18, 0.36][n];
+  const p = housing(g, f, W, H, 20, scene, q => {
+    cast(q, W, H, 4); pane(q, 5, 5, 72, 50); pane(q, 82, 5, 127, 34);
+    if (n >= 2) starred(q, 82, 5, 127, 34, 186, 30, 5, 0);
+    if (n >= 3) starred(q, 5, 5, 72, 50, 60, 44, 8, 0);
+    if (n === 4) { scorch(q, 180, 24, 26, 3); starred(q, 82, 5, 127, 34, 168, 20, 21, 0.8); }
+  }, q => {
+    lit(q, 'DEPTH', 8, 12, 5); lit(q, 'km', 74, 12, 5, 'right'); for (const [i, id] of ['hull', 'gas', 'cool'].entries()) if (!(n === 4 && i > 0)) lit(q, METERS[id].label, 85, 13.8 + i*10.4, 4.4);
+    value(q, METERS.depth.text(v.depth), 72, 46, 34, over('depth', n) ? RED : WHITE, 0.95, dead, 'right', 4);
+    for (const [i, id] of ['hull', 'gas', 'cool'].entries()) {
+      const y = 9.4 + i*10.4, lost = n === 4 ? (i === 0 ? 0.35 : 0.80) : n === 3 && i === 2 ? 0.25 : 0;
+      bar(q, 107, y, 66, 5, id, n, { count: 30, dead: lost, seed: 40 + i }); if (!(n === 4 && i > 0)) value(q, METERS[id].text(v[id]), 205, y + 5, 7.4, over(id, n) ? RED : WHITE, 0.95, lost, 'right', 9 + i);
+    }
+    const names = [['HULL', 'hull'], ['HEAT', 'gas'], ['COOL', 'cool'], ['POWER', 'power']]; for (const [i, [text, id]] of names.entries()) lamp(q, text, 82 + i*32.6, 43.5, 29, 9.5, RED, over(id, n) && !(n === 4 && i === 1));
+  });
+  if (n === 3) { const s = p(70, -20); smoke(g, s[0], s[1], 70, scene.tone, 4, 0.6); }
+  if (n === 4) {
+    // The cover has blown out over the sill.
+    const r = random(6); for (let i = 0; i < 34; i++) { const q = p(30 + r()*90, -10 - r()*50, 22 + r()*46), a = r()*6.28, s = 1.2 + r()*4.2; g.fillStyle = rgb(scene.tone, 1.1 + r()*2.2, 0.55 + 0.4*r()); g.beginPath(); g.moveTo(q[0] + s*Math.cos(a), q[1] + s*Math.sin(a)); g.lineTo(q[0] + s*0.7*Math.cos(a + 2.2), q[1] + s*0.7*Math.sin(a + 2.2)); g.lineTo(q[0] + s*0.5*Math.cos(a + 4), q[1] + s*0.5*Math.sin(a + 4)); g.fill(); }
+    const s = p(64, -8); smoke(g, s[0], s[1], 170, scene.tone, 8, 1.1); sparks(g, s[0], s[1], 60, 80, 14, -0.3);
+  }
+}
+
+/* ---------- 4: round meters in the corners ---------- */
+function rounds(g, d, n, scene) {
+  const seats = [['hull', 1, 0.50, 1070, 240], ['cool', 3, 0.10, 1065, 545], ['gas', 5, 0.60, 180, 575], ['depth', 0, 0.30, 500, 30]];
+  const states = [['on', 'on', 'on', 'on'], ['on', 'on', 'on', 'on'], ['hurt', 'on', 'on', 'on'], ['hurt', 'on', 'hurt', 'on'], ['burst', 'hurt', 'dead', 'on']][n];
+  for (const [i, [id, side, t, x, y]] of seats.entries()) {
+    scene.tone = scene.toneAt(x, y, 2.7); const R = 29, state = states[i], bad = over(id, n), v = DATA[n][id];
+    let f = mount(side, t, 0.056, d); const up = [0, 1, 0]; let U = unit(add(cross(up, f.N), f.N, 0)); if (dot(U, [1, 0, 0]) < 0) U = U.map(x => -x); let V = cross(f.N, U); if (V[1] > 0) V = V.map(x => -x); f = { ...f, U, V };
+    if (state === 'burst') f = turned(f, f.U, 0.16);
+    // The can stands 15 mm proud.
+    const rim = (r, k, a) => project(...at(f, r*Math.cos(a), r*Math.sin(a), k));
+    g.save(); g.filter = `blur(${3*scene.scale}px)`; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); for (let a = 0; a < 6.3; a += 0.2) { const p = project(...add(at(f, R*1.08*Math.cos(a), R*1.08*Math.sin(a), 0), unit(sub(f.o, [0, 0, -0.123])), 0.007)); g.lineTo(p[0], p[1]); } g.fill(); g.restore();
+    for (let k = 0; k <= 15; k += 0.5) { g.fillStyle = rgb(scene.tone, 0.16 + 0.34*smooth(6, 15, k)); g.beginPath(); for (let a = 0; a < 6.3; a += 0.12) { const p = rim(R, k, a); g.lineTo(p[0], p[1]); } g.fill(); }
+    const S = 2*R, [t0, l] = face(S, S, scene.tone.map(c => c*(0.42 + 0.75*Math.max(0, dot(f.N, unit(sub([0, 0, -0.123], f.o)))))), q => {
+      q.save(); q.beginPath(); q.arc(R, R, R, 0, 7); q.clip(); cast(q, S, S, 0); q.restore(); q.strokeStyle = 'rgba(255,255,250,.8)'; q.lineWidth = 0.9; q.beginPath(); q.arc(R, R, R - 0.6, 0, 7); q.stroke();
+      q.fillStyle = '#050606'; q.beginPath(); q.arc(R, R, R - 4, 0, 7); q.fill(); const s = q.createLinearGradient(8, 6, R, S); s.addColorStop(0, 'rgba(255,255,255,.22)'); s.addColorStop(0.35, 'rgba(255,255,255,.02)'); q.fillStyle = s; q.beginPath(); q.arc(R, R, R - 4, 0, 7); q.fill();
+      q.save(); q.beginPath(); q.arc(R, R, R - 4, 0, 7); q.clip(); if (state === 'hurt') starred(q, 0, 0, S, S, R + 9, R - 6, 3 + i, 0); if (state === 'dead' || state === 'burst') { scorch(q, R, R, 20, 5 + i); starred(q, 0, 0, S, S, R - 4, R + 2, 13 + i, state === 'burst' ? 0.95 : 0.4); } q.restore();
+    }, q => {
+      if (state === 'dead' || state === 'burst') return; const m = METERS[id]; lit(q, m.label, R, R + 13.2, 5, 'center'); lit(q, m.unit, R, R + 19, 4.6, 'center', 0.5); const k = clamp(m.k(v)), count = 44, r = random(60 + i), lost = state === 'hurt' ? 0.22 : 0;
+      for (let j = 0; j < count; j++) { const s = j/count, on = s < k, beyond = m.low ? s < m.limit : s >= m.limit, a = (-222 + 264*(s + 0.5/count))*Math.PI/180; if (r() < lost) continue; q.strokeStyle = on ? rgb(bad && beyond ? RED : bad ? AMBER : WHITE, 1, 0.95) : rgb(beyond ? [96, 30, 20] : OFF, 1, 0.6); q.lineWidth = 1.75; q.beginPath(); q.moveTo(R + 17.6*Math.cos(a), R + 17.6*Math.sin(a)); q.lineTo(R + 22.6*Math.cos(a), R + 22.6*Math.sin(a)); q.stroke(); }
+      value(q, m.text(v), R, R + 5, String(m.text(v)).length > 3 ? 11.5 : 14, bad ? RED : WHITE, 0.95, lost, 'center', 7 + i);
+    });
+    const put = (u, w) => at(f, u - R, w - R, 15); g.save(); sheet(g, t0, S, S, put, 6); g.restore(); if (state !== 'dead' && state !== 'burst') scene.glow(l, S, S, put);
+    if (state === 'burst') { const p = rim(0, 16, 0); smoke(g, p[0], p[1], 110, scene.tone, 6, 1); sparks(g, p[0], p[1], 70, 92, 5, -0.6); const r = random(3); for (let j = 0; j < 20; j++) { const q = project(...at(f, (r() - 0.7)*80, (r() - 0.2)*80, 20 + r()*50)), a = r()*6.28, s = 1 + r()*3.4; g.fillStyle = rgb(scene.tone, 1.4 + r()*2, 0.7); g.beginPath(); for (const [k, c] of [[0, 1], [2.3, 0.7], [4.1, 0.5]]) g.lineTo(q[0] + s*c*Math.cos(a + k), q[1] + s*c*Math.sin(a + k)); g.fill(); } }
+    if (state === 'dead') { const p = rim(0, 16, 0); smoke(g, p[0], p[1], 80, scene.tone, 9, 0.8); }
+  }
+}
+
+/* ---------- 5: one unit on an arm ---------- */
+function arm(g, d, n, scene) {
+  scene.tone = scene.toneAt(1070, 470, 2.7);
+  const W = 118, H = 76, v = DATA[n], base = mount(2, 0.24, 0.052, d), root = base.o, home = [0.262, -0.062, -0.012];
+  const sag = [0, 0, 0.004, 0.020, 0][n], elbow = n === 4 ? [0.322, 0.012, -0.004] : [0.318, 0.026 - sag, -0.014], o = n === 4 ? [0.296, -0.098, 0.010] : add(home, [0.004*sag/0.02, -sag, 0]);
+  const N0 = unit(sub(eye, o)); let U = unit(cross([0, 1, 0], N0)), V = cross(N0, U).map(x => -x); let f = { o, U, V: V[1] > 0 ? V.map(x => -x) : V, N: N0 };
+  f = turned(turned(f, f.U, 0.16), f.V, 0.30); if (n === 3) f = turned(f, f.N, 0.12); if (n === 4) f = turned(turned(f, f.N, 0.98), f.V, 0.34);
+  const P = p => project(...p).slice(0, 2), tube = (a, b, w) => { const p = P(a), q = P(b); for (const [k, m, off] of [[1, 0.20, 0], [0.72, 0.50, -0.10], [0.24, 1.15, -0.22]]) { g.strokeStyle = rgb(scene.tone, m); g.lineWidth = w*k; g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0] + w*off, p[1] + w*off); g.lineTo(q[0] + w*off, q[1] + w*off); g.stroke(); } };
+  const joint = (a, w) => { const p = P(a); g.fillStyle = rgb(scene.tone, 0.30); g.beginPath(); g.arc(...p, w, 0, 7); g.fill(); g.strokeStyle = rgb(scene.tone, 1.1); g.lineWidth = 0.7; g.beginPath(); g.arc(p[0] - 0.4, p[1] - 0.4, w*0.8, 2.6, 5); g.stroke(); };
+  tube(root, elbow, 11); joint(root, 8.5);
+  const back = at(f, 26, -30, 4);
+  if (n < 4) tube(elbow, back, 9.5);
+  else { const s = P(elbow), e = unit([-0.75, -0.55, 0.1]); tube(elbow, add(elbow, e, 0.024), 9.5); cable(g, [s, [s[0] - 34, s[1] + 40], [P(back)[0] + 30, P(back)[1] - 40], P(back)], 3.6, scene.tone); cable(g, [s, [s[0] + 8, s[1] + 50], [P(back)[0] + 46, P(back)[1] - 16], P(at(f, 48, -20, 4))], 2.2, scene.tone.map((c, i) => c*[1.5, 0.7, 0.6][i])); }
+  joint(elbow, 7);
+  const dead = [0, 0, 0, 0.16, 0.50][n], p = housing(g, f, W, H, 22, scene, q => {
+    cast(q, W, H, 5); pane(q, 5, 5, W - 10, H - 20, 2.4); 
+    q.fillStyle = '#3b3c3a'; for (let i = 0; i < 5; i++) { q.beginPath(); q.roundRect(8 + i*15, H - 11.5, 11.5, 7, 1.2); q.fill(); q.strokeStyle = 'rgba(255,255,255,.4)'; q.lineWidth = 0.3; q.stroke(); }
+    if (n === 3) starred(q, 5, 5, W - 10, H - 20, 92, 40, 6, 0); if (n === 4) { scorch(q, 88, 34, 18, 4); starred(q, 5, 5, W - 10, H - 20, 74, 32, 17, 0.45); }
+  }, q => {
+    lit(q, 'HULL  bar', 9, 13, 4.8);
+    value(q, METERS.hull.text(v.hull), 78, 33, 24, over('hull', n) ? RED : WHITE, 0.95, dead, 'right', 5); bar(q, 9, 37.5, 100, 5.4, 'hull', n, { count: 40, dead: dead*0.8, seed: 12 });
+    for (const [i, id] of ['gas', 'depth', 'cool'].entries()) { const x = 9 + i*34; lit(q, METERS[id].label, x, 49.5, 3.9); if (!(n === 4 && i === 2)) value(q, METERS[id].text(v[id]), x, 58, 8.6, over(id, n) ? RED : WHITE, 0.95, dead, 'left', 21 + i); }
+    lamp(q, 'MASTER', W - 34, 9, 25, 8, RED, n > 2);
+  });
+  if (n === 3) { const s = P(elbow); smoke(g, s[0], s[1], 50, scene.tone, 3, 0.5); }
+  if (n === 4) { const s = P(elbow); sparks(g, s[0], s[1], 74, 96, 7, -0.5); smoke(g, ...p(20, -10).slice(0, 2), 150, scene.tone, 11, 0.9); }
+}
+
+/* ---------- 6: three tubes ---------- */
+function tubes(g, d, n, scene) {
+  scene.tone = scene.toneAt(1070, 330, 2.6);
+  const ids = ['hull', 'gas', 'cool'], us = [-20, 0, 20], T = [0.13, 0.93], L = 146, seatAt = (t, u, k) => { const o = wall3(2, t, 0.056 - u/1000, d), f = mount(2, clamp(t, 0.03, 0.97), 0.056, d); return add(o, f.N, k/1000); };
+  // Two end blocks carry the glass.
+  const block = (t, top) => { const f0 = mount(2, t, 0.056, d, 1, -1), f = { o: f0.o, U: f0.V, V: f0.U, N: f0.N }; return housing(g, f, 62, 16, 19, scene, q => { cast(q, 62, 16, 2.4); }, q => { for (const [i, id] of ids.entries()) lit(q, top ? METERS[id].label : METERS[id].unit, 11 + i*20, 10, top ? (id === 'cool' ? 3.6 : 4.6) : 5, 'center'); }); };
+  block(T[1] + 0.02, false);
+  for (const [i, id] of ids.entries()) {
+    const m = METERS[id], k = clamp(m.k(DATA[n][id])), bad = over(id, n), split = n === 4 ? 0.435 + 0.03*i : null, w = 9.5;
+    const line = (a, b, step = 0.02) => { const out = []; for (let t = a; t <= b + 1e-6; t += step) out.push(project(...seatAt(mix(T[1] - 0.03, T[0] + 0.03, t), us[i], 11)).slice(0, 2)); return out; };
+    const draw = (pts, width, style, blur = 0) => { if (pts.length < 2) return; g.save(); if (blur) { g.filter = `blur(${blur*scene.scale}px)`; g.globalCompositeOperation = 'lighter'; } g.strokeStyle = style; g.lineWidth = width; g.lineJoin = 'round'; g.lineCap = 'butt'; g.beginPath(); for (const p of pts) g.lineTo(...p); g.stroke(); g.restore(); };
+    const parts = split == null ? [[0, 1]] : [[0, split - 0.05], [split + 0.07, 1]];
+    for (const [a, b] of parts) {
+      const all = line(a, b); draw(all, w + 1.2, 'rgba(0,0,0,.55)'); draw(all, w, rgb(scene.tone, 0.16, 0.9));
+      const lit = split == null || a === 0 ? line(a, Math.min(b, k)) : [], c = bad ? RED : n === 3 ? AMBER : WHITE, power = n === 4 ? 0.72 : 0.92;
+      // The column of light, its marks and the skin of the glass.
+      draw(lit, 26, rgb(c, 1, 0.16*power), 9); draw(lit, w*0.62, rgb(c, 0.92, 0.80*power)); draw(lit, w*0.26, rgb([255, 250, 236], 1, 0.75*power));
+      for (let s = Math.ceil(a*10)/10; s <= b; s += 0.1) { const p = project(...seatAt(mix(T[1] - 0.03, T[0] + 0.03, s), us[i] - 4.6, 15)), q = project(...seatAt(mix(T[1] - 0.03, T[0] + 0.03, s), us[i] - 1.4, 16)); g.strokeStyle = 'rgba(8,8,8,.85)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+      if (m.limit >= a && m.limit <= b) { const p = project(...seatAt(mix(T[1] - 0.03, T[0] + 0.03, m.limit), us[i] - 5, 16)), q = project(...seatAt(mix(T[1] - 0.03, T[0] + 0.03, m.limit), us[i] + 5, 16)); g.strokeStyle = rgb(RED, 0.9, 0.95); g.lineWidth = 1.2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }
+      const shift = (pts, x) => pts.map(p => [p[0] + x, p[1]]); draw(shift(all, -w*0.30), 1.0, rgb(scene.tone, 1.9, 0.75)); draw(shift(all, w*0.40), 0.5, rgb(scene.tone, 1.1, 0.6));
+    }
+    if (split != null) {
+      // The fold snaps the glass. Jagged ends, bits in the air, light pouring out of the lower stump.
+      const low = line(split - 0.06, split - 0.045, 0.005).at(-1), high = line(split + 0.07, split + 0.08, 0.005)[0], r = random(20 + i);
+      for (const [p, s] of [[low, -1], [high, 1]]) { g.fillStyle = rgb(scene.tone, 1.7, 0.9); g.beginPath(); g.moveTo(p[0] - w/2, p[1] - s*1); for (let x = 0; x <= 6; x++) g.lineTo(p[0] - w/2 + x*w/6, p[1] - s*(x%2 ? 0 : -(2 + 5*r()))*-1); g.lineTo(p[0] + w/2, p[1] - s*1); g.fill(); }
+      const s = g.createRadialGradient(...low, 0, ...low, 34); s.addColorStop(0, rgb([255, 190, 120], 1, 0.75)); s.addColorStop(0.2, rgb([255, 110, 50], 1, 0.26)); s.addColorStop(1, rgb([255, 70, 20], 1, 0)); g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = s; g.fillRect(low[0] - 34, low[1] - 34, 68, 68); g.restore();
+      for (let j = 0; j < 16; j++) { const a = r()*6.28, l = 6 + r()*46, x = low[0] - 12*r() + l*Math.cos(a), y = low[1] + l*Math.sin(a) + 8, z = 0.8 + r()*3; g.fillStyle = rgb(scene.tone, 1.6 + 2*r(), 0.75); g.beginPath(); for (const [q, c] of [[0, 1], [2.3, 0.7], [4.1, 0.5]]) g.lineTo(x + z*c*Math.cos(a + q), y + z*c*Math.sin(a + q)); g.fill(); }
+      if (i === 1) { smoke(g, ...low, 130, scene.tone, 4, 0.9); sparks(g, ...low, 56, 80, 16, -0.2); }
+    }
+    if (n === 3 && i === 1) { const p = line(0.86, 0.88, 0.01)[0]; smoke(g, ...p, 46, scene.tone, 3, 0.45); }
+  }
+  block(T[0] - 0.01, true);
+}
+
+const WAYS = [
+  { name: '1 Column', draw: column, spot: [1050, 400], wide: 370, facts: {
+    Layout: 'Four cast modules stacked beside the glass. Each has a large figure and a bar.',
+    Reads: 'Hull pressure, gas temperature, depth, coolant.',
+    'Fails': '400 km: a cover cracks. 575 km: coolant runs low and its unit smokes. 626 km: the fold tears the second module off its seat. It hangs on its cable and sparks. The third burns out.',
+    Type: 'B612 Bold for figures, B612 Regular for labels.' } },
+  { name: '2 Row over the window', draw: row, spot: [760, 130], wide: 600, facts: {
+    Layout: 'Five modules side by side on the upper sill.',
+    Reads: 'Hull pressure, gas temperature, glass temperature, load, depth.',
+    'Fails': '626 km: the rail folds straight through the middle module. It creases and its cover bursts. The two beyond it lose power, and one hangs half off.',
+    Type: 'B612 Bold for figures, B612 Regular for labels.' } },
+  { name: '3 Console below', draw: console3, spot: [960, 560], wide: 520, facts: {
+    Layout: 'One wide console on the lower sill: large depth, three long bars, a row of warning lamps.',
+    Reads: 'Depth, hull pressure, gas temperature, coolant. Lamps for hull, heat, coolant and power.',
+    'Fails': '575 km: the hull and heat lamps come on. 626 km: coolant and power follow, and the right half blows its cover out into the cabin and burns.',
+    Type: 'B612 Bold for figures and lamps, B612 Regular for labels.' } },
+  { name: '4 Round meters', draw: rounds, spot: [610, 330], wide: 1080, facts: {
+    Layout: 'Four round meters, spread round the window. A ring of bars round a figure, no needle.',
+    Reads: 'Hull pressure, coolant, gas temperature, depth.',
+    'Fails': 'They go one at a time. 626 km: hull pressure bursts, gas temperature burns out, coolant runs red. Depth is the last one alive.',
+    Type: 'B612 Bold for figures, B612 Regular for labels.' } },
+  { name: '5 Unit on an arm', draw: arm, spot: [930, 470], wide: 600, facts: {
+    Layout: 'One heavy unit on a jointed arm, over the lower right of the glass, turned to the sleeper.',
+    Reads: 'Hull pressure large. Gas temperature, depth and coolant under it. A master warning lamp.',
+    'Fails': '575 km: the arm sags and the screen cracks. 626 km: the arm snaps at the joint. The unit drops, swings on its cables and keeps flickering.',
+    Type: 'B612 Bold for figures and lamp, B612 Regular for labels.' } },
+  { name: '6 Three tubes', draw: tubes, spot: [1040, 390], wide: 470, facts: {
+    Layout: 'Three tall glass tubes beside the window, with a column of light in each and a red limit mark.',
+    Reads: 'Hull pressure, gas temperature, coolant.',
+    'Fails': 'Hull and gas climb past their marks and turn red while coolant drains. 626 km: the fold snaps all three tubes. Glass flies, and only the lower stumps still burn.',
+    Type: 'B612 Regular for labels.' } },
+];
+let way = clamp((+query.get('n') || 1) - 1, 0, 5), at0 = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km')));
+function paint(target, x, y, scale) {
+  const w = WAYS[way], d = DEPTHS[at0], g = target.getContext('2d', { willReadFrequently: true });
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, target.width, target.height); g.setTransform(scale, 0, 0, scale, -x*scale, -y*scale); g.imageSmoothingQuality = 'high'; g.drawImage(stills[at0], 0, 0);
+  const halo = [], scene = { tone: [0, 0, 0], scale, toneAt: (px, py, k) => mean(at0, px, py, 9).map(v => v*k + 7), glow: (l, W, H, put) => halo.push([l, W, H, put]) };
+  g.save(); w.draw(g, d, at0, scene); g.restore();
+  // The lamps spill on what stands round them.
+  const c = new OffscreenCanvas(target.width, target.height), q = c.getContext('2d', { willReadFrequently: true }); q.setTransform(scale, 0, 0, scale, -x*scale, -y*scale); for (const [l, W, H, put] of halo) sheet(q, l, W, H, put, 3);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; for (const [b, a] of [[3, 0.32], [13, 0.30]]) { g.filter = `blur(${b*scale}px)`; g.globalAlpha = a; g.drawImage(c, 0, 0); } g.filter = 'none'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+}
+function show() {
+  const w = WAYS[way], d = DEPTHS[at0]; paint(view, 0, 0, 2);
+  const scale = near.width/w.wide, tall = near.height/scale; paint(near, clamp(w.spot[0] - w.wide/2, 0, 1264 - w.wide), tall > 688 ? (688 - tall)/2 : clamp(w.spot[1] - tall/2, 0, 688 - tall), scale);
+  view.setAttribute('aria-label', `${w.name}, ${d.km} km down`); near.setAttribute('aria-label', `${w.name}, ${d.km} km down, close`);
+  $('facts').replaceChildren(...Object.entries(w.facts).flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
+  for (const [i, b] of [...$('which').children].entries()) b.setAttribute('aria-pressed', i === way);
+  for (const [i, b] of [...$('deep').children].entries()) b.setAttribute('aria-pressed', i === at0);
+}
+const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { go(); show(); }; return b; };
+$('which').append(...WAYS.map((w, i) => button(w.name, () => { way = i; })));
+$('deep').append(...DEPTHS.map((d, i) => button(d.km + ' km', () => { at0 = i; })));
+addEventListener('keydown', e => {
+  if (/^[1-6]$/.test(e.key)) way = e.key - 1;
+  else if (e.key === 'ArrowRight') at0 = Math.min(4, at0 + 1);
+  else if (e.key === 'ArrowLeft') at0 = Math.max(0, at0 - 1);
+  else return;
+  show();
+});
+show();
+</script>
+</html>
