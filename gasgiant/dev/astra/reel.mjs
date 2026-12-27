@@ -104,6 +104,7 @@ export function stretch(take, seconds) {
   take.in *= k;
   take.out *= k;
   for (const line of take.lines) line.from *= k;
+  if (take.cut.shuts) take.cut.shuts = take.cut.shuts.map(t => t * k);
   take.cut.secs = seconds;
 }
 

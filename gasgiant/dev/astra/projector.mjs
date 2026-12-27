@@ -1,7 +1,9 @@
-import { production } from './production.mjs';
+import { aperture } from './remaster.mjs';
 
-export async function connect(frame, message, solo) {
+export async function connect(frame, message, solo, remaster) {
   if (!navigator.gpu) throw Error('This preview requires WebGPU.');
+  if (remaster) return connectOriginal(frame, message, true);
+  const {production} = await import('./production.mjs');
   const screen = document.querySelector('#negative');
   const astra = await production(screen);
   const reference = solo ? null : await connectOriginal(frame,message);
@@ -25,7 +27,7 @@ export async function connect(frame, message, solo) {
   };
 }
 
-async function connectOriginal(frame, message) {
+async function connectOriginal(frame, message, remaster = false) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) message.textContent = `Retrying WebGPU (${attempt + 1}/3)…`;
     frame.src = `./screen.html?qa&planet&try=${attempt}`;
@@ -38,17 +40,26 @@ async function connectOriginal(frame, message) {
       const canvas = w.document.querySelector('.stage canvas.on');
       if (w.__gg?.brief && !w.__gg.brief.wait && canvas?.dataset.backend === 'webgpu') {
         w.__gg.sound.set(false);
-        return projector(w.__gg, canvas);
+        return projector(w.__gg, canvas, remaster);
       }
     }
   }
   throw Error('WebGPU did not start. Check the local server and retry.');
 }
 
-function projector(gg, canvas) {
+function projector(gg, canvas, remaster) {
   const w = canvas.ownerDocument.defaultView;
   const source = structuredClone({ CUTS: gg.CUTS, WORDS: gg.WORDS });
   let index, alternate = 1, current;
+  if (remaster) {
+    // Only the screening iframe sees this lens adjustment.
+    const expose = gg.brief.frame.bind(gg.brief);
+    gg.brief.frame = (...args) => {
+      const shot = expose(...args);
+      if (!shot || !current?.opening) return shot;
+      return {...shot, shut:aperture(shot.shut, current.opening)};
+    };
+  }
   const first = gg.CUTS.length;
   function load(take, track) {
     // Alternating slots reset Film even across edits of the same shot.

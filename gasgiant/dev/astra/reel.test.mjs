@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { direct, descent } from './cuts.mjs';
+import { aperture, remaster } from './remaster.mjs';
 import { base, duration, locate, orders, original, reframe, remap, runs, scenes, sequence, stretch } from './reel.mjs';
 
 test('Review trims and titles cannot change the originals or saved order', () => {
@@ -56,4 +57,24 @@ test('Every available scene has an independent take with a usable clock', () => 
   const a = direct('near');
   a.lines[0].at[0]=0;
   assert.notEqual(direct('near').lines[0].at[0],0);
+});
+
+test('Remaster joins the fall to the closing eye and preserves the source', () => {
+  const from = {x:-.3,y:.2,zoom:.7,range:9000,lit:195};
+  const source = {CUTS:['fall','storm'].map(id => ({id,secs:6,from,to:{}})),WORDS:[]};
+  const before = structuredClone(source);
+  const fall = remaster(source,'fall'), storm = remaster(source,'storm');
+  assert.deepEqual({...fall.cut.from,...fall.cut.to},storm.cut.from);
+  assert.equal(fall.cut.spin[1],storm.cut.spin[0]);
+  assert.equal(fall.opening,storm.opening);
+  assert.ok(aperture(0,storm.opening) < 0);
+  assert.equal(aperture(1,storm.opening),1);
+  assert.equal(aperture(2.3,storm.opening),2.3);
+  const [a,b] = storm.cut.shuts;
+  assert.ok(a > 0 && b > a && b < storm.out);
+  stretch(storm,storm.out / 2);
+  assert.deepEqual(storm.cut.shuts,[a/2,b/2]);
+  reframe(fall,'zoom',2);
+  assert.deepEqual(source,before);
+  assert.equal(remaster(source,'storm').cut.from.zoom,storm.cut.from.zoom);
 });

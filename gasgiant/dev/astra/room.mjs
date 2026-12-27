@@ -1,5 +1,6 @@
 import { byID, byTag, base, scenes, orders, original, clamp, duration, remap, sequence, stretch, rounded, locate, reframe } from './reel.mjs';
 import { direct, proofTime } from './cuts.mjs';
+import { remaster, remasterProof } from './remaster.mjs';
 import { connect } from './projector.mjs';
 
 const $ = selector => document.querySelector(selector);
@@ -8,6 +9,7 @@ const button = (text, act) => Object.assign(make('button', text), {onclick: act,
 const pressed = (el, on) => el.setAttribute('aria-pressed', String(!!on));
 const query = new URLSearchParams(location.search);
 const solo = query.has('solo');
+const master = !solo && query.has('remaster');
 const sides = solo ? ['astra'] : ['claude', 'astra'];
 const others = side => side === 'astra' ? 'claude' : 'astra';
 const author = s => s === 'astra' ? 'Astra' : 'Claude';
@@ -17,9 +19,10 @@ const clock = s => {
 };
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
 const origin = query.get('store') || 'gasgiant-cuts';
-const key = `s4417b:astra:2:${solo?'solo:':''}${origin}`;
+const key = `s4417b:astra:${master ? 'remaster' : '2'}:${solo?'solo:':''}${origin}`;
 const saved = solo ? {} : read(origin);
 const library = orders(saved);
+if (master) library['Storm study'] = ['azure','voyage','crew','rim','fall','storm'];
 const state = {
   order: library[`Saved: ${saved.name}`] ? `Saved: ${saved.name}` : 'All cuts',
   edits: {}, decisions: {}, history: {}, lists: {}, ...read(key)
@@ -51,7 +54,8 @@ function save() {
   catch { toast('Storage full. Export your review before leaving.'); }
 }
 function fresh(id, side) {
-  return side === 'astra' ? direct(base(id)) : original(engine.source,saved,state.order,id);
+  if (side === 'claude') return original(engine.source,saved,state.order,id);
+  return master ? remaster(engine.source,base(id)) : direct(base(id));
 }
 function get(id, side) {
   const k = slot(id, side);
@@ -60,9 +64,9 @@ function get(id, side) {
     const edit = state.edits[k];
     if (edit) {
       const { secs, how, framing, ...data } = edit;
+      stretch(take,secs);
       Object.assign(take, structuredClone(data));
       for (const [key, value] of Object.entries(framing ?? {})) reframe(take,key,value);
-      take.cut.secs = secs;
       if (take.cut.pages) take.cut.how = how;
     }
     index.set(k, take);
@@ -135,7 +139,7 @@ function filtered() {
 }
 function project(id, side) {
   const take = get(id, side);
-  if (side === 'astra') {
+  if (take.cut.scene) {
     engine.load(take);
     return take;
   }
@@ -388,6 +392,10 @@ function details() {
 }
 
 function wire() {
+  if (master) {
+    document.title = 'S 4417 b · Remaster';
+    $('.room').textContent = 'Remaster';
+  }
   for (const el of document.querySelectorAll('button:not(#choose,#assemble)')) el.classList.add('sg-btn');
   $('#play').onclick = $('#view').onclick = () => play(!run);
   $('#replay').onclick = () => { t = take.in; play(true); };
@@ -456,7 +464,7 @@ function wire() {
   };
   for (const name of Object.keys(library)) $('#order').add(new Option(name,name));
   $('#order').value = state.order;
-  const defaultVersion = () => solo ? 'astra' : blind ? '' : state.order === 'Astra order' ? 'astra' :
+  const defaultVersion = () => solo ? 'astra' : blind ? '' : ['Astra order','Storm study'].includes(state.order) ? 'astra' :
     ['Plays now', 'Claude’s 18', 'Proposed order', 'First order'].includes(state.order) ? 'claude' : '';
   $('#version').value = query.has('order') ? defaultVersion() : state.version ?? defaultVersion();
   if (solo) {
@@ -553,31 +561,36 @@ function exportReview() {
     catch { $('#handoff textarea').select(); $('#copy').textContent = 'Select and copy'; }
   };
   $('#download').onclick = () => {
-    const data = { format:'s4417b/2', order:state.order, override:name, seconds:rounded(reel.time), rows, review:state };
+    const data = { format:'s4417b/2', remaster:master, order:state.order, override:name, seconds:rounded(reel.time), rows, review:state };
     const a = make('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    a.download = 's4417b-review.json';
+    a.download = master ? 's4417b-remaster.json' : 's4417b-review.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
   $('#handoff').showModal();
 }
 
-// The atlas pairs the two WebGPU exposures in story order.
+// Both reviews share the same Claude frames.
 async function readProofs() {
   const sheet = new Image();
   sheet.src = 'proofs.webp';
-  try { await sheet.decode(); } catch { return; }
+  const print = master ? new Image() : sheet;
+  if (master) print.src = 'remaster.webp';
+  await Promise.allSettled([sheet.decode(), print.decode()]);
   for (const [i,scene] of scenes.entries()) {
     for (const s of sides) {
       const name = scene.id;
       const k = slot(name,s);
       if (state.edits[k] || (s === 'claude' && (saved.trims?.[name] || saved.secs?.[name] ||
         saved.words?.[name] || saved.frames?.[name] != null || (saved.frame ?? 3) !== 3 || state.order.startsWith('Saved: ')))) continue;
-      const c = make('canvas'), n = i*2+(s==='astra'?1:0);
+      const image = s === 'astra' ? print : sheet;
+      if (!image.naturalWidth) continue;
+      const c = make('canvas'), n = master && s === 'astra' ? i : i*2+(s==='astra'?1:0);
+      const columns = image.naturalWidth / 320;
       c.width = 320;
       c.height = 180;
-      c.getContext('2d').drawImage(sheet,n%10*320,Math.floor(n/10)*180,320,180,0,0,320,180);
+      c.getContext('2d').drawImage(image,n%columns*320,Math.floor(n/columns)*180,320,180,0,0,320,180);
       proofs.set(k,c);
     }
   }
@@ -621,11 +634,25 @@ async function expose(force) {
       const [name,version] = pair;
       $('#progress').textContent = `${i+1} / ${list.length}`;
       const shot = project(name,version);
-      const at = { dot:0.33, voyage:0.38, sent:0.7, crew:0.93, early:0.28, fall:0.41 };
-      const fraction = version === 'astra' ? proofTime(base(name)) : at[base(name)] ?? 0.62;
-      engine.show(shot.in + fraction * duration(shot));
-      if (version === 'astra') await new Promise(requestAnimationFrame);
-      else await new Promise(r => setTimeout(r, 210));
+      const at = { dot:0.33, voyage:0.38, sent:0.7, crew:0.93, early:0.28, fall:0.41, dome:0.38 };
+      const fraction = version === 'astra' ? (master ? remasterProof : proofTime)(base(name)) : at[base(name)] ?? 0.62;
+      const time = shot.in + fraction * duration(shot);
+      // Decode the first video frame before seeking. Prints load on demand.
+      const media = shot.cut.film || shot.cut.pages?.some(n => [18,19,24,25,26].includes(n));
+      if (media) {
+        engine.show(shot.cut.film ? 0 : time);
+        await new Promise(r => setTimeout(r, 500));
+        if (!$('#proofs').open) break;
+        if (shot.cut.film) {
+          engine.show(time);
+          await new Promise(r => setTimeout(r, 450));
+          if (!$('#proofs').open) break;
+          project(name,version);
+        }
+      }
+      engine.show(time);
+      if (shot.cut.scene) await new Promise(requestAnimationFrame);
+      else await new Promise(r => setTimeout(r, media ? 520 : 210));
       if (!$('#proofs').open) break;
       const key = slot(name,version);
       const proof = await engine.capture();
@@ -642,7 +669,7 @@ async function expose(force) {
 async function init() {
   $('header').inert = true;
   try {
-    [engine] = await Promise.all([connect($('iframe'), $('#loading'),solo), readProofs()]);
+    [engine] = await Promise.all([connect($('iframe'), $('#loading'),solo,master), readProofs()]);
     if (byTag[query.get('cut')] && !sequenceIDs().includes(id)) state.order = 'All cuts';
     if (!sequenceIDs().includes(id)) id = sequenceIDs()[0];
     wire();
@@ -650,7 +677,8 @@ async function init() {
     updateReel();
     if (!query.has('take')) side = votes(id).pick ?? ($('#version').value || side);
     const initial = get(id,side);
-    go(id, side, initial.in + duration(initial) * ({ dot:0.35, near:0.55 }[base(id)] ?? 0.65));
+    const position = master && side === 'astra' ? remasterProof(base(id)) : ({ dot:0.35, near:0.55 }[base(id)] ?? 0.65);
+    go(id, side, initial.in + duration(initial) * position);
     $('header').inert = $('footer').inert = false;
     $('#loading').hidden = true;
     $('#view').focus({preventScroll:true});
