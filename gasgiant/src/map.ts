@@ -153,6 +153,28 @@ vec4 cyclone(vec2 e, out float cover) {
   float tint = smoothstep(0.045, 0.72, re + 0.34 * (arm - 0.5) + 0.12 * folds);
   float hue = mix(0.95, 0.60, tint);
   float ice = clamp(0.70 * crest + 0.12 * wall, 0.0, 1.0) * (0.27 + 0.73 * rise);
+  float radius = length(e);
+  float lip = eyeLip(radius, eyeOpen());
+  if (lip > 0.0) {
+    // Stretch the fine folds along the inflow, not across it.
+    vec2 wind = turn(e + 0.27*warp, time * 0.00105 - 2.72 * log(radius + 0.047));
+    wind = eddy(wind, vec2(-0.32, 0.23), 0.085, 2.6);
+    wind = eddy(wind, vec2(0.47, -0.16), 0.12, -2.1);
+    float shear = fbm(wind * 5.5 + 2.7);
+    wind = turn(wind, 0.48 * shear + 0.06 * folds);
+    float thread = fbm(13.0 * wind + 0.73 * shear);
+    float fibre = fbm(41.0 * wind + 0.52 * thread);
+    float a = atan(wind.y, wind.x + 1e-7);
+    float sweep = sin(2.0*a + 0.94*sin(a+0.8) + 0.55*shear);
+    float ridge = 0.49 + 0.26*sweep + 0.60*thread + 0.43*fibre + 0.24*folds;
+    // High ice reaches inward ahead of the lower violet lanes.
+    float level = radius / eyeOpen() + 0.053*(ridge-0.5) + 0.017*shear;
+    float bank = smoothstep(0.079, 0.161, level);
+    float white = smoothstep(0.25, 0.94, ridge);
+    height = mix(height, mix(-0.13, 0.37 + 0.96*ridge, bank), lip);
+    hue = mix(hue, mix(1.12, 0.68, smoothstep(0.12, 0.26, level)), lip);
+    ice = mix(ice, bank * (0.10 + 0.90*white), lip);
+  }
   return vec4(clamp(height, -0.13, 1.52), mix(hue, 0.04, ice * ice),
               1.0 - 0.77 * ice, 0.05 + 0.1 * (1.0 - arm) * (1.0 - smoothstep(0.5, 0.9, r)));
 }

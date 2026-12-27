@@ -150,9 +150,10 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
   float facing = max(0.001, -dot(n,rd));
   float lod = log2(max(1.0, t * uPixA * ${BELT_WIDTH}.0 / (6.2831853 * R * sqrt(facing))));
   float ring = 0.0;
+  vec2 whirl = vec2(0.0);
   if (uPupil > 0.0) {
     // The oval's own size and place in BELTS_FS.
-    vec2 whirl = vec2(fract(uv.x-0.479+0.5)-0.5, uv.y-0.554)/vec2(0.022,0.028);
+    whirl = vec2(fract(uv.x-0.479+0.5)-0.5, uv.y-0.554)/vec2(0.022,0.028);
     ring = length(whirl);
     // The far lens blurs the belts. The eye keeps its cloud arms.
     lod = max(0.0, lod-2.4*uPupil*exp(-0.3*ring*ring));
@@ -167,6 +168,14 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
     // The cloud frays the eye's edge. A pale wall stands round it.
     ring = ring / eyeScale() + 0.34*(w.r-0.5);
     alb *= 1.0+uPupil*(0.3*exp(-9.0*(ring-0.62)*(ring-0.62))-0.86*(1.0-smoothstep(0.08,0.5,ring)));
+    // The telescope resolves the same wall inside the distant oval.
+    vec2 polar = whirl * vec2(0.63, -0.52) * clamp(1.0 + 0.68*(w.r-0.5), 0.74, 1.26);
+    float lip = eyeLip(length(polar), eyeOpen());
+    if (lip > 0.0) {
+      vec4 m = mapAt(ST_C + ST_AX*polar);
+      float crest = smoothstep(0.52,1.26,m.r);
+      alb = mix(alb, 1.94*deckTint(m.g, m.b, 1.0), 0.70*lip*crest);
+    }
   }
   float range = length(p.xz - ST_C);
   float local = (1.0 - smoothstep(3200.0, 7100.0, range)) * step(0.0,n.y);
@@ -196,6 +205,11 @@ vec4 globeAt(vec3 p, vec3 rd, float t, float camH) {
       // Cloud fills the eye as it shuts.
       rise = mix(rise,1.0,0.85*smoothstep(0.1,1.05,uShut));
     }
+    // The ridges catch light before the floor of the eye.
+    float lip = eyeLip(sr, eyeOpen());
+    rise = mix(rise, smoothstep(-0.09,0.68,m.r), lip);
+    float sunward = dot((xz-ST_C)/ST_AX, normalize(SUN.xz+1e-5));
+    relief *= 1.0 + lip * (0.18 + (1.28 + sunward)*smoothstep(0.68,1.39,m.r));
     relief *= mix(0.058,1.0,rise);
     alb = mix(alb,storm*relief,local);
   }
