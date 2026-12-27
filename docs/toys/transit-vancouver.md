@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. Stage 5 of 6 is built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, it can rain, and the lamps burn in the dusk. The mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. All stages are built but the last: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, it can rain, and the lamps burn in the dusk. The mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -223,7 +223,8 @@ None.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
-- The puddles' mirror knows one street level, and this street climbs about 4 m. It needs work before rain.
+- The puddles' mirror lies in the slope of the street. The wet trench is lower, so it mirrors only the sky.
+- The strip north of the trench is bare pavement with a few trees. Street View (July 2024) shows bushes, thick trees and houses there.
 
 ## Legacy build
 
