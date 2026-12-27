@@ -2,10 +2,10 @@
 import { fine, nearest } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
-import { BLOCK, BOXES, DEEP, HALL, holeOver, lowOf, railOf, ROOM, STAIRS, STREET } from '../dims.ts';
+import { BLOCK, DEEP, HALL, holeOver, lowOf, METRO_WAYS, railOf, ROOM, STAIRS, STREET, TUNNEL } from '../dims.ts';
 import type { Level } from '../dims.ts';
-import { METRO, STANDS } from '../map.ts';
-import { band, body, cars, column, PARTS } from './grey.ts';
+import { STANDS } from '../map.ts';
+import { band, body, column, PARTS } from './grey.ts';
 
 const { x0, x1, north, slab } = ROOM, front = BLOCK.front - 0.02, LEVELS: Level[] = ['upper', 'lower'];
 /** A flight along z, from its top to its foot, with a side wall at each edge. */
@@ -21,13 +21,28 @@ export function shell() {
   PARTS.slab('bed', x0, x1, upper - slab, upper, north, front, [holeOver(STAIRS.lower)]);
   PARTS.box('bed', x0, x1, railOf('lower') - 0.5, railOf('lower') - 0.35, north, front);
   for (const [a, b] of [[x0, x0 + 0.5], [x1 - 0.5, x1]]) PARTS.box('wall', a, b, railOf('lower') - 0.4, HALL - slab, north, front);
-  PARTS.box('wall', x0, x1, railOf('lower') - 0.4, HALL - slab, north, north + 0.6);
+  // The north wall has a dark mouth for each track, and a short piece of tunnel behind it.
+  const mouths = LEVELS.flatMap(level => [METRO_WAYS[`${level}Metro`], METRO_WAYS[`${level}Tram`]].map(line => { const x = line[1][0], y = railOf(level); return { a: x - 2.1, b: x + 2.1, y0: y - 0.4, y1: y + 4.5 }; }));
+  for (const level of LEVELS) {
+    const y0 = railOf(level) - 0.4, y1 = y0 + 4.9, top = level === 'upper' ? HALL - slab : railOf('upper') - 0.4 - slab, own = mouths.filter(q => q.y0 === y0).sort((p, q) => p.a - q.a);
+    let x = x0;
+    for (const { a, b } of own) { PARTS.box('wall', x, a, y0, top, north, north + 0.6); PARTS.box('wall', a, b, y1, top, north, north + 0.6); x = b; }
+    PARTS.box('wall', x, x1, y0, top, north, north + 0.6);
+    for (const { a, b } of own) {
+      for (const [p, q] of [[a, a + 0.2], [b - 0.2, b]]) PARTS.box('black', p, q, y0, y1, TUNNEL + 4, north);
+      PARTS.box('black', a, b, y1 - 0.2, y1, TUNNEL + 4, north);
+      PARTS.box('black', a, b, y0 - 0.2, y0, TUNNEL + 4, north);
+      PARTS.box('black', a, b, y0, y1, TUNNEL + 4, TUNNEL + 4.2);
+    }
+  }
+  // Past the front face the four tracks run on over a strip of floor, and fade.
+  for (const level of LEVELS) for (const k of ['Metro', 'Tram'] as const) band('bed', METRO_WAYS[`${level}${k}`].slice(-2), -2, 2, railOf(level) - 0.8, railOf(level) - 0.38, false);
   for (let z = -56; z < 78; z += 9) for (const x of [-26.4, -8.2]) if (z > -34 || x < -10) column('pale', x, z, 0.5, HALL, STREET.under);
 }
 /** Builds the platforms of both levels, high for the metro and low for the trams, with their tracks. */
 export function levels() {
   for (const level of LEVELS) {
-    const metro = METRO[`${level}Metro`], tram = METRO[`${level}Tram`], foot = railOf(level) - 0.4, next = level === 'upper' ? STAIRS.lower : null;
+    const metro = METRO_WAYS[`${level}Metro`], tram = METRO_WAYS[`${level}Tram`], foot = railOf(level) - 0.4, next = level === 'upper' ? STAIRS.lower : null;
     for (const line of [metro, tram]) for (const s of [-1, 1]) band('rail', fine(line, 12), s * 0.75 - 0.04, s * 0.75 + 0.04, railOf(level) - 0.17, railOf(level), false);
     for (const { line } of STANDS.filter(s => s.level === level)) {
       const xs = line.map(p => p[0]), wide = Math.max(...xs) - Math.min(...xs) > 8;
@@ -54,10 +69,3 @@ function order(line: readonly Point[]): [Point, Point, Point, Point] {
 }
 /** Builds the stairs. */
 export function stairs() { for (const s of Object.values(STAIRS)) flight(s); }
-/** Puts a train on each track as plain boxes. */
-export function metros() {
-  for (const level of LEVELS) {
-    cars('blue', fine(METRO[`${level}Metro`], 4), level === 'upper' ? 30 : 34, 6, BOXES.metro, railOf(level));
-    cars('ochre', fine(METRO[`${level}Tram`], 4), level === 'upper' ? 44 : 60, 5, BOXES.tram, railOf(level));
-  }
-}

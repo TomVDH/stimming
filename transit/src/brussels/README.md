@@ -8,12 +8,14 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `map.ts` | The place on the map. `../../bake/brussels.py` writes it; do not edit it by hand |
 | `dims.ts` | Every level, the metro station's room, the stairs, the sizes of the plain boxes (pure, tested) |
 | `tracks.ts` | The train tracks as ways through the switches (pure, tested) |
+| `trains.ts` | The timetable of the 19 tracks, the metro and the trams below, and who may use the switches (pure, tested) |
 | `people.ts` | Who stands in the place (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, buildings |
-| `scene/viaduct.ts` | The deck, the covered street, tracks, platforms, roofs, and trains as plain boxes |
+| `scene/viaduct.ts` | The deck, the covered street, tracks, platforms, roofs, and the trams and buses as plain boxes |
 | `scene/metro.ts` | The ticket hall and the two levels under it |
+| `scene/trains.ts` | The trains, the metro and the trams below, where the timetable has them |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `time.ts` | The hour and the frame loop |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |

@@ -205,10 +205,12 @@ def nearest(p, lines):
 
 # A platform's edge lies this far from the middle of its track. The map is off by up to half a metre.
 EDGE = 1.6
+# An edge within this distance belongs to the track, so it moves up to it, or back from it.
+NEAR = 2.8
 
 
 def clear(line):
-    """The platform with each point of its edge moved clear of the tracks."""
+    """The platform with each point of its edge moved to its place beside the track."""
     out = []
     for a, b in zip(line, line[1:] + line[:1]):
         n = max(1, math.ceil(math.dist(a, b) / 6))
@@ -216,7 +218,7 @@ def clear(line):
             p = (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
             for _ in range(3):
                 d, q = nearest(p, tracks)
-                if d < EDGE and d > 1e-6:
+                if 1e-6 < d < NEAR:
                     p = (q[0] + (p[0] - q[0]) * EDGE / d, q[1] + (p[1] - q[1]) * EDGE / d)
             out.append(p)
     return thin(out, 0.08)

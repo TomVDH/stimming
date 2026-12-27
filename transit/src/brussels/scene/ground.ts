@@ -3,7 +3,7 @@ import { within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
 import type { Tone } from '../../../../shared/diorama/parts.js';
-import { BASE, BLOCK, HALL, HALLS, holeOver, railOf, ROOM, STAIRS, STREET } from '../dims.ts';
+import { BASE, BLOCK, HALL, HALLS, holeOver, METRO_WAYS, railOf, ROOM, STAIRS, STREET, TUNNEL } from '../dims.ts';
 import { BUILDINGS, STREETS } from '../map.ts';
 import type { Surface } from '../map.ts';
 import { body, PARTS } from './grey.ts';
@@ -14,7 +14,9 @@ export function soil() {
   const pit = railOf('lower') - 0.5, room = { a: ROOM.x0, b: ROOM.x1, c: ROOM.north, d: front + 1 };
   PARTS.slab('slab', x0, x1, STREET.under, 0, back, front, [STAIR]);
   PARTS.slab('soil', x0, x1, HALL - ROOM.slab, STREET.under, back, front, HALLS);
-  PARTS.slab('soil', x0, x1, pit, HALL - ROOM.slab, back, front, [room]);
+  // The four tunnels go into the soil behind the station, two and two over each other.
+  const { upperMetro: a, lowerTram: b, upperTram: c, lowerMetro: d } = METRO_WAYS, tunnels = [[a, b], [c, d]].map(pair => { const xs = pair.map(line => line[1][0]); return { a: Math.min(...xs) - 2.2, b: Math.max(...xs) + 2.2, c: TUNNEL + 4, d: ROOM.north }; });
+  PARTS.slab('soil', x0, x1, pit, HALL - ROOM.slab, back, front, [room, ...tunnels]);
   PARTS.box('soil', x0, x1, BASE, pit, back, front);
 }
 const LOOK: Record<Surface, [tone: Tone, high: number]> = { road: ['road', STREET.road], tram: ['bed', STREET.road], walk: ['pale', STREET.walk], square: ['floor', STREET.walk], island: ['floor', STREET.walk] };

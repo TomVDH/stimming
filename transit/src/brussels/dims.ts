@@ -50,6 +50,14 @@ export const BOXES = {
   metro: { long: 15.2, wide: 2.7, high: 3.4, gap: 0.4 }, bus: { long: 12, wide: 2.55, high: 3.1, gap: 0.6 },
 };
 
+/** The tunnels go on from the north wall to this z. From the front face the tracks run on past the block, as the streets do. */
+export const TUNNEL = -84;
+/** The four tracks under the street, from the end of the tunnels to where they have faded. */
+export const METRO_WAYS = Object.fromEntries(Object.entries(METRO).map(([id, line]) => {
+  const on = (a: Point, b: Point, z: number): Point => [b[0] + (b[0] - a[0]) * (z - b[1]) / (b[1] - a[1]), z], n = line.length;
+  return [id, [on([line[0][0], line[0][1] + 1], line[0], TUNNEL), ...line, on(line[n - 2], line[n - 1], BLOCK.front + MORE + 14)]];
+})) as Record<keyof typeof METRO, Point[]>;
+
 /** The kind of the track that a point under the street is nearest to. */
 export function lineAt(level: Level, p: Point): 'metro' | 'tram' {
   return nearest(METRO[`${level}Metro`], p).d < nearest(METRO[`${level}Tram`], p).d ? 'metro' : 'tram';

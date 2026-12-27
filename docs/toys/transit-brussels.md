@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 1 of 7 is built: the block in plain grey. Nothing moves. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 2 of 7 is built: trains on the viaduct, and metro trains and trams under the street, in a grey block. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -23,6 +23,7 @@ It is the third diorama on the shared kit. Stage 1 of 7 is built: the block in p
 Tom, 2026-12-26: "this time it will be bruxelles midi -- somewhere iwth bus and tram lines nearby -- massie station too".
 Tom, 2026-12-26: the block is "the north end"; the first view is "Over avenue Fonsny"; the trams are those of "A normal year"; the metro is there "From the start"; the trains are "The real mix"; the tower stands at "Full height"; the Sunday market comes "as a last stage"; the name is "Brussels".
 Tom, 2026-12-26: "Yes, build it grey".
+Tom, 2026-12-27, on the grey block and on trains as the next step: "ok".
 
 ## Controls
 
@@ -66,7 +67,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `vehicles-fx.js` | An empty set, for the rays. No vehicle drives yet |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains, the metro, the trams, and their traced reflections |
 <!-- /gen:shared -->
 
 ## Files
@@ -81,9 +82,25 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with no lamps, no rain and no vehicles.
+As Transit hub (`docs/toys/transit.md`), with trains, and with no lamps and no rain.
 The ceilings under the street and in the covered street give light of their own, or both would be black.
 The tower, its low neighbours and the hotel are the kit's back walls: they sink when they stand between the eye and the station. The houses on the right do the same. They cast no shadow, because a shadow would stay behind when they sink.
+
+## Trains
+
+One train at a time on each of tracks 3 to 21. It runs in at up to 47 km/h, brakes, stands for 30 seconds to 2 minutes with its doors open on the platform's side, and leaves. About five trains move at any time.
+The ways through the switches are the map's own. A train holds its whole way to the city, and no other train may use a way that crosses or joins it. A train that has no way yet waits: at the platform with its doors open, or in the dark past the block. Who waits longest goes first.
+They keep left (Tom, 2026-12-25, for the Belgian places): of each two tracks into the city, the left one leads there and the other one comes back.
+
+| Tracks | Trains |
+|---|---|
+| 3 to 6 | The blue one to London, 399 m; the red one to Paris, 200 m; the white German one, 200 m |
+| 7 to 21 | The IC with five coaches; the Belgian one-floor train, alone or two together |
+| Under the street | On each level one metro track and one tram track. Metro trains of five cars, 88 m, and trams of 32 m, in Brussels colours |
+
+On the upper level the metro runs north and the trams south, and on the lower one the other way round. They come out of the north wall's tunnels, and run on past the front face as the streets do.
+Which train uses which track, and all the seconds, are guesses. No train has a name, a number or a logo.
+Still to come from the mix that Tom chose: the two-floor train in Belgian colours, and the modern local train.
 
 ## Sound
 
@@ -95,10 +112,10 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The loop rests while the view stands still |
-| Reduced motion | A drag turns with no ease and no throw |
+| Idle | The trains run until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the trains stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26: while the view turns, a frame draws about 89,000 triangles in 12 calls, with the shadow map. The time of a frame is not measured: the Mac was busy |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -116,15 +133,17 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor.
+`tests/brussels.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform.
 
 ## Known issues
 
 - The street is flat here. The real one falls about 1 m under the tracks.
 - The depth of the lowest platform is known. The heights of the ticket hall and the upper platforms are guesses.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.
-- The map puts some platforms up to half a metre too near to a track. The bake moves those edges back.
+- The map puts some platforms up to half a metre too near to a track. The bake moves those edges to their place beside the track.
 - The sun is right at noon only. The shared sun moves the other way on this map, so the afternoon light comes from the east.
+- The trains have no wires over them yet, and nobody rides in them.
+- On the west side a train may wait up to five minutes for the switches, since nine tracks share two into the city.
 - The tram ramp from the covered street into the tunnel is not built. Its tracks end at the wall.
 
 ## Legacy build

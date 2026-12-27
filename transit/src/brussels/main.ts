@@ -5,13 +5,13 @@ import { FILM, GRADE } from './film.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
 import { buildings, soil, streets } from './scene/ground.ts';
 import { LIGHTS, RAYS } from './scene/light.ts';
-import { levels, metros, shell, stairs } from './scene/metro.ts';
+import { levels, shell, stairs } from './scene/metro.ts';
 import { boxes, platforms, tracks, viaduct } from './scene/viaduct.ts';
 import { WORLD } from './scene/world.ts';
 import { STAGE } from './setup.ts';
 import { chosen, DAY, HOURS, LOOP } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, streets, buildings, shell, levels, stairs, metros, viaduct, tracks, platforms, boxes]) build();
+for (const build of [soil, streets, buildings, shell, levels, stairs, viaduct, tracks, platforms, boxes]) build();
 PARTS.weld();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { DAY.set(HOURS[chosen()]); }, wet: () => false });

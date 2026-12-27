@@ -1,10 +1,9 @@
-// The viaduct: the deck on its walls and columns, the tracks, the platforms with their roofs, and trains as plain boxes.
+// The viaduct: the deck on its walls and columns, the tracks, the platforms with their roofs, and the trams and buses as plain boxes.
 import { fine, nearest, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
 import { BLOCK, BOXES, canopies, CANOPY, DECK, SHED, STREET } from '../dims.ts';
 import { PLATFORMS, TRACKS, TRAMS, VIADUCT } from '../map.ts';
-import { WAYS } from '../tracks.ts';
 import { band, body, cars, column, PARTS, post, vault } from './grey.ts';
 
 // Half the way between the two rails.
@@ -63,14 +62,9 @@ export function platforms() {
     }
   }
 }
-/** Puts trains, trams and buses in the place as plain boxes, to show their size. */
+/** Puts trams and buses in the streets as plain boxes, to show their size. */
 export function boxes() {
-  const { train, tram, bus } = BOXES, at = (way: Point[], x: number) => nearest(way, way.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)).s;
-  // The way's number from the back, where the nose stands, and how many cars.
-  for (const [n, x, count] of [[1, 34, 6], [3, -20, 4], [6, 5, 5], [9, 20, 5], [12, 44, 6], [15, 10, 4], [18, 150, 4]]) {
-    const way = fine(WAYS.filter(w => w.length > 4)[n], 3), nose = at(way, x), long = count * (train.long + train.gap);
-    cars('blue', way, Math.max(0, nose - long), count, train, rail);
-  }
+  const { tram, bus } = BOXES;
   const street = (line: Point[], start: number) => cars('ochre', fine(line, 2), start, 5, tram, STREET.road);
   const longest = [...TRAMS].sort((a, b) => Math.hypot(b[0][0] - b[b.length - 1][0], b[0][1] - b[b.length - 1][1]) - Math.hypot(a[0][0] - a[a.length - 1][0], a[0][1] - a[a.length - 1][1]));
   street(longest.find(l => l.every(p => p[0] > 10) && l.some(p => p[1] > 40))!, 40);
@@ -78,4 +72,3 @@ export function boxes() {
   street([[-13.1, -40], [-13.1, 20]], 20);
   for (const [a, b] of [[[96, 58.5], [84, 58.3]], [[-29, -20], [-28.6, -8]], [[66, -90], [54, -94]], [[118, 72], [130, 72]]] as [Point, Point][]) cars('white', [a, b], 0, 1, bus, STREET.road);
 }
-export { fine };
