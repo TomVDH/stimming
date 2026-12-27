@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BENCH, CONDITIONS } from '../shaderbench/cards.js';
 import { SEA_STATES, seaHeight, seaName, water as seaPoint } from '../shaderbench/seafigs.js';
-import { neutralValues, startValues } from '../shaderbench/values.js';
+import { neutralValues, sideValues, startValues } from '../shaderbench/values.js';
+import { wallDrop, wallProfile } from '../shared/stormbase.js';
 import { CLOUDDECK_FX, deckCut, deckLight, deckTop } from '../shared/clouddeck-fx.js';
 import { STORM_FFT, seaState } from '../shared/ocean-recipe.js';
 import { legSway } from '../shared/ocean-rollers.js';
@@ -13,6 +14,27 @@ import { codeRed, weather } from '../shared/weather.js';
 
 const { water, clouds } = BENCH, sea = { ...startValues('water'), ...water.presets.sea, call: 'sea' };
 const lit = (card, v) => { const n = neutralValues(card, Object.keys(card.fx.defaults), v.call); return card.knobs.filter(k => (!k[7] || k[7] === v.call) && k[0] in n && !card.hide(k[0], v) && Math.abs(v[k[0]] - n[k[0]]) > k[4] / 2).map(k => k[0]); };
+
+test('Storm base off keeps the same deck and camera; Cloud deck off clears the sky', () => {
+  const storm = { ...startValues('clouds'), ...clouds.presets.storm, call: 'storm', cover: 0.87, view: 1 };
+  const { values } = sideValues(clouds, 'off', storm);
+  assert.deepEqual(values, { ...storm, folds: 0, wall: 0, grazing: 0 });
+  assert.ok(clouds.hide('span', values));
+  assert.equal(sideValues(clouds, 'off', { ...storm, call: 'deck' }).values.cover, 0);
+});
+
+test('the wall rotates round a fixed joint and leaves clearance under low cloud', () => {
+  const v = clouds.presets.storm;
+  assert.equal(wallDrop(v, 1.35, 0), 0);
+  assert.equal(wallDrop(v, 1.35, 1), v.wall);
+  assert.ok(Math.abs(0.3 - wallDrop(v, 0.3, 1) - 0.12) < 1e-9);
+  for (const a of [0, 1.1, 4, 19]) {
+    assert.equal(wallProfile(0, 0, a), 1);
+    assert.equal(wallProfile(1.6, 0, a), 0);
+    assert.ok(Math.abs(wallProfile(Math.cos(a), Math.sin(a), a) - wallProfile(1, 0, 0)) < 1e-9);
+  }
+  assert.notEqual(wallProfile(1, 0, 0), wallProfile(1, 0, Math.PI));
+});
 
 test('each sea state button brings the wave height its WMO name asks for', () => {
   for (const [name, w] of SEA_STATES) assert.equal(seaName(seaHeight(w)), name);

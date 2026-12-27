@@ -7,6 +7,9 @@ import { environmentReady } from '../../shared/environment.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { program, linked, target as glTarget, free, TRI_VS } from '../../shared/gl.js';
 import { SKY, skyAt } from '../../shared/sky.js';
+import { STORMBASE_FX } from '../../shared/clouds-fx.js';
+import { STORM_BASE, stormBaseUniform, wallDrop, wallProfile } from '../../shared/stormbase.js';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { paneBlur, GLASS_STEP, PANE_HEAD } from './pane.js';
 import { funnelFS, noiseVolume, spinLayers, at, densAt, labM, KNOB, KNOBS, MAX_FUNNELS } from './funnel.js';
 import { WHEAT_GLSL } from './wheat.js';
@@ -93,6 +96,7 @@ interface Actions {
   knob: (id: string, v: number) => void; knobCopy: () => void; knobReset: () => void; eye: (v: number) => void; funnel: (v: string) => void;
 }
 const act: Actions = { rise() {}, riseDur() {}, riseTop() {}, vehicles() {}, f() {}, add() {}, clear() {}, storm() {}, time() {}, lens() {}, expo() {}, tone() {}, preset() {}, look() {}, sunAz() {}, base() {}, tod() {}, wind() {}, windDir() {}, god() {}, buildUp() {}, bakeFrom() {}, deckReach() {}, front() {}, knob() {}, knobCopy() {}, knobReset() {}, eye() {}, funnel() {} };
+const ceiling = fxValues(STORMBASE_FX, 'tornado');
 const ui = initPage({ id: 'tornado', bar: {
   choice: { label: 'F-scale', display: 'stepper', value: 'F2', options: [0, 1, 2, 3, 4, 5].map(n => ({ value: `F${n}`, label: `F${n}`, key: String(n) })), onPick: v => act.f(v) },
   actions: [
@@ -117,6 +121,7 @@ const ui = initPage({ id: 'tornado', bar: {
     ], onPick: v => act.lens(v) },
   ],
   dev: [
+    ...fxRows(STORMBASE_FX, ceiling, () => { fun.fresh = true; fun.farReady = false; wake(); }),
     // Keep each group's rows together: a heading shows at each change.
     { type: 'slider', group: 'Image', id: 'expo', label: 'Exposure', min: 0.4, max: 2, step: 0.01, value: 1, persist: true, onInput: v => act.expo(v) },
     { type: 'choice', group: 'Image', id: 'preset', label: 'Look', value: 'stimming', persist: true, options: [
@@ -190,6 +195,8 @@ const SHARED = /* glsl */`
 // The lab's noise volume: red is value noise, green is Worley cells. main.js binds it.
 precision highp sampler3D;
 uniform sampler3D tNoise;
+vec2 sbNoise(vec3 p) { return textureLod(tNoise, p, 0.0).rg; }
+${STORM_BASE}
 // The tornadoes; both passes set them. uTorOn is 1 while the funnel pass draws.
 // uTorZ: each whirl's texture seed (two numbers), its twist, and 0.01 plus its pit's depth in km (0 when off).
 // uTorN: each top in camera km, its pit's radius, and the horn's top radius, in km.
@@ -325,9 +332,10 @@ float stormShapeSun(vec3 p) {
     float dep = uTorZ[i].w - 0.01;
     if (dep <= 0.0) continue;
     vec4 n = uTorN[i];
-    float wall = max(length(p.xz - n.xy) - n.z * (1.0 - 0.25 * smoothstep(BASE, BASE - dep, p.y)), abs(p.y - (BASE + 0.075 - 0.5 * dep)) - (0.075 + 0.5 * dep));
-    // The join softens as the pit deepens, so a young pit adds no bulge.
-    d = smin(d, wall, 0.01 + 0.6 * smoothstep(0.0, 0.3, dep));
+    float drop = dep * sbWall((p.xz - n.xy) / n.z, uTorH[i].y);
+    if (drop <= 0.0) continue;
+    float wall = max(BASE - drop - p.y, p.y - BASE - 0.28);
+    d = mix(d, smin(d, wall, 0.16), smoothstep(0.0, 0.08, drop));
   }
   return d;
 }
@@ -423,7 +431,7 @@ float baseAt(vec2 c) {
     float dep = uTorZ[i].w - 0.01;
     if (dep <= 0.0) continue;
     vec4 n = uTorN[i];
-    b = min(b, BASE - dep * (1.0 - smoothstep(n.z * 0.57, n.z * 1.33, length(c - n.xy))));
+    b = min(b, BASE - dep * sbWall((c - n.xy) / n.z, uTorH[i].y));
   }
   return b;
 }
@@ -482,10 +490,6 @@ float deckN(vec3 p, vec3 pn, float calm) {
   vec3 n = pn * 0.75 + vec3(0.0, -uT * 0.006, 0.0);
   // A faded term gives way to its mean, so the cloud keeps its size.
   float d = (fbm3(n) + 0.0625 * (gFine > 0.0 ? gFine * (vn3(n * 8.3) - 0.5) + 0.5 : 0.5) - 0.5) * amp * calm;
-  // The base heaves: broad swells drift under it and breathe.
-  float swell = (vn3(pn * 0.45 + vec3(uT * 0.03, 0.0, uT * 0.02)) - 0.5) * (0.6 + 0.4 * sin(uT * 0.6 + vn3(pn * 0.2) * 6.28));
-  swell += (vn3(pn * 1.2 - vec3(uT * 0.05, 0.0, 0.0)) - 0.5) * 0.35;
-  d += swell * 0.5 * (1.0 - smoothstep(BASE + 0.3, BASE + 1.5, p.y));
   // Plates on the flank, turning round the updraft. They stay off the underside and away from the wall cloud.
   float flank = smoothstep(BASE + 0.4, BASE + 0.8, p.y) * (1.0 - smoothstep(BASE + 1.6, BASE + 2.4, p.y));
   // Up close the plates read as contour bands: they stay away from each tornado's pit.
@@ -529,6 +533,12 @@ float stormNoise(vec3 p, float d) {
   }
   if (w2 <= 0.02) n2 = n1;
   float nw = W > 1e-4 ? (n1 * w1 + n2 * w2) / W : 0.0;
+  // One roll crosses the whirls. Keep its centre clear of the funnel joint.
+  if (p.y < BASE + 1.5 && uStormBase.x > 0.0) {
+    vec2 world = mat2(cos(uYaw), -sin(uYaw), sin(uYaw), cos(uYaw)) * p.xz;
+    float fold = sbFold(world - WDIR * uT * 0.012, world - vec2(0.0, -8.5), uT);
+    d -= fold * stormK() * calm * (1.0 - smoothstep(BASE + 0.3, BASE + 1.5, p.y));
+  }
   return d + mix(n0, nw, wS);
 }
 float stormD(vec3 p) {
@@ -625,6 +635,7 @@ vec3 stormLit(vec3 p, float d) {
   float silver = mu > 0.0 ? max(cloudPh(mu) - 0.4, 0.0) * 0.35 * Tl * (1.0 - 0.6 * stormK()) : 0.0;
   // The lower flank stays dark: the storm's own bulk shades it.
   vec3 c = uSunCol * ((Tl * 0.85 + Tm) * powder + silver) * mix(0.14, 0.8, up * up) + amb;
+  c += sbLight(uSunCol, uAmb, (ds - d) / 0.9, gSunC.y, stormK() * powder * (1.0 - smoothstep(BASE, BASE + 0.8, p.y)));
   // The core goes dark slate behind its rain.
   c = mix(c, c * vec3(0.3, 0.33, 0.37), core * 0.8);
   // Light that passes the rain under the base turns green-teal, most where rain falls.
@@ -1552,6 +1563,7 @@ let booted = false;
 let env: Env = null as unknown as Env;
 // The scene's uniforms: the passes and the vehicles' meshes both read them.
 const envU = {
+  uStormBase: () => stormBaseUniform(ceiling),
   uSun: () => sun, uSunCol: () => sunCol, uAmb: () => amb,
   uFoc: focal, uHz: horizon, uYaw: yaw, uWind: () => wind, uWDir: () => windDir, uStorm: () => storm, uT: () => simT,
   uBase: baseNow, uReach: () => deckReach, uFront: () => front, uCamH: () => camH, uSpIn: () => KNOB.spIn, uStormOn: () => (fun.on ? 1 : 0), uPlainLit: () => plainLit(), uGreen: () => greenK(), uBoltT: () => bolt.top, uBoltG: () => bolt.foot, uBolt: () => bolt.u, uBeam: () => beam, uTorOn: () => (fun.on && fun.n ? 1 : 0),
@@ -1766,17 +1778,17 @@ function bindNoise() {
   gl.bindTexture(gl.TEXTURE_3D, fun.noise);
 }
 // The cloud base over a point in camera metres, lower in each tornado's pit. baseAt() in the GLSL holds the same curve.
-// pits holds each pit's centre in camera km, radius and depth in km.
+// Each pit gives its centre in camera km, radius and depth in km and turn in radians.
 function deckAt(cx: number, cz: number, pits: number[][]) {
   let b = baseNow();
-  for (const [px, pz, R, dep] of pits) b = Math.min(b, baseNow() - dep * (1 - sstep(R * 0.57, R * 1.33, Math.hypot(cx * 0.001 - px, cz * 0.001 - pz))));
+  for (const [px, pz, R, dep, turn] of pits) b = Math.min(b, baseNow() - dep * wallProfile((cx * 0.001 - px) / R, (cz * 0.001 - pz) / R, turn));
   return b * 1000;
 }
-// A tornado's pit: it deepens as its whirl forms, to 0.55 km under the base.
+// A tornado's pit deepens as its whirl forms.
 const pitOf = (t: Tor) => {
   const f = t.f, reachF = (1.5 + 3 * f / 5) * KNOB.spR;
   // A young storm's thin deck has no pits.
-  return [(0.6 + 0.35 * reachF) * (0.6 + 0.4 * storm), 0.55 * sstep(0, 1, t.low) * sstep(0.15, 0.7, storm)];
+  return [(0.6 + 0.35 * reachF) * (0.6 + 0.4 * storm), wallDrop(ceiling, baseNow(), sstep(0, 1, t.low) * sstep(0.15, 0.7, storm))];
 };
 const pk: PackState = { Z: new Float32Array(MAX_FUNNELS * 4), NR: new Float32Array(MAX_FUNNELS * 4), H: new Float32Array(MAX_FUNNELS * 4), A: new Float32Array(16), B: new Float32Array(16), C: new Float32Array(16), D: new Float32Array(16), E: new Float32Array(16), F: new Float32Array(16), ph: new Float32Array(MAX_FUNNELS * 14) };
 // Packs the tornadoes nearest first and finds their box on the target. Returns the count.
@@ -1792,7 +1804,7 @@ function packFunnels(rw: number, rh: number) {
     const cx = t.x * co - t.z * si, cz = t.x * si + t.z * co, lean = at('lean', t.f) * KNOB.lean * (0.4 + 0.8 * wind);
     return [cx + windC[0] * lean + 500 * clamp(t.rope), cz + windC[1] * lean - 125 * clamp(t.rope)];
   });
-  const pits = tors.map((t, i) => [tops[i][0] * 0.001, tops[i][1] * 0.001, ...pitOf(t)]);
+  const pits = tors.map((t, i) => [tops[i][0] * 0.001, tops[i][1] * 0.001, ...pitOf(t), t.turn]);
   for (const [ti, t] of tors.entries()) {
     // The foot in camera space.
     const cx = t.x * co - t.z * si, cz = t.x * si + t.z * co;
@@ -1997,6 +2009,7 @@ function funnelPass(w: number, h: number) {
   funU.uniform1f(u.uAlb, KNOB.alb); funU.uniform1f(u.uSunK, KNOB.sunK); funU.uniform1f(u.uAmbK, KNOB.ambK);
   funU.uniform1f(u.uHazeK, KNOB.hazeK); funU.uniform1f(u.uTopDark, KNOB.topK); funU.uniform1f(u.uDustK, KNOB.dustK);
   funU.uniform1f(u.uSpIn, KNOB.spIn);
+  funU.uniform3fv(u.uStormBase, stormBaseUniform(ceiling));
   if (P === fun.progs.tube) { funU.uniform1f(u.uTbBands, KNOB.tbBands); funU.uniform1f(u.uTbCount, KNOB.tbCount); funU.uniform1f(u.uTbStretch, KNOB.tbStretch); }
   funU.uniform3fv(u.uSun, sun); funU.uniform3fv(u.uSunCol, sunCol); funU.uniform3fv(u.uAmb, amb);
   funU.uniform3fv(u.uZen, sk.zen); funU.uniform3fv(u.uMid, sk.mid); funU.uniform3fv(u.uBand, sk.band); funU.uniform3fv(u.uAnti, sk.anti);

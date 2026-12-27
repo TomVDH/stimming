@@ -22,7 +22,14 @@ export const SKYWEATHER = {
     // A driver: its import, then its option of makeSkyWeather().
     daytime: ["import { dayClock } from '../shared/daytime.js';", 'day: dayClock({ hour: 18.3 })'],
     weather: ["import { makeConditions } from '../shared/conditions.js';", 'weather: makeConditions({ storm: 0.2, fog: 0 })'],
-    clouddeck: ['env.join({ clouddeck: deck });'],
+    clouddeck: [
+      "import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';",
+      "import { makeStormBase } from '../shared/stormbase-tsl.js';",
+      '// Optional storm base. The updraft centre and radius are in km.',
+      'const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });',
+      'const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });',
+      'env.join({ clouddeck: deck });',
+    ],
     sea: ['env.join({ sea });'],
     precip: ['env.join({ precip: (now, dt) => { rain = move(dt, now.wind, pfRain(now.rain)); } });'],
     wetground: ['env.join({ wetground: now => { uWet.value = now.wet; uRain.value = now.rain; uTime.value = now.time; } });'],

@@ -128,7 +128,7 @@
    "flashguard-three.js": 46,
    "grade.js": 33,
    "smoke.js": 32,
-   "fxrows.js": 30,
+   "fxrows.js": 31,
    "weather.js": 30,
    "film.js": 27,
    "lens-fx.js": 27,
@@ -139,15 +139,15 @@
    "fogvolume.js": 23,
    "threepost-fx.js": 23,
    "weather-fx.js": 23,
-   "clouddeck-fx.js": 22,
+   "clouddeck-fx.js": 23,
    "daytime-fx.js": 22,
    "glass-fx.js": 22,
    "precip-fx.js": 22,
    "probegi-fx.js": 22,
    "water-fx.js": 22,
+   "clouds-fx.js": 22,
    "bokeh-fx.js": 21,
    "burnin-fx.js": 21,
-   "clouds-fx.js": 21,
    "crt-fx.js": 21,
    "crtscreen.js": 21,
    "devrows.js": 21,
@@ -301,7 +301,8 @@
    "megacity/vancouver.js": 1,
    "megacity/vanunits.js": 1,
    "three-post-tsl.js": 1,
-   "water-tsl.js": 1
+   "water-tsl.js": 1,
+   "stormbase.js": 1
   },
   "handRolled": {
    "gl.js": 43,
@@ -8397,10 +8398,10 @@
    "webgpu": false,
    "typescript": true,
    "size": {
-    "own": 4620924,
-    "ownGzip": 4316933,
-    "sharedExtra": 125756,
-    "total": 4746680,
+    "own": 4622084,
+    "ownGzip": 4317369,
+    "sharedExtra": 136171,
+    "total": 4758255,
     "band": "comfortable",
     "legacy": 0,
     "dev": 211571,
@@ -8456,6 +8457,9 @@
      "detail.js",
      "gl.js",
      "loadwatch.js",
+     "clouds-fx.js",
+     "stormbase.js",
+     "fxrows.js",
      "glsl-prune.js"
     ],
     "modules": [
@@ -8464,6 +8468,8 @@
      "annex-lorem.js",
      "annex.js",
      "bokeh.js",
+     "clouddeck-fx.js",
+     "clouds-fx.js",
      "control-inspect.js",
      "detail.js",
      "environment.js",
@@ -8472,6 +8478,7 @@
      "flashguard.js",
      "fx-presets.js",
      "fx-spec.js",
+     "fxrows.js",
      "gl.js",
      "glassrain.js",
      "glow.js",
@@ -8499,6 +8506,7 @@
      "signal.js",
      "sky.js",
      "stim.js",
+     "stormbase.js",
      "ui-motion.js",
      "water.js",
      "wayback.js",
@@ -8527,7 +8535,7 @@
      "module": "daytime.js",
      "note": "runs its own time of day, or skyAt() alone",
      "file": "tornado/src/main.ts",
-     "line": 1976,
+     "line": 2004,
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     },
     {
@@ -8571,9 +8579,17 @@
      }
     },
     {
+     "module": "clouds",
+     "file": "tornado/src/main.ts",
+     "line": 199,
+     "values": {
+      "mode": "storm"
+     }
+    },
+    {
      "module": "sky",
      "file": "tornado/src/main.ts",
-     "line": 1976,
+     "line": 2004,
      "values": {
       "skHour": {
        "expr": "S.hour"

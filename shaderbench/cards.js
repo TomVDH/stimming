@@ -23,7 +23,7 @@
 // calls, picks    the model, and more pickers; presets and loads set knobs with a pick.
 // chips           rows of buttons over the knobs.
 // start           values at first open that no knob holds.
-// off             the effect switched off: a patch, or true when the card draws its own clean frame.
+// off             the effect switched off: a patch, a patch per model (v), or true for the card's clean frame.
 // looks           more sides for Compare, as name and patch.
 // run, autoplay   the Run row's buttons (again replays, copy takes the changed settings); autoplay starts on open.
 // read            the numbers under Run.
@@ -51,7 +51,7 @@ import { flareGallery } from './flaregallery.js';
 import { LENSES } from '../shared/lens.js';
 import { operatorCard } from './operatorcard.js';
 import { CLOUDDECK_FX, deckTop } from '../shared/clouddeck-fx.js';
-import { CLOUDS_FX, cloudIdle } from '../shared/clouds-fx.js';
+import { CLOUDS_FX, STORMBASE_FX, cloudIdle } from '../shared/clouds-fx.js';
 import { GLOW_FX } from '../shared/glow-fx.js';
 import { BOKEH_FX } from '../shared/bokeh-fx.js';
 import { BURNIN_FX } from '../shared/burnin-fx.js';
@@ -549,29 +549,32 @@ export const BENCH = {
     ], { scene: 'The test scene.', view: 'Camera position.', plane: 'An airplane in the sky.', sky: 'How the sky is drawn.', haze: 'How far the horizon haze reaches over the ground.', clouds: 'A cloud deck over the sky.', cover: 'How much of the sky the deck covers.' }),
     names: { sky: ['Scattering', 'Classic'], clouds: ['Off', 'On'], view: ALBEDO_VIEWS, plane: PLANES, scene: ['Albedo', 'Field'] },
     nameTips: { view: VIEW_TIPS, plane: PLANE_TIPS, sky: ['Light scattered by the air: Rayleigh, Mie and ozone.', 'The first gradient sky.'], clouds: ['No clouds.', 'A cloud deck over the sky.'] } },
-  // Two models. Cloud deck: the volume of clouddeck-tsl.ts, in the Albedo scene.
+  // Cloud deck and Storm base: the same march in the Albedo scene.
   // Cloud light: clouds.js, its phase and shafts on a small deck in km; the lobes run a lab copy of clPhase().
-  clouds: { name: 'Clouds', file: 'clouds.js',
-    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain'], load: () => import('./cloudsbench.js'), loadFor: ['deck'], needs: 'WebGL2', run: ['play'],
-    callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['light', 'Cloud light']],
-    callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
-    start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, light: { cover: 0.45, base: 1.5, top: 2.7 } },
+  clouds: { name: 'Clouds', file: 'clouds.js', also: ['stormbase-tsl.js', 'stormbase.js'],
+    family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds', 'stormbase'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain', 'folds'],
+    load: async v => { const c = await import('./cloudsbench.js'); return { make: v.call === 'storm' ? c.makeStorm : c.make }; },
+    key: v => `clouds-${v.call}`, loadFor: ['deck', 'storm'], needs: 'WebGL2', run: ['play'],
+    callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['storm', 'Storm base'], ['light', 'Cloud light']],
+    callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', storm: 'A rotating wall cloud and rolling folds under the low deck.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
+    start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, storm: { ...CLOUDDECK_FX.defaults, ...STORMBASE_FX.defaults, cover: 1, base: 1.35, hour: 17.5 }, light: { cover: 0.45, base: 1.5, top: 2.7 } },
     chips: v => [...(v.call === 'deck' ? [['Look', 'Sets the light, the air and the sky together.', Object.entries(ALBEDO_LOOKS).map(([n, patch]) => {
       const all = { ...ALBEDO_REST, ...patch };
       return [n[0].toUpperCase() + n.slice(1), Object.entries(all).every(([k, x]) => v[k] === x), all, ALBEDO_LOOK_TIPS[n]];
     })]] : []), ['Sky cover', 'Sets Cloud cover, by the eighths of the sky that a weather report names.', SKY_COVER.map(([n, cover, tip]) => [n, v.cover === cover, { cover }, tip]), 'cover']],
-    off: { cover: 0, high: 0 }, lab: ['cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
+    off: v => v.call === 'storm' ? STORMBASE_FX.neutral : CLOUDDECK_FX.neutral, lab: ['cHour', 'yaw', 'gF', 'gB', 'lobe', 'view', 'move', ...ALBEDO_KNOBS.map(k => k[0])],
     names: { view: ['Wide', 'Medium', 'Close'], move: ['Still', 'Sweep', 'Pan', 'Track', 'Orbit'], summer: ['Off', 'On'], plane: PLANES },
     nameTips: { view: VIEW_TIPS, move: ['The camera holds.', 'A slow turn across the bay.', 'A turn on the spot.', 'A move along the railing.', 'A circle round the terrace.'], summer: SUMMER_TIPS, plane: PLANE_TIPS },
     hide: (k, v) => (k === 'rail' && !!v.view) || (v.call === 'light' && ['play', 'backend'].includes(k)) || cloudIdle(k, v),
-    fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call === 'deck',
+    fmt: { hour: clockOf, cHour: clockOf }, units: { ext: [1, ' /km', 1], reach: [1, ' km', 2], lobe: [100, ' %', 0], yaw: [180 / Math.PI, '\u00b0', 0], rail: [1, ' m', 1], haze: [1, ' km', 1], bearing: [1, '\u00b0', 0], wind: [1, '\u00d7', 0], expo: [1, '\u00d7', 2], shafts: [100, ' %', 0] }, dragsKnobs: v => v.call !== 'light',
     tips: { ...Object.fromEntries([...CLOUDS_FX.rows, ...ALBEDO_KNOBS].map(r => [r[0], r[6]])), ...CLOUD_TIPS },
-    // A key that both models have keeps the deck's row last: its default opens the card.
+    // A shared key keeps the deck's row last: its default opens the card.
     knobs: [
       ...[['cHour', 'Time of day', 4, 21, 0.01, 6.7], ['yaw', 'Camera yaw', -1.5, 1.5, 0.01, 0],
         row('clouddeck', 'cover'), row('clouds', 'base'), row('clouds', 'top'), row('clouds', 'gain'), row('clouds', 'reach'), row('clouds', 'ext'),
         ['gF', 'Forward phase g', 0, 0.95, 0.01, 0.72], ['gB', 'Back phase g', -0.9, 0, 0.01, -0.2], ['lobe', 'Backscatter share', 0, 1, 0.01, 0.35]].map(k => forCall(k, 'light')),
-      ...[...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, CLOUD_LABELS[k] ?? label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, 'deck')),
+      ...bare('stormbase').map(k => forCall(k, 'storm')),
+      ...['storm', 'deck'].flatMap(call => [...bare('clouddeck'), ['view', 'View', 0, 2, 1, 0], ['move', 'Camera move', 0, 4, 1, 0], ...ALBEDO_KNOBS.map(([k, label, ...r]) => [k, CLOUD_LABELS[k] ?? label.replace(/, k?m$/, ''), ...r])].map(k => forCall(k, call))),
     ] },
   // A test plume lit with smLight() and smPhase(); the look knobs are SmLook's.
   smoke: withScene({ name: 'Smoke', file: 'smoke.js',

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-27T00:25:46Z
+updated_at: 2026-12-27T01:04:01Z
 parent: stimming-sluc
 ---
 
@@ -101,3 +101,6 @@ Not yet replied: Fable nukes (it waits on Tom's input in its own chat).
 
 ### Tornado alley (stimming-wudc, 2026-12-26)
 Performance first. Test a scissor for the distant storm cache, as in Gas giant dive. The existing supercell and funnel draw on raw WebGL2. The shared Cloud deck storm work is stimming-tmuk, step 3. No shared files claimed.
+
+### Tornado alley (stimming-8adv)
+Tom approved a shared Storm base model on Clouds. Broad folds, a rotating wall and warm edge light on WebGPU and WebGL2. The first host is Tornado alley. This covers the underside in stimming-tmuk step 3.

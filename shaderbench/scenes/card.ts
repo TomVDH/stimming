@@ -7,7 +7,7 @@ import { makeCamera, makeShoot, SCENES } from './index.js';
 import { makeOperate } from './operate.js';
 import type { Move, ViewName } from './camera.js';
 import type { MakeThrough } from './through.js';
-import type { Values } from './types.js';
+import type { MakeScene, Values } from './types.js';
 
 /** The camera's choices, in the order of the card's view and move knobs. */
 const VIEWS: ViewName[] = ['wide', 'medium', 'close'], MOVES: Move[] = ['still', 'sweep', 'pan', 'track', 'orbit'];
@@ -15,6 +15,8 @@ const VIEWS: ViewName[] = ['wide', 'medium', 'close'], MOVES: Move[] = ['still',
 type Ctx = { read(r: Record<string, any>): void; view?(v: Record<string, number>): void; backend?: 'webgpu' | 'webgl2' };
 type Opts = {
   scene: string;
+  /** A scene variant that adds a part at shader build time. */
+  make?: MakeScene;
   /** The values with the effect switched off. */
   off: Values;
   /** The knobs that go to the scene; absent, all of them. */
@@ -29,7 +31,7 @@ type Opts = {
   search?: string;
 };
 
-export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, off, operator = false, sceneKeys, through, gl = false, search = '' }: Opts) {
+export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: id, make, off, operator = false, sceneKeys, through, gl = false, search = '' }: Opts) {
   const want = gl ? 'webgl2' : ctx.backend;
   // A raw GLSL pass needs the context before three takes it.
   const raw = through && want === 'webgl2' ? host.getContext('webgl2', { antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' }) : null;
@@ -38,7 +40,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  const lab = (await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
+  const lab = (make ?? await SCENES[id].load())(renderer), camera = new PerspectiveCamera(40, 1, lab.near, lab.far);
   const cam = makeCamera(camera, lab), shoot = makeShoot(renderer, lab, camera);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hand = operator ? makeOperate(renderer, lab, camera, shoot.frame, still, () => ctx.view?.({ tele: 0 }), () => ask()) : null;

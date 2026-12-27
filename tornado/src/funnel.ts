@@ -872,6 +872,8 @@ void main() {
   float farD = uFarD * 1000.0, band = max(750.0, 0.125 * farD);
   float tEnd = sky ? (bake ? tMax : min(tMax, farD)) : min(tMax, aEnd);
   float t = sky ? (bake ? farD - band : min(1000.0, aStart)) : aStart;
+  // A steep ray can jump through the lit lip of a fold. Shorten its empty steps.
+  float stride = 1.0 - 0.4 * smoothstep(0.12, 0.3, rc.y) * smoothstep(0.0, 0.3, uStormBase.x);
   float cosT = dot(rc, gSunC);
   // Two lobes: some light bounces back toward the eye, most runs on.
   float ph0 = mix(hg(cosT, 0.6), hg(cosT, -0.25), 0.55);
@@ -1008,7 +1010,7 @@ void main() {
         if (d < soft && outside && !inA) { outside = false; t += inStep * jit; skip = true; break; }
         if (d < soft) outside = false;
         // Outside the cloud, step by its distance; a step scale per pixel keeps rays off one lattice.
-        tDn = t + (d < soft ? inStep : (d * 750.0 + 0.01 * t) * (0.85 + 0.3 * jit));
+        tDn = t + (d < soft ? inStep : (d * 750.0 + 0.01 * t) * (0.85 + 0.3 * jit) * stride);
         cSig = 0.0;
         if (d >= soft) continue;
         // A full step through dense cloud covers 0.8 of what lies behind it.

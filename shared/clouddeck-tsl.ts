@@ -26,7 +26,7 @@ const R = 6371;
  * sky is the host's sky bake: at(dir) and sunAt(h, mu).
  * skyAt(dir) gives the sky in the frame's own light; far cloud fades into it.
  */
-export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, steps = 34, lightSteps = 4, scale = 0.5, dome = [512, 144] } = {}) {
+export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, stormBase = null, steps = 34, lightSteps = 4, scale = 0.5, dome = [512, 144] } = {}) {
   const { Break, Fn, If, Loop, abs, asin, atan, clamp, cos, dot, exp, float, floor, fract, int, length, mat2, max, min, mix, normalize, pow, screenCoordinate, screenUV, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4 } = T;
   const V = () => uniform(new G.Vector3()), look = { ...CLOUDDECK_FX.defaults };
   const u = {
@@ -36,6 +36,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     keep: uniform(0), keepDome: uniform(0), jit: uniform(0), box: uniform(new G.Vector4(0, 0, 1, 1)),
   };
   const vol = makeVolNoise(T, G, renderer);
+  const bottom = () => stormBase ? stormBase.floor(u.base) : u.base;
   const stretch = x => clamp(x.sub(0.56).div(0.35), 0, 1);
   /* ---------- the low deck's shape ---------- */
   // three keeps a function's texture names from its first material.
@@ -75,16 +76,16 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
         // More cover makes bigger, closer cells.
         const loc = clamp(stretch(soft(vec3(w.x, 3.1, w.y).div(7)).r).sub(c.oneMinus()).div(max(c, 0.05)), 0, 1).toVar();
         // The depth is measured round the dome, so the billows bulge its sides too.
-        const H = u.top.sub(u.base).mul(c.mul(0.6).add(0.27)).toVar(), hz = loc.oneMinus(), v = p.y.sub(u.base).add(0.1).div(max(H, 0.05));
-        const sh = min(float(1).sub(sqrt(hz.mul(hz).add(v.mul(v)))).mul(H), p.y.sub(u.base).mul(1.5)).toVar(), A = loc.mul(0.45).add(0.25).toVar();
+        const base = stormBase ? stormBase.height(p, w, u.time, u.base, read).toVar() : u.base;
+        const H = u.top.sub(base).mul(c.mul(0.6).add(0.27)).toVar(), hz = loc.oneMinus(), v = p.y.sub(base).add(0.1).div(max(H, 0.05));
+        const sh = min(float(1).sub(sqrt(hz.mul(hz).add(v.mul(v)))).mul(H), p.y.sub(base).mul(1.5)).toVar(), A = loc.mul(0.45).add(0.25).toVar();
         If(sh.greaterThan(A.mul(-0.55)), () => {
           const fb = sh.add(A.mul(billow(w, p.y))).toVar();
           if (fine) {
             fb.addAssign(A.mul(0.4).mul(billowFine(w, p.y)));
             fb.addAssign(A.mul(0.3).mul(wisp(w, p.y)).mul(near));
           }
-          // The base stays flat: no billow hangs below it.
-          out.assign(vec4(smoothstep(0, edge, fb).mul(smoothstep(u.base.sub(0.04), u.base.add(0.06), p.y)), sh, A, fb));
+          out.assign(vec4(smoothstep(0, edge, fb).mul(smoothstep(base.sub(0.04), base.add(0.06), p.y)), sh, A, fb));
         });
       });
       return out;
@@ -93,13 +94,15 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     const densEye = fn('cdEye', 'vec4', IN, shape(true)), densLight = fn('cdLight', 'vec4', IN, shape(false));
     // Optical depth toward the light, in growing steps.
     const depthTo = (p, dir) => {
-      let od = float(0), st = 0.15, q = p;
+      let od = float(0), st = 0.15, q = p, first = float(0);
       for (let j = 0; j < lightSteps; j++) {
         q = q.add(dir.mul(st));
-        od = od.add(densLight(q, 0.2, 0).x.mul(st));
+        const probe = densLight(q, 0.2, 0);
+        if (!j && stormBase) first = probe.w;
+        od = od.add(probe.x.mul(st));
         st *= 1.9;
       }
-      return od.mul(u.dens);
+      return { depth: od.mul(u.dens), first };
     };
     return { read, soft, densEye, densLight, depthTo };
   };
@@ -137,7 +140,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     const lowSky = glow.mul(0.34).add(away.mul(0.34)).add(zen.mul(0.12)).add(u.night).toVar();
     const behind = skyAt(d).toVar();
 
-    const t0 = reach(d.y, u.base).toVar(), t1 = min(reach(d.y, u.top.add(0.4)), t0.add(60)).toVar();
+    const t0 = reach(d.y, bottom()).toVar(), t1 = min(reach(d.y, u.top.add(0.4)), t0.add(60)).toVar();
     If(d.y.greaterThan(0.001).and(t0.lessThan(150)), () => {
       // Steps start short and grow, so far cloud reaches the horizon.
       const len = t1.sub(t0).toVar(), ds = min(len.div(N), 0.3).toVar();
@@ -159,7 +162,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
             near.assign(6);
             const h01 = clamp(p.y.sub(u.base).div(max(u.top.sub(u.base), 0.1)), 0, 1);
             // Beer's law in three scatter orders; each goes deeper at half the light.
-            const od = depthTo(p, u.sun).toVar();
+            const probe = depthTo(p, u.sun), od = probe.depth.toVar();
             const Tl = exp(od.negate()).add(exp(od.mul(-0.3)).mul(0.5)).add(exp(od.mul(-0.1)).mul(0.16));
             // Powder: thin edges that face away from the light look dark.
             const powder = float(1).sub(exp(dn.mul(u.dens).mul(-0.6)));
@@ -169,6 +172,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
             const crease = clamp(float(0.7).sub(s.y.mul(1.4).div(max(s.z, 0.05))), 0.15, 1.2);
             const open = exp(max(s.w, 0).mul(-3)).mul(crease);
             S.addAssign(mix(lowSky, topSky, h01).mul(open.mul(0.8).add(0.3)));
+            if (stormBase) S.assign(stormBase.light(S, key, lowSky, s.w.sub(probe.first).div(0.15), u.sun.y, h01.oneMinus(), open, u.dens));
             const a = float(1).sub(exp(dn.mul(st).mul(u.dens).negate())), w = Tr.mul(a).toVar();
             col.addAssign(S.mul(w));
             dist.addAssign(t.mul(w));
@@ -252,8 +256,8 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
   const SHADE = 256, shadeT = target(SHADE, SHADE);
   const shadeQuad = new G.QuadMesh(flatMat(Fn(() => {
     const { densLight } = shapes();
-    const q = u.box.xy.add(uv().mul(u.box.z)), up = max(u.sun.y, 0.05), ds = u.top.add(0.4).sub(u.base).div(up).div(10).toVar();
-    const p = vec3(q.x, u.base, q.y).add(u.sun.mul(ds.mul(0.5))).toVar(), od = float(0).toVar();
+    const q = u.box.xy.add(uv().mul(u.box.z)), up = max(u.sun.y, 0.05), ds = u.top.add(0.4).sub(bottom()).div(up).div(10).toVar();
+    const p = vec3(q.x, bottom(), q.y).add(u.sun.mul(ds.mul(0.5))).toVar(), od = float(0).toVar();
     Loop(10, () => { od.addAssign(densLight(p, 0.3, 0).x.mul(ds)); p.addAssign(u.sun.mul(ds)); });
     // The tail lets some light through thick cloud, as it scatters.
     return vec4(vec3(max(exp(od.mul(u.dens).negate()), exp(od.mul(u.dens).mul(-0.15)).mul(0.3))), 1);
@@ -271,7 +275,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     u,
     /** Sets any of CLOUDDECK_FX's keys; the rest keep their values. */
     set(next) {
-      let moved = first;
+      let moved = stormBase?.set(next) || first;
       for (const key of Object.keys(look)) if (next[key] !== undefined && next[key] !== look[key]) { look[key] = next[key]; moved = true; }
       if (!moved) return;
       const k = Math.min(1, Math.max(0, look.cover)), { base } = look;
@@ -344,7 +348,7 @@ export function makeCloudDeckTSL(G, T, renderer, { sky = null, skyAt = null, ste
     mirror: (c, d) => { const k = domeNow.sample(domeUV(d)).level(0); return c.mul(k.a).add(k.rgb); },
     /** 1 in full sun, near 0 under thick cloud, for a point in metres. */
     shade: P => {
-      const q = P.div(1000), c = q.xz.add(u.sun.xz.mul(u.base.sub(q.y)).div(max(u.sun.y, 0.05))).sub(u.box.xy).div(u.box.z), e = min(c, c.oneMinus());
+      const q = P.div(1000), c = q.xz.add(u.sun.xz.mul(bottom().sub(q.y)).div(max(u.sun.y, 0.05))).sub(u.box.xy).div(u.box.z), e = min(c, c.oneMinus());
       // Past the map's edge, the shadow fades to the cover's mean.
       return mix(u.box.w, shadeTex.sample(vec2(c.x, c.y.oneMinus())).level(0).r, smoothstep(0, 0.05, min(e.x, e.y)));
     },

@@ -61,6 +61,19 @@ const deck = makeCloudDeckTSL(THREE, TSL, renderer, { skyAt });
 deck.set(DECK);
 ```
 
+For the Clouds card's Storm base model, pass the part when you build the deck. The centre is an x,z position in km. `deck.move()` turns the wall and carries the folds with the wind.
+
+```js
+import { STORMBASE_FX } from '../shared/clouds-fx.js';
+import { makeStormBase } from '../shared/stormbase-tsl.js';
+
+const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });
+const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });
+deck.set({ ...DECK, ...fxValues(STORMBASE_FX, 'mytoy') });
+```
+
+With your own WebGL2 march, define `vec2 sbNoise(vec3 p)` before `STORM_BASE` from `shared/stormbase.js`. It reads smooth noise and Worley cells from one tiled volume. Bind `stormBaseUniform(values)` to `uStormBase`. Subtract `sbFold(windShiftedXZ, offsetFromUpdraft, seconds)` from the distance for both the eye and the light. `sbWall(offset / radius, turn)` gives the share of `wallDrop(values, base, strength)` at a point. `wallProfile(x / radius, z / radius, turn)` gives the same share on the CPU. Tornado alley uses it where walls overlap.
+
 ## 3. Use modules together: a system
 
 The system gives each joined module its signals, each frame. A module that the toy does not join is not loaded.

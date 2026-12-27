@@ -45,7 +45,7 @@ import { SURGE_FX } from './surge-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
 import { VEHICLES_FX } from './vehicles/vehicles-fx.js';
-import { CLOUDLIGHT_FX } from './clouds-fx.js';
+import { CLOUDLIGHT_FX, STORMBASE_FX } from './clouds-fx.js';
 import { SEA_FX, WATER_FX } from './water-fx.js';
 import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
 import { OPAL_FX } from './opal-fx.js';
@@ -109,6 +109,7 @@ export const DEV_ROWS = {
   daytime: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYTIME_FX)),
   // clShaftLook k = clShaftGate() × gain; clShaftsField(base, top, ext, reach).
   clouds: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDLIGHT_FX)),
+  stormbase: /** @type {DevGroup} */ (/** @type {unknown} */ (STORMBASE_FX)),
   smoke: /** @type {DevGroup} */ (/** @type {unknown} */ (SMOKE_FX)),
   fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
   // createFluid3D(THREE, renderer, o): set(values) takes the knobs.
