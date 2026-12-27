@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-12-27T00:38:51Z
+updated_at: 2026-12-27T00:49:16Z
 parent: stimming-dwwg
 ---
 
@@ -105,12 +105,12 @@ Tom chose performance first, with Gas giant dive as the reference.
 
 - [x] Test contiguous vertical strips against interleaved rows in the same running build. Hold the storm at three F4.5, 1.50 MP, 35 mm, glass off.
 - [x] Limit both draws to the strip. Check whole and partial updates, odd widths and motion.
-- [ ] Tom judges the distant deck live.
+- [x] Tom checked the slower distant clouds live: "good".
 
 M3 Pro, 80 frames each, alternating runs of eight. Median in ms, original rows / vertical strips: far pass alone 6.2 / 5.8, entire storm 23.1 / 23.2. No material overall speedup at eight. Fixed clock: no difference in the far image. Full vs strips identical for Tube at four sizes and Shells at one, including odd widths. The scissor releases before the live draw.
 
 Tom: try slower updates, keeping fast refresh for the opening build and camera moves.
-- [ ] Time longer cycles with the same near pass and resolution. Check the blend and the change back to fast refresh.
+- [x] Time longer cycles with the same near pass and resolution. Check the blend and the change back to fast refresh.
 
 ## Trial result
 
@@ -120,4 +120,8 @@ M3 Pro, three F4.5, 1469 x 1021, storm 514 x 357, alternating blocks of eight, 9
 
 Checked full vs 24 strips with time advancing on Tube and Shells. No difference. Verified eight frames during Rise and opening, 24 after, no crop on nearby draws, no GL errors. Build and Tornado type check passed. Site check failed in unrelated shared/system-*.js and shaderbench/scenes/throughgl.ts.
 
-NEXT: Ask Tom to try one draw for both object layers in shared/environment.js. Check against the current frame and measure the full scene.
+## Object layers (stimming-1oak)
+
+Tom approved the shared runner change. The frame matches. At 1.50 MP with three F4.5 funnels, object draws fell from 26 to 13. Two paired runs gave 112.7 to 85.7 ms and 77.0 to 51.4 ms for the entire frame. The pane throttled animation callbacks to one per second. No live rate from this check.
+
+NEXT: Check the combined layers live with Tom. The sustained 30 fps target stays open.
