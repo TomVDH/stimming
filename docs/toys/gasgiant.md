@@ -193,6 +193,7 @@ The [sound lab](../../gasgiant/sound.html) runs without the renderer. Preview wi
 | `src/more.ts` | The later papers and the archive's photographs. It loads each picture in `photos/` at its first use |
 | `dev/cuts/` | The cuts page: order, trims, lengths, texts, and the keep or drop list. A cut that is not in the order is hidden; Show opens the row of hidden cuts. Hide takes the open cut out and keeps its place. A cut marked Fave cannot be dropped. A new length changes the speed of the cut's move. An order in `texts` has its own texts; the other orders share one set. Lengths and trims are the same in every order. Not published |
 | `dev/astra/?remaster=x` | Compare all 45 cuts in WebGPU. Press 1 for Claude or 2 for Astra at the same point in a shot. Enter chooses the take. Remaster X uses the live planet. Claude and the earlier `?remaster` use the old planet. Each review saves its own choices. |
+| `dev/astra/planet.html` | The early Astra paintings link to X and Y. Below them, seven views match the camera, time and light. Before shows the planet from just before `1c6ca22f5`. Current renders the live world. Each shot name opens Remaster X at that second. On localhost, both pages check for a new build on return. |
 | `sound.html`, `src/soundlab.ts` | Standalone sound lab |
 | `src/gpu.ts` | Three.js frame order, texture bakes, distant cloud maps and layer changes |
 | `src/three.ts` | Three WebGPURenderer, shader nodes, render targets and the shared TSL wet pane |

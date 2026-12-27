@@ -2,7 +2,7 @@ import { byID, byTag, base, scenes, orders, original, clamp, duration, remap, se
 import { direct, proofTime } from './cuts.mjs';
 import { remaster, remasterProof } from './remaster.mjs';
 import { ring, ringProof } from './ring.mjs';
-import { connect } from './projector.mjs';
+import { connect, watchPlanet } from './projector.mjs';
 
 const $ = selector => document.querySelector(selector);
 const make = (tag, text = '') => Object.assign(document.createElement(tag), {textContent: text});
@@ -669,6 +669,28 @@ async function expose(force) {
     refresh();
   }
 }
+async function refreshPlanet() {
+  if (generating || document.querySelector('dialog[open]')) return false;
+  const playing = run;
+  play(false);
+  $('header').inert = $('footer').inert = true;
+  const status = $('#loading');
+  status.hidden = false;
+  status.textContent = 'Updating planet…';
+  try {
+    engine = await connect($('iframe'),status,false,true);
+    updateReel();
+    load();
+    play(playing);
+    $('header').inert = $('footer').inert = false;
+    status.hidden = true;
+    return true;
+  } catch (error) {
+    status.replaceChildren(error.message,button('Retry',refreshPlanet));
+    return false;
+  }
+}
+
 async function init() {
   $('header').inert = true;
   try {
@@ -681,10 +703,12 @@ async function init() {
     if (!query.has('take')) side = votes(id).pick ?? ($('#version').value || side);
     const initial = get(id,side);
     const position = master && side === 'astra' ? proofAt(base(id)) : ({ dot:0.35, near:0.55 }[base(id)] ?? 0.65);
-    go(id, side, initial.in + duration(initial) * position);
+    const at = query.has('at') ? Number(query.get('at')) : NaN;
+    go(id, side, Number.isFinite(at) ? clamp(at,initial.in,initial.out-.001) : initial.in + duration(initial) * position);
     $('header').inert = $('footer').inert = false;
     $('#loading').hidden = true;
     $('#view').focus({preventScroll:true});
+    if (second) watchPlanet(refreshPlanet);
   } catch (e) {
     console.error(e);
     $('#loading').replaceChildren(e.message, button('Retry', () => location.reload()));

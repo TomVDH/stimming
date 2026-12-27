@@ -95,12 +95,8 @@
   <output role="status" hidden></output>
   <script type="module">
     try {
-      if ('serviceWorker' in navigator && location.hostname === 'localhost') {
-        await navigator.serviceWorker.register('./requests.js');
-        await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) await new Promise(done =>
-          navigator.serviceWorker.addEventListener('controllerchange', done, {once:true}));
-      }
+      const {prepare} = await import('./projector.mjs');
+      await prepare();
       await import('./room.mjs');
     } catch (error) {
       document.querySelector('#loading').textContent = error.message;

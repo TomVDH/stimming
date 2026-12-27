@@ -1,6 +1,41 @@
 import { aperture } from './remaster.mjs';
 import { exposeRecord, register } from './ring.mjs';
 
+export async function prepare() {
+  if (!('serviceWorker' in navigator) || location.hostname !== 'localhost') return;
+  await navigator.serviceWorker.register('./requests.js');
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) await new Promise(done =>
+    navigator.serviceWorker.addEventListener('controllerchange', done, {once:true}));
+}
+
+// Pick up a rebuilt world when returning from the editor. No idle polling.
+export function watchPlanet(refresh) {
+  if (location.hostname !== 'localhost') return;
+  const passes = ['comp','map','top','tops','mid','deep'];
+  const assets = ['dist/main.js', ...passes.map(name => `gpu/${name}.json`)];
+  let stamp, checking = false;
+  async function check() {
+    if (checking || document.hidden) return;
+    checking = true;
+    try {
+      const versions = await Promise.all(assets.map(async file => {
+        const r = await fetch(`../../${file}`,{method:'HEAD',cache:'no-store'});
+        if (!r.ok) return null;
+        return r.headers.get('last-modified') + ':' + r.headers.get('content-length');
+      }));
+      if (versions.includes(null)) return;
+      const next = versions.join('/');
+      if (!stamp || stamp === next || await refresh()) stamp = next;
+    } catch {
+      // A stopped dev server can come back on the next focus.
+    } finally { checking = false; }
+  }
+  window.addEventListener('focus',check);
+  document.addEventListener('visibilitychange',check);
+  check();
+}
+
 export async function connect(frame, message, solo, remaster) {
   if (!navigator.gpu) throw Error('This preview requires WebGPU.');
   if (remaster) return connectOriginal(frame, message);
@@ -31,12 +66,13 @@ export async function connect(frame, message, solo, remaster) {
 async function connectOriginal(frame, message) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) message.textContent = `Retrying WebGPU (${attempt + 1}/3)…`;
+    const previous = frame.contentDocument;
     frame.src = `./screen.html?qa&planet&try=${attempt}`;
     const start = performance.now();
     while (performance.now() - start < 45000) {
       await new Promise(r => setTimeout(r, 100));
       const w = frame.contentWindow;
-      if (!w.location.search.includes(`try=${attempt}`)) continue;
+      if (w.document === previous || !w.location.search.includes(`try=${attempt}`)) continue;
       if (w.startError || w.__gg?.backend === 'webgl2') break;
       const canvas = w.document.querySelector('.stage canvas.on');
       if (w.__gg?.brief && !w.__gg.brief.wait && canvas?.dataset.backend === 'webgpu') {
@@ -96,17 +132,17 @@ function projector(gg, canvas) {
     gg.MUSIC.cuts = reel.marks;
     gg.MUSIC.at = reel.echo;
   }
-  async function capture() {
+  async function capture(width = 416, height = 234) {
     const proof = document.createElement('canvas');
-    proof.width = 416;
-    proof.height = 234;
+    proof.width = width;
+    proof.height = height;
     const c = proof.getContext('2d', {willReadFrequently:true});
     // Read in the renderer's frame, before WebGPU presents the texture.
     for (let attempt = 0; attempt < 10; attempt++) {
       w.exposeFrame();
       const drawn = await new Promise(resolve => w.requestAnimationFrame(() => {
-        c.drawImage(canvas, 0, 0, 416, 234);
-        resolve(c.getImageData(0, 0, 416, 234).data.some((v,i) => i % 4 !== 3 && v > 15));
+        c.drawImage(canvas, 0, 0, width, height);
+        resolve(c.getImageData(0, 0, width, height).data.some((v,i) => i % 4 !== 3 && v > 15));
       }));
       if (drawn) break;
     }
