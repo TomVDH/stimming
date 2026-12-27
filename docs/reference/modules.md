@@ -823,7 +823,8 @@ Works with: Block surfaces, Block light, Wet ground.
 
 ### Water
 
-Card: [`shaderbench/?m=water`](../../shaderbench/?m=water). Files: `shared/water.js`, `shared/ocean.js`.
+Card: [`shaderbench/?m=water`](../../shaderbench/?m=water). Files: `shared/water-tsl.js`, `shared/water.js`, `shared/ocean.js`.
+Backends: WebGPU `water-tsl.js`, WebGL2 `water.js`.
 Scene: Lake and open sea.
 Role: Bundle, Effect. Systems: Sky and weather, Sea.
 Takes: `storm`, `seaState`, `seaTime`, `lakeSwell`, `lakeChop`, `lakeSets`, `rings`.

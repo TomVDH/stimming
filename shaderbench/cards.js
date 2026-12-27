@@ -259,7 +259,7 @@ const wetPaneRead = (_v, { live }) => [
   ['rain', (live.rain ?? 0).toFixed(2), '', 'The rain that reaches the pane, 0 to 1.4'], ['water', (live.wet ?? 0).toFixed(2), '', 'The water the pane holds now'],
   ['air', (live.speed ?? 0).toFixed(1), ' m/s', 'The air\u2019s speed over the pane'], ['joined', `${live.joined ?? 0}`, ' modules', 'Modules that take signals now'],
 ];
-const waterRead = v => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough']] : v.engine ? [] : [
+const waterRead = (v, o) => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough'], ...(o ? backendRead(v, o) : [])] : v.engine ? [] : [
   ['waves', seaHeight(v.weather, v.waves).toFixed(1), ' m', 'Significant wave height'], ['sea state', '', seaName(seaHeight(v.weather, v.waves)).toLowerCase(), 'By WMO code table 3700'],
   ['wind', offshoreWind(v.weather).toFixed(0), ' m/s', 'Mean wind for this weather'],
 ]);
@@ -827,7 +827,9 @@ export const BENCH = {
     modes: [{ by: 'engine', name: () => 'Storm Passage settings', keys: () => ['rogue'] }, { by: 'sim', name: v => `${SEA_FX.names.sim[v.sim]} settings`, keys: v => seaSim(v.sim) }],
     off: { swell: 0, chop: 0, rain: 0, foam: 0, spray: 0, sim: 0 }, figs: WATER_FIGS,
     rehide: ['engine', 'legs', 'sim', 'foam', 'foamCrest', 'foamLull', 'weather', 'rain'],
-    hide: (k, v) => (v.call === 'sea' ? (SEA_KEYS_ALL.has(k) ? seaIdle(k, v) : seaLabIdle(k, v)) : lakeIdle(k, v)),
+    // The lake draws on WebGPU or WebGL2. The sea draws on WebGL2 only.
+    needs: v => (v.call === 'sea' || v.backend === 'webgl2' ? 'WebGL2' : 'WebGPU or WebGL2'),
+    hide: (k, v) => (k === 'backend' ? v.call === 'sea' : v.call === 'sea' ? (SEA_KEYS_ALL.has(k) ? seaIdle(k, v) : seaLabIdle(k, v)) : lakeIdle(k, v)),
     fmt: { hour: clockOf }, units: { legR: [1, ' m', 1], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], speed: [1, '\u00d7', 2], expo: [1, '\u00d7', 2] },
     nameTips: { top: ['The camera\u2019s own view.', 'A map view from above.'], legs: ['Open water.', 'Four posts stand in the sea.'] },
     ...fromFront(WATERS_FX, [], {
