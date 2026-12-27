@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { boxesIn, makeField, thicken } from '../shared/diorama/field.ts';
 
 const CELL = 0.5, LO = [-20, -10, -20], SIZE = [40, 24, 40];
@@ -134,4 +135,26 @@ test('the shader of a wall holds each storey, and a tube is a tube only where th
   assert.match(shade('left').fragmentShader, /vP\.y < 0\.0000 \? vec2\(-5\.0000, -1\.0000\) : vec2\(0\.0000, 6\.0000\)/);
   assert.equal(shade('left').uniforms.uOpen, cut.open.left);
   assert.ok(!shade('tubeA').uniforms.uAxis && !shade('solid').fragmentShader.includes('uOpen'));
+});
+
+test('a drag turns the block, also when the browser sends no pointerdown', async () => {
+  const page = {}, keep = globalThis.addEventListener;
+  globalThis.addEventListener = (t, f) => { (page[t] ??= []).push(f); };
+  // The shell loads the whole page, so a stand-in gives the one function.
+  const hooks = registerHooks({ resolve: (id, at, next) => id.endsWith('/stim.js') ? { url: 'data:text/javascript,export const reduced = () => false', shortCircuit: true } : next(id, at) });
+  const { bindInput } = await import('../shared/diorama/input.ts');
+  hooks.deregister();
+  const on = {}, canvas = { clientWidth: 1000, clientHeight: 1000, classList: { add() {}, remove() {} }, setPointerCapture() {}, addEventListener: (t, f) => { (on[t] ??= []).push(f); } };
+  let turned = 0;
+  bindInput({ canvas, stage: {}, view: { home() {}, tilt() {}, zoom() {}, turn: d => { turned += d; } }, wake() {} });
+  globalThis.addEventListener = keep;
+  let t = 0;
+  const send = (type, x, more = {}) => { const e = { button: 0, pointerId: 7, pointerType: 'mouse', clientX: x, clientY: 0, timeStamp: t += 200, ...more }; for (const f of [...on[type] ?? [], ...page[type] ?? []]) f(e); };
+  const moved = f => { turned = 0; f(); return turned; };
+  // A plain drag.
+  assert.ok(Math.abs(moved(() => { send('pointermove', 0); send('pointerdown', 0); send('mousedown', 0); send('pointermove', 100); send('pointerup', 100); send('mouseup', 100); }) + 18) < 1e-6);
+  assert.equal(moved(() => send('pointermove', 200)), 0);
+  // The right button counts as held, so only the mouse events tell of the left one.
+  assert.ok(Math.abs(moved(() => { send('mousedown', 0); send('pointermove', 100); send('mouseup', 100); }) + 18) < 1e-6);
+  assert.equal(moved(() => send('pointermove', 200)), 0);
 });
