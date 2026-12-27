@@ -1116,7 +1116,8 @@ Takes: `wind`.
 
 ### Pane drops
 
-Card: [`shaderbench/?m=glass`](../../shaderbench/?m=glass). Files: `shared/glassrain.js`.
+Card: [`shaderbench/?m=glass`](../../shaderbench/?m=glass). Files: `shared/wetglass-tsl.js`, `shared/wetglass-sim.js`, `shared/glassrain.js`.
+Backends: WebGPU `wetglass-tsl.js`, WebGL2 `wetglass-sim.js`.
 Scene: Albedo.
 Role: Part. Systems: Sky and weather, Wet pane.
 Takes: `paneRain`, `paneWet`, `paneMist`, `dt`, `wind`, `paneSpeed`, `paneWet`, `paneMist`, `paneSpeed`, `dt`.

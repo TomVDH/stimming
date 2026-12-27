@@ -37,6 +37,7 @@ const S = { simRain: 1, simMist: 1, simWind: 0, simDir: 0, simRes: 1, simTrail: 
 export const WETGLASS_FX = {
   id: 'wetglass', group: 'Simulated pane', defaults: S,
   role: 'part',
+  backends: { webgpu: 'wetglass-tsl.js', webgl2: 'wetglass-sim.js' },
   takes: { paneWet: 'advance(dt, { rain, mist })', paneMist: 'advance(dt, { fog })', paneSpeed: 'advance(dt, { wind })', dt: 'advance(dt, drive)' },
   partners: ['weather'],
   neutral: { simRain: 0, simMist: 0 },
@@ -60,6 +61,8 @@ export const WETGLASS_FX = {
 /** Both panes on one card. */
 export const GLASSES_FX = {
   id: 'glasses', role: 'part', of: ['glass', 'wetglass'], group: 'Pane drops', defaults: { ...D, ...S },
+  // The simulated pane's two files. The analytic pane has one.
+  backends: WETGLASS_FX.backends,
   neutral: { ...GLASS_FX.neutral, ...WETGLASS_FX.neutral },
   units: { ...GLASS_FX.units, ...WETGLASS_FX.units },
   rows: [...GLASS_FX.rows, ...WETGLASS_FX.rows],

@@ -3,6 +3,7 @@
 import { makeSceneCard } from './scenes/card.js';
 import { throughBokeh, throughFilm, throughGrade, throughPicture, throughTitles } from './scenes/through.js';
 import { throughBench, throughSkyWeather, throughWetPane } from './scenes/throughgl.js';
+import { throughPane } from './scenes/throughpane.js';
 import { throughPrecip } from './scenes/throughprecip.js';
 import { canWebGPU, forceGL } from '../shared/backend.js';
 
@@ -29,6 +30,18 @@ export const rained = { make: async (/** @type {HTMLCanvasElement} */ canvas, /*
   const gpu = ctx.backend !== 'webgl2' && !forceGL(SEARCH, navigator.userAgent) && await canWebGPU();
   return (gpu ? card({ through: throughPrecip, search: SEARCH }) : benched('precip')).make(canvas, { ...ctx, backend: gpu ? 'webgpu' : 'webgl2' });
 } };
+/**
+ * Pane drops: the Simulated pane draws from wetglass-tsl.ts on WebGPU.
+ * The Analytic pane goes through bench.js, and so does WebGL2.
+ * @param {boolean} simulated
+ */
+export const paned = simulated => ({ make: async (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => {
+  const gpu = simulated && ctx.backend !== 'webgl2' && !forceGL(SEARCH, navigator.userAgent) && await canWebGPU();
+  if (gpu) return card({ through: throughPane, search: SEARCH }).make(canvas, { ...ctx, backend: 'webgpu' });
+  const inst = await benched('glass').make(canvas, ctx);
+  // The Analytic pane has one backend, so it names none.
+  return simulated ? inst : { ...inst, backend: undefined };
+} });
 /** The Sky and weather system: the scene's hour and weather, and the modules that join them. */
 export const skyWeather = { make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughSkyWeather(kit, ctx.post), gl: true, sceneKeys: ['hour', 'summer', 'storm', 'fog'] }).make(canvas, ctx) };
 /** The Wet pane system: the scene's weather, and the pane that joins it. */

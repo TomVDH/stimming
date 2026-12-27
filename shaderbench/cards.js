@@ -314,6 +314,8 @@ const screenIdle = (k, v) => {
   return !!by && (by[1] === 'off' || !!by[0] && by[0] !== by[1]);
 };
 
+/** True when the card shows the Simulated pane on Albedo. */
+const onSimPane = v => v.pmodel === 1 && v.scene === ON_ALBEDO;
 // The Pane drops card's roots hide with the Simulated pane; its three knobs hide with Analytic.
 const GLASS_ROOTS = new Set(GLASS_FX.rows.map(r => r[0]));
 
@@ -727,13 +729,15 @@ export const BENCH = {
     family: 'glass', sheet: true, run: ['play'], figs: GLASS_FIGS, off: { call: 'roots', wet: 0, strip: 0, dens: 0, flow: 0, fog: 0, simRain: 0, simMist: 0 }, wires: 'glass', calls: [['train', 'Train Ride'], ['window', 'Window seat'], ['roots', 'Module']],
     callTips: { train: 'A train window: the speed slants and thins the runs.', window: 'An outer pane at flight speed.', roots: 'The module\u2019s own knobs, with no toy.' },
     // Analytic is glassrain.js; Simulated is wetglass-sim.ts, from Rain on glass. Each model hides the other's rows.
+    // On Albedo the Simulated pane has two backends and its own canvas. Analytic draws on WebGL2 only.
+    key: v => (onSimPane(v) ? 'glass:sim' : 'glass'), read: (v, o) => (onSimPane(v) ? backendRead(v, o) : []),
     // No toy's call drives the simulated pane.
     chips: v => [['Model', 'How the drops are made.', [
       pick(v, 'pmodel', 0, 'Analytic', 'Drops drawn by a formula. Cheap, and the same every time.', { call: 'train' }),
       pick(v, 'pmodel', 1, 'Simulated', 'Drops land, merge and run, and mist wipes clear. Drag the picture to wipe.', { call: 'roots' })]]],
-    hide: (k, v) => k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim')),
+    hide: (k, v) => (k === 'backend' ? !onSimPane(v) : k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim'))),
     ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
-    dev: ['glass', 'wetglass'] }, { load: () => import('./albedobench.js').then(m => m.benched('glass')), own: 'Field', tip: 'A field with street lamps.' }),
+    dev: ['glass', 'wetglass'] }, { load: v => import('./albedobench.js').then(m => m.paned(v.pmodel === 1)), own: 'Field', tip: 'A field with street lamps.' }),
   // Cars, buses, a tram and trains at true size (stimming-sfh0): vehiclesbench.js puts one on a plain floor.
   vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
     family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
