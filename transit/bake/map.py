@@ -301,7 +301,7 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        *(f'  {k}: {ln(v)},' for k, v in (('upperWest', EXPO[0]), ('upperEast', EXPO[1]), ('lowerNorth', MILLENNIUM[0]), ('lowerSouth', MILLENNIUM[1]), ('freight', FREIGHT))), '};',
        '/** The station\'s outlines. */',
        'export const STATION = {',
-       *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802))), '};',
+       *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802), ('store', 390750152))), '};',
        '/** The buildings: the roof\'s height and the outline. */',
        'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];',
        '/** The lamp posts along the two big streets. */',

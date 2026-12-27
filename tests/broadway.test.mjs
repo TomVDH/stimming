@@ -15,6 +15,7 @@ import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } 
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
 import { GATE, LANES, ROWS } from '../transit/src/broadway/gates.ts';
+import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
@@ -296,6 +297,16 @@ test('the fare gates shut both stations off, and everybody goes in and out throu
   const through = (a, b, ways) => { const way = PATHS.route(a, b), lanes = way.filter(p => p.lane !== undefined); assert.equal(lanes.length, 1, `${a.floor} to ${b.floor}`); used.add(lanes[0].lane); assert.ok(ways.includes(LANES[lanes[0].lane].way)); };
   for (let i = 0; i < 30; i++) for (const a of outside) for (const b of paid) { through(a, b, ['in', 'both']); through(b, a, ['out', 'both']); }
   assert.ok(used.size > LANES.length * 0.6, `${used.size} lanes in use`);
+});
+
+test('the store fills the station houses as far as the trench, and no way, gate, tree or post stands in it', () => {
+  const store = p => STORE.some(l => within(p, l));
+  // The stairs start beside it, and end on the floor over it.
+  for (const p of [...CLIMBS.map(c => c.a), ...LANES.flatMap(l => [l.a, l.b])]) assert.ok(!store(p), `${p}`);
+  for (const p of [...HOLDERS, ...STREET.map(t => [t.x, t.z]), ...BANK.map(t => [t.x, t.z]), ...INSIDE.filter(l => l.y < 8).map(l => [l.x, l.z])]) assert.ok(!store(p), `${p}`);
+  for (const l of STORE) for (const p of l) assert.ok(kerb(p) > 3, `${p} leaves no pavement`);
+  // From Broadway nobody walks into a house: the store is there.
+  for (const [x, z] of [[-16.5, -3], [-24.7, 3]]) assert.ok(store([x, z]) && !LOW.east.concat(LOW.west).some(p => Math.hypot(p[0] - x, p[1] - z) < 3), `${x}, ${z}`);
 });
 
 test('nobody walks through a cabinet or a paddle', () => {

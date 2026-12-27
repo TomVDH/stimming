@@ -18,6 +18,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `green.ts` | Where trees, shrubs and undergrowth stand, and the shape of the banks (pure, tested) |
 | `zebras.ts` | The four crossings, and which ways of the cars lie on them (pure, tested) |
 | `routes.ts` | Where people can walk: eight floors, their walls, the stairs and the ramps (pure, tested) |
+| `store.ts` | The drugstore under the guideway, the station's front beside it, and what is left of the station houses at street level (pure, tested) |
 | `gates.ts` | The rows of fare gates, their lanes, and who takes which one (pure, tested) |
 | `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
@@ -27,6 +28,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/garden.ts` | The plants, with the shared trees |
 | `scene/buildings.ts` | The buildings: a look for each, shop fronts, windows, roofs |
 | `scene/gates.ts` | The fare gates: cabinets, paddles that open, glass, beams |
+| `scene/store.ts` | The drugstore and the station's front |
 | `scene/theatre.ts` | The theatre's front: the arch, the upright sign, the marquee, the awnings |
 | `scene/rail.ts` | The guideway and the tracks in the trench |
 | `scene/trains.ts` | The metro trains, where the timetable has them |

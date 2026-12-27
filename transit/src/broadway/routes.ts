@@ -7,6 +7,7 @@ import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square } from './lanes.ts'
 import { BUILDINGS, DECKS, ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
 import { STREET } from './green.ts';
+import { ENTRY, LOW, STORE } from './store.ts';
 import { HOLDERS } from './wires.ts';
 import type { Corner } from './zebras.ts';
 import { ZEBRAS } from './zebras.ts';
@@ -77,8 +78,8 @@ const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, 0.3)), ...[-1, 1].fl
 const { houseEast, houseWest, overEast, overWest, island, outer, canopy } = STATION;
 
 // ---- The stairs ----
-/** The stairs in the two station houses: the foot on the street, the top on the upper floor, and the width. */
-export const STAIRS = { east: { foot: [-29.6, -28.5] as Point, top: [-22.3, -16.6] as Point, w: 2.6 }, west: { foot: [-38.4, -17.6] as Point, top: [-31.4, -6.2] as Point, w: 2.2 } };
+/** The stairs in the two station houses: the foot on the street or in the hall, the top on the upper floor, and the width. */
+export const STAIRS = { east: { foot: [-35.9, -39] as Point, top: [-26, -24] as Point, w: 2.8 }, west: { foot: [-38.4, -17.6] as Point, top: [-31.4, -6.2] as Point, w: 2.2 } };
 /** The hole over the end of a flight of stairs. */
 export function wellOf({ foot: a, top: b, w }: typeof STAIRS.east): Point[] {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), c = mix(b, a, 5 / long), n = [-(b[1] - a[1]) / long * w / 2, (b[0] - a[0]) / long * w / 2];
@@ -88,8 +89,8 @@ export function wellOf({ foot: a, top: b, w }: typeof STAIRS.east): Point[] {
 const STEP = 0.9;
 const before = (a: Point, b: Point): Point => mix(a, b, -STEP / Math.hypot(b[0] - a[0], b[1] - a[1]));
 const inner = (a: Point, b: Point, d: number): Point => mix(a, b, d / Math.hypot(b[0] - a[0], b[1] - a[1]));
-/** The ramps up to the hall: from the street before it, and in the big house. */
-export const RAMPS = { door: { a: [-43, -23.1] as Point, b: [-43, -25.2] as Point, w: 7 }, house: { a: [-31.3, -31.4] as Point, b: [-33.6, -33.2] as Point, w: 2.4 } };
+/** The ramp up to the hall. */
+export const RAMP = { a: [-43, -23.1] as Point, b: [-43, -25.2] as Point, w: 7 };
 
 /** Each row of fare gates is shut from wall to wall. Its lanes are ways of their own. */
 const SHUT = (floor: FloorId) => ROWS.filter(r => r.floor === floor).map(({ mid: [x, z], across: [u, v], ends: [lo, hi] }) => strip([x + u * lo, z + v * lo], [x + u * hi, z + v * hi], GATE.long / 2, 0.35));
@@ -98,7 +99,7 @@ const SHUT = (floor: FloorId) => ROWS.filter(r => r.floor === floor).map(({ mid:
 const corner = (u: number, v: number, more: Wall[] = []): Floor => ({
   y: 0, lane: 0.45, rise: street,
   inside: (x, z) => { if (x < BLOCK.x0 + 0.5 || x > BLOCK.x1 - 0.5 || z > BLOCK.front - 0.5 || z < BLOCK.back) return false; const [p, q] = onAxes(x, z); return p * u > 0 && q * v > 0; },
-  walls: [...ROAD, ...DROPS, ...POSTS, ...BUILDINGS.flatMap(b => pieces(b.line).map(l => round(l, 0.35))), ...more],
+  walls: [...ROAD, ...DROPS, ...POSTS, ...[...BUILDINGS.map(b => b.line), ...STORE].flatMap(l => pieces(l).map(q => round(q, 0.35))), ...more],
 });
 /** An upper floor. Its outline is made of outlines that touch, and walls that stand round them. */
 const upper = (parts: readonly (readonly Point[])[], walls: Wall[]): Floor => ({ y: UPPER, lane: 0.5, walls, inside: (x, z) => parts.some(l => within([x, z], l)) });
@@ -107,7 +108,9 @@ const EAST = stairs(STAIRS.east), WEST = stairs(STAIRS.west);
 
 export const FLOORS: Record<FloorId, Floor> = {
   station: {
-    ...corner(1, -1, [...fences(houseEast, [0]), ...fences(houseWest, [1, 3]), EAST.low, WEST.low, ...SHUT('station'),
+    ...corner(1, -1, [...fences(LOW.east), ...fences(LOW.west, [1]), WEST.low, ...SHUT('station'),
+      // The station's front beside the store, but for its door.
+      fence(ENTRY.at(-0.5), ENTRY.at(ENTRY.piers[0][1])), fence(ENTRY.at(ENTRY.piers[1][0]), ENTRY.at(ENTRY.wide)),
       // The hall's glass front, but for its way in, and its end inside the big house.
       fence([HALL.x0, -24.5], [-46.8, -24.5]), fence([-39.2, -24.5], [HALL.x1, -24.5]),
       ...[0.06, 0.35, 0.65, 0.94].map(t => post(...mix(mix(canopy[0], canopy[1], 0.5), mix(canopy[3], canopy[2], 0.5), t), 0.13, 0.3))]),
@@ -116,10 +119,10 @@ export const FLOORS: Record<FloorId, Floor> = {
       const [p, q] = onAxes(x, z);
       return p > 0 && q < 0 && !(x > HALL.x0 && x < HALL.x1 && z < -24.4 && z > HALL.north);
     },
-    rise: (x, z) => street(x, z) + (within([x, z], houseEast) || within([x, z], houseWest) ? 0.12 : 0),
+    rise: (x, z) => street(x, z) + (within([x, z], LOW.west) ? 0.12 : 0),
   },
   shops: corner(-1, -1), south: corner(-1, 1), market: corner(1, 1),
-  hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), ...SHUT('hall')] },
+  hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), EAST.low] },
   lower: {
     y: 0, lane: 0.5, rise: x => lower(x), inside: (x, z) => x > LOWER.x0 + 0.5 && x < LOWER.x1 - 0.5 && z > edges(x).north + 0.35 && z < edges(x).south - 0.35,
     walls: [foot(DOWN), ...lowerPosts().map(x => post(x, LOWER.mid, 0.18, 0.35))],
@@ -133,9 +136,9 @@ export function lowerPosts(): number[] {
   for (let x = LOWER.x0 + 4; x < LOWER.x1; x += 9) if (!(x > DOWN.x1 - 1 && x < DOWN.x2 + 2)) out.push(x);
   return out;
 }
-const flightOf = (s: typeof STAIRS.east, up: FloorId): Stairs<FloorId> => ({ a: before(s.foot, s.top), b: before(s.top, s.foot), ends: ['station', up], w: s.w });
-/** The stairs and the ramps at an angle. */
-export const CLIMBS: Stairs<FloorId>[] = [flightOf(STAIRS.east, 'east'), flightOf(STAIRS.west, 'west'), ...Object.values(RAMPS).map((r): Stairs<FloorId> => ({ a: r.a, b: r.b, ends: ['station', 'hall'], w: r.w }))];
+const flightOf = (s: typeof STAIRS.east, down: FloorId, up: FloorId): Stairs<FloorId> => ({ a: before(s.foot, s.top), b: before(s.top, s.foot), ends: [down, up], w: s.w });
+/** The stairs and the ramp at an angle. */
+export const CLIMBS: Stairs<FloorId>[] = [flightOf(STAIRS.east, 'hall', 'east'), flightOf(STAIRS.west, 'station', 'west'), { a: RAMP.a, b: RAMP.b, ends: ['station', 'hall'], w: RAMP.w }];
 const net = makeRoutes<FloorId>({ floors: FLOORS, links: [[DOWN, 'hall', 'lower']], crossings: ZEBRAS, stairs: [...CLIMBS, ...LINKS] });
 let seed = 7;
 const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;

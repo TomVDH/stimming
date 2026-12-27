@@ -129,15 +129,16 @@ The buses follow photographs of the ones here. They have no operator name, numbe
 ## People
 
 From 36 people at night to 1170 in the morning rush are here on a normal screen, and half as many on a phone (Hours, below). They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
-They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and two ramps join them.
+They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and a ramp join them.
 They cross at the four zebras while their light is green, and only when they have the time to reach the other side.
 Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
 People ride in the trains and the buses too.
-The two station houses are open at their ends now, and each has a hole in its upper floor for the stairs. Which doors the real houses have is a guess.
+Each of the two station houses has a hole in its upper floor for the stairs. The big house's stairs come up from the hall, as on the map.
 
-Tom, 2026-12-27: "Good, fare gates". Four rows of gates, 22 lanes in all, stand inside both station houses and in the hall over the trench. Nobody comes to a train without one.
+Tom, 2026-12-27: "Good, fare gates". A row of gates stands behind each of the station's two doors north of Broadway, ten lanes in all. Nobody comes to a train without one.
+Tom, 2026-12-27: "you invented an entrance where the shoppers drug mart is". The doors are at their real places now: on Broadway between the brick house and the drugstore, and on the Drive beside the trench. The drugstore fills the ground under the guideway (Buildings, below).
 People who go in keep to the right half of a row, and people who come out take the other half. Each row has one wide lane for both ways. The dark paddles slide away for each person, and shut after.
-The cabinets, the round readers and the beams follow photographs, with no words on them. Where each row stands is a guess.
+The cabinets, the round readers and the beams follow photographs, with no words on them. Where each row stands behind its door is a guess.
 
 ## Materials
 
@@ -147,6 +148,8 @@ The buildings keep their true place and height. Each has one plain look: brick b
 
 Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . faregates-- the safeway -- rio theatre etc". They come one at a time (bean `stimming-1lga`).
 The theatre on Broadway is the first. Its front follows Street View (July 2024): dark tiles, a white and red arch, a red upright sign, a round marquee over the doors, and striped awnings. It is 16.6 m wide and 13 m high; both are read from the pictures. The bulbs, the red tubes and the doors light up in the dusk. The sign is blank, and nobody can read the board.
+The drugstore north of Broadway stands under the guideway and east of it: one storey, brick piers, wide windows, a red band and a thin canopy, with no name. Its outline is on the map (`bake/map.py`); its part under the guideway follows Street View.
+The station's front stands beside it: a white beam with a blue field on two white piers, and a glass roof as far as the gates.
 
 ## Green
 

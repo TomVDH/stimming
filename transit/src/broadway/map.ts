@@ -107,6 +107,7 @@ export const STATION = {
   overEast: [[-14.4, -2], [-11.3, 2.5], [2.2, 25], [-2.3, 27.8], [-18.7, 0.5]] as Point[],
   overWest: [[-25.4, 8.5], [-22, 6.5], [-6.9, 31.3], [-10.6, 33.5]] as Point[],
   canopy: [[-48.6, -24.3], [-47.9, -18.3], [-78.3, -18.2], [-82.5, -25.8]] as Point[],
+  store: [[-30.2, -25.2], [10.6, -25.8], [10.4, -22.2], [12.6, -18.6], [-15.6, -1.3]] as Point[],
 };
 /** The buildings: the roof's height and the outline. */
 export const BUILDINGS: { top: number; line: Point[] }[] = [

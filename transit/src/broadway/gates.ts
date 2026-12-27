@@ -1,22 +1,22 @@
-// The fare gates: four rows that shut the station houses and the hall off from the street, and who takes which lane. Pure: no three.js here.
+// The fare gates: a row at each of the station's two doors, and who takes which lane. Pure: no three.js here.
 import type { Point as Corner, Stairs } from '../../../shared/diorama/routes.js';
-import { HALL, street } from './dims.ts';
-import { STATION } from './map.ts';
+import { street } from './dims.ts';
+import { BUILDINGS, DECKS } from './map.ts';
 import type { Point } from './map.ts';
+import { ENTRY, STORE } from './store.ts';
 
 /** One lane. a lies before it on the street's side, and b behind it. way tells who takes it: people who go in, out, or both. */
 export interface Lane { id: number; mid: Point; a: Point; b: Point; w: number; way: 'in' | 'out' | 'both' }
-/** A row of gates across a hall. across and inward are its ways. ends are the hall's walls, in metres along across, and boxes the cabinets' middles. */
-export interface Row { floor: 'station' | 'hall'; mid: Point; across: Point; inward: Point; ends: [number, number]; boxes: number[]; lanes: Lane[] }
+/** A row of gates across a door. across and inward are its ways. ends are the walls beside it, in metres along across, and boxes the cabinets' middles. */
+export interface Row { floor: 'station'; mid: Point; across: Point; inward: Point; ends: [number, number]; boxes: number[]; lanes: Lane[] }
 /** A cabinet's size, the width of a lane and of the wide lane, and how far people stand before a row. */
 export const GATE = { long: 1.7, wide: 0.28, high: 0.98, lane: 0.6, big: 0.95, off: 1.25 };
 
-const { houseEast, houseWest } = STATION;
 const along = (p: Point, q: Point, d: number): Point => [p[0] + q[0] * d, p[1] + q[1] * d];
-/** Where the line through p along u leaves an outline, on each side of p. */
-function walls(line: readonly Point[], p: Point, u: Point): [number, number] {
+/** Where the line through p along u meets the nearest outline, on each side of p. */
+function walls(lines: readonly (readonly Point[])[], p: Point, u: Point): [number, number] {
   let lo = -Infinity, hi = Infinity;
-  line.forEach((a, i) => {
+  for (const line of lines) line.forEach((a, i) => {
     const b = line[(i + 1) % line.length], v = [b[0] - a[0], b[1] - a[1]], n = u[0] * v[1] - u[1] * v[0];
     if (Math.abs(n) < 1e-9) return;
     const w = [a[0] - p[0], a[1] - p[1]], t = (w[0] * v[1] - w[1] * v[0]) / n, k = (w[0] * u[1] - w[1] * u[0]) / n;
@@ -26,7 +26,7 @@ function walls(line: readonly Point[], p: Point, u: Point): [number, number] {
 }
 let id = 0;
 /** A row of n lanes and one wide lane. inward is the way in from the street. People keep to the right. */
-function row(floor: Row['floor'], line: readonly Point[], mid: Point, inward: Point, n: number): Row {
+function row(lines: readonly (readonly Point[])[], mid: Point, inward: Point, n: number): Row {
   const across: Point = [-inward[1], inward[0]], wide = [...Array<number>(n).fill(GATE.lane), GATE.big], full = wide.reduce((s, w) => s + w + GATE.wide, GATE.wide), boxes = [-full / 2 + GATE.wide / 2], lanes: Lane[] = [];
   wide.forEach((w, i) => {
     const box = boxes[i], o = box + (GATE.wide + w) / 2, m = along(mid, across, o);
@@ -34,22 +34,14 @@ function row(floor: Row['floor'], line: readonly Point[], mid: Point, inward: Po
     // across points to the right of the people who go in.
     lanes.push({ id: id++, mid: m, a: along(m, inward, -GATE.off), b: along(m, inward, GATE.off), w, way: i === n ? 'both' : o > 0 ? 'in' : 'out' });
   });
-  return { floor, mid, across, inward, ends: walls(line, mid, across), boxes, lanes };
+  return { floor: 'station', mid, across, inward, ends: walls(lines, mid, across), boxes, lanes };
 }
-const middle = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-const unit = (a: Point, b: Point): Point => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
-/** A row d metres inside the open side from a to b. next is the corner after b, inside the hall. */
-const inside = (line: Point[], a: Point, b: Point, next: Point, d: number, n: number) => { const u = unit(b, next); return row('station', line, along(middle(a, b), u, d), u, n); };
-/** The rows: both houses at Broadway, the west house at the trench, and the hall over the lower platform. */
-export const ROWS: readonly Row[] = [
-  inside(houseWest, houseWest[3], houseWest[0], houseWest[1], 2.4, 5),
-  inside(houseWest, houseWest[1], houseWest[2], houseWest[3], 1.45, 5),
-  inside(houseEast, houseEast[0], houseEast[1], houseEast[2], 2.4, 3),
-  row('hall', [[HALL.x0, HALL.north], [HALL.x0, -24.8], [-28, -24.8], houseEast[1], houseEast[2], [HALL.x1, HALL.north]], [-43, -31], [0, -1], 5),
-];
+const HUB = BUILDINGS[5].line, BANK: Point[] = [DECKS.drive[1], [-47.9, -26.4], [-47.9, -40], DECKS.drive[2]];
+/** The rows: behind the door on Broadway, between the brick house and the store, and behind the door on the Drive, between the brick house and the trench. */
+export const ROWS: readonly Row[] = [row([HUB, STORE[1]], ENTRY.at(7, 3.6), ENTRY.inward, 5), row([HUB, BANK], [-64.5, -21.3], [1, 0], 3)];
 export const LANES: readonly Lane[] = ROWS.flatMap(r => r.lanes);
 /** The floor under a row's point. */
-export const footOf = (r: Row, [x, z]: Point) => r.floor === 'hall' ? HALL.y : street(x, z) + 0.12;
+export const footOf = (_: Row, [x, z]: Point) => street(x, z);
 /** The lanes as ways over the shut rows. */
 export const LINKS: Stairs<Row['floor']>[] = ROWS.flatMap(r => r.lanes.map(({ a, b, w }) => ({ a, b, w, ends: [r.floor, r.floor] as [Row['floor'], Row['floor']] })));
 

@@ -2,6 +2,7 @@
 import { HALL, LOWER, lower, nearest, path, street, UPPER, WAY, within } from './dims.ts';
 import { ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { ENTRY, LOW } from './store.ts';
 import { DOORS } from './theatre.ts';
 import { HOLDERS, WIRE } from './wires.ts';
 
@@ -38,7 +39,10 @@ const NEAR = 0.3;
 export const INSIDE: readonly Lamp[] = [
   ...[-3.6, 3.6].flatMap(z => row([LOWER.x0, LOWER.mid + z], [LOWER.x1, LOWER.mid + z], 6.4, lower(-10) + 5.6, 0.55)),
   ...over([[HALL.x0, HALL.north], [HALL.x1, HALL.north], [HALL.x1, -24.8], [HALL.x0, -24.8]], 6, HALL.roof - 0.9, NEAR),
-  ...[houseEast, houseWest].flatMap(p => [...over(p, 6.5, UPPER - 1.3, 0.55), ...over(p, 6.5, ROOF - 0.7, NEAR)]),
+  ...[houseEast, houseWest].flatMap(p => over(p, 6.5, ROOF - 0.7, NEAR)),
+  ...[LOW.east, LOW.west].flatMap(p => over(p, 5, UPPER - 1.3, 0.55)),
+  ...[1.5, 6].flatMap(d => [3.5, 9.5].map((o): Lamp => { const [x, z] = ENTRY.at(o, d); return { x, y: street(x, z) + ENTRY.high - 0.35, z, power: NEAR }; })),
+  ...row([-79, -21.7], [-50, -21.3], 7, street(-64, -21.5) + 4.3, NEAR),
   ...[overEast, overWest].flatMap(p => over(p, 5, ROOF - 1.3, NEAR)),
   ...row(...side(outer, 0.5), 7, ROOF + 0.5, 0.4),
   ...row(...side(island, 0.5), 7, UPPER + 4.2, 0.4),

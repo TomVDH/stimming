@@ -23,7 +23,7 @@ const STOREY = 3.5, SHOP = 2.9, PANE = { wide: 1.3, high: 1.45, every: 3.1, sill
 // The rooms behind the windows: warm, paler, and one with a small lamp.
 const LIT = [new Color(1, 1, 1), new Color(0.95, 1.12, 1.35), new Color(0.75, 0.7, 0.62), new Color(0.4, 0.36, 0.3)], HOME = 0.42, OFFICE = 0.55, OPEN = 0.85;
 /** A wall seen from the street: puts boxes on it by metres along it, and by height. */
-function face(a: Point, b: Point, out: Point) {
+export function face(a: Point, b: Point, out: Point) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], turn = Math.atan2(u[1], u[0]);
   function put(tone: Tone, s0: number, s1: number, y0: number, y1: number, deep: number, tint?: Color) {
     const s = (s0 + s1) / 2, d = deep / 2 - 0.02, g = new BoxGeometry(s1 - s0, y1 - y0, deep + 0.04).toNonIndexed(), p = g.attributes.position;

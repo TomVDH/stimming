@@ -3,12 +3,13 @@ import { BLOCK, columns, crossings, ground, HALL, nearest, street, trench, withi
 import { poleOf } from './lanes.ts';
 import { BUILDINGS, DECKS, STATION, TRACKS, TREES } from './map.ts';
 import type { Point } from './map.ts';
+import { STORE } from './store.ts';
 import { HOLDERS, offRoad } from './wires.ts';
 
 export type Kind = typeof TREES[number][3];
 /** One tree: its place, the ground's height there, its own height and its shape. back is true on the strip behind the trench, which sinks. */
 export interface Plant { x: number; z: number; foot: number; high: number; kind: Kind; back: boolean }
-const UPPER = [TRACKS.upperWest, TRACKS.upperEast], HOUSES = [STATION.houseEast, STATION.houseWest], far = (line: readonly Point[], p: Point) => nearest([...line, line[0]], p).d;
+const UPPER = [TRACKS.upperWest, TRACKS.upperEast], HOUSES = [STATION.houseEast, STATION.houseWest, ...STORE], far = (line: readonly Point[], p: Point) => nearest([...line, line[0]], p).d;
 /** True where nothing stands within r metres: no building, no house of the station, no post. */
 const open = (p: Point, r: number) => ![...BUILDINGS.map(b => b.line), ...HOUSES].some(l => within(p, l) || far(l, p) < r)
   && ![...HOLDERS, ...[-1, 1].flatMap(u => [-1, 1].map(v => poleOf(u, v)))].some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.2);
