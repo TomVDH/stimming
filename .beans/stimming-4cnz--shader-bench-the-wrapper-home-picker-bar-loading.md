@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T00:20:17Z
+updated_at: 2026-12-27T00:28:11Z
 parent: stimming-sluc
 ---
 
@@ -23,7 +23,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 ## Parts, in the proposed order
 
 - [x] 1. Home (2026-12-26): `shaderbench/` with no `?m=` opens the collection. Systems first, each with its drivers and modules; then the families. A tile has the name, the role, the backends and the toy count.
-- [ ] 2. Picker: a search field, role and backend marks, Systems first, arrow keys.
+- [x] 2. Picker: a search field, role and backend marks, Systems first, arrow keys. (2026-12-26)
 - [ ] 3. Loading and failure: a clear state over the picture, with a retry.
 - [ ] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys).
 - [ ] 5. More: the guide and the references; All checks; the other benches.
@@ -43,3 +43,12 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - The system cards head their systems; the Systems family has no tiles of its own.
 - Tests: `tests/shaderbench-home.test.mjs`.
 - Seen in the pane, wide and at 375 px. Fonts: B612 700 for names, Iosevka Term Slab 500 and 800 for facts and labels; no new size.
+
+## Part 2, the picker (2026-12-26)
+
+- A search field: it matches a name, family, role or backend, every word. Enter opens the first match.
+- Each card shows its role and backends under its name.
+- Systems stand first; the bar steps in the same order.
+- Arrow keys walk the cards by their boxes; Up from the first row goes to the field; a letter goes to the field.
+- Code: `pickerGroups`, `pickerHtml`, `pickerMatch`, `pickerStep` in `shaderbench/home.js`. Tests in `tests/shaderbench-home.test.mjs`.
+- Seen in the pane, wide and at 375 px. Fonts: B612 700 for names, Iosevka Term Slab 500 for marks; no new size.

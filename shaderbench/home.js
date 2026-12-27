@@ -1,5 +1,5 @@
-// The bench's home: the whole collection on one page, systems first.
-// It is text only, made from the cards, the fronts and the toy audit.
+// The bench's home and its picker: the whole collection, systems first.
+// Both are text only, made from the cards, the fronts and the toy audit.
 import { systemsMap, wiringOf } from './wiring.js';
 
 const esc = (/** @type {unknown} */ t) => String(t).replace(/[&<>"]/g, c => (/** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }))[c]);
@@ -38,4 +38,53 @@ export function homeHtml(bench, families, toys) {
     return ids.length ? `<p class="hd">${esc(name)} <small>${ids.length}</small></p><div class="tiles">${ids.map(id => `<button type="button" data-id="${esc(id)}"><b>${esc(bench[id].name)}</b><small>${tileFacts(id, bench, toys).map(esc).join(' · ')}</small></button>`).join('')}</div>` : '';
   }).join('');
   return `<p class="hd">Systems <small>${systemsMap(bench).length}</small></p><div class="systems">${systems}</div>${groups}`;
+}
+
+/**
+ * The picker's groups, and the order the bar steps in: Systems first, then the families, then Plain.
+ * @param {Record<string, any>} bench @param {readonly (readonly [string, string])[]} families
+ * @returns {[string, string[]][]}
+ */
+export function pickerGroups(bench, families) {
+  const of = (/** @type {readonly [string, string]} */ [f, name]) => /** @type {[string, string[]]} */ ([name, Object.keys(bench).filter(id => bench[id].family === f)]);
+  return [...families.filter(f => f[0] === 'system').map(of), ...families.filter(f => f[0] !== 'system').map(of), ['Plain', ['plain']]];
+}
+
+/** A card's marks in the picker: its role and its backends. @param {string} id @param {Record<string, any>} bench */
+export const pickerMarks = (id, bench) => (bench[id] ? tileFacts(id, bench, {}) : []);
+
+/**
+ * True when every word of the query stands in the card's name, family, role or backends.
+ * @param {string} query @param {string} id @param {string} family @param {Record<string, any>} bench
+ */
+export function pickerMatch(query, id, family, bench) {
+  const text = [bench[id]?.name ?? 'Plain', family, ...pickerMarks(id, bench)].join(' ').toLowerCase();
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.includes(w));
+}
+
+/**
+ * The picker's list. Each button holds its family, for the search.
+ * @param {[string, string[]][]} groups @param {Record<string, any>} bench @param {string | null} current
+ */
+export function pickerHtml(groups, bench, current) {
+  return groups.map(([g, ids]) => `<p class="hd">${esc(g)}</p>` + ids.map(id => {
+    const marks = pickerMarks(id, bench);
+    return `<button type="button" data-id="${esc(id)}" data-family="${esc(g)}" aria-current="${id === current}"><b>${esc(bench[id]?.name ?? 'Plain')}</b>${marks.length ? `<small>${marks.map(esc).join(' · ')}</small>` : ''}</button>`;
+  }).join('')).join('');
+}
+
+/**
+ * The item an arrow key goes to, in a grid of items read by their boxes.
+ * @param {{ left: number, top: number }[]} boxes @param {number} at @param {string} key
+ * @returns {number} The new index; -1 leaves the list upward.
+ */
+export function pickerStep(boxes, at, key) {
+  if (key === 'ArrowRight') return Math.min(boxes.length - 1, at + 1);
+  if (key === 'ArrowLeft') return Math.max(0, at - 1);
+  const here = boxes[at], down = key === 'ArrowDown';
+  // The nearest row that way, then the nearest column in it.
+  const rows = boxes.map((b, i) => ({ ...b, i })).filter(b => (down ? b.top > here.top + 1 : b.top < here.top - 1));
+  if (!rows.length) return down ? at : -1;
+  const row = rows.reduce((a, b) => (Math.abs(b.top - here.top) < Math.abs(a.top - here.top) ? b : a)).top;
+  return rows.filter(b => Math.abs(b.top - row) < 1).reduce((a, b) => (Math.abs(b.left - here.left) < Math.abs(a.left - here.left) ? b : a)).i;
 }

@@ -218,8 +218,15 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 @media (max-height: 640px) { #pBench .sg-dev > .pin:has(.figs) { position: static; } }
 /* The longest card name fits beside its number. */
 @media (min-width: 501px) { .who { flex-basis: 450px; width: 450px; } }
-/* A long card name takes two lines in the picker. */
-.strip button span:not(.nil) { white-space: normal; line-height: 1.2; text-align: left; }
+/* The picker: a search field, then each card with its role and backends under its name. */
+.picker .strip { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.picker .strip button { display: grid; align-content: center; gap: 4px; height: auto; min-height: var(--h-compact); padding: 7px 8px; }
+.picker .strip b { font: 700 var(--fs-text)/1.2 var(--sans); }
+.picker .strip small { font: 500 var(--fs-label)/1.3 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.picker .strip button[aria-current="true"] small { color: inherit; }
+.picker .strip [hidden] { display: none; }
+.picker .none { margin: 0; color: var(--muted); font: 400 var(--fs-text)/1.4 var(--sans); }
+.picker .none[hidden] { display: none; }
 @media (max-width: 760px) { .bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 42vh auto; } #pBench .sg-dev > .pin { position: static; } #pBench .sg-dev .sg-dev-row { min-height: 40px; } #pBench .sg-dev .sg-dev-row input[type="range"] { height: 40px; } #pBench .sg-dev .ticks { margin-top: -12px; } }
 .tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
 .tip[hidden] { display: none; }
@@ -365,7 +372,9 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 </header>
 <div class="facts" id="head"></div>
 <div class="pop picker" id="picker" popover>
+  <input class="find" id="find" type="search" placeholder="Find a module, a role or a backend" autocomplete="off" spellcheck="false" aria-label="Find a module">
   <div class="strip" id="strip" aria-label="Modules"></div>
+  <p class="none" id="none" hidden>No module matches.</p>
 </div>
 <div class="pop more" id="more" popover>
   <div class="list views" id="views"><button class="w" type="button" data-v="home">All modules</button><button class="w" type="button" data-v="check">All checks</button></div>
@@ -426,7 +435,7 @@ import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch
 import { DEV_WIRES } from '../shared/devrows.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
 import { SYSTEMS, wiringOf, wiringHtml } from './wiring.js';
-import { homeHtml } from './home.js';
+import { homeHtml, pickerGroups, pickerHtml, pickerMatch, pickerStep } from './home.js';
 import './tips.js';
 
 // The bench was the FX lab until 2026-12-24: its stored values move to the new keys once.
@@ -1079,8 +1088,8 @@ const KEEP = 'stimming.shaderbench.view', kept = JSON.parse(localStorage.getItem
 // A card that joined another: its old address and its copy checks open the other.
 const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
-// The picker's families, in step order; the modules with no picture come last.
-const GROUPS = [...FAMILIES.map(([f, name]) => [name, Object.keys(BENCH).filter(id => BENCH[id].family === f)]), ['Plain', ['plain']]];
+// The picker's groups, in step order: Systems first; the modules with no picture come last.
+const GROUPS = pickerGroups(BENCH, FAMILIES);
 const ORDER = GROUPS.flatMap(([, ks]) => ks);
 if (!ORDER.includes(benchId)) benchId = 'daytime';
 const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
@@ -1156,7 +1165,7 @@ if (mode === 'home') {
   $('nToys').textContent = plain ? new Set(Object.values(DATA.plain ?? {}).flatMap(x => x.users.map(u => u.id))).size : file?.users.length ?? 0;
   document.querySelector('#mode [data-t="wiring"]').hidden = !wiringOf(benchId, BENCH);
   $('nCopies').textContent = plain ? (DATA.plainHand ?? []).length : file?.hand.length ?? 0;
-  $('strip').innerHTML = GROUPS.map(([g, ks]) => `<p class="hd">${g}</p>` + ks.map(k => `<button type="button" data-id="${k}" aria-current="${bench && k === benchId}"><span class="nil"></span><span>${modName(k)}</span></button>`).join('')).join('');
+  $('strip').innerHTML = pickerHtml(GROUPS, BENCH, bench ? benchId : null);
 }
 // A picked module opens on the bench.
 function go(k, group) {
@@ -1168,13 +1177,42 @@ function go(k, group) {
   if (group) panel?.reveal(group);
 }
 $('strip').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
+// The picker's search: it hides the cards and the headings that do not match.
+const shown = () => [...$('strip').querySelectorAll('[data-id]:not([hidden])')];
+function findNow() {
+  const q = $('find').value;
+  for (const b of $('strip').querySelectorAll('[data-id]')) b.hidden = !pickerMatch(q, b.dataset.id, b.dataset.family, BENCH);
+  for (const h of $('strip').querySelectorAll('.hd')) { let n = h.nextElementSibling, any = false; while (n && !n.matches('.hd')) { any ||= !n.hidden; n = n.nextElementSibling; } h.hidden = !any; }
+  $('none').hidden = shown().length > 0;
+}
+$('find').addEventListener('input', findNow);
+// The picker opens on an empty search, with the open card in view.
+$('picker').addEventListener('toggle', e => {
+  if (e.newState !== 'open') return;
+  $('find').value = ''; findNow(); $('find').focus();
+  $('strip').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
+});
+// Arrows walk the cards; Enter in the field opens the first match; a letter goes back to the field.
+$('picker').addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const list = shown(), at = list.indexOf(document.activeElement), inField = e.target === $('find');
+  if (inField && e.key === 'Enter') { if (list[0]) go(list[0].dataset.id); return; }
+  if (inField && e.key === 'ArrowDown') { e.preventDefault(); (list.find(b => b.getAttribute('aria-current') === 'true') ?? list[0])?.focus(); return; }
+  if (at < 0) return;
+  if (e.key.startsWith('Arrow')) {
+    e.preventDefault();
+    const to = pickerStep(list.map(b => ({ left: b.offsetLeft, top: b.offsetTop })), at, e.key);
+    (to < 0 ? $('find') : list[to]).focus();
+  } else if (e.key.length === 1 && e.key !== ' ') $('find').focus();
+});
 $('home').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
 $('head').addEventListener('click', e => { if (e.target.closest('#toHome')) { compareFrom = null; setMode('home'); } });
 const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
 for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => step(Number(b.dataset.step));
 // Arrows step through modules on the bench; slash opens the picker. Inputs keep their keys.
 addEventListener('keydown', e => {
-  if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  // The open picker keeps the arrows for its own list.
+  if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey || $('picker').matches(':popover-open')) return;
   if (mode === 'bench' && e.key === 'ArrowLeft') step(-1);
   else if (mode === 'bench' && e.key === 'ArrowRight') step(1);
   else if (e.key === '/') { e.preventDefault(); $('picker').showPopover?.(); }

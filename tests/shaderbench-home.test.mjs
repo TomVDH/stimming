@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { homeHtml, tileFacts } from '../shaderbench/home.js';
+import { homeHtml, tileFacts, pickerGroups, pickerHtml, pickerMarks, pickerMatch, pickerStep } from '../shaderbench/home.js';
 import { SYSTEMS, systemsMap } from '../shaderbench/wiring.js';
 import { BENCH, FAMILIES } from '../shaderbench/cards.js';
 
@@ -40,4 +40,42 @@ test('a tile says the role, the backends and the toys, and leaves out what it do
   assert.deepEqual(tileFacts('weather', BENCH, { 'weather.js': { users: [{}, {}] } }).slice(0, 2), ['Driver', 'WebGPU, WebGL2']);
   assert.equal(tileFacts('weather', BENCH, {}).some(f => /toy/.test(f)), false);
   assert.equal(tileFacts('weather', BENCH, { [BENCH.weather.file]: { users: [{}] } }).at(-1), '1 toy');
+});
+
+test('the picker has Systems first, every card once, and Plain last', () => {
+  const groups = pickerGroups(BENCH, FAMILIES);
+  assert.equal(groups[0][0], 'Systems');
+  assert.deepEqual(groups.at(-1), ['Plain', ['plain']]);
+  assert.deepEqual(groups.slice(0, -1).flatMap(g => g[1]).sort(), Object.keys(BENCH).sort());
+});
+
+test('a picker button shows the role and backends, and marks the open card', () => {
+  const list = pickerHtml(pickerGroups(BENCH, FAMILIES), BENCH, 'weather');
+  assert.ok(list.includes('data-id="weather" data-family="Sky and weather" aria-current="true"><b>Weather</b><small>Driver · WebGPU, WebGL2</small>'));
+  assert.equal((list.match(/aria-current="true"/g) ?? []).length, 1);
+  assert.ok(list.includes('<b>Plain</b></button>'));
+  assert.deepEqual(pickerMarks('plain', BENCH), []);
+});
+
+test('the search matches a name, a family, a role or a backend, every word', () => {
+  assert.ok(pickerMatch('', 'weather', 'Sky and weather', BENCH));
+  assert.ok(pickerMatch('WEATH', 'weather', 'Sky and weather', BENCH));
+  assert.ok(pickerMatch('driver webgpu', 'weather', 'Sky and weather', BENCH));
+  assert.ok(pickerMatch('sky', 'daytime', 'Sky and weather', BENCH));
+  assert.equal(pickerMatch('driver glass', 'weather', 'Sky and weather', BENCH), false);
+  assert.ok(pickerMatch('pla', 'plain', 'Plain', BENCH));
+});
+
+test('arrow keys walk a grid of cards by their boxes', () => {
+  // Three columns; the second row has two cards, the third has one.
+  const b = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0, 3]].map(([x, y]) => ({ left: x * 200, top: y * 50 }));
+  assert.equal(pickerStep(b, 0, 'ArrowRight'), 1);
+  assert.equal(pickerStep(b, 5, 'ArrowRight'), 5);
+  assert.equal(pickerStep(b, 0, 'ArrowLeft'), 0);
+  assert.equal(pickerStep(b, 1, 'ArrowDown'), 4);
+  assert.equal(pickerStep(b, 2, 'ArrowDown'), 4);
+  assert.equal(pickerStep(b, 4, 'ArrowDown'), 5);
+  assert.equal(pickerStep(b, 5, 'ArrowDown'), 5);
+  assert.equal(pickerStep(b, 5, 'ArrowUp'), 3);
+  assert.equal(pickerStep(b, 1, 'ArrowUp'), -1);
 });
