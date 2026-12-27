@@ -6,11 +6,12 @@ import { KINDS, makeCars } from '../cars.ts';
 import type { Car } from '../cars.ts';
 import { BLOCK, PARK } from '../dims.ts';
 import { LIGHTS, poseAt } from '../streets.ts';
+import { walks } from './crossings.ts';
 import { column, post } from './grey.ts';
 import { V } from './light.ts';
 import { scene } from './world.ts';
 
-export const cars = makeCars();
+export const cars = makeCars(undefined, walks);
 const DRIVEN = KINDS.map(kind => { const of = cars.all.filter(a => a.kind === kind); return { of, ...carsOf(V, kind, of) }; }).filter(c => c.of.length);
 const m = new Matrix4(), fore: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, aft: Pose = { ...fore };
 /** Puts a car on its axles, and returns how much its way bends to the right. The tunnel climbs. */

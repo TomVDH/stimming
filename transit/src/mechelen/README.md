@@ -15,7 +15,10 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `paths.ts` | The cycle paths, the ramp and the ways of the cyclists (pure, tested) |
 | `cyclists.ts` | The cyclists: where they ride, wait and walk (pure, tested) |
 | `sight.ts` | What a driver sees, for buses, cars and cyclists (pure) |
-| `people.ts` | Who stands in the place (pure, tested) |
+| `columns.ts` | The columns in the hall and below it (pure) |
+| `zebras.ts` | The 22 crossings, and who may go: the people or the vehicles (pure, tested) |
+| `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
+| `people.ts` | The crowd: where it boards, comes in and goes out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, squares, bus station, car park, houses, plain trees |
@@ -24,6 +27,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |
 | `scene/cars.ts` | The shared cars where the traffic has them, the parked front row, the traffic lights |
 | `scene/cyclists.ts` | The shared bicycle for each cyclist, and the rider on it |
+| `scene/crossings.ts` | The white bars of the crossings |
 | `scene/people.ts` | The people's cards |
 | `scene/roof.ts` | The wave roof, its arches and its clear walls |
 | `scene/light.ts` | All of the light, and the shared vehicles |
@@ -31,4 +35,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
 
 `python3 -I transit/bake/mechelen.py` needs the raw files in `eastvan/bake/raw/mechelen/`, which are not in git.
-Test: `tests/mechelen.test.mjs`.
+Tests: `tests/mechelen.test.mjs` and `tests/mechelen-people.test.mjs`.

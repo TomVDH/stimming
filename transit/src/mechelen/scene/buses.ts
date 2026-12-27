@@ -8,9 +8,10 @@ import type { Pose } from '../../../../shared/trafficsim.js';
 import { makeBuses } from '../buses.ts';
 import type { Bus, Kind } from '../buses.ts';
 import { STREET } from '../dims.ts';
+import { walks } from './crossings.ts';
 import { V } from './light.ts';
 
-export const buses = makeBuses();
+export const buses = makeBuses(undefined, walks);
 type Seat = readonly [x: number, z: number];
 /** One body: its middle behind the front bumper, half its axle distance, and where people stand in it: along it, then across it. */
 interface Plan { kind: Kind; body: BodyId; mid: number; axle: number; stand: readonly Seat[] }

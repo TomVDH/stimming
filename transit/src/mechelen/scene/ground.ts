@@ -31,7 +31,7 @@ export function streets() {
   }
   // The crossroads, and the corner where cars turn off the station street.
   body('road', [[-114, -77], [-97, -78.4], [-86, -78.8], [-88, -90], [-97, -92], [-114, -89.5]], -0.3, high);
-  body('road', [[-10.4, -103], [-10.4, -93], [0.5, -94]], -0.3, high);
+  body('road', [[-10.4, -103], [-10.4, -90], [3.5, -93]], -0.3, high);
   band('road', fine(SLANT, 6), -SLANT_WIDE / 2 + 2.2, SLANT_WIDE / 2 - 2.2, -0.3, high + 0.01, false);
   // A pavement lies on the side of the hall. It ends where the buses turn. The cycle path lies on the other side.
   const path = [...SLANT.slice(0, -2), [1.5, 52.2] as Point];

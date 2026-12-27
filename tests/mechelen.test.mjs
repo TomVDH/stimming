@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
-import { free, standers } from '../transit/src/mechelen/people.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
@@ -129,7 +128,7 @@ test('each way of a bus is one smooth line, on the road and clear of the trench,
 });
 
 for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open their doors only at a stop (seed ${seed})`, () => {
-  const { all, step } = makeBuses(seed), dt = 1 / 30, p = {}, waits = all.map(() => 0), count = { served: 0, west: 0, east: 0 };
+  const { all, step } = makeBuses(seed), dt = 1 / 30, p = {}, waits = all.map(() => 0), opened = all.map(() => 0), came = all.map(() => false), count = { served: 0, west: 0, east: 0 };
   // Points round the outline of a bus.
   const round = a => { const out = []; for (let s = 0.4; s < a.long; s += 1.6) { poseOn(a.route.line, a.s - s, p); for (const v of [-1.2, 1.2]) out.push([p.x - v * p.dz, p.z + v * p.dx]); } return out; };
   for (let n = 0; n < 700 / dt; n++) {
@@ -137,7 +136,15 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
     step(dt);
     all.forEach((a, i) => {
       if (a.door > 0) assert.ok(a.v === 0 && Math.abs(a.s - a.route.halt) < 0.6, 'a bus drives with open doors');
-      if (a.served && !was[i][0]) { count.served++; count[a.route.to]++; }
+      if (a.out) came[i] = true;
+      if (a.door === 1) opened[i] += dt;
+      if (a.served && !was[i][0]) {
+        count.served++;
+        count[a.route.to]++;
+        // Those that stand here when the place opens have a part of their time left.
+        if (came[i]) assert.ok(opened[i] > 15, `a bus left stop ${a.route.stop} after ${opened[i]} s with open doors`);
+        opened[i] = 0;
+      }
       if (!a.out && !was[i][2]) assert.ok(a.s >= was[i][1] && a.s - was[i][1] < 9.5 * dt, 'a bus jumps');
       waits[i] = a.out || a.v > 0.1 || a.wait > 0 ? 0 : waits[i] + dt;
       assert.ok(waits[i] < 200, `a bus waits for ${waits[i]} s at ${a.s} on the way ${a.route.from} ${a.route.stop} ${a.route.to}`);
@@ -209,7 +216,6 @@ test('the cycle paths keep clear of the buses, the houses and the stairs, and th
   // One in eight, and level ground before the stairs.
   assert.ok((RAMP.foot - RAMP.top) / (PATHS.park.y - LOW.floor) > 7.5);
   assert.ok(WELL.d - 0.5 - 21 * 0.32 - RAMP.foot > 5);
-  for (const p of standers(320)) if (p.y >= 0 && p.y < 1) assert.ok(offPaths([p.x, p.z]) > 1.2, `somebody stands on a path at ${p.x}, ${p.z}`);
 });
 
 for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and walk on the ramp (seed ${seed})`, () => {
@@ -234,17 +240,6 @@ for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and wal
 test('the houses stand behind the square, with a height from the surface picture', () => {
   assert.ok(HOUSES.length > 15);
   for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 22); for (const p of line) assert.ok(onBlock(p) && p[1] < -100); }
-});
-
-test('everybody stands on a floor of the block', () => {
-  const floors = [DECK.platform, 0, STREET.walk, STREET.walk - 0.05, LOW.floor];
-  for (const p of standers(320)) {
-    assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`);
-    assert.ok(floors.some(y => Math.abs(y - p.y) < 0.01), `${p.y}`);
-    if (p.y === DECK.platform) assert.ok(PLATFORMS.some(row => { const { back, front } = edges(row, p.x); return p.z > back + 0.5 && p.z < front - 0.5; }), `${p.x}, ${p.z}`);
-    if (p.y === 0) assert.ok(free([p.x, p.z]), `${p.x}, ${p.z}`);
-  }
-  assert.ok(middle(PLATFORMS[0], 0) < -38);
 });
 
 test('trains keep left, and each opens its doors to its own platform', () => {

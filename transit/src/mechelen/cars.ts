@@ -5,6 +5,8 @@ import type { Ahead, Driver, Lamp } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
 import { MOVES } from '../moves.ts';
 import { clear, look } from './sight.ts';
+import { heed, partsOf } from './zebras.ts';
+import type { Part, Walk } from './zebras.ts';
 import { LANES } from './streets.ts';
 import type { Group, Lane } from './streets.ts';
 
@@ -20,16 +22,18 @@ export const lamp = (group: Group, t: number): Lamp => lampAt(PLAN, group, t);
 const EYES = { sight: 40, near: 1.7, step: 1.6 }, COMES = 6, LOOK = 4;
 
 /** One car. paint is its colour, 0 to 1. path is the name of its lane. runs is true when it is too near to stop at the lights. */
-export interface Car extends Driver { kind: Kind; place: keyof typeof CARS; paint: number; route: Lane; path: string; out: boolean; passed: number; runs: boolean; wait: number }
+export interface Car extends Driver { kind: Kind; place: keyof typeof CARS; paint: number; route: Lane; path: string; out: boolean; passed: number; runs: boolean; wait: number; parts: Part[] }
+/** The crossings on each street. */
+const PARTS = new Map(LANES.map(l => [l, l.place === 'square' ? partsOf(l.spots, 1) : []]));
 
-export function makeCars(seed = 11) {
+export function makeCars(seed = 11, walks: Walk[] = []) {
   const next = chance(seed), ahead: Ahead = { gap: 0, v: 0 }, all: Car[] = [];
   let t = 0;
   // Each kind gets its share of the cars, in a mixed order.
   const pool: Kind[] = Array.from({ length: CARS.tunnel + CARS.square + CARS.park }, (_, i) => { let n = (i * 37 + 11) % 100; return KINDS.find(k => (n -= MIX[k]) < 0)!; });
   for (const place of ['tunnel', 'square', 'park'] as const) for (let i = 0; i < CARS[place]; i++) {
     const kind = pool.pop()!, route = LANES.filter(l => l.place === place)[place === 'park' ? i : 0];
-    all.push({ kind, place, paint: next(), route, path: '', s: 0, v: 0, a: 0, keen: 0.88 + 0.2 * next(), think: 0, long: LONG[kind], out: place !== 'park', passed: 0, runs: false, wait: place === 'tunnel' ? 0.7 * i : 1.6 * i });
+    all.push({ kind, place, paint: next(), route, path: '', s: 0, v: 0, a: 0, keen: 0.88 + 0.2 * next(), think: 0, long: LONG[kind], out: place !== 'park', passed: 0, runs: false, wait: place === 'tunnel' ? 0.7 * i : 1.6 * i, parts: PARTS.get(route)! });
   }
   const groups = { tunnel: all.filter(a => a.place === 'tunnel'), square: all.filter(a => a.place === 'square'), park: all.filter(a => a.place === 'park') };
   const top = (a: Car) => {
@@ -43,6 +47,7 @@ export function makeCars(seed = 11) {
     let n = next() * 100;
     a.route = LANES.filter(l => l.place === a.place).find(l => (n -= l.share) < 0) ?? LANES[0];
     a.path = a.route.id;
+    a.parts = PARTS.get(a.route)!;
     a.s = 0;
     look(a, groups[a.place], ahead, EYES);
     if (ahead.gap < 13) return false;
@@ -65,6 +70,7 @@ export function makeCars(seed = 11) {
         if (state !== 'green' && !a.runs) block(ahead, line + 0.6);
       }
     }
+    heed(a, walks, ahead);
     if (give) {
       const d = give.s - a.s;
       if (d < LOOK && clear(a, give, own, 1.6, b => Math.max(9, b.v * COMES), b => b.route === route, 2.6)) a.passed++; else block(ahead, Math.max(0.05, d + 0.6));

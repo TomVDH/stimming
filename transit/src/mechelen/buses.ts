@@ -8,6 +8,8 @@ import { ROUTES } from './lanes.ts';
 import type { Give, Route } from './lanes.ts';
 import { BUSES } from './dims.ts';
 import { clear, look } from './sight.ts';
+import { heed, partsOf } from './zebras.ts';
+import type { Part, Walk } from './zebras.ts';
 
 export type Kind = 'bus' | 'bendy';
 /** The buses that this place has. */
@@ -26,11 +28,13 @@ const far = (v: number, t: number) => Math.min(TOP * t, v * t + t * t / 2);
 const CITY = 0.35;
 
 /** One bus. s is its front on the way. passed counts the lines that it no longer waits at. wait counts down at the stop or away. door is 0 shut to 1 open. */
-export interface Bus extends Driver { kind: Kind; route: Route; out: boolean; served: boolean; passed: number; wait: number; door: number }
+export interface Bus extends Driver { kind: Kind; route: Route; out: boolean; served: boolean; passed: number; wait: number; door: number; parts: Part[]; still: boolean }
+/** The crossings on each way. */
+const PARTS = new Map(ROUTES.map(r => [r, partsOf(r.spots)]));
 
-export function makeBuses(seed = 5) {
+export function makeBuses(seed = 5, walks: Walk[] = []) {
   const next = chance(seed), about = (s: number) => s * (0.65 + 0.7 * next()), ahead: Ahead = { gap: 0, v: 0 };
-  const all = FLEET.map((kind): Bus => ({ kind, route: ROUTES[0], s: 0, v: 0, a: 0, keen: 0.92 + 0.14 * next(), think: 0, long: LONG[kind], out: true, served: false, passed: 0, wait: about(AWAY), door: 0 }));
+  const all = FLEET.map((kind): Bus => ({ kind, route: ROUTES[0], s: 0, v: 0, a: 0, keen: 0.92 + 0.14 * next(), think: 0, long: LONG[kind], out: true, served: false, passed: 0, wait: about(AWAY), door: 0, parts: [], still: false }));
   /** True when a may join. One that joined here before a drives on ahead, so a follows it. */
   function free(a: Bus, give: Give): boolean {
     const { key, s } = give, pressed = key === 'stop' && a.wait < -LONG_WAIT;
@@ -41,7 +45,7 @@ export function makeBuses(seed = 5) {
   function enter(a: Bus): boolean {
     const taken = new Set(all.filter(b => !b.out && b.s - b.long < b.route.past).map(b => b.route.stop)), to = next() < CITY ? 'west' : 'east', open = ROUTES.filter(r => !taken.has(r.stop) && r.to === to), route = open[Math.floor(next() * open.length)];
     if (!route || all.some(b => !b.out && b.route.from === route.from && b.s - b.long < 16)) return false;
-    Object.assign(a, { route, s: 0, v: TOP, a: 0, out: false, served: false, passed: 0, door: 0 });
+    Object.assign(a, { route, parts: PARTS.get(route), s: 0, v: TOP, a: 0, out: false, served: false, passed: 0, door: 0, wait: about(STAND) });
     return true;
   }
   function move(a: Bus, dt: number) {
@@ -52,6 +56,7 @@ export function makeBuses(seed = 5) {
     }
     const { route } = a, k = MOVES[a.kind], stands = !a.served && a.v === 0 && route.halt - a.s < 0.5, give = a.route.gives[a.passed] as Give | undefined;
     if (stands) a.wait -= dt;
+    a.still = stands && a.wait > SHUT;
     a.door = Math.min(1, Math.max(0, a.door + (stands && a.wait > SHUT ? dt : -dt) / DOOR));
     look(a, all, ahead, EYES);
     if (give) {
@@ -59,6 +64,7 @@ export function makeBuses(seed = 5) {
       // At its stop a bus waits first. Then it leaves when the way out is free.
       if (give.key === 'stop' ? stands && a.wait <= 0 && free(a, give) : d < LOOK && free(a, give)) { a.passed++; if (give.key === 'stop') a.served = true; } else block(ahead, Math.max(0.05, d + (give.key === 'stop' ? 1.6 : 0)));
     }
+    if (!stands) heed(a, walks, ahead);
     const top = bendTop(a, route.line.segs, k, TOP * a.keen);
     follow(a, ahead, k, top, dt, next);
     if (!a.served && a.s >= route.halt - 0.05) { a.s = Math.min(a.s, route.halt); a.v = a.a = 0; }
@@ -69,6 +75,7 @@ export function makeBuses(seed = 5) {
     if (i > 9) return;
     const stop = i * 7 % BUSES.count, west = i % 2 === 0;
     a.route = ROUTES.find(r => r.stop === stop && r.from === (west ? 'west' : 'east') && r.to === (i % 3 ? 'east' : 'west'))!;
+    a.parts = PARTS.get(a.route)!;
     a.out = false;
     if (i > 7) { a.s = west ? 78 : 40; a.v = 5; return; }
     a.s = a.route.halt;

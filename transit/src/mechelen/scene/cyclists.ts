@@ -3,7 +3,7 @@ import { Color, Matrix4, Vector3 } from 'three';
 import { reduced } from '../../../../shared/stim.js';
 import type { Figure } from '../../../../shared/diorama/people.js';
 import { COUNT, makeCyclists } from '../cyclists.ts';
-import type { Cyclist } from '../cyclists.ts';
+import type { Cyclist, Walker } from '../cyclists.ts';
 import { BLOCK } from '../dims.ts';
 import { V } from './light.ts';
 
@@ -40,5 +40,5 @@ export function placeCyclists() {
 }
 /** Calls put for each cyclist. */
 export function cyclistRiders(put: (f: Figure) => void) { riders.forEach(put); }
-/** Moves the cyclists on by dt seconds. */
-export function runCyclists(dt: number) { cyclists.step(dt); placeCyclists(); }
+/** Moves the cyclists on by dt seconds. They brake for the people. */
+export function runCyclists(dt: number, people: readonly Walker[]) { cyclists.step(dt, people); placeCyclists(); }

@@ -94,6 +94,14 @@ export function holeOver(f: ReturnType<typeof flights>[number]): Hole {
   return { a: Math.min(f.x1, end), b: Math.max(f.x1, end), c: f.z - f.w / 2 - 0.1, d: f.z + f.w / 2 + 0.1 };
 }
 
+/** The wide steps down the well: their two sides, the foot, and how many. */
+export const STAIR = { x0: 37, x1: 44, foot: WELL.d - 0.5 - 21 * 0.32, count: 21 };
+/** The travel centre and shops: two rooms with glass fronts. Each is x from and to, then z. */
+export const SHOPS = [[-22, 12, -40, -30], [66, 74, -38, 30]] as const;
+/** The racks: two rows stand back to back, with a way between. */
+export const RACKS: (readonly [number, number, number, number])[] = [];
+for (let x = BLOCK.x0 + 4; x < ROOMS.bikes.b - 6; x += 7) for (let z = -38; z < 32; z += 14) if (x + 4 < WELL.a || x > WELL.b) RACKS.push([x, x + 3.6, z, Math.min(z + 10, 31)]);
+
 /** The roof: waves along the tracks. The arches stand on forked feet in the troughs. crest is 13 m over the platform, as the project's news says. */
 export const WAVE = { x0: Math.round(ROOF.x0), x1: Math.round(ROOF.x1), long: 53, crest: 12.6, trough: 7, thick: 0.9, light: 1.5, rib: 0.7, deep: 1.1 };
 /** The roof's top over the platform at x. Both ends reach up. */
