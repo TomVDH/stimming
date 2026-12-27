@@ -139,3 +139,12 @@ test('the tile list names the pictures that exist, and each is a card', async ()
   assert.deepEqual(ids, tileIds(dir.pathname.replace(/%20/g, ' ')));
   for (const id of ids) assert.ok(BENCH[id], `${id} is no card`);
 });
+
+test('Operator camera shows its own knobs and links to the Lens and Film cards', async () => {
+  const { LENS_FX } = await import('../shared/lens-fx.js'), { FILM_FX } = await import('../shared/film.js'), { OPERATOR_FX } = await import('../shared/operatorcam.js');
+  const card = BENCH.operator, shown = card.knobs.map(k => k[0]).filter(k => !card.hide(k, {}));
+  for (const k of [...Object.keys(LENS_FX.defaults), ...Object.keys(FILM_FX.defaults)]) assert.equal(shown.includes(k), false, k);
+  for (const r of OPERATOR_FX.rows) assert.ok(shown.includes(r[0]), r[0]);
+  const facts = cardFacts('operator', BENCH, FAMILIES, TOYS);
+  assert.deepEqual(facts.filter(f => f.to?.startsWith('card:')), [{ text: 'Lens knobs', to: 'card:lens' }, { text: 'Film knobs', to: 'card:film' }]);
+});

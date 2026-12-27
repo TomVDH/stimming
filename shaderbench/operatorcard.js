@@ -1,8 +1,8 @@
 // @ts-check
-// The Operator camera card's data: the operator, with the whole Lens and the whole Film behind it.
-// cards.js hands in its Lens and Film cards, so each row, name, unit and figure has one source.
-import { FILM_FX, filmIdle } from '../shared/film.js';
-import { LENS_FX, lensIdle } from '../shared/lens-fx.js';
+// The Operator camera card's data: the operator's own knobs. The Lens and the Film run behind it.
+// The panel hides their knobs; the Camera row sets them, and the facts line links to their cards.
+import { FILM_FX } from '../shared/film.js';
+import { LENS_FX } from '../shared/lens-fx.js';
 import { LENSES } from '../shared/lens.js';
 import { OPERATOR_FX } from '../shared/operatorcam.js';
 import { ALBEDO_KNOBS } from './scenes/albedo-knobs.js';
@@ -15,12 +15,12 @@ export const fOf = v => (v.lens > 0 ? LENSES[v.lens - 1].fno : OPEN_F) * 2 ** (v
 /** @type {readonly any[]} */
 const FRONTS = [OPERATOR_FX, LENS_FX, FILM_FX];
 const merged = (/** @type {string} */ k) => Object.assign({}, ...FRONTS.map(f => f[k]));
-const section = (/** @type {any} */ fx, /** @type {string[]} */ ...names) => fx.sections.filter((/** @type {any} */ s) => names.includes(s[0]));
 const FX = {
   units: { ...LENS_FX.units, ...FILM_FX.units, ...OPERATOR_FX.units },
   id: 'operator', role: 'driver', takes: { dt: 'update(dt, subject)' }, partners: ['lens', 'film'], group: 'Operator camera', defaults: merged('defaults'), neutral: merged('neutral'), names: merged('names'), parts: merged('parts'),
   rows: FRONTS.flatMap(f => f.rows),
-  sections: [...OPERATOR_FX.sections, ...section(LENS_FX, 'Glass'), ...section(FILM_FX, 'Shutter'), ...section(LENS_FX, 'Lens flare', 'Diffusion and dirt'), ...section(FILM_FX, 'Medium', 'Exposure and tone')],
+  // The Lens and Film sections hold hidden knobs only, so the panel shows none of them. Reset still knows them.
+  sections: [...OPERATOR_FX.sections, ...LENS_FX.sections, ...FILM_FX.sections],
 };
 
 /* ---------- the two rows of presets ---------- */
@@ -61,7 +61,7 @@ export function operatorCard(lens, film, bare) {
     load: () => import('./operatorbench.js'), needs: 'WebGL2', run: ['play'], autoplay: true, dragsKnobs: true, start: START,
     off: { sway: 0, over: 0, fix: 0, swing: 0, miss: 0 }, lab: ['tele', 'subject', 'plane', 'hour', 'rail'],
     chips: (/** @type {Record<string, any>} */ v) => [
-      ['Camera', 'Sets every lens, shutter and medium knob.', CAMERAS.map(([n, patch, tip]) => chip(v, { ...BARE, ...patch }, n, tip))],
+      ['Camera', 'Sets every lens and film knob. Tune one knob on the Lens card or the Film card.', CAMERAS.map(([n, patch, tip]) => chip(v, { ...BARE, ...patch }, n, tip))],
       ['Operator', 'Sets the hand, the snap and the focus hunt.', HANDS.map(([n, patch, tip]) => chip(v, patch, n, tip))],
     ],
     read: (/** @type {Record<string, any>} */ v, /** @type {any} */ { live, inst }) => {
@@ -75,8 +75,9 @@ export function operatorCard(lens, film, bare) {
         ...(live.drawn == null ? [] : [['drawn', live.drawn.toFixed(1), ' fps', 'Frames drawn each second, measured']]),
       ];
     },
-    hide: (/** @type {string} */ k, /** @type {Record<string, any>} */ v) => k !== 'stop' && k !== 'blades' && lensIdle(k, v) || filmIdle(k, v),
-    rehide: lens.rehide, loads: lens.loads, figs: { ...lens.figs, ...film.figs }, modes: film.modes, marks: film.marks, nameGroups: film.nameGroups,
+    // The Lens and Film knobs stay as values; their cards show them.
+    hide: (/** @type {string} */ k) => k in BARE, more: ['lens', 'film'],
+    loads: lens.loads,
     nameTips: { ...lens.nameTips, ...film.nameTips, tele: ['The wide view.', 'Zoomed in on the subject.'], subject: ['The camera follows nothing.', 'The tower.', 'The lamp.', 'The pipe.', 'The airplane, while it flies.', 'The point of the last click.'] },
     units: { ...pickKeys({ ...lens.units, ...film.units }, true), rail: [1, ' m', 1] },
     fmt: { ...lens.fmt, ...film.fmt, hour: (/** @type {number} */ x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; } },

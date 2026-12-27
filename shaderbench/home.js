@@ -121,6 +121,8 @@ export function cardFacts(id, bench, families, toys) {
       ...(backends ? [{ text: backends }] : []),
     ]
     : [card.file, ...card.also ?? []].map(x => ({ text: `shared/${x}` }));
+  // The cards that hold the knobs this card leaves out.
+  for (const m of card.more ?? []) if (bench[m]) facts.push({ text: `${bench[m].name} knobs`, to: `card:${m}` });
   if (f) facts.push({ text: plural(f.users.length, 'toy').replace(/^\d+ /, ''), strong: String(f.users.length), to: 'tab:toys' }, { text: 'main shelf', strong: String(f.users.filter((/** @type {any} */ u) => u.shelf === 'main').length), to: 'tab:toys' });
   return facts;
 }

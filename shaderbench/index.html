@@ -1248,9 +1248,10 @@ $('picker').addEventListener('keydown', e => {
 $('home').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) go(b.dataset.id); });
 $('head').addEventListener('click', e => {
   if (e.target.closest('#toHome')) { compareFrom = null; setMode('home'); return; }
-  // A fact that is a link: a family or a system on the home, or the Toys tab.
+  // A fact that is a link: a family or a system on the home, the Toys tab, or another card.
   const [kind, id] = (e.target.closest('[data-to]')?.dataset.to ?? '').split(':');
   if (kind === 'tab') setMode('bench', id);
+  else if (kind === 'card') go(id);
   else if (kind) { compareFrom = null; setMode('home'); document.getElementById(`home-${kind}-${id}`)?.scrollIntoView({ block: 'start' }); }
 });
 // The page switches. A card's file reads the flags when it loads, so the page loads again.
