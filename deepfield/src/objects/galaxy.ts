@@ -8,11 +8,12 @@ import {
   normalize, length, atan, cos, sin, exp, log, pow, sqrt, max, min, abs, clamp, fract, floor, ceil, dot, step, mix,
 } from 'three/tsl';
 import {
-  BackSide, BoxGeometry, ClampToEdgeWrapping, CustomBlending, Data3DTexture, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, NodeMaterial,
+  BackSide, BoxGeometry, ClampToEdgeWrapping, CustomBlending, Data3DTexture, DataTexture, HalfFloatType, LinearFilter, Mesh, MeshBasicNodeMaterial, NodeMaterial,
   OneFactor, OneMinusSrcAlphaFactor, QuadMesh, RenderTarget, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector3,
 } from 'three/webgpu';
 import type { WebGPURenderer } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
+import { milkyWay, type ArmMap } from './milkyway.ts';
 
 const TAU = Math.PI * 2;
 // Steps above the dust layer, in it, and below it.
@@ -71,7 +72,7 @@ const worA = Fn(([q, rh]) => {
   return sqrt(d);
 });
 
-export type Galaxy = { mesh: Mesh; U: Record<string, { value: number }>; omegaP: number; omK: number; bake: (r: WebGPURenderer) => Promise<void>; dust: Data3DTexture; rhoAt: (p: any) => any; HD: number };
+export type Galaxy = { mesh: Mesh; U: Record<string, { value: number }>; omegaP: number; omK: number; bake: (r: WebGPURenderer) => Promise<void>; dust: Data3DTexture; rhoAt: (p: any) => any; HD: number; map?: ArmMap };
 
 export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   const R = g.R, HD = g.hd * 2.5, RB = R * 1.15, H = g.H;
@@ -80,6 +81,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   const omegaP = vcJS(g.rco, g.rt) / g.rco * omK;
   const tanP = Math.tan(g.arms.pitch * Math.PI / 180);
   const U = {
+    steps: uniform(N2),
     // The arm pattern's angle, in turns.
     pat: uniform(0),
     // Each flow phase's own time and offset, in turns; wA is phase A's weight.
@@ -195,11 +197,14 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   });
   // The arm pattern, in its own frame. R: arm light. G: young light.
   // B: the dust envelope. A: pink or blue knots.
-  const rtArms = new RenderTarget(PA, PR, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false });
-  rtArms.texture.minFilter = rtArms.texture.magFilter = LinearFilter;
-  rtArms.texture.generateMipmaps = false;
-  rtArms.texture.wrapS = RepeatWrapping;
-  rtArms.texture.wrapT = ClampToEdgeWrapping;
+  const map = g.pattern === 'milkyway' ? milkyWay(PA, PR, R * RMAX) : undefined;
+  const rtArms = map ? null : new RenderTarget(PA, PR, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false });
+  const pattern = map ? new DataTexture(map.data, PA, PR) : rtArms.texture;
+  pattern.minFilter = pattern.magFilter = LinearFilter;
+  pattern.generateMipmaps = false;
+  pattern.wrapS = RepeatWrapping;
+  pattern.wrapT = ClampToEdgeWrapping;
+  if (map) pattern.needsUpdate = true;
   const arms = Fn(() => {
     const q = uv(), thp = q.x.mul(TAU), rf = q.y.mul(RMAX), r = rf.mul(R);
     const at = (y, k) => tex(vec3(cos(thp).mul(r), y, sin(thp).mul(r)).mul(k));
@@ -238,7 +243,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   // The dust density at p, with no close-in detail; the stars' sight lines read it.
   const rhoAt = (p) => {
     const r = length(p.xz), rf = r.div(R), h = p.y, phi = atan(p.z, p.x);
-    const dEnv = texture(rtArms.texture, vec2(phi.div(TAU).sub(U.pat), min(rf, RMAX).div(RMAX))).level(0).b;
+    const dEnv = texture(pattern, vec2(phi.div(TAU).sub(U.pat), min(rf, RMAX).div(RMAX))).level(0).b;
     const fill = clamp(dEnv.mul(1.2).sub(0.2), -0.4, 1);
     const om = float(1).sub(exp(r.div(-g.rt))).div(max(r, 0.05)).mul(omK).sub(omegaP);
     const angA = phi.div(TAU).sub(U.pat).sub(om.mul(U.tA)).sub(U.offA);
@@ -248,7 +253,6 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     const d = soft(look3(angA, rf, yu).r).mul(U.wA).add(soft(look3(angB, rf, yu).r).mul(float(1).sub(U.wA)));
     return d.mul(dEnv).mul(exp(sq(h.div(g.hd)).negate())).mul(step(rf, 1.15));
   };
-  const armQuad = (() => { const m = new NodeMaterial(); m.fragmentNode = arms(); return new QuadMesh(m); })();
   const passes = [raw, shaded].map((f) => { const m = new NodeMaterial(); m.fragmentNode = f(); return new QuadMesh(m); });
   const bake = async (renderer: WebGPURenderer) => {
     const prev = renderer.getRenderTarget();
@@ -256,10 +260,14 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
     passes[0].render(renderer);
     renderer.setRenderTarget(rtDust);
     passes[1].render(renderer);
-    renderer.setRenderTarget(rtArms);
-    armQuad.render(renderer);
+    if (rtArms) {
+      const m = new NodeMaterial();
+      m.fragmentNode = arms();
+      renderer.setRenderTarget(rtArms);
+      new QuadMesh(m).render(renderer);
+      m.dispose();
+    }
     renderer.setRenderTarget(prev);
-    armQuad.material.dispose();
     // The backends disagree on row order; the first row's v says which.
     const probe = await renderer.readRenderTargetPixelsAsync(rtRaw, 0, 0, 1, 1);
     const px = await renderer.readRenderTargetPixelsAsync(rtDust, 0, 0, NA, NR * NL);
@@ -292,7 +300,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
       const td1 = float(-HD).sub(ro.y).div(ry), td2 = float(HD).sub(ro.y).div(ry);
       const sIn = clamp(min(td1, td2), tLo, tHi), sOut = clamp(max(td1, td2), tLo, tHi);
       // An edge-on ray crosses the dust the long way and takes more steps.
-      const n2 = clamp(ceil(sOut.sub(sIn).div(R / CELLS * 0.5)), N2, N2X).toVar();
+      const n2 = clamp(ceil(sOut.sub(sIn).div(R / CELLS * 0.5)), U.steps, U.steps.mul(N2X / N2)).toVar();
       const dt1 = sIn.sub(tLo).div(N1), dt2 = sOut.sub(sIn).div(n2), dt3 = tHi.sub(sOut).div(N3);
       // K: interleaved gradient noise breaks step bands cleanly, as in 3C 273.
       const jq = fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189)).sub(0.5);
@@ -308,7 +316,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
         const phi = atan(p.z, p.x);
         // The arm pattern turns rigid; thp is the angle in its frame.
         const thp = phi.sub(U.pat.mul(TAU)).toVar();
-        const pat = texture(rtArms.texture, vec2(phi.div(TAU).sub(U.pat), min(rf, RMAX).div(RMAX))).level(0).toVar();
+        const pat = texture(pattern, vec2(phi.div(TAU).sub(U.pat), min(rf, RMAX).div(RMAX))).level(0).toVar();
         const arm = pat.r;
 
         // Starlight. The bulge, the bar and the halo are old and gold.
@@ -392,5 +400,5 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   const mesh = new Mesh(new BoxGeometry(RB * 2, H * 2, RB * 2), mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;
-  return { mesh, U, omegaP, omK, bake, dust, rhoAt, HD };
+  return { mesh, U, omegaP, omK, bake, dust, rhoAt, HD, map };
 }

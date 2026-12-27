@@ -10,6 +10,7 @@ import { AdditiveBlending, InstancedBufferAttribute, Sprite, SpriteNodeMaterial,
 import type { Data3DTexture } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
 import type { Galaxy } from './galaxy.ts';
+import { birthplace } from './milkyway.ts';
 
 const TAU = Math.PI * 2;
 // Kinds: bulge, old disc, young, knot, globular cluster.
@@ -37,7 +38,7 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(TAU * rand());
   const tanP = Math.tan(g.arms.pitch * Math.PI / 180);
   // The mix of kinds follows the galaxy's own light.
-  const young = Math.min(0.36, g.disc.young * 0.08), glob = g.halo.L > 0 ? 0.03 : 0.004;
+  const young = gal.map ? 0.13 : Math.min(0.36, g.disc.young * 0.08), glob = g.halo.L > 0 ? 0.03 : 0.004;
   const bulge = Math.min(0.4, 0.12 + g.bulge.L * 0.4);
   const A = new Float32Array(count * 4), B = new Float32Array(count * 4);
   const put = (i: number, r: number, th: number, h: number, kind: number, age: number, lum: number) => {
@@ -50,11 +51,15 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
     const u = rand();
     if (u < young) {
       // A young cluster: born together on an arm, so its stars age and fade together.
-      let rc = 0;
-      do rc = g.R * g.arms.start + -Math.log(rand() * rand() + 1e-9) * g.Rd * 1.1; while (rc > g.R * 0.92);
-      const lr = Math.log(rc / g.R / g.arms.start);
-      const minor = rand() < g.arms.minor / (1 + g.arms.minor);
-      const thc = lr / tanP + TAU * Math.floor(rand() * g.arms.m) / g.arms.m + (minor ? Math.PI / g.arms.m : 0) + gauss() * 0.12;
+      let rc = 0, thc = 0;
+      if (gal.map) {
+        ({ r: rc, angle: thc } = birthplace(gal.map, rand));
+      } else {
+        do rc = g.R * g.arms.start + -Math.log(rand() * rand() + 1e-9) * g.Rd * 1.1; while (rc > g.R * 0.92);
+        const lr = Math.log(rc / g.R / g.arms.start);
+        const minor = rand() < g.arms.minor / (1 + g.arms.minor);
+        thc = lr / tanP + TAU * Math.floor(rand() * g.arms.m) / g.arms.m + (minor ? Math.PI / g.arms.m : 0) + gauss() * 0.12;
+      }
       const xc = rc * Math.cos(thc), zc = rc * Math.sin(thc), age = rand();
       const n = Math.min(count - i, 1 + Math.floor(Math.pow(rand(), 2.2) * 36));
       // Half the clusters glow in the pink of their hydrogen: a knot at the centre.
@@ -108,7 +113,7 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   // Young stars drift through the pattern from the arm where they were born.
   // The arms wander as the dust's do, so stars and lanes agree.
   const wobAt = (thp) => texture3D(noise, vec3(cos(thp).mul(r), 0.37, sin(thp).mul(r)).mul(0.11).div(8)).level(0).g.sub(0.5).mul(2.2);
-  const thBorn = th0.sub(wobAt(th0).div(g.arms.m));
+  const thBorn = gal.map ? th0 : th0.sub(wobAt(th0).div(g.arms.m));
   const thY = thBorn.add(om.sub(omegaP).mul(age).mul(life).mul(TAU)).add(U.pat.mul(TAU));
   const th = mix(thOld, thY, isY);
   const pos = vec3(r.mul(cos(th)), h, r.mul(sin(th)));

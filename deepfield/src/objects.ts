@@ -4,6 +4,7 @@ import type { Frame } from './view/zoom.ts';
 
 export type Disc = {
   kind: 'disc';
+  pattern?: 'milkyway';
   // The dust disc's edge, the star disc's scale length, the star and dust scale heights.
   R: number; Rd: number; hz: number; hd: number;
   // The bounding half height: the bulge and the halo fit inside it.
@@ -90,15 +91,15 @@ export type Obj = { id: string; name: string; group: string; colour: string; spe
 
 // The Milky Way: a barred spiral at a 30 degree tilt, as the Gaia maps draw it.
 const MILKY_WAY: Disc = {
-  kind: 'disc', R: 16, Rd: 2.6, hz: 0.3, hd: 0.1, H: 3.2, rhl: 5.5, rt: 1.2, rco: 9,
-  arms: { m: 2, pitch: 12.5, sharp: 3, minor: 0.6, start: 0.24, amp: 1 },
-  bulge: { a: 0.7, q: 0.6, L: 0.45 },
-  bar: { len: 3.6, w: 1.1, L: 0.25 },
+  kind: 'disc', pattern: 'milkyway', R: 16, Rd: 2.6, hz: 0.3, hd: 0.1, H: 3.2, rhl: 5.5, rt: 1.2, rco: 9,
+  arms: { m: 4, pitch: 12.5, sharp: 3, minor: 0, start: 0.24, amp: 1 },
+  bulge: { a: 0.52, q: 0.6, L: 0.57 },
+  bar: { len: 3.95, w: 0.97, L: 0.56 },
   halo: { a: 6, L: 0 },
   // White and lavender arms, as the ESO and Hubble pictures (Tom, 2026-12-06).
-  disc: { L: 0.9, young: 4, knots: 0, k: 1.8, tint: [0.8, 0.76, 1.0], youngTint: [0.72, 0.72, 1.1] },
+  disc: { L: 0.68, young: 5, knots: 0.06, k: 1.48, tint: [0.96, 0.82, 0.88], youngTint: [0.49, 0.64, 1.16] },
   // lit: the clouds catch the bulge's light, as 3C 273's band. soft: smooth billow edges.
-  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95, lit: 1.5, tint: [0.82, 0.8, 1.0], soft: 0.12, erode: 0.6 },
+  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.05, edge: 0.98, lit: 0.35, tint: [0.95, 0.71, 0.61], soft: 0.09, erode: 0.6 },
   view: { inc: 30, pa: 0 },
   stops: {
     // The Sun's stretch of arm, 8.2 kpc out, with no label.

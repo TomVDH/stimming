@@ -221,6 +221,7 @@ try {
   const d = new Vector3(), u = new Vector3(), rt = new Vector3(), at = new Vector3(), q = new Quaternion();
   const place = () => {
     const spec = obj.spec, a = patOf() * TAU;
+    view.post.volume.set(galaxies.get(obj.id), zoom.cam.z, st.detail);
     const stops = { long: turnAt(spec.stops.long, a), wide: turnAt(spec.stops.wide, a), full: spec.stops.full };
     const f = frameAt(zoom.cam.z, stops);
     const inc = spec.view.inc * Math.PI / 180, pa = spec.view.pa * Math.PI / 180;

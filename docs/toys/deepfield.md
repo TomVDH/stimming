@@ -41,6 +41,7 @@ The MVP holds three: the Milky Way, the Sombrero and the cosmic web. The Pinwhee
 - Each view past the web's full view has a short card (Tom, 2026-12-07): the edge, the mirrors and each threshold. It plays 2 s after the zoom rests there. A name, a type line, an idea and a source line, from the idea's Wikipedia article (`SHORT` in `src/facts.ts`). It has no article, so its I hint is off.
 - Each object has its own colour, from its look (`src/ui/tint.ts`). The bar, the card, the article and the photo dither take it, as in Star Chart (Tom, 2026-12-07).
 - Each object stands at its true tilt as seen from Earth. The Milky Way stands at a 30 degree tilt, as the Gaia maps draw it.
+- The Milky Way models four long spiral arms and shorter branches around a warm bar. The long lens follows the Orion Spur at 8.2 kpc. Young clusters form in the same clouds that light the arms.
 - Every visit opens at x32 and glides in to the full view, after the intro.
 - Turn is the galaxy's own spin on a flat rotation curve. The arm pattern turns rigid; stars and dust flow through it and never wind up.
 - The cosmic web fills all space in 3D, out to the edge of the observable universe (14.3 Gpc). Its matter grows as real structure grows: a random density field with a cold dark matter spectrum moves a grid of particles (the Zel'dovich step), so they meet in sheets, threads and knots with lace at every scale. Particles in the voids drop out, so the voids stay dark. Each particle is a soft splat 3 Mpc across, so the strands read as violet smoke; dense knots turn warm white, and a few galaxies show a sharp core. Only 450 Mpc of depth shows, fading to black; deeper, the threads stack into grey. A pull-back flies backward through it: near strands stream past the eye. Far galaxies redden. Near x16 the eye flies out through the edge in a wash of first light; the ball's foam and skin fade in once the ball nearly fits the frame, so no flat face fills the screen.
@@ -113,14 +114,16 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 |---|---|---|
 | `index.html` | 90 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
-| `src/main.ts` | 425 | Boot, camera, turn, input, the card's timing |
-| `src/objects.ts` | 291 | The objects' specs and stops |
-| `src/post.ts` | 175 | Bloom, grade, grain, film curve |
+| `src/main.ts` | 426 | Boot, camera, turn, input, the card's timing |
+| `src/objects.ts` | 292 | The objects' specs and stops |
+| `src/post.ts` | 178 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 117 | Renderer, camera, frame loop, sleep |
+| `src/view/volume.ts` | 68 | Close views of a disc: the volume draws separately from the stars |
 | `src/view/zoom.ts` | 149 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
-| `src/objects/galaxy.ts` | 396 | The disc galaxy's dust and arm bakes and volume march |
-| `src/objects/stars.ts` | 175 | Resolved stars, young clusters, knots |
+| `src/objects/galaxy.ts` | 404 | The disc galaxy's dust and arm bakes and volume march |
+| `src/objects/milkyway.ts` | 102 | The Milky Way's arms, dust lanes and cluster birthplaces |
+| `src/objects/stars.ts` | 180 | Resolved stars, young clusters, knots |
 | `src/objects/elliptical.ts` | 174 | An elliptical galaxy: the marched body, globular clusters, resolved stars, ring clusters, the core point |
 | `src/objects/ring.ts` | 109 | A ring of young stars round the core: a flat band with knots, and a far galaxy in the gap |
 | `src/objects/jet.ts` | 84 | A galaxy's jet and counter-jet: a column of light solved per pixel, with knots and strands |
@@ -161,7 +164,9 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Sky | HDR (half float) | `scene.backgroundNode` (`sky.ts`) | Near stars and far galaxies, hashed on cube faces |
-| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 to 144 in it by the path's length (edge-on rays cross it the long way), 12 below. Lit dust glows by the light that reaches it, as 3C 273's band; its far side shades. Each spec may set the disc's gain and tints, the dust's light and tint, and the billow softness; the Milky Way takes white and lavender arms from the ESO and Hubble pictures |
+| Galaxy | HDR | `MeshBasicNodeMaterial`, back faces of a box (`galaxy.ts`) | Marches starlight and dust; premultiplied over the sky. 12 steps above the dust layer, 48 to 144 in it by the path's length, 12 below. Lit dust glows by the light that reaches it. Each spec may set the disc's gain and tints, the dust's light and tint, and the billow softness |
+| Close disc | HDR | `volume.ts` | Inward of zoom 1.75, Standard draws the volume at up to 220,000 pixels with 20 to 60 dust steps. Low takes 105,000 pixels and 14 to 42 steps. High keeps full resolution and all steps. The sky and individual stars keep their resolution at every stop |
+| Milky Way arm map | RGBA8 | `milkyway.ts`, 2048 x 1024 | A fixed noise field bends the arms and breaks up their lanes. The four channels carry old and young light, dust cover and knot tint. The other discs use the arm bake below |
 | Galaxy dust bake | RGBA8 | Two `QuadMesh` passes into a 768 x 8192 atlas at load, read back into a 768 x 512 x 16 `Data3DTexture` (`galaxy.ts`) | In the flow frame (angle, radius, height): R the billow field (two Worley scales stretched along the orbit, eroded by value noise), G the dust six steps toward the core, B the knot sites, A the dust above and below. The march turns it by its lookup angle. Close in, three octaves of fine noise (cells of R / 100, R / 260, R / 680) wear the billow edges and open holes, in the flow frame; each fades in once its cell spans six pixels. There the edges sharpen, the dust thickens and its glow dims, so the rifts read |
 | Galaxy arm bake | RGBA16F | One `QuadMesh` pass into a 2048 x 1024 target at load, read in the march (`galaxy.ts`) | In the arm pattern's frame (angle, radius to 1.15 R): R arm light, G young light, B the dust envelope, A pink or blue knots. Each lane is sharp on its arm side and fades slowly inward; its edge ruffles at about 0.3 kpc; feathered spurs cross the arm in groups. A dust ring (the Sombrero's) is sharp on its inner edge and soft on its outer, with a faint band each side, and wanders a little in radius; in the march its main band closes the billows, so its edges read crisp |
 | Elliptical | HDR | `MeshBasicNodeMaterial`, back faces of a sphere (`elliptical.ts`) | A Hernquist body and a faint cD envelope, marched along each ray with steps crowded at the closest point (u = b sinh s). No dust. A cored body (IC 1101) is flat inside its core, then falls as r^-2 and r^-4. The exposure falls with the frame inside the full view |
@@ -181,7 +186,7 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 |---|---|---|---|
 | `dustK` | float | Dust opacity per kpc | Milky Way 42, Sombrero 30 |
 | `starL` | float | Starlight gain | 1 |
-| `knotL` | float | Volume knot gain (the knots now draw as points) | 1 |
+| `knotL` | float | Volume knot gain | 1 |
 | `pat` | float | The arm pattern's angle, in turns | 0 to 1 |
 | `tA`, `tB`, `offA`, `offB`, `wA` | float | The two flow phases | Set each frame |
 | `exposure` | float | Before the film curve | 1.1 |
