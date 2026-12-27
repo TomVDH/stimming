@@ -15,6 +15,8 @@ import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } 
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
 import { GATE, LANES, ROWS } from '../transit/src/broadway/gates.ts';
+import { LONG as CAR_LONG } from '../shared/vehicles/sizes.js';
+import { BAYS, BLOCKS, GROUND, ISLANDS, MASTS, PARKED, PLANTS } from '../transit/src/broadway/carpark.ts';
 import { BOXES, grid, LOBBY, PIERS } from '../transit/src/broadway/south.ts';
 import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
@@ -325,6 +327,22 @@ test('the south lobby has its own way to both platforms, and the market stands c
   assert.ok(PATHS.route({ floor: 'market', x, z }, GATES[7]).some(p => p.lane !== undefined), 'the lobby leaks');
   for (const p of PIERS) assert.ok(!BOXES.some(b => within(p, b)));
   for (const b of BOXES) for (const p of b) assert.ok(kerb(p) > 3, `${p}`);
+});
+
+test('each parked car stands in its own bay on the asphalt, clear of the islands, the posts and the trees', () => {
+  assert.ok(PARKED.length > 25 && PARKED.length < 0.8 * BAYS.length, `${PARKED.length} of ${BAYS.length}`);
+  PARKED.forEach((c, i) => {
+    for (const a of [-0.5, 0.5]) for (const s of [-1, 1]) {
+      const p = [c.x + c.dx * a * CAR_LONG[c.kind] - c.dz * s, c.z + c.dz * a * CAR_LONG[c.kind] + c.dx * s];
+      assert.ok(within(p, GROUND) && BLOCKS.some(l => nearest([...l, l[0]], p).d < 0.7 || within(p, l)), `${c.kind} at ${p}`);
+      assert.ok(!ISLANDS.some(l => within(p, l)), `${c.kind} on an island at ${p}`);
+    }
+    for (const [x, z] of [...MASTS, ...PLANTS.filter(q => q.kind !== 'laurel').map(q => [q.x, q.z])]) {
+      const u = (x - c.x) * c.dx + (z - c.z) * c.dz, v = (z - c.z) * c.dx - (x - c.x) * c.dz;
+      assert.ok(Math.abs(u) > CAR_LONG[c.kind] / 2 + 0.1 || Math.abs(v) > 1.05, `${c.kind} hits a post or a tree at ${x}, ${z}`);
+    }
+    for (const o of PARKED.slice(i + 1)) assert.ok(Math.hypot(o.x - c.x, o.z - c.z) > 2.4);
+  });
 });
 
 test('nobody walks through a cabinet or a paddle', () => {

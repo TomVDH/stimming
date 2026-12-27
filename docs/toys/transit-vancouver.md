@@ -150,6 +150,7 @@ Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . 
 The theatre on Broadway is the first. Its front follows Street View (July 2024): dark tiles, a white and red arch, a red upright sign, a round marquee over the doors, and striped awnings. It is 16.6 m wide and 13 m high; both are read from the pictures. The bulbs, the red tubes and the doors light up in the dusk. The sign is blank, and nobody can read the board.
 The drugstore north of Broadway stands under the guideway and east of it: one storey, brick piers, wide windows, a red band and a thin canopy, with no name. Its outline is on the map (`bake/map.py`); its part under the guideway follows Street View.
 The big market south of Broadway (Tom, 2026-12-27: "Right, do the Safeway") has its outline from the map, and its fronts from Street View: olive walls over terracotta panels, pale piers with round lamps, trellises on Broadway, and a gabled porch with a plain red disc at the car park. No name and no logo.
+Its car park (Tom, 2026-12-27: "Good, car park next") follows the view from the air: four double rows of bays at 60 degrees in yellow paint, one-way lanes with arrows, kerbed islands with a tree and shrubs, and three lamp posts. 35 cars stand in 56 bays, and never drive. The way in is on Broadway, and the way out on 10th Avenue.
 The station's south lobby lies beside it under the platforms: a white front with two wide doors, glass on the west side, and closed rooms in the middle.
 The station's front stands beside the drugstore: a white beam with a blue field on two white piers, and a glass roof as far as the gates.
 
@@ -232,7 +233,8 @@ None.
 - Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
 - The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
 - The station's door on 10th Avenue, at the south end of the platforms, is missing. So are the rooms for bicycles beside it.
-- The market's car park is bare pavement, with no cars.
+- The parked cars have their lamps on in the dusk. The shared cars know no parked car with its lamps off.
+- The market's car park ends at the block's edge. The real one goes on for about 40 m to the east.
 - People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The health centre west of the north-west corner is newer, so it is missing. The shop beside the new platform is cut back to make room for it.

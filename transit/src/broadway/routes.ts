@@ -7,6 +7,7 @@ import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square } from './lanes.ts'
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from './map.ts';
 import type { Point } from './map.ts';
 import { STREET } from './green.ts';
+import { BLOCKS, ISLANDS, MASTS, onLot, PLANTS } from './carpark.ts';
 import { BACK_WALL, BOXES, PIERS, ROOMS, SOUTH_STAIRS, WEST_WALL } from './south.ts';
 import { ENTRY, LOW, STORE } from './store.ts';
 import { HOLDERS } from './wires.ts';
@@ -137,7 +138,10 @@ export const FLOORS: Record<FloorId, Floor> = {
   },
   shops: corner(-1, -1), south: corner(-1, 1),
   // The south lobby has rooms in its middle, and is open to the street on both sides of them.
-  market: corner(1, 1, [...BOXES.map(l => round(l, 0.35)), round(ROOMS, 0.35), round(WEST_WALL, 0.35), round(BACK_WALL, 0.35), ...PIERS.map(p => post(...p, 0.6, 0.35)), OUTER.low, ISLAND.low, ...SHUT('market')]),
+  market: { ...corner(1, 1, [...BOXES.map(l => round(l, 0.35)), round(ROOMS, 0.35), round(WEST_WALL, 0.35), round(BACK_WALL, 0.35), ...PIERS.map(p => post(...p, 0.6, 0.35)), OUTER.low, ISLAND.low, ...SHUT('market'),
+    // The rows of parked cars, the islands, the trees and the lamp posts of the car park.
+    ...[...BLOCKS, ...ISLANDS].map(l => round(l, 0.35)), ...PLANTS.filter(p => p.kind !== 'laurel').map(p => post(p.x, p.z, 0.15, 0.3)), ...MASTS.map(p => post(...p, 0.32, 0.3))]),
+    rise: (x, z) => street(x, z) + (onLot([x, z]) ? 0.05 : 0) },
   hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), EAST.low] },
   lower: {
     y: 0, lane: 0.5, rise: x => lower(x), inside: (x, z) => x > LOWER.x0 + 0.5 && x < LOWER.x1 - 0.5 && z > edges(x).north + 0.35 && z < edges(x).south - 0.35,

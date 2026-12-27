@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T08:30:05Z
+updated_at: 2026-12-27T08:42:25Z
 parent: stimming-1j4f
 ---
 
@@ -17,7 +17,8 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [x] The fare gates: rows of grey cabinets with blue fronts and dark paddles in both station houses, and the people walk through them
 - [x] The drugstore under the guideway, and the station's real doors. Tom, 2026-12-27: "you invented an entrance where the shoppers drug mart is"
 - [x] The station's south lobby beside the market, with two rows of gates and a flight of stairs to each platform
-- [ ] The market's car park, with cars
+- [x] The market's car park, with cars. Tom, 2026-12-27: "Good, car park next"
+- [ ] Parked cars with their lamps off: it needs a small change in `shared/vehicles/`, and Tom's yes
 - [ ] The station's door on 10th Avenue
 - [x] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
 - [ ] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (2, 17)

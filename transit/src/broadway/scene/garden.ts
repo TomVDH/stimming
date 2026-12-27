@@ -2,7 +2,8 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
 import { makeTrees } from '../../../../shared/diorama/trees.js';
 import type { Shape } from '../../../../shared/diorama/trees.js';
-import { BLOCK } from '../dims.ts';
+import { BLOCK, street } from '../dims.ts';
+import { PLANTS } from '../carpark.ts';
 import { BANK, edge, leaves, SHRUBS, slopeAt, STREET, undergrowth, weeds } from '../green.ts';
 import type { Kind, Tuft } from '../green.ts';
 import { PARTS } from './grey.ts';
@@ -38,6 +39,8 @@ export function garden() {
   shrubs(false);
   T.cover(spots(weeds()), new Color(1.35, 1.3, 0.8));
   plant([...STREET.filter(p => !p.back), ...BANK]);
+  // The car park's own trees and hedges.
+  for (const { x, z, high, kind } of PLANTS) T.tree({ x, z, foot: street(x, z) + 0.15, high, shape: SHAPE[kind], tint: tint(kind), lush: kind === 'laurel' ? 0.6 : 1, ...(kind === 'laurel' ? { wide: high * 1.7 } : {}) });
   // What stands on the strip behind the trench sinks with it.
   PARTS.into('earth', () => {
     side(true);

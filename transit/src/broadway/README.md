@@ -20,6 +20,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `routes.ts` | Where people can walk: eight floors, their walls, the stairs and the ramps (pure, tested) |
 | `store.ts` | The drugstore under the guideway, the station's front beside it, and what is left of the station houses at street level (pure, tested) |
 | `south.ts` | The market's own grid, and the south lobby with its stairs (pure, tested) |
+| `carpark.ts` | The market's car park: ground, bays, islands, plants, and which bays hold a car (pure, tested) |
 | `gates.ts` | The rows of fare gates, their lanes, and who takes which one (pure, tested) |
 | `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
@@ -30,6 +31,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/buildings.ts` | The buildings: a look for each, shop fronts, windows, roofs |
 | `scene/gates.ts` | The fare gates: cabinets, paddles that open, glass, beams |
 | `scene/market.ts` | The big market beside the upper station |
+| `scene/carpark.ts` | The car park's ground, paint, kerbs and lamp posts |
 | `scene/lobby.ts` | The station's south lobby under the platforms |
 | `scene/store.ts` | The drugstore and the station's front |
 | `scene/theatre.ts` | The theatre's front: the arch, the upright sign, the marquee, the awnings |
@@ -37,7 +39,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/trains.ts` | The metro trains, where the timetable has them |
 | `scene/freight.ts` | The freight train and its containers, where the timetable has them |
 | `scene/corner.ts` | Round kerbs, red bus lanes, lane marks, crossings, and the lights |
-| `scene/cars.ts` | The cars, where the traffic has them |
+| `scene/cars.ts` | The cars, where the traffic has them, and the parked ones |
 | `scene/buses.ts` | The buses, and the poles of the trolleybuses |
 | `scene/people.ts` | The people's cards, and who rides |
 | `scene/lamps.ts` | The lamps, with the shared diorama lamps |

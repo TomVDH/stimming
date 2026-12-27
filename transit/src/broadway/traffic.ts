@@ -22,7 +22,7 @@ export function timeLeft(group: Group, t: number): number {
 }
 
 /** The share of each kind, of a hundred. Large cars and pickups are common here. */
-const MIX = { suv: 28, sedan: 20, pickup: 13, hatch: 12, evsedan: 9, van: 7, small: 5, evhatch: 4, covered: 2 } as const;
+export const MIX = { suv: 28, sedan: 20, pickup: 13, hatch: 12, evsedan: 9, van: 7, small: 5, evhatch: 4, covered: 2 } as const;
 export type Rare = 'compact';
 /** The buses that stand ready, by kind. */
 export const FLEET = { trolley: 4, trolleyBendy: 4, rapid: 5 } as const satisfies Partial<Record<BusKind, number>>;
