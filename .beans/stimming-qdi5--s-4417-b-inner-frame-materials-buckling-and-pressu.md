@@ -25,7 +25,7 @@ Tom, 2026-12-27: "inner frame pbr and buckle / pressure crack effect". One visua
 
 `shade()` in `cabin.ts` is new: the pane is a polygon area light, six rays follow the brushed lobe to the sky, the rear slit is a strip light. Brushed metal band and seat, ground ceramic sill, graphite gaskets, wear, soot, scorch, oxide colour above 500 K. Geometry, buckling and cracks are unchanged.
 
-Cost, my timing with `__gg.gpuBench`, WebGPU, 2,075 x 1,157, -620 km, one tab, shared GPU: 12.9 ms before, 13.7 after. A constant array read in a loop cost about 12 ms more: naga copies the whole array for each read. The corners are now written out.
+Cost, my timing with `__gg.gpuBench`, WebGPU, 2,075 x 1,157, -620 km, one tab, shared GPU: 12.9 ms before, 13.7 after. The first version ran at 24 to 26 ms. Three changes together fixed it, not timed one by one: the pane's corners are written out (naga copied a constant array for each read in a loop), a cheaper edge test for the reflections, and no reflection rays on the flat of the band.
 
 Checked: WebGPU and WebGL2 at -20 and -620 km, WebGPU at -96, -205, -400, -575 km and the crush. Not checked: a phone, a narrow window, reduced motion, a full dive in motion.
 
