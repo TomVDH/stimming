@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T07:43:05Z
+updated_at: 2026-12-27T07:55:41Z
 parent: stimming-1j4f
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-27: "pay attention to the buildings around the intersection etc. . 
 Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to 2025). Looked at only; nothing is copied. No shop, theatre or operator names, numbers or logos on the models. One building at a time, and Tom looks after each.
 
 - [x] The theatre: a red upright sign with bulbs, a white and red arch on dark tiles, a round marquee, striped awnings (building 4 in `map.ts`, and the first 3 m of 1)
-- [ ] The fare gates: rows of grey cabinets with blue fronts and dark paddles in both station houses, and the people walk through them
+- [x] The fare gates: rows of grey cabinets with blue fronts and dark paddles in both station houses, and the people walk through them
 - [ ] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
 - [ ] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (2, 17)
 - [ ] North-west corner: a low dark bank with a red band (3). West of it a health centre of four storeys, brick with big windows; the 2009 data still has a small roof there (15)
@@ -24,4 +24,6 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 
 ## Notes
 
-The theatre stands in `transit/src/broadway/theatre.ts` and `scene/theatre.ts`. Tom has not looked yet.
+The theatre stands in `transit/src/broadway/theatre.ts` and `scene/theatre.ts`. Tom, 2026-12-27: "Good, fare gates".
+
+The gates stand in `transit/src/broadway/gates.ts` and `scene/gates.ts`. Each way through a row gets a lane of its own direction by chance. The crowd costs no more than before (about 1.5 ms a step for 1170 people in Node). A hole in the walls of the big station house is shut too: some people walked over the trench. Tom has not looked yet. The real station's south door is not built.

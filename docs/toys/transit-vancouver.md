@@ -135,6 +135,10 @@ Up to 24 people get off a fast bus on the Drive's bridge. The most common goals 
 People ride in the trains and the buses too.
 The two station houses are open at their ends now, and each has a hole in its upper floor for the stairs. Which doors the real houses have is a guess.
 
+Tom, 2026-12-27: "Good, fare gates". Four rows of gates, 22 lanes in all, stand inside both station houses and in the hall over the trench. Nobody comes to a train without one.
+People who go in keep to the right half of a row, and people who come out take the other half. Each row has one wide lane for both ways. The dark paddles slide away for each person, and shut after.
+The cabinets, the round readers and the beams follow photographs, with no words on them. Where each row stands is a guess.
+
 ## Materials
 
 Each part has a surface of the shared Block surfaces, in a colour read from photographs: slabs of 1.2 m on the pavements, tiles of 0.8 m on the platforms, worn asphalt, concrete, brick, wood under the lower roofs, painted steel, and brown track beds.
@@ -222,6 +226,8 @@ None.
 - The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
 - Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
 - The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
+- Trees and posts block the pavements on the south side of Broadway and at the far ends of the Drive, so nobody walks past the theatre. Four of the eight places where people come in lead nowhere (`stimming-q5js`).
+- The real station has a door south of Broadway too, with its own gates. It is missing here.
 - People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009. The health centre west of the north-west corner is newer, so it is missing. The shop beside the new platform is cut back to make room for it.

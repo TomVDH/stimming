@@ -14,6 +14,7 @@ import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../tr
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
+import { GATE, LANES, ROWS } from '../transit/src/broadway/gates.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
@@ -283,6 +284,35 @@ test('people come free at each end of the stairs, the crossings and the gates, a
   some.lower = { floor: 'lower', x: 20, z: LOWER.mid };
   assert.equal(Object.keys(some).length, Object.keys(FLOORS).length);
   for (const a of Object.values(some)) for (const b of Object.values(some)) if (a !== b) assert.ok(route(a, b), `no way from ${a.floor} to ${b.floor}`);
+});
+
+test('the fare gates shut both stations off, and everybody goes in and out through a lane of the own way', () => {
+  for (const r of ROWS) {
+    assert.ok(r.boxes[0] - GATE.wide / 2 > r.ends[0] && r.boxes[r.boxes.length - 1] + GATE.wide / 2 < r.ends[1], `a row does not fit at ${r.mid}`);
+    for (const { a, b } of r.lanes) assert.ok(PATHS.free(r.floor, ...a) && PATHS.free(r.floor, ...b), `${a}`);
+  }
+  const paid = [['lower', 20, LOWER.mid], ['east', 15.3, 56.4], ['west', -10, 33]].map(([floor, x, z]) => ({ floor, x, z })), outside = GATES.filter(g => PATHS.route(g, paid[0])), used = new Set();
+  assert.ok(outside.length > 3);
+  const through = (a, b, ways) => { const way = PATHS.route(a, b), lanes = way.filter(p => p.lane !== undefined); assert.equal(lanes.length, 1, `${a.floor} to ${b.floor}`); used.add(lanes[0].lane); assert.ok(ways.includes(LANES[lanes[0].lane].way)); };
+  for (let i = 0; i < 30; i++) for (const a of outside) for (const b of paid) { through(a, b, ['in', 'both']); through(b, a, ['out', 'both']); }
+  assert.ok(used.size > LANES.length * 0.6, `${used.size} lanes in use`);
+});
+
+test('nobody walks through a cabinet or a paddle', () => {
+  const road = makeTraffic(), trains = makeTrains(), crowd = makePlace(600, trains.all, road);
+  let passed = 0;
+  for (let i = 0; i < 1500; i++) {
+    road.step(1 / 20); trains.step(1 / 20); crowd.step(1 / 20);
+    for (const a of crowd.all) if (a.state === 'walk') for (const { floor, mid, across: [u, v], inward: [p, q], ends } of ROWS) {
+      const x = a.x - mid[0], z = a.z - mid[1], o = x * u + z * v, next = a.way[a.next];
+      if (next.floor !== floor || Math.abs(x * p + z * q) > GATE.long / 2 || o < ends[0] || o > ends[1]) continue;
+      passed++;
+      const lane = LANES[next.lane];
+      assert.ok(lane, `no lane at ${a.x}, ${a.z}`);
+      assert.ok(Math.abs((a.x - lane.mid[0]) * u + (a.z - lane.mid[1]) * v) < lane.w / 2, `beside the lane at ${a.x}, ${a.z}`);
+    }
+  }
+  assert.ok(passed > 500, `${passed}`);
 });
 
 test('each crossing lies before the stop line, and only cars that turn right share its green', () => {
