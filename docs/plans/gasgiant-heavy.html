@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>S 4417 b · Heavy meters</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0d;color:#cfd3d2;font:15px/1.5 "Iosevka Charon",monospace}
+main{max-width:1320px;margin:auto;padding:20px}
+canvas{display:block;width:100%;background:#000}
+header{display:flex;flex-wrap:wrap;gap:4px 24px;padding-bottom:12px}
+a{color:#aeb4b3}a[aria-current]{color:#cfd3d2;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:14px 0}
+nav div{display:flex;flex-wrap:wrap;gap:6px}
+button{min-height:44px;padding:0 14px;background:#161819;color:#aeb4b3;border:1px solid #2b2f30;font:500 15px "Iosevka Charon",monospace;cursor:pointer}
+button[aria-pressed=true]{background:#cfd3d2;color:#0b0c0d;border-color:#cfd3d2}
+button:focus-visible,a:focus-visible{outline:2px solid #e0a45a;outline-offset:2px}
+.low{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+dl{margin:0;display:grid;grid-template-columns:5.5em 1fr;gap:10px 14px}
+dt{color:#7f8786}dd{margin:0}
+@media(max-width:800px){.low{grid-template-columns:1fr}}
+</style>
+<main>
+<header><a href="gasgiant-heavy.html" aria-current="page">Heavy meters</a><a href="gasgiant-meters.html">Meters</a><a href="gasgiant-marks.html">Marks in the glass</a><a href="gasgiant-instruments.html">In the ceramic and the glass</a><a href="gasgiant-further.html">Further directions</a></header>
+<canvas id="view" width="1896" height="1032" role="img"></canvas>
+<nav>
+<div id="which" role="group" aria-label="Meter"></div>
+<div id="deep" role="group" aria-label="Depth"></div>
+</nav>
+<section class="low">
+<canvas id="near" width="1264" height="900" role="img"></canvas>
+<dl id="facts"></dl>
+</section>
+</main>
+<script type="module">
+import { DEPTHS, clamp, wall3 } from './gasgiant-instruments/cabin.mjs';
+import { makeTracer } from './gasgiant-instruments/tracer.mjs?3';
+const $ = id => document.getElementById(id), query = new URLSearchParams(location.search), D = Math.PI/180;
+const load = name => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = `gasgiant-instruments/${name}.webp`; });
+const [rest, left] = await Promise.all(['', 'left-'].map(p => Promise.all(DEPTHS.map(d => load(p + d.km)))));
+await Promise.all(['500 10px "Iosevka Charon"', '300 10px "Iosevka Charon"', '500 10px "Iosevka Term Slab"'].map(f => document.fonts.load(f)));
+
+/* ---------- cameras ---------- */
+const camera = (eye, yaw, pitch, roll, f) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll); return { uEye: eye, uF: f, uLook: [cy*cr - sy*sp*sr, cp*sr, sy*cr + cy*sp*sr, -cy*sr - sy*sp*cr, cp*cr, -sy*sr + cy*sp*cr, -sy*cp, -sp, cy*cp] }; };
+const VIEWS = { rest: { stills: rest, ...camera([-0.13698, 0.00779, 0.37283], 0.28807, 0.05281, 0.12553, 0.5941) }, left: { stills: left, ...camera([-0.105, 0.009, 0.402], -4*D, 3*D, 8*D, 0.5543) } };
+
+/* ---------- seats ---------- */
+const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], unit = a => { const l = Math.hypot(...a); return a.map(v => v/l); }, neg = a => a.map(v => -v);
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+function seat(side, t, z, d) {
+  const o = wall3(side, t, z, d), along = unit(sub(wall3(side, t + 0.01, z, d), wall3(side, t - 0.01, z, d))); let deep = sub(wall3(side, t, z + 0.006, d), wall3(side, t, z - 0.006, d)); const k = dot(deep, along); deep = unit(deep.map((v, i) => v - along[i]*k));
+  let n = cross(along, deep); if (dot(n, sub([0, 0, -0.03], o)) < 0) n = neg(n); return { o, along, deep, n };
+}
+
+/* ---------- readings ---------- */
+const DATA = [{ hull: 1.84, gas: 196, cool: 100 }, { hull: 43.6, gas: 485, cool: 96 }, { hull: 240, gas: 790, cool: 81 }, { hull: 680, gas: 1063, cool: 34 }, { hull: 875, gas: 1143, cool: 6 }];
+const hullK = v => Math.log10(1 + v)/Math.log10(1001), gasK = v => v/1200, bars = v => v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : String(Math.round(v));
+// Red holds what is lit, green what is cut into the face.
+function figures(w, h, draw) { const c = document.createElement('canvas'), k = 2048/(2*w); c.width = 2048; c.height = Math.round(2*h*k); const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, k, w*k, h*k); g.globalCompositeOperation = 'lighter'; draw((text, x, y, size, { font = 'Iosevka Charon', weight = 500, align = 'left', cut = false, k: a = 1 } = {}) => { g.font = `${weight} ${size}px "${font}"`; g.textAlign = align; g.textBaseline = 'alphabetic'; g.fillStyle = cut ? `rgba(0,255,0,${a})` : `rgba(255,0,0,${a})`; g.fillText(text, x, -y); }, (x, y, ww, hh, { cut = false, k: a = 1 } = {}) => { g.fillStyle = cut ? `rgba(0,255,0,${a})` : `rgba(255,0,0,${a})`; g.fillRect(x, -y - hh, ww, hh); }); return c; }
+const slab = { font: 'Iosevka Term Slab', cut: true };
+const cheek = d => { const s = seat(6, 0.50, 0.056, d); return { uO: s.o, uU: s.deep, uV: s.along, uN: s.n }; };
+const WAYS = [
+  { name: '1 Blades', view: 'left', box: [30, 92], seat: cheek, spot: [250, 290], wide: 420,
+    k: d => [hullK(d.hull), gasK(d.gas), 0, 0],
+    figures: () => figures(30, 92, (text, line) => { for (const v of [1, 10, 100, 1000]) { const y = -78 + 156*hullK(v); text(String(v), 9.2, Math.min(y, 76) - 1.2, 3.9, { ...slab, align: 'center' }); line(4.4, Math.min(y, 76) - 2.6, 9.4, 0.45, { cut: true }); } }),
+    facts: { Place: 'Left of the window, in one iron casting.', Reads: 'Hull pressure in the wide channel, gas temperature in the narrow one. A blade turns on edge for each step, and lets out the light behind it.', Fails: '575 km: some blades bend and stick. 626 km: the casting tears open across its middle. Blades drop out and hang in the mouth, and the bare light glares through.', Type: 'Iosevka Term Slab Medium, cut into the iron.' } },
+  { name: '2 Shafts', view: 'left', box: [31, 93], seat: cheek, spot: [250, 290], wide: 420,
+    k: d => [hullK(d.hull), gasK(d.gas), d.cool/100, 0],
+    figures: () => figures(31, 93, text => { text('HULL', -15.5, -88.2, 4.2, { ...slab, align: 'center' }); text('GAS', 3.5, -88.2, 4.2, { ...slab, align: 'center' }); text('COOL', 19.5, -88.2, 4.2, { ...slab, align: 'center' }); }),
+    facts: { Place: 'Left of the window, one block of ceramic.', Reads: 'Hull pressure, gas temperature and coolant. Light stands in three deep shafts and rises or falls like water.', Fails: '575 km: the light breaks up in the shafts. 626 km: the block shears through. The top half slides off its seat and goes dark, and light spills from the broken ends.', Type: 'Iosevka Term Slab Medium, cut into the ceramic.' } },
+  { name: '3 Cast glass', view: 'rest', box: [66, 25], seat: d => { const s = seat(5, 0.40, 0.058, d); return { uO: s.o, uU: neg(s.along), uV: s.deep, uN: s.n }; }, spot: [235, 545], wide: 470,
+    k: () => [0, 0, 0, 0],
+    figures: d => figures(66, 25, text => { text(bars(d.hull), 14, -6, 37, { align: 'right', weight: 300 }); text('bar', 17, -6, 7, { k: 0.55 }); text(`${d.gas} K`, 60, 9, 12, { align: 'right' }); text(`${d.cool} %`, 60, -6, 12, { align: 'right' }); }),
+    facts: { Place: 'The lower left corner of the window.', Reads: 'Hull pressure large, gas temperature and coolant small. The figures hang deep in a slab of cast glass.', Fails: '575 km: the slab cracks inside and the figures slip. 626 km: it breaks into pieces that each show a different part of the number. Some go dark.', Type: 'Iosevka Charon Light for the large figure, Medium for the small ones.' } },
+  { name: '4 Blades in the window', view: 'rest', box: [30, 92], solid: 0, aft: 1, unit: 0.0027, seat: () => ({ uO: [-0.24, 0.10, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [400, 280], wide: 560,
+    k: d => [hullK(d.hull), gasK(d.gas), 0, 0], figures: d => WAYS[0].figures(d),
+    facts: { Place: 'The blades again, half a metre tall, on the wall behind the sleeper. It is only ever seen as a reflection in the window.', Reads: 'Hull pressure in the wide channel, gas temperature in the narrow one.', Fails: 'Each crack in the window cuts the reflection, and the pieces slide apart. 626 km: the casting tears and the blades drop, all of it behind your back.', Type: 'Iosevka Term Slab Medium, cut into the iron. Too small to read in the glass.' } },
+  { name: '5 Figures in the window', solid: 3, view: 'rest', box: [250, 78], aft: 1, seat: () => ({ uO: [-0.20, 0.115, 0.74], uU: [1, 0, 0], uV: [0, 1, 0], uN: [0, 0, -1] }), spot: [430, 290], wide: 620,
+    k: () => [0, 0, 0, 0],
+    figures: d => figures(250, 78, (text, line) => { text(bars(d.hull), -235, -18, 118, { weight: 300 }); text(String(d.gas), 232, -18, 118, { align: 'right', weight: 300 }); for (const [x, k] of [[-235, hullK(d.hull)], [18, gasK(d.gas)]]) for (let i = 0; i < 30; i++) line(x + i*7.2, -62, 4.6, 22, { k: i/30 < k ? 1 : 0.07 }); }),
+    facts: { Place: 'On the wall behind the sleeper. It is only ever seen as a reflection in the window, and it is built mirrored so that it reads right there.', Reads: 'Hull pressure and gas temperature, with a bar under each.', Fails: 'Each crack in the window cuts the reflection, and the pieces slide apart. 626 km: the plate drops off one mount, hangs crooked, and half of it dies.', Type: 'Iosevka Charon Light.' } },
+];
+const mean = (img, cx, cy) => { const c = new OffscreenCanvas(24, 24), g = c.getContext('2d'); g.drawImage(img, cx - 14, cy - 14, 28, 28, 0, 0, 24, 24); const p = g.getImageData(0, 0, 24, 24).data, s = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) s[k] += (p[i + k]/255)**2.2; return s.map(v => v/576); };
+const points = { SILL: [0.084, -0.104], RAIL: [-0.164, 0.090], CHEEK: [0.238, 0.050], LOWER: [-0.027, -0.079], UPPER: [-0.057, 0.043], LATCH: [0.106, 0.014] };
+let way = clamp((+query.get('n') || 1) - 1, 0, 4), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km'))), turn = 0;
+const panes = [[$('view'), makeTracer($('view'), points)], [$('near'), makeTracer($('near'), points)]];
+async function show() {
+  const mine = ++turn, w = WAYS[way], v = VIEWS[w.view], d = DEPTHS[at], still = v.stills[at], s = w.seat(d);
+  for (const [i, b] of [...$('which').children].entries()) b.setAttribute('aria-pressed', i === way);
+  for (const [i, b] of [...$('deep').children].entries()) b.setAttribute('aria-pressed', i === at);
+  $('facts').replaceChildren(...Object.entries(w.facts).flatMap(([k, t]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = t; return [a, b]; }));
+  const spot = w.view === 'left' ? [218, 240] : [200, 590], values = { uEye: v.uEye, uF: v.uF, uLook: v.uLook, ...s, uTone: mean(still, ...spot), uK: w.k(DATA[at]), uHurt: [[1.5, 1.25, 1.2, 1.5, 1.8][at], w.aft ? [1.5, 1.2, 1.2, 1.4, 2.2][at] : 1, 0, 0], uBox: w.box, uWay: w.solid ?? way, uState: at, uAft: w.aft ?? 0, uUnit: w.unit ?? 0.001 }, art = w.figures(DATA[at]);
+  const jobs = panes.map(([c, draw], i) => { const scale = i ? c.width/w.wide : c.width/1264, tall = c.height/scale; c.setAttribute('aria-label', `${w.name}, ${d.km} km down${i ? ', close' : ''}`); return draw({ still, figures: art, scale, grain: 0.012, origin: i ? [clamp(w.spot[0] - w.wide/2, 0, 1264 - w.wide), clamp(w.spot[1] - tall/2, 0, 688 - tall)] : [0, 0], values }, 160); });
+  document.body.dataset.done = '';
+  for (let more = true; more && mine === turn;) { more = false; for (const j of jobs) if (!j.step(4)) more = true; await new Promise(r => setTimeout(r, 0)); }
+  jobs.forEach(j => j.end()); if (mine === turn) document.body.dataset.done = `${way + 1}-${d.km}`;
+}
+window.study = { show: async (a, b) => { way = a; at = b; await show(); } };
+const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { go(); show(); }; return b; };
+$('which').append(...WAYS.map((w, i) => button(w.name, () => { way = i; })));
+$('deep').append(...DEPTHS.map((d, i) => button(d.km + ' km', () => { at = i; })));
+addEventListener('keydown', e => {
+  if (/^[1-5]$/.test(e.key)) way = e.key - 1;
+  else if (e.key === 'ArrowRight') at = Math.min(4, at + 1);
+  else if (e.key === 'ArrowLeft') at = Math.max(0, at - 1);
+  else return;
+  show();
+});
+show();
+</script>
+</html>

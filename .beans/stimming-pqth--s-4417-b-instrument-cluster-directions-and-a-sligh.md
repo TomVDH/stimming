@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T08:45:20Z
+updated_at: 2026-12-27T08:59:46Z
 parent: stimming-xznd
 ---
 
@@ -74,3 +74,15 @@ Out: three dials, paper recorder.
 Tom, 2026-12-27: "Can we stick to actual meters and different layouts and tryotus of diegetic kind of instrumetns that can dramatically fail? there's a lot of conceptual bullshit here".
 
 So the study now holds real meters with readings, in http://localhost:8000/docs/plans/gasgiant-meters.html. Six layouts, drawn on the stills at five depths, none built in the toy: column, row over the window, console below, round meters, unit on an arm, three tubes. Each one breaks in its own way. Type: B612 Bold and B612 Regular.
+
+## Heavy meters, 27 December
+
+Tom, 2026-12-27, on the six meters: "Lets have these to the left of the window or more in the corner -- maybe have the mreflect in the window from the other wall -- i like these better -- but they look not villeneuvian -- and generic".
+
+http://localhost:8000/docs/plans/gasgiant-heavy.html: five solid meters, path traced into stills of the cabin, none built in the toy.
+
+- Left of the window: blades, shafts. The resting view does not show the left wall. These use new stills turned 22 degrees left, which a drag reaches in the toy.
+- Lower left corner, seen at rest: cast glass.
+- Seen only as a reflection in the window: blades, figures.
+
+Type: Iosevka Term Slab Medium, Iosevka Charon Light and Medium. gasgiant-instruments/still.html loads the toy without its display, for clean stills.

@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>S 4417 b · Still</title><style>body{margin:0;background:#000}iframe{position:fixed;inset:0;width:100vw;height:100vh;border:0}</style>
+<script type="module">
+const html = await (await fetch('../../../gasgiant/index.html')).text();
+history.replaceState(null, '', '/gasgiant/?dev&qa&alt=-20');
+const f = document.createElement('iframe'); document.body.append(f);
+f.contentWindow.document.open();
+const patch = `<script>{const get=window.fetch.bind(window);window.fetch=async(u,o)=>{const r=await get(u,o);if(!String(u).includes('gpu/cabin.json'))return r;const d=await r.json(),m=d.code.match(/fn (instrument_\\w+)\\(([^)]*)\\) -> vec3<f32> \\{/);window.__cut=!!m;if(m){const a=m[2].split(':')[0].trim(),i=m.index+m[0].length;d.code=d.code.slice(0,i)+' if (true) { return (*'+a+'); } '+d.code.slice(i)}return new Response(JSON.stringify(d),{headers:{'content-type':'application/json'}})}}<\/script>`;
+f.contentWindow.document.write(html.replace(/<head>|<meta charset[^>]*>/i, m => m + patch)); f.contentWindow.document.close();
+window.toy = f.contentWindow;
+</script>
