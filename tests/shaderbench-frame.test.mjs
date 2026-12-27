@@ -148,3 +148,20 @@ test('a shared card stops its clock when it closes', () => {
   assert.equal(frame.playing, false);
   assert.deepEqual(shared.filter(x => x[0] === 'play').at(-1), ['play', false]);
 });
+
+test('a card on Albedo needs WebGPU or WebGL2; on its own scene it needs what the card says', async () => {
+  const { needsOf } = await import('../shaderbench/frame.js');
+  const { BENCH } = await import('../shaderbench/cards.js');
+  for (const id of ['grade', 'lens', 'film', 'weather']) {
+    const card = BENCH[id], by = Object.keys(card.fallback)[0], own = card.fallback[by];
+    // The fallback value is the card's own scene; the other value is Albedo.
+    const albedo = [0, 1].find(v => card.stage({ [by]: v }) === 'Albedo');
+    assert.notEqual(albedo, undefined, id);
+    assert.equal(needsOf(card, { [by]: albedo }), 'WebGPU or WebGL2', id);
+    assert.equal(needsOf(card, { [by]: own }), 'WebGL2', id);
+  }
+  assert.equal(needsOf(BENCH.clouds, { call: 'deck' }), 'WebGPU or WebGL2');
+  assert.equal(needsOf(BENCH.clouds, { call: 'light' }), 'WebGL2');
+  assert.equal(needsOf(BENCH.fluid3d, {}), 'WebGL2');
+  assert.equal(needsOf(BENCH.fire, {}), 'WebGPU');
+});

@@ -554,7 +554,7 @@ export const BENCH = {
   clouds: { name: 'Clouds', file: 'clouds.js', also: ['stormbase-tsl.js', 'stormbase.js'],
     family: 'sky', scene: 'Albedo', sheet: true, fx: CLOUDS_FX, dev: ['clouddeck', 'clouds', 'stormbase'], figs: CLOUD_FIGS, read: cloudRead, rehide: ['cover', 'high', 'gain', 'folds', 'wall'],
     load: async v => { const c = await import('./cloudsbench.js'); return { make: v.call === 'storm' ? c.makeStorm : c.make }; },
-    key: v => `clouds-${v.call}`, loadFor: ['deck', 'storm'], needs: 'WebGL2', run: ['play'],
+    key: v => `clouds-${v.call}`, loadFor: ['deck', 'storm'], needs: v => (v.call === 'light' ? 'WebGL2' : 'WebGPU or WebGL2'), run: ['play'],
     callLabel: 'Model', calls: [['deck', 'Cloud deck'], ['storm', 'Storm base'], ['light', 'Cloud light']],
     callTips: { deck: 'Clouds as a volume: a low deck and a thin high sheet, lit by the sky.', storm: 'A rotating wall cloud and rolling folds under the low deck.', light: 'Forward scatter and light shafts for a toy\u2019s own clouds.' },
     start: ALBEDO_DECK, loads: SUN_PATHS, presets: { deck: CLOUDDECK_FX.defaults, storm: { ...CLOUDDECK_FX.defaults, ...STORMBASE_FX.defaults, cover: 1, base: 1.35, hour: 17.5 }, light: { cover: 0.45, base: 1.5, top: 2.7 } },

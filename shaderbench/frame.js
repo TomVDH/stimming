@@ -54,6 +54,17 @@
  */
 
 /**
+ * What a card needs to draw, for the line that shows when the browser has none.
+ * The Albedo scene runs on WebGPU and falls back to WebGL2. A card's own scene needs what the card says.
+ * @param {{ needs?: string | ((values: Record<string, any>) => string), stage?: (values: Record<string, any>) => string }} card
+ * @param {Record<string, any>} values
+ */
+export function needsOf(card, values) {
+  if (typeof card.needs === 'function') return card.needs(values);
+  return card.stage?.(values) === 'Albedo' ? 'WebGPU or WebGL2' : card.needs ?? 'WebGL2';
+}
+
+/**
  * The state that stands over the picture, or null when the picture draws.
  * @param {(Pick<Slot, 'state' | 'note' | 'title' | 'why'> | null)[]} slots The open copies, the right one first.
  * @param {number} fails How many times the open card did not load.
@@ -132,7 +143,7 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
       s.inst = inst;
       s.canvas = inst?.canvas ?? canvas;
       s.ready = !!inst;
-      s.note = inst ? '' : `${card.name} needs ${card.needs ?? 'WebGL2'}. This browser has none.`;
+      s.note = inst ? '' : `${card.name} needs ${needsOf(card, side.values)}. This browser has none.`;
       s.state = inst ? 'ready' : 'missing';
       if (inst) fails.delete(key);
       // A copy dropped while it loaded goes at once.
