@@ -114,6 +114,12 @@ for name, obs in sorted(plants.items()):
         spots.append((p.x, p.z, -p.y, e.z % (2 * math.pi), s.x))
     spots.sort(key=lambda p: (round(p[2]), p[0]))
     head['plants'].append({'name': name, **streams(rows, maps=False), 'spots': packed(np.array(spots))})
+# A place holds a foot, a way ahead and an up.
+head['places'] = {}
+for o in scene.objects:
+    if o.type == 'EMPTY' and o.name.startswith('Place '):
+        m = np.array(o.matrix_world)
+        head['places'][o.name[6:]] = {k: turn(m[:3, c]).round(5).tolist() for k, c in (('at', 3), ('ahead', 0), ('up', 2))}
 cam = scene.camera
 look, sun = cam.matrix_world.to_3x3().col[2] * -1, scene.objects['Sun'].matrix_world.to_3x3().col[2]
 head['eye'] = turn(np.array(cam.matrix_world.translation)).round(4).tolist()

@@ -38,3 +38,10 @@ test('the table holds the numbers of build.py', () => {
   assert.deepEqual([...t.data.subarray(i * 4, i * 4 + 4)].map(x => +x.toFixed(3)), [0.68, 0.66, 0.61, 0.6]);
   assert.ok(t.data.every(Number.isFinite));
 });
+
+test('the pickup has a place: a foot, and two square unit ways', () => {
+  const { at, ahead, up } = head.places.pickup, dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+  assert.equal(at.length, 3);
+  assert.ok(Math.abs(dot(ahead, ahead) - 1) < 1e-3 && Math.abs(dot(up, up) - 1) < 1e-3 && Math.abs(dot(ahead, up)) < 1e-3);
+  assert.ok(up[1] > 0.95, 'it stands on its wheels');
+});

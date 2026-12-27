@@ -51,6 +51,8 @@ export function makePaints(G, T, materials, u, values) {
       transparent: true, forceSinglePass: true,
     });
   })();
+  /** Old paint, rubber or metal for a shared model. o: colour, vary, scale, rough, metal. */
+  const coat = ({ color, vary = 0.2, scale = 1.5, rough = 0.7, metal = 0 }) => make({ ...S.wornPaint({ p, color: vec3(...color), vary, scale }), roughness: float(rough) }, { metalnessNode: float(metal) });
   const boards = row(6);
   // This place's own land: turf near, the town's roofs, then forest and snow on the hills, and the sea.
   const ground = (() => {
@@ -71,7 +73,7 @@ export function makePaints(G, T, materials, u, values) {
     return make(c);
   })();
   return {
-    set: S.set, paint, leaf, ground, wall,
+    set: S.set, coat, paint, leaf, ground, wall,
     boards: make(S.siding({ p, uv: m, color: base.rgb, pitch: boards.y, stand: boards.z, wear: boards.w, rough: base.a })),
     shakes: make(S.shakes({ uv: m, color: base.rgb })), bricks: make(S.brick({ uv: m })), planks: make(S.planks({ p, color: base.rgb })), polewood: make(S.poleWood({ p })),
     asphalt: make(S.asphalt({ p, off: abs(m.x) })), gravel: make(S.gravel({ p })),

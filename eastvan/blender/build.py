@@ -1291,7 +1291,8 @@ for x, y in ((0.12, 10.4), (0.1, 58.0)):
 drain.done()
 
 # Three car pads: two worn wheel tracks each, with grass between them.
-PADS = (2.1, 12.2, 21.6)
+# The second one lies under the pickup.
+PADS = (2.1, 7.3, 21.6)
 # Garages cover the third pad. No plant grows inside them.
 BUILT = (17.0, 27.4)
 pads = Build('Wheel tracks', ALLEY, FRAME)
@@ -1989,6 +1990,31 @@ for _ in range(120):
     x, y = R.uniform(0.5, 3.2) if R.random() < 0.7 else R.uniform(-3, 0.5), 15 + R.gauss(0, 6)
     if y > 3:
         sow(fallen, x, y, R.uniform(0.7, 1.4), lift(x, y))
+
+# ---------- places ----------
+# The page puts a shared model on each empty.
+# On an empty, x runs ahead and z runs up.
+def place(name, x, y, way, half, axle):
+    """Stands a car at x, y, its four wheels on the lawn.
+
+    way is its turn from straight across the alley.
+    """
+    ahead, side = Vector((math.cos(way), math.sin(way), 0)), Vector((-math.sin(way), math.cos(way), 0))
+    foot = {(i, j): Vector((x, y, 0)) + ahead * i * axle + side * j * half for i in (-1, 1) for j in (-1, 1)}
+    for p in foot.values():
+        p.z = yard(p.x, p.y) + 0.02
+    f = (foot[1, 1] + foot[1, -1] - foot[-1, 1] - foot[-1, -1]).normalized()
+    s = (foot[1, 1] + foot[-1, 1] - foot[1, -1] - foot[-1, -1]).normalized()
+    up = f.cross(s).normalized()
+    ob = bpy.data.objects.new(f'Place {name}', None)
+    m = Matrix((f, up.cross(f), up)).transposed().to_4x4()
+    m.translation = sum(foot.values(), Vector()) / 4
+    ob.parent, ob.matrix_local = FRAME, m
+    ALLEY.objects.link(ob)
+
+
+# Nose to the fence, a little crooked, as people leave it.
+place('pickup', 6.15, 7.3, math.radians(-4), 0.81, 1.65)
 
 # ---------- camera, sun and sky ----------
 cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
