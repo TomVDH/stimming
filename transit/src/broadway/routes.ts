@@ -10,6 +10,7 @@ import { STREET } from './green.ts';
 import { BLOCKS, ISLANDS, MASTS, onLot, PLANTS } from './carpark.ts';
 import { BACK_WALL, BOXES, PIERS, ROOMS, SOUTH_STAIRS, WEST_WALL } from './south.ts';
 import { lowEnd, MAST, MASTS as STEMS } from './roofs.ts';
+import { SOLID } from './shelters.ts';
 import { CLOSED } from './southeast.ts';
 import { ENTRY, LOW, STORE } from './store.ts';
 import { HOLDERS } from './wires.ts';
@@ -130,7 +131,8 @@ export const FLOORS: Record<FloorId, Floor> = {
       fence(ENTRY.at(-0.5), ENTRY.at(ENTRY.piers[0][1])), fence(ENTRY.at(ENTRY.piers[1][0]), ENTRY.at(ENTRY.wide)),
       // The hall's glass front, but for its way in, and its end inside the big house.
       fence([HALL.x0, -24.5], [-46.8, -24.5]), fence([-39.2, -24.5], [HALL.x1, -24.5]),
-      // The masts of the roof over the forecourt.
+      // The shelters at the bus stops, and the masts of the roof over the forecourt.
+      ...SOLID.station.map(l => round(l, 0.25)),
       ...STEMS.map(m => post(...m.at, MAST.foot, 0.3)),
       ...[0.06, 0.35, 0.65, 0.94].map(t => post(...mix(mix(canopy[0], canopy[1], 0.5), mix(canopy[3], canopy[2], 0.5), t), 0.13, 0.3))]),
     inside: (x, z) => {
@@ -140,7 +142,7 @@ export const FLOORS: Record<FloorId, Floor> = {
     },
     rise: (x, z) => street(x, z) + (within([x, z], LOW.west) ? 0.12 : 0),
   },
-  shops: corner(-1, -1), south: corner(-1, 1),
+  shops: corner(-1, -1), south: corner(-1, 1, SOLID.south.map(l => round(l, 0.25))),
   // The south lobby has rooms in its middle, and is open to the street on both sides of them. The closed bank has a fence.
   market: { ...corner(1, 1, [round(CLOSED, 0.3), ...BOXES.map(l => round(l, 0.35)), round(ROOMS, 0.35), round(WEST_WALL, 0.35), round(BACK_WALL, 0.35), ...PIERS.map(p => post(...p, 0.6, 0.35)), OUTER.low, ISLAND.low, ...SHUT('market'),
     // The rows of parked cars, the islands, the trees and the lamp posts of the car park.

@@ -10,6 +10,7 @@ import { STATION } from './map.ts';
 import type { Point } from './map.ts';
 import { besideKerb, ROUTES } from './routes.ts';
 import type { FloorId } from './routes.ts';
+import { roomy, through } from './shelters.ts';
 import type { Road } from './traffic.ts';
 import { place } from './trains.ts';
 import type { Train } from './trains.ts';
@@ -52,8 +53,18 @@ export const GATES: Spot[] = [
   gate('station', DRIVE, -11.4, 60, 1), gate('station', WEST, 6.8, 10, 1), gate('shops', DRIVE, 11.4, 80, 1), gate('shops', BROADWAY, -12.6, 40, 1),
   gate('south', BROADWAY, 13, 30, 1), gate('south', DRIVE, 12, 310, -1), gate('market', DRIVE, -8.4, 310, -1), gate('market', EAST, 6.8, 140, -1),
 ];
+/** The doors of the buses at their stops, by the floor where people wait for them. */
+const DOORS = (Object.keys(AT) as RouteId[]).map(id => busStop(id, []));
+/** True where nobody would have to walk through a shelter to the nearest door. People go straight to it when a bus opens. */
+export function clearToDoor(floor: FloorId, x: number, z: number) {
+  const all = DOORS.flatMap(s => s.floor === floor ? s.doors : []);
+  if (!all.length) return true;
+  const to = all.reduce((m, q) => Math.hypot(q[0] - x, q[1] - z) < Math.hypot(m[0] - x, m[1] - z) ? q : m);
+  return Math.hypot(to[0] - x, to[1] - z) > 9 || !through([x, z], to);
+}
+const PLACES: typeof ROUTES = { ...ROUTES, free: (floor, x, z) => ROUTES.free(floor, x, z) && roomy([x, z]) && clearToDoor(floor, x, z) };
 /** Makes the crowd. count is the most people, and want how many are there. */
 export const makePlace = (count: number, trains: Train[], road: Road, want = count * 0.78, seed = 11) => makeCrowd<FloorId>({
-  count, want, seed, routes: ROUTES, walks: road.walks, shut: SHUT, soft: true, plain: 340, gates: GATES,
+  count, want, seed, routes: PLACES, walks: road.walks, shut: SHUT, soft: true, plain: 340, gates: GATES,
   stops: [...trains.flatMap(trainStops), ...(Object.keys(AT) as RouteId[]).map(id => busStop(id, road.all))],
 });

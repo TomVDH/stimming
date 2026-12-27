@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../transit/src/broadway/dims.ts';
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
-import { GATES, makePlace } from '../transit/src/broadway/people.ts';
+import { clearToDoor, GATES, makePlace } from '../transit/src/broadway/people.ts';
 import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
 import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
@@ -25,6 +25,7 @@ import * as northeast from '../transit/src/broadway/northeast.ts';
 import * as northwest from '../transit/src/broadway/northwest.ts';
 import * as southeast from '../transit/src/broadway/southeast.ts';
 import * as roofs from '../transit/src/broadway/roofs.ts';
+import { PANEL, SHELTERS, SOLID, through } from '../transit/src/broadway/shelters.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
 import { FLEET, KINDS, lamp, LIGHTS, makeTraffic } from '../transit/src/broadway/traffic.ts';
@@ -536,6 +537,34 @@ test('the wing stands on five masts, clear of the brick house, the trains and th
     assert.ok(hallHigh(s) > UPPER && hallHigh(s) <= HALL_ROOF.top);
     if (s < HEADROOM) assert.ok(hallHigh(s) - 0.3 > UPPER + 2.2 && !lowEnd(hallAt(0.5, s)), `${s}`); else if (s > HEADROOM) assert.ok(lowEnd(hallAt(0.5, s)));
   }
+});
+
+test('each shelter stands on its pavement beside its bus, clear of trees, posts and walls, and nobody boards through its glass', () => {
+  assert.deepEqual([...new Set(SHELTERS.map(s => s.route))].sort(), ['north', 'south', 'west']);
+  for (const { at, back, long, roof, route, walls, posts, ads } of SHELTERS) {
+    for (let s = 0; s <= long; s += 0.25) {
+      assert.ok(Math.abs(pastKerb(at(s, 0)) - back) < 0.25, `${route} ${s}`);
+      for (const d of [-roof.behind, 0, roof.ahead]) {
+        const p = at(s, d);
+        assert.ok(pastKerb(p) > 0.9 && !BUILDINGS.some(b => within(p, b.line) || nearest([...b.line, b.line[0]], p).d < 2), `${route} at ${p}`);
+        for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.8, `${route} meets ${x}, ${z}`);
+      }
+    }
+    // The left end lies ahead, as the street sees it.
+    const { way, halt } = ROUTES[route], p = pose(way, halt, {}), [a, b] = [at(0, 0), at(long, 0)];
+    assert.ok((a[0] - b[0]) * p.dx + (a[1] - b[1]) * p.dz > long * 0.99, `${route} is turned round`);
+    for (const s of [...walls.flat(), ...posts, ...ads.map(o => o - PANEL.thick / 2), ...ads.map(o => o + PANEL.thick / 2)]) assert.ok(s >= 0 && s <= long);
+  }
+  const crowd = makePlace(600, makeTrains().all, makeTraffic()), all = [...SOLID.station, ...SOLID.south];
+  let near = 0;
+  for (const s of crowd.stops) for (let i = 0; i < 150; i++) {
+    const q = crowd.place(s);
+    assert.ok(!all.some(l => within([q.x, q.z], l)) && clearToDoor(q.floor, q.x, q.z), `${q.x}, ${q.z}`);
+    if (SHELTERS.some(({ at, long, back, roof }) => within([q.x, q.z], [at(0, 0), at(long, 0), at(long, roof.ahead), at(0, roof.ahead)]))) near++;
+  }
+  assert.ok(near > 30, `${near} wait under a roof`);
+  const { at, walls: [[a, b]] } = SHELTERS[0];
+  assert.ok(through(at((a + b) / 2, -1), at((a + b) / 2, 2)) && !through(at((a + b) / 2, 1), at((a + b) / 2, 2)));
 });
 
 test('the rush hours fill the block, and the night empties it', () => {

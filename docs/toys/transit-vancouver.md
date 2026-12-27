@@ -120,6 +120,7 @@ Six routes run, with the stops of the operator's station map (June 2020). One bu
 | Bendy trolleybus, 18.5 m | The Drive, both ways | Past the corner, both ways |
 | Fast bendy bus, no wire | In on Broadway and left onto the Drive; out on Broadway to the west | On the Drive's bridge, to let people out; on Broadway's bridge, to start |
 
+The stops follow Street View (Tom, 2026-12-27: "lets add the bus stops"). On the Drive, the stop to the north has two glass shelters between the street trees, and the stop to the south has one double shelter, with wooden benches. On Broadway to the west stands a long canopy on four posts. The panels at their ends have plain shapes and no adverts. The other three stops have a sign alone, as in the pictures. A lamp hangs under each roof, and the ground under it stays dry. People wait under the roofs, never behind the glass, because they go straight to a door when it opens (`src/broadway/shelters.ts`, and `clearToDoor` in `people.ts`). The first shelter to the north is 1 m shorter than the real one, to clear a tree.
 The fast bus ends here: it turns round off the block. The kerb lanes over both bridges belong to the buses.
 A bus moves over into the cars' lane when it is free, and the cars let it in.
 The wires follow the streets that the map marks with a trolley wire. They hang from cross wires between the city's own lamp posts. A post that the map puts on the road moves out to the kerb.
@@ -192,7 +193,7 @@ The numbers are a guess, and stand in `src/broadway/busy.ts`. More than about 45
 ## Dusk
 
 Tom, 2026-12-26: "Good, build the dusk". The hour is that of the Classic place, 19:36.
-A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, under the wing, in the halls, on the bridges and over the upper platforms, 120 in all. The shapes of the lamps and the places indoors are a guess from photographs.
+A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, under the wing, in the halls, on the bridges and over the upper platforms and in the bus shelters, 126 in all. The shapes of the lamps and the places indoors are a guess from photographs.
 The lamps are the kit's (`shared/diorama/lamps.ts`), and so is their light: worked out once, with the shadows of the big parts, and bounced by the probes. A wet street mirrors their faces.
 Most shops and about half of the other windows are lit. Each is one pane of the kit's tone `glow`: dark glass by day, and warm shapes in the dusk. It is flat. The city kit's rooms behind glass (`shared/megacity/near/rooms.js`) are true rooms, and far too big a shader for windows this small.
 This place has less moonlight and stronger lamps than the kit (`daylight`: `moon` 0.06, `lamps` 2.2, `expose` 0.7), so that the lamps make pools of light. The windows' light is `blockskin`, `glow`.

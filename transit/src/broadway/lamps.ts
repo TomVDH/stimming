@@ -3,6 +3,7 @@ import { HALL, LOWER, lower, nearest, path, street, UPPER, within } from './dims
 import { ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
 import { hallAt, hallHigh, MASTS, wingAt, wingHigh } from './roofs.ts';
+import { LIGHTS as SHELTERS } from './shelters.ts';
 import { grid } from './south.ts';
 import { ENTRY, LOW } from './store.ts';
 import { DOORS } from './theatre.ts';
@@ -53,6 +54,7 @@ export const INSIDE: readonly Lamp[] = [
   // One lamp hangs under the wing beside each mast.
   ...MASTS.map(({ v }): Lamp => { const [x, z] = wingAt(0.55, v); return { x, y: wingHigh(0.55) - 0.75, z, power: 0.4 }; }),
   ...DOORS,
+  ...SHELTERS.map(p => ({ ...p, power: 0.12 })),
   // The south lobby.
   ...[[-19.8, 3], [-19.8, 15], [-19.8, 27], [-19.8, 40], [-6.5, 3], [-6.5, 13], [-8, 22], [-8, 34], [-8, 45]].map(([e, n]): Lamp => { const [x, z] = grid(e, n); return { x, y: street(x, z) + 5.2, z, power: 0.45 }; }),
 ];

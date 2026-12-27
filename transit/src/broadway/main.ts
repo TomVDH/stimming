@@ -21,6 +21,7 @@ import { LIGHTS, RAYS } from './scene/light.ts';
 import { guideway, tracks } from './scene/rail.ts';
 import { below, upper } from './scene/station.ts';
 import { roofs } from './scene/roofs.ts';
+import { shelters } from './scene/shelters.ts';
 import { store } from './scene/store.ts';
 import { theatre } from './scene/theatre.ts';
 import { wires } from './scene/wires.ts';
@@ -31,6 +32,6 @@ import { OPENS } from './hour.ts';
 import { DAY, FIRST_SKY, LOOP, WEATHER } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, garden, streets, corner, bridges, buildings, centre, bank, clinic, brick, closed, theatre, store, market, carpark, lobby, guideway, tracks, upper, roofs, below, gates, wires, lamps]) build();
+for (const build of [soil, garden, streets, corner, bridges, buildings, centre, bank, clinic, brick, closed, theatre, store, market, carpark, lobby, guideway, tracks, upper, roofs, below, gates, wires, shelters, lamps]) build();
 PARTS.weld();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });
