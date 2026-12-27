@@ -14,6 +14,7 @@ The UI updates start from this page: one visible change at a time, each with its
 | Zoom rail | `rail.ts` | Yes, with the deep stretch and ticks | Yes | Yes, a rail per object kind |
 | Turn clock | `clock.ts` | Yes | Yes | Yes; none on the cosmic web |
 | Size chart, sky figure | `marks.ts` | Both | The size chart | The size chart |
+| Object switch, fade to black | `switch.ts` | Its own code | Its own code, the kit's source | Yes |
 | Veil under the card | `veil.ts` | By the Card backdrop row | By the Card backdrop row | By the Card backdrop row |
 | Object tray | The bar's ribbon tray (`shared/signal-tray.ts`) | Yes | Yes, with moons under their world | Yes |
 | Bar | One `bar` spec to `initPage` | In `src/main.ts` | `src/ui/bar.ts` | `src/ui/bar.ts` |
@@ -71,7 +72,7 @@ Each row is one candidate change. Tom picks; none is decided here.
 | 5 | Settled: Deep Field shows the turn clock; the cosmic web shows no clock and no Turn (`stimming-lp3r`) | |
 | 6 | Deep Field has no Filter button | |
 | 7 | The zoom followers exist three times | `stimming-5pq0` |
-| 8 | The switch between objects: a fade to black in Star Chart and Planetarium; Deep Field not checked | `stimming-m9at` |
+| 8 | Settled for Deep Field: it fades to black through the kit's `switch.ts`. Open: Planetarium and Star Chart keep their own switch code | `stimming-m9at` |
 | 9 | The accent tint per object: Star Chart only | `stimming-q2lg` |
 | 10 | No links between the three toys | `stimming-iyea`, `stimming-n8kf` |
 | 11 | The bar lives in `main.ts` in Star Chart and in `ui/bar.ts` in the sisters | |

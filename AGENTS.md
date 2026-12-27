@@ -82,7 +82,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | `toys.json`, `series.json` | The one list of toys, and the series |
 | `shared/` | Shell (`stim.js`, `stim.css`), intro, WebGL2 kit, shared effects, menu code, fonts, stills, loops |
 | `shared/daytime.js` | Time of day: hour presets, sun and moon, key light, lamps, an eased clock. Plan: `docs/plans/daytime.md` |
-| `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
+| `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock, object switch. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
 | `shaderbench/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials the Signal Stim cursor: one shape set, styles as shaders. |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |

@@ -5,6 +5,7 @@ import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
 import { createZoom, frameAt, follow, clamp, CLOSE, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
 import { makeRail } from '../../shared/catalog/rail.js';
+import { makeSwitch } from '../../shared/catalog/switch.js';
 import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
@@ -197,7 +198,9 @@ try {
     barTint(stageEl, colourOf(obj.id, obj.colour));
     view.poke();
   };
-  H.pick = id => { if (id !== obj.id) show(id); };
+  // A pick fades to black and swaps the object at black, as the sisters do.
+  const swit = makeSwitch({ canvas, now: () => obj.id, swap: id => show(id), calm, wake: () => view.poke() });
+  H.pick = id => swit.to(id);
   H.poke = () => view.poke();
   H.resize = () => { view.resize(); view.poke(); };
   H.film = () => view.post.film;
@@ -409,7 +412,7 @@ try {
   canvas.addEventListener('dblclick', () => { tilt.tx = tilt.ty = 0; view.poke(); });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
-    const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === obj.id); show(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
+    const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === swit.at()); swit.to(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
     if (e.key === '-' || e.key === '_') zoomBy(0.25);
     else if (e.key === '=' || e.key === '+') zoomBy(-0.25);
     else if (e.key === 'l' || e.key === 'L') { zoom.toggleLens(); view.poke(); }

@@ -78,6 +78,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Click or tap | Nothing yet (the taps are step 8) |
 | Drag | Swivels a galaxy: up and down tips it to edge-on and past it, 90 degrees each way; sideways turns it about its own axis. It stays where it is left; a double click or a new object brings back the catalog view. The cosmic web tilts up to 18 degrees each way and eases home in about 2 s |
+| Object switch | A pick, from the tray or with `[` and `]`, fades the canvas to black over 0.4 s; the object swaps at black; the light comes back over 1.1 s (the kit's `switch.ts`; Tom, 2026-12-27, after Planetarium's). A second pick in the dip goes to the new object. Reduced motion swaps at once |
 | Keys | `-` and `=` zoom; L glides to the next stop; `[` and `]` step objects; O opens the tray; T steps the turn |
 | Wheel, pinch, tilt | One zoom through four stops: long lens, wide, full, x32. Star Chart's followers, magnets and sticky stops. The long lens catches the way in; a fresh push goes on, up to 4 times closer. The kit's zoom rail shows over the bar while the zoom moves; a tap on it glides there. On the cosmic web x32, x128 and x1024 each catch the way out; further pushes go on to x128, x1024, then x8192 |
 
@@ -111,6 +112,7 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 | `shared/probeui.js` | `probeRows` |
 | `shared/catalog/rail.js` | `makeRail` |
 | `shared/catalog/clock.js` | `makeClock` |
+| `shared/catalog/switch.js` | `makeSwitch` |
 | `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
 | `shared/catalog/article.js` | `makeArticle` |
 <!-- /gen:shared -->
