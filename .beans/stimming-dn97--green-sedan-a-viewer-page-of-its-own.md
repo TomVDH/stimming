@@ -5,7 +5,7 @@ status: todo
 type: task
 priority: normal
 created_at: 2026-12-26T22:02:13Z
-updated_at: 2026-12-26T23:34:05Z
+updated_at: 2026-12-27T00:11:58Z
 ---
 
 Tom, 2026-12-26, asked what the car's separate thing is, a viewer page of its own or the diorama: "both -- we will". Earlier the same day: "we should pull this out to its separate thing since the car model is in a good state".
@@ -72,3 +72,13 @@ Tom: "Yes, build step" (to: write the build step that gives the toys the Blender
 - [ ] The first body (compact.ts, compactskin.ts, compactlamp.ts, compactwheel.ts) stays as the fallback. It can go when the level file is trusted.
 - [ ] The toys wait for 2 MB more on a page with the rare car.
 - [ ] makeVehicles().cars() does not pass plate or reverse yet.
+
+## 2026-12-26, 17:11: Astra has the model
+
+Tom: "astra has taken ver", then "Yes, Astra has it" (to: has Astra taken over all model work on the car).
+
+- Astra is Tom's GPT session. It works from the hand-over package of 2026-12-26.
+- No Claude session does model work on the car until Tom says so: shape, levels, door handles, PBR.
+- A model that comes back goes through steps 1 to 6 in tools/compact-sedan/build/. Step 6 writes shared/vehicles/compactnear/level1.js for the toys.
+- The package was made before step 6 and hide.mjs existed. It does not hold them.
+- Still Tom's to start: the viewer page, the diorama plan (stimming-tr5e).
