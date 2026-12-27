@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T01:00:58Z
+updated_at: 2026-12-27T05:58:57Z
 parent: stimming-sluc
 ---
 
@@ -26,7 +26,7 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - [x] 2. Picker: a search field, role and backend marks, Systems first, arrow keys. (2026-12-26)
 - [x] 3. Loading and failure: a clear state over the picture, with a retry. (2026-12-26)
 - [x] 4. Bar: a backend switch and a Dev switch in place of the address flags; the facts become links (family, systems, toys). (2026-12-26)
-- [ ] 5. More: the guide and the references; All checks; the other benches.
+- [x] 5. More: the guide and the references; All checks; the other benches. (2026-12-26)
 - [ ] 6. Tile pictures: one still per card (how they are made is open: agents launch no Playwright).
 - [ ] 7. Close the finished beans of the epic.
 
@@ -72,3 +72,12 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - The panel note under `?gl` no longer says that the browser has no WebGPU.
 - Open: a switch resets the knobs (values are not stored). A card that has its own Backend row still shows WebGPU there while the page is on WebGL2.
 - Fonts: Iosevka Term Slab 800 for the switches, as the tabs; no new size.
+
+## Part 5, More (2026-12-26)
+
+- Three groups: Views (All modules, All checks), Docs, Benches.
+- Docs: Guide, Weather guide, Modules, Toy use, Card notes, Standard. Each opens the file on GitHub in a new tab, which draws the markdown.
+- Benches: Toy desk, Glass lab, City lab, Series lab, Cursor lab.
+- The list scrolls on a short screen.
+- Fix: on the home, More stood in the middle of the bar after part 4; it is on the right again.
+- A test checks that each linked file and bench exists.

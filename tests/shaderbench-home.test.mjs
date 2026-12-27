@@ -1,7 +1,7 @@
 // The bench's home (shaderbench/home.js): the systems first, then a tile for each card.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { homeHtml, tileFacts, pickerGroups, pickerHtml, pickerMarks, pickerMatch, pickerStep, cardFacts, factsHtml, flagsAfter } from '../shaderbench/home.js';
 import { SYSTEMS, systemsMap } from '../shaderbench/wiring.js';
 import { BENCH, FAMILIES } from '../shaderbench/cards.js';
@@ -105,4 +105,17 @@ test('the switches change only their own flag', () => {
   assert.deepEqual(flagsAfter(['gpu'], { backend: 'webgpu' }), ['gpu']);
   assert.deepEqual(flagsAfter(['gl'], { dev: true }), ['gl', 'dev']);
   assert.deepEqual(flagsAfter(['dev', 'gl', 'junk'], { dev: false }), ['gl']);
+});
+
+test('More links to docs and benches that exist', () => {
+  const page = readFileSync(new URL('../shaderbench/index.html', import.meta.url), 'utf8');
+  const more = page.slice(page.indexOf('id="more"'), page.indexOf('id="home"'));
+  const links = [...more.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+  const docs = links.filter(h => h.startsWith('https://github.com/TomVDH/stimming/blob/main/')).map(h => h.split('/blob/main/')[1]);
+  assert.ok(docs.includes('docs/guides/shader-bench.md') && docs.includes('docs/reference/modules.md') && docs.includes('docs/standards/shared-fx.md'));
+  for (const f of docs) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+  const benches = links.filter(h => h.startsWith('../'));
+  assert.ok(benches.length >= 2);
+  for (const b of benches) assert.ok(existsSync(new URL(`../shaderbench/${b}index.html`, import.meta.url)), b);
+  assert.equal(docs.length + benches.length, links.length);
 });

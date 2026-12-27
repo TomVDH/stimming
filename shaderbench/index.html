@@ -27,10 +27,15 @@ body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-temp
 .home { grid-column: 1 / -1; display: block; max-width: none; margin: 0; overflow: auto; padding: var(--s-4) clamp(16px, 2.5vw, 48px) 96px; }
 /* With no tabs in the bar, More keeps its place on the right. */
 .top .more { margin-left: auto; }
+/* More: three named groups. */
+.pop.more .hd { margin: var(--s-3) 0 var(--s-1); }
+.pop.more .hd:first-child { margin-top: 0; }
+/* A short screen scrolls the list. */
+.pop.more { max-height: calc(100dvh - var(--top-h, 52px) - 24px); overflow-y: auto; scrollbar-width: thin; }
 /* The page switches: the backend and Dev. */
 .top .flags { margin-left: 0; flex-wrap: nowrap; }
 .top .flags[hidden] { display: none; }
-.top .flags + .more { margin-left: 0; }
+.top .flags:not([hidden]) + .more { margin-left: 0; }
 /* A wide bar is one line; the tabs scroll when it is tight. */
 @media (min-width: 961px) { .top { flex-wrap: nowrap; } .top .tabs { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .top .flags { flex: none; } }
 /* A narrow bar: the name and More, then the tabs with the switches. */
@@ -400,9 +405,16 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
   <p class="none" id="none" hidden>No module matches.</p>
 </div>
 <div class="pop more" id="more" popover>
+  <p class="hd">Views</p>
   <div class="list views" id="views"><button class="w" type="button" data-v="home">All modules</button><button class="w" type="button" data-v="check">All checks</button></div>
-  <nav class="list" aria-label="Pages">
-    <a class="w" href="../accesslab/">Toy desk</a><a class="w" href="../glasslab/">Glass lab</a>
+  <!-- The docs open on GitHub, which draws the markdown. -->
+  <p class="hd">Docs</p>
+  <nav class="list" aria-label="Docs">
+    <a class="w" href="https://github.com/TomVDH/stimming/blob/main/docs/guides/shader-bench.md" target="_blank" rel="noopener" title="How to read a card, use a module and add one.">Guide</a><a class="w" href="https://github.com/TomVDH/stimming/blob/main/docs/guides/weather.md" target="_blank" rel="noopener" title="How to give a toy weather.">Weather guide</a><a class="w" href="https://github.com/TomVDH/stimming/blob/main/docs/reference/modules.md" target="_blank" rel="noopener" title="Every module: its rows, signals and files.">Modules</a><a class="w" href="https://github.com/TomVDH/stimming/blob/main/docs/reference/shader-use.md" target="_blank" rel="noopener" title="Which toys use which card.">Toy use</a><a class="w" href="https://github.com/TomVDH/stimming/blob/main/docs/reference/bench-cards.md" target="_blank" rel="noopener" title="Facts about single cards.">Card notes</a><a class="w" href="https://github.com/TomVDH/stimming/blob/main/docs/standards/shared-fx.md" target="_blank" rel="noopener" title="The rules for shared effects.">Standard</a>
+  </nav>
+  <p class="hd">Benches</p>
+  <nav class="list" aria-label="Benches">
+    <a class="w" href="../accesslab/">Toy desk</a><a class="w" href="../glasslab/">Glass lab</a><a class="w" href="../citylab/">City lab</a><a class="w" href="../serieslab/">Series lab</a><a class="w" href="../cursorlab/">Cursor lab</a>
   </nav>
 </div>
 <main class="home" id="home" hidden></main>
