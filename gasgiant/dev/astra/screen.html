@@ -36,12 +36,6 @@ if (window !== parent) {
 }
 // Use the toy's current markup, dependencies and bundle.
 (async () => {
-  if ('serviceWorker' in navigator && location.hostname === 'localhost') {
-    await navigator.serviceWorker.register(new URL('./requests.js', location.href));
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) await new Promise(done =>
-      navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
-  }
   const response = await fetch('./index.html');
   if (!response.ok) throw Error('The toy page is unavailable.');
   const source = new DOMParser().parseFromString(await response.text(), 'text/html');

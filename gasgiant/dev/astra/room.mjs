@@ -1,12 +1,14 @@
 import { byID, byTag, base, scenes, orders, original, clamp, duration, remap, sequence, stretch, rounded, locate, reframe } from './reel.mjs';
-import { direct } from './cuts.mjs';
+import { direct, proofTime } from './cuts.mjs';
 import { connect } from './projector.mjs';
 
 const $ = selector => document.querySelector(selector);
 const make = (tag, text = '') => Object.assign(document.createElement(tag), {textContent: text});
 const button = (text, act) => Object.assign(make('button', text), {onclick: act, className:'sg-btn'});
 const pressed = (el, on) => el.setAttribute('aria-pressed', String(!!on));
-const sides = ['claude', 'astra'];
+const query = new URLSearchParams(location.search);
+const solo = query.has('solo');
+const sides = solo ? ['astra'] : ['claude', 'astra'];
 const others = side => side === 'astra' ? 'claude' : 'astra';
 const author = s => s === 'astra' ? 'Astra' : 'Claude';
 const clock = s => {
@@ -14,10 +16,9 @@ const clock = s => {
   return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
 };
 const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
-const query = new URLSearchParams(location.search);
 const origin = query.get('store') || 'gasgiant-cuts';
-const key = `s4417b:astra:1:${origin}`;
-const saved = read(origin);
+const key = `s4417b:astra:2:${solo?'solo:':''}${origin}`;
+const saved = solo ? {} : read(origin);
 const library = orders(saved);
 const state = {
   order: library[`Saved: ${saved.name}`] ? `Saved: ${saved.name}` : 'All cuts',
@@ -26,7 +27,7 @@ const state = {
 if (Object.hasOwn(library, query.get('order'))) state.order = query.get('order');
 if (!Object.hasOwn(library, state.order)) state.order = 'All cuts';
 let id = byTag[query.get('cut')]?.id ?? state.id ?? 'dot';
-let side = query.get('take') === 'claude' ? 'claude' : 'astra';
+let side = !solo && query.get('take') === 'claude' ? 'claude' : 'astra';
 let run = false, compare = false, blind = false, assembly = false, filter = '';
 let engine, reel, take, t, last, frame, notification, selectedLine = null, generating = false;
 const rolls = new Map(), index = new Map(), proofs = new Map();
@@ -50,10 +51,7 @@ function save() {
   catch { toast('Storage full. Export your review before leaving.'); }
 }
 function fresh(id, side) {
-  const src = engine.source;
-  if (side === 'claude') return original(src, saved, state.order, id);
-  const name = base(id);
-  return direct(src.CUTS.find(c => c.id === (name === 'splash-planet' ? 'splash' : name)), name);
+  return side === 'astra' ? direct(base(id)) : original(engine.source,saved,state.order,id);
 }
 function get(id, side) {
   const k = slot(id, side);
@@ -105,7 +103,7 @@ function changed(redraw) {
 }
 function vote(name, values) {
   if (assembly) stop();
-  if (values.pick && $('#version').value) $('#version').value = '';
+  if (!solo && values.pick && $('#version').value) $('#version').value = '';
   state.decisions[base(name)] = { ...votes(name), ...values };
   save();
   updateReel();
@@ -137,6 +135,10 @@ function filtered() {
 }
 function project(id, side) {
   const take = get(id, side);
+  if (side === 'astra') {
+    engine.load(take);
+    return take;
+  }
   // Keep font fitting independent for the two reels.
   const track = scenes.flatMap(s => {
     const v = get(s.id, side);
@@ -162,6 +164,7 @@ function go(name, choice = votes(name).pick ?? (blind ? variants(name)[0] : side
   save();
 }
 function flip(s) {
+  if (solo) return;
   assembly = false;
   const dest = get(id, s);
   go(id, s, remap(t, take, dest));
@@ -285,7 +288,7 @@ function refresh() {
   const scene = byID[base(id)], d = votes(id);
   $('#tag').textContent = scene.tag;
   $('#title').textContent = scene.title;
-  for (const [i, el] of [$('#one'), $('#two')].entries()) {
+  for (const [i, el] of (solo ? [$('#one')] : [$('#one'), $('#two')]).entries()) {
     const s = variants(id)[i];
     el.textContent = `${i + 1}  ${label(s)}`;
     el.title = `Preview ${label(s)}`;
@@ -453,9 +456,13 @@ function wire() {
   };
   for (const name of Object.keys(library)) $('#order').add(new Option(name,name));
   $('#order').value = state.order;
-  const defaultVersion = () => blind ? '' : state.order === 'Astra order' ? 'astra' :
+  const defaultVersion = () => solo ? 'astra' : blind ? '' : state.order === 'Astra order' ? 'astra' :
     ['Plays now', 'Claude’s 18', 'Proposed order', 'First order'].includes(state.order) ? 'claude' : '';
   $('#version').value = query.has('order') ? defaultVersion() : state.version ?? defaultVersion();
+  if (solo) {
+    for (const key of ['two','sound','blind','compare','version']) $('#'+key).hidden=true;
+    $('#view').ariaLabel='Film viewer. Space plays. Enter chooses.';
+  }
   $('#order').onchange = e => {
     stop();
     state.order = e.target.value;
@@ -486,7 +493,7 @@ function wire() {
   function filters() {
     filter = '';
     const items = { '':'All scenes', open:'Unchosen', revisit:'Revisit', keep:'Kept', drop:'Dropped', faves:'Favourites' };
-    if (!blind) Object.assign(items, { claude:'Claude picks', astra:'Astra picks' });
+    if (!blind && !solo) Object.assign(items, { claude:'Claude picks', astra:'Astra picks' });
     $('#filter').replaceChildren(...Object.entries(items).map(([value,text]) => new Option(text,value)));
   }
   filters();
@@ -506,7 +513,7 @@ function wire() {
       if (e.altKey) move(id,sequenceIDs().indexOf(id)+steps[e.key]);
       else next(steps[e.key]);
     } else if (e.key === '1' || e.key === '2') flip(variants(id)[+e.key-1]);
-    else if (e.key === 'Tab' && e.target === $('#view') && !e.shiftKey && !e.ctrlKey) flip(others(side));
+    else if (!solo && e.key === 'Tab' && e.target === $('#view') && !e.shiftKey && !e.ctrlKey) flip(others(side));
     else if (e.key === 'Enter' && !e.target.matches('button')) vote(id,{pick:side,later:false});
     else if (e.key === ' ' && !e.target.matches('button')) play(!run);
     else if (e.key === 'f' || (e.key === 'Escape' && document.body.classList.contains('cinema'))) full();
@@ -546,7 +553,7 @@ function exportReview() {
     catch { $('#handoff textarea').select(); $('#copy').textContent = 'Select and copy'; }
   };
   $('#download').onclick = () => {
-    const data = { format:'s4417b/1', order:state.order, override:name, seconds:rounded(reel.time), rows, review:state };
+    const data = { format:'s4417b/2', order:state.order, override:name, seconds:rounded(reel.time), rows, review:state };
     const a = make('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
     a.download = 's4417b-review.json';
@@ -562,12 +569,12 @@ async function readProofs() {
   sheet.src = 'proofs.webp';
   try { await sheet.decode(); } catch { return; }
   for (const [i,scene] of scenes.entries()) {
-    for (const [j,s] of sides.entries()) {
+    for (const s of sides) {
       const name = scene.id;
       const k = slot(name,s);
       if (state.edits[k] || (s === 'claude' && (saved.trims?.[name] || saved.secs?.[name] ||
         saved.words?.[name] || saved.frames?.[name] != null || (saved.frame ?? 3) !== 3 || state.order.startsWith('Saved: ')))) continue;
-      const c = make('canvas'), n = i*2+j;
+      const c = make('canvas'), n = i*2+(s==='astra'?1:0);
       c.width = 320;
       c.height = 180;
       c.getContext('2d').drawImage(sheet,n%10*320,Math.floor(n/10)*180,320,180,0,0,320,180);
@@ -602,7 +609,10 @@ function contact() {
 
 async function expose(force) {
   if (generating) return;
-  const list = filtered().flatMap(name => sides.map(s => [name,s])).filter(([name,s]) => force || !proofs.has(slot(name,s)));
+  // Run each projector once across the strip. Alternating for every frame
+  // keeps the other WebGPU renderer awake for the entire refresh.
+  const names = filtered();
+  const list = sides.flatMap(s => names.map(name => [name,s])).filter(([name,s]) => force || !proofs.has(slot(name,s)));
   if (!list.length) return;
   generating = $('#render').disabled = true;
   try {
@@ -612,13 +622,15 @@ async function expose(force) {
       $('#progress').textContent = `${i+1} / ${list.length}`;
       const shot = project(name,version);
       const at = { dot:0.33, voyage:0.38, sent:0.7, crew:0.93, early:0.28, fall:0.41 };
-      engine.show(shot.in + (at[base(name)] ?? 0.62) * duration(shot));
-      await new Promise(r => setTimeout(r, 210));
+      const fraction = version === 'astra' ? proofTime(base(name)) : at[base(name)] ?? 0.62;
+      engine.show(shot.in + fraction * duration(shot));
+      if (version === 'astra') await new Promise(requestAnimationFrame);
+      else await new Promise(r => setTimeout(r, 210));
       if (!$('#proofs').open) break;
       const key = slot(name,version);
       const proof = await engine.capture();
       proofs.set(key,proof);
-      $(`[data-key="${CSS.escape(key)}"] span`)?.replaceWith(proof);
+      $(`[data-key="${CSS.escape(key)}"] :is(span,canvas)`)?.replaceWith(proof);
     }
   } finally {
     generating = $('#render').disabled = false;
@@ -630,7 +642,7 @@ async function expose(force) {
 async function init() {
   $('header').inert = true;
   try {
-    [engine] = await Promise.all([connect($('iframe'), $('#loading')), readProofs()]);
+    [engine] = await Promise.all([connect($('iframe'), $('#loading'),solo), readProofs()]);
     if (byTag[query.get('cut')] && !sequenceIDs().includes(id)) state.order = 'All cuts';
     if (!sequenceIDs().includes(id)) id = sequenceIDs()[0];
     wire();

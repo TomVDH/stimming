@@ -7,6 +7,22 @@
   <title>S 4417 b · Cutting room</title>
   <link rel="stylesheet" href="../../../shared/signal.css">
   <link rel="stylesheet" href="room.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
 </head>
 <body class="sg-ui">
   <header>
@@ -21,7 +37,7 @@
   <main>
     <div id="view" tabindex="0" role="group" aria-label="Film viewer. Space plays. Tab switches interpretations. Enter chooses.">
       <iframe title="Screening copy" tabindex="-1" allow="autoplay"></iframe>
-      <canvas id="insert" hidden width="960" height="960"></canvas>
+      <canvas id="negative" hidden></canvas>
     </div>
     <div id="loading" role="status">Preparing the WebGPU screening copy…</div>
     <button class="sg-btn" id="exit" aria-label="Exit full screen">Exit</button>
@@ -77,6 +93,19 @@
     <div class="row"><button id="copy">Copy list</button><button id="download">Download JSON</button></div>
   </dialog>
   <output role="status" hidden></output>
-  <script type="module" src="room.mjs"></script>
+  <script type="module">
+    try {
+      if ('serviceWorker' in navigator && location.hostname === 'localhost') {
+        await navigator.serviceWorker.register('./requests.js');
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) await new Promise(done =>
+          navigator.serviceWorker.addEventListener('controllerchange', done, {once:true}));
+      }
+      await import('./room.mjs');
+    } catch (error) {
+      document.querySelector('#loading').textContent = error.message;
+      console.error(error);
+    }
+  </script>
 </body>
 </html>

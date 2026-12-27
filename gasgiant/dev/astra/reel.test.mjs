@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { direct } from './cuts.mjs';
+import { direct, descent } from './cuts.mjs';
 import { base, duration, locate, orders, original, reframe, remap, runs, scenes, sequence, stretch } from './reel.mjs';
 
 test('Review trims and titles cannot change the originals or saved order', () => {
@@ -18,7 +18,7 @@ test('Review trims and titles cannot change the originals or saved order', () =>
   stretch(edit,12);
   reframe(edit,'zoom',1.5);
   assert.deepEqual([edit.in,edit.out,edit.lines[0].from,edit.cut.to.zoom],[2,10,4,3]);
-  const other = direct(source.CUTS[0],'dot');
+  const other = direct('dot');
   assert.equal(remap(6,edit,other),4.2);
   assert.equal(remap(0,other,edit),2);
   assert.deepEqual({source,saved},before);
@@ -42,9 +42,7 @@ test('Reel seek, soundtrack and cuts share the trimmed clock', () => {
 test('Every available scene has an independent take with a usable clock', () => {
   const takes = new Map();
   for (const {id} of scenes) {
-    const probes = Array.from({length:26},(_,i) => ({year:2064+i,from:{}}));
-    const source = {id,from:{},to:{},probes};
-    const take = direct(source,id);
+    const take = direct(id);
     assert.notEqual(take.cut.id,id);
     assert.ok(duration(take)>0);
     for (const line of take.lines) assert.ok(line.from >= 0 && line.from < take.out);
@@ -54,8 +52,8 @@ test('Every available scene has an independent take with a usable clock', () => 
   for (const order of Object.values(runs)) for (const id of order) assert.ok(takes.has(base(id)));
   const {time} = sequence(runs['Astra order'],{},'astra',id => takes.get(id));
   assert.ok(time >= 165 && time <= 195);
-  const approach = takes.get('fall').cut, storm = takes.get('storm').cut;
-  assert.deepEqual({...approach.from,...approach.to},storm.from);
-  assert.equal(approach.spin[1],storm.spin[0]);
-  assert.equal(approach.gain,storm.gain);
+  assert.deepEqual(descent('fall',1),descent('storm',0));
+  const a = direct('near');
+  a.lines[0].at[0]=0;
+  assert.notEqual(direct('near').lines[0].at[0],0);
 });

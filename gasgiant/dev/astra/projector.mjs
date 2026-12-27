@@ -1,7 +1,31 @@
-import { engrave } from './archive.mjs';
+import { production } from './production.mjs';
 
-export async function connect(frame, message) {
+export async function connect(frame, message, solo) {
   if (!navigator.gpu) throw Error('This preview requires WebGPU.');
+  const screen = document.querySelector('#negative');
+  const astra = await production(screen);
+  const reference = solo ? null : await connectOriginal(frame,message);
+  let own;
+  return {
+    source: reference?.source,
+    sound: reference?.sound,
+    music: reel => reference?.music(reel),
+    load(take, track) {
+      own = !!take.cut.scene;
+      screen.hidden = !own;
+      if (own) astra.load(take);
+      else reference.load(take,track);
+    },
+    show(t,clock,line) {
+      if (!own) return reference.show(t,clock,line);
+      reference?.score(clock);
+      astra.show(t,line,clock>=0);
+    },
+    capture: () => own ? astra.capture() : reference.capture()
+  };
+}
+
+async function connectOriginal(frame, message) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt) message.textContent = `Retrying WebGPU (${attempt + 1}/3)…`;
     frame.src = `./screen.html?qa&planet&try=${attempt}`;
@@ -24,10 +48,7 @@ export async function connect(frame, message) {
 function projector(gg, canvas) {
   const w = canvas.ownerDocument.defaultView;
   const source = structuredClone({ CUTS: gg.CUTS, WORDS: gg.WORDS });
-  const camera = { ...gg.scope.camera };
-  const negative = { ...gg.scope.photos[0] };
-  const insert = document.querySelector('#insert');
-  let lastPlate, exposure, index, alternate = 1, current;
+  let index, alternate = 1, current;
   const first = gg.CUTS.length;
   function load(take, track) {
     // Alternating slots reset Film even across edits of the same shot.
@@ -39,35 +60,22 @@ function projector(gg, canvas) {
     if (!track.length) track.push({...source.WORDS[0], cut:'unused'});
     gg.WORDS.splice(0, gg.WORDS.length, ...track);
     gg.HAZE.on = take.haze;
-    exposure = -1;
-    Object.assign(gg.scope.camera, camera, take.camera);
-    Object.assign(gg.scope.photos[0], negative);
     gg.scope.redo();
     gg.brief.trim = [take.in, take.out];
     gg.brief.line = null;
   }
   function show(t, clock = -1, line = null) {
     w.exposeFrame();
-    const { id, secs } = current.cut;
-    if (current.plates) {
-      let n = 0, time = t / secs * current.exposures.reduce((s,x) => s+x,0);
-      while (n < current.plates.length-1 && time >= current.exposures[n]) time -= current.exposures[n++];
-      if (n !== exposure) {
-        exposure = n;
-        Object.assign(gg.scope.photos[0], negative, current.plates[n]);
-        gg.scope.redo();
-      }
-    }
+    const { id } = current.cut;
     gg.brief.hold = [index, t];
     gg.brief.clock = clock;
     gg.brief.line = line == null ? null : gg.WORDS.findIndex(word => word.cut === id) + line;
     gg.brief.wait = id.startsWith('splash');
-    const plate = id === 'symbol:astra' ? Math.min(3, Math.floor(t / secs * 4)) : -1;
-    if (lastPlate !== plate) {
-      insert.hidden = plate < 0;
-      if (plate >= 0) engrave(insert, plate);
-      lastPlate = plate;
-    }
+  }
+  function score(clock) {
+    const active = gg.brief.clock >= 0;
+    gg.brief.clock = clock;
+    if (gg.sound.on && (active || clock >= 0)) w.exposeFrame();
   }
   function music(reel) {
     gg.MUSIC.cuts = reel.marks;
@@ -87,8 +95,7 @@ function projector(gg, canvas) {
       }));
       if (drawn) break;
     }
-    if (!insert.hidden) c.drawImage(insert, 183, 19, 187, 187);
     return proof;
   }
-  return { source, load, show, music, capture, sound: gg.sound };
+  return { source, load, show, music, score, capture, sound: gg.sound };
 }
