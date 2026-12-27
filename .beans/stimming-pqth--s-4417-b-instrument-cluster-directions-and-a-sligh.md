@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T08:21:19Z
+updated_at: 2026-12-27T08:29:22Z
 parent: stimming-xznd
 ---
 
@@ -45,3 +45,14 @@ Tom, 2026-12-27: "are paper dials etc SUITABLE for the fucking style and time pe
 6. Thrown from behind
 
 All type is Iosevka Charon. NEXT: Tom picks.
+
+## Marks in the glass, shortlisted
+
+Tom, 2026-12-27: "marks in glass is a shortlsited -- we can do fkn better -- come on". New page: http://localhost:8000/docs/plans/gasgiant-marks.html, four versions:
+
+1. The map that runs out: the storm in points, mapped to 470 km; the other pods' tracks stop at +98, -43 and -351 km (`LOSSES` in `world.ts`).
+2. One point a heartbeat: four hairs, one a sleeper; three stop.
+3. The glass shows its stress: bands of polarised light that crowd with the load and gather at crack tips.
+4. Heartbeats and stress: 2 and 3 in one pane.
+
+In 1, 2 and 4 the cracks leak the lamp's light and dim what lies below them. The bands are a drawn approximation, not a stress calculation. NEXT: Tom picks a version.

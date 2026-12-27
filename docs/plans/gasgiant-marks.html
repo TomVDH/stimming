@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>S 4417 b · Marks in the glass</title>
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c0d;color:#cfd3d2;font:15px/1.5 "Iosevka Charon",monospace}
+main{max-width:1320px;margin:auto;padding:20px}
+canvas{display:block;width:100%;background:#000}
+nav{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;padding:14px 0}
+nav div{display:flex;flex-wrap:wrap;gap:6px}
+button{min-height:44px;padding:0 14px;background:#161819;color:#aeb4b3;border:1px solid #2b2f30;font:500 15px "Iosevka Charon",monospace;cursor:pointer}
+button[aria-pressed=true]{background:#cfd3d2;color:#0b0c0d;border-color:#cfd3d2}
+button:focus-visible{outline:2px solid #e0a45a;outline-offset:2px}
+.low{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+dl{margin:0;display:grid;grid-template-columns:5.5em 1fr;gap:10px 14px}
+dt{color:#7f8786}dd{margin:0}
+@media(max-width:800px){.low{grid-template-columns:1fr}}
+</style>
+<main>
+<canvas id="view" width="2528" height="1376" role="img"></canvas>
+<nav>
+<div id="which" role="group" aria-label="Version"></div>
+<div id="deep" role="group" aria-label="Depth"></div>
+</nav>
+<section class="low">
+<canvas id="near" width="1264" height="900" role="img"></canvas>
+<dl id="facts"></dl>
+</section>
+</main>
+<script type="module">
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const mix = (a, b, k) => a + (b - a)*k;
+const smooth = (a, b, x) => { const t = clamp((x - a)/(b - a)); return t*t*(3 - 2*t); };
+const fract = x => x - Math.floor(x);
+let seed = 1;
+const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
+
+/* ---------- the cabin: camera, bend and cracks, after gasgiant/src ---------- */
+const EYE = [-0.13698, 0.00779, 0.37283], YAW = 0.28807, PITCH = 0.05281, ROLL = 0.12553, F = 0.5941;
+const cy = Math.cos(YAW), sy = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH), cr = Math.cos(ROLL), sr = Math.sin(ROLL);
+const project = (a, b, c) => {
+  const x = a - EYE[0], y = b - EYE[1], z = c - EYE[2];
+  const x1 = cy*x + sy*z, z1 = cy*z - sy*x, y1 = cp*y + sp*z1, z2 = cp*z1 - sp*y;
+  return [632 + (cr*x1 + sr*y1)/-z2/F*352, 336 - (cr*y1 - sr*x1)/-z2/F*352];
+};
+// The pane point behind a pixel of the still.
+const unproject = (sx, sy_) => {
+  const X = (sx - 632)/352*F, Y = (336 - sy_)/352*F, x1 = cr*X - sr*Y, y1 = sr*X + cr*Y;
+  const y = cp*y1 + sp, z1 = sp*y1 - cp, x = cy*x1 - sy*z1, z = sy*x1 + cy*z1, t = (-0.123 - EYE[2])/z;
+  return [EYE[0] + x*t, EYE[1] + y*t];
+};
+const DEPTHS = [
+  { km: 20, bar: 1.84, k: 196, pulse: 44, cracks: 0, bow: 0, rail: 0, cheek: 0, soft: 0, tint: [0.84, 0.95, 0.92], power: 0.95, dark: 0.10 },
+  { km: 205, bar: 43.6, k: 485, pulse: 47, cracks: 4, bow: 0, rail: 0, cheek: 0, soft: 0, tint: [0.80, 0.87, 1.0], power: 0.72, dark: 0 },
+  { km: 400, bar: 240, k: 790, pulse: 58, cracks: 6, bow: 0, rail: 0, cheek: 0, soft: 0, tint: [0.92, 0.86, 1.0], power: 0.62, dark: 0 },
+  { km: 575, bar: 680, k: 1063, pulse: 96, cracks: 9, bow: 0.73, rail: 0, cheek: 0, soft: 0.112, tint: [1.0, 0.80, 0.60], power: 0.80, dark: 0.45 },
+  { km: 626, bar: 875, k: 1143, pulse: 148, cracks: 11, bow: 1, rail: 1, cheek: 1, soft: 0.12, tint: [1.0, 0.88, 0.68], power: 0.95, dark: 0.75 },
+];
+const hinge = (x, l, r, bend) => Math.max(0, 1 - (Math.sqrt(x*x + bend*bend) - bend)/(x < 0 ? l : r));
+// Moves a point of the straight pane, in metres, to where the bent frame has it.
+function seat(x, y, d) {
+  const arcX = Math.max(0, 1 - (x - 0.04)**2/0.21), arcY = Math.max(0, 1 - (y - 0.03)**2/0.034);
+  const bowY = (d.bow + d.soft)*(1 - 0.45*d.rail), bowX = (d.bow + d.soft)*(1 - 0.45*d.cheek);
+  const top = bowY*(0.004 + 0.019*arcX) + 0.057*d.rail*hinge(x - 0.092, 0.43, 0.26, 0.013), side = bowX*(0.003 + 0.011*arcY) + 0.035*d.cheek*hinge(y - 0.055, 0.2, 0.13, 0.0078);
+  return [x - side*clamp(x/0.41) + 0.005*(bowX + d.cheek)*clamp(-x/0.41), y - top*clamp(y/0.213) + 0.006*(bowY + d.rail)*clamp(-y/0.213)];
+}
+const h12 = (x, y) => { let a = fract(x*0.1031), b = fract(y*0.1031), c = a; const k = a*(b + 33.33) + b*(c + 33.33) + c*(a + 33.33); a += k; b += k; c += k; return fract((a + b)*c); };
+const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f*f*(3 - 2*f); g = g*g*(3 - 2*g); return mix(mix(h12(i, j), h12(i + 1, j), f), mix(h12(i, j + 1), h12(i + 1, j + 1), f), g); };
+const sweep = (u, id) => 0.026*(vn(u*8, id*7.3) - 0.5) + 0.0052*(vn(u*41, id + 3.7) - 0.5) + 0.0009*(vn(u*330, id) - 0.5);
+const sill = [0.084, -0.104], railTip = [-0.164, 0.090], cheekTip = [0.238, 0.050], lower = [-0.027, -0.079], upper = [-0.057, 0.043], latch = [0.106, 0.014];
+const RUNS = [[[0.126, -0.185], sill], [sill, lower], [[-0.262, 0.213], railTip], [sill, [0.079, -0.036]], [[0.410, 0.073], cheekTip], [railTip, upper], [railTip, [-0.189, 0.026]], [cheekTip, latch], [lower, [-0.196, -0.049]], [cheekTip, [0.138, 0.147]], [upper, latch], [latch, sill]];
+// Each crack as points 1.5 mm apart, side branches included.
+function crackLines(count) {
+  const lines = [];
+  for (let id = 0; id < count; id++) {
+    const [from, to] = RUNS[id], len = Math.hypot(to[0] - from[0], to[1] - from[1]), ax = [(to[0] - from[0])/len, (to[1] - from[1])/len], line = [];
+    const spot = u => { const v = sweep(u, id)*smooth(0, 0.030, Math.min(u, len - u)); return [from[0] + ax[0]*u - ax[1]*v, from[1] + ax[1]*u + ax[0]*v]; };
+    for (let u = 0; u <= len; u += 0.0015) line.push(spot(u));
+    lines.push(line);
+    const stop = len*(h12(id, 5.5) < 0.5 ? 0.39 : 0.65), a = [id*3.1, 17], turn = (h12(...a) < 0.5 ? -1 : 1)*(0.24 + 0.26*h12(a[0] + 4, 21)), size = 0.030 + 0.050*h12(a[0] + 9, 26);
+    const fx = [ax[0]*Math.cos(turn) - ax[1]*Math.sin(turn), ax[0]*Math.sin(turn) + ax[1]*Math.cos(turn)], base = spot(stop), fork = [];
+    for (let u = 0; u <= size; u += 0.0015) { const v = sweep(u, id + 0.37)*smooth(0, 0.030, u); fork.push([base[0] + fx[0]*u - fx[1]*v, base[1] + fx[1]*u + fx[0]*v]); }
+    lines.push(fork);
+  }
+  return lines;
+}
+
+/* ---------- light in the pane ---------- */
+const W = 2528, H = 1376;
+let glow = new Float32Array(W*H), cracks = [], reach = [];
+// The lamp feeds the top edge. Each crack on the way down takes a part of the light.
+const COLS = 220, X0 = 0.10, X1 = 0.415;
+function lightMap(d) {
+  cracks = crackLines(d.cracks);
+  reach = Array.from({ length: COLS }, () => []);
+  for (const [i, line] of cracks.entries()) for (let k = 1; k < line.length; k++) {
+    const a = line[k - 1], b = line[k], lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]);
+    for (let c = Math.ceil((lo - X0)/(X1 - X0)*COLS); c <= (hi - X0)/(X1 - X0)*COLS; c++) if (c >= 0 && c < COLS) reach[c].push([a[1], i % 2 ? 0.78 : 0.46]);
+  }
+}
+const lampAt = x => smooth(0.150, 0.235, x)*(1 - 0.35*smooth(0.36, 0.41, x));
+function lightAt(x, y) {
+  let k = lampAt(x)*mix(1, 0.72, clamp((0.21 - y)/0.32));
+  const hits = reach[clamp(Math.round((x - X0)/(X1 - X0)*COLS), 0, COLS - 1)];
+  for (const [at, pass] of hits) if (at > y) k *= pass;
+  return k;
+}
+// Adds one engraved point. x and y in metres on the pane, k its strength, r its radius in still pixels.
+function dot(d, x, y, k, r = 0.62) {
+  const [px, py] = project(...seat(x, y, d), -0.123), cx = px*2, cy2 = py*2, s = r*2, R = Math.ceil(s*2.4);
+  const i0 = Math.round(cx), j0 = Math.round(cy2), n = 1/(2*s*s*0.36);
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+    const X = i0 + i, Y = j0 + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+    glow[Y*W + X] += k*Math.exp(-((X - cx)**2 + (Y - cy2)**2)*n);
+  }
+}
+const lit = (d, x, y, k, r) => dot(d, x, y, k*lightAt(x, y)*(0.45 + 0.75*rnd()*rnd() + (rnd() < 0.04 ? 1.1 : 0)), r);
+// Light leaves the glass where a crack cuts it.
+function leaks(d, k = 1) {
+  for (const line of cracks) for (const [x, y] of line) {
+    if (x < X0 || x > X1) continue;
+    const l = lightAt(x, y + 0.0012);
+    if (l > 0.02) { dot(d, x, y, 0.26*k*l*(0.4 + 1.2*vn(x*420, y*420)), 0.75); if (rnd() < 0.35) dot(d, x, y, 0.05*k*l, 5); }
+  }
+}
+// Small figures set in points.
+function figures(d, x, y, text, high, k = 1, font = 400) {
+  const S = 10, c = new OffscreenCanvas(text.length*high*S*0.62 + 8, high*S*1.3), g = c.getContext('2d');
+  g.font = `${font} ${high*S*1.36}px "Iosevka Charon"`; g.fillStyle = '#fff'; g.textBaseline = 'alphabetic'; g.fillText(text, 0, high*S*1.08);
+  const p = g.getImageData(0, 0, c.width, c.height).data, step = 0.48;
+  for (let v = 0; v < high*1.3; v += step) for (let u = 0; u < c.width/S; u += step) if (p[4*(Math.floor(v*S)*c.width + Math.floor(u*S)) + 3] > 110) lit(d, x + (u + 0.12*rnd())/1000, y + (high*1.08 - v)/1000, 0.62*k, 0.42);
+}
+
+/* ---------- 1: the storm, mapped as far as anything ever reported ---------- */
+const MM = 0.37/1000, TOP = 0.136, CX = 0.292;
+const altY = h => TOP + h*MM;
+const LOST = [[98, -0.030, 0.4], [-43, 0.016, 2.1], [-351, -0.017, 3.9]];
+function place(X, Z, h) { return [CX + X/1000, altY(h) + Z*0.27/1000]; }
+function stormMap(d) {
+  seed = 4417;
+  const put = (X, Z, h, k, r = 0.40) => { const [x, y] = place(X, Z, h); lit(d, x, y, k*(1 - 0.0045*(Z + 40)), r); };
+  // Cloud lies in ragged banks, so each deck keeps its own holes.
+  const cloud = (X, Z, s) => vn(X*0.045 + s, Z*0.045 + 9)*0.5 + vn(X*0.12 + 3*s, Z*0.12)*0.3 + vn(X*0.31, Z*0.31 + s)*0.2;
+  const deck = (top, bot, count, hole, k, wide) => { for (let i = 0; i < count; i++) {
+    const a = rnd()*6.2832, r = wide*Math.sqrt(rnd()), X = r*Math.cos(a), Z = r*Math.sin(a), n = cloud(X, Z, top);
+    if (n < 0.47 + 0.12*rnd() || r < hole*(0.6 + 0.8*vn(a*1.6 + 4, top)) || rnd() < smooth(wide*0.55, wide, r)) continue;
+    put(X, Z, bot + (top - bot)*clamp((n - 0.42)*3.2)*(0.25 + 0.75*rnd()), k*(0.5 + n));
+  } };
+  deck(22, 0, 17000, 12, 0.34, 74); deck(-86, -112, 12000, 15, 0.27, 70);
+  for (const [X, Z, w, lean] of [[-36, -10, 2.4, 5], [21, 20, 1.6, -4]]) for (let i = 0; i < 520; i++) { const t = rnd(), a = rnd()*6.2832, q = w*(0.22 + 1.9*(1 - t)**3); put(X + lean*Math.sin(t*2.6) + q*Math.cos(a), Z + q*Math.sin(a), -1 - 84*t, 0.24); }
+  for (const [X, Z, w] of [[-46, 8, 2.0], [-14, -28, 1.5], [33, 16, 1.8]]) for (let i = 0; i < 360; i++) { const a = rnd()*6.2832, t = rnd(), q = w*(0.6 + 0.8*vn(t*6, X)); put(X + q*Math.cos(a), Z + q*Math.sin(a), -114 - 118*t, 0.19); }
+    // The cyclone. Arms of uneven weight wind down its wall and thin out where the reports stop.
+  for (let i = 0; i < 38000; i++) {
+    const t = rnd(), arm = Math.floor(rnd()*5), q = 78*(0.10 + 0.90*(1 - t)**1.7), spread = (rnd() + rnd() + rnd() - 1.5)*0.62;
+    const a = arm*1.2566 + 0.5*Math.sin(arm*2.4) + 5.2*t**0.72 + spread, h = -256 - 214*t - 9*Math.abs(spread);
+    if (rnd() < smooth(0.55, 1.0, t)*0.97 + 0.03 || vn(a*3.4, t*17 + arm) < 0.36) continue;
+    put(q*Math.cos(a), q*Math.sin(a), h + 2*(rnd() - 0.5), 0.30*(0.55 + 0.8*Math.exp(-spread*spread*9)));
+  }
+  // Four pods go in. Three tracks end where each one was lost.
+  const track = (phase, off, to, k, own) => {
+    let last = [0, 0];
+    for (let h = 118; h >= to; h -= own ? 0.9 : 2.6) { const s = smooth(-255, -452, h), a = phase + 7.4*s + 0.0016*h, q = mix(46 + off*500, 4, s**0.8); last = place(q*Math.cos(a), q*Math.sin(a), h); lit(d, ...last, k, own ? 0.46 : 0.42); }
+    return last;
+  };
+  for (const [h, off, phase] of LOST) { const now = Math.max(h, -d.km), at = track(phase, off, now, 0.62), dead = -d.km <= h; dot(d, ...at, (dead ? 0.30 : 1.2)*lightAt(...at), dead ? 0.8 : 0.95); }
+  const me = track(5.75, 0, -d.km, 0.85, true);
+  dot(d, ...me, 2.8, 1.05); dot(d, ...me, 0.26, 4.4);
+  const tx = 0.3585;
+  for (let u = me[0] + 0.0035; u < tx - 0.002; u += 0.0011) lit(d, u, me[1], 0.42, 0.40);
+  figures(d, tx, me[1] + 0.0010, `${d.km} km`, 6.0, 1.2); figures(d, tx, me[1] - 0.0085, `${d.bar < 10 ? d.bar.toFixed(1) : Math.round(d.bar)} bar`, 6.0, 1.0);
+  leaks(d);
+}
+
+/* ---------- 2: four pulses ---------- */
+const pulseAt = h => 44 + 4*smooth(0, -200, h) + 11*smooth(-250, -400, h) + 38*smooth(-430, -575, h) + 54*smooth(-575, -626, h);
+function pulses(d) {
+  seed = 91;
+  const y0 = 0.160, km = 0.36/1000, yOf = h => y0 + (h - 118)*km;
+  const thread = (x, to, lost, own, off) => {
+    let phase = off;
+    for (let h = 118; h >= to; h -= 0.1) {
+      const rate = own ? pulseAt(h) : 45 + off*9 + (lost != null ? 105*smooth(lost + 44, lost + 9, h) : 0), before = Math.floor(phase);
+      phase += 0.1*rate/44/11;
+      const still = lost != null && h < lost + 8, y = yOf(h), sway = own ? 2.4*smooth(-540, -626, h)*(vn(h*0.35, 3) - 0.5) : 0;
+      // A hair of light joins the beats. One bright point stands for each beat.
+      if (Math.round(h*10) % 9 === 0) lit(d, x + sway/1000, y, own ? 0.20 : 0.13, 0.36);
+      if (!still && Math.floor(phase) !== before) { const k = (own ? 1.35 : 0.85)*(0.8 + 0.4*rnd())*lightAt(x, y); dot(d, x + sway/1000, y, k, own ? 0.92 : 0.74); dot(d, x + sway/1000, y, k*0.10, 3.0); }
+    }
+    return [x, yOf(to)];
+  };
+  for (const [i, [h]] of LOST.entries()) {
+    const x = 0.268 + 0.021*i, end = Math.max(h, -d.km), at = thread(x, end, -d.km <= h ? h : null, false, 0.3*i), dead = -d.km <= h;
+    if (dead) for (let u = -3; u <= 3; u += 0.45) lit(d, x + u/1000, at[1], 0.55, 0.45); else dot(d, ...at, 1.4, 0.95);
+  }
+  const me = thread(0.337, -d.km, null, true, 0.1);
+  dot(d, ...me, 2.6, 1.15); dot(d, ...me, 0.30, 4.6);
+  // A fine scale runs beside the last thread.
+  for (let h = 100; h >= -640; h -= 10) { const big = h % 100 === 0; for (let u = 0; u < (big ? 5 : 2.2); u += 0.5) lit(d, 0.351 + u/1000, yOf(h), big ? 0.65 : 0.40, 0.42); if (big && h < 0 && -h !== 700) figures(d, 0.3585, yOf(h) - 0.0021, String(-h), 4.4, 0.75); }
+  leaks(d);
+}
+
+/* ---------- 3: the pane shows its own stress ---------- */
+let field = null;
+function stress(d, quiet = false) {
+  field = new Float32Array(1264*688*2).fill(-1);
+  const all = crackLines(d.cracks), tips = all.filter((_, i) => i % 2 === 0).map(l => l.at(-1)).slice(-3), load = Math.log10(1 + d.bar)/3;
+  const corners = [[0.328, 0.213], [0.410, 0.131], [0.410, -0.052], [0.066, -0.213], [-0.066, -0.213], [-0.410, -0.052], [-0.410, 0.131], [-0.328, 0.213]];
+  const sparse = all.map(l => l.filter((_, i) => i % 6 === 0));
+  for (let y = 0; y < 688; y += 2) for (let x = 0; x < 1264; x += 2) {
+    // Undo the frame's bend before measuring from the seat.
+    const raw = unproject(x, y), moved = seat(raw[0], raw[1], d), px = 2*raw[0] - moved[0], py = 2*raw[1] - moved[1], ax = Math.abs(px), out = Math.max(ax - 0.41, (ax + py - 0.541)*0.7071, Math.abs(py) - 0.213, (0.468*(ax - 0.066) - py - 0.213)*0.9058);
+    if (out > 0) continue;
+    const e = Math.max(0, -out);
+    // The seat presses the edge. Corners and crack tips gather it, and a crack's own faces carry none.
+    let s = 1.15*Math.exp(-e/0.050) + 0.55*(1 - Math.exp(-e/0.09));
+    for (const [cx, cy_] of corners) s += 0.030/Math.sqrt(0.0009 + (px - cx)**2 + (py - cy_)**2) - 0.055;
+    let near = 1;
+    for (const l of sparse) for (const [qx, qy] of l) { const r = (px - qx)**2 + (py - qy)**2; if (r < near) near = r; }
+    const free = d.cracks ? smooth(0, 0.040, Math.sqrt(near)) : 1;
+    s *= mix(0.25, 1, free);
+    for (const [tx, ty] of tips) s += (d.dark > 0.5 ? 0.013 : 0.030)/Math.sqrt(0.00055 + (px - tx)**2 + (py - ty)**2)*Math.exp(-Math.hypot(px - tx, py - ty)/0.06);
+    if (d.rail) s += 0.10/Math.sqrt(0.0010 + (px - 0.092)**2 + (py - 0.225)**2)*0.7;
+    const order = s*(0.45 + 3.6*load*load), show = clamp((d.dark > 0.5 ? 0.85 : 1.1)*Math.exp(-e/0.105) + 0.62*tips.reduce((m, [tx, ty]) => Math.max(m, Math.exp(-Math.hypot(px - tx, py - ty)/0.045)), 0));
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const k = 2*((y + j)*1264 + x + i); field[k] = order; field[k + 1] = show; }
+  }
+  if (quiet) return;
+  seed = 7;
+  const rows = [[0.150, 100], [0.112, 200], [0.020, 400], [-0.022, 600]];
+  for (const [y, value] of rows) if (d.bar >= value*0.42 || value === 100) figures(d, 0.356, y, String(value), 4.6, d.bar >= value ? 1.1 : 0.4);
+  figures(d, 0.318, 0.066, `${d.bar < 10 ? d.bar.toFixed(1) : Math.round(d.bar)} bar`, 6.4, 1.2);
+}
+
+/* ---------- the picture ---------- */
+const WAYS = [
+  { name: '1 The map that runs out', draw: stormMap, spot: [905, 345], wide: 560, facts: {
+    See: 'A small storm of fine points hangs inside the pane, as deep as anyone has ever mapped it. Your track runs down through it.',
+    Reads: 'Your depth and pressure beside your point. Three fainter tracks are the other pods. Each one stops where that pod was lost: 98 km up, 43 km down, 351 km down.',
+    Ends: 'The map stops at 470 km. Below that the glass is empty, and your point goes on alone.',
+    Cracks: 'The lamp feeds the top edge. A crack leaks the light and leaves everything below it dimmer.',
+    Type: 'Iosevka Charon Regular, set in points.' } },
+  { name: '2 One point a heartbeat', draw: pulses, spot: [925, 345], wide: 560, facts: {
+    See: 'Four hairs of light run down the glass, one for each sleeper. Each bright point is one heartbeat.',
+    Reads: 'Your thread stands beside a depth scale. The faster your heart, the closer the points.',
+    Ends: 'The other three crowd together and stop, one by one. From 351 km there is only yours.',
+    Cracks: 'A crack leaks the light and leaves the threads below it dimmer.',
+    Type: 'Iosevka Charon Regular, set in points.' } },
+  { name: '3 The glass shows its stress', draw: stress, spot: [800, 330], wide: 900, facts: {
+    See: 'No drawing at all. The load bends the light in the pane into soft bands, as it does in real glass between two filters.',
+    Reads: 'More pressure, more bands. They crowd at the corners first. Small numbers at the seat name them.',
+    Ends: 'Bands gather round each crack tip before it runs, then jump to a new place. You see the next crack coming.',
+    Cracks: 'They redraw the whole pattern.',
+    Type: 'Iosevka Charon Regular, set in points.' } },
+  { name: '4 Heartbeats and stress', draw: d => { pulses(d); stress(d, true); }, spot: [860, 335], wide: 760, facts: {
+    See: 'Versions 2 and 3 in one pane. The points tell of the sleepers, the bands of the glass.',
+    Reads: 'Four pulses, your depth, and the load on the window.',
+    Ends: 'The other hairs stop, yours crowds, and the bands close in on it.',
+    Cracks: 'They dim the points and redraw the bands.',
+    Type: 'Iosevka Charon Regular, set in points.' } },
+];
+const $ = id => document.getElementById(id), view = $('view'), near = $('near'), query = new URLSearchParams(location.search);
+let way = clamp((+query.get('n') || 1) - 1, 0, 3), at = Math.max(0, DEPTHS.findIndex(d => d.km === +query.get('km')));
+const stills = await Promise.all(DEPTHS.map(d => new Promise((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = `gasgiant-instruments/${d.km}.webp`; })));
+await document.fonts.load('400 10px "Iosevka Charon"');
+function show() {
+  const w = WAYS[way], d = DEPTHS[at], g = view.getContext('2d', { willReadFrequently: true });
+  g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'source-over'; g.drawImage(stills[at], 0, 0, W, H);
+  glow.fill(0); field = null; lightMap(d); w.draw(d);
+  const img = g.getImageData(0, 0, W, H), p = img.data;
+  for (let j = 0, i = 0; j < H; j++) for (let k = 0; k < W; k++, i++) {
+    const o = i*4;
+    if (field) {
+      const f = 2*((j >> 1)*1264 + (k >> 1)), order = field[f], see = field[f + 1];
+      if (order >= 0) {
+        // Three wavelengths, each with its own band spacing. High orders wash out.
+        const wash = Math.exp(-order*0.07), b = [0.86, 1, 1.21].map(l => 0.5 - 0.5*Math.cos(6.2832*order*l)*wash), m = (b[0] + b[1] + b[2])/3;
+        const lum = 0.3*p[o] + 0.59*p[o + 1] + 0.11*p[o + 2];
+        for (let c = 0; c < 3; c++) { const band = mix(m, b[c], 0.55); p[o + c] = clamp(p[o + c]*mix(1, 0.34 + 1.05*band, 0.92*see) + see*(20*d.power + 0.12*lum)*(band - 0.22)*d.tint[c], 0, 255); }
+      }
+    }
+    const v = glow[i]; if (v < 0.004) continue;
+    const s = 1 - Math.exp(-1.5*v*d.power), dim = 1 - d.dark*(1 - Math.exp(-1.7*v));
+    for (let c = 0; c < 3; c++) p[o + c] = clamp(p[o + c]*dim + 232*s*d.tint[c]*(1 - 0.35*p[o + c]/255), 0, 255);
+  }
+  g.putImageData(img, 0, 0);
+  // The film softens the finest points a little.
+  g.globalAlpha = 0.45; g.filter = 'blur(1.2px)'; g.drawImage(view, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+  const n = near.getContext('2d'), wide = w.wide, tall = wide*900/1264; n.imageSmoothingQuality = 'high';
+  n.drawImage(view, 2*clamp(w.spot[0] - wide/2, 0, 1264 - wide), 2*clamp(w.spot[1] - tall/2, 0, 688 - tall), 2*wide, 2*tall, 0, 0, 1264, 900);
+  view.setAttribute('aria-label', `${w.name}, ${d.km} km down`); near.setAttribute('aria-label', `${w.name}, ${d.km} km down, close`);
+  $('facts').replaceChildren(...Object.entries(w.facts).flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b]; }));
+  for (const [i, b] of [...$('which').children].entries()) b.setAttribute('aria-pressed', i === way);
+  for (const [i, b] of [...$('deep').children].entries()) b.setAttribute('aria-pressed', i === at);
+}
+const button = (text, go) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { go(); show(); }; return b; };
+$('which').append(...WAYS.map((w, i) => button(w.name, () => { way = i; })));
+$('deep').append(...DEPTHS.map((d, i) => button(d.km + ' km', () => { at = i; })));
+addEventListener('keydown', e => {
+  if (/^[1-4]$/.test(e.key)) way = e.key - 1;
+  else if (e.key === 'ArrowRight') at = Math.min(4, at + 1);
+  else if (e.key === 'ArrowLeft') at = Math.max(0, at - 1);
+  else return;
+  show();
+});
+show();
+</script>
+</html>
