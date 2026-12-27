@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T07:41:04Z
+updated_at: 2026-12-27T07:59:47Z
 parent: stimming-xznd
 ---
 
@@ -15,8 +15,8 @@ Tom, 2026-12-27: "inner frame pbr and buckle / pressure crack effect". One visua
 - [x] Report the plan to the Shader bench session
 - [x] Step 1: metal and ceramic for the frame, rails and liner
 - [x] Step 1: both backends, tests, frame cost
-- [ ] Tom judges step 1
-- [ ] Step 2: thick metal bows, holds, folds; stress marks at the crease
+- [x] Tom judges step 1 (2026-12-27: "Yes, do the buckling")
+- [x] Step 2: thick metal bows, holds, folds; stress marks at the crease
 - [ ] Tom judges step 2
 - [ ] Step 3: cracks start at the seat, creep, stop, branch; depth and light in the fracture
 - [ ] Tom judges step 3
@@ -31,4 +31,16 @@ Checked: WebGPU and WebGL2 at -20 and -620 km, WebGPU at -96, -205, -400, -575 k
 
 Stills: `docs/qa/gasgiant/cabin-materials-2026-12-27.jpg`.
 
-NEXT: Tom judges step 1, then step 2, the buckling.
+Tom said yes to step 1 on 27 December.
+
+## Step 2, 27 December
+
+The frame bows to 768 bar, folds at 770 (rail) and 870 (cheek), and slips at 917. `frameBend()` gives the bow and the folds; `S.folds` snaps about 70% at once and settles over some seconds. Folds now stay on the way up. Normals follow the bent surface. Split, chipped ceramic and shed oxide replace the drawn crease line. Sounds, shake and thresholds are unchanged.
+
+Cost: the cabin pass takes 1.9 ms, against 1.8 after step 1 (WebGPU, 2,075 x 1,157, -620 km, my rough timing).
+
+Checked: WebGPU at -20, -599, -601, -626 km and the crush; a live fall through the rail fold; the way up; WebGL2 at -626. Not checked: a phone, reduced motion, sound against picture.
+
+Stills: `docs/qa/gasgiant/cabin-buckle-2026-12-27.jpg` and `cabin-buckle-close-2026-12-27.jpg`.
+
+NEXT: Tom judges step 2, then step 3, the cracks in the glass.

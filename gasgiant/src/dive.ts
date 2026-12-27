@@ -9,7 +9,7 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, frameBend, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { companion, stormPosition, writeWake, ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { makeClimb } from './climb.js';
@@ -119,7 +119,7 @@ const S = {
   losses: LOSSES.map(() => -1),
   chipAt: 0, chipAge: -1,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
-  wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
+  wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, folds: [0, 0, 0], paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
   // The head, after Window seat: hover sway (hx, hy to targets thx, thy) and the lean to the glass (lean to leanT).
@@ -230,6 +230,8 @@ function goTo(id: string) {
   meter = alarmAge = 0;
   shortAge = alarmPreview = -1;
   S.peakBar = bar(S.alt);
+  const { rail, cheek, slip } = frameBend(S.peakBar, S.peakBar);
+  S.folds = [rail, cheek, slip];
   showDepth(trackPosition(S.alt));
   touch();
 }
@@ -957,6 +959,12 @@ function step(dt: number, elapsed = dt) {
     }
   }
   S.peakBar = S.alt >= ALT_TOP ? 0 : Math.max(S.peakBar, pressure);
+  // A joint gives most of its fold at once, then creaks shut.
+  const joints = frameBend(pressure, S.peakBar);
+  S.folds = [joints.rail, joints.cheek, joints.slip].map((to, i) => {
+    const at = S.folds[i];
+    return to ? at + (1 - at) * (1 - Math.exp(-dt / (at < 0.7 ? 0.045 : 1.1))) : 0;
+  });
   let lvl = -S.alt >= TUNE.crackStart ? 1 : 0;
   while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
   const runTime = 0.42 - 0.28 * stress;
@@ -1068,7 +1076,7 @@ function step(dt: number, elapsed = dt) {
   const above = S.approach < 1 || S.alt >= ALT_TOP;
   snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait || brief.splash(), { echo: +TUNE.echoLevel, tap: +TUNE.tapLevel, tune: +TUNE.tuneLevel });
   return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
-    || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
+    || S.walk.some(x => x > 0 && x < 1) || S.folds.some(x => x > 0 && x < 0.995) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
@@ -1327,6 +1335,7 @@ function render(dt: number) {
   const load = furnaceLoad(S.paneK, S.linerK, pressure);
   cabin.uGauge = [pressure, -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
   cabin.uLoad = [fx('fxHeat', load.glass), fx('fxHeat', load.seal), frozen ? 0 : load.pinch];
+  cabin.uBend = frozen ? [0, 0, 0, 0] : [frameBend(pressure, S.peakBar).bow, ...S.folds];
   cabin.uMeter = alarmPreview < 0 ? meter : meterState(-409, alarmPreview, 3);
   const contactAge = meter > 3 && meter < 4 ? alarmAge - DISPLAY_SHORT : shortAge;
   cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - DISPLAY_SHORT, frozen ? 0 : 1, smoke.g,

@@ -83,6 +83,13 @@ export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
     + (pressure >= 870 ? 0.24 : 0) + (pressure >= 917 ? 0.11 : 0);
   return { glass, seal, pinch };
 }
+// The frame bows and springs back. Its folds stay at the deepest pressure reached.
+export function frameBend(pressure: number, peak: number) {
+  return {
+    bow: 0.72 * ramp(pressure, 394, 700) + 0.28 * ramp(pressure, 663, 768),
+    rail: peak >= 770 ? 1 : 0, cheek: peak >= 870 ? 1 : 0, slip: peak >= 917 ? 1 : 0,
+  };
+}
 // The top rail folds first. All four walls meet before the cut to orbit.
 export function crushView(phase: number) {
   return {
