@@ -516,6 +516,7 @@ vec3 shellCol(vec2 q, float h, float R, float xr, float cs, float ph0, float ph1
   float od = sunOD(q, h, R) + cs + top * 1.5;
   // The lit side falls off into the body: little light scatters round to the shade side.
   vec3 sunL = uSunCol * (exp(-od) * ph0 + 0.3 * exp(-od * 0.4) * ph1 + 0.05 * exp(-od * 0.16)) * (1.0 - 0.6 * uDark);
+  sunL += uSunCol * sbUpdraftRim(q, xr, gRdC, gSunC, od, ph0);
   // Sky light falls off with depth into the funnel.
   float depth = max(0.0, 1.6 - xr);
   // The shade side fills with the light round it: the cool sky low down, the deck's dim tone up high.

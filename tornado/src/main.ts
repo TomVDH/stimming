@@ -2010,6 +2010,7 @@ function funnelPass(w: number, h: number) {
   funU.uniform1f(u.uHazeK, KNOB.hazeK); funU.uniform1f(u.uTopDark, KNOB.topK); funU.uniform1f(u.uDustK, KNOB.dustK);
   funU.uniform1f(u.uSpIn, KNOB.spIn);
   funU.uniform3fv(u.uStormBase, stormBaseUniform(ceiling));
+  funU.uniform1f(u.uStormRim, ceiling.updraftRim);
   if (P === fun.progs.tube) { funU.uniform1f(u.uTbBands, KNOB.tbBands); funU.uniform1f(u.uTbCount, KNOB.tbCount); funU.uniform1f(u.uTbStretch, KNOB.tbStretch); }
   funU.uniform3fv(u.uSun, sun); funU.uniform3fv(u.uSunCol, sunCol); funU.uniform3fv(u.uAmb, amb);
   funU.uniform3fv(u.uZen, sk.zen); funU.uniform3fv(u.uMid, sk.mid); funU.uniform3fv(u.uBand, sk.band); funU.uniform3fv(u.uAnti, sk.anti);

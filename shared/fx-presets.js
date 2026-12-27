@@ -18,6 +18,7 @@
  * @type {Record<string, ToyPreset>}
  */
 export const FX_PRESETS = {
+  tornado: { stormbase: { grazing: 0.24, updraftRim: 0.82 } },
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // Volcano: a broken deck at the height of the toy's own, over the 2.2 km summit.
