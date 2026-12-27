@@ -7,7 +7,7 @@ priority: normal
 tags:
     - stimming-sluc
 created_at: 2026-12-27T07:17:27Z
-updated_at: 2026-12-27T07:49:09Z
+updated_at: 2026-12-27T21:47:19Z
 ---
 
 Tom chose Redo the visuals. Keep the catalogue and facts. Start with the Milky Way, then show it for review. Shader bench notice (stimming-sluc): supply new Milky Way arm, dust and star distribution data to the existing disc renderer. No new shader or shared edits.
@@ -30,3 +30,15 @@ Replaced the hand-drawn arm paths with the six Reid et al. (2019) spiral fits. T
 WebGPU and WebGL2 both showed the Milky Way at full and long stops. WebGL2 reached the scene within 48 s here; the older stall did not reproduce. WebGPU 1125 x 820, 78 degrees, two 18-render batches per mode at the new solar aim: Standard 9.25 and 9.68 ms/render; High 51.69 and 51.91 ms/render. Build, bundle syntax, Deep Field type check and all 21 Deep Field tests passed, including five from the separate nova work.
 
 NEXT: Tom reviews the reconstruction before work on the next object.
+
+Tom (54960.jpeg): edge-on close views show a woven lattice. Approved sample and bake correction. Shader bench notice (stimming-sluc): adjust the existing Milky Way march and its bake only; no new effects or shared edits.
+- [x] Replace the regular offset, prefilter distant dust and light, and increase sampling for grazing paths
+- [x] Compare fixed camera crops and timings against the old shader, check both backends and tests
+
+The Milky Way bakes mean dust cover and light into the existing texture. Blue-noise offsets remove the diagonal lattice. Fixed foreground spacing removes stripes inside dense clouds. Star sight lines stagger on long paths. No change to the catalogue or the other discs’ settings.
+
+The WebGPU volume alone, 544 x 400, Standard, fixed camera, 14-render batches: 30 degrees 7.70 to 9.17–9.41 ms, 78 degrees 8.34 to 3.44–3.59, 90 degrees 6.42 to 4.51–4.56. Mean absolute horizontal second difference (half scale, log green) in the edge-on crop fell from 0.3632 to 0.0094. At 1125 x 820 the full WebGPU frame time varied under load. With the animation loop paused, Standard at 90.14 degrees took 20.73–24.97 ms. High with the loop running took 130.66–136.15 ms in that view.
+
+Checked WebGPU and WebGL2 at 78, 89, 90 and 90.14 degrees, including close zoom inside a cloud. Also checked portrait, landscape and desktop canvas sizes. Both consoles clean. Build, syntax, Deep Field type check and all 23 Deep Field tests passed, including five from the separate nova work.
+
+NEXT: Tom reviews the corrected Milky Way before the next object.

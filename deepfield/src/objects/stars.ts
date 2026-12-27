@@ -125,7 +125,10 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const t1 = float(-gal.HD).sub(h).div(dy), t2 = float(gal.HD).sub(h).div(dy);
   const tIn = clamp(min(t1, t2), 0, 1), tOut = clamp(max(t1, t2), 0, 1);
   let col = float(0);
-  for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, (k + 0.5) / NCOL)))));
+  // Fixed midpoints expose whole rows of stars through a lane.
+  // Stagger long sight lines by star.
+  const phase = gal.map ? mix(float(0.5), b.z, sstep(0.6, 2, tOut.sub(tIn).mul(length(dv)))) : float(0.5);
+  for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, phase.add(k).div(NCOL))))));
   const tau = col.mul(tOut.sub(tIn).mul(length(dv)).div(NCOL)).mul(U.dustK);
   const dim = exp(KAPPA.mul(tau).negate());
 
