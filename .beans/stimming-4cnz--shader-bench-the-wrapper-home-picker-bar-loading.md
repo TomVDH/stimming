@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-26T23:20:41Z
-updated_at: 2026-12-27T05:58:57Z
+updated_at: 2026-12-27T06:03:25Z
 parent: stimming-sluc
 ---
 
@@ -81,3 +81,5 @@ Tom, 2026-12-26: "where is my shader bench ui / ux overhaul for the wrapper vs j
 - The list scrolls on a short screen.
 - Fix: on the home, More stood in the middle of the bar after part 4; it is on the right again.
 - A test checks that each linked file and bench exists.
+
+- Part 5's push waited on two uncommitted files in the shared checkout (`docs/inventory-stack.json`, restored on Tom's word; `tools/build.mjs`, cleared by the trains chat).
