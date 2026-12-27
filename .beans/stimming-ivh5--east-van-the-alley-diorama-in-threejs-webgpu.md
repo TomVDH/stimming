@@ -24,6 +24,8 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [x] Step 8, lane dressing ("Do the lane dressing, wires and wet lane in rain", 2026-12-27): the power lines and house drops, the poles on the right side ("may wanna move the poles to the other side of the alley"), puddles with rain rings and a mirror
 - [ ] A soaked film on the whole lane: the shared Wet ground needs a WebGPU half, and Tom's yes
 - [x] Step 9, join the walk ("Do step 9, then stop", 2026-12-27): `openAlley()` in `eastvan/alley-view.js`, stop 6 of `eastvan/index.html`
+- [x] Tom, 2026-12-27: "harbour centre needs to be redone altogether"; "our distant buildings need to be LoD ... more realistic rows on buildings": bands on the towers, a new Harbour Centre, no detail under a pixel up the lane
+- [ ] Tom, 2026-12-27: "need to see visible cross streets ith traffictoo"
 - [ ] The plan's step 10, and what is left of step 7; its lamps and windows are done
 
 ## From the Blender trial (measured 2026-12-25)

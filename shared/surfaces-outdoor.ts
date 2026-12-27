@@ -163,10 +163,11 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
    * offices 1 lights whole floors. slab is the share of a floor that shows its white edge. key tells one tower from the next.
    * Near, a room runs over one to three windows, with a lamp, a blind and a level of its own.
    * Far, windows smaller than a pixel become points of light with the same brightness.
+   * balcony 1 makes each bay a balcony and 0 makes none; left out, each third bay of a wall with slabs is one.
    * The knobs glint and haze set the size and the soft edge of each light, near and far.
    * After Sonder's far towers (sonder/gpu/far.js) and its horizon city (farcity.js).
    */
-  const towerWall = ({ uv, wall, glass, grid = vec2(3.1, 3.2), hole, key = 0, lit = 0.05, warm = vec3(0.5, 0.31, 0.15), offices = 0, slab = 0, gloss = 0.1 }) => {
+  const towerWall = ({ uv, wall, glass, grid = vec2(3.1, 3.2), hole, key = 0, lit = 0.05, warm = vec3(0.5, 0.31, 0.15), offices = 0, slab = 0, balcony = null, gloss = 0.1 }) => {
     const q = uv.div(grid).toVar(), f = fract(q), n = floor(q).toVar(), w = fwidth(q).toVar(), wide = max(w.x, w.y).toVar();
     const id = float(key), of = float(offices), W = float(warm.x).max(warm.y).max(warm.z).toVar(), hue = vec3(warm).div(max(W, 1e-4));
     // The share of a pixel that is window: far off, the grid becomes one even tone.
@@ -202,7 +203,7 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
     const inner = vec2(1).sub(smoothstep(u.glint.sub(rim), u.glint.add(rim), from)), core = mix(0.10, 1, inner.x.mul(inner.y));
     const near = light.mul(mix(spot, 1, of.mul(0.75))).mul(blind.mul(0.55).oneMinus()).mul(core).mul(pane);
     // The room below lights the slab edge over it.
-    const edge = step(f.y, slab).toVar(), glow = room(n.x, n.y.sub(1)).light.mul(edge).mul(0.10);
+    const edge = band(f.y, float(0).sub(w.y.mul(0.5)), float(slab), w.y.mul(0.5)).mul(step(0.01, slab)).toVar(), glow = room(n.x, n.y.sub(1)).light.mul(edge).mul(0.10);
     // Far off, cells double with distance. Each holds one point, bright enough to keep the wall's mean.
     const hold = float(hole.y).sub(hole.x).mul(float(hole.w).sub(hole.z));
     const mean = mix(share, u.lit.mul(0.05).mul(full), of).mul(hold).mul(0.62);
@@ -218,8 +219,8 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
     };
     const lod = max(wide.mul(3.2).log2(), 0).toVar(), l0 = floor(lod), k = fract(lod), far = smoothstep(0.22, 0.55, wide).toVar();
     const stars = mix(points(l0), points(l0.add(1)), k);
-    // Every third bay is a balcony, so it sits in shade behind a pale rail.
-    const homes = step(0.01, slab), deep = step(fract(n.x.div(3)), 0.2).mul(homes), rail = deep.mul(step(f.y, 0.40)).mul(far.oneMinus());
+    // A balcony sits in shade behind a pale rail.
+    const homes = step(0.01, slab), deep = (balcony === null ? step(fract(n.x.div(3)), 0.2) : float(balcony)).mul(homes), rail = deep.mul(band(f.y, float(slab), float(0.42), w.y.mul(0.5)));
     // Each tower has its own glass: green, blue-green, blue or grey. Each pane leans its own way.
     const g = cell(id, 2, 73), own = mix(vec3(0.75, 1.2, 1.0), mix(vec3(0.9, 1.05, 1.1), mix(vec3(0.75, 1.0, 1.35), vec3(1, 1, 1), step(0.86, g)), step(0.62, g)), step(0.34, g));
     const shade = glass.mul(own).mul(cell(n.x, n.y, 9).sub(0.5).mul(mix(0.6, 0.22, of)).add(1)), cloth = vec3(0.34, 0.33, 0.30).mul(cell(n.x, n.y, 19).mul(0.4).add(0.6));

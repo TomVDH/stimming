@@ -79,6 +79,17 @@ def streams(rows, tones=False, maps=True):
 
 
 FAMILY = {'plain': 'paint', 'cans': 'paint', 'facade': 'wall', 'tower': 'wall', 'warehouse': 'wall'}
+# One pixel of a sharp 1600 by 900 picture, as a share of the distance.
+PIXEL, thin = 1 / 2100, 0
+
+
+def slim(p):
+    """The width of a face in metres: its area over its longest edge."""
+    p = np.array(p)
+    turn_ = np.linalg.norm(np.sum(np.cross(p - p[0], np.roll(p, -1, 0) - p[0]), 0)) / 2
+    return turn_ / max(np.linalg.norm(np.roll(p, -1, 0) - p, axis=1).max(), 1e-9)
+
+
 still, plants = {}, {}
 for o in sorted(scene.objects, key=lambda o: o.name):
     if o.type != 'MESH':
@@ -101,6 +112,10 @@ for o in sorted(scene.objects, key=lambda o: o.name):
         for f in faces(me, world):
             kind = head['materials'][f[0]]['kind']
             d = min(math.hypot(p[0], p[2]) for p in f[1])
+            # Up the lane and its streets, detail thinner than a pixel goes. Landmarks farther off keep their round shapes.
+            if 60 < d < 900 and kind not in ('asphalt', 'gravel', 'ground') and slim(f[1]) < d * PIXEL:
+                thin += len(f[1]) - 2
+                continue
             ring = next(i for i in range(5) if d < RINGS[i + 1])
             still.setdefault((FAMILY.get(kind, kind), ring), []).append(f)
 for (family, ring), rows in sorted(still.items()):
@@ -135,4 +150,5 @@ text += b' ' * (-(len(text) + 4) % 4)
 data = struct.pack('<I', len(text)) + text + body
 small = gzip.compress(bytes(data), 9, mtime=0)
 open(OUT, 'wb').write(small)
+print('THIN', thin, 'triangles left out')
 print('PACK', len(MATS), 'materials,', len(head['still']), 'still parts,', len(head['plants']), 'plant shapes,', sum(len(v) for v in plants.values()), 'plants,', sum(l['pos']['n'] for l in head['lines']), 'wire points;', f'{len(data) / 1e6:.2f} MB raw, {len(small) / 1e6:.2f} MB gzip')

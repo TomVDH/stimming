@@ -347,9 +347,9 @@ def facade():
 
 
 @told
-def tower(name, bay, floor, hole, wall, glass, shine, lit, slab=0.0, by_floor=False, warm=(1.0, 0.62, 0.3)):
+def tower(name, bay, floor, hole, wall, glass, shine, lit, slab=0.0, by_floor=False, warm=(1.0, 0.62, 0.3), balcony=0.0):
     """A tower's wall. hole is (left, right, low, high) inside one bay of one floor.
-    slab paints each floor's edge white. by_floor lights whole office floors."""
+    slab paints each floor's edge white. by_floor lights whole office floors. balcony 1 sets the glass back in shade."""
     n = Nodes(name)
     uv = n.new('ShaderNodeSeparateXYZ', i={0: n.new('ShaderNodeUVMap').outputs[0]})
     tone = n.new('ShaderNodeAttribute', attribute_name='tone').outputs[0]
@@ -367,9 +367,8 @@ def tower(name, bay, floor, hole, wall, glass, shine, lit, slab=0.0, by_floor=Fa
     base = tone if wall is None else n.mix(0.35, wall, tone)
     if slab:
         base = n.mix(n.math('LESS_THAN', fv, slab), base, (0.60, 0.59, 0.56))
-        # Every third bay is a balcony, so it sits in shade.
-        deep = n.math('LESS_THAN', n.math('FRACT', n.math('DIVIDE', fl_u, 3.0)), 0.2)
-        glass_c = n.mix(n.math('MULTIPLY', deep, 0.7), glass, (0.012, 0.016, 0.018))
+        # A balcony sits in shade.
+        glass_c = n.mix(0.7 * balcony, glass, (0.012, 0.016, 0.018))
     else:
         glass_c = n.mix(n.math('MULTIPLY', cell(fl_u, fl_v, 9.1), 0.5), glass, tuple(c * 0.45 for c in glass))
     solid = n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.75}).outputs[0]
@@ -418,6 +417,9 @@ M.update({
     'condo': tower('Condo tower', 3.0, 2.9, (0.05, 0.97, 0.14, 1.0), (0.42, 0.42, 0.40), (0.035, 0.075, 0.08), 0.07, 0.05, slab=0.14),
     'office': tower('Office tower', 1.6, 3.9, (0.07, 1.0, 0.16, 1.0), (0.05, 0.055, 0.06), (0.022, 0.034, 0.046), 0.05, 0.0, by_floor=True, warm=(1.0, 0.80, 0.55)),
     'punched': tower('Concrete tower', 3.1, 3.2, (0.24, 0.78, 0.30, 0.80), None, (0.025, 0.03, 0.036), 0.12, 0.045),
+    'ribbon': tower('Window rows', 1.5, 3.7, (0.02, 0.98, 0.36, 0.80), None, (0.02, 0.027, 0.034), 0.08, 0.0, by_floor=True, warm=(1.0, 0.80, 0.55)),
+    'balcony': tower('Balcony stack', 3.0, 2.9, (0.03, 0.97, 0.14, 1.0), (0.42, 0.42, 0.40), (0.030, 0.050, 0.052), 0.25, 0.05, slab=0.14, balcony=1.0),
+    'shaft': tower('Concrete shaft', 3.0, 2.9, (0.0, 0.0, 0.0, 0.0), None, (0.02, 0.02, 0.02), 0.8, 0.0),
     'old brick': tower('Old brick block', 2.5, 3.9, (0.28, 0.72, 0.22, 0.78), None, (0.02, 0.022, 0.026), 0.15, 0.05),
     'sail': plain('Tent fabric', (0.80, 0.80, 0.78), 0.7, vary=0.03, emit=((1.0, 0.86, 0.72), 0.05)), 'white steel': plain('White steel', (0.62, 0.63, 0.64), 0.45, vary=0.05),
     'dome': plain('Dome panel', (0.42, 0.45, 0.48), 0.22, 0.85, vary=0.05), 'dome dark': plain('Dome panel, darker', (0.26, 0.29, 0.32), 0.26, 0.85, vary=0.05), 'red wall': plain('Red wall', (0.33, 0.035, 0.03), 0.6), 'bulb': plain('Dome light', (1, 0.8, 0.6), 0.4, emit=((1.0, 0.74, 0.45), 6.0)),
@@ -1390,21 +1392,66 @@ def put(pts, mat, uv, col):
 
 
 BRICKS = [(0.30, 0.13, 0.085), (0.24, 0.10, 0.07), (0.36, 0.22, 0.14), (0.42, 0.33, 0.24), (0.28, 0.18, 0.13)]
-SKINS = ('warehouse', 'condo', 'office', 'punched', 'old brick')
+ROOF_OF = {'shingle': 1, 'flat roof': 2, 'shingle brown': 3, 'shingle green': 4, 'shingle grey': 5}
+SKINS = ('warehouse', 'condo', 'office', 'punched', 'old brick', 'ribbon', 'balcony', 'shaft')
+BAY = {'condo': 3.0, 'balcony': 3.0, 'office': 1.6, 'punched': 3.1, 'ribbon': 1.5, 'shaft': 3.0}
+# Lifts and stairs stand behind plain concrete. On homes it is often painted white.
+PALE = [(0.58, 0.56, 0.51), (0.48, 0.45, 0.39), (0.62, 0.60, 0.55), (0.38, 0.37, 0.35), (0.52, 0.47, 0.39)]
+
+
+def bands(n, wear, own, k, far):
+    """Splits a tower wall of n metres into upright bands, as real ones here have. Gives (kind, width) from left to right.
+    own is the tower's chance, k the wall's number. A band thinner than about a pixel is left out."""
+    plan, end, shaft = own['plan'], own['end'], own['shaft']
+    least = max(1.5, far / 1500)
+    if n < 9:
+        return [('shaft' if wear in ('condo', 'punched') and (k + plan) % 3 == 0 and n > least else wear, n)]
+    if wear == 'condo':
+        # Balconies hang at the corners or in the middle; a shaft stands between glass.
+        row = [[('balcony', 4.2), ('condo', 1), ('shaft', shaft), ('condo', 1), ('balcony', 4.2)], [('shaft', end), ('condo', 1), ('balcony', 5.4), ('condo', 1), ('shaft', end)],
+               [('condo', 1), ('shaft', shaft), ('balcony', 4.5), ('condo', 1)], [('balcony', 3.6), ('condo', 1), ('shaft', shaft)], [('condo', 1), ('balcony', 4.2), ('shaft', shaft * 1.6), ('balcony', 4.2), ('condo', 1)]][(plan + k) % 5]
+    elif wear == 'punched':
+        row = [('shaft', end), ('punched', 1), ('shaft', end)] if (plan + k) % 3 else [('punched', 1), ('shaft', shaft * 1.4), ('punched', 1)]
+    elif wear == 'ribbon':
+        row = [('shaft', end), ('ribbon', 1), ('shaft', end)] if plan % 2 else [('ribbon', 1), ('shaft', shaft), ('ribbon', 1)] if k % 2 else [('ribbon', 1)]
+    else:
+        row = [('office', 1), ('shaft', shaft * 1.3), ('office', 1)] if plan == 4 and k % 2 else [('office', 1)]
+    row = [(w, q) for w, q in row if q == 1 or q >= least]
+    # The open bands share what the fixed ones leave.
+    fixed, free = sum(q for _, q in row if q != 1), sum(q == 1 for _, q in row)
+    if fixed > n * 0.62 or not free:
+        return [(wear, n)]
+    return [(w, (n - fixed) / free if q == 1 else q) for w, q in row]
+
+
 crowd = {}
 for s in D['city']:
     if 'tower' in s:
-        g = crowd.setdefault(s['tower'], [0.0, 0.0])
+        g = crowd.setdefault(s['tower'], [0.0, 0.0, False])
+        g[2] = g[2] or s.get('use') == 'office'
         g[0], g[1] = max(g[0], s['h']), g[1] + abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(s['ring'], s['ring'][1:] + s['ring'][:1]))) / 2
+
+
+# Some towers come as tiers with no shared number. Tiers on one spot take the walls of the first.
+TIERS, first = [], {}
+for s in D['city']:
+    if 'tower' not in s and 'box' not in s and s['h'] > 38:
+        spot = [sum(p[k] for p in s['ring']) / len(s['ring']) for k in (0, 1)]
+        k = next((i for i, t in enumerate(TIERS) if math.dist(t, spot) < 5), None)
+        if k is None:
+            k = len(TIERS)
+            TIERS.append(spot)
+        s['tier'] = k
 
 
 def skin(s, east, own):
     """The wall for a building, from its height, its footprint and its quarter."""
     size = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(s['ring'], s['ring'][1:] + s['ring'][:1]))) / 2
-    h, size = crowd.get(s.get('tower'), (s['h'], size))
-    pick, use = own.random(), s.get('use')
+    # The parts of one tower share its height, its size and its use, so they share its wall.
+    h, size, office = crowd.get(s.get('tower'), (s['h'], size, s.get('use') == 'office'))
+    pick = own.random()
     if h > 38:
-        if use == 'office' or size > 2600:
+        if office or size > 2600:
             return 'office' if pick < 0.62 else 'punched'
         return 'condo' if pick < 0.68 else 'punched' if pick < 0.9 else 'office'
     if h > 11:
@@ -1435,17 +1482,41 @@ def loft(b, rows, mat):
 
 
 def harbour_centre():
-    """A lookout like a saucer on a shaft, with a mast."""
-    b, c = Build('Harbour Centre lookout', CITY), site(-3278.5, 846)
-    loft(b, [ring_at(c, 5.6, 0), ring_at(c, 5.6, 126)], 'concrete')
-    loft(b, [ring_at(c, 5.6, 126), ring_at(c, 9, 128.5), ring_at(c, 15, 131)], 'white steel')
-    loft(b, [ring_at(c, 14.6, 131), ring_at(c, 14.6, 136.5)], 'pod glass')
-    loft(b, [ring_at(c, 14.6, 136.5), ring_at(c, 17.2, 137), ring_at(c, 17.2, 138.4), ring_at(c, 16.4, 138.4)], 'white steel')
-    loft(b, [ring_at(c, 16.4, 138.4), ring_at(c, 16.9, 143.6)], 'pod glass')
-    loft(b, [ring_at(c, 16.9, 143.6), ring_at(c, 19.6, 144.4), ring_at(c, 19.6, 147.2), ring_at(c, 17.5, 148.4), ring_at(c, 9.2, 149.6), ring_at(c, 9.2, 155.6), ring_at(c, 2.2, 156.4)], 'white steel')
-    b.face(ring_at(c, 2.2, 156.4), 'white steel')
-    b.tube((c[0], c[1], c[2] + 156), (c[0], c[1], c[2] + 168), 1.1, 0.7, 'white steel', 8)
-    b.tube((c[0], c[1], c[2] + 168), (c[0], c[1], c[2] + 177), 0.45, 0.15, 'white steel', 6)
+    """A square tower of beige precast with deep square windows, and the lookout on a stem over its street side.
+    Shapes after photos; the plan and the heights are the city's survey."""
+    c, stone, rim = site(-3278.5, 846), (0.40, 0.345, 0.27), (0.50, 0.45, 0.38)
+    grid, plain_ = (len(ROOF_OF) + 1 + SKINS.index(k) for k in ('punched', 'shaft'))
+    at = lambda e, n, z: (c[0] + e, c[1] + n, c[2] + z)
+    body = [(8.8, -16.2), (34.0, 8.8), (8.7, 33.5), (-15.9, 8.8)]
+    for k, (p, q) in enumerate(zip(body, body[1:] + body[:1])):
+        n, side = math.dist(p, q), 1.3
+        mix = lambda g: [p[i] + (q[i] - p[i]) * g / n for i in (0, 1)]
+        # Ten windows to a side and twenty-eight floors. The last floor is blank and holds the name.
+        for g0, g1, mat in ((0, side, plain_), (side, n - side, grid), (n - side, n, plain_)):
+            lo, hi, u = mix(g0), mix(g1), k * 31 * BAY['punched']
+            put([at(*lo, -6), at(*hi, -6), at(*hi, 111.6), at(*lo, 111.6)], mat, [(u, -3.2), (u + 10 * BAY['punched'], -3.2), (u + 10 * BAY['punched'], 3.2 * 28), (u, 3.2 * 28)], stone)
+        put([at(*p, 111.6), at(*q, 111.6), at(*q, 116.4), at(*p, 116.4)], plain_, [(0, 0), (n, 0), (n, 5), (0, 5)], stone)
+    put([at(*p, 116.4) for p in body], 2, body, stone)
+    # The lifts run up outside the wall, under the lookout.
+    out = [(-7.4, 0.2), (-0.1, -7.2), (-2.4, -9.5), (-9.7, -2.1)]
+    for p, q in zip(out, out[1:] + out[:1]):
+        put([at(*q, -6), at(*p, -6), at(*p, 126), at(*q, 126)], plain_, [(0, 0), (5, 0), (5, 130), (0, 130)], rim)
+    # The lookout: a cone, two dark bands of sloped glass between pale rings, a low roof.
+    b = Build('Harbour Centre lookout', CITY)
+    rows = [(5.2, 116.0, None), (6.4, 119.5, stone), (15.6, 128.6, rim), (16.6, 130.6, rim), (16.2, 130.7, 'glass'), (17.4, 134.2, 'glass'), (18.0, 134.3, rim), (18.4, 137.0, rim), (17.8, 137.1, 'glass'), (18.8, 140.8, 'glass'), (19.5, 140.9, rim),
+            (19.6, 143.6, rim), (18.6, 144.6, rim), (9.6, 147.0, rim), (9.2, 147.0, stone), (9.0, 149.4, stone), (6.4, 150.4, rim), (1.0, 151.2, rim)]
+    for (r0, z0, _), (r1, z1, look) in zip(rows, rows[1:]):
+        lo, hi = ring_at(c, r0, z0, 36), ring_at(c, r1, z1, 36)
+        for k in range(36):
+            j = (k + 1) % 36
+            if look == 'glass' and r1 - r0 > 0.5:
+                b.face([lo[k], lo[j], hi[j], hi[k]], 'pod glass')
+            else:
+                put([lo[k], lo[j], hi[j], hi[k]], plain_, [(0, 0), (3, 0), (3, 2), (0, 2)], rim if look == 'glass' else look)
+    # The mast carries four white drums.
+    b.tube((c[0], c[1], c[2] + 151), (c[0], c[1], c[2] + 177), 0.62, 0.22, 'white steel', 8)
+    for z, r in ((153.4, 1.9), (158.6, 1.7), (163.8, 1.5), (169.0, 1.25)):
+        loft(b, [ring_at(c, r * 0.45, z - 0.9, 10), ring_at(c, r, z - 0.35, 10), ring_at(c, r, z + 0.35, 10), ring_at(c, r * 0.45, z + 0.9, 10)], 'white steel')
     b.done()
 
 
@@ -1730,7 +1801,7 @@ def taken(e, n, s):
     """True when a landmark stands in place of this map building."""
     if -880 < e < -820 and 760 < n < 960 and s['h'] > 20:
         return True
-    if math.hypot(e + 3278.5, n - 846) < 13 and (s['h'] > 118 or 'lift' in s):
+    if math.hypot(e + 3278.5, n - 846) < 13 and (s['h'] > 110 or 'lift' in s):
         return True
     x, y = e + 3199, n - 1291
     along, over = x * 0.873 + y * 0.487, x * -0.487 + y * 0.873
@@ -1747,7 +1818,6 @@ if stadium:
 science_world()
 the_port()
 
-ROOF_OF = {'shingle': 1, 'flat roof': 2, 'shingle brown': 3, 'shingle green': 4, 'shingle grey': 5}
 for s in D['city']:
     ring, h = s['ring'], s['h']
     if not s['known'] and h < 12:
@@ -1766,6 +1836,8 @@ for s in D['city']:
     wear = skin(s, cx, own)
     if wear == 'old brick':
         col = tuple(c * own.uniform(0.7, 1.1) for c in own.choice(BRICKS))
+    if 'tier' in s:
+        wear, col = first.setdefault(s['tier'], (wear, col))
     if 'box' in s:
         # A house: four walls, two gables, two slopes with eaves.
         x, y, w, d, turn = s['box']
@@ -1788,10 +1860,27 @@ for s in D['city']:
     if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) < 0:
         ring = ring[::-1]
     run = 0
-    for a, b in zip(ring, ring[1:] + ring[:1]):
-        n = math.dist(a, b)
-        put([(*a, lo), (*b, lo), (*b, top), (*a, top)], face, [(run, lo - base), (run + n, lo - base), (run + n, h), (run, h)], col)
-        run += n
+    # The tower's own chance picks its bands, so trees and grass keep their places.
+    pick = random.Random(s.get('tower') or s.get('tier', round(cx * 7 + cy)))
+    trait = {'plan': pick.randrange(5), 'end': pick.uniform(1.8, 3.2), 'shaft': pick.uniform(3.0, 5.4)}
+    pale = tuple(c * pick.uniform(0.9, 1.05) for c in pick.choice(PALE))
+    if wear in ('punched', 'office') and pick.random() < 0.27:
+        wear = 'ribbon'
+        col = col if max(col) > 0.3 else pale
+    if h > 16 and wear in BAY:
+        for k, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):
+            n, at = math.dist(a, b), 0.0
+            for kind, wide in bands(n, wear, trait, k, s['d']) if n > 0.5 else [(wear, n)]:
+                p, q = ([a[i] + (b[i] - a[i]) * g / max(n, 1e-6) for i in (0, 1)] for g in (at, at + wide))
+                # Whole bays fill the band. Each band starts on its own bays, so no two light up alike.
+                fit = max(1, round(wide / BAY[kind])) * BAY[kind]
+                put([(*p, lo), (*q, lo), (*q, top), (*p, top)], len(ROOF_OF) + 1 + SKINS.index(kind), [(run, lo - base), (run + fit, lo - base), (run + fit, h), (run, h)], pale if kind == 'shaft' and wear in ('condo', 'office') else col)
+                at, run = at + wide, run + fit + BAY[kind] * 3 - (run + fit) % (BAY[kind] * 3)
+    else:
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            n = math.dist(a, b)
+            put([(*a, lo), (*b, lo), (*b, top), (*a, top)], face, [(run, lo - base), (run + n, lo - base), (run + n, h), (run, h)], col)
+            run += n
     if 'lift' in s:
         put([(*p, lo) for p in ring[::-1]], 2, [tuple(p) for p in ring], col)
     put([(*p, top) for p in ring], 2, [tuple(p) for p in ring], col)

@@ -22,7 +22,7 @@ export function paintTable(materials) {
     else if (m.kind === 'shakes' || m.kind === 'planks') row(0, ...m.color, 0.88);
     else if (m.kind === 'tower') {
       row(0, ...m.glass, m.shine); row(1, ...m.warm.map(c => c * 0.5), 0); row(3, ...(m.wall ?? [0, 0, 0]), m.wall ? 0.65 : 0);
-      row(4, ...m.hole); row(5, m.bay, m.floor, m.slab, m.by_floor ? 1 : 0); row(6, m.lit, 0, 0, 0);
+      row(4, ...m.hole); row(5, m.bay, m.floor, m.slab, m.by_floor ? 1 : 0); row(6, m.lit, m.balcony, 0, 0);
     } else if (m.kind === 'facade') { row(0, 0.03, 0.04, 0.05, 0.12); row(1, 1, 0.62, 0.3, 0); row(4, 0.2, 0.82, 0.3, 0.8); row(5, 2.7, 3.1, 0, 0); row(6, 0.035, 0, 0, 0); }
     else if (m.kind === 'warehouse') { row(0, 0.02, 0.026, 0.03, 0.15); row(4, 0.3, 0.66, 3.3 / 60, 4.6 / 60); row(5, 5.5, 60, 0, 0); row(6, 0, 0, 1, 0); }
   });
@@ -89,7 +89,7 @@ export function makePaints(G, T, materials, u, values) {
     const body = row(3), grid = row(5), k = row(6), tone = varying(attribute('tone', 'vec3')), shed = k.z;
     const c = S.towerWall({
       uv: m, wall: mix(mix(tone, mix(body.rgb, tone, 0.35), step(0.01, body.a)), S.ribbedMetal({ uv: m, color: tone }).color, shed), glass: base.rgb, gloss: base.a,
-      grid: grid.xy, hole: row(4), key: tone.x.mul(97), lit: k.x, warm: glow.rgb.mul(shed.oneMinus()).mul(u.glow), offices: grid.w, slab: grid.z,
+      grid: grid.xy, hole: row(4), key: tone.x.mul(97), lit: k.x, warm: glow.rgb.mul(shed.oneMinus()).mul(u.glow), offices: grid.w, slab: grid.z, balcony: k.y,
     });
     return make(c);
   })();
