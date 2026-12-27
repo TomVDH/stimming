@@ -20,6 +20,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `zebras.ts` | Where the 24 crossings lie, and their paint (pure, tested). Who may go is in `../crossings.ts` |
 | `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
 | `houses.ts` | What each house looks like, by its place in `map.ts` (pure, tested) |
+| `busy.ts`, `hour.ts` | How busy each hour is (pure, tested), and the hour that the page opens at |
 | `people.ts` | The crowd: where it boards, comes in and goes out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |

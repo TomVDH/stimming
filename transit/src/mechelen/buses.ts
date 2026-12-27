@@ -52,7 +52,7 @@ export function makeBuses(seed = 5, walks: Walk[] = []) {
   function move(a: Bus, dt: number) {
     if (a.out) {
       a.wait -= dt;
-      if (a.wait <= 0 && !enter(a)) a.wait = 1;
+      if (a.wait <= 0 && (all.indexOf(a) >= Math.max(2, api.busy * all.length) || !enter(a))) a.wait = 1;
       return;
     }
     const { route } = a, k = MOVES[a.kind], stands = !a.served && a.v === 0 && route.halt - a.s < 0.5, give = a.route.gives[a.passed] as Give | undefined;
@@ -84,5 +84,6 @@ export function makeBuses(seed = 5, walks: Walk[] = []) {
     a.wait = 6 + STAND * next();
     a.door = a.wait > SHUT ? 1 : 0;
   });
-  return { all, step(dt: number) { for (const a of all) move(a, dt); } };
+  const api = { all, /** The share of the buses that run, 0 to 1. */ busy: 1, step(dt: number) { for (const a of all) move(a, dt); } };
+  return api;
 }

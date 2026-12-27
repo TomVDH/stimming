@@ -50,10 +50,12 @@ export function makeCars(seed = 11, walks: Walk[] = []) {
     Object.assign(a, { v: comeIn(ahead, MOVES[a.kind], a.route.top), a: 0, out: false, passed: 0, runs: false });
     return true;
   }
+  /** True while the hour wants this car. The first ones of each place run at every hour. */
+  const wanted = (a: Car) => groups[a.place].indexOf(a) < Math.max(1, api.busy * groups[a.place].length);
   function move(a: Car, dt: number) {
     if (a.out) {
       a.wait -= dt;
-      if (a.wait <= 0 && !enter(a)) a.wait = 1;
+      if (a.wait <= 0 && (!wanted(a) || !enter(a))) a.wait = 1;
       return;
     }
     const { route } = a, k = MOVES[a.kind], own = groups[a.place], give = route.gives[a.passed];
@@ -76,7 +78,7 @@ export function makeCars(seed = 11, walks: Walk[] = []) {
   }
   groups.park.forEach((a, i) => { a.path = a.route.id; a.s = 40 + 130 * i; a.v = 3; });
   // The place opens with the tunnel and the square in use.
-  const api = { all, step(dt: number) { t += dt; for (const a of all) move(a, dt); }, lamp: (g: Group) => lamp(g, t) };
+  const api = { all, /** The share of the cars that drive, 0 to 1. */ busy: 1, step(dt: number) { t += dt; for (const a of all) move(a, dt); }, lamp: (g: Group) => lamp(g, t) };
   for (let i = 0; i < 30 * 40; i++) api.step(1 / 30);
   return api;
 }

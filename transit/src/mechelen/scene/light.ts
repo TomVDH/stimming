@@ -6,6 +6,7 @@ import { BLOCKLIGHT_FX } from '../../../../shared/diorama/light-fx.js';
 import { makeLight } from '../../../../shared/diorama/light.js';
 import { makeLit } from '../../../../shared/diorama/lit.js';
 import { makeProbes } from '../../../../shared/diorama/probes.js';
+import { BLOCKRAIN_FX } from '../../../../shared/diorama/rain-fx.js';
 import { makeRain } from '../../../../shared/diorama/rain.js';
 import { makeRays } from '../../../../shared/diorama/rays.js';
 import { BLOCKSHADE_FX } from '../../../../shared/diorama/shade-fx.js';
@@ -18,7 +19,7 @@ import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
 import { BASE, BLOCK, DECK, STREET } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
-import { CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
+import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
 import { LAMPS } from './lamps.ts';
 import { camera, fill, key, scene } from './world.ts';
 
@@ -39,8 +40,8 @@ export const GI = makeProbes({
   room: { lo: [x0 - 4, -10.9, back - 3], hi: [x1 + 4, 25.1, front + 3], count: [36, 13, 35] },
   values: fxValues(PROBEGI_FX, TOY),
 });
-/** The drops. None falls yet. */
-export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, 0, back), size: new Vector3(x1 - x0, 40, front - back), roofs: ROOFS, top: RAIN_TOP });
+/** The drops. They fall into the open trench too. The Dev sheet (?dev) edits RAIN.values. */
+export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, -8, back), size: new Vector3(x1 - x0, 48, front - back), roofs: ROOFS, top: RAIN_TOP, cover: COVER, values: fxValues(BLOCKRAIN_FX, TOY) });
 // Where vehicles drive: under the ground, on it and on the deck.
 const AREA = { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [-9, 4], deep: BASE } as const;
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
@@ -49,4 +50,4 @@ export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plai
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
 export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: LAMPS.flare });
-export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids });
+export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER });

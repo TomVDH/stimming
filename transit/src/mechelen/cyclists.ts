@@ -51,7 +51,7 @@ export function makeCyclists(seed = 23) {
   function move(a: Cyclist, dt: number, people: readonly Walker[]) {
     if (a.out) {
       a.wait -= dt;
-      if (a.wait <= 0 && !enter(a)) a.wait = 1;
+      if (a.wait <= 0 && (all.indexOf(a) >= Math.max(1, api.busy * COUNT) || !enter(a))) a.wait = 1;
       return;
     }
     const { route } = a, give = route.gives[a.passed];
@@ -66,7 +66,7 @@ export function makeCyclists(seed = 23) {
     a.seen = Math.min(1, a.seen + 1.5 * dt, route.inside === 'end' ? Math.max(0, left / 0.8) : 1);
     if (left < 0.05) Object.assign(a, { out: true, v: 0, wait: 3 + 14 * next() });
   }
-  const api = { all, step(dt: number, people: readonly Walker[] = []) { for (const a of all) move(a, dt, people); } };
+  const api = { all, /** The share of the cyclists who ride, 0 to 1. */ busy: 1, step(dt: number, people: readonly Walker[] = []) { for (const a of all) move(a, dt, people); } };
   // The place opens with riders on every way, well apart.
   all.slice(0, COUNT - 3).forEach((a, i) => {
     a.route = RIDES[i % RIDES.length];

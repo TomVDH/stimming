@@ -88,7 +88,8 @@ export function makeTrains(seed = 7) {
     a.v = Math.min(most, a.v + pull * a.pull * dt);
     a.s += Math.min(free, Math.max(a.v, free < 1 ? 0.1 : 0) * dt);
     if (a.state === 'in' && stop - a.s < 0.02) { a.state = 'stand'; a.s = stop; a.v = 0; a.wait = about(stand); }
-    if (a.state === 'out' && a.s - long > way.long) { a.state = 'away'; a.v = 0; a.wait = about(AWAY); a.kind = runs[++a.turn % runs.length]; }
+    if (a.state === 'out' && a.s - long > way.long) { a.state = 'away'; a.v = 0; a.wait = about(AWAY) / Math.max(0.25, api.busy) ** 1.5; a.kind = runs[++a.turn % runs.length]; }
   }
-  return { all, step(dt: number) { for (const a of all) move(a, dt); } };
+  const api = { all, /** How busy the tracks are, 0 to 1. With less, a track is empty for longer. */ busy: 1, step(dt: number) { for (const a of all) move(a, dt); } };
+  return api;
 }

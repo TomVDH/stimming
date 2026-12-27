@@ -2,7 +2,9 @@
 import { fxValues } from '../../../../shared/fxrows.js';
 import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';
 import { makePeople } from '../../../../shared/diorama/people.js';
-import { makePlace, PEOPLE, standers } from '../people.ts';
+import { MOST, peopleAt } from '../busy.ts';
+import { OPENS } from '../hour.ts';
+import { makePlace, standers } from '../people.ts';
 import { TOY } from '../setup.ts';
 import { BUS_SEATS, buses, busRiders } from './buses.ts';
 import { walks } from './crossings.ts';
@@ -13,8 +15,10 @@ import { TRAIN_SEATS, trainRiders, trains } from './trains.ts';
 import { scene } from './world.ts';
 
 // A phone shows half the crowd.
-const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, COUNT = Math.round(PEOPLE * 1.25 * SHARE), still = standers(24);
-export const crowd = makePlace(COUNT, trains.all, buses.all, walks, PEOPLE * SHARE);
+const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, COUNT = Math.round(MOST * 1.25 * SHARE), still = standers(24);
+export const crowd = makePlace(COUNT, trains.all, buses.all, walks, peopleAt(OPENS) * SHARE);
+/** Fills or empties the place, as crowd.busy() does. */
+export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
 /** Moves the people on by dt seconds, after the trains and the traffic. */
 export const runPeople = (dt: number) => crowd.step(Math.min(dt, 0.1));
 /** The cards. The Dev sheet (?dev) edits FIGURES.values. */

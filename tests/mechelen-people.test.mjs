@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BLOCK, BUSES, edges, flights, LOW } from '../transit/src/mechelen/dims.ts';
 import { PLATFORMS } from '../transit/src/mechelen/map.ts';
 import { FLOORS, ROUTES as WAYS } from '../transit/src/mechelen/floors.ts';
+import { MOST, peopleAt, trafficAt } from '../transit/src/mechelen/busy.ts';
 import { GATES, makePlace, standers } from '../transit/src/mechelen/people.ts';
 import { lookOut, makeWalks, partsOf } from '../transit/src/crossings.ts';
 import { ZEBRAS } from '../transit/src/mechelen/zebras.ts';
@@ -63,4 +64,22 @@ for (const seed of [11, 3]) test(`people walk, board and get off, and no bus or 
   assert.ok(board.p > 150 && board.s > 40, `${board.p} board trains and ${board.s} buses`);
   // Every bus that came in after the start opened its doors too.
   assert.ok(doors.reduce((a, b) => a + b) > 5, `${doors} times the doors opened`);
+});
+
+test('the night is quiet, the rush hour is the busiest, and no hour asks for more than there is', () => {
+  let most = 0;
+  for (let h = 0; h < 24; h += 0.1) { most = Math.max(most, peopleAt(h)); assert.ok(peopleAt(h) >= 20 && trafficAt(h) > 0.15 && trafficAt(h) <= 1, `${h} h`); }
+  assert.ok(most <= MOST && most > 0.95 * MOST, `${most} people`);
+  assert.ok(peopleAt(3) < 60 && peopleAt(8.3) > 1.5 * peopleAt(12.5) && trafficAt(3) < 0.3 && trafficAt(8.3) === 1);
+});
+
+test('with less to do, fewer cars, buses and cyclists come, and the tracks stay empty for longer', () => {
+  const count = busy => {
+    const T = makeTrains(), walks = makeWalks(ZEBRAS.length), B = makeBuses(5, walks), C = makeCars(11, walks), Y = makeCyclists(), all = [T, B, C, Y], sum = [0, 0, 0, 0];
+    for (const q of all) q.busy = busy;
+    for (let n = 0; n < 4500; n++) { for (const q of all) q.step(0.1); if (n > 2400) all.forEach((q, i) => { sum[i] += q.all.filter(a => i ? !a.out : a.state !== 'away').length; }); }
+    return sum;
+  };
+  const full = count(1), quiet = count(0.2);
+  full.forEach((v, i) => assert.ok(quiet[i] > 0 && quiet[i] < 0.75 * v, `${i}: ${quiet[i]} of ${v}`));
 });
