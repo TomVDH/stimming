@@ -10,7 +10,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver an
 
 The railway station of Mechelen as it is planned for 2030, at true size. Twelve tracks lie under a roof of white waves. Below them are an open hall with a slanted road for buses, a level for bicycles, a road tunnel, and a car park with the bus station on its roof. The left face cuts through all of it.
 On the city side lies the whole of Koning Albertplein with the houses round it. The block is 275 x 273 m.
-It is the fourth diorama on the shared kit. The block stands in plain grey, trains run on all twelve tracks, buses use the bus station, cars drive in the tunnel, on the square and in the car park, and cyclists ride on three paths. About 420 people walk through it, board and get off. The stages and the sources stand in bean `stimming-oz7v`.
+It is the fourth diorama on the shared kit. The block has its materials and colours. Trains run on all twelve tracks, buses use the bus station, cars drive in the tunnel, on the square and in the car park, and cyclists ride on three paths. About 420 people walk through it, board and get off. The stages and the sources stand in bean `stimming-oz7v`.
 
 ## Rules
 
@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block stands in plain grey, trai
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours".
 
 ## Controls
 
@@ -86,6 +86,19 @@ A block with depth and a camera that turns round it is a Scene.
 As Transit hub (`docs/toys/transit.md`), with trains, buses, cars and bicycles, and with no lamps and no rain.
 The roof is a sheet that follows a wave. The distance field knows it as flat boxes inside the sheet, one for each 2.65 m, so the kit needed no change.
 The clear strips and walls are the kit's `pane`. They cast no shadow.
+The surfaces are the shared ones (`shared/diorama/skin.ts`), with no change there. Each part has a tone, and `COLOURS` in `scene/grey.ts` gives the tone its colour here.
+
+| Part | Surface |
+|---|---|
+| Roof | Pale metal on top, timber boards below, white arches |
+| Hall | Boards of timber on the ceiling, white round columns, pale stone on the floor |
+| Platforms | Pale slabs, a white line at each edge along a track, and a dark strip with ribs |
+| Ground | Pale stone round the station, darker slabs in the town, asphalt on the roads, red asphalt on the cycle paths |
+| Houses | Brick or painted walls, tiled or flat roofs, windows, and shops where a street is near (`scene/houses.ts`) |
+| Office | Timber walls, rows of windows, grass on the roof |
+
+The colours follow the design pictures and photographs of today. They lie a step darker, or the noon sun burns them out.
+Some windows are lit at dusk.
 Nothing runs on past the left face: it is a clean cut. The houses and the office are the kit's back walls and sink when they are in the way.
 
 ## Trains
@@ -164,7 +177,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars, the cyclists and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
 
 ## State and storage
 
@@ -192,7 +205,11 @@ None.
 - The map shows a building site at tracks 7 and 8. Track 7 and four platforms are moved or widened to fit the finished station.
 - The city square mixes two times: the streets, the paving, the houses and the pillar as they are today, and beds, trees and water by the station from the design picture.
 - The ground is flat here. The real Arsenaal side lies about 0.5 m lower.
-- The hall is dark: no lamp stands yet.
+- The hall is dark: no lamp stands yet. So the timber looks darker than in the design pictures.
+- The light on the timber under the roof shows some dark patches from near.
+- Which house is brick and which is painted, their roofs, windows and shops are guesses. Only the outlines and the heights are from the map.
+- From behind and from near, the cutaway opens the houses, and they are empty.
+- The trees are still plain shapes, and the tracks have no sleepers.
 - The trains have pantographs, but no wire hangs over the tracks yet. It comes with the masts.
 - The local train, the intercity and the yellow train are the shared ones. The modern local train and a real Dutch intercity are not built.
 - Nobody sits. Nobody goes to the car park or the short stop: they have no stairs yet.
@@ -203,7 +220,7 @@ None.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 - No car goes into or out of the car park, or into the tunnel from the square.
-- The streets have no paint: no lane lines, no crossings, no stop lines.
+- The streets have no lane lines and no stop lines.
 
 - The racks are plain blocks: no parked bicycle stands in them yet.
 - No cyclist rides on the streets of the square.

@@ -14,7 +14,7 @@ export function crossings() {
     const [a, b] = paintOf(i), long = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / long, dz = (b[1] - a[1]) / long, n = Math.round(long);
     fine([a, b], long / n * 1.0001).slice(0, n).forEach(([x, z]) => {
       const at = (s: number, h: number): Point => [x + dx * s - dz * h, z + dz * s + dx * h], h = zebra.half;
-      body('white', [at(0.25, -h), at(0.75, -h), at(0.75, h), at(0.25, h)], PAINT - 0.05, PAINT);
+      body('paint', [at(0.25, -h), at(0.75, -h), at(0.75, h), at(0.25, h)], PAINT - 0.05, PAINT);
     });
   });
 }

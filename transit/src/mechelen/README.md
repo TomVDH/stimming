@@ -19,8 +19,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `floors.ts` | Where people can walk, and the ways over all floors (pure, tested) |
 | `people.ts` | The crowd: where it boards, comes in and goes out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
-| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
-| `scene/ground.ts` | Soil, streets, squares, bus station, car park, houses, plain trees |
+| `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/ground.ts` | Soil, streets, squares, bus station, car park, office, plain trees |
+| `scene/houses.ts` | The houses: walls, roofs, windows and shops |
 | `scene/station.ts` | The deck, tracks, platforms, stairs, the hall, the bicycles' level, the Tangent |
 | `scene/trains.ts` | The shared trains where the timetable has them, and who rides in them |
 | `scene/buses.ts` | The shared buses where the timetable has them, and who rides in them |

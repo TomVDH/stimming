@@ -1,4 +1,4 @@
-// The block's parts, their greys and the cutaway: the shared diorama kit with this place's sizes.
+// The block's parts, their colours and the cutaway: the shared diorama kit with this place's sizes.
 import { Color } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { CUTAWAY_FX } from '../../../../shared/diorama/cut-fx.js';
@@ -13,8 +13,12 @@ import { BASE, BLOCK, MORE } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';
 
-/** The greys. The big pale surfaces lie a step darker than the kit's, or the midday sun burns them out. The boxes that stand for trains, buses and cars have a quiet colour. */
-const COLOURS: Partial<Record<Tone, number>> = { slab: 0x85837e, floor: 0x8d8b85, pale: 0x96948d, wall: 0x7b7973, bed: 0x6f6c66, road: 0x57585a, steel: 0x54575b, zinc: 0x8b8f92, rail: 0x55504a, blue: 0x456080, ochre: 0x9c8450, white: 0xb4b2ab, red: 0x8a4a42, grass: 0x74786a, leaf: 0x6a7060, wood: 0x857a6c, glass: 0x9fb0b8 };
+/** The colours, after the design pictures and photographs of the place. They lie a step darker than they look there, or the midday sun burns them out.
+ * floor is pale stone, brick and cream are the houses' walls, cycle is the red asphalt of a cycle path, and red and blue are cars. */
+const COLOURS: Partial<Record<Tone, number>> = {
+  slab: 0x827e76, floor: 0x8f8a80, pale: 0x9f9b92, wall: 0x85817a, soil: 0x4d3b2d, bed: 0x57483d, road: 0x4b4b4c, steel: 0x5f6567, zinc: 0xaeb1b0, rail: 0x6d5946, white: 0xc3c2bc, wood: 0xb98650, glass: 0x9fb2ba,
+  cycle: 0x7a3428, paint: 0xbdbbb3, brick: 0x74382a, cream: 0xb9b4a6, curb: 0xaaa69c, ribs: 0x5c5a56, grass: 0x5d6f38, leaf: 0x4c6030, bark: 0x54483c, blue: 0x2f4a68, red: 0x7c2a26, green: 0x3f6b4e, yellow: 0xc98f14, black: 0x202326,
+};
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 /** The puddles' mirror. It rests while the place is dry. */
 export const PUDDLE = makePuddle({ renderer, scene, camera, fill });

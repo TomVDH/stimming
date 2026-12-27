@@ -238,7 +238,7 @@ Each stage ends with Tom's look.
 3. Trains. Built (`stimming-scfc`).
 4. Buses (built, `stimming-1z34`), then cars in the tunnel, on the square and in the car park (built, `stimming-v7bh`).
 5. Cyclists (built, `stimming-axvr`), then people (built, `stimming-sfxh`).
-6. Materials, then lamps, then trees and the squares.
+6. Materials (built, `stimming-viia`), then lamps, then trees and the squares.
 7. Rain, dusk and the hours, from the shared parts.
 8. Details: signs, masts, parked bicycles, water jets, the city behind.
 

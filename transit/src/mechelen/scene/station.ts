@@ -26,6 +26,8 @@ function deckBoxes() {
 export function deck() {
   body('pale', DECKLINE, ceiling, top, deckBoxes(), HOLES.map(loop));
   body('bed', DECKLINE, top, top + 0.04, [], HOLES.map(loop));
+  // Boards of timber line the ceiling of the hall.
+  PARTS.into('big', () => body('wood', DECKLINE.filter(p => p[0] <= HALL.x1 + 1), ceiling - 0.06, ceiling + 0.01, [], HOLES.map(loop)));
   const past = ROOMS.trench.c - 0.5;
   PARTS.box('wall', HALL.x1, x1, 0, ceiling, HALL.back + 0.5, past);
   // Past the hall the bypass stands on piers over the open road.
@@ -39,11 +41,19 @@ export function tracks() {
 /** Builds the platforms, and the stairs down to the hall. */
 export function platforms() {
   PLATFORMS.forEach((row, i) => body('floor', outline(row), top, platform, [], HOLES.filter((_, k) => k >> 1 === i).map(loop)));
+  // Each edge along a track has a white line, and a dark strip with ribs behind it.
+  PLATFORMS.forEach((row, i) => { for (const s of [1, -1]) {
+    // These platforms have a track on one side only.
+    if (s > 0 ? i === 0 || i === 6 : i === 3 || i === 7) continue;
+    const edge = from(row.rows.map((r): Point => [r[0], s > 0 ? r[1] : r[2]]));
+    band('curb', edge, s > 0 ? 0.02 : -0.4, s > 0 ? 0.4 : -0.02, platform - 0.05, platform + 0.012, false);
+    band('ribs', edge, s > 0 ? 0.8 : -1.4, s > 0 ? 1.4 : -0.8, platform - 0.05, platform + 0.012, false);
+  } });
   for (const f of FLIGHTS) PARTS.escalator(f);
 }
 /** Builds the hall: the columns here and below, the rail round the well, and the glass on the city side. */
 export function hall() {
-  for (const { x, z, r, y } of COLUMNS) column('pale', x, z, r, y, y < 0 ? STREET.slab : ceiling);
+  for (const { x, z, r, y } of COLUMNS) column(y < 0 ? 'pale' : 'white', x, z, r, y, y < 0 ? STREET.slab : ceiling);
   const { a, b, c, d } = WELL, [r, s] = [RAMP.x - RAMP.wide / 2, RAMP.x + RAMP.wide / 2];
   PARTS.into('pane', () => { for (const [p, q] of [[[a, c], [r, c]], [[s, c], [b, c]], [[a, d], [STAIR.x0, d]], [[STAIR.x1, d], [b, d]], [[a, c], [a, d]], [[b, c], [b, d]]] as [Point, Point][]) band('glass', [p, q], -0.04, 0.04, 0, 1.1, false); });
   // The travel centre and shops: two rooms with glass fronts, right of the slanted road.
@@ -55,10 +65,10 @@ export function lower() {
   PARTS.box('floor', x0, bikes.b, floor - LOW.slab, floor, bikes.c, bikes.d);
   PARTS.box('road', x0, stop.b, floor - LOW.slab, floor, stop.c, stop.d);
   PARTS.box('wall', x0, stop.b, floor, STREET.slab, bikes.d, stop.c);
-  for (const [u, v, w, t] of RACKS) PARTS.box('steel', u, v, floor, floor + 1.05, w, t);
+  for (const [u, v, w, t] of RACKS) PARTS.box('zinc', u, v, floor, floor + 1.05, w, t);
   // The ramp for bicycles starts at the other end of the well. Glass stands at its open side.
   const [r, s] = [RAMP.x - RAMP.wide / 2, RAMP.x + RAMP.wide / 2], down = (_: number, z: number) => PATHS.park.y + (floor - PATHS.park.y) * Math.min(1, Math.max(0, (z - RAMP.top) / (RAMP.foot - RAMP.top)));
-  body('steel', [[r, RAMP.top - 0.1], [s, RAMP.top - 0.1], [s, RAMP.foot], [r, RAMP.foot]], (x, z) => Math.max(floor - 0.02, down(x, z) - 0.35), down);
+  body('cycle', [[r, RAMP.top - 0.1], [s, RAMP.top - 0.1], [s, RAMP.foot], [r, RAMP.foot]], (x, z) => Math.max(floor - 0.02, down(x, z) - 0.35), down);
   PARTS.into('pane', () => band('glass', [[s, RAMP.top], [s, RAMP.foot]], -0.03, 0.03, down, (x, z) => down(x, z) + 1.1, false));
   // Wide steps lead down the well.
   const { x0: left, x1: right, count: n } = STAIR;
