@@ -12,7 +12,7 @@ The UI updates start from this page: one visible change at a time, each with its
 | Card | `card.ts` | Yes, through `src/info.ts` | Yes, `src/ui/info.ts` | Yes, `src/ui/info.ts` |
 | Article | `article.ts` | Yes | Yes | Yes |
 | Zoom rail | `rail.ts` | Yes, with the deep stretch and ticks | Yes | Yes, a rail per object kind |
-| Turn clock | `clock.ts` | Yes | Yes | No (bean `stimming-lp3r`) |
+| Turn clock | `clock.ts` | Yes | Yes | Yes; none on the cosmic web |
 | Size chart, sky figure | `marks.ts` | Both | The size chart | The size chart |
 | Veil under the card | `veil.ts` | By the Card backdrop row | By the Card backdrop row | By the Card backdrop row |
 | Object tray | The bar's ribbon tray (`shared/signal-tray.ts`) | Yes | Yes, with moons under their world | Yes |
@@ -68,7 +68,7 @@ Each row is one candidate change. Tom picks; none is decided here.
 | 2 | The place on the type line: brackets in Star Chart, a slash in the sisters | |
 | 3 | The card's figure and size chart stand in different places in Planetarium | |
 | 4 | Settled: Card backdrop under Picture and Card style under Dev in all three (`stimming-9r5y`) | |
-| 5 | Deep Field has no turn clock | `stimming-lp3r` |
+| 5 | Settled: Deep Field shows the turn clock (`stimming-lp3r`). Open: Turn still steps on the cosmic web, which keeps no time | `stimming-lp3r` |
 | 6 | Deep Field has no Filter button | |
 | 7 | The zoom followers exist three times | `stimming-5pq0` |
 | 8 | The switch between objects: a fade to black in Star Chart and Planetarium; Deep Field not checked | `stimming-m9at` |

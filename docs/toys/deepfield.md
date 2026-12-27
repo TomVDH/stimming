@@ -67,7 +67,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100. `Info` (I): the card; a second I opens the article; a third I or Escape shuts it |
+| Actions | `Object` (O): the object tray, a ribbon in groups. `Turn` (T): real time, ×5, ×10, ×25, ×100; a press shows the kit's turn clock for 12 s, as each card does: one base turn stands for the Milky Way's 230 million years, so ×10 reads 1 s = 2.56 million years. The cosmic web keeps no time and shows no clock. `Info` (I): the card; a second I opens the article; a third I or Escape shuts it |
 | Slider | None |
 | How to play | Zoom, tilt, L, O, [ ], T, I |
 | Settings | Performance (Tom, 2026-12-14: one group for Star Chart, Planetarium and Deep field): Look: Lively (the default) or Film (shared Film, `shared/film-tsl.ts`: 30 frames a second, frame blend, camera blur and the film finish; the toy's own grain stops; off under a probe camera). Battery saver: off by default; on, the ambient motion runs at 0.4, the drift draws at 15 frames a second and no frame rate passes 30; an old stored Motion Calm turns it on. Detail: Low, Standard (the default) or High, the pixel ratio; it replaces the site Quality row, and a stored site Quality High reads High. All stored. Then Picture, as Star Chart's group: Card backdrop (Off, the default, or Dim + blur: a dim and an 8 px blur over the stage under the card and the article, `shared/catalog/veil.ts`; stored; Tom, 2026-12-07), Camera (Off or a space probe's camera, as Planetarium's), Filter (Off or one wavelength band) |
@@ -110,6 +110,7 @@ True 3D with marched volumes and instanced points needs the WebGPU tier; three's
 | `shared/probecam-tsl.js` | `makeBand`, `makeProbeCam` |
 | `shared/probeui.js` | `probeRows` |
 | `shared/catalog/rail.js` | `makeRail` |
+| `shared/catalog/clock.js` | `makeClock` |
 | `shared/catalog/card.js` | `makeCard`, `CARD_STYLES` |
 | `shared/catalog/article.js` | `makeArticle` |
 <!-- /gen:shared -->
@@ -159,7 +160,7 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | `src/objects/sky.ts` | 60 | The sky: near stars, far galaxies, the first-light veil at the edge |
 | `src/ui/bar.ts` | 92 | The bar; the tray and the bar show each object's drawing, the line glyphs are the fallback |
 | `src/drawings.ts` | 310 | The tray's and the bar's icons: one Signal Brut drawing per object, all one size, in three tones of its own colour, with no air, no side objects and no corner ticks (Tom, 2026-12-08: "deep field as well"); in black and white for the article's test. A tray tile rests in black and white; on hover a white flash opens from the centre and lets go to the colours, and the pick holds them (Tom, 2026-12-08: "have the mono brut icons and upon hover they fill out with the colour"); `duo()` gives the pair. `drawings-preview.html` (`noindex`) shows them under ?tone, beside the filmic set; its drawing code is a copy of this file |
-| `src/ui/info.ts` | 75 | The card and the article, from the catalog kit; the Milky Way's spiral mark on the size chart. As a test, the article shows the object's brut drawing in black and white beside its look-back line (Tom, 2026-12-08: "as a test") |
+| `src/ui/info.ts` | 75 | The card, the article and the turn clock, from the catalog kit; the Milky Way's spiral mark on the size chart. As a test, the article shows the object's brut drawing in black and white beside its look-back line (Tom, 2026-12-08: "as a test") |
 | `src/ui/lookback.ts` | 65 | The look-back line: the card's figure, from now to the Big Bang |
 | `src/ui/tint.ts` | 38 | Each object's colour; the bar takes it, as Star Chart's |
 | `src/facts.ts` | 181 | The card and article facts per object, with sources |

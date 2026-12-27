@@ -66,14 +66,14 @@ const calm = () => reduced();
 // The battery saver holds the ambient motion at 0.4.
 const ambient = () => (st.saver ? 0.4 : 1);
 
-const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): DevFilm | null => null };
+const H = { clock: () => {}, pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): DevFilm | null => null };
 // The probe camera and the filter; the view applies them once it stands.
 let applyProbe = () => {};
 const probe = probeRows('deepfield', () => applyProbe());
 const bar = createBar({
   probe,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
-  cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
+  cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); H.clock(); },
   saver: st.saver, onSaver: on => { st.saver = on; H.poke(); },
   detail: st.detail, onDetail: v => { st.detail = v; H.resize(); },
   look: st.look, onLook: v => { st.look = v; H.look(); }, film: () => H.film(), poke: () => H.poke(),
@@ -207,6 +207,16 @@ try {
   applyProbe();
   H.info = () => info.press(cardAt(zoom.cam.z) ?? obj.id);
   H.card = () => info.show(cardAt(zoom.cam.z) ?? obj.id);
+  // The turn clock: one base turn stands for the Milky Way's 230 million years.
+  // The web keeps no time, so it shows no clock.
+  let clockOn = false;
+  const clockState = () => {
+    if (obj.spec.kind === 'web') return null;
+    const mult = RATES.find(r => r[0] === st.rate)?.[2] ?? 10;
+    // The clock names the picked speed, not the eased one.
+    return { rate: mult > 0 ? mult / BASE_S * REAL_S : 1, t: tau * REAL_S, phase: tau % 1 };
+  };
+  H.clock = () => { info.clock.show(obj.id, clockState()); clockOn = true; view.poke(); };
 
   // The arm pattern's angle in turns; the long lens and wide stops ride with it.
   const patOf = () => {
@@ -323,12 +333,12 @@ try {
     g.U.offB.value = (Math.floor(c + 0.5) * 0.618034 + 0.5) % 1;
   };
 
-  view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
+  view.setLively(() => clockOn || zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
     if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
     // The card plays 2 s after the zoom rests on a view with a card.
     const here = zoom.cam.moving ? null : cardAt(zoom.cam.z);
-    if (here && carded !== here && !cardT) cardT = setTimeout(() => { cardT = 0; carded = here; info.show(here); }, 2000);
+    if (here && carded !== here && !cardT) cardT = setTimeout(() => { cardT = 0; carded = here; info.show(here); H.clock(); }, 2000);
     else if (!here && cardT) { clearTimeout(cardT); cardT = 0; }
     // A zoom away from the card's view fades the card; a return replays it.
     if (zoom.cam.moving && carded && cardAt(zoom.cam.to) !== carded) { info.card.fade(); carded = null; }
@@ -341,6 +351,7 @@ try {
     swayT += dt * view.awake() * ambient();
     beyT += dt * view.awake() * (calm() ? 0.25 : ambient());
     turn(dt);
+    if (clockOn) clockOn = info.clock.tick(obj.id, clockState());
     place();
     snd.mix(zoom.cam.z);
   });

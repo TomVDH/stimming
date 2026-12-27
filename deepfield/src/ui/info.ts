@@ -1,7 +1,8 @@
-// The card and the article, from the catalog kit.
+// The card, the article and the turn clock, from the catalog kit.
 // i shows the card; again, while the card stands, the article; again, it shuts.
 import { makeCard, CARD_STYLES } from '../../../shared/catalog/card.js';
 import { makeArticle } from '../../../shared/catalog/article.js';
+import { makeClock } from '../../../shared/catalog/clock.js';
 import type { CardStyle } from '../../../shared/catalog/types.js';
 import { CARD_ROWS, factOf, isShort, lightOf } from '../facts.ts';
 import { lookbackMark } from './lookback.ts';
@@ -44,8 +45,10 @@ export function makeInfo(o: { stage: HTMLElement; style: () => string; shade: ()
   const article = makeArticle({ stage, toy: 'Deep Field', place: 'slash', figure: artFigure, shade: o.shade, base: new URL('../', import.meta.url).href, load: () => import('../articles.ts').then(m => m.TEXT) });
   const style = (): CardStyle => { const s = o.style(); return isStyle(s) ? s : 'intro'; };
 
+  // The turn clock, as the sisters'.
+  const clock = makeClock({ frame: (stage.closest('.stim-frame') || stage.parentElement) as HTMLElement, cover: () => ({ top: 0, bottom: 0 }) });
   return {
-    card, article,
+    card, article, clock,
     // Plays the object's own card; again: the i key opened it.
     show(id: string, again = false) {
       const f = factOf(id);
@@ -68,7 +71,7 @@ export function makeInfo(o: { stage: HTMLElement; style: () => string; shade: ()
         console.warn('Deep Field: info', err);
       }
     },
-    clear() { card.clear(); article.close(); },
+    clear() { card.clear(); article.close(); clock.hide(); },
   };
 }
 

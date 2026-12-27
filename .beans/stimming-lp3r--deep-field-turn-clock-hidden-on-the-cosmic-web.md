@@ -1,11 +1,11 @@
 ---
 # stimming-lp3r
 title: 'Deep Field: turn clock, hidden on the cosmic web'
-status: todo
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-13T09:58:41Z
-updated_at: 2026-12-13T09:58:44Z
+updated_at: 2026-12-27T08:04:11Z
 parent: stimming-f492
 blocked_by:
     - stimming-5pq0
@@ -13,8 +13,14 @@ blocked_by:
 
 T steps speeds with no readout; the sisters show shared/catalog/clock.ts. Turn also runs on the web, which keeps no time.
 
-- [ ] Tom's yes (visible)
-- [ ] makeClock from the kit, as Planetarium's ui/info.ts
-- [ ] No clock and no Turn on the cosmic web
+- [x] Tom's yes (visible): 2026-12-27, 'Deep Field's turn clock'
+- [x] makeClock from the kit, as Planetarium's ui/info.ts: on a Turn press and with each card; an object switch hides it
+- [x] No clock on the cosmic web
+  [ ] No Turn on the cosmic web: a second visible change, waits for Tom's word
+  [ ] Tom's look at the clock
 
 Review: https://claude.ai/artifact/MM5T8k9MdWnXmUqCCjPL6a (2026-12-13, main at abf0c15). Re-verify against main before work.
+
+## Checked, 2026-12-27
+
+Deep Field's tsconfig passes. In the pane: T on the web shows no clock; T on the Milky Way at ×100 reads '1 s = 25.6 million years'. The two 404s are deepfield/annex.json, from before. The test's stored keys were put back.
