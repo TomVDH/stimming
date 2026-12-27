@@ -4,6 +4,7 @@
 # Each house takes its own chance r. size makes roof tabs larger, for a house far off.
 # A Lot's low says how far the ground lies under it: footings, posts and stairs reach down that far.
 import math
+import random
 from mathutils import Vector
 import kit
 from kit import beam, pipe, sheet
@@ -48,11 +49,15 @@ def corners(g, z0, z1, wide=0.13, mat='trim', ends=(0, 1)):
         g.bar(t, z0, t, z1, wide, 0.028, mat)
 
 
+# Who is at home in the evening. Its own chance moves nothing else.
+HOME = random.Random(77)
+
+
 def window(g, r, t, y, w, h, style='hung', trim='trim', case=0.1, lit=0.1):
     """A window on a wall: glass or a blind, a casing with a head and a sill, and the sash of its age."""
     x0, x1, y0, y1 = t - w / 2, t + w / 2, y - h / 2, y + h / 2
     on, shade = r.random() < lit, r.random()
-    g.panel(x0, x1, y0, y1, 'lit glass' if on else 'glass', 0.012)
+    g.panel(x0, x1, y0, y1, 'lit glass' if on else 'evening glass' if HOME.random() < 0.34 else 'glass', 0.012)
     if not on and shade < 0.6:
         # A blind or a curtain, part of the way down.
         low = y1 - h * r.choice((0.25, 0.45, 0.6, 1.0))
@@ -97,7 +102,7 @@ def door(g, t, y, mat, trim='trim', glass=True, w=0.88, h=2.05):
 def patio(g, r, t, y, w, trim='trim', h=2.05):
     """A sliding glass door."""
     x0, x1 = t - w / 2, t + w / 2
-    g.panel(x0, x1, y, y + h, 'lit glass' if r.random() < 0.25 else 'glass', 0.012)
+    g.panel(x0, x1, y, y + h, 'lit glass' if r.random() < 0.25 else 'evening glass' if HOME.random() < 0.5 else 'glass', 0.012)
     if r.random() < 0.5:
         g.panel(x0 + w * 0.5, x1, y, y + h, 'blind', 0.015)
     for x in (x0, t, x1):

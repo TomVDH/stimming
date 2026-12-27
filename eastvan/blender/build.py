@@ -167,7 +167,8 @@ def told(make):
 
 
 @told
-def plain(name, color, rough=0.8, metal=0.0, vary=0.12, scale=3.0, bump=0.0, emit=None, shine=0.5):
+def plain(name, color, rough=0.8, metal=0.0, vary=0.12, scale=3.0, bump=0.0, emit=None, shine=0.5, lamp=False):
+    # A lamp comes on at dusk. Other emission shows all day.
     n = Nodes(name)
     pos = n.new('ShaderNodeNewGeometry').outputs['Position']
     k = n.noise(scale, vec=pos)
@@ -471,7 +472,7 @@ M.update({
     'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
     'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'patch': plain('New asphalt', (0.088, 0.087, 0.085), 0.95, scale=60, bump=0.5, shine=0.015), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
-    'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (1, 0.8, 0.5), 0.4, emit=((1.0, 0.66, 0.32), 14.0)),
+    'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (0.62, 0.60, 0.55), 0.4, emit=((1.0, 0.66, 0.32), 14.0), lamp=True), 'street light': plain('Street light', (0.60, 0.60, 0.57), 0.4, emit=((1.0, 0.87, 0.70), 14.0), lamp=True), 'evening glass': plain('Evening glass', (0.02, 0.026, 0.032), 0.06, vary=0.0, emit=((1.0, 0.50, 0.20), 0.85), lamp=True),
     'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': boards('Green shingles', (0.055, 0.075, 0.06), 0.14, rough=0.95), 'shingle grey': boards('Grey shingles', (0.15, 0.15, 0.155), 0.14, rough=0.95), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
     'blossom': leaf('Cherry blossom', (0.78, 0.42, 0.50), (0.85, 0.62, 0.66)), 'bud': leaf('Spring buds', (0.24, 0.26, 0.07), (0.30, 0.20, 0.08)), 'needle': leaf('Conifer', (0.018, 0.045, 0.025), (0.035, 0.065, 0.03)), 'grass': leaf('Grass blades', (0.150, 0.165, 0.045), (0.175, 0.178, 0.054), shade=0.9, up=0.6),
 })
@@ -1038,7 +1039,7 @@ def bin_(x, y, turn, pad=False):
 
 # These garages stand where the eye looks first. Each row: from y, then garage().
 PLACED = {
-    (1, 3): [(0.35, dict(wide=3.7, fine=3, all=True, painted=True, ajar=2.6, door='green', new=(0.7, 1.55, 0.3, 1.5), board=True, lamp=True, meter=True)),
+    (1, 3): [(0.35, dict(wide=3.7, fine=3, all=True, painted=True, ajar=2.6, door='green', new=(0.7, 1.55, 0.3, 1.5), board=True, lamp=True, meter=True, lit=True)),
              (5.2, dict(wide=4.2, fine=8, wall='blue', top='hip', pitch=24, doors=('panel',), door='white', glass=(0.6, 0.8, 0.62, 1.65), tones='brown'))],
     (1, 4): [(0.4, dict(wide=5.9, fine=11, skin='shake', wall='shake grey', pitch=22, doors=('panel', 'panel'), door='cream', lights=True, tones='grey', glass=(0.7, 0.7, 0.6, 1.7), meter=True))],
     (1, 5): [(0.3, dict(wide=3.6, fine=14, skin='stucco', wall='Stucco buff', pitch=30, door='red', tones='green', glass=None, ajar=1.0)),
@@ -1194,6 +1195,18 @@ for i, y in enumerate(stands):
         size = max(q['r0'], q['hh'], q['r1'])
         if y < 60 or size > (0.03 if y < 140 else 0.045):
             toy_part(q, at, 12 if y < 40 else 7 if y < 90 else 5)
+# Every other pole holds a street lamp on an arm, over the lane.
+STREET = []
+for y in stands[::2]:
+    a = kit.Spot(poles, px, y, lane_z(y), 0)
+    kit.pipe(a, [(0, 0.12, 5.75), (0, 0.45, 6.12), (0, 0.95, 6.32), (0, 1.55, 6.38)], 0.028, 'galv', 8 if y < 60 else 5)
+    kit.beam(a, (0, 0.10, 5.60), (0, 0.10, 5.92), 0.10, 0.05, 'galv', up=(0, 1, 0))
+    # A flat head: a thin shell, and the light under it.
+    ring = lambda k, z: [Vector((p.x, p.y + 1.83, z)) for p in kit.soft(0.125 * k, 0.30 * k, 0.05 * k, 0, 2)]
+    kit.loft(a, [ring(0.94, 6.325), ring(1.0, 6.35), ring(0.9, 6.41), ring(0.55, 6.435)], 'pvc')
+    kit.sheet(a, ring(0.94, 6.325)[::-1], 'pvc')
+    kit.sheet(a, ring(0.72, 6.318)[::-1], 'street light')
+    STREET.append(a.p(0, 1.83, 6.28))
 poles.done(False)
 
 
@@ -2049,6 +2062,19 @@ def place(name, x, y, way, half, axle, ground=yard):
     ob.parent, ob.matrix_local = FRAME, m
     ALLEY.objects.link(ob)
 
+
+def lamp(name, p):
+    """Marks a lamp that gives light on the page."""
+    ob = bpy.data.objects.new(f'Place lamp {name}', None)
+    ob.parent, ob.location = FRAME, p
+    ALLEY.objects.link(ob)
+
+
+# Each lamp costs a little in every frame, so only the near ones give light.
+for n, p in enumerate(STREET[:2]):
+    lamp(f'street {n}', p)
+for n, p in enumerate(kit.LAMPS):
+    lamp(f'door {n}', p)
 
 # Nose to the fence, a little crooked, as people leave it.
 place('pickup', *PICKUP[:2], math.radians(PICKUP[2]), 0.81, 1.65)

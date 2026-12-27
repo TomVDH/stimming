@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { photocell } from '../../shared/daytime.js';
 import { STOPS, clockText, dayOver, lookAt } from '../hour.js';
 
 const bearing = ([x, , z]) => (Math.atan2(x, -z) * 180 / Math.PI + 360) % 360;
@@ -40,4 +41,18 @@ test('no level jumps from one minute to the next', () => {
 
 test('the clock reads as a clock', () => {
   assert.deepEqual([0, 6.1, 19.73, 23.999, 24].map(clockText), ['00:00', '06:06', '19:44', '00:00', '00:00']);
+});
+
+test('the lamps are off by day and on from dusk to night', () => {
+  const on = Object.fromEntries(Object.entries(STOPS).map(([k, h]) => [k, photocell(dayOver(h).lamps, 0.55)]));
+  assert.deepEqual(on, { dawn: 0, noon: 0, golden: 0, dusk: 1, night: 1 });
+});
+
+test('Blender marks two street lamps and two garage lamps, over the ground', () => {
+  const lamps = Object.entries(head.places).filter(([k]) => k.startsWith('lamp '));
+  assert.deepEqual(lamps.map(([k]) => k).sort(), ['lamp door 0', 'lamp door 1', 'lamp street 0', 'lamp street 1']);
+  assert.ok(lamps.every(([, p]) => p.at.every(Number.isFinite)));
+  // One byte names a paint, so the table holds 256 at most.
+  assert.ok(head.materials.length <= 256);
+  assert.ok(head.materials.filter(m => m.lamp).length >= 3);
 });

@@ -348,14 +348,14 @@ def rolled(a, r, u0, u1, z0, z1, v, mat):
         u += w - 0.012
 
 
-def window(a, r, k, wall, v, z, w, h, trim, cols=3, rows=2, board=True):
+def window(a, r, k, wall, v, z, w, h, trim, cols=3, rows=2, board=True, lit=False):
     """A deep-set side window on wall k: casing, a sloped sill, a drip cap, thin bars, and one pane gone to plywood."""
     def at(t, out, y):
         return Vector((k * (wall + out), v + t, y))
     # The dark core stands 25 mm in, so the glass sits just outside it.
     back = -0.02
     q = [at(-w / 2, back, z - h / 2), at(w / 2, back, z - h / 2), at(w / 2, back, z + h / 2), at(-w / 2, back, z + h / 2)]
-    sheet(a, q if k > 0 else q[::-1], 'glass')
+    sheet(a, q if k > 0 else q[::-1], 'evening glass' if lit else 'glass')
     # The four sides of the hole.
     c = [(-w / 2, z - h / 2), (w / 2, z - h / 2), (w / 2, z + h / 2), (-w / 2, z + h / 2)]
     for i in range(4):
@@ -400,8 +400,12 @@ def louvre(a, r, v, z, w, h, trim):
         beam(a, (-w / 2, v + 0.018, y), (w / 2, v + 0.018, y), 0.045, 0.008, trim, up=(0, 0.7, 1))
 
 
+# The world place of each bulb over a garage door.
+LAMPS = []
+
+
 def barn_lamp(a, u, v, z, mat):
-    """A shade on a bent arm, over the door. It gives no light."""
+    """A shade on a bent arm, over the door, with a bulb in it. LAMPS keeps its place for the page's light."""
     beam(a, (u, v, z), (u, v + 0.03, z), 0.1, 0.1, mat)
     pipe(a, [(u, v + 0.02, z), (u, v + 0.12, z + 0.07), (u, v + 0.26, z + 0.09), (u, v + 0.35, z + 0.03), (u, v + 0.36, z - 0.03)], 0.011, mat, 6)
     n, c = 14, Vector((u, v + 0.36, z - 0.03))
@@ -412,6 +416,9 @@ def barn_lamp(a, u, v, z, mat):
             f = [c + Vector((math.cos(p) * r1, math.sin(p) * r1, z1)), c + Vector((math.cos(q) * r1, math.sin(q) * r1, z1)), c + Vector((math.cos(q) * r0, math.sin(q) * r0, z0)), c + Vector((math.cos(p) * r0, math.sin(p) * r0, z0))]
             sheet(a, f, mat)
             sheet(a, [x + Vector((0, 0, -0.003)) for x in f[::-1]], 'trim')
+    ring = lambda k, h: [c + Vector((math.cos(2 * math.pi * j / 10) * k, math.sin(2 * math.pi * j / 10) * k, h)) for j in range(10)]
+    loft(a, [ring(0.012, -0.135), ring(0.036, -0.115), ring(0.040, -0.09), ring(0.022, -0.05)], 'lamp', foot=True)
+    LAMPS.append(a.p(*(c + Vector((0, 0, -0.15)))))
 
 
 def meter(a, k, wall, v, z, eave):
@@ -639,7 +646,7 @@ def garage(a, r, wide, deep, h, look, ground, low, foot=0.36):
                 beam(a, (i * (x + 0.012), j * (y - 0.035), foot - 0.02), (i * (x + 0.012), j * (y - 0.035), h - 0.03), 0.095, 0.03, trim, up=(1, 0, 0))
                 beam(a, (i * (x - 0.03), j * (y + 0.012), foot - 0.02), (i * (x - 0.03), j * (y + 0.012), h - 0.03), 0.095, 0.03, trim, up=(0, 1, 0))
     if k['glass']:
-        window(a, r, -1, x, v, gz, gw, gh, trim, board=k['board'])
+        window(a, r, -1, x, v, gz, gw, gh, trim, board=k['board'], lit=k['lit'])
     for (u0, u1), kind in zip(doors, k['doors']):
         frame(a, u0, u1, ground, tall, y + 0.034, 'new wood' if kind == 'sheet' else trim)
         if kind == 'plank':
@@ -716,7 +723,7 @@ LOOK = dict(
     doors=('plank',),  # plank, panel or sheet, from -u to +u
     door=None, tall=2.2, lights=False, painted=False, ajar=0.0,
     glass=(-0.55, 0.98, 0.72, 1.62), board=False,
-    vent=True, lamp=False, meter=False, trim='trim',
+    vent=True, lamp=False, lit=False, meter=False, trim='trim',
     size=1.0,          # larger boards and tabs for a garage far off
     all=False,         # also the two walls that the eye never sees
 )

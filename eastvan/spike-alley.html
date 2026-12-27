@@ -52,7 +52,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { startRenderer } from '../shared/backend.js';
-import { dayClock } from '../shared/daytime.js';
+import { dayClock, photocell } from '../shared/daytime.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { fxValues } from '../shared/fxrows.js';
 import { makeGrade } from '../shared/grade-tsl.js';
@@ -105,7 +105,7 @@ try {
     const { now } = env, k = lookAt(d), dark = now.night * k.screen;
     alley.light({
       ...light, fill: light.fill * k.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight: now.key === now.sun ? null : now.keyColour.map(c => c * now.keyLevel * k.screen * 7),
-      night: dark * 0.7, stars: now.stars * k.screen * 0.35, town: dark * 0.085, glow: k.screen * k.glow,
+      night: dark * 0.7, stars: now.stars * k.screen * 0.35, town: dark * 0.085, glow: k.screen * k.glow, lamp: k.screen * photocell(now.lamps, 0.55, time.cell),
     });
     document.documentElement.classList.toggle('dark', k.dark > 0.3 || d.height < 4);
     alley.paints.set({ ...surfaces, lit: surfaces.lit * k.windows });
@@ -160,8 +160,7 @@ try {
   if (query.has('dev') || query.has('bench')) {
     const dev = document.getElementById('dev');
     const rows = [[pov, 'bearing', 'Bearing', 280, 304, 0.5, '°'], [pov, 'pitch', 'Pitch', -4, 6, 0.1, '°'], [pov, 'lens', 'Lens', 24, 60, 1, ' mm'], [pov, 'side', 'Side step', -0.6, 0.6, 0.05, ' m'], [pov, 'lift', 'Eye lift', -0.2, 0.2, 0.02, ' m'], [light, 'exposure', 'Exposure', -4, 3, 0.1, ' EV'], [light, 'contrast', 'Contrast', 0.7, 1.8, 0.02, '×'], [light, 'sat', 'Saturation', 0, 2, 0.05, '×'], [light, 'temp', 'Warmth', -120, 120, 5, ' mired'], [light, 'fill', 'Sky light', 0, 4, 0.1, '×'], [light, 'haze', 'Haze in the sky', 0, 0.06, 0.002, ' per km'], [light, 'air', 'Low air', 0, 0.2, 0.005, ' per km']];
-    // Lamp fade-in waits for the lamps of the lane.
-    for (const [key, label, min, max, step, , tip] of DAYTIME_FX.rows) if (key !== 'cell') rows.push([time, key, label, min, max, step, DAYTIME_FX.units[key] ?? '', tip]);
+    for (const [key, label, min, max, step, , tip] of DAYTIME_FX.rows) rows.push([time, key, label, min, max, step, DAYTIME_FX.units[key] ?? '', tip]);
     // The shared module's own rows, with its own labels, ranges and units.
     for (const [key, label, min, max, step, , tip] of SURFACES_FX.rows) rows.push([surfaces, key, label, min, max, step, SURFACES_FX.units[key], tip]);
     // The rows of the shade model in use. AO falloff does nothing since three.js r186.
@@ -174,7 +173,7 @@ try {
       const el = document.createElement('label'), input = document.createElement('input'), out = document.createElement('output');
       Object.assign(input, { type: 'range', min, max, step, value: bag[key] });
       const show = () => { out.textContent = !Array.isArray(unit) ? bag[key] + unit : typeof unit[0] === 'string' ? unit[bag[key]] : (bag[key] * unit[0]).toFixed(unit[2]) + unit[1]; };
-      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (key === 'hour') goTo(time.hour, true); if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau }); if (bag === surfaces) relight(); if (bag === shade) reshade(); ask(); });
+      input.addEventListener('input', () => { bag[key] = +input.value; show(); if (bag === light) relight(); if (key === 'cell') relight(); if (key === 'hour') goTo(time.hour, true); if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau }); if (bag === surfaces) relight(); if (bag === shade) reshade(); ask(); });
       el.append(Object.assign(document.createElement('span'), { textContent: label, title: tip }), input, out);
       dev.append(el); show();
     }

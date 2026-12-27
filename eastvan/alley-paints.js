@@ -13,6 +13,8 @@ export function paintTable(materials) {
       row(0, ...m.color, m.rough);
       row(1, ...(m.emit ? m.emit[0].map(c => c * m.emit[1]) : [0, 0, 0]), m.metal);
       row(2, m.vary, m.scale, m.bump, m.shine);
+      // A lamp comes on at dusk. Other emission shows all day.
+      row(4, m.lamp ? 1 : 0);
     } else if (m.kind === 'cans') { row(0, 0.33, 0.35, 0.36, 0.42); row(2, 0.2, 5, 0, 0.5); }
     else if (m.kind === 'leaf') { row(0, ...m.a, 1); row(3, ...m.b, 1); row(5, m.shade ?? 0.55); }
     else if (m.kind === 'boards') { row(0, ...m.color, m.rough); row(6, 0, m.pitch, m.upright ? 1 : 0, m.wear); }
@@ -26,7 +28,7 @@ export function paintTable(materials) {
   return { data: t, width: w, height: ROWS };
 }
 
-/** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows. S takes the knobs of SURFACES_FX. */
+/** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. S takes the knobs of SURFACES_FX. */
 export function makePaints(G, T, materials, u, values) {
   const { abs, attribute, cameraViewMatrix, clamp, float, hash, instanceIndex, int, ivec2, length, mix, normalView, normalize, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec3, vec4 } = T;
   const S = makeOutdoor(T, { values });
@@ -41,7 +43,7 @@ export function makePaints(G, T, materials, u, values) {
     return Object.assign(mat, { side: G.DoubleSide, colorNode: color, roughnessNode: roughness }, bump && { normalNode: bump }, specular && { specularIntensityNode: specular }, emissive && { emissiveNode: emissive }, more);
   };
 
-  const paint = make(S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y, bump: how.z }), { roughnessNode: base.a, metalnessNode: glow.a, emissiveNode: glow.rgb.mul(u.glow), specularIntensityNode: clamp(how.w.mul(2), 0, 1) });
+  const paint = make(S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y, bump: how.z }), { roughnessNode: base.a, metalnessNode: glow.a, emissiveNode: glow.rgb.mul(mix(u.glow, u.lamp, row(4).x)), specularIntensityNode: clamp(how.w.mul(2), 0, 1) });
   // Leaves and their bark share one material, so a plant is one draw.
   const leaf = (() => {
     const b = row(3), is = b.a, bark = S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y });

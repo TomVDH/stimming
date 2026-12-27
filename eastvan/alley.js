@@ -164,6 +164,31 @@ export function pickSpot(places, pick = null) {
   return n & 1 ? { ...spot, ahead: spot.ahead.map(v => -v) } : spot;
 }
 
+// A lamp's colour, its strength on the screen, its reach in metres and its cone.
+const LAMPS = { street: [[1, 0.76, 0.50], 420, 46, 1.12, 0.85], door: [[1, 0.50, 0.20], 46, 16, 1.25, 1] };
+
+/** One real light for each lamp that Blender marks. The nearest street lamp casts shadows. */
+function hangLamps(places) {
+  return Object.entries(places).filter(([k]) => k.startsWith('lamp ')).map(([name, { at }]) => {
+    const [color, power, far, cone, soft] = LAMPS[name.split(' ')[1]], lamp = new THREE.SpotLight(new THREE.Color().setRGB(...color), 0, far, cone, soft, 2);
+    lamp.position.set(...at);
+    lamp.target.position.set(at[0], at[1] - 1, at[2]);
+    lamp.userData.power = power;
+    lamp.name = name;
+    if (name === 'lamp street 0') {
+      lamp.castShadow = true;
+      lamp.shadow.mapSize.set(1024, 1024);
+      Object.assign(lamp.shadow.camera, { near: 0.4, far: 30 });
+      lamp.shadow.bias = -0.0006;
+      lamp.shadow.normalBias = 0.03;
+      // Nothing moves, so one shadow map serves every hour.
+      lamp.shadow.autoUpdate = false;
+      lamp.shadow.needsUpdate = true;
+    }
+    return lamp;
+  });
+}
+
 /** Builds the scene. light() sets the sun; look() aims the camera. */
 export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, smoothstep, uniform, vec3, vec4 } = TSL;
@@ -172,7 +197,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
-  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1) };
+  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0) };
 
   // The shared physical sky, and the sky's own colour for far air.
   const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
@@ -223,6 +248,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   sun.shadow.shadowNode = csm;
   scene.add(sun, sun.target);
 
+  const lamps = hangLamps(head.places);
+  for (const l of lamps) scene.add(l, l.target);
   const paints = makePaints(THREE, TSL, head.materials, u, surfaces);
   const put = (g, m, shade = true) => {
     const mesh = new THREE.Mesh(g, m);
@@ -255,15 +282,16 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   // One target for every hour, so no material builds again.
   let env = null, seen = '';
   return {
-    scene, cam, head, sun, csm, u, sky, paints,
+    scene, cam, head, sun, csm, u, sky, paints, lamps,
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
-     * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town and glow are levels in scene light. */
-    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
+     * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
+    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
       scene.environmentIntensity = fill;
       u.sun.value.set(...dir);
       u.moon.value.set(...moon);
       u.key.value.set(...key);
-      Object.entries({ night, stars, town, glow }).forEach(([k, v]) => { u[k].value = v; });
+      Object.entries({ night, stars, town, glow, lamp }).forEach(([k, v]) => { u[k].value = v; });
+      for (const l of lamps) l.intensity = l.userData.power * lamp;
       u.air.value = air;
       sky.render({ dir, sunE: 20, eyeKm: 0.06, haze, hazeKm });
       const c = sky.sunShare(dir[1]).map(k => k * 20), k = moonlight ?? c, top = Math.max(...k, 1e-6);
