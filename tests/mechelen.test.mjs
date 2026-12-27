@@ -257,6 +257,21 @@ test('trains keep left, and each opens its doors to its own platform', () => {
   }
 });
 
+test('the white, the red and the blue high-speed train each pass on both tracks, and never stop', () => {
+  const T = makeTrains(), seen = new Map(), dt = 1 / 10;
+  for (let n = 0; n < 3600 / dt; n++) {
+    T.step(dt);
+    for (const a of T.all) {
+      if (!a.kind.startsWith('hst') || a.state === 'away') continue;
+      assert.ok(a.state === 'out' && a.v > 27, `${a.kind} on track ${a.track.n} at ${a.v} m/s`);
+      // All of the train has passed.
+      if (a.s - STOCK[a.kind].long > a.track.way.long - 5) seen.set(`${a.kind} ${a.track.n}`, true);
+    }
+  }
+  for (const k of ['hst', 'hstRed', 'hstBlue']) for (const n of [11, 12]) assert.ok(seen.has(`${k} ${n}`), `${k} on track ${n}`);
+  assert.ok(STOCK.hstBlue.long > 398 && STOCK.hstBlue.long < 400);
+});
+
 test('the bodies of the red high-speed train keep their joints shut in the bends', () => {
   const { cars } = STOCK.hstRed, end = (p, x, back) => { const f = back ? -1 : 1; return [p.x + f * x * p.dx, p.z + f * x * p.dz]; };
   for (const track of LINES.filter(l => l.runs.includes('hstRed'))) for (let s = 210; s < track.way.long; s += 3) {

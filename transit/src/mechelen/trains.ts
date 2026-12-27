@@ -7,7 +7,7 @@ import type { Point } from '../lines.ts';
 import { edges, RAILS } from './dims.ts';
 import { PLATFORMS } from './map.ts';
 
-export type Stock = 'train' | 'ic' | 'double' | 'hst' | 'hstRed';
+export type Stock = 'train' | 'ic' | 'double' | 'hst' | 'hstRed' | 'hstBlue';
 /** Each kind: its cars from front to rear, the space between them, the top speed here, how it gains and loses speed, and its seconds at the platform.
  * A kind with no seconds passes: 28 m/s is the 100 km/h of the bypass today. */
 const kind = (k: Stock, top: number, pull: number, stand: number, cars: Unit[] = TRAINS[k].cars) => {
@@ -24,9 +24,10 @@ export const STOCK: Record<Stock, ReturnType<typeof kind>> = {
   double: kind('double', 15, 0.65, 46),
   hst: kind('hst', 28, 0.5, 0),
   hstRed: kind('hstRed', 28, 0.5, 0),
+  hstBlue: kind('hstBlue', 28, 0.5, 0),
 };
 /** What runs on tracks 1 to 12, in turn. */
-const RUNS: Stock[][] = [['train'], ['ic'], ['ic'], ['train'], ['double'], ['train'], ['train'], ['ic'], ['train'], ['ic'], ['hst', 'train', 'hstRed', 'train'], ['train', 'hst', 'train', 'hstRed']];
+const RUNS: Stock[][] = [['train'], ['ic'], ['ic'], ['train'], ['double'], ['train'], ['train'], ['ic'], ['train'], ['ic'], ['hst', 'train', 'hstRed', 'train', 'hstBlue', 'train'], ['train', 'hstBlue', 'train', 'hst', 'train', 'hstRed']];
 /** Every stop has its middle here, under the middle of the roof. */
 const STOP = 10;
 /** Seconds: away, for the doors to move, and with shut doors before the train leaves. */

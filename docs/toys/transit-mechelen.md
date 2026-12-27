@@ -67,7 +67,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
-| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst` and `hstRed`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch`. The bicycle `cityBike` |
+| `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains `train`, `ic`, `double`, `hst`, `hstRed` and `hstBlue`, the buses `bus` and `bendy` in the livery `flemish`, their springs, traced reflections, Dev rows. The cars `hatch`, `estate`, `small`, `sedan`, `van` and `evhatch`. The bicycle `cityBike` |
 | `shared/trafficsim.js` | The lines of the buses' ways, the drivers of buses and cars, the cyclists, the clock of the traffic lights |
 <!-- /gen:shared -->
 
@@ -97,11 +97,11 @@ One train at a time on each track. Trains keep left (Tom, 2026-12-25): the odd t
 | 1, 4, 6, 7, 9 | Belgian local train, three cars |
 | 2, 3, 8, 10 | Belgian intercity: a locomotive and four coaches |
 | 5 | Yellow train with two floors, three cars |
-| 11, 12 | In turn: a white high-speed train, a local train that stops, a red high-speed train, and a local train. The two high-speed trains are 200 m long and pass at 28 m/s (100 km/h) |
+| 11, 12 | High-speed trains that pass at 28 m/s (100 km/h), with a local train that stops after each one. They take turns: a white and a red one of 200 m, and a blue one of 399 m, which is longer than the block |
 
 The doors open on the platform's side. The left face cuts through a train too, so it shows the seats inside.
 Which train uses which track, and all the seconds, are guesses. The high-speed trains slow down for nobody: the bypass allows 160 km/h later, says the project.
-The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`). The bodies of the red train share their bogies, so each stands on the two points of its own (`place()` in `trains.ts`).
+The trains follow the rails of the map, with the corners cut twice (`RAILS` in `dims.ts`). Each body of the red and the blue train stands on the two points of its own bogies (`place()` in `trains.ts`). The bodies of the red one share theirs.
 
 ## Buses
 
@@ -151,7 +151,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars and the cyclists stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
 
 ## State and storage
 
