@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-27T00:06:58Z
+updated_at: 2026-12-27T00:08:44Z
 parent: stimming-1j4f
 ---
 
@@ -153,7 +153,7 @@ Not chosen: from over the city square, to the south-east.
 
 ## What moves
 
-- Trains keep left. Intercity, local and double-deck trains stop; high-speed trains pass on the bypass.
+- Trains keep left. Intercity, local and double-deck trains stop; high-speed trains pass on the bypass. Tom, 2026-12-26: "we'll get a uerostar or a thalys ride thru sometimes too" (`stimming-lrus`).
 - Buses on the slanted road under the station and at the 17 stops.
 - Cars in the Tangent, down into the car park, and at the kiss and ride.
 - Cyclists on the slanted road, on the cycle highway and down to the bicycle park.
