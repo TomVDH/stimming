@@ -4,8 +4,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Montréal: Gare Centrale (`transit/src/montreal/`)
 
-A place in Transit hub ([transit.md](transit.md)). It is a trial: open it at `?place=montreal`. The Place tray leaves it out until Tom decides.
-Stage 1 of 10 stands: the whole block in plain grey, where nothing moves. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`.
+A place in Transit hub ([transit.md](transit.md)). Pick it in the Place tray, or open `?place=montreal`. It stands there while it is still grey (Tom, 2026-12-28: "add it to the tray").
+Stage 1 of 10 stands: the whole block in plain grey, where nothing moves. Tom, 2026-12-28, on it: "Good, shape buildings". Plan: bean `stimming-nymv`; grey block: `stimming-6suz`.
 
 Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey".
 
@@ -286,4 +286,4 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 3. **The three files, about 110 MB?** Answered: yes, and they are here (Tom, 2026-12-28).
 4. **New trains in real colours, with no names?** Yes, the REM first.
 5. **Build it grey?** Answered: "Yes, build it grey" (Tom, 2026-12-28).
-6. After the grey block: in the Place tray, or by its address only?
+6. **In the Place tray?** Answered: yes (Tom, 2026-12-28).

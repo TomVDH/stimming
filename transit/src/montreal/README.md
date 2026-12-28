@@ -1,7 +1,7 @@
 # Montréal: Gare Centrale under its hill
 
 A place in Transit hub. `../montreal.ts` bundles it to `transit/dist/montreal.js`, and `../main.ts` loads that when the place is chosen.
-Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=montreal>. It is a trial place: the tray leaves it out.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=montreal>.
 
 | Module | Holds |
 |---|---|
