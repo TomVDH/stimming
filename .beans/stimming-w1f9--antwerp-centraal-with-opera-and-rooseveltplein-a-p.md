@@ -315,4 +315,6 @@ Stage 3, 2026-12-28: trains run on all fourteen tracks (`stimming-33bo`). Free r
 
 Stage 4, 2026-12-28: roads with kerbs, crossings, the square, the fronts on the east side and the two tram stations stand (`stimming-myio`). Tom: "Good, add trams".
 
-Stage 5, trams, 2026-12-28: they run in the street, round the loop and in the four tunnels (`stimming-fl9f`). The two tunnels change places, so each tram has its platform on the right. Tom's look comes before the buses and the cars.
+Stage 5, trams, 2026-12-28: they run in the street, round the loop and in the four tunnels (`stimming-fl9f`). The two tunnels change places, so each tram has its platform on the right. Tom: "Good, add buses".
+
+Stage 5, buses, 2026-12-28: five ways with the map's stops, and trams and buses give way to each other (`stimming-ey2f`). Tom's look comes before the cars.

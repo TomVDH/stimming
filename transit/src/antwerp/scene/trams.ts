@@ -1,11 +1,12 @@
 // The trams: the shared Flemish tram in the street and in the tunnels, where the timetable has it. Each part leans with its track.
 import { Matrix4 } from 'three';
 import { TRAINS } from '../../../../shared/vehicles/sizes.js';
-import { joint, makeTrams, placeOf, POOL, REACH, shown } from '../trams.ts';
+import { joint, placeOf, POOL, REACH, shown } from '../trams.ts';
 import type { Spot } from '../trams.ts';
+import { traffic } from './buses.ts';
 import { V } from './light.ts';
 
-export const trams = makeTrams();
+const { trams } = traffic;
 const { cars } = TRAINS.tram, OWN = { wire: REACH }, count = (body: string) => cars.filter(c => c.body === body).length;
 const MODELS = new Map([...new Set(cars.map(c => c.body))].map(body => [body, V.body(body, POOL * count(body), OWN)])), folds = V.body('tramFold', POOL * (cars.length - 1), OWN);
 const m = new Matrix4();
@@ -24,5 +25,3 @@ export function placeTrams() {
   for (const b of MODELS.values()) b.done();
   folds.done();
 }
-/** Moves the trams on by dt seconds. */
-export function runTrams(dt: number) { trams.step(dt); placeTrams(); }
