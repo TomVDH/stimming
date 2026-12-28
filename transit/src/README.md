@@ -18,6 +18,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `indexBlock.ts` | Commercial–Broadway, Brussels and Mechelen reuse identical corners after the rays read the original triangles. The shapes, colours and face order stay the same. |
 | `ways.ts`, `sight.ts` | Ways for road vehicles, metre by metre, and what a driver sees there, for a place from a map (pure). Mechelen and Brussels use them |
 | `boards.ts` | What a board, a screen and a road sign are, for any place (pure). Brussels and Mechelen use it |
+| `junctions.ts`, `driver.ts` | Who may drive through a junction, and how all follow each other, for a place from a map (pure). Brussels and Rotterdam use them |
 | `crossings.ts` | Zebra crossings for a place from a map: who may go, and who stops (pure, tested). Brussels and Mechelen use it |
 | `trolley.ts` | Trolley wires for a place from a map: the cross wires between posts, the pair over a lane, and where a bus's poles reach it (pure, tested). Vancouver Waterfront uses it |
 | `hub.ts` | Classic: boot, through `shared/diorama/boot.ts`. All modules below are its own |

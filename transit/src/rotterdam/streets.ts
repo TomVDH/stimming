@@ -21,7 +21,7 @@ export const CROSSINGS: Bars[] = [
   { name: 'square, south road', bars: [0, 1, 1.95].map(z => shift(SOUTH_BAR, z)) },
   { name: 'square, south cycle path', bars: [0, 1, 1.95, 2.85].map(z => shift(SOUTH_PATH, z)) },
   { name: 'south-west street', bars: between([[139.4, 232.6], [142.6, 236.9]], [[144.3, 231.8], [145.7, 236.4]], 6) },
-  { name: 'south-east street', bars: between([[206.3, 230.9], [204.5, 236.4]], [[211.6, 232.2], [209.6, 237.2]], 6) },
+  { name: 'south-east street', bars: between([[207, 231.4], [205.6, 236.5]], [[211.9, 232.4], [209.6, 237]], 6) },
   { name: 'east, north road', bars: between([[232.3, 193.5], [246, 193.3]], [[232.3, 196.7], [246, 196.5]], 4) },
   { name: 'east, south road', bars: between([[232.3, 228.2], [245.3, 228.2]], [[232.3, 230.1], [245.3, 230.3]], 3) },
   { name: 'bus station', bars: between([[93, 69.5], [94.3, 73.7]], [[99.2, 69.7], [99.4, 73.9]], 7) },
@@ -133,8 +133,6 @@ export const ROAD_SIGNS: RoadSign[] = [
   // At each crossing one sign looks at those who come.
   sign('crossing', [187.6, 197], [1, 0]), sign('crossing', [157.6, 219.6], [-1, 0]), sign('crossing', [127.3, 193.3], [1, 0]), sign('crossing', [118.4, 230.8], [-1, 0]), sign('crossing', [247.2, 192.2], [1, 0]), sign('crossing', [231.2, 231.6], [-1, 0]), sign('crossing', [91.2, 71.6], [0, -1]),
   sign('cycle', [125, 180.4], [0, 1]), sign('cycle', [121.6, 185.2], [1, 0]), sign('cycle', [229.7, 187.4], [1, 0]),
-  // Only a bus may drive on past the parking places.
-  sign('closed', [75.8, 65.6], [-1, 0]),
 ];
 
 /** The poles of the trams' wires in pairs, with a cross wire between them. Most stand where the city's map has a mast, and the others are a guess. */

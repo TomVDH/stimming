@@ -65,7 +65,8 @@ export function streets() {
 /** Lays the tram rails, and builds the four platforms with their roofs. */
 export function trams() {
   for (const l of TRAMS) for (const s of [-1, 1]) band('rail', l, s * 0.75 - 0.05, s * 0.75 + 0.05, -0.02, STREET.tram + 0.05, false);
-  for (const l of STANDS) lay('pale', layer([l]), 0, 0.28, false);
+  // The platform goes on under each roof.
+  for (const l of [...STANDS, ...CANOPIES]) lay('pale', layer([l]), 0, 0.28, false);
   for (const l of CANOPIES) {
     lay('zinc', layer([l]), 3.1, 3.3, false);
     const mid = l.reduce((s, p): Point => [s[0] + p[0] / l.length, s[1] + p[1] / l.length], [0, 0] as Point);

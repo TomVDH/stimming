@@ -109,7 +109,13 @@ def thin(line, by):
 
 def ring(poly, by=0.12):
     """An outline without its spare points."""
-    out = [p for i, p in enumerate(poly) if math.dist(p, poly[i - 1]) > 0.05]
+    # A bend can have a point for each centimetre. Each kept point counts from the last kept one.
+    out = []
+    for p in poly:
+        if not out or math.dist(p, out[-1]) > 0.05:
+            out.append(p)
+    while len(out) > 1 and math.dist(out[0], out[-1]) <= 0.05:
+        out.pop()
     if len(out) < 3:
         return []
     k = max(range(len(out)), key=lambda i: math.dist(out[i], out[0]))
@@ -146,7 +152,7 @@ def join(parts):
 tracks = sorted((thin(l, 0.06) for l in join([l for t, l in way('rail')]) if l[-1][0] - l[0][0] > 60 and abs(l[-1][1] - l[0][1]) < 3), key=lambda l: -l[0][1])
 metro = sorted((thin(l, 0.06) for l in join([l for t, l in way('subway')]) if l[-1][0] - l[0][0] > 60), key=lambda l: l[len(l) // 2][1])
 trams = [thin(l, 0.05) for t, l in way('tram')]
-stands = [shape(i) for i, (t, w) in WAYS.items() if t.get('railway') == 'platform' and t.get('tram') and t.get('ref') in ('A', 'B', 'C', 'D')]
+stands = [shape(i) for i, (t, w) in WAYS.items() if t.get('railway') == 'platform' and t.get('tram') and t.get('ref') in ('A', 'B', 'C', 'D')] + [shape(i) for i in (1251965967, 1251965968)]
 
 # The leaning roofs: each outline with the plane that fits its heights best.
 ROWS, EAST, NORTH, CELL = heights('ahn/dsm.tif')
@@ -248,6 +254,24 @@ trees = sorted(p for p in (at(*rd(e['lat'], e['lon'])) for e in OSM if e['type']
 
 num = lambda v, d=1: '%g' % (round(v, d) + 0)
 bollards = sorted(p for p in (at(*rd(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and (e.get('tags') or {}).get('barrier') == 'bollard') if X0 + 1 < p[0] < X1 - 1 and 40 < p[1] < FRONT - 1)
+# The streets that cars and bicycles drive, piece by piece in the way of the traffic. They run on past the block.
+NAMES = {'north': (47367743, 342063315, 7525588), 'link': (7525980,), 'south': (60062721, 421641052, 7525969), 'out': (411031863,), 'in': (7525926, 411031861),
+         'cycleWest': (488658838, 68014260, 589529355, 68014255), 'cycleEast': (466068849, 589529357, 411031866, 68014253, 411031867, 1464452889), 'cycleCross': (27958744,), 'cycleNorth': (88600528, 236247086, 270659698)}
+
+
+def chain(ids):
+    """The lines of these ways as one line."""
+    out = []
+    for i in ids:
+        l = line(i)
+        assert not out or math.dist(out[-1], l[0]) < 0.05, (i, out[-1], l[0])
+        out += l[1:] if out else l
+    parts = cut(out, X0 - 60, X1 + 60, BACK - 8, FRONT + 60)
+    assert len(parts) == 1, ids
+    return parts[0]
+
+
+streets = {k: chain(v) for k, v in NAMES.items()}
 ln = lambda l, d=1: '[' + ', '.join('[' + ', '.join(num(v, d) for v in p) + ']' for p in l) + ']'
 out = ['// The place on the map, in metres: x along the tracks to the east-north-east, z to the city. No three.js here.',
        '// Written by bake/rotterdam.py. Do not edit it by hand.',
@@ -285,7 +309,9 @@ out = ['// The place on the map, in metres: x along the tracks to the east-north
        '/** The roofs over the tram platforms. */',
        f'export const CANOPIES: Point[][] = [{", ".join(ln(l) for l in canopies)}];',
        '/** The trees. */', f'export const TREES: Point[] = {ln(trees)};',
-       '/** The bollards of the square and the bus station. */', f'export const BOLLARDS: Point[] = {ln(bollards)};', '']
+       '/** The bollards of the square and the bus station. */', f'export const BOLLARDS: Point[] = {ln(bollards)};',
+       '/** The middle of the streets and the cycle paths, in the way of the traffic. They run on past the block. */',
+       f"export const WAYS: Record<{' | '.join(repr(k) for k in streets)}, Point[]> = {{", *(f'  {k}: {ln(l)},' for k, l in streets.items()), '};', '']
 with open('transit/src/rotterdam/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
 print(len(tracks), 'tracks,', len(metro), 'metro,', len(trams), 'tram pieces,', len(stands), 'stands,', len(paved), 'surfaces with', sum(len(l) for _, l, _ in paved), 'points,', len(trees), 'trees,', len(bollards), 'bollards')

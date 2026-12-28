@@ -299,3 +299,5 @@ Stage 2, 2026-12-28: the hall and the glass roof have their true shape, still gr
 Stage 3, 2026-12-28: trains run on all tracks. The Vehicles session was asked for Dutch colours on the one-floor train. Tom's look comes before stage 4, the streets.
 
 Stage 4, 2026-12-28: the streets have their paint, stops, signs and tram wires (`stimming-6fvw`). There are no traffic lights: neither map has one here. Tom's look comes before stage 5, the vehicles.
+
+Stage 5, 2026-12-28: cars, buses, trams, bicycles and the metro run (`stimming-ng4f`). The Vehicles session was asked for Rotterdam colours on the tram, the metro and the buses. Tom's look comes before stage 6, the people.

@@ -7,13 +7,17 @@ import { makeLoop } from '../../../shared/diorama/loop.js';
 import { makeWeather } from '../../../shared/diorama/weather.js';
 import { HOURS, paceAt } from '../hours.ts';
 import { savedSky, SKIES } from '../skies.ts';
+import { trafficAt } from './busy.ts';
 import { FILM } from './film.ts';
 import { FIRST_HOUR, OPENS } from './hour.ts';
+import { showBikes } from './scene/bikes.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
 import { FIGURES } from './scene/people.ts';
-import { placeTrains, runTrains } from './scene/trains.ts';
-import { SUN, WORLD } from './scene/world.ts';
+import { traffic } from './scene/cars.ts';
+import { placeTraffic, runTraffic } from './scene/traffic.ts';
+import { metro, placeTrains, runTrains, trains } from './scene/trains.ts';
+import { camera, SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
 import { VIEW } from './view.ts';
 
@@ -24,12 +28,13 @@ export const WEATHER = makeWeather({ conditions: makeConditions({ storm: SKIES[F
 export const DAY = makeDay({
   renderer, world: WORLD, lit: LIT, gi: GI, lights: LIGHTS, rays: RAYS, cut: CUT, weather: WEATHER,
   // The sun is true in the afternoon: it stands south-west, over the Weena.
-  hour: OPENS, tau: HOUR.tau, runs: FIRST_HOUR === 'day', front: { hour: HOURS.afternoon, way: SUN }, pace: paceAt, streets: () => {},
+  hour: OPENS, tau: HOUR.tau, runs: FIRST_HOUR === 'day', front: { hour: HOURS.afternoon, way: SUN }, pace: paceAt,
+  streets(hour) { trains.busy = metro.busy = traffic.busy = trafficAt(hour); },
   tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
 });
-// The rays take the trains once all of them stand.
-const place = () => { placeTrains(); V.boxes!.update(); };
+// The rays take the vehicles once all of them stand.
+const place = () => { placeTraffic(); placeTrains(); V.boxes!.update(); };
 place();
-/** The loop. It runs while the trains do. */
-export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { runTrains(dt); V.boxes!.update(); }, still: place, people: FIGURES.draw });
+/** The loop. It runs while the vehicles do. */
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { runTraffic(Math.min(dt, 0.1)); runTrains(dt); V.boxes!.update(); }, still: place, people: FIGURES.draw, before: () => showBikes(camera.position) });
 export const { tv, draw, wake } = LOOP;
