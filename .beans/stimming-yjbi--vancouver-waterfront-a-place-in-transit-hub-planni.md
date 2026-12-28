@@ -143,7 +143,7 @@ Read from the code on 2026-12-27.
 | `shared/waterscape.ts`, `ocean.ts` (the open sea) | It runs on 0.170, but it is a storm sea with foam and spray. Too heavy, and the wrong water |
 | `shared/water-tsl.ts` | No: WebGPU only |
 
-What is missing, all at module level, each with its own bean and Tom's yes:
+What is missing, all at module level. Tom said yes to 1 and 2 on 2026-12-27 (`stimming-ce24`). The wake still needs its own bean and yes:
 
 1. A water surface in `shared/diorama/`, made from `water.js`.
 2. The mirror. `shared/diorama/puddle.ts` draws one mirror picture, at the street's height, and only when it rains. The harbour needs it at the water's height, at all times. One picture serves one height, so the wet streets here would mirror only the sky, as the trench at Commercial–Broadway does.
@@ -255,7 +255,7 @@ What they show:
 - [x] The download of the four data sets? Tom, 2026-12-27: "Yes, download them"
 - [x] The first view? Tom, 2026-12-27: "City to harbour"
 - [x] The commuter train: only at its real times of day, or all day? Tom, 2026-12-27: "Real times of day"
-- [ ] The harbour's water as an addition to the shared diorama kit, with a mirror in all weather?
+- [x] The harbour's water as an addition to the shared diorama kit, with a mirror in all weather? Tom, 2026-12-27: "Yes, add it". Bean `stimming-ce24`
 
 ## Planning checklist (no build item)
 
@@ -264,5 +264,5 @@ What they show:
 - [x] Map data checked against the block
 - [x] The shared water that fits this renderer
 - [x] Stages, risks, weight
-- [ ] Tom answers the questions
+- [x] Tom answers the questions
 - [ ] Tom ends the planning in his own words
