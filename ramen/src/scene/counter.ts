@@ -4,7 +4,7 @@ import {
 } from 'three/webgpu';
 import { POT } from './stage.ts';
 
-// The walnut artwork includes the distant sign reflected in the varnish.
+// The walnut texture includes the soft violet glow.
 const SPAN = 6, CENTRE_Z = -0.92;
 const TIP = new Vector3(0.71, 0.097, -1.643);
 const GRIP = new Vector3(1.64, 0.032, -0.21);
