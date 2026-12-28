@@ -2,6 +2,7 @@
 import './ui/bar.ts';
 import { boot } from '../../../shared/diorama/boot.js';
 import { FILM, GRADE } from './film.ts';
+import { city } from './scene/city.ts';
 import { crossings } from './scene/crossings.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
 import { buildings } from './scene/buildings.ts';
@@ -21,6 +22,6 @@ import { OPENS } from './hour.ts';
 import { DAY, FIRST_SKY, LOOP, WEATHER } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, streets, buildings, shell, levels, stairs, viaduct, face, doors, tracks, platforms, climbs, crossings, lamps, trees, wires, tramWires, signs]) build();
+for (const build of [soil, streets, buildings, city, shell, levels, stairs, viaduct, face, doors, tracks, platforms, climbs, crossings, lamps, trees, wires, tramWires, signs]) build();
 PARTS.weld();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });

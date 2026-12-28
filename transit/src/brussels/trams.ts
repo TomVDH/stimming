@@ -29,8 +29,10 @@ export interface TramLine extends Spots { id: LineId; track: Pick<Train['track']
 const STOPS: Record<LineId, Point> = { in: [-9, -39.7], home: [-9, -39.7], out: [-12.5, 13], loop: [144.9, -160] };
 /** Half the width of a tram. */
 const HALT: Point = STOPS.out, WIDE = 1.15;
+/** Where the bend begins, two trams side by side would touch on the map's lines. Each keeps this much farther out there, in metres. */
+const APART = 0.09;
 export const LINES = Object.fromEntries((Object.keys(TRAM_WAYS) as LineId[]).map((id): [LineId, TramLine] => {
-  const line = TRAM_WAYS[id], way = spotsOn(line);
+  const line = TRAM_WAYS[id].map(([x, z]): Point => z > 16 && z < 19 ? [x + (id === 'in' || id === 'home' ? APART : -APART), z] : [x, z]), way = spotsOn(line);
   return [id, { ...way, id, track: { way: path(line), y: STREET.road }, halt: nearestOn(way, STOPS[id]).s, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE), parts: partsOf(ZEBRAS, way.spots) }];
 })) as Record<LineId, TramLine>;
 

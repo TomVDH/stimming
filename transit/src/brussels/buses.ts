@@ -36,7 +36,7 @@ const back = (line: readonly Point[]) => [...line].reverse();
 /** The bend between the trams' lane and the covered street. Buses use it in both ways. */
 const BEND: Point[] = [[-39.8, 60.6], [-36, 58.2], [-32, 56.3]], HALF = 1.4;
 const lane = TRAM_WAYS.in.filter(p => p[0] < -46), west = TRAM_WAYS.out.filter(p => p[0] < -50 && p[1] > 50);
-const { in: TOWN_IN, out: TOWN_OUT } = ENDS.town, { in: HOTEL_IN, out: HOTEL_OUT } = ENDS.hotel, CROSS: Point = [52.2, 62.5], SECOND: Point = [144, -78.4];
+const { in: TOWN_IN, out: TOWN_OUT } = ENDS.town, { in: HOTEL_IN, out: HOTEL_OUT } = ENDS.hotel, { in: CITY_IN, out: CITY_OUT } = ENDS.back, CROSS: Point = [52.2, 62.5], SECOND: Point = [144, -78.4];
 /** On the avenue the bus to the west leaves the lane of the cars for its stop. */
 const KERB = 6, stopBay = (pieces: Piece[]) => pieces.flatMap(({ a, b, off }) => along(fine([a, b], 3), off)).map(q => { const x = (q.a[0] + q.b[0]) / 2; return x < 32 && x > -11 && q.a[1] < 64 ? { ...q, off: q.off + KERB } : q; });
 
@@ -51,6 +51,9 @@ const turn = BUS_WAYS.covered.findIndex(p => p[1] < -60), after = BUS_WAYS.cover
 const covered = [along(lane), along(BEND, HALF), along(BUS_WAYS.covered.slice(0, turn + 1), 0.4), along(BUS_WAYS.covered.slice(turn, after), 1.3), along(BUS_WAYS.covered.slice(after - 1), 0.8)], home = [along(back(BEND), HALF), along(west)];
 /** The trams' tracks along the square and under the viaduct. */
 const square = (line: readonly Point[]) => line.filter(([x, z]) => x > 57 && z > -71 && (x > 100 || z > 40));
+/** From the city to the bus station, round its tip, and out again. At the platform a bus keeps to the left of the map's line. WIDER is a corner of the map that is too sharp for a bus. */
+const WIDER: Point[] = [[163.1, -221.5]], LOOP = BUS_WAYS.station, at = (x: number) => LOOP.findIndex(p => p[0] === x), first = at(107.9), last = at(88);
+const station = [...over(CITY_IN, LOOP[0]), ...along(LOOP.slice(0, first + 1), 0.6), ...along(LOOP.slice(first, last + 1), -1.8), ...along(LOOP.slice(last)), ...over(LOOP[LOOP.length - 1], CITY_OUT, WIDER)];
 export const ROUTES: BusRoute[] = [
   route('covered south', 'brussels', 290, [-29.4, -53.8], join(...covered, ...home)),
   route('covered middle', 'brussels', 290, [-30.4, 5.3], join(...covered, ...home)),
@@ -58,10 +61,10 @@ export const ROUTES: BusRoute[] = [
   route('town to west', 'brussels', 260, [1.2, 56], join(stopBay(over(TOWN_IN, [-39.8, 60.6])), along(west))),
   route('town to hotel', 'flemish', 270, [5.1, -137.8], join(over(TOWN_IN, CROSS), along([CROSS, [52.4, 49.4]], 0.4), along(square(TRAM_WAYS.loop).filter(([x, z]) => x > 68 && z > -66)), along([[147, -79.4], [142, -80.8]]), over([136.6, -80.8], HOTEL_OUT))),
   route('hotel to town', 'flemish', 270, [-2.5, -154.8], join(over(HOTEL_IN, [136.6, -80.8]), along([[136.6, -80.8], [147.4, -77.3]], 1.3), along([[147, -76], [145.6, -63]]), along(square(TRAM_WAYS.home).filter(([, z]) => z > -50)), along(back(BUS_WAYS.cross.slice(0, 2)), 1.4), over(CROSS, TOWN_OUT))),
-  route('station', 'brussels', 110, [44.7, -163.7], along(BUS_WAYS.station, -1.8)), route('station', 'flemish', 95, [30, -171], along(BUS_WAYS.station, -1.8)),
+  route('station', 'brussels', 110, [44.7, -163.7], station), route('station', 'flemish', 95, [30, -171], station),
 ];
 /** The buses that this place has, by their colours. */
-export const FLEET: { kind: Kind; livery: Livery }[] = [...Array.from({ length: 9 }, (_, i) => ({ kind: i % 3 === 2 ? 'bendy' as const : 'bus' as const, livery: 'brussels' as const })), ...Array.from({ length: 6 }, (_, i) => ({ kind: i % 3 === 2 ? 'bendy' as const : 'bus' as const, livery: 'flemish' as const }))];
+export const FLEET: { kind: Kind; livery: Livery }[] = [...Array.from({ length: 10 }, (_, i) => ({ kind: i % 3 === 2 ? 'bendy' as const : 'bus' as const, livery: 'brussels' as const })), ...Array.from({ length: 7 }, (_, i) => ({ kind: i % 3 === 2 ? 'bendy' as const : 'bus' as const, livery: 'flemish' as const }))];
 /** Metres: another one this near to a bus's way is in the way. Seconds: at the stop, for the doors to move, and with shut doors before it leaves. */
 const NEAR = 2.8, STAND = 20, DOOR = 1.6, SHUT = 2.6;
 

@@ -20,6 +20,8 @@ const AREAS = {
   corner: [[133.5, -87], [133.5, -76], [142, -74], [142, -44], [150, -44], [150, -58], [169, -58], [167.8, -66], [167.8, -74], [162, -84], [150, -84], [150, -97], [142, -97], [142, -87]],
   /** The end of the bus station's street. */
   hotel: [[-14, -183], [-14, -166], [2, -160], [6, -168], [3, -178], [-4, -183]],
+  /** Behind the bus station: where the buses cross their own way, and the way of the cars. */
+  city: [[100, -244], [100, -205], [112, -205], [122, -197], [150, -207], [150, -223], [128, -227], [122, -244]],
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 type JunctionId = keyof typeof AREAS;
 /** A way through a junction: from where the front waits, up to where the rear is out. n is its number, and wide half the width of those who take it. */

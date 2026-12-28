@@ -1,4 +1,4 @@
-# Writes transit/src/brussels/map.ts: the north end of Brussels-Midi, in metres, with x along avenue Fonsny.
+# Writes transit/src/brussels/map.ts and city.ts: the north end of Brussels-Midi and the city behind it, in metres, with x along avenue Fonsny.
 # Sources (not in git, eastvan/bake/raw/midi/): OpenStreetMap (ODbL) and UrbIS of the Brussels Region (CC0).
 # Run from the repository's root: python3 -I transit/bake/brussels.py
 import json, math, struct, zipfile
@@ -11,6 +11,8 @@ TURN = 38.06
 X0, X1, BACK, FRONT = -72, 178, -165, 80
 # The streets and the tracks run on past the block by this much.
 MORE = 45
+# The city behind the block fades over this much.
+BEHIND = 190
 
 
 def lambert(lat, lon):
@@ -156,7 +158,7 @@ WAYS = [(e['id'], e['tags'], [at(*lambert(g['lat'], g['lon'])) for g in e['geome
 WAY = {i: (t, l) for i, t, l in WAYS}
 
 # The streets by their surface. A roadway runs on past the block; a pavement ends with it.
-KINDS = {'S': 'road', 'I': 'road', 'A': 'road', 'C': 'tram', 'IC': 'tram', 'SC': 'tram', 'SW': 'walk', 'P': 'square', 'M': 'island'}
+KINDS_OF = KINDS = {'S': 'road', 'I': 'road', 'A': 'road', 'C': 'tram', 'IC': 'tram', 'SC': 'tram', 'SW': 'walk', 'P': 'square', 'M': 'island'}
 streets = []
 for f in load('urbis/StreetSurfaces.json')['features']:
     kind, g = KINDS.get(f['properties']['TYPE']), f['geometry']
@@ -233,10 +235,10 @@ def clear(line):
 
 
 platforms = [(r, clear(l)) for r, l in platforms]
-trams = [p for i, t, l in WAYS if t.get('railway') == 'tram' and not t.get('tunnel') for p in pieces(l)]
+trams = [p for i, t, l in WAYS if t.get('railway') == 'tram' and not t.get('tunnel') for p in pieces(l, z0=BACK - BEHIND - 6)]
 # The streets that cars may use, each in the way that they drive.
 CARS = ('primary', 'secondary', 'residential', 'unclassified')
-near = lambda l: any(X0 - 66 < x < X1 + 66 and BACK - 50 < z < FRONT + 70 for x, z in l)
+near = lambda l: any(X0 - 66 < x < X1 + 66 and BACK - BEHIND - 60 < z < FRONT + 70 for x, z in l)
 roads = [(l, t.get('oneway') != 'yes') for i, t, l in WAYS if t.get('highway') in CARS and t.get('access') != 'no' and near(l)]
 switches = [at(*lambert(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and e['tags'].get('railway') == 'switch']
 switches = [p for p in switches if X0 < p[0] < X1 and -140 < p[1] < 40]
@@ -296,7 +298,7 @@ lines_of = {
 # The ways of the buses that no car may use: round the covered street and back to the bend, from there to the side street, over the avenue to the tram lane, and round the bus station.
 buses_of = {
     'covered': chain([31275936, 14622087, 442601787, 31275937, 351522303, 408211682, 791336247, 442601783]), 'side': chain([308868849, 14622085, 108931599]),
-    'cross': WAY[31250116][1], 'station': chain([256454390, 256454389, 256454395, 256454394, 256454393, 256644379, 256644283, 256644282, 256644281, 256454392]),
+    'cross': WAY[31250116][1], 'station': chain([373585082, 419709593, 419709590, 419709587, 256454390, 256454389, 256454395, 256454394, 256454393, 256644379, 256644283, 256644282, 256644281, 256454392, 256454391, 419709588, 419709589]),
 }
 
 # The mouth of the tram tunnel, cut into the solid part under the tracks: this wide beside the outer tracks, and up to this x.
@@ -384,6 +386,40 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        "export type TreeKind = 'locust' | 'oak' | 'pear' | 'ash' | 'linden' | 'alder' | 'hazel' | 'maple';",
        '/** The street trees: their kind, their height on the map in steps of 5 m, and the girth of the trunk in metres. */',
        'export const TREES: { at: Point; kind: TreeKind; high: number; girth: number }[] = [', *(f"  {{ at: {pt(t)}, kind: '{t[2]}', high: {t[3]}, girth: {num(t[4], 2)} }}," for t in trees), '];', '']
+# The city behind: its streets, its roofs with one height each, and its trees.
+FAR = BACK - BEHIND - 6
+city = []
+for f in load('urbis/StreetSurfaces.json')['features']:
+    kind, g = KINDS_OF.get(f['properties']['TYPE']), f['geometry']
+    if not kind or f['properties']['LVL']:
+        continue
+    for rings in [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']:
+        # The roads of the block go on past its edge already.
+        line = thin(clip([at(*p[:2]) for p in rings[0]], X0 - MORE, X1 + MORE, FAR, BACK - MORE if kind in ('road', 'tram') else BACK), 0.4)
+        if len(line) > 2 and area(line) > 12:
+            city.append((kind, line, [h for h in (thin(clip([at(*p[:2]) for p in r], X0 - MORE, X1 + MORE, FAR, BACK), 0.4) for r in rings[1:]) if len(h) > 2 and area(h) > 12]))
+roofs = []
+for r, p in ALL:
+    if r['TYPE'] != 'ROOFSURFACE' or max(q[2] for q in p) < 3:
+        continue
+    q = thin(clip(p, X0 - MORE, X1 + MORE, FAR, BACK), 0.4)
+    if len(q) > 2 and area(q) > 14:
+        roofs.append(('hotel' if name(r) == HOTEL else 'hall' if name(r) == TOWER else 'house', plane(p), q))
+roofs.sort(key=lambda b: (b[0], -area(b[2])))
+green = [(*at(*lambert(e['lat'], e['lon'])), float(e['tags'].get('height', 10))) for e in OSM if e['type'] == 'node' and e['tags'].get('natural') == 'tree']
+green = sorted(t for t in green if X0 - MORE < t[0] < X1 + MORE and FAR < t[1] < BACK - 1)
+city_out = ['// The city behind the block, on the map of map.ts. No three.js here.', '// Written by bake/brussels.py. Do not edit it by hand.', '// OpenStreetMap contributors (ODbL), and UrbIS of the Brussels Region (CC0).',
+            "import type { Point } from '../lines.ts';", "import type { Surface } from './map.ts';",
+            '/** The city fades over this many metres past the back of the block. */', f'export const BEHIND = {BEHIND};',
+            '/** The streets by their surface. */', 'export const CITY_STREETS: { kind: Surface; line: Point[]; holes?: Point[][] }[] = [',
+            *("  { kind: '%s', line: %s%s }," % (k, ln(l), ', holes: [%s]' % ', '.join(ln(h) for h in hs) if hs else '') for k, l, hs in city), '];',
+            '/** The roofs: the height as a + b x + c z, and the outline. hotel and hall go on from the block. */',
+            "export const CITY: { part: 'hotel' | 'hall' | 'house'; top: readonly [a: number, b: number, c: number]; line: Point[] }[] = [",
+            *("  { part: '%s', top: [%s, %s, %s], line: %s }," % (k, num(t[0], 2), num(t[1], 4), num(t[2], 4), ln(q)) for k, t, q in roofs), '];',
+            '/** The trees: x, z and the height. */', 'export const CITY_TREES: [x: number, z: number, high: number][] = ' + '[' + ', '.join(f'[{num(x)}, {num(z)}, {num(h)}]' for x, z, h in green) + '];', '']
+with open('transit/src/brussels/city.ts', 'w', encoding='utf-8') as f:
+    f.write('\n'.join(city_out))
+print(len(city), 'city surfaces,', len(roofs), 'city roofs,', len(green), 'city trees')
 with open('transit/src/brussels/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
 print(len(streets), 'surfaces,', len(tracks), 'tracks,', len(switches), 'switches,', len(trams), 'tram tracks,', len(roads), 'roads,', len(buildings), 'roofs,', len(stands), 'stands,', len(trees), 'trees')

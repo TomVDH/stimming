@@ -6,6 +6,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | Module | Holds |
 |---|---|
 | `map.ts` | The place on the map. `../../bake/brussels.py` writes it; do not edit it by hand |
+| `city.ts` | The city behind the block on the map. The same script writes it |
 | `dims.ts` | Every level, the metro station's room, the stairs, the columns (pure, tested) |
 | `tracks.ts` | The train tracks as ways through the switches (pure, tested) |
 | `trains.ts` | The timetable of the 19 tracks, the metro and the trams below, and who may use the switches (pure, tested) |
@@ -29,6 +30,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, kerbs, lane lines |
 | `scene/buildings.ts` | The station's house, the hotel, the tower and the houses, with their materials |
+| `scene/city.ts` | The city behind: its ground, houses and trees |
 | `scene/lamps.ts` | The posts, the strips and the lit panes of the tower |
 | `scene/wires.ts` | The red masts, the platform masts and all wires over the trains |
 | `scene/signs.ts` | The boards, the screens and the road signs, drawn by `../scene/boards.ts` |
@@ -49,4 +51,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 
 `../lines.ts`, `../shapes.ts`, `../ways.ts` and `../sight.ts` hold lines, shapes at an angle, ways for road vehicles and what a driver sees. They know no place, so another one can use them.
 `python3 -I transit/bake/brussels.py` needs the raw files in `eastvan/bake/raw/midi/`, which are not in git.
-Tests: `tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` (the streets), `tests/brussels-people.test.mjs` (the people), `tests/brussels-lamps.test.mjs` (the lamps), `tests/brussels-trees.test.mjs` (the trees), `tests/brussels-wires.test.mjs` (the masts and wires) and `tests/brussels-signs.test.mjs` (the signs).
+Tests: `tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` (the streets), `tests/brussels-people.test.mjs` (the people), `tests/brussels-lamps.test.mjs` (the lamps), `tests/brussels-trees.test.mjs` (the trees), `tests/brussels-wires.test.mjs` (the masts and wires), `tests/brussels-signs.test.mjs` (the signs) and `tests/brussels-city.test.mjs` (the city behind).

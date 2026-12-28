@@ -4,6 +4,7 @@ import type { BufferGeometry } from 'three';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import { within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
+import { CITY } from '../city.ts';
 import { BUILDINGS } from '../map.ts';
 import { PARTS } from './grey.ts';
 
@@ -30,11 +31,12 @@ export function makeFront(a: Point, b: Point, off: Point) {
   return { long, at, box, flat, pane, sheet, off, a, b };
 }
 export type Front = ReturnType<typeof makeFront>;
-/** The sides of building i, each with the height where it comes free of the houses beside it. */
+const ALL = [...BUILDINGS, ...CITY], BOXES = ALL.map(({ line }) => { const xs = line.map(p => p[0]), zs = line.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
+/** The sides of building i, each with the height where it comes free of the houses beside it. The houses of the city come after those of the block. */
 export function sidesOf(i: number): (Front & { from: number })[] {
-  const { line } = BUILDINGS[i], n = line.length, s = line.reduce((v, p, k) => { const q = line[(k + 1) % n]; return v + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
+  const { line } = ALL[i], n = line.length, s = line.reduce((v, p, k) => { const q = line[(k + 1) % n]; return v + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? 1 : -1;
   return line.map((a, k) => {
     const b = line[(k + 1) % n], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = makeFront(a, b, [(b[1] - a[1]) / long * s, (a[0] - b[0]) / long * s]), m = f.at(f.long / 2, 0.6);
-    return { ...f, from: Math.max(0, ...BUILDINGS.map((o, j) => j !== i && within(m, o.line) ? o.top[0] + o.top[1] * m[0] + o.top[2] * m[1] : 0)) };
+    return { ...f, from: Math.max(0, ...ALL.map((o, j) => j !== i && m[0] > BOXES[j][0] && m[0] < BOXES[j][1] && m[1] > BOXES[j][2] && m[1] < BOXES[j][3] && within(m, o.line) ? o.top[0] + o.top[1] * m[0] + o.top[2] * m[1] : 0)) };
   });
 }

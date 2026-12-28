@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too, and it can rain. The city behind comes next. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too, it can rain, and the city stands behind. That ends stage 6. The Sunday market comes last. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -35,6 +35,7 @@ Tom, 2026-12-27, on the trees and on the masts as the next step: "Good, now the 
 Tom, 2026-12-27, on the masts and on the trams' wires as the next step: "Now the tram wires".
 Tom, 2026-12-27, on the trams' wires and on the signs as the next step: "Good, now the signs".
 Tom, 2026-12-27, on the signs and on the weather as the next step: "Good, now the weather".
+Tom, 2026-12-27, on the weather and on the city as the next step: "Good, now the city".
 
 ## Controls
 
@@ -171,6 +172,14 @@ No sign has a name, a line number or a logo. The numbers are the track numbers o
 
 The kinds of sign follow photographs. The real boards on the platforms show the station's name, where ours show the numbers. All places are guesses. The lines on the screens are not text, and they do not change.
 
+## The city behind
+
+Behind the block the city goes on for 190 m and fades into the dark (`scene/city.ts`). When the camera looks from behind, it is gone.
+The streets, the outlines, the heights and the 111 trees come from the map. The walls, the windows and the colours of the roofs are guesses. The ground is flat.
+On the left stands the long office block along the tracks. In the middle lies a large empty lot. The rows of town houses stand at the far end and on the right.
+At dusk about a third of the windows light up. The streets of the city have no lamps.
+The cars and the buses drive on into the city and leave where it is dark. Nobody walks there, no tram runs there, and its streets have no lines and no kerbs.
+
 ## Weather and hours
 
 The weather comes from the shared diorama kit: the drops, the wet ground, and a mirror for the streets. The wind blows along the avenue, to the right end.
@@ -203,7 +212,7 @@ Still to come from the mix that Tom chose: the two-floor train in Belgian colour
 
 ## Cars
 
-30 cars drive on 18 ways over the streets of the map, by its one-way rules. They keep right, and drive 30 km/h at most, which is the limit of the whole city.
+33 cars drive on 18 ways over the streets of the map, by its one-way rules. They keep right, and drive 30 km/h at most, which is the limit of the whole city.
 No traffic light stands on this block on the map.
 Cars stand in the bays along the front side of avenue Fonsny, between the trees. The bays come from the map. Parked cars have their lamps off.
 How many cars there are, their kinds and where they go are guesses.
@@ -232,13 +241,13 @@ City buses of 12 m and bendy buses of 18 m run on the bus ways of the map, and s
 | Round the covered street (three stops) | Brussels | From the west on the trams' lane, up one side of the covered street and back down the other. Then to the west again, or over the avenue to the side street |
 | From the middle side street to the west | Brussels | Left onto the avenue, with a stop at the kerb |
 | Between that side street and the back, both ways | Flemish | On the trams' tracks along the square and under the viaduct, then along the street behind it |
-| Round the tip of the bus station | Both | With a stop at the platform |
+| Round the tip of the bus station | Both | From the city and back to it, with a stop at the platform |
 
 How often they come is a guess. The yellow and red Walloon buses, which the map has too, are left out: no model has their colours.
 
 ## Junctions
 
-Cars, buses and trams share one rule (`junctions.ts`). Before a junction each asks for its whole way through it, and holds it until its rear is past those that it crosses. Two ways that cross or join are never in use together. Who asks first goes first, and trams ask a little earlier. Nobody drives in who could not drive out.
+Cars, buses and trams share one rule (`junctions.ts`). Before a junction each asks for its whole way through it, and holds it until its rear is past those that it crosses. Two ways that cross or join are never in use together. Who asks first goes first, and trams ask a little earlier. One such junction lies in the city, behind the bus station. Nobody drives in who could not drive out.
 On avenue Fonsny this makes a queue at times. In the tests the longest wait was about three minutes.
 
 ## People
@@ -270,7 +279,7 @@ None.
 | Idle | The trains and the cars run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the cars and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic, the people, the materials, the lamps and the trees there are about 2.9 million triangles in 161 calls. On the same day a frame took 23 ms at best, at 1501 by 932 pixels, with the trees and without them. The time went up to 100 ms at some moments in a hidden pane, with the cause unknown. A step of all that moves takes about 0.5 ms. With rain a frame took 45 ms at best, and 25 ms dry in the same test (1501 by 932 pixels, hidden pane). Not measured in a free run, nor on a phone |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic, the people, the materials, the lamps and the trees there are about 2.9 million triangles in 161 calls. On the same day a frame took 23 ms at best, at 1501 by 932 pixels, with the trees and without them. The time went up to 100 ms at some moments in a hidden pane, with the cause unknown. A step of all that moves takes about 0.5 ms. With rain a frame took 45 ms at best, and 25 ms dry in the same test (1501 by 932 pixels, hidden pane). With the city behind a frame took 22.5 ms, against 17.3 ms without it (same test, a quiet Mac). Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -288,11 +297,12 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs` and `tests/brussels-signs.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person. The night is quiet, and the rush hours are the busiest. With less to do, fewer vehicles come.
+`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs`, `tests/brussels-signs.test.mjs` and `tests/brussels-city.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person. The night is quiet, and the rush hours are the busiest. With less to do, fewer vehicles come. The city stands behind the block, and no car or bus comes in or leaves where the city shows.
 
 ## Known issues
 
 - Rain makes a frame almost twice as slow.
+- The city has no lamps, so its streets are dark at night.
 - The street is flat here. The real one falls about 1 m under the tracks.
 - The depth of the lowest platform is known. The heights of the ticket hall and the upper platforms are guesses.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.

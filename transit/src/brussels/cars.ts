@@ -20,7 +20,7 @@ const MIX = { hatch: 28, suv: 18, estate: 16, small: 14, van: 11, sedan: 8, evha
 export type Kind = keyof typeof MIX;
 export const KINDS = Object.keys(MIX) as Kind[];
 /** The cars that drive. */
-export const COUNT = 30;
+export const COUNT = 33;
 const TOTAL = ROUTES.reduce((sum, r) => sum + r.share, 0), NEAR = 2.3;
 /** Picks a kind for a number from 0 to 99, so that each kind gets its share. */
 const kindOf = (n: number): Kind => KINDS.find(k => (n -= MIX[k]) < 0)!;

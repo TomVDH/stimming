@@ -11,10 +11,10 @@ import type { Pass } from './junctions.ts';
 import { ROADS } from './map.ts';
 import { ZEBRAS } from './zebras.ts';
 
-/** Where cars come in from the dark, and where they go out: points of the map past the block. */
+/** Where cars come in from the dark, and where they go out: points of the map past the block and past the city behind it. */
 export const ENDS = {
   west: { in: [-130.6, 69.8], out: [-131.4, 58.3] }, east: { in: [243, 63.9], out: [236.6, 72.1] }, right: { in: [240.7, -46.1], out: [236, -83] },
-  hotel: { in: [-28.5, -219.5], out: [-28.5, -219.5] }, back: { in: [103.7, -235.4], out: [130.3, -209.5] },
+  hotel: { in: [-147.1, -283.8], out: [-147, -295.5] }, back: { in: [23.7, -402], out: [44, -375.6] },
   town: { in: [51.5, 134.5], out: [51.5, 134.5] }, argonne: { in: [153.1, 145.9], out: null }, england: { in: null, out: [-34.4, 162.1] },
 } as const satisfies Record<string, { in: Point | null; out: Point | null }>;
 type End = keyof typeof ENDS;
@@ -79,8 +79,9 @@ export function nearestOn({ spots, long }: Pick<Spots, 'spots' | 'long'>, [x, z]
   for (let i = 0; i <= long; i++) { const e = Math.hypot(spots[2 * i] - x, spots[2 * i + 1] - z); if (e < d) { d = e; s = i; } }
   return { s, d };
 }
-function route(from: End, to: End, share: number, skip: readonly Point[] = []): Route {
-  const way = spotsOn(lay(over(ENDS[from].in!, ENDS[to].out!, skip), ROUND));
+/** One way through. skip leaves points of the map out, and by is a point that the way passes. */
+function route(from: End, to: End, share: number, skip: readonly Point[] = [], by?: Point): Route {
+  const a = ENDS[from].in!, b = ENDS[to].out!, way = spotsOn(lay(by ? [...over(a, by), ...over(by, b)] : over(a, b, skip), ROUND));
   return { ...way, id: `${from} to ${to}`, share, gives: [], passes: passesOf({ ...way, gives: [] }, WIDE), parts: partsOf(ZEBRAS, way.spots, 1) };
 }
 /** The map draws the turn off avenue Fonsny under the viaduct as a hook. */
@@ -91,5 +92,5 @@ export const ROUTES: Route[] = [
   route('right', 'west', 7), route('right', 'hotel', 4), route('hotel', 'west', 5), route('hotel', 'right', 3),
   route('argonne', 'east', 4), route('town', 'east', 4),
   route('west', 'england', 2), route('east', 'england', 2), route('east', 'town', 2), route('west', 'town', 2),
-  route('back', 'back', 3), route('back', 'west', 2),
+  route('back', 'back', 3, [], [28.2, -141.4]), route('back', 'west', 2),
 ];

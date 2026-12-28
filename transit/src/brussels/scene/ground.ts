@@ -21,7 +21,9 @@ export function soil() {
   PARTS.box('soil', x0, x1, BASE, pit, back, front);
 }
 /** The pavements have grey tiles, the squares warmer ones, and the trams run in worn concrete. */
-const GREY = rgb(0.86, 0.93, 1.05), LOOK: Record<Surface, [tone: Tone, high: number, tint?: ReturnType<typeof rgb>]> = { road: ['road', STREET.road], tram: ['road', STREET.road, rgb(1.6, 1.52, 1.42)], walk: ['floor', STREET.walk, GREY], square: ['floor', STREET.walk], island: ['floor', STREET.walk, GREY] };
+const GREY = rgb(0.86, 0.93, 1.05);
+/** The tone, the height and the tint of each surface. */
+export const LOOK: Record<Surface, [tone: Tone, high: number, tint?: ReturnType<typeof rgb>]> = { road: ['road', STREET.road], tram: ['road', STREET.road, rgb(1.6, 1.52, 1.42)], walk: ['floor', STREET.walk, GREY], square: ['floor', STREET.walk], island: ['floor', STREET.walk, GREY] };
 const DRIVEN = STREETS.filter(s => s.kind === 'road' || s.kind === 'tram'), onRoad = (p: Point) => DRIVEN.some(s => within(p, s.line));
 /** Lays a kerb of stone where a pavement meets a road. */
 function kerbs(line: readonly Point[]) {

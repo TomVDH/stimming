@@ -12,6 +12,7 @@ import { SKIN_FX } from '../../../../shared/diorama/skin-fx.js';
 import { makeSkin, roofGlsl } from '../../../../shared/diorama/skin.js';
 import { WETGROUND_FX } from '../../../../shared/wetground-fx.js';
 import { makeShapes } from '../../shapes.ts';
+import { BEHIND } from '../city.ts';
 import { BASE, BLOCK, CANOPY, MORE } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';
@@ -26,13 +27,13 @@ export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [
 /** The puddles' mirror. It rests while the place is dry. The Dev sheet (?dev) edits PUDDLE.values and PUDDLE.picture. */
 export const PUDDLE = makePuddle({ renderer, scene, camera, fill, values: fxValues(WETGROUND_FX, TOY), picture: fxValues(PUDDLEMIRROR_FX, TOY) });
 /** The block from above, up to the top of the tower. It tells the rain what lies under a roof. */
-export const COVER = makeCover({ renderer, lo: [BLOCK.x0 - MORE, BASE - 1, BLOCK.back - MORE], hi: [BLOCK.x1 + MORE, 153, BLOCK.front + MORE] });
+export const COVER = makeCover({ renderer, lo: [BLOCK.x0 - MORE, BASE - 1, BLOCK.back - BEHIND], hi: [BLOCK.x1 + MORE, 153, BLOCK.front + MORE] });
 /** Without the picture from above, nothing over this height would keep the rain off. */
 export const ROOFS = roofGlsl([], 0), RAIN_TOP = 24;
 /** The cutaway. The tower and the hotel are back walls: they sink when they stand between the eye and the station. The Dev sheet (?dev) edits CUT.values. */
 export const CUT = makeCut({
   dark: WORLD.dark, x0: BLOCK.x0, x1: BLOCK.x1, back: BLOCK.back, front: BLOCK.front,
-  ways: { left: [MORE - BLOCK.x0, 2 - BLOCK.x0], right: [BLOCK.x1 + MORE, BLOCK.x1 + 2], back: [MORE - BLOCK.back, 2 - BLOCK.back], front: [BLOCK.front + MORE, BLOCK.front + 2] },
+  ways: { left: [MORE - BLOCK.x0, 2 - BLOCK.x0], right: [BLOCK.x1 + MORE, BLOCK.x1 + 2], back: [BEHIND - BLOCK.back, 2 - BLOCK.back], front: [BLOCK.front + MORE, BLOCK.front + 2] },
   // A low view cuts the lines short on its side, so that it sees into the station and under the street.
   high: [-1.5, 4], highFront: [-1.5, 4],
   storeys: [{ foot: 0, top: 152 }], earth: [0, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),
