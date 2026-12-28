@@ -1,6 +1,6 @@
 # Dev sheet: a tree of system, module and section
 
-Status: plan, 2026-12-28. Tom decides; nothing is built. Bean `stimming-xynf`, under `stimming-sluc`.
+Status: step 1 is built, 2026-12-28 (`shared/devtree.ts`, nothing calls it yet). Tom decides each next step. Bean `stimming-xynf`, under `stimming-sluc`.
 
 Tom, 2026-12-28: "I have stacks and stacks and stacks of like kind of grouped settings. There's no real way to kind of like neatly organize or deal with them." Then: "Plan the tree".
 
@@ -48,7 +48,7 @@ Dev                                   [search]  [Changed 7]
 Rules:
 
 1. **Three levels at most:** system, module, section. A module with no sections has two.
-2. **A module has one home.** It is the first system that lists it, in the bench's order (Sky and weather, Smoke, gas and fire, Picture chain, Wet pane, Sea). Daytime and Weather are drivers: their rows are the root rows of the first system the toy shows.
+2. **A module has one home.** It is the first system that lists it, as a module or as a pass of its chain, in the bench's order (Sky and weather, Smoke, gas and fire, Picture chain, Wet pane, Sea). Daytime and Weather are drivers: their rows are the root rows of the first system the toy shows.
 3. **A system line shows only when the toy has rows of two or more of its modules.** With one module, the module line stands at the top level. A small toy keeps a short sheet.
 4. **The toy's own groups come first**, under Scene, in the toy's order. A toy with own groups only looks as it does today.
 5. **One line open at each level**, stored for each toy, as today.
