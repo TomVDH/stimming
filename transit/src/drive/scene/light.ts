@@ -18,14 +18,14 @@ import { makeSolids } from '../../../../shared/diorama/solid.js';
 import { PROBEGI_FX } from '../../../../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../../../../shared/vehicles/index.js';
 import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
-import { BASE, BLOCK } from '../dims.ts';
+import { BASE, BLOCK, TOP } from '../dims.ts';
 import { makeWalkers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
 import { CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
 import { camera, fill, key, scene } from './world.ts';
 
-const { x0, x1, back, front } = BLOCK, TOP = 21, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
+const { x0, x1, back, front } = BLOCK, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
 /** The light's shared state. The Dev sheet (?dev) edits LIT.values. */
 export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_FX, TOY) });
 // The field casts the houses' shadows at every level: the shadow map covers only the part in view.
@@ -33,16 +33,16 @@ LIT.uniforms.uFar.value = 1;
 const FOLK = makeFolk({ floor: BASE });
 /** The distance field over the whole street, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.8 }, LIT.uniforms);
-const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [Math.ceil((x1 - x0 + 24) / 1.5), 18, 94], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
+const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [Math.ceil((x1 - x0 + 24) / 1.5), 28, 94], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [-6, 0], rooms: '0.0',
   // One probe stands every 10 m along the street, and every 8 m across. One picture holds no more columns of probes than this.
-  room: { lo: [x0 - 4, 0.6, back - 3], hi: [x1 + 4, 20.6, front + 3], count: [116, 6, 14] },
+  room: { lo: [x0 - 4, 0.6, back - 3], hi: [x1 + 4, 36.6, front + 3], count: [116, 10, 14] },
   values: fxValues(PROBEGI_FX, TOY),
 });
 /** The drops. The Dev sheet (?dev) edits RAIN.values. */
-export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, 0, back), size: new Vector3(x1 - x0, 34, front - back), roofs: ROOFS, top: RAIN_TOP, values: fxValues(BLOCKRAIN_FX, TOY) });
+export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, 0, back), size: new Vector3(x1 - x0, 50, front - back), roofs: ROOFS, top: RAIN_TOP, values: fxValues(BLOCKRAIN_FX, TOY) });
 // Where the vehicles drive: on the Drive, and past both ends.
 const AREA = { lo: [x0 - 52, -16], hi: [x1 + 52, 16], floors: [], deep: BASE } as const;
 /** The vehicles. The Dev sheet (?dev) edits V.values. */

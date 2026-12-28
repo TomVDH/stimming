@@ -1,10 +1,11 @@
 # Writes transit/src/drive/map.ts: Commercial Drive from North Grandview Highway to William Street, in metres.
 # x runs along the street to the north, and z to the east. The street's middle is z 0.
-# Source (not in git, eastvan/bake/raw/): OpenStreetMap (ODbL).
+# Sources (not in git, eastvan/bake/raw/drive/): OpenStreetMap (ODbL), and City of Vancouver open data (Open Government Licence - Vancouver):
+# contour lines 1 m apart, and the building footprints of 2009.
 # Run from the repository's root: python3 -I transit/bake/drive.py
 import json, math
 
-RAW = 'eastvan/bake/raw/'
+RAW = 'eastvan/bake/raw/drive/'
 SOUTH, NORTH = 49.26365, 49.27415
 # The block reaches this far to both sides: the shops, and the lanes behind them.
 SIDE = 60
@@ -13,11 +14,10 @@ NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195
 
 els = {}
-for name in ('osm/drive02.json', 'east/e32.json', 'east/e33.json', 'east/e42.json', 'map/roads.json'):
-    with open(RAW + name, encoding='utf-8') as f:
-        for e in json.load(f)['elements']:
-            if e['type'] == 'way' and e.get('geometry'):
-                els[e['id']] = (e.get('tags', {}), [(g['lat'], g['lon']) for g in e['geometry'] if g])
+with open(RAW + 'osm.json', encoding='utf-8') as f:
+    for e in json.load(f)['elements']:
+        if e['type'] == 'way' and e.get('geometry'):
+            els[e['id']] = (e.get('tags', {}), [(g['lat'], g['lon']) for g in e['geometry'] if g])
 
 drive = [p for t, l in els.values() if t.get('name') == 'Commercial Drive' and 'highway' in t for p in l if SOUTH - 0.001 < p[0] < NORTH + 0.001]
 # The straight line that fits the street best.
@@ -52,6 +52,68 @@ def thin(line, tol):
     return line
 
 
+def city(name):
+    with open(RAW + name + '.geojson', encoding='utf-8') as f:
+        return json.load(f)['features']
+
+
+# The land. Height 0 is this many metres over the sea, a little under the lowest land of the strip.
+ZERO = 28
+points = {}
+for q in city('contours'):
+    g = q['geometry']
+    for l in g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']]:
+        for a, b in zip(l, l[1:]):
+            a, b = at((a[1], a[0])), at((b[1], b[0]))
+            n = max(1, int(math.dist(a, b) // 2))
+            for i in range(n):
+                x, z = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n
+                if -100 < x < LONG + 130 and abs(z) < 150:
+                    points.setdefault(q['properties']['elevation'], []).append((x, z))
+
+
+def land(x, z):
+    """The height between the two nearest contour lines."""
+    # South of the strip lies the railway's trench. The street crosses it on a bridge, level.
+    x = max(x, 14)
+    near = sorted((min((p[0] - x) ** 2 + (p[1] - z) ** 2 for p in l), e) for e, l in points.items())
+    (r1, e1), (r2, e2) = near[0], next(q for q in near[1:] if abs(q[1] - near[0][1]) == 1)
+    r1, r2 = math.sqrt(r1), math.sqrt(r2)
+    # The bank of the trench in the south-west corner belongs to the next place.
+    return max((e1 * r2 + e2 * r1) / (r1 + r2) - ZERO, 1)
+
+
+# The street is level across. The land beside it goes over to the contour lines.
+STEP, ROWS = 10, (-60, -48, -36, -24, -12, 12, 24, 36, 48, 60)
+xs = range(-50, LONG + 60, STEP)
+rough = {z: [land(x, z) for x in xs] for z in (*ROWS, -6, 0, 6)}
+soft = lambda v: [sum(w * v[min(max(i + d, 0), len(v) - 1)] for d, w in ((-2, 1), (-1, 2), (0, 3), (1, 2), (2, 1))) / 9 for i in range(len(v))]
+street = soft(soft([sum(rough[z][i] for z in (-6, 0, 6)) / 3 for i in range(len(xs))]))
+grid = [street if abs(z) == 12 else soft(rough[z]) for z in ROWS]
+
+
+def within(p, line):
+    odd = False
+    for a, b in zip(line, line[1:] + line[:1]):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]:
+            odd = not odd
+    return odd
+
+
+# The city's houses of 2009: outline and height over the ground.
+roofs = [([at((p[1], p[0])) for p in ring[:-1]], q['properties']['hgt_agl']) for q in city('buildings') if q['properties']['hgt_agl']
+         for ring in ([q['geometry']['coordinates'][0]] if q['geometry']['type'] == 'Polygon' else [g[0] for g in q['geometry']['coordinates']])]
+
+
+def measured(line):
+    """The height of the city's houses on an outline, or None when they fill less than half of it."""
+    x0, x1, z0, z1 = min(p[0] for p in line), max(p[0] for p in line), min(p[1] for p in line), max(p[1] for p in line)
+    own = [r for r in roofs if min(p[0] for p in r[0]) < x1 and max(p[0] for p in r[0]) > x0 and min(p[1] for p in r[0]) < z1 and max(p[1] for p in r[0]) > z0]
+    spots = [p for i in range(12) for j in range(12) if within(p := (x0 + (x1 - x0) * (i + 0.5) / 12, z0 + (z1 - z0) * (j + 0.5) / 12), line)]
+    hits = [h for p in spots for l, h in own if within(p, l)]
+    return sum(hits) / len(hits) if len(hits) > len(spots) / 2 else None
+
+
 houses, real = [], 0
 for i, (t, l) in sorted(els.items()):
     if 'building' not in t:
@@ -67,6 +129,9 @@ for i, (t, l) in sorted(els.items()):
     known = t.get('height', '').split()[0] if t.get('height') else ''
     if known.replace('.', '').isdigit():
         high = float(known)
+    elif (own := measured(line)) and int(t.get('building:levels') or 0) * 3 < own * 1.5:
+        high = own
+    # A house that is much higher now than in 2009 is a new one.
     elif t.get('building:levels', '').isdigit():
         high = int(t['building:levels']) * 3.4 + 1
     else:
@@ -103,20 +168,24 @@ num = lambda v: '%g' % (round(v, 1) + 0)
 ln = lambda l: '[' + ', '.join(f'[{num(a)}, {num(b)}]' for a, b in l) + ']'
 out = ['// The place on the map, in metres: x along Commercial Drive to the north, z to the east. No three.js here.',
        '// Written by bake/drive.py. Do not edit it by hand.',
-       '// OpenStreetMap contributors (ODbL).',
+       '// OpenStreetMap contributors (ODbL). Contains information licensed under the Open Government Licence - Vancouver.',
        "import type { Point } from '../lines.ts';",
        '/** The strip on the map: North Grandview Highway lies at x 0, and William Street at the far end. */',
        f'export const BLOCK = {{ x0: 0, x1: {LONG}, back: {-SIDE}, front: {SIDE} }};',
+       f'/** The land: heights over {ZERO} m above the sea, one row for each z, and one number each {STEP} m of x from the first one on. The street lies level from z -12 to 12. */',
+       f'export const LAND = {{ x0: {xs[0]}, step: {STEP}, z: [{", ".join(map(str, ROWS))}], high: [',
+       *('  [' + ', '.join(f'{v:.2f}' for v in l) + '],' for l in grid), '] };',
        '/** The cross streets: name, where each meets the Drive on its west and its east side, and its width. A side with no street has null. */',
        'export const CROSS: { name: string; west: number | null; east: number | null; wide: number }[] = [']
 for x, name, s in cross:
     west, east = (num(mean(s[k])) if k in s else 'null' for k in (-1, 1))
     out.append(f"  {{ name: '{name}', west: {west}, east: {east}, wide: {WIDE.get(name, 9)} }},")
 out += ['];', '/** The lanes behind the shops. */', f'export const LANES: Point[][] = [{", ".join(map(ln, lanes))}];',
-        '/** The houses: outline and height. Most heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number }[] = [',
+        f'/** The houses: outline and height over their ground. {len(houses) - real} of the {len(houses)} heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number }[] = [',
         *(f'  {{ line: {ln(l)}, high: {num(h)} }},' for l, h in houses), '];', '']
 import os
 os.makedirs('transit/src/drive', exist_ok=True)
 with open('transit/src/drive/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
-print(f'{LONG} m, {len(houses)} houses ({real} with a known height or floors), {len(cross)} streets, {len(lanes)} lanes; the street leaves its line by {off:.1f} m at most, turned {math.degrees(turn):.2f} degrees')
+print(f'{LONG} m, {len(houses)} houses ({real} with a known height), {len(cross)} streets, {len(lanes)} lanes; the street leaves its line by {off:.1f} m at most, turned {math.degrees(turn):.2f} degrees')
+print('street', ' '.join(f'{x}:{v + ZERO:.1f}' for x, v in list(zip(xs, street))[::6]), '| least', round(min(map(min, grid)), 2), 'most', round(max(map(max, grid)), 2), '| steepest', round(max(abs(b - a) / STEP * 100 for a, b in zip(street, street[1:])), 1), '%')

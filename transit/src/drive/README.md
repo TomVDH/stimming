@@ -5,18 +5,18 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 
 | Module | Holds |
 |---|---|
-| `map.ts` | The street, its cross streets, lanes and houses. `../../bake/drive.py` writes it; do not edit it by hand |
-| `dims.ts` | Every size, the pieces of pavement, and the room beside a house (pure, tested) |
+| `map.ts` | The street, its cross streets, lanes and houses, and the heights of the land. `../../bake/drive.py` writes it; do not edit it by hand |
+| `dims.ts` | Every size, the height of the ground at any place, the pieces of pavement, and the room beside a house (pure, tested) |
 | `traffic.ts` | The four lanes as rings, their cars and two trolleybuses with their stops (pure, tested) |
 | `people.ts` | The walkers of the whole street; only those near the view show (pure, tested) |
-| `view.ts` | The camera, with a rail along the street |
+| `view.ts` | The camera, with a rail along the street and up the hill |
 | `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
 | `scene/world.ts` | Scene, camera, sun. The sharp shadows follow the view |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
-| `scene/land.ts` | Soil, streets, pavements, and the houses as boxes |
+| `scene/land.ts` | The hill, streets, pavements, and the houses as boxes |
 | `scene/cars.ts` | The shared vehicles on the lanes |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `film.ts`, `setup.ts`, `ui/bar.ts` | Looks, page and bar |
 
-`python3 -I transit/bake/drive.py` needs the raw files in `eastvan/bake/raw/osm/`, which are not in git.
+`python3 -I transit/bake/drive.py` needs the raw files in `eastvan/bake/raw/drive/`, which are not in git.
 Test: `tests/drive.test.mjs`.

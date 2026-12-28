@@ -5,7 +5,7 @@ status: draft
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
-updated_at: 2026-12-28T04:06:12Z
+updated_at: 2026-12-28T04:22:54Z
 parent: stimming-swwu
 ---
 
@@ -31,7 +31,9 @@ Each stage is one look by Tom. The next one starts on his word.
 
 No shop, operator or maker names on any front.
 
-## Downloads: nothing is fetched before Tom's yes
+## Downloads: fetched on 2026-12-27, on Tom's word "Yes, download them"
+
+The four city files are 11.3 MB in all, more than the guess below: the contour lines alone are 10.2 MB.
 
 One fetch for the whole street, so that no later segment needs another. The sizes are guesses from the files of the Commercial–Broadway block.
 

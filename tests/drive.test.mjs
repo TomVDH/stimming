@@ -1,7 +1,7 @@
 // The Drive, a grey test strip: the street from the map, its traffic and who walks there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, clear, gaps, kerbs, STREET } from '../transit/src/drive/dims.ts';
+import { BLOCK, clear, gaps, ground, kerbs, SOIL, stands, STREET, street, TOP } from '../transit/src/drive/dims.ts';
 import { CROSS, HOUSES } from '../transit/src/drive/map.ts';
 import { makeWalkers } from '../transit/src/drive/people.ts';
 import { makeTraffic, ROUND, spot, STOPS, WAYS } from '../transit/src/drive/traffic.ts';
@@ -20,6 +20,22 @@ test('no house stands on the Drive, and each leaves a pavement', () => {
     assert.ok(near > STREET.half + 1.5, `a house comes to ${near} m of the middle`);
     for (const [x, z] of line) assert.ok(x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front);
   }
+});
+
+test('the hill is the real one: 15 m up from the station to Grant Street, then down to William, with no step', () => {
+  const sea = x => street(x) + 28, at = name => { const c = CROSS.find(q => q.name === name); return sea(c.west ?? c.east); };
+  // The city's contour lines, and the heights between them.
+  for (const [x, high] of [[40, 30.8], [200, 34.3], [440, 42.4], [680, 45.6], [860, 45.9], [980, 43.8], [1100, 39.8]]) assert.ok(Math.abs(sea(x) - high) < 0.5, `${sea(x)} m at ${x}`);
+  assert.ok(at('Grant Street') - sea(20) > 14.5 && at('Grant Street') - at('William Street') > 7);
+  for (let x = -45; x < BLOCK.x1 + 45; x++) {
+    assert.ok(Math.abs(street(x + 1) - street(x)) < 0.055);
+    assert.ok(Math.abs(ground(x, -11) - ground(x, 11)) < 1e-9);
+    for (const z of [-60, -30, 30, 60]) { assert.ok(ground(x, z) >= 0.9, 'the rain takes lower land for a cellar'); assert.ok(Math.abs(ground(x + 1, z) - ground(x, z)) < 0.12); }
+  }
+});
+
+test('each house stands on its land and under the top of the light', () => {
+  for (const { line, high } of HOUSES) { const [least, most] = stands(line); assert.ok(most - least < Math.min(6, high), `${most - least} m of slope under a house of ${high} m`); assert.ok(least + high < TOP && least > SOIL - 4); }
 });
 
 test('the pavement stops at each cross street', () => {
@@ -60,6 +76,7 @@ test('the walkers stay on their pavement, and only those near the view show', ()
     assert.ok(Math.abs(p.z) > STREET.half && Math.abs(p.z) < STREET.pave);
     const piece = kerbs(side).find(([a, b]) => p.x >= a && p.x <= b);
     assert.ok(piece && Math.abs(p.z) < clear(side, ...piece) - 0.4, 'a walker is in a house');
+    assert.ok(Math.abs(p.y - street(p.x) - STREET.kerb) < 1e-9);
     assert.equal(p.state !== 'away', Math.abs(p.x - 500) < 100);
   }
 });

@@ -14,7 +14,7 @@ import { CUT, PUDDLE } from './scene/grey.ts';
 import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS, WALKERS } from './scene/light.ts';
 import { SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
-import { look, reach, VIEW } from './view.ts';
+import { climb, look, reach, VIEW } from './view.ts';
 
 export const HOUR = fxValues(DAYTIME_FX, TOY);
 export const FIRST_SKY = savedSky(TOY);
@@ -30,6 +30,6 @@ placeCars();
 export const LOOP = makeLoop({
   toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY,
   drive(dt) { road.step(Math.min(dt, 0.1)); placeCars(dt); walk(dt); }, still() { placeCars(); walk(0); }, people: FIGURES.draw,
-  before() { if (WORLD.follow(look.x, reach())) renderer.shadowMap.needsUpdate = true; },
+  before() { climb(); if (WORLD.follow(look.x, reach())) renderer.shadowMap.needsUpdate = true; },
 });
 export const { tv, draw, wake } = LOOP;

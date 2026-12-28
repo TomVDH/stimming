@@ -1,9 +1,30 @@
 // The strip's heights and sizes, in metres. No three.js here. map.ts holds what comes from the map.
-import { BLOCK, CROSS, HOUSES } from './map.ts';
+import { fine, within } from '../lines.ts';
+import type { Point } from '../lines.ts';
+import { BLOCK, CROSS, HOUSES, LAND } from './map.ts';
 
-export { BLOCK };
-/** The foot of the soil, and the top of a road over the ground. */
-export const BASE = -4, ROAD = 0.06;
+export { BLOCK, LAND };
+/** Nothing lies under this height, and nothing stands over the other one. */
+export const BASE = -4, TOP = 36;
+/** The top of a road over the ground, and how deep the soil goes. */
+export const ROAD = 0.06, SOIL = 4;
+/** The height of the ground. Over the Drive and its pavements it changes along x alone. */
+export function ground(x: number, z: number): number {
+  const { x0, step, z: rows, high } = LAND, n = high[0].length, u = Math.min(n - 1.001, Math.max(0, (x - x0) / step)), i = Math.floor(u), s = u - i;
+  let k = rows.findIndex(v => v >= z);
+  if (k < 1) k = k ? rows.length - 1 : 1;
+  const t = Math.min(1, Math.max(0, (z - rows[k - 1]) / (rows[k] - rows[k - 1]))), at = (r: number) => high[r][i] * (1 - s) + high[r][i + 1] * s;
+  return at(k - 1) * (1 - t) + at(k) * t;
+}
+/** The Drive's own height at x. */
+export const street = (x: number) => ground(x, 0);
+/** The lowest and the highest ground under an outline. */
+export function stands(line: readonly Point[]): [number, number] {
+  const spots = fine([...line, line[0]], 3), xs = line.map(p => p[0]), zs = line.map(p => p[1]);
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += 3) for (let z = Math.min(...zs); z < Math.max(...zs); z += 3) if (within([x, z], line)) spots.push([x, z]);
+  const all = spots.map(p => ground(...p));
+  return [Math.min(...all), Math.max(...all)];
+}
 /** The street: half its roadway, the far side of its pavement, and the pavement's height. */
 export const STREET = { half: 7.6, pave: 11.6, kerb: 0.15 };
 /** The lanes of the street, by their middle. Cars keep right: east of the middle they drive north. */
