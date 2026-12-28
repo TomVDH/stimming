@@ -1,9 +1,9 @@
 # Baked light: a shared module for still parts
 
-Status: steps 1 to 4 are built on `feature/stimming-93ug` (Tom, 2026-12-28: "Build steps 1 to 4"). Step 5 waits for Tom; nothing is on `main`. Bean `stimming-c7n3`, under `stimming-sluc`.
+Status: steps 1 to 4 are on `main` (Tom, 2026-12-28: "Build steps 1 to 4", then "Merge it"). Dépanneur shows it only with `?stair`. Step 5, the iPhone, waits for Tom. Bean `stimming-c7n3`, under `stimming-sluc`.
 
 Tom, 2026-12-28, after the trial in Dépanneur: "Write the proposal".
-The trial is on `feature/stimming-93ug` (beans `stimming-93ug`, `stimming-jf03`). `depanneur/?stair` shows it there.
+The trial came first (beans `stimming-93ug`, `stimming-jf03`). `depanneur/?stair` shows it there.
 
 ## What it does
 
@@ -69,7 +69,7 @@ A toy on `WebGLRenderer` needs a GLSL half. It comes with the first such toy, no
 
 ## How a toy calls it
 
-The guide on the branch, `docs/guides/shader-bench.md`, has the full sample.
+The guide, `docs/guides/shader-bench.md`, has the full sample.
 
 ```js
 import { BAKEDLIGHT_FX } from '../shared/bakedlight-fx.js';
