@@ -12,6 +12,8 @@
 // smConsts(SM_FIRE) declares smAbsorb, smAmbient, smPowder, smMulti and smG.
 // The toy keeps its taps, its density and the scale of tau.
 
+import { SM_FIRE } from './smoke-fx.js';
+
 export const SMOKE = /* glsl */`
 // The light share through optical depth tau.
 // Beer, plus a slower lobe for multiple scatter.
@@ -45,12 +47,8 @@ float smPhase(float c, float g) {
  * g is the phase.
  */
 
-/**
- * The numbers the GLSL copies share.
- * Fire's own asymmetry default is 0; the copies use 0.55.
- * @type {SmLook}
- */
-export const SM_FIRE = Object.freeze({ absorb: 2.0, ambient: 0.5, powder: 0.59, multi: 1.0, g: 0.55 });
+// The front holds the numbers: a Dev sheet reads them and loads no GLSL.
+export { SM_FIRE };
 
 /**
  * A look as GLSL constants: smAbsorb, smAmbient, smPowder, smMulti, smG.

@@ -14,7 +14,6 @@
 //   after initPage: readRows(ui, 'glow', post);
 // Toy rows come first, in groups named for the toy. Module groups follow.
 
-import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_FX, FILM_RANGE } from './film.js';
 import { GRADE_FX } from './grade-fx.js';
 import { LENS_FX } from './lens-fx.js';
@@ -61,11 +60,10 @@ import { VOLNOISE_FX } from './volnoise-fx.js';
 import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from './probecam-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
 import { WEATHER_FX } from './weather-fx.js';
-import { PRECIP_FX } from './precip-fx.js';
-import { FOGBANKS_FX, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
+import { PF_SNOW, PRECIP_FX } from './precip-fx.js';
+import { FOGBANKS_FX, RUSH, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
 import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { OPERATOR_FX } from './operatorcam.js';
-import { RUSH } from './fogvolume.js';
 import { weather } from './weather.js';
 import { fxRows } from './fxrows.js';
 

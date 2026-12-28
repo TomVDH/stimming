@@ -62,14 +62,16 @@ const gz = f => TEXT.has(extname(f)) ? gzipSync(readFileSync(join(ROOT, f)).suba
 const DEV_EDGE = { from: 'shared/signal.js', to: 'shared/devrows.js' };
 // The shared module graph: static imports, dynamic imports, new URL() and CSS links.
 const sharedRefs = text => [...text.matchAll(/(?:\.\.\/)+shared\/([A-Za-z0-9_./-]+\.(?:js|css|json|svg|png|jpg|webp|webm|mp4|woff2|mp3))/g)].map(m => 'shared/' + m[1]);
-function sharedClosure(start) {
+// Dev rows read fronts. A file reached only through devrows.js is not a use.
+const ROWS = 'shared/devrows.js';
+function sharedClosure(start, cut = '') {
   const seen = new Set(), followed = new Set();
   const stack = start.map(f => [f, true]);
   while (stack.length) {
     const [f, follow] = stack.pop();
     if (!existsSync(join(ROOT, f))) continue;
     seen.add(f);
-    if (!follow || followed.has(f)) continue;
+    if (!follow || followed.has(f) || f === cut) continue;
     followed.add(f);
     // Wiring examples are quoted imports, not dependencies of a system's users.
     const t = read(f).replace(/["']import \{[^}]*\} from [^\n;]+;/g, '');
@@ -361,6 +363,7 @@ function audit(id) {
   const direct = [...new Set(sharedRefs(text))].filter(f => existsSync(join(ROOT, f)));
   const closure = sharedClosure(direct);
   const modules = closure.filter(f => /\.js$/.test(f)).map(f => f.replace('shared/', ''));
+  const used = sharedClosure(direct, ROWS).filter(f => /\.js$/.test(f)).map(f => f.replace('shared/', ''));
   const extra = closure.filter(f => !SHELL.includes(f));
   const assets = direct.filter(f => !/\.(js|css)$/.test(f));
 
@@ -380,7 +383,7 @@ function audit(id) {
       top: payload.map(f => [f.slice(id.length + 1), size(f)]).sort((a, b) => b[1] - a[1]).slice(0, 4),
     },
     libraries: libs, three, addons, offPin, otherCdn, extensions: ext,
-    shared: { direct: direct.map(f => f.replace('shared/', '')), modules, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
+    shared: { direct: direct.map(f => f.replace('shared/', '')), modules, used, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
     handRolled: hand, gaps, flare: flareBy(text),
     sites: sites(codeFiles),
     calls: Object.fromEntries(PLAIN.filter(m => modules.includes(m)).map(m => [m, imported(text, m)])),
@@ -415,7 +418,7 @@ if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {
     file: m.file,
-    users: rows.filter(r => r.shared.modules.includes(m.file)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    users: rows.filter(r => r.shared.used.includes(m.file)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
     sites: rows.flatMap(r => r.sites.filter(x => x.module === k).map(x => ({ id: r.id, ...x }))),
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module === m.hand).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
@@ -436,7 +439,7 @@ if (args.includes('--write') && !pick.length) {
   // Grade draws output.js's curves: a toy's exposure and curve become its keys.
   const gradeSite = x => { const values = gradeFromOutput(x.values); return values ? [{ ...x, values }] : []; };
   const sitesOf = (r, f) => (f === 'grade-fx.js' ? r.sites.filter(x => x.module === 'output').flatMap(gradeSite) : f === 'lens-fx.js' ? r.sites.filter(x => x.module === 'flare').map(lensSite) : r.sites.filter(x => x.module === keyOf[f]));
-  const loads = (r, f) => [f, ...(BACKENDS[f] ?? [])].some(x => r.shared.modules.includes(x));
+  const loads = (r, f) => [f, ...(BACKENDS[f] ?? [])].some(x => r.shared.used.includes(x));
   // Every Film toy loads the lens: a flare record counts the toys that draw one.
   const uses = (r, f) => (f === 'lens-fx.js' ? !!r.flare : f === 'flare.js' ? r.flare === 'formula' : loads(r, f));
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));

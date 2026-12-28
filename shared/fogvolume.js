@@ -14,6 +14,8 @@
 // jitter is 0 to 1 per pixel; it shows as grain. steps is at most 16.
 // The march and the light are Wind farm's word for word; fvSea() is its base layer, bank and mist terms.
 
+import { BODY, RUSH } from './fog-fx.js';
+
 export const FOG_VOLUME = /* glsl */`
 // The host defines fvSigma() after this paste.
 float fvSigma(vec3 p);
@@ -84,11 +86,8 @@ vec4 fvMarch(vec3 ro, vec3 d, float tMax, float jitter, float top, float steps, 
 // rfLight() is the host's light at p. fine is 1 in the near span and 0 in the tail.
 // The host sets uRfFlow (the way the air moves, any length) and uRfTravel (metres the air has moved).
 
-/** Module defaults: Whiteout's storm at a mid wind. Keys are the Dev rows' keys. */
-export const RUSH = {
-  puff: 0.015, drift: 0.3, driftH: 0.5, driftRun: 0.6, curtain: 0, bank: 0, cover: 0.6, gust: 4.5,
-  size: 1, near: 0.3, far: 42, tail: 170, steps: 34, tailSteps: 10,
-};
+// The front holds RUSH and BODY: a Dev sheet reads them and loads no GLSL.
+export { RUSH, BODY };
 
 /**
  * The uRf* uniform values for a set of rushing fog values.
@@ -104,16 +103,6 @@ export function rushUniforms(v = {}) {
     uRfNear: r.near, uRfFar: r.far, uRfTail: r.tail, uRfSteps: r.steps, uRfTailSteps: r.tailSteps,
   };
 }
-
-/**
- * The fog's bodies, in the WebGPU twin alone (fogvolume-tsl.ts): RUSH_FOG has no such uniforms.
- * part: how far the fog parts into drifts, 0 to 1. body: the size of a drift, in metres.
- * low: the height over which the fog thins, in metres. At 0 for part and low, the twin is RUSH_FOG.
- * The next four change that height; they need a low above 0.
- * swell: how far the top rises and sinks. swellSize: metres from one rise to the next.
- * lift: how far a gust raises the top and the ground drift. aloft: the share that does not thin.
- */
-export const BODY = { part: 0, body: 6, low: 0, swell: 0, swellSize: 24, lift: 0, aloft: 0 };
 
 /**
  * The uniform values for a set of body values.

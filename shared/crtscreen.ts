@@ -11,6 +11,7 @@
 //   each frame: setCrt(gl, uniforms, look, colours, frame), then draw.
 
 import { FLASHGUARD } from './flashguard.js';
+import { CRT } from './crt-fx.js';
 
 // The tube's numbers. Each is a knob of CRT_FX in crt-fx.ts.
 export interface CrtLook {
@@ -50,11 +51,8 @@ export interface CrtLook {
     ghost: number;
 }
 
-// The Oscilloscope's tube.
-export const CRT: Readonly<CrtLook> = Object.freeze({
-    warp: 0.045, fill: 0, fringe: 0.011, edge: 2, mask: 1, scan: 1, hud: 1, haloNear: 0.3, haloWide: 0.18,
-    echo: 0, mono: 0, vig: 0.38, vigIn: 0.25, vigOut: 1.1, sheen: 0.008, roll: 0.03, dust: 1, smudge: 1, ghost: 0.35,
-});
+// The front holds the tube's numbers: a Dev sheet loads no shader.
+export { CRT };
 
 type Vec3 = ArrayLike<number>;
 // The phosphor and glass colours: the toy owns them.

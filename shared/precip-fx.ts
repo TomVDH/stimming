@@ -1,7 +1,9 @@
 // Precip's front: a drop's own values in precipfield.js, and no renderer.
 // The defaults are PF_SNOW.
 import type { FxSpec } from './fx-spec.js';
-import { PF_SNOW } from './precipfield.js';
+
+/** Snow: Whiteout's flakes. The keys are PfPreset's, in precipfield.js. */
+export const PF_SNOW = Object.freeze({ fall: 1.1, radius: 0.0018, radiusVar: 0.0016, flutter: 0.35, rate: 1.3, rateVar: 2.1, lobe: 0.55, expo: 1 / 60 });
 
 export const PRECIP_FX = {
   id: 'precip', group: 'World precipitation', defaults: PF_SNOW,

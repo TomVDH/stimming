@@ -32,7 +32,7 @@ const OWED = {
   // No toy loads the module yet.
   // picture: no toy joins the Picture chain system yet (stimming-2vcd).
   // wetpane: no toy joins the Wet pane system yet (stimming-6i62).
-  toys: ['bokeh', 'picture', 'wetpane'],
+  toys: ['bokeh', 'operator', 'picture', 'wetpane'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.
@@ -217,4 +217,22 @@ test('a system file imports no effect', () => {
   }
   // The core that every system loads.
   for (const [, type, file] of read('shared/system.ts').matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)) assert.ok(type || file === 'fxrows', `system.ts imports ${file}.js`);
+});
+
+// A toy's Dev sheet loads devrows.js. It must bring fronts, and no shader.
+const ROWS_MAY = ['fxrows.js', 'fx-presets.js', 'fx-spec.js', 'signals.js', 'film.js', 'operatorcam.js', 'weather.js', 'vehicles/springs.js'];
+test('the Dev rows file reaches fronts and small maths only', () => {
+  const seen = new Map();
+  const source = f => (existsSync(new URL(`shared/${f.replace(/\.js$/, '.ts')}`, ROOT)) ? f.replace(/\.js$/, '.ts') : f);
+  const walk = (f, via) => {
+    if (seen.has(f)) return;
+    seen.set(f, via);
+    const text = readFileSync(new URL(`shared/${source(f)}`, ROOT), 'utf8');
+    for (const m of text.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+      if (!m[1]) walk(new URL(m[2], `file:///${f}`).pathname.slice(1), f);
+    }
+  };
+  walk('devrows.js', '');
+  const wrong = [...seen].filter(([f]) => f !== 'devrows.js' && !/-fx\.js$/.test(f) && !ROWS_MAY.includes(f)).map(([f, via]) => `${f} (from ${via})`);
+  assert.deepEqual(wrong, []);
 });
