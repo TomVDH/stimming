@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T03:39:55Z
+updated_at: 2026-12-28T03:41:32Z
 parent: stimming-1j4f
 ---
 
@@ -90,7 +90,9 @@ Read off OpenStreetMap, OpenRailwayMap and Bing's air picture on the screen, goo
 | First steel of the bridge | x 260. The bank of the river: x 280 |
 | Stadtbahn station | In the west, along Trankgasse, about x -126, z 48 |
 | Stadtbahn tunnels | They part at x -65. Two run north-east under the main station, to Breslauer Platz. Two bend south round the east end of the cathedral |
-| Bus station at Breslauer Platz | x 100 to 145, z -125 to -70. Its near half lies on block A |
+| Bus station at Breslauer Platz | x 100 to 145, z -125 to -70. Outside block B |
+| Blue theatre tent by the river | x 150 to 225, z -90 to -20. Its south half lies on block B |
+| River road | x 215 to 260, under the tracks |
 
 ## Levels
 
@@ -104,8 +106,10 @@ The station square is height 0. No height was measured yet: that needs the terra
 | Rails | About 6 m | Wikipedia: raised by 6 m |
 | Cathedral floor, terrace | 5 m | Wikipedia: stairs 5 m high |
 | Square, Trankgasse, passages with shops under the tracks | 0 m | |
+| River road | Not known | |
 | Hall over the Stadtbahn | About -5 m | Guess |
 | Stadtbahn platforms | About -10 m | Guess |
+| Rhine | About -12 m, one fixed level | Guess: the cathedral's hill stands about 17 m over the river (a search summary) |
 
 ## The choices of block
 
@@ -113,35 +117,38 @@ Commercial–Broadway is 236 x 208 m. Waterfront is 210 x 455 m today, but half 
 
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
-| **A. Cathedral, half the hall, the curve (recommended)** | 280 x 270 m: x -150 to 130, z -115 to 155 | 1.5 times | The whole cathedral, 110 m of the old hall, all the glass peaks, the square with its stairs, the Stadtbahn, the first part of the curve | The end of the curve, the bridge, the river |
-| B. A as far as the bridge | 460 x 220 m: x -150 to 310, z -65 to 155 | 2.1 times | Also the whole curve, the two kings, the bridge's first steel, 30 m of river | Half of A's old hall |
+| A. Cathedral, half the hall, the curve | 280 x 270 m: x -150 to 130, z -115 to 155 | 1.5 times | The whole cathedral, 110 m of the old hall, all the glass peaks, the square with its stairs, the Stadtbahn, the first part of the curve | The end of the curve, the bridge, the river |
+| **B. A as far as the bridge (Tom's choice, 2026-12-27)** | 460 x 220 m: x -150 to 310, z -65 to 155 | 2.1 times | Also the whole curve, the two kings, the bridge's first steel, 30 m of river | Half of A's old hall |
 | C. The middle of the hall with both squares | About 250 x 250 m | 1.3 times | Both entrances and both Stadtbahn stations | The cathedral and the bridge |
 
-What B adds: 180 m of ground to the east, with the roofs of the museum, a garden, the river road, and all switches of the curve. About 250,000 triangles more, and a third more to build (guesses). The harbour water of Waterfront could serve for the river.
+What B adds: 180 m of ground to the east, with the roofs of the museum, a garden, the river road, and all switches of the curve. About 250,000 triangles more, and a third more to build (guesses). The harbour water of Waterfront serves for the river.
 
-Why A: it holds all that makes the place different. The tracks run on past its edge and fade, and the bridge's arches stand behind them as a simple far shape, at their true place.
+Tom, 2026-12-27: "B, with the bridge".
 
-### Edges of A
+### Edges of B
 
 | Edge | Cuts |
 |---|---|
-| North | The old hall, at an angle: the arch shows in section, with its trains. Also the Stadtbahn tunnel to Breslauer Platz |
+| North | The old hall, at an angle: the arch shows in section, with its trains. About 50 m of it stands on the block. Also the Stadtbahn tunnel to Breslauer Platz, and the blue theatre tent |
 | West | The Stadtbahn station, across its platforms. Also a house block and the street in front of the towers |
-| East | The tracks in the curve, on their viaduct, over two streets |
-| South | The square south of the cathedral. The museums there stay out |
+| East | The river and the bridge, 50 m behind its first steel. The bridge runs on past the edge and fades |
+| South | The square south of the cathedral, and the roofs of the museum behind the choir |
+
+The river is 30 m wide on the block, so the first arch is cut. To show that arch whole, the block needs about 70 m more water, if that arch is one of the two short ones (119 and 123 m). Tom judges that on the grey block: he asked for more water at Waterfront after he saw it.
 
 ### What is cut open
 
 - **The hall.** The roof of glass lets the view in. Where the old roof is closed, it opens over the platforms. A trial in the grey block shows how much.
 - **The ground.** The kit's cut faces show the Stadtbahn at the west and the north edge. A low view looks into its station.
+- **The tent and the houses on the north side.** They are front walls of the kit: they sink when the view comes over them.
 - **The shops under the tracks.** They show only at the cut edges and through the entrance hall's glass.
 
 ## The first view
 
 | View | Shows |
 |---|---|
-| **1. Over the curve, from the north-east (recommended)** | About 100 m up. The trains come round the curve in front, the glass peaks and the hall lie to the right, and the cathedral stands whole behind them. It hides nothing from here. The square is hidden |
-| 2. Over the station square, from the north-west | The square and its stairs in front, the cut hall on the left, the towers on the right, the curve behind |
+| **1. Over the curve, from the north-east (recommended)** | About 120 m up. The bridge and the river lie on the left, the trains come round the curve in front, the glass peaks and the hall lie to the right, and the cathedral stands whole behind them. It hides nothing from here. The square is hidden |
+| 2. Over the station square, from the north-west | The square and its stairs in front, the cut hall on the left, the towers on the right. The curve and the bridge lie far behind |
 
 Both are one drag apart.
 
@@ -179,13 +186,13 @@ A simple copy of about 20,000 serves for the puddles' mirror. All guesses until 
 
 | What | How |
 |---|---|
-| Trains | They keep right. In and out at 20 to 30 km/h, a stop of 1 to 4 minutes, then on. About one a minute, as in life. At most seven on the block at one time |
+| Trains | They keep right. In and out at 20 to 30 km/h, a stop of 1 to 4 minutes, then on. About one a minute, as in life. At most seven on the block at one time. On the bridge they pass between the two kings |
 | S-Bahn | On tracks 10 and 11, nearest to the first view, every few minutes |
 | Switches | No two trains hold ways that cross. The rule from Brussels serves again |
 | Stadtbahn | In pairs, below. Some go under the station, some round the cathedral |
-| Cars and taxis | Trankgasse, the street behind the choir, the streets under the tracks. They keep right |
-| Buses | A few at the bus station in the corner |
-| People | Up to 900: the square, the stairs, the terrace, the platforms, the Stadtbahn. Many sit on the stairs in good weather |
+| Cars and taxis | Trankgasse, the street behind the choir, the river road under the tracks. They keep right |
+| River | It flows slowly, with small waves. No ships: the strip is too narrow |
+| People | Up to 900: the square, the stairs, the terrace, the platforms, the Stadtbahn, the river bank and the paths on the bridge. Many sit on the stairs in good weather |
 
 With reduced motion everything stands still, as in the other places. How often each thing comes is a guess.
 
@@ -195,7 +202,8 @@ With reduced motion everything stands still, as in the other places. How often e
 |---|---|
 | Block, light, rain, dusk, people, trees, cut faces, lamps | `shared/diorama/` |
 | White high-speed train `hst` (200 m), red high-speed train `hstRed` (200 m), IC `ic` | `shared/vehicles/` |
-| Cars, bicycle, city bus and bendy bus | `shared/vehicles/` |
+| Cars, bicycle | `shared/vehicles/` |
+| Water with waves and a mirror, at any height | `shared/diorama/water.ts`, as in Waterfront |
 | Ways through switches, junctions, crossings, stairs at any angle, masts and wires | Brussels and Mechelen: `transit/src/ways.ts`, `sight.ts`, `lines.ts`, `shapes.ts`, `transit/src/brussels/` |
 
 Corrected from the first draft: the freight cars are North American, so they do not serve here. The blue train to London does not come here either.
@@ -205,35 +213,41 @@ Corrected from the first draft: the freight cars are North American, so they do 
 | Cathedral | Very large | This place |
 | Old hall: steel arches, glass, the end wall | Large | This place |
 | Roof of glass peaks on tree-like columns | Medium | This place |
-| Entrance hall, houses, terrace, stairs | Medium | This place |
+| Entrance hall, houses, museum roofs, terrace, stairs | Medium | This place |
+| Bridge: its first steel, the ramp, two paths | Medium | This place |
+| Two kings on horseback, from photographs, as simple shapes | Small | This place |
+| River bank, garden, river road | Medium | This place |
 | Map file and bake script `transit/bake/cologne.py` | Medium | This place |
 | S-Bahn train, 67.4 m in four cars | Medium | `shared/vehicles/`, own bean |
 | Stadtbahn train with a high floor, 28 m, in pairs | Medium | `shared/vehicles/`, own bean |
-| Two-floor train and city bus in red, IC in white with a red line | Small: paint | `shared/vehicles/`, own bean |
+| A simple far copy of the trains | Medium | `shared/vehicles/`, own bean |
+| Two-floor train in red, IC in white with a red line | Small: paint | `shared/vehicles/`, own bean |
 | German signs, train signals, traffic lights | Medium | This place |
 
 Each part in `shared/` needs Tom's yes and goes to the vehicles session. No operator, maker or shop names, numbers or logos.
 
-## What the scene can draw (an estimate, block A)
+## What the scene can draw (an estimate, block B)
 
 | Part | Triangles, at most |
 |---|---|
-| Trains: seven, with five cars each on the block | 420,000 |
+| Trains: seven, with seven cars each on the block | 590,000 |
 | Stadtbahn: three pairs | 135,000 |
+| Rails, switches, masts, wires | 120,000 |
 | Cathedral | 115,000 |
+| Cars: 45 | 110,000 |
 | People: 900 | 90,000 |
-| Cars: 35 | 90,000 |
-| Rails, switches, masts, wires | 90,000 |
-| Ground, streets, houses | 70,000 |
-| Old hall and glass peaks | 80,000 |
-| Platforms, stairs, signs | 40,000 |
-| Buses: two | 35,000 |
-| Trees: 25 | 15,000 |
-| Sum | about 1,180,000 |
+| Ground, streets, houses, museum | 105,000 |
+| Old hall and glass peaks | 60,000 |
+| Bridge, two kings, river | 55,000 |
+| Platforms, stairs, signs | 35,000 |
+| Trees: 45 | 25,000 |
+| Sum | about 1,440,000 |
 
-Commercial–Broadway has 1.5 million and 146 MB of shapes. This one aims at less than 1.2 million and 100 MB. The distance field takes about 20 MB at cells of 0.8 m.
+That is as much as Commercial–Broadway has (1.5 million and 146 MB of shapes), and this place aims for less. The trains are the way down: with a simple far copy of about 5,000 triangles a car they take 245,000, and the sum is about 1.1 million. The close view draws the full ones. The distance field takes about 26 MB at cells of 0.8 m. All guesses until the grey block stands.
 
-**Download weight.** No picture and no model files. The other finished places send 210 to 330 KB of their own code, before gzip. About 380 KB is expected here, and only the chosen place loads. The whole stays under the 2.5 MB recommended.
+The river's mirror draws the scene a second time in all weather. At Waterfront it took about 4 ms of a frame of 15.5 ms. The strip is small here, but the mirror costs nearly the same. If it is too much, the river mirrors only the sky.
+
+**Download weight.** No picture and no model files. The other finished places send 210 to 330 KB of their own code, before gzip. About 400 KB is expected here, and only the chosen place loads. The whole stays under the 2.5 MB recommended.
 
 It also needs an entry in `shared/fx-presets.js` (tone curve, bounces, traced reflections), as Brussels has.
 
@@ -248,7 +262,7 @@ Nothing of Cologne is on disk: `eastvan/bake/raw/` holds only Vancouver, Brussel
 | Ground heights, 1 m apart, the same square | One file | The same, DGM1 | Not known: under 20 MB (guess) | The same (guess: read for the houses only) |
 | Heights of the hall and the glass peaks: laser points, the same square | One file | The same, 3D-Messdaten | Not known: may be over 100 MB | The same (guess) |
 
-The whole of block A, and of block B, lies in that one square. The state's servers did not answer on 2026-12-27, so the sizes and two licences are open. They are read before the download, and Tom hears them. The laser points come only if the houses file lacks the hall.
+The whole of block B lies in that one square. The state's servers did not answer on 2026-12-27, so the sizes and two licences are open. They are read before the download, and Tom hears them. The laser points come only if the houses file lacks the hall.
 
 The city also has a 3D model of all Cologne, about 350 MB, with the cathedral as a special building. It is too big, and the city's own page and the open-data list do not agree on its licence. Not used. Nor is the printable cathedral on the same list: it comes from a hobby site, with an unclear licence.
 
@@ -279,26 +293,29 @@ What they show:
 2. **The view into the hall.** Arches, glass and wires over the trains may hide them. A trial in the grey block.
 3. **Glass.** Much of it lies one pane behind another, which is slow to draw. The panes stay few and large.
 4. **Eleven tracks into six.** The switches lie in the curve. If it is too much, fewer ways run, as planned for Brussels.
-5. **Guessed heights.** The hall, the platforms and the Stadtbahn. The state's data settles the first two.
+5. **The weight.** Block B is long, and most of its triangles are trains. The far copy of the trains must come with stage 4.
+6. **The river's mirror.** Timed at stage 3.
+7. **Guessed heights.** The hall, the platforms, the river and the Stadtbahn. The state's data settles the first three.
 
 ## Stages
 
 Each stage is one look by Tom. The next one starts on his word.
 
-1. **Grey.** Data and map file, then the grey block at true size: ground, terrace, stairs, tracks, hall, glass peaks, Stadtbahn, and the cathedral as plain mass. It sinks. First view, camera rows in the Dev sheet, frame time.
+1. **Grey.** Data and map file, then the grey block at true size: ground, terrace, stairs, tracks, hall, glass peaks, Stadtbahn, bridge, a flat sheet for the river, and the cathedral as plain mass. It sinks. First view, camera rows in the Dev sheet, frame time.
 2. **Cathedral.** Its towers, spires, buttresses and windows, still grey. Timed.
-3. **Trains.** Above, then the Stadtbahn below. The ready trains run first.
-4. **Streets.** Roads, kerbs, crossings, lights, terrace, bus station.
-5. **Vehicles.** Cars, taxis, buses. The new S-Bahn and Stadtbahn trains join when they are ready.
-6. **People.**
-7. **Materials.** Stone, lead, steel, glass, paving. Then the cathedral's shadow, trees, wires and signs.
-8. **Lamps.** Hall, streets, windows, and the cathedral lit at night.
-9. **Rain.** Wet stone and puddles on the square, dry under the roofs.
-10. **Day.** The slow day, busy and quiet hours, and the far view with the bridge.
+3. **Bridge and river.** The first steel, the two kings, the bank, the water and its mirror. Timed.
+4. **Trains.** Above, then the Stadtbahn below. The ready trains run first, with their far copy.
+5. **Streets.** Roads, kerbs, crossings, lights, terrace, river road.
+6. **Vehicles.** Cars and taxis. The new S-Bahn and Stadtbahn trains join when they are ready.
+7. **People.**
+8. **Materials.** Stone, lead, steel, glass, paving. Then the cathedral's shadow, trees, wires and signs.
+9. **Lamps.** Hall, streets, bridge, windows, and the cathedral lit at night.
+10. **Rain.** Wet stone and puddles on the square, dry under the roofs, rings on the river.
+11. **Day.** The slow day, busy and quiet hours, and the far view: the rest of the bridge and the other bank.
 
 ## Questions for Tom, one at a time
 
-- [ ] 1. Block A, or B with the bridge head? Pick: A
+- [x] 1. Block A, or B with the bridge head? Tom, 2026-12-27: "B, with the bridge"
 - [ ] 2. The first view: over the curve, or over the station square? Pick: over the curve
 - [ ] 3. Trains in the colours of the real ones, red and white, with no names? Pick: yes
 - [ ] 4. The download of the map data, after its sizes are read? Pick: yes
@@ -309,7 +326,7 @@ Taken as given, unless Tom says no: a normal year, the cathedral at full height,
 ## Planning checklist (no build item)
 
 - [x] Facts checked, with sources
-- [x] Block A and B: edges, levels, what is cut open, the first view
+- [x] The chosen block, B: edges, levels, what is cut open, the first view
 - [x] The cathedral: height, build, sinking, cost
 - [x] Data on disk checked, missing data listed
 - [ ] File sizes and two licences from the state's servers, which did not answer on 2026-12-27
