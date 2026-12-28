@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T03:43:51Z
+updated_at: 2026-12-28T03:46:10Z
 parent: stimming-1j4f
 ---
 
@@ -78,35 +78,43 @@ Proposal: a normal year, before those works, with all trains. Tom chose the same
 
 ## Measured (2026-12-27)
 
-Read off OpenStreetMap, OpenRailwayMap and Bing's air picture on the screen, good to about 5 m. x runs east and z south. The zero point is 50.94225 N, 6.95900 E. The cathedral lies along x, so its walls stand square to the block. The hall lies at an angle of about 55 degrees to it.
+From the OpenStreetMap file below, with the scripts beside it. Lines marked "picture" come from Bing's air picture, good to about 5 m. x runs east and z south. The zero point is 50.94225 N, 6.95900 E. The cathedral lies along x, so its walls stand square to the block. The hall lies at an angle of about 57 degrees to it.
 
 | Part | Measure |
 |---|---|
-| Cathedral | x -133 to 11, z 68 to 146. Its towers stand at the west end |
-| South end of the old hall | About x 13, z -23. The hall runs from there to the north-west |
-| Roof of glass peaks | About 90 x 80 m, from the hall's south end to the start of the curve. About 24 peaks on a grid of 20 m |
-| Curve | The tracks turn by about 50 degrees, with a radius of about 300 m |
-| Tracks at x 130 | z 55 to 95, side by side |
-| First steel of the bridge | x 260. The bank of the river: x 280 |
-| Stadtbahn station | In the west, along Trankgasse, about x -126, z 48 |
+| Cathedral | x -135 to 11, z 62 to 148. Its towers stand at the west end |
+| South end of the old hall | From x -8, z -5 to x 45, z -40. The hall runs from there to the north-west |
+| Roof of glass peaks (picture) | About 90 x 80 m, from the hall's south end to the start of the curve. About 24 peaks on a grid of 20 m |
+| Curve | Radius 250 to 275 m. The tracks turn from 57 degrees to nearly 0 |
+| Tracks | 11 at x 0, 14 at x 130 with the switches, 9 at x 258, 6 on the bridge |
+| Switches on the block | 32 |
+| Bridge | From x 263, z 69 to 111. The bank of the river: x 278 |
+| Kings on horseback | x 235, one at z 63 and one at z 128 |
+| Stadtbahn platforms | Two, 92 m long, x -170 to -78, z 35 to 64. 72 m of them lie on the block |
 | Stadtbahn tunnels | They part at x -65. Two run north-east under the main station, to Breslauer Platz. Two bend south round the east end of the cathedral |
-| Bus station at Breslauer Platz | x 100 to 145, z -125 to -70. Outside block B |
-| Blue theatre tent by the river | x 150 to 225, z -90 to -20. Its south half lies on block B |
-| River road | x 215 to 260, under the tracks |
+| Entrance hall | x -74 to -26, z -45 to 9, 18 m high |
+| Streets under the tracks | 3.3 to 4 m of room |
+| River road | It dives into a tunnel at z 62, under the bridge ramp, and stays below to the south |
+| Bus station at Breslauer Platz | Outside block B |
+| Blue theatre tent by the river | x 149 to 230, z -99 to -27. Its south half lies on the block |
+| Museums | x 28 to 193, z 92 to 201, and x -35 to 22, z 153 to 214. Their north edges lie on the block |
+| On the block | 40 houses and parts, 61 trees, 74 street lamps, 12 crossings |
+
+The map holds the cathedral in about 50 parts with their heights: tower bases to 71 m, spires from 96 to 157 m with eight rings, corner turrets to 110 m, ridge 61.1 m, side aisles 26 m, the small tower's foot. That is the ground plan for the model. The small tower's 109 m is not in it.
 
 ## Levels
 
-The station square is height 0. No height was measured yet: that needs the terrain data below.
+The station square is height 0. The platforms, the hall and the houses have map heights. The ground itself has none yet: that needs the terrain data below.
 
 | Level | Height | From |
 |---|---|---|
 | Top of the towers | About 162 m | 157 m over the terrace |
-| Top of the hall's arch | Not known. About 30 m in photographs | Guess |
-| Platforms | About 6.8 m | Guess: 76 cm over the rails |
+| Top of the hall's arch | About 28 m | OpenStreetMap: the arch rises 22 m. Guess: from the rails |
+| Platforms | 6.76 m, and 6.96 m for the S-Bahn | OpenStreetMap: 76 and 96 cm over the rails |
 | Rails | About 6 m | Wikipedia: raised by 6 m |
 | Cathedral floor, terrace | 5 m | Wikipedia: stairs 5 m high |
 | Square, Trankgasse, passages with shops under the tracks | 0 m | |
-| River road | Not known | |
+| River road | Under the ramp in its tunnel, depth not known | OpenStreetMap |
 | Hall over the Stadtbahn | About -5 m | Guess |
 | Stadtbahn platforms | About -10 m | Guess |
 | Rhine | About -12 m, one fixed level | Guess: the cathedral's hill stands about 17 m over the river (a search summary) |
@@ -160,7 +168,7 @@ The hardest part of the four new places. All in code, from the measures above, l
 
 1. **The mass.** Ground plan from the map. Towers, nave, side arms, choir and roofs as big solid shapes at their true heights. This is all that the grey block has.
 2. **The skeleton.** A few parts, made once and set many times: a buttress, a double arch that props the wall, a tall window with its stone bars, a gable, a pinnacle in three sizes. The nave and the choir repeat every bay.
-3. **The towers.** Four storeys, square below and eight-sided above. The two spires are open: eight ribs with rings of stone bars between them, and sky behind. The bars are real shapes, so that the sky shows from any side.
+3. **The towers.** The foot to 71 m, square below and eight-sided above. The two spires are open: eight ribs with rings of stone bars between them, and sky behind. The bars are real shapes, so that the sky shows from any side.
 4. **The stone.** Dark, nearly black on the weather side, with pale new blocks, on the kit's stone surface. The roof is grey lead. About 350 pinnacles stand for the 1,125. No figures and no reliefs: they are too small to see.
 
 **What it costs**
@@ -253,16 +261,18 @@ It also needs an entry in `shared/fx-presets.js` (tone curve, bounces, traced re
 
 ## Data
 
-Nothing of Cologne is on disk: `eastvan/bake/raw/` holds only Vancouver, Brussels and Mechelen. All four are missing. They would go to `eastvan/bake/raw/cologne/`, git-ignored.
+Before 2026-12-27 nothing of Cologne was on disk. Tom, 2026-12-27: "Yes, download them". The files go to `eastvan/bake/raw/cologne/`, git-ignored, with the scripts that measure them.
 
-| What | File | Source | Size | Licence |
-|---|---|---|---|---|
-| Tracks, switches, platforms, tunnels, streets, houses, crossings, stops, trees: the block and 60 m round it | One JSON file | OpenStreetMap, Overpass API | About 1 MB (guess, from the other places) | ODbL |
-| Houses in 3D with their roofs, 1 km square 32356/5645 | One CityGML file | State of North Rhine-Westphalia, Geobasis NRW, 3D-Gebäudemodell LoD2 | Not known: about 20 MB (guess) | Datenlizenz Deutschland Zero 2.0 |
-| Ground heights, 1 m apart, the same square | One file | The same, DGM1 | Not known: under 20 MB (guess) | The same (guess: read for the houses only) |
-| Heights of the hall and the glass peaks: laser points, the same square | One file | The same, 3D-Messdaten | Not known: 20 to 60 MB (guess, from 4 to 10 points per m² on the open-data list) | The same (guess) |
+| What | File | Source | Size | Licence | State |
+|---|---|---|---|---|---|
+| Tracks, switches, platforms, tunnels, streets, houses, crossings, stops, trees, lamps: the block and 60 m round it, railways farther out | `osm/all.json` | OpenStreetMap, Overpass API | 49.8 MB came over the line, since it held whole bus and train routes. Cut to 1.7 MB on disk | ODbL | **Here** |
+| Houses in 3D with their roofs, 1 km square 32356/5645 | One CityGML file | State of North Rhine-Westphalia, Geobasis NRW, 3D-Gebäudemodell LoD2 | Not known: about 20 MB (guess) | Datenlizenz Deutschland Zero 2.0 | Missing |
+| Ground heights, 1 m apart, the same square | One file | The same, DGM1 | Not known: under 20 MB (guess) | The same (guess: read for the houses only) | Missing |
+| Heights of the hall and the glass peaks: laser points, the same square | One file | The same, 3D-Messdaten | Not known: 20 to 60 MB (guess, from 4 to 10 points per m² on the open-data list) | The same (guess) | Only if needed |
 
-The whole of block B lies in that one square. The state's download server did not answer on 2026-12-27, in four tries over the evening, so the sizes and two licences are open. They are read before the download. The laser points come only if the houses file lacks the hall, and need their own yes.
+Tom's yes was for 50 MB in all. The first file used that up, so the two missing files need a new yes. The grey block can start without them: the map gives the plan, and flat ground at the levels above serves until the heights come.
+
+The whole of block B lies in that one square. The state's download server did not answer on 2026-12-27, in six tries over the evening, so the sizes and two licences are open. They are read before the download. The laser points come only if the houses file lacks the hall, and need their own yes.
 
 The city also has a 3D model of all Cologne, about 350 MB, with the cathedral as a special building. It is too big, and the city's own page and the open-data list do not agree on its licence. Not used. Nor is the printable cathedral on the same list: it comes from a hobby site, with an unclear licence.
 
@@ -295,7 +305,7 @@ What they show:
 4. **Eleven tracks into six.** The switches lie in the curve. If it is too much, fewer ways run, as planned for Brussels.
 5. **The weight.** Block B is long, and most of its triangles are trains. The far copy of the trains must come with stage 4.
 6. **The river's mirror.** Timed at stage 3.
-7. **Guessed heights.** The hall, the platforms, the river and the Stadtbahn. The state's data settles the first three.
+7. **Guessed heights.** The ground, the glass peaks, the river and the Stadtbahn. The state's data settles the first three.
 
 ## Stages
 
@@ -318,7 +328,7 @@ Each stage is one look by Tom. The next one starts on his word.
 - [x] 1. Block A, or B with the bridge head? Tom, 2026-12-27: "B, with the bridge"
 - [x] 2. The first view: over the curve, or over the station square? Tom, 2026-12-27: "Over the curve"
 - [x] 3. Trains in the colours of the real ones, red and white, with no names? Tom, 2026-12-27: "Yes, real colours"
-- [ ] 4. The download of the first three files, 50 MB at most in all? Pick: yes. If a file is bigger or its licence is not free, the session stops and asks
+- [x] 4. The download of the first three files, 50 MB at most in all? Tom, 2026-12-27: "Yes, download them". One came. The other two wait for the state's server and a new yes
 - [ ] 5. Build it grey? This ends the planning
 
 Taken as given, unless Tom says no: a normal year, the cathedral at full height, and it sinks when it is in the way, as he chose for Brussels.
@@ -328,7 +338,7 @@ Taken as given, unless Tom says no: a normal year, the cathedral at full height,
 - [x] Facts checked, with sources
 - [x] The chosen block, B: edges, levels, what is cut open, the first view
 - [x] The cathedral: height, build, sinking, cost
-- [x] Data on disk checked, missing data listed
+- [x] Map data here and measured; the two missing files listed
 - [ ] File sizes and two licences from the state's servers, which did not answer on 2026-12-27
 - [x] Ready and new parts, weight, risks, stages
 - [ ] Tom answers the questions
