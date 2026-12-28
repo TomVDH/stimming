@@ -197,23 +197,24 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   float wet = uWet.x * smoothstep(0.3, 0.9, n.y);
   if (wet > 0.0) wet *= openSky(q);
   if (wet <= 0.0) return vec3(0.0);
-  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), street = abs(p.y - streetAt(p.xz)) < 0.6;
-  float pool = green ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
-  wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, green ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
+  // Track stones and soil let the water run away.
+  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), stones = tone(BED), drains = green || stones, street = abs(p.y - streetAt(p.xz)) < 0.6;
+  float pool = drains ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
+  wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, drains ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
   float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
   slope = wdRipple(p.xz, uWet.z, foot, uWet.y * uWetMore.x, pool, sig2);
   k.rough = min(1.0, k.rough + sqrt(sig2));
   k.metal *= 1.0 - pool;
   // Water lies level, whatever the stone under it does.
-  k.normal = normalize(mix(k.normal, vec3(-slope.x, 1.0, -slope.y), max(pool, 0.6 * wet)));
-  return vec3(wet, pool, street && !green ? uWet.w * wet : 0.0);
+  k.normal = normalize(mix(k.normal, vec3(-slope.x, 1.0, -slope.y), max(pool, stones ? 0.0 : 0.6 * wet)));
+  return vec3(wet, pool, street && !drains ? uWet.w * wet : 0.0);
 }
 `;
 
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
 export function makeSkin({ renderer, paving, roofs, top, wet, cover, values = { ...SKIN_FX.defaults } }: SkinPlace) {
   const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
-  const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, cover).replace('GRASS', at('grass')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
+  const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, cover).replace('GRASS', at('grass')).replace('BED', at('bed')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
   const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 }, glow: { value: 0 } };
   /** Takes the knobs again. */
   const tune = () => { for (const k of ['detail', 'relief', 'shine', 'glow'] as const) knobs[k].value = values[k]; };

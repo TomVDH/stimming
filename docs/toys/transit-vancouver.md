@@ -179,7 +179,7 @@ It is summer. The leaves do not move.
 
 Tom, 2026-12-26: "Good, add the rain". The choices are those of the Classic place, and the place opens dry.
 The rain falls on the streets, the roofs and into the trench, with a wind from the south-east; the wind's direction is a guess. It stays dry under each roof, both bridges and the guideway: the kit draws the block once from above, and the wet ground and the drops read that picture.
-The streets here climb 2 m in 100 m, so the puddles' mirror lies in that slope. The trench gets wet and mirrors only the sky.
+The streets here climb 2 m in 100 m, so the puddles' mirror lies in that slope. The trench gets wet. Its ballast drains, so it has no puddles.
 The sky in the puddles is weaker than the kit's own (`puddlemirror`, `sky` 0.3), or the pavement far off turns white.
 The traffic and the people do as in dry weather. Nobody has an umbrella.
 
@@ -252,7 +252,7 @@ None.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.
 - The buildings are from 2009, but for the health centre on Broadway. The block's edge cuts that house. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
-- The puddles' mirror lies in the slope of the street. The wet trench is lower, so it mirrors only the sky.
+- The puddles' mirror lies in the slope of the street. Wet floors in the trench are lower, so they mirror only the sky.
 - No cars, buses or people use the road north of the trench yet, and it has no street lamps or trolley wires. Street View shows all of them there. A lamp's bright face would not sink with the strip.
 
 ## Legacy build
