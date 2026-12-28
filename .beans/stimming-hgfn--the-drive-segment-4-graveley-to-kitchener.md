@@ -1,7 +1,7 @@
 ---
 # stimming-hgfn
 title: 'The Drive, segment 4: Graveley to Kitchener'
-status: draft
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
@@ -47,3 +47,22 @@ Models of their own, one at a time (proposal): the yellow brick house with its t
 ## Street
 
 Lights at Grant (838 and 873 m). Bus stops at 887 m (east) and 915 m (west).
+
+Tom, 2026-12-28: "Good, start segment 4".
+
+## Stage 1, ground, traffic and buildings: built 2026-12-28
+
+- [x] Reference pictures saved first, 27 of them, outside git (`eastvan/bake/raw/drive/look/`)
+- [x] The map's houses checked against the city's outlines and Street View: rows moved, heights read, two houses with two heights
+- [x] Round corners at Grant and Kitchener, lines, crossings, and the square west of Kitchener
+- [x] Lights at Grant for both of its halves, and cars that turn off and turn in at Grant and Kitchener
+- [x] Real fronts on the 22 houses on the Drive
+- [x] The 20 street trees on the Drive, boxes with bushes, terraces and rails that people walk around
+- [x] Each front looked at by day next to its picture. The striped awning at Grant only from the side
+- [ ] A look by night
+- [ ] Time of a frame in a shown pane: the Mac was busy
+- [ ] Tom's look
+
+Left out: terraces on the road, shelters, trees in the side streets, names and signs.
+Shapes of the whole strip: 98 MB, 0.81 million triangles.
+A driver who came round the end of the street could pass the first red light: fixed in `traffic.ts`.

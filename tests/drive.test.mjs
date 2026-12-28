@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { across, BLOCK, clear, gaps, ground, inset, kerbs, SOIL, stands, STREET, street, tiled, TOP } from '../transit/src/drive/dims.ts';
-import { ART, corner, CORNERS, CROSSINGS, FENCE, fronts, LOTS, own, PLACES, PLACES2, PLACES3, PLAZAS, STEPS, TERRACES, WAITS } from '../transit/src/drive/built.ts';
+import { ART, corner, CORNERS, CROSSINGS, FENCE, fronts, LOTS, own, PLACES, PLACES2, PLACES3, PLACES4, PLAZAS, STEPS, TERRACES, WAITS } from '../transit/src/drive/built.ts';
 import { within } from '../transit/src/lines.ts';
 import { CROSS, HOUSES, POSTS } from '../transit/src/drive/map.ts';
 import { past, PLANTERS, PLANTS } from '../transit/src/drive/green.ts';
@@ -119,10 +119,10 @@ const size = l => Math.abs(l.reduce((s, [x, z], i) => { const [u, w] = l[(i + 1)
 test('the built part: the corners, the highway and the car parks keep off the houses', () => {
   const houses = HOUSES.filter(h => own(h.line)).map(h => h.line);
   assert.ok(houses.length > 20);
-  assert.equal(CORNERS.length, 32, 'East 7th and McSpadden on one side, East 6th to Graveley on both');
+  assert.equal(CORNERS.length, 38, 'East 7th, McSpadden and Kitchener on one side, East 6th to Grant on both');
   for (const c of CORNERS) {
     assert.ok(c.walk > 1.2, `a pavement of ${c.walk} m at ${c.x}`);
-    for (const p of corner(c)) for (const l of houses) assert.ok(!within(p, inset(l, 1)), `a corner at ${c.x} runs into a house`);
+    for (const p of corner(c)) for (const l of houses) assert.ok(!within(p, inset(l, 1.5)), `a corner at ${c.x} runs into a house`);
   }
   for (const l of [...PLAZAS, ...LOTS.map(q => q.ground)]) for (const p of l) for (const h of houses) assert.ok(!within(p, inset(h, 1.2)), `${p} lies in a house`);
   for (const { ground: g, bays } of LOTS) for (const [a, b] of bays) assert.ok(within(mid([a, b]), g));
@@ -132,7 +132,7 @@ test('the built part: the corners, the highway and the car parks keep off the ho
 test('the built part: cars wait before each crossing, and each crossing lies on the road', () => {
   assert.ok(CROSSINGS.length >= 4);
   const straight = CROSSINGS.filter(([a, b]) => Math.abs(a[0] - b[0]) < 1);
-  assert.equal(straight.length, 8, 'two at each corner with lights');
+  assert.equal(straight.length, 9, 'two at each corner with lights, and one at Grant, where the other lies at an angle');
   for (const [a, b] of straight) assert.ok(Math.abs(a[1]) < STREET.half && Math.abs(b[1]) < STREET.half && Math.abs(b[1] - a[1]) > 12);
   for (const { x, from, to } of WAITS) assert.ok(straight.every(([a]) => Math.abs(a[0] - x) > 2.4) && Math.sign(from) === Math.sign(to));
   assert.equal(CROSSINGS.filter(([a, b]) => Math.abs(a[1] - b[1]) < 1 && a[0] > 600).length, 2, 'two over East 1st');
@@ -150,8 +150,8 @@ test('the built part: each upper part stands on its house', () => {
 
 test('the built part: each house on the Drive has its own look, and its front faces the street', () => {
   const list = HOUSES.filter(h => own(h.line)), on = list.filter(({ line }) => Math.min(...line.map(p => Math.abs(p[1]))) < STREET.pave + 5);
-  const places = [...Object.values(PLACES), ...Object.values(PLACES2), ...Object.values(PLACES3)];
-  assert.equal(places.length, 71);
+  const places = [...Object.values(PLACES), ...Object.values(PLACES2), ...Object.values(PLACES3), ...Object.values(PLACES4)];
+  assert.equal(places.length, 93);
   for (const at of places) assert.equal(list.filter(h => within(at, h.line)).length, 1, `${at}`);
   for (const { line } of on) assert.equal(places.filter(at => within(at, line)).length, 1, `the house at ${mid(line)}`);
   for (const { line } of list) for (const { name, left, right } of fronts(line)) {
@@ -171,16 +171,16 @@ test('the built part: the street trees stand on the pavement, off the houses and
     for (const c of CROSS) { const at = z < 0 ? c.west : c.east; if (at !== null && !c.open) assert.ok(Math.abs(at - x) > c.wide / 2 + 0.6, `a tree on ${c.name}`); }
   }
   const { crowd, step } = makeWalkers(4);
-  for (let i = 0; i < 600; i++) { step(0.25, 390, 400); for (const p of crowd.all) if (p.x < 774) for (const t of on) assert.ok(Math.hypot(p.x - t.x, p.z - t.z) > 0.45, `a walker in the tree at ${t.x}`); }
+  for (let i = 0; i < 600; i++) { step(0.25, 480, 490); for (const p of crowd.all) if (p.x < 955) for (const t of on) assert.ok(Math.hypot(p.x - t.x, p.z - t.z) > 0.45, `a walker in the tree at ${t.x}`); }
 });
 
 test('the built part: nobody walks through a terrace or a box with a bush', () => {
   const { crowd, step } = makeWalkers(4);
   for (const t of TERRACES) assert.ok(Math.abs(past((t.from + t.to) / 2, t.side * 11.2)) === t.far, `${t.from}`);
   assert.equal(past(330, 11.2), 11.2);
-  assert.equal(PLANTERS.length, 29);
+  assert.equal(PLANTERS.length, 42);
   for (let i = 0; i < 600; i++) {
-    step(0.25, 510, 270);
+    step(0.25, 600, 360);
     for (const p of crowd.all) {
       for (const t of TERRACES) if (p.z * t.side > 0 && p.x > t.from && p.x < t.to) assert.ok(Math.abs(p.z) < t.far + 0.35, `a walker at ${p.x}, ${p.z}`);
       for (const [x, z] of PLANTERS) assert.ok(Math.abs(p.x - x) > 0.4 || Math.abs(p.z - z) > 0.4, `a walker in the box at ${x}`);

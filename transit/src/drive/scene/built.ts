@@ -13,6 +13,7 @@ import { band, bar, body, PARTS, post } from './grey.ts';
 import { HOUSES1, onWall, plainHouse } from './houses1.ts';
 import { HOUSES2 } from './houses2.ts';
 import { HOUSES3 } from './houses3.ts';
+import { HOUSES4 } from './houses4.ts';
 import { as } from './wall.ts';
 
 const { half, pave, kerb } = STREET, on = (by: number) => (x: number, z: number) => ground(x, z) + by;
@@ -94,9 +95,9 @@ function square(line: readonly Point[]) {
   return sides.every(([x, z]) => Math.hypot(x, z) < 1.5 || Math.abs(Math.sin(2 * (Math.atan2(z, x) - way))) < 0.12);
 }
 let count = 0;
-/** Builds one house of the segment, in its own colours and with its own fronts (houses1.ts to houses3.ts). */
+/** Builds one house of the segment, in its own colours and with its own fronts (houses1.ts to houses4.ts). */
 export function house(line: Point[], high: number, slope = 0) {
-  const z = line.reduce((sum, p) => sum + p[1], 0) / line.length, look = [...HOUSES1, ...HOUSES2, ...HOUSES3].find(h => within(h.at, line)) ?? plainHouse(count++), least = stands(line)[0], foot = least - 0.2, step = STEPS.find(s => within(s.at, line));
+  const z = line.reduce((sum, p) => sum + p[1], 0) / line.length, look = [...HOUSES1, ...HOUSES2, ...HOUSES3, ...HOUSES4].find(h => within(h.at, line)) ?? plainHouse(count++), least = stands(line)[0], foot = least - 0.2, step = STEPS.find(s => within(s.at, line));
   // Thin strips fill an outline that has corners of other angles than 90 degrees.
   const boxes = (l: readonly Point[], from: number, to: number): Omit<Block, 'tone'>[] => square(l) ? boxesIn(l, from, to).blocks.map(({ lo, hi, turn }) => ({ lo, hi, turn })) : strips(l, from, to, 1);
   const walls = (l: readonly Point[], from: number, to: number, { tone, tint } = look as { tone: Tone; tint: Color }) => { PARTS.known(tone, null, boxes(l, from, to)); body(tone, l, from, to, [], [], tint); body('road', inset(l, 0.2), to, to + 0.03, [], [], GRAVEL); };

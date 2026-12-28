@@ -8,7 +8,7 @@ A trial place in Transit hub ([transit.md](transit.md)). It opens at `?place=dri
 
 ## Idea
 
-Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segments 1 to 3 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
+Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segments 1 to 4 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like
 Tom, 2026-12-28, on the traffic: "Wanna start modelling the buildings segment per segment honestly."
 Tom, 2026-12-28, on the view: "for the drive allow a control to flip sies of the street so i can see other side".
 Tom, 2026-12-28, after the first look at the fronts: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
-Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3".
+Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3". Then: "Good, start segment 4".
 Tom, 2026-12-28, on the houses that sink: "actually make cuout come back - but i think we gotta restyle it toy wide -- for laeter" (`stimming-th6a`).
 
 ## Segment 1: to East 5th
@@ -65,6 +65,14 @@ The shopping centre fills the whole block on the west side. `DRAWN` gives its ou
 The heights come from the distances and the angles in Street View (`TOPS`), counted from the pavement. The rows south of East 1st move by 1.3 to 1.5 m (`MOVES`). North of it the real street is narrower than ours, so the east row keeps its place from the map.
 East 1st is the wide crossing: 15 m, two lanes each way, lights with arms on all four sides, and four painted crossings. The triangles are our own pattern. Cars turn off and turn in to the right, and cross in both lanes. At Graveley they turn off and in.
 22 trees stand on the Drive here, five of them between two boxes.
+
+## Segment 4: Graveley to Kitchener Street
+
+The next 180 m (`stimming-hgfn`), with the same means. The 22 houses on the Drive each have their own front after Street View of July and August 2024 (`scene/houses4.ts`). Four pictures of other years show the corners at Grant and Kitchener.
+Two houses have two heights (`STEPS`): the plant shop, with a low roof before its brick house, and the long white house, whose upper floors stand back between two towers. The east row moves by 0.5 to 0.6 m, and the white house by about 2 m.
+Grant meets the Drive at two places, 12 m apart, and one pair of lights rules both. One of its crossings lies at an angle. Kitchener comes from the east only. West of the Drive it is a square for people on foot, as on the map.
+Cars turn off and turn in to the right at Grant and at Kitchener. With this many side ways, more cars must turn off: `LEAVE` in `traffic.ts` raises the shares.
+20 trees stand on the Drive here, six of them between two boxes. The yellow restaurant has a flag and banners in green, white and red.
 
 ## Controls
 
@@ -110,20 +118,20 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Known issues
 
-- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before segment 4. With segments 1 to 3 the whole strip has 81 MB and 0.68 million triangles.
+- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before segment 5. With segments 1 to 4 the whole strip has 98 MB and 0.81 million triangles.
 - In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 6 of the 134 houses have a guessed height. Most of the others are from 2009.
 - No lamps yet; their posts stand. At night only the windows of the built segments and the cars give light.
-- Segments 4 and 5 have no trees yet. `map.ts` holds those of the whole street.
-- The terraces on the road, at 225, 525, 535, 617 and 720 m, and the bus shelters are left out. Their lane carries traffic here.
+- Segment 5 has no trees yet. `map.ts` holds those of the whole street.
+- The terraces on the road, at 225, 525, 535, 617, 720, 795 and 920 m, and the bus shelters are left out. Their lane carries traffic here.
 - A page lost the graphics card once on 2026-12-28, in a hidden pane at 1400 by 800, with other programs at full load. It did not come back in the next run.
 - Cars turn to the right only. Nobody turns left from the Drive, and nobody comes out of the highway.
-- Past Graveley no car stops or turns off: the lights there come with their segments.
+- Past Kitchener no car stops or turns off: the lights there come with their segments.
 - People do not cross the Drive yet, and nobody gets on or off a bus. The stops have a sign, and no shelter.
 - The posts stand 8.3 m from the middle or more. From about 640 m on the real street is narrower.
-- The lines stop at Graveley: the other segments have none yet.
+- The lines stop at Kitchener: segment 5 has none yet.
 - The kerbs have no ramps, and the lanes behind the shops no fences or garden walls.
 
 ## Attributions

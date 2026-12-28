@@ -20,6 +20,8 @@ const TOP = 11.5, REST = 11;
 const SEE = 60;
 // The rear of a car that turns off is out of its lane after this many metres.
 const CLEAR = 4.5;
+// The shares of the ways off count this many times, so that as many leave as come in.
+const LEAVE = 1.8;
 const mod = (v: number) => (v % ROUND + ROUND) % ROUND;
 /** Makes the traffic. cars is how many drive in all, and some of them wait out of sight to turn in. */
 export function makeTraffic(seed: number, cars: number) {
@@ -116,7 +118,7 @@ export function makeTraffic(seed: number, cars: number) {
       if (d < ROUND / 2) block(ahead, d + 1.5);
     } else if (a.lane % 2 && !a.plan) {
       const w = SIDES.find(q => q.kind === 'out' && q.lane === a.lane && q !== a.asked && q.at - a.s > 20 && q.at - a.s < SEE);
-      if (w) { a.asked = w; if (rnd() < w.share) { a.plan = w; a.path = w.id; } }
+      if (w) { a.asked = w; if (rnd() < w.share * LEAVE) { a.plan = w; a.path = w.id; } }
     }
     let top = TOP * a.keen;
     // It slows for its bend.
@@ -124,7 +126,7 @@ export function makeTraffic(seed: number, cars: number) {
     follow(a, ahead, k, top, dt, rnd);
     if (a.plan && a.s >= a.plan.at) { a.s -= a.plan.at; a.side = a.plan; a.plan = null; a.lane = -1; a.tail = null; return; }
     if (a.tail && mod(a.s - a.join) > a.long + 2 && mod(a.s - a.join) < ROUND / 2) a.tail = null;
-    if (a.s >= ROUND) { a.s -= ROUND; a.asked = null; }
+    if (a.s >= ROUND) { a.s -= ROUND; a.asked = null; a.runs = false; }
   }
   function driveSide(a: Vehicle, w: Side, dt: number) {
     const k = MOVES[a.kind as keyof typeof MOVES], d = w.line - a.s;

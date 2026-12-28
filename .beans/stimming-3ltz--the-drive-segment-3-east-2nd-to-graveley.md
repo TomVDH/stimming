@@ -58,7 +58,7 @@ Tom, 2026-12-28: "Good, start segment 3".
 - [x] The 22 street trees on the Drive, boxes with bushes, tables that people walk around
 - [x] Each front compared by eye with its picture, by day. Two views by night
 - [ ] Time of a frame in a shown pane: the Mac was busy
-- [ ] Tom's look
+- [x] Tom's look: "Good, start segment 4"
 
 Left out: terraces on the road, shelters, trees in the side streets, names and signs.
 Shapes of the whole strip: 81 MB, 0.68 million triangles.

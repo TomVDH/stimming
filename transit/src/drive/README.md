@@ -7,7 +7,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 |---|---|
 | `map.ts` | The street, its cross streets, lanes and houses, and the heights of the land. `../../bake/drive.py` writes it; do not edit it by hand |
 | `dims.ts` | Every size, the height of the ground at any place, the pieces of pavement, and the room beside a house (pure, tested) |
-| `built.ts` | The built segments, 1 to 3: corners, paint, highway, car parks, roofs and terraces, where each house stands, and which sides one sees (pure, tested) |
+| `built.ts` | The built segments, 1 to 4: corners, paint, highway, car parks, roofs and terraces, where each house stands, and which sides one sees (pure, tested) |
 | `green.ts` | The street trees and the boxes with bushes, and how walkers keep off them and off the terraces (pure, tested) |
 | `turns.ts` | The lanes, the bus stops, the lights, and the ways off, onto and over the Drive (pure, tested) |
 | `traffic.ts` | Who drives: the four lanes as rings, the side ways, and four trolleybuses (pure, tested) |
@@ -19,7 +19,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/land.ts` | The hill, streets, pavements, and the houses as boxes |
 | `scene/built.ts` | The built segments: the ground, and the bodies and roofs of their houses |
-| `scene/houses1.ts` to `houses3.ts` | Segments 1 to 3, one file each: the colours and the front of each house |
+| `scene/houses1.ts` to `houses4.ts` | Segments 1 to 4, one file each: the colours and the front of each house |
 | `scene/wall.ts` | A wall's own frame, and the pieces of a front: windows, shop fronts, awnings, tables, parasols |
 | `scene/trees.ts` | The street trees, with the shared gardener |
 | `scene/cars.ts` | The shared vehicles on the lanes, the light of their headlamps, and the poles of the buses |

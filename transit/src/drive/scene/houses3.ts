@@ -1,6 +1,6 @@
 // The houses of segment 3, East 2nd to Graveley Street, each after its own picture in Street View (July 2024; three from 2014 to 2018). Looked at only; nothing is copied. No names, numbers or logos.
 // West of the Drive the street sees a front from the south end to the north end, and east of it from the north end to the south end.
-import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, TorusGeometry, Vector2 } from 'three';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, TorusGeometry, Vector2 } from 'three';
 import type { Color } from 'three';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import { PLACES3 as AT } from '../built.ts';
@@ -13,15 +13,15 @@ import type { Wall } from './wall.ts';
 const DARK = as(0x2a2b2e), NIGHT = as(0x1b1c1f), NAVY = as(0x232a3c), CREAM = as(0xc8c1a8), PALE = as(0xb8b5aa), BROWN = as(0x4a3c33), TEAL = as(0x5b9a83), RED = as(0xa02c28), WINE = as(0x6e1f24), BLUE = as(0x2f3f63);
 
 /** An outline seen from above, in s and d, from y0 to y1. */
-const slab = ({ put }: Wall, line: number[][], y0: number, y1: number, tint: Color, tone: Tone = 'cream') => put(new ExtrudeGeometry(new Shape(line.map(([s, d]) => new Vector2(s, -d))), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), tone, tint);
+export const slab = ({ put }: Wall, line: number[][], y0: number, y1: number, tint: Color, tone: Tone = 'cream') => put(new ExtrudeGeometry(new Shape(line.map(([s, d]) => new Vector2(s, -d))), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0), tone, tint);
 /** An upright round part. */
-const round = ({ put }: Wall, s: number, d: number, r: number, y0: number, y1: number, tint?: Color, tone: Tone = 'cream', n = 32) => put(new CylinderGeometry(r, r, y1 - y0, n).translate(s, (y0 + y1) / 2, d), tone, tint);
+export const round = ({ put }: Wall, s: number, d: number, r: number, y0: number, y1: number, tint?: Color, tone: Tone = 'cream', n = 32) => put(new CylinderGeometry(r, r, y1 - y0, n).translate(s, (y0 + y1) / 2, d), tone, tint);
 /** A thin bar on the wall from one point to another. */
-const bar = ({ put }: Wall, [s0, y0]: number[], [s1, y1]: number[], d: number, wide: number, tint: Color) => put(new BoxGeometry(Math.hypot(s1 - s0, y1 - y0), wide, wide).rotateZ(Math.atan2(y1 - y0, s1 - s0)).translate((s0 + s1) / 2, (y0 + y1) / 2, d), 'cream', tint);
+export const bar = ({ put }: Wall, [s0, y0]: number[], [s1, y1]: number[], d: number, wide: number, tint: Color) => put(new BoxGeometry(Math.hypot(s1 - s0, y1 - y0), wide, wide).rotateZ(Math.atan2(y1 - y0, s1 - s0)).translate((s0 + s1) / 2, (y0 + y1) / 2, d), 'cream', tint);
 /** A pane that stands at an angle: from one point in s and d to another. */
 const slant = ({ put }: Wall, [s0, d0]: number[], [s1, d1]: number[], y0: number, y1: number, tone: Tone, tint?: Color) => put(new BoxGeometry(Math.hypot(s1 - s0, d1 - d0), y1 - y0, 0.05).rotateY(-Math.atan2(d1 - d0, s1 - s0)).translate((s0 + s1) / 2, (y0 + y1) / 2, (d0 + d1) / 2), tone, tint);
 /** A bay window round m: a wide middle and two slanted sides, from y0 to y1, with windows on these heights. */
-function bay(w: Wall, m: number, y0: number, y1: number, floors: [number, number][], { wide = 1.5, mid = 0.9, out = 0.7, tint = WHITE, frame = WHITE, trim = tint, n = 2 }: { wide?: number; mid?: number; out?: number; tint?: Color; frame?: Color; trim?: Color; n?: number } = {}) {
+export function bay(w: Wall, m: number, y0: number, y1: number, floors: [number, number][], { wide = 1.5, mid = 0.9, out = 0.7, tint = WHITE, frame = WHITE, trim = tint, n = 2 }: { wide?: number; mid?: number; out?: number; tint?: Color; frame?: Color; trim?: Color; n?: number } = {}) {
   const line = (by: number) => [[m - wide - by, 0], [m - mid - by, out + by], [m + mid + by, out + by], [m + wide + by, 0]];
   slab(w, line(0), y0, y1, tint);
   for (const y of [y0, y1 - 0.12]) slab(w, line(0.13), y - 0.1, y + 0.12, trim);
@@ -35,13 +35,13 @@ function bay(w: Wall, m: number, y0: number, y1: number, floors: [number, number
   }
 }
 /** A roof edge that comes forward on brackets. */
-function cornice(w: Wall, y0: number, y1: number, out: number, tint: Color, teeth = tint, step = 0.5) {
+export function cornice(w: Wall, y0: number, y1: number, out: number, tint: Color, teeth = tint, step = 0.5) {
   const { box, long } = w, h = y1 - y0;
   box('cream', 0, long, y0, y0 + h * 0.45, 0, out * 0.3, tint); box('cream', -0.05, long + 0.05, y0 + h * 0.62, y1, 0, out, tint);
   for (let s = step / 2; s < long; s += step) box('cream', s - 0.07, s + 0.07, y0 + h * 0.3, y0 + h * 0.62, 0, out * 0.75, teeth);
 }
 /** Black bars that fold before a shop at night. */
-const grille = (w: Wall, s0: number, s1: number, y0: number, y1: number, d: number, tint = NIGHT, step = 0.2) => {
+export const grille = (w: Wall, s0: number, s1: number, y0: number, y1: number, d: number, tint = NIGHT, step = 0.2) => {
   const h = y1 - y0;
   for (let s = s0 + step / 2; s < s1; s += step) for (const k of [-1, 1]) { const e = Math.min(s1, Math.max(s0, s + k * h * 0.28)), part = Math.abs(e - s) / (h * 0.28); bar(w, [s, y0], [e, y0 + h * part], d, 0.018, tint); }
   for (const s of [s0, s1]) w.box('cream', s - 0.03, s + 0.03, y0, y1, d - 0.03, d + 0.03, tint);
@@ -420,7 +420,10 @@ const LAWN = as(0x2d8442);
 /** The corner market at Graveley: a deep porch under a huge round green awning. A fence with plain cloths stands before the shut front. */
 function greenBarrel(w: Wall, high: number) {
   const { box, long, pavement, barrel, shop } = w, y = pavement(long / 2);
-  barrel(-2.4, long - 0.1, 4.9, 2.75, 2.35, LAWN, { face: 0.25, y, flap: as(0x25703a) }); edge(w, high, as(0x5a5f63), 0.15);
+  barrel(0, long - 0.1, 4.9, 2.75, 2.35, LAWN, { face: 0.25, y, flap: as(0x25703a) });
+  // The awning goes round the corner.
+  const top = y + 3, curve = [new Vector2(2.3, y + 2.5), new Vector2(2.35, y + 2.75), ...Array.from({ length: 7 }, (_, i) => new Vector2(2.35 * Math.cos(Math.PI / 2 * i / 6), top + 1.9 * Math.sin(Math.PI / 2 * i / 6)))];
+  w.put(new LatheGeometry(curve, 10, -Math.PI / 2, Math.PI / 2), 'cream', LAWN); edge(w, high, as(0x5a5f63), 0.15);
   field(w, 0, long, -0.4, y + 2.9, as(0x5c5f61), 0.03); shop(0.5, 3.6, 2.6, { n: 3, sill: 0.6, strip: 0.5, d: 0.07 }); shop(3.9, 5.6, 2.6, { n: 2, door: 0, strip: 0.5, d: 0.07 }); shop(5.9, long - 0.4, 2.6, { n: 3, sill: 0.6, strip: 0.5, d: 0.07 });
   const f = w.floor(2, 2);
   for (const [a, b, tint] of [[-1.9, -0.1, 0xa5313a], [0, 1.8, 0x7d6048], [1.95, 3.75, 0x2c5f3e], [3.85, 5.65, 0x4d3b31], [5.8, 7.2, 0x2c5f3e], [7.3, 9.2, 0x8c5d4a]] as const) box('cream', a, b, f + 0.25, f + 1.9, 2.1, 2.13, as(tint));
@@ -430,7 +433,7 @@ function greenBarrel(w: Wall, high: number) {
 /** Its side on Graveley, under the same awning. */
 function greenBarrelSide(w: Wall, high: number) {
   const { box, long, floor, barrel, shop } = w, y = floor(long - 4, 0), from = long - 11;
-  barrel(from, long + 2.3, 4.9, 2.75, 2.35, LAWN, { face: 0.25, y, flap: as(0x25703a) }); edge(w, high, as(0x5a5f63), 0.15);
+  barrel(from, long, 4.9, 2.75, 2.35, LAWN, { face: 0.25, y, flap: as(0x25703a) }); edge(w, high, as(0x5a5f63), 0.15);
   field(w, 0, from, -1, high + 0.3, as(0x8d5b3f), 0.03); field(w, from, long, -1, y + 2.9, as(0x5c5f61), 0.03); shop(from + 1, long - 1, 2.6, { n: 6, sill: 0.6, strip: 0.5, d: 0.07 });
   sides(w, high, 5, [y + 1.2], 1.1, 1.3, DARK); for (const s of [from + 0.2, from + 5.5]) box('white', s, s + 0.1, y - 0.6, y + 2.8, 2.18, 2.28, WHITE);
 }

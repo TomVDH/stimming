@@ -26,6 +26,7 @@ export const LIT: Corner[] = [
   { name: 'fourth', north: 348.4, south: 372.3, from: 350, to: 371, green: { drive: 40, side: 15 }, late: 12 },
   { name: 'third', north: 449.6, south: 472.7, from: 451.4, to: 471.4, green: { drive: 40, side: 16 }, late: 47 },
   { name: 'first', north: 648.5, south: 677.6, from: 650, to: 676.2, green: { drive: 34, side: 26 }, late: 22 },
+  { name: 'grant', north: 839.4, south: 874.1, from: 841, to: 872.6, green: { drive: 40, side: 15 }, late: 36 },
 ];
 const TURNS = ['drive', 'side'] as const;
 export const lamp = (c: Corner, group: Group, t: number): Lamp => lampAt({ turns: TURNS, green: c.green, yellow: 3.5, clear: 2 }, group, t + c.late);
@@ -66,7 +67,7 @@ function over(name: string, x: number, side: 1 | -1, lie = IN, wait = WAIT): Sid
   p.to(-side * FAR);
   return { id: `${name}Over${from}`, kind: 'over', chain: p.chain(), lane: -1, at: 0, line: FAR - wait, corner: lit(x), share: 0.1, a: `${name}${from}Back`, b: `${name}${from === 'East' ? 'West' : 'East'}Away` };
 }
-const at = (name: string) => CROSS.find(c => c.name === `East ${name} Avenue`)!, middle = (name: string) => (at(name).west! + at(name).east!) / 2, six = middle('6th'), three = middle('3rd'), two = middle('2nd'), one = middle('1st'), graveley = CROSS.find(c => c.name === 'Graveley Street')!.west!;
+const at = (name: string) => CROSS.find(c => c.name === `East ${name} Avenue`)!, middle = (name: string) => (at(name).west! + at(name).east!) / 2, six = middle('6th'), three = middle('3rd'), two = middle('2nd'), one = middle('1st'), street = (name: string) => CROSS.find(c => c.name === `${name} Street`)!, graveley = street('Graveley').west!;
 /** All ways of the built part. */
 export const SIDES: Side[] = [
   highway(), ...sides('seventh', at('7th').east!, 1, 0.05),
@@ -77,6 +78,7 @@ export const SIDES: Side[] = [
   ...sides('second', two, 1, 0.05), ...sides('second', two, -1, 0.05),
   ...([1, -1] as const).flatMap(side => [...sides('first', one, side, 0.09, FIRST.outer, FIRST.wait), over('first', one, side, FIRST.outer, FIRST.wait), over('firstInner', one, side, FIRST.inner, FIRST.wait)]),
   ...sides('graveley', graveley, 1, 0.05), ...sides('graveley', graveley, -1, 0.05),
+  ...sides('grant', street('Grant').west!, -1, 0.07), ...sides('grant', street('Grant').east!, 1, 0.07), ...sides('kitchener', street('Kitchener').east!, 1, 0.05),
 ];
 /** The part of the Drive with side ways ends here. */
 export const BUILT = END;

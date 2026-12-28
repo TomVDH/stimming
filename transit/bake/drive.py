@@ -10,12 +10,12 @@ SOUTH, NORTH = 49.26365, 49.27415
 # The block reaches this far to both sides: the shops, and the lanes behind them.
 SIDE = 60
 # The segments up to this x are built: their houses get their real place and roofs.
-DONE = 758
+DONE = 938
 # From this x on, a house's height counts from the middle of its ground. The houses before it keep their look.
 LEVEL = 262
 # There some of the map's houses lie too far from their true place, against the city's outlines and Street View.
 # Each row: from x to x, the side (-1 west, 1 east, 0 both), and how far its houses move in z.
-MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2), (566, 640, -1, 1.5), (566, 655, 1, -1.3)]
+MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2), (566, 640, -1, 1.5), (566, 655, 1, -1.3), (766, 803, 1, 0.6), (858, 938, 1, -0.5)]
 # The city's outlines lie a little too far to the east and the south there.
 CITY = (0.6, -0.5)
 # Read from above and from Street View: a point in a house, its true outline or None, and its height or None.
@@ -32,11 +32,18 @@ DRAWN = [
     ((580, 20), [(590.8, 11.8), (574.2, 11.9), (571.2, 14.9), (571.3, 29.4), (591, 29.3)], None),
     # The shopping centre: a round corner at each end, and the gate that stands back between them. Cars park behind it.
     ((730, -20), [(674.8, -42.9), (674.8, -18.6), (680.7, -12.6), (701.2, -12.6), (701.2, -17.2), (711, -17.2), (711, -12.6), (747.2, -12.6), (752.6, -18), (752.6, -42.9)], None),
+    # The plant shop at Graveley: a low roof over the corner, and the brick house beside it.
+    ((785, -20), [(791.9, -37.5), (781.8, -37.5), (781.8, -19), (774.6, -19), (774.6, -10.8), (791.9, -10.8)], None),
+    # The long white house stands farther back than on the map.
+    ((820, 30), [(804.3, 11.6), (841, 11.5), (841.1, 42), (804.5, 42.4)], None),
 ]
 # From East 2nd on: a point in a house, and how far its top stands over the pavement of the Drive. Read from the distances and the angles in Street View.
 TOPS = [((575, -20), 6.2), ((586, -20), 5.7), ((600, -20), 8.3), ((615, -20), 5), ((630, -20), 6.5), ((730, -20), 8.1),
         ((580, 20), 8.8), ((596, 20), 5.9), ((610, 20), 8.6), ((626, 20), 12.4), ((637, 20), 7.9), ((647, 20), 12.2),
-        ((679, 20), 6.4), ((688, 20), 6.4), ((698, 20), 9), ((708, 20), 6.2), ((718, 20), 6.2), ((728, 20), 13), ((738, 20), 12.6), ((748, 20), 5.4)]
+        ((679, 20), 6.4), ((688, 20), 6.4), ((698, 20), 9), ((708, 20), 6.2), ((718, 20), 6.2), ((728, 20), 13), ((738, 20), 12.6), ((748, 20), 5.4),
+        ((785, -20), 2.9), ((796, -20), 7.8), ((806, -20), 5.2), ((821, -20), 7.7), ((831, -20), 9.4), ((840, -20), 6.8), ((849, -20), 8.2),
+        ((880, -20), 7.1), ((890, -20), 5), ((900, -20), 9.2), ((909, -20), 8.6), ((926, -20), 12.3),
+        ((779, 20), 12.2), ((789, 20), 6.9), ((799, 20), 8.1), ((820, 30), 4.8), ((867, 13), 8), ((885, 20), 8.2), ((899, 20), 9.9), ((908, 20), 6.3), ((920, 20), 5.9), ((931, 20), 9.9)]
 # A house whose middle lies farther out than this belongs to the next street.
 NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195

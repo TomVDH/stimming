@@ -20,9 +20,9 @@ export const PLANTS: Plant[] = TREES.filter(([x, z]) => x < (Math.abs(z) < STREE
   return { x: at, z, foot: on ? street(at) + STREET.kerb : ground(at, z), high: on ? Math.min(high, 12.5) : high, wide: Math.min(high * WIDE[kind], on ? 7.4 : 12), kind, street: on };
 });
 // Trees with a box on each side, by their x and the side of the Drive.
-const BOXED: [number, 1 | -1][] = [[319, 1], [366, 1], [398, 1], [443, 1], [476, -1], [485, -1], [502, -1], [621, 1], [637, 1], [732, 1], [710, -1], [745, -1]];
+const BOXED: [number, 1 | -1][] = [[319, 1], [366, 1], [398, 1], [443, 1], [476, -1], [485, -1], [502, -1], [621, 1], [637, 1], [732, 1], [710, -1], [745, -1], [825, -1], [813, 1], [835, 1], [897, 1], [927, 1], [928, -1]];
 /** Boxes with clipped bushes at the kerb, in line with the trees. */
-export const PLANTERS: Point[] = [[358, 9.1], [359.2, 9.1], [631.6, -9.2], [632.6, -9.2], [629.4, 9.1], ...BOXED.flatMap(([x, side]): Point[] => {
+export const PLANTERS: Point[] = [[358, 9.1], [359.2, 9.1], [631.6, -9.2], [632.6, -9.2], [629.4, 9.1], [802.4, -9.1], ...BOXED.flatMap(([x, side]): Point[] => {
   const t = PLANTS.find(p => p.street && p.z * side > 0 && Math.abs(p.x - x) < 1.5);
   return t ? [[t.x - 0.95, t.z], [t.x + 0.95, t.z]] : [];
 })];
