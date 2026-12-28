@@ -161,3 +161,8 @@ Tom: investigate whether to put the mountains on cards and where to save frame t
 
 Tom approved the first optimization.
 - [x] Automatic inlet fog uses 12+6 while running and 16+8 at rest. The shared Fog API and Dev readouts matched on WebGPU and WebGL2. Verified independent Manual values including a zero tail, unchanged presets, and 133 passing focused tests. NEXT: Tom reviews the moving mist in the View.
+
+
+Trees, 2026-12-28. Tom supplied realistic_trees_collection.glb and said "Build the trial tree".
+- [x] One trial tree: Yard tree.070, 9.6 m, 980 triangles, from the model EZTree0.Large. Saved East Van Vista - Trial tree.blend beside the other iterations; Shore keeps its checksum. Only this plant changed in the packed file, so it was swapped in without new visibility rays: card trees stay out of the cut. WebGPU, 1226 by 1820, Tom's camera, 17 paired batches: 38.0 ms with the tree, 38.2 ms without, 38.2 ms with no yard trees at all.
+- [ ] Tom judges the trial tree, then the rest of the collection.

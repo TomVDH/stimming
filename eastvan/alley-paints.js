@@ -30,7 +30,7 @@ export function paintTable(materials) {
 }
 
 /** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. u.rain, u.time and u.ring draw the rain's rings in the puddles. S takes the knobs of SURFACES_FX. */
-export function makePaints(G, T, materials, u, values, { twinkle = null, shingles, twig }) {
+export function makePaints(G, T, materials, u, values, { twinkle = null, shingles, twig, sprigs }) {
   const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec2, vec3, vec4, viewportSize } = T;
   const S = makeOutdoor(T, { values });
   const { data, width, height } = paintTable(materials);
@@ -47,17 +47,17 @@ export function makePaints(G, T, materials, u, values, { twinkle = null, shingle
   const pole = c => make(c, { ...(c.metalness && { metalnessNode: c.metalness }), ...(c.ao && { aoNode: c.ao }) });
   const paint = make(S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y, bump: how.z }), { roughnessNode: base.a, metalnessNode: glow.a, emissiveNode: glow.rgb.mul(mix(u.glow, u.lamp, row(4).x)), specularIntensityNode: clamp(how.w.mul(2), 0, 1) });
   // Leaves and their bark share one material, so a plant is one draw.
-  const plant = map => {
+  const plant = (map, crown = false) => {
     const b = row(3), is = b.a, bark = S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y });
     const color = mix(base.rgb, b.rgb, hash(instanceIndex));
-    const c = map ? S.leafCard({ color, map, uv: m, key: u.key }) : S.leaves({ color, shade: base.rgb.mul(row(5).x), sun: cameraViewMatrix.mul(vec4(u.key, 0)).xyz });
+    const c = map ? S.leafCard({ color, map, uv: m, key: u.key, crown }) : S.leaves({ color, shade: base.rgb.mul(row(5).x), sun: cameraViewMatrix.mul(vec4(u.key, 0)).xyz });
     return make({ color: mix(bark.color, c.color, is), roughness: float(1), specular: float(1).sub(is).mul(0.5), bump: normalize(mix(normalView, c.bump, is)) }, {
       // Screen light skips see-through paint: thin blades would turn black.
       transparent: true, forceSinglePass: true,
       ...(map && { maskNode: is.lessThan(0.5).or(c.mask) }),
     });
   };
-  const leaf = plant(null), cards = plant(twig);
+  const leaf = plant(null), cards = plant(twig), crowns = plant(sprigs, true);
   /** Old paint, rubber or metal for a shared model. o: colour, vary, scale, rough, metal. */
   const coat = ({ color, vary = 0.2, scale = 1.5, rough = 0.7, metal = 0 }) => make({ ...S.wornPaint({ p, color: vec3(...color), vary, scale }), roughness: float(rough) }, { metalnessNode: float(metal) });
   // A wire is a flat strip that faces the eye and takes a round normal.
@@ -103,7 +103,7 @@ export function makePaints(G, T, materials, u, values, { twinkle = null, shingle
     return make(c);
   })();
   return {
-    set: S.set, coat, paint, leaf, cards, wire, ground, wall,
+    set: S.set, coat, paint, leaf, cards, crowns, wire, ground, wall,
     boards: make(S.siding({ p, uv: m, color: base.rgb, pitch: boards.y, stand: boards.z, wear: boards.w, rough: base.a })),
     shakes: make(S.shakes({ uv: m, color: base.rgb })), bricks: make(S.brick({ uv: m })), planks: make(S.planks({ p, color: base.rgb })),
     // The poles are close to the eye, so they take the full wood, zinc and paint of East Van Alley.

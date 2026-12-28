@@ -57,6 +57,12 @@ The Blender scene (`eastvan/blender/`) also uses:
 
 The height map is resampled and warped for the picture, so the licence asks for the line for adapted data: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". It also asks for this one: "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30." ([licence](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf), article 6).
 
+### Trees
+
+| Files | Source | Author | Licence | Use |
+|---|---|---|---|---|
+| `shared/tex/leaf-sprigs.png`, and one tree in `eastvan/data/alley.bin.gz` | [Realistic Trees Collection](https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) | Jungle Jim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Changed by `eastvan/blender/sprigs.py`: four sprigs baked to tone, rim and cover; trunk and limbs cut to 460 triangles; 260 cards. Tom supplied the file, 2026-12-28; it stays out of the repo |
+
 Looked at only, with nothing copied and no picture kept:
 
 | Source | For |

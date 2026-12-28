@@ -1264,6 +1264,7 @@ Works with: Daytime, Wet ground, Screen-space GI and reflections.
 | Light blur | `haze` | 0 % | 100 % | 60 % | How soft the edge of each window light is. |
 | Leaf rim | `leafRim` | 0× | 3× | 1× | Brightens leaf edges when the light is behind them. |
 | Leaf density | `leafDensity` | 0 % | 100 % | 55 % | Keeps more of each leaf at a distance and closes small gaps. |
+| Crown shade | `leafCrown` | 0 % | 100 % | 80 % | Shades the cards of a tree as one round crown. 0 shades each card alone. |
 
 ### Photon2D
 

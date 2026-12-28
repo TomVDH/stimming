@@ -34,9 +34,9 @@ test('the still scene and the plants stay in the triangle budget', () => {
 });
 
 test('yard trees share six card meshes with full twig UVs and two heights of canopy', () => {
-  const trees = head.plants.filter(p => p.name.startsWith('Leaf cards '));
+  const cards = head.plants.filter(p => p.name.startsWith('Leaf cards ')), trees = cards.filter(p => !p.sheet);
   assert.equal(trees.length, 6);
-  assert.equal(trees.reduce((s, p) => s + p.spots.n, 0), 136);
+  assert.equal(cards.reduce((s, p) => s + p.spots.n, 0), 136);
   const data = { buf: body.buffer, base: body.byteOffset };
   let tall = 0;
   for (const p of trees) {
@@ -48,6 +48,25 @@ test('yard trees share six card meshes with full twig UVs and two heights of can
     for (let i = 4; i < spots.length; i += 5) if (top * spots[i] > 8) tall++;
   }
   assert.ok(tall >= 20 && tall < 68);
+});
+
+test('the trial tree shows one sprig on each card and turns its normals out of the crown', () => {
+  const [tree, ...more] = head.plants.filter(p => p.sheet), data = { buf: body.buffer, base: body.byteOffset };
+  assert.equal(more.length, 0);
+  assert.equal(tree.sheet, 'sprigs');
+  assert.equal(tree.spots.n, 1);
+  const len = bytes(tree.len), uv = unpack(data, tree.uv), round = new Int8Array(bytes(tree.round));
+  assert.ok(len.reduce((s, k) => s + k - 2, 0) <= 1000);
+  assert.equal(round.length, tree.pos.n * 3);
+  let cards = 0;
+  for (let f = 0, v = 0; f < len.length; v += len[f++]) {
+    if (len[f] !== 4) continue;
+    const us = [0, 1, 2, 3].map(k => uv[(v + k) * 2]), vs = [0, 1, 2, 3].map(k => uv[(v + k) * 2 + 1]);
+    // A card takes one quarter of the sheet.
+    for (const at of [us, vs]) assert.ok(Math.abs(Math.max(...at) - Math.min(...at) - 0.5) < 1e-3 && Math.abs((Math.min(...at) * 2) % 1) < 1e-3);
+    cards++;
+  }
+  assert.equal(cards, 260);
 });
 
 test('near yard trees stay below the sightline to the waterfront', () => {

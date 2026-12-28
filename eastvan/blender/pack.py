@@ -149,7 +149,8 @@ for name, obs in sorted(plants.items()):
         spots.append((p.x, p.z, -p.y, e.z % (2 * math.pi), s.x))
     spots.sort(key=lambda p: (round(p[2]), p[0]))
     cards = bool(obs[0].data.get('leaf_cards'))
-    head['plants'].append({'name': name, 'set': set_of(name), **streams(rows, maps=cards), 'spots': packed(np.array(spots))})
+    sheet = obs[0].data.get('leaf_sheet')
+    head['plants'].append({'name': name, 'set': set_of(name), **({'sheet': sheet} if sheet else {}), **streams(rows, maps=cards), 'spots': packed(np.array(spots))})
 # A wire goes as the points of its runs. The page gives it a width.
 for o in sorted((o for o in scene.objects if o.type == 'CURVE'), key=lambda o: o.name):
     world, runs = np.array(o.matrix_world), [np.array([q.co[:3] for q in s.points]) for s in o.data.splines]

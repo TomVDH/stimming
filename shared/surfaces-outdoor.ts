@@ -34,9 +34,11 @@ export async function shingleMaps(G, T, renderer) {
   return { tone, form, dispose() { tone.value.dispose(); form.value.dispose(); } };
 }
 
-/** One twig: tone, rim, wood and coverage. Keep all channels linear. */
-export async function leafMap(G, T) {
-  const t = await new G.TextureLoader().loadAsync(new URL('./tex/leaf-card.png', import.meta.url).href);
+/** The pictures for leafCard(): one twig on the whole sheet, or four sprigs, two by two. */
+export const LEAF_SHEETS = { twig: 'leaf-card.png', sprigs: 'leaf-sprigs.png' } as const;
+/** One sheet: tone, rim, wood and coverage. Keep all channels linear. */
+export async function leafMap(G, T, sheet: keyof typeof LEAF_SHEETS = 'twig') {
+  const t = await new G.TextureLoader().loadAsync(new URL(`./tex/${LEAF_SHEETS[sheet]}`, import.meta.url).href);
   t.minFilter = G.LinearMipmapLinearFilter;
   return T.texture(t);
 }
@@ -333,16 +335,23 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
       bump: normalMap(vec3(bend.mul(0.5).add(0.5), sqrt(float(1).sub(dot(bend, bend)).max(0.05)).mul(0.5).add(0.5))),
     };
   };
-  /** A cutout on a branch. key points to the light in world space. */
-  const leafCard = ({ map, uv, key, color }) => {
+  /**
+   * A cutout on a branch. key points to the light in world space.
+   * crown: the mesh's normals point out from the middle of the crown, so its cards take one round shade.
+   */
+  const leafCard = ({ map, uv, key, color, crown = false }) => {
     const texel = map.sample(uv), sun = T.cameraViewMatrix.mul(T.vec4(key, 0)).xyz;
     const face = leaves({ color, sun });
     // Keep the rim in the lit colour so shadows suppress it.
     const back = smoothstep(0.25, 0.97, dot(normalize(positionView), sun));
     const rim = texel.g.mul(back).mul(u.leafRim);
     const tone = face.color.mul(texel.r.mul(1.5).add(0.36)).mul(vec3(2.7, 1.65, 0.5).mul(rim).add(1));
-    const mask = texel.a.greaterThan(mix(0.55, 0.2, u.leafDensity));
-    return { ...face, color: mix(tone, vec3(0.085, 0.053, 0.025), texel.b), mask };
+    // A card seen along its edge smears its picture, so a crown lets it go.
+    const thin = crown ? float(1).sub(smoothstep(0.1, 0.3, abs(dot(normalize(cross(dFdx(positionView), dFdy(positionView))), normalize(positionView))))) : 0;
+    const mask = texel.a.greaterThan(mix(0.55, 0.2, u.leafDensity).add(thin));
+    // The round normal keeps its side when a card turns its back. It leans to the sun, for light goes through leaves.
+    const round = normalize(normalize(T.normalViewGeometry).add(sun.mul(0.3)));
+    return { ...face, ...(crown && { bump: normalize(mix(face.bump, round, u.leafCrown)) }), color: mix(tone, vec3(0.085, 0.053, 0.025), texel.b), mask };
   };
   return { set: knobs.set, noise, tip, calm, shingles, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, leafCard, towerWall, ribbedMetal };
 }

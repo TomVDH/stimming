@@ -161,6 +161,8 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 **Yard trees.** `grow()` in `build.py` sets the 136 planting sites. `leafcards.py grow` keeps the trunks and branches, raises 28 crowns above 8 m and fits three to seven cutout sprays to each tip. `leafcards.py shore` takes the Garages iteration and scales four trees at their roots to clear the waterfront. It uses the sightline from the alley entrance. Moving the camera leaves the trees fixed. The twig uses the sizes and normals of 80 leaves from the master. The shared Surfaces card and the View's Dev sheet set Leaf rim and Leaf density. The rim takes the key light direction; the mask cuts both the leaf and its shadow.
 
+**The trial tree.** One of the 136, `Yard tree.070` behind the near garages, comes from a detailed model that Tom supplied (Jungle Jim, CC BY 4.0). `sprigs.py bake` turns the model into four sprigs on one sheet and a tree of 980 triangles; `sprigs.py plant` puts it where the old tree stands, at the same height. The normals of its cards point out of the crown, so the shared Leaf cards shade it as one round shape (Crown shade in Dev). Deep cards take a darker paint. Tom judges it before the rest change.
+
 **Transformers.** `CANS` in `build.py` names their poles. A pole with a street lamp has none, so the arm is free.
 
 **BC Place.** At dusk its wall panels turn blue, its roof glows and its 36 masts carry a light.
