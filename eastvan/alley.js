@@ -158,7 +158,6 @@ function stand(group, { at, ahead, up }) {
     if (part.material.isMeshBasicMaterial) { group.remove(part); continue; }
     part.castShadow = !part.material.transparent;
     part.receiveShadow = true;
-    part.frustumCulled = false;
   }
   return group;
 }
@@ -302,7 +301,6 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     const mesh = new THREE.Mesh(g, m);
     mesh.castShadow = shade;
     mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
   };
@@ -334,7 +332,6 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     inSet(p.set, mesh).name = p.name;
     mesh.castShadow = !p.name.includes('sparse');
     mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
     scene.add(mesh);
   }
 

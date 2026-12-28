@@ -150,6 +150,7 @@ export function makeTraffic(G, T, scene, head, u) {
   const add = (g, m, n) => {
     const mesh = new G.InstancedMesh(g, m, n);
     for (let i = 0; i < n; i++) mesh.setMatrixAt(i, away);
+    mesh.count = n === 1 ? 1 : 0;
     mesh.instanceMatrix.setUsage(G.DynamicDrawUsage);
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
@@ -192,8 +193,13 @@ export function makeTraffic(G, T, scene, head, u) {
 
   /** Moves the copies to their cars. */
   function show() {
-    for (const k of KINDS) for (let i = 0; i < POOL; i++) { sets[k].mesh.setMatrixAt(i, away); sets[k].pad.setMatrixAt(i, away); }
-    bus.setMatrixAt(0, away);
+    // Keep each driver's slot for motion vectors. Skip the unused tail.
+    for (const k of KINDS) {
+      const { mesh, pad } = sets[k];
+      for (let i = 0; i < mesh.count; i++) { mesh.setMatrixAt(i, away); pad.setMatrixAt(i, away); }
+      mesh.count = 0;
+    }
+    bus.visible = false;
     for (const b of beams) b.best = Infinity;
     for (const lane of flow.lanes) for (const car of lane.cars) {
       const isBus = car.kind === 'coach', mid = car.s - (isBus ? NOSE : car.long / 2);
@@ -201,9 +207,10 @@ export function makeTraffic(G, T, scene, head, u) {
       z.crossVectors(x, y).normalize();
       up.crossVectors(z, x);
       place.makeBasis(x, up, z).setPosition(at);
-      if (isBus) bus.setMatrixAt(0, place);
+      if (isBus) { bus.visible = true; bus.setMatrixAt(0, place); }
       else {
         const set = sets[car.kind];
+        set.mesh.count = Math.max(set.mesh.count, car.slot + 1);
         set.mesh.setMatrixAt(car.slot, place);
         set.pad.setMatrixAt(car.slot, place);
         colour.set(car.paint).toArray(set.tint.array, car.slot * 3);
@@ -221,8 +228,13 @@ export function makeTraffic(G, T, scene, head, u) {
       lamp.target.updateMatrixWorld();
       lamp.intensity = u.lamp.value * 420 * Math.min(1, Math.max(0, (26 - best) / 8));
     }
-    for (const k of KINDS) for (const o of [sets[k].mesh.instanceMatrix, sets[k].pad.instanceMatrix, sets[k].tint]) o.needsUpdate = true;
-    bus.instanceMatrix.needsUpdate = true;
+    for (const k of KINDS) {
+      const { mesh, pad, tint } = sets[k];
+      pad.count = mesh.count;
+      mesh.visible = pad.visible = mesh.count > 0;
+      if (mesh.visible) mesh.instanceMatrix.needsUpdate = pad.instanceMatrix.needsUpdate = tint.needsUpdate = true;
+    }
+    if (bus.visible) bus.instanceMatrix.needsUpdate = true;
   }
   show();
   return { flow, show, beams: beams.map(b => b.lamp), materials: [paint, plain], hour(h) { flow.busy = busyAt(h); }, run(dt) { flow.run(dt); show(); } };

@@ -49,6 +49,7 @@ A diorama of East Vancouver in Toy-town 3D: a house, its yard, the back lane and
 | Settings | Quality |
 
 `?at=1` to `?at=6` opens a stop, and `?at=view` the View. In the View, `?hour=`, `?sky=`, `?spot=`, `?gl` (WebGL2), `?bench` and `?dev` also work.
+Direct local previews of the View start in Dev. Add `&play` instead of `&dev` for the visitor controls.
 <!-- /gen:bar -->
 
 ## Renderer and libraries
@@ -180,13 +181,13 @@ To write.
 
 | | |
 |---|---|
-| Pixel ratio | 2 at most. In the View, 1.4 while the weather moves; traffic alone lowers it only in a large window (3.4 million pixels) |
-| Slow-frame step | None |
+| Pixel ratio | The View uses up to 2 on Standard or 3 on High. A still returns to full resolution. |
+| Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or 75% of the native ratio when zoomed out below 1. |
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
-| Start-up | The View loads on the first visit: 1.5 MB of scene and 2.0 MB of sedan |
+| Start-up | The View loads on the first visit: 2.37 MB of scene and 2.0 MB of sedan |
 | Measured | Not measured since Film, bloom, the far lamps and the new roofs joined (the Mac was busy). Before them: the View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
-| Limits | 560,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
+| Limits | 640,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
 
 ## State and storage
 

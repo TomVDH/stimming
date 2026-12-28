@@ -13,7 +13,8 @@ import { bloomPass, bokehPass } from '../shared/three-post-tsl.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
-import { onQuality, quality } from '../shared/stim.js';
+import { onQuality, pixelRatio } from '../shared/stim.js';
+import { viewResolution } from './view-resolution.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
@@ -90,7 +91,9 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const rest = () => renderer._animation.stop();
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;
-  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = 'rest', due = true;
+  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = false, due = true;
+  const resolution = viewResolution();
+  let full = 1;
   // The shared clock eases the hour. The place gives its own sun and moon, and the system hands them on.
   const time = TIME;
   time.hour = STOPS[query.get('hour')] ?? (query.has('hour') ? +query.get('hour') : STOPS.golden);
@@ -161,13 +164,16 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (w < 2 || h < 2) return;
     // Film shows thirty frames a second.
     if (film.on && live()) { beat.fps = film.look.fps; if (!beat.due(performance.now())) { queued = requestAnimationFrame(draw); return; } }
-    const at = performance.now(), dt = Math.min(0.05, (at - then) / 1000), run = live(), stir = run && stirs();
+    const at = performance.now(), gap = at - then, dt = Math.min(0.05, gap / 1000), run = live(), stir = run && stirs();
     then = at;
     if (held.size) stroll(dt);
     if (run) alley.u.time.value = seconds += dt;
-    // Moving weather draws fewer pixels, so it stays smooth; at rest the picture is sharp again.
-    const pace = stir ? 'weather' : run ? 'traffic' : 'rest';
-    if (pace !== moving) { moving = pace; fit(); left = SETTLE; }
+    if (run !== moving) {
+      moving = run;
+      if (!run) resolution.pause();
+      fit();
+      left = SETTLE;
+    } else if (run && resolution.frame(gap, film.on ? beat.fps : 30, full)) fit();
     if (run) alley.traffic.run(dt); else alley.traffic.show();
     // The storm and the fog ease to the sky that was picked.
     const easing = Math.abs(wx.storm - sky.storm) + Math.abs(wx.fog - sky.fog) > 0.002;
@@ -201,16 +207,27 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const ask = () => { left = SETTLE; awake = performance.now() + 60000; if (queued || !shown) return; then = performance.now(); queued = requestAnimationFrame(draw); };
   // The traffic and the weather move for a minute after the last touch; then the page rests.
   const live = () => !calm.matches && performance.now() < awake, stirs = () => wx.air.clouds > 0 || wx.fog > 0 || wx.wet > 0.01;
-  // With traffic alone, only a large window draws fewer pixels.
-  const fit = () => { renderer.setPixelRatio(Math.min({ weather: 1.4, traffic: Math.max(1.4, Math.sqrt(3.4e6 / (canvas.clientWidth * canvas.clientHeight || 1))), rest: 3 }[moving], quality() === 'high' ? 3 : 2, devicePixelRatio)); renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); soft?.setSize(canvas.width, canvas.height); };
+  // Restore the full image before temporal smoothing settles.
+  const fit = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    full = pixelRatio(w, h, { budget: Infinity });
+    const ratio = moving ? full * resolution.scale : full;
+    if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
+      renderer.setDrawingBufferSize(w, h, ratio);
+      film.reset();
+    }
+    soft?.setSize(canvas.width, canvas.height);
+  };
   const showHour = () => told.hour?.(time.hour = clock.moving ? clock.target : clock.hour);
   const goTo = (h, jump = calm.matches) => { clock.to(h); if (jump) { clock.snap(); stale = true; } showHour(); ask(); };
   const showSky = () => told.sky?.(sky);
   const setSky = next => { Object.assign(sky, next); showSky(); ask(); };
   showHour(); showSky();
   relight(); reshade(); fit(); draw(); ask();
-  new ResizeObserver(() => { fit(); ask(); }).observe(canvas);
-  onQuality(() => { fit(); ask(); });
+  const resize = () => { resolution.reset(); fit(); ask(); };
+  new ResizeObserver(resize).observe(canvas);
+  onQuality(resize);
 
   if (free) {
     addEventListener('keydown', e => {
@@ -253,7 +270,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (bag === shade || bag === mirror || key === 'bounce') reshade();
     ask();
   };
-  if (query.has('dev') || query.has('bench')) window.alley = { rest() { awake = 0; }, wx, sky, setSky, rain, inlet, get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
+  if (query.has('dev') || query.has('bench')) window.alley = { rest() { awake = 0; }, resolution, wx, sky, setSky, rain, inlet, get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
   if (query.has('bench')) {
     // The graphics card's own time for one still frame. A hidden pane cannot spoil it.
     const card = [];
@@ -295,6 +312,9 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
       if (on) return ask();
       cancelAnimationFrame(queued);
       queued = 0;
+      held.clear();
+      resolution.pause();
+      beat.reset();
       rest();
     },
   };

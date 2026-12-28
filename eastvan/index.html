@@ -5,6 +5,16 @@
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>East Van</title>
+<script>
+// Start local View previews in Dev before the shell reads the URL.
+{
+  const url = new URL(location.href), q = url.searchParams;
+  if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && ['6', 'view'].includes(q.get('at')) && !q.has('dev') && !q.has('play')) {
+    q.set('dev', '');
+    history.replaceState(history.state, '', url);
+  }
+}
+</script>
 <style>html { background: oklch(0.14 0.02 280); }</style>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">

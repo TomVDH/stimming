@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T03:43:38Z
+updated_at: 2026-12-28T04:57:11Z
 parent: stimming-fyt4
 ---
 
@@ -122,3 +122,12 @@ Tom: "Do step 10, then stop". While the work ran, he asked: "are these cross str
 - 2026-12-27, Tom: a longer alley before the first street (Salsbury Drive is out of the picture), free camera controls in Dev, "absolute slightly stylised photorealism", Scotia Tower with its mark, new roofs, and the good shared shaders wired in: Film, Lens, Bloom, Bokeh, Far lights, Water on the inlet. Near lamps and windows are brighter against the far town.
 
 - 2026-12-27, Tom: "some garages are on a ledge highabove the slope -- we gotta slope asphalts .. also the houses etc", trees in the yards and the alley, the lamp arm that cut through the transformers, a cleaner Dev sheet with film, medium and tone mapping, and "we'd also wanna have bc place light up". The asphalt, the yards and the houses' terraces meet the floors now; `CANS` keeps transformers off the lamp poles; Dev has 21 groups, with the shared Grade in it.
+
+## Performance and the green sedan, 2026-12-27
+
+- [ ] Measure the View, scale resolution in motion, restore stills.
+- [x] Open WIP previews in Dev and keep the camera editable.
+- [ ] Keep 18 parked poses and add a drive down the lane with four tyre contacts and sprung body motion.
+- [ ] Test the View and document the choices.
+
+WebGPU, 1688 by 1744, Dev, golden hour, spot 0: 247 frames in 8.25 s with Film, median 33 ms, p95 36 ms. Forced slow samples on the zoomed-out pane took its ratio from 0.5 to 0.375; rest restored 0.5. The East Van tests pass (100).
