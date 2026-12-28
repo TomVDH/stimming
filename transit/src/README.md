@@ -12,7 +12,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `bar.ts` | The bar of every place: the tray, the Settings and all Dev rows. Each place calls it once from its `ui/bar.ts` |
 | `broadway/`, `broadway.ts` | The Vancouver place, with its own [README](broadway/README.md) |
 | `brussels/`, `brussels.ts` | The Brussels place, with its own [README](brussels/README.md) |
-| `mechelen/`, `waterfront/`, `antwerp/`, `cologne/` | More places, each with its own README and its bundle's `.ts` beside this file |
+| `mechelen/`, `waterfront/`, `antwerp/`, `cologne/`, `rotterdam/` | More places, each with its own README and its bundle's `.ts` beside this file |
 | `drive/`, `drive.ts` | The Drive, a trial place, with its own [README](drive/README.md) |
 | `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
 | `ways.ts`, `sight.ts` | Ways for road vehicles, metre by metre, and what a driver sees there, for a place from a map (pure). Mechelen and Brussels use them |

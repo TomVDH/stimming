@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Rotterdam: Rotterdam Centraal (`transit/src/rotterdam/`)
 
-A place in Transit hub ([transit.md](transit.md)). It is a trial: only its address opens it, `?place=rotterdam`.
+A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it in the Place tray, or open `?place=rotterdam`. It stands there while it is still grey (Tom, 2026-12-27: "Yes, add it").
 
 ## Idea
 

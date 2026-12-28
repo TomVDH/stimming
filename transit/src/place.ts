@@ -11,7 +11,7 @@ export const PLACES: Record<Place, { name: string; about: string; bundle: string
   cologne: { name: 'Cologne', about: 'The main station and the cathedral', bundle: 'cologne' },
   antwerp: { name: 'Antwerp', about: 'Centraal station and its square', bundle: 'antwerp' },
   drive: { name: 'The Drive', about: 'Commercial Drive, a grey test', bundle: 'drive', trial: true },
-  rotterdam: { name: 'Rotterdam', about: 'The station with the steel point', bundle: 'rotterdam', trial: true },
+  rotterdam: { name: 'Rotterdam', about: 'The station with the steel point', bundle: 'rotterdam' },
 };
 /** Where the choice is saved. */
 export const KEY = 'stimming.transit.place';

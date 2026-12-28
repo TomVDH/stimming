@@ -45,7 +45,7 @@ test('each place has a bundle that the build makes, a name and an icon with its 
 
 test('a trial place opens by its address, and the tray leaves it out', () => {
   assert.equal(placeOf('?place=drive', null), 'drive');
-  assert.deepEqual(IDS.filter(id => PLACES[id].trial), ['drive', 'rotterdam']);
+  assert.deepEqual(IDS.filter(id => PLACES[id].trial), ['drive']);
   assert.match(readFileSync(new URL('../transit/src/tray.ts', import.meta.url), 'utf8'), /options: shown\(\)/);
 });
 
