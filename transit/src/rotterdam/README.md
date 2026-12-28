@@ -1,0 +1,25 @@
+# Rotterdam Centraal: the hall, the square and the Weena
+
+A place in Transit hub. `../rotterdam.ts` bundles it to `transit/dist/rotterdam.js`, and `../main.ts` loads that when the place is chosen.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=rotterdam>.
+
+| Module | Holds |
+|---|---|
+| `map.ts` | The place on the map. `../../bake/rotterdam.py` writes it; do not edit it by hand |
+| `dims.ts` | Every level, the platforms, the stairs, the rooms under the ground, the leaning roofs (pure, tested) |
+| `layer.ts` | Flat layers with any outline and any holes: the faces of soil, slabs and platforms, and their boxes for the distance field (pure, tested) |
+| `people.ts` | Who stands in the place (pure, tested) |
+| `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
+| `scene/world.ts` | Scene, camera, sun |
+| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/ground.ts` | Soil, square, streets, the road tunnel, tram tracks and stops, the bicycle park, plain trees |
+| `scene/dam.ts` | The dam with the tracks, the passage under it, the platforms with their stairs, the walkway |
+| `scene/roof.ts` | The glass roof as a flat sheet, its columns and its glass walls |
+| `scene/hall.ts` | The leaning steel, its two feet, the glass fronts, the offices |
+| `scene/metro.ts` | The metro station and the stairs under the ground |
+| `scene/office.ts` | The office block beside the station |
+| `scene/light.ts` | All of the light, and the people's cards |
+| `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |
+
+`python3 -I transit/bake/rotterdam.py` needs the raw files in `eastvan/bake/raw/rotterdam/`, which are not in git.
+Test: `tests/rotterdam.test.mjs`.

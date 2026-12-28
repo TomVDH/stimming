@@ -1,0 +1,121 @@
+// Transit hub, Rotterdam Centraal: the pure sizes. What comes from the map and what comes from the section must fit together.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BASE, BLOCK, DAM, DAM_LINE, EDGE, FLIGHTS, GLASS, leanOf, METRO_HALL, METRO_ISLES, METRO_ROOM, METRO_Y, NORTH, OFFICE_Y, PARK, PASSAGE, PLATFORMS, STAIRS_Z, STEEL, STEPS, STREET, TUBE, TUBE_LINES, tubeY, WALK, wellOf, WELLS, zOf } from '../transit/src/rotterdam/dims.ts';
+import { BIKES, CANOPIES, ENTRY, HOUSE, METRO, PAVED, ROOFS, STANDS, TRACKS, TRAMS, TREES, TUBES } from '../transit/src/rotterdam/map.ts';
+import { boxes, layer, quads, solidAt } from '../transit/src/rotterdam/layer.ts';
+import { inHall, paved, standers } from '../transit/src/rotterdam/people.ts';
+import { nearest, within } from '../transit/src/lines.ts';
+
+const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
+const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
+const area = pieces => pieces.reduce((s, { a, b, lo, hi }) => s + (b - a) * (hi[0] - lo[0] + hi[1] - lo[1]) / 2, 0);
+
+test('a layer keeps its area, with holes that cross, touch and run out over the edge', () => {
+  const box = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]];
+  assert.equal(area(layer([box(0, 10, 0, 10)])), 100);
+  assert.ok(Math.abs(area(layer([box(0, 10, 0, 10)], [box(2, 4, 2, 4), box(3, 5, 3, 5)])) - 93) < 1e-6);
+  assert.ok(Math.abs(area(layer([box(0, 10, 0, 10)], [box(8, 14, -3, 5)])) - 90) < 1e-6);
+  // A hole at an angle: a diamond of 8 square metres.
+  assert.ok(Math.abs(area(layer([box(0, 10, 0, 10)], [[[5, 3], [7, 5], [5, 7], [3, 5]]])) - 92) < 1e-6);
+  assert.ok(Math.abs(area(layer([box(0, 10, 0, 10), box(5, 15, 0, 10)])) - 150) < 1e-6);
+});
+
+test('the faces of a layer close it: each side is met by one other side', () => {
+  // The volume from the faces is right only for a closed body that faces out.
+  const l = layer([[[0, 0], [20, 0], [20, 12], [0, 12]]], [[[4, 3], [9, 5], [6, 9]], [[15, -2], [18, -2], [18, 6], [15, 6]]]);
+  let volume = 0;
+  for (const q of quads(l, 1, 3)) for (let i = 1; i + 1 < q.length; i++) { const [a, b, c] = [q[0], q[i], q[i + 1]]; volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; }
+  assert.ok(Math.abs(volume - 2 * area(l)) < 1e-6, `${volume}, not ${2 * area(l)}`);
+  for (const { lo, hi } of boxes(l, 1, 3)) assert.ok(hi.every((v, i) => v > lo[i]));
+});
+
+test('the block is 260 by 377 m, and all of the map lies on it', () => {
+  assert.deepEqual([BLOCK.x1 - BLOCK.x0, BLOCK.front - BLOCK.back], [260, 377]);
+  for (const l of [...TRACKS, ...METRO, ...TRAMS, ...STANDS, ...CANOPIES, ...TUBES, HOUSE, BIKES, ENTRY, METRO_HALL, ...PAVED.map(p => p.line), ...Object.values(ROOFS).map(r => r.line), TREES]) for (const p of l) assert.ok(onBlock(p), `${p}`);
+});
+
+test('the levels lie in order', () => {
+  const order = [BASE, METRO_Y.bed - METRO_Y.thick, METRO_Y.bed, METRO_Y.rail, METRO_Y.platform, TUBE.floor, METRO_Y.hall, PARK.floor, NORTH, DAM.floor, 0, DAM.under, DAM.top, DAM.rail, DAM.platform, WALK.floor, GLASS.top, OFFICE_Y];
+  order.slice(1).forEach((y, i) => assert.ok(y > order[i], `${order[i]} and ${y}`));
+});
+
+test('fourteen tracks run through, and each platform lies close to its trains', () => {
+  assert.equal(TRACKS.filter(l => l[0][0] === BLOCK.x0 && l[l.length - 1][0] === BLOCK.x1).length, 14);
+  for (const { back, front, x0, x1 } of PLATFORMS) {
+    assert.ok(front - back > 6 && front - back < 13, `${front - back} m wide`);
+    for (const x of steps(x0, x1, 5)) for (const l of TRACKS) {
+      if (l[0][0] > x || l[l.length - 1][0] < x) continue;
+      const z = zOf(l, x);
+      // A train is 1.45 m wide on each side of the middle.
+      assert.ok(z < back - 1.45 || z > front + 1.45, `a train at ${x}, ${z} meets the platform from ${back} to ${front}`);
+    }
+  }
+  for (const { back } of PLATFORMS.slice(0, 6)) assert.ok(TRACKS.some(l => Math.abs(zOf(l, 125) + EDGE - back) < 0.6));
+});
+
+test('the stairs land in the passage, under the holes in their platform', () => {
+  for (const f of FLIGHTS) {
+    assert.ok(f.x2 > PASSAGE.x0 && f.x2 < PASSAGE.x1 && f.y2 === DAM.floor && f.y1 === DAM.platform);
+    assert.ok(WELLS.some(w => within([f.x1 + Math.sign(f.x2 - f.x1) * 0.4, f.z], w)), `${f.x1}, ${f.z}`);
+    // The way between the shops stays free.
+    assert.ok(f.x2 < PASSAGE.way[0] || f.x2 > PASSAGE.way[1]);
+  }
+  STAIRS_Z.forEach((z, i) => assert.ok(z - 2.7 > PLATFORMS[i].back && z + 2.7 < PLATFORMS[i].front + 0.2, `stairs ${i}`));
+  const deck = layer([DAM_LINE], WELLS);
+  for (const w of WELLS) assert.ok(!solidAt(deck, [(w[0][0] + w[1][0]) / 2, (w[0][1] + w[2][1]) / 2]));
+});
+
+test('a train clears the walkway, and the walkway clears the glass roof', () => {
+  assert.ok(WALK.floor - 0.5 - DAM.rail > 5.9);
+  assert.ok(GLASS.top - 1.9 - WALK.floor > 2.4);
+});
+
+test('the metro runs in its own room and tunnels, and its platforms clear its trains', () => {
+  for (const l of METRO_ISLES) for (const p of l) {
+    assert.ok(within(p, METRO_ROOM), `${p}`);
+    for (const t of METRO) assert.ok(nearest(t, p).d > 1.3, `${p}: ${nearest(t, p).d}`);
+  }
+  for (const s of STEPS.filter(q => q.low === METRO_Y.platform)) {
+    assert.ok(METRO_ISLES.some(l => within(s.b, l)), `${s.b} is on no platform`);
+    assert.ok(within(s.a, METRO_HALL) && within(s.b, METRO_HALL));
+    for (const p of wellOf(s)) for (const t of METRO) assert.ok(nearest(t, p).d > 1.6, `${p} hangs over a track`);
+  }
+  for (const s of STEPS) assert.ok((s.high - s.low) / Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) < 0.62);
+});
+
+test('the rooms under the square lie apart: bicycles, metro and road tunnel', () => {
+  for (const p of BIKES) assert.ok(p[1] < TUBE.from - 2);
+  for (const l of METRO) for (const x of steps(BLOCK.x0, BLOCK.x1, 10)) if (l[0][0] <= x) assert.ok(zOf(l, x) < 135);
+  // Under the bicycles the metro's tunnels keep a slab of soil.
+  assert.ok(METRO_Y.hall - METRO_Y.thick - METRO_Y.rail > 3.9);
+  for (const l of TUBE_LINES) for (const p of l) assert.ok(p[1] > TUBE.from && p[1] < BLOCK.front, `${p}`);
+  assert.ok(tubeY(BLOCK.x0) < -0.5 && tubeY(BLOCK.x0) > -1.5 && tubeY(120) === TUBE.floor);
+  assert.ok(STREET.slab - TUBE.floor > 4.2);
+});
+
+test('the steel climbs to its tip, and its roofs meet', () => {
+  const top = leanOf('top');
+  assert.ok(Math.abs(top(208, 161.6) - 31.5) < 0.5);
+  assert.ok(Math.abs(top(124.3, 113.5) - 10) < 0.5);
+  // On the side to the buses the top and the low roof share a line.
+  for (const [x, z] of [[125, 111.8], [140, 74], [160, 23]]) assert.ok(Math.abs(top(x, z) - leanOf('west')(x, z)) < 0.6, `${top(x, z)} and ${leanOf('west')(x, z)}`);
+  assert.ok(leanOf('valley')(203.4, 142.5) > 3 && leanOf('valley')(203.4, 142.5) < 4);
+  assert.ok(STEEL < 2);
+});
+
+test('trees and tram roofs stand clear of the trams, the roads and the ramps', () => {
+  for (const p of TREES) {
+    for (const l of TRAMS) assert.ok(nearest(l, p).d > 1.6, `${p} stands on a tram track`);
+    for (const l of TUBE_LINES) assert.ok(!within(p, l) || (p[0] > TUBE.roof[0] && p[0] < TUBE.roof[1]), `${p} stands in a ramp`);
+  }
+  for (const l of STANDS) for (const p of l) for (const t of TRAMS) assert.ok(nearest(t, p).d > 1.15, `${p}: ${nearest(t, p).d}`);
+});
+
+test('everybody stands on a floor', () => {
+  const all = standers(260), at = y => all.filter(p => p.y === y);
+  assert.ok(all.length > 240, `${all.length}`);
+  for (const p of at(0)) assert.ok(paved([p.x, p.z]) || inHall([p.x, p.z]), `${p.x}, ${p.z}`);
+  for (const p of at(DAM.platform)) assert.ok(PLATFORMS.some(q => p.x > q.x0 && p.x < q.x1 && p.z > q.back && p.z < q.front) && WELLS.every(w => !within([p.x, p.z], w)));
+  for (const p of at(METRO_Y.platform)) assert.ok(METRO_ISLES.some(l => within([p.x, p.z], l)));
+});

@@ -83,6 +83,7 @@ export const FX_PRESETS = {
   mechelen: HUB,
   waterfront: HUB,
   drive: HUB,
+  rotterdam: HUB,
   antwerp: HUB,
   cologne: HUB,
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.

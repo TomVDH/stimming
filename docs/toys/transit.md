@@ -21,7 +21,8 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 ## Places
 
 The toy has several places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Cmml-Bdwy, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)); Mechelen, its station as planned for 2030 ([transit-mechelen.md](transit-mechelen.md)), with materials, lamps, rain and a slow day; and Waterfront, Vancouver's old station and its harbour, still in plain grey ([transit-waterfront.md](transit-waterfront.md)).
-Antwerp is one more: Centraal station and Koningin Astridplein, still in plain grey ([transit-antwerp.md](transit-antwerp.md)). `?place=antwerp` opens it.
+Antwerp is one more: Centraal station and Koningin Astridplein, still in plain grey ([transit-antwerp.md](transit-antwerp.md)). `?place=antwerp` opens it; it is a trial place, so the tray leaves it out until Tom wants it there.
+Rotterdam is a trial for now: Rotterdam Centraal, still in plain grey ([transit-rotterdam.md](transit-rotterdam.md)). Only `?place=rotterdam` opens it.
 Tom, 2026-12-25, on Commercial–Broadway: "its part of the traffic junction one". 2026-12-26: "One toy, pick a place".
 The first place was called Belgium until 2026-12-26, when Tom chose "Classic" for it. Its id stays `belgium`. Commercial–Broadway was called Vancouver until 2026-12-27, when Tom named it "Cmml-Bdwy", because two more places are in Vancouver. Its id stays `vancouver`.
 The Place tray in the bar (key P) shows them all, each with its own icon (Tom, 2026-12-27: "we want icons for all of them in an object tray"). A pick fades the picture out, shows a card with the place's icon and a load line, and fades the new picture in; the intro does not play again. `?place=belgium`, `?place=vancouver`, `?place=brussels`, `?place=mechelen` and `?place=waterfront` open one directly. A trial place opens by its address only: the Drive, one long street in plain grey, at `?place=drive` ([transit-drive.md](transit-drive.md)). Each place keeps its own hour, weather and Dev values.
@@ -161,6 +162,7 @@ Local copies of shared code: none.
 | `src/mechelen.ts`, `src/mechelen/` | | The Mechelen place: [transit-mechelen.md](transit-mechelen.md) |
 | `src/waterfront.ts`, `src/waterfront/` | | The Waterfront place: [transit-waterfront.md](transit-waterfront.md) |
 | `src/antwerp.ts`, `src/antwerp/` | | The Antwerp place: [transit-antwerp.md](transit-antwerp.md) |
+| `src/rotterdam.ts`, `src/rotterdam/` | | The Rotterdam place, a trial: [transit-rotterdam.md](transit-rotterdam.md) |
 | `src/drive.ts`, `src/drive/` | | The Drive, a trial place: [transit-drive.md](transit-drive.md) |
 | `src/lines.ts`, `src/shapes.ts` | 59, 87 | Lines on a map (pure), and shapes at an angle, for a place from a map |
 | `src/setup.ts` | 9 | The page: the shared diorama stage |

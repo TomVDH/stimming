@@ -1,15 +1,15 @@
 ---
 # stimming-9wkx
 title: 'Rotterdam Centraal: a place in Transit hub, planning'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T03:33:13Z
+updated_at: 2026-12-28T04:06:24Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build until Tom ends the planning in his own words (AGENTS.md, rule 14). It becomes a place in Transit hub, not a toy of its own.
+The planning ended on 2026-12-27 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one. It becomes a place in Transit hub, not a toy of its own.
 
 ## Source
 
@@ -290,4 +290,6 @@ For later, not needed to end the planning:
 - [x] The two main shapes, and what they cost
 - [x] Stages, risks, weight
 - [x] Tom answers the questions
-- [ ] Tom ends the planning in his own words
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
+
+Stage 1, 2026-12-27: the grey block stands (`stimming-7b46`). It is 260 m wide, X -10 to 250, because a thin slice of the tower's foot would stand past that.

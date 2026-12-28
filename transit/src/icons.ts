@@ -90,6 +90,14 @@ const antwerp = (id: string) => icon(id,
 <g transform="translate(4 0)"><path d="${TURRET}" fill="url(#${id}-s)"/><path d="M0 80Q0 66 10 54Q20 66 20 80Z" fill="url(#${id}-b)"/></g><g transform="translate(104 0)"><path d="${TURRET}" fill="url(#${id}-s)"/><path d="M0 80Q0 66 10 54Q20 66 20 80Z" fill="url(#${id}-b)"/></g>
 <rect x="2" y="112" width="124" height="8" rx="3" fill="#6d6a66"/>`);
 
+// Rotterdam: the steel point of the hall over its glass front, with the folds of the glass roof behind it.
+const POINT = 'M4 78L112 16L122 24L98 104L88 104L92 72L4 84Z', FOLDS = 'M4 62L14 50L24 62L34 50L44 62L54 50L64 62V80H4Z';
+const rotterdam = (id: string) => icon(id,
+  fade(`${id}-s`, [[0, '#f4f6f7'], [1, '#8f9aa1']]) + fade(`${id}-g`, [[0, '#9fd0e6'], [1, '#2d6b8c']]) + fade(`${id}-w`, [[0, '#c98a4e'], [1, '#7a4522']]) + fade(`${id}-h`, [[0, '#ffe3a6'], [1, '#e0983f']]) + fade(`${id}-r`, [[0, '#a5564a'], [1, '#6d2f28']]),
+  `<path d="${FOLDS}" fill="url(#${id}-g)"/>${lit(id, FOLDS)}<rect x="2" y="102" width="124" height="16" rx="4" fill="url(#${id}-r)"/>
+<path d="M12 80H90V104H12Z" fill="url(#${id}-h)"/><path d="M28 80V104M44 80V104M60 80V104M76 80V104" stroke="#6b4a2c" stroke-width="3.500"/>
+<g class="place-go" style="--go: 3px -2px"><path d="M12 82L112 26L92 78Z" fill="url(#${id}-w)"/><path d="${POINT}" fill="url(#${id}-s)"/>${lit(id, POINT)}</g>`);
+
 // Cologne: the two dark towers of the cathedral, and a white train out of the arched hall before them.
 const SPIRES = 'M34 4L38 26L45 50V84H22V50L30 26ZM94 4L98 26L106 50V84H83V50L90 26Z', NAVE = 'M42 84V56L64 34L86 56V84Z', FRONT = 'M42 84Q42 72 52 71H76Q86 72 86 84V108Q86 113 81 113H47Q42 113 42 108Z';
 const cologne = (id: string) => icon(id,
@@ -99,7 +107,7 @@ const cologne = (id: string) => icon(id,
 <rect x="2" y="112" width="124" height="9" rx="3" fill="#6d6a66"/>
 <g class="place-go" style="--go: 0 4px"><path d="${FRONT}" fill="url(#${id}-t)"/><path d="M48 84Q48 77 55 77H73Q80 77 80 84V93H48Z" fill="url(#${id}-w)"/><path d="M48 84Q48 77 55 77H61L54 93H48Z" fill="#fff" opacity="0.16"/><rect x="42" y="97" width="44" height="4.500" fill="#d5202c"/><circle cx="51" cy="106" r="3.800" fill="#fffbe6"/><circle cx="77" cy="106" r="3.800" fill="#fffbe6"/>${lit(id, FRONT)}</g>`);
 
-const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, cologne, antwerp, drive };
+const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, cologne, antwerp, drive, rotterdam };
 let made = 0;
 /** The icon as SVG text. Each one has its own ids, so two of them on one page keep their colours. */
 export const placeIcon = (place: Place) => DRAW[place](`pi${++made}`);
