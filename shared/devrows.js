@@ -29,6 +29,7 @@ import { LITTER_FX } from './litter-fx.js';
 import { POLLEN_FX } from './pollen-fx.js';
 import { FARLIGHTS_FX } from './farlights-fx.js';
 import { REFLECTPROBE_FX } from './reflectprobe-fx.js';
+import { COMPACT_FX } from './vehicles/compact-fx.js';
 import { WETGROUND_FX } from './wetground-fx.js';
 import { CUTAWAY_FX } from './diorama/cut-fx.js';
 import { SKIN_FX } from './diorama/skin-fx.js';
@@ -159,6 +160,7 @@ export const DEV_ROWS = {
   litter: /** @type {DevGroup} */ (/** @type {unknown} */ (LITTER_FX)),
   pollen: /** @type {DevGroup} */ (/** @type {unknown} */ (POLLEN_FX)),
   farlights: /** @type {DevGroup} */ (/** @type {unknown} */ (FARLIGHTS_FX)),
+  compact: /** @type {DevGroup} */ (/** @type {unknown} */ (COMPACT_FX)),
   reflectprobe: /** @type {DevGroup} */ (/** @type {unknown} */ (REFLECTPROBE_FX)),
   // Wet ground: rain on a street, WebGL2.
   wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),

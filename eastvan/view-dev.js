@@ -7,6 +7,7 @@ import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { FARLIGHTS_FX } from '../shared/farlights-fx.js';
 import { GRADE_FX } from '../shared/grade-fx.js';
 import { REFLECTPROBE_FX } from '../shared/reflectprobe-fx.js';
+import { COMPACT_FX } from '../shared/vehicles/compact-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { filmRows } from '../shared/film-dev.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
@@ -61,13 +62,8 @@ export const WEATHER_SHEET = weatherSheet(WEATHER, SKY, () => VIEW.change(SKY, '
 export const SURFACES = start(SURFACES_FX);
 export const SHADE = start(GI_FX);
 /** Trial (stimming-ivh5): the sedan's shine and metal. It goes when Tom has picked the values. */
-export const CAR_TRIAL = { coat: 0.45, haze: 0.14, metal: 1, soft: 0.37, paneShine: 2.2, paneMetal: 0, paneSoft: 0.1, paneDark: 0.3 };
-const TRIAL_ROWS = [
-  ['coat', 'Paint: shine', 0, 1, 'How strong the clear coat over the paint is.'], ['haze', 'Paint: haze in the shine', 0, 0.6, 'How blurred the shine is. 0 is a new coat.'],
-  ['metal', 'Paint: metal', 0, 1, '1 is metallic paint, 0 a plain green.'], ['soft', 'Paint: softness', 0.18, 0.8, 'How wide the light spreads in the metal.'],
-  ['paneShine', 'Windows: shine', 0, 5, 'How strongly the windows mirror.'], ['paneMetal', 'Windows: metal', 0, 1, 'Makes the glass a dark mirror.'],
-  ['paneSoft', 'Windows: softness', 0, 0.6, 'How blurred the reflection in the windows is.'], ['paneDark', 'Windows: darkness', 0, 1, 'How much the glass hides the cabin.'],
-];
+export const CAR_TRIAL = start(COMPACT_FX);
+const TRIAL = ['coat', 'haze', 'metal', 'soft', 'paneShine', 'paneMetal', 'paneSoft', 'paneDark'];
 /** What the green sedan mirrors. */
 export const PROBE = start(REFLECTPROBE_FX);
 export const MIRROR = start(SSR_FX, { res: 0.5, reach: 25, quality: 0.2, denoise: 0 });
@@ -118,8 +114,8 @@ export const viewRows = () => [
   { type: 'button', id: 'sedan.drive', group: 'Green sedan', label: 'Drive downhill', text: 'Play', hint: 'Starts again near the top and stops before the first street.', onClick: () => setSedan(true) },
   { type: 'button', id: 'sedan.park', group: 'Green sedan', label: 'Back to spot', text: 'Park', onClick: () => setSedan(false) },
   ...shared(VEHICLES_FX, SPRINGS, { only: ['rate', 'damp', 'high'] }),
-  ...TRIAL_ROWS.map(([key, label, min, max, hint]) => own(CAR_TRIAL, 'trial', 'Green sedan: trial look')([key, label, min, max, 0.01, none, hint])),
-  { type: 'button', id: 'trial-copy', group: 'Green sedan: trial look', label: 'These values', text: 'Copy', hint: 'Copies the trial values as JSON.', onClick: () => navigator.clipboard?.writeText(JSON.stringify(CAR_TRIAL)) },
+  ...one(COMPACT_FX, CAR_TRIAL, { only: TRIAL }, 'Green sedan: trial look'),
+  { type: 'button', id: 'trial-copy', group: 'Green sedan: trial look', label: 'These values', text: 'Copy', hint: 'Copies the trial values as JSON.', onClick: () => navigator.clipboard?.writeText(JSON.stringify(Object.fromEntries(TRIAL.map(k => [k, CAR_TRIAL[k]])))) },
   ...one(REFLECTPROBE_FX, PROBE),
   ...[['film', 'Film', 'Thirty frames a second, a light blend, grain and halation. Its medium stands in Film: Medium.'], ['flare', 'Lens flare', 'The sun and the street lamps flare in the lens.'], ['bloom', 'Bloom', 'Bright things glow.'], ['bounce', 'Bounce light', 'Light that walls and ground give each other. It costs the most, and puddles lose their mirror.']].map(([key, label, hint]) => ({ type: 'toggle', id: `look.${key}`, group: 'Switches', label, hint, value: LOOK[key], persist: true, onToggle: on => { LOOK[key] = on; VIEW.change(LOOK, key); } })),
   ...Object.keys(SCENE).map(key => ({ type: 'toggle', id: `scene.${key}`, group: 'Scene', label: NAMES[key], value: SCENE[key], persist: true, onToggle: on => { SCENE[key] = on; VIEW.change(SCENE, key); } })),
@@ -145,7 +141,7 @@ export const viewRows = () => [
   ...one(SSR_FX, MIRROR, { only: ['amount', 'reach', 'edge', 'quality', 'res', 'blur'] }, SCREENLIGHT_FX.group),
 ];
 
-const BAGS = { scene: SCENE, cam: CAMERA, light: LIGHT, [GRADE_FX.id]: GRADE, air: HAZE, focus: FOCUS, look: LOOK, flow: FLOW, drivers: TRAFFIC, [VEHICLES_FX.id]: SPRINGS, [FARLIGHTS_FX.id]: LAMPS, [THREEPOST_FX.id]: BLOOM, [SURFACES_FX.id]: SURFACES, [GI_FX.id]: SHADE, [SSR_FX.id]: MIRROR, [REFLECTPROBE_FX.id]: PROBE, trial: CAR_TRIAL };
+const BAGS = { scene: SCENE, cam: CAMERA, light: LIGHT, [GRADE_FX.id]: GRADE, air: HAZE, focus: FOCUS, look: LOOK, flow: FLOW, drivers: TRAFFIC, [VEHICLES_FX.id]: SPRINGS, [FARLIGHTS_FX.id]: LAMPS, [THREEPOST_FX.id]: BLOOM, [SURFACES_FX.id]: SURFACES, [GI_FX.id]: SHADE, [SSR_FX.id]: MIRROR, [REFLECTPROBE_FX.id]: PROBE, [COMPACT_FX.id]: CAR_TRIAL };
 /** Puts the values that the bar kept from last time back in the bags. */
 export function takeStored(ui, rows) {
   for (const { id } of rows) {

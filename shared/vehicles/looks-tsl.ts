@@ -145,7 +145,7 @@ const WEAR = {
 };
 
 /** Wear in patches that belong to the part, so they do not move when the car moves. */
-function wear(T, n, kind) {
+function wear(T, n, kind, amount) {
   const { diffuseColor, dot, float, floor, fract, materialMetalness, materialRoughness, min, mix, positionGeometry, smoothstep, vec3 } = T;
   const hash = q => { const p = fract(q.mul(0.3183099).add(vec3(0.71, 0.113, 0.419))).mul(17); return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z))); };
   const grit = x => {
@@ -154,13 +154,13 @@ function wear(T, n, kind) {
   };
   const cloud = k => { const p = positionGeometry.mul(k); return grit(p).mul(0.6).add(grit(p.mul(2.3).add(3.7)).mul(0.4)); };
   const paint = f => { const own = n.setupDiffuseColor; n.setupDiffuseColor = function (b) { own.call(this, b); f(diffuseColor.rgb); }; };
-  if (kind === 'pile') return paint(c => c.mulAssign(grit(positionGeometry.mul(190)).mul(0.4).add(0.76)));
+  if (kind === 'pile') return paint(c => c.mulAssign(mix(1, grit(positionGeometry.mul(190)).mul(0.4).add(0.76), amount)));
   if (kind === 'used') {
-    const used = smoothstep(0.34, 0.74, cloud(6.5));
+    const used = smoothstep(0.34, 0.74, cloud(6.5)).mul(amount);
     n.roughnessNode = min(float(1), materialRoughness.add(used.mul(0.1)));
-    return paint(c => c.mulAssign(mix(vec3(0.92, 0.91, 0.90), vec3(0.58, 0.54, 0.46), used)));
+    return paint(c => c.mulAssign(mix(mix(vec3(1), vec3(0.92, 0.91, 0.90), amount), vec3(0.58, 0.54, 0.46), used)));
   }
-  const [size, tone, share, rough, bare] = WEAR[kind], dirt = smoothstep(0.26, 0.82, cloud(size));
+  const [size, tone, share, rough, bare] = WEAR[kind], dirt = smoothstep(0.26, 0.82, cloud(size)).mul(amount);
   n.roughnessNode = mix(materialRoughness, float(rough), dirt);
   n.metalnessNode = mix(materialMetalness, float(bare), dirt);
   paint(c => c.assign(mix(c, vec3(...tone), dirt.mul(share))));
@@ -175,8 +175,9 @@ const keyOf = v => (typeof v === 'number' ? v : v.uuid);
  * rough: the roughness of metallic paint from afar.
  * metalShare: 1 is the metallic paint, 0 a plain colour.
  * paneShine: how strongly the windows mirror, in place of the car's own 2.2.
+ * wearShare: 0 is a car with no dust, rust or worn patches.
  */
-export function lookMaterial(T, G, m, { rough = 0.37, metalShare = 1, paneShine = null } = {}) {
+export function lookMaterial(T, G, m, { rough = 0.37, metalShare = 1, paneShine = null, wearShare = 1 } = {}) {
   const look = lookOf(m), n = new G[m.isMeshPhysicalMaterial ? 'MeshPhysicalNodeMaterial' : 'MeshStandardNodeMaterial']();
   for (const k of Object.keys(m)) if (!SKIP.has(k)) n[k] = m[k];
   // A physical material keeps these behind an accessor.
@@ -186,13 +187,13 @@ export function lookMaterial(T, G, m, { rough = 0.37, metalShare = 1, paneShine 
   if (!look) return n;
   const pane = m.name === 'glass' ? paneShine : null;
   if (look.metal) metal(T, n, rough, T.float(metalShare));
-  if (look.worn) wear(T, n, look.worn);
+  if (look.worn) wear(T, n, look.worn, T.float(wearShare));
   if (look.ribs) ribs(T, n);
   if (look.through) depth(T, n, look.through === 'shell');
   if (look.through === 'shell') n.roughnessNode = T.mix(0.15, 0.1, T.step(T.positionGeometry.x, -1.5));
   if (look.clear || look.through) glow(T, n, { through: look.through === 'shell', gain: pane ?? look.clear ?? 1, cover: !!look.clear, box: look.through === 'back' });
   // Two looks never share a program.
-  const key = JSON.stringify([look, keyOf(rough), keyOf(metalShare), pane && keyOf(pane)]), own = n.customProgramCacheKey;
+  const key = JSON.stringify([look, keyOf(rough), keyOf(metalShare), keyOf(wearShare), pane && keyOf(pane)]), own = n.customProgramCacheKey;
   n.customProgramCacheKey = function () { return own.call(this) + key; };
   return n;
 }

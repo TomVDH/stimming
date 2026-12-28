@@ -73,6 +73,7 @@ import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
+import { COMPACT_FX } from '../shared/vehicles/compact-fx.js';
 import { VEHICLES } from '../shared/vehicles/sizes.js';
 import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
 import { SKIN_FX } from '../shared/diorama/skin-fx.js';
@@ -755,6 +756,23 @@ export const BENCH = {
     units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], doors: [100, ' %', 0] },
     ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0]], {
       yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.',
+    }) },
+  // The near sedan with its paint, glass, wear and lamps (stimming-4g2k).
+  compact: { name: 'Compact sedan', file: 'vehicles/compact-tsl.js',
+    family: 'matter', scene: 'Lane', sheet: true, load: () => import('./compactbench.js'), needs: 'WebGPU', run: ['play'], off: COMPACT_FX.neutral, dragsKnobs: true,
+    picks: [
+      { key: 'view', label: 'View', tip: 'Where the camera stands.', list: [['whole', 'Whole car'], ['wheel', 'Wheel'], ['lamp', 'Headlamp'], ['tail', 'Tail lamp'], ['driver', 'Driver\u2019s seat']],
+        loads: { whole: { yaw: 35, pitch: 8, zoom: 1 }, wheel: { yaw: 62, pitch: 6, zoom: 1 }, lamp: { yaw: 28, pitch: 8, zoom: 1 }, tail: { yaw: 150, pitch: 8, zoom: 1 }, driver: { yaw: 0, pitch: 8, zoom: 1 } },
+        tips: { whole: 'All of the car. Drag to go round it.', wheel: 'The front wheel.', lamp: 'The headlamp behind its cover.', tail: 'The tail lamp and its ribs.', driver: 'Out of the driver\u2019s seat. Drag to look round.' } },
+      { key: 'light', label: 'Light', tip: 'The light over the lane.', list: [['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']],
+        loads: { day: { lamps: 0 }, evening: { lamps: 0 }, night: { lamps: 1 } }, tips: { day: 'A high sun and a clear sky.', evening: 'A low sun along the lane.', night: 'One street lamp, and the car\u2019s own lamps.' } },
+    ],
+    chips: v => (v.view === 'whole' ? [['Side', 'Turns the camera to one side of the car.', [['Three quarters', v.yaw === 35, { yaw: 35, pitch: 8 }, 'The front corner.'], ['Front', v.yaw === 0, { yaw: 0, pitch: 5 }, 'Straight at the front.'], ['Side', v.yaw === 90, { yaw: 90, pitch: 4 }, 'The right side.'], ['Back', v.yaw === 180, { yaw: 180, pitch: 6 }, 'Straight at the back.'], ['Above', v.pitch === 60, { yaw: 35, pitch: 60 }, 'From high over the car.']]]] : []),
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ['New car', { wear: 0, haze: 0, coat: 1 }]],
+    read: (v, { live, inst }) => [...backendRead(v, { live, inst }), ...(live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : [])],
+    units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(COMPACT_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', -40, 80, 1, 8], ['zoom', 'Zoom', 0.5, 6, 0.05, 1]], {
+      yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
     }) },
   // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its six cards.
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',

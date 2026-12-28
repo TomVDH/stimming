@@ -12,7 +12,7 @@ import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
 import { leafMap, shingleMaps } from '../shared/surfaces-outdoor.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
-import { dressCar } from '../shared/vehicles/looks-tsl.js';
+import { makeCompact } from '../shared/vehicles/compact-tsl.js';
 import { makeReflectionProbe } from '../shared/reflectprobe-tsl.js';
 import { makePaints } from './alley-paints.js';
 import { makeTraffic } from './alley-traffic.js';
@@ -183,23 +183,9 @@ function agedPickup(coat) {
   return group;
 }
 
-/** The compact sedan in its metallic green. The looks of its paint and lamps are shared. */
+/** The shared compact sedan, with a small contact patch under each tyre. */
 function greenSedan(rig) {
-  const live = { rough: TSL.uniform(0.37), metalShare: TSL.uniform(1), paneShine: TSL.uniform(2.2) };
-  const car = dressCar(TSL, THREE, makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig }), live);
-  let pane = null;
-  car.group.traverse(part => { if (part.material?.name === 'glass') pane = part.material; });
-  /** Trial: sets the shine and the metal of the paint and the windows from the Dev sheet. */
-  car.trial = v => {
-    Object.assign(car.body, { clearcoat: Math.max(v.coat, 0.001), clearcoatRoughness: v.haze });
-    live.rough.value = v.soft;
-    live.metalShare.value = v.metal;
-    live.paneShine.value = v.paneShine;
-    if (pane) Object.assign(pane, { roughness: v.paneSoft, metalness: v.paneMetal, opacity: v.paneDark });
-  };
-  const { group, body, length, width, wb, track } = car;
-  // Old paint: its coat is thin and a little dull.
-  Object.assign(body, { clearcoat: 0.45, clearcoatRoughness: 0.14 });
+  const car = makeCompact(TSL, THREE, { rig }), { group, length, width, wb, track } = car;
   // The patch is thin at its corners, so each tyre gets a small one.
   const pad = group.children.find(m => m.material.isMeshBasicMaterial);
   for (const x of [-1, 1]) for (const y of [-1, 1]) {
@@ -358,7 +344,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   const car = greenSedan(rig);
   const sedan = rig ? sedanMotion(car, scene.getObjectByName('asphalt/').geometry, head.lane.ahead, springs) : null;
   scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
-  const coats = new Set(car.group.children.map(part => part.material).filter(m => m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial));
+  const { coats } = car;
   // The cabin's lining and dials glow a little to stand for daylight, so the glow follows the sun.
   const cabin = [...coats].filter(m => m.emissive.getHex()).map(m => [m, m.emissiveIntensity]);
   const at = new THREE.Object3D();
@@ -473,7 +459,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       mirrorLane();
     },
     probe,
-    trialLook: car.trial,
+    trialLook: car.set,
     /** Captures the lane again, after a part or the sedan moved. */
     mirrorLane,
     /** pov: bearing and pitch in degrees, lens in mm; metres from the eye down the alley, to its right and up. The eye keeps its height over the asphalt. */
