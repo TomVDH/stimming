@@ -156,9 +156,9 @@ function wear(T, n, kind, amount) {
   const paint = f => { const own = n.setupDiffuseColor; n.setupDiffuseColor = function (b) { own.call(this, b); f(diffuseColor.rgb); }; };
   if (kind === 'pile') return paint(c => c.mulAssign(mix(1, grit(positionGeometry.mul(190)).mul(0.4).add(0.76), amount)));
   if (kind === 'used') {
-    const used = smoothstep(0.34, 0.74, cloud(6.5)).mul(amount);
-    n.roughnessNode = min(float(1), materialRoughness.add(used.mul(0.1)));
-    return paint(c => c.mulAssign(mix(mix(vec3(1), vec3(0.92, 0.91, 0.90), amount), vec3(0.58, 0.54, 0.46), used)));
+    const used = smoothstep(0.30, 0.70, cloud(3)).mul(amount);
+    n.roughnessNode = min(float(1), materialRoughness.add(used.mul(0.06)));
+    return paint(c => c.mulAssign(mix(mix(vec3(1), vec3(0.81, 0.79, 0.75), amount), vec3(0.78, 0.76, 0.715), used)));
   }
   const [size, tone, share, rough, bare] = WEAR[kind], dirt = smoothstep(0.26, 0.82, cloud(size)).mul(amount);
   n.roughnessNode = mix(materialRoughness, float(rough), dirt);
