@@ -143,7 +143,9 @@ Tom, 2026-12-24: "we need a variety of colours and body paint finishes -- some p
 | Matte: no clear coat, no sharp reflections | To do |
 | Rusty: faded paint, rust at the lower edges and round the arches, dirt | To do |
 
-Then one bigger list of colours, and a finish for each copy in `cars()`, so a kind stays one draw a part. Robot car park needs the same in TSL.
+The bigger list of colours is `CAR_PAINTS` in `sizes.ts`: 19 street paints, each with its share of 100 cars (Tom, 2026-12-27: "also more car colours"). A toy passes `paint` as a number from 0 to 1, or a colour of its own.
+
+Then a finish for each copy in `cars()`, so a kind stays one draw a part. Robot car park needs the same in TSL.
 
 ## Suspension
 

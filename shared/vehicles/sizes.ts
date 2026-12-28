@@ -36,6 +36,30 @@ export const rareCar = (roll?: number, search = globalThis.location?.search ?? '
   return page;
 };
 
+/** The street paints of the cars: one list for every toy.
+ * share is the count of cars in 100 with the paint.
+ * The rare car's green is not here.
+ * Only that car has it. */
+export const CAR_PAINTS: { id: string; label: string; hex: number; share: number }[] = [
+  { id: 'white', label: 'White', hex: 0xcfcdc6, share: 16 }, { id: 'silver', label: 'Silver', hex: 0x9da1a3, share: 14 },
+  { id: 'grey', label: 'Grey', hex: 0x5a5f64, share: 13 }, { id: 'black', label: 'Black', hex: 0x24272b, share: 13 },
+  { id: 'graphite', label: 'Graphite', hex: 0x3b3f45, share: 5 },
+  { id: 'darkblue', label: 'Dark blue', hex: 0x2b4562, share: 6 }, { id: 'bluegrey', label: 'Blue grey', hex: 0x53708a, share: 4 },
+  { id: 'blue', label: 'Blue', hex: 0x2c5a96, share: 3 }, { id: 'lightblue', label: 'Light blue', hex: 0x8eafc6, share: 2 },
+  { id: 'darkred', label: 'Dark red', hex: 0x7c2a26, share: 5 }, { id: 'red', label: 'Red', hex: 0xa6241f, share: 4 },
+  { id: 'darkgreen', label: 'Dark green', hex: 0x3d5446, share: 3 }, { id: 'teal', label: 'Teal', hex: 0x2e6866, share: 2 },
+  { id: 'beige', label: 'Beige', hex: 0xa8946f, share: 3 }, { id: 'champagne', label: 'Champagne', hex: 0xc4b8a0, share: 2 },
+  { id: 'brown', label: 'Brown', hex: 0x5a3f30, share: 2 }, { id: 'orange', label: 'Orange', hex: 0xbf5f26, share: 1 },
+  { id: 'yellow', label: 'Yellow', hex: 0xcfae38, share: 1 }, { id: 'aubergine', label: 'Aubergine', hex: 0x4b2f47, share: 1 },
+];
+const ALL_PAINTS = CAR_PAINTS.reduce((sum, p) => sum + p.share, 0);
+/** The place in CAR_PAINTS for a number from 0 to 1.
+ * A common paint takes more of that range. */
+export const carPaint = (at: number): number => {
+  let left = Math.min(Math.max(at, 0), 0.999999) * ALL_PAINTS;
+  return CAR_PAINTS.findIndex(p => (left -= p.share) < 0);
+};
+
 /** The buses. front is the front bumper from the middle of the first two axles, axle half their distance.
  * All else counts back from the front bumper: the bendy bus's joint and last axle, and the middle of each door.
  * fold is half the length of the bellows. track is the width between the wheels. floor is the floor's height. */

@@ -9,14 +9,16 @@ import { daySky } from '../shared/diorama/skin.js';
 import { makeSurfacesGL } from '../shared/surfaces-gl.js';
 import { makeVehicles, plainRoom, VEHICLES } from '../shared/vehicles/index.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
-import { BUS } from '../shared/vehicles/sizes.js';
+import { BUS, CAR_PAINTS } from '../shared/vehicles/sizes.js';
 import { hangSway, makeSway, stepSway } from '../shared/vehicles/springs.js';
 
-const GREY = 0x2a2d31, PAINT = new Color(0x7c2a26), LOAD = new Color(0x2f5f8a), DEG = Math.PI / 180;
+const GREY = 0x2a2d31, PAINTS = CAR_PAINTS.map(p => new Color(p.hex)), LOAD = new Color(0x2f5f8a), DEG = Math.PI / 180;
 // A pull-away and a stop: the seconds of each part, then its push in m/s2.
 const DRIVE = [[2.5, 3], [1.5, 0], [1.5, -5], [2, 0]], LOOP = DRIVE.reduce((sum, [t]) => sum + t, 0);
 /** The push at a time in the drive. */
 const push = t => { for (const [long, a] of DRIVE) { if (t < long) return a; t -= long; } return 0; };
+// The card's first paint.
+const FIRST = CAR_PAINTS.findIndex(p => p.id === 'darkred');
 // The Indicators chips, in their order.
 const SIGNALS = ['off', 'left', 'right', 'both'];
 
@@ -55,14 +57,14 @@ export function make(canvas, ctx) {
   const LIVERY = ['flemish', 'brussels'];
   // With less motion the lamps stay lit, so one picture is enough.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let vals = { kind: 'sedan', livery: 0, signal: 0, stop: 1, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
+  let vals = { kind: 'sedan', livery: 0, signal: 0, stop: 1, paint: FIRST, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
   function build(name, kind) {
     const first = scene.children.length, { family, long, bodies, poles, loads = [] } = VEHICLES[kind];
     let draw;
     if (family === 'car') {
       const car = V.cars(kind, 1);
-      draw = () => { car.set(m.identity(), { way, sway, brake: playing ? push(time) < 0 || speed < 0.1 : vals.stop > 0, paint: PAINT, signal: SIGNALS[vals.signal] }); car.done(); };
+      draw = () => { car.set(m.identity(), { way, sway, brake: playing ? push(time) < 0 || speed < 0.1 : vals.stop > 0, paint: PAINTS[Math.round(vals.paint)] ?? PAINTS[FIRST], signal: SIGNALS[vals.signal] }); car.done(); };
     } else {
       // Bodies with one model share its meshes.
       const count = new Map(), models = new Map();

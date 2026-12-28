@@ -232,6 +232,27 @@ test('a parked car can have its lamps off, and the others keep theirs', () => {
   assert.ok(glow.getX(0) < 0.3 && glow.getX(2) > 0.5, [...glow.array].join());
 });
 
+test('a car takes a street paint by a number, or a colour of its own', async () => {
+  const { CAR_PAINTS, carPaint } = await import('../shared/vehicles/sizes.ts');
+  assert.equal(CAR_PAINTS.reduce((sum, p) => sum + p.share, 0), 100);
+  assert.ok(CAR_PAINTS.length >= 16);
+  assert.equal(new Set(CAR_PAINTS.map(p => p.id)).size, CAR_PAINTS.length);
+  assert.equal(new Set(CAR_PAINTS.map(p => p.hex)).size, CAR_PAINTS.length);
+  // The rare car's green is its own.
+  assert.ok(!CAR_PAINTS.some(p => p.hex === 0x0a4638));
+  assert.deepEqual([carPaint(-1), carPaint(0), carPaint(1), carPaint(2)], [0, 0, CAR_PAINTS.length - 1, CAR_PAINTS.length - 1]);
+  // Each paint comes up as often as its share.
+  const seen = CAR_PAINTS.map(() => 0);
+  for (let i = 0; i < 1000; i++) seen[carPaint((i + 0.5) / 1000)]++;
+  assert.deepEqual(seen, CAR_PAINTS.map(p => p.share * 10));
+  const { V, meshes } = world(), cars = V.cars('sedan', 2), m = new Matrix4(), state = { way: 0, sway: { y: 0, pitch: 0, roll: 0 }, brake: false };
+  cars.set(m, { ...state, paint: 0.999 });
+  cars.set(m, { ...state, paint: new Color(1, 0, 0) });
+  cars.done();
+  const last = new Color(CAR_PAINTS.at(-1).hex), near = a => a.map(x => +x.toFixed(4));
+  assert.deepEqual(near([...meshes.find(mesh => mesh.instanceColor).instanceColor.array.slice(0, 6)]), near([last.r, last.g, last.b, 1, 0, 0]));
+});
+
 test('each car blinks its own indicators: left, right, both or none', () => {
   const { V, meshes } = world(), cars = V.cars('sedan', 4), m = new Matrix4(), state = { way: 0, sway: { y: 0, pitch: 0, roll: 0 }, paint: new Color(0xffffff), brake: false };
   // A blink starts dark, so the test looks at many times.

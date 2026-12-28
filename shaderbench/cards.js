@@ -69,7 +69,7 @@ import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
-import { VEHICLES } from '../shared/vehicles/sizes.js';
+import { CAR_PAINTS, VEHICLES } from '../shared/vehicles/sizes.js';
 import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
 import { SKIN_FX } from '../shared/diorama/skin-fx.js';
 import { BLOCKLIGHT_FX } from '../shared/diorama/light-fx.js';
@@ -191,6 +191,8 @@ const surgeChips = v => [
 const VEHICLE_IDLE = { car: ['inside', 'glass', 'doors', 'busRate', 'busDamp', 'busHigh'], bike: ['inside', 'glass', 'tint', 'doors', 'rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], bus: ['rate', 'damp', 'high'], train: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], ship: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] };
 // The vehicles that come in two liveries. A row of chips shows the choice, so its own knob hides.
 const LIVERIED = ['bus', 'bendy', 'tram', 'subway'];
+// Cars that keep their own colour.
+const OWN_PAINT = ['clown', 'compact'];
 // The settings each mode brings; the panel marks them as that mode's.
 const FILM_MODES = [
   { by: 'body', name: v => `${BODY_NAMES[v.body]} settings`, keys: v => (v.body === 1
@@ -753,12 +755,12 @@ export const BENCH = {
       : VEHICLES[v.kind].family === 'car' ? [['Indicators', 'The amber lamps that blink.', [pick(v, 'signal', 0, 'Off', 'No lamp blinks.'), pick(v, 'signal', 1, 'Left', 'The left side blinks.'), pick(v, 'signal', 2, 'Right', 'The right side blinks.'), pick(v, 'signal', 3, 'Both', 'Both sides blink, as a warning.')]],
         ['Stop lamps', 'The red lamps of the brakes. Play sets them itself.', [pick(v, 'stop', 0, 'Off', 'The car does not brake.'), pick(v, 'stop', 1, 'On', 'The car brakes.')]]] : []),
     // A car has springs. A bus, a train or a ship has seats, windows and doors.
-    hide: (k, v) => k === 'livery' || k === 'signal' || k === 'stop' || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
+    hide: (k, v) => k === 'livery' || k === 'signal' || k === 'stop' || (k === 'paint' && (VEHICLES[v.kind].family !== 'car' || OWN_PAINT.includes(v.kind))) || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
     read: (_v, { live }) => (live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : []),
     units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], doors: [100, ' %', 0] },
-    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0], ['signal', 'Indicators', 0, 3, 1, 0], ['stop', 'Stop lamps', 0, 1, 1, 1]], {
-      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.', stop: 'The red lamps of the brakes.',
-    }) },
+    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0], ['signal', 'Indicators', 0, 3, 1, 0], ['stop', 'Stop lamps', 0, 1, 1, 1], ['paint', 'Colour', 0, CAR_PAINTS.length - 1, 1, CAR_PAINTS.findIndex(p => p.id === 'darkred')]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.', stop: 'The red lamps of the brakes.', paint: 'The paint of the car.',
+    }), names: { ...VEHICLES_FX.names, paint: CAR_PAINTS.map(p => p.label) } },
   // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its ten cards.
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
     ...onBlock(CUTAWAY_FX, [BLOCK_WIDE, ['Back', { yaw: 205, pitch: 24, zoom: 1, height: -0.6, depth: -3 }, 'From behind: the back wall and the earth sink.'], ['From above', { yaw: 28, pitch: 62, zoom: 1, height: -0.6, depth: -3 }, 'High over the block.']], {}, { off: true, run: ['play'] }) },

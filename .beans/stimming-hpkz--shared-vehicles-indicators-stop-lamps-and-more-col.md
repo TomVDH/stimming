@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T03:06:33Z
-updated_at: 2026-12-28T03:37:27Z
+updated_at: 2026-12-28T03:54:57Z
 parent: stimming-9y5h
 ---
 
@@ -16,7 +16,7 @@ One visual change at a time. Tom judges each one before the next.
 - [x] Indicators on the low-poly cars: each copy blinks left, right or both (module, WebGL)
 - [x] The Vehicles card has an Indicators control for cars
 - [x] Stop lamps on the low-poly cars show by day
-- [ ] More car colours: one shared list in the module
+- [x] More car colours: one shared list in the module
 - [ ] Tom's car in every use of the module (my reading: the 3 in 10 chance becomes always)
 - [ ] Transit hub takes the new features (its chats own transit/)
 - [ ] Robot car park takes the new features (WebGPU: its lamps are the toy's own code; ask before an edit in carpark/)
@@ -28,3 +28,7 @@ The outer end of a wide lamp, or the foot of a tall lamp, shows amber. A lit ind
 ## Stop lamps (step 2)
 
 Tom, 2026-12-27: "Yes, stop lamps". With the brakes on, a tail lamp has a least red light that the lamps' strength does not dim, so it shows by day. A stronger red turned orange in the tone map, so the light is a least light and not an added one. The Vehicles card has Stop lamps chips (Off, On) for a car at rest; Play sets the brakes itself. Seen on the card: sedan and small van, with Lamps at 2.4 and at 0, and with the indicators on. Waits for Tom's look.
+
+## Colours (step 3)
+
+Tom, 2026-12-27: "Yes, colours". `CAR_PAINTS` in `shared/vehicles/sizes.ts` is the one list: 19 street paints, each with a label and its share of 100 cars. White, silver, grey and black are 56 of 100; orange, yellow and aubergine are 1 each. No neon. `carPaint(at)` gives the place in the list for a number from 0 to 1. `cars().set()` takes `paint` as that number, or as a colour of the toy's own, so no toy breaks. The rare car's green is not in the list. The Vehicles card has a Colour control in Test scene, for cars with a paint of their own choice (not the clown truck, not the rare car). Seen on the card: all 19 on the sedan; no console errors. The toys still pass their own lists: Transit hub's chats own `transit/`, Robot car park's chat owns `carpark/`.

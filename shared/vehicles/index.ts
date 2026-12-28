@@ -6,8 +6,8 @@
 //   const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), values });
 //   const cabs = V.body('trainCab', 2), cars = V.cars('sedan', 8);
 //   cabs.set(matrix, { near: 1 }); cabs.done();      // each frame: set each copy, then done
-import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
-import type { Camera, Color, Group, Material, Matrix4, Mesh, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
+import { Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
+import type { Camera, Group, Material, Matrix4, Mesh, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { cityBike, farBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
@@ -25,7 +25,7 @@ import { hstCab, hstMid, hstPower } from './highspeed.js';
 import { icCoach, icLoco } from './intercity.js';
 import { blueCab, blueMid, bluePower, blueTwin } from './bluehst.js';
 import { redEnd, redMid, redPower } from './redhst.js';
-import { RARE, rareCar } from './sizes.js';
+import { CAR_PAINTS, carPaint, RARE, rareCar } from './sizes.js';
 import type { BodyId, CarKind, Livery } from './sizes.js';
 import { BUS_SPRINGS, SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
@@ -38,7 +38,7 @@ import { trainCab, trainMid } from './train.js';
 import { tramCab, tramFold, tramHung, tramMid } from './tram.js';
 import { VEHICLES_FX } from './vehicles-fx.js';
 
-export { VEHICLES } from './sizes.js';
+export { CAR_PAINTS, carPaint, VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
@@ -63,9 +63,14 @@ const CLOSE = 0.1;
 const DIM = 0.12, FULL = 0.6;
 // A copy with less than no light has its head lamps off too.
 const OFF = -1;
-/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. signal blinks its indicators. The rare car keeps its own paint.
+// The street paints, as colours.
+const STREET = CAR_PAINTS.map(p => new Color(p.hex));
+/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. signal blinks its indicators.
+ * paint is a colour, or a number from 0 to 1.
+ * The number picks a street paint.
+ * The rare car keeps its own paint.
  * dark: all lamps are off, for a car that is parked. The rare car takes no dark. */
-export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color; signal?: Signal; dark?: boolean }
+export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color | number; signal?: Signal; dark?: boolean }
 /** set adds one car for this frame; done draws the cars that set added. */
 export interface Cars { length: number; wb: number; track: number; set: (m: Matrix4, state: CarState) => void; done: () => void }
 
@@ -180,7 +185,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
           // No two cars blink in step.
           blink(side, signal, t + 0.37 * n, calm);
           turn.setXY(n, side.x, side.y);
-          paint.toArray(tint.array, 3 * n++);
+          (typeof paint === 'number' ? STREET[carPaint(paint)] : paint).toArray(tint.array, 3 * n++);
         },
         done() {
           drawn = n;
