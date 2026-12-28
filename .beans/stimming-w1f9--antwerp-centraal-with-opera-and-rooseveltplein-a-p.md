@@ -319,4 +319,6 @@ Stage 5, trams, 2026-12-28: they run in the street, round the loop and in the fo
 
 Stage 5, buses, 2026-12-28: five ways with the map's stops, and trams and buses give way to each other (`stimming-ey2f`). Tom: "Good, add cars".
 
-Stage 5, cars, 2026-12-28: up to 22 cars on eight ways, one of them down to the car park (`stimming-scaj`). Cyclists are left. A frame must be measured on a quiet Mac before the people of stage 6.
+Stage 5, cars, 2026-12-28: up to 22 cars on eight ways, one of them down to the car park (`stimming-scaj`). Tom: "Good, add cyclists".
+
+Stage 5, cyclists, 2026-12-28: up to 20 on six ways, and bicycles in the racks (`stimming-uyov`). That ends stage 5. A frame must be measured on a quiet Mac before the people of stage 6. Tom's look comes before that stage.

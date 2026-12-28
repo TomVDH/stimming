@@ -32,7 +32,7 @@ const KNEE_LIFT = 0.12;
 const PART = [1, 0.7, 0.45], ALONG = [0.045, -0.05, -0.075], ACROSS = [0, 0, 0.018];
 
 /** The card's burnt-in name: the pass's values, and the title for the next frames. */
-export type GpuTitle = { set(values: Record<string, number>): void; show(strip: TitleStrip | null, place?: TitlePlace, light?: number, shade?: number, still?: boolean): void };
+export type GpuTitle = { set(values: Record<string, number>): void; show(strip: TitleStrip | null, place?: TitlePlace, light?: number, shade?: number, still?: boolean, typed?: number, soft?: number): void };
 export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm>; title: GpuTitle; three: typeof import('three/webgpu') }> {
   const THREE = await import('three/webgpu');
   const TSL = await import('three/tsl');
@@ -685,11 +685,11 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   let titleOn = false, titleStill = false;
   const title: GpuTitle = {
     set: (values: Record<string, number>) => titles.set(values),
-    /** One title for the next frames; no strip, or light 0, draws none. still holds the grain. */
-    show(strip: TitleStrip | null, place?: TitlePlace, light = 0, shade = 1, still = false) {
+    /** One title for the next frames; no strip, or light 0, draws none. still holds the grain. typed and soft: the burn-on. */
+    show(strip: TitleStrip | null, place?: TitlePlace, light = 0, shade = 1, still = false, typed = 9, soft = 1) {
       titleOn = !!strip?.px && !!place && light > 0;
       titleStill = still;
-      titles.layer(0, titleOn ? strip : null, place, light, 9, 1, shade);
+      titles.layer(0, titleOn ? strip : null, place, light, typed, soft, shade);
     },
   };
 

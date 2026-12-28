@@ -20,7 +20,7 @@ import { VEHICLES_FX } from '../../shared/vehicles/vehicles-fx.js';
 import { WEATHER_FX } from '../../shared/weather-fx.js';
 import { WETGROUND_FX } from '../../shared/wetground-fx.js';
 import { initPage } from '../../shared/stim.js';
-import type { SettingRow } from '../../shared/stim.js';
+import type { ActionSpec, KeyEntry, SettingRow } from '../../shared/stim.js';
 import type { Cut } from '../../shared/diorama/cut.js';
 import type { Day } from '../../shared/diorama/day.js';
 import type { Grade } from '../../shared/diorama/grade.js';
@@ -65,6 +65,8 @@ export interface BarPlace {
   scene?: readonly SettingRow[];
   /** The rows of an effect that only this place has. They follow the rain's. */
   more?: readonly SettingRow[];
+  /** Buttons that only this place has. They follow the Place button. */
+  actions?: readonly ActionSpec[];
   /** False hides the rows of the traffic sim. */
   traffic?: boolean;
 }
@@ -77,7 +79,7 @@ const CAMERA: readonly [CamKey, string, Range][] = [
   ['fov', 'Lens (degrees)', [10, 70, 1]], ['lx', 'Look along', [-140, 180, 0.5]], ['ly', 'Look at height', [-26, 80, 0.1]], ['lz', 'Look at depth', [-165, 108, 0.5]],
 ];
 /** Makes the bar. The Settings stand in two groups: what the block shows, and how the picture is drawn. */
-export function makeBar({ toy, home, ranges, first, world, view, day, hour, weather, loop: { draw, tv, wake: roll }, puddle, rain, lit, shade, gi, lights, skin, cut, people, grade, film, vehicles, rows, scene = [], more = [], traffic = true }: BarPlace) {
+export function makeBar({ toy, home, ranges, first, world, view, day, hour, weather, loop: { draw, tv, wake: roll }, puddle, rain, lit, shade, gi, lights, skin, cut, people, grade, film, vehicles, rows, scene = [], more = [], actions = [], traffic = true }: BarPlace) {
   const wake = () => { tv.touch(); roll(); };
   // A place with a name of its own finds the toy's name and page text there too.
   if (toy !== 'transit') {
@@ -94,10 +96,11 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
     const [min, max, step] = ranges[id] ?? wide;
     return { id, label, group: 'Camera', type: 'slider', min, max, step, value: view.cam[id], persist: false, onInput: (v: number) => { view.put(id, v); draw(); } };
   });
+  const help: KeyEntry[] = view.rail ? [['drag', 'Travel along the street, and tilt'], ['Shift and drag, or two fingers', 'Turn the view'], ['wheel or pinch', 'Zoom in at the pointer, or out'], ['← →', 'Travel in steps; with Shift, turn'], ['↑ ↓', 'Tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']]
+    : [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out to the whole block'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']];
   const ui = initPage({ id: toy, silent: true, bar: {
-    actions: [placeAction(() => { const tray = ui.action('place')?.tray; tray?.open(!tray.isOpen); })],
-    help: view.rail ? [['drag', 'Travel along the street, and tilt'], ['Shift and drag, or two fingers', 'Turn the view'], ['wheel or pinch', 'Zoom in at the pointer, or out'], ['← →', 'Travel in steps; with Shift, turn'], ['↑ ↓', 'Tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']]
-      : [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out to the whole block'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']],
+    actions: [placeAction(() => { const tray = ui.action('place')?.tray; tray?.open(!tray.isOpen); }), ...actions],
+    help: [...help, ...actions.flatMap(({ key, label, verb }): KeyEntry[] => key ? [[key, label ?? verb]] : [])],
     settings: [
       { ...hourRow({ first: first.hour, day, wake }), group: 'Scene' },
       { ...skyRow({ first: first.sky, weather, puddle, draw, wake }), group: 'Scene' },

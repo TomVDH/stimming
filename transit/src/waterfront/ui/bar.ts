@@ -7,7 +7,8 @@ import { FIRST_HOUR } from '../hour.ts';
 import { FIRST, STAY } from '../ferry.ts';
 import { setFerry } from '../scene/ferry.ts';
 import { CUT, PUDDLE, SKIN } from '../scene/grey.ts';
-import { FIGURES, GI, LIGHTS, LIT, RAIN, SHADE, V } from '../scene/light.ts';
+import { GI, LIGHTS, LIT, RAIN, SHADE, V } from '../scene/light.ts';
+import { FIGURES } from '../scene/people.ts';
 import { HARBOUR } from '../scene/water.ts';
 import { WORLD } from '../scene/world.ts';
 import { TOY } from '../setup.ts';
@@ -23,7 +24,5 @@ export const ui = makeBar({
     // A ferry comes every 15 minutes, so this row brings one at once.
     { id: 'ferry', label: 'Seconds from its stop', group: 'Ferry', type: 'slider', min: -FIRST, max: STAY + FIRST, step: 1, value: -FIRST, persist: false, onInput: (v: number) => { setFerry(v); LOOP.draw(); } },
   ],
-  // No car or bus drives yet, so the rows of their springs stay out.
-  rows: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint'], traffic: false,
   ranges: { lx: [-65, 145, 0.5], ly: [-26, 80, 0.1], lz: [-340, 115, 0.5] },
 });

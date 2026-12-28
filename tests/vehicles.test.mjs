@@ -368,8 +368,8 @@ test('the dutch livery changes the colours of the one-floor train, and not its s
   assert.equal(dutch, plain);
 });
 
-test('the rotterdam livery gives the tram and the subway train their own colours and front, and not another size', () => {
-  for (const body of ['tramCab', 'tramHung', 'tramMid', 'subCab', 'subMid']) {
+test('the rotterdam livery gives the tram, the subway train and the buses their own colours and front, and not another size', () => {
+  for (const body of ['tramCab', 'tramHung', 'tramMid', 'subCab', 'subMid', 'cityBus', 'bendyFront', 'bendyRear']) {
     const [plain, own] = [undefined, 'rotterdam'].map(livery => {
       const { V, meshes } = world();
       V.body(body, 1, { livery });

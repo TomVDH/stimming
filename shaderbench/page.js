@@ -17,6 +17,7 @@ import { cardPanel } from './panel.js';
 import { ROWS, closeRows } from './rows.js';
 import { sharedCard } from './sharedcard.js';
 import { callOf, sidesOf, sideValues, presetOf, sitePatch, startValues, toyPatch } from './values.js';
+import { loadClips } from './explosionclips.js';
 import { DEV_WIRES } from '../shared/devrows.js';
 import { KNOBS, FXS, TINT, uName, LIGHTS, BACKS, WALKER_A, PRESETS, H_INT, kitA, kitB, KIT, SKY_PRE, OUT_PRE } from './compare.js';
 import { SYSTEMS, wiringOf, wiringHtml } from './wiring.js';
@@ -320,10 +321,10 @@ const touch = () => {
 window.fxHash = () => new Promise(res => {
   touch();
   requestAnimationFrame(() => {
-    const c = [...view.querySelectorAll('canvas')].reverse().find(x => x.style.display !== 'none' && x.width > 0 && !x.hidden && x.offsetParent);
+    const c = [...view.querySelectorAll('canvas, video')].reverse().find(x => x.style.display !== 'none' && (x.videoWidth || x.width) && !x.hidden && x.offsetParent);
     if (!c) { res('no canvas'); return; }
     const t = document.createElement('canvas');
-    t.width = c.width; t.height = c.height;
+    t.width = c.videoWidth || c.width; t.height = c.videoHeight || c.height;
     const x = t.getContext('2d', { willReadFrequently: true });
     x.drawImage(c, 0, 0);
     const d = x.getImageData(0, 0, t.width, t.height).data;
@@ -552,6 +553,7 @@ const DATA = await fetch('data.json').then(r => r.json()).catch(() => ({}));
 const TOYS = { ...DATA.files };
 // The cards that have a tile picture (tools/benchtiles.mjs).
 const TILES = await fetch('tiles/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []);
+await loadClips();
 // A card with two modules counts the toys of both.
 for (const c of Object.values(BENCH)) for (const f of c.also ?? []) {
   const a = TOYS[c.file], b = TOYS[f], ids = new Set(a?.users.map(u => u.id));
@@ -827,6 +829,10 @@ addEventListener('keydown', e => {
 });
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
+if (qm === 'explosion') {
+  const kind = new URLSearchParams(location.search).get('kind'), { loads } = BENCH.explosion.picks[0];
+  if (kind && Object.hasOwn(loads, kind)) Object.assign(bval.explosion, loads[kind], { kind });
+}
 // The sea's old address opens the sea.
 if (qm === 'ocean') Object.assign(bval.water, BENCH.water.presets.sea, { call: 'sea' });
 // The post cards switch each part of the chain on the picture.

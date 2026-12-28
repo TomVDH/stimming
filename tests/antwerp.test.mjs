@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, ARCHES, BASE, BLOCK, CHECKS, clear, CROSS, DEEP, DOME, DOWN, EAST, eastX, EASTROOMS, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, ISLAND, LANDING, LANTERNS, LEVELS, LIFTS, NORTH_GLASS, RACKS, RIB, ROOMS, SHOPS, STAIR, STONE, STOPS, STREET, TOWERS, TUBE, tubeY, UNDER, VAULT, VOID, ZEBRAS } from '../transit/src/antwerp/dims.ts';
-import { ACROSS, CROSSING, DRIVEN, GREENS, HOUSES, ISLES, PLATFORMS, POLES, SHEDS, STANDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
+import { ACROSS, CROSSING, DRIVEN, GREENS, HIRE, HOUSES, ISLES, PLATFORMS, POLES, SHEDS, STANDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
 import { inTunnel, LINES, makeTrains, place, shown, STOCK } from '../transit/src/antwerp/trains.ts';
 import { HALF, joint as fold, LINES as TRAM_LINES, LONG, MIDS, placeOf, REACH, shown as seen } from '../transit/src/antwerp/trams.ts';
 import { FLEET, ROUTES } from '../transit/src/antwerp/buses.ts';
 import { CAR_WAYS, COUNT } from '../transit/src/antwerp/cars.ts';
+import { RIDES } from '../transit/src/antwerp/cyclists.ts';
 import { LANES, makeTraffic } from '../transit/src/antwerp/traffic.ts';
 import { poseAt } from '../transit/src/ways.ts';
 import { nearest, within } from '../transit/src/lines.ts';
@@ -271,6 +272,7 @@ test('for half an hour the trams run without a jump, never touch, and each line 
 /** The middle and the way of a bus's bodies, as points along each one. */
 const busSpots = a => {
   const P = { x: 0, z: 0, dx: 1, dz: 0 }, Q = { ...P }, body = (from, to, f, r) => { poseAt(a.route, a.s - f, P); poseAt(a.route, a.s - r, Q); const d = Math.hypot(P.x - Q.x, P.z - Q.z), u = (P.x - Q.x) / d, v = (P.z - Q.z) / d; return Array.from({ length: Math.ceil((to - from) / 1.5) + 1 }, (_, i) => { const s = f - Math.min(to, from + i * 1.5); return { x: P.x + u * s, z: P.z + v * s, dx: u, dz: v }; }); };
+  if (a.route.id.startsWith('bike')) { const p = [0.35, 0.9, 1.45].map(d => poseAt(a.route, a.s - d, { x: 0, z: 0, dx: 1, dz: 0 })); return p; }
   if (a.route.id.startsWith('car')) return body(0.5, (a.long ?? 4.6) - 0.5, 0.9, 3.6);
   return a.kind === 'bus' ? body(0.4, 11.6, 2.7, 8.6) : [...body(0.4, 10.2, 2.7, 8.6), ...body(10.6, 17.6, 10.25, 14.6)];
 };
@@ -291,12 +293,29 @@ test('buses and cars keep to the road, and a bus stops with its doors at a pole'
   }
 });
 
-test('for half an hour trams, buses and cars share the streets: nobody touches, nobody is stuck, and each way comes round', () => {
+test('the cyclists keep to the pavement and the paths, clear of what stands there', () => {
+  for (const r of RIDES) {
+    let over = 0;
+    for (let s = 0; s <= r.long; s++) {
+      const p = [r.spots[2 * s], r.spots[2 * s + 1]], down = r.ys[s] < -0.3;
+      if (!onBlock(p)) continue;
+      // On the road only where a pass has it.
+      if (onRoad(p) && !down) { over++; const d = Math.min(...[...DRIVEN, ...ISLES].map(l => nearest([...l, l[0]], p).d)); assert.ok(d < 0.6 || r.passes.some(q => s > q.from - 4 && s < q.upTo + 8) || r.id === 'bikeWest' && (p[1] < -36 || p[1] > 26), `${r.id} at ${s}: ${p}`); }
+      if (down) { assert.ok(p[1] > ROOMS.steps.c + 0.4 && p[1] < ROOMS.steps.d - 0.4 && r.inside, `${p}`); continue; }
+      for (const t of [...TREES, ...LANTERNS]) assert.ok(Math.hypot(t[0] - p[0], t[1] - p[1]) > 0.75, `${r.id} at ${s} and the tree at ${t}`);
+      for (const w of [ROOMS.way, ROOMS.ramp, ROOMS.entry, ROOMS.steps]) assert.ok(p[0] < w.a - 0.35 || p[0] > w.b + 0.35 || p[1] < w.c - 0.35 || p[1] > w.d + 0.35 || w === ROOMS.steps && r.inside && p[0] < w.a + 4 && p[1] > w.c + 0.4 && p[1] < w.d - 0.4, `${r.id} at ${s}: ${p}`);
+      for (const l of [...HIRE, ...SHEDS.map(h => h.line), ...HOUSES.map(h => h.line)]) assert.ok(!within(p, l), `${r.id} at ${s}: ${p}`);
+    }
+    assert.ok(over < 60, `${r.id}: ${over}`);
+  }
+});
+
+test('for half an hour trams, buses, cars and cyclists share the streets: nobody touches, nobody is stuck, and each way comes round', () => {
   const T = makeTraffic(5), dt = 0.1, done = new Map(), was = new Map(), still = new Map();
   let most = 0;
   for (let t = 0; t < 1800; t += dt) {
     T.step(dt);
-    const all = [...T.trams.all.filter(a => ['east', 'west', 'loop'].includes(a.route.id)), ...T.buses.all, ...T.cars.all];
+    const all = [...T.trams.all.filter(a => ['east', 'west', 'loop'].includes(a.route.id)), ...T.buses.all, ...T.cars.all, ...T.cyclists.all];
     for (const a of all) {
       const b = was.get(a);
       if (b && !b.out && a.out) done.set(b.id, (done.get(b.id) ?? 0) + 1);
@@ -305,12 +324,12 @@ test('for half an hour trams, buses and cars share the streets: nobody touches, 
       assert.ok(still.get(a) < 260, `${a.route.id} stands at ${a.s} from ${t - 260} on`);
     }
     if (Math.round(t * 10) % 10) continue;
-    const on = all.filter(a => !a.out), spots = on.map(a => a.kind ? busSpots(a) : MIDS.flatMap((_, i) => { const p = placeOf(a, i); return [-2.4, -0.8, 0.8, 2.4].map(d => ({ x: p.x + p.dx * d, z: p.z + p.dz * d })); }));
+    const on = all.filter(a => !a.out), spots = on.map(a => a.kind || a.route.id.startsWith('bike') ? busSpots(a) : MIDS.flatMap((_, i) => { const p = placeOf(a, i); return [-2.4, -0.8, 0.8, 2.4].map(d => ({ x: p.x + p.dx * d, z: p.z + p.dz * d })); }));
     most = Math.max(most, on.length);
     // Two middles keep half of both widths between them.
-    spots.forEach((p, i) => spots.slice(i + 1).forEach((q, j) => { const b = on[i + 1 + j], half = a => a.route.id.startsWith('car') ? 0.93 : a.kind ? 1.275 : HALF, room = half(on[i]) + half(b); for (const u of p) for (const v of q) assert.ok(Math.hypot(u.x - v.x, u.z - v.z) > room - 0.1, `${on[i].route.id} and ${b.route.id} at ${t.toFixed(1)}: ${u.x}, ${u.z}`); }));
+    spots.forEach((p, i) => spots.slice(i + 1).forEach((q, j) => { const b = on[i + 1 + j], half = a => a.route.id.startsWith('bike') ? 0.3 : a.route.id.startsWith('car') ? 0.93 : a.kind ? 1.275 : HALF, room = half(on[i]) + half(b); for (const u of p) for (const v of q) assert.ok(Math.hypot(u.x - v.x, u.z - v.z) > room - 0.1, `${on[i].route.id} and ${b.route.id} at ${t.toFixed(1)}: ${u.x}, ${u.z}`); }));
   }
   for (const l of LANES) assert.ok(done.get(l.id) > 2, `${l.id}: ${done.get(l.id)}`);
   assert.ok(T.cars.all.length === COUNT);
-  assert.ok(FLEET.length >= T.buses.all.filter(a => !a.out).length && most < 36, `${most}`);
+  assert.ok(FLEET.length >= T.buses.all.filter(a => !a.out).length && most < 56, `${most}`);
 });

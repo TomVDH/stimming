@@ -57,7 +57,8 @@ export const FX_PRESETS = {
   sorter: { post3: { strength: 0.25, radius: 0.2, threshold: 0, dirt: 0 }, film: {}, smoke: { ambient: 0.12, powder: 0.3, g: 0.2 } },
   // The space three: Star Chart's values are the defaults.
   // The card's name lies on the finished picture: Gas giant dive's values for such text (Tom, 2026-12-28).
-  starchart: { film: { hal: 1.3 }, burnin: { light: 0.62, tint: 0.8, soft: 1.5, glow: 0.7, grain: 0.55, grainSize: 2.4, through: 0.75 } },
+  // Pale letters with a halation in the star's own colour (Tom, 2026-12-28: "not that foul flat yellow").
+  starchart: { film: { hal: 1.3 }, burnin: { light: 0.66, tint: 0.42, soft: 1.5, glow: 1.7, halo: 1, grain: 0.55, grainSize: 2.4, through: 0.75 } },
   planetarium: { film: {} },
   deepfield: { film: {} },
   // Dépanneur: a steady snowfall; flakes a little shorter than Whiteout's.

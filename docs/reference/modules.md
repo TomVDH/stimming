@@ -240,6 +240,7 @@ Role: Pass. Systems: none.
 | Edge blur | `soft` | 0 ‰ | 6 ‰ | 1.1 ‰ | The blur’s radius, against the frame height. |
 | Lateral colour | `register` | 0 ‰ | 4 ‰ | 0.4 ‰ | How far red and blue part, against the frame height. |
 | Halation | `glow` | 0 | 2 | 0.5 | Light that spreads round the letters. |
+| Halation colour | `halo` | 0 % | 100 % | 0 % | Share of the picture’s deep colour in the halation; 0 keeps the letters’ colour. |
 | Grain | `grain` | 0 | 1 | 0.3 | Grain strength in the letters. |
 | Grain size | `grainSize` | 0.5 ‰ | 6 ‰ | 1.8 ‰ | The size of one grain, against the frame height. |
 | Grain rate | `fps` | 1 fps | 30 fps | 12 fps | How often the grain changes. |

@@ -4,6 +4,7 @@ import { fine } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { faces } from '../../shapes.ts';
 import { GLASS, leanOf, STEEL } from '../dims.ts';
+import { DOOR, DOORS } from '../floors.ts';
 import { APEX, ceiling, CURVE, EAST, EAST_FOOT, EAVE_LOW, EAVE_TOP, HEART, INNER, onWall, PYRAMID, REACH, REACH_LOW, SCREEN, SKYLIGHTS, SLOTS, UNDER, underside, upside, WALL, WEST, WEST_FOOT } from '../hall.ts';
 import type { Spot } from '../hall.ts';
 import { layer } from '../layer.ts';
@@ -96,7 +97,16 @@ function rod(tone: Tone, a: Spot, b: Spot, w: number) {
 /** Builds the glass fronts with their posts, from the ground to the wood. */
 export function fronts() {
   const line: Point[] = [[124, 26.4], [124, 44.9], [129.9, 112.6], [194.8, 114.3], [205.7, 60.5], [238, 57.3], [238, 26.4]], way = fine(line, 2.7), top = (x: number, z: number) => underside([x, z]);
-  PARTS.into('pane', () => band('glass', way, -0.05, 0.05, 0, top, false));
+  // A door leaves the glass open up to its beam.
+  const door = (a: Point, b: Point) => DOORS.some(({ at }) => Math.hypot((a[0] + b[0]) / 2 - at[0], (a[1] + b[1]) / 2 - at[1]) < 0.6);
+  let from = 0;
+  way.forEach((p, i) => {
+    const open = i > 0 && door(way[i - 1], p);
+    if (!open && i < way.length - 1) return;
+    const upTo = open ? i - 1 : i;
+    if (upTo > from) PARTS.into('pane', () => band('glass', way.slice(from, upTo + 1), -0.05, 0.05, 0, top, false));
+    if (open) { PARTS.into('pane', () => band('glass', [way[i - 1], p], -0.05, 0.05, DOOR.high, top, false)); band('steel', [way[i - 1], p], -0.14, 0.14, DOOR.high, DOOR.high + 0.3, false); from = i; }
+  });
   for (const p of way) post('steel', p[0], p[1], 0, 0.18, 0.18, 0, top(...p));
   for (const y of [4.2, 8.4, 12.6, 16.8]) way.slice(1).forEach((b, i) => { if (Math.min(top(...b), top(...way[i])) > y + 0.3) band('steel', [way[i], b], -0.09, 0.09, y, y + 0.18, false); });
 }

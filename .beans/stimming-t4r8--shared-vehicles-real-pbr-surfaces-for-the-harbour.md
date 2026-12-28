@@ -1,10 +1,11 @@
 ---
 # stimming-t4r8
 title: 'Shared vehicles: real PBR surfaces for the harbour ferry'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T02:46:46Z
-updated_at: 2026-12-28T02:46:46Z
+updated_at: 2026-12-28T09:30:37Z
 parent: stimming-yjbi
 ---
 
@@ -20,6 +21,10 @@ The ferry is `shared/vehicles/ferry.ts`. Today each part has one flat roughness 
 - [x] No other vehicle changes by one pixel: the new surfaces are asked for by a body, and the others keep their materials
 - [x] The Vehicles card shows it; tests and docs name it
 - [x] Checked by eye against photographs, by day, at dusk and in the rain; frame time
-- [ ] Tom looks
+- [x] Tom looks
 
 Tom, 2026-12-27, "ok" to the plan with the new ship surfaces in `shared/surfaces-gl.ts`. The WebGPU half (`surfaces.ts`) waits for a WebGPU toy with a ship.
+
+## Summary of Changes
+
+The ferry has the shared PBR surfaces of a ship. Tom went on: 'Good, build the trains'.

@@ -1,4 +1,4 @@
-// The strip in grey: the land with its hill, the Drive with its pavements, the cross streets, the lanes and the houses.
+// The strip: the land with its hill, the Drive with its pavements, the cross streets, the lanes and the houses. Houses past the built segments are grey boxes.
 import { ExtrudeGeometry, Mesh, MeshBasicMaterial, Shape, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxesIn } from '../../../../shared/diorama/field.js';
@@ -8,8 +8,8 @@ import type { Point } from '../../lines.ts';
 import { faces } from '../../shapes.ts';
 import { BLOCK, ground, kerbs, MORE, ROAD, SOIL, stands, STREET, street, TILES } from '../dims.ts';
 import { CROSS, HOUSES, LANES } from '../map.ts';
-import { CORNER, END, own } from '../first.ts';
-import { corners, house } from './first.ts';
+import { CORNER, END, own } from '../built.ts';
+import { corners, house } from './built.ts';
 import { band, body, CUT, PARTS } from './grey.ts';
 import { scene } from './world.ts';
 

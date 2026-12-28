@@ -32,7 +32,7 @@ const LINES: Record<string, { line: Point[]; share: number }> = {
   carGreen: { line: [...WEST, [-205.4, 32], [-199, 28.6], [-191, 25], ...GREEN, [-178, -33], [-181.4, -38], [-183.6, -43.5], [-184.7, -50], ...CARNOT], share: 10 },
   carBack: { line: [...WEST, [-205.4, 32], [-199, 28.6], [-191, 25], ...GREEN, [-179.5, -33.6], [-188, -36.4], [-195.4, -37.6], [-199.2, -34.4], ...WAYS.town.line.filter(p => p[1] > -27)], share: 8 },
   // Down the ramp to the car park under the square.
-  carPark: { line: [...WEST, [-205.4, 32], [-199, 28.6], [-191, 25], ...GREEN.filter(p => p[0] < -170 && p[1] > 0), [-131, 23.2], [-126.4, 24.8], [-122, 27.2], [-117.5, mid], [ramp.b, mid], [ramp.b + 14, mid]], share: 8 },
+  carPark: { line: [...WEST, [-205.4, 32], [-199, 28.6], [-191, 25], ...GREEN.filter(p => p[0] < -170 && p[1] > 0), [-131, 23.2], [-126.4, 24.8], [-122, 27.2], [-117.5, mid], [ramp.b, mid], [ramp.b + 2, mid]], share: 8 },
   // From the east into the narrow street beside the white office.
   carRight: { line: [...WAYS.town.line.filter(p => p[1] < -52), [-194.6, -48.6], [-198.4, -42.4], [-203.6, -40.8], [-215, -41.2], [-260, -43]], share: 6 },
   // Along the station.

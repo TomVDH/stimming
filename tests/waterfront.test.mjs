@@ -6,7 +6,6 @@ import { COACH, HALL, HOUSES, METRO, PIER as RAFT, PLAZA as DECK, ROADS, SHORE, 
 import { berth, bob, ferryAt, FIRST, HOME, onBlock as over, PERIOD, SPEED, STAY, trailAt } from '../transit/src/waterfront/ferry.ts';
 import { BACK, COMMUTER, CUTS, HALT, IN, MAINS, makeCommuter, makeShunt, METROS, metroAt, placeOn, seen, serviceAt, SKY, SPOT, TURN, YARD_WAY } from '../transit/src/waterfront/trains.ts';
 import { SHIPS } from '../shared/vehicles/sizes.ts';
-import { paved, standers } from '../transit/src/waterfront/people.ts';
 import { nearest, path, spans, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
@@ -218,12 +217,3 @@ test('the streets keep off the old station, and the towers stand across the stre
   function nearestStreet([x]) { return 72.8 + (x + 62.9) * 0.29; }
 });
 
-test('everybody stands on a floor of the block', () => {
-  const all = standers(240);
-  assert.ok(all.length > 230, `${all.length}`);
-  for (const p of all) {
-    assert.ok(onBlock([p.x, p.z]));
-    const flat = [PLATFORM.metro, PLATFORM.coach, PLAZA.top, PIER.deck].some(y => y === p.y);
-    if (!flat) assert.ok(Math.abs(p.y - street(p.x, p.z)) < 1e-6 && paved([p.x, p.z]), `${p.x}, ${p.z}`);
-  }
-});

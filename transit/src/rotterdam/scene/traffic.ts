@@ -2,40 +2,24 @@
 import { Color, Matrix4 } from 'three';
 import { reduced } from '../../../../shared/stim.js';
 import type { Figure } from '../../../../shared/diorama/people.js';
-import type { Pose } from '../../../../shared/trafficsim.js';
 import type { Body } from '../../../../shared/vehicles/index.js';
 import type { BodyId } from '../../../../shared/vehicles/sizes.js';
 import { TRAINS } from '../../../../shared/vehicles/sizes.js';
 import { rideTrain, seatsIn } from '../../scene/riders.ts';
 import type { Ride } from '../../scene/riders.ts';
-import { poseAt } from '../../ways.ts';
-import { STREET } from '../dims.ts';
-import { COUNT } from '../traffic.ts';
+import { COUNT, tramJoint, tramPart, tramShown } from '../traffic.ts';
 import type { Mover } from '../traffic.ts';
 import { buses } from './buses.ts';
 import { body, placeCars, stand, traffic } from './cars.ts';
 import { V } from './light.ts';
 
-const m = new Matrix4(), fore: Pose = { ...body }, aft: Pose = { ...body };
-const { cars: PARTS, gap: GAP } = TRAINS.tram;
-let end = -GAP;
-/** The middle of each part of a tram, from its front. */
-const MIDS = PARTS.map(c => (end += GAP + c.long) - c.long / 2);
+const m = new Matrix4();
+const { cars: PARTS } = TRAINS.tram;
 const TRAM = { livery: 'flemish' as const }, TRAMS = new Map<BodyId, Body>(), count = (id: BodyId) => PARTS.filter(c => c.body === id).length;
 for (const { body: id } of PARTS) if (!TRAMS.has(id)) TRAMS.set(id, V.body(id, COUNT.tram * count(id), TRAM));
 const folds = V.body('tramFold', COUNT.tram * (PARTS.length - 1), TRAM);
-/** Where two points of a tram's way hold a part: its middle, and the unit vector of its way. */
-function between({ route }: Mover, a: number, b: number) {
-  poseAt(route, a, fore);
-  poseAt(route, b, aft);
-  const d = Math.hypot(fore.x - aft.x, fore.z - aft.z);
-  return { x: (fore.x + aft.x) / 2, y: STREET.tram + 0.05, z: (fore.z + aft.z) / 2, dx: (fore.x - aft.x) / d, dz: (fore.z - aft.z) / d };
-}
 /** Part i of a tram, or null while it is not yet on its way. */
-function partOf(a: Mover, i: number) {
-  const at = a.s - MIDS[i], half = PARTS[i].long / 2;
-  return a.out || at < half || at > a.route.long - half ? null : between(a, at + PARTS[i].long * 0.3, at - PARTS[i].long * 0.3);
-}
+const partOf = (a: Mover, i: number) => tramShown(a, i) ? tramPart(a.route, a.s, i) : null;
 type Spot = NonNullable<ReturnType<typeof partOf>>;
 const seat = ({ x, y, z, dx, dz }: Spot, back = false) => { const c = back ? -dx : dx, n = back ? -dz : dz; return m.set(c, 0, -n, x, 0, 1, 0, y, n, 0, c, z, 0, 0, 0, 1); };
 /** Puts the trams. Their platforms lie on the right. */
@@ -44,7 +28,7 @@ function placeTrams() {
     const p = partOf(a, i);
     if (!p) return;
     TRAMS.get(id)!.set(seat(p, back), { near: back ? 0 : a.door, far: back ? a.door : 0, leads: !back });
-    if (i + 1 < PARTS.length && partOf(a, i + 1)) { const at = a.s - MIDS[i] - PARTS[i].long / 2 - GAP / 2; folds.set(seat(between(a, at + 1, at - 1))); }
+    if (i + 1 < PARTS.length && tramShown(a, i + 1)) folds.set(seat(tramJoint(a, i)));
   });
   for (const b of TRAMS.values()) b.done();
   folds.done();
@@ -85,5 +69,5 @@ export function trafficRiders(put: Ride) {
   buses.riders(put);
   traffic.trams.forEach((a, t) => rideTrain('tram', PARTS, buses.seats + t * SEATS, i => partOf(a, i), put));
 }
-/** Moves all in the streets on by dt seconds. */
-export function runTraffic(dt: number) { traffic.step(dt); placeTraffic(dt); }
+/** Moves all in the streets on by dt seconds. Cyclists brake for the people. */
+export function runTraffic(dt: number, people: Parameters<typeof traffic.step>[1] = []) { traffic.step(dt, people); placeTraffic(dt); }

@@ -149,6 +149,7 @@ export function cardPanel(o) {
   const set = (/** @type {Values} */ patch) => {
     const at = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.f;
     Object.assign(v, patch);
+    if (cmp.left && card.hide?.('compare', v)) { cmp.left = null; cmp.right = 'knobs'; }
     o.rebuild();
     o.change();
     // The rebuilt control takes the focus back.
@@ -219,9 +220,10 @@ export function cardPanel(o) {
       : seg(card.calls.map((/** @type {[string, string]} */ [k, n]) => word(n, v.call === k, () => pickCall(k), card.callTips?.[k])))));
   }
   for (const p of card.picks ?? []) {
-    const act = (/** @type {string} */ k) => set({ [p.key]: k, ...p.loads?.[k] });
+    const act = (/** @type {string} */ k) => set({ [p.key]: k, ...p.loads?.[k], ...p.select?.(k, v, frame.playing) });
     els.push(rowOf(p.label, p.tip, dev ? devChoice(p.label, [{ list: p.list }], v[p.key], act, k => p.tips?.[k]) : select(p.label, [{ list: p.list }], v[p.key], act), ...(dev ? [] : o.under(p.key, 0, 1))));
   }
+  const galleryAt = els.length;
   /** The button rows that stand in a knob's place. @type {Record<string, HTMLElement[]>} */
   const rowsAt = {};
   /** Each button row's buttons: a slider that moves off a preset puts its button out. @type {Map<string, HTMLElement[]>} */
@@ -235,15 +237,15 @@ export function cardPanel(o) {
     for (const [label, , list, at] of card.chips(v)) list.forEach((/** @type {[string, boolean]} */ [, lit], /** @type {number} */ i) => chipRows.get(`${at ?? ''} ${label}`)?.[i]?.setAttribute('aria-pressed', String(!!lit)));
   });
   if (card.gallery) {
-    const gallery = card.gallery({ v, set, id: o.id, go: o.go, el, word: devWord, seg: devSeg, line: devLine, choice: devChoice });
-    els.push(...gallery.rows);
+    const gallery = card.gallery({ v, set, id: o.id, go: o.go, playing: () => frame.playing, el, word: devWord, seg: devSeg, line: devLine, choice: devChoice });
+    els.splice(card.picks ? galleryAt : els.length, 0, ...gallery.rows);
     figs.push(gallery.update);
   }
 
   /* ---------- compare ---------- */
   // One side alone has nothing to compare.
   const sides = sidesOf(card, o.audit, o.toyName), groups = [{ list: sides.plain }, { label: 'Toys', list: sides.toys }];
-  if (sides.plain.length + sides.toys.length > 1) {
+  if (sides.plain.length + sides.toys.length > 1 && !card.hide?.('compare', v)) {
     const left = select('Left side', [{ list: [['', 'No compare']] }, ...groups], cmp.left ?? '', k => { cmp.left = k || null; if (!k) cmp.right = 'knobs'; o.rebuild(); o.change(); });
     const box = el('div', { className: 'pair' }, left);
     if (cmp.left) box.append(select('Right side', groups, cmp.right, k => { cmp.right = k; o.rebuild(); o.change(); }));

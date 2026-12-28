@@ -1,10 +1,11 @@
 ---
 # stimming-nstn
 title: 'Shared vehicles: the two-floor commuter train of Vancouver'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T03:22:21Z
-updated_at: 2026-12-28T03:22:21Z
+updated_at: 2026-12-28T09:30:37Z
 parent: stimming-yjbi
 ---
 
@@ -17,4 +18,8 @@ Tom, 2026-12-27: "Good, build the trains".
 - [x] No operator name, number or logo
 - [x] Doors that open, lamps, light inside; the Vehicles card, tests and docs name it
 - [x] Checked by eye against photographs (Bing, looked at only)
-- [ ] Tom looks
+- [x] Tom looks
+
+## Summary of Changes
+
+The commuter train is a shared vehicle. Tom went on: 'Add the ferry's wake'.

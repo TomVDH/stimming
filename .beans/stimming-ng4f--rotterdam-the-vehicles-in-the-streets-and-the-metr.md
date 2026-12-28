@@ -16,4 +16,4 @@ Stage 5 of Rotterdam Centraal (`stimming-9wkx`). Tom, 2026-12-28: "Good, build v
 - [x] The one-floor train in Dutch colours on some tracks
 - [x] Looked at, and timed
 - [ ] Rotterdam colours for the tram, the metro and the buses, when the Vehicles session has them
-- [ ] Tom's look
+- [x] Tom's look: "Good, build people", 2026-12-28

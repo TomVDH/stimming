@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
-updated_at: 2026-12-28T09:12:25Z
+updated_at: 2026-12-28T09:13:37Z
 parent: stimming-swwu
 ---
 
@@ -105,7 +105,35 @@ The map's houses moved 1.4 m to the east. Check this again for each segment: far
 - [x] Lights at the highway and at East 6th, and cars that wait there
 - [x] Cars turn off, turn in and cross
 - [x] Ten bus stops at their real places, four trolleybuses, wires and posts over the whole street
-- [ ] Tom's look
+- [x] Tom's look: he went on to the buildings
 
 Left out: left turns, shelters, and lights past East 5th. The wires and posts stand on the whole street, because the buses drive all of it.
 Time: a free run at 923 by 926 points has 8 ms a frame in the middle. The traffic takes 0.16 ms a step in Node.
+
+Tom, 2026-12-28, on the traffic stage: "Wanna start modelling the buildings segment per segment honestly." So the buildings come before the people.
+
+## Stage 3, buildings: built 2026-12-28
+
+This stage takes the place of stage 4 in the table. The people come after it.
+
+- [x] Real fronts and colours on the 19 houses on the Drive, after Street View
+- [x] Plain painted walls on the houses behind, which have no picture
+- [x] Lit windows after dark
+- [x] Compared with the pictures: the flats' brick, the green and pink houses' colours and the black house's windows were put right
+- [ ] Time of a frame with the new fronts: the Mac was too busy to measure
+- [ ] Tom's look
+
+Left out: shelters, the wooden terrace on the road, and all names and signs.
+
+Tom, 2026-12-28, after his look: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
+
+## Stage 3b, second pass: built 2026-12-28
+
+- [x] Reference pictures saved, 27 of them, outside git
+- [x] Closed shop: round stair to its roof, paler blinds, rusty metal edge. Pink house: a deep balcony. Blue house: yellow base, barred doors, orange band. Low pale house: grey-brown front, white sides. Hall: salmon upper walls. Flats: paler brick, striped terrace, planters
+- [x] Blinds behind windows, and plain papers on shop windows
+- [x] 58 street trees at the city's places
+- [x] Headlamps light the road after dark
+- [ ] Time of a frame in a shown pane. In the hidden pane, on a busy Mac: 33 to 50 ms, with and without the trees
+- [x] Tom's look: "Good, start segment 2"
+

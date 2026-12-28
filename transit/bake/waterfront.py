@@ -203,6 +203,11 @@ xs = [X0 + 0.01, -48, -40, max(p[0] for p in north) - 0.1]
 sides = [(x, beside(x)[0] + EDGE, beside(x)[-1] - EDGE) for x in xs]
 metro = [(x, a) for x, a, b in sides] + [(x, b) for x, a, b in reversed(sides)]
 
+# The city's street poles beside Cordova Street and Seymour Street. Those just before the front hold wires that reach over the edge.
+BIG = [l for n, _, l in roads if n in ('West Cordova Street', 'Seymour Street')]
+near = lambda p, l: min(math.hypot(a[0] + (b[0] - a[0]) * t - p[0], a[1] + (b[1] - a[1]) * t - p[1]) for a, b in zip(l, l[1:]) for t in [min(1, max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / math.dist(a, b) ** 2))])
+poles = sorted(p for p in (at(*f['geometry']['coordinates'][:2]) for f in load('poles.geojson')['features'] if f['geometry']) if X0 < p[0] < 98 and 50 < p[1] < FRONT + 5 and min(near(p, l) for l in BIG) < 16)
+
 num = lambda v, d=1: '%g' % (round(v, d) + 0)
 ln = lambda l, d=1: '[' + ', '.join('[' + ', '.join(num(v, d) for v in p) + ']' for p in l) + ']'
 out = ['// The place on the map, in metres: x along the tracks to the east-south-east, z to the city. No three.js here.',
@@ -243,6 +248,7 @@ out += ['/** The middle of the walkway, from the hall to the pier\'s house, and 
         '/** Two floating docks, and two posts that hold the pier. */',
         f'export const DOCKS: Point[][] = [{", ".join(map(ln, docks))}];',
         f'export const HOLDS: Point[][] = [{", ".join(map(ln, posts))}];',
+        '/** The street poles beside Cordova Street and Seymour Street. They carry the lamps and the trolley wires. */', f'export const POLES: Point[] = {ln(poles)};',
         '/** The trees. */', f'export const TREES: Point[] = {ln(trees)};', '']
 with open('transit/src/waterfront/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))

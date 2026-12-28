@@ -101,7 +101,7 @@ Steps, in this order. Each is a change in the kit: agree with the Transit hub ch
 
 - [ ] 1. Pieces of 60 m along the street. What is out of view is not drawn. `parts.ts`, `weld()`. Before the materials of segment 1
 - [ ] 2. Packed corners: 20 bytes and an index. Place in steps of 1 mm, and the colour in half floats, because tints go up to 5 and 8 bits spoil dark colours. `parts.ts`; also `cover.ts` and `skinOf()` in `shared/vehicles/trace.ts`, which read the places without the mesh's matrix. Before the materials of segment 1
-- [ ] 3. Trees as copies of a few models. `trees.ts`, and `cut.ts` must read the copy's place. It saves the most. Before the green of segment 1
+- [ ] 3. Trees as copies of a few models. `trees.ts`, and `cut.ts` must read the copy's place. It saves the most. Segments 1 and 2 stand without it, at 63 MB for the whole strip. Before the trees of segment 3
 - [ ] 4. Simple shapes far off. The gain is small, so only when a measurement asks for it
 
 The grey, the traffic and the people of segment 1 need none of these.
@@ -131,7 +131,7 @@ The lists stand in the beans: 108 houses over 30 m2 without the park's toilets.
 
 ### How each segment is built
 
-1. Walk it in Street View, both sides, one house at a time. Write one row a house: floors, wall, colour, windows, shop front, awning, roof edge. Look only: nothing is saved or copied. No names, numbers or logos.
+1. Walk it in Street View, both sides, one house at a time. Write one row a house: floors, wall, colour, windows, shop front, awning, roof edge. Save each picture in `eastvan/bake/raw/drive/look/`, outside git (Tom, 2026-12-28: "ensure you save screenshot sso you dont have to agentically walk thru"). Nothing of them goes into a model or online. No names, numbers or logos.
 2. Grey, with the true hill and heights. Tom looks.
 3. Traffic, then people. Tom looks after each.
 4. Fronts for all houses from the rows, as the houses of Mechelen (`mechelen/houses.ts`). Tom looks.

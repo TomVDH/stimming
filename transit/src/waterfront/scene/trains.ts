@@ -1,8 +1,10 @@
 // The trains on their tracks: the shared SkyTrain, commuter train and freight cars, where trains.ts has them.
 import { Color, Matrix4 } from 'three';
-import { BOX } from '../../../../shared/vehicles/sizes.js';
+import { BOX, TRAINS as SIZES } from '../../../../shared/vehicles/sizes.js';
 import type { BodyId, Unit } from '../../../../shared/vehicles/sizes.js';
 import { path } from '../../lines.ts';
+import { rideTrain, seatsIn } from '../../scene/riders.ts';
+import type { Ride } from '../../scene/riders.ts';
 import type { Point } from '../../lines.ts';
 import { BLOCK, RAIL, toTrack } from '../dims.ts';
 import { TRACKS } from '../map.ts';
@@ -60,6 +62,29 @@ export function placeTrains() {
     if (body === 'wellCar') for (const j of [0, 1]) load.set(up.makeTranslation(0, stack(j), 0).premultiply(m), { paint: paint('container', chance(a.cut + 3, 2 * i + j)) });
   });
   for (const b of [...sky.values(), ...commuter.values(), ...yard.values(), load]) b.done();
+}
+/** The seconds on the SkyTrain's clock. */
+export const metroTime = () => time;
+// Where people stand in a coach: on its lower floor by the doors, along it.
+const COACH = [-9.6, -7.9, -6.9, -0.6, 0.8, 6.6, 7.7, 9.8], EMPTY = 0.4, metroSeats = seatsIn('metro', SKY.row.cars), perTrain = 1 + COMMUTER.row.cars.length * COACH.length;
+/** How many people ride in the trains at most. */
+export const TRAIN_SEATS = METROS * metroSeats + MAINS.length * perTrain;
+/** Calls put for all who ride. Nobody rides past the last platform of the SkyTrain, or in a commuter train that stands at noon. */
+export function trainRiders(put: Ride) {
+  for (let k = 0; k < METROS; k++) {
+    const { way, s, leg } = metroAt(time, k);
+    if (leg > 1 && leg < 5) continue;
+    rideTrain('metro', SKY.row.cars, k * metroSeats, i => { const p = placeOn(way, SKY.y, s, SKY.row.mids[i], SKY.row.cars[i].long); return seen(p, SKY.row.cars[i].long) ? p : null; }, put);
+  }
+  TRAINS.all.forEach((a, k) => {
+    // The morning's people get off, and the afternoon's get on.
+    const full = TRAINS.service === 'arrive' ? a.state === 'in' : TRAINS.service === 'leave' && a.state === 'out', first = METROS * metroSeats + k * perTrain;
+    if (a.state === 'away' || !full) return;
+    COMMUTER.row.cars.forEach(({ body, long }, i) => {
+      const p = placeOn(MAINS[k].way, COMMUTER.y, HALT[k] - a.off, COMMUTER.row.mids[i], long);
+      if (body !== 'commuterLoco' && seen(p, long)) COACH.forEach((u, n) => { const id = first + 1 + i * COACH.length + n, w = n % 2 ? 0.5 : -0.4; if (id * 0.618 % 1 > EMPTY) put(id, p.x + p.dx * u - p.dz * w, p.y + SIZES.commuter.floor, p.z + p.dz * u + p.dx * w, p.dx, p.dz, false); });
+    });
+  });
 }
 /** Moves the trains on by dt seconds. */
 export function runTrains(dt: number) { time += dt; TRAINS.step(dt); shunt.step(dt); placeTrains(); }

@@ -1,4 +1,4 @@
-// What stands over the traffic: the posts and the trolley wires, the lights at two corners, and the signs of the bus stops.
+// What stands over the traffic: the posts and the trolley wires, the lights at the corners, and the signs of the bus stops.
 import { BoxGeometry, CircleGeometry, Color, CylinderGeometry, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
 import type { BufferGeometry } from 'three';
 import type { Tone } from '../../../../shared/diorama/parts.js';
@@ -31,10 +31,13 @@ function head([x, z]: Point, up: number, dx: number, dz: number, corner: Corner,
   });
 }
 /** The masts on the far side of each corner: the corner, the foot, and the way of the drivers who look at it. */
-const [HIGHWAY, SIXTH] = LIT, MASTS: { corner: Corner; at: Point; dx: number; dz: number }[] = [
+const [HIGHWAY, SIXTH, FOURTH, THIRD] = LIT, MASTS: { corner: Corner; at: Point; dx: number; dz: number }[] = [
   { corner: HIGHWAY, at: [31.5, 9.1], dx: 1, dz: 0 }, { corner: HIGHWAY, at: [3.2, -9.4], dx: -1, dz: 0 },
   { corner: SIXTH, at: [170.4, 9.1], dx: 1, dz: 0 }, { corner: SIXTH, at: [149.6, -9.1], dx: -1, dz: 0 },
   { corner: SIXTH, at: [163.9, 13], dx: 0, dz: 1 }, { corner: SIXTH, at: [153.9, -13], dx: 0, dz: -1 },
+  // East 4th comes from the west alone here.
+  { corner: FOURTH, at: [371.2, 9.1], dx: 1, dz: 0 }, { corner: FOURTH, at: [348.7, -9.1], dx: -1, dz: 0 }, { corner: FOURTH, at: [363.6, 9.6], dx: 0, dz: 1 },
+  { corner: THIRD, at: [472.8, 9.1], dx: 1, dz: 0 }, { corner: THIRD, at: [450.5, -9.1], dx: -1, dz: 0 }, { corner: THIRD, at: [465.9, 13], dx: 0, dz: 1 }, { corner: THIRD, at: [455.5, -13], dx: 0, dz: -1 },
 ];
 const paint = new MeshBasicMaterial();
 /** Sets how bright the signals are, so that they keep their colour in a long exposure. */

@@ -1,15 +1,15 @@
-// Segment 1 of the Drive, from North Grandview Highway to East 5th: its corners, paint, car parks and roofs. Pure: no three.js here.
+// The built segments of the Drive, from North Grandview Highway to East 2nd: their corners, paint, car parks and roofs. Pure: no three.js here.
 // The map gives the streets, the crossings and the houses. What this file adds is read from above and from Street View (July 2024), and nothing is copied.
 import { beside, fine, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, part, STREET } from './dims.ts';
 import { CROSS, HOUSES, ZEBRAS } from './map.ts';
 
-/** The segment ends here, past the corners of East 5th. */
-export const END = 272;
+/** The built part ends here, past the corners of East 2nd. */
+export const END = 572;
 const { half, pave } = STREET;
-/** A house counts to the segment by its middle. */
-export const own = (line: readonly Point[]) => line.reduce((s, p) => s + p[0], 0) / line.length < 262;
+/** A house counts to the built part by its middle. */
+export const own = (line: readonly Point[]) => line.reduce((s, p) => s + p[0], 0) / line.length < 556;
 
 /** A round corner: its radius, how far it reaches along the Drive and into the side street, and the pavement's width there. */
 export const CORNER = { r: 4.5, along: 8, into: 8, walk: 3.9 };
@@ -49,7 +49,7 @@ export const WIDER: Point[][] = [[[0, half], [11, half], [8.9, half + 1.6], [8.2
 /** The paint. Lines are drawn along the Drive between the crossings. */
 export const PAINT = { line: 0.12, lane: 3.4, dash: 3, every: 9, zebra: 2, bar: 0.3, stop: 0.45 };
 /** Where the lines along the Drive run: from x to x. */
-export const RUNS: [number, number][] = [[31, 146.4], [172, 254]];
+export const RUNS: [number, number][] = [[31, 146.4], [172, 254], [265, 347.8], [372.8, 449], [473.4, 554]];
 /** The crossings with two painted lines, cut at the kerbs. */
 export const CROSSINGS: Point[][] = ZEBRAS.filter(l => l[0][0] < END && l[l.length - 1][0] > 3).map(l => {
   // A crossing of the Drive stays between its kerbs. One of the highway stays on the wider ground.
@@ -57,10 +57,18 @@ export const CROSSINGS: Point[][] = ZEBRAS.filter(l => l[0][0] < END && l[l.leng
   return on.length > 8 ? [on[0], on[on.length - 1]] : [];
 }).filter(l => l.length);
 /** The lines where cars wait: from z to z. They keep right. */
-export const WAITS: { x: number; from: number; to: number }[] = [{ x: 147.6, from: 0.3, to: half - 0.4 }, { x: 170.9, from: 0.4 - half, to: -0.3 }, { x: 30.4, from: 0.4 - half, to: -0.3 }];
+export const WAITS: { x: number; from: number; to: number }[] = [{ x: 147.6, from: 0.3, to: half - 0.4 }, { x: 170.9, from: 0.4 - half, to: -0.3 }, { x: 30.4, from: 0.4 - half, to: -0.3 }, { x: 348.7, from: 0.3, to: half - 0.4 }, { x: 372, from: 0.4 - half, to: -0.3 }, { x: 449.9, from: 0.3, to: half - 0.4 }, { x: 472.4, from: 0.4 - half, to: -0.3 }];
+/** The painted ground between the lines of the two crossings at East 4th: triangles in three colours. */
+export const ART: { line: Point[]; hue: 'red' | 'green' | 'white' }[] = [352, 368.9].flatMap((x, k) => {
+  const n = 6, w = PAINT.zebra - 0.3, step = 2 * (half - 0.7) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const a = 0.7 - half + i * step, b = a + step, s = (i + k) % 2 ? w : -w, main = (['red', 'green'] as const)[(i + k) % 2];
+    return [{ line: [[x - s, a], [x + s, a], [x - s, b]] as Point[], hue: main }, { line: [[x + s, a], [x + s, b], [x - s, b]] as Point[], hue: i % 3 === 1 ? main === 'red' ? 'green' as const : 'red' as const : 'white' as const }];
+  }).flat();
+});
 
-/** A car park: its ground, and lines between the bays. Each line goes from a point to a point. */
-export interface Lot { ground: Point[]; bays: [Point, Point][] }
+/** A car park: its ground, and lines between the bays. Each line goes from a point to a point. yard is true for a concrete ground. */
+export interface Lot { ground: Point[]; bays: [Point, Point][]; yard?: boolean }
 const rows = (x0: number, x1: number, step: number, z0: number, z1: number): [Point, Point][] => Array.from({ length: Math.round((x1 - x0) / step) + 1 }, (_, i) => { const x = x0 + (x1 - x0) * i / Math.round((x1 - x0) / step); return [[x, z0], [x, z1]]; });
 export const LOTS: Lot[] = [
   // Behind the long market.
@@ -69,12 +77,24 @@ export const LOTS: Lot[] = [
   { ground: [[99.3, -pave], [108.6, -pave], [108.6, -43.2], [99.3, -43.2]], bays: rows(100, 108, 2.7, -37.5, -42.6) },
   // The car park behind the wire fence.
   { ground: [[194.3, 13.2], [214.4, 13.2], [214.4, 41.6], [196.6, 41.6], [196.6, 32], [194.3, 31]], bays: [...Array.from({ length: 7 }, (_, i): [Point, Point] => [[209.4, 15.2 + i * 2.6], [214.2, 15.2 + i * 2.6]]), ...Array.from({ length: 6 }, (_, i): [Point, Point] => [[195, 15.2 + i * 2.6], [199.8, 15.2 + i * 2.6]])] },
+  // The yard of the car repair, under its canopy.
+  { ground: [[432.4, -11.4], [450, -11.4], [450, -20.7], [432.4, -20.7]], bays: [], yard: true },
+  // Behind the tan corner at East 3rd.
+  { ground: [[470.4, 30.5], [484, 30.5], [484, 43.6], [470.4, 43.6]], bays: rows(472.6, 483, 2.6, 31, 36) },
+  // The yard before the low orange house.
+  { ground: [[514.4, -11.6], [523, -11.6], [523, -23.9], [514.4, -23.9]], bays: [], yard: true },
 ];
 /** The wire fence before that car park, with its way in. */
 export const FENCE: { line: Point[]; high: number; step: number }[] = [{ line: [[194.4, 13], [201.6, 13]], high: 1.8, step: 2.4 }, { line: [[206.8, 13], [214.4, 13]], high: 1.8, step: 2.5 }];
 
 /** Lines between the bays on the roof of the low house at the highway: cars park there. */
 export const DECK: [Point, Point][] = [...rows(17, 41, 2.7, 13.6, 18.2), ...rows(17, 44, 2.7, 27, 31.6), ...rows(11, 44, 2.75, 33, 37.4)];
+/** Terraces, tables and benches before the houses: from x to x, the side, and how far from the middle of the Drive a walker may go there. */
+export const TERRACES: { from: number; to: number; side: 1 | -1; far: number }[] = [
+  { from: 260.5, to: 266, side: 1, far: 10.3 }, { from: 273.2, to: 283.6, side: 1, far: 10 }, { from: 294, to: 300.4, side: 1, far: 9.9 }, { from: 391, to: 397, side: 1, far: 10 }, { from: 418.6, to: 422.2, side: 1, far: 9.6 }, { from: 471, to: 476, side: 1, far: 10.6 }, { from: 530.2, to: 540.5, side: 1, far: 10.1 }, { from: 546.6, to: 550.6, side: 1, far: 10.4 },
+  { from: 414.4, to: 416.5, side: -1, far: 9.6 }, { from: 483.8, to: 487.6, side: -1, far: 10.1 },
+];
+
 /** A house with a lower and an upper part: a point in it, the height of the low part, and the outline and height of the upper one. */
 export const STEPS: { at: Point; low: number; line: Point[]; high: number }[] = [
   // The brick flats: the top floor stands back behind a strip of garden.
@@ -82,5 +102,22 @@ export const STEPS: { at: Point; low: number; line: Point[]; high: number }[] = 
   // The blue hall: a lower front, and the big roof behind it.
   { at: [138, -26], low: 10.4, line: [[148, -16.4], [128.9, -16.3], [128.8, -40.5], [147.9, -40.6]], high: 13.2 },
 ];
-/** The awning along the long market: along the Drive from x to x, out from the wall, and the height of its two edges. */
-export const AWNING = { from: 35, to: 80, wall: -11.4, out: -8.4, low: 2.9, high: 3.9, thick: 0.12 };
+/** A point in each house of segment 1 that has its own look (scene/houses1.ts). */
+export const PLACES = {
+  market: [60, -20], black: [84, -20], green: [94, -20], pale: [114, -20], yellow: [124, -15], hall: [138, -26], long: [190, -24], blueAwning: [215, -22], shingles: [225, -22], whiteBrick: [235, -22], twoShops: [245, -22],
+  closed: [25, 25], flats: [100, 25], fruitShop: [132, 25], coffee: [144, 25], office: [180, 25], pink: [218, 25], blue: [226, 25], garage: [255, 30],
+} satisfies Record<string, Point>;
+/** The same for segment 2 (scene/houses2.ts). */
+export const PLACES2 = {
+  terrace: [283, -20], twoAwnings: [301, -20], longFlats: [330, -20], greyCorner: [378, -20], ribbed: [395, -20], rough: [405, -20], brownBrick: [417, -20], brownTwin: [427, -20], repair: [441, -30], awningRow: [490, -20], orangeHut: [519, -35], greyBoards: [528, -20], greenTiles: [542, -20],
+  pinkCorner: [267, 20], concrete: [284, 20], blackHouse: [299, 20], fiveShops: [330, 20], copper: [350, 15], navyAwnings: [365, 15], darkBrick: [397, 20], lilac: [408, 20], yellowRed: [418, 15], blackShop: [426, 15], laundry: [432, 20], tealCorner: [443, 20], tanBoards: [480, 20], blackBarrel: [495, 20], whiteBoards: [505, 20], porch: [515, 20], blackLow: [525, 20], glassTop: [535, 20], balcony: [546, 20],
+} satisfies Record<string, Point>;
+/** The sides of a house that one may see: its front on the Drive, and the sides to the south and to the north. left and right are as one sees them from outside. */
+export function fronts(line: readonly Point[]): { name: 'front' | 'south' | 'north'; left: Point; right: Point }[] {
+  const side = Math.sign(line.reduce((s, p) => s + p[1], 0)), edges = line.map((p, i) => [p, line[(i + 1) % line.length]] as const), flat = ([p, q]: readonly [Point, Point]) => Math.abs(p[0] - q[0]) > Math.abs(p[1] - q[1]);
+  const long = ([p, q]: readonly [Point, Point]) => Math.hypot(p[0] - q[0], p[1] - q[1]), best = (list: typeof edges, far: (e: readonly [Point, Point]) => number) => list.length ? list.reduce((a, b) => long(b) - 2 * far(b) > long(a) - 2 * far(a) ? b : a) : null;
+  const near = Math.min(...line.map(p => p[1] * side)), x0 = Math.min(...line.map(p => p[0])), x1 = Math.max(...line.map(p => p[0])), mid = (e: readonly [Point, Point], k: 0 | 1) => (e[0][k] + e[1][k]) / 2;
+  const sort = (e: readonly [Point, Point], k: 0 | 1, up: boolean) => (e[0][k] < e[1][k]) === up ? { left: e[0], right: e[1] } : { left: e[1], right: e[0] };
+  const f = best(edges.filter(flat), e => 6 * Math.abs(mid(e, 1) * side - near)), s = best(edges.filter(e => !flat(e)), e => 6 * Math.abs(mid(e, 0) - x0)), n = best(edges.filter(e => !flat(e)), e => 6 * Math.abs(mid(e, 0) - x1));
+  return [...f ? [{ name: 'front' as const, ...sort(f, 0, side < 0) }] : [], ...s ? [{ name: 'south' as const, ...sort(s, 1, true) }] : [], ...n ? [{ name: 'north' as const, ...sort(n, 1, false) }] : []];
+}

@@ -77,3 +77,5 @@ export function tiled(line: readonly Point[]): Point[][] {
   }
   return out;
 }
+/** The turn in degrees that takes a bearing to the other side of the street, the short way. It keeps the same way along the street. */
+export const across = (az: number) => ((180 - 2 * az) % 360 + 540) % 360 - 180;

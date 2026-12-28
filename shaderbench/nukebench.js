@@ -1,6 +1,6 @@
-// The Shader bench's Explosion card on WebGPU: the three nuclear kinds of shared/explosion-tsl.js, three 0.186.1.
+// The Explosion card on WebGPU: nuclear scenes and manual sources, three 0.186.1.
 // The card adds the ground or the sea, the sky and a far camera, as explosionbench.js does for WebGL2.
-import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
+import { BURSTS, SHOTS, shotClock } from './burstshots.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
 import { detail } from '../shared/detail.js';
 import { quality } from '../shared/stim.js';
@@ -43,6 +43,7 @@ export async function make(canvas, ctx) {
   const { Fn, If, Loop, abs, atan, clamp, cos, dot, exp, float, floor, fract, length, max, min, mix, normalize, pow, reflect, screenCoordinate, screenUV, sin, smoothstep, sqrt, step: edge, texture, textureBicubicLevel, uniform, vec2, vec3, vec4, mat3 } = TSL;
   const fine = quality() === 'high' ? 1 : 0, grid = GRIDS[fine], noise = gasNoise(TSL);
   const ex = createExplosion({ THREE, TSL, renderer, cells: [grid.across, grid.up, grid.across], cell: WIDE / grid.across, unit: UNIT, boxMin: [-WIDE / 2, 0, -WIDE / 2] });
+  const clock = shotClock(ex);
 
   /* ---------- the view and the light ---------- */
   const V3 = () => uniform(new THREE.Vector3());
@@ -234,9 +235,9 @@ export async function make(canvas, ctx) {
     Object.assign(sunNow, { hour: HOURS[Math.round(v.light)] ?? 0, day: +day, night: +!day });
   };
   const look = () => {
-    const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, d = FAR / v.zoom, kind = EXPLOSION_KINDS[v.kind];
+    const y = v.yaw * Math.PI / 180, p = v.pitch * Math.PI / 180, d = FAR / v.zoom, kind = SHOTS[v.kind];
     eye.set(Math.sin(y) * Math.cos(p) * d, Math.max(60, 180 + Math.sin(p) * d), Math.cos(y) * Math.cos(p) * d);
-    cam.lookAt(0, TALL * 0.365, 0); cam.updateMatrixWorld();
+    cam.lookAt(0, TALL * 0.365 / (BURSTS[v.kind] ? Math.max(1, v.zoom) : 1), 0); cam.updateMatrixWorld();
     cam.matrixWorld.extractBasis(U.right.value, U.up.value, U.back.value);
     U.cam.value.copy(eye);
     U.sea.value = kind.ground === 'sea' ? 1 : 0;
@@ -251,11 +252,11 @@ export async function make(canvas, ctx) {
   const steps = ex.billows.u.steps;
   const draw = () => {
     if (v.show > 0) { part.value = v.show; pass(qPart, null); return; }
-    const { at, heat, flash } = ex.light, [, scar, dark] = NUKES[v.kind];
+    const { at, heat, flash } = ex.light, [, scar, dark] = NUKES[v.kind] ?? [32, 0, 0];
     U.fireAt.value.set(at[0], Math.max(at[1], 60), at[2]);
     U.fire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
     U.flash.value.set(1, 0.84, 0.62).multiplyScalar(flash * 5 * calm);
-    U.scar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, Math.max(0, ex.age) / 0.6));
+    U.scar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, Math.max(0, clock.age) / 0.6));
     U.dim.value = 1 / (1 + 1.6 * flash * calm);
     ex.sync();
     steps.value = grid.steps; pass(qSmoke, smoke);
@@ -263,8 +264,8 @@ export async function make(canvas, ctx) {
     pass(qGlow, glow);
     pass(qShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, version: v.version, at: [0, 0, 0] }); };
-  const step = dt => { if (ex.age < 0 || ex.age > NUKES[v.kind][0]) fire(); U.time.value += dt; ex.tick(dt); };
+  const fire = () => { clock.fire(v); look(); };
+  const step = dt => { if (clock.age < 0 || clock.age > (NUKES[v.kind]?.[0] ?? 32)) fire(); U.time.value += dt; clock.tick(dt); };
 
   await ex.compile();
   air.join({ explosion: ex });
@@ -276,9 +277,9 @@ export async function make(canvas, ctx) {
   /** Tells the panel the shot's age, the shock front and the frame rate, twice a second. */
   const tell = now => {
     frames++;
-    if (now - told < 500) return;
+    if ((playing || target > 0) && now - told < 500) return;
     const f = ex.shock;
-    ctx.read?.({ age: ex.age, front: f.uExFrontK.value.x > 0.002 ? f.uExFront.value.w * EXPLOSION_KINDS[v.kind].scale : 0, fps: Math.min(999, Math.round(frames * 1000 / (now - told))) });
+    ctx.read?.({ age: clock.age, front: f.uExFrontK.value.x > 0.002 ? f.uExFront.value.w * SHOTS[v.kind].scale : 0, fps: Math.min(999, Math.round(frames * 1000 / (now - told))) });
     told = now; frames = 0;
   };
   const run = now => {
@@ -288,8 +289,8 @@ export async function make(canvas, ctx) {
     last = now;
     // A jump runs the gas fast, in coarse steps, until the picked moment.
     if (target > 0) {
-      for (let i = 0; i < 6 && ex.age < target; i++) ex.step(Math.min(1 / 15, Math.max(0.01, target - ex.age)));
-      if (ex.age >= target) target = 0;
+      for (let i = 0; i < 6 && clock.age < target; i++) clock.step(Math.min(1 / 15, Math.max(0.01, target - clock.age)));
+      if (clock.age >= target) target = 0;
     } else { if (dt > 0) step(dt * v.rate); D.frame(dt); }
     draw(); tell(now);
     raf = requestAnimationFrame(run);
@@ -327,16 +328,16 @@ export async function make(canvas, ctx) {
     set(next) {
       const was = v;
       v = { ...v, ...next };
-      ex.set(v);
+      clock.set(v);
       look();
-      if (v.kind !== was.kind || v.power !== was.power || v.version !== was.version) { target = 0; fire(); }
       if (v.goes !== was.goes) { fire(); target = v.go; kick(); }
+      else if (v.kind !== was.kind || v.power !== was.power || v.version !== was.version) { target = 0; fire(); }
       if (shown && !playing) draw();
     },
     show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     /** Runs n steps with no frames between, then draws one: a still for reduced motion. */
-    warm(n) { for (let i = 0; i < Math.max(n, 900); i++) { if (ex.age < 0) fire(); ex.step(STEP); } draw(); },
+    warm(n) { for (let i = 0; i < n; i++) { if (clock.age < 0) fire(); clock.step(STEP); } draw(); },
     /** One step on, while paused. */
     step() { step(STEP); draw(); told = 0; tell(performance.now()); },
     /** Sets the shot off again. */
