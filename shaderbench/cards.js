@@ -82,10 +82,7 @@ import { FARRIDGE_FX } from '../shared/diorama/ridge-fx.js';
 import { LAMPSHADE_FX } from '../shared/diorama/lampshade-fx.js';
 import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
-import { EXPLOSION_FX, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
-import { BURSTS, SHOTS } from './burstshots.js';
-import { PLUMES } from './plumes.js';
-import { gasGallery } from './gasgallery.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { SEA_FX, WATERS_FX, WATER_FX, lakeIdle, seaIdle, seaSim } from '../shared/water-fx.js';
 import { offshoreWind, weather } from '../shared/weather.js';
@@ -138,7 +135,6 @@ const EXPLOSION_ZOOM = { fertilizer: 1, bomb: 1.25, oil: 1.35, gas: 1.25, fuelai
 const EXPLOSION_PITCH = { paint: 9, moon: 2.5, meteor: 2 };
 /** The moments worth looking at, by kind: a name, and the shot's own age. */
 const EXPLOSION_AT = {
-  ...Object.fromEntries(Object.entries(BURSTS).map(([id, shot]) => [id, [['Start', 0.3], ['Peak', shot.peak], ['Drift', 12], ['Late', 24]]])),
   giant: [['Opening', 3], ['Column', 10], ['Billows', 22], ['Spreading', 40], ['Whole sky', 70], ['Dying', 165]],
   eruption: [['Burst', 1.5], ['Column', 12], ['Billows', 35], ['Full', 80], ['Dying', 140]],
   desert: [['Flash', 0.15], ['Fireball', 2], ['Rise', 8], ['Cap', 22], ['Towers', 45], ['Late', 72]],
@@ -164,22 +160,11 @@ const EXPLOSION_AT = {
 const EXPLOSION_IDLE = { eruption: ['nitro'], giant: ['nitro'], underwater: ['nitro', 'flame', 'flameAt', 'tongue'], quarry: ['nitro', 'flame', 'flameAt', 'tongue'], moon: ['lobe', 'depth', 'fine', 'micro', 'life', 'swell', 'buoyancy', 'turbulence', 'vorticity', 'cooling', 'fallout', 'weight', 'ceiling', 'lid', 'boil', 'moist', 'extinction', 'fade', 'dust', 'nitro', 'flame', 'flameAt', 'tongue', 'shock'], paint: ['nitro', 'flame', 'flameAt', 'tongue', 'flash', 'shock'] };
 /** Knobs that stand as buttons at the top. */
 const EXPLOSION_CHIPPED = new Set(['light', 'rate', 'show', 'go', 'goes', 'version']);
-const explosionViews = v => { const { zoom: z, pitch } = explosionLoads(v.kind); return [['Wide', { pitch, zoom: z }, 'The starting view.'], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }, 'Low and near.'], ['High', { pitch: 16, zoom: z * 0.95 }, 'From high up.'], ['Above', { pitch: 48, zoom: z * 0.9 }, 'From far above.']]; };
+const explosionViews = v => { const z = EXPLOSION_ZOOM[v.kind] ?? 1; return [['Wide', { pitch: EXPLOSION_PITCH[v.kind] ?? 1, zoom: z }, 'Low and far back.'], ['Close', { pitch: 0.5, zoom: Math.min(4, z * 1.8) }, 'Low and near.'], ['High', { pitch: 16, zoom: z * 0.95 }, 'From high up.'], ['Above', { pitch: 48, zoom: z * 0.9 }, 'From far above.']]; };
 /** The kinds that explosion-tsl.js draws so far; the others draw on WebGL2 (stimming-b15g). */
-const EXPLOSION_GPU = ['desert', 'ocean', 'underwater', ...Object.keys(BURSTS)], onGpu = v => v.backend !== 'webgl2' && EXPLOSION_GPU.includes(v.kind);
+const EXPLOSION_GPU = ['desert', 'ocean', 'underwater'], onGpu = v => v.backend !== 'webgl2' && EXPLOSION_GPU.includes(v.kind);
 /** What a kind sets on the card. */
-const explosionModel = v => BURSTS[v.kind]?.values ?? kindValues(v.kind, v.version);
-const explosionLoads = id => ({
-  power: 0.7, wind: 0.1, yaw: 25, rate: 1, show: 0, version: 2,
-  light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1,
-  ...explosionModel({ kind: id }),
-});
-const plumeLoads = id => PLUMES[id].values;
-const gasPick = (items, load) => [{
-  key: 'kind', label: 'Kind', tip: 'Load the source and its settings.',
-  list: Object.entries(items).map(([id, k]) => [id, k.label]),
-  loads: Object.fromEntries(Object.keys(items).map(id => [id, load(id)])),
-}];
+const explosionLoads = id => ({ ...kindValues(id), version: 2, light: EXPLOSION_LIGHT[id], zoom: EXPLOSION_ZOOM[id] ?? 1, pitch: EXPLOSION_PITCH[id] ?? 1 });
 const explosionChips = v => [
   ['Jump to', 'Set it off again and run fast to this moment.', EXPLOSION_AT[v.kind].map(([n, at]) => [n, false, { go: at, goes: v.goes + 1 }, `${at} s after it goes off.`])],
   ...(v.kind in EXPLOSION_V1 ? [['Version', 'Sets it off again with the other numbers. The camera stays.', [[1, 'V1', 'Before the match with the test papers.'], [2, 'V2', 'Matched to the test papers.']].map(([n, name, tip]) => pick(v, 'version', n, name, tip, kindValues(v.kind, n)))]] : []),
@@ -699,7 +684,6 @@ export const BENCH = {
     ...fromFront(FLUID3D_FX, [['emit', 'Emission', 0, 4, 0.05, 1]], { emit: 'How much gas and heat the source lets out.' }) },
   // Round smoke lobes that ride a gas: WebGPU first, with a WebGL2 twin (Tom, 2026-12-24: "this is a webgpu shader first").
   billows: { name: 'Billows', file: 'billows-tsl.js',
-    picks: gasPick(PLUMES, plumeLoads), gallery: gasGallery('billows', plumeLoads),
     family: 'fire', scene: 'Smoke column', sheet: true, load: () => import('./billowsbench.js'), needs: 'WebGPU', run: ['play', 'clear'], autoplay: true,
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]], units: { sun: [1, '\u00b0', 0], wind: [100, ' %', 0] },
     ...fromFront(BILLOWS_FX, [['emit', 'Emission', 0, 1.5, 0.05, 1], ['wind', 'Wind', 0, 1, 0.05, 0.1], ['sun', 'Sun azimuth', -180, 180, 1, -70]], { emit: 'How much smoke and heat the vent lets out.', wind: 'Leans the column.', sun: 'Where the sun stands. 0 is behind the camera, 180 behind the smoke.' }) },
@@ -707,8 +691,8 @@ export const BENCH = {
   explosion: { name: 'Explosion', file: 'explosion-tsl.js',
     family: 'fire', scene: 'Dry plain', sheet: true, load: v => (onGpu(v) ? import('./nukebench.js') : import('./explosionbench.js')), key: v => (EXPLOSION_GPU.includes(v.kind) ? 'explosion-nuke' : 'explosion'), needs: 'WebGPU',
     start: { kind: 'desert', ...explosionLoads('desert') }, run: ['play', 'step', 'again', 'copy'], autoplay: true, dragsKnobs: true,
-    picks: gasPick(SHOTS, explosionLoads), gallery: gasGallery('explosion', explosionLoads),
-    model: explosionModel, chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
+    picks: [{ key: 'kind', label: 'Kind', tip: 'What goes off. Each kind brings its own numbers.', list: Object.entries(EXPLOSION_KINDS).map(([id, k]) => [id, k.label]), loads: Object.fromEntries(Object.keys(EXPLOSION_KINDS).map(id => [id, explosionLoads(id)])) }],
+    model: v => kindValues(v.kind, v.version), chips: explosionChips, hide: (k, v) => (k === 'backend' ? !EXPLOSION_GPU.includes(v.kind) : EXPLOSION_CHIPPED.has(k)) || !!EXPLOSION_IDLE[v.kind]?.includes(k),
     read: (v, { live }) => (live.age >= 0 ? [...(EXPLOSION_GPU.includes(v.kind) ? [] : [['Backend', 'WebGL2', '']]), ['Time', live.age.toFixed(1), ' s'], ['Shock front', live.front ? (live.front / 1000).toFixed(1) : '\u2013', live.front ? ' km' : ''], ['', String(live.fps), ' fps']] : []),
     looks: [['No billows', { depth: 0, fine: 0, micro: 0 }]],
     units: { power: [100, ' %', 0], wind: [100, ' %', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
