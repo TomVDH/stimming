@@ -10,13 +10,14 @@ import { bloomPass } from '../../shared/three-post-tsl.js';
 import { SURGE } from '../../shared/surge-fx.js';
 import { desertAt, desertFlame, emit, framing, SHOTS, STEP } from './explosion-shot.js';
 import { makeLand } from './explosion-land.js';
+import { GRID, OIL, oilExposure, oilFrame, oilWind, startOil, tuneOil } from './explosion-oil.js';
 
 const { Fn, If, dot, float, length, max, min, mix, normalize, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } = T;
 const vector = () => uniform(new G.Vector3());
 const near = 75, far = 60000;
 const over = (front, back) => front.rgb.add(back.mul(front.a.oneMinus()));
 
-export async function makeStage(canvas, lost, high) {
+export async function makeStage(canvas, lost, high, oil = false) {
   if (!navigator.gpu) throw new Error('WebGPU required');
   const renderer = new G.WebGPURenderer({ canvas, alpha: false });
   await renderer.init();
@@ -26,22 +27,26 @@ export async function makeStage(canvas, lost, high) {
   }
   renderer.onDeviceLost = lost;
   renderer.toneMapping = G.ACESFilmicToneMapping;
-  const across = high ? 96 : 80;
+  const refinery = oil ? await import('./explosion-refinery.js') : null;
+  const across = oil ? GRID.across : high ? 96 : 80, width = oil ? GRID.width : 5600;
+  const step = oil ? GRID.step : STEP;
+  renderer.shadowMap.enabled = oil;
   const ex = createExplosion({
-    THREE: G, TSL: T, renderer, cells: [across, across * 1.25, across],
-    boxMin: [-2800, 0, -2800], cell: 5600 / across, unit: 70, pressure: 18,
+    THREE: G, TSL: T, renderer, cells: [across, oil ? GRID.up : across * 1.25, across],
+    boxMin: [oil ? -1610 : -width / 2, 0, -width / 2], cell: width / across, unit: 70,
+    pressure: oil ? GRID.pressure : 18, ...(oil ? { soft: GRID.soft, noise: GRID.noise } : {}),
   });
-  const flow = createSurge({ THREE: G, TSL: T, renderer, cells: 192, steps: 64 });
+  const flow = oil ? null : createSurge({ THREE: G, TSL: T, renderer, cells: 192, steps: 64 });
   const sky = makeSkyTSL(T);
   await ex.compile();
-  ex.billows.u.steps.value = high ? 192 : 144;
-  flow.bake();
+  ex.billows.set({ steps: oil ? GRID.steps : high ? 192 : 144 });
+  flow?.bake();
   const camera = new G.PerspectiveCamera(30, 1, near, far);
   const eye = vector(), right = vector(), up = vector(), back = vector();
   const sun = vector(), direct = vector(), fill = vector(), zenith = vector(), middle = vector();
   const band = vector(), opposite = vector(), fireAt = vector(), fire = vector();
   const time = uniform(0), rock = uniform(0), flash = uniform(0), solo = uniform(0);
-  const terrain = new G.RenderTarget(1, 1, { type: G.HalfFloatType, depthTexture: new G.DepthTexture(1, 1) });
+  const terrain = new G.RenderTarget(1, 1, { type: G.HalfFloatType, depthTexture: new G.DepthTexture(1, 1), samples: oil ? 4 : 0 });
   const picture = new G.RenderTarget(1, 1, { type: G.HalfFloatType, depthBuffer: false });
   const soil = new G.NodeMaterial();
   soil.fragmentNode = Fn(() => {
@@ -79,7 +84,7 @@ export async function makeStage(canvas, lost, high) {
     const bg = ground.sample(uv).rgb.toVar();
     If(z.greaterThan(0.99999), () => {
       const air = sky.dusk(dir, sun, zenith, middle, band, opposite).toVar();
-      const cloud = sky.clouds(dir, sun, time.mul(0.15), mix(0.38, 0.7, rock),
+      const cloud = sky.clouds(dir, sun, time.mul(0.15), oil ? float(0.53) : mix(0.38, 0.7, rock),
         band.mul(0.8), zenith.mul(1.7), 6).toVar();
       bg.assign(mix(air, cloud.rgb, cloud.a.mul(mix(0.4, 0.72, rock))));
     });
@@ -92,7 +97,7 @@ export async function makeStage(canvas, lost, high) {
     const entry = eye.y.sub(limit).div(max(dir.y.negate(), 0.0001));
     const start = max(length(eye.xz).sub(4800), entry).toVar();
     const stop = min(end, length(eye).add(4800)).toVar();
-    If(stop.greaterThan(start).and(eye.y.add(dir.y.mul(start)).lessThanEqual(limit.add(1))), () => {
+    if (flow) If(stop.greaterThan(start).and(eye.y.add(dir.y.mul(start)).lessThanEqual(limit.add(1))), () => {
       dust.assign(flow.march(eye.add(dir.mul(start)), dir, stop.sub(start)));
     });
     const smoke = plume.rgb.add(middle.mul(plume.a).mul(0.034)).toVar();
@@ -107,22 +112,26 @@ export async function makeStage(canvas, lost, high) {
   const output = new G.RenderPipeline(renderer, vec4(base.rgb.add(glow.rgb), 1));
   const plain = new G.RenderPipeline(renderer, base);
 
-  let kind, land, air, wind, tuning, frame = 0;
+  let kind, land, air, wind, tuning, calmShot, frame = 0;
   function reset() {
     frame = 0;
-    wind = SHOTS[kind].wind;
+    wind = oil ? oilWind(tuning.wind) : SHOTS[kind].wind;
     ex.clear();
-    ex.set(tuning ? { ...SHOTS.desert.gas, albedo: tuning.albedo } : SHOTS[kind].gas);
-    ex.uniforms.uExReach.value = kind === 'desert' ? 1600 : 760;
-    ex.bounce.setScalar(0.08);
+    if (oil) startOil(ex, tuning, calmShot);
+    else {
+      ex.set(tuning ? { ...SHOTS.desert.gas, albedo: tuning.albedo } : SHOTS[kind].gas);
+      ex.uniforms.uExReach.value = kind === 'desert' ? 1600 : 760;
+    }
+    ex.bounce.setScalar(oil ? 0.03 : 0.08);
     air.to(0);
     ex.sync();
   }
-  function load(id, desert) {
+  function load(id, values, calm) {
     kind = id;
-    const s = SHOTS[id], volcano = id === 'eruption';
-    tuning = volcano ? null : desert;
-    wind = s.wind;
+    const s = oil ? OIL : SHOTS[id], volcano = id === 'eruption';
+    tuning = volcano ? null : values;
+    calmShot = calm;
+    wind = oil ? oilWind(values.wind) : s.wind;
     rock.value = +volcano;
     for (const [name, node] of Object.entries({ sun, direct, fill, zenith, middle, band, opposite })) node.value.fromArray(s[name]);
     sun.value.normalize();
@@ -131,8 +140,13 @@ export async function makeStage(canvas, lost, high) {
     const weather = makeConditions({ direction: { x: 1, z: 0 }, mean: () => wind, gust: () => 1 });
     air = makeSmokeFire({ day, weather, light: () => ({ dir: key, sun: s.direct, sky: s.fill }) });
     air.join({ explosion: ex });
-    flow.take(air.now);
     land?.dispose();
+    if (oil) {
+      land = refinery.makeRefinery();
+      reset();
+      return;
+    }
+    flow.take(air.now);
     land = makeLand(kind, soil);
     flow.set({ ...SURGE, ...s.flow });
     const starts = volcano ? [[-198, 188, 0], [125, 239, 3], [259, -80, 6], [-200, -155, 8]] : [[0, 0, 0]];
@@ -140,23 +154,23 @@ export async function makeStage(canvas, lost, high) {
     reset();
   }
   function advance(calm) {
-    const t = frame * STEP;
+    const t = frame * step;
     if (kind === 'desert' && t >= SHOTS.desert.marks.Cap && t < SHOTS.desert.marks.Crown) {
       const next = desertAt((frame + 1) * STEP, tuning);
       wind = next.wind;
       ex.set(next.gas);
     }
     air.to(t);
-    emit(ex, kind, t, calm);
-    ex.step(STEP);
+    if (!oil) emit(ex, kind, t, calm);
+    ex.step(step);
     frame++;
   }
   function draw(view) {
-    const t = frame * STEP, volcano = kind === 'eruption';
-    const f = framing(kind, t, camera.aspect, view.fixed);
+    const t = frame * step, volcano = kind === 'eruption';
+    const f = oil ? oilFrame(t, camera.aspect, view.fixed) : framing(kind, t, camera.aspect, view.fixed);
     const yaw = view.yaw, pitch = view.pitch, d = f.distance * Math.cos(pitch);
     camera.position.set(d * Math.sin(yaw), f.height + f.distance * Math.sin(pitch), d * Math.cos(yaw));
-    camera.lookAt(0, f.target, 0);
+    camera.lookAt(f.x ?? 0, f.target, 0);
     const tan = f.span / (2 * f.distance * view.zoom);
     camera.fov = Math.atan(tan) * 360 / Math.PI;
     camera.updateProjectionMatrix();
@@ -167,16 +181,18 @@ export async function makeStage(canvas, lost, high) {
     eye.value.copy(camera.position);
     time.value = t;
     solo.value = +view.mask;
-    flash.value = ex.light.flash * 1.7;
+    flash.value = ex.light.flash * (oil ? 0.75 : 1.7);
     fireAt.value.fromArray(ex.light.at);
     fire.value.set(1, 0.29, 0.065).multiplyScalar(ex.light.heat * (volcano ? 1.8 : 1.2) + flash.value);
-    flow.u.fireAt.value.copy(fireAt.value);
-    flow.u.fire.value.copy(fire.value).multiplyScalar(volcano ? 0.8 : 0.5);
-    flow.u.reach.value = volcano ? 510 : 1200;
-    flow.to(t - (volcano ? 3.6 : 0.45));
-    land.update(t);
+    if (flow) {
+      flow.u.fireAt.value.copy(fireAt.value);
+      flow.u.fire.value.copy(fire.value).multiplyScalar(volcano ? 0.8 : 0.5);
+      flow.u.reach.value = volcano ? 510 : 1200;
+      flow.to(t - (volcano ? 3.6 : 0.45));
+    }
+    land.update(t, ex.light, calmShot);
     ex.sync();
-    renderer.toneMappingExposure = view.mask ? 1 : 0.95 / (1 + flash.value * 1.25);
+    renderer.toneMappingExposure = view.mask ? 1 : (oil ? oilExposure(t) : 0.95) / (1 + flash.value * 1.25);
     try {
       renderer.setRenderTarget(terrain);
       renderer.render(land.scene, camera);
@@ -189,12 +205,17 @@ export async function makeStage(canvas, lost, high) {
   }
   return {
     load, reset, advance, draw,
+    calm(on) {
+      calmShot = on;
+      ex.set({ flash: on ? 0 : tuning.flash });
+    },
     tint() {
-      ex.set({ albedo: tuning.albedo, flame: desertFlame(ex.light.flash) });
+      if (oil) tuneOil(ex, tuning, calmShot);
+      else ex.set({ albedo: tuning.albedo, flame: desertFlame(ex.light.flash) });
     },
     get frame() { return frame; },
     resize(w, h) {
-      const k = Math.min(devicePixelRatio, Math.sqrt((high ? 1800000 : 940000) / (w * h)));
+      const k = oil ? Math.min(3, devicePixelRatio) : Math.min(devicePixelRatio, Math.sqrt((high ? 1800000 : 940000) / (w * h)));
       // Keep centre rays off the gas grid's symmetry plane.
       const width = 2 * Math.ceil(w * k / 2), height = Math.ceil(h * k);
       renderer.setSize(width, height, false);
@@ -204,7 +225,7 @@ export async function makeStage(canvas, lost, high) {
     },
     dispose() {
       land?.dispose();
-      for (const part of [plain, output, glow, combine, soil, terrain, picture, ex, flow, renderer]) part.dispose();
+      for (const part of [plain, output, glow, combine, soil, terrain, picture, ex, flow, renderer]) part?.dispose();
     },
   };
 }

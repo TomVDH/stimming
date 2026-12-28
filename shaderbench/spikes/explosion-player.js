@@ -1,5 +1,6 @@
 import { makeStage } from './explosion-stage.js';
-import { SHOTS, STEP } from './explosion-shot.js';
+import { SHOTS, STEP as baseStep } from './explosion-shot.js';
+import { GRID, OIL } from './explosion-oil.js';
 import { smokeControls } from './explosion-controls.js';
 
 const $ = selector => document.querySelector(selector);
@@ -9,6 +10,22 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 export async function start() {
   const canvas = $('canvas'), state = $('#state'), slider = $('#clock');
   const params = new URLSearchParams(location.search);
+  const first = params.get('kind'), oil = first === 'oil';
+  const STEP = oil ? GRID.step : baseStep;
+  if (oil) {
+    $('main').classList.add('oil');
+    const title = document.createElement('strong');
+    title.textContent = OIL.label;
+    $('.sg-seg').replaceWith(title);
+    $('#tune span').firstChild.textContent = 'Tune ';
+    $('#tune').title = 'Tune this shot. Changes save in this browser.';
+    $('#smoke strong').textContent = 'Tune';
+    $('#crown').removeAttribute('aria-labelledby');
+    $('#crown').setAttribute('aria-label', 'Explosion and smoke');
+    $('#mask').title = 'White shows the plume.';
+    $('#smoke').setAttribute('aria-label', 'Oil tank settings');
+    $('#smoke nav').setAttribute('aria-label', 'Oil tank settings');
+  }
   let raf = 0, disposed = false, playing = false, target = null, last = 0, carry = 0;
   let shot, rate = 1, dirty = true, rebuilding = false;
   const view = { yaw: 0, pitch: 0, zoom: 1, fixed: false, mask: false, glow: true };
@@ -20,9 +37,9 @@ export async function start() {
     state.hidden = false;
     state.innerHTML = 'WebGPU stopped<a class="sg-btn" href=""><span>Try again</span></a>';
   }
-  const stage = await makeStage(canvas, lost, params.has('high'));
-  const smoke = smokeControls(motion => {
-    if (motion && stage.frame * STEP > shot.marks.Cap) {
+  const stage = await makeStage(canvas, lost, params.has('high'), oil);
+  const smoke = smokeControls(oil ? 'oil' : 'desert', motion => {
+    if (motion && (oil || stage.frame * STEP > shot.marks.Cap)) {
       const destination = target ?? stage.frame;
       stage.reset();
       rebuilding = true;
@@ -54,7 +71,7 @@ export async function start() {
       if (target !== null) {
         if (stage.frame > target) stage.reset();
         // Bound the work per frame. A new drag replaces the destination.
-        for (let i = 0; i < 6 && stage.frame < target; i++) stage.advance(still.matches);
+        for (let i = 0; i < (oil ? 4 : 6) && stage.frame < target; i++) stage.advance(still.matches);
         if (stage.frame === target) {
           target = null;
           $('#play span').textContent = playing ? 'Pause' : 'Play';
@@ -77,7 +94,8 @@ export async function start() {
         slider.style.setProperty('--v', `${100 * cursor / shot.end}%`);
         $('output').value = `${t.toFixed(1)} s`;
         if (target === null) rebuilding = false;
-        if ((!still.matches && !rebuilding) || target === null) {
+        const preview = !oil || Math.floor(stage.frame / 32) !== Math.floor(before / 32);
+        if (target === null || (!still.matches && !rebuilding && preview)) {
           stage.draw(view);
           state.hidden = true;
         }
@@ -86,15 +104,15 @@ export async function start() {
     } catch (error) { lost(error); }
   }
   function home() {
-    Object.assign(view, { yaw: 0, pitch: 0, zoom: 1, fixed: false });
+    Object.assign(view, { yaw: shot.yaw ?? 0, pitch: 0, zoom: 1, fixed: false });
     $('#fixed').setAttribute('aria-pressed', 'false');
     request();
   }
   function load(kind, initial = false) {
-    shot = SHOTS[kind];
+    shot = oil ? OIL : SHOTS[kind];
     rebuilding = false;
-    smoke.show(kind === 'desert');
-    stage.load(kind, smoke.values);
+    smoke.show(kind !== 'eruption');
+    stage.load(kind, smoke.values, still.matches);
     home();
     slider.max = String(shot.end);
     for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
@@ -111,7 +129,7 @@ export async function start() {
     const at = preset ? Number(params.get('at')) : shot.still;
     params.delete('at');
     history.replaceState(null, '', `?${params}`);
-    document.title = `${kind === 'desert' ? 'Nuclear, desert' : 'Eruption'} · Explosion spike`;
+    document.title = `${shot.label ?? (kind === 'desert' ? 'Nuclear, desert' : 'Eruption')} · Explosion spike`;
     seek(still.matches || preset ? (Number.isFinite(at) ? at : shot.still) : 0, !still.matches && !preset);
   }
   function resize() {
@@ -121,7 +139,7 @@ export async function start() {
   const size = new ResizeObserver(resize);
   size.observe(canvas);
   resize();
-  load(params.get('kind') === 'eruption' ? 'eruption' : 'desert', true);
+  load(oil || first === 'eruption' ? first : 'desert', true);
   for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => load(b.dataset.kind);
   $('#home').onclick = home;
   $('#play').onclick = () => {
@@ -169,7 +187,10 @@ export async function start() {
     e.preventDefault();
     request();
   };
-  still.onchange = () => { if (still.matches) play(false); };
+  still.onchange = () => {
+    if (still.matches) play(false);
+    if (oil) stage.calm(still.matches);
+  };
   document.onvisibilitychange = () => {
     cancelAnimationFrame(raf);
     raf = last = 0;

@@ -1,19 +1,30 @@
 import { EXPLOSION_FX } from '../../shared/explosion-fx.js';
 import { fxRows } from '../../shared/fxrows.js';
+import { SMOKE_FX } from '../../shared/smoke-fx.js';
 import { SHOTS } from './explosion-shot.js';
+import { OIL, rebuildOil } from './explosion-oil.js';
 
-const store = 'stimming.spike.desert.smoke.v1';
 const { marks, gas, crown } = SHOTS.desert;
-const defaults = { albedo: gas.albedo, ...crown };
 const wind = {
   id: 'wind', label: 'Wind', hint: 'Wind speed aloft, toward the right in the starting view.',
   min: 0, max: 60, step: 1, unit: [1, ' m/s', 0],
 };
-const rows = [wind, ...fxRows(EXPLOSION_FX, defaults, () => {}, { only: Object.keys(defaults) })];
 const key = row => row.id.split('.').pop();
 
+function controls(kind) {
+  const oil = kind === 'oil';
+  const defaults = oil ? { ...OIL.gas, ...OIL.smoke, wind: OIL.wind } : { albedo: gas.albedo, ...crown };
+  const rows = [
+    oil ? { ...wind, max: 30 } : wind,
+    ...fxRows(EXPLOSION_FX, defaults, () => {}, { only: Object.keys(defaults) }),
+    ...(oil ? fxRows(SMOKE_FX, defaults, () => {}) : []),
+  ];
+  return { defaults, rows };
+}
+
 // Store only the settings that differ from the shot.
-export function smokeValues(saved) {
+export function smokeValues(saved, kind = 'desert') {
+  const { defaults, rows } = controls(kind);
   const values = { ...defaults };
   for (const row of rows) {
     const k = key(row), n = saved?.[k];
@@ -24,12 +35,15 @@ export function smokeValues(saved) {
   return values;
 }
 
-export function smokeControls(change) {
+export function smokeControls(kind, change) {
+  const store = `stimming.spike.${kind}.smoke.v1`, oil = kind === 'oil';
+  const { defaults, rows } = controls(kind);
+  const rebuild = oil ? rebuildOil : k => k !== 'albedo';
   const $ = id => document.getElementById(id);
   const toggle = $('tune'), panel = $('smoke'), status = $('saved');
   let saved;
   try { saved = JSON.parse(localStorage.getItem(store)); } catch { /* Use the shot defaults. */ }
-  const values = smokeValues(saved);
+  const values = smokeValues(saved, kind);
   const refresh = [];
   function commit(next) {
     const changed = Object.keys(next).filter(k => values[k] !== next[k]);
@@ -42,9 +56,11 @@ export function smokeControls(change) {
       else localStorage.removeItem(store);
       status.textContent = 'Saved locally';
     } catch { status.textContent = 'Could not save locally'; }
-    change(changed.some(k => k !== 'albedo'));
+    change(changed.some(rebuild));
   }
+  $('phase').hidden = oil;
   $('phase').textContent = `Cap ${marks.Cap} s → Crown ${marks.Crown} s`;
+  let group;
   for (const row of rows) {
     const k = key(row), { min, max, step, label, hint } = row;
     const el = document.createElement('div');
@@ -71,19 +87,27 @@ export function smokeControls(change) {
     refresh.push(() => { range.value = values[k]; show(); });
     range.oninput = () => {
       show();
-      if (k === 'albedo') commit({ albedo: range.valueAsNumber });
+      if (!rebuild(k)) commit({ [k]: range.valueAsNumber });
     };
     // A motion edit rebuilds the gas once, on release.
     range.onchange = () => commit({ [k]: range.valueAsNumber });
     el.append(reset, range, readout);
-    $(k === 'albedo' ? 'colour' : 'crown').append(el);
+    if (oil && row.group !== group) {
+      group = row.group;
+      const title = document.createElement('div');
+      title.className = 'sg-group';
+      title.textContent = group.split(': ').pop();
+      $('crown').append(title);
+    }
+    const first = oil ? 'wind' : 'albedo';
+    $(k === first ? 'colour' : 'crown').append(el);
   }
   commit({});
   $('reset').onclick = () => commit(defaults);
   $('copy').onclick = async () => {
     const { albedo, ...crown } = values;
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ albedo, crown }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify(oil ? { oil: values } : { albedo, crown }, null, 2));
       status.textContent = 'Copied';
     } catch { status.textContent = 'Could not copy settings'; }
   };
@@ -97,9 +121,9 @@ export function smokeControls(change) {
   };
   return {
     values,
-    show(desert) {
-      toggle.hidden = !desert;
-      if (!desert) open(false);
+    show(visible) {
+      toggle.hidden = !visible;
+      if (!visible) open(false);
     },
   };
 }

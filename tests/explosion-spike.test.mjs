@@ -6,6 +6,7 @@ import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { BURSTS, SHOTS, STEP, desertAt, emit, framing, pulse } from '../shaderbench/spikes/explosion-shot.js';
 import { smokeValues } from '../shaderbench/spikes/explosion-controls.js';
+import { GRID, OIL, RIM, oilExposure, oilFrame, oilWind, rebuildOil, startOil, tuneOil } from '../shaderbench/spikes/explosion-oil.js';
 import { ground } from '../shaderbench/spikes/explosion-land.js';
 
 function drive(kind) {
@@ -13,7 +14,8 @@ function drive(kind) {
     gas() {}, lobes() {}, move() {}, wipe() {},
   });
   ex.start();
-  ex.set(SHOTS[kind].gas);
+  if (kind === 'oil') startOil(ex, smokeValues({}, kind), false);
+  else ex.set(SHOTS[kind].gas);
   return ex;
 }
 
@@ -35,6 +37,58 @@ for (const [kind, shot] of Object.entries(SHOTS)) {
     }
   });
 }
+
+test('oil: the initial ball clears and the tank keeps feeding the fire', () => {
+  const ex = drive('oil');
+  ex.step(GRID.step);
+  assert.ok(ex.light.flash > 0 && ex.G.uBallK.value.w > 0);
+  assert.equal(ex.G.uJetP.value[0].y, RIM);
+  const first = ex.G.uJetK.value[0].z;
+  for (let i = 1; i < OIL.end / GRID.step; i++) ex.step(GRID.step);
+  assert.equal(ex.G.uBallK.value.w, 0);
+  assert.ok(ex.G.uJetK.value[0].z > 0 && ex.G.uJetK.value[0].z < first);
+  ex.clear();
+  startOil(ex, {}, true);
+  ex.step(GRID.step);
+  assert.equal(ex.light.flash, 0);
+  assert.equal(ex.G.uJetK.value[0].z, first);
+});
+
+test('oil: settings round trip independently and appearance edits keep the clock', () => {
+  const defaults = { wind: OIL.wind, ...OIL.gas, ...OIL.smoke };
+  assert.deepEqual(smokeValues(defaults, 'oil'), defaults);
+  assert.equal(smokeValues({ wind: 31 }, 'oil').wind, OIL.wind);
+  assert.equal(smokeValues().wind, SHOTS.desert.crown.wind);
+  const ex = drive('oil');
+  ex.step(GRID.step);
+  const age = ex.age;
+  assert.ok(rebuildOil('wind') && rebuildOil('life'));
+  assert.ok(!rebuildOil('absorb') && !rebuildOil('flame'));
+  const glare = ex.uniforms.uExK.value.y;
+  tuneOil(ex, { albedo: 0.25 }, false);
+  assert.equal(ex.uniforms.uExK.value.y, glare);
+  tuneOil(ex, { flame: 0, absorb: 0 }, false);
+  assert.equal(ex.uniforms.uExK.value.y, 0);
+  assert.equal(ex.uniforms.uExSm.value.x, 0);
+  assert.equal(ex.age, age);
+});
+
+test('oil: the camera pulls back as the column rises', () => {
+  assert.equal(oilWind(0), 0);
+  assert.ok(oilWind(OIL.wind) > 0);
+  assert.ok(oilExposure(OIL.marks.Ignition) < oilExposure(OIL.marks.Plume));
+  for (const aspect of [0.6, 1.6, 3]) {
+    let last = oilFrame(0, aspect, false);
+    for (const t of Object.values(OIL.marks)) {
+      const f = oilFrame(t, aspect, false);
+      assert.ok(Number.isInteger(t / GRID.step) && t <= OIL.end);
+      assert.ok(f.span > last.span && f.target > last.target);
+      assert.ok(f.target - f.span / 2 < 0);
+      last = f;
+    }
+    assert.deepEqual(oilFrame(OIL.end, aspect, false), oilFrame(0, aspect, true));
+  }
+});
 
 test('desert: the rise holds until Cap and the wind carries a quieter Crown', () => {
   const { marks, gas, wind, crown, end } = SHOTS.desert;
