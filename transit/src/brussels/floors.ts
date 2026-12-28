@@ -6,14 +6,15 @@ import type { Point } from '../lines.ts';
 import { BLOCK, CLIMB, COLUMNS, DECK, DEEP, freePost, HALL, HALLS, holeOver, island, LOWER_STEPS, lowOf, REFUGE, STAIRS, STREET, UPS } from './dims.ts';
 import { POSTS } from './lamps.ts';
 import { HALTS, PLATFORMS, TREES } from './map.ts';
+import { POLES, SPANS } from './wires.ts';
 import { ZEBRAS } from './zebras.ts';
 import type { FloorId } from './zebras.ts';
 
 /** People keep this far from an edge, in metres. */
 const EDGE = 0.4;
 const inAny = (x: number, z: number, lines: readonly (readonly Point[])[]) => lines.some(l => within([x, z], l));
-/** The lamp posts and the trunks on a floor at height y. */
-const stems = (y: number, lines: readonly (readonly Point[])[]) => [...POSTS.filter(p => Math.abs(p.foot - y) < 0.2), ...(y === STREET.walk ? TREES.map(({ at: [x, z] }) => ({ x, z })) : [])].filter(p => inAny(p.x, p.z, lines));
+/** The lamp posts, the trunks and the masts on a floor at height y. */
+const stems = (y: number, lines: readonly (readonly Point[])[]) => [...POSTS.filter(p => Math.abs(p.foot - y) < 0.2), ...(y === STREET.walk ? [...TREES.map(t => t.at), ...SPANS.flatMap(s => [s.front, s.back])].map(([x, z]) => ({ x, z })) : POLES)].filter(p => inAny(p.x, p.z, lines));
 /** True inside one of the outlines, and not at an edge. */
 const inside = (lines: readonly (readonly Point[])[], edge = EDGE) => (x: number, z: number) => [[0, 0], [edge, 0], [-edge, 0], [0, edge], [0, -edge]].every(([u, v]) => inAny(x + u, z + v, lines));
 const floor = (lines: readonly (readonly Point[])[], walls: Wall[] = [], y: number = STREET.walk, lane = 0.5, edge = EDGE): Floor => {
