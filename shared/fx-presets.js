@@ -75,7 +75,7 @@ export const FX_PRESETS = {
   // Transit hub: its pale paving fills the frame, so the glow and the warm white stay low.
   transit: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
   // Transit hub's Vancouver place, Commercial–Broadway.
-  broadway: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, daylight: { moon: 0.06, lamps: 2.2, expose: 0.7 }, blockskin: { glow: 0.2 }, wetground: { mirror: 1.6 }, puddlemirror: { sky: 0.3 }, vehicles: { tint: 0.5, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
+  broadway: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, daylight: { moon: 0.06, lamps: 2.2, expose: 0.7 }, blockskin: { glow: 0.2 }, wetground: { mirror: 1.6 }, puddlemirror: { sky: 0.3 }, lampshade: { strength: 1.4 }, vehicles: { tint: 0.5, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
   // Transit hub's Brussels place, the north end of Brussels-Midi.
   brussels: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, colour: { curve: 5, ev: 0.737 } },
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.

@@ -48,7 +48,7 @@ Tom, 2026-12-27, on the city and on the market as the last step: "Good, now the 
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Sunday market (off, on), Look (Lively, Film), Detail (Low, Medium, High), Reset |
-| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Block light, Traced shadows, Lamp shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
 | Gesture | Does |

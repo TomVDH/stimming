@@ -47,5 +47,6 @@ High and Medium: two lamps a point. One lamp costs the same as two. Low: none.
 - [ ] Measure with the full crowd at dusk, in a free run
 - [x] Front, bench card, wiring, docs, tests
 - [x] Classic online
-- [ ] Tom's look
-- [ ] The other places with lamps, one push, a look at each
+- [x] Tom's look: "Good, add them all" (2026-12-27)
+- [x] Commercial–Broadway, Brussels and Mechelen, with a look at each at night. Commercial–Broadway has a strength of 1.4: its moon is weaker, so a true shadow shows more there
+- [ ] Waterfront and the Drive, once lamps stand there

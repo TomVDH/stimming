@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { makeFolk } from '../../../../shared/diorama/folk.js';
 import { BLOCKLIGHT_FX } from '../../../../shared/diorama/light-fx.js';
+import { LAMPSHADE_FX } from '../../../../shared/diorama/lampshade-fx.js';
 import { makeLight } from '../../../../shared/diorama/light.js';
 import { makeLit } from '../../../../shared/diorama/lit.js';
 import { makeProbes } from '../../../../shared/diorama/probes.js';
@@ -50,5 +51,5 @@ export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plai
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
-export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: LAMPS.flare });
+export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: LAMPS.flare, lampshade: fxValues(LAMPSHADE_FX, TOY) });
 export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER, effects: [FOUNTAIN] });
