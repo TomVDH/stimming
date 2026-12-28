@@ -11,10 +11,10 @@ let time = reduced() ? STAY / 4 : -FIRST, clock = 0, rough = 0;
 /** Puts both ferries on the water. */
 export function placeFerries() {
   const now = ferryAt(time);
-  SLIPS.forEach(({ way: [u, v] }, i) => {
+  SLIPS.forEach((_, i) => {
     const home = i === HOME;
     if (home && !now.shown) return;
-    const [x, z] = berth(i, home ? now.off : 0);
+    const { x, z, u, v } = berth(i, home ? now.off : 0);
     // Its own x points out of the dock, and its own z to the right of that way.
     m.set(u, 0, -v, x, 0, 1, 0, WATER, v, 0, u, z, 0, 0, 0, 1);
     SHIPS.set(m, { near: home ? now.middle : 0, far: home ? now.outer : 0, leads: home ? now.out : true, sway: reduced() ? undefined : bob(clock + i * 40, rough) });

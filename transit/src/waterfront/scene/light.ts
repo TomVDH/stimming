@@ -18,7 +18,7 @@ import { makeSolids } from '../../../../shared/diorama/solid.js';
 import { PROBEGI_FX } from '../../../../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../../../../shared/vehicles/index.js';
 import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
-import { BASE, BLOCK, WATER, YARD } from '../dims.ts';
+import { BASE, BLOCK, QUAY, WATER, YARD } from '../dims.ts';
 import { standers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
@@ -26,20 +26,20 @@ import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
 import { HARBOUR } from './water.ts';
 import { camera, fill, key, scene } from './world.ts';
 
-const { x0, x1, back, front } = BLOCK, TOP = 33, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
+const { x0, x1, back, front } = BLOCK, TOP = 33, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, QUAY];
 /** The light's shared state. The Dev sheet (?dev) edits LIT.values. */
 export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_FX, TOY) });
 const FOLK = makeFolk({ floor: BASE });
 /** The distance field, once all parts stand. */
-const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.8 }, LIT.uniforms);
-const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [156, 39, 230], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
+const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front + 4 - QUAY], cell: 0.8 }, LIT.uniforms);
+const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], QUAY - 6], cells: [156, 39, 230], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [YARD - 6, 0],
   // No room has a lit ceiling yet.
   rooms: '0.0',
   // The probes reach past the block, so its cut faces get light too. One texture holds 16,384 probes at most.
-  room: { lo: [x0 - 4, YARD - 5, back - 3], hi: [x1 + 4, 31, front + 3], count: [28, 14, 41] },
+  room: { lo: [x0 - 4, YARD - 5, QUAY + 1], hi: [x1 + 4, 31, front + 3], count: [28, 14, 41] },
   values: fxValues(PROBEGI_FX, TOY),
 });
 /** The drops. They fall into the yard and the harbour too. The Dev sheet (?dev) edits RAIN.values. */

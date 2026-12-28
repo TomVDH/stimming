@@ -8,7 +8,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver, B
 
 ## Idea
 
-A block of 210 by 325 m from Cordova Street to the end of the ferry pier, at true size and true to the map. The street and the old station stand on a shelf. The metro, the commuter train and a freight yard lie 9 m under it. A covered walkway crosses the tracks to a floating pier with two ferries. The left face cuts through the metro's platform.
+A block of 210 by 455 m from Cordova Street to 150 m past the ferry pier, at true size and true to the map. The street and the old station stand on a shelf. The metro, the commuter train and a freight yard lie 9 m under it. A covered walkway crosses the tracks to a floating pier with two ferries. The left face cuts through the metro's platform.
 It is the fifth diorama on the shared kit, and the only one with water. The block stands in plain grey. The water of the harbour moves, and a ferry comes and goes. The stages and the sources stand in bean `stimming-yjbi`.
 
 ## Rules
@@ -22,7 +22,7 @@ It is the fifth diorama on the shared kit, and the only one with water. The bloc
 
 Tom, 2026-12-27: "Waterfront first". The block is "Station, trains, ferry"; the first view is "City to harbour"; the commuter train runs at its "Real times of day"; harbour water with a mirror in the shared kit: "Yes, add it".
 Tom, 2026-12-27: "Yes, build it grey". "Good, build the water". "Good, build the ferry".
-Tom, 2026-12-27, on the first view: "gotta zoom out a little towards the water too". It stands 90 m further back and looks 26 m nearer the harbour.
+Tom, 2026-12-27, on the first view: "gotta zoom out a little towards the water too". Then: "need more water so we can sea more eabus". So the block has 130 m more harbour, and the first view stands back far enough to show it all.
 
 ## Controls
 
@@ -42,7 +42,7 @@ The street slopes, and its height comes from a grid of the city's contours. Road
 Every side of the block is a clean cut. The two towers on the city side are the kit's front walls: they sink when the view comes over them.
 The harbour is the kit's Block water (`shared/diorama/water.ts`, `stimming-ce24`): the lake's waves of `shared/water.js`, rain rings, sun glitter, and a true mirror. The weather sets the waves through `shared/system-seastate.ts`.
 The mirror is a second view of the scene from under the water, at half the size. It draws at Medium and High detail, in every second frame while the water moves. At Low detail the water mirrors the sky only.
-Two ferries (`shared/vehicles/ferry.ts`, `stimming-ei9u`) float on it. One comes every 15 minutes of running time, and the first lies in its dock 55 seconds after the page opens. It comes in at 3 m/s, slows down over 64 m, and stays 3 minutes and a half. People leave on the outer side, then others board from the middle: only the doors show this yet. It leaves with its other end first, and its red and green lamps change sides. The spare one rests in the other dock (`ferry.ts`, `stimming-c54f`).
+Two ferries (`shared/vehicles/ferry.ts`, `stimming-ei9u`) float on it. One comes every 15 minutes of running time, and the first lies in its dock 84 seconds after the page opens. It comes in at 5 m/s from the back of the block, turns towards its dock on a wide bend, slows down over 180 m, and stays 3 minutes and a half. Its way in and its way out each show for about 75 seconds. People leave on the outer side, then others board from the middle: only the doors show this yet. It leaves with its other end first, and its red and green lamps change sides. The spare one rests in the other dock (`ferry.ts`, `stimming-c54f`).
 In the rain the streets have their own mirror at the height of Cordova Street. The yard lies lower, so it mirrors only the sky.
 
 ## Sound
@@ -83,8 +83,11 @@ None.
 - The pier's deck lies 1.75 m over the water, level with the ferry's floor. The roof survey gives 3.3 m.
 - The contours are from 2002. The map does not give the plaza's and the hall's exact heights.
 - The two towers on the city side are plain blocks. The height of the taller one comes from its number of storeys.
+- The far left corner of the harbour leaves out the end of Canada Place, which stands there on the map: about 56 by 85 m.
+- Past `QUAY` in `dims.ts` the distance field, the probes and the shadow map end: only open water and a ferry lie there. A ferry has no sharp shadow on itself there.
 - A ferry that crosses the block's edge shows its inside, as every cut does.
 - Nobody is in a ferry yet.
+- In a storm the reflections near a ferry break into patches with a dark rim, seen close.
 - The harbour has no tide, and the ferries leave no wake: no shared wake exists.
 - The water's edge is hard: no foam and no wet stone lie along the shore.
 - At night the place is dark: no lamp stands yet.

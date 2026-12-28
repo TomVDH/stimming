@@ -3,7 +3,7 @@
 // OpenStreetMap contributors (ODbL). Contains information licensed under the Open Government Licence - Vancouver.
 import type { Point } from '../lines.ts';
 /** The block on the map. */
-export const BLOCK = { x0: -65, x1: 145, back: -210, front: 115 };
+export const BLOCK = { x0: -65, x1: 145, back: -340, front: 115 };
 /** x points this many degrees from east to south. */
 export const TURN = 28.5;
 /** The height of the street at the old station, over the city's zero. It is height 0 here. */

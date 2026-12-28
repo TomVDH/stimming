@@ -1,28 +1,34 @@
 // The ferry's timetable: it comes in, stops in its dock, and leaves with its other end first. Pure: no three.js here.
 import { SHIPS } from '../../../shared/vehicles/sizes.js';
-import type { Point } from '../lines.ts';
 import { BLOCK, moored, SLIPS } from './dims.ts';
 
 const { long, wide } = SHIPS.ferry;
 /** A ferry comes every 15 minutes by day, and stays 3 minutes and a half. */
 export const PERIOD = 900, STAY = 210;
-/** The speed far out in m/s, and how hard it slows down in m/s2. */
-export const SPEED = 3, BRAKE = 0.07;
+/** The speed far out in m/s, and how hard it slows down in m/s2. The real ferry cruises at 5.9 m/s. */
+export const SPEED = 5, BRAKE = 0.07;
 /** The dock that the ferry uses. A spare one rests in the other dock. */
 export const HOME = 0;
 /** The page opens this many seconds before a ferry lies in its dock. */
-export const FIRST = 55;
+export const FIRST = 84;
 /** The seconds that the doors take, and when each side opens and shuts, from the stop on. People leave on the outer side, and then others board from the middle. */
 const SLIDE = 2.5, OUTER = [4, 75], MIDDLE = [40, STAY - 10];
 
 /** The way from the dock after t seconds of a start. A stop is the same, backwards. */
 export const run = (t: number) => { const s = Math.min(Math.max(0, t), SPEED / BRAKE); return BRAKE * s * s / 2 + SPEED * (Math.max(0, t) - s); };
-/** Where the middle of a ferry is, off metres out of a dock. */
-export function berth(slip: number, off = 0): Point { const [x, z] = moored(SLIPS[slip]), { way } = SLIPS[slip]; return [x + way[0] * off, z + way[1] * off]; }
+// Out of the dock it goes straight for some metres, then turns left on a wide bend. The far shore lies 9.5 degrees to the right of the block's own back.
+// The last heading is a little less, so the ferry leaves by the back.
+const STRAIGHT = 32, BEND = 90, LAST = 5 * Math.PI / 180;
+/** Where the middle of a ferry is, off metres out of a dock, and the unit vector of the way out there. */
+export function berth(slip: number, off = 0): { x: number; z: number; u: number; v: number } {
+  const [mx, mz] = moored(SLIPS[slip]), { way: [u, v] } = SLIPS[slip], first = Math.atan2(u, -v), a = Math.min(off, STRAIGHT), turn = Math.min(first - LAST, Math.max(0, off - STRAIGHT) / BEND), h = first - turn;
+  const rest = Math.max(0, off - STRAIGHT - (first - LAST) * BEND), s = Math.sin(h), c = Math.cos(h);
+  return { x: mx + u * a + BEND * (c - Math.cos(first)) + s * rest, z: mz + v * a - BEND * (Math.sin(first) - s) - c * rest, u: s, v: -c };
+}
 /** True while a part of the ferry is over the block. */
 export function onBlock(slip: number, off: number): boolean {
-  const [x, z] = berth(slip, off), [u, v] = SLIPS[slip].way;
-  // Its long side points out of the dock, so its inner corners leave last.
+  const { x, z, u, v } = berth(slip, off);
+  // Its inner corners leave last.
   return [-1, 1].some(n => { const p = [x - u * long / 2 - v * n * wide / 2, z - v * long / 2 + u * n * wide / 2]; return p[0] < BLOCK.x1 + 1 && p[1] > BLOCK.back - 1; });
 }
 const slide = (t: number, [a, b]: number[]) => Math.min(1, Math.max(0, Math.min((t - a) / SLIDE, (b - t) / SLIDE)));

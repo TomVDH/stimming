@@ -7,6 +7,8 @@ import type { Point } from '../lines.ts';
 import { BLOCK, SHELF, TRACKS, WALK as WAY, WALL, ZERO } from './map.ts';
 
 export { BLOCK };
+/** The back of what the light knows in full: just behind the pier. Open water lies past it. */
+export const QUAY = -214;
 /** The foot of the soil, the bed of the harbour, and its water. The water's height is the city's roof survey's. */
 export const BASE = -26, BED = -21, WATER = -0.8 - ZERO;
 /** The yard, its tracks, the harbour road and the land beside the pier. The contours give 4 to 5 m over the city's zero. */

@@ -9,7 +9,7 @@ MIDDLE = (49.2862, -123.1115)
 TURN = 28.5
 # The street at the old station, in metres over the city's zero. It is height 0 here.
 ZERO = 13
-X0, X1, BACK, FRONT = -65, 145, -210, 115
+X0, X1, BACK, FRONT = -65, 145, -340, 115
 KX, KY = 111320 * math.cos(math.radians(MIDDLE[0])), 111195
 C, S = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
 

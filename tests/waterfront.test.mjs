@@ -12,9 +12,9 @@ const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >=
 const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
 const ring = l => [...l, l[0]];
 
-test('the block is 210 by 325 m, as in the plan', () => {
+test('the block is 210 by 455 m: the plan, and 130 m more water', () => {
   assert.equal(BLOCK.x1 - BLOCK.x0, 210);
-  assert.equal(BLOCK.front - BLOCK.back, 325);
+  assert.equal(BLOCK.front - BLOCK.back, 455);
   for (const line of [HOUSE, HALL, DECK, METRO, COACH, RAFT, SHORE, ...HOUSES.map(h => h.line), ...TOWERS.map(h => h.line), ...TRACKS.map(t => t.line), TREES]) for (const p of line) assert.ok(onBlock(p), `${p}`);
 });
 
@@ -107,28 +107,35 @@ test('the ledges reach from the pier to the doors, and the ferry clears them', (
 });
 
 test('a ferry comes every 15 minutes, lies still, and leaves with its other end first', () => {
-  const at = steps(-60, PERIOD + 60, 0.25).map(t => ({ t, ...ferryAt(t) }));
+  const at = steps(-90, PERIOD + 90, 0.25).map(t => ({ t, ...ferryAt(t) }));
   for (const f of at) {
     const next = ferryAt(f.t + 0.25);
     assert.ok(Math.abs(next.off - f.off) <= SPEED * 0.25 + 1e-6, `a jump at ${f.t}`);
     // The doors open only while it lies in the dock.
     if (f.middle || f.outer) assert.ok(f.off === 0, `${f.t}`);
     if (f.t >= 0 && f.t <= STAY) assert.equal(f.off, 0);
-    if (f.shown && f.off > 0) assert.equal(f.out, f.t > STAY && f.t < PERIOD - 60, `the lamps at ${f.t}`);
+    if (f.shown && f.off > 0) assert.equal(f.out, f.t > STAY && f.t < PERIOD - 90, `the lamps at ${f.t}`);
   }
   assert.ok(at.some(f => f.middle === 1 && f.outer === 1) && at.some(f => f.middle === 1 && f.outer === 0) && at.some(f => f.outer === 1 && f.middle === 0));
-  // It is off the block when the page opens, and in its dock within the minute.
-  assert.ok(!ferryAt(-FIRST).shown && ferryAt(-FIRST + 15).shown && ferryAt(-FIRST + 60).off === 0);
+  // It is off the block when the page opens, and shows soon after.
+  assert.ok(!ferryAt(-FIRST).shown && ferryAt(-FIRST + 10).shown && ferryAt(0).off === 0);
   assert.ok(!ferryAt(PERIOD / 2).shown);
 });
 
 test('the ferry sails clear of the pier and of the spare one', () => {
-  const [u, v] = SLIPS[HOME].way, spare = berth(1 - HOME);
+  const spare = berth(1 - HOME);
+  let last = null;
   for (let off = 0; over(HOME, off); off += 1) {
-    const [x, z] = berth(HOME, off);
+    const { x, z, u, v } = berth(HOME, off);
+    // One metre of way is one metre on the water, and the heading turns by small steps.
+    if (last) assert.ok(Math.abs(Math.hypot(x - last.x, z - last.z) - 1) < 0.001 && u * last.u + v * last.v > 0.999, `${off}`);
+    last = { x, z, u, v };
     for (const s of steps(-FERRY.long / 2, FERRY.long / 2, 1)) for (const w of [-FERRY.wide / 2, FERRY.wide / 2]) assert.ok(!within([x + u * s - v * w, z + v * s + u * w], RAFT), `${off}`);
-    assert.ok(Math.abs((x - spare[0]) * -v + (z - spare[1]) * u) > FERRY.wide + 5);
+    // Its side stays far from the spare one.
+    assert.ok(Math.hypot(x - spare.x, z - spare.z) > FERRY.wide + 5, `${off}`);
   }
+  // It leaves by the back, and not through the side.
+  assert.ok(last.z < BLOCK.back - 10 && last.x + FERRY.wide / 2 < BLOCK.x1, `${last.x}, ${last.z}`);
 });
 
 test('the ferry moves a little on the water, and more in a storm', () => {

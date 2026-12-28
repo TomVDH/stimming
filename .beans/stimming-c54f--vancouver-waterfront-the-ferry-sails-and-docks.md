@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T02:18:01Z
-updated_at: 2026-12-28T02:36:59Z
+updated_at: 2026-12-28T02:44:44Z
 parent: stimming-yjbi
 ---
 
@@ -25,3 +25,5 @@ Tom, 2026-12-27: "Good, build the ferry".
 Left out: the wake (its own bean and yes), and people who board (stage 5).
 
 Tom, 2026-12-27, on the first view: "gotta zoom out a little towards the water too". Done in `view.ts`: distance 470 to 560 m, look-at depth -34 to -60.
+
+Tom, 2026-12-27: "need more water so we can sea more eabus". The block goes 130 m further into the harbour (`BACK` in the bake script, -210 to -340). The ferry cruises at 5 m/s and bends into its dock, so each way shows for about 75 s and not 45.

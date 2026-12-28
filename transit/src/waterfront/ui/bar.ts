@@ -25,5 +25,5 @@ export const ui = makeBar({
   ],
   // No car or bus drives yet, so the rows of their springs stay out.
   rows: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint'], traffic: false,
-  ranges: { lx: [-65, 145, 0.5], ly: [-26, 80, 0.1], lz: [-210, 115, 0.5] },
+  ranges: { lx: [-65, 145, 0.5], ly: [-26, 80, 0.1], lz: [-340, 115, 0.5] },
 });
