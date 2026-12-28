@@ -102,7 +102,8 @@ function compile(vs, fs) {
 /* ---------- state ---------- */
 let preset = PRESETS[0], val = {}, back = 0, light = 'sun', bMode = 'raw', vMode = 0, split = 0.5;
 const src = [0.32, 0.52];
-let W = 1, H = 1, progA = null, progB = null, dirty = false, measureT = 0;
+// 0 by 0 at the start: the first draw then gives the targets a size.
+let W = 0, H = 0, progA = null, progB = null, dirty = false, measureT = 0;
 const progMix = compile(TRI_VS, MIX_FS);
 const MW = 480, MH = 270;
 function target() {
@@ -304,7 +305,14 @@ let mode = 'bench';
 const touch = () => {
   // Home has no picture: it draws no frame.
   if (mode === 'home') return;
-  if (!dirty) { dirty = true; requestAnimationFrame(() => (mode === 'bench' ? drawBench() : draw())); }
+  if (dirty) return;
+  dirty = true;
+  // The mode can change before the frame runs: ask it then.
+  requestAnimationFrame(() => {
+    if (mode === 'home') dirty = false;
+    else if (mode === 'bench') drawBench();
+    else draw();
+  });
 };
 
 // A frame checksum for same-frame checks (stimming-dm33): the visible canvas, read in the frame after a redraw.

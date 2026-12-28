@@ -118,6 +118,11 @@ test('the switches change only their own flag', () => {
   assert.deepEqual(flagsAfter(['dev', 'gl', 'junk'], { dev: false }), ['gl']);
 });
 
+test('a frame asked for before the home opens draws nothing', () => {
+  const page = readFileSync(new URL('../shaderbench/page.js', import.meta.url), 'utf8');
+  assert.match(page, /requestAnimationFrame\(\(\) => \{\s+if \(mode === 'home'\) dirty = false;/);
+});
+
 test('More links to docs and benches that exist', () => {
   const page = readFileSync(new URL('../shaderbench/index.html', import.meta.url), 'utf8');
   const more = page.slice(page.indexOf('id="more"'), page.indexOf('id="home"'));
