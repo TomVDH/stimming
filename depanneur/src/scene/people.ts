@@ -42,7 +42,8 @@ export function shiftPeople(group: Group, snow: Snow, wake: () => void) {
       mesh.rotation.y = angle;
       const y = outside ? underfoot(snow, x, z) : .28;
       mesh.position.set(x, y + 2.1 * (.5 - .055), z);
-      material.opacity = opacity;
+      // A customer who walks past an eye in the shop fades: a card has no back.
+      material.opacity = outside ? opacity : opacity * Math.min(1, Math.max(0, (Math.hypot(eye.x - x, eye.z - z) - .7) / .6));
       material.emissiveIntensity = outside ? .25 * LEVEL.street.value : .65 * LEVEL.shop.value * TUBES.value;
       const flip = dx * Math.cos(angle) - dz * Math.sin(angle) < 0;
       const index = (row * 16 + frame) * 2 + Number(flip);

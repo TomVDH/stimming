@@ -30,6 +30,8 @@ export interface Shop {
   set(on: ShopState): void;
   /** Takes the shop's level from LEVEL. */
   dim(): void;
+  /** The glass, the card and the stickers of the door, on its hinge. */
+  swing: Group;
   /** Shows the backs of the glass, the prints and the snacks, for an eye in the shop. */
   inside(on: boolean): void;
   /** The window's neon alone, 0 to 1. */
@@ -39,6 +41,8 @@ export interface Shop {
 }
 
 const TOP = HOUSE.floor2;
+/** The door's hinge, across the cut from its middle. */
+export const HINGE = -.5;
 
 /** Keeps the parts that the Blender front replaces in groups of their own. */
 export interface Shell { all: Group; of(wall: Group): Group }
@@ -143,15 +147,18 @@ export function createShop(wake: () => void): Shop {
 
   // The cut: a door between two panes, two steps up.
   const w = CUT * Math.SQRT1_2;
-  const door = shell.of(cut);
+  const door = shell.of(cut), swing = new Group(), leaf = new Group();
+  // The glass, the card and the stickers of the door turn on its hinge.
+  swing.position.x = HINGE; leaf.position.x = -HINGE;
+  swing.add(leaf); cut.add(swing);
   box(door, M.green, [-w, w], [2.6, TOP], [-0.2, 0]);
   for (const x of [-w, -0.55, 0.55, w]) box(door, M.trim, [x - 0.05, x + 0.05], [0.3, 2.6], [-0.12, 0]);
   box(door, M.green, [-w, -0.55], [0, 0.65], [-0.2, 0]);
   box(door, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
   box(door, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
-  const { sheets, blades } = threshold(front, side, cut, glass, shell);
-  sheets.push(catNotice(front, wake), doorDecals(cut, wake));
-  const card = doorCard(cut);
+  const { sheets, blades } = threshold(front, side, cut, leaf, glass, shell);
+  sheets.push(catNotice(front, wake), doorDecals(cut, leaf, wake));
+  const card = doorCard(leaf);
   for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
   const sheet = new Image();
   let selection = QUARTIER;
@@ -211,6 +218,8 @@ export function createShop(wake: () => void): Shop {
   returns.rotation.set(0, Math.PI / 2, -.06, 'YXZ');
   bake(rear).visible = false;
   g.add(rear);
+  const doorMist = live(put(leaf, paneGlass(1, 2.26, 2, false), mist, 0, 1.45, -.004));
+  doorMist.castShadow = doorMist.visible = false;
 
   const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity), red = byNeon.map(l => l.intensity);
   // These shine by the tubes' light: their own colours at level 1.
@@ -234,10 +243,10 @@ export function createShop(wake: () => void): Shop {
     neon.emissiveIntensity = 4 * k * tubeLevel * now.neon;
   };
   return {
-    group: g, shell: all, posters, sills,
+    group: g, shell: all, posters, sills, swing,
     inside(on) {
       mist.visible = glass.visible;
-      rear.visible = on;
+      rear.visible = doorMist.visible = on;
       for (const paper of papers) paper.back.visible = on;
     },
     dim,

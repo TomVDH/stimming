@@ -25,10 +25,10 @@ function word(g: Ink, text: string, x: number, y: number, size: number, width: n
   g.fillText(text, x, y, width);
 }
 
-export function sticker(g: Group, map: Texture, x: number, y: number, z: number, w: number, h: number, tilt = 0) {
+/** Without a group it gives the material alone. */
+export function sticker(g: Group | null, map: Texture, x = 0, y = 0, z = 0, w = 1, h = 1, tilt = 0) {
   const m = new MeshStandardMaterial({ map, roughness: 0.74, alphaTest: 0.4, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
-  const sheet = put(g, new PlaneGeometry(w, h), m, x, y, z);
-  sheet.rotation.z = tilt;
+  if (g) put(g, new PlaneGeometry(w, h), m, x, y, z).rotation.z = tilt;
   return m;
 }
 

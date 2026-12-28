@@ -5,7 +5,7 @@ import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
 import { NOTE, SHOTS } from './shots.ts';
 import { createView } from './view.ts';
-import { createOpening, type Opening } from './opening.ts';
+import { blown, createOpening, type Opening } from './opening.ts';
 import { createReel, type Reel } from './reel.ts';
 import { slowTV } from '../../shared/slowtv.js';
 import { nudgeToy, type NudgeSpec } from '../../shared/nudge.js';
@@ -113,6 +113,12 @@ try {
   });
   // Without its files the street keeps the old parts.
   const front = baked && bakedFront(street.group, [street.stairs, street.things, street.cars, shop.shell], shop.group, baked, view.backend === 'webgpu');
+  // The old door has no hinge: without the Blender files it stays shut.
+  const swingDoor = ({ angle, snow, reach }: { angle: number; snow: number; reach: number }) => {
+    if (!front) return;
+    shop.swing.rotation.y = front.door.rotation.y = angle;
+    flakes.gust.set(snow, reach);
+  };
   const dome = view.scene.children.find((o): o is HemisphereLight => o instanceof HemisphereLight);
   if (front) view.onFrame(() => {
     const { sign, neon } = stateAt(shift.hour);
@@ -132,7 +138,7 @@ try {
       shadows.push(o.shadow);
     }
   });
-  let changed = true, shadowAge = 0, indoors = false;
+  let changed = true, shadowAge = 0, indoors = false, warm = 2;
   const blade = shovel.parts[0], lastBlade = blade.position.clone();
   let bladeVisible = false;
   let lastMinute = -1;
@@ -150,7 +156,8 @@ try {
       showTime(bar, SKYV.skHour);
       shop.set(stateAt(shift.hour));
     } else if (shift.hour >= 23 && shift.hour < OPEN + (DARK + 1) / 60) shop.set(stateAt(shift.hour));
-    const { x, y, z } = view.camera.position, within = inside(x, z) && y < 3;
+    const { x, y, z } = view.camera.position, within = warm-- > 0 || inside(x, z) && y < 3;
+    // The first frames draw the inside once: the cut to it then builds no shader.
     if (within !== indoors) {
       indoors = within;
       shop.inside(within);
@@ -159,6 +166,7 @@ try {
     const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
+    flakes.gust.step(dt);
     const wind = weather.wind.length();
     sound.step(wind, before, shift.hour, car?.step);
     plume?.step(dt, wind);
@@ -181,7 +189,7 @@ try {
     if ((!still && tv?.state !== 'sleep') || held || box || shovel.busy) view.wake();
   });
   // The console reads the scene from here.
-  (window as unknown as { __dep: unknown }).__dep = { view, front, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
+  (window as unknown as { __dep: unknown }).__dep = { view, front, door: (t: number) => swingDoor(blown(t)), shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   view.start();
@@ -189,7 +197,7 @@ try {
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
   // In toys.json the lines wait for an event: this shows them after the opening.
   const hints = () => void globalThis.__stimToys?.then(all => nudgeToy((all?.depanneur?.nudge as NudgeSpec[] | undefined)?.map(n => ({ ...n, when: 'idle' as const }))));
-  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(12), neon: shop.neon }, still, () => {
+  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(12), neon: shop.neon, door: swingDoor }, still, () => {
     hints();
     landing = true;
     if (shot !== home) pick(home.id);

@@ -1,7 +1,7 @@
 // The sheltered step, the returns by the side wall and the newspaper box.
 import { CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, MeshStandardMaterial, NoColorSpace, Path, PlaneGeometry, Shape, Vector2 } from 'three/webgpu';
 import { EMPTIES, HOUSE, NEWS } from '../measures.ts';
-import { M, PACKS, box, matte, put } from './kit.ts';
+import { M, PACKS, box, live, matte, put } from './kit.ts';
 import { snowCap } from './loft.ts';
 import type { Shell } from './shop.ts';
 import { notices, paint, paneGlass, sticker, streetBlade } from './print.ts';
@@ -103,7 +103,8 @@ function streetSign(wall: Group, side: boolean) {
   return enamel;
 }
 
-export function threshold(front: Group, side: Group, cut: Group, glass: MeshStandardMaterial, shell: Shell) {
+/** leaf: the part of the cut that swings. */
+export function threshold(front: Group, side: Group, cut: Group, leaf: Group, glass: MeshStandardMaterial, shell: Shell) {
   const stand = shell.of(front), door = shell.of(cut);
   const paper = notices();
   const { x, z, width, depth } = NEWS, face = z + depth / 2;
@@ -124,8 +125,9 @@ export function threshold(front: Group, side: Group, cut: Group, glass: MeshStan
   const sheets = [
     sticker(side, paper.returns, 2.55, 1.29, .009, .52, .34, -.06),
     sticker(front, paper.lease, -3.06, 1.06, .012, .385, .245, .057),
-    sticker(cut, paper.hours, 0, 1.81, .02, .45, .3),
+    sticker(null, paper.hours),
   ];
+  live(put(leaf, new PlaneGeometry(.45, .3), sheets[2], 0, 1.81, .02));
   const blades = [streetSign(front, false), streetSign(side, true)];
 
   const step = concrete();
@@ -140,7 +142,7 @@ export function threshold(front: Group, side: Group, cut: Group, glass: MeshStan
   box(door, M.tyre, [-.53, .53], [.3, .314], [.03, .395]);
   for (let x = -.5; x <= .5; x += .032) box(door, M.black, [x, x + .009], [.314, .32], [.04, .38]);
   for (const x of [-.94, .94]) put(cut, paneGlass(.7, 1.95, 2, x < 0), glass, x, 1.625, -.003);
-  put(cut, paneGlass(1, 2.26, 2, false), glass, 0, 1.45, -.003);
+  live(put(leaf, paneGlass(1, 2.26, 2, false), glass, 0, 1.45, -.003));
   for (const x of [-.485, .485]) {
     box(door, M.iron, [x - .03, x + .03], [.32, 2.59], [-.04, .03]);
     box(door, M.frame, [x - .023, x + .023], [.34, 2.54], [.03, .044]);

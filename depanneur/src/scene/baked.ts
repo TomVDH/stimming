@@ -7,11 +7,12 @@ import { BAKEDLIGHT_FX } from '../../../shared/bakedlight-fx.js';
 import { loadBaked as loadPack, loadSheet, makeBakedLight, type BakedLight, type BakedPack } from '../../../shared/bakedlight-tsl.js';
 import { fxRows, fxValues } from '../../../shared/fxrows.js';
 import { CASTS, LEVEL, SODIUM, TUBE, TUBES, rgb } from '../light.ts';
-import { LAMPS } from '../measures.ts';
+import { CUT, LAMPS } from '../measures.ts';
 import { ok } from '../color.ts';
 import { roofSites, type Site } from '../snow/crystals.ts';
 import { BRICK } from './brick.ts';
 import { M } from './kit.ts';
+import { HINGE } from './shop.ts';
 
 type N = any;
 const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, length, max, min, mix, mx_noise_float, normalWorldGeometry, normalize, positionWorld, reflect, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
@@ -224,6 +225,26 @@ function frontOf(walls: Mesh): Mesh {
   return front;
 }
 
+/** Takes the door out of the shop front, as a geometry of its own. */
+function leafOf(front: BufferGeometry): BufferGeometry {
+  const p = front.getAttribute('position'), index = front.index!, mine: number[] = [], rest: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    let lo = 9, out = -9, on = true;
+    for (let k = i; k < i + 3; k++) {
+      const v = index.getX(k), a = p.getX(v) + CUT / 2, b = p.getZ(v) + CUT / 2, x = (a - b) * Math.SQRT1_2, y = p.getY(v), z = (a + b) * Math.SQRT1_2;
+      on &&= Math.abs(x) < .5015 && y > .323 && y < 2.547 && z > -.05 && z < .14;
+      lo = Math.min(lo, y); out = Math.max(out, z);
+    }
+    // The moulding of the header hangs in front of the door's top edge.
+    (on && !(lo > 2.53 && out > .0405) ? mine : rest).push(index.getX(i), index.getX(i + 1), index.getX(i + 2));
+  }
+  const leaf = new BufferGeometry();
+  for (const [name, a] of Object.entries(front.attributes)) leaf.setAttribute(name, a);
+  leaf.setIndex(mine);
+  front.setIndex(rest);
+  return leaf;
+}
+
 /** A pack as two meshes. key names the range of its last part. */
 function split(pack: BakedPack, key: string, webgpu: boolean, salt = 0): [Mesh, Mesh] {
   const [from, count] = pack.head[key] as [number, number], paint = paintMaterial(pack, webgpu, false, salt), last = new BufferGeometry();
@@ -234,13 +255,17 @@ function split(pack: BakedPack, key: string, webgpu: boolean, salt = 0): [Mesh, 
   return [new Mesh(pack.geometry, paint), new Mesh(last, paint)];
 }
 
-export interface Front { set(blender: boolean): void; /** Hands the levels on again. */ tell(): void; readonly blender: boolean; meshes: Mesh[] }
+export interface Front { /** The door, on its hinge. */ door: Group; set(blender: boolean): void; /** Hands the levels on again. */ tell(): void; readonly blender: boolean; meshes: Mesh[] }
 /** Puts the Blender parts in the street. set(false) shows the old parts, which today holds. */
 export function bakedFront(street: Group, today: Group[], shop: Group, { stair, shop: front, street: kerb, cars, map }: Baked, webgpu: boolean): Front {
-  const steps = new Mesh(stair.geometry, stairMaterial(stair, webgpu)), shopfront = new Mesh(front.geometry, paintMaterial(front, webgpu, true));
+  const steps = new Mesh(stair.geometry, stairMaterial(stair, webgpu)), paint = paintMaterial(front, webgpu, true), shopfront = new Mesh(front.geometry, paint);
+  const door = new Group(), leaf = new Mesh(leafOf(front.geometry), paint);
+  door.position.set((HINGE - CUT * Math.SQRT1_2) * Math.SQRT1_2, 0, (-HINGE - CUT * Math.SQRT1_2) * Math.SQRT1_2);
+  leaf.position.copy(door.position).negate();
+  door.add(leaf);
   // Two packs end with what stands in the shop's beams: the bin bags, and the near car.
   const [things, bags] = split(kerb, 'bags', webgpu), [row, car] = split(cars, 'near', webgpu, .5);
-  const set3d = [steps, shopfront, things, bags, row, car];
+  const set3d = [steps, shopfront, leaf, things, bags, row, car];
   for (const m of set3d) m.castShadow = true;
   // The shop's beams throw these shadows on the walk.
   for (const m of [steps, bags, car]) m.layers.enable(CASTS);
@@ -248,7 +273,7 @@ export function bakedFront(street: Group, today: Group[], shop: Group, { stair, 
   if (!walls) throw new Error('The brick front is missing.');
   const live = frontOf(walls), baked = new Mesh(live.geometry, wallMaterial(map, stair, webgpu));
   street.add(steps, things, bags, row, car, live, baked);
-  shop.add(shopfront);
+  shop.add(shopfront, door);
   let blender = true;
   const set = (on: boolean) => {
     blender = on;
@@ -257,5 +282,5 @@ export function bakedFront(street: Group, today: Group[], shop: Group, { stair, 
   };
   set(true);
   tellBaked();
-  return { set, tell: tellBaked, meshes: [...set3d, baked], get blender() { return blender; } };
+  return { door, set, tell: tellBaked, meshes: [...set3d, baked], get blender() { return blender; } };
 }

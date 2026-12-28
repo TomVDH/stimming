@@ -1,8 +1,10 @@
 // One cutout for the three panes. Positions are millimetres from the door centre and pavement.
-import type { Group } from 'three/webgpu';
+import { PlaneGeometry, type Group } from 'three/webgpu';
+import { live, put } from './kit.ts';
 import { paint, sticker } from './print.ts';
 
-export function doorDecals(cut: Group, wake: () => void) {
+/** door: the part of the cut that swings. */
+export function doorDecals(cut: Group, door: Group, wake: () => void) {
   const map = paint(1536, 864, () => {});
   const art = new Image();
   art.onload = () => {
@@ -66,7 +68,14 @@ export function doorDecals(cut: Group, wake: () => void) {
     wake();
   };
   art.src = './decals.webp';
-  const vinyl = sticker(cut, map, 0, 1.525, .014, 2.4, 1.35);
+  const vinyl = sticker(null, map);
   vinyl.roughness = .33;
+  // The middle part turns with the door.
+  for (const [to, a, b] of [[cut, -1.2, -.5], [door, -.5, .5], [cut, .5, 1.2]] as const) {
+    const part = new PlaneGeometry(b - a, 1.35), uv = part.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (a + uv.getX(i) * (b - a)) / 2.4 + .5);
+    const mesh = put(to, part, vinyl, (a + b) / 2, 1.525, .014);
+    if (to === door) live(mesh);
+  }
   return vinyl;
 }

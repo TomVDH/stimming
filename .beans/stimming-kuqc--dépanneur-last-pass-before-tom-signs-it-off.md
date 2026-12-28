@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T21:52:25Z
-updated_at: 2026-12-28T22:14:59Z
+updated_at: 2026-12-28T22:32:34Z
 parent: stimming-sayr
 ---
 
@@ -16,5 +16,6 @@ One visual change at a time: each is shown before the next.
 - [x] Controls: Fog is gone, Settings is tidy
 - [x] The snow shovel's look: a new model. Tom's verdict comes next
 - [x] A view from inside the shop, looking out. Tom's verdict comes next
-- [ ] A tilted cut: the corner door opens and snow blows in
+- [x] Inside, a second angle at eye level by the door: the first one did not work (Tom: "that angle doesnt rly work lol")
+- [x] A tilted cut: the corner door opens and snow blows in. It plays in the opening, between the neon and the cat. Tom's verdict comes next
 - [ ] The sign-off checks of docs/standards/process.md: sizes, controls, reduced motion, hidden tab, sleep, sound, the frame budget, the doc, a fresh still

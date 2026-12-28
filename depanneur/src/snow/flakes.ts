@@ -12,6 +12,7 @@ import type { Sky } from '../sky.ts';
 import type { Fog } from '../fog.ts';
 import { crystals, GLINT, type Site } from './crystals.ts';
 import { placed } from './surface.ts';
+import { createGust, type Gust } from './gust.ts';
 import type { Snow } from './grid.ts';
 
 type N = any;
@@ -31,6 +32,8 @@ export const LIGHT = { gain: 1 };
 export interface Flakes {
   scene: Scene;
   glints: Mesh;
+  /** The snow that blows in through the door. */
+  gust: Gust;
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
   step(dt: number, wind: Vector2, amount: number, expo: number, gust: number, gustAt: (metres: number) => number): void;
   size(w: number, h: number): void;
@@ -83,7 +86,7 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const q = varying(s.q, 'vFlakeQ'), len = varying(s.len, 'vFlakeL'), wide = varying(s.w, 'vFlakeW');
   // The flakes nearest the lens stay faint: they are only blur.
   const clear = float(1).sub(sky.haze(p)).mul(fog.seen(vec2(c1.x.div(c1.w).mul(0.5).add(0.5), c1.y.div(c1.w).mul(-0.5).add(0.5)), distance(cameraPosition, p))).mul(smoothstep(0.8, 9, c1.w).mul(0.65).add(0.35)), col = varying(lit.mul(fade).mul(clear).mul(P.spread(rad, s.len, s.w)).mul(U.gain).mul(GAIN), 'vFlakeC');
-  const mat = new MeshBasicNodeMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: false, side: DoubleSide, fog: false });
+  const mat = new MeshBasicNodeMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false });
   mat.vertexNode = select(gone, P.off, s.pos) as Node;
   mat.fragmentNode = vec4(min(col.mul(P.cover(q, len, wide)), 4), 1) as Node;
 
@@ -104,7 +107,9 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   scene.add(group);
   // Black shapes of the shop: from inside, no flake shows in front of a wall or a poster.
   const walls = new Group(), black = new MeshBasicNodeMaterial({ color: 0, side: DoubleSide, fog: false });
-  scene.add(walls);
+  const gust = createGust(res, U.expo), from: Mesh[] = [];
+  gust.mesh.visible = false;
+  scene.add(walls, gust.mesh);
 
   // A second crowd sits against the real depth of the street.
   const field = crystals(snow, sites);
@@ -166,22 +171,23 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
 
   const next = new Vector3();
   return {
-    scene, glints,
+    scene, glints, gust,
     behind(shop) {
       walls.clear();
+      from.length = 0;
       shop?.traverseVisible(o => {
         if (!(o instanceof Mesh) || (o.material as Material).transparent) return;
         const shape = new Mesh(o.geometry, black);
         shape.matrixAutoUpdate = false;
-        shape.matrix.copy(o.matrixWorld);
         walls.add(shape);
+        from.push(o);
       });
-      mat.depthTest = !!shop;
-      mat.needsUpdate = true;
     },
     size(wide, high) { res.value.set(wide, high); },
     frame(eye, ahead, distance) {
       focus.value = distance;
+      // The door's shape follows the door.
+      from.forEach((o, i) => walls.children[i].matrix.copy(o.matrixWorld));
       // Move the wrap bounds, not the snow. The vertical phase counts down.
       for (const { mesh, far } of boxes) {
         const { mid, phase } = mesh.userData as { mid: Vector3; phase: Vector3 };
