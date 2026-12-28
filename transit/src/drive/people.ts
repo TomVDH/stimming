@@ -3,12 +3,14 @@ import type { Person } from '../../../shared/diorama/crowd.js';
 import { clear, kerbs, STREET, street } from './dims.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
+// The pavement is round at each end of a piece.
+const ROUND = 4;
 // The stride's phase for a metre, as the kit's crowd has it.
 const STRIDE = 4.2;
 interface Walker extends Person { from: number; to: number }
 /** Makes the walkers, about one for each so many metres of pavement. */
 export function makeWalkers(each: number) {
-  const pieces = (['west', 'east'] as const).flatMap(side => kerbs(side).filter(([a, b]) => b - a > 12).map(([a, b]) => ({ side, a: a + 1, b: b - 1, room: Math.min(STREET.pave, clear(side, a, b)) - STREET.half - 1.2 })));
+  const pieces = (['west', 'east'] as const).flatMap(side => kerbs(side).filter(([a, b]) => b - a > 12).map(([a, b]) => ({ side, a: a + ROUND, b: b - ROUND, room: Math.min(STREET.pave, clear(side, a, b)) - STREET.half - 1.2 })));
   const all = pieces.flatMap(({ side, a, b, room }, p) => Array.from({ length: Math.round((b - a) / each) }, (_, n): Walker => {
     const i = p * 100 + n, dx = part(i, 1) > 0.5 ? 1 : -1, still = part(i, 2) > 0.86, out = STREET.half + 0.7 + part(i, 3) * room;
     const x = a + (b - a) * part(i, 4);

@@ -1,11 +1,11 @@
 ---
 # stimming-cjs1
 title: 'The Drive, segment 1: North Grandview Highway to East 5th'
-status: draft
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
-updated_at: 2026-12-28T04:22:54Z
+updated_at: 2026-12-28T08:20:54Z
 parent: stimming-swwu
 ---
 
@@ -86,3 +86,16 @@ Models of their own, one at a time (proposal): the long market, the blue hall wi
 ## Street
 
 Lights at North Grandview Highway and at East 6th (147 and 169 m). Bus stops at 131 m (west, with a shelter) and 186 m (east).
+
+Tom, 2026-12-27, on the hill: "Good, start segment 1".
+
+## Stage 1, grey: built 2026-12-28
+
+- [x] The highway at its true angle, round corners at East 7th, 6th and 5th, pavements along the side streets
+- [x] Middle line, lane lines, painted crossings, lines where cars wait
+- [x] Roof edges, pitched roofs, the two heights of the flats and the hall, the market's awning, the car park on a roof
+- [x] Three car parks, one with a wire fence
+- [ ] Tom's look
+
+Left out: ramps in the kerbs, and fences or walls along the lanes. The map has none, and they are hard to see from above.
+The map's houses moved 1.4 m to the east. Check this again for each segment: farther north the city's outlines lie in another place.

@@ -1,7 +1,9 @@
 // The Drive, a grey test strip: the street from the map, its traffic and who walks there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, clear, gaps, ground, kerbs, SOIL, stands, STREET, street, TOP } from '../transit/src/drive/dims.ts';
+import { BLOCK, clear, gaps, ground, inset, kerbs, SOIL, stands, STREET, street, tiled, TOP } from '../transit/src/drive/dims.ts';
+import { corner, CORNERS, CROSSINGS, FENCE, LOTS, own, PLAZAS, STEPS, WAITS } from '../transit/src/drive/first.ts';
+import { within } from '../transit/src/lines.ts';
 import { CROSS, HOUSES } from '../transit/src/drive/map.ts';
 import { makeWalkers } from '../transit/src/drive/people.ts';
 import { makeTraffic, ROUND, spot, STOPS, WAYS } from '../transit/src/drive/traffic.ts';
@@ -78,5 +80,43 @@ test('the walkers stay on their pavement, and only those near the view show', ()
     assert.ok(piece && Math.abs(p.z) < clear(side, ...piece) - 0.4, 'a walker is in a house');
     assert.ok(Math.abs(p.y - street(p.x) - STREET.kerb) < 1e-9);
     assert.equal(p.state !== 'away', Math.abs(p.x - 500) < 100);
+  }
+});
+
+const mid = l => [0, 1].map(k => l.reduce((s, p) => s + p[k], 0) / l.length);
+const size = l => Math.abs(l.reduce((s, [x, z], i) => { const [u, w] = l[(i + 1) % l.length]; return s + x * w - u * z; }, 0)) / 2;
+test('segment 1: the corners, the highway and the car parks keep off the houses', () => {
+  const houses = HOUSES.filter(h => own(h.line)).map(h => h.line);
+  assert.ok(houses.length > 20);
+  assert.equal(CORNERS.length, 10, 'East 7th on one side, East 6th and East 5th on both');
+  for (const c of CORNERS) {
+    assert.ok(c.walk > 1.2, `a pavement of ${c.walk} m at ${c.x}`);
+    for (const p of corner(c)) for (const l of houses) assert.ok(!within(p, inset(l, 0.6)), `a corner at ${c.x} runs into a house`);
+  }
+  for (const l of [...PLAZAS, ...LOTS.map(q => q.ground)]) for (const p of l) for (const h of houses) assert.ok(!within(p, inset(h, 1.2)), `${p} lies in a house`);
+  for (const { ground: g, bays } of LOTS) for (const [a, b] of bays) assert.ok(within(mid([a, b]), g));
+  for (const { line } of FENCE) for (const [x, z] of line) assert.ok(z > STREET.pave && x > 190 && x < 216);
+});
+
+test('segment 1: cars wait before each crossing, and each crossing lies on the road', () => {
+  assert.ok(CROSSINGS.length >= 4);
+  const straight = CROSSINGS.filter(([a, b]) => Math.abs(a[0] - b[0]) < 1);
+  assert.equal(straight.length, 2);
+  for (const [a, b] of straight) assert.ok(Math.abs(a[1]) < STREET.half && Math.abs(b[1]) < STREET.half && Math.abs(b[1] - a[1]) > 12);
+  for (const { x, from, to } of WAITS) assert.ok(straight.every(([a]) => Math.abs(a[0] - x) > 2.4) && Math.sign(from) === Math.sign(to));
+});
+
+test('segment 1: each upper part stands on its house', () => {
+  for (const { at, low, line, high } of STEPS) {
+    const house = HOUSES.find(h => within(at, h.line));
+    assert.ok(house && high > low + 1 && size(line) < size(house.line));
+    for (const p of inset(line, 0.4)) assert.ok(within(p, house.line), `${p}`);
+  }
+});
+
+test('a sheet of ground keeps its size when it is cut into tiles', () => {
+  for (const l of [...PLAZAS, ...LOTS.map(q => q.ground), corner(CORNERS[3])]) {
+    const all = tiled(l), sum = all.reduce((s, q) => s + size(q), 0);
+    assert.ok(Math.abs(sum - size(l)) < 0.01 * size(l) + 0.1, `${sum} m2 of ${size(l)}`);
   }
 });

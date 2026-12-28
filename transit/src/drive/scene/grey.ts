@@ -33,4 +33,4 @@ export const CUT = makeCut({
 export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, paving: { wide: 'false', hall: 'abs(p.z) > 11.6', smooth: 'false' }, values: fxValues(SKIN_FX, TOY) });
 /** The strip's parts. Each part goes to these, and weld() makes the meshes. */
 export const PARTS = makeParts({ scene, front: BLOCK.front + 1, tones: TONE, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
-export const { band, body } = makeShapes(PARTS);
+export const { band, bar, body, post } = makeShapes(PARTS);

@@ -32,7 +32,7 @@ export const LANES = { inner: 1.8, outer: 5.2 };
 /** The roads run on past the block by this much, and fade there. */
 export const MORE = 45;
 /** Where the pavement is cut by a cross street, on one side of the Drive: from x to x. */
-export const gaps = (side: 'west' | 'east'): [number, number][] => CROSS.flatMap(c => c[side] === null ? [] : [[c[side]! - c.wide / 2, c[side]! + c.wide / 2] as [number, number]]).sort((a, b) => a[0] - b[0]);
+export const gaps = (side: 'west' | 'east'): [number, number][] => CROSS.flatMap(({ [side]: at, wide, open }): [number, number][] => open ? [open[side]] : at === null ? [] : [[at - wide / 2, at + wide / 2]]).sort((a, b) => a[0] - b[0]);
 /** How far from the middle of the Drive the nearest house stands, on one side between two places. */
 export function clear(side: 'west' | 'east', a: number, b: number): number {
   const s = side === 'east' ? 1 : -1;
@@ -44,5 +44,36 @@ export function kerbs(side: 'west' | 'east'): [number, number][] {
   let from = BLOCK.x0;
   for (const [a, b] of gaps(side)) { if (a > from) out.push([from, a]); from = Math.max(from, b); }
   if (from < BLOCK.x1) out.push([from, BLOCK.x1]);
+  return out;
+}
+/** An outline drawn in by some metres on every side. */
+export function inset(line: readonly Point[], by: number): Point[] {
+  const turn = Math.sign(line.reduce((s, [x, z], i) => { const [u, w] = line[(i + 1) % line.length]; return s + x * w - u * z; }, 0));
+  return line.map((p, i) => {
+    const a = line[(i || line.length) - 1], b = line[(i + 1) % line.length], n = ([u, w]: Point, [x, z]: Point) => { const d = Math.hypot(x - u, z - w); return [-(z - w) / d * turn, (x - u) / d * turn]; };
+    const m = n(a, p), q = n(p, b), k = by / Math.max(0.3, 1 + m[0] * q[0] + m[1] * q[1]);
+    return [p[0] + (m[0] + q[0]) * k, p[1] + (m[1] + q[1]) * k];
+  });
+}
+/** The part of an outline on one side of a line across x or z: over a limit, or under it. */
+export function part(line: readonly Point[], k: 0 | 1, limit: number, side: 1 | -1): Point[] {
+  const inside = (p: Point) => (p[k] - limit) * side >= 0;
+  return line.flatMap((p, i) => {
+    const a = line[(i || line.length) - 1], t = (limit - a[k]) / (p[k] - a[k]), cut: Point[] = inside(a) !== inside(p) ? [[a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t]] : [];
+    return inside(p) ? [...cut, p] : cut;
+  });
+}
+const steps = (a: number, b: number, step: number) => { const n = Math.max(1, Math.round((b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
+/** The land goes by tiles: their edges along x, and along z on the two sides of the Drive. */
+export const TILES = { x: steps(BLOCK.x0, BLOCK.x1, 4), z: [steps(BLOCK.back, -STREET.half, 6), steps(STREET.half, BLOCK.front, 6)] };
+/** An outline cut into the pieces that lie on one tile each, so that a flat sheet follows the hill. */
+export function tiled(line: readonly Point[]): Point[][] {
+  const xs = line.map(p => p[0]), out: Point[][] = [], rows = [...TILES.z[0], ...TILES.z[1]];
+  for (let i = 0; i + 1 < TILES.x.length; i++) {
+    const [a, b] = [TILES.x[i], TILES.x[i + 1]];
+    if (b <= Math.min(...xs) || a >= Math.max(...xs)) continue;
+    const strip = part(part(line, 0, a, 1), 0, b, -1);
+    for (let k = 0; k + 1 < rows.length; k++) { const piece = part(part(strip, 1, rows[k], 1), 1, rows[k + 1], -1); if (piece.length > 2) out.push(piece); }
+  }
   return out;
 }

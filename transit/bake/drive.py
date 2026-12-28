@@ -9,6 +9,12 @@ RAW = 'eastvan/bake/raw/drive/'
 SOUTH, NORTH = 49.26365, 49.27415
 # The block reaches this far to both sides: the shops, and the lanes behind them.
 SIDE = 60
+# The segments up to this x are built: their houses get their real place and roofs.
+DONE = 262
+# There the map's houses lie too far to the west of the street, against the city's outlines and the view from above. They move by this much in z.
+SHIFT = 1.4
+# The city's outlines lie a little too far to the east and the south there.
+CITY = (0.6, -0.5)
 # A house whose middle lies farther out than this belongs to the next street.
 NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195
@@ -101,7 +107,8 @@ def within(p, line):
 
 
 # The city's houses of 2009: outline and height over the ground.
-roofs = [([at((p[1], p[0])) for p in ring[:-1]], q['properties']['hgt_agl']) for q in city('buildings') if q['properties']['hgt_agl']
+move = lambda l: [(p[0] + CITY[0], p[1] + CITY[1]) for p in l]
+roofs = [(move([at((p[1], p[0])) for p in ring[:-1]]), q['properties']['hgt_agl'], q['properties']) for q in city('buildings') if q['properties']['hgt_agl']
          for ring in ([q['geometry']['coordinates'][0]] if q['geometry']['type'] == 'Polygon' else [g[0] for g in q['geometry']['coordinates']])]
 
 
@@ -110,7 +117,7 @@ def measured(line):
     x0, x1, z0, z1 = min(p[0] for p in line), max(p[0] for p in line), min(p[1] for p in line), max(p[1] for p in line)
     own = [r for r in roofs if min(p[0] for p in r[0]) < x1 and max(p[0] for p in r[0]) > x0 and min(p[1] for p in r[0]) < z1 and max(p[1] for p in r[0]) > z0]
     spots = [p for i in range(12) for j in range(12) if within(p := (x0 + (x1 - x0) * (i + 0.5) / 12, z0 + (z1 - z0) * (j + 0.5) / 12), line)]
-    hits = [h for p in spots for l, h in own if within(p, l)]
+    hits = [h for p in spots for l, h, _ in own if within(p, l)]
     return sum(hits) / len(hits) if len(hits) > len(spots) / 2 else None
 
 
@@ -119,10 +126,12 @@ for i, (t, l) in sorted(els.items()):
     if 'building' not in t:
         continue
     line = [at(p) for p in (l[:-1] if l[0] == l[-1] else l)]
+    if sum(p[0] for p in line) / len(line) < DONE:
+        line = [(x, z + SHIFT) for x, z in line]
     x, z = (sum(p[j] for p in line) / len(line) for j in (0, 1))
-    if not (0 < x < LONG and abs(z) < NEAR) or min(p[0] for p in line) < 0.5 or max(p[0] for p in line) > LONG - 0.5:
+    if not (0 < x < LONG and abs(z) < NEAR) or min(p[0] for p in line) < -0.5 or max(p[0] for p in line) > LONG - 0.5:
         continue
-    line = [(p[0], max(-SIDE + 0.5, min(SIDE - 0.5, p[1]))) for p in line]
+    line = [(max(p[0], 0.3), max(-SIDE + 0.5, min(SIDE - 0.5, p[1]))) for p in line]
     area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(line, line[1:] + line[:1]))) / 2
     if area < 12:
         continue
@@ -139,7 +148,14 @@ for i, (t, l) in sorted(els.items()):
         high = (3.2 if area < 45 else 7.8) + (i * 7919 % 100) / 100 * 1.4
         known = None
     real += known is not None
-    houses.append((thin(line, 0.15), high))
+    # A pitched roof covers one house of the city's, and the map may have it as two halves.
+    pitched = next((q for q in roofs if q[2]['rooftype'] == 'Pitched' and within((x, z), q[0])), None) if x < DONE else None
+    if pitched:
+        house = (thin(pitched[0], 0.3), pitched[1], pitched[2]['med_slope'])
+        if house not in houses:
+            houses.append(house)
+        continue
+    houses.append((thin(line, 0.15), high, 0))
 
 # The cross streets: where each meets the Drive, and how wide it is.
 WIDE = {'East 1st Avenue': 15, 'North Grandview Highway': 7}
@@ -154,6 +170,11 @@ for t, l in els.values():
                     if -8 < x < LONG + 8:
                         streets.setdefault(t['name'], {}).setdefault(side, []).append(x)
 mean = lambda v: sum(v) / len(v)
+# North Grandview Highway meets the Drive at an angle. Its corners are read from above: from x to x on the west and the east side.
+OPEN = {'North Grandview Highway': {-1: (6, 27), 1: (-10, 9)}}
+# The crossings with painted lines, each as the line that one walks.
+zebras = [[at(p) for p in l] for t, l in els.values() if t.get('footway') == 'crossing' and t.get('crossing:markings') == 'lines']
+zebras = sorted([l if l[0][0] + l[0][1] < l[-1][0] + l[-1][1] else l[::-1] for l in zebras if any(-5 < x < LONG and abs(z) < 20 for x, z in l)])
 cross = sorted((mean([mean(v) for v in s.values()]), name, s) for name, s in streets.items())
 # The lanes behind the shops, as pieces of line.
 lanes = []
@@ -175,14 +196,16 @@ out = ['// The place on the map, in metres: x along Commercial Drive to the nort
        f'/** The land: heights over {ZERO} m above the sea, one row for each z, and one number each {STEP} m of x from the first one on. The street lies level from z -12 to 12. */',
        f'export const LAND = {{ x0: {xs[0]}, step: {STEP}, z: [{", ".join(map(str, ROWS))}], high: [',
        *('  [' + ', '.join(f'{v:.2f}' for v in l) + '],' for l in grid), '] };',
-       '/** The cross streets: name, where each meets the Drive on its west and its east side, and its width. A side with no street has null. */',
-       'export const CROSS: { name: string; west: number | null; east: number | null; wide: number }[] = [']
+       '/** The cross streets: name, where each meets the Drive on its west and its east side, and its width. A side with no street has null. open is where the pavement stops, for a street at an angle. */',
+       'export const CROSS: { name: string; west: number | null; east: number | null; wide: number; open?: { west: [number, number]; east: [number, number] } }[] = [']
+opened = lambda name: f", open: {{ west: {list(OPEN[name][-1])}, east: {list(OPEN[name][1])} }}" if name in OPEN else ''
 for x, name, s in cross:
     west, east = (num(mean(s[k])) if k in s else 'null' for k in (-1, 1))
-    out.append(f"  {{ name: '{name}', west: {west}, east: {east}, wide: {WIDE.get(name, 9)} }},")
-out += ['];', '/** The lanes behind the shops. */', f'export const LANES: Point[][] = [{", ".join(map(ln, lanes))}];',
-        f'/** The houses: outline and height over their ground. {len(houses) - real} of the {len(houses)} heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number }[] = [',
-        *(f'  {{ line: {ln(l)}, high: {num(h)} }},' for l, h in houses), '];', '']
+    out.append(f"  {{ name: '{name}', west: {west}, east: {east}, wide: {WIDE.get(name, 9)}{opened(name)} }},")
+out += ['];', '/** The crossings with painted lines, each as the line that one walks. */', f'export const ZEBRAS: Point[][] = [{", ".join(map(ln, zebras))}];',
+        '/** The lanes behind the shops. */', f'export const LANES: Point[][] = [{", ".join(map(ln, lanes))}];',
+        f'/** The houses: outline and height over their ground. slope is that of a pitched roof, in degrees. {len(houses) - real} of the {len(houses)} heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number; slope?: number }[] = [',
+        *(f"  {{ line: {ln(l)}, high: {num(h)}{f', slope: {num(k)}' if k else ''} }}," for l, h, k in houses), '];', '']
 import os
 os.makedirs('transit/src/drive', exist_ok=True)
 with open('transit/src/drive/map.ts', 'w', encoding='utf-8') as f:

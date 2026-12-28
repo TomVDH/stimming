@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T03:52:16Z
-updated_at: 2026-12-28T04:11:39Z
+updated_at: 2026-12-28T04:26:07Z
 parent: stimming-swwu
 ---
 
@@ -38,7 +38,7 @@ The contour lines here stop at 40 m, because only the lines near the station wer
 - [x] The grids of the light grow by about 15 m in height. The bounced light then needs 9 layers for 6: 14,616 probes, and 16,384 fit
 - [x] Tests: no step in the road, and the heights lie within 0.5 m of the contours
 - [x] Time per frame: a free run at Medium had 9 ms in the middle, on a busy Mac. No clean pair with the flat strip
-- [ ] Tom's look
+- [x] Tom's look: "Good, start segment 1"
 
 ## Known limit
 
