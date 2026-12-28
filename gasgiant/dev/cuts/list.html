@@ -15,10 +15,11 @@ main [aria-pressed=false] img{opacity:.16;filter:grayscale(1)}main [aria-pressed
 const CUTS = `splash-planet|Splash|6|Title|The planet has a name and a pull before you know anything about it.|
 sun|A1|3.5|Star alone|A star on its own. Nothing is wrong yet.|
 eclipse|A2|10.5|Planet covers the star|Something dark and very large can hide a star.|AC
-far|B|28|Ship flies away|The ship drops you here and leaves. Nobody comes back for you.|
+far|B|33|Ship flies away|The ship drops you here and leaves. Nobody comes back for you.|
+cast|AO|33|Six pods leave the ship|The ship lets go of its six pods.|B
 star|AB|20|Star, wide|The planet is a speck on its star. A whole ship came all this way for it.|
 shade|AN|8|Ship's shadow on the clouds|A ship 27 km long is small above this storm.|
-survey|C|5.3|Four glass plates|In 1957 a star flares up. The people who see it blame a bad photo.|
+survey|C|8.4|Six old photographs, six countries|In 1957 a star flares up. The people who see it blame a bad photo.|
 log|D|3.8|Observer's logbook|They change the plate and the lens, and the flare is still there. It is real.|C
 news|E|3.8|Small-town newspaper|It happens a second time, 258 days later. It was no accident.|G
 field|AE|4|Hole in a field|A hole opens in a field and the crop bends around it. The star may be able to touch Earth.|
@@ -26,24 +27,25 @@ notice|G|3.7|Printout and letter|The flare keeps an exact schedule. Something re
 print|F|4.9|Star on a photo print|Something unseen pulls the star from side to side.|H
 path|H|3.8|Chart of the star's path|The star circles a point, and the point is empty. No known physics explains it.|F
 dome|I|4.5|Observatory at night|People watch it every night for years and get no answer.|AM
+abroad|AQ|9|Science pages from six countries|Six countries measure the same flare and get the same dates.|
 rooms|AM|9|Observatory photos|The staff changes over 39 years. The flare is never late, and it outlasts them.|G
 chip|J|5.3|Four star photos|A planet in front should make the star darker. The star gets brighter, so something there makes light.|
 paper|AA|3.7|Journal, two graphs|The star keeps better time than our clocks. That is hard to believe of a natural thing.|G
 mag|Z|4.6|Crossed-out causes|By 2004 one cause is left on the list: it is meant. Nobody remembers who wrote that line.|
-dot|K|5.8|Star with a dot|The light never came from the star. For 74 years everybody watched the wrong thing.|
+dot|K|5.8|Star with a dot|The first picture of the planet itself. Here it is truly found.|
 ones|L|4.6|Ones and zeros|The light carries numbers, so it is a message. Something on the planet can count.|
 white|AG|5|White light, four spikes|All the light comes from one place on the planet: the storm.|
 dates|M|5.9|List of dates|The message lists our history, then goes on past today. It knows what we will do.|
 bread|N|5.2|Journal, six graphs|It knew the price of bread, the births and the votes, eleven years early. Our choices may not be ours.|M
 seal|AJ|6.2|Sealed envelope|It knew the day on which we would open this envelope. It saw that decision coming too.|M
 sleep|AD|4.8|Eight sleepers, one dream|Eight strangers have one dream in the same night. It can get into our heads.|
-sent|O|6|Four probe photos|Watching is not enough, so we send probes. The trip takes longer than a life.|
+sent|O|13.48|Many probe photos, 2064 to 2288|Watching is not enough, so we send probes. The trip takes longer than a life.|
 early|AH|6.8|Ship in an old probe photo|A probe photographs our ship 240 years before we build it. We were always going to come.|
 heat|P|5.2|Red heat picture|One place on the planet is as warm as a hand. The storm may be alive.|AG
 violet|Q|4.6|Violet planet|The probe goes blind when it gets near. The storm may have done that.|
 azure|R|5.5|Blue planet|The storm looks like an eye. It may have watched us all along.|
 symbol|S|6.8|Eye in old pictures|People knew about it long before 1957. (No pictures yet.)|
-voyage|T|7.5|Eye closes|The storm sees the machines come and shuts for 119 years. It decides who gets in.|
+voyage|T|10.2|Eye closes|The storm sees the machines come and shuts for 119 years. It decides who gets in.|
 lines|U|4.1|Graph of 41 machines|41 more machines stop at the same height. No machine will ever get through.|T
 crew|V|5.6|Eye opens|It stayed shut for machines, and it opens for six people. It wants people.|
 faces|AI|7.2|Eye faces four probes|Four probes on four sides, and the eye faces each of them. No storm can do that.|R
@@ -52,14 +54,17 @@ cargo|AK|5.2|Cargo list|The people who sent them book them as freight, by weight
 home|AL|7|Our Sun from the ship|The Sun is one dot among many. Nobody on this ship can go back.|
 port|AF|4.4|Pod window|The people in the pods breathe twice a minute. They live, and they cannot say no.|X
 near|X|9|Ship close|You are the only one awake, and the list of dates ends today.|
-rim|AC|5.2|Star at the planet's edge|The storm is open now, on the day you arrive.|
+rim|AC|6.9|Star at the planet's edge|The storm is open now, on the day you arrive.|
+fall|AP|13|Six pods fall to the storm|The six pods fall toward the storm.|Y
 storm|Y|6.6|Great storm turns|Every flare since 1957 was a call. You are the one who has to answer it.|`.split('\n').map(l => { const [id, tag, secs, name, means, twin] = l.split('|'); return { id, tag, secs: +secs, name, means, twin }; });
-const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' '), NAME = 'Short list';
-const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts', mine = own + '-picks';
+const SHORT = 'splash-planet far survey notice rooms chip dot ones dates sent violet azure voyage crew list near rim storm'.split(' ');
+const $ = s => document.querySelector(s), own = new URLSearchParams(location.search).get('store') || 'gasgiant-cuts';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, all = new Set(CUTS.map(c => c.id));
-// The order in the editor leads. Each other cut stands after its neighbour in the story.
-const lab = read(own), order = (lab.orders?.[lab.name] ?? Object.values(lab.orders ?? {})[0] ?? CUTS.map(c => c.id)).map(id => id.replace('@now', '')).filter(id => all.has(id));
-const old = read(mine), base = old.seq?.filter(id => all.has(id)) ?? order, seq = [...base];
+// The order in the editor leads, and each own order has its own picks. Each other cut stands after its neighbour in the story.
+const lab = read(own), NAME = lab.orders?.[lab.name] ? lab.name : 'Short list', mine = `${own}-picks${NAME === 'Short list' ? '' : `-${NAME}`}`, order = (lab.orders?.[lab.name] ?? Object.values(lab.orders ?? {})[0] ?? CUTS.map(c => c.id)).map(id => id.replace('@now', '')).filter(id => all.has(id));
+// A dropped cut keeps its place.
+const seats = lab.orders?.[NAME] && lab.seats?.[NAME];
+const old = read(mine), base = old.seq?.filter(id => all.has(id)) ?? (seats ? [...new Set(seats.map(id => id.replace('@now', '')))].filter(id => all.has(id)) : order), seq = [...base];
 CUTS.forEach((c, n) => { if (!seq.includes(c.id)) seq.splice(n ? seq.indexOf(CUTS[n - 1].id) + 1 : 0, 0, c.id); });
 // A favourite is always kept. The editor reads the same list.
 const faves = new Set((lab.faves ?? []).filter(id => all.has(id)));
@@ -68,7 +73,7 @@ function fave(id) { faves.delete(id) || faves.add(id); const s = read(own); s.fa
 // The player. One cut repeats; "Play all" runs through the kept cuts.
 let gg = null, frame = null, reel = [], n = 0, t = 0, loop = false, run = false, last = 0;
 // Each paper has its own way to stand in the picture, or the one for all papers. The editor reads the same store.
-const PAPERS = new Set('log news field notice path rooms paper mag ones dates bread seal sleep symbol lines list cargo'.split(' ')), WAYS = [[0, 'Full screen'], [4, 'Move in'], [5, 'Move across'], [6, 'Negative'], [1, 'Lamp'], [3, 'Film reader']];
+const PAPERS = new Set('log news field notice path abroad rooms paper mag ones dates bread seal sleep symbol lines list cargo'.split(' ')), WAYS = [[0, 'Full screen'], [4, 'Move in'], [5, 'Move across'], [6, 'Negative'], [1, 'Lamp'], [3, 'Film reader']];
 const wayOf = id => lab.frames?.[id] ?? lab.frame ?? 3;
 const ways = WAYS.map(([w, text]) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { const id = reel[n]; lab.frames = { ...lab.frames, [id]: w }; frames(); }; $('#same').before(b); return b; });
 $('#same').onclick = () => { lab.frame = wayOf(reel[n]); lab.frames = {}; frames(); };
@@ -92,7 +97,7 @@ function show() {
 $('#undo').onclick = () => { if (past.length) { kept = new Set([...past.pop(), ...faves]); localStorage.setItem(mine, JSON.stringify({ seq, kept: [...kept] })); show(); } };
 $('#less').onclick = () => { less = !less; show(); };
 $('#short').onclick = () => set(new Set(SHORT));
-$('#go').onclick = () => { const s = read(own); s.orders = { ...s.orders, [NAME]: seq.filter(id => kept.has(id)) }; s.name = NAME; localStorage.setItem(own, JSON.stringify(s)); localStorage.removeItem(mine); location.href = './' + location.search; };
+$('#go').onclick = () => { const s = read(own); s.orders = { ...s.orders, [NAME]: seq.filter(id => kept.has(id)) }; s.seats = { ...s.seats, [NAME]: seq }; s.name = NAME; localStorage.setItem(own, JSON.stringify(s)); localStorage.removeItem(mine); location.href = './' + location.search; };
 const cutOf = id => CUTS.find(c => c.id === id), first = id => lab.trims?.[id]?.[0] ?? 0, end = id => first(id) + secs(cutOf(id));
 function open(list, at, again) { reel = [...list]; loop = again; $('#player').hidden = false; document.body.style.overflow = 'hidden'; go(at); $('#pause').focus(); load(); }
 function close() { $('#player').hidden = true; document.body.style.overflow = ''; run = false; }
@@ -123,7 +128,7 @@ async function load() {
   // The saved orders name the splash screen `splash-planet`.
   gg.CUTS.push({ ...gg.CUTS.find(c => c.id === 'splash'), id: 'splash-planet' }); gg.WORDS.push({ ...gg.WORDS.find(w => w.cut === 'splash'), cut: 'splash-planet' });
   for (const c of gg.CUTS) c.secs = lab.secs?.[c.id] ?? c.secs;
-  gg.sound.set(false); for (const id in lab.words ?? {}) { for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.push(...structuredClone(lab.words[id])); }
+  gg.sound.set(false); const texts = lab.texts?.[NAME]; if (texts) gg.WORDS.splice(0, gg.WORDS.length, ...gg.WORDS.filter(w => w.cut.startsWith('splash'))); for (const id in texts ?? lab.words ?? {}) { for (let k = gg.WORDS.length; k--;) if (gg.WORDS[k].cut === id) gg.WORDS.splice(k, 1); gg.WORDS.push(...structuredClone((texts ?? lab.words)[id])); }
   gg.HAZE.on = lab.haze ?? true; gg.FRAME.is = lab.frame ?? 3; gg.FRAME.own = lab.frames ?? {};
   t = first(reel[n]); draw(); await new Promise(r => setTimeout(r, 900)); t = first(reel[n]); $('#wait').hidden = true;
 }

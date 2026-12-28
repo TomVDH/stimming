@@ -10,10 +10,11 @@ registerHooks({
 await import('../carpark/src/barge/site.ts');
 const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn, tonnes } = await import('../carpark/src/lot.ts');
+const { CAR, EMPTY, VAN } = await import('../carpark/src/pace.ts');
 const { DOORS, place, REACH } = await import('../carpark/src/lane.ts');
 const { EACH, HALF, HOME, PALLETS, ROW, SLOTS } = await import('../carpark/src/barge/dims.ts');
 const { flat, level, poise, stepBalance, TANKS } = await import('../carpark/src/barge/balance.ts');
-const { before, bayOf, doorStop, halfOf, makeHull, NONE, places, rowOf, stopOf } = await import('../carpark/src/barge/crane.ts');
+const { before, bayOf, doorStop, goTime, halfOf, makeHull, NONE, places, rowOf, slideTime, stopOf } = await import('../carpark/src/barge/crane.ts');
 const run = await import('../carpark/src/barge/run.ts');
 const { doorAt, street } = await import('../carpark/src/street.ts');
 const { asked, fetch, fill, moment, settle, sideOf, stepAuto, stepRun, X, Y, Z } = run;
@@ -54,10 +55,31 @@ test('a weight tips its end down, the pumps bring it back, and the hull comes to
   assert.equal(poise(20, 2, -HOME, 0), -10);
 });
 
+test('a crane and its pallets move at the speed of their load', () => {
+  ready(5);
+  let empty = 0, full = 0;
+  const seen = new Set();
+  fetch(3);
+  fetch(EACH + 9);
+  for (let t = 0; t < 300; t += DT) {
+    stepRun(DT, still);
+    for (const c of run.barge.cranes) {
+      const s = c.steps[0];
+      if (!s || s.kind === 'meet' || !c.t || seen.has(s)) continue;
+      seen.add(s);
+      const ride = s.kind === 'go', p = ride ? c.load : s.p, car = p < 0 ? -1 : carOn[p];
+      const pace = car < 0 ? EMPTY : tonnes[car] > 2 ? VAN : CAR;
+      assert.ok(Math.abs(c.time * pace - (ride ? goTime(c.from, s.to) : slideTime(s.i))) < 1e-9);
+      if (ride && p < 0) empty++; else if (ride) full++;
+    }
+  }
+  assert.ok(empty >= 2 && full >= 4);
+});
+
 // The rules that hold at every moment.
 function check(t) {
   const { barge } = run, { cranes, slot } = barge;
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.away, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   // The hull never tips far, and the cranes never meet.
@@ -67,8 +89,8 @@ function check(t) {
   for (const [d, o] of street.doors.entries()) {
     if (o.phase !== 'leave') continue;
     assert.ok(doorAt(d) > 0.9, `door ${d} at ${t}`);
-    // A car starts for the quay only from a level hull.
-    if (o.t < DT / 2) assert.ok(flat(barge.hull), `ramp ${d} at ${t}`);
+    // A car starts for the quay only from a level hull. The hull moves one step more after the start.
+    if (o.t < DT / 2) assert.ok(Math.abs(barge.hull.a) * HALF < 0.055 && Math.abs(barge.hull.v) * HALF < 0.045, `ramp ${d} at ${t}`);
   }
   // No two pallets touch.
   for (let p = 0; p < PALLETS; p++) for (let q = p + 1; q < PALLETS; q++)
@@ -107,7 +129,7 @@ test('two taps in different halves leave together', () => {
     for (const [d, o] of street.doors.entries()) if (o.phase === 'leave' && left[d] < 0) left[d] = t;
     if (!on) break;
   }
-  assert.ok(left.every(t => t > 0) && Math.abs(left[0] - left[1]) < 12, `${left}`);
+  assert.ok(left.every(t => t > 0) && Math.abs(left[0] - left[1]) < 16, `${left}`);
 });
 
 test('the hull comes level with every heavy car in one half', () => {
@@ -160,3 +182,5 @@ test('300 cars in a row leave no lost slot, and Slow TV stops when it must', () 
   for (const [i, p] of run.barge.slot.entries()) if (p < 0 && rowOf(i)) assert.equal(run.barge.slot[before(i)], NONE);
   assert.ok(bayOf(0) === 0);
 });
+
+await (await import('./carpark-fullness.mjs')).fullness({ ...run, fill: (seed, share) => { load(seed); run.fill(seed, share); settle(); }, check });

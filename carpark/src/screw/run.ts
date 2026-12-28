@@ -1,7 +1,7 @@
 // The screw tower at work: one turn moves every car, and brings a cell of each ramp to its door.
 // The tower stands still while a car changes. Two asked cars on opposite sides leave at one stop.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot } from '../lot.ts';
+import { carOn, fillLot, lineUp, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { CELL, CELLS, DOOR_BAY, faceOf, PALLETS, RISE, STEP } from './dims.ts';
@@ -26,10 +26,10 @@ const fresh = (at: number): Screw => ({ pos: at, from: at, to: at, t: 0, time: 0
 const START = 24;
 export let screw = fresh(START);
 
-/** A new tower, with both doors shut. Every pallet keeps its cell, so the seed changes only its place. */
-export function fill(seed: number) {
+/** A new tower, with both doors shut. Every pallet keeps its cell, so the seed changes only its place. share: how many of the pallets have a car, 0 to 1. */
+export function fill(seed: number, share = 1) {
+  fillLot(share, seed);
   haltStreet();
-  fillLot();
   screw = fresh(START + Math.abs(Math.round(seed)) % 7);
 }
 const turns = () => screw.time > 0;
@@ -44,11 +44,10 @@ export const litFor = () => {
   return [...served(), ...atStop(works() ? screw.to : nextStop(screw.pos, screw.queue), screw.queue)];
 };
 
-/** Asks for the car on pallet p. */
+/** Asks for the car on pallet p, or for an empty pallet p for the next car. */
 export function fetch(p: number) {
-  if (p < 0 || p >= PALLETS || carOn[p] < 0 || screw.queue.includes(p) || served().includes(p)) return;
-  // The last tap counts.
-  screw.queue = [...screw.queue.slice(screw.queue.length > 1 ? 1 : 0), p];
+  if (p < 0 || p >= PALLETS || screw.queue.includes(p) || served().includes(p)) return;
+  screw.queue = lineUp(screw.queue, p);
 }
 
 let shift = 0;
@@ -60,7 +59,8 @@ function join() {
     screw.queue = screw.queue.filter(q => q !== p);
     // The door needs its own time to open.
     Object.assign(b, { p, left: Math.max(turns() ? screw.time - screw.t : 0, DRIVE.door), shut: 0 });
-    serve(d, p, shift);
+    // No car waits for the other door.
+    serve(d, p, ++shift);
   }
 }
 // Every car leans with the turn: the tower swings it round and lifts it.
@@ -70,7 +70,6 @@ function carries(d: number, time: number) {
 }
 function start() {
   const to = nextStop(screw.pos, screw.queue);
-  shift++;
   Object.assign(screw, { from: screw.pos, to, t: 0, time: turnTime(screw.pos, to), rest: PACE.pause });
   if (turns()) carries(to - screw.from, screw.time);
 }
@@ -99,11 +98,8 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
   return stepDoors(dt, host) || busy || works() || screw.queue.length > 0;
 }
 
-/** A random pallet with a car that no one has asked for. */
-export function anyCar(): number {
-  const of = [...carOn.keys()].filter(p => carOn[p] >= 0 && !screw.queue.includes(p) && !served().includes(p));
-  return of.length ? of[Math.floor(Math.random() * of.length)] : NONE;
-}
+/** A random pallet with a car that no one has asked for, or an empty one when no car is left. */
+export const anyCar = () => pick([...carOn.keys()].filter(p => !screw.queue.includes(p) && !served().includes(p)));
 
 // Slow TV: the seconds to the next car, and how far it looks along the ramps for one, in cells.
 let rest = 0;
@@ -115,12 +111,11 @@ export function stepAuto(dt: number, on: boolean): boolean {
   rest -= dt;
   if (rest > 0) return true;
   const lo = Math.max(0, Math.round(screw.pos) - NEAR), hi = Math.min(CELLS - 1, Math.round(screw.pos) + NEAR);
-  let n = lo + Math.floor(Math.random() * (hi - lo + 1));
-  if (n === screw.pos) n = n < hi ? n + 1 : n - 1;
-  const p = n + (Math.random() < 0.5 ? CELLS : 0);
+  // The cells of both ramps in reach, but not the one that stands at the doors.
+  const near = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter(n => n !== screw.pos).flatMap(n => [n, n + CELLS]), p = some(near);
   fetch(p);
   // Two of three stops serve both doors.
-  if (Math.random() < 2 / 3) fetch(twin(p));
+  if (Math.random() < 2 / 3) fetch(some([twin(p)]));
   rest = 1 + 6 * Math.random();
   return true;
 }

@@ -27,7 +27,7 @@ export const NOSE = 2.4;
 // The glass map, in glass metres: its corner and its size.
 export const GMAP = [-0.76, -0.06, 1.52, 1.0];
 // Both pane models use the same pivots and blade reaches.
-export const BLADES = [[-0.4, 0.012, 0.12, 0.58], [0.2, 0.004, 0.1, 0.55]] as const;
+export const BLADES = [[-0.4, 0.012, 0.12, 0.58], [0.04, 0.004, 0.1, 0.55]] as const;
 
 const f3 = (x: number) => x.toFixed(4);
 export const CONSTS = `
@@ -73,7 +73,7 @@ vec3 glassHit(vec3 o, vec3 d) {
 
 // The place in GLSL: the atlas, where things stand, the lamps and the paints.
 const v3 = (c: number[]) => `vec3(${c.map(f3).join(', ')})`;
-const GAL = [0.95, 0.2, -0.24].map((x, i, v) => x / Math.hypot(...v));
+const GAL = [0.74, -0.64, -0.19].map((x, i, v) => x / Math.hypot(...v));
 export const PLACE_GL = `
 const vec2 ATLAS = vec2(1024.0, 1408.0);
 const vec4 PYLON_R = vec4(0.0, 768.0, 512.0, 256.0), PRICE_R = vec4(512.0, 768.0, 512.0, 256.0);

@@ -3,8 +3,10 @@ import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim
 import { intro as playIntro } from '../../shared/intro.js';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
+import { breathe } from './build.ts';
 import { createZoom, frameAt, follow, clamp, CLOSE, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
 import { makeRail } from '../../shared/catalog/rail.js';
+import { makeSwitch } from '../../shared/catalog/switch.js';
 import { bakeNoise } from './objects/noise.ts';
 import { createGalaxy, type Galaxy } from './objects/galaxy.ts';
 import { createSky } from './objects/sky.ts';
@@ -66,14 +68,14 @@ const calm = () => reduced();
 // The battery saver holds the ambient motion at 0.4.
 const ambient = () => (st.saver ? 0.4 : 1);
 
-const H = { pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): DevFilm | null => null };
+const H = { clock: () => {}, pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): DevFilm | null => null };
 // The probe camera and the filter; the view applies them once it stands.
 let applyProbe = () => {};
 const probe = probeRows('deepfield', () => applyProbe());
 const bar = createBar({
   probe,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
-  cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); },
+  cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); H.clock(); },
   saver: st.saver, onSaver: on => { st.saver = on; H.poke(); },
   detail: st.detail, onDetail: v => { st.detail = v; H.resize(); },
   look: st.look, onLook: v => { st.look = v; H.look(); }, film: () => H.film(), poke: () => H.poke(),
@@ -102,24 +104,28 @@ try {
   const mirror = createMirror((webObj.spec as Web).edge, noise, (webObj.spec as Web).view);
   view.scene.add(edge.mesh, mirror.sprite);
   // ?beyond=<id> holds one threshold, for checks.
-  const beyond = createBeyond({ R: R_EDGE, S: mirror.reach, basis: mirror.basis, noise },
+  const beyond = await createBeyond({ R: R_EDGE, S: mirror.reach, basis: mirror.basis, noise },
     { load: () => load('beyond', ''), save: v => save('beyond', v) }, new URLSearchParams(location.search).get('beyond'));
   view.scene.add(beyond.group);
-  OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
+  for (const [i, o] of OBJECTS.filter(o => o.spec.kind === 'disc').entries()) {
+    await breathe();
     // Each galaxy bakes on its first pick, not at load.
-    const g = createGalaxy(o.spec as Disc, noise);
+    const g = await createGalaxy(o.spec as Disc, noise);
+    await breathe();
     const s = createStars(o.spec as Disc, noise, g, gl ? 60000 : 160000, 101 + i * 7919);
     galaxies.set(o.id, g);
     stars.set(o.id, s);
     view.scene.add(g.mesh, s.sprite);
-  });
+  }
   // Ellipticals need no bake.
   const ells = new Map<string, Elliptical>();
-  OBJECTS.filter(o => o.spec.kind === 'ell').forEach((o, i) => {
+  for (const [i, o] of OBJECTS.filter(o => o.spec.kind === 'ell').entries()) {
+    await breathe();
     const e = createElliptical(o.spec as Ell, gl ? 30000 : 80000, 307 + i * 7919, noise);
     ells.set(o.id, e);
     view.scene.add(e.group);
-  });
+  }
+  await breathe();
   steps();
   // A galaxy stays hidden until its dust bake lands; the texture is empty before.
   const baked = new Set<string>(), baking = new Set<string>();
@@ -197,7 +203,9 @@ try {
     barTint(stageEl, colourOf(obj.id, obj.colour));
     view.poke();
   };
-  H.pick = id => { if (id !== obj.id) show(id); };
+  // A pick fades to black and swaps the object at black, as the sisters do.
+  const swit = makeSwitch({ canvas, now: () => obj.id, swap: id => show(id), calm, wake: () => view.poke() });
+  H.pick = id => swit.to(id);
   H.poke = () => view.poke();
   H.resize = () => { view.resize(); view.poke(); };
   H.film = () => view.post.film;
@@ -207,6 +215,16 @@ try {
   applyProbe();
   H.info = () => info.press(cardAt(zoom.cam.z) ?? obj.id);
   H.card = () => info.show(cardAt(zoom.cam.z) ?? obj.id);
+  // The turn clock: one base turn stands for the Milky Way's 230 million years.
+  // The web keeps no time, so it shows no clock.
+  let clockOn = false;
+  const clockState = () => {
+    if (obj.spec.kind === 'web') return null;
+    const mult = RATES.find(r => r[0] === st.rate)?.[2] ?? 10;
+    // The clock names the picked speed, not the eased one.
+    return { rate: mult > 0 ? mult / BASE_S * REAL_S : 1, t: tau * REAL_S, phase: tau % 1 };
+  };
+  H.clock = () => { info.clock.show(obj.id, clockState()); clockOn = true; view.poke(); };
 
   // The arm pattern's angle in turns; the long lens and wide stops ride with it.
   const patOf = () => {
@@ -221,6 +239,7 @@ try {
   const d = new Vector3(), u = new Vector3(), rt = new Vector3(), at = new Vector3(), q = new Quaternion();
   const place = () => {
     const spec = obj.spec, a = patOf() * TAU;
+    view.post.volume.set(galaxies.get(obj.id), zoom.cam.z, st.detail);
     const stops = { long: turnAt(spec.stops.long, a), wide: turnAt(spec.stops.wide, a), full: spec.stops.full };
     const f = frameAt(zoom.cam.z, stops);
     const inc = spec.view.inc * Math.PI / 180, pa = spec.view.pa * Math.PI / 180;
@@ -322,12 +341,12 @@ try {
     g.U.offB.value = (Math.floor(c + 0.5) * 0.618034 + 0.5) % 1;
   };
 
-  view.setLively(() => zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
+  view.setLively(() => clockOn || zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
     if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
     // The card plays 2 s after the zoom rests on a view with a card.
     const here = zoom.cam.moving ? null : cardAt(zoom.cam.z);
-    if (here && carded !== here && !cardT) cardT = setTimeout(() => { cardT = 0; carded = here; info.show(here); }, 2000);
+    if (here && carded !== here && !cardT) cardT = setTimeout(() => { cardT = 0; carded = here; info.show(here); H.clock(); }, 2000);
     else if (!here && cardT) { clearTimeout(cardT); cardT = 0; }
     // A zoom away from the card's view fades the card; a return replays it.
     if (zoom.cam.moving && carded && cardAt(zoom.cam.to) !== carded) { info.card.fade(); carded = null; }
@@ -340,6 +359,7 @@ try {
     swayT += dt * view.awake() * ambient();
     beyT += dt * view.awake() * (calm() ? 0.25 : ambient());
     turn(dt);
+    if (clockOn) clockOn = info.clock.tick(obj.id, clockState());
     place();
     snd.mix(zoom.cam.z);
   });
@@ -397,7 +417,7 @@ try {
   canvas.addEventListener('dblclick', () => { tilt.tx = tilt.ty = 0; view.poke(); });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
-    const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === obj.id); show(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
+    const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === swit.at()); swit.to(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
     if (e.key === '-' || e.key === '_') zoomBy(0.25);
     else if (e.key === '=' || e.key === '+') zoomBy(-0.25);
     else if (e.key === 'l' || e.key === 'L') { zoom.toggleLens(); view.poke(); }

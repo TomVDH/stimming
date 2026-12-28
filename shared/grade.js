@@ -15,7 +15,7 @@
 // The vec2 is the grain strength in the shadows and in the lights.
 //
 // three.js: new ShaderPass(gradePass({ tint, vig, vigIn, grain })).
-// fxlab/ shows each toy's copy against this module.
+// shaderbench/ shows each toy's copy against this module.
 
 export const GRADE = /* glsl */`
 float gdLuma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }

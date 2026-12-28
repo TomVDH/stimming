@@ -163,7 +163,8 @@ export function createInput(stage: HTMLElement, canvas: HTMLElement, camera: Per
   canvas.addEventListener('pointerleave', () => { rig.point(0, 0); if (drag < 0 && !keys.size) { shovel.leave(); wake(); } });
 
   stage.addEventListener('keydown', e => {
-    if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Nobody shovels from inside the shop.
+    if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey || inside(camera.position.x, camera.position.z)) return;
     e.preventDefault();
     // One hand holds the blade: the keys wait for the drag to end.
     if (fingers.size) return;

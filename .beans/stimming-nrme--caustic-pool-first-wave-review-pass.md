@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-14T03:23:27Z
-updated_at: 2026-12-24T09:16:35Z
+updated_at: 2026-12-26T11:47:17Z
 parent: stimming-e74b
 ---
 
@@ -67,7 +67,7 @@ Order: fixes, then fidelity and PBR, then new content, then edu and easter eggs.
 - [x] Shared caustics module and FX lab card, lifted from Pool's mesh-warp caustics, with a Dev rows group | L | shared (new bean) | yes
 - [x] Pool calls the shared caustics; remove CAUS_VS/FS | M | toy-only | yes
 - [ ] Shared water surface replaces SWELL (water.js, extended for a calm pool if needed) | M | shared (new bean) | yes
-- [ ] Full shared day cycle (daytime.js, sky): an hour control replaces Day/Night; keep the night lamp look per pool | M | toy-only, shared if daytime needs an extension | yes
+- [x] Full shared day cycle (daytime.js, sky): an hour control replaces Day/Night; keep the night lamp look per pool | M | toy-only, shared if daytime needs an extension | yes
 - [ ] PBR floaters: leaves and twigs with normals, roughness and wet sheen; more debris kinds | M | toy-only | yes
 - [x] Free orbit with limits: wider tilt down to a low view, smooth damping, a pan clamp | M | toy-only | yes
 - [ ] 10 pools: villa, hotel rooftop, municipal, lido, natural rock, indoor spa, koi pond, fountain, kiddie pool, abandoned. Build in rounds of 2 or 3, each with its decor, shape, depth and night lamps | L | toy-only | yes

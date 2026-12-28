@@ -152,7 +152,7 @@ Two passes, plus one history target for ghosts and Scan; Galileo adds four small
 ### Dev rows and FX lab
 
 - `DEV_ROWS.probe`, group Probe camera: Look (0 to 9), Mix (clean to full), Lines, Bits, Grain, Scan noise, Raster, Stripes, Lost lines, Bit errors, Ghost, Hits, Bands, Blocks, Marks, Register (channel offset), Warp, Exposure time, Frame (Fill or Frame), Readout (Live or Scan). Each look's own values are the defaults; a row overrides.
-- `fxlab/` card Probe camera: a procedural test scene (a lit moon, a banded planet, stars; no downloads), the look picker and the knobs. Its check draws one frame through the GLSL path (raw WebGL2) and the TSL path (WebGPU, as `firebench.js` does) side by side, with the difference readout: 1/255 on a few pixels at most.
+- `shaderbench/` card Probe camera: a procedural test scene (a lit moon, a banded planet, stars; no downloads), the look picker and the knobs. Its check draws one frame through the GLSL path (raw WebGL2) and the TSL path (WebGPU, as `firebench.js` does) side by side, with the difference readout: 1/255 on a few pixels at most.
 - `tools/stackaudit.mjs` `FX` list gets `probecam.js`.
 
 ### Where it plugs in

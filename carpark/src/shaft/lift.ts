@@ -1,7 +1,7 @@
 // The lift's work, as steps: ride to a level, take a pallet, put a pallet away.
 // Slot i is column c on level l: i = l * COLS + c. An inner pallet blocks the outer one behind it.
 // Pure: no three.js, no DOM.
-import { goneAt, timeOf } from '../pace.ts';
+import { EMPTY, goneAt, ELEVATOR, PAD, timeOf } from '../pace.ts';
 import { CELL, COLS, EACH, LEVELS, levelY, SLOTS } from './dims.ts';
 
 export const NONE = -1;
@@ -63,14 +63,17 @@ export function storeSteps(slot: Int16Array, p: number): Step[] {
 }
 
 /** The lift's top speed and pull, a pallet's top speed and pull, in metres and seconds, and the rest between steps. */
-export const PACE = { lift: 1.6, pull: 0.7, slide: 0.9, shove: 0.7, pause: 0.5 };
+export const PACE = { lift: ELEVATOR.speed, pull: ELEVATOR.pull, slide: PAD.speed, shove: PAD.pull, pause: 0.5 };
 
 /** A step on the clock, with its length in metres. */
 export type Timed = Step & { t0: number; t1: number; far: number };
-export function schedule(steps: Step[], t: number): Timed[] {
+/** pace: how many times faster each pallet moves. */
+export function schedule(steps: Step[], t: number, pace = (_p: number) => 1, load = NONE): Timed[] {
   return steps.map(s => {
     const ride = s.kind === 'ride', far = ride ? Math.abs(levelY(s.to) - levelY(s.from)) : (before(s.i) >= 0 ? 2 : 1) * CELL;
-    const t0 = t, t1 = t0 + (ride ? timeOf(far, PACE.lift, PACE.pull) : timeOf(far, PACE.slide, PACE.shove));
+    const fast = s.kind !== 'ride' ? pace(s.p) : load < 0 ? EMPTY : pace(load);
+    if (s.kind !== 'ride') load = s.kind === 'take' ? s.p : NONE;
+    const t0 = t, t1 = t0 + (ride ? timeOf(far, PACE.lift, PACE.pull) : timeOf(far, PACE.slide, PACE.shove)) / fast;
     t = t1 + PACE.pause;
     return { ...s, t0, t1, far };
   });

@@ -1,13 +1,13 @@
 ---
 # stimming-sayr
 title: 'Dépanneur: MVP in the Lab'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 tags:
     - toy:depanneur
 created_at: 2026-12-19T12:59:55Z
-updated_at: 2026-12-20T12:31:37Z
+updated_at: 2026-12-28T23:19:16Z
 ---
 
 New toy (Tom, 2026-12-19): "new stimming potential s - tier -- this is a nightly scene of a depanneur". Tom picked the snow shift: "Go with the snow shift".
@@ -23,11 +23,11 @@ Design: `docs/plans/depanneur.md`.
 - [x] Step 1: frame time: 5.5 to 6 ms at 1249 x 784, the shovel adds 3 to 5 ms while it pushes
 - [x] Step 2 built: the shovel scrapes to the asphalt. Waits for Tom's verdict
 - [x] Step 3 built: feathered Worley snow with a satin sheen, falling snow, gusts, refill. Waits for Tom's verdict
-- [ ] Tom signs the snow and the weather off. Steps 4, 5, 7 and 8 wait for that: 'we're gonna focus on the snow effects and weather before we block out any of the other buildigns and assets in the scene' (2026-12-19)
-- [ ] Step 4: the shopfront. Reference below
-- [ ] Step 5: the door and the people (`stimming-1s6t` for the figures)
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom signs the snow and the weather off. Steps 4, 5, 7 and 8 wait for that: 'we're gonna focus on the snow effects and weather before we block out any of the other buildigns and assets in the scene' (2026-12-19)
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Step 4: the shopfront. Reference below
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Step 5: the door and the people (`stimming-1s6t` for the figures)
 - [x] Step 6 built. Tom moved the hour forward on 2026-12-20. The slider runs from 21:00 to 00:30. Storm and Fog are in Settings.
-- [ ] Step 7: the crew and the loop
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Step 7: the crew and the loop
 - [x] Step 8: the Slate tile and its icon (`stimming-6qvu`)
 
 ## Trial blockouts, 2026-12-19
@@ -56,7 +56,7 @@ Tom, 2026-12-19: "this is based on the dep on the corner of rue villeneuve and j
 - Best match: the dépanneur at 251, rue Villeneuve Ouest, H2V 2R2. Tom has not confirmed it. Cross street not checked. Listing: <https://depquebec.com/en/places/canada/quebec-1/montreal-1/cstore-without-gas/depanneur-ly-ind/>
 - The listing shows a red LED "Dépanneur" sign with blue dots round it, inside the window.
 - Not this one: rue de Grand-Pré and rue Villeneuve Est. It is far east of avenue du Parc.
-- [ ] Tom confirms the shop, or sends a photo
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom confirms the shop, or sends a photo
 
 ## Interactions and easter eggs: ideas for Tom, 2026-12-19
 
@@ -64,7 +64,7 @@ Confirmed by sources: beer sales stop at 23:00 (RACJ); Maheu's first dep sold be
 
 Ideas: dépanner (dig out stuck people and the car); the 22:55 run; the police arrest of 1970; the siren at 21:00; the clerk's hand-lettered sign in the window; what people leave with; write in the snow. Avoid: chairs that save a parking spot, jerseys, a coloured cross, jokes about accents.
 
-- [ ] Tom picks
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom picks
 
 ## Shop and interior
 
@@ -80,3 +80,7 @@ light: shop 1.05, street 1.07, sky 0.41. snow: holds 0.056, rubble 0.048, settle
 Song (Tom, 2026-12-19): SASAMI, 'I Was a Window' (feat. Dustin Payseur). Olivia Dean, 'Nice To Each Other'. Wallice, 'Funeral'. All three are in depanneur/annex.json. Tom's story is still to come.
 
 Views: stimming-50wn. Screen GI rows: stimming-pxsz.
+
+## Summary of Changes
+
+The toy is on the main shelf and Tom signed it off on 2026-12-28. The shopfront, the door and the people came in other beans. The crew that clears the street was not built.

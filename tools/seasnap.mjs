@@ -1,6 +1,7 @@
 // Builds local snapshots of old seas for the Water card's version switch.
 // Usage: node tools/seasnap.mjs 12 20 25
-// Each snapshot is the tagged shared/, fxlab/ and accesslab/ under _seas/v<N>/.
+// Each snapshot is the tagged shared/, the bench and accesslab/ under _seas/v<N>/.
+// A tag from before 2026-12-24 keeps the bench in fxlab/. A later tag has both: fxlab/ redirects to shaderbench/.
 // _seas/ stays local: it is never committed or published.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -24,16 +25,17 @@ for (const v of versions) {
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   // git archive writes the tree as a tar stream; tar unpacks it in place.
-  const tar = execFileSync('git', ['archive', tag, 'shared', 'fxlab', 'accesslab'], { cwd: root, maxBuffer: 1 << 30 });
+  const has = execFileSync('git', ['ls-tree', '--name-only', tag, 'shaderbench'], { cwd: root }).length > 0;
+  const tar = execFileSync('git', ['archive', tag, 'shared', 'fxlab', 'accesslab', ...(has ? ['shaderbench'] : [])], { cwd: root, maxBuffer: 1 << 30 });
   execFileSync('tar', ['-x'], { input: tar, cwd: dir });
   // The tag holds TypeScript sources only; the page loads their .js.
   const entries = walk(join(dir, 'shared')).filter(p => p.endsWith('.ts') && !p.endsWith('.d.ts'));
   await esbuild.build({ entryPoints: entries, outdir: dir, outbase: dir, bundle: false, format: 'esm', target: 'es2022', logLevel: 'error' });
   // A fixed bar leads back to the other versions.
-  const page = join(dir, 'fxlab', 'index.html');
+  const page = join(dir, has ? 'shaderbench' : 'fxlab', 'index.html');
   if (existsSync(page)) {
     const links = versions.map(n => n === v ? `<b>v${n}</b>` : `<a style="color:#9cf" href="/_seas/v${n}/fxlab/?m=ocean">v${n}</a>`).join(' ');
-    const bar = `<div style="position:fixed;left:8px;bottom:8px;z-index:99999;padding:6px 10px;background:#000c;color:#fff;font:12px/1.4 monospace;border-radius:4px">Sea ${links} <a style="color:#9cf" href="/fxlab/?m=ocean">now</a></div>`;
+    const bar = `<div style="position:fixed;left:8px;bottom:8px;z-index:99999;padding:6px 10px;background:#000c;color:#fff;font:12px/1.4 monospace;border-radius:4px">Sea ${links} <a style="color:#9cf" href="/shaderbench/?m=ocean">now</a></div>`;
     writeFileSync(page, readFileSync(page, 'utf8').replace('</body>', `${bar}\n</body>`));
   }
   console.log(`${tag}: ${entries.length} modules built in _seas/v${v}/`);

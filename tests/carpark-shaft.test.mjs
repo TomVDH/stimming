@@ -11,8 +11,8 @@ await import('../carpark/src/shaft/site.ts');
 const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn } = await import('../carpark/src/lot.ts');
 const { CELL, COL, EACH, levelY, MID, PALLETS, SLOTS } = await import('../carpark/src/shaft/dims.ts');
-const { before, fetchSteps, levelOf, makeWell, NONE, storeSteps } = await import('../carpark/src/shaft/lift.ts');
-const { goneAt, timeOf } = await import('../carpark/src/pace.ts');
+const { before, fetchSteps, levelOf, makeWell, NONE, PACE, schedule, storeSteps } = await import('../carpark/src/shaft/lift.ts');
+const { CAR, EMPTY, goneAt, timeOf, VAN } = await import('../carpark/src/pace.ts');
 const { anyCar, fetch, fill, shafts, stepAuto, stepRun, X, Y } = await import('../carpark/src/shaft/run.ts');
 const { doorAt, street } = await import('../carpark/src/street.ts');
 
@@ -57,6 +57,22 @@ test('five hundred cars in a row leave the shaft sound', () => {
   }
 });
 
+test('the lift and its pallets move at the speed of their load', () => {
+  for (const pace of [EMPTY, CAR, VAN]) {
+    for (let p = 0; p < EACH; p++) {
+      const slot = makeWell(0, 4), of = () => pace;
+      let load = false, rides = 0;
+      for (const s of [...schedule(fetchSteps(slot, p, 5), 0, of), null, ...schedule(storeSteps(slot, p), 0, of, p)]) {
+        if (!s) { assert.ok(load); continue; }
+        const ride = s.kind === 'ride', most = ride ? timeOf(s.far, PACE.lift, PACE.pull) : timeOf(s.far, PACE.slide, PACE.shove);
+        assert.ok(Math.abs((s.t1 - s.t0) * (ride && !load ? EMPTY : pace) - most) < 1e-9);
+        if (ride) rides++; else load = s.kind === 'take';
+      }
+      assert.ok(rides >= 2);
+    }
+  }
+});
+
 test('a move starts and ends at rest, and never passes its top speed', () => {
   for (const d of [1, CELL, 33]) {
     const T = timeOf(d, 1.6, 0.7);
@@ -70,12 +86,12 @@ test('a move starts and ends at rest, and never passes its top speed', () => {
 
 // The rules that hold at every moment.
 function check(t) {
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.away, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   for (const [s, w] of shafts.entries()) {
     // The door is open only with the pallet in the cabin, or on its last metres.
-    if (doorAt(s) > 0.99) assert.ok(w.p >= 0 && Math.abs(Y[w.p]) < 0.01 && X[w.p] === Math.fround(MID[s]), `door ${s} at ${t}`);
+    if (doorAt(s) > 0.99) assert.ok(w.p >= 0 && Math.abs(Y[w.p]) < 0.03 && X[w.p] === Math.fround(MID[s]), `door ${s} at ${t}`);
     if (w.load >= 0) assert.ok(Math.abs(Y[w.load] - w.y) < 1e-4);
   }
   // No two pallets touch.
@@ -123,3 +139,5 @@ test('a few lamps rest in each shaft, and the light goes with the lift', async (
   wanted(out, 200, [{ row: 4, hold: false }, null]);
   assert.deepEqual(below(i => i < 30 && out[i] > 0), [8, 9]);
 });
+
+await (await import('./carpark-fullness.mjs')).fullness({ fill, fetch, stepRun, stepAuto, check });

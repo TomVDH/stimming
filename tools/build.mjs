@@ -108,7 +108,7 @@ const putAnnex = async (req, res, id) => {
 };
 
 // A toy may build more pages than main.ts: each extra entry writes <toy>/dist/<name>.js.
-const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'], tvtree: ['viewer'], planetarium: ['lab'], starchart: ['sun', 'chart', 'glyphs', 'facts', 'info', 'rail', 'clock', 'choir', 'legacy', 'sound', 'articles'] };
+const extras = { observatory: ['viewer', 'sim/main', 'viewer-modern'], flarestack: ['spikewater'], tvtree: ['viewer'], transit: ['hub', 'broadway', 'brussels', 'mechelen', 'waterfront', 'cologne', 'antwerp', 'drive', 'rotterdam', 'montreal', 'berri'], planetarium: ['lab'], starchart: ['sun', 'chart', 'glyphs', 'facts', 'info', 'rail', 'clock', 'choir', 'legacy', 'sound', 'articles'] };
 const extraOptions = (toy, name) => ({
   ...options(toy),
   entryPoints: [join(root, toy, 'src', `${name}.ts`)],
@@ -119,17 +119,28 @@ const menuEntries = ['shared/menu/icons/kit.ts', 'shared/menu/icons/mount.ts', '
 
 menuEntries.push('shared/volnoise.ts', 'shared/oilfire.ts', 'shared/ocean.ts', 'shared/ocean-recipe.ts', 'shared/ocean-sky.ts', 'shared/ocean-surface.ts', 'shared/ocean-rollers.ts', 'shared/foamfluid.ts', 'shared/fluid2d.ts', 'shared/smoke2d.ts', 'shared/spray.ts', 'shared/crestspray.ts', 'shared/spraymask.ts', 'shared/splash.ts', 'shared/seasplash.ts', 'shared/stormspray.ts', 'shared/foamfield.ts', 'shared/waterscape.ts', 'shared/three-post.ts', 'shared/clouddeck.ts', 'shared/probecam.ts', 'shared/probecam-tsl.ts', 'shared/fx-spec.ts', 'shared/fxrows.ts', 'shared/film.ts', 'shared/film-tsl.ts', 'shared/flare-tsl.ts', 'shared/volnoise-tsl.ts', 'shared/film-gl.ts', 'shared/lens.ts', 'shared/lens-fx.ts', 'shared/starburst.ts', 'shared/stock.ts', 'shared/filmcam-gl.ts', 'shared/filmcam-tsl.ts', 'shared/jet.ts', 'shared/backend.ts', 'shared/figures.ts', 'shared/wetglass-sim.ts', 'shared/stormsea.ts', 'shared/clouddeck-tsl.ts', 'shared/clouddeck-fx.ts', 'shared/clouds-fx.ts', 'shared/glow-fx.ts', 'shared/bokeh-fx.ts', 'shared/screenlight-fx.ts', 'shared/gobo-fx.ts', 'shared/threepost-fx.ts', 'shared/glass-fx.ts', 'shared/opal-fx.ts', 'shared/photon2d-fx.ts', 'shared/crt-fx.ts', 'shared/volnoise-fx.ts', 'shared/probecam-fx.ts', 'shared/smoke-fx.ts', 'shared/fire-fx.ts', 'shared/jet-fx.ts', 'shared/water-fx.ts', 'shared/daytime-fx.ts', 'shared/weather-fx.ts', 'shared/precip-fx.ts', 'shared/fog-fx.ts', 'shared/operatorcam.ts', 'shared/lens-styles.ts', 'shared/lenslights.ts');
 // The catalog kit for the space band builds with them too.
-menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts');
+menuEntries.push('shared/catalog/format.ts', 'shared/catalog/marks.ts', 'shared/catalog/veil.ts', 'shared/catalog/card.ts', 'shared/catalog/article.ts', 'shared/catalog/rail.ts', 'shared/catalog/clock.ts', 'shared/catalog/switch.ts');
 // The TSL star kit: light, noise, tone, ramp and rim.
 menuEntries.push('shared/star/light.ts', 'shared/star/noise.ts', 'shared/star/tone.ts', 'shared/star/planck.ts', 'shared/star/rim.ts');
 // The nudge: one quiet hint line a toy shows once.
 menuEntries.push('shared/nudge.ts');
-// The 3D grid fluid for WebGL2, and its front.
-menuEntries.push('shared/fluid3d.ts', 'shared/fluid3d-fx.ts');
+// The 3D gas for WebGL2 and WebGPU, and its front.
+menuEntries.push('shared/fluid3d.ts', 'shared/fluid3d-tsl.ts', 'shared/fluid3d-fx.ts');
+// Smoke lobes that ride a gas: WebGPU, its WebGL2 twin, and their front.
+menuEntries.push('shared/billows-tsl.ts', 'shared/billows.ts', 'shared/billows-fx.ts');
+// Eruptions and blasts on that fluid, and their front.
+menuEntries.push('shared/explosion-tsl.ts', 'shared/explosion.ts', 'shared/explosion-drive.ts', 'shared/explosion-fx.ts');
+// The parts of a blast on WebGPU.
+menuEntries.push('shared/sources-tsl.ts', 'shared/flame-tsl.ts', 'shared/mist-tsl.ts', 'shared/shockwave-tsl.ts');
+menuEntries.push('shared/stormbase-tsl.ts', 'shared/stormbase.ts');
+// A dense cloud that runs over the ground: WebGPU, its WebGL2 twin, its front and its map.
+menuEntries.push('shared/surge-tsl.ts', 'shared/surge.ts', 'shared/surge-fx.ts', 'shared/surge-map.ts');
 // Screen light: SSGI, GTAO and SSR on three 0.186.1 nodes.
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
 menuEntries.push('shared/bokeh-tsl.ts');
+// Baked light: still parts with their light from Blender (stimming-c7n3).
+menuEntries.push('shared/bakedlight-fx.ts', 'shared/bakedlight-tsl.ts');
 // Burnt-in titles: text that looks photographed with its picture (stimming-v7nd).
 menuEntries.push('shared/burnin.ts', 'shared/burnin-fx.ts', 'shared/burnin-tsl.ts');
 // Rushing fog: the TSL twin of RUSH_FOG in shared/fogvolume.js.
@@ -143,14 +154,22 @@ menuEntries.push('shared/atmosphere-tsl.ts');
 // Its WebGL2 half: the same sky baked with raw GLSL, for three 0.170 toys.
 menuEntries.push('shared/atmosphere-gl.ts');
 menuEntries.push('shared/bay-light.ts');
+// Wet ground: film, puddles and streaks, for WebGL2.
+menuEntries.push('shared/wetground.ts', 'shared/wetground-fx.ts');
 // The surfaces' WebGL2 half.
 menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.
 menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
 menuEntries.push('shared/surfaces.ts');
-// The car rig for WebGPU: cars.js's rolling wheels and leaning body (stimming-fuc0).
-menuEntries.push('shared/cars-tsl.ts');
+// The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
+menuEntries.push('shared/conditions.ts');
+// Signals and systems: how shared modules connect (stimming-sluc).
+menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts', 'shared/system-picture.ts', 'shared/system-wetpane.ts', 'shared/system-seastate.ts', 'shared/devtree.ts');
+// Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
+menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactnear', 'compactplate', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'coach', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'redhst', 'bluehst', 'doubledeck', 'shunter', 'freight', 'commuter', 'ferry', 'marine', 'mirror', 'mirror-tsl', 'pass', 'pass-tsl', 'beams', 'trace', 'trace-tsl', 'cars-tsl', 'bvh', 'subway', 'metro', 'firstmetro', 'lighttrain', 'corridor', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+// Diorama kit: the parts of a cut-open block (stimming-mgeh).
+menuEntries.push(...readdirSync(join(root, 'shared/diorama')).filter(f => f.endsWith('.ts')).map(f => `shared/diorama/${f}`));
 // CRT screen: a phosphor tube face for raw WebGL2.
 menuEntries.push('shared/crtscreen.ts');
 // Slow TV: a left-alone toy goes calm, then sleeps.
@@ -161,20 +180,27 @@ menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts'
 menuEntries.push('shared/photon2d.ts');
 // Probe GI: bounced light from a grid of probes, for raw WebGL2 (stimming-w1lx).
 menuEntries.push('shared/probegi.ts', 'shared/probegi-fx.ts');
+menuEntries.push('shared/graphics.ts');
 // Ray-traced GI: bounced light by path tracing, for WebGPU (stimming-v2hp).
 menuEntries.push('shared/raygi.ts', 'shared/raygi-fx.ts', 'shared/raygi-gl.ts');
 // Caustics: light that moving water gathers on the floor, for raw WebGL2 (stimming-pqkv).
 menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
+// Leaf litter: leaves and twigs up close, for both backends (stimming-zgev).
+menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
+// Pollen film: dust that floats on water, for both backends (stimming-867q).
+menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).
 menuEntries.push('shared/handles.ts');
-// The FX lab scenes build file by file, so each loads on its first pick.
-menuEntries.push(...readdirSync(join(root, 'fxlab/scenes')).filter(f => f.endsWith('.ts')).map(f => `fxlab/scenes/${f}`));
+// Traffic sim: paths, lights and drivers, pure maths (stimming-dnsb).
+menuEntries.push('shared/trafficsim.ts');
+// The Shader bench scenes build file by file, so each loads on its first pick.
+menuEntries.push(...readdirSync(join(root, 'shaderbench/scenes')).filter(f => f.endsWith('.ts')).map(f => `shaderbench/scenes/${f}`));
 const builds = [
   { entryPoints: [...menuEntries.map(p => ({ in: join(root, p), out: p.replace(/\.ts$/, '') })),
       // The Albedo scene stands on the toy's own island.
-      { in: join(root, 'albedo/src/island.ts'), out: 'fxlab/scenes/island' }], outdir: root, outbase: root,
+      { in: join(root, 'albedo/src/island.ts'), out: 'shaderbench/scenes/island' }], outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
     minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
   ...toys.map((toy) => options(toy)),

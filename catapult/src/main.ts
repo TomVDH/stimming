@@ -12,6 +12,8 @@ import { fxRows } from '../../shared/fxrows.js';
 import { fxStored } from '../../shared/fx-presets.js';
 import { makePlumes, makePost } from '../fx.js';
 import { curl, loadModel } from '../load.js';
+import { makeDeckLights, makeNavLights, makeTrackLights } from './navlights.ts';
+import { makeCuts } from './cuts.ts';
 mark('libs');
 
 const ID = 'catapult';
@@ -35,10 +37,14 @@ const CAT = { z: 1.5, x0: 80, bow: 166 };
 // The eye stands on the deck aft of abeam, on the island side.
 // The shot runs left to right across the frame, toward the bow.
 // Dev rows and the free camera move it; the values do not persist yet.
-const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55 };
+// key: the gain on the moon and the sky; a ship frame of the cuts raises it.
+const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55, key: 1 };
 const CAM_HOME = { ...CAM };
 // The free camera (?dev): a drag turns the view, Shift and a drag slide the eye, the wheel moves it along the view.
 let free = false;
+// The camera cuts run the view while the free camera is off.
+let cutsOn = true;
+const cuts = makeCuts();
 
 /* ---------- the engine and the launch ---------- */
 // phase: wait on the catapult, then the shot, then the gap before the next jet.
@@ -84,7 +90,12 @@ const ui = initPage({ id: ID, bar: {
   dev: [
     { id: 'cam-free', label: 'Free camera', type: 'toggle' as const, value: false, group: 'Camera',
       hint: 'Drag turns the view. Shift and drag slides the eye. The wheel moves along the view.',
-      onToggle: (on: boolean) => { free = on; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
+      onToggle: (on: boolean) => { free = on; CAM.key = 1; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
+    { id: 'cam-cuts', label: 'Camera cuts', type: 'toggle' as const, value: true, group: 'Camera',
+      hint: 'The view cuts between fixed frames. Off: the rows below set the view.',
+      onToggle: (on: boolean) => { cutsOn = on; CAM.key = 1; touch(); } },
+    { id: 'cam-next', label: 'Cut', type: 'button' as const, text: 'Next cut', group: 'Camera',
+      onClick: () => { cuts.next(); touch(); } },
     camRow('x', 'Eye along (m)', -260, 400, 0.1),
     camRow('z', 'Eye across (m)', -200, 200, 0.1),
     camRow('y', 'Eye height (m)', -15, 120, 0.1),
@@ -168,6 +179,7 @@ let volF: Vol;
 let steam: Fire;
 let su: GasU;
 let P: Plume[] = [];
+const nav = makeNavLights();
 let ready = false;
 let cssW = 1, cssH = 1;
 const scene = new THREE.Scene();
@@ -180,6 +192,8 @@ const D = detail({ maxDpr: 1.5, budget: 2.2e6, steps: 3, settle: 2, onChange: ()
 const world = new THREE.Group();
 const jetGrp = new THREE.Group();
 const jbd = box(0.3, 4.2, 11, grey(0x4a4d52));
+const MOON_I = 0.35, SKY_I = 0.25;
+let moon: THREE.DirectionalLight, sky: THREE.HemisphereLight;
 const nozzleLamps: THREE.PointLight[] = [];
 const volLamps: THREE.PointLight[] = [];
 // The exhaust box: 16 m aft of the nozzles, 5 m tall, its floor on the deck.
@@ -238,11 +252,12 @@ function buildWorld() {
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = WATER_Y;
   world.add(sea);
-  const moon = new THREE.DirectionalLight(0x9fb4d8, 0.35);
+  moon = new THREE.DirectionalLight(0x9fb4d8, MOON_I);
   moon.position.set(800, 600, -500);
   world.add(moon, moon.target);
   scene.add(world);
-  scene.add(new THREE.HemisphereLight(0x1a2436, 0x020304, 0.25));
+  sky = new THREE.HemisphereLight(0x1a2436, 0x020304, SKY_I);
+  scene.add(sky);
   // Deck floodlights from the island, warm, aimed at the bow catapults.
   for (const [x, z, tx] of [[62, 30, 80], [110, 30, 135]] as const) {
     const s = new THREE.SpotLight(0xffc88a, 2500, 160, 0.55, 0.7, 2);
@@ -250,6 +265,30 @@ function buildWorld() {
     s.target.position.set(tx, 0, CAT.z);
     scene.add(s, s.target);
   }
+}
+
+// The deck number is flat triangles on the bow, in ship metres.
+const DECK_NO = { x0: 118, x1: 142, z0: -13, z1: 12, y0: 1.24, y1: 1.3 };
+
+// The ship carries no number: this drops the painted one from the deck.
+function dropDeckNumber(ship: THREE.Object3D) {
+  ship.updateWorldMatrix(true, true);
+  const mesh = ship.getObjectByName('Object_11') as THREE.Mesh | undefined;
+  const index = mesh?.geometry.index;
+  if (!mesh || !index) return;
+  const pos = mesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const d = DECK_NO;
+  const inside = (i: number) => {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    return v.x > d.x0 && v.x < d.x1 && v.z > d.z0 && v.z < d.z1 && v.y > d.y0 && v.y < d.y1;
+  };
+  const keep: number[] = [];
+  for (let t = 0; t < index.count; t += 3) {
+    const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
+    if (!(inside(a) && inside(b) && inside(c))) keep.push(a, b, c);
+  }
+  mesh.geometry.setIndex(keep);
 }
 
 async function setup() {
@@ -274,9 +313,12 @@ async function setup() {
     loadModel(new URL('./su57.glb', location.href).href),
   ]);
   buildJet(fighter);
+  // The track lights end where the deck plate ends.
+  scene.add(nav.group, makeDeckLights(), makeTrackLights(CAT.x0 - 6, CAT.bow - 16, CAT.z));
   ship.scale.setScalar(MODEL_K);
   ship.position.y = -MODEL_DECK * MODEL_K;
   scene.add(ship);
+  dropDeckNumber(ship);
 
   // Two drawn plumes, the first exhaust from Jet hover.
   P = makePlumes(2);
@@ -452,6 +494,8 @@ function step(dt: number) {
   const busy = holding() || jet.phase !== 'wait' || Math.abs(tgt - eng.rpm) > 0.015 || clearK > 0.02;
   const tdt = busy ? dt : amb;
   clock += tdt;
+  // A new cut sets the lens and shows its values in the Dev rows.
+  if (cutsOn && !free && cuts.update({ phase: jet.phase, t: jet.t, holding: holding(), x: jet.x, y: jet.y }, tdt, frozen ? 0 : 1, CAM)) { frame3(); camRows(); }
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
   pose();
   simAcc = Math.min(simAcc + tdt, SIM_DT * 2);
@@ -533,6 +577,8 @@ function render() {
     CAM.z,
   );
   camera.lookAt(CAM.lx, CAM.ly, CAM.lz);
+  moon.intensity = MOON_I * CAM.key; sky.intensity = SKY_I * CAM.key;
+  nav.update(camera);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : Math.floor(clock * 60) % 97;
   post.U.grain.value = frozen ? 0 : tune.grain;
@@ -625,7 +671,7 @@ whenVisible(stage, (on: boolean) => {
 onReducedChange((on: boolean) => { frozen = on; wake(); });
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the camera and the state to a check script.
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, jetGrp, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { cuts, CAM, jetGrp, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
 
 mark('build');
 try {

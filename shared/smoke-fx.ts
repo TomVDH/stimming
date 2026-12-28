@@ -1,12 +1,14 @@
 // Smoke's front: a look for smLight() and smPhase() in smoke.js, and no renderer.
 // The defaults are SM_FIRE.
 import type { FxSpec } from './fx-spec.js';
-import { SM_FIRE } from './smoke.js';
+
+/** The numbers the GLSL copies share. Fire's own asymmetry default is 0; the copies use 0.55. */
+export const SM_FIRE = Object.freeze({ absorb: 2.0, ambient: 0.5, powder: 0.59, multi: 1.0, g: 0.55 });
 
 export const SMOKE_FX = {
-  id: 'smoke', group: 'Smoke', defaults: SM_FIRE,
+  id: 'smoke', role: 'part', partners: ['explosion'], group: 'Smoke', defaults: SM_FIRE,
   rows: [
-    ['absorb', 'Absorption', 0, 4, 0.01, SM_FIRE.absorb, 'Absorption coefficient of the smoke.'],
+    ['absorb', 'Absorption', 0, 4, 0.01, SM_FIRE.absorb, 'How strongly the smoke blocks light.'],
     ['ambient', 'Ambient light', 0, 1, 0.01, SM_FIRE.ambient, 'The floor of light in the shade.'],
     ['powder', 'Powder effect', 0, 1, 0.01, SM_FIRE.powder, 'Darker thin edges toward the light.'],
     ['multi', 'Multi-scatter', 0, 1, 0.01, SM_FIRE.multi, 'Light that bounces inside the smoke.'],

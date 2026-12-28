@@ -17,12 +17,15 @@ playIntro({ ready: pageReady() }).finally(() => { held = false; });
 mark('build');
 
 export const stage = document.getElementById('stage')!;
-export const fail = () => { stage.querySelector<HTMLElement>('.fail')!.hidden = false; };
+/** The picture of the garage before this one, after a new pick. */
+export const old = stage.querySelector('.still');
+export const fail = () => { old?.remove(); stage.querySelector<HTMLElement>('.fail')!.hidden = false; };
 // An error in the build shows the fail line and frees the intro.
 addEventListener('error', () => { if (!state.ready) { fail(); markReady(); } });
 const first = document.createElement('canvas');
 first.setAttribute('aria-hidden', 'true');
-stage.prepend(first);
+// The new garage lies over the last one's picture.
+if (old) old.after(first); else stage.prepend(first);
 export let renderer: WebGPURenderer;
 try {
   // WebGPU, or WebGL 2 where it is missing. The picture pass smooths the edges itself.

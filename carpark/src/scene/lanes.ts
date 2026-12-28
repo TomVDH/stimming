@@ -1,7 +1,7 @@
 // The ways in and out: kerbs, the islands between the lanes, road arrows and the turntables.
-import { type BufferGeometry, CircleGeometry, Color, ExtrudeGeometry, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
+import { type BufferGeometry, CircleGeometry, Color, ExtrudeGeometry, Path, RingGeometry, Shape, ShapeGeometry, Vector2 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { ANGLE, DOORS, HALF, IN, lane, OUT, TABLE } from '../lane.ts';
+import { ANGLE, DOORS, HALF, IN, lane, OUT, SLIM, TABLE } from '../lane.ts';
 import type { Spot } from '../lane.ts';
 import { STREET } from './dims.ts';
 import { box, coat, concrete, dress, matt, skin, steel, weld } from './steel.ts';
@@ -10,9 +10,12 @@ import { roads } from './world.ts';
 const HIGH = 0.13, WIDE = 0.22;
 type Plan = { x: number; z: number };
 // A flat outline becomes a block on the street, with a small round edge.
-const block = (points: Plan[], high = HIGH) =>
-  new ExtrudeGeometry(new Shape(points.map(p => new Vector2(p.x, -p.z))), { depth: high - 0.02, bevelThickness: 0.02, bevelSize: 0.02, bevelOffset: -0.02, bevelSegments: 2 })
+const block = (points: Plan[], hole?: Plan[], high = HIGH) => {
+  const shape = new Shape(points.map(p => new Vector2(p.x, -p.z)));
+  if (hole) shape.holes.push(new Path(hole.map(p => new Vector2(p.x, -p.z))));
+  return new ExtrudeGeometry(shape, { depth: high - 0.02, bevelThickness: 0.02, bevelSize: 0.02, bevelOffset: -0.02, bevelSegments: 2 })
     .rotateX(-Math.PI / 2).translate(0, STREET, 0);
+};
 const steps = (from: number, to: number, n: number) => Array.from({ length: n + 1 }, (_, i) => from + (to - from) * i / n);
 const soft = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -34,9 +37,29 @@ const mark = (p: Spot) => new ShapeGeometry(arrow).rotateX(-Math.PI / 2).rotateY
 // The turntables: steel planks with grip bars for the wheels, in a dull yellow rim.
 const R = TABLE, PLANKS = 7, JOINT = 0.025, TOP = 0.008;
 
+// Straight lanes side by side: a slim island between two, and a kerb on each outer side.
+function straight(own: number[]): BufferGeometry[] {
+  const list = own.map(d => DOORS[d]).sort((a, b) => a.z - b.z), x = (s: number) => list[0].x - s, WALL = list[0].x - list[0].wall + 0.4;
+  const plan = (a: number, b: number, near: number, end: number) => [{ x: x(near), z: a }, { x: x(end), z: a }, { x: x(end + 0.25), z: (a + b) / 2 }, { x: x(end), z: b }, { x: x(near), z: b }];
+  // A wide island is a kerb round the paving.
+  const strip = (a: number, b: number, end: number) => block(plan(a, b, WALL, end), b - a > 2 ? plan(a + WIDE, b - WIDE, WALL + WIDE, end - WIDE) : undefined);
+  const stone = list.slice(1).map((d, i) => strip(list[i].z + SLIM, d.z - SLIM, TAIL));
+  for (const [d, s] of [[list[0], -1], [list.at(-1)!, 1]] as const) {
+    const line = (extra: number) => steps(WALL, END, 30).map(v => ({ x: x(v), z: d.z + s * (SLIM + extra + MOUTH * soft(9, END, v)) }));
+    stone.push(block([...line(0), ...line(WIDE).reverse()]));
+  }
+  return stone;
+}
+
 // Each street has its own stones, paint and rims.
 for (const road of new Set(roads)) {
-  const stone: BufferGeometry[] = [], own = [...DOORS.keys()].filter(d => roads[d] === road), alone = own.length === 1;
+  const all = [...DOORS.keys()].filter(d => roads[d] === road), slim = all.filter(d => DOORS[d].through);
+  if (slim.length) {
+    weld(straight(slim), kerb, road);
+    weld(slim.map(d => mark(DOORS[d].through === 'out' ? lane(d, OUT, 11.5) : lane(d, IN, 16.5))), white, road);
+  }
+  const stone: BufferGeometry[] = [], own = all.filter(d => !DOORS[d].through), alone = own.length === 1;
+  if (!own.length) continue;
   for (const d of own) {
     // A door alone on its street also has a kerb on its in lane.
     for (const kind of alone ? [OUT, IN] : [OUT]) {
@@ -68,11 +91,13 @@ for (let i = 0; i < PLANKS; i++) {
 }
 const bars: BufferGeometry[] = [];
 for (let x = -2.6; x < 2.61; x += 0.2) for (const s of [-1, 1]) if (Math.hypot(x, 1.14) < R - 0.06) box(bars, 0.05, 0.012, 0.68, x, TOP + 0.006, s * 0.8);
-const parts = [weld(planks, plate, roads[0]), weld(bars, plate, roads[0])];
-const tables = DOORS.map((d, i) => parts.map(o => {
-  const m = i ? o.clone() : o;
+const lead = DOORS.findIndex(d => !d.through);
+const parts = lead < 0 ? [] : [weld(planks, plate, roads[lead]), weld(bars, plate, roads[lead])];
+// A drive-through door has no turntable.
+const tables = DOORS.map((d, i) => (d.through ? [] : parts).map(o => {
+  const m = i !== lead ? o.clone() : o;
   m.position.set(d.x, STREET, d.z);
-  if (i) roads[i].add(m);
+  if (i !== lead) roads[i].add(m);
   return m;
 }));
 

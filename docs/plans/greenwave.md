@@ -87,7 +87,7 @@ Looks B (night river, helicopter view) and C (grey rush hour, low camera) were p
 - Own small rounded cars, instanced: one low-poly body (under 300 triangles) in three sizes (small hatch, saloon, van).
 - A calm palette: cream, sage, dusty blue, brick red, charcoal, white.
 - Dim headlights and tail lights at dusk. Brake lights flare and bloom.
-- `shared/cars.js` is a close-up model for parked cars. It is too heavy for 200 moving cars. Parked cars in the parking strip may use it if the triangle count allows; that is the builder's call.
+- `shared/vehicles/car.ts` is a close-up model for parked cars. It is too heavy for 200 moving cars. Parked cars in the parking strip may use it if the triangle count allows; that is the builder's call.
 
 ### Kept from the MVP
 

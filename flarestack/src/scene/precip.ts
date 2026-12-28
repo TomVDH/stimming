@@ -6,7 +6,7 @@ import { PRECIPFIELD, PF_KINDS } from '../../../shared/precipfield.js';
 import { reduced } from '../../../shared/stim.js';
 import { flames } from './flame.ts';
 import { qs } from '../setup.ts';
-import { windAt } from './wind.ts';
+import { gust } from './wind.ts';
 
 // What falls: each kind is a precipfield preset, a count and a light gain.
 const FALLS = PF_KINDS;
@@ -106,7 +106,7 @@ export function precipMesh() {
     const kind = isFall(PRECIP.kind) ? FALLS[PRECIP.kind] : FALLS.rain;
     clock += dt;
     // The weather's wind moves the drops, as it moves the flare.
-    windAt(clock, U.uVel.value, PRECIP.wind);
+    gust(U.uVel.value, PRECIP.wind);
     const wx = U.uVel.value.x, wz = U.uVel.value.z;
     U.uDrift.value.x += wx * dt; U.uDrift.value.y += wz * dt;
     U.uFall.value += kind.fall * dt;

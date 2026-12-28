@@ -1,6 +1,7 @@
 // The thresholds past the hall of mirrors: one shows at a time, picked at random.
 // None repeats until all are seen; the bag keeps between visits.
 import { Group } from 'three/webgpu';
+import { breathe } from '../build.ts';
 import type { Camera, Data3DTexture, Vector3 } from 'three/webgpu';
 import { createBubbles } from './beyond/bubbles.ts';
 import { createRender } from './beyond/render.ts';
@@ -37,8 +38,12 @@ const MAKERS = [createBubbles, createRender, createFoam, createHollow, createBra
 export type Bag = { load: () => string; save: (v: string) => void };
 
 // force: a threshold id from ?beyond, for checks.
-export function createBeyond(ctx: Ctx, bag: Bag, force?: string | null) {
-  const all: Threshold[] = MAKERS.map(m => m(ctx));
+export async function createBeyond(ctx: Ctx, bag: Bag, force?: string | null) {
+  const all: Threshold[] = [];
+  for (const make of MAKERS) {
+    await breathe();
+    all.push(make(ctx));
+  }
   const group = new Group();
   for (const s of all) group.add(s.group);
   let cur: Threshold | null = null, armed = true, last = '';

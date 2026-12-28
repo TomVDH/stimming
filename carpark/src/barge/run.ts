@@ -2,7 +2,8 @@
 // One tap: a crane fetches the car, and the other crane moves a second car the other way as a counterweight.
 // Two taps in different halves: both cranes fetch at the same time.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot, tonnes } from '../lot.ts';
+import { carOn, fillLot, lineUp, paceOf, pick, some, tonnes } from '../lot.ts';
+import { EMPTY } from '../pace.ts';
 import { doorAt, DRIVE, driveAt, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { flat, level, poise, stepBalance } from './balance.ts';
@@ -57,10 +58,10 @@ const fresh = (seed: number): Barge => {
 };
 export let barge = fresh(1);
 
-/** A new barge from a seed, level, with both doors shut. */
-export function fill(seed: number) {
+/** A new barge from a seed, level, with both doors shut. share: how many of the pallets have a car, 0 to 1. */
+export function fill(seed: number, share = 1) {
+  fillLot(share, seed);
   haltStreet();
-  fillLot();
   barge = fresh(seed);
 }
 /** The tanks take the weight of the cars at the start. */
@@ -71,12 +72,11 @@ export const works = () => barge.queue.length > 0 || barge.cranes.some(c => c.jo
 /** The pallets that someone asked for. */
 export const asked = () => [...barge.queue, ...barge.cranes.filter(c => c.p >= 0 && c.job !== 'weigh').map(c => c.p)];
 
-/** Asks for the car on pallet p. */
+/** Asks for the car on pallet p, or for an empty pallet p for the next car. */
 export function fetch(p: number) {
-  if (p < 0 || p >= PALLETS || carOn[p] < 0 || asked().includes(p)) return;
+  if (p < 0 || p >= PALLETS || asked().includes(p)) return;
   if (!works()) barge.wait = PACE.wait;
-  // The last tap counts.
-  barge.queue = [...barge.queue.slice(barge.queue.length > 1 ? 1 : 0), p];
+  barge.queue = lineUp(barge.queue, p);
 }
 
 const begin = (c: Crane, job: Crane['job'], p: number, steps: Step[], rest = 0) => Object.assign(c, { job, p, steps, t: 0, time: 0, rest, met: false });
@@ -86,7 +86,7 @@ function dig(side: number, p: number): Step[] {
   const { slot, cranes } = barge, i = slot.indexOf(p), gate = before(i), steps: Step[] = [{ kind: 'go', to: stopOf(i) }];
   if (gate >= 0 && slot[gate] !== NONE) {
     const q = slot[gate], all = moment() - mass(q) * bayX(bayOf(gate));
-    const cost = (j: number) => 2 * goTime(stopOf(gate), stopOf(j)) + costOf(all + mass(q) * bayX(bayOf(j)));
+    const cost = (j: number) => (1 + 1 / EMPTY) * goTime(stopOf(gate), stopOf(j)) + costOf(all + mass(q) * bayX(bayOf(j)));
     const to = places(slot, side).reduce((a, b) => (cost(b) < cost(a) ? b : a));
     steps.push({ kind: 'take', p: q, i: gate }, { kind: 'go', to: stopOf(to) }, { kind: 'put', p: q, i: to }, { kind: 'go', to: stopOf(i) });
     slot[gate] = NONE;
@@ -102,7 +102,7 @@ function counter(side: number): number {
   let best = NONE, least = Infinity;
   for (const [i, p] of slot.entries()) {
     if (p < 0 || halfOf(i) !== side || carOn[p] < 0 || queue.includes(p) || before(i) >= 0 && slot[before(i)] !== NONE) continue;
-    const cost = goTime(cranes[side], stopOf(i)) + 6 * (2.5 - mass(p));
+    const cost = goTime(cranes[side], stopOf(i)) / EMPTY + 6 * (2.5 - mass(p));
     if (cost < least) { least = cost; best = p; }
   }
   return best;
@@ -180,7 +180,7 @@ function stepCrane(c: Crane, side: number, dt: number) {
   }
   if (!c.t) {
     c.from = { x: c.x, y: c.y };
-    c.time = s.kind === 'go' ? goTime(c.from, s.to) : slideTime(s.i);
+    c.time = s.kind === 'go' ? goTime(c.from, s.to) / paceOf(c.load) : slideTime(s.i) / paceOf(s.p);
     lean(c, s);
   }
   c.t += dt;
@@ -212,11 +212,19 @@ function weigh(c: Crane, side: number, dt: number) {
   carry(c);
 }
 
+// Two cars that both change can drive at the same time, as their weights cancel. A car that only leaves or only comes in drives alone.
+const crosses = (d: number) => {
+  const { phase, job } = street.doors[d];
+  if (job === 'swap' && street.doors[1 - d].job === 'swap') return false;
+  return phase === 'leave' || phase === 'face' || phase === 'enter' || phase === 'round' || phase === 'back';
+};
+// A next car waits for the other ramp too. When both could drive in, the left one goes first.
+street.holds = d => crosses(1 - d) || d > 0 && street.doors[0].phase === 'clear' && !(street.doors[0].job === 'swap' && street.doors[1].job === 'swap');
 const host: Host = {
   left(d) {
     const c = barge.cranes[d];
     // The car waits for a level hull and an open door.
-    if (c.job === 'hold') return flat(barge.hull) && doorAt(d) > 0.99 ? 0 : 0.5;
+    if (c.job === 'hold') return flat(barge.hull) && doorAt(d) > 0.99 && !crosses(1 - d) ? 0 : 0.5;
     // The door opens as the crane comes in on its last way.
     return c.job === 'fetch' && c.steps.length === 1 && c.t > 0 ? Math.max(0.1, c.time - c.t) : 99;
   },
@@ -235,11 +243,10 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
   return doors || busy || rolls || works();
 }
 
-/** A random pallet with a car that no one has asked for. side: only from this half. */
-export function anyCar(side = NONE): number {
-  const out = asked(), of = [...carOn.keys()].filter(p => carOn[p] >= 0 && !out.includes(p) && (side < 0 || sideOf(p) === side));
-  return of.length ? of[Math.floor(Math.random() * of.length)] : NONE;
-}
+/** A random pallet with a car that no one has asked for, or an empty one when no car is left. */
+export const anyCar = () => pick(idle());
+// The pallets that no one has asked for. side: only those of this half.
+const idle = (side = NONE) => { const out = asked(); return [...carOn.keys()].filter(p => !out.includes(p) && (side < 0 || sideOf(p) === side)); };
 
 // Slow TV: the seconds to the next cars.
 let rest = 0;
@@ -250,9 +257,9 @@ export function stepAuto(dt: number, on: boolean): boolean {
   rest -= dt;
   if (rest > 0) return true;
   const side = +(Math.random() < 0.5);
-  fetch(anyCar(side));
+  fetch(some(idle(side)));
   // Now and then both cranes fetch, so the two cars leave together.
-  if (Math.random() < 0.45) fetch(anyCar(1 - side));
+  if (Math.random() < 0.45) fetch(some(idle(1 - side)));
   rest = 1 + 6 * Math.random();
   return true;
 }

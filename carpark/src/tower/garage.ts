@@ -9,10 +9,11 @@ import { CUT, goneAt, stepCut } from './cut.ts';
 import { B, bayX, DECK, floorY, PALLETS, R, rowZ } from './dims.ts';
 import { stepLamps } from './lamps.ts';
 import { setPallet } from './pallets.ts';
-import { fill, park } from './park.ts';
+import { fill, slot } from './park.ts';
 import { climb, fetch, halt, layout, reach, stepRun } from './run.ts';
+import { nearDoors, rushOn, startRush, stepRush, stopRush } from './rush.ts';
 import { due, SENSE, setRest, sleep, wakeBox, wakeTurn } from './sensors.ts';
-import { TIME, where } from './tower.ts';
+import { TIME } from './tower.ts';
 
 // Each pallet's bay, floor and row; each lift's climb; and how far each pallet's arms are out.
 const at = new Float32Array(PALLETS * 3), rise = new Float32Array(B * R), arms = new Float32Array(PALLETS);
@@ -31,11 +32,13 @@ const senseRow = (id: keyof typeof SENSE, label: string, max: number, step: numb
 });
 
 setGarage({
-  fill(seed) { halt(); sleep(); fill(seed); },
+  fill(seed, share) { fill(seed, share); halt(); stopRush(); sleep(); },
   fetch,
-  anyCar,
-  step: stepRun,
-  auto: stepAuto,
+  anyCar: () => anyCar(),
+  step(dt, onArrive) { stepRush(); return stepRun(dt, onArrive); },
+  rush: { start: startRush, on: rushOn },
+  // Slow TV picks no car while the rush does.
+  auto: (dt, on) => stepAuto(dt, on && !rushOn()) || on,
   place() {
     layout(at);
     reach(arms);
@@ -51,16 +54,15 @@ setGarage({
   glow(dt, now) {
     // The lamps go off for a run; the light goes with each chosen car.
     // The last drawn layout says where a car stands.
-    const ps = chosen(), lit = stepLamps(dt, now, ps.map(p => ({ x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })));
+    const ps = [...chosen(), ...nearDoors()], lit = stepLamps(dt, now, ps.map(p => ({ x: at[3 * p], y: at[3 * p + 1], z: at[3 * p + 2] })));
     return stepCut(dt, at, ps) || lit;
   },
-  touch: (now, p) => wakeBox(now, where(park.grid, p)),
+  touch: (now, p) => wakeBox(now, slot.indexOf(p)),
   pass: wakeTurn,
   due,
   rows: [
     timeRow('slide', 'Slide one bay (s)', 0.3, 20, 'Tower'),
     timeRow('lift', 'Lift one floor (s)', 0.3, 20),
-    timeRow('cross', 'Cross to the other row (s)', 0.3, 20),
     timeRow('pause', 'Pause between moves (s)', 0, 3),
     cutRow('fade', 'Fade (s)', 0.1, 4, 0.05, 'Cutaway'),
     cutRow('wide', 'Opening, half width (m)', 0, 20, 0.1),

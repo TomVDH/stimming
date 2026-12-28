@@ -3,8 +3,9 @@
 title: 'Toys: shared fronts, Dev rows and copies, one toy per chat'
 status: todo
 type: feature
+priority: normal
 created_at: 2026-12-19T11:45:32Z
-updated_at: 2026-12-19T11:45:32Z
+updated_at: 2026-12-24T19:03:40Z
 parent: stimming-vmj5
 blocked_by:
     - stimming-fyw3
@@ -77,7 +78,7 @@ For each toy: `fxRows()` from `shared/fxrows.ts` per shared effect, its own valu
 - [ ] Stir vortex: Glow, Grade
 - [ ] Superconductor track: Smoke
 - [ ] Ten seconds: Flare
-- [ ] Terrarium: Glow, Grade, Output, Flare, Sky, Water
+- [x] Terrarium: Pane drops, Glow, Grade, Output (2026-12-24). Flare, Sky and Water are off in this toy, so they get no rows.
 - [ ] Tornado alley: Glow, Grade, Output, Flare, Sky, Water
 - [ ] Traffic wave: Glow
 - [ ] Train Ride: Water

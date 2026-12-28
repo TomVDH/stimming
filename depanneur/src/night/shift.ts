@@ -8,10 +8,31 @@ export function clockText(hour: number) {
   return pad(Math.floor(minutes / 60) % 24) + ':' + pad(minutes % 60);
 }
 
+/** Each light's end after 23:00: its first minute and how long it takes. The tubes go from the back to the front. */
+const ENDS = { fridge: [0, .15], card: [.1, .5], neon: [1, .4], sign: [2, .6], back: [3.2, .9], middle: [4.4, .9], front: [5.6, .9] } as const;
+/** The minute when the last tube is dark, from 21:00. */
+export const DARK = (CLOSE - OPEN) * 60 + ENDS.front[0] + ENDS.front[1];
+
+/** How far one light is through its end, 0 to 1. */
+const through = (hour: number, [from, long]: readonly [number, number]) => Math.max(0, Math.min(1, ((hour - CLOSE) * 60 + 1e-6 - from) / long));
+/** An old tube on its way out: it dips, comes back, dips again and fades. */
+function dying(u: number) {
+  if (u <= 0) return 1;
+  if (u < .14) return .45;
+  if (u < .34) return .92;
+  if (u < .44) return .3;
+  return .62 * ((1 - u) / .56) ** 1.6;
+}
+
+/** The shop at one time: each light 0 to 1, and how far the card on the door has turned. */
 export function stateAt(hour: number) {
-  const open = hour < CLOSE;
-  const rows: [boolean, boolean, boolean] = [hour < CLOSE + 2/60, hour < CLOSE + 1/60, open];
-  return { sign: open, fridge: open, rows, busy: open && hour >= 22.5, crew: hour >= 23.75 && hour < 24 };
+  const open = hour < CLOSE, at = (k: keyof typeof ENDS) => through(hour, ENDS[k]);
+  const rows: [number, number, number] = [dying(at('front')), dying(at('middle')), dying(at('back'))];
+  const turn = at('card');
+  return {
+    open, busy: open && hour >= 22.5, crew: hour >= 23.75 && hour < 24,
+    fridge: 1 - at('fridge'), neon: dying(at('neon')), sign: dying(at('sign')), rows, card: turn * turn * (3 - 2 * turn),
+  };
 }
 
 export function createShift() {

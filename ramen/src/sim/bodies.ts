@@ -122,7 +122,7 @@ export function createBodies(acts: Record<string, Act> = {}) {
         const u = K.n > 1 ? i / (K.n - 1) - 0.5 : 0, len = K.bound * 0.9;
         const px = b.x + (c * u * len) / w.rs + rand(-0.03, 0.03), pz = b.z - (s * u * len) / w.rs + rand(-0.03, 0.03);
         const into = K.into as string;
-        const scale = into === 'star' ? 0.36 : into === 'ring' ? [1.25, 0.95, 0.68][i] : 1;
+        const scale = into === 'star' ? 0.36 : into === 'ring' ? [1.25, 0.95, 0.68][i] : into === 'moon' ? 0.58 : 1;
         const p = makeBody(into, px, pz, { scale, cook: into === 'star' ? 0.55 : 0 });
         if (into === 'star') p.K = { ...KIND.star, into: 'melt', cook: 9, mass: 0.04 };
         p.rad = p.K.W * scale;

@@ -63,7 +63,7 @@ Every toy page that uses them carries this importmap, word for word:
 ```
 
 - One block for every three.js toy, WebGL and WebGPU. A WebGPU toy imports `WebGPURenderer` and node materials from `three/webgpu` and TSL from `three/tsl`; there is no scope.
-- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `fxlab/spike-r187.html`).
+- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `shaderbench/spikes/r187.html`).
 - Both builds share one core, so an object made with `three` draws in `WebGPURenderer` too.
 - The move to r187 goes one toy per commit (plan: `docs/plans/fx-one.md`). A toy not moved yet keeps its old block; `node tools/threeaudit.mjs --todo` lists them. Raw WebGL2 pages change their importmap text only when a chat next touches them. Archive toys keep the 0.170.0 block.
 - A page that preloads three preloads `three.module.min.js` and `three.core.min.js`: the build is two files now.
@@ -77,7 +77,7 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy chat that needs a change in `shared/` opens its own bean and gets Tom's yes first.
 - A toy adopts a shared module in that toy's own chat, never from a workbench chat.
 - One module at a time. A reference toy proves it first. The audit order: `docs/code-health.md`.
-- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. FX lab shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Glass rain is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
+- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. Shader bench shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Pane drops is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
 - Small-scale volumetric smoke, fog, steam or cloud uses Fire's smoke shading (`shared/fire.js`, `volume()`). Tom, 2026-11-23: "whenever we use volumetric clouds or smoke etc on smaller scale -- that shader comes in". A raw WebGL2 toy copies the lighting as a marked `K3 lighting` section; start from `cloudbottle/scene.js`. Its fluid port is `cloudbottle/fluid.js`.
 
 ## Toy page
@@ -124,6 +124,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 - Camera words: View picks a viewpoint. Camera is only for auto-follow or auto-cut. Lens is focal length. Zoom is a slider, and the wheel zooms too.
 - V cycles the view. Home resets the view. A toy that uses V or 0 for something else moves it.
 - Shared labels: "Time of day" for the time slider, "Speed" for pace, "Wind" and "Weather" as they stand.
+- Costly light has the same switches in every toy that has it: Global illumination, Ambient occlusion, Ray tracing, Screen reflections, in that order, under the Settings head "Advanced graphics". Tom, 2026-12-27: "ensure that RTX / GI / SSAO are separate settings under advanced graphics (need to find a way to gracefully standardize this for every toy". Make them with `makeGraphics()` from `shared/graphics.js` and pass its rows as the bar's `graphics`; never write such a row by hand. A level of detail sets them all, with `preset()`. Transit hub is the reference.
 - Film rows (Letterbox, Tilt-shift, Glow) sit in one Settings group, "Film", with fixed names and order in every toy that has them.
 - A key that changes what the toy is has a bar action, a choice option or a Settings row. A small extra may stay keyboard-only; `access.motor` then lists `keys`.
 - A right-click verb has a long-press form. A double-click verb has a second way in. The wheel is for zoom only.

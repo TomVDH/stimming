@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BAY, bayWeather, makeBayLight } from '../shared/bay-light.js';
-import { windAt } from '../shared/weather.js';
+import { SEA_WIND, windAt } from '../shared/weather.js';
 import { pfRain, pfMotion } from '../shared/precipfield.js';
 import * as gl from '../shared/atmosphere-gl.js';
 import * as tsl from '../shared/atmosphere-tsl.js';
 import { seaState } from '../shared/ocean-recipe.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { fxValues } from '../shared/fxrows.js';
-import { BENCH } from '../fxlab/cards.js';
-import { sideValues, startValues } from '../fxlab/values.js';
+import { BENCH } from '../shaderbench/cards.js';
+import { sideValues, startValues } from '../shaderbench/values.js';
 
 test('Albedo and the three cards open on the same dry afternoon', () => {
   const air = bayWeather(), deck = fxValues(CLOUDDECK_FX, 'albedo');
@@ -40,7 +40,8 @@ test('bay fog reduces the sideways rain speed once, without changing fall', () =
   const storm = bayWeather(1), fog = bayWeather(1, BAY.fogMax);
   const sample = (air, t) => pfMotion()(1, windAt(air.wind, { t, direction: BAY.direction }), pfRain(air.drops));
   const mean = sample(storm);
-  assert.ok(Math.abs(mean.x + 8.96) < 1e-12 && Math.abs(mean.z + 6.72) < 1e-12);
+  // 80 percent of a 14 m/s wind, the way the sea rolls.
+  assert.ok(Math.abs(mean.x - 11.2 * SEA_WIND.x) < 1e-12 && Math.abs(mean.z - 11.2 * SEA_WIND.z) < 1e-12);
   for (const t of [0, BAY.time, BAY.time + 8]) {
     const a = sample(storm, t), b = sample(fog, t);
     assert.equal(a.fall, b.fall);

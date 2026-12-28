@@ -46,3 +46,13 @@ export function slitOffset(alt: number, az: number): number {
   const o = wrap180(slitAzFor(alt, az) - az) * k;
   return Math.max(-MAX_OFF, Math.min(MAX_OFF, o));
 }
+
+// The slit and mount share one clock, in milliseconds.
+export const FLIP_MS = 1600;
+export const flipFraction = (elapsed: number): number => Math.min(1, Math.max(0, elapsed / FLIP_MS));
+
+// Only the sideways correction changes sides, not the cupola bearing.
+export function flipSlit(from: number, to: number, fraction: number): number {
+  const k = fraction * fraction * (3 - 2 * fraction);
+  return from + (to - from) * k;
+}

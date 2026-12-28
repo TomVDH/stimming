@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GIVE, lengthOf, PATHS, pose, WAYS } from '../transit/src/lanes.ts';
-import { BUS, lamp, LIGHTS, LONG, makeTraffic } from '../transit/src/traffic.ts';
-import { BAYS, DOOR, LEFT, RING, SQUARE } from '../transit/src/dims.ts';
+import { GIVE, lengthOf, PATHS, PEOPLE, pose, POSTS, RING_SIGNS, STOP, TRAM_LIGHTS, WAYS } from '../transit/src/lanes.ts';
+import { BUS, lamp, LIGHTS, LONG, makeTraffic, walk } from '../transit/src/traffic.ts';
+import { AVENUE, BAYS, BUS_LANE, DOOR, LANES, LEFT, LINE, RING, SQUARE, STRIP } from '../transit/src/dims.ts';
 import { makeRail } from '../transit/src/rail.ts';
 
 const DT = 1 / 30;
@@ -29,6 +29,63 @@ test('at the roundabout each path keeps to the road, and passes its middle in a 
     if (Math.abs(z - RING.z) < 0.1) assert.ok(Math.min(Math.abs(d - RING.inner), Math.abs(d - RING.outer)) < 0.05, `${id} passes at ${d.toFixed(1)} m`);
   }
   assert.ok(LEFT.in.kerb < SQUARE.busOut[0] - half && LEFT.out.kerb > SQUARE.busIn[1] + half);
+});
+
+test('each post with traffic lights stands past its stop line, before the junction, clear of all vehicles', () => {
+  const past = { east: POSTS.east[0] - STOP.east, west: STOP.west - POSTS.west[0], north: STOP.north - POSTS.north[1], south: POSTS.south[1] - STOP.south };
+  for (const [id, d] of Object.entries(past)) assert.ok(d > 0.1 && d < 1, `${id} ${d.toFixed(2)}`);
+  const [K0, K1] = AVENUE.kerb, [R0, R1] = STRIP.road;
+  for (const [id, [x, z]] of Object.entries(POSTS)) {
+    assert.ok((x < K0 || x > K1) && (z > R0 || z < R1), `${id} on the road`);
+    // Half a bus and the post's plinth.
+    for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s); assert.ok(Math.hypot(p.x - x, p.z - z) > 1.75, `${w} at the ${id} post`); }
+  }
+});
+
+test('the posts for people and trams stand clear of all vehicles', () => {
+  for (const { x, z, own } of [...PEOPLE, ...TRAM_LIGHTS]) {
+    if (!own) continue;
+    // Half a bus or a tram, and the post.
+    for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s), d = Math.hypot(p.x - x, p.z - z); assert.ok(d > 1.6, `${w} at the post ${x.toFixed(1)}, ${z.toFixed(1)}: ${d.toFixed(2)}`); }
+    for (const line of Object.values(LINE)) assert.ok(Math.abs(z - line) > 1.6, `a tram at the post ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+});
+
+test('each arm of the ring has its signs on both sides, clear of all vehicles', () => {
+  assert.equal(RING_SIGNS.length, 8);
+  for (const { x, z, dx, dz } of RING_SIGNS) {
+    // The ring lies ahead of the drivers who read them.
+    assert.ok((RING.x - x) * dx + (RING.z - z) * dz > RING.out + 2);
+    for (const w of Object.keys(WAYS)) for (let s = 0; s < lengthOf(WAYS[w]); s += 0.25) { const p = pose(w, s), d = Math.hypot(p.x - x, p.z - z); assert.ok(d > 1.7, `${w} at the sign ${x.toFixed(1)}, ${z.toFixed(1)}: ${d.toFixed(2)}`); }
+  }
+});
+
+test('no car drives in a bus lane, and every bus on the main road does', () => {
+  const T = makeTraffic(), [a, b] = [BUS_LANE.right[0] + 6, BUS_LANE.left[1]];
+  let buses = 0;
+  for (let i = 0; i < 300 / DT; i++) {
+    T.step(DT);
+    if (i % 5) continue;
+    for (const v of T.all) if (!v.out) {
+      const { x, z, dx } = pose(v.path, v.s), bus = v.kind === 'bus' || v.kind === 'bendy', right = Math.abs(z - LANES.right.kerb) < 1.6 && x > a && dx > 0.9, left = Math.abs(z - LANES.left.kerb) < 1.6 && x > b && dx < -0.9;
+      if (right || left) { assert.ok(bus, `${v.kind} on ${v.path} at ${x.toFixed(1)}`); buses++; }
+    }
+  }
+  assert.ok(buses > 200);
+});
+
+test('people get a green light each round, and time to get over before the cars come', () => {
+  const round = Object.values(LIGHTS.green).reduce((s, g) => s + g + LIGHTS.yellow + LIGHTS.clear, 0), other = { main: ['avenue', 'avenueLeft'], avenue: ['main', 'mainLeft'] };
+  // At 1.5 m a second, each road is over in this time.
+  const wide = { main: (AVENUE.kerb[1] - AVENUE.kerb[0]) / 1.5, avenue: (STRIP.road[0] - STRIP.road[1]) / 1.5 };
+  for (const [group, cars] of Object.entries(other)) {
+    let on = 0;
+    for (let t = 0; t < round; t += 0.1) if (walk(group, t)) {
+      on += 0.1;
+      for (let d = 0; d < wide[group]; d += 0.5) for (const c of cars) assert.notEqual(lamp(c, t + d), 'green', `${group} at ${t.toFixed(1)}: ${c} after ${d} s`);
+    }
+    assert.ok(on > 6, `${group}: ${on.toFixed(1)} s`);
+  }
 });
 
 test('ten minutes: cars use the left road both ways, and some wait at each arm of the ring', () => {
@@ -124,4 +181,14 @@ test('the doors of a bus keep clear of its wheels, its bellows and its ends', ()
     for (const x of kind === 'bendy' ? [...axles, BUS.last] : axles) assert.ok(Math.abs(d - x) > 0.62 + 0.54, `${kind} ${d} and the wheel at ${x}`);
     if (kind === 'bendy') assert.ok(Math.abs(d - BUS.joint) > 0.62 + BUS.fold, `${d} and the bellows`);
   }
+});
+
+test('the rare car is one car, moves no other car to another kind, and drives on a quiet night too', () => {
+  const plain = makeTraffic(7, 8), rare = makeTraffic(7, 8, 'compact'), one = rare.all.filter(a => a.kind === 'compact');
+  assert.equal(one.length, 1);
+  assert.equal(rare.all.filter((a, i) => a.kind !== plain.all[i].kind).length, 1);
+  // The buses take new colours as they come in, so only the cars compare.
+  const paints = t => t.all.filter(a => a.kind !== 'bus' && a.kind !== 'bendy').map(a => a.paint);
+  assert.deepEqual(paints(rare), paints(plain));
+  assert.ok(!one[0].out);
 });

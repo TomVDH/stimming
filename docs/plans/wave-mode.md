@@ -30,7 +30,7 @@ Chladni, Wave machine and Sonar could use it later. None is moved in this plan.
 | Runs | One wavelength per run. Warm up, then average Ez squared over a few periods. Each run adds its intensity, times the wavelength's colour, to a colour texture. |
 | Output | The colour texture, the live field for the build animation, and a `settled` flag. |
 | API | `createPhoton2D(gl, { width, height })`, `.medium(canvas)`, `.sources([...])`, `.wavelengths([...])`, `.step(budgetMs)`, `.restart()`, `.colour`, `.field`, `.settled`, `.dispose()`. |
-| Card | FX lab `fxlab/?m=photon2d`: the spike scene, with prism, slit and double slit. |
+| Card | FX lab `shaderbench/?m=photon2d`: the spike scene, with prism, slit and double slit. |
 | Dev rows | A `Photon2D` group in `shared/devrows.js`: cells per wavelength, wavelength count, steps per frame, exposure, sponge width. Per-toy values in `shared/fx-presets.js`. |
 
 The solver runs on its own small WebGL2 canvas. Prism copies that canvas into its beam composite as a texture, only while the picture changes. Two contexts keep three.js state and raw GL state apart.

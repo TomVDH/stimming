@@ -5,7 +5,7 @@ import type { Shot, View } from './view.ts';
 
 /** open: the frame needs the shop's lights. */
 export interface Frame extends Cut { open?: true }
-const [SKY, LAMP, CAR, NEON, CAT] = CUTS;
+const [SKY, LAMP, CAR, NEON, , CAT] = CUTS;
 const quiet = ({ pos, aim, fov, width, drift }: Cut, hold: number, more: Partial<Frame> = {}): Frame => ({ hold, pos, aim, fov, width, drift, ...more });
 const wide = (id: string, hold: number, more: Partial<Frame> = {}) => quiet({ ...SHOTS.find(s => s.id === id)!, hold }, hold, more);
 /** The street lamp from above, over a buried car and wet tracks. */

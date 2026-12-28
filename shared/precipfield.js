@@ -26,6 +26,8 @@
 // z: 0.0 with no depth test, or the head's clip z / w.
 // The toy keeps its crowds, lights, masks and depth test.
 
+import { PF_SNOW } from './precip-fx.js';
+
 export const PRECIPFIELD = /* glsl */`
 float pfH1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 // Three random numbers, 0 to 1, from one seed.
@@ -118,8 +120,8 @@ float pfCover(vec2 q, float len, float w) {
  * rate, rateVar: loop speed and its spread, rad/s. lobe: pfPhase g. expo: streak exposure, s.
  */
 
-/** Snow: Whiteout's flakes. @type {PfPreset} */
-export const PF_SNOW = Object.freeze({ fall: 1.1, radius: 0.0018, radiusVar: 0.0016, flutter: 0.35, rate: 1.3, rateVar: 2.1, lobe: 0.55, expo: 1 / 60 });
+// The front holds the snow preset: a Dev sheet reads it and loads no GLSL.
+export { PF_SNOW };
 
 /** Rain: thin, fast and sharp forward; a toy lights it with its own gain. @type {PfPreset} */
 export const PF_RAIN = Object.freeze({ fall: 8.5, radius: 0.001, radiusVar: 0.001, flutter: 0, rate: 0, rateVar: 0, lobe: 0.8, expo: 1.6 / 30 });

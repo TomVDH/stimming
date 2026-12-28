@@ -1,6 +1,6 @@
 // Load order: world/far runs first.
 import './far.ts';
-import { BackSide, BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Group, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Shape, Vector3 } from 'three';
+import { BackSide, BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, FrontSide, Group, MathUtils, Mesh, MeshLambertMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Shape, TorusGeometry, Vector3 } from 'three';
 import type { Object3D, Side } from 'three';
 import type { AltAz } from '../core/sky.ts';
 import { TUBE_PARK_ALT as PARK } from '../core/machine.ts';
@@ -9,7 +9,7 @@ import { TUBE_PARK_ALT as PARK } from '../core/machine.ts';
 const DEG = MathUtils.DEG2RAD;
 // Sizes in metres at size 1.
 // world/hero shares these sizes.
-// The main dome is size 1.7: 10.8 m across, 6.9 m drum, 12.5 m to the top.
+// The main dome is size 1.5: 9.54 m across the drum.
 export const DRUM_R = 3.18, DRUM_H = 4.06;
 // The drum is this much wider at its foot.
 export const DRUM_BATTER = 1.04;
@@ -135,7 +135,7 @@ export function stoneMap(rx: number, ry: number): CanvasTexture {
   return t;
 }
 // The door glows cool white from the room behind it; the lights set its strength.
-export const DOOR_GLOW = new Color(0.75, 0.86, 1.0);
+export const DOOR_GLOW = new Color(2.1, 0.83, 0.22);
 // Painted steel for the pier and the fork.
 const dark = () => new MeshLambertMaterial({ color: 0x2c2f33 });
 
@@ -153,6 +153,7 @@ export type Dome = {
   setTube(a: AltAz): void;
   slitTop: Vector3;
   door: MeshLambertMaterial;
+  glass?: MeshLambertMaterial;
   pose: DomePose;
   // Shows or hides the dome's own shapes; the lamps on it stay.
   show(on: boolean): void;
@@ -173,6 +174,77 @@ export const BIG_WALL_R = DOME_R * 1.04;
 // The big dome's door and lamps keep a human size.
 export const BIG_DOOR_K = 0.42;
 
+// Standing seams follow the two shell halves. Stop short of both shutter tracks.
+export function capSeams(big: boolean): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const start = (big ? BIG_SLIT_B : SLIT_B) + 0.12;
+  const count = big ? 6 : 5;
+  for (const sign of [-1, 1]) {
+    for (let i = 1; i < count; i++) {
+      const b = sign * (start + (Math.PI / 2 - start) * i / count);
+      const seam = new TorusGeometry(DOME_R * Math.cos(b), big ? 0.014 : 0.023, 6, 80, Math.PI);
+      parts.push(seam.rotateY(Math.PI / 2).translate(DOME_R * Math.sin(b), 0, 0));
+    }
+  }
+  return merge(parts);
+}
+
+// The fixed facade stays in place when the cuts swap in the detailed machinery.
+// Keep the clerestory clear of the loading bay and the two ventilation grilles.
+function facade(big: boolean): { group: Group; glass: MeshLambertMaterial } {
+  const group = new Group();
+  const steel: BufferGeometry[] = [], trim: BufferGeometry[] = [], panes: BufferGeometry[] = [];
+  const bay = (a: number, r: number, y: number, w: number, h: number, d: number) =>
+    new BoxGeometry(w, h, d).translate(0, y, -r).rotateY(-a * DEG);
+  const band = (r: number, y: number, h: number, gap = 0) =>
+    new CylinderGeometry(r, r, h, 144, 1, true, Math.PI + gap, 2 * (Math.PI - gap)).translate(0, y, 0);
+  if (big) {
+    const r = BIG_WALL_R;
+    steel.push(band(r + 0.04, 0.081, 0.16, 0.085), band(r + 0.02, 1.47, 0.08));
+    trim.push(band(r + 0.083, 1.61, 0.05));
+    for (let a = -180; a < 180; a += 15) {
+      if (a >= 45 && a <= 60) continue;
+      steel.push(bay(a + 7.5, r + 0.018, 0.83, 0.048, 1.36, 0.082));
+      if (Math.abs(a) < 30) continue;
+      steel.push(bay(a, r + 0.012, 1.16, 0.76, 0.43, 0.05));
+      for (const s of [-1, 1]) panes.push(bay(a + s * 2.9, r + 0.044, 1.16, 0.313, 0.343, 0.025));
+      trim.push(bay(a, r + 0.047, 0.94, 0.78, 0.033, 0.11));
+    }
+  } else {
+    // The old tower has leaded windows beneath its iron gallery.
+    const r = DRUM_R * 1.022;
+    trim.push(band(DRUM_R * DRUM_BATTER + 0.012, 0.47, 0.075, 0.22));
+    for (let a = 36; a < 360; a += 36) {
+      steel.push(bay(a, r, 1.76, 0.59, 1.43, 0.14));
+      panes.push(bay(a, r + 0.075, 1.78, 0.43, 1.25, 0.035));
+      steel.push(bay(a, r + 0.106, 1.78, 0.032, 1.28, 0.04),
+        bay(a, r + 0.106, 1.98, 0.47, 0.045, 0.04));
+      trim.push(bay(a, r + 0.04, 1.04, 0.77, 0.11, 0.24),
+        bay(a, r + 0.008, 2.49, 0.71, 0.12, 0.2));
+    }
+  }
+  const glass = lam(0x142132);
+  glass.emissive.copy(DOOR_GLOW).multiplyScalar(big ? 0.25 : 0.42);
+  glass.emissiveIntensity = 0;
+  group.add(new Mesh(merge(steel), lam(0x29343d)), new Mesh(merge(trim), lam(big ? 0xaf8054 : 0xd8c4a0)),
+    new Mesh(merge(panes), glass));
+  return { group, glass };
+}
+
+// The distant tower needs only the outer rail, toe plate and supports.
+function gallery(): Mesh {
+  const parts: BufferGeometry[] = [];
+  const r = DRUM_R + 0.65, y = DRUM_H - 0.6;
+  parts.push(new CylinderGeometry(r, r, 0.116, 80).translate(0, y, 0));
+  for (const h of [0.35, 0.7]) parts.push(new TorusGeometry(r, 0.025, 5, 80).rotateX(Math.PI / 2).translate(0, y + h, 0));
+  for (let k = 0; k < 36; k++) {
+    const a = k * Math.PI / 18;
+    parts.push(new BoxGeometry(0.04, 0.7, 0.04).translate(0, y + 0.35, -r).rotateY(a),
+      new BoxGeometry(0.06, 0.84, 0.065).rotateX(-0.8).translate(0, y - 0.32, -r + 0.33).rotateY(a));
+  }
+  return new Mesh(merge(parts), lam(0x374145));
+}
+
 // size scales the whole dome; 1 is a 6.6 m cupola.
 // big: the Keck-style enclosure in place of the classic drum.
 export function buildDome(size: number, big = false): Dome {
@@ -186,10 +258,10 @@ export function buildDome(size: number, big = false): Dome {
   // The classic dome has a render drum with a ledge where the dome sits.
   // The big dome has a low concrete base with a track ring on top.
   const drumH = big ? BIG_BASE_H : DRUM_H;
-  const drum = new Mesh(new CylinderGeometry(wallR, big ? wallR : DRUM_R * DRUM_BATTER, drumH, 64), lam(big ? 0xb4b1aa : 0xd8d3c6));
+  const drum = new Mesh(new CylinderGeometry(wallR, big ? wallR : DRUM_R * DRUM_BATTER, drumH, 96), lam(big ? 0x76818a : 0xc2b297));
   drum.position.y = drumH / 2;
   const ledgeR = big ? DOME_R + 0.08 : DRUM_R + 0.18;
-  const ledge = new Mesh(new CylinderGeometry(ledgeR, ledgeR, 0.22, 64), lam(0x6d6862));
+  const ledge = new Mesh(new CylinderGeometry(ledgeR, ledgeR, 0.22, 64), lam(0x353e48));
   ledge.position.y = drumH - 0.11;
   root.add(drum, ledge);
 
@@ -199,12 +271,25 @@ export function buildDome(size: number, big = false): Dome {
   arch.lineTo(-DOOR_HALF, DOOR_SPRING);
   arch.absarc(0, DOOR_SPRING, DOOR_HALF, Math.PI, 0, true);
   arch.lineTo(DOOR_HALF, 0);
-  const doorMat = new MeshLambertMaterial({ color: 0x3a2a1c, emissive: DOOR_GLOW, emissiveIntensity: 0 });
-  const door = new Mesh(new ExtrudeGeometry(arch, { depth: 0.12, bevelEnabled: false, curveSegments: 16 }), doorMat);
-  door.position.set(0, 0, -wallR - 0.02);
+  const doorMat = new MeshLambertMaterial({ color: big ? 0x393f43 : 0x2e4a3a });
+  const door = new Mesh(big ? new BoxGeometry(1.18, 1.58, 0.12).translate(0, 0.79, 0.06)
+    : new ExtrudeGeometry(arch, { depth: 0.12, bevelEnabled: false, curveSegments: 16 }), doorMat);
+  door.position.set(0, 0, -wallR - (big ? 0.02 : 0.11));
   door.rotation.y = Math.PI;
   if (big) door.scale.setScalar(BIG_DOOR_K);
   root.add(door);
+  const light = new MeshLambertMaterial({ color: 0x30251a, emissive: DOOR_GLOW, emissiveIntensity: 0 });
+  if (big) {
+    for (const x of [-0.28, 0.28]) {
+      door.add(new Mesh(new BoxGeometry(0.19, 0.43, 0.05).translate(x, 1.06, 0.13), light));
+    }
+    door.add(new Mesh(new BoxGeometry(1.87, 0.09, 0.78).translate(0, 1.85, 0.35), lam(0x657078)));
+  } else {
+    door.add(new Mesh(new CylinderGeometry(0.42, 0.42, 0.04, 24, 1, false, -Math.PI / 2, Math.PI)
+      .rotateX(-Math.PI / 2).translate(0, DOOR_SPRING, 0.13), light));
+  }
+  const front = size > 1 ? facade(big) : null;
+  if (front) root.add(front.group);
 
   // The cupola turns on the ledge.
   const cupola = new Group();
@@ -216,11 +301,30 @@ export function buildDome(size: number, big = false): Dome {
     domePatch(DOME_R, -slitB, slitB, SLIT_E, Math.PI, 4, 20),
   ]);
   // White paint outside; the inside reads dark through the slit.
-  cupola.add(new Mesh(shell, lam(0xe4e2dc)), new Mesh(shell, lam(0x111111, BackSide)));
+  const enamel = new MeshStandardMaterial({ color: 0xe4e2dc, roughness: 0.48, metalness: 0.1 });
+  cupola.add(new Mesh(shell, enamel), new Mesh(shell, lam(0x111111, BackSide)));
+  if (size > 1) cupola.add(new Mesh(capSeams(big), lam(0x899399)));
+  if (!big) {
+    for (const s of [-1, 1]) {
+      const b = s * (slitB + 0.04);
+      cupola.add(new Mesh(domePatch(DOME_R + 0.13, b - 0.03, b + 0.03, 0, Math.PI, 2, 48), lam(0x909ca2, DoubleSide)));
+    }
+  }
   if (big) {
+    // The service bay and two air intakes match the detailed enclosure.
+    const bay = new Group();
+    bay.rotation.y = -58 * DEG;
+    const parts = [new BoxGeometry(1.18, 1.27, 0.06).translate(0, 0.635, -wallR - 0.035),
+      new BoxGeometry(1.27, 0.15, 0.17).translate(0, 1.35, -wallR - 0.09)];
+    for (let i = 1; i < 11; i++) parts.push(new BoxGeometry(1.18, 0.024, 0.045).translate(0, i * 0.115, -wallR - 0.074));
+    bay.add(new Mesh(merge(parts), lam(0x555e67)));
+    for (const s of [-1, 1]) bay.add(new Mesh(new BoxGeometry(0.4, 0.32, 0.066)
+      .translate(0, 1.14, -wallR - 0.02).rotateY((58 + 22 * s) * DEG), dark()));
+    drum.add(bay);
+    bay.position.y = -drumH / 2;
     // The skirt turns with the cap.
     const skirt = new CylinderGeometry(DOME_R, DOME_R, BIG_SKIRT_H, 96, 1, true).translate(0, -BIG_SKIRT_H / 2, 0);
-    cupola.add(new Mesh(skirt, lam(0xe4e2dc)), new Mesh(skirt, lam(0x111111, BackSide)));
+    cupola.add(new Mesh(skirt, lam(0xb5c0c5)), new Mesh(skirt, lam(0x111111, BackSide)));
     // Two raised shutter rails arch over the dome beside the opening.
     // They run down the skirt to the base.
     const railMat = lam(0xcfcdc7, DoubleSide), RAIL_H = 0.16, RAIL_W = 0.07;
@@ -253,10 +357,15 @@ export function buildDome(size: number, big = false): Dome {
   // The shutter covers the slit.
   // Each leaf turns about the dome's east-west axis.
   const shutter = new Group();
-  const leafMat = lam(0xd6d4ce, DoubleSide);
+  const leafMat = lam(0xadb7bd, DoubleSide);
   const leaf = (r: number, e0: number, e1: number) => new Mesh(domePatch(r, -slitB - 0.04, slitB + 0.04, e0, e1, 4, 24), leafMat);
   // The big dome's lower leaf rides inside, so it drops behind the skirt.
-  const upper = leaf(DOME_R + 0.06, SPLIT_E, SLIT_E), lower = leaf(big ? DOME_R - 0.06 : DOME_R + 0.06, 0, SPLIT_E);
+  // The tower's lower shutter rolls into a box above the gallery.
+  const upper = leaf(DOME_R + 0.06, SPLIT_E, SLIT_E), lower = new Group();
+  const slats = big ? 1 : 16;
+  for (let i = 0; i < slats; i++) {
+    lower.add(leaf(big ? DOME_R - 0.06 : DOME_R + 0.06, i * SPLIT_E / slats, (i + 1) * SPLIT_E / slats));
+  }
   shutter.add(upper, lower);
   cupola.add(shutter);
 
@@ -292,6 +401,11 @@ export function buildDome(size: number, big = false): Dome {
   const pose: DomePose = { az: 0, open: 0, tube: { alt: 0, az: 0 } };
   // The dome's own shapes; lamps that other modules add stay out.
   const own: Object3D[] = [drum, ledge, door, cupola, pier, fork];
+  if (!big) {
+    const walk = gallery();
+    own.push(walk);
+    root.add(walk);
+  }
 
   // Turns the slit to face an azimuth in degrees.
   // The parents' world matrices must be current.
@@ -307,6 +421,7 @@ export function buildDome(size: number, big = false): Dome {
     pose.open = k;
     upper.rotation.x = k * UP_OPEN;
     lower.rotation.x = k * LOW_OPEN;
+    if (!big) lower.children.forEach((slat, i) => { slat.visible = (i + 1) * SPLIT_E / slats + lower.rotation.x > 0; });
   }
   function setTube(a: AltAz): void {
     pose.tube.alt = a.alt; pose.tube.az = a.az;
@@ -316,5 +431,5 @@ export function buildDome(size: number, big = false): Dome {
   setShutter(1);
   setTube({ alt: TUBE_REST_ALT, az: 0 });
   const show = (on: boolean): void => { for (const o of own) o.visible = on; };
-  return { root, cupola, shutter, tube, setCupola, setShutter, setTube, slitTop, door: doorMat, pose, show, big, turnY };
+  return { root, cupola, shutter, tube, setCupola, setShutter, setTube, slitTop, door: light, glass: front?.glass, pose, show, big, turnY };
 }

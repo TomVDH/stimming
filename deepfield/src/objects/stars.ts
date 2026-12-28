@@ -10,6 +10,7 @@ import { AdditiveBlending, InstancedBufferAttribute, Sprite, SpriteNodeMaterial,
 import type { Data3DTexture } from 'three/webgpu';
 import type { Disc } from '../objects.ts';
 import type { Galaxy } from './galaxy.ts';
+import { birthplace } from './milkyway.ts';
 
 const TAU = Math.PI * 2;
 // Kinds: bulge, old disc, young, knot, globular cluster.
@@ -37,7 +38,7 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-9)) * Math.cos(TAU * rand());
   const tanP = Math.tan(g.arms.pitch * Math.PI / 180);
   // The mix of kinds follows the galaxy's own light.
-  const young = Math.min(0.36, g.disc.young * 0.08), glob = g.halo.L > 0 ? 0.03 : 0.004;
+  const young = gal.map ? 0.13 : Math.min(0.36, g.disc.young * 0.08), glob = g.halo.L > 0 ? 0.03 : 0.004;
   const bulge = Math.min(0.4, 0.12 + g.bulge.L * 0.4);
   const A = new Float32Array(count * 4), B = new Float32Array(count * 4);
   const put = (i: number, r: number, th: number, h: number, kind: number, age: number, lum: number) => {
@@ -50,17 +51,22 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
     const u = rand();
     if (u < young) {
       // A young cluster: born together on an arm, so its stars age and fade together.
-      let rc = 0;
-      do rc = g.R * g.arms.start + -Math.log(rand() * rand() + 1e-9) * g.Rd * 1.1; while (rc > g.R * 0.92);
-      const lr = Math.log(rc / g.R / g.arms.start);
-      const minor = rand() < g.arms.minor / (1 + g.arms.minor);
-      const thc = lr / tanP + TAU * Math.floor(rand() * g.arms.m) / g.arms.m + (minor ? Math.PI / g.arms.m : 0) + gauss() * 0.12;
+      let rc = 0, thc = 0;
+      if (gal.map) {
+        ({ r: rc, angle: thc } = birthplace(gal.map, rand));
+      } else {
+        do rc = g.R * g.arms.start + -Math.log(rand() * rand() + 1e-9) * g.Rd * 1.1; while (rc > g.R * 0.92);
+        const lr = Math.log(rc / g.R / g.arms.start);
+        const minor = rand() < g.arms.minor / (1 + g.arms.minor);
+        thc = lr / tanP + TAU * Math.floor(rand() * g.arms.m) / g.arms.m + (minor ? Math.PI / g.arms.m : 0) + gauss() * 0.12;
+      }
       const xc = rc * Math.cos(thc), zc = rc * Math.sin(thc), age = rand();
-      const n = Math.min(count - i, 1 + Math.floor(Math.pow(rand(), 2.2) * 36));
-      // Half the clusters glow in the pink of their hydrogen: a knot at the centre.
-      if (rand() < 0.5 && i < count) put(i++, rc, thc, gauss() * g.hz * 0.2, KNOT, age, 1);
+      const n = Math.min(count - i, 1 + Math.floor(Math.pow(rand(), 2.2) * (gal.map ? 25 : 36)));
+      // Only some young associations still have glowing hydrogen.
+      if (rand() < (gal.map ? 0.25 : 0.5) && i < count) put(i++, rc, thc, gauss() * g.hz * 0.2, KNOT, age, 1);
+      const spread = gal.map ? 0.045 + 0.13 * rand() : 0.12;
       for (let k = 0; k < n && i < count; k++) {
-        const x = xc + gauss() * 0.12, z = zc + gauss() * 0.12;
+        const x = xc + gauss() * spread, z = zc + gauss() * spread;
         put(i++, Math.hypot(x, z), Math.atan2(z, x), gauss() * g.hz * 0.45, YOUNG, (age + rand() * 0.02) % 1, lumOf(YOUNG));
       }
       continue;
@@ -88,7 +94,7 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const U = {
     pat: uniform(0), tau: uniform(0), dustK: uniform(g.dust.k), px: uniform(0.001),
     // zoomK: 0 at the full view, 1 at the long lens. fade: 0 past the full view.
-    zoomK: uniform(0), fade: uniform(1), gain: uniform(1),
+    zoomK: uniform(0), fade: uniform(1), gain: uniform(g.pattern === 'milkyway' ? 0.36 : 1),
   };
   const fwd = new Vector3(0, 0, -1);
   const uFwd = uniform(fwd);
@@ -108,7 +114,7 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   // Young stars drift through the pattern from the arm where they were born.
   // The arms wander as the dust's do, so stars and lanes agree.
   const wobAt = (thp) => texture3D(noise, vec3(cos(thp).mul(r), 0.37, sin(thp).mul(r)).mul(0.11).div(8)).level(0).g.sub(0.5).mul(2.2);
-  const thBorn = th0.sub(wobAt(th0).div(g.arms.m));
+  const thBorn = gal.map ? th0 : th0.sub(wobAt(th0).div(g.arms.m));
   const thY = thBorn.add(om.sub(omegaP).mul(age).mul(life).mul(TAU)).add(U.pat.mul(TAU));
   const th = mix(thOld, thY, isY);
   const pos = vec3(r.mul(cos(th)), h, r.mul(sin(th)));
@@ -118,10 +124,29 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const dv = cameraPosition.sub(pos);
   const dy = step(0, dv.y).mul(2).sub(1).mul(max(abs(dv.y), 1e-5));
   const t1 = float(-gal.HD).sub(h).div(dy), t2 = float(gal.HD).sub(h).div(dy);
-  const tIn = clamp(min(t1, t2), 0, 1), tOut = clamp(max(t1, t2), 0, 1);
+  const tIn = clamp(min(t1, t2), 0, 1);
+  let tOut = clamp(max(t1, t2), 0, 1);
+  if (gal.map) {
+    // A distant camera puts both sample points beyond the disc.
+    const a = max(dot(dv.xz, dv.xz), 1e-8), b = dot(pos.xz, dv.xz);
+    const c = dot(pos.xz, pos.xz).sub((1.15 * g.R) ** 2);
+    const exit = max(b.mul(b).sub(a.mul(c)), 0).sqrt().sub(b).div(a);
+    tOut = clamp(exit, tIn, tOut);
+  }
   let col = float(0);
-  for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, (k + 0.5) / NCOL)))));
-  const tau = col.mul(tOut.sub(tIn).mul(length(dv)).div(NCOL)).mul(U.dustK);
+  // Fixed midpoints expose whole rows of stars through a lane.
+  // Stagger long sight lines by star.
+  const path = tOut.sub(tIn).mul(length(dv));
+  const phase = gal.map ? mix(float(0.5), b.z, sstep(0.6, 2, path)) : float(0.5);
+  for (let k = 0; k < NCOL; k++) col = col.add(gal.rhoAt(pos.add(dv.mul(mix(tIn, tOut, phase.add(k).div(NCOL))))));
+  let density = col.div(NCOL);
+  if (gal.map) {
+    // Two clear samples cannot resolve every intervening cloud.
+    const height = h.add(dv.y.mul(tIn.add(tOut).mul(0.5))).div(g.hd);
+    const diffuse = exp(height.mul(height).negate()).mul(g.dust.floor * 0.16);
+    density = max(density, diffuse.mul(sstep(2, 9, path)));
+  }
+  const tau = density.mul(path).mul(U.dustK);
   const dim = exp(KAPPA.mul(tau).negate());
 
   // Old stars show as the zoom closes in; young stars, knots and clusters show at every stop.
@@ -131,12 +156,14 @@ export function createStars(g: Disc, noise: Data3DTexture, gal: Galaxy, count: n
   const glow = sstep(0, 0.15, age).mul(sstep(1, 0.55, age));
   const bright = isO.add(isB).mul(showOld).mul(lum.mul(2).add(0.15))
     .add(isY.sub(isK).mul(flash).mul(lum.mul(1.8).add(0.3)))
-    .add(isK.mul(glow).mul(0.45))
+    .add(isK.mul(glow).mul(gal.map ? 0.92 : 0.45))
     .add(isG.mul(lum.mul(0.8).add(0.35)));
   const tint = mix(vec3(1.0, 0.9, 0.78), vec3(1.0, 0.76, 0.5), isB.add(isG))
     .mul(float(1).sub(isY))
-    .add(mix(mix(vec3(0.55, 0.7, 1.0), vec3(0.95, 0.95, 1.0), age.mul(0.7)), vec3(1.0, 0.42, 0.55), isK).mul(isY));
-  const vCol = varying(tint.mul(bright).mul(dim).mul(U.fade).mul(U.gain));
+    .add(mix(mix(gal.map ? vec3(0.3, 0.58, 1.32) : vec3(0.55, 0.7, 1.0), vec3(0.95, 0.95, 1.0), age.mul(0.7)), vec3(1.0, 0.42, 0.55), isK).mul(isY));
+  // Distant outer associations resolve into fewer bright points.
+  const resolve = gal.map ? float(1).sub(sstep(8, 15, r).mul(float(1).sub(U.zoomK)).mul(0.76)) : float(1);
+  const vCol = varying(tint.mul(bright).mul(dim).mul(U.fade).mul(U.gain).mul(resolve));
   const vSoft = varying(isK);
   // Each knot reads its own patch of the noise volume.
   const vSeed = varying(b.z.mul(5.3));

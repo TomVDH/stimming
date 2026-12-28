@@ -1,6 +1,6 @@
 // The pallets: galvanised trays with two wheel tracks.
 // Each part is one instanced mesh, one instance for each pallet.
-import { BufferGeometry, Color, InstancedMesh, Matrix4 } from 'three';
+import { Box3, BufferGeometry, Color, InstancedMesh, Matrix4, Ray, Vector3 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { T } from '../gpu.ts';
@@ -63,6 +63,20 @@ export function setTray(p: number, x: number, y: number, z: number, h = 0, cut =
   if (cut >= 1) { for (const o of sets) o.setMatrixAt(p, none); return false; }
   trays.setMatrixAt(p, at.makeRotationY(h).setPosition(x, y, z));
   return true;
+}
+const ground = new Box3(new Vector3(-L / 2, 0, -W / 2), new Vector3(L / 2, 1.2, W / 2)), own = new Ray(), back = new Matrix4(), spot = new Vector3();
+/** The nearest of these pallets that a ray in the world hits, in the space over its tray. p is -1 for none. */
+export function trayAt(ray: Ray, ps: number[]): { p: number; far: number } {
+  const best = { p: -1, far: Infinity };
+  for (const p of ps) {
+    if (gone.getX(p) > 0.5) continue;
+    trays.getMatrixAt(p, at);
+    at.premultiply(trays.matrixWorld);
+    if (!own.copy(ray).applyMatrix4(back.copy(at).invert()).intersectBox(ground, spot)) continue;
+    const far = spot.applyMatrix4(at).distanceTo(ray.origin);
+    if (far < best.far) { best.p = p; best.far = far; }
+  }
+  return best;
 }
 export function sendPallets() {
   for (const o of sets) o.instanceMatrix.needsUpdate = true;

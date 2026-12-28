@@ -28,7 +28,7 @@ Sources: `process.md`, Who decides; `code.md`, `toys.json`; `docs/tiers.md`.
 
 ## 3. Work
 
-Effects come from `shared/` (AGENTS.md, Direction). Before you touch a shader, post pass, sky, water, weather, light, smoke, flare or film look, check `shared/AGENTS.md` (Files) and the FX lab card. Use or extend the shared effect; never write a new copy in the toy. Trials of UI or shared parts go on main-shelf toys, S or A tier first (AGENTS.md, rule 13).
+Effects come from `shared/` (AGENTS.md, Direction). Before you touch a shader, post pass, sky, water, weather, light, smoke, flare or film look, check `shared/AGENTS.md` (Files) and the Shader bench card. Use or extend the shared effect; never write a new copy in the toy. Trials of UI or shared parts go on main-shelf toys, S or A tier first (AGENTS.md, rule 13).
 
 1. Find or create the bean: `<Name>: what`. A list of asks from Tom becomes one change at a time.
 2. Keep what Tom approved. Before a swap of technique, say what it changes in the picture.

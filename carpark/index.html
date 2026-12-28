@@ -39,7 +39,11 @@
 .stage--carpark canvas.over { cursor: pointer; }
 .stage--carpark canvas.drag { cursor: grabbing; }
 .stage--carpark canvas.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .stage--carpark canvas { transition: none; } }
+/* A new pick: the old garage goes dim, and the new one fades in over it. */
+.stage--carpark .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; animation: dim 2.4s ease-in-out forwards; }
+.stage--carpark .still ~ canvas { transition-duration: 1.8s; }
+@keyframes dim { to { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .stage--carpark canvas { transition: none; } .stage--carpark .still { animation: none; } }
 </style>
 </head>
 <body>
@@ -54,6 +58,8 @@
     <div class="stage stage--carpark" id="stage" tabindex="0" role="application" aria-label="A cutaway of a robot car park. Tap a car to fetch it.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
+    <!-- The last garage's picture stays until the new garage stands there. -->
+    <script>try { const s = sessionStorage.getItem('stimming.carpark.still'); if (s) { sessionStorage.removeItem('stimming.carpark.still'); const i = new Image(); i.className = 'still'; i.alt = ''; i.decoding = 'sync'; i.src = s; document.querySelector('#stage').prepend(i); } } catch { /* storage is off */ }</script>
   </main>
   <section class="about" aria-labelledby="toy-name">
     <h1 class="display" id="toy-name">Robot car park</h1>

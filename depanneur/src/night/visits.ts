@@ -1,5 +1,5 @@
 // The shop and the pavement share one timetable.
-import { OPEN } from './shift.ts';
+import { DARK, OPEN } from './shift.ts';
 
 const REST = 12, POCKETS = 13, REACH = 14, PASS = 15;
 type Stop = [minute: number, x: number, z: number, pose?: number];
@@ -72,14 +72,14 @@ export function doorCrossed(before: number, hour: number) {
 export function visitsAt(hour: number) {
   // Keep slider stops on the same side of each arrival.
   const minute = (hour - OPEN) * 60 + 1e-8;
-  if (minute >= 122) return { clerk: null, customer: null };
+  if (minute >= DARK) return { clerk: null, customer: null };
   const trip = VISITS.find(v => minute >= v.start && minute < v.end);
   const t = trip ? 6 * (minute - trip.start) / (trip.end - trip.start) : 0;
   const paying = t >= 3.55 && t < 4.8;
   const clerk: Pose = {
     row: 0, frame: paying ? (t < 4.1 ? REACH : PASS) : REST,
     x: -.41, z: -4.51 + .045 * Math.sin(minute * 1.24), dx: -1, dz: -.4,
-    opacity: Math.min(1, 122 - minute),
+    opacity: Math.min(1, DARK - minute),
   };
   if (!trip) return { clerk, customer: null };
   const { route, row } = trip;

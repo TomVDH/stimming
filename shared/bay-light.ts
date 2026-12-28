@@ -4,13 +4,14 @@ import type { SkyBake, hazeSun, smokeSun } from './atmosphere-gl.js';
 import { dayAt } from './daytime.js';
 import { fxPreset } from './fx-presets.js';
 import { PLACES, sunAt } from './sunmoon.js';
-import { weather } from './weather.js';
+import { makeConditions } from './conditions.js';
+import { SEA_WIND, weather } from './weather.js';
 
 const { storm, fog } = fxPreset('albedo', 'weather');
 export const BAY = {
   storm, fog,
-  // Downwind in world XZ, across the city's street grid.
-  direction: { x: -0.8, z: -0.6 },
+  // The shared sea rolls this way and cannot turn, so rain and clouds go with it.
+  direction: SEA_WIND,
   hour: fxPreset('albedo', 'daytime').hour, expo: 0.64, haze: 36, smoke: 0.04,
   bearing: -41, juneBearing: -12, time: 40, fogMax: 0.4, hazeKm: 0.6,
   deck: 60, eye: 1.62, turn: 8,
@@ -28,6 +29,9 @@ export function bayWeather(storm = BAY.storm, fog = BAY.fog) {
     sea: 0.6 * k * (fog ? w.chop / weather(k).chop : 1),
   };
 }
+
+/** The bay's moment: one wind and one clock for its rain, clouds and sea. */
+export const bayConditions = (storm = BAY.storm, fog = BAY.fog) => makeConditions({ storm, fog, time: BAY.time, direction: BAY.direction, air: bayWeather });
 
 const RAD = Math.PI / 180, NIGHT = [0.006, 0.011, 0.024];
 const lum = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];

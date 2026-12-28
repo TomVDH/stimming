@@ -16,7 +16,7 @@ Tom, 2026-11-10: "we will use bundled shaders to quickly pump out responsive and
 - **Responsive.** `shared/detail.js` joins the site quality (`shared/stim.js`) with a slow-frame watch into one level: High, Standard or Low.
   It gives the pixel ratio, and each bundle maps the level to its budget (`waterDetail`, `wetGlassDetail`). Low trims shader work; Standard and High differ in resolution only.
 - **Fast to use.** `shared/environment.js` is the runner. A new raw WebGL2 toy gives one GLSL function for its scene and gets the whole frame.
-  `fxlab/` runs on it: the harbour is one scene, and Open sea is a second one in thirty lines.
+  `shaderbench/` runs on it: the harbour is one scene, and Open sea is a second one in thirty lines.
 
 ## The runner
 
@@ -64,7 +64,7 @@ Do not require one effect to equal one ES module. A useful effect may be one mod
 - The JS helper imports nothing. No shared module imports three.
 - Out of scope: the three TSL toys (`galaxy`, `fire`, `ink`). GLSL strings do not reach them.
 
-One dev page shows and tests every module: `fxlab/` (noindex). It has two modes.
+One dev page shows and tests every module: `shaderbench/` (noindex). It has two modes.
 
 - **All effects** (the page opens here): one window scene with every shared shader stacked on it, run by `shared/environment.js`.
   The Scene buttons swap the place (Harbour, Open sea); the bundles and the controls stay.
@@ -212,7 +212,7 @@ Not shared, on purpose: split tone (two toys, two formulas), letterbox (two toys
 
 ### Lens flare: how a toy adopts it
 
-`fxlab/` shows the exact B source for each copy; paste it from there.
+`shaderbench/` shows the exact B source for each copy; paste it from there.
 
 | Toy | Copy today | Replace with |
 |---|---|---|
@@ -236,7 +236,7 @@ Tom, 2026-11-22: "dont alter look of current adopters".
 - A new flare uses `flBuoy()`. A raw WebGL2 toy calls it in its shader; a three.js toy with many lights uses `new ShaderPass(flarePass({ slots: buoySlots(n) }))`.
 - `flRingTap()` gives the nine depth taps round the light. The toy tests its own depth, because each toy stores depth its own way.
 - `flareFade()` and `flareEdge()` fade a light with distance and at the frame edge, as Buoy Business does.
-- fxlab: the Buoy Business copy and `spike-flare-buoy.html` (Havoc, `flFlare()`, `flBuoy()` side by side).
+- fxlab: the Buoy Business copy and `spikes/flare-buoy.html` (Havoc, `flFlare()`, `flBuoy()` side by side).
 
 Rules:
 

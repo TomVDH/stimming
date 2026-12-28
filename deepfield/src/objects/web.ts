@@ -10,6 +10,7 @@ import { AdditiveBlending, Box3, DataTexture, FloatType, Frustum, Group, Matrix4
 import type { PerspectiveCamera } from 'three/webgpu';
 import type { Web } from '../objects.ts';
 import { bakeField, rng, type Field } from './webfield.ts';
+import { breathe } from '../build.ts';
 
 // The tile in Mpc; real voids are 20 to 60 Mpc across.
 const TILE = 500;
@@ -107,11 +108,13 @@ export function createWeb(spec: Web, count: number, seed: number, cap = count): 
   group.add(points);
 
   // The field grows in a worker; the points show once it lands.
-  bakeField(L, count, seed, S, (f) => {
+  bakeField(L, count, seed, S, async (f) => {
     const A = tA.image.data as Float32Array, B = tB.image.data as Float32Array, rand = rng(seed + 7);
     A.set(f.pos);
     let s = 0;
     for (let j = 0; j < f.n; j++) {
+      // This worker can finish during a galaxy turn.
+      if (j % 65536 === 0) await breathe();
       // Most points are faint matter; a few are bright galaxies.
       const l = Math.pow(rand(), 10);
       B[j * 4] = l; B[j * 4 + 1] = rand(); B[j * 4 + 2] = rand();

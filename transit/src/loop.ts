@@ -1,54 +1,42 @@
-// The frame loop: it runs while the traffic drives, the view turns or a wall moves.
-import { state } from './state.ts';
-import { held, renderer, TOY } from './setup.ts';
-import { camera, scene } from './scene/world.ts';
-import { CAM, D, stepView } from './view.ts';
-import { stepCut } from './scene/cut.ts';
-import { light } from './scene/signals.ts';
-import { crowd, placePeople } from './scene/people.ts';
+// What moves in the hub, for the shared diorama loop.
+import { makeLoop } from '../../shared/diorama/loop.js';
+import { FILM } from './film.ts';
+import { STAGE, TOY } from './setup.ts';
+import { DAY } from './time.ts';
+import { VIEW } from './view.ts';
+import { WEATHER } from './weather.ts';
+import { showBikes } from './scene/bikes.ts';
+import { cyclists } from './scene/cyclists.ts';
+import { CUT } from './scene/grey.ts';
+import { RAYS } from './scene/light.ts';
+import { crowd, FIGURES } from './scene/people.ts';
 import { placeRail, rail } from './scene/rail.ts';
+import { light } from './scene/signals.ts';
+import { setSwitches } from './scene/switches.ts';
 import { placeRoad, road } from './scene/traffic.ts';
-import { reduced } from '../../shared/stim.js';
-import { slowTV } from '../../shared/slowtv.js';
+import { V } from './scene/vehicles.ts';
+import { RAIN } from './scene/wet.ts';
+import { camera, WORLD } from './scene/world.ts';
 
-/** Left alone, all of it runs down to a stop and the loop ends. An input wakes it. */
-export const tv = slowTV({ toy: TOY, calmMs: 0, notice: false, onWake: () => wake() });
-
-// Moves the road, the rails and the people on by dt seconds. True while it drives.
-function drive(dt: number): boolean {
-  if (reduced() || !tv.running()) return false;
-  road.step(dt * tv.level);
-  rail.step(dt * tv.level, road);
-  placeRoad(dt * tv.level);
-  placeRail();
-  crowd.step(dt * tv.level);
+function lamps() {
   light(road.t);
-  return true;
+  const { cross, siding } = rail.blades;
+  setSwitches([cross.at, cross.at, siding.at], rail.signals());
 }
-
-/** Draws a still view, with each wall where it belongs. */
-export function draw() {
-  light(road.t);
-  placePeople(CAM.az);
-  stepCut(CAM.az, 0, !state.raf);
-  renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
-}
-function loop(now: number) {
-  state.raf = 0;
-  if (!state.visible) return;
-  const gap = (now - (state.lastT || now)) / 1000;
-  state.lastT = now;
-  D.frame(gap);
-  let moving = false;
-  try {
-    const dt = Math.min(0.05, gap), driving = drive(Math.min(0.1, gap)), turning = stepView(dt);
-    moving = stepCut(CAM.az, dt, reduced()) || turning || driving;
-    if (moving) placePeople(CAM.az);
-    renderer.shadowMap.needsUpdate = moving;
-  } finally { renderer.render(scene, camera); }
-  if (moving || held) state.raf = requestAnimationFrame(loop);
-}
-export function wake() {
-  if (state.ready && state.visible && !state.raf) { state.lastT = performance.now(); state.raf = requestAnimationFrame(loop); }
-}
+export const LOOP = makeLoop({
+  toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY,
+  drive(dt) {
+    road.step(dt);
+    rail.step(dt, road);
+    placeRoad(dt);
+    placeRail();
+    V.boxes!.update();
+    crowd.step(dt);
+    cyclists.step(dt, road, crowd.all);
+    lamps();
+  },
+  still() { lamps(); V.boxes!.update(); },
+  people: FIGURES.draw,
+  before: () => showBikes(camera.position),
+});
+export const { tv, draw, wake } = LOOP;

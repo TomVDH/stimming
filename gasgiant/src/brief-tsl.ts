@@ -1,7 +1,7 @@
 // The briefing's light on WebGPU, before the exposure and the film: grade, light pool, haze, and the sun over the planet's rim.
 import type { RenderTarget, Texture, WebGPURenderer } from 'three/webgpu';
 import { makeFlare } from '../../shared/flare-tsl.js';
-import { fbm } from '../../shared/star/noise.js';
+import { fbm, h13 } from '../../shared/star/noise.js';
 import { SUN, TALL, type BriefShot } from './brief.js';
 import { R } from './world.js';
 
@@ -13,17 +13,31 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
     // The eye from the planet's centre, in radii, and its axes.
     crest: uniform(0), eye: uniform(new G.Vector3()), fwd: uniform(new G.Vector3()), right: uniform(new G.Vector3()), up: uniform(new G.Vector3()), ray: uniform(new G.Vector3()),
     // The dark at the picture's foot.
-    dim: uniform(0) };
+    dim: uniform(0),
+    // A turn in the exposure: its way in the frame, and the share of the time the camera stood. The picture's last line.
+    drag: uniform(new G.Vector3(0, 0, 1)), ends: uniform(-1) };
   const clock = uniform(0);
-  const p = uv(), source = texture(new G.Texture(), p);
-  const grey = vec3(dot(source.rgb, vec3(0.2126, 0.7152, 0.0722)));
+  // The project's types are r170. The runtime has `sample`.
+  const p = uv(), source: any = texture(new G.Texture(), p);
+  // A camera that turned while its shutter was open draws each light as a path.
+  const seen = Fn(() => {
+    const still = source.rgb.toVar();
+    If(U.drag.z.lessThan(1), () => {
+      const start = h13(vec3(T.screenCoordinate.xy, 5)).toVar(), path = vec3(0).toVar(), N = 40;
+      for (let i = 0; i < N; i++) path.addAssign(source.sample(p.sub(U.drag.xy.mul(start.add(i).div(N)))).rgb);
+      still.assign(mix(path.div(N), still, U.drag.z));
+    });
+    // The rest of the picture never came.
+    return still.mul(smoothstep(U.ends.sub(0.004), U.ends.add(0.004), p.y));
+  })();
+  const grey = vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722)));
   const d = p.sub(U.rim).mul(vec2(U.asp, 1));
   // The pool falls off from the mark, and the shade in it deepens.
   const relief = smoothstep(0.1, 0.62, clamp(grey.r.mul(U.exp), 0, 1.5));
   const pool = mix(1, exp(dot(d, d).mul(-4)).mul(0.9).add(0.1).mul(relief.mul(0.8).add(0.2)), U.pool);
   // Infrared prints: black, dark red, orange.
   const hot = clamp(grey.r.mul(U.exp), 0, 1.2), ember = vec3(hot.pow(0.9).mul(0.5), hot.pow(1.6).mul(0.2), hot.pow(2.6).mul(0.07)).div(U.exp);
-  const tone = mix(mix(source.rgb, grey.mul(vec3(1.03, 1, 0.94)), U.grey), ember, U.warm), graded = tone.mul(pool);
+  const tone = mix(mix(seen, grey.mul(vec3(1.03, 1, 0.94)), U.grey), ember, U.warm), graded = tone.mul(pool);
   // Haze before the lens spreads the rim's light.
   const veil = vec3(0.95, 0.9, 0.82).mul(exp(dot(d, d).mul(-5)).mul(0.6).add(0.12)).mul(U.haze);
   // The storm's heat: a burnt core, its spill, and the mirror's four struts at an angle.
@@ -105,6 +119,9 @@ export function makeTitle(T: typeof import('three/tsl'), G: typeof import('three
       U.lamp.value = look.lamp;
       U.pool.value = look.pool;
       U.dim.value = look.dim;
+      const [dx, dy, stood] = look.drag ?? [0, 0, 1];
+      U.drag.value.set(dx / 2, dy / 2, stood);
+      U.ends.value = look.ends == null ? -1 : 0.5 + 0.5 * look.ends;
       U.rim.value.set(0.5 + 0.5 * look.rim[0], 0.5 + 0.5 * look.rim[1]);
       U.sun.value.set(0.5 + 0.5 * look.sun[0], 0.5 + 0.5 * look.sun[1]);
       U.world.value.set(0.5 + 0.5 * look.world[0], 0.5 + 0.5 * look.world[1], look.world[2]);

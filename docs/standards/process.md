@@ -32,7 +32,11 @@ Toy chats share one checkout and one git index.
 - `commit.sh` refuses a commit that drops lines another bean added (`--drop-ok` with a reason overrides).
 - Never revert another toy's changes.
 - Commit after every change, one logical change per commit. Message: `<Area>: what changed (bean-id)`. Area is a toy name, Menu, Shell, Docs or Tools.
-- Toy work goes to `main`. A change to `shared/`, the menu or several toys, and any feature Tom marks, gets a worktree (`.worktrees/<bean-id>`, branch `feature/<bean-id>`) and a PR.
+- Small toy work goes straight to `main`. A change to `shared/`, the menu or several toys, large work, and any feature Tom marks, gets a worktree (`.worktrees/<bean-id>`, branch `feature/<bean-id>`) and a PR.
+- Push a new branch at its first commit. No commit stays on one computer only.
+- When a branch merges, delete three things in the same step: its worktree folder, the local branch and the GitHub branch.
+- Keep at most five feature branches open. Merge or close one before you start another.
+- Keep raw downloads, raw bake output and QA pictures out of git and out of `.worktrees/`. Raw files go in `<id>/bake/raw/` (git-ignored). Commit only the baked files that a toy loads.
 - A PR gets `/code-review` before merge. Direct toy commits get Tom's look.
 - Check the menu script parses before you push.
 - Edit a shared file only after you read it whole. Build the new text in the scratchpad, check it, then copy it in.

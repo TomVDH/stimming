@@ -6,7 +6,7 @@ import { APART, B, BAY, F, LINES, R, rowZ, tall, X0 } from './dims.ts';
 // A strip's half length, and its height over the floor line.
 export const STRIP = { half: 1.2, high: BAY.H - 0.335 };
 // Two rows share a lit beam line, so the light has no step where two rows meet.
-// On an inner line the strip hangs beside the beam, clear of a crossing car.
+// On an inner line the strip hangs beside the beam.
 export const HUNG = Array.from({ length: R }, (_, r) => {
   const line = r % 2 ? r + 1 : r, inner = line % R > 0;
   return { z: LINES[line] + (r % 2 ? 1 : -1) * (inner ? 0.14 : 0.03), top: BAY.H - (inner ? 0.12 : 0.26) };

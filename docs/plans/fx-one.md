@@ -67,7 +67,7 @@ Tags: `strand:`, `lane:`, `shelf:`, `tier:`, `score:`.
 | Lead | Claude | Opus 5.5; Sonnet 5.5 for task sessions | `teamb:lanes.0` | Briefs, `shared/`, visual and shader work, T3 toys, browser checks, Tom's looks, commits |
 | Gemini | agy | `gemini-4-neon-high` | `teamb:lanes.1` | Reads: audits, inventories, copies per pair, type-error triage |
 | Kimi A | kimi | `k3.1-pro` (Tom asked for 3.5 Pro; not on this machine yet) | `teamb:lanes.2` | Mechanical edits: Main bumps (T1, T2), tools, bean bodies, doc sweeps |
-| Kimi B | kimi | `k3.1-pro` | `teamb:lanes.3` | FX lab groundwork (sole writer in `fxlab/`), then Slate and Lab bumps (T1, T2) |
+| Kimi B | kimi | `k3.1-pro` | `teamb:lanes.3` | FX lab groundwork (sole writer in `shaderbench/`), then Slate and Lab bumps (T1, T2) |
 
 Rules: `docs/standards/delegation.md`. Delegates never touch `shared/`, the menu, visuals or git. Each writing lane runs in its own worktree. Two writers never share a file.
 
@@ -83,7 +83,7 @@ Rules: `docs/standards/delegation.md`. Delegates never touch `shared/`, the menu
 
 ## Task block (every bean)
 
-1. **Read:** the files and line ranges the bean names. Never open all of `fxlab/index.html`: grep and offsets.
+1. **Read:** the files and line ranges the bean names. Never open all of `shaderbench/index.html`: grep and offsets.
 2. **Do:** the steps in the bean.
 3. **Check:** `npm run check`; `node --test tests/devwires.test.mjs tests/fxlab-cards.test.mjs` when FX lab changed; `node tools/stackaudit.mjs --write` when module files changed; `fxHash()` before and after on a no-change task; 1280 x 800, 375 x 812 and 812 x 375 in the in-app browser.
 4. **Stop:** a hash moved on a no-change task; a `shared/` edit without Tom's yes; prose on a lab page. Show Tom.

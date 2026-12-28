@@ -8,7 +8,7 @@ import { S0, A } from '../place.ts';
 import { car } from './car.ts';
 
 // Most runs are an ordinary wash. Now and then one thing is off: quiet, slow, deniable.
-const ODDS: Record<string, number> = { off: 0, sometimes: 0.3, often: 0.75 };
+const ODDS: Record<string, number> = { off: 0, sometimes: 0.2, often: 0.75 };
 type Odd = {
   kind: string | null; t0: number; done: Record<string, boolean>; gone: boolean; cues: string[];
   world: Float32Array; hand: Float32Array; tap: Float32Array; fig: Float32Array; extra: number; mirror: number;
@@ -32,7 +32,7 @@ export function clearStrange() {
 // At Proceed: maybe one moment for this run. The Dev row can force one.
 export function pickStrange() {
   clearStrange();
-  const f = val('force', 'random'), p = ODDS[val('strange', 'sometimes')] ?? 0.3;
+  const f = val('force', 'random'), p = ODDS[val('strange', 'sometimes')] ?? 0.2;
   odd.kind = f === 'none' ? null : f !== 'random' ? f : Math.random() < p ? STRANGE[Math.floor(Math.random() * STRANGE.length)][0] : null;
 }
 // Back on the shot: snow and the hill lights stay; someone waits under the lamp.

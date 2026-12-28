@@ -1,6 +1,6 @@
 // @ts-check
 // Shared Dev rows: one group per shared module, the same in every toy.
-// Each row sets one module argument. fxlab/bench.js reads the same table.
+// Each row sets one module argument. shaderbench/bench.js reads the same table.
 // Lab-only knobs stay in bench.js.
 // Wires is the reference.
 // DEV_ROWS lists each module's roots: its arguments, once.
@@ -14,7 +14,6 @@
 //   after initPage: readRows(ui, 'glow', post);
 // Toy rows come first, in groups named for the toy. Module groups follow.
 
-import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_FX, FILM_RANGE } from './film.js';
 import { GRADE_FX } from './grade-fx.js';
 import { LENS_FX } from './lens-fx.js';
@@ -25,27 +24,47 @@ import { GOBO_FX } from './gobo-fx.js';
 import { PROBEGI_FX } from './probegi-fx.js';
 import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
+import { LITTER_FX } from './litter-fx.js';
+import { POLLEN_FX } from './pollen-fx.js';
+import { WETGROUND_FX } from './wetground-fx.js';
+import { CUTAWAY_FX } from './diorama/cut-fx.js';
+import { SKIN_FX } from './diorama/skin-fx.js';
+import { BLOCKLIGHT_FX } from './diorama/light-fx.js';
+import { DAYLIGHT_FX } from './diorama/day-fx.js';
+import { FOLK_FX } from './diorama/folk-fx.js';
+import { LAMPSHADE_FX } from './diorama/lampshade-fx.js';
+import { BLOCKSHADE_FX } from './diorama/shade-fx.js';
+import { PUDDLEMIRROR_FX } from './diorama/puddle-fx.js';
+import { BLOCKRAIN_FX } from './diorama/rain-fx.js';
+import { FOUNTAIN_FX } from './diorama/fountain-fx.js';
+import { BLOCKWATER_FX } from './diorama/water-fx.js';
+import { FARRIDGE_FX } from './diorama/ridge-fx.js';
+import { BLOCKSCREEN_FX } from './diorama/screen-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
+import { BILLOWS_FX } from './billows-fx.js';
+import { EXPLOSION_FX } from './explosion-fx.js';
+import { SURGE_FX } from './surge-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
-import { CLOUDLIGHT_FX } from './clouds-fx.js';
+import { VEHICLES_FX } from './vehicles/vehicles-fx.js';
+import { CLOUDLIGHT_FX, STORMBASE_FX } from './clouds-fx.js';
 import { SEA_FX, WATER_FX } from './water-fx.js';
 import { GLASS_FX, WETGLASS_FX } from './glass-fx.js';
 import { OPAL_FX } from './opal-fx.js';
 import { PHOTON2D_FX, PHOTON_VIEWS } from './photon2d-fx.js';
 import { CRT_FX } from './crt-fx.js';
 import { BURNIN_FX } from './burnin-fx.js';
+import { BAKEDLIGHT_FX } from './bakedlight-fx.js';
 import { VOLNOISE_FX } from './volnoise-fx.js';
 import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from './probecam-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
 import { WEATHER_FX } from './weather-fx.js';
-import { PRECIP_FX } from './precip-fx.js';
-import { FOGBANKS_FX, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
+import { PF_SNOW, PRECIP_FX } from './precip-fx.js';
+import { FOGBANKS_FX, RUSH, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
 import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { OPERATOR_FX } from './operatorcam.js';
-import { RUSH } from './fogvolume.js';
 import { weather } from './weather.js';
 import { fxRows } from './fxrows.js';
 
@@ -94,11 +113,19 @@ export const DEV_ROWS = {
   daytime: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYTIME_FX)),
   // clShaftLook k = clShaftGate() × gain; clShaftsField(base, top, ext, reach).
   clouds: /** @type {DevGroup} */ (/** @type {unknown} */ (CLOUDLIGHT_FX)),
+  stormbase: /** @type {DevGroup} */ (/** @type {unknown} */ (STORMBASE_FX)),
   smoke: /** @type {DevGroup} */ (/** @type {unknown} */ (SMOKE_FX)),
   fire: /** @type {DevGroup} */ (/** @type {unknown} */ (FIRE_FX)),
   // createFluid3D(THREE, renderer, o): set(values) takes the knobs.
   fluid3d: /** @type {DevGroup} */ (/** @type {unknown} */ (FLUID3D_FX)),
+  // createExplosion(THREE, renderer, o): set(values) takes the knobs.
+  explosion: /** @type {DevGroup} */ (/** @type {unknown} */ (EXPLOSION_FX)),
+  billows: /** @type {DevGroup} */ (/** @type {unknown} */ (BILLOWS_FX)),
+  // createSurge(): set(values) takes the knobs.
+  surge: /** @type {DevGroup} */ (/** @type {unknown} */ (SURGE_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
+  // makeVehicles() in vehicles/index.ts: values, then tune().
+  vehicles: /** @type {DevGroup} */ (/** @type {unknown} */ (VEHICLES_FX)),
   precip: /** @type {DevGroup} */ (/** @type {unknown} */ (PRECIP_FX)),
   // skyAt(skHour), skClouds(cover), skHaze(hazeD, hazeH), skSky(stars).
   sky: { group: 'Sky', rows: [
@@ -128,6 +155,23 @@ export const DEV_ROWS = {
   raygi: /** @type {DevGroup} */ (/** @type {unknown} */ (RAYGI_FX)),
   // Caustics: the light under moving water, raw WebGL2.
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
+  litter: /** @type {DevGroup} */ (/** @type {unknown} */ (LITTER_FX)),
+  pollen: /** @type {DevGroup} */ (/** @type {unknown} */ (POLLEN_FX)),
+  // Wet ground: rain on a street, WebGL2.
+  wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
+  cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),
+  blockskin: /** @type {DevGroup} */ (/** @type {unknown} */ (SKIN_FX)),
+  blocklight: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKLIGHT_FX)),
+  daylight: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYLIGHT_FX)),
+  folk: /** @type {DevGroup} */ (/** @type {unknown} */ (FOLK_FX)),
+  blockshade: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSHADE_FX)),
+  lampshade: /** @type {DevGroup} */ (/** @type {unknown} */ (LAMPSHADE_FX)),
+  puddlemirror: /** @type {DevGroup} */ (/** @type {unknown} */ (PUDDLEMIRROR_FX)),
+  blockrain: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKRAIN_FX)),
+  blockscreen: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSCREEN_FX)),
+  fountain: /** @type {DevGroup} */ (/** @type {unknown} */ (FOUNTAIN_FX)),
+  blockwater: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKWATER_FX)),
+  farridge: /** @type {DevGroup} */ (/** @type {unknown} */ (FARRIDGE_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
@@ -138,6 +182,8 @@ export const DEV_ROWS = {
   ] },
   crt: /** @type {DevGroup} */ (/** @type {unknown} */ (CRT_FX)),
   burnin: /** @type {DevGroup} */ (/** @type {unknown} */ (BURNIN_FX)),
+  // makeBakedLight(): set(values) takes the knobs.
+  bakedlight: /** @type {DevGroup} */ (/** @type {unknown} */ (BAKEDLIGHT_FX)),
   // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
   fogbanks: /** @type {DevGroup} */ (/** @type {unknown} */ (FOGBANKS_FX)),
   rushfog: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHFOG_FX)),
@@ -182,6 +228,7 @@ export const DEV_ROWS = {
  * @property {string} name The toy.
  * @property {DevArg[]} rows Semantic rows, in the toy's units.
  * @property {Record<string, number>} fixed Roots the toy passes as constants.
+ * @property {Record<string, [number, string, number]>} [units] A row's unit: scale, suffix and decimals.
  * @property {[string, string, string][]} wires Root, semantic key, formula.
  * @property {Record<string, string>} [free] Roots the toy sets in a way not mapped yet, with the reason.
  * @property {(s: Record<string, number>, dt: number, mem: Record<string, number>) => Record<string, number>} drive
@@ -190,7 +237,7 @@ export const DEV_ROWS = {
 const smooth = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Glow calls: each toy's bloom.render() arguments.
-// Sources: fxlab/data.json, each toy's levels line, its bloomChain max.
+// Sources: shaderbench/data.json, each toy's levels line, its bloomChain max.
 /** @typedef {{ row: DevArg, wires: [string, string, string][], drive: (s: Record<string, number>) => Record<string, number> }} GlowPart */
 /** @type {Record<string, DevArg>} */
 const GLOW_ROW = {
@@ -300,11 +347,12 @@ export const DEV_WIRES = {
     train: {
       name: 'Train Ride',
       rows: [
-        ['speed', 'Train speed (m/s)', 0, 45, 0.5, 27],
+        ['speed', 'Train speed', 0, 45, 0.5, 27],
         ['wet', 'Wet', 0, 1.2, 0.01, 1],
         ['fog', 'Fog', 0, 0.4, 0.01, 0.15],
-        ['rainT', 'Time in rain (s)', 0, 120, 1, 30],
+        ['rainT', 'Time in rain', 0, 120, 1, 30],
       ],
+      units: { speed: [1, ' m/s', 1], rainT: [1, ' s', 0] },
       fixed: { dens: 0.4, scale: 0.45 },
       wires: [
         ['wet', 'wet', ''],

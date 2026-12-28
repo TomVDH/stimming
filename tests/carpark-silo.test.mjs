@@ -10,6 +10,7 @@ registerHooks({
 await import('../carpark/src/silo/site.ts');
 const { site: { cars: CARS } } = await import('../carpark/src/site.ts');
 const { carOn } = await import('../carpark/src/lot.ts');
+const { CAR, EMPTY } = await import('../carpark/src/pace.ts');
 const { DOORS, place, REACH, TABLES } = await import('../carpark/src/lane.ts');
 const { ARM, CELL, DOOR_BAY, FIRST, levelY, PALLETS, RING, SLOTS, STEP } = await import('../carpark/src/silo/dims.ts');
 const { first, goShare, goTime, makeRing, nearest, NONE, stopOf, swing, trip } = await import('../carpark/src/silo/lift.ts');
@@ -31,7 +32,8 @@ test('a turn takes the short way round', () => {
 
 test('the lift rises and turns at the same time, and stops at the right cell', () => {
   const a = { l: -1, k: 4 }, b = { l: 15, k: 12 }, [m] = trip(0, a, b, a);
-  assert.equal(m.t1, goTime(a, b));
+  // The lift has no pallet yet, so it takes half the time.
+  assert.equal(m.t1, goTime(a, b) / 2);
   let was = { up: 0, round: 0 }, both = false;
   for (let t = 0; t <= m.t1; t += DT) {
     const s = goShare(m, t);
@@ -42,6 +44,18 @@ test('the lift rises and turns at the same time, and stops at the right cell', (
   assert.ok(both);
   const end = goShare(m, m.t1);
   assert.ok(Math.abs(end.up - 1) < 1e-9 && Math.abs(end.round - 1) < 1e-9);
+});
+
+test('the lift and its pallets move at the speed of their load', () => {
+  const a = { l: -1, k: 4 }, b = { l: 15, k: 12 }, [go, , back] = trip(0, a, b, a), stays = trip(0, b, b, a);
+  for (const pace of [EMPTY, CAR]) {
+    const slow = trip(0, a, b, a), fast = trip(0, a, b, a, pace);
+    for (const [n, s] of fast.entries()) assert.ok(Math.abs((s.t1 - s.t0) * (n ? pace : 1) - (slow[n].t1 - slow[n].t0)) < 1e-9);
+  }
+  assert.ok(Math.abs((back.t1 - back.t0) - 2 * (go.t1 - go.t0)) < 1e-9);
+  // The lift stands at the pallet, so its one ride is with it.
+  assert.equal(stays[0].kind, 'take');
+  assert.ok(Math.abs(stays[1].t1 - stays[1].t0 - goTime(b, a)) < 1e-9);
 });
 
 test('the nearest trip comes first, and a new car goes to the free cell on the way', () => {
@@ -65,7 +79,7 @@ test('each door has its own street, on its own side', () => {
 // The rules that hold at every moment.
 function check(t) {
   const { silo } = run;
-  const cars = [...carOn, ...street.doors.flatMap(d => [d.drive, d.gone, d.next])].filter(c => c >= 0);
+  const cars = [...carOn, ...street.away, ...street.doors.flatMap(d => [d.drive, d.gone, ...d.wait.map(w => w.c)])].filter(c => c >= 0);
   assert.equal(new Set(cars).size, CARS);
   assert.equal(cars.length, CARS);
   for (const [d, b] of silo.bays.entries()) if (doorAt(d) > 0.99) {
@@ -135,3 +149,5 @@ test('a few lamps rest, a walk wakes the bays that look at you, and work lights 
   assert.deepEqual(on(), [cell]);
   assert.equal(cell % RING, FIRST + 37 % 11);
 });
+
+await (await import('./carpark-fullness.mjs')).fullness({ ...run, check });

@@ -1,6 +1,8 @@
 // What people wrote on the briefing's old photographs, drawn on one canvas at each change.
 import type { CanvasTexture } from 'three/webgpu';
 import { FACES, loadFaces, makeHand } from './hand.js';
+import { write } from './pen.js';
+import type { Paper, Part, Writer } from './pen.js';
 
 // One frame height is SIDE pixels. The canvas is SPAN heights wide, with the frame's middle in its middle.
 const SIDE = 1024;
@@ -11,10 +13,24 @@ export const HOME = [0.054, 0.038];
 export const TALL = 372;
 // Red holds the plain marks, green the red pen, blue the black edge of the film.
 const INK = '#f00', PEN = '#0f0', EDGE = '#00f';
-// 1957: the plate's number, its date, and the note in red pen.
-const PLATES = [['1188', '14 March 1957', ''], ['1243', '18 May 1957', 'moved'], ['1310', '21 July 1957', 'brighter'], ['1372', '23 Sept. 1957', 'other side']];
 // The comparison stars of 1957: a letter, and its place beside a star.
-const COMPARE: [string, number, number][] = [['a', 0.475, 0.165], ['b', -0.46, 0.1], ['c', 0.465, -0.135]];
+const COMPARE: ['a' | 'b' | 'c', number, number][] = [['a', 0.475, 0.165], ['b', -0.46, 0.1], ['c', 0.465, -0.135]];
+// Each picture of 1957 has its own country and writer. The words are strokes in pen.ts.
+// `size` is a capital's height in pixels, `red` the red pen's weight.
+// `ring`: the ring's radius, and its height against that.
+// `note`: the red note's left end and line in frame heights, then its size.
+// `mark`: an arrow to the star, or a second ring.
+interface Plate { who: Writer; seed: number; size: number; turn: number; red: number; ring: [number, number]; note?: [number, number, number]; mark?: 'arrow' | 'twice' }
+const PLATES: Plate[] = [
+  { who: 'india', seed: 11, size: 52, turn: 0.02, red: 0.9, ring: [44, 0.88] },
+  { who: 'dutch', seed: 47, size: 48, turn: -0.03, red: 1, ring: [41, 0.95] },
+  { who: 'japan', seed: 29, size: 50, turn: 0.012, red: 0.9, ring: [46, 0.82], note: [0.17, -0.175, 60], mark: 'arrow' },
+  { who: 'russia', seed: 83, size: 52, turn: -0.05, red: 1.25, ring: [37, 1.06], note: [0.22, 0.27, 70], mark: 'twice' },
+  { who: 'iran', seed: 5, size: 56, turn: -0.02, red: 0.85, ring: [43, 0.9], note: [0.22, 0.235, 70] },
+  { who: 'china', seed: 61, size: 48, turn: 0.025, red: 0.8, ring: [48, 0.78] },
+];
+// Takes the strokes and draws nothing, to measure a word.
+const blank: Paper = { save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, fillStyle: '', globalAlpha: 1 };
 // 1979 and 1996: the data in the film's edge. The star brightens by 4.1 percent every 258 days.
 // The other measures scatter as those of their time did.
 const DATA = [
@@ -29,21 +45,63 @@ export function makeNotes(G: typeof import('three/webgpu')) {
   void loadFaces().then(() => { ready = true; shown = ''; });
   const X = (q: number) => q * SIDE + W / 2, Y = (q: number) => (0.5 - q) * SIDE;
   function plate(n: number, home: number, side: number) {
-    const hand = makeHand(c, 11 + n * 5, FACES[1957], 0.3), [number, date, note] = PLATES[n], x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
+    const { who, seed, size: tall, turn, red, ring, note, mark } = PLATES[n], hand = makeHand(c, seed, FACES.later, 0.5), x = X(HOME[0] + home / TALL), y = Y(HOME[1]);
     // The briefing's letters are smaller on a narrow picture, so the notes are too.
-    const k = side < 0.5 ? 0.7 : 1;
-    c.strokeStyle = INK;
-    // The plate's own label stands along its edge.
-    hand.write(`Plate ${number}`, X(0.045 - side), Y(0.43), 34 * k);
-    hand.write(date, X(0.045 - side), Y(0.43 - 0.055 * k), 34 * k);
-    for (const [letter, a, b] of COMPARE) hand.write(letter, X(a), Y(b), 34);
+    const slim = side < 0.5, k = slim ? 0.7 : 1, size = tall * k;
+    // Writes one part on its own slope. Returns the right end.
+    const say = (part: Part, u: number, v: number, high: number, slope = turn, colour = INK) => {
+      c.save();
+      c.translate(u, v);
+      c.rotate(slope);
+      const end = write(c, who, part, 0, 0, high, colour, seed);
+      c.restore();
+      return u + end * Math.cos(slope);
+    };
+    const wide = (part: Part, high: number) => write(blank, who, part, 0, 0, high, INK, seed);
+    const left = X(0.045 - side), right = X(side - 0.05), top = Y(0.425);
+    if (slim) {
+      say('plate', left, top, size);
+      say('date', left + 9, top + 1.75 * size, size);
+    } else if (who === 'dutch') {
+      // Two lines in the far corner.
+      const at = right - Math.max(wide('plate', size), wide('date', size)) - 40;
+      say('plate', at + 34, top, size);
+      say('date', at, top + 1.8 * size, size * 0.9);
+    } else if (who === 'japan') {
+      // One line, with a wide gap.
+      const end = say('plate', left, top, size);
+      say('date', end + 1.6 * size, top + 7, size * 0.86, turn + 0.014);
+    } else if (who === 'russia') {
+      // Along the edge, with the plate on its side.
+      say('plate', X(0.085 - side), Y(0.1), size, -Math.PI / 2 + 0.02);
+      say('date', X(0.16 - side), Y(0.125), size * 0.85, -Math.PI / 2 - 0.015);
+    } else if (who === 'iran') {
+      // This hand starts at the right.
+      say('plate', right - wide('plate', size), top, size);
+      say('date', right - 30 - wide('date', size * 0.95), top + 2 * size, size * 0.95, turn - 0.03);
+    } else if (who === 'china') {
+      say('date', left, top, size * 0.85);
+      say('plate', left + 22, top + 1.9 * size, size * 1.12, turn + 0.02);
+    } else {
+      say('plate', left, top, size);
+      say('date', left + 14, top + 1.75 * size, size);
+    }
+    // Not every writer marks every star.
+    COMPARE.forEach(([letter, a, b], i) => { if (n !== 2 || i !== 1) say(letter, X(a) + 3 * (i - n % 3), Y(b) + 4 * ((i + n) % 3 - 1), tall * 0.72, turn * (i + 1)); });
     c.strokeStyle = PEN;
-    // The ring stays at the first plate's place. The star leaves it.
-    hand.ring(x, y, 41, 39, 4.4);
+    // The ring stays at the star's usual place. The star leaves it.
+    const [loop, flat] = ring, pen = 4.4 * red;
+    hand.ring(x, y, loop, loop * flat, pen);
+    if (mark === 'twice') hand.ring(x + 3, y - 2, loop * 1.16, loop * 1.02, pen * 0.7);
     if (!note) return;
-    const a = X(Math.min(0.3, side - 0.21)), b = Y(0.25), end = hand.write(note, a, b, 42 * k);
-    hand.rule(a - 12, b + 6, x + 38, y - 36, 3.6);
-    if (note === 'brighter') for (const d of [17, 27]) hand.rule(a, b + d, end - 4, b + d - 4, 3.8);
+    const high = note[2] * k, a = X(Math.min(note[0], side - 0.05 - wide('note', high) / SIDE)), b = Y(note[1]);
+    say('note', a, b, high, turn, PEN);
+    if (mark === 'arrow') {
+      // An arrow from the word up to the star.
+      hand.rule(a - 14, b - 14, x + 40, y + 40, 3);
+      hand.rule(x + 40, y + 40, x + 45, y + 60, 3);
+      hand.rule(x + 40, y + 40, x + 61, y + 46, 3);
+    } else hand.rule(a - 12, b + 4, x + loop * 0.95, y - loop * 0.85, 3.4 * red);
   }
   function strip(kind: number, n: number, home: number, side: number) {
     const [date, time, light] = DATA[kind - 1][n], slim = side < 0.62, left = X(0.045 - side), right = X(side - 0.045), px = kind === 1 && !slim ? 34 : 26, foot = slim ? 104 : 72;

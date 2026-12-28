@@ -6,6 +6,18 @@
 <style>html { background: oklch(0.13 0.02 280); }</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dépanneur</title>
+<!-- share: tools/ogtags.mjs writes this block -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stimmings">
+<meta property="og:title" content="Dépanneur">
+<meta property="og:description" content="Dépanneur, a desk toy from Stimmings.">
+<meta property="og:url" content="https://tomvdh.github.io/stimming/depanneur/">
+<meta property="og:image" content="https://tomvdh.github.io/stimming/shared/cards/depanneur.jpg?v=7b01cf65">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dépanneur: the Stimmings share card">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /share -->
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="../shared/stim.css">
 <link rel="stylesheet" href="../shared/intro.css">
@@ -36,6 +48,8 @@
 .stage--depanneur .cat-art :is(.a-label, .a-type) { display: none; }
 .note-row { cursor: pointer; }
 .note-row:is(:hover, :focus-visible) > :last-child { outline: none; text-decoration: underline; text-underline-offset: 4px; }
+/* On a wide stage the clock stands in the bar only. The shell's own rule loses to its grid. */
+@container stim (width >= 640px) { .sg-ui[data-v5] .sg-sheet--rows:not(.sg-dev) .v5-sg > .sg-row.sg-row--main:not([hidden]) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .word { transition: none; } .word.on { animation: none; } }
 </style>
 </head>

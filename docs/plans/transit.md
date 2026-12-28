@@ -34,7 +34,7 @@ Everything below that is not in Tom's words is a proposal. Tom corrects it.
 | Tap a line with no vehicle at the stop | Calls its next vehicle |
 | Tap a vehicle at its stop | Shuts the doors and sends it off |
 | Drag | Turns the block all the way round, and tilts it. The walls that face the camera sink out of the way. A low view looks into the underground |
-| Wheel, pinch | Zooms out a little, to 1.3 times the distance |
+| Wheel, pinch | Zooms in at the pointer, to a fifth of the distance (Tom, 2026-12-24: "allow for closer zoom"), or out to 1.3 times |
 | Keys | A number for each line. Left and right arrows: turn 30 degrees. Up and down arrows: tilt. Plus and minus: zoom. Home: the first view. R: Reset |
 
 - A tap on a line that is already moving does nothing.
@@ -55,7 +55,7 @@ The rest of this plan is layout A, with the subway in an X (Tom, 2026-12-23).
 
 ![The section to scale](transit-section.svg)
 
-The block is 98 m wide and 94 m deep, without the station square behind it. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 42. The front is at z 20.6 and the back at z -73.4.
+The block is 116 m wide and 94 m deep, without the station square behind it. x runs along the lines, y is height over the street, z comes to the viewer. The left end is at x -56 and the right end at x 60. The front is at z 20.6 and the back at z -73.4.
 
 | Level | Floor, y (m) | What stands there, front to back |
 |---|---|---|
@@ -66,11 +66,11 @@ The block is 98 m wide and 94 m deep, without the station square behind it. x ru
 | Subway B | -22.2 | The same, turned the other way, under line A. The lines cross at z -10 |
 
 - The road has three lanes each way and is 20.1 m wide. The kerb lane takes buses and right turns, the middle lane goes straight on, the inner lane turns left. No car turns right off the main road over the tram tracks.
-- An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes.
+- An avenue with three lanes each way and a median crosses the road at the left end (x -50 to -29). It runs under the station to the back, and out to the front. The crossroads has a crossing on each arm and lights on masts over the lanes. On the main road each way has a lane for the left turn only: arrows mark it, and a full line parts it from the lanes that go on. The kerb lane to the right also turns right.
 - From the front, the avenue stops at the cut face, so that it does not hide the subway.
 - The street hall is 5.85 m high. Two escalators from each platform come down into it.
 - Both subway lines stand in one open hall, 17 m high. Line A runs over line B on piers.
-- Traffic keeps right. So the front bus and tram open their doors to the viewer.
+- The road, the trams and the subway keep right. So the front bus and tram open their doors to the viewer. The trains keep left, as in Belgium (Tom, 2026-12-25: "trains keep left").
 - The lines run on past the block: the road, the viaduct, each subway line in one round tube with both tracks. They end in the dark, so no vehicle appears or vanishes in the light.
 - The subway hall, the concourse and the street hall have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
 - The lines on the camera's side end near the block, so that they do not hide it.
@@ -103,7 +103,7 @@ The block grows 62.6 m to the back, from z -73.4 to z -136. The square itself is
 - **Trams:** a second line with one 32 m tram a track, and the same tram and wires as the first line. It comes from the right, stops at the square and turns off at the ring (Tom, 2026-12-23: "turn off at the roundabout" and "cross the street"; he chose "Under the station"). Then it runs under the tracks, crosses the main road with the avenue's green and leaves at the front. On the avenue it shares the inner lanes with the cars. The bends are 24 m and 22 m in radius.
 - **Give way:** a car stops at the ring's edge while one that crosses its way comes round, and goes when the way is free. Cars from the left road go to the crossroads or on to the back. Cars from the back and from the main road leave by the left road.
 - **Trams at the ring:** no lights (Tom, 2026-12-23: "roundabouts dont have" traffic lights). A tram has the right of way: the cars in its way wait at the ring's edge, the ring empties, and the tram goes through. Each track gets a tram about every three minutes, so the ring is open for more than half of the time.
-- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Nine trees. Grass on the roundabout's island, which the tram's bend cuts on one side, and between the two ways of the left road.
+- **Park:** straight paths run from crossing to crossing and cut the ground into angular lawns. The big grass patch rises to a seat wall at the bus stops. The knoll, 3 m high with flowers in drifts, stands in the corner at the avenue. Twelve trees. Grass on the roundabout's island, which the tram's bend cuts on one side, and between the two ways of the left road.
 - **People:** the back wall of the street hall gets the entrance. Two crossings, at x -17 and x 39, join the station, both tram platforms and the plaza. A third, at x 7.75 between two bus bays, runs straight from the entrance to the platforms and to a park path. The left road has one too, at x -61. Buses wait for people; people wait for trams. The avenue gets a crossing on each side of the ring.
 - **At a crossing:** a person steps on when each vehicle has gone or can stop with ease, and when no tram can come before the far side. No vehicle stands on a crossing: it waits before it until there is room behind it. While a vehicle waits, people keep the crossing for 4 s; then the vehicles have 9 s. The arms of the ring give way before their crossing.
 - **Under the square:** soil. It goes when the camera looks from this side, so a low view shows the subway hall under the square.
@@ -126,6 +126,78 @@ Each is one commit and one look by Tom:
 5. The people. Done.
 
 The frame time comes first. The budget is 1.5 million triangles and 60 fps; with the real cars the scene has 1.2 to 1.35 million, shadows included, at 60 fps in the pane. Vehicles in the dark are not drawn. The inside, the bogies and the flat patches of a vehicle cast no shadow, and a small round corner has four edges.
+
+## The trains, the switches and the shunting
+
+Status: Tom said "Yes, build it" (2026-12-24). All eight steps are built. Bean: `stimming-walm`.
+
+Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, some IR -- we'll hav a HST come through as well -- its express and wont stop here -- can we hav some switches and shunting in the diorama as well -- we can extend it ever so slightly".
+
+### Four kinds and a shunter
+
+| Kind | Cars | Length | Does |
+|---|---|---|---|
+| IR | 3, one floor; the train of today, made again | 76 m | Stops, goes on |
+| IR, two floors | 3, a cab at each end | 76 m | Stops, turns back over the switches |
+| IC | A locomotive and 2 coaches; a third coach comes and goes | 71 or 98 m | Stops; the shunter works on it |
+| HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
+| Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
+
+No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The HST follows a German one; the one-floor IR and the IC follow Belgian ones. The two-floor IR wears Dutch yellow and blue, and the buses wear Flemish white, grey and yellow. The subway, the trams and about one bus in five wear the Brussels silver, gold and copper (Tom, 2026-12-25: "the trams are STIB as well"). The first two are from 2026-12-24 (Tom: "turn the double decker in NS colours", "the bussed and the trams in De Lijn colours"). The models belong in the shared vehicles module (Tom, 2026-12-24).
+
+### The longer block
+
+The block grew by 18 m at the right end: x 42 became 60. The square's last lawn grew with it. The platforms stay as they are. The crossroads and the square stay where they are. The street, the concourse and the subway hall run on into the new part, and the tubes start 18 m later.
+
+### The switches, right of the platforms
+
+| Part | From, to | Use |
+|---|---|---|
+| Crossover | Track 4 to track 5, x 42 to 80 | The two-floor IR comes in on track 5's line, goes over to track 4, and leaves straight on to the right |
+| Siding | Off track 3 at x 44, to the middle between tracks 3 and 4 | The shunter and the spare coach stand here |
+
+The curves have a radius of 80 m. A real one needs 190 m, and would not fit.
+Built with blades, frogs, check rails, motors and wires. The blades move before a train comes, and a small signal shows the way.
+
+### Who uses which track
+
+The tracks lie in pairs: 1 and 2, 3 and 4, 5 and 6. In each pair the near one goes to the left.
+
+| Track | Way | Trains |
+|---|---|---|
+| 1 | Left | IR |
+| 2 | Right | HST only, about every 4 minutes. People stand back from the edge |
+| 3 | Left | IC, with the shunting |
+| 4 | Left in, right out | IR, two floors |
+| 5 | Left | IC |
+| 6 | Right | IR |
+
+### The shunting, about 2 minutes
+
+1. The IC stands on track 3 with three coaches.
+2. The shunter comes out of the siding over the switch and stops at the last coach.
+3. It couples, and draws the coach into the siding.
+4. The switch goes back. The IC leaves with two coaches.
+5. The next IC comes with two coaches, and the shunter puts the third one on.
+
+A switch is free for one train at a time, as in the traffic at the crossroads. A test runs an hour: no train meets another, and none passes a switch that lies wrong.
+
+### Steps
+
+One bean, one commit and one look each.
+
+1. The longer block, in grey. Built.
+2. Tracks, switches and wires. Built.
+3. The timetable. Built last, with the turn-back and the shunting. The IC on track 3 stops farther left, so its third coach ends short of the switch.
+4. The IC and its locomotive. Built, with two coaches and a third that the shunter moves.
+5. The HST. Built, and it passes on track 2.
+6. The two-floor IR. Built. It turns back over the crossover.
+7. The IR of today, made again. Built, on tracks 1 and 6.
+8. The shunter. Built, after the Belgian green and yellow ones. It works from the siding.
+
+The models of steps 4 to 8 stand in the shared vehicles module, one file a kind.
+
+Risk: the budget is 1.5 million triangles, and the scene has up to 1.35 million. The HST has 8 cars. Only cars in the light are drawn, and the new models must cost less than the train of today.
 
 ## More floors
 
@@ -175,14 +247,15 @@ flowchart TB
 
 ## Vehicles, real sizes
 
-Typical sizes for each kind of vehicle. No real operator, maker or livery.
+Typical sizes for each kind of vehicle. No operator or maker names or marks.
 
 | Vehicle | Length | Width | Height | Details that must be right |
 |---|---|---|---|---|
-| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors that swing in. Oxide red body, black window band, grey roof |
+| City bus | 12.0 | 2.55 | 3.0 | 5.9 wheelbase, 0.96 wheels, low floor at 0.33, three doors that swing in. White body, black window band, grey skirt, a leaning yellow block and yellow mirrors |
 | Bendy bus | 18.0 | 2.55 | 3.0 | Two bodies, a bellows, three axles, four doors. Same front and paint as the city bus |
-| Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5 |
-| Sedan, hatchback, van | 4.7, 4.1, 4.9 | 1.82, 1.76, 1.95 | 1.45, 1.48, 1.96 | No real maker's shape. The far models of `shared/cars.js`, with dark glass and no inside |
+| Tram, 5 parts | 32.0 | 2.65 | 3.5 | 1.435 gauge, 0.6 wheels, low floor at 0.35, pantograph to a wire at 5.5. White body, black window band and doors, leaning yellow blocks |
+| Sedan, hatchback, van | 4.7, 4.1, 4.9 | 1.82, 1.76, 1.95 | 1.45, 1.48, 1.96 | No real maker's shape. The far models of `shared/vehicles/`, with dark glass and no inside |
+| Pickup, open and covered | 5.4 | 1.94 | 1.84 | Very rare: one of each |
 | Train, 3 cars | 76.0 | 2.82 | 4.25 | 0.86 wheels, two bogies a car, floor at 0.78 over the rail and 1.2 over the bogies, two doors a car side, pantograph. Cream body, black window band, ochre doors |
 | Subway, 3 cars | 52.6 | 2.70 | 3.6 | 0.85 wheels, floor at 1.05 over the rail, third rail, four doors a car side. Aluminium body, dark teal doors and cab |
 
@@ -191,7 +264,8 @@ Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s
 
 ## The light
 
-- Night by default. `shared/daytime.js` drives the hour, as in Robot car park.
+- Built (Tom, 2026-12-24: "lets GI and RT the shadow and light here"): bounced light from `shared/probegi.ts`, and sun shadows traced through a distance field of the block. The rest of this list is still to come.
+- Built (Tom, 2026-12-24: "lets do ToD and perhaps weather"): six hours on `shared/daytime.js`, with lamps on the street, the square and the platforms. The afternoon is the default.
 - Lamps that belong there: strips over the concourse and the subway, street lamps, a few shop fronts, the light inside each vehicle, headlights.
 - The subway is cooler, the concourse warmer, the street mostly dark. The light comes from lamps on concrete, tile, steel and glass, never from glowing edges.
 - A lit vehicle throws its window light on the platform as it passes.
@@ -204,7 +278,7 @@ Speeds are real or slower: a vehicle comes in at 8 to 12 m/s and brakes at 1 m/s
 | `shared/surfaces-gl.ts` | Concrete, painted metal, steel, pavers |
 | `shared/daytime.js`, `fogvolume.js`, `volnoise.ts`, `smoke.js` | Hour, haze |
 | `shared/detail.js`, `slowtv.js`, `devrows.js` | Pixel ratio and slow-frame steps, sleep, Dev rows |
-| `shared/cars.js`, `carsprings.js` | The cars and vans, and how they lean |
+| `shared/vehicles/` | The cars and vans, and how they lean |
 | `shared/figures.ts` | The placeholder crowd (step 3). It draws flat ink figures; the real people need volume and light |
 
 Two parts do not exist yet, and other toys could use them. Each needs its own bean and Tom's yes when its step comes:
@@ -217,7 +291,7 @@ Two parts do not exist yet, and other toys could use them. Each needs its own be
 - Scene: three.js 0.170, WebGL, TypeScript in `transit/src/`. No downloads.
 - 60 fps on Tom's screen, never under 30. At most 250 draw calls and 1.5 million triangles.
 - One merged mesh for each material of the building. One instanced mesh for each material of a vehicle kind. The crowd is one draw for each body type.
-- One light casts shadows. People get a soft contact shadow.
+- One light casts shadows: the big boxes through the distance field, all else through the shadow map. People get a soft contact shadow.
 - Slow-frame steps: pixel ratio, then haze size, then shadow rate, then the crowd.
 - Reduced motion: no timetable, people stand. A tap shows the vehicle at its stop with no travel.
 - A narrow stage keeps the middle 68 m in view.
@@ -236,7 +310,7 @@ Id `transit`, name "Transit hub". The Dutch name, the motto and the tier are Tom
 | `src/dims.ts` | Every size in this plan, once (pure) |
 | `src/rail.ts` | The timetable and each vehicle's run (pure, tested) |
 | `src/routes.ts`, `src/crowd.ts` | The floors and ways, and the people on them (pure, tested) |
-| `src/scene/` | One module for each level, each vehicle, the light, the haze. `kit.ts` holds the paint, glass, lamps and doors that all vehicles share; `hull.ts` holds the body shape |
+| `src/scene/` | One module for each level, the light, the haze. The vehicles come from `shared/vehicles/`; `vehicles.ts` adds the block's fade |
 | `src/ui/bar.ts` | The bar, Settings and Dev rows, the camera's point of view first |
 
 Also `docs/toys/transit.md`, `src/README.md`, `tests/transit-*.test.mjs`, and one entry in `toys.json`.

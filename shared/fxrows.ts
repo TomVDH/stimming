@@ -41,6 +41,6 @@ export function fxRows(fx: FxSpec, values: Record<string, number>, onChange: (ke
       const put = (v: number) => { values[k] = v; onChange(k, v); };
       // A choice stores its number, as a slider does, so fxStored() reads both.
       if (names) return { ...base, type: 'choice' as const, options: names.map((name, i) => ({ value: String(i), label: name })), value: String(Math.round(values[k] ?? def)), onPick: (v: string) => put(Number(v)) };
-      return { ...base, type: 'slider' as const, min, max, step: st, value: values[k] ?? def, onInput: put };
+      return { ...base, type: 'slider' as const, min, max, step: st, value: values[k] ?? def, onInput: put, unit: fx.units?.[k] };
     });
 }

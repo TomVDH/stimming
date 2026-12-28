@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { longOf, makeRail, midsOf, onTrack, STOCK } from '../transit/src/rail.ts';
-import { AVENUE, BLOCK, DOOR, FLOOR, PIERS, RING, SQUARE, SQUARE_WIRE, STATION, STRIP, SUB, TRAIN_WIRE, TURN, UNDER, WIRE } from '../transit/src/dims.ts';
+import { longOf, makeRail, midsOf, onTrack, OUT, STOCK } from '../transit/src/rail.ts';
+import { AVENUE, BLOCK, DOOR, FLOOR, LINE, PIERS, RING, SQUARE, SQUARE_WIRE, STATION, STRIP, SUB, TRAIN_WIRE, TURN, UNDER, WIRE } from '../transit/src/dims.ts';
 import { GIVE, pose, TRACK, TRACK_IDS } from '../transit/src/lanes.ts';
 import { lamp, makeTraffic } from '../transit/src/traffic.ts';
 
 const DT = 1 / 30, [K0, K1] = AVENUE.kerb;
-const middle = a => a.u - a.long / 2;
+// The third coach of the IC does not count.
+const middle = a => a.u - longOf(a.track.kind) / 2;
 
 test('ten minutes: each vehicle runs in, stops at the middle of its platform and leaves, gently', () => {
   const R = makeRail(), T = makeTraffic(), stops = R.all.map(() => 0);
@@ -22,12 +23,16 @@ test('ten minutes: each vehicle runs in, stops at the middle of its platform and
         // A tram behind a car brakes harder.
         assert.ok(Math.abs(a.v - b.v) < Math.max(s.pull * 1.5, a.track.way ? 2.6 : 0) * DT + 0.25, `${name}: ${b.v} to ${a.v}`);
       }
+      // The express passes at full speed.
+      if (!s.stand && b.state === 'away' && a.state !== 'away') stops[k]++;
+      if (!s.stand) assert.ok(a.state === 'away' || a.state === 'out' && a.v === s.top, name);
       if (a.state === 'stand' && b.state === 'in') { stops[k]++; assert.ok(Math.abs(middle(a) - a.track.stop) < 0.03, name); }
       if (a.state === 'away') assert.ok(a.u - a.long > a.track.to - 1 || a.u <= a.track.from, name);
     });
   }
-  // A tram on the avenue has a longer way and a longer rest.
-  stops.forEach((n, k) => assert.ok(n >= (R.all[k].track.way ? 2 : 4), `track ${k} stopped ${n} times`));
+  // A tram on the avenue has a longer way and a longer rest. The express comes every 4 minutes.
+  // The shunter works on the IC of track 3 at each visit.
+  stops.forEach((n, k) => assert.ok(n >= (R.all[k] === R.ic ? 3 : R.all[k].track.way || !STOCK[R.all[k].track.kind].stand ? 2 : 4), `track ${k} stopped ${n} times`));
 });
 
 test('ten minutes: a tram crosses on green, waits at the ring for cars, and touches no road vehicle', () => {
@@ -75,6 +80,20 @@ test('ten minutes: no car stops hard, and the ring is open more than half of the
   }
   assert.ok(open > 300 / DT, `${(open * DT).toFixed(0)} s`);
   assert.ok(hard < moves * 2e-4, `${hard} of ${moves}`);
+});
+
+test('trains keep left, and trams keep right', () => {
+  // Tracks lie in pairs. A driver to the right (+x) has the viewer on the right.
+  const dir = z => makeRail().all.find(a => a.track.z === z).track.dx, [T1, T2, T3, T4, T5, T6] = STATION.tracks;
+  // Track 4 is a terminus: its train comes in over the crossover from track 5's line, and leaves to the right.
+  assert.deepEqual([T1, T2, T3, T5, T6].map(dir), [-1, 1, -1, -1, 1]);
+  assert.ok(OUT.z === T4 && OUT.dx === 1 && !OUT.over);
+  const a = makeRail().all.find(t => t.track.kind === 'double').track, p = { x: 0, z: 0, dx: 1, dz: 0 };
+  onTrack(a, a.from, p);
+  assert.ok(Math.abs(p.x - 100) < 1e-6 && p.z === T5 && p.dx === -1);
+  onTrack(a, 0, p);
+  assert.ok(Math.abs(p.x) < 1e-6 && Math.abs(p.z - T4) < 1e-6);
+  assert.deepEqual([LINE.tram1, LINE.tram2].map(dir), [1, -1]);
 });
 
 test('the turning tracks keep off the kerbs, the columns, the island and each other', () => {
@@ -125,7 +144,7 @@ test('five minutes: doors open at the platform only, take their time and are shu
       if (a.door === 1 && b.door < 1) opened[k]++;
     });
   }
-  opened.forEach((n, k) => assert.ok(n >= 2, `track ${k} opened ${n} times`));
+  opened.forEach((n, k) => assert.ok(STOCK[R.all[k].track.kind].stand ? n >= (R.all[k] === R.ic ? 1 : 2) : n === 0, `track ${k} opened ${n} times`));
 });
 
 test('the subway train fits its platform, and its doors fit the car', () => {

@@ -5,7 +5,7 @@ status: todo
 type: feature
 priority: normal
 created_at: 2026-12-22T23:30:56Z
-updated_at: 2026-12-22T23:31:31Z
+updated_at: 2026-12-25T01:54:41Z
 parent: stimming-vqjw
 ---
 
@@ -15,3 +15,5 @@ Tom agreed to cloud and fog drift following the rain. Use the same bay wind and 
 - [ ] Check wind turns, fog, idle, dry opening and the renderers.
 
 Paused before edits. Tom wants to find the previous Albedo clouds before the drift changes.
+
+2026-12-24: the clouds part is done in stimming-vqjw (shared/conditions.ts), on the bay's one wind, SEA_WIND. The opening sky is unchanged. Fog has no pattern in Albedo, so it does not drift.

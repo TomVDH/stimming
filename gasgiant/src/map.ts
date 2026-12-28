@@ -57,6 +57,8 @@ precision highp sampler3D;
 in vec2 vUv;
 out vec4 o;
 uniform float uT;
+// 1: no white ovals.
+uniform float uPlain;
 ${SHUT}
 uniform sampler3D uVol;
 ${COMMON}
@@ -102,6 +104,8 @@ vec4 bands(vec2 q) {
   vec2 seed = h22(vec2(floor(q.x/1300.0),1.7));
   vec2 oc = vec2(mod(q.x,1300.0)-650.0-340.0*seed.x, zw+1650.0+245.0*seed.y);
   float oval = 1.0 - smoothstep(0.3,1.0,length(oc / (vec2(150.0,98.0)+seed*vec2(73.0,42.0))));
+  // Close up, the folds tear the ovals into hard scraps.
+  oval *= 1.0 - uPlain;
   top = mix(top, 0.8, oval);
   sat *= 1.0 - 0.85 * oval;
   return vec4(clamp(top, 0.0, 1.0), hue, sat, 0.08 * smoothstep(0.3, 0.8, fil2));
@@ -137,7 +141,9 @@ vec4 cyclone(vec2 e, out float cover) {
   // A shut eye fills with the same banks.
   float re = r / eyeOpen();
   float rise = smoothstep(0.024, 0.25, re + 0.034 * (arm - 0.5));
-  float wall = rise * (1.0 - smoothstep(0.22, 0.52, r));
+  // The crest follows the opening. The outer arms stay in the same winds.
+  float rim = r - 0.14 * max(0.0, eyeOpen() - 1.0) * (1.0 - uArchive);
+  float wall = rise * (1.0 - smoothstep(0.22, 0.52, rim));
   // The crests reach into the belts. Gaps admit the jets.
   cover = 1.0 - smoothstep(0.37, 1.30, r / stormLeft() - 0.23 * (arm - 0.5) - 0.07 * folds);
   cover *= smoothstep(0.0, 0.4, stormLeft());

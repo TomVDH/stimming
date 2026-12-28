@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.worktrees', 'dist', 'docs', '.beans', 'tests', '_site',
-  'accesslab', 'annexlab', 'fxlab', 'glasslab', 'icons', 'introlab',
+  'accesslab', 'annexlab', 'fxlab', 'shaderbench', 'glasslab', 'icons', 'introlab',
   'inventorylab', 'lab', 'menulab', 'modlab', 'overview', 'serieslab', 'citylab',
 ]);
 const SKIP_TOY_SUBDIRS = new Set(['archive', 'protos', 'dev', 'stages']);
@@ -37,7 +37,8 @@ const TOY_NOTES = {
   broodsnijder: 'Force loaf, cut state, camera shot, QA',
   calaeno: 'Initial time, view, craft, debug handle',
   canal: 'Initial dusk slider, idle timeout',
-  carpark: 'Which garage: `tower`, `shaft` or `silo`',
+  carpark: 'Which garage: `tower`, `shaft`, `silo`, `screw`, `barge`, `paternoster`, `carousel`, `library`, `field`, `stacker`, `pencil` or `sky`',
+  emmerich: 'Sea (`classic`, `lite` or `new`), sea state, village seed, quality tier, WebGL 2, renderer checks',
   cauldron: 'WebGL/WebGPU switch, cooked gallery state',
   contour: 'QA handle, reproducible seed',
   eastvan: 'Seek time, dev controls',

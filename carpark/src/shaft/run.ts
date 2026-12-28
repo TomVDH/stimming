@@ -1,7 +1,7 @@
 // The two shafts at work. Each has one lift, one door and its own clock.
 // A lift digs out a car, holds its pallet in the cabin, then puts the new car away.
 import { reduced } from '../../../shared/stim.js';
-import { carOn, fillLot } from '../lot.ts';
+import { carOn, fillLot, lineUp, paceOf, pick, some } from '../lot.ts';
 import { DRIVE, haltStreet, serve, stepDoors, stepStreet, street } from '../street.ts';
 import type { Host } from '../street.ts';
 import { COL, EACH, FACE, levelY, MID, PALLETS } from './dims.ts';
@@ -33,26 +33,25 @@ const fresh = (s: number, seed: number): Shaft => {
 };
 export const shafts = MID.map((_, s) => fresh(s, 1));
 
-/** New shafts from a seed, with every door shut. */
-export function fill(seed: number) {
+/** New shafts from a seed, with every door shut. share: how many of the pallets have a car, 0 to 1. */
+export function fill(seed: number, share = 1) {
+  fillLot(share, seed);
   haltStreet();
-  fillLot();
   for (const s of shafts.keys()) shafts[s] = fresh(s, seed);
 }
 
 /** The shaft that holds pallet p. */
 export const shaftOf = (p: number) => Math.floor(p / EACH);
 let shift = 0;
-const begin = (w: Shaft, steps: Step[], t: number) => { w.steps = schedule(steps, 0); w.done = 0; w.t = t; };
+const begin = (w: Shaft, steps: Step[], t: number) => { w.steps = schedule(steps, 0, paceOf, w.load); w.done = 0; w.t = t; };
 
-/** Asks for the car on pallet p. It waits while its lift is at work. */
+/** Asks for the car on pallet p, or for an empty pallet p for the next car. It waits while its lift is at work. */
 export function fetch(p: number) {
-  if (p < 0 || p >= PALLETS || carOn[p] < 0) return;
+  if (p < 0 || p >= PALLETS) return;
   const s = shaftOf(p), w = shafts[s];
   if (w.p === p && w.mode !== 'store' || w.queue.includes(p)) return;
   if (w.mode !== 'rest') {
-    // The last tap counts.
-    w.queue = [...w.queue.slice(w.queue.length > 1 ? 1 : 0), p];
+    w.queue = lineUp(w.queue, p);
     return;
   }
   w.mode = 'fetch';
@@ -98,7 +97,8 @@ const host: Host = {
 
 function stepLift(s: number, dt: number) {
   const w = shafts[s];
-  if (w.mode !== 'fetch' && w.mode !== 'store') return;
+  // A step of no time would start a lean twice.
+  if (!dt || w.mode !== 'fetch' && w.mode !== 'store') return;
   const was = w.t;
   w.t += dt;
   while (w.done < w.steps.length) {
@@ -124,12 +124,13 @@ export function stepRun(dt: number, onArrive: (c: number) => void): boolean {
   return stepDoors(dt, host) || busy;
 }
 
-/** A random pallet with a car that no one has asked for. s: only from this shaft. */
-export function anyCar(s = NONE): number {
-  const from = [...carOn.keys()].filter(p => carOn[p] >= 0 && (s < 0 || shaftOf(p) === s) && shafts[shaftOf(p)].p !== p && !shafts[shaftOf(p)].queue.includes(p));
-  // A lift that waits goes first.
-  const now = from.filter(p => shafts[shaftOf(p)].mode === 'rest'), of = now.length ? now : from;
-  return of.length ? of[Math.floor(Math.random() * of.length)] : NONE;
+/** A random pallet with a car that no one has asked for, or an empty one when no car is left. */
+export const anyCar = () => pick(idle());
+// The pallets that no one has asked for. A lift that waits goes first.
+function idle(s = NONE): number[] {
+  const from = [...carOn.keys()].filter(p => (s < 0 || shaftOf(p) === s) && shafts[shaftOf(p)].p !== p && !shafts[shaftOf(p)].queue.includes(p));
+  const now = from.filter(p => shafts[shaftOf(p)].mode === 'rest');
+  return now.length ? now : from;
 }
 
 // Slow TV: the seconds to each lift's next car.
@@ -141,7 +142,7 @@ export function stepAuto(dt: number, on: boolean): boolean {
     if (w.mode !== 'rest') continue;
     rests[s] -= dt;
     if (rests[s] > 0) continue;
-    fetch(anyCar(s));
+    fetch(some(idle(s)));
     rests[s] = 1 + 7 * Math.random();
   }
   return true;

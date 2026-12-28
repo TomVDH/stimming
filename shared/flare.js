@@ -20,7 +20,7 @@
 //   flGhosts(uv, src, asp, size, spread, back)
 //   flWarm(col, warmth)                 pull a colour to orange or to cream
 // Each part returns a weight. Multiply it by a colour and a gain.
-// fxlab/ shows each toy's copy against these parts.
+// shaderbench/ shows each toy's copy against these parts.
 //
 // The Buoy Business flare (Havoc lensflare.js and orbNode), in one call:
 //   c += flBuoy(uv, src, asp, col, size, vec3(orb, streak, ghost), FL_BB, warmth);

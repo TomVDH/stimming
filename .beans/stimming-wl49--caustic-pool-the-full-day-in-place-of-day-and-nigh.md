@@ -1,11 +1,11 @@
 ---
 # stimming-wl49
 title: 'Caustic pool: the full day in place of Day and Night'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-24T05:19:53Z
-updated_at: 2026-12-24T09:35:12Z
+updated_at: 2026-12-26T11:47:17Z
 parent: stimming-nrme
 blocked_by:
     - stimming-uepg
@@ -16,7 +16,7 @@ Tom: "ToD too must follow shared modules ideally"; "retain the good shadng udrin
 - [x] An hour slider from `shared/daytime.js` replaces Day and Night
 - [x] The sky comes from the shared sky
 - [x] Each pool keeps its night lamp look
-- [ ] Tom's look
+- [x] Tom's look (2026-12-26: "Looks right")
 
 ## Result (2026-12-24)
 
@@ -26,3 +26,7 @@ Tom: "ToD too must follow shared modules ideally"; "retain the good shadng udrin
 - A low sun throws the shadow of the rim on the water. Its rainbow edges and its glint fade.
 - The shared modules did not change. The Dev sheet shows the Daytime rows.
 - GPU time of the view, laptop, 2016 x 1504, busy computer: 5.6 to 8.5 ms.
+
+## Summary of Changes
+
+A Time slider from 0 to 24 replaces Day and Night in Caustic pool. The sun, the moon, the sky, the lamps and the ray-traced light follow the hour through `shared/daytime.js` and `shared/sky.js`. 13:00 and 1:00 keep the old Day and Night.

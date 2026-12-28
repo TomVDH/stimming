@@ -2,12 +2,13 @@
 // A few stay on at rest. A lamp wakes near the pointer, and where a walk round the tower passes.
 // While the machine works, only the cells that it serves are on, and the lift brings its own light.
 // Pure: no three.js, no DOM.
+import { RULE } from '../sense.ts';
 import { COLS, FIRST, LEVELS, RING } from './dims.ts';
 
 /** Row 0 is the ground floor; row r is level r - 1. Lamp i is row r, bay k: i = r * RING + k. */
 export const ROWS = LEVELS + 1, LAMPS = ROWS * RING;
 /** The share of lamps on at rest, and the seconds that a woken lamp and one behind the lift stay on. */
-export const SENSE = { rest: 0.22, stay: 20, trail: 2 };
+export const SENSE = { ...RULE };
 const rowOf = (i: number) => Math.floor(i / RING), bayOf = (i: number) => i % RING;
 /** True for a lamp in a cell. The cut and the ground floor have none. */
 export const stands = (i: number) => rowOf(i) > 0 && bayOf(i) >= FIRST && bayOf(i) < FIRST + COLS;

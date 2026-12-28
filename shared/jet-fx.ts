@@ -5,18 +5,19 @@ import type { FxSpec } from './fx-spec.js';
 const D = { thr: 0.45, len: 3, r0: 0.53, spread: 0, feather: 1, bright: 1, heat: 1, speed: 6, turb: 0.5, dia: 5, sAmount: 1.4, sDark: 0.4, sLife: 4.2, sSpeed: 1.45, sLit: 1, sGlow: 4.3, gasK: 1, gasBlur: 1, occK: 1, heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, hFlow: 1, shimSize: 0.1, flute: 3.2, fluteW: 1, fluteLen: 0.65 };
 
 export const JET_FX = {
-  id: 'jet', group: 'Jet exhaust', defaults: D,
+  id: 'jet', role: 'effect', takes: { wind: 'u.wind' }, group: 'Jet exhaust', defaults: D,
+  units: { thr: [100, ' %', 0], len: [1, ' m', 1], r0: [1, ' m', 2], spread: [100, ' %', 1], feather: [100, ' %', 0], sLife: [1, ' s', 2], sSpeed: [1, '\u00d7', 2] },
   rows: [
-    ['thr', 'Throttle', 0, 1, 0.01, D.thr, 'Engine power. 45% is the toy\u2019s hover. The engine spools up in about 0.4 s and down in about 0.8 s.'],
+    ['thr', 'Throttle', 0, 1, 0.01, D.thr, 'Engine power. 45 % is the toy\u2019s hover. The engine spools up in about 0.4 s and down in about 0.8 s.'],
     ['len', 'Length', 0.5, 10, 0.1, D.len, 'How far the jet drives the gas before it runs free.'],
-    ['r0', 'Nozzle radius', 0.1, 1, 0.01, D.r0, 'The nozzle\u2019s radius: the width of the hot core.'],
-    ['spread', 'Spread', 0, 0.5, 0.005, D.spread, 'How fast the jet widens, in metres per metre down it.'],
+    ['r0', 'Nozzle radius', 0.1, 1, 0.01, D.r0, 'Sets the width of the hot core.'],
+    ['spread', 'Spread', 0, 0.5, 0.005, D.spread, 'How fast the jet widens down its length.'],
     ['feather', 'Tail falloff', 0, 1, 0.01, D.feather, 'How softly the flame ends: long fades early, short holds, then cuts.'],
-    ['bright', 'Brightness', 0, 10, 0.05, D.bright, 'The flame\u2019s glow.'],
+    ['bright', 'Intensity', 0, 10, 0.05, D.bright, 'How bright the flame glows.'],
     ['heat', 'Heat', 0, 10, 0.05, D.heat, 'Heat fed into the jet\u2019s core: a hotter, longer flame.'],
     ['speed', 'Flow speed', 0, 6, 0.05, D.speed, 'How fast the gas leaves the nozzle. Past 40 m/s it is held, or the gas breaks into puffs.'],
     ['turb', 'Turbulence', 0, 6, 0.05, D.turb, 'How much the gas stirs.'],
-    ['dia', 'Shock diamonds', 0, 20, 0.05, D.dia, 'Shock diamonds: bright cells on the jet\u2019s axis, where the exhaust leaves faster than sound. More throttle spaces them wider.'],
+    ['dia', 'Shock diamonds', 0, 20, 0.05, D.dia, 'Bright cells on the jet\u2019s axis, where the exhaust is faster than sound.'],
     ['sAmount', 'Soot density', 0, 10, 0.05, D.sAmount, 'Soot made in the jet: the flame cools to it on the way down.'],
     ['sDark', 'Soot absorption', 0, 4, 0.01, D.sDark, 'From pale steam to black soot; darker soot also hides more of what lies behind it.'],
     ['sLife', 'Soot lifetime', 0.1, 10, 0.05, D.sLife, 'About how long soot lasts before it thins away.'],

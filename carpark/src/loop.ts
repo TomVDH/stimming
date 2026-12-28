@@ -9,11 +9,12 @@ import { hideCar, placeCar, playLean, renew, sendCars, stepCars } from './scene/
 import { setDoor, setSignal } from './scene/door.ts';
 import { stepBeacon } from './scene/beacon.ts';
 import { stepHaze } from './scene/haze.ts';
-import { CAM, D, stepView } from './view.ts';
+import { CAM, D, stepView, widen } from './view.ts';
 import { garage } from './site.ts';
 import { filmGap, filmHolds, filmOwes } from './film.ts';
 import { paint } from './picture.ts';
-import { doorAt, driveAt, gateAt, goAt, goneAt, lampsAt, nextAt, street, tableAt } from './street.ts';
+import { jumped, stepRide } from './ride.ts';
+import { doorAt, driveAt, gateAt, goAt, goneAt, goneLampsAt, goneTurnAt, lampsAt, street, tableAt, turnAt, waitAt } from './street.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
 import { setGate } from './scene/gate.ts';
@@ -22,21 +23,24 @@ import type { Lit } from './scene/heads.ts';
 
 /** Slow TV: a garage left alone works by itself. */
 export const tv = slowTV({ toy: 'carpark', onCalm: () => wake(), onWake: () => wake() });
+const calm = () => tv.state === 'calm' && !reduced();
 
 // On the last rung a moving garage redraws its shadows every third frame.
 let tick = 0;
 
 // Puts a car on the street, or takes it away.
 const lit: Lit[] = [];
-function show(c: number, spot: Spot | null, level = 1) {
+function show(c: number, spot: Spot | null, level = 1, beam = 1, turn = 0) {
   if (!spot) { hideCar(c); return; }
   const y = STREET + (garage.rise?.(spot.x) ?? 0);
   placeCar(c, spot.x, y, spot.z, spot.h, true);
-  lit.push({ c, spot, y, level });
+  lit.push({ c, spot, y, level, beam, turn });
 }
 
 // True while a body still swings on its springs.
 let sways = false;
+// True while the camera goes with a car.
+let rides = false;
 export function draw(shade = true, dt = 0) {
   try {
     garage.place();
@@ -49,17 +53,19 @@ export function draw(shade = true, dt = 0) {
     for (const g of street.gates.keys()) setGate(g, gateAt(g));
     lit.length = 0;
     for (const [i, d] of street.doors.entries()) {
-      if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i));
-      if (d.gone >= 0) show(d.gone, goneAt(i));
-      if (d.next >= 0) show(d.next, nextAt(i));
+      if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i), 1, turnAt(i));
+      if (d.gone >= 0) show(d.gone, goneAt(i), goneLampsAt(i), 1, goneTurnAt(i));
+      for (const { c, spot, beam, turn } of waitAt(i)) show(c, spot, 1, beam, turn);
     }
+    for (const c of street.away) hideCar(c);
     for (const m of street.leans.splice(0)) playLean(m.c, m, m.age);
     if (dt) sways = stepCars(dt);
+    rides = stepRide(dt, calm());
     setHeads(lit);
     sendCars();
   } finally {
     // A frame from outside the loop is a cut.
-    paint(shade, !dt);
+    paint(shade, !dt || jumped());
   }
 }
 function loop(now: number) {
@@ -75,11 +81,13 @@ function loop(now: number) {
   let moving = false, lit = false, turning = false, auto = false, drifts = false;
   try {
     // Reduced motion starts nothing by itself.
-    auto = garage.auto(dt, tv.state === 'calm' && !reduced());
+    auto = garage.auto(dt, calm());
     moving = garage.step(dt, c => renew(c, 1 + Math.random() * 1e6));
     lit = stepBeacon(dt, moving);
+    const az = CAM.az;
+    if (garage.rush) widen(garage.rush.on());
     turning = stepView(dt);
-    if (turning) garage.pass(now / 1000, CAM.az);
+    if (CAM.az !== az) garage.pass(now / 1000, CAM.az);
     if (garage.glow(dt, now / 1000)) lit = true;
     drifts = garage.drift?.(dt, (tv.state === 'active' || tv.state === 'calm') && !reduced()) ?? false;
     stepHaze(dt);
@@ -89,7 +97,7 @@ function loop(now: number) {
     draw(shade && (D.rung < 3 || !(moving || lit) || ++tick % 3 === 0), dt);
   }
   // A still garage ends the loop; a tap or a drag wakes it.
-  const moves = moving || lit || turning || sways || held || auto || drifts;
+  const moves = moving || lit || turning || sways || held || auto || drifts || rides;
   if (filmOwes(moves) || moves) { state.raf = requestAnimationFrame(loop); return; }
   // Woken lamps go off later; until then the page sleeps.
   clearTimeout(nap);

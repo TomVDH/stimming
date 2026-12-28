@@ -7,7 +7,9 @@ import { aim, CAM, face } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { garage, site } from '../site.ts';
 import { GARAGES, swap } from '../pick.ts';
+import { fullness } from '../fullness.ts';
 import { DRIVE } from '../street.ts';
+import { TABLES } from '../lane.ts';
 import { renew, setLive, setShine, SHINE } from '../scene/cars.ts';
 import { SPRINGS } from '../scene/carkit.js';
 import { setSteel, STEEL } from '../scene/steel.ts';
@@ -20,7 +22,9 @@ import { moduleRows, readRows } from '../../../shared/devrows.js';
 import { draw as paint, tv, wake } from '../loop.ts';
 import { film, lookRow } from '../film.ts';
 import { filmRows } from '../../../shared/film-dev.js';
+import { RIDE, setView, VIEWS, viewNow } from '../ride.ts';
 import { state } from '../state.ts';
+import { still } from '../picture.ts';
 
 // A row never draws before the first frame is ready.
 const draw = () => { if (state.ready) paint(); };
@@ -28,7 +32,7 @@ const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 
 // Reset: a new garage on a new seed, with new cars.
 const reset = () => {
   const seed = 1 + Math.floor(Math.random() * 1e6);
-  garage.fill(seed);
+  garage.fill(seed, fullness());
   for (let c = 0; c < site.cars; c++) renew(c, seed);
   draw();
   wake();
@@ -74,7 +78,20 @@ const castRow = (id: keyof typeof CONCRETE, label: string, max: number, group?: 
 // A garage's own row changes a number; the loop then shows it.
 const own = (row: SettingRow): SettingRow => (row.type === 'slider' ? { ...row, onInput: v => { row.onInput?.(v); wake(); } } : row);
 
+const look = (v: string) => { setView(v); draw(); wake(); };
+// The V key goes through the views.
+addEventListener('keydown', e => {
+  if (e.key.toLowerCase() !== 'v' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.target as Element).closest?.('input, textarea, select')) return;
+  const v = VIEWS[(VIEWS.findIndex(o => o.value === viewNow()) + 1) % VIEWS.length].value;
+  look(v);
+  ui.setting('view')?.set(v, false);
+});
+const rideRow = (id: keyof typeof RIDE, label: string, min: number, max: number, step: number, group?: string) => ({
+  id: `ride-${id}`, label, type: 'slider' as const, min, max, step, value: RIDE[id], persist: true, group,
+  onInput: (v: number) => { RIDE[id] = v; draw(); },
+});
 const SETTINGS: SettingRow[] = [
+  { type: 'choice', id: 'view', label: 'Camera', hint: 'It goes with each car that a machine moves, until the car stands or is gone.', value: 'garage', options: VIEWS, onPick: look },
   { type: 'choice', id: 'lean', label: 'Suspension', value: 'baked', persist: true,
     options: [{ value: 'baked', label: 'Baked' }, { value: 'live', label: 'Physics' }],
     onPick: (v: string) => { setLive(v === 'live'); draw(); } },
@@ -83,10 +100,12 @@ const DEV: SettingRow[] = [
   ...garage.rows.map(own),
   driveRow('door', 'Door (s)', 0.3, 8, 0.1, 'Street'),
   driveRow('gate', 'Barrier (s)', 0.3, 6),
-  driveRow('leave', 'Drive out to the turntable (s)', 1, 20),
-  driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
-  driveRow('back', 'Back into the bay (s)', 1, 20),
-  driveRow('turn', 'Turntable (degrees a second)', 5, 90, 1),
+  ...(TABLES.length ? [
+    driveRow('leave', 'Drive out to the turntable (s)', 1, 20),
+    driveRow('enter', 'Drive in to the turntable (s)', 1, 20),
+    driveRow('back', 'Back into the bay (s)', 1, 20),
+    driveRow('turn', 'Turntable (degrees a second)', 5, 90, 1),
+  ] : [driveRow('enter', 'Drive in (s)', 1, 20)]),
   springRow('rate', 'Spring rate (Hz)', 0.5, 4, 0.05, 'Suspension'),
   springRow('damp', 'Dampers', 0.05, 1, 0.01),
   springRow('high', 'Centre of mass (m)', 0, 1.2, 0.01),
@@ -122,14 +141,22 @@ const DEV: SettingRow[] = [
   camRow('ly', 'Look at height', -40, 20, 0.05),
   camRow('fov', 'Lens', 10, 70, 1),
   camRow('fit', 'Fit width', 5, 60, 0.5),
+  rideRow('gap', 'From one ride to the next in Slow TV (s)', 5, 300, 1, 'Camera with a car'),
+  rideRow('seats', "Rides in the driver's seat (share)", 0, 1, 0.01),
+  rideRow('away', 'Beside the car: distance (m)', 3, 30, 0.1),
+  rideRow('high', 'Beside the car: height (m)', -1, 12, 0.1),
+  rideRow('lens', 'Beside the car: lens', 10, 80, 1),
+  rideRow('wide', "Driver's seat: lens", 30, 100, 1),
+  rideRow('down', "Driver's seat: look down (degrees)", -10, 25, 0.5),
 ];
 export const ui = initPage({ id: TOY, silent: true, bar: {
-  choice: { label: 'Garage', value: site.id, options: GARAGES, onPick: swap },
+  choice: { label: 'Garage', value: site.id, options: GARAGES, onPick: (id: string) => swap(id, () => { if (state.ready) paint(); return still(); }) },
   actions: [
     { verb: 'fetch', key: 'F', label: 'Fetch', onPress: () => { garage.fetch(garage.anyCar()); wake(); } },
+    ...(garage.rush ? [{ verb: 'rush', key: 'H', label: 'Rush hour', onPress: () => { garage.rush!.start(); wake(); } }] : []),
     { verb: 'reset', key: 'R', label: `Reset${RESET_SVG}`, onPress: reset },
   ],
-  help: [['click a car', 'Fetch it'], ['drag', 'Turn the garage'], ['← →', 'Turn the garage in steps'], ['Home', 'See the front again'], ['F', 'Fetch a random car'], ['R', 'New garage']],
+  help: [['click a car', 'Fetch it'], ['drag', 'Turn the garage'], ['← →', 'Turn the garage in steps'], ['scroll or pinch', 'Zoom in and out'], ['+ −', 'Zoom in steps'], ['Home', 'See the whole front again'], ['F', 'Fetch a random car, or let one in when the garage is empty'], ...(garage.rush ? [['H', 'Rush hour: a line of cars at each door'] as [string, string]] : []), ['V', "Ride along: beside the car, or in the driver's seat"], ['R', 'New garage, emptier or fuller']],
   settings: SETTINGS,
   performance: [lookRow(draw)],
   quality: true,

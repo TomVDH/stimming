@@ -3,7 +3,7 @@ import { Color, DirectionalLight, Fog, HemisphereLight, PerspectiveCamera, Scene
 import { dayClock, HOURS, photocell } from '../../../shared/daytime.js';
 import { qs, renderer, saved, TOY } from '../setup.ts';
 import { buildRig, lampLevel, LEG } from './rig.ts';
-import { FOG, sea, seaLegs, seaSprayU, seaU, seaWeather, wind } from '../sea/sea.ts';
+import { FOG, sea, seaLegs, seaSprayU, seaU, seaWeather, wx } from '../sea/sea.ts';
 import { makeEnv } from './env.ts';
 import { wearU } from './wear.ts';
 import { impactMesh, impactU } from '../sea/impact.ts';
@@ -196,7 +196,7 @@ export function applyDay() {
     blastU.uBKey.value.copy(seaU.uKey.value).multiplyScalar(1 / KEY_GAIN);
     blastU.uBKeyDir.value.copy(seaU.uKeyDir.value);
     // The smoke follows the weather's wind, along the waves.
-    const breeze = wind();
+    const breeze = wx.steady();
     blastU.uBWind.value.set(breeze.x, breeze.z);
     // The light sits at the fire ball's own height: low at the rig, then it climbs with the fire.
     // Later only the burning water is left, so the light comes down to the sea.

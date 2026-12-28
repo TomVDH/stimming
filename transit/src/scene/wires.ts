@@ -3,6 +3,7 @@ import { BoxGeometry } from 'three';
 import { AVENUE, FAR, FLOOR, ISLAND, LINE, ROOF, SQUARE, SQUARE_WIRE, STATION, STRIP, TRAIN_WIRE, TURN, UNDER, WIRE } from '../dims.ts';
 import { pose, TRACK } from '../lanes.ts';
 import type { TrackId } from '../lanes.ts';
+import { ROUTES, zOn } from '../switches.ts';
 import { add, box, into } from './grey.ts';
 
 const FINE = 0.018, STEPS = 8;
@@ -109,6 +110,15 @@ function train() {
       for (const x of ribs) box('steel', x - 0.04, x + 0.04, y + rise, rib(z) + 0.1, z - 0.04, z + 0.04);
     });
   }
+  // The wires over a route part from the track's own wire at the first gantry past the tips.
+  for (const r of Object.values(ROUTES)) into('wire', () => {
+    const at = (x: number): [number, number] => [x, zOn(r, x)], own = [...gantries.filter(x => x >= r.x0), FAR];
+    own.slice(1).forEach((x, i) => {
+      if (own[i] >= r.end) return;
+      span(at, own[i], x, y, rise);
+      if (x < r.end) box('steel', x - 0.04, x + 0.04, y + rise, beam, zOn(r, x) - 0.04, zOn(r, x) + 0.04);
+    });
+  });
 }
 export function wires() {
   street();

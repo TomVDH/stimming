@@ -1,7 +1,7 @@
 // The aisles leave a sight line from the till to both windows.
 import { CylinderGeometry, Group, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader, type Material } from 'three/webgpu';
 import { FRONT } from '../measures.ts';
-import { M, PACKS, box, put } from './kit.ts';
+import { M, PACKS, box, flipped, matte, put } from './kit.ts';
 import { DRINKS, SNACKS, merchandise, price, wrap, type Good } from './goods.ts';
 
 function face(g: Group, m: Material, name: Good, x: number, y: number, z: number, w: number, h: number) {
@@ -77,8 +77,11 @@ function aisle(g: Group, z: number, start: number, count: number, seed: number, 
   }
 }
 
+/** The snack bags from inside the shop: plain foil. */
+const FOIL = matte(.36, .012, 80, .5);
+
 /** The crimped seam is wider and thinner than the filled bag. */
-function strip(g: Group, x: number, z: number, seed: number, labels: Material) {
+function strip(g: Group, rear: Group, x: number, z: number, seed: number, labels: Material) {
   box(g, M.iron, [x - .008, x + .008], [1.28, 2.75], [z - .05, z - .04]);
   for (let i = 0; i < 5; i++) {
     const y = 1.42 + i * .241, bag = new Group();
@@ -92,6 +95,9 @@ function strip(g: Group, x: number, z: number, seed: number, labels: Material) {
       pos.setZ(p, .06 * (1 - u * u) * (1 - v * v) + .006 * Math.sin(p * 5));
     }
     geo.computeVertexNormals();
+    const plain = put(rear, flipped(geo), FOIL, x, y, z);
+    plain.rotation.copy(bag.rotation);
+    plain.castShadow = false;
     put(bag, wrap(geo, SNACKS[colour]), labels);
     box(bag, M.steel, [-.018, .018], [.117, .131], [-.048, .007]);
   }
@@ -118,7 +124,10 @@ export function stock(g: Group, sheet: HTMLImageElement, wake: () => void) {
   const wall = new Group();
   wall.rotation.y = Math.PI / 2; wall.position.x = -FRONT + .41; g.add(wall);
   aisle(wall, 0, .45, 10, 13, labels);
-  for (const x of [-4.05, -3.82, -2.5]) strip(g, x, -.31, Math.round(-x * 6), labels);
+  // rear holds what only an eye inside the shop sees.
+  const rear = new Group(), rearWall = new Group();
+  rearWall.rotation.copy(wall.rotation); rearWall.position.copy(wall.position); rear.add(rearWall);
+  for (const x of [-4.05, -3.82, -2.5]) strip(g, rear, x, -.31, Math.round(-x * 6), labels);
   // A laminate checkout with the monitor facing the clerk.
   box(g, M.wood, [-1.53, -.73], [.28, 1.24], [-5.26, -3.15]);
   box(g, M.frame, [-1.59, -.67], [1.24, 1.31], [-5.32, -3.1]);
@@ -133,7 +142,7 @@ export function stock(g: Group, sheet: HTMLImageElement, wake: () => void) {
       const a = x + .032 * j;
       box(g, PACKS[(i * 3 + j) % 6], [a, a + .028], [1.42, 1.56], [-3.44, -3.37]).rotation.x = -.15;
     }
-    strip(wall, 3.45 + .25 * i, FRONT - .81, i * 2, labels);
+    strip(wall, rearWall, 3.45 + .25 * i, FRONT - .81, i * 2, labels);
   }
   // The till faces the side window. Keep the clerk's lane clear.
   const till = new Group();
@@ -158,5 +167,5 @@ export function stock(g: Group, sheet: HTMLImageElement, wake: () => void) {
     box(till, PACKS[i], [x, x + .075], [1.12, 1.187], [.08, .12]);
     box(till, M.white, [x, x + .075], [1.1, 1.121], [.075, .146]);
   }
-  return { fridge, labels };
+  return { fridge, labels, rear };
 }

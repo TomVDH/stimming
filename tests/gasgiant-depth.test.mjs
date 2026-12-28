@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, furnaceLoad, gasKelvin, bar, diveSpeed, entryChar, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
+import { ALT_TOP, ALT_DEEP, BROWN_TOP, WATER_BASE, DEPTH_STOPS, LAYERS, trackPosition, cycloneTrack, cycloneFlow, levelHull, stepHull, crushView, frameBend, furnaceLoad, gasKelvin, bar, diveSpeed, entryChar, airLoad, deckWind, cavityRattle, pressureLoad, meterState, paneRain } from '../gasgiant/src/world.ts';
 import { TW_MAX, nearCount, twisterUniforms } from '../gasgiant/twisters.js';
 import { cabinTransfer, GI_W } from '../gasgiant/src/bulkhead.ts';
 import { ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS, companion, stormPosition, wakePoint, writeWake } from '../gasgiant/src/world.ts';
@@ -149,6 +149,18 @@ test('pressure releases before the hot glass and liner cool', () => {
   for (const threshold of [770, 870, 917]) {
     assert.ok(pinch(threshold) - pinch(threshold - 0.01) >= 0.1, 'a joint snaps without easing');
   }
+});
+
+test('the frame bows, holds, then keeps its folds on the way up', () => {
+  assert.deepEqual(frameBend(300, 300), { bow: 0, rail: 0, cheek: 0, slip: 0 });
+  const held = frameBend(769, 769);
+  assert.equal(held.bow, 1);
+  assert.equal(held.rail, 0);
+  assert.equal(frameBend(770, 770).rail, 1);
+  assert.equal(frameBend(869, 869).cheek, 0);
+  assert.equal(frameBend(870, 870).cheek, 1);
+  assert.equal(frameBend(917, 917).slip, 1);
+  assert.deepEqual(frameBend(300, 880), { bow: 0, rail: 1, cheek: 1, slip: 0 });
 });
 
 test('the cabin folds twice and cuts to silence within a quarter second', () => {

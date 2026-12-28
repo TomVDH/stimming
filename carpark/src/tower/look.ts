@@ -8,8 +8,8 @@ const { abs, clamp, floor, If, length, max, mix, smoothstep, step, vec3 } = T;
 setLook({
   inside,
   level: lampLevel,
-  // The left wall keeps street light out of the tower.
-  outside: (p: N) => smoothstep(X0 - 0.19, X0 - 0.14, p.x).oneMinus(),
+  // The end walls keep street light out of the tower.
+  outside: (p: N) => smoothstep(-X0 + 0.14, -X0 + 0.19, abs(p.x)),
   air: {
     light: (p, d, { lamp, street }) => {
       const out = vec3(0).toVar();

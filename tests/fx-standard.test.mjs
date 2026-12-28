@@ -3,13 +3,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { BENCH, FAMILIES } from '../fxlab/cards.js';
+import { BENCH, FAMILIES } from '../shaderbench/cards.js';
 import { DEV_ROWS } from '../shared/devrows.js';
-import { neutralValues, sidesOf } from '../fxlab/values.js';
+import { neutralValues, sidesOf } from '../shaderbench/values.js';
+import { SIGNALS } from '../shared/signals.js';
+import { SKYWEATHER } from '../shared/system-skyweather.js';
+import { SMOKEFIRE } from '../shared/system-smokefire.js';
+import { PICTURE } from '../shared/system-picture.js';
+import { WETPANE } from '../shared/system-wetpane.js';
+import { SEASTATE } from '../shared/system-seastate.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
-const AUDIT = JSON.parse(read('fxlab/data.json')).files;
+const AUDIT = JSON.parse(read('shaderbench/data.json')).files;
 const cards = Object.entries(BENCH);
 
 const OWED = {
@@ -24,7 +30,20 @@ const OWED = {
   // The panel does not wear the shell's Dev sheet yet (Tom, 2026-12-19: "card per card as we continue").
   sheet: [],
   // No toy loads the module yet.
-  toys: ['operator', 'bokeh'],
+  // picture: no toy joins the Picture chain system yet (stimming-2vcd).
+  // wetpane: no toy joins the Wet pane system yet (stimming-6i62).
+  toys: ['bokeh', 'operator', 'picture', 'wetpane'],
+  // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
+  tipLength: ['vehicles'],
+  // A tip names a file or a function.
+  tipCode: [],
+  // A label holds its unit.
+  labelUnit: ['vehicles'],
+  // A module knob's unit stands on the card, so no Dev sheet shows it. It moves to the front (units).
+  // Cloud light's lengths are in the toy's units; the card shows them in km.
+  cardUnits: ['clouds'],
+  // The Shared vehicles chat owns the vehicles front.
+  role: ['vehicles'],
 };
 /** Fails on a card that breaks a rule, and on an exception that is no longer one. */
 function holds(rule, broken) {
@@ -44,7 +63,7 @@ test('every card has a family, a scene and a module file', () => {
 
 test('a card holds known fields only, so no flag comes back', () => {
   const known = new Set(['name', 'file', 'also', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
-    'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips', 'share', 'gallery']);
+    'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips', 'share', 'gallery', 'model', 'more']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });
 
@@ -53,7 +72,7 @@ test('lab, off, dev and run point at things the card has', () => {
     const keys = new Set([...c.knobs.map(k => k[0]), ...(c.picks ?? []).map(p => p.key), ...(c.calls ? ['call'] : [])]);
     for (const k of [...(c.lab ?? []), ...(c.devKeys ?? []), ...Object.keys(c.off === true ? {} : c.off ?? {})]) assert.ok(keys.has(k), `${id}: ${k} is no knob`);
     for (const m of [c.dev ?? []].flat()) assert.ok(DEV_ROWS[m], `${id}.dev: ${m} is no group of DEV_ROWS`);
-    for (const r of c.run ?? []) assert.ok(['play', 'step', 'clear', 'gust'].includes(r), `${id}.run: ${r}`);
+    for (const r of c.run ?? []) assert.ok(['play', 'step', 'clear', 'gust', 'again', 'copy'].includes(r), `${id}.run: ${r}`);
   }
 });
 
@@ -63,9 +82,9 @@ test('a card file exports make() and leaves its canvas to the frame', () => {
     const files = [...String(c.load).matchAll(/import\('\.\/(\w+\.js)'\)/g)].map(m => m[1]);
     assert.ok(files.length, `${id}: load imports no file`);
     for (const file of files) {
-      const code = read(`fxlab/${file}`);
+      const code = read(`shaderbench/${file}`);
       // albedobench.js gives one { make } for each effect.
-      assert.match(code, /export (async )?function make\(|\{ make: \(/, `${id}: fxlab/${file} has no make()`);
+      assert.match(code, /export (async )?function make\(|\{ make: \(/, `${id}: shaderbench/${file} has no make()`);
       assert.doesNotMatch(code, /canvas\.style\.display/, `${id}: the frame shows and hides the canvas`);
     }
   }
@@ -83,9 +102,9 @@ test('a card with a stage of its own can fall back to its plain scene', () => {
 });
 
 test('the page has no code for one card', () => {
-  const page = read('fxlab/index.html');
+  const page = read('shaderbench/index.html') + read('shaderbench/page.js');
   assert.doesNotMatch(page, /import\('\.\/\w+bench\.js'\)|from '\.\/(?!bench\.js)\w+bench\.js'/, 'a card loads through its data');
-  for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `index.html asks for ${id}`);
+  for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `page.js asks for ${id}`);
 });
 
 test('each effect has a front', () => holds('front', (_id, c) => !c.fx));
@@ -124,7 +143,7 @@ test('each group of a Dev-style card resets to neutral', () => {
 
 test('a card keeps the choice names it writes', () => {
   // fromFront() writes names, so a card's own names stand after it.
-  for (const block of read('fxlab/cards.js').split(/^  (?=\w+: )/m)) {
+  for (const block of read('shaderbench/cards.js').split(/^  (?=\w+: )/m)) {
     const own = block.search(/^    names: /m), front = block.search(/\.\.\.fromFront\(/);
     if (own >= 0 && front >= 0) assert.ok(own > front, `${block.slice(0, block.indexOf(':'))}: names stand before fromFront()`);
   }
@@ -160,3 +179,60 @@ test('each card\'s file is in the toy audit', () => {
 });
 
 test('each card\'s Toys tab has a toy', () => holds('toys', (_id, c) => !AUDIT[c.file]?.users.length));
+
+// Tom, 2026-12-24: "how do they click together? What is their interoperability? How to keep things optional".
+const tipsOf = c => Object.values(c.tips ?? {}).filter(t => typeof t === 'string');
+test('a tip is 100 characters or fewer', () => holds('tipLength', (_id, c) => tipsOf(c).some(t => t.length > 100)));
+test('a tip names no file and no function', () => holds('tipCode', (_id, c) => tipsOf(c).some(t => /shared\/|\.(ts|js)\b|\(\)/.test(t))));
+test('a label holds no unit', () => holds('labelUnit', (_id, c) => c.knobs.some(k => /\((m|m\/s|s|km)\)|, (s|x|1\/m)$/.test(k[1]))));
+
+test('a module knob\'s unit stands in the front', () => holds('cardUnits', (_id, c) => { const rows = new Set(c.fx?.rows.map(r => r[0])); return Object.keys(c.units ?? {}).some(k => rows.has(k) && !c.lab?.includes(k)); }));
+
+test('each front says its role', () => holds('role', (_id, c) => !c.fx?.role));
+
+test('a front\'s wiring names signals and fronts that exist', () => {
+  const fronts = new Set([...cards.map(([, c]) => c.fx?.id), ...Object.keys(DEV_ROWS), ...SYSTEMS.flatMap(x => x.modules)]);
+  for (const [id, { fx }] of cards) {
+    if (!fx) continue;
+    if (fx.role) assert.ok(['part', 'effect', 'bundle', 'driver', 'pass', 'runner'].includes(fx.role), `${id}.role: ${fx.role}`);
+    for (const k of [...Object.keys(fx.takes ?? {}), ...(fx.gives ?? [])]) assert.ok(SIGNALS[k], `${id}: ${k} is no signal of shared/signals.ts`);
+    for (const m of [...(fx.partners ?? []), ...(fx.needs ?? [])]) assert.ok(fronts.has(m), `${id}: ${m} is no front`);
+    assert.ok(!fx.gives || fx.role === 'driver', `${id}: only a driver gives signals`);
+  }
+});
+
+// A system that imports an effect would load it in every toy: the modules stay optional.
+const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE, SEASTATE];
+test('a system file imports no effect', () => {
+  for (const sys of SYSTEMS) {
+    const code = read(`shared/system-${sys.id}.ts`);
+    const from = [...code.matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)];
+    assert.ok(from.length, `${sys.id}: imports`);
+    for (const [, type, file] of from) assert.ok(type || ['fxrows', 'system'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types, system.js and fxrows.js may load`);
+    for (const id of sys.drivers) assert.ok(sys.modules.includes(id), `${sys.id}: the driver ${id} stands in modules`);
+    for (const s of sys.gives ?? []) assert.ok(SIGNALS[s], `${sys.id}: ${s} is no signal of shared/signals.ts`);
+    // post3 has no card: Tom retired it, 2026-12-26 (stimming-ncdu). Its front stays.
+    const known = new Set([...cards.map(([, c]) => c.fx?.id), 'post3']);
+    for (const id of sys.order ?? []) assert.ok(known.has(id), `${sys.id}: ${id} in order is no front of a card`);
+  }
+  // The core that every system loads.
+  for (const [, type, file] of read('shared/system.ts').matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)) assert.ok(type || file === 'fxrows', `system.ts imports ${file}.js`);
+});
+
+// A toy's Dev sheet loads devrows.js. It must bring fronts, and no shader.
+const ROWS_MAY = ['fxrows.js', 'fx-presets.js', 'fx-spec.js', 'signals.js', 'film.js', 'operatorcam.js', 'weather.js', 'vehicles/springs.js'];
+test('the Dev rows file reaches fronts and small maths only', () => {
+  const seen = new Map();
+  const source = f => (existsSync(new URL(`shared/${f.replace(/\.js$/, '.ts')}`, ROOT)) ? f.replace(/\.js$/, '.ts') : f);
+  const walk = (f, via) => {
+    if (seen.has(f)) return;
+    seen.set(f, via);
+    const text = readFileSync(new URL(`shared/${source(f)}`, ROOT), 'utf8');
+    for (const m of text.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+      if (!m[1]) walk(new URL(m[2], `file:///${f}`).pathname.slice(1), f);
+    }
+  };
+  walk('devrows.js', '');
+  const wrong = [...seen].filter(([f]) => f !== 'devrows.js' && !/-fx\.js$/.test(f) && !ROWS_MAY.includes(f)).map(([f, via]) => `${f} (from ${via})`);
+  assert.deepEqual(wrong, []);
+});
