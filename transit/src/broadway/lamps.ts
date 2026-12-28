@@ -1,10 +1,12 @@
 // Where the lamps hang: on the city's own posts, under the roofs of both stations, in the halls, and over the theatre's doors. Pure: no three.js here.
 import { HALL, LOWER, lower, nearest, path, street, UPPER, within } from './dims.ts';
-import { ROADS, STATION } from './map.ts';
+import { BACK_POSTS, ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
+import { NORTH_KERB, SOUTH_KERB } from './north.ts';
 import { hallAt, hallHigh, MASTS, wingAt, wingHigh } from './roofs.ts';
 import { LIGHTS as SHELTERS } from './shelters.ts';
 import { grid } from './south.ts';
+import { STREET as TREES } from './green.ts';
 import { ENTRY, LOW } from './store.ts';
 import { DOORS } from './theatre.ts';
 import { HOLDERS, WIRE } from './wires.ts';
@@ -20,6 +22,13 @@ const BIG = ROADS.filter(r => r.kind === 'primary' || r.kind === 'secondary');
 export const STREET: readonly StreetLamp[] = HOLDERS.map(post => {
   const { line } = BIG.reduce((a, b) => nearest(a.line, post).d - a.wide / 2 < nearest(b.line, post).d - b.wide / 2 ? a : b), p = path(line).at(nearest(line, post).s), long = Math.hypot(p.x - post[0], p.z - post[1]), dx = (p.x - post[0]) / long, dz = (p.z - post[1]) / long;
   return { post, x: post[0] + dx * ARM, y: street(...post) + WIRE.post + 0.35, z: post[1] + dz * ARM, dx, dz };
+});
+/** The lamps on the road behind the trench, on the city's posts at both kerbs. They sink with the earth.
+ * A post on the road or far from its kerb moves to it, and one in a tree moves along it. */
+export const BACK: readonly StreetLamp[] = BACK_POSTS.map(([x0, z0]) => {
+  const north = z0 < -90, side = (x: number) => north ? Math.min(z0, NORTH_KERB(x) - 0.55) : Math.min(Math.max(z0, SOUTH_KERB(x) + 0.55), SOUTH_KERB(x) + 1.9), dz = north ? 1 : -1, clear = (x: number) => TREES.every(t => Math.hypot(t.x - x, t.z - side(x)) > 1.7);
+  const x = Array.from({ length: 21 }, (_, i) => x0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.3).find(clear) ?? x0, z = side(x);
+  return { post: [x, z], x, y: street(x, z) + WIRE.post + 0.35, z: z + dz * ARM, dx: 0, dz };
 });
 /** The roofs of the halls and bridges over the street, as in scene/station.ts. */
 const ROOF = 11;

@@ -13,7 +13,7 @@ import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
 import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
-import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
+import { ARM, BACK, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
 import { GATE, LANES, ROWS } from '../transit/src/broadway/gates.ts';
 import { LONG as CAR_LONG } from '../shared/vehicles/sizes.js';
 import { BAYS, BLOCKS, GROUND, ISLANDS, MASTS, PARKED, PLANTS } from '../transit/src/broadway/carpark.ts';
@@ -463,6 +463,18 @@ test('the strip behind the trench has a road in two halves, houses in their gard
   }
   for (const [a, b] of BOXES) assert.ok(ISLANDS.some(([c, d]) => a > c && b < d), `${a}`);
   for (const { from, to } of fences) for (let x = from; x <= to; x += 1) assert.ok(lane([x, EDGE]) > 0.2, `a fence shuts a lane at ${x}`);
+});
+
+test('the lamps behind the trench stand beside their road, clear of the trees, and hang over the road', () => {
+  assert.equal(BACK.length, 16);
+  for (const { post: [x, z], z: z1, y } of BACK) {
+    const south = north.SOUTH_KERB(x), far = north.NORTH_KERB(x);
+    assert.ok(z > south + 0.3 || z < far - 0.3, `${x}, ${z} stands on the road`);
+    assert.ok(z1 < south + 0.2 && z1 > far - 0.2, `${x}, ${z1} hangs off the road`);
+    assert.ok(z < trench(x).north && y > street(x, z) + 6);
+    assert.ok(STREET.every(t => Math.hypot(t.x - x, t.z - z) > 1.6) && north.fromHouse([x, z]) > 1, `${x}, ${z} stands in a tree or a house`);
+    assert.ok(north.LANES.every(r => nearest(r.line, [x, z]).d > r.wide / 2), `${x}, ${z} stands in a lane`);
+  }
 });
 
 test('a lamp hangs over the road from each post, and the others hang under a roof with room for people', () => {

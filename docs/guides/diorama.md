@@ -68,7 +68,7 @@ Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring,
 3. `makeShade`, `makeRays`, `makeLight`.
 4. `boot()` calls `lightUp()` when all parts and vehicles stand.
 
-Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
+Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. For lamps on the earth, pass `ground: CUT.ground`, set `earth` on each `head()`, and add them inside `parts.into('earth', …)`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
 Trees and bushes come from `makeTrees(parts)` (`trees.ts`). `parts.add()` takes a tint, so that no two have the same green.
 
 ## 4. People

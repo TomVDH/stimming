@@ -261,7 +261,9 @@ def beside(p, l):
 
 
 posts = [p for p in (at(*f['geometry']['coordinates'][:2]) for f in load(CITY + 'poles.geojson')['features'] if f['geometry']) if X0 < p[0] < X1 and BACK < p[1] < FRONT and min(beside(p, l) for l in BIG) < 16]
-print(len(posts), 'lamp posts')
+# Those along the road behind the trench. The gardens' own lanes keep theirs.
+back_posts = [p for p in (at(*f['geometry']['coordinates'][:2]) for f in load(CITY + 'poles.geojson')['features'] if f['geometry']) if X0 < p[0] < X1 and -99 < p[1] < -80]
+print(len(posts), 'lamp posts, and', len(back_posts), 'behind the trench')
 
 # The street trees, with their shape and their height. The city gives the kind of each one.
 COLUMNS = ('BOWHALL', 'FASTIGIATA', 'ARMSTRONG', 'COLUMNARE', 'CHANTICLEER')
@@ -323,6 +325,8 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        'export const NORTH: { top: number; high: number; pitched: boolean; line: Point[] }[] = [', *('  { top: %s, high: %s, pitched: %s, line: %s },' % (one(h), one(t), 'true' if r else 'false', ln(q)) for h, t, r, q in north), '];',
        '/** The lamp posts along the two big streets. */',
        f'export const POSTS: readonly Point[] = {ln(sorted(posts))};',
+       '/** The lamp posts along the road behind the trench. */',
+       f'export const BACK_POSTS: readonly Point[] = {ln(sorted(back_posts))};',
        '/** The street trees: the place, the height and the shape. */',
        "export const TREES: readonly (readonly [x: number, z: number, high: number, shape: 'round' | 'column' | 'spread' | 'cone' | 'laurel' | 'red'])[] = [", *("  [%s, %s, %s, '%s']," % (one(p[0]), one(p[1]), one(h), k) for p, h, k in sorted(trees)), '];', '']
 with open('transit/src/broadway/map.ts', 'w', encoding='utf-8') as f:

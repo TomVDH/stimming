@@ -137,6 +137,26 @@ test('the shader of a wall holds each storey, and a tube is a tube only where th
   assert.ok(!shade('tubeA').uniforms.uAxis && !shade('solid').fragmentShader.includes('uOpen'));
 });
 
+test('a lamp on the earth has a face that sinks with the earth, and a place with none draws one set of faces', async () => {
+  const { makeLamps } = await import('../shared/diorama/lamps.ts');
+  const cut = cutOf(), faces = earth => {
+    const kids = [], lamps = makeLamps({ scene: { add: m => kids.push(m) }, parts: { add() {} }, ground: cut.ground });
+    lamps.head(0, 6, 0);
+    lamps.head(4, 6, 0, 0, 1, 'black', 1, earth);
+    lamps.build();
+    lamps.shine(1);
+    return { kids, spots: lamps.source.at() };
+  };
+  assert.deepEqual(faces(false).kids.map(k => k.count), [2]);
+  const { kids, spots } = faces(true), s = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '#include <clipping_planes_fragment>\n#include <colorspace_fragment>' };
+  assert.deepEqual(kids.map(k => k.count), [1, 1]);
+  assert.equal(spots.length, 2);
+  assert.deepEqual(kids[0].material.color.toArray(), kids[1].material.color.toArray());
+  kids[1].material.onBeforeCompile(s);
+  assert.equal(s.uniforms.uOpen, cut.open.back);
+  assert.match(s.fragmentShader, /mix\(-0\.9900, -9\.0000, uOpen\)\) discard/);
+});
+
 test('a drag turns the block, also when the browser sends no pointerdown', async () => {
   const page = {}, keep = globalThis.addEventListener;
   globalThis.addEventListener = (t, f) => { (page[t] ??= []).push(f); };

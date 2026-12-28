@@ -203,6 +203,7 @@ The numbers are a guess, and stand in `src/broadway/busy.ts`. More than about 45
 
 Tom, 2026-12-26: "Good, build the dusk". The hour is that of the Classic place, 19:36.
 A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, under the wing, in the halls, on the bridges and over the upper platforms and in the bus shelters, 131 in all. The shapes of the lamps and the places indoors are a guess from photographs.
+The road north of the trench has 16 more on the city's own posts (Tom, 2026-12-27: "Lamps on the road"). They sink with the strip; their light on the rest of the block stays.
 The lamps are the kit's (`shared/diorama/lamps.ts`), and so is their light: worked out once, with the shadows of the big parts, and bounced by the probes. A wet street mirrors their faces.
 Most shops and about half of the other windows are lit. Each is one pane of the kit's tone `glow`: dark glass by day, and warm shapes in the dusk. It is flat. The city kit's rooms behind glass (`shared/megacity/near/rooms.js`) are true rooms, and far too big a shader for windows this small.
 This place has less moonlight and stronger lamps than the kit (`daylight`: `moon` 0.06, `lamps` 2.2, `expose` 0.7), so that the lamps make pools of light. The windows' light is `blockskin`, `glow`.
@@ -253,7 +254,7 @@ None.
 - The buildings are from 2009, but for the health centre on Broadway. The block's edge cuts that house. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. Wet floors in the trench are lower, so they mirror only the sky.
-- No cars, buses or people use the road north of the trench yet, and it has no street lamps or trolley wires. Street View shows all of them there. A lamp's bright face would not sink with the strip.
+- No cars, buses or people use the road north of the trench yet, and it has no trolley wires. Street View shows all of them there.
 
 ## Legacy build
 
