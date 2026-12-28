@@ -1108,8 +1108,8 @@ export interface Car {
   wb: number; track: number;
 }
 // The colours of the compact sedan's cabin, by their feel.
-// Hands, shoes and sun leave soft dark patches on the leather and the plastic.
-const USED = '  float used = smoothstep( 0.34, 0.74, gritSum( vRest * 6.5 ) + 0.18 * ( gritSum( vRest * 34.0 ) - 0.5 ) );\n  diffuseColor.rgb *= mix( vec3( 0.92, 0.91, 0.90 ), vec3( 0.58, 0.54, 0.46 ), used ); roughnessFactor = min( 1.0, roughnessFactor + 0.10 * used );';
+// Age darkens the tan evenly. Rubbed places are only a little smoother.
+const USED = '  float used = smoothstep( 0.30, 0.70, gritSum( vRest * 3.0 ) );\n  diffuseColor.rgb *= mix( vec3( 0.81, 0.79, 0.75 ), vec3( 0.78, 0.76, 0.715 ), used ); roughnessFactor = min( 1.0, roughnessFactor + 0.06 * used );';
 const HIDE = new Set([0xb8af92, 0xa0977b]), CLOTH = new Set([0xb3ae99, 0x918b79, 0x9f9170, 0x858071, 0x2b2a2a, 0x4b4338, 0x5a564e, 0xa39d90, 0x857c6c]);
 /** The tan of the cabin after years of use. The parts keep the names of their new colours. */
 const WORN_TAN = new Map([[0xb8af92, 0x9a8862], [0xa0977b, 0x7f6f4b], [0xb3ae99, 0x93866a], [0x918b79, 0x726649], [0x858071, 0x665d48], [0x857c6c, 0x64593f], [0xa19b84, 0x7d7053], [0x4b4338, 0x3a3125], [0x5a564e, 0x4a4438]]);
@@ -1170,7 +1170,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     // The seats: leather with its own grain and creases. One picture tilts the surface. The other shades and dulls the valleys.
     const [bump, wear] = pack?.leather ? [pack.leather.bump, pack.leather.wear].map(at => { const t = keep(new TextureLoader().load(at)); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; return t; }) : [null, null];
     const skin = keep(new MeshStandardMaterial({ name: 'seat', vertexColors: true, roughness: bump ? 1 : 0.56, normalMap: bump, normalScale: new Vector2(0.6, 0.6), roughnessMap: wear, aoMap: wear, aoMapIntensity: 0.8 }));
-    gritty(skin, 'used', USED); gritty(hide, 'used', USED); gritty(lining, 'used', USED.replace('0.58, 0.54, 0.46', '0.80, 0.77, 0.71'));
+    gritty(skin, 'used', USED); gritty(hide, 'used', USED); gritty(lining, 'used', USED.replace('0.81, 0.79, 0.75', '0.87, 0.855, 0.825').replace('0.78, 0.76, 0.715', '0.85, 0.835, 0.80'));
     // The rear plate shows its own picture.
     const drawn = plateSheet(sign), words = drawn ? keep(new CanvasTexture(drawn)) : null;
     if (words) { words.colorSpace = SRGBColorSpace; words.anisotropy = 8; }

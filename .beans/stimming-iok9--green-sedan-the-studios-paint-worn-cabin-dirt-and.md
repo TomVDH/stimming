@@ -17,6 +17,8 @@ The car's own project has the full build. This bean brings the same state into t
 - [x] The metallic paint of the studio, with smaller flakes (WebGL2)
 - [x] The grain and the wear of leather, plastic, carpet and castings (WebGL2)
 - [x] Dirt and mud with one strength, `GRIME` in `car.ts` (WebGL2). 0 is clean, and it starts at 0
+- [x] Both back seats have the same headrest, as page 20-56 of the workshop manual draws them; Tom: "back seats wtf lolmao"
+- [x] The tan of the cabin is even, on WebGL2 and WebGPU; Tom: "also the interior looks dirty wtf"
 - [x] The miniature for far cameras, 12,863 triangles, as `tools/compact-sedan/compact-sedan-miniature.glb`. No toy loads it yet
 - [x] The invented plate stays
 - [x] Type check of `shared/`, and 23 of 23 tests of the vehicles. Seen on the Vehicles card on WebGL2, clean and dirty: 31 draw calls, 262,080 triangles
