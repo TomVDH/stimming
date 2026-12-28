@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE, BLOCK, DAM, DAM_LINE, EDGE, FLIGHTS, GLASS, leanOf, METRO_HALL, METRO_ISLES, METRO_ROOM, METRO_Y, NORTH, OFFICE_Y, PARK, PASSAGE, PLATFORMS, STAIRS_Z, STEEL, STEPS, STREET, TUBE, TUBE_LINES, tubeY, WALK, wellOf, WELLS, zOf } from '../transit/src/rotterdam/dims.ts';
-import { BIKES, CANOPIES, ENTRY, HOUSE, METRO, PAVED, ROOFS, STANDS, TRACKS, TRAMS, TREES, TUBES } from '../transit/src/rotterdam/map.ts';
+import { BIKES, BOLLARDS, CANOPIES, ENTRY, HOUSE, METRO, OFFICE, PAVED, ROOFS, STANDS, TRACKS, TRAMS, TREES, TUBES } from '../transit/src/rotterdam/map.ts';
 import { APEX, ceiling, CURVE, EAST, EAST_FOOT, HEART, INNER, onWall, SCREEN, SKYLIGHTS, SLOTS, TIP, underside, upside, WALL, WEST, WEST_FOOT } from '../transit/src/rotterdam/hall.ts';
 import { CITY, clear, COLUMN, columnsAt, FOLDS, SOLAR, slopeAt } from '../transit/src/rotterdam/glass.ts';
 import { LINES, makeTrains, place, RESTING, shown, STOCK, stopOf } from '../transit/src/rotterdam/trains.ts';
 import { BEAM, HOLDS, LIVE, pieces, WIRE } from '../transit/src/rotterdam/wires.ts';
+import { ARROWS, BEDS, BUS_STOPS, CROSSINGS, GUIDES, groundY, holdsOf, KERBS, LAWNS, LETTERS, LINES as PAINTED, paintY, RACKS, ROAD_SIGNS, SLOPE, SPANS, strokes, TEETH, TRAM_STOPS, WORDS } from '../transit/src/rotterdam/streets.ts';
 import { boxes, layer, quads, solidAt } from '../transit/src/rotterdam/layer.ts';
 import { inHall, paved, standers } from '../transit/src/rotterdam/people.ts';
-import { nearest, within } from '../transit/src/lines.ts';
+import { nearest, path, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
 const ring = l => [...l, l[0]];
@@ -225,4 +226,53 @@ test('everybody stands on a floor', () => {
   for (const p of at(0)) assert.ok(paved([p.x, p.z]) || inHall([p.x, p.z]), `${p.x}, ${p.z}`);
   for (const p of at(DAM.platform)) assert.ok(PLATFORMS.some(q => p.x > q.x0 && p.x < q.x1 && p.z > q.back && p.z < q.front) && WELLS.every(w => !within([p.x, p.z], w)));
   for (const p of at(METRO_Y.platform)) assert.ok(METRO_ISLES.some(l => within([p.x, p.z], l)));
+});
+
+const surface = p => PAVED.filter(s => within(p, s.line) && !(s.holes ?? []).some(h => within(p, h))).map(s => s.kind);
+const half = l => { const { long, at } = path(l), { x, z } = at(long / 2); return [x, z]; };
+const mid = l => l.reduce((s, p) => [s[0] + p[0] / l.length, s[1] + p[1] / l.length], [0, 0]);
+
+test('the bars of each crossing lie on a road or on a cycle path', () => {
+  assert.equal(CROSSINGS.length, 11);
+  for (const { name, bars } of CROSSINGS) for (const l of bars) assert.ok(surface(half(l)).some(k => k === 'road' || k === 'cycle'), `${name}: ${half(l)}`);
+});
+
+test('the paint lies on the block, each word has its letters, and the teeth lie on a road', () => {
+  for (const l of [...PAINTED.map(p => p.line), ...GUIDES, ...WORDS.flatMap(strokes)]) for (const p of l) assert.ok(onBlock(p), `${p}`);
+  for (const { text } of WORDS) for (const c of text) assert.ok(c === ' ' || LETTERS[c], c);
+  for (const { line } of TEETH) assert.ok(surface(mid(line)).length, `${mid(line)}`);
+  for (const [x, z] of ARROWS) assert.ok(TUBE_LINES.some(l => within([x + 2, z], l)), `${x}, ${z}`);
+  // A word reads from left to right for one who drives to the east: its first letter lies to the north.
+  const bus = strokes({ text: 'BUS', at: [0, 0], to: [1, 0], high: 1.6, wide: 0.6 });
+  assert.ok(mid(bus[0])[1] < 0 && mid(bus[bus.length - 1])[1] > 0);
+  assert.ok(paintY([130, 210]) > STREET.cycle);
+});
+
+test('a kerb never crosses a road, a cycle path or a tram track', () => {
+  assert.ok(KERBS.length > 20);
+  for (const l of KERBS) for (let i = 1; i < l.length; i++) {
+    const m = mid([l[i - 1], l[i]]), long = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]), n = [(l[i - 1][1] - l[i][1]) / long, (l[i][0] - l[i - 1][0]) / long];
+    assert.ok([0.3, -0.3].some(d => !surface([m[0] + n[0] * d, m[1] + n[1] * d]).some(k => k === 'road' || k === 'cycle')), `${m}`);
+    assert.ok(TRAMS.every(t => nearest(t, m).d > 1));
+  }
+});
+
+test('the beds and the lawns are grass, and the slope ends level with the square', () => {
+  for (const i of [...BEDS, ...LAWNS]) assert.equal(PAVED[i]?.kind, 'grass');
+  assert.equal(new Set([...BEDS, ...LAWNS]).size, BEDS.length + LAWNS.length);
+  for (let x = SLOPE.x0; x <= SLOPE.x1; x += 5) { assert.ok(groundY([x, SLOPE.front]) < 0.01 && groundY([x, SLOPE.back]) < 0.02); assert.ok(groundY([x, 39]) < 1.3); }
+  for (const l of RACKS) for (const p of l) assert.ok(!surface(p).includes('road') && !within(p, OFFICE.line), `${p}`);
+});
+
+test('no sign, pole or bollard stands on a road or in the way of a tram', () => {
+  for (const s of [...ROAD_SIGNS, ...BUS_STOPS, ...TRAM_STOPS]) {
+    const p = [s.x, s.z];
+    assert.ok(!surface(p).some(k => k === 'road' || k === 'cycle'), `${s.kind} at ${p}`);
+    assert.ok(Math.abs(Math.hypot(s.dx, s.dz) - 1) < 0.01);
+    assert.ok(TRAMS.every(l => nearest(l, p).d > 2), `${p}`);
+  }
+  for (const s of TRAM_STOPS) assert.ok(STANDS.some(l => within([s.x, s.z], l)));
+  for (const p of SPANS.flat()) { assert.ok(!surface(p).some(k => k === 'road' || k === 'cycle'), `${p}`); assert.ok(TRAMS.every(l => nearest(l, p).d > 1.9), `${p}`); }
+  for (const s of SPANS) assert.ok(holdsOf(s).length >= 2);
+  for (const p of BOLLARDS) assert.ok(TRAMS.every(l => nearest(l, p).d > 1.2), `${p}`);
 });

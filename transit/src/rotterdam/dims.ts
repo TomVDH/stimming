@@ -61,6 +61,7 @@ export interface Steps { a: Point; b: Point; high: number; low: number; wide: nu
 export const STEPS: Steps[] = [
   ...[153, 161].map((x): Steps => ({ a: [x, 57], b: [x, 65.2], high: 0, low: METRO_Y.hall, wide: 3.4 })),
   { a: [193, 148], b: [193, 139.8], high: 0, low: METRO_Y.hall, wide: 6 },
+  { a: [72.6, 74.9], b: [80.6, 76.8], high: 0, low: METRO_Y.hall, wide: 5 },
   { a: [113.5, 75.7], b: [120.5, 78], high: METRO_Y.hall, low: METRO_Y.platform, wide: 3 },
   { a: [180, 102.8], b: [173.4, 99.6], high: METRO_Y.hall, low: METRO_Y.platform, wide: 3 },
   { a: [110.5, 91.3], b: [117.2, 93.8], high: METRO_Y.hall, low: METRO_Y.platform, wide: 3 },

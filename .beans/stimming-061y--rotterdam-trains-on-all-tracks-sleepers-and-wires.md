@@ -15,5 +15,5 @@ Stage 3 of Rotterdam Centraal (`stimming-9wkx`). Tom, 2026-12-28: "Good, build t
 - [x] Sleepers in their bed, buffers, overhead wires on beams between the columns
 - [x] People who ride in the trains
 - [x] Looked at from the platforms and from above, and timed
-- [ ] The one-floor train in Dutch colours, when the Vehicles session has them
-- [ ] Tom's look
+- [ ] The one-floor train in Dutch colours, with stage 5, the vehicles: the colours stand since `stimming-pyz0`
+- [x] Tom's look: "Good, build streets", 2026-12-28

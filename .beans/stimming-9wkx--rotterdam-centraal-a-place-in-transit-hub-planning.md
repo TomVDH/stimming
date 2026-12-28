@@ -297,3 +297,5 @@ Stage 1, 2026-12-27: the grey block stands (`stimming-7b46`). It is 260 m wide, 
 Stage 2, 2026-12-28: the hall and the glass roof have their true shape, still grey (`stimming-22hb`). Tom's look comes before stage 3, the trains.
 
 Stage 3, 2026-12-28: trains run on all tracks. The Vehicles session was asked for Dutch colours on the one-floor train. Tom's look comes before stage 4, the streets.
+
+Stage 4, 2026-12-28: the streets have their paint, stops, signs and tram wires (`stimming-6fvw`). There are no traffic lights: neither map has one here. Tom's look comes before stage 5, the vehicles.

@@ -6,6 +6,7 @@ import { BASE, BLOCK, DAM, DAM_LINE, METRO_HALL, METRO_ROOM, METRO_TUBES, METRO_
 import { layer } from '../layer.ts';
 import { BIKES, CANOPIES, ENTRY, PAVED, STANDS, TRAMS, TREES, TUBES } from '../map.ts';
 import type { Surface } from '../map.ts';
+import { BEDS, groundY, LAWNS } from '../streets.ts';
 import { band, body, lay, PARTS, post } from './grey.ts';
 import type { Tone } from './grey.ts';
 
@@ -54,7 +55,9 @@ export function tunnel() {
 const LOOK: Record<Surface, [tone: Tone, high: number]> = { road: ['road', STREET.road], cycle: ['cycle', STREET.cycle], island: ['curb', STREET.island], grass: ['grass', STREET.grass] };
 /** Lays the roads, the cycle paths, the islands and the grass on the slab. */
 export function streets() {
-  for (const { kind, line, holes = [] } of PAVED) {
+  for (const [i, { kind, line, holes = [] }] of PAVED.entries()) {
+    // The beds and the lawns on the slope stand higher.
+    if (BEDS.includes(i) || LAWNS.includes(i)) continue;
     const [tone, high] = LOOK[kind], y = line.reduce((s, p) => s + p[1], 0) / line.length < -100 ? NORTH : 0;
     lay(tone, layer([line], [...holes, ...OPEN, ENTRY]), y - 0.02, y + high, false);
   }
@@ -88,7 +91,7 @@ export function park() {
 /** Plants the trees of the map: a trunk and a round crown each. */
 export function trees() {
   for (const [x, z] of TREES) {
-    const y = z < -100 ? NORTH : 0, tall = 7 + (x * 7.3 + z * 3.1 + 900) % 2.5;
+    const y = z < -100 ? NORTH : groundY([x, z]), tall = 7 + (x * 7.3 + z * 3.1 + 900) % 2.5;
     PARTS.add(new CylinderGeometry(0.13, 0.18, tall * 0.5, 6).translate(x, y + tall * 0.25, z), 'bark');
     PARTS.add(new IcosahedronGeometry(tall * 0.27, 1).scale(1, 1.2, 1).translate(x, y + tall * 0.66, z), 'leaf');
   }

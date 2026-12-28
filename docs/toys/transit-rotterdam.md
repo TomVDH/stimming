@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it i
 ## Idea
 
 A block of 260 by 377 m, at true size and true to the map: the station hall under its leaning steel point, fourteen tracks under a glass roof, the square with the tram stop, and the Weena with its road tunnel. The metro station and the bicycle park lie under the square.
-The hall and the glass roof have their true shape. Trains run on all fourteen through tracks. The rest of the block stands in plain grey, and nothing else moves. The stages and the sources stand in bean `stimming-9wkx`.
+The hall and the glass roof have their true shape. Trains run on all fourteen through tracks. The streets have their paint, stops and signs. The block is still plain grey, and nothing but the trains moves. The stages and the sources stand in bean `stimming-9wkx`.
 
 ## Rules
 
@@ -21,7 +21,7 @@ The hall and the glass roof have their true shape. Trains run on all fourteen th
 
 ## Direction
 
-Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the Weena". Colours of the vehicles: "Yes, real style". The words and the clock on the front: "Yes, both". "Yes, build it grey". 2026-12-28, on the grey block, with the hall as the next step: "ok". On the hall and the glass roof: "Good, build trains".
+Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the Weena". Colours of the vehicles: "Yes, real style". The words and the clock on the front: "Yes, both". "Yes, build it grey". 2026-12-28, on the grey block, with the hall as the next step: "ok". On the hall and the glass roof: "Good, build trains". On the trains: "Good, build streets".
 
 ## Controls
 
@@ -67,6 +67,26 @@ Which train uses which track, and all the seconds, are guesses. The doors open o
 The rails lie 0.76 m under the platforms, on pale sleepers in a bed of stones, one for each 62 cm.
 Each track has its overhead wire at 5.31 m over the rails, the height that the shared trains are made for. Slim beams from column to column hold them, as in the architects' section. The arms are a guess. The wires are thicker than real ones, so that they show, and cast no shadow.
 
+## Streets
+
+`streets.ts` holds each place, and `scene/streets.ts` builds it.
+
+| Part | From |
+|---|---|
+| Eleven zebra crossings, lane lines, teeth, blocks, words, arrows, ribbed guide lines | Measured on the air picture, by eye, to about 0.3 m |
+| Roads, bus lanes, cycle paths, beds | The base map |
+| The slope beside the station with its lawns: up to 1.2 m high | The height map |
+| Roofs of the bus station, with their lean | The base map and the height map |
+| Bollards | OpenStreetMap |
+| Racks for bicycles: where the rows lie | The air picture. The count of places is a guess |
+| Poles for the tram wires | Most stand at a mast of the base map. The others are a guess |
+| Road signs, stop poles, benches, screens | Guesses. The kinds are those of the other places |
+
+The words on the road are the Dutch words for a bus lane, the speed limit of 30, and the words at the parking places. None is a name.
+Neither map has a traffic light on the block, so there is none: drivers stop for people at the zebras.
+A kerb lies where a road ends at stone or grass, and not at a cycle path or a tram track.
+The stairs in the bus station lead down to the metro's hall.
+
 ## Sound
 
 None.
@@ -79,7 +99,7 @@ None.
 | Slow-frame step | `detail` |
 | Idle | The hour stands still in the afternoon. The trains run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains and the people stand still |
-| Measured | 2026-12-28, 990 by 1413 pixels, Medium detail, with six trains at their platforms, on a busy Mac: a forced frame takes 10 ms in the first view and 28 ms close to a platform, the fourth lowest of 20. A forced frame draws the scene twice. The scene has about 600,000 triangles, the riders included, and the shadow map draws the trains once more. A step of the timetable takes under 0.01 ms. Not measured in a free run or on a phone |
+| Measured | 2026-12-28, 990 by 1413 pixels, Medium detail, with six trains at their platforms, on a busy Mac: a forced frame takes 10 ms in the first view and 28 ms close to a platform, the fourth lowest of 20. A forced frame draws the scene twice. With the streets, 2026-12-28, on a busy Mac: 11 ms in the first view, at the tram stop and at a platform with fewer trains. Before the streets, the scene had about 600,000 triangles, the riders included, and the shadow map draws the trains once more. A step of the timetable takes under 0.01 ms. Not measured in a free run or on a phone |
 
 ## State and storage
 
@@ -91,21 +111,22 @@ None.
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| OpenStreetMap contributors: tracks, platforms, roofs' outlines, metro, trams, tunnel, trees | Data | ODbL 1.0 | `CREDITS.md` |
+| OpenStreetMap contributors: tracks, platforms, roofs' outlines, metro, trams, tunnel, trees, bollards | Data | ODbL 1.0 | `CREDITS.md` |
 | AHN height map, version 4 (Rijkswaterstaat): the lean of the roofs, the ground | Data | CC0 1.0 | `CREDITS.md` |
-| BGT base map: roads, cycle paths, islands, grass | Data | CC0 1.0 | `CREDITS.md` |
-| PDOK air picture (Beeldmateriaal Nederland): which panels of the glass roof have solar cells | Data | CC BY 4.0 | `CREDITS.md` |
+| BGT base map: roads, bus lanes, cycle paths, islands, grass, masts | Data | CC0 1.0 | `CREDITS.md` |
+| PDOK air picture (Beeldmateriaal Nederland): which panels of the glass roof have solar cells, and where the paint and the racks lie | Data | CC BY 4.0 | `CREDITS.md` |
 | three.js | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
 
-`tests/rotterdam.test.mjs`: a layer keeps its area and closes, all of the map lies on the block, and the levels lie in order. Fourteen tracks run through, and a train clears every platform. The stairs land in the passage under their holes. The metro clears its platforms and its stairs. The rooms under the square lie apart. The steel climbs to its tip, its wood hangs under it, and the tip turns with no step. The skylights, the slots and the screen lie on the hall. The solar panels cover the area that is published, and no column stands in a hole over the stairs. Trains keep right, never jump, open their doors only at a stop, clear every platform, and use every track in half an hour. The wires hang over the middle of each track, under the beams and the walkway. Trees and platforms stand clear of the trams, and everybody stands on a floor.
+`tests/rotterdam.test.mjs`: a layer keeps its area and closes, all of the map lies on the block, and the levels lie in order. Fourteen tracks run through, and a train clears every platform. The stairs land in the passage under their holes. The metro clears its platforms and its stairs. The rooms under the square lie apart. The steel climbs to its tip, its wood hangs under it, and the tip turns with no step. The skylights, the slots and the screen lie on the hall. The solar panels cover the area that is published, and no column stands in a hole over the stairs. Trains keep right, never jump, open their doors only at a stop, clear every platform, and use every track in half an hour. The wires hang over the middle of each track, under the beams and the walkway. The paint lies on roads and cycle paths. No kerb, sign, pole or bollard stands in the way of a car, a bicycle or a tram. Trees and platforms stand clear of the trams, and everybody stands on a floor.
 
 ## Known issues
 
 - The metro station and the bicycle park show in no view: the ground closes them on all sides. Only the metro's tunnels show, at the left and the right. Tom decides whether the ground opens (`stimming-9wkx`).
 - The heights under the ground and those of the platforms come from the architects' section, good to about half a metre. The depth of the bicycle park and the way its ramp runs are guesses.
-- The square is flat here. The real ground falls by 0.3 m on the square, and by 0.9 m at the west end of the Weena.
+- The square is flat here, but for the slope beside the station. The real ground falls by 0.3 m on the square, and by 0.9 m at the west end of the Weena.
+- The lamp posts of the map wait for the lamps. The racks are empty until the vehicles come.
 - The solar panels show no cells, and the panels have no lines between them. The steel and the wood have no pattern of their own yet. All of it comes with the materials.
 - The words and the clock are not on the front yet.
 - The seven skylights show no light inside. The slots in the ceiling lie under them by guess.
@@ -113,7 +134,7 @@ None.
 - The passage under the tracks and the metro are dark: no lamp stands yet.
 - A tower stands south of the Weena at the left on the map. Its foot reaches 5 m into the block, and it is left out.
 - From the left the office block is gone, so its place on the ground is bare.
-- All Dutch trains are the one shared model with two floors. The one-floor train has no Dutch colours yet, and the new fast yellow train is not built.
+- All Dutch trains are the one shared model with two floors. The one-floor train has its Dutch colours now, but does not run here yet, and the new fast yellow train is not built.
 - A train changes no track: no switch lies on the block's straight tracks.
 - Two sidings at the back are empty.
 - People ride in the trains, but nobody boards or gets off yet.
@@ -123,6 +144,6 @@ None.
 
 | | |
 |---|---|
-| Epic | `stimming-1j4f`; plan and stages: `stimming-9wkx`; grey block: `stimming-7b46`; hall and glass roof: `stimming-22hb`; trains: `stimming-061y` |
+| Epic | `stimming-1j4f`; plan and stages: `stimming-9wkx`; grey block: `stimming-7b46`; hall and glass roof: `stimming-22hb`; trains: `stimming-061y`; streets: `stimming-6fvw` |
 | Plans | In the bean |
 | Version | None |

@@ -3,13 +3,14 @@ import type { Person } from '../../../shared/diorama/crowd.js';
 import { nearest, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, DAM, METRO_ISLES, METRO_Y, PLATFORMS, STEPS, WALK, wellOf, WELLS } from './dims.ts';
-import { ENTRY, HOUSE, OFFICE, PAVED, STANDS, TRAMS } from './map.ts';
+import { BOLLARDS, ENTRY, HOUSE, OFFICE, PAVED, STANDS, TRAMS } from './map.ts';
+import { BUS_STOPS, ROAD_SIGNS, SPANS } from './streets.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
-const by = (l: readonly Point[], p: Point) => nearest([...l, l[0]], p).d, HOLES = STEPS.filter(s => s.high === 0).map(wellOf);
+const by = (l: readonly Point[], p: Point) => nearest([...l, l[0]], p).d, THIN: Point[] = [...BOLLARDS, ...SPANS.flat(), ...[...ROAD_SIGNS, ...BUS_STOPS].map((s): Point => [s.x, s.z])], HOLES = STEPS.filter(s => s.high === 0).map(wellOf);
 /** True where a person can stand in the open: on the pale stone of the square, and off the tram tracks. */
 export const paved = (p: Point) => p[1] > 40 && p[1] < BLOCK.front - 1 && !within(p, HOUSE) && by(HOUSE, p) > 0.8 && !within(p, OFFICE.line) && by(OFFICE.line, p) > 0.8 && !within(p, ENTRY) && by(ENTRY, p) > 0.8
-  && PAVED.every(s => !within(p, s.line)) && TRAMS.every(l => nearest(l, p).d > 1.9) && STANDS.every(l => !within(p, l)) && HOLES.every(l => !within(p, l) && by(l, p) > 0.6)
+  && PAVED.every(s => !within(p, s.line)) && TRAMS.every(l => nearest(l, p).d > 1.9) && STANDS.every(l => !within(p, l)) && HOLES.every(l => !within(p, l) && by(l, p) > 0.6) && THIN.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.6)
   // The Weena's tunnel lies open on both sides, and columns stand under the hall's two feet.
   && !(p[1] > 197 && p[1] < 226 && (p[0] < 108 || p[0] > 241)) && Math.hypot(p[0] - 124.5, p[1] - 112) > 3 && Math.hypot(p[0] - 203.4, p[1] - 142) > 4;
 /** True inside the hall, clear of the shops, the ramp and the stairs. */

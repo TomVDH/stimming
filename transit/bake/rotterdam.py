@@ -214,7 +214,7 @@ for layer in ('wegdeel', 'ondersteunendwegdeel', 'begroeidterreindeel'):
     for f in BGT[layer]:
         q = f['properties']
         kind = q.get('functie') or q.get('fysiek_voorkomen')
-        kind = 'road' if kind.startswith('rijbaan') else SURFACE.get(kind)
+        kind = 'road' if kind.startswith('rijbaan') or kind == 'OV-baan' else SURFACE.get(kind)
         if not kind or q['relatieve_hoogteligging'] != 0:
             continue
         g = f['geometry']
@@ -223,6 +223,9 @@ for layer in ('wegdeel', 'ondersteunendwegdeel', 'begroeidterreindeel'):
             outer = ring(clip(outer))
             # The banks beside the tracks are part of the dam.
             if len(outer) < 3 or -126 < sum(p[1] for p in outer) / len(outer) < 27:
+                continue
+            # The trams' own lanes keep the stone of the square.
+            if q.get('functie') == 'OV-baan' and outer[0][0] > 100:
                 continue
             holes = [h for h in (ring(clip(r, X0 - 2, X1 + 2, BACK - 2, FRONT + 2)) for r in inner) if h]
             paved.append((kind, outer, holes))
@@ -244,6 +247,7 @@ for z in (202, 221):
 trees = sorted(p for p in (at(*rd(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and (e.get('tags') or {}).get('natural') == 'tree') if X0 + 1 < p[0] < X1 - 1 and BACK + 1 < p[1] < FRONT - 1 and all(min(list(off_edge(p, l))[:-1]) > 1.8 for l in trams))
 
 num = lambda v, d=1: '%g' % (round(v, d) + 0)
+bollards = sorted(p for p in (at(*rd(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and (e.get('tags') or {}).get('barrier') == 'bollard') if X0 + 1 < p[0] < X1 - 1 and 40 < p[1] < FRONT - 1)
 ln = lambda l, d=1: '[' + ', '.join('[' + ', '.join(num(v, d) for v in p) + ']' for p in l) + ']'
 out = ['// The place on the map, in metres: x along the tracks to the east-north-east, z to the city. No three.js here.',
        '// Written by bake/rotterdam.py. Do not edit it by hand.',
@@ -280,7 +284,8 @@ out = ['// The place on the map, in metres: x along the tracks to the east-north
        f'export const OFFICE: {{ line: Point[]; courts: Point[][] }} = {{ line: {ln(office[0])}, courts: [{", ".join(ln(l) for l in office[1:])}] }};',
        '/** The roofs over the tram platforms. */',
        f'export const CANOPIES: Point[][] = [{", ".join(ln(l) for l in canopies)}];',
-       '/** The trees. */', f'export const TREES: Point[] = {ln(trees)};', '']
+       '/** The trees. */', f'export const TREES: Point[] = {ln(trees)};',
+       '/** The bollards of the square and the bus station. */', f'export const BOLLARDS: Point[] = {ln(bollards)};', '']
 with open('transit/src/rotterdam/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
-print(len(tracks), 'tracks,', len(metro), 'metro,', len(trams), 'tram pieces,', len(stands), 'stands,', len(paved), 'surfaces with', sum(len(l) for _, l, _ in paved), 'points,', len(trees), 'trees')
+print(len(tracks), 'tracks,', len(metro), 'metro,', len(trams), 'tram pieces,', len(stands), 'stands,', len(paved), 'surfaces with', sum(len(l) for _, l, _ in paved), 'points,', len(trees), 'trees,', len(bollards), 'bollards')
