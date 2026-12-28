@@ -203,6 +203,26 @@ def _corners(o, domain, light, surface):
     return back(co.reshape(-1, 3)[lv[tri]]), back(no.reshape(-1, 3)[tri]), light[tri], kinds
 
 
+def _planes(a, wide):
+    """Whole numbers as one row of low bytes, then the next row."""
+    a = a.astype(np.uint32)
+    return b''.join(((a >> 8 * k) & 255).astype(np.uint8).tobytes() for k in range(wide))
+
+
+def _fold(index, row):
+    """The bytes of a pack, form 2: each kind together, as differences. shared/bakedlight-fx.ts reads it."""
+    # The vertices stand in the order of their first use, so a new one is always the next.
+    seen = np.maximum.accumulate(index.astype(np.int64))
+    before = np.concatenate([[-1], seen[:-1]])
+    parts = [_planes(np.where(index > before, 0, before + 1 - index), 3)]
+    step = np.diff(row, axis=0, prepend=np.zeros((1, row.shape[1]), row.dtype)).astype(np.int64)
+    for c in range(3):
+        d = (step[:, c] + 32768) % 65536 - 32768
+        parts.append(_planes(((d << 1) ^ (d >> 15)) & 65535, 2))
+    parts += [(step[:, c] & 255).astype(np.uint8).tobytes() for c in range(3, row.shape[1])]
+    return b''.join(parts)
+
+
 def write_pack(path, groups, parts, light, cap=4.0, **head):
     """Writes name.bin.gz. parts hold an object, its domain and its surface number; None takes each face's material."""
     names = list(groups)
@@ -230,11 +250,10 @@ def write_pack(path, groups, parts, light, cap=4.0, **head):
     rank = np.empty_like(order)
     rank[order] = np.arange(len(order))
     row, index = row[order], rank[index].astype(np.uint32)
-    text = json.dumps({'verts': len(row), 'index': len(index), 'lo': lo.tolist(), 'hi': hi.tolist(), 'peak': peak.tolist(), 'groups': names, **head}).encode()
+    text = json.dumps({'form': 2, 'verts': len(row), 'index': len(index), 'lo': lo.tolist(), 'hi': hi.tolist(), 'peak': peak.tolist(), 'groups': names, **head}).encode()
     text += b' ' * (-len(text) % 4)
     with gzip.GzipFile(path, 'wb', 9, mtime=0) as f:
-        f.write(struct.pack('<I', len(text)) + text + index.tobytes() + row[:, :3].astype(np.uint16).tobytes())
-        f.write(row[:, 3:6].astype(np.int8).tobytes() + row[:, 6:].astype(np.uint8).tobytes())
+        f.write(struct.pack('<I', len(text)) + text + _fold(index, row))
     print(Path(path).name, len(row), 'verts', len(index) // 3, 'tris', Path(path).stat().st_size, 'bytes, peaks', peak.round(3))
 
 

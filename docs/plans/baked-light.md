@@ -147,6 +147,8 @@ Steps 1 to 4 do not change a live toy.
 - **Bake.** A new bake with the kit gives the first bake's light, within 0.01 % on average for each group.
 - **Card.** Stair corner draws on WebGPU and on WebGL2, with the same lamps live as a side in Compare.
 
+- **Packs.** Form 2 (Tom, 2026-12-28: "Pack them tighter"; `stimming-76x5`): bytes of one kind lie together, as differences. The five packs went from 4.47 MB to 2.49 MB, and each value is the same.
+
 ## Questions for Tom
 
 1. **Build it?** Answered, 2026-12-28: steps 1 to 4.

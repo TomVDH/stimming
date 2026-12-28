@@ -24,4 +24,5 @@ Blender 5.2 works out the light on a still part, one lamp group at a time, in wh
 - The points hold the light, so a shadow is as sharp as the mesh is fine. For a large flat wall use `Wall` and `write_sheet()`: an image holds its light.
 - `CORNER` is for parts with hard edges, `POINT` for smooth ones such as snow.
 - Keep the material slots of a mesh. Clearing them gives each face material 0.
+- A pack has a form number. The writer in `kit.py` and the reader in `shared/bakedlight-fx.ts` change together: then bake or convert every pack.
 - `write_pack()` takes more fields for the toy, by name. They stand in `pack.head`.

@@ -23,6 +23,7 @@ export type BakedLightValues = { -readonly [K in keyof typeof D]: number };
 export type Tile = readonly [x: number, y: number, w: number, h: number];
 /** The first part of a pack. A toy adds fields of its own. */
 export interface PackHead {
+  form: number;
   verts: number; index: number;
   /** The corners of the box that holds each vertex, in metres. */
   lo: readonly number[]; hi: readonly number[];
@@ -44,30 +45,47 @@ export interface PackData {
 }
 /** The most light groups in one pack: two vertex attributes hold them. */
 export const MOST_GROUPS = 8;
+/** The form of the pack that this file reads and tools/bakedlight/kit.py writes. */
+const FORM = 2;
 
-/** Reads a pack from tools/bakedlight, after gzip. */
+/**
+ * Reads a pack from tools/bakedlight, after gzip.
+ * Bytes of one kind lie together, each as its difference from the one before: gzip then finds more to fold.
+ */
 export function readPack(raw: ArrayBuffer): PackData {
   const bad = (why: string) => new Error(`Baked light: ${why}.`);
   if (raw.byteLength < 4) throw bad('the pack is empty');
   const size = new DataView(raw).getUint32(0, true);
   if (4 + size > raw.byteLength) throw bad('this is no pack');
   const head: PackHead = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, size)));
-  const { verts: n, index, lo, hi, groups, peak } = head, k = groups?.length ?? 0;
+  const { verts: n, index: m, lo, hi, groups, peak } = head, k = groups?.length ?? 0;
+  if (head.form !== FORM) throw bad(`the pack has form ${head.form ?? 1}, not ${FORM}`);
   if (!k || k > MOST_GROUPS || peak.length !== k) throw bad(`a pack holds 1 to ${MOST_GROUPS} light groups`);
-  let at = 4 + size;
-  if (raw.byteLength !== at + index * 4 + n * (9 + k + 1)) throw bad('the pack has the wrong length');
-  const order = new Uint32Array(raw, at, index); at += index * 4;
-  const place = new Uint16Array(raw, at, n * 3); at += n * 6;
-  const way = new Int8Array(raw, at, n * 3); at += n * 3;
-  const rest = new Uint8Array(raw, at, n * (k + 1));
+  if (raw.byteLength !== 4 + size + m * 3 + n * (9 + k + 1)) throw bad('the pack has the wrong length');
+  const b = new Uint8Array(raw, 4 + size), index = new Uint32Array(m);
+  // 0 is a new point. Another number says how far back a known point lies.
+  for (let i = 0, next = 0; i < m; i++) {
+    const back = b[i] | b[m + i] << 8 | b[2 * m + i] << 16;
+    index[i] = back ? next - back : next++;
+  }
+  let at = m * 3;
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), light = new Uint8Array(n * k), surface = new Uint8Array(n);
-  for (let i = 0; i < n * 3; i++) {
-    position[i] = lo[i % 3] + place[i] / 65535 * (hi[i % 3] - lo[i % 3]);
-    normal[i] = way[i] / 127;
+  for (let c = 0; c < 3; c++, at += n * 2) {
+    const wide = hi[c] - lo[c];
+    for (let i = 0, v = 0; i < n; i++) {
+      const step = b[at + i] | b[at + n + i] << 8;
+      // The lowest bit holds the sign.
+      v = v + (step >> 1 ^ -(step & 1)) & 65535;
+      position[i * 3 + c] = lo[c] + v / 65535 * wide;
+    }
   }
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < k; j++) light[i * k + j] = rest[i * (k + 1) + j];
-    surface[i] = rest[i * (k + 1) + k];
-  }
-  return { head, index: order, position, normal, light, surface };
+  /** One column of bytes, as sums of its differences. */
+  const column = (put: (i: number, v: number) => void) => {
+    for (let i = 0, v = 0; i < n; i++) put(i, v = v + b[at + i] & 255);
+    at += n;
+  };
+  for (let c = 0; c < 3; c++) column((i, v) => { normal[i * 3 + c] = (v << 24 >> 24) / 127; });
+  for (let g = 0; g < k; g++) column((i, v) => { light[i * k + g] = v; });
+  column((i, v) => { surface[i] = v; });
+  return { head, index, position, normal, light, surface };
 }
