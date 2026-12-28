@@ -169,7 +169,7 @@ The passing car is off. The street schedules no trips and creates no headlights,
 
 The shovel picks the snow once per stroke. Its drag follows the plane through that point. A fast stroke checks the intervening cells for obstacles. Only visible lumps and crumbs go into the draw. A stationary blade reuses its heap and shadow maps.
 
-Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. Sustained slow frames take High to Standard, then cap the picture at 1 million and 740,000 pixels. WebGL2 can drop to 480,000 pixels if it still runs below 22 fps. Film measures drawn frames against its own cap. The toy remembers the step for the backend, quality and screen size. Twelve fast seconds in Lively try a higher step on the next visit. A quality change resets the step. WebGPU keeps at most two frames in flight. The fog depth camera skips the lights. The main camera updates shadows while people or the shovel move, then twice a second as snow settles. Reduced motion stops the loop when the picture settles.
+Standard caps the frame at 1.4 million pixels and a pixel ratio of 1.5. Sustained slow frames take High to Standard, then cap the picture at 1 million and 740,000 pixels. WebGL2 can drop to 480,000 pixels if it still runs below 22 fps. Film measures drawn frames against its own cap. The toy remembers the step for the backend, quality and screen size. Twelve fast seconds try a higher step on the next visit. In Film the time of the graphics chip counts (WebGPU only), because Film's cap hides a fast frame: before 2026-12-28 one slow spell in Film lowered the picture for good. A quality change resets the step. WebGPU keeps at most two frames in flight. The fog depth camera skips the lights. The main camera updates shadows while people or the shovel move, then twice a second as snow settles. Reduced motion stops the loop when the picture settles.
 
 At 1454 x 962 on WebGPU, removing duplicate shadow draws cut one Crossing frame from 509 draws and 3.01 million triangles to 393 draws and 2.25 million. At 984 x 684 on Side street, storm 0.7 and fog 0.36, 60 frames waited for the GPU took a median 25.4 ms in Film and 24.1 ms in Lively. These are render costs.
 
@@ -180,6 +180,22 @@ With the guard, focused Side street at 984 x 684 on WebGPU ran at 29.7 fps in Fi
 Measured 2026-12-19 at 1249 x 784, WebGPU, GPU waited for: 5.5 to 6 ms a frame, of which the flakes take about 1 ms. Film adds under 1 ms (993 x 752). A full storm with the fog and the shop's beams takes 10.5 ms (1456 x 1255). With the finished street (490,000 triangles) and Tom's defaults at storm 0.4: 6.1 ms at 1258 x 1112, 4.5 ms zoomed in. A fast sweep takes 4 ms of CPU a frame, 6 ms at worst 5%. The blade is at most 0.06 s behind a quick hand, and the hand has it back 0.07 s after it lets go.
 
 Measured 2026-12-20, WebGPU, at 1309 x 1068, with the flat filling the frame, the GPU waited for: the light rooms take about 1 ms a frame. They load 22 files, 950 KB before compression, in the background. Sonder's full rooms take 1.4 ms more. Their first frame took 20 s to compile in the background and held the page for 0.9 s.
+
+Measured 2026-12-28 at 995 x 743 on WebGPU, the GPU waited for, while other jobs held the graphics chip at 91%: Crossing 25 to 30 ms, Side street 15 to 21, Roof 19 to 24, Inside 10 to 13, the door cut 8 to 12. Film held 28 to 30 fps. The Blender parts cost the same as the old ones (17.9 against 18.3 ms). The first frame came after 1.4 to 1.5 s from the local server. The live site's ten largest start files came in 0.5 s here.
+
+## Sign-off check, 2026-12-28
+
+| Check | Result |
+|---|---|
+| Sizes 1280 x 800, 375 x 812, 812 x 375 | Stage, bar, How to play and the article fit |
+| Tap, drag, quick drag, flick by touch, arrows | The snow moves |
+| Pan, right-drag, wheel, pinch, Home, V, View | The camera moves; V goes through all eight views |
+| Settings, How to play, article, clock, sound | Each works and closes; choices are stored |
+| Dev | Opens with no error; no Fog row |
+| Reduced motion | No opening, no drift, no frames at rest; the shovel and V work |
+| Hidden tab | No frames; the sound stops and comes back |
+| Slow TV and sleep | Frames change; asleep there are no frames and no sound; a press wakes it |
+| Sound | Muted on a first visit; no audio starts |
 
 ## State and storage
 
@@ -211,7 +227,9 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 
 ## Known issues
 
-- The door stays shut. Customers fade at the threshold.
+- The door opens only in the opening's own cut. At other times customers fade at the threshold.
+- No loop and no share card yet: `tools/loops.mjs` and `tools/sharecards.mjs` launch a browser, so Tom runs them.
+- With reduced motion the picture stands in the full storm, so the houses are faint.
 - Beyond the dressed sills, the light rooms draw walls, a lamp, curtains, blinds and a TV's glow. Furniture deeper inside needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
 
@@ -232,3 +250,5 @@ None.
 - 2026-12-20: the corner building is modelled, with Sonder's rooms behind its windows (`stimming-hv9i`, `stimming-q9tn`).
 - 2026-12-20: on the Slate, with a menu icon from round `depanneur-2` (`stimming-6qvu`; Tom: "pls put this toy on the slate -- come up with icon for it", then "a more iconic, nightly, Montréal inspired icon").
 - 2026-12-22: the menu shows Vitrine MTL, A from `depanneur-4` (`stimming-38qs`). The pointer clears the mist over the MTL print and the shop's Bingo and Café posters. The glass fogs up again when the pointer leaves. The intro uses the matching luminance mask in `shared/emblems/depanneur.svg` (`stimming-qtiy`).
+- 2026-12-28: the shop front, the stair, the street objects and the cars come from Blender; the shop closes light by light (`stimming-c7n3`, `stimming-sha4`).
+- 2026-12-28: no Fog, a new shovel, the Inside view, the door cut, the sign-off check and a new still (`stimming-kuqc`).

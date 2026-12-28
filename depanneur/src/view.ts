@@ -241,7 +241,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   };
   // Bound the queue so input cannot trail seconds behind the picture.
   const queue = backend === 'webgpu' ? (renderer.backend as unknown as { device: GPUDevice }).device.queue : null;
-  let pending = 0, gpuTime = 0;
+  let pending = 0, gpuTime = 0, gpuMean = 1;
   const loop = (t: number) => {
     if (pending >= 2 || t <= last) return;
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
@@ -259,8 +259,11 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     const threshold = backend === 'webgl2' && watch.rung >= 3 ? Math.min(22, target) : target;
     watch.frame(elapsed * threshold / 38);
     // A faster device tries one step up on its next visit.
-    if (watch.rung && !film.on && fast < 12) {
-      fast = raw <= .5 && watch.frameTime < 1 / 54 ? fast + dt : 0;
+    if (watch.rung && fast < 12) {
+      // Film's cap hides a fast frame: there the graphics chip's own time counts.
+      // One step up costs about 1.4 times more, which still fits Film's 33 ms.
+      const quick = film.on ? !!queue && gpuMean < 1 / 45 : watch.frameTime < 1 / 54;
+      fast = raw <= .5 && quick ? fast + dt : 0;
       if (fast >= 12) remember(watch.rung - 1);
     }
     draw(t);
@@ -269,6 +272,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       const done = () => {
         pending--;
         gpuTime = (performance.now() - t) / 1000;
+        gpuMean += (gpuTime - gpuMean) * .06;
       };
       queue.onSubmittedWorkDone().then(done, done);
     }
