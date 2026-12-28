@@ -2,6 +2,7 @@
 // One vehicle stands on a grey floor under one sun. Dragging the picture turns the camera.
 // It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
 // A car with an indicator on draws each frame, so the lamp blinks.
+// At rest, the Stop lamps chips set a car's brakes. Play sets them itself.
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
 import * as THREE from 'three';
 import { daySky } from '../shared/diorama/skin.js';
@@ -54,14 +55,14 @@ export function make(canvas, ctx) {
   const LIVERY = ['flemish', 'brussels'];
   // With less motion the lamps stay lit, so one picture is enough.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let vals = { kind: 'sedan', livery: 0, signal: 0, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
+  let vals = { kind: 'sedan', livery: 0, signal: 0, stop: 1, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
   function build(name, kind) {
     const first = scene.children.length, { family, long, bodies, poles, loads = [] } = VEHICLES[kind];
     let draw;
     if (family === 'car') {
       const car = V.cars(kind, 1);
-      draw = () => { car.set(m.identity(), { way, sway, brake: push(time) < 0 || speed < 0.1, paint: PAINT, signal: SIGNALS[vals.signal] }); car.done(); };
+      draw = () => { car.set(m.identity(), { way, sway, brake: playing ? push(time) < 0 || speed < 0.1 : vals.stop > 0, paint: PAINT, signal: SIGNALS[vals.signal] }); car.done(); };
     } else {
       // Bodies with one model share its meshes.
       const count = new Map(), models = new Map();

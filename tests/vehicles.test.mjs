@@ -228,6 +228,8 @@ test('a parked car can have its lamps off, and the others keep theirs', () => {
   cars.done();
   const { glow } = meshes[0].geometry.attributes;
   assert.ok(glow.getX(0) > 0 && glow.getX(1) < 0 && glow.getX(2) > glow.getX(0), [...glow.array].join());
+  // The stop lamps show over 0.5, and not under 0.3.
+  assert.ok(glow.getX(0) < 0.3 && glow.getX(2) > 0.5, [...glow.array].join());
 });
 
 test('each car blinks its own indicators: left, right, both or none', () => {

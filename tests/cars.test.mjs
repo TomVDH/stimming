@@ -30,9 +30,11 @@ test('lamps light the headlamps and the tail lamps only, at the caller\'s streng
     // The close-up sedan lights six materials and its halos.
     if (kind === 'compact') { assert.equal(lit.length, 7); assert.ok(lit.every(p => p.s.uniforms.carLamps === lamps)); continue; }
     assert.deepEqual(lit.map(p => p.key).sort(), ['car-rig-head', 'car-rig-tail']);
-    for (const { s } of lit) {
+    for (const { s, key } of lit) {
       assert.equal(s.uniforms.carLamps, lamps);
       assert.match(s.fragmentShader, /totalEmissiveRadiance \+=/);
+      // Only the tail lamps have a stop lamp.
+      assert.equal(s.fragmentShader.includes('smoothstep( 0.3, 0.5, vGlow )'), key === 'car-rig-tail', key);
       // Each lamp holds an indicator: over a width, or under a height.
       const [side, foot] = s.uniforms.carBlink.value.toArray();
       assert.match(s.vertexShader, /attribute vec2 turn;/);

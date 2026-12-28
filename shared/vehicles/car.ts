@@ -552,17 +552,23 @@ function rigged<T extends Material>(m: T): T {
 }
 // lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0. A glow under 0 puts all lamps out.
 // own: 1 on the lamp, 0 on the wheels.
+// stop: 1 with the brakes on.
+// A braking glow is over 0.5; a glow on the move is under 0.3.
 const LAMPS = {
-  head: { on: 'hub.y == 0.0 && glow >= 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79', own: 'hub.y == 0.0 ? 1.0 : 0.0' },
-  tail: { on: 'max( glow, 0.0 )', rgb: '0.63, 0.008, 0.004', own: '1.0' },
+  head: { on: 'hub.y == 0.0 && glow >= 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79', own: 'hub.y == 0.0 ? 1.0 : 0.0', stop: '0.0' },
+  tail: { on: 'max( glow, 0.0 )', rgb: '0.63, 0.008, 0.004', own: '1.0', stop: 'smoothstep( 0.3, 0.5, vGlow )' },
 };
+// A stop lamp's least light.
+// It shows by day: the lamps' strength does not dim it.
+// A stronger red turns orange in the tone map.
+const STOP = 'vec3( 1.1, 0.012, 0.006 )';
 // An indicator's light. It shows by day, and the lamps' strength adds to it.
 // A lit indicator replaces the lamp's own light there.
 // White light would hide the amber.
 const BLINK = 'vec3( 1.0, 0.24, 0.01 ) * ( 0.9 + 0.25 * carLamps )';
 /** Lights the lamps of a rigged material. part: the indicator's place in the lamp: over this |z|, or under this height. */
 function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: number }, part: Vector2) {
-  const rig = m.onBeforeCompile, { on, rgb, own } = LAMPS[lamp];
+  const rig = m.onBeforeCompile, { on, rgb, own, stop } = LAMPS[lamp];
   m.onBeforeCompile = (s, r) => {
     rig.call(m, s, r);
     s.uniforms.carLamps = power;
@@ -573,7 +579,7 @@ function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: num
     s.fragmentShader = 'uniform float carLamps;\nuniform vec2 carBlink;\nvarying float vGlow;\nvarying vec4 vTurn;\n' + s.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float carTurnOn = ( vTurn.w > 0.0 ? vTurn.y : vTurn.x ) * max( step( carBlink.x, abs( vTurn.w ) ), step( vTurn.z, carBlink.y ) );
-totalEmissiveRadiance += vec3( ${rgb} ) * vGlow * carLamps * ( 1.0 - carTurnOn ) + ${BLINK} * carTurnOn;`);
+totalEmissiveRadiance += max( vec3( ${rgb} ) * vGlow * carLamps, ${STOP} * ( ${stop} ) ) * ( 1.0 - carTurnOn ) + ${BLINK} * carTurnOn;`);
   };
   m.customProgramCacheKey = () => `car-rig-${lamp}`;
 }

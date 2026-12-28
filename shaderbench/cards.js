@@ -750,13 +750,14 @@ export const BENCH = {
     family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
     picks: [{ key: 'kind', label: 'Vehicle', tip: 'The vehicle on the floor.', list: Object.entries(VEHICLES).map(([id, k]) => [id, k.label]), loads: {} }],
     chips: v => (LIVERIED.includes(v.kind) ? [['Livery', 'The colours of the vehicle.', [pick(v, 'livery', 0, 'Flemish', v.kind === 'subway' ? 'Bare metal, with teal doors.' : 'White and black, with yellow blocks.'), pick(v, 'livery', 1, 'Brussels', 'Silver, with gold or copper.')]]]
-      : VEHICLES[v.kind].family === 'car' ? [['Indicators', 'The amber lamps that blink.', [pick(v, 'signal', 0, 'Off', 'No lamp blinks.'), pick(v, 'signal', 1, 'Left', 'The left side blinks.'), pick(v, 'signal', 2, 'Right', 'The right side blinks.'), pick(v, 'signal', 3, 'Both', 'Both sides blink, as a warning.')]]] : []),
+      : VEHICLES[v.kind].family === 'car' ? [['Indicators', 'The amber lamps that blink.', [pick(v, 'signal', 0, 'Off', 'No lamp blinks.'), pick(v, 'signal', 1, 'Left', 'The left side blinks.'), pick(v, 'signal', 2, 'Right', 'The right side blinks.'), pick(v, 'signal', 3, 'Both', 'Both sides blink, as a warning.')]],
+        ['Stop lamps', 'The red lamps of the brakes. Play sets them itself.', [pick(v, 'stop', 0, 'Off', 'The car does not brake.'), pick(v, 'stop', 1, 'On', 'The car brakes.')]]] : []),
     // A car has springs. A bus, a train or a ship has seats, windows and doors.
-    hide: (k, v) => k === 'livery' || k === 'signal' || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
+    hide: (k, v) => k === 'livery' || k === 'signal' || k === 'stop' || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
     read: (_v, { live }) => (live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : []),
     units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], doors: [100, ' %', 0] },
-    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0], ['signal', 'Indicators', 0, 3, 1, 0]], {
-      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.',
+    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0], ['signal', 'Indicators', 0, 3, 1, 0], ['stop', 'Stop lamps', 0, 1, 1, 1]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.', stop: 'The red lamps of the brakes.',
     }) },
   // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its ten cards.
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
