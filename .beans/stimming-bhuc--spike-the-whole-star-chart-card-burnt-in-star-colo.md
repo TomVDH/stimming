@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-28T09:22:16Z
-updated_at: 2026-12-28T23:04:01Z
+updated_at: 2026-12-28T23:07:35Z
 parent: stimming-f492
 ---
 
@@ -40,3 +40,5 @@ The question: how does the whole card look and read when it stands in the pictur
 - Tom, 2026-12-28: 'turn the burnt in ui off for now for prod -- ut we will iterate on it further'. The spike runs only under ?dev; a stored Dev row cannot turn it on in the plain page. The burnt name (stimming-ksja) stays live.
 
 - Tom, 2026-12-28: 'Tune the burn-on'. Dev rows Burn-on time, Burn-on edge and a Replay button; the defaults are as before (1.5 s, 0.14). Stills at 6 s show the lines come up from the top. Finding: the card leaves at its own time, so a long burn-on can end before the last line.
+
+- Tom, 2026-12-28: 'Keep the defaults'. The burn-on stays at 1.5 s with an edge of 0.14.
