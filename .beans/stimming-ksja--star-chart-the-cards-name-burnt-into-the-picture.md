@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T09:02:18Z
-updated_at: 2026-12-28T09:11:58Z
+updated_at: 2026-12-28T09:18:07Z
 parent: stimming-f492
 ---
 
@@ -17,7 +17,7 @@ Step 1 of 4: Star Chart, the name only, through Burnt-in titles (shared/burnin.t
 - [x] The card's name as a strip at the page name's place (starchart/src/burntname.ts); Dev rows from the module's front
 - [x] Type check, build, a look in the pane: the name stands in the picture at the page name's place; the pane was hidden, so no motion was judged
 - [x] Docs: docs/toys/starchart.md, docs/reference/catalog-ui.md
-- [ ] Tom picks the kind of burn-in: Gas giant dive holds three (in the picture, under a filter, on a finished picture) and the haze; the card uses the module defaults with the haze on
+- [x] The kind of burn-in: Tom, 'like we have on some cuts of gas giant dive'; the card takes Gas giant dive's values for text on a finished picture, with the haze on, in shared/fx-presets.js
 - [ ] Tom's look
 
 Later steps, each on Tom's word: the size chart, the constellation chart, then Planetarium and Deep Field.
