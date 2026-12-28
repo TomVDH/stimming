@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T07:54:14Z
+updated_at: 2026-12-28T22:30:08Z
 parent: stimming-fyt4
 ---
 
@@ -176,3 +176,7 @@ The green sedan and the lights, 2026-12-28. Tom: "the shading on the acura is no
 - [x] Duller, darker paint; a street in what the car mirrors; the contact patch under the parked car and each tyre; darker tail lamps with a clearer cover; the cabin lining no longer shines at night.
 - [x] The far lamps and the rain draw with the still camera. They took the camera that the edge smoothing shifts each frame. Still picture at 22:00, 240 points of light over 24 frames: median movement 0.116 px before and 0.040 px after; the 90th percentile 0.319 and 0.095. No Dev setting changed it.
 - [x] The car is now the export of 2026-12-27, with the shared paint and lamps on WebGPU (stimming-avwr; Tom, 2026-12-28: "Yes, do the car").
+
+- [x] The green sedan is the model of 2026-12-28, 15:19 (Tom: "we did more updates to the car model pull in hte latest")
+- [ ] Temporary Dev group, Green sedan: trial look (Tom, 2026-12-28: "Can we have a TEMPORARY dev control"). When Tom has picked the values: put them in `greenSedan()`, then remove `CAR_TRIAL`, `TRIAL_ROWS` and `trialLook`
+- The whole job for the car as a shared asset is `stimming-4g2k`, on main

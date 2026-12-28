@@ -185,7 +185,18 @@ function agedPickup(coat) {
 
 /** The compact sedan in its metallic green. The looks of its paint and lamps are shared. */
 function greenSedan(rig) {
-  const car = dressCar(TSL, THREE, makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig }));
+  const live = { rough: TSL.uniform(0.37), metalShare: TSL.uniform(1), paneShine: TSL.uniform(2.2) };
+  const car = dressCar(TSL, THREE, makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig }), live);
+  let pane = null;
+  car.group.traverse(part => { if (part.material?.name === 'glass') pane = part.material; });
+  /** Trial: sets the shine and the metal of the paint and the windows from the Dev sheet. */
+  car.trial = v => {
+    Object.assign(car.body, { clearcoat: Math.max(v.coat, 0.001), clearcoatRoughness: v.haze });
+    live.rough.value = v.soft;
+    live.metalShare.value = v.metal;
+    live.paneShine.value = v.paneShine;
+    if (pane) Object.assign(pane, { roughness: v.paneSoft, metalness: v.paneMetal, opacity: v.paneDark });
+  };
   const { group, body, length, width, wb, track } = car;
   // Old paint: its coat is thin and a little dull.
   Object.assign(body, { clearcoat: 0.45, clearcoatRoughness: 0.14 });
@@ -462,6 +473,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       mirrorLane();
     },
     probe,
+    trialLook: car.trial,
     /** Captures the lane again, after a part or the sedan moved. */
     mirrorLane,
     /** pov: bearing and pitch in degrees, lens in mm; metres from the eye down the alley, to its right and up. The eye keeps its height over the asphalt. */

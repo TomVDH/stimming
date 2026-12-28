@@ -18,7 +18,7 @@ import { viewResolution } from './view-resolution.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { BLOOM, CAMERA, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, PROBE, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir, viewFog } from './view-dev.js';
+import { BLOOM, CAMERA, CAR_TRIAL, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, PROBE, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir, viewFog } from './view-dev.js';
 import { makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
@@ -317,6 +317,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
       film.reset();
     }
     if (bag === shade || bag === mirror || key === 'bounce') reshade();
+    if (bag === CAR_TRIAL) alley.trialLook(CAR_TRIAL);
     if (bag === PROBE) { alley.probe.set(PROBE); alley.mirrorLane(); }
     if (bag === SCENE || bag === SEDAN) alley.mirrorLane();
     ask();
@@ -356,6 +357,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   await renderer.backend.device?.queue.onSubmittedWorkDone();
   // The sedan mirrors the lane as soon as those shaders stand.
   alley.probe.set(PROBE);
+  alley.trialLook(CAR_TRIAL);
   alley.probe.ready(alley.scene).then(() => { probing = true; ask(); });
   return {
     goTo, setSky,

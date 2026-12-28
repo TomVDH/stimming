@@ -30,6 +30,12 @@ for (const [m, o] of Object.entries(tag)) {
   for (let i = 0; i < o.p.length; i += 9) {
     const y = [1, 4, 7].map(k => o.p[i + k]), x = [0, 3, 6].map(k => o.p[i + k]), z = [2, 5, 8].map(k => Math.abs(o.p[i + k])), mx = (x[0] + x[1] + x[2]) / 3, my = (y[0] + y[1] + y[2]) / 3, in0 = Math.min(...z);
     const corners = [0, 3, 6].map(k => o.p.slice(i + k, i + k + 3));
+    // The old front plate, the muffler and the tail pipe.
+    if (['plate', '4867650', '6643802', 'steel'].includes(m) || (m === 'dark' && mx < -2.17 && my < 0.28 && in0 > 0.36 && Math.max(...z) < 0.42)) continue;
+    // The old wheel wells and the flat floor.
+    if (m === 'dark' && Math.max(...y) < 0.67 && Math.max(...z) < 0.845 && !(mx > 1.93 && my > 0.28 && my < 0.44)) continue;
+    // The old door handles.
+    if ((m === 'paint' || m === 'dark') && my > 0.73 && my < 0.84 && in0 > 0.82 && ((mx > -0.2 && mx < 0) || (mx > -1.16 && mx < -0.97))) continue;
     // The old line of the fuel door.
     if (m === 'dark' && mx < -1.39 && mx > -1.6 && my > 0.72 && my < 0.9 && in0 > 0.78) continue;
     // The old plate recess.

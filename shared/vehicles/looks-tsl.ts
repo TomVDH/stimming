@@ -5,7 +5,8 @@
 // ribs: the small round bars on the back of a lamp.
 // through: tail lamp plastic that passes light.
 // clear: a cover or a window whose reflection hides what is behind it.
-// The tread and the pearl finish are WebGL2 only.
+// worn: road dust, rust, oil and hands on the parts below the car and in the cabin.
+// The tread and the pearl finish are WebGL2 only. The worn looks are WebGPU only.
 //
 //   const car = makeCar(keep, { kind: 'compact', finish: 'metal' });
 //   dressCar(TSL, GPU, car); // each marked part gets a node material
@@ -19,7 +20,7 @@ const SKIP = new Set(['uuid', 'version', 'type', 'name', 'userData', 'onBeforeCo
 export const lookOf = m => m.userData.look ?? null;
 
 /** Metal flakes. Each flake leans its own way. Flakes under a pixel become roughness. */
-function metal(T, n, rough) {
+function metal(T, n, rough, share) {
   const { cameraViewMatrix, clamp, diffuseColor, dot, exp2, float, floor, fract, fwidth, length, log2, materialNormal, max, min, mix, normalView, positionGeometry, positionViewDirection, saturate, smoothstep, step, vec3, vec4 } = T;
   const hash = q => {
     const a = fract(q.mul(vec3(0.1031, 0.1030, 0.0973))), p = a.add(dot(a, a.yxz.add(33.33)));
@@ -27,22 +28,23 @@ function metal(T, n, rough) {
   };
   // xyz: the lean of the flake at this place. w: how shiny it is, 0 to 1.
   const flake = cell => { const h = hash(floor(positionGeometry.div(cell)).add(317)); return vec4(h.mul(2).sub(1), h.x.mul(h.y)); };
-  const px = max(length(fwidth(positionGeometry)), 1e-6), lod = log2(max(px.mul(1.6), 0.0006)), size = exp2(floor(lod));
-  const near = float(1).sub(smoothstep(0.0004, 0.0022, px)), flakes = mix(flake(size), flake(size.mul(2)), smoothstep(0, 1, fract(lod)));
-  n.normalNode = materialNormal.add(cameraViewMatrix.mul(vec4(flakes.xyz, 0)).xyz.mul(0.13).mul(near)).normalize();
+  const px = max(length(fwidth(positionGeometry)), 1e-6), lod = log2(max(px, 0.0002)), size = exp2(floor(lod));
+  const near = float(1).sub(smoothstep(0.0002, 0.0011, px)), flakes = mix(flake(size), flake(size.mul(2)), smoothstep(0, 1, fract(lod)));
+  n.normalNode = materialNormal.add(cameraViewMatrix.mul(vec4(flakes.xyz, 0)).xyz.mul(0.10).mul(near)).normalize();
   const own = n.setupVariants;
   n.setupVariants = function (builder) {
     own.call(this, builder);
     // The flakes lie flat, so the paint is bright from the front.
     // From the side it is dark.
     const tint = diffuseColor.rgb, grey = dot(tint, vec3(0.2126, 0.7152, 0.0722)).toVar(), face = saturate(dot(normalView, positionViewDirection)).toVar();
-    const flop = mix(mix(vec3(0.85, 0.80, 1.00), vec3(1.70, 1.60, 1.85), smoothstep(0, 0.58, face)), vec3(3.5, 3.2, 3.5), smoothstep(0.58, 1, face)).toVar();
+    const flop = mix(mix(vec3(0.40, 0.34, 0.52), vec3(1.70, 1.60, 1.85), smoothstep(0, 0.58, face)), vec3(3.5, 3.2, 3.5), smoothstep(0.58, 1, face)).toVar();
     // A few large flakes glint.
-    const glint = step(0.7, flakes.w).mul(near).toVar();
+    const glint = step(0.78, flakes.w).mul(near).toVar();
     const pure = max(vec3(0), mix(vec3(grey), tint, 1.06)).mul(mix(1, 0.42, smoothstep(0.05, 0.6, grey)));
-    const mirror = min(vec3(0.95), pure.mul(flop).mul(glint.mul(1.5).add(1)).add(0.006)).toVar();
+    // At share 0 the paint is a plain colour with no flakes.
+    const mirror = mix(vec3(0.04), min(vec3(0.95), pure.mul(flop).mul(glint.add(1)).add(0.006)), share).toVar();
     T.metalness.assign(0);
-    T.diffuseContribution.assign(tint.mul(flop).mul(0.07));
+    T.diffuseContribution.assign(mix(tint, tint.mul(flop).mul(0.07), share));
     T.specularColor.assign(mirror);
     T.specularColorBlended.assign(mirror);
     // Light bends down in the coat, so it never grazes the flakes.
@@ -136,11 +138,45 @@ function glow(T, n, { through, gain, cover, box }) {
   };
 }
 
+// Each look: how large its patches are, their colour, their share, and the roughness and the metal under them.
+const WEAR = {
+  under: [5, [0.074, 0.066, 0.056], 0.55, 0.92, 0], pipe: [26, [0.135, 0.070, 0.038], 0.8, 0.95, 0], cast: [17, [0.085, 0.076, 0.064], 0.66, 0.74, 0.45],
+  bolt: [40, [0.13, 0.095, 0.070], 0.5, 0.75, 0.5], gum: [12, [0.080, 0.071, 0.060], 0.4, 0.92, 0],
+};
+
+/** Wear in patches that belong to the part, so they do not move when the car moves. */
+function wear(T, n, kind) {
+  const { diffuseColor, dot, float, floor, fract, materialMetalness, materialRoughness, min, mix, positionGeometry, smoothstep, vec3 } = T;
+  const hash = q => { const p = fract(q.mul(0.3183099).add(vec3(0.71, 0.113, 0.419))).mul(17); return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z))); };
+  const grit = x => {
+    const i = floor(x).toVar(), f0 = fract(x).toVar(), f = f0.mul(f0).mul(vec3(3).sub(f0.mul(2))).toVar(), at = (a, b, c) => hash(i.add(vec3(a, b, c)));
+    return mix(mix(mix(at(0, 0, 0), at(1, 0, 0), f.x), mix(at(0, 1, 0), at(1, 1, 0), f.x), f.y), mix(mix(at(0, 0, 1), at(1, 0, 1), f.x), mix(at(0, 1, 1), at(1, 1, 1), f.x), f.y), f.z);
+  };
+  const cloud = k => { const p = positionGeometry.mul(k); return grit(p).mul(0.6).add(grit(p.mul(2.3).add(3.7)).mul(0.4)); };
+  const paint = f => { const own = n.setupDiffuseColor; n.setupDiffuseColor = function (b) { own.call(this, b); f(diffuseColor.rgb); }; };
+  if (kind === 'pile') return paint(c => c.mulAssign(grit(positionGeometry.mul(190)).mul(0.4).add(0.76)));
+  if (kind === 'used') {
+    const used = smoothstep(0.34, 0.74, cloud(6.5));
+    n.roughnessNode = min(float(1), materialRoughness.add(used.mul(0.1)));
+    return paint(c => c.mulAssign(mix(vec3(0.92, 0.91, 0.90), vec3(0.58, 0.54, 0.46), used)));
+  }
+  const [size, tone, share, rough, bare] = WEAR[kind], dirt = smoothstep(0.26, 0.82, cloud(size));
+  n.roughnessNode = mix(materialRoughness, float(rough), dirt);
+  n.metalnessNode = mix(materialMetalness, float(bare), dirt);
+  paint(c => c.assign(mix(c, vec3(...tone), dirt.mul(share))));
+}
+
+/** The name of a setting in a shader's key. A node keeps its value out of the key. */
+const keyOf = v => (typeof v === 'number' ? v : v.uuid);
+
 /**
  * A node material with the settings and the look of a plain one from makeCar().
+ * Each setting is a number or a node, so a toy can move it live.
  * rough: the roughness of metallic paint from afar.
+ * metalShare: 1 is the metallic paint, 0 a plain colour.
+ * paneShine: how strongly the windows mirror, in place of the car's own 2.2.
  */
-export function lookMaterial(T, G, m, { rough = 0.37 } = {}) {
+export function lookMaterial(T, G, m, { rough = 0.37, metalShare = 1, paneShine = null } = {}) {
   const look = lookOf(m), n = new G[m.isMeshPhysicalMaterial ? 'MeshPhysicalNodeMaterial' : 'MeshStandardNodeMaterial']();
   for (const k of Object.keys(m)) if (!SKIP.has(k)) n[k] = m[k];
   // A physical material keeps these behind an accessor.
@@ -148,13 +184,15 @@ export function lookMaterial(T, G, m, { rough = 0.37 } = {}) {
   n.name = m.name;
   n.userData = { ...m.userData };
   if (!look) return n;
-  if (look.metal) metal(T, n, rough);
+  const pane = m.name === 'glass' ? paneShine : null;
+  if (look.metal) metal(T, n, rough, T.float(metalShare));
+  if (look.worn) wear(T, n, look.worn);
   if (look.ribs) ribs(T, n);
   if (look.through) depth(T, n, look.through === 'shell');
   if (look.through === 'shell') n.roughnessNode = T.mix(0.15, 0.1, T.step(T.positionGeometry.x, -1.5));
-  if (look.clear || look.through) glow(T, n, { through: look.through === 'shell', gain: look.clear ?? 1, cover: !!look.clear, box: look.through === 'back' });
+  if (look.clear || look.through) glow(T, n, { through: look.through === 'shell', gain: pane ?? look.clear ?? 1, cover: !!look.clear, box: look.through === 'back' });
   // Two looks never share a program.
-  const key = JSON.stringify([look, rough]), own = n.customProgramCacheKey;
+  const key = JSON.stringify([look, keyOf(rough), keyOf(metalShare), pane && keyOf(pane)]), own = n.customProgramCacheKey;
   n.customProgramCacheKey = function () { return own.call(this) + key; };
   return n;
 }

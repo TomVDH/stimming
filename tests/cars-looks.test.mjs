@@ -52,3 +52,18 @@ test('a rigged car takes the looks only when the toy asks', () => {
   assert.equal(make({}).normalNode, null);
   assert.ok(make({ looks: true }).normalNode);
 });
+
+test('a toy can move the paint and the windows live', () => {
+  const live = { rough: TSL.uniform(0.37), metalShare: TSL.uniform(1), paneShine: TSL.uniform(2.2) };
+  const make = o => dressCar(TSL, THREE, makeCar(x => x, { kind: 'compact', finish: 'metal' }), o), a = make(live), b = make({});
+  // A live setting has a program of its own, and its value stays out of the key.
+  const key = a.body.customProgramCacheKey();
+  assert.notEqual(key, b.body.customProgramCacheKey());
+  live.metalShare.value = 0;
+  assert.equal(a.body.customProgramCacheKey(), key);
+});
+
+test('the parts below the car and in the cabin have their wear', () => {
+  const worn = [...looks(makeCar(o => o, { kind: 'compact' }))].map(m => lookOf(m).worn).filter(Boolean);
+  for (const name of ['under', 'pipe', 'cast', 'bolt', 'gum', 'pile', 'used']) assert.ok(worn.includes(name), name);
+});
