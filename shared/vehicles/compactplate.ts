@@ -37,8 +37,9 @@ export function plateSheet(kind: PlateKind): HTMLCanvasElement | null {
   for (const [dx, colour] of [[3, shade], [-3, lit], [0, '#e2e1d8']] as const) { g.strokeStyle = colour; g.lineWidth = 7; g.beginPath(); g.roundRect(17 + dx, 17 + dx, w - 34, h - 34, 20); g.stroke(); }
   g.fillStyle = sky;
   word('Beautiful British Columbia', w / 2, 150, 82, 1000, `400 82px Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif`);
+  // The characters are invented: the car's name and year.
   // Each character has its own cell, as on a pressed plate. Its edge shows a light side and a dark side.
-  const cells = [[122, 'L'], [296, 'E'], [460, 'Z'], [786, '7'], [946, '0'], [1104, 'C']] as const, type = `400 372px "Arial Narrow", ${TYPE}`;
+  const cells = [[122, 'E'], [296, 'L'], [460, '2'], [786, '0'], [946, '0'], [1104, '0']] as const, type = `400 372px "Arial Narrow", ${TYPE}`;
   for (const [dx, colour] of [[4, shade], [-3, lit], [0, navy]] as const) { g.fillStyle = colour; for (const [x, q] of cells) word(q, x + dx, 432 + dx, 372, 146, type); }
   // The flag between the groups waves in the wind: crossed bands above, a sun, and waves below.
   g.save(); g.translate(620, 318); g.transform(1, -0.12, 0, 1, 0, 0);
