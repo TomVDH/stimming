@@ -23,6 +23,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `signs.ts` | Where each sign hangs or stands, and what it shows (pure, tested) |
 | `tramwires.ts` | Where the trams' poles stand, and how high their wire hangs (pure, tested) |
 | `trees.ts` | How tall and wide each tree is, and how each kind looks (pure, tested) |
+| `busy.ts` | How many people and vehicles there are at each hour (pure, tested) |
 | `people.ts` | Where people board, come in and go out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
@@ -42,7 +43,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/crossings.ts` | The white bars of the crossings |
 | `scene/people.ts` | The people's cards, and those who ride |
 | `scene/light.ts` | All of the light, and the shared vehicles |
-| `time.ts` | The hour and the frame loop |
+| `hour.ts` | The hour that the page opens with |
+| `time.ts` | The day, the weather and the frame loop |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page, bar and Dev rows |
 
 `../lines.ts`, `../shapes.ts`, `../ways.ts` and `../sight.ts` hold lines, shapes at an angle, ways for road vehicles and what a driver sees. They know no place, so another one can use them.

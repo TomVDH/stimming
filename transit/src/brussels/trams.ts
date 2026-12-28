@@ -98,12 +98,14 @@ export function makeTrams(seed = 5, walks: readonly Walk[] = []) {
     drive(a, met, ahead, MOVES, NEAR, t, dt, next, walks, call === undefined ? Infinity : call + TRAFFIC.gap);
     if (a.s - a.long > route.long) a.out = true;
   }
-  return {
+  const api = {
     all,
+    /** How often the trams come, 0 to 1. */
+    busy: 1,
     /** Moves the trams on by dt seconds at the time t. met are all in the streets, the trams too. */
     step(t: number, dt: number, met: readonly Passer[]) {
-      west -= dt;
-      tunnel -= dt;
+      west -= dt * api.busy;
+      tunnel -= dt * api.busy;
       if (west < 0) west = enter('in', met) ? about(EVERY.west) : 2;
       if (tunnel < 0) {
         // Every third tram out of the tunnel turns back in the second street, if the one before it is home.
@@ -113,4 +115,5 @@ export function makeTrams(seed = 5, walks: readonly Walk[] = []) {
       for (const a of all) if (!a.out) move(a, met, t, dt);
     },
   };
+  return api;
 }

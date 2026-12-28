@@ -16,9 +16,11 @@ import { climbs, doors, face, platforms, tracks, viaduct } from './scene/viaduct
 import { wires } from './scene/wires.ts';
 import { WORLD } from './scene/world.ts';
 import { STAGE } from './setup.ts';
-import { chosen, DAY, HOURS, LOOP } from './time.ts';
+import { SKIES } from '../skies.ts';
+import { OPENS } from './hour.ts';
+import { DAY, FIRST_SKY, LOOP, WEATHER } from './time.ts';
 import { VIEW } from './view.ts';
 
 for (const build of [soil, streets, buildings, shell, levels, stairs, viaduct, face, doors, tracks, platforms, climbs, crossings, lamps, trees, wires, tramWires, signs]) build();
 PARTS.weld();
-boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { DAY.set(HOURS[chosen()]); }, wet: () => false });
+boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });

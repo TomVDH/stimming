@@ -93,12 +93,15 @@ export function makeBuses(seed = 3, walks: readonly Walk[] = []) {
     drive(a, met, ahead, MOVES[a.kind], NEAR, t, dt, next, walks, a.served ? Infinity : route.halt + TRAFFIC.gap);
     if (a.s - a.long > route.long) a.out = true;
   }
-  return {
+  const api = {
     all,
+    /** How often the buses come, 0 to 1. */
+    busy: 1,
     /** Moves the buses on by dt seconds at the time t. met are all in the streets, the buses too. */
     step(t: number, dt: number, met: readonly Passer[]) {
-      for (const d of due) if ((d.in -= dt) < 0) d.in = enter(d.r, met) ? about(d.r.every) : 2;
+      for (const d of due) if ((d.in -= dt * api.busy) < 0) d.in = enter(d.r, met) ? about(d.r.every) : 2;
       for (const a of all) if (!a.out) move(a, met, t, dt);
     },
   };
+  return api;
 }

@@ -137,10 +137,12 @@ export function makeTrains(seed = 7) {
     if (a.state === 'in' && stop - a.s < 0.02) { Object.assign(a, { state: 'stand', s: stop, v: 0, wait: about(stand) }); if (!city) a.held = false; }
     // A train to the platforms' end is gone once it is in the dark there.
     const gone = city || under ? way.long : way.long - BEYOND + 14;
-    if (a.state === 'out' && a.s - long > gone) { Object.assign(a, { state: 'away', v: 0, wait: about(under ? AWAY * 0.7 : AWAY), held: false }); a.kind = runs[++a.turn % runs.length]; }
+    if (a.state === 'out' && a.s - long > gone) { Object.assign(a, { state: 'away', v: 0, wait: about(under ? AWAY * 0.7 : AWAY) / Math.max(0.25, api.busy) ** 1.5, held: false }); a.kind = runs[++a.turn % runs.length]; }
   }
-  return {
+  const api = {
     all,
+    /** How busy the tracks are, 0 to 1. With less, a track is empty for longer. */
+    busy: 1,
     /** Moves the trains on by dt seconds. Who waits longest for the switches gets them first. */
     step(dt: number) {
       const waiting = all.filter(needs);
@@ -149,4 +151,5 @@ export function makeTrains(seed = 7) {
       for (const a of all) move(a, dt);
     },
   };
+  return api;
 }

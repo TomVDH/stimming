@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lookOut, makeWalks, partsOf } from '../transit/src/crossings.ts';
 import { ROUTES as BUSES } from '../transit/src/brussels/buses.ts';
+import { MOST, peopleAt, trafficAt } from '../transit/src/brussels/busy.ts';
 import { CLIMB, DECK, DEEP, freePost, HALLS, island, lowOf, REFUGE, STAIRS, STREET, UPS } from '../transit/src/brussels/dims.ts';
 import { CLIMBS, FLOORS, WAYS } from '../transit/src/brussels/floors.ts';
 import { BLOCK, HALTS, PLATFORMS, STREETS, TRACKS } from '../transit/src/brussels/map.ts';
@@ -84,4 +85,24 @@ for (const seed of [11, 3]) test(`people walk, board and get off, and nothing th
   }
   const sum = f => Object.entries(board).reduce((s, [k, n]) => s + (f(k) ? n : 0), 0);
   assert.ok(sum(k => k[0] === 'p') > 120 && sum(k => /^(upper|lower)/.test(k)) > 50 && sum(k => k === 'south' || k === 'front') > 30 && board.station > 10, JSON.stringify(board));
+});
+
+test('the night is quiet, the rush hour is the busiest, and no hour asks for more than there is', () => {
+  let most = 0;
+  for (let h = 0; h < 24; h += 0.1) { most = Math.max(most, peopleAt(h)); assert.ok(peopleAt(h) >= 30 && trafficAt(h) > 0.15 && trafficAt(h) <= 1, `${h} h`); }
+  assert.ok(most <= MOST && most > 0.95 * MOST, `${most} people`);
+  assert.ok(peopleAt(3) < 70 && peopleAt(8.3) > 1.25 * peopleAt(12.5) && trafficAt(3) < 0.3 && trafficAt(8.3) === 1);
+  assert.ok(Math.abs(peopleAt(12.5) - PEOPLE) < 10);
+});
+
+test('with less to do, fewer cars, buses and trams come, and the tracks stay empty for longer', () => {
+  const count = busy => {
+    const T = makeTrains(), R = makeTraffic(7), sum = [0, 0, 0, 0];
+    T.busy = busy;
+    R.busy(busy);
+    for (let n = 0; n < 4500; n++) { T.step(0.1); R.step(0.1); if (n > 2400) [T.all, R.cars, R.buses, R.trams].forEach((l, i) => { sum[i] += l.filter(a => i ? !a.out : a.state !== 'away').length; }); }
+    return sum;
+  };
+  const full = count(1), quiet = count(0.2);
+  full.forEach((v, i) => assert.ok(quiet[i] > 0 && quiet[i] < 0.8 * v, `${i}: ${quiet[i]} of ${v}`));
 });

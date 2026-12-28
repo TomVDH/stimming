@@ -47,17 +47,21 @@ export function makeCars(seed = 7, walks: readonly Walk[] = []) {
   function move(a: Car, met: readonly Passer[], t: number, dt: number) {
     if (a.out) {
       a.wait -= dt;
-      if (a.wait <= 0 && !enter(a, met)) a.wait = 1;
+      // A quiet hour wants only the first ones of the list.
+      if (a.wait <= 0 && (all.indexOf(a) >= Math.max(3, api.busy * all.length) || !enter(a, met))) a.wait = 1;
       return;
     }
     drive(a, met, ahead, MOVES[a.kind], NEAR, t, dt, next, walks);
     if (a.s - a.long > a.route.long) { a.out = true; a.wait = 1 + 5 * next(); }
   }
-  return {
+  const api = {
     all,
+    /** The share of the cars that drive, 0 to 1. */
+    busy: 1,
     /** Moves the cars on by dt seconds at the time t. met are all in the streets, the cars too. */
     step(t: number, dt: number, met: readonly Passer[]) { for (const a of all) move(a, met, t, dt); },
   };
+  return api;
 }
 
 /** A car that stands in a bay. Its nose points along avenue Fonsny. */

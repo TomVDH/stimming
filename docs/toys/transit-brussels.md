@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too. The other details come next: weather, and the city behind. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too, and it can rain. The city behind comes next. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -34,6 +34,7 @@ Tom, 2026-12-27, on the lamps and on the trees as the next step: "Good, now the 
 Tom, 2026-12-27, on the trees and on the masts as the next step: "Good, now the red masts".
 Tom, 2026-12-27, on the masts and on the trams' wires as the next step: "Now the tram wires".
 Tom, 2026-12-27, on the trams' wires and on the signs as the next step: "Good, now the signs".
+Tom, 2026-12-27, on the signs and on the weather as the next step: "Good, now the weather".
 
 ## Controls
 
@@ -44,8 +45,8 @@ Tom, 2026-12-27, on the trams' wires and on the signs as the next step: "Good, n
 | Actions | None |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Place (Classic, Vancouver, Brussels), Time of day (Noon, Afternoon, Golden hour, Dusk, Night), Look (Lively, Film), GI and ray tracing, Quality, Reset |
-| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
+| Settings | Place (Classic, Vancouver, Brussels, Mechelen), Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -75,7 +76,8 @@ A block with depth and a camera that turns round it is a Scene.
 |---|---|
 | `shared/diorama/` | Parts, cutaway, surfaces, light, rays, camera, day, loop, people. Guide: `docs/guides/diorama.md` |
 | `shared/stim.js` | `initPage` |
-| `shared/conditions.js`, `daytime-fx.js` | The weather state, dry for now, and the hour |
+| `shared/conditions.js`, `daytime-fx.js` | The weather state and the hour |
+| `shared/weather-fx.js`, `wetground-fx.js` | Dev rows and values of the weather and the wet ground |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |
 | `shared/vehicles/index.js`, `sizes.js`, `vehicles-fx.js` | The trains, the metro, the trams, the cars, the buses, and their traced reflections |
 <!-- /gen:shared -->
@@ -93,7 +95,7 @@ A block with depth and a camera that turns round it is a Scene.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with trains and lamps, and with no rain.
+As Transit hub (`docs/toys/transit.md`), with trains, lamps and rain. One more view of the scene, from under the street, feeds the puddles while the ground is wet.
 The ceilings under the street and in the covered street give light of their own, or both would be black.
 The tower, its low neighbours and the hotel are the kit's back walls: they sink when they stand between the eye and the station. The houses on the right do the same. They cast no shadow, because a shadow would stay behind when they sink.
 
@@ -169,6 +171,20 @@ No sign has a name, a line number or a logo. The numbers are the track numbers o
 
 The kinds of sign follow photographs. The real boards on the platforms show the station's name, where ours show the numbers. All places are guesses. The lines on the screens are not text, and they do not change.
 
+## Weather and hours
+
+The weather comes from the shared diorama kit: the drops, the wet ground, and a mirror for the streets. The wind blows along the avenue, to the right end.
+Rain falls in the open only. A picture of the block from above tells what lies under a roof, so the covered street, the hall and the ground under the platform roofs stay dry. Trees and wires do not stop the rain.
+Streets and squares have puddles that mirror. The deck, 5.6 m up, gets wet and has puddles, but they do not mirror the scene.
+The page opens with the slow day: an hour takes a minute, and the night goes faster, as in the other places. A choice in the Settings holds one hour.
+`busy.ts` has the people and the traffic for each hour. All its numbers are guesses.
+
+| Hour | People | Trains, trams, buses, cars |
+|---|---|---|
+| Deep night | About 40 | A few |
+| Plain day | About 640 | Nearly all |
+| Rush hours | Up to 860 | All |
+
 ## Trains
 
 One train at a time on each of tracks 3 to 21. It runs in at up to 47 km/h, brakes, stands for 30 seconds to 2 minutes with its doors open on the platform's side, and leaves. About five trains move at any time.
@@ -227,7 +243,7 @@ On avenue Fonsny this makes a queue at times. In the tests the longest wait was 
 
 ## People
 
-640 people at one time, and half of that on a phone. They come in at the faces of the block, at the far ends of five platforms and at the ends of the ticket hall. They walk the quickest way to a stop, wait, board and get off. Others ride in the trains, the metro, the trams and the buses.
+640 people at one time in a plain hour, and half of that on a phone. They come in at the faces of the block, at the far ends of five platforms and at the ends of the ticket hall. They walk the quickest way to a stop, wait, board and get off. Others ride in the trains, the metro, the trams and the buses.
 
 | Place | How people reach it |
 |---|---|
@@ -254,7 +270,7 @@ None.
 | Idle | The trains and the cars run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the cars and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic, the people, the materials, the lamps and the trees there are about 2.9 million triangles in 161 calls. On the same day a frame took 23 ms at best, at 1501 by 932 pixels, with the trees and without them. The time went up to 100 ms at some moments in a hidden pane, with the cause unknown. A step of all that moves takes about 0.5 ms. Not measured in a free run, nor on a phone |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic, the people, the materials, the lamps and the trees there are about 2.9 million triangles in 161 calls. On the same day a frame took 23 ms at best, at 1501 by 932 pixels, with the trees and without them. The time went up to 100 ms at some moments in a hidden pane, with the cause unknown. A step of all that moves takes about 0.5 ms. With rain a frame took 45 ms at best, and 25 ms dry in the same test (1501 by 932 pixels, hidden pane). Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -272,10 +288,12 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs` and `tests/brussels-signs.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person.
+`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs` and `tests/brussels-signs.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person. The night is quiet, and the rush hours are the busiest. With less to do, fewer vehicles come.
 
 ## Known issues
 
+- In heavy rain the ballast between the tracks has big puddles. Real ballast drains. The shared surfaces (`shared/diorama/skin.ts`) treat it as asphalt.
+- Rain makes a frame almost twice as slow.
 - The street is flat here. The real one falls about 1 m under the tracks.
 - The depth of the lowest platform is known. The heights of the ticket hall and the upper platforms are guesses.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.

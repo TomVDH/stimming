@@ -34,7 +34,7 @@ export function standers(count: number): Person[] {
   });
 }
 
-/** How many people the place holds, and the seconds that doors take to shut before the start. */
+/** The people of a plain hour, which the loads of the trains and the buses fit, and the seconds that doors take to shut before the start. */
 export const PEOPLE = 640, SHUT = 5;
 type Stop = AnyStop<FloorId>;
 /** The door of a train lies this far from the middle of its track, that of a tram a little less, and that of a bus from the middle of its way. */

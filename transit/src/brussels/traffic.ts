@@ -16,5 +16,7 @@ export function makeTraffic(seed = 7, walks: Walk[] = makeWalks(ZEBRAS.length)) 
   function step(dt: number) { t += dt; lookOut(walks, rolls, dt, WAITS); for (const who of [trams, buses, cars]) who.step(t, dt, met); grant(met); }
   // The scene opens on streets in use.
   for (let i = 0; i < 15 * 86; i++) step(1 / 15);
-  return { cars: cars.all, buses: buses.all, trams: trams.all, walks, step };
+  /** Sets the share of all that drives, 0 to 1. */
+  const busy = (n: number) => { cars.busy = buses.busy = trams.busy = n; };
+  return { cars: cars.all, buses: buses.all, trams: trams.all, walks, step, busy };
 }
