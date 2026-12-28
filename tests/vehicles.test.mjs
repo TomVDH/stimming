@@ -347,3 +347,23 @@ test('the build makes every file of the vehicles, so the published page has them
   const list = readFileSync(new URL('../tools/build.mjs', import.meta.url), 'utf8').split('\n').find(l => l.includes('shared/vehicles/${f}.ts'));
   for (const f of readdirSync(new URL('../shared/vehicles/', import.meta.url))) if (f.endsWith('.ts')) assert.ok(list.includes(`'${f.slice(0, -3)}'`), `tools/build.mjs leaves out ${f}`);
 });
+
+test('the dutch livery changes the colours of the one-floor train, and not its size', () => {
+  for (const body of ['trainCab', 'trainMid']) {
+    const [plain, flemish, dutch] = [undefined, 'flemish', 'dutch'].map(livery => {
+      const { V, meshes } = world();
+      V.body(body, 1, { livery });
+      return { size: box(meshes), colours: new Set(Array.from({ length: meshes[0].geometry.attributes.color.count }, (_, i) => meshes[0].geometry.attributes.color.getX(i).toFixed(3))) };
+    });
+    assert.deepEqual(plain.colours, flemish.colours, `${body}: another livery is the plain one`);
+    assert.ok([...dutch.colours].some(c => !plain.colours.has(c)), `${body}: no new colour`);
+    for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(dutch.size[end][k] - plain.size[end][k]) < 0.01, `${body} ${end} ${k}`);
+  }
+  // The tram has no dutch livery, so it keeps its plain colours.
+  const [plain, dutch] = [undefined, 'dutch'].map(livery => {
+    const { V, meshes } = world();
+    V.body('tramCab', 1, { livery });
+    return Array.from(meshes[0].geometry.attributes.color.array).join();
+  });
+  assert.equal(dutch, plain);
+});

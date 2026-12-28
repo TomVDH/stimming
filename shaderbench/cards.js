@@ -190,7 +190,7 @@ const surgeChips = v => [
 // The rows that each family leaves out.
 const VEHICLE_IDLE = { car: ['inside', 'glass', 'doors', 'busRate', 'busDamp', 'busHigh'], bike: ['inside', 'glass', 'tint', 'doors', 'rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], bus: ['rate', 'damp', 'high'], train: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], ship: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] };
 // The vehicles that come in two liveries. A row of chips shows the choice, so its own knob hides.
-const LIVERIED = ['bus', 'bendy', 'tram', 'subway'];
+const LIVERIED = ['bus', 'bendy', 'tram', 'subway', 'train'];
 // Cars that keep their own colour.
 const OWN_PAINT = ['clown', 'compact'];
 // The settings each mode brings; the panel marks them as that mode's.
@@ -751,7 +751,7 @@ export const BENCH = {
   vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
     family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
     picks: [{ key: 'kind', label: 'Vehicle', tip: 'The vehicle on the floor.', list: Object.entries(VEHICLES).map(([id, k]) => [id, k.label]), loads: {} }],
-    chips: v => (LIVERIED.includes(v.kind) ? [['Livery', 'The colours of the vehicle.', [pick(v, 'livery', 0, 'Flemish', v.kind === 'subway' ? 'Bare metal, with teal doors.' : 'White and black, with yellow blocks.'), pick(v, 'livery', 1, 'Brussels', 'Silver, with gold or copper.')]]]
+    chips: v => (LIVERIED.includes(v.kind) ? [['Livery', 'The colours of the vehicle.', v.kind === 'train' ? [pick(v, 'livery', 0, 'Belgian', 'Pale grey, with red doors.'), pick(v, 'livery', 1, 'Dutch', 'White, with a blue window band and yellow doors.')] : [pick(v, 'livery', 0, 'Flemish', v.kind === 'subway' ? 'Bare metal, with teal doors.' : 'White and black, with yellow blocks.'), pick(v, 'livery', 1, 'Brussels', 'Silver, with gold or copper.')]]]
       : VEHICLES[v.kind].family === 'car' ? [['Indicators', 'The amber lamps that blink.', [pick(v, 'signal', 0, 'Off', 'No lamp blinks.'), pick(v, 'signal', 1, 'Left', 'The left side blinks.'), pick(v, 'signal', 2, 'Right', 'The right side blinks.'), pick(v, 'signal', 3, 'Both', 'Both sides blink, as a warning.')]],
         ['Stop lamps', 'The red lamps of the brakes. Play sets them itself.', [pick(v, 'stop', 0, 'Off', 'The car does not brake.'), pick(v, 'stop', 1, 'On', 'The car brakes.')]]] : []),
     // A car has springs. A bus, a train or a ship has seats, windows and doors.

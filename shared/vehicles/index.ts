@@ -42,7 +42,7 @@ import { VEHICLES_FX } from './vehicles-fx.js';
 export { CAR_PAINTS, carPaint, VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
-// Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
+// Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses, the subway train and the one-floor train take a livery.
 const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, firstMetroCar, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry, commuterCab, commuterCoach, commuterLoco };
 
 /** A plain room for metal, paint and glass to mirror. */

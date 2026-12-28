@@ -54,7 +54,8 @@ export function make(canvas, ctx) {
   const m = new Matrix4(), sway = makeSway(), front = makeSway(), rear = makeSway(), hung = makeSway(), still = makeSway();
   // The bendy bus's rear body hangs on the front one at the joint.
   const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung, coach: front, coachFront: front, coachRear: hung, rapidFront: front, rapidRear: hung };
-  const LIVERY = ['flemish', 'brussels'];
+  // The one-floor train has its own second livery.
+  const LIVERY = ['flemish', 'brussels'], TRAIN_LIVERY = [undefined, 'dutch'];
   // With less motion the lamps stay lit, so one picture is enough.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let vals = { kind: 'sedan', livery: 0, signal: 0, stop: 1, paint: FIRST, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
@@ -69,7 +70,7 @@ export function make(canvas, ctx) {
       // Bodies with one model share its meshes.
       const count = new Map(), models = new Map();
       for (const b of [...bodies, ...loads]) count.set(b.body, (count.get(b.body) ?? 0) + 1);
-      for (const [id, n] of count) models.set(id, V.body(id, n, { livery: LIVERY[vals.livery] }));
+      for (const [id, n] of count) models.set(id, V.body(id, n, { livery: (kind === 'train' ? TRAIN_LIVERY : LIVERY)[vals.livery] }));
       // A trolleybus has two poles, up at their wire.
       const booms = poles === undefined ? null : V.body('trolleyPoles', 1);
       draw = () => {
