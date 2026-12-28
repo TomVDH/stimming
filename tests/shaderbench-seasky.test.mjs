@@ -65,6 +65,19 @@ test('each sea state button brings the wave height its WMO name asks for', () =>
   for (const [w, waves] of [[0.2, 1], [0.85, 1.4], [1, 0.2]]) assert.ok(Math.abs(seaHeight(w, waves) - seaState(w, { waves, stormFft: STORM_FFT.fine }).hs) < 1e-9);
 });
 
+test('the Water address keeps the selected sea across ripple backend changes', () => {
+  const { read, write } = water.address;
+  assert.deepEqual(read(new URLSearchParams('m=water')), {});
+  assert.equal(read(new URLSearchParams('m=ocean')).windWaves, 0);
+  for (const windWaves of [0, 1]) {
+    const query = write({ ...sea, windWaves }).join('&');
+    const loaded = read(new URLSearchParams(query + '&gl'));
+    assert.equal(loaded.call, 'sea');
+    assert.equal(loaded.windWaves, windWaves);
+    assert.equal(loaded.weather, sea.weather);
+  }
+});
+
 test('a sea setting hides when nothing reads it', () => {
   const hid = (k, patch = {}) => seaIdle(k, { ...SEA_FX.defaults, ...patch });
   assert.ok(hid('rogue') && !hid('rogue', { engine: 1 }) && hid('weather', { engine: 1 }) && !hid('spray', { engine: 1 }));

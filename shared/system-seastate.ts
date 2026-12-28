@@ -23,7 +23,8 @@ export const SEASTATE = {
   use: {
     // A driver: its import, then its option of makeSea().
     weather: ["import { makeConditions } from '../shared/conditions.js';", 'weather: makeConditions({ storm: 0.6, fog: 0 })'],
-    sea: ['env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it'],
+    sea: ['env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it',
+      '// Optional v35b: sea.set({ windWaves: 1, windGain: 1, windTurn: 0, gusts: 1 });'],
     water: ['env.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });'],
     blockwater: ['env.join({ blockwater: harbour });                 // harbour: what makeWater() of the diorama kit returns'],
   },

@@ -183,6 +183,8 @@ menuEntries.push('shared/graphics.ts');
 menuEntries.push('shared/raygi.ts', 'shared/raygi-fx.ts', 'shared/raygi-gl.ts');
 // Caustics: light that moving water gathers on the floor, for raw WebGL2 (stimming-pqkv).
 menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
+// Sea v35b: the short wind waves on the Water card (stimming-86jo).
+menuEntries.push('shared/ocean-wind.ts');
 // Leaf litter: leaves and twigs up close, for both backends (stimming-zgev).
 menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
 // Pollen film: dust that floats on water, for both backends (stimming-867q).

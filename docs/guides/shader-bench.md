@@ -215,6 +215,8 @@ import { makeSea } from '../shared/system-seastate.js';
 const water = makeSea({ from: env, state: now => 0.6 * now.storm, pace: 0.6 });
 
 water.join({ sea });      // the open sea: createWaterscape()
+// Optional v35b trial on the Water card. Set windWaves to 0 for v34.
+// sea.set({ windWaves: 1, windGain: 1, windTurn: 0, gusts: 1 });
 water.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });   // the lake: wtWaves() and wtRings()
 
 // Each frame, after env.to(seconds).
@@ -223,7 +225,7 @@ sea.step(dt * 0.6, camera);
 ```
 
 - **`seaState`.** 0 is calm, 1 is a full storm. A sheltered bay or a wind knob is the toy's `state` recipe.
-- **The open sea.** It gets a new state only when it moves by 0.01 (`grain`): each `set()` builds the spectra again.
+- **The open sea.** It gets a new state only when it moves by 0.01 (`grain`). A weather change rebuilds the spectra. In v35b, changing the local wind speed or angle rebuilds only the two short bands.
 - **The lake.** Its slopes, its grouping and its rain rings are the weather's own. Fog calms them.
 - **`seaTime`.** The lake's clock. The open sea keeps its own clock: step it at the same pace.
 - **One system for a sea.** A sea in this system does not also join Sky and weather: both would set its weather.

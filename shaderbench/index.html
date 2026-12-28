@@ -1179,8 +1179,7 @@ function setMode(v, t = tab) {
   if (v === 'home' && !$('home').firstChild) $('home').innerHTML = homeHtml(BENCH, FAMILIES, TOYS, TILES);
   localStorage.setItem(KEEP, JSON.stringify({ mode, m: benchId, t: tab }));
   // The address keeps the page's flags: a card's file reads them when it loads.
-  const query = [...(v === 'bench' ? [`m=${benchId}`] : []), ...FLAGS].join('&');
-  history.replaceState(null, '', query ? `?${query}` : location.pathname);
+  syncAddress();
   if (v === 'bench') benchPanel(); else bar();
   if (v !== 'bench') { frame.hide(); closeRows(); stateNow(); }
   tags(); touch();
@@ -1271,7 +1270,7 @@ $('flags').addEventListener('click', e => {
   if (!b || (b.dataset.backend && b.getAttribute('aria-pressed') === 'true')) return;
   const next = flagsAfter(FLAGS, b.dataset.backend ? { backend: b.dataset.backend } : { dev: !DEV });
   BENCH[benchId]?.share?.(benchId, bval);
-  location.search = [`m=${benchId}`, ...next].join('&');
+  location.search = [...cardQuery(), ...next].join('&');
 });
 const step = d => go(ORDER[(ORDER.indexOf(benchId) + d + ORDER.length) % ORDER.length]);
 for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => step(Number(b.dataset.step));
@@ -1285,8 +1284,16 @@ addEventListener('keydown', e => {
 });
 // Each module keeps its own values, so two modules may share a knob name.
 const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
-// The sea's old address opens the sea.
-if (qm === 'ocean') Object.assign(bval.water, BENCH.water.presets.sea, { call: 'sea' });
+// Keep a model's address across backend changes.
+if (BENCH[benchId]?.address) Object.assign(bval[benchId], BENCH[benchId].address.read(new URLSearchParams(location.search)));
+function cardQuery() {
+  return BENCH[benchId]?.address?.write(bval[benchId]) ?? [`m=${benchId}`];
+}
+function syncAddress() {
+  const query = [...(mode === 'bench' ? cardQuery() : []), ...FLAGS].join('&');
+  const search = query ? `?${query}` : '';
+  if (location.search !== search) history.replaceState(null, '', location.pathname + search);
+}
 // The post cards switch each part of the chain on the picture.
 const postOn = { glow: true, grade: true, output: true };
 const postNow = (id, v) => (BENCH[id].chain ? Object.assign({}, POST, ...BENCH[id].chain.map(k => bval[k]), v, postOn) : { ...POST, ...BENCH[id].postK });
@@ -1430,7 +1437,7 @@ function benchPanel() {
     // The curve is a list in Output, so its toys show as counts.
     under: (k, lo, hi) => ticksFor(card.file, k, lo, hi, ctx),
     extra: ROWS[benchId],
-    change: () => { tags(); touch(); },
+    change: () => { if (card.address) syncAddress(); tags(); touch(); },
     rebuild: benchPanel, go,
   });
   $('benchCard').replaceChildren(...panel.els);

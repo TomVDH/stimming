@@ -62,7 +62,7 @@ test('every card has a family, a scene and a module file', () => {
 });
 
 test('a card holds known fields only, so no flag comes back', () => {
-  const known = new Set(['name', 'file', 'also', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
+  const known = new Set(['name', 'file', 'also', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'address', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
     'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips', 'share', 'gallery', 'model', 'more']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });

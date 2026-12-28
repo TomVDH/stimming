@@ -26,19 +26,25 @@ export const WATER_FX = {
 
 const S = { engine: 0, rogue: 1, weather: 0.85, waves: 1, seaChop: 1, lean: 0, lulls: 1, foam: 0.8, foamCrest: 1, foamLull: 1, foamLod: 1, clear: 0, deep: 1, palette: 0, mesh: 0, curve: 0, sim: 0, simSize: 1, simCells: 1, simLife: 4, spray: 1, fp_rollerCaps: 0, fp_foldWash: 1, fp_oldFoam: 1, fp_fieldFoam: 1, fp_spume: 0, fp_headCaps: 1, fp_headFroth: 1, fp_headOld: 0, fp_laceHoles: 0, fp_veil: 1, domain: 3, grid: 3, jacobi: 16, eps: 2, life: 10, drift: 1 };
 const ON = ['Off', 'On'];
+const WIND = { windWaves: 0, windGain: 1, windTurn: 0, gusts: 1 };
+const WIND_KEYS = ['windGain', 'windTurn', 'gusts'];
 // The foam's own settings, under the amount that scales them.
 const CREST = ['fp_headCaps', 'fp_headFroth', 'fp_headOld', 'fp_rollerCaps'], LULL = ['fp_foldWash', 'fp_oldFoam', 'fp_fieldFoam', 'fp_spume'];
 // The foam simulation's settings, by the part that reads them.
 const FIELD = ['simSize', 'simCells', 'simLife'], FLUID = ['domain', 'grid', 'jacobi', 'eps', 'life'];
 /** The open sea: waterscape.ts, its foam models and its spray. */
 export const SEA_FX = {
-  id: 'sea', group: 'Sea', defaults: S,
+  id: 'sea', group: 'Sea', defaults: { ...S, ...WIND },
   role: 'bundle',
   takes: { storm: 'set({ weather })', seaState: 'set({ weather })' },
   partners: ['weather', 'daytime', 'clouddeck'],
-  units: { waves: [1, '×', 2], seaChop: [1, '×', 2], foamLod: [1, '×', 2], drift: [1, '×', 2], deep: [1, '×', 2], clear: [100, ' %', 0], simLife: [1, ' s', 1], life: [1, ' s', 0] },
+  units: { windGain: [1, '×', 2], windTurn: [1, '°', 0], gusts: [100, ' %', 0], waves: [1, '×', 2], seaChop: [1, '×', 2], foamLod: [1, '×', 2], drift: [1, '×', 2], deep: [1, '×', 2], clear: [100, ' %', 0], simLife: [1, ' s', 1], life: [1, ' s', 0] },
   rows: [
     ['engine', 'Sea model', 0, 1, 1, S.engine, 'Which sea draws.'],
+    ['windWaves', 'Wind waves', 0, 1, 1, WIND.windWaves, 'Choose how waves shorter than 7 m form.'],
+    ['windGain', 'Local wind', 0, 2, 0.05, WIND.windGain, 'Scales the wind over the short waves. The swell keeps its height.'],
+    ['windTurn', 'Wind angle', -180, 180, 5, WIND.windTurn, 'Turns the short waves relative to the rollers.'],
+    ['gusts', 'Gusts', 0, 1, 0.05, WIND.gusts, 'How strongly passing gusts ruffle the water and raise whitecaps.'],
     ['rogue', 'Rogue waves', 0, 1, 1, S.rogue, 'A train of rogue fronts, each over 100 m tall, every 5 to 8 km.'],
     ['weather', 'Weather', 0, 1, 0.01, S.weather, 'Dry to storm. It sets the wind, the swell, the breaking and the cloud.'],
     ['waves', 'Roller height', 0.2, 2, 0.05, S.waves, 'Scales the big rollers, as a multiple of the weather\u2019s own height.'],
@@ -77,7 +83,7 @@ export const SEA_FX = {
     ['curve', 'Earth curvature', 0, 1, 1, S.curve, 'Drops the far water by the earth\u2019s curve, so the horizon sits below the eye.'],
   ],
   sections: [
-    ['Sea state', ['engine', 'rogue', 'weather', 'waves', 'seaChop', 'lean', 'lulls']],
+    ['Sea state', ['windWaves', 'engine', 'rogue', 'weather', ...WIND_KEYS, 'waves', 'seaChop', 'lean', 'lulls']],
     ['Foam', ['foam', 'foamCrest', ...CREST, 'foamLull', ...LULL, 'fp_laceHoles', 'fp_veil', 'foamLod', 'spray']],
     ['Foam simulation', ['sim', 'drift', ...FIELD, ...FLUID]],
     ['Colour', ['palette', 'deep', 'clear']],
@@ -85,10 +91,12 @@ export const SEA_FX = {
   ],
   parts: { foamCrest: CREST, foamLull: LULL },
   names: {
+    windWaves: ['v34', 'v35b'],
     engine: ['Ours', 'Storm Passage'], mesh: ['Disc', 'Square'], rogue: ON, lean: ON, lulls: ON, curve: ON, spray: ON,
     palette: ['Lab', 'Channel', 'North Sea', 'Atlantic', 'Mediterranean', 'Arctic', 'Tropical'], sim: ['Analytic', 'Field', 'Fluid'],
   },
   nameTips: {
+    windWaves: ['Original chop and noise ripples.', 'Directional chop and ripples with moving gusts, after Swash.'],
     engine: ['The sea built here: rollers, a wave spectrum and foam.', 'A ported storm sea: three wave bands, rogue waves, its own sky and spray.'],
     rogue: ['No rogue waves.', 'A train of rogue fronts crosses the sea.'],
     lean: ['Crests stand upright.', 'Crests lean ahead.'],
@@ -110,6 +118,7 @@ export const SPUME_FROM = 0.75;
 export function seaIdle(k: string, v: Record<string, number>): boolean {
   // Storm Passage has a recipe of its own.
   if (v.engine) return !['engine', 'rogue', 'spray'].includes(k);
+  if (WIND_KEYS.includes(k)) return !v.windWaves;
   if (k === 'rogue') return true;
   if (k === 'foamCrest') return !(v.foam > 0);
   if (CREST.includes(k)) return !(v.foam > 0 && v.foamCrest > 0);
@@ -122,7 +131,7 @@ export function seaIdle(k: string, v: Record<string, number>): boolean {
 }
 
 export const WATERS_FX = {
-  id: 'waters', role: 'bundle', of: ['sea', 'water'], group: 'Water', defaults: { ...D, ...S },
+  id: 'waters', role: 'bundle', of: ['sea', 'water'], group: 'Water', defaults: { ...D, ...SEA_FX.defaults },
   neutral: WATER_FX.neutral,
   // The lake's two files. The sea has one.
   backends: WATER_FX.backends,

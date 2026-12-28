@@ -10,6 +10,7 @@ Rules:
 
 | Version | Commit | Change | Tom's verdict |
 |---|---|---|---|
+| v35b | (local spike) | Water card, Ours → Wind waves. Keep v34’s rollers, waves over 7 m and spray. Steer the 1.2 to 7 m chop and finer ripples downwind. Gusts travel across the crests and change whitecaps and reflections. The ripple transform runs on WebGPU or WebGL2. [Swash](https://github.com/Zicore/swash/tree/339d120/src/ocean) informed the wind bands and filtering. `stimming-86jo` | Awaiting comparison. v34 remains the default. |
 | v34 | (next commit) | The Shader bench card only: the short waves' push is turned, so crests pinch and their fold foam sits on top, not in the troughs. `createWaterscape` option `pinch`; the toys keep the old push until Tom sees each one (stimming-d5o6) | Picked on a before and after: "Turn it, on the ocean card first" |
 | v33 | (next commit) | Revert: v28 to v32 are out (spectrum long waves, slope-map normals, layered bands, turned shift). The sea is v27 with the dotted-line fix (4c620ab8c). The old seas stay in the card's version switch | "your latest switches have all objectively been worse -- revert back to where we found the cause and the first fix of the seams" |
 | v32 | 14e712b60 | Seam fix: the slope maps' mip came from screen derivatives, which step at each triangle edge of the displaced mesh, so the mesh showed (since v29). The footprint now comes from the view slope | "THE SEAM IS BACK" |

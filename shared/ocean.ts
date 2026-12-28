@@ -189,7 +189,9 @@ void main() {
 /** The running ocean: its cascade data, output textures and frame step. */
 export interface Ocean {
   /** Cascade records, with their h0 data and targets. */
-  cascades: Array<{ size: number; data: Float32Array; h0: any }>;
+  cascades: Array<{ size: number; data: Float32Array; h0: any; downwind?: boolean }>;
+  /** One optional slope tile, with phase k.x - omega t. */
+  ripple(time: number, size: number, seed: import('three').DataTexture): import('three').Texture;
   /** Bakes cascade ci's start amplitudes for these systems. */
   fill(ci: number, systems: WaveSystem[], cut?: number): void;
   /** The displacement texture after run(); R dx, G dz, B height. */
@@ -198,6 +200,8 @@ export interface Ocean {
   deriv(i: number): any;
   /** The foam memory texture after run(): R the memory, G this frame's new foam. */
   foam(): any;
+  /** Discard the previous model's whitecaps on the next transform. */
+  resetFoam(): void;
   /** One frame: time in seconds, dt in seconds, chop the sideways shift gain. */
   run(time: number, dt: number, chop: number, life: number, fold?: number, width?: number): void;
   /** Frees every target and material. */
@@ -231,6 +235,7 @@ export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = 
       uSizes: { value: new three.Vector3(cascades[0].size, cascades[1].size, cascades[2].size) },
       uChopK: { value: 1 }, uKeep: { value: 1 }, uN: { value: FOAM_N }, uFold: { value: 0.8 }, uFoldW: { value: 1 / 3 } } });
   let foamA = target(FOAM_N), foamB = target(FOAM_N);
+  let resetFoam = false;
   const quad = new three.Mesh(new three.PlaneGeometry(2, 2), waves);
   quad.frustumCulled = false;
   const scene = new three.Scene(), cam = new three.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -241,10 +246,32 @@ export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = 
     const h0 = new three.DataTexture(values, OCEAN_M, OCEAN_M, three.RGBAFormat, three.FloatType);
     h0.minFilter = h0.magFilter = three.NearestFilter;
     h0.wrapS = h0.wrapT = three.ClampToEdgeWrapping;
-    return { size: c.size, data: values, h0, a: target(), b: target(), da: derivs ? target(OCEAN_M, true) : null, db: derivs ? target() : null };
+    return { size: c.size, data: values, h0, downwind: false, a: target(), b: target(), da: derivs ? target(OCEAN_M, true) : null, db: derivs ? target() : null };
   });
   const draws = oceanDraws(cascades.length);
+  let rippleMap: ReturnType<typeof target> | undefined;
+  function transform(time: number, size: number, h0: import('three').DataTexture, slopes: boolean, first: ReturnType<typeof target>, second: ReturnType<typeof target>, output = first) {
+    quad.material = waves;
+    waves.uniforms.uH0.value = h0;
+    waves.uniforms.uSize.value = size;
+    waves.uniforms.uTime.value = time;
+    waves.uniforms.uDerivs.value = slopes;
+    renderer.setRenderTarget(first);
+    renderer.render(scene, cam);
+    quad.material = stage;
+    let src = first, dst = second;
+    // Only the last stage needs mipmaps for the ripple tile.
+    for (const alongX of [true, false]) for (let len = 2; len <= OCEAN_M; len *= 2) {
+      stage.uniforms.uSrc.value = src.texture;
+      stage.uniforms.uLen.value = len;
+      stage.uniforms.uAlongX.value = alongX;
+      renderer.setRenderTarget(!alongX && len === OCEAN_M ? output : dst);
+      renderer.render(scene, cam);
+      [src, dst] = [dst, src];
+    }
+  }
   const dispose = () => {
+    rippleMap?.dispose();
     for (const c of data) {
       c.h0.dispose(); c.a.dispose(); c.b.dispose();
       c.da?.dispose(); c.db?.dispose();
@@ -267,28 +294,20 @@ export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = 
       return d.texture;
     },
     foam: () => foamA.texture,
+    resetFoam() { resetFoam = true; },
+    ripple(time, size, seed) {
+      const keep = renderer.getRenderTarget();
+      rippleMap ??= target(OCEAN_M, true);
+      transform(-time, size, seed, true, data[0].b, data[1].b, rippleMap);
+      renderer.setRenderTarget(keep);
+      return rippleMap.texture;
+    },
     run(time, dt, chop, life, fold = 0.8, width = 1 / 3) {
       const keep = renderer.getRenderTarget();
-      for (const c of data) for (const set of derivs ? [false, true] : [false]) {
-        const first = set ? c.da! : c.a, second = set ? c.db! : c.b;
-        quad.material = waves;
-        waves.uniforms.uH0.value = c.h0;
-        waves.uniforms.uSize.value = c.size;
-        waves.uniforms.uTime.value = time;
-        waves.uniforms.uDerivs.value = set;
-        renderer.setRenderTarget(first);
-        renderer.render(scene, cam);
-        quad.material = stage;
-        let src = first, dst = second;
-        // Fourteen stages: an even count, so the result lands back in a.
-        for (const alongX of [true, false]) for (let len = 2; len <= OCEAN_M; len *= 2) {
-          stage.uniforms.uSrc.value = src.texture;
-          stage.uniforms.uLen.value = len;
-          stage.uniforms.uAlongX.value = alongX;
-          renderer.setRenderTarget(dst);
-          renderer.render(scene, cam);
-          [src, dst] = [dst, src];
-        }
+      for (const c of data) {
+        const phase = c.downwind ? -time : time;
+        transform(phase, c.size, c.h0, false, c.a, c.b);
+        if (c.da && c.db) transform(phase, c.size, c.h0, true, c.da, c.db);
       }
       quad.material = foam;
       const u = foam.uniforms;
@@ -298,7 +317,8 @@ export function createOcean(three: ThreeNS, renderer: any, { cascades, derivs = 
       u.uPrev.value = foamA.texture;
       if (derivs) { u.uD0.value = data[0].da!.texture; u.uD1.value = data[1].da!.texture; }
       u.uChopK.value = chop;
-      u.uKeep.value = Math.exp(-dt / life);
+      u.uKeep.value = resetFoam ? 0 : Math.exp(-dt / life);
+      resetFoam = false;
       u.uFold.value = fold;
       u.uFoldW.value = width;
       renderer.setRenderTarget(foamB);

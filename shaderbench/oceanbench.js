@@ -85,6 +85,10 @@ export function make(canvas, ctx) {
     legs: { xz: LEGS, r: LEG_R },
     fine: true,
     pinch: true,
+    windReady() {
+      if (on && !running && !engine) draw();
+      ctx.read({ ripples: sea.rippleBackend });
+    },
   });
   scene.add(sea.group);
   // The sky dome draws the same skyColor() that the sea reflects.
@@ -224,6 +228,7 @@ export function make(canvas, ctx) {
     // The host's name for it: it sizes the canvas to the view and draws one frame.
     size() { place(); draw(); },
     get playing() { return running; },
+    get rippleBackend() { return sea.rippleBackend; },
     set(v) {
       if (v.engine != null && v.engine !== engine) pickEngine(v.engine);
       if (storm) storm.set({ rogue: v.rogue != null ? v.rogue > 0.5 : undefined, spray: v.spray != null ? v.spray > 0.5 : undefined, exposure: v.expo });
@@ -243,7 +248,12 @@ export function make(canvas, ctx) {
       if (v.fov != null && v.fov !== camera.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
       aim();
       sea.eye(camera.position.x, camera.position.z);
-      sea.set({ weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod, foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve, lulls: !!v.lulls, waves: v.waves, chop: v.seaChop, clear: v.clear, lean: v.lean });
+      sea.set({
+        windWaves: v.windWaves, windGain: v.windGain, windTurn: v.windTurn, gusts: v.gusts,
+        weather: v.weather, foam: v.foam, foamCrest: v.foamCrest, foamLull: v.foamLull, foamLod: v.foamLod,
+        foamOn: Object.fromEntries(FOAM_PARTS.map(k => [k, v['fp_' + k]])), square: v.mesh === 1, curve: !!v.curve,
+        lulls: !!v.lulls, waves: v.waves, chop: v.seaChop, clear: v.clear, lean: v.lean,
+      });
       sea.simSettings(simChanges(v));
       // Foam model: 0 Analytic, 1 Field, 2 Fluid. Fluid runs the field beyond its square; the legs stand in the fluid.
       const fluidOn = v.sim > 1.5, legsOn = fluidOn && v.legs > 0.5;
@@ -268,6 +278,16 @@ export function make(canvas, ctx) {
     play(v) {
       if (v && on) { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
       else stop();
+    },
+    dispose() {
+      stop();
+      sea.dispose();
+      storm?.dispose();
+      dome.geometry.dispose();
+      dome.material.dispose();
+      rig.children.forEach(m => m.geometry.dispose());
+      steel.dispose();
+      renderer.dispose();
     },
   };
 }

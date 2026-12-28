@@ -71,13 +71,19 @@ function water({ v }) {
   const el = document.createElement('div');
   if (v.call !== 'sea') return { el, update() {} };
   el.className = 'sg-dev-row';
-  el.innerHTML = `<span class="sg-dev-lb">Sea version</span><span class="sg-dev-wide">v${SEA_VERSION}</span>`;
+  el.innerHTML = '<span class="sg-dev-lb">Sea version</span><span class="sg-dev-wide"></span>';
+  const version = document.createTextNode('');
+  el.lastElementChild?.append(version);
+  function update() {
+    version.data = v.engine ? 'Storm Passage' : v.windWaves ? `v${SEA_VERSION}` : 'v34';
+  }
+  update();
   // The old seas stand on the dev server alone.
   seas ??= location.hostname === 'localhost' ? fetch('/_seas/index.json').then(r => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([]);
   seas.then(list => {
     for (const n of list.map(Number)) el.lastElementChild?.insertAdjacentHTML('beforeend', ` <a href="/_seas/v${n}/fxlab/?m=ocean" title="Open the sea as it was at v${n}.">v${n}</a>`);
   });
-  return { el, update() {} };
+  return { el, update };
 }
 
 /** The cards with a row of their own. @type {Record<string, (api: RowApi) => { el: HTMLElement, update: () => void }>} */

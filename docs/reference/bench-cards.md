@@ -13,6 +13,7 @@ The rules of the bench are in `shaderbench/AGENTS.md`. Each card's files, signal
   - Lake draws `shared/water.js` on raw WebGL2 (`waterbench.js`): a lake 2 m down under a `shared/sky.js` sky, with a time of day from `skyAt`.
   - Sea runs `shared/waterscape.ts` (the bundle: Flare stack's sea surface and recipe) on three.js, with the fine shading (`fine`). `oceanbench.js` is glue only: the lab's palette, ACES, a sky dome of the sky the sea reflects, the orbit camera, four test posts. Drag the picture to turn it, the wheel moves in and out, a double click resets. Left out: the rig's flames and haze.
   - Settings that the open sea does not read are hidden: `seaIdle()` in `shared/water-fx.ts`.
+  - `?m=ocean&sea=35b` opens the wind-wave trial. Under Ours, Wind waves switches between v34 and v35b at the same camera and time. Local wind, Wind angle and Gusts affect the short waves. The figures show the underlying sea state. The Ripples reading names the backend of the fine transform only. Add `&gl` for WebGL2. The sea surface runs on WebGL2 in both cases.
   - Foam model: Analytic draws the roller foam as a pattern; Field lays it where crests break, in squares round the eye; Fluid carries it as lace in a square round the rig, and the field goes on beyond. A new domain or grid builds the fluid again. Spindrift runs while Play runs; Rig legs throw spray with it on or off.
   - The Sea version row links the old seas that `tools/seasnap.mjs` built, on the dev server alone.
   - It draws on change. Play runs the water while the card is open.

@@ -71,7 +71,7 @@ The system adds: `seaState`, `seaTime`.
 | Module | Role in the system | Line to join it |
 |---|---|---|
 | weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.6, fog: 0 })` |
-| sea | module | `env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it` |
+| sea | module | `env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it` `// Optional v35b: sea.set({ windWaves: 1, windGain: 1, windTurn: 0, gusts: 1 });` |
 | water | module | `env.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });` |
 | blockwater | module | `env.join({ blockwater: harbour });                 // harbour: what makeWater() of the diorama kit returns` |
 
@@ -932,6 +932,10 @@ Works with: Weather, Daytime, Cloud deck.
 | Rain ripples | `rain` | 0 | 1 | 0 | How hard the rain falls on the water. |
 | Ripple size | `ringSize` | 0.1× | 3× | 0.6× | 1 makes rings up to 1.4 m wide. |
 | Sea model | `engine` | Ours | Storm Passage | Ours | Which sea draws. |
+| Wind waves | `windWaves` | v34 | v35b | v34 | Choose how waves shorter than 7 m form. |
+| Local wind | `windGain` | 0× | 2× | 1× | Scales the wind over the short waves. The swell keeps its height. |
+| Wind angle | `windTurn` | -180° | 180° | 0° | Turns the short waves relative to the rollers. |
+| Gusts | `gusts` | 0 % | 100 % | 100 % | How strongly passing gusts ruffle the water and raise whitecaps. |
 | Rogue waves | `rogue` | Off | On | On | A train of rogue fronts, each over 100 m tall, every 5 to 8 km. |
 | Weather | `weather` | 0 | 1 | 0.85 | Dry to storm. It sets the wind, the swell, the breaking and the cloud. |
 | Roller height | `waves` | 0.2× | 2× | 1× | Scales the big rollers, as a multiple of the weather’s own height. |

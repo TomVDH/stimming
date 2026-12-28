@@ -62,6 +62,7 @@ __pycache__/
 /shared/clouddeck.js
 /shared/conditions.js
 /shared/ocean.js
+/shared/ocean-wind.js
 /shared/ocean-recipe.js
 /shared/ocean-sky.js
 /shared/ocean-surface.js
@@ -107,6 +108,7 @@ __pycache__/
 /shared/fx-spec.js
 /shared/signals.js
 /shared/system-skyweather.js
+/shared/system-seastate.js
 /shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js

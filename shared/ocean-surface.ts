@@ -5,6 +5,8 @@ import type { Texture } from 'three';
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { WATER } from './water.js';
 import { FOAM_FADE, ROLLERS } from './ocean-rollers.js';
+import { WIND_BANDS } from './ocean-wind.js';
+import { OCEAN_M } from './ocean.js';
 export { ROLLERS, crestCap, legSway, rollerAlong, rollerHeightAt } from './ocean-rollers.js';
 export type { SeaField, Vec4Like } from './ocean-rollers.js';
 
@@ -240,7 +242,7 @@ export interface FoamFieldSizes { sizes: readonly number[] }
  * Surface options. lace: fluid foam takes the roller foam's lace and its square fades over 15 %, not a 6 % sheet.
  * fine: the fine-detail shading, after Storm Passage (MIT): fine normals, ripples, trough shadow, teal scatter, foam lace and bubble light.
  */
-export interface SeaSurfaceOptions { lace?: boolean; fine?: boolean; host?: SeaHost }
+export interface SeaSurfaceOptions { lace?: boolean; fine?: boolean; windWaves?: boolean; host?: SeaHost }
 
 // GLSL for the foam field: the finest square that covers a point wins, and each fades over its outer 6 %.
 function fieldGLSL(f?: FoamFieldSizes): { decl: string; read: string } {
@@ -270,6 +272,8 @@ uniform float uFoamCrest, uFoamLull, uFoamLod;
 uniform vec4 uFoamOnA, uFoamOnB;
 uniform vec2 uFoamOnC;
 uniform sampler2D uFluid;
+${opts.windWaves ? `uniform sampler2D uRipple;
+uniform vec4 uWind, uGust;` : ''}
 ${fg.decl}
 uniform vec3 uZen, uMid, uBand, uDeep, uKey, uKeyDir, uFoamCol;
 // The light through the wave faces: Storm Passage's teal until a palette sets it.
@@ -319,7 +323,20 @@ void main() {
   vec3 bx = vec3(eb, 0.0, 0.0) + wave(vP + vec2(eb, 0.0), far1, 0.0, dist) - cb;
   vec3 bz = vec3(0.0, 0.0, eb) + wave(vP + vec2(0.0, eb), far1, 0.0, dist) - cb;
   vec3 nB = normalize(cross(bz, bx));
-${opts.fine
+${opts.windWaves ? `  // A pixel's footprint follows the view, independent of triangle edges.
+  float foot = wtFoot(dist, abs(d.y), uFocal);
+  float lod = max(0.0, log2(foot * ${(OCEAN_M / WIND_BANDS[1].size).toFixed(6)}));
+  vec4 tile = textureLod(uRipple, vP / ${WIND_BANDS[1].size}, lod);
+  vec3 shortWave = mix(vec3(tile.xy, tile.z + tile.w), tile.xyz - 128.0 / 255.0, uGust.w);
+  vec2 down = vec2(dot(vP, uWind.xy) - uWind.w, dot(vP, vec2(-uWind.y, uWind.x)));
+  float patchWind = 0.68 * vn(down * vec2(0.021, 0.052)) + 0.32 * vn(down * vec2(0.067, 0.14) + 12.0);
+  float gust = mix(1.0, clamp(0.35 + 1.3 * smoothstep(0.23, 0.77, patchWind) + uGust.y - 1.0, 0.18, 1.8), uGust.x * far1);
+  float windK = 1.0 - exp(-uWind.z * gust / 13.0);
+  float resolved = 1.0 - smoothstep(0.0, 3.1, lod);
+  vec2 slope = shortWave.xy * gust * (1.0 - smoothstep(2.0, 3.5, lod));
+  vec3 n = normalize(mix(nB, nF, mix(0.3, clamp(0.77 * gust, 0.3, 1.0), far2)) - vec3(slope.x, 0.0, slope.y));
+  nF = normalize(nF - vec3(slope.x, 0.0, slope.y));`
+    : opts.fine
     // Fine: near water takes most of the short waves, and a wind ripple rides on top.
     ? `  vec3 n = normalize(mix(nB, nF, mix(0.3, 0.85, far2)));
   vec2 rq = mat2(0.9394, -0.3429, 0.3429, 0.9394) * vP;
@@ -390,6 +407,10 @@ ${opts.fine
   foam *= mix(1.0, netK, near * uFoamOnC.x);
   float network = clamp(laceV * 1.02 + detail * 0.28 + spume * 0.19, 0.0, 1.0);
   float crowd = 1.0 - J + 0.1 * detail;
+${opts.windWaves ? `  // Short waves break where raised water also compresses.
+  float squeeze = max(shortWave.z, 0.0) * resolved;
+  float breaking = smoothstep(0.02, 0.42, 1.0 - J) * upper;
+  crowd += breaking * (1.45 * squeeze * gust * windK + 0.16 * (gust - 1.0));` : ''}
   // Crest foam moves the crowding test: more crests cap white, faint foam stays faint.
   float cap = smoothstep(0.3, 0.62, crowd + 0.15 * (uFoamCrest - 1.0)) * uFoamOnB.y;
   float crestTop = smoothstep(0.2, 0.55, 1.0 - J + 0.15 * (uFoamCrest - 1.0)) * smoothstep(0.1, 0.7, hRel);
@@ -410,9 +431,11 @@ ${opts.lace
 
   /* ---- water ---- */
   // Gusts ruffle the water in long patches; between them it lies slick.
-  float rough = smoothstep(0.35, 0.7, vn(wq * vec2(0.006, 0.02) + vec2(uTime * 0.03, 0.0)) * 0.6 + vn(wq * vec2(0.02, 0.07) - vec2(uTime * 0.05, 0.0)) * 0.4);
-  rough = mix(0.5, rough, far1);
+${opts.windWaves ? `  float rough = windK * smoothstep(0.0, 1.65, gust);` :
+    `  float rough = smoothstep(0.35, 0.7, vn(wq * vec2(0.006, 0.02) + vec2(uTime * 0.03, 0.0)) * 0.6 + vn(wq * vec2(0.02, 0.07) - vec2(uTime * 0.05, 0.0)) * 0.4);
+  rough = mix(0.5, rough, far1);`}
   float sig2 = 0.0004 + rough * 0.006 + ((1.0 - far2) * 0.004 + (1.0 - far1) * 0.006) * uHs;
+${opts.windWaves ? `  sig2 += 0.5 * uGust.z * gust * gust * (1.0 - resolved * resolved);` : ''}
   // Slick water mirrors at a low angle; ruffled water mirrors less, and wider.
   float F = (0.02 + 0.98 * pow(1.0 - max(dot(-d, n), 0.0), 5.0)) * mix(1.0, 0.55, rough);
   vec3 r = reflect(d, n);

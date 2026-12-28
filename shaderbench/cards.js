@@ -11,6 +11,7 @@
 // load            imports the card's file; absent, the shared shader in bench.js draws it.
 // loadFor         the calls that load is for, or a test of the values; bench.js draws the rest.
 // key             cards with one key share one canvas.
+// address         read a model's URL into a settings patch; write its query before page flags.
 // share           copies a card's shared settings to its partner before leaving.
 // gallery         a visual preset picker, built with the sheet's controls.
 // stage           the name of a scene with a canvas of its own, from the values; '' is the card's plain scene.
@@ -268,7 +269,8 @@ const wetPaneRead = (_v, { live }) => [
 ];
 const waterRead = (v, o) => (v.call !== 'sea' ? [['swell', swellRange(v.swell).toFixed(2), ' m', 'Height of the long waves, crest to trough'], ...(o ? backendRead(v, o) : [])] : v.engine ? [] : [
   ['waves', seaHeight(v.weather, v.waves).toFixed(1), ' m', 'Significant wave height'], ['sea state', '', seaName(seaHeight(v.weather, v.waves)).toLowerCase(), 'By WMO code table 3700'],
-  ['wind', offshoreWind(v.weather).toFixed(0), ' m/s', 'Mean wind for this weather'],
+  ['wind', (offshoreWind(v.weather) * (v.windWaves ? v.windGain : 1)).toFixed(0), ' m/s', 'Mean wind over the short waves'],
+  ...(v.windWaves ? [['ripples', '', o?.inst?.rippleBackend ?? '…', 'Ripple transform. The sea draws on WebGL2.']] : []),
 ]);
 
 
@@ -848,15 +850,21 @@ export const BENCH = {
   // Two models. Lake is water.js on raw WebGL2. Sea is waterscape.ts, with Flare stack's own layers.
   water: { name: 'Water', file: 'water.js', also: ['ocean.js'],
     family: 'water', scene: 'Lake and open sea', sheet: true, run: ['play'],
+    address: {
+      read: q => q.get('m') === 'ocean' ? { ...WATER_MODELS.sea, call: 'sea', windWaves: Number(q.get('sea') === '35b') } : {},
+      write: v => v.call !== 'sea' || v.engine ? ['m=water'] : v.windWaves ? ['m=ocean', 'sea=35b'] : ['m=ocean'],
+    },
     load: v => (v.call === 'sea' ? import('./oceanbench.js') : import('./waterbench.js')), key: v => `water-${v.call}`, dragsKnobs: v => v.call === 'sea',
     callLabel: 'Model', calls: [['lake', 'Lake'], ['sea', 'Sea']],
     callTips: { lake: 'Calm water from 2 m up: swell, chop and rain rings.', sea: 'The open sea: rollers, waves from a spectrum, foam and spray.' },
     presets: WATER_MODELS, start: WATER_MODELS.lake, read: waterRead,
     chips: v => (v.call === 'sea' && !v.engine ? [['Sea state', 'Sets Weather, with Roller height at 1. Wave heights by WMO code table 3700.', SEA_STATES.map(([n, w]) => [n, v.weather === w && v.waves === 1, { weather: w, waves: 1 }, `${seaHeight(w).toFixed(1)} m significant wave height.`]), 'weather']] : []),
-    modes: [{ by: 'engine', name: () => 'Storm Passage settings', keys: () => ['rogue'] }, { by: 'sim', name: v => `${SEA_FX.names.sim[v.sim]} settings`, keys: v => seaSim(v.sim) }],
+    modes: [{ by: 'engine', name: () => 'Storm Passage settings', keys: () => ['rogue'] },
+      { by: 'windWaves', name: () => 'Local wind', keys: () => ['windGain', 'windTurn', 'gusts'] },
+      { by: 'sim', name: v => `${SEA_FX.names.sim[v.sim]} settings`, keys: v => seaSim(v.sim) }],
     off: { swell: 0, chop: 0, rain: 0, foam: 0, spray: 0, sim: 0 }, figs: WATER_FIGS,
-    rehide: ['engine', 'legs', 'sim', 'foam', 'foamCrest', 'foamLull', 'weather', 'rain'],
-    // The lake draws on WebGPU or WebGL2. The sea draws on WebGL2 only.
+    rehide: ['engine', 'windWaves', 'legs', 'sim', 'foam', 'foamCrest', 'foamLull', 'weather', 'rain'],
+    // The sea surface needs WebGL2 even when WebGPU computes the ripples.
     needs: v => (v.call === 'sea' || v.backend === 'webgl2' ? 'WebGL2' : 'WebGPU or WebGL2'),
     hide: (k, v) => (k === 'backend' ? v.call === 'sea' : v.call === 'sea' ? (SEA_KEYS_ALL.has(k) ? seaIdle(k, v) : seaLabIdle(k, v)) : lakeIdle(k, v)),
     fmt: { hour: clockOf }, units: { legR: [1, ' m', 1], dist: [1, ' m', 0], height: [1, ' m', 0], fov: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], speed: [1, '\u00d7', 2], expo: [1, '\u00d7', 2] },

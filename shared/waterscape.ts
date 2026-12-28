@@ -17,7 +17,10 @@
 //   each frame: sea.step(dt, camera);   then render.
 import * as THREE from 'three';
 import type { Group, PerspectiveCamera, Vector4, WebGLRenderer } from 'three';
-import { createOcean } from './ocean.js';
+import { createOcean, OCEAN_M } from './ocean.js';
+import { makeWindFFT, seaWind, windSpectrum, WIND_BANDS } from './ocean-wind.js';
+import { SEA_FX } from './water-fx.js';
+import { forceGL } from './backend.js';
 import { createSeaSurface, SPILL, legSway, crestCap, squareMesh, SQUARE_SNAP } from './ocean-surface.js';
 import { Spray as StormSpray, worldUniforms as stormWorld, N as STORM_N } from './stormspray.js';
 import type { Sea as StormSea } from './stormspray.js';
@@ -32,14 +35,14 @@ import { SEA_CASCADES, STORM_FFT, seaState } from './ocean-recipe.js';
 import { makeSeaSkyUniforms, SKYFN } from './ocean-sky.js';
 import type { SeaSkyUniforms } from './ocean-sky.js';
 import { WATER } from './water.js';
-import { offshoreWind, SEA_WIND } from './weather.js';
+import { offshoreWind, SEA_WIND, windAt } from './weather.js';
 
 type Surface = ReturnType<typeof createSeaSurface>;
 type Fluid = ReturnType<typeof createFoamFluid>;
 type Field = ReturnType<typeof createFoamField>;
 type Spray = ReturnType<typeof createSeaSplash>;
 // The sea's internal version; the log is docs/sea-versions.md.
-export const SEA_VERSION = 34;
+export const SEA_VERSION = '35b';
 /** The sea's foam parts, each on (1) or off (0), in the shader's order. */
 export const FOAM_PARTS = ['rollerCaps', 'foldWash', 'oldFoam', 'fieldFoam', 'spume', 'headCaps', 'headFroth', 'headOld', 'laceHoles', 'veil'] as const;
 export type FoamPart = typeof FOAM_PARTS[number];
@@ -69,6 +72,8 @@ export interface SeascapeOptions {
   fine?: boolean;
   /** True: the short waves pull the water to their crests. Off, they push it away. */
   pinch?: boolean;
+  /** Redraw a paused view when the ripple backend changes. */
+  windReady?: () => void;
   /** A toy's own mirror, shore cut, fog and display output; the host sets group.position.y for the level. */
   host?: SeaHost;
   /** The host's sky uniforms and its sky shader function; the default is the shared sea sky. */
@@ -91,6 +96,72 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
   const rogue = opts.rogue;
   const sizes: [number, number, number] = [SEA_CASCADES[0].size, SEA_CASCADES[1].size, SEA_CASCADES[2].size];
   const ocean = createOcean(THREE, renderer, { cascades: SEA_CASCADES });
+  let windWaves = false, { windGain, windTurn, gusts } = SEA_FX.defaults;
+  let wind = seaWind(0, windGain, windTurn), travel = 0, variance = 0;
+  let seed: THREE.DataTexture | undefined, packed: THREE.CanvasTexture | undefined;
+  let gpu: Awaited<ReturnType<typeof makeWindFFT>> = null;
+  let requested = false, disposed = false;
+  let lastSpectrum = -1, lastShort = '', lastRipple = -1;
+  const windU = {
+    uRipple: { value: null as THREE.Texture | null },
+    uWind: { value: new THREE.Vector4() },
+    uGust: { value: new THREE.Vector4() },
+  };
+  function useGL() {
+    if (disposed) return;
+    packed?.dispose();
+    packed = undefined;
+    gpu = null;
+    lastRipple = -1;
+    if (windWaves) opts.windReady?.();
+  }
+  async function startWind() {
+    requested = true;
+    if (typeof document === 'undefined' || forceGL(location.search, navigator.userAgent)) return;
+    const fft = await makeWindFFT(useGL).catch(error => {
+      console.warn('Sea: using WebGL2 for ripples', error);
+      return null;
+    });
+    if (!fft) return;
+    if (disposed) { fft.dispose(); return; }
+    gpu = fft;
+    packed = new THREE.CanvasTexture(fft.canvas);
+    packed.flipY = false;
+    packed.wrapS = packed.wrapT = THREE.RepeatWrapping;
+    fft.fill(ripples!);
+    lastRipple = -1;
+    if (windWaves) opts.windReady?.();
+  }
+  let ripples: Float32Array<ArrayBuffer> | undefined;
+  function fillWind() {
+    wind = seaWind(weather, windGain, windTurn, calm);
+    const band = ocean.cascades[2];
+    windSpectrum(band.data, 0, wind);
+    band.h0.needsUpdate = true;
+    ripples ??= new Float32Array(OCEAN_M * OCEAN_M * 4);
+    variance = windSpectrum(ripples, 1, wind);
+    if (!seed) seed = new THREE.DataTexture(ripples, OCEAN_M, OCEAN_M, THREE.RGBAFormat, THREE.FloatType);
+    seed.needsUpdate = true;
+    if (!requested && wind.speed > 0) void startWind();
+    gpu?.fill(ripples);
+    lastRipple = -1;
+  }
+  function stepWind(dt: number) {
+    const air = windAt(1, { t, direction: wind });
+    travel += 0.6 * wind.speed * dt;
+    windU.uWind.value.set(wind.x, wind.z, wind.speed, travel);
+    windU.uGust.value.set(wind.speed ? gusts : 0, Math.hypot(air.x, air.z), variance, packed ? 1 : 0);
+    if (!wind.speed) { windU.uRipple.value = empty; windU.uGust.value.w = 0; return; }
+    if (lastRipple === t) return;
+    lastRipple = t;
+    if (gpu && packed) {
+      gpu.run(t);
+      packed.needsUpdate = true;
+      windU.uRipple.value = packed;
+    } else {
+      windU.uRipple.value = ocean.ripple(t, WIND_BANDS[1].size, seed!);
+    }
+  }
   const group: Group = new THREE.Group();
   const empty = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RGBAFormat);
   empty.needsUpdate = true;
@@ -130,14 +201,15 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
 
   // A surface is compiled for its layers: the fluid's square and the field's squares are in the shader.
   const variants = new Map<string, Surface>();
-  const keyOf = (l: boolean, s: boolean) => `${l ? cfg.size : 0}:${s ? field!.sides.join(',') : 0}`;
+  const keyOf = (l: boolean, s: boolean) => `${l ? cfg.size : 0}:${s ? field!.sides.join(',') : 0}:${windWaves}`;
   function surfaceFor(l: boolean, s: boolean): Surface {
     const key = keyOf(l, s);
     let v = variants.get(key);
     if (!v) {
       // Lace: the fluid's foam takes the same pattern as the roller foam, so the two meet without a seam.
-      v = createSeaSurface(sky, skyFn, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine, host: opts.host });
+      v = createSeaSurface(sky, skyFn, sizes, l ? cfg.size : 1, s ? { sizes: field!.sides } : undefined, { lace: true, fine: opts.fine, windWaves, host: opts.host });
       Object.assign(v.uniforms, common);
+      if (windWaves) Object.assign(v.uniforms, windU);
       v.uniforms.uFluid.value = empty;
       variants.set(key, v);
       meshFor(v);
@@ -158,11 +230,21 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
 
   function apply() {
     const s = cur = recipe(), v = u();
-    for (let i = 0; i < SEA_CASCADES.length; i++) ocean.fill(i, s.systems);
+    if (weather !== lastSpectrum) {
+      ocean.fill(0, s.systems);
+      ocean.fill(1, s.systems);
+      lastSpectrum = weather;
+    }
+    const key = windWaves ? `${weather}:${windGain}:${windTurn}:${calm}` : String(weather);
+    if (key !== lastShort) {
+      ocean.cascades[2].downwind = windWaves;
+      if (windWaves) fillWind();
+      else ocean.fill(2, s.systems);
+      lastShort = key;
+    }
     v.uC0.value = ocean.out(0);
     v.uC1.value = ocean.out(1);
     v.uC2.value = ocean.out(2);
-    v.uFoamMap.value = ocean.foam();
     v.uChopK.value = s.chopK * chop * push;
     v.uHero.value = s.hero;
     v.uLean.value = lean();
@@ -183,7 +265,9 @@ export function createWaterscape(renderer: WebGLRenderer, opts: SeascapeOptions 
     opts.look?.(v, sky, s, t);
     sky.uSCover.value = s.cover;
     // One still transform gives a still frame a shaped surface.
-    ocean.run(t, 1 / 60, s.chopK * chop * push, s.foamLife);
+    ocean.run(t, windWaves ? 0 : 1 / 60, s.chopK * chop * push, s.foamLife);
+    v.uFoamMap.value = ocean.foam();
+    if (windWaves) stepWind(0);
     v.uChop.value = s.chop;
     if (fluidOn && fluid) v.uFluid.value = fluid.texture();
     if (spray) dyeSpray();
@@ -454,6 +538,7 @@ void main() {
     common,
     uniforms: u,
     get time() { return t; },
+    get rippleBackend() { return !windWaves || !wind.speed ? 'Off' : packed ? 'WebGPU' : 'WebGL2'; },
     get state() { return cur; },
     get foamConfig(): Readonly<FoamConfig> { return cfg; },
     get simConfig(): Readonly<FoamFieldConfig> { return simCfg; },
@@ -462,7 +547,7 @@ void main() {
     get layersOn() { return { fluid: fluidOn, legs: legsOn, sim: simOn, spray: sprayOn }; },
 
     /** Weather (0 to 1), the foam gain, its crest and lull parts and its detail distance, the waves' height and the chop as multiples of the weather's, how clear the sky is (0 to 1), the host's calm, swell and chop ratios (1 is none), and the crest lean gain (0 is none). */
-    set(v: { weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; lulls?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
+    set(v: { windWaves?: number; windGain?: number; windTurn?: number; gusts?: number; weather?: number; foam?: number; foamCrest?: number; foamLull?: number; foamLod?: number; foamOn?: Partial<Record<FoamPart, number>>; square?: boolean; curve?: boolean; lulls?: boolean; waves?: number; chop?: number; clear?: number; calm?: number; swellRatio?: number; chopRatio?: number; lean?: number }) {
       if (v.weather !== undefined) weather = v.weather;
       if (v.lean !== undefined) leanK = v.lean;
       if (v.foam !== undefined) foam = v.foam;
@@ -480,6 +565,15 @@ void main() {
       if (v.calm !== undefined) calm = v.calm;
       if (v.swellRatio !== undefined) swellRatio = v.swellRatio;
       if (v.chopRatio !== undefined) chopRatio = v.chopRatio;
+      windGain = v.windGain ?? windGain;
+      windTurn = v.windTurn ?? windTurn;
+      gusts = v.gusts ?? gusts;
+      if (v.windWaves !== undefined && !!v.windWaves !== windWaves) {
+        windWaves = !!v.windWaves;
+        ocean.resetFoam();
+        choose();
+        return;
+      }
       apply();
     },
 
@@ -564,13 +658,17 @@ void main() {
     /** Runs the sea for dt seconds: the FFT, the fluid, the field and the spindrift. Call it before the render. */
     step(dt: number, camera?: PerspectiveCamera) {
       t += dt;
-      const s = cur = recipe(), v = u();
+      const s = cur, v = u();
       common.uTime.value = t;
       ocean.run(t, dt, s.chopK * chop * push, s.foamLife);
+      if (windWaves) stepWind(dt);
       v.uFoamMap.value = ocean.foam();
       v.uChopK.value = s.chopK * chop * push;
       v.uChop.value = s.chop;
-      if (camera) { camX = camera.position.x; camZ = camera.position.z; }
+      if (camera) {
+        camX = camera.position.x; camZ = camera.position.z;
+        if (windWaves) v.uFocal.value = renderer.domElement.height * 0.5 * camera.projectionMatrix.elements[5];
+      }
       if (square) meshFor(surface);
       if (simOn && field) stepField(dt, camX, camZ);
       if (fluidOn && fluid) stepFluid(dt, t);
@@ -594,6 +692,11 @@ void main() {
 
     /** Frees the layers; the host removes the group. */
     dispose() {
+      disposed = true;
+      gpu?.dispose();
+      packed?.dispose();
+      seed?.dispose();
+      empty.dispose();
       fluid?.dispose();
       field?.dispose();
       spray?.dispose();
