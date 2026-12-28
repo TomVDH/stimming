@@ -34,7 +34,7 @@ export async function makeStage(canvas, lost, high) {
   const flow = createSurge({ THREE: G, TSL: T, renderer, cells: 192, steps: 64 });
   const sky = makeSkyTSL(T);
   await ex.compile();
-  ex.billows.u.steps.value = high ? 116 : 88;
+  ex.billows.u.steps.value = high ? 192 : 144;
   flow.bake();
   const camera = new G.PerspectiveCamera(30, 1, near, far);
   const eye = vector(), right = vector(), up = vector(), back = vector();

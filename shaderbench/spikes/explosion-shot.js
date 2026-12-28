@@ -1,15 +1,18 @@
 // One clock drives the sources, ground flows, rocks and view.
+import { BILLOWS } from '../../shared/billows-fx.js';
 import { kindValues } from '../../shared/explosion-fx.js';
 import { shockAt } from '../../shared/explosion-drive.js';
 
 export const STEP = 1 / 20;
 export const RIM = 1420;
+// At this distance the finer lobes break into speckles.
+const detail = { fine: BILLOWS.fine, micro: BILLOWS.micro };
 export const SHOTS = {
   desert: {
     end: 38, still: 11, wind: 12,
     marks: { Fireball: 1.5, Rise: 7, Cap: 13, Crown: 26 },
     gas: {
-      ...kindValues('desert'), lobe: 15, life: 12, depth: 1.12, fine: 0.53, micro: 0.22,
+      ...kindValues('desert'), ...detail, lobe: 15, life: 12, depth: 1.12,
       buoyancy: 22, turbulence: 33, vorticity: 1.5, swell: 0.041, cooling: 0.043,
       ceiling: 32, lid: 0.48, boil: 0.82, moist: 0.13, flameAt: 1.45, flame: 1.65,
       tongue: 0.45, albedo: 0.72, extinction: 1.6, nitro: 0.72,
@@ -24,7 +27,7 @@ export const SHOTS = {
     end: 48, still: 18, wind: 74,
     marks: { Burst: 3, Column: 11, Surge: 21, Drift: 36 },
     gas: {
-      ...kindValues('eruption'), lobe: 14, depth: 1.18, fine: 0.62, micro: 0.34, life: 14,
+      ...kindValues('eruption'), ...detail, lobe: 14, depth: 1.18, life: 14,
       buoyancy: 15, turbulence: 72, vorticity: 2.2, swell: 0.045, cooling: 0.085,
       ceiling: 51, lid: 0.55, boil: 0.32, moist: 0, flameAt: 0.9, flame: 2.1,
       albedo: 0.26, extinction: 2.25, weight: 1.6,
