@@ -2,6 +2,7 @@
 // The map gives the streets, the stops and which corners have lights. The seconds and the shares are a guess.
 import { lampAt, pen, poseOn } from '../../../shared/trafficsim.js';
 import type { Chain, Lamp, Pose, Seg } from '../../../shared/trafficsim.js';
+import type { Point } from '../lines.ts';
 import { BLOCK, LANES, MORE } from './dims.ts';
 import { END, HIGHWAY } from './built.ts';
 import { CROSS, HALTS } from './map.ts';
@@ -28,6 +29,21 @@ export const LIT: Corner[] = [
   { name: 'first', north: 648.5, south: 677.6, from: 650, to: 676.2, green: { drive: 34, side: 26 }, late: 22 },
   { name: 'grant', north: 839.4, south: 874.1, from: 841, to: 872.6, green: { drive: 40, side: 15 }, late: 36 },
   { name: 'charles', north: 1034.1, south: 1056.4, from: 1036, to: 1054.6, green: { drive: 40, side: 15 }, late: 18 },
+];
+const [HIGH, SIXTH, FOURTH, THIRD, ONE, GRANT, CHARLES] = LIT;
+/** The masts on the far side of each corner: the corner, the foot, and the way of the drivers who look at it. */
+export const MASTS: { corner: Corner; at: Point; dx: number; dz: number; arm?: number }[] = [
+  { corner: HIGH, at: [31.5, 9.1], dx: 1, dz: 0 }, { corner: HIGH, at: [3.2, -9.4], dx: -1, dz: 0 },
+  { corner: SIXTH, at: [170.4, 9.1], dx: 1, dz: 0 }, { corner: SIXTH, at: [149.6, -9.1], dx: -1, dz: 0 },
+  { corner: SIXTH, at: [163.9, 13], dx: 0, dz: 1 }, { corner: SIXTH, at: [153.9, -13], dx: 0, dz: -1 },
+  // East 4th comes from the west alone here.
+  { corner: FOURTH, at: [371.2, 9.1], dx: 1, dz: 0 }, { corner: FOURTH, at: [348.7, -9.1], dx: -1, dz: 0 }, { corner: FOURTH, at: [363.6, 9.6], dx: 0, dz: 1 },
+  { corner: THIRD, at: [472.8, 9.1], dx: 1, dz: 0 }, { corner: THIRD, at: [450.5, -9.1], dx: -1, dz: 0 }, { corner: THIRD, at: [465.9, 13], dx: 0, dz: 1 }, { corner: THIRD, at: [455.5, -13], dx: 0, dz: -1 },
+  // East 1st is wide, so its masts have arms too: arm is the way to its middle.
+  { corner: ONE, at: [678, 8.6], dx: 1, dz: 0 }, { corner: ONE, at: [649, -8.9], dx: -1, dz: 0 }, { corner: ONE, at: [671, 13.6], dx: 0, dz: 1, arm: -1 }, { corner: ONE, at: [654.4, -15.6], dx: 0, dz: -1, arm: 1 },
+  // Grant meets the Drive at two places.
+  { corner: GRANT, at: [873.2, 8.6], dx: 1, dz: 0 }, { corner: GRANT, at: [839.2, -8.6], dx: -1, dz: 0 }, { corner: GRANT, at: [867.4, 9.4], dx: 0, dz: 1 }, { corner: GRANT, at: [849.4, -9.4], dx: 0, dz: -1 },
+  { corner: CHARLES, at: [1054, 8.6], dx: 1, dz: 0 }, { corner: CHARLES, at: [1032.1, -8.6], dx: -1, dz: 0 }, { corner: CHARLES, at: [1050.6, 13], dx: 0, dz: 1 }, { corner: CHARLES, at: [1040.4, -13], dx: 0, dz: -1 },
 ];
 const TURNS = ['drive', 'side'] as const;
 export const lamp = (c: Corner, group: Group, t: number): Lamp => lampAt({ turns: TURNS, green: c.green, yellow: 3.5, clear: 2 }, group, t + c.late);

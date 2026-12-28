@@ -3,13 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { across, BLOCK, clear, gaps, ground, inset, kerbs, SOIL, stands, STREET, street, tiled, TOP } from '../transit/src/drive/dims.ts';
 import { ART, corner, CORNERS, CROSSINGS, FENCE, fronts, LOTS, PARASOLS, PARK, PLACES, PLACES2, PLACES3, PLACES4, PLACES5, PLAZAS, STEPS, TERRACES, WAITS } from '../transit/src/drive/built.ts';
-import { within } from '../transit/src/lines.ts';
-import { CROSS, HOUSES, POSTS } from '../transit/src/drive/map.ts';
+import { nearest, within } from '../transit/src/lines.ts';
+import { CROSS, HOUSES, LANES as BACKS, POSTS, SIDE_POSTS } from '../transit/src/drive/map.ts';
 import { past, PLANTERS, PLANTS } from '../transit/src/drive/green.ts';
 import { BENCHES, BINS, BUSHES, DARK, EARTH, FLAG, LAWN, MEMORIAL, path, PATHS, PAVED, SHELTER, SLABS, STANDS, TABLES, WALL, WALLS } from '../transit/src/drive/park.ts';
+import { BELLS, BESIDE, holds, LOW, POLES, ROAD } from '../transit/src/drive/lamps.ts';
 import { makeWalkers } from '../transit/src/drive/people.ts';
 import { makeTraffic, spot } from '../transit/src/drive/traffic.ts';
-import { HALT, lamp, LIT, metres, onLane, poseOn, ROUND, SIDES, WAYS } from '../transit/src/drive/turns.ts';
+import { HALT, lamp, LIT, MASTS, metres, onLane, poseOn, ROUND, SIDES, WAYS } from '../transit/src/drive/turns.ts';
 import { LINES, SPANS } from '../transit/src/drive/wires.ts';
 
 test('the strip runs from North Grandview Highway to William Street, with the cross streets in their order', () => {
@@ -214,6 +215,26 @@ test('the park: all of it lies between the Drive, its two side streets and the e
   for (const [x, z, , wide] of BUSHES) assert.ok(within([x, z], LAWN) && !within([x, z], inset(hut, -wide / 2)), `a bush at ${x}, ${z}`);
   for (const { at } of SLABS) assert.ok(within(at, EARTH), `${at}`);
   assert.ok(SHELTER.z1 < -STREET.pave);
+});
+
+test('the lamps: each pole of the Drive has two, and the poles beside it stand off the roads, the houses and the trees', () => {
+  assert.equal(ROAD.length, POLES.length);
+  assert.equal(BELLS.length, POLES.length);
+  assert.ok(POLES.length > 80 && BESIDE.length + LOW.length > 60 && BESIDE.length + LOW.length <= SIDE_POSTS.length);
+  for (const l of ROAD) { const z = l.z + l.dz * l.reach; assert.ok(Math.abs(z) < STREET.half && Math.abs(z) > 5, `a lamp at ${l.x} hangs at ${z}`); }
+  // A bell hangs over the heads of the walkers, and clear of the houses.
+  for (const l of BELLS) { const p = [l.x, l.z + l.dz * l.reach]; assert.ok(l.high > 3 && Math.abs(p[1]) < STREET.pave && HOUSES.every(h => !within(p, h.line)), `${p}`); }
+  for (const l of [...BESIDE, ...LOW]) {
+    const p = [l.x, l.z], end = [l.x + l.dx * l.reach, l.z + l.dz * l.reach];
+    assert.ok(Math.abs(l.z) > STREET.pave && Math.abs(l.z) < BLOCK.front && l.x > 0 && l.x < BLOCK.x1, `${p}`);
+    for (const h of HOUSES) assert.ok(!within(p, h.line) && !within(end, h.line), `a pole in a house at ${p}`);
+    for (const line of BACKS) assert.ok(nearest(line, p).d > 2.9, `a pole in a lane at ${p}`);
+    for (const { west, east, wide, open } of CROSS) { const x = l.z < 0 ? west : east; if (x !== null && !open) assert.ok(Math.abs(l.x - x) > wide / 2 + 0.3, `a pole on a road at ${p}`); }
+    for (const t of PLANTS) assert.ok(Math.hypot(t.x - l.x, t.z - l.z) > 1, `a pole in a tree at ${p}`);
+    for (const line of PATHS) assert.ok(!within(p, path(line)), `a pole on a path at ${p}`);
+    if (l.own) for (const m of MASTS) assert.ok(Math.hypot(m.at[0] - l.x, m.at[1] - l.z) > 1.4, `two poles at ${p}`); else assert.ok(holds(MASTS.find(m => Math.hypot(m.at[0] - l.x, m.at[1] - l.z) < 0.01).at));
+  }
+  assert.ok(LOW.filter(l => within([l.x, l.z], LAWN)).length >= 4, 'the park has lamps');
 });
 
 test('the other side of the street: the view crosses, keeps its place along the street, and comes back', () => {

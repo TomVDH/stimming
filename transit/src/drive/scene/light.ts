@@ -1,5 +1,5 @@
 // All of the light: the shared diorama kit, with grids over the whole street.
-import { Color, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';
 import { makeFolk } from '../../../../shared/diorama/folk.js';
@@ -23,6 +23,7 @@ import { makeWalkers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
 import { CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
+import { LAMPS } from './lamps.ts';
 import { camera, fill, key, scene } from './world.ts';
 
 const { x0, x1, back, front } = BLOCK, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
@@ -33,7 +34,7 @@ LIT.uniforms.uFar.value = 1;
 const FOLK = makeFolk({ floor: BASE });
 /** The distance field over the whole street, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.8 }, LIT.uniforms);
-const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [Math.ceil((x1 - x0 + 24) / 1.5), 28, 94], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
+const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [Math.ceil((x1 - x0 + 24) / 1.5), 28, 94], lamps: LAMPS.source });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [-6, 0], rooms: '0.0',
@@ -50,7 +51,7 @@ export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plai
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
-export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 2, 0), top: TOP, flare: () => {} });
+export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 2, 0), top: TOP, flare: LAMPS.flare });
 export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids });
 /** Who walks on the whole street. Only those near the point in view are drawn. */
 export const WALKERS = makeWalkers(4);

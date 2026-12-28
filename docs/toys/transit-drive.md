@@ -25,7 +25,7 @@ Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like
 Tom, 2026-12-28, on the traffic: "Wanna start modelling the buildings segment per segment honestly."
 Tom, 2026-12-28, on the view: "for the drive allow a control to flip sies of the street so i can see other side".
 Tom, 2026-12-28, after the first look at the fronts: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
-Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3". Then: "Good, start segment 4", and "Good, start segment 5".
+Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3". Then: "Good, start segment 4", and "Good, start segment 5". On that one: "Looks good". On the next stage: "Street lamps".
 Tom, 2026-12-28, on the houses that sink: "actually make cuout come back - but i think we gotta restyle it toy wide -- for laeter" (`stimming-th6a`).
 
 ## Segment 1: to East 5th
@@ -45,7 +45,7 @@ The map's houses lie about 1.4 m too far to the west here, against the city's ou
 ### Its traffic
 
 About 98 cars and four trolleybuses drive in all, most of them round the four lanes of the whole street. In segment 1 they turn off to the right into North Grandview Highway, East 7th, 6th and 5th, and turn in to the right from East 7th, 6th and 5th. At East 6th they also cross the Drive (`turns.ts`).
-The two corners that have lights on the map have them here: the highway and East 6th. The Drive has green for about 40 s and the side street for about 17 s. Nobody drives into a corner that they cannot leave. After dark the headlamps light the road (`V.beams`), 2.5 times as strong as elsewhere, because no street lamp burns yet. Who comes from a side street stops at its line first, and waits for a gap.
+The two corners that have lights on the map have them here: the highway and East 6th. The Drive has green for about 40 s and the side street for about 17 s. Nobody drives into a corner that they cannot leave. After dark the headlamps light the road (`V.beams`). Who comes from a side street stops at its line first, and waits for a gap.
 The buses halt at the ten real stops of the map. Their poles run on wires over the whole street, between the city's own posts (`wires.ts`, on the shared `../trolley.ts`).
 The seconds of the lights, the number of cars and who turns off are a guess.
 
@@ -88,6 +88,14 @@ The park runs from Charles to William, and here 48 m back from its pavement: the
 Its 26 trees are the city's, with their heights. Those at the two side streets move behind the pavement. West of Kitchener and at Charles and William the trees of the side streets stand too, because the park shows them.
 The five red parasols stand at the kerb across the street. In reality they stand on a deck on the road.
 
+## Street lamps
+
+246 lamps burn after dark (`stimming-fzrz`). `lamps.ts` holds their places, and `scene/lamps.ts` builds them with the kit's lamps. They stand on the city's own poles.
+Each of the 88 poles of the Drive has two, as in Street View: one on an arm over the road, and a bell with pale glass over the pavement. At the corners the masts of the lights hold them.
+62 more hang on the poles beside the side streets and in the lanes. The city's file has some of these on a road, in a house or in a tree here, so each pole moves to the nearest free place, up to 6 m away. The lanes have wooden poles.
+Eight low round lamps stand in the park, on the square at Kitchener and at the highway. The places are the city's; their shape is a guess.
+The light is worked out once, on the kit's coarse grid, and the houses throw shadows in it.
+
 ## Controls
 
 | Gesture | Does |
@@ -100,13 +108,13 @@ The five red parasols stand at the kerb across the street. In reality they stand
 
 ## Render pipeline
 
-As Transit hub, with no lamps. What runs over the whole street, and what follows the view:
+As Transit hub. What runs over the whole street, and what follows the view:
 
 | Part | Where |
 |---|---|
 | Streets, houses, traffic | Whole street |
 | The field of the big boxes | Whole street, cells of 0.8 m. It casts the houses' shadows at every level of detail (`uFar`) |
-| The soft light | Whole street, cells of 1.5 m |
+| The soft light and the lamps' light | Whole street, cells of 1.5 m |
 | The bounced light | Whole street, one probe each 10 m along, 8 m across and 4 m up |
 | The shadow map: cars, people, curbs | Follows the view (`WORLD.follow`), by whole texels |
 | The walkers | Move on the whole street; only those near the view are drawn |
@@ -132,12 +140,12 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Known issues
 
-- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; none of them is built. The whole strip has 131 MB and 1.09 million triangles, 13 MB of it the trees of the park.
+- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; none of them is built. The whole strip has 138 MB and 1.15 million triangles, 13 MB of it the trees of the park.
 - In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 5 of the 135 houses have a guessed height. Most of the others are from 2009.
-- No lamps yet; their posts stand. At night only the windows and the cars give light, so the park is dark.
+- People and vehicles throw no shadows in the light of the lamps: the kit's tables for that are too small for a street this long (`stimming-l6t2`).
 - The side streets have trees in segment 1 and round the park only. `map.ts` holds the others.
 - The terraces on the road, at 225, 525, 535, 617, 720, 795, 920, 980 and 1,115 m, and the bus shelters are left out, but for the one at the park. Their lane carries traffic here.
 - A page lost the graphics card once on 2026-12-28, in a hidden pane at 1400 by 800, with other programs at full load. It did not come back in the next run.
@@ -155,7 +163,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Tests
 
-`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks keep off the houses, each house on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, the trees keep off houses, posts and side streets, nobody walks through a trunk, a terrace, a parasol or a box with a bush, nothing in the park stands on a path or in the hut, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
+`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks keep off the houses, each house on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, the trees keep off houses, posts and side streets, nobody walks through a trunk, a terrace, a parasol or a box with a bush, nothing in the park stands on a path or in the hut, each pole with a lamp stands off the roads, the houses and the trees, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
 
 ## History
 

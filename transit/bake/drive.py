@@ -240,6 +240,8 @@ halts = sorted((x, 1 if z > 0 else -1) for x, z in map(at, halts) if 0 < x < LON
 POSTS = 1.2
 # None stands on the road, which gets narrower to the north and is not drawn so yet.
 posts = sorted((x, math.copysign(max(abs(z - POSTS), 8.3), z)) for x, z in (at((q['geometry']['coordinates'][1], q['geometry']['coordinates'][0])) for q in city('poles')) if -50 < x < LONG + 50 and abs(z - POSTS) < 10.2)
+# The city's other poles in the strip: beside the side streets, in the lanes and in the park. lamps.ts gives each its place beside the road.
+side_posts = sorted((x, z - POSTS) for x, z in (at((q['geometry']['coordinates'][1], q['geometry']['coordinates'][0])) for q in city('poles')) if 0 < x < LONG and 10.2 <= abs(z - POSTS) < SIDE - 1)
 # The city's street trees: place, height and shape. They need the same move as the posts.
 SHAPES = {'column': ('DAWYCK', 'BOWHALL', 'PILLAR', 'PYRAMIDAL', 'COLUMN', 'FASTIGIATE', 'ARMSTRONG'), 'spread': ('CHERRY', 'PLUM', 'CRABAPPLE', 'MAGNOLIA', 'IRONWOOD', 'SNOWBELL', 'DOGWOOD', 'JAPANESE MAPLE'),
           'cone': ('CEDAR', 'FIR', 'PINE', 'SPRUCE', 'CYPRESS'), 'gold': ('LINDEN', 'GOLDEN')}
@@ -289,6 +291,7 @@ for x, name, s in cross:
 out += ['];', '/** The crossings with painted lines, each as the line that one walks. */', f'export const ZEBRAS: Point[][] = [{", ".join(map(ln, zebras))}];',
         '/** The bus stops on the Drive: the place of the sign, and 1 on the east side or -1 on the west side. */', f'export const HALTS: [x: number, side: 1 | -1][] = [{", ".join(f"[{num(x)}, {k}]" for x, k in halts)}];',
         '/** The city\'s posts at the kerbs of the Drive. */', f'export const POSTS: Point[] = {ln(posts)};',
+        '/** The city\'s other poles: beside the side streets, in the lanes and in the park, as the city has them. */', f'export const SIDE_POSTS: Point[] = {ln(side_posts)};',
         '/** The city\'s street trees: x, z, height and shape. gold is a round one with yellow leaves. */', "export const TREES: [x: number, z: number, high: number, kind: 'round' | 'gold' | 'column' | 'spread' | 'cone'][] = [", *('  ' + ', '.join(f"[{num(x)}, {num(z)}, {num(h)}, '{k}']" for x, z, h, k in trees[i:i + 8]) + ',' for i in range(0, len(trees), 8)), '];',
         '/** The lanes behind the shops. */', f'export const LANES: Point[][] = [{", ".join(map(ln, lanes))}];',
         f'/** The houses: outline and height over their ground. slope is that of a pitched roof, in degrees. {len(houses) - real} of the {len(houses)} heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number; slope?: number }[] = [',

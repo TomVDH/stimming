@@ -10,9 +10,10 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `built.ts` | The whole street: corners, paint, highway, car parks, roofs and terraces, where each house stands, and which sides one sees (pure, tested) |
 | `park.ts` | Grandview Park: its paving, paths, walls and what stands there (pure, tested) |
 | `green.ts` | The street trees and the boxes with bushes, and how walkers keep off them and off the terraces (pure, tested) |
-| `turns.ts` | The lanes, the bus stops, the lights, and the ways off, onto and over the Drive (pure, tested) |
+| `turns.ts` | The lanes, the bus stops, the lights and their masts, and the ways off, onto and over the Drive (pure, tested) |
 | `traffic.ts` | Who drives: the four lanes as rings, the side ways, and four trolleybuses (pure, tested) |
 | `wires.ts` | The trolley wires between the city's posts (pure, tested) |
+| `lamps.ts` | Where the street lamps hang, on the city's poles (pure, tested) |
 | `people.ts` | The walkers of the whole street; only those near the view show (pure, tested) |
 | `view.ts` | The camera, with a rail along the street and up the hill |
 | `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
@@ -26,6 +27,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/trees.ts` | The trees and the bushes, with the shared gardener |
 | `scene/cars.ts` | The shared vehicles on the lanes, the light of their headlamps, and the poles of the buses |
 | `scene/signals.ts` | Posts, wires, lights and the signs of the stops |
+| `scene/lamps.ts` | The lamps: arms, bells, poles and low lamps, with the kit's lamps |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `film.ts`, `setup.ts`, `ui/bar.ts` | Looks, page and bar |
 

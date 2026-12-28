@@ -17,8 +17,6 @@ const CARS = KINDS.map(kind => { const of = road.all.filter(a => a.kind === kind
 const { first, bendy, track } = COACH, m = new Matrix4(), fore = { x: 0, z: 0, dx: 1, dz: 0 }, aft = { ...fore };
 // The light of the headlamps on the road, after dark.
 const BEAMS = V.beams(road.all.length);
-// No street lamp burns here yet, so the beams are this many times as strong.
-const DARK = 2.5;
 /** Puts a body on its two axles and on the slope there. mid is its middle behind the front bumper, and axle half its axle distance. Returns how much its way bends to the right. */
 function stand(out: Matrix4, a: Vehicle, mid: number, axle: number): number {
   spot(a, mid - axle, fore);
@@ -46,7 +44,7 @@ export function placeCars(dt = 0) {
     BODIES.poles.set(polesTo(LINES[of.lane === 1 ? 0 : 1], of.s - bendy.pole, m, REAR.mid - bendy.pole));
   }
   for (const b of Object.values(BODIES)) b.done();
-  BEAMS.done(DARK * LIT.uniforms.uLampK.value);
+  BEAMS.done(LIT.uniforms.uLampK.value);
   V.boxes!.update();
   light(road.t);
 }
