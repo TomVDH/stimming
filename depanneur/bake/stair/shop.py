@@ -173,7 +173,8 @@ def canopy(p):
         m = Matrix((Vector((*t, 0)), (0, 1, 0, 0), Vector((*o, 0)), (0, 0, 0, 1))).transposed()
         m.translation = line[i] + UP * 2.806
         p.block(m, (.03, .02, .008), ZINC, .002)
-        a, b = along(.02)[i], along(.28)[i]
+        # Off the soffit's own points: a point under a strip bakes black and stains the board.
+        a, b = (along(d)[i].lerp(along(d)[i + 1], .3) for d in (.02, .28))
         m = m.copy()
         m.translation = (a + b) / 2 + UP * 2.739
         p.block(m, (.022, .006, (b - a).length), SOFFIT, .002)
@@ -192,7 +193,9 @@ def door(p):
         p.box((s * .552 - .012, .3, .03), (s * .552 + .012, 2.58, .046), FRAME, .004)
         pilaster(p, s * 1.24)
     # The header under the number, and its two mouldings.
-    p.box((-1.12, 2.545, -.12), (1.12, 2.745, .046), HOUSING, .004)
+    p.box((-1.14, 2.545, -.12), (1.14, 2.745, .046), HOUSING, .004)
+    # The canopy's soffit follows the walls: this closes the corner between it and the header.
+    p.box((-1.3, 2.743, -.2), (1.3, 2.79, .4), SOFFIT, 0)
     for y in (2.548, 2.735):
         p.bead(-1.12, 1.12, [(.04, y - .012), (.058, y - .009), (.062, y), (.058, y + .008), (.04, y + .01)], STONE)
     # The leaf: two stiles, a kick rail, a push rail and a top rail.
