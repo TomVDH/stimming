@@ -92,12 +92,12 @@ The strip of land behind the trench is the kit's `earth`: it sinks when it faces
 
 ## Trains
 
-One train on each of the four tracks: four cars, 68 m, no driver. They keep right.
+One train on each of the four tracks: four cars, no driver. They keep right. The upper tracks have the newer trains, 68 m long. The lower tracks have the first cars of 1985, 50 m long (Tom, 2026-12-27: "also the millenium line runs mark 1 skytrains -- have to model those too").
 The bake rounds the corners of the map's tracks, as rails are bent (Tom, 2026-12-27: "smoothen the skytrain tracks"). No track moves more than 0.6 m.
 A train runs in at 11 m/s on the guideway or 14 m/s in the trench, brakes at 1 m/s², stands about 24 s, and leaves. The track is then empty for about 26 s.
 The doors open on the side of the platform. The upper track to the north-west lies between two platforms, so both sides open.
 The place opens with a train at each station and one on the curve over the trench.
-The metro follows photographs of the newer trains here. It has no operator name, number or logo.
+Both kinds follow photographs of the trains here (`shared/vehicles/`, `metro` and `firstMetro`). They have no operator name, number or logo.
 
 A freight train comes now and then, and nobody calls it (Tom, 2026-12-25: "No, it just comes"). It goes 24 km/h, does not stop, and is longer than the trench, so it takes about two minutes. Then the line is empty for two to four minutes. The place opens with one on its way in.
 Two diesel locomotives pull 24 to 38 wagons, in blocks of one kind: well cars with containers, most of them two high, grain hoppers and tank cars. The make-up, the paint and the direction change each time.

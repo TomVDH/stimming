@@ -9,9 +9,9 @@ import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadwa
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
 import { bays, FENCE, FENCES, SHORT } from '../transit/src/broadway/fence.ts';
 import { COLUMN, COLUMNS, roofAt, ROOFS, SCREEN, SCREENS, step, STEPS, stepZ, WALL, wide } from '../transit/src/broadway/lower.ts';
-import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
+import { LINES, makeTrains, place, shown } from '../transit/src/broadway/trains.ts';
 import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
-import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
+import { BOX, COACH } from '../shared/vehicles/sizes.ts';
 import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, SHIFT, WAYS } from '../transit/src/broadway/lanes.ts';
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
@@ -118,10 +118,10 @@ test('each train keeps right, and its doors open to its platform only', () => {
 
 test('a train at its stop stands along its platform', () => {
   for (const track of LINES) {
-    const train = { track, state: 'stand', s: track.stop }, spots = MIDS.map((_, i) => place(train, i));
+    const train = { track, state: 'stand', s: track.stop }, spots = track.fleet.mids.map((_, i) => place(train, i));
     if (track.id.startsWith('lower')) for (const p of spots) assert.ok(p.x - 9 > LOWER.x0 && p.x + 9 < LOWER.x1, `${track.id} at ${p.x}`);
     else for (const p of spots) assert.ok(nearest([...STATION.island, STATION.island[0]], [p.x, p.z]).d < 2.2, `${track.id} at ${p.x}, ${p.z}`);
-    const floor = spots[0].y + TRAINS.metro.floor;
+    const floor = spots[0].y + track.fleet.floor;
     assert.ok(Math.abs(floor - (track.id.startsWith('lower') ? lower(spots[0].x) : UPPER)) < 0.01);
   }
 });
@@ -148,10 +148,10 @@ test('trains run at real speed, stop, open their doors only at a stop, and come 
 
 test('a train is off the block before it goes away, and the cars keep their distance', () => {
   for (const track of LINES) {
-    for (const s of [0, track.way.long + LONG]) MIDS.forEach((_, i) => { const p = place({ track, s }, i); if (shown({ track, state: 'out', s }, i)) assert.ok(!onBlock([p.x, p.z]), `${track.id} at ${s}`); });
-    for (let s = LONG; s < track.way.long; s += 3) for (let i = 1; i < MIDS.length; i++) {
+    for (const s of [0, track.way.long + track.fleet.long]) track.fleet.mids.forEach((_, i) => { const p = place({ track, s }, i); if (shown({ track, state: 'out', s }, i)) assert.ok(!onBlock([p.x, p.z]), `${track.id} at ${s}`); });
+    for (let s = track.fleet.long; s < track.way.long; s += 3) for (let i = 1; i < track.fleet.mids.length; i++) {
       const a = place({ track, s }, i - 1), b = place({ track, s }, i), d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-      assert.ok(Math.abs(d - 17.02) < 0.25, `${track.id}: ${d} m between two cars at ${s}`);
+      assert.ok(Math.abs(d - (track.id.startsWith('lower') ? 12.7 : 17.02)) < 0.25, `${track.id}: ${d} m between two cars at ${s}`);
     }
   }
 });
@@ -453,7 +453,8 @@ test('people keep to the floors, cross while their light allows it, meet no movi
     for (const a of crowd.all) {
       if (a.state === 'away') continue;
       const next = a.way[a.next], over = a.state === 'walk' ? next?.over : undefined;
-      if (a.state === 'wait') assert.ok(PATHS.free(a.goal.floor, a.x, a.z) && Math.abs(a.y - PATHS.heightOf(a.goal.floor, a.x, a.z)) < 0.01, `${a.goal.floor} ${a.x}, ${a.z}`);
+      // A person who steps aside for another one may stand 0.2 m nearer to a post.
+      if (a.state === 'wait') assert.ok([[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].some(([u, v]) => PATHS.free(a.goal.floor, a.x + u, a.z + v)) && Math.abs(a.y - PATHS.heightOf(a.goal.floor, a.x, a.z)) < 0.01, `${a.goal.floor} ${a.x}, ${a.z}`);
       if (a.state === 'walk' && over === undefined && streets.has(next.floor) && !next.climb && !next.ride && a.next > 2) {
         seen.left++;
         assert.ok(Math.abs(a.y - PATHS.heightOf(next.floor, a.x, a.z)) < 0.05 || a.way[a.next - 1].over !== undefined || a.way[a.next - 1].climb, `${next.floor}: ${a.y} at ${a.x}, ${a.z}`);

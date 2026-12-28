@@ -2,7 +2,7 @@
 import { makeCrowd } from '../../../shared/diorama/crowd.js';
 import type { Stop as AnyStop } from '../../../shared/diorama/crowd.js';
 import type { Spot as AnySpot } from '../../../shared/diorama/routes.js';
-import { COACH, TRAINS } from '../../../shared/vehicles/sizes.js';
+import { COACH } from '../../../shared/vehicles/sizes.js';
 import { beside, BLOCK, path, within } from './dims.ts';
 import { BROADWAY, DRIVE, EAST, pose, ROUTES as BUSES, WEST } from './lanes.ts';
 import { STOPS } from './lanes.ts';
@@ -19,7 +19,6 @@ import type { Train } from './trains.ts';
 
 type Stop = AnyStop<FloorId>;
 type Spot = AnySpot<FloorId>;
-const { cars } = TRAINS.metro;
 /** The doors are shut this long before a train or a bus starts. */
 const SHUT = 3.6;
 /** How many get off a train at one platform, and how often it is a goal. */
@@ -29,7 +28,7 @@ const EDGE = 1.42;
 
 /** The stops of a train: one for each side that opens. */
 function trainStops(a: Train): Stop[] {
-  const { id, right, left, stop } = a.track, low = id.startsWith('lower'), spots = cars.map((_, i) => place({ ...a, s: stop }, i));
+  const { id, right, left, stop, fleet: { cars } } = a.track, low = id.startsWith('lower'), spots = cars.map((_, i) => place({ ...a, s: stop }, i));
   return [1, -1].filter(n => n > 0 ? right : left).map(n => {
     const doors = cars.flatMap((car, i) => { const p = spots[i], h = Math.hypot(p.dx, p.dz), [dx, dz] = [p.dx / h, p.dz / h]; return car.doors.map((q): Point => { const u = car.back ? -q : q; return [p.x + dx * u - dz * n * EDGE, p.z + dz * u + dx * n * EDGE]; }); });
     const p = spots[1], h = Math.hypot(p.dx, p.dz), floor: FloorId = low ? 'lower' : within([p.x - p.dz / h * n * 4, p.z + p.dx / h * n * 4], STATION.outer) ? 'east' : 'west';
