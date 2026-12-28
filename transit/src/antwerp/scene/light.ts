@@ -1,4 +1,4 @@
-// All of the light: the shared diorama kit with this place's sizes. Nothing drives yet, so the rays know no vehicle.
+// All of the light: the shared diorama kit with this place's sizes.
 import { Color, Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import type { Person } from '../../../../shared/diorama/crowd.js';
@@ -19,7 +19,7 @@ import { makeSolids } from '../../../../shared/diorama/solid.js';
 import { PROBEGI_FX } from '../../../../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../../../../shared/vehicles/index.js';
 import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
-import { BASE, BLOCK, LEVELS } from '../dims.ts';
+import { BASE, BLOCK } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
 import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
@@ -43,8 +43,8 @@ export const GI = makeProbes({
 });
 /** The drops. The Dev sheet (?dev) edits RAIN.values. */
 export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, 0, back), size: new Vector3(x1 - x0, 84, front - back), roofs: ROOFS, top: RAIN_TOP, cover: COVER, values: fxValues(BLOCKRAIN_FX, TOY) });
-// Where vehicles will drive: on every level.
-const AREA = { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [LEVELS.deep.rail, 0], deep: BASE } as const;
+// Where vehicles drive: at the bottom, one floor down, on the street and on the deck.
+const AREA = { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [-14, -2, 3], deep: BASE } as const;
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
 export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: CUT.dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */

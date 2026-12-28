@@ -177,7 +177,18 @@ TRACKS = {
     11: ('low', [787269274, 31311001]), 12: ('low', [787269273, 31311019]), 13: ('low', [31311029]), 14: ('low', [787269272, 31311035]),
     21: ('deep', [508249252, 31311514]), 22: ('deep', [13505527, 1317545540, 508251389, 478981463, 294820668]), 23: ('deep', [447846563, 778945059, 369347516]), 24: ('deep', [504548195, 31311525]),
 }
-tracks = [(n, k, thin_line) for n, (k, ids) in TRACKS.items() for thin_line in [line_in(south(chain(*ids)))]]
+# Two tracks with no platform between them lie 3.3 m apart on the map, and trains would touch in the bend. Each moves away from the other by this much.
+APART = {1: 0.15, 2: -0.15, 5: 0.15, 6: -0.15}
+
+
+def smooth(line):
+    """The line with each corner cut twice, so that a train turns gently."""
+    for _ in range(2):
+        line = line[:1] + [tuple(p * u + q * (1 - u) for p, q in zip(a, b)) for a, b in zip(line, line[1:]) for u in (0.75, 0.25)] + line[-1:]
+    return line
+
+
+tracks = [(n, k, [(x, z + APART.get(n, 0)) for x, z in smooth(line_in(south(chain(*ids))))]) for n, (k, ids) in TRACKS.items()]
 # The platforms by the numbers of their tracks.
 PLATFORMS = {'1': ('up', 1199457849), '2, 3': ('up', 1199457848), '4, 5': ('up', 1199457847), '6': ('up', 1199457846), '11, 12': ('low', 1199457851), '13, 14': ('low', 1199457850), '21, 22': ('deep', 469218448), '23, 24': ('deep', 469218447)}
 

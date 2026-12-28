@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, ARCHES, BASE, BLOCK, clear, CROSS, DEEP, DOME, EAST, eastX, EASTROOMS, fall, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, LANDING, LEVELS, LIFTS, NORTH_GLASS, RIB, ROOMS, SHOPS, STAIR, STOPS, TOWERS, TUBE, VAULT, VOID } from '../transit/src/antwerp/dims.ts';
 import { ACROSS, HOUSES, PLATFORMS, SHEDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
+import { inTunnel, LINES, makeTrains, place, shown, STOCK } from '../transit/src/antwerp/trains.ts';
 import { nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
@@ -121,4 +122,50 @@ test('the great arches stand on the deck, clear of every train, and carry the ro
 
 test('each lift stands at the edge of the opening, off every track', () => {
   for (const [x, z, low, high] of LIFTS) for (const { line, track, level } of TRACKS) { if (LEVELS[level].rail < low - 1 || LEVELS[level].rail > high) continue; const at = zAt(line, x); if (at !== undefined) assert.ok(Math.abs(at - z) > 3, `track ${track} at ${x}: ${at}, ${z}`); }
+});
+
+const boxes = a => STOCK[a.kind].cars.flatMap((c, i) => shown(a, i) ? [{ ...place(a, i), half: c.long / 2 }] : []);
+
+test('ten tracks have a dead end, and four share a tunnel in pairs', () => {
+  assert.equal(LINES.filter(l => l.dead).length, 10);
+  assert.deepEqual(LINES.filter(l => l.tunnel).map(l => l.n), [21, 22, 23, 24]);
+  // Trains keep left: those to the north use the two west tracks, and those to the south the two east ones.
+  for (const l of LINES.filter(l => !l.dead)) { const a = l.way.at(l.way.long * 0.3).x, b = l.way.at(l.way.long * 0.7).x; assert.equal(b < a, l.n < 23, `track ${l.n}`); }
+});
+
+test('a train stops short of the buffers, beside its platform, and its doors open there', () => {
+  for (const l of LINES) for (const k of l.runs) {
+    const a = { track: l, kind: k, state: 'stand', s: l.stop(k) }, own = PLATFORMS.find(p => p.tracks.split(', ').includes(String(l.n))), head = l.way.at(a.s).x;
+    if (l.dead) assert.ok(head > l.way.at(l.way.long).x + 3 && head < l.way.at(l.way.long).x + 3.5, `track ${l.n}`);
+    const cars = STOCK[k].cars.map((c, i) => [c, place(a, i)]).filter(([c, p]) => p.x + c.long / 2 < BLOCK.x1 && p.x - c.long / 2 > 90);
+    assert.ok(cars.length > 1, `${k} on ${l.n}`);
+    for (const [c, p] of cars) for (const d of c.doors) {
+      // A point in front of the door lies on the platform, on the side that the timetable names. The right of a way to dx, dz is -dz, dx.
+      const f = c.back ? -1 : 1, s = l.right ? 1 : -1, q = [p.x + p.dx * d * f - p.dz * s * 2.4, p.z + p.dz * d * f + p.dx * s * 2.4];
+      assert.ok(within(q, own.line), `${k} on ${l.n}: ${q}`);
+    }
+  }
+});
+
+test('for two hours the trains run without a jump, never touch, and use the tunnel one at a time', () => {
+  const T = makeTrains(), was = new Map(), seen = new Set(), dt = 0.1;
+  let most = 0;
+  for (let t = 0; t < 7200; t += dt) {
+    T.step(dt);
+    for (const a of T.all) {
+      const b = was.get(a);
+      if (b && b.state === a.state && a.state !== 'away') assert.ok(Math.abs(a.s - b.s) <= 14.01 * dt && Math.abs(a.v - b.v) <= 0.75 * dt + 0.4, `track ${a.track.n} at ${t}: ${b.s} to ${a.s}, ${b.v} to ${a.v}`);
+      if (a.door > 0) assert.equal(a.state, 'stand');
+      if (a.state === 'stand') seen.add(`${a.kind} ${a.track.n}`);
+      was.set(a, { state: a.state, s: a.s, v: a.v });
+    }
+    for (const pair of [[21, 22], [23, 24]]) assert.ok(T.all.filter(a => pair.includes(a.track.n) && inTunnel(a)).length < 2, `tunnel ${pair} at ${t}`);
+    // A look at every fourth second is enough to see two trains that touch.
+    if (Math.round(t * 10) % 40) continue;
+    const cars = T.all.map(boxes);
+    most = Math.max(most, cars.flat().length);
+    cars.forEach((p, i) => cars.slice(i + 1).forEach((q, j) => { if (T.all[i].track.level === T.all[i + 1 + j].track.level) for (const a of p) for (const b of q) if (Math.abs(a.x - b.x) < a.half + b.half - 1) { const x = (Math.max(a.x - a.half, b.x - b.half) + Math.min(a.x + a.half, b.x + b.half)) / 2, z = c => c.z + c.dz / c.dx * (x - c.x); assert.ok(Math.abs(z(a) - z(b)) > 2.9, `tracks ${T.all[i].track.n} and ${T.all[i + 1 + j].track.n} at ${t}: ${z(a)}, ${z(b)}`); } }));
+  }
+  for (const l of LINES) for (const k of l.runs) assert.ok(seen.has(`${k} ${l.n}`), `${k} on track ${l.n}`);
+  assert.ok(most < 75, `${most} cars at once`);
 });

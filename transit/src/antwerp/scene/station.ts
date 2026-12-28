@@ -45,14 +45,25 @@ export function floors() {
   PARTS.slab('floor', HALFWAY.a, HALFWAY.b, FLOOR['-1.5'] - 0.5, FLOOR['-1.5'], HALFWAY.c, HALFWAY.d, holesAt(FLOOR['-1.5'], { a: 0, b: 0, c: 0, d: 0 }));
   guard(VOID.up, up.bed); guard(VOID.street, 0); guard(VOID.low, low.platform);
   // Brick walls close the lower tracks off from the opening. They have a tall window every 6 m on both floors.
-  for (const z of [VOID.low.c - 0.05, VOID.low.d + 0.05]) {
+  // They stand on the opening's side of its edge, clear of the trains.
+  for (const z of [VOID.low.c + 0.3, VOID.low.d - 0.3]) {
     for (let x = VOID.low.a; x < VOID.low.b; x += 6) PARTS.box('brick', x, x + 2.6, deep.bed, -0.9, z - 0.3, z + 0.3);
     for (const [a, b] of [[-2.6, -0.9], [-10.6, low.platform + 0.2]]) PARTS.box('brick', VOID.low.a, VOID.low.b, a, b, z - 0.3, z + 0.3);
   }
 }
 /** Lays the rails of all three levels. */
 export function rails() {
-  for (const { level, line } of TRACKS) lay(fine(line, 12), LEVELS[level].rail);
+  for (const { level, line } of TRACKS) {
+    lay(fine(line, 12), LEVELS[level].rail);
+    if (level === 'deep') continue;
+    // Buffers stand at the head of each track that ends here: a beam on two posts, with two round pads.
+    const [x, z] = line[0], y = LEVELS[level].rail;
+    PARTS.box('steel', x + 0.2, x + 0.6, y + 0.75, y + 1.3, z - 1.25, z + 1.25);
+    for (const s of [-1, 1]) {
+      PARTS.prism('steel', [[x - 0.9, y - 0.2], [x + 1, y - 0.2], [x + 0.5, y + 0.8], [x + 0.3, y + 0.8]], 'z', z + s * 0.75 - 0.1, z + s * 0.75 + 0.1);
+      PARTS.box('black', x + 0.6, x + 1, y + 0.85, y + 1.2, z + s * 0.87 - 0.2, z + s * 0.87 + 0.2);
+    }
+  }
   // A wall parts the two tracks of the tunnel to the north.
   const [a, b] = [22, 23].map(n => TRACKS.find(t => t.track === n)!.line), mid = a.filter(p => p[0] <= -60).map((p): Point => { const q = b.reduce((m, r) => Math.abs(r[0] - p[0]) < Math.abs(m[0] - p[0]) ? r : m); return [p[0], (p[1] + q[1]) / 2]; });
   band('wall', mid, -0.4, 0.4, deep.bed, ROOMS.tunnel.high);
@@ -87,7 +98,7 @@ export function stairs() {
   const free = (level: 'low' | 'deep', p: Point) => TRACKS.every(t => t.level !== level || clear(t.line, p, 2));
   for (const x of ARCHES.slice(3)) {
     for (const z of [-24.5, 1.8]) if (x < 212) column('pale', x, z, 0.4, 0, top);
-    for (const z of [-28, 8.4]) if (free('low', [x, z])) column('pale', x + 4, z, 0.35, low.platform, -0.9);
-    for (const z of [-22, 0.6]) if (free('deep', [x, z])) column('pale', x + 4, z, 0.45, deep.platform, low.bed - low.slab);
+    for (const z of [-28, 8.4]) if (free('low', [x + 4, z])) column('pale', x + 4, z, 0.35, low.platform, -0.9);
+    for (const z of [-22, 0.6]) if (free('deep', [x + 4, z])) column('pale', x + 4, z, 0.45, deep.platform, low.bed - low.slab);
   }
 }

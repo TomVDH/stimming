@@ -66,7 +66,7 @@ export const GARAGE = [-4, -7];
 export const VOID = {
   up: { a: 47, b: 177, c: -19.6, d: -0.3 },
   street: { a: 65, b: 174.5, c: -21.9, d: -1 },
-  low: { a: 104.5, b: 176, c: -20.1, d: 0.1 },
+  low: { a: 104.5, b: 176, c: -20.1, d: 0 },
 } satisfies Record<string, Hole>;
 /** The landing under the first steps down, and the deck over the lowest tracks. */
 export const LANDING = { a: 74.8, b: 77.6, c: -21.9, d: -1 }, HALFWAY = { a: 108.7, b: 126.6, c: -30.5, d: 11.5 };
