@@ -93,6 +93,7 @@ The strip of land behind the trench is the kit's `earth`: it sinks when it faces
 ## Trains
 
 One train on each of the four tracks: four cars, 68 m, no driver. They keep right.
+The bake rounds the corners of the map's tracks, as rails are bent (Tom, 2026-12-27: "smoothen the skytrain tracks"). No track moves more than 0.6 m.
 A train runs in at 11 m/s on the guideway or 14 m/s in the trench, brakes at 1 m/s², stands about 24 s, and leaves. The track is then empty for about 26 s.
 The doors open on the side of the platform. The upper track to the north-west lies between two platforms, so both sides open.
 The place opens with a train at each station and one on the curve over the trench.

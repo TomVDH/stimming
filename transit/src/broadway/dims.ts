@@ -50,7 +50,10 @@ const sum = (l: readonly Point[]) => l.reduce<number[]>((s, p, i) => [...s, i ? 
 export function path(line: readonly Point[]) {
   const far = sum(line), long = far[far.length - 1];
   function at(s: number) {
-    const i = Math.max(1, far.findIndex((d, k) => k > 0 && d >= Math.min(s, long))), a = line[i - 1], b = line[i], t = (s - far[i - 1]) / (far[i] - far[i - 1]);
+    // The first point at s or past it. The bends have many points.
+    let i = 1, last = far.length - 1;
+    while (i < last) { const m = (i + last) >> 1; if (far[m] >= s) last = m; else i = m + 1; }
+    const a = line[i - 1], b = line[i], t = (s - far[i - 1]) / (far[i] - far[i - 1]);
     return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) };
   }
   return { long, at };

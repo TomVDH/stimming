@@ -67,6 +67,13 @@ test('the lower tracks lie on the floor, clear of the platform and of each other
   }
 });
 
+test('the tracks bend like rails, with no corner', () => {
+  for (const [id, line] of Object.entries(TRACKS)) for (let i = 2; i < line.length; i++) {
+    const [a, b] = [1, 0].map(k => Math.atan2(line[i - k][1] - line[i - k - 1][1], line[i - k][0] - line[i - k - 1][0])), turn = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+    assert.ok(turn < 0.035, `${id} turns ${turn} at ${line[i - 1]}`);
+  }
+});
+
 test('the guideway clears the streets, and no column stands on a street, a track or a bridge', () => {
   for (const line of [TRACKS.upperWest, TRACKS.upperEast]) {
     for (const p of walk(line)) for (const r of ROADS) if (nearest(r.line, p).d < r.wide / 2) assert.ok(WAY.under - street(...p) > 4.5, `${p}`);

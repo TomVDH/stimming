@@ -300,6 +300,36 @@ one = lambda v: ('%.1f' % v).replace('-0.0', '0.0').rstrip('0').rstrip('.') if '
 pt = lambda p: '[%s, %s]' % (one(p[0]), one(p[1]))
 ln = lambda l: '[' + ', '.join(pt(p) for p in l) + ']'
 shut = lambda i: thin(line(i)[:-1])
+
+
+def smooth(l, wide=7):
+    """The line with its corners rounded, as rails are bent: a mean over about wide metres to each side. Its ends stay."""
+    far = [0]
+    for p, q in zip(l, l[1:]):
+        far.append(far[-1] + math.dist(p, q))
+
+    def at(d):
+        # Past an end the line runs straight on.
+        i = max(1, min(len(l) - 1, next((k for k, f in enumerate(far) if f >= d), len(l) - 1)))
+        t = (d - far[i - 1]) / (far[i] - far[i - 1])
+        return tuple(l[i - 1][k] + (l[i][k] - l[i - 1][k]) * t for k in (0, 1))
+
+    bell = [(d, math.exp(-(d / wide) ** 2 / 2)) for d in range(-3 * wide, 3 * wide + 1)]
+    total = sum(w for _, w in bell)
+    n = round(far[-1])
+    out = [tuple(sum(at(s * far[-1] / n + d)[k] * w for d, w in bell) / total for k in (0, 1)) for s in range(n + 1)]
+    # Only the points that a bend needs stay, a centimetre off at most.
+    keep, stack = {0, n}, [(0, n)]
+    while stack:
+        a, b = stack.pop()
+        off, i = max(((beside(out[i], [out[a], out[b]]), i) for i in range(a + 1, b)), default=(0, 0))
+        if off > 0.01:
+            keep.add(i)
+            stack += [(a, i), (i, b)]
+    return [out[i] for i in sorted(keep)]
+
+
+fines = lambda l: '[' + ', '.join('[%.2f, %.2f]' % p for p in smooth(l)) + ']'
 out = ['// The place on the map, in metres: x along the trench to the south-east, z across it to the south-west. No three.js here.',
        '// Written by bake/map.py. Do not edit it by hand.',
        '// OpenStreetMap contributors (ODbL), and the City of Vancouver (Open Government Licence - Vancouver).',
@@ -318,9 +348,9 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        *("  { kind: '%s', wide: %s, line: %s }," % (k, one(w), ln(g)) for k, w, g in roads), '];',
        '/** The decks of the two bridges over the trench. */',
        'export const DECKS: Record<\'broadway\' | \'drive\', Point[]> = {', f'  broadway: {ln(shut(500808922))},', f'  drive: {ln(shut(502793889))},', '};',
-       '/** The middle of each track: two on the guideway, two in the trench, and the freight line. */',
+       '/** The middle of each track, with smooth bends: two on the guideway, two in the trench, and the freight line. */',
        'export const TRACKS: Record<\'upperWest\' | \'upperEast\' | \'lowerNorth\' | \'lowerSouth\' | \'freight\', Point[]> = {',
-       *(f'  {k}: {ln(v)},' for k, v in (('upperWest', EXPO[0]), ('upperEast', EXPO[1]), ('lowerNorth', MILLENNIUM[0]), ('lowerSouth', MILLENNIUM[1]), ('freight', FREIGHT))), '};',
+       *(f'  {k}: {fines(v)},' for k, v in (('upperWest', EXPO[0]), ('upperEast', EXPO[1]), ('lowerNorth', MILLENNIUM[0]), ('lowerSouth', MILLENNIUM[1]), ('freight', FREIGHT))), '};',
        '/** The station\'s outlines. */',
        'export const STATION = {',
        *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802), ('store', 390750152), ('market', 290619192))), '};',
