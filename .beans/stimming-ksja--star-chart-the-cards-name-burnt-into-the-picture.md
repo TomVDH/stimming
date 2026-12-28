@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T09:02:18Z
-updated_at: 2026-12-28T09:18:07Z
+updated_at: 2026-12-28T22:58:07Z
 parent: stimming-f492
 ---
 
@@ -21,3 +21,5 @@ Step 1 of 4: Star Chart, the name only, through Burnt-in titles (shared/burnin.t
 - [ ] Tom's look
 
 Later steps, each on Tom's word: the size chart, the constellation chart, then Planetarium and Deep Field.
+
+- Tom, 2026-12-28: 'Keep the name live'. The burnt name stays on the plain page while the card and UI spike (stimming-bhuc) runs only under ?dev.
