@@ -1,15 +1,15 @@
 ---
 # stimming-s5pz
 title: 'Cologne main station: a place in Transit hub, planning'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T03:46:10Z
+updated_at: 2026-12-28T04:04:57Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build, no map bake and no model until Tom ends the planning in his own words (AGENTS.md, rule 14). It becomes a place in Transit hub, not a toy of its own. Name in the Place tray: "Cologne" (a proposal).
+The planning ended on 2026-12-27 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one. It becomes a place in Transit hub, not a toy of its own. Name in the Place tray: "Cologne" (a proposal).
 
 ## Source
 
@@ -329,7 +329,7 @@ Each stage is one look by Tom. The next one starts on his word.
 - [x] 2. The first view: over the curve, or over the station square? Tom, 2026-12-27: "Over the curve"
 - [x] 3. Trains in the colours of the real ones, red and white, with no names? Tom, 2026-12-27: "Yes, real colours"
 - [x] 4. The download of the first three files, 50 MB at most in all? Tom, 2026-12-27: "Yes, download them". One came. The other two wait for the state's server and a new yes
-- [ ] 5. Build it grey? This ends the planning
+- [x] 5. Build it grey? This ends the planning. Tom, 2026-12-27: "Yes, build it grey"
 
 Taken as given, unless Tom says no: a normal year, the cathedral at full height, and it sinks when it is in the way, as he chose for Brussels.
 
@@ -341,5 +341,7 @@ Taken as given, unless Tom says no: a normal year, the cathedral at full height,
 - [x] Map data here and measured; the two missing files listed
 - [ ] File sizes and two licences from the state's servers, which did not answer on 2026-12-27
 - [x] Ready and new parts, weight, risks, stages
-- [ ] Tom answers the questions
-- [ ] Tom ends the planning in his own words
+- [x] Tom answers the questions
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
+
+Stage 1, 2026-12-27: the grey block stands (`stimming-3wa3`). Tom's look comes before stage 2, the cathedral.
