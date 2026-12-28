@@ -1,6 +1,7 @@
 // Mechelen station as planned for 2030: boot. The bar loads first, so stored Dev values apply.
 import './ui/bar.ts';
 import { boot } from '../../../shared/diorama/boot.js';
+import { indexBlock } from '../indexBlock.ts';
 import { FILM, GRADE } from './film.ts';
 import { racks } from './scene/bikes.ts';
 import { parkCars, signals } from './scene/cars.ts';
@@ -26,4 +27,9 @@ import { VIEW } from './view.ts';
 for (const build of [soil, streets, squares, paths, beds, terraces, monument, trees, townGround, townTrees, houses, parking, tangent, lower, racks, hall, deck, tracks, platforms, waves, wires, signals, crossings, signs, lamps]) build();
 PARTS.weld();
 parkCars();
-boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });
+boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE,
+  begin() {
+    indexBlock(PARTS.meshes);
+    WEATHER.set(SKIES[FIRST_SKY]);
+    DAY.set(OPENS);
+  }, wet: () => FIRST_SKY !== 'dry' });

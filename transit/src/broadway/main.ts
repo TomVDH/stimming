@@ -1,6 +1,7 @@
 // Vancouver, Commercial–Broadway: boot. The bar loads first, so stored Dev values apply.
 import './ui/bar.ts';
 import { boot } from '../../../shared/diorama/boot.js';
+import { indexBlock } from '../indexBlock.ts';
 import { FILM, GRADE } from './film.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
 import { bank } from './scene/bank.ts';
@@ -38,4 +39,9 @@ import { VIEW } from './view.ts';
 
 for (const build of [soil, garden, streets, corner, bridges, fences, buildings, centre, bank, clinic, brick, closed, theatre, store, market, carpark, lobby, tenth, guideway, tracks, upper, frames, roofs, lowerStation, hall, gates, wires, shelters, lamps]) build();
 PARTS.weld();
-boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });
+boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE,
+  begin() {
+    indexBlock(PARTS.meshes);
+    WEATHER.set(SKIES[FIRST_SKY]);
+    DAY.set(OPENS);
+  }, wet: () => FIRST_SKY !== 'dry' });

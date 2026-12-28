@@ -15,6 +15,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `mechelen/`, `waterfront/`, `antwerp/`, `cologne/`, `rotterdam/` | More places, each with its own README and its bundle's `.ts` beside this file |
 | `drive/`, `drive.ts` | The Drive, a trial place, with its own [README](drive/README.md) |
 | `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
+| `indexBlock.ts` | Commercial–Broadway, Brussels and Mechelen reuse identical corners after the rays read the original triangles. The shapes, colours and face order stay the same. |
 | `ways.ts`, `sight.ts` | Ways for road vehicles, metre by metre, and what a driver sees there, for a place from a map (pure). Mechelen and Brussels use them |
 | `boards.ts` | What a board, a screen and a road sign are, for any place (pure). Brussels and Mechelen use it |
 | `crossings.ts` | Zebra crossings for a place from a map: who may go, and who stops (pure, tested). Brussels and Mechelen use it |

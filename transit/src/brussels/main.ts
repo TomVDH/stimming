@@ -1,6 +1,7 @@
 // Brussels, the north end of Brussels-Midi: boot. The bar loads first, so stored Dev values apply.
 import './ui/bar.ts';
 import { boot } from '../../../shared/diorama/boot.js';
+import { indexBlock } from '../indexBlock.ts';
 import { FILM, GRADE } from './film.ts';
 import { city } from './scene/city.ts';
 import { crossings } from './scene/crossings.ts';
@@ -26,4 +27,10 @@ import { VIEW } from './view.ts';
 for (const build of [soil, streets, buildings, city, shell, levels, stairs, viaduct, face, doors, tracks, platforms, climbs, crossings, lamps, trees, wires, tramWires, signs]) build();
 PARTS.weld();
 market();
-boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); showMarket(FIRST_MARKET); }, wet: () => FIRST_SKY !== 'dry' });
+boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE,
+  begin() {
+    indexBlock(PARTS.meshes);
+    WEATHER.set(SKIES[FIRST_SKY]);
+    DAY.set(OPENS);
+    showMarket(FIRST_MARKET);
+  }, wet: () => FIRST_SKY !== 'dry' });
