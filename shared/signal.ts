@@ -683,7 +683,13 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                     type Node = (typeof tree.nodes)[number];
                     const draw = (n: Node, depth: number): HTMLElement[] => line(depth, n.id, n.name, n.count,
                         [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(c => draw(c, depth + 1))]);
-                    const show = () => lines.forEach(([depth, nid, head, rows]) => { const on = path[depth] === nid; head.setAttribute('aria-expanded', String(on)); rows.hidden = !on; });
+                    // Only the deepest open line keeps the white box.
+                    const show = () => lines.forEach(([depth, nid, head, rows]) => {
+                        const on = path[depth] === nid;
+                        head.setAttribute('aria-expanded', String(on));
+                        head.classList.toggle('is-above', on && lines.some(([d, n]) => d === depth + 1 && path[d] === n));
+                        rows.hidden = !on;
+                    });
                     slot.append(...tree.loose.flatMap(r => parts.get(r) ?? []), ...tree.nodes.flatMap(n => draw(n, 0)),
                         // The shell's own groups follow the toy's tree.
                         ...['Nudge', 'Accessibility'].flatMap(g => groups.has(g) ? line(0, `shell/${g}`, g, groups.get(g)!.length, groups.get(g)!) : []));

@@ -326,6 +326,8 @@
 /* The tree: a line of a lower level stands 8px further in. */
 .sg-dev .sg-dev-gh[data-level="1"] { padding-left: 18px; }
 .sg-dev .sg-dev-gh[data-level="2"] { padding-left: 26px; }
+/* An open line above another open line holds no white box: its name keeps the toy's ink. */
+@media (hover: hover) and (pointer: fine) { .sg-dev .sg-dev-gh.is-above[aria-expanded="true"]:not(:hover)::after { clip-path: inset(0 50%); } }
 /* An open line with lines below it keeps no gap under them. */
 .sg-dev-tree .sg-dev-rows:has(> .sg-dev-gh:last-of-type + .sg-dev-rows:last-child) { padding-bottom: 0; }
 /* One row: label, control, value. */

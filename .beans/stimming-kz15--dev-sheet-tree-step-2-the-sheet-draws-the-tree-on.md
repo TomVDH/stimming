@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T22:57:53Z
-updated_at: 2026-12-28T23:01:51Z
+updated_at: 2026-12-28T23:05:07Z
 parent: stimming-xynf
 ---
 
@@ -17,4 +17,4 @@ Tom, 2026-12-28: 'Do step 2, then stop: The sheet draws the tree, on the trial t
 - [x] Albedo turns it on
 - [x] Check: Albedo's sheet in the pane; another toy's sheet is the same as before
 
-Tom looks before the merge. Open: three open lines stand as three white bars.
+Tom looks before the merge. Tom, 2026-12-28: 'Fix the white bars'. Only the deepest open line keeps the white box; the open lines above it keep the toy's ink on their name.
