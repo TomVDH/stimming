@@ -11,12 +11,12 @@
 | Accent | `linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))` (proposal) |
 | Sound | Yes |
 | Legacy build | No (Classic builds are gone, 2026-11-30) |
-| Signed off | No |
+| Signed off | Yes |
 <!-- /gen:identity -->
 
 ## Idea
 
-A Montréal corner store at night, in falling snow, on a street corner, seen from one floor up across the crossing. The hand shovels the snow and the snow comes back. The night goes on by itself: people come for beer, beer sales stop at 11 pm, the crew clears the street.
+A Montréal corner store at night, in falling snow, on a street corner, seen from one floor up across the crossing. The hand shovels the snow and the snow comes back. The night goes on by itself: people come for beer, beer sales stop at 11 pm.
 
 ## Rules
 
@@ -251,3 +251,4 @@ None.
 - 2026-12-22: the menu shows Vitrine MTL, A from `depanneur-4` (`stimming-38qs`). The pointer clears the mist over the MTL print and the shop's Bingo and Café posters. The glass fogs up again when the pointer leaves. The intro uses the matching luminance mask in `shared/emblems/depanneur.svg` (`stimming-qtiy`).
 - 2026-12-28: the shop front, the stair, the street objects and the cars come from Blender; the shop closes light by light (`stimming-c7n3`, `stimming-sha4`).
 - 2026-12-28: no Fog, a new shovel, the Inside view, the door cut, the sign-off check and a new still (`stimming-kuqc`).
+- 2026-12-28: Tom signs the toy off: "Sign it off". The site is version 1.1.5.

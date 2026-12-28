@@ -1,6 +1,6 @@
 # Dépanneur: one shift in the snow
 
-Status: active · Bean: `stimming-sayr`
+Status: done (signed off by Tom, 2026-12-28; the crew was not built) · Bean: `stimming-sayr`
 
 Design approved by Tom, 2026-12-19: "Approve with figures".
 
