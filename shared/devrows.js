@@ -56,6 +56,7 @@ import { OPAL_FX } from './opal-fx.js';
 import { PHOTON2D_FX, PHOTON_VIEWS } from './photon2d-fx.js';
 import { CRT_FX } from './crt-fx.js';
 import { BURNIN_FX } from './burnin-fx.js';
+import { BAKEDLIGHT_FX } from './bakedlight-fx.js';
 import { VOLNOISE_FX } from './volnoise-fx.js';
 import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from './probecam-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
@@ -181,6 +182,8 @@ export const DEV_ROWS = {
   ] },
   crt: /** @type {DevGroup} */ (/** @type {unknown} */ (CRT_FX)),
   burnin: /** @type {DevGroup} */ (/** @type {unknown} */ (BURNIN_FX)),
+  // makeBakedLight(): set(values) takes the knobs.
+  bakedlight: /** @type {DevGroup} */ (/** @type {unknown} */ (BAKEDLIGHT_FX)),
   // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
   fogbanks: /** @type {DevGroup} */ (/** @type {unknown} */ (FOGBANKS_FX)),
   rushfog: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHFOG_FX)),

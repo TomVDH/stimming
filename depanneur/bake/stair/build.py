@@ -1,5 +1,5 @@
 """Blender -b -P depanneur/bake/stair/build.py -- <context folder> <out folder> [look | bake] [samples]
-look renders the model by the photographs. bake writes stair.bin.gz and wall.png.
+look renders the model by the photographs. bake writes stair.bin.gz, shop.bin.gz and wall.png.
 The context folder comes from the toy: context.bin, context.json, snowgrid.bin.
 """
 import json
@@ -11,50 +11,16 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+FOLDER = Path(__file__).resolve().parent
+sys.path[:0] = [str(FOLDER), str(FOLDER.parents[2] / 'tools/bakedlight')]
+from kit import Wall, bake, lamp, mesh, only, paint, panel, start, write_pack, write_sheet  # noqa: E402
 import model  # noqa: E402
 import shop  # noqa: E402
 
 ctx, out, mode, *rest = sys.argv[sys.argv.index('--') + 1:]
 ctx, out = Path(ctx), Path(out)
 samples = int(rest[0]) if rest else 128
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
-scene.render.engine = 'CYCLES'
-prefs = bpy.context.preferences.addons['cycles'].preferences
-prefs.compute_device_type = 'METAL'
-prefs.get_devices()
-for d in prefs.devices:
-    d.use = d.type == 'METAL'
-scene.cycles.device = 'GPU'
-
-
-def paint(name, rgb, rough=.7, glow=0.0, one_sided=False):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    t = m.node_tree
-    s = t.nodes['Principled BSDF']
-    s.inputs['Base Color'].default_value = (*rgb, 1)
-    s.inputs['Roughness'].default_value = rough
-    if glow:
-        t.nodes.remove(s)
-        e = t.nodes.new('ShaderNodeEmission')
-        e.inputs['Strength'].default_value = glow
-        g, x, c = t.nodes.new('ShaderNodeNewGeometry'), t.nodes.new('ShaderNodeMixShader'), t.nodes.new('ShaderNodeBsdfTransparent')
-        t.links.new(g.outputs['Backfacing'], x.inputs[0])
-        t.links.new(e.outputs[0], x.inputs[1])
-        t.links.new(c.outputs[0], x.inputs[2])
-        t.links.new(x.outputs[0], t.nodes['Material Output'].inputs['Surface'])
-    return m
-
-
-def mesh(name, verts, faces, mat):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(verts, [], faces)
-    o = bpy.data.objects.new(name, me)
-    o.data.materials.append(mat)
-    bpy.context.collection.objects.link(o)
-    return o
+scene = start(samples)
 
 
 # --- The set round the stair -------------------------------------------------
@@ -116,66 +82,36 @@ for o in (hard, snow, fine, front, drift):
 
 
 # --- The lights, one set for each level in the toy ---------------------------
-def lamp(at, candela, size, kind='POINT', aim=None, half=0.0, blend=0.0):
-    # A Blender watt over 4 pi is a three.js candela: both then give the same radiance.
-    d = bpy.data.lights.new('lamp', kind)
-    d.energy, d.shadow_soft_size = candela * 4 * math.pi, size
-    if kind == 'SPOT':
-        d.spot_size, d.spot_blend = half * 2, blend
-    o = bpy.data.objects.new('lamp', d)
-    o.location = model.world(at)
-    if aim:
-        o.rotation_euler = (Vector(model.world(aim)) - o.location).to_track_quat('-Z', 'Y').to_euler()
-    bpy.context.collection.objects.link(o)
-    return o
-
-
-def panel(frame, x0, x1, y0, y1, z, nits, down=False):
-    """A sheet that gives light on one side. Lamps shine through it."""
-    q = [(x0, z, y1), (x1, z, y1), (x1, z, y0), (x0, z, y0)] if down else [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
-    if down:
-        q = q[::-1]
-    o = mesh('panel', [model.world(frame @ Vector(p)) for p in q], [(0, 1, 2, 3)], paint('panel', (1, 1, 1), 1, nits))
-    o.visible_camera = o.visible_shadow = False
-    return o
+def pane(frame, x0, x1, y0, y1, z, nits, down=False):
+    """A lit sheet on one wall. down makes it face the ground."""
+    q = [(x0, z, y0), (x1, z, y0), (x1, z, y1), (x0, z, y1)] if down else [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+    return panel([frame @ Vector(p) for p in q], nits)
 
 
 HERE, SIDE, DOOR = Matrix.Identity(4), shop.SIDE, shop.DOOR
 
 
 def beam(frame, x, y, deep, candela):
-    return lamp(frame @ Vector((x, y, -deep)), candela, .25, 'SPOT', frame @ Vector((x, y, 5)), 1.25, .25)
+    return lamp(frame @ Vector((x, y, -deep)), candela, .25, frame @ Vector((x, y, 5)), 1.25, .25)
 
 
-# The first lamps in a group are spots with the cone of three.js. The rest shine all round.
 groups = {
-    'street': [lamp(a, k, .12, 'SPOT', b, 1.05, .5) for a, b, k in (
+    'street': [lamp(a, k, .12, b, 1.05, .7) for a, b, k in (
         ((-11.6, 7.02, 5.5), (-11.6, 0, 5.9), 130), ((-25, 7.02, 5.5), (-25, 0, 5.9), 90),
         ((5.5, 7.02, -8.2), (5.9, 0, -7.6), 170), ((5.5, 7.02, -23), (5.9, 0, -23), 90))],
     'tubes': [beam(HERE, -4.25, 2.78, 1.5, 150), beam(SIDE, 4.25, 2.78, 1.7, 150), beam(DOOR, 0, 2.7, 2.1, 170),
               lamp((-4.2, 2.4, -1.25), 32, .2), lamp((-1.9, 2.4, -4.2), 49, .2)]
-    + [panel(f, x, x + 1.96, .7, 2.7, .002, 2.5) for f, x in ((HERE, -6.255), (HERE, -4.205), (SIDE, 2.245), (SIDE, 4.295))]
-    + [panel(DOOR, a, b, .7, 2.55, .002, 2.2) for a, b in ((-1.27, -.62), (-.43, .43), (.62, 1.27))],
-    'sign': [panel(HERE, -6.36, -1.19, 2.83, 3.476, .2985, 2.6), panel(SIDE, 1.19, 6.36, 2.83, 3.476, .2985, 2.6),
-             panel(DOOR, -1.0, 1.0, 2.83, 3.476, .738, 1.3), panel(DOOR, -.725, .725, .26, .48, 2.733, 12, True)],
-    'neon': [panel(HERE, -3.935, -2.585, 2.08, 2.56, .003, 18)],
+    + [pane(f, x, x + 1.96, .7, 2.7, .002, 2.5) for f, x in ((HERE, -6.255), (HERE, -4.205), (SIDE, 2.245), (SIDE, 4.295))]
+    + [pane(DOOR, a, b, .7, 2.55, .002, 2.2) for a, b in ((-1.27, -.62), (-.43, .43), (.62, 1.27))],
+    'sign': [pane(HERE, -6.36, -1.19, 2.83, 3.476, .2985, 2.6), pane(SIDE, 1.19, 6.36, 2.83, 3.476, .2985, 2.6),
+             pane(DOOR, -1.0, 1.0, 2.83, 3.476, .738, 1.3), pane(DOOR, -.725, .725, .26, .48, 2.733, 12, True)],
+    'neon': [pane(HERE, -3.935, -2.585, 2.08, 2.56, .003, 18)],
     'sky': [],
 }
-scene.world = bpy.data.worlds.new('sky')
-scene.world.use_nodes = True
 sky = scene.world.node_tree.nodes['Background']
 
-
-def only(name, tint=None):
-    for k, set_ in groups.items():
-        for o in set_:
-            o.hide_render = name is not None and k != name
-    sky.inputs[0].default_value = (1, 1, 1, 1)
-    sky.inputs[1].default_value = 1 if name == 'sky' else 0 if name else .02
-
-
 if mode == 'look':
-    only(None)
+    only(groups, None)
     tint = {'street': (1, .6, .26), 'tubes': (.85, .95, .82), 'sign': (1, .93, .75), 'neon': (1, .06, .03)}
     for k, set_ in groups.items():
         for o in set_:
@@ -207,4 +143,20 @@ if mode == 'look':
             bpy.ops.render.render(write_still=True)
     sys.exit()
 
-exec((Path(__file__).resolve().parent / 'light.py').read_text())
+# --- The bake ----------------------------------------------------------------
+W, HIGH = 9.5, 7.2
+brick = Wall([(-W, 0, 0), (0, 0, 0), (0, HIGH, 0), (-W, HIGH, 0)], (1024, 776), (.15, .055, .04))
+light, maps = bake(groups, [(hard, 'CORNER'), (snow, 'POINT'), (fine, 'POINT'), (front, 'CORNER'), (drift, 'POINT')], brick)
+
+# Check the units against three.js at a clear place on the wall: 1.0 is the same light.
+x, y = -9.2, .8
+v = np.array([x + 11.6, y - 7.02, -5.5])
+r = np.linalg.norm(v)
+aim = np.array([0, -7.02, .4]) / np.hypot(7.02, .4)
+q = np.clip((v @ aim / r - math.cos(1.05)) / (math.cos(1.05 * .3) - math.cos(1.05)), 0, 1)
+print('street, three.js direct', 130 * 5.5 / r / (math.pi * r * r) * q * q * (3 - 2 * q), 'bake', maps[0][int(y / HIGH * 776), int((x + W) / W * 1024)])
+
+sheet = write_sheet(out / 'wall.png', maps)
+write_pack(out / 'stair.bin.gz', groups, [(hard, 'CORNER', None), (snow, 'POINT', 3), (fine, 'POINT', 3)], light, sheet=sheet)
+write_pack(out / 'shop.bin.gz', groups, [(front, 'CORNER', None), (drift, 'POINT', shop.SNOW)], light,
+           kinds=[{'rgb': c, 'rough': q, 'wear': w, 'metal': m, 'snow': f} for _, c, q, w, m, f in shop.KINDS])

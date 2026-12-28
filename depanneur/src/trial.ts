@@ -27,6 +27,7 @@ export function startTrial(view: View, street: Street, shop: Shop, baked: Baked,
   view.onFrame(() => {
     GLOW.sign.value = stateAt(hour()).sign ? 1 : 0;
     if (sky) GLOW.sky.value = sky.intensity;
+    trial.tell();
   });
   let at = -1;
   const bar = document.createElement('div'), swap = document.createElement('button'), move = document.createElement('button');

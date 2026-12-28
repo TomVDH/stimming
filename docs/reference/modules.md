@@ -526,6 +526,21 @@ Role: Pass. Systems: none.
 | Reflection depth weight | `rDnDepth` | 0 | 20 | 5 | Keeps edges between near and far things. |
 | Reflection normal weight | `rDnNormal` | 0 | 20 | 5 | Keeps edges where surfaces turn. |
 
+### Baked light
+
+Card: [`shaderbench/?m=bakedlight`](../../shaderbench/?m=bakedlight). Files: `shared/bakedlight-tsl.js`.
+Backends: WebGPU `bakedlight-tsl.js`, WebGL2 `bakedlight-tsl.js`.
+Scene: Stair corner.
+Role: Effect. Systems: none.
+Takes: `lamps`, `ambient`.
+Works with: Screen-space GI and reflections.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `gain` | 0× | 2× | 1× | Level of all the baked light. 0 is dark. |
+| Relief | `relief` | 0× | 2× | 1× | How much bumps catch each light. 0 is flat. |
+| Bounce share | `bounce` | 0 % | 100 % | 30 % | How much the surface adds to the bounced light on screen. |
+
 ### Bokeh
 
 Card: [`shaderbench/?m=bokeh`](../../shaderbench/?m=bokeh). Files: `shared/bokeh-tsl.js`.

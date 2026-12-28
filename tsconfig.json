@@ -62,6 +62,8 @@
     "shared/surge.js",
     "shared/surge-tsl.js",
     "shared/surge-fx.js",
+    "shared/bakedlight-fx.js",
+    "shared/bakedlight-tsl.js",
     "shared/surge-map.js",
     "shared/smoke2d.js",
     "shared/spray.js",

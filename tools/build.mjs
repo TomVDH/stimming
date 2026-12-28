@@ -139,6 +139,8 @@ menuEntries.push('shared/surge-tsl.ts', 'shared/surge.ts', 'shared/surge-fx.ts',
 menuEntries.push('shared/screenlight-tsl.ts');
 // Bokeh: the TSL twin of shared/bokeh.js.
 menuEntries.push('shared/bokeh-tsl.ts');
+// Baked light: still parts with their light from Blender (stimming-c7n3).
+menuEntries.push('shared/bakedlight-fx.ts', 'shared/bakedlight-tsl.ts');
 // Burnt-in titles: text that looks photographed with its picture (stimming-v7nd).
 menuEntries.push('shared/burnin.ts', 'shared/burnin-fx.ts', 'shared/burnin-tsl.ts');
 // Rushing fog: the TSL twin of RUSH_FOG in shared/fogvolume.js.

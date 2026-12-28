@@ -29,7 +29,7 @@ import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
-import { loadBaked } from './scene/baked.ts';
+import { bakedRows, loadBaked } from './scene/baked.ts';
 import { TRIAL, startTrial } from './trial.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
@@ -49,7 +49,7 @@ const tv = reduced() ? null : slowTV({
   toy: 'depanneur', armOnInput: true, sound: { calm: 1 },
   onCalm: () => reel?.start(), onSleep: () => sound.sync(), onWake: () => onWake(),
 });
-const bar = createBar(tv?.devRows());
+const bar = createBar([...tv?.devRows() ?? [], ...TRIAL ? bakedRows(() => H.wake()) : []]);
 const sound = streetSound(document.getElementById('stage')!, tv);
 
 try {
