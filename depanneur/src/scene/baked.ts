@@ -13,7 +13,7 @@ import { BRICK } from './brick.ts';
 import { M } from './kit.ts';
 
 type N = any;
-const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, max, min, mix, mx_noise_float, normalWorldGeometry, normalize, positionWorld, reflect, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
+const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, length, max, min, mix, mx_noise_float, normalWorldGeometry, normalize, positionWorld, reflect, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } = TSL as unknown as Record<string, N>;
 
 /** One surface of the shop: its colour, its roughness, and how worn, metallic or snowy it is, 0 to 1. */
 interface Kind { rgb: number[]; rough: number; wear: number; metal: number; snow: number }
@@ -162,7 +162,9 @@ function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean) {
   const light = LIGHT.light({ shares: g, normal: n, base, up, toward: front ? { tubes: out, sign: out, neon: out } : {} }).mul(deep);
   // A gloss shows the lit snow below it, the lamps and the dull sky.
   const eye = normalize(cameraPosition.sub(p)).toVar(), r = reflect(eye.negate(), n).toVar(), rough = t.w.add(chip.mul(.3)).min(1).toVar();
-  const walk = rgb(TUBE, .5).mul(TUBES).add(rgb(ok(.95, .04, 90), .26).mul(GLOW.sign)).mul(LEVEL.shop).add(rgb(SODIUM, .07).mul(LEVEL.street));
+  // The shop lights the snow close to its own fronts only.
+  const away = length(max(p.xz, 0).add(max(p.xz.negate().sub(6.3), 0))), near = front ? float(1) : float(1).div(away.mul(away).mul(.16).add(1));
+  const walk = rgb(TUBE, .5).mul(TUBES).add(rgb(ok(.95, .04, 90), .26).mul(GLOW.sign)).mul(LEVEL.shop).mul(near).add(rgb(SODIUM, .07).mul(LEVEL.street));
   const seen = walk.mul(smoothstep(-.75, .06, r.y).oneMinus()).div(p.y.max(0).mul(.35).add(1)).add(rgb(ok(.3, .03, 30), .5).mul(LEVEL.sky).mul(smoothstep(-.1, .5, r.y)));
   // Out in the street a gloss shows the shop's two lit fronts too.
   const panes = front ? vec3(0) : windows(r, rough);

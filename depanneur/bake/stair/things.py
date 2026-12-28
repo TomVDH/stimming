@@ -14,7 +14,7 @@ from shop import SIDE, Local, split, tube
 
 # name, colour, roughness, wear, metal, snow
 KINDS = [
-    ('steel', (.135, .143, .150), .46, .30, .35, 0),
+    ('steel', (.092, .098, .104), .62, .18, 0, 0),
     ('iron', (.014, .015, .018), .50, .20, 0, 0),
     ('bark', (.046, .036, .029), .92, .95, 0, 0),
     ('hydrant', (.400, .018, .012), .36, .45, 0, 0),
@@ -23,7 +23,7 @@ KINDS = [
     ('red', (.400, .034, .024), .46, .22, 0, 0),
     ('blue', (.022, .112, .330), .46, .22, 0, 0),
     ('amber', (.034, .011, .003), .12, 0, 0, 0),
-    ('zinc', (.200, .208, .214), .38, .15, .5, 0),
+    ('zinc', (.170, .177, .182), .50, .12, .2, 0),
     ('snow', (.775, .810, .848), 1, 0, 0, 1),
 ]
 STEEL, IRON, BARK, HYDRANT, FLAG, PLASTIC, RED, BLUE, AMBER, ZINC, SNOW = range(11)
@@ -106,12 +106,11 @@ def lamp(p, s, x, fine, seed):
     place = lambda u: hz - .5 + u * 1.16
     p.rings([[Vector((x + math.cos(a) * mix(wide, u) * 1.18, TOP + .03 + (math.sin(a) * mix(high, u) if math.sin(a) > 0 else math.sin(a) * .026), place(u))) for a in (j * math.tau / m for j in range(m))]
              for u in (.66 * i / n for i in range(n + 1))], STEEL)
-    # The rim under the glass, the seam, the latch and the photocell.
+    # One dark gasket holds the glass: light rims beside it read as stripes at night.
     oval = lambda r, y, e: [Vector((x + r * math.cos(a), TOP + y, hz + r * e * math.sin(a))) for a in (j * math.tau / (28 if fine else 14) for j in range(28 if fine else 14))]
-    p.rings([oval(r, y, 1.38) for r, y in ((.15, .04), (.168, .034), (.17, .012), (.162, -.004), (.15, -.004))], STEEL)
-    p.rings([oval(r, y, 1.34) for r, y in ((.15, -.002), (.15, -.014), (.143, -.02))], IRON)
+    p.rings([oval(r, y, 1.36) for r, y in ((.14, .03), (.157, .022), (.16, .004), (.156, -.012), (.142, -.02))], IRON)
     if fine:
-        p.box((x - .026, TOP - .012, hz + .2), (x + .026, TOP + .034, hz + .232), ZINC, .005)
+        p.box((x - .022, TOP - .008, hz + .2), (x + .022, TOP + .03, hz + .224), IRON, .005)
         lathe(p, (x, TOP + .11, hz - .22), UP, [(.036, 0), (.036, .028), (.03, .034), (.03, .072), (.02, .084)], IRON, 12)
     ridge(s, line[len(line) // 3:], [Vector((1, 0, 0))] * len(line[len(line) // 3:]), .034, .062, seed, .16, .1)
 

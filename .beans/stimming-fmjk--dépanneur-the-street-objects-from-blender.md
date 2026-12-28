@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T20:16:17Z
-updated_at: 2026-12-28T20:28:55Z
+updated_at: 2026-12-28T20:47:42Z
 parent: stimming-sayr
 ---
 
@@ -24,3 +24,7 @@ Tom, 2026-12-28: "street objects", from the list of what is not yet refined in B
 - Frame time, forced frames, busy Mac: the same as today's within the noise.
 - The bags shine less than today's: the bake has no area lights in its gloss.
 - Not checked: a phone.
+
+## Lamps (Tom, 2026-12-28: "lamps look weird")
+
+The metal took the shop's reflected light on the whole street, so the arms were pale and the far lamp's arm was lost in the fog. That light now falls off away from the shop. The metal is darker and matt. The head has one dark rim in place of three light and dark ones.
