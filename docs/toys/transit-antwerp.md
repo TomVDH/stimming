@@ -21,7 +21,7 @@ The station has its full shape: the stone fronts, the dome, the hall under it wi
 ## Direction
 
 Tom, 2026-12-27: "Yes, Centraal first": this block comes before Opera and Rooseveltplein. The square is "As it is today". The hall is "The whole hall". The first view is "Over the square". The vehicles get "Yes, real colours", with no names.
-Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: "Good, build trains". "Good, build streets".
+Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: "Good, build trains". "Good, build streets". "Good, add trams".
 
 ## Controls
 
@@ -32,7 +32,7 @@ Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: 
 | Keys | Arrows turn and tilt, + and − zoom, Home goes back |
 | Wheel, pinch | Zooms in at the pointer, or out to the whole block |
 
-The Settings and the Dev rows are those of every place (`transit/src/bar.ts`). The rows of springs and of the traffic sim are out: only trains run yet.
+The Settings and the Dev rows are those of every place (`transit/src/bar.ts`). The rows of springs and of the traffic sim are out: only trains and trams run yet, and the trams have a timetable of their own.
 
 ## What is measured, and what is a guess
 
@@ -92,6 +92,21 @@ A train on the deck runs at up to 36 km/h, and one at the bottom at up to 50. Th
 Fewer trains run at night (`busy.ts`). Which train uses which track, and all the seconds, are guesses.
 The tracks of the map have their corners cut twice. Tracks 1 and 2, and 5 and 6, lie 0.3 m farther apart than on the map: there the trains would touch.
 
+## Trams
+
+The shared Flemish tram, 32 m long, with no name and no number. It has doors on the right only: Wikipedia (NL) says that the network takes trams for one direction. So each stop has its platform on the right.
+
+| Line | Way |
+|---|---|
+| Street, to the east and to the west | Through the tram street, with a stop at each of the two platforms |
+| Loop | From the east, round the green, a rest of about 75 s at the stop on its east side, and back to the east |
+| Tunnel to the north, tunnel to the south | One over the other, with a stop at Astrid and at Diamant |
+| Tunnel to the east and to the west | Under the tram street, with a stop at Astrid |
+
+At Astrid the way to the south lies on top, and at Diamant the way to the north (Wikipedia NL). So the two tunnels change places. Here they do it side by side in 90 m under the station's front; the real place is not known.
+A tram on the loop crosses the way to the east, and later joins it. Only the trams of one line may be there at a time.
+How often they come, and all the seconds, are guesses. Fewer come at night (`busy.ts`).
+
 ## Render pipeline
 
 As Transit hub (`docs/toys/transit.md`), with no lamps. The ceilings under the street give light of their own, or all of it would be black.
@@ -110,9 +125,9 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The place opens in the running day, at 16:08. The trains run until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw, and the trains stand |
-| Measured | 2026-12-27, with the whole station: about 151,000 triangles stand in the place, and a frame draws 698,000 in all its passes. While the view turned at 1000 by 750 points, half of the frames came within 17.5 ms and 95% within 34 ms, on a Mac that was very busy. 2026-12-28, with the trains, a free run of 5 s at 1424 by 982 pixels: 47 frames a second in the first view and 41 inside the train hall, half of them within 16.9 and 24.8 ms. A frame draws about 1.8 million triangles in all its passes, in 70 calls. With the streets, 6 s at 1387 by 1009 pixels in the first view: 69 frames a second, half of them within 9.3 ms and 95% within 32.5 ms, with 1.65 million triangles in 69 calls. The runs had other loads on the Mac, so they do not compare. A phone is not checked |
+| Idle | The place opens in the running day, at 16:08. The trains and trams run until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw, and the trains and trams stand |
+| Measured | 2026-12-27, with the whole station: about 151,000 triangles stand in the place, and a frame draws 698,000 in all its passes. While the view turned at 1000 by 750 points, half of the frames came within 17.5 ms and 95% within 34 ms, on a Mac that was very busy. 2026-12-28, with the trains, a free run of 5 s at 1424 by 982 pixels: 47 frames a second in the first view and 41 inside the train hall, half of them within 16.9 and 24.8 ms. A frame draws about 1.8 million triangles in all its passes, in 70 calls. With the streets, 6 s at 1387 by 1009 pixels in the first view: 69 frames a second, half of them within 9.3 ms and 95% within 32.5 ms, with 1.65 million triangles in 69 calls. With the trams, 6 s at 1480 by 945 pixels: 105 frames a second in the first view and 108 in the train hall, 95% within 17 ms, with 2.2 and 2.3 million triangles in 87 calls. The runs had other loads on the Mac, so they do not compare. A phone is not checked |
 
 ## State and storage
 
@@ -130,7 +145,7 @@ None.
 
 ## Tests and QA
 
-`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The trams run on the road, and nothing that stands is in it. Each crossing goes from pavement to pavement. Each stair of the tram stations lies in open rooms, clear of the trams. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
+`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The trams run on the road, and nothing that stands is in it. Each crossing goes from pavement to pavement. Each stair of the tram stations lies in open rooms, clear of the trams. Each tram stops with a platform on its right. In an hour no two trams touch, and each line comes round. The two tunnels change places with room for two trams. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
 
 ## Known issues
 
@@ -140,9 +155,9 @@ None.
 - Astrid has one hall and one way down from the street. The real one has more of both.
 - The houses are plain at the back. Only the sides at a street have windows.
 - No lamp posts, traffic lights or wires stand on the streets yet.
-- At Astrid the southbound trams use the upper tunnel, and at Diamant the northbound ones. Between the two the tunnels must change places; here they do not.
-- No wire hangs over the tracks yet, so the trains' pantographs touch nothing.
-- Nobody is in a train, not even a driver.
+- No wire hangs over the tracks yet, so the pantographs of the trains and trams touch nothing.
+- Nobody is in a train or a tram, not even a driver.
+- A tram does not wait for people or cars yet, and it shows no line.
 - The locomotive of an intercity train arrives in front and pushes on the way out. The real ones have a driver's cab at the other end.
 - The concert hall on the east side is cut off behind its front.
 - The low roofs beside the hall are simple.
@@ -152,6 +167,6 @@ None.
 
 | | |
 |---|---|
-| Epic | `stimming-1j4f`; plan and stages: `stimming-w1f9`; grey block: `stimming-gzf0`; dome and hall: `stimming-bsfa`; trains: `stimming-33bo`; streets: `stimming-myio` |
+| Epic | `stimming-1j4f`; plan and stages: `stimming-w1f9`; grey block: `stimming-gzf0`; dome and hall: `stimming-bsfa`; trains: `stimming-33bo`; streets: `stimming-myio`; trams: `stimming-fl9f` |
 | Plans | In the bean |
 | Version | None |

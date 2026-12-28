@@ -9,7 +9,8 @@ x runs along the tracks to the south, and z to the west. So the west side is the
 | `map.ts` | The place on the map. `../../bake/antwerp.py` writes it; do not edit it by hand |
 | `dims.ts` | Every level, the rooms under the street, the openings, the stairs, the train hall, the dome and the towers (pure, tested) |
 | `trains.ts` | The timetable of the fourteen tracks (pure, tested) |
-| `busy.ts` | How many trains run at each hour (pure) |
+| `trams.ts` | The lines of the trams, their stops, and how they drive (pure, tested) |
+| `busy.ts` | How many trains and trams run at each hour (pure) |
 | `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
@@ -24,6 +25,7 @@ x runs along the tracks to the south, and z to the west. So the west side is the
 | `scene/square.ts` | Road paint, tram platforms, shelters, the green, lanterns, racks |
 | `scene/fronts.ts` | The houses on the east side and at the tram street |
 | `scene/trains.ts` | The shared trains where the timetable has them |
+| `scene/trams.ts` | The shared trams where the timetable has them |
 | `scene/light.ts` | All of the light |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |
 

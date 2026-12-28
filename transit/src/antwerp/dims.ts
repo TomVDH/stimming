@@ -23,11 +23,13 @@ export const LEVELS: Record<Level, { bed: number; rail: number; platform: number
 /** The height of each floor by the station's own number. The two half floors are guesses. */
 export const FLOOR: Record<string, number> = { 1: 5.5, 0: 0, '-0.5': -3.5, '-1': -7, '-1.5': -12.5, '-2': -18 };
 
-/** The tram station from north to south lies on two floors, one over the other. Astrid's lower one is 20 m down (Wikipedia NL). Diamant is the deepest station of all; 1 m more is a guess.
- * The tunnel falls between the two, from x a to x b. */
-export const TUBE = { upper: -15, lower: -20, fall: 1, a: -145, b: 46, rail: 0.35, bed: 0.6 };
-/** How far the tram tunnels have fallen at x. */
-export const fall = (x: number) => -TUBE.fall * Math.min(1, Math.max(0, (x - TUBE.a) / (TUBE.b - TUBE.a)));
+/** The two tunnels from north to south, by their platforms' heights at Astrid and at Diamant. The first one runs to the north and the second to the south, in the order of TUBES.
+ * They change places: at Astrid the way to the south lies on top, and at Diamant the way to the north (Wikipedia NL). Astrid's lower one is 20 m down (the same). Diamant is the deepest station of all; 1 m more is a guess.
+ * Between x a and b the one climbs and the other goes down, side by side. Where they change is a guess. */
+export const TUBE = { at: [[-20, -16], [-15, -21]], a: 14, b: 104, rail: 0.35, bed: 0.6 } as const;
+/** The height of a tunnel's platforms at x. The rails lie TUBE.rail lower. */
+export const floorOf = (i: number, x: number) => { const [p, q] = TUBE.at[i], t = Math.min(1, Math.max(0, (x - TUBE.a) / (TUBE.b - TUBE.a))); return p + (q - p) * t; };
+export const tubeY = (i: number, x: number) => floorOf(i, x) - TUBE.rail;
 /** The trams from west to east, under the street. All guesses. */
 export const EAST = { platform: -7.85, rail: -8.2, bed: -8.4, ceiling: -3.4, half: 5.4, wide: 8.2, from: -22 };
 /** The middle between the two tracks from west to east, at z. */
@@ -48,8 +50,8 @@ export const ROOMS = {
   tubes: { a: -150, b: 46, c: 25.2, d: W, low: -23.4, high: -10.4 },
   astrid: { a: N, b: -150, c: 20, d: W, low: -23.4, high: -10.4 },
   tickets: { a: -188, b: -160, c: -12, d: 18, low: -8.4, high: -3.4 },
-  /** The hall of Astrid under the platforms of the trams from west to east. It opens over the upper platform of the others. */
-  halls: { a: -207, b: -177, c: 2, d: 23, low: -11.5, high: -8.8 },
+  /** The hall of Astrid under the platforms of the trams from west to east. It runs on over the tunnel to the south, to the front. */
+  halls: { a: -207, b: -177, c: 2, d: W, low: -11.5, high: -8.8 },
   /** The stairs under the glass house on the green, down to the ticket hall. */
   entry: { a: -177, b: -167.4, c: -17.4, d: -11.6, low: -8.4, high: 1 }, below: { a: -167.4, b: -160, c: -17.4, d: -11.6, low: -8.4, high: -2.6 },
   /** The stairs from the pavement of Pelikaanstraat down to Diamant. */
@@ -74,13 +76,13 @@ export const GARAGE = [-4, -7];
 /** The stairs of the two tram stations that run along x, the upper end first. The map has only the way in and the platforms, so all of them are guesses. */
 export const UNDER: Way[] = [
   { x1: -176.4, y1: 0, x2: -162.8, y2: EAST.platform, z: -14.5, w: 3.6 },
-  { x1: -191, y1: -11.1, x2: -184.2, y2: TUBE.upper, z: 21.5, w: 2.4 }, { x1: -178, y1: TUBE.upper, x2: -169.3, y2: TUBE.lower, z: 21.5, w: 2.4 },
+  { x1: -191, y1: -11, x2: -184.1, y2: TUBE.at[1][0], z: 35.5, w: 2.4 }, { x1: -191, y1: -11, x2: -175.4, y2: TUBE.at[0][0], z: 21.6, w: 2.4 },
   { x1: 57.4, y1: 0, x2: 48.7, y2: -5, z: 26.9, w: 2.2 }, { x1: 121, y1: -5, x2: 129.7, y2: -10, z: 34.5, w: 2.6 },
-  { x1: 142, y1: -10, x2: 152.4, y2: TUBE.upper - 1, z: 34.5, w: 2.6 }, { x1: 159, y1: -10, x2: 178.1, y2: TUBE.lower - 1, z: 24.2, w: 2.4 },
+  { x1: 142, y1: -10, x2: 152.4, y2: TUBE.at[0][1], z: 25.6, w: 2.6 }, { x1: 159, y1: -10, x2: 178.1, y2: TUBE.at[1][1], z: 36.4, w: 2.4 },
   { x1: -137.1, y1: 0, x2: -130.2, y2: -4, z: 9.6, w: 4 },
 ];
 /** The two flights from the platforms of the trams from west to east down to the hall. They run along z. side is the platform: 1 to the south. */
-export const DOWN = { z1: 4, z2: 9.7, y1: EAST.platform, y2: -11.1, off: 6, w: 1.9 };
+export const DOWN = { z1: 4, z2: 9.7, y1: EAST.platform, y2: -11, off: 6, w: 1.9 };
 /** The openings in the station's floors, one over the other, so that daylight falls to the lowest tracks. */
 export const VOID = {
   up: { a: 47, b: 177, c: -19.6, d: -0.3 },

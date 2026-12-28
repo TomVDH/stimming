@@ -51,11 +51,26 @@ export function streets() {
   }
   // Each rail ends at the block's own edge, also where the track leaves at a slant.
   for (const line of TRAMS) for (const s of [-1, 1]) {
-    const rail = beside(line, s * 0.75).filter(p => !cut(p));
+    const rail = trim(beside(line, s * 0.75));
     if (rail.length > 1) band('rail', rail, -0.05, 0.05, road - 0.01, road + 0.02, false);
   }
 }
 const shut = (l: readonly Point[]): Point[] => [...l, l[0]];
+/** The part of a line that lies on the block, up to its edge. */
+function trim(line: readonly Point[]): Point[] {
+  const on = ([x, z]: Point) => x >= x0 && x <= x1 && z >= back && z <= front, out: Point[] = [];
+  line.forEach((p, i) => {
+    const a = line[i - 1];
+    if (a && on(a) !== on(p)) {
+      // The place where it crosses the edge lies between the two.
+      let [u, v] = on(p) ? [p, a] : [a, p];
+      for (let k = 0; k < 12; k++) { const m: Point = [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]; if (on(m)) u = m; else v = m; }
+      out.push(u);
+    }
+    if (on(p)) out.push(p);
+  });
+  return out;
+}
 /** A plain tree: a trunk and one or two round crowns. */
 function tree(x: number, z: number, high: number) {
   const r = Math.min(high * 0.3, 4.2), trunk = high - r * 1.7;

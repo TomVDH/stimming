@@ -1,9 +1,10 @@
 // Transit hub, Antwerp: the pure sizes. What comes from the map and what is a guess must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, ARCHES, BASE, BLOCK, CHECKS, clear, CROSS, DEEP, DOME, DOWN, EAST, eastX, EASTROOMS, fall, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, ISLAND, LANDING, LANTERNS, LEVELS, LIFTS, NORTH_GLASS, RACKS, RIB, ROOMS, SHOPS, STAIR, STONE, STOPS, STREET, TOWERS, TUBE, UNDER, VAULT, VOID, ZEBRAS } from '../transit/src/antwerp/dims.ts';
+import { ALL, ARCHES, BASE, BLOCK, CHECKS, clear, CROSS, DEEP, DOME, DOWN, EAST, eastX, EASTROOMS, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, ISLAND, LANDING, LANTERNS, LEVELS, LIFTS, NORTH_GLASS, RACKS, RIB, ROOMS, SHOPS, STAIR, STONE, STOPS, STREET, TOWERS, TUBE, tubeY, UNDER, VAULT, VOID, ZEBRAS } from '../transit/src/antwerp/dims.ts';
 import { ACROSS, CROSSING, DRIVEN, GREENS, HOUSES, ISLES, PLATFORMS, SHEDS, STANDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
 import { inTunnel, LINES, makeTrains, place, shown, STOCK } from '../transit/src/antwerp/trains.ts';
+import { HALF, joint as fold, LINES as TRAM_LINES, LONG, makeTrams, MIDS, placeOf, REACH, shown as seen } from '../transit/src/antwerp/trams.ts';
 import { nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
@@ -23,7 +24,7 @@ test('the levels lie in order, and the published depths hold', () => {
   order.slice(1).forEach((y, i) => assert.ok(y > order[i], `${order[i]} and ${y}`));
   assert.equal(FLOOR['-1'], -7);
   assert.equal(FLOOR['-2'], -18);
-  assert.equal(TUBE.lower, -20);
+  assert.equal(TUBE.at[0][0], -20);
   assert.equal(DOME.tip, 75);
   assert.ok(Math.abs(HALL.crown.ridge - 43) < 1);
   assert.ok(Math.abs(HALL.x1 - HALL.x0 - 186) < 1);
@@ -86,7 +87,7 @@ test('the trams run on the road, and nothing that stands is in it', () => {
   for (const p of [...TREES, ...LANTERNS, ...RACKS.flatMap(([x0, x1, z]) => [[x0, z], [x1, z]]), [a, c], [b, d]]) assert.ok(!onRoad(p), `${p}`);
   for (const l of [...GREENS, ...HOUSES.map(h => h.line)]) for (const p of l) assert.ok(!onRoad(p), `${p}`);
   for (const { high, line } of SHEDS) assert.ok(!onRoad(middle(line)) || STANDS.some(l => within(middle(line), l)), `${high} ${line[0]}`);
-  for (const l of [...STANDS, ISLAND]) for (const t of TRAMS) for (const p of l) assert.ok(nearest(t, p).d > 1.15, `${p}`);
+  for (const l of [...STANDS, ISLAND]) for (const t of TRAMS) for (const p of l) assert.ok(nearest(t, p).d > HALF + 0.08, `${p}`);
   assert.ok(STREET.road < 0 && STREET.stand > 0 && -STREET.crust < STREET.road);
 });
 
@@ -99,7 +100,7 @@ test('each crossing lies on the road, and its two ends on a pavement', () => {
 });
 
 test('each stair of the tram stations lies in rooms from its head to its foot, and ends on a floor', () => {
-  const rooms = [...ALL], floors = [0, -4, -5, -10, DOWN.y1, DOWN.y2, TUBE.upper, TUBE.lower, TUBE.upper - 1, TUBE.lower - 1];
+  const rooms = [...ALL], floors = [0, -4, -5, -10, DOWN.y1, DOWN.y2, ...TUBE.at.flat()];
   for (const { x1, y1, x2, y2, z, w } of UNDER) {
     assert.ok(floors.includes(y1) && floors.includes(y2), `${y1}, ${y2}`);
     assert.ok(Math.atan2(y1 - y2, Math.abs(x1 - x2)) * 180 / Math.PI < 34, `${x1}`);
@@ -107,10 +108,10 @@ test('each stair of the tram stations lies in rooms from its head to its foot, a
       const p = { x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t + 1, z: z + s * w / 2 };
       assert.ok(rooms.some(r => p.x > r.a && p.x < r.b && p.z > r.c && p.z < r.d && p.y > r.low && p.y < r.high + 1), JSON.stringify(p));
     }
-    // It keeps clear of the trams on the way down. A tram is 1.2 m wide on each side of its track, and 3.6 m high.
-    for (const [i, top] of [TUBE.lower, TUBE.upper].entries()) for (const t of steps(0, 1, 0.05)) {
-      const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, at = zAt(TUBES[i], x), rail = top + fall(x) - TUBE.rail;
-      if (y < rail + 3.6 && y + 2.1 > rail) assert.ok(Math.abs(at - z) > w / 2 + 1.2, `${x}: ${at}, ${z}`);
+    // It keeps clear of the trams on the way down.
+    for (const i of [0, 1]) for (const t of steps(0, 1, 0.05)) {
+      const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, at = zAt(TUBES[i], x), rail = tubeY(i, x);
+      if (y < rail + 3.6 && y + 2.1 > rail) assert.ok(Math.abs(at - z) > w / 2 + HALF, `${x}: ${at}, ${z}`);
     }
   }
 });
@@ -123,9 +124,16 @@ test('rooms that are not joined do not cut each other', () => {
   assert.ok(GARAGE[1] > ROOMS.garage.low && GARAGE[0] < ROOMS.garage.high - 2);
 });
 
-test('the tram tunnels leave room for a tram, and the two cross without touching', () => {
-  for (const x of steps(-215, 225, 20)) assert.ok(TUBE.upper + fall(x) - (TUBE.lower + fall(x)) - TUBE.rail - 0.25 - TUBE.bed > 3.7);
-  assert.ok(ROOMS.tubes.high - TUBE.upper > 4 && EAST.ceiling - EAST.rail > 4.3);
+test('the tram tunnels leave room for a tram, and the two change places without touching', () => {
+  // A tram is 2.65 m wide, and its wire hangs REACH over the rails.
+  for (const x of steps(-215, 225, 1)) {
+    const apart = tubeY(0, x) - tubeY(1, x), beside = zAt(TUBES[0], x) - zAt(TUBES[1], x);
+    if (x > TUBE.a && x < TUBE.b) assert.ok(Math.abs(apart) > REACH || beside > 2 * HALF + 0.3, `${x}: ${apart}, ${beside}`); else assert.ok(Math.abs(apart) - 0.25 - TUBE.bed > REACH, `${x}: ${apart}`);
+  }
+  // At Astrid the way to the south lies on top, and at Diamant the way to the north.
+  assert.ok(tubeY(1, -200) > tubeY(0, -200) && tubeY(0, 150) > tubeY(1, 150));
+  for (const [p, q] of TUBE.at) assert.ok(Math.abs(p - q) / (TUBE.b - TUBE.a) < 0.07);
+  assert.ok(ROOMS.tubes.high - tubeY(1, -100) > REACH && EAST.ceiling - EAST.rail > REACH && DOWN.y2 - 0.35 - tubeY(1, -200) > REACH);
   assert.ok(EAST.bed - 0.4 > ROOMS.astrid.high);
   for (const z of steps(-70, 38, 6)) assert.ok(ACROSS.every(l => Math.abs(l.reduce((m, p) => Math.abs(p[1] - z) < Math.abs(m[1] - z) ? p : m)[0]) < 215) && Math.abs(eastX(z) + 190) < 14);
   for (const [a, b] of Object.values(STOPS)) assert.equal(b - a, 90);
@@ -218,4 +226,40 @@ test('for two hours the trains run without a jump, never touch, and use the tunn
   }
   for (const l of LINES) for (const k of l.runs) assert.ok(seen.has(`${k} ${l.n}`), `${k} on track ${l.n}`);
   assert.ok(most < 75, `${most} cars at once`);
+});
+
+test('each tram stops beside a platform on its right, with its doors on it', () => {
+  const { east, west, loop, north, south, out, home } = TRAM_LINES;
+  // The two in the street stop at their own platform, and the one of the loop beside the pavement.
+  for (const [l, k] of [[east, 1], [west, 0]]) for (const i of [0, 1, 3, 4]) { const p = placeOf({ route: l, s: l.stops[0].s }, i); assert.ok(within([p.x - p.dz * 2, p.z + p.dx * 2], STANDS[k]), `${l.id} ${i}: ${p.x}, ${p.z}`); }
+  for (const i of [0, 1, 3, 4]) { const p = placeOf({ route: loop, s: loop.stops[0].s }, i); assert.ok(!onRoad([p.x - p.dz * 2.6, p.z + p.dx * 2.6]), `loop ${i}`); }
+  // Below, the whole tram stands along a platform.
+  for (const l of [north, south]) l.stops.forEach(({ s }) => { const xs = [0, 4].map(i => placeOf({ route: l, s }, i).x); assert.ok(Object.values(STOPS).some(([a, b]) => xs.every(x => x > a + 2 && x < b - 2)), `${l.id}: ${xs}`); });
+  for (const l of [out, home]) for (const i of [0, 4]) assert.ok(placeOf({ route: l, s: l.stops[0].s }, i).z > EAST.from, l.id);
+  // North is to the left of the block, and west to the front.
+  const way = l => { const p = placeOf({ route: l, s: l.stops[0].s }, 2); return [Math.round(p.dx), Math.round(p.dz)]; };
+  assert.deepEqual([north, south, east, west, out, home].map(way).map(String), ['-1,0', '1,0', '0,-1', '0,1', '0,-1', '0,1']);
+});
+
+test('for an hour the trams run without a jump, never touch, and each line comes round', () => {
+  const T = makeTrams(), was = new Map(), done = new Map(), dt = 0.1;
+  let most = 0;
+  for (let t = 0; t < 3600; t += dt) {
+    T.step(dt);
+    for (const a of T.all) {
+      const b = was.get(a);
+      if (b && !b.out && !a.out && b.route === a.route) assert.ok(a.s >= b.s - 1e-6 && a.s - b.s < 1.4, `${a.route.id} at ${t}: ${b.s} to ${a.s}`);
+      if (b && !b.out && a.out) done.set(b.route.id, (done.get(b.route.id) ?? 0) + 1);
+      if (a.door > 0) assert.ok(a.v === 0, `${a.route.id} at ${t}`);
+      was.set(a, { out: a.out, s: a.s, route: a.route });
+    }
+    if (Math.round(t * 10) % 20) continue;
+    // Each part as a row of points along its middle. Two trams on one height keep their width between them.
+    const on = T.all.filter(a => !a.out), spots = on.map(a => MIDS.flatMap((_, i) => { const p = placeOf(a, i); return [-2.4, -0.8, 0.8, 2.4].map(d => ({ x: p.x + p.dx * d, y: p.y, z: p.z + p.dz * d })); }));
+    most = Math.max(most, on.filter(a => MIDS.some((_, i) => seen(a, i))).length);
+    spots.forEach((p, i) => spots.slice(i + 1).forEach((q, j) => { for (const a of p) for (const b of q) if (Math.abs(a.y - b.y) < REACH) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2 * HALF - 0.05, `${on[i].route.id} and ${on[i + 1 + j].route.id} at ${t}: ${a.x}, ${a.z}`); }));
+  }
+  for (const id of Object.keys(TRAM_LINES)) assert.ok(done.get(id) > 8, `${id}: ${done.get(id)}`);
+  assert.ok(most <= 12, `${most}`);
+  assert.ok(Math.abs(LONG - 32) < 0.2 && fold({ route: TRAM_LINES.north, s: 300 }, 0));
 });

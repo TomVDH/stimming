@@ -236,6 +236,18 @@ tubes = [line_in(south(chain(150644476, 150644474, 18652046, 255344376))), line_
 cross_tubes = [line_in(chain(258379756, 340288499)), line_in(WAY[258379759])]
 # The trams on the square: every way of the loop and of the street.
 trams = [l for i, t, w in WAYS if t.get('railway') == 'tram' and t.get('tunnel') != 'yes' for l in [line_in(w)] if len(l) > 1]
+# The ways of the trams in the street, as the map draws them: each piece runs with the trams. They go on 45 m past the block.
+def along(*ids):
+    l = line_in(chain(*ids), X0 - 45, X1 + 45, BACK - 45, FRONT + 45)
+    a = WAY[ids[0]]
+    return l if math.dist(l[0], a[0]) + math.dist(l[-1], WAY[ids[-1]][-1]) <= math.dist(l[-1], a[0]) + math.dist(l[0], WAY[ids[-1]][-1]) else l[::-1]
+
+
+tram_ways = {
+    'east': along(677235370, 255344364, 178570878),
+    'west': along(183304895, 178568811, 178568321, 340288502),
+    'loop': along(183304895, 178568811, 178568313, 178568314, 178568317, 178568315, 1429911118, 178568815, 178570878),
+}
 ROADS = {8061267: 7.5, 8061263: 7.5, 150852759: 6.4, 749792251: 6.4, 210281518: 4, 210281519: 4, 749792249: 4, 8061264: 4, 22975914: 7, 35429410: 7, 550003023: 6.6, 693624488: 6.6, 1241040847: 6.6, 248991918: 5.6, 665972080: 4, 178568808: 3.6, 178568809: 3.6}
 roads = [(w, l) for i, w in ROADS.items() for l in [line_in(WAY[i])] if len(l) > 1]
 # The street with the trams and the cars, from kerb to kerb. The map has only its middle lines, so the kerbs are read from the air picture of Flanders (winter 2025), good to half a metre.
@@ -317,7 +329,7 @@ driven_on = sorted((l for l in loops if len(l) > 2 and area(l) > 6), key=lambda 
 kerbed = [l for l in driven_on if any(l is not o and within(l[0], o) for o in driven_on)]
 paved = [l for l in driven_on if l not in kerbed]
 # The two tram platforms, the hedges, the racks for hired bicycles, and the cycle paths.
-def beside_trams(p, room=1.35):
+def beside_trams(p, room=1.46):
     """The point, moved off each track by this much: the map is good to half a metre, and a tram would cut the edge."""
     for _ in range(4):
         for l in trams:
@@ -415,6 +427,8 @@ out = ['// The place on the map, in metres: x along the tracks to the south, z t
        'export const ACROSS: Point[][] = [', *(f'  {ln(l, 2)},' for l in cross_tubes), '];',
        '/** The tram tracks on the square. */',
        'export const TRAMS: Point[][] = [', *(f'  {ln(l, 2)},' for l in trams), '];',
+       '/** The ways of the trams in the street, in the direction that they run: to the east, to the west, and from the east round the green and back. They run on past the block. */',
+       'export const TRAM_WAYS: Record<\'east\' | \'west\' | \'loop\', Point[]> = {', *(f'  {k}: {ln(l, 2)},' for k, l in tram_ways.items()), '};',
        '/** The roads: their width and their middle. */',
        'export const ROADS: { wide: number; line: Point[] }[] = [', *(f'  {{ wide: {num(w)}, line: {ln(l)} }},' for w, l in roads), '];',
        '/** What is driven on, from kerb to kerb. */',
