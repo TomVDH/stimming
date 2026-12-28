@@ -33,7 +33,7 @@ Tom, 2026-12-26: "Good, build the streets". "Good, build the buses". "Good, add 
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | Place (P): the tray of places, Classic, Vancouver, Brussels, Mechelen and Waterfront |
+| Actions | Place (P): the tray of places, Classic, Cmml-Bdwy, Brussels, Mechelen and Waterfront |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Weather (Dry, Light rain, Rain, Heavy rain), Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Look (Lively, Film), Detail (Low, Medium, High), Reset |

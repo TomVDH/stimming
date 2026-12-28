@@ -4,7 +4,7 @@ export type Place = 'belgium' | 'vancouver' | 'brussels' | 'mechelen' | 'waterfr
 /** Each place: its name, its line in the tray, and its bundle in dist/. A trial opens by its address only: the tray leaves it out. */
 export const PLACES: Record<Place, { name: string; about: string; bundle: string; trial?: boolean }> = {
   belgium: { name: 'Classic', about: 'A Belgian hub that never was', bundle: 'hub' },
-  vancouver: { name: 'Vancouver', about: 'Commercial–Broadway', bundle: 'broadway' },
+  vancouver: { name: 'Cmml-Bdwy', about: 'Commercial–Broadway, Vancouver', bundle: 'broadway' },
   brussels: { name: 'Brussels', about: 'The north end of Midi station', bundle: 'brussels' },
   mechelen: { name: 'Mechelen', about: 'The station of 2030', bundle: 'mechelen' },
   waterfront: { name: 'Waterfront', about: 'Vancouver, down to the harbour', bundle: 'waterfront' },
