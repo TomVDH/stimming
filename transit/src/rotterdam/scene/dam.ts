@@ -1,6 +1,8 @@
 // The tracks on their dam: the passage and the cyclists' tunnel under them, the platforms with their stairs, and the walkway over them.
+import { Color } from 'three';
 import type { Point } from '../../lines.ts';
-import { BLOCK, CYCLE, DAM, DAM_LINE, FLIGHTS, NORTH, PASSAGE, PLATFORMS, STAIRS_Z, WALK, WELLS } from '../dims.ts';
+import { faces } from '../../shapes.ts';
+import { BLOCK, CYCLE, DAM, DAM_LINE, FLIGHTS, NORTH, PASSAGE, PLATFORMS, STAIRS_Z, WALK, WELLS, zOf } from '../dims.ts';
 import { layer } from '../layer.ts';
 import { TRACKS } from '../map.ts';
 import { band, bar, body, lay, PARTS } from './grey.ts';
@@ -17,8 +19,23 @@ export function dam() {
   // A low wall runs along both sides of the dam.
   band('pale', [[x0, SOUTH - 0.2], [113, SOUTH - 0.2]], -0.15, 0.15, DAM.top, DAM.platform + 1, false);
 }
-/** Lays the rails. */
-export function tracks() { for (const l of TRACKS) for (const s of [-1, 1]) band('rail', l, s * 0.75 - 0.05, s * 0.75 + 0.05, DAM.top - 0.02, DAM.rail, false); }
+/** Lays two rails on each track, and a buffer where a track ends. */
+export function tracks() {
+  for (const l of TRACKS) for (const s of [-1, 1]) band('rail', l, s * 0.75 - 0.04, s * 0.75 + 0.04, DAM.rail - 0.17, DAM.rail, false);
+  for (const l of TRACKS) { const [x, z] = l[l.length - 1]; if (x < x1 - 1) { PARTS.box('steel', x - 0.5, x, DAM.top, DAM.rail + 1.2, z - 1.2, z + 1.2); } }
+}
+/** A sleeper: half its length, half its width, and the space from one to the next. TIE is pale concrete, darkened by the brakes' dust. */
+const SLEEPER = { half: 1.25, wide: 0.13, step: 0.62 }, TIE = new Color(0.66, 0.62, 0.57);
+/** Lays the sleepers under every track, in a bed of stones that reaches almost to their top. */
+export function sleepers() {
+  const quads: number[][][] = [], low = DAM.top, high = DAM.rail - 0.17, { half, wide, step } = SLEEPER;
+  for (const l of TRACKS) for (let x = l[0][0] + 0.3; x < l[l.length - 1][0]; x += step) {
+    const z = zOf(l, x), a = x - wide, b = x + wide, c = z - half, d = z + half;
+    quads.push([[a, high, c], [a, high, d], [b, high, d], [b, high, c]], [[a, low, c], [a, low, d], [a, high, d], [a, high, c]], [[b, low, c], [b, high, c], [b, high, d], [b, low, d]]);
+  }
+  for (const l of TRACKS) band('bed', l, -1.75, 1.75, DAM.top - 0.02, high - 0.06, false);
+  PARTS.into('wire', () => PARTS.add(faces(quads), 'pale', undefined, TIE));
+}
 /** Builds the platforms, each with a line along its edges, and the escalators and stairs down to the passage. */
 export function platforms() {
   for (const { back, front, x0: a, x1: b } of PLATFORMS) {

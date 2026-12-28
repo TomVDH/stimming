@@ -12,7 +12,7 @@ export const NORTH = -0.8;
 /** The ground's slab, and how high each surface lies on it. */
 export const STREET = { slab: -0.6, road: 0.03, cycle: 0.05, island: 0.12, grass: 0.1, tram: 0.02 };
 /** The dam with the tracks: the floor of the passage, the deck over it, the rails and the platforms. */
-export const DAM = { floor: -0.6, under: 2.6, top: 3.2, rail: 3.4, platform: 4.4 };
+export const DAM = { floor: -0.6, under: 2.6, top: 3.2, rail: 3.64, platform: 4.4 };
 /** The south side of the dam, and its other side: it steps in to the east. */
 export const DAM_LINE: Point[] = [[BLOCK.x0, 26.1], [BLOCK.x1, 26.1], [BLOCK.x1, -108], [198.9, -108], [198.9, -119.5], [107, -119.5], [107, -118.4], [73, -118.4], [73, -124.5], [-3, -124.5], [-3, -130], [BLOCK.x0, -130]];
 /** The passage under the tracks with its shops, the way between the shops, and the tunnel for cyclists. x from and to. */

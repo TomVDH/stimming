@@ -5,6 +5,6 @@ import { TOY } from './setup.ts';
 
 let chosen: string | null = null;
 try { chosen = localStorage.getItem(`stimming.${TOY}.hour`); } catch { /* storage is off */ }
-/** Nothing moves yet, so the place opens in a still afternoon and not in the running day. */
+/** The place opens in the afternoon, and the hour stands still. The running day comes at a later stage. */
 export const FIRST_HOUR: Choice = chosen ? savedHour(TOY) : 'afternoon';
 export const OPENS = hourOf(FIRST_HOUR);

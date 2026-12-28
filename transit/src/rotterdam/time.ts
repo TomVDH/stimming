@@ -1,4 +1,4 @@
-// The time of day and the frame loop, on the shared diorama kit. Nothing drives yet.
+// The time of day and the frame loop, on the shared diorama kit.
 import { makeConditions } from '../../../shared/conditions.js';
 import { fxValues } from '../../../shared/fxrows.js';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
@@ -10,7 +10,9 @@ import { savedSky, SKIES } from '../skies.ts';
 import { FILM } from './film.ts';
 import { FIRST_HOUR, OPENS } from './hour.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
-import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS } from './scene/light.ts';
+import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
+import { FIGURES } from './scene/people.ts';
+import { placeTrains, runTrains } from './scene/trains.ts';
 import { SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
 import { VIEW } from './view.ts';
@@ -25,6 +27,9 @@ export const DAY = makeDay({
   hour: OPENS, tau: HOUR.tau, runs: FIRST_HOUR === 'day', front: { hour: HOURS.afternoon, way: SUN }, pace: paceAt, streets: () => {},
   tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
 });
-/** The loop. It rests while the view and the day stand still. */
-export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: () => false, still() {}, people: FIGURES.draw });
+// The rays take the trains once all of them stand.
+const place = () => { placeTrains(); V.boxes!.update(); };
+place();
+/** The loop. It runs while the trains do. */
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { runTrains(dt); V.boxes!.update(); }, still: place, people: FIGURES.draw });
 export const { tv, draw, wake } = LOOP;

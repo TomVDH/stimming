@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it i
 ## Idea
 
 A block of 260 by 377 m, at true size and true to the map: the station hall under its leaning steel point, fourteen tracks under a glass roof, the square with the tram stop, and the Weena with its road tunnel. The metro station and the bicycle park lie under the square.
-The hall and the glass roof have their true shape. The block stands in plain grey, and nothing moves. The stages and the sources stand in bean `stimming-9wkx`.
+The hall and the glass roof have their true shape. Trains run on all fourteen through tracks. The rest of the block stands in plain grey, and nothing else moves. The stages and the sources stand in bean `stimming-9wkx`.
 
 ## Rules
 
@@ -21,7 +21,7 @@ The hall and the glass roof have their true shape. The block stands in plain gre
 
 ## Direction
 
-Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the Weena". Colours of the vehicles: "Yes, real style". The words and the clock on the front: "Yes, both". "Yes, build it grey". 2026-12-28, on the grey block, with the hall as the next step: "ok".
+Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the Weena". Colours of the vehicles: "Yes, real style". The words and the clock on the front: "Yes, both". "Yes, build it grey". 2026-12-28, on the grey block, with the hall as the next step: "ok". On the hall and the glass roof: "Good, build trains".
 
 ## Controls
 
@@ -32,11 +32,11 @@ Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the
 | Keys | Arrows turn and tilt, + and − zoom, Home goes back |
 | Wheel, pinch | Zooms in at the pointer, or out to the whole block |
 
-The Settings and the Dev rows are those of every place (`transit/src/bar.ts`). The traffic rows and the vehicle rows are out: nothing drives yet.
+The Settings and the Dev rows are those of every place (`transit/src/bar.ts`). The rows of the traffic sim and of the springs are out: only trains run yet.
 
 ## Render pipeline
 
-As Transit hub (`docs/toys/transit.md`), with no lamps and no vehicles.
+As Transit hub (`docs/toys/transit.md`), with trains and no lamps.
 Every side of the block is a clean cut. The office block is the kit's left wall: it sinks when it stands between the eye and the station.
 `layer.ts` cuts rooms at any angle out of flat layers, so the metro's room and tunnels are true holes in the soil.
 The leaning roofs are flat planes that fit the height map: their middle error is 1 to 4 cm.
@@ -51,6 +51,22 @@ The leaning roofs are flat planes that fit the height map: their middle error is
 Two photographs from the square were matched with a camera at the same spot. The edges of the steel, the wood and the glass lie on those of the photographs, by eye.
 The glass roof has 44 folds of 5.4 m (`glass.ts`). Its solar panels lie where the Dutch air picture shows them. They are solid and cast a shadow, and the clear glass casts none.
 
+## Trains
+
+One train at a time on each track. Dutch trains keep right: of two tracks side by side, the one on the city side runs east. They run in at 15 m/s, stand about 45 to 90 s with the middle at the stairs, and leave. The track is then empty for about 70 s. About seven trains are on the block at a time.
+
+| Tracks | Train |
+|---|---|
+| 2, 3, 6, 8, 9, 11 to 15 | Yellow and blue train with two floors, four or six cars |
+| 4, 6 | The train to Brussels: a Belgian locomotive and four coaches |
+| 7, 8 | In turn with the yellow ones: the red high-speed train of 200 m, and the blue one of 399 m, which is longer than the block |
+| 5, 10 | No platform. Now and then a yellow train passes at 22 m/s |
+| 16 | A yellow train rests at the dead end, before the buffer |
+
+Which train uses which track, and all the seconds, are guesses. The doors open on the platform's side. The block's left and right side cut through a train, so its inside shows.
+The rails lie 0.76 m under the platforms, on pale sleepers in a bed of stones, one for each 62 cm.
+Each track has its overhead wire at 5.31 m over the rails, the height that the shared trains are made for. Slim beams from column to column hold them, as in the architects' section. The arms are a guess. The wires are thicker than real ones, so that they show, and cast no shadow.
+
 ## Sound
 
 None.
@@ -61,9 +77,9 @@ None.
 |---|---|
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
-| Idle | The place opens in a still afternoon, and the loop rests. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw |
-| Measured | 2026-12-28, 990 by 1413 pixels, Medium detail, first view: a forced frame takes 7 ms, the fourth lowest of 20, and about 40 ms while other programs work the Mac hard. The clear glass costs under 1 ms of it. 55,000 fixed triangles, and about 270,000 a frame in 29 calls, the shadow map included. Not measured in a free run or on a phone |
+| Idle | The hour stands still in the afternoon. The trains run until Slow TV sleeps. A hidden page stops |
+| Reduced motion | A drag turns with no ease and no throw; the trains and the people stand still |
+| Measured | 2026-12-28, 990 by 1413 pixels, Medium detail, with six trains at their platforms, on a busy Mac: a forced frame takes 10 ms in the first view and 28 ms close to a platform, the fourth lowest of 20. A forced frame draws the scene twice. The scene has about 600,000 triangles, the riders included, and the shadow map draws the trains once more. A step of the timetable takes under 0.01 ms. Not measured in a free run or on a phone |
 
 ## State and storage
 
@@ -83,7 +99,7 @@ None.
 
 ## Tests and QA
 
-`tests/rotterdam.test.mjs`: a layer keeps its area and closes, all of the map lies on the block, and the levels lie in order. Fourteen tracks run through, and a train clears every platform. The stairs land in the passage under their holes. The metro clears its platforms and its stairs. The rooms under the square lie apart. The steel climbs to its tip, its wood hangs under it, and the tip turns with no step. The skylights, the slots and the screen lie on the hall. The solar panels cover the area that is published, and no column stands in a hole over the stairs. Trees and platforms stand clear of the trams, and everybody stands on a floor.
+`tests/rotterdam.test.mjs`: a layer keeps its area and closes, all of the map lies on the block, and the levels lie in order. Fourteen tracks run through, and a train clears every platform. The stairs land in the passage under their holes. The metro clears its platforms and its stairs. The rooms under the square lie apart. The steel climbs to its tip, its wood hangs under it, and the tip turns with no step. The skylights, the slots and the screen lie on the hall. The solar panels cover the area that is published, and no column stands in a hole over the stairs. Trains keep right, never jump, open their doors only at a stop, clear every platform, and use every track in half an hour. The wires hang over the middle of each track, under the beams and the walkway. Trees and platforms stand clear of the trams, and everybody stands on a floor.
 
 ## Known issues
 
@@ -97,12 +113,16 @@ None.
 - The passage under the tracks and the metro are dark: no lamp stands yet.
 - A tower stands south of the Weena at the left on the map. Its foot reaches 5 m into the block, and it is left out.
 - From the left the office block is gone, so its place on the ground is bare.
+- All Dutch trains are the one shared model with two floors. The one-floor train has no Dutch colours yet, and the new fast yellow train is not built.
+- A train changes no track: no switch lies on the block's straight tracks.
+- Two sidings at the back are empty.
+- People ride in the trains, but nobody boards or gets off yet.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## History
 
 | | |
 |---|---|
-| Epic | `stimming-1j4f`; plan and stages: `stimming-9wkx`; grey block: `stimming-7b46`; hall and glass roof: `stimming-22hb` |
+| Epic | `stimming-1j4f`; plan and stages: `stimming-9wkx`; grey block: `stimming-7b46`; hall and glass roof: `stimming-22hb`; trains: `stimming-061y` |
 | Plans | In the bean |
 | Version | None |

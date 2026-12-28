@@ -5,6 +5,8 @@ import { BASE, BLOCK, DAM, DAM_LINE, EDGE, FLIGHTS, GLASS, leanOf, METRO_HALL, M
 import { BIKES, CANOPIES, ENTRY, HOUSE, METRO, PAVED, ROOFS, STANDS, TRACKS, TRAMS, TREES, TUBES } from '../transit/src/rotterdam/map.ts';
 import { APEX, ceiling, CURVE, EAST, EAST_FOOT, HEART, INNER, onWall, SCREEN, SKYLIGHTS, SLOTS, TIP, underside, upside, WALL, WEST, WEST_FOOT } from '../transit/src/rotterdam/hall.ts';
 import { CITY, clear, COLUMN, columnsAt, FOLDS, SOLAR, slopeAt } from '../transit/src/rotterdam/glass.ts';
+import { LINES, makeTrains, place, RESTING, shown, STOCK, stopOf } from '../transit/src/rotterdam/trains.ts';
+import { BEAM, HOLDS, LIVE, pieces, WIRE } from '../transit/src/rotterdam/wires.ts';
 import { boxes, layer, quads, solidAt } from '../transit/src/rotterdam/layer.ts';
 import { inHall, paved, standers } from '../transit/src/rotterdam/people.ts';
 import { nearest, within } from '../transit/src/lines.ts';
@@ -144,6 +146,69 @@ test('the glass roof has 44 folds, and its solar cells cover what the architects
 test('the columns carry the beams, and no trunk stands in a hole over the stairs', () => {
   assert.ok(Math.max(...COLUMN.half.map(p => p[1])) >= 15);
   for (const z of STAIRS_Z) for (const { x, over } of columnsAt()) for (const s of over ? [-3.3, 3.3] : [0]) assert.ok(WELLS.every(w => !within([x, z + s], w)), `${x}, ${z + s}`);
+});
+
+test('trains keep right, and each platform track has its platform beside it', () => {
+  assert.deepEqual(LINES.map(l => l.n), [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  const zs = LINES.map(l => zOf(TRACKS[l.n - 2], 125));
+  // Of two tracks with no platform between them, the one on the city side runs east.
+  for (const [a, b] of [[2, 3], [4, 6], [7, 8], [9, 11], [12, 13], [14, 15]]) { assert.ok(zs[a - 2] > zs[b - 2]); assert.ok(LINES[a - 2].east && !LINES[b - 2].east, `${a} and ${b}`); }
+  for (const l of LINES) {
+    const stops = l.runs.some(k => STOCK[k].stand), z = zs[l.n - 2], side = l.right === l.east ? 1 : -1;
+    assert.equal(stops, l.n !== 5 && l.n !== 10);
+    if (stops) assert.ok(PLATFORMS.some(p => side > 0 ? Math.abs(p.back - z - EDGE) < 0.6 : Math.abs(z - p.front - EDGE) < 0.6), `track ${l.n}`);
+  }
+});
+
+test('in half an hour every track has its trains: none jumps, and doors open at a stop only', () => {
+  const trains = makeTrains(), was = trains.all.map(a => ({ s: a.s, v: a.v, state: a.state })), stood = new Map(), dt = 0.1;
+  let most = 0, sum = 0;
+  for (let t = 0; t < 1800; t += dt) {
+    trains.step(dt);
+    trains.all.forEach((a, i) => {
+      const b = was[i];
+      if (a.state === b.state) { assert.ok(a.s >= b.s && a.s - b.s < 22.1 * dt, `track ${a.track.n}`); assert.ok(Math.abs(a.v - b.v) < 1.2 * dt + 0.12, `track ${a.track.n}: ${b.v} to ${a.v}`); }
+      if (a.door > 0) assert.ok(a.state === 'stand' && Math.abs(a.s - stopOf(a)) < 0.03);
+      if (a.state === 'stand' && b.state !== 'stand') stood.set(a.track.n, (stood.get(a.track.n) ?? 0) + 1);
+      Object.assign(b, { s: a.s, v: a.v, state: a.state });
+    });
+    const here = trains.all.filter(a => STOCK[a.kind].cars.some((_, i) => shown(a, i))).length;
+    most = Math.max(most, here); sum += here * dt / 1800;
+  }
+  for (const l of LINES) if (l.n !== 5 && l.n !== 10) assert.ok(stood.get(l.n) >= 5, `track ${l.n}: ${stood.get(l.n)}`);
+  assert.ok(sum > 5 && sum < 10 && most <= 13, `${sum} trains on average, ${most} at most`);
+});
+
+test('a train stands along its platform, clear of it, and its cars keep together', () => {
+  for (const track of LINES) for (const kind of new Set(track.runs)) {
+    const { cars, stand, long } = STOCK[kind], a = { track, kind, s: stopOf({ track, kind }) };
+    cars.forEach((c, i) => {
+      const p = place(a, i), n = place(a, Math.min(i + 1, cars.length - 1));
+      assert.ok(Math.abs(Math.hypot(p.dx, p.dz) - 1) < 1e-6 && (p.dx > 0) === track.east);
+      if (i + 1 < cars.length) assert.ok(Math.abs(Math.hypot(p.x - n.x, p.z - n.z) - (c.long + cars[i + 1].long) / 2) < 0.7);
+      for (const q of PLATFORMS) if (p.x > q.x0 && p.x < q.x1) assert.ok(p.z < q.back - 1.45 || p.z > q.front + 1.45);
+    });
+    // Only the longest train is longer than the block.
+    if (stand && kind !== 'hstBlue') assert.ok(long < 205);
+  }
+});
+
+test('a train rests at the back, before its buffer', () => {
+  for (const [i, r] of RESTING.entries()) {
+    const line = TRACKS[14 + i], front = place(r, 0);
+    assert.ok(Math.abs(front.z - line[0][1]) < 0.1 && front.x + STOCK[r.kind].cars[0].long / 2 < line[line.length - 1][0] - 1.5);
+  }
+});
+
+test('the wires hang over the middle of each track, under the beams and the walkway', () => {
+  assert.ok(Math.abs(WIRE.y - DAM.rail - 5.31) < 1e-9);
+  assert.ok(WIRE.y + WIRE.rise < BEAM[0] && WIRE.y + WIRE.rise < WALK.floor - 0.5);
+  assert.equal(HOLDS.length, 8);
+  LIVE.forEach(({ line, from, to }, t) => {
+    const list = pieces(t);
+    assert.ok(Math.abs(list[0].a[0] - from) < 1e-9 && Math.abs(list[list.length - 1].b[0] - to) < 1e-9);
+    list.forEach((p, i) => { assert.ok(Math.abs(p.a[1] - zOf(line, p.a[0])) < 1e-6 && p.ya > 0.4 && p.ya <= WIRE.rise + 1e-9); if (i) assert.deepEqual(p.a, list[i - 1].b); });
+  });
 });
 
 test('trees and tram roofs stand clear of the trams, the roads and the ramps', () => {
