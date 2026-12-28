@@ -1,10 +1,11 @@
 ---
 # stimming-9ss4
 title: 'Shared vehicles: the driverless light train of Montréal'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T22:23:50Z
-updated_at: 2026-12-28T22:23:50Z
+updated_at: 2026-12-28T22:46:31Z
 parent: stimming-9y5h
 ---
 
@@ -18,4 +19,10 @@ Estimates from photos on Wikimedia Commons (looked at only): the doors, the wind
 - [x] The Vehicles card shows it
 - [x] A test, and the doc lines
 - [x] Checked by eye against the photos
-- [ ] Tell the Montréal chat the kind, the sizes and the wire height
+- [x] Tell the Montréal chat the kind, the sizes and the wire height
+
+## Summary of Changes
+
+`lighttrain.ts`: `lightCab` has the pantograph, `lightMate` has none. The front is drawn from photos: a black mask with three windows in a green frame, seven bars of light on each side, two white wedges over ribbed buffers. `hull.ts` gives `spot`, the point on a nose, to such fronts. The red lamps are a guess: no photo shows the rear of a train on the move.
+
+Checked against the photos and on the Vehicles card. Not checked: in Transit hub, which its own chat wires.

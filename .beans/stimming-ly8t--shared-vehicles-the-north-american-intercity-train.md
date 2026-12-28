@@ -1,10 +1,11 @@
 ---
 # stimming-ly8t
 title: 'Shared vehicles: the North American intercity train of Montréal'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T22:38:02Z
-updated_at: 2026-12-28T22:38:02Z
+updated_at: 2026-12-28T22:46:31Z
 parent: stimming-9y5h
 ---
 
@@ -18,4 +19,10 @@ Estimates from photos on Wikimedia Commons (looked at only): the doors, the wind
 - [x] The Vehicles card shows it
 - [x] A test, and the doc lines
 - [x] Checked by eye against the photos
-- [ ] Tell the Montréal chat the kind and the sizes
+- [x] Tell the Montréal chat the kind and the sizes
+
+## Summary of Changes
+
+`corridor.ts`: the locomotive and the last coach share one front, `front()`. The operator's logos and its red leaf are left out. The red lamps of the front show dull red on the leading end too, as all trains here do.
+
+Checked against the photos and on the Vehicles card. Not checked: in Transit hub, which its own chat wires.
