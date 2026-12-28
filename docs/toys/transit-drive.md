@@ -37,7 +37,7 @@ The reference pictures stand in `eastvan/bake/raw/drive/look/`, outside git. The
 
 ### Its trees
 
-58 street trees stand at the city's places, with the city's heights and kinds, 30 of them on the Drive (`green.ts`, `scene/trees.ts`). Each on the Drive stands in a square of earth. There the crowns stay under 12.5 m high and 7.4 m wide, clear of the fronts and the wires. The walkers step aside for the trunks. The trees belong to the row of houses on their side.
+58 street trees stand at the city's places, with the city's heights and kinds, 30 of them on the Drive (`green.ts`, `scene/trees.ts`). Each on the Drive stands in a square of earth. There the crowns stay under 12.5 m high and 7.4 m wide, clear of the fronts and the wires. The walkers step aside for the trunks. The trees on the near side sink with the houses there.
 Three car parks lie between and behind the houses. The one on the east side has a wire fence.
 The map's houses lie about 1.4 m too far to the west here, against the city's outlines and the view from above. `bake/drive.py` moves them.
 
@@ -81,7 +81,7 @@ As Transit hub, with no lamps. What runs over the whole street, and what follows
 | The walkers | Move on the whole street; only those near the view are drawn |
 
 A drag on this place travels, because `makeView` has a `rail`. That view works as if the street lay level; `climb()` in `view.ts` lifts the camera by the street's height, and moves a close view over to its side after `cross()`.
-Both rows of houses stand at every camera angle (Tom, 2026-12-28: "stop the cutout effect on the drive for now"). `SINKS` in `scene/grey.ts` brings the cutaway back: then the row on the camera's side sinks and leaves its level floors (`floors()` in `scene/land.ts`).
+A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts`).
 
 ## Measured
 
