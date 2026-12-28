@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:37Z
-updated_at: 2026-12-28T03:32:16Z
+updated_at: 2026-12-28T03:33:06Z
 parent: stimming-1j4f
 ---
 
@@ -282,7 +282,7 @@ A [small section drawing](https://www.bing.com/images/search?q=Antwerpen-Centraa
 
 The pick stands first.
 
-- [ ] Two blocks, with Centraal and Astridplein first? Pick: yes
+- [x] Two blocks, with Centraal and Astridplein first? Tom, 2026-12-27: "Yes, Centraal first"
 - [ ] Astridplein as it is today, or the new park with 101 trees? Pick: today. The new design is not drawn in full before autumn 2027
 - [ ] For the second block: Opera with all its trams, or half shut as it is until March 2027? Pick: all its trams
 - [ ] Half of the train hall, cut open, or the whole hall with its iron front? Pick: half, cut open
