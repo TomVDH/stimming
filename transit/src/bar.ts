@@ -56,6 +56,8 @@ export interface BarPlace {
   skin: Skin; cut: Cut; people: People; grade: Grade; film: Look; vehicles: Vehicles;
   /** The vehicle rows that this place has a use for. Without it, all of them. */
   rows?: readonly string[];
+  /** The rows of an effect that only this place has. They follow the rain's. */
+  more?: readonly SettingRow[];
   /** False hides the rows of the traffic sim. */
   traffic?: boolean;
 }
@@ -64,7 +66,7 @@ const CAMERA: readonly [CamKey, string, Range][] = [
   ['fov', 'Lens (degrees)', [10, 70, 1]], ['lx', 'Look along', [-140, 180, 0.5]], ['ly', 'Look at height', [-26, 80, 0.1]], ['lz', 'Look at depth', [-165, 108, 0.5]],
 ];
 /** Makes the bar. The Settings stand in two groups: what the block shows, and how the picture is drawn. */
-export function makeBar({ toy, home, ranges, first, world, view, day, hour, weather, loop: { draw, tv, wake: roll }, puddle, rain, lit, shade, gi, lights, skin, cut, people, grade, film, vehicles, rows, traffic = true }: BarPlace) {
+export function makeBar({ toy, home, ranges, first, world, view, day, hour, weather, loop: { draw, tv, wake: roll }, puddle, rain, lit, shade, gi, lights, skin, cut, people, grade, film, vehicles, rows, more = [], traffic = true }: BarPlace) {
   const wake = () => { tv.touch(); roll(); };
   // A place with a name of its own finds the toy's name and page text there too.
   if (toy !== 'transit') {
@@ -96,6 +98,7 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
       ...fxRows(WETGROUND_FX, puddle.values, () => { puddle.tune(); draw(); }),
       ...fxRows(PUDDLEMIRROR_FX, puddle.picture, () => draw()),
       ...fxRows(BLOCKRAIN_FX, rain.values, () => draw()),
+      ...more,
       // The light.
       ...fxRows(BLOCKLIGHT_FX, lit.values, k => { day.apply(k === 'room'); draw(); }),
       ...fxRows(BLOCKSHADE_FX, shade.values, () => { shade.tune(); draw(); }),

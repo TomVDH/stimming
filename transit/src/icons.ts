@@ -59,7 +59,30 @@ ${waves.map(d => `<path d="${d}" fill="url(#${id}-w)"/>${lit(id, d)}`).join('')}
 <path d="M51 67Q51 61 57 61H71Q77 61 77 67V80H51Z" fill="url(#${id}-d)"/><circle cx="54" cy="93" r="3.8" fill="#fffbe6"/><circle cx="74" cy="93" r="3.8" fill="#fffbe6"/></g>`);
 };
 
-const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen };
+// Waterfront: the ferry crosses the harbour, with one long ridge behind it.
+const FERRY = 'M16 74H112L106 92Q104 98 97 98H31Q24 98 22 92Z', DECK = 'M26 56Q26 50 32 50H96Q102 50 102 56V74H26Z';
+export const waterfront = (id: string) => icon(id,
+  fade(`${id}-m`, [[0, '#a9c0d2'], [1, '#3c5f78']]) + fade(`${id}-s`, [[0, '#2f7f9d'], [1, '#0d3448']]) + fade(`${id}-t`, [[0, '#ffffff'], [1, '#c5ccd1']]) + fade(`${id}-b`, [[0, '#2b84d2'], [1, '#0c4488']]) + fade(`${id}-w`, [[0, '#33424c'], [1, '#0c1216']]),
+  `<path d="M2 88V62L22 38L36 50L62 16L84 42L98 32L126 64V88Z" fill="url(#${id}-m)"/><path d="M62 16L84 42L74 38L66 46L58 38L48 42L45 38ZM22 38L31 46L22 47L13 49ZM98 32L108 43L99 42L91 45L88 39Z" fill="#fff"/>
+<path d="M2 86H126V108Q126 118 116 118H12Q2 118 2 108Z" fill="url(#${id}-s)"/>
+<g class="place-go" style="--go: 5px 0"><rect x="46" y="38" width="36" height="14" rx="4" fill="url(#${id}-t)"/><rect x="50" y="42" width="28" height="6" rx="2" fill="url(#${id}-w)"/>
+<path d="${DECK}" fill="url(#${id}-t)"/><rect x="32" y="56" width="64" height="11" rx="3" fill="url(#${id}-w)"/><path d="M45 56H50V67H45ZM62 56H67V67H62ZM79 56H84V67H79Z" fill="#eef1f2"/>
+<path d="${FERRY}" fill="url(#${id}-b)"/><path d="M16 74H112L110.500 79H17.500Z" fill="#f4c531"/>${lit(id, DECK)}${lit(id, FERRY)}</g>
+<path d="M2 95Q12 90 22 95T43 95T64 95T85 95T106 95T126 95V108Q126 118 116 118H12Q2 118 2 108Z" fill="url(#${id}-s)"/><path d="M2 95Q12 90 22 95T43 95T64 95T85 95T106 95T126 95V99Q116 95 106 99T85 99T64 99T43 99T22 99T2 99Z" fill="#8fd0e2"/>`);
+
+// Waterfront: a blue and white ferry on the harbour, with the mountains behind.
+const HULL = 'M10 82H118L108 102Q106 106 100 106H28Q22 106 20 102Z', CABIN = 'M22 60H106Q111 60 112 66L114 83H14L16 66Q17 60 22 60Z';
+const waterfront = (id: string) => icon(id,
+  fade(`${id}-m`, [[0, '#8fb0c9'], [1, '#31526b']]) + fade(`${id}-n`, [[0, '#6b8ea9'], [1, '#274459']]) + fade(`${id}-s`, [[0, '#3f8aa3'], [1, '#123f55']]) + fade(`${id}-t`, [[0, '#fbfbf9'], [1, '#c3c8cc']]) + fade(`${id}-b`, [[0, '#2f8fe0'], [1, '#0d4fa0']]) + fade(`${id}-w`, [[0, '#39474f'], [1, '#0c1114']]),
+  `<path d="M2 84L34 18L70 84Z" fill="url(#${id}-m)"/><path d="M34 18L46 41L39 38L34 46L28 39L23 41Z" fill="#fff"/>
+<path d="M50 84L92 26L126 84Z" fill="url(#${id}-n)"/><path d="M92 26L104 46L97 43L91 51L84 44L78 45Z" fill="#eef5fa"/>
+<path d="M2 84H126V112Q126 118 120 118H8Q2 118 2 112Z" fill="url(#${id}-s)"/>
+<g class="place-go" style="--go: 5px 0"><path d="M64 28V44" stroke="#dfe6ea" stroke-width="4" stroke-linecap="round"/><path d="M50 42H78L82 61H46Z" fill="url(#${id}-t)"/><path d="M53 46H75L78 56H50Z" fill="url(#${id}-w)"/>
+<path d="${CABIN}" fill="url(#${id}-t)"/><path d="M22 65H106L108 77H20Z" fill="url(#${id}-w)"/><path d="M41 65H46V77H41ZM61.5 65H66.5V77H61.5ZM82 65H87V77H82Z" fill="#dfe4e8"/>${lit(id, CABIN)}
+<path d="${HULL}" fill="url(#${id}-b)"/><path d="M10 82H118L116 87H12Z" fill="#f1f3f3"/>${lit(id, HULL)}</g>
+<path d="M2 106Q14 98 26 106T50 106T74 106T98 106T126 104V112Q126 118 120 118H8Q2 118 2 112Z" fill="#1d5c75"/><path d="M8 107Q17 101 26 107T50 107T74 107T98 107T120 106" fill="none" stroke="#a9d8e4" stroke-width="3.4" stroke-linecap="round"/>`);
+
+const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront };
 let made = 0;
 /** The icon as SVG text. Each one has its own ids, so two of them on one page keep their colours. */
 export const placeIcon = (place: Place) => DRAW[place](`pi${++made}`);
