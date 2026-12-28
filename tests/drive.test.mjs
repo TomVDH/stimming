@@ -1,7 +1,7 @@
 // The Drive, a grey test strip: the street from the map, its traffic and who walks there.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, clear, gaps, ground, inset, kerbs, SOIL, stands, STREET, street, tiled, TOP } from '../transit/src/drive/dims.ts';
+import { across, BLOCK, clear, gaps, ground, inset, kerbs, SOIL, stands, STREET, street, tiled, TOP } from '../transit/src/drive/dims.ts';
 import { corner, CORNERS, CROSSINGS, FENCE, fronts, LOTS, own, PLACES, PLAZAS, STEPS, WAITS } from '../transit/src/drive/first.ts';
 import { within } from '../transit/src/lines.ts';
 import { CROSS, HOUSES } from '../transit/src/drive/map.ts';
@@ -152,6 +152,16 @@ test('segment 1: each house on the Drive has its own look, and its front faces t
     const m = mid([left, right]), long = Math.hypot(right[0] - left[0], right[1] - left[1]), out = [m[0] - (right[1] - left[1]) / long * 0.3, m[1] + (right[0] - left[0]) / long * 0.3];
     assert.ok(!within(out, line), `the ${name} at ${m} faces inward`);
     if (name === 'front') assert.ok(Math.abs(out[1]) < Math.abs(m[1]), `${m}`);
+  }
+});
+
+test('the other side of the street: the view crosses, keeps its place along the street, and comes back', () => {
+  const sin = a => Math.sin(a * Math.PI / 180), cos = a => Math.cos(a * Math.PI / 180);
+  for (const az of [38, -160, 0, 90, 179, 400, -725]) {
+    const turn = across(az), to = az + turn;
+    assert.ok(Math.abs(turn) <= 180);
+    assert.ok(Math.abs(sin(to) - sin(az)) < 1e-9 && Math.abs(cos(to) + cos(az)) < 1e-9, `${az}`);
+    assert.ok(Math.abs(cos(to + across(to)) - cos(az)) < 1e-9);
   }
 });
 

@@ -23,6 +23,7 @@ Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m 
 Tom, 2026-12-27: "I want the full stretch of the drive up until Grandview park -- big job -- we need to bean this -- and work in segments". "One long street". "Yes, build it grey".
 Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like hill inclines etc". On the city's files: "Yes, download them". On the hill: "Good, start segment 1". On its grey stage: "Good, build the traffic".
 Tom, 2026-12-28, on the traffic: "Wanna start modelling the buildings segment per segment honestly."
+Tom, 2026-12-28, on the view: "for the drive allow a control to flip sies of the street so i can see other side".
 
 ## Segment 1: to East 5th
 
@@ -47,6 +48,7 @@ The seconds of the lights, the number of cars and who turns off are a guess.
 | Drag | Travels along the street, and tilts |
 | Shift and drag, or two fingers | Turns the view |
 | Wheel, pinch | Zooms in at the pointer, or out. A wheel to the side travels |
+| Other side, or O | Goes to the other side of the street, at the same place. A close view looks at what stands across. Again: back |
 | Keys | Left and right travel, with Shift they turn. Up and down tilt, + and − zoom, Home goes back |
 
 ## Render pipeline
@@ -62,7 +64,7 @@ As Transit hub, with no lamps. What runs over the whole street, and what follows
 | The shadow map: cars, people, curbs | Follows the view (`WORLD.follow`), by whole texels |
 | The walkers | Move on the whole street; only those near the view are drawn |
 
-A drag on this place travels, because `makeView` has a `rail`. That view works as if the street lay level; `climb()` in `view.ts` lifts the camera by the street's height.
+A drag on this place travels, because `makeView` has a `rail`. That view works as if the street lay level; `climb()` in `view.ts` lifts the camera by the street's height, and moves a close view over to its side after `cross()`.
 A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts`).
 
 ## Measured
@@ -106,7 +108,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Tests
 
-`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks of segment 1 keep off its houses, each of its houses on the Drive has one look and a front that faces the street, cars keep right, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
+`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks of segment 1 keep off its houses, each of its houses on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
 
 ## History
 

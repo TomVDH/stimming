@@ -62,7 +62,7 @@ function black(w: Wall, high: number) {
 function green(w: Wall, high: number) {
   const { box, long, pavement, shop, window } = w, y = pavement(long / 2), band = as(0xb9beb0);
   box('brick', 0, long * 0.72, -0.4, y + 3.2, 0, 0.08, as(0x6e3d33, 'brick'));
-  shop(0.6, 2.5, 2.4, { n: 1, sill: 0.7, strip: 0 });
+  shop(0.6, 2.5, 2.4, { n: 1, sill: 0.7, strip: 0, d: 0.1 });
   shop(3.2, 4.4, 2.5, { n: 1, door: 0, strip: 0 }); shop(4.9, 6.3, 2.5, { n: 1, door: 0, strip: 0 });
   box('cream', long * 0.72, long, y + 2.5, y + 3.2, 0, 0.22, as(0x2f5a3c));
   shop(long * 0.73, long - 0.2, 2.45, { n: 2, door: 0, strip: 0 });
