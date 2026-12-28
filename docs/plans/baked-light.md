@@ -1,6 +1,6 @@
 # Baked light: a shared module for still parts
 
-Status: proposal, 2026-12-28. Tom decides; nothing is built in `shared/`. Bean `stimming-c7n3`, under `stimming-sluc`.
+Status: steps 1 to 4 are built on `feature/stimming-93ug` (Tom, 2026-12-28: "Build steps 1 to 4"). Step 5 waits for Tom; nothing is on `main`. Bean `stimming-c7n3`, under `stimming-sluc`.
 
 Tom, 2026-12-28, after the trial in Dépanneur: "Write the proposal".
 The trial is on `feature/stimming-93ug` (beans `stimming-93ug`, `stimming-jf03`). `depanneur/?stair` shows it there.
@@ -69,7 +69,7 @@ A toy on `WebGLRenderer` needs a GLSL half. It comes with the first such toy, no
 
 ## How a toy calls it
 
-A draft; the names can change in step 1.
+The guide on the branch, `docs/guides/shader-bench.md`, has the full sample.
 
 ```js
 import { BAKEDLIGHT_FX } from '../shared/bakedlight-fx.js';
@@ -77,11 +77,11 @@ import { loadBaked, makeBakedLight } from '../shared/bakedlight-tsl.js';
 import { fxValues } from '../shared/fxrows.js';
 
 const pack = await loadBaked(THREE, './shop.bin.gz');
-const baked = makeBakedLight({ THREE, TSL, renderer }, { pack });
+const baked = makeBakedLight({ THREE, TSL }, { groups: { street: { from: [-11.6, 7, 5.5] }, sky: { sky: true } } });
 baked.set(fxValues(BAKEDLIGHT_FX, 'mytoy'));
 
 // The toy's own surface, under the baked light.
-material.colorNode = albedo.mul(baked.light({ normal }));
+material.colorNode = albedo.mul(baked.light({ shares: baked.shares(pack), normal }));
 material.mrtNode = baked.bounce(albedo);
 
 // When a level changes.
@@ -97,12 +97,12 @@ baked.dispose();
 |---|---|
 | `id`, group, role | `bakedlight`, Baked light, `effect` |
 | `takes` | `lamps`, one master level for all the lamp groups, and `ambient` for the sky's group. Both optional. Each group's own level stays the toy's call, `level()`. |
-| `partners` | `gi`, Screen-space GI |
+| `partners` | `screenlight`, Screen-space GI and reflections |
 
 | Knob | Range | Default | Tip |
 |---|---|---|---|
 | Intensity | 0 to 2× | 1× | Level of all the baked light. |
-| Relief | 0 to 100 % | to match the trial | How much bumps catch each light. 0 is flat. |
+| Relief | 0 to 2× | 1×, as in the trial | How much bumps catch each light. 0 is flat. |
 | Bounce share | 0 to 100 % | 30 % | How much the surface adds to the bounced light on screen. |
 
 ## The card
@@ -141,7 +141,13 @@ Steps 1 to 4 do not change a live toy.
 - **The live lamps stay.** The walk, the houses and the people still need them, so the baked parts do not make the other parts cheaper.
 - **iPhone.** Safari refuses Dépanneur's lit shaders on WebGPU because they use too much private memory. A baked surface uses none of the live lamps, so it may pass. Step 5 measures it.
 
+## Results
+
+- **Picture.** Five views at two light levels, before and after: the stair and the bounce output are the same to the last bit. In the shop's snow, at most 0.03 % of the colour values differ by more than 1/255, and by 8/255 at most. The cause is not known.
+- **Bake.** A new bake with the kit gives the first bake's light, within 0.01 % on average for each group.
+- **Card.** Stair corner draws on WebGPU and on WebGL2, with the same lamps live as a side in Compare.
+
 ## Questions for Tom
 
-1. **Build it?** Advice: yes, steps 1 to 4, on the branch.
+1. **Build it?** Answered, 2026-12-28: steps 1 to 4.
 2. **Where may it be used?** On 2026-12-26 you chose live light from the shared modules for the East Van alley, not light from Blender. Advice: keep that. Use Baked light in Dépanneur only, and in another toy only when you name it.
