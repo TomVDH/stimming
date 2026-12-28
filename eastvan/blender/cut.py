@@ -90,6 +90,10 @@ def cut(blend, runs):
     """Drops every face, and every plant, that no eye saw and no sun needs."""
     runs = [np.load(p) for p in runs]
     keep, first = sum((r['seen'] > 0).astype(np.uint8) + (r['shade'] > 0) for r in runs) > 0, runs[0]['first']
+    # A far sign has parts under a pixel, which no ray hits. A sign with one seen part stays whole.
+    for i, o in enumerate(parts()):
+        if o.name.endswith('sign') and keep[first[i]:first[i + 1]].any():
+            keep[first[i]:first[i + 1]] = True
     whole, before, after, calls = set(), 0, 0, set()
     count = lambda m: sum(len(p.vertices) - 2 for p in m.polygons)
     tris = {o.data.name: count(o.data) for o in parts()}

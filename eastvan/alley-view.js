@@ -50,7 +50,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     // The mirror stays in the graph: to add it later builds every material again.
     // On a dry lane its rays have no length and add no light.
     const { wet } = env.now;
-    screen.set({ gi: 'gtao', ssr: 'mirror' }, shade, wet > 0.02 ? { ...mirror, amount: mirror.amount * wet } : { ...mirror, amount: 0, quality: 0, reach: 0, res: 0.25 });
+    // A graphics card holds 32 bytes a pixel for one pass. Bounce light and the mirror together need 40, so bounce light leaves the mirror out.
+    screen.set({ gi: LOOK.bounce ? 'ssgi' : 'gtao', ssr: LOOK.bounce ? 'off' : 'mirror' }, shade, wet > 0.02 ? { ...mirror, amount: mirror.amount * wet } : { ...mirror, amount: 0, quality: 0, reach: 0, res: 0.25 });
     // A new graph loses the air and the grade, so they join it again.
     if (pipe.outputNode === joined) return;
     // The fog lies on the light, and the lens softens the distance. The far lamps go on top as sharp points, and the rain falls near.
@@ -246,7 +247,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (bag === BLOOM || key === 'bloom') bloom();
     if (bag === LOOK && LOOK.film !== film.on) film.set(LOOK.film ? film.look : null);
     if (bag === SCENE) alley.showSet(key, SCENE[key]);
-    if (bag === shade || bag === mirror) reshade();
+    if (bag === shade || bag === mirror || key === 'bounce') reshade();
     ask();
   };
   if (query.has('dev') || query.has('bench')) window.alley = { rest() { awake = 0; }, wx, sky, setSky, rain, inlet, get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };

@@ -41,7 +41,7 @@ export const FOCUS = { far: 1.0, focus: 140 };
 export const LAMPS = start(FARLIGHTS_FX);
 export const BLOOM = start(THREEPOST_FX);
 /** film: the shared Film over the picture. flare: the sun and the street lamps flare in the lens. */
-export const LOOK = { film: true, flare: true, bloom: true };
+export const LOOK = { film: true, flare: true, bloom: true, bounce: false };
 export const RINGS = { ringSize: 0.2 };
 /** cars: how many cars come by. speed: how fast they drive. 1 is real for both. */
 export const FLOW = { cars: 1, speed: 1 };
@@ -76,7 +76,7 @@ export const viewRows = () => [
   ...[['low', 'Low haze', 0, 1, 0.01, [1, ' /km', 2], 'Haze that lies on the low ground. It hides the feet of downtown first.'], ['top', 'Low haze height', 8, 200, 1, [1, ' m', 0], 'Where the low haze thins out.'], ['banks', 'Drifting haze', 0, 2, 0.05, times, 'Slow banks of haze that the sun and the town light up.'], ['cover', 'Drifting haze, spread', 0, 1, 0.01, [100, ' %', 0], 'How much of the air the banks fill.'], ['bankTop', 'Drifting haze height', 8, 150, 1, [1, ' m', 0], 'Where the banks thin out.'], ['drift', 'Drift speed', 0, 12, 0.2, [1, ' m/s', 1], 'How fast the banks move.']].map(own(HAZE, 'air', 'Haze')),
   ...[['cars', 'Cars', 0, 8, 0.25, times, 'How many cars come by. 1 is real for the hour.'], ['speed', 'Speed', 0.4, 1.6, 0.05, times, 'How fast they drive. 1 is real.']].map(own(FLOW, 'flow', 'Traffic')),
   ...TRAFFIC_ROWS.map(([key, label, min, max, step]) => own(TRAFFIC, 'drivers', 'Traffic')([key, label, min, max, step, none])),
-  ...[['film', 'Film', 'Thirty frames a second, a light blend, grain and halation.'], ['flare', 'Lens flare', 'The sun and the street lamps flare in the lens.'], ['bloom', 'Bloom', 'Bright things glow.']].map(([key, label, hint]) => ({ type: 'toggle', id: `look.${key}`, group: 'Look', label, hint, value: LOOK[key], persist: true, onToggle: on => { LOOK[key] = on; VIEW.change(LOOK, key); } })),
+  ...[['film', 'Film', 'Thirty frames a second, a light blend, grain and halation.'], ['flare', 'Lens flare', 'The sun and the street lamps flare in the lens.'], ['bloom', 'Bloom', 'Bright things glow.'], ['bounce', 'Bounce light', 'Light that walls and ground give each other. It costs the most, and puddles lose their mirror.']].map(([key, label, hint]) => ({ type: 'toggle', id: `look.${key}`, group: 'Look', label, hint, value: LOOK[key], persist: true, onToggle: on => { LOOK[key] = on; VIEW.change(LOOK, key); } })),
   ...shared(DAYTIME_FX, TIME, { persist: false }),
   ...shared(WEATHER_FX, SKY, { persist: false }),
   // The weather sets the cover and the high cloud.
@@ -86,7 +86,7 @@ export const viewRows = () => [
   ...filmRows(() => VIEW.film, 'eastvan', () => VIEW.change(LOOK, 'film')),
   ...shared(SURFACES_FX, SURFACES),
   // AO falloff does nothing since three.js r186.
-  ...shared(GI_FX, SHADE, { only: only(GI_FX, 'gtao', ['gFalloff']) }),
+  ...shared(GI_FX, SHADE, { only: [...new Set([...only(GI_FX, 'gtao', ['gFalloff']), ...only(GI_FX, 'ssgi', ['gFalloff'])])] }),
   ...shared(SSR_FX, MIRROR, { only: only(SSR_FX, 'mirror') }),
   ...shared(WATER_FX, RINGS, { only: ['ringSize'] }),
 ];

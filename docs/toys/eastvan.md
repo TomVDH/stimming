@@ -143,6 +143,8 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 **Picture.** Over the light, in order: fog, distance blur, far lamps, rain, bloom, grade, then Film and the lens flares. Each has a switch in the Dev group Look, and its values in `FX_PRESETS.eastvan`.
 
+**Bounce light.** Off at first; a switch in Look. It takes the place of the soft shade, costs the most, and turns the puddle mirror off: one pass cannot hold both.
+
 **Scotia Tower.** `scotia_tower()` in `build.py`: the map's plan and height, dark bronze glass, white corners and the red mark, after photos.
 
 **Haze.** Four layers, all in the Dev group Haze: Haze in the sky, Even haze, Low haze (a layer that lies on the low ground, `hazeMean()` of `sky-tsl.ts`), and Drifting haze (the shared fog's banks, from 700 m on). Fog in the weather takes the place of the drifting haze.
@@ -173,7 +175,7 @@ To write.
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
 | Start-up | The View loads on the first visit: 1.5 MB of scene and 2.0 MB of sedan |
-| Measured | The View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
+| Measured | Not measured since Film, bloom, the far lamps and the new roofs joined (the Mac was busy). Before them: the View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
 | Limits | 560,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
 
 ## State and storage
