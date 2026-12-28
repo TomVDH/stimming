@@ -198,7 +198,8 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   if (wet > 0.0) wet *= openSky(q);
   if (wet <= 0.0) return vec3(0.0);
   // Track stones and soil let the water run away.
-  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), stones = tone(BED), drains = green || stones, street = abs(p.y - streetAt(p.xz)) < 0.6;
+  // A tram's bed in the street is paved, so it mirrors.
+  bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), street = abs(p.y - streetAt(p.xz)) < 0.6, stones = tone(BED) && !street, drains = green || stones;
   float pool = drains ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
   wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, drains ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
   float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
