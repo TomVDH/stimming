@@ -63,7 +63,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     const seen = TSL.convertToTexture(inlet.over(TSL.convertToTexture(pipe.outputNode)));
     soft = bokehPass(GPU, TSL, seen, lensDepth(screen.depth), alley.cam, { max: 0.01, samples: 32 });
     soft.look(0, 0);
-    const clean = TSL.convertToTexture(TSL.vec4(soft.node.rgb.add(TSL.pass(town.scene, alley.cam).rgb).add(TSL.pass(rain.scene, alley.cam).rgb), 1));
+    // The edge smoothing shifts alley.cam a part of a pixel each frame. These points lie on the smoothed picture, so they take the still camera.
+    const clean = TSL.convertToTexture(TSL.vec4(soft.node.rgb.add(TSL.pass(town.scene, farCam).rgb).add(TSL.pass(rain.scene, farCam).rgb), 1));
     glow = bloomPass(GPU, TSL, nodes.bloom, clean, { ...BLOOM, renderer });
     joined = pipe.outputNode = grade.node(TSL.convertToTexture(TSL.vec4(clean.rgb.add(glow.rgb), 1)));
     fit(); twinkle(); blur(); bloom();
