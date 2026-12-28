@@ -3,8 +3,9 @@
 title: 'The Drive, segment 0: a grey test strip that proves a long street'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-28T01:38:41Z
-updated_at: 2026-12-28T01:38:41Z
+updated_at: 2026-12-28T03:52:18Z
 parent: stimming-swwu
 ---
 
@@ -25,5 +26,7 @@ The numbers stand in `docs/toys/transit-drive.md`.
 
 ## Found
 
-- Commercial–Broadway holds 146 MB of shapes. Five segments like it would take about 730 MB. Segment 1 needs packed vertices, and full detail near the view only.
+- Commercial–Broadway holds 146 MB of shapes. Five segments like it would take about 730 MB. Corrected the same day: about 230 MB for the street, and about 25 to 30 MB when packed (`stimming-swwu`).
 - Grandview Park lies on the west side of the Drive.
+
+Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like hill inclines etc". That is `stimming-8d97`.

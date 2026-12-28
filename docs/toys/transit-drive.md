@@ -20,6 +20,7 @@ Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m 
 ## Direction
 
 Tom, 2026-12-27: "I want the full stretch of the drive up until Grandview park -- big job -- we need to bean this -- and work in segments". "One long street". "Yes, build it grey".
+Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like hill inclines etc".
 
 ## Controls
 
@@ -62,7 +63,8 @@ A drag on this place travels, because `makeView` has a `rail`.
 
 ## Known issues
 
-- Five segments in the detail of Commercial–Broadway would take about 730 MB of shapes. Pack the vertices, and draw full detail near the view only, before segment 1.
+- The strip is flat. The real street climbs about 14 m from North Grandview Highway to Graveley, and goes down about 7 m to William (`stimming-8d97`).
+- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before the materials of segment 1.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 84 of the 136 houses have a guessed height.
 - The trolleybuses have no poles up and no wires yet.

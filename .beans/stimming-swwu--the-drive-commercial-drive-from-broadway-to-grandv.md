@@ -3,8 +3,9 @@
 title: 'The Drive: Commercial Drive from Broadway to Grandview Park, in segments'
 status: draft
 type: feature
+priority: normal
 created_at: 2026-12-28T01:38:41Z
-updated_at: 2026-12-28T01:38:41Z
+updated_at: 2026-12-28T03:52:37Z
 parent: stimming-1j4f
 ---
 
@@ -62,3 +63,52 @@ Segment 0 proves this in grey before any real building is drawn.
 - [ ] How wide: the Drive with its shops and the lanes behind them (about 110 m), or one more row of houses on each side (about 200 m)? Proposal: to the lanes
 - [ ] The way to travel: drag along the street, or ride with the trolleybus too?
 - [ ] Shop names: none, as in the other places?
+
+## Plan: how the street stays light
+
+Measured on 2026-12-27. Node ran the Commercial–Broadway parts; the page ran a stand-in for the detailed street on the grey strip.
+The first number here, 730 MB for five segments, was too high. It counted the trench's banks and gardens five times.
+
+| Commercial–Broadway, what stands still | Corners | MB |
+|---|---|---|
+| Trees, bushes, undergrowth | 2.44 million | 97.6 |
+| All the rest: houses, station, wires, lamps | 0.61 million | 24.3 |
+| Together | 3.05 million | 122 |
+
+The other 24 MB of the 146 are not in this count.
+One street tree has 16,740 corners. One real front has 14,000 to 22,000.
+
+| The same shapes, stored in another way | MB |
+|---|---|
+| Now: 40 bytes a corner, no index | 122 |
+| 40 bytes, with an index | 73 |
+| 20 bytes, with an index | 36 to 42 |
+
+Stand-in for the whole street: 240 trees and 106 fronts, 1.9 million triangles.
+
+| | Now: one mesh, 40 bytes | Pieces, 16 bytes, trees as copies | The same, simple shapes past 160 m |
+|---|---|---|---|
+| Memory | 229 MB | about 22 MB | 25 MB with both shapes |
+| Triangles drawn, first view, with the 0.2 million of the strip | 2.11 million | 0.39 million | 0.37 million |
+| Triangles drawn, view from 400 m | 2.11 million | 1.05 million | 0.38 million |
+| Added to one picture, first view | 4.9 ms | 1.4 ms | 2.7 ms |
+| Added to one picture, view from 400 m | 4.6 ms | 1.8 ms | 1.1 ms |
+
+The times are the least of 14 forced pictures, 1008 by 752 pixels, on a busy Mac: rough numbers. The page draws the block two times a frame, and once more when the shadows move.
+Packed and unpacked corners gave the same picture, but for 0.01% of the values, at edges.
+
+Steps, in this order. Each is a change in the kit: agree with the Transit hub chat, and get Tom's yes (AGENTS.md, rule 3).
+
+- [ ] 1. Pieces of 60 m along the street. What is out of view is not drawn. `parts.ts`, `weld()`. Before the materials of segment 1
+- [ ] 2. Packed corners: 20 bytes and an index. Place in steps of 1 mm, and the colour in half floats, because tints go up to 5 and 8 bits spoil dark colours. `parts.ts`; also `cover.ts` and `skinOf()` in `shared/vehicles/trace.ts`, which read the places without the mesh's matrix. Before the materials of segment 1
+- [ ] 3. Trees as copies of a few models. `trees.ts`, and `cut.ts` must read the copy's place. It saves the most. Before the green of segment 1
+- [ ] 4. Simple shapes far off. The gain is small, so only when a measurement asks for it
+
+The grey, the traffic and the people of segment 1 need none of these.
+
+Open: the rays keep a table of triangles, 11 MB for Commercial–Broadway, and half of it is trees. Measure it on the street at the materials of segment 1.
+The scripts stand in the shared notes folder, `drive-tools/`.
+
+## The hills
+
+Tom, 2026-12-27: "real altimetry on the drive too pls so like hill inclines etc". Plan and numbers: `stimming-8d97`.
