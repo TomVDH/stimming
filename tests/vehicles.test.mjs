@@ -187,6 +187,28 @@ test('the first metro car is 12.7 m with its couplers, and its pairs couple back
   }
 });
 
+test('the light train is as big as published, and one car of a pair reaches the wire', () => {
+  const { cars, gap, floor, wire } = TRAINS.lightTrain;
+  near(cars[0].long + gap, 19.05, 0.001, 'a car with its couplers');
+  assert.deepEqual(cars.map(c => !!c.back), [false, true]);
+  // The platforms of its toy stand 1.2 m over the rails, and its ceiling hangs at 4.85 m.
+  assert.equal(floor, 1.2);
+  assert.ok(wire <= 4.5);
+  for (const [body, high] of [['lightCab', wire], ['lightMate', 4]]) {
+    const { V, meshes } = world();
+    V.body(body, 1);
+    const { min, max } = box(meshes);
+    near(max.z - min.z, 2.94, 0.12, `${body} width`);
+    near(max.y, high, 0.06, `${body} height`);
+    assert.ok(min.y >= -0.01, `${body}: ${min.y}`);
+    assert.ok(meshes.reduce((sum, m) => sum + m.geometry.attributes.position.count / 3, 0) < 17500, body);
+  }
+  // A lower wire takes the pantograph down with it.
+  const { V, meshes } = world();
+  V.body('lightCab', 1, { wire: 4.3 });
+  near(box(meshes).max.y, 4.3, 0.02, 'the pantograph');
+});
+
 test('the trolley poles touch their wire behind their foot', () => {
   for (const own of [undefined, 5]) {
     const { V, meshes } = world();

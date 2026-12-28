@@ -43,6 +43,8 @@ export function hull(w: number, foot: number, cant: number, crown: number, bend:
       const plan = (t: number) => Math.max(0, 1 - Math.abs(t) ** boxy) ** (1 / boxy);
       return {
         ahead,
+        /** The point at an angle round the nose and a height, lifted off it. */
+        spot,
         /** A band round the nose at the given heights, as a paint or as glass. a0 and a1 are shares of the way round. */
         wrap(ys: number[], f: Finish | null, a0: Share = 0, a1: Share = 1, lift = 0) {
           const from = ys.map(y => typeof a0 === 'number' ? a0 : a0(y)), to = ys.map(y => typeof a1 === 'number' ? a1 : a1(y));
