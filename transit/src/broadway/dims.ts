@@ -13,8 +13,8 @@ export const MORE = 42;
 export const street = (x: number, z: number) => PLANE[0] + PLANE[1] * x + PLANE[2] * z;
 /** The rail tops of the lower line and of the freight line. Both climb with the trench's floor. The lower line's height is read from photographs: about 7 m under the hall. */
 export const lowerRail = (x: number) => -7.4 + 0.009 * x, freightRail = (x: number) => -17.15 + 0.009 * x;
-/** The wall that holds the lower line's ledge, along z. At its west end it bends with the tracks. */
-export const LEDGE = -55.1, ledgeAt = (x: number) => LEDGE + 1.9 * Math.min(1, Math.max(0, (-96 - x) / 30));
+/** The wall that holds the lower line's ledge, along z. At both ends it bends with the tracks. */
+export const LEDGE = -55.1, ledgeAt = (x: number) => LEDGE + 1.9 * Math.min(1, Math.max(0, (-96 - x) / 30)) - 1.6 * Math.min(1, Math.max(0, (x - 20) / 85));
 /** The trench across x: its edges in z, the floor's height, and the height of the ledge with the lower line. floorNorth is where the ledge meets the north side. */
 export function trench(x: number) {
   const i = Math.max(1, Math.min(TRENCH.length - 1, TRENCH.findIndex(r => r[0] >= x) + (x > TRENCH[TRENCH.length - 1][0] ? TRENCH.length : 0))), a = TRENCH[i - 1], b = TRENCH[i];

@@ -59,7 +59,7 @@ test('the ground runs on without a cliff over the banks', () => {
 test('the lower tracks lie on the floor, clear of the platform and of each other', () => {
   for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth, TRACKS.freight]) for (const [x, z] of walk(line)) {
     const t = trench(x), over = line === TRACKS.freight ? freightRail(x) - t.floor : lowerRail(x) - t.ledge;
-    assert.ok(line === TRACKS.freight ? z > ledgeAt(x) + 1.9 : z < ledgeAt(x) - CAR.wide / 2, `${x}, ${z} is on the wrong side of the wall`);
+    assert.ok(line === TRACKS.freight ? z - 1.6 > ledgeAt(x) + 0.6 : z < ledgeAt(x) - CAR.wide / 2 - 0.3, `${x}, ${z} is on the wrong side of the wall`);
     assert.ok(z > t.floorNorth - 0.5 && z < t.floorSouth + 0.5, `${x}, ${z} is off the floor`);
     assert.ok(over > 0.18 && over < 1.95, `the rail is ${over} m over the floor at ${x}`);
   }
