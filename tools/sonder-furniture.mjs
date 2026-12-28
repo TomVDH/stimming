@@ -9,11 +9,11 @@ import { makeRoomBook } from '../shared/megacity/near/rooms.js';
 import { SETS, SHOP_LIST, SHOP_ROW, SILL_ROW } from '../shared/megacity/near/sets.js';
 import { PLACES, SHOPS } from '../shared/megacity/near/shop.js';
 import { SILL_ALTS, SILL_SETS } from '../shared/megacity/near/sill.js';
-import { TURNED } from '../shared/megacity/near/turned.js';
+import { KINDS, TURNED } from '../shared/megacity/near/turned.js';
 import { dressTower } from '../sonder/field.js';
 import { makeLife } from '../sonder/life.js';
 import { bayShape } from '../sonder/van-bay-shape.js';
-import { apartment, surfacePlan } from '../sonder/gpu/spike-surface.js';
+import { apartment, profilePlans, surfacePlan } from '../sonder/gpu/spike-surface.js';
 import { BULB, LAMP, PROP } from '../sonder/gpu/spike-shading.js';
 import { GROUPS } from '../sonder/sheet-items.js';
 
@@ -69,7 +69,7 @@ function inspect(home, face, glass, label) {
   }
 }
 
-const room = { width: 10, depth: 10, pitch: 2, gL: [0, 0], gR: [0, 0], fit: { ways: [] } };
+const room = { col: 0, f: 0, width: 10, depth: 10, pitch: 2, gL: [0, 0], gR: [0, 0], fit: { ways: [] } };
 const face = { width: room.width };
 function isolated(items, fix = 9) {
   const layout = { items, sill: [], door: [0, 0, 0, 0], lamp: [fix, 5, 2, -5] };
@@ -77,7 +77,7 @@ function isolated(items, fix = 9) {
 }
 
 /** Feed every row directly to the close mesh, including rows the tower never selects. */
-export function checkLibrary() {
+export async function checkLibrary() {
   const names = new Map();
   for (const { items } of GROUPS) for (const it of items) {
     if (it.row != null && it.kind == null) names.set(it.row, it.name);
@@ -88,27 +88,35 @@ export function checkLibrary() {
       names.set((entry >> 3) + j, `${SHOPS[Math.floor(i / PLACES)]}, place ${i % PLACES + 1}, option ${j + 1}`);
     }
   });
+  const items = SETS.map((_, row) => ({ row, x: 5, y: 0, z: -5, span: 5, mir: false, turn: false }));
   const rows = SETS.map((set, row) => {
-    const item = { row, x: 5, y: 0, z: -5, span: 5, mir: false, turn: false };
-    const actual = isolated([item]);
-    const boxes = itemBoxes(item, room.depth), expected = [], paints = new Set();
-    const parts = set.map((b, i) => {
-      const m = b[6], type = family(m);
-      if (isProfile(type)) {
-        const { name, kinds } = TURNED[Math.floor(m) - 50];
-        const choices = type === 'fixed profile' ? [kinds[Math.round(m % 1 * 10) - 5]] : kinds;
-        for (const choice of choices) for (const p of choice) paints.add(Math.fround(p.paint));
-        assert.ok(choices.some(choice => choice.every(p => actual.profiles.has(Math.fround(p.paint)))),
-          `set ${row}: missing paints for ${name}`);
-      } else if (hasContact(type)) expected.push([...boxes[i], m]);
-      return type;
-    });
-    assert.deepEqual(actual.contacts, expected, `set ${row}: contact boxes`);
-    for (const p of actual.profiles) assert.ok(paints.has(p), `set ${row}: unknown paint ${p}`);
-    if (parts.includes('plant') || parts.includes('sphere')) assert.ok(actual.generic, `set ${row}: missing props`);
+    const parts = set.map(b => family(b[6]));
     const group = row >= SHOP_ROW ? 'street' : row >= SILL_ROW && row < SILL_ROW + SILL_SETS.length ? 'sill' : 'room';
     return { row, group, name: names.get(row), parts };
   });
+  // Force every choice. Only the browser can reproduce the GPU seed.
+  for (let kind = 0; kind < KINDS; kind++) {
+    const [plan] = await profilePlans([{ room, layout: { items, sill: [] } }], { x0: 0, y0: 0 },
+      async requests => new Uint8Array(requests.length / 8).fill(kind));
+    for (const { row, parts } of rows) {
+      if (kind && !parts.includes('seeded profile')) continue;
+      const item = plan.items[row], actual = isolated([item]);
+      const boxes = itemBoxes(item, room.depth), expected = [], paints = new Set();
+      const label = `set ${row}, kind ${kind}`;
+      parts.forEach((type, i) => {
+        const m = SETS[row][i][6];
+        if (isProfile(type)) {
+          const fixed = type === 'fixed profile';
+          assert.equal(item.kinds[i], fixed ? undefined : kind, `${label}: choice ${i}`);
+          const variant = fixed ? Math.round(m % 1 * 10) - 5 : kind;
+          for (const p of TURNED[Math.floor(m) - 50].kinds[variant]) paints.add(Math.fround(p.paint));
+        } else if (hasContact(type)) expected.push([...boxes[i], m]);
+      });
+      assert.deepEqual(actual.contacts, expected, `${label}: contact boxes`);
+      assert.deepEqual(actual.profiles, paints, `${label}: profile paints`);
+      if (parts.includes('plant') || parts.includes('sphere')) assert.ok(actual.generic, `${label}: missing props`);
+    }
+  }
   for (let fix = 0; fix < LAMP_FROM + LAMPS.length; fix++) {
     const { lamp, bulb } = isolated([], fix);
     const fixture = LAMPS[fix - LAMP_FROM];
@@ -173,7 +181,7 @@ export function checkTower(visit) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), visit = Number(args.find(a => a !== '--rows') ?? 7);
   assert.ok(Number.isInteger(visit) && visit > 0 && visit < 1000000, 'Use a tower seed from 1 to 999999.');
-  const rows = checkLibrary();
+  const rows = await checkLibrary();
   const totals = {};
   for (const { group, parts } of rows) {
     const bucket = totals[group] ??= { sets: 0, parts: 0 };
@@ -195,7 +203,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   console.log(`${kinds.size} profile families use seeded variants in room and sill definitions.`);
   const tower = checkTower(visit);
-  console.log(`Tower ${visit}: ${tower.rooms} rooms. Layout counts overlap. Street sets excluded.`);
+  console.log(`Tower ${visit}: ${tower.rooms} rooms. First variants only. Layout counts overlap. Street sets excluded.`);
   console.table(tower.counts);
   console.log(`${tower.outside} parts beyond glass; ${tower.clipped} recessed sills skipped; ${tower.extraContacts} close-only contact boxes.`);
 }

@@ -12,11 +12,62 @@ import { bandHeight, detailBands } from './spike-interiors.js';
 import { SETS, SILL_ROW } from '../../shared/megacity/near/sets.js';
 import { SILL_ALTS } from '../../shared/megacity/near/sill.js';
 import { LAMPS, LAMP_FROM } from '../../shared/megacity/near/lamps.js';
-import { TURNED } from '../../shared/megacity/near/turned.js';
-import { depthMaterial, surfaceMaterial, WALL, DOOR, TRIM, HALL, PROP, LAMP, CLOCK, BULB } from './spike-shading.js';
+import { TURNED, turned } from '../../shared/megacity/near/turned.js';
+import { depthMaterial, profilePicks, surfaceMaterial, WALL, DOOR, TRIM, HALL, PROP, LAMP, CLOCK, BULB } from './spike-shading.js';
 
-/** @param {any} home @param {any} face @param {boolean} coarse @param {number[][]} glass */
-export function apartment(home, face, coarse = false, glass = []) {
+function shelfItem(room, code, i, alt) {
+  const x = (i + (code & 16 ? 0.71 : 0.29)) * room.pitch;
+  const y = room.sills >> i & 1 ? 0.83 : 0.44;
+  const row = SILL_ROW + ((code & 15) - 1) * SILL_ALTS + alt;
+  return { x, y, z: -0.19, row, span: 1, turn: false, mir: false };
+}
+
+// A glass matches its bottle. A cup matches its teapot.
+const pairs = new Map([[turned('drinking glass'), turned('bottle')], [turned('cup'), turned('teapot')]]);
+const succulent = turned('succulent');
+
+/** Keep the choices with each room across detail rebuilds.
+ * @param {any[]} homes @param {{x0:number, y0:number}} slot
+ * @param {(requests:number[]) => Promise<Uint8Array>} pick */
+export async function profilePlans(homes, slot, pick) {
+  const requests = [];
+  const plans = homes.map(({ room, layout }) => {
+    function ask(wi, group, x = 0, y = 0) {
+      const index = requests.length / 8;
+      requests.push(slot.x0 + room.col, slot.y0 + room.f, wi, group, x, y, 0, 0);
+      return index;
+    }
+    function plan(it, wi) {
+      let boxes;
+      const indices = SETS[it.row].map((part, i) => {
+        const m = part[6];
+        const id = Math.floor(m);
+        if (!TURNED[id - 50] || m - id > 0.45) return -1;
+        const group = (pairs.get(id) ?? id) - 50;
+        if (id !== succulent) return ask(wi, group);
+        boxes ??= itemBoxes(it, room.depth);
+        const [a, b, y] = boxes[i];
+        return ask(wi, group, (a + b) / 2, room.f * FLOOR_H + y);
+      });
+      return picks => ({ ...it, kinds: indices.map(j => j < 0 ? undefined : picks[j]) });
+    }
+    const items = layout.items.map(it => plan(it, -1));
+    const shelves = layout.sill.map((code, wi) => {
+      if (!(code & 15)) return null;
+      const choice = ask(wi, -1);
+      // Queue both options to avoid a second GPU read.
+      const options = Array.from({ length: SILL_ALTS }, (_, alt) => plan(shelfItem(room, code, wi, alt), wi));
+      return picks => options[picks[choice]](picks);
+    });
+    return picks => ({ items: items.map(resolve => resolve(picks)), shelves: shelves.map(resolve => resolve?.(picks)) });
+  });
+  const picks = await pick(requests);
+  if (picks.length !== requests.length / 8) throw Error('Incomplete room profile lookup');
+  return plans.map(resolve => resolve(picks));
+}
+
+/** @param {any} home @param {any} face @param {boolean} coarse @param {number[][]} glass @param {any} [plan] */
+export function apartment(home, face, coarse = false, glass = [], plan) {
   const { room, layout } = home, { width, depth, wing } = room;
   const shapes = [], contacts = [], up = new Vector3(0, 1, 0);
   function add(g, kind, centre, extent, skip = -1) {
@@ -121,11 +172,11 @@ export function apartment(home, face, coarse = false, glass = []) {
     1: 0xbdbbb7, 2: 0xb3b1a0, 3: 0xba6e4c, 4: 0xd69a54, 5: 0x242126, 7: 0x25422b,
     8: 0xe0d5af, 9: 0xb69668, 10: 0x839391, 19: 0x4c8736, 20: 0x556e36, 21: 0xf5b7b1, 25: 0xabb0b4,
   };
-  const items = [...layout.items];
+  const items = [...(plan?.items ?? layout.items)];
   layout.sill.forEach((code, i) => {
-    const thing = code & 15;
-    if (!thing || coarse) return;
-    const x = (i + (code & 16 ? 0.71 : 0.29)) * room.pitch, y = room.sills >> i & 1 ? 0.83 : 0.44;
+    if (!(code & 15) || coarse) return;
+    const item = plan?.shelves[i] ?? shelfItem(room, code, i, 0);
+    const { x, y } = item;
     // On the recessed end the window starts behind the shelf.
     if (bendAt(face, x) < -0.2) return;
     box(1, x, y - 0.015, -0.19, 0.68, 0.03, 0.26);
@@ -134,7 +185,7 @@ export function apartment(home, face, coarse = false, glass = []) {
       box(1, x, 0.11, -0.19, 0.62, 0.02, 0.24);
       box(9, x - 0.08, 0.225, -0.19, 0.4, 0.21, 0.18);
     }
-    items.push({ x, y, z: -0.19, row: SILL_ROW + (thing - 1) * SILL_ALTS, span: 0, turn: false, mir: false });
+    items.push(item);
   });
   for (const it of items) itemBoxes(it, depth).forEach(([a, b, l, h, f, t], i) => {
     const m = SETS[it.row][i][6], type = Math.floor(m), prop = TURNED[type - 50];
@@ -151,7 +202,8 @@ export function apartment(home, face, coarse = false, glass = []) {
       const turn = Math.round((m - type) * 10), k = Math.min(w, d) / (2 * prop.R);
       const angle = (turn > 0 && turn < 5 ? turn - 1 : 0) * Math.PI / 2;
       const c = Math.cos(angle) * k, s = Math.sin(angle) * k;
-      parts(prop.kinds[turn >= 5 ? turn - 5 : 0], (u, v, r) => {
+      const kind = turn >= 5 ? turn - 5 : it.kinds?.[i] ?? 0;
+      parts(prop.kinds[kind], (u, v, r) => {
         const X = (c * u + s * r) * (it.mir ? -1 : 1), Z = c * r - s * u;
         return new Vector3(x + (it.turn ? Z : X), l + v * (h - l) / prop.H, z + (it.turn ? X : Z));
       }, k);
@@ -246,8 +298,9 @@ function pack(geometry) {
 }
 
 /** @param {any} o */
-export function surfaceTrial({ THREE, TSL, rooms, tower, book, slot, keep, U }) {
+export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U }) {
   const records = surfacePlan(tower, book, slot);
+  const plans = await profilePlans(tower.homes, slot, requests => profilePicks(THREE, TSL, renderer, rooms.uniforms, requests));
   const group = new Group(), bands = new Map();
   // One row holds the room, its panes and the contact boxes.
   const firstBox = 3 + 3 * Math.max(...records.map(rec => rec.glass.length));
@@ -281,7 +334,7 @@ export function surfaceTrial({ THREE, TSL, rooms, tower, book, slot, keep, U }) 
     const block = new Group(), piles = new Map();
     for (const { home, face, front, row, glass } of homes) {
       const { room } = home, bottom = room.f * FLOOR_H;
-      const { geometry, contacts } = apartment(home, front.face, coarse, glass);
+      const { geometry, contacts } = apartment(home, front.face, coarse, glass, plans[row]);
       const base = row * stride * 4;
       if (coarse) {
         data[base + 9] = Math.min(contacts.length, MAX_BOXES);

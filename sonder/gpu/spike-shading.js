@@ -5,6 +5,8 @@ import { parts, maker } from '../../shared/megacity/near/tsl-parts.js';
 import { REC } from '../../shared/megacity/near/layout.js';
 import { FLOOR_H } from '../../shared/megacity/vancouver.js';
 import { LAMP_FROM } from '../../shared/megacity/near/lamps.js';
+import { KINDS, turned } from '../../shared/megacity/near/turned.js';
+import { SILL_ALTS } from '../../shared/megacity/near/sill.js';
 
 // Negative IDs distinguish the shell from the layout's furniture codes.
 export const WALL = -1, DOOR = -2, TRIM = -3, HALL = -4, PROP = -5, LAMP = -6, CLOCK = -7, BULB = -8;
@@ -18,6 +20,61 @@ function roomKit(THREE, T, R, swap = {}) {
   const bind = (name, type, args, body) => F[name] = make(name, type, args, body);
   roomFns(T, R, G, bind, ret, pick, false, '');
   return { G, F, global, ret };
+}
+
+/** Ask the room kit once. CPU sine changes the room seed.
+ * @param {any} THREE @param {any} T @param {any} renderer
+ * @param {any} uniforms @param {number[]} requests */
+export async function profilePicks(THREE, T, renderer, uniforms, requests) {
+  const count = requests.length / 8;
+  if (!count) return new Uint8Array();
+  // A row of 64 RGBA pixels fits WebGPU's readback alignment.
+  const width = 64, height = Math.ceil(count / width);
+  const data = new Float32Array(width * height * 8);
+  data.set(requests);
+  const table = new THREE.DataTexture(data, width * 2, height, THREE.RGBAFormat, THREE.FloatType);
+  table.needsUpdate = true;
+  const target = new THREE.RenderTarget(width, height, { depthBuffer: false });
+  const material = new THREE.MeshBasicNodeMaterial();
+  const { F } = roomKit(THREE, T, uniforms);
+  material.fragmentNode = T.Fn(() => {
+    const pixel = T.ivec2(T.screenCoordinate);
+    const at = T.ivec2(pixel.x.mul(2), pixel.y);
+    const address = T.textureLoad(table, at).toVar();
+    const pos = T.textureLoad(table, at.add(T.ivec2(1, 0))).xy;
+    const seed = F.rmHash(address.xy).mul(97).toVar();
+    const wi = address.z, group = address.w;
+    const sd = T.select(wi.lessThan(0), seed, seed.add(wi.mul(3.71)).add(0.5)).toVar();
+    T.If(group.equal(turned('succulent') - 50), () => {
+      sd.addAssign(T.floor(pos.x.mul(9)).mul(1.7).add(T.floor(pos.y.mul(5))));
+    });
+    const kind = T.floor(F.rmPick(sd, group.add(80)).mul(KINDS));
+    const shelf = T.floor(F.rmHash(T.vec2(wi.add(3.7), seed)).mul(SILL_ALTS));
+    return T.vec4(T.select(group.lessThan(0), shelf, kind).div(255), 0, 0, 1);
+  })();
+  const previous = renderer.getRenderTarget();
+  try {
+    renderer.setRenderTarget(target);
+    new THREE.QuadMesh(material).render(renderer);
+    renderer.setRenderTarget(previous);
+    const bytes = await renderer.readRenderTargetPixelsAsync(target, 0, 0, width, height);
+    const picks = new Uint8Array(count);
+    for (let i = 0; i < count; i++) {
+      // WebGL reads from the bottom. TSL counts from the top.
+      const row = Math.floor(i / width);
+      const y = renderer.backend.isWebGLBackend ? height - 1 - row : row;
+      const p = (y * width + i % width) * 4;
+      const limit = requests[i * 8 + 3] < 0 ? SILL_ALTS : KINDS;
+      if (bytes[p + 3] !== 255 || bytes[p] >= limit) throw Error('Invalid room profile lookup');
+      picks[i] = bytes[p];
+    }
+    return picks;
+  } finally {
+    if (renderer.getRenderTarget() === target) renderer.setRenderTarget(previous);
+    table.dispose();
+    target.dispose();
+    material.dispose();
+  }
 }
 
 // Project the hit back towards the eye through this room's windows.

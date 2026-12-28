@@ -35,7 +35,7 @@ export async function compare() {
     new THREE.Vector4(width, width - 0.28, FLOOR_H, 0.1), U.uSheen, 0, new THREE.Vector3(shell.x, shell.y, slot.x0));
   const face = { mesh: pane, width, pitch: width, origin: new THREE.Vector3(), rotY: 0, floors: 1, cols: [0], col0: 0 };
   const tower = { faces: [face], homes: [home] };
-  const trial = surfaceTrial({ THREE, TSL, rooms, tower, book, slot, U, keep: o => o });
+  const trial = await surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, U, keep: o => o });
   trial.focus(0);
   const camera = new THREE.PerspectiveCamera(23, 1.5, 0.05, 20);
   const views = [pane, trial.group].map((object, i) => {
