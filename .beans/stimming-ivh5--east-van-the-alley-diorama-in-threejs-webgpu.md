@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T03:15:43Z
+updated_at: 2026-12-28T03:43:38Z
 parent: stimming-fyt4
 ---
 
@@ -118,3 +118,5 @@ Tom: "Do step 10, then stop". While the work ran, he asked: "are these cross str
 - 2026-12-27, Tom: "make the cross streets realistic 00 realistic car velocity". Commercial Diversion runs at about 48 km/h with cars in groups; the four local streets at about 30 with a car now and then; the hour sets how many. The walks take old, dark concrete.
 
 - 2026-12-27, Tom: empty spaces before downtown, haze in layers, soft distance, light flicker. Trees along the real streets, roof machines, 2,570 far lamps, low and drifting haze, distance blur, twinkle. "move the street lamps one step down": the pole by the camera has no lamp now. Open: Scotia Tower; new roofs, less dusty, with real anisotropy.
+
+- 2026-12-27, Tom: a longer alley before the first street (Salsbury Drive is out of the picture), free camera controls in Dev, "absolute slightly stylised photorealism", Scotia Tower with its mark, new roofs, and the good shared shaders wired in: Film, Lens, Bloom, Bokeh, Far lights, Water on the inlet. Near lamps and windows are brighter against the far town.

@@ -14,8 +14,8 @@ export const KINDS = ['sedan', 'hatch', 'suv', 'van', 'pickup', 'small', 'evhatc
 const COATS = [0xc9cac8, 0xb9bbbb, 0x8b8f92, 0x54585c, 0x24272a, 0x17191b, 0x1f3049, 0x5e1a18, 0x2d4036, 0x9a8f7a];
 // Each street by its distance: cars an hour in one lane at the evening peak, the speed most drive, and the cars in a group.
 // Commercial Diversion is a main road at 50 km/h, and its traffic lights send cars in groups.
-// The other four are local streets at 30. Vancouver aims for under 50 cars an hour on a bike street, both ways.
-const STREETS = { 94: [32, 9.2, 1], 184: [430, 13.6, 7], 249: [28, 9, 1], 415: [22, 8.5, 1], 519: [24, 8.5, 1] };
+// The other three are local streets at 30. Vancouver aims for under 50 cars an hour on a bike street, both ways.
+const STREETS = { 184: [430, 13.6, 7], 249: [28, 9, 1], 415: [22, 8.5, 1], 519: [24, 8.5, 1] };
 // How busy the streets are at an hour, against the evening peak.
 const HOURS = [[0, 0.14], [2, 0.05], [4.5, 0.05], [6, 0.3], [8, 0.92], [10, 0.68], [13, 0.76], [15.5, 0.92], [17, 1], [19, 0.76], [21, 0.46], [23, 0.24], [24, 0.14]];
 export function busyAt(hour) {

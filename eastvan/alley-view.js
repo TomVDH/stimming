@@ -6,7 +6,10 @@ import * as TSL from 'three/tsl';
 import { startRenderer } from '../shared/backend.js';
 import { dayClock, photocell } from '../shared/daytime.js';
 import { makeGrade } from '../shared/grade-tsl.js';
-import { bokehPass } from '../shared/three-post-tsl.js';
+import { makeToyFilm } from '../shared/film-tsl.js';
+import { filmClock } from '../shared/film.js';
+import { lensLights } from '../shared/lenslights.js';
+import { bloomPass, bokehPass } from '../shared/three-post-tsl.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
@@ -14,11 +17,11 @@ import { onQuality, quality } from '../shared/stim.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { CAMERA, CLOUDS, FOCUS, HAZE, LAMPS, LIGHT, MIRROR, RINGS, SCENE, SHADE, SKY, SURFACES, TIME, VIEW } from './view-dev.js';
+import { BLOOM, CAMERA, CLOUDS, FOCUS, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, RINGS, SCENE, SHADE, SHOTS, SKY, SURFACES, TIME, VIEW } from './view-dev.js';
 import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
- * told.hour(h) and told.sky(sky) hear each change, for the bar.
+ * told.hour(h), told.sky(sky) and told.camera(pov) hear each change, for the bar and the Dev rows.
  * show(false) stops all drawing; show(true) goes on. */
 export async function openAlley(root, { query = new URLSearchParams(location.search), told = {} } = {}) {
   root.classList.add('av');
@@ -32,14 +35,17 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
   const grade = makeGrade(TSL, GPU, { look: { curve: 7, dither: 1 }, changed: () => ask() });
   // Screen light gives the soft shade and smooths the edges over frames. The grade goes on top.
-  const D = 'three/addons/tsl/display/', NODES = { ssgi: 'SSGINode', ao: 'GTAONode', ssr: 'SSRNode', traa: 'TRAANode', denoise: 'DenoiseNode', temporalReproject: 'TemporalReprojectNode', recurrentDenoise: 'RecurrentDenoiseNode' };
-  const nodes = Object.fromEntries(await Promise.all(Object.entries(NODES).map(async ([k, n]) => [k, (await import(`${D}${n}.js`))[k]])));
+  const D = 'three/addons/tsl/display/', NODES = { ssgi: 'SSGINode', ao: 'GTAONode', ssr: 'SSRNode', traa: 'TRAANode', denoise: 'DenoiseNode', temporalReproject: 'TemporalReprojectNode', recurrentDenoise: 'RecurrentDenoiseNode', bloom: 'BloomNode' };
+  const nodes = Object.fromEntries(await Promise.all(Object.entries(NODES).map(async ([k, n]) => [k, (await import(`${D}${n}.js`))[k === 'bloom' ? 'default' : k]])));
   const screen = makeScreenLight(TSL, GPU, renderer, alley.scene, alley.cam, nodes), { pipe } = screen;
   const shade = SHADE, mirror = MIRROR, surfaces = SURFACES;
   // The fog lies on the finished light, and the rain falls in front of it.
   const farCam = alley.cam.clone(), inlet = makeInletFog(GPU, TSL, renderer, alley.scene, farCam, alley.hazy, alley.u);
   const rain = makeRain(GPU, TSL, alley.head.places['lamp street 0']);
-  let joined = null, town = null, soft = null, up = 0;
+  // Film and the lens lie over the finished picture, in display colour.
+  const film = VIEW.film = makeToyFilm(TSL, GPU, renderer, { toy: 'eastvan', camera: alley.cam, dist: () => 60, glass: true, look: LOOK.film ? {} : null }), beat = filmClock(film.look.fps), flares = lensLights(() => film, 'eastvan');
+  const sunAt = new GPU.Vector3(), lampAt = ['lamp street 0', 'lamp street 1'].map(k => alley.head.places[k]).filter(Boolean).map(p => new GPU.Vector3(...p.at));
+  let joined = null, town = null, soft = null, glow = null, up = 0, level = 0, shine = 0, gate = 1;
   const reshade = () => {
     // The mirror stays in the graph: to add it later builds every material again.
     // On a dry lane its rays have no length and add no light.
@@ -47,14 +53,16 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     screen.set({ gi: 'gtao', ssr: 'mirror' }, shade, wet > 0.02 ? { ...mirror, amount: mirror.amount * wet } : { ...mirror, amount: 0, quality: 0, reach: 0, res: 0.25 });
     // A new graph loses the air and the grade, so they join it again.
     if (pipe.outputNode === joined) return;
-    // The town's lamps lie behind the fog. The lens then softens the distance, and the rain falls near.
-    town?.dispose(); soft?.dispose();
+    // The fog lies on the light, and the lens softens the distance. The far lamps go on top as sharp points, and the rain falls near.
+    town?.dispose(); soft?.dispose(); glow?.dispose();
     town = alley.farLamps(screen.depth);
-    const lit = TSL.vec4(pipe.outputNode.rgb.add(TSL.pass(town.scene, alley.cam).rgb), 1), seen = TSL.convertToTexture(inlet.over(TSL.convertToTexture(lit)));
+    const seen = TSL.convertToTexture(inlet.over(TSL.convertToTexture(pipe.outputNode)));
     soft = bokehPass(GPU, TSL, seen, lensDepth(screen.depth), alley.cam, { max: 0.01, samples: 32 });
     soft.look(0, 0);
-    joined = pipe.outputNode = grade.node(TSL.convertToTexture(TSL.vec4(soft.node.rgb.add(TSL.pass(rain.scene, alley.cam).rgb), 1)));
-    fit(); twinkle(); blur();
+    const clean = TSL.convertToTexture(TSL.vec4(soft.node.rgb.add(TSL.pass(town.scene, alley.cam).rgb).add(TSL.pass(rain.scene, alley.cam).rgb), 1));
+    glow = bloomPass(GPU, TSL, nodes.bloom, clean, { ...BLOOM, renderer });
+    joined = pipe.outputNode = grade.node(TSL.convertToTexture(TSL.vec4(clean.rgb.add(glow.rgb), 1)));
+    fit(); twinkle(); blur(); bloom();
     pipe.outputColorTransform = false;
     pipe.needsUpdate = true;
   };
@@ -62,10 +70,19 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   // Near things and the bare sky count as in focus, so only the far town softens.
   const sharp = TSL.uniform(FOCUS.focus);
   const lensDepth = depth => ({ sample: at => { const { near, far } = alley.cam, own = TSL.perspectiveDepthToViewZ(depth.sample(at).r, TSL.float(near), TSL.float(far)).negate(), z = TSL.mix(TSL.max(own, sharp), sharp, TSL.step(40000, own)); return { r: TSL.float(far).sub(TSL.float(near * far).div(z)).div(far - near) }; } });
-  const twinkle = () => town?.set({ ...LAMPS, time: seconds, level: alley.u.lamp.value, up }), blur = () => { sharp.value = FOCUS.focus; soft?.set(FOCUS.focus, FOCUS.far / 1000); };
+  const twinkle = () => town?.set({ ...LAMPS, time: seconds, level, up }), blur = () => { sharp.value = FOCUS.focus; soft?.set(FOCUS.focus, FOCUS.far / 1000); };
+  // The eye opens in the dark, so the bloom's threshold moves with the exposure. shine is what the picture shows as white.
+  const bloom = () => { if (!glow) return; glow.strength.value = LOOK.bloom ? BLOOM.strength : 0; glow.radius.value = BLOOM.radius; glow.threshold.value = BLOOM.threshold * gate; };
+  /** The sun and the near street lamps, for the lens. */
+  function flare() {
+    const on = LOOK.flare ? 1 : 0;
+    flares.put('sun', sunAt.copy(alley.cam.position).addScaledVector(alley.u.sun.value, 9000), { camera: alley.cam, k: on * shine, col: [1, 0.86, 0.66], r: 0.006, cover: alley.sees(alley.u.sun.value) ? 1 : 0 });
+    lampAt.forEach((p, i) => flares.put(i ? `lamp ${i}` : 'lamp', p, { camera: alley.cam, k: on * up * 0.35, col: [1, 0.78, 0.52], r: 0.004 }));
+    flares.done();
+  }
   const num = (k, bag, key) => { if (query.has(k)) bag[key] = +query.get(k); };
   const pov = CAMERA, light = LIGHT, drag = { turn: 0, tilt: 0 };
-  for (const k of ['bearing', 'pitch', 'lens']) num(k, pov, k);
+  for (const k of ['bearing', 'pitch', 'lens', 'ahead', 'side', 'lift']) num(k, pov, k);
   for (const [k, key] of [['ev', 'exposure'], ['con', 'contrast'], ['sat', 'sat'], ['temp', 'temp'], ['tint', 'tint'], ['haze', 'haze'], ['air', 'air'], ['fill', 'fill']]) num(k, light, key);
   // Each render starts three.js's own frame callback, which then runs without end.
   const rest = () => renderer._animation.stop();
@@ -99,14 +116,18 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     // A dark sky brings the lamps on early.
     alley.traffic.hour(clock.hour);
     up = photocell(Math.min(1, now.lamps + w.dark), 0.55, time.cell);
-    const lamp = k.screen * up, drops = k.screen * (0.05 + 0.5 * now.day);
+    const lamp = level = k.screen * up, drops = k.screen * (0.05 + 0.5 * now.day);
     rain.u.sky.value.set(drops * 0.9, drops * 0.97, drops);
     alley.light({
       ...light, air: light.air + air.murk, low: HAZE.low, lowTop: HAZE.top, fill: light.fill * k.fill * w.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight,
-      night: dark * 0.7, stars: now.stars * k.screen * 0.35, town, glow: k.screen * k.glow, lamp,
+      night: dark * 0.7, stars: now.stars * k.screen * 0.35, town, glow: k.screen * k.glow * light.windows, lamp: lamp * light.lamps,
     });
     rain.u.lamp.value.set(1, 0.76, 0.5).multiplyScalar(lamp * 150);
     wetten();
+    gate = 2 ** -(light.exposure + k.ev + w.ev);
+    // A low sun is dimmer than a high one, and cloud hides its disc.
+    shine = w.disc * Math.min(1, Math.max(0, (d.height + 0.6) / 2.4)) * 0.8;
+    bloom();
     grade.set({ ev: light.exposure + k.ev + w.ev, contrast: light.contrast * k.contrast * w.contrast, sat: light.sat * w.sat, temp: light.temp + k.temp + w.temp, tint: light.tint + k.tint });
   }
   /** Rain fills the low middle of the lane, and its asphalt goes dark. */
@@ -117,13 +138,28 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     alley.u.ring.value = RINGS.ringSize;
     reshade();
   }
+  // With ?dev the camera walks: W A S D, Q and E for height, Shift to go faster. The drag then turns it freely, and the wheel sets the lens.
+  const free = query.has('dev'), held = new Set(), WALK = { KeyW: [1, 0, 0], KeyS: [-1, 0, 0], KeyD: [0, 1, 0], KeyA: [0, -1, 0], KeyE: [0, 0, 1], KeyQ: [0, 0, -1] };
+  const put = (key, v) => { const [lo, hi] = REACH[key]; pov[key] = Math.min(hi, Math.max(lo, v)); };
+  let quick = false;
+  function stroll(dt) {
+    const [f, r, up] = [...held].reduce((s, k) => s.map((v, i) => v + WALK[k][i]), [0, 0, 0]), way = alley.head.lane.ahead, step = dt * (quick ? 6 : 1.6);
+    // The keys go where the camera looks; the values run along the alley and across it.
+    const turn = pov.bearing * Math.PI / 180 - Math.atan2(way[0], -way[2]), c = Math.cos(turn), s = Math.sin(turn);
+    put('ahead', pov.ahead + (f * c - r * s) * step); put('side', pov.side + (f * s + r * c) * step); put('lift', pov.lift + up * step);
+    left = SETTLE;
+    told.camera?.(pov);
+  }
   function draw() {
     queued = 0;
     if (!shown) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
+    // Film shows thirty frames a second.
+    if (film.on && live()) { beat.fps = film.look.fps; if (!beat.due(performance.now())) { queued = requestAnimationFrame(draw); return; } }
     const at = performance.now(), dt = Math.min(0.05, (at - then) / 1000), run = live(), stir = run && stirs();
     then = at;
+    if (held.size) stroll(dt);
     if (run) alley.u.time.value = seconds += dt;
     // Moving weather draws fewer pixels, so it stays smooth; at rest the picture is sharp again.
     const pace = stir ? 'weather' : run ? 'traffic' : 'rest';
@@ -150,9 +186,13 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     farCam.copy(alley.cam);
     inlet.render(dt);
     twinkle();
+    flare();
+    renderer.setRenderTarget(film.frame(at));
     screen.render();
+    renderer.setRenderTarget(null);
+    film.render(at);
     frames++;
-    if (--left > 0 || run) queued = requestAnimationFrame(draw); else rest();
+    if (--left > 0 || run || held.size) queued = requestAnimationFrame(draw); else rest();
   }
   const ask = () => { left = SETTLE; awake = performance.now() + 60000; if (queued || !shown) return; then = performance.now(); queued = requestAnimationFrame(draw); };
   // The traffic and the weather move for a minute after the last touch; then the page rests.
@@ -168,15 +208,28 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   new ResizeObserver(() => { fit(); ask(); }).observe(canvas);
   onQuality(() => { fit(); ask(); });
 
-  // The drag is a small look round, never a walk.
+  if (free) {
+    addEventListener('keydown', e => {
+      if (!shown || !WALK[e.code] || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, [contenteditable]')) return;
+      quick = e.shiftKey;
+      held.add(e.code);
+      ask();
+    });
+    addEventListener('keyup', e => { quick = e.shiftKey; held.delete(e.code); });
+    addEventListener('blur', () => held.clear());
+    canvas.addEventListener('wheel', e => { e.preventDefault(); put('lens', pov.lens * Math.exp(-e.deltaY * 0.0012)); told.camera?.(pov); ask(); }, { passive: false });
+    VIEW.shoot = shot => { Object.assign(pov, shot); drag.turn = drag.tilt = 0; told.camera?.(pov); ask(); };
+  }
+
+  // Without ?dev the drag is a small look round, never a walk.
   let from = null;
   const clamp = (v, m) => Math.min(m, Math.max(-m, v));
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointermove', e => {
     if (!from) return;
     const k = alley.cam.fov / canvas.clientHeight;
-    drag.turn = clamp(drag.turn - (e.clientX - from[0]) * k, 9);
-    drag.tilt = clamp(drag.tilt + (e.clientY - from[1]) * k, 2);
+    if (free) { put('bearing', pov.bearing - (e.clientX - from[0]) * k); put('pitch', pov.pitch + (e.clientY - from[1]) * k); told.camera?.(pov); }
+    else { drag.turn = clamp(drag.turn - (e.clientX - from[0]) * k, 9); drag.tilt = clamp(drag.tilt + (e.clientY - from[1]) * k, 2); }
     from = [e.clientX, e.clientY];
     ask();
   });
@@ -190,6 +243,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (bag === surfaces || bag === clouds || bag === RINGS) stale = true;
     if (bag === sky) showSky();
     if (bag === FOCUS) blur();
+    if (bag === BLOOM || key === 'bloom') bloom();
+    if (bag === LOOK && LOOK.film !== film.on) film.set(LOOK.film ? film.look : null);
     if (bag === SCENE) alley.showSet(key, SCENE[key]);
     if (bag === shade || bag === mirror) reshade();
     ask();
@@ -229,7 +284,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   return {
     goTo, setSky,
     /** Looks down the lane again. */
-    home() { drag.turn = drag.tilt = 0; ask(); },
+    home() { drag.turn = drag.tilt = 0; if (free) VIEW.shoot(SHOTS.alley); ask(); },
     /** Starts or stops the drawing. */
     show(on) {
       shown = on;

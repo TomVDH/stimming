@@ -173,7 +173,7 @@ let corner = null, inCorner = false;
 
 /* ---------- the View: the alley that looks at downtown ---------- */
 // It is stop 6, with a canvas and a renderer of its own. The walk's loop sleeps while it shows.
-const viewEl = document.getElementById('view'), told = { hour: h => showHour(h), sky: s => showSky(s) }, note = document.getElementById('note');
+const viewEl = document.getElementById('view'), told = { hour: h => showHour(h), sky: s => showSky(s), camera: pov => showCamera(pov) }, note = document.getElementById('note');
 let opening = null, viewer = null, inView = false;
 function say(text) { note.textContent = text; note.hidden = !text; }
 function showView(on) {
@@ -356,6 +356,8 @@ function showSky({ storm, fog }) {
   ui.setting('weather.fog').set(fog);
   ui.action('weather').label = SKY_NAMES[skyNow] ?? 'Weather';
 }
+/** The View says its camera; the Dev rows show it. */
+const showCamera = pov => { for (const k in pov) ui.setting(`cam.${k}`)?.set(pov[k]); };
 onQuality(() => { resize(); wake(); });
 
 function resize() {

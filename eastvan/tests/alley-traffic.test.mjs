@@ -8,8 +8,8 @@ import { KINDS, POOL, busyAt, makeFlow, poseAt } from '../alley-traffic.js';
 
 const raw = gunzipSync(readFileSync(new URL('../data/alley.bin.gz', import.meta.url))), head = JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)));
 
-test('five streets cross the alley, each with a lane both ways', () => {
-  assert.deepEqual(head.streets.map(s => s.far), [94, 184, 249, 415, 519]);
+test('four streets cross the alley, each with a lane both ways', () => {
+  assert.deepEqual(head.streets.map(s => s.far), [184, 249, 415, 519]);
   assert.deepEqual(head.streets.filter(s => s.drive).map(s => s.far), [184]);
   for (const { far, lanes } of head.streets) {
     assert.equal(lanes.length, 2);
@@ -22,7 +22,7 @@ test('five streets cross the alley, each with a lane both ways', () => {
 
 test('the parked cars stand on their wheels, apart from each other', () => {
   const spots = Object.entries(head.places).filter(([k]) => k.startsWith('parked ')).map(([, p]) => p);
-  assert.equal(spots.length, 14);
+  assert.equal(spots.length, 12);
   for (const [i, a] of spots.entries()) {
     assert.ok(a.up[1] > 0.95);
     for (const b of spots.slice(i + 1)) assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]) > 5.2);
@@ -31,7 +31,7 @@ test('the parked cars stand on their wheels, apart from each other', () => {
 
 test('the picture opens with a car in view on the first street', () => {
   const { lanes } = makeFlow(head.streets);
-  assert.ok(lanes.filter(l => l.far === 94).some(l => l.cars.some(c => Math.abs(c.s - c.long / 2 - l.long / 2) < 1.3)));
+  assert.ok(lanes.filter(l => l.far === 184).some(l => l.cars.some(c => Math.abs(c.s - c.long / 2 - l.long / 2) < 1.3)));
 });
 
 test('ten minutes of traffic: no car meets another, no copy serves two cars, and one bus runs on Commercial Diversion', () => {
@@ -88,7 +88,7 @@ test('an hour of traffic at the evening peak has real numbers and real speeds', 
   // Commercial Diversion is a main road; the others are quiet local streets.
   assert.ok(met[184] > 550 && met[184] < 1100, String(met[184]));
   assert.ok(mean(184) > 41 && mean(184) < 54, String(mean(184)));
-  for (const far of [94, 249, 415, 519]) {
+  for (const far of [249, 415, 519]) {
     assert.ok(met[far] > 20 && met[far] < 95, `${far}: ${met[far]}`);
     assert.ok(mean(far) > 26 && mean(far) < 36, `${far}: ${mean(far)}`);
   }

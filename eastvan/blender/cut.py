@@ -1,8 +1,8 @@
 # Removes what the alley's eye can never see, for the engine.
-#   Blender -b in.blend -P cut.py -- see <eye 0-4> seen0.npz
+#   Blender -b in.blend -P cut.py -- see <eye 0-10> seen0.npz
 #   Blender -b in.blend -P cut.py -- cut out.blend seen0.npz seen1.npz ...
 # "see" casts one ray for each pixel, then one to the sun and one off wet ground.
-import bmesh, bpy, math, sys, time
+import bmesh, bpy, json, math, sys, time
 from collections import Counter
 import numpy as np
 from mathutils import Matrix, Vector
@@ -11,10 +11,11 @@ from mathutils.bvhtree import BVHTree
 MODE, *ARGS = sys.argv[sys.argv.index('--') + 1:]
 scene = bpy.context.scene
 cam = scene.camera
-# A small drag moves the eye, so the cut looks from the middle and four sides.
-EYES = [(0, 0), (-0.6, 0.2), (0.6, 0.2), (-0.6, -0.2), (0.6, -0.2)]
+# The Dev sheet can walk the eye a little, so the cut looks from the middle, four sides, and on along the alley.
+# Each row: metres to the right, up and ahead.
+EYES = [(0, 0, 0), (-0.6, 0.2, 0), (0.6, 0.2, 0), (-0.6, -0.2, 0), (0.6, -0.2, 0), (0, 3.6, 1), (-1.4, 0.4, 4), (1.4, 0.8, 5), (0, 0, 10), (-1.2, 0.5, 17), (1.0, 2.2, 14)]
 # Wider than the frame, so a wide screen or a small turn shows no hole.
-HALF_W, HALF_H, TALL = math.radians(50), math.radians(25), 2400
+HALF_W, HALF_H, TALL = math.radians(52), math.radians(33), 2700
 # The Hour control moves the sun: bearing and height, afternoon to dusk.
 SUNS = [(287, 7.5), (300, 2.0), (270, 24.0), (235, 45.0)]
 
@@ -50,8 +51,10 @@ def see(which, path):
     print('SEE', which, len(polys), 'faces', f'{time.time() - clock:.0f} s to build', flush=True)
     rng, cast = np.random.default_rng(which), tree.ray_cast
     turn = np.array(cam.matrix_world.to_3x3())
-    side, up = EYES[which]
-    eye = cam.matrix_world.translation + Vector(turn[:, 0]) * side + Vector((0, 0, up))
+    side, up, ahead = EYES[which]
+    way = json.loads(scene['lane'])
+    down = Vector((*way['ahead'], 0))
+    eye = cam.matrix_world.translation + Vector((down.y, -down.x, 0)) * side + down * ahead + Vector((0, 0, up + way['z'][ahead] - way['z'][0]))
     names = parts()
     owner = np.repeat(np.arange(len(names)), np.diff(first))
     wet = np.array([o.name in ('Pavement', 'Patches', 'Land') for o in names])

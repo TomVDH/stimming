@@ -121,7 +121,7 @@ const box = (A, B, hw, hh, mat, o = {}) => part(BOX, A, B, hw, hw, mat, { hh, ..
 // A light wire swings more than a heavy cable.
 let spans = 0;
 function wire(w0, w1, sag, r, mat = ALU, lash = null) {
-  const NEAR = 0.7, n = clamp(Math.ceil(Math.hypot(...sub(w1, w0)) / 0.5), 4, 60);
+  const NEAR = 0.7, long = Math.hypot(...sub(w1, w0)), n = clamp(Math.ceil(long / 0.5), long < 3 ? 9 : 4, 60);
   // A lashed cable moves with its strand: one phase, one swing.
   const phase = lash ? lash.phase : (++spans * 2.399) % 6.283, amp = lash ? lash.amp : sag < 0.3 ? 0.25 : clamp(0.0075 / r, 0.3, 1.1);
   const dip = t => 4 * sag * t * (1 - t);
@@ -185,7 +185,12 @@ function post(base, s = 1) {
   const at = h => add(base, [0, h * s, 0]);
   round(at(0), at(0.04), 0.03 * s, 0.03 * s, STEEL);
   round(at(0.04), at(0.34), 0.02 * s, 0.02 * s, POLY);
-  for (let i = 0; i < 7; i++) round(at(0.06 + i * 0.04), at(0.082 + i * 0.04), 0.05 * s, 0.026 * s, POLY);
+  // Wide and narrow sheds take turns. Each has a thin lip under its slope.
+  for (let i = 0; i < 7; i++) {
+    const h = 0.06 + i * 0.04, r = (i % 2 ? 0.042 : 0.054) * s;
+    round(at(h), at(h + 0.005), r * 0.94, r, POLY);
+    round(at(h + 0.005), at(h + 0.022), r, 0.024 * s, POLY);
+  }
   round(at(0.34), at(0.37), 0.024 * s, 0.024 * s, STEEL);
   box(add(at(POST_H), [0, 0, -0.05 * s]), add(at(POST_H), [0, 0, 0.05 * s]), 0.016 * s, 0.014 * s, STEEL);
   return at(POST_H);
@@ -205,6 +210,19 @@ function boltEnd(at, dir, side) {
   box(sub(o(0.003), sd), add(o(0.003), sd), 0.003, 0.034, STEEL);
   round(o(0.006), o(0.022), 0.015, 0.015, STEEL);
   round(o(0.022), o(0.04), 0.008, 0.008, STEEL);
+}
+// Digits on a curved face, from thin bars. at(u, y) is the surface point u metres to the side.
+const BARS = { 0: 'abcdef', 2: 'abged', 5: 'afgcd', 7: 'abc' };
+function digits(text, at, h, mat) {
+  const w = h * 0.52, t = h * 0.075, step = w + h * 0.28;
+  [...text].forEach((ch, i) => {
+    const u = (i - (text.length - 1) / 2) * step, L = u - w / 2, R = u + w / 2;
+    const bar = { a: [L, h, R, h], d: [L, 0, R, 0], g: [L, h / 2, R, h / 2], f: [L, h / 2, L, h], b: [R, h / 2, R, h], e: [L, 0, L, h / 2], c: [R, 0, R, h / 2] };
+    for (const k of BARS[ch]) {
+      const [u0, y0, u1, y1] = bar[k], level = y0 === y1;
+      box(at(u0 - (level ? t : 0), y0 - (level ? 0 : t)), at(u1 + (level ? t : 0), y1 + (level ? 0 : t)), level ? 0.0015 : t, level ? t : 0.0015, mat);
+    }
+  });
 }
 // A fuse cutout under an arm: a bracket, a shedded body, two contacts
 // and the fuse tube between them. It returns the tube's two ends.
@@ -262,6 +280,13 @@ function buildLane() {
     const near = z === NEAR_Z, P = (dx, y, dz = 0) => [POLE_X + dx, y, z + dz];
     round(P(0, 0), P(0, TOP), FOOT_R, TOP_R, WOOD, { first: true });
     post(P(0, TOP));
+    // Two straps hold the top insulator to the pole.
+    for (const k of [-1, 1]) {
+      box(P(0, TOP - 0.36, k * (poleR(TOP) + 0.006)), P(0, TOP + 0.012, k * (poleR(TOP) + 0.003)), 0.022, 0.004, STEEL);
+      round(P(0, TOP - 0.28, k * (poleR(TOP) + 0.008)), P(0, TOP - 0.28, k * (poleR(TOP) + 0.026)), 0.014, 0.014, STEEL);
+      round(P(0, TOP - 0.10, k * (poleR(TOP) + 0.008)), P(0, TOP - 0.10, k * (poleR(TOP) + 0.026)), 0.014, 0.014, STEEL);
+    }
+    round(P(0, TOP), P(0, TOP + 0.018), TOP_R + 0.004, TOP_R * 0.8, STEEL);
     box(P(-1.2, A1Y, A1Z), P(1.2, A1Y, A1Z), 0.04, 0.05, STEEL);
     box(P(-1.2, A2Y, A2Z), P(1.2, A2Y, A2Z), 0.045, 0.06, TIMBER);
     for (const sx of [-1, 1]) {
@@ -298,6 +323,16 @@ function buildLane() {
     boltEnd(P(0, A2Y - 0.52, -poleR(A2Y) - 0.012), [0, 0, -1], [1, 0, 0]);
     for (const y of [5.05, 4.85, 4.05, 3.6]) boltEnd(P(0.02, y, -poleR(y)), [0, 0, -1], [1, 0, 0]);
     for (const x of [-0.85, -0.4, 0.4, 0.85]) round(P(x, A1Y - 0.05, A1Z), P(x, A1Y - 0.09, A1Z), 0.009, 0.009, STEEL);
+    // A second timber arm backs the first. Long bolts tie the two together.
+    box(P(-1.2, A2Y, -A2Z), P(1.2, A2Y, -A2Z), 0.045, 0.06, TIMBER);
+    for (const x of [-0.92, 0.92]) {
+      round(P(x, A2Y, A2Z), P(x, A2Y, -A2Z), 0.008, 0.008, STEEL);
+      boltEnd(P(x, A2Y, A2Z - 0.045), [0, 0, -1], [1, 0, 0]);
+      boltEnd(P(x, A2Y, -A2Z + 0.045), [0, 0, 1], [1, 0, 0]);
+    }
+    for (const x of [-0.66, 0.66]) round(P(x, A2Y - 0.06, A2Z - 0.015), P(x, A2Y - 0.06, A2Z - 0.045), 0.013, 0.013, STEEL);
+    // Steel plates seat the arms against the round wood.
+    for (const [y, z] of [[A1Y, A1Z], [A2Y, A2Z], [A2Y, -A2Z]]) box(P(0, y - 0.075, z * 0.62), P(0, y + 0.075, z * 0.62), 0.06, 0.012, STEEL);
     // Three fuse cutouts hang from the timber arm, one per phase.
     // A jumper loops down to each from the conductor above.
     const cuts = [-1.05, 0.42, 1.05].map(x => cutout(P(x, A2Y - 0.06, A2Z - 0.02)));
@@ -313,8 +348,24 @@ function buildLane() {
       round(c(Y0), c(Y1), CR, CR, PAINT);
       // The base is set back in a rim, so it reads dark from below.
       round(c(Y0 - 0.004), c(Y0 - 0.002), CR - 0.014, CR - 0.014, RUBBER);
-      round(c(Y1), c(Y1 + 0.022), CR + 0.012, CR + 0.012, PAINT);
-      round(c(Y1 + 0.022), c(Y1 + 0.05), CR + 0.004, CR * 0.6, PAINT);
+      // A rolled foot, a clamp band under the lid, and a lid that domes in three steps.
+      round(c(Y0 - 0.012), c(Y0 + 0.018), CR + 0.005, CR + 0.007, PAINT);
+      round(c(Y1 - 0.055), c(Y1 - 0.012), CR + 0.009, CR + 0.009, STEEL);
+      round(c(Y1 - 0.004), c(Y1 + 0.016), CR + 0.013, CR + 0.013, PAINT);
+      round(c(Y1 + 0.016), c(Y1 + 0.034), CR + 0.010, CR * 0.9, PAINT);
+      round(c(Y1 + 0.034), c(Y1 + 0.052), CR * 0.9, CR * 0.62, PAINT);
+      round(c(Y1 + 0.052), c(Y1 + 0.060), CR * 0.62, CR * 0.2, PAINT);
+      // The band closes with a bolt at the front. Two ears lift the can.
+      const face = (u, y, off = 0) => add(c(y), [u, 0, -Math.sqrt(CR * CR - u * u) - off]);
+      if (front) {
+        for (const u of [-0.022, 0.022]) box(face(u, Y1 - 0.062, 0.02), face(u, Y1 - 0.006, 0.02), 0.004, 0.02, STEEL);
+        round(face(-0.05, Y1 - 0.034, 0.024), face(0.05, Y1 - 0.034, 0.024), 0.007, 0.007, STEEL);
+        for (const k of [-1, 1]) box(add(c(Y1 - 0.17), [k * oz * (CR + 0.012), 0, -k * ox * (CR + 0.012)]), add(c(Y1 - 0.09), [k * oz * (CR + 0.012), 0, -k * ox * (CR + 0.012)]), 0.014, 0.018, STEEL);
+        // The size in kVA, a drain plug and a round relief valve.
+        digits(ox < 0 ? '25' : '50', (u, y) => face(u, Y0 + 0.30 + y, 0.004), 0.12, RUBBER);
+        round(face(0.09, Y0 + 0.05), face(0.09, Y0 + 0.05, 0.035), 0.014, 0.014, STEEL);
+        round(face(-ox * 0.16, Y1 - 0.14), face(-ox * 0.16, Y1 - 0.14, 0.045), 0.017, 0.012, ALU);
+      }
       // Two steel channels carry the can; each ends at a bolt on the pole.
       for (const y of [Y0 + 0.14, Y1 - 0.12]) {
         box(out(c(y), -CR + 0.01), out(c(y), -R0 + poleR(y) - 0.01), 0.032, 0.035, STEEL);
@@ -324,7 +375,10 @@ function buildLane() {
       const hv = sheds(out(c(Y1 + 0.04), 0.1), [0, 1, 0], 0.2, 0.05, 5, PORCELAIN);
       const arr = out(add(c(Y1 - 0.02), [oz * 0.14, 0, -ox * 0.14]), -CR - 0.03);
       box(out(arr, 0.02), out(arr, CR * 0.3), 0.012, 0.004, STEEL);
-      sheds(arr, [0, 1, 0], 0.2, 0.038, 6, RUBBER);
+      const tip = sheds(arr, [0, 1, 0], 0.2, 0.038, 6, RUBBER);
+      // A grey cap keeps birds off the live end, and a lead joins the arrester to it.
+      round(add(hv, [0, -0.045, 0]), add(hv, [0, 0.012, 0]), 0.05, 0.034, POLY);
+      wire(tip, add(hv, [0, -0.02, 0]), 0.04, 0.0042, RUBBER);
       if (!front) return { hv, lv: [] };
       // Two low-voltage studs face the lane.
       const lv = [0.35, 0.95].map(k => {
@@ -333,6 +387,12 @@ function buildLane() {
         round(add(s, d.map(v => v * 0.05)), add(s, d.map(v => v * 0.085)), 0.008, 0.008, STEEL);
         return add(s, d.map(v => v * 0.085));
       });
+      // The middle stud is neutral: a braid takes it to the tank and on to the pole.
+      const mid = unit([ox * 0.35, 0, oz * 0.35 - 0.65]), s = add(c(Y1 - 0.27), mid.map(v => v * CR));
+      round(s, add(s, mid.map(v => v * 0.045)), 0.018, 0.015, PORCELAIN);
+      wire(add(s, mid.map(v => v * 0.05)), P(ox * 0.05, Y0 - 0.05, -poleR(Y0) - 0.012), 0.16, 0.0045, COPPER);
+      // Squeezed joints hold each cable on its stud.
+      for (const p of lv) round(add(p, [0, 0.012, 0]), add(p, [0, -0.07, 0]), 0.012, 0.012, ALU);
       return { hv, lv };
     };
     const cans = [can(-1, 0, true), can(0.26, 0.966, false), can(1, 0, true)];
@@ -352,6 +412,25 @@ function buildLane() {
     // A grey riser pipe with two straps, and two number tags.
     round(P(-0.17, 0, -0.17), P(-0.153, 5.2, -0.153), 0.04, 0.04, PVC);
     for (const y of [3.1, 4.5]) round(P(-0.168, y, -0.168), P(-0.168, y + 0.03, -0.168), 0.046, 0.046, STEEL);
+    // Steel bands hold the riser to the wood. A hood ends it, and three cables leave under the hood for the rack.
+    for (const y of [2.1, 3.13, 4.53]) round(P(0, y - 0.012, 0), P(0, y + 0.012, 0), poleR(y) + 0.005, poleR(y) + 0.005, STEEL);
+    round(P(-0.153, 5.2, -0.153), P(-0.153, 5.235, -0.158), 0.047, 0.05, PVC);
+    round(P(-0.153, 5.235, -0.158), P(-0.153, 5.30, -0.20), 0.052, 0.046, PVC);
+    round(P(-0.153, 5.30, -0.20), P(-0.153, 5.29, -0.255), 0.046, 0.030, PVC);
+    RACK.forEach((y, i) => wire(P(-0.17 + i * 0.017, 5.275, -0.25), P(-0.02, y, -0.262), 0.22 + i * 0.05, 0.0065, RUBBER));
+    // Old notices wrap the pole at reading height: one whole sheet, and scraps under rusty staples.
+    const paper = (turn, y0, y1, strips) => {
+      for (let i = 0; i < strips; i++) {
+        const a = turn + i * 0.2, r = poleR(y0) + 0.0015, edge = (i * 7) % 3 * 0.012 * (strips < 5 ? 1 : 0);
+        box(P(Math.sin(a) * r, y0 + edge, -Math.cos(a) * r), P(Math.sin(a) * r, y1 - edge, -Math.cos(a) * r), 0.0205, 0.0009, SOLE);
+      }
+    };
+    paper(-0.75, 1.42, 1.70, 6);
+    for (const [turn, y0, y1, n] of [[0.62, 1.50, 1.58, 3], [-1.15, 1.76, 1.82, 2], [-0.3, 1.20, 1.31, 3], [0.2, 1.80, 1.84, 2], [0.95, 1.30, 1.36, 2], [-0.95, 1.12, 1.16, 2]]) paper(turn, y0, y1, n);
+    for (let i = 0; i < 26; i++) {
+      const a = -1.3 + (i * 0.618 % 1) * 2.6, y = 1.05 + (i * 0.382 % 1) * 0.85, r = poleR(y) + 0.002;
+      box(P(Math.sin(a - 0.035) * r, y, -Math.cos(a - 0.035) * r), P(Math.sin(a + 0.035) * r, y + (i % 3 - 1) * 0.004, -Math.cos(a + 0.035) * r), 0.0012, 0.0012, STEEL);
+    }
     box(P(-0.05, 3.9, -poleR(3.9) - 0.002), P(0.0, 3.9, -poleR(3.9) - 0.002), 0.002, 0.028, ALU);
     box(P(-0.045, 3.8, -poleR(3.8) - 0.002), P(-0.005, 3.8, -poleR(3.8) - 0.002), 0.002, 0.014, ALU);
     // Each service drop ends on an eye hook under the rack.
@@ -376,7 +455,12 @@ function buildLane() {
       if (i !== ni) continue;
       // A splice case closes round the upper cable, on its axis.
       // It draws after the cable, so the cable enters at its ends.
-      if (lashed && strands[i].strand === 1) w.rider(0.03, 0.055, 0.065, RUBBER, 0, ROUND, r);
+      if (lashed && strands[i].strand === 1) {
+        // Its ends taper to the cable.
+        w.rider(0.03, 0.055, 0.065, RUBBER, 0, ROUND, r);
+        w.rider(0.0275, 0.03, 0.045, RUBBER, 0, ROUND, r);
+        w.rider(0.055, 0.0575, 0.045, RUBBER, 0, ROUND, r);
+      }
       if (strand === 2) {
         // The telecom drop leaves from a clamp on the lower strand.
         w.rider(0.011, 0.014, 0.012, ALU);

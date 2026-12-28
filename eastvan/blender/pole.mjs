@@ -13,7 +13,7 @@ ${src.slice(from, to)}
 buildLane();
 out = { parts: parts.map(p => ({ group: p.group, d: p.d })), POLE_X, POLE_Z, LINES, TOP, HOOK_Y, wires: POLE_Z.length };`, box);
 const { parts, POLE_X, POLE_Z, LINES, TOP, HOOK_Y, wires } = box.out;
-const NAMES = ['wood', 'timber', 'steel', 'paint', 'porcelain', 'rubber', 'alu', 'copper', 'pvc', 'poly'], near = POLE_Z.indexOf(3.5);
+const NAMES = ['wood', 'timber', 'steel', 'paint', 'porcelain', 'rubber', 'alu', 'copper', 'pvc', 'poly', 'canvas', 'sole'], near = POLE_Z.indexOf(3.5);
 // The three poles: near with its bank of cans, the next with one can, and a plain one.
 const poles = [near, near + 1, near + 2].map(g => parts.filter(p => p.group === g && p.group !== wires && p.d[11] < 3 && NAMES[p.d[12]]).map(({ d }) => {
   const at = i => [d[i] - POLE_X, d[i + 2] - POLE_Z[g], d[i + 1]].map(v => +v.toFixed(4));

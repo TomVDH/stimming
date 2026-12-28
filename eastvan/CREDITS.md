@@ -63,6 +63,7 @@ Looked at only, with nothing copied and no picture kept:
 |---|---|
 | [Vancouver Lookout, Harbour Centre](https://commons.wikimedia.org/wiki/File:Vancouver_Lookout,_Harbour_Centre.jpg) and [Harbour Centre, 2022](https://commons.wikimedia.org/wiki/File:Vancouver_(BC,_Canada),_Harbour_Centre_--_2022_--_1860.jpg), Wikimedia Commons | The model of Harbour Centre |
 | [Vancouver Downtown Skyline](https://commons.wikimedia.org/wiki/File:Vancouver_Downtown_Skyline_(53442520791).jpg), Wikimedia Commons | The bands on the tower walls |
+| [Scotia Tower Vancouver 2015](https://commons.wikimedia.org/wiki/File:Scotia_Tower_Vancouver_2015.jpg), Wikimedia Commons | The model of Scotia Tower |
 | Google Street View, five lanes, 2026-12-26 | Notes on what stands in a lane: `docs/research/east-van-alleys/what-stands-in-a-lane.md` |
 
 The cars, the pickup and the trolleybus are this project's own shared models. The View is not endorsed by the City of Vancouver, the Copernicus programme or any other source.

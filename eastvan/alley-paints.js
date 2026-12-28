@@ -16,7 +16,7 @@ export function paintTable(materials) {
       row(2, m.vary, m.scale, m.bump, m.shine);
       // A lamp comes on at dusk. Other emission shows all day.
       row(4, m.lamp ? 1 : 0);
-    } else if (m.kind === 'polewood') row(0, m.sawn ?? 0);
+    } else if (m.kind === 'shingle') { row(0, ...m.color, 1); row(6, m.moss ?? 1); } else if (m.kind === 'polewood') row(0, m.sawn ?? 0);
     else if (m.kind === 'leaf') { row(0, ...m.a, 1); row(3, ...m.b, 1); row(5, m.shade ?? 0.55); }
     else if (m.kind === 'boards') { row(0, ...m.color, m.rough); row(6, 0, m.pitch, m.upright ? 1 : 0, m.wear); }
     else if (m.kind === 'shakes' || m.kind === 'planks') row(0, ...m.color, 0.88);
@@ -30,7 +30,7 @@ export function paintTable(materials) {
 }
 
 /** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. u.rain, u.time and u.ring draw the rain's rings in the puddles. S takes the knobs of SURFACES_FX. */
-export function makePaints(G, T, materials, u, values, twinkle = null) {
+export function makePaints(G, T, materials, u, values, { twinkle = null, shingles }) {
   const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec2, vec3, vec4, viewportSize } = T;
   const S = makeOutdoor(T, { values });
   const { data, width, height } = paintTable(materials);
@@ -69,8 +69,9 @@ export function makePaints(G, T, materials, u, values, twinkle = null) {
     });
   })();
   // Drops lay rings in the standing water. Far rings blur it instead.
+  const W = makeWaterTSL(T);
   const asphalt = (() => {
-    const c = S.asphalt({ p, off: abs(m.x) }), W = makeWaterTSL(T);
+    const c = S.asphalt({ p, off: abs(m.x) });
     const { slope, sig2 } = W.rings(p.xz, u.time, length(fwidth(p.xz)), u.rain, u.ring, 2, vec2(0), float(0));
     const tilt = cameraViewMatrix.mul(vec4(slope.x, 0, slope.y, 0)).xyz.mul(c.wet).mul(step(0.001, u.rain));
     return make({ ...c, bump: normalize(c.bump.sub(tilt)), roughness: max(c.roughness, sig2.mul(2).mul(c.wet).sqrt().sqrt()) });
@@ -83,7 +84,10 @@ export function makePaints(G, T, materials, u, values, twinkle = null) {
     const hill = S.noise(P.mul(0.004), 6).toVar(), snow = smoothstep(1130, 1290, p.y.add(hill.mul(420))).mul(0.85);
     const wood = mix(mix(vec3(0.014, 0.026, 0.02), vec3(0.05, 0.062, 0.042), smoothstep(0.4, 0.62, hill)), vec3(0.75, 0.78, 0.84), snow);
     const land = mix(mix(turf.color, town, smoothstep(90, 260, far)), wood, smoothstep(7000, 7600, far));
-    return make({ color: mix(land, vec3(0.03, 0.055, 0.075), sea), roughness: mix(1, 0.18, sea), specular: mix(0.12, 1, sea) });
+    // The inlet: the shared Water's chop. Waves under a pixel roughen it, so a low sun lays a wide path; gusts leave smooth and rough lanes.
+    const gust = S.noise(vec3(p.x.mul(0.0021), p.z.mul(0.0052), u.time.mul(0.004)), 3), { slope, sig2 } = W.waves(p.xz, u.time, length(fwidth(p.xz)), float(0.04), smoothstep(0.3, 0.7, gust).mul(0.75).add(0.25), float(0.6), 5);
+    const wave = cameraViewMatrix.mul(vec4(W.normal(slope), 0)).xyz;
+    return make({ color: mix(land, vec3(0.012, 0.026, 0.034), sea), roughness: mix(1, clamp(sig2.mul(2).max(1e-5).sqrt().sqrt(), 0.10, 0.6), sea), specular: mix(0.12, 1, sea), bump: normalize(mix(normalView, wave, sea)) });
   })();
   // Towers and sheds share one material: how.z of row 6 is 1 for a shed.
   const wall = (() => {
@@ -100,7 +104,7 @@ export function makePaints(G, T, materials, u, values, twinkle = null) {
     boards: make(S.siding({ p, uv: m, color: base.rgb, pitch: boards.y, stand: boards.z, wear: boards.w, rough: base.a })),
     shakes: make(S.shakes({ uv: m, color: base.rgb })), bricks: make(S.brick({ uv: m })), planks: make(S.planks({ p, color: base.rgb })),
     // The poles are close to the eye, so they take the full wood, zinc and paint of East Van Alley.
-    polewood: pole(S.poleTimber({ q: m, sawn: base.x })), zinc: pole(S.zinc({ p })), cans: pole(S.enamel({ q: m })),
+    shingle: pole(S.shingles({ uv: m, maps: shingles, color: base.rgb.mul(0.72), moss: row(6).x.mul(0.7) })), polewood: pole(S.poleTimber({ q: m, sawn: base.x })), zinc: pole(S.zinc({ p })), cans: pole(S.enamel({ q: m })),
     asphalt, gravel: make(S.gravel({ p })),
   };
 }

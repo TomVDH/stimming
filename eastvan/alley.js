@@ -9,6 +9,7 @@ import { LAMP_COLOURS } from '../shared/farlights-fx.js';
 import { farLightKnobs, makeFarLights, makeTwinkle } from '../shared/farlights-tsl.js';
 import { makeSkyTSL } from '../shared/sky-tsl.js';
 import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
+import { shingleMaps } from '../shared/surfaces-outdoor.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
@@ -223,7 +224,7 @@ function hangLamps(places) {
 export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, screenUV, smoothstep, uniform, vec3, vec4 } = TSL;
   // Without its model file the sedan keeps a simpler body.
-  const [data] = await Promise.all([readScene(url), loadCompact().catch(() => {})]), { head } = data;
+  const [data, shingles] = await Promise.all([readScene(url), shingleMaps(THREE, TSL, renderer), loadCompact().catch(() => {})]), { head } = data;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
@@ -293,7 +294,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   for (const l of lamps) if (corners.includes(l)) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); } else scene.add(l, l.target);
   // The far lamps and the far windows twinkle in one air.
   const airy = farLightKnobs(TSL), twinkle = makeTwinkle(TSL, airy);
-  const paints = makePaints(THREE, TSL, head.materials, u, surfaces, twinkle), traffic = makeTraffic(THREE, TSL, scene, head, u);
+  const paints = makePaints(THREE, TSL, head.materials, u, surfaces, { twinkle, shingles }), traffic = makeTraffic(THREE, TSL, scene, head, u);
   const crossLight = TSL.lights([sun, ...lamps.filter(l => l.name === 'lamp street 1'), ...corners, ...traffic.beams]);
   Object.assign(paints, { road: paints.asphalt.clone(), walk: paints.paint.clone() });
   for (const m of [paints.road, paints.walk, ...traffic.materials]) m.lightsNode = crossLight;
@@ -337,8 +338,10 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     scene.add(mesh);
   }
 
+  // The walls, the poles and the roofs can hide the sun.
+  const ray = new THREE.Raycaster(), solid = scene.children.filter(m => m.isMesh && !m.isInstancedMesh && /^(paint|wall|shingle|polewood|boards|cans|planks)\//.test(m.name));
   // One target for every hour, so no material builds again.
-  let env = null, seen = '';
+  let env = null, seen = '', looked = { key: '', clear: true };
   return {
     scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps, traffic,
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
@@ -362,23 +365,32 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
       sun.position.set(...key).multiplyScalar(400);
       this.fill();
     },
+    /** True when nothing near stands between the eye and a direction, such as the sun's. It looks again after a move. */
+    sees(dir) {
+      const key = [...cam.position, dir.x, dir.y, dir.z].map(v => v.toFixed(2)).join();
+      if (key === looked.key) return looked.clear;
+      ray.set(cam.position, dir);
+      ray.far = 400;
+      looked = { key, clear: dir.y > -0.02 && !solid.some(m => m.visible && ray.intersectObject(m, false).length) };
+      return looked.clear;
+    },
     /** Shows or hides a set of parts. Its shadows draw again. */
     showSet(set, on) { for (const mesh of sets[set] ?? []) mesh.visible = on; seen = ''; for (const l of lamps) if (l.castShadow) l.shadow.needsUpdate = true; },
     /** The town's far lamps, as a scene that adds to the picture. depth hides the ones behind a roof. */
     farLamps(depth) {
       const { spots, kind, power } = head.lights, kinds = [LAMP_COLOURS.led, LAMP_COLOURS.sodium, LAMP_COLOURS.flood, LAMP_COLOURS.house, LAMP_COLOURS.beacon];
-      const colours = [...data.take(Uint8Array, kind)].flatMap(k => kinds[k]), powers = [...data.take(Uint8Array, power)].map(v => v / 20);
-      return makeFarLights(THREE, TSL, { spots: unpack(data, spots), colours, powers, depth, knobs: airy, peek: 5, gain: 16, through: p => exp(length(p.sub(cameraPosition)).div(-1000).mul(u.air.add(S.hazeMean(cameraPosition, p, u.lowTop).mul(u.low)))) });
+      const colours = [...data.take(Uint8Array, kind)].flatMap(k => kinds[k]), sorts = [...data.take(Uint8Array, kind)], powers = [...data.take(Uint8Array, power)].map((v, i) => v / 20 * 4 ** (((i * 0.7548776662) % 1) - 0.5)), pulses = sorts.map(k => +(k === 4));
+      return makeFarLights(THREE, TSL, { spots: unpack(data, spots), colours, powers, pulses, depth, knobs: airy, peek: 5, gain: 3.2, poolGain: 0.045, through: p => exp(length(p.sub(cameraPosition)).div(-1000).mul(u.air.add(S.hazeMean(cameraPosition, p, u.lowTop).mul(u.low)))) });
     },
     /** Draws the fill light again, for clouds that moved. */
     fill() {
       env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });
       scene.environment = env.texture;
     },
-    /** pov: bearing and pitch in degrees, lens in mm, steps from the eye in metres. */
-    look({ bearing, pitch, lens, side = 0, lift = 0 }, w, h) {
-      const b = bearing * Math.PI / 180, p = pitch * Math.PI / 180;
-      cam.position.set(head.eye[0] + Math.cos(b) * side, head.eye[1] + lift, head.eye[2] + Math.sin(b) * side);
+    /** pov: bearing and pitch in degrees, lens in mm; metres from the eye down the alley, to its right and up. The eye keeps its height over the asphalt. */
+    look({ bearing, pitch, lens, ahead = 0, side = 0, lift = 0 }, w, h) {
+      const b = bearing * Math.PI / 180, p = pitch * Math.PI / 180, { ahead: way, z } = head.lane, at = Math.max(0, Math.min(z.length - 1.001, ahead)), i = Math.floor(at), rise = z[i] + (z[i + 1] - z[i]) * (at - i) - z[0];
+      cam.position.set(head.eye[0] + way[0] * ahead - way[2] * side, head.eye[1] + lift + rise, head.eye[2] + way[2] * ahead + way[0] * side);
       cam.fov = 2 * Math.atan(12 / lens) * 180 / Math.PI;
       cam.aspect = w / h;
       cam.lookAt(cam.position.x + Math.sin(b) * Math.cos(p), cam.position.y + Math.sin(p), cam.position.z - Math.cos(b) * Math.cos(p));

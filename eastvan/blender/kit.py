@@ -6,9 +6,9 @@ import math
 from mathutils import Vector
 
 
-def sheet(a, pts, mat):
-    """One face. Its corners run left round the outside."""
-    a.quad([tuple(p) for p in pts], mat)
+def sheet(a, pts, mat, uv=None):
+    """One face. Its corners run left round the outside. uv is its map in metres."""
+    a.quad([tuple(p) for p in pts], mat, uv)
 
 
 def beam(a, p, q, wide, tall, mat, up=(0, 0, 1), ends=True):
@@ -163,41 +163,41 @@ class Side:
         self.at, self.run, self.span, self.flip = at, run, span, flip
 
 
+# A row of shingles and a tab in metres, as roof.py bakes them.
+ROW, TAB = 0.1425, 0.305
+
+
 def shingles(a, r, g, tones, deck, new=None, expo=0.142, tab=0.305, holes=(), edge=True):
-    """Three-tab shingles on one Side, one piece for each tab. new is a patch of late repairs: (s0, s1, v0, v1).
-    holes keep tabs out from under a dormer. edge False leaves out the thin front of each tab, for a roof far off."""
-    lay = lambda q, mat, up=True: sheet(a, q if up != g.flip else q[::-1], mat)
-    # The deck bends in short steps, so it never cuts through the tabs.
-    n = 20
+    """Three-tab shingles on one Side: a skin that bends with the roof. The page draws the tabs from the baked tile.
+    new is a patch of late repairs: (s0, s1, v0, v1)."""
+    # The map starts on a row at the eave, and on a tab of its own.
+    off = TAB * r.randrange(8)
+
+    def lay(c, mat, lift, up=True):
+        q, uv = [g.at(s, v, lift) for s, v in c], [(v + off, s) for s, v in c]
+        flip = up == g.flip
+        sheet(a, q[::-1] if flip else q, mat, uv[::-1] if flip else uv)
+    # The roof bends in short steps, so it never shows a crease.
+    n = 20 if edge else 8
     for i in range(n):
         for s0, s1 in ((g.run * j / 3, g.run * (j + 1) / 3) for j in range(3)):
             c = [(s, lo + (hi - lo) * j / n) for s, (lo, hi), j in ((s0, g.span(s0), i), (s0, g.span(s0), i + 1), (s1, g.span(s1), i + 1), (s1, g.span(s1), i))]
-            lay([g.at(s, v, -0.004) for s, v in c], deck)
-            lay([g.at(s, v, -0.02) for s, v in c], 'raw wood', False)
-    for i in range(int(g.run / expo) + 1):
-        s = i * expo - 0.012
-        t = min(s + expo + 0.025, g.run)
-        (lo, hi), (lo1, hi1) = g.span(max(0, s)), g.span(t)
-        v = g.span(0)[0] - (tab / 2 if i % 2 else 0) + r.uniform(-0.01, 0.01)
-        # Each bundle has its own shade, so whole runs differ.
-        shade = r.random()
-        while v < hi:
-            v0, v1 = max(v + 0.003, lo - 0.012), min(v + tab - 0.003, hi + 0.012)
-            if r.random() < 0.15:
-                shade = r.random()
-            v += tab
-            if v1 - v0 < 0.03 or r.random() < 0.002 or any(q[0] < s and t < q[1] and q[2] < v0 and v1 < q[3] for q in holes):
-                continue
-            late = new and new[0] < s < new[1] and new[2] < v0 < new[3]
-            mat = 'shingle new' if late else tones[min(len(tones) - 1, int((shade * 0.65 + r.random() * 0.35) * len(tones)))]
-            up = 0.011 + r.uniform(0, 0.003) + (r.uniform(0.008, 0.02) if r.random() < 0.035 and not late else 0)
-            d = r.uniform(-0.004, 0.004)
-            # On a hip the sloped end cuts the tab.
-            w0, w1 = max(v0, lo1 - 0.012), min(v1, hi1 + 0.012)
-            b0, b1 = g.at(s + d, v0, up), g.at(s - d, v1, up)
-            lay([b0, b1, g.at(t, w1, 0.006), g.at(t, w0, 0.006)] if w1 - w0 > 0.004 else [b0, b1, g.at(t, min(max(v0, lo1), hi1), 0.006)], mat)
-            if edge or up > 0.016:
-                lay([g.at(s + d, v0, 0.001), g.at(s - d, v1, 0.001), b1, b0], mat)
+            lay(c, tones[0], 0.011)
+            lay(c, 'raw wood', -0.02, False)
+        lo, hi = g.span(0)
+        v0, v1 = lo + (hi - lo) * i / n, lo + (hi - lo) * (i + 1) / n
+        # The first row hangs over the edge and shows its thickness.
+        q = [g.at(-0.012, v0, 0.0), g.at(-0.012, v1, 0.0), g.at(0, v1, 0.011), g.at(0, v0, 0.011)]
+        sheet(a, q[::-1] if g.flip else q, tones[0], [(0.02, 0.0), (0.06, 0.0), (0.06, 0.02), (0.02, 0.02)][::-1 if g.flip else 1])
+    if new:
+        s0, s1 = (round(k / ROW) * ROW for k in new[:2])
+        # Its ends step tab by tab, as a roofer leaves them.
+        for i in range(max(1, round((s1 - s0) / ROW))):
+            at, shift = s0 + i * ROW, (i % 2) * TAB / 2 + TAB * r.choice((0, 0, 1))
+            v0, v1 = (round((k + off) / TAB) * TAB - off for k in new[2:])
+            for k in range(4):
+                p, q = v0 + shift + (v1 - v0) * k / 4, v0 + shift + (v1 - v0) * (k + 1) / 4
+                lay([(at, p), (at, q), (min(at + ROW, g.run), q), (min(at + ROW, g.run), p)], 'shingle new', 0.0145)
 
 
 def caps(a, r, p, q, out0, out1, tones, wide=0.13, step=0.2):
@@ -210,8 +210,9 @@ def caps(a, r, p, q, out0, out1, tones, wide=0.13, step=0.2):
         up = Vector((0, 0, 0.022 + r.uniform(0, 0.004)))
         less = Vector((0, 0, up.z - 0.009))
         for o, k in ((Vector(out0), 1), (Vector(out1), -1)):
-            f = [c0 + up + o * wide, c1 + less + o * wide, c1 + less, c0 + up]
-            sheet(a, f if k > 0 else f[::-1], mat)
+            f, m = [c0 + up + o * wide, c1 + less + o * wide, c1 + less, c0 + up], [(0.03, 0.015), (0.03, 0.125), (0.16, 0.125), (0.16, 0.015)]
+            m = [(u + TAB * (round(x / step) % 8), w + ROW * 2) for u, w in m]
+            sheet(a, f if k > 0 else f[::-1], mat, m if k > 0 else m[::-1])
             f = [c0 + o * wide, c1 + o * wide, c1 + less + o * wide, c0 + up + o * wide]
             sheet(a, f if k > 0 else f[::-1], mat)
         x += step
@@ -224,17 +225,18 @@ def ridge(a, r, f, tones, step=0.2):
         w, up, mat = step, 0.022 + r.uniform(0, 0.004), tones[int(r.random() * len(tones))]
         v1 = min(v + w + 0.03, f.long + 0.012)
         for k in (-1, 1):
-            q = [f.at(k, f.run - 0.13, v, up), f.at(k, f.run - 0.13, v1, up - 0.009), f.at(k, f.run, v1, up - 0.009), f.at(k, f.run, v, up)]
-            sheet(a, q if k > 0 else q[::-1], mat)
+            q, m = [f.at(k, f.run - 0.13, v, up), f.at(k, f.run - 0.13, v1, up - 0.009), f.at(k, f.run, v1, up - 0.009), f.at(k, f.run, v, up)], [(0.03, 0.015), (0.03, 0.125), (0.16, 0.125), (0.16, 0.015)]
+            m = [(u + TAB * (round(v / step) % 8), w_ + ROW * 2) for u, w_ in m]
+            sheet(a, q if k > 0 else q[::-1], mat, m if k > 0 else m[::-1])
             q = [f.at(k, f.run - 0.13, v, 0.004), f.at(k, f.run - 0.13, v1, 0.004), q[1], q[0]]
             sheet(a, q if k > 0 else q[::-1], mat)
         v += w
 
 
 def moss(a, r, g, count, mat='moss', size=1.0):
-    """Low cushions of moss. They sit on the lower edges of the tabs, most of them low on the roof."""
+    """A few thick cushions of moss near the eye. The page paints the rest between the tabs."""
     wide = g.span(0)[1]
-    for _ in range(count):
+    for _ in range(count // 6 if size < 2 else 0):
         s = round(g.run * r.random() ** 2.2 / 0.142) * 0.142 + r.uniform(-0.01, 0.03)
         v = (r.random() * 2 - 1) * wide
         if math.sin(v * 2.1 + s * 3) + math.sin(v * 0.9 - 1) < r.uniform(-0.9, 1.3) or s < 0 or abs(v) > g.span(s)[1]:
@@ -877,9 +879,9 @@ class Line:
     def p(self, t, o, z):
         return (self.x - self.s * (o + self.lean(t) * z), self.y + t, self.ground(self.y + t) + z)
 
-    def quad(self, pts, mat):
+    def quad(self, pts, mat, uv=None):
         q = [self.p(*k) for k in pts]
-        self.b.face(q if self.s > 0 else q[::-1], mat)
+        self.b.face(q if self.s > 0 else q[::-1], mat, uv if not uv or self.s > 0 else uv[::-1])
 
 
 def picket(a, r, t, w, lo, hi, mat, o=0.0, tilt=0.0, ears=True, broken=False, thick=0.019):
@@ -1098,8 +1100,8 @@ class Spot:
         q.z += (q.y - self.at.y) * self.slope
         return tuple(q + self.up * z)
 
-    def quad(self, pts, mat):
-        self.b.face([self.p(*k) for k in pts], mat)
+    def quad(self, pts, mat, uv=None):
+        self.b.face([self.p(*k) for k in pts], mat, uv)
 
 
 def soft(hw, hd, rad, z, n=3, v=0.0):
@@ -1264,7 +1266,7 @@ def paper_bag(a, r, full=1.0):
     # Papers stand on edge, and a box flattened for the bag sticks out.
     v = -d * 0.72
     while v < d * 0.7:
-        thick, tall, mat = r.uniform(0.008, 0.03), r.uniform(0.02, 0.15) * full, r.choice(('newsprint 0', 'newsprint 1', 'newsprint 2', 'cardboard'))
+        thick, tall, mat = r.uniform(0.008, 0.03), r.uniform(0.02, 0.15) * full, r.choice(('newsprint 0', 'newsprint 1', 'newsprint 0', 'cardboard'))
         half, tip = w * r.uniform(0.6, 0.92), r.uniform(-0.07, 0.07)
         z = h - 0.11
         beam(a, lean + Vector((-half, v, z + (tall + 0.05) / 2 - tip * half)), lean + Vector((half, v, z + (tall + 0.05) / 2 + tip * half)), thick, tall + 0.05, mat)

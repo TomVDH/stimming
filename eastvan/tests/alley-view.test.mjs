@@ -59,6 +59,6 @@ test('the credits page and the toy hold the two lines that the Copernicus licenc
 
 test('at rest the View asks for no frame, and reduced motion stops all motion', () => {
   assert.ok(view.includes('const rest = () => renderer._animation.stop();'));
-  assert.ok(view.includes('if (--left > 0 || run) queued = requestAnimationFrame(draw); else rest();'));
+  assert.ok(view.includes('if (--left > 0 || run || held.size) queued = requestAnimationFrame(draw); else rest();'));
   assert.ok(view.includes('const live = () => !calm.matches && performance.now() < awake'));
 });

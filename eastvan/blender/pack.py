@@ -163,6 +163,9 @@ for o in scene.objects:
 far = np.array(json.loads(scene['lights']), np.float64)
 far = far[np.argsort(np.arctan2(far[:, 0], far[:, 1]))]
 head['lights'] = {'spots': packed(turn(far[:, :3])), 'kind': raw(far[:, 3].astype(np.uint8)), 'power': raw(np.round(far[:, 4] * 20).astype(np.uint8))}
+# The alley's own line: its way ahead and its height each metre, for an eye that walks.
+way = json.loads(scene['lane'])
+head['lane'] = {'ahead': [way['ahead'][0], 0, -way['ahead'][1]], 'z': way['z']}
 # The lanes of the cross streets, for the page's traffic.
 head['streets'] = json.loads(scene['streets'])
 cam = scene.camera

@@ -122,21 +122,28 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 
 **Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) stands at one of nine free spots on every visit; `?spot=0` to `?spot=17` pins one. Its near model adds 2.0 MB (gzip) and 212k triangles. The shared flake paint is WebGL2 only, so plain metal paint stands for it. The knobs of Vehicles belong to its WebGL2 kit, so they do not show here.
 
-**Cross streets.** Five streets cross the alley where the map has them:
+**Cross streets.** Four streets cross the alley where the map has them. Salsbury Drive crosses at 94 m in the real place; the View leaves it out, so the alley runs on for 184 m (Tom, 2026-12-27: "I'd like the alley to be longer before the first cross street"):
 
 | Metres from the eye | Street | In the View |
 |---|---|---|
-| 94 | Salsbury Drive | Side street |
 | 184 | Commercial Diversion | The busy one, with the trolleybus and its wires; the code calls it `drive` |
 | 249 | Commercial Drive, its quiet north part | Side street |
 | 415 | Woodland Drive | Side street |
 | 519 | McLean Drive | Side street |
 
-Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and `STREETS` holds the traffic as cars an hour, a usual speed and a group size, with `HOURS` for the time of day. Commercial Diversion runs at about 48 km/h with 430 cars an hour in each lane at the evening peak, in groups from its traffic lights. The other four are local streets at about 30 km/h with 22 to 32 cars an hour in each lane. The speeds follow the limits on the map (50, and 30 on the two bike streets); the counts are estimates, held under Vancouver's own aim for bike streets (under 50 cars an hour at the peak, both ways). A trolleybus passes each three to five minutes. Cars and Speed in the Dev sheet scale them. The two lots before the first street and before the Diversion are open ground (`OPEN` in `build.py`), so both streets show. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`.
+Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and `STREETS` holds the traffic as cars an hour, a usual speed and a group size, with `HOURS` for the time of day. Commercial Diversion runs at about 48 km/h with 430 cars an hour in each lane at the evening peak, in groups from its traffic lights. The other three are local streets at about 30 km/h with 22 to 28 cars an hour in each lane. The speeds follow the limits on the map (50, and 30 on the two bike streets); the counts are estimates, held under Vancouver's own aim for bike streets (under 50 cars an hour at the peak, both ways). A trolleybus passes each three to five minutes. Cars and Speed in the Dev sheet scale them. The two lots before the Diversion are open ground (`OPEN` in `build.py`), so the street shows. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`.
 
 **Hour.** `hour.js` holds the real sun and moon over Vancouver on 8 May 2027 (`shared/sunmoon.js`), and how exposure, white balance, sky light and lit windows change with the sun's height. Golden is the start, and keeps the look that Tom approved. `?hour=` takes a name or a number. The moon is drawn at twice its size, and it gives more light than a real thin moon.
 
 **The town before downtown.** `streets.mjs` writes the real streets (OpenStreetMap) to `out/streets.json`. `build.py` lines them with trees out to 3.3 km, puts machines on the large flat roofs, and marks 2,570 far lamps: street lamps, dock floodlights, houses on the North Shore and red beacons. Their places on the streets are regular, not surveyed. A lamp stands a little higher than a real one, so the trees do not hide them all.
+
+**Camera.** With `?dev` the camera walks: W A S D, Q and E for height, Shift to go faster; a drag turns it freely, and the wheel sets the lens. The Dev group Camera holds the same values, five shots, and Copy. `REACH` in `view-dev.js` holds how far it goes: 18 m down the alley and 4 m up. `cut.py` keeps what eleven places in that space see; farther out, walls would miss their backs. Without `?dev` the drag is a small look round.
+
+**Roofs.** `roof.py` models one tile of three-tab shingles, 2.44 by 2.28 m, and bakes it to `shared/tex/shingle-tone.jpg` and `shingle-form.jpg` (own work). `shingles()` of the shared Surfaces draws the roofs from it, with the widest anisotropic filter, stains that hide the repeat, and moss that fills the joints first. Open `eastvan/blender/out/roof-shingles.blend` in Blender to tune the tile, then run the bake again.
+
+**Picture.** Over the light, in order: fog, distance blur, far lamps, rain, bloom, grade, then Film and the lens flares. Each has a switch in the Dev group Look, and its values in `FX_PRESETS.eastvan`.
+
+**Scotia Tower.** `scotia_tower()` in `build.py`: the map's plan and height, dark bronze glass, white corners and the red mark, after photos.
 
 **Haze.** Four layers, all in the Dev group Haze: Haze in the sky, Even haze, Low haze (a layer that lies on the low ground, `hazeMean()` of `sky-tsl.ts`), and Drifting haze (the shared fog's banks, from 700 m on). Fog in the weather takes the place of the drifting haze.
 
@@ -151,7 +158,7 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 ## Render pipeline
 
-The View, in order: the cloud march, the fog march (half size), the scene with soft shade and mirror, smoothing over frames, fog, rain, then the grade. The sun's shadows draw again only when the camera or the sun moves, so moving cars take a soft dark patch, not a cast shadow.
+The View, in order: the cloud march, the fog march (half size), the scene with soft shade and mirror, smoothing over frames, fog, rain, then bloom, the grade and Film. The sun's shadows draw again only when the camera or the sun moves, so moving cars take a soft dark patch, not a cast shadow.
 
 ## Sound
 
@@ -167,7 +174,7 @@ To write.
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
 | Start-up | The View loads on the first visit: 1.5 MB of scene and 2.0 MB of sedan |
 | Measured | The View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
-| Limits | 380,000 triangles in the packed scene, 2.5 MB, 256 paints (256 in use); the tests hold them |
+| Limits | 560,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
 
 ## State and storage
 

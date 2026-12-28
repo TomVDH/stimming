@@ -14,6 +14,8 @@ SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
 WIDTH, SAMPLES = (int(REST[0]) if REST else 1600), (int(REST[1]) if len(REST) > 1 else 96)
 COMPOSED = (REST[2] if len(REST) > 2 else 'composed') == 'composed'
 D, TOY = json.load(open(SCENE)), json.load(open(POLE))
+# Salsbury Drive crosses at 94 m. The picture leaves it out, so the alley runs on to Commercial Diversion.
+D['crossings'] = [c for c in D['crossings'] if c != 94]
 R = random.Random(41)
 AXIS, LANE = math.radians(D['axis']), 6.0
 SUN = dict(bearing=287.0, up=7.5)
@@ -239,6 +241,13 @@ def polewood(name='Pole wood', sawn=0):
 
 
 @told
+def shingle(name, color, moss=1.0):
+    """Asphalt shingles. The page draws the tabs from the tile that roof.py bakes. moss is how much grows here."""
+    n = Nodes(name)
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': (*color, 1), 'Roughness': 0.95, 'Specular IOR Level': 0.25}).outputs[0])
+
+
+@told
 def zinc(name, color):
     """Galvanised steel. The page draws its spangle."""
     n = Nodes(name)
@@ -426,20 +435,17 @@ M.update({
     'sail': plain('Tent fabric', (0.80, 0.80, 0.78), 0.7, vary=0.03, emit=((1.0, 0.86, 0.72), 0.05)), 'white steel': plain('White steel', (0.62, 0.63, 0.64), 0.45, vary=0.05),
     'dome': plain('Dome panel', (0.42, 0.45, 0.48), 0.22, 0.85, vary=0.05), 'dome dark': plain('Dome panel, darker', (0.26, 0.29, 0.32), 0.26, 0.85, vary=0.05), 'red wall': plain('Red wall', (0.33, 0.035, 0.03), 0.6), 'bulb': plain('Dome light', (1, 0.8, 0.6), 0.4, emit=((1.0, 0.74, 0.45), 6.0)),
     'pod glass': plain('Lookout glass', (0.03, 0.035, 0.04), 0.08, vary=0.0, emit=((1.0, 0.66, 0.34), 0.10)),
-    'shingle': boards('Shingles', (0.075, 0.07, 0.07), 0.14, rough=0.95), 'shingle brown': boards('Brown shingles', (0.11, 0.07, 0.05), 0.14, rough=0.95),
+    'shingle': shingle('Shingles', (0.050, 0.048, 0.047)), 'shingle brown': shingle('Brown shingles', (0.088, 0.062, 0.046)),
     'cedar': planks('Cedar planks', (0.27, 0.16, 0.09)), 'grey cedar': planks('Old cedar planks', (0.24, 0.215, 0.185)),
     'plank green': boards('Green plank door', (0.045, 0.12, 0.085), 0.14, upright=True, wear=0.55), 'cover paint': plain('Cover paint', (0.012, 0.014, 0.018), 0.8, vary=0.2), 'shake grey': shakes('Grey shakes', (0.21, 0.205, 0.195)),
     # The full-detail garages: paint, bare wood, roof tabs, iron.
     **{f'old white {i}': plain(f'Old white paint {i}', c, 0.85, vary=v, scale=2.2, bump=0.18) for i, (c, v) in enumerate((((0.50, 0.49, 0.45), 0.10), ((0.46, 0.45, 0.41), 0.16), ((0.53, 0.52, 0.48), 0.08), ((0.40, 0.39, 0.355), 0.20)))},
     **{f'old green {i}': plain(f'Old green paint {i}', c, 0.8, vary=v, scale=3.0, bump=0.18) for i, (c, v) in enumerate((((0.040, 0.105, 0.075), 0.12), ((0.052, 0.120, 0.088), 0.18), ((0.032, 0.085, 0.062), 0.10)))},
-    **{f'tab {i}': plain(f'Roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.104, 0.100, 0.096), (0.126, 0.121, 0.115), (0.148, 0.142, 0.134), (0.176, 0.168, 0.156), (0.138, 0.124, 0.108)))},
-    'lap dirt': plain('Dirt under the laps', (0.125, 0.115, 0.100), 0.95, vary=0.2), 'shingle new': plain('New roof tabs', (0.052, 0.052, 0.056), 0.95, vary=0.08, scale=9, bump=0.9, shine=0.12), 'felt': plain('Roof felt', (0.012, 0.012, 0.013), 0.95, vary=0.05), 'moss': plain('Moss', (0.062, 0.074, 0.024), 1.0, vary=0.22, scale=14, bump=1.0, shine=0.05),
+    'lap dirt': plain('Dirt under the laps', (0.125, 0.115, 0.100), 0.95, vary=0.2), 'shingle new': shingle('New roof tabs', (0.046, 0.046, 0.049), 0.0), 'felt': plain('Roof felt', (0.012, 0.012, 0.013), 0.95, vary=0.05), 'moss': plain('Moss', (0.062, 0.074, 0.024), 1.0, vary=0.22, scale=14, bump=1.0, shine=0.05),
     **{f'old {k} {i}': plain(f'Old {k} paint {i}', tuple(round(v * m, 4) for v in c), 0.85, vary=0.1 + 0.04 * i, scale=2.2, bump=0.18) for k, c in (('cream', (0.49, 0.44, 0.33)), ('grey', (0.255, 0.262, 0.262)), ('blue', (0.105, 0.150, 0.195)), ('moss green', (0.155, 0.185, 0.135))) for i, m in enumerate((1, 0.88, 1.1))},
     **{f'old shake grey {i}': plain(f'Weathered shake {i}', c, 0.95, vary=0.2, scale=7, bump=0.3) for i, c in enumerate(((0.200, 0.190, 0.175), (0.150, 0.140, 0.128), (0.245, 0.235, 0.220), (0.115, 0.098, 0.080)))},
     **{f'old red {i}': plain(f'Old red paint {i}', c, 0.85, vary=0.16, scale=3, bump=0.18) for i, c in enumerate(((0.150, 0.036, 0.028), (0.122, 0.031, 0.025)))},
     **{f'door {k} {i}': plain(f'{k.capitalize()} door {i}', tuple(round(v * m, 4) for v in c), 0.55, vary=0.08, scale=1.6) for k, c in (('white', (0.56, 0.56, 0.54)), ('cream', (0.52, 0.48, 0.39)), ('brown', (0.085, 0.060, 0.045))) for i, m in enumerate((1, 0.93))},
-    **{f'brown tab {i}': plain(f'Brown roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.160, 0.108, 0.076), (0.190, 0.132, 0.096), (0.134, 0.094, 0.068), (0.215, 0.160, 0.120)))},
-    **{f'green tab {i}': plain(f'Green roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.098, 0.124, 0.090), (0.118, 0.145, 0.106), (0.082, 0.104, 0.077), (0.140, 0.163, 0.124)))},
     **{f'roll {i}': plain(f'Rolled felt {i}', c, 0.95, vary=0.2, scale=1.3, bump=0.5, shine=0.1) for i, c in enumerate(((0.175, 0.172, 0.165), (0.150, 0.148, 0.143), (0.200, 0.195, 0.186)))},
     # Bins: city plastic goes pale and dull in the sun.
     'cart grey': plain('Grey bin plastic', (0.088, 0.093, 0.098), 0.62, vary=0.14, scale=2.4, shine=0.35), 'cart black': plain('Black bin plastic', (0.026, 0.027, 0.030), 0.6, vary=0.18, scale=2.4, shine=0.35), 'cart old green': plain('Old green bin plastic', (0.028, 0.085, 0.052), 0.65, vary=0.2, scale=2.4, shine=0.3), 'cart blue': plain('Blue bin plastic', (0.034, 0.074, 0.160), 0.6, vary=0.14, scale=2.4, shine=0.35),
@@ -468,9 +474,8 @@ M.update({
     'pale block': plain('Pierced block', (0.430, 0.415, 0.375), 0.95, vary=0.16, scale=3, bump=0.6), 'pale block 1': plain('Pierced block, stained', (0.350, 0.335, 0.300), 0.95, vary=0.22, scale=3, bump=0.6),
     **{f'reed {i}': plain(f'Reed {i}', c, 0.95, vary=0.2, scale=6) for i, c in enumerate(((0.330, 0.270, 0.170), (0.250, 0.200, 0.125), (0.400, 0.340, 0.230)))},
     'vent metal': plain('Vent metal', (0.085, 0.085, 0.088), 0.6, 0.4, vary=0.15), 'clay': plain('Clay pot', (0.290, 0.120, 0.070), 0.9, vary=0.2, scale=6),
-    **{f'dark tab {i}': plain(f'Dark roof tab {i}', c, 0.97, vary=0.12, scale=9, bump=0.9, shine=0.1) for i, c in enumerate(((0.104, 0.099, 0.094), (0.124, 0.118, 0.111), (0.146, 0.139, 0.130), (0.088, 0.084, 0.080)))},
     'panel dirt': plain('Dirt on a door', (0.24, 0.225, 0.20), 0.9), 'splash': plain('Splashed dirt', (0.345, 0.305, 0.235), 0.98, vary=0.2, scale=4), 'crack': plain('Crack', (0.10, 0.092, 0.082), 0.95),
-    'house wrap': plain('House wrap', (0.62, 0.64, 0.66), 0.6, vary=0.05), 'red tape': plain('Red tape', (0.48, 0.045, 0.04), 0.5), 'plywood': plain('Plywood', (0.40, 0.28, 0.16), 0.8, vary=0.15, scale=1.5), 'new wood': plain('New wood', (0.46, 0.34, 0.20), 0.8, vary=0.12),
+    'house wrap': plain('House wrap', (0.62, 0.64, 0.66), 0.6, vary=0.05), 'red sign': plain('Red sign', (0.52, 0.018, 0.022), 0.5, vary=0.0, emit=((1.0, 0.035, 0.03), 2.2), lamp=True), 'red tape': plain('Red tape', (0.48, 0.045, 0.04), 0.5), 'plywood': plain('Plywood', (0.40, 0.28, 0.16), 0.8, vary=0.15, scale=1.5), 'new wood': plain('New wood', (0.46, 0.34, 0.20), 0.8, vary=0.12),
     'raw wood': planks('Grey bare wood', (0.235, 0.205, 0.170)), 'raw wood dark': planks('Damp bare wood', (0.135, 0.112, 0.090)), 'iron': plain('Rusty iron', (0.050, 0.034, 0.026), 0.8, 0.3, vary=0.25, scale=20), 'brass': plain('Brass', (0.42, 0.28, 0.08), 0.4, 0.9), 'old concrete': plain('Old concrete', (0.255, 0.245, 0.225), 0.95, vary=0.2, scale=2.4, bump=0.8),
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
@@ -478,7 +483,7 @@ M.update({
     'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'walk': plain('Old concrete walk', (0.205, 0.198, 0.186), 0.94, vary=0.30, scale=0.7, bump=0.3), 'patch': plain('New asphalt', (0.088, 0.087, 0.085), 0.95, scale=60, bump=0.5, shine=0.015), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
     'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (0.62, 0.60, 0.55), 0.4, emit=((1.0, 0.66, 0.32), 14.0), lamp=True), 'street light': plain('Street light', (0.60, 0.60, 0.57), 0.4, emit=((1.0, 0.87, 0.70), 14.0), lamp=True), 'evening glass': plain('Evening glass', (0.02, 0.026, 0.032), 0.06, vary=0.0, emit=((1.0, 0.50, 0.20), 0.85), lamp=True),
-    'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': boards('Green shingles', (0.055, 0.075, 0.06), 0.14, rough=0.95), 'shingle grey': boards('Grey shingles', (0.15, 0.15, 0.155), 0.14, rough=0.95), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
+    'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': shingle('Green shingles', (0.050, 0.064, 0.049)), 'shingle grey': shingle('Grey shingles', (0.092, 0.090, 0.088)), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
     'blossom': leaf('Cherry blossom', (0.78, 0.42, 0.50), (0.85, 0.62, 0.66)), 'bud': leaf('Spring buds', (0.24, 0.26, 0.07), (0.30, 0.20, 0.08)), 'needle': leaf('Conifer', (0.018, 0.045, 0.025), (0.035, 0.065, 0.03)), 'grass': leaf('Grass blades', (0.150, 0.165, 0.045), (0.175, 0.178, 0.054), shade=0.9, up=0.6),
 })
 
@@ -561,9 +566,8 @@ ALLEY.objects.link(FRAME)
 
 # ---------- houses ----------
 PAINT, DASH = [k for k, _ in WALLS], [k for k, _ in STUCCO]
-TABS = {'dark': [f'dark tab {i}' for i in range(4)], 'grey': [f'tab {i}' for i in range(5)], 'brown': [f'brown tab {i}' for i in range(4)], 'green': [f'green tab {i}' for i in range(4)]}
+TABS = {'dark': ['shingle'], 'grey': ['shingle grey'], 'brown': ['shingle brown'], 'green': ['shingle green']}
 ROOFS = ('shingle', 'shingle', 'shingle brown', 'shingle green', 'shingle grey')
-FAR_TABS = {'shingle': TABS['dark'], 'shingle brown': TABS['brown'], 'shingle green': TABS['green'], 'shingle grey': TABS['grey']}
 
 
 class Lot:
@@ -580,9 +584,9 @@ class Lot:
     def box(self, c, size, mat):
         self.b.box(self.p(*c), (size[1], size[0], size[2]), mat)
 
-    def quad(self, pts, mat):
+    def quad(self, pts, mat, uv=None):
         q = [self.p(*k) for k in pts]
-        self.b.face(q if self.s > 0 else q[::-1], mat)
+        self.b.face(q if self.s > 0 else q[::-1], mat, uv if not uv or self.s > 0 else uv[::-1])
 
     def slab(self, pts, thick, top, under='trim'):
         """A roof plane with an edge."""
@@ -597,17 +601,14 @@ class Lot:
             self.quad([lo[i], lo[j], pts[j], pts[i]], under)
 
     def shingled(self, pts, top):
-        """A far roof slope in rows of uneven tone, under a pale ridge. Plain slopes run into each other.
-        pts start at the ridge. Each roof has its own chance, so no plant moves."""
-        r, (a, b, c, d) = random.Random(round(self.x * 31 + self.y * 7 + pts[2][0])), (Vector(p) for p in pts)
-        tones, at = FAR_TABS[top], lambda i, k: tuple(a.lerp(b, i).lerp(d.lerp(c, i), k))
-        rows, main = 6, r.choice(tones)
-        for j in range(rows):
-            cut = [0.0] + sorted(r.uniform(0.08, 0.92) for _ in range(r.choice((1, 2, 3)))) + [1.0]
-            for p, q in zip(cut, cut[1:]):
-                self.quad([at(p, j / rows), at(q, j / rows), at(q, (j + 1) / rows), at(p, (j + 1) / rows)], main if r.random() < 0.62 else r.choice(tones))
+        """A far roof slope under a pale ridge. pts start at the ridge, and the rows start at the eave."""
+        (a, b, c, d), at = (Vector(p) for p in pts), None
+        wide, long, off = (c - d).length, (d - a).length, kit.TAB * (round(self.x * 3 + self.y) % 8)
+        in_ = (a - d).dot((c - d).normalized()) if wide > 1e-6 else 0
+        self.quad(pts, top, [(off + in_, long), (off + in_ + (b - a).length, long), (off + wide, 0), (off, 0)])
         # Each slope brings its half of the ridge cap.
-        up, k = Vector((0, 0, 0.05)), 0.2 / max(0.5, (d - a).length)
+        at = lambda i, k: tuple(a.lerp(b, i).lerp(d.lerp(c, i), k))
+        up, k = Vector((0, 0, 0.05)), 0.2 / max(0.5, long)
         self.quad([tuple(Vector(at(i, e)) + up) for i, e in ((0, 0), (1, 0), (1, k), (0, k))], 'shingle grey')
 
     def window(self, u, v, z, w, h, face='v', kind='sash'):
@@ -1093,9 +1094,9 @@ PLACED = {
 }
 # The lots draw from their own chance, so a change here moves nothing else.
 KEPT, R = R, random.Random(5)
-# The two lots before the first street and before Commercial Diversion are open ground, so both streets show from the eye.
+# The two lots before Commercial Diversion are open ground, so the street shows from the eye.
 # Their garages still draw their chance, into a spare.
-OPEN, REAL, NONE = (7, 8, 16, 17), (stuff, green), (Build('Spare', ALLEY), Build('Spare', PLANTS))
+OPEN, REAL, NONE = (16, 17), (stuff, green), (Build('Spare', ALLEY), Build('Spare', PLANTS))
 open_lots = []
 # The free ends of the gaps on the right. The poles stand there, so none blocks a garage door.
 ROOM = []
@@ -1300,7 +1301,7 @@ for y in stands[1::2]:
     STREET.append(a.p(0, 1.83, 6.28))
 # Tall lamps light the cross streets. Each row: x, y, and the way that its arm reaches.
 CORNER = []
-for c, far_ in ((94, (-34, 5.4, 38)), (184, (-36, -5.6, 30)), (249, (5.6,)), (415, (-5.6,))):
+for c, far_ in ((184, (-36, -5.6, 5.6, 30)), (249, (5.6,)), (415, (-5.6,))):
     for n, x in enumerate(far_):
         h = across(c)[1]
         y = c + h + 0.6
@@ -1713,6 +1714,55 @@ def bc_place(outline):
     b.done()
 
 
+def scotia_tower(ring):
+    """Dark bronze glass between four white corners. The corners rise over the roof and carry the red mark.
+    The plan and the height are the map's; the looks come from photos."""
+    b, base = Build('Scotia Tower sign', CITY), site(-3685, 527)[2]
+    grid, rows, plain_ = (len(ROOF_OF) + 1 + SKINS.index(k) for k in ('old brick', 'ribbon', 'shaft'))
+    white, bronze = (0.62, 0.61, 0.58), (0.050, 0.029, 0.021)
+    mid = [sum(p[i] for p in ring) / len(ring) for i in (0, 1)]
+    if sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(ring, ring[1:] + ring[:1])) < 0:
+        ring = ring[::-1]
+    for k, (p, q) in enumerate(zip(ring, ring[1:] + ring[:1])):
+        n, u = math.dist(p, q), k * 61.5
+        wall = lambda z0, z1, mat, wide, tone: put([(*p, base + z0), (*q, base + z0), (*q, base + z1), (*p, base + z1)], mat, [(u, z0), (u + wide, z0), (u + wide, z1), (u, z1)], tone)
+        if n > 14:
+            # Brown panels frame a dark window in each bay, thirty-seven rows of them. Louvres close the plant rooms on top.
+            bays, floors = round(n / 1.75), 37
+            put([(*p, base - 6), (*q, base - 6), (*q, base + 137), (*p, base + 137)], grid, [(u, -3.9), (u + bays * 2.5, -3.9), (u + bays * 2.5, 3.9 * floors), (u, 3.9 * floors)], bronze)
+            for i in range(6):
+                wall(137 + i, 138 + i, plain_, n, (0.034, 0.028, 0.026) if i % 2 else (0.075, 0.066, 0.062))
+        elif n > 6:
+            # A corner: thirty-five rows of windows in white, then a blank shield.
+            wall(-6, 3.7 * 35, rows, round(n / 1.5) * 1.5, white)
+            wall(3.7 * 35, 147, plain_, n, white)
+            along = Vector(((q[0] - p[0]) / n, (q[1] - p[1]) / n, 0))
+            out = Vector((along.y, -along.x, 0))
+            c = Vector((*[(p[i] + q[i]) / 2 for i in (0, 1)], base + 138.4)) + out * 0.35
+            at = lambda x, z: c + along * x + Vector((0, 0, z))
+            # The mark is an S that wraps a globe. It is 8.6 m tall. Each layer stands a little off the one under it.
+            R_, half = 1.72, 0.62
+            arc = lambda cz, a0, a1: [(math.cos(math.radians(a0 + (a1 - a0) * i / 22)) * R_ * 1.12, cz + math.sin(math.radians(a0 + (a1 - a0) * i / 22)) * R_) for i in range(23)]
+            line = arc(R_ + 0.15, 28, 270) + arc(-R_ - 0.15, 90, -152)
+            ways = [Vector((line[min(i + 1, len(line) - 1)][0] - line[max(i - 1, 0)][0], line[min(i + 1, len(line) - 1)][1] - line[max(i - 1, 0)][1])).normalized() for i in range(len(line))]
+            edge = [[(x - w.y * half * k, z + w.x * half * k) for (x, z), w in zip(line, ways)] for k in (1, -1)]
+            for i in range(len(line) - 1):
+                b.face([at(*edge[1][i]), at(*edge[1][i + 1]), at(*edge[0][i + 1]), at(*edge[0][i])], 'red sign')
+            disc = lambda r, o: [at(math.cos(t) * r, math.sin(t) * r) + out * o for t in (2 * math.pi * i / 24 for i in range(24))]
+            b.face(disc(1.78, 0.10), 'trim')
+            b.face(disc(1.48, 0.20), 'red sign')
+            # Two pale lines cross the globe, bent as its latitudes are.
+            for z, sag in ((0.52, 0.20), (-0.52, -0.20)):
+                wide = math.sqrt(1.48 ** 2 - z * z) * 0.97
+                run = [(-wide + 2 * wide * i / 8, z + sag * (1 - (2 * i / 8 - 1) ** 2)) for i in range(9)]
+                for (x0, z0), (x1, z1) in zip(run, run[1:]):
+                    b.face([at(x0, z0 - 0.09) + out * 0.3, at(x1, z1 - 0.09) + out * 0.3, at(x1, z1 + 0.09) + out * 0.3, at(x0, z0 + 0.09) + out * 0.3], 'trim')
+        else:
+            wall(-6, 147, plain_, n, white)
+    put([(*[mid[i] + (p[i] - mid[i]) * 0.96 for i in (0, 1)], base + 142.6) for p in ring], 2, ring, white)
+    b.done()
+
+
 def science_world():
     """A ball of steel triangles with a light at the joints."""
     b, c = Build('Science World', CITY), site(-2675, -415)
@@ -1932,6 +1982,8 @@ def taken(e, n, s):
         return True
     if math.hypot(e + 3278.5, n - 846) < 13 and (s['h'] > 110 or 'lift' in s):
         return True
+    if math.hypot(e + 3685, n - 528) < 9 and s['h'] > 100:
+        return True
     x, y = e + 3199, n - 1291
     along, over = x * 0.873 + y * 0.487, x * -0.487 + y * 0.873
     if -66 < along < 108 and abs(over) < 44 and s['h'] > 21:
@@ -1945,6 +1997,9 @@ canada_place()
 if stadium:
     bc_place(stadium['ring'])
 science_world()
+scotia = next((s for s in D['city'] if s['h'] == 138 and math.hypot(sum(p[0] for p in s['ring']) / len(s['ring']) + 3685, sum(p[1] for p in s['ring']) / len(s['ring']) - 527) < 9), None)
+if scotia:
+    scotia_tower([tuple(p) for p in scotia['ring']])
 the_port()
 
 for s in D['city']:
@@ -2059,13 +2114,13 @@ def off_map(e, n):
     return abs(x) < 230 and y < 640 or math.hypot(e, n) < 560 or abs(b) > 52 or site(e, n)[2] < 1.5
 
 
-# Within 1.2 km a crown has three times the leaves, each smaller.
+# Within 950 m a crown has three times the leaves, each smaller.
 CROWNS = {n: [crown(f'leaf tree {i} crown {n} far', kind, n) for i, kind in enumerate((('ivy', 'bud'), ('ivy', 'ivy', 'bud'), ('bud', 'ivy', 'bud')))] + [crown(f'blossom tree crown {n} far', ('blossom',), n)] for n in (7, 21)}
 planted = 0
 for e, n, s, q in along_streets(13, 4):
     if q['bridge'] or math.hypot(e, n) > 3300 or T.random() > (0.42 if q['main'] else 0.8) or off_map(e, n):
         continue
-    kind = CROWNS[21 if math.hypot(e, n) < 1200 else 7]
+    kind = CROWNS[21 if math.hypot(e, n) < 950 else 7]
     ob = bpy.data.objects.new('Far tree', kind[3] if T.random() < 0.09 else T.choice(kind[:3]))
     k = T.uniform(0.75, 1.45)
     ob.location, ob.rotation_euler.z, ob.scale = site(e, n), T.uniform(0, 6.28), (k,) * 3
@@ -2483,7 +2538,7 @@ place(f'compact {len(SPOTS)}', 5.9, 12.0, math.radians(3), 0.7375, 1.31)
 # Cars at the curb of the cross streets, and two on the open lots.
 # Each row: x, y, and the turn from the line of the street, in degrees.
 tar_ = lambda x, y: yard(x, y) + 0.05
-CURB = [(6.9, 97.3, 180.6), (12.6, 97.35, 179), (-7.4, 97.3, 181), (-13.2, 97.4, 180), (10.2, 90.7, 0.5), (-9.0, 90.7, -1),
+CURB = [(12.4, 189.45, 179), (18.2, 189.4, 180.5), (-18.8, 189.4, 181), (-9.6, 178.6, -1),
         (6.4, 189.4, 180), (-7.2, 189.5, 180.5), (-12.9, 189.4, 180), (9.4, 178.6, 0), (6.2, 252.2, 180), (-6.6, 252.2, 180)]
 for n, (x, y, turn) in enumerate(CURB):
     place(f'parked {n}', x, y, math.radians(turn), 0.8, 1.4, tar_)
@@ -2502,6 +2557,7 @@ for c in D['crossings']:
         lanes.append([[round(p.x, 3), round(p.z, 3), round(-p.y, 3)] for p in (pts if y < c else pts[::-1])])
     streets.append({'far': c, 'drive': c == 184, 'step': STEP, 'lanes': lanes})
 scene['streets'] = json.dumps(streets)
+scene['lane'] = json.dumps({'ahead': [round(math.sin(AXIS), 6), round(math.cos(AXIS), 6)], 'z': [round(lane_z(y), 3) for y in range(41)]})
 
 # ---------- camera, sun and sky ----------
 cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
