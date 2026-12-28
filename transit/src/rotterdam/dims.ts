@@ -82,8 +82,8 @@ export const TUBE_LINES: Point[][] = TUBES.map(l => strip([[l[0][0] - 1, l[0][1]
 export type RoofName = keyof typeof ROOFS;
 /** The height of a leaning roof at x and z. */
 export const leanOf = (name: RoofName) => { const [a, b, c] = ROOFS[name].lean; return (x: number, z: number) => a + b * x + c * z; };
-/** The glass roof over the tracks: its two ends, its city side, its height, the space between two folds, and between two columns. */
-export const GLASS = { x0: 0.3, x1: 249.2, back: -127.6, front: -7, top: 17, fold: 5.55, columns: { first: 10.7, step: 32.6, count: 8 } };
+/** The glass roof over the tracks: its two ends, its back, the end of its glass, its height, and its columns. Its folds stand in glass.ts. */
+export const GLASS = { x0: 0.3, x1: 249.2, back: -127.6, front: -7, top: 17, columns: { first: 10.7, step: 32.6, count: 8 } };
 /** The steel of the roofs is this thick. */
 export const STEEL = 1;
 /** The office block: its roof, the tower across it, and the tower at its corner. x from and to, z from and to, top. */

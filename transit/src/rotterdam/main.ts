@@ -5,7 +5,7 @@ import { FILM, GRADE } from './film.ts';
 import { dam, passage, platforms, tracks, walkway } from './scene/dam.ts';
 import { PARTS, PUDDLE } from './scene/grey.ts';
 import { park, soil, streets, trams, trees, tunnel } from './scene/ground.ts';
-import { fronts, offices, steel } from './scene/hall.ts';
+import { fronts, offices, skylights, steel, wood } from './scene/hall.ts';
 import { LIGHTS, RAYS } from './scene/light.ts';
 import { metro, steps } from './scene/metro.ts';
 import { office } from './scene/office.ts';
@@ -17,6 +17,6 @@ import { SKIES } from '../skies.ts';
 import { DAY, FIRST_SKY, LOOP, WEATHER } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, tunnel, streets, trams, park, trees, dam, tracks, platforms, passage, walkway, glassRoof, columns, glassWalls, steel, fronts, offices, metro, steps, office]) build();
+for (const build of [soil, tunnel, streets, trams, park, trees, dam, tracks, platforms, passage, walkway, glassRoof, columns, glassWalls, steel, wood, skylights, fronts, offices, metro, steps, office]) build();
 PARTS.weld();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });

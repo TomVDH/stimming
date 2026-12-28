@@ -293,3 +293,5 @@ For later, not needed to end the planning:
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
 
 Stage 1, 2026-12-27: the grey block stands (`stimming-7b46`). It is 260 m wide, X -10 to 250, because a thin slice of the tower's foot would stand past that.
+
+Stage 2, 2026-12-28: the hall and the glass roof have their true shape, still grey (`stimming-22hb`). Tom's look comes before stage 3, the trains.

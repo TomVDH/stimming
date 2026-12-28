@@ -3,11 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE, BLOCK, DAM, DAM_LINE, EDGE, FLIGHTS, GLASS, leanOf, METRO_HALL, METRO_ISLES, METRO_ROOM, METRO_Y, NORTH, OFFICE_Y, PARK, PASSAGE, PLATFORMS, STAIRS_Z, STEEL, STEPS, STREET, TUBE, TUBE_LINES, tubeY, WALK, wellOf, WELLS, zOf } from '../transit/src/rotterdam/dims.ts';
 import { BIKES, CANOPIES, ENTRY, HOUSE, METRO, PAVED, ROOFS, STANDS, TRACKS, TRAMS, TREES, TUBES } from '../transit/src/rotterdam/map.ts';
+import { APEX, ceiling, CURVE, EAST, EAST_FOOT, HEART, INNER, onWall, SCREEN, SKYLIGHTS, SLOTS, TIP, underside, upside, WALL, WEST, WEST_FOOT } from '../transit/src/rotterdam/hall.ts';
+import { CITY, clear, COLUMN, columnsAt, FOLDS, SOLAR, slopeAt } from '../transit/src/rotterdam/glass.ts';
 import { boxes, layer, quads, solidAt } from '../transit/src/rotterdam/layer.ts';
 import { inHall, paved, standers } from '../transit/src/rotterdam/people.ts';
 import { nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
+const ring = l => [...l, l[0]];
 const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
 const area = pieces => pieces.reduce((s, { a, b, lo, hi }) => s + (b - a) * (hi[0] - lo[0] + hi[1] - lo[1]) / 2, 0);
 
@@ -102,6 +105,45 @@ test('the steel climbs to its tip, and its roofs meet', () => {
   for (const [x, z] of [[125, 111.8], [140, 74], [160, 23]]) assert.ok(Math.abs(top(x, z) - leanOf('west')(x, z)) < 0.6, `${top(x, z)} and ${leanOf('west')(x, z)}`);
   assert.ok(leanOf('valley')(203.4, 142.5) > 3 && leanOf('valley')(203.4, 142.5) < 4);
   assert.ok(STEEL < 2);
+});
+
+test('the hall stands on two feet, and its wood hangs under its steel', () => {
+  for (const [name, p, y] of [['tip', TIP, 31.5], ['west corner', WEST, 10], ['inner corner', INNER, 25], ['back end', APEX, 16.7]]) assert.ok(Math.abs(p[1] - y) < 0.6, `${name}: ${p[1]}`);
+  assert.ok(WEST_FOOT[1] > 4 && WEST_FOOT[1] < 5 && EAST_FOOT[1] > 2 && EAST_FOOT[1] < 2.5);
+  assert.ok(HEART[1] < APEX[1] - 1 && EAST_FOOT[1] < EAST[1] - 1);
+  for (const x of steps(118, 214, 3)) for (const z of steps(3, 158, 3)) { const y = upside([x, z]); if (y !== null && nearest(ring(ROOFS.top.line), [x, z]).d > 2) assert.ok(underside([x, z]) < y - 0.3, `${x}, ${z}: ${underside([x, z])} under ${y}`); }
+  // The section gives the ceiling over the glass front: 22.5 m at its high end.
+  assert.ok(Math.abs(ceiling(193, 114) - 22.5) < 0.3);
+});
+
+test('the tip turns round with no step, and stays under its sharp corner', () => {
+  CURVE.slice(1).forEach((p, i) => assert.ok(Math.hypot(...p.map((v, k) => v - CURVE[i][k])) < 0.8));
+  for (const p of CURVE) assert.ok(Math.hypot(...p.map((v, k) => v - TIP[k])) < 3.5 && p[1] < TIP[1]);
+});
+
+test('the skylights, the slots and the screen lie on the hall', () => {
+  for (const p of SKYLIGHTS) assert.ok(within(p, ROOFS.top.line), `${p}`);
+  const floor = [WEST_FOOT, INNER, HEART].map(p => [p[0], p[2]]);
+  for (const p of SLOTS.flat()) assert.ok(within(p, floor), `${p} is not on the ceiling`);
+  const wall = WALL.map(p => [p[2], p[1]]);
+  for (const z of [SCREEN.from, SCREEN.to]) for (const y of [SCREEN.low, SCREEN.high]) { assert.ok(within([z, y], wall), `${z}, ${y}`); assert.ok(Math.abs(onWall(z, y)[1] - y) < 1e-9); }
+});
+
+test('the glass roof has 44 folds, and its solar cells cover what the architects say', () => {
+  assert.equal(SOLAR.length, 2 * FOLDS.count);
+  for (const [i, runs] of SOLAR.entries()) {
+    [...runs, ...clear(i)].sort((a, b) => a[0] - b[0]).reduce((end, [a, b]) => { assert.ok(a === end && b > a, `slope ${i}: ${a} after ${end}`); return b; }, 0);
+    assert.ok([...runs, ...clear(i)].some(r => r[1] === FOLDS.rows));
+  }
+  const { valley, ridge } = slopeAt(0), wide = Math.hypot(ridge - valley, FOLDS.ridge - FOLDS.valley), area = SOLAR.flat().reduce((s, [a, b]) => s + b - a, 0) * FOLDS.step * wide;
+  // Published: about 10,000 square metres, or 9,000 to 10,000.
+  assert.ok(area > 8400 && area < 10400, `${area}`);
+  assert.ok(FOLDS.x0 > GLASS.x0 && FOLDS.x1 < GLASS.x1 && CITY < 0);
+});
+
+test('the columns carry the beams, and no trunk stands in a hole over the stairs', () => {
+  assert.ok(Math.max(...COLUMN.half.map(p => p[1])) >= 15);
+  for (const z of STAIRS_Z) for (const { x, over } of columnsAt()) for (const s of over ? [-3.3, 3.3] : [0]) assert.ok(WELLS.every(w => !within([x, z + s], w)), `${x}, ${z + s}`);
 });
 
 test('trees and tram roofs stand clear of the trams, the roads and the ramps', () => {
