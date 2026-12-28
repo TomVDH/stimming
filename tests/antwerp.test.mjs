@@ -1,0 +1,102 @@
+// Transit hub, Antwerp: the pure sizes. What comes from the map and what is a guess must fit together.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ALL, ARCHES, BASE, BLOCK, clear, DOME, EAST, eastX, EASTROOMS, fall, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, LANDING, LEVELS, ROOMS, SHOPS, STOPS, TOWERS, TUBE, VOID } from '../transit/src/antwerp/dims.ts';
+import { ACROSS, HOUSES, PLATFORMS, SHEDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
+import { nearest, within } from '../transit/src/lines.ts';
+
+const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
+const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
+/** Where a line crosses x. */
+const zAt = (line, x) => line.flatMap((q, i) => { const p = line[i - 1]; return p && p[0] > x !== q[0] > x ? [p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])] : []; })[0];
+const meet = (p, q) => p.a < q.b && p.b > q.a && p.c < q.d && p.d > q.c && p.low < q.high - 0.01 && p.high > q.low + 0.01;
+
+test('the block is 440 by 110 m, as in the plan', () => {
+  assert.equal(BLOCK.x1 - BLOCK.x0, 440);
+  assert.equal(BLOCK.front - BLOCK.back, 110);
+  for (const line of [...TRACKS.map(t => t.line), ...PLATFORMS.map(p => p.line), ...TUBES, ...ACROSS, ...TRAMS, ...HOUSES.map(h => h.line), ...SHEDS.map(h => h.line), TREES, ZOO]) for (const p of line) assert.ok(onBlock(p), `${p}`);
+});
+
+test('the levels lie in order, and the published depths hold', () => {
+  const order = [BASE, LEVELS.deep.bed, FLOOR['-2'], FLOOR['-1.5'], LEVELS.low.bed, FLOOR['-1'], FLOOR['-0.5'], 0, LEVELS.up.bed, FLOOR[1], HALL.low, HALL.dip, HALL.crest, HALL.crown.ridge, DOME.foot, DOME.tip];
+  order.slice(1).forEach((y, i) => assert.ok(y > order[i], `${order[i]} and ${y}`));
+  assert.equal(FLOOR['-1'], -7);
+  assert.equal(FLOOR['-2'], -18);
+  assert.equal(TUBE.lower, -20);
+  assert.equal(DOME.tip, 75);
+  assert.ok(Math.abs(HALL.crown.ridge - 43) < 1);
+  assert.ok(Math.abs(HALL.x1 - HALL.x0 - 186) < 1);
+  for (const { rail, platform } of Object.values(LEVELS)) assert.ok(Math.abs(platform - rail - 0.76) < 0.001);
+});
+
+test('14 tracks: 6 up, 4 low and 4 deep, and only two run on to the north', () => {
+  const count = level => TRACKS.filter(t => t.level === level).length;
+  assert.deepEqual([count('up'), count('low'), count('deep')], [6, 4, 4]);
+  assert.deepEqual(TRACKS.filter(t => t.line[0][0] < BLOCK.x0 + 1).map(t => t.track), [22, 23]);
+  for (const { track, line } of TRACKS) assert.ok(line[line.length - 1][0] > BLOCK.x1 - 1, `track ${track} reaches the south face`);
+});
+
+test('a train clears its platforms, and two trains clear each other', () => {
+  for (const x of steps(110, 220, 10)) for (const level of ['up', 'low', 'deep']) {
+    const zs = TRACKS.filter(t => t.level === level).map(t => zAt(t.line, x)).sort((a, b) => a - b);
+    zs.slice(1).forEach((z, i) => assert.ok(z - zs[i] > 3, `${level} at ${x}: ${zs}`));
+    for (const p of PLATFORMS.filter(p => p.level === level)) for (const z of zs) {
+      assert.ok(!within([x, z], p.line), `${p.tracks} at ${x}`);
+      assert.ok(nearest([...p.line, p.line[0]], [x, z]).d > 1.45, `${p.tracks} at ${x}: ${nearest([...p.line, p.line[0]], [x, z]).d}`);
+    }
+  }
+});
+
+test('every track lies in its room, with space for a train to its walls', () => {
+  const rooms = { low: [ROOMS.low], deep: [ROOMS.deep, ROOMS.throat, ROOMS.tunnel] };
+  for (const { track, level, line } of TRACKS) if (level !== 'up') for (const x of steps(Math.ceil(line[0][0]) + 1, 224, 5)) {
+    const z = zAt(line, x);
+    assert.ok(rooms[level].some(r => r.a <= x && r.b >= x && r.c < z - 1.7 && r.d > z + 1.7), `track ${track} at ${x}, ${z}`);
+  }
+  TUBES.forEach(line => { for (const x of steps(-214, 224, 6)) { const z = zAt(line, x); assert.ok([ROOMS.astrid, ROOMS.tubes, ROOMS.diamant].some(r => r.a <= x && r.b >= x && r.c < z - 1.5), `${x}, ${z}`); } });
+});
+
+test('no opening cuts a track, and each one lies over the one below', () => {
+  for (const [level, hole] of [['up', VOID.up], ['low', VOID.low]]) for (const { level: l, track, line } of TRACKS) if (l === level) for (const x of steps(hole.a + 1, hole.b - 1, 4)) {
+    const z = zAt(line, x);
+    if (z !== undefined) assert.ok(z < hole.c - 1.45 || z > hole.d + 1.45, `track ${track} at ${x}: ${z}`);
+  }
+  for (const [p, q] of [[VOID.up, VOID.street], [VOID.street, VOID.low]]) assert.ok(Math.min(p.d, q.d) - Math.max(p.c, q.c) > 17 && Math.min(p.b, q.b) - Math.max(p.a, q.a) > 65);
+});
+
+test('rooms that are not joined do not cut each other', () => {
+  const { low, deep, throat, tunnel, diamant, tubes, astrid, tickets, garage, passage } = ROOMS;
+  for (const [p, q] of [[low, diamant], [deep, diamant], [throat, tubes], [tunnel, tubes], [tunnel, astrid], [garage, tubes], [garage, tunnel], [garage, passage], [tickets, astrid], [tickets, tunnel], [garage, tickets], [passage, tubes]]) assert.ok(!meet(p, q), JSON.stringify([p, q]));
+  for (const r of EASTROOMS) for (const q of [astrid, tunnel, garage]) assert.ok(!meet(r, q), JSON.stringify([r, q]));
+  for (const r of ALL) assert.ok(r.low > BASE && r.high > r.low);
+  assert.ok(GARAGE[1] > ROOMS.garage.low && GARAGE[0] < ROOMS.garage.high - 2);
+});
+
+test('the tram tunnels leave room for a tram, and the two cross without touching', () => {
+  for (const x of steps(-215, 225, 20)) assert.ok(TUBE.upper + fall(x) - (TUBE.lower + fall(x)) - TUBE.rail - 0.25 - TUBE.bed > 3.7);
+  assert.ok(ROOMS.tubes.high - TUBE.upper > 4 && EAST.ceiling - EAST.rail > 4.3);
+  assert.ok(EAST.bed - 0.4 > ROOMS.astrid.high);
+  for (const z of steps(-70, 38, 6)) assert.ok(ACROSS.every(l => Math.abs(l.reduce((m, p) => Math.abs(p[1] - z) < Math.abs(m[1] - z) ? p : m)[0]) < 215) && Math.abs(eastX(z) + 190) < 14);
+  for (const [a, b] of Object.values(STOPS)) assert.equal(b - a, 90);
+});
+
+test('each flight lands on two floors, and none is a ladder', () => {
+  assert.equal(STEPS.length, 31);
+  const heights = Object.values(FLOOR);
+  for (const { x1, y1, x2, y2 } of FLIGHTS) {
+    assert.ok(heights.includes(y1) && heights.includes(y2) && y1 > y2);
+    assert.ok(Math.atan2(y1 - y2, Math.abs(x1 - x2)) * 180 / Math.PI < 51, `${x1}, ${x2}: ${y1} to ${y2}`);
+  }
+  for (const f of FLIGHTS.filter(f => f.y2 === FLOOR['-1.5'] || f.y1 === FLOOR['-1.5'])) { const x = f.y2 === FLOOR['-1.5'] ? f.x2 : f.x1; assert.ok(x > HALFWAY.a - 0.6 && x < HALFWAY.b + 0.7, `${x}`); }
+  for (const f of FLIGHTS.filter(f => f.y1 === FLOOR['-0.5'])) assert.ok(f.x1 > LANDING.a && f.x1 < LANDING.b + 0.1);
+});
+
+test('the arches stand every 12 m, and the building and its towers stay on their plot', () => {
+  for (const [i, x] of ARCHES.slice(1, -1).entries()) assert.equal(x, HALL.first + 12 * i);
+  assert.ok(ARCHES[ARCHES.length - 2] < HALL.x1 - 3);
+  for (const { x, z, r } of TOWERS) assert.ok(x - r > -36 && x + r < 33.5 && z - r > -50 && z + r < 29.8, `${x}, ${z}`);
+  assert.ok(DOME.x - DOME.half > HOUSE.inner[0] && DOME.z + DOME.half < HOUSE.inner[3]);
+  for (const [a, b, c, d] of SHOPS) assert.ok(a < b && c < d && (c > VOID.street.d || d < VOID.street.c));
+  // Trees keep off the tram tracks.
+  for (const p of TREES) assert.ok(TRAMS.every(l => clear(l, p, 1.5)), `${p}`);
+});

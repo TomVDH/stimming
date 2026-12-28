@@ -1,15 +1,15 @@
 ---
 # stimming-w1f9
 title: 'Antwerp, Centraal with Opera and Rooseveltplein: a place in Transit hub, planning'
-status: draft
+status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:37Z
-updated_at: 2026-12-28T03:42:55Z
+updated_at: 2026-12-28T04:04:17Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build until Tom ends the planning in his own words (AGENTS.md, rule 14). It becomes a place in Transit hub, not a toy of its own.
+The planning ended on 2026-12-27 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one. It becomes a place in Transit hub, not a toy of its own.
 
 ## Source
 
@@ -24,8 +24,6 @@ Facts name their source. A guess is called a guess. Everything from "The two blo
 - The hall stands whole, with its iron south front. The ground is cut just past it: the south face shows the tracks on -1 and -2, and the west face shows the tram station Diamant.
 - The square stands as it is today, with its tram loop.
 - One new model is large: the station. All trains, trams, buses and cars exist.
-
-Tom can end the planning with one yes. That yes takes every pick under "Questions for Tom" that he has not changed, and the download under "Data".
 
 ## The real place (facts, read 2026-12-27)
 
@@ -108,9 +106,9 @@ The street before the station is height 0. The town here is taken as flat until 
 | Level | Height | From |
 |---|---|---|
 | Tip of the dome | +75 m | Wikipedia (NL). To check in the height data |
-| Top of the hall's arch | +43 m | Wikipedia (NL). Over the street or over the tracks is not known. To check |
-| +1, tracks 1 to 6 | about +8 m | Worked out: 26 m of open middle, less 18 m |
-| Floor between 0 and +1, with offices | about +4 m | Guess |
+| Top of the hall's arch | +42.4 m | Height model, over the street |
+| +1, tracks 1 to 6 | platforms +5.5 m, rails +4.7 m | Height model, south of the hall. The 26 m of the opening was a poor guide: it gave 8 m |
+| Half floors, over and under -1 | about -3.5 and -12.5 m | The map has them; the heights are guesses |
 | 0, tickets, shops, the domed hall | 0 | |
 | -1, tracks 11 to 14 | -7 m | Wikipedia (EN) |
 | -2, tracks 21 to 24, and the tunnel to the north | -18 m | Wikipedia (EN) |
@@ -140,11 +138,11 @@ How to build it:
 
 ### The train hall
 
-What the photographs show: burgundy iron arches, about 15 m apart, with lattice between two curved chords. Clear sheet covers the sides of the vault and a metal roof its crown. Along each side stands a tall glass wall with a row of round tops, over dark iron and stone arches at the street.
+What the photographs show: burgundy iron arches, 12 m apart (height model), with lattice between two curved chords. Clear sheet covers the sides of the vault and a metal roof its crown. Along each side stands a tall glass wall with a row of round tops, over dark iron and stone arches at the street.
 
 How to build it:
 
-1. One bay, about 15 m long: an arch, its long beams, its glass and its two side walls. It stands about 12 times, and the iron south front closes the last one.
+1. One bay, 12 m long: an arch, its long beams, its glass and its two side walls. It stands about 15 times, and the iron south front closes the last one.
 2. Each arch has two chords of 32 pieces and one lattice of flat bars. From afar the lattice is one plain sheet, so it does not shimmer.
 3. The metal crown is known to the light as flat boxes. The clear parts are the kit's `pane`: they cast no shadow, so daylight falls through the open middle to -2.
 4. The open middle has brick walls with bright panels, floors with rails, and the escalators from +1 to -2.
@@ -158,10 +156,10 @@ How to build it:
 | Four towers | 8,000 |
 | Fronts: about 220 windows, arcades, edges, roofs | 35,000 |
 | Domed hall inside: stair, clock wall, arches | 20,000 |
-| Thirteen arches | 26,000 |
+| Seventeen arches | 34,000 |
 | Long beams, glass bars, side walls | 48,000 |
 | Iron south front | 6,000 |
-| **Both together** | **155,000** |
+| **Both together** | **163,000** |
 
 ## Vehicles
 
@@ -231,7 +229,7 @@ Outside our own files: an entry in the Place tray, an icon, a build entry, and a
 
 ## Data
 
-Nothing for Antwerp is on disk. `eastvan/bake/raw/` holds Vancouver, Brussels-Midi and Mechelen only. All that is missing, for one rectangle over both blocks: 51.2145 to 51.2212 north, 4.4150 to 4.4232 east, about 750 x 570 m. The counts were asked from the servers on 2026-12-27.
+Downloaded on 2026-12-27 on Tom's word ("Yes, build it grey"), 7.5 MB in all, for one rectangle over both blocks: 51.2145 to 51.2212 north, 4.4150 to 4.4232 east, about 750 x 570 m. The counts were asked from the servers on 2026-12-27.
 
 | File | Source | Items | Size, about | Licence |
 |---|---|---|---|---|
@@ -241,7 +239,7 @@ Nothing for Antwerp is on disk. `eastvan/bake/raw/` holds Vancouver, Brussels-Mi
 | `height/DSM.tif`: with roofs and trees, 1 m grid | the same, `DHMVII_DSM_1m` | One picture | 1.8 MB | the same |
 | Sum | | | about 7 MB | |
 
-They go to `eastvan/bake/raw/antwerp/`, git-ignored. The heights were flown from 2013 to 2015, so the concert hall of today is not in them. The levels under the ground are in no free data: they come from the table above.
+They lie in `eastvan/bake/raw/antwerp/`, git-ignored, with the scripts that measure them. The heights were flown from 2013 to 2015, so the concert hall of today is not in them. The levels under the ground are in no free data: they come from the table above.
 
 ## Risks
 
@@ -283,10 +281,9 @@ A [small section drawing](https://www.bing.com/images/search?q=Antwerpen-Centraa
 
 ## Not confirmed
 
-- The height of the tracks on +1, and from where the hall's 43 m is measured. The height data settles both.
 - Astrid's own heights but for the lowest, all of Diamant's heights and where its box ends, the car park's heights, and how deep the rail tunnel lies under the square.
 - The map's layers for Astrid do not agree with Wikipedia. The plan follows Wikipedia.
-- The number of arches in the hall, and the sizes of the inside.
+- The sizes of the inside.
 
 ## Questions for Tom, one at a time
 
@@ -298,7 +295,7 @@ The pick stands first.
 - [x] Half of the train hall, cut open, or the whole hall with its iron front? Tom, 2026-12-27: "The whole hall"
 - [x] The first view: over the square to the stone front and the dome, or from the south to the iron front? Tom, 2026-12-27: "Over the square"
 - [x] Trains, trams and buses in the style of the real Belgian colours, with no names? Tom, 2026-12-27: "Yes, real colours"
-- [ ] The download of the four data sets, about 7 MB, and the start of stage 1? Pick: yes. This one ends the planning
+- [x] The download of the four data sets, about 7 MB, and the start of stage 1? Tom, 2026-12-27: "Yes, build it grey"
 
 ## Planning checklist (no build item)
 
@@ -307,5 +304,7 @@ The pick stands first.
 - [x] What is on disk and what is missing
 - [x] How to build the dome and the hall, and their cost
 - [x] Stages, risks, weight
-- [ ] Tom answers the questions
-- [ ] Tom ends the planning in his own words
+- [x] Tom answers the questions
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
+
+Stage 1, 2026-12-27: the grey block stands (`stimming-gzf0`). Tom's look comes before stage 2, the dome and the hall.

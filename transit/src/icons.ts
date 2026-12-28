@@ -80,7 +80,17 @@ const drive = (id: string) => icon(id,
 <g class="place-go" style="--go: 0 4px"><path d="M56 36L50 14M72 36L78 14" stroke="#cfd5d9" stroke-width="4" stroke-linecap="round"/><path d="${COACH}" fill="url(#${id}-t)"/><path d="M38 82H90V102Q90 108 84 108H44Q38 108 38 102Z" fill="url(#${id}-b)"/>
 <path d="M43 52Q43 47 48 47H80Q85 47 85 52V80H43Z" fill="url(#${id}-w)"/><path d="M43 52Q43 47 48 47H58L48 80H43Z" fill="#fff" opacity="0.16"/><circle cx="47" cy="95" r="4.500" fill="#fffbe6"/><circle cx="81" cy="95" r="4.500" fill="#fffbe6"/>${lit(id, COACH)}</g>`);
 
-const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, drive };
+// Antwerp: the station's dome with its fan window, between two towers.
+const CUPOLA = 'M24 84Q26 38 56 27H72Q102 38 104 84Z', TURRET = 'M0 116V82Q0 70 10 67Q20 70 20 82V116Z';
+const antwerp = (id: string) => icon(id,
+  fade(`${id}-d`, [[0, '#a9694a'], [1, '#5b2f22']]) + fade(`${id}-s`, [[0, '#f3ead6'], [1, '#b3a286']]) + fade(`${id}-g`, [[0, '#ffe2a0'], [1, '#d9903c']]) + fade(`${id}-b`, [[0, '#8fa9ba'], [1, '#47606f']]),
+  `<path d="M58 29L64 4L70 29Z" fill="#e9b84a"/><rect x="55" y="22" width="18" height="9" rx="3" fill="url(#${id}-s)"/>
+<path d="${CUPOLA}" fill="url(#${id}-d)"/>${lit(id, CUPOLA)}<rect x="18" y="82" width="92" height="36" rx="3" fill="url(#${id}-s)"/>
+<g class="place-go" style="--go: 0 3px"><path d="M34 88A30 30 0 0 1 94 88V104H34Z" fill="url(#${id}-s)"/><path d="M40 88A24 24 0 0 1 88 88V104H40Z" fill="url(#${id}-g)"/><path d="M64 64V104M64 88L47 71M64 88L81 71M40 88H88" stroke="#6b4a2c" stroke-width="4"/></g>
+<g transform="translate(4 0)"><path d="${TURRET}" fill="url(#${id}-s)"/><path d="M0 80Q0 66 10 54Q20 66 20 80Z" fill="url(#${id}-b)"/></g><g transform="translate(104 0)"><path d="${TURRET}" fill="url(#${id}-s)"/><path d="M0 80Q0 66 10 54Q20 66 20 80Z" fill="url(#${id}-b)"/></g>
+<rect x="2" y="112" width="124" height="8" rx="3" fill="#6d6a66"/>`);
+
+const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, antwerp, drive };
 let made = 0;
 /** The icon as SVG text. Each one has its own ids, so two of them on one page keep their colours. */
 export const placeIcon = (place: Place) => DRAW[place](`pi${++made}`);

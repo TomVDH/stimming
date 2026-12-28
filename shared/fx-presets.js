@@ -83,6 +83,7 @@ export const FX_PRESETS = {
   mechelen: HUB,
   waterfront: HUB,
   drive: HUB,
+  antwerp: HUB,
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

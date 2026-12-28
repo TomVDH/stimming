@@ -1,0 +1,21 @@
+// Antwerp: boot. The bar loads first, so stored Dev values apply.
+import './ui/bar.ts';
+import { boot } from '../../../shared/diorama/boot.js';
+import { SKIES } from '../skies.ts';
+import { FILM, GRADE } from './film.ts';
+import { OPENS } from './hour.ts';
+import { building } from './scene/building.ts';
+import { PARTS, PUDDLE } from './scene/grey.ts';
+import { houses, soil, square, streets, trees } from './scene/ground.ts';
+import { hall } from './scene/hall.ts';
+import { LIGHTS, RAYS } from './scene/light.ts';
+import { across, stacked } from './scene/metro.ts';
+import { floors, platforms, rails, stairs } from './scene/station.ts';
+import { WORLD } from './scene/world.ts';
+import { STAGE } from './setup.ts';
+import { DAY, FIRST_SKY, LOOP, WEATHER } from './time.ts';
+import { VIEW } from './view.ts';
+
+for (const build of [soil, streets, square, houses, trees, stacked, across, floors, rails, platforms, stairs, building, hall]) build();
+PARTS.weld();
+boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); }, wet: () => FIRST_SKY !== 'dry' });
