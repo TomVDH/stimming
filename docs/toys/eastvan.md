@@ -108,7 +108,7 @@ The View's first blockout (`stimming-fyt4`) loads `data/view.bin` (the Drive) or
 | `blender/build.py` | The whole scene; `kit.py` (garages, fences, bins), `houses.py` and `junk.py` are its parts |
 | `blender/cut.py`, `blender/pack.py` | Leave out what the eye cannot see, then write `data/alley.bin.gz` |
 
-The full source is `East Van Vista.blend` in the Proton Drive assembly `# 1656`. Keep each iteration beside it. `leafcards.py grow` takes that master, bakes `shared/tex/leaf-card.png` and saves a new full scene. `sprigs.py plant` takes the Shore iteration and changes the yard trees. `build.py` in `houses` or `garages` mode replaces the named geometry and service wires in a copy of the previous iteration. `cut.py` takes the full iteration, keeps card trees whole and looks through their gaps. Run `pack.py` on the cut copy. Each script names its own command. `blender/stage.py` shows one garage alone.
+The full source is `East Van Vista.blend` in the Proton Drive assembly `# 1656`. Keep each iteration beside it. `leafcards.py grow` takes that master, bakes `shared/tex/leaf-card.png` and saves a new full scene. `sprigs.py plant` takes the Shore iteration and changes the yard trees; `sprigs.py city` then changes the town's. `build.py` in `houses` or `garages` mode replaces the named geometry and service wires in a copy of the previous iteration. `cut.py` takes the full iteration, keeps card trees whole and looks through their gaps. Run `pack.py` on the cut copy. Each script names its own command. `blender/stage.py` shows one garage alone.
 
 ### How the View is made
 
@@ -163,6 +163,8 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 The new trees come from four detailed models that Tom supplied (Jungle Jim, CC BY 4.0). `sprigs.py bake` turns one model into four sprigs on one sheet, `shared/tex/leaf-sprigs.png`, and each model into three levels: near (up to 90 m from the walk, 980 triangles), middle (up to 260 m, 374) and far (155 to 222). Two shapes take plain leaves and two take warmer ones. Deep cards take a darker paint, and some cards at the rim are new growth. The normals of the cards point out of the crown, so the shared Leaf cards shade it as one round shape. The shared Surfaces card and the View's Dev sheet set Crown shade, Leaf rim and Leaf density. The mask cuts both the leaf and its shadow.
 
+**The town's trees.** `sprigs.py city` puts a light tree in the place of each leaf, bud and blossom tree of the town, at the same height: 15 cards within 950 m and 8 beyond, on one flat trunk. The cards look at the alley, so few of them fill a crown. The foot of a crown is dark and some of its top is new growth. About one tree in eight is in blossom. The conifers keep their own shape. For the engine, run it on the cut copy: the old opaque crowns tell `cut.py` what the eye sees.
+
 **Transformers.** `CANS` in `build.py` names their poles. A pole with a street lamp has none, so the arm is free.
 
 **BC Place.** At dusk its wall panels turn blue, its roof glows and its 36 masts carry a light.
@@ -197,7 +199,7 @@ To write.
 | Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or native when zoomed out below 1. |
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
-| Start-up | The View loads on the first visit: 2.18 MB of scene (511,950 triangles), 306 kB of leaf data and 2.0 MB of sedan |
+| Start-up | The View loads on the first visit: 2.16 MB of scene (485,322 triangles), 306 kB of leaf data and 2.0 MB of sedan |
 | Measured | 2026-12-27, in-app pane with Film. WebGPU drive at 1808 × 1720: median 32.8 ms, p95 35.1 ms. WebGL2 parked at 1356 × 1290: median 35.8 ms, p95 51.3 ms. Resolution adapts to load. No phone measurement. |
 | Limits | 640,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
 

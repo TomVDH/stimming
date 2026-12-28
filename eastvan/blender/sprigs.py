@@ -1,10 +1,11 @@
 """Yard trees from detailed models: light trunks, and cards that show four baked sprigs.
 Blender -b -P sprigs.py -- bake trees.glb leaf-sprigs.png sprigs.blend
 Blender -b shore.blend -P sprigs.py -- plant sprigs.blend trees.blend
+Blender -b trees.blend -P sprigs.py -- city sprigs.blend city.blend
 The model is Realistic Trees Collection by Jungle Jim, CC BY 4.0. Keep the file itself out of the repo.
 """
 from pathlib import Path
-import json, math, random, sys, tempfile
+import json, math, random, re, sys, tempfile
 
 import bmesh, bpy
 import numpy as np
@@ -17,6 +18,9 @@ MODELS = {'EZTree0.Large': '', 'EZTree0.Medium010': ', warm', 'EZTree1.Large001'
 # Leaf clusters, limbs and wood triangles, then the metres from the walk where a level ends.
 # Each cluster takes a card that faces out and a card that stands across it.
 LEVELS = {'near': (130, 22, 460, 90), 'middle': (56, 14, 150, 260), 'far': (24, 4, 60, math.inf)}
+# The town's trees: leaf clusters, then the metres from the eye where a level ends.
+# Each cluster takes one card that looks at the alley, and the trunk is one flat face.
+CITY = {'town': (15, 950), 'city': (8, math.inf)}
 # The walk down the lane, in metres.
 WALK = 18
 # The sheet holds two by two sprigs: two from the front, then two from the side.
@@ -223,6 +227,23 @@ def limbs_of(wood, keep, most):
     return bark if len(bark.polygons) <= most * 1.1 or keep < 3 else limbs_of(wood, keep - 1, most)
 
 
+def made_of(name, at, polys, maps, normals, slots, paints):
+    """An object from cards and wood, with its round normals."""
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(at, [], polys)
+    layer, own = mesh.uv_layers.new(), mesh.attributes.new('round', 'FLOAT_VECTOR', 'CORNER')
+    layer.data.foreach_set('uv', [c for m in maps for c in m])
+    own.data.foreach_set('vector', [c for v in normals for c in v])
+    for m in paints:
+        mesh.materials.append(m)
+    for f, k in zip(mesh.polygons, slots):
+        f.material_index = k
+    mesh['leaf_cards'], mesh['leaf_sheet'] = True, 'sprigs'
+    mesh.update()
+    print('SPRIG', name, sum(len(f.vertices) - 2 for f in mesh.polygons), 'triangles')
+    return bpy.data.objects.new(name, mesh)
+
+
 def tree(name, level, tri, wood, paints):
     """One model at one level: its limbs, and two cards for each leaf cluster."""
     n, keep, most, _ = LEVELS[level]
@@ -261,19 +282,34 @@ def tree(name, level, tri, wood, paints):
             polys.append(tuple(range(first, first + 4)))
             # Deep cards lie in shade. A few at the rim are new growth.
             slots.append(1 if deep[k] < 0.62 else 3 if deep[k] > 0.8 and rng.random() < 0.3 else 2)
-    mesh = bpy.data.meshes.new(f'Leaf cards sprig tree {list(MODELS).index(name)} {level}')
-    mesh.from_pydata(at, [], polys)
-    layer, own_ = mesh.uv_layers.new(), mesh.attributes.new('round', 'FLOAT_VECTOR', 'CORNER')
-    layer.data.foreach_set('uv', [c for m in maps for c in m])
-    own_.data.foreach_set('vector', [c for v in normals for c in v])
-    for m in paints:
-        mesh.materials.append(m)
-    for f, s in zip(mesh.polygons, slots):
-        f.material_index = s
-    mesh['leaf_cards'], mesh['leaf_sheet'] = True, 'sprigs'
-    mesh.update()
-    print('SPRIG', mesh.name, sum(len(f.vertices) - 2 for f in mesh.polygons), 'triangles', len(bark.polygons), 'wood')
-    return bpy.data.objects.new(mesh.name, mesh)
+    return made_of(f'Leaf cards sprig tree {list(MODELS).index(name)} {level}', at, polys, maps, normals, slots, paints)
+
+
+def city_tree(i, level, tri, paints, word=''):
+    """One model for the town. Its -y side looks at the alley."""
+    mid, _, size, crown, _ = crown_of(tri, CITY[level][0])
+    at, polys = [Vector(p) for p in ((-0.14, 0, 0), (0.14, 0, 0), (0.08, 0, 2.6), (-0.08, 0, 2.6))], [(0, 1, 2, 3)]
+    normals, maps, slots = [Vector((0, -1, 0))] * 4, [(0, 0)] * 4, [0]
+    rng, low, high = random.Random(i), mid[:, 2].min(), mid[:, 2].max()
+    # The far clusters come first, so the near ones lie on top.
+    for k in np.argsort(-mid[:, 1]):
+        here = Vector(mid[k])
+        face = (Vector((0, -1, 0.1)) + (here - crown).normalized() * 0.35).normalized()
+        turn = rng.uniform(0, math.tau)
+        across = face.orthogonal().normalized()
+        across = (across * math.cos(turn) + face.cross(across) * math.sin(turn)).normalized()
+        up, half = face.cross(across), float(size[k]) * rng.uniform(1.1, 1.3)
+        tile, first = rng.choice((0, 1, 3, 3)), len(at)
+        for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            p = here + across * x * half + up * y * half
+            at.append(p)
+            normals.append((p - crown).normalized())
+            maps.append(((tile % 2) * 0.5 + 0.25 * (1 + x), (tile // 2) * 0.5 + 0.25 * (1 + y)))
+        polys.append(tuple(range(first, first + 4)))
+        # The foot of the crown lies in shade. Some of its top is new growth.
+        rise = (mid[k][2] - low) / (high - low)
+        slots.append(1 if rise < 0.3 else 3 if rise > 0.7 and rng.random() < 0.4 else 2)
+    return made_of(f'Leaf cards {word}{level} tree {i}', at, polys, maps, normals, slots, paints)
 
 
 def paints_of(leaf, kind):
@@ -301,24 +337,55 @@ def bake(glb, sheet, out):
             leaf = bake_sheet(leaves[0], tri, good, sheet) * np.array((0.56, 0.66, 0.62))
             paints = {'': paints_of(leaf, ''), ', warm': paints_of(leaf * (1.32, 1.1, 0.9), ', warm')}
         made |= {tree(name, level, tri, wood, paints[kind]) for level in LEVELS}
+        i = list(MODELS).index(name)
+        made |= {city_tree(i, level, tri, paints[kind]) for level in CITY}
+        if kind:
+            pink = bpy.data.materials.get('Sprig blossom') or bpy.data.materials.new('Sprig blossom')
+            made |= {city_tree(i, level, tri, [paints[kind][0], pink, pink, pink], 'blossom ') for level in CITY}
     bpy.data.libraries.write(str(out), made, compress=True)
+
+
+def shapes_of(library, bark, green, pink=None):
+    """Loads the made trees. They take the scene's own bark and its kind of leaf paint."""
+    with bpy.data.libraries.load(str(library), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    shapes = {o.data.name: o.data for o in dst.objects}
+    for o in dst.objects:
+        bpy.data.objects.remove(o)
+    for mesh in shapes.values():
+        for i, m in enumerate(mesh.materials):
+            # A scene that has the paint keeps one copy.
+            own = bpy.data.materials.get(m.name.split('.')[0])
+            if 'tint' not in m:
+                mesh.materials[i] = pink if 'blossom' in m.name else bark
+            elif own and own != m and 'spec' in own:
+                mesh.materials[i] = own
+            else:
+                a, b = json.loads(m['tint'])
+                m['spec'] = json.dumps({**green, 'a': a, 'b': b, 'up': 0})
+    return shapes
+
+
+def top(mesh):
+    return max(v.co.z for v in mesh.vertices)
+
+
+def keep(out):
+    assert not Path(out).exists(), 'Keep each iteration in a new file.'
+    bpy.context.view_layer.update()
+    bpy.ops.wm.save_as_mainfile(filepath=str(Path(out).resolve()), compress=True, copy=True)
+
+
+def paint_specs():
+    return bpy.data.materials['Bark'], json.loads(bpy.data.materials['Spring buds']['spec']), bpy.data.materials['Cherry blossom']
 
 
 def plant(library, out):
     """Puts a sprig tree in the place of each yard tree, at the same height."""
     scene = bpy.context.scene
     olds = sorted((o for o in scene.objects if o.name.startswith('Yard tree')), key=lambda o: o.name)
-    with bpy.data.libraries.load(str(library), link=False) as (src, dst):
-        dst.objects = list(src.objects)
-    shapes = {o.data.name: o.data for o in dst.objects}
-    bark = olds[0].data.materials[0]
-    green = json.loads(next(m for m in olds[0].data.materials if json.loads(m['spec'])['kind'] == 'leaf')['spec'])
-    for mesh in shapes.values():
-        mesh.materials[0] = bark
-        for m in list(mesh.materials)[1:]:
-            a, b = json.loads(m['tint'])
-            m['spec'] = json.dumps({**green, 'a': a, 'b': b, 'up': 0})
-    tall = {m: max(v.co.z for v in m.vertices) for m in {*shapes.values(), *(o.data for o in olds)}}
+    shapes = shapes_of(library, *paint_specs())
+    tall = {m: top(m) for m in {*shapes.values(), *(o.data for o in olds)}}
     eye, ahead = scene.camera.matrix_world.translation, Vector(json.loads(scene['lane'])['ahead'][:2])
     last, count = None, {}
     for o in olds:
@@ -331,13 +398,31 @@ def plant(library, out):
         o.scale = (o.scale.z * tall[o.data] / tall[mesh],) * 3
         o.data, last = mesh, i
         count[mesh.name] = count.get(mesh.name, 0) + 1
-    for o in dst.objects:
-        bpy.data.objects.remove(o)
     print('PLANTED', len(olds), dict(sorted(count.items())))
-    assert not Path(out).exists(), 'Keep each iteration in a new file.'
-    bpy.context.view_layer.update()
-    bpy.ops.wm.save_as_mainfile(filepath=str(Path(out).resolve()), compress=True, copy=True)
+    keep(out)
+
+
+def city(library, out):
+    """Puts a light sprig tree in the place of each leaf, bud and blossom tree of the town, at the same height."""
+    scene = bpy.context.scene
+    olds = sorted((o for o in scene.objects if o.type == 'MESH' and re.match(r'(leaf|bud|blossom) tree .*(far|distant)$', o.data.name)), key=lambda o: o.name)
+    shapes = shapes_of(library, *paint_specs())
+    tall = {m: top(m) for m in {*shapes.values(), *(o.data for o in olds)}}
+    eye, count = scene.camera.matrix_world.translation, {}
+    for o in olds:
+        rng, off = random.Random(o.name), o.matrix_world.translation - eye
+        level = next(k for k, v in CITY.items() if off.to_2d().length < v[1])
+        pink = o.data.name.startswith('blossom')
+        i = rng.choice([k for k, kind in enumerate(MODELS.values()) if kind or not pink])
+        mesh = shapes[f"Leaf cards {'blossom ' if pink else ''}{level} tree {i}"]
+        o.scale = (o.scale.z * tall[o.data] / tall[mesh],) * 3
+        # The cards look at the alley.
+        o.rotation_euler = (0, 0, math.atan2(off.y, off.x) - math.pi / 2 + rng.uniform(-0.45, 0.45))
+        o.data = mesh
+        count[mesh.name] = count.get(mesh.name, 0) + 1
+    print('CITY', len(olds), dict(sorted(count.items())))
+    keep(out)
 
 
 mode, *args = sys.argv[sys.argv.index('--') + 1:]
-{'bake': bake, 'plant': plant}[mode](*args)
+{'bake': bake, 'plant': plant, 'city': city}[mode](*args)

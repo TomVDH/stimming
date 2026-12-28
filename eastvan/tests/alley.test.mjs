@@ -34,10 +34,9 @@ test('the still scene and the plants stay in the triangle budget', () => {
 });
 
 test('the yard trees take four shapes at three levels, and keep two heights of canopy', () => {
-  const trees = head.plants.filter(p => p.name.startsWith('Leaf cards ')), data = { buf: body.buffer, base: body.byteOffset };
+  const trees = head.plants.filter(p => p.name.startsWith('Leaf cards sprig ')), data = { buf: body.buffer, base: body.byteOffset };
   assert.equal(trees.length, 12);
   assert.equal(trees.reduce((s, p) => s + p.spots.n, 0), 136);
-  assert.deepEqual(head.plants.filter(p => p.uv), trees);
   let tall = 0;
   for (const p of trees) {
     const spots = unpack(data, p.spots), [, shape, level] = p.name.match(/^Leaf cards sprig tree ([0-3]) (near|middle|far)$/);
@@ -55,7 +54,7 @@ test('the yard trees take four shapes at three levels, and keep two heights of c
 
 test('a yard tree shows one sprig on each card, turns its normals out of the crown and holds its budget', () => {
   const data = { buf: body.buffer, base: body.byteOffset }, most = { near: [260, 1000], middle: [112, 400], far: [48, 230] };
-  for (const tree of head.plants.filter(p => p.uv)) {
+  for (const tree of head.plants.filter(p => p.name.startsWith('Leaf cards sprig '))) {
     const len = bytes(tree.len), uv = unpack(data, tree.uv), [count, tris] = most[tree.name.split(' ').at(-1)];
     assert.equal(tree.sheet, 'sprigs');
     assert.ok(len.reduce((s, k) => s + k - 2, 0) <= tris, tree.name);
@@ -69,6 +68,24 @@ test('a yard tree shows one sprig on each card, turns its normals out of the cro
       cards++;
     }
     assert.equal(cards, count, tree.name);
+  }
+});
+
+test('the town takes light card trees: 15 cards within 950 m, 8 beyond, and some in blossom', () => {
+  const town = head.plants.filter(p => /^Leaf cards (blossom )?(town|city) tree \d$/.test(p.name)), data = { buf: body.buffer, base: body.byteOffset };
+  assert.equal(town.length, 12);
+  assert.ok(!head.plants.some(p => /^(leaf|bud|blossom) tree .*(far|distant)$/.test(p.name)));
+  assert.ok(town.reduce((s, p) => s + p.spots.n, 0) > 2000);
+  for (const p of town) {
+    const near = p.name.includes('town'), spots = unpack(data, p.spots);
+    // Each card is a quad, and one more is the trunk.
+    assert.deepEqual([...new Set(bytes(p.len))], [4]);
+    assert.equal(p.len[1], near ? 16 : 9);
+    assert.equal(p.sheet, 'sprigs');
+    for (let i = 0; i < spots.length; i += 5) {
+      const far = Math.hypot(spots[i] - head.eye[0], spots[i + 2] - head.eye[2]);
+      assert.ok(near ? far < 951 : far > 949, `${p.name}: ${far}`);
+    }
   }
 });
 
