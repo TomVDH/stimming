@@ -28,7 +28,7 @@ export const RINGS = { ringSize: 0.2 };
 export const FLOW = { cars: 1 };
 
 /** What stands in the scene. Each key is a set of parts in the packed file, or a car. */
-export const SCENE = { sedan: true, pickup: true, bins: true, junk: true, tent: true, weeds: true, petals: true, lanePetals: false, patches: false, lines: true, drops: false };
+export const SCENE = { sedan: true, pickup: true, bins: true, junk: false, tent: false, weeds: true, petals: true, lanePetals: false, patches: false, lines: true, drops: false };
 const NAMES = { sedan: 'Green sedan', pickup: 'Pickup', bins: 'Bins and bags', junk: 'Junk', tent: 'Torn tent', weeds: 'Tall grass and weeds', petals: 'Petals on the grass', lanePetals: 'Petals on the lane', patches: 'Asphalt patches', lines: 'Power lines', drops: 'Wires to the houses' };
 
 /** The View puts its own change(bag, key) here once it stands. */

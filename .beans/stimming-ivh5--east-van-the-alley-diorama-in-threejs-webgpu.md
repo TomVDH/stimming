@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T00:14:46Z
+updated_at: 2026-12-28T01:33:35Z
 parent: stimming-fyt4
 ---
 
@@ -112,3 +112,5 @@ Tom: "Do step 10, then stop". While the work ran, he asked: "are these cross str
 - Not real: too many cars on the side streets, no shops on the Diversion, no painted lines, and generic walks. Tom decides if they change.
 - three.js r187 starts its own frame callback in every render, and it never stops. The View stops it when it rests.
 - The Copernicus licence asks for the line for adapted data and a sentence on liability. Both are in now.
+
+- 2026-12-27, Tom: "Hide the junk and tent". Both start hidden; the Scene group of the Dev sheet brings them back. The tarp in the pickup and the round mirror belong to the junk.
