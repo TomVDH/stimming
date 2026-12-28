@@ -14,6 +14,7 @@ The UI updates start from this page: one visible change at a time, each with its
 | Zoom rail | `rail.ts` | Yes, with the deep stretch and ticks | Yes | Yes, a rail per object kind |
 | Turn clock | `clock.ts` | Yes | Yes | Yes; none on the cosmic web |
 | Size chart, sky figure | `marks.ts` | Both | The size chart | The size chart |
+| Card's name burnt into the picture (`shared/burnin.ts`) | None yet | Yes, `src/burntname.ts`, intro style only (`stimming-ksja`) | No | No |
 | Object switch, fade to black | `switch.ts` | Its own code | Its own code, the kit's source | Yes |
 | Veil under the card | `veil.ts` | By the Card backdrop row | By the Card backdrop row | By the Card backdrop row |
 | Object tray | The bar's ribbon tray (`shared/signal-tray.ts`) | Yes | Yes, with moons under their world | Yes |

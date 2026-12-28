@@ -11,6 +11,8 @@ import type { SkyCtx, SkyFeature } from './sky/feature.ts';
 import { SKY_MAKERS } from './sky/index.ts';
 import { startRenderer, type Backend } from '../../../shared/backend.js';
 import { makeToyFilm } from '../../../shared/film-tsl.js';
+import { makeBurnIn } from '../../../shared/burnin-tsl.js';
+import type { TitlePlace, TitleStrip } from '../../../shared/burnin.js';
 import { makeFlare } from '../../../shared/flare-tsl.js';
 import { makeBakes } from './bakes.ts';
 import { makeNebBake } from './nebbake.ts';
@@ -29,7 +31,9 @@ const KNEE_LIFT = 0.12;
 // The spots' three parts: the leader whole, the follower broken.
 const PART = [1, 0.7, 0.45], ALONG = [0.045, -0.05, -0.075], ACROSS = [0, 0, 0.018];
 
-export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm> }> {
+/** The card's burnt-in name: the pass's values, and the title for the next frames. */
+export type GpuTitle = { set(values: Record<string, number>): void; show(strip: TitleStrip | null, place?: TitlePlace, light?: number, shade?: number, still?: boolean): void };
+export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm>; title: GpuTitle; three: typeof import('three/webgpu') }> {
   const THREE = await import('three/webgpu');
   const TSL = await import('three/tsl');
   // The noise imports three/tsl: it loads only on this path.
@@ -676,6 +680,18 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
   const finalQuad = (mode: number) => finals.get(mode) ?? finals.set(mode, quadOf(mode === 0 ? final() : mode === 1 ? finalWhite() : finalOptic(mode)())).get(mode);
   const data = new Float32Array(MAX_STRANDS * STRIDE);
   let W = 1, H = 1;
+  // Burnt-in titles: the card's name stands in the picture, before Film's shutter.
+  const titles = makeBurnIn(TSL, THREE, renderer, { layers: 1 });
+  let titleOn = false, titleStill = false;
+  const title: GpuTitle = {
+    set: (values: Record<string, number>) => titles.set(values),
+    /** One title for the next frames; no strip, or light 0, draws none. still holds the grain. */
+    show(strip: TitleStrip | null, place?: TitlePlace, light = 0, shade = 1, still = false) {
+      titleOn = !!strip?.px && !!place && light > 0;
+      titleStill = still;
+      titles.layer(0, titleOn ? strip : null, place, light, 9, 1, shade);
+    },
+  };
 
   // The ramps: three stops over black, after each instrument's usual colours.
   const RAMPS: Record<number, number[][]> = {
@@ -805,12 +821,15 @@ export async function makeGpuRender(canvas: HTMLCanvasElement): Promise<Renderer
     renderer.setRenderTarget(null);
     // A frame with a shader still building skips the screen: the old frame stays.
     if (waiting) return false;
-    renderer.setRenderTarget(into);
+    // A title takes the finished frame first; without one the pass costs nothing.
+    if (titleOn) titles.size(W, H);
+    renderer.setRenderTarget(titleOn ? titles.input : into);
     finalQuad(opt).render(renderer);
+    if (titleOn) titles.render(into, now / 1000, titleStill);
     renderer.setRenderTarget(null);
     film.render(now);
     return !waiting;
   }
 
-  return { resize, frame, data, warm: () => Promise.resolve(), ready: () => building === 0, backend, canvas: renderer.domElement, setOptic, film } as Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm> };
+  return { resize, frame, data, warm: () => Promise.resolve(), ready: () => building === 0, backend, canvas: renderer.domElement, setOptic, film, title, three: THREE } as Renderer & { backend: Backend; canvas: HTMLCanvasElement; setOptic(n: number): void; film: ReturnType<typeof makeToyFilm>; title: GpuTitle; three: typeof THREE };
 }

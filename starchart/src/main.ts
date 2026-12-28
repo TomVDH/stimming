@@ -10,6 +10,9 @@ import { R, BCRIT, SPIN_UP, STARS, streamPath, NR, promPhase, bodySize, BODIES, 
 import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { filmRows, filmValues, type DevFilm } from '../../shared/film-dev.js';
 import { makeGpuRender } from './gpu/render.ts';
+import { makeBurntName } from './burntname.ts';
+import { BURNIN_FX } from '../../shared/burnin-fx.js';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
 import type { Renderer, RenderFrame } from './frame.ts';
 import { makeSound } from './sound.ts';
@@ -774,6 +777,8 @@ const gradeRows = (): SettingRow[] => [
 const gv = <T extends string | number | boolean>(id: string, d: T): Wide<T> => (ui?.setting?.(id)?.value as Wide<T> | undefined) ?? d as Wide<T>;
 // Shared Film's values for this toy; a Dev row overrides each.
 const FILM_OWN = filmValues(ID);
+// Burnt-in titles: the values for the card's name.
+const TITLES = fxValues(BURNIN_FX, ID);
 // Colour split and lens dirt are Lens rows now; the rest are Film rows.
 const FINISH_ROW = (k: string) => `${k === 'split' || k === 'dirt' ? 'lens' : 'film'}.${k}`;
 const filmV = (k: string): number => Number(gv(FINISH_ROW(k), FILM_OWN[k]));
@@ -965,6 +970,8 @@ const ui = initPage({ id: ID, bar: {
     { type: 'button', id: 'fxReset', group: 'Post', label: 'Defaults', text: 'Reset', onClick: () => { for (const [id, , , , , d] of FX) ui.setting?.(id)?.set(d, true); for (const k of FINISH_KEYS) ui.setting?.(FINISH_ROW(k))?.set(1, true); poke(); } },
     // Shared Film's rows; Copy FX gives them for fx-presets.js.
     ...(filmRows(devFilm, ID, () => poke()) as SettingRow[]),
+    // Burnt-in titles' rows: the card's name.
+    ...(fxRows(BURNIN_FX, TITLES, () => { gpuRen?.title.set(TITLES); poke(); }) as SettingRow[]),
     ...gradeRows(),
     // Weight 2 is the house zoom: heavy, about 3.5 s a stop (Tom, 2026-11-24).
     // Bakes: off runs a baked part live, for an A/B (stimming-r8gv).
@@ -1884,8 +1891,11 @@ let quakeOf = '', quakeFrom = 0;
 function quakeAge() { const gap = STARS[shown].quake!.gap; return ((st.time - quakeFrom - 8) % gap + gap) % gap; }
 // The view the card and the article last stood in.
 let infoView = '';
+// The card's name in the picture; it starts with the renderer.
+let burnt: ReturnType<typeof makeBurntName> | null = null;
 function draw() {
   if (!ren) return;
+  if (gpuRen && burnt) { const n = burnt.read(canvas); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm); }
   const drew: unknown = ren.frame(makeFrame());
   // A renderer that still waits keeps the old canvas: Film leaves it alone.
   if (drew !== false) filmFrame();
@@ -2265,6 +2275,9 @@ async function setup() {
   const g = await makeGpuRender(canvas);
   canvas = g.canvas;
   ren = gpuRen = g;
+  g.title.set(TITLES);
+  burnt?.dispose();
+  burnt = makeBurntName(g.three, stage);
   g.setOptic(opticOf(optic).n);
   load.step();
   sizeKey = '';

@@ -44,6 +44,8 @@
   opacity: 0; transition: opacity 0.8s ease; touch-action: none;
 }
 .stage--starchart canvas.on { opacity: 1; }
+/* The card's name stands in the picture; the page's name keeps its place and its flash. */
+.stage--starchart .cat-card.is-burnt .c-name:not(.is-flash) { color: transparent; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .stage--starchart canvas { transition: none; } }
 </style>
 </head>
