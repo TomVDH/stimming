@@ -86,7 +86,7 @@ A block with depth and a camera that turns round it is a Scene.
 ## Render pipeline
 
 As Transit hub (`docs/toys/transit.md`), with trains, cars, buses, people and lamps.
-The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Commercial Drive stays, under its traffic (Tom, 2026-12-27: "Fix the Drive's end"). Its shadow and its bounced light stay.
+The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Commercial Drive stays, under its traffic (Tom, 2026-12-27: "Fix the Drive's end"). The guideway's one column on the strip sinks too (Tom, 2026-12-27: "Fix the column"). Its shadow and its bounced light stay.
 
 ## Trains
 

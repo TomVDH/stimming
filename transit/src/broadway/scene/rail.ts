@@ -1,8 +1,9 @@
 // The tracks: the guideway with its columns, and the two tracks and the freight line in the trench.
-import { beside, columns, full, ground, lowerRail, nearest, trench, WAY, within } from '../dims.ts';
+import { beside, BLOCK, columns, full, ground, lowerRail, nearest, trench, WAY, within } from '../dims.ts';
 import { rail } from '../freight.ts';
 import { STATION, TRACKS } from '../map.ts';
 import type { Point } from '../map.ts';
+import { PARTS } from './grey.ts';
 import { band, fine, post } from './shapes.ts';
 import type { Height } from './shapes.ts';
 
@@ -28,8 +29,14 @@ export function guideway() {
       for (let i = 0; i + 1 < way.length; i++) if (!on(side[i]) && !on(side[i + 1])) band('pale', [side[i], side[i + 1]], -0.1, 0.1, WAY.deck - 0.3, WAY.deck + WAY.wall, false);
     }
     for (const { x, z, turn } of columns(line)) {
-      post('pale', x, z, turn, 1.3, 1.3, ground(x, z) - 1, WAY.under - 0.9);
-      post('pale', x, z, turn, 1.6, 2.6, WAY.under - 0.9, WAY.under);
+      const { floorNorth, north, floor } = trench(x), bank = z < floorNorth && z > north;
+      const stand = () => {
+        // The north bank sinks too, so a column there goes down to the trench's floor.
+        post('pale', x, z, turn, 1.3, 1.3, bank ? floor : ground(x, z) - 1, WAY.under - 0.9);
+        post('pale', x, z, turn, 1.6, 2.6, WAY.under - 0.9, WAY.under);
+      };
+      // A column on the strip behind the trench goes with it, or it would hang in the air.
+      if (z < north && x > BLOCK.x0) PARTS.into('earth', stand); else stand();
     }
   }
 }
