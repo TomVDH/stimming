@@ -31,7 +31,12 @@ A spin-off of Soupe Nocturne (`cauldron/`), Tom, 2026-12-14. One bowl of ramen b
 
 ## Controls
 
-Bar: the Signal bar. Ingredients tray (Any, Noodles, Egg, Mushroom, Moon pebble), Clear (C), Heat slider. Click: add an ingredient, or push one down. Drag: stir the broth, or move an ingredient. ← →: stir. T: add an ingredient.
+Bar: Ingredients, Clear (C), Heat. Click to add an ingredient or push one down. Drag to stir the broth or move an ingredient. ← →: stir. T: add the selected ingredient.
+
+The opening bowl has one of each. Any cycles through both groups in tray order.
+
+- **Ramen:** Narutomaki, Scallions, Gyoza, Nori, Chashu, Noodles, Egg and Mushroom.
+- **Space:** Planet bao, Comet chilli and Moon pebble. The bao splits into three small moons. The chilli releases oil as it cooks.
 
 ## Renderer and libraries
 
@@ -46,12 +51,14 @@ three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`)
 | `src/scene/stage.ts` | The bowl's measures (`POT`, `soupR`) and the camera fit |
 | `src/scene/bowl.ts` | The bowl, table and lights. The indigo rim meets the ivory inner glaze at the lip. |
 | `src/scene/soup.ts` | The cauldron's soup surface adapted to reflect the ivory glaze, with a narrow meniscus |
-| `src/scene/things.ts` | A copy of the cauldron's thing views, with the four kinds loaded up front |
+| `src/scene/things.ts` | The ingredient models, their wet surfaces and cooked pieces |
+| `src/things/toppings.ts` | The five new ramen toppings, Planet bao and Comet chilli |
+| `src/things/kinds.ts`, `src/sim/bodies.ts` | Float, cook, tint and split settings and simulation |
 | `src/input.ts` | A copy of the cauldron's input; a drag on open broth stirs |
-| `src/ui/bar.ts` | The bar, with the four picks |
-| `src/color.ts`, `src/scene/{dye,ripples,tsl-common}.ts`, `src/sim/{bodies,fluid,tint}.ts`, `src/things/*`, `src/ui/picks.ts` | Unchanged copies from `cauldron/src/` (2026-12-14) |
+| `src/ui/bar.ts`, `src/ui/picks.ts` | Tray order, groups and illustrations |
+| `src/color.ts`, `src/scene/{dye,ripples,tsl-common}.ts`, `src/sim/{fluid,tint}.ts`, `src/things/{egg,lib,moon,mushroom,noodles,slice,types}.ts` | Unchanged copies from `cauldron/src/` (2026-12-14) |
 
-The tray previews load from `cauldron/previews/`; `cauldron/tray.css` styles the tray.
+The four original portraits load from `cauldron/previews/`. Ramen draws the other portraits as SVG. `cauldron/tray.css` styles the tray.
 
 ## Sound
 

@@ -1,8 +1,7 @@
-// Intergalactic Ramen, the blockout: one bowl of broth and four ingredients.
-// The soup, dye, ripples, flow, tint, bodies and thing models come from the cauldron.
+// Intergalactic Ramen: one bowl of broth with ramen and space toppings.
 import { reduced, pageReady, stage as mark } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
-import { createBar, HEAT0 } from './ui/bar.ts';
+import { createBar, HEAT0, ORDER } from './ui/bar.ts';
 import { createView } from './view.ts';
 import { createBowl, createRoom } from './scene/bowl.ts';
 import { createSoup } from './scene/soup.ts';
@@ -24,8 +23,6 @@ mark('build');
 // The bar's handlers bind once the scene stands.
 const H = { clear() {}, reset() {}, pick: 'mix', heat: HEAT0 };
 const ui = createBar({ clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; } });
-// Any adds the four in turn.
-const ORDER = ['noodles', 'egg', 'mushroom', 'moon'];
 
 try {
   const view = await createView(document.getElementById('view') as HTMLCanvasElement);
@@ -87,15 +84,22 @@ try {
     fluid, tint, imps, level: () => level, draining: () => false, reduced, thingAt, tap, throwAt,
     pour: () => null, drop: () => {}, clink: () => {}, wake,
   });
-  // The opening bowl: one of each, with a first wash of their colour.
+  // Leave a patch of open broth for the first stir.
   const starter = () => {
     bodies.list.length = 0;
-    const spots: [string, number, number, number][] = [['noodles', -0.25, 0.1, 0.2], ['egg', 0.35, 0.15, 0.1], ['mushroom', 0.05, -0.4, 0.1], ['moon', -0.4, -0.3, 0]];
-    for (const [k, x, z, cook] of spots) {
+    const spots: [string, number, number, number, number][] = [
+      ['nori', -0.49, -0.48, 0, 0.55], ['mushroom', -0.04, -0.53, 0.1, -0.4],
+      ['gyoza', 0.43, -0.43, 0.2, -0.65], ['moon', 0.69, -0.09, 0, 0],
+      ['chashu', -0.57, -0.04, 0.1, 0.32], ['scallions', -0.2, -0.18, 0, 0],
+      ['planet', 0.19, -0.03, 0, 0.45], ['comet', 0.54, 0.29, 0, 0.9],
+      ['noodles', -0.42, 0.38, 0.2, 0], ['naruto', -0.065, 0.28, 0, -0.34],
+      ['egg', 0.19, 0.55, 0.1, 0.22],
+    ];
+    for (const [k, x, z, cook, yaw] of spots) {
       const b = makeBody(k, x, z, { cook });
-      b.yaw = rand(0, Math.PI * 2);
+      b.yaw = yaw + rand(-0.14, 0.14);
       bodies.list.push(b);
-      if (KIND[k].tint) tint.emit({ x, z, r: 0.3, mass: 0.08, tint: KIND[k].tint, type: 0 });
+      if (KIND[k].tint) tint.emit({ x, z, r: 0.24, mass: 0.025, tint: KIND[k].tint, type: 0 });
     }
   };
   // Clear empties the bowl and pours fresh broth.

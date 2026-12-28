@@ -1,5 +1,5 @@
 // The things on screen: a copy of the cauldron's thing views.
-// The ramen loads its four kinds and their pieces up front, not by a glob.
+// Ramen loads the tray and the cooked pieces together.
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 import { Group, Vector3, type Object3D } from 'three/webgpu';
 import { uniform, positionWorld, materialColor, materialRoughness, mix, max, exp, smoothstep } from 'three/tsl';
@@ -10,8 +10,10 @@ import { thing as egg } from '../things/egg.ts';
 import { thing as mushroom } from '../things/mushroom.ts';
 import { thing as slice } from '../things/slice.ts';
 import { thing as moon } from '../things/moon.ts';
+import { toppings } from '../things/toppings.ts';
 
 const MODS: Record<string, ThingModule> = { noodles, egg, mushroom, slice, moon };
+for (const topping of toppings) MODS[topping.id] = topping;
 const loadKind = (id: string): Promise<ThingModule | null> => Promise.resolve(MODS[id] ?? null);
 
 // The soup's level and colour, for the wet coat on every thing.

@@ -1,13 +1,16 @@
 // @ts-nocheck: initPage's bar options are plain JS in shared/stim.js.
 // The bar: the Ingredients tray, Clear, the Heat slider and How to play.
-// A copy of the cauldron's bar with the ramen's four picks.
 import { initPage } from '../../../shared/stim.js';
 import { pickIcon } from './picks.ts';
+import { KIND } from '../things/kinds.ts';
 
 export const HEAT0 = 0.5;
 
-// The four blockout ingredients; Any adds them in turn.
-export const PICKS = [['mix', 'Any', ''], ['noodles', 'Noodles', 'Bowl'], ['egg', 'Egg', 'Bowl'], ['mushroom', 'Mushroom', 'Bowl'], ['moon', 'Moon pebble', 'Bowl']];
+const RAMEN = ['naruto', 'scallions', 'gyoza', 'nori', 'chashu', 'noodles', 'egg', 'mushroom'];
+const SPACE = ['planet', 'comet', 'moon'];
+export const ORDER = [...RAMEN, ...SPACE];
+const PICKS = [['mix', 'Any', ''], ...ORDER.map(id => [id, KIND[id].label, SPACE.includes(id) ? 'Space' : 'Ramen'])];
+const PORTRAITS = new Set(['noodles', 'egg', 'mushroom', 'moon']);
 
 export function createBar(h: { clear(): void; reset(): void; pick(v: string): void; heat(v: number): void }) {
   const stage = document.getElementById('stage');
@@ -15,11 +18,11 @@ export function createBar(h: { clear(): void; reset(): void; pick(v: string): vo
     choice: { label: 'Ingredients', display: 'tray', ribbon: true, value: 'mix',
       options: PICKS.map(([value, label, group]) => {
         const icon = pickIcon(value);
-        // The tile holds the SVG until the cauldron's turning strip has loaded.
+        // Only the original four have turning portraits.
         const preview = document.createElement('span');
         preview.className = 'pot-portrait';
         preview.innerHTML = icon.replace(/\bid="([^"]+)"/g, 'id="tray-$1"').replace(/url\(#([^)]+)\)/g, 'url(#tray-$1)');
-        if (value !== 'mix') {
+        if (PORTRAITS.has(value)) {
           const url = new URL(`../cauldron/previews/${value}.webp`, location.href).href, img = new Image();
           img.onload = () => { preview.innerHTML = ''; preview.style.backgroundImage = `url(${url})`; preview.classList.add('baked'); };
           img.src = url;
