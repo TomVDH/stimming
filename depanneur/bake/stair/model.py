@@ -497,7 +497,7 @@ def finish_snow(o, voxel, target):
     return faces
 
 
-def build(snow_faces=30000):
+def build(snow_faces=26000):
     hard = Part()
     stair(hard); landing(hard); pipe(hard)
     iron = hard.object('hard')

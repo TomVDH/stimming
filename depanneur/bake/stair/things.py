@@ -19,7 +19,7 @@ KINDS = [
     ('bark', (.046, .036, .029), .92, .95, 0, 0),
     ('hydrant', (.400, .018, .012), .36, .45, 0, 0),
     ('flag', (.900, .190, .016), .55, .15, 0, 0),
-    ('plastic', (.017, .018, .022), .38, 0, 0, 0),
+    ('plastic', (.017, .018, .022), .30, 0, 0, 0),
     ('red', (.400, .034, .024), .46, .22, 0, 0),
     ('blue', (.022, .112, .330), .46, .22, 0, 0),
     ('amber', (.034, .011, .003), .12, 0, 0, 0),
@@ -392,14 +392,14 @@ def bag_snow():
 
         def over(u, v, at=at, z=z):
             a = -math.pi - .1 + (math.tau + .2) * u
-            foot = .735 + .10 * wob(1.6 * math.cos(a), 1.6 * math.sin(a), z) + .05 * wob(5 * math.cos(a), 5 * math.sin(a), z)
+            foot = .835 + .07 * wob(1.6 * math.cos(a), 1.6 * math.sin(a), z) + .035 * wob(5 * math.cos(a), 5 * math.sin(a), z)
             return at(foot + (.955 - foot) * v, a) - UP * .01
 
         def high(u, v, z=z):
             a = math.tau * u
             # The wind packs one side.
             side = .62 + .38 * math.cos(a - 1.2)
-            return .058 * side * min(1, v * 1.5) ** .75 * (1 + .35 * wob(3 * math.cos(a), 3 * math.sin(a), v * 3 + z)) * min(1, (1 - v) / .1 + .4)
+            return .046 * side * min(1, v * 1.5) ** .75 * (1 + .35 * wob(3 * math.cos(a), 3 * math.sin(a), v * 3 + z)) * min(1, (1 - v) / .1 + .4)
 
         lump(p, over, 110, 16, high)
     o = p.object('bagsnow', 180)

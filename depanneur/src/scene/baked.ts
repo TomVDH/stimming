@@ -17,7 +17,7 @@ const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, length, max, m
 
 /** One surface of the shop: its colour, its roughness, and how worn, metallic or snowy it is, 0 to 1. */
 interface Kind { rgb: number[]; rough: number; wear: number; metal: number; snow: number }
-export interface Baked { stair: BakedPack; shop: BakedPack; street: BakedPack; map: Texture }
+export interface Baked { stair: BakedPack; shop: BakedPack; street: BakedPack; cars: BakedPack; map: Texture }
 /** The light box's and the neon's share, 0 to 1, and the hemisphere's intensity. trial.ts sets them. */
 export const GLOW = { sign: uniform(1), neon: uniform(1), sky: uniform(.85) };
 
@@ -37,11 +37,12 @@ function dress({ geometry, head, surface }: BakedPack) {
 }
 
 export async function loadBaked(): Promise<Baked> {
-  const [stair, shop, street, map] = await Promise.all([loadPack(GPU, './stair.bin.gz'), loadPack(GPU, './shop.bin.gz'), loadPack(GPU, './street.bin.gz'), loadSheet(GPU, './stairwall.webp')]);
+  const [stair, shop, street, cars, map] = await Promise.all([loadPack(GPU, './stair.bin.gz'), loadPack(GPU, './shop.bin.gz'), loadPack(GPU, './street.bin.gz'), loadPack(GPU, './cars.bin.gz'), loadSheet(GPU, './stairwall.webp')]);
   dress(stair);
   dress(shop);
   dress(street);
-  return { stair, shop, street, map };
+  dress(cars);
+  return { stair, shop, street, cars, map };
 }
 
 /** The light's groups: the near lamp, the shop's glass, its light box, its neon, and the sky. */
@@ -140,8 +141,8 @@ function stairMaterial(pack: BakedPack, webgpu: boolean) {
   return finish(albedo, albedo.mul(light).mul(deep).add(gloss), webgpu);
 }
 
-/** front: the shop's own walls. Its light reaches them from in front, a little from below. */
-function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean) {
+/** front: the shop's own walls. Its light reaches them from in front, a little from below. salt: a film of road salt, 0 to 1. */
+function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean, salt = 0) {
   const g = LIGHT.shares(pack), b: N = attribute('aMore', 'vec4'), t: N = attribute('aTint', 'vec4'), p: N = positionWorld;
   const snow = b.x, wear = b.y, metal = b.z, solid = snow.oneMinus(), up: N = normalWorldGeometry.y;
   const patch = mx_noise_float(p.mul(9)).toVar(), fine = mx_noise_float(p.mul(46)).toVar();
@@ -150,9 +151,9 @@ function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean) {
   const chip = smoothstep(.4, .52, patch.mul(.7).add(fine.mul(.55)).add(low.mul(.07))).mul(wear);
   const run = mx_noise_float(p.mul(vec3(23, 1.3, 23))).mul(.5).add(.5);
   let skin = mix(t.rgb.mul(t.rgb), vec3(.105, .088, .068), chip).mul(mix(float(1), run.mul(.45).add(.68), wear));
-  skin = mix(skin, vec3(.36, .35, .33), low.mul(smoothstep(-.2, 1.1, fine.mul(.22).add(run))).mul(min(wear, 1)).mul(.4));
+  skin = mix(skin, vec3(.36, .35, .33), low.mul(smoothstep(-.2, 1.1, fine.mul(.22).add(run))).mul(min(wear, 1).mul(.4).add(salt * .55)));
   // Fine snow stays on whatever faces up.
-  const dust = smoothstep(.6, .97, up.add(fine.mul(.14)).add(patch.mul(.2))).mul(.55).mul(solid).toVar();
+  const dust = smoothstep(.6, .97, up.add(fine.mul(.14)).add(patch.mul(.2))).mul(.55).mul(solid).mul(front ? 1 : smoothstep(0, .08, wear)).toVar();
   const albedo = mix(skin, rgb(M.snow.color as never), max(snow, dust)).toVar();
   // Old paint is thick: its brush marks bend the light. Snow has grain.
   const lumps = fine.mul(.00035).add(patch.mul(.0009)).sub(chip.mul(.0007)).mul(wear);
@@ -169,7 +170,7 @@ function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean) {
   // Out in the street a gloss shows the shop's two lit fronts too.
   const panes = front ? vec3(0) : windows(r, rough);
   const f0 = mix(vec3(.04), t.rgb.mul(t.rgb).mul(3.4), metal), fresnel = f0.add(f0.oneMinus().mul(edge(n, eye)).mul(rough.oneMinus()));
-  const gloss = seen.mul(g.sky.clamp(.15, 1)).add(panes).mul(rough.mul(.55).oneMinus()).add(glint(n, eye, rough, LAMPS[0])).add(glint(n, eye, rough, LAMPS[2]));
+  const gloss = seen.mul(g.sky.clamp(.15, 1)).add(panes).mul(rough.mul(.55).oneMinus()).add(LAMPS.filter((_, i) => !front || i % 2 === 0).map(l => glint(n, eye, rough, l)).reduce((a, b) => a.add(b)));
   return finish(albedo, albedo.mul(light).mul(metal.mul(.55).mul(dust.oneMinus()).oneMinus()).add(gloss.mul(fresnel).mul(solid).mul(dust.oneMinus())), webgpu);
 }
 
@@ -208,33 +209,38 @@ function frontOf(walls: Mesh): Mesh {
   return front;
 }
 
+/** A pack as two meshes. key names the range of its last part. */
+function split(pack: BakedPack, key: string, webgpu: boolean, salt = 0): [Mesh, Mesh] {
+  const [from, count] = pack.head[key] as [number, number], paint = paintMaterial(pack, webgpu, false, salt), last = new BufferGeometry();
+  last.setIndex(pack.geometry.index);
+  for (const [name, a] of Object.entries(pack.geometry.attributes)) last.setAttribute(name, a);
+  last.setDrawRange(from, count);
+  pack.geometry.setDrawRange(0, from);
+  return [new Mesh(pack.geometry, paint), new Mesh(last, paint)];
+}
+
 export interface Trial { set(blender: boolean): void; /** Hands the levels on again. */ tell(): void; readonly blender: boolean; meshes: Mesh[] }
 /** Puts the Blender parts beside today's. set() shows one side. today holds the groups that they replace. */
-export function bakedFront(street: Group, today: Group[], shop: Group, { stair, shop: front, street: kerb, map }: Baked, webgpu: boolean): Trial {
+export function bakedFront(street: Group, today: Group[], shop: Group, { stair, shop: front, street: kerb, cars, map }: Baked, webgpu: boolean): Trial {
   const steps = new Mesh(stair.geometry, stairMaterial(stair, webgpu)), shopfront = new Mesh(front.geometry, paintMaterial(front, webgpu, true));
-  // The pack ends with the bin bags: they stand in the shop's beams.
-  const [from, count] = kerb.head.bags as [number, number], paint = paintMaterial(kerb, webgpu, false), film = new BufferGeometry();
-  film.setIndex(kerb.geometry.index);
-  for (const [name, a] of Object.entries(kerb.geometry.attributes)) film.setAttribute(name, a);
-  film.setDrawRange(from, count);
-  kerb.geometry.setDrawRange(0, from);
-  const things = new Mesh(kerb.geometry, paint), bags = new Mesh(film, paint);
-  for (const m of [steps, shopfront, things, bags]) m.castShadow = true;
+  // Two packs end with what stands in the shop's beams: the bin bags, and the near car.
+  const [things, bags] = split(kerb, 'bags', webgpu), [row, car] = split(cars, 'near', webgpu, .5);
+  const set3d = [steps, shopfront, things, bags, row, car];
+  for (const m of set3d) m.castShadow = true;
   // The shop's beams throw these shadows on the walk.
-  steps.layers.enable(CASTS);
-  bags.layers.enable(CASTS);
+  for (const m of [steps, bags, car]) m.layers.enable(CASTS);
   const walls = street.children.find((o): o is Mesh => o instanceof Mesh && o.material === BRICK.shop);
   if (!walls) throw new Error('The brick front is missing.');
   const live = frontOf(walls), baked = new Mesh(live.geometry, wallMaterial(map, stair, webgpu));
-  street.add(steps, things, bags, live, baked);
+  street.add(steps, things, bags, row, car, live, baked);
   shop.add(shopfront);
   let blender = true;
   const set = (on: boolean) => {
     blender = on;
-    for (const m of [steps, things, bags, baked, shopfront]) m.visible = on;
+    for (const m of [...set3d, baked]) m.visible = on;
     for (const o of [...today, live]) o.visible = !on;
   };
   set(true);
   tellBaked();
-  return { set, tell: tellBaked, meshes: [steps, shopfront, things, bags, baked], get blender() { return blender; } };
+  return { set, tell: tellBaked, meshes: [...set3d, baked], get blender() { return blender; } };
 }

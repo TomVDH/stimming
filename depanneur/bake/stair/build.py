@@ -1,6 +1,6 @@
 """Blender -b -P depanneur/bake/stair/build.py -- <context folder> <out folder> [look | bake] [samples] [part]
 look renders the model by the photographs. bake writes stair.bin.gz, shop.bin.gz and wall.png,
-and street.bin.gz. part, shop or street, bakes those files alone.
+street.bin.gz and cars.bin.gz. part, shop, street or cars, bakes those files alone.
 The context folder comes from the toy: context.bin, context.json, snowgrid.bin.
 """
 import json
@@ -18,6 +18,7 @@ from kit import Wall, bake, lamp, mesh, only, paint, panel, start, write_pack, w
 import model  # noqa: E402
 import shop  # noqa: E402
 import things  # noqa: E402
+import cars  # noqa: E402
 
 ctx, out, mode, *rest = sys.argv[sys.argv.index('--') + 1:]
 ctx, out = Path(ctx), Path(out)
@@ -93,7 +94,24 @@ trees.data.materials.append(paint('bark', things.KINDS[things.BARK][1], .92))
 bags.data.materials.append(paint('plastic', things.KINDS[things.PLASTIC][1], .3))
 for o in (limbs, caps, bagcaps):
     o.data.materials.append(flake)
-for o in (hard, snow, fine, front, drift, *street):
+kept, sources = ctx / 'cars.blend', [Path(m.__file__) for m in (model, shop, things, cars)]
+names = ['cars', 'carssnow', 'farsnow', 'car', 'carsnow']
+if kept.exists() and all(kept.stat().st_mtime > f.stat().st_mtime for f in sources):
+    with bpy.data.libraries.load(str(kept)) as (_, to):
+        to.objects = names
+    parked = to.objects
+    for o in parked:
+        bpy.context.collection.objects.link(o)
+else:
+    parked = cars.build()
+    bpy.data.libraries.write(str(kept), set(parked))
+for o in parked:
+    if 'snow' in o.name:
+        o.data.materials.append(flake)
+        continue
+    for name, rgb, rough, *_ in cars.KINDS:
+        o.data.materials.append(paint(name, rgb, rough))
+for o in (hard, snow, fine, front, drift, *street, *parked):
     o.data.calc_loop_triangles()
     print(o.name, len(o.data.vertices), 'verts', len(o.data.loop_triangles), 'tris')
 
@@ -143,6 +161,8 @@ if mode == 'look':
     shots = {'door': ((2.2, 1.7, 5.2), (-1.6, 1.75, -.4), 44), 'window': ((-3.6, 1.6, 4.4), (-4, 1.9, 0), 46), 'step': ((1.6, 2.4, 2.6), (-1, 1.5, -1.1), 52), 'over': ((3.4, 5.6, 6.4), (-2, 2.9, -.6), 40),
              'hydrant': ((-6.3, 1.25, 4.4), (-7.6, .62, 2.75), 36), 'sign': ((-7.7, 2.0, 5.2), (-9.3, 2.0, 3.2), 34), 'crates': ((2.2, 1.1, -1.2), (.3, .5, -2.5), 34), 'bags': ((4.6, 1.3, -2.6), (2.7, .4, -4.1), 34),
              'tree': ((-9.6, 2.2, 8.6), (-15.4, 3.6, 2.5), 48), 'head': ((-9.9, 6.2, 8.2), (-11.6, 6.9, 4.9), 40), 'foot': ((-10.4, 1.3, 4.6), (-11.6, .9, 2.72), 36)}
+    shots |= {'red-rear': ((7.6, 1.6, -3.4), (4.5, .6, -8), 44), 'red-side': ((1.2, 1.7, -4.6), (4.5, .6, -7.7), 48), 'red-nose': ((7.2, 1.3, -11.2), (4.6, .55, -8.6), 44), 'grey': ((-9.6, 1.6, 8.6), (-14.4, .6, 4.5), 44),
+              'wheel': ((6.6, .75, -5.2), (5.3, .3, -6.6), 40), 'row': ((8.4, 2.2, -9.5), (4.4, .5, -17), 44)}
     if len(rest) > 2:
         shots = {k: shots[k] for k in rest[2].split(',')}
     # Day shows the shape. Night shows the light.
@@ -170,13 +190,19 @@ def table(kinds):
 
 
 part = rest[1] if len(rest) > 1 else ''
-if part != 'shop':
+if part in ('', 'cars'):
+    pairs = [(o, 'POINT', cars.SNOW) if 'snow' in o.name else (o, 'CORNER', None) for o in parked]
+    light, _ = bake(groups, [(o, d) for o, d, _ in pairs])
+    sizes = [len(o.data.loop_triangles) * 3 for o, *_ in pairs]
+    # The near car throws a shadow in the shop's beams: the toy draws it apart.
+    write_pack(out / 'cars.bin.gz', groups, pairs, light, near=[sum(sizes[:3]), sum(sizes[3:])], kinds=table(cars.KINDS))
+if part in ('', 'street'):
     pairs = [(gear, 'CORNER', None), (trees, 'POINT', things.BARK), (limbs, 'POINT', things.SNOW), (caps, 'POINT', things.SNOW), (bags, 'POINT', things.PLASTIC), (bagcaps, 'POINT', things.SNOW)]
     light, _ = bake(groups, [(o, d) for o, d, _ in pairs])
     sizes = [len(o.data.loop_triangles) * 3 for o, *_ in pairs]
     # The bags throw a shadow in the shop's beams: the toy draws them apart.
     write_pack(out / 'street.bin.gz', groups, pairs, light, bags=[sum(sizes[:4]), sum(sizes[4:])], kinds=table(things.KINDS))
-if part == 'street':
+if part in ('street', 'cars'):
     sys.exit()
 W, HIGH = 9.5, 7.2
 brick = Wall([(-W, 0, 0), (0, 0, 0), (0, HIGH, 0), (-W, HIGH, 0)], (1024, 776), (.15, .055, .04))

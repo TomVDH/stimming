@@ -41,7 +41,7 @@ test('a broken pack says so', () => {
   assert.throws(() => readPack(pack(['lamp'], { peak: [] })), /light groups/);
 });
 
-const FILES = { 'depanneur/stair.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'depanneur/street.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'depanneur/shop.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'shaderbench/corner.bin.gz': ['lamp', 'window', 'sky'] };
+const FILES = { 'depanneur/stair.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'depanneur/street.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'depanneur/cars.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'depanneur/shop.bin.gz': ['street', 'tubes', 'sign', 'neon', 'sky'], 'shaderbench/corner.bin.gz': ['lamp', 'window', 'sky'] };
 for (const [file, groups] of Object.entries(FILES)) {
   test(`${file} is whole`, () => {
     const b = gunzipSync(readFileSync(new URL(file, ROOT))), { head, index, light, surface } = readPack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));

@@ -25,13 +25,15 @@ export interface Street {
   stairs: Group;
   /** The lamps' metal, the trees, the hydrant, the parking signs' metal and the bin bags. */
   things: Group;
+  /** The parked cars and their snow. The plates are not in it. */
+  cars: Group;
   /** Takes the lamps' level from LEVEL. */
   dim(): void;
 }
 
 /** look gives the ground's own snow, for what lies on the cars. */
 export function createStreet(look: SnowLook): Street {
-  const g = new Group(), stairs = new Group(), things = new Group(), kerb = new Group(), across = new Group(), bags = new Group(), near = new Group(), front = new Group(), side = new Group();
+  const g = new Group(), stairs = new Group(), things = new Group(), kerb = new Group(), across = new Group(), bags = new Group(), parked = new Group(), near = new Group(), front = new Group(), side = new Group();
   // On the side street, local +x runs to -z.
   // A baked mesh keeps world normals: its slope comes from them.
   const up = normalGeometry.normalize(), snow = look({ depth: float(1), around: float(1), loose: float(0), slope: up.xz.div(up.y.max(0.15)).negate() });
@@ -65,22 +67,22 @@ export function createStreet(look: SnowLook): Street {
   noParking(front, kerb, SIGNPOST.x, SIGNPOST.z, 0.7);
   noParking(side, across, 15.2, 3.2, -0.7);
   // Parked cars, close together along the kerb.
-  car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2, wipers: true });
-  car(g, -19.4, 4.5, 0, { shape: 'sedan', paint: PAINT.navy, snow, deep: 0.2, seed: 3 });
-  car(g, -24.6, 4.5, 0, { shape: 'hatch', paint: PAINT.sand, snow, seed: 4 });
-  car(g, PARKED.x, -12.7, Math.PI / 2, { shape: 'tall', paint: PAINT.navy, snow, deep: 0.26, seed: 5 });
-  car(g, PARKED.x, -17.9, Math.PI / 2, { shape: 'sedan', paint: PAINT.sand, snow, seed: 6 });
-  car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
+  car(g, parked, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2, wipers: true });
+  car(g, parked, -19.4, 4.5, 0, { shape: 'sedan', paint: PAINT.navy, snow, deep: 0.2, seed: 3 });
+  car(g, parked, -24.6, 4.5, 0, { shape: 'hatch', paint: PAINT.sand, snow, seed: 4 });
+  car(g, parked, PARKED.x, -12.7, Math.PI / 2, { shape: 'tall', paint: PAINT.navy, snow, deep: 0.26, seed: 5 });
+  car(g, parked, PARKED.x, -17.9, Math.PI / 2, { shape: 'sedan', paint: PAINT.sand, snow, seed: 6 });
+  car(g, parked, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
   // These stand in the shop's beams: they throw a shadow there.
   binBags(bags);
-  car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
+  car(g, near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
   bake(g);
   layBrick(g);
-  g.add(bake(stairs), bake(things));
+  g.add(bake(stairs), bake(things), bake(parked));
   things.add(bake(bags));
   for (const m of bags.children) m.layers.enable(CASTS);
   for (const m of bake(near).children) m.layers.enable(CASTS);
-  g.add(near);
+  parked.add(near);
   const sites = walkSites();
   g.traverse(m => {
     if (m instanceof Mesh && (m.material === snow || m.material === M.snow)) {
@@ -93,7 +95,7 @@ export function createStreet(look: SnowLook): Street {
   g.add(far.group);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g, stairs, things, sites, panes, smoke: plumes(flues, far.flues),
+    group: g, stairs, things, cars: parked, sites, panes, smoke: plumes(flues, far.flues),
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);
