@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLADES, PREVIEW_SECONDS, bladeHang, bladeRest, coolantLevel, gasLevel, hullLevel, makeMeter, stepBlades, stepShafts, SHAFT_BREAK } from '../gasgiant/src/meter.ts';
+import { BLADES, PREVIEW_SECONDS, bladeHang, bladeRest, coolantLevel, gasLevel, hullLevel, makeMeter, stepBlades, shaftLoss, stepShafts, SHAFT_BREAK } from '../gasgiant/src/meter.ts';
 
-const load = (more = {}) => ({ hull: 240, kelvin: 790, peak: 240, cheek: 0, short: -1, lean: 0, shake: 0, soft: false, ...more });
+const load = (more = {}) => ({ hull: 240, kelvin: 790, peak: 240, cheek: 0, short: -1, lean: 0, shake: 0, dead: false, soft: false, ...more });
 
 test('each channel opens its blades from the bottom, one step at a time', () => {
   assert.equal(hullLevel(0), 0);
@@ -71,11 +71,29 @@ test('the light in the shafts runs past its mark, settles and leans with the pod
   assert.ok(coolantLevel(200) === 1 && coolantLevel(1143) < 0.1);
 });
 
-test('the light drains to the break when the wall tears', () => {
-  const b = makeMeter();
-  stepShafts(b, 0, load({ hull: 871, kelvin: 1143, peak: 871 }));
-  assert.ok(b.level[0] > 0.95);
-  for (let i = 0; i < 500; i++) stepShafts(b, 0.016, load({ hull: 871, kelvin: 1143, peak: 871, cheek: 1 }));
-  assert.ok(Math.abs(b.level[0] - SHAFT_BREAK) < 0.01);
-  assert.ok(b.level[2] < 0.1);
+test('the shafts fail one after another on the way down', () => {
+  assert.equal(shaftLoss(2, false, 255, -1), -1);
+  assert.equal(shaftLoss(2, true, 255, -1), 0);
+  assert.equal(shaftLoss(1, true, 600, -1), -1);
+  assert.ok(shaftLoss(1, true, 700, -1) > 0.3);
+  assert.equal(shaftLoss(1, true, 780, -1), 0);
+  assert.equal(shaftLoss(0, true, 860, -1), -1);
+  assert.ok(shaftLoss(0, true, 880, 0) > SHAFT_BREAK - 0.02);
+  assert.ok(shaftLoss(0, true, 880, 4) < 0.05);
+  assert.equal(shaftLoss(1, true, 880, 0), 0);
+  assert.equal(shaftLoss(2, true, 880, 0), 0);
+});
+
+test('the short empties the coolant and the last break empties them all', () => {
+  const b = makeMeter(), run = (seconds, more) => { for (let t = 0; t < seconds; t += 0.016) stepShafts(b, 0.016, load(more)); };
+  stepShafts(b, 0, load());
+  assert.ok(b.level[2] > 0.7);
+  run(4, { dead: true });
+  assert.ok(b.level[2] < 0.01 && b.level[0] > 0.7);
+  run(4, { dead: true, hull: 860, kelvin: 1130, peak: 860 });
+  assert.ok(b.level[1] < 0.01 && b.level[0] > 0.9);
+  run(0.4, { dead: true, hull: 871, kelvin: 1140, peak: 871, cheek: 1 });
+  assert.ok(Math.abs(b.level[0] - SHAFT_BREAK) < 0.05);
+  run(5, { dead: true, hull: 880, kelvin: 1143, peak: 880, cheek: 1 });
+  assert.ok(b.level.every(x => x < 0.03));
 });

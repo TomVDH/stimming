@@ -367,14 +367,13 @@ vec2 faceOf(vec2 p, float z) {
   return best.xy;
 }
 ${SHAFT_CUT_GLSL}
+const float ALARM_FOR = ${ALARM_SECONDS};
 // Distance along the face from the nearest fold, and how far it has yielded.
 vec2 foldAt(vec2 p, vec2 face) {
   if (face.y>0.9) {
     vec2 main = vec2(p.x-0.092,uBend.y);
     return uBend.w>0.0 && abs(p.x+0.17)<abs(main.x) ? vec2(p.x+0.17,0.6*uBend.w) : main;
   }
-  // The shafts weaken the left cheek, so it breaks across them.
-  if (uBladeIs.x>1.5 && face.x<-0.9) return vec2(p.y-SHAFT_CUT,uBladeIs.z);
   return face.x>0.9 ? vec2(p.y-0.055,uBend.z) : vec2(1.0,0.0);
 }
 float sdSill(vec2 p, vec2 b) {
@@ -1001,7 +1000,7 @@ void main() {
       // Soot and oxide glow. Bare metal stays darker.
       float emit = mix(0.22,0.9,max(grime,0.7*band))*(0.55+0.45*m.open)*(0.55+0.9*stain);
       col += iron*(emit*(0.85*exp(-(DEPTH-z)*46.0)+0.05)+0.20*split*yielded.y);
-      if (shaftsOn() && face.x<-0.9 && sill>0.5) {
+      if (shaftsOn() && face.x>0.9 && sill>0.5) {
         float far = pixel*length(Q-uEye)*-dE.z;
         col = shaftsIn(col,vec3(rest,Q.z),d,uLook[0]*far,uLook[1]*far);
       }
@@ -1012,9 +1011,9 @@ void main() {
         float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
         col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.64+0.72*grain.x)*(1.0-0.86*band);
       }
-      if (uBladeIs.x<0.5 && Q.x>0.34 && abs(Q.y-0.005)<0.11) {
+      if (abs(uBladeIs.x-1.0)>0.5 && Q.x>0.34 && abs(Q.y-0.005)<0.11) {
         vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
-        col = instrument(col,mm);
+        if (!shaftsOn()) col = instrument(col,mm);
         if (contact.r>0.0) col += trackingArc(mm,contact)*uGauge.z;
       }
     } else {

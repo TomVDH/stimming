@@ -1,6 +1,6 @@
-// The two meters on trial, left of the window. Each has a light at its back.
-// Blades: an iron casting. Each blade turns on edge at its own step.
-// Shafts: three slots cut into the frame's ceramic. Light stands in them like water.
+// The two meters on trial. Each has a light at its back.
+// Blades: an iron casting, left of the window. Each blade turns on edge at its own step.
+// Shafts: three slots cut into the right wall. Light stands in them like water.
 
 export const BLADES = 20;
 const SPRING = 210, DAMP = 9;
@@ -17,7 +17,8 @@ export interface MeterState { at: Float32Array; v: Float32Array; level: Float32A
 export const makeMeter = (): MeterState => ({ at: new Float32Array(2 * BLADES), v: new Float32Array(2 * BLADES), level: new Float32Array(3), rise: new Float32Array(3), tilt: 0, swing: 0, fall: -1, dev: -1, bend: 0, tear: 0, glow: 1 });
 
 // lean is the light's true level across a shaft, as a slope. shake is the hull's.
-export interface MeterLoad { hull: number; kelvin: number; peak: number; cheek: number; short: number; lean: number; shake: number; soft: boolean }
+// dead says that the electrical short has passed.
+export interface MeterLoad { hull: number; kelvin: number; peak: number; cheek: number; short: number; lean: number; shake: number; dead: boolean; soft: boolean }
 // Where blade i of a channel comes to rest. Bent blades stick part of the way.
 export function bladeRest(i: number, channel: number, level: number, bend: number) {
   const open = Math.max(0, Math.min(1, level * BLADES - i)), r = hash(i + 31 * channel);
@@ -26,13 +27,14 @@ export function bladeRest(i: number, channel: number, level: number, bend: numbe
 // The preview runs the load to the break in 3.4 s and holds it.
 export const PREVIEW_SECONDS = 9;
 // Moves the load, the damage and the lamp on. Both meters share them.
-function stepLoad(b: MeterState, dt: number, load: MeterLoad): { pressure: number; kelvin: number; moving: boolean } {
-  let pressure = load.hull, { kelvin, peak, cheek } = load;
+function stepLoad(b: MeterState, dt: number, load: MeterLoad): { pressure: number; kelvin: number; peak: number; dead: boolean; moving: boolean } {
+  let pressure = load.hull, { kelvin, peak, cheek, dead } = load;
   if (b.dev >= 0) {
     b.dev += dt;
     if (b.dev >= PREVIEW_SECONDS) { b.dev = -1; return stepLoad(b, dt, load); }
     const k = ramp(b.dev, 0, 3.4);
     pressure += (900 - pressure) * k; kelvin += (1150 - kelvin) * k;
+    dead ||= b.dev > 0.8;
     peak = Math.max(peak, pressure); cheek = Math.max(cheek, ramp(b.dev, 3.4, 3.62));
   }
   b.bend = load.soft ? 0 : ramp(peak, 560, 790);
@@ -43,7 +45,7 @@ function stepLoad(b: MeterState, dt: number, load: MeterLoad): { pressure: numbe
   // The lamp dips once when the supply shorts and once when the wall breaks.
   const dip = (age: number) => age >= 0 && age < 2 ? 0.8 * Math.exp(-age * 5) : 0;
   b.glow = load.soft ? 1 : 1 - Math.max(dip(load.short), dip(b.fall));
-  return { pressure, kelvin, moving: b.dev >= 0 || (b.fall >= 0 && b.fall < 6) || b.glow < 0.99 };
+  return { pressure, kelvin, peak, dead, moving: b.dev >= 0 || (b.fall >= 0 && b.fall < 6) || b.glow < 0.99 };
 }
 // Small steps keep a spring stable at a low frame rate.
 function spring(at: number, v: number, to: number, stiff: number, damp: number, dt: number) {
@@ -62,17 +64,28 @@ export function stepBlades(b: MeterState, dt: number, load: MeterLoad) {
   }
   return moving;
 }
-// The break crosses the shafts at this share of their height.
-export const SHAFT_BREAK = 0.60;
+// The right cheek's fold crosses the shafts at this share of their height.
+export const SHAFT_BREAK = 0.58;
+// Where the light of each shaft goes as the pod fails, or -1 while it still reads.
+// The short empties the coolant. The gas light leaks at 665 bar and is lost at 770.
+// The pressure light runs out through the fold.
+export function shaftLoss(k: number, dead: boolean, peak: number, fall: number) {
+  if (k === 2 && dead) return 0;
+  if (k === 1 && peak >= 770) return 0;
+  if (fall >= 0) return Math.max(0, SHAFT_BREAK * Math.exp(-Math.max(0, fall - 0.35) / 1.3) - 0.01);
+  return k === 1 && peak >= 665 ? 0.38 : -1;
+}
 // Steps the light in the shafts. It rises slowly, runs past its mark and sloshes.
 export function stepShafts(b: MeterState, dt: number, load: MeterLoad) {
-  let { pressure, kelvin, moving } = stepLoad(b, dt, load);
+  let { pressure, kelvin, peak, dead, moving } = stepLoad(b, dt, load);
   const marks = [hullLevel(pressure), gasLevel(kelvin), coolantLevel(kelvin)];
   for (let k = 0; k < 3; k++) {
-    // Above the break the light drains away.
-    const to = b.tear > 0 ? Math.min(marks[k], SHAFT_BREAK - 0.02 * k) : marks[k];
+    const loss = shaftLoss(k, dead, peak, b.fall), to = loss < 0 ? marks[k] : Math.min(marks[k], loss);
     if (dt <= 0 || load.soft) { b.level[k] = to; b.rise[k] = 0; continue; }
-    [b.level[k], b.rise[k]] = spring(b.level[k], b.rise[k], to, 26, 3.4, dt);
+    if (loss >= 0 && b.level[k] > to) {
+      // Escaping light runs out without a slosh.
+      b.level[k] = to + (b.level[k] - to) * Math.exp(-dt / (b.fall >= 0 ? 0.10 : 0.75)); b.rise[k] = 0;
+    } else [b.level[k], b.rise[k]] = spring(b.level[k], b.rise[k], to, 26, 3.4, dt);
     b.level[k] = Math.max(0, Math.min(1, b.level[k]));
     if (Math.abs(b.rise[k]) > 0.002 || Math.abs(to - b.level[k]) > 0.0008) moving = true;
   }
@@ -97,9 +110,10 @@ uniform vec4 uBlade[${BLADES / 2}];
 // For the shafts, uBlade[0] holds three levels and the surface's slope.
 uniform vec4 uBladeIs;
 uniform vec4 uBladeHang;`;
-// Where the meters sit on the wall, and the height of the shafts' break, in metres.
+// The meters' middle on the left wall, and the height of the shafts' break, in metres.
+// The right wall is its mirror.
 export const SHAFT_CUT_GLSL = /* glsl */`const vec3 METER_SEAT = vec3(-0.4378,0.0395,-0.056);
-const float SHAFT_TALL = 98.0, SHAFT_CUT = ${(0.0395 + 0.098 * (2 * SHAFT_BREAK - 1)).toFixed(5)};`;
+const float SHAFT_TALL = 98.0, SHAFT_CUT = 0.055;`;
 export const BLADE_GLSL = /* glsl */`
 const vec3 BLADE_X = vec3(0.38302,0.0,-0.92374), BLADE_Z = vec3(0.92374,0.0,0.38302);
 // 0 iron, 1 a blade, 2 the lamp.
@@ -280,9 +294,19 @@ vec3 bladesOver(vec3 col, vec3 d, mat2x3 step_) {
 /* Shafts. x and y lie on the wall in millimetres, and z goes into it below 0. */
 const float SHAFT_FRONT = 5.0, SHAFT_DEEP = 26.0;
 bool shaftsOn() { return uBladeIs.x>1.5; }
+vec3 shaftLocal(vec3 v) { return bladeLocal(vec3(-v.x,v.yz)); }
+// The master alarm turns the light red and beats with the horn.
+vec3 shaftLamp() {
+  vec3 c = bladeLamp();
+  if (uMeter<3.0) return c;
+  if (uMeter>=4.0) return 0.90*c;
+  float beat = 0.55;
+  if (uShort.y>0.0 && uShort.w<ALARM_FOR) beat = mix(0.22,1.0,1.0-smoothstep(0.16,0.24,abs(mod(uShort.w,0.8)-0.37)));
+  return vec3(4.4,0.26,0.08)*uGauge.z*beat*(1.0-0.85*(uMeter-3.0));
+}
 // Each shaft's middle and half width: pressure, gas heat and coolant.
 vec2 shaftAt(int i) { return i==0 ? vec2(-13.5,5.6) : i==1 ? vec2(4.0,4.0) : vec2(17.5,2.1); }
-float shaftLevel(int i) { vec4 v = uBlade[0]; return -SHAFT_TALL+2.0*SHAFT_TALL*(i==0 ? v.x : i==1 ? v.y : v.z); }
+float shaftLevel(int i) { vec4 v = uBlade[0]; return (i==0 ? v.x : i==1 ? v.y : v.z)<0.012 ? -1e3 : -SHAFT_TALL+2.0*SHAFT_TALL*(i==0 ? v.x : i==1 ? v.y : v.z); }
 // Height over the break, along the same path as the crack in the ceramic.
 float shaftPath(vec2 p) {
   float z = 0.056+0.00092374*p.x;
@@ -291,7 +315,7 @@ float shaftPath(vec2 p) {
 // The light is brightest at its surface. Under load it fades in slow drifts.
 vec3 shaftGlow(int i, float below) {
   float patchy = vn(vec2(0.040*below+9.0*float(i),0.30*uTime+4.0*float(i)));
-  return bladeLamp()*(0.30+0.95*exp(-max(0.0,below)/36.0))*(1.0-0.66*uBladeIs.y*smoothstep(0.28,0.78,patchy));
+  return shaftLamp()*(0.30+0.95*exp(-max(0.0,below)/36.0))*(1.0-0.66*uBladeIs.y*smoothstep(0.28,0.78,patchy));
 }
 // What a ray meets inside shaft i. p is where it enters, from the shaft's middle.
 vec3 shaftInside(int i, float w, vec2 p, vec3 r, float top, float slope) {
@@ -311,13 +335,13 @@ vec3 shaftInside(int i, float w, vec2 p, vec3 r, float top, float slope) {
   float over = h.y-top-slope*h.x;
   vec3 lit = over>0.0 ? 0.42*exp(-over/20.0)*shaftGlow(i,0.0) : 0.50*shaftGlow(i,-over);
   // Daylight reaches only the lip.
-  return 0.58*lit+0.20*west*exp(h.z/6.0);
+  return 0.58*lit+0.20*east*exp(h.z/6.0);
 }
 // Cuts the shafts into the ceramic. rest is the point on the unbent wall.
 vec3 shaftsIn(vec3 col, vec3 rest, vec3 d, vec3 across, vec3 up) {
-  vec3 l = 1000.0*bladeLocal(rest-METER_SEAT), r = bladeLocal(d);
+  vec3 l = 1000.0*bladeLocal(vec3(-rest.x,rest.yz)-METER_SEAT), r = shaftLocal(d);
   if (abs(l.x)>36.0 || abs(l.y)>SHAFT_TALL+3.0 || r.z>-0.02) return col;
-  vec3 ax = 1000.0*bladeLocal(across), ay = 1000.0*bladeLocal(up);
+  vec3 ax = 1000.0*shaftLocal(across), ay = 1000.0*shaftLocal(up);
   vec2 stepX = ax.xy-r.xy*ax.z/r.z, stepY = ay.xy-r.xy*ay.z/r.z;
   float tear = uBladeIs.z, slope = uBlade[0].w;
   vec3 sum = vec3(0.0);
@@ -327,7 +351,7 @@ vec3 shaftsIn(vec3 col, vec3 rest, vec3 d, vec3 across, vec3 up) {
     float path = tear>0.0 ? shaftPath(p) : -1.0;
     bool past = path>0.0;
     // The upper wall has slipped sideways off the lower one.
-    if (past) p.x += 4.0*tear;
+    if (past) p.x += 2.0*tear;
     vec3 c = col;
     float lip = 1e5;
     for (int i=0; i<3; i++) {
@@ -336,7 +360,7 @@ vec3 shaftsIn(vec3 col, vec3 rest, vec3 d, vec3 across, vec3 up) {
       if (e<0.0) { c = shaftInside(i,at.y,vec2(p.x-at.x,p.y),r,past ? -1e3 : shaftLevel(i),slope); lip = -1.0; break; }
       lip = min(lip,e);
       // The ground edge catches the light that stands behind it.
-      if (e<0.8 && !past) c += 0.12*bladeLamp()*smoothstep(8.0,-8.0,p.y-shaftLevel(i));
+      if (e<0.8 && !past) c += 0.12*shaftLamp()*smoothstep(8.0,-8.0,p.y-shaftLevel(i));
     }
     if (lip>0.0) {
       // Ten fine cuts mark the pressure shaft.
@@ -344,16 +368,19 @@ vec3 shaftsIn(vec3 col, vec3 rest, vec3 d, vec3 across, vec3 up) {
       if (tick<0.28 && p.x>-26.0 && p.x<-20.8) c *= 0.22;
       if (tear>0.0) {
         float reach = exp(-max(0.0,abs(p.x)-22.0)/5.0);
-        c += tear*reach*bladeLamp()*(0.85*exp(-abs(path)/0.5)+0.07*exp(-abs(path)/7.0));
+        // The leak dies as the shaft behind it empties.
+        c += tear*reach*clamp(uBlade[0].x/0.5,0.06,1.0)*shaftLamp()*(0.85*exp(-abs(path)/0.5)+0.07*exp(-abs(path)/7.0));
       }
     }
+    // The short leaves soot round its contact.
+    if (uMeter>=4.0) c *= 1.0-0.86*exp(-length((p-vec2(1.0,34.0))*vec2(0.9,0.55))/(5.0+5.0*vn(p*0.22+60.0)));
     sum += c;
   }
   return 0.25*sum;
 }
 // The lit shafts as a mirror sees them, from P along r.
 vec3 shaftMirror(vec3 P, vec3 r) {
-  vec3 a = 1000.0*bladeLocal(P-METER_SEAT), d = bladeLocal(r);
+  vec3 a = 1000.0*bladeLocal(vec3(-P.x,P.yz)-METER_SEAT), d = shaftLocal(r);
   if (d.z>-0.02) return vec3(0.0);
   vec2 p = a.xy+d.xy*((-SHAFT_FRONT-a.z)/d.z), lip = a.xy-d.xy*a.z/d.z;
   if (max(abs(p.y),abs(lip.y))>SHAFT_TALL) return vec3(0.0);
@@ -365,11 +392,11 @@ vec3 shaftMirror(vec3 P, vec3 r) {
 }
 // The lit shafts bleed into the lens.
 vec3 shaftVeil(vec3 d) {
-  vec3 a = 1000.0*bladeLocal(uEye-bladeSeat()), r = bladeLocal(d);
+  vec3 a = 1000.0*bladeLocal(vec3(-uEye.x,uEye.yz)-METER_SEAT), r = shaftLocal(d);
   if (r.z>-0.02) return vec3(0.0);
   vec2 p = a.xy-r.xy*a.z/r.z;
   float top = shaftLevel(0), gap = length(vec2(max(0.0,abs(p.x+13.5)-5.6),max(0.0,max(p.y-top,-SHAFT_TALL-p.y))));
   // The surface glares most.
   float head = length(vec2(p.x+13.5,p.y-top+6.0));
-  return bladeLamp()*(0.022*exp(-gap/6.0)+0.007*exp(-gap/26.0)+0.05*exp(-head/9.0));
+  return shaftLamp()*(0.022*exp(-gap/6.0)+0.007*exp(-gap/26.0)+0.05*exp(-head/9.0));
 }`;

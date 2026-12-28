@@ -131,7 +131,7 @@ const trial = makeMeter();
 const trialWords = new Float32Array(trial.at.length);
 const stepMeter = (dt: number) => (TUNE.meter === 'shafts' ? stepShafts : stepBlades)(trial, dt, {
   lean: -Math.tan((0.92 * S.hull.pitch + 0.38 * S.hull.bank) * Math.PI / 180), shake: S.shake,
-  hull: bar(S.alt), kelvin: gasKelvin(S.alt), peak: S.peakBar, cheek: S.folds[1], short: shortAge, soft: frozen,
+  hull: bar(S.alt), kelvin: gasKelvin(S.alt), peak: S.peakBar, cheek: S.folds[1], short: shortAge, dead: meter >= 4, soft: frozen,
 });
 // The wet pane's runs: they flow, and the air slants them.
 let port: ReturnType<typeof makePort>;
@@ -807,12 +807,18 @@ function resize(force = false) {
 /* ---------- camera ---------- */
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
-// How far the seat turns left to bring the meter inside the picture's edge.
+// How far the seat turns to bring a meter inside the picture's edge. Right is positive.
 function meterTurnTo(asp: number, wide: number, seat: number) {
-  const across = Math.atan(0.8 * Math.max(Math.tan(29 * DEG) * asp, Math.tan(25 * DEG))) / DEG;
+  const right = TUNE.meter === 'shafts';
+  const edge = (right ? 0.86 : 0.8) * Math.max(Math.tan(29 * DEG) * asp, Math.tan(25 * DEG));
+  const across = Math.atan(edge) / DEG, x = right ? 0.447 : 0.438, z = right ? 0.035 : 0.056;
   let turn = 0;
-  // The eye moves right as it turns, so the angle needs a second pass.
-  for (let i = 0; i < 4; i++) turn = clamp(18 * wide - across + Math.atan2(0.438 - 0.16 * wide + 0.0025 * turn, seat + 0.056) / DEG, 0, 34);
+  // The eye moves against the turn, so the angle needs more than one pass.
+  for (let i = 0; i < 5; i++) {
+    const eye = -0.16 * wide - 0.0025 * turn;
+    turn = right ? clamp(Math.atan2(x - eye, seat + z) / DEG - across - 18 * wide, 0, 34)
+      : -clamp(Math.atan2(x + eye, seat + z) / DEG - across + 18 * wide, 0, 34);
+  }
   return turn;
 }
 function basis() {
@@ -846,7 +852,7 @@ function basis() {
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
   const asp = W / H, seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
-  const turn = S.yaw - (meterOn() && !cabinOff() ? (meterTurnTo(asp, wide, seat) + TUNE.meterTurn) * (1 - near) : 0);
+  const turn = S.yaw + (meterOn() && !cabinOff() ? (meterTurnTo(asp, wide, seat) - (TUNE.meter === 'blades' ? TUNE.meterTurn : -TUNE.meterTurn)) * (1 - near) : 0);
   const ly = (turn + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
@@ -1364,8 +1370,10 @@ function render(dt: number) {
   const contactAge = meter > 3 && meter < 4 ? alarmAge - DISPLAY_SHORT : shortAge;
   cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - DISPLAY_SHORT, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
-  if (meterOn()) { cabin.uMeter = 0; cabin.uShort[0] = -1; }
+  if (TUNE.meter === 'blades') { cabin.uMeter = 0; cabin.uShort[0] = -1; }
   const shafts = TUNE.meter === 'shafts';
+  // The preview folds the cheek that the shafts stand in.
+  if (shafts) cabin.uBend[2] = Math.max(cabin.uBend[2], trial.tear);
   if (shafts) trialWords.set([...trial.level, trial.tilt]);
   cabin.uBlade = shafts ? trialWords : trial.at;
   cabin.uBladeIs = [shafts ? 2 : meterOn() ? 1 : 0, trial.bend, trial.tear, trial.glow];

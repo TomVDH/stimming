@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-28T00:15:50Z
+updated_at: 2026-12-28T00:28:10Z
 parent: stimming-xznd
 ---
 
@@ -113,3 +113,15 @@ Tom, 2026-12-27: "I would like the shafts integrated into the side of the frame 
 
 - [x] Shafts live, both backends, on wide and square stages
 - [ ] Tom judges the shafts live
+
+## Shafts on the right wall, failing in stages, 27 December
+
+Tom, 2026-12-27: "Okay it looks good -- can we have them in the right sidewall instead? also I do not see them fail -- what other realsitic instrument can we come up with -- we also have to clean up the look and finish of the frame".
+
+The break came only at 870 bar, about 4 s before the pod is crushed, so it was easy to miss. The shafts now start to fail at the master alarm at 409 km, and go one by one.
+
+- [x] Shafts in the right wall, in the resting view
+- [x] Failure in four stages
+- [ ] Tom judges the stages
+- [ ] Clean up the frame's finish: next, alone
+- [ ] Tom picks from the other instruments
