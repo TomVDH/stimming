@@ -42,7 +42,7 @@ Tom, 2026-12-27, on the signs and on the weather as the next step: "Good, now th
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | Place (P): the tray of places, Classic, Vancouver, Brussels and Mechelen |
+| Actions | Place (P): the tray of places, Classic, Vancouver, Brussels, Mechelen and Waterfront |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), GI and ray tracing, Quality, Reset |
