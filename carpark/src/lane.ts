@@ -20,6 +20,14 @@ const BEND = 8, SIDE = 2.6, FIRST = (SIDE - BEND * (1 - Math.cos(ANGLE))) / Math
 /** Where the barrier stands, where the next car waits, and where the street ends, in metres of lane. */
 export const GATE = 8.7, WAIT = 11.8, FAR = 50;
 
+/** The turn ahead of a car at s on a lane of door d: 1 for left, -1 for right, 0 for none. to: 1 when its s grows. */
+export function bendAt(d: number, kind: number, s: number, to: number): number {
+  // A driver signals from this far before a bend, in metres.
+  const turn = lane(d, kind, Math.max(0, s + to * 10)).h - lane(d, kind, s).h;
+  // A growing h turns the car to its left.
+  return Math.abs(turn) < 0.03 ? 0 : Math.sign(turn);
+}
+
 /** The metres of lane from one car in the line to the next. */
 export const SPACE = 6.4;
 

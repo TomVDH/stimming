@@ -857,6 +857,7 @@ export interface CarOptions {
   round?: boolean;
   /**
    * The headlamps and tail lamps glow at this strength, live. It needs rig, or a close-up car, and WebGLRenderer.
+   * On WebGPU, rigCar() of rig-tsl.ts lights a rigged car's lamps.
    * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1. Under 0 the headlamps are off too.
    * A rigged car takes one more, turn (vec2): the light of its left and its right indicators, 0 to 1. blink() makes them.
    */
@@ -1236,6 +1237,14 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     if (rig) {
       [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
       if (lamps && !(k.close && !far)) { lit(chrome, 'head', lamps, blinks(head, headEnd)); lit(tail, 'tail', lamps, blinks(tl, tailEnd)); }
+      // rig-tsl.ts lights the lamps on WebGPU from these marks.
+      if (!(k.close && !far)) for (const [m, lamp, part] of [[chrome, 'head', blinks(head, headEnd)], [tail, 'tail', blinks(tl, tailEnd)]] as const) {
+        m.userData.lamp = lamp;
+        const hub = (group.children as Mesh[]).find(o => o.material === m)?.geometry.attributes.hub;
+        // The hub of a body point is 0, so its x and z are free.
+        // On a lamp they hold the indicator's place.
+        if (hub) for (let i = 0; i < hub.count; i++) if (!hub.getY(i)) hub.setXYZ(i, part.x, 0, part.y);
+      }
       if (face) rigged(face);
       if (bits) rigged(bits);
       more.forEach(rigged);

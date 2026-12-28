@@ -226,3 +226,29 @@ test('the close-up sedan has its glass, and every part of its wheel is a closed 
   }
   for (const [e, n] of edges) assert.equal(edges.get(e.split('|').reverse().join('|')), n, `open edge ${e}`);
 });
+
+test('a rigged car marks its lamps for WebGPU, with the indicator\'s place in each', () => {
+  // The close-up sedan has lamps of its own.
+  for (const kind of Object.keys(CARS).filter(k => k !== 'compact')) {
+    const { group } = makeCar(x => x, { kind, rig: true, round: true });
+    const lamps = group.children.filter(o => o.material.userData.lamp);
+    assert.deepEqual(lamps.map(o => o.material.userData.lamp).sort(), ['head', 'tail'], kind);
+    for (const { geometry: g } of lamps) {
+      const { hub, position } = g.attributes;
+      let wide = 0, low = 0, body = 0;
+      for (let i = 0; i < hub.count; i++) {
+        // A wheel's point keeps its hub: its height is over 0.
+        if (hub.getY(i)) continue;
+        body++;
+        // The place is the same in all body points: out from a |z|, or under a height.
+        if (hub.getX(i) < 100) { wide++; assert.ok(hub.getX(i) > 0.3 && hub.getZ(i) === -1e3, kind); }
+        else { low++; assert.ok(hub.getZ(i) > 0.3 && hub.getZ(i) < 2, kind); }
+      }
+      assert.ok(body > 0 && (wide === body || low === body), kind);
+      // Some of the lamp is the indicator, and some is not.
+      const on = i => Math.abs(position.getZ(i)) >= hub.getX(i) || position.getY(i) <= hub.getZ(i);
+      const lit = [...Array(hub.count).keys()].filter(i => !hub.getY(i) && on(i)).length;
+      assert.ok(lit > 0 && lit < body, `${kind}: ${lit} of ${body}`);
+    }
+  }
+});

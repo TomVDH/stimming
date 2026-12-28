@@ -1,7 +1,7 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial, Vector2 } from 'three';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { addTrack, bakeRide, CAR_PAINTS, capped, carPaint, CARS as KINDS, makeCabin, makeCar, makeRide, rareCar, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
+import { addTrack, bakeRide, blink, CAR_PAINTS, capped, carPaint, CARS as KINDS, makeCabin, makeCar, makeRide, rareCar, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../street.ts';
 import { reduced } from '../../../shared/stim.js';
@@ -38,7 +38,11 @@ export function setShine(v: number) {
 const CHROME = 0x969a9f;
 const TAIL = 0x5a0d0a;
 // The light of a lit lamp.
-const GLOW = new Map([[CHROME, new Color(WARM).multiplyScalar(5)], [TAIL, new Color(RED).multiplyScalar(0.9)]]);
+// The tail lamps burn low, so the stop lamps show at night.
+const GLOW = new Map([[CHROME, new Color(WARM).multiplyScalar(5)], [TAIL, new Color(RED).multiplyScalar(0.36)]]);
+// The stop lamps' light.
+// A stronger red turns orange in the tone map.
+const STOP = new Color(RED).multiplyScalar(0.9);
 // The middle of the headlamps: their front, and their height.
 function noseOf(g: BufferGeometry): Nose {
   const { position: p, hub } = g.attributes, nose = { x: 0, y: 0 };
@@ -57,7 +61,7 @@ interface Model { parts: InstancedBufferGeometry[]; per: PerCar; n: number }
 // Each kind has a fine model for near cars and a simple one for far cars.
 interface Kind { near: Model; far: Model; nose: Nose; size: { wb: number; track: number } }
 // A car's place is its x, y and z, and its turn.
-const spot = T.attribute('place', 'vec4'), cos = T.cos(spot.w), sin = T.sin(spot.w), tint = T.attribute('tint', 'vec4'), lamp = T.attribute('lamp', 'float');
+const spot = T.attribute('place', 'vec4'), cos = T.cos(spot.w), sin = T.sin(spot.w), tint = T.attribute('tint', 'vec4'), lamp = T.attribute('lamp', 'vec4');
 const level = T.mat4(T.vec4(cos, 0, sin.negate(), 0), T.vec4(0, 1, 0, 0), T.vec4(sin, 0, cos, 0), T.vec4(spot.xyz, 1));
 // On a floor that tilts, the car also turns about z.
 const tip = look.lean ? look.lean(spot.x) : null, tc = tip && T.cos(tip), ts = tip && T.sin(tip);
@@ -71,13 +75,15 @@ function model(kind: string, seed: number, far: boolean) {
   // The rare car's near model is the close-up one, with a material for each of its parts.
   const close = kind === RARE && !far;
   const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far, round: rounds(kind), finish: kind === RARE ? 'metal' : 'gloss' })), { wb, track } = car;
-  const body = rigCar(T, G, car, { place });
+  // The shared module lights the plain cars' lamps: their level, the stop lamps, then the two indicators.
+  const body = rigCar(T, G, car, { place, lamps: close ? null : { level: lamp.x, stop: lamp.y, turn: lamp.zw, head: GLOW.get(CHROME), tail: GLOW.get(TAIL), brake: STOP } });
   // Each car has its own paint.
   body.colorNode = tint.rgb;
   let nose: Nose = { x: 0, y: 0 };
   const zeros = (n: number) => new InstancedBufferAttribute(new Float32Array(n * CARS), n);
-  // ride: the way forward and the body's lean. tint: the paint, then how far the car is gone. lamp: how far the lamps are on.
-  const per: PerCar = { place: zeros(4), ride: zeros(4), tint: zeros(4), lamp: zeros(1) };
+  // ride: the way forward and the body's lean. tint: the paint, then how far the car is gone.
+  // lamp: how far the lamps are on, the stop lamps, the left indicator, the right one.
+  const per: PerCar = { place: zeros(4), ride: zeros(4), tint: zeros(4), lamp: zeros(4) };
   const parts = (car.group.children as Mesh[]).map(o => {
     o.updateMatrix();
     const mine = o.material as MeshStandardNodeMaterial, hex = mine.color.getHex(), own = o.geometry.applyMatrix4(o.matrix);
@@ -90,7 +96,7 @@ function model(kind: string, seed: number, far: boolean) {
         shines(m, SHINE.value);
         dressed.push(m);
       }
-      if (glow) m.emissiveNode = T.vec3(glow.r, glow.g, glow.b).mul(lamp).mul(T.step(T.attribute('hub', 'vec3').y, 1e-5));
+      if (glow && close) m.emissiveNode = T.vec3(glow.r, glow.g, glow.b).mul(lamp.x).mul(T.step(T.attribute('hub', 'vec3').y, 1e-5));
     } else if (m !== mine) {
       mine.map?.dispose();
       mine.dispose();
@@ -121,7 +127,9 @@ const models = [...kinds.values()].flatMap(k => [k.near, k.far]);
 
 // way: how far the car has rolled forward, in metres.
 // plays: the baked leans that run now, each with its own time.
-interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; lamp: number; still: number; ride: Ride; plays: { track: Track; t: number }[] }
+// turn: the indicator, 1 for left, -1 for right. stop: how far the stop lamps are on.
+// was, speed: the way and the speed at the last step.
+interface Car { group: Group; kind: string; paint: Color; way: number; rolls: boolean; gone: number; lamp: number; turn: number; stop: number; was: number; speed: number; still: number; ride: Ride; plays: { track: Track; t: number }[] }
 const all: Car[] = [];
 // A plain box per car takes the taps, so no ray meets the fine mesh.
 export const hits: Mesh[] = [];
@@ -133,7 +141,7 @@ for (let c = 0; c < CARS; c++) {
   hit.userData.car = c;
   group.add(hit);
   scene.add(group);
-  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, lamp: 0, still: 1e3, ride: makeRide(), plays: [] });
+  all.push({ group, kind: 'sedan', paint: new Color(), way: 0, rolls: false, gone: 0, lamp: 0, turn: 0, stop: 0, was: 0, speed: 0, still: 1e3, ride: makeRide(), plays: [] });
   hits.push(hit);
 }
 
@@ -160,7 +168,7 @@ export function placeCar(c: number, x: number, y: number, z: number, h = Math.PI
   if (p.x !== x || p.y !== y || p.z !== z) o.still = o.group.visible ? 0 : 1e3;
   o.rolls = drives;
   o.gone = gone;
-  o.lamp = 0;
+  o.lamp = o.turn = 0;
   p.set(x, y, z);
   o.group.rotation.y = h;
   o.group.visible = true;
@@ -204,12 +212,25 @@ export function playLean(c: number, m: Lean, age: number) {
 }
 
 const pose = { x: 0, y: 0, z: 0, h: 0 };
-/** Moves each body on by dt seconds. Returns true while one still leans. */
+// The seconds that the cars have run: the indicators blink by it.
+let clock = 0;
+// A car that slows by this much brakes, in metres a second each second.
+const SLOWS = 0.5;
+/** Moves each body on by dt seconds. Returns true while one still leans, or while its stop lamps change. */
 export function stepCars(dt: number): boolean {
   let busy = false;
+  clock += dt;
   for (const o of all) {
     const s = o.ride.sway;
     o.still += dt;
+    // A driver holds the brake while the car slows or stands on its wheels.
+    const speed = o.rolls && dt > 0 ? Math.abs(o.way - o.was) / dt : 0, brakes = o.group.visible && o.rolls && (speed < 0.05 || speed < o.speed - SLOWS * dt);
+    const stop = brakes ? 1 : 0;
+    // The stop lamps' change needs some frames.
+    if (dt > 0 && Math.abs(stop - o.stop) > 0.01) busy = true;
+    o.stop += (stop - o.stop) * Math.min(1, dt / 0.08);
+    o.was = o.way;
+    o.speed = speed;
     if (!o.group.visible || reduced()) { rest(o); continue; }
     if (LEAN.live) {
       Object.assign(pose, { x: o.group.position.x, y: o.group.position.y, z: o.group.position.z, h: o.group.rotation.y });
@@ -232,8 +253,8 @@ export const hidden = (c: number) => all[c].gone > 0.5;
 export const wheelsOf = (c: number) => kinds.get(all[c].kind)!.size.wb;
 /** The middle of car c's headlamps, from its own middle. */
 export const noseOfCar = (c: number) => kinds.get(all[c].kind)!.nose;
-/** Lights the lamps of car c, 0 to 1. The next placeCar() puts them out. */
-export function lightCar(c: number, level: number) { all[c].lamp = level; }
+/** Lights the lamps of car c, 0 to 1, and sets its indicator: 1 for left, -1 for right. The next placeCar() puts them out. */
+export function lightCar(c: number, level: number, turn = 0) { all[c].lamp = level; all[c].turn = turn; }
 /** Where car c stands, and whether it shows. */
 export const poseOf = (c: number) => { const { group } = all[c]; return { shows: group.visible, at: group.position, h: group.rotation.y }; };
 /** The seconds since car c moved. */
@@ -253,11 +274,12 @@ export function hideCar(c: number) { all[c].group.visible = all[c].rolls = false
 
 // A parked car this far from the camera shows the simple model, in metres.
 const FAR = 40;
+const side = new Vector2();
 /** Sends each car's place and paint to the meshes. */
 export function sendCars() {
   if (RARE && rareAt < 0) { const shown = [...all.keys()].filter(c => all[c].group.visible); if (shown.length) makeRare(shown[Math.floor(Math.random() * shown.length)]); }
   for (const k of models) k.n = 0;
-  for (const c of all) {
+  for (const [at, c] of all.entries()) {
     // A car that is gone also leaves the shadows and the haze's depth.
     if (!c.group.visible || c.gone >= 1) continue;
     const p = c.group.position, kind = kinds.get(c.kind)!;
@@ -267,7 +289,10 @@ export function sendCars() {
     k.per.place.setXYZW(i, p.x, p.y, p.z, c.group.rotation.y);
     k.per.ride.setXYZW(i, c.way, s.y, s.pitch, s.roll);
     k.per.tint.setXYZW(i, c.paint.r, c.paint.g, c.paint.b, c.gone);
-    k.per.lamp.setX(i, c.lamp);
+    // No two cars blink in step.
+    // A car that stands does not blink: the frame loop sleeps then.
+    blink(side, c.speed < 0.05 ? 'off' : c.turn > 0 ? 'left' : c.turn < 0 ? 'right' : 'off', clock + 0.37 * at, reduced());
+    k.per.lamp.setXYZW(i, c.lamp, c.stop, side.x, side.y);
   }
   for (const k of models) {
     for (const g of k.parts) g.instanceCount = k.n;

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../carpark/src/shaft/site.ts';
-import { DOORS, FAR, HALF, IN, lane, OUT, WAIT } from '../carpark/src/lane.ts';
+import { bendAt, DOORS, FAR, HALF, IN, lane, OUT, WAIT } from '../carpark/src/lane.ts';
 
 test('the lanes run on without a jump, and stand clear of each other', () => {
   for (const d of DOORS.keys()) for (const way of [OUT, IN]) for (let s = 0; s < FAR; s += 0.1) {
@@ -20,4 +20,19 @@ test('the two doors mirror each other', () => {
     const [a, b] = DOORS.map((_, d) => lane(d, way, s));
     assert.ok(Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.z + b.z) < 1e-9);
   }
+});
+
+test('a car signals to the side of the bend ahead, and not on the straight street', () => {
+  for (const d of DOORS.keys()) {
+    // A car comes in down its lane, and a car leaves up its lane.
+    for (const [way, to, from] of [[IN, -1, WAIT], [OUT, 1, 0]]) {
+      const turn = bendAt(d, way, from, to), end = lane(d, way, from + to * 10), start = lane(d, way, from);
+      // A growing h turns the car to its left: 1.
+      assert.equal(turn, Math.sign(end.h - start.h));
+      assert.notEqual(turn, 0);
+      assert.equal(bendAt(d, way, 30, to), 0);
+    }
+  }
+  // The doors mirror each other, so their cars signal to opposite sides.
+  assert.equal(bendAt(0, IN, WAIT, -1), -bendAt(1, IN, WAIT, -1));
 });

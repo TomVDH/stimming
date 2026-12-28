@@ -3,7 +3,7 @@
 // The car drives out over the turntable, and the next car turns round and backs in.
 // At a drive-through door cars only leave, or only come in, nose first.
 import { reduced } from '../../shared/stim.js';
-import { ANGLE, DOORS, FAR, IN, lane, OUT, place, REACH, SPACE, WAIT } from './lane.ts';
+import { ANGLE, bendAt, DOORS, FAR, IN, lane, OUT, place, REACH, SPACE, WAIT } from './lane.ts';
 import type { Spot } from './lane.ts';
 import { alone, carOn, outside } from './lot.ts';
 import { site } from './site.ts';
@@ -340,6 +340,11 @@ export function driveAt(d: number): Spot {
     default: return place(d, { x, z, h: tableAt(d) });
   }
 }
+/** The indicator of the car at door d's turntable: 1 for left, -1 for right, 0 for off. */
+export function turnAt(d: number): number {
+  const { phase, t } = street.doors[d];
+  return phase === 'enter' ? bendAt(d, IN, WAIT * (1 - k(t / DRIVE.enter)), -1) : 0;
+}
 /** How far the lamps of the car at door d's turntable are on, 0 to 1. */
 export function lampsAt(d: number): number {
   const { phase, t } = street.doors[d];
@@ -349,6 +354,8 @@ export function lampsAt(d: number): number {
 }
 /** How far the lamps of the car on door d's out lane are on, 0 to 1. At a turntable they are on already. */
 export const goneLampsAt = (d: number) => (through(d) ? Math.min(1, street.doors[d].goneT / 0.4) : 1);
+/** The indicator of the car on door d's out lane: 1 for left, -1 for right, 0 for off. */
+export const goneTurnAt = (d: number) => bendAt(d, OUT, rolled(street.doors[d].goneT), 1);
 /** The place of the car on door d's out lane, or null when no car shows there. */
 export function goneAt(d: number): Spot | null {
   const { gone, goneT } = street.doors[d];
@@ -359,10 +366,11 @@ export function goneAt(d: number): Spot | null {
 /**
  * The cars on door d's in lane, the next one first. A car that does not show has no spot.
  * beam: how far its lamps light the street. Only the next car does that.
+ * turn: its indicator, 1 for left, -1 for right, 0 for off.
  */
-export const waitAt = (d: number): { c: number; spot: Spot | null; beam: number }[] => street.doors[d].wait.map((w, i) => {
+export const waitAt = (d: number): { c: number; spot: Spot | null; beam: number; turn: number }[] => street.doors[d].wait.map((w, i) => {
   // Reduced motion shows each car where it stands before and after its move.
   const still = reduced() && w.t < w.time;
   const beam = i ? 0 : w.from === FAR || w.t >= w.time ? 1 : w.t / w.time;
-  return { c: w.c, beam, spot: still && w.from === FAR ? null : waitSpot(d, w, still ? 0 : w.t) };
+  return { c: w.c, beam, turn: bendAt(d, IN, waitS(w, still ? 0 : w.t), -1), spot: still && w.from === FAR ? null : waitSpot(d, w, still ? 0 : w.t) };
 });

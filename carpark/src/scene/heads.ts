@@ -40,15 +40,15 @@ shine((p, add) => {
   }
 });
 
-/** A car on the street, its place, how far its lamps are on, and how far they light the street. */
-export interface Lit { c: number; spot: Spot; y: number; level: number; beam: number }
+/** A car on the street, its place, how far its lamps are on, and how far they light the street. turn: its indicator, 1 for left, -1 for right. */
+export interface Lit { c: number; spot: Spot; y: number; level: number; beam: number; turn: number }
 /** Lights the lamps of these cars. */
 export function setHeads(list: Lit[]) {
   let used = 0;
   for (const l of beams) l.color.setScalar(0);
   for (const it of list) {
     const level = it.level * night(), l = it.beam ? beams[used++] : undefined;
-    lightCar(it.c, level);
+    lightCar(it.c, level, it.turn);
     if (!level || !l) continue;
     l.color.copy(WARM).multiplyScalar(HEADS.light * level * it.beam);
     const { x, z, h } = it.spot, cos = Math.cos(h), sin = Math.sin(h), lamp = noseOfCar(it.c), nose = lamp.x + 0.05;
