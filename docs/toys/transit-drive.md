@@ -98,7 +98,7 @@ The light is worked out once, on the kit's coarse grid, and the houses throw sha
 
 ### Banners and small lights
 
-Two banners hang on each pole of the Drive, one over the road and one over the pavement (`stimming-whyd`). They have two sets of colours, as in Street View: violet, white and red, and between East 4th and Charles red, cream and green. The patterns are our own, with no words and no marks. Where the colours change is read from a few pictures. The poles there also have three bands of tape, and those near Charles a basket of flowers.
+Two banners hang on each pole of the Drive, one over the road and one over the pavement (`stimming-whyd`). They have two sets of colours, as in Street View: violet, white and red, and between East 4th and Charles red, cream and green. The patterns are our own, with no words and no marks (Tom, 2026-12-28: "Keep the patterns"). Where the colours change is read from a few pictures. The poles there also have three bands of tape, and those near Charles a basket of flowers.
 Strings of small lights lie round the trunks of the 126 trees on the Drive, up to the fork (`lights.ts`). White balls of lights hang in 22 of them, as in the pictures of December 2026; in which trees is a guess. The bulbs glow, but throw no light on the street.
 
 ## Controls

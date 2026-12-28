@@ -17,5 +17,5 @@ Tom, 2026-12-28: "lets actually take a look at how the street lamps look incl th
 - [x] Tests, docs
 - [ ] Tom's look
 
-The words on the real banners are left out: our own patterns stand there. Tom may want the street's own name on them.
+The words on the real banners are left out: our own patterns stand there. Tom, 2026-12-28, asked if they should carry the street's name: "Keep the patterns".
 Shapes of the whole strip: 147 MB, 1.22 million triangles, and 20,744 bulbs as copies.
