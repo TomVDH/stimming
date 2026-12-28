@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T03:06:33Z
-updated_at: 2026-12-28T04:30:07Z
+updated_at: 2026-12-28T04:34:28Z
 parent: stimming-9y5h
 ---
 
@@ -17,7 +17,7 @@ One visual change at a time. Tom judges each one before the next.
 - [x] The Vehicles card has an Indicators control for cars
 - [x] Stop lamps on the low-poly cars show by day
 - [x] More car colours: one shared list in the module
-- [x] Tom's car in every use of the module: no change. Tom, 2026-12-27: "Keep 3 in 10". RARE.odds stays 0.3.
+- [x] Tom's car shows on every page that uses the cars, once: RARE.odds is 1. Tom, 2026-12-27: "lets make my car shopw up 1x always vs 3 / 10" (first he said "Keep 3 in 10").
 - [ ] Transit hub takes the new features (its chats own transit/)
 - [x] Robot car park reads the shared list of paints (Tom, 2026-12-27: "Yes, car park colours")
 - [ ] Robot car park: indicators and stop lamps (WebGPU: the lamp code is written in the module for it)

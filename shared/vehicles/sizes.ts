@@ -25,8 +25,11 @@ export const CAR: Record<CarKind, { L: number; W: number; H: number; wb: number;
   compact: { L: 4.48, W: 1.7, H: 1.395, wb: 2.62, r: 0.298 },
 };
 
-/** The rare car: the close-up compact sedan. It has far more triangles than all other cars, so a page has one at most. odds is the chance for one page. */
-export const RARE: { kind: CarKind; odds: number } = { kind: 'compact', odds: 0.3 };
+/** The rare car: the close-up compact sedan.
+ * It has far more triangles than all other cars.
+ * So a page has one only.
+ * odds is the chance for one page: 1 is every page. */
+export const RARE: { kind: CarKind; odds: number } = { kind: 'compact', odds: 1 };
 let page: CarKind | null | undefined;
 /** Rolls the dice: the rare kind, or null. The address with ?rare always wins. Without a roll of its own, a page gets one answer, however often it asks. */
 export const rareCar = (roll?: number, search = globalThis.location?.search ?? ''): CarKind | null => {

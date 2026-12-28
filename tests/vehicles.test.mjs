@@ -7,7 +7,7 @@ const INK = new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => 
 globalThis.document ??= { createElement: () => ({ getContext: () => INK }) };
 const { Box3, Color, Matrix4 } = await import('three');
 const { makeVehicles, VEHICLES } = await import('../shared/vehicles/index.ts');
-const { BUS, CAR, COACH, LONG, SHIPS, TRAINS } = await import('../shared/vehicles/sizes.ts');
+const { BUS, CAR, COACH, LONG, RARE, rareCar, SHIPS, TRAINS } = await import('../shared/vehicles/sizes.ts');
 const { VEHICLES_FX } = await import('../shared/vehicles/vehicles-fx.ts');
 
 const world = (extra = {}) => {
@@ -268,6 +268,12 @@ test('a car takes a street paint by a number, or a colour of its own', async () 
   cars.done();
   const last = new Color(CAR_PAINTS.at(-1).hex), near = a => a.map(x => +x.toFixed(4));
   assert.deepEqual(near([...meshes.find(mesh => mesh.instanceColor).instanceColor.array.slice(0, 6)]), near([last.r, last.g, last.b, 1, 0, 0]));
+});
+
+test('every page has the close-up sedan, whatever the roll', () => {
+  assert.equal(RARE.odds, 1);
+  for (const roll of [0, 0.3, 0.5, 0.999999]) assert.equal(rareCar(roll, ''), 'compact');
+  assert.equal(world().V.rare, 'compact');
 });
 
 test('each car blinks its own indicators: left, right, both or none', () => {
