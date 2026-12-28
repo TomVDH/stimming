@@ -1,6 +1,6 @@
 import { makeStage } from './explosion-stage.js';
 import { SHOTS, STEP as baseStep } from './explosion-shot.js';
-import { GRID, OIL } from './explosion-oil.js';
+import { GRID, directedShot } from './explosion-directed.js';
 import { smokeControls } from './explosion-controls.js';
 
 const $ = selector => document.querySelector(selector);
@@ -10,12 +10,12 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 export async function start() {
   const canvas = $('canvas'), state = $('#state'), slider = $('#clock');
   const params = new URLSearchParams(location.search);
-  const first = params.get('kind'), oil = first === 'oil';
-  const STEP = oil ? GRID.step : baseStep;
-  if (oil) {
-    $('main').classList.add('oil');
+  const first = params.get('kind'), directed = directedShot(first);
+  const STEP = directed ? GRID.step : baseStep;
+  if (directed) {
+    $('main').classList.add('directed');
     const title = document.createElement('strong');
-    title.textContent = OIL.label;
+    title.textContent = directed.label;
     $('.sg-seg').replaceWith(title);
     $('#tune span').firstChild.textContent = 'Tune ';
     $('#tune').title = 'Tune this shot. Changes save in this browser.';
@@ -23,8 +23,8 @@ export async function start() {
     $('#crown').removeAttribute('aria-labelledby');
     $('#crown').setAttribute('aria-label', 'Explosion and smoke');
     $('#mask').title = 'White shows the plume.';
-    $('#smoke').setAttribute('aria-label', 'Oil tank settings');
-    $('#smoke nav').setAttribute('aria-label', 'Oil tank settings');
+    $('#smoke').setAttribute('aria-label', `${directed.label} settings`);
+    $('#smoke nav').setAttribute('aria-label', `${directed.label} settings`);
   }
   let raf = 0, disposed = false, playing = false, target = null, last = 0, carry = 0;
   let shot, rate = 1, dirty = true, rebuilding = false;
@@ -37,9 +37,9 @@ export async function start() {
     state.hidden = false;
     state.innerHTML = 'WebGPU stopped<a class="sg-btn" href=""><span>Try again</span></a>';
   }
-  const stage = await makeStage(canvas, lost, params.has('high'), oil);
-  const smoke = smokeControls(oil ? 'oil' : 'desert', motion => {
-    if (motion && (oil || stage.frame * STEP > shot.marks.Cap)) {
+  const stage = await makeStage(canvas, lost, params.has('high'), directed);
+  const smoke = smokeControls(directed?.kind ?? 'desert', motion => {
+    if (motion && (directed || stage.frame * STEP > shot.marks.Cap)) {
       const destination = target ?? stage.frame;
       stage.reset();
       rebuilding = true;
@@ -71,7 +71,7 @@ export async function start() {
       if (target !== null) {
         if (stage.frame > target) stage.reset();
         // Bound the work per frame. A new drag replaces the destination.
-        for (let i = 0; i < (oil ? 4 : 6) && stage.frame < target; i++) stage.advance(still.matches);
+        for (let i = 0; i < (directed ? 4 : 6) && stage.frame < target; i++) stage.advance(still.matches);
         if (stage.frame === target) {
           target = null;
           $('#play span').textContent = playing ? 'Pause' : 'Play';
@@ -94,7 +94,7 @@ export async function start() {
         slider.style.setProperty('--v', `${100 * cursor / shot.end}%`);
         $('output').value = `${t.toFixed(1)} s`;
         if (target === null) rebuilding = false;
-        const preview = !oil || Math.floor(stage.frame / 32) !== Math.floor(before / 32);
+        const preview = !directed || Math.floor(stage.frame / 32) !== Math.floor(before / 32);
         if (target === null || (!still.matches && !rebuilding && preview)) {
           stage.draw(view);
           state.hidden = true;
@@ -109,7 +109,7 @@ export async function start() {
     request();
   }
   function load(kind, initial = false) {
-    shot = oil ? OIL : SHOTS[kind];
+    shot = directed ?? SHOTS[kind];
     rebuilding = false;
     smoke.show(kind !== 'eruption');
     stage.load(kind, smoke.values, still.matches);
@@ -139,7 +139,7 @@ export async function start() {
   const size = new ResizeObserver(resize);
   size.observe(canvas);
   resize();
-  load(oil || first === 'eruption' ? first : 'desert', true);
+  load(directed || first === 'eruption' ? first : 'desert', true);
   for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => load(b.dataset.kind);
   $('#home').onclick = home;
   $('#play').onclick = () => {
@@ -189,7 +189,7 @@ export async function start() {
   };
   still.onchange = () => {
     if (still.matches) play(false);
-    if (oil) stage.calm(still.matches);
+    if (directed) stage.calm(still.matches);
   };
   document.onvisibilitychange = () => {
     cancelAnimationFrame(raf);

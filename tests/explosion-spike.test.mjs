@@ -6,7 +6,7 @@ import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { BURSTS, SHOTS, STEP, desertAt, emit, framing, pulse } from '../shaderbench/spikes/explosion-shot.js';
 import { smokeValues } from '../shaderbench/spikes/explosion-controls.js';
-import { GRID, OIL, RIM, oilExposure, oilFrame, oilWind, rebuildOil, startOil, tuneOil } from '../shaderbench/spikes/explosion-oil.js';
+import { GRID, OIL, RIM, LAUNCH, RUPTURE, SECTIONS, sectionAt, directedShot, oilExposure, oilFrame, shotWind, needsReplay, startShot, tuneShot } from '../shaderbench/spikes/explosion-directed.js';
 import { ground } from '../shaderbench/spikes/explosion-land.js';
 
 function drive(kind) {
@@ -14,7 +14,7 @@ function drive(kind) {
     gas() {}, lobes() {}, move() {}, wipe() {},
   });
   ex.start();
-  if (kind === 'oil') startOil(ex, smokeValues({}, kind), false);
+  if (directedShot(kind)) startShot(ex, directedShot(kind), smokeValues({}, kind), false);
   else ex.set(SHOTS[kind].gas);
   return ex;
 }
@@ -48,7 +48,7 @@ test('oil: the initial ball clears and the tank keeps feeding the fire', () => {
   assert.equal(ex.G.uBallK.value.w, 0);
   assert.ok(ex.G.uJetK.value[0].z > 0 && ex.G.uJetK.value[0].z < first);
   ex.clear();
-  startOil(ex, {}, true);
+  startShot(ex, OIL, {}, true);
   ex.step(GRID.step);
   assert.equal(ex.light.flash, 0);
   assert.equal(ex.G.uJetK.value[0].z, first);
@@ -62,20 +62,20 @@ test('oil: settings round trip independently and appearance edits keep the clock
   const ex = drive('oil');
   ex.step(GRID.step);
   const age = ex.age;
-  assert.ok(rebuildOil('wind') && rebuildOil('life'));
-  assert.ok(!rebuildOil('absorb') && !rebuildOil('flame'));
+  assert.ok(needsReplay('wind') && needsReplay('life'));
+  assert.ok(!needsReplay('absorb') && !needsReplay('flame'));
   const glare = ex.uniforms.uExK.value.y;
-  tuneOil(ex, { albedo: 0.25 }, false);
+  tuneShot(ex, OIL, { albedo: 0.25 }, false);
   assert.equal(ex.uniforms.uExK.value.y, glare);
-  tuneOil(ex, { flame: 0, absorb: 0 }, false);
+  tuneShot(ex, OIL, { flame: 0, absorb: 0 }, false);
   assert.equal(ex.uniforms.uExK.value.y, 0);
   assert.equal(ex.uniforms.uExSm.value.x, 0);
   assert.equal(ex.age, age);
 });
 
 test('oil: the camera pulls back as the column rises', () => {
-  assert.equal(oilWind(0), 0);
-  assert.ok(oilWind(OIL.wind) > 0);
+  assert.equal(shotWind(OIL, 0), 0);
+  assert.ok(shotWind(OIL, OIL.wind) > 0);
   assert.ok(oilExposure(OIL.marks.Ignition) < oilExposure(OIL.marks.Plume));
   for (const aspect of [0.6, 1.6, 3]) {
     let last = oilFrame(0, aspect, false);
@@ -87,6 +87,67 @@ test('oil: the camera pulls back as the column rises', () => {
       last = f;
     }
     assert.deepEqual(oilFrame(OIL.end, aspect, false), oilFrame(0, aspect, true));
+  }
+});
+
+test('launch pad: steam precedes rupture, then the jet feeds the wake', () => {
+  const ex = drive('rocket');
+  const { Steam, Rupture, Wake } = LAUNCH.marks;
+  assert.ok(Steam < RUPTURE && RUPTURE < Rupture);
+  for (let i = 0; i < Wake / GRID.step; i++) {
+    ex.step(GRID.step);
+    if (i * GRID.step < RUPTURE) {
+      assert.equal(ex.light.flash, 0);
+      assert.equal(ex.G.uBallK.value.w, 0);
+    }
+    if (i === Math.round(Steam / GRID.step)) assert.ok(ex.G.uGround.value.z > 0);
+    if (i === Math.ceil(RUPTURE / GRID.step)) {
+      assert.ok(ex.light.flash > 0 && ex.G.uBallK.value.w > 0);
+      const glare = ex.uniforms.uExK.value.y;
+      tuneShot(ex, LAUNCH, { albedo: 0.35 }, false);
+      assert.ok(Math.abs(ex.uniforms.uExK.value.y - glare) < 1e-8);
+    }
+  }
+  assert.equal(ex.G.uBallK.value.w, 0);
+  assert.ok(ex.G.uJetK.value[0].z > 0);
+  ex.clear();
+  startShot(ex, LAUNCH, {}, true);
+  for (let i = 0; i < Rupture / GRID.step; i++) {
+    ex.step(GRID.step);
+    assert.equal(ex.light.flash, 0);
+  }
+});
+
+test('launch pad: replay puts every section back on its mount and the ground stops its fall', () => {
+  for (const part of SECTIONS) {
+    const mount = sectionAt(part, 0);
+    assert.deepEqual(sectionAt(part, RUPTURE), mount);
+    assert.equal(mount.y, part.y);
+    const rest = sectionAt(part, LAUNCH.end);
+    assert.ok(Math.abs(rest.y - part.radius) < 1e-6);
+    assert.deepEqual(sectionAt(part, LAUNCH.marks.Wake), rest);
+    for (let t = RUPTURE; t <= 8; t += GRID.step) {
+      const { y, tilt } = sectionAt(part, t);
+      assert.ok(y >= part.half * Math.abs(Math.cos(tilt)) + part.radius * Math.abs(Math.sin(tilt)));
+    }
+    assert.deepEqual(sectionAt(part, 0), mount);
+  }
+});
+
+test('launch pad: independent controls, framing and exposure', () => {
+  const defaults = { wind: LAUNCH.wind, ...LAUNCH.gas, ...LAUNCH.smoke };
+  assert.deepEqual(smokeValues(defaults, 'rocket'), defaults);
+  assert.equal(smokeValues({ wind: 0 }, 'rocket').wind, 0);
+  assert.equal(smokeValues({}, 'oil').wind, OIL.wind);
+  assert.ok(LAUNCH.exposure(LAUNCH.marks.Rupture) < LAUNCH.exposure(LAUNCH.marks.Steam));
+  for (const aspect of [0.6, 1.6, 3]) {
+    const wide = LAUNCH.frame(0, aspect, true);
+    assert.deepEqual(wide, LAUNCH.frame(LAUNCH.end, aspect, false));
+    for (const t of Object.values(LAUNCH.marks)) {
+      const f = LAUNCH.frame(t, aspect, false);
+      assert.ok(f.target + f.span / 2 > 1549 && f.target - f.span / 2 < 0);
+      assert.ok(t <= LAUNCH.end && f.span <= wide.span);
+    }
   }
 });
 

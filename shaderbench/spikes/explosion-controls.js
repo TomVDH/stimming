@@ -2,7 +2,7 @@ import { EXPLOSION_FX } from '../../shared/explosion-fx.js';
 import { fxRows } from '../../shared/fxrows.js';
 import { SMOKE_FX } from '../../shared/smoke-fx.js';
 import { SHOTS } from './explosion-shot.js';
-import { OIL, rebuildOil } from './explosion-oil.js';
+import { directedShot, needsReplay } from './explosion-directed.js';
 
 const { marks, gas, crown } = SHOTS.desert;
 const wind = {
@@ -12,12 +12,12 @@ const wind = {
 const key = row => row.id.split('.').pop();
 
 function controls(kind) {
-  const oil = kind === 'oil';
-  const defaults = oil ? { ...OIL.gas, ...OIL.smoke, wind: OIL.wind } : { albedo: gas.albedo, ...crown };
+  const shot = directedShot(kind);
+  const defaults = shot ? { ...shot.gas, ...shot.smoke, wind: shot.wind } : { albedo: gas.albedo, ...crown };
   const rows = [
-    oil ? { ...wind, max: 30 } : wind,
+    shot ? { ...wind, max: 30 } : wind,
     ...fxRows(EXPLOSION_FX, defaults, () => {}, { only: Object.keys(defaults) }),
-    ...(oil ? fxRows(SMOKE_FX, defaults, () => {}) : []),
+    ...(shot ? fxRows(SMOKE_FX, defaults, () => {}) : []),
   ];
   return { defaults, rows };
 }
@@ -36,9 +36,9 @@ export function smokeValues(saved, kind = 'desert') {
 }
 
 export function smokeControls(kind, change) {
-  const store = `stimming.spike.${kind}.smoke.v1`, oil = kind === 'oil';
+  const store = `stimming.spike.${kind}.smoke.v1`, directed = !!directedShot(kind);
   const { defaults, rows } = controls(kind);
-  const rebuild = oil ? rebuildOil : k => k !== 'albedo';
+  const rebuild = directed ? needsReplay : k => k !== 'albedo';
   const $ = id => document.getElementById(id);
   const toggle = $('tune'), panel = $('smoke'), status = $('saved');
   let saved;
@@ -58,7 +58,7 @@ export function smokeControls(kind, change) {
     } catch { status.textContent = 'Could not save locally'; }
     change(changed.some(rebuild));
   }
-  $('phase').hidden = oil;
+  $('phase').hidden = directed;
   $('phase').textContent = `Cap ${marks.Cap} s → Crown ${marks.Crown} s`;
   let group;
   for (const row of rows) {
@@ -92,14 +92,14 @@ export function smokeControls(kind, change) {
     // A motion edit rebuilds the gas once, on release.
     range.onchange = () => commit({ [k]: range.valueAsNumber });
     el.append(reset, range, readout);
-    if (oil && row.group !== group) {
+    if (directed && row.group !== group) {
       group = row.group;
       const title = document.createElement('div');
       title.className = 'sg-group';
       title.textContent = group.split(': ').pop();
       $('crown').append(title);
     }
-    const first = oil ? 'wind' : 'albedo';
+    const first = directed ? 'wind' : 'albedo';
     $(k === first ? 'colour' : 'crown').append(el);
   }
   commit({});
@@ -107,7 +107,7 @@ export function smokeControls(kind, change) {
   $('copy').onclick = async () => {
     const { albedo, ...crown } = values;
     try {
-      await navigator.clipboard.writeText(JSON.stringify(oil ? { oil: values } : { albedo, crown }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify(directed ? { [kind]: values } : { albedo, crown }, null, 2));
       status.textContent = 'Copied';
     } catch { status.textContent = 'Could not copy settings'; }
   };

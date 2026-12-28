@@ -1,6 +1,6 @@
 import * as G from 'three/webgpu';
 import { createNoise2D } from 'simplex-noise';
-import { OIL, RIM } from './explosion-oil.js';
+import { OIL, RIM } from './explosion-directed.js';
 import { ease } from './explosion-shot.js';
 
 const TAU = Math.PI * 2, up = new G.Vector3(0, 1, 0);
@@ -38,7 +38,7 @@ function finish(shell) {
 }
 
 // One draw per profile. Coordinates of fittings are in the tank's frame.
-function parts(scene) {
+export function parts(scene) {
   const batches = new Map(), pose = new G.Object3D();
   const add = (name, c, x, y, z, w, h, d, axis) => {
     pose.position.set(x, y, z);
@@ -78,7 +78,7 @@ function parts(scene) {
   return { box, drum, lamp, pipe, build };
 }
 
-function basin(scene) {
+export function basin(scene) {
   const n = createNoise2D(seed(308));
   const geo = new G.PlaneGeometry(60000, 60000, 448, 448).rotateX(-Math.PI / 2);
   const p = geo.attributes.position, colors = new Float32Array(p.count * 3);
