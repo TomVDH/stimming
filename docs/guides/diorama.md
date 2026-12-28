@@ -56,6 +56,7 @@ BLOCK.weld();
 - `into()` sends parts to a kind. A `left`, `right`, `front` or `back` wall opens when it faces the camera. A `wire` casts no shadow.
 - A solid box of 25 cm or more goes into the distance field by itself. Then it casts the long shadows and shades the rooms.
 - `street` is the street's height at the origin and its climb a metre in `x` and in `z`. The puddles' mirror lies in that plane.
+- `drains` in `makeSkin` is optional: a GLSL test on `p`, such as `'p.y > 10.0'`, for level parts where no puddle stands.
 - `makeCover()` (`cover.ts`) draws the block once from above. Give it to `makeSkin`, `makeRain` and `makeLight`: then every roof keeps the rain off, however thin, and a deep trench gets wet too. Without it the rain walks through the distance field, and `roofGlsl()` names the thin roofs.
 - Vehicles take `CUT.dress`, so that they fade past the block too.
 

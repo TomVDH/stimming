@@ -48,8 +48,9 @@ bool roofed(vec3 p) {
  * All other floors have tiles of 30 cm. */
 export interface Paving { wide: string; hall: string; smooth: string }
 /** What the surfaces need from the host. wet holds the uniforms of puddle.ts, and roofs is roofGlsl().
- * top is the height over which nothing keeps the rain off. With a cover from cover.ts, that tells what lies under a roof. */
-export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; cover?: Cover; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
+ * top is the height over which nothing keeps the rain off. With a cover from cover.ts, that tells what lies under a roof.
+ * drains is a GLSL test on p for level parts where no puddle stands, such as a roof. */
+export interface SkinPlace { renderer: WebGLRenderer; paving: Paving; roofs: string; top: number; cover?: Cover; drains?: string; wet: Record<string, { value: unknown }>; values?: Record<string, number> }
 /** GLSL: skin() turns a tone's colour into a surface. Each branch reads a flat value, so the tiles keep their mips. */
 const GLSL = (tiles: string, paving: Paving, pane: string, at: (tone: string) => string) => /* glsl */`
 ${tiles}
@@ -170,7 +171,7 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
 `;
 
 // The rain on a level part under the open sky. It gives how wet the part is, and how much the street mirrors.
-const RAIN = (roofs: string, top: number, cover?: Cover) => /* glsl */`
+const RAIN = (roofs: string, top: number, drains: string, cover?: Cover) => /* glsl */`
 ${WATER}
 ${WET_GROUND}
 ${cover?.glsl ?? roofs}
@@ -200,7 +201,7 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
   // Track stones and soil let the water run away.
   // A tram's bed in the street is paved, so it mirrors.
   bool green = tone(GRASS) || tone(LEAF) || tone(SPRAY), street = abs(p.y - streetAt(p.xz)) < 0.6, stones = tone(BED) && !street, drains = green || stones;
-  float pool = drains ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
+  float pool = drains || ${drains} ? 0.0 : wdPool(p.xz, wet * smoothstep(0.985, 0.999, n.y), uWetK.x), sig2 = 0.0;
   wdSoak(k.color, k.rough, wet, pool, green ? 0.3 * uWetK.y : uWetK.y, drains ? 0.7 : uWetK.z + 0.12 * (k.rough - 0.7), uWetMore.y * (0.7 + 0.6 * wtNoised(p.xz * 0.9).x));
   float foot = min(length(dFdx(p.xz)), length(dFdy(p.xz)));
   slope = wdRipple(p.xz, uWet.z, foot, uWet.y * uWetMore.x, pool, sig2);
@@ -213,9 +214,9 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 `;
 
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
-export function makeSkin({ renderer, paving, roofs, top, wet, cover, values = { ...SKIN_FX.defaults } }: SkinPlace) {
+export function makeSkin({ renderer, paving, roofs, top, wet, cover, drains = 'false', values = { ...SKIN_FX.defaults } }: SkinPlace) {
   const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
-  const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, cover).replace('GRASS', at('grass')).replace('BED', at('bed')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
+  const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, `(${drains})`, cover).replace('GRASS', at('grass')).replace('BED', at('bed')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
   const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 }, glow: { value: 0 } };
   /** Takes the knobs again. */
   const tune = () => { for (const k of ['detail', 'relief', 'shine', 'glow'] as const) knobs[k].value = values[k]; };

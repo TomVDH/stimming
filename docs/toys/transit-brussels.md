@@ -175,7 +175,7 @@ The kinds of sign follow photographs. The real boards on the platforms show the 
 
 The weather comes from the shared diorama kit: the drops, the wet ground, and a mirror for the streets. The wind blows along the avenue, to the right end.
 Rain falls in the open only. A picture of the block from above tells what lies under a roof, so the covered street, the hall and the ground under the platform roofs stay dry. Trees and wires do not stop the rain.
-Streets and squares have puddles that mirror. The ballast on the deck gets wet and dark, and has no puddles (Tom, 2026-12-27: "Yes, fix the stones"). The platforms, 6.5 m up, have puddles that do not mirror the scene.
+Streets and squares have puddles that mirror. The ballast on the deck gets wet and dark, and has no puddles (Tom, 2026-12-27: "Yes, fix the stones"). The platform roofs get wet and have no puddles (Tom, 2026-12-27: "Yes, drain the roofs"). The platforms, 6.5 m up, have puddles that do not mirror the scene.
 The page opens with the slow day: an hour takes a minute, and the night goes faster, as in the other places. A choice in the Settings holds one hour.
 `busy.ts` has the people and the traffic for each hour. All its numbers are guesses.
 
@@ -292,7 +292,6 @@ None.
 
 ## Known issues
 
-- In heavy rain the flat roofs of the platforms have big puddles. Real roofs drain.
 - Rain makes a frame almost twice as slow.
 - The street is flat here. The real one falls about 1 m under the tracks.
 - The depth of the lowest platform is known. The heights of the ticket hall and the upper platforms are guesses.

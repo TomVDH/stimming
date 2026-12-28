@@ -12,7 +12,7 @@ import { SKIN_FX } from '../../../../shared/diorama/skin-fx.js';
 import { makeSkin, roofGlsl } from '../../../../shared/diorama/skin.js';
 import { WETGROUND_FX } from '../../../../shared/wetground-fx.js';
 import { makeShapes } from '../../shapes.ts';
-import { BASE, BLOCK, MORE } from '../dims.ts';
+import { BASE, BLOCK, CANOPY, MORE } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';
 
@@ -37,8 +37,8 @@ export const CUT = makeCut({
   high: [-1.5, 4], highFront: [-1.5, 4],
   storeys: [{ foot: 0, top: 152 }], earth: [0, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),
 });
-/** The surfaces. Under the street the slabs are 1.2 m, on the train platforms 0.8 m, and the streets have small tiles. The Dev sheet (?dev) edits SKIN.values. */
-export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, cover: COVER, paving: { wide: 'p.y < -5.0', hall: 'p.y > 5.0', smooth: 'p.y < -5.0' }, values: fxValues(SKIN_FX, TOY) });
+/** The surfaces. Under the street the slabs are 1.2 m, on the train platforms 0.8 m, and the streets have small tiles. The platform roofs drain. The Dev sheet (?dev) edits SKIN.values. */
+export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, cover: COVER, paving: { wide: 'p.y < -5.0', hall: 'p.y > 5.0', smooth: 'p.y < -5.0' }, drains: `abs(p.y - ${(CANOPY.y + CANOPY.thick).toFixed(2)}) < 0.1`, values: fxValues(SKIN_FX, TOY) });
 /** The block's parts. Each part goes to these, and weld() makes the meshes. */
 export const PARTS = makeParts({ scene, front: BLOCK.front + MORE, tones: TONE, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
 /** The shapes that lie at an angle. */
