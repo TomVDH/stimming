@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T18:31:09Z
-updated_at: 2026-12-28T19:43:53Z
+updated_at: 2026-12-28T19:51:47Z
 parent: stimming-sluc
 ---
 
@@ -18,7 +18,8 @@ The proposal is docs/plans/baked-light.md. Tom, 2026-12-28: "Build steps 1 to 4"
 - [x] 2 Card, Wiring tab and guide
 - [x] 3 The trial in Dépanneur runs on the module, with the same picture
 - [x] 4 The bake kit in tools/bakedlight/
-- [ ] 5 Phone and size check, then Tom decides on the live toy
+- [x] 5 Phone check: Tom, 2026-12-28, iPhone 15: "It shows and runs well"
+- [ ] Tom decides if the Blender parts become the normal look
 
 ## Step 5
 
