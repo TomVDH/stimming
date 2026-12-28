@@ -323,6 +323,11 @@
 .sg-dev-gh[aria-expanded="true"] > span { color: var(--acc-ink); }
 .sg-dev-rows { padding-bottom: 8px; }
 .sg-dev-rows[hidden] { display: none; }
+/* The tree: a line of a lower level stands 8px further in. */
+.sg-dev .sg-dev-gh[data-level="1"] { padding-left: 18px; }
+.sg-dev .sg-dev-gh[data-level="2"] { padding-left: 26px; }
+/* An open line with lines below it keeps no gap under them. */
+.sg-dev-tree .sg-dev-rows:has(> .sg-dev-gh:last-of-type + .sg-dev-rows:last-child) { padding-bottom: 0; }
 /* One row: label, control, value. */
 .sg-dev-row {
   display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 5.5ch; align-items: center; column-gap: 10px;
@@ -493,6 +498,8 @@
 .sg-ui[data-v5] .sg-dev .sg-dev-body { padding: 4px 16px 12px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-gh { width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; height: 36px; }
 /* Dev group heads take the Slab, as the Settings heads do. */
+.sg-ui[data-v5] .sg-dev .sg-dev-gh[data-level="1"] { padding-left: 24px; }
+.sg-ui[data-v5] .sg-dev .sg-dev-gh[data-level="2"] { padding-left: 32px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-gh > span { font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); }
 /* A row's name is writing; its control and value are machine labels. */
 .sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 6ch; min-height: 34px; }

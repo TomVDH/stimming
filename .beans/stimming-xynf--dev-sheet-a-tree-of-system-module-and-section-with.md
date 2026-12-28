@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T19:55:32Z
-updated_at: 2026-12-28T22:07:26Z
+updated_at: 2026-12-28T23:01:52Z
 parent: stimming-sluc
 ---
 
@@ -14,7 +14,7 @@ Tom, 2026-12-28: 'Plan the tree'. Before it: 'I have stacks and stacks and stack
 The plan: docs/plans/dev-sheet-tree.md. Nothing is built. Each step needs Tom's yes.
 
 - [x] Step 1: the tree maker, with its test (no change in look)
-- [ ] Step 2: the sheet draws the tree, on the trial toy only
+- [ ] Step 2: the sheet draws the tree, on the trial toy only (built on feature/stimming-xynf, stimming-kz15; Tom looks)
 - [ ] Step 3: changed marks and the Changed filter
 - [ ] Step 4: search
 - [ ] Step 5: Reset for each module

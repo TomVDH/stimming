@@ -174,6 +174,8 @@ const ui = initPage({ id: TOY, silent: true, bar: {
       options: [{ value: '0', label: 'Off' }, { value: '1', label: 'Distant' }, { value: '2', label: 'Overhead' }],
       onPick: (v: string) => { plane.set(Number(v)); plane.move(0, camera, canvas.height); wake(); } },
   ],
+  // The trial toy of the Dev sheet's tree (stimming-xynf).
+  devTree: true,
   dev: [
     ...versions.map(({ name, file, commit }) => ({
       id: `was-${commit}`, label: name, type: 'link' as const, group: 'Versions', href: archive + file, hint: commit,

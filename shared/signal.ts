@@ -629,10 +629,12 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // Rows group in order of their first row; rows with no group come first.
             /** @type {Map<string, HTMLElement[]>} */
             const groups: Map<string, HTMLElement[]> = new Map();
+            const parts: Map<SettingRow, HTMLElement> = new Map();
             for (const row of spec.dev ?? []) {
                 const r = devRowPart(row);
                 if (!r)
                     continue;
+                parts.set(row, r);
                 const g = row.group || '';
                 if (!groups.has(g))
                     groups.set(g, []);
@@ -651,6 +653,44 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             if (a11y === 'partial')
                 groups.set('Accessibility', accParts());
             const named = [...groups.keys()].filter(Boolean);
+            if (spec.devTree) {
+                // The tree: system, module, section (docs/plans/dev-sheet-tree.md).
+                // The slot keeps the tree's place above the last rows.
+                const slot = h('div', 'sg-dev-tree');
+                body.append(slot);
+                const OPEN = `stimming.${id}.devopen`;
+                import('./devtree.js').then(({ devTree }) => {
+                    const tree = devTree([...parts.keys()]);
+                    // One line is open at each level; the path holds their ids.
+                    let path: string[] = [];
+                    try { const p: unknown = JSON.parse(stored(OPEN) ?? '[]'); if (Array.isArray(p)) path = p.map(String); }
+                    catch { }
+                    const lines: [number, string, HTMLElement, HTMLElement][] = [];
+                    const line = (depth: number, nid: string, name: string, count: number, inner: HTMLElement[]) => {
+                        const head = btn('sg-dev-gh', `<span>${name}</span><small>${count}</small>${CARET}`);
+                        const rows = box('sg-dev-rows', inner);
+                        head.dataset.level = String(depth);
+                        rows.id = `sg-dev-${id}-${lines.length}`;
+                        head.setAttribute('aria-controls', rows.id);
+                        head.addEventListener('click', () => {
+                            path = path[depth] === nid ? path.slice(0, depth) : [...path.slice(0, depth), nid];
+                            store(OPEN, JSON.stringify(path));
+                            show();
+                        });
+                        lines.push([depth, nid, head, rows]);
+                        return [head, rows];
+                    };
+                    type Node = (typeof tree.nodes)[number];
+                    const draw = (n: Node, depth: number): HTMLElement[] => line(depth, n.id, n.name, n.count,
+                        [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(c => draw(c, depth + 1))]);
+                    const show = () => lines.forEach(([depth, nid, head, rows]) => { const on = path[depth] === nid; head.setAttribute('aria-expanded', String(on)); rows.hidden = !on; });
+                    slot.append(...tree.loose.flatMap(r => parts.get(r) ?? []), ...tree.nodes.flatMap(n => draw(n, 0)),
+                        // The shell's own groups follow the toy's tree.
+                        ...['Nudge', 'Accessibility'].flatMap(g => groups.has(g) ? line(0, `shell/${g}`, g, groups.get(g)!.length, groups.get(g)!) : []));
+                    show();
+                });
+            }
+            else {
             body.append(...(groups.get('') || []));
             if (named.length === 1) {
                 // One group needs no list: its name heads its rows.
@@ -670,6 +710,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 });
                 const show = () => heads.forEach(([g, head, rows]) => { head.setAttribute('aria-expanded', String(g === at)); rows.hidden = g !== at; });
                 show();
+            }
             }
             // A row with id <module>.<key> belongs to a shared module. Its values make the toy's FX_PRESETS entry.
             if (spec.dev?.some(r => r.id.includes('.'))) {

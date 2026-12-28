@@ -17,6 +17,8 @@ settings?: SettingRow[];
     // The switches of costly light: a collapsible Advanced graphics group in Settings. Make them with graphics.ts.
     graphics?: SettingRow[];
 dev?: SettingRow[];
+    // The Dev sheet draws its rows as a tree: system, module, section. A trial (stimming-xynf).
+    devTree?: boolean;
 keys?: KeyEntry[];
 help?: KeyEntry[];
 quality?: boolean;
