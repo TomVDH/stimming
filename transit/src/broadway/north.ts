@@ -7,8 +7,13 @@ import { NORTH, ROADS } from './map.ts';
 import type { Point } from './map.ts';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** The rounded ends of the strip's ground, where the buses turn in from the Drive and out to Broadway: the middle of each bend, and its radius. */
+export const TURN_IN = { x: -113.6, z: -78.7, r: 5.3 }, TURN_OUT = { x: 103, z: -79.6, r: 7 };
+/** The strip's ground begins here, beside the Drive. */
+export const START = TURN_IN.x - TURN_IN.r;
+const bend = (x: number, { x: at, z, r }: typeof TURN_IN) => z - Math.sqrt(Math.max(0, r * r - (x - at) ** 2));
 /** The road's two kerbs. The south one steps in where the trees do, and the north one near the lane. */
-export const SOUTH_KERB = (x: number) => -84 - 2.6 * smooth(38, 52, x), NORTH_KERB = (x: number) => -96.8 + 2 * smooth(-86, -92, x);
+export const SOUTH_KERB = (x: number) => x < TURN_IN.x ? bend(x, TURN_IN) : x > TURN_OUT.x ? bend(x, TURN_OUT) : -84 - 2.6 * smooth(38, 52, x), NORTH_KERB = (x: number) => -96.8 + 2 * smooth(-86, -92, x);
 /** The planted strip between the road's halves: its ends along x, and its half width round MIDDLE. Two gaps let cars and people over. */
 export const MIDDLE = -91, ISLANDS: readonly [number, number][] = [[-31, -3], [0.5, 63], [78.5, BLOCK.x1]], HALF = 1.15;
 /** The path beside the bushes, and the pavement in front of the gardens. */
@@ -68,7 +73,7 @@ export const GARDEN: readonly Plant[] = (() => {
 /** The bushes along the trench's edge, and those in the open gardens. */
 export const BUSHES: readonly Plant[] = (() => {
   const next = dice(89), out: Plant[] = [], put = (x: number, z: number, high: number) => { if (lane([x, z]) > 0.8 && fromHouse([x, z]) > 0.9) out.push({ x, z, foot: street(x, z) - 0.1, high, kind: 'laurel', back: true }); };
-  for (let x = BLOCK.x0 + 1.5; x < BLOCK.x1 - 1.5; x += 1.5 + 0.9 * next()) if (Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2) > -1.1) put(x, Math.min(trench(x).north - 0.75, PATH[1] + 1.4), 0.9 + 1.1 * next());
+  for (let x = START + 1.8; x < BLOCK.x1 - 1.5; x += 1.5 + 0.9 * next()) if (Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2) > -1.1) put(x, Math.min(trench(x).north - 0.75, PATH[1] + 1.4), 0.9 + 1.1 * next());
   for (let x = -30; x < 12; x += 1.7 + next()) put(x, EDGE - 0.6 - 1.6 * next(), 0.8 + 1.3 * next());
   for (const { from, to, kind } of FRONT) if (kind === 'low') for (let x = from + 1; x < to; x += 2 + 2 * next()) put(x, EDGE - 1.2 - 0.8 * next(), 0.7 + 0.8 * next());
   return out;

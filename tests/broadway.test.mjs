@@ -10,7 +10,7 @@ import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
 import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
-import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, WAYS } from '../transit/src/broadway/lanes.ts';
+import { backOf, CORNER, IDS, KERB, ON, poleOf, pose, ROUTES, SHIFT, WAYS } from '../transit/src/broadway/lanes.ts';
 import { CROSSINGS, HOLDERS, LINES as WIRES, onLine, reach, SPANS, TURN, WIRE } from '../transit/src/broadway/wires.ts';
 import { savedSky, SKIES } from '../transit/src/skies.ts';
 import { ARM, BACK, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
@@ -174,15 +174,18 @@ test('each lane lies on its street and runs on without a jump', () => {
   const p = {}, q = {};
   for (const id of IDS) {
     const w = WAYS[id];
-    assert.ok(w.line > 80 && w.clear > w.line + 8 && w.clear < w.long, `${id}: ${w.line}, ${w.clear}, ${w.long}`);
-    pose(id, 0, p); assert.ok(!onBlock([p.x, p.z]), `${id} starts on the block`);
-    pose(id, w.long, p); assert.ok(!onBlock([p.x, p.z]), `${id} ends on the block`);
+    // The way behind the trench has no lights.
+    if (id !== 'layover') assert.ok(w.line > 80 && w.clear > w.line + 8 && w.clear < w.long, `${id}: ${w.line}, ${w.clear}, ${w.long}`);
+    // The fast bus comes to it from the Drive's bridge, and leaves it on Broadway.
+    pose(id, 0, p); assert.ok(id === 'layover' || !onBlock([p.x, p.z]), `${id} starts on the block`);
+    pose(id, w.long, p); assert.ok(id === 'layover' || !onBlock([p.x, p.z]), `${id} ends on the block`);
     for (let s = 0; s + 0.5 < w.long; s += 0.5) {
       pose(id, s, p); pose(id, s + 0.5, q);
       assert.ok(Math.abs(Math.hypot(q.x - p.x, q.z - p.z) - 0.5) < 0.02 && p.dx * q.dx + p.dz * q.dz > 0.99, `${id} jumps at ${s}`);
       // The rounded kerbs and the wedges at the split widen the map's streets.
-      const wedge = p.x > -2 && p.x < 26 && p.z > -22 && p.z < 24, corner = Math.hypot(p.x - CORNER[0], p.z - CORNER[1]) < 21;
-      if (onBlock([p.x, p.z]) && !wedge && !corner) assert.ok(kerb([p.x, p.z]) < -0.8, `${id} leaves the street at ${p.x}, ${p.z}`);
+      const wedge = p.x > -2 && p.x < 26 && p.z > -22 && p.z < 24, behind = id === 'layover' && p.z < trench(p.x).north && kerb([p.x, p.z]) > -0.8, corner = Math.hypot(p.x - CORNER[0], p.z - CORNER[1]) < 21;
+      if (onBlock([p.x, p.z]) && behind) assert.ok(p.z < north.SOUTH_KERB(p.x) - 1.5 && (p.z > north.MIDDLE + north.HALF + 1.4 || p.x < north.ISLANDS[0][0]), `${id} leaves the road at ${p.x}, ${p.z}`);
+      else if (onBlock([p.x, p.z]) && !wedge && !corner) assert.ok(kerb([p.x, p.z]) < -0.8, `${id} leaves the street at ${p.x}, ${p.z}`);
     }
   }
 });
@@ -204,7 +207,7 @@ test('cars and buses keep right, stop at red, never touch, and use every way', (
   const road = makeTraffic(), used = new Set(), p = {}, dt = 1 / 30, body = a => [0.1, 0.5, 0.9].map(f => { pose(a.path, a.s - a.long * f, p); return [p.x, p.z]; });
   assert.deepEqual([...new Set(road.all.map(a => a.kind))].sort(), [...KINDS, ...Object.keys(FLEET)].sort());
   let on = 0, n = 0;
-  for (let i = 0; i < 9000; i++) {
+  for (let i = 0; i < 12000; i++) {
     const was = road.all.map(a => ({ s: a.s, out: a.out, path: a.path }));
     road.step(dt);
     const live = road.all.filter(a => !a.out);
@@ -240,7 +243,34 @@ test('each bus stops at its stop, opens its doors only there, and every route ru
     }
   }
   assert.equal(seen.size, Object.keys(ROUTES).length);
-  assert.equal(opened.size, seen.size);
+  // The bus behind the trench keeps its doors shut.
+  assert.ok(opened.size === seen.size - 1 && !opened.has('waits'));
+});
+
+test('the fast bus goes on from the Drive to the road behind the trench and back to Broadway, and never jumps', () => {
+  const road = makeTraffic(), p = {}, q = {}, last = new Map(), went = new Set();
+  let rests = 0, n = 0;
+  for (let i = 0; i < 12000; i++) {
+    road.step(1 / 20);
+    let still = 0;
+    for (const a of road.all) {
+      if (a.kind !== 'rapid') continue;
+      if (a.out) { last.delete(a); continue; }
+      const spots = [0, a.long / 2, a.long].map(d => { pose(a.path, a.s - d, p); return [p.x, p.z]; }), was = last.get(a);
+      if (was) spots.forEach(([x, z], k) => assert.ok(Math.hypot(x - was.spots[k][0], z - was.spots[k][1]) < 0.85, `${was.route} to ${a.route} jumps`));
+      if (was && was.route !== a.route) went.add(`${was.route} ${a.route}`);
+      if (a.route === 'waits' && a.v < 0.1) still++;
+      last.set(a, { spots, route: a.route });
+    }
+    n++; rests += still > 0;
+    assert.ok(still < 5, `${still} buses in the row`);
+  }
+  assert.deepEqual([...went].sort(), ['ends waits', 'waits starts']);
+  assert.ok(rests / n > 0.4, `${rests / n}`);
+  // A trolleybus never meets it on the bridge to Broadway.
+  assert.ok(WAYS.layover.joins[0].from > ROUTES.waits.halt + 60 && Object.values(SHIFT.layover).some(v => v > 0));
+  pose('layover', ROUTES.waits.halt, q);
+  assert.ok(q.dx > 0.999 && q.z - 1.3 - north.MIDDLE > north.HALF && north.SOUTH_KERB(q.x) - q.z > 1.6);
 });
 
 test('a stop lies on the block, and a bus at a stop past the corner is clear of the crossing', () => {
@@ -389,6 +419,8 @@ test('nobody walks through a cabinet or a paddle', () => {
 
 test('each crossing lies before the stop line, and only cars that turn right share its green', () => {
   for (const [id, over] of Object.entries(OVER)) {
+    // No crossing lies behind the trench.
+    if (id === 'layover') { assert.equal(over.length, 0); continue; }
     assert.equal(over.length, 2, id);
     assert.ok(over[0].at > WAYS[id].line, id);
     assert.equal(over.some(c => c.beside), id.endsWith('Right'), id);
@@ -443,7 +475,7 @@ test('the trees stand off the road, the tracks and the buildings, and nothing gr
 
 test('the strip behind the trench has a road in two halves, houses in their gardens, and nothing on the road or over the trench', () => {
   const { BOXES, BUSHES, EDGE, FRONT: fences, fromHouse, GARDEN, HALF, HOUSES, ISLANDS, LANES: lanes, MIDDLE, NORTH_KERB, PATH, SOUTH_KERB, WALK } = north, back = BLOCK.back;
-  for (let x = BLOCK.x0; x <= BLOCK.x1; x += 2) {
+  for (let x = north.TURN_IN.x; x <= north.TURN_OUT.x; x += 2) {
     const line = [trench(x).north, PATH[1], PATH[0], SOUTH_KERB(x), NORTH_KERB(x), WALK[1], WALK[0], EDGE, back];
     assert.ok(line.every((z, i) => !i || z < line[i - 1] - 0.2 || i === 1), `${x}: ${line}`);
     // Each half has room for a bus or a car.

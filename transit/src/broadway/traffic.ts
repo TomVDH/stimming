@@ -4,7 +4,7 @@ import type { Ahead, Driver, Lamp } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
 import type { BusKind, CarKind } from '../../../shared/vehicles/sizes.js';
 import { MOVES } from '../moves.ts';
-import { IDS, ON, ROUTES, SHIFT, WAYS } from './lanes.ts';
+import { IDS, NEXT, ON, ROUTES, SHIFT, WAYS } from './lanes.ts';
 import type { Group, RouteId, WayId } from './lanes.ts';
 import { OVER, ZEBRAS } from './zebras.ts';
 import type { Way as Walk } from '../../../shared/diorama/crowd.js';
@@ -25,11 +25,13 @@ export function timeLeft(group: Group, t: number): number {
 export const MIX = { suv: 28, sedan: 20, pickup: 13, hatch: 12, evsedan: 9, van: 7, small: 5, evhatch: 4, covered: 2 } as const;
 export type Rare = 'compact';
 /** The buses that stand ready, by kind. */
-export const FLEET = { trolley: 4, trolleyBendy: 4, rapid: 5 } as const satisfies Partial<Record<BusKind, number>>;
+export const FLEET = { trolley: 4, trolleyBendy: 4, rapid: 8 } as const satisfies Partial<Record<BusKind, number>>;
 export type Bus = keyof typeof FLEET;
 export type Kind = keyof typeof MIX | Rare | Bus;
 /** The seconds at a stop, with the doors open for all but the last ones. The doors take one second. */
 const HALT = { time: 15, shut: 2 }, PATIENCE = 6;
+/** The seconds that the fast bus waits behind the trench, with its doors shut. The next one queues behind it. */
+const REST = 50;
 export const KINDS = Object.keys(MIX) as (keyof typeof MIX)[];
 /** One car. paint is its colour, 0 to 1. runs is true when it is too near to stop at the lights. out is true while it waits in the dark.
  * A bus has a route. wait is its time left at the stop, door is 0 shut to 1 open, and served is true after the stop.
@@ -51,6 +53,7 @@ export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null, most 
   const buses = all.slice(cars.length);
   // The seconds until the next bus of each route. The first ones come one after the other.
   const due = (Object.keys(ROUTES) as RouteId[]).map((id, i) => ({ id, in: 3 + 11 * i }));
+  const chained = new Set(Object.values(NEXT).map(n => n.to));
   // The cars in the dark, first come first.
   let queue = cars.map(a => ({ a, at: a.kind === rare ? -1 : next() })).sort((p, q) => p.at - q.at).map(q => q.a);
   /** The crossings: who is on them, and when a person may go. */
@@ -108,10 +111,10 @@ export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null, most 
     for (const c of OVER[a.path]) if (c.beside && a.s < c.at && c.at - a.s < 30 && (walks[c.i].on > 0 || walks[c.i].asks && walks[c.i].go) && canStop(a.v, c.at - a.s, 4.5, 0.1)) block(ahead, c.at - a.s + 0.6);
     if (a.route) {
       const to = ROUTES[a.route].halt - a.s;
-      a.door = Math.min(1, Math.max(0, a.door + (a.wait > HALT.shut ? dt : -dt)));
+      a.door = Math.min(1, Math.max(0, a.door + (a.wait > HALT.shut && a.route !== 'waits' ? dt : -dt)));
       if (a.wait > 0) { a.wait -= dt; a.v = a.a = 0; a.served = a.wait <= 0; return; }
       if (!a.served) {
-        if (to < 0.6 && a.v < 0.3) { a.wait = HALT.time; a.v = a.a = 0; return; }
+        if (to < 0.6 && a.v < 0.3) { a.wait = a.route === 'waits' ? REST : HALT.time; a.v = a.a = 0; return; }
         block(ahead, to + TRAFFIC.gap);
       }
     }
@@ -144,11 +147,14 @@ export function makeTraffic(seed = 5, want = 40, rare: Rare | null = null, most 
       const a = buses.find(b => b.out && b.kind === ROUTES[d.id].bus);
       if (!a) continue;
       a.route = d.id;
-      if (enter(a)) d.in = ROUTES[d.id].every * (0.85 + 0.3 * next());
+      // The first bus alone comes from the dark where the one before drives on.
+      if (enter(a)) d.in = chained.has(d.id) ? Infinity : ROUTES[d.id].every * (0.85 + 0.3 * next());
     }
     let on = 0;
     for (const a of all) if (!a.out) {
       drive(a, dt);
+      const then = a.route && a.served ? NEXT[a.route] : undefined;
+      if (then && a.s >= then.from) { a.s += then.by; a.path = ROUTES[then.to].way; a.route = then.to; a.served = false; }
       if (a.s - a.long > WAYS[a.path].long) { a.out = true; a.v = a.a = 0; a.s = -1e3; if (!a.route) queue.push(a); } else if (!a.route) on++;
     }
     // People may go while their light is green, and no car is on the crossing or still in the corner from before.

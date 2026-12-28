@@ -30,12 +30,16 @@ export const PUDDLE = makePuddle({ renderer, scene, camera, fill, street: PLANE,
 export const COVER = makeCover({ renderer, lo: [BLOCK.x0 - MORE, BASE - 1, BLOCK.back - MORE], hi: [BLOCK.x1 + MORE, 40, BLOCK.front + MORE] });
 /** Without the picture from above, nothing over this height would keep the rain off. */
 export const ROOFS = roofGlsl([], 0), RAIN_TOP = 24;
+/** The top of the strip behind the trench, and the height that it sinks to. */
+const EARTH = [40, BASE - 1] as const;
+/** The height that the strip is cut at now. */
+export const sunkTo = () => EARTH[0] + (EARTH[1] - EARTH[0]) * CUT.open.back.value;
 /** The cutaway. The strip behind the trench sinks when it faces the camera. The Dev sheet (?dev) edits CUT.values. */
 export const CUT = makeCut({
   dark: WORLD.dark, x0: BLOCK.x0, x1: BLOCK.x1, back: BLOCK.back, front: BLOCK.front,
   ways: { left: [MORE - BLOCK.x0, 2 - BLOCK.x0], right: [BLOCK.x1 + MORE, BLOCK.x1 + 2], back: [MORE - BLOCK.back, 2 - BLOCK.back], front: [BLOCK.front + MORE, BLOCK.front + 2] },
   high: [-24, -22], highFront: [-24, -22],
-  storeys: [{ foot: BASE, top: 40 }], earth: [40, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),
+  storeys: [{ foot: BASE, top: 40 }], earth: EARTH, values: fxValues(CUTAWAY_FX, TOY),
 });
 /** The surfaces. The pavements have slabs of 1.2 m, and the platforms tiles of 0.8 m. The Dev sheet (?dev) edits SKIN.values. */
 export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top: RAIN_TOP, cover: COVER, paving: { wide: 'abs(p.y) < 5.0', hall: 'true', smooth: 'false' }, values: fxValues(SKIN_FX, TOY) });

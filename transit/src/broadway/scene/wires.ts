@@ -1,7 +1,7 @@
 // The trolley wires: posts, cross wires, the pairs over the lanes, and the plates where two pairs cross. The bus stops stand here too.
 import { BoxGeometry, CylinderGeometry } from 'three';
 import { street } from '../dims.ts';
-import { pose, ROUTES } from '../lanes.ts';
+import { pose, ROUTES, STOPS } from '../lanes.ts';
 import { signAt } from '../routes.ts';
 import { CROSSINGS, HOLDERS, LINES, onLine, SPANS, TURN, WIRE } from '../wires.ts';
 import type { Line, Spot } from '../wires.ts';
@@ -51,7 +51,8 @@ function posts() {
 /** A sign on a post at the front door of each stop. */
 function stops() {
   const p = { x: 0, z: 0, dx: 1, dz: 0 };
-  for (const { way, halt } of Object.values(ROUTES)) {
+  for (const id of STOPS) {
+    const { way, halt } = ROUTES[id];
     pose(way, halt - 0.4, p);
     const [x, z] = signAt(p), y = street(x, z), turn = Math.atan2(p.dz, p.dx);
     PARTS.add(new CylinderGeometry(0.035, 0.035, 3, 8).translate(x, y + 1.5, z), 'steel');

@@ -118,10 +118,13 @@ Six routes run, with the stops of the operator's station map (June 2020). One bu
 |---|---|---|
 | Trolleybus, 12.5 m | Broadway, both ways | Past the corner to the east; before it to the west |
 | Bendy trolleybus, 18.5 m | The Drive, both ways | Past the corner, both ways |
-| Fast bendy bus, no wire | In on Broadway and left onto the Drive; out on Broadway to the west | On the Drive's bridge, to let people out; on Broadway's bridge, to start |
+| Fast bendy bus, no wire | In on Broadway and left onto the Drive; round behind the trench; out on Broadway to the west | On the Drive's bridge, to let people out; on Broadway's bridge, to start |
 
 The stops follow Street View (Tom, 2026-12-27: "lets add the bus stops"). On the Drive, the stop to the north has two glass shelters between the street trees, and the stop to the south has one double shelter, with wooden benches. On Broadway to the west stands a long canopy on four posts. The panels at their ends have plain shapes and no adverts. The other three stops have a sign alone, as in the pictures. A lamp hangs under each roof, and the ground under it stays dry. People wait under the roofs, never behind the glass, because they go straight to a door when it opens (`src/broadway/shelters.ts`, and `clearToDoor` in `people.ts`). The first shelter to the north is 1 m shorter than the real one, to clear a tree.
-The fast bus ends here: it turns round off the block. The kerb lanes over both bridges belong to the buses.
+The fast bus ends here, and turns round on the road north of the trench (Tom, 2026-12-27: "Buses on that road"). It leaves its people on the Drive, turns right past the bridge, waits at the south kerb for 50 s with its doors shut, and comes back to Broadway over a short bridge at the block's east end. The next one queues behind it. In a run of 45 minutes, one or more buses stood there for about two thirds of the time.
+The way is after the map and Street View (July 2024). The seconds and the place of the row are a guess. The three routes of the fast bus are one trip of one bus (`NEXT` in `lanes.ts`).
+When the strip sinks, a bus on it goes in one step, and not with the ground (`sinkBuses()`).
+The kerb lanes over both bridges belong to the buses.
 A bus moves over into the cars' lane when it is free, and the cars let it in.
 The wires follow the streets that the map marks with a trolley wire. They hang from cross wires between the city's own lamp posts. A post that the map puts on the road moves out to the kerb.
 The wires hang 5.5 m over the street, and lower under the guideway. Each pair of poles turns to its wires.
@@ -254,7 +257,8 @@ None.
 - The buildings are from 2009, but for the health centre on Broadway. The block's edge cuts that house. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. Wet floors in the trench are lower, so they mirror only the sky.
-- No cars, buses or people use the road north of the trench yet, and it has no trolley wires. Street View shows all of them there.
+- No cars, people or trolleybuses use the road north of the trench, and it has no trolley wires. Street View shows all of them there.
+- From behind, the part of the Drive past the bridge sinks, but its painted lines stay, and its traffic drives on in the air.
 
 ## Legacy build
 

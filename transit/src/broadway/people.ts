@@ -5,7 +5,8 @@ import type { Spot as AnySpot } from '../../../shared/diorama/routes.js';
 import { COACH, TRAINS } from '../../../shared/vehicles/sizes.js';
 import { beside, BLOCK, path, within } from './dims.ts';
 import { BROADWAY, DRIVE, EAST, pose, ROUTES as BUSES, WEST } from './lanes.ts';
-import type { RouteId } from './lanes.ts';
+import { STOPS } from './lanes.ts';
+import type { StopId } from './lanes.ts';
 import { STATION } from './map.ts';
 import type { Point } from './map.ts';
 import { besideKerb, ROUTES } from './routes.ts';
@@ -36,8 +37,8 @@ function trainStops(a: Train): Stop[] {
   });
 }
 /** Each bus stop: its corner, how many get off, and how often it is a goal. Nobody boards where the fast bus ends. */
-const AT: Record<RouteId, [FloorId, number, number]> = { east: ['market', 5, 2], west: ['station', 5, 2], north: ['station', 9, 2], south: ['south', 9, 2], ends: ['station', 24, 0], starts: ['station', 0, 5] };
-function busStop(id: RouteId, road: Road['all']): Stop {
+const AT: Record<StopId, [FloorId, number, number]> = { east: ['market', 5, 2], west: ['station', 5, 2], north: ['station', 9, 2], south: ['south', 9, 2], ends: ['station', 24, 0], starts: ['station', 0, 5] };
+function busStop(id: StopId, road: Road['all']): Stop {
   const { way, bus, halt } = BUSES[id], [floor, load, weight] = AT[id], p = { x: 0, z: 0, dx: 1, dz: 0 };
   const doors = (bus === 'trolley' ? COACH.solo : COACH.bendy).doors.map(d => besideKerb(pose(way, halt - d, p), 0));
   pose(way, halt - 4, p);
@@ -57,7 +58,7 @@ export const GATES: Spot[] = [
   gate('market', [grid(-4, 80.4), grid(80, 80.4)], 0, 83, -1),
 ];
 /** The doors of the buses at their stops, by the floor where people wait for them. */
-const DOORS = (Object.keys(AT) as RouteId[]).map(id => busStop(id, []));
+const DOORS = STOPS.map(id => busStop(id, []));
 /** True where nobody would have to walk through a shelter to the nearest door. People go straight to it when a bus opens. */
 export function clearToDoor(floor: FloorId, x: number, z: number) {
   const all = DOORS.flatMap(s => s.floor === floor ? s.doors : []);
@@ -69,5 +70,5 @@ const PLACES: typeof ROUTES = { ...ROUTES, free: (floor, x, z) => ROUTES.free(fl
 /** Makes the crowd. count is the most people, and want how many are there. */
 export const makePlace = (count: number, trains: Train[], road: Road, want = count * 0.78, seed = 11) => makeCrowd<FloorId>({
   count, want, seed, routes: PLACES, walks: road.walks, shut: SHUT, soft: true, plain: 340, gates: GATES,
-  stops: [...trains.flatMap(trainStops), ...(Object.keys(AT) as RouteId[]).map(id => busStop(id, road.all))],
+  stops: [...trains.flatMap(trainStops), ...STOPS.map(id => busStop(id, road.all))],
 });

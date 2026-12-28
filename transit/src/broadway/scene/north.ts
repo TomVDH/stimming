@@ -4,7 +4,8 @@ import { boxesIn } from '../../../../shared/diorama/field.js';
 import type { Trees } from '../../../../shared/diorama/trees.js';
 import { BLOCK, street, trench } from '../dims.ts';
 import type { Plant } from '../green.ts';
-import { BOXES, BUSHES, EDGE, FRONT, GARDEN, HALF, HOUSES, ISLANDS, MIDDLE, NORTH_KERB, PATH, SOUTH_KERB, WALK } from '../north.ts';
+import { BEHIND } from '../lanes.ts';
+import { BOXES, BUSHES, EDGE, FRONT, GARDEN, HALF, HOUSES, ISLANDS, MIDDLE, NORTH_KERB, PATH, SOUTH_KERB, START, TURN_IN, TURN_OUT, WALK } from '../north.ts';
 import type { House } from '../north.ts';
 import type { Point } from '../map.ts';
 import { every, pane } from './fronts.ts';
@@ -20,11 +21,22 @@ function patch(tone: Tone, a: number, b: number, south: (x: number) => number, n
   const n = Math.max(1, Math.ceil((b - a) / 6)), xs = Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), line: Point[] = [...xs.map((x): Point => [x, south(x)]), ...xs.reverse().map((x): Point => [x, north(x)])];
   body(tone, line, over(-0.15), over(h), false, [], tint);
 }
+/** The pieces of x from a to b, n of them. */
+const ends = (a: number, b: number, n = 10) => Array.from({ length: n }, (_, i): [number, number] => [a + (b - a) * i / n, a + (b - a) * (i + 1) / n]);
 /** The ground: grass, the road, its planted strip and its lines. */
 function ground() {
   const at = (z: number) => () => z;
-  patch('grass', x0, x1, x => trench(x).north, at(PATH[1]), 0.05, DRY);
-  patch('grass', x0, x1, at(PATH[0]), SOUTH_KERB, 0.07, DRY);
+  // Both ends are round, so their pieces are short, and the kerb cuts the path there.
+  const south = (z: number) => (x: number) => Math.max(z, SOUTH_KERB(x)), pieces = [...ends(START, TURN_IN.x), ...ends(TURN_IN.x, TURN_OUT.x, 1), ...ends(TURN_OUT.x, x1)];
+  for (const [a, b] of pieces) {
+    patch('grass', a, b, x => trench(x).north, south(PATH[1]), 0.05, DRY);
+    if (SOUTH_KERB((a + b) / 2) < PATH[0]) patch('grass', a, b, south(PATH[0]), SOUTH_KERB, 0.07, DRY);
+  }
+  // The path is the block's own pavement. The road covers it past the bend, beside the Drive.
+  body('road', [[START, trench(START).north], [START, NORTH_KERB(x0)], [x0 - 3.4, NORTH_KERB(x0)], [-122.5, -83.2], [-117.6, trench(START).north]], over(-0.15), over(0.03), false);
+  // The short bridge to Broadway lies past the block's end.
+  body('road', [[x1, SOUTH_KERB(x1)], [x1, MIDDLE + HALF], [BEHIND.link + 1, MIDDLE + HALF], [BEHIND.link + 2.6, MIDDLE + HALF + 1.6], [BEHIND.link + 2.6, -74], [BEHIND.link - 2.4, -71], [BEHIND.link - 2.4, -77.5], [BEHIND.link - 4, SOUTH_KERB(x1)]], over(-0.5), over(0.04), false);
+  body('pale', [[107, -75.9], [BEHIND.link - 2.4, -75.9], [BEHIND.link - 2.4, -77.5], [BEHIND.link - 4, SOUTH_KERB(x1)], [x1, SOUTH_KERB(x1)], [x1, -78.6]], over(-0.5), over(0.02), false);
   patch('road', x0, x1, SOUTH_KERB, NORTH_KERB, 0.03);
   patch('grass', x0, x1, NORTH_KERB, at(WALK[1]), 0.07, DRY);
   patch('grass', x0, x1, at(WALK[0]), at(back + 0.01), 0.03, LAWN);
@@ -33,8 +45,8 @@ function ground() {
     patch('soil', a, b, at(MIDDLE + HALF), at(MIDDLE - HALF), 0.2, BARK);
   }
   // Pale kerbs, and a double yellow line where the road is one.
-  const kerb = (f: (x: number) => number) => band('pale', Array.from({ length: 60 }, (_, i): Point => { const x = x0 + (x1 - x0) * i / 59; return [x, f(x)]; }), -0.08, 0.08, over(-0.1), over(0.1), false);
-  kerb(SOUTH_KERB); kerb(NORTH_KERB);
+  const kerb = (f: (x: number) => number, a = x0) => band('pale', Array.from({ length: 160 }, (_, i): Point => { const x = a + (x1 - a) * i / 159; return [x, f(x)]; }), -0.08, 0.08, over(-0.1), over(0.1), false);
+  kerb(SOUTH_KERB, START); kerb(NORTH_KERB);
   for (const o of [-0.13, 0.13]) band('yellow', [[x0, MIDDLE + o], [ISLANDS[0][0] - 3, MIDDLE + o]], -0.055, 0.055, over(0), over(0.045), false);
 }
 /** The looks of the houses: walls, their tint, trim, roof, and its tint. */
@@ -118,7 +130,7 @@ function boards(a: number, b: number, high: number, tone: Tone, tint: Color, gap
 }
 /** The wire fence on the trench's edge. */
 function wire() {
-  for (let x = x0 + 1; x < x1 - 3; x += 3) {
+  for (let x = START + 1.5; x < x1 - 3; x += 3) {
     const z = trench(x).north - 0.12, z1 = trench(x + 3).north - 0.12, y = street(x, z), y1 = street(x + 3, z1);
     PARTS.add(new CylinderGeometry(0.03, 0.03, 1.5, 6).translate(x, y + 0.7, z), 'zinc');
     for (const h of [0.15, 0.78, 1.42]) { const g = new BoxGeometry(3, 0.025, 0.025), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getX(i) / 3 + 0.5; p.setY(i, p.getY(i) + h + y + (y1 - y) * t); p.setZ(i, p.getZ(i) + z + (z1 - z) * t); } PARTS.add(g.translate(x + 1.5, 0, 0), 'zinc'); }

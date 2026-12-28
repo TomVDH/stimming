@@ -4,7 +4,7 @@ import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
 import { BLOCK, columns, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within } from './dims.ts';
 import { EAST_BRIDGE, EAST_HALL } from './frames.ts';
 import { GATE, LINKS, ROWS, spread } from './gates.ts';
-import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square } from './lanes.ts';
+import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square, STOPS } from './lanes.ts';
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from './map.ts';
 import type { Point } from './map.ts';
 import { STREET } from './green.ts';
@@ -76,7 +76,7 @@ const DROPS: Wall[] = [
   [D[1], [-47.9, -26.4], [-47.9, -72], [-105, -73], D[2]] as Point[],
   [[-22.3, -25.8], B[0], B[10], [93, -72], [-33, -72], [-33.6, -42.4]] as Point[],
 ].map(l => round(l, 0.35));
-const SIGNS = Object.values(BUSES).map(({ way, halt }) => { const p = pose(way, halt - 0.4, { x: 0, z: 0, dx: 1, dz: 0 }); return signAt(p); });
+const SIGNS = STOPS.map(id => { const { way, halt } = BUSES[id]; const p = pose(way, halt - 0.4, { x: 0, z: 0, dx: 1, dz: 0 }); return signAt(p); });
 /** The first spot to the right of a way that lies this far past the kerb. */
 export function besideKerb(p: { x: number; z: number; dx: number; dz: number }, far: number): Point {
   let off = 1.2;
