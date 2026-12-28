@@ -209,6 +209,8 @@ const surgeChips = v => [
   ['Time of day', 'The sun and the sky.', [['Day', 'The sun is high.'], ['Dusk', 'The sun is low.'], ['Night', 'A glow at the summit is the only light.']].map(([n, tip], i) => pick(v, 'light', i, n, tip))],
   ['View', 'Where the camera stands.', [['Wide', { pitch: 3, zoom: 1 }, 'On the plain.'], ['Close', { pitch: 1, zoom: 2.2 }, 'At the foot, in the way.'], ['High', { pitch: 24, zoom: 1 }, 'From the air.']].map(([n, at, tip]) => [n, v.pitch === at.pitch && v.zoom === at.zoom, at, tip])],
 ];
+/** True when the Vehicles card draws on WebGPU: only the cars have that half. */
+const gpuCar = v => v.backend !== 'webgl2' && VEHICLES[v.kind].family === 'car';
 /** Vehicles: the rows that only a bus or a train has, and the rows that only a car has. */
 // The rows that each family leaves out.
 const VEHICLE_IDLE = { car: ['inside', 'glass', 'doors', 'busRate', 'busDamp', 'busHigh'], bike: ['inside', 'glass', 'tint', 'doors', 'rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], bus: ['rate', 'damp', 'high'], train: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'], ship: ['rate', 'damp', 'high', 'busRate', 'busDamp', 'busHigh'] };
@@ -788,19 +790,22 @@ export const BENCH = {
     hide: (k, v) => (k === 'backend' ? !onSimPane(v) : k === 'pmodel' || (v.pmodel ? GLASS_ROOTS.has(k) : k.startsWith('sim'))),
     ...fromFront(GLASSES_FX, [['pmodel', 'Pane model', 0, 1, 1, 0], ['hour', 'Time of day', 0, 24, 0.05, 19.5]], { pmodel: 'How the drops are made.' }),
     dev: ['glass', 'wetglass'] }, { load: v => import('./albedobench.js').then(m => m.paned(v.pmodel === 1)), own: 'Field', tip: 'A field with street lamps.' }),
-  // Cars, buses, a tram, trains and a ferry at true size (stimming-sfh0): vehiclesbench.js puts one on a plain floor.
-  vehicles: { name: 'Vehicles', file: 'vehicles/index.js',
-    family: 'matter', scene: 'Plain floor', sheet: true, load: () => import('./vehiclesbench.js'), run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
+  // Cars, buses, a tram, trains and a ferry at true size (stimming-sfh0) on a plain floor.
+  // vehiclesgpu.js draws the cars on WebGPU, with traced rays (stimming-wvxe). vehiclesbench.js draws them all on WebGL2.
+  vehicles: { name: 'Vehicles', file: 'vehicles/index.js', also: ['vehicles/cars-tsl.js', 'vehicles/trace-tsl.js'],
+    family: 'matter', scene: 'Plain floor', sheet: true, key: v => (gpuCar(v) ? 'vehicles:gpu' : 'vehicles:gl'), load: v => (gpuCar(v) ? import('./vehiclesgpu.js') : import('./vehiclesbench.js')), needs: v => (gpuCar(v) ? 'WebGPU or WebGL2' : 'WebGL2'), start: { trace: 1 }, run: ['play'], dragsKnobs: true, off: { mirror: 0, inside: 0, lamps: 0 },
     picks: [{ key: 'kind', label: 'Vehicle', tip: 'The vehicle on the floor.', list: Object.entries(VEHICLES).map(([id, k]) => [id, k.label]), loads: {} }],
     chips: v => (LIVERIED.includes(v.kind) ? [['Livery', 'The colours of the vehicle.', v.kind === 'train' ? [pick(v, 'livery', 0, 'Belgian', 'Pale grey, with red doors.'), pick(v, 'livery', 1, 'Dutch', 'White, with a blue window band and yellow doors.')] : [pick(v, 'livery', 0, 'Flemish', v.kind === 'subway' ? 'Bare metal, with teal doors.' : 'White and black, with yellow blocks.'), pick(v, 'livery', 1, 'Brussels', 'Silver, with gold or copper.'), pick(v, 'livery', 2, 'Rotterdam', v.kind === 'tram' ? 'Silver over grey, with red and green.' : v.kind === 'subway' ? 'Silver, with grey doors and a red stripe.' : 'Silver, with blue and a red stripe.')]]]
       : VEHICLES[v.kind].family === 'car' ? [['Indicators', 'The amber lamps that blink.', [pick(v, 'signal', 0, 'Off', 'No lamp blinks.'), pick(v, 'signal', 1, 'Left', 'The left side blinks.'), pick(v, 'signal', 2, 'Right', 'The right side blinks.'), pick(v, 'signal', 3, 'Both', 'Both sides blink, as a warning.')]],
-        ['Stop lamps', 'The red lamps of the brakes. Play sets them itself.', [pick(v, 'stop', 0, 'Off', 'The car does not brake.'), pick(v, 'stop', 1, 'On', 'The car brakes.')]]] : []),
+        ['Stop lamps', 'The red lamps of the brakes. Play sets them itself.', [pick(v, 'stop', 0, 'Off', 'The car does not brake.'), pick(v, 'stop', 1, 'On', 'The car brakes.')]],
+        ...(gpuCar(v) ? [['Beside it', 'More cars, so there is something to mirror.', [pick(v, 'beside', 0, 'Nothing', 'The car stands alone.'), pick(v, 'beside', 1, 'Two cars', 'A white one and a yellow one.')]],
+          ['Sun shadow', 'How the shadow on the floor is made.', [pick(v, 'sunray', 0, 'Shadow map', 'A picture from the sun: one soft edge.'), pick(v, 'sunray', 1, 'Traced', 'Rays to the sun: sharp near the car, softer far off.')]]] : [])] : []),
     // A car has springs. A bus, a train or a ship has seats, windows and doors.
-    hide: (k, v) => k === 'livery' || k === 'signal' || k === 'stop' || (k === 'paint' && (VEHICLES[v.kind].family !== 'car' || OWN_PAINT.includes(v.kind))) || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
+    hide: (k, v) => ['livery', 'signal', 'stop', 'beside', 'sunray'].includes(k) || (k === 'backend' && VEHICLES[v.kind].family !== 'car') || (['trace', 'rays'].includes(k) && !gpuCar(v)) || (k === 'paint' && (VEHICLES[v.kind].family !== 'car' || OWN_PAINT.includes(v.kind))) || VEHICLE_IDLE[VEHICLES[v.kind].family].includes(k),
     read: (_v, { live }) => (live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : []),
     units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], doors: [100, ' %', 0] },
-    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 2, 1, 0], ['signal', 'Indicators', 0, 3, 1, 0], ['stop', 'Stop lamps', 0, 1, 1, 1], ['paint', 'Colour', 0, CAR_PAINTS.length - 1, 1, CAR_PAINTS.findIndex(p => p.id === 'darkred')]], {
-      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.', stop: 'The red lamps of the brakes.', paint: 'The paint of the car.',
+    ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 2, 1, 0], ['signal', 'Indicators', 0, 3, 1, 0], ['stop', 'Stop lamps', 0, 1, 1, 1], ['beside', 'Beside it', 0, 1, 1, 1], ['sunray', 'Sun shadow', 0, 1, 1, 1], ['paint', 'Colour', 0, CAR_PAINTS.length - 1, 1, CAR_PAINTS.findIndex(p => p.id === 'darkred')]], {
+      yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.', stop: 'The red lamps of the brakes.', beside: 'More cars, so there is something to mirror.', sunray: 'How the shadow on the floor is made.', paint: 'The paint of the car.',
     }), names: { ...VEHICLES_FX.names, paint: CAR_PAINTS.map(p => p.label) } },
   // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its ten cards.
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',

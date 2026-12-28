@@ -39,6 +39,8 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `marine.ts` | A ship's own PBR materials (`stimming-t4r8`; Tom, 2026-12-27: "can we seriously pbr the seabus") | new |
 | `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
+| `trace-tsl.ts`, `mirror-tsl.ts`, `pass-tsl.ts` | The same rays on WebGPU (`stimming-wvxe`) | new |
+| `cars-tsl.ts` | Many cars on WebGPU | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
 
 Speeds, stops and waiting times stay in the toy.

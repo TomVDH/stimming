@@ -1,4 +1,4 @@
-// Rays that meet the real models of the shared vehicles, on WebGL2.
+// Rays that meet the real models of the shared vehicles: the tables, and the rays on WebGL2. trace-tsl.ts sends them on WebGPU.
 // One texture holds all the triangles and their trees (bvh.ts). A second one holds where each copy stands now.
 // mirror.ts sends the reflections, and shadeGLSL below sends the rays to the sun.
 //
@@ -25,17 +25,18 @@ const MOST = 250;
 // A kind has its tree twice: the walk from its +z side, then the walk from its -z side.
 const COPY = 6;
 // The light's plane has cells too. One set lists the vehicles over a cell, and a finer one the place's own subtrees.
-const SHADE = 2, OVER = 24, FINE = 1, SUBS = 4;
+export const SHADE = 2, OVER = 24, FINE = 1, SUBS = 4;
 // A cell with more vehicles than it can list ends in this number.
 const FULL = 255;
 // The rays of one point spread over this much, in metres.
 const SPREAD = 0.25;
 // The rays from one point to the sun's disc. All points send the same ones, so an edge has soft steps and no grain.
-const RAYS = 12;
+export const RAYS = 12;
 // The usual height under which a vehicle gets no sun.
 const DEEP = -3;
 // The triangles' texture is this wide, as a power of two.
-const BITS = 11, WIDE = 1 << BITS;
+const BITS = 11;
+export const WIDE = 1 << BITS;
 
 /** One drawn part of a kind. paint: its colour comes from the copy. casts is how many of its corners cast a shadow. */
 export interface MirrorPart { mesh: InstancedMesh; paint?: boolean; casts?: number }

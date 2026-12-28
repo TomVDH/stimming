@@ -1,4 +1,4 @@
-// The Shader bench's Vehicles card: shared/vehicles/ on its own WebGL2 canvas, three.js 0.170.
+// The Shader bench's Vehicles card on WebGL2: shared/vehicles/ on its own canvas, three.js 0.170. vehiclesgpu.js draws the cars on WebGPU.
 // One vehicle stands on a grey floor under one sun. Dragging the picture turns the camera.
 // It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
 // A car with an indicator on draws each frame, so the lamp blinks.
@@ -14,13 +14,13 @@ import { hangSway, makeSway, stepSway } from '../shared/vehicles/springs.js';
 
 const GREY = 0x2a2d31, PAINTS = CAR_PAINTS.map(p => new Color(p.hex)), LOAD = new Color(0x2f5f8a), DEG = Math.PI / 180;
 // A pull-away and a stop: the seconds of each part, then its push in m/s2.
-const DRIVE = [[2.5, 3], [1.5, 0], [1.5, -5], [2, 0]], LOOP = DRIVE.reduce((sum, [t]) => sum + t, 0);
+export const DRIVE = [[2.5, 3], [1.5, 0], [1.5, -5], [2, 0]], LOOP = DRIVE.reduce((sum, [t]) => sum + t, 0);
 /** The push at a time in the drive. */
-const push = t => { for (const [long, a] of DRIVE) { if (t < long) return a; t -= long; } return 0; };
+export const push = t => { for (const [long, a] of DRIVE) { if (t < long) return a; t -= long; } return 0; };
 // The card's first paint.
-const FIRST = CAR_PAINTS.findIndex(p => p.id === 'darkred');
+export const FIRST = CAR_PAINTS.findIndex(p => p.id === 'darkred');
 // The Indicators chips, in their order.
-const SIGNALS = ['off', 'left', 'right', 'both'];
+export const SIGNALS = ['off', 'left', 'right', 'both'];
 
 // The card always shows the rare car's near model.
 await loadCompact().catch(() => {});

@@ -1269,7 +1269,8 @@ Works with: Cloud deck, Billows.
 
 ### Vehicles
 
-Card: [`shaderbench/?m=vehicles`](../../shaderbench/?m=vehicles). Files: `shared/vehicles/index.js`.
+Card: [`shaderbench/?m=vehicles`](../../shaderbench/?m=vehicles). Files: `shared/vehicles/mirror-tsl.js`, `shared/vehicles/index.js`, `shared/vehicles/cars-tsl.js`, `shared/vehicles/trace-tsl.js`.
+Backends: WebGPU `vehicles/mirror-tsl.js`, WebGL2 `vehicles/index.js`.
 Scene: Plain floor.
 
 | Knob | Key | Low | High | Default | Tip |
