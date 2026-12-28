@@ -65,6 +65,8 @@ export const offSlant = (p: Point, by = 1.5) => nearest(SLANT, p).d > SLANT_WIDE
  * turnX is where the first one turns round to the last, and loopX where a bus turns back at the right end. */
 export const BUSES = { count: 17, x0: -82, step: 7.9, z: 84, long: 15, wide: 2.6, turn: -0.75, lanes: { back: 71, away: 75.4, front: 93.5, out: 95 }, turnX: -101, loopX: 58, lane: [69.1, 95.4], right: 97 } as const;
 export const stops = (): Point[] => Array.from({ length: BUSES.count }, (_, i) => [BUSES.x0 + i * BUSES.step, BUSES.z]);
+/** The pole with the timetable stands on the middle line of a stop, this far from its middle to the station. */
+export const POLE_AT = 3.4;
 
 /** The way down from the hall to the bicycles, open to the light. Stairs lead down at one end, and a ramp at the other (paths.ts). */
 export const WELL: Hole = { a: 35, b: 46, c: -28, d: 16 };

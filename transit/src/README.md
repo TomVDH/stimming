@@ -12,6 +12,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `brussels/`, `brussels.ts` | The Brussels place, with its own [README](brussels/README.md) |
 | `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
 | `ways.ts`, `sight.ts` | Ways for road vehicles, metre by metre, and what a driver sees there, for a place from a map (pure). Mechelen and Brussels use them |
+| `boards.ts` | What a board, a screen and a road sign are, for any place (pure). Brussels and Mechelen use it |
 | `crossings.ts` | Zebra crossings for a place from a map: who may go, and who stops (pure, tested). Brussels and Mechelen use it |
 | `hub.ts` | Classic: boot, through `shared/diorama/boot.ts`. All modules below are its own |
 | `setup.ts` | The page: `shared/diorama/stage.ts` |
@@ -48,6 +49,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/people.ts` | The crowd, the riders and the cyclists on the cards of `shared/diorama/people.ts` |
 | `scene/traffic.ts` | The road vehicles: place, the buses, bus riders |
 | `scene/buses.ts` | The city bus and the bendy bus of any place, on their springs. Brussels and Mechelen use it |
+| `scene/boards.ts` | Draws the boards, the screens and the road signs of `boards.ts` as flat shapes. Brussels and Mechelen use it |
 | `scene/riders.ts` | Who rides in the trains, the trams and the buses of any place. Brussels and Mechelen use it |
 | `scene/cars.ts` | The cars and vans of both places: the shared cars with paint, lamps and springs |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |

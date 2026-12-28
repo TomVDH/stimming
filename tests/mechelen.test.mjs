@@ -19,6 +19,7 @@ import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
 import { BEAM, footAt, HOLDS, MASTS, mastsAt, pieces, trackZ, WIRE } from '../transit/src/mechelen/wires.ts';
 import { modelFor, ROWS } from '../transit/src/mechelen/bikes.ts';
 import { COLUMNS } from '../transit/src/mechelen/columns.ts';
+import { BOARDS, footOf, ROAD_SIGNS, SCREENS, sidesOf } from '../transit/src/mechelen/signs.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
@@ -418,4 +419,39 @@ test('few bicycles are drawn in the first view, and none that an eye on a platfo
   assert.ok(shown({ x: -42, y: 10, z: -21 }).slice(0, 18).every(k => !k));
   assert.ok(shown({ x: -145, y: -2, z: -10 }).slice(0, 3).every(k => k === 'near'));
   assert.ok(shown({ x: 40, y: 3, z: 0 }).includes('near'));
+});
+
+test('each track has its number over its own side of the platform, and each bus stop its own', () => {
+  for (let n = 1; n <= 12; n++) {
+    const own = BOARDS.filter(b => b.back && b.marks.includes(n) && b.y > DECK.platform), i = PLATFORMS.findIndex(p => p.tracks.split(', ').includes(String(n)));
+    assert.ok(own.length >= 4, `track ${n}: ${own.length}`);
+    for (const b of own) {
+      assert.ok(Math.sign(trackZ(n - 1, b.x) - middle(PLATFORMS[i], b.x)) === Math.sign(b.z - middle(PLATFORMS[i], b.x)), `track ${n} at ${b.x}`);
+      // A reader of the front looks to the left of the block, so a track of higher z lies on the left.
+      assert.equal(b.marks[0] === 'left', b.z > middle(PLATFORMS[i], b.x));
+    }
+  }
+  assert.deepEqual(PLATFORMS.flatMap((_, i) => sidesOf(i).filter(Boolean)), Array.from({ length: 12 }, (_, i) => i + 1));
+  stops().forEach(([x, z], i) => assert.equal(BOARDS.filter(b => Math.hypot(b.x - x, b.z - z) < 0.2 && b.marks[1] === i + 1).length, 2, `stop ${i + 1}`));
+});
+
+test('every board hangs over the heads and under its ceiling, clear of the trains, the stairs and the columns', () => {
+  for (const b of [...BOARDS, ...SCREENS]) {
+    const up = b.y > DECK.platform, floor = up ? DECK.platform : 0;
+    assert.ok(b.y - b.high / 2 > floor + 2.3, `${b.x}, ${b.z}`);
+    if (up) RAILS.forEach((_, t) => assert.ok(Math.abs(b.z - trackZ(t, b.x)) > b.wide / 2 + BOXES.train.wide / 2, `${b.x}, ${b.z}`));
+    else {
+      assert.ok(b.y + b.high / 2 < DECK.ceiling - 0.06, `${b.x}, ${b.z}`);
+      for (const q of COLUMNS.filter(c => !c.y)) assert.ok(Math.hypot(q.x - b.x, q.z - b.z) > q.r + b.wide / 2 || Math.abs((q.x - b.x) * b.dx + (q.z - b.z) * b.dz) > q.r + 0.1, `${b.x}, ${b.z}: a column`);
+    }
+  }
+});
+
+test('the road signs stand off the roads, the cycle paths and the crossings', () => {
+  assert.ok(ROAD_SIGNS.filter(s => s.kind === 'crossing').length >= 6);
+  for (const s of ROAD_SIGNS) {
+    if (s.kind === 'stop') { assert.equal(footOf(s), 0.15); continue; }
+    assert.ok(offStreets([s.x, s.z]) > 0.3 && offCycles([s.x, s.z]) > 0.3 && offPaths([s.x, s.z]) > 1.7 && offSlant([s.x, s.z], 0.3), `${s.kind} at ${s.x}, ${s.z}`);
+    for (const l of LANES.filter(q => q.place === 'square')) for (let i = 0; i <= l.long; i++) assert.ok(Math.hypot(l.spots[2 * i] - s.x, l.spots[2 * i + 1] - s.z) > 1.4, `a car at ${s.x}, ${s.z}`);
+  }
 });

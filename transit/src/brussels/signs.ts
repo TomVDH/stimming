@@ -1,5 +1,6 @@
 // Where the signs hang and stand, and what each one shows. Pure: no three.js here.
 // Their kinds follow photographs. No sign has a name, a line number or a logo. The numbers are those of the tracks.
+import type { Board, Mark, RoadSign, Screen } from '../boards.ts';
 import { nearest, spans } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { poseAt } from '../ways.ts';
@@ -11,10 +12,6 @@ import { HOLDERS } from './tramwires.ts';
 import { SPANS } from './wires.ts';
 import { ZEBRAS } from './zebras.ts';
 
-/** What a board shows, from left to right as its reader sees it. A number is written out. */
-export type Mark = 'left' | 'right' | 'up' | 'down' | 'train' | 'tram' | 'bus' | 'stairs' | number;
-/** A board: its middle, the way that it looks, its size, and its marks. both shows the other marks on its back. hang is the ceiling that its rods reach. */
-export interface Board { x: number; y: number; z: number; dx: number; dz: number; wide: number; high: number; marks: Mark[]; back?: Mark[]; hang: number }
 /** The two tracks of a platform. The first one lies on the side of lower z. */
 const pair = (i: number) => PLATFORMS[i].tracks.split(', ').map(Number) as [number, number];
 const roofs = canopies(), owner = (l: readonly Point[]) => PLATFORMS.findIndex(p => nearest(p.line, l[0]).d < 0.6 && p.line.some(q => l.some(r => r[0] === q[0] && r[1] === q[1])));
@@ -47,8 +44,6 @@ const below: Board[] = [
 ];
 export const BOARDS: Board[] = [...platforms, ...stairs, ...below];
 
-/** A dark screen with lines of light: its middle, the way that it looks, and its size. rows is the count of its lines. */
-export interface Screen { x: number; y: number; z: number; dx: number; dz: number; wide: number; high: number; rows: number; hang: number }
 export const SCREENS: Screen[] = [
   // The big board of the hall, to be read from both sides.
   ...[1, -1].map((dx): Screen => ({ x: -46 + dx * 0.12, y: STREET.walk + 3.1, z: -44, dx, dz: 0, wide: 5.6, high: 1.5, rows: 9, hang: DECK.ceiling })),
@@ -56,8 +51,6 @@ export const SCREENS: Screen[] = [
   ...[-20, 12].map((x): Screen => ({ x, y: HALL + 3.1, z: 47, dx: 0, dz: 1, wide: 1.8, high: 0.9, rows: 5, hang: STREET.under })),
 ];
 
-/** A sign on a post beside a road: what it shows, its foot, and the way that it looks. */
-export interface RoadSign { kind: 'crossing' | 'closed' | 'stop'; x: number; z: number; dx: number; dz: number }
 const free = (p: Point) => clear(p, 0.3) && [...POSTS.map((q): Point => [q.x, q.z]), ...SPANS.flatMap(s => [s.front, s.back]), ...HOLDERS.flatMap(h => h.poles)].every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.8);
 /** The first free place near a point: a little on along u, or a little out along v. */
 function near([x, z]: Point, u: Point, v: Point): Point | null {

@@ -16,6 +16,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `cyclists.ts` | The cyclists: where they ride, wait and walk (pure, tested) |
 | `columns.ts` | The columns in the hall and below it (pure) |
 | `green.ts` | The city square: trees, beds, cycle paths, road paint, terraces, the monument's piers (pure, tested) |
+| `signs.ts` | Where each sign hangs or stands, and what it shows (pure, tested) |
 | `bikes.ts` | The parked bicycles in the racks, and which model an eye needs (pure, tested) |
 | `wires.ts` | How high the overhead wires hang, and where masts and beams hold them (pure, tested) |
 | `lamps.ts` | Where the lamp posts and the strips of light are (pure, tested) |
@@ -29,6 +30,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/ground.ts` | Soil, streets, squares, bus station, car park, office |
 | `scene/houses.ts` | The houses: walls, roofs, windows and shops |
 | `scene/square.ts` | Builds what `green.ts` has |
+| `scene/signs.ts` | The signs, drawn by `../scene/boards.ts` |
 | `scene/bikes.ts` | The racks and the parked bicycles, on the shared models |
 | `scene/wires.ts` | The masts, the beams, the arms and the wires |
 | `scene/lamps.ts` | The posts with their heads, on the shared lamps, and the strips |

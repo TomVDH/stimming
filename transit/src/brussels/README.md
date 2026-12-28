@@ -30,7 +30,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/buildings.ts` | The station's house, the hotel, the tower and the houses, with their materials |
 | `scene/lamps.ts` | The posts, the strips and the lit panes of the tower |
 | `scene/wires.ts` | The red masts, the platform masts and all wires over the trains |
-| `scene/signs.ts` | The boards, the screens and the road signs, painted as flat shapes |
+| `scene/signs.ts` | The boards, the screens and the road signs, drawn by `../scene/boards.ts` |
 | `scene/tramwires.ts` | The poles, the arms and the wires of the trams |
 | `scene/trees.ts` | The street trees, from the shared trees |
 | `scene/front.ts` | Boxes and panes on one side of a building |

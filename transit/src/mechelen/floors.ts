@@ -5,7 +5,7 @@ import { beside, fine, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { COLUMNS } from './columns.ts';
 import { BEDS, PIERS, PLANTERS, TERRACES, TREES } from './green.ts';
-import { BLOCK, BUSES, DECK, edges, feet, flights, LOW, middle, RACKS, SHOPS, SLANT, SQUARE, STAIR, stops, STREET, WELL } from './dims.ts';
+import { BLOCK, BUSES, DECK, edges, feet, flights, LOW, middle, POLE_AT, RACKS, SHOPS, SLANT, SQUARE, STAIR, stops, STREET, WELL } from './dims.ts';
 import { POSTS } from './lamps.ts';
 import { PLATFORMS, PLAZAS, ROADS } from './map.ts';
 import { RAMP } from './paths.ts';
@@ -58,7 +58,7 @@ const platform = (i: number): Floor => {
 };
 const stop = (i: number): Floor => {
   const [x, z] = stops()[i], c = Math.cos(BUSES.turn), s = Math.sin(BUSES.turn);
-  return { y: STREET.walk, lane: 0.25, walls: [], inside: (u, v) => Math.abs((u - x) * c + (v - z) * s) < BUSES.long / 2 - 0.4 && Math.abs((v - z) * c - (u - x) * s) < BUSES.wide / 2 - 0.3 && offPosts(u, v, STREET.walk) };
+  return { y: STREET.walk, lane: 0.25, walls: [], inside: (u, v) => { const along = (u - x) * c + (v - z) * s, off = Math.abs((v - z) * c - (u - x) * s); return Math.abs(along) < BUSES.long / 2 - 0.4 && off < BUSES.wide / 2 - 0.3 && (off > 0.3 || Math.abs(along - POLE_AT) > 0.3) && offPosts(u, v, STREET.walk); } };
 };
 export const FLOORS = {
   hall: {
