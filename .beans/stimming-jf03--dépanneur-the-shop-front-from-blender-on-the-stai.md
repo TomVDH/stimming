@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T09:46:16Z
-updated_at: 2026-12-28T10:03:41Z
+updated_at: 2026-12-28T18:01:13Z
 parent: stimming-sayr
 ---
 
@@ -26,4 +26,4 @@ It stays on feature/stimming-93ug, behind ?stair. The live toy does not change.
 - The shop front and its snow: 89,484 triangles in one draw, against 3,908 in 12 meshes today. `shop.bin.gz` is 0.92 MB. The whole trial is 2.26 MB.
 - Clearing the material slots of a mesh in Blender sets each face to material 0: the bake then paints all of it green. build.py keeps the slots.
 - The first load in a fresh tab started on WebGL2 once, on a busy machine. The next two started on WebGPU. The cause is not known.
-- Checked by eye: the seven views, the close views, 21:00 and 23:15, on WebGPU; one close view on WebGL2. Not checked: frame time, a phone.
+- Checked by eye: the seven views, the close views, 21:00 and 23:15, on WebGPU; one close view on WebGL2. Not checked: a phone. The frame time is in stimming-93ug: no cost on the Mac.

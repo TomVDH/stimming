@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T09:18:55Z
-updated_at: 2026-12-28T09:45:05Z
+updated_at: 2026-12-28T18:01:09Z
 parent: stimming-sayr
 ---
 
@@ -17,7 +17,7 @@ The trial stays on a branch. The live toy does not change.
 - [x] Settled snow on the treads, rails and landing
 - [x] Baked light, one share for each light level: street lamps, shop tubes, signs, neon, sky
 - [x] `?stair` in the branch switches between today's stair and the Blender one, from the same camera
-- [ ] Compare the look, the file size, the triangles and the frame time
+- [x] Compare the look, the file size, the triangles and the frame time
 - [ ] Tom's verdict
 
 ## Result (2026-12-28)
@@ -25,5 +25,8 @@ The trial stays on a branch. The live toy does not change.
 - The stair, landing, pipe and their snow: 93,792 triangles in one draw, against 17,740 today. Files: 1.04 MB for the model, 0.23 MB for the wall's light.
 - The lamp in Blender matches three.js on a bare wall to 1 in 1,000.
 - WebGPU and WebGL2 both draw it. The levels work: after 23:00 the shop's light leaves the stair and the wall.
-- Not measured: frame time. The pane was hidden and the machine busy, so the numbers were noise.
+- Frame time, stair and shop front together, WebGPU on the Mac, today against Blender, at 1129 x 1239: Street 23.4 and 22.6 ms, Stair 20.9 and 18.8 ms. At 821 x 901: Street 16.6 and 15.9, Shop 13.3 and 12.9, Stair 11.8 and 11.1. Each is the mean of four runs of 12 forced frames.
+- The free loop on the street holds 30 frames a second with both, which is Film's own rate.
+- The Shop close view at 1129 x 1239 gave no steady number.
+- Forced frames need `renderer._nodes.nodeFrame.update()` before each one: without it three.js skips the scene and draws 4 triangles.
 - Not checked: a phone.
