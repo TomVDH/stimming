@@ -14,7 +14,6 @@
 //   after initPage: readRows(ui, 'glow', post);
 // Toy rows come first, in groups named for the toy. Module groups follow.
 
-import { PF_SNOW } from './precipfield.js';
 import { FILM, FILM_FX, FILM_RANGE } from './film.js';
 import { GRADE_FX } from './grade-fx.js';
 import { LENS_FX } from './lens-fx.js';
@@ -36,9 +35,14 @@ import { SKIN_FX } from './diorama/skin-fx.js';
 import { BLOCKLIGHT_FX } from './diorama/light-fx.js';
 import { DAYLIGHT_FX } from './diorama/day-fx.js';
 import { FOLK_FX } from './diorama/folk-fx.js';
+import { LAMPSHADE_FX } from './diorama/lampshade-fx.js';
 import { BLOCKSHADE_FX } from './diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from './diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from './diorama/rain-fx.js';
+import { FOUNTAIN_FX } from './diorama/fountain-fx.js';
+import { BLOCKWATER_FX } from './diorama/water-fx.js';
+import { FARRIDGE_FX } from './diorama/ridge-fx.js';
+import { BLOCKSCREEN_FX } from './diorama/screen-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
@@ -56,15 +60,15 @@ import { OPAL_FX } from './opal-fx.js';
 import { PHOTON2D_FX, PHOTON_VIEWS } from './photon2d-fx.js';
 import { CRT_FX } from './crt-fx.js';
 import { BURNIN_FX } from './burnin-fx.js';
+import { BAKEDLIGHT_FX } from './bakedlight-fx.js';
 import { VOLNOISE_FX } from './volnoise-fx.js';
 import { PROBE_FX, PROBEBAND_FX, PROBEFAULTS_FX, PROBEFILM_FX, PROBETONE_FX } from './probecam-fx.js';
 import { DAYTIME_FX } from './daytime-fx.js';
 import { WEATHER_FX } from './weather-fx.js';
-import { PRECIP_FX } from './precip-fx.js';
-import { FOGBANKS_FX, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
+import { PF_SNOW, PRECIP_FX } from './precip-fx.js';
+import { FOGBANKS_FX, RUSH, RUSHBODY_FX, RUSHFOG_FX } from './fog-fx.js';
 import { CLOUDDECK_FX } from './clouddeck-fx.js';
 import { OPERATOR_FX } from './operatorcam.js';
-import { RUSH } from './fogvolume.js';
 import { weather } from './weather.js';
 import { fxRows } from './fxrows.js';
 
@@ -170,8 +174,13 @@ export const DEV_ROWS = {
   daylight: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYLIGHT_FX)),
   folk: /** @type {DevGroup} */ (/** @type {unknown} */ (FOLK_FX)),
   blockshade: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSHADE_FX)),
+  lampshade: /** @type {DevGroup} */ (/** @type {unknown} */ (LAMPSHADE_FX)),
   puddlemirror: /** @type {DevGroup} */ (/** @type {unknown} */ (PUDDLEMIRROR_FX)),
   blockrain: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKRAIN_FX)),
+  blockscreen: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSCREEN_FX)),
+  fountain: /** @type {DevGroup} */ (/** @type {unknown} */ (FOUNTAIN_FX)),
+  blockwater: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKWATER_FX)),
+  farridge: /** @type {DevGroup} */ (/** @type {unknown} */ (FARRIDGE_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],
@@ -182,6 +191,8 @@ export const DEV_ROWS = {
   ] },
   crt: /** @type {DevGroup} */ (/** @type {unknown} */ (CRT_FX)),
   burnin: /** @type {DevGroup} */ (/** @type {unknown} */ (BURNIN_FX)),
+  // makeBakedLight(): set(values) takes the knobs.
+  bakedlight: /** @type {DevGroup} */ (/** @type {unknown} */ (BAKEDLIGHT_FX)),
   // Rushing fog (fogvolume.js RUSH_FOG): gains per layer, then the march.
   fogbanks: /** @type {DevGroup} */ (/** @type {unknown} */ (FOGBANKS_FX)),
   rushfog: /** @type {DevGroup} */ (/** @type {unknown} */ (RUSHFOG_FX)),

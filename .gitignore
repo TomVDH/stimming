@@ -21,6 +21,9 @@ eastvan/bake/raw/lidar/
 # Dev tools for the type check (npm run check); the site never loads them.
 node_modules/
 
+# Local Explosion playback trial.
+/shaderbench/baked/
+
 # Python bytecode from the bake tools.
 __pycache__/
 
@@ -107,6 +110,12 @@ __pycache__/
 /shared/fx-spec.js
 /shared/signals.js
 /shared/system-skyweather.js
+/shared/devtree.js
+/shared/system.js
+/shared/system-smokefire.js
+/shared/system-picture.js
+/shared/system-wetpane.js
+/shared/system-seastate.js
 /shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js
@@ -120,8 +129,11 @@ __pycache__/
 /shared/surfaces.js
 /shared/surfaces-outdoor.js
 /shared/surfaces-fx.js
+/shared/bakedlight-fx.js
+/shared/bakedlight-tsl.js
 /shared/vehicles/*.js
 /shared/diorama/*.js
+/shared/graphics.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js

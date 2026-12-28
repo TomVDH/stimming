@@ -23,6 +23,7 @@ export function makeWorld({ dark = new Color(0x15171a), low, high, mid, sun, rea
   key.shadow.mapSize.set(4096, 2048);
   key.shadow.bias = -0.0005;
   const side = new Vector3(), rise = new Vector3(), at = new Vector3();
+  let slides = false;
   /** Points the key light. dir is the way to it. The shadow box fits the block from there. */
   function aimKey(dir: Vector3) {
     key.position.copy(key.target.position).addScaledVector(dir, AWAY);
@@ -33,12 +34,29 @@ export function makeWorld({ dark = new Color(0x15171a), low, high, mid, sun, rea
       at.set(...[0, 1, 2].map(k => (i >> k & 1 ? high : low)[k]) as [number, number, number]).sub(key.position);
       [at.dot(side), at.dot(rise), -at.dot(dir)].forEach((v, k) => { least[k] = Math.min(least[k], v); most[k] = Math.max(most[k], v); });
     }
-    Object.assign(c, { left: least[0], right: most[0], bottom: least[1], top: most[1], near: Math.max(1, least[2] - 20), far: most[2] + 5 });
+    // A map that moves keeps its edges on whole texels of the light's own space.
+    const { width, height } = key.shadow.mapSize, tx = (most[0] - least[0]) / width, ty = (most[1] - least[1]) / height, px = key.position.dot(side), py = key.position.dot(rise);
+    const dx = !slides ? 0 : Math.round((px + least[0]) / tx) * tx - px - least[0], dy = !slides ? 0 : Math.round((py + least[1]) / ty) * ty - py - least[1];
+    Object.assign(c, { left: least[0] + dx, right: most[0] + dx, bottom: least[1] + dy, top: most[1] + dy, near: Math.max(1, least[2] - 20), far: most[2] + 5 });
     c.updateProjectionMatrix();
     // A wide texel needs more room over a slope.
     key.shadow.normalBias = 0.1 * Math.max(1, (most[1] - least[1]) / 2048 / 0.059, (most[0] - least[0]) / 4096 / 0.059);
   }
   aimKey(new Vector3(...sun).normalize());
+  const way = new Vector3();
+  /** Moves the sharp shadows along x, for a street that is longer than one shadow map. half is how far they reach to each side of x.
+   * The map moves by whole texels, so no shadow crawls. True when it moved. */
+  function follow(x: number, half: number): boolean {
+    if (Math.abs(x - mid[0]) < half * 0.1 && low[0] === mid[0] - half) return false;
+    slides = true;
+    low = [x - half, low[1], low[2]];
+    high = [x + half, high[1], high[2]];
+    mid = [x, mid[1], mid[2]];
+    way.copy(key.position).sub(key.target.position).normalize();
+    key.target.position.set(...mid);
+    aimKey(way);
+    return true;
+  }
   // The rear light shows the block from behind. It casts no shadow.
   const rear = new DirectionalLight(0xe6ecf5, values.rear);
   rear.position.set(...behind);
@@ -46,6 +64,6 @@ export function makeWorld({ dark = new Color(0x15171a), low, high, mid, sun, rea
   const tune = () => { rear.intensity = values.rear; rear.visible = values.rear > 0; };
   tune();
   scene.add(fill, key, key.target, rear);
-  return { dark, scene, camera, values, fill, key, rear, aimKey, tune };
+  return { dark, scene, camera, values, fill, key, rear, aimKey, follow, tune };
 }
 export type World = ReturnType<typeof makeWorld>;

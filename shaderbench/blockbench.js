@@ -1,6 +1,6 @@
 // @ts-check
 // The Shader bench's diorama cards: shared/diorama/ on one small cut-open block, WebGL2, three.js 0.170.
-// Six cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
+// Ten cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
 // It draws on change. Play runs the rain, and turns the camera on the Cutaway card.
 import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, Matrix4, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
 import { makeConditions } from '../shared/conditions.js';
@@ -22,7 +22,16 @@ import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { makePuddle } from '../shared/diorama/puddle.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { makeRain } from '../shared/diorama/rain.js';
+import { BLOCKWATER_FX } from '../shared/diorama/water-fx.js';
+import { makeWater } from '../shared/diorama/water.js';
+import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
+import { makeFountain } from '../shared/diorama/fountain.js';
+import { LEVEL } from '../shared/diorama/level.js';
 import { makeRays } from '../shared/diorama/rays.js';
+import { FARRIDGE_FX } from '../shared/diorama/ridge-fx.js';
+import { makeRidge } from '../shared/diorama/ridge.js';
+import { LAMPSHADE_FX } from '../shared/diorama/lampshade-fx.js';
+import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
 import { makeShade } from '../shared/diorama/shade.js';
 import { SKIN_FX } from '../shared/diorama/skin-fx.js';
@@ -33,6 +42,7 @@ import { makeWeather } from '../shared/diorama/weather.js';
 import { makeWorld } from '../shared/diorama/world.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../shared/vehicles/index.js';
+import { SHIPS } from '../shared/vehicles/sizes.js';
 import { makeSway } from '../shared/vehicles/springs.js';
 
 const DEG = Math.PI / 180;
@@ -124,7 +134,17 @@ function build(P) {
 const STANDS = /** @type {const} */ ([[-10.6, PAVE, 5, 0, 1, 0], [-8.4, PAVE, 5.1, 1, 0, 0], [-1.6, PAVE, 6.4, 1, 0, 1], [-3.4, PAVE, 9.6, -1, 0, 1], [6.6, PAVE, 3.9, -1, 0, 1], [13, PAVE, 4.6, 1, 0, 1], [-4, PAVE, -8.6, 1, 0, 1], [3, PAVE, -9.6, -1, 0, 0], [11, PAVE, -8.2, -1, 0, 1], [-8, HALL, 2, 1, 0, 1], [-6, HALL, -12, 0, -1, 0], [0, HALL, -12.4, 0, -1, 0], [2, HALL, 0, 1, 0, 1], [8, HALL, -4, -1, 0, 1], [12, HALL, -11.8, 0, -1, 0]]);
 
 /** The front and the values of each card's part. */
-const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT_FX, blockshade: BLOCKSHADE_FX, puddlemirror: PUDDLEMIRROR_FX, blockrain: BLOCKRAIN_FX };
+const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT_FX, blockshade: BLOCKSHADE_FX, blockscreen: BLOCKSCREEN_FX, lampshade: LAMPSHADE_FX, puddlemirror: PUDDLEMIRROR_FX, blockrain: BLOCKRAIN_FX, fountain: FOUNTAIN_FX, blockwater: BLOCKWATER_FX, farridge: FARRIDGE_FX };
+// Two rows of water jets on a dark plate in the pavement, for the Fountain card.
+const PLATE = [-9.4, -0.6, 6.9, 11.6], JETS = [8, 10.6].flatMap((z, k) => Array.from({ length: 6 }, (_, i) => ({ x: -8.5 + i * 1.4, y: PAVE + 0.03, z, high: k ? 1.3 : 2, turn: i / 6 + k * 0.08 })));
+
+// A long basin with a stone rim in the pavement, for the Block water card. A model of the harbour ferry sails round in it.
+const BASIN = [-10, 0.6, 6, 11.4], POOL = PAVE + 0.32, MODEL = 0.04, ROUND = { x: -4.7, z: 8.7, a: 3.6, b: 1.5, turn: 0.28 };
+/** Where the model ferry is at a time, and its way. */
+const sailAt = t => { const { x, z, a, b, turn } = ROUND, w = t * turn, u = -a * Math.sin(w), v = b * Math.cos(w), d = Math.hypot(u, v); return { x: x + a * Math.cos(w), z: z + b * Math.sin(w), u: u / d, v: v / d, speed: d * turn }; };
+
+// Made-up mountains for the Far ridge card: five outlines, the far ones higher.
+const HILLS = { from: -75, step: 0.5, bands: [7, 11, 16, 23, 32].map((km, k) => ({ km, rise: Array.from({ length: 301 }, (_, i) => { const a = i / 10 + k * 7.3; return Math.round(Math.max(0, 90 + 65 * k + (60 + 14 * k) * Math.sin(a * 0.71) + 48 * Math.sin(a * 1.9 + k) + 20 * Math.sin(a * 4.7) + 8 * Math.sin(a * 11.3))); }) })) };
 
 /**
  * Builds the block on the frame's canvas.
@@ -155,6 +175,13 @@ export async function make(canvas, ctx) {
   const parts = makeParts({ scene, front: FRONT, paint: k => cut.paint(k, skin.dress), depth: cut.depth });
   build(parts);
   parts.weld();
+  const plate = parts.piece(() => parts.box('black', PLATE[0], PLATE[1], PAVE - 0.05, PAVE + 0.03, PLATE[2], PLATE[3]));
+  plate.visible = false;
+  const basin = parts.piece(() => {
+    const [a, b, c, d] = BASIN;
+    for (const [p, q, r, s] of [[a - 0.4, b + 0.4, c - 0.4, c], [a - 0.4, b + 0.4, d, d + 0.4], [a - 0.4, a, c, d], [b, b + 0.4, c, d]]) parts.box('pale', p, q, PAVE - 0.05, POOL + 0.13, r, s);
+  });
+  basin.visible = false;
   // The lamps' faces.
   const lamps = makeLamps({ scene, parts }), m = new Matrix4();
   for (const [x, y, z] of LAMPS) lamps.light(x, y - 0.01, z);
@@ -182,10 +209,18 @@ export async function make(canvas, ctx) {
     values: { ...PROBEGI_FX.defaults },
   });
   const rain = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(-34, 0, -30), size: new Vector3(68, 20, 48), roofs, top: 9, far: 9000, near: 5000, values: own.blockrain });
+  const fountain = makeFountain({ renderer, scene, key, fill, jets: JETS, values: own.fountain });
+  fountain.show(false);
+  const [wa, wb, wc, wd] = BASIN, water = makeWater({ renderer, scene, camera, key, fill, level: POOL, outline: [[wa, wc], [wb, wc], [wb, wd], [wa, wd]], again: () => { if (shown && !raf) draw(); }, values: own.blockwater, boat: { long: SHIPS.ferry.long * MODEL, wide: SHIPS.ferry.wide * MODEL, hull: 4.5 * MODEL, cell: 0.02 } });
+  water.show(false);
+  const model = vehicles.body('ferry', 1, { parked: true });
+  model.done();
+  const ridge = makeRidge({ scene, fill, outlines: HILLS, back: 0, cover: () => weather.conditions.air.clouds, values: own.farridge });
+  ridge.show(false);
   const shade = makeShade({ renderer, camera, key, values: own.blockshade });
   const place = { scene, lit, soft, gi, rain, parts, uReach: cut.uReach, vehicles };
-  const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle, area, mid: new Vector3(0, 2, -4), top: 11, flare: lamps.flare });
-  const lights = makeLight({ ...place, shade, rays, solids });
+  const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle: water.beside(puddle), area, mid: new Vector3(0, 2, -4), top: 11, flare: lamps.flare, screen: own.blockscreen, lampshade: own.lampshade });
+  const lights = makeLight({ ...place, shade, rays, solids, effects: [fountain, water] });
   const all = STANDS.map(([x, y, z, dx, dz, gait], i) => ({ x, y, z, dx, dz, gait, ph: i * 1.7, build: i % 3, pose: gait ? 0 : [0, 2, 1][i % 3], seed: (i * 0.37) % 1, size: 0.94 + 0.02 * (i % 6), state: 'wait', seen: 1 }));
   const people = makePeople({ scene, cut, folk, crowd: { all: /** @type {any} */ (all), t: 0 }, count: all.length });
 
@@ -222,11 +257,22 @@ export async function make(canvas, ctx) {
     own.cutaway.angle = wide;
     people.draw(vals.yaw);
     renderer.shadowMap.needsUpdate = true;
+    const { swell, chop, sets, rings } = weather.conditions.air;
     rain.step(playing ? dt : 0, weather.conditions.air.air, weather.wind());
+    if (basin.visible) {
+      const { x, z, u, v } = sailAt(ctx.clock.t), k = MODEL;
+      model.set(m.set(k * u, 0, -k * v, x, 0, k, 0, POOL, k * v, 0, k * u, z, 0, 0, 0, 1), { leads: true });
+      water.sail(off ? [] : Array.from({ length: 60 }, (_, i) => ({ ...sailAt(ctx.clock.t - i * 0.15), age: i * 0.15 })));
+    }
+    model.done();
+    water.take({ seaTime: ctx.clock.t, lakeSwell: swell, lakeChop: chop, lakeSets: sets, rings });
     rays.draw(!dt);
     renderer.info.reset();
     renderer.render(scene, camera);
-    ctx.read({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+    const { calls, triangles } = renderer.info.render;
+    // A still view mirrors itself, not the frame before it.
+    if (rays.screen.keep() && !dt) { rays.draw(true); renderer.render(scene, camera); rays.screen.keep(); }
+    ctx.read({ calls, triangles });
     return moves;
   }
   /** Sets the hour, the weather and the lit rooms again when one of them changed. */
@@ -246,6 +292,7 @@ export async function make(canvas, ctx) {
     if (playing) {
       if (ctx.lead) ctx.clock.t += dt;
       weather.run(ctx.clock.t - seen);
+      fountain.step(ctx.clock.t - seen, weather.wind());
       seen = ctx.clock.t;
       // The camera goes round, so each wall opens in turn.
       if (id === 'cutaway' && ctx.lead) { vals.yaw = ((vals.yaw + dt * 14 + 540) % 360) - 180; ctx.view({ yaw: vals.yaw }); }
@@ -288,7 +335,16 @@ export async function make(canvas, ctx) {
       for (const [k, fx] of Object.entries(FRONTS)) for (const key of Object.keys(fx.defaults)) own[k][key] = k === id && key in v ? v[key] : /** @type {Record<string, number>} */ (fx.defaults)[key];
       skin.tune();
       shade.tune();
+      plate.visible = id === 'fountain';
+      fountain.show(plate.visible);
+      basin.visible = id === 'blockwater';
+      water.show(basin.visible);
+      ridge.show(id === 'farridge');
+      // Nobody stands in the water.
+      for (const f of all) f.seen = basin.visible && f.x > BASIN[0] - 0.4 && f.x < BASIN[1] + 0.4 && f.z > BASIN[2] - 0.4 && f.z < BASIN[3] + 0.4 ? 0 : 1;
       lights.setFull(!!vals.full);
+      // Only these two cards show the pass, so the other cards' pictures stay the same.
+      LEVEL.set(id !== 'blockscreen' && id !== 'lampshade' ? null : vals.full ? 'high' : 'medium');
       relight();
       // A turn of the camera lets the walls move at their own pace.
       if (turned) wake(); else if (shown) draw();

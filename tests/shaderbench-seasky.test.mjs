@@ -5,6 +5,8 @@ import { BENCH, CONDITIONS } from '../shaderbench/cards.js';
 import { SEA_STATES, seaHeight, seaName, water as seaPoint } from '../shaderbench/seafigs.js';
 import { neutralValues, sideValues, startValues } from '../shaderbench/values.js';
 import { wallDrop, wallProfile } from '../shared/stormbase.js';
+import { STORMBASE_FX } from '../shared/clouds-fx.js';
+import { fxRows, fxValues } from '../shared/fxrows.js';
 import { CLOUDDECK_FX, deckCut, deckLight, deckTop } from '../shared/clouddeck-fx.js';
 import { STORM_FFT, seaState } from '../shared/ocean-recipe.js';
 import { legSway } from '../shared/ocean-rollers.js';
@@ -16,11 +18,32 @@ const { water, clouds } = BENCH, sea = { ...startValues('water'), ...water.prese
 const lit = (card, v) => { const n = neutralValues(card, Object.keys(card.fx.defaults), v.call); return card.knobs.filter(k => (!k[7] || k[7] === v.call) && k[0] in n && !card.hide(k[0], v) && Math.abs(v[k[0]] - n[k[0]]) > k[4] / 2).map(k => k[0]); };
 
 test('Storm base off keeps the same deck and camera; Cloud deck off clears the sky', () => {
-  const storm = { ...startValues('clouds'), ...clouds.presets.storm, call: 'storm', cover: 0.87, view: 1 };
+  const storm = { ...startValues('clouds'), ...clouds.presets.storm, call: 'storm', cover: 0.87, view: 1, updraftRim: 1 };
   const { values } = sideValues(clouds, 'off', storm);
   assert.deepEqual(values, { ...storm, folds: 0, wall: 0, grazing: 0 });
   assert.ok(clouds.hide('span', values));
+  assert.ok(clouds.hide('updraftRim', values));
+  assert.ok(!clouds.hide('updraftRim', storm));
   assert.equal(sideValues(clouds, 'off', { ...storm, call: 'deck' }).values.cover, 0);
+});
+
+test('Tornado alley keeps the fold and updraft lights independent on the bench and Dev sheet', () => {
+  const v = fxValues(STORMBASE_FX, 'tornado');
+  assert.deepEqual(v, { ...STORMBASE_FX.defaults, grazing: 0.24, updraftRim: 0.82 });
+  assert.equal(clouds.presets.storm.updraftRim, 0);
+  const { values } = sideValues(clouds, 'toy:tornado', { ...clouds.presets.storm, call: 'storm' });
+  const rows = fxRows(STORMBASE_FX, v, () => {});
+  for (const key of ['grazing', 'updraftRim']) {
+    const row = rows.find(r => r.id === `stormbase.${key}`);
+    const knob = clouds.knobs.find(k => k[0] === key && k[7] === 'storm');
+    assert.deepEqual(knob.slice(1, 5), [row.label, row.min, row.max, row.step]);
+    assert.equal(row.value, v[key]);
+    assert.equal(values[key], row.value);
+    assert.ok(Math.abs(Math.round(row.value / row.step) * row.step - row.value) < 1e-9);
+    row.onInput(0);
+    assert.equal(v[key], 0);
+    if (key === 'grazing') assert.equal(v.updraftRim, 0.82);
+  }
 });
 
 test('the wall rotates round a fixed joint and leaves clearance under low cloud', () => {

@@ -1,7 +1,13 @@
 // CRT's front: the look of crtscreen.ts, and no renderer.
 // The defaults are the Oscilloscope's tube, CRT.
 import type { FxSpec } from './fx-spec.js';
-import { CRT } from './crtscreen.js';
+import type { CrtLook } from './crtscreen.js';
+
+// The Oscilloscope's tube.
+export const CRT: Readonly<CrtLook> = Object.freeze({
+    warp: 0.045, fill: 0, fringe: 0.011, edge: 2, mask: 1, scan: 1, hud: 1, haloNear: 0.3, haloWide: 0.18,
+    echo: 0, mono: 0, vig: 0.38, vigIn: 0.25, vigOut: 1.1, sheen: 0.008, roll: 0.03, dust: 1, smudge: 1, ghost: 0.35,
+});
 
 export const CRT_FX = {
   id: 'crt', role: 'effect', needs: ['flashguard'], group: 'CRT', defaults: { ...CRT },

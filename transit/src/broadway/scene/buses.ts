@@ -4,10 +4,13 @@ import { COACH } from '../../../../shared/vehicles/sizes.js';
 import type { BodyId } from '../../../../shared/vehicles/sizes.js';
 import { hangSway, makeSway, stepSway } from '../../../../shared/vehicles/springs.js';
 import type { Sway } from '../../../../shared/vehicles/springs.js';
+import { street, trench } from '../dims.ts';
+import { START } from '../north.ts';
 import type { Bus, Vehicle } from '../traffic.ts';
 import { LINES, reach } from '../wires.ts';
 import type { Spot } from '../wires.ts';
 import { road, stand } from './cars.ts';
+import { sunkTo } from './grey.ts';
 import { V } from './light.ts';
 
 const { first, solo, bendy, pole, track, floor } = COACH, tilt = new Matrix4();
@@ -21,10 +24,10 @@ const KINDS: Kind[] = [
   { bus: 'trolleyBendy', body: 'coachFront', ...front, stand: AISLE }, { bus: 'trolleyBendy', body: 'coachRear', ...rear, poles: bendy.pole, stand: REAR },
   { bus: 'rapid', body: 'rapidFront', ...front, stand: [...AISLE, [1.7, 0.2], [-0.4, 0.1]] }, { bus: 'rapid', body: 'rapidRear', ...rear, stand: [...REAR, [0.7, 0.1], [-1.5, -0.2]] },
 ];
-interface Part { at: Matrix4; of: Vehicle; sway: Sway; lean: Sway; lead?: Part }
+interface Part { at: Matrix4; of: Vehicle; sway: Sway; lean: Sway; lead?: Part; hid: boolean }
 const parts: Part[] = [], BODIES = KINDS.map(k => {
   const of = road.all.filter(a => a.kind === k.bus), trailer = k.body.endsWith('Rear');
-  const own = of.map((a): Part => { const lead = trailer ? parts.find(p => p.of === a) : undefined, sway = makeSway(); return { at: new Matrix4(), of: a, sway, lean: lead ? makeSway() : sway, lead }; });
+  const own = of.map((a): Part => { const lead = trailer ? parts.find(p => p.of === a) : undefined, sway = makeSway(); return { at: new Matrix4(), of: a, sway, lean: lead ? makeSway() : sway, lead, hid: false }; });
   parts.push(...own);
   return { ...k, own, body: V.body(k.body, of.length) };
 });
@@ -48,14 +51,25 @@ function lift(a: Vehicle, place: Matrix4, x: number, behind: number) {
   tilt.setPosition(foot.x - e[4] * pole.pivot, foot.y - e[5] * pole.pivot, foot.z - e[6] * pole.pivot);
   POLES.set(tilt);
 }
+/** True for a bus on the strip behind the trench while the strip is cut under its middle. It goes in one step. */
+const gone = ({ of, at: { elements: e } }: Part) => of.path === 'layover' && e[12] > START && e[14] < trench(e[12]).north && sunkTo() < street(e[12], e[14]) + 1.7;
+/** Shows or hides the buses on the strip as it sinks. True where one changed. */
+export function sinkBuses(): boolean {
+  if (!parts.some(p => !p.of.out && p.hid !== gone(p))) return false;
+  placeBuses();
+  return true;
+}
 /** Puts each bus where the traffic has it, dt seconds on. */
 export function placeBuses(dt = 0) {
   for (const { body, own, mid, axle, poles } of BODIES) {
-    for (const { at: m, of, sway, lean, lead } of own) {
+    for (const part of own) {
+      const { at: m, of, sway, lean, lead } = part;
       if (of.out) continue;
       const bend = stand(m, of, mid, axle);
       if (dt > 0) stepSway(sway, { wb: 2 * axle, track }, dt, of.a, 0, of.v * of.v * bend, null, V.busSprings);
       if (lead) hangSway(lean, sway, axle, lead.sway, front.mid - bendy.joint);
+      part.hid = gone(part);
+      if (part.hid) continue;
       body.set(m, { near: of.door, sway: lean });
       if (poles) lift(of, m, mid - poles, poles);
     }
@@ -71,14 +85,14 @@ export const BUS_SEATS = BODIES.reduce((sum, b) => sum + b.own.length * (b.stand
 /** Calls put for each person in a bus, with a number that stays the same. */
 export function busRiders(put: (k: number, x: number, y: number, z: number, dx: number, dz: number, drives: boolean) => void) {
   let k = 0;
-  for (const { own, stand: places, mid } of BODIES) for (const { at, of, lead } of own) {
+  for (const { own, stand: places, mid } of BODIES) for (const { at, of, lead, hid } of own) {
     const from = k, [dx, , dz] = at.elements;
     k += places.length + 1;
-    if (of.out) continue;
+    if (of.out || hid) continue;
     const seat = (i: number, x: number, z: number, y: number, d: number, drives: boolean) => { spot.set(x, y, z).applyMatrix4(at); put(i, spot.x, spot.y, spot.z, d * dx, d * dz, drives); };
     if (!lead) seat(from, mid - DRIVER.behind, DRIVER.across, DRIVER.y, 1, true);
     // The fast bus starts empty, and fills at its stop.
-    if (of.route === 'starts' && !of.served) continue;
+    if (of.route === 'waits' || of.route === 'starts' && !of.served) continue;
     if (of.route === 'ends' && of.served) continue;
     places.forEach(([x, z], n) => { if ((from + n) * 0.618 % 1 > EMPTY) seat(from + n + 1, x, z, floor, n % 2 ? -1 : 1, false); });
   }

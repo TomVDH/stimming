@@ -5,8 +5,8 @@ import { makeSway, stepSway } from '../../../shared/vehicles/springs.js';
 import type { Vehicles } from '../../../shared/vehicles/index.js';
 import type { CarKind } from '../../../shared/vehicles/sizes.js';
 
-/** What a car's look needs from the traffic. paint is its colour, 0 to 1. A path to the side has Left or Right in its name. */
-export interface Driven { path: string; s: number; v: number; a: number; paint: number }
+/** What a car's look needs from the traffic. paint is its colour, 0 to 1. A path to the side has Left or Right in its name. dark: a parked car, with its lamps off. */
+export interface Driven { path: string; s: number; v: number; a: number; paint: number; dark?: boolean }
 
 // Street colours. The common ones come up more often.
 const PAINTS = [0xcfcdc6, 0xcfcdc6, 0x9da1a3, 0x9da1a3, 0x5a5f64, 0x5a5f64, 0x24272b, 0x24272b, 0x2b4562, 0x53708a, 0x7c2a26, 0x3d5446, 0xa8946f].map(c => new Color(c));
@@ -24,7 +24,7 @@ export function carsOf<T extends Driven>(V: Vehicles, kind: CarKind, own: T[]) {
       // The indicator blinks from the start of the path until the turn is over.
       const way = a.path.includes('Left') ? 'left' : a.path.includes('Right') ? 'right' : 'off', bends = Math.abs(bend) > 0.02, was = a.s < 5 ? 0 : turned.get(a) ?? 0, step = bends ? 1 : was ? 2 : 0;
       turned.set(a, step);
-      set(m, { signal: step === 2 ? 'off' : way, way: a.s, sway, brake: a.a < BRAKES || a.v < 0.1, paint: PAINTS[Math.floor(a.paint * PAINTS.length)] });
+      set(m, { signal: step === 2 ? 'off' : way, way: a.s, sway, brake: a.a < BRAKES || a.v < 0.1, paint: PAINTS[Math.floor(a.paint * PAINTS.length)], dark: a.dark });
     },
   };
 }

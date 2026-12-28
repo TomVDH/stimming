@@ -1,22 +1,22 @@
 // The Shader bench's Compact sedan card: the shared near sedan on a lane between garages, on either backend.
 // The walls beside the lane show only when the car stands in front of them. The car mirrors all of them.
 // Dragging the picture turns the camera. It draws on change; Play blinks the indicators and turns the camera.
-import { loadCompact } from '../shared/vehicles/compactnear.js';
-import { makeCompact } from '../shared/vehicles/compact-tsl.js';
+import { COMPACT_GREEN, loadCompact, makeCompact } from '../shared/vehicles/compact-tsl.js';
+import { CAR_PAINTS } from '../shared/vehicles/sizes.js';
 import { dragOn } from './drag.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
 /** Each view: the point it looks at, how far back the eye stands, and its lens in degrees. The driver looks out from the seat. */
 export const VIEWS = {
-  whole: { at: [0, 0.62, 0], far: 10.5, fov: 26 }, wheel: { at: [1.31, 0.32, 0.8], far: 3, fov: 24 }, lamp: { at: [1.95, 0.62, 0.55], far: 3.2, fov: 22 },
-  tail: { at: [-2.1, 0.8, 0.5], far: 3.4, fov: 24 }, driver: { eye: [-0.36, 1.1, -0.36], fov: 62 },
+  whole: { at: [0, 0.66, 0], far: 9.6, fov: 26 }, wheel: { at: [1.31, 0.32, 0.8], far: 2.3, fov: 24 }, lamp: { at: [1.95, 0.62, 0.55], far: 2.3, fov: 24 },
+  tail: { at: [-2.1, 0.8, 0.5], far: 2.4, fov: 24 }, driver: { eye: [-0.36, 1.1, -0.36], fov: 62 },
 };
 /** Each light: the sun's height and way in degrees, the sky's fill, the street lamp, and the exposure. */
 export const LIGHTS = {
-  day: { high: 40, way: 40, fill: 1.5, lamp: 0, ev: 1 }, evening: { high: 5, way: 62, fill: 1.7, lamp: 0, ev: 1.25 }, night: { high: -12, way: 40, fill: 1, lamp: 1, ev: 1.2 },
+  day: { high: 40, way: 40, fill: 1.5, lamp: 0, ev: 1.7 }, evening: { high: 5, way: 62, fill: 1.7, lamp: 0, ev: 2 }, night: { high: -12, way: 40, fill: 1, lamp: 1, ev: 1.3 },
 };
 // The night sky over a town, in scene light.
-const DARK = [0.010, 0.013, 0.022];
+const DARK = [0.034, 0.042, 0.066];
 
 /** @param {HTMLCanvasElement} canvas @param {import('./frame.js').CardCtx} ctx */
 export async function make(canvas, ctx) {
@@ -28,8 +28,8 @@ export async function make(canvas, ctx) {
   if (ctx.backend === 'webgpu' && !renderer.backend.isWebGPUBackend) { renderer.dispose(); return null; }
   renderer.toneMapping = G.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  const { Fn, cameraPosition, float, max, mix, normalize, positionWorld, smoothstep, transformNormalToView, uniform, uv, vec3, vec4 } = T;
-  const scene = new G.Scene(), cam = new G.PerspectiveCamera(26, 1, 0.05, 400), S = makeOutdoor(T), sky = makeSkyBake(G, T, renderer);
+  const { Fn, cameraPosition, float, fog, length, max, mix, normalize, positionWorld, smoothstep, transformNormalToView, uniform, uv, vec3, vec4 } = T;
+  const scene = new G.Scene(), cam = new G.PerspectiveCamera(26, 1, 0.05, 400), S = makeOutdoor(T, { values: { pools: 0, cracks: 0.6, fade: 1 } }), sky = makeSkyBake(G, T, renderer);
 
   /* ---------- the light ---------- */
   const sun = new G.DirectionalLight(0xffffff, 1), street = new G.SpotLight(0xffc27f, 0, 30, 1.1, 0.8, 2), sunC = uniform(new G.Vector3()), up = uniform(1), dark = uniform(0), fill = uniform(1);
@@ -37,7 +37,10 @@ export async function make(canvas, ctx) {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 80 });
-  street.position.set(-4.4, 6.4, -4.6);
+  street.castShadow = true;
+  street.shadow.mapSize.set(1024, 1024);
+  street.shadow.normalBias = 0.02;
+  street.position.set(3.6, 6.4, 5.2);
   street.target.position.set(0.2, 0, 0.2);
   // The headlamps light the lane too.
   const beams = [-0.58, 0.58].map(z => { const b = new G.SpotLight(0xffe6c2, 0, 26, 0.42, 0.7, 2); b.position.set(2.25, 0.62, z); b.target.position.set(9, 0.1, z * 1.5); return b; });
@@ -45,7 +48,7 @@ export async function make(canvas, ctx) {
   const dome = gain => {
     const m = new G.NodeMaterial();
     m.side = G.BackSide;
-    m.depthWrite = false;
+    m.depthWrite = m.fog = false;
     m.fragmentNode = Fn(() => {
       const d = normalize(positionWorld.sub(cameraPosition)).toVar(), above = sky.at(normalize(vec3(d.x, max(d.y, 0.005), d.z))).add(vec3(...DARK).mul(dark));
       const low = vec3(0.16).mul(sunC.mul(up).mul(0.3).add(sky.at(vec3(0, 1, 0))).add(vec3(...DARK).mul(dark)));
@@ -59,6 +62,10 @@ export async function make(canvas, ctx) {
   scene.add(back);
   room.add(new G.Mesh(new G.SphereGeometry(10, 32, 16), dome(1)));
 
+  // The ground runs into the haze over the horizon, so its far edge never shows.
+  const far = positionWorld.sub(cameraPosition), rim = sky.at(normalize(vec3(far.x, length(far).mul(0.005), far.z))).add(vec3(...DARK).mul(dark));
+  scene.fogNode = fog(rim, smoothstep(14, 85, length(far)));
+
   /* ---------- the lane ---------- */
   const coat = c => {
     const m = new G.MeshStandardNodeMaterial();
@@ -69,7 +76,7 @@ export async function make(canvas, ctx) {
     return m;
   };
   const p = positionWorld, paint = (color, more = {}) => ({ p, uv: uv(), color: vec3(...color), ...more });
-  const floor = new G.Mesh(new G.PlaneGeometry(120, 120).rotateX(-Math.PI / 2), coat(S.asphalt({ p, off: p.z })));
+  const floor = new G.Mesh(new G.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), coat(S.asphalt({ p, off: p.z.abs().mul(0.5) })));
   floor.receiveShadow = true;
   scene.add(floor);
   // A box with a uv in metres on each face.
@@ -79,7 +86,7 @@ export async function make(canvas, ctx) {
     return g;
   };
   const sides = [[], []], put = (side, m, w, h, d, x, z, y = 0) => { const b = new G.Mesh(block(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; scene.add(b); sides[side].push(b); };
-  const red = coat(S.siding(paint([0.20, 0.035, 0.028]))), blue = coat(S.siding(paint([0.05, 0.10, 0.15]))), pale = coat(S.siding(paint([0.55, 0.50, 0.40]))), wood = coat(S.planks(paint([0.24, 0.17, 0.11]))), white = coat(S.wornPaint({ p, color: vec3(0.62, 0.61, 0.57), scale: 0.8, bump: 0.7 })), roof = coat(S.wornPaint({ p, color: vec3(0.05), scale: 2, bump: 0.5 }));
+  const red = coat(S.siding(paint([0.20, 0.035, 0.028]))), blue = coat(S.siding(paint([0.05, 0.10, 0.15]))), pale = coat(S.siding(paint([0.55, 0.50, 0.40]))), wood = coat(S.planks(paint([0.24, 0.17, 0.11]))), white = coat(S.siding(paint([0.60, 0.59, 0.55], { pitch: 0.52 }))), roof = coat(S.wornPaint({ p, color: vec3(0.05), scale: 2, bump: 0.5 }));
   for (const [side, z] of [[0, -8], [1, 8]]) {
     const near = z - Math.sign(z) * 2.53;
     put(side, side ? pale : red, 6, 2.7, 5, side ? 3.5 : -2.5, z);
@@ -105,7 +112,7 @@ export async function make(canvas, ctx) {
   scene.environment = env.texture;
 
   /* ---------- the card ---------- */
-  let v = { view: 'whole', light: 'day', yaw: 35, pitch: 8, zoom: 1 }, shown = false, playing = false, built = false, lit = '', raf = 0, last = 0, seconds = 0;
+  let v = { view: 'whole', light: 'day', paint: 0, yaw: 35, pitch: 8, zoom: 1 }, shown = false, playing = false, built = false, lit = '', raf = 0, last = 0, seconds = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const light = () => {
     if (lit === v.light) return;
@@ -120,7 +127,7 @@ export async function make(canvas, ctx) {
     sun.color.setRGB(c[0] / top, c[1] / top, c[2] / top);
     sun.intensity = top;
     sun.position.set(...dir.map(k => k * 40));
-    street.intensity = L.lamp * 60;
+    street.intensity = L.lamp * 190;
     renderer.toneMappingExposure = L.ev;
     env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });
     ask();
@@ -133,7 +140,7 @@ export async function make(canvas, ctx) {
       cam.fov = Math.min(90, V.fov / v.zoom);
     } else {
       // A narrow picture steps back, so the whole car stays in it.
-      const d = V.far / v.zoom * Math.max(1, 1.5 / cam.aspect);
+      const d = V.far / v.zoom * Math.max(0.75, 1.25 / cam.aspect);
       cam.position.set(V.at[0] + Math.cos(a) * Math.cos(e) * d, Math.max(0.08, V.at[1] + Math.sin(e) * d), V.at[2] + Math.sin(a) * Math.cos(e) * d);
       cam.lookAt(...V.at);
       cam.fov = V.fov;
@@ -180,6 +187,7 @@ export async function make(canvas, ctx) {
     set(next) {
       v = { ...v, ...next };
       sedan.set(v);
+      sedan.colour(CAR_PAINTS[Math.round(v.paint) - 1]?.hex ?? COMPACT_GREEN);
       light();
       for (const b of beams) b.intensity = 90 * (v.lamps ?? 0);
       kick();

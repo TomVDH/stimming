@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sonder: contact sheet</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/signal.css">
 <script type="importmap">
 {
   "imports": {
@@ -53,6 +55,7 @@ section h2 { margin-bottom: 10px; }
 aside { position: sticky; top: var(--bar); display: grid; gap: 12px; max-height: calc(100vh - var(--bar)); padding: 16px; overflow: auto; }
 #big { display: block; width: 100%; max-width: calc(100vh - 330px); min-width: 220px; aspect-ratio: 1; margin-inline: auto; background: var(--panel); border-radius: 4px; cursor: grab; touch-action: pan-y; }
 #big:active { cursor: grabbing; }
+#pair { position: static; display: flex; justify-content: center; border-radius: 0; --fg: var(--lamp); }
 .row { display: flex; gap: 8px; align-items: center; } .row h2 { flex: 1; font-size: 18px; }
 #about { color: var(--dim); font-size: 13px; }
 .marks button { flex: 1; }
@@ -65,7 +68,8 @@ textarea { display: block; width: 100%; min-height: 62px; resize: vertical; }
   #by { flex: none; margin: 0; } nav { display: flex; min-width: 0; overflow-x: auto; } nav button { flex: none; }
   main { border: 0; }
   aside { order: -1; z-index: 2; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 12px; padding: 10px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
-  #big { grid-row: 1 / span 4; min-width: 0; } #about { display: none; } textarea { min-height: 36px; } .side { order: -2; }
+  .preview { grid-row: 1 / span 4; } #big { min-width: 0; } #about { display: none; } textarea { min-height: 36px; } .side { order: -2; }
+  .preview:has(#pair:not([hidden])) #big { max-width: clamp(92px, 100dvh - 276px, 150px); }
 }
 </style>
 </head>
@@ -83,7 +87,10 @@ textarea { display: block; width: 100%; min-height: 62px; resize: vertical; }
   </div>
   <main id="main"><p id="none" hidden>No items here with this mark.</p></main>
   <aside aria-label="Selected item">
-    <canvas id="big" class="view" width="1" height="1" role="img"></canvas>
+    <div class="preview">
+      <canvas id="big" class="view" width="1" height="1" role="img"></canvas>
+      <div id="pair" class="sg-ui" hidden><a class="sg-btn" id="compare"><span>Compare 3D</span></a></div>
+    </div>
     <div class="row"><h2 id="name"></h2><button id="turn" aria-pressed="false">Turn</button></div>
     <p id="about"></p>
     <div class="row marks" id="marks">

@@ -1,15 +1,19 @@
 // The vehicle kit: parts with a paint, a finish and lamps, as one body mesh and one glass mesh a model.
 // WebGL2, three.js 0.170: the materials patch MeshStandardMaterial.
-import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, ShapeGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, ShapeGeometry, Vector3 } from 'three';
 import type { Material, Matrix4, Object3D, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Keep } from './car.js';
 import type { Boxes } from './trace.js';
 import { ROLL_Y } from './springs.js';
 import type { Sway } from './springs.js';
+import type { SurfacesGL } from '../surfaces-gl.js';
+import { COAT, marine } from './marine.js';
+import type { Marine } from './marine.js';
 
-/** A paint. lit is its own light from the lamps inside. lamp: 1 always on, 2 white at the front, 3 red at the rear. */
-export interface Finish { color: Color; rough: number; metal: number; lit: number; lamp: number }
+/** A paint. lit is its own light from the lamps inside. lamp: 1 always on, 2 white at the front, 3 red at the rear.
+ * skin is a surface of marine.ts, for a body that has them. */
+export interface Finish { color: Color; rough: number; metal: number; lit: number; lamp: number; skin?: number }
 export const finish = (hex: number, rough: number, metal = 0, lit = 0, lamp = 0): Finish => ({ color: new Color(hex), rough, metal, lit, lamp });
 
 // Patches lie on a face, under the body or inside it, so they cast no shadow of their own.
@@ -23,7 +27,7 @@ const fill = (g: BufferGeometry, name: string, v: number[]) => {
 export type Leaf = [way: number, x: number, z: number];
 // A part with a half width under 0 rides on the wheels, under the springs.
 const FIXED: Leaf = [0, 0, 0], ROAD: Leaf = [0, 0, -1];
-let within = false, low = false;
+let within = false, low = false, skinned = false;
 /** The parts that build() adds cast no shadow. The body over them casts it. */
 export function under(build: () => void) {
   within = true;
@@ -43,6 +47,7 @@ export function part(g: BufferGeometry, f: Finish, leaf = low ? ROAD : FIXED) {
   fill(p, 'color', f.color.toArray());
   fill(p, 'aFin', [f.rough, f.metal, f.lit, f.lamp]);
   fill(p, 'aLeaf', leaf);
+  if (skinned) fill(p, 'aSkin', [f.skin ?? 0]);
   (within || f.lit || g.userData.patch ? patches : body).push(p);
 }
 /** Adds a pane of glass. */
@@ -136,16 +141,18 @@ export type Part = 'body' | 'glass' | 'shadow' | 'pad';
 /** Adds a toy's own shader part to a material. */
 export type Dress = (m: Material, part: Part) => void;
 /** The look, as uniforms that all the vehicles share. */
-export interface Look { mirror: { value: number }; inside: { value: number }; lamps: { value: number }; glass: { value: number }; tint: { value: number } }
-/** What a toy gives the vehicles. room is what the paint mirrors. boxes keeps each vehicle for the traced reflections. */
-export interface Place { keep: Keep; add: (o: Object3D) => void; room: Texture | null; dress?: Dress; boxes?: Boxes | null }
+export interface Look { mirror: { value: number }; inside: { value: number }; lamps: { value: number }; glass: { value: number }; tint: { value: number }; damp?: { value: number } }
+/** What a toy gives the vehicles. room is what the paint mirrors. boxes keeps each vehicle for the traced reflections.
+ * surfaces is makeSurfacesGL() of surfaces-gl.ts. A ship needs it, or it has plain paint.
+ * open is what a ship mirrors: the sky and the water. */
+export interface Place { keep: Keep; add: (o: Object3D) => void; room: Texture | null; dress?: Dress; boxes?: Boxes | null; surfaces?: Pick<SurfacesGL, 'glsl' | 'marine' | 'u'>; open?: Texture | null }
 
 /** The mirror's strength, for each lit material. */
 export const MIRROR = '#include <lights_fragment_maps>\nradiance *= uMirror;\niblIrradiance *= uMirror * 0.6;';
 // The windscreen looks ahead, along +x, and stays clear. The other windows take the tint.
 const TINT = '\nvTint = 1.0 - smoothstep(0.05, 0.3, normal.x);';
-function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, dress }: Place) {
-  m.envMap = room;
+function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, open, dress }: Place, ship?: Marine) {
+  m.envMap = ship ? open ?? room : room;
   // The body's paint is too rough for a sharp picture, so it takes the soft light with no ray.
   m.userData.mirror = glass ? 'sharp' : 'soft';
   // A pass of its own moves the points in the same way.
@@ -159,9 +166,10 @@ function lit(m: MeshStandardMaterial, glass: boolean, look: Look, { keep, room, 
       .replace('#include <roughnessmap_fragment>', glass ? '#include <roughnessmap_fragment>\ndiffuseColor.a = mix(uGlass, 1.0, uTint * vTint);' : 'float roughnessFactor = vFin.x;')
       .replace('#include <metalnessmap_fragment>', glass ? '#include <metalnessmap_fragment>' : 'float metalnessFactor = vFin.y;')
       .replace('#include <emissivemap_fragment>', glass ? '' : 'totalEmissiveRadiance += diffuseColor.rgb * (vFin.z * uInside + vFin.w * uLamps);')
-      .replace('#include <lights_fragment_maps>', MIRROR);
+      .replace('#include <lights_fragment_maps>', ship ? ship.mirror : MIRROR);
+    ship?.patch(s, glass);
   };
-  m.customProgramCacheKey = () => glass ? 'vehicle glass' : 'vehicle body';
+  m.customProgramCacheKey = () => (ship ? 'ship ' : 'vehicle ') + (glass ? 'glass' : 'body');
   dress?.(m, glass ? 'glass' : 'body');
   return keep(m);
 }
@@ -177,19 +185,32 @@ export function makeKit(look: Look, place: Place) {
   // A roof is one skin, so its front casts too.
   const paint = lit(new MeshStandardMaterial({ vertexColors: true, shadowSide: DoubleSide }), false, look, place);
   const glazing = lit(new MeshStandardMaterial({ color: 0x0c1113, roughness: 0.08, transparent: true, depthWrite: false }), true, look, place);
+  /** A ship's own two materials. The first ship makes them. */
+  let ships: [MeshStandardMaterial, MeshStandardMaterial] | null = null;
+  const shipped = () => {
+    if (!place.surfaces) return null;
+    const own = marine(place.surfaces, look.damp ?? { value: 0 });
+    return ships ??= [
+      lit(new MeshPhysicalMaterial({ vertexColors: true, shadowSide: DoubleSide, ...COAT }), false, look, place, own),
+      lit(new MeshStandardMaterial({ color: 0x0a1012, roughness: 0.04, transparent: true, depthWrite: false }), true, look, place, own),
+    ];
+  };
   const depth = place.keep(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }));
   depth.onBeforeCompile = s => { s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', MOVE); };
   depth.customProgramCacheKey = () => 'vehicle shadow';
   place.dress?.(depth, 'shadow');
-  return (count: number, build: () => void, parked = false): Body => {
+  return (count: number, build: () => void, parked = false, ship = false): Body => {
+    const own = ship ? shipped() : null, [coat, clear] = own ?? [paint, glazing];
     body = [];
     patches = [];
     panes = [];
+    skinned = !!own;
     build();
+    skinned = false;
     const state = new InstancedBufferAttribute(new Float32Array(count * 3), 3), sways = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
     // A part with no window has no glass mesh.
     const casts = body.reduce((sum, g) => sum + g.attributes.position.count, 0);
-    const [solid, glass] = ([[[...body, ...patches], paint], [panes, glazing]] as [BufferGeometry[], MeshStandardMaterial][]).filter(([list]) => list.length).map(([list, mat]) => {
+    const [solid, glass] = ([[[...body, ...patches], coat], [panes, clear]] as [BufferGeometry[], MeshStandardMaterial][]).filter(([list]) => list.length).map(([list, mat]) => {
       const g = place.keep(mergeGeometries(list));
       g.setAttribute('aState', state);
       g.setAttribute('aSway', sways);

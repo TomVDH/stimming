@@ -8,6 +8,7 @@ import { makePlace } from '../people.ts';
 import { TOY } from '../setup.ts';
 import { BUS_SEATS, busRiders } from './buses.ts';
 import { road } from './cars.ts';
+import { runGates } from './gates.ts';
 import { CUT } from './grey.ts';
 import { FOLK } from './light.ts';
 import { TRAIN_SEATS, trainRiders, trains } from './trains.ts';
@@ -18,8 +19,8 @@ const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1, COUNT = Math.ro
 const crowd = makePlace(COUNT, trains.all, road, peopleAt(OPENS) * SHARE);
 /** Fills or empties the block, as crowd.busy() does. */
 export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
-/** Moves the people on by dt seconds, after the trains and the traffic. */
-export const runPeople = (dt: number) => crowd.step(Math.min(dt, 0.1));
+/** Moves the people on by dt seconds, after the trains and the traffic. The fare gates open for them. */
+export function runPeople(dt: number) { crowd.step(Math.min(dt, 0.1)); runGates(crowd.all, dt); }
 /** The cards. The Dev sheet (?dev) edits FIGURES.values. */
 export const FIGURES = makePeople({
   scene, cut: CUT, folk: FOLK, crowd, count: COUNT + TRAIN_SEATS + BUS_SEATS, values: fxValues(FOLK_FX, TOY),

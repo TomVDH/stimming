@@ -32,7 +32,7 @@ const OWED = {
   // No toy loads the module yet.
   // picture: no toy joins the Picture chain system yet (stimming-2vcd).
   // wetpane: no toy joins the Wet pane system yet (stimming-6i62).
-  toys: ['bokeh', 'picture', 'wetpane'],
+  toys: ['bokeh', 'operator', 'picture', 'wetpane'],
   // A tip runs past 100 characters (docs/standards/shared-fx.md, Controls).
   tipLength: ['vehicles'],
   // A tip names a file or a function.
@@ -63,7 +63,7 @@ test('every card has a family, a scene and a module file', () => {
 
 test('a card holds known fields only, so no flag comes back', () => {
   const known = new Set(['name', 'file', 'also', 'family', 'fx', 'scene', 'load', 'loadFor', 'stage', 'fallback', 'fallbackName', 'key', 'needs', 'knobs', 'lab', 'dev', 'devKeys', 'wires', 'calls', 'callLabel', 'callTips', 'picks', 'presets', 'loads',
-    'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips', 'share', 'gallery', 'model', 'tuning']);
+    'chips', 'edit', 'ownKeys', 'start', 'off', 'looks', 'run', 'autoplay', 'read', 'chain', 'postK', 'dragsKnobs', 'marks', 'names', 'units', 'fmt', 'sheet', 'nameTips', 'nameGroups', 'figs', 'pinned', 'modes', 'checks', 'hide', 'rehide', 'groups', 'groupTips', 'tips', 'share', 'gallery', 'model', 'more', 'tuning']);
   for (const [id, c] of cards) for (const k of Object.keys(c)) assert.ok(known.has(k), `${id}.${k} is not a card field`);
 });
 
@@ -102,9 +102,9 @@ test('a card with a stage of its own can fall back to its plain scene', () => {
 });
 
 test('the page has no code for one card', () => {
-  const page = read('shaderbench/index.html');
+  const page = read('shaderbench/index.html') + read('shaderbench/page.js');
   assert.doesNotMatch(page, /import\('\.\/\w+bench\.js'\)|from '\.\/(?!bench\.js)\w+bench\.js'/, 'a card loads through its data');
-  for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `index.html asks for ${id}`);
+  for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `page.js asks for ${id}`);
 });
 
 test('each effect has a front', () => holds('front', (_id, c) => !c.fx));
@@ -211,9 +211,28 @@ test('a system file imports no effect', () => {
     for (const [, type, file] of from) assert.ok(type || ['fxrows', 'system'].includes(file), `system-${sys.id}.ts imports ${file}.js; only types, system.js and fxrows.js may load`);
     for (const id of sys.drivers) assert.ok(sys.modules.includes(id), `${sys.id}: the driver ${id} stands in modules`);
     for (const s of sys.gives ?? []) assert.ok(SIGNALS[s], `${sys.id}: ${s} is no signal of shared/signals.ts`);
-    const known = new Set(cards.map(([, c]) => c.fx?.id));
+    // post3 has no card: Tom retired it, 2026-12-26 (stimming-ncdu). Its front stays.
+    const known = new Set([...cards.map(([, c]) => c.fx?.id), 'post3']);
     for (const id of sys.order ?? []) assert.ok(known.has(id), `${sys.id}: ${id} in order is no front of a card`);
   }
   // The core that every system loads.
   for (const [, type, file] of read('shared/system.ts').matchAll(/^import (type )?.*from '\.\/([\w-]+)\.js';$/gm)) assert.ok(type || file === 'fxrows', `system.ts imports ${file}.js`);
+});
+
+// A toy's Dev sheet loads devrows.js. It must bring fronts, and no shader.
+const ROWS_MAY = ['fxrows.js', 'fx-presets.js', 'fx-spec.js', 'signals.js', 'film.js', 'operatorcam.js', 'weather.js', 'vehicles/springs.js'];
+test('the Dev rows file reaches fronts and small maths only', () => {
+  const seen = new Map();
+  const source = f => (existsSync(new URL(`shared/${f.replace(/\.js$/, '.ts')}`, ROOT)) ? f.replace(/\.js$/, '.ts') : f);
+  const walk = (f, via) => {
+    if (seen.has(f)) return;
+    seen.set(f, via);
+    const text = readFileSync(new URL(`shared/${source(f)}`, ROOT), 'utf8');
+    for (const m of text.matchAll(/^\s*(?:import|export)\s+(type\s+)?[^'"]*?from\s+['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+      if (!m[1]) walk(new URL(m[2], `file:///${f}`).pathname.slice(1), f);
+    }
+  };
+  walk('devrows.js', '');
+  const wrong = [...seen].filter(([f]) => f !== 'devrows.js' && !/-fx\.js$/.test(f) && !ROWS_MAY.includes(f)).map(([f, via]) => `${f} (from ${via})`);
+  assert.deepEqual(wrong, []);
 });

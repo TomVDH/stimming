@@ -25,9 +25,12 @@ export const SKYWEATHER = {
     clouddeck: [
       "import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';",
       "import { makeStormBase } from '../shared/stormbase-tsl.js';",
+      "import { STORMBASE_FX } from '../shared/clouds-fx.js';",
+      "import { fxValues } from '../shared/fxrows.js';",
       '// Optional storm base. The updraft centre and radius are in km.',
       'const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });',
       'const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });',
+      "deck.set(fxValues(STORMBASE_FX, 'mytoy'));",
       'env.join({ clouddeck: deck });',
     ],
     sea: ['env.join({ sea });'],

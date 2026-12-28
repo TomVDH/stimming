@@ -9,6 +9,11 @@
 //   const film = makeFilm(gl, { toy: 'window' });   // starts from FX_PRESETS.window.film
 //   fxPreset('window', 'film');                      // { fps: 24 } or {}
 
+// What every place of Transit hub starts from: one light, one tone curve, one film, so that all places look like one toy.
+// Its pale paving fills the frame, so the film's glow and warm white stay low. Tinted windows and traced reflections: Tom, 2026-12-24.
+// ACES (Hill) with 1 / 0.6 of light is the ACES of three.js, the toy's look from the start.
+const HUB = { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } };
+
 /**
  * Overrides per toy, per module. A key a toy omits keeps the module's default.
  * Module names are the keys of DEV_ROWS in devrows.js; a row's key is the module's.
@@ -18,6 +23,7 @@
  * @type {Record<string, ToyPreset>}
  */
 export const FX_PRESETS = {
+  tornado: { stormbase: { grazing: 0.24, updraftRim: 0.82 } },
   // bay-light.test.mjs checks the Clouds comparison against the opening storm.
   albedo: { weather: { storm: 0.13, fog: 0 }, daytime: { hour: 17 + 1 / 6 }, clouddeck: { cover: 0.254 } },
   // Volcano: a broken deck at the height of the toy's own, over the 2.2 km summit.
@@ -56,7 +62,9 @@ export const FX_PRESETS = {
   // Smoke: the dust where the giant box lands.
   sorter: { post3: { strength: 0.25, radius: 0.2, threshold: 0, dirt: 0 }, film: {}, smoke: { ambient: 0.12, powder: 0.3, g: 0.2 } },
   // The space three: Star Chart's values are the defaults.
-  starchart: { film: { hal: 1.3 } },
+  // The card's name lies on the finished picture: Gas giant dive's values for such text (Tom, 2026-12-28).
+  // Pale letters with a halation in the star's own colour (Tom, 2026-12-28: "not that foul flat yellow").
+  starchart: { film: { hal: 1.3 }, burnin: { light: 0.66, tint: 0.42, soft: 1.5, glow: 1.7, halo: 1, grain: 0.55, grainSize: 2.4, through: 0.75 } },
   planetarium: { film: {} },
   deepfield: { film: {} },
   // Dépanneur: a steady snowfall; flakes a little shorter than Whiteout's.
@@ -75,14 +83,19 @@ export const FX_PRESETS = {
   rain: { slowtv: { calm: 20, sleep: 10, settle: 20, gain: 1, notice: 1 }, film: { fps: 30, blend: 0.05, shutter: 0.55, grain: 0.63, split: 2.11, hal: 2.03, dirt: 4, roll: 3.99 } },
   // Fireworks has no calm sound change.
   fireworks: { slowtv: { gain: 1 } },
-  // Transit hub: tinted side windows and traced reflections. Tom, 2026-12-24.
-  // Colour grade: ACES (Hill) with 1 / 0.6 of light is the ACES of three.js, the toy's look so far.
-  // Transit hub: its pale paving fills the frame, so the glow and the warm white stay low.
-  transit: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, wetground: { mirror: 1.6 }, vehicles: { tint: 0.6, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
-  // Transit hub's Vancouver place, Commercial–Broadway.
-  broadway: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, daylight: { moon: 0.06, lamps: 2.2, expose: 0.7 }, blockskin: { glow: 0.2 }, wetground: { mirror: 1.6 }, puddlemirror: { sky: 0.3 }, vehicles: { tint: 0.5, trace: 1 }, colour: { curve: 5, ev: 0.737 } },
-  // Transit hub's Brussels place, the north end of Brussels-Midi.
-  brussels: { film: { grain: 0.7, split: 0.6, hal: 0.15, roll: 0.3, dirt: 0 }, probegi: { bounces: 3, bias: 0.6 }, daytime: { hour: 16.13, tau: 0.9 }, colour: { curve: 5, ev: 0.737 } },
+  // Transit hub, Classic.
+  transit: HUB,
+  // Commercial–Broadway: a dark night, with bright pools of light under the lamps.
+  broadway: { ...HUB, daylight: { moon: 0.06, lamps: 2.2, expose: 0.7 }, blockskin: { glow: 0.2 }, puddlemirror: { sky: 0.3 }, lampshade: { strength: 1.4 }, vehicles: { tint: 0.5, trace: 1 } },
+  brussels: HUB,
+  mechelen: HUB,
+  waterfront: HUB,
+  drive: HUB,
+  rotterdam: HUB,
+  antwerp: HUB,
+  cologne: HUB,
+  montreal: HUB,
+  berri: HUB,
   // Terrarium: the jar's rest fog and drop size, a soft bloom, a light grain.
   terrarium: { glass: { fog: 0.14, grow: 0.15, scale: 0.5 }, glow: { threshold: 0.8, strength: 0.55 }, grade: { vig: 0.55, grain: 0.035 }, output: { exposure: 1.2 } },
 };

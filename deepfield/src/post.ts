@@ -13,10 +13,12 @@ import * as GPU from 'three/webgpu';
 import { makeBand, makeProbeCam } from '../../shared/probecam-tsl.js';
 import { makeToyFilm, type ToyFilm } from '../../shared/film-tsl.js';
 import type { BandNumbers, ProbeNumbers } from '../../shared/probecam.js';
+import { volumeLayer } from './view/volume.ts';
 
 export type Post = {
   U: Record<string, { value: number }>;
   film: ToyFilm;
+  volume: ReturnType<typeof volumeLayer>;
   render(): void;
   setSize(): void;
   compile(): Promise<void>;
@@ -30,6 +32,7 @@ const LEVELS = 5;
 export function createPost(renderer: WebGPURenderer, scene: Scene, camera: PerspectiveCamera): Post {
   const target = () => new RenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
   const hdr = target();
+  const volume = volumeLayer(renderer, scene, camera);
   const mips = Array.from({ length: LEVELS }, () => target());
   const ups = Array.from({ length: LEVELS - 1 }, () => target());
   const U = { bloomK: uniform(0.4), bloomT: uniform(0.55), exposure: uniform(1.1), seed: uniform(0), asp: uniform(1), grain: uniform(0.035) };
@@ -113,7 +116,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const size = new Vector2();
   let seedN = 0;
   return {
-    U, film,
+    U, film, volume,
     probe(n) {
       look = n;
       if (!n) return;
@@ -131,7 +134,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
         if (!cam.due(now)) { cam.present(); return; }
       }
       renderer.setRenderTarget(hdr);
-      renderer.render(scene, camera);
+      volume.draw();
       for (let i = 0; i < LEVELS; i++) draw(downQ[i], mips[i]);
       for (let i = LEVELS - 2; i >= 0; i--) draw(upQ[i], ups[i]);
       renderer.setRenderTarget(null);

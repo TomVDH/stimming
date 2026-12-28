@@ -3,13 +3,14 @@ import { Color, Matrix4, Vector3 } from 'three';
 import { reduced } from '../../../../shared/stim.js';
 import type { Figure } from '../../../../shared/diorama/people.js';
 import { COUNT, makeCyclists } from '../cyclists.ts';
-import type { Cyclist } from '../cyclists.ts';
+import type { Cyclist, Walker } from '../cyclists.ts';
 import { BLOCK } from '../dims.ts';
 import { V } from './light.ts';
 
 export const cyclists = makeCyclists(), CYCLISTS = COUNT;
 const { set, done } = V.body('cityBike', COUNT), m = new Matrix4(), x = new Vector3(), y = new Vector3(), z = new Vector3(), a = new Vector3(), b = new Vector3();
-const PAINT = [0x16181a, 0x1b2430, 0x5a1a18, 0x2e4a3a, 0x6f7376, 0x8a8f92, 0x274a63, 0x3a2c22, 0xa58a4a, 0x7c3b2a].map(c => new Color(c));
+/** The bicycles' paints. */
+export const PAINT = [0x16181a, 0x1b2430, 0x5a1a18, 0x2e4a3a, 0x6f7376, 0x8a8f92, 0x274a63, 0x3a2c22, 0xa58a4a, 0x7c3b2a].map(c => new Color(c));
 /** Half a bicycle, and how far each wheel stands from its middle. */
 const HALF = 0.9, WHEEL = 0.55;
 /** Reads the point of a way at s metres. */
@@ -40,5 +41,5 @@ export function placeCyclists() {
 }
 /** Calls put for each cyclist. */
 export function cyclistRiders(put: (f: Figure) => void) { riders.forEach(put); }
-/** Moves the cyclists on by dt seconds. */
-export function runCyclists(dt: number) { cyclists.step(dt); placeCyclists(); }
+/** Moves the cyclists on by dt seconds. They brake for the people. */
+export function runCyclists(dt: number, people: readonly Walker[]) { cyclists.step(dt, people); placeCyclists(); }

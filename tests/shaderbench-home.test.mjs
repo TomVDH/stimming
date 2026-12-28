@@ -21,6 +21,17 @@ test('every card has one tile, but a system card stands with its system', () => 
   for (const id of Object.keys(BENCH).filter(k => BENCH[k].family === 'system')) assert.ok(html.includes(`<h2><button type="button" data-id="${id}">`), `${id} heads no system`);
 });
 
+test('a system shows its own card\'s picture, or else its first module\'s picture', () => {
+  const tiles = Object.keys(BENCH), page = homeHtml(BENCH, FAMILIES, {}, tiles);
+  for (const s of systemsMap(BENCH)) {
+    const want = s.card ?? s.modules.map(m => m.card).find(Boolean);
+    const pic = page.split(`id="home-system-${s.id}"`)[1].split('</section>')[0].match(/class="pic" data-id="([\w-]+)"/)?.[1];
+    assert.equal(pic, want ?? undefined, s.id);
+  }
+  // With no pictures at all, no system shows one.
+  assert.equal(homeHtml(BENCH, FAMILIES, {}, []).includes('class="pic"'), false);
+});
+
 test('every system shows its drivers, its modules and the signals it adds', () => {
   const map = systemsMap(BENCH);
   assert.deepEqual(map.map(s => s.id), SYSTEMS.map(s => s.id));
@@ -107,6 +118,11 @@ test('the switches change only their own flag', () => {
   assert.deepEqual(flagsAfter(['dev', 'gl', 'junk'], { dev: false }), ['gl']);
 });
 
+test('a frame asked for before the home opens draws nothing', () => {
+  const page = readFileSync(new URL('../shaderbench/page.js', import.meta.url), 'utf8');
+  assert.match(page, /requestAnimationFrame\(\(\) => \{\s+if \(mode === 'home'\) dirty = false;/);
+});
+
 test('More links to docs and benches that exist', () => {
   const page = readFileSync(new URL('../shaderbench/index.html', import.meta.url), 'utf8');
   const more = page.slice(page.indexOf('id="more"'), page.indexOf('id="home"'));
@@ -138,4 +154,13 @@ test('the tile list names the pictures that exist, and each is a card', async ()
   const dir = new URL('../shaderbench/tiles/', import.meta.url), ids = JSON.parse(readFileSync(new URL('index.json', dir), 'utf8'));
   assert.deepEqual(ids, tileIds(dir.pathname.replace(/%20/g, ' ')));
   for (const id of ids) assert.ok(BENCH[id], `${id} is no card`);
+});
+
+test('Operator camera shows its own knobs and links to the Lens and Film cards', async () => {
+  const { LENS_FX } = await import('../shared/lens-fx.js'), { FILM_FX } = await import('../shared/film.js'), { OPERATOR_FX } = await import('../shared/operatorcam.js');
+  const card = BENCH.operator, shown = card.knobs.map(k => k[0]).filter(k => !card.hide(k, {}));
+  for (const k of [...Object.keys(LENS_FX.defaults), ...Object.keys(FILM_FX.defaults)]) assert.equal(shown.includes(k), false, k);
+  for (const r of OPERATOR_FX.rows) assert.ok(shown.includes(r[0]), r[0]);
+  const facts = cardFacts('operator', BENCH, FAMILIES, TOYS);
+  assert.deepEqual(facts.filter(f => f.to?.startsWith('card:')), [{ text: 'Lens knobs', to: 'card:lens' }, { text: 'Film knobs', to: 'card:film' }]);
 });

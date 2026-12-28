@@ -26,6 +26,10 @@ export interface Shot {
   narrow?: { pos: [number, number, number]; aim: [number, number, number] };
   /** The share of the cursor's lean. */
   loose?: number;
+  /** The eye keeps its place: no pan and no zoom. */
+  fixed?: boolean;
+  /** Radians that the head tilts to the left. */
+  roll?: number;
   near: number;
   far: number;
 }
@@ -200,7 +204,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     topSize?.(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
     const narrow = camera.aspect < 1, at = narrow && shot.narrow || shot;
-    Object.assign(pose, { pos: at.pos, aim: at.aim, loose: shot.loose });
+    Object.assign(pose, { pos: at.pos, aim: at.aim, loose: shot.loose, fixed: shot.fixed, roll: shot.roll });
     place(0);
     film.reset();
     fog?.reset();
@@ -288,7 +292,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     lamp(l) { lens = l; dirt(); },
     onFrame(fn) { fns.push(fn); },
     cut(to) { shot = to; rig.cut(); size(); },
-    take(to) { shot = to; pose.loose = to.loose; view.wake(); },
+    take(to) { shot = to; pose.loose = to.loose; pose.fixed = to.fixed; pose.roll = to.roll; view.wake(); },
     move: dt => place(dt),
     mist(f) { fog = f; join(); },
     over(layer, fit) {

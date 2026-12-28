@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { makeFolk } from '../../../../shared/diorama/folk.js';
 import { BLOCKLIGHT_FX } from '../../../../shared/diorama/light-fx.js';
+import { LAMPSHADE_FX } from '../../../../shared/diorama/lampshade-fx.js';
 import { makeLight } from '../../../../shared/diorama/light.js';
 import { makeLit } from '../../../../shared/diorama/lit.js';
 import { makeProbes } from '../../../../shared/diorama/probes.js';
@@ -30,12 +31,12 @@ export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_
 export const FOLK = makeFolk({ floor: BASE });
 /** The distance field, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.7 }, LIT.uniforms);
-const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [174, 32, 152], lamps: { ...LAMPS.source, paleOver: 7 } });
+const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [174, 32, 168], lamps: { ...LAMPS.source, paleOver: 7 } });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [-30, -16], rooms: '0.0',
   // The probes reach past the block, so its cut faces get light too.
-  room: { lo: [x0 - 4, -16, back - 3], hi: [x1 + 4, 18, front + 3], count: [34, 6, 30] },
+  room: { lo: [x0 - 4, -16, back - 3], hi: [x1 + 4, 18, front + 3], count: [34, 6, 33] },
   values: fxValues(PROBEGI_FX, TOY),
 });
 /** The drops. They fall into the trench too. The Dev sheet (?dev) edits RAIN.values. */
@@ -47,5 +48,5 @@ export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plai
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
-export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: LAMPS.flare });
+export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: LAMPS.flare, lampshade: fxValues(LAMPSHADE_FX, TOY) });
 export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER });

@@ -30,6 +30,7 @@ This epic holds the spectacle vistas that Tom named for planning on that day: "c
 - Night terminal (idea 205)
 - Submarine lair (idea 388, new)
 - The green sedan's own diorama (`stimming-tr5e`, Tom, 2026-12-26)
+- Four more places for Transit hub (Tom, 2026-12-27): Antwerp (`stimming-w1f9`), Rotterdam (`stimming-9wkx`), Cologne (`stimming-s5pz`), Vancouver Waterfront (`stimming-yjbi`)
 
 ## Checklist
 

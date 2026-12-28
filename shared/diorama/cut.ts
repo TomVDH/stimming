@@ -142,6 +142,23 @@ ${fade}  if (gone > 0.995) discard;${ground ? dig : wall ? sink : ''}${tube ? ha
     m.customProgramCacheKey = () => `${key}|diorama ${part}`;
   }
 
+  /** Makes a plain material of its own, for copies or for one mesh, sink with the earth and fade past the block. */
+  function ground(m: Material) {
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, { uDark, uReach, uOpen: open.back });
+      s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+vec4 stands = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+stands = instanceMatrix * stands;
+#endif
+vP = (modelMatrix * stands).xyz;`);
+      s.fragmentShader = 'varying vec3 vP;\nuniform vec3 uDark;\nuniform vec4 uReach;\nuniform float uOpen;\n' + s.fragmentShader
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${fade}  if (gone > 0.995) discard;${dig}`)
+        .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>\n${PAINT}`);
+    };
+    m.customProgramCacheKey = () => 'diorama ground';
+  }
+
   const wants = { front: false, right: false, back: false, left: false };
   const reach = (way: Way, facing: number, from = 0.45, to = 0.85) => MathUtils.lerp(ways[way][0], ways[way][1], MathUtils.smoothstep(facing, from, to));
   /** Moves each wall on by dt seconds for a camera bearing in degrees and a look-at height. True while one moves. now skips the way. */
@@ -161,6 +178,6 @@ ${fade}  if (gone > 0.995) discard;${ground ? dig : wall ? sink : ''}${tube ? ha
     uReach.value.set(reach('left', -s), reach('right', s), reach('back', -c * short), reach('front', c * arm, 0.1, 0.4));
     return moving;
   }
-  return { values, open, uReach, uDark, uCut, fade, paint, dress, depth, step };
+  return { values, open, uReach, uDark, uCut, fade, paint, dress, ground, depth, step };
 }
 export type Cut = ReturnType<typeof makeCut>;

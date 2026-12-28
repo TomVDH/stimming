@@ -1,11 +1,11 @@
 ---
 # stimming-oz7v
 title: 'Mechelen station: a fourth place in Transit hub, planning'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-27T00:31:17Z
+updated_at: 2026-12-28T02:17:12Z
 parent: stimming-1j4f
 ---
 
@@ -237,10 +237,10 @@ Each stage ends with Tom's look.
 2. Data and map file, then the grey block at true size, with the roof and all levels. Built (`stimming-0jyc`).
 3. Trains. Built (`stimming-scfc`).
 4. Buses (built, `stimming-1z34`), then cars in the tunnel, on the square and in the car park (built, `stimming-v7bh`).
-5. Cyclists (built, `stimming-axvr`), then people.
-6. Materials, then lamps, then trees and the squares.
-7. Rain, dusk and the hours, from the shared parts.
-8. Details: signs, masts, parked bicycles, water jets, the city behind.
+5. Cyclists (built, `stimming-axvr`), then people (built, `stimming-sfxh`).
+6. Materials (built, `stimming-viia`), the houses after Street View (built, `stimming-45ie`), trees and the city square (built, `stimming-5zt9`), then lamps (built, `stimming-i75b`).
+7. Rain, dusk and the hours, from the shared parts (built, `stimming-zp7i`).
+8. Details, one at a time: sleepers, masts and wires (built, `stimming-7p4q`), parked bicycles (built, `stimming-k6he`), signs (built, `stimming-ynlo`), water jets (built, `stimming-aatz`), the city behind (built, `stimming-1vvt`).
 
 ## Open questions for Tom
 
@@ -260,3 +260,7 @@ One at a time, in this order. The first choice is the recommended one.
 - [x] Tom answers the open questions
 - [x] The exact files, with counted items and estimated sizes. The licences are read
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-26
+
+## Summary of Changes
+
+Mechelen stands in Transit hub (`?place=mechelen`), with all eight stages built. Tom, 2026-12-27, asked whether it is finished for now: "Yes, finished". Open points stand in `docs/toys/transit-mechelen.md`, Known issues. Not checked: a phone and the frame rate of a free run.

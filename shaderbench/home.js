@@ -32,8 +32,10 @@ const part = m => (m.card ? `<button type="button" data-id="${esc(m.card)}">${es
  * @param {readonly string[]} [tiles] The cards that have a picture.
  */
 export function homeHtml(bench, families, toys, tiles = []) {
+  // A system with no card shows the picture of its first module that has one.
+  const picOf = (/** @type {any} */ s) => [s.card ?? s.modules.map((/** @type {any} */ m) => m.card).find((/** @type {string | null} */ c) => c && tiles.includes(c))].find(c => c && tiles.includes(c));
   const systems = systemsMap(bench).map(s => `<section class="sys" id="home-system-${esc(s.id)}">
-${s.card && tiles.includes(s.card) ? `<button type="button" class="pic" data-id="${esc(s.card)}" tabindex="-1" aria-hidden="true">${tileImg(s.card)}</button>` : ''}<h2>${s.card ? `<button type="button" data-id="${esc(s.card)}">${esc(s.name)}</button>` : esc(s.name)}</h2>
+${picOf(s) ? `<button type="button" class="pic" data-id="${esc(picOf(s))}" tabindex="-1" aria-hidden="true">${tileImg(picOf(s))}</button>` : ''}<h2>${s.card ? `<button type="button" data-id="${esc(s.card)}">${esc(s.name)}</button>` : esc(s.name)}</h2>
 <dl><dt>Drivers</dt><dd>${s.drivers.map(part).join('')}</dd><dt>Modules</dt><dd>${s.modules.map(part).join('')}</dd>${s.gives.length ? `<dt>Adds</dt><dd class="sig">${s.gives.map(g => `<span>${esc(g)}</span>`).join('')}</dd>` : ''}</dl>
 </section>`).join('');
   // The system cards stand in the Systems part above.
@@ -121,6 +123,8 @@ export function cardFacts(id, bench, families, toys) {
       ...(backends ? [{ text: backends }] : []),
     ]
     : [card.file, ...card.also ?? []].map(x => ({ text: `shared/${x}` }));
+  // The cards that hold the knobs this card leaves out.
+  for (const m of card.more ?? []) if (bench[m]) facts.push({ text: `${bench[m].name} knobs`, to: `card:${m}` });
   if (f) facts.push({ text: plural(f.users.length, 'toy').replace(/^\d+ /, ''), strong: String(f.users.length), to: 'tab:toys' }, { text: 'main shelf', strong: String(f.users.filter((/** @type {any} */ u) => u.shelf === 'main').length), to: 'tab:toys' });
   return facts;
 }

@@ -32,8 +32,7 @@ export const COMPACT_FX = {
     brake: ['The brakes are off.', 'The car brakes.'], reverse: ['The lamps are off.', 'The car goes backwards.'],
     signal: ['No lamp blinks.', 'The left side blinks.', 'The right side blinks.', 'Both sides blink, as a warning.'],
   },
-  example: { name: 'The sedan in a scene', code: `import { loadCompact } from '../shared/vehicles/compactnear.js';
-import { makeCompact } from '../shared/vehicles/compact-tsl.js';
+  example: { name: 'The sedan in a scene', code: `import { loadCompact, makeCompact } from '../shared/vehicles/compact-tsl.js';
 await loadCompact();
 const sedan = makeCompact(TSL, GPU);
 scene.add(sedan.group);

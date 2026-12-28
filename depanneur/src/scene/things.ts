@@ -38,8 +38,8 @@ export function binBags(g: Group) {
   }
 }
 
-/** Montréal's col de cygne. The long arm levels out before the glass bowl. */
-export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {
+/** Montréal's col de cygne. The long arm levels out before the glass bowl. live takes the bowl and the light, g the metal. */
+export function lamp(live: Group, g: Group, x: number, z: number, o: { k?: number; shadow?: boolean; dx?: number } = {}): SpotLight {
   const { k = 170, shadow = false, dx = 0 } = o, y = POSTS.height + .14, hz = z + POSTS.arm;
   const join = y - 1.84;
   put(g, new CylinderGeometry(.06, .116, join, 16), M.steel, x, join / 2, z);
@@ -69,12 +69,12 @@ export function lamp(g: Group, x: number, z: number, o: { k?: number; shadow?: b
   put(g, new CylinderGeometry(.164, .151, .04, 24), M.steel, x, y + .016, hz).scale.z = 1.38;
   put(g, new CylinderGeometry(.148, .142, .017, 24), M.iron, x, y - .011, hz).scale.z = 1.34;
   box(g, M.steel, [x - .058, x + .058], [y, y + .036], [hz - .425, hz - .14]);
-  put(g, new SphereGeometry(.14, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp, x, y - .018, hz).scale.set(.97, .92, 1.31);
+  put(live, new SphereGeometry(.14, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.lamp, x, y - .018, hz).scale.set(.97, .92, 1.31);
   const l = new SpotLight(SODIUM, k, 22, 1.05, 0.7, 2);
   l.position.set(x, POSTS.height, hz);
   l.target.position.set(x + dx, 0, hz + 0.4);
   if (shadow) shade(l);
-  g.add(l, l.target);
+  live.add(l, l.target);
   return l;
 }
 
@@ -125,9 +125,9 @@ export function hydrant(g: Group, x: number, z: number) {
   snowCap(g, (u, v, h) => [x + .071 * u, .485 + h, z + .149 + .058 * v], .04);
 }
 
-/** A no-parking sign on a steel post. turn 0 faces +z. */
-export function noParking(g: Group, x: number, z: number, turn: number) {
-  const s = new Group(), w = 0.3, h = 0.45;
+/** A no-parking sign on a steel post. turn 0 faces +z. live takes the printed faces, g the metal. */
+export function noParking(live: Group, g: Group, x: number, z: number, turn: number) {
+  const s = new Group(), face = new Group(), w = 0.3, h = 0.45;
   box(s, M.steel, [-0.025, 0.025], [-0.1, 2.75], [-0.05, 0]);
   box(s, M.steel, [-w / 2, w / 2], [2.25, 2.25 + h], [0, 0.006]);
   snowCap(s, (u, v, depth) => [.154 * u, 2.25 + h + depth, .027 * v], .048);
@@ -143,7 +143,7 @@ export function noParking(g: Group, x: number, z: number, turn: number) {
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 8;
-  put(s, new PlaneGeometry(w - 0.01, h - 0.01), new MeshStandardMaterial({ map, roughness: 0.6 }), 0, 2.25 + h / 2, 0.008);
+  put(face, new PlaneGeometry(w - 0.01, h - 0.01), new MeshStandardMaterial({ map, roughness: 0.6 }), 0, 2.25 + h / 2, 0.008);
   // A temporary orange snow-loading ban, wired below the permanent sign.
   const tow = paint(480, 264, d => {
     d.fillStyle = '#ff6714'; d.fillRect(0, 0, 480, 264);
@@ -152,9 +152,11 @@ export function noParking(g: Group, x: number, z: number, turn: number) {
     d.font = 'bold 92px Arial'; d.fillText('19 h - 7 h', 307, 109, 290);
     d.font = 'bold 56px Arial'; d.fillText('DÉNEIGEMENT  →', 240, 226, 447);
   });
-  sticker(s, tow, .015, 1.92, .013, .47, .26, -.055);
+  sticker(face, tow, .015, 1.92, .013, .47, .26, -.055);
   for (const y of [1.825, 2.01]) box(s, M.iron, [-.04, .04], [y, y + .008], [-.06, .02]);
-  s.position.set(x, 0, z);
-  s.rotation.y = turn;
-  g.add(s);
+  for (const [part, to] of [[s, g], [face, live]] as const) {
+    part.position.set(x, 0, z);
+    part.rotation.y = turn;
+    to.add(part);
+  }
 }

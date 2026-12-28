@@ -1,11 +1,20 @@
 // Where people can walk: the pavements, both stations, the halls and the bridges, and the stairs between them. Pure: no three.js here.
-import { foot, makeRoutes, post, round } from '../../../shared/diorama/routes.js';
+import { foot, makeRoutes, post, round, wall } from '../../../shared/diorama/routes.js';
 import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
-import { BLOCK, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within } from './dims.ts';
-import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square } from './lanes.ts';
-import { BUILDINGS, DECKS, ROADS, STATION } from './map.ts';
+import { COLUMN, COLUMNS, LIFT, SCREEN, SCREENS } from './lower.ts';
+import { BLOCK, columns, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within } from './dims.ts';
+import { EAST_BRIDGE, EAST_HALL } from './frames.ts';
+import { GATE, LINKS, ROWS, spread } from './gates.ts';
+import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square, STOPS } from './lanes.ts';
+import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from './map.ts';
 import type { Point } from './map.ts';
 import { STREET } from './green.ts';
+import { BLOCKS, ISLANDS, MASTS, onLot, PLANTS } from './carpark.ts';
+import { BACK_WALL, BIKES, BOXES, FRONT, MACHINES, PIERS, ROOMS, SOUTH_STAIRS, WEST_WALL } from './south.ts';
+import { lowEnd, MAST, MASTS as STEMS } from './roofs.ts';
+import { SOLID } from './shelters.ts';
+import { CLOSED } from './southeast.ts';
+import { ENTRY, LOW, STORE } from './store.ts';
 import { HOLDERS } from './wires.ts';
 import type { Corner } from './zebras.ts';
 import { ZEBRAS } from './zebras.ts';
@@ -38,8 +47,17 @@ function pieces(line: readonly Point[]): Point[][] {
     out.push([left[(i || left.length) - 1], left[i], left[(i + 1) % left.length]]);
     left.splice(i, 1);
   }
-  return out;
+  // A sliver has sides that never meet, so with its padding it would be a wall across the whole block.
+  return out.filter(l => Math.min(...l.map((a, i) => { const b = l[(i + 1) % l.length]; return Math.max(...l.map(p => Math.abs(turn(a, b, p)))) / Math.hypot(b[0] - a[0], b[1] - a[1]); })) > 0.4);
 }
+/** A building as walls. A sharp corner gets a blunt end, or its padding would reach metres out over the pavement. */
+const solid = (line: readonly Point[]) => pieces(line).map((l): Wall => {
+  const { sides, pad } = round(l, 0.35);
+  return { pad, sides: sides.flatMap((s, i) => {
+    const q = sides[(i + 1) % sides.length], [x, z] = l[(i + 1) % l.length], u = s.x + q.x, v = s.z + q.z, long = Math.hypot(u, v);
+    return long > 1.2 ? [s] : [s, { x: u / long, z: v / long, d: (u * x + v * z) / long }];
+  }) };
+});
 
 // ---- The street ----
 const [O, U, V] = [CORNER, square(1, 0), square(0, 1)], [ux, uz, vx, vz] = [U[0] - O[0], U[1] - O[1], V[0] - O[0], V[1] - O[1]], det = ux * vz - uz * vx;
@@ -59,7 +77,7 @@ const DROPS: Wall[] = [
   [D[1], [-47.9, -26.4], [-47.9, -72], [-105, -73], D[2]] as Point[],
   [[-22.3, -25.8], B[0], B[10], [93, -72], [-33, -72], [-33.6, -42.4]] as Point[],
 ].map(l => round(l, 0.35));
-const SIGNS = Object.values(BUSES).map(({ way, halt }) => { const p = pose(way, halt - 0.4, { x: 0, z: 0, dx: 1, dz: 0 }); return signAt(p); });
+const SIGNS = STOPS.map(id => { const { way, halt } = BUSES[id]; const p = pose(way, halt - 0.4, { x: 0, z: 0, dx: 1, dz: 0 }); return signAt(p); });
 /** The first spot to the right of a way that lies this far past the kerb. */
 export function besideKerb(p: { x: number; z: number; dx: number; dz: number }, far: number): Point {
   let off = 1.2;
@@ -70,67 +88,84 @@ export function besideKerb(p: { x: number; z: number; dx: number; dz: number }, 
 export function signAt(p: { x: number; z: number; dx: number; dz: number }): Point { return besideKerb(p, 0.5); }
 /** True where less than 2 m lie between a building and the kerb. */
 const narrow = (p: Point) => BUILDINGS.some(b => nearest([...b.line, b.line[0]], p).d + Math.max(0, pastKerb(p)) < 2);
-const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, 0.3)), ...[-1, 1].flatMap(u => [-1, 1].map(v => post(...poleOf(u, v), 0.15, 0.3))), ...SIGNS.map(p => post(...p, 0.05, 0.3)),
-  // Where a pavement is narrow, people squeeze past the trunk.
+// Where a pavement is narrow, people squeeze past a trunk or a lamp post.
+const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, narrow(p) ? 0.05 : 0.3)), ...[-1, 1].flatMap(u => [-1, 1].map(v => post(...poleOf(u, v), 0.15, 0.3))), ...SIGNS.map(p => post(...p, 0.05, 0.3)),
+  // The guideway's columns.
+  ...[TRACKS.upperWest, TRACKS.upperEast].flatMap(columns).filter(c => c.z > -26 && c.z < BLOCK.front).map(c => post(c.x, c.z, 0.7, 0.35)),
   ...STREET.filter(t => !t.back).map(t => post(t.x, t.z, 0.12, narrow([t.x, t.z]) ? 0.05 : 0.35))];
-const { houseEast, houseWest, overEast, overWest, island, outer, canopy } = STATION;
+const { houseEast, houseWest, overWest, island, outer, canopy } = STATION;
 
 // ---- The stairs ----
-/** The stairs in the two station houses: the foot on the street, the top on the upper floor, and the width. */
-export const STAIRS = { east: { foot: [-29.6, -28.5] as Point, top: [-22.3, -16.6] as Point, w: 2.6 }, west: { foot: [-38.4, -17.6] as Point, top: [-31.4, -6.2] as Point, w: 2.2 } };
+/** One flight of stairs: its foot, its top and its width. hole is how long the hole over its end is. */
+export interface Flight { foot: Point; top: Point; w: number; hole?: number }
+/** The stairs in the two station houses, in the south lobby and behind the door on 10th Avenue: the foot on the street or in the hall, the top on the upper floor. */
+export const STAIRS: Record<'east' | 'west' | 'outer' | 'island' | 'tenth', Flight> = { ...SOUTH_STAIRS, east: { foot: [-35.9, -39] as Point, top: [-26, -24] as Point, w: 2.8 }, west: { foot: [-38.4, -17.6] as Point, top: [-31.4, -6.2] as Point, w: 2.2 } };
 /** The hole over the end of a flight of stairs. */
-export function wellOf({ foot: a, top: b, w }: typeof STAIRS.east): Point[] {
-  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), c = mix(b, a, 5 / long), n = [-(b[1] - a[1]) / long * w / 2, (b[0] - a[0]) / long * w / 2];
+export function wellOf({ foot: a, top: b, w, hole = 5 }: Flight): Point[] {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), c = mix(b, a, hole / long), n = [-(b[1] - a[1]) / long * w / 2, (b[0] - a[0]) / long * w / 2];
   return [[b[0] + n[0], b[1] + n[1]], [c[0] + n[0], c[1] + n[1]], [c[0] - n[0], c[1] - n[1]], [b[0] - n[0], b[1] - n[1]]];
 }
 /** People step on this far before the end. */
 const STEP = 0.9;
 const before = (a: Point, b: Point): Point => mix(a, b, -STEP / Math.hypot(b[0] - a[0], b[1] - a[1]));
 const inner = (a: Point, b: Point, d: number): Point => mix(a, b, d / Math.hypot(b[0] - a[0], b[1] - a[1]));
-/** The ramps up to the hall: from the street before it, and in the big house. */
-export const RAMPS = { door: { a: [-43, -23.1] as Point, b: [-43, -25.2] as Point, w: 7 }, house: { a: [-31.3, -31.4] as Point, b: [-33.6, -33.2] as Point, w: 2.4 } };
+/** The ramp up to the hall. */
+export const RAMP = { a: [-43, -23.1] as Point, b: [-43, -25.2] as Point, w: 7 };
+
+/** Each row of fare gates is shut from wall to wall. Its lanes are ways of their own. */
+const SHUT = (floor: FloorId) => ROWS.filter(r => r.floor === floor).map(({ mid: [x, z], across: [u, v], ends: [lo, hi] }) => strip([x + u * lo, z + v * lo], [x + u * hi, z + v * hi], GATE.long / 2, 0.35));
 
 /** One corner of the street. */
 const corner = (u: number, v: number, more: Wall[] = []): Floor => ({
   y: 0, lane: 0.45, rise: street,
   inside: (x, z) => { if (x < BLOCK.x0 + 0.5 || x > BLOCK.x1 - 0.5 || z > BLOCK.front - 0.5 || z < BLOCK.back) return false; const [p, q] = onAxes(x, z); return p * u > 0 && q * v > 0; },
-  walls: [...ROAD, ...DROPS, ...POSTS, ...BUILDINGS.flatMap(b => pieces(b.line).map(l => round(l, 0.35))), ...more],
+  walls: [...ROAD, ...DROPS, ...POSTS, ...[...BUILDINGS.map(b => b.line), ...STORE].flatMap(solid), ...more],
 });
 /** An upper floor. Its outline is made of outlines that touch, and walls that stand round them. */
 const upper = (parts: readonly (readonly Point[])[], walls: Wall[]): Floor => ({ y: UPPER, lane: 0.5, walls, inside: (x, z) => parts.some(l => within([x, z], l)) });
-const stairs = (s: typeof STAIRS.east) => ({ low: strip(inner(s.foot, s.top, 0.35), s.top, s.w / 2, 0.3), well: round(wellOf({ ...s, top: inner(s.top, s.foot, 0.35) }), 0.3) });
-const EAST = stairs(STAIRS.east), WEST = stairs(STAIRS.west);
+const stairs = (s: Flight) => ({ low: strip(inner(s.foot, s.top, 0.35), s.top, s.w / 2, 0.3), well: round(wellOf({ ...s, top: inner(s.top, s.foot, 0.35) }), 0.3) });
+const EAST = stairs(STAIRS.east), WEST = stairs(STAIRS.west), OUTER = stairs(STAIRS.outer), ISLAND = stairs(STAIRS.island), SOUTH = stairs(STAIRS.tenth);
 
+/** The round columns on one floor. */
+const stems = (foot: 'hall' | 'platform') => COLUMNS.filter(c => c.foot === foot).map(c => post(c.x, c.z, COLUMN, 0.3));
 export const FLOORS: Record<FloorId, Floor> = {
   station: {
-    ...corner(1, -1, [...fences(houseEast, [0, 2]), ...fences(houseWest, [1, 3]), EAST.low, WEST.low,
+    ...corner(1, -1, [...fences(LOW.east), ...fences(LOW.west, [1]), WEST.low, ...SHUT('station'),
+      // The station's front beside the store, but for its door.
+      fence(ENTRY.at(-0.5), ENTRY.at(ENTRY.piers[0][1])), fence(ENTRY.at(ENTRY.piers[1][0]), ENTRY.at(ENTRY.wide)),
       // The hall's glass front, but for its way in, and its end inside the big house.
       fence([HALL.x0, -24.5], [-46.8, -24.5]), fence([-39.2, -24.5], [HALL.x1, -24.5]),
+      // The shelters at the bus stops, and the masts of the roof over the forecourt.
+      ...SOLID.station.map(l => round(l, 0.25)),
+      ...STEMS.map(m => post(...m.at, MAST.foot, 0.3)),
       ...[0.06, 0.35, 0.65, 0.94].map(t => post(...mix(mix(canopy[0], canopy[1], 0.5), mix(canopy[3], canopy[2], 0.5), t), 0.13, 0.3))]),
     inside: (x, z) => {
       if (x > BLOCK.x1 - 0.5 || x < BLOCK.x0 + 0.5 || z < BLOCK.back) return false;
       const [p, q] = onAxes(x, z);
       return p > 0 && q < 0 && !(x > HALL.x0 && x < HALL.x1 && z < -24.4 && z > HALL.north);
     },
-    rise: (x, z) => street(x, z) + (within([x, z], houseEast) || within([x, z], houseWest) ? 0.12 : 0),
+    rise: (x, z) => street(x, z) + (within([x, z], LOW.west) ? 0.12 : 0),
   },
-  shops: corner(-1, -1), south: corner(-1, 1), market: corner(1, 1),
-  hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2])] },
+  shops: corner(-1, -1), south: corner(-1, 1, SOLID.south.map(l => round(l, 0.25))),
+  // The south lobby has rooms in its middle, and is open to the street on both sides of them. A wall parts it from the hall on 10th Avenue. The closed bank has a fence.
+  market: { ...corner(1, 1, [round(CLOSED, 0.3), ...BOXES.map(l => round(l, 0.35)), round(ROOMS, 0.35), round(WEST_WALL, 0.35), round(BACK_WALL, 0.35), ...[BIKES, ...FRONT, ...MACHINES].map(l => round(l, 0.3)), ...PIERS.map(p => post(...p, 0.6, 0.35)), OUTER.low, ISLAND.low, SOUTH.low, ...SHUT('market'),
+    // The rows of parked cars, the islands, the trees and the lamp posts of the car park.
+    ...[...BLOCKS, ...ISLANDS].map(l => round(l, 0.35)), ...PLANTS.filter(p => p.kind !== 'laurel').map(p => post(p.x, p.z, 0.15, 0.3)), ...MASTS.map(p => post(...p, 0.32, 0.3))]),
+    rise: (x, z) => street(x, z) + (onLot([x, z]) ? 0.05 : 0) },
+  hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), EAST.low, ...stems('hall')] },
   lower: {
     y: 0, lane: 0.5, rise: x => lower(x), inside: (x, z) => x > LOWER.x0 + 0.5 && x < LOWER.x1 - 0.5 && z > edges(x).north + 0.35 && z < edges(x).south - 0.35,
-    walls: [foot(DOWN), ...lowerPosts().map(x => post(x, LOWER.mid, 0.18, 0.35))],
+    walls: [foot(DOWN), wall(LIFT.x0, LIFT.x1, LOWER.mid - LIFT.half, LOWER.mid + LIFT.half, 0.35), ...stems('platform'), ...SCREENS.map(x => strip([x - SCREEN.long / 2, LOWER.mid], [x + SCREEN.long / 2, LOWER.mid], SCREEN.wing, 0.3))],
   },
-  east: upper([houseEast, overEast, outer], [...fences(houseEast, [0]), ...fences(overEast, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well]),
-  west: upper([houseWest, overWest, island], [...fences(houseWest, [3]), ...fences(overWest, [0, 2]), fence(island[0], island[1]), fence(island[2], island[3]), fence(island[3], island[0]), WEST.well]),
+  east: upper([EAST_HALL, EAST_BRIDGE, outer], [...fences(EAST_HALL, [0]), ...fences(EAST_BRIDGE, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well, OUTER.well]),
+  // Nobody walks where the old hall's roof comes down.
+  west: (f => ({ ...f, inside: (x: number, z: number) => f.inside(x, z) && !lowEnd([x, z]) }))(upper([houseWest, overWest, island], [...fences(houseWest, [3]), ...fences(overWest, [0, 2]), fence(island[0], island[1]), fence(island[2], island[3]), fence(island[3], island[0]), WEST.well, ISLAND.well, SOUTH.well])),
 };
-/** Where the posts of the lower platform's roof stand along x. */
-export function lowerPosts(): number[] {
-  const out = [];
-  for (let x = LOWER.x0 + 4; x < LOWER.x1; x += 9) if (!(x > DOWN.x1 - 1 && x < DOWN.x2 + 2)) out.push(x);
-  return out;
-}
-const flightOf = (s: typeof STAIRS.east, up: FloorId): Stairs<FloorId> => ({ a: before(s.foot, s.top), b: before(s.top, s.foot), ends: ['station', up], w: s.w });
-/** The stairs and the ramps at an angle. */
-export const CLIMBS: Stairs<FloorId>[] = [flightOf(STAIRS.east, 'east'), flightOf(STAIRS.west, 'west'), ...Object.values(RAMPS).map((r): Stairs<FloorId> => ({ a: r.a, b: r.b, ends: ['station', 'hall'], w: r.w }))];
-/** The ways over all floors. */
-export const ROUTES = makeRoutes<FloorId>({ floors: FLOORS, links: [[DOWN, 'hall', 'lower']], crossings: ZEBRAS, stairs: CLIMBS });
+const flightOf = (s: Flight, down: FloorId, up: FloorId): Stairs<FloorId> => ({ a: before(s.foot, s.top), b: before(s.top, s.foot), ends: [down, up], w: s.w });
+/** The stairs and the ramp at an angle. */
+export const CLIMBS: Stairs<FloorId>[] = [flightOf(STAIRS.east, 'hall', 'east'), flightOf(STAIRS.west, 'station', 'west'), flightOf(STAIRS.outer, 'market', 'east'), flightOf(STAIRS.island, 'market', 'west'), flightOf(STAIRS.tenth, 'market', 'west'), { a: RAMP.a, b: RAMP.b, ends: ['station', 'hall'], w: RAMP.w }];
+const net = makeRoutes<FloorId>({ floors: FLOORS, links: [[DOWN, 'hall', 'lower']], crossings: ZEBRAS, stairs: [...CLIMBS, ...LINKS] });
+let seed = 7;
+const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+/** The ways over all floors. Each one leads through its own lane of the fare gates. */
+export const ROUTES: typeof net = { ...net, route(a, b) { const way = net.route(a, b); return way && spread(way, net.route, chance); } };

@@ -3,7 +3,7 @@
 // It joins the near model, the metallic paint, the glass, the wear and the lamps in one call.
 // The toy passes the three/tsl and three/webgpu namespaces.
 //
-//   await loadCompact();                     // compactnear.ts; without it the car has its first body
+//   await loadCompact();                     // without it the car has its first body
 //   const sedan = makeCompact(TSL, GPU);
 //   scene.add(sedan.group);                  // x forward, y up, the ground at 0
 //   sedan.set({ coat: 0.3, lamps: 1 });      // the knobs of COMPACT_FX, live
@@ -14,7 +14,10 @@
 import { Color, Vector2 } from 'three';
 import { blink, makeCar } from './car.js';
 import { COMPACT_FX } from './compact-fx.js';
+import { compactNear } from './compactnear.js';
 import { rigCar } from './rig-tsl.js';
+
+export { loadCompact } from './compactnear.js';
 
 /** The car's own paint: a deep phthalo green. */
 export const COMPACT_GREEN = 0x0a4638;
@@ -36,6 +39,23 @@ function adopt(G, group) {
   }
   return own;
 }
+/** Gives the parts pictures of the caller's three.js, for the same reason. */
+function pictures(G, coats) {
+  const near = compactNear(), made = new Map(), loader = new G.TextureLoader();
+  for (const m of coats) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'aoMap']) {
+    const old = m[k];
+    if (!old || old instanceof G.Texture) continue;
+    if (!made.has(old)) {
+      // A picture that still loads has no image yet, so it loads again from the model's file.
+      const from = m.name === 'seat' ? near?.leather?.[k === 'normalMap' ? 'bump' : 'wear'] : near?.face, t = !old.image && from ? loader.load(from) : new G.CanvasTexture(old.image);
+      Object.assign(t, { colorSpace: old.colorSpace, anisotropy: old.anisotropy, wrapS: old.wrapS, wrapT: old.wrapT });
+      made.set(old, t);
+    }
+    m[k] = made.get(old);
+  }
+}
+// The lamps' level at 100 %. Under it a lamp looks like a parking light.
+const FULL = 3;
 const WAYS = ['off', 'left', 'right', 'both'];
 
 /**
@@ -51,6 +71,7 @@ export function makeCompact(T, G, { paint = COMPACT_GREEN, plate = 'short', rig 
   car.body = rigCar(T, G, car, { still: true, looks: { rough, metalShare, paneShine, wearShare }, lamps: { level, stop, turn: u.turn, back } }) ?? car.body;
   const group = car.group = adopt(G, car.group);
   const coats = new Set(group.children.map(part => part.material).filter(m => m.isMeshStandardNodeMaterial)), pane = [...coats].find(m => m.name === 'glass');
+  pictures(G, new Set(group.children.map(part => part.material)));
   let time = 0;
   const wink = () => { blink(turn, WAYS[Math.round(knobs.signal)] ?? 'off', time, !time); u.turn.value.set(turn.x, turn.y); };
 
@@ -69,7 +90,7 @@ export function makeCompact(T, G, { paint = COMPACT_GREEN, plate = 'short', rig 
       metalShare.value = knobs.metal;
       paneShine.value = knobs.paneShine;
       wearShare.value = knobs.wear;
-      level.value = knobs.lamps;
+      level.value = knobs.lamps * FULL;
       stop.value = knobs.brake;
       back.value = knobs.reverse;
       wink();

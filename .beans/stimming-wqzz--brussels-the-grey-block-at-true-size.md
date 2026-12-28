@@ -1,11 +1,11 @@
 ---
 # stimming-wqzz
 title: 'Brussels: the grey block at true size'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-26T22:09:19Z
-updated_at: 2026-12-26T22:15:20Z
+updated_at: 2026-12-27T17:25:47Z
 parent: stimming-xo4w
 ---
 
@@ -19,4 +19,8 @@ Stage 1 of stimming-xo4w. Tom, 2026-12-26: "Yes, build it grey".
 - [x] The third place in Settings, `?place=brussels`
 - [x] Test: `tests/brussels.test.mjs`
 - [x] Checked by eye from each side, from above and in the metro station, against photographs and the satellite picture
-- [ ] Tom looks
+- [x] Tom looks: "ok", 2026-12-27
+
+## Summary of Changes
+
+The north end of Brussels-Midi at true size in plain grey: viaduct, tracks, platforms, covered street, streets, buildings, tower, ticket hall and two metro levels. It is the third place in Transit hub.

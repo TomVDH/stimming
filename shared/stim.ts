@@ -14,6 +14,8 @@ slider?: SliderSpec;
 settings?: SettingRow[];
     // Rows that trade looks for speed: a collapsible Performance group in Settings (Tom, 2026-12-07).
     performance?: SettingRow[];
+    // The switches of costly light: a collapsible Advanced graphics group in Settings. Make them with graphics.ts.
+    graphics?: SettingRow[];
 dev?: SettingRow[];
 keys?: KeyEntry[];
 help?: KeyEntry[];

@@ -1,4 +1,4 @@
-// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, six trains, a subway train, a metro, a shunter and a freight train, at true size.
+// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, seven trains, a subway train, two metros, a light train, a shunter, a freight train and a ferry, at true size.
 // WebGL2, three.js 0.170. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //
@@ -6,8 +6,8 @@
 //   const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), values });
 //   const cabs = V.body('trainCab', 2), cars = V.cars('sedan', 8);
 //   cabs.set(matrix, { near: 1 }); cabs.done();      // each frame: set each copy, then done
-import { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
-import type { Camera, Color, Group, Material, Matrix4, Mesh, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
+import { Color, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, PMREMGenerator, Vector2 } from 'three';
+import type { Camera, Group, Material, Matrix4, Mesh, PerspectiveCamera, Texture, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { cityBike, farBike } from './bike.js';
 import { bendyFront, bendyRear, cityBus } from './bus.js';
@@ -17,13 +17,17 @@ import type { Signal } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
 import type { Body, Look, Place } from './kit.js';
 import { doubleCab, doubleMid } from './doubledeck.js';
+import { commuterCab, commuterCoach, commuterLoco } from './commuter.js';
+import { ferry } from './ferry.js';
 import { container, dieselLoco, hopper, tankCar, wellCar } from './freight.js';
+import { lightCab, lightMate } from './lighttrain.js';
 import { metroCab, metroMid } from './metro.js';
+import { firstMetroCar } from './firstmetro.js';
 import { hstCab, hstMid, hstPower } from './highspeed.js';
 import { icCoach, icLoco } from './intercity.js';
 import { blueCab, blueMid, bluePower, blueTwin } from './bluehst.js';
 import { redEnd, redMid, redPower } from './redhst.js';
-import { RARE, rareCar } from './sizes.js';
+import { CAR_PAINTS, carPaint, RARE, rareCar } from './sizes.js';
 import type { BodyId, CarKind, Livery } from './sizes.js';
 import { BUS_SPRINGS, SPRINGS } from './springs.js';
 import type { Sway } from './springs.js';
@@ -36,11 +40,11 @@ import { trainCab, trainMid } from './train.js';
 import { tramCab, tramFold, tramHung, tramMid } from './tram.js';
 import { VEHICLES_FX } from './vehicles-fx.js';
 
-export { VEHICLES } from './sizes.js';
+export { CAR_PAINTS, carPaint, VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
-// Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower };
+// Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses, the subway train and the one-floor train take a livery.
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, firstMetroCar, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry, commuterCab, commuterCoach, commuterLoco, lightCab, lightMate };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {
@@ -59,8 +63,16 @@ const RARE_PAINT = 0x0a4638;
 const CLOSE = 0.1;
 // The tail lamps' light: on the move, then with the brakes on.
 const DIM = 0.12, FULL = 0.6;
-/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. The rare car shows signal on its indicators, and keeps its own paint. */
-export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color; signal?: Signal }
+// A copy with less than no light has its head lamps off too.
+const OFF = -1;
+// The street paints, as colours.
+const STREET = CAR_PAINTS.map(p => new Color(p.hex));
+/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. signal blinks its indicators.
+ * paint is a colour, or a number from 0 to 1.
+ * The number picks a street paint.
+ * The rare car keeps its own paint.
+ * dark: all lamps are off, for a car that is parked. The rare car takes no dark. */
+export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color | number; signal?: Signal; dark?: boolean }
 /** set adds one car for this frame; done draws the cars that set added. */
 export interface Cars { length: number; wb: number; track: number; set: (m: Matrix4, state: CarState) => void; done: () => void }
 
@@ -68,7 +80,7 @@ export interface Cars { length: number; wb: number; track: number; set: (m: Matr
  * mirror is where they drive, for a toy that traces their reflections and shadows (trace.ts). */
 export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...rest }: Omit<Place, 'boxes'> & { values?: Record<string, number>; mirror?: MirrorArea }) {
   const boxes = mirror ? makeBoxes(mirror) : null, place: Place = { ...rest, boxes };
-  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 } }, trace = { value: 0 }, beam = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
+  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 }, damp: { value: 0 } }, trace = { value: 0 }, beam = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
   /** Takes the values again after a change. */
   const tune = () => {
     for (const k of ['mirror', 'inside', 'lamps', 'glass', 'tint'] as const) look[k].value = values[k];
@@ -99,6 +111,8 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
 
   return {
     values, tune,
+    /** How wet the rain makes a ship, 0 to 1. */
+    damp: look.damp!,
     /** The rare car's kind, on the pages that have it, or null. The toy gives it to one car of its traffic, and calls cars(rare, 1). */
     rare: rareCar(),
     /** The uniform uTrace of mirror.ts: the strength of the traced reflections. */
@@ -111,7 +125,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     beams: (count: number) => makeBeams(place, beam, count),
     /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. livery: the colours.
      * parked: the copies never move, so set them once. They cast no shadow, and no ray meets them. */
-    body: (id: BodyId, count: number, { wire, livery, parked }: { wire?: number; livery?: Livery; parked?: boolean } = {}): Body => make(count, () => BODIES[id](wire, livery), parked),
+    body: (id: BodyId, count: number, { wire, livery, parked }: { wire?: number; livery?: Livery; parked?: boolean } = {}): Body => make(count, () => BODIES[id](wire, livery), parked, id === 'ferry'),
     /** Makes count cars of one kind. The rare kind is heavy: one is enough. */
     cars(kind: CarKind, count: number): Cars {
       // The rare car is the close-up model. Rays meet its far model, so the traced picture stays cheap.
@@ -119,12 +133,15 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
       const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: rare ? RARE_PAINT : 0xffffff, finish: rare ? 'metal' : 'gloss', seed: SEED, rig: true, far: !rare, lamps: look.lamps, signals: turns });
       const spots = new InstancedBufferAttribute(new Float32Array(16 * count), 16), tint = new InstancedBufferAttribute(new Float32Array(3 * count), 3);
       const ride = new InstancedBufferAttribute(new Float32Array(4 * count), 4), glow = new InstancedBufferAttribute(new Float32Array(count), 1);
+      // Each copy's indicators: the light of the left ones, then of the right ones.
+      const turn = new InstancedBufferAttribute(new Float32Array(2 * count), 2), side = new Vector2();
       /** Makes the copies of one model. They share their places. painted: the material that takes each copy's paint. */
       const copies = (from: Group, painted: Material | null) => (from.children as Mesh[]).map(o => {
         o.updateMatrix();
         const g = o.geometry.applyMatrix4(o.matrix), mat = o.material as Material, m = new InstancedMesh(g, mat, count);
         g.setAttribute('ride', ride);
         g.setAttribute('glow', glow);
+        g.setAttribute('turn', turn);
         m.instanceMatrix = spots;
         if (mat === painted && !CARS[kind].steel) m.instanceColor = tint;
         m.renderOrder = o.renderOrder;
@@ -161,16 +178,21 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
       if (far) place.dress?.(far.group.children[0].customDepthMaterial!, 'shadow');
       return {
         length, wb, track,
-        set(m, { way, sway, brake, paint, signal = 'off' }) {
+        set(m, { way, sway, brake, paint, signal = 'off', dark = false }) {
           m.toArray(spots.array, 16 * n);
           ride.setXYZW(n, way, sway.y, sway.pitch, sway.roll);
-          glow.setX(n, brake ? FULL : DIM);
-          if (rare) { blink(turns.value, signal, performance.now() / 1000, calm); n++; } else paint.toArray(tint.array, 3 * n++);
+          glow.setX(n, dark && !rare ? OFF : brake ? FULL : DIM);
+          const t = performance.now() / 1000;
+          if (rare) { blink(turns.value, signal, t, calm); n++; return; }
+          // No two cars blink in step.
+          blink(side, signal, t + 0.37 * n, calm);
+          turn.setXY(n, side.x, side.y);
+          (typeof paint === 'number' ? STREET[carPaint(paint)] : paint).toArray(tint.array, 3 * n++);
         },
         done() {
           drawn = n;
           for (const m of meshes) m.count = n;
-          spots.needsUpdate = tint.needsUpdate = ride.needsUpdate = glow.needsUpdate = true;
+          spots.needsUpdate = tint.needsUpdate = ride.needsUpdate = glow.needsUpdate = turn.needsUpdate = true;
           n = 0;
         },
       };

@@ -56,6 +56,7 @@ BLOCK.weld();
 - `into()` sends parts to a kind. A `left`, `right`, `front` or `back` wall opens when it faces the camera. A `wire` casts no shadow.
 - A solid box of 25 cm or more goes into the distance field by itself. Then it casts the long shadows and shades the rooms.
 - `street` is the street's height at the origin and its climb a metre in `x` and in `z`. The puddles' mirror lies in that plane.
+- `drains` in `makeSkin` is optional: a GLSL test on `p`, such as `'p.y > 10.0'`, for level parts where no puddle stands.
 - `makeCover()` (`cover.ts`) draws the block once from above. Give it to `makeSkin`, `makeRain` and `makeLight`: then every roof keeps the rain off, however thin, and a deep trench gets wet too. Without it the rain walks through the distance field, and `roofGlsl()` names the thin roofs.
 - Vehicles take `CUT.dress`, so that they fade past the block too.
 
@@ -68,8 +69,20 @@ Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring,
 3. `makeShade`, `makeRays`, `makeLight`.
 4. `boot()` calls `lightUp()` when all parts and vehicles stand.
 
-Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
+Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. For lamps on the earth, pass `ground: CUT.ground`, set `earth` on each `head()`, and add them inside `parts.into('earth', …)`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
+Mountains behind the block come from `makeRidge({ scene, fill, outlines, back, mid, cover })` (`ridge.ts`): `outlines` from a height map (`transit/bake/ridge.py` writes them), `back` the compass heading of the block's back, and `cover` the clouds, so that the tops go in the rain. It needs no call for each frame.
 Trees and bushes come from `makeTrees(parts)` (`trees.ts`). `parts.add()` takes a tint, so that no two have the same green.
+
+Open water comes from `makeWater()` (`water.ts`): a harbour, a canal or a basin at any height. It takes three joins:
+
+```ts
+export const HARBOUR = makeWater({ renderer, scene, camera, key, fill, level, outline, again: () => LOOP.draw() });
+makeRays({ ...place, puddle: HARBOUR.beside(PUDDLE) });   // its mirror, next to that of the street
+makeLight({ ...place, effects: [HARBOUR] });              // its surface, once the light stands
+makeSea({ weather }).join({ blockwater: HARBOUR });       // its waves; call to(seconds) each frame
+```
+
+A boat leaves a wake (`wake.ts`). Pass `boat: { long, wide, hull, cell }` to `makeWater()`, where `hull` is how far each hull lies from the middle line and `cell` the wake's texel in metres. Then call `HARBOUR.sail(trail)` when the boat has moved: where its middle was, the newest place first, each with its way, its speed and its age. An empty list takes the wake away.
 
 ## 4. People
 
@@ -96,16 +109,17 @@ boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights, rays, grade, 
 
 ## 6. Dev sheet
 
-Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Block screen light, Lamp shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Fountain, Block water, Far ridge, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+For shadows of people and vehicles from the street lamps, give `makeRays()` one more part: `lampshade: fxValues(LAMPSHADE_FX, TOY)`. The lamps come from `makeSoft()`.
 
 ## See each effect alone
 
-Six Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Puddle mirror](../../shaderbench/?m=puddlemirror) and [Block rain](../../shaderbench/?m=blockrain).
+Eleven Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Block screen light](../../shaderbench/?m=blockscreen), [Lamp shadows](../../shaderbench/?m=lampshade), [Puddle mirror](../../shaderbench/?m=puddlemirror), [Block rain](../../shaderbench/?m=blockrain), [Fountain](../../shaderbench/?m=fountain), [Block water](../../shaderbench/?m=blockwater) and [Far ridge](../../shaderbench/?m=farridge).
 That file is also the shortest whole diorama to copy the wiring from.
 
 ## Limits now
 
 - WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
 - The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `transit/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
-- One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. A second mirror level needs a second view.
+- One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. Open water at another height has a view of its own: `makeWater()` (`water.ts`).
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

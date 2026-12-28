@@ -28,19 +28,23 @@ export const LEVELS = ['Low', 'Standard', 'High'];
  * @param {number} [options.fps] Frames under this rate count as slow. 38 by default.
  * @param {number} [options.settle] Seconds the watch waits after a step, on a fresh average. 0 by default: it watches on at once.
  * @param {((level: number, rung: number) => void) | null} [options.onChange] Hears each new level (0, 1 or 2) and rung.
+ * @param {() => 'low' | 'medium' | 'high' | null} [options.tier] The toy's own choice, in place of the site's quality. Low is ratio 1, medium Standard. Call reset() when it changes.
  */
-export function detail({ maxDpr = 2, budget = 1.4e6, steps = 1, fps = 38, settle = 0, onChange = null } = {}) {
+export function detail({ maxDpr = 2, budget = 1.4e6, steps = 1, fps = 38, settle = 0, onChange = null, tier = () => null } = {}) {
   const GRACE = 4, HOLD = 2;
   let rung = 0, runT = 0, avg = 1 / 60, slowT = 0;
   const clear = () => { rung = 0; runT = 0; avg = 1 / 60; slowT = 0; };
   const d = {
-    get level() { return Math.max(0, (quality() === 'high' ? 2 : 1) - rung); },
+    get level() { const t = tier(); return Math.max(0, (t ? ['low', 'medium', 'high'].indexOf(t) : quality() === 'high' ? 2 : 1) - rung); },
     // The rungs stepped down so far: 0 to steps.
     get rung() { return rung; },
     // The smoothed frame time in seconds.
     get frameTime() { return avg; },
     // The pixel ratio for a w x h surface, by the site's rules.
-    dpr(w, h) { return pixelRatio(w, h, { maxDpr, budget, low: rung > 0 }); },
+    dpr(w, h) {
+      const t = tier();
+      return pixelRatio(w, h, { maxDpr, budget, low: rung > 0 || t === 'low', ...(t ? { quality: t === 'high' ? 'high' : 'standard' } : {}) });
+    },
     // Watches the frame time. The first four seconds do not count: shaders compile then.
     // Two seconds under the fps mark step down one rung.
     frame(dt) {

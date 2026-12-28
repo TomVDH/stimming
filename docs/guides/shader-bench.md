@@ -74,6 +74,49 @@ deck.set({ ...DECK, ...fxValues(STORMBASE_FX, 'mytoy') });
 
 With your own WebGL2 march, define `vec2 sbNoise(vec3 p)` before `STORM_BASE` from `shared/stormbase.js`. It reads smooth noise and Worley cells from one tiled volume. Bind `stormBaseUniform(values)` to `uStormBase`. Subtract `sbFold(windShiftedXZ, offsetFromUpdraft, seconds)` from the distance for both the eye and the light. `sbWall(offset / radius, turn)` gives the share of `wallDrop(values, base, strength)` at a point. `wallProfile(x / radius, z / radius, turn)` gives the same share on the CPU. Tornado alley uses it where walls overlap.
 
+**Edge light** controls the folds. **Updraft rim** controls the sunlit outline independently. The deck applies it to the lowered wall. A host with a funnel can use `stormBase.updraftRim(q, xr, ray, sun, od, phase)` in TSL or the following in raw WebGL2:
+
+```js
+gl.uniform1f(uniforms.uStormRim, values.updraftRim);
+```
+
+```glsl
+sunL += sunColour * sbUpdraftRim(q, xr, ray, sun, od, phase);
+```
+
+`q` is the horizontal offset from the local axis. `xr` is the distance in local radii. `ray` points from the eye and `sun` toward the sun, both unit vectors in the same frame as `q`. Pass the optical depth toward the sun and the forward phase at the sample. Apply the material colour and haze afterwards.
+
+### Baked light
+
+For a still part under still lamps. Blender works out the light; the toy sets each lamp group's level and colour live.
+
+```js
+import { BAKEDLIGHT_FX } from '../shared/bakedlight-fx.js';
+import { loadBaked, makeBakedLight } from '../shared/bakedlight-tsl.js';
+import { fxValues } from '../shared/fxrows.js';
+
+const pack = await loadBaked(THREE, './shop.bin.gz');
+// The names are the pack's. from is the middle of a group's lamps: bumps lean to it.
+const baked = makeBakedLight({ THREE, TSL }, { groups: { street: { from: [-11.6, 7, 5.5] }, sky: { sky: true } } });
+baked.set(fxValues(BAKEDLIGHT_FX, 'mytoy'));
+
+const material = new THREE.MeshBasicNodeMaterial();
+material.colorNode = albedo.mul(baked.light({ shares: baked.shares(pack), normal }));
+// Only with Screen-space GI, on WebGPU.
+material.mrtNode = baked.bounce(albedo);
+scene.add(new THREE.Mesh(pack.geometry, material));
+
+// On a change.
+baked.level('street', { colour: sodium, k: 0.8 });
+baked.level('sky', { colour: above, ground: below, k: 0.3 });
+```
+
+- `pack.surface` gives each vertex a surface number: the toy gives it a colour.
+- `baked.take(env.now)` reads `lamps`, one level for all the lamp groups, and `ambient`, the sky's colour. Leave it out when the toy sets each level.
+- A flat wall keeps its light in an image: `loadSheet()`, then `baked.sheet(map, pack.head, at)` in place of `shares()`.
+- A baked surface shows no live shadow. It can throw one: `mesh.castShadow = true`.
+- To make a pack: `tools/bakedlight/README.md`.
+
 ## 3. Use modules together: a system
 
 The system gives each joined module its signals, each frame. A module that the toy does not join is not loaded.

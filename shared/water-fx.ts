@@ -8,6 +8,7 @@ const D = { swell: 0.012, chop: 0.16, sets: 0.5, rain: 0, ringSize: 0.6 };
 export const WATER_FX = {
   id: 'water', group: 'Water', defaults: D,
   role: 'effect',
+  backends: { webgpu: 'water-tsl.js', webgl2: 'water.js' },
   takes: { seaTime: 'wtWaves(p, t, ...)', lakeSwell: 'swell', lakeChop: 'chop', lakeSets: 'sets', rings: 'rain' },
   partners: ['weather'],
   neutral: { swell: 0, chop: 0 },
@@ -123,6 +124,8 @@ export function seaIdle(k: string, v: Record<string, number>): boolean {
 export const WATERS_FX = {
   id: 'waters', role: 'bundle', of: ['sea', 'water'], group: 'Water', defaults: { ...D, ...S },
   neutral: WATER_FX.neutral,
+  // The lake's two files. The sea has one.
+  backends: WATER_FX.backends,
   units: { ...WATER_FX.units, ...SEA_FX.units },
   rows: [...WATER_FX.rows, ...SEA_FX.rows],
   sections: [...WATER_FX.sections, ...SEA_FX.sections],

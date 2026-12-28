@@ -10,7 +10,9 @@ MIDDLE = (49.2624, -123.0688)
 TURN = 31.97
 # The street beside the lower station, in metres over the sea. It is height 0 here.
 ZERO = 34
-X0, X1, BACK, FRONT = -126, 110, -100, 108
+X0, X1, BACK, FRONT = -126, 110, -124, 108
+# The street's plane is fitted to the land on this side of it. The strip farther back only follows.
+FIT = -100
 # The lines run on past the block by this much.
 MORE = 45
 
@@ -147,7 +149,7 @@ NORTH, SOUTH = line(426697396), line(85244171)
 rows = [(x, n, min(fn, depth(NORTH, x) - 2.6), max(fs, depth(SOUTH, x) + 2.8), s, low) for x, n, fn, fs, s, low in rows]
 
 # The street's height as one plane: least squares on the contours outside the trench.
-pts = [(p[0], p[1], e) for e, a, b in PIECES for p in (a, b) if X0 < p[0] < X1 and BACK < p[1] < FRONT and (p[1] > -20 or p[1] < -80)]
+pts = [(p[0], p[1], e) for e, a, b in PIECES for p in (a, b) if X0 < p[0] < X1 and FIT < p[1] < FRONT and (p[1] > -20 or p[1] < -80)]
 M = [[0.0] * 4 for _ in range(3)]
 for x, z, e in pts:
     r = (1, x, z)
@@ -210,7 +212,7 @@ def thin(poly):
 
 # The outer edge of the new platform, and a metre for its wall.
 STATION_EDGE = [(p[0] + 0.85, p[1] - 0.52) for p in (line(667980382)[7], line(667980382)[6])]
-buildings, left = [], []
+buildings, north, left = [], [], []
 for f in load(CITY + 'buildings.geojson')['features']:
     g, k = f['geometry'], f['properties']
     q = [at(*p[:2]) for p in (g['coordinates'] if g['type'] == 'Polygon' else g['coordinates'][0])[0]][:-1]
@@ -228,7 +230,25 @@ for f in load(CITY + 'buildings.geojson')['features']:
     if k['baseelev_m'] < 27 or any(within(m, line(i)) for i in STATION):
         left.append((k['id'], [round(v) for v in m], round(k['hgt_agl'], 1)))
         continue
+    # The houses behind the trench: the roof's top, its height over the ground, and whether it is pitched.
+    if m[1] < -95:
+        north.append((round(k['topelev_m'] - ZERO, 1), round(k['hgt_agl'], 1), k['rooftype'] == 'Pitched', q))
+        continue
     buildings.append((round(k['topelev_m'] - ZERO, 1), q))
+# The health centre beside the bank on the north-west corner is newer than the city's outlines. Street View (July 2024) gives its height.
+# It runs from the bank's west end to the block's edge, as deep as the bank.
+bank, old = (next(b for b in buildings if within(p, b[1])) for p in ((-88, 40), (-122, 45)))
+east, west, back = bank[1][3], bank[1][4], bank[1][2]
+way = lambda a, b: tuple((b[i] - a[i]) / math.dist(a, b) for i in (0, 1))
+w, n, deep = way(east, west), way(east, back), math.dist(east, back)
+far = (west[0] + n[0] * deep, west[1] + n[1] * deep)
+edge = lambda p: (X0, p[1] + w[1] * (X0 - p[0]) / w[0])
+# Both stand back from the streets here, or the map's wide roads leave a pavement of 1.4 m: metres west, then north.
+AWAY = (1.9, 1.0)
+moved = lambda p: (p[0] + w[0] * AWAY[0] + n[0] * AWAY[1], p[1] + w[1] * AWAY[0] + n[1] * AWAY[1])
+buildings[buildings.index(bank)] = (bank[0], [moved(p) for p in bank[1]])
+west, far = moved(west), moved(far)
+buildings[buildings.index(old)] = (13.9, [west, edge(west), edge(far), far])
 print(len(buildings), 'buildings; left out:', left)
 
 # The lamp posts along the two big streets. They hold the trolley wires too.
@@ -246,7 +266,9 @@ def beside(p, l):
 
 
 posts = [p for p in (at(*f['geometry']['coordinates'][:2]) for f in load(CITY + 'poles.geojson')['features'] if f['geometry']) if X0 < p[0] < X1 and BACK < p[1] < FRONT and min(beside(p, l) for l in BIG) < 16]
-print(len(posts), 'lamp posts')
+# Those along the road behind the trench. The gardens' own lanes keep theirs.
+back_posts = [p for p in (at(*f['geometry']['coordinates'][:2]) for f in load(CITY + 'poles.geojson')['features'] if f['geometry']) if X0 < p[0] < X1 and -99 < p[1] < -80]
+print(len(posts), 'lamp posts, and', len(back_posts), 'behind the trench')
 
 # The street trees, with their shape and their height. The city gives the kind of each one.
 COLUMNS = ('BOWHALL', 'FASTIGIATA', 'ARMSTRONG', 'COLUMNARE', 'CHANTICLEER')
@@ -278,6 +300,36 @@ one = lambda v: ('%.1f' % v).replace('-0.0', '0.0').rstrip('0').rstrip('.') if '
 pt = lambda p: '[%s, %s]' % (one(p[0]), one(p[1]))
 ln = lambda l: '[' + ', '.join(pt(p) for p in l) + ']'
 shut = lambda i: thin(line(i)[:-1])
+
+
+def smooth(l, wide=7):
+    """The line with its corners rounded, as rails are bent: a mean over about wide metres to each side. Its ends stay."""
+    far = [0]
+    for p, q in zip(l, l[1:]):
+        far.append(far[-1] + math.dist(p, q))
+
+    def at(d):
+        # Past an end the line runs straight on.
+        i = max(1, min(len(l) - 1, next((k for k, f in enumerate(far) if f >= d), len(l) - 1)))
+        t = (d - far[i - 1]) / (far[i] - far[i - 1])
+        return tuple(l[i - 1][k] + (l[i][k] - l[i - 1][k]) * t for k in (0, 1))
+
+    bell = [(d, math.exp(-(d / wide) ** 2 / 2)) for d in range(-3 * wide, 3 * wide + 1)]
+    total = sum(w for _, w in bell)
+    n = round(far[-1])
+    out = [tuple(sum(at(s * far[-1] / n + d)[k] * w for d, w in bell) / total for k in (0, 1)) for s in range(n + 1)]
+    # Only the points that a bend needs stay, a centimetre off at most.
+    keep, stack = {0, n}, [(0, n)]
+    while stack:
+        a, b = stack.pop()
+        off, i = max(((beside(out[i], [out[a], out[b]]), i) for i in range(a + 1, b)), default=(0, 0))
+        if off > 0.01:
+            keep.add(i)
+            stack += [(a, i), (i, b)]
+    return [out[i] for i in sorted(keep)]
+
+
+fines = lambda l: '[' + ', '.join('[%.2f, %.2f]' % p for p in smooth(l)) + ']'
 out = ['// The place on the map, in metres: x along the trench to the south-east, z across it to the south-west. No three.js here.',
        '// Written by bake/map.py. Do not edit it by hand.',
        '// OpenStreetMap contributors (ODbL), and the City of Vancouver (Open Government Licence - Vancouver).',
@@ -296,16 +348,20 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        *("  { kind: '%s', wide: %s, line: %s }," % (k, one(w), ln(g)) for k, w, g in roads), '];',
        '/** The decks of the two bridges over the trench. */',
        'export const DECKS: Record<\'broadway\' | \'drive\', Point[]> = {', f'  broadway: {ln(shut(500808922))},', f'  drive: {ln(shut(502793889))},', '};',
-       '/** The middle of each track: two on the guideway, two in the trench, and the freight line. */',
+       '/** The middle of each track, with smooth bends: two on the guideway, two in the trench, and the freight line. */',
        'export const TRACKS: Record<\'upperWest\' | \'upperEast\' | \'lowerNorth\' | \'lowerSouth\' | \'freight\', Point[]> = {',
-       *(f'  {k}: {ln(v)},' for k, v in (('upperWest', EXPO[0]), ('upperEast', EXPO[1]), ('lowerNorth', MILLENNIUM[0]), ('lowerSouth', MILLENNIUM[1]), ('freight', FREIGHT))), '};',
+       *(f'  {k}: {fines(v)},' for k, v in (('upperWest', EXPO[0]), ('upperEast', EXPO[1]), ('lowerNorth', MILLENNIUM[0]), ('lowerSouth', MILLENNIUM[1]), ('freight', FREIGHT))), '};',
        '/** The station\'s outlines. */',
        'export const STATION = {',
-       *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802))), '};',
+       *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802), ('store', 390750152), ('market', 290619192))), '};',
        '/** The buildings: the roof\'s height and the outline. */',
        'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];',
+       '/** The houses behind the trench: the roof\'s top, its height over the ground, whether the roof is pitched, and the outline. */',
+       'export const NORTH: { top: number; high: number; pitched: boolean; line: Point[] }[] = [', *('  { top: %s, high: %s, pitched: %s, line: %s },' % (one(h), one(t), 'true' if r else 'false', ln(q)) for h, t, r, q in north), '];',
        '/** The lamp posts along the two big streets. */',
        f'export const POSTS: readonly Point[] = {ln(sorted(posts))};',
+       '/** The lamp posts along the road behind the trench. */',
+       f'export const BACK_POSTS: readonly Point[] = {ln(sorted(back_posts))};',
        '/** The street trees: the place, the height and the shape. */',
        "export const TREES: readonly (readonly [x: number, z: number, high: number, shape: 'round' | 'column' | 'spread' | 'cone' | 'laurel' | 'red'])[] = [", *("  [%s, %s, %s, '%s']," % (one(p[0]), one(p[1]), one(h), k) for p, h, k in sorted(trees)), '];', '']
 with open('transit/src/broadway/map.ts', 'w', encoding='utf-8') as f:

@@ -6,6 +6,7 @@ import { pixelRatio, whenVisible } from '../../../shared/stim.js';
 import { detail } from '../../../shared/detail.js';
 import { createPost, type Post } from '../post.ts';
 import { filmClock } from '../../../shared/film.js';
+import { glFrames, gpuFrames } from './frames.ts';
 
 // The vertical field of view, in degrees.
 export const FOV = 30;
@@ -48,10 +49,13 @@ export async function createView(canvas: HTMLCanvasElement, perf: Perf): Promise
   const clock = (renderer as unknown as { _animation: { start(): void; stop(): void } })._animation;
   // init() starts the clock; a second start runs two clocks.
   let ticking = true;
+  const { device } = renderer.backend as unknown as { device?: GPUDevice };
+  const frames = device ? gpuFrames(device.queue) : glFrames(renderer.getContext() as WebGL2RenderingContext);
 
   // Film holds its own frame rate.
   const beat = filmClock(30);
   const loop = (t: number) => {
+    if (t <= last || !frames.ready()) return;
     // 0 follows the screen; the saver draws 30 at most, 15 adrift.
     const fast = lively(), fps = perf.saver ? (fast ? 30 : 15) : (fast ? 0 : 30);
     if (post.film.on) {
@@ -67,6 +71,7 @@ export async function createView(canvas: HTMLCanvasElement, perf: Perf): Promise
     // The saver's capped frames are slow by design.
     if (!perf.saver) D.frame(dt);
     post.render();
+    frames.submitted();
     if (!fast && idle > SLEEP_S + EASE_S) run(false);
   };
   const run = (on: boolean) => {

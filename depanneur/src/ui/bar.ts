@@ -134,7 +134,7 @@ const DEV = [
   ...moduleRows('ssr', SSR, () => H.bounce(), { call: 'mirror' }),
   ...moduleRows('smoke', SMOKEV, () => H.light()),
   ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
-  ...moduleRows('weather', WX, wake),
+  ...moduleRows('weather', WX, wake, { only: ['storm'] }),
   ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
   ...moduleRows('sky', SKYV, wake, { only: ['stars'] }),
   ...moduleRows('precip', FALL, wake),
@@ -142,13 +142,16 @@ const DEV = [
   ...moduleRows('rushbody', RUSHV, wake),
 ];
 
+// Settings has one weather row: it needs no head.
+const STORM = { ...DEV.find(row => row.id === 'weather.storm'), group: undefined };
+
 /** more: Dev rows that the caller owns. */
 export function createBar(more: object[] = []) {
   const posters = posterRows(set => {
     set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
     H.posters(readPosters(ui));
   });
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...more, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, STORM], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...more, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
   readRows(ui, 'smoke', SMOKEV);

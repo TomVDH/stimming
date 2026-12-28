@@ -30,9 +30,15 @@ test('lamps light the headlamps and the tail lamps only, at the caller\'s streng
     // The close-up sedan lights six materials and its halos.
     if (kind === 'compact') { assert.equal(lit.length, 7); assert.ok(lit.every(p => p.s.uniforms.carLamps === lamps)); continue; }
     assert.deepEqual(lit.map(p => p.key).sort(), ['car-rig-head', 'car-rig-tail']);
-    for (const { s } of lit) {
+    for (const { s, key } of lit) {
       assert.equal(s.uniforms.carLamps, lamps);
       assert.match(s.fragmentShader, /totalEmissiveRadiance \+=/);
+      // Only the tail lamps have a stop lamp.
+      assert.equal(s.fragmentShader.includes('smoothstep( 0.3, 0.5, vGlow )'), key === 'car-rig-tail', key);
+      // Each lamp holds an indicator: over a width, or under a height.
+      const [side, foot] = s.uniforms.carBlink.value.toArray();
+      assert.match(s.vertexShader, /attribute vec2 turn;/);
+      assert.ok((side > 0.3 && side < 1.1) !== (foot > 0.3 && foot < 1.5), `${kind}: ${side}, ${foot}`);
       assert.match(s.vertexShader, /rigPlace/);
     }
   }
@@ -219,4 +225,39 @@ test('the close-up sedan has its glass, and every part of its wheel is a closed 
     for (let i = 0; i < q.length; i += 9) { const c = [key(i), key(i + 3), key(i + 6)]; for (let k = 0; k < 3; k++) { const e = `${c[k]}|${c[(k + 1) % 3]}`; edges.set(e, (edges.get(e) ?? 0) + 1); } }
   }
   for (const [e, n] of edges) assert.equal(edges.get(e.split('|').reverse().join('|')), n, `open edge ${e}`);
+});
+
+test('a rigged car marks its lamps for WebGPU, with the indicator\'s place in each', () => {
+  // The close-up sedan has lamps of its own.
+  for (const kind of Object.keys(CARS).filter(k => k !== 'compact')) {
+    const { group } = makeCar(x => x, { kind, rig: true, round: true });
+    const lamps = group.children.filter(o => o.material.userData.lamp);
+    assert.deepEqual(lamps.map(o => o.material.userData.lamp).sort(), ['head', 'tail'], kind);
+    for (const { geometry: g } of lamps) {
+      const { hub, position } = g.attributes;
+      let wide = 0, low = 0, body = 0;
+      for (let i = 0; i < hub.count; i++) {
+        // A wheel's point keeps its hub: its height is over 0.
+        if (hub.getY(i)) continue;
+        body++;
+        // The place is the same in all body points: out from a |z|, or under a height.
+        if (hub.getX(i) < 100) { wide++; assert.ok(hub.getX(i) > 0.3 && hub.getZ(i) === -1e3, kind); }
+        else { low++; assert.ok(hub.getZ(i) > 0.3 && hub.getZ(i) < 2, kind); }
+      }
+      assert.ok(body > 0 && (wide === body || low === body), kind);
+      // Some of the lamp is the indicator, and some is not.
+      const on = i => Math.abs(position.getZ(i)) >= hub.getX(i) || position.getY(i) <= hub.getZ(i);
+      const lit = [...Array(hub.count).keys()].filter(i => !hub.getY(i) && on(i)).length;
+      assert.ok(lit > 0 && lit < body, `${kind}: ${lit} of ${body}`);
+    }
+  }
+});
+
+test('the close-up sedan marks each lamp material with its part', () => {
+  const { group } = makeCar(x => x, { kind: 'compact', rig: true });
+  const marks = new Set(group.children.map(o => o.material.userData.lamp).filter(Boolean));
+  assert.deepEqual([...marks].sort(), ['amber', 'back', 'cover', 'mirror', 'signal', 'white']);
+  // Its simple model has the plain lamps.
+  const far = makeCar(x => x, { kind: 'compact', rig: true, far: true }).group.children.map(o => o.material.userData.lamp).filter(Boolean);
+  assert.deepEqual([...new Set(far)].sort(), ['head', 'tail']);
 });

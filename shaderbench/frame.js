@@ -8,6 +8,7 @@
  * @typedef {object} CardCtx
  * @property {(r: Record<string, any>) => void} read Takes the card's live numbers, as { drawn }.
  * @property {(v: Record<string, number>) => void} view Takes knobs the picture's own drag moved.
+ * @property {(v: Record<string, any>) => void} fallback Switches the open card to working settings after a load failure.
  * @property {() => number} random Math.random; seeded while two copies run side by side.
  * @property {'webgpu' | 'webgl2'} [backend] The backend to run, on a card whose effect has two.
  * @property {Record<string, any>} clock Two copies that run side by side share it: the card keeps its time and its camera here.
@@ -17,7 +18,8 @@
 /**
  * What make() returns. Only set and show are required.
  * @typedef {object} CardInst
- * @property {HTMLCanvasElement} [canvas] The live canvas, when the card swapped the frame's.
+ * @property {HTMLCanvasElement | HTMLVideoElement} [canvas] The surface, when the card swapped the frame's.
+ * @property {boolean} [transient] Release a large stage as soon as it leaves the picture.
  * @property {(w: number, h: number) => void} [size] CSS pixels.
  * @property {(v: Record<string, any>, left: any, split: number, id: string) => void} set
  *   left: null, 'off', or a set of values, drawn left of the split.
@@ -42,7 +44,7 @@
  * One canvas with its card on it.
  * @typedef {object} Slot
  * @property {string} key
- * @property {HTMLCanvasElement} canvas
+ * @property {HTMLCanvasElement | HTMLVideoElement} canvas
  * @property {CardInst | null} inst
  * @property {boolean} ready
  * @property {string} note The loading, missing or error line.
@@ -52,6 +54,17 @@
  * @property {string} size
  * @property {boolean} shown
  */
+
+/**
+ * What a card needs to draw, for the line that shows when the browser has none.
+ * The Albedo scene runs on WebGPU and falls back to WebGL2. A card's own scene needs what the card says.
+ * @param {{ needs?: string | ((values: Record<string, any>) => string), stage?: (values: Record<string, any>) => string }} card
+ * @param {Record<string, any>} values
+ */
+export function needsOf(card, values) {
+  if (typeof card.needs === 'function') return card.needs(values);
+  return card.stage?.(values) === 'Albedo' ? 'WebGPU or WebGL2' : card.needs ?? 'WebGL2';
+}
 
 /**
  * The state that stands over the picture, or null when the picture draws.
@@ -124,6 +137,7 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
     const ctx = {
       read: r => { if (s !== cur) return; live = r; onState(); },
       view: v => { if (s === cur) onView(v); },
+      fallback: v => { if (s === cur) onFall(v); },
       random: pair ? seeded() : Math.random,
       backend: side.values.backend,
       clock, lead, post,
@@ -132,11 +146,15 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
       s.inst = inst;
       s.canvas = inst?.canvas ?? canvas;
       s.ready = !!inst;
-      s.note = inst ? '' : `${card.name} needs ${card.needs ?? 'WebGL2'}. This browser has none.`;
+      s.note = inst ? '' : `${card.name} needs ${needsOf(card, side.values)}. This browser has none.`;
       s.state = inst ? 'ready' : 'missing';
       if (inst) fails.delete(key);
       // A copy dropped while it loaded goes at once.
-      if (s !== cur && s !== twin && slots.get(key) !== s) { drop(s); return; }
+      if (s !== cur && s !== twin && (slots.get(key) !== s || inst?.transient)) {
+        if (slots.get(key) === s) slots.delete(key);
+        drop(s);
+        return;
+      }
       if (now) draw();
       onState();
     }).catch(e => {
@@ -172,8 +190,8 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
     if (s.inst) {
       s.inst.show(false);
       s.inst.dispose?.();
-      const gl = /** @type {WebGL2RenderingContext | null} */ (s.canvas.getContext('webgl2'));
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      const gl = 'getContext' in s.canvas && s.canvas.getContext('webgl2');
+      if (gl) gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
     s.canvas.remove();
   }
@@ -195,6 +213,7 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
     s.shown = false;
     s.inst?.show(false);
     if (s !== bench) s.canvas.style.display = 'none';
+    if (s.inst?.transient) { slots.delete(s.key); drop(s); }
   }
   /** Hands the run state to the card. @param {boolean} [again] Also when it did not change. */
   let ran = '', /** @type {(CardInst | null | undefined)[]} */ ranBy = [];

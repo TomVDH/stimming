@@ -2,6 +2,7 @@
 // The lanes follow the lane tags of OpenStreetMap. Cars keep right, and out of the bus lanes.
 import { poseOn } from '../../../shared/trafficsim.js';
 import type { Chain, Pose, Seg } from '../../../shared/trafficsim.js';
+import { LONG } from '../../../shared/vehicles/sizes.js';
 import type { BusKind } from '../../../shared/vehicles/sizes.js';
 import { beside, full, nearest, path } from './dims.ts';
 import { ROADS } from './map.ts';
@@ -107,8 +108,8 @@ function meet(a: readonly Point[], b: readonly Point[]) {
 }
 // A right turn is tight, and a left turn is wide, so that two opposite ones pass each other. The road's own bends are gentle.
 const TIGHT = 7.5, WIDE = 12, EASY = 90;
-/** Makes a chain from a line: each corner becomes a bend. turn is the number of the point where the way turns off, and r that bend's radius. */
-export function chain(line: readonly Point[], turn = -1, r = 0): Chain {
+/** Makes a chain from a line: each corner becomes a bend. turn is the number of the point where the way turns off, and r that bend's radius. tight holds the radius of other points. */
+export function chain(line: readonly Point[], turn = -1, r = 0, tight = new Map<Point, number>()): Chain {
   const segs: Seg[] = [];
   let at = line[0], s = 0;
   const go = (long: number, dx: number, dz: number, r: number, way: 1 | -1) => { if (long > 1e-6) segs.push({ s, x: at[0], z: at[1], dx, dz, long, r, turn: way }); s += Math.max(0, long); };
@@ -118,7 +119,7 @@ export function chain(line: readonly Point[], turn = -1, r = 0): Chain {
     if (n) {
       const on = Math.hypot(n[0] - q[0], n[1] - q[1]), [ex, ez] = [(n[0] - q[0]) / on, (n[1] - q[1]) / on];
       a = Math.atan2(dx * ez - dz * ex, dx * ex + dz * ez);
-      cutoff = Math.min((i === turn ? r : EASY) * Math.tan(Math.abs(a) / 2), 0.49 * Math.min(long, on));
+      cutoff = Math.min((i === turn ? r : tight.get(q) ?? EASY) * Math.tan(Math.abs(a) / 2), 0.49 * Math.min(long, on));
       radius = Math.abs(a) > 1e-4 ? cutoff / Math.tan(Math.abs(a) / 2) : 0;
     }
     go(Math.hypot(q[0] - at[0], q[1] - at[1]) - cutoff, dx, dz, 0, 1);
@@ -169,6 +170,19 @@ function way(from: Arm, lane: Lane, to: Arm, into: 'inner' | 'outer' | 'kerb', s
       ...(from === 'east' && lane === 'kerb' ? [{ from: reach(c, from, 49), upTo: reach(c, from, 31) }] : []),
     ] };
 }
+/** The road behind the trench, where the fast bus turns round: the z of its first bend, of its south kerb's lane in the west and of its narrow half in the east,
+ * and the x of the short bridge from there to Broadway. */
+export const BEHIND = { bend: -88.5, bay: -86.3, half: -88.2, link: 117 };
+const from = ([x, z]: Point) => (p: Point) => Math.hypot(p[0] - x, p[1] - z);
+/** The way round behind the trench: off the Drive's bus lane, along the road, and into the bus lane of Broadway. It has no lights. */
+function round(): Way {
+  const { bend, bay, half, link } = BEHIND, r = 8, far = from(CORNER), up = OUT.north.kerb, on = up.slice(up.reduce((m, p, i) => far(p) < far(up[m]) ? i : m, 0)).filter(p => far(p) > 50), down = IN.east.bus!;
+  const { at, i } = meet(on, [[-170, bend], [-60, bend]]), { at: end, k } = meet([[link, -95], [link, -60]], down);
+  const c = chain([...on.slice(0, i).filter(p => from(at)(p) > 29), at, [-90, bend], [-66, bay], [12, bay], [44, half], [94, half], [link, half], end, ...down.slice(k).filter(p => from(end)(p) > 20)], -1, 0, new Map([[at, r]]));
+  const p: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, near = ([x, z]: Point) => { let best = 0, least = Infinity; for (let s = 0; s < c.long; s += 0.2) { poseOn(c, s, p); const d = Math.hypot(p.x - x, p.z - z); if (d < least) { least = d; best = s; } } return best; };
+  // It waits on the bridge until the bus lane is free.
+  return { ...c, group: 'drive', line: -1e4, clear: -1e4, share: 0, joins: [{ from: near([link, -78.5]), upTo: near(end) + 9 }] };
+}
 // The map gives the Drive no lane for a left turn here, so nobody turns left from it.
 export const WAYS = {
   eastInner: way('west', 'inner', 'east', 'inner', 11), eastOuter: way('west', 'outer', 'east', 'outer', 11), eastKerb: way('west', 'kerb', 'east', 'kerb', 5),
@@ -177,20 +191,31 @@ export const WAYS = {
   southInner: way('north', 'inner', 'south', 'inner', 8), southOuter: way('north', 'outer', 'south', 'outer', 8), southRight: way('north', 'kerb', 'west', 'kerb', 2),
   northInner: way('south', 'inner', 'north', 'inner', 8), northOuter: way('south', 'outer', 'north', 'outer', 8), northRight: way('south', 'kerb', 'east', 'kerb', 2),
   // The ways that only buses take. The kerb lanes over both bridges are theirs.
-  westBus: way('east', 'bus', 'west', 'kerb', 0), northBus: way('south', 'kerb', 'north', 'kerb', 0), southBus: way('north', 'kerb', 'south', 'kerb', 0), eastLeftBus: way('west', 'left', 'north', 'kerb', 0),
+  westBus: way('east', 'bus', 'west', 'kerb', 0), northBus: way('south', 'kerb', 'north', 'kerb', 0), southBus: way('north', 'kerb', 'south', 'kerb', 0), eastLeftBus: way('west', 'left', 'north', 'kerb', 0), layover: round(),
 };
 export type WayId = keyof typeof WAYS;
 export const IDS = Object.keys(WAYS) as WayId[];
+/** The length on a way that lies nearest to a point. */
+function lengthTo(id: WayId, [x, z]: Point): number {
+  const p: Pose = { x: 0, z: 0, dx: 1, dz: 0 };
+  let best = 0, least = Infinity;
+  for (let s = 0; s < WAYS[id].long; s += 0.1) { poseOn(WAYS[id], s, p); const d = Math.hypot(p.x - x, p.z - z); if (d < least) { least = d; best = s; } }
+  return best;
+}
 /** The bus routes: a way, and the place of the front bumper at the stop, in metres past the corner. The operator's station map gives the stops.
  * A stop past the corner lies clear of the crossing for the whole bus. */
 const route = (way: WayId, arm: Arm, past: number, bus: BusKind, every: number) => { const c = WAYS[way]; return { way, bus, every, halt: past < 0 ? reach(c, arm, 0) + past : reach(c, arm, Math.min(past, 40)) + Math.max(0, past - 40) }; };
 export const ROUTES = {
   east: route('eastKerb', 'east', 35, 'trolley', 80), west: route('westBus', 'east', -24, 'trolley', 80),
   north: route('northBus', 'north', 37, 'trolleyBendy', 75), south: route('southBus', 'south', 37, 'trolleyBendy', 75),
-  // The fast bus ends here: it lets its people out on the Drive, turns round off the block, and starts again on Broadway.
+  // The fast bus ends here: it lets its people out on the Drive, waits behind the trench, and starts again on Broadway.
   ends: route('eastLeftBus', 'north', 103, 'rapid', 65), starts: route('westBus', 'east', -107, 'rapid', 65),
+  waits: { way: 'layover' as WayId, bus: 'rapid' as BusKind, every: 65, halt: lengthTo('layover', [-7, BEHIND.bay]) },
 };
 export type RouteId = keyof typeof ROUTES;
+/** The routes with a stop for people. The bus that waits lets nobody in. */
+export type StopId = Exclude<RouteId, 'waits'>;
+export const STOPS = (Object.keys(ROUTES) as RouteId[]).filter((r): r is StopId => r !== 'waits');
 /** Reads the point and the heading at s metres on a way. */
 export const pose = (id: WayId, s: number, out: Pose): Pose => poseOn(WAYS[id], s, out);
 
@@ -214,3 +239,9 @@ export const SHIFT = Object.fromEntries(IDS.filter(a => WAYS[a].joins.length).ma
   // A way that lies in the same lane before the join comes over with it.
   return [b, at < 0 || ON[a][b].some(s => s > from - 3 && s < from) ? NaN : ON[a][b][at] - at];
 }))])) as Partial<Record<WayId, Record<WayId, number>>>;
+/** Where a bus goes over from one route to the next after its stop. from is the length on its way where the whole bus lies on both ways, and by takes that length to the next way. */
+export const NEXT: Partial<Record<RouteId, { to: RouteId; from: number; by: number }>> = Object.fromEntries(([['ends', 'waits'], ['waits', 'starts']] as const).map(([a, to]) => {
+  const { way, halt, bus } = ROUTES[a], next = ROUTES[to].way, on = ON[next][way], p: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, q: Pose = { ...p }, off = (s: number, by: number) => { pose(way, s, p); pose(next, s + by, q); return Math.hypot(p.x - q.x, p.z - q.z); };
+  for (let s = Math.ceil(halt); s < on.length; s++) { const by = on[s] - s; if (off(s, by) < 0.12 && off(s - LONG[bus], by) < 0.12) return [a, { to, from: s, by }]; }
+  throw new Error(`No way on from ${a}`);
+}));

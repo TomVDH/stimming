@@ -34,6 +34,6 @@ test('a failure of either copy stands before a copy that loads', () => {
 test('the page has the state box, its button and a still bar under reduced motion', () => {
   const page = readFileSync(new URL('../shaderbench/index.html', import.meta.url), 'utf8');
   for (const id of ['state', 'stateTitle', 'stateText', 'stateAct']) assert.ok(page.includes(`id="${id}"`), id);
-  assert.match(page, /prefers-reduced-motion: reduce\) \{ \.state \.run::before \{ animation: none/);
+  assert.match(readFileSync(new URL('../shaderbench/page.css', import.meta.url), 'utf8'), /prefers-reduced-motion: reduce\) \{ \.state \.run::before \{ animation: none/);
   assert.ok(!/__fail/.test(readFileSync(new URL('../shaderbench/frame.js', import.meta.url), 'utf8')));
 });

@@ -1,5 +1,6 @@
 // Shapes that lie at an angle: lines of a street or a track, outlines, bars and glass walls.
-import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, Vector2 } from 'three';
+import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, Vector2 } from 'three';
+import type { Color } from 'three';
 import { boxesIn } from '../../../../shared/diorama/field.js';
 import { beside, path, street } from '../dims.ts';
 import type { Point } from '../map.ts';
@@ -38,15 +39,19 @@ export function band(tone: Tone, line: readonly Point[], left: number, right: nu
   quads.push([v(a[0], lo), v(b[0], lo), v(b[0], hi), v(a[0], hi)], [v(a[n], lo), v(a[n], hi), v(b[n], hi), v(b[n], lo)]);
   PARTS.known(tone, faces(quads), boxes);
 }
-/** An outline as a body, from low to high. An outline that boxes cannot fill casts through the shadow map alone. So does one with holes. */
-export function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, field = true, holes: readonly (readonly Point[])[] = []) {
+/** An outline as a body, from low to high. An outline that boxes cannot fill casts through the shadow map alone. So does one with holes. tint colours all of it. */
+export function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, field = true, holes: readonly (readonly Point[])[] = [], tint?: Color) {
   const flatten = (l: readonly Point[]) => l.map(([x, z]) => new Vector2(x, -z)), shape = new Shape(flatten(line));
   shape.holes = holes.map(h => new Path(flatten(h)));
   const g = new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), p = g.attributes.position, lo = flat(low), hi = flat(high);
   for (let i = 0; i < p.count; i++) p.setY(i, (p.getY(i) > 0.5 ? hi : lo)(p.getX(i), p.getZ(i)));
   g.computeVertexNormals();
   const x = line.reduce((s, q) => s + q[0], 0) / line.length, z = line.reduce((s, q) => s + q[1], 0) / line.length, { blocks, fill } = boxesIn(line, lo(x, z), hi(x, z));
-  PARTS.known(tone, g, field && !holes.length && Math.abs(fill - 1) < 0.06 ? blocks : []);
+  const own = field && !holes.length && Math.abs(fill - 1) < 0.06 ? blocks : [];
+  if (!tint) return PARTS.known(tone, g, own);
+  // The field knows the boxes, and the tinted shape goes with the big parts.
+  PARTS.known(tone, null, own);
+  if (own.length) PARTS.into('big', () => PARTS.add(g, tone, undefined, tint)); else PARTS.add(g, tone, undefined, tint);
 }
 /** A bar from a to b with a height at each end. wide lies across it, and thick under it. */
 export function bar(tone: Tone, a: Point, b: Point, ya: number, yb: number, wide: number, thick: number) {
@@ -81,5 +86,21 @@ export function vault(a: Point, b: Point, half: number, rise: number, y: number,
   if (skin === 'pane') PARTS.into('pane', () => PARTS.add(shell(0, long, 0, 0.06), 'glass')); else PARTS.add(shell(0, long, 0, 0.2), skin);
   const n = Math.round(long / 6);
   if (ribs) for (let i = 0; i <= n; i++) { const s = (long - 0.3) * i / n; PARTS.add(shell(s, s + 0.3, -0.25, 0.05), 'white'); }
+}
+/** A wall's own frame. left and right are its ends as the street sees them. s runs along it, y up from foot, and d out to the street. */
+export function onWall(left: Point, right: Point, foot: number) {
+  const long = Math.hypot(right[0] - left[0], right[1] - left[1]), m = new Matrix4().makeRotationY(-Math.atan2(right[1] - left[1], right[0] - left[0])).setPosition(left[0], foot, left[1]);
+  /** Adds a shape that stands in the frame. */
+  const put = (g: BufferGeometry, tone: Tone, tint?: Color) => PARTS.add(g.applyMatrix4(m), tone, undefined, tint);
+  const box = (tone: Tone, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number, tint?: Color) => put(new BoxGeometry(s1 - s0, y1 - y0, d1 - d0).translate((s0 + s1) / 2, (y0 + y1) / 2, (d0 + d1) / 2), tone, tint);
+  /** An outline in s and y, from d0 to d1. holes are outlines in it. */
+  function plate(tone: Tone, line: number[][], d0: number, d1: number, tint?: Color, holes: number[][][] = []) {
+    const at = (l: number[][]) => l.map(([s, y]) => new Vector2(s, y)), shape = new Shape(at(line));
+    shape.holes = holes.map(h => new Path(at(h)));
+    put(new ExtrudeGeometry(shape, { depth: d1 - d0, bevelEnabled: false }).translate(0, 0, d0), tone, tint);
+  }
+  /** An outline in d and y, from s0 to s1. */
+  const run = (tone: Tone, line: number[][], s0: number, s1: number, tint?: Color) => put(new ExtrudeGeometry(new Shape(line.map(([d, y]) => new Vector2(d, y))), { depth: s1 - s0, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(s1, 0, 0), tone, tint);
+  return { long, put, box, plate, run };
 }
 export { street };

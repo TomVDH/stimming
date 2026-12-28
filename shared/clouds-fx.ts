@@ -21,7 +21,7 @@ export const CLOUDLIGHT_FX = {
   units: { gain: [1, '\u00d7', 2] },
 } as const satisfies FxSpec;
 
-const B = { folds: 0.34, span: 1, wall: 0.55, grazing: 1 };
+const B = { folds: 0.34, span: 1, wall: 0.55, grazing: 1, updraftRim: 0 };
 /** A part of the low deck. A host with its own cloud march can use this part alone. */
 export const STORMBASE_FX = {
   id: 'stormbase', group: 'Clouds', role: 'part', defaults: B,
@@ -30,11 +30,12 @@ export const STORMBASE_FX = {
     ['folds', 'Fold depth', 0, 0.6, 0.01, B.folds, 'How far the broad rolls hang below the cloud base.'],
     ['span', 'Fold width', 0.5, 3, 0.05, B.span, 'Spreads the rolls apart without changing their depth.'],
     ['wall', 'Wall cloud drop', 0, 0.7, 0.01, B.wall, 'How far the rotating cloud lowers over each updraft.'],
-    ['grazing', 'Edge light', 0, 2, 0.05, B.grazing, 'Light on folds that face the sun. Strongest at a low sun.'],
+    ['grazing', 'Edge light', 0, 2, 0.01, B.grazing, 'Lights the folds facing the sun, most strongly at sunset.'],
+    ['updraftRim', 'Updraft rim', 0, 2, 0.01, B.updraftRim, 'Brightens the sunlit outline of a wall cloud or funnel.'],
   ],
-  sections: [['Storm base', ['folds', 'span', 'wall', 'grazing']]],
+  sections: [['Storm base', ['folds', 'span', 'wall', 'grazing', 'updraftRim']]],
   parts: { folds: ['span'] },
-  units: { folds: [1000, ' m', 0], span: [1, '×', 2], wall: [1000, ' m', 0], grazing: [1, '×', 2] },
+  units: { folds: [1000, ' m', 0], span: [1, '×', 2], wall: [1000, ' m', 0], grazing: [1, '×', 2], updraftRim: [1, '×', 2] },
   backends: { webgpu: 'stormbase-tsl.js', webgl2: 'stormbase.js' },
 } as const satisfies FxSpec;
 
@@ -53,6 +54,7 @@ export const CLOUDS_FX = {
 export function cloudIdle(k: string, v: Record<string, number>): boolean {
   if (k in B && !(v.cover > 0)) return true;
   if (k === 'span') return !(v.folds > 0);
+  if (k === 'updraftRim') return !(v.wall > 0);
   if (k === 'sheet') return !(v.high > 0);
   if (k === 'reach') return !(v.gain > 0);
   return (CLOUDDECK_FX.parts.cover as readonly string[]).includes(k) && !(v.cover > 0);

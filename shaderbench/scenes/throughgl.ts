@@ -1,5 +1,5 @@
-// The effects that are raw GLSL only: the lab's own bench (bench.js) and Three post (postbench.js).
-// Both run on the scene's WebGL2 context and read its frame.
+// The effects that are raw GLSL only: the lab's own bench (bench.js).
+// It runs on the scene's WebGL2 context and reads its frame.
 import { Matrix4, Matrix3, Quaternion, Vector3 } from 'three/webgpu';
 import { makeConditions } from '../../shared/conditions.js';
 import { dayAt } from '../../shared/daytime.js';
@@ -25,7 +25,7 @@ const NO_RAIN = { scene: 0, call: 'rain', fall: 0, radius: 0, radiusVar: 0, flut
 const SKY_K = 12;
 
 /** Where the camera stands, for an effect with a space of its own. */
-function sight({ lab, camera, view }: Kit) {
+export function sight({ lab, camera, view }: Kit) {
   const home = new Matrix4(), turn = new Matrix3(), q = new Quaternion(), p = new Vector3();
   return () => {
     const { eye, target, fov } = view(), f = camera.projectionMatrix.elements[5];
@@ -80,24 +80,6 @@ export async function throughBench(kit: Kit, id: string, post: Post): Promise<Th
       read({});
     },
     dispose() { b.open = false; },
-  };
-}
-
-/** Three post: the three 0.170 chain of three-post.ts, on the scene's frame. */
-export async function throughPost({ renderer, camera, shoot, raw }: Kit): Promise<Through> {
-  const gl = raw!, chain = (await import('../postbench.js' as string)).onFrame(gl, camera);
-  shoot.reset();
-  let now: Record<string, any> = {}, left: Record<string, any> | null = null, split = 0;
-  return {
-    after: true, splits: ['values'],
-    set(v, other = null, at = 0) { now = v; left = other; split = at; },
-    show() {
-      const { width: w, height: h } = renderer.domElement;
-      clean(gl);
-      chain.draw(shoot.handles(), w, h, now, left, split);
-      shoot.reset();
-    },
-    dispose() { chain.dispose(); },
   };
 }
 

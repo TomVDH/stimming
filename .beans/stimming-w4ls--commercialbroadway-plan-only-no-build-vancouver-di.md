@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-25T10:52:17Z
-updated_at: 2026-12-26T12:09:11Z
+updated_at: 2026-12-27T07:24:32Z
 parent: stimming-1j4f
 ---
 
@@ -210,3 +210,15 @@ Not needed: the city's LiDAR (two tiles; its server refuses scripts) and the 1.9
 - [x] Frame-cost estimate, against Transit hub's measured cost
 - [ ] A staged plan in `docs/plans/`, only on Tom's word
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-25
+
+## Seen in Street View, 2026-12-27
+
+Tom, 2026-12-27: "pls use street view to go around the intersection in-pane". The pictures are from July 2024. Looked at only; nothing is copied or downloaded.
+
+- North of the trench: bushes, thick trees and a few houses. The model has bare pavement with a few trees.
+- Over the corner: a thick web of trolley wires, with long crossing frames where two routes meet. The model has only the plain lines.
+- Station north of Broadway: a curved roof on white, leaning masts. The model has round hoops. South of Broadway stand white lattice frames.
+- South-west corner: grey metal, a tall glass corner and a jagged roof line. North-west corner: a low dark building with a red band; behind it a brick and glass block, then a tower of about 12 storeys.
+- Bridge of the Drive: a tall black fence with a wave in it, and pale blue tiles in the pavement. Both bridges have a kerb or a strip between the two ways.
+- Mountains stand low and blue at the end of the Drive, straight north.
+- Crossings: plain lines in 2024. The newer map data says bars, as the model has.

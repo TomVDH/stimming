@@ -1,7 +1,9 @@
 // Smoke's front: a look for smLight() and smPhase() in smoke.js, and no renderer.
 // The defaults are SM_FIRE.
 import type { FxSpec } from './fx-spec.js';
-import { SM_FIRE } from './smoke.js';
+
+/** The numbers the GLSL copies share. Fire's own asymmetry default is 0; the copies use 0.55. */
+export const SM_FIRE = Object.freeze({ absorb: 2.0, ambient: 0.5, powder: 0.59, multi: 1.0, g: 0.55 });
 
 export const SMOKE_FX = {
   id: 'smoke', role: 'part', partners: ['explosion'], group: 'Smoke', defaults: SM_FIRE,

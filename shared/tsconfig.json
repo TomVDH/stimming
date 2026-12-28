@@ -76,6 +76,8 @@
     "burnin.ts",
     "burnin-fx.ts",
     "burnin-tsl.ts",
+    "bakedlight-fx.ts",
+    "bakedlight-tsl.ts",
     "probegi.ts",
     "probegi-fx.ts",
     "raygi.ts",

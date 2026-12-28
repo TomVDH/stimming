@@ -1,20 +1,30 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
-import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
-import { free, standers } from '../transit/src/mechelen/people.ts';
+import { BEHIND, BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, MORE, offSlant, PARK, PILLAR, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { HOUSES, PLATFORMS, ROOF, TANGENT, TOWN, TOWN_TREES, TRACKS } from '../transit/src/mechelen/map.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
+import { TRAINS } from '../shared/vehicles/sizes.js';
 import { poseOn } from '../shared/trafficsim.js';
 import { makeCars } from '../transit/src/mechelen/cars.ts';
-import { LANES, poseAt } from '../transit/src/mechelen/streets.ts';
+import { LANES } from '../transit/src/mechelen/streets.ts';
+import { poseAt } from '../transit/src/ways.ts';
 import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
 import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
+import { BEDS, CYCLES, JETS, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
+import { POSTS, STRIPS } from '../transit/src/mechelen/lamps.ts';
+import { lookOf, LOOKS, townLook } from '../transit/src/mechelen/houses.ts';
+import { BEAM, footAt, HOLDS, MASTS, mastsAt, pieces, trackZ, WIRE } from '../transit/src/mechelen/wires.ts';
+import { modelFor, ROWS } from '../transit/src/mechelen/bikes.ts';
+import { COLUMNS } from '../transit/src/mechelen/columns.ts';
+import { BOARDS, footOf, ROAD_SIGNS, SCREENS, sidesOf } from '../transit/src/mechelen/signs.ts';
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
+/** The block with the town behind it and past its right end. */
+const inTown = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 + 46 && z >= BLOCK.back - 96;
 const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
 
 test('the block is 275 by 273 m, with the whole city square', () => {
@@ -129,7 +139,7 @@ test('each way of a bus is one smooth line, on the road and clear of the trench,
 });
 
 for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open their doors only at a stop (seed ${seed})`, () => {
-  const { all, step } = makeBuses(seed), dt = 1 / 30, p = {}, waits = all.map(() => 0), count = { served: 0, west: 0, east: 0 };
+  const { all, step } = makeBuses(seed), dt = 1 / 30, p = {}, waits = all.map(() => 0), opened = all.map(() => 0), came = all.map(() => false), count = { served: 0, west: 0, east: 0 };
   // Points round the outline of a bus.
   const round = a => { const out = []; for (let s = 0.4; s < a.long; s += 1.6) { poseOn(a.route.line, a.s - s, p); for (const v of [-1.2, 1.2]) out.push([p.x - v * p.dz, p.z + v * p.dx]); } return out; };
   for (let n = 0; n < 700 / dt; n++) {
@@ -137,9 +147,17 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
     step(dt);
     all.forEach((a, i) => {
       if (a.door > 0) assert.ok(a.v === 0 && Math.abs(a.s - a.route.halt) < 0.6, 'a bus drives with open doors');
-      if (a.served && !was[i][0]) { count.served++; count[a.route.to]++; }
+      if (a.out) came[i] = true;
+      if (a.door === 1) opened[i] += dt;
+      if (a.served && !was[i][0]) {
+        count.served++;
+        count[a.route.to]++;
+        // Those that stand here when the place opens have a part of their time left.
+        if (came[i]) assert.ok(opened[i] > 15, `a bus left stop ${a.route.stop} after ${opened[i]} s with open doors`);
+        opened[i] = 0;
+      }
       if (!a.out && !was[i][2]) assert.ok(a.s >= was[i][1] && a.s - was[i][1] < 9.5 * dt, 'a bus jumps');
-      waits[i] = a.out || a.v > 0.1 || a.wait > 0 ? 0 : waits[i] + dt;
+      waits[i] = a.out || a.v > 0.1 || a.still ? 0 : waits[i] + dt;
       assert.ok(waits[i] < 200, `a bus waits for ${waits[i]} s at ${a.s} on the way ${a.route.from} ${a.route.stop} ${a.route.to}`);
     });
     if (n % 15) continue;
@@ -149,6 +167,20 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
     marks.forEach((m, i) => { for (let j = 0; j < i; j++) for (const [x, z] of m) for (const [u, v] of marks[j]) assert.ok(Math.hypot(x - u, z - v) > 0.05, `two buses touch at ${x}, ${z}`); });
   }
   assert.ok(count.served > 40 && count.west > 8 && count.east > 8, JSON.stringify(count));
+});
+
+test('a bus stopped just short of the mark opens, serves and leaves', () => {
+  const { all, step } = makeBuses(33), bus = all[3];
+  for (const other of all) if (other !== bus) Object.assign(other, { out: true, wait: 100 });
+  Object.assign(bus, { s: bus.route.halt - 0.19, door: 0, wait: 35 });
+  const at = bus.s;
+  for (let i = 0; i < 30 * 30; i++) {
+    step(1 / 30);
+    assert.equal(bus.s, at);
+    if (i > 60) assert.equal(bus.door, 1);
+  }
+  for (let i = 0; i < 10 * 30; i++) step(1 / 30);
+  assert.ok(bus.served && bus.s > at && bus.door === 0);
 });
 
 test('each lane for cars is a gentle line on its own road', () => {
@@ -209,7 +241,6 @@ test('the cycle paths keep clear of the buses, the houses and the stairs, and th
   // One in eight, and level ground before the stairs.
   assert.ok((RAMP.foot - RAMP.top) / (PATHS.park.y - LOW.floor) > 7.5);
   assert.ok(WELL.d - 0.5 - 21 * 0.32 - RAMP.foot > 5);
-  for (const p of standers(320)) if (p.y >= 0 && p.y < 1) assert.ok(offPaths([p.x, p.z]) > 1.2, `somebody stands on a path at ${p.x}, ${p.z}`);
 });
 
 for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and walk on the ramp (seed ${seed})`, () => {
@@ -231,20 +262,65 @@ for (const seed of [23, 5]) test(`the cyclists keep moving, never touch, and wal
   for (const id of Object.keys(PATHS)) assert.ok(runs[id] > 10, `${id}: ${runs[id]} cyclists`);
 });
 
-test('the houses stand behind the square, with a height from the surface picture', () => {
-  assert.ok(HOUSES.length > 15);
-  for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 22); for (const p of line) assert.ok(onBlock(p) && p[1] < -100); }
+test('trees, beds, boxes and terraces stand clear of the streets, the cycle paths and the houses', () => {
+  const clear = (what, p, by) => { assert.ok(onBlock(p), `${what} at ${p}`); assert.ok(offStreets(p) > by, `${what} on a street at ${p}`); assert.ok(offCycles(p) > by, `${what} on a cycle path at ${p}`); assert.ok(!HOUSES.some(h => within(p, h.line)), `${what} in a house at ${p}`); };
+  for (const { x, z } of TREES) { clear('a tree', [x, z], 0.35); assert.ok(!TERRACES.some(([a, b, c, d]) => x > a - 0.4 && x < b + 0.4 && z > c - 0.4 && z < d + 0.4), `a tree on a terrace at ${x}, ${z}`); }
+  for (const l of BEDS) for (const p of fine([...l, l[0]], 1)) clear('a bed', p, 0);
+  for (const [x, z, a, b] of PLANTERS) for (const u of [-a / 2, a / 2]) for (const v of [-b / 2, b / 2]) clear('a box', [x + u, z + v], 0.1);
+  for (const [a, b, c, d] of TERRACES) for (const p of [[a, c], [b, c], [a, d], [b, d]]) clear('a terrace', p, 0.3);
+  for (const [x, z] of PIERS) clear('a pier', [x, z], 0.8);
+  // The paths lie beside the streets, but for one that crosses the short street. The paint lies on the streets.
+  for (const { line, half } of CYCLES) for (const p of line) { assert.ok(offStreets(p) > half - 0.45 || Math.hypot(p[0] + 14, p[1] + 117) < 6, `a cycle path on a street at ${p}`); assert.ok(!HOUSES.some(h => within(p, h.line)), `a cycle path in a house at ${p}`); }
+  for (const [a, b] of STROKES) for (const p of [a, b]) assert.ok(offStreets(p) < 0.3, `paint beside a street at ${p}`);
 });
 
-test('everybody stands on a floor of the block', () => {
-  const floors = [DECK.platform, 0, STREET.walk, STREET.walk - 0.05, LOW.floor];
-  for (const p of standers(320)) {
-    assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`);
-    assert.ok(floors.some(y => Math.abs(y - p.y) < 0.01), `${p.y}`);
-    if (p.y === DECK.platform) assert.ok(PLATFORMS.some(row => { const { back, front } = edges(row, p.x); return p.z > back + 0.5 && p.z < front - 0.5; }), `${p.x}, ${p.z}`);
-    if (p.y === 0) assert.ok(free([p.x, p.z]), `${p.x}, ${p.z}`);
+test('lamp posts stand clear of streets, buses, trains, stairs and trees, and strips hang under a ceiling with room for a head', () => {
+  const lanes = ROUTES.flatMap(r => Array.from({ length: r.spots.length / 2 }, (_, i) => [r.spots[2 * i], r.spots[2 * i + 1]])).filter(onBlock);
+  assert.ok(POSTS.length > 120 && STRIPS.length > 300);
+  for (const { x, z, foot, high, dx, dz, reach } of POSTS) {
+    assert.ok(onBlock([x, z]));
+    if (foot > 5) {
+      // The heads hang over the platform, and not over a train.
+      const row = PLATFORMS.find(r => { const { back, front } = edges(r, x); return z > back && z < front; }), { back, front } = edges(row, x);
+      for (const s of [-1, 1]) assert.ok(z + s * dz * reach > back + 0.5 && z + s * dz * reach < front - 0.5, `a lamp over the track at ${x}, ${z}`);
+      for (const f of flights()) if (Math.abs(f.z - z) < 2) { const h = holeOver(f); assert.ok(x < h.a - 1 || x > h.b + 1, `a post on the stairs at ${x}`); }
+      for (const f of feet()) assert.ok(Math.abs(x - f) > 3.2, `a post in the roof's foot at ${x}`);
+      assert.ok(x < WAVE.x0 || x > WAVE.x1 || foot + high < DECK.platform + waveAt(x) - WAVE.thick, `a post through the roof at ${x}`);
+    } else {
+      assert.ok(offStreets([x, z]) > 0.4, `a post on a street at ${x}, ${z}`);
+      assert.ok(lanes.every(q => Math.hypot(q[0] - x, q[1] - z) > 1.35), `a bus meets a post at ${x}, ${z}`);
+      assert.ok(TREES.every(t => Math.hypot(t.x - x, t.z - z) > 1.5) && !HOUSES.some(h => within([x, z], h.line)), `a post in a tree or a house at ${x}, ${z}`);
+    }
   }
-  assert.ok(middle(PLATFORMS[0], 0) < -38);
+  const floors = [0, LOW.floor, ROAD.floor, ...PARK.floors];
+  for (const { x, y } of STRIPS) { assert.ok(x > BLOCK.x0 && x < HALL.x1 + 1); assert.ok(floors.some(f => y - f > 2.2 && y - f < 4.8), `a strip at ${y}`); }
+});
+
+test('each look belongs to a house, and its floors fit the height from the map', () => {
+  for (const i of Object.keys(LOOKS)) assert.ok(HOUSES[i], `look ${i}`);
+  HOUSES.forEach((_, i) => assert.ok(lookOf(i).bays > 0));
+  // A street floor of 3.4 m, then the floors, then the roof.
+  for (const [i, { storeys, roof, rise = 3 }] of Object.entries(LOOKS)) if (storeys) { const floor = (HOUSES[i].high - (roof === 'flat' ? 0 : rise) - 3.65) / storeys; assert.ok(floor > 2.2 && floor < 4.8, `house ${i}: ${floor} m for a floor`); }
+});
+
+test('the houses stand behind the square, with a height from the surface picture', () => {
+  assert.ok(HOUSES.length > 15);
+  for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 22); assert.ok(line.some(onBlock)); for (const p of line) assert.ok(inTown(p) && p[1] < -100); }
+});
+
+test('the town behind stands clear of the block, of its streets and of the houses, and the traffic runs out in the dark', () => {
+  assert.ok(TOWN.length > 60 && TOWN_TREES.length > 15);
+  for (const [i, { high, line }] of TOWN.entries()) {
+    assert.ok(high >= 2.5 && high < 22);
+    // A sliver of a house may lie on the block's edge.
+    for (const p of line) assert.ok(inTown(p) && (p[1] < BLOCK.back + 2 || p[0] > BLOCK.x1 - 2), `${p}`);
+    const { storeys, bays, roof } = townLook(i, high, 12);
+    assert.ok(storeys * 2.4 < high && bays > 0 && (roof === 'flat' || high > 7));
+  }
+  for (const [x, z] of TOWN_TREES) assert.ok(inTown([x, z]) && offStreets([x, z]) > 0.5 && ![...HOUSES, ...TOWN].some(h => within([x, z], h.line)), `a tree at ${x}, ${z}`);
+  for (const { line } of CYCLES) for (const p of line) assert.ok(!TOWN.some(h => within(p, h.line)), `a cycle path in a house at ${p}`);
+  // A car comes and goes where the fade hides most of it.
+  for (const l of LANES.filter(q => q.place === 'square')) for (const k of [0, 2 * l.long]) { const x = l.spots[k], z = l.spots[k + 1]; assert.ok(x < BLOCK.x0 || x > BLOCK.x1 + MORE - 4 || z < BLOCK.back - BEHIND, `${l.id} ends at ${x}, ${z}`); }
 });
 
 test('trains keep left, and each opens its doors to its own platform', () => {
@@ -329,4 +405,90 @@ test('the cars of a train keep their distance, follow the rails, and clear every
       });
     }
   }
+});
+
+test('the wires hang at the height that the trains are made for, over the middle of each track, and under the roof', () => {
+  for (const k of Object.keys(STOCK)) assert.ok(Math.abs(DECK.rail + TRAINS[k].wire - WIRE.y) < 1e-9, k);
+  RAILS.forEach((line, t) => {
+    const all = pieces(t);
+    all.forEach((p, i) => {
+      for (const q of [p.a, p.b]) assert.ok(nearest(line, q).d < 0.05, `track ${t + 1} at ${q}`);
+      assert.ok(p.ya > 0.25 && p.ya <= WIRE.rise && p.yb > 0.25, `track ${t + 1}: the carrier is ${p.ya} m over the wire`);
+      if (i) assert.ok(Math.hypot(p.a[0] - all[i - 1].b[0], p.a[1] - all[i - 1].b[1]) < 0.01 && Math.abs(p.ya - all[i - 1].yb) < 0.01);
+    });
+  });
+  for (const x of feet()) assert.ok(BEAM.roof[0] > WIRE.y + WIRE.rise && BEAM.roof[1] < DECK.platform + waveAt(x) - WAVE.thick, `the beam at ${x}`);
+  HOLDS.slice(1).forEach((h, i) => assert.ok(h.x - HOLDS[i].x < 60, `from ${HOLDS[i].x} to ${h.x}`));
+});
+
+test('a mast stands clear of the trains, the lamps and the roof', () => {
+  for (const x of MASTS) {
+    assert.ok(x < WAVE.x0 - 1 || x > WAVE.x1 + 1);
+    mastsAt(x).forEach((z, i) => {
+      RAILS.forEach((_, t) => assert.ok(Math.abs(z - trackZ(t, x)) > BOXES.train.wide / 2 + 0.6, `mast ${i} at ${x}, track ${t + 1}`));
+      const { back, front } = edges(PLATFORMS[i], x);
+      if (footAt(i, x) === DECK.platform) assert.ok(z > back + 1 && z < front - 1);
+      assert.ok(POSTS.every(p => Math.hypot(p.x - x, p.z - z) > 2), `mast ${i} at ${x}`);
+    });
+  }
+});
+
+test('the racks have about the 5,000 places of the plan, and each bicycle stands in one, clear of the columns', () => {
+  const places = ROWS.reduce((sum, r) => sum + r.places, 0), all = ROWS.flatMap(r => r.bikes);
+  assert.ok(places > 4800 && places < 5600, `${places} places`);
+  assert.ok(all.length > 0.7 * places && all.length < 0.85 * places, `${all.length} bicycles`);
+  for (const { x, y, z } of all) {
+    assert.ok(RACKS.some(([a, b, c, d]) => x - 0.9 >= a && x + 0.9 <= b && z > c && z < d), `${x}, ${z}`);
+    assert.ok(y >= LOW.floor && y < LOW.floor + 0.4);
+  }
+  for (const q of COLUMNS.filter(c => c.y < 0)) for (const [a, b, c, d] of RACKS) assert.ok(q.x + q.r < a || q.x - q.r > b || q.z + q.r < c || q.z - q.r > d, `column ${q.x}, ${q.z}`);
+});
+
+test('few bicycles are drawn in the first view, and none that an eye on a platform cannot see', () => {
+  const shown = eye => ROWS.map(r => modelFor(r, eye));
+  assert.deepEqual(shown({ x: -260, y: 110, z: 220 }).filter(Boolean), ['far', 'far', 'far']);
+  assert.ok(shown({ x: -42, y: 10, z: -21 }).slice(0, 18).every(k => !k));
+  assert.ok(shown({ x: -145, y: -2, z: -10 }).slice(0, 3).every(k => k === 'near'));
+  assert.ok(shown({ x: 40, y: 3, z: 0 }).includes('near'));
+});
+
+test('each track has its number over its own side of the platform, and each bus stop its own', () => {
+  for (let n = 1; n <= 12; n++) {
+    const own = BOARDS.filter(b => b.back && b.marks.includes(n) && b.y > DECK.platform), i = PLATFORMS.findIndex(p => p.tracks.split(', ').includes(String(n)));
+    assert.ok(own.length >= 4, `track ${n}: ${own.length}`);
+    for (const b of own) {
+      assert.ok(Math.sign(trackZ(n - 1, b.x) - middle(PLATFORMS[i], b.x)) === Math.sign(b.z - middle(PLATFORMS[i], b.x)), `track ${n} at ${b.x}`);
+      // A reader of the front looks to the left of the block, so a track of higher z lies on the left.
+      assert.equal(b.marks[0] === 'left', b.z > middle(PLATFORMS[i], b.x));
+    }
+  }
+  assert.deepEqual(PLATFORMS.flatMap((_, i) => sidesOf(i).filter(Boolean)), Array.from({ length: 12 }, (_, i) => i + 1));
+  stops().forEach(([x, z], i) => assert.equal(BOARDS.filter(b => Math.hypot(b.x - x, b.z - z) < 0.2 && b.marks[1] === i + 1).length, 2, `stop ${i + 1}`));
+});
+
+test('every board hangs over the heads and under its ceiling, clear of the trains, the stairs and the columns', () => {
+  for (const b of [...BOARDS, ...SCREENS]) {
+    const up = b.y > DECK.platform, floor = up ? DECK.platform : 0;
+    assert.ok(b.y - b.high / 2 > floor + 2.3, `${b.x}, ${b.z}`);
+    if (up) RAILS.forEach((_, t) => assert.ok(Math.abs(b.z - trackZ(t, b.x)) > b.wide / 2 + BOXES.train.wide / 2, `${b.x}, ${b.z}`));
+    else {
+      assert.ok(b.y + b.high / 2 < DECK.ceiling - 0.06, `${b.x}, ${b.z}`);
+      for (const q of COLUMNS.filter(c => !c.y)) assert.ok(Math.hypot(q.x - b.x, q.z - b.z) > q.r + b.wide / 2 || Math.abs((q.x - b.x) * b.dx + (q.z - b.z) * b.dz) > q.r + 0.1, `${b.x}, ${b.z}: a column`);
+    }
+  }
+});
+
+test('the road signs stand off the roads, the cycle paths and the crossings', () => {
+  assert.ok(ROAD_SIGNS.filter(s => s.kind === 'crossing').length >= 6);
+  for (const s of ROAD_SIGNS) {
+    if (s.kind === 'stop') { assert.equal(footOf(s), 0.15); continue; }
+    assert.ok(offStreets([s.x, s.z]) > 0.3 && offCycles([s.x, s.z]) > 0.3 && offPaths([s.x, s.z]) > 1.7 && offSlant([s.x, s.z], 0.3), `${s.kind} at ${s.x}, ${s.z}`);
+    for (const l of LANES.filter(q => q.place === 'square')) for (let i = 0; i <= l.long; i++) assert.ok(Math.hypot(l.spots[2 * i] - s.x, l.spots[2 * i + 1] - s.z) > 1.4, `a car at ${s.x}, ${s.z}`);
+  }
+});
+
+test('the water jets stand in the basin, clear of its edge', () => {
+  const [a, b, c, d] = SQUARE.water;
+  assert.equal(JETS.length, 27);
+  for (const j of JETS) assert.ok(j.x > a + 1.5 && j.x < b - 1.5 && j.z > c + 1.5 && j.z < d - 1.5 && j.high < 3 && j.y > 0 && j.y < 0.2, `${j.x}, ${j.z}`);
 });

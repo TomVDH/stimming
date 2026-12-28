@@ -11,6 +11,8 @@ export { BLOCK };
 export const BASE = -13;
 /** The lines run on past the block by this much, and fade. */
 export const MORE = 42;
+/** The town runs on this far behind the block, and fades from half of it on. */
+export const BEHIND = 90;
 const RUN = BLOCK.x0 - 1, OUT = BLOCK.front + 1;
 
 /** The part of a line that lies on the block or past its right end. The left face is a clean cut through everything. */
@@ -65,6 +67,8 @@ export const offSlant = (p: Point, by = 1.5) => nearest(SLANT, p).d > SLANT_WIDE
  * turnX is where the first one turns round to the last, and loopX where a bus turns back at the right end. */
 export const BUSES = { count: 17, x0: -82, step: 7.9, z: 84, long: 15, wide: 2.6, turn: -0.75, lanes: { back: 71, away: 75.4, front: 93.5, out: 95 }, turnX: -101, loopX: 58, lane: [69.1, 95.4], right: 97 } as const;
 export const stops = (): Point[] => Array.from({ length: BUSES.count }, (_, i) => [BUSES.x0 + i * BUSES.step, BUSES.z]);
+/** The pole with the timetable stands on the middle line of a stop, this far from its middle to the station. */
+export const POLE_AT = 3.4;
 
 /** The way down from the hall to the bicycles, open to the light. Stairs lead down at one end, and a ramp at the other (paths.ts). */
 export const WELL: Hole = { a: 35, b: 46, c: -28, d: 16 };
@@ -93,6 +97,14 @@ export function holeOver(f: ReturnType<typeof flights>[number]): Hole {
   const end = f.x1 + (f.x2 - f.x1) * 0.62;
   return { a: Math.min(f.x1, end), b: Math.max(f.x1, end), c: f.z - f.w / 2 - 0.1, d: f.z + f.w / 2 + 0.1 };
 }
+
+/** The wide steps down the well: their two sides, the foot, and how many. */
+export const STAIR = { x0: 37, x1: 44, foot: WELL.d - 0.5 - 21 * 0.32, count: 21 };
+/** The travel centre and shops: two rooms with glass fronts. Each is x from and to, then z. */
+export const SHOPS = [[-22, 12, -40, -30], [66, 74, -38, 30]] as const;
+/** The racks: two rows stand back to back, with a way between. */
+export const RACKS: (readonly [number, number, number, number])[] = [];
+for (let x = BLOCK.x0 + 4; x < ROOMS.bikes.b - 6; x += 7) for (let z = -38; z < 32; z += 14) if (x + 4 < WELL.a || x > WELL.b) RACKS.push([x, x + 3.6, z, Math.min(z + 10, 31)]);
 
 /** The roof: waves along the tracks. The arches stand on forked feet in the troughs. crest is 13 m over the platform, as the project's news says. */
 export const WAVE = { x0: Math.round(ROOF.x0), x1: Math.round(ROOF.x1), long: 53, crest: 12.6, trough: 7, thick: 0.9, light: 1.5, rib: 0.7, deep: 1.1 };

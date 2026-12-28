@@ -16,7 +16,7 @@ import type { Signals } from './signals.js';
 export const SEASTATE = {
   id: 'seastate', name: 'Sea',
   drivers: ['weather'],
-  modules: ['weather', 'sea', 'water'],
+  modules: ['weather', 'sea', 'water', 'blockwater'],
   roots: ['weather.storm', 'weather.fog'],
   // The system adds these itself.
   gives: ['seaState', 'seaTime'],
@@ -25,13 +25,14 @@ export const SEASTATE = {
     weather: ["import { makeConditions } from '../shared/conditions.js';", 'weather: makeConditions({ storm: 0.6, fog: 0 })'],
     sea: ['env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it'],
     water: ['env.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });'],
+    blockwater: ['env.join({ blockwater: harbour });                 // harbour: what makeWater() of the diorama kit returns'],
   },
 } as const satisfies FxSystem;
 
 /** A toy's own sea state for the moment, 0 to 1: a sheltered bay, or a sea that follows a wind knob. */
 export type SeaRecipe = (now: Signals) => number;
 type Sea = { set(v: { weather: number }): void };
-export type Joined = { sea?: Sea | Taker; water?: Taker } & { [id: string]: object | Taker | undefined };
+export type Joined = { sea?: Sea | Taker; water?: Taker; blockwater?: { take: Taker } } & { [id: string]: object | Taker | undefined };
 
 /** The least change of sea state that reaches the sea: each set() builds its spectra again. */
 export const SEA_GRAIN = 0.01;

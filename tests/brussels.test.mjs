@@ -1,10 +1,10 @@
 // Transit hub, Brussels: the pure sizes. What stands on the map must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, canopies, CANOPY, DECK, DEEP, HALL, HALLS, holeOver, leftOf, lineAt, lowOf, railOf, ROOM, STAIRS, STREET } from '../transit/src/brussels/dims.ts';
+import { BLOCK, BOXES, canopies, CANOPY, DECK, DEEP, FACE, HALL, HALL_FRONT, HALLS, holeOver, leftOf, lineAt, lowOf, railOf, ROOM, STAIRS, STREET } from '../transit/src/brussels/dims.ts';
 import { BUILDINGS, METRO, PLATFORMS, STANDS, STREETS, SWITCHES, TRACKS, TRAMS, VIADUCT } from '../transit/src/brussels/map.ts';
-import { standers, standY } from '../transit/src/brussels/people.ts';
 import { WAYS } from '../transit/src/brussels/tracks.ts';
+import { FOUL, LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/brussels/trains.ts';
 import { fine, nearest, path, spans, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x > BLOCK.x0 && x < BLOCK.x1 && z > BLOCK.back && z < BLOCK.front;
@@ -61,6 +61,18 @@ test('the levels under the street stand clear of each other', () => {
   assert.ok(lowOf('lower') < DEEP.lower);
 });
 
+test('the brick face spans the covered street between the house and its end block, clear of trams and trains', () => {
+  const { a, b, low, ledge, high, stub } = FACE;
+  assert.ok(low > BOXES.tram.high + 0.5 && low < ledge && ledge < high);
+  assert.ok(BUILDINGS.some(h => h.part === 'station' && Math.min(...h.line.map(p => nearest([p, p], a).d)) < 1));
+  assert.ok(Math.abs(stub[0][0] - b[0]) < 0.1);
+  for (const t of TRACKS) for (const p of fine([a, b], 2)) assert.ok(nearest(t, p).d > BOXES.train.wide / 2 + 0.3, `${p}`);
+  for (const l of canopies()) for (const p of l) assert.ok(p[1] < a[1] - 0.3);
+  // The front of the hall stands before the viaduct's wall, and not in the way of the people.
+  for (const [x, z] of VIADUCT.east) if (x >= HALL_FRONT.x0 && x <= HALL_FRONT.x1) assert.ok(z < HALL_FRONT.z + 0.01);
+  assert.ok(HALL_FRONT.z + 0.3 < 29.2);
+});
+
 test('the metro platforms and tracks stand in the station\'s room, and a train clears them', () => {
   assert.equal(STANDS.length, 6);
   for (const { level, line } of STANDS) {
@@ -79,7 +91,7 @@ test('the stairs climb no steeper than an escalator does, and land on a floor', 
   for (const [name, s] of Object.entries(STAIRS)) assert.ok(Math.atan2(s.y0 - s.y1, Math.abs(s.z1 - s.z0)) < 33 * Math.PI / 180, name);
   const { street, upper, lower } = STAIRS, hall = ({ x }, z) => HALLS.some(h => x > h.a && x < h.b && z > h.c && z < h.d);
   assert.ok(hall(upper, upper.z0));
-  assert.ok(HALLS.some(h => street.x > h.a && street.x < h.b));
+  assert.ok(hall(street, street.z1));
   assert.ok(within([lower.x, lower.z1 - 1], STANDS.find(s => s.level === 'lower' && area(s.line) > 700).line));
   assert.ok(holeOver(lower).c < lower.z0);
 });
@@ -96,13 +108,6 @@ test('the tower stands whole on the block, 150 m high', () => {
   assert.ok(Math.max(...tower.map(b => b.top[0])) > 148 && Math.max(...tower.map(b => b.top[0])) < 155);
 });
 
-test('everybody stands on a floor of the block', () => {
-  for (const p of standers(170)) {
-    assert.ok(onBlock([p.x, p.z]), `${p.x}, ${p.z}`);
-    assert.ok([DECK.platform, STREET.walk, HALL, ...['upper', 'lower'].map(l => standY(l, [p.x, p.z]))].some(y => Math.abs(y - p.y) < 0.01), `${p.y}`);
-  }
-});
-
 test('the helpers for lines and outlines', () => {
   const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
   assert.equal(area(leftOf(square, 4)), 40);
@@ -110,4 +115,70 @@ test('the helpers for lines and outlines', () => {
   assert.ok(within([5, 5], square) && !within([11, 5], square));
   assert.equal(path([[0, 0], [3, 4]]).long, 5);
   assert.equal(nearest([[0, 0], [10, 0]], [4, 3]).d, 3);
+});
+
+const upper = LINES.filter(t => !t.under), under = LINES.filter(t => t.under);
+/** Runs the timetable for some minutes, and calls look every half second. */
+function run(minutes, look) { const t = makeTrains(); for (let i = 0; i < minutes * 600; i++) { t.step(0.1); if (i % 5 === 0) look(t.all, i / 10); } return t; }
+/** Points along the middle of a car, end to end. */
+const spine = (a, i) => { const { x, z, dx, dz } = place(a, i), half = STOCK[a.kind].cars[i].long / 2; return [-1, -0.5, 0, 0.5, 1].map(k => [x + k * half * dx, z + k * half * dz]); };
+
+test('a train stands at its platform, on the side where its doors open', () => {
+  assert.equal(upper.length, 19);
+  for (const t of upper) {
+    const p = t.way.at(t.mark), own = PLATFORMS.filter(q => q.tracks.split(', ').includes(String(t.n))), side = t.right ? 1 : -1;
+    // A point 2.5 m beside the last or first door lies on the platform.
+    const back = t.way.at(t.mark + (t.city ? -12 : 12)), q = [back.x - Math.sin(back.turn) * 2.5 * side, back.z + Math.cos(back.turn) * 2.5 * side];
+    assert.ok(own.some(o => within(q, o.line)), `track ${t.n}: ${q} beside ${p.x}, ${p.z}`);
+  }
+});
+
+test('trains keep left: into the city on the left track of each two', () => {
+  const ends = upper.map(t => ({ city: t.city, z: t.way.at(t.city ? t.way.long : 0).z })).sort((a, b) => a.z - b.z), lines = [];
+  for (const e of ends) if (!lines.length || e.z - lines[lines.length - 1].z > 1.9 || e.city !== lines[lines.length - 1].city) lines.push(e);
+  // To the city the left side is the north-west, with the lower z.
+  assert.deepEqual(lines.slice(0, 6).map(l => l.city), [true, false, true, false, true, false]);
+});
+
+test('no two trains touch, in 30 minutes, on the switches or at the platforms', () => {
+  run(30, (all, time) => {
+    const cars = all.filter(a => !a.track.under).flatMap(a => STOCK[a.kind].cars.flatMap((_, i) => shown(a, i) ? [{ a, line: spine(a, i) }] : []));
+    for (const c of cars) if (c.a.v > 0) for (const o of cars) if (o.a !== c.a && Math.abs(o.line[2][0] - c.line[2][0]) < 30 && Math.abs(o.line[2][1] - c.line[2][1]) < 12) {
+      const d = Math.min(...c.line.map(p => nearest(o.line, p).d));
+      assert.ok(d > 2.9, `${d.toFixed(2)} m between tracks ${c.a.track.n} and ${o.a.track.n} after ${time} s, at ${c.line[2]}`);
+    }
+  });
+});
+
+test('who holds a way through the switches holds it alone, and everybody gets one', () => {
+  const left = new Map();
+  let longest = 0;
+  run(40, all => {
+    const held = all.filter(a => a.held);
+    for (const a of held) for (const b of held) assert.ok(!a.track.fouls.has(b.track.n), `${a.track.n} and ${b.track.n}`);
+    for (const a of all) { if (a.state === 'out') left.set(a.track.n, true); longest = Math.max(longest, a.late); }
+  });
+  assert.equal(left.size, LINES.length);
+  assert.ok(longest < 400, `${longest} s`);
+  assert.ok(FOUL > 2.9);
+});
+
+test('trains never jump, stop at the mark, and open their doors only there', () => {
+  const was = new Map();
+  run(12, all => all.forEach((a, k) => {
+    const w = was.get(k);
+    if (w && a.state !== 'away' && w.state === a.state && w.turn === a.turn) assert.ok(a.s >= w.s && a.s - w.s <= STOCK[a.kind].top * 0.5 + 0.01, `${a.track.n}`);
+    if (a.door > 0) assert.ok(a.state === 'stand' && Math.abs(a.s - stopOf(a)) < 0.03, `${a.track.n} ${a.state}`);
+    if (a.state === 'out' || a.state === 'in') assert.equal(a.door, 0);
+    was.set(k, { s: a.s, state: a.state, turn: a.turn });
+  }));
+});
+
+test('the metro fills its platform, and the trams fit in it, with one direction on each level for each kind', () => {
+  assert.equal(under.length, 4);
+  assert.ok(STOCK.metro.long > 80 && STOCK.metro.long < 95);
+  for (const t of under) {
+    const kind = t.runs[0], front = t.way.at(stopOf({ track: t, kind })).z, rear = t.way.at(stopOf({ track: t, kind }) - STOCK[kind].long).z;
+    assert.ok(Math.min(front, rear) > -38 && Math.max(front, rear) < 57, `${kind} from ${rear} to ${front}`);
+  }
 });

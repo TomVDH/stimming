@@ -1,7 +1,22 @@
 // Fog's fronts: the knobs of fogvolume.js and fogvolume-tsl.ts, and no renderer.
 // Banks lie on water, as Wind farm's. Rushing fog streams past the eye. FOG_FX is all of it, for the card.
 import type { FxSpec } from './fx-spec.js';
-import { BODY, RUSH } from './fogvolume.js';
+
+/** Rushing fog's defaults: Whiteout's storm at a mid wind. Keys are the Dev rows' keys. */
+export const RUSH = {
+  puff: 0.015, drift: 0.3, driftH: 0.5, driftRun: 0.6, curtain: 0, bank: 0, cover: 0.6, gust: 4.5,
+  size: 1, near: 0.3, far: 42, tail: 170, steps: 34, tailSteps: 10,
+};
+
+/**
+ * The fog's bodies, in the WebGPU twin alone (fogvolume-tsl.ts): RUSH_FOG has no such uniforms.
+ * part: how far the fog parts into drifts, 0 to 1. body: the size of a drift, in metres.
+ * low: the height over which the fog thins, in metres. At 0 for part and low, the twin is RUSH_FOG.
+ * The next four change that height; they need a low above 0.
+ * swell: how far the top rises and sinks. swellSize: metres from one rise to the next.
+ * lift: how far a gust raises the top and the ground drift. aloft: the share that does not thin.
+ */
+export const BODY = { part: 0, body: 6, low: 0, swell: 0, swellSize: 24, lift: 0, aloft: 0 };
 
 const B = { density: 1, top: 320, marchSteps: 16, sun: 1, flash: 0 };
 /** The fog banks: FOG_VOLUME with fvSea(). */

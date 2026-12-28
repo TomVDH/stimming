@@ -50,6 +50,8 @@ export function createBar(h: {
     if (hasDrawing(o.id)) return icon(o.id, 18, 'df-glyph sl-glyph sl-bar-glyph df-draw') + `<span>${o.name}</span>`;
     return glyph(o.id).replace('class="df-glyph sl-glyph"', `class="df-glyph sl-glyph sl-bar-glyph" style="color: ${o.colour}"`) + `<span>${o.name}</span>`;
   };
+  // The cosmic web keeps no time: it shows no Turn.
+  const noTurn = () => h.objects.find(o => o.id === h.get())?.spec.kind === 'web';
   const rateLabel = () => `Turn ${RATES.find(r => r[0] === h.rate())?.[1] ?? '×10'}`;
   const ui = initPage({ id: 'deepfield', bar: {
     actions: [
@@ -59,14 +61,13 @@ export function createBar(h: {
         options: h.objects.map(o => ({ value: o.id, label: o.name, group: o.group, colour: o.colour, preview: hasDrawing(o.id) ? duo(o.id, 72) : glyph(o.id), size: 0.6, aria: o.name })),
         onPick: (v: string) => { h.pick(v); document.getElementById('stage')?.focus?.({ preventScroll: true }); },
       } },
-      { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => { h.cycleRate(); ui.action('turn').label = rateLabel(); } },
+      { verb: 'turn', label: rateLabel(), key: 'T', onPress: () => { if (noTurn()) return; h.cycleRate(); ui.action('turn').label = rateLabel(); } },
       { verb: 'info', label: 'Info', key: 'I', onPress: () => h.info() },
     ],
     settings: [
-      { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
-        options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
       // Tom, 2026-12-07: optional darkening under the card and the article, with a blur.
-      { type: 'choice', id: 'cardShade', group: 'Card', label: 'Card backdrop', hint: 'Dims and blurs the object behind the card and the article.', value: 'off', persist: true,
+      // It stands under Picture, as Star Chart's.
+      { type: 'choice', id: 'cardShade', group: 'Picture', label: 'Card backdrop', hint: 'Dims and blurs the object behind the card and the article.', value: 'off', persist: true,
         options: [{ value: 'off', label: 'Off' }, { value: 'on', label: 'Dim + blur' }] },
       ...h.probe.settings,
     ],
@@ -82,11 +83,20 @@ export function createBar(h: {
         options: [{ value: 'low', label: 'Low' }, { value: 'std', label: 'Standard' }, { value: 'high', label: 'High' }], onPick: (v: string) => h.onDetail(v) },
     ],
     // Shared Film's rows; Copy FX gives them for fx-presets.js.
-    dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()), ...h.probe.dev],
+    dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()),
+      // Card style stands under Dev, as Star Chart's.
+      { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
+        options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
+      ...h.probe.dev],
     keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
     help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
       ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through objects'], ['T', 'Change the turn speed'], ['I', 'Card, then article']],
   } });
   h.probe.bind(ui);
-  return { ui, refresh() { const a = ui.action('object'); if (a) a.label = label(); } };
+  const refresh = () => {
+    const a = ui.action('object'); if (a) a.label = label();
+    const t = ui.action('turn'); if (t) t.hidden = noTurn();
+  };
+  refresh();
+  return { ui, refresh };
 }

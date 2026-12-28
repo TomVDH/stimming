@@ -1,7 +1,7 @@
 // The dépanneur's opening: its cuts, a turn that ends on the home view, and a skip.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ABOVE, CUTS, OPENING, createOpening, flicker, turned } from '../depanneur/src/opening.ts';
+import { ABOVE, CUTS, GUST, OPENING, blown, createOpening, flicker, turned } from '../depanneur/src/opening.ts';
 import { SHOTS } from '../depanneur/src/shots.ts';
 import { groundAt, inside } from '../depanneur/src/snow/grid.ts';
 
@@ -91,11 +91,38 @@ test('with reduced motion there is no cut', () => {
   assert.equal(s.cuts.length, 0);
 });
 
-test('every cut stands outside the walls and over the ground', () => {
-  for (const { pos, drift = [0, 0, 0] } of [...CUTS, ABOVE]) for (const k of [0, .5, 1]) {
+test('every cut stands outside the walls and over the ground; the door is seen from the shop', () => {
+  for (const { pos, drift = [0, 0, 0], door } of [...CUTS, ABOVE]) for (const k of [0, .5, 1]) {
     const [x, y, z] = pos.map((v, i) => v + drift[i] * k);
-    assert.ok(!inside(x, z) && y > groundAt(x, z) + .2);
+    // The shop's floor is 0.28 m high.
+    if (door) assert.ok(inside(x, z) && y > .4);
+    else assert.ok(!inside(x, z) && y > groundAt(x, z) + .2);
   }
+});
+
+test('a gust opens the door in its own cut, and the door is shut before and after', () => {
+  const seen = [], view = { cut() {}, rig: { hold() {} } };
+  const opening = createOpening(view, home, { word: null, dip: null, door: d => seen.push(d) }, false, () => {});
+  opening.play();
+  const at = CUTS.findIndex(c => c.door), before = CUTS.slice(0, at).reduce((sum, c) => sum + c.hold, 0);
+  run(opening, before - .1);
+  assert.ok(seen.every(d => d.angle === 0 && d.snow === 0));
+  run(opening, CUTS[at].hold);
+  const cut = seen.map(d => d.angle);
+  // It overshoots a little, stays clear of the shelves and settles.
+  assert.ok(Math.max(...cut) > GUST.wide && Math.max(...cut) < GUST.wide * 1.1);
+  assert.ok(seen.at(-1).snow === 1 && seen.at(-1).reach === 1);
+  // No snow comes through a shut door.
+  assert.ok(seen.every(d => !d.snow || d.angle > 0));
+  run(opening, .3);
+  assert.deepEqual(seen.at(-1), blown(0));
+  // A skip in the cut shuts it too.
+  const other = createOpening(view, home, { word: null, dip: null, door: d => seen.push(d) }, false, () => {});
+  other.play();
+  run(other, before + 3);
+  assert.ok(seen.at(-1).angle > 0);
+  other.skip();
+  assert.equal(seen.at(-1).angle, 0);
 });
 
 test('the storm comes in with the street lamp, and the neon flickers only in its own cut', () => {

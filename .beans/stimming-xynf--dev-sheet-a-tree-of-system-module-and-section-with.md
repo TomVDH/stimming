@@ -1,0 +1,21 @@
+---
+# stimming-xynf
+title: 'Dev sheet: a tree of system, module and section, with search, a changed filter and a reset for each module'
+status: in-progress
+type: feature
+priority: normal
+created_at: 2026-12-28T19:55:32Z
+updated_at: 2026-12-28T22:07:26Z
+parent: stimming-sluc
+---
+
+Tom, 2026-12-28: 'Plan the tree'. Before it: 'I have stacks and stacks and stacks of like kind of grouped settings. There is no real way to kind of like neatly organize or deal with them.'
+
+The plan: docs/plans/dev-sheet-tree.md. Nothing is built. Each step needs Tom's yes.
+
+- [x] Step 1: the tree maker, with its test (no change in look)
+- [ ] Step 2: the sheet draws the tree, on the trial toy only
+- [ ] Step 3: changed marks and the Changed filter
+- [ ] Step 4: search
+- [ ] Step 5: Reset for each module
+- [ ] Step 6: on for every toy; DESIGN.md and shared-fx.md follow

@@ -7,8 +7,10 @@ import { makeConditions } from '../shared/conditions.js';
 import { weather as weatherAt } from '../shared/weather.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { SEA_FX, WATER_FX } from '../shared/water-fx.js';
+import { BLOCKWATER_FX } from '../shared/diorama/water-fx.js';
+import { DAYTIME_FX } from '../shared/daytime-fx.js';
 
-const FRONTS = { weather: WEATHER_FX, sea: SEA_FX, water: WATER_FX };
+const FRONTS = { weather: WEATHER_FX, sea: SEA_FX, water: WATER_FX, blockwater: BLOCKWATER_FX };
 /** A stub sea with the bundle's own call. */
 const stub = () => ({ sets: [], set(v) { this.sets.push(v.weather); } });
 
@@ -19,8 +21,9 @@ test('the system names fronts that exist, and its roots are their rows', () => {
   for (const id of SEASTATE.modules) assert.ok(SEASTATE.use[id], `${id}: no code to copy`);
 });
 
-test('every signal the water takes has the weather or the system that gives it', () => {
-  const given = new Set(['dt', ...SEASTATE.gives, ...SEASTATE.drivers.flatMap(id => FRONTS[id].gives)]);
+test('every signal the water takes has the weather, the daytime or the system that gives it', () => {
+  // The block water reads its light from the kit's lamps, which the daytime sets.
+  const given = new Set(['dt', ...DAYTIME_FX.gives, ...SEASTATE.gives, ...SEASTATE.drivers.flatMap(id => FRONTS[id].gives)]);
   for (const id of SEASTATE.modules) for (const s of Object.keys(FRONTS[id].takes ?? {})) assert.ok(given.has(s), `${id} takes ${s}; nothing gives it`);
 });
 
@@ -34,6 +37,13 @@ test('every subset of the waters joins, and only the joined ones get calls', () 
     assert.equal(sea.sets.length > 0, !!(mask & 1));
     assert.equal(lake.length > 0, !!(mask & 2));
   }
+});
+
+test('the block water joins as an object with its own take', () => {
+  const got = [], sys = makeSea({ weather: makeConditions({ storm: 0.6 }) });
+  sys.join({ blockwater: { take: now => got.push(now.seaTime) } });
+  sys.to(1); sys.to(2);
+  assert.ok(got.length >= 2);
 });
 
 test('with no weather the sea is calm', () => {

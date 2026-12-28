@@ -1,6 +1,7 @@
-// The Shader bench's Billows card: one column of smoke in low sun, on either backend.
+// The Shader bench's Billows card: smoke from fixed and moving vents on either backend.
 // WebGPU draws shared/billows-tsl.js on shared/fluid3d-tsl.js (three 0.186.1). WebGL2 draws shared/billows.js in Explosion's march (three 0.170).
 import { oklchRgb } from '../shared/stim.js';
+import { PLUMES } from './plumes.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', STEP = 1 / 60;
 // Both boxes are 2 wide and 3 high; the camera counts in box widths.
@@ -9,24 +10,40 @@ const EYE = [0, 0.12, 2.55], AIM = [0, 0.62, 0], FOV = 34;
 const lin = (L, C, h, k = 1) => oklchRgb(L, C, h).map(x => k * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
 const LOOK = { sun: lin(0.92, 0.08, 70, 1.15), sky: lin(0.7, 0.07, 250, 0.42), bounce: lin(0.7, 0.05, 75, 0.05), smoke: lin(0.84, 0.012, 70), zenith: lin(0.42, 0.075, 250, 0.8), horizon: lin(0.7, 0.05, 70, 0.8), ground: lin(0.66, 0.04, 75, 1.6) };
 /** The vent, in the metres of Volcano's box, and the gas over it. */
-const VENT = { radius: 330, length: 420, speed: 168, heat: 9.8, smoke: 5.6 }, SWELL = 0.09, GAS = { buoyancy: 8, weight: 0.4, turbulence: 60, turbFreq: 0.0019, vorticity: 1.6, damping: 0.03 };
+const SWELL = 0.09;
 /** The sun's direction for an azimuth in degrees: 0 stands behind the camera. */
 const sunAt = az => { const a = az * Math.PI / 180, h = 0.5; return [Math.sin(a) * Math.cos(h), Math.sin(h), Math.cos(a) * Math.cos(h)]; };
 
 /** The frame's calls round a scene's own step, draw and size. */
 function host({ step, draw, size, set, clear, dispose }) {
-  let raf = 0, playing = false, shown = false;
-  const run = () => { raf = 0; if (!playing || !shown || document.hidden) return; step(STEP); draw(); raf = requestAnimationFrame(run); };
+  let raf = 0, playing = false, shown = false, scene, take, time = 0, emit = 1;
+  const advance = dt => {
+    const { x = 0, flow = 1, drift = 0 } = scene.path(time);
+    step(dt, scene.vent, x, emit * flow, drift);
+    time += dt;
+  };
+  const run = () => { raf = 0; if (!playing || !shown || document.hidden) return; advance(STEP); draw(); raf = requestAnimationFrame(run); };
   const kick = () => { if (!raf && playing && shown && !document.hidden) raf = requestAnimationFrame(run); };
   document.addEventListener('visibilitychange', kick);
   return {
     size(w, h) { size(w, h, Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (w * h)))); if (shown) draw(); },
-    set(v) { set(v); if (shown && !playing) draw(); },
+    set(v) {
+      const next = PLUMES[v.kind] ?? PLUMES.column, reset = next !== scene || v.take !== take;
+      emit = v.emit ?? emit;
+      if (reset) { clear(); time = 0; scene = next; take = v.take; }
+      set(v, scene, reset);
+      // A paused pick needs a plume before the first draw.
+      if (reset && !playing) {
+        const column = scene === PLUMES.column;
+        for (let i = 0; i < (column ? 300 : 180); i++) advance(column ? STEP : 2 * STEP);
+      }
+      if (shown && !playing) draw();
+    },
     show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     /** Runs n steps with no frames between, then draws one: a still for reduced motion. */
-    warm(n) { for (let i = 0; i < n; i++) step(STEP); draw(); },
-    clear() { clear(); draw(); },
+    warm(n) { for (let i = 0; i < n; i++) advance(STEP); draw(); },
+    clear() { clear(); time = 0; draw(); },
     dispose() { document.removeEventListener('visibilitychange', kick); dispose(); },
   };
 }
@@ -45,18 +62,19 @@ async function webgpu(canvas) {
   const { vec3, vec4, mix, pow, min, max, smoothstep, exp, positionWorld, cameraPosition, normalize, normalWorldGeometry, length, uniform } = TSL;
   const cells = [96, 144, 96], cell = 35, W = cells[0] * cell, boxMin = [-W / 2, 0, -W / 2], emit = uniform(1), wind = uniform(0);
   // The source: a round vent in the ground.
-  const vent = P => smoothstep(VENT.radius, VENT.radius * 0.35, length(P.xz)).mul(smoothstep(VENT.length, VENT.length * 0.7, P.y));
+  const radius = uniform(330), offset = uniform(0), speed = uniform(168), drift = uniform(0), heat = uniform(9.8), smoke = uniform(5.6);
+  const vent = P => smoothstep(radius, radius.mul(0.35), length(P.xz.sub(TSL.vec2(offset, 0)))).mul(smoothstep(420, 294, P.y));
   const gas = createFluid3D({
-    THREE, TSL, renderer, cells, cell, boxMin, drift: 1 / 14, values: { ...GAS, pressure: 24 },
+    THREE, TSL, renderer, cells, cell, boxMin, drift: 1 / 14, values: { ...PLUMES.column.gas, turbFreq: 0.0019, damping: 0.03, pressure: 24 },
     emit(v, { P, dt }) {
       const blow = wind.mul(smoothstep(0, W * 0.9, P.y).mul(0.75).add(0.25));
       v.x.assign(mix(v.x, blow, exp(dt.mul(-0.12)).oneMinus()));
-      v.assign(mix(v, vec3(0, emit.mul(VENT.speed), 0), vent(P).mul(0.9)));
+      v.assign(mix(v, vec3(drift, speed, 0).mul(emit), vent(P).mul(0.9)));
     },
     dye({ d, P, pc, dt }) {
       const add = vent(P).mul(2.5).mul(emit).mul(dt).mul(smoothstep(cell * 6, cell * 2, P.y));
       const e = min(pc, vec3(...cells).sub(pc)), fade = smoothstep(0, 8, min(e.x, e.z)).mul(smoothstep(0, 8, vec3(...cells).y.sub(pc.y)));
-      return vec4(d.r.mul(dt.mul(0.006).oneMinus()).add(add.mul(VENT.smoke)).clamp(0, 6), d.g.mul(dt.mul(0.09).oneMinus()).add(add.mul(VENT.heat)).clamp(0, 8), 0, 0).mul(fade);
+      return vec4(d.r.mul(dt.mul(0.006).oneMinus()).add(add.mul(smoke)).clamp(0, 6), d.g.mul(dt.mul(0.09).oneMinus()).add(add.mul(heat)).clamp(0, 8), 0, 0).mul(fade);
     },
     swell: (s, { P }) => min(s.g, 3).mul(SWELL).mul(smoothstep(0.02, 0.3, s.r)).mul(smoothstep(280, 1120, P.y)),
   });
@@ -78,15 +96,21 @@ async function webgpu(canvas) {
   scene.add(floor, bi.mesh);
   await gas.compile();
   await bi.compile();
-  // The card opens on a column that has begun to rise.
-  for (let i = 0; i < 300; i++) { gas.step(STEP); bi.step(STEP); }
   return Object.assign(host({
-    step(dt) { gas.step(dt); bi.step(dt); },
+    step(dt, vent, x, flow, lateral) {
+      offset.value = x; drift.value = lateral; emit.value = flow;
+      gas.step(dt); bi.step(dt);
+    },
     draw() { renderer.render(scene, camera); },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
-    set(v) {
+    set(v, { gas: flow, vent }, reset) {
+      if (reset) {
+        gas.set(flow);
+        radius.value = vent.radius; speed.value = vent.speed;
+        smoke.value = vent.smoke; heat.value = vent.heat;
+        u.tint.value.setRGB(...lin(...vent.tint));
+      }
       bi.set(v);
-      if (typeof v.emit === 'number') emit.value = v.emit;
       if (typeof v.wind === 'number') wind.value = v.wind * 90;
       if (typeof v.sun === 'number') { u.sunDir.value.set(...sunAt(v.sun)); bi.light(); }
     },
@@ -137,14 +161,18 @@ async function webgl2(canvas) {
   ex.uniforms.uExSky.value.set(...LOOK.sky);
   ex.uniforms.uExBounce.value.set(...LOOK.bounce);
   const mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: ex.fluid.vertex, fragmentShader: FRAME(ex.head, EX_NO_HOST + EXPLOSION_GLSL), uniforms: U, depthTest: false, depthWrite: false });
-  let emit = 1;
+  let tint = LOOK.smoke;
   return Object.assign(host({
-    step(dt) { ex.jet(0, [0, 0, 0], [0, 1, 0], { ...VENT, speed: VENT.speed * emit, heat: VENT.heat * emit, smoke: VENT.smoke * emit }); ex.step(dt); },
-    draw() { ex.uniforms.uExTint.value.set(...LOOK.smoke); ex.fluid.pass(mat, null); },
+    step(dt, vent, x, flow, lateral) {
+      const speed = Math.hypot(lateral, vent.speed);
+      ex.jet(0, [x, 0, 0], [lateral / speed, vent.speed / speed, 0], { radius: vent.radius, length: 420, speed: speed * flow, heat: vent.heat * flow, smoke: vent.smoke * flow });
+      ex.step(dt);
+    },
+    draw() { ex.uniforms.uExTint.value.set(...tint); ex.fluid.pass(mat, null); },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); renderer.getDrawingBufferSize(U.uRes.value); },
-    set(v) {
-      ex.set(v);
-      if (typeof v.emit === 'number') emit = v.emit;
+    set(v, scene) {
+      ex.set({ ...scene.gas, ...v });
+      tint = lin(...scene.vent.tint);
       if (typeof v.wind === 'number') ex.wind.set(v.wind * 90, 0);
       if (typeof v.sun === 'number') ex.uniforms.uExSunD.value.set(...sunAt(v.sun));
     },

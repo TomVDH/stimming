@@ -2,15 +2,17 @@
 import { Color, InstancedMesh, Matrix4, MeshBasicMaterial, SphereGeometry } from 'three';
 import type { Pose } from '../../../../shared/trafficsim.js';
 import { carsOf } from '../../scene/cars.ts';
+import { poseAt } from '../../ways.ts';
 import { KINDS, makeCars } from '../cars.ts';
 import type { Car } from '../cars.ts';
 import { BLOCK, PARK } from '../dims.ts';
-import { LIGHTS, poseAt } from '../streets.ts';
+import { LIGHTS } from '../streets.ts';
+import { walks } from './crossings.ts';
 import { column, post } from './grey.ts';
 import { V } from './light.ts';
 import { scene } from './world.ts';
 
-export const cars = makeCars();
+export const cars = makeCars(undefined, walks);
 const DRIVEN = KINDS.map(kind => { const of = cars.all.filter(a => a.kind === kind); return { of, ...carsOf(V, kind, of) }; }).filter(c => c.of.length);
 const m = new Matrix4(), fore: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, aft: Pose = { ...fore };
 /** Puts a car on its axles, and returns how much its way bends to the right. The tunnel climbs. */
@@ -38,7 +40,9 @@ export function parkCars() {
 
 // Each post has three lamps, one over the other: red, yellow and green.
 const HIGH = [3.25, 2.95, 2.65], ON = [0xff3a22, 0xffb020, 0x35e070].map(c => new Color(c)), OFF = new Color(0x1a1c1e), STATES = ['red', 'yellow', 'green'];
-const lamps = new InstancedMesh(new SphereGeometry(0.115, 10, 8), new MeshBasicMaterial(), LIGHTS.length * 3);
+const face = new MeshBasicMaterial(), lamps = new InstancedMesh(new SphereGeometry(0.115, 10, 8), face, LIGHTS.length * 3);
+/** Dims the traffic lights for a long exposure at night. */
+export const dimSignals = (k: number) => { face.color.setScalar(k); };
 /** Builds the posts of the traffic lights. */
 export function signals() {
   LIGHTS.forEach(({ at: [x, z], turn }, i) => {

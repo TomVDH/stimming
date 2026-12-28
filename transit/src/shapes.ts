@@ -2,6 +2,7 @@
 // A place makes its own set with its parts.
 import { BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, Vector2 } from 'three';
 import { boxesIn } from '../../shared/diorama/field.js';
+import type { Color } from 'three';
 import type { Kind, Parts, Tone } from '../../shared/diorama/parts.js';
 import { beside, path, spans } from './lines.ts';
 import type { Point } from './lines.ts';
@@ -38,14 +39,17 @@ export function makeShapes(PARTS: Parts) {
     quads.push([v(a[0], lo), v(b[0], lo), v(b[0], hi), v(a[0], hi)], [v(a[n], lo), v(a[n], hi), v(b[n], hi), v(b[n], lo)]);
     PARTS.known(tone, faces(quads), boxes);
   }
-  /** An outline as a body, from low to high. boxes go to the distance field; without them it casts through the shadow map alone. */
-  function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, boxes: readonly Box[] = [], holes: readonly (readonly Point[])[] = []) {
+  /** An outline as a body, from low to high. boxes go to the distance field; without them it casts through the shadow map alone. tint colours all of it. */
+  function body(tone: Tone, line: readonly Point[], low: number | Height, high: number | Height, boxes: readonly Box[] = [], holes: readonly (readonly Point[])[] = [], tint?: Color) {
     const flatten = (l: readonly Point[]) => l.map(([x, z]) => new Vector2(x, -z)), shape = new Shape(flatten(line)), lo = flat(low), hi = flat(high);
     shape.holes = holes.map(h => new Path(flatten(h)));
     const g = new ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).rotateX(-Math.PI / 2), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, (p.getY(i) > 0.5 ? hi : lo)(p.getX(i), p.getZ(i)));
     g.computeVertexNormals();
-    PARTS.known(tone, g, boxes);
+    if (!tint) return PARTS.known(tone, g, boxes);
+    // The field knows the boxes, and the tinted shape goes with the big parts.
+    PARTS.known(tone, null, boxes);
+    if (boxes.length) PARTS.into('big', () => PARTS.add(g, tone, undefined, tint)); else PARTS.add(g, tone, undefined, tint);
   }
   /** A bar from a to b with a height at each end. wide lies across it, and thick under it. */
   function bar(tone: Tone, a: Point, b: Point, ya: number, yb: number, wide: number, thick: number) {

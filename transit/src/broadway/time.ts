@@ -10,7 +10,7 @@ import { carsAt, peopleAt } from './busy.ts';
 import { FILM } from './film.ts';
 import { FIRST_HOUR, OPENS } from './hour.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
-import { placeBuses } from './scene/buses.ts';
+import { placeBuses, sinkBuses } from './scene/buses.ts';
 import { placeCars, road, runCars } from './scene/cars.ts';
 import { dimSignals } from './scene/corner.ts';
 import { LAMPS } from './scene/lamps.ts';
@@ -37,5 +37,7 @@ export const DAY = makeDay({
 const place = () => { placeTrains(); placeFreight(); placeCars(); placeBuses(); V.boxes!.update(); }, run = (dt: number) => { runTrains(dt); runFreight(dt); runCars(dt); placeBuses(dt); runPeople(dt); V.boxes!.update(); };
 place();
 /** The loop. It runs while the traffic does. */
-export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw });
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive: run, still: place, people: FIGURES.draw,
+  // The walls move after the buses, so those on the strip follow here.
+  before() { if (sinkBuses()) { FIGURES.draw(VIEW.cam.az); V.boxes!.update(); } } });
 export const { tv, draw, wake } = LOOP;

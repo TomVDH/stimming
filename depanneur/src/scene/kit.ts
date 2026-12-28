@@ -60,6 +60,20 @@ export type Span = [number, number];
 export const box = (to: Object3D, mat: Material, [x0, x1]: Span, [y0, y1]: Span, [z0, z1]: Span): Mesh =>
   put(to, new BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
+/** The same sheet, turned to face the other way. The fog's depth pass draws front faces only. */
+export function flipped(from: BufferGeometry): BufferGeometry {
+  const g = from.index ? from.toNonIndexed() : from.clone(), n = g.attributes.normal;
+  for (const a of Object.values(g.attributes)) {
+    const w = a.itemSize;
+    for (let i = 0; i < a.count; i += 3) for (let k = 0; k < w; k++) {
+      const b = (i + 1) * w + k, c = (i + 2) * w + k, v = a.array[b];
+      a.array[b] = a.array[c]; a.array[c] = v;
+    }
+  }
+  for (let i = 0; i < n.array.length; i++) n.array[i] *= -1;
+  return g;
+}
+
 /** Keeps a mesh out of the merge: its state changes on its own. */
 export const live = (m: Mesh): Mesh => { m.userData.keep = true; return m; };
 

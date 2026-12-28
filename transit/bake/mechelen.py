@@ -11,6 +11,8 @@ TURN = 38.5
 X0, X1, BACK, FRONT = -140, 135, -165, 108
 # The tracks and the roads run on past the block by this much.
 MORE = 45
+# The town runs on behind the block by this much.
+BEHIND = 95
 # A platform's edge lies this far from the middle of its track.
 EDGE = 1.6
 
@@ -178,15 +180,21 @@ for ids in ([316104528, 445737103], [551932789, 1391160409, 492845304]):
     tangent.append([(x, cross(line, x)[0]) for x in STEPS])
 roof = next(l for i, t, l in WAYS if i == 1085708402)
 
-# The houses past the old bus station, with their height in the surface picture.
+# The houses past the old bus station, with their height in the surface picture. One that crosses the block's edge keeps its whole outline.
+# The houses that stand clear of the block go to a list of their own, so the places in the first list stay.
 top, floor = heights('DSM'), heights('DTM')
-houses = []
+houses, town = [], []
+wide = lambda poly: clip(poly, X0, X1 + MORE, BACK - BEHIND, FRONT)
 with open(RAW + 'grb/GBG.json', encoding='utf-8') as f:
     for g in json.load(f)['features']:
         rings = g['geometry']['coordinates']
         for ring in [rings[0]] if g['geometry']['type'] == 'Polygon' else [r[0] for r in rings]:
-            line = clip([at(*p[:2]) for p in ring])
+            whole = wide([at(*p[:2]) for p in ring])
+            line = clip(whole)
             line = thin(line) if len(line) > 2 else []
+            far = not line or area(line) < 12
+            if far:
+                line = thin(whole) if len(whole) > 2 else []
             if not line or area(line) < 12 or max(p[1] for p in line) > -100:
                 continue
             xs, zs = [p[0] for p in line], [p[1] for p in line]
@@ -196,10 +204,30 @@ with open(RAW + 'grb/GBG.json', encoding='utf-8') as f:
             if high > 20:
                 high = tops[len(tops) // 4]
             if high > 2.5:
-                houses.append((high, line))
-houses.sort(key=lambda h: h[1][0][0])
+                (town if far else houses).append((high, line, line if far else thin(whole)))
+for l in (houses, town):
+    l.sort(key=lambda h: h[1][0][0])
+houses, town = ([(h, w) for h, _, w in l] for l in (houses, town))
 # The streets for cars that stay, by the middle of the road.
-streets = [(t.get('name', ''), l) for i, t, l in WAYS if t.get('highway') in ('secondary', 'tertiary', 'residential', 'unclassified') and not t.get('bridge') and any(X0 < p[0] < X1 and BACK < p[1] < -60 for p in l)]
+streets = [(t.get('name', ''), l) for i, t, l in WAYS if t.get('highway') in ('secondary', 'tertiary', 'residential', 'unclassified') and not t.get('bridge') and any(X0 < p[0] < X1 + MORE and BACK - BEHIND < p[1] < -60 for p in l)]
+# The trees among the houses behind: the high points of the surface picture that stand clear of houses and streets.
+rise = lambda x, z: top(x, z) - floor(x, z)
+walls = [l for _, l in houses + town]
+spots = []
+for x in range(X0 + 4, X1 + MORE, 3):
+    for z in range(BACK - BEHIND, -96, 3):
+        if (X0 < x < X1 and z > BACK - 18) or not 4.5 < rise(x, z) < 17:
+            continue
+        if any(within((x + i, z + j), l) for l in walls for i, j in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2))):
+            continue
+        if any(math.dist((x, z), (a[0] + (b[0] - a[0]) * k / 40, a[1] + (b[1] - a[1]) * k / 40)) < 5 for _, l in streets for a, b in zip(l, l[1:]) for k in range(41)):
+            continue
+        spots.append((x, z, rise(x, z)))
+# The highest one of each group stands for a tree.
+trees = []
+for t in sorted(spots, key=lambda t: -t[2]):
+    if all(math.dist(t[:2], o[:2]) > 7 for o in trees):
+        trees.append(t)
 # The parts of the square for people on foot, as they lie today.
 plazas = [thin(clip(l)) for i, t, l in WAYS if t.get('highway') == 'pedestrian' and t.get('area') == 'yes']
 plazas = [l for l in plazas if len(l) > 2 and area(l) > 100 and max(p[1] for p in l) < -60]
@@ -225,10 +253,14 @@ out = ['// The place on the map, in metres: x along the tracks to the north-east
        f'export const ROOF = {{ x0: {num(min(p[0] for p in roof))}, x1: {num(max(p[0] for p in roof))} }};',
        '/** The houses behind the square: height and outline. */',
        'export const HOUSES: { high: number; line: Point[] }[] = [', *(f'  {{ high: {num(h)}, line: {ln(l)} }},' for h, l in houses), '];',
+       '/** The houses behind the block and past its right end: height and outline. */',
+       'export const TOWN: { high: number; line: Point[] }[] = [', *(f'  {{ high: {num(h)}, line: {ln(l)} }},' for h, l in town), '];',
+       '/** The trees among them: x, z and height. */',
+       f'export const TOWN_TREES: [x: number, z: number, high: number][] = {ln(trees)};',
        '/** The middle of the streets on the city side, as they lie today. */',
        'export const ROADS: Point[][] = [', *(f'  {ln(l)},' for n, l in streets), '];',
        '/** The paved parts of the square, as they lie today. */',
        'export const PLAZAS: Point[][] = [', *(f'  {ln(l)},' for l in plazas), '];', '']
 with open('transit/src/mechelen/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
-print(len(houses), 'houses,', len(plazas), 'plazas,', len(streets), 'roads', sorted({n for n, l in streets}), 'track bed over the square', sorted(base)[len(base) // 2])
+print(len(houses), 'houses,', len(town), 'behind,', len(trees), 'trees,', len(plazas), 'plazas,', len(streets), 'roads', sorted({n for n, l in streets}), 'track bed over the square', sorted(base)[len(base) // 2])

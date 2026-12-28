@@ -85,7 +85,7 @@ A system is a named set of modules that work together. Its file is `shared/syste
 - The second system is Smoke, gas and fire (`system-smokefire.ts`; Tom, 2026-12-24: "Build it"): the same drivers; modules Fire, Jet exhaust, Billows and Explosion. It gives the wind and the place's light. The toy still steps each gas.
 - The third system is the Picture chain (`system-picture.ts`; Tom, 2026-12-26: "Go on to step 10: Picture chain"): the passes between the scene and the screen. It says their order (`order`). It gives the key light to the lens lights, the toy's exposure to the grade, and `filming`: Film owns the grain while it draws. The toy still builds the passes.
 - The fourth system is the Wet pane (`system-wetpane.ts`; Tom, 2026-12-26: "Wet pane"): driver `makeConditions()`; modules Pane drops and Simulated pane. It gives `paneWet`, the water a pane holds (it wets fast and dries slowly), and `paneSpeed`, the air's speed over it. The toy still draws the pane and the blurred scene behind it.
-- The fifth system is the Sea (`system-seastate.ts`; Tom, 2026-12-26: "Do step 10 ... Sea"): driver `makeConditions()`; modules Sea and Water (the lake). It gives `seaState`, how rough the water is (the storm, or the toy's own recipe), and `seaTime`, the water's clock at its own pace. A sea joins one system: here, or Sky and weather. The toy still steps and draws the water.
+- The fifth system is the Sea (`system-seastate.ts`; Tom, 2026-12-26: "Do step 10 ... Sea"): driver `makeConditions()`; modules Sea, Water (the lake) and Block water (the diorama kit's). It gives `seaState`, how rough the water is (the storm, or the toy's own recipe), and `seaTime`, the water's clock at its own pace. A sea joins one system: here, or Sky and weather. The toy still steps and draws the water.
 - A system may add signals of its own (`gives`). A chain says the order of its passes (`order`).
 - A scene with two systems gives the first to the second (`from: env`), so the drivers move once.
 - A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
@@ -175,7 +175,7 @@ These are the naming risks found in this pass. The other names are sufficiently 
 | `probegi.ts` + `raygi.ts` | Bounced light worked out from the scene, by probes or by rays | Scene GI |
 | `screenlight-tsl.ts` | Bounced light, contact shade and reflections worked out from the frame | Screen-space GI and reflections |
 | `probecam.ts` | The looks of space probes' cameras | Spacecraft camera |
-| `three-post.ts` | Bloom, film grade and depth of field for three.js | Bloom, grade and depth of field |
+| `three-post.ts` | Bloom, film grade and depth of field for three.js | None: the card is retired (Tom, 2026-12-26). Picture chain is the card for new work |
 | `clouds.js` | Cloud light and shafts | Cloud light |
 | `clouddeck.ts` | Volumetric cumulus deck | Cloud deck |
 | `cloudnoise.js` | Cloud texture bake | Cloud noise |

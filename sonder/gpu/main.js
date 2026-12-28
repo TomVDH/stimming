@@ -169,7 +169,9 @@ const near = [];
 let life = null, veil = null;
 // ?lite keeps the light rooms.
 /** @type {any} */
-let rooms = null, folk = null, tv = null, mirror = null;
+let rooms = null, folk = null, mirror = null;
+/** @type {ReturnType<typeof makeTv> | null} */
+let tv = null;
 // Vancouver's towers wear low-e glass with a teal cast.
 GLASS.teal = 0.6;
 glassSync();
@@ -929,17 +931,20 @@ try {
   }
   draw();
   mark('first-frame');
-  // The people and the TV loops load behind the intro.
-  tv?.arm();
-  air.preload();
-  play();
+  // Fixed views never sample video frames or play the city mix.
+  const bench = qs.has('bench');
+  if (!bench) {
+    tv?.arm();
+    air.preload();
+    play();
+  }
   const first = performance.now(), full = furnished().then(() => performance.now() - first);
   full.catch(err => console.error('sonder: the full rooms failed, the light ones stay', err));
   if (qs.has('stats')) stats = makeStats();
   if (qs.has('qa')) Object.assign(globalThis, { __sonder: { THREE, TSL, renderer, backend, mirror, MIRROR, scene, camera, CAM, VIEW, HAND, SHOT, LOOK, U, near, book, life, slow, FRAMES, median, aim, place, draw, applyLook, halt, poke, ui, lives, openNote, closeNote, pick: windowAt, get started() { return started; } } });
-  const introSound = qs.has('bench') ? undefined : setInterval(() => soundAt(performance.now() / 1000 - 1e4), 250);
+  const introSound = bench ? undefined : setInterval(() => soundAt(performance.now() / 1000 - 1e4), 250);
   try { await introDone; } finally { clearInterval(introSound); }
-  if (qs.has('bench')) {
+  if (bench) {
     const compile = await full;
     renderer.domElement.classList.add('on');
     const load = { first, compile };

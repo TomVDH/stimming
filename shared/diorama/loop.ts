@@ -36,6 +36,8 @@ export function makeLoop({ toy, stage: { renderer, state, held }, world: { scene
     host.before?.();
     rays.draw(still);
     renderer.render(scene, camera);
+    // A still view mirrors itself, not the frame before it.
+    if (rays.screen.keep() && still) { rays.draw(still); renderer.render(scene, camera); rays.screen.keep(); }
     film.over(still);
   }
   /** Draws a still view, with each wall where it belongs. */

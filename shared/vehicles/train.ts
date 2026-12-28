@@ -6,13 +6,21 @@ import { box, finish, flat, pane, part, patch, push, round, turnOver, under } fr
 import { pantograph } from './panto.js';
 import type { Finish } from './kit.js';
 import { GAUGE, TRAINS } from './sizes.js';
+import type { Livery } from './sizes.js';
 
-const P = {
+const PLAIN = {
   paint: finish(0xc3c6c6, 0.32), yellow: finish(0xd49c08, 0.34), blue: finish(0x1a3478, 0.34), apron: finish(0x6c7174, 0.5, 0.1), black: finish(0x0a0c0d, 0.14), door: finish(0xa31611, 0.34), roof: finish(0x5d6265, 0.6), unit: finish(0x70767a, 0.65), under: finish(0x212527, 0.78, 0.25),
   wheel: finish(0x6d6a66, 0.4, 0.8), frame: finish(0x34383a, 0.65, 0.4), rubber: finish(0x121314, 0.9),
   lining: finish(0xc6c4bb, 0.6, 0, 0.4), floor: finish(0x4d5254, 0.75, 0, 0.5), seat: finish(0x2d4a5e, 0.7, 0, 0.6), pole: finish(0xb9bdbd, 0.35, 0.3, 0.6),
   strip: finish(0xfff3dc, 0.5, 0, 0, 1), head: finish(0xfff6e6, 0.4, 0, 0, 2), tail: finish(0xd01a10, 0.4, 0, 0, 3), sign: finish(0xd98a1e, 0.5, 0, 0, 0.5),
 };
+// The builders read their paints here.
+// dutch has white sides, a blue window band and yellow doors.
+let P = PLAIN, dutch = false;
+function wear(livery?: Livery) {
+  dutch = livery === 'dutch';
+  P = dutch ? { ...PLAIN, paint: finish(0xe4e6e5, 0.32), door: PLAIN.yellow } : PLAIN;
+}
 const { cars: [{ long, doors: DOORS }], gap, floor: LOW, wire: WIRE } = TRAINS.train, HALF = long / 2, FOLD = gap / 2, SIDES = [-1, 1];
 // The floor lies higher over the bogies than by the doors.
 const HIGH = 1.2, STEP = 7.95;
@@ -105,12 +113,12 @@ function side(n: number, x0: number, x1: number) {
       band.holes.push(round(new Path(), ...hole));
       pane(flat(round(new Shape(), ...hole), n * (W - 0.012)));
     }
-    part(push(band, n > 0 ? W - 0.04 : -W, 0.04), P.black);
+    part(push(band, n > 0 ? W - 0.04 : -W, 0.04), dutch ? P.blue : P.black);
     inner(band);
   }
   // The wall over the doors, its yellow line, and the gutter.
   box(P.paint, x0, x1, BAND, CANT, n * (W - 0.05), n * W);
-  box(P.yellow, x0, x1, 3.12, 3.18, n * (W - 0.02), n * (W + 0.004));
+  if (!dutch) box(P.yellow, x0, x1, 3.12, 3.18, n * (W - 0.02), n * (W + 0.004));
   box(P.roof, x0, x1, CANT - 0.02, CANT + 0.03, n * (W - 0.02), n * (W + 0.02));
   for (const x of DOORS) {
     // The step that comes out to the platform.
@@ -163,7 +171,8 @@ function joint(d: number) {
 const unit = (x0: number, x1: number, half: number) => { pod(x0, x1, half, CROWN - 0.06, 0.36, P.unit); fans((x0 + x1) / 2, CROWN + 0.306, P.under); };
 
 /** The car at each end of the train. */
-export function trainCab() {
+export function trainCab(_wire?: number, livery?: Livery) {
+  wear(livery);
   shell(-HALF, CAB);
   nose();
   joint(-1);
@@ -172,7 +181,8 @@ export function trainCab() {
   unit(5.4, 8.4, 0.95);
 }
 /** The car in the middle, with the pantograph. wire is the wire's height over the rails. */
-export function trainMid(wire = WIRE) {
+export function trainMid(wire = WIRE, livery?: Livery) {
+  wear(livery);
   shell(-HALF, HALF);
   for (const d of SIDES) joint(d);
   unit(-10.4, -7.4, 0.95);

@@ -13,7 +13,7 @@ File: `shared/system-skyweather.ts`. Roots: `daytime.hour`, `weather.storm`, `we
 |---|---|---|
 | daytime | driver | `import { dayClock } from '../shared/daytime.js';` `day: dayClock({ hour: 18.3 })` |
 | weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.2, fog: 0 })` |
-| clouddeck | module | `import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';` `import { makeStormBase } from '../shared/stormbase-tsl.js';` `// Optional storm base. The updraft centre and radius are in km.` `const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });` `const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });` `env.join({ clouddeck: deck });` |
+| clouddeck | module | `import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';` `import { makeStormBase } from '../shared/stormbase-tsl.js';` `import { STORMBASE_FX } from '../shared/clouds-fx.js';` `import { fxValues } from '../shared/fxrows.js';` `// Optional storm base. The updraft centre and radius are in km.` `const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });` `const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });` `deck.set(fxValues(STORMBASE_FX, 'mytoy'));` `env.join({ clouddeck: deck });` |
 | sea | module | `env.join({ sea });` |
 | precip | module | `env.join({ precip: (now, dt) => { rain = move(dt, now.wind, pfRain(now.rain)); } });` |
 | glass | module | `env.join({ glass: (now, dt) => { pane.step(dt, Math.hypot(now.wind.x, now.wind.z)); wet = now.paneRain; mist = now.paneMist; } });` |
@@ -73,6 +73,7 @@ The system adds: `seaState`, `seaTime`.
 | weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.6, fog: 0 })` |
 | sea | module | `env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it` |
 | water | module | `env.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });` |
+| blockwater | module | `env.join({ blockwater: harbour });                 // harbour: what makeWater() of the diorama kit returns` |
 
 ## Film and camera
 
@@ -239,6 +240,7 @@ Role: Pass. Systems: none.
 | Edge blur | `soft` | 0 ‰ | 6 ‰ | 1.1 ‰ | The blur’s radius, against the frame height. |
 | Lateral colour | `register` | 0 ‰ | 4 ‰ | 0.4 ‰ | How far red and blue part, against the frame height. |
 | Halation | `glow` | 0 | 2 | 0.5 | Light that spreads round the letters. |
+| Halation colour | `halo` | 0 % | 100 % | 0 % | Share of the picture’s deep colour in the halation; 0 keeps the letters’ colour. |
 | Grain | `grain` | 0 | 1 | 0.3 | Grain strength in the letters. |
 | Grain size | `grainSize` | 0.5 ‰ | 6 ‰ | 1.8 ‰ | The size of one grain, against the frame height. |
 | Grain rate | `fps` | 1 fps | 30 fps | 12 fps | How often the grain changes. |
@@ -525,6 +527,21 @@ Role: Pass. Systems: none.
 | Reflection depth weight | `rDnDepth` | 0 | 20 | 5 | Keeps edges between near and far things. |
 | Reflection normal weight | `rDnNormal` | 0 | 20 | 5 | Keeps edges where surfaces turn. |
 
+### Baked light
+
+Card: [`shaderbench/?m=bakedlight`](../../shaderbench/?m=bakedlight). Files: `shared/bakedlight-tsl.js`.
+Backends: WebGPU `bakedlight-tsl.js`, WebGL2 `bakedlight-tsl.js`.
+Scene: Stair corner.
+Role: Effect. Systems: none.
+Takes: `lamps`, `ambient`.
+Works with: Screen-space GI and reflections.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `gain` | 0× | 2× | 1× | Level of all the baked light. 0 is dark. |
+| Relief | `relief` | 0× | 2× | 1× | How much bumps catch each light. 0 is flat. |
+| Bounce share | `bounce` | 0 % | 100 % | 30 % | How much the surface adds to the bounced light on screen. |
+
 ### Bokeh
 
 Card: [`shaderbench/?m=bokeh`](../../shaderbench/?m=bokeh). Files: `shared/bokeh-tsl.js`.
@@ -569,6 +586,36 @@ Works with: Block light, Vehicles, People.
 |---|---|---|---|---|---|
 | Resolution | `share` | 0 % | 100 % | 50 % | The size of the traced picture against the frame; 0 leaves the shadow map alone. |
 | Edge softness | `wide` | 0× | 2× | 0.4× | How soft a traced edge is, against the softness of the big shadows. |
+
+### Lamp shadows
+
+Card: [`shaderbench/?m=lampshade`](../../shaderbench/?m=lampshade). Files: `shared/diorama/lampshade.js`.
+Scene: Cut-open block.
+Role: Pass. Systems: none.
+Takes: `lamps`.
+Works with: Traced shadows, Block light, Vehicles, People.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Strength | `strength` | 0× | 4× | 2.5× | How dark a lamp's shadow is; 1 is true to life, and more reads better at night. |
+| Lamp size | `size` | 0.05 m | 2 m | 0.5 m | How wide a lamp is: a wider one makes softer shadows. |
+
+### Block screen light
+
+Card: [`shaderbench/?m=blockscreen`](../../shaderbench/?m=blockscreen). Files: `shared/diorama/screen.js`.
+Scene: Cut-open block.
+Role: Pass. Systems: none.
+Takes: `wet`.
+Works with: Block light, Puddle mirror, Vehicles.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Contact shade | `shade` | 0× | 2× | 1× | How dark a corner or the ground under a vehicle gets. |
+| Shade reach | `reach` | 0.2 m | 4 m | 1.3 m | How far away a thing can be and still shade a point. |
+| Reflections | `mirror` | 0 % | 100 % | 100 % | How much paint, glass and wet ground mirror the picture itself. |
+| Ray steps | `steps` | 8 | 64 | 28 | How many looks each ray takes; few steps miss thin things. |
+| Ray length | `far` | 5 m | 80 m | 40 m | How far a ray goes before it takes the sky. |
+| Resolution | `share` | 20 % | 100 % | 50 % | The size of the small picture against the frame. |
 
 ### Gobo
 
@@ -713,27 +760,6 @@ Works with: Film.
 | Overlay | `check` | Off | Clipping | Off | Shows levels in place of the picture. |
 | Dither | `dither` | 0 LSB | 2 LSB | 1 LSB | Noise before rounding to 8 bits, so dark gradients show no bands. 1 is one step of 255. |
 
-### Bloom, grade and depth of field
-
-Card: [`shaderbench/?m=post3`](../../shaderbench/?m=post3). Files: `shared/three-post.js`.
-Scene: Albedo.
-Role: Bundle. Systems: Picture chain.
-Takes: `filming`.
-Works with: Flash guard.
-
-| Knob | Key | Low | High | Default | Tip |
-|---|---|---|---|---|---|
-| Strength | `strength` | 0 | 2 | 0.5 | How much bloom is added. |
-| Radius | `radius` | 0 | 1 | 0.5 | Weights the wide bloom levels against the tight ones. |
-| Threshold | `threshold` | 0 | 6 | 2 | Light above this level blooms. |
-| Lens dirt | `dirt` | 0 | 4 | 1.6 | Smudges and specks that light up where the bloom is bright. |
-| Vignette | `vig` | 0 | 1 | 0.6 | Darkens the corners. |
-| Grain | `grain` | 0 | 0.3 | 0.075 | Film grain that moves with each drawn frame. |
-| Focus | `focus` | 1 m | 40 m | 6.5 m | The distance that is sharp. |
-| Aperture | `aperture` | 0 | 0.04 | 0.006 | How fast things blur off focus; 0 turns the depth of field off. |
-| Blur kernel | `bokeh` | Gaussian | Disc | Gaussian | The shape of the blur. |
-| Exposure | `exposure` | 0.2× | 3× | 1.21× | Scales the light before the tone curve. |
-
 ## Sky and weather
 
 ### Daytime
@@ -771,7 +797,8 @@ Works with: Daytime, Weather, Sea.
 | Fold depth | `folds` | 0 m | 600 m | 340 m | How far the broad rolls hang below the cloud base. |
 | Fold width | `span` | 0.5× | 3× | 1× | Spreads the rolls apart without changing their depth. |
 | Wall cloud drop | `wall` | 0 m | 700 m | 550 m | How far the rotating cloud lowers over each updraft. |
-| Edge light | `grazing` | 0× | 2× | 1× | Light on folds that face the sun. Strongest at a low sun. |
+| Edge light | `grazing` | 0× | 2× | 1× | Lights the folds facing the sun, most strongly at sunset. |
+| Updraft rim | `updraftRim` | 0× | 2× | 0× | Brightens the sunlit outline of a wall cloud or funnel. |
 | Shaft intensity | `gain` | 0× | 3× | 1.6× | How bright the light shafts are. 0 is off. |
 | Extinction | `ext` | 1 /km | 20 /km | 7 /km | How fast the cloud shade darkens the veil. |
 | Shade depth | `reach` | 0.1 km | 3 km | 0.8 km | The longest path through cloud that counts as shade. It keeps a low sun from full shade. |
@@ -790,6 +817,23 @@ Works with: Block light, Puddle mirror, Wet ground, World precipitation.
 | Far intensity | `wide` | 0× | 1.5× | 0.42× | How bright the drops over the whole block are. |
 | Near intensity | `near` | 0× | 1.5× | 0.7× | How bright the denser drops round the point in view are. |
 | Lamp intensity | `lamps` | 0× | 10× | 3× | How strongly the street lamps light the drops. |
+
+### Far ridge
+
+Card: [`shaderbench/?m=farridge`](../../shaderbench/?m=farridge). Files: `shared/diorama/ridge.js`.
+Scene: Cut-open block.
+Role: Effect. Systems: none.
+Takes: `ambient`, `cover`.
+Works with: Cutaway, Block rain, Weather, Daytime.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `gain` | 0× | 3× | 1× | How bright the outlines are against the dark. |
+| Height scale | `high` | 0.2× | 3× | 1× | 1 keeps the true angles over the horizon. |
+| Offset down | `drop` | 0 m | 80 m | 22 m | How far the foot stands under the street. |
+| Haze distance | `haze` | 4 km | 60 km | 18 km | Outlines farther off than this are paler. |
+| Foot fade | `foot` | 0 m | 1500 m | 480 m | The land under this height fades out. |
+| Cloud fade | `cloud` | 0 % | 100 % | 100 % | How much rain clouds hide the tops. |
 
 ### Weather
 
@@ -844,7 +888,8 @@ Works with: Weather, Daytime.
 
 ### World precipitation
 
-Card: [`shaderbench/?m=precip`](../../shaderbench/?m=precip). Files: `shared/precipfield.js`.
+Card: [`shaderbench/?m=precip`](../../shaderbench/?m=precip). Files: `shared/precipfield-tsl.js`, `shared/precipfield.js`.
+Backends: WebGPU `precipfield-tsl.js`, WebGL2 `precipfield.js`.
 Scene: Albedo.
 Role: Effect. Systems: Sky and weather.
 Takes: `dt`, `wind`, `rain`.
@@ -877,9 +922,55 @@ Works with: Block surfaces, Block light, Wet ground.
 | Smoothing | `keep` | 0 % | 95 % | 75 % | How much of the last picture stays; high calms small bright lamps. |
 | Sky intensity | `sky` | 0× | 2× | 0.55× | How bright the sky is in the puddles. |
 
+### Fountain
+
+Card: [`shaderbench/?m=fountain`](../../shaderbench/?m=fountain). Files: `shared/diorama/fountain.js`.
+Scene: Cut-open block.
+Role: Effect. Systems: none.
+Takes: `dt`, `wind`, `key`, `keyColour`, `ambient`, `lamps`.
+Works with: Block light, Block rain, Puddle mirror, World precipitation.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Density | `amount` | 0 % | 100 % | 100 % | How many of the drops fly. |
+| Height | `rise` | 0.2× | 3× | 1× | How high the jets rise, against the height the scene gives them. |
+| Spread | `spread` | 0° | 12° | 1.6° | How far a jet opens to the sides. |
+| Drop size | `width` | 0.4 cm | 4 cm | 1.6 cm | The radius of a drop. |
+| Pattern | `pattern` | 0 | 2 | 1 | How the jets change with time. |
+| Pattern depth | `sink` | 0 % | 100 % | 60 % | How far a jet sinks between two waves or bursts. At 0 % it never sinks. |
+| Period | `period` | 1 s | 20 s | 7 s | The time from one wave or burst to the next. |
+| Splash | `splash` | 0 % | 100 % | 70 % | The drops, the foam and the rings where the water lands. |
+| Intensity | `light` | 0× | 3× | 1× | How bright the sun and the sky make the water. |
+| Lamp intensity | `lamps` | 0× | 10× | 1.5× | How strongly the street lamps light the water. |
+| Wind drift | `drift` | 0× | 3× | 1× | How far the wind carries the drops. |
+
+### Block water
+
+Card: [`shaderbench/?m=blockwater`](../../shaderbench/?m=blockwater). Files: `shared/diorama/water.js`.
+Scene: Cut-open block.
+Role: Effect. Systems: Sea.
+Takes: `seaTime`, `lakeSwell`, `lakeChop`, `lakeSets`, `rings`, `key`, `keyColour`, `ambient`, `lamps`.
+Works with: Block light, Block surfaces, Block rain, Puddle mirror, Water, Wet ground.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Wave slope | `waves` | 0× | 3× | 1× | How steep the waves are, against what the weather asks for. |
+| Ripple size | `ringSize` | 0.1× | 3× | 0.6× | 1 makes rain rings up to 1.4 m wide. |
+| Reflections | `mirror` | 0 % | 100 % | 100 % | How much of the scene the water mirrors; at 0 % only the sky shows. |
+| Resolution | `share` | 10 % | 100 % | 50 % | The size of the mirror picture against the frame. |
+| Smoothing | `keep` | 0 % | 95 % | 50 % | How much of the last mirror picture stays; high calms small lamps. |
+| Sky intensity | `sky` | 0× | 2× | 0.4× | How bright the sky is in the water. |
+| Sun glitter | `glitter` | 0 % | 100 % | 7 % | How bright the sun or the moon breaks on the waves. |
+| Water brightness | `deep` | 0× | 3× | 1× | How bright the water is under its surface. |
+| Lamp intensity | `lamps` | 0× | 5× | 1× | How strongly the lamps light the water itself. |
+| Wake waves | `wake` | 0× | 3× | 1× | How high the waves are that a boat leaves. |
+| White water | `foam` | 0× | 2× | 1× | How much white water a boat leaves. |
+| White water life | `foamLife` | 2 s | 60 s | 20 s | How long the white water stays before most of it is gone. |
+
 ### Water
 
-Card: [`shaderbench/?m=water`](../../shaderbench/?m=water). Files: `shared/water.js`, `shared/ocean.js`.
+Card: [`shaderbench/?m=water`](../../shaderbench/?m=water). Files: `shared/water-tsl.js`, `shared/water.js`, `shared/ocean.js`.
+Backends: WebGPU `water-tsl.js`, WebGL2 `water.js`.
 Scene: Lake and open sea.
 Role: Bundle, Effect. Systems: Sky and weather, Sea.
 Takes: `storm`, `seaState`, `seaTime`, `lakeSwell`, `lakeChop`, `lakeSets`, `rings`.
@@ -1170,7 +1261,8 @@ Takes: `wind`.
 
 ### Pane drops
 
-Card: [`shaderbench/?m=glass`](../../shaderbench/?m=glass). Files: `shared/glassrain.js`.
+Card: [`shaderbench/?m=glass`](../../shaderbench/?m=glass). Files: `shared/wetglass-tsl.js`, `shared/wetglass-sim.js`, `shared/glassrain.js`.
+Backends: WebGPU `wetglass-tsl.js`, WebGL2 `wetglass-sim.js`.
 Scene: Albedo.
 Role: Part. Systems: Sky and weather, Wet pane.
 Takes: `paneRain`, `paneWet`, `paneMist`, `dt`, `wind`, `paneSpeed`, `paneWet`, `paneMist`, `paneSpeed`, `dt`.
@@ -1201,7 +1293,8 @@ Works with: Weather.
 
 ### Volume noise
 
-Card: [`shaderbench/?m=noise`](../../shaderbench/?m=noise). Files: `shared/volnoise.js`.
+Card: [`shaderbench/?m=noise`](../../shaderbench/?m=noise). Files: `shared/volnoise-tsl.js`, `shared/volnoise.js`.
+Backends: WebGPU `volnoise-tsl.js`, WebGL2 `volnoise.js`.
 Scene: Noise slice.
 Role: Part. Systems: none.
 Works with: Cloud deck, Billows.
@@ -1212,7 +1305,8 @@ Works with: Cloud deck, Billows.
 
 ### Vehicles
 
-Card: [`shaderbench/?m=vehicles`](../../shaderbench/?m=vehicles). Files: `shared/vehicles/index.js`.
+Card: [`shaderbench/?m=vehicles`](../../shaderbench/?m=vehicles). Files: `shared/vehicles/mirror-tsl.js`, `shared/vehicles/index.js`, `shared/vehicles/cars-tsl.js`, `shared/vehicles/trace-tsl.js`.
+Backends: WebGPU `vehicles/mirror-tsl.js`, WebGL2 `vehicles/index.js`.
 Scene: Plain floor.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -1231,6 +1325,31 @@ Scene: Plain floor.
 | Bounce (a second) | `busRate` | 0.6 | 3 | 0.85 | How often a bus body swings on its springs in one second. |
 | Damper | `busDamp` | 0.05 | 1 | 0.3 | How fast a bus stops its swing. 1 stops it at once. |
 | Weight height (m) | `busHigh` | 0.2 | 2 | 1 | The height of a bus's weight. A high weight leans and dives more. |
+
+### Compact sedan
+
+Card: [`shaderbench/?m=compact`](../../shaderbench/?m=compact). Files: `shared/vehicles/compact-tsl.js`.
+Backends: WebGPU `vehicles/compact-tsl.js`, WebGL2 `vehicles/compact-tsl.js`.
+Scene: Lane.
+Role: Bundle. Systems: none.
+Takes: `lamps`.
+Works with: Vehicles, Reflection probe, Daytime, Surfaces.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Clear coat | `coat` | 0 % | 100 % | 45 % | How strongly the clear coat over the paint shines. |
+| Coat roughness | `haze` | 0 | 0.6 | 0.14 | How blurred the shine is. 0 is a new coat. |
+| Metallic | `metal` | 0 % | 100 % | 100 % | How much metal flake the paint holds. 0 is a plain colour. |
+| Flake roughness | `soft` | 0.18 | 0.8 | 0.37 | How wide the light spreads in the metal flakes. |
+| Glass reflection | `paneShine` | 0× | 5× | 2.2× | How strongly the windows mirror. 1 is one face of a pane. |
+| Glass metallic | `paneMetal` | 0 % | 100 % | 0 % | Turns the windows into dark mirrors. |
+| Glass roughness | `paneSoft` | 0 | 0.6 | 0.1 | How blurred the reflection in the windows is. |
+| Glass opacity | `paneDark` | 0 % | 100 % | 30 % | How much the windows hide the cabin. |
+| Wear | `wear` | 0 % | 100 % | 100 % | Dust, rust and oil below the car, and worn patches in the cabin. |
+| Headlamps | `lamps` | 0 % | 100 % | 0 % | How bright the headlamps and the tail lamps burn. |
+| Stop lamps | `brake` | Off | On | Off | The red lamps of the brakes. |
+| Indicators | `signal` | Off | Both | Off | The amber lamps that blink. |
+| Reversing lamps | `reverse` | Off | On | Off | The white lamps beside the number plate. |
 
 ### Cutaway
 
