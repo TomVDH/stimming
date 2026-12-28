@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-27T07:18:02Z
-updated_at: 2026-12-27T23:45:33Z
+updated_at: 2026-12-28T00:15:50Z
 parent: stimming-xznd
 ---
 
@@ -106,3 +106,10 @@ Tom picked Blades to build live first. It is in the cabin pass behind Dev > Inst
 - [x] WebGPU and WebGL2, stored setting, default display unchanged
 - [ ] Tom judges it live
 - [ ] Then: the reflection from the wall behind, and what the alarm does with no red panel
+
+## Shafts, cut into the frame, 27 December
+
+Tom, 2026-12-27: "I would like the shafts integrated into the side of the frame vs in a block mounted on it". Dev > Instrument > Pressure meter > Shafts. Three slots in the left ceramic. The code for both meters is now `gasgiant/src/meter.ts`.
+
+- [x] Shafts live, both backends, on wide and square stages
+- [ ] Tom judges the shafts live

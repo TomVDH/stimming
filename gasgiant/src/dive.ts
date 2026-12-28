@@ -37,7 +37,7 @@ import { makePort, slitMask, PORT_FS } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS, LIGHT_FS, PORT_W, PORT_H } from './cabin.js';
-import { bladeHang, makeBlades, stepBlades } from './blades.js';
+import { bladeHang, makeMeter, stepBlades, stepShafts } from './meter.js';
 import { makeBolts, stepBolts, stepBands, clearBands, flashUniform, bandUniform, busyBolts, type BandView } from './bolts.js';
 import { playScore } from './score.js';
 import { diveSound, readMix, MIX_KEY } from './sound.js';
@@ -127,8 +127,12 @@ const S = {
   hx: 0, hy: 0, thx: 0, thy: 0, lean: 0, leanT: 0,
 };
 const B = makeBolts();
-const blades = makeBlades();
-const bladeLoad = () => ({ hull: bar(S.alt), kelvin: gasKelvin(S.alt), peak: S.peakBar, cheek: S.folds[1], short: shortAge, soft: frozen });
+const trial = makeMeter();
+const trialWords = new Float32Array(trial.at.length);
+const stepMeter = (dt: number) => (TUNE.meter === 'shafts' ? stepShafts : stepBlades)(trial, dt, {
+  lean: -Math.tan((0.92 * S.hull.pitch + 0.38 * S.hull.bank) * Math.PI / 180), shake: S.shake,
+  hull: bar(S.alt), kelvin: gasKelvin(S.alt), peak: S.peakBar, cheek: S.folds[1], short: shortAge, soft: frozen,
+});
 // The wet pane's runs: they flow, and the air slants them.
 let port: ReturnType<typeof makePort>;
 let transfer: WebGLTexture;
@@ -178,7 +182,7 @@ const TUNE_DEF = {
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
   crackStart: 25,
-  // The pressure meter, and what to add to the seat's turn towards the blades.
+  // The pressure meter, and what to add to the seat's turn towards it.
   meter: 'display', meterTurn: 0,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
@@ -208,14 +212,14 @@ const RESIZE = new Set(['pix', 'march', 'cabin']);
 const tune = (id: string, v: string | number) => {
   TUNE[id] = v;
   if (id === 'twMode' && (v === 'cards' || v === 'mixed' || v === 'funnelsMix')) makeCards();
-  if (id === 'meter') stepBlades(blades, 0, bladeLoad());
+  if (id === 'meter') stepMeter(0);
   if (id === 'sunAz' || id === 'sunEl') sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
   if (RESIZE.has(id) && ready) resize(true);
   if (['sunAz', 'sunEl', 'ms', 'amb', 'bounce', 'haze', 'rays', 'steps', 'twMode', 'rimK', 'cardK', 'twMix'].includes(id)) BK.gen++;
   touch();
 };
 const cabinOff = () => QS.has('out') || TUNE.cabin === 'off';
-const bladesOn = () => TUNE.meter === 'blades';
+const meterOn = () => TUNE.meter !== 'display';
 // Each layer's middle; a void's view sits a third of the way down.
 const GOTO = DEPTH_STOPS.slice(0, -1).map(({ name, alt }, i) => ({
   value: i ? LAYERS[i - 1].id : 'top', label: `${name} · ${alt} km`,
@@ -239,7 +243,7 @@ function goTo(id: string) {
   S.peakBar = bar(S.alt);
   const { rail, cheek, slip } = frameBend(S.peakBar, S.peakBar);
   S.folds = [rail, cheek, slip];
-  stepBlades(blades, 0, bladeLoad());
+  stepMeter(0);
   showDepth(trackPosition(S.alt));
   touch();
 }
@@ -265,7 +269,7 @@ const DEV = [
     touch();
   } },
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
-  { type: 'button', id: 'gg_playBlades', group: 'Preview', label: 'Blades break', text: 'Play', onClick: () => { if (bladesOn()) blades.dev = 0; touch(); } },
+  { type: 'button', id: 'gg_playMeter', group: 'Preview', label: 'Meter break', text: 'Play', onClick: () => { if (meterOn()) trial.dev = 0; touch(); } },
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   slider('Briefing', 'briefFade', 'Fade length', 0.25, 5, 0.05),
@@ -333,8 +337,8 @@ const DEV = [
   slider('Pressure', 'jolt', 'Fracture jolt', 0, 3, 0.05),
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('smoke', smoke, () => touch()),
-  choice('Instrument', 'meter', 'Pressure meter', [['display', 'Display'], ['blades', 'Blades']]),
-  slider('Instrument', 'meterTurn', 'Turn further to the blades (°)', -20, 20, 1),
+  choice('Instrument', 'meter', 'Pressure meter', [['display', 'Display'], ['blades', 'Blades'], ['shafts', 'Shafts']]),
+  slider('Instrument', 'meterTurn', 'Turn further to the meter (°)', -20, 20, 1),
   choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
   choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
   choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
@@ -803,8 +807,8 @@ function resize(force = false) {
 /* ---------- camera ---------- */
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
-// How far the seat turns left to bring the blades inside the picture's edge.
-function bladesTurn(asp: number, wide: number, seat: number) {
+// How far the seat turns left to bring the meter inside the picture's edge.
+function meterTurnTo(asp: number, wide: number, seat: number) {
   const across = Math.atan(0.8 * Math.max(Math.tan(29 * DEG) * asp, Math.tan(25 * DEG))) / DEG;
   let turn = 0;
   // The eye moves right as it turns, so the angle needs a second pass.
@@ -842,7 +846,7 @@ function basis() {
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
   const asp = W / H, seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
-  const turn = S.yaw - (bladesOn() && !cabinOff() ? (bladesTurn(asp, wide, seat) + TUNE.meterTurn) * (1 - near) : 0);
+  const turn = S.yaw - (meterOn() && !cabinOff() ? (meterTurnTo(asp, wide, seat) + TUNE.meterTurn) * (1 - near) : 0);
   const ly = (turn + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
@@ -1088,7 +1092,7 @@ function step(dt: number, elapsed = dt) {
   }
   else if (shortAge >= 0) shortAge += dt;
   meter = nextMeter;
-  const turning = bladesOn() && stepBlades(blades, dt, bladeLoad());
+  const turning = meterOn() && stepMeter(dt);
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
   if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
@@ -1360,10 +1364,12 @@ function render(dt: number) {
   const contactAge = meter > 3 && meter < 4 ? alarmAge - DISPLAY_SHORT : shortAge;
   cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - DISPLAY_SHORT, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
-  if (bladesOn()) { cabin.uMeter = 0; cabin.uShort[0] = -1; }
-  cabin.uBlade = blades.at;
-  cabin.uBladeIs = [bladesOn() ? 1 : 0, blades.bend, blades.tear, blades.glow];
-  cabin.uBladeHang = bladeHang(blades);
+  if (meterOn()) { cabin.uMeter = 0; cabin.uShort[0] = -1; }
+  const shafts = TUNE.meter === 'shafts';
+  if (shafts) trialWords.set([...trial.level, trial.tilt]);
+  cabin.uBlade = shafts ? trialWords : trial.at;
+  cabin.uBladeIs = [shafts ? 2 : meterOn() ? 1 : 0, trial.bend, trial.tear, trial.glow];
+  cabin.uBladeHang = bladeHang(trial);
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   const cold = 1 - smooth(245, 305, S.paneK);
   cabin.uFog = fx('fxFog', cold * (0.22 + 0.42 * inDeck) * smooth(65, 12, S.alt)

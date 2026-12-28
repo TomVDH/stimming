@@ -4,7 +4,7 @@
 // Output: one RGBA16F target, linear light before the grade.
 import { PANE } from './port.js';
 import { ALARM_SECONDS } from './world.js';
-import { BLADE_GLSL, BLADE_UNIFORMS } from './blades.js';
+import { BLADE_GLSL, BLADE_UNIFORMS, SHAFT_CUT_GLSL } from './meter.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
 import { SMOKE } from '../../shared/smoke.js';
@@ -366,12 +366,15 @@ vec2 faceOf(vec2 p, float z) {
   if (slope>best.z) best = vec3(0.4239*sx,-0.9058,slope);
   return best.xy;
 }
+${SHAFT_CUT_GLSL}
 // Distance along the face from the nearest fold, and how far it has yielded.
 vec2 foldAt(vec2 p, vec2 face) {
   if (face.y>0.9) {
     vec2 main = vec2(p.x-0.092,uBend.y);
     return uBend.w>0.0 && abs(p.x+0.17)<abs(main.x) ? vec2(p.x+0.17,0.6*uBend.w) : main;
   }
+  // The shafts weaken the left cheek, so it breaks across them.
+  if (uBladeIs.x>1.5 && face.x<-0.9) return vec2(p.y-SHAFT_CUT,uBladeIs.z);
   return face.x>0.9 ? vec2(p.y-0.055,uBend.z) : vec2(1.0,0.0);
 }
 float sdSill(vec2 p, vec2 b) {
@@ -990,7 +993,7 @@ void main() {
       // The fold hides its own floor from the pane.
       m.open *= 1.0-0.72*yielded.y*exp(-abs(yielded.x)/mix(0.012,0.0032,deep));
       m.open *= 1.0-0.9*split;
-      if (uBladeIs.x>0.5 && Q.x<-0.36) m.open *= bladeShadow(1000.0*bladeLocal(Q-bladeSeat()).xy);
+      if (abs(uBladeIs.x-1.0)<0.5 && Q.x<-0.36) m.open *= bladeShadow(1000.0*bladeLocal(Q-bladeSeat()).xy);
       col = shade(vec3(rest,Q.z),n,v,m,axis,true);
       // A polished return lip catches the pane.
       float returnLip = slit(z-0.094,0.0015);
@@ -998,6 +1001,10 @@ void main() {
       // Soot and oxide glow. Bare metal stays darker.
       float emit = mix(0.22,0.9,max(grime,0.7*band))*(0.55+0.45*m.open)*(0.55+0.9*stain);
       col += iron*(emit*(0.85*exp(-(DEPTH-z)*46.0)+0.05)+0.20*split*yielded.y);
+      if (shaftsOn() && face.x<-0.9 && sill>0.5) {
+        float far = pixel*length(Q-uEye)*-dE.z;
+        col = shaftsIn(col,vec3(rest,Q.z),d,uLook[0]*far,uLook[1]*far);
+      }
       if (contact.r>0.0) {
         vec3 toArc = terminal()-Q;
         float pool = pfPoint(0.0012,dot(toArc,toArc),0.00029,9.0);
@@ -1180,13 +1187,15 @@ void main() {
         vec3 reflected = filings(inner,vec3(d.xy,-d.z),terminal(),uShort.x,0.62);
         refl += reflected*uGauge.z*(2.65-0.84*dirt)*smoothstep(0.0,0.008,edge);
       }
-      if (uBladeIs.x>0.5) refl += (1.0-0.3*dirt)*(bladeMirror(X,r)+bladeMirror(inner,vec3(d.xy,-d.z)));
+      if (shaftsOn()) refl += (1.0-0.3*dirt)*(shaftMirror(X,r)+shaftMirror(inner,vec3(d.xy,-d.z)));
+      else if (uBladeIs.x>0.5) refl += (1.0-0.3*dirt)*(bladeMirror(X,r)+bladeMirror(inner,vec3(d.xy,-d.z)));
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
     }
   }
-  if (uBladeIs.x>0.5) col = bladesOver(col,d,mat2x3(uLook[0]*pixel*-dE.z,uLook[1]*pixel*-dE.z));
+  if (shaftsOn()) col += shaftVeil(d);
+  else if (uBladeIs.x>0.5) col = bladesOver(col,d,mat2x3(uLook[0]*pixel*-dE.z,uLook[1]*pixel*-dE.z));
   if (uShort.y>0.0 && uShort.x>=0.0 && uShort.x<2.1) {
     vec3 pin = terminal();
     vec4 smoke = burntInsulation(d,pin,uShort.x,contact*uGauge.z,W);
