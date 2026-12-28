@@ -3,68 +3,316 @@
 title: 'Cologne main station: a place in Transit hub, planning'
 status: draft
 type: feature
+priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T00:34:38Z
+updated_at: 2026-12-28T03:39:55Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build until Tom ends the planning in his own words (AGENTS.md, rule 14). It becomes a place in Transit hub, not a toy of its own.
+Planning only. No build, no map bake and no model until Tom ends the planning in his own words (AGENTS.md, rule 14). It becomes a place in Transit hub, not a toy of its own. Name in the Place tray: "Cologne" (a proposal).
 
 ## Source
 
 - Tom, 2026-12-27: "I'd like  Operaplein / Rooseveltplein / Centraal Station as well -- I'd also want Rotterdam CS, I'd want Koln hbf, and I'd want Vancouver Waterfront as well".
 
-The facts and estimates name their source. The candidate blocks and every section after them are proposals for Tom to judge.
+The facts name their source. What is measured is marked. Everything from "The choices of block" on is a proposal for Tom to judge.
+
+## What makes this place different
+
+The cathedral stands right beside the tracks. Every train goes round one tight curve between the hall and the river. The hall is an old steel arch, and a roof of glass peaks joins it to the curve.
 
 ## The real place (facts, read 2026-12-27)
+
+### Station
 
 | Fact | Source |
 |---|---|
 | 11 platform tracks, all through: 9 for long distance and regional trains, 2 for the S-Bahn | Wikipedia (DE), Köln Hauptbahnhof |
-| Over 1,300 trains and 318,000 people a day | the same |
-| The hall of 1894 is 255 m long. Its middle span is 64 m, over tracks 2 to 7, with a side aisle of 13.5 m on each side | the same |
-| The tracks were raised by 6 m in the rebuild of 1892 | the same |
-| Two Stadtbahn stations lie under the station: one on the cathedral side, one at Breslauer Platz | the same |
-| The bridge over the Rhine: 409 m long, 29.5 m wide, 6 tracks, steel arches of 119 m, 168 m and 123 m, a path for walkers and cyclists on each side. 1,200 or 1,500 trains a day | Wikipedia (DE), Hohenzollernbrücke (Köln) |
-| The station closes in stages for a new signal box, 28 December 2026 to 29 January 2027 | Wikipedia (DE) (from a summary, not checked) |
+| The S-Bahn uses tracks 10 and 11, on the side away from the cathedral | Wikivoyage (DE), Köln Hauptbahnhof; OpenRailwayMap |
+| Over 1,300 trains and 318,000 people a day | Wikipedia (DE) |
+| Trains come in and leave at 20 to 30 km/h as a rule | the same |
+| The hall of 1894 is 255 m long. Its middle span is 64 m, over tracks 2 to 7. The side aisles were 13.5 m wide, and have new roofs now | Wikipedia (DE); ICOMOS paper on the hall (a search result, the paper did not open) |
+| The roofs in front of the hall, and between it and the entrance hall, are by Busmann + Haberer with Stefan Polónyi, 1989 to 1991 | Wikipedia (DE) |
+| The entrance hall of 1957: a shell roof, and a front all in glass to the square | the same |
+| The tracks were raised by 6 m in the rebuild of the late 19th century | the same |
+| ICE, IC, EC, the red high-speed trains to Brussels and Paris, night trains, regional trains, S-Bahn lines S 6, S 11, S 12, S 19 | the same |
 
-## Read off the air picture (Bing, 2026-12-27, good to about 10 m)
+### Cathedral
 
-| Part | Estimate |
+| Fact | Source |
 |---|---|
-| Hall with its new roofs on both ends | About 390 m |
-| South end of the hall to the head of the bridge | About 150 m, in a tight curve |
-| Hall, cathedral and bridge head in one block | About 490 x 410 m |
+| About 157 m high. The sources give 157.22 m for the south tower and 157.18 m for the north one, or 157.31 m and 157.38 m | Planet Wissen (WDR) and Wikipedia (DE); Wikipedia (EN) |
+| 144.58 m long, 86.25 m wide | Wikipedia (EN and DE) |
+| Roof ridge 61.1 m, the fronts of the two side arms 69.95 m, the small tower in the middle 109 m, side aisles 18 m | Wikipedia (EN) |
+| The nave is 43.35 m high inside and 12.5 m wide | Wikipedia (DE) |
+| The west front is 61.54 m wide | the same (from a summary) |
+| 1,125 pinnacles | the same (from a summary) |
+| A lead roof of over 12,000 m² on a steel frame | Wikipedia (DE) |
 
-## The candidate blocks
+### Streets and the lines below
 
-| Block | Size | Against Vancouver's ground | Shows |
-|---|---|---|---|
-| **A. Cathedral, half the hall, the curve (recommended)** | About 280 x 260 m | 1.5 times | The cathedral, the south half of the hall, the square between them, the Stadtbahn under it, the start of the curve |
-| B. A as far as the bridge | About 460 x 220 m | 2 times | Also the whole curve and the bridge head with the kings on horseback |
-| C. The middle of the hall with both squares | About 250 x 250 m | 1.3 times | Both entrances and both Stadtbahn stations, no cathedral and no bridge |
-
-In A the bridge and the river can stand behind the block as a far view.
-
-## What makes this place different
-
-The cathedral stands right beside the tracks, and every train goes round a tight curve to the river.
-
-## Already there
-
-- The German high-speed train, the red high-speed train, the IC, the train with two floors, the shunter, freight.
-- Tracks with switches, a fan of tracks (Brussels), wires, platforms with roofs.
-
-## New to build
-
-| Part | Size of the job |
+| Fact | Source |
 |---|---|
-| The cathedral: two towers with open spires, buttresses, dark stone. It is about 157 m high (general knowledge, not looked up) and needs a way to sink or fade, like the tower in Brussels | Very large, the hardest of the four places |
-| The arched hall of steel and glass | Large |
-| An S-Bahn train and a Stadtbahn tram | Medium |
-| German signs, signals and traffic lights | Medium |
-| The map, streets and buildings | Medium |
+| The wide stairs from the station square to the cathedral: 70 m wide and 5 m high, new in 2005 | Wikipedia (DE), Domplatte |
+| Stadtbahn station Dom/Hauptbahnhof: lines 5, 16 and 18, about 900 trains a day, two side platforms, two halls between street and platform. Open since 1968 | Wikipedia (DE), U-Bahnhof Dom/Hauptbahnhof |
+| Its tunnel passes under the main station in a curve of 120 degrees | the same |
+| The S-Bahn train: 67.4 m long in four cars, 3.02 m wide, 4.3 m high, three doors a side on each car, floor at 1.03 m | Wikipedia (DE), DB-Baureihe 423 |
+| The Stadtbahn train here has a high floor. The newest type: 28 m long, 2.65 m wide | Wikipedia (DE), Flexity Swift (from a summary) |
 
-## Open questions for Tom
+### Bridge
 
-- [ ] Block A, or B with the bridge head?
+| Fact | Source |
+|---|---|
+| 409 m long, 29.5 m wide, 6 tracks, steel arches of 119 m, 168 m and 123 m, a path on each side | Wikipedia (DE), Hohenzollernbrücke (Köln) |
+| Four kings on horseback. Two stand on this bank: Friedrich III. on the north side and Wilhelm II. on the south side | the same |
+
+### Now and soon
+
+| Fact | Source |
+|---|---|
+| **Corrected.** The main tracks close for a new signal box from 8 January 2027, 21:00, to 19 January 2027, 21:00. The S-Bahn runs on, but for some nights | Deutsche Bahn, press releases of 19 June and 21 December 2026 |
+| Wikipedia says stages from 28 December 2026 to 29 January 2027. The railway's own dates win | Wikipedia (DE) |
+| The north side of the cathedral terrace is a building site since February 2026, for about two years. Two stairs at Trankgasse and the pointed corners of the terrace go | City of Cologne, Neugestaltung der nördlichen Domumgebung |
+
+Proposal: a normal year, before those works, with all trains. Tom chose the same for Brussels ("A normal year").
+
+## Measured (2026-12-27)
+
+Read off OpenStreetMap, OpenRailwayMap and Bing's air picture on the screen, good to about 5 m. x runs east and z south. The zero point is 50.94225 N, 6.95900 E. The cathedral lies along x, so its walls stand square to the block. The hall lies at an angle of about 55 degrees to it.
+
+| Part | Measure |
+|---|---|
+| Cathedral | x -133 to 11, z 68 to 146. Its towers stand at the west end |
+| South end of the old hall | About x 13, z -23. The hall runs from there to the north-west |
+| Roof of glass peaks | About 90 x 80 m, from the hall's south end to the start of the curve. About 24 peaks on a grid of 20 m |
+| Curve | The tracks turn by about 50 degrees, with a radius of about 300 m |
+| Tracks at x 130 | z 55 to 95, side by side |
+| First steel of the bridge | x 260. The bank of the river: x 280 |
+| Stadtbahn station | In the west, along Trankgasse, about x -126, z 48 |
+| Stadtbahn tunnels | They part at x -65. Two run north-east under the main station, to Breslauer Platz. Two bend south round the east end of the cathedral |
+| Bus station at Breslauer Platz | x 100 to 145, z -125 to -70. Its near half lies on block A |
+
+## Levels
+
+The station square is height 0. No height was measured yet: that needs the terrain data below.
+
+| Level | Height | From |
+|---|---|---|
+| Top of the towers | About 162 m | 157 m over the terrace |
+| Top of the hall's arch | Not known. About 30 m in photographs | Guess |
+| Platforms | About 6.8 m | Guess: 76 cm over the rails |
+| Rails | About 6 m | Wikipedia: raised by 6 m |
+| Cathedral floor, terrace | 5 m | Wikipedia: stairs 5 m high |
+| Square, Trankgasse, passages with shops under the tracks | 0 m | |
+| Hall over the Stadtbahn | About -5 m | Guess |
+| Stadtbahn platforms | About -10 m | Guess |
+
+## The choices of block
+
+Commercial–Broadway is 236 x 208 m. Waterfront is 210 x 455 m today, but half of that is water.
+
+| Block | Size | Against Commercial–Broadway | Shows | Leaves out |
+|---|---|---|---|---|
+| **A. Cathedral, half the hall, the curve (recommended)** | 280 x 270 m: x -150 to 130, z -115 to 155 | 1.5 times | The whole cathedral, 110 m of the old hall, all the glass peaks, the square with its stairs, the Stadtbahn, the first part of the curve | The end of the curve, the bridge, the river |
+| B. A as far as the bridge | 460 x 220 m: x -150 to 310, z -65 to 155 | 2.1 times | Also the whole curve, the two kings, the bridge's first steel, 30 m of river | Half of A's old hall |
+| C. The middle of the hall with both squares | About 250 x 250 m | 1.3 times | Both entrances and both Stadtbahn stations | The cathedral and the bridge |
+
+What B adds: 180 m of ground to the east, with the roofs of the museum, a garden, the river road, and all switches of the curve. About 250,000 triangles more, and a third more to build (guesses). The harbour water of Waterfront could serve for the river.
+
+Why A: it holds all that makes the place different. The tracks run on past its edge and fade, and the bridge's arches stand behind them as a simple far shape, at their true place.
+
+### Edges of A
+
+| Edge | Cuts |
+|---|---|
+| North | The old hall, at an angle: the arch shows in section, with its trains. Also the Stadtbahn tunnel to Breslauer Platz |
+| West | The Stadtbahn station, across its platforms. Also a house block and the street in front of the towers |
+| East | The tracks in the curve, on their viaduct, over two streets |
+| South | The square south of the cathedral. The museums there stay out |
+
+### What is cut open
+
+- **The hall.** The roof of glass lets the view in. Where the old roof is closed, it opens over the platforms. A trial in the grey block shows how much.
+- **The ground.** The kit's cut faces show the Stadtbahn at the west and the north edge. A low view looks into its station.
+- **The shops under the tracks.** They show only at the cut edges and through the entrance hall's glass.
+
+## The first view
+
+| View | Shows |
+|---|---|
+| **1. Over the curve, from the north-east (recommended)** | About 100 m up. The trains come round the curve in front, the glass peaks and the hall lie to the right, and the cathedral stands whole behind them. It hides nothing from here. The square is hidden |
+| 2. Over the station square, from the north-west | The square and its stairs in front, the cut hall on the left, the towers on the right, the curve behind |
+
+Both are one drag apart.
+
+## The cathedral
+
+The hardest part of the four new places. All in code, from the measures above, like the other houses: no model file and no pictures.
+
+**How to build it**
+
+1. **The mass.** Ground plan from the map. Towers, nave, side arms, choir and roofs as big solid shapes at their true heights. This is all that the grey block has.
+2. **The skeleton.** A few parts, made once and set many times: a buttress, a double arch that props the wall, a tall window with its stone bars, a gable, a pinnacle in three sizes. The nave and the choir repeat every bay.
+3. **The towers.** Four storeys, square below and eight-sided above. The two spires are open: eight ribs with rings of stone bars between them, and sky behind. The bars are real shapes, so that the sky shows from any side.
+4. **The stone.** Dark, nearly black on the weather side, with pale new blocks, on the kit's stone surface. The roof is grey lead. About 350 pinnacles stand for the 1,125. No figures and no reliefs: they are too small to see.
+
+**What it costs**
+
+| Part | Triangles |
+|---|---|
+| Two towers with open spires | 45,000 |
+| Nave, side arms and choir, with windows | 30,000 |
+| Buttresses and arches | 15,000 |
+| Pinnacles | 12,000 |
+| Three fronts, the small tower in the middle | 13,000 |
+| Sum | about 115,000, with 10 to 15 MB of shapes on the graphics card |
+
+A simple copy of about 20,000 serves for the puddles' mirror. All guesses until it stands.
+
+**How it goes away.** As the tower in Brussels does: it is a back wall of the kit. When the view comes from the south, it sinks in 0.6 seconds to its floor plan, with the feet of its walls and pillars. From the north, east and west it stands. No change to the kit is expected. A trial in the grey block shows it.
+
+**Its shadow.** Brussels' tower casts none, or the shadow would stay when it sinks. Here that would be missed: the real shadow falls on the station square. So the shadow must go down with the cathedral. That is a small change in `shared/diorama/`, with its own bean and Tom's yes, asked at the materials stage. The Transit hub session hears of it first.
+
+**Light.** The distance field stops at about 45 m, so the upper towers take the plain sky light.
+
+## What moves
+
+| What | How |
+|---|---|
+| Trains | They keep right. In and out at 20 to 30 km/h, a stop of 1 to 4 minutes, then on. About one a minute, as in life. At most seven on the block at one time |
+| S-Bahn | On tracks 10 and 11, nearest to the first view, every few minutes |
+| Switches | No two trains hold ways that cross. The rule from Brussels serves again |
+| Stadtbahn | In pairs, below. Some go under the station, some round the cathedral |
+| Cars and taxis | Trankgasse, the street behind the choir, the streets under the tracks. They keep right |
+| Buses | A few at the bus station in the corner |
+| People | Up to 900: the square, the stairs, the terrace, the platforms, the Stadtbahn. Many sit on the stairs in good weather |
+
+With reduced motion everything stands still, as in the other places. How often each thing comes is a guess.
+
+## Ready and new
+
+| Ready | Where |
+|---|---|
+| Block, light, rain, dusk, people, trees, cut faces, lamps | `shared/diorama/` |
+| White high-speed train `hst` (200 m), red high-speed train `hstRed` (200 m), IC `ic` | `shared/vehicles/` |
+| Cars, bicycle, city bus and bendy bus | `shared/vehicles/` |
+| Ways through switches, junctions, crossings, stairs at any angle, masts and wires | Brussels and Mechelen: `transit/src/ways.ts`, `sight.ts`, `lines.ts`, `shapes.ts`, `transit/src/brussels/` |
+
+Corrected from the first draft: the freight cars are North American, so they do not serve here. The blue train to London does not come here either.
+
+| New | Size | Where |
+|---|---|---|
+| Cathedral | Very large | This place |
+| Old hall: steel arches, glass, the end wall | Large | This place |
+| Roof of glass peaks on tree-like columns | Medium | This place |
+| Entrance hall, houses, terrace, stairs | Medium | This place |
+| Map file and bake script `transit/bake/cologne.py` | Medium | This place |
+| S-Bahn train, 67.4 m in four cars | Medium | `shared/vehicles/`, own bean |
+| Stadtbahn train with a high floor, 28 m, in pairs | Medium | `shared/vehicles/`, own bean |
+| Two-floor train and city bus in red, IC in white with a red line | Small: paint | `shared/vehicles/`, own bean |
+| German signs, train signals, traffic lights | Medium | This place |
+
+Each part in `shared/` needs Tom's yes and goes to the vehicles session. No operator, maker or shop names, numbers or logos.
+
+## What the scene can draw (an estimate, block A)
+
+| Part | Triangles, at most |
+|---|---|
+| Trains: seven, with five cars each on the block | 420,000 |
+| Stadtbahn: three pairs | 135,000 |
+| Cathedral | 115,000 |
+| People: 900 | 90,000 |
+| Cars: 35 | 90,000 |
+| Rails, switches, masts, wires | 90,000 |
+| Ground, streets, houses | 70,000 |
+| Old hall and glass peaks | 80,000 |
+| Platforms, stairs, signs | 40,000 |
+| Buses: two | 35,000 |
+| Trees: 25 | 15,000 |
+| Sum | about 1,180,000 |
+
+Commercial–Broadway has 1.5 million and 146 MB of shapes. This one aims at less than 1.2 million and 100 MB. The distance field takes about 20 MB at cells of 0.8 m.
+
+**Download weight.** No picture and no model files. The other finished places send 210 to 330 KB of their own code, before gzip. About 380 KB is expected here, and only the chosen place loads. The whole stays under the 2.5 MB recommended.
+
+It also needs an entry in `shared/fx-presets.js` (tone curve, bounces, traced reflections), as Brussels has.
+
+## Data
+
+Nothing of Cologne is on disk: `eastvan/bake/raw/` holds only Vancouver, Brussels and Mechelen. All four are missing. They would go to `eastvan/bake/raw/cologne/`, git-ignored.
+
+| What | File | Source | Size | Licence |
+|---|---|---|---|---|
+| Tracks, switches, platforms, tunnels, streets, houses, crossings, stops, trees: the block and 60 m round it | One JSON file | OpenStreetMap, Overpass API | About 1 MB (guess, from the other places) | ODbL |
+| Houses in 3D with their roofs, 1 km square 32356/5645 | One CityGML file | State of North Rhine-Westphalia, Geobasis NRW, 3D-Gebäudemodell LoD2 | Not known: about 20 MB (guess) | Datenlizenz Deutschland Zero 2.0 |
+| Ground heights, 1 m apart, the same square | One file | The same, DGM1 | Not known: under 20 MB (guess) | The same (guess: read for the houses only) |
+| Heights of the hall and the glass peaks: laser points, the same square | One file | The same, 3D-Messdaten | Not known: may be over 100 MB | The same (guess) |
+
+The whole of block A, and of block B, lies in that one square. The state's servers did not answer on 2026-12-27, so the sizes and two licences are open. They are read before the download, and Tom hears them. The laser points come only if the houses file lacks the hall.
+
+The city also has a 3D model of all Cologne, about 350 MB, with the cathedral as a special building. It is too big, and the city's own page and the open-data list do not agree on its licence. Not used. Nor is the printable cathedral on the same list: it comes from a hobby site, with an unclear licence.
+
+## Reference photographs
+
+Looked at only, for study. Nothing is copied or downloaded.
+
+| Photo | By | Licence |
+|---|---|---|
+| [Cathedral and station from the air](https://commons.wikimedia.org/wiki/File:K%C3%B6lner_Dom_Luftbild_Bahnhof_-_cologne_aerial_(25326253726).jpg) | dronepicr | CC BY 2.0 |
+| [Station and cathedral from a tall house, 2024](https://commons.wikimedia.org/wiki/File:Hauptbahnhof_K%C3%B6ln_und_K%C3%B6lner_Dom-4292.jpg) | Raimond Spekking | CC BY-SA 4.0 |
+
+Those two pages were read, but their pictures did not load in the browser. Bing's small pictures were looked at: [from the air](https://www.bing.com/images/search?q=Cologne+cathedral+central+station+aerial+from+northeast+Musical+Dome+railway+curve), [inside the hall](https://www.bing.com/images/search?q=K%C3%B6ln+Hauptbahnhof+Bahnsteighalle+innen+Dom+Bahnsteig+Zug), [the glass peaks](https://www.bing.com/images/search?q=K%C3%B6ln+Trankgasse+Hauptbahnhof+Vordach+Glaspyramiden+Dom+Chor+Stra%C3%9Fe), [the stairs](https://www.bing.com/images/search?q=K%C3%B6ln+Bahnhofsvorplatz+Domtreppe), [the Stadtbahn station](https://www.bing.com/images/search?q=Haltestelle+Dom+Hauptbahnhof+K%C3%B6ln+U-Bahn+Bahnsteig+Stadtbahn+KVB), [old drawings of the west front](https://www.bing.com/images/search?q=Cologne+Cathedral+architecture+elevation+drawing+west+facade), [the air picture](https://www.bing.com/maps?cp=50.94225~6.95900&lvl=18&style=a).
+
+What they show:
+
+- **Cathedral.** Stone from grey to nearly black. Pale lead roofs in the shape of a cross. The small tower in the middle is pale grey.
+- **Old hall.** Low, wide, dark steel arches. The roof is green-grey metal, with rows of glass strips along the top. The end wall is glass in a fan of bars.
+- **Glass peaks.** Square fields of glass, each drawn up to one point, on pale steel columns that branch like trees.
+- **Entrance hall.** A glass front under a roof of green-grey waves.
+- **Square.** Grey stone. The stairs fold round a corner, full of people.
+- **Stadtbahn station.** Pale floor, a dark ceiling with one line of light, green and grey tiles on the walls. White trains with red ends.
+- **Trains.** White with a red line, red, and white with blue or orange.
+
+## Risks
+
+1. **The cathedral.** It must read as Cologne at once, and its thin bars must not shimmer from afar. So it comes second, alone, before any train.
+2. **The view into the hall.** Arches, glass and wires over the trains may hide them. A trial in the grey block.
+3. **Glass.** Much of it lies one pane behind another, which is slow to draw. The panes stay few and large.
+4. **Eleven tracks into six.** The switches lie in the curve. If it is too much, fewer ways run, as planned for Brussels.
+5. **Guessed heights.** The hall, the platforms and the Stadtbahn. The state's data settles the first two.
+
+## Stages
+
+Each stage is one look by Tom. The next one starts on his word.
+
+1. **Grey.** Data and map file, then the grey block at true size: ground, terrace, stairs, tracks, hall, glass peaks, Stadtbahn, and the cathedral as plain mass. It sinks. First view, camera rows in the Dev sheet, frame time.
+2. **Cathedral.** Its towers, spires, buttresses and windows, still grey. Timed.
+3. **Trains.** Above, then the Stadtbahn below. The ready trains run first.
+4. **Streets.** Roads, kerbs, crossings, lights, terrace, bus station.
+5. **Vehicles.** Cars, taxis, buses. The new S-Bahn and Stadtbahn trains join when they are ready.
+6. **People.**
+7. **Materials.** Stone, lead, steel, glass, paving. Then the cathedral's shadow, trees, wires and signs.
+8. **Lamps.** Hall, streets, windows, and the cathedral lit at night.
+9. **Rain.** Wet stone and puddles on the square, dry under the roofs.
+10. **Day.** The slow day, busy and quiet hours, and the far view with the bridge.
+
+## Questions for Tom, one at a time
+
+- [ ] 1. Block A, or B with the bridge head? Pick: A
+- [ ] 2. The first view: over the curve, or over the station square? Pick: over the curve
+- [ ] 3. Trains in the colours of the real ones, red and white, with no names? Pick: yes
+- [ ] 4. The download of the map data, after its sizes are read? Pick: yes
+- [ ] 5. Build it grey? This ends the planning
+
+Taken as given, unless Tom says no: a normal year, the cathedral at full height, and it sinks when it is in the way, as he chose for Brussels.
+
+## Planning checklist (no build item)
+
+- [x] Facts checked, with sources
+- [x] Block A and B: edges, levels, what is cut open, the first view
+- [x] The cathedral: height, build, sinking, cost
+- [x] Data on disk checked, missing data listed
+- [ ] File sizes and two licences from the state's servers, which did not answer on 2026-12-27
+- [x] Ready and new parts, weight, risks, stages
+- [ ] Tom answers the questions
+- [ ] Tom ends the planning in his own words
