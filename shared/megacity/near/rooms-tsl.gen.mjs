@@ -377,6 +377,20 @@ function meshInput(lines) {
   // objects) can still meet the ray in front of its nearest opaque hit.
   const loop = index('T.Loop({ start: T.int(0), end: R.uRmLNB,');
   lines[loop] = lines[loop].replace('start: T.int(0)', 'start: mesh ? mesh.hit({ G, p, d, tf, mf, nf, hit, seed, paintProfile }) : T.int(0)');
+  // Only the unmodified room seed is guaranteed nonnegative here.
+  for (let i = 0; i < lines.length; i++) {
+    lines[i] = lines[i].replaceAll('rmHash(T.vec2(seed, ', 'rmSeedHash(T.vec2(seed, ');
+  }
+}
+
+// Mesh hits change how WebGPU folds the seed into the sine phase.
+// abs preserves the positive product and separates it from the addition.
+function meshSeedHash(js) {
+  const product = /p\.x\.mul\([\d.]+\)/;
+  if (!product.test(js)) throw Error('Check rmHash seed product');
+  const seed = js.replace("const rmHash = F('rmHash'", "const rmSeedHash = mesh?.webgpu ? F('rmSeedHash'")
+    .replace(product, 'T.abs($&)').replace(/\);$/, ') : rmHash;');
+  return `${js}\n${seed}`;
 }
 
 // Both intersection sources feed the same finish. This is a JS helper:
@@ -435,6 +449,7 @@ export function generate(full, lite) {
     // The commonest text goes last, with no test.
     const list = [...texts].sort((a, b) => a[1].length - b[1].length), head = `  const ${n} = `;
     const js = head + list.map(([text, uses], i) => (i < list.length - 1 ? `${uses.map(u => `use === '${u}'`).join(' || ')} ? ` : '') + text.replace('  const AS = ', '').replace(/;$/, '')).join('\n    : ') + ';';
+    if (n === 'rmHash') return meshSeedHash(js);
     if (n === 'rmTurned') return profilePaint(js);
     return n === 'rmRoom' ? `${roomL}\n${js.replace(head, `${head}lite ? rmRoomLite : `)}` : js;
   });
@@ -458,7 +473,8 @@ export const UNIFORMS = { ${prog.uniforms.map(v => `${v.n}: '${v.t}'`).join(', '
  * @param {(test: any, yes: any, no: any, type: string, heavy?: boolean) => any} pick A choice of two values.
  * @param {boolean} lite
  * @param {string} [use] The use of the rooms, from uses.js; '' holds them all.
- * @param {{contacts: Function, hit: Function}} [mesh] Full rooms only. contacts sets the box and sill ranges for window wi.
+ * @param {{contacts: Function, hit: Function, webgpu?: boolean}} [mesh] Full rooms only. contacts sets the box and sill ranges for window wi.
+ * webgpu keeps the room seed product separate on that backend.
  * hit writes the nearest opaque hit in room space, leaves tf at wall depth on a miss and returns the first box still to trace.
  */
 export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {

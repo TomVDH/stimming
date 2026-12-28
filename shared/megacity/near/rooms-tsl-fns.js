@@ -89,7 +89,8 @@ export const UNIFORMS = { uRmLQ: 'int', uRmLSet: 'int', uRmLNB: 'int', uRmLS: 'i
  * @param {(test: any, yes: any, no: any, type: string, heavy?: boolean) => any} pick A choice of two values.
  * @param {boolean} lite
  * @param {string} [use] The use of the rooms, from uses.js; '' holds them all.
- * @param {{contacts: Function, hit: Function}} [mesh] Full rooms only. contacts sets the box and sill ranges for window wi.
+ * @param {{contacts: Function, hit: Function, webgpu?: boolean}} [mesh] Full rooms only. contacts sets the box and sill ranges for window wi.
+ * webgpu keeps the room seed product separate on that backend.
  * hit writes the nearest opaque hit in room space, leaves tf at wall depth on a miss and returns the first box still to trace.
  */
 export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
@@ -101,6 +102,9 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
   const rmHash = F('rmHash', 'float', [['vec2', 'p']], ([p]) => {
     return T.fract(T.sin(p.x.mul(41.3).add(p.y.mul(289.1))).mul(15731.743));
   });
+  const rmSeedHash = mesh?.webgpu ? F('rmSeedHash', 'float', [['vec2', 'p']], ([p]) => {
+    return T.fract(T.sin(T.abs(p.x.mul(41.3)).add(p.y.mul(289.1))).mul(15731.743));
+  }) : rmHash;
   const rmWetAt = F('rmWetAt', 'vec3', [['vec3', 'p'], ['vec4', 'grid']], ([p, grid]) => {
     T.If(R.uWet.x.lessThanEqual(0), () => {
       ret(T.vec3(0, 0, 1), 'vec3');
@@ -7209,7 +7213,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
     const rec5s = pick(G.rmUse.greaterThan(0.5).and(G.rmUse.lessThan(5.5)), rmRec(T.int(5)), T.vec4(0), 'vec4', true).toVar();
     const wi = T.floor(sF.x.div(pitch)).toVar();
     const h2 = rmHash(T.vec2(wi.add(3.7), seed)).toVar();
-    const h3 = rmHash(T.vec2(seed, wi.add(8.3))).toVar();
+    const h3 = rmSeedHash(T.vec2(seed, wi.add(8.3))).toVar();
     const wc = pick(wi.lessThan(-0.5).or(wi.greaterThan(7.5)), T.float(0), T.mod(T.floor(pick(wi.lessThan(3.5), rec5s.x, rec5s.y, 'float').div(T.exp2(T.float(6).mul(T.mod(wi, 4)))).add(0.001)), 64), 'float').toVar();
     const thing = T.mod(wc, 16).toVar();
     const right = T.mod(T.floor(wc.div(16)), 2).toVar();
@@ -7348,12 +7352,12 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
     const toL = L.sub(p).toVar();
     const farL = T.dot(toL, toL).toVar();
     G.rmHot.assign(T.vec2(T.float(1.9).div(T.float(1).add(farL.mul(0.16))), T.pow(T.max(T.dot(d, toL.mul(T.inversesqrt(farL))), 0), 90)));
-    const tint = rmTint(pick(kind.greaterThan(2.5), T.float(1), kind, 'float'), seed).mul(pick(G.rmUse.lessThan(0.5), T.float(1.15).add(T.float(0.35).mul(rmHash(T.vec2(seed, 21.7)))), T.float(0.55).add(T.float(0.45).mul(rmHash(T.vec2(seed, 21.7)))), 'float', true)).toVar();
+    const tint = rmTint(pick(kind.greaterThan(2.5), T.float(1), kind, 'float'), seed).mul(pick(G.rmUse.lessThan(0.5), T.float(1.15).add(T.float(0.35).mul(rmSeedHash(T.vec2(seed, 21.7)))), T.float(0.55).add(T.float(0.45).mul(rmSeedHash(T.vec2(seed, 21.7)))), 'float', true)).toVar();
     T.If(fix.greaterThan(16.5).and(fix.lessThan(17.5)), () => {
       tint.assign(T.vec3(0.85, 0.25, 0.9));
     });
     T.If(fix.greaterThan(17.5).and(fix.lessThan(18.5)), () => {
-      tint.assign(rmAccent(rmHash(T.vec2(seed, 33.1))).mul(0.8));
+      tint.assign(rmAccent(rmSeedHash(T.vec2(seed, 33.1))).mul(0.8));
     });
     T.If(fix.greaterThan(15.5).and(fix.lessThan(16.5)), () => {
       tint.assign(rmKelvin(T.float(0)).mul(0.8));
@@ -7365,7 +7369,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
       });
     });
     const tone = T.floor(rmKey(T.float(3.1)).mul(12)).toVar();
-    const fab = rmHash(T.vec2(seed, 15.5)).toVar();
+    const fab = rmSeedHash(T.vec2(seed, 15.5)).toVar();
     const dStyle = rmKey(T.float(48.9)).toVar();
     const dCol = rmKey(T.float(49.3)).toVar();
     G.rmDoorK.assign(T.vec2(dStyle, dCol));
@@ -7473,7 +7477,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
           const cy = T.mix(0.9, 0.75, sm).toVar();
           const am = T.mix(0.4, 0.11, sm).toVar();
           const th = T.mix(1, 0.36, sm).toVar();
-          const lh = T.floor(rmHash(T.vec2(seed, 150)).mul(6)).toVar();
+          const lh = T.floor(rmSeedHash(T.vec2(seed, 150)).mul(6)).toVar();
           const wax = pick(lh.lessThan(1), T.vec3(1, 0.45, 0.1), pick(lh.lessThan(2), T.vec3(0.95, 0.9, 0.25), pick(lh.lessThan(3), T.vec3(1, 0.2, 0.3), pick(lh.lessThan(4), T.vec3(0.4, 1, 0.5), pick(lh.lessThan(5), T.vec3(0.8, 0.4, 1), T.vec3(0.3, 0.8, 1), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3').toVar();
           const liq = pick(lh.lessThan(1), T.vec3(0.7, 0.1, 0.35), pick(lh.lessThan(2), T.vec3(0.1, 0.4, 0.9), pick(lh.lessThan(3), T.vec3(0.9, 0.3, 0.05), pick(lh.lessThan(4), T.vec3(0.1, 0.5, 0.35), pick(lh.lessThan(5), T.vec3(0.25, 0.1, 0.7), T.vec3(0.1, 0.25, 0.6), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3').toVar();
           glow.assign(T.mix(liq, wax, T.max(T.step(T.abs(q.y.sub(G.rmF).sub(cy).sub(am.mul(T.sin(R.uRoomT.mul(0.4))))), T.float(0.14).mul(th)), T.step(T.abs(q.y.sub(G.rmF).sub(cy).sub(am.mul(1.12).mul(T.sin(R.uRoomT.mul(0.27).add(2))))), T.float(0.1).mul(th)))).mul(1.6));
@@ -7540,7 +7544,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
         const fwH = rmKey(T.float(45.1)).toVar();
         const fy = q.y.sub(floorY).toVar();
         T.If(fwH.lessThan(0.4).and(G.rmUse.lessThan(5.5)).and(fy.greaterThan(0.122)), () => {
-          const fh = rmHash(T.vec2(seed, 41.9)).toVar();
+          const fh = rmSeedHash(T.vec2(seed, 41.9)).toVar();
           const fw = G.rmPx.mul(1.6).mul(T.sqrt(T.float(1).add(d.xy.mul(d.xy).div(T.max(d.z.mul(d.z), 0.001))))).toVar();
           const fc = rmFeature(paint, T.vec2(q.x.sub(cx), fy), fw, T.floor(fwH.mul(30)), fh, seed).toVar();
           alb.assign(fc.xyz);
@@ -7565,7 +7569,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
           alb.assign(T.mix(alb, T.mix(paint, T.vec3(0.8), 0.3), rmBox(sw, T.vec2(-0.04), T.vec2(0.04))));
           alb.assign(T.mix(alb, T.mix(paint, T.vec3(0.6), 0.4), rmBox(sw, T.vec2(-0.022, -0.028), T.vec2(0.022, 0.028))));
           const ck = q.xy.sub(T.vec2(G.rmDr.x.add(G.rmDr.y).mul(0.5), floorY.add(2.33))).toVar();
-          T.If(rmHash(T.vec2(seed, 12.6)).lessThan(0.45).and(T.dot(ck, ck).lessThan(0.02)), () => {
+          T.If(rmSeedHash(T.vec2(seed, 12.6)).lessThan(0.45).and(T.dot(ck, ck).lessThan(0.02)), () => {
             const r = T.length(ck).toVar();
             const hr = T.float(6.2832).mul(R.uClock.x).toVar();
             const mn = T.float(6.2832).mul(R.uClock.y).toVar();
@@ -7631,7 +7635,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
       });
       T.If(G.rmDr.z.greaterThan(1.5).and(on.lessThan(0.5)), () => {
         const dv = T.vec3(G.rmDr.x.add(G.rmDr.y).mul(0.5), floorY.add(1.3), depth.negate()).sub(q).toVar();
-        light.assign(light.add(rmKelvin(T.float(1).add(T.floor(rmHash(T.vec2(seed, 84)).mul(4)))).mul(rmHall(seed, on)).mul(T.float(1).sub(T.float(2).mul(on))).mul(0.16).mul(ao).div(T.float(0.6).add(T.dot(dv, dv)))));
+        light.assign(light.add(rmKelvin(T.float(1).add(T.floor(rmSeedHash(T.vec2(seed, 84)).mul(4)))).mul(rmHall(seed, on)).mul(T.float(1).sub(T.float(2).mul(on))).mul(0.16).mul(ao).div(T.float(0.6).add(T.dot(dv, dv)))));
       });
       c.assign(alb.mul(light).add(glow.mul(pick(hit.greaterThanEqual(G.rmSillFrom).and(hit.lessThan(G.rmSillTo)).and(G.rmSillOwn.greaterThan(0.5)), T.max(on, T.mix(0.75, 1, on).mul(R.uRoomK).mul(R.uMains)), on, 'float'))));
       T.If(G.rmUse.greaterThan(6.5), () => {
@@ -7736,8 +7740,8 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
     const bay = pick(G.rmUse.greaterThan(6.5), T.floor(p.x.sub(d.x.mul(2.4).div(d.z)).div(7)), T.float(0), 'float').toVar();
     const who = pick(on.greaterThan(0.02), pick(street, rmWho(seed.add(bay.mul(3.1))), wr.x, 'float', true), T.float(-1), 'float', true).toVar();
     T.If(who.greaterThan(-0.5).and(G.rmDisco.w.lessThan(0.5)), () => {
-      const side = pick(street, pick(rmHash(T.vec2(seed, 97)).lessThan(0.5), T.float(-1), T.float(1), 'float'), wr.w, 'float', true).toVar();
-      const at = pick(street, T.vec3(cx.add(rmHash(T.vec2(seed, 98)).sub(0.5).mul(T.max(hw.mul(2).sub(2), 0))), floorY.add(0.005), -2.4), T.vec3(wr.y, floorY.add(0.005), wr.z), 'vec3', true).toVar();
+      const side = pick(street, pick(rmSeedHash(T.vec2(seed, 97)).lessThan(0.5), T.float(-1), T.float(1), 'float'), wr.w, 'float', true).toVar();
+      const at = pick(street, T.vec3(cx.add(rmSeedHash(T.vec2(seed, 98)).sub(0.5).mul(T.max(hw.mul(2).sub(2), 0))), floorY.add(0.005), -2.4), T.vec3(wr.y, floorY.add(0.005), wr.z), 'vec3', true).toVar();
       T.If(G.rmUse.greaterThan(6.5), () => {
         at.x.assign(bay.add(0.2).add(T.float(0.6).mul(rmHash(T.vec2(seed.add(bay), 98)))).mul(7));
       });
@@ -7751,11 +7755,11 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
         G.rmShade.assign(T.smoothstep(0.035, -0.03, fd.x).mul(on));
         T.If(tc.lessThan(t), () => {
           const fir = who.greaterThan(39.5).toVar();
-          const cloth = pick(fir, T.vec3(0.03, 0.1, 0.035), rmMat(T.float(0), rmHash(T.vec2(seed, 99))).mul(0.7).add(0.015), 'vec3', true).toVar();
+          const cloth = pick(fir, T.vec3(0.03, 0.1, 0.035), rmMat(T.float(0), rmSeedHash(T.vec2(seed, 99))).mul(0.7).add(0.015), 'vec3', true).toVar();
           const fl = tint.mul(rmLamp(f, T.vec3(0, 0, 1), L, T.float(2.4)).mul(0.5).add(0.1)).toVar();
           const fc = cloth.mul(fl).add(tint.mul(0.1).mul(T.smoothstep(-0.03, 0, fd.x)).mul(on)).toVar();
           c.assign(T.mix(c, fc, T.smoothstep(px, px.negate(), fd.x)));
-          const lamp = pick(fir.and(rmHash(T.vec2(seed, 99.5)).lessThan(0.6)).and(f.y.sub(floorY).lessThan(1.74)), rmHue(rmHash(T.floor(T.vec2(u, f.y.sub(floorY)).mul(8)))), T.vec3(1, 0.78, 0.5), 'vec3', true).toVar();
+          const lamp = pick(fir.and(rmSeedHash(T.vec2(seed, 99.5)).lessThan(0.6)).and(f.y.sub(floorY).lessThan(1.74)), rmHue(rmHash(T.floor(T.vec2(u, f.y.sub(floorY)).mul(8)))), T.vec3(1, 0.78, 0.5), 'vec3', true).toVar();
           c.assign(c.add(lamp.mul(pick(fir, T.float(2.2).mul(fd.y), T.float(1.2).mul(fd.y).mul(fd.y), 'float')).mul(T.max(on, pick(fir, T.float(0.5), T.float(0), 'float')))));
         });
       });
