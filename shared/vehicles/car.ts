@@ -1260,15 +1260,13 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     pad.renderOrder = -1;
     group.add(pad);
     if (!flat) finished(body, finish);
+    // The close-up car's lamp materials, each with its part in CLOSE_LAMPS.
+    const shone = k.close && !far ? [[more[4], 'mirror'], [bits, 'signal'], [tail, 'back'], [more[3], 'white'], [more[2], 'cover'], [more[1], 'amber'], [more[7], 'amber']] as const : [];
+    // rig-tsl.ts lights them on WebGPU from these marks.
+    for (const [m, part] of shone) if (m) m.userData.lamp = part;
     if (k.close && !far && lamps) {
       const turns = signals ?? { value: new Vector2() }, back = reverse ?? { value: 0 };
-      shine(more[4], 'mirror', lamps, turns, back, rig);
-      if (bits) shine(bits as MeshStandardMaterial, 'signal', lamps, turns, back, rig);
-      shine(tail, 'back', lamps, turns, back, rig);
-      shine(more[3], 'white', lamps, turns, back, rig);
-      shine(more[2], 'cover', lamps, turns, back, rig);
-      shine(more[1], 'amber', lamps, turns, back, rig);
-      shine(more[7], 'amber', lamps, turns, back, rig);
+      for (const [m, part] of shone) if (m) shine(m as MeshStandardMaterial, part, lamps, turns, back, rig);
       const { geometry, material } = halos(lamps, turns, back, rig), halo = new Mesh(keep(geometry), keep(material));
       if (rig) {
         for (const name of ['hub', 'axle']) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * geometry.attributes.position.count), 3));

@@ -1,5 +1,5 @@
 // The parked cars: shared kinds, each car with its own paint.
-import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial, Vector2 } from 'three';
+import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshBasicMaterial, Vector2 } from 'three';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
 import { addTrack, bakeRide, blink, CAR_PAINTS, capped, carPaint, CARS as KINDS, makeCabin, makeCar, makeRide, rareCar, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
@@ -75,8 +75,9 @@ function model(kind: string, seed: number, far: boolean) {
   // The rare car's near model is the close-up one, with a material for each of its parts.
   const close = kind === RARE && !far;
   const car = capped(() => makeCar(o => o, { kind, seed, rig: true, far, round: rounds(kind), finish: kind === RARE ? 'metal' : 'gloss' })), { wb, track } = car;
-  // The shared module lights the plain cars' lamps: their level, the stop lamps, then the two indicators.
-  const body = rigCar(T, G, car, { place, lamps: close ? null : { level: lamp.x, stop: lamp.y, turn: lamp.zw, head: GLOW.get(CHROME), tail: GLOW.get(TAIL), brake: STOP } });
+  // The shared module lights the lamps: their level, the stop lamps, then the two indicators.
+  // The close-up car's lamps have their own light.
+  const body = rigCar(T, G, car, { place, lamps: { level: lamp.x, stop: lamp.y, turn: lamp.zw, head: GLOW.get(CHROME), tail: GLOW.get(TAIL), brake: STOP } });
   // Each car has its own paint.
   body.colorNode = tint.rgb;
   let nose: Nose = { x: 0, y: 0 };
@@ -96,6 +97,7 @@ function model(kind: string, seed: number, far: boolean) {
         shines(m, SHINE.value);
         dressed.push(m);
       }
+      // The close-up car's headlamp mirror keeps the toy's own light.
       if (glow && close) m.emissiveNode = T.vec3(glow.r, glow.g, glow.b).mul(lamp.x).mul(T.step(T.attribute('hub', 'vec3').y, 1e-5));
     } else if (m !== mine) {
       mine.map?.dispose();
@@ -105,7 +107,15 @@ function model(kind: string, seed: number, far: boolean) {
     const g = new InstancedBufferGeometry();
     g.index = own.index;
     for (const k of m.map ? ['position', 'uv'] : ['position', 'normal', 'hub', 'axle', ...(m.vertexColors ? ['color'] : [])]) g.setAttribute(k, own.attributes[k]);
-    for (const [k, a] of Object.entries(per)) if (k !== 'lamp' || glow) g.setAttribute(k, a);
+    const lit = !!glow || !!mine.userData.lamp;
+    // A lit part with its own colours needs nine buffers, so hub and axle share one.
+    if (lit && m.vertexColors && !m.map) {
+      const { hub, axle } = own.attributes, both = new InterleavedBuffer(new Float32Array(6 * hub.count), 6);
+      for (let i = 0; i < hub.count; i++) both.array.set([hub.getX(i), hub.getY(i), hub.getZ(i), axle.getX(i), axle.getY(i), axle.getZ(i)], 6 * i);
+      g.setAttribute('hub', new InterleavedBufferAttribute(both, 3, 0));
+      g.setAttribute('axle', new InterleavedBufferAttribute(both, 3, 3));
+    }
+    for (const [k, a] of Object.entries(per)) if (k !== 'lamp' || lit) g.setAttribute(k, a);
     g.instanceCount = 0;
     const part = new Mesh(g, m);
     // The headlamps are the only bright metal on the body.

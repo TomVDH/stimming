@@ -9,6 +9,7 @@
 //   // the way forward in metres, then the body's height, pitch and roll.
 //   // With lamps, the headlamps and the tail lamps glow, brake and blink:
 //   rigCar(TSL, GPU, car, { lamps: { level, stop, turn } });
+//   // The close-up sedan has its own lamps: bulbs, a third brake light, a reversing lamp.
 //
 // Call it before a mesh matrix goes into its geometry or after; it reads the raw points.
 import { Matrix4, ShapeUtils } from 'three';
@@ -52,9 +53,10 @@ function twin(G, m) {
  *   level: how far the lamps are on, 0 to 1. stop: the stop lamps, 0 to 1; they show by day.
  *   turn: a vec2, the light of the left and the right indicators, 0 to 1; blink() of car.ts makes them.
  *   power: the indicators' share of the lamps' strength. head, tail, brake: a light of the toy's own, as { r, g, b }.
+ *   back: the close-up sedan's reversing lamps, 0 to 1. It takes no power, head, tail or brake.
  */
 export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 'vec4'), lamps = null } = {}) {
-  const { Fn, attribute, cos, cross, dot, float, max, mat3, mix, normalGeometry, normalLocal, positionGeometry, sin, step, vec2, vec3, vec4 } = T;
+  const { Fn, attribute, cos, cross, dot, float, length, materialColor, max, mat3, mix, normalGeometry, normalLocal, positionGeometry, pow, sin, smoothstep, step, vec2, vec3, vec4, vertexColor } = T;
   const at = p => (place ? place.mul(vec4(p, 1)).xyz : p);
   const still = Fn(() => at(positionGeometry))();
   const moves = Fn(() => {
@@ -75,7 +77,7 @@ export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 've
     return at(mid.add(turn(positionGeometry.sub(mid))).add(vec3(0, r.y.mul(wheel.oneMinus()), 0)));
   })();
   const rgb = (c, own) => (c ? vec3(c.r, c.g, c.b) : vec3(...own));
-  /** The light of a lamp's material: head or tail. */
+  /** The light of a plain car's lamp material: head or tail. */
   const glow = lamp => {
     const { level = 0, stop = 0, turn = vec2(0, 0), power = 1, head, tail, brake } = lamps;
     const hub = attribute('hub', 'vec3'), p = positionGeometry;
@@ -90,15 +92,74 @@ export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 've
     // A lit indicator replaces the lamp's own light there.
     return mix(steady, vec3(...BLINK).mul(float(power).mul(0.25).add(0.9)), on);
   };
+  /**
+   * The light of one lamp material of the close-up sedan, and how far the lit lamp darkens its own colour.
+   * CLOSE_LAMPS of car.ts has the same numbers for WebGL.
+   */
+  const shine = part => {
+    const { level = 0, stop = 0, turn = vec2(0, 0), back = 0 } = lamps;
+    const p = positionGeometry, tone = vertexColor().rgb, side = p.z.abs(), on = float(level), brake = float(stop), rear = float(back);
+    // The car's right side is +z.
+    const blinks = mix(turn.x, turn.y, step(0, p.z));
+    const bell = (d, k) => d.mul(d).div(-k).exp();
+    const from = (x, y, z) => length(vec3(p.xy, side).sub(vec3(x, y, z)));
+    const between = (v, a, b) => step(a, v).mul(step(v, b));
+    // The red lamps: lit is their strength, and reach is how far this place is from the bulb.
+    const outer = smoothstep(0.57, 0.62, side), lit = max(on.mul(0.24), brake), bulb = mix(vec2(0.848, 0.455), vec2(0.855, 0.66), outer);
+    const reach = length(vec2(p.y.sub(bulb.x), side.sub(bulb.y).mul(0.6)));
+    const red = step(tone.g.mul(2), tone.r), busy = max(on, brake).min(1), front = step(0, p.x);
+    const backUp = length(vec2(p.y.sub(0.75), side.sub(0.44).mul(0.6)));
+    // The headlamp's mirror: bright round the bulb.
+    if (part === 'mirror') return { light: vec3(1, 0.88, 0.7).mul(on).mul(bell(from(1.83, 0.64, 0.595), 0.0022).mul(1.5).add(bell(from(1.83, 0.64, 0.595), 0.02).mul(0.2)).add(0.05)) };
+    if (part === 'back') {
+      // A deep red, with a bulb in each bowl. The inner lamps are dimmer as tail lights.
+      const rib = pow(tone.r.mul(0.6), 2.2).min(1.3), share = mix(mix(0.5, 1, brake), 1, outer);
+      const light = vec3(1, 0.012, 0.004).mul(rib).mul(bell(reach, 0.0034).mul(0.8).add(0.26)).add(vec3(1, 0.2, 0.04).mul(1.6).mul(bell(reach, 0.00022)));
+      // Beside a lit lamp the eye sees less light from outside.
+      return { light: light.mul(red).mul(lit).mul(share), dim: busy.mul(0.9).oneMinus() };
+    }
+    if (part === 'white') {
+      // The pale strip: its outer half is the indicator, its inner half the reversing lamp.
+      const near = length(vec2(p.y.sub(0.748), side.sub(0.69).mul(0.6))), signal = blinks.mul(smoothstep(0.585, 0.6, side));
+      // The pale plastic is bright here, so a lit indicator takes the place of its colour.
+      return { dim: signal.mul(0.9).oneMinus(), light: vec3(0.05, 0.0015, 0.0008).mul(lit).mul(smoothstep(0.735, 0.79, p.y))
+        .add(vec3(0.95, 0.22, 0.005).mul(signal).mul(bell(near, 0.0011).mul(1.5).add(0.35)))
+        .add(vec3(1, 0.93, 0.8).mul(rear).mul(smoothstep(0.57, 0.585, side).oneMinus()).mul(bell(backUp, 0.0012).mul(1.3).add(0.1))) };
+    }
+    if (part === 'cover') {
+      // Old plastic scatters the light, so each cover glows as a whole.
+      const light = vec3(1, 0.86, 0.66).mul(on).mul(front).mul(between(p.y, 0.55, 1)).mul(bell(from(1.93, 0.64, 0.595), 0.012).mul(0.2).add(0.05))
+        .add(vec3(1, 0.01, 0.004).mul(front.oneMinus()).mul(red).mul(lit).mul(bell(reach, 0.005).mul(0.09).add(0.03)))
+        .add(vec3(1, 0.93, 0.8).mul(rear).mul(step(p.x, -1.9)).mul(between(p.y, 0.7, 0.8)).mul(red.oneMinus()).mul(outer.oneMinus()).mul(bell(backUp, 0.002).mul(0.16).add(0.02)));
+      return { light, dim: busy.mul(0.85).mul(front.oneMinus()).mul(red).oneMinus() };
+    }
+    if (part === 'amber') {
+      // The parking light shines behind the amber cover. The lamp in the bumper blinks.
+      return { light: vec3(1, 0.34, 0.03).mul(on).mul(front).mul(between(p.y, 0.57, 0.72)).mul(step(0.8, tone.r)).mul(bell(from(1.79, 0.645, 0.745), 0.0016).mul(0.9).add(0.12))
+        .add(vec3(0.35, 0.07, 0.002).mul(blinks).mul(front).mul(step(p.y, 0.5))) };
+    }
+    // The small parts: the amber lamps in the bumper, and the third brake light under the rear window.
+    const mid = length(vec2(p.y.sub(0.4), side.sub(0.5).mul(0.5)));
+    // A black part has no red, so it stays dark.
+    const third = step(p.x, -1.6).mul(step(1, p.y)).mul(step(side, 0.12)).mul(step(tone.g.mul(10).add(1e-4), tone.r));
+    return { light: vec3(0.95, 0.2, 0.004).mul(blinks).mul(step(1.9, p.x)).mul(between(p.y, 0.36, 0.44)).mul(step(0.5, tone.r)).mul(step(tone.g, 0.4)).mul(bell(mid, 0.0012).mul(0.8).add(0.3))
+      .add(vec3(1.7, 0.03, 0.012).mul(brake).mul(third).mul(bell(p.z, 0.004).mul(0.45).add(0.55))) };
+  };
   const made = new Map();
   for (const o of car.group.children) {
     const m = o.material;
     if (!made.has(m)) {
       const n = twin(G, m);
       n.positionNode = o.geometry.attributes.hub ? moves : still;
-      if (m.userData.lamp) {
-        n.userData.lamp = m.userData.lamp;
-        if (lamps) n.emissiveNode = glow(m.userData.lamp);
+      const lamp = m.userData.lamp;
+      if (lamp) n.userData.lamp = lamp;
+      if (lamp && lamps) {
+        if (lamp === 'head' || lamp === 'tail') n.emissiveNode = glow(lamp);
+        else {
+          const { light, dim } = shine(lamp);
+          n.emissiveNode = light;
+          if (dim) n.colorNode = materialColor.mul(dim);
+        }
       }
       made.set(m, n);
       m.dispose();

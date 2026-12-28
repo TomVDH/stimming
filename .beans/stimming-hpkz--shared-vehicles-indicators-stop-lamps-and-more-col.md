@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T03:06:33Z
-updated_at: 2026-12-28T08:12:08Z
+updated_at: 2026-12-28T08:32:53Z
 parent: stimming-9y5h
 ---
 
@@ -21,7 +21,7 @@ One visual change at a time. Tom judges each one before the next.
 - [ ] Transit hub takes the new features (its chats own transit/)
 - [x] Robot car park reads the shared list of paints (Tom, 2026-12-27: "Yes, car park colours")
 - [x] Robot car park: indicators and stop lamps (Tom, 2026-12-27: "Yes, car park lamps")
-- [ ] Robot car park: the close-up sedan's near model has no indicators or stop lamps yet
+- [x] Robot car park: the close-up sedan has its tail lamps, stop lamps and indicators (Tom, 2026-12-28: "Yes, my car's lamps")
 
 ## Indicators (step 1)
 
@@ -44,3 +44,13 @@ In the toy, `lamp` is a vec4 for each car: the level, the stop lamps, the left i
 The look changed in one place: the running tail lamps are 0.36 of the toy's red, down from 0.9. The stop lamps took the old 0.9. A brighter red turns orange in the tone map.
 
 Checked: the lamps of the eight plain kinds on WebGPU in a probe page (tail, stop, both sides, by day); in the Shaft, the numbers that the toy sends to the GPU (left on the bend of the way in and the way out, blinks that swell and fade, stop lamps only on the street). Not caught in a still in the toy: a lit indicator.
+
+## The close-up sedan's lamps on WebGPU (step 6)
+
+Tom, 2026-12-28: "Yes, my car's lamps". `car.ts` marks the close-up sedan's lamp materials with their part of `CLOSE_LAMPS`. `rigCar` lights them in TSL with the same numbers: tail lamps with bulbs, stop lamps, the third brake light, the indicators in the bumper and in the rear strip, the parking lights, and `back` for the reversing lamps. The WebGL shader did not change.
+
+Two things differ from WebGL. A lit indicator darkens the pale rear strip's own colour, because that plastic is bright on WebGPU and hid the amber. There are no halos.
+
+In the toy the headlamp mirror keeps the toy's own light. A lit part with vertex colours needed nine vertex buffers, one over WebGPU's limit, so `hub` and `axle` share one interleaved buffer there.
+
+Checked: a test page on WebGPU (rear and front, night and day, stop, both indicators); in the Shaft, the car on the lift with its tail lamps lit, and the values that the toy sends for it (stop lamps while it stands, right indicator out of the left door, left indicator out of the right door). Not caught in a still in the toy: its stop lamps and a lit indicator.

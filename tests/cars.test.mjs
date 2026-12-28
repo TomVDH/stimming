@@ -252,3 +252,12 @@ test('a rigged car marks its lamps for WebGPU, with the indicator\'s place in ea
     }
   }
 });
+
+test('the close-up sedan marks each lamp material with its part', () => {
+  const { group } = makeCar(x => x, { kind: 'compact', rig: true });
+  const marks = new Set(group.children.map(o => o.material.userData.lamp).filter(Boolean));
+  assert.deepEqual([...marks].sort(), ['amber', 'back', 'cover', 'mirror', 'signal', 'white']);
+  // Its simple model has the plain lamps.
+  const far = makeCar(x => x, { kind: 'compact', rig: true, far: true }).group.children.map(o => o.material.userData.lamp).filter(Boolean);
+  assert.deepEqual([...new Set(far)].sort(), ['head', 'tail']);
+});
