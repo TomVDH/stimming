@@ -178,8 +178,8 @@ const TUNE_DEF = {
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
   crackStart: 25,
-  // The pressure meter, and how far the seat turns to face the blades.
-  meter: 'display', meterTurn: 16,
+  // The pressure meter, and what to add to the seat's turn towards the blades.
+  meter: 'display', meterTurn: 0,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
   expo: 1, gainMax: 8,
@@ -334,7 +334,7 @@ const DEV = [
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('smoke', smoke, () => touch()),
   choice('Instrument', 'meter', 'Pressure meter', [['display', 'Display'], ['blades', 'Blades']]),
-  slider('Instrument', 'meterTurn', 'Turn to the blades (°)', 0, 25, 1),
+  slider('Instrument', 'meterTurn', 'Turn further to the blades (°)', -20, 20, 1),
   choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
   choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
   choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
@@ -803,6 +803,14 @@ function resize(force = false) {
 /* ---------- camera ---------- */
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
+// How far the seat turns left to bring the blades inside the picture's edge.
+function bladesTurn(asp: number, wide: number, seat: number) {
+  const across = Math.atan(0.8 * Math.max(Math.tan(29 * DEG) * asp, Math.tan(25 * DEG))) / DEG;
+  let turn = 0;
+  // The eye moves right as it turns, so the angle needs a second pass.
+  for (let i = 0; i < 4; i++) turn = clamp(18 * wide - across + Math.atan2(0.438 - 0.16 * wide + 0.0025 * turn, seat + 0.056) / DEG, 0, 34);
+  return turn;
+}
 function basis() {
   // A narrow stage eases the angle and brings the eye forward.
   const wide = cabinOff() ? 0 : smooth(0.6, 1.4, W / H);
@@ -833,13 +841,13 @@ function basis() {
   const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
-  const turn = S.yaw - (bladesOn() && !cabinOff() ? TUNE.meterTurn * wide * (1 - near) : 0);
+  const asp = W / H, seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
+  const turn = S.yaw - (bladesOn() && !cabinOff() ? (bladesTurn(asp, wide, seat) + TUNE.meterTurn) * (1 - near) : 0);
   const ly = (turn + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
   const col = (i: number): Vec3 => [look[i], look[3 + i], look[6 + i]];
   const world = (v: Vec3) => [0, 1, 2].map(k => X[k] * v[0] + Y[k] * v[1] + Z[k] * v[2]);
-  const asp = W / H;
   // A narrow stage keeps 50 degrees across.
   let ty = Math.tan(29 * DEG), tx = ty * asp;
   if (tx < Math.tan(25 * DEG)) { tx = Math.tan(25 * DEG); ty = tx / asp; }
@@ -856,7 +864,6 @@ function basis() {
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
   // In portrait, lean closer until the rings clear the rim.
-  const seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
   const rest = [-0.16 * wide - 0.0025 * turn + 0.0008 * rollRate, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
