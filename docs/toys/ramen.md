@@ -28,6 +28,7 @@ A spin-off of Soupe Nocturne (`cauldron/`), Tom, 2026-12-14. One bowl of ramen b
 
 - The name nods to Space Dandy's space ramen (Tom, 2026-12-14). It sets the mood and staging only: no characters, art or look from the show.
 - The page is a blockout (bean `stimming-talj`).
+- The bowl sits on a late-night walnut counter. A violet sign reflects in the wood. Lacquered chopsticks sit on a striped ceramic rest.
 
 ## Controls
 
@@ -49,7 +50,8 @@ Three.js 0.187.0 with the import map from `docs/standards/code.md`. Ramen uses W
 | `src/main.ts` | Boot and the frame loop |
 | `src/view.ts` | Renderer, camera, loop; a cut-down copy of the cauldron's view, no post chain |
 | `src/scene/stage.ts` | The bowl's measures (`POT`, `soupR`) and the camera fit |
-| `src/scene/bowl.ts` | The bowl, table and lights. The indigo rim meets the ivory inner glaze at the lip. |
+| `src/scene/bowl.ts` | The bowl and lights. The indigo rim meets the ivory inner glaze at the lip. |
+| `src/scene/counter.ts`, `walnut.webp` | The counter, chopsticks, rest and contact shadows. The wood texture includes the ringed planet. |
 | `src/scene/soup.ts` | The cauldron's soup surface adapted to reflect the ivory glaze, with a narrow meniscus |
 | `src/scene/things.ts` | The ingredient models, their wet surfaces and cooked pieces |
 | `src/things/toppings.ts` | The five new ramen toppings, Planet bao and Comet chilli |

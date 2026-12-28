@@ -25,8 +25,10 @@ const H = { clear() {}, reset() {}, pick: 'mix', heat: HEAT0 };
 const ui = createBar({ clear: () => H.clear(), reset: () => H.reset(), pick: v => { H.pick = v; }, heat: v => { H.heat = v; } });
 
 try {
-  const view = await createView(document.getElementById('view') as HTMLCanvasElement);
-  view.scene.add(createRoom(), createBowl().group);
+  const [view, room] = await Promise.all([
+    createView(document.getElementById('view') as HTMLCanvasElement), createRoom(),
+  ]);
+  view.scene.add(room, createBowl().group);
   const fluid = createFluid(), tint = createTint();
   const dye = createDye(view.renderer), ripples = createRipples(view.renderer);
   await dye.compile();
