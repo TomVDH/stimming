@@ -37,7 +37,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
   const ups = Array.from({ length: LEVELS - 1 }, () => target());
   const U = { bloomK: uniform(0.4), bloomT: uniform(0.55), exposure: uniform(1.1), seed: uniform(0), asp: uniform(1), grain: uniform(0.035) };
   // The view's place() sets near to 1 % of the view distance.
-  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'deepfield', camera, dist: () => camera.near * 100, reduced, look: null });
+  const film = makeToyFilm(TSL, GPU, renderer, { toy: 'deepfield', glass: true, camera, dist: () => camera.near * 100, reduced, look: null });
   const tColor = texture(hdr.texture), tBloom = texture(ups[0].texture);
   // The filter sits on the finished colour; the camera looks at the result.
   const band = makeBand(TSL, GPU);
@@ -144,7 +144,7 @@ export function createPost(renderer: WebGPURenderer, scene: Scene, camera: Persp
       if (!filming) film.reset();
       U.grain.value = filming ? 0 : 0.035;
       if (!shoot) {
-        const ms = now * 1000, target = filming ? film.frame(ms) : null;
+        const ms = now * 1000, target = film.live ? film.frame(ms) : null;
         renderer.setRenderTarget(target);
         pipe.render();
         if (target) film.render(ms);

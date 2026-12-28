@@ -3,7 +3,8 @@
 import { initPage } from '../../../shared/stim.js';
 import { OBJECTS, type Obj } from '../objects.ts';
 import { CARD_STYLES } from '../../../shared/catalog/card.js';
-import { filmRows, type DevFilm } from '../../../shared/film-dev.js';
+import { filmRows, flareRows, type DevFilm } from '../../../shared/film-dev.js';
+import type { LensLights } from '../../../shared/lenslights.js';
 import { drawing, duo, hasDrawing } from '../drawings.ts';
 
 // Turn: each object's base rate times these; real time stands nearly still.
@@ -39,6 +40,7 @@ export function createBar(h: {
   onDetail(v: string): void;
   // Shared Film, once the view stands.
   film(): DevFilm | null;
+  flares: LensLights;
   poke(): void;
   // The probe camera's and the filter's rows, from shared/probeui.js.
   probe: { settings: object[]; dev: object[]; bind(ui: unknown): void };
@@ -84,12 +86,14 @@ export function createBar(h: {
     ],
     // Shared Film's rows; Copy FX gives them for fx-presets.js.
     dev: [...filmRows(() => h.film(), 'deepfield', () => h.poke()),
+      ...flareRows(h.flares, { nova: 'Supernova' }, id => ui.setting(id), h.poke),
       // Card style stands under Dev, as Star Chart's.
       { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the card looks when it plays.', value: 'intro', persist: true,
         options: CARD_STYLES.map(([value, label]) => ({ value, label })), onPick: () => h.card() },
       ...h.probe.dev],
     keys: [['scroll', 'zoom'], ['drag', 'tilt'], ['L', 'next stop'], ['[ ]', 'step objects'], ['I', 'card']],
-    help: [['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
+    help: [['click', 'Start a supernova in a galaxy'], ['space', 'Start one at the centre'],
+      ['scroll', 'Zoom in and out'], ['pinch', 'Zoom in and out'], ['drag', 'Tilt the object'], ['- =', 'Zoom out and in'],
       ['L', 'Glide to the next stop'], ['O', 'Pick an object'], ['[ ]', 'Step through objects'], ['T', 'Change the turn speed'], ['I', 'Card, then article']],
   } });
   h.probe.bind(ui);

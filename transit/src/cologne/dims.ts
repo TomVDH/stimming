@@ -34,11 +34,9 @@ export const PEAKS = { long: 20, wide: 22.2, start: -7, first: -46, rows: 5, col
 
 /** The cathedral over its own floor, which lies level with the terrace. */
 export const DOM = {
-  tower: 157.38, base: 71, storey: 45.8, turret: 109.9, gallery: 96, ridge: 61.1, eaves: 45.6, aisle: 20, middle: 109,
-  /** The middles of its two towers, and of the crossing. */
-  towers: [[121, -89], [120.6, -123.2]] as Point[], crossing: [56, -104.4] as Point, choir: [14.3, -103.3] as Point,
-  /** The nave from the choir to the west front, and the two arms: their ends, and half their width. */
-  nave: { x0: 14.3, x1: 130.4, z: -104.6, half: 7.6 }, arms: { x: 56, z0: -143, z1: -66, half: 7.8 },
+  tower: 157.38, base: 71, storey: 45.8, turret: 109.9, gallery: 96, ridge: 61.1, eaves: 45.6, aisle: 19.5, middle: 109,
+  /** The middle of its choir on the map, and how far its nave turns from x to the back, in radians. dom.ts holds the rest of the plan. */
+  choir: [14.3, -103.2] as Point, lean: 0.0273,
 };
 /** The bridge: where its steel starts, its first arch, and the middles of its three pairs of tracks. The arch's heights are guesses. */
 export const BRIDGE = { x: -263, span: 119, half: 4.5, portal: 8.5, rise: 16, pairs: [-77.8, -89.6, -100.7] };

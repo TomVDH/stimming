@@ -1,0 +1,6 @@
+.venv/
+tiles/
+out/
+*.geojson
+__pycache__/
+*.pyc

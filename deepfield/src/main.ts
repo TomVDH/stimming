@@ -19,7 +19,10 @@ import { createBeyond } from './objects/beyond.ts';
 import { OBJECTS, byId, type Disc, type Ell, type Obj, type Web } from './objects.ts';
 import { createBar, RATES } from './ui/bar.ts';
 import { probeRows } from '../../shared/probeui.js';
-import type { DevFilm } from '../../shared/film-dev.js';
+import type { ToyFilm } from '../../shared/film-tsl.js';
+import { lensLights } from '../../shared/lenslights.js';
+import { supernovae } from './events/supernova.ts';
+import type { Site } from './events/nova.ts';
 import { makeInfo } from './ui/info.ts';
 import { barTint, colourOf } from './ui/tint.ts';
 import { createSound } from './sound.ts';
@@ -68,12 +71,13 @@ const calm = () => reduced();
 // The battery saver holds the ambient motion at 0.4.
 const ambient = () => (st.saver ? 0.4 : 1);
 
-const H = { clock: () => {}, pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): DevFilm | null => null };
+const H = { clock: () => {}, pick: (_id: string) => {}, poke: () => {}, info: () => {}, card: () => {}, look: () => {}, resize: () => {}, film: (): ToyFilm | null => null };
+const flares = lensLights(() => H.film(), 'deepfield');
 // The probe camera and the filter; the view applies them once it stands.
 let applyProbe = () => {};
 const probe = probeRows('deepfield', () => applyProbe());
 const bar = createBar({
-  probe,
+  probe, flares,
   objects: OBJECTS, get: () => st.id, pick: id => H.pick(id), rate: () => st.rate,
   cycleRate: () => { const i = RATES.findIndex(r => r[0] === st.rate); st.rate = RATES[(i + 1) % RATES.length][0]; save('rate', st.rate); H.poke(); H.clock(); },
   saver: st.saver, onSaver: on => { st.saver = on; H.poke(); },
@@ -158,6 +162,22 @@ try {
   // Only the web goes on past x32.
   const zoom = createZoom({ calm, max: () => (obj.spec.kind === 'web' ? BEYOND : OUT) });
   const tilt = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false };
+  const novae = supernovae(view, flares);
+  type Pointer = { x: number; y: number };
+  let hover: Pointer | null = null, press: Pointer | null = null;
+  let pending: { at: Site; turn: number; wait: number } | null = null;
+  const target = (p?: Pointer) => {
+    if (info.article.isOpen() || zoom.cam.glide || (obj.spec.kind === 'disc' && !baked.has(obj.id))) return null;
+    if (!p) return novae.pick(obj.spec, zoom.cam.z, 0, 0);
+    const r = canvas.getBoundingClientRect();
+    return novae.pick(obj.spec, zoom.cam.z, (p.x - r.left) * 2 / r.width - 1, 1 - (p.y - r.top) * 2 / r.height);
+  };
+  const ignite = (at: Site, turn: number) => {
+    if (cardT) { clearTimeout(cardT); cardT = 0; }
+    carded = obj.id;
+    info.card.fade();
+    novae.fire(at, turn);
+  };
 
   // The zoom rail, as Star Chart and Planetarium: the close half left, the full view at the pip.
   // The rail counts from CLOSE; the web's rail reaches on to the threshold.
@@ -186,6 +206,8 @@ try {
   // carded: the view whose card has played at this rest.
   let carded: string | null = null, cardT: ReturnType<typeof setTimeout> | 0 = 0;
   const show = (id: string, glide = true) => {
+    pending = press = hover = null;
+    novae.clear();
     obj = byId(id);
     info.clear();
     carded = null;
@@ -341,7 +363,7 @@ try {
     g.U.offB.value = (Math.floor(c + 0.5) * 0.618034 + 0.5) % 1;
   };
 
-  view.setLively(() => clockOn || zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
+  view.setLively(() => clockOn || novae.count > 0 || !!pending || zoom.cam.moving || tilt.held || Math.abs(tilt.x - tilt.tx) + Math.abs(tilt.y - tilt.ty) > 1e-4);
   view.onFrame(dt => {
     if (zoom.step(dt)) railFor().show(zoom.cam.z - CLOSE, zoom.cam.to - CLOSE);
     // The card plays 2 s after the zoom rests on a view with a card.
@@ -361,6 +383,12 @@ try {
     turn(dt);
     if (clockOn) clockOn = info.clock.tick(obj.id, clockState());
     place();
+    if (pending && (pending.wait -= dt) <= 0) {
+      if (!info.article.isOpen()) ignite(pending.at, pending.turn);
+      pending = null;
+    }
+    novae.preview(hover ? target(hover) : null, !!press, dt);
+    novae.step(dt, tau, zoom.cam.z, obj.spec, galaxies.get(obj.id));
     snd.mix(zoom.cam.z);
   });
 
@@ -376,17 +404,28 @@ try {
   let pinch = 0;
   const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    hover = press = pts.size === 1 && target({ x: e.clientX, y: e.clientY }) ? { x: e.clientX, y: e.clientY } : null;
     if (pts.size === 2) { pinch = spread(); tilt.held = false; if (obj.spec.kind !== 'disc') tilt.tx = tilt.ty = 0; }
     else if (pts.size === 1) { tilt.held = true; stageEl.classList.add('is-tilting'); }
     view.poke();
   });
   canvas.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId);
-    if (!p) return;
-    const r = canvas.getBoundingClientRect(), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (!p) {
+      if (!pts.size && e.pointerType !== 'touch') { hover = { x: e.clientX, y: e.clientY }; view.poke(); }
+      return;
+    }
+    const r = canvas.getBoundingClientRect();
+    let dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
+    if (press) {
+      dx = p.x - press.x; dy = p.y - press.y;
+      if (Math.hypot(dx, dy) < 8) return;
+      press = hover = null;
+    }
     if (pts.size === 2) {
       const s = spread();
       if (pinch > 0 && s > 0) zoomBy(Math.log2(pinch / s));
@@ -401,7 +440,14 @@ try {
     view.poke();
   });
   const up = (e: PointerEvent) => {
-    pts.delete(e.pointerId);
+    if (!pts.delete(e.pointerId)) return;
+    if (press && e.type === 'pointerup' && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 8) {
+      const at = target(press);
+      // Leave a double click free to restore the catalogue view.
+      if (at && e.pointerType === 'mouse') pending = { at, turn: tau, wait: 0.26 };
+      else if (at) ignite(at, tau);
+    }
+    press = hover = null;
     if (pts.size < 2) pinch = 0;
     if (pts.size === 0) {
       // The web's tilt eases home in about 2 s; a galaxy stays where it is left.
@@ -413,12 +459,20 @@ try {
   };
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('lostpointercapture', up);
+  canvas.addEventListener('pointerleave', () => { if (hover && !press) { hover = null; view.poke(); } });
   // A double click eases a galaxy back to its catalog view.
-  canvas.addEventListener('dblclick', () => { tilt.tx = tilt.ty = 0; view.poke(); });
+  canvas.addEventListener('dblclick', () => { pending = null; tilt.tx = tilt.ty = 0; view.poke(); });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
     const step = (k: number) => { const i = OBJECTS.findIndex(o => o.id === swit.at()); swit.to(OBJECTS[(i + k + OBJECTS.length) % OBJECTS.length].id); };
-    if (e.key === '-' || e.key === '_') zoomBy(0.25);
+    if (e.key === ' ') {
+      if (e.repeat || e.defaultPrevented || info.article.isOpen() || bar.ui.action('object')?.tray?.isOpen ||
+          (e.target as HTMLElement)?.closest?.('button, a, [contenteditable], .sg-sheet') || document.querySelector('.intro.is-gated')) return;
+      const at = target();
+      if (at) ignite(at, tau);
+    }
+    else if (e.key === '-' || e.key === '_') zoomBy(0.25);
     else if (e.key === '=' || e.key === '+') zoomBy(-0.25);
     else if (e.key === 'l' || e.key === 'L') { zoom.toggleLens(); view.poke(); }
     else if (e.key === '[') step(-1);
@@ -429,7 +483,7 @@ try {
   });
 
   // Test hooks for ?dev: the view, the galaxies, the sky and the zoom.
-  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, ells, web, edge, mirror, beyond, sky, zoom, st } });
+  if (new URLSearchParams(location.search).has('dev')) Object.assign(globalThis, { deepfield: { view, galaxies, stars, ells, web, edge, mirror, beyond, sky, zoom, st, novae } });
   // The first view waits at x32 until the intro has gone, then glides in.
   show(obj.id, false);
   canvas.classList.add('on');
