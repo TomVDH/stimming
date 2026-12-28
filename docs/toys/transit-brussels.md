@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts and the wires over the train tracks stand too. The other details come next: the trams' wires, signs, weather, and the city behind. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts and all wires stand too. The other details come next: signs, weather, and the city behind. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -32,6 +32,7 @@ Tom, 2026-12-27, on the people and on the materials as the next step: "Good, now
 Tom, 2026-12-27, on the materials and on the lamps as the next step: "Good, now the lamps".
 Tom, 2026-12-27, on the lamps and on the trees as the next step: "Good, now the trees".
 Tom, 2026-12-27, on the trees and on the masts as the next step: "Good, now the red masts".
+Tom, 2026-12-27, on the masts and on the trams' wires as the next step: "Now the tram wires".
 
 ## Controls
 
@@ -150,7 +151,9 @@ The kind, the step of 5 m in height and the girth of the trunk come from the map
 Seven pairs of red lattice masts, 24.5 m high with a bare grey top, stand beside the viaduct. The last pair stands past the block, where the lines fade. Wires hang between the two masts of a pair, across all tracks, and hold the wire over each track. No beam stands over the tracks.
 The front masts stand before the bays that the viaduct's wall has for them on the map, about 30 m apart. The back masts and the height are read from Street View, and fit those within 2 m. The pair at the bridge over the second street is a guess.
 At the platforms grey masts come up through the roofs, with an arm to the track on each side. Their places are guesses.
-The contact wire hangs 5.31 m over the rails, where the pantographs of the trains are. Above it a second wire sags from row to row. All wires are 3.5 cm thick, which is more than the real ones, or they would not show.
+The contact wire hangs 5.31 m over the rails, where the pantographs of the trains are. Above it a second wire sags from row to row. All wires are 3 to 3.5 cm thick, which is more than the real ones, or they would not show.
+
+Over each tram track hangs one wire, 4.2 m over the rails. The ceiling of the covered street allows no more, and the trams' pantographs have one height. In the open the real wires hang higher. 16 grey poles, 7.6 m high, hold them with an arm over the tracks. In the covered street, under the bridge and on the two lower levels short holders hang from the ceiling. The metro takes its power from a rail, so it has no wire. Street View shows such poles beside avenue Fonsny. Their places are guesses.
 
 ## Trains
 
@@ -264,7 +267,8 @@ None.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.
 - The map puts some platforms up to half a metre too near to a track. The bake moves those edges to their place beside the track.
 - The sun is right at noon only. The shared sun moves the other way on this map, so the afternoon light comes from the east.
-- The trams in the street have no wires over them yet. The wires over the trains have no insulators.
+- The wires have no insulators, and no wire crosses the junction before the station.
+- On 2026-12-27 one person stood on avenue Fonsny, off any crossing, in one view of the page. It did not come back in 7 minutes on the page and in 53 simulated runs of 4 minutes. The cause is not known.
 - No stairs lead to the platform of tracks 21 and 22, nor to the narrow platforms under the street. The people there only stand.
 - Nobody boards at the bus station. The pavement before the station's house has nobody, since the house fills the space under its canopy.
 - Nobody walks east of the second street.

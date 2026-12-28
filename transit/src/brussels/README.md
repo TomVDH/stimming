@@ -20,6 +20,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `zebras.ts` | The crossings, and how long people and drivers wait there (pure, tested) |
 | `lamps.ts` | Where the lamps stand and the strips hang (pure, tested) |
 | `wires.ts` | Where the masts stand, and how high the wires hang (pure, tested) |
+| `tramwires.ts` | Where the trams' poles stand, and how high their wire hangs (pure, tested) |
 | `trees.ts` | How tall and wide each tree is, and how each kind looks (pure, tested) |
 | `people.ts` | Where people board, come in and go out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
@@ -28,6 +29,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/buildings.ts` | The station's house, the hotel, the tower and the houses, with their materials |
 | `scene/lamps.ts` | The posts, the strips and the lit panes of the tower |
 | `scene/wires.ts` | The red masts, the platform masts and all wires over the trains |
+| `scene/tramwires.ts` | The poles, the arms and the wires of the trams |
 | `scene/trees.ts` | The street trees, from the shared trees |
 | `scene/front.ts` | Boxes and panes on one side of a building |
 | `scene/viaduct.ts` | The deck, the brick face and the doors on the square, the covered street, tracks, platforms, roofs, the tram stop and its tunnel mouth |

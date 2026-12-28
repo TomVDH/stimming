@@ -7,13 +7,14 @@ import type { Body } from '../../../../shared/vehicles/index.js';
 import { joint, LINES, makeTrains, place, shown, STOCK } from '../trains.ts';
 import type { OnWay, Place, Stock } from '../trains.ts';
 import { POOL, seen } from '../trams.ts';
+import { REACH } from '../tramwires.ts';
 import { traffic } from './cars.ts';
 import { V } from './light.ts';
 
 export const trains = makeTrains();
 const has = (k: Stock, body: BodyId) => STOCK[k].cars.filter(c => c.body === body).length, MODELS = new Map<BodyId, Body>();
 // A tram's wire hangs under the ceiling of the covered street. The metro and the trams wear the Brussels colours.
-const OWN = { livery: 'brussels' as const, wire: 4.2 };
+const OWN = { livery: 'brussels' as const, wire: REACH };
 // A model has as many copies as the tracks may show at once.
 for (const k of Object.keys(STOCK) as Stock[]) for (const { body } of STOCK[k].cars) if (!MODELS.has(body)) MODELS.set(body, V.body(body, LINES.reduce((sum, l) => sum + Math.max(...l.runs.map(r => has(r, body))), POOL * has('tram', body)), k === 'tram' || k === 'metro' ? OWN : {}));
 const trams = trains.all.filter(a => a.track.runs.includes('tram')), folds = V.body('tramFold', (trams.length + POOL) * (STOCK.tram.cars.length - 1), OWN);
