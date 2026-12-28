@@ -7,7 +7,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 Planned as a place in Transit hub ([transit.md](transit.md)). Nothing is built: no code, no tray entry, no page. The build waits for Tom's word (AGENTS.md, rule 14). Bean: `stimming-nymv`.
 Proposed: id `montreal`, name in the Place tray "Montréal", folder `transit/src/montreal/`.
 
-Tom, 2026-12-28: "wanna do gare centrale in mtl as well".
+Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill".
 
 What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals.
 
@@ -99,7 +99,7 @@ Commercial–Broadway is 236 x 208 m.
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
 | A. The station | 265 x 190 m: x -60 to 205 | 1.0 times | The boulevard, the hotel, the hall, the REM platform, most of the other platforms | The hill's foot and the viaduct. No train comes out into the open |
-| **B. The whole hill (my pick)** | 480 x 190 m: x -275 to 205 | 1.9 times | Also the big concrete block with its roof garden, rue Saint-Antoine, and 60 m of open viaduct with its trains | The cross-shaped tower, the cathedral, the metro's platforms |
+| **B. The whole hill (Tom's choice, 2026-12-28)** | 480 x 190 m: x -275 to 205 | 1.9 times | Also the big concrete block with its roof garden, rue Saint-Antoine, and 60 m of open viaduct with its trains | The cross-shaped tower, the cathedral, the metro's platforms |
 | C. The hill and the cross-shaped tower | 580 x 190 m: x -275 to 305 | 2.2 times | Also the tower of 188 m over the tracks | The cathedral, the metro's platforms |
 
 All three have z -80 to 110. Cologne is 2.1 times and Rotterdam 2.0 times, so B is a size that already runs.
@@ -245,7 +245,7 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 
 ## Questions for Tom, one at a time
 
-1. **Which block?** B, the whole hill.
+1. **Which block?** Answered: B, the whole hill (Tom, 2026-12-28).
 2. **Which first view?** Over rue Saint-Antoine.
 3. **The three files, about 110 MB?** Yes.
 4. **New trains in real colours, with no names?** Yes, the REM first.

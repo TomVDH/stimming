@@ -3,8 +3,9 @@
 title: 'Montréal, Gare Centrale: a place in Transit hub, planning'
 status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-28T20:54:58Z
-updated_at: 2026-12-28T20:54:58Z
+updated_at: 2026-12-28T20:56:43Z
 parent: stimming-1j4f
 ---
 
@@ -23,7 +24,7 @@ Planning only. No build until Tom ends the planning in his own words (AGENTS.md,
 - [x] How the view gets to the tracks under the buildings
 - [x] Vehicles: ready and missing
 - [x] Stages
-- [ ] Tom picks the block
+- [x] Tom picks the block: "The whole hill" (Tom, 2026-12-28), 480 x 190 m
 - [ ] Tom picks the first view
 - [ ] Tom's yes to the map and height files
 - [ ] Tom's yes to the new trains in `shared/vehicles/`, with their colours
