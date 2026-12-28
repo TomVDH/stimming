@@ -7,7 +7,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 Planned as a place in Transit hub ([transit.md](transit.md)). Nothing is built: no code, no tray entry, no page. The build waits for Tom's word (AGENTS.md, rule 14). Bean: `stimming-nymv`.
 Proposed: id `montreal`, name in the Place tray "Montréal", folder `transit/src/montreal/`.
 
-Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill".
+Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine".
 
 What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals.
 
@@ -131,7 +131,7 @@ The better cut faces of `stimming-p9me` suit this block: its cut face is the lon
 
 | View | Shows |
 |---|---|
-| **1. Over rue Saint-Antoine, from the east (my pick)** | The viaduct with its trains in front, the cut hill climbing to the right, the hall and the hotel at the top |
+| **1. Over rue Saint-Antoine, from the east (Tom's choice, 2026-12-28)** | The viaduct with its trains in front, the cut hill climbing to the right, the hall and the hotel at the top |
 | 2. Over rue Mansfield, from the west | The REM platform in front, the hall behind it, the hill falling to the right. The viaduct lies far off |
 
 Both are one drag apart.
@@ -246,7 +246,7 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 ## Questions for Tom, one at a time
 
 1. **Which block?** Answered: B, the whole hill (Tom, 2026-12-28).
-2. **Which first view?** Over rue Saint-Antoine.
+2. **Which first view?** Answered: over rue Saint-Antoine (Tom, 2026-12-28).
 3. **The three files, about 110 MB?** Yes.
 4. **New trains in real colours, with no names?** Yes, the REM first.
 5. **Build it grey?**
