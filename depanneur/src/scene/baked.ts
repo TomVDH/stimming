@@ -1,5 +1,5 @@
-// The curved stair and the shop front from Blender, and the brick behind them, under shared/bakedlight-tsl.ts.
-// bake/stair/ makes stair.bin.gz, shop.bin.gz and stairwall.webp. Each light group keeps the toy's own level.
+// The curved stair, the shop front, the street objects and the cars from Blender, under shared/bakedlight-tsl.ts.
+// bake/stair/ makes the four packs and stairwall.webp. Each light group keeps the toy's own level.
 import * as GPU from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial, type Node, type Texture } from 'three/webgpu';
 import * as TSL from 'three/tsl';
@@ -9,6 +9,7 @@ import { fxRows, fxValues } from '../../../shared/fxrows.js';
 import { CASTS, LEVEL, SODIUM, TUBE, TUBES, rgb } from '../light.ts';
 import { LAMPS } from '../measures.ts';
 import { ok } from '../color.ts';
+import { roofSites, type Site } from '../snow/crystals.ts';
 import { BRICK } from './brick.ts';
 import { M } from './kit.ts';
 
@@ -18,7 +19,7 @@ const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, length, max, m
 /** One surface of the shop: its colour, its roughness, and how worn, metallic or snowy it is, 0 to 1. */
 interface Kind { rgb: number[]; rough: number; wear: number; metal: number; snow: number }
 export interface Baked { stair: BakedPack; shop: BakedPack; street: BakedPack; cars: BakedPack; map: Texture }
-/** The light box's and the neon's share, 0 to 1, and the hemisphere's intensity. trial.ts sets them. */
+/** The light box's and the neon's share, 0 to 1, and the hemisphere's intensity. */
 export const GLOW = { sign: uniform(1), neon: uniform(1), sky: uniform(.85) };
 
 /** Gives each vertex its surface: aMore for the stair, aMore and aTint for the shop. */
@@ -36,13 +37,27 @@ function dress({ geometry, head, surface }: BakedPack) {
   if (tint) geometry.setAttribute('aTint', new BufferAttribute(tint, 4, true));
 }
 
+/** A phone can lose one download: this tries it once more. */
+const twice = <T>(load: () => Promise<T>) => load().catch(load);
 export async function loadBaked(): Promise<Baked> {
-  const [stair, shop, street, cars, map] = await Promise.all([loadPack(GPU, './stair.bin.gz'), loadPack(GPU, './shop.bin.gz'), loadPack(GPU, './street.bin.gz'), loadPack(GPU, './cars.bin.gz'), loadSheet(GPU, './stairwall.webp')]);
+  const [stair, shop, street, cars, map] = await Promise.all([...['stair', 'shop', 'street', 'cars'].map(id => twice(() => loadPack(GPU, `./${id}.bin.gz`))), twice(() => loadSheet(GPU, './stairwall.webp'))] as [Promise<BakedPack>, Promise<BakedPack>, Promise<BakedPack>, Promise<BakedPack>, Promise<Texture>]);
   dress(stair);
   dress(shop);
   dress(street);
   dress(cars);
   return { stair, shop, street, cars, map };
+}
+
+/** The crystals on the snow of the Blender cars. */
+export function carSites({ cars }: Baked): Site[] {
+  const { geometry, head, surface } = cars, kinds = head.kinds as Kind[], at = geometry.getAttribute('position').array, index = geometry.index!.array;
+  const sites: Site[] = [], xyz: number[] = [];
+  for (let i = 0; i < index.length; i += 3) {
+    if (kinds[surface[index[i]]].snow < .5) continue;
+    for (let k = 0; k < 3; k++) xyz.push(...at.subarray(index[i + k] * 3, index[i + k] * 3 + 3));
+  }
+  roofSites(sites, xyz, true);
+  return sites;
 }
 
 /** The light's groups: the near lamp, the shop's glass, its light box, its neon, and the sky. */
@@ -219,9 +234,9 @@ function split(pack: BakedPack, key: string, webgpu: boolean, salt = 0): [Mesh, 
   return [new Mesh(pack.geometry, paint), new Mesh(last, paint)];
 }
 
-export interface Trial { set(blender: boolean): void; /** Hands the levels on again. */ tell(): void; readonly blender: boolean; meshes: Mesh[] }
-/** Puts the Blender parts beside today's. set() shows one side. today holds the groups that they replace. */
-export function bakedFront(street: Group, today: Group[], shop: Group, { stair, shop: front, street: kerb, cars, map }: Baked, webgpu: boolean): Trial {
+export interface Front { set(blender: boolean): void; /** Hands the levels on again. */ tell(): void; readonly blender: boolean; meshes: Mesh[] }
+/** Puts the Blender parts in the street. set(false) shows the old parts, which today holds. */
+export function bakedFront(street: Group, today: Group[], shop: Group, { stair, shop: front, street: kerb, cars, map }: Baked, webgpu: boolean): Front {
   const steps = new Mesh(stair.geometry, stairMaterial(stair, webgpu)), shopfront = new Mesh(front.geometry, paintMaterial(front, webgpu, true));
   // Two packs end with what stands in the shop's beams: the bin bags, and the near car.
   const [things, bags] = split(kerb, 'bags', webgpu), [row, car] = split(cars, 'near', webgpu, .5);

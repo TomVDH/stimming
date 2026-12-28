@@ -1,11 +1,11 @@
 ---
 # stimming-hg13
 title: 'Dépanneur: the parked cars from Blender, and the bin bags'' shine'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-28T21:05:39Z
-updated_at: 2026-12-28T21:34:56Z
+updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr
 ---
 
@@ -15,7 +15,7 @@ Tom, 2026-12-28: "Do both": the parked cars, and the bin bag shine from stimming
 - [x] Seven cars in Blender: the red one in full, two middle, four far
 - [x] Settled snow and baked light: cars.bin.gz
 - [x] Compare in the views and the close views
-- [ ] Tom's verdict
+- [x] Tom's verdict: "Make it normal" (2026-12-28)
 
 ## Result (2026-12-28)
 

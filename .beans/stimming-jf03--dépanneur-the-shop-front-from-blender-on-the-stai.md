@@ -1,11 +1,11 @@
 ---
 # stimming-jf03
 title: 'Dépanneur: the shop front from Blender, on the stair trial''s branch'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-28T09:46:16Z
-updated_at: 2026-12-28T18:01:13Z
+updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr
 ---
 
@@ -19,7 +19,7 @@ It stays on feature/stimming-93ug, behind ?stair. The live toy does not change.
 - [x] The glass, posters, prints, neon and stock stay live
 - [x] B swaps today's front with the Blender one
 - [x] Compare the seven views and the closing hour
-- [ ] Tom's verdict
+- [x] Tom's verdict: "Make it normal" (2026-12-28)
 
 ## Result (2026-12-28)
 

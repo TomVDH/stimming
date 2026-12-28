@@ -1,11 +1,11 @@
 ---
 # stimming-93ug
 title: 'Dépanneur: a Blender trial of the curved stair and its wall'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-28T09:18:55Z
-updated_at: 2026-12-28T18:01:09Z
+updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr
 ---
 
@@ -18,7 +18,7 @@ The trial stays on a branch. The live toy does not change.
 - [x] Baked light, one share for each light level: street lamps, shop tubes, signs, neon, sky
 - [x] `?stair` in the branch switches between today's stair and the Blender one, from the same camera
 - [x] Compare the look, the file size, the triangles and the frame time
-- [ ] Tom's verdict
+- [x] Tom's verdict: "Make it normal" (2026-12-28)
 
 ## Result (2026-12-28)
 

@@ -1,9 +1,9 @@
 # Baked light: a shared module for still parts
 
-Status: steps 1 to 4 are on `main` (Tom, 2026-12-28: "Build steps 1 to 4", then "Merge it"). Dépanneur shows it only with `?stair`. Step 5: on Tom's iPhone 15 it "shows and runs well" (2026-12-28). Tom decides next if it becomes the normal look. Bean `stimming-c7n3`, under `stimming-sluc`.
+Status: steps 1 to 4 are on `main` (Tom, 2026-12-28: "Build steps 1 to 4", then "Merge it"). Step 5: on Tom's iPhone 15 it "shows and runs well" (2026-12-28). It is Dépanneur's normal look (Tom, 2026-12-28: "Make it normal"). Bean `stimming-c7n3`, under `stimming-sluc`.
 
 Tom, 2026-12-28, after the trial in Dépanneur: "Write the proposal".
-The trial came first (beans `stimming-93ug`, `stimming-jf03`). `depanneur/?stair` shows it there.
+The trial came first (beans `stimming-93ug`, `stimming-jf03`).
 
 ## What it does
 

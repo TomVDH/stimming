@@ -17,6 +17,8 @@ import { binBags, hydrant, lamp, noParking, tree } from './things.ts';
 export interface Street {
   group: Group;
   sites: Site[];
+  /** The crystals on the old cars' snow. */
+  roofs: Site[];
   /** The windows of the flat above the shop. */
   panes: Pane[];
   /** The smoke over the neighbours' chimneys. */
@@ -83,10 +85,10 @@ export function createStreet(look: SnowLook): Street {
   for (const m of bags.children) m.layers.enable(CASTS);
   for (const m of bake(near).children) m.layers.enable(CASTS);
   parked.add(near);
-  const sites = walkSites();
+  const sites = walkSites(), roofs: Site[] = [];
   g.traverse(m => {
     if (m instanceof Mesh && (m.material === snow || m.material === M.snow)) {
-      roofSites(sites, m.geometry.getAttribute('position').array, m.material === snow);
+      roofSites(m.material === snow ? roofs : sites, m.geometry.getAttribute('position').array, m.material === snow);
     }
   });
   sites.push(...sills);
@@ -95,7 +97,7 @@ export function createStreet(look: SnowLook): Street {
   g.add(far.group);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g, stairs, things, cars: parked, sites, panes, smoke: plumes(flues, far.flues),
+    group: g, stairs, things, cars: parked, sites, roofs, panes, smoke: plumes(flues, far.flues),
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);

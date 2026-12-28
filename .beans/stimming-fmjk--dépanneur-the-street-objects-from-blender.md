@@ -1,11 +1,11 @@
 ---
 # stimming-fmjk
 title: 'Dépanneur: the street objects from Blender'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-28T20:16:17Z
-updated_at: 2026-12-28T21:34:56Z
+updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr
 ---
 
@@ -15,7 +15,7 @@ Tom, 2026-12-28: "street objects", from the list of what is not yet refined in B
 - [x] Model them, with settled snow
 - [x] Bake their light; street.bin.gz is 1.35 MB, over the 1.2 MB aim
 - [x] Compare in the views and the close views
-- [ ] Tom's verdict
+- [x] Tom's verdict: "Make it normal" (2026-12-28)
 
 ## Result (2026-12-28)
 
