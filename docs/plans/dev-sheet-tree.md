@@ -59,8 +59,8 @@ Rules:
 | Part | What it does |
 |---|---|
 | Search | A field in the sheet's head. It shows the rows whose label, module or section holds the text, each under its module's name. Escape clears it. |
-| Changed | A switch beside the search. It shows only rows whose value differs from the toy's start value (the module default, then `FX_PRESETS`). Its count stands on the switch. |
-| Changed mark | A changed row's value reads in the accent ink. A tap on the label sets the row back. |
+| Changed | A switch in the sheet's head. It shows only rows whose value differs from the toy's start value (the module default, then `FX_PRESETS`). Its count stands on the switch. The shown rows stay until the switch goes off. |
+| Changed mark | A changed row has a small square at its left edge, and its label and value read in the toy's ink. A tap on the label sets the row back. |
 | Reset, for each module | In the open module, a last row: Reset, then Sure?, as the total Reset does. |
 
 Copy FX, Save, the total Reset and Exit stay as they are.
@@ -70,7 +70,7 @@ Copy FX, Save, the total Reset and Exit stay as they are.
 - **No toy changes.** The sheet reads the module from the row's id and finds the system and the section in a small table. Row makers (`fxRows`, `moduleRows`, `systemRows`) stay as they are.
 - `shared/devtree.ts`, new: `devTree(rows)` gives the tree from a flat list. Plain data, no DOM. It imports fronts and system lists only, never a backend file, and it loads only with `?dev`.
 - `shared/signal.ts`: the Dev sheet draws the tree that `devTree` gives. `shared/signal.css`: the indent, the search field, the changed ink.
-- A row needs its start value to know "changed". `fxRows` knows it; a toy's own row gives it as its first value.
+- A row needs its start value to know "changed": the row's `start`. `fxRows` gives it (the toy's own `start` option, then what `fxValues()` kept, then the front's default); a toy's own row gives it as its first value. A toy that drives a row gives `start` as a function.
 
 Type: no new family and no new weight. Lines of all levels keep B612 700 caps, as the group lines have today. Values keep their present face. The search field takes the sheet's row face.
 

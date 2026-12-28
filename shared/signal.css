@@ -328,6 +328,22 @@
 .sg-dev .sg-dev-gh[data-level="2"] { padding-left: 26px; }
 /* An open line above another open line holds no white box: its name keeps the toy's ink. */
 @media (hover: hover) and (pointer: fine) { .sg-dev .sg-dev-gh.is-above[aria-expanded="true"]:not(:hover)::after { clip-path: inset(0 50%); } }
+/* A row that left its start value: its label and value take the toy's ink. A tap on the label sets it back. */
+.sg-ui .sg-dev .sg-dev-row[data-changed] :is(.sg-dev-lb, .sg-dev-v) { color: var(--acc-ink); opacity: 1; }
+.sg-dev-row[data-changed] .sg-dev-lb { cursor: pointer; }
+/* A small square at the row's left edge: the ink alone is too near white on some toys. */
+.sg-dev-row[data-changed] { position: relative; }
+.sg-dev-row[data-changed]::before { content: ""; position: absolute; left: -10px; top: 50%; width: 5px; height: 5px; translate: 0 -50%; background: var(--acc-ink); }
+.sg-dev-row[data-changed] .sg-dev-lb:focus-visible { outline: 1px solid var(--acc-ink); outline-offset: 2px; }
+/* Changed: the switch in the head. Its count stands on it. */
+.sg-dev .sg-sheet-hd .sg-dev-chg { margin-left: auto; height: 28px; padding: 0 8px; font-size: 11px; }
+.sg-dev .sg-sheet-hd .sg-dev-chg ~ .sg-ico { margin-left: 0; }
+.sg-dev-chg:disabled { opacity: 0.4; pointer-events: none; }
+/* With Changed on, every line with a changed row stands open and takes no press. */
+.sg-dev-tree[data-only] :is(.sg-dev-row, .sg-dev-gh):not([data-keep]), .sg-dev-tree[data-only] .sg-dev-gh:not([data-keep]) + .sg-dev-rows { display: none; }
+.sg-dev-tree[data-only] .sg-dev-gh { pointer-events: none; }
+.sg-dev-tree[data-only] .sg-dev-gh .sg-caret { display: none; }
+.sg-dev .sg-dev-tree[data-only] .sg-dev-gh[aria-expanded="true"]::after { clip-path: inset(0 50%); }
 /* An open line with lines below it keeps no gap under them. */
 .sg-dev-tree .sg-dev-rows:has(> .sg-dev-gh:last-of-type + .sg-dev-rows:last-child) { padding-bottom: 0; }
 /* One row: label, control, value. */

@@ -395,6 +395,24 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         }
         return el;
     };
+    // The Dev tree marks a row that left its start value. A tap on its label sets it back.
+    const markChanged = (el: HTMLElement, row: import('./stim.js').ValueRow, handle: ControlHandle) => {
+        if (!spec.devTree)
+            return;
+        const lb = el.firstElementChild as HTMLElement;
+        const start = () => typeof row.start === 'function' ? row.start() : row.start ?? row.value;
+        const left = () => row.type === 'slider' ? Math.abs(Number(handle.value) - Number(start())) > (row.step ?? 0.01) / 2 : String(handle.value) !== String(start());
+        const back = () => { if (left()) { handle.set(start() as never, true); sync(); } };
+        lb.addEventListener('click', back);
+        lb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); back(); } });
+        syncers.push(() => {
+            const on = left();
+            el.toggleAttribute('data-changed', on);
+            // The label is a button only while it can set the row back.
+            if (on) { lb.tabIndex = 0; lb.setAttribute('role', 'button'); lb.setAttribute('aria-label', `${row.label}: set back`); }
+            else { lb.removeAttribute('tabindex'); lb.removeAttribute('role'); lb.removeAttribute('aria-label'); }
+        });
+    };
     // A Dev row: label, control, value. Every toy gets the same three columns.
     const devRowPart = (row: SettingRow) => {
         const handle = ui.setting(row.id);
@@ -419,6 +437,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 input.style.setProperty('--v', `${((Number(input.value) - min) / (max - min || 1)) * 100}%`);
             });
             el.append(input, v);
+            markChanged(el, row, handle);
             return el;
         }
         
@@ -439,6 +458,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             return null;
         ctl.classList.add('sg-dev-wide');
         el.append(ctl);
+        if (row.type !== 'button' && row.type !== 'link')
+            markChanged(el, row, handle);
         return el;
     };
     // A new row group opens a labelled section.
@@ -666,6 +687,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                     try { const p: unknown = JSON.parse(stored(OPEN) ?? '[]'); if (Array.isArray(p)) path = p.map(String); }
                     catch { }
                     const lines: [number, string, HTMLElement, HTMLElement][] = [];
+                    // Each line's own rows and the rows of the lines under it.
+                    const under: Map<HTMLElement, HTMLElement[]> = new Map();
                     const line = (depth: number, nid: string, name: string, count: number, inner: HTMLElement[]) => {
                         const head = btn('sg-dev-gh', `<span>${name}</span><small>${count}</small>${CARET}`);
                         const rows = box('sg-dev-rows', inner);
@@ -681,19 +704,52 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                         return [head, rows];
                     };
                     type Node = (typeof tree.nodes)[number];
-                    const draw = (n: Node, depth: number): HTMLElement[] => line(depth, n.id, n.name, n.count,
-                        [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(c => draw(c, depth + 1))]);
+                    const flat = (n: Node): HTMLElement[] => [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(flat)];
+                    const draw = (n: Node, depth: number): HTMLElement[] => {
+                        const [head, rows] = line(depth, n.id, n.name, n.count, [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(c => draw(c, depth + 1))]);
+                        under.set(head, flat(n));
+                        return [head, rows];
+                    };
                     // Only the deepest open line keeps the white box.
                     const show = () => lines.forEach(([depth, nid, head, rows]) => {
                         const on = path[depth] === nid;
                         head.setAttribute('aria-expanded', String(on));
                         head.classList.toggle('is-above', on && lines.some(([d, n]) => d === depth + 1 && path[d] === n));
-                        rows.hidden = !on;
+                        // With Changed on, every line stands open.
+                        rows.hidden = !on && !slot.hasAttribute('data-only');
                     });
                     slot.append(...tree.loose.flatMap(r => parts.get(r) ?? []), ...tree.nodes.flatMap(n => draw(n, 0)),
                         // The shell's own groups follow the toy's tree.
                         ...['Nudge', 'Accessibility'].flatMap(g => groups.has(g) ? line(0, `shell/${g}`, g, groups.get(g)!.length, groups.get(g)!) : []));
                     show();
+                    // Changed: the switch shows only the rows that left their start value.
+                    const chg = btn('sg-word sg-dev-chg', 'Changed');
+                    chg.setAttribute('aria-pressed', 'false');
+                    chg.title = 'Changed: shows only the rows that differ from their start value.';
+                    swap.before(chg);
+                    const isChanged = (e: HTMLElement) => e.hasAttribute('data-changed');
+                    const count = () => {
+                        const all = [...parts.values()].filter(isChanged).length;
+                        chg.textContent = `Changed ${all}`;
+                        // The switch stays on with no row left, so it can go off.
+                        chg.disabled = !all && !slot.hasAttribute('data-only');
+                        for (const [head, els] of under) {
+                            const n = els.filter(isChanged).length;
+                            head.querySelector('small')!.textContent = n ? `${els.length} · ${n} changed` : String(els.length);
+                        }
+                    };
+                    chg.addEventListener('click', () => {
+                        const on = slot.toggleAttribute('data-only');
+                        chg.setAttribute('aria-pressed', String(on));
+                        chg.classList.toggle('is-on', on);
+                        // The shown rows stay while the switch is on: a row set back does not jump away.
+                        for (const e of parts.values()) e.toggleAttribute('data-keep', on && isChanged(e));
+                        for (const [head, els] of under) head.toggleAttribute('data-keep', on && els.some(isChanged));
+                        show();
+                        count();
+                    });
+                    syncers.push(count);
+                    count();
                 });
             }
             else {
