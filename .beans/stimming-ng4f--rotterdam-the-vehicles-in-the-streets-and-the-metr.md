@@ -10,7 +10,7 @@ parent: stimming-9wkx
 
 Stage 5 of Rotterdam Centraal (`stimming-9wkx`). Tom, 2026-12-28: "Good, build vehicles".
 
-- [x] The junction and driver code of Brussels serves any place: `transit/src/junctions.ts` and `driver.ts`
+- [x] The junction and driver code of Brussels serves any place: `transit/src/junctions.ts` and `driving.ts`
 - [x] Cars, buses, trams and bicycles on the ways of the map, with a test
 - [x] Parked cars, bicycles in the racks, the metro
 - [x] The one-floor train in Dutch colours on some tracks

@@ -101,7 +101,7 @@ The stairs in the bus station lead down to the metro's hall.
 | Metro | 2 | The outer two tracks under the square |
 
 The limit is 30 km/h, and 50 km/h in the road tunnel.
-At a junction the first one goes first, and a tram a little before the others. `../junctions.ts` and `../driver.ts` do this for Brussels too.
+At a junction the first one goes first, and a tram a little before the others. `../junctions.ts` and `../driving.ts` do this for Brussels too.
 About 490 bicycles stand in the racks. Near the eye they are the full model, and farther away the simple one. A few cars stand beside the bus station.
 Nobody stops for people yet: they do not walk.
 

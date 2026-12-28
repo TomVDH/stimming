@@ -1,7 +1,7 @@
 // The cars: the shared cars where the traffic has them, and those that stand beside the bus station.
 import { Matrix4, Vector3 } from 'three';
 import type { Pose } from '../../../../shared/trafficsim.js';
-import { onAxles } from '../../driver.ts';
+import { onAxles } from '../../driving.ts';
 import { carsOf } from '../../scene/cars.ts';
 import { STREET } from '../dims.ts';
 import { PARKED } from '../parked.ts';

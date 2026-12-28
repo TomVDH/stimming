@@ -3,8 +3,8 @@
 import { chance, comeIn, TRAFFIC } from '../../../shared/trafficsim.js';
 import type { Ahead, Moves } from '../../../shared/trafficsim.js';
 import { BIKE, LONG, TRAINS } from '../../../shared/vehicles/sizes.js';
-import { drive, LIMIT } from '../driver.ts';
-import type { Drives } from '../driver.ts';
+import { drive, LIMIT } from '../driving.ts';
+import type { Drives } from '../driving.ts';
 import { grant, lineOf, passer } from '../junctions.ts';
 import { MOVES } from '../moves.ts';
 import { look } from '../sight.ts';
