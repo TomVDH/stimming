@@ -7,6 +7,7 @@ import { FLOORS, ROUTES as WAYS } from '../transit/src/mechelen/floors.ts';
 import { MOST, peopleAt, trafficAt } from '../transit/src/mechelen/busy.ts';
 import { GATES, makePlace, standers } from '../transit/src/mechelen/people.ts';
 import { lookOut, makeWalks, partsOf } from '../transit/src/crossings.ts';
+import { look } from '../transit/src/sight.ts';
 import { ZEBRAS } from '../transit/src/mechelen/zebras.ts';
 import { makeTrains } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
@@ -49,8 +50,8 @@ for (const seed of [11, 3]) test(`people walk, board and get off, and no bus or 
     P.all.forEach((p, i) => {
       if (p.state === 'board' && was[i] === 'wait') board[p.goal.floor[0]]++;
       const over = p.state === 'walk' ? p.way[p.next].over : undefined;
-      // The waits differ by chance: the longest one was 147 s in six runs.
-      if (over !== undefined && !p.gone) { waits.set(p, (waits.get(p) ?? 0) + dt); assert.ok(waits.get(p) < 170, `somebody waits at crossing ${over}`); } else waits.delete(p);
+      // The waits differ by chance: the longest one was 74 s in twelve runs.
+      if (over !== undefined && !p.gone) { waits.set(p, (waits.get(p) ?? 0) + dt); assert.ok(waits.get(p) < 100, `somebody waits at crossing ${over}`); } else waits.delete(p);
     });
     B.all.forEach((b, i) => { if (b.door > 0 && !open[i]) doors[i]++; stood[i] = b.out || b.v > 0.05 || b.still ? 0 : stood[i] + dt; assert.ok(stood[i] < 150, `a bus waits at ${b.s} for stop ${b.route.stop}`); });
     if (n % 15) continue;
@@ -65,6 +66,34 @@ for (const seed of [11, 3]) test(`people walk, board and get off, and no bus or 
   assert.ok(board.p > 150 && board.s > 40, `${board.p} board trains and ${board.s} buses`);
   // Every bus that came in after the start opened its doors too.
   assert.ok(doors.reduce((a, b) => a + b) > 5, `${doors} times the doors opened`);
+});
+
+test('people walk before a vehicle that stands at the line, and wait for one that drives', () => {
+  const step = car => { const walks = makeWalks(1); walks[0].asks = true; lookOut(walks, [{ long: 12, out: false, parts: [{ i: 0, at: 20, past: 24 }], ...car }], 0.1); return walks[0].go; };
+  assert.ok(step({ s: 19, v: 0 }), 'it stands a metre before the line');
+  assert.ok(step({ s: 15, v: 0 }));
+  assert.ok(!step({ s: 19, v: 2 }) && !step({ s: 10, v: 5 }), 'it drives');
+  assert.ok(!step({ s: 21, v: 0 }), 'it stands on the crossing');
+  assert.ok(step({ s: 19, v: 0, leaves: 'waits' }) && !step({ s: 19, v: 0, leaves: 'starts' }), 'a bus says that it leaves its stop');
+});
+
+test('people who cross in a long row let a vehicle go, and go on when others hold it', () => {
+  const walks = makeWalks(1), [w] = walks, car = { s: 19, v: 0, long: 12, out: false, parts: [{ i: 0, at: 20, past: 24 }] };
+  let t = 0;
+  for (w.on = 5; t < 60 && (w.go || !t); t += 0.1) lookOut(walks, [car], 0.1);
+  assert.ok(t > 5 && t < 15, `after ${t} s`);
+  // The road is free now, and it does not start.
+  for (w.on = 0, t = 0; t < 60 && (!w.go || !t); t += 0.1) lookOut(walks, [car], 0.1);
+  assert.ok(t > 3 && t < 6, `it gets ${t} s`);
+});
+
+test('one who joins claims the lane before it, and stops nobody who is on it already', () => {
+  const spots = Float32Array.from({ length: 202 }, (_, k) => k % 2 ? 0 : k / 2), way = { spots, gives: [] }, at = (s, more) => ({ route: way, s, v: 0, long: 5, out: false, passed: 0, ...more }), eyes = { sight: 30, near: 2.3, step: 2 }, seen = (a, b) => { const ahead = { gap: 0, v: 0 }; look(a, [a, b], ahead, eyes); return ahead; };
+  const side = Float32Array.from({ length: 202 }, (_, k) => k % 2 ? Math.max(0, 30 - k / 2 + 0.5) : 50), joins = { route: { spots: side, gives: [] }, s: 20, v: 3, long: 5, out: false, passed: 1 };
+  assert.ok(seen(at(35), joins).gap > 100);
+  const claimed = seen(at(35), { ...joins, claim: 34 });
+  assert.ok(claimed.gap < 15 && claimed.v === 0);
+  assert.ok(seen(at(50), { ...joins, claim: 34 }).gap > 100);
 });
 
 test('the night is quiet, the rush hour is the busiest, and no hour asks for more than there is', () => {

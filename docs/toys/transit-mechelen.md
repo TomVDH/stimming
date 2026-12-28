@@ -132,7 +132,7 @@ The wires cast no shadow. The masts and the beams do.
 - **Round:** to the left end, back along the front, and into a stop with a bend to the left.
 - **Out:** behind the stops to the right. One in three goes round the loop there, and back under the station.
 
-Buses keep right, at up to 30 km/h here. They give way at three places: where the slanted road joins, at the end of the loop, and when they leave a stop. After 8 s the others let a bus out of its stop, as the law asks here.
+Buses keep right, at up to 30 km/h here. They give way at three places: where the slanted road joins, at the end of the loop, and when they leave a stop. After 8 s the others let a bus out of its stop, as the law asks here, and into the lane at the end of the slanted road. The bus that joins claims the lane before it, so no two of them block each other.
 `lanes.ts` holds the 68 ways: two ends in, 17 stops, two ends out. No two ways cross. They only join and part.
 For this the stops stand steeper and closer than in the first grey block, and the buses have a second lane by the station.
 How many buses run, where they go and how long they stand are guesses.
@@ -175,7 +175,7 @@ About 420 people in the afternoon, and half of them on a phone. The shared crowd
 
 24 crossings (`zebras.ts`): two over the slanted road, 18 in the bus station, and four over the streets on the city side. The last four are on the map.
 Stops 9 to 15 have a crossing at the front only, because buses turn before their other end. People reach them over stop 8.
-People look for a gap. After 25 s the buses and cars that can stop with ease let them go. After 12 s they let the vehicles go again. No vehicle stops on a crossing in a queue. The rules are the shared ones of `transit/src/crossings.ts`. Cyclists brake for people, and after 4 s they go round them.
+People look for a gap, and walk before a vehicle that stands. After 25 s the buses and cars that can stop with ease let them go. After 8 s they let the vehicles go again, and a vehicle has 4 s to start. A bus that leaves its stop goes first. No vehicle stops on a crossing in a queue. The rules are the shared ones of `transit/src/crossings.ts`. Cyclists brake for people, and after 4 s they go round them.
 How many people there are, where they go and all the seconds are guesses.
 
 ## The square
@@ -302,7 +302,7 @@ None.
 - No car goes into or out of the car park, or into the tunnel from the square.
 - The streets have no arrows and no edge lines. No cyclist rides on the cycle paths of the city side.
 
-- Now and then somebody waits for two minutes or more at a crossing in the bus station or over the bus road.
+- In the rush hour somebody may wait for more than a minute at a crossing. The longest wait in twelve runs was 84 s.
 - The jets run day and night, and nobody plays in them. The water of the basin mirrors nothing.
 - No rider takes a parked bicycle or leaves one: the racks stay as they are.
 
