@@ -27,6 +27,7 @@ import * as southeast from '../transit/src/broadway/southeast.ts';
 import * as roofs from '../transit/src/broadway/roofs.ts';
 import * as frames from '../transit/src/broadway/frames.ts';
 import * as north from '../transit/src/broadway/north.ts';
+import { NORTH_SHORE } from '../transit/src/broadway/ridge.ts';
 import { PANEL, SHELTERS, SOLID, through } from '../transit/src/broadway/shelters.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
@@ -495,6 +496,15 @@ test('the strip behind the trench has a road in two halves, houses in their gard
   }
   for (const [a, b] of BOXES) assert.ok(ISLANDS.some(([c, d]) => a > c && b < d), `${a}`);
   for (const { from, to } of fences) for (let x = from; x <= to; x += 1) assert.ok(lane([x, EDGE]) > 0.2, `a fence shuts a lane at ${x}`);
+});
+
+test('the mountains stand to the north-west and the north, as high as they are there', () => {
+  const { from, step, bands } = NORTH_SHORE, count = bands[0].rise.length, top = a => Math.max(...bands.map(b => b.rise[Math.round((a - from) / step)])) / 100;
+  assert.ok(bands.every((b, i) => b.rise.length === count && (!i || b.km > bands[i - 1].km)));
+  // The peak behind the end of the Drive is 1231 m high and 13.8 km away.
+  assert.ok(top(357) > 4.3 && top(357) < 5.2, `${top(357)}`);
+  // The strait lies to the west.
+  assert.ok(top(287) < 0.6 && top(325) > 3);
 });
 
 test('the lamps behind the trench stand beside their road, clear of the trees, and hang over the road', () => {

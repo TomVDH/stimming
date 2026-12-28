@@ -1,6 +1,6 @@
 // @ts-check
 // The Shader bench's diorama cards: shared/diorama/ on one small cut-open block, WebGL2, three.js 0.170.
-// Nine cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
+// Ten cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
 // It draws on change. Play runs the rain, and turns the camera on the Cutaway card.
 import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, Matrix4, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
 import { makeConditions } from '../shared/conditions.js';
@@ -28,6 +28,8 @@ import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
 import { makeFountain } from '../shared/diorama/fountain.js';
 import { LEVEL } from '../shared/diorama/level.js';
 import { makeRays } from '../shared/diorama/rays.js';
+import { FARRIDGE_FX } from '../shared/diorama/ridge-fx.js';
+import { makeRidge } from '../shared/diorama/ridge.js';
 import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
 import { makeShade } from '../shared/diorama/shade.js';
@@ -130,12 +132,15 @@ function build(P) {
 const STANDS = /** @type {const} */ ([[-10.6, PAVE, 5, 0, 1, 0], [-8.4, PAVE, 5.1, 1, 0, 0], [-1.6, PAVE, 6.4, 1, 0, 1], [-3.4, PAVE, 9.6, -1, 0, 1], [6.6, PAVE, 3.9, -1, 0, 1], [13, PAVE, 4.6, 1, 0, 1], [-4, PAVE, -8.6, 1, 0, 1], [3, PAVE, -9.6, -1, 0, 0], [11, PAVE, -8.2, -1, 0, 1], [-8, HALL, 2, 1, 0, 1], [-6, HALL, -12, 0, -1, 0], [0, HALL, -12.4, 0, -1, 0], [2, HALL, 0, 1, 0, 1], [8, HALL, -4, -1, 0, 1], [12, HALL, -11.8, 0, -1, 0]]);
 
 /** The front and the values of each card's part. */
-const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT_FX, blockshade: BLOCKSHADE_FX, blockscreen: BLOCKSCREEN_FX, puddlemirror: PUDDLEMIRROR_FX, blockrain: BLOCKRAIN_FX, fountain: FOUNTAIN_FX, blockwater: BLOCKWATER_FX };
+const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT_FX, blockshade: BLOCKSHADE_FX, blockscreen: BLOCKSCREEN_FX, puddlemirror: PUDDLEMIRROR_FX, blockrain: BLOCKRAIN_FX, fountain: FOUNTAIN_FX, blockwater: BLOCKWATER_FX, farridge: FARRIDGE_FX };
 // Two rows of water jets on a dark plate in the pavement, for the Fountain card.
 const PLATE = [-9.4, -0.6, 6.9, 11.6], JETS = [8, 10.6].flatMap((z, k) => Array.from({ length: 6 }, (_, i) => ({ x: -8.5 + i * 1.4, y: PAVE + 0.03, z, high: k ? 1.3 : 2, turn: i / 6 + k * 0.08 })));
 
 // A long basin with a stone rim in the pavement, for the Block water card.
 const BASIN = [-10, 0.6, 6, 11.4], POOL = PAVE + 0.32;
+
+// Made-up mountains for the Far ridge card: five outlines, the far ones higher.
+const HILLS = { from: -75, step: 0.5, bands: [7, 11, 16, 23, 32].map((km, k) => ({ km, rise: Array.from({ length: 301 }, (_, i) => { const a = i / 10 + k * 7.3; return Math.round(Math.max(0, 90 + 65 * k + (60 + 14 * k) * Math.sin(a * 0.71) + 48 * Math.sin(a * 1.9 + k) + 20 * Math.sin(a * 4.7) + 8 * Math.sin(a * 11.3))); }) })) };
 
 /**
  * Builds the block on the frame's canvas.
@@ -204,6 +209,8 @@ export async function make(canvas, ctx) {
   fountain.show(false);
   const [wa, wb, wc, wd] = BASIN, water = makeWater({ renderer, scene, camera, key, fill, level: POOL, outline: [[wa, wc], [wb, wc], [wb, wd], [wa, wd]], again: () => { if (shown && !raf) draw(); }, values: own.blockwater });
   water.show(false);
+  const ridge = makeRidge({ scene, fill, outlines: HILLS, back: 0, cover: () => weather.conditions.air.clouds, values: own.farridge });
+  ridge.show(false);
   const shade = makeShade({ renderer, camera, key, values: own.blockshade });
   const place = { scene, lit, soft, gi, rain, parts, uReach: cut.uReach, vehicles };
   const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle: water.beside(puddle), area, mid: new Vector3(0, 2, -4), top: 11, flare: lamps.flare, screen: own.blockscreen });
@@ -320,6 +327,7 @@ export async function make(canvas, ctx) {
       fountain.show(plate.visible);
       basin.visible = id === 'blockwater';
       water.show(basin.visible);
+      ridge.show(id === 'farridge');
       // Nobody stands in the water.
       for (const f of all) f.seen = basin.visible && f.x > BASIN[0] - 0.4 && f.x < BASIN[1] + 0.4 && f.z > BASIN[2] - 0.4 && f.z < BASIN[3] + 0.4 ? 0 : 1;
       lights.setFull(!!vals.full);

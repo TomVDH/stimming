@@ -10,7 +10,7 @@ Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 ## Idea
 
 A block of East Vancouver round Commercial–Broadway station, at true size and true to the map. A trench 18 m deep holds the lower station and a freight line. Two street bridges cross it, and a raised guideway curves over it to the upper station.
-It is the second diorama on the shared kit, after Transit hub. All stages are built but the last: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, it can rain, and the lamps burn in the dusk. The mountains come last. The stages and the sources stand in bean `stimming-w4ls`.
+It is the second diorama on the shared kit, after Transit hub. All stages are built: the block has its colours and surfaces, plain fronts on the buildings, green banks and trees, a freight train runs through the trench, it can rain, the lamps burn in the dusk, and the mountains stand behind. The stages and the sources stand in bean `stimming-w4ls`.
 
 ## Rules
 
@@ -80,6 +80,7 @@ A block with depth and a camera that turns round it is a Scene.
 |---|---|
 | `transit/src/broadway/` | See its `README.md`. The bundle is `transit/dist/broadway.js` |
 | `transit/bake/map.py` | Writes `map.ts` from the map data |
+| `transit/bake/ridge.py` | Writes `ridge.ts`, the outlines of the mountains, from the height map |
 | `broadway/index.html` | The old address. It opens this place in Transit hub |
 <!-- /gen:files -->
 
@@ -178,6 +179,13 @@ Behind the far pavement are hedges, fences and gardens with 13 houses. Their out
 All of it stands in `src/broadway/north.ts` and `scene/north.ts`, and sinks with the earth. The road's two halves are not in `map.ts`, which has only the north one.
 It is summer. The leaves do not move.
 
+## Mountains
+
+Tom, 2026-12-27: "Mountains", then "Dark shapes" from two trial looks (the other had snow). Flat blue outlines of the North Shore stand behind the block, the far ones paler, and fade out at the foot.
+Their shape, their direction and their angle over the horizon are true (`ridge.ts`, from a height map with a grid of 30 m). In the first view they stand to the right, over the houses, and low in the west, over the strait.
+Two things are not true. The outlines stand on a ring 480 to 720 m from the block, not 6 to 34 km. Their foot lies 22 m under the street, because the first view looks down and would have the true horizon at its top edge.
+They dim with the sky, but slower, so that they still show at dusk. Rain clouds hide the tops first. The shapes are the kit's Far ridge (`shared/diorama/ridge.ts`; Dev group Far ridge).
+
 ## Rain
 
 Tom, 2026-12-26: "Good, add the rain". The choices are those of the Classic place, and the place opens dry.
@@ -239,6 +247,7 @@ None.
 |---|---|---|---|
 | OpenStreetMap contributors: streets, tracks, platforms, station outlines, bridges | Data | ODbL 1.0 | `CREDITS.md` |
 | City of Vancouver open data: 1-metre contours, building footprints 2009, lamp posts, street trees | Data | Open Government Licence - Vancouver | `CREDITS.md` |
+| Copernicus GLO-30 height map, tile N49 W124: the mountains' outlines | Data | Copernicus WorldDEM-30 licence, with credit | `CREDITS.md` |
 | three.js | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
@@ -257,6 +266,7 @@ None.
 - The buildings are from 2009, but for the health centre on Broadway. The block's edge cuts that house. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. Wet floors in the trench are lower, so they mirror only the sky.
+- The mountains end 18 degrees east of north, where the height map on disk ends. The peaks in the north-east need the next tile.
 - No cars, people or trolleybuses use the road north of the trench, and it has no trolley wires. Street View shows all of them there.
 
 ## Legacy build

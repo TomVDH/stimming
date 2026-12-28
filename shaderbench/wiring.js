@@ -36,13 +36,14 @@ import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
 import { BLOCKWATER_FX } from '../shared/diorama/water-fx.js';
+import { FARRIDGE_FX } from '../shared/diorama/ridge-fx.js';
 import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
 export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE, SEASTATE];
 // The diorama kit's fronts.
-const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, BLOCKSCREEN_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOUNTAIN_FX, BLOCKWATER_FX, FOLK_FX];
+const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, BLOCKSCREEN_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOUNTAIN_FX, BLOCKWATER_FX, FARRIDGE_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
 const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, STORMBASE_FX, SEA_FX, WATER_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);

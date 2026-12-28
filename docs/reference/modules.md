@@ -753,6 +753,23 @@ Works with: Block light, Puddle mirror, Wet ground, World precipitation.
 | Near intensity | `near` | 0× | 1.5× | 0.7× | How bright the denser drops round the point in view are. |
 | Lamp intensity | `lamps` | 0× | 10× | 3× | How strongly the street lamps light the drops. |
 
+### Far ridge
+
+Card: [`shaderbench/?m=farridge`](../../shaderbench/?m=farridge). Files: `shared/diorama/ridge.js`.
+Scene: Cut-open block.
+Role: Effect. Systems: none.
+Takes: `ambient`, `cover`.
+Works with: Cutaway, Block rain, Weather, Daytime.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `gain` | 0× | 3× | 1× | How bright the outlines are against the dark. |
+| Height scale | `high` | 0.2× | 3× | 1× | 1 keeps the true angles over the horizon. |
+| Offset down | `drop` | 0 m | 80 m | 22 m | How far the foot stands under the street. |
+| Haze distance | `haze` | 4 km | 60 km | 18 km | Outlines farther off than this are paler. |
+| Foot fade | `foot` | 0 m | 1500 m | 480 m | The land under this height fades out. |
+| Cloud fade | `cloud` | 0 % | 100 % | 100 % | How much rain clouds hide the tops. |
+
 ### Weather
 
 Card: [`shaderbench/?m=weather`](../../shaderbench/?m=weather). Files: `shared/weather.js`.

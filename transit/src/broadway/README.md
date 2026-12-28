@@ -6,6 +6,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | Module | Holds |
 |---|---|
 | `map.ts` | The place on the map. `../bake/map.py` writes it; do not edit it by hand |
+| `ridge.ts` | The outlines of the mountains. `../bake/ridge.py` writes them; do not edit them by hand |
 | `dims.ts` | The street's height, the trench, every level, and where a column may stand (pure, tested) |
 | `trains.ts` | The timetable of the four tracks (pure, tested) |
 | `busy.ts`, `hour.ts` | How many people and cars each hour brings (pure, tested), and the hour that the viewer chose |
@@ -24,6 +25,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `gates.ts` | The rows of fare gates, their lanes, and who takes which one (pure, tested) |
 | `people.ts` | The crowd: the stops, the gates and how many get off (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
+| `scene/ridge.ts` | The mountains behind the block, on the kit's Far ridge |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/shapes.ts` | Shapes at an angle: bands along a line, outlines, bars, glass walls, round roofs |
 | `scene/land.ts` | Soil, trench, streets, bridges |

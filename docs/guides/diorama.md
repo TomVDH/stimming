@@ -70,6 +70,7 @@ Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring,
 4. `boot()` calls `lightUp()` when all parts and vehicles stand.
 
 Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. For lamps on the earth, pass `ground: CUT.ground`, set `earth` on each `head()`, and add them inside `parts.into('earth', …)`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
+Mountains behind the block come from `makeRidge({ scene, fill, outlines, back, mid, cover })` (`ridge.ts`): `outlines` from a height map (`transit/bake/ridge.py` writes them), `back` the compass heading of the block's back, and `cover` the clouds, so that the tops go in the rain. It needs no call for each frame.
 Trees and bushes come from `makeTrees(parts)` (`trees.ts`). `parts.add()` takes a tint, so that no two have the same green.
 
 Open water comes from `makeWater()` (`water.ts`): a harbour, a canal or a basin at any height. It takes three joins:
@@ -106,11 +107,11 @@ boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights, rays, grade, 
 
 ## 6. Dev sheet
 
-Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Block screen light, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Fountain, Block water, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Block screen light, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Fountain, Block water, Far ridge, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
 
 ## See each effect alone
 
-Nine Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Block screen light](../../shaderbench/?m=blockscreen), [Puddle mirror](../../shaderbench/?m=puddlemirror), [Block rain](../../shaderbench/?m=blockrain), [Fountain](../../shaderbench/?m=fountain) and [Block water](../../shaderbench/?m=blockwater).
+Ten Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Block screen light](../../shaderbench/?m=blockscreen), [Puddle mirror](../../shaderbench/?m=puddlemirror), [Block rain](../../shaderbench/?m=blockrain), [Fountain](../../shaderbench/?m=fountain), [Block water](../../shaderbench/?m=blockwater) and [Far ridge](../../shaderbench/?m=farridge).
 That file is also the shortest whole diorama to copy the wiring from.
 
 ## Limits now

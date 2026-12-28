@@ -247,3 +247,21 @@ test('the block water takes its waves from the sea system, and is still water of
   const { PUDDLEMIRROR_FX } = await import('../shared/diorama/puddle-fx.ts');
   for (const k of Object.keys(PUDDLEMIRROR_FX.defaults)) assert.ok(k in BLOCKWATER_FX.defaults, k);
 });
+
+test('the far ridge stands at its true heading and angle, near outlines first, and its ends and its foot fade', async () => {
+  const { ridgeMesh } = await import('../shared/diorama/ridge.ts');
+  const bands = [{ km: 8, rise: Array(41).fill(100) }, { km: 30, rise: [...Array(20).fill(0), ...Array(21).fill(400)] }];
+  // The back of this block looks to heading 20, so the point at heading 20 lies straight behind it.
+  const { position, info, share, index } = ridgeMesh({ from: 0, step: 1, bands }, 20, [100, 200]), at = k => position.slice(3 * k, 3 * k + 3);
+  const [x, y, z] = at(2 * 20 + 1);
+  assert.ok(Math.abs(x) < 1e-9 && Math.abs(z + 100) < 1e-9 && Math.abs(Math.atan(y / 100) * 180 / Math.PI - 1) < 1e-9);
+  // A heading to the right of the back lies to the right.
+  assert.ok(at(2 * 30)[0] > 0 && at(2 * 10)[0] < 0);
+  const far = at(82 + 2 * 20 + 1);
+  assert.ok(Math.abs(far[2] + 200) < 1e-9 && Math.abs(Math.atan(far[1] / 200) * 180 / Math.PI - 4) < 1e-9);
+  // Each point knows its height in metres and its distance.
+  assert.ok(Math.abs(info[2 * 41] - Math.tan(Math.PI / 180) * 8000) < 1e-6 && info[2 * 41 + 1] === 8 && info[2 * 40] === 0);
+  assert.ok(share[0] === 0 && share[2 * 20] === 1 && share[2 * 40] === 0);
+  // The near outline draws first, and flat land draws nothing.
+  assert.ok(index.slice(0, 240).every(k => k < 82) && index.slice(240).every(k => k >= 82) && index.length === 240 + 6 * 21);
+});
