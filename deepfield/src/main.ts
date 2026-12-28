@@ -3,6 +3,7 @@ import { pageReady, stage as mark, buildSteps, reduced } from '../../shared/stim
 import { intro as playIntro } from '../../shared/intro.js';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import { createView, FOV } from './view/view.ts';
+import { breathe } from './build.ts';
 import { createZoom, frameAt, follow, clamp, CLOSE, LONG, WIDE, FULL, OUT, EDGE, MIRROR, BEYOND, type Frame } from './view/zoom.ts';
 import { makeRail } from '../../shared/catalog/rail.js';
 import { makeSwitch } from '../../shared/catalog/switch.js';
@@ -103,24 +104,28 @@ try {
   const mirror = createMirror((webObj.spec as Web).edge, noise, (webObj.spec as Web).view);
   view.scene.add(edge.mesh, mirror.sprite);
   // ?beyond=<id> holds one threshold, for checks.
-  const beyond = createBeyond({ R: R_EDGE, S: mirror.reach, basis: mirror.basis, noise },
+  const beyond = await createBeyond({ R: R_EDGE, S: mirror.reach, basis: mirror.basis, noise },
     { load: () => load('beyond', ''), save: v => save('beyond', v) }, new URLSearchParams(location.search).get('beyond'));
   view.scene.add(beyond.group);
-  OBJECTS.filter(o => o.spec.kind === 'disc').forEach((o, i) => {
+  for (const [i, o] of OBJECTS.filter(o => o.spec.kind === 'disc').entries()) {
+    await breathe();
     // Each galaxy bakes on its first pick, not at load.
-    const g = createGalaxy(o.spec as Disc, noise);
+    const g = await createGalaxy(o.spec as Disc, noise);
+    await breathe();
     const s = createStars(o.spec as Disc, noise, g, gl ? 60000 : 160000, 101 + i * 7919);
     galaxies.set(o.id, g);
     stars.set(o.id, s);
     view.scene.add(g.mesh, s.sprite);
-  });
+  }
   // Ellipticals need no bake.
   const ells = new Map<string, Elliptical>();
-  OBJECTS.filter(o => o.spec.kind === 'ell').forEach((o, i) => {
+  for (const [i, o] of OBJECTS.filter(o => o.spec.kind === 'ell').entries()) {
+    await breathe();
     const e = createElliptical(o.spec as Ell, gl ? 30000 : 80000, 307 + i * 7919, noise);
     ells.set(o.id, e);
     view.scene.add(e.group);
-  });
+  }
+  await breathe();
   steps();
   // A galaxy stays hidden until its dust bake lands; the texture is empty before.
   const baked = new Set<string>(), baking = new Set<string>();

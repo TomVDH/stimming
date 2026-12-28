@@ -127,7 +127,8 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 |---|---|---|
 | `index.html` | 90 | The page |
 | `src/README.md` | 26 | The source map; how to add a threshold |
-| `src/main.ts` | 426 | Boot, camera, turn, input, the card's timing |
+| `src/main.ts` | 445 | Boot, camera, turn, input, the card's timing |
+| `src/build.ts` | 5 | Yields to the browser during setup |
 | `src/objects.ts` | 293 | The objects' specs and stops |
 | `src/post.ts` | 178 | Bloom, grade, grain, film curve |
 | `src/view/view.ts` | 122 | Renderer, camera, frame loop, sleep |
@@ -137,17 +138,17 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
 | `src/objects/galaxy.ts` | 478 | The disc galaxy's dust and arm bakes and volume march |
 | `src/objects/disc-samples.ts` | 30 | The Milky Way's fixed blue-noise offsets |
-| `src/objects/milkyway.ts` | 183 | The Milky Way's arms, dust lanes and cluster birthplaces |
+| `src/objects/milkyway.ts` | 190 | The Milky Way's arms, dust lanes and cluster birthplaces |
 | `src/objects/milkybar.ts` | 43 | The Milky Way's central light volume |
 | `src/objects/stars.ts` | 202 | Resolved stars, young clusters, knots |
 | `src/objects/elliptical.ts` | 174 | An elliptical galaxy: the marched body, globular clusters, resolved stars, ring clusters, the core point |
 | `src/objects/ring.ts` | 109 | A ring of young stars round the core: a flat band with knots, and a far galaxy in the gap |
 | `src/objects/jet.ts` | 84 | A galaxy's jet and counter-jet: a column of light solved per pixel, with knots and strands |
-| `src/objects/web.ts` | 189 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
+| `src/objects/web.ts` | 192 | The cosmic web's particles as splats; the sub-boxes the camera sees, thinned by distance |
 | `src/objects/webfield.ts` | 228 | The web's matter: the Zel'dovich bake in a worker, the void cut, the sort by sub-box |
 | `src/objects/edge.ts` | 60 | The observable universe as a ball, past the web's x32 |
 | `src/objects/mirror.ts` | 76 | The hall of mirrors: copies of the ball, past x128 |
-| `src/objects/beyond.ts` | 76 | The thresholds past x1024: the random pick and the bag |
+| `src/objects/beyond.ts` | 81 | The thresholds past x1024: the random pick and the bag |
 | `src/objects/beyond/bubbles.ts` | 140 | Threshold: the bubble multiverse |
 | `src/objects/beyond/render.ts` | 169 | Threshold: render distance |
 | `src/objects/beyond/foam.ts` | 254 | Threshold: quantum foam |
@@ -227,7 +228,7 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | Input latency | At most two frames wait for the GPU. When both slots are full, the next draw uses the latest input. WebGPU reports queue completion. WebGL2 checks a fence without waiting |
 | Idle | The loop draws at the screen's rate while the zoom, a drag or a tilt moves, else 30; under the battery saver 30 and 15. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
 | Reduced motion | The zoom jumps, the glide and the sway stop |
-| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. Each galaxy bakes its dust on its first pick and shows when the bake lands. The web's field bakes in a worker, about 8 s, and shows when it lands |
+| Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. Setup yields between objects and after about 8 ms of arm map work. Each galaxy bakes its dust on its first pick and shows when the bake lands. The web's field bakes in a worker, about 8 s. The page fills the web's light data in batches of 65,536 particles before showing it |
 | Measured | First frame about 2 to 3 s on Tom's Mac, 2026-12-06. No fps figure yet |
 
 ## State and storage

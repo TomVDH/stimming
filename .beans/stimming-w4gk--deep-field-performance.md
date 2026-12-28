@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-07T10:21:02Z
-updated_at: 2026-12-28T20:08:31Z
+updated_at: 2026-12-28T20:11:53Z
 parent: stimming-f492
 ---
 
@@ -19,6 +19,8 @@ One perf change at a time, judged live in motion with Tom.
 
 Tom reports a brief severe hitch. On WebGPU, Milky Way Standard at 822 x 1078: up to eight outstanding frames, up to 2866 ms from submit to callback under load. Also a 1001 ms task during startup.
 - [x] Bound queued frames and check zoom, tilt and drift
-- [ ] Identify and split the long startup task without changing the generated data
+- [x] Identify and split the long startup task without changing the generated data
 
 Frame queue: cap unfinished work at two on WebGPU and WebGL2. Keep all pixels and samples. WebGPU Standard 822 x 1078, full view to 90 degrees to close and back: peak two outstanding. Median intervals 33, 17, 17, 17 ms, worst 67 ms. A 1620 x 1220 stress run still reached 133 ms at full view. WebGL2 rendered through a zoom both ways, no GL error. Timings depend on concurrent GPU load. Startup profile: one 1310 ms task combines the arm map, star populations and other setup.
+
+Setup: yield between objects, during the arm map and while assigning colours to the web. The full map SHA-256 stayed bd4ecf81ecef94477da960cb4e697d830459964aa03ac0215a4f009de4d76b56. Peak main-thread startup tasks after: 166 and 69 ms on WebGPU, 83 ms on WebGL2. Both backends reached an edge-on tilt, zoomed in and out, showed web particles and switched back. Build, syntax, Deep Field type check and 28 tests pass, including five separate nova tests. No shader or shared changes. NEXT: Tom judges the motion. Full views on large canvases can still draw slowly under GPU load. Leave sampling and resolution unchanged pending review.

@@ -1,3 +1,5 @@
+import { breathe } from '../build.ts';
+
 // Distances in kpc. The renderer measures angle from the near bar end.
 const TAU = 2 * Math.PI;
 const DEG = Math.PI / 180;
@@ -96,13 +98,18 @@ function tracksAt(beta: number) {
 
 export type ArmMap = { data: Uint8Array; width: number; height: number; radius: number };
 
-export function milkyWay(width: number, height: number, radius: number): ArmMap {
+export async function milkyWay(width: number, height: number, radius: number): Promise<ArmMap> {
   const data = new Uint8Array(width * height * 4);
   const shear = Array.from({ length: height }, (_, j) => {
     const a = 3.1 * Math.log1p((j + 0.5) * radius / height);
     return { c: Math.cos(a), s: Math.sin(a) };
   });
+  let deadline = performance.now() + 8;
   for (let i = 0; i < width; i++) {
+    if (performance.now() >= deadline) {
+      await breathe();
+      deadline = performance.now() + 8;
+    }
     const angle = (i + 0.5) * TAU / width, c = Math.cos(angle), s = Math.sin(angle);
     const beta = (angle / DEG + BAR_ANGLE) % 360;
     const tracks = tracksAt(beta);

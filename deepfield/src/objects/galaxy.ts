@@ -76,7 +76,7 @@ const worA = Fn(([q, rh]) => {
 
 export type Galaxy = { mesh: Mesh; U: Record<string, { value: number }>; omegaP: number; omK: number; bake: (r: WebGPURenderer) => Promise<void>; dust: Data3DTexture; rhoAt: (p: any) => any; HD: number; map?: ArmMap };
 
-export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
+export async function createGalaxy(g: Disc, noise: Data3DTexture): Promise<Galaxy> {
   const R = g.R, HD = g.hd * 2.5, RB = R * 1.15, H = g.H;
   const milky = g.pattern === 'milkyway';
   // A uniform loop bound, so Metal does not unroll the march.
@@ -224,7 +224,7 @@ export function createGalaxy(g: Disc, noise: Data3DTexture): Galaxy {
   });
   // The arm pattern, in its own frame. R: arm light. G: young light.
   // B: the dust envelope. A: hydrogen emission or knot colour.
-  const map = milky ? milkyWay(PA, PR, R * RMAX) : undefined;
+  const map = milky ? await milkyWay(PA, PR, R * RMAX) : undefined;
   const rtArms = map ? null : new RenderTarget(PA, PR, { type: HalfFloatType, format: RGBAFormat, depthBuffer: false });
   const pattern = map ? new DataTexture(map.data, PA, PR) : rtArms.texture;
   pattern.minFilter = pattern.magFilter = LinearFilter;

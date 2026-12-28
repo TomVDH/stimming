@@ -5,7 +5,7 @@ import { armAt, birthplace, milkyWay } from '../deepfield/src/objects/milkyway.t
 import { BAR_SIZE, BAR_STEP, bakeBar, centralLight } from '../deepfield/src/objects/milkybar.ts';
 
 const g = byId('milkyway').spec;
-const map = milkyWay(1024, 512, 1.15 * g.R);
+const map = await milkyWay(1024, 512, 1.15 * g.R);
 const { data, width, height, radius } = map;
 const row = r => Math.floor(height * r / radius) * width;
 const young = (r, i) => data[4 * (row(r) + i) + 1];
