@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
-updated_at: 2026-12-28T08:20:54Z
+updated_at: 2026-12-28T09:12:25Z
 parent: stimming-swwu
 ---
 
@@ -95,7 +95,17 @@ Tom, 2026-12-27, on the hill: "Good, start segment 1".
 - [x] Middle line, lane lines, painted crossings, lines where cars wait
 - [x] Roof edges, pitched roofs, the two heights of the flats and the hall, the market's awning, the car park on a roof
 - [x] Three car parks, one with a wire fence
-- [ ] Tom's look
+- [x] Tom's look: "Good, build the traffic"
 
 Left out: ramps in the kerbs, and fences or walls along the lanes. The map has none, and they are hard to see from above.
 The map's houses moved 1.4 m to the east. Check this again for each segment: farther north the city's outlines lie in another place.
+
+## Stage 2, traffic: built 2026-12-28
+
+- [x] Lights at the highway and at East 6th, and cars that wait there
+- [x] Cars turn off, turn in and cross
+- [x] Ten bus stops at their real places, four trolleybuses, wires and posts over the whole street
+- [ ] Tom's look
+
+Left out: left turns, shelters, and lights past East 5th. The wires and posts stand on the whole street, because the buses drive all of it.
+Time: a free run at 923 by 926 points has 8 ms a frame in the middle. The traffic takes 0.16 ms a step in Node.

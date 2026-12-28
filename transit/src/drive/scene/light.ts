@@ -43,8 +43,8 @@ export const GI = makeProbes({
 });
 /** The drops. The Dev sheet (?dev) edits RAIN.values. */
 export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, 0, back), size: new Vector3(x1 - x0, 50, front - back), roofs: ROOFS, top: RAIN_TOP, values: fxValues(BLOCKRAIN_FX, TOY) });
-// Where the vehicles drive: on the Drive, and past both ends.
-const AREA = { lo: [x0 - 52, -16], hi: [x1 + 52, 16], floors: [], deep: BASE } as const;
+// Where the vehicles drive: on the Drive and past both ends, and on the first part of the side streets.
+const AREA = { lo: [x0 - 52, -36], hi: [x1 + 52, 36], floors: [], deep: BASE } as const;
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
 export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: CUT.dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */

@@ -6,7 +6,9 @@ import { corner, CORNERS, CROSSINGS, FENCE, LOTS, own, PLAZAS, STEPS, WAITS } fr
 import { within } from '../transit/src/lines.ts';
 import { CROSS, HOUSES } from '../transit/src/drive/map.ts';
 import { makeWalkers } from '../transit/src/drive/people.ts';
-import { makeTraffic, ROUND, spot, STOPS, WAYS } from '../transit/src/drive/traffic.ts';
+import { makeTraffic, spot } from '../transit/src/drive/traffic.ts';
+import { HALT, lamp, LIT, metres, onLane, poseOn, ROUND, SIDES, WAYS } from '../transit/src/drive/turns.ts';
+import { LINES, SPANS } from '../transit/src/drive/wires.ts';
 
 test('the strip runs from North Grandview Highway to William Street, with the cross streets in their order', () => {
   assert.ok(BLOCK.x1 > 1100 && BLOCK.x1 < 1200);
@@ -48,25 +50,53 @@ test('the pavement stops at each cross street', () => {
   }
 });
 
-test('the traffic flows for half an hour: nobody touches, and both buses stop at their stops', () => {
-  const T = makeTraffic(7, 76), buses = T.all.filter(a => a.kind === 'trolleyBendy').map(a => ({ a, went: 0, was: a.s, stood: 0 }));
-  assert.equal(buses.length, 2);
-  for (let i = 0; i < 18000; i++) {
+const P = () => ({ x: 0, z: 0, dx: 1, dz: 0 });
+/** Points along the middle of a vehicle. */
+const body = a => { const n = Math.max(2, Math.ceil(a.long / 1.6)); return Array.from({ length: n + 1 }, (_, i) => { const p = spot(a, 0.9 + (a.long - 1.8) * i / n, P()); return [p.x, p.z]; }); };
+test('the traffic flows for ten minutes: nobody touches, nobody drives through red, and every way is used', () => {
+  const T = makeTraffic(7, 76), used = new Set(), buses = T.all.filter(a => a.kind === 'trolleyBendy').map(a => ({ a, went: 0, was: a.s, stood: 0 })), before = new Map();
+  const lines = LIT.map(c => ({ c, at: [1, 1, -1, -1].map(dir => metres(dir, dir > 0 ? c.north : c.south)) })), red = new Map(LIT.map(c => [c, 0]));
+  assert.equal(buses.length, 4);
+  for (let i = 0; i < 6000; i++) {
     T.step(0.1);
     for (const b of buses) {
       const d = (b.a.s - b.was + ROUND) % ROUND;
       b.went += d;
       b.was = b.a.s;
-      if (b.a.rest > 0 && d === 0) { b.stood++; assert.ok(STOPS.some(s => Math.abs(s - b.a.s) < 4.1)); }
+      if (b.a.rest > 0 && d === 0) { b.stood++; assert.ok((b.a.lane === 1 ? HALT.north : HALT.south).some(s => Math.abs(s - b.a.s) < 1), 'a bus stands away from its stop'); }
     }
-    if (i % 10) continue;
-    for (const l of T.lanes) l.forEach((a, k) => { const b = l[(k + 1) % l.length]; assert.ok((b.s - b.long - a.s + 2 * ROUND) % ROUND < ROUND - 60, 'two in one place'); });
+    for (const c of LIT) red.set(c, lamp(c, 'drive', T.t) === 'red' ? red.get(c) + 0.1 : 0);
+    for (const a of T.all) {
+      if (a.side) used.add(a.side.id);
+      const was = before.get(a);
+      if (was && !a.side && was.lane === a.lane) for (const { c, at } of lines) if (was.s < at[a.lane] && a.s >= at[a.lane] && a.s - was.s < 5) assert.ok(red.get(c) < 1.5, `a ${a.kind} passes red at ${c.name}`);
+      before.set(a, { s: a.s, lane: a.lane });
+    }
+    if (i % 5) continue;
+    const on = T.all.filter(a => !a.out).map(a => ({ a, p: body(a) }));
+    on.forEach((u, k) => { for (const v of on.slice(k + 1)) if (Math.hypot(u.p[0][0] - v.p[0][0], u.p[0][1] - v.p[0][1]) < 34) for (const p of u.p) for (const q of v.p) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.9, `${u.a.kind} and ${v.a.kind} touch at ${p.map(Math.round)}`); });
   }
-  for (const b of buses) assert.ok(b.went > 6000 && b.stood > 500, `${b.went} m, ${b.stood} steps at a stop`);
+  for (const w of SIDES) assert.ok(used.has(w.id), `nobody takes ${w.id}`);
+  for (const b of buses) assert.ok(b.went > 2200 && b.stood > 300, `${b.went} m, ${b.stood} steps at a stop`);
 });
 
-test('cars keep right', () => {
-  WAYS.forEach((w, lane) => { const a = spot({ lane, s: 300 }, 0), b = spot({ lane, s: 310 }, 0); assert.equal(Math.sign(b.x - a.x), w.dir); assert.equal(Math.sign(a.z), w.dir); });
+test('cars keep right, on the Drive and on the side streets, and no way jumps', () => {
+  WAYS.forEach((w, lane) => { const a = onLane(lane, 300, P()), b = onLane(lane, 310, P()); assert.equal(Math.sign(b.x - a.x), w.dir); assert.equal(Math.sign(a.z), w.dir); });
+  for (const w of SIDES) {
+    const start = poseOn(w.chain, 0, P()), end = poseOn(w.chain, w.chain.long, P());
+    if (w.kind === 'out') assert.ok(Math.hypot(start.x - onLane(w.lane, w.at, P()).x, start.z - WAYS[w.lane].z) < 0.01, w.id);
+    if (w.kind === 'in') assert.ok(Math.hypot(end.x - onLane(w.lane, w.at, P()).x, end.z - WAYS[w.lane].z) < 0.01, w.id);
+    for (let s = 0; s < w.chain.long; s += 0.5) { const p = poseOn(w.chain, s, P()); for (const c of CORNERS) assert.ok(!within([p.x, p.z], corner(c, 0.5)), `${w.id} runs over a kerb at ${p.x}, ${p.z}`); for (const l of PLAZAS) assert.ok(!within([p.x, p.z], l), `${w.id} runs over a plaza at ${p.x}, ${p.z}`); }
+  }
+});
+
+test('the wires follow the hill between the posts, over both lanes of the buses', () => {
+  assert.ok(SPANS.length > 25, `${SPANS.length} cross wires`);
+  for (const [a, b] of SPANS) assert.ok(Math.sign(a[1]) !== Math.sign(b[1]) && Math.abs(a[1]) > STREET.half && Math.abs(b[1]) > STREET.half);
+  for (const line of LINES) {
+    assert.ok(line.hung.length > 25);
+    line.at.forEach((p, s) => assert.ok(Math.abs(line.y[s] - ground(p.x, p.z) - 5.5) < 0.6, `${line.y[s] - ground(p.x, p.z)} m over the road at ${p.x}`));
+  }
 });
 
 test('the walkers stay on their pavement, and only those near the view show', () => {

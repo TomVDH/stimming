@@ -30,7 +30,8 @@ export function corner({ x, a, b, walk }: Corner, by = 0): Point[] {
   return [...arc, at(along, by), at(along, pave - half), at(walk, pave - half), at(walk, into), at(by, into)];
 }
 
-const HIGHWAY: Point[] = [[8.9, -0.2], [19.1, -13.2], [37.8, -48.1], [48, -67.2]], KERB = 3.6;
+/** The line of North Grandview Highway, from the Drive to the west. */
+export const HIGHWAY: Point[] = [[8.9, -0.2], [19.1, -13.2], [37.8, -48.1], [48, -67.2]], KERB = 3.6;
 const BIKES: Point[] = [[8.9, -0.2], [14.1, -13.2], [15.4, -16.4], [32.8, -50.5], [41.3, -67.2]];
 const strip = (line: Point[], wide: number) => part([...beside(line, -wide), ...beside(line, wide).reverse()], 1, BLOCK.back, 1);
 /** North Grandview Highway on the west side: its lane for cars, the path for bicycles, and the low wall between them. */

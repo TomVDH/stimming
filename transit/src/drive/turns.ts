@@ -1,0 +1,78 @@
+// The Drive's lanes, its bus stops and its lights, and the ways of the cars that turn off, turn in or cross. Pure: no three.js here.
+// The map gives the streets, the stops and which corners have lights. The seconds and the shares are a guess.
+import { lampAt, pen, poseOn } from '../../../shared/trafficsim.js';
+import type { Chain, Lamp, Pose, Seg } from '../../../shared/trafficsim.js';
+import { BLOCK, LANES, MORE } from './dims.ts';
+import { END, HIGHWAY } from './first.ts';
+import { CROSS, HALTS } from './map.ts';
+
+/** The lanes: their z, and 1 to the north or -1 to the south. The outer lane of each way is the second one. */
+export const WAYS = [{ z: LANES.inner, dir: 1 }, { z: LANES.outer, dir: 1 }, { z: -LANES.inner, dir: -1 }, { z: -LANES.outer, dir: -1 }] as const;
+/** The way round one lane. Its two ends lie past the block, where the traffic has faded out. */
+export const ROUND = BLOCK.x1 - BLOCK.x0 + 2 * MORE;
+/** The metres along a lane at a place on the Drive, and back. */
+export const metres = (dir: 1 | -1, x: number) => (dir > 0 ? x - BLOCK.x0 : BLOCK.x1 - x) + MORE;
+/** A bus stops with its front door at the sign: this far behind its bumper. */
+const DOOR = 1.24;
+/** Where the front of a bus halts, along the lanes to the north and to the south. */
+export const HALT = { north: HALTS.filter(h => h[1] > 0).map(([x]) => metres(1, x + DOOR)).sort((a, b) => a - b), south: HALTS.filter(h => h[1] < 0).map(([x]) => metres(-1, x - DOOR)).sort((a, b) => a - b) };
+
+export type Group = 'drive' | 'side';
+/** A corner with lights. Cars to the north and to the south wait at these places. from and to are the corner itself. */
+export interface Corner { name: string; north: number; south: number; from: number; to: number; green: Record<Group, number>; late: number }
+export const LIT: Corner[] = [
+  { name: 'highway', north: -7.5, south: 30.7, from: -4, to: 28, green: { drive: 40, side: 16 }, late: 8 },
+  { name: 'sixth', north: 147.3, south: 171.2, from: 149, to: 169.6, green: { drive: 38, side: 18 }, late: 31 },
+];
+const TURNS = ['drive', 'side'] as const;
+export const lamp = (c: Corner, group: Group, t: number): Lamp => lampAt({ turns: TURNS, green: c.green, yellow: 3.5, clear: 2 }, group, t + c.late);
+
+/** A way off the Drive, onto it, or over it. lane is the Drive's lane, and at the metres there where the way leaves it or joins it.
+ * line is where the front waits. A and B are the names of the roads at its two ends: who is on one follows the others there. */
+export interface Side { id: string; kind: 'out' | 'in' | 'over'; chain: Chain; lane: number; at: number; line: number; corner: Corner | null; share: number; a: string; b: string }
+/** The ways start and end this far from the middle of the Drive, past the block's edge. */
+const FAR = 72, BEND = 5, IN = 2.2, WAIT = 13.8;
+const lit = (x: number) => LIT.find(c => x > c.from && x < c.to) ?? null;
+/** The ways of one side street. side is 1 for the east. */
+function sides(name: string, x: number, side: 1 | -1, share: number): Side[] {
+  // To the east the right-hand lane lies at the smaller x.
+  const away = x - side * IN, back = x + side * IN, lane = side > 0 ? 1 : 3, dir = WAYS[lane].dir, z = WAYS[lane].z, from = away - dir * BEND, upTo = back + dir * BEND;
+  const o = pen(from, z, dir, 0), i = pen(back, side * FAR, 0, -side), corner = lit(x);
+  o.bend(1, BEND); o.square(); o.to(side * FAR);
+  i.to(z + side * BEND); i.bend(1, BEND); i.square();
+  const way = `${name}${side > 0 ? 'East' : 'West'}`;
+  return [
+    { id: `${way}OutRight`, kind: 'out', chain: o.chain(), lane, at: metres(dir, from), line: Infinity, corner, share, a: '', b: `${way}Away` },
+    { id: `${way}InRight`, kind: 'in', chain: i.chain(), lane, at: metres(dir, upTo), line: FAR - WAIT, corner, share, a: `${way}Back`, b: '' },
+  ];
+}
+/** The way to the right into the highway. It lies at an angle, so its bend is long. */
+function highway(): Side {
+  const [a, b] = HIGHWAY.slice(1), long = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / long, dz = (b[1] - a[1]) / long, r = 6.5, turn = Math.acos(-dx), z = WAYS[3].z, deep = z - r * (1 - Math.cos(turn));
+  // The bend ends on the highway's own line.
+  const x = a[0] + (deep - a[1]) / dz * dx + r * Math.sin(turn), p = pen(x, z, -1, 0);
+  p.bend(1, r, turn);
+  const { segs, at } = p, last: Seg = { s: at.s, x: at.x, z: at.z, dx, dz, long: (-FAR - at.z) / dz, r: 0, turn: 1 };
+  return { id: 'highwayOutRight', kind: 'out', chain: { x, z, long: at.s + last.long, segs: [...segs, last] }, lane: 3, at: metres(-1, x), line: Infinity, corner: lit(20), share: 0.1, a: '', b: 'highwayAway' };
+}
+function over(x: number, side: 1 | -1): Side {
+  const p = pen(x + side * IN, side * FAR, 0, -side), name = side > 0 ? 'East' : 'West';
+  p.to(-side * FAR);
+  return { id: `sixthOver${name}`, kind: 'over', chain: p.chain(), lane: -1, at: 0, line: FAR - WAIT, corner: lit(x), share: 0.1, a: `sixth${name}Back`, b: `sixth${name === 'East' ? 'West' : 'East'}Away` };
+}
+const at = (name: string) => CROSS.find(c => c.name === `East ${name} Avenue`)!, six = (at('6th').west! + at('6th').east!) / 2;
+/** All ways of the built segment. */
+export const SIDES: Side[] = [
+  highway(), ...sides('seventh', at('7th').east!, 1, 0.05),
+  ...sides('sixth', six, 1, 0.07), ...sides('sixth', six, -1, 0.07), over(six, 1), over(six, -1),
+  ...sides('fifth', at('5th').east!, 1, 0.05), ...sides('fifth', at('5th').west!, -1, 0.05),
+];
+/** The part of the Drive with side ways ends here. */
+export const BUILT = END;
+
+/** The point and the heading at s metres along a lane of the Drive. */
+export function onLane(lane: number, s: number, out: Pose): Pose {
+  const { z, dir } = WAYS[lane], u = s - MORE;
+  return Object.assign(out, { x: dir > 0 ? BLOCK.x0 + u : BLOCK.x1 - u, z, dx: dir, dz: 0 });
+}
+export { poseOn };

@@ -21,7 +21,7 @@ Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m 
 ## Direction
 
 Tom, 2026-12-27: "I want the full stretch of the drive up until Grandview park -- big job -- we need to bean this -- and work in segments". "One long street". "Yes, build it grey".
-Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like hill inclines etc". On the city's files: "Yes, download them". On the hill: "Good, start segment 1".
+Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like hill inclines etc". On the city's files: "Yes, download them". On the hill: "Good, start segment 1". On its grey stage: "Good, build the traffic".
 
 ## Segment 1: to East 5th
 
@@ -30,6 +30,13 @@ The corners are round, with a pavement along each side street. North Grandview H
 The houses have a low wall round a flat roof, or a pitched roof with the city's slope. The brick flats and the blue hall have their two heights. The low house at the highway has its car park on the roof, and the long market its awning.
 Three car parks lie between and behind the houses. The one on the east side has a wire fence.
 The map's houses lie about 1.4 m too far to the west here, against the city's outlines and the view from above. `bake/drive.py` moves them. The other segments are not checked for this yet.
+
+### Its traffic
+
+About 98 cars and four trolleybuses drive in all, most of them round the four lanes of the whole street. In segment 1 they turn off to the right into North Grandview Highway, East 7th, 6th and 5th, and turn in to the right from East 7th, 6th and 5th. At East 6th they also cross the Drive (`turns.ts`).
+The two corners that have lights on the map have them here: the highway and East 6th. The Drive has green for about 40 s and the side street for about 17 s. Nobody drives into a corner that they cannot leave. Who comes from a side street stops at its line first, and waits for a gap.
+The buses halt at the ten real stops of the map. Their poles run on wires over the whole street, between the city's own posts (`wires.ts`, on the shared `../trolley.ts`).
+The seconds of the lights, the number of cars and who turns off are a guess.
 
 ## Controls
 
@@ -79,9 +86,11 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 6 of the 134 houses have a guessed height. Most of the others are from 2009.
-- The trolleybuses have no poles up and no wires yet.
-- No lamps, trees or materials. At night the place is dark.
-- Cars do not stop at the crossings, and none turns off. They drive over the new lines in segment 1.
+- No lamps, trees or materials yet; the posts of the lamps stand. At night the place is dark.
+- Cars turn to the right only. Nobody turns left from the Drive, and nobody comes out of the highway.
+- Past East 5th no car stops or turns off: the lights there come with their segments.
+- People do not cross the Drive yet, and nobody gets on or off a bus. The stops have a sign, and no shelter.
+- The posts stand 8.3 m from the middle or more. From about 640 m on the real street is narrower.
 - The lines stop after East 5th: the other segments have none yet.
 - The kerbs have no ramps, and the lanes behind the shops no fences or garden walls.
 
@@ -94,7 +103,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Tests
 
-`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for half an hour with no touch and both buses use their stops, the corners and car parks of segment 1 keep off its houses, cars keep right, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
+`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks of segment 1 keep off its houses, cars keep right, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
 
 ## History
 

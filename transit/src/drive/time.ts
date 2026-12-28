@@ -10,6 +10,7 @@ import { savedSky, SKIES } from '../skies.ts';
 import { FILM } from './film.ts';
 import { FIRST_HOUR, OPENS } from './hour.ts';
 import { placeCars, road } from './scene/cars.ts';
+import { dimSignals } from './scene/signals.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
 import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS, WALKERS } from './scene/light.ts';
 import { SUN, WORLD } from './scene/world.ts';
@@ -22,7 +23,7 @@ export const WEATHER = makeWeather({ conditions: makeConditions({ storm: SKIES[F
 export const DAY = makeDay({
   renderer, world: WORLD, lit: LIT, gi: GI, lights: LIGHTS, rays: RAYS, cut: CUT, weather: WEATHER,
   hour: OPENS, tau: HOUR.tau, runs: FIRST_HOUR === 'day', front: { hour: HOURS.afternoon, way: SUN }, pace: paceAt, streets: () => {},
-  tell({ day }) { FIGURES.dim(0.3 + 0.7 * day); },
+  tell({ day, exposure }) { dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },
 });
 const walk = (dt: number) => WALKERS.step(dt, look.x, reach());
 placeCars();

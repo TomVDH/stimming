@@ -20,8 +20,11 @@ NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195
 
 els = {}
+halts = []
 with open(RAW + 'osm.json', encoding='utf-8') as f:
     for e in json.load(f)['elements']:
+        if e.get('tags', {}).get('highway') == 'bus_stop':
+            halts.append((e['lat'], e['lon']))
         if e['type'] == 'way' and e.get('geometry'):
             els[e['id']] = (e.get('tags', {}), [(g['lat'], g['lon']) for g in e['geometry'] if g])
 
@@ -176,6 +179,12 @@ OPEN = {'North Grandview Highway': {-1: (6, 27), 1: (-10, 9)}}
 zebras = [[at(p) for p in l] for t, l in els.values() if t.get('footway') == 'crossing' and t.get('crossing:markings') == 'lines']
 zebras = sorted([l if l[0][0] + l[0][1] < l[-1][0] + l[-1][1] else l[::-1] for l in zebras if any(-5 < x < LONG and abs(z) < 20 for x, z in l)])
 cross = sorted((mean([mean(v) for v in s.values()]), name, s) for name, s in streets.items())
+# The bus stops on the Drive. The one at the end of a side belongs to the next street.
+halts = sorted((x, 1 if z > 0 else -1) for x, z in map(at, halts) if 0 < x < LONG and abs(z) < 16)
+# The city's posts along the Drive carry the trolley wires. They lie this far to the east against the kerbs, on both sides.
+POSTS = 1.2
+# None stands on the road, which gets narrower to the north and is not drawn so yet.
+posts = sorted((x, math.copysign(max(abs(z - POSTS), 8.3), z)) for x, z in (at((q['geometry']['coordinates'][1], q['geometry']['coordinates'][0])) for q in city('poles')) if -50 < x < LONG + 50 and abs(z - POSTS) < 10.2)
 # The lanes behind the shops, as pieces of line.
 lanes = []
 for t, l in els.values():
@@ -203,6 +212,8 @@ for x, name, s in cross:
     west, east = (num(mean(s[k])) if k in s else 'null' for k in (-1, 1))
     out.append(f"  {{ name: '{name}', west: {west}, east: {east}, wide: {WIDE.get(name, 9)}{opened(name)} }},")
 out += ['];', '/** The crossings with painted lines, each as the line that one walks. */', f'export const ZEBRAS: Point[][] = [{", ".join(map(ln, zebras))}];',
+        '/** The bus stops on the Drive: the place of the sign, and 1 on the east side or -1 on the west side. */', f'export const HALTS: [x: number, side: 1 | -1][] = [{", ".join(f"[{num(x)}, {k}]" for x, k in halts)}];',
+        '/** The city\'s posts at the kerbs of the Drive. */', f'export const POSTS: Point[] = {ln(posts)};',
         '/** The lanes behind the shops. */', f'export const LANES: Point[][] = [{", ".join(map(ln, lanes))}];',
         f'/** The houses: outline and height over their ground. slope is that of a pitched roof, in degrees. {len(houses) - real} of the {len(houses)} heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number; slope?: number }[] = [',
         *(f"  {{ line: {ln(l)}, high: {num(h)}{f', slope: {num(k)}' if k else ''} }}," for l, h, k in houses), '];', '']
