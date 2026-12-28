@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T03:41:32Z
+updated_at: 2026-12-28T03:42:17Z
 parent: stimming-1j4f
 ---
 
@@ -147,7 +147,7 @@ The river is 30 m wide on the block, so the first arch is cut. To show that arch
 
 | View | Shows |
 |---|---|
-| **1. Over the curve, from the north-east (recommended)** | About 120 m up. The bridge and the river lie on the left, the trains come round the curve in front, the glass peaks and the hall lie to the right, and the cathedral stands whole behind them. It hides nothing from here. The square is hidden |
+| **1. Over the curve, from the north-east (Tom's choice, 2026-12-27)** | About 120 m up. The bridge and the river lie on the left, the trains come round the curve in front, the glass peaks and the hall lie to the right, and the cathedral stands whole behind them. It hides nothing from here. The square is hidden |
 | 2. Over the station square, from the north-west | The square and its stairs in front, the cut hall on the left, the towers on the right. The curve and the bridge lie far behind |
 
 Both are one drag apart.
@@ -316,7 +316,7 @@ Each stage is one look by Tom. The next one starts on his word.
 ## Questions for Tom, one at a time
 
 - [x] 1. Block A, or B with the bridge head? Tom, 2026-12-27: "B, with the bridge"
-- [ ] 2. The first view: over the curve, or over the station square? Pick: over the curve
+- [x] 2. The first view: over the curve, or over the station square? Tom, 2026-12-27: "Over the curve"
 - [ ] 3. Trains in the colours of the real ones, red and white, with no names? Pick: yes
 - [ ] 4. The download of the map data, after its sizes are read? Pick: yes
 - [ ] 5. Build it grey? This ends the planning
