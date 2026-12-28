@@ -86,6 +86,9 @@ material.mrtNode = baked.bounce(albedo);
 
 // When a level changes.
 baked.level('street', { colour: sodium, k: 0.8 });
+
+// At the end: frees the pack's buffers and textures.
+baked.dispose();
 ```
 
 ## The front
@@ -93,8 +96,8 @@ baked.level('street', { colour: sodium, k: 0.8 });
 | Field | Value |
 |---|---|
 | `id`, group, role | `bakedlight`, Baked light, `effect` |
-| `takes` | `lamps` for the groups marked as lamps, `ambient` for the sky's group. Both optional: a toy can set every level itself. |
-| `partners` | Screen-space GI |
+| `takes` | `lamps`, one master level for all the lamp groups, and `ambient` for the sky's group. Both optional. Each group's own level stays the toy's call, `level()`. |
+| `partners` | `gi`, Screen-space GI |
 
 | Knob | Range | Default | Tip |
 |---|---|---|---|
