@@ -1,7 +1,6 @@
 // @ts-nocheck: the TSL types are 0.170; the runtime is 0.186.
 // The broth: a copy of the cauldron soup surface, set in the bowl.
-// Colour from the dye, a wet gloss, the room in its mirror,
-// and the iron below seen through thin broth. The same maths as soupSurface and soupBody.
+// Thin broth shows the glaze through the dye.
 import {
   Fn, If, Loop, float, int, vec2, vec3, vec4, uniform, uniformArray, texture, positionLocal, positionWorld, positionView, cameraPosition, screenUV,
   viewportSharedTexture, viewportDepthTexture, perspectiveDepthToViewZ, cameraNear, cameraFar,
@@ -12,6 +11,7 @@ import { linFit } from '../../../shared/stim.js';
 import { hash12, noise2 } from '../scene/tsl-common.ts';
 import { Color, Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3, Vector4, type Texture } from 'three/webgpu';
 import { soupR, POT } from './stage.ts';
+import { INNER_GLAZE } from './bowl.ts';
 import { FE } from '../sim/fluid.ts';
 import type { Dye } from '../scene/dye.ts';
 import type { Ripples } from '../scene/ripples.ts';
@@ -65,7 +65,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
   // Half resolution; the soup's own material hides while it renders.
   const R = reflector({ resolutionScale: 0.5, bounces: false });
   R.target.rotateX(-Math.PI / 2);
-  // The mirror's camera sees layer 0 only: the things, the paddle and the rim, not the walls.
+  // The mirror sees the bowl and ingredients on layer zero.
   const rb = R.reflector ?? R._reflectorBaseNode ?? R;
   if (rb.getVirtualCamera) { const gv = rb.getVirtualCamera.bind(rb); rb.getVirtualCamera = (cam) => { const v = gv(cam); v.layers.set(0); return v; }; }
   // The far side of the pot's inner ellipsoid along a ray from inside it.
@@ -116,11 +116,9 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     // Tipped, the rim's plane leans with the pot's up.
     const top = POT.RY + POT.RT, tw = ellFar(p, r), qw = p.add(r.mul(tw)), qy = dot(qw.sub(U.rimC), U.up).add(POT.RY);
     const inPot = smoothstep(top + 0.03, top - 0.03, qy);
-    // The inner wall, as today: dark iron warmed by the fire, no dimples.
+    // The fallback reflection uses the same glaze as the bowl.
     const nw = normalize(qw.sub(BC).div(RIv.mul(RIv))).negate();
-    const amb = mix(vec3(0.03, 0.02, 0.014), vec3(0.025, 0.028, 0.04), nw.y.mul(0.5).add(0.5));
-    const wallC = vec3(0.016, 0.015, 0.014).mul(U.keyCol.mul(max(dot(nw, U.keyDir), 0)).add(amb.mul(3)).add(U.fire.mul(0.12)))
-      .add(env(reflect(r, nw), float(0.35)).mul(0.05));
+    const wallC = litSurf(nw, r.negate(), vec3(...INNER_GLAZE.color.toArray()), INNER_GLAZE.roughness, 0.04);
     const seen = smoothstep(0.003, 0.015, length(m.sub(U.bg)));
     return mix(mix(env(r, rough), wallC, inPot), m, seen);
   };
@@ -179,7 +177,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     const mx = max(max(alb.x, alb.y), max(alb.z, 1e-3));
     const dens = mix(9, 90, T).mul(skin.mul(5).add(1).add(smoothstep(0.3, 0.6, ax.y).mul(1.5)));
     const sig = dens.mul(log(clamp(alb.div(mx), 0.04, 1)).negate().mul(0.8).add(0.35));
-    // How far the view runs under the surface before it meets the iron or a thing.
+    // Depth to the glaze or a submerged ingredient.
     const vz = perspectiveDepthToViewZ(viewportDepthTexture(), cameraNear, cameraFar);
     const tu = max(vz.div(normalize(positionView).z).sub(length(positionView)), 0);
     const below = viewportSharedTexture(screenUV).rgb;
@@ -189,7 +187,7 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     // The body: lit from above and warm from its own heat.
     const body = alb.mul(U.keyCol.mul(0.4).mul(max(dot(n, U.keyDir), 0)).add(vec3(1, 0.82, 0.62).mul(U.soupK.mul(0.42))).add(vec3(0.02, 0.022, 0.03))).toVar();
     // Light through the moving surface gathers into bright, wavy lines below it.
-    // Things under thin broth catch them; the iron takes them under the point.
+    // The glaze catches them directly below the surface point.
     const qu = p.add(rd.mul(tu)), onThing = step(tu, ellFar(p, rd).sub(0.02));
     const cq = mix(p.xz, qu.xz, onThing).add(vec2(U.keyDir.x, U.keyDir.z).mul(0.08)), ce = 0.012;
     const lap = surfH(cq.add(vec2(ce, 0))).add(surfH(cq.sub(vec2(ce, 0)))).add(surfH(cq.add(vec2(0, ce)))).add(surfH(cq.sub(vec2(0, ce)))).sub(surfH(cq).mul(4));
@@ -286,9 +284,9 @@ export function createSoup(dye: Dye, ripples: Ripples) {
     ring.assign(max(ring, 0));
     col.mulAssign(float(1).sub(exp(ring.div(-0.02)).mul(0.45)));
     col.addAssign(env(reflect(rd, normalize(n.add(vec3(0, -0.6, 0)))), float(0.05)).mul(exp(ring.div(-0.006)).mul(0.4)));
-    // The meniscus darkens the soup at the iron wall.
+    // A narrow meniscus keeps the glaze visible through shallow broth.
     const rw = length(p.xz).div(U.rs);
-    col.mulAssign(float(1).sub(smoothstep(0.9, 1, rw).mul(0.6)));
+    col.mulAssign(float(1).sub(smoothstep(0.97, 1, rw).mul(0.28)));
     // A high boil leaves a pale foam line at the wall, in clumps.
     const fb = smoothstep(0.8, 0.95, rw).mul(float(1).sub(smoothstep(0.99, 1, rw))).mul(smoothstep(0.35, 0.9, U.heat));
     If(fb.greaterThan(0), () => {

@@ -44,8 +44,8 @@ three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`)
 | `src/main.ts` | Boot and the frame loop |
 | `src/view.ts` | Renderer, camera, loop; a cut-down copy of the cauldron's view, no post chain |
 | `src/scene/stage.ts` | The bowl's measures (`POT`, `soupR`) and the camera fit |
-| `src/scene/bowl.ts` | The bowl, the table and the lights: blockout shapes |
-| `src/scene/soup.ts` | A copy of the cauldron's soup surface |
+| `src/scene/bowl.ts` | The bowl, table and lights. The indigo rim meets the ivory inner glaze at the lip. |
+| `src/scene/soup.ts` | The cauldron's soup surface adapted to reflect the ivory glaze, with a narrow meniscus |
 | `src/scene/things.ts` | A copy of the cauldron's thing views, with the four kinds loaded up front |
 | `src/input.ts` | A copy of the cauldron's input; a drag on open broth stirs |
 | `src/ui/bar.ts` | The bar, with the four picks |
@@ -60,4 +60,3 @@ None.
 ## Known issues
 
 - No favicon yet (`tools/favicons.mjs`: Tom runs it).
-- The broth's see-through wall is still the cauldron's dark iron.
