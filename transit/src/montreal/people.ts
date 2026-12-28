@@ -2,7 +2,7 @@
 import type { Person } from '../../../shared/diorama/crowd.js';
 import { nearest, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
-import { BLOCK, ground, HALL, inHall, layer, OUTLINES, PLATFORM, platformAt, RAIL, toRoad, VIADUCT } from './dims.ts';
+import { BLOCK, ground, HALL, inHall, inWell, layer, NAVE, OUTLINES, PLATFORM, platformAt, RAIL, toRoad, VIADUCT } from './dims.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
 /** How far a point lies outside an outline. It is 0 inside. */
@@ -13,8 +13,8 @@ export const open = (p: Point) => p[0] > BLOCK.x0 + 1 && p[0] < BLOCK.x1 - 1 && 
 const street = (p: Point) => ground(...p);
 /** Where a person may stand, and how high: the platforms, the hall, the streets at the top, and those at the foot. */
 const PLACES: { box: [number, number, number, number]; y: (p: Point) => number; free: (p: Point) => boolean }[] = [
-  { box: [-270, 203, 0, 104], y: () => RAIL + PLATFORM, free: p => { const l = platformAt(p)?.line; return !!l && nearest([...l, l[0]], p).d > 0.8; } },
-  { box: [HALL.x0 + 2, HALL.x1 - 2, -2, HALL.front - 2], y: () => HALL.floor, free: () => true },
+  { box: [-270, 203, 0, 104], y: () => RAIL + PLATFORM, free: p => { const l = platformAt(p)?.line; return !!l && nearest([...l, l[0]], p).d > 0.8 && !inWell(...p, 0.4); } },
+  { box: [NAVE.x0 + 1, NAVE.x1 - 1, NAVE.z0 + 1, NAVE.z1 - 1], y: () => HALL.floor, free: p => !inWell(...p, 0.6) },
   { box: [-46, 204, -23, 106], y: street, free: open },
   { box: [-274, -174, -79, 106], y: street, free: open },
 ];

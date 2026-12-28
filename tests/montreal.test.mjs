@@ -1,9 +1,10 @@
 // Transit hub, Montréal: the map lies on the block, the levels lie in order, and everything has room.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, BED, BLOCK, BOXES, DECK, ground, HALL, hill, layer, low, METRO, metroAt, PIT, PLATFORM, RAIL, ROAD, ROOFS, ROOM, RUNS, TILES, toRoad, toTrack, UNDERPASS, VIADUCT } from '../transit/src/montreal/dims.ts';
+import { BASE, BED, BLOCK, BOXES, DECK, FRONTS, ground, HALL, hill, inHall, inWell, layer, low, METRO, metroAt, NAVE, PIT, PLATFORM, RAIL, ROAD, ROOFS, ROOM, RUNS, TILES, toRoad, toTrack, UNDERPASS, VIADUCT, WELLS } from '../transit/src/montreal/dims.ts';
 import { HOUSES, LAND, METRO as LINES, PLATFORMS, ROADS, TRACKS, TREES } from '../transit/src/montreal/map.ts';
 import { standers } from '../transit/src/montreal/people.ts';
+import { GARDEN, PAVILIONS, POOL, ROOMS, TOWERS } from '../transit/src/montreal/roof.ts';
 import { spans, within } from '../transit/src/lines.ts';
 
 const { x0, x1, back, front } = BLOCK, on = ([x, z], more = 0.01) => x >= x0 - more && x <= x1 + more && z >= back - more && z <= front + more;
@@ -67,10 +68,35 @@ test('the tiles of the land have an edge at each wall of the pit, the room and t
   for (const x of [PIT.x0, PIT.x1, HALL.x0, HALL.x1]) assert.ok(TILES.x.some(v => Math.abs(v - x) < 0.06), `${x}`);
   for (const z of [PIT.back, ROOM.back, HALL.front]) assert.ok(TILES.z.some(v => Math.abs(v - z) < 0.06), `${z}`);
 });
+test('the long room lies in the hall, and each stair lands on its platform', () => {
+  for (const [x, z] of [[NAVE.x0, NAVE.z0], [NAVE.x1, NAVE.z1]]) assert.ok(inHall(x, z), `${x}, ${z}`);
+  assert.ok(NAVE.top < HALL.roof && NAVE.sill > HALL.floor + 3);
+  // An escalator climbs at 30 degrees, and has to end inside its opening.
+  assert.ok((HALL.floor - RAIL - PLATFORM) * Math.sqrt(3) < WELLS.x1 - WELLS.x0 - 1);
+  for (const z of WELLS.z) for (const x of [WELLS.x0, WELLS.x1]) for (const s of [-1, 1]) {
+    const p = [x, z + s * WELLS.half];
+    assert.ok(PLATFORMS.some(l => within(p, l.line)), `no platform under ${p}`);
+    assert.ok(p[0] > NAVE.x0 + 2 && p[0] < NAVE.x1 - 2 && p[1] > NAVE.z0 + 2 && p[1] < NAVE.z1 - 2);
+  }
+});
+test('the roof garden lies on the concrete block, and no tree stands in a room or in the pool', () => {
+  assert.ok(GARDEN.length > 30);
+  for (const p of GARDEN) assert.ok(within(p, HOUSES.bonaventure) && !within(p, POOL) && [...ROOMS, ...TOWERS, ...PAVILIONS].every(([a, b, c, d]) => p[0] < a || p[0] > b || p[1] < c || p[1] > d), `tree ${p}`);
+  for (const p of POOL) assert.ok([...ROOMS, ...PAVILIONS].every(([a, b, c, d]) => p[0] < a || p[0] > b || p[1] < c || p[1] > d), `pool ${p}`);
+  for (const r of [...ROOMS, ...TOWERS, ...PAVILIONS]) assert.ok(r[0] < r[1] && r[2] < r[3] && r[4] > ROOFS.garden);
+});
+test('each row of windows fits its storey and its house', () => {
+  const tops = { hotel: ROOFS.hotel, hotelTop: ROOFS.hotelTop, podium: ROOFS.podium, offices: ROOFS.offices, tower: ROOFS.tower, concrete: ROOFS.garden, ring: ROOFS.ring, brick: HALL.roof, doors: HALL.roof };
+  for (const [k, top] of Object.entries(tops)) { const r = FRONTS[k]; assert.ok(r.high < r.storey && r.share < 1 && r.from + r.high <= r.to && r.to <= top, k); }
+  // Fifteen rows of rooms stand over the hotel's foot.
+  const { from, to, storey, high } = FRONTS.hotel;
+  assert.equal(Math.floor((to - from - high) / storey + 1), 15);
+});
 test('everybody stands on a floor, off the roads and the rails', () => {
   const all = standers(320);
   assert.ok(all.length > 300);
   for (const { x, y, z } of all) {
+    assert.ok(!inWell(x, z, 0.3) || y < HALL.floor && !inWell(x, z), `in the stairs at ${x}, ${z}`);
     if (Math.abs(y - RAIL - PLATFORM) < 0.01) { assert.ok(toTrack([x, z]) > 1.9, `${x}, ${z}`); continue; }
     assert.ok(Math.abs(y - ground(x, z)) < 0.01, `${x}, ${y}, ${z}`);
     if (y !== HALL.floor) assert.ok(toRoad([x, z]) > 0.5 && layer(x, z) !== 'strip', `${x}, ${z}`);

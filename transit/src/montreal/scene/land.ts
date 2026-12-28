@@ -3,7 +3,7 @@ import type { Block } from '../../../../shared/diorama/field.js';
 import { beside, fine } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { faces } from '../../shapes.ts';
-import { BASE, BED, BLOCK, HALL, hill, inHall, layer, low, METRO, metroAt, ROAD, ROOM, steps, TILES } from '../dims.ts';
+import { BASE, BED, BLOCK, HALL, hill, inHall, inWell, layer, low, METRO, metroAt, ROAD, ROOM, steps, TILES } from '../dims.ts';
 import type { Layer } from '../dims.ts';
 import { METRO as LINES, ROADS, YARD } from '../map.ts';
 import { band, PARTS } from './grey.ts';
@@ -75,6 +75,8 @@ export function lid() {
   tiles((a, b, z0, z1, high) => {
     if (over(a, b, z0, z1, high) !== 'lid') return;
     const x = (a + b) / 2, z = (z0 + z1) / 2, hall = inHall(x, z);
+    // The stairs to the platforms go down here.
+    if (inWell(x, z)) return;
     (hall ? floor : quads).push(top(a, b, z0, z1, lidTop(hall)));
     under.push([[a, c, z0], [b, c, z0], [b, c, z1], [a, c, z1]]);
     boxes.push({ lo: [a, c, z0], hi: [b, lidTop(hall)(x, z) - (hall ? 0 : UNDER), z1] });

@@ -5,9 +5,9 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 # Transit hub, Montréal: Gare Centrale (`transit/src/montreal/`)
 
 A place in Transit hub ([transit.md](transit.md)). Pick it in the Place tray, or open `?place=montreal`. It stands there while it is still grey (Tom, 2026-12-28: "add it to the tray").
-Stage 1 of 10 stands: the whole block in plain grey, where nothing moves. Tom, 2026-12-28, on it: "Good, shape buildings". Plan: bean `stimming-nymv`; grey block: `stimming-6suz`.
+Stage 2 of 10 stands: the whole block in plain grey, with the houses in their real shape. Nothing moves yet. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`; buildings: `stimming-o6q4`.
 
-Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey".
+Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey". On the grey block: "Good, shape buildings, and add it to the tray".
 
 What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals, but for what "The grey block" says is built.
 
@@ -143,25 +143,45 @@ The better cut faces of `stimming-p9me` suit this block: its cut face is the lon
 | Lid | All between the ceiling over the tracks and the street. Its cut face shows how the hill grows over the tracks |
 | Strip behind the tracks | Soil that sinks to the level of the tracks when the view comes over rue Mansfield |
 | Platforms | The map gives their ends, and the tracks give their sides |
-| Houses | Plain blocks. Outlines from the map, heights from the city's model |
-| What sinks to the front | The concrete block, the house over the viaduct, the hall's walls and car park, the tower of 133 m on the edge |
+| Houses | Outlines from the map, heights from the city's model. Their shape: see The buildings |
+| What sinks to the front | The concrete block, the house over the viaduct, the hall's brick, ceiling and car park, the tower of 133 m on the edge |
 | What sinks to the back | The hotel, the offices beside the hall |
 
 A low rim shows where the concrete block stands when it has sunk.
 The sun is turned, so that it lights the long side of the first view.
 
 **Checked, 2026-12-28**, in the hidden browser pane: first view, all four sides, close views, heavy rain, night, 812 x 375, and a tall narrow window. No error but the missing favicon. Not checked: frame rate, a real phone, reduced motion.
-`tests/montreal.test.mjs`: the map lies on the block, the levels lie in order, the hill has the measured heights, trains clear the lid and the platforms, the viaduct carries every track without ground, and everybody stands on a floor.
+`tests/montreal.test.mjs`: the map lies on the block, the levels lie in order, the hill has the measured heights, trains clear the lid and the platforms, the viaduct carries every track without ground, each stair of the hall lands on its platform, no tree of the roof garden stands in a room, and everybody stands on a floor.
 
 **Known issues**
 
 - From the front the concrete block is gone, so the first view shows a wide open pit in its place.
 - From rue Mansfield the REM platform shows only in a low view.
 - In rain, some ground at the foot of the hill stays dry in patches with straight edges.
-- The house over the viaduct stands on four rows of guessed columns.
+- The house over the viaduct stands on two rows of guessed columns.
 - The terrace beside rue Mansfield has a soft, uneven shape: the city's heights have walls and stairs there.
 - Where two tracks part, the line has a corner of up to 17 degrees. The trains stage needs a smooth curve there.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
+
+## The buildings (built 2026-12-28)
+
+Still grey. The city's height model gives the roofs, and photographs give the walls, by eye.
+
+| Building | What it has | Guessed |
+|---|---|---|
+| Concrete block | Blind walls with wide ribs, five rows of office windows, the hotel's rooms round the roof, six towers for stairs and lifts, a garden with a pool and trees | The trees' places, the size of the windows |
+| Hall, inside | One long room across the tracks: shops, a row of high window grids between slanted fins, end walls with a wide window and stepped reliefs, four stairs to the platforms | Its place and size, the stairs' places, the number of windows |
+| Hall, outside | Brick with small windows under the car park | The doors |
+| Hotel | Its foot, a slab, a wing and the higher middle, with 15 rows of windows over the foot | The windows' size |
+| Offices | A wide foot, a slab with a ribbon of windows on each floor, the rooms on the roof | The number of rows |
+| Tower | Two slabs that touch, ribbons of windows, fins at the corners | The number of rows |
+| House over the viaduct | A dark band with fine ribs between two smooth ones | The columns |
+
+`roof.ts` holds the plan of the roof garden, `fronts.ts` puts windows and ribs on an outline, and `FRONTS` in `dims.ts` holds every row of windows.
+The reliefs in the hall are plain steps: the real ones have figures, which are an artist's work.
+The hall's room opens on the side that faces the camera, so two of its walls always show. Its shops have no rooms, and no stair leads to tracks 19 to 22 yet.
+
+Looked at only, nothing copied: [the concrete block](https://www.bing.com/images/search?q=Place+Bonaventure+Montr%C3%A9al+brutalist+exterior+rue+De+La+Gaucheti%C3%A8re), [the hall](https://www.bing.com/images/search?q=Montreal+Central+Station+concourse+waiting+hall+departures+board+ceiling+windows+VIA+Rail), [the hotel](https://www.bing.com/images/search?q=Fairmont+Queen+Elizabeth+hotel+Montreal+facade+Ren%C3%A9-L%C3%A9vesque+exterior), [the offices](https://www.bing.com/images/search?q=935+rue+De+La+Gaucheti%C3%A8re+Ouest+CN+headquarters+building+Montreal+Gare+Centrale+entrance), [the tower](https://www.bing.com/images/search?q=800+boulevard+Ren%C3%A9-L%C3%A9vesque+Ouest+Montr%C3%A9al+tour+Terminal+Tower+building), [the roof garden](https://www.bing.com/images/search?q=Hotel+Bonaventure+Montreal+rooftop+garden+aerial+view+pool).
 
 ## The first view
 
@@ -277,7 +297,7 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 - Whether the REM platform has glass doors at its edge. [One photograph](https://commons.wikimedia.org/wiki/File:Montr%C3%A9al_Central_Station_REM_platform.jpg) of 2023 (Ed7789, CC BY-SA 3.0) is found but not looked at.
 - Coaches and locomotive of the commuter line.
 - The traffic lights' shape.
-- Looked at: [the air picture](https://www.bing.com/maps?cp=45.4990~-73.5655&lvl=18&style=a) of the concrete block, the viaduct and the hall's roof. No photograph of the hall or the platforms yet.
+- Looked at: [the air picture](https://www.bing.com/maps?cp=45.4990~-73.5655&lvl=18&style=a) of the concrete block, the viaduct and the hall's roof. Photographs of the hall and the houses: see The buildings. None of the platforms yet.
 
 ## Questions for Tom, one at a time
 

@@ -1,67 +1,69 @@
-// The houses over the tracks as plain blocks: the hall, the offices, the hotel, the tower, the concrete block with its garden, and the house over the viaduct.
+// The houses over the tracks, in their real shape and still in grey: the offices, the hotel, the tower, the house over the viaduct, and the trees.
 import { CylinderGeometry, IcosahedronGeometry } from 'three';
 import type { Point } from '../../lines.ts';
-import { BED, BLOCK, HALL, hill, layer, ROOFS, ROOM } from '../dims.ts';
+import { BED, BLOCK, FRONTS, hill, layer, oblong, ROOFS } from '../dims.ts';
 import { HOUSES, SHEDS, TREES } from '../map.ts';
-import { band, blocksIn, body, column, PARTS, shut } from './grey.ts';
-import type { Tone } from './grey.ts';
+import { ribs, windows } from './fronts.ts';
+import { blocksIn, body, column, PARTS } from './grey.ts';
 
 /** The lowest ground under an outline, or the level of the tracks where the soil sinks. */
-const foot = (line: readonly Point[]) => Math.min(...line.map(([x, z]) => layer(x, z) === 'lid' ? hill(x, z) : Math.min(hill(x, z), BED))) - 0.2;
-const block = (tone: Tone, line: readonly Point[], low: number, high: number) => body(tone, line, low, high, blocksIn(line, low, high));
+export const foot = (line: readonly Point[]) => Math.min(...line.map(([x, z]) => layer(x, z) === 'lid' ? hill(x, z) : Math.min(hill(x, z), BED))) - 0.2;
 
-/** Builds the station hall: its floor stays, and its walls, the car park over it and the roof open to the front. */
-export function hall() {
-  const { floor, ceiling, roof } = HALL, line = HOUSES.hall;
-  PARTS.into('front', () => {
-    band('wall', shut(line), -0.3, 0.3, floor - 1.8, roof + 0.9);
-    for (const y of [ceiling, (ceiling + roof) / 2, roof - 0.8]) body(y === roof - 0.8 ? 'zinc' : 'slab', line, y, y + 0.8);
-    PARTS.box('wall', -4, 63, roof, ROOFS.hallTop, ROOM.back - 4, -6);
-  });
-}
-/** Builds the offices beside the hall. They sink when the view comes over rue Mansfield. */
+/** Builds the offices beside the hall: a wide foot, and a slab with a ribbon of windows on each floor. They sink when the view comes over rue Mansfield. */
 export function offices() {
+  const slab: Point[] = [[-18.3, -61.5], [64.8, -61.5], [64.7, -28], [-16.9, -28.5], [-18.3, -45.8]], { offices: top, officesTop, officesFoot } = ROOFS;
   PARTS.into('back', () => {
-    body('pale', HOUSES.offices, foot(HOUSES.offices), ROOFS.offices);
-    PARTS.box('pale', 8, 50, ROOFS.offices, ROOFS.officesTop, -56, -32);
+    body('pale', HOUSES.offices, foot(HOUSES.offices), officesFoot);
+    windows(HOUSES.offices, { ...FRONTS.podium, from: 20, to: officesFoot - 1 });
+    body('pale', slab, officesFoot, top);
+    windows(slab, FRONTS.offices);
+    // The dark edge of the roof, and the rooms on it.
+    body('steel', slab.map(([x, z]): Point => [x + Math.sign(x - 23) * 0.4, z + Math.sign(z + 45) * 0.4]), top, top + 0.9);
+    PARTS.box('pale', -14, 47, top, 80, -57, -33);
+    PARTS.box('zinc', -2, 48, 80, officesTop, -57, -38);
   });
 }
-/** Builds the hotel and its podium. They sink with the soil under rue Mansfield. */
+/** Builds the hotel on its foot: a long slab, a wing towards the boulevard, and a higher middle. They sink with the soil under rue Mansfield. */
 export function hotel() {
+  const { hotel: top, hotelTop, podium } = ROOFS, upper: Point[] = [[104, -58], [165.5, -58], [165.5, -30], [150.5, -30], [150.5, -43], [104, -43]];
   PARTS.into('back', () => {
-    body('white', HOUSES.hotel, foot(HOUSES.hotel), ROOFS.hotel);
-    PARTS.box('white', 97, 172, ROOFS.hotel, ROOFS.hotelTop, -60.5, -46);
-    body('pale', HOUSES.podium, foot(HOUSES.podium), ROOFS.podium);
+    body('white', HOUSES.hotel, foot(HOUSES.hotel), top);
+    windows(HOUSES.hotel, FRONTS.hotel);
+    body('white', upper, top, hotelTop);
+    windows(upper, FRONTS.hotelTop);
+    PARTS.box('zinc', 137, 147, hotelTop, hotelTop + 3.5, -56, -44);
+    PARTS.box('zinc', 154.5, 162.5, top, top + 4, 7, 19);
+    body('pale', HOUSES.podium, foot(HOUSES.podium), podium);
+    windows(HOUSES.podium, FRONTS.podium);
   });
 }
-/** Builds the low part of the station and the tower beside the hotel. The tower stands on the cut, so it opens to the front. */
+/** Builds the low brick part of the station, and the tower on its foot. The tower stands on the cut, so it opens to the front. */
 export function uphill() {
-  block('wall', HOUSES.west, 11, ROOFS.west);
-  const line = HOUSES.tower;
+  const { west, westLow, tower, towerTop, towerFoot } = ROOFS, line = HOUSES.tower;
+  body('wall', HOUSES.west, 11, westLow, blocksIn(HOUSES.west, 11, westLow));
+  PARTS.box('wall', 89.5, 119.5, westLow, west, -20.5, 84);
+  windows(oblong(89.5, 119.5, -20.5, 84), { ...FRONTS.brick, from: 28, to: 30 });
   PARTS.into('front', () => {
-    body('pale', line, foot(line), ROOFS.podium);
-    PARTS.box('zinc', 142, 163.4, ROOFS.podium, ROOFS.tower, 44, BLOCK.front);
+    body('pale', line, foot(line), towerFoot);
+    windows(line, { ...FRONTS.podium, from: 22, to: towerFoot - 1 });
+    // Two slabs that touch. Ribbons of windows run round them, between pale fins at the corners.
+    for (const [a, b, c, d] of [[142, 163.4, 46, BLOCK.front], [124.4, 142, 49, 88]] as const) {
+      PARTS.box('white', a, b, towerFoot, tower, c, d);
+      windows(oblong(a, b, c, d), FRONTS.tower);
+      ribs(oblong(a, b, c, d), 'white', 100, 1, 0.5, towerFoot, tower);
+    }
+    PARTS.box('zinc', 138, 151, tower, towerTop, 55, 79);
   });
 }
-/** Builds the big concrete block over the tracks, with the garden on its roof. It opens to the front, down to the tracks. */
-export function concrete() {
-  const line = HOUSES.bonaventure, { garden, ring, pavilion } = ROOFS, f = BLOCK.front;
-  const down = (x: number, z: number) => Math.min(hill(x, z), BED) - 0.2;
-  PARTS.into('front', () => {
-    body('wall', line, down, garden);
-    for (const [a, b, c, d] of [[-166, -44, -23.5, -6], [-165, -42, 88, f], [-165, -149, -6, 88], [-60, -46, -6, 88]] as const) PARTS.box('wall', a, b, garden, ring, c, d);
-    PARTS.box('pale', -125, -88, garden, pavilion, 25, 72);
-    PARTS.box('grass', -149, -60, garden, garden + 0.3, -6, 88);
-  });
-  // A low rim shows where it stands when it has sunk.
-  band('wall', shut(line).filter(p => p[1] < f - 0.1), -0.3, 0.3, down, (x, z) => Math.min(hill(x, z), BED) + 0.35);
-  PARTS.into('back', () => body('pale', HOUSES.annex, foot(HOUSES.annex), 12.4));
-}
-/** Builds the house over the viaduct and rue Saint-Antoine, on its columns. It opens to the front, so that the trains show. */
+/** Builds the house over the viaduct and rue Saint-Antoine: a blind wall with fine ribs between two smooth bands, on round columns. It opens to the front, so that the trains show. */
 export function over() {
+  const { underOver, over: top, overEnds } = ROOFS, line = HOUSES.over, main: Point[] = [[-213.8, -3], [-215.2, 76], [-172.4, 76], [-167.4, 4.9], [-172, 4.7], [-172, -3]];
   PARTS.into('front', () => {
-    body('pale', HOUSES.over, ROOFS.underOver, ROOFS.over);
-    for (const x of [-213, -170]) for (let z = 52; z < 84; z += 10) column('pale', x, z, 0.5, hill(x, z) - 0.3, ROOFS.underOver);
+    body('pale', line, underOver, overEnds);
+    body('pale', main, overEnds, top);
+    windows(line, { from: 13, to: 22, storey: 20, high: 8.6, every: 200, share: 0.97 }, 'steel', 8);
+    ribs(line, 'zinc', 1.5, 0.35, 0.3, 13, 21.6, 8);
+    for (const x of [-212.5, -172.5]) for (let z = 52; z < 84; z += 10) column('pale', x, z, 0.34, hill(x, z) - 0.3, underOver);
   });
   for (const l of SHEDS) { const y = hill(...l[0]); body('steel', l, y + 2.6, y + 2.9); for (const [x, z] of l) column('steel', x, z, 0.08, y - 0.2, y + 2.6); }
 }

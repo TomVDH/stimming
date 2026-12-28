@@ -13,7 +13,11 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/land.ts` | The soil up to the tracks, the lid over their room, the strip that sinks, the metro's tunnel, the streets |
 | `scene/station.ts` | The viaduct, the room's back wall and columns, rails and platforms |
-| `scene/houses.ts` | The hall, the houses, the bus shelters, plain trees |
+| `roof.ts` | The plan of the roof garden on the concrete block (pure, tested) |
+| `scene/fronts.ts` | Rows of windows and ribs on the walls of any outline |
+| `scene/hall.ts` | The station hall, its long room and its stairs |
+| `scene/concrete.ts` | The concrete block and its garden |
+| `scene/houses.ts` | The offices, the hotel, the tower, the house over the viaduct, the bus shelters, plain trees |
 | `scene/boxes.ts` | Trains and cars as plain boxes |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |

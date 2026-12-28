@@ -18,13 +18,37 @@ export const ROOM = { ceiling: 10.15, back: -24, x: -47 };
 /** The space that the concrete block takes out of the hill, down to the tracks. */
 export const PIT = { x0: -173.5, x1: ROOM.x, back: -25 };
 /** The station hall: its floor, its ceiling and its roof, which is a car park. The floor and the ceiling are guesses. */
-export const HALL = { x0: -9, x1: 64.5, front: 86.5, floor: 12, ceiling: 20, roof: 30 };
+export const HALL = { x0: -9, x1: 64.5, front: 86.5, floor: 12, ceiling: 21.4, roof: 30 };
+/** The long room of the hall, across the tracks. Its place and its size are guesses from photographs: the four stairs in its middle go to the platforms under it.
+ * sill is the foot of the high windows, over the shops, and fin the space between two slanted fins. */
+export const NAVE = { x0: 14, x1: 44, z0: -14, z1: 85.5, sill: 16.4, top: 21.4, fin: 8.3 };
+/** The openings of its stairs in the floor, over the platforms of the REM and of tracks 13 to 18. half is half their width. */
+export const WELLS = { x0: 24, x1: 35, half: 1.8, z: [10.4, 32.4, 49, 65.5] };
+/** True over an opening of the stairs. */
+export const inWell = (x: number, z: number, more = 0) => x > WELLS.x0 - more && x < WELLS.x1 + more && WELLS.z.some(m => Math.abs(z - m) < WELLS.half + more);
 /** A road lies a little over the ground. */
 export const ROAD = 0.08;
 /** The metro's tunnel, 22.6 m under the street at its station. half is half its width; the other heights are guesses. */
 export const METRO = { platform: -10, rail: -11.1, floor: -11.5, ceiling: -6.6, half: 3.4 };
 /** The roofs over height 0, from the city's height model. */
-export const ROOFS = { garden: 55, ring: 61, pavilion: 62, over: 27, underOver: 10.4, hotel: 91, hotelTop: 100, podium: 35.8, west: 31, tower: 133, offices: 76, officesTop: 88.5, hallTop: 38 };
+export const ROOFS = { garden: 55, ring: 61, over: 27, overEnds: 24, underOver: 10.4, hotel: 91, hotelTop: 100, podium: 35.5, west: 31, westLow: 23.5, tower: 133, towerTop: 140, towerFoot: 32.5, offices: 75.5, officesTop: 89, officesFoot: 33, hallTop: 37.5 };
+/** Rows of windows on a wall: from and to are heights, storey is the step from row to row, high is a window's height.
+ * every is the space from window to window, and share is how much of it is glass. */
+export interface Rows { from: number; to: number; storey: number; high: number; every: number; share: number }
+/** The windows of the houses, by eye from photographs. The number of floors is published for the hotel, the offices and the concrete block. out is how far they stand before the wall. */
+export const FRONTS = {
+  out: 0.04,
+  hotel: { from: 38.4, to: 90, storey: 3.35, high: 1.6, every: 3.6, share: 0.72 },
+  hotelTop: { from: 92.6, to: 99.4, storey: 3.35, high: 1.6, every: 3.6, share: 0.72 },
+  podium: { from: 24.5, to: 34.6, storey: 5, high: 2.2, every: 9, share: 0.94 },
+  offices: { from: 35, to: 74.5, storey: 3.6, high: 1.7, every: 4.2, share: 0.94 },
+  tower: { from: 34.6, to: 131.5, storey: 3.7, high: 1.9, every: 4, share: 0.96 },
+  /** The concrete block is blind up to its offices. */
+  concrete: { from: 35, to: 54, storey: 4.1, high: 2.1, every: 3.2, share: 0.8 },
+  ring: { from: 56.3, to: 60.4, storey: 5, high: 2.2, every: 4, share: 0.78 },
+  brick: { from: 26.4, to: 28.4, storey: 5, high: 1.3, every: 3.4, share: 0.7 },
+  doors: { from: 12.6, to: 16.4, storey: 9, high: 3.4, every: 7.5, share: 0.7 },
+} satisfies Record<string, Rows | number>;
 
 /** The height of the hill at a point, as if no track ran under it. */
 export function hill(x: number, z: number): number {
@@ -47,13 +71,15 @@ export const ground = (x: number, z: number) => inHall(x, z) ? HALL.floor : laye
 /** The middle of the metro's tunnel at z. */
 export const metroAt = (z: number) => LINES.reduce((s, [a, b]) => s + a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]), 0) / LINES.length;
 
+/** The outline of a box on the ground. */
+export const oblong = (x0: number, x1: number, z0: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 /** Numbers from a to b in even steps, with the extra ones between them. */
 export function steps(a: number, b: number, step: number, extra: readonly number[] = []): number[] {
   const n = Math.max(1, Math.round((b - a) / step)), all = [...Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), ...extra.filter(v => v > a && v < b)].sort((p, q) => p - q);
   return all.filter((v, i) => !i || v - all[i - 1] > 0.05);
 }
 /** The land goes by tiles with these edges. */
-export const TILES = { x: steps(BLOCK.x0, BLOCK.x1, 4, [PIT.x0, PIT.x1, HALL.x0, HALL.x1]), z: steps(BLOCK.back, BLOCK.front, 5.5, [PIT.back, ROOM.back, HALL.front]) };
+export const TILES = { x: steps(BLOCK.x0, BLOCK.x1, 4, [PIT.x0, PIT.x1, HALL.x0, HALL.x1, WELLS.x0, WELLS.x1]), z: steps(BLOCK.back, BLOCK.front, 5.5, [PIT.back, ROOM.back, HALL.front, ...WELLS.z.flatMap(z => [z - WELLS.half, z + WELLS.half])]) };
 
 /** The ways of the trains: from the top end of each track down over the switches to the foot of the hill. */
 export const RUNS: Record<string, Point[]> = Object.fromEntries(TRACKS.filter(t => t.line[t.line.length - 1][0] > 200).map(({ track, line }) => {

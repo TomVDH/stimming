@@ -20,7 +20,7 @@ import { camera, fill, scene, WORLD } from './world.ts';
 
 export type { Tone };
 /** The greys. The boxes that stand for trains and cars have a quiet colour. */
-const COLOURS: Partial<Record<Tone, number>> = { slab: 0x85837e, floor: 0x86847e, pale: 0x96948d, wall: 0x7b7973, bed: 0x6f6c66, road: 0x57585a, steel: 0x54575b, zinc: 0x8b8f92, rail: 0x55504a, blue: 0x56687a, white: 0xb4b2ab, red: 0x8a4a42, green: 0x6f8f5c, yellow: 0xa38a4a, grass: 0x74786a, leaf: 0x6a7060, black: 0x4a4c4e, glass: 0x9fb0b8 };
+const COLOURS: Partial<Record<Tone, number>> = { slab: 0x85837e, floor: 0x86847e, pale: 0x96948d, wall: 0x7b7973, bed: 0x6f6c66, road: 0x57585a, steel: 0x54575b, zinc: 0x8b8f92, rail: 0x55504a, blue: 0x56687a, white: 0xb4b2ab, red: 0x8a4a42, green: 0x6f8f5c, yellow: 0xa38a4a, grass: 0x74786a, leaf: 0x6a7060, black: 0x4a4c4e, glass: 0x565f66 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 /** The puddles' mirror. It lies at the height of rue Saint-Antoine, so the hill mirrors only the sky. */
 export const PUDDLE = makePuddle({ renderer, scene, camera, fill, values: fxValues(WETGROUND_FX, TOY), picture: fxValues(PUDDLEMIRROR_FX, TOY) });
