@@ -29,6 +29,8 @@ import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
+import { loadStair } from './scene/bakedstair.ts';
+import { TRIAL, startTrial } from './trial.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
 import { createNote } from './ui/note.ts';
@@ -53,7 +55,7 @@ const sound = streetSound(document.getElementById('stage')!, tv);
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
-  const [view] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick()]);
+  const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), TRIAL ? loadStair() : null]);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   H.posters = shop.posters;
@@ -111,6 +113,7 @@ try {
     e.preventDefault();
     H.home();
   });
+  const trial = baked && startTrial(view, street, baked, () => SKYV.skHour, () => shot);
   const ahead = view.camera.position.clone();
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
@@ -165,7 +168,7 @@ try {
     if ((!still && tv?.state !== 'sleep') || held || box || shovel.busy) view.wake();
   });
   // The console reads the scene from here.
-  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
+  (window as unknown as { __dep: unknown }).__dep = { view, trial, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   view.start();
@@ -212,7 +215,7 @@ try {
     if (opening!.on && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift'].includes(e.key)) opening!.skip();
   }, { capture: true });
   void Promise.resolve(introDone).then(() => {
-    opening!.play();
+    if (trial) { opening!.skip(); trial.again(); } else opening!.play();
     // The bar builds its sheets late.
     note = createNote(stageEl, () => !opening!.on, on => { shovel.hide(); view.cut(on ? NOTE : shot); view.wake(); });
   });

@@ -21,13 +21,15 @@ export interface Street {
   panes: Pane[];
   /** The smoke over the neighbours' chimneys. */
   smoke: Plume[];
+  /** The curved stair, its landing and the rain pipe. */
+  stairs: Group;
   /** Takes the lamps' level from LEVEL. */
   dim(): void;
 }
 
 /** look gives the ground's own snow, for what lies on the cars. */
 export function createStreet(look: SnowLook): Street {
-  const g = new Group(), near = new Group(), front = new Group(), side = new Group();
+  const g = new Group(), stairs = new Group(), near = new Group(), front = new Group(), side = new Group();
   // On the side street, local +x runs to -z.
   // A baked mesh keeps world normals: its slope comes from them.
   const up = normalGeometry.normalize(), snow = look({ depth: float(1), around: float(1), loose: float(0), slope: up.xz.div(up.y.max(0.15)).negate() });
@@ -35,7 +37,7 @@ export function createStreet(look: SnowLook): Street {
   g.add(front, side);
 
   const sills: Site[] = [];
-  const panes = building(g, front, side, sills);
+  const panes = building(g, front, side, sills, stairs);
 
   // Row houses down each street, into the snow.
   const a = HOUSE.side + 0.05;
@@ -71,6 +73,7 @@ export function createStreet(look: SnowLook): Street {
   car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
   bake(g);
   layBrick(g);
+  g.add(bake(stairs));
   for (const m of bake(near).children) m.layers.enable(CASTS);
   g.add(near);
   const sites = walkSites();
@@ -85,7 +88,7 @@ export function createStreet(look: SnowLook): Street {
   g.add(far.group);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g, sites, panes, smoke: plumes(flues, far.flues),
+    group: g, stairs, sites, panes, smoke: plumes(flues, far.flues),
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);
