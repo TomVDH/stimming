@@ -68,6 +68,10 @@ export interface BarPlace {
   /** False hides the rows of the traffic sim. */
   traffic?: boolean;
 }
+/** The vehicle rows by what a place has: any vehicle, cars on springs, buses on springs, and headlamps that light the road. */
+export const VEHICLE_ROWS = {
+  look: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint'], cars: ['rate', 'damp', 'high'], buses: ['busRate', 'busDamp', 'busHigh'], beams: ['beam'],
+} as const;
 const CAMERA: readonly [CamKey, string, Range][] = [
   ['az', 'Bearing', [-180, 180, 1]], ['el', 'Pitch', [0, 80, 0.5]], ['zoom', 'Zoom', [0.1, 3, 0.01]], ['dist', 'Distance (m)', [30, 600, 1]],
   ['fov', 'Lens (degrees)', [10, 70, 1]], ['lx', 'Look along', [-140, 180, 0.5]], ['ly', 'Look at height', [-26, 80, 0.1]], ['lz', 'Look at depth', [-165, 108, 0.5]],

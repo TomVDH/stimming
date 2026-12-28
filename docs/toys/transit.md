@@ -25,6 +25,9 @@ Tom, 2026-12-25, on Commercial–Broadway: "its part of the traffic junction one
 The first place was called Belgium until 2026-12-26, when Tom chose "Classic" for it. Its id stays `belgium`. Commercial–Broadway was called Vancouver until 2026-12-27, when Tom named it "Cmml-Bdwy", because two more places are in Vancouver. Its id stays `vancouver`.
 The Place tray in the bar (key P) shows them all, each with its own icon (Tom, 2026-12-27: "we want icons for all of them in an object tray"). A pick fades the picture out, shows a card with the place's icon and a load line, and fades the new picture in; the intro does not play again. `?place=belgium`, `?place=vancouver`, `?place=brussels`, `?place=mechelen` and `?place=waterfront` open one directly. A trial place opens by its address only: the Drive, one long street in plain grey, at `?place=drive` ([transit-drive.md](transit-drive.md)). Each place keeps its own hour, weather and Dev values.
 
+All places start from the same picture values: tone curve, film, bounced light, wet streets, window tint and traced reflections. They stand once, as `HUB` in `shared/fx-presets.js`; a place adds only what is its own, such as the dark night of Commercial–Broadway (Tom, 2026-12-27: "Go by which one has the msot complete, well wired, granular and as per our stndrds, settings"). `tests/transit-picture.test.mjs` keeps them the same.
+A place's bar shows the vehicle rows that work there, from `VEHICLE_ROWS` in `src/bar.ts`.
+
 ## Idea
 
 A block of city, cut open: a main station with six tracks on a viaduct, a road full of traffic, a crossroads with three lanes each way, trams, and a concourse at the bottom. Two subway lines in an X are built, but out for now: `SUBWAY` in `dims.ts` brings them back (Tom, 2026-12-25: "take off the subway out of this one for now"). Behind the station lies a bus and tram square with a roundabout and a small park.

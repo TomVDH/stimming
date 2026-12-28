@@ -1,5 +1,5 @@
 // The bar of Brussels.
-import { makeBar } from '../../bar.ts';
+import { makeBar, VEHICLE_ROWS } from '../../bar.ts';
 import { FILM, GRADE } from '../film.ts';
 import { FIRST_HOUR } from '../hour.ts';
 import { CUT, PUDDLE, SKIN } from '../scene/grey.ts';
@@ -15,7 +15,7 @@ export const ui = makeBar({
   toy: TOY, home: 'Look over avenue Fonsny again', first: { hour: FIRST_HOUR, sky: FIRST_SKY },
   world: WORLD, view: VIEW, day: DAY, hour: HOUR, weather: WEATHER, loop: LOOP, puddle: PUDDLE, rain: RAIN, lit: LIT, shade: SHADE, gi: GI, lights: LIGHTS,
   skin: SKIN, cut: CUT, people: FIGURES, grade: GRADE, film: FILM, vehicles: V,
-  rows: ['mirror', 'trace', 'rays', 'inside', 'lamps', 'glass', 'tint'], traffic: false,
+  rows: [...VEHICLE_ROWS.look, ...VEHICLE_ROWS.cars, ...VEHICLE_ROWS.buses],
   scene: [{ id: 'market', label: 'Sunday market', type: 'toggle', value: FIRST_MARKET, persist: true, onToggle(on) { showMarket(on); LOOP.draw(); LOOP.wake(); } }],
   ranges: { lx: [-72, 178, 0.5], ly: [-20, 80, 0.1], lz: [-165, 80, 0.5] },
 });
