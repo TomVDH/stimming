@@ -101,7 +101,7 @@ Steps, in this order. Each is a change in the kit: agree with the Transit hub ch
 
 - [ ] 1. Pieces of 60 m along the street. What is out of view is not drawn. `parts.ts`, `weld()`. Before the materials of segment 1
 - [ ] 2. Packed corners: 20 bytes and an index. Place in steps of 1 mm, and the colour in half floats, because tints go up to 5 and 8 bits spoil dark colours. `parts.ts`; also `cover.ts` and `skinOf()` in `shared/vehicles/trace.ts`, which read the places without the mesh's matrix. Before the materials of segment 1
-- [ ] 3. Trees as copies of a few models. `trees.ts`, and `cut.ts` must read the copy's place. It saves the most. Segments 1 to 4 stand without it, at 98 MB for the whole strip. Before segment 5
+- [ ] 3. Trees as copies of a few models. `trees.ts`, and `cut.ts` must read the copy's place. It saves the most. Segments 1 to 5 stand without it, at 131 MB for the whole strip
 - [ ] 4. Simple shapes far off. The gain is small, so only when a measurement asks for it
 
 The grey, the traffic and the people of segment 1 need none of these.

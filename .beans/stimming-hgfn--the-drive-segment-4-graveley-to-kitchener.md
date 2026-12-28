@@ -59,9 +59,9 @@ Tom, 2026-12-28: "Good, start segment 4".
 - [x] Real fronts on the 22 houses on the Drive
 - [x] The 20 street trees on the Drive, boxes with bushes, terraces and rails that people walk around
 - [x] Each front looked at by day next to its picture. The striped awning at Grant only from the side
-- [ ] A look by night
+- [x] A look by night: done with segment 5
 - [ ] Time of a frame in a shown pane: the Mac was busy
-- [ ] Tom's look
+- [x] Tom's look: "Good, start segment 5", 2026-12-28
 
 Left out: terraces on the road, shelters, trees in the side streets, names and signs.
 Shapes of the whole strip: 98 MB, 0.81 million triangles.

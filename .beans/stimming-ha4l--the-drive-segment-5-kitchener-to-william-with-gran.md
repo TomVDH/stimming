@@ -1,7 +1,7 @@
 ---
 # stimming-ha4l
 title: 'The Drive, segment 5: Kitchener to William, with Grandview Park'
-status: draft
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
@@ -40,4 +40,22 @@ Models of their own, one at a time (proposal): the row with coloured awnings bef
 
 ## Street
 
-Lights at Charles (1,034 and 1,055 m). Bus stops at 1,072 m (east) and 1,118 m (west). Grandview Park lies from 1,050 to 1,141 m on the west side, and goes 135 m back from the Drive: about 90 by 128 m. The strip reaches only 60 m to that side, so the ground must grow here. At the Drive the park has low stone steps, a paved edge, a shelter and tall trees.
+Lights at Charles (1,034 and 1,055 m). Bus stops at 1,072 m (east) and 1,118 m (west). Grandview Park lies from 1,050 to 1,141 m on the west side, and goes 135 m back from the Drive: about 90 by 128 m. The strip reaches only 60 m to that side, so the back of the park is left out. At the Drive the park has low stone steps, a paved edge, a shelter and tall trees.
+
+## Stage 1, ground, traffic, buildings and the park: built 2026-12-28
+
+Tom, 2026-12-28: "Good, start segment 5".
+
+- [x] Reference pictures saved first, 36 of them, outside git (`eastvan/bake/raw/drive/look/`), two of them from above
+- [x] Heights read from Street View; the brick flats have three floors, not the low row of the first walk
+- [x] Corners, lines, painted crossings and lights at Charles; ways off and in at Charles and William
+- [x] Real fronts on the 15 houses on the Drive
+- [x] Grandview Park, 48 m deep: paving, paths, memorial with its low walls, hut, shelter, flag, tables, benches, hire bicycles, 26 trees
+- [x] Street trees, boxes with bushes, terraces, and the red parasols at the kerb
+- [x] Each front looked at by day, and three views by night. Not looked at: the rain
+- [ ] Time of a frame in a shown pane, and a phone
+- [ ] Tom's look
+
+Left out: the back of the park (playground, water play, court), which lies past the strip's edge; terraces on the road; people in the park; names and signs.
+Shapes of the whole strip: 131 MB, 1.09 million triangles.
+A car that turned off could touch one that stood in the lane just past the corner: fixed in `traffic.ts`. Eight seeds of ten minutes each run with no touch.

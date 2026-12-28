@@ -1,26 +1,28 @@
-// The built segments of the Drive, from North Grandview Highway to Kitchener Street: their corners, paint, car parks and roofs. Pure: no three.js here.
-// The map gives the streets, the crossings and the houses. What this file adds is read from above and from Street View (July 2024), and nothing is copied.
+// The Drive from North Grandview Highway to William Street: its corners, paint, car parks and roofs. Pure: no three.js here.
+// The map gives the streets, the crossings and the houses. What this file adds is read from above and from Street View (2018 to 2026), and nothing is copied.
 import { beside, fine, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, part, STREET } from './dims.ts';
 import { CROSS, HOUSES, ZEBRAS } from './map.ts';
 
-/** The built part ends here, past the corners of Kitchener Street. */
-export const END = 955;
+/** The street ends here, at the edge of the strip. */
+export const END = BLOCK.x1 - 0.5;
 const { half, pave } = STREET;
-/** A house counts to the built part by its middle. */
-export const own = (line: readonly Point[]) => line.reduce((s, p) => s + p[0], 0) / line.length < 938;
 
 /** A round corner: its radius, how far it reaches along the Drive and into the side street, and the pavement's width there. */
 export const CORNER = { r: 4.5, along: 8, into: 8, walk: 3.9 };
 /** One corner of a side street with the Drive. x is the side street's kerb, a the way along the Drive from it, and b the side of the Drive. walk is the pavement's width beside the side street. */
 export interface Corner { x: number; a: 1 | -1; b: 1 | -1; walk: number }
-/** The corners of the straight side streets. The pavement gets narrower where a house stands close. */
+/** Grandview Park on the west side, from Charles Street to William Street: from x to x. */
+export const PARK = { x0: 1050.5, x1: 1140.4 };
+// The pavement beside the park is this wide in the two side streets.
+const PATH = 2.4;
+/** The corners of the straight side streets. The pavement gets narrower where a house stands close, and beside the park. */
 export const CORNERS: Corner[] = CROSS.filter(c => !c.open).flatMap(c => (['west', 'east'] as const).flatMap(side => {
   const mid = c[side], b = side === 'east' ? 1 : -1;
   return mid === null || mid > END ? [] : ([-1, 1] as const).map((a): Corner => {
     const x = mid + a * c.wide / 2, near = Math.min(...HOUSES.flatMap(h => h.line).filter(p => p[1] * b > 0 && (p[0] - x) * a > 0).map(p => (p[0] - x) * a));
-    return { x, a, b, walk: Math.min(CORNER.walk, near - 0.15) };
+    return { x, a, b, walk: Math.min(b < 0 && (Math.abs(x - PARK.x0) < 1 && a > 0 || Math.abs(x - PARK.x1) < 1 && a < 0) ? PATH : CORNER.walk, near - 0.15) };
   });
 }));
 /** The outline of a corner's pavement: round at the kerb, then a leg along each street. */
@@ -49,7 +51,7 @@ export const WIDER: Point[][] = [[[0, half], [11, half], [8.9, half + 1.6], [8.2
 /** The paint. Lines are drawn along the Drive between the crossings. */
 export const PAINT = { line: 0.12, lane: 3.4, dash: 3, every: 9, zebra: 2, bar: 0.3, stop: 0.45 };
 /** Where the lines along the Drive run: from x to x. */
-export const RUNS: [number, number][] = [[31, 146.4], [172, 254], [265, 347.8], [372.8, 449], [473.4, 554], [567.5, 648], [678, 756.5], [769.5, 838.9], [874.6, 938]];
+export const RUNS: [number, number][] = [[31, 146.4], [172, 254], [265, 347.8], [372.8, 449], [473.4, 554], [567.5, 648], [678, 756.5], [769.5, 838.9], [874.6, 938], [951, 1033.6], [1056.9, 1138], [1152, END]];
 /** East 1st is the wide street: its middle, half its width, and from where to where its lines run on each side. */
 export const WIDE = { x: 662.7, half: 7.5, from: 16, to: 59 };
 /** The crossings with two painted lines, cut at the kerbs. */
@@ -59,7 +61,7 @@ export const CROSSINGS: Point[][] = ZEBRAS.filter(l => l[0][0] < END && l[l.leng
   return on.length > 8 ? [on[0], on[on.length - 1]] : [];
 }).filter(l => l.length);
 /** The lines where cars wait: from z to z. They keep right. */
-export const WAITS: { x: number; from: number; to: number }[] = [{ x: 147.6, from: 0.3, to: half - 0.4 }, { x: 170.9, from: 0.4 - half, to: -0.3 }, { x: 30.4, from: 0.4 - half, to: -0.3 }, { x: 348.7, from: 0.3, to: half - 0.4 }, { x: 372, from: 0.4 - half, to: -0.3 }, { x: 449.9, from: 0.3, to: half - 0.4 }, { x: 472.4, from: 0.4 - half, to: -0.3 }, { x: 648.8, from: 0.3, to: half - 0.4 }, { x: 677.3, from: 0.4 - half, to: -0.3 }, { x: 839.7, from: 0.3, to: half - 0.4 }, { x: 873.8, from: 0.4 - half, to: -0.3 }];
+export const WAITS: { x: number; from: number; to: number }[] = [{ x: 147.6, from: 0.3, to: half - 0.4 }, { x: 170.9, from: 0.4 - half, to: -0.3 }, { x: 30.4, from: 0.4 - half, to: -0.3 }, { x: 348.7, from: 0.3, to: half - 0.4 }, { x: 372, from: 0.4 - half, to: -0.3 }, { x: 449.9, from: 0.3, to: half - 0.4 }, { x: 472.4, from: 0.4 - half, to: -0.3 }, { x: 648.8, from: 0.3, to: half - 0.4 }, { x: 677.3, from: 0.4 - half, to: -0.3 }, { x: 839.7, from: 0.3, to: half - 0.4 }, { x: 873.8, from: 0.4 - half, to: -0.3 }, { x: 1034.4, from: 0.3, to: half - 0.4 }, { x: 1056.1, from: 0.4 - half, to: -0.3 }];
 /** One painted crossing: triangles in three colours, n fields between two points. */
 function painted([x0, z0]: Point, [x1, z1]: Point, n: number, k: number): { line: Point[]; hue: 'red' | 'green' | 'white' }[] {
   const w = PAINT.zebra - 0.3, long = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / long, dz = (z1 - z0) / long, at = (s: number, d: number): Point => [x0 + dx * s - dz * d, z0 + dz * s + dx * d];
@@ -68,10 +70,11 @@ function painted([x0, z0]: Point, [x1, z1]: Point, n: number, k: number): { line
     return [{ line: [at(a, s), at(a, -s), at(b, s)], hue: main }, { line: [at(a, -s), at(b, -s), at(b, s)], hue: i % 3 === 1 ? main === 'red' ? 'green' as const : 'red' as const : 'white' as const }];
   }).flat();
 }
-/** The painted ground between the lines of the crossings at East 4th and East 1st. */
+/** The painted ground between the lines of the crossings at East 4th, East 1st and Charles. */
 export const ART = [
   ...[352, 368.9].flatMap((x, k) => painted([x, 0.7 - half], [x, half - 0.7], 6, k)),
   ...[651.6, 674.5].flatMap((x, k) => painted([x, 0.7 - half], [x, half - 0.7], 6, k)), ...[-12.8, 10.8].flatMap((z, k) => painted([656, z], [669.4, z], 6, k)),
+  ...[1037.3, 1053.2].flatMap((x, k) => painted([x, 0.7 - half], [x, half - 0.7], 6, k)),
 ];
 
 /** A car park: its ground, and lines between the bays. Each line goes from a point to a point. yard is true for a concrete ground. */
@@ -103,6 +106,10 @@ export const LOTS: Lot[] = [
   // West of the Drive, Kitchener is a square for people on foot. The road begins behind it.
   { ground: [[937, -11.4], [953.2, -11.4], [953.2, -38], [937, -38]], bays: [], yard: true },
   { ground: [[940, -38], [949, -38], [949, -59.4], [940, -59.4]], bays: [] },
+  // Behind the brick flats and the green row, with cars along the walls and the lane. Then behind the shops across the street.
+  { ground: [[954.4, -32.2], [984, -32.2], [984, -45.2], [954.4, -45.2]], bays: rowsOver(979, 983.8, 2.6, -44.6, -34.2) },
+  { ground: [[984.8, -29.4], [1013.9, -29.4], [1013.9, -45.2], [984.8, -45.2]], bays: [...rowsOver(985, 989.8, 2.6, -44.6, -31.6), ...rowsOver(997, 1001.8, 2.6, -44.6, -34.2)] },
+  { ground: [[954.4, 37.2], [988.4, 37.2], [988.4, 46.6], [954.4, 46.6]], bays: rows(957, 986.7, 2.7, 37.6, 42.4) },
 ];
 /** The wire fence before that car park, with its way in. */
 export const FENCE: { line: Point[]; high: number; step: number }[] = [{ line: [[194.4, 13], [201.6, 13]], high: 1.8, step: 2.4 }, { line: [[206.8, 13], [214.4, 13]], high: 1.8, step: 2.5 }];
@@ -115,6 +122,7 @@ export const TERRACES: { from: number; to: number; side: 1 | -1; far: number }[]
   { from: 414.4, to: 416.5, side: -1, far: 9.6 }, { from: 483.8, to: 487.6, side: -1, far: 10.1 },
   { from: 576.4, to: 580.6, side: -1, far: 10.2 }, { from: 582, to: 590.4, side: -1, far: 10.2 }, { from: 646.2, to: 650.8, side: 1, far: 9.9 },
   { from: 800.6, to: 811.4, side: -1, far: 9.4 }, { from: 886.8, to: 893.6, side: -1, far: 10.2 }, { from: 928.6, to: 935, side: -1, far: 10 }, { from: 805.4, to: 841.6, side: 1, far: 9.3 },
+  { from: 985.6, to: 1010, side: -1, far: 9.6 }, { from: 953, to: 966.4, side: 1, far: 9.4 }, { from: 977, to: 984.4, side: 1, far: 9.9 }, { from: 1070.6, to: 1088, side: 1, far: 9.5 }, { from: 1105.4, to: 1125, side: 1, far: 9.6 },
 ];
 
 /** A house with a lower and an upper part: a point in it, the height of the low part, and the outline and height of the upper one. */
@@ -127,7 +135,13 @@ export const STEPS: { at: Point; low: number; line: Point[]; high: number }[] = 
   // The long white house: its upper floors stand back between two towers.
   { at: [820, 30], low: 4.9, line: [[804.5, 42.2], [804.4, 11.7], [810.3, 11.7], [810.3, 17], [834.6, 17], [834.6, 11.6], [840.9, 11.6], [841, 41.9]], high: 11.9 },
   { at: [138, -26], low: 10.4, line: [[148, -16.4], [128.9, -16.3], [128.8, -40.5], [147.9, -40.6]], high: 13.2 },
+  // The dark flats at Charles: the two upper floors stand back behind their balconies.
+  { at: [1075, 20], low: 7.1, line: [[1054.4, 37.3], [1054.4, 13.4], [1094.7, 13.3], [1094.7, 29], [1091.7, 29], [1091.7, 35.6], [1090.4, 37.2]], high: 12.5 },
+  // The orange house: its upper floor stands back behind a roof terrace.
+  { at: [1115, 20], low: 3.95, line: [[1107, 15], [1121.4, 15], [1121.4, 24.6], [1107, 24.6]], high: 7.4 },
 ];
+/** Red parasols with tables stand at the kerb before the orange house. On the real street they stand on a deck on the road. */
+export const PARASOLS: Point[] = [[1108, 8.9], [1111.4, 8.9], [1114.5, 8.9], [1120.4, 8.9], [1123.6, 8.9]];
 /** A point in each house of segment 1 that has its own look (scene/houses1.ts). */
 export const PLACES = {
   market: [60, -20], black: [84, -20], green: [94, -20], pale: [114, -20], yellow: [124, -15], hall: [138, -26], long: [190, -24], blueAwning: [215, -22], shingles: [225, -22], whiteBrick: [235, -22], twoShops: [245, -22],
@@ -148,6 +162,11 @@ export const PLACES3 = {
 export const PLACES4 = {
   plantShop: [785, -15], darkRibs: [796, -20], yellowArch: [806, -20], greyBays: [821, -20], creamBays: [831, -20], peach: [840, -20], brickArches: [849, -20], starAwning: [880, -20], orangeLow: [890, -20], whiteBrick: [900, -20], creamBoards: [909, -20], greyWood: [926, -20],
   yellowBrick: [779, 20], darkBoards: [789, 20], brownBoards: [799, 20], whiteLong: [820, 30], slateTrim: [867, 13], brownArches: [885, 20], yellowPink: [899, 20], slantShops: [908, 20], blackWhite: [920, 20], redBrick: [931, 20],
+} satisfies Record<string, Point>;
+/** The same for segment 5 (scene/houses5.ts). The hut stands in the park. */
+export const PLACES5 = {
+  brickFlats: [970, -20], greenRow: [1000, -20], lowWhite: [1019, -20], cornerBays: [1029, -20], hut: [1127, -23], greyCorner: [1160, -20],
+  whiteCorner: [960, 20], copperEdge: [980, 20], whiteMarket: [1000, 20], pleats: [1015, 15], fireStair: [1027, 20], darkFlats: [1075, 20], darkRibs: [1100, 20], orangePorch: [1115, 20], limeTwin: [1130, 20], pinkCorner: [1160, 20],
 } satisfies Record<string, Point>;
 /** The sides of a house that one may see: its front on the Drive, and the sides to the south and to the north. left and right are as one sees them from outside. */
 export function fronts(line: readonly Point[]): { name: 'front' | 'south' | 'north'; left: Point; right: Point }[] {

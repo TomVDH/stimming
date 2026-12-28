@@ -1,16 +1,15 @@
-// The strip: the land with its hill, the Drive with its pavements, the cross streets, the lanes and the houses. Houses past the built segments are grey boxes.
+// The strip: the land with its hill, the Drive with its pavements, the cross streets, the lanes and the houses.
 import { ExtrudeGeometry, Mesh, MeshBasicMaterial, Shape, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { boxesIn } from '../../../../shared/diorama/field.js';
 import type { Block } from '../../../../shared/diorama/field.js';
 import { fine } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { faces } from '../../shapes.ts';
 import { BLOCK, ground, kerbs, MORE, ROAD, SOIL, stands, STREET, street, TILES } from '../dims.ts';
 import { CROSS, HOUSES, LANES } from '../map.ts';
-import { CORNER, END, own } from '../built.ts';
+import { CORNER, END } from '../built.ts';
 import { corners, house } from './built.ts';
-import { band, body, CUT, PARTS } from './grey.ts';
+import { band, CUT, PARTS } from './grey.ts';
 import { scene } from './world.ts';
 
 const { x0, x1, back, front } = BLOCK, { half, pave, kerb } = STREET;
@@ -53,8 +52,8 @@ export function streets() {
   }
   for (const line of LANES) band('road', fine(line.map(([x, z]) => [Math.min(x1, Math.max(x0, x)), z]), PIECE), -2.6, 2.6, over(-0.2), over(ROAD - 0.03), false);
   for (const way of ['west', 'east'] as const) for (const [a, b] of kerbs(way)) {
-    // The corners of the built segment have a round pavement of their own.
-    const s = way === 'east' ? 1 : -1, w = (pave - half) / 2, from = a > END ? a : a < 12 ? 14 : a < 30 ? 36 : a + CORNER.along, to = b > END ? b : b - CORNER.along;
+    // The corners have a round pavement of their own.
+    const s = way === 'east' ? 1 : -1, w = (pave - half) / 2, from = a < 12 ? 14 : a < 30 ? 36 : a + CORNER.along, to = b > END ? b : b - CORNER.along;
     if (to > from + 1) band('floor', along(from, to, s * (half + w)), -w, w, over(-0.3), over(kerb));
   }
 }
@@ -73,9 +72,5 @@ function floors() {
 /** Builds the houses. Each row sinks when it stands between the camera and the street. Then its floor stays. */
 export function houses() {
   floors();
-  for (const { line, high, slope } of HOUSES) {
-    if (own(line)) { house(line, high, slope); continue; }
-    const mid = line.reduce((sum, p) => sum + p[1], 0) / line.length, [least] = stands(line), foot = least - 0.2, roof = least + high;
-    PARTS.into(mid > 0 ? 'front' : 'back', () => body(mid > 0 ? 'pale' : 'wall', line, foot, roof, boxesIn(line, foot, roof).blocks.map(({ lo, hi, turn }) => ({ lo, hi, turn }))));
-  }
+  for (const { line, high, slope } of HOUSES) house(line, high, slope);
 }

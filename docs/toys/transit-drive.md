@@ -8,7 +8,7 @@ A trial place in Transit hub ([transit.md](transit.md)). It opens at `?place=dri
 
 ## Idea
 
-Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segments 1 to 4 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
+Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 135 houses on the real hill. All five segments are built: every house on the Drive has its real front, and Grandview Park has its front half. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like
 Tom, 2026-12-28, on the traffic: "Wanna start modelling the buildings segment per segment honestly."
 Tom, 2026-12-28, on the view: "for the drive allow a control to flip sies of the street so i can see other side".
 Tom, 2026-12-28, after the first look at the fronts: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
-Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3". Then: "Good, start segment 4".
+Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3". Then: "Good, start segment 4", and "Good, start segment 5".
 Tom, 2026-12-28, on the houses that sink: "actually make cuout come back - but i think we gotta restyle it toy wide -- for laeter" (`stimming-th6a`).
 
 ## Segment 1: to East 5th
@@ -74,6 +74,20 @@ Grant meets the Drive at two places, 12 m apart, and one pair of lights rules bo
 Cars turn off and turn in to the right at Grant and at Kitchener. With this many side ways, more cars must turn off: `LEAVE` in `traffic.ts` raises the shares.
 20 trees stand on the Drive here, six of them between two boxes. The yellow restaurant has a flag and banners in green, white and red.
 
+## Segment 5: Kitchener to William Street, with Grandview Park
+
+The last 220 m (`stimming-ha4l`), with the same means. The 15 houses on the Drive each have their own front after Street View of August 2024 to December 2026 (`scene/houses5.ts`). The two corners at William also use pictures of October 2020.
+Two houses have two heights: the dark flats at Charles, whose upper floors stand back between bays, and the orange house with its roof terrace. The corner east of William is cut where the strip ends (`DRAWN`).
+Charles has lights and two crossings with painted ground. Cars turn off, turn in and cross there. At William they turn off and in, with no lights.
+23 trees stand on the Drive here, two of them between two boxes.
+
+### Grandview Park
+
+The park runs from Charles to William, and here 48 m back from its pavement: the strip ends there. The real park goes on for 75 m more, with a playground, a place for water play and a court. Those are left out.
+`park.ts` holds the plan, and `scene/park.ts` builds it. From the map: the memorial, the hut, the shelter, the hire bicycles and most of the paths. From above and from Street View: the paving, the low walls in a ring, the earth under the big trees, tables, benches, bins, bushes and the flag.
+Its 26 trees are the city's, with their heights. Those at the two side streets move behind the pavement. West of Kitchener and at Charles and William the trees of the side streets stand too, because the park shows them.
+The five red parasols stand at the kerb across the street. In reality they stand on a deck on the road.
+
 ## Controls
 
 | Gesture | Does |
@@ -118,20 +132,18 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Known issues
 
-- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before segment 5. With segments 1 to 4 the whole strip has 98 MB and 0.81 million triangles.
+- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; none of them is built. The whole strip has 131 MB and 1.09 million triangles, 13 MB of it the trees of the park.
 - In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
-- 6 of the 134 houses have a guessed height. Most of the others are from 2009.
-- No lamps yet; their posts stand. At night only the windows of the built segments and the cars give light.
-- Segment 5 has no trees yet. `map.ts` holds those of the whole street.
-- The terraces on the road, at 225, 525, 535, 617, 720, 795 and 920 m, and the bus shelters are left out. Their lane carries traffic here.
+- 5 of the 135 houses have a guessed height. Most of the others are from 2009.
+- No lamps yet; their posts stand. At night only the windows and the cars give light, so the park is dark.
+- The side streets have trees in segment 1 and round the park only. `map.ts` holds the others.
+- The terraces on the road, at 225, 525, 535, 617, 720, 795, 920, 980 and 1,115 m, and the bus shelters are left out, but for the one at the park. Their lane carries traffic here.
 - A page lost the graphics card once on 2026-12-28, in a hidden pane at 1400 by 800, with other programs at full load. It did not come back in the next run.
 - Cars turn to the right only. Nobody turns left from the Drive, and nobody comes out of the highway.
-- Past Kitchener no car stops or turns off: the lights there come with their segments.
-- People do not cross the Drive yet, and nobody gets on or off a bus. The stops have a sign, and no shelter.
+- People do not cross the Drive yet, and nobody gets on or off a bus. The stops have a sign. Nobody sits or walks in the park.
 - The posts stand 8.3 m from the middle or more. From about 640 m on the real street is narrower.
-- The lines stop at Kitchener: segment 5 has none yet.
 - The kerbs have no ramps, and the lanes behind the shops no fences or garden walls.
 
 ## Attributions
@@ -143,7 +155,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Tests
 
-`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks of the built part keep off its houses, each of its houses on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, the trees keep off houses, posts and side streets, nobody walks through a trunk, a terrace or a box with a bush, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
+`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks keep off the houses, each house on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, the trees keep off houses, posts and side streets, nobody walks through a trunk, a terrace, a parasol or a box with a bush, nothing in the park stands on a path or in the hut, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
 
 ## History
 

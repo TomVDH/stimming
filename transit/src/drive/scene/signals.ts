@@ -31,7 +31,7 @@ function head([x, z]: Point, up: number, dx: number, dz: number, corner: Corner,
   });
 }
 /** The masts on the far side of each corner: the corner, the foot, and the way of the drivers who look at it. */
-const [HIGHWAY, SIXTH, FOURTH, THIRD, FIRST, GRANT] = LIT, MASTS: { corner: Corner; at: Point; dx: number; dz: number; arm?: number }[] = [
+const [HIGHWAY, SIXTH, FOURTH, THIRD, FIRST, GRANT, CHARLES] = LIT, MASTS: { corner: Corner; at: Point; dx: number; dz: number; arm?: number }[] = [
   { corner: HIGHWAY, at: [31.5, 9.1], dx: 1, dz: 0 }, { corner: HIGHWAY, at: [3.2, -9.4], dx: -1, dz: 0 },
   { corner: SIXTH, at: [170.4, 9.1], dx: 1, dz: 0 }, { corner: SIXTH, at: [149.6, -9.1], dx: -1, dz: 0 },
   { corner: SIXTH, at: [163.9, 13], dx: 0, dz: 1 }, { corner: SIXTH, at: [153.9, -13], dx: 0, dz: -1 },
@@ -42,6 +42,7 @@ const [HIGHWAY, SIXTH, FOURTH, THIRD, FIRST, GRANT] = LIT, MASTS: { corner: Corn
   { corner: FIRST, at: [678, 8.6], dx: 1, dz: 0 }, { corner: FIRST, at: [649, -8.9], dx: -1, dz: 0 }, { corner: FIRST, at: [671, 13.6], dx: 0, dz: 1, arm: -1 }, { corner: FIRST, at: [654.4, -15.6], dx: 0, dz: -1, arm: 1 },
   // Grant meets the Drive at two places.
   { corner: GRANT, at: [873.2, 8.6], dx: 1, dz: 0 }, { corner: GRANT, at: [839.2, -8.6], dx: -1, dz: 0 }, { corner: GRANT, at: [867.4, 9.4], dx: 0, dz: 1 }, { corner: GRANT, at: [849.4, -9.4], dx: 0, dz: -1 },
+  { corner: CHARLES, at: [1054, 8.6], dx: 1, dz: 0 }, { corner: CHARLES, at: [1032.1, -8.6], dx: -1, dz: 0 }, { corner: CHARLES, at: [1050.6, 13], dx: 0, dz: 1 }, { corner: CHARLES, at: [1040.4, -13], dx: 0, dz: -1 },
 ];
 const paint = new MeshBasicMaterial();
 /** Sets how bright the signals are, so that they keep their colour in a long exposure. */

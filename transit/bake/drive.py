@@ -9,13 +9,13 @@ RAW = 'eastvan/bake/raw/drive/'
 SOUTH, NORTH = 49.26365, 49.27415
 # The block reaches this far to both sides: the shops, and the lanes behind them.
 SIDE = 60
-# The segments up to this x are built: their houses get their real place and roofs.
-DONE = 938
+# Grandview Park on the west side: from x to x. Its own trees stand behind the pavement.
+PARK = (1050.3, 1141)
 # From this x on, a house's height counts from the middle of its ground. The houses before it keep their look.
 LEVEL = 262
 # There some of the map's houses lie too far from their true place, against the city's outlines and Street View.
 # Each row: from x to x, the side (-1 west, 1 east, 0 both), and how far its houses move in z.
-MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2), (566, 640, -1, 1.5), (566, 655, 1, -1.3), (766, 803, 1, 0.6), (858, 938, 1, -0.5)]
+MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2), (566, 640, -1, 1.5), (566, 655, 1, -1.3), (766, 803, 1, 0.6), (858, 938, 1, -0.5), (1011, 1035, 1, 0.4), (1125, 1136, 1, 0.5)]
 # The city's outlines lie a little too far to the east and the south there.
 CITY = (0.6, -0.5)
 # Read from above and from Street View: a point in a house, its true outline or None, and its height or None.
@@ -36,6 +36,10 @@ DRAWN = [
     ((785, -20), [(791.9, -37.5), (781.8, -37.5), (781.8, -19), (774.6, -19), (774.6, -10.8), (791.9, -10.8)], None),
     # The long white house stands farther back than on the map.
     ((820, 30), [(804.3, 11.6), (841, 11.5), (841.1, 42), (804.5, 42.4)], None),
+    # The house in the park has one low floor.
+    ((1127, -23), None, 3),
+    # The corner of William is cut where the strip ends.
+    ((1160, 20), [(1154.6, 11.6), (1167.4, 11.6), (1167.4, 32), (1154.6, 32)], None),
 ]
 # From East 2nd on: a point in a house, and how far its top stands over the pavement of the Drive. Read from the distances and the angles in Street View.
 TOPS = [((575, -20), 6.2), ((586, -20), 5.7), ((600, -20), 8.3), ((615, -20), 5), ((630, -20), 6.5), ((730, -20), 8.1),
@@ -43,7 +47,9 @@ TOPS = [((575, -20), 6.2), ((586, -20), 5.7), ((600, -20), 8.3), ((615, -20), 5)
         ((679, 20), 6.4), ((688, 20), 6.4), ((698, 20), 9), ((708, 20), 6.2), ((718, 20), 6.2), ((728, 20), 13), ((738, 20), 12.6), ((748, 20), 5.4),
         ((785, -20), 2.9), ((796, -20), 7.8), ((806, -20), 5.2), ((821, -20), 7.7), ((831, -20), 9.4), ((840, -20), 6.8), ((849, -20), 8.2),
         ((880, -20), 7.1), ((890, -20), 5), ((900, -20), 9.2), ((909, -20), 8.6), ((926, -20), 12.3),
-        ((779, 20), 12.2), ((789, 20), 6.9), ((799, 20), 8.1), ((820, 30), 4.8), ((867, 13), 8), ((885, 20), 8.2), ((899, 20), 9.9), ((908, 20), 6.3), ((920, 20), 5.9), ((931, 20), 9.9)]
+        ((779, 20), 12.2), ((789, 20), 6.9), ((799, 20), 8.1), ((820, 30), 4.8), ((867, 13), 8), ((885, 20), 8.2), ((899, 20), 9.9), ((908, 20), 6.3), ((920, 20), 5.9), ((931, 20), 9.9),
+        ((970, -20), 9.6), ((1000, -20), 6.3), ((1019, -20), 4.1), ((1029, -20), 6.7), ((1160, -20), 4.5),
+        ((960, 20), 4.9), ((980, 20), 8.5), ((1000, 20), 8.5), ((1015, 15), 4.2), ((1027, 20), 11.7), ((1075, 20), 11.5), ((1100, 20), 4.7), ((1115, 20), 5.6), ((1130, 20), 5.2), ((1160, 20), 6)]
 # A house whose middle lies farther out than this belongs to the next street.
 NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195
@@ -196,12 +202,12 @@ for i, (t, l) in sorted(els.items()):
         high = (3.2 if area < 45 else 7.8) + (i * 7919 % 100) / 100 * 1.4
         known = None
     # The city counts from the middle of the ground, and the model from its lowest point.
-    if LEVEL <= x < DONE and not own_high:
+    if LEVEL <= x and not own_high:
         under = [level(*p) for p in line]
         high += sum(under) / len(under) - min(under)
     real += known is not None
     # A pitched roof covers one house of the city's, and the map may have it as two halves.
-    pitched = next((q for q in roofs if q[2]['rooftype'] == 'Pitched' and within((x, z), q[0])), None) if x < DONE else None
+    pitched = next((q for q in roofs if q[2]['rooftype'] == 'Pitched' and within((x, z), q[0])), None)
     if pitched:
         house = (thin(pitched[0], 0.3), pitched[1], pitched[2]['med_slope'])
         if house not in houses:
@@ -243,8 +249,13 @@ for q in city('trees'):
         x, z = at((q['geometry']['coordinates'][1], q['geometry']['coordinates'][0]))
         z -= POSTS
         name = q['properties']['common_name'] or ''
+        # In the park the trees at its two side streets stand behind the pavement.
+        if PARK[0] < x < PARK[1] and z < -12.5:
+            x = min(max(x, PARK[0] + 3.6), PARK[1] - 3.6)
         # On the Drive a tree stands between the kerb and the middle of the pavement.
-        if abs(z) < 12.5:
+        if PARK[0] < x < PARK[1] and -12.5 < z < -10.4:
+            z = -12.7
+        elif abs(z) < 12.5:
             z = math.copysign(min(max(abs(z), 8.7), 9.6), z)
         if 0.5 < x < LONG - 0.5 and abs(z) < SIDE - 1:
             trees.append((x, z, q['properties']['height_m'] or 6, next((k for k, v in SHAPES.items() if any(w in name for w in v)), 'round')))

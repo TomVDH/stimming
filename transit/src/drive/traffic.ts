@@ -20,6 +20,8 @@ const TOP = 11.5, REST = 11;
 const SEE = 60;
 // The rear of a car that turns off is out of its lane after this many metres.
 const CLEAR = 4.5;
+// Two cars keep this far apart in a bend, from middle to middle.
+const SWING = 1.95;
 // The shares of the ways off count this many times, so that as many leave as come in.
 const LEAVE = 1.8;
 const mod = (v: number) => (v % ROUND + ROUND) % ROUND;
@@ -119,6 +121,11 @@ export function makeTraffic(seed: number, cars: number) {
     } else if (a.lane % 2 && !a.plan) {
       const w = SIDES.find(q => q.kind === 'out' && q.lane === a.lane && q !== a.asked && q.at - a.s > 20 && q.at - a.s < SEE);
       if (w) { a.asked = w; if (rnd() < w.share * LEAVE) { a.plan = w; a.path = w.id; } }
+    }
+    // Who turns off waits while one that stands in the lane would be in its bend.
+    if (a.plan) {
+      const { at, lane, chain } = a.plan, r = chain.segs[0].r, room = Math.sqrt((r + SWING) ** 2 - r * r);
+      if (all.some(b => { if (b === a || b.out || b.side || b.lane !== lane) return false; const d = mod(b.s - b.long - at); return d < room && b.v < 3; })) block(ahead, at - a.s + 1);
     }
     let top = TOP * a.keen;
     // It slows for its bend.
