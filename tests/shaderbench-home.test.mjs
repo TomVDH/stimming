@@ -21,6 +21,17 @@ test('every card has one tile, but a system card stands with its system', () => 
   for (const id of Object.keys(BENCH).filter(k => BENCH[k].family === 'system')) assert.ok(html.includes(`<h2><button type="button" data-id="${id}">`), `${id} heads no system`);
 });
 
+test('a system shows its own card\'s picture, or else its first module\'s picture', () => {
+  const tiles = Object.keys(BENCH), page = homeHtml(BENCH, FAMILIES, {}, tiles);
+  for (const s of systemsMap(BENCH)) {
+    const want = s.card ?? s.modules.map(m => m.card).find(Boolean);
+    const pic = page.split(`id="home-system-${s.id}"`)[1].split('</section>')[0].match(/class="pic" data-id="([\w-]+)"/)?.[1];
+    assert.equal(pic, want ?? undefined, s.id);
+  }
+  // With no pictures at all, no system shows one.
+  assert.equal(homeHtml(BENCH, FAMILIES, {}, []).includes('class="pic"'), false);
+});
+
 test('every system shows its drivers, its modules and the signals it adds', () => {
   const map = systemsMap(BENCH);
   assert.deepEqual(map.map(s => s.id), SYSTEMS.map(s => s.id));
