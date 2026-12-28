@@ -254,7 +254,7 @@ What they show:
 - [x] Which block: 1, 2 or 3? Block 1. Tom, 2026-12-27: "Station, trains, ferry"
 - [x] The download of the four data sets? Tom, 2026-12-27: "Yes, download them"
 - [x] The first view? Tom, 2026-12-27: "City to harbour"
-- [ ] The commuter train: only at its real times of day, or all day?
+- [x] The commuter train: only at its real times of day, or all day? Tom, 2026-12-27: "Real times of day"
 - [ ] The harbour's water as an addition to the shared diorama kit, with a mirror in all weather?
 
 ## Planning checklist (no build item)
