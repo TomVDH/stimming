@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:37Z
-updated_at: 2026-12-28T03:35:26Z
+updated_at: 2026-12-28T03:40:45Z
 parent: stimming-1j4f
 ---
 
@@ -20,8 +20,8 @@ Facts name their source. A guess is called a guess. Everything from "The two blo
 ## The plan in short
 
 - Two blocks on one map: Centraal with Astridplein first, Opera with Rooseveltplein second. This bean plans the first one in full.
-- The first block is long and narrow, 345 x 110 m: the tram street, the square, the domed station and half of the train hall.
-- The south end is a clean cut through the hall: trains on three levels, one over the other, under the iron arch.
+- The first block is long and narrow, 440 x 110 m: the tram street, the square, the domed station and the whole train hall (Tom, 2026-12-27: "The whole hall").
+- The hall stands whole, with its iron south front. The ground is cut just past it: the south face shows the tracks on -1 and -2, and the west face shows the tram station Diamant.
 - The square stands as it is today, with its tram loop.
 - One new model is large: the station. All trains, trams, buses and cars exist.
 
@@ -41,6 +41,8 @@ Tom can end the planning with one yes. That yes takes every pick under "Question
 | Trains: Belgian intercity and local trains, the red and the blue high-speed trains, and since 2026 a white German one to Cologne, two a working day | Wikipedia (NL, EN) |
 | Astrid, the tram station under the north side of the square. East to west: platforms on -1, with a hall under each on -2. North to south: one platform on -3 and one on -4, stacked, 90 m long, the lowest 20 m down. 10 escalators, 6 lifts | Wikipedia (NL), Astrid (premetrostation) |
 | Lines 2, 3, 5 and 6 run north to south, 8 and 10 east to west | the same |
+| Diamant, the tram station under Pelikaanstraat, beside the train hall: a narrow box about 200 m long with four levels. Halls on -1 and -2, one platform on -3 (north) and one on -4 (south), 90 m each. It is the deepest one in use | Wikipedia (NL), Diamant (premetrostation Antwerpen) |
+| Diamant closes for a time round 2027 for works on the tunnel. Ours is open | the same |
 | On the square: trams 11, 12 and 24. Line 12 ends there | OpenStreetMap |
 | Under the square: a bicycle park, a drop-off place and a car park. The map says 2,500 bicycles and 400 cars. Wikipedia says 1,250 bicycles in 2009 | OpenStreetMap; Wikipedia (NL) |
 | The new square: a park with 101 trees, no tram loop, all trams and buses on the north side, bicycles on all of -1, cars on -2. Next design step autumn 2027. Not ready before the end of this council's term. Where the loop goes is not known | vrt.be, 1 June 2026; tripbytrip.org, 4 June 2026 |
@@ -61,6 +63,7 @@ Read from OpenStreetMap's server (the ends of single objects, nothing kept) and 
 | Open square before the station | +90 to +35 m |
 | Stone building, 79 m wide | +35 to about -30 m |
 | Heads of the platforms on +1, -1 and -2 | -64, -74 and -68 m |
+| Stops of the tram station Diamant, their middle | -149 m |
 | End of the train hall | -221 m |
 | End of the platforms | about -450 to -490 m |
 
@@ -74,8 +77,8 @@ The rail tunnel runs north under the middle of the square.
 
 | Block | Size | Against Commercial–Broadway (236 x 208 m) | Shows |
 |---|---|---|---|
-| **A. Centraal and Astridplein (first)** | 345 x 110 m | 0.8 times | See below |
-| A with the whole hall | 440 x 110 m | 1.0 times | Also the iron south front of the hall. Then no cut through the arch, and about 400,000 more triangles of trains |
+| **A. Centraal and Astridplein, with the whole hall (first)** | 440 x 110 m | 1.0 times | See below |
+| A with half the hall, cut open | 345 x 110 m | 0.8 times | Not chosen. Tom, 2026-12-27: "The whole hall" |
 | B. Opera and Rooseveltplein (second) | About 260 x 290 m | 1.5 times | The bus square, the wide Leien with trams and cars, the opera house, the tram station with its open hall, the unused road tunnel |
 | All in one | About 490 x 410 m | 4 times | Too heavy for one page |
 
@@ -86,14 +89,17 @@ A and B share one map and one zero point, so they can stand side by side later. 
 | Edge | Where | What it does |
 |---|---|---|
 | North, left | +215 m, on the far pavement of the tram street | The trams and the tunnels run on into the dark |
-| South, right | -130 m, through the middle of the train hall | A clean cut. Nothing runs on: it shows the arch and all levels |
-| West, front | Along the house fronts of the square and of Pelikaanstraat | The houses there are left out, so the view is free. The ground opens in a low view and shows the tram tunnels |
+| South, right | -225 m, just past the iron south front of the hall | A clean cut. Under the front it shows the tracks on -1 and -2. On +1 the trains run out of the hall and fade |
+| West, front | Along the house fronts of the square and of Pelikaanstraat | The houses there are left out, so the view is free. The ground opens in a low view and shows the tram station Diamant and the tunnels |
 | East, back | About 75 m east: past the first row of houses on the square, and 20 m into the zoo | Houses, the zoo's gate and trees. They sink when they stand in the way |
 
 Left out: De Keyserlei, the west houses, the hotel on the north side, the Kievit end. The concert hall (Koningin Elisabethzaal) is cut off behind its front row.
 
-**First view (pick).** From the south-west, about 90 m up, to the north-east: the cut hall with its three train levels in front, the dome behind it, the square at the back left.
-The other choice: from over the square, to the south, on the front and the dome.
+**The south front.** It stays shut: iron and clear sheet above, open below where the trains pass. The eye looks in through the opening and the clear sheet.
+
+**First view (pick).** From the north-west, about 90 m up, to the south-east: the square and its trams in front, the stone front and the dome behind them, the long hall running away to the right.
+The other choice: from the south-west, on the iron front with the lower tracks in the cut below it. The hall then hides most of the dome.
+The first draft picked the south, for the cut through the arch. That cut is gone.
 
 ## Levels
 
@@ -112,6 +118,8 @@ The street before the station is height 0. The town here is taken as flat until 
 | Astrid -1: hall, trams east to west | about -7 m | Guess |
 | Astrid -2: the two halls under the platforms | about -11 m | Guess |
 | Astrid -3 and -4: trams north to south | about -15 and -20 m | -4 from Wikipedia (NL), -3 a guess |
+| Diamant -1 and -2: halls | about -5 and -10 m | Guess |
+| Diamant -3 and -4: platforms | about -16 and -21 m | Guess: it is deeper than Astrid |
 
 The car park's lower floor and Astrid -1 have the same height here, but not the same place: the car park ends where the station begins (a guess).
 
@@ -136,10 +144,10 @@ What the photographs show: burgundy iron arches, about 15 m apart, with lattice 
 
 How to build it:
 
-1. One bay, about 15 m long: an arch, its long beams, its glass and its two side walls. It stands seven times, and the south cut lies just behind an arch.
+1. One bay, about 15 m long: an arch, its long beams, its glass and its two side walls. It stands about 12 times, and the iron south front closes the last one.
 2. Each arch has two chords of 32 pieces and one lattice of flat bars. From afar the lattice is one plain sheet, so it does not shimmer.
 3. The metal crown is known to the light as flat boxes. The clear parts are the kit's `pane`: they cast no shadow, so daylight falls through the open middle to -2.
-4. The cut face shows the arch, the platforms, the floors in section, and brick walls with bright panels round the open middle.
+4. The open middle has brick walls with bright panels, floors with rails, and the escalators from +1 to -2.
 5. The bay's length and the number of arches are counted from the height data before anything is drawn.
 
 ### What they cost (estimate)
@@ -150,9 +158,10 @@ How to build it:
 | Four towers | 8,000 |
 | Fronts: about 220 windows, arcades, edges, roofs | 35,000 |
 | Domed hall inside: stair, clock wall, arches | 20,000 |
-| Seven arches | 14,000 |
-| Long beams, glass bars, side walls | 26,000 |
-| **Both together** | **115,000** |
+| Thirteen arches | 26,000 |
+| Long beams, glass bars, side walls | 48,000 |
+| Iron south front | 6,000 |
+| **Both together** | **155,000** |
 
 ## Vehicles
 
@@ -160,16 +169,16 @@ Measured in the shared models on 2026-12-27.
 
 | Where | Shared model | Triangles for one | At one time |
 |---|---|---|---|
-| +1, dead ends | `ic`, `train`, `double` | 37,000 to 48,000 | Four trains. The cut leaves about three cars of each |
-| -1, dead ends | `train`, `ic` | 37,000 | Three trains, cut the same way |
+| +1, dead ends | `ic` with four coaches, `train` | 37,000 to 61,000 | Four trains. About 157 m of each platform shows, so a whole train fits |
+| -1, dead ends | `train`, `ic` with four coaches | 37,000 to 61,000 | Three trains |
 | -2, through | `hstRed`, `hst`, `hstBlue`, `ic` | 37,000 to 150,000 | Two trains |
-| Tram tunnels and square | `tram`, in Flemish colours | 34,000 | Seven |
+| Tram tunnels and square | `tram`, in Flemish colours | 34,000 | Eight |
 | Streets | `bus`, `bendy`, cars, vans, bicycles | 18,000 to 24,000 a bus | Four buses, twelve cars |
 
 New vehicles: none. `double` is the yellow one, which does not run here, so it stays out unless Tom wants it. The shared tram has five parts and is 32 m long; the real ones differ a little.
 Trains keep left, trams keep right. No operator, maker or shop names, numbers or logos.
 
-What moves: trains run in from the south cut, stand at the platform heads, and leave the same way. On -2 they run through under the square. Trams stop at Astrid on two directions and go round the loop. People ride down the open middle from +1 to -2.
+What moves: trains run in from the south, stand at the platform heads, and leave the same way. On -2 they run through under the square. Trams stop at Astrid and Diamant and go round the loop. People ride down the open middle from +1 to -2.
 
 ## Reused and new
 
@@ -186,7 +195,7 @@ What moves: trains run in from the south cut, stand at the platform heads, and l
 | Stone building with dome | Large, the hardest |
 | Train hall | Large |
 | Four levels with the open middle | Large |
-| Tram station Astrid, on four levels | Medium |
+| Tram stations Astrid and Diamant, on four levels each | Large |
 | Square: loop, green, pavilion, ramps, bicycle park below | Medium |
 | Row of old fronts on the east side, the zoo's gate | Medium |
 | Map and `transit/bake/antwerp.py` | Medium |
@@ -198,37 +207,38 @@ Outside our own files: an entry in the Place tray, an icon, a build entry, and a
 
 | Part | Triangles, at most |
 |---|---|
-| Trams: seven | 240,000 |
-| Trains on -2: two, up to eight cars each | 170,000 |
-| Trains on +1: twelve cars | 145,000 |
-| Trains on -1: nine cars | 110,000 |
-| Stone building and hall | 115,000 |
-| People: 900 | 90,000 |
+| Trams: eight | 275,000 |
+| Trains on -2: a red and a blue high-speed train | 230,000 |
+| Trains on +1: four | 200,000 |
+| Trains on -1: three | 135,000 |
+| Stone building and hall | 155,000 |
+| People: 1,000 | 100,000 |
 | Buses: four | 80,000 |
 | Cars: twelve | 60,000 |
-| Floors, open middle, 20 escalators | 45,000 |
+| Floors, open middle, escalators | 65,000 |
 | Houses, concert hall, zoo's gate | 45,000 |
 | Parked bicycles: 400, simple | 40,000 |
-| Ground, tracks, wires, trees | 90,000 |
-| Tram station | 25,000 |
-| Sum | about 1,255,000 |
+| Ground, tracks, wires, trees | 105,000 |
+| Two tram stations | 40,000 |
+| Sum | about 1,530,000 |
 
+- **Against half the hall:** about 275,000 more. The trains are counted anew from the shared models, so this is less than the 400,000 that Tom was told.
 - **In memory:** about 0.7 million triangles, or 70 MB, because each vehicle is stored once. That is half of Commercial–Broadway (1.5 million, 146 MB).
-- **Limits for the build:** 350,000 triangles for all that stands still, and 80 MB of shapes. A test holds both.
-- **If a frame is too slow:** the hidden parts of the tunnels show no tram, and -2 has one train at a time.
-- **Distance field:** about 15 MB at cells of 0.8 m.
+- **Limits for the build:** 480,000 triangles for all that stands still, and 85 MB of shapes. A test holds both.
+- **If a frame is too slow:** trains and trams that no eye can see are not drawn, and -2 has one train at a time. With both, about 1.2 million.
+- **Distance field:** about 19 MB at cells of 0.8 m.
 - **Download:** about 1.9 MB for the whole place, with no picture files. Recommended is 2.5 MB, the maximum 5 MB.
 
 ## Data
 
-Nothing for Antwerp is on disk. `eastvan/bake/raw/` holds Vancouver, Brussels-Midi and Mechelen only. All that is missing, for one rectangle over both blocks: 51.2150 to 51.2212 north, 4.4150 to 4.4232 east, about 690 x 570 m. The counts were asked from the servers on 2026-12-27.
+Nothing for Antwerp is on disk. `eastvan/bake/raw/` holds Vancouver, Brussels-Midi and Mechelen only. All that is missing, for one rectangle over both blocks: 51.2145 to 51.2212 north, 4.4150 to 4.4232 east, about 750 x 570 m. The counts were asked from the servers on 2026-12-27.
 
 | File | Source | Items | Size, about | Licence |
 |---|---|---|---|---|
-| `osm/all.json`: tracks, platforms, tunnels, streets, stops, crossings, trees | OpenStreetMap, Overpass API, without the bus and tram routes | 3,255 | 1.5 MB | ODbL |
-| `grb/GBG, GBA, KNW, WBN, SBN, WTZ.json`: outlines of buildings, structures, roads, railway | Digitaal Vlaanderen, GRB (`geo.api.vlaanderen.be/GRB/wfs`) | 1,329 | 2 MB | Free open data licence of Flanders, source named |
-| `height/DTM.tif`: ground, 1 m grid | Digitaal Vlaanderen (`geo.api.vlaanderen.be/DHMV/wcs`), `DHMVII_DTM_1m` | One picture | 1.6 MB | Free reuse, source named, as read for Mechelen |
-| `height/DSM.tif`: with roofs and trees, 1 m grid | the same, `DHMVII_DSM_1m` | One picture | 1.6 MB | the same |
+| `osm/all.json`: tracks, platforms, tunnels, streets, stops, crossings, trees | OpenStreetMap, Overpass API, without the bus and tram routes | 3,407 | 1.6 MB | ODbL |
+| `grb/GBG, GBA, KNW, WBN, SBN, WTZ.json`: outlines of buildings, structures, roads, railway | Digitaal Vlaanderen, GRB (`geo.api.vlaanderen.be/GRB/wfs`) | 1,403 | 2.1 MB | Free open data licence of Flanders, source named |
+| `height/DTM.tif`: ground, 1 m grid | Digitaal Vlaanderen (`geo.api.vlaanderen.be/DHMV/wcs`), `DHMVII_DTM_1m` | One picture | 1.8 MB | Free reuse, source named, as read for Mechelen |
+| `height/DSM.tif`: with roofs and trees, 1 m grid | the same, `DHMVII_DSM_1m` | One picture | 1.8 MB | the same |
 | Sum | | | about 7 MB | |
 
 They go to `eastvan/bake/raw/antwerp/`, git-ignored. The heights were flown from 2013 to 2015, so the concert hall of today is not in them. The levels under the ground are in no free data: they come from the table above.
@@ -237,8 +247,8 @@ They go to `eastvan/bake/raw/antwerp/`, git-ignored. The heights were flown from
 
 1. **The dome and the front.** Everybody knows this building, so a wrong shape shows at once. Each part is laid beside its photograph before Tom sees it.
 2. **The hall's thin iron.** Lattice and glass bars can shimmer from afar, and clear sheet over clear sheet costs time. Stage 2 times it, before any train is there.
-3. **Many levels in one cut.** Seven tram and train levels lie close together. The heights marked as guesses can clash. The test checks that no tunnel cuts another.
-4. **Short trains.** Only about 65 m of each platform on +1 shows. If that looks poor, the block can grow to the whole hall.
+3. **Many levels side by side.** Train and tram levels lie close together, and Diamant stands wall to wall with the station. The heights marked as guesses can clash. The test checks that no tunnel cuts another.
+4. **More to draw than any place so far.** All that moves is counted at each stage, and the frame is timed before the next one.
 5. **A long, narrow block** is small on a phone held upright, as Waterfront is.
 
 ## Stages
@@ -248,7 +258,7 @@ Each stage is one look by Tom, and the next one waits for his word.
 1. **Grey.** Data, map file, the whole block at true size, with a simple dome and a simple vault.
 2. **Dome and hall.** Their full shape, still grey, and timed.
 3. **Trains.** On the three levels.
-4. **Streets.** The square, kerbs, tram loop, crossings, the east fronts, the tram station.
+4. **Streets.** The square, kerbs, tram loop, crossings, the east fronts, the two tram stations.
 5. **Vehicles.** Trams first, then buses, cars and cyclists.
 6. **People.** Down the open middle, on the platforms, on the square.
 7. **Materials.** Stone, burgundy iron, brick, marble, and the inside of the domed hall.
@@ -274,7 +284,7 @@ A [small section drawing](https://www.bing.com/images/search?q=Antwerpen-Centraa
 ## Not confirmed
 
 - The height of the tracks on +1, and from where the hall's 43 m is measured. The height data settles both.
-- Astrid's own heights but for the lowest, the car park's heights, and how deep the rail tunnel lies under the square.
+- Astrid's own heights but for the lowest, all of Diamant's heights and where its box ends, the car park's heights, and how deep the rail tunnel lies under the square.
 - The map's layers for Astrid do not agree with Wikipedia. The plan follows Wikipedia.
 - The number of arches in the hall, and the sizes of the inside.
 
@@ -285,8 +295,8 @@ The pick stands first.
 - [x] Two blocks, with Centraal and Astridplein first? Tom, 2026-12-27: "Yes, Centraal first"
 - [x] Astridplein as it is today, or the new park with 101 trees? Tom, 2026-12-27: "As it is today"
 - [x] For the second block: Opera with all its trams, or half shut as it is until March 2027? Tom, 2026-12-27: "All its trams"
-- [ ] Half of the train hall, cut open, or the whole hall with its iron front? Pick: half, cut open
-- [ ] The first view: into the cut hall, or over the square to the front? Pick: into the cut hall
+- [x] Half of the train hall, cut open, or the whole hall with its iron front? Tom, 2026-12-27: "The whole hall"
+- [ ] The first view: over the square to the stone front and the dome, or from the south to the iron front? Pick: over the square
 - [ ] Trains, trams and buses in the style of the real Belgian colours, with no names? Pick: yes, as in the other places
 - [ ] The download of the four data sets, about 7 MB, and the start of stage 1? Pick: yes. This one ends the planning
 
