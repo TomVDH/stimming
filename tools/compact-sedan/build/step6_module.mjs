@@ -40,6 +40,8 @@ for (const [m, o] of Object.entries(tag)) {
     if (m === 's:dark' && (Math.max(...y) < 0.28 || Math.min(...y) > 0.88)) continue;
     // Single triangles, by their number.
     if (gone[m]?.has(i / 9)) continue;
+    // The old strip beside the hood. It cuts through the new fender.
+    if (m === 'seamfoot' && mx > 0.84 && mx < 1.85 && in0 > 0.66 && Math.max(...z) < 0.72) continue;
     // The old wipers and washer jets.
     if (m === 'dark' && ((mx > 0.76 && mx < 0.985 && my > 0.895 && in0 < 0.7) || (mx > 1.07 && mx < 1.11 && my > 0.9 && in0 > 0.23 && in0 < 0.28))) continue;
     // The old grille with its badge.

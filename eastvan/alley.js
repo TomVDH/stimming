@@ -12,6 +12,7 @@ import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
 import { leafMap, shingleMaps } from '../shared/surfaces-outdoor.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
+import { dressCar } from '../shared/vehicles/looks-tsl.js';
 import { makePaints } from './alley-paints.js';
 import { makeTraffic } from './alley-traffic.js';
 import { sedanMotion } from './sedan-drive.js';
@@ -181,19 +182,12 @@ function agedPickup(coat) {
   return group;
 }
 
-/** The compact sedan in its metallic green.
- * The shared flakes are WebGL2 only, so plain metal paint stands for them. */
+/** The compact sedan in its metallic green. The looks of its paint and lamps are shared. */
 function greenSedan(rig) {
-  const car = makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig });
+  const car = dressCar(TSL, THREE, makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig }));
   const { group, body, length, width, wb, track } = car;
-  // Old paint: a dull coat over dark metal.
-  Object.assign(body, { metalness: 1, roughness: 0.46, clearcoat: 0.3, clearcoatRoughness: 0.18 }).color.multiplyScalar(1.15);
-  for (const { geometry, material } of group.children) {
-    // The tail lamps' backs are drawn bright, for ribs and a cover that are WebGL2 only too.
-    if (geometry.attributes.tone && material.roughness === 0.62) material.color.setScalar(geometry.attributes.color.getX(0) > 3 * geometry.attributes.color.getY(0) ? 0.1 : 0.2);
-    // The cover is clearer and darker, so its colour does not lie on the lamp as milk.
-    else if (material.transparent && material.roughness === 0.34) Object.assign(material, { roughness: 0.16 }).color.setScalar(0.5);
-  }
+  // Old paint: its coat is thin and a little dull.
+  Object.assign(body, { clearcoat: 0.45, clearcoatRoughness: 0.14 });
   // The patch is thin at its corners, so each tyre gets a small one.
   const pad = group.children.find(m => m.material.isMeshBasicMaterial);
   for (const x of [-1, 1]) for (const y of [-1, 1]) {
@@ -345,7 +339,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   const car = greenSedan(rig);
   const sedan = rig ? sedanMotion(car, scene.getObjectByName('asphalt/').geometry, head.lane.ahead, springs) : null;
   scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
-  const coats = new Set(car.group.children.map(part => part.material).filter(m => m.isMeshStandardMaterial));
+  const coats = new Set(car.group.children.map(part => part.material).filter(m => m.isMeshStandardMaterial || m.isMeshStandardNodeMaterial));
   // The cabin's lining and dials glow a little to stand for daylight, so the glow follows the sun.
   const cabin = [...coats].filter(m => m.emissive.getHex()).map(m => [m, m.emissiveIntensity]);
   const at = new THREE.Object3D();

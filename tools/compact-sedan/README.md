@@ -1,7 +1,8 @@
 # Compact sedan: the Blender model
 
 The source of the green compact sedan of the shared vehicles (`shared/vehicles/`, kind `compact`). Bean: `stimming-9qdv`.
-The toys draw level 1 of this model: step 6 packs it as `shared/vehicles/compactnear/level1.js`, and `shared/vehicles/car.ts` loads that file on a page with the rare car.
+The model is now a project of its own outside this repository, so `compact-sedan.blend` and the builders here are the state of 2026-12-26.
+The toys draw level 1 of the newer export of 2026-12-27: step 6 packs it as `shared/vehicles/compactnear/level1.js`, and `shared/vehicles/car.ts` loads that file on a page with the rare car.
 `shared/vehicles/car.ts` holds the code for this model's coats, lamps, cabin and rear plate. The older mesh in `shared/vehicles/compact.ts` is what the car has when the file does not load.
 
 ## Files
@@ -39,4 +40,4 @@ The toys draw level 1 of this model: step 6 packs it as `shared/vehicles/compact
 The builders run inside Blender, one step after the other, with `BOX` set to the `build` folder.
 Step 1 also reads `tag.json`, the triangles of the first model. That file is not here: the collection `old parts, to redo` in the Blender file holds its result.
 Step 6 reads what step 4 wrote, the pictures of `face.mjs` and `hide.mjs`, `arcs.json`, and `tag.json` with `gone.json` (the first model's triangles that have no new part yet, and the single ones to drop). The last two are not here.
-Level 1 is 3.9 MB: 165,664 triangles for the body and 11,560 for one wheel. Levels 0 and 2 are 10.8 MB and 1.4 MB; they are not in the repository.
+Level 1 is 4.1 MB: 175,288 triangles for the body and 11,560 for one wheel. Levels 0 and 2 are 10.8 MB and 1.4 MB; they are not in the repository.

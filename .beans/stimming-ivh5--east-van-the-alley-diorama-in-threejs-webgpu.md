@@ -175,4 +175,4 @@ Trees, 2026-12-28. Tom supplied realistic_trees_collection.glb and said "Build t
 The green sedan and the lights, 2026-12-28. Tom: "the shading on the acura is not entirely correct -- also no ao on the car between teh road? also it is WAY too shiny", "headlights are pale", "the middle lghts -- they are shaking".
 - [x] Duller, darker paint; a street in what the car mirrors; the contact patch under the parked car and each tyre; darker tail lamps with a clearer cover; the cabin lining no longer shines at night.
 - [x] The far lamps and the rain draw with the still camera. They took the camera that the edge smoothing shifts each frame. Still picture at 22:00, 240 points of light over 24 frames: median movement 0.116 px before and 0.040 px after; the 90th percentile 0.319 and 0.095. No Dev setting changed it.
-- [ ] The car here is the build of 2026-12-26. Tom decides on the newer model, and on the WebGPU half of the shared paint and lamps.
+- [x] The car is now the export of 2026-12-27, with the shared paint and lamps on WebGPU (stimming-avwr; Tom, 2026-12-28: "Yes, do the car").

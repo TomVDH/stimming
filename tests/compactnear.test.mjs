@@ -25,7 +25,7 @@ test('the level for toys loads, and fits the car', async () => {
   const near = compactNear();
   assert.equal(near.level, NEAR_LEVEL);
   const body = compactBody(), wheel = compactWheel();
-  assert.equal(count(body), 165664);
+  assert.equal(count(body), 175288);
   assert.equal(count(wheel), 11560);
   // The toys draw fewer triangles than with the first body.
   assert.ok(count(body) + 4 * count(wheel) < before, `${count(body) + 4 * count(wheel)} against ${before}`);
@@ -51,8 +51,8 @@ test('the car wears the near model, with one of its two plates', () => {
   const plate = count(compactBody().filter(([coat]) => coat === 'plateL'));
   assert.ok(plate > 0);
   // The contact patch on the road is two triangles more.
-  assert.equal(tris({}), 165664 - plate + 4 * 11560 + 2);
-  assert.equal(tris({ plate: 'long' }), 165664 - count(compactBody().filter(([coat]) => coat === 'plateS')) + 4 * 11560 + 2);
+  assert.equal(tris({}), 175288 - plate + 4 * 11560 + 2);
+  assert.equal(tris({ plate: 'long' }), 175288 - count(compactBody().filter(([coat]) => coat === 'plateS')) + 4 * 11560 + 2);
   // Lamps, indicators and the reversing lamp compile with the near model.
   const car = makeCar(x => x, { kind: 'compact', lamps: { value: 1 }, signals: { value: { x: 1, y: 0 } }, reverse: { value: 1 } });
   for (const { material: m } of car.group.children) m.onBeforeCompile?.({ uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <emissivemap_fragment>' }, null);

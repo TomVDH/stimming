@@ -27,6 +27,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `car.ts` | Car kinds, bodies and the rig | `shared/cars.js` |
 | `carbody.ts` | The curved body of a car | new |
 | `rig-tsl.ts` | The car rig for WebGPU | `shared/cars-tsl.ts` |
+| `looks-tsl.ts` | The car paint, lamps and glass for WebGPU | new |
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
@@ -39,7 +40,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 
 Speeds, stops and waiting times stay in the toy.
 
-The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for whenever the vehciles moduel is invoked"): `rareCar()` rolls once for a page, 3 in 10 (`RARE` in `sizes.ts`; Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance"). `makeVehicles` gives the answer as `V.rare`; a toy that calls `makeCar` by itself asks `rareCar()`. The answer is then `compact`, and the toy gives that kind to one car. It is the close-up model of about 212,000 triangles in 23 meshes, with lit lamps, halos and indicators. From a distance, for its shadow and for the rays it is the far model of 1,900. The address with `?rare` always has it. Transit hub uses it. Its body is level 1 of the Blender model in `tools/compact-sedan/` (Tom, 2026-12-26: "Yes, build step"), packed as `compactnear/level1.js` (3.9 MB). `car.ts` loads that file before the page makes its first car, only on a page with the rare car. A page that always shows the car calls `loadCompact()` itself: the Vehicles card and the city workbench do. If the file does not load, the car has its first body, built in `compact.ts`, `compactskin.ts`, `compactlamp.ts`, `compacttail.ts` and `compactwheel.ts`.
+The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for whenever the vehciles moduel is invoked"): `rareCar()` rolls once for a page, 3 in 10 (`RARE` in `sizes.ts`; Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance"). `makeVehicles` gives the answer as `V.rare`; a toy that calls `makeCar` by itself asks `rareCar()`. The answer is then `compact`, and the toy gives that kind to one car. It is the close-up model of about 222,000 triangles in 23 meshes, with lit lamps, halos and indicators. From a distance, for its shadow and for the rays it is the far model of 1,900. The address with `?rare` always has it. Transit hub uses it. Its body is level 1 of the Blender model in `tools/compact-sedan/` (Tom, 2026-12-26: "Yes, build step"), packed as `compactnear/level1.js` (4.1 MB). `car.ts` loads that file before the page makes its first car, only on a page with the rare car. A page that always shows the car calls `loadCompact()` itself: the Vehicles card and the city workbench do. If the file does not load, the car has its first body, built in `compact.ts`, `compactskin.ts`, `compactlamp.ts`, `compacttail.ts` and `compactwheel.ts`.
 
 ## API
 

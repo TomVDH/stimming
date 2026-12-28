@@ -550,20 +550,36 @@ function rigged<T extends Material>(m: T): T {
   m.userData.move = m.onBeforeCompile;
   return m;
 }
-// lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0.
+// lamps: how each lamp glows. The headlamps share the bright metal with the wheels, whose hub is over 0. A glow under 0 puts all lamps out.
+// own: 1 on the lamp, 0 on the wheels.
+// stop: 1 with the brakes on.
+// A braking glow is over 0.5; a glow on the move is under 0.3.
 const LAMPS = {
-  head: { on: 'hub.y == 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79' },
-  tail: { on: 'glow', rgb: '0.63, 0.008, 0.004' },
+  head: { on: 'hub.y == 0.0 && glow >= 0.0 ? 1.0 : 0.0', rgb: '1.0, 0.92, 0.79', own: 'hub.y == 0.0 ? 1.0 : 0.0', stop: '0.0' },
+  tail: { on: 'max( glow, 0.0 )', rgb: '0.63, 0.008, 0.004', own: '1.0', stop: 'smoothstep( 0.3, 0.5, vGlow )' },
 };
-/** Lights the lamps of a rigged material. */
-function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: number }) {
-  const rig = m.onBeforeCompile, { on, rgb } = LAMPS[lamp];
+// A stop lamp's least light.
+// It shows by day: the lamps' strength does not dim it.
+// A stronger red turns orange in the tone map.
+const STOP = 'vec3( 1.1, 0.012, 0.006 )';
+// An indicator's light. It shows by day, and the lamps' strength adds to it.
+// A lit indicator replaces the lamp's own light there.
+// White light would hide the amber.
+const BLINK = 'vec3( 1.0, 0.24, 0.01 ) * ( 0.9 + 0.25 * carLamps )';
+/** Lights the lamps of a rigged material. part: the indicator's place in the lamp: over this |z|, or under this height. */
+function lit(m: MeshStandardMaterial, lamp: 'head' | 'tail', power: { value: number }, part: Vector2) {
+  const rig = m.onBeforeCompile, { on, rgb, own, stop } = LAMPS[lamp];
   m.onBeforeCompile = (s, r) => {
     rig.call(m, s, r);
     s.uniforms.carLamps = power;
-    s.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow = ${on};`);
-    s.fragmentShader = 'uniform float carLamps;\nvarying float vGlow;\n' + s.fragmentShader
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3( ${rgb} ) * vGlow * carLamps;`);
+    s.uniforms.carBlink = { value: part };
+    // vTurn: the left and the right indicator's light, then the height and the side of this place.
+    s.vertexShader = 'attribute float glow;\nattribute vec2 turn;\nvarying float vGlow;\nvarying vec4 vTurn;\n' + s.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow = ${on};\nvTurn = vec4( turn * ( ${own} ), position.yz );`);
+    s.fragmentShader = 'uniform float carLamps;\nuniform vec2 carBlink;\nvarying float vGlow;\nvarying vec4 vTurn;\n' + s.fragmentShader
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float carTurnOn = ( vTurn.w > 0.0 ? vTurn.y : vTurn.x ) * max( step( carBlink.x, abs( vTurn.w ) ), step( vTurn.z, carBlink.y ) );
+totalEmissiveRadiance += max( vec3( ${rgb} ) * vGlow * carLamps, ${STOP} * ( ${stop} ) ) * ( 1.0 - carTurnOn ) + ${BLINK} * carTurnOn;`);
   };
   m.customProgramCacheKey = () => `car-rig-${lamp}`;
 }
@@ -684,11 +700,14 @@ const METAL_COAT = /* glsl */`
   material.roughness = clamp( mix( 0.42, 0.4 - 0.12 * flakes.w, flakeNear ), 0.14, 1.0 );
 }
 `;
+/** Marks a look on a material. looks-tsl.ts reads the marks on WebGPU. */
+const marked = (m: Material, look: object) => { m.userData.look = { ...m.userData.look, ...look }; };
 /** Gives a body its finish. Call it after rigged(). */
 function finished(m: MeshPhysicalMaterial, finish: Finish) {
   if (finish === 'gloss') return;
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.roughness = 0.34;
+  marked(m, { [finish]: true });
   // The coat over metal is a little soft, as on a car that has seen some years.
   if (finish === 'metal') Object.assign(m, { clearcoat: 0.7, clearcoatRoughness: 0.12 });
   m.onBeforeCompile = (s, r) => {
@@ -717,6 +736,7 @@ const RIBS = /* glsl */`
 `;
 /** Gives the back of a lamp its ribs. Its uv holds millimetres. */
 function ribbed(m: MeshStandardMaterial) {
+  marked(m, { ribs: true });
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
@@ -753,6 +773,7 @@ if ( vLensAt < - 1.5 ) {
 `;
 /** Lets a tail lamp's plastic pass light. shell: the part is the outer cover. */
 function passes(m: MeshStandardMaterial, shell: boolean) {
+  marked(m, { through: shell ? 'shell' : 'back' });
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
@@ -809,6 +830,7 @@ function treaded(m: MeshStandardMaterial) {
 }
 /** Makes glass that shows the cabin. A reflection hides what is behind it. */
 function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412, gain = 1) {
+  marked(m, { clear: gain });
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   Object.assign(m, { transparent: true, opacity, depthWrite: false, metalness: 0 });
   m.color.set(colour);
@@ -841,7 +863,9 @@ export interface CarOptions {
   round?: boolean;
   /**
    * The headlamps and tail lamps glow at this strength, live. It needs rig, or a close-up car, and WebGLRenderer.
-   * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1.
+   * On WebGPU, rigCar() of rig-tsl.ts lights a rigged car's lamps.
+   * Give each geometry one more per-instance attribute, glow (float): the tail lamps' light, 0 to 1. Under 0 the headlamps are off too.
+   * A rigged car takes one more, turn (vec2): the light of its left and its right indicators, 0 to 1. blink() makes them.
    */
   lamps?: { value: number } | null;
   /** The indicators of a close-up car with lamps: how bright the left ones and the right ones are now, 0 to 1. blink() makes them. */
@@ -1138,13 +1162,21 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
   const { head, tail: tl, grille, bumpF, bumpR, plateF, plateR } = k.f;
   // A far part has few cuts, so it stands further out to clear the body.
   const out = far && hull && !flat ? 0.03 : 0;
-  /** A box across an end, in n parts that follow the hull. */
-  const across = (mat: Material, [x, y, sx, sy]: Point, sz: number, z: number, n: number) => {
-    if (!hull) { K.box(mat, sx, sy, sz, x, y, z); return; }
+  /** A box across an end, in n parts that follow the hull. Returns how far it reaches to the side. */
+  const across = (mat: Material, [x, y, sx, sy]: Point, sz: number, z: number, n: number): number => {
+    if (!hull) { K.box(mat, sx, sy, sz, x, y, z); return Math.abs(z) + sz / 2; }
     const g = hull.body.wrap(new BoxGeometry(sx, sy, sz, 1, 1, far ? Math.round(n / 3) : n).translate(x + Math.sign(x) * out, y, z), x > 0);
     K.put(mat, g, one);
+    const p = g.attributes.position;
+    let reach = 0;
+    for (let i = 0; i < p.count; i++) reach = Math.max(reach, Math.abs(p.getZ(i)));
     g.dispose();
+    return reach;
   };
+  // How far the head lamps and the tail lamps reach to the side. 0: the body has none of its own.
+  let headEnd = 0, tailEnd = 0;
+  /** The indicator's place in a lamp. A wide lamp gives its outer end. A tall lamp gives its foot. */
+  const blinks = (f: number[], end: number) => !end ? new Vector2(1e3, -1e3) : f[3] > f[4] ? new Vector2(1e3, f[1] - 0.15 * f[3]) : new Vector2(end - Math.min(0.14, Math.max(0.06, 0.35 * f[4])), -1e3);
   if (k.f.bands) for (const [c, end, low, high, from, to, off] of k.f.bands) {
     // A far car loses the thin lines.
     if (far && high - low < 0.02) continue;
@@ -1153,8 +1185,8 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     g.dispose();
   } else {
     for (const z of [-1, 1]) {
-      across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
-      across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
+      headEnd = across(chrome, head, head[4], z * (k.W / 2 - 0.1 - head[4] / 2), 4);
+      tailEnd = across(tail, tl, tl[4], z * (k.W / 2 - 0.08 - tl[4] / 2), 4);
     }
     if (grille) across(trim, grille, grille[4], 0, 4);
     across(trim, bumpF, k.W - 0.08, 0, 12);
@@ -1210,7 +1242,15 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     K.build(group, keep);
     if (rig) {
       [body, glass, trim, tyre, chrome, tail, plate].forEach(rigged);
-      if (lamps && !(k.close && !far)) { lit(chrome, 'head', lamps); lit(tail, 'tail', lamps); }
+      if (lamps && !(k.close && !far)) { lit(chrome, 'head', lamps, blinks(head, headEnd)); lit(tail, 'tail', lamps, blinks(tl, tailEnd)); }
+      // rig-tsl.ts lights the lamps on WebGPU from these marks.
+      if (!(k.close && !far)) for (const [m, lamp, part] of [[chrome, 'head', blinks(head, headEnd)], [tail, 'tail', blinks(tl, tailEnd)]] as const) {
+        m.userData.lamp = lamp;
+        const hub = (group.children as Mesh[]).find(o => o.material === m)?.geometry.attributes.hub;
+        // The hub of a body point is 0, so its x and z are free.
+        // On a lamp they hold the indicator's place.
+        if (hub) for (let i = 0; i < hub.count; i++) if (!hub.getY(i)) hub.setXYZ(i, part.x, 0, part.y);
+      }
       if (face) rigged(face);
       if (bits) rigged(bits);
       more.forEach(rigged);
@@ -1226,15 +1266,13 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     pad.renderOrder = -1;
     group.add(pad);
     if (!flat) finished(body, finish);
+    // The close-up car's lamp materials, each with its part in CLOSE_LAMPS.
+    const shone = k.close && !far ? [[more[4], 'mirror'], [bits, 'signal'], [tail, 'back'], [more[3], 'white'], [more[2], 'cover'], [more[1], 'amber'], [more[7], 'amber']] as const : [];
+    // rig-tsl.ts lights them on WebGPU from these marks.
+    for (const [m, part] of shone) if (m) m.userData.lamp = part;
     if (k.close && !far && lamps) {
       const turns = signals ?? { value: new Vector2() }, back = reverse ?? { value: 0 };
-      shine(more[4], 'mirror', lamps, turns, back, rig);
-      if (bits) shine(bits as MeshStandardMaterial, 'signal', lamps, turns, back, rig);
-      shine(tail, 'back', lamps, turns, back, rig);
-      shine(more[3], 'white', lamps, turns, back, rig);
-      shine(more[2], 'cover', lamps, turns, back, rig);
-      shine(more[1], 'amber', lamps, turns, back, rig);
-      shine(more[7], 'amber', lamps, turns, back, rig);
+      for (const [m, part] of shone) if (m) shine(m as MeshStandardMaterial, part, lamps, turns, back, rig);
       const { geometry, material } = halos(lamps, turns, back, rig), halo = new Mesh(keep(geometry), keep(material));
       if (rig) {
         for (const name of ['hub', 'axle']) geometry.setAttribute(name, new Float32BufferAttribute(new Float32Array(3 * geometry.attributes.position.count), 3));
