@@ -2,7 +2,8 @@
 // The drivers are shared/trafficsim.js. The cars and the trolleybus are shared/vehicles.
 // Metres and seconds. A lane's s runs from its start; a car's s is its front bumper.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { TRAFFIC, chance, comeIn, follow } from '../shared/trafficsim.js';
+import { chance, comeIn, follow } from '../shared/trafficsim.js';
+import { FLOW } from './view-dev.js';
 import { CAR, COACH } from '../shared/vehicles/sizes.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { coach, trolleyPoles } from '../shared/vehicles/coach.js';
@@ -18,10 +19,6 @@ const MOVES = { top: 12, a: 1.4, b: 2.2, side: 2 }, BUS = { top: 8.5, a: 0.9, b:
 const NOSE = (COACH.first + COACH.solo.second) / 2;
 /** How many cars of one kind can show at once. */
 export const POOL = 6;
-/** The page's own knobs, with TRAFFIC from the shared sim. */
-export const FLOW = { cars: 1 };
-export const FLOW_ROWS = [['cars', 'Cars', 0, 2, 0.05, '×', 'How many cars come by.']];
-
 /** The drivers on all lanes. Pure: the same seed gives the same traffic. */
 export function makeFlow(streets, seed = 94) {
   const rnd = chance(seed), pick = list => list[Math.floor(rnd() * list.length)];

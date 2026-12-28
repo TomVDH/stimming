@@ -298,14 +298,21 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     scene.add(mesh);
     return mesh;
   };
-  for (const family of new Set(head.still.map(p => p.family))) put(joinFaces(data, head.still.filter(p => p.family === family)), paints[family]).name = family;
+  // Each set of parts is a mesh of its own, so the page can hide it.
+  const sets = {}, inSet = (set, mesh) => { if (set) (sets[set] ??= []).push(mesh); return mesh; };
+  for (const key of new Set(head.still.map(p => `${p.family}/${p.set}`))) {
+    const [family, set] = key.split('/');
+    inSet(set, put(joinFaces(data, head.still.filter(p => p.family === family && p.set === set)), paints[family])).name = key;
+  }
   // A wire is thinner than a shadow texel, so it casts none.
-  const wires = put(joinLines(data, head.lines), paints.wire, false);
-  wires.name = 'wires';
-  // The leaves count as see-through, so the wires go after them.
-  wires.renderOrder = 1;
+  for (const set of new Set(head.lines.map(l => l.set))) {
+    const wires = inSet(set, put(joinLines(data, head.lines.filter(l => l.set === set)), paints.wire, false));
+    wires.name = `wires ${set}`;
+    // The leaves count as see-through, so the wires go after them.
+    wires.renderOrder = 1;
+  }
   put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
-  scene.add(stand(agedPickup(paints.coat), head.places.pickup), stand(greenSedan(), pickSpot(head.places, spot)));
+  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', stand(greenSedan(), pickSpot(head.places, spot))));
   const at = new THREE.Object3D();
   at.rotation.order = 'YXZ';
   for (const p of head.plants) {
@@ -316,7 +323,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
       at.position.set(x, y, z); at.rotation.y = turn; at.scale.setScalar(size); at.updateMatrix();
       mesh.setMatrixAt(i, at.matrix);
     }
-    mesh.name = p.name;
+    inSet(p.set, mesh).name = p.name;
     mesh.castShadow = !p.name.includes('sparse');
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -346,6 +353,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
       sun.position.set(...key).multiplyScalar(400);
       this.fill();
     },
+    /** Shows or hides a set of parts. Its shadows draw again. */
+    showSet(set, on) { for (const mesh of sets[set] ?? []) mesh.visible = on; seen = ''; for (const l of lamps) if (l.castShadow) l.shadow.needsUpdate = true; },
     /** Draws the fill light again, for clouds that moved. */
     fill() {
       env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });

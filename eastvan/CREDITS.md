@@ -53,7 +53,7 @@ The Blender scene (`eastvan/blender/`) also uses:
 | `bake/raw/roofs/downtown.geojson` (5,226 measured roof pieces, downtown; 3.9 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
 | `bake/raw/roofs/strathcona-dtes.geojson` (2,396 measured roof pieces, Strathcona and the Downtown Eastside; 1.6 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
 
-`eastvan/blender/` turns the port, roof, map and height inputs into `eastvan/data/alley.bin.gz`, the file that the View (stop 6 of `eastvan/index.html`) loads. The View shows all three credits.
+`eastvan/blender/` turns the port, roof, map and height inputs into `eastvan/data/alley.bin.gz`, the file that the View (stop 6 of `eastvan/index.html`) loads. One line on the picture links to all three sources.
 
 The height map is resampled and warped for the picture, so the licence asks for the line for adapted data: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". It also asks for this one: "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30." ([licence](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf), article 6).
 

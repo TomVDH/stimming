@@ -550,6 +550,7 @@ ALLEY.objects.link(FRAME)
 PAINT, DASH = [k for k, _ in WALLS], [k for k, _ in STUCCO]
 TABS = {'dark': [f'dark tab {i}' for i in range(4)], 'grey': [f'tab {i}' for i in range(5)], 'brown': [f'brown tab {i}' for i in range(4)], 'green': [f'green tab {i}' for i in range(4)]}
 ROOFS = ('shingle', 'shingle', 'shingle brown', 'shingle green', 'shingle grey')
+FAR_TABS = {'shingle': TABS['dark'], 'shingle brown': TABS['brown'], 'shingle green': TABS['green'], 'shingle grey': TABS['grey']}
 
 
 class Lot:
@@ -573,11 +574,28 @@ class Lot:
     def slab(self, pts, thick, top, under='trim'):
         """A roof plane with an edge."""
         lo = [(u, v, z - thick) for u, v, z in pts]
-        self.quad(pts, top)
+        if top in ROOFS and len(pts) == 4:
+            self.shingled(pts, top)
+        else:
+            self.quad(pts, top)
         self.quad(lo[::-1], under)
         for i in range(4):
             j = (i + 1) % 4
             self.quad([lo[i], lo[j], pts[j], pts[i]], under)
+
+    def shingled(self, pts, top):
+        """A far roof slope in rows of uneven tone, under a pale ridge. Plain slopes run into each other.
+        pts start at the ridge. Each roof has its own chance, so no plant moves."""
+        r, (a, b, c, d) = random.Random(round(self.x * 31 + self.y * 7 + pts[2][0])), (Vector(p) for p in pts)
+        tones, at = FAR_TABS[top], lambda i, k: tuple(a.lerp(b, i).lerp(d.lerp(c, i), k))
+        rows, main = 6, r.choice(tones)
+        for j in range(rows):
+            cut = [0.0] + sorted(r.uniform(0.08, 0.92) for _ in range(r.choice((1, 2, 3)))) + [1.0]
+            for p, q in zip(cut, cut[1:]):
+                self.quad([at(p, j / rows), at(q, j / rows), at(q, (j + 1) / rows), at(p, (j + 1) / rows)], main if r.random() < 0.62 else r.choice(tones))
+        # Each slope brings its half of the ridge cap.
+        up, k = Vector((0, 0, 0.05)), 0.2 / max(0.5, (d - a).length)
+        self.quad([tuple(Vector(at(i, e)) + up) for i, e in ((0, 0), (1, 0), (1, k), (0, k))], 'shingle grey')
 
     def window(self, u, v, z, w, h, face='v', kind='sash'):
         """On the rear wall (face v) or a side wall (face u, with its sign in w)."""
@@ -875,6 +893,8 @@ for a, c in zip(steps, steps[1:]):
 road.done(True)
 
 stuff = Build('Garages and fences', ALLEY, FRAME)
+# The page can hide these, so each is a part of its own.
+bins, clutter, tent = Build('Bins', ALLEY, FRAME), Build('Junk', ALLEY, FRAME), Build('Tent', ALLEY, FRAME)
 
 
 FENCES = ('old', 'lattice', 'block', 'old', 'slat', 'reed', 'old', 'lattice', 'link')
@@ -1024,6 +1044,7 @@ def bin_(x, y, turn, pad=False):
     global CARTS
     CARTS += 1
     r = random.Random(900 + CARTS)
+    b = bins if stuff is REAL[0] else stuff
     slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
     z = yard(x, y) + 0.03 if pad else lane_z(y) + 0.085
     # Garbage is grey or black. Food scraps have the green lid. A few old green ones are left.
@@ -1033,9 +1054,9 @@ def bin_(x, y, turn, pad=False):
     big = r.choice((0.5, 0.75, 1.0, 1.0, 1.5))
     if y < 75:
         lift = r.choice((0, 0, 0, 0, 0.16, 0.24))
-        kit.cart(kit.Spot(stuff, x, y, z, turn, slope), r, body, lid, big, lift, r.choice(('bag black', 'bag white')) if lift else None)
+        kit.cart(kit.Spot(b, x, y, z, turn, slope), r, body, lid, big, lift, r.choice(('bag black', 'bag white')) if lift else None)
         return
-    a, w, d, h = kit.Spot(stuff, x, y, z, turn, slope), 0.285 * big ** 0.6, 0.345 * big ** 0.6, 0.98 * big ** 0.45
+    a, w, d, h = kit.Spot(b, x, y, z, turn, slope), 0.285 * big ** 0.6, 0.345 * big ** 0.6, 0.98 * big ** 0.45
     kit.loft(a, [kit.soft(w * 0.8, d * 0.78, 0.05, 0.03, 1), kit.soft(w, d, 0.05, h * 0.93, 1)], body, cap=False)
     kit.loft(a, [kit.soft(w + 0.02, d + 0.02, 0.06, h * 0.92, 1), kit.soft(w + 0.02, d + 0.02, 0.06, h * 0.97, 1), kit.soft(w * 0.8, d * 0.8, 0.05, h * 1.02, 1)], lid)
 
@@ -1135,14 +1156,14 @@ SORTED = ((3.02, 16.75, 2.8, 'box'), (3.10, 16.22, 3.5, 'bag'), (-2.98, 21.9, -0
           (-3.05, 44.0, 0.2, 'box'), (-3.0, 44.6, 0.6, 'bag'), (3.05, 31.9, 3.4, 'bag'), (3.0, 63.0, 3.0, 'box'), (3.0, 63.6, 3.4, 'bag'))
 for n, (x, y, turn, what) in enumerate(SORTED):
     slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
-    spot, r = kit.Spot(stuff, x, y, lane_z(y) + 0.10, turn, slope), random.Random(70 + n)
+    spot, r = kit.Spot(bins, x, y, lane_z(y) + 0.10, turn, slope), random.Random(70 + n)
     kit.blue_box(spot, r) if what == 'box' else kit.paper_bag(spot, r, r.uniform(0.6, 1.0))
 
 
-def left(x, y, turn, lawn=False, up=0.0):
+def left(x, y, turn, lawn=False, up=0.0, b=clutter):
     """A spot for one piece of junk. turn is the way that it faces, in degrees from the eye."""
     slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
-    a = kit.Spot(stuff, x, y, yard(x, y) + 0.02 if lawn else lane_z(y) + 0.09, math.radians(turn - 90), slope)
+    a = kit.Spot(b, x, y, yard(x, y) + 0.02 if lawn else lane_z(y) + 0.09, math.radians(turn - 90), slope)
     a.at += a.up * up
     return a
 
@@ -1161,10 +1182,11 @@ PICKUP = (6.15, 7.3, -4)
 c, s = math.cos(math.radians(PICKUP[2])), math.sin(math.radians(PICKUP[2]))
 junk.tarp_load(left(PICKUP[0] - 1.77 * c, PICKUP[1] - 1.77 * s, PICKUP[2], True, 0.86), random.Random(65))
 # The tent stands over the free pad, so the sedan can park under it.
-a = left(6.35, 12.0, -90, True)
+a = left(6.35, 12.0, -90, True, b=tent)
 a.up, a.slope = Vector((0, 0, 1)), 0.0
 junk.carport(a, random.Random(66), lambda u, v: yard(6.35 - v, 12.0 + u) - a.at.z + 0.01)
-stuff.done()
+for b in (stuff, bins, clutter, tent):
+    b.done()
 
 # The pole is the one from the East Van Alley toy (wires/), part for part.
 MATS = dict(wood='pole', timber='timber', steel='galv', paint='can', porcelain='glaze', rubber='wire', alu='alu', copper='alu', pvc='pvc', poly='polymer')
@@ -2189,6 +2211,12 @@ for i in range(4):
     ob = b.done()
     PLANTS.objects.unlink(ob)
     fallen.append(ob.data)
+# The ones on the asphalt go by another name, so the page can hide them.
+strewn = []
+for me in fallen:
+    me = me.copy()
+    me.name = me.name.replace('Petals', 'Lane petals')
+    strewn.append(me)
 for _ in range(330):
     x, y = 8.7 - abs(R.gauss(0, 2.6)), 17.0 + R.gauss(0, 5.0)
     if x > 3.4 and 2 < y < 27:
@@ -2196,7 +2224,7 @@ for _ in range(330):
 for _ in range(120):
     x, y = R.uniform(0.5, 3.2) if R.random() < 0.7 else R.uniform(-3, 0.5), 15 + R.gauss(0, 6)
     if y > 3:
-        sow(fallen, x, y, R.uniform(0.7, 1.4), lift(x, y))
+        sow(strewn, x, y, R.uniform(0.7, 1.4), lift(x, y))
 
 # ---------- places ----------
 # The page puts a shared model on each empty.

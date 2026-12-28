@@ -40,12 +40,13 @@ A diorama of East Vancouver in Toy-town 3D: a house, its yard, the back lane and
 <!-- gen:bar -->
 | Control | What it does |
 |---|---|
-| Click or tap | Pokes an object (stops 1 to 5) |
-| House, Yard, Lane, Run, Drive, View (keys 1 to 6), left and right arrows | Go to a stop |
-| Solo (S) | Shows one stop alone; off in the View |
+| Place (keys 1 to 6), left and right arrows | House, Yard, Lane, Run, Drive, View |
+| Solo (S) | Shows one stop alone; stops 1 to 5 |
+| Click or tap | Pokes an object; stops 1 to 5 |
 | Drag | Turns the camera; in the View, a small look round |
-| Hour (View) | Dawn, Noon, Golden, Dusk, Night, and a slider for the whole day |
+| Time of day (View) | Dawn, Noon, Golden, Dusk, Night; Hour slides through the whole day |
 | Weather (View) | Clear, Clouds, Fog, Rain |
+| Settings | Quality |
 
 `?at=1` to `?at=6` opens a stop, and `?at=view` the View. In the View, `?hour=`, `?sky=`, `?spot=`, `?gl` (WebGL2), `?bench` and `?dev` also work.
 <!-- /gen:bar -->
@@ -62,7 +63,7 @@ A diorama of East Vancouver in Toy-town 3D: a house, its yard, the back lane and
 ## Shared modules
 
 <!-- gen:shared -->
-The View uses these, and each has its rows in `?dev`, but for the ones marked *:
+The View draws with these. Each has a Shader bench card or a front in `shared/`, and its rows in the Dev sheet, but for the ones marked *:
 
 | Module | For |
 |---|---|
@@ -85,13 +86,14 @@ The View uses these, and each has its rows in `?dev`, but for the ones marked *:
 The toy loads its baked city data from `data/drive.json` and `data/lidar.json`. Their bake scripts and raw inputs are removed; the source notes remain in `eastvan/CREDITS.md`.
 The View's first blockout (`stimming-fyt4`) loads `data/view.bin` (the Drive) or `data/view-1.bin` to `view-5.bin` (the spots on trial) through `viewdata.js`. `bake/view.mjs` writes it. `view.js` builds the scene; `spike-view.html` shows it. `spike-vista.html` lists the best alley views from `bake/vista.mjs`. `spike-map.html` is the top-down map; `bake/map.mjs` writes its `data/map.json`.
 
-The View is stop 6 of the walk (key 6, `?at=6` or `?at=view`). `openAlley(root)` in `alley-view.js` builds it on the first visit, with a canvas and a WebGPU renderer of its own; `alley-view.css` holds its look. The walk's loop sleeps while the View shows, and the View draws nothing while the walk shows. Its three credits stand on the picture. `spike-alley.html` shows the View alone, for work on it. With `?dev`, the Dev rows show in both.
+`index.html` holds the page: one Signal Stim bar for all six stops, and the shared Dev sheet (`?dev`). The walk's loop sleeps while the View shows, and the View draws nothing while the walk shows. `openAlley(root)` in `alley-view.js` builds the View on the first visit, with a canvas and a WebGPU renderer of its own. One line on the picture names the sources; the Credits page holds the full lines. `spike-alley.html` sends old links to `?at=6`.
 
 ### The View's files
 
 | File | Holds |
 |---|---|
-| `alley-view.js`, `alley-view.css` | The stop: canvas, credits, Hour and Weather bar, Dev rows, the drawing loop |
+| `alley-view.js`, `alley-view.css` | The stop: canvas, light, drawing loop |
+| `view-dev.js` | Every value that the Dev sheet can change, with its row; no renderer |
 | `alley.js` | Loads `data/alley.bin.gz` and builds the scene, the sky, the lamps and the parked sedan and pickup |
 | `alley-paints.js` | This place's own numbers for the shared Surfaces |
 | `alley-traffic.js` | The cars and the trolleybus on the cross streets |
@@ -112,7 +114,9 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 
 **Poles and wires.** The poles line the right side of the lane (Tom, 2026-12-27: "may wanna move the poles to the other side of the alley"). They stand in the gaps between the garages. `pack.py` writes the wires as points, and `joinLines()` in `alley.js` makes flat strips that turn to the eye. A far wire keeps one pixel of width and gets paler. The wires cast no shadow.
 
-**Downtown.** `bands()` in `build.py` splits each tower wall into upright bands, as Vancouver's towers have them: plain concrete, glass, balcony stacks, square windows or long window rows. The windows come from the shared `towerWall`. Harbour Centre is built after photos. Tower bands thinner than about a pixel are left out. From 60 m to 900 m, `pack.py` also leaves out detail thinner than a pixel.
+**What shows.** The Scene group of the Dev sheet shows or hides eleven sets: the two cars, bins, junk, the tent, weeds, petals, asphalt patches, power lines and the wires to the houses. `SETS` in `pack.py` names them. Petals on the lane, asphalt patches and the wires to the houses start hidden, for a calm picture (Tom, 2026-12-27: "let's also clean up the scene"). Roofs past 115 m have rows of uneven tone and a pale ridge, so they do not run into each other.
+
+**Downtown.** It stands at its true place and size (Tom, 2026-12-27: "lets make dwntown realistic size"). Only the far shore is composed: past 5.2 km it swings 13° to the left, and its peaks stand up to a third taller. `bands()` in `build.py` splits each tower wall into upright bands, as Vancouver's towers have them: plain concrete, glass, balcony stacks, square windows or long window rows. The windows come from the shared `towerWall`. Harbour Centre is built after photos. Tower bands thinner than about a pixel are left out. From 60 m to 900 m, `pack.py` also leaves out detail thinner than a pixel.
 
 **Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) stands at one of nine free spots on every visit; `?spot=0` to `?spot=17` pins one. Its near model adds 2.0 MB (gzip) and 212k triangles. The shared flake paint is WebGL2 only, so plain metal paint stands for it. The knobs of Vehicles belong to its WebGL2 kit, so they do not show here.
 
@@ -159,15 +163,19 @@ To write.
 
 ## State and storage
 
-The View keeps nothing: the hour, the weather and the Dev values go when the page closes.
+| Key | Holds |
+|---|---|
+| `stimming.eastvan.<module>.<key>` | A Dev row, such as `surfaces.glint`, `cam.lens` or `scene.bins`. Reset in the Dev sheet clears them; Copy FX gives them as JSON |
+
+The hour and the weather start at Golden and Clear on every visit.
 
 ## Attributions
 
-`eastvan/CREDITS.md` holds every source. The View shows three credits on the picture: OpenStreetMap (ODbL), Copernicus WorldDEM-30, and the City of Vancouver (Open Government Licence). The Copernicus licence asks for its exact line, and for a sentence on liability; that sentence stands on the Credits page and in `eastvan/CREDITS.md`.
+`eastvan/CREDITS.md` holds every source. One line on the picture links to three sources: OpenStreetMap (ODbL), Copernicus WorldDEM-30, and the City of Vancouver (Open Government Licence). The Copernicus licence asks for its exact line, and for a sentence on liability; that sentence stands on the Credits page and in `eastvan/CREDITS.md`.
 
 ## Tests and QA
 
-`node --test eastvan/tests/*.test.mjs`. For the View: `alley.test.mjs` (the packed file, its limits and places), `alley-view.test.mjs` (credits, stop 6, the rest), `alley-traffic.test.mjs` (ten minutes of traffic with no crash), `hour.test.mjs`, `weather.test.mjs`.
+`node --test eastvan/tests/*.test.mjs`. For the View: `alley.test.mjs` (the packed file, its limits and places), `alley-view.test.mjs` (credits, the bar, the Dev rows, the rest), `alley-traffic.test.mjs` (ten minutes of traffic with no crash), `hour.test.mjs`, `weather.test.mjs`.
 
 ## Known issues
 

@@ -3,42 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>East Van: the alley</title>
-<link rel="stylesheet" href="../shared/fonts/fonts.css">
-<link rel="stylesheet" href="../shared/signal.css">
-<link rel="stylesheet" href="alley-view.css">
-<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #c9d2d8; }</style>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
-    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
-    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
-    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
-    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
-    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
-    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
-    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
-    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
-  }
-}
+<title>East Van: the View</title>
+<script>
+// The View is stop 6 of the walk. Old links keep their settings.
+const q = new URLSearchParams(location.search);
+q.set('at', '6');
+location.replace(`./?${q}`);
 </script>
 </head>
-<body>
-<main id="view"></main>
-<p id="fail" hidden></p>
-<script type="module">
-// The View alone, for work on it. The toy shows it as stop 6.
-import { openAlley } from './alley-view.js';
-
-openAlley(document.getElementById('view')).catch(err => {
-  const fail = document.getElementById('fail');
-  fail.textContent = 'The alley did not start. It needs WebGPU or WebGL2.';
-  fail.hidden = false;
-  throw err;
-});
-</script>
-</body>
+<body><p><a href="./?at=6">East Van: the View</a></p></body>
 </html>

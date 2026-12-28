@@ -78,6 +78,14 @@ def streams(rows, tones=False, maps=True):
     return out
 
 
+# The page can hide these sets. Each row: how an object's name starts, then its set.
+SETS = (('Bins', 'bins'), ('Junk', 'junk'), ('Tent', 'tent'), ('Patches', 'patches'), ('Tar seams', 'patches'), ('House drops', 'drops'), ('Trolley', 'lines'), ('Line ', 'lines'), ('Lane petals', 'lanePetals'), ('Petals', 'petals'), ('Tall grass', 'weeds'), ('Dandelion', 'weeds'))
+
+
+def set_of(name):
+    return next((s for k, s in SETS if name.startswith(k)), '')
+
+
 FAMILY = {'plain': 'paint', 'cans': 'paint', 'facade': 'wall', 'tower': 'wall', 'warehouse': 'wall'}
 # One pixel of a sharp 1600 by 900 picture, as a share of the distance.
 PIXEL, thin = 1 / 2100, 0
@@ -95,7 +103,7 @@ for o in sorted(scene.objects, key=lambda o: o.name):
     if o.type != 'MESH':
         continue
     me, world = o.data, np.array(o.matrix_world)
-    if me.users > 1 or 'tree' in me.name and me.name.endswith(('far', 'distant')) or any(w in me.name for w in ('grass', 'Petals', 'Dandelion')):
+    if me.users > 1 or 'tree' in me.name and me.name.endswith(('far', 'distant')) or any(w in me.name for w in ('grass', 'Petals', 'petals', 'Dandelion')):
         plants.setdefault(me.name, []).append(o)
     elif 'Land' in me.name or 'ground' in me.name:
         # Smooth land shares its corners, and the page makes its normals.
@@ -121,9 +129,9 @@ for o in sorted(scene.objects, key=lambda o: o.name):
             family = FAMILY.get(kind, kind)
             if o.name == 'Streets':
                 family = {'asphalt': 'road', 'paint': 'walk'}[family]
-            still.setdefault((family, ring), []).append(f)
-for (family, ring), rows in sorted(still.items()):
-    head['still'].append({'family': family, **streams(rows, tones=family == 'wall', maps=family not in ('paint', 'leaf', 'walk'))})
+            still.setdefault((family, set_of(o.name), ring), []).append(f)
+for (family, part, ring), rows in sorted(still.items()):
+    head['still'].append({'family': family, 'set': part, **streams(rows, tones=family == 'wall', maps=family not in ('paint', 'leaf', 'walk'))})
 for name, obs in sorted(plants.items()):
     rows = list(faces(obs[0].data, np.eye(4)))
     spots = []
@@ -132,12 +140,12 @@ for name, obs in sorted(plants.items()):
         assert abs(e.x) + abs(e.y) < 1e-4 and abs(s.x - s.z) < 1e-4, name
         spots.append((p.x, p.z, -p.y, e.z % (2 * math.pi), s.x))
     spots.sort(key=lambda p: (round(p[2]), p[0]))
-    head['plants'].append({'name': name, **streams(rows, maps=False), 'spots': packed(np.array(spots))})
+    head['plants'].append({'name': name, 'set': set_of(name), **streams(rows, maps=False), 'spots': packed(np.array(spots))})
 # A wire goes as the points of its runs. The page gives it a width.
 for o in sorted((o for o in scene.objects if o.type == 'CURVE'), key=lambda o: o.name):
     world, runs = np.array(o.matrix_world), [np.array([q.co[:3] for q in s.points]) for s in o.data.splines]
     co = np.concatenate(runs)
-    head['lines'].append({'mat': mat(o.data.materials[0]), 'r': round(o.data.bevel_depth, 5), 'pos': packed(turn(co @ world[:3, :3].T + world[:3, 3])), 'len': raw(np.array([len(r) for r in runs], np.uint8))})
+    head['lines'].append({'set': set_of(o.name), 'mat': mat(o.data.materials[0]), 'r': round(o.data.bevel_depth, 5), 'pos': packed(turn(co @ world[:3, :3].T + world[:3, 3])), 'len': raw(np.array([len(r) for r in runs], np.uint8))})
 # A place holds a foot, a way ahead and an up.
 head['places'] = {}
 for o in scene.objects:
