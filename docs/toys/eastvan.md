@@ -75,7 +75,7 @@ The View draws with these. Each has a Shader bench card or a front in `shared/`,
 | `water-tsl.ts` | The rain's rings in the puddles |
 | `surfaces-outdoor.ts` | All paints, walls and ground |
 | `screenlight-tsl.ts` | Soft shade (GTAO), the wet mirror, smooth edges |
-| `grade-tsl.ts` * | The film curve; the Light rows move it |
+| `grade-tsl.ts` | Tone mapping and colour; its rows stand in the Dev groups Colour grade |
 | `trafficsim.ts` | The drivers |
 | `farlights-tsl.ts` | The town's far lamps, and the twinkle of far lamps and windows |
 | `three-post-tsl.ts` * | Bokeh, for the soft distance; its two values stand in the group Distance blur |
@@ -141,13 +141,23 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 **Roofs.** `roof.py` models one tile of three-tab shingles, 2.44 by 2.28 m, and bakes it to `shared/tex/shingle-tone.jpg` and `shingle-form.jpg` (own work). `shingles()` of the shared Surfaces draws the roofs from it, with the widest anisotropic filter, stains that hide the repeat, and moss that fills the joints first. Open `eastvan/blender/out/roof-shingles.blend` in Blender to tune the tile, then run the bake again.
 
-**Picture.** Over the light, in order: fog, distance blur, far lamps, rain, bloom, grade, then Film and the lens flares. Each has a switch in the Dev group Look, and its values in `FX_PRESETS.eastvan`.
+**Picture.** Over the light, in order: fog, distance blur, far lamps, rain, bloom, grade, then Film and the lens flares. Each has a switch in the Dev group Switches, and its values in `FX_PRESETS.eastvan`.
 
-**Bounce light.** Off at first; a switch in Look. It takes the place of the soft shade, costs the most, and turns the puddle mirror off: one pass cannot hold both.
+**Bounce light.** Off at first; a Dev switch. It takes the place of the soft shade, costs the most, and turns the puddle mirror off: one pass cannot hold both.
+
+**Tone mapping.** `GRADE` in `view-dev.js` holds the shared Grade at the golden hour, with AgX as its curve; the hour and the weather add to it. With a film stock as the Medium the shared curve steps aside, for the stock has its own.
+
+**The slope.** The alley falls up to 18 %, and garage floors are level. `lane_at()` in `build.py` bends the asphalt's edges to meet each floor, `bank()` lets the yards fall in one easy slope, and `yard()` makes a terrace for each house. The garage loop writes the fronts to `fronts.json`; when they move, `build.py` stops and asks for a second run.
+
+**Yard trees.** `grow()` in `build.py` plants them in the gaps between garages, between the houses and at the street side. On the right their tops stay under the skyline.
+
+**Transformers.** `CANS` in `build.py` names their poles. A pole with a street lamp has none, so the arm is free.
+
+**BC Place.** At dusk its wall panels turn blue, its roof glows and its 36 masts carry a light.
 
 **Scotia Tower.** `scotia_tower()` in `build.py`: the map's plan and height, dark bronze glass, white corners and the red mark, after photos.
 
-**Haze.** Four layers, all in the Dev group Haze: Haze in the sky, Even haze, Low haze (a layer that lies on the low ground, `hazeMean()` of `sky-tsl.ts`), and Drifting haze (the shared fog's banks, from 700 m on). Fog in the weather takes the place of the drifting haze.
+**Haze.** Four layers, all in the Dev group Haze and distance: Haze in the sky, Even haze, Low haze (a layer that lies on the low ground, `hazeMean()` of `sky-tsl.ts`), and Drifting haze (the shared fog's banks, from 700 m on). Fog in the weather takes the place of the drifting haze.
 
 **Distance.** Things past 140 m soften a little (Distance blur). Far lamps and windows twinkle: more with distance, some behind leaves (Far lights).
 

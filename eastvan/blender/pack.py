@@ -110,7 +110,8 @@ for o in sorted(scene.objects, key=lambda o: o.name):
     if o.type != 'MESH':
         continue
     me, world = o.data, np.array(o.matrix_world)
-    if me.users > 1 or 'tree' in me.name and me.name.endswith(('far', 'distant')) or any(w in me.name for w in ('grass', 'Petals', 'petals', 'Dandelion')):
+    # A shrub is stretched, and a plant's spot holds one size, so shrubs join the still parts.
+    if me.users > 1 and not me.name.startswith('Shrub') or 'tree' in me.name and me.name.endswith(('far', 'distant')) or any(w in me.name for w in ('grass', 'Petals', 'petals', 'Dandelion')):
         plants.setdefault(me.name, []).append(o)
     elif 'Land' in me.name or 'ground' in me.name:
         # Smooth land shares its corners, and the page makes its normals.

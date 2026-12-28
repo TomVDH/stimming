@@ -4,6 +4,7 @@
 # The far view can be true to the map, or composed: a nearer downtown, mountains further left.
 # World: x east, y north, z up, metres. The alley's own frame: X right, Y down the alley.
 import bpy, inspect, json, math, os, random, sys
+from pathlib import Path
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -39,6 +40,42 @@ def lane_z(d):
     t = min(len(p) - 1.001, max(0.0, (d + 25) / 5))
     i = int(t)
     return p[i] + (p[i + 1] - p[i]) * (t - i)
+
+
+# Each garage front: side, then where it starts and ends. The garage loop below checks this file and writes it.
+FRONTS = Path(__file__).with_name('fronts.json')
+fronts = json.loads(FRONTS.read_text()) if FRONTS.exists() else []
+
+
+def terraces(flats, keep):
+    """A map of y that makes the ground nearly flat on each stretch in flats. keep is the share of the slope that stays there."""
+    knots = []
+    for a, b in sorted(flats):
+        mid, half = (a + b) / 2, (b - a) / 2 * keep
+        # Open ground between two stretches keeps its own slope.
+        if not knots or a - knots[-1][0] > 6:
+            knots += [(knots[-1][0] + 3,) * 2] if knots else []
+            knots += [(a - 3,) * 2]
+        knots += [(a, mid - half), (b, mid + half)]
+    knots += [(knots[-1][0] + 3,) * 2] if knots else []
+
+    def at(y):
+        for (a, p), (b, q) in zip(knots, knots[1:]):
+            if a <= y <= b:
+                return p + (q - p) * (y - a) / (b - a)
+        return y
+    return at, [k[0] for k in knots]
+
+
+# A garage floor is level, so the asphalt climbs or falls to meet it. Past 130 m the fall is too small to show.
+FLAT = {s: terraces([(a, b) for k, a, b in fronts if k == s and b < 130], 0.35) for s in (-1, 1)}
+# Each lot of the houses is a terrace too.
+LOTS = {s: terraces([(y - 3.9, y + 3.9) for y in (y0 + 10.06 * k for k in range(14)) if not any(abs(y - c) < 11 for c in D['crossings'])], 0.3) for s, y0 in ((-1, -8.0), (1, 12.0))}
+
+
+def lane_at(x, y):
+    """The lane's height at a point: its own slope in the middle, level with the garage floors at the edges."""
+    return mix(lane_z(y), lane_z(FLAT[1 if x > 0 else -1][0](y)), smooth(0.9, 3.35, abs(x)))
 
 
 def ground_z(x, y):
@@ -77,14 +114,26 @@ def across(d):
 
 
 def yard(x, y):
-    """The arranged ground near the alley. A wall holds the right side up at first."""
-    d, lane, real = abs(x), lane_z(y), ground_z(x, y)
+    """The arranged ground near the alley: level at the garages, a bank behind them, and a terrace for each house."""
+    k = smooth(12.0, 16.5, abs(x)) * (1 - smooth(31, 34, abs(x)))
+    return mix(bank(x, y), bank(x, LOTS[1 if x > 0 else -1][0](y)), k) if k else bank(x, y)
+
+
+def bank(x, y):
+    """The ground behind the garages falls to the houses in one easy slope."""
+    d, lane, edge, real = abs(x), lane_z(y), lane_at(x, y), ground_z(x, y)
     drop = max(0.0, 3.1 - 0.035 * y) if x > 0 else 0.0
     side = min(real, lane - (0.6 if x > 0 else 0.1)) - drop
-    k = smooth(9.28, 9.42, d) if x > 0 and y < 28 else smooth(9.9, 12.6, d)
-    z = mix(mix(lane - 0.05, side, k), real, smooth(29, 52, d))
+    z = mix(mix(edge - 0.05, side, smooth(9.5, 17.0, d)), real, smooth(29, 52, d))
     c, half = across(y)
     return mix(mix(lane - 0.02, real, smooth(4, 26, d)), z, smooth(half + 2.0, half + 6.0, abs(y - c)))
+
+
+def lines(ys, maps):
+    """Adds the ends of the terraces to a set of grid lines, and drops lines that stand too close."""
+    ends = sorted(k for m in maps for q in m.values() for k in q[1])
+    ends = [k for i, k in enumerate(ends) if i == 0 or k - ends[i - 1] > 0.3]
+    return {y for y in ys if all(abs(y - k) > 0.6 for k in ends)} | set(ends)
 
 
 def street(d, pad=9.0):
@@ -432,6 +481,8 @@ M.update({
     'balcony': tower('Balcony stack', 3.0, 2.9, (0.03, 0.97, 0.14, 1.0), (0.42, 0.42, 0.40), (0.030, 0.050, 0.052), 0.25, 0.05, slab=0.14, balcony=1.0),
     'shaft': tower('Concrete shaft', 3.0, 2.9, (0.0, 0.0, 0.0, 0.0), None, (0.02, 0.02, 0.02), 0.8, 0.0),
     'old brick': tower('Old brick block', 2.5, 3.9, (0.28, 0.72, 0.22, 0.78), None, (0.02, 0.022, 0.026), 0.15, 0.05),
+    'stadium roof': plain('Stadium roof', (0.80, 0.80, 0.78), 0.7, vary=0.03, emit=((0.62, 0.80, 1.0), 0.5), lamp=True), 'stadium wall': plain('Stadium wall', (0.10, 0.13, 0.16), 0.2, vary=0.0, emit=((0.015, 0.16, 1.0), 0.75), lamp=True),
+    'mast light': plain('Mast light', (0.7, 0.7, 0.7), 0.5, vary=0.0, emit=((0.75, 0.88, 1.0), 6.0), lamp=True),
     'sail': plain('Tent fabric', (0.80, 0.80, 0.78), 0.7, vary=0.03, emit=((1.0, 0.86, 0.72), 0.05)), 'white steel': plain('White steel', (0.62, 0.63, 0.64), 0.45, vary=0.05),
     'dome': plain('Dome panel', (0.42, 0.45, 0.48), 0.22, 0.85, vary=0.05), 'dome dark': plain('Dome panel, darker', (0.26, 0.29, 0.32), 0.26, 0.85, vary=0.05), 'red wall': plain('Red wall', (0.33, 0.035, 0.03), 0.6), 'bulb': plain('Dome light', (1, 0.8, 0.6), 0.4, emit=((1.0, 0.74, 0.45), 6.0)),
     'pod glass': plain('Lookout glass', (0.03, 0.035, 0.04), 0.08, vary=0.0, emit=((1.0, 0.66, 0.34), 0.10)),
@@ -893,17 +944,18 @@ blocks.done()
 # ---------- the alley ----------
 road = Build('Pavement', ALLEY, FRAME)
 xs = [-3.35, -1.8, 0, 1.8, 3.35]
+rib = [-3.35, -2.7, -2.1, -1.5, -0.9, 0, 0.9, 1.5, 2.1, 2.7, 3.35]
 # The lane stops at each street's walks. The streets draw what lies between.
 gaps = [(c - across(c)[1] - 2.35, c + across(c)[1] + 2.35) for c in D['crossings']]
-steps = {-14 + k * 2.5 for k in range(int((D['length'] + 200) / 2.5) + 1)}
+steps = lines({-14 + k * 2.5 for k in range(int((D['length'] + 200) / 2.5) + 1)}, [FLAT])
 steps = sorted({k for k in steps if not any(p - 0.4 < k < q + 0.4 for p, q in gaps)} | {k for g in gaps for k in g})
 for a, c in zip(steps, steps[1:]):
     if (a, c) in gaps:
         continue
-    for i in range(4):
-        q = [(xs[i], a), (xs[i + 1], a), (xs[i + 1], c), (xs[i], c)]
+    for x0, x1 in zip(rib, rib[1:]):
+        q = [(x0, a), (x1, a), (x1, c), (x0, c)]
         # The middle lies 7 cm lower, so water runs to it.
-        road.face([(x, y, lane_z(y) + 0.10 - 0.07 * (1 - abs(x) / 3.35)) for x, y in q], 'asphalt', q)
+        road.face([(x, y, lane_at(x, y) + 0.10 - 0.07 * (1 - abs(x) / 3.35)) for x, y in q], 'asphalt', q)
 road.done(True)
 
 stuff = Build('Garages and fences', ALLEY, FRAME)
@@ -920,7 +972,7 @@ def fence(x, a, c, tall, mat):
     global SET
     near = -4 < c and a < 75
     b = Build('Spare', ALLEY) if near else stuff
-    foot = (lambda q: yard(x, q)) if abs(x) > 4 else lane_z
+    foot = lambda q: yard(x, q) if abs(x) > 4 else lane_at(x, q)
     y = a
     while y < c:
         w, h = R.uniform(0.13, 0.15), tall + R.uniform(-0.03, 0.03)
@@ -989,7 +1041,7 @@ def garage(s, y, wide, wall, roof='shingle', top='gable', doors=1, kind='panel',
             a.window(-wide / 2, R.uniform(-1.3, 0.2), 1.45, 0.9, 0.7, 'u', 'pair')
     # The apron follows the alley's slope, so its ends never stick out.
     e0, e1, half = face + s * 0.3, s * 3.0, wide / 2 - 0.2
-    q = [(e0, y - half, max(z, lane_z(y - half)) + 0.06), (e1, y - half, lane_z(y - half) + 0.115), (e1, y + half, lane_z(y + half) + 0.115), (e0, y + half, min(z, lane_z(y + half)) + 0.12)]
+    q = [(e0, y - half, max(z, lane_at(e0, y - half)) + 0.06), (e1, y - half, lane_at(e1, y - half) + 0.115), (e1, y + half, lane_at(e1, y + half) + 0.115), (e0, y + half, min(z, lane_at(e0, y + half)) + 0.12)]
     stuff.face(q if s < 0 else q[::-1], 'concrete')
     # Near the eye a lit lamp reads as a white block.
     if R.random() < 0.3 and y > 30:
@@ -1007,7 +1059,7 @@ def fine_garage(s, y, wide, seed, deep=5.5, h=2.56, **look):
     z = lane_z(y) + 0.05
     a = Lot(stuff, s, s * (LANE / 2 + 0.55 + deep / 2), y, z)
     low = [z - yard(s * (LANE / 2 + 1.2), y + e * wide / 2) for e in (-1, 1)]
-    ground = lambda u: lane_z(y + u) + 0.10 - z
+    ground = lambda u: lane_at(s * 4, y + u) + 0.10 - z
     look['wall'] = COATS.get(look.get('wall', 'white'), look.get('wall'))
     look['tones'] = ROLLS if look.get('top') == 'flat' else TABS[look.get('tones', 'grey')]
     look['door'] = DOORS[look.get('door', 'white')]
@@ -1059,8 +1111,8 @@ def bin_(x, y, turn, pad=False):
     CARTS += 1
     r = random.Random(900 + CARTS)
     b = bins if stuff is REAL[0] else stuff
-    slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
-    z = yard(x, y) + 0.03 if pad else lane_z(y) + 0.085
+    slope = (lane_at(x, y + 0.3) - lane_at(x, y - 0.3)) / 0.6
+    z = yard(x, y) + 0.03 if pad else lane_at(x, y) + 0.085
     # Garbage is grey or black. Food scraps have the green lid. A few old green ones are left.
     kinds = [('cart grey', 'lid green')] * 5 + [('cart grey', 'lid grey')] * 3 + [('cart black', 'lid green')] * 2 + [('cart grey', 'lid black')] * 2 + [('cart old green', 'cart old green'), ('cart blue', 'cart blue')]
     # The nearest ones are the common kind.
@@ -1097,7 +1149,7 @@ KEPT, R = R, random.Random(5)
 # The two lots before Commercial Diversion are open ground, so the street shows from the eye.
 # Their garages still draw their chance, into a spare.
 OPEN, REAL, NONE = (16, 17), (stuff, green), (Build('Spare', ALLEY), Build('Spare', PLANTS))
-open_lots = []
+open_lots, seen = [], []
 # The free ends of the gaps on the right. The poles stand there, so none blocks a garage door.
 ROOM = []
 for s in (-1, 1):
@@ -1112,10 +1164,6 @@ for s in (-1, 1):
             # The right side is open at first: car pads and low fences.
             if pad:
                 fence(s * (LANE / 2 + 6.2), y, y + 10.06, 0.95, 'grey cedar')
-                # A concrete wall holds the car pads up.
-                for k in range(4):
-                    g = y + (k + 0.5) * 2.515
-                    stuff.box((9.33, g, lane_z(g) - 1.75), (0.22, 2.52, 3.5), 'concrete')
                 gaps = [(y + 7.0, y + 10.0)]
             else:
                 ends = [y]
@@ -1134,7 +1182,8 @@ for s in (-1, 1):
                         at += wide + R.uniform(0.9, 1.6)
                         ends += [at, at + any_garage(s, at, y + 10 - at, near)]
                     if R.random() < 0.25:
-                        ivy(s * (LANE / 2 + 0.5), y + 0.2, y + 2.0, lane_z, 2.3, 0.06)
+                        ivy(s * (LANE / 2 + 0.5), y + 0.2, y + 2.0, lambda q: lane_at(s * 4, q), 2.3, 0.06)
+                seen += [[s, round(a, 3), round(b, 3)] for a, b in zip(ends[1::2], ends[2::2])]
                 ends.append(y + 10.06)
                 # A fence fills each gap between the garages.
                 gaps = [(p, q) for p, q in zip(ends[::2], ends[1::2]) if q - p > 0.5]
@@ -1150,6 +1199,9 @@ for s in (-1, 1):
         y += 10.06
         lot += 1
 stuff, green = REAL
+if seen != fronts:
+    FRONTS.write_text(json.dumps(seen))
+    raise SystemExit('The garages moved: run this once more, so the ground meets them.')
 # A low fence at the back closes each open lot.
 for s, y in open_lots:
     fence(s * 9.7, y, y + 10.06, 0.95, 'grey cedar')
@@ -1160,24 +1212,24 @@ for _ in range(829231):
     R.getrandbits(32)
 # A hoop over the alley, and blue boxes by the fences.
 hy = 47.35
-stuff.box((LANE / 2 + 0.42, hy, lane_z(hy) + 1.7), (0.1, 0.1, 3.6), 'galv')
-stuff.box((LANE / 2 + 0.33, hy, lane_z(hy) + 3.35), (0.05, 1.15, 0.8), 'trim')
+stuff.box((LANE / 2 + 0.42, hy, lane_at(3.8, hy) + 1.7), (0.1, 0.1, 3.6), 'galv')
+stuff.box((LANE / 2 + 0.33, hy, lane_at(3.8, hy) + 3.35), (0.05, 1.15, 0.8), 'trim')
 for k in range(14):
     q = [2 * math.pi * (k + e) / 14 for e in (0, 1)]
-    stuff.tube(*[(LANE / 2 + 0.08 + math.cos(v) * 0.23, hy + math.sin(v) * 0.23, lane_z(hy) + 3.08) for v in q], 0.012, 0.012, 'bin blue', 5)
+    stuff.tube(*[(LANE / 2 + 0.08 + math.cos(v) * 0.23, hy + math.sin(v) * 0.23, lane_at(3.8, hy) + 3.08) for v in q], 0.012, 0.012, 'bin blue', 5)
 # Cans and glass go in a blue box, paper in a yellow bag. They stand together on the day.
 SORTED = ((3.02, 16.75, 2.8, 'box'), (3.10, 16.22, 3.5, 'bag'), (-2.98, 21.9, -0.3, 'box'), (-2.95, 22.45, 0.5, 'bag'), (-3.02, 22.85, -0.4, 'bag'), (3.05, 41.5, 3.3, 'box'), (3.0, 42.1, 2.7, 'bag'),
           (-3.05, 44.0, 0.2, 'box'), (-3.0, 44.6, 0.6, 'bag'), (3.05, 31.9, 3.4, 'bag'), (3.0, 63.0, 3.0, 'box'), (3.0, 63.6, 3.4, 'bag'))
 for n, (x, y, turn, what) in enumerate(SORTED):
-    slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
-    spot, r = kit.Spot(bins, x, y, lane_z(y) + 0.10, turn, slope), random.Random(70 + n)
+    slope = (lane_at(x, y + 0.3) - lane_at(x, y - 0.3)) / 0.6
+    spot, r = kit.Spot(bins, x, y, lane_at(x, y) + 0.10, turn, slope), random.Random(70 + n)
     kit.blue_box(spot, r) if what == 'box' else kit.paper_bag(spot, r, r.uniform(0.6, 1.0))
 
 
 def left(x, y, turn, lawn=False, up=0.0, b=clutter):
     """A spot for one piece of junk. turn is the way that it faces, in degrees from the eye."""
-    slope = (lane_z(y + 0.3) - lane_z(y - 0.3)) / 0.6
-    a = kit.Spot(b, x, y, yard(x, y) + 0.02 if lawn else lane_z(y) + 0.09, math.radians(turn - 90), slope)
+    slope = (lane_at(x, y + 0.3) - lane_at(x, y - 0.3)) / 0.6
+    a = kit.Spot(b, x, y, yard(x, y) + 0.02 if lawn else lane_at(x, y) + 0.09, math.radians(turn - 90), slope)
     a.at += a.up * up
     return a
 
@@ -1211,6 +1263,7 @@ while stands[-1] < D['length'] + 120:
     y = stands[-1] + 30
     y = min((k for k in ROOM if 20 < k - stands[-1] < 42 and not street(k, 7)), key=lambda k: abs(k - y), default=y)
     stands.append(y - 10 if street(y, 7) else y)
+foot_z = lambda y: lane_at(px, y) - 0.05
 print('POLES', [round(y, 1) for y in stands])
 
 
@@ -1277,11 +1330,13 @@ def leads(parts, at):
     return out
 
 
+# These poles hold transformers. A pole with a street lamp holds none, so its arm is free.
+CANS = (2, 4, 8)
 LEADS = {}
 for i, y in enumerate(stands):
-    at = (px, y, lane_z(y) - 0.05)
+    at = (px, y, foot_z(y))
     # Far poles keep only the parts that show from the eye.
-    for q in TOY['poles'][0 if i == 0 else 1 if i in (1, 4, 7) else 2]:
+    for q in TOY['poles'][0 if i == 0 else 1 if i in CANS else 2]:
         size = max(q['r0'], q['hh'], q['r1'])
         if q['kind'] and (y < 60 or size > (0.03 if y < 140 else 0.045)):
             toy_part(q, at, 12 if y < 40 else 7 if y < 90 else 5, i * 3.1)
@@ -1290,7 +1345,7 @@ for i, y in enumerate(stands):
 # Every other pole holds a street lamp on an arm, over the lane. The pole by the eye has none.
 STREET = []
 for y in stands[1::2]:
-    a = kit.Spot(poles, px, y, lane_z(y), math.pi)
+    a = kit.Spot(poles, px, y, foot_z(y) + 0.05, math.pi)
     kit.pipe(a, [(0, 0.12, 5.75), (0, 0.45, 6.12), (0, 0.95, 6.32), (0, 1.55, 6.38)], 0.028, 'galv', 8 if y < 60 else 5)
     kit.beam(a, (0, 0.10, 5.60), (0, 0.10, 5.92), 0.10, 0.05, 'galv', up=(0, 1, 0))
     # A flat head: a thin shell, and the light under it.
@@ -1315,7 +1370,7 @@ for c, far_ in ((184, (-36, -5.6, 5.6, 30)), (249, (5.6,)), (415, (-5.6,))):
             CORNER.append(a.p(0, 2.0, 8.2))
 # A splice case closes round the upper telephone cable, past the first pole.
 cable = next(q for q in TOY['lines'] if q['r'] > 0.02)
-span = [Vector((px + cable['at'][0], y + cable['at'][1], lane_z(y) - 0.05 + cable['at'][2])) for y in stands[:2]]
+span = [Vector((px + cable['at'][0], y + cable['at'][1], foot_z(y) + cable['at'][2])) for y in stands[:2]]
 sag = cable['sag'] * ((stands[1] - stands[0]) / 30) ** 2
 case = [span[0].lerp(span[1], t) - Vector((0, 0, sag * 4 * t * (1 - t))) for t in (0.028, 0.032, 0.053, 0.057)]
 for (a, r0), (b, r1) in zip(zip(case, (0.024, 0.065, 0.065)), zip(case[1:], (0.065, 0.065, 0.024))):
@@ -1350,7 +1405,7 @@ runs = [stands[0] - 30] + stands
 spans = {}
 for a, b in zip(runs, runs[1:]):
     for q in TOY['lines']:
-        ends = [(px + q['at'][0], y + q['at'][1], lane_z(y) - 0.05 + q['at'][2]) for y in (a, b)]
+        ends = [(px + q['at'][0], y + q['at'][1], foot_z(y) + q['at'][2]) for y in (a, b)]
         spans.setdefault((round(q['r'], 4), MATS[q['mat']]), []).append(hang(*ends, q['sag'] * ((b - a) / 30) ** 2 * (0.6 if a < 0 else 1)))
 for (r, mat), runs_ in spans.items():
     wire(runs_, r, f'Line {r * 2000:.0f} mm {mat}', mat)
@@ -1380,7 +1435,7 @@ for i, y in enumerate(stands[:7]):
         # The wire goes to the nearest wall that it reaches in the free air.
         for dy in sorted((want + k * 0.75 for k in range(-8, 9)), key=lambda d: abs(d - want)):
             end = None if street(y + dy, 9) else under_eave(s, y + dy)
-            run = end and hang((px + 0.06 * s, y - 0.22, lane_z(y) + TOY['hook']), end, 0.35)
+            run = end and hang((px + 0.06 * s, y - 0.22, foot_z(y) + 0.05 + TOY['hook']), end, 0.35)
             if run and clear(run):
                 drops.append(run)
                 break
@@ -1411,7 +1466,7 @@ gy = {-35 + 2.5 * k for k in range(68)} | {135 + 5 * k for k in range(34)} | {30
 for c in D['crossings']:
     h = across(c)[1]
     gy = {y for y in gy if not h - 1 < abs(y - c) < h + 3.4} | {c + k * v for k in (-1, 1) for v in (0, h, h + 0.85, h + 1.6, h + 2.35, h + 3.4)}
-gy = sorted(gy)
+gy = sorted({y for y in gy if y > 130} | lines({y for y in gy if y <= 130}, [FLAT, {s: (m, [k for k in q if k < 130]) for s, (m, q) in LOTS.items()}]))
 for c in D['crossings']:
     half = across(c)[1]
     for a in (-1, 1):
@@ -1441,12 +1496,12 @@ for k, i in ((10, 2), (11, 2), (15, 1), (19, 2), (20, 2), (21, 2), (27, 1), (34,
     a, c = -14 + k * 2.5, -11.5 + k * 2.5
     x0, x1 = xs[i] + (0.35 if i == 2 else 0.1), xs[i + 1] - (0.1 if i == 2 else 0.35)
     q = [(x0, a), (x1, a), (x1, c), (x0, c)]
-    patch.face([(x, y, lane_z(y) + 0.106 - 0.07 * (1 - abs(x) / 3.35)) for x, y in q], 'patch')
+    patch.face([(x, y, lane_at(x, y) + 0.106 - 0.07 * (1 - abs(x) / 3.35)) for x, y in q], 'patch')
 patch.done()
 
 # Tar seals the old cracks. It runs in thin crooked lines, and round each patch.
 tar = Build('Tar seams', ALLEY, FRAME)
-lift = lambda x, y: lane_z(y) + 0.109 - 0.07 * (1 - abs(x) / 3.35)
+lift = lambda x, y: lane_at(x, y) + 0.109 - 0.07 * (1 - abs(x) / 3.35)
 
 
 def seam(pts, wide):
@@ -1699,16 +1754,23 @@ def bc_place(outline):
     row = lambda k, z, wave=0.0: [(c[0] + math.cos(a) * r * k, c[1] + math.sin(a) * r * k, c[2] + z + wave * abs(math.sin(18 * a))) for a, r in zip(turn, far)]
     loft(b, [row(0.93, 0), row(0.96, 22)], 'concrete')
     loft(b, [row(0.96, 22), row(0.99, 23.5), row(0.99, 26)], 'trim')
-    loft(b, [row(0.95, 26), row(0.95, 38)], 'glass')
+    # At night lamps shine on the wall's clear panels, and the fabric roof glows from inside.
+    loft(b, [row(0.95, 26), row(0.95, 38)], 'stadium wall')
     loft(b, [row(0.95, 38), row(1.0, 39.5), row(1.0, 43)], 'white steel')
-    loft(b, [row(1.0, 43), row(0.86, 43.5, 4.0), row(0.66, 45.5, 3.6), row(0.44, 48.5, 1.2)], 'sail')
-    loft(b, [row(0.44, 48.5, 1.2), row(0.25, 51.5, 0.8), row(0.03, 56.5)], 'sail')
+    # Posts part the panels.
+    for i in range(72):
+        a = 2 * math.pi * (i + 0.5) / 72
+        k = reach(a) * 0.955
+        b.box((c[0] + math.cos(a) * k, c[1] + math.sin(a) * k, c[2] + 32), (0.9, 0.9, 12), 'white steel')
+    loft(b, [row(1.0, 43), row(0.86, 43.5, 4.0), row(0.66, 45.5, 3.6), row(0.44, 48.5, 1.2)], 'stadium roof')
+    loft(b, [row(0.44, 48.5, 1.2), row(0.25, 51.5, 0.8), row(0.03, 56.5)], 'stadium roof')
     b.face(row(0.03, 56.5), 'white steel')
     for i in range(36):
         a = 2 * math.pi * i / 36
         r = reach(a)
         p = lambda k, z: (c[0] + math.cos(a) * r * k, c[1] + math.sin(a) * r * k, c[2] + z)
         b.tube(p(1.0, 38), p(1.02, 69), 1.0, 0.6, 'white steel', 6)
+        b.box(p(1.02, 69.6), (1.3, 1.3, 1.3), 'mast light')
         b.tube(p(1.02, 68.5), p(0.45, 49.5), 0.16, 0.16, 'white steel', 4, False)
         b.tube(p(1.02, 68.5), p(0.80, 45), 0.12, 0.12, 'white steel', 4, False)
     b.done()
@@ -2340,8 +2402,71 @@ for s in (-1, 1):
         y += 10.06
 
 # Three trees are placed for the picture, each between two lots.
-for kind, x, y, k in (('blossom', 11.4, 17.0, 0.86), ('blossom', -12.2, 47.0, 0.95), ('blossom', 12.2, 67.2, 0.85)):
+for kind, x, y, k in (('blossom', 14.4, 20.6, 0.86), ('blossom', -12.2, 47.0, 0.95), ('blossom', 12.2, 67.2, 0.85)):
     plant(kind, (x, y, yard(x, y) - 0.05), k, FRAME)
+
+# Broad leaves for the yards and the alley. These trees draw from their own chance, so the older ones stay.
+KEPT, R = R, random.Random(41)
+
+
+def broadleaf(name, leaves, big):
+    """A small yard tree in fresh leaf. Gives its shape and its height."""
+    b = Build(name, PLANTS)
+
+    def limb(p, d, r, n, long):
+        q = p + d * long
+        b.tube(p, q, r, r * 0.66, 'bark', 6 if r > 0.05 else 3, False)
+        if n == 0:
+            for i in range(leaves):
+                card(b, q + Vector([R.gauss(0, 0.34) for _ in range(3)]), R.uniform(0.6, 1.1) * big, 'bud' if i % 4 == 0 else 'ivy', 4)
+            return
+        for k in range(3):
+            a = 2.1 * k + R.uniform(-0.5, 0.5)
+            limb(q, (d + Vector((math.cos(a) * 0.72, math.sin(a) * 0.72, R.uniform(-0.1, 0.3)))).normalized(), r * 0.62, n - 1, long * R.uniform(0.66, 0.86))
+    limb(Vector((0, 0, -0.3)), Vector((R.uniform(-0.08, 0.08), 0.03, 1)).normalized(), 0.13, 3, 1.75)
+    tall, ob = max(v[2] for v in b.v), b.done()
+    PLANTS.objects.unlink(ob)
+    return ob.data, tall
+
+
+BROAD = [[broadleaf(f'yard tree {i} {word}', n, big) for i in range(2)] for word, n, big in (('near', 80, 0.055), ('middle far', 34, 0.085), ('far', 9, 0.17))]
+grown = [tuple((FRAME.matrix_world.inverted() @ o.matrix_world).translation[:2]) if o.parent is None else tuple(o.location[:2]) for o in PLANTS.objects if ' tree' in o.name]
+EYE = lane_z(0) + 0.1 + CAM['eye']
+
+
+def grow(x, y, want, least=0.42):
+    """Plants a yard tree. On the right its top stays under the skyline."""
+    if street(y, 9) or any(math.dist((x, y), g) < 3.2 for g in grown):
+        return
+    d, z = math.hypot(x, y), yard(x, y) - 0.05
+    shape, tall = R.choice(BROAD[0 if d < 26 else 1 if d < 75 else 2])
+    size = min(want, (EYE - 0.012 * d - z) / tall) if x > 0 else want
+    if size < least:
+        return
+    ob = bpy.data.objects.new('Yard tree', shape)
+    ob.location, ob.rotation_euler.z, ob.scale, ob.parent = (x, y, z), R.uniform(0, 6.28), (size,) * 3, FRAME
+    PLANTS.objects.link(ob)
+    grown.append((x, y))
+
+
+for s in (-1, 1):
+    mine = [q for q in fronts if q[0] == s]
+    for (_, _, a), (_, b, _) in zip(mine, mine[1:]):
+        # In a wide gap the crown stands over the garage roofs. In a narrow one it stands behind the garages.
+        if 2.6 < b - a < 9 and R.random() < 0.85:
+            grow(s * R.uniform(5.4, 6.4), (a + b) / 2, R.uniform(0.95, 1.15), 0.85)
+        elif R.random() < 0.6:
+            grow(s * R.uniform(11.8, 12.9), (a + b) / 2, R.uniform(0.75, 1.0))
+    # One between two houses, one at the street side.
+    y = (-8.0 if s < 0 else 12.0) + 5.03
+    while y < 300:
+        if R.random() < 0.55:
+            grow(s * R.uniform(13.2, 15.6), y + R.uniform(-1, 1), R.uniform(0.85, 1.2))
+        if R.random() < 0.5:
+            grow(s * R.uniform(31.4, 32.8), y + R.uniform(-2, 2), R.uniform(0.9, 1.3))
+        y += 10.06
+print('YARD TREES', sum(o.name.startswith('Yard tree') for o in PLANTS.objects))
+R = KEPT
 
 # Shrubs by the houses, and vegetable beds in the yards.
 bush = []
@@ -2487,7 +2612,7 @@ for _ in range(120):
 # On an empty, x runs ahead and z runs up.
 def tarmac(x, y):
     """The top of the alley's asphalt. Its middle is low."""
-    return lane_z(y) + 0.101 - 0.07 * (1 - abs(x) / 3.35)
+    return lane_at(x, y) + 0.101 - 0.07 * (1 - abs(x) / 3.35)
 
 
 def place(name, x, y, way, half, axle, ground=yard):

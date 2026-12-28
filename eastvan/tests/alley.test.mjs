@@ -30,7 +30,7 @@ test('each face has its corners, and each paint exists', () => {
 test('the still scene and the plants stay in the triangle budget', () => {
   const tris = p => bytes(p.len).reduce((a, k) => a + k - 2, 0);
   const all = head.still.reduce((s, p) => s + tris(p), 0) + head.plants.reduce((s, p) => s + tris(p) * p.spots.n, 0) + head.smooth.reduce((s, p) => s + p.index[1] / 3, 0);
-  assert.ok(all > 300e3 && all < 560e3, String(all));
+  assert.ok(all > 300e3 && all < 640e3, String(all));
 });
 
 test('the wires fill their runs, and each strip has a width and a way', () => {

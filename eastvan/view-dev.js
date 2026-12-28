@@ -5,7 +5,8 @@ import { fxRows } from '../shared/fxrows.js';
 import { CLOUDDECK_FX } from '../shared/clouddeck-fx.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { FARLIGHTS_FX } from '../shared/farlights-fx.js';
-import { GI_FX, SSR_FX } from '../shared/screenlight-fx.js';
+import { GRADE_FX } from '../shared/grade-fx.js';
+import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { filmRows } from '../shared/film-dev.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { SURFACES_FX } from '../shared/surfaces-fx.js';
@@ -26,7 +27,9 @@ export const SHOTS = {
   downtown: { bearing: 285, pitch: 1, lens: 90, ahead: 0, side: 0, lift: 0.6 }, lane: { bearing: 273, pitch: -1, lens: 50, ahead: 6, side: 1, lift: -0.4 }, port: { bearing: 312, pitch: 1.5, lens: 70, ahead: 0, side: -0.6, lift: 1.6 },
 };
 /** The light at the golden hour. Each other hour moves from there. */
-export const LIGHT = { exposure: -0.9, contrast: 1.16, sat: 1.1, temp: -52, tint: 8, fill: 2.2, lamps: 1.7, windows: 1.35, haze: 0.006, hazeKm: 0.9, air: 0.045 };
+export const LIGHT = { fill: 2.2, lamps: 1.7, windows: 1.35, haze: 0.006, hazeKm: 0.9, air: 0.045 };
+/** The shared Grade: tone mapping and colour, at the golden hour. curve 7 is AgX. */
+export const GRADE = start(GRADE_FX, { curve: 7, ev: -0.9, contrast: 1.16, sat: 1.1, temp: -52, tint: 8, dither: 1 });
 /** The haze in layers, on top of Low air. low: per km at sea level, thinner with height; top: metres for that.
  * banks: slow drifting haze that the sun lights; cover: how much of the air it fills; bankTop: its height; drift: m/s. */
 export const HAZE = { low: 0.22, top: 38, banks: 0.35, cover: 0.55, bankTop: 34, drift: 1.6 };
@@ -58,8 +61,10 @@ const own = (bag, id, group) => ([key, label, min, max, step, unit, hint]) => ({
   onInput: v => { bag[key] = v; VIEW.change(bag, key); },
 });
 const shared = (fx, bag, options) => fxRows(fx, bag, key => VIEW.change(bag, key), options);
-/** The keys of one model of a front, less the ones that do nothing here. */
-const only = (fx, model, less = []) => fx.rows.filter(r => (r[7] ?? model) === model && !less.includes(r[0])).map(r => r[0]);
+/** Puts whole groups of rows in the order of names. */
+const inOrder = (rows, names) => [...rows].sort((a, b) => names.indexOf(a.group) - names.indexOf(b.group));
+/** Small modules keep all their rows in one group, under the module's own name. */
+const one = (fx, bag, options, group = fx.group) => shared(fx, bag, options).map(r => ({ ...r, group }));
 const deg = [1, '°', 1], times = [1, '×', 2], none = [1, '', 2];
 
 /** All rows, with the place's own groups first. */
@@ -69,29 +74,34 @@ export const viewRows = () => [
   ...[['ahead', 'Forward', 0.05, [1, ' m', 2], 'Walks down the alley.'], ['side', 'Right', 0.05, [1, ' m', 2], 'Steps to the right side of the alley.'], ['lift', 'Height', 0.05, [1, ' m', 2], 'Lifts the eye. 0 is a person who stands.'], ['bearing', 'Bearing', 0.5, deg, 'Where the camera looks. 270 is west.'], ['pitch', 'Pitch', 0.1, deg, 'Up or down.'], ['lens', 'Lens', 1, [1, ' mm', 0], 'A long lens brings downtown nearer.']]
     .map(([key, label, step, unit, hint]) => [key, label, ...REACH[key], step, unit, hint]).map(own(CAMERA, 'cam', 'Camera')),
   { type: 'button', id: 'cam-copy', group: 'Camera', label: 'This view', text: 'Copy', hint: 'Copies the camera as JSON.', onClick: () => navigator.clipboard?.writeText(JSON.stringify(Object.fromEntries(Object.entries(CAMERA).map(([k, v]) => [k, +v.toFixed(2)])))) },
+  ...[['film', 'Film', 'Thirty frames a second, a light blend, grain and halation. Its medium stands in Film: Medium.'], ['flare', 'Lens flare', 'The sun and the street lamps flare in the lens.'], ['bloom', 'Bloom', 'Bright things glow.'], ['bounce', 'Bounce light', 'Light that walls and ground give each other. It costs the most, and puddles lose their mirror.']].map(([key, label, hint]) => ({ type: 'toggle', id: `look.${key}`, group: 'Switches', label, hint, value: LOOK[key], persist: true, onToggle: on => { LOOK[key] = on; VIEW.change(LOOK, key); } })),
   ...Object.keys(SCENE).map(key => ({ type: 'toggle', id: `scene.${key}`, group: 'Scene', label: NAMES[key], value: SCENE[key], persist: true, onToggle: on => { SCENE[key] = on; VIEW.change(SCENE, key); } })),
-  ...[['exposure', 'Exposure', -4, 3, 0.1, [1, ' EV', 1], 'How bright the picture is.'], ['contrast', 'Contrast', 0.7, 1.8, 0.02, times, 'Dark against light.'], ['sat', 'Saturation', 0, 2, 0.05, times, 'Strength of the colours.'], ['temp', 'Warmth', -120, 120, 5, [1, ' mired', 0], 'Low is cool, high is warm.'], ['tint', 'Tint', -40, 40, 1, [1, '', 0], 'Low is green, high is pink.'], ['fill', 'Sky light', 0, 4, 0.1, times, 'Light that the sky gives the shade.'], ['lamps', 'Alley lamps', 0, 5, 0.05, times, 'The street and garage lamps, and the light they lay on the ground.'], ['windows', 'Lit windows', 0, 5, 0.05, times, 'The windows with light, near and far.']].map(own(LIGHT, 'light', 'Light')),
-  ...[['haze', 'Haze in the sky', 0, 0.06, 0.002, [1, ' /km', 3], 'Dust that whitens the sky by the sun.'], ['air', 'Even haze', 0, 0.2, 0.005, [1, ' /km', 3], 'Haze at every height, between here and the hills.']].map(own(LIGHT, 'light', 'Haze')),
-  ...[['far', 'Distance blur', 0, 6, 0.05, [1, ' ‰', 2], 'How soft the far city is, in thousandths of the picture height.'], ['focus', 'Sharp up to', 5, 1500, 5, [1, ' m', 0], 'Nearer things stay sharp. The blur grows from here on.']].map(own(FOCUS, 'focus', 'Distance blur')),
-  ...[['low', 'Low haze', 0, 1, 0.01, [1, ' /km', 2], 'Haze that lies on the low ground. It hides the feet of downtown first.'], ['top', 'Low haze height', 8, 200, 1, [1, ' m', 0], 'Where the low haze thins out.'], ['banks', 'Drifting haze', 0, 2, 0.05, times, 'Slow banks of haze that the sun and the town light up.'], ['cover', 'Drifting haze, spread', 0, 1, 0.01, [100, ' %', 0], 'How much of the air the banks fill.'], ['bankTop', 'Drifting haze height', 8, 150, 1, [1, ' m', 0], 'Where the banks thin out.'], ['drift', 'Drift speed', 0, 12, 0.2, [1, ' m/s', 1], 'How fast the banks move.']].map(own(HAZE, 'air', 'Haze')),
+  // The picture, in the order the light goes: the tone curve, the colour, the film, the lens.
+  ...shared(GRADE_FX, GRADE, { only: ['curve', 'ev', 'mid'] }),
+  ...one(GRADE_FX, GRADE, { only: ['temp', 'tint', 'contrast', 'pivot', 'sat', 'vib', 'shC', 'shH', 'hiC', 'hiH', 'split'] }),
+  ...inOrder(filmRows(() => VIEW.film, 'eastvan', key => VIEW.change(LOOK, key)), ['Film: Medium', 'Film: Exposure and tone', 'Film: Shutter', 'Lens: Glass', 'Lens: Diffusion and dirt', 'Lens: Lens flare']),
+  ...one(THREEPOST_FX, BLOOM, { only: ['strength', 'radius', 'threshold', 'dirt'] }, 'Bloom'),
+  // The light and the air.
+  ...one(DAYTIME_FX, TIME, { persist: false }),
+  ...[['fill', 'Sky light', 0, 4, 0.1, times, 'Light that the sky gives the shade.'], ['lamps', 'Alley lamps', 0, 5, 0.05, times, 'The street and garage lamps, and the light they lay on the ground.'], ['windows', 'Lit windows', 0, 5, 0.05, times, 'The windows with light, near and far.']].map(own(LIGHT, 'light', 'Light')),
+  ...one(FARLIGHTS_FX, LAMPS),
+  ...[['haze', 'Haze in the sky', 0, 0.06, 0.002, [1, ' /km', 3], 'Dust that whitens the sky by the sun.'], ['air', 'Even haze', 0, 0.2, 0.005, [1, ' /km', 3], 'Haze at every height, between here and the hills.']].map(own(LIGHT, 'light', 'Haze and distance')),
+  ...[['low', 'Low haze', 0, 1, 0.01, [1, ' /km', 2], 'Haze that lies on the low ground. It hides the feet of downtown first.'], ['top', 'Low haze height', 8, 200, 1, [1, ' m', 0], 'Where the low haze thins out.'], ['banks', 'Drifting haze', 0, 2, 0.05, times, 'Slow banks of haze that the sun and the town light up.'], ['cover', 'Drifting haze, spread', 0, 1, 0.01, [100, ' %', 0], 'How much of the air the banks fill.'], ['bankTop', 'Drifting haze height', 8, 150, 1, [1, ' m', 0], 'Where the banks thin out.'], ['drift', 'Drift speed', 0, 12, 0.2, [1, ' m/s', 1], 'How fast the banks move.']].map(own(HAZE, 'air', 'Haze and distance')),
+  ...[['far', 'Distance blur', 0, 6, 0.05, [1, ' ‰', 2], 'How soft the far city is, in thousandths of the picture height.'], ['focus', 'Sharp up to', 5, 1500, 5, [1, ' m', 0], 'Nearer things stay sharp. The blur grows from here on.']].map(own(FOCUS, 'focus', 'Haze and distance')),
+  ...one(WEATHER_FX, SKY, { persist: false }),
+  ...one(WATER_FX, RINGS, { only: ['ringSize'] }, WEATHER_FX.group),
+  // The weather sets the cover and the high cloud.
+  ...one(CLOUDDECK_FX, CLOUDS, { only: CLOUDDECK_FX.rows.map(r => r[0]).filter(k => k !== 'cover' && k !== 'high') }),
+  // What moves, and what things are made of.
   ...[['cars', 'Cars', 0, 8, 0.25, times, 'How many cars come by. 1 is real for the hour.'], ['speed', 'Speed', 0.4, 1.6, 0.05, times, 'How fast they drive. 1 is real.']].map(own(FLOW, 'flow', 'Traffic')),
   ...TRAFFIC_ROWS.map(([key, label, min, max, step]) => own(TRAFFIC, 'drivers', 'Traffic')([key, label, min, max, step, none])),
-  ...[['film', 'Film', 'Thirty frames a second, a light blend, grain and halation.'], ['flare', 'Lens flare', 'The sun and the street lamps flare in the lens.'], ['bloom', 'Bloom', 'Bright things glow.'], ['bounce', 'Bounce light', 'Light that walls and ground give each other. It costs the most, and puddles lose their mirror.']].map(([key, label, hint]) => ({ type: 'toggle', id: `look.${key}`, group: 'Look', label, hint, value: LOOK[key], persist: true, onToggle: on => { LOOK[key] = on; VIEW.change(LOOK, key); } })),
-  ...shared(DAYTIME_FX, TIME, { persist: false }),
-  ...shared(WEATHER_FX, SKY, { persist: false }),
-  // The weather sets the cover and the high cloud.
-  ...shared(CLOUDDECK_FX, CLOUDS, { only: CLOUDDECK_FX.rows.map(r => r[0]).filter(k => k !== 'cover' && k !== 'high') }),
-  ...shared(FARLIGHTS_FX, LAMPS),
-  ...shared(THREEPOST_FX, BLOOM, { only: ['strength', 'radius', 'threshold', 'dirt'] }),
-  ...filmRows(() => VIEW.film, 'eastvan', () => VIEW.change(LOOK, 'film')),
-  ...shared(SURFACES_FX, SURFACES),
-  // AO falloff does nothing since three.js r186.
-  ...shared(GI_FX, SHADE, { only: [...new Set([...only(GI_FX, 'gtao', ['gFalloff']), ...only(GI_FX, 'ssgi', ['gFalloff'])])] }),
-  ...shared(SSR_FX, MIRROR, { only: only(SSR_FX, 'mirror') }),
-  ...shared(WATER_FX, RINGS, { only: ['ringSize'] }),
+  ...one(SURFACES_FX, SURFACES),
+  // The knobs of the two engines that show in this scene. The denoisers keep the values of their cards.
+  ...one(GI_FX, SHADE, { only: ['gScale', 'gRadius', 'gThick', 'giAmt', 'radius', 'thick', 'taa'] }, SCREENLIGHT_FX.group),
+  ...one(SSR_FX, MIRROR, { only: ['amount', 'reach', 'edge', 'quality', 'res', 'blur'] }, SCREENLIGHT_FX.group),
 ];
 
-const BAGS = { scene: SCENE, cam: CAMERA, light: LIGHT, air: HAZE, focus: FOCUS, look: LOOK, flow: FLOW, drivers: TRAFFIC, [CLOUDDECK_FX.id]: CLOUDS, [FARLIGHTS_FX.id]: LAMPS, [THREEPOST_FX.id]: BLOOM, [SURFACES_FX.id]: SURFACES, [GI_FX.id]: SHADE, [SSR_FX.id]: MIRROR, [WATER_FX.id]: RINGS };
+const BAGS = { scene: SCENE, cam: CAMERA, light: LIGHT, [GRADE_FX.id]: GRADE, air: HAZE, focus: FOCUS, look: LOOK, flow: FLOW, drivers: TRAFFIC, [CLOUDDECK_FX.id]: CLOUDS, [FARLIGHTS_FX.id]: LAMPS, [THREEPOST_FX.id]: BLOOM, [SURFACES_FX.id]: SURFACES, [GI_FX.id]: SHADE, [SSR_FX.id]: MIRROR, [WATER_FX.id]: RINGS };
 /** Puts the values that the bar kept from last time back in the bags. */
 export function takeStored(ui, rows) {
   for (const { id } of rows) {

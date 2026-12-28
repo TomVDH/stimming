@@ -17,7 +17,7 @@ import { onQuality, quality } from '../shared/stim.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { BLOOM, CAMERA, CLOUDS, FOCUS, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, RINGS, SCENE, SHADE, SHOTS, SKY, SURFACES, TIME, VIEW } from './view-dev.js';
+import { BLOOM, CAMERA, CLOUDS, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, RINGS, SCENE, SHADE, SHOTS, SKY, SURFACES, TIME, VIEW } from './view-dev.js';
 import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
@@ -33,7 +33,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), { surfaces: SURFACES, spot: query.has('spot') ? +query.get('spot') : null });
   for (const [set, on] of Object.entries(SCENE)) alley.showSet(set, on);
   // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
-  const grade = makeGrade(TSL, GPU, { look: { curve: 7, dither: 1 }, changed: () => ask() });
+  const grade = makeGrade(TSL, GPU, { look: GRADE, changed: () => ask() });
   // Screen light gives the soft shade and smooths the edges over frames. The grade goes on top.
   const D = 'three/addons/tsl/display/', NODES = { ssgi: 'SSGINode', ao: 'GTAONode', ssr: 'SSRNode', traa: 'TRAANode', denoise: 'DenoiseNode', temporalReproject: 'TemporalReprojectNode', recurrentDenoise: 'RecurrentDenoiseNode', bloom: 'BloomNode' };
   const nodes = Object.fromEntries(await Promise.all(Object.entries(NODES).map(async ([k, n]) => [k, (await import(`${D}${n}.js`))[k === 'bloom' ? 'default' : k]])));
@@ -82,9 +82,10 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     flares.done();
   }
   const num = (k, bag, key) => { if (query.has(k)) bag[key] = +query.get(k); };
-  const pov = CAMERA, light = LIGHT, drag = { turn: 0, tilt: 0 };
+  const pov = CAMERA, light = LIGHT, tone = GRADE, drag = { turn: 0, tilt: 0 };
   for (const k of ['bearing', 'pitch', 'lens', 'ahead', 'side', 'lift']) num(k, pov, k);
-  for (const [k, key] of [['ev', 'exposure'], ['con', 'contrast'], ['sat', 'sat'], ['temp', 'temp'], ['tint', 'tint'], ['haze', 'haze'], ['air', 'air'], ['fill', 'fill']]) num(k, light, key);
+  for (const [k, key] of [['ev', 'ev'], ['con', 'contrast'], ['sat', 'sat'], ['temp', 'temp'], ['tint', 'tint']]) num(k, tone, key);
+  for (const [k, key] of [['haze', 'haze'], ['air', 'air'], ['fill', 'fill']]) num(k, light, key);
   // Each render starts three.js's own frame callback, which then runs without end.
   const rest = () => renderer._animation.stop();
   // The smoothing settles in about 48 frames; then the page rests.
@@ -125,11 +126,13 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     });
     rain.u.lamp.value.set(1, 0.76, 0.5).multiplyScalar(lamp * 150);
     wetten();
-    gate = 2 ** -(light.exposure + k.ev + w.ev);
+    gate = 2 ** -(tone.ev + k.ev + w.ev);
     // A low sun is dimmer than a high one, and cloud hides its disc.
     shine = w.disc * Math.min(1, Math.max(0, (d.height + 0.6) / 2.4)) * 0.8;
     bloom();
-    grade.set({ ev: light.exposure + k.ev + w.ev, contrast: light.contrast * k.contrast * w.contrast, sat: light.sat * w.sat, temp: light.temp + k.temp + w.temp, tint: light.tint + k.tint });
+    // A film stock has its own tone curve, so the shared one steps aside.
+    const stock = film.on && film.medium.body === 1;
+    grade.set({ ...tone, curve: stock ? 0 : tone.curve, ev: tone.ev + k.ev + w.ev, contrast: tone.contrast * k.contrast * w.contrast, sat: tone.sat * w.sat, temp: tone.temp + k.temp + w.temp, tint: tone.tint + k.tint });
   }
   /** Rain fills the low middle of the lane, and its asphalt goes dark. */
   function wetten() {
@@ -240,12 +243,12 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   VIEW.change = (bag, key) => {
     if (key === 'hour' && bag === time) return goTo(time.hour, true);
     if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau });
-    if (bag === light || bag === HAZE || key === 'cell') relight();
+    if (bag === light || bag === tone || bag === HAZE || key === 'cell' || key === 'body' || key === 'film') stale = true;
     if (bag === surfaces || bag === clouds || bag === RINGS) stale = true;
     if (bag === sky) showSky();
     if (bag === FOCUS) blur();
     if (bag === BLOOM || key === 'bloom') bloom();
-    if (bag === LOOK && LOOK.film !== film.on) film.set(LOOK.film ? film.look : null);
+    if (key === 'film' && bag === LOOK) film.set(LOOK.film ? film.look : null);
     if (bag === SCENE) alley.showSet(key, SCENE[key]);
     if (bag === shade || bag === mirror || key === 'bounce') reshade();
     ask();
