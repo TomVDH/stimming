@@ -18,8 +18,8 @@ import { viewResolution } from './view-resolution.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { BLOOM, CAMERA, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir } from './view-dev.js';
-import { inletFog, makeWeather, weatherLook } from './weather.js';
+import { BLOOM, CAMERA, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir, viewFog } from './view-dev.js';
+import { makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
  * told.hour(h), told.sky(sky) and told.camera(pov) hear each change, for the bar and the Dev rows.
@@ -94,7 +94,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const rest = () => renderer._animation.stop();
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;
-  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = false, due = true;
+  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, due = true;
   const resolution = viewResolution();
   let measure = null, timing = false;
   let full = 1;
@@ -119,7 +119,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   env.join({
     clouddeck: ({ cover, time: at, cloudTravel: travel }) => { alley.deck.set({ ...clouds, cover, high: wx.air.high }); alley.deck.move(at, travel); },
     precip: (now, dt) => rain.take(now, dt, tune),
-    fog: (now, dt) => { inlet.set({ ...inletFog(now.fog, HAZE), ...fogEdits }); inlet.flow(now.windDirection.x, now.windDirection.z); inlet.move(dt * (now.fog > 0.02 ? 4 : HAZE.drift)); },
+    fog: (now, dt) => { inlet.set({ ...viewFog(now.fog), ...fogEdits }); inlet.flow(now.windDirection.x, now.windDirection.z); inlet.move(dt * (now.fog > 0.02 ? 4 : HAZE.drift)); },
   });
   /** Lights the picture for the clock's hour. The rows of Light set the golden hour; each other hour moves from there. */
   function relight() {
@@ -185,9 +185,14 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     then = at;
     if (held.size) stroll(dt);
     if (run) alley.u.time.value = seconds += dt;
-    if (run !== moving) {
-      moving = run;
-      if (!run) resolution.pause();
+    if (run !== VIEW.moving) {
+      VIEW.moving = run;
+      WEATHER_SHEET.sync(wx.wet);
+      if (!run) {
+        resolution.pause();
+        // Restore the full fog march before the still settles, without advancing time.
+        env.to(seconds);
+      }
       fit();
       left = SETTLE;
     } else if (run && resolution.frame(gap, film.on ? beat.fps : 30, full)) fit();
@@ -231,7 +236,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     full = pixelRatio(w, h, { budget: Infinity });
-    const ratio = moving ? full * resolution.scale : full;
+    const ratio = VIEW.moving ? full * resolution.scale : full;
     if (renderer.getPixelRatio() !== ratio || canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio)) {
       renderer.setDrawingBufferSize(w, h, ratio);
       film.reset();

@@ -2,8 +2,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SKIES, airOver, inletFog, makeWeather, weatherLook } from '../weather.js';
+import { VIEW, WEATHER, viewFog } from '../view-dev.js';
 
 const airOf = name => airOver(SKIES[name].storm, SKIES[name].fog);
+
+test('the inlet and Dev sheet change only automatic step counts during motion', t => {
+  const previous = VIEW.moving;
+  t.after(() => { VIEW.moving = previous; });
+  for (const sky of [SKIES.clear, SKIES.fog]) {
+    for (const manual of [{}, { fog_steps: 23 }, { fog_tailSteps: 0 }, { fog_steps: 9, fog_tailSteps: 5 }]) {
+      const v = WEATHER.load({ ...sky, ...manual }), json = WEATHER.json(v);
+      for (const moving of [false, true, false]) {
+        VIEW.moving = moving;
+        WEATHER.follow(v);
+        const actual = { ...viewFog(v.fog), ...WEATHER.part(WEATHER.tune(v), 'fog') };
+        const expected = [manual.fog_steps ?? (moving ? 12 : 16), manual.fog_tailSteps ?? (moving ? 6 : 8)];
+        assert.deepEqual([actual.steps, actual.tailSteps], expected);
+        assert.deepEqual([v.fog_steps, v.fog_tailSteps], expected);
+        assert.equal(WEATHER.json(v), json);
+      }
+    }
+  }
+});
 
 test('a clear sky keeps the approved picture', () => {
   const air = airOf('clear');

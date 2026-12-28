@@ -191,6 +191,7 @@ To write.
 | | |
 |---|---|
 | Pixel ratio | The View uses up to 2 on Standard or 3 on High. A still returns to full resolution. |
+| Inlet fog | Auto uses 12 fine and 6 coarse steps while the View runs. At rest and with reduced motion it uses 16 and 8. Manual holds each count independently. |
 | Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or native when zoomed out below 1. |
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |

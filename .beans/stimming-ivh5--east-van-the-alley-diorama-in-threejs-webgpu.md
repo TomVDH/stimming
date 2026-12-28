@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T07:49:23Z
+updated_at: 2026-12-28T07:54:14Z
 parent: stimming-fyt4
 ---
 
@@ -157,3 +157,7 @@ Tom: investigate whether to put the mountains on cards and where to save frame t
 - 40 mm, bearing 283, spot 0, eight pairs of six frames: 16+8 to 12+6 inlet fog steps saved 2.85 ms, 8+4 saved 5.63 ms. Omitting the 18,506 high triangles beyond 7.5 km saved 0.16 ms. No consistent saving from hiding the 90,276 distant tree triangles. Skipping the bokeh gather saved 1.02 ms.
 - Port at 70 mm, seven pairs of twelve frames: 12+6 saved 3.40 ms, 8+4 saved 7.19 ms. Omitting the same mountains saved 2.22 ms. A card would still have to draw. At 74.5 m down the lane, the existing far compact (1,892 vs 211,894 triangles) saved 0.35 ms in eight paired runs.
 - Compared the fog composite after 24 frames of drift, at weather Fog 0 and 0.55. Of 3.11M pixels in the clear Port frame, 3,470 changed by over 5% at 12+6 vs 9,352 at 8+4 (absolute linear luminance change divided by reference luminance + 0.04). Reducing buffer size caused larger errors along edges in the 40 mm view. NEXT: Tom decides on 12+6 during motion, 16+8 at rest. Keep the terrain.
+
+
+Tom approved the first optimization.
+- [x] Automatic inlet fog uses 12+6 while running and 16+8 at rest. The shared Fog API and Dev readouts matched on WebGPU and WebGL2. Verified independent Manual values including a zero tail, unchanged presets, and 133 passing focused tests. NEXT: Tom reviews the moving mist in the View.

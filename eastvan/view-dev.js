@@ -39,6 +39,9 @@ export const GRADE = start(GRADE_FX, { curve: 7, ev: -0.9, contrast: 1.16, sat: 
  * banks: slow drifting haze that the sun lights; cover: how much of the air it fills; bankTop: its height; drift: m/s. */
 export const HAZE = { low: 0.22, top: 38, banks: 0.35, cover: 0.55, bankTop: 34, drift: 1.6 };
 export const TIME = start(DAYTIME_FX);
+/** The View puts its own change(bag, key) here once it stands. */
+export const VIEW = { change() {}, shoot() {}, film: null, moving: false };
+export const viewFog = fog => inletFog(fog, HAZE, VIEW.moving);
 // East Van's near air is a height layer. The inlet has its own distant fog banks.
 export const viewAir = (storm, fog) => ({
   ...airOver(storm, fog), haze: LIGHT.haze / 0.06, sunK: 1, fogD: HAZE.low / 1000, fogH: HAZE.top,
@@ -50,7 +53,7 @@ export const WEATHER = weatherTuning([
   { fx: FOG_FX, only: ['puff', 'bank', 'cover', 'size', 'curtain', 'drift', 'driftH', 'driftRun', 'low', 'swell', 'swellSize', 'part', 'body', 'aloft', 'near', 'far', 'steps', 'tail', 'tailSteps'],
     ranges: { bank: [0, 0.04, 0.0001], puff: [0, 0.04, 0.0001], near: [0, 2000, 1], far: [2100, 8000, 10], tail: [0, 24000, 10], low: [0, 200, 1], swellSize: [4, 1000, 1] } },
   { fx: WATER_FX, only: ['rain', 'ringSize'], defaults: { ringSize: 0.2 } },
-], { air: viewAir, fog: fog => inletFog(fog, HAZE), profile: pfProfile, atmosphere: true, ground: true, transition: true });
+], { air: viewAir, fog: viewFog, profile: pfProfile, atmosphere: true, ground: true, transition: true });
 const querySky = new URLSearchParams(globalThis.location?.search).get('sky');
 export const SKY = WEATHER.load({ ...SKIES.clear, ...fxPreset('eastvan', 'skyweather'), ...SKIES[querySky] });
 export const WEATHER_SHEET = weatherSheet(WEATHER, SKY, () => VIEW.change(SKY, 'weather'));
@@ -79,9 +82,6 @@ function setSedan(drive) {
 /** What stands in the scene. Each key is a set of parts in the packed file, or a car. */
 export const SCENE = { sedan: true, pickup: true, bins: true, junk: false, tent: false, weeds: true, petals: true, lanePetals: false, patches: false, lines: true, drops: false };
 const NAMES = { sedan: 'Green sedan', pickup: 'Pickup', bins: 'Bins and bags', junk: 'Junk', tent: 'Torn tent', weeds: 'Tall grass and weeds', petals: 'Petals on the grass', lanePetals: 'Petals on the lane', patches: 'Asphalt patches', lines: 'Power lines', drops: 'Wires to the houses' };
-
-/** The View puts its own change(bag, key) here once it stands. */
-export const VIEW = { change() {}, shoot() {}, film: null };
 
 const own = (bag, id, group) => ([key, label, min, max, step, unit, hint]) => ({
   type: 'slider', id: `${id}.${key}`, group, label, hint, min, max, step, value: bag[key], unit, persist: true,
