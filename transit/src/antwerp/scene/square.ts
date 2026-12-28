@@ -4,6 +4,7 @@ import { layer } from '../../rotterdam/layer.ts';
 import { beside, fine, nearest, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { faces } from '../../shapes.ts';
+import { STATION_PATH } from '../cyclists.ts';
 import { BLOCK, CHECKS, ISLAND, LANTERN, LANTERNS, RACKS, ROOMS, STONE, STREET, ZEBRAS } from '../dims.ts';
 import type { Room } from '../dims.ts';
 import { CYCLES, DRIVEN, GREENS, HEDGES, HIRE, ISLES, POLES, ROADS, SHEDS, STANDS } from '../map.ts';
@@ -20,6 +21,8 @@ function paint(tone: Tone, fields: Point[][], y = PAINT) {
   const up = (q: Point[]) => { const [a, b, c] = q; return (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0 ? q : [...q].reverse(); };
   PARTS.into('wire', () => PARTS.add(faces(fields.map(q => up(q).map(([x, z]) => [x, y, z]))), tone));
 }
+/** The part of a line before the south face. */
+const trimmed = (l: readonly Point[]) => fine(l, 2).filter(p => p[0] < BLOCK.x1 - 1);
 /** Paints the crossings, the fields that stay free, the lines between two lanes, and the cycle paths. */
 export function marks() {
   for (const { a, b, half } of ZEBRAS) {
@@ -43,7 +46,7 @@ export function marks() {
   }
   // A cycle path lies on the pavement beside the kerb, and goes down where it crosses a side street.
   const deep = (x: number, z: number) => onRoad([x, z]) ? PAINT - 0.004 : 0.012;
-  PARTS.into('wire', () => { for (const line of CYCLES) band('cycle', fine(line, 0.6).filter(p => p[0] > BLOCK.x0 + 0.9 && p[1] > BLOCK.back + 0.1), -0.8, 0.8, (x, z) => deep(x, z) - 0.02, deep, false); });
+  PARTS.into('wire', () => { band('cycle', trimmed(STATION_PATH), -1.05, 1.05, -0.02, 0.012, false); for (const line of CYCLES) band('cycle', fine(line, 0.6).filter(p => p[0] > BLOCK.x0 + 0.9 && p[1] > BLOCK.back + 0.1), -0.8, 0.8, (x, z) => deep(x, z) - 0.02, deep, false); });
 }
 /** A shelter on an outline with four corners: a roof on posts, glass on the side away from the road, and a bench. */
 function shelter(l: readonly Point[]) {

@@ -12,9 +12,10 @@ x runs along the tracks to the south, and z to the west. So the west side is the
 | `trams.ts` | The lines of the trams, their stops, and how they drive (pure, tested) |
 | `buses.ts` | The ways of the buses, their stops, and how they drive (pure, tested) |
 | `cars.ts` | The ways of the cars, and how they drive (pure, tested) |
+| `cyclists.ts` | The ways of the cyclists, and how they ride (pure, tested) |
 | `passes.ts` | Where the ways in the street meet, and who goes first (pure, tested) |
-| `traffic.ts` | Trams, buses and cars in one step (pure, tested) |
-| `busy.ts` | How many trains, trams, buses and cars run at each hour (pure) |
+| `traffic.ts` | All in the streets, and the trams below, in one step (pure, tested) |
+| `busy.ts` | How many trains, trams, buses, cars and cyclists run at each hour (pure) |
 | `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
@@ -32,6 +33,8 @@ x runs along the tracks to the south, and z to the west. So the west side is the
 | `scene/trams.ts` | The shared trams where the timetable has them |
 | `scene/buses.ts` | The shared buses where the traffic has them |
 | `scene/cars.ts` | The shared cars where the traffic has them |
+| `scene/cyclists.ts` | The cyclists, and the bicycles in the racks |
+| `scene/people.ts` | The people's cards. Only the cyclists use them yet |
 | `scene/light.ts` | All of the light |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |
 

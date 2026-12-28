@@ -1,13 +1,10 @@
 // All of the light: the shared diorama kit with this place's sizes.
 import { Color, Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
-import type { Person } from '../../../../shared/diorama/crowd.js';
-import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';
 import { makeFolk } from '../../../../shared/diorama/folk.js';
 import { BLOCKLIGHT_FX } from '../../../../shared/diorama/light-fx.js';
 import { makeLight } from '../../../../shared/diorama/light.js';
 import { makeLit } from '../../../../shared/diorama/lit.js';
-import { makePeople } from '../../../../shared/diorama/people.js';
 import { makeProbes } from '../../../../shared/diorama/probes.js';
 import { BLOCKRAIN_FX } from '../../../../shared/diorama/rain-fx.js';
 import { makeRain } from '../../../../shared/diorama/rain.js';
@@ -28,7 +25,8 @@ import { camera, fill, key, scene } from './world.ts';
 const { x0, x1, back, front } = BLOCK, TOP = 72, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
 /** The light's shared state. The Dev sheet (?dev) edits LIT.values. */
 export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_FX, TOY) });
-const FOLK = makeFolk({ floor: BASE });
+/** The people, for the rays. */
+export const FOLK = makeFolk({ floor: BASE });
 /** The distance field, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.8 }, LIT.uniforms);
 const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [310, 64, 87], lamps: { at: () => [], warm: new Color(0xffc58a), pale: new Color(0xffe3c4), paleOver: 100 } });
@@ -52,7 +50,3 @@ export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSH
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
 export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: () => {} });
 export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER });
-// Nobody is here yet. The kit's cards need one figure, and it stands under the soil.
-const nobody = [{ x: 0, y: BASE - 40, z: 0, dx: 1, dz: 0, size: 1, build: 0, pose: 0, seed: 0, ph: 0, gait: 0, state: 'wait', seen: 0 } as unknown as Person];
-/** The people's cards. The Dev sheet (?dev) edits FIGURES.values. */
-export const FIGURES = makePeople({ scene, cut: CUT, folk: FOLK, crowd: { all: nobody, t: 0 }, count: 1, values: fxValues(FOLK_FX, TOY) });

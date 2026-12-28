@@ -21,7 +21,7 @@ The station has its full shape: the stone fronts, the dome, the hall under it wi
 ## Direction
 
 Tom, 2026-12-27: "Yes, Centraal first": this block comes before Opera and Rooseveltplein. The square is "As it is today". The hall is "The whole hall". The first view is "Over the square". The vehicles get "Yes, real colours", with no names.
-Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: "Good, build trains". "Good, build streets". "Good, add trams". "Good, add buses". "Good, add cars".
+Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: "Good, build trains". "Good, build streets". "Good, add trams". "Good, add buses". "Good, add cars". "Good, add cyclists".
 
 ## Controls
 
@@ -125,6 +125,20 @@ Which bus takes which way after its stop, how often they come and how long they 
 Up to 22 of the shared cars drive in the streets, of seven kinds. A quarter goes each way through the tram street. Others go round the green, down the ramp to the car park, into the narrow street beside the white office, or along the station. The map says which street has one direction. How many cars there are, and where each one goes, are guesses. The real crossing has traffic lights; here it has none yet.
 Where two ways cross or join, one asks for that part before it comes there, and keeps it until its rear is out (`passes.ts`). It gets the part when nobody on another way holds it, and when nobody stands where it comes out. Who asks first is looked at first. Trams, buses and cars count alike, and two on one lane follow each other. The parts are found from the ways themselves, so a new way needs no list.
 
+## Cyclists
+
+Up to 20 ride on the shared bicycle, as dark figures. The paths, and the parts of the square where one may ride, are the map's.
+
+| Way | Goes |
+|---|---|
+| Tram street, to the west | On the red path behind the north kerb |
+| Tram street, to the east | Beside the lane for buses, over the two mouths of the road round the green |
+| Along the station, both ways | On the red path under the edge of the deck, past the west gate and over the square |
+| Bicycle park, in and out | Over the square and down the wide steps. There one walks beside the bicycle |
+
+Cyclists ask for a crossing as all others do (`passes.ts`). On the paths they follow each other, and those in the road do not look for them.
+About 130 bicycles stand in the racks. Those for hire are red, with no name. The map has the racks for hire, and the air picture the ones along the houses. How many ride, and where each one goes, are guesses.
+
 ## Render pipeline
 
 As Transit hub (`docs/toys/transit.md`), with no lamps. The ceilings under the street give light of their own, or all of it would be black.
@@ -144,8 +158,8 @@ None.
 | Pixel ratio | `detail` from `shared/detail.js`, at the shell's caps |
 | Slow-frame step | `detail` |
 | Idle | The place opens in the running day, at 16:08. The trains and all in the streets run until Slow TV sleeps. A hidden page stops |
-| Reduced motion | A drag turns with no ease and no throw, and all trains, trams, buses and cars stand |
-| Measured | 2026-12-27, with the whole station: about 151,000 triangles stand in the place, and a frame draws 698,000 in all its passes. While the view turned at 1000 by 750 points, half of the frames came within 17.5 ms and 95% within 34 ms, on a Mac that was very busy. 2026-12-28, with the trains, a free run of 5 s at 1424 by 982 pixels: 47 frames a second in the first view and 41 inside the train hall, half of them within 16.9 and 24.8 ms. A frame draws about 1.8 million triangles in all its passes, in 70 calls. With the streets, 6 s at 1387 by 1009 pixels in the first view: 69 frames a second, half of them within 9.3 ms and 95% within 32.5 ms, with 1.65 million triangles in 69 calls. With the trams, 6 s at 1480 by 945 pixels: 105 frames a second in the first view and 108 in the train hall, 95% within 17 ms, with 2.2 and 2.3 million triangles in 87 calls. With the buses, one run of 6 s at 1384 by 884 pixels: 50 frames a second, half of them within 8.5 ms and 95% within 84 ms, with 2.5 million triangles in 94 calls. Another program used seven cores of the Mac at that time, so this one says little. With the cars, 6 s at the same size: 36 frames a second in the first view and 41 in the train hall, half of them within 25 ms, with 2.5 million triangles in 217 calls. The Mac was as busy then. The runs had other loads on the Mac, so they do not compare. A phone is not checked |
+| Reduced motion | A drag turns with no ease and no throw, and all trains, trams, buses, cars and cyclists stand |
+| Measured | 2026-12-27, with the whole station: about 151,000 triangles stand in the place, and a frame draws 698,000 in all its passes. While the view turned at 1000 by 750 points, half of the frames came within 17.5 ms and 95% within 34 ms, on a Mac that was very busy. 2026-12-28, with the trains, a free run of 5 s at 1424 by 982 pixels: 47 frames a second in the first view and 41 inside the train hall, half of them within 16.9 and 24.8 ms. A frame draws about 1.8 million triangles in all its passes, in 70 calls. With the streets, 6 s at 1387 by 1009 pixels in the first view: 69 frames a second, half of them within 9.3 ms and 95% within 32.5 ms, with 1.65 million triangles in 69 calls. With the trams, 6 s at 1480 by 945 pixels: 105 frames a second in the first view and 108 in the train hall, 95% within 17 ms, with 2.2 and 2.3 million triangles in 87 calls. With the buses, one run of 6 s at 1384 by 884 pixels: 50 frames a second, half of them within 8.5 ms and 95% within 84 ms, with 2.5 million triangles in 94 calls. Another program used seven cores of the Mac at that time, so this one says little. With the cars, 6 s at the same size: 36 frames a second in the first view and 41 in the train hall, half of them within 25 ms, with 2.5 million triangles in 217 calls. The Mac was as busy then. With the cyclists no frame is measured yet: 2.6 million triangles in 192 calls. The runs had other loads on the Mac, so they do not compare. A phone is not checked |
 
 ## State and storage
 
@@ -163,7 +177,7 @@ None.
 
 ## Tests and QA
 
-`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The trams run on the road, and nothing that stands is in it. Each crossing goes from pavement to pavement. Each stair of the tram stations lies in open rooms, clear of the trams. Each tram stops with a platform on its right. In half an hour no two trams, buses or cars touch, nobody is stuck, and each way comes round. Buses and cars keep to the road, and a bus stops with its doors at a pole. The two tunnels change places with room for two trams. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
+`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The trams run on the road, and nothing that stands is in it. Each crossing goes from pavement to pavement. Each stair of the tram stations lies in open rooms, clear of the trams. Each tram stops with a platform on its right. The cyclists keep to the pavement and the paths, clear of trees, racks and stairwells. In half an hour no two trams, buses, cars or cyclists touch, nobody is stuck, and each way comes round. Buses and cars keep to the road, and a bus stops with its doors at a pole. The two tunnels change places with room for two trams. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
 
 ## Known issues
 
@@ -174,7 +188,7 @@ None.
 - The houses are plain at the back. Only the sides at a street have windows.
 - No lamp posts, traffic lights or wires stand on the streets yet.
 - No wire hangs over the tracks yet, so the pantographs of the trains and trams touch nothing.
-- Nobody is in a train, a tram, a bus or a car, not even a driver.
+- Nobody is in a train, a tram, a bus or a car, not even a driver. Only the cyclists have people.
 - The cars add about 120 draw calls: each kind has its own parts.
 - Nobody waits for people yet, and no tram or bus shows a line.
 - The coaches that stop on the west side of the green are missing.
@@ -187,6 +201,6 @@ None.
 
 | | |
 |---|---|
-| Epic | `stimming-1j4f`; plan and stages: `stimming-w1f9`; grey block: `stimming-gzf0`; dome and hall: `stimming-bsfa`; trains: `stimming-33bo`; streets: `stimming-myio`; trams: `stimming-fl9f`; buses: `stimming-ey2f`; cars: `stimming-scaj` |
+| Epic | `stimming-1j4f`; plan and stages: `stimming-w1f9`; grey block: `stimming-gzf0`; dome and hall: `stimming-bsfa`; trains: `stimming-33bo`; streets: `stimming-myio`; trams: `stimming-fl9f`; buses: `stimming-ey2f`; cars: `stimming-scaj`; cyclists: `stimming-uyov` |
 | Plans | In the bean |
 | Version | None |

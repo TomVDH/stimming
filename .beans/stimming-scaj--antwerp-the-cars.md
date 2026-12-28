@@ -14,4 +14,4 @@ Third part of stage 5 of the Antwerp plan (stimming-w1f9). Tom, 2026-12-28: "Goo
 - [x] Cars, buses and trams give way to each other, with a test
 - [x] Looked at on the square
 - [ ] A frame measured on a quiet Mac
-- [ ] Tom's look
+- [x] Tom's look: "Good, add cyclists", 2026-12-28

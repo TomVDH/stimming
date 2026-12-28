@@ -14,9 +14,9 @@ export interface Lane extends Way, Spots { id: string; halts: readonly number[];
 /** One who drives there. holds are the parts that it has, next is the number of its next one, and asked is when it asked for that, or -1. */
 export interface Mover extends Body { route: Lane; holds: Pass[]; next: number; asked: number }
 
-/** Two on one lane have their middles nearer than SAME, in metres. Two others need SPACE between their sides. */
+/** Two on one lane have their middles nearer than SAME, in metres, and two bicycles nearer still. Two others need SPACE between their sides. */
 const SAME = 1.1, SPACE = 0.25;
-/** What uses a lane: how long the longest is, half its width, and how near to its way its driver takes another one to be in the way. */
+/** What uses a lane: how long the longest is, half its width, and how near to its way its driver takes another one to be in the way: 0 for a bicycle, which those in the road do not look for. */
 export interface Size { long: number; half: number; near: number }
 /** A driver waits this far before the place where the other one comes near. */
 const LINE = 1.5;
@@ -29,12 +29,18 @@ function beside(a: Lane, s: number, b: Lane) {
   const [p, q] = [way(a, s), way(b, u)];
   return { u, d: Math.sqrt(d), along: p[0] * q[0] + p[1] * q[1] > 0.9 };
 }
+/** True when two ways lie so far apart that they never meet. */
+function apart(a: Lane, b: Lane, near: number) {
+  const box = ({ spots }: Lane) => { const l = [Infinity, -Infinity, Infinity, -Infinity]; spots.forEach((v, i) => { const k = i % 2 * 2; l[k] = Math.min(l[k], v); l[k + 1] = Math.max(l[k + 1], v); }); return l; }, [p, q] = [box(a), box(b)];
+  return [0, 2].some(k => p[k] > q[k + 1] + near || q[k] > p[k + 1] + near);
+}
 /** The meets of a with b. */
 function meetsOf(a: Lane, b: Lane, near: number): Meet[] {
   type Run = { from: number; upTo: number; us: number[]; kind: 'near' | 'one' };
   const runs: Run[] = [];
+  if (apart(a, b, near)) return [];
   for (let s = 0; s <= a.long; s++) {
-    const { u, d, along } = beside(a, s, b), kind = d < SAME && along ? 'one' : d < near ? 'near' : null, l = runs[runs.length - 1];
+    const { u, d, along } = beside(a, s, b), kind = d < Math.min(SAME, near * 0.6) && along ? 'one' : d < near ? 'near' : null, l = runs[runs.length - 1];
     if (!kind) continue;
     if (l && l.kind === kind && s - l.upTo < 3) { l.upTo = s; l.us.push(u); } else runs.push({ from: s, upTo: s, us: [u], kind });
   }
@@ -46,7 +52,7 @@ function meetsOf(a: Lane, b: Lane, near: number): Meet[] {
   });
 }
 /** One who waits at its line must not be in the way in the eyes of the other one. */
-const room = (p: Size, q: Size) => Math.max(p.half + q.half + SPACE, p.near + 0.1, q.near + 0.1);
+const room = (p: Size, q: Size) => Math.max(p.half + q.half + SPACE, p.near && q.near && Math.max(p.near, q.near) + 0.1);
 /** Finds all parts where these ways meet, and gives each way its own. */
 export function plan(lanes: readonly Lane[], size: (l: Lane) => Size) {
   for (const a of lanes) {
@@ -65,13 +71,14 @@ export const lineOf = (a: Mover) => (a.route.passes[a.next]?.from ?? Infinity) -
 const foul = (route: Lane, p: Pass, other: Lane, q: Pass, rear = -Infinity) => p.meets.some(m => m.other === other.id && q.meets.some(n => n.other === route.id && n.from <= m.theirs.upTo && n.upTo >= m.theirs.from && n.upTo > rear));
 /** True when nobody stands or crawls in the part itself, or where a comes out of it. */
 function leaves(a: Mover, { from, upTo }: Pass, all: readonly Mover[]): boolean {
-  const { spots, long } = a.route, start = Math.max(0, Math.ceil(from)), end = Math.min(long, Math.ceil(upTo + a.long + 2));
+  // A bicycle passes one who stands at 0.7 m.
+  const near = a.long < 3 ? 0.5 : 4, { spots, long } = a.route, start = Math.max(0, Math.ceil(from)), end = Math.min(long, Math.ceil(upTo + a.long + 2));
   return !all.some(b => {
     if (b === a || b.out || b.v > 1.5) return false;
     const own = b.route.spots;
     for (let u = b.s; u > b.s - b.long; u -= 1.5) {
       const k = 2 * Math.min(b.route.long, Math.max(0, Math.round(u))), x = own[k], z = own[k + 1];
-      for (let s = start; s <= end; s += 1.5) { const i = 2 * Math.round(s); if (i + 1 < spots.length && (spots[i] - x) ** 2 + (spots[i + 1] - z) ** 2 < 4) return true; }
+      for (let s = start; s <= end; s += 1.5) { const i = 2 * Math.round(s); if (i + 1 < spots.length && (spots[i] - x) ** 2 + (spots[i + 1] - z) ** 2 < near) return true; }
     }
     return false;
   });
