@@ -1,6 +1,6 @@
 import { makeStage } from './explosion-stage.js';
 import { SHOTS, STEP as baseStep } from './explosion-shot.js';
-import { GRID, directedShot } from './explosion-directed.js';
+import { directedShot, playbackBudget } from './explosion-directed.js';
 import { smokeControls } from './explosion-controls.js';
 
 const $ = selector => document.querySelector(selector);
@@ -10,8 +10,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 export async function start() {
   const canvas = $('canvas'), state = $('#state'), slider = $('#clock');
   const params = new URLSearchParams(location.search);
-  const first = params.get('kind'), directed = directedShot(first);
-  const STEP = directed ? GRID.step : baseStep;
+  const first = params.get('kind'), directed = directedShot(first, params.has('min'));
+  const STEP = directed?.grid.step ?? baseStep;
+  const budget = playbackBudget(directed?.grid);
+  const batch = budget ? 12 : directed ? 4 : 6;
   if (directed) {
     $('main').classList.add('directed');
     const title = document.createElement('strong');
@@ -71,7 +73,7 @@ export async function start() {
       if (target !== null) {
         if (stage.frame > target) stage.reset();
         // Bound the work per frame. A new drag replaces the destination.
-        for (let i = 0; i < (directed ? 4 : 6) && stage.frame < target; i++) stage.advance(still.matches);
+        for (let i = 0; i < batch && stage.frame < target; i++) stage.advance(still.matches);
         if (stage.frame === target) {
           target = null;
           $('#play span').textContent = playing ? 'Pause' : 'Play';
@@ -96,7 +98,7 @@ export async function start() {
         if (target === null) rebuilding = false;
         const preview = !directed || Math.floor(stage.frame / 32) !== Math.floor(before / 32);
         if (target === null || (!still.matches && !rebuilding && preview)) {
-          stage.draw(view);
+          stage.draw(view, budget?.(now, playing, target !== null, rate));
           state.hidden = true;
         }
       }
@@ -194,6 +196,7 @@ export async function start() {
   document.onvisibilitychange = () => {
     cancelAnimationFrame(raf);
     raf = last = 0;
+    budget?.(0, false, false, rate);
     if (!document.hidden) request();
   };
   window.onpagehide = event => {

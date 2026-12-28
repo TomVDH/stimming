@@ -10,7 +10,7 @@ import { bloomPass } from '../../shared/three-post-tsl.js';
 import { SURGE } from '../../shared/surge-fx.js';
 import { desertAt, desertFlame, emit, framing, SHOTS, STEP } from './explosion-shot.js';
 import { makeLand } from './explosion-land.js';
-import { GRID, shotWind, startShot, tuneShot } from './explosion-directed.js';
+import { shotWind, startShot, tuneShot } from './explosion-directed.js';
 
 const { Fn, If, dot, float, length, max, min, mix, normalize, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } = T;
 const vector = () => uniform(new G.Vector3());
@@ -28,18 +28,19 @@ export async function makeStage(canvas, lost, high, shot = null) {
   renderer.onDeviceLost = lost;
   renderer.toneMapping = G.ACESFilmicToneMapping;
   const makeScene = await shot?.scene();
-  const across = shot ? GRID.across : high ? 96 : 80, width = shot ? GRID.width : 5600;
-  const step = shot ? GRID.step : STEP;
+  const grid = shot?.grid;
+  const across = grid?.across ?? (high ? 96 : 80), width = grid?.width ?? 5600;
+  const step = grid?.step ?? STEP;
   renderer.shadowMap.enabled = !!shot;
   const ex = createExplosion({
-    THREE: G, TSL: T, renderer, cells: [across, shot ? GRID.up : across * 1.25, across],
+    THREE: G, TSL: T, renderer, cells: [across, grid?.up ?? across * 1.25, across],
     boxMin: [shot?.left ?? -width / 2, 0, -width / 2], cell: width / across, unit: 70,
-    pressure: shot ? GRID.pressure : 18, ...(shot ? { soft: GRID.soft, noise: GRID.noise } : {}),
+    pressure: grid?.pressure ?? 18, soft: grid?.soft, noise: grid?.noise,
   });
   const flow = shot ? null : createSurge({ THREE: G, TSL: T, renderer, cells: 192, steps: 64 });
   const sky = makeSkyTSL(T);
   await ex.compile();
-  ex.billows.set({ steps: shot ? GRID.steps : high ? 192 : 144 });
+  ex.billows.set({ steps: grid?.steps ?? (high ? 192 : 144) });
   flow?.bake();
   const camera = new G.PerspectiveCamera(30, 1, near, far);
   const eye = vector(), right = vector(), up = vector(), back = vector();
@@ -165,7 +166,20 @@ export async function makeStage(canvas, lost, high, shot = null) {
     ex.step(step);
     frame++;
   }
-  function draw(view) {
+  let w = 1, h = 1, pixels;
+  function fit(budget) {
+    pixels = budget;
+    const k = Math.min(shot ? 3 : Infinity, devicePixelRatio, Math.sqrt(budget / (w * h)));
+    // Keep centre rays off the gas grid's symmetry plane.
+    const width = 2 * Math.ceil(w * k / 2), height = Math.ceil(h * k);
+    renderer.setSize(width, height, false);
+    camera.aspect = w / h;
+    terrain.setSize(width, height);
+    picture.setSize(width, height);
+    if (grid?.previewSteps) ex.billows.set({ steps: Number.isFinite(budget) ? grid.previewSteps : grid.steps });
+  }
+  function draw(view, budget = shot ? Infinity : high ? 1800000 : 940000) {
+    if (pixels !== budget) fit(budget);
     const t = frame * step, volcano = kind === 'eruption';
     const f = shot ? shot.frame(t, camera.aspect, view.fixed) : framing(kind, t, camera.aspect, view.fixed);
     const yaw = view.yaw, pitch = view.pitch, d = f.distance * Math.cos(pitch);
@@ -214,14 +228,10 @@ export async function makeStage(canvas, lost, high, shot = null) {
       else ex.set({ albedo: tuning.albedo, flame: desertFlame(ex.light.flash) });
     },
     get frame() { return frame; },
-    resize(w, h) {
-      const k = shot ? Math.min(3, devicePixelRatio) : Math.min(devicePixelRatio, Math.sqrt((high ? 1800000 : 940000) / (w * h)));
-      // Keep centre rays off the gas grid's symmetry plane.
-      const width = 2 * Math.ceil(w * k / 2), height = Math.ceil(h * k);
-      renderer.setSize(width, height, false);
-      camera.aspect = w / h;
-      terrain.setSize(width, height);
-      picture.setSize(width, height);
+    resize(width, height) {
+      w = width;
+      h = height;
+      pixels = undefined;
     },
     dispose() {
       land?.dispose();

@@ -6,7 +6,10 @@ import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { BURSTS, SHOTS, STEP, desertAt, emit, framing, pulse } from '../shaderbench/spikes/explosion-shot.js';
 import { smokeValues } from '../shaderbench/spikes/explosion-controls.js';
-import { GRID, OIL, RIM, LAUNCH, RUPTURE, SECTIONS, sectionAt, directedShot, oilExposure, oilFrame, shotWind, needsReplay, startShot, tuneShot } from '../shaderbench/spikes/explosion-directed.js';
+import {
+  GRID, OIL, RIM, LAUNCH, RUPTURE, SECTIONS, sectionAt, directedShot, playbackBudget,
+  oilExposure, oilFrame, shotWind, needsReplay, startShot, tuneShot,
+} from '../shaderbench/spikes/explosion-directed.js';
 import { ground } from '../shaderbench/spikes/explosion-land.js';
 
 function drive(kind) {
@@ -37,6 +40,50 @@ for (const [kind, shot] of Object.entries(SHOTS)) {
     }
   });
 }
+
+test('minimum simulation keeps the world size, cue times and paused glare', () => {
+  for (const original of [OIL, LAUNCH]) {
+    const shot = directedShot(original.kind, true);
+    const { grid } = shot;
+    assert.equal(directedShot(original.kind), original);
+    assert.equal(original.grid, GRID);
+    assert.equal(grid.width, GRID.width);
+    assert.equal(grid.up / grid.across, GRID.up / GRID.across);
+    assert.ok(grid.across < GRID.across && grid.step > GRID.step && grid.pressure < GRID.pressure);
+    for (const t of [shot.end, shot.still, ...Object.values(shot.marks)]) {
+      assert.ok(Number.isInteger(t / grid.step));
+    }
+    const ex = drive(shot.kind);
+    ex.clear();
+    startShot(ex, shot, {}, false);
+    const start = shot.kind === 'rocket' ? RUPTURE : 0;
+    const steps = Math.ceil(start / grid.step) + 1;
+    for (let i = 0; i < steps; i++) ex.step(grid.step);
+    assert.ok(ex.light.flash > 0);
+    const glare = ex.uniforms.uExK.value.y;
+    tuneShot(ex, shot, { albedo: 0.3 }, false);
+    assert.ok(Math.abs(ex.uniforms.uExK.value.y - glare) < 1e-8);
+  }
+  assert.equal(directedShot('eruption', true), null);
+  assert.equal(directedShot('desert', true), null);
+});
+
+test('minimum playback adapts to slow frames and restores full resolution on pause', () => {
+  assert.equal(playbackBudget(GRID), undefined);
+  const grid = directedShot('rocket', true).grid;
+  const draw = playbackBudget(grid);
+  const first = draw(0, true, false, 1);
+  for (let i = 1; i <= 30; i++) assert.equal(draw(i * 1000 / 30, true, false, 1), first);
+  assert.equal(draw(3000, false, true, 1), first);
+  assert.equal(draw(5000, true, false, 0.25), first);
+  assert.equal(draw(6000, true, false, 1), first);
+  const next = draw(6600, true, false, 1);
+  assert.ok(next < first);
+  assert.equal(draw(6800, false, false, 1), Infinity);
+  assert.equal(draw(12000, true, false, 1), next);
+  for (let i = 13; i <= 20; i++) assert.ok(draw(i * 1000, true, false, 1) > 0);
+  assert.equal(draw(21000, true, false, 1), grid.budgets.at(-1));
+});
 
 test('oil: the initial ball clears and the tank keeps feeding the fire', () => {
   const ex = drive('oil');

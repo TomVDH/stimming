@@ -5,8 +5,13 @@ import { ease } from './explosion-shot.js';
 
 // The shared director advances these shots on a fixed clock.
 export const GRID = { across: 128, up: 160, width: 5040, steps: 240, pressure: 32, noise: 128, soft: 2.8, step: 1 / 60 };
+const MIN_GRID = {
+  ...GRID, across: 48, up: 60, pressure: 2, step: 1 / 30, noise: 64,
+  previewSteps: 48, budgets: [260000, 180000, 120000],
+};
 export const RIM = 229;
 export const OIL = {
+  grid: GRID,
   kind: 'oil', origin: [0, RIM, 0], left: -1610, cover: 0.53,
   frame: oilFrame, exposure: oilExposure,
   scene: async () => (await import('./explosion-refinery.js')).makeRefinery,
@@ -38,6 +43,7 @@ export function oilExposure(t) { return 0.29 + 0.66 * ease(0.45, 6.8, t); }
 
 export const RUPTURE = blastAt('rocket', 0, 1).start / EXPLOSION_KINDS.rocket.pace;
 export const LAUNCH = {
+  grid: GRID,
   kind: 'rocket', origin: [0, 0, 0], left: -2080, cover: 0.47,
   frame: launchFrame, exposure: launchExposure,
   scene: async () => (await import('./explosion-pad.js')).makePad,
@@ -91,8 +97,33 @@ export function sectionAt({ x, y, delay, radius, half, velocity, turn, yaw }, t)
   };
 }
 
-export function directedShot(kind) {
-  return kind === 'rocket' ? LAUNCH : kind === 'oil' ? OIL : null;
+export function directedShot(kind, minimum = false) {
+  const shot = kind === 'rocket' ? LAUNCH : kind === 'oil' ? OIL : null;
+  return shot && minimum ? { ...shot, grid: MIN_GRID } : shot;
+}
+
+// Count normal playback only. Slow motion deliberately draws fewer frames.
+export function playbackBudget(grid) {
+  if (!grid?.budgets) return;
+  const { budgets } = grid;
+  let level = 0, since = null, frames = 0;
+  return (now, playing, seeking, rate) => {
+    if (!playing || seeking || rate !== 1) {
+      since = null;
+      frames = 0;
+    } else if (since === null) {
+      since = now;
+    } else {
+      frames++;
+      const elapsed = now - since;
+      if (elapsed >= 600) {
+        if (frames * 1000 < 26 * elapsed && level + 1 < budgets.length) level++;
+        since = now;
+        frames = 0;
+      }
+    }
+    return playing || seeking ? budgets[level] : Infinity;
+  };
 }
 
 // Wind is in m/s. The director advances its gas clock faster than wall time.
@@ -113,7 +144,7 @@ export function tuneShot(ex, shot, values, calm) {
   // set() restores the base emission. Keep the director's glare on a paused frame.
   if (ex.age > 0) {
     const { pace, glare } = EXPLOSION_KINDS[shot.kind];
-    const last = Math.max(0, ex.age - GRID.step * pace);
+    const last = Math.max(0, ex.age - shot.grid.step * pace);
     ex.uniforms.uExK.value.y *= 1 + glare * blastAt(shot.kind, last, shot.power).flash;
   }
 }
