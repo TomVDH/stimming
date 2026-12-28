@@ -95,7 +95,7 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
   let v: Record<string, any> = { hour: 12 }, left: Record<string, any> | null = null, split = 0, t = 0, gone = false;
   const env = makeSkyWeather({ day: { at: () => dayAt(v.hour) }, weather });
   /** The bench that draws the drops, and the drops' values for this rain. */
-  let b: any = null, rain: Record<string, number> | null = null, loading = false, pfRain: (air: number) => Record<string, number>;
+  let b: any = null, rain: Record<string, number | string> | null = null, loading = false, pfRain: (air: number) => Record<string, number>;
   /** The pane's values for this weather; null when the pane is not joined. */
   let pane: Record<string, any> | null = null;
   const motion = wetGlassMotion();
