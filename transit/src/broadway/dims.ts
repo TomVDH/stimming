@@ -11,26 +11,29 @@ export const BASE = -23;
 export const MORE = 42;
 /** The street's height. */
 export const street = (x: number, z: number) => PLANE[0] + PLANE[1] * x + PLANE[2] * z;
-/** The trench across x: its four edges in z, and the floor's height. */
+/** The rail tops of the lower line and of the freight line. Both climb with the trench's floor. The lower line's height is read from photographs: about 7 m under the hall. */
+export const lowerRail = (x: number) => -7.4 + 0.009 * x, freightRail = (x: number) => -17.15 + 0.009 * x;
+/** The wall that holds the lower line's ledge, along z. At its west end it bends with the tracks. */
+export const LEDGE = -55.1, ledgeAt = (x: number) => LEDGE + 1.9 * Math.min(1, Math.max(0, (-96 - x) / 30));
+/** The trench across x: its edges in z, the floor's height, and the height of the ledge with the lower line. floorNorth is where the ledge meets the north side. */
 export function trench(x: number) {
   const i = Math.max(1, Math.min(TRENCH.length - 1, TRENCH.findIndex(r => r[0] >= x) + (x > TRENCH[TRENCH.length - 1][0] ? TRENCH.length : 0))), a = TRENCH[i - 1], b = TRENCH[i];
   const t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0]))), at = (k: 1 | 2 | 3 | 4 | 5) => a[k] + (b[k] - a[k]) * t;
-  return { north: at(1), floorNorth: at(2), floorSouth: at(3), south: at(4), floor: at(5) };
+  const north = at(1), floor = at(5), ledge = lowerRail(x) - 0.75;
+  return { north, floorNorth: at(2) + (north - at(2)) * (ledge - floor) / (street(x, north) - floor), floorSouth: at(3), south: at(4), floor, ledge };
 }
-/** The ground's height at x and z: the street, the banks or the trench's floor. */
+/** The ground's height at x and z: the street, the banks, the ledge or the trench's floor. */
 export function ground(x: number, z: number): number {
-  const { north, floorNorth, floorSouth, south, floor } = trench(x), top = street(x, z);
+  const { north, floorNorth, floorSouth, south, floor, ledge } = trench(x), top = street(x, z);
   if (z <= north || z >= south) return top;
-  if (z >= floorNorth && z <= floorSouth) return floor;
-  return z < floorNorth ? floor + (street(x, north) - floor) * (floorNorth - z) / (floorNorth - north) : floor + (street(x, south) - floor) * (z - floorSouth) / (south - floorSouth);
+  if (z >= floorNorth && z <= floorSouth) return z < ledgeAt(x) ? ledge : floor;
+  return z < floorNorth ? ledge + (street(x, north) - ledge) * (floorNorth - z) / (floorNorth - north) : floor + (street(x, south) - floor) * (z - floorSouth) / (south - floorSouth);
 }
 
 /** The guideway: the beam's foot is a guess from photographs, about 5 m over the street. */
 export const WAY = { under: 5.6, deck: 7.1, rail: 7.3, half: 1.45, wall: 0.7, every: 30, column: 0.75 };
 /** The upper platforms stand this high, with the train's floor. */
 export const UPPER = WAY.rail + 0.8;
-/** The rail tops in the trench climb with its floor. */
-export const lowerRail = (x: number) => -17 + 0.009 * x;
 /** The lower platform: the train's floor over the rail. */
 export const lower = (x: number) => lowerRail(x) + 0.8;
 /** The lower platform's ends and its middle. */
@@ -41,7 +44,7 @@ export const edges = (x: number) => ({ north: depth(TRACKS.lowerNorth, x) + 1.42
 /** The hall over the lower platform stands at street level. */
 export const HALL = { x0: -47.5, x1: -32.8, north: -67.5, y: 0.4, roof: 5.2 };
 /** The stairs from that hall to the platform. */
-export const DOWN = flight(HALL.x1, HALL.y, lower(-4), 1, LOWER.mid, 2.4);
+export const DOWN = flight(HALL.x1, HALL.y, lower(-20), 1, LOWER.mid, 2.4);
 /** How wide and how high over the rail a train is. */
 export const CAR = { wide: 2.65, high: 3.28 };
 

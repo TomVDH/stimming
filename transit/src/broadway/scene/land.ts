@@ -1,12 +1,13 @@
 // The land: the block of soil with the trench through it, the streets, the bridges and the buildings.
-import { ExtrudeGeometry, Shape, Vector2 } from 'three';
+import { ExtrudeGeometry, Mesh, MeshBasicMaterial, Shape, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
-import { BASE, BLOCK, crossings, MORE, street, trench } from '../dims.ts';
+import { BASE, BLOCK, crossings, LEDGE, ledgeAt, MORE, street, trench } from '../dims.ts';
 import { DECKS, ROADS, TRENCH } from '../map.ts';
 import type { Point } from '../map.ts';
 import { PARTS } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { band, body, faces, fine } from './shapes.ts';
+import { scene } from './world.ts';
 
 // The soil stands this far out of the block's edge, or it would flicker against the feet of the houses that the edge cuts.
 const OUT = 0.04;
@@ -15,7 +16,7 @@ type Edge = (x: number) => [z: number, y: number];
 const top = (z: (x: number) => number): Edge => x => [z(x), street(x, z(x))];
 const EDGE = {
   front: top(() => front + OUT), south: top(x => trench(x).south), north: top(x => trench(x).north), back: top(() => back - OUT),
-  floorSouth: (x => [trench(x).floorSouth, trench(x).floor]) as Edge, floorNorth: (x => [trench(x).floorNorth, trench(x).floor]) as Edge,
+  floorSouth: (x => [trench(x).floorSouth, trench(x).floor]) as Edge, floorNorth: (x => [trench(x).floorNorth, trench(x).ledge]) as Edge, foot: (x => [ledgeAt(x), trench(x).floor]) as Edge, ledge: (x => [ledgeAt(x), trench(x).ledge]) as Edge,
 };
 const under = (e: Edge): Edge => x => [e(x)[0], BASE];
 /** A face along the block, from one edge to the next one to the north. */
@@ -45,11 +46,16 @@ export function soil() {
   slope('floor', EDGE.front, EDGE.south, boxes(x => trench(x).south, () => front, street, 26));
   // garden.ts draws the two sides of the trench. Here they go to the distance field.
   PARTS.known('leaf', null, boxes(x => trench(x).floorSouth, x => trench(x).south, bank, 1.6));
-  slope('bed', EDGE.floorSouth, EDGE.floorNorth, boxes(x => trench(x).floorNorth, x => trench(x).floorSouth, x => trench(x).floor, 40));
-  const main = [under(EDGE.front), EDGE.front, EDGE.south, EDGE.floorSouth, EDGE.floorNorth, under(EDGE.floorNorth)];
+  slope('bed', EDGE.floorSouth, EDGE.foot, boxes(ledgeAt, x => trench(x).floorSouth, x => trench(x).floor, 40));
+  // A wall holds the ledge of the lower line. scene/lower.ts dresses it.
+  slope('slab', EDGE.foot, EDGE.ledge);
+  slope('bed', EDGE.ledge, EDGE.floorNorth, boxes(x => trench(x).floorNorth, ledgeAt, x => trench(x).ledge, 40));
+  // The cut face under the ledge shows when the strip behind the trench sinks. No light reaches it there, so it has a dark colour of its own.
+  scene.add(new Mesh(faces(XS.slice(1).map((x, i) => { const [a, b] = [XS[i], x].map(q => EDGE.floorNorth(q)); return [[XS[i], a[1], a[0]], [x, b[1], b[0]], [x, BASE, b[0]], [XS[i], BASE, a[0]]]; })), new MeshBasicMaterial({ color: 0x100b07 })));
+  const main = [under(EDGE.front), EDGE.front, EDGE.south, EDGE.floorSouth, EDGE.foot, EDGE.ledge, EDGE.floorNorth, under(EDGE.floorNorth)];
   for (const x of [x0 - OUT, x1 + OUT]) end(x, main);
   PARTS.into('earth', () => {
-    PARTS.known('leaf', null, boxes(x => trench(x).floorNorth, x => trench(x).north, (x, z) => { const t = trench(x), k = (t.floorNorth - z) / (t.floorNorth - t.north); return t.floor + k * (street(x, t.north) - t.floor); }, 1.6));
+    PARTS.known('leaf', null, boxes(x => trench(x).floorNorth, x => trench(x).north, (x, z) => { const t = trench(x), k = (t.floorNorth - z) / (t.floorNorth - t.north); return t.ledge + k * (street(x, t.north) - t.ledge); }, 1.6));
     slope('floor', EDGE.north, EDGE.back, boxes(() => back, x => trench(x).north, street, 30));
     slope('soil', EDGE.back, under(EDGE.back));
     for (const x of [x0 - OUT, x1 + OUT]) end(x, [under(EDGE.floorNorth), EDGE.floorNorth, EDGE.north, EDGE.back, under(EDGE.back)]);
@@ -85,7 +91,7 @@ export function bridges() {
       const n = Math.round((b - a) / 8);
       for (let i = 0; i <= n; i++) {
         const x = a + 1.2 + (b - a - 2.4) * i / n;
-        if (x > x0 + 1 && x < x1 - 1) PARTS.box('slab', x - 0.5, x + 0.5, trench(x).floor - 0.5, foot(x, z), z - 0.5, z + 0.5);
+        if (x > x0 + 1 && x < x1 - 1) PARTS.box('slab', x - 0.5, x + 0.5, (z < LEDGE ? trench(x).ledge : trench(x).floor) - 0.5, foot(x, z), z - 0.5, z + 0.5);
       }
     }
   }

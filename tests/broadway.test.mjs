@@ -1,14 +1,14 @@
 // Commercial–Broadway: the pure sizes. What stands on the map must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../transit/src/broadway/dims.ts';
+import { BLOCK, CAR, columns, crossings, DOWN, edges, free, ground, HALL, ledgeAt, LOWER, lower, lowerRail, nearest, path, street, trench, UPPER, WAY, within } from '../transit/src/broadway/dims.ts';
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from '../transit/src/broadway/map.ts';
 import { clearToDoor, GATES, makePlace } from '../transit/src/broadway/people.ts';
 import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
 import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
 import { bays, FENCE, FENCES, SHORT } from '../transit/src/broadway/fence.ts';
-import { COLUMN, COLUMNS, roofAt, ROOFS, SCREEN, SCREENS, step, STEPS, stepZ, WALL, wide } from '../transit/src/broadway/lower.ts';
+import { COLUMN, COLUMNS, LIFT, ROOF, roofAt, ROOFS, SCREEN, SCREENS, step, STEPS, stepZ, WALL } from '../transit/src/broadway/lower.ts';
 import { LINES, makeTrains, place, shown } from '../transit/src/broadway/trains.ts';
 import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
 import { BOX, COACH } from '../shared/vehicles/sizes.ts';
@@ -46,21 +46,22 @@ test('the trench is as deep and as wide as the city measured it', () => {
   for (let x = LOWER.x0; x <= LOWER.x1; x += 5) {
     const t = trench(x), wide = t.south - t.north, floor = t.floorSouth - t.floorNorth, deep = street(x, t.south) - t.floor;
     assert.ok(wide > 46 && wide < 53, `${wide} m across at ${x}`);
-    assert.ok(floor > 22 && floor < 27, `${floor} m floor at ${x}`);
+    assert.ok(floor > 25 && floor < 30, `${floor} m floor at ${x}`);
     assert.ok(deep > 17 && deep < 20, `${deep} m deep at ${x}`);
   }
   assert.ok(Math.abs(street(0, -20)) < 1);
 });
 
 test('the ground runs on without a cliff over the banks', () => {
-  for (let x = BLOCK.x0; x <= BLOCK.x1; x += 9) for (let z = BLOCK.back; z < BLOCK.front; z += 0.5) assert.ok(Math.abs(ground(x, z + 0.5) - ground(x, z)) < 5, `${x}, ${z}`);
+  for (let x = BLOCK.x0; x <= BLOCK.x1; x += 9) for (let z = BLOCK.back; z < BLOCK.front; z += 0.5) if (z > ledgeAt(x) || z + 0.5 < ledgeAt(x)) assert.ok(Math.abs(ground(x, z + 0.5) - ground(x, z)) < 5, `${x}, ${z}`);
 });
 
 test('the lower tracks lie on the floor, clear of the platform and of each other', () => {
   for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth, TRACKS.freight]) for (const [x, z] of walk(line)) {
-    const t = trench(x), over = lowerRail(x) - t.floor;
+    const t = trench(x), over = line === TRACKS.freight ? freightRail(x) - t.floor : lowerRail(x) - t.ledge;
+    assert.ok(line === TRACKS.freight ? z > ledgeAt(x) + 1.9 : z < ledgeAt(x) - CAR.wide / 2, `${x}, ${z} is on the wrong side of the wall`);
     assert.ok(z > t.floorNorth - 0.5 && z < t.floorSouth + 0.5, `${x}, ${z} is off the floor`);
-    assert.ok(over > 0.35 && over < 1.6, `the rail is ${over} m over the floor at ${x}`);
+    assert.ok(over > 0.18 && over < 1.95, `the rail is ${over} m over the floor at ${x}`);
   }
   for (const [x, z] of walk(TRACKS.lowerSouth)) assert.ok(nearest(TRACKS.freight, [x, z]).d > 4, `${x}`);
   for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) for (const [x, z] of walk(line)) if (x > LOWER.x0 && x < LOWER.x1) {
@@ -560,18 +561,24 @@ test('a lamp hangs over the road from each post, and the others hang under a roo
 
 test('the lower roofs clear the people, the trains and the hall, and the furniture stands on the platform', () => {
   ROOFS.forEach(({ from, to }, i) => {
-    for (let x = from; x <= to; x += 0.5) for (let off = -wide(x); off <= wide(x); off += 0.5) {
-      const y = roofAt(x, off, i), z = LOWER.mid + off, floor = x > DOWN.x1 && x < DOWN.x2 && Math.abs(off) < DOWN.w / 2 ? step(x) : lower(x);
+    for (let x = from; x <= to; x += 0.5) for (let off = -ROOF.wide; off <= ROOF.wide; off += 0.5) {
+      const y = roofAt(x, off, i), z = LOWER.mid + off, floor = x > DOWN.x1 && x < DOWN.x2 && Math.abs(off) < DOWN.w / 2 ? step(x) : !i && x < HALL.x1 ? HALL.y : lower(x);
       if (x > LOWER.x0 && x < LOWER.x1 && z > edges(x).north && z < edges(x).south) assert.ok(y - floor > 2.6, `${y - floor} m of room at ${x}, ${z}`);
       else assert.ok(y > lowerRail(x) + CAR.high + 0.1, `a train hits the roof at ${x}, ${z}`);
-      if (x < HALL.x1 - 0.65) assert.ok(y + 0.4 < HALL.y - 0.8, `the roof is in the hall at ${x}`);
     }
   });
-  const items = [...COLUMNS.map(c => [c.x, c.z, COLUMN]), ...SCREENS.flatMap(x => [-1, 1].map(s => [x + s * SCREEN.long / 2, LOWER.mid, SCREEN.wing]))];
+  const items = [...COLUMNS.filter(c => c.foot === 'platform').map(c => [c.x, c.z, COLUMN]), ...SCREENS.flatMap(x => [-1, 1].map(s => [x + s * SCREEN.long / 2, LOWER.mid, SCREEN.wing]))];
   for (const [x, z, r] of items) assert.ok(z - r > edges(x).north + 1.4 && z + r < edges(x).south - 1.4, `${x}, ${z} is at the edge`);
+  assert.ok(LIFT.x0 > LOWER.x0 + 1 && LIFT.x1 < HALL.x0 && LOWER.mid - LIFT.half > edges(LIFT.x0).north + 2);
+  // Both bridges and the hall clear the lower trains.
+  for (const line of [TRACKS.lowerNorth, TRACKS.lowerSouth]) for (const [x, z] of walk(line)) {
+    const top = lowerRail(x) + CAR.high + 0.5;
+    if (Object.values(DECKS).some(d => within([x, z], d))) assert.ok(top < street(x, z) - 1.6, `a train hits a bridge at ${x}, ${z}`);
+    if (x > HALL.x0 && x < HALL.x1) assert.ok(top < HALL.y - 0.8);
+  }
   // The low wall stands between two tracks, and the steps stand clear of the north one.
   for (let x = WALL.from; x <= WALL.to; x += 3) {
-    for (const id of ['lowerSouth', 'freight']) assert.ok(nearest(TRACKS[id], [x, WALL.z]).d > CAR.wide / 2 + 0.35, `${id} at ${x}`);
+    for (const id of ['lowerSouth', 'freight']) assert.ok(nearest(TRACKS[id], [x, ledgeAt(x)]).d > CAR.wide / 2 + 0.35, `${id} at ${x}`);
     for (let r = 0; r < STEPS.rows; r++) { const h = 0.5 + r * STEPS.step; assert.ok(nearest(TRACKS.lowerNorth, [x, stepZ(x, h) + 0.28]).d > CAR.wide / 2 + 0.2, `step ${r} at ${x}`); }
   }
 });

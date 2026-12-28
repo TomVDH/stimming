@@ -1,13 +1,13 @@
 // The freight line in the trench: now and then a long, slow train runs through it, and it never stops. Pure: no three.js here.
 import { BOX, TRAINS } from '../../../shared/vehicles/sizes.js';
 import type { BodyId } from '../../../shared/vehicles/sizes.js';
-import { full, lowerRail, path } from './dims.ts';
+import { freightRail, full, path } from './dims.ts';
 import { TRACKS } from './map.ts';
 
 const { cars, gap } = TRAINS.freight, LONG = Object.fromEntries(cars.map(c => [c.body, c.long])) as Record<string, number>;
 export const WAY = path(full(TRACKS.freight));
 /** The rail tops of the freight line at x. */
-export const rail = (x: number) => lowerRail(x) - 0.3;
+export const rail = freightRail;
 /** 24 km/h. Trains go slowly here. */
 export const SPEED = 6.7;
 /** The seconds between two trains, at least and at most. */

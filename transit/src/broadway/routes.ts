@@ -1,7 +1,7 @@
 // Where people can walk: the pavements, both stations, the halls and the bridges, and the stairs between them. Pure: no three.js here.
-import { foot, makeRoutes, post, round } from '../../../shared/diorama/routes.js';
+import { foot, makeRoutes, post, round, wall } from '../../../shared/diorama/routes.js';
 import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
-import { COLUMN, COLUMNS, SCREEN, SCREENS } from './lower.ts';
+import { COLUMN, COLUMNS, LIFT, SCREEN, SCREENS } from './lower.ts';
 import { BLOCK, columns, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within } from './dims.ts';
 import { EAST_BRIDGE, EAST_HALL } from './frames.ts';
 import { GATE, LINKS, ROWS, spread } from './gates.ts';
@@ -126,6 +126,8 @@ const upper = (parts: readonly (readonly Point[])[], walls: Wall[]): Floor => ({
 const stairs = (s: Flight) => ({ low: strip(inner(s.foot, s.top, 0.35), s.top, s.w / 2, 0.3), well: round(wellOf({ ...s, top: inner(s.top, s.foot, 0.35) }), 0.3) });
 const EAST = stairs(STAIRS.east), WEST = stairs(STAIRS.west), OUTER = stairs(STAIRS.outer), ISLAND = stairs(STAIRS.island), SOUTH = stairs(STAIRS.tenth);
 
+/** The round columns on one floor. */
+const stems = (foot: 'hall' | 'platform') => COLUMNS.filter(c => c.foot === foot).map(c => post(c.x, c.z, COLUMN, 0.3));
 export const FLOORS: Record<FloorId, Floor> = {
   station: {
     ...corner(1, -1, [...fences(LOW.east), ...fences(LOW.west, [1]), WEST.low, ...SHUT('station'),
@@ -150,10 +152,10 @@ export const FLOORS: Record<FloorId, Floor> = {
     // The rows of parked cars, the islands, the trees and the lamp posts of the car park.
     ...[...BLOCKS, ...ISLANDS].map(l => round(l, 0.35)), ...PLANTS.filter(p => p.kind !== 'laurel').map(p => post(p.x, p.z, 0.15, 0.3)), ...MASTS.map(p => post(...p, 0.32, 0.3))]),
     rise: (x, z) => street(x, z) + (onLot([x, z]) ? 0.05 : 0) },
-  hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), EAST.low] },
+  hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), EAST.low, ...stems('hall')] },
   lower: {
     y: 0, lane: 0.5, rise: x => lower(x), inside: (x, z) => x > LOWER.x0 + 0.5 && x < LOWER.x1 - 0.5 && z > edges(x).north + 0.35 && z < edges(x).south - 0.35,
-    walls: [foot(DOWN), ...COLUMNS.map(p => post(p.x, p.z, COLUMN, 0.3)), ...SCREENS.map(x => strip([x - SCREEN.long / 2, LOWER.mid], [x + SCREEN.long / 2, LOWER.mid], SCREEN.wing, 0.3))],
+    walls: [foot(DOWN), wall(LIFT.x0, LIFT.x1, LOWER.mid - LIFT.half, LOWER.mid + LIFT.half, 0.35), ...stems('platform'), ...SCREENS.map(x => strip([x - SCREEN.long / 2, LOWER.mid], [x + SCREEN.long / 2, LOWER.mid], SCREEN.wing, 0.3))],
   },
   east: upper([EAST_HALL, EAST_BRIDGE, outer], [...fences(EAST_HALL, [0]), ...fences(EAST_BRIDGE, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well, OUTER.well]),
   // Nobody walks where the old hall's roof comes down.

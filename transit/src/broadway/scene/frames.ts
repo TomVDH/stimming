@@ -10,7 +10,7 @@ import { bar, faces, onWall } from './shapes.ts';
 
 const METAL = new Color(0.86, 0.88, 0.92), SEAM = new Color(0.6, 0.63, 0.67), TUBE = new Color(0.94, 0.95, 0.96), FROST = new Color(3.6, 3.7, 3.5);
 /** A flat bar on a wall between two points. */
-function lean({ plate }: Wall, [s0, y0]: number[], [s1, y1]: number[], wide: number, d0: number, d1: number) {
+export function lean({ plate }: Wall, [s0, y0]: number[], [s1, y1]: number[], wide: number, d0: number, d1: number) {
   const l = Math.hypot(s1 - s0, y1 - y0), u = -(y1 - y0) / l * wide / 2, v = (s1 - s0) / l * wide / 2;
   plate('white', [[s0 - u, y0 - v], [s1 - u, y1 - v], [s1 + u, y1 + v], [s0 + u, y0 + v]], d0, d1);
 }
