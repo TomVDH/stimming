@@ -470,6 +470,44 @@ def panel_door(a, r, u0, u1, ground, z1, v, mats, lights=False, dents=True):
     pipe(a, [(c - 0.07, v, z), (c - 0.07, v + 0.045, z), (c + 0.07, v + 0.045, z), (c + 0.07, v, z)], 0.009, 'iron', 6)
 
 
+def cedar_door(a, u0, u1, ground, z1, v):
+    """Horizontal cedar boards with a strip of four dark lights under the head."""
+    low = max(ground(u0), ground(u1)) + 0.025
+    sheet(a, [(u1, v, ground(u1) - 0.1), (u0, v, ground(u0) - 0.1),
+              (u0, v, low), (u1, v, low)], 'old concrete')
+    for i in range(12):
+        z = low + (z1 - low) * (i + 0.5) / 12
+        h = (z1 - low) / 12 - 0.009
+        if i == 10:
+            beam(a, (u0, v, z), (u1, v, z), 0.025, h, 'black frame')
+            step = (u1 - u0 - 0.32) / 4
+            for j in range(4):
+                c = u0 + 0.16 + step * (j + 0.5)
+                beam(a, (c - step * 0.46, v + 0.014, z), (c + step * 0.46, v + 0.014, z),
+                     0.008, h - 0.035, 'evening glass')
+        else:
+            # One horizontal course per slat, with a bevel along its head.
+            w, t = u1 - u0, i * 0.18
+            for (z0, d0, t0), (z2, d2, t2) in (((z - h / 2, 0.014, t), (z + h / 2 - 0.009, 0.014, t + 0.168)),
+                                                ((z + h / 2 - 0.009, 0.014, t + 0.168), (z + h / 2, 0, t + 0.178))):
+                sheet(a, [(u1, v + d0, z0), (u0, v + d0, z0), (u0, v + d2, z2), (u1, v + d2, z2)],
+                      'cedar door', [(0, t0), (w, t0), (w, t2), (0, t2)])
+    beam(a, (u0, v, low), (u1, v, low), 0.046, 0.045, 'felt')
+
+
+def hood(a, x, v, z, span):
+    """A folded sheet hood over the side window, on two timber knees."""
+    p, q = v - span / 2, v + span / 2
+    for t in (p + 0.13, q - 0.13):
+        beam(a, (-x, t, z - 0.36), (-x - 0.46, t, z - 0.18), 0.055, 0.065, 'raw wood')
+        beam(a, (-x, t, z - 0.04), (-x - 0.55, t, z - 0.19), 0.065, 0.08, 'trim')
+    sheet(a, [(-x, p, z), (-x, q, z), (-x - 0.58, q, z - 0.16), (-x - 0.58, p, z - 0.16)], 'galv')
+    for i in range(6):
+        t = p + i * span / 5
+        beam(a, (-x, t, z + 0.008), (-x - 0.58, t, z - 0.152), 0.014, 0.024, 'galv')
+    beam(a, (-x - 0.58, p, z - 0.19), (-x - 0.58, q, z - 0.19), 0.024, 0.07, 'galv')
+
+
 def sheet_door(a, r, u0, u1, ground, z1, v):
     """Two sheets of plywood on rough studs, where a door will come."""
     for p, q in ((u0, (u0 + u1) / 2), ((u0 + u1) / 2 + 0.006, u1)):
@@ -649,6 +687,8 @@ def garage(a, r, wide, deep, h, look, ground, low, foot=0.36):
                 beam(a, (i * (x - 0.03), j * (y + 0.012), foot - 0.02), (i * (x - 0.03), j * (y + 0.012), h - 0.03), 0.095, 0.03, trim, up=(0, 1, 0))
     if k['glass']:
         window(a, r, -1, x, v, gz, gw, gh, trim, board=k['board'], lit=k['lit'])
+        if k.get('hood'):
+            hood(a, x, v, gz + gh / 2 + 0.21, gw + 0.55)
     for (u0, u1), kind in zip(doors, k['doors']):
         frame(a, u0, u1, ground, tall, y + 0.034, 'new wood' if kind == 'sheet' else trim)
         if kind == 'plank':
@@ -659,6 +699,8 @@ def garage(a, r, wide, deep, h, look, ground, low, foot=0.36):
                 rolled(a, r, m + 0.12, u1 - 0.25, 0.85, 1.7, y + 0.0545, 'cover paint')
         elif kind == 'panel':
             panel_door(a, r, u0 + 0.004, u1 - 0.004, ground, tall, y + 0.046, k['door'], k['lights'])
+        elif kind == 'cedar':
+            cedar_door(a, u0 + 0.006, u1 - 0.006, ground, tall, y + 0.055)
         else:
             sheet_door(a, r, u0 + 0.004, u1 - 0.004, ground, tall, y + 0.05)
     if rise and k['vent']:
@@ -722,7 +764,7 @@ LOOK = dict(
     wall=None,         # weighted paints for lap and shake, one material for stucco
     bare=[('raw wood', 3), ('raw wood dark', 1), ('old white 3', 1.5)],
     top='gable', pitch=27, tones=None, new=None, moss=420, pipe='galv',
-    doors=('plank',),  # plank, panel or sheet, from -u to +u
+    doors=('plank',),  # plank, panel, cedar or sheet, from -u to +u
     door=None, tall=2.2, lights=False, painted=False, ajar=0.0,
     glass=(-0.55, 0.98, 0.72, 1.62), board=False,
     vent=True, lamp=False, lit=False, meter=False, trim='trim',

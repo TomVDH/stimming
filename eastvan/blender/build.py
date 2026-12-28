@@ -490,6 +490,7 @@ M.update({
     'pod glass': plain('Lookout glass', (0.03, 0.035, 0.04), 0.08, vary=0.0, emit=((1.0, 0.66, 0.34), 0.10)),
     'shingle': shingle('Shingles', (0.050, 0.048, 0.047)), 'shingle brown': shingle('Brown shingles', (0.088, 0.062, 0.046)),
     'cedar': planks('Cedar planks', (0.27, 0.16, 0.09)), 'grey cedar': planks('Old cedar planks', (0.24, 0.215, 0.185)),
+    'cedar door': boards('Cedar door slats', (0.33, 0.164, 0.072), 0.18, rough=0.6, wear=0.14),
     'plank green': boards('Green plank door', (0.045, 0.12, 0.085), 0.14, upright=True, wear=0.55), 'cover paint': plain('Cover paint', (0.012, 0.014, 0.018), 0.8, vary=0.2), 'shake grey': shakes('Grey shakes', (0.21, 0.205, 0.195)),
     # The full-detail garages: paint, bare wood, roof tabs, iron.
     **{f'old white {i}': plain(f'Old white paint {i}', c, 0.85, vary=v, scale=2.2, bump=0.18) for i, (c, v) in enumerate((((0.50, 0.49, 0.45), 0.10), ((0.46, 0.45, 0.41), 0.16), ((0.53, 0.52, 0.48), 0.08), ((0.40, 0.39, 0.355), 0.20)))},
@@ -1053,6 +1054,7 @@ def garage(s, y, wide, wall, roof='shingle', top='gable', doors=1, kind='panel',
 
 PAINTS = {'white': 4, 'cream': 3, 'grey': 3, 'blue': 3, 'moss green': 3, 'shake grey': 4}
 COATS = {k: [(f'old {k} {i}', (7, 3, 4, 0.35)[i]) for i in range(n)] for k, n in PAINTS.items()}
+COATS['oxblood'] = [('old red 0', 3), ('old red 1', 2)]
 ROLLS = [(f'roll {i}', 1) for i in range(3)]
 DOORS = {'green': [('old green 0', 4), ('old green 1', 2), ('old green 2', 2)], 'red': [('old red 0', 3), ('old red 1', 2)], 'white': [('door white 0', 3), ('door white 1', 2)], 'cream': [('door cream 0', 3), ('door cream 1', 2)], 'brown': [('door brown 0', 3), ('door brown 1', 2)]}
 
@@ -1132,17 +1134,17 @@ def bin_(x, y, turn, pad=False):
 
 # These garages stand where the eye looks first. Each row: from y, then garage().
 PLACED = {
-    (1, 3): [(0.35, dict(wide=3.7, fine=3, all=True, painted=True, ajar=2.6, door='green', new=(0.7, 1.55, 0.3, 1.5), board=True, lamp=True, meter=True, lit=True)),
-             (5.2, dict(wide=4.2, fine=8, wall='blue', top='hip', pitch=24, doors=('panel',), door='white', glass=(0.6, 0.8, 0.62, 1.65), tones='brown'))],
-    (1, 4): [(0.4, dict(wide=5.9, fine=11, skin='shake', wall='shake grey', pitch=22, doors=('panel', 'panel'), door='cream', lights=True, tones='grey', glass=(0.7, 0.7, 0.6, 1.7), meter=True))],
+    (1, 3): [(0.35, dict(wide=3.7, fine=3, all=True, wall='oxblood', pitch=33, h=2.71, painted=True, ajar=2.6, door='green', new=(0.7, 1.55, 0.3, 1.5), glass=(-0.42, 1.55, 0.88, 1.54), hood=True, board=True, lamp=True, meter=True, lit=True)),
+             (5.2, dict(wide=4.2, fine=8, wall='blue', top='flat', h=2.52, doors=('cedar',), trim='black frame', glass=(0.6, 1.7, 0.44, 1.81)))],
+    (1, 4): [(0.4, dict(wide=5.9, fine=11, skin='shake', wall='shake grey', top='hip', pitch=18, h=2.69, doors=('panel', 'panel'), door='cream', lights=True, tones='grey', glass=(0.7, 0.7, 0.6, 1.7), meter=True))],
     (1, 5): [(0.3, dict(wide=3.6, fine=14, skin='stucco', wall='Stucco buff', pitch=30, door='red', tones='green', glass=None, ajar=1.0)),
-             (5.0, dict(wide=4.4, fine=15, wall='cream', top='flat', h=2.5, doors=('panel',), door='white'))],
-    (1, 6): [(0.5, dict(wide=5.6, fine=21, size=1.5, wall='grey', pitch=26, doors=('panel', 'panel'), door='white', moss=160, glass=None))],
+             (5.0, dict(wide=4.4, fine=15, wall='moss green', top='flat', h=2.82, doors=('panel',), door='white', lights=True))],
+    (1, 6): [(0.5, dict(wide=5.6, fine=21, size=1.5, wall='cream', pitch=21, doors=('plank', 'panel'), door='brown', moss=160, glass=None))],
     # A drag to the left shows this one, beside the eye.
-    (-1, 1): [(0.4, dict(wide=5.4, fine=17, wall='grey', pitch=22, doors=('panel', 'panel'), door='cream', glass=None))],
-    (-1, 2): [(0.3, dict(wide=5.6, fine=5, wall='white', top='flat', h=2.6, doors=('panel', 'panel'), door='white', lights=True, glass=None))],
+    (-1, 1): [(0.4, dict(wide=5.4, fine=17, wall='grey', top='hip', pitch=21, doors=('panel', 'panel'), door='cream', glass=None))],
+    (-1, 2): [(0.3, dict(wide=5.6, fine=5, wall='blue', top='flat', h=2.85, doors=('cedar',), trim='black frame', glass=None))],
     (-1, 3): [(0.4, dict(wide=4.0, fine=6, wall='moss green', pitch=30, door='brown', tones='brown', lamp=True, vent=True)),
-              (5.5, dict(wide=3.8, fine=9, skin='stucco', wall='Stucco white', top='hip', pitch=25, doors=('panel',), door='cream'))],
+              (5.5, dict(wide=3.8, fine=9, skin='stucco', wall='Stucco white', top='hip', pitch=19, doors=('panel',), door='cream', lights=True, glass=None))],
     (-1, 4): [(0.6, dict(wide=5.4, fine=10, skin='wrap', wall='white', pitch=27, doors=('sheet', 'sheet'), moss=0, vent=False, trim='new wood', tones='grey'))],
     (-1, 5): [(0.4, dict(wide=3.7, fine=12, skin='shake', wall='shake grey', pitch=28, door='green', tones='green')),
               (5.4, dict(wide=4.0, fine=13, wall='cream', top='hip', pitch=22, doors=('panel',), door='brown'))],
@@ -1474,6 +1476,9 @@ if SOURCE:
             old[name].data = data
             data.name = name
         bpy.data.libraries.remove(linked)
+    if PNG == 'garages':
+        for n, p in enumerate(kit.LAMPS):
+            scene.objects[f'Place lamp door {n}'].location = p
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(target), compress=True, copy=True)
     raise SystemExit(0)

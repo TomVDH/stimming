@@ -1,6 +1,6 @@
 """Blender -b master.blend -P leafcards.py -- grow leaf-card.png trees.blend
 Blender -b cut.blend -P leafcards.py -- join trees.blend trees-cut.blend
-Cut the original first. Its open branches preserve the distant buildings.
+Use join only with an older cut. New cuts already keep the cards.
 """
 from itertools import groupby
 from pathlib import Path

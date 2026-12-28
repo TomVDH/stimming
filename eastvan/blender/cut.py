@@ -1,5 +1,5 @@
 # Removes what the alley's eye can never see, for the engine.
-#   Blender -b in.blend -P cut.py -- see <eye 0-10> seen0.npz
+#   Blender -b in.blend -P cut.py -- see <eye 0-10> seen0.npz [height]
 #   Blender -b in.blend -P cut.py -- cut out.blend seen0.npz seen1.npz ...
 # "see" casts one ray for each pixel, then one to the sun and one off wet ground.
 import bmesh, bpy, json, math, sys, time
@@ -45,7 +45,7 @@ def world():
     return np.concatenate(verts).tolist(), polys, np.array(first + [count])
 
 
-def see(which, path):
+def see(which, path, tall=TALL):
     clock = time.time()
     verts, polys, first = world()
     tree = BVHTree.FromPolygons(verts, polys, epsilon=0.0)
@@ -61,11 +61,11 @@ def see(which, path):
     wet = np.array([o.name in ('Pavement', 'Patches', 'Land') for o in names])
     suns = [Vector((math.sin(math.radians(b)) * math.cos(math.radians(e)), math.cos(math.radians(b)) * math.cos(math.radians(e)), math.sin(math.radians(e)))) for b, e in SUNS]
     seen, shade = np.zeros(len(polys), np.uint32), np.zeros(len(polys), np.uint32)
-    wide = round(TALL * math.tan(HALF_W) / math.tan(HALF_H))
+    wide = round(tall * math.tan(HALF_W) / math.tan(HALF_H))
     n = 0
-    for row in range(TALL):
+    for row in range(tall):
         a = (np.arange(wide) + rng.random(wide)) / wide * 2 - 1
-        b = 1 - (row + rng.random(wide)) / TALL * 2
+        b = 1 - (row + rng.random(wide)) / tall * 2
         d = np.stack([a * math.tan(HALF_W), b * math.tan(HALF_H), -np.ones(wide)], 1) @ turn.T
         for q in d.tolist():
             hit, normal, face, _ = cast(eye, q)
@@ -135,6 +135,6 @@ def cut(blend, runs):
 
 
 if MODE == 'see':
-    see(int(ARGS[0]), ARGS[1])
+    see(int(ARGS[0]), ARGS[1], int(ARGS[2]) if len(ARGS) > 2 else TALL)
 else:
     cut(ARGS[0], ARGS[1:])

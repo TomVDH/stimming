@@ -117,6 +117,8 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 
 **Garages and houses.** `PLACED` in `build.py` holds the thirteen near garages, each with its own look; rules make the rest. `houses.py` draws seven kinds of houses within 115 m: the Vancouver Box, the gabled workers' house, the craftsman bungalow, the Vancouver Special, the postwar stucco house, the new duplex and a raised house with a glazed sleeping porch. `FIRST_HOMES` picks the first ones and sets their basement heights.
 
+`kit.py` fits the garage doors to the existing aprons. The first pair on the right has a steep red gable with green swinging doors and a metal window hood, then a low blue garage with horizontal cedar slats and four panes. A hip roof covers the cream double doors beyond. The doors, panes and trim use the existing Surfaces paints.
+
 **Poles and wires.** The poles line the right side of the lane (Tom, 2026-12-27: "may wanna move the poles to the other side of the alley"). They stand in the gaps between the garages. `pack.py` writes the wires as points, and `joinLines()` in `alley.js` makes flat strips that turn to the eye. A far wire keeps one pixel of width and gets paler. The wires cast no shadow.
 
 **What shows.** The Scene group of the Dev sheet shows or hides eleven sets: the two cars, bins, junk, the tent, weeds, petals, asphalt patches, power lines and the wires to the houses. `SETS` in `pack.py` names them. Junk, the tent, petals on the lane, asphalt patches and the wires to the houses start hidden, for a calm picture (Tom, 2026-12-27: "let's also clean up the scene", then "Hide the junk and tent"). Roofs past 115 m have rows of uneven tone and a pale ridge, so they do not run into each other.
@@ -191,8 +193,8 @@ To write.
 | Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or native when zoomed out below 1. |
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
-| Start-up | The View loads on the first visit: 2.17 MB of scene, 34 kB of leaf data and 2.0 MB of sedan |
-| Measured | Not measured since Film, bloom, the far lamps and the new roofs joined (the Mac was busy). Before them: the View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
+| Start-up | The View loads on the first visit: 2.10 MB of scene (516,656 triangles), 34 kB of leaf data and 2.0 MB of sedan |
+| Measured | 2026-12-27, in-app pane with Film. WebGPU drive at 1808 × 1720: median 32.8 ms, p95 35.1 ms. WebGL2 parked at 1356 × 1290: median 35.8 ms, p95 51.3 ms. Resolution adapts to load. No phone measurement. |
 | Limits | 640,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
 
 ## State and storage

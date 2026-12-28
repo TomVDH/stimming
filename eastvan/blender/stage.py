@@ -73,7 +73,7 @@ if any(o.startswith('fence') for o in ONLY):
         name = f'fence-{kinds[0]}' if i < 6 else 'fence-mixed'
         VIEWS[name] = ((x - 3.4, 9.2, lane_z(9.2) + 1.5), (x, 11.2, lane_z(11.2) + 0.85), 26) if i < 6 else ((x - 4.6, 7.4, lane_z(7.4) + 1.6), (x, 13.2, lane_z(13.2) + 0.5), 26)
         ground_at.append(x)
-# The six houses, each on flat ground with room round it. A name is house-box, or house-box-roof.
+# The houses, each on flat ground with room round it. A name is house-box, or house-box-roof.
 if any(o.startswith('house') for o in ONLY):
     for i, kind in enumerate(HOMES):
         x, y, n = 60 + 22 * (i % 3), -60 + 30 * (i // 3), len(stuff.f)
@@ -82,7 +82,7 @@ if any(o.startswith('house') for o in ONLY):
         houses.KINDS[kind](Lot(stuff, 1, x, y, 0), random.Random(300 + i), look, 1.5)
         print('GARAGE', kind, sum(len(p) - 2 for p in stuff.f[n:]), 'triangles')
         # The view from the alley, on the side of the eye.
-        VIEWS[f'house-{kind}'] = ((x - 17, y - 14, 6.5), (x - 1.5, y, 4.0), 34)
+        VIEWS[f'house-{kind}'] = ((x - 17, y - 14, 6.5), (x - 1.5, y, 4.0), 27 if kind == 'porch' else 34)
         VIEWS[f'house-{kind}-roof'] = ((x - 14, y - 12, 13), (x, y, 6.0), 40)
 stuff.done()
 ground = Build('Ground', LAND)
@@ -93,7 +93,7 @@ for k in range(10):
     if ground_at:
         y0, y1 = 4 + 2.5 * k, 6.5 + 2.5 * k
         ground.face([(13, y0, lane_z(y0) - 0.01), (90, y0, lane_z(y0) - 0.01), (90, y1, lane_z(y1) - 0.01), (13, y1, lane_z(y1) - 0.01)], 'old concrete')
-ground.face([(30, -90, 0), (140, -90, 0), (140, 0, 0), (30, 0, 0)], 'old concrete')
+ground.face([(30, -90, 0), (140, -90, 0), (140, 18, 0), (30, 18, 0)], 'old concrete')
 ground.done()
 sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
 sun.data.energy, sun.data.angle, sun.rotation_euler = 3.2, 0.02, (math.radians(48), 0, math.radians(-52))
