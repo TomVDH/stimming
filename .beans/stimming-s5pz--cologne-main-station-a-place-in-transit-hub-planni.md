@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T03:42:17Z
+updated_at: 2026-12-28T03:43:51Z
 parent: stimming-1j4f
 ---
 
@@ -260,9 +260,9 @@ Nothing of Cologne is on disk: `eastvan/bake/raw/` holds only Vancouver, Brussel
 | Tracks, switches, platforms, tunnels, streets, houses, crossings, stops, trees: the block and 60 m round it | One JSON file | OpenStreetMap, Overpass API | About 1 MB (guess, from the other places) | ODbL |
 | Houses in 3D with their roofs, 1 km square 32356/5645 | One CityGML file | State of North Rhine-Westphalia, Geobasis NRW, 3D-Gebäudemodell LoD2 | Not known: about 20 MB (guess) | Datenlizenz Deutschland Zero 2.0 |
 | Ground heights, 1 m apart, the same square | One file | The same, DGM1 | Not known: under 20 MB (guess) | The same (guess: read for the houses only) |
-| Heights of the hall and the glass peaks: laser points, the same square | One file | The same, 3D-Messdaten | Not known: may be over 100 MB | The same (guess) |
+| Heights of the hall and the glass peaks: laser points, the same square | One file | The same, 3D-Messdaten | Not known: 20 to 60 MB (guess, from 4 to 10 points per m² on the open-data list) | The same (guess) |
 
-The whole of block B lies in that one square. The state's servers did not answer on 2026-12-27, so the sizes and two licences are open. They are read before the download, and Tom hears them. The laser points come only if the houses file lacks the hall.
+The whole of block B lies in that one square. The state's download server did not answer on 2026-12-27, in four tries over the evening, so the sizes and two licences are open. They are read before the download. The laser points come only if the houses file lacks the hall, and need their own yes.
 
 The city also has a 3D model of all Cologne, about 350 MB, with the cathedral as a special building. It is too big, and the city's own page and the open-data list do not agree on its licence. Not used. Nor is the printable cathedral on the same list: it comes from a hobby site, with an unclear licence.
 
@@ -317,8 +317,8 @@ Each stage is one look by Tom. The next one starts on his word.
 
 - [x] 1. Block A, or B with the bridge head? Tom, 2026-12-27: "B, with the bridge"
 - [x] 2. The first view: over the curve, or over the station square? Tom, 2026-12-27: "Over the curve"
-- [ ] 3. Trains in the colours of the real ones, red and white, with no names? Pick: yes
-- [ ] 4. The download of the map data, after its sizes are read? Pick: yes
+- [x] 3. Trains in the colours of the real ones, red and white, with no names? Tom, 2026-12-27: "Yes, real colours"
+- [ ] 4. The download of the first three files, 50 MB at most in all? Pick: yes. If a file is bigger or its licence is not free, the session stops and asks
 - [ ] 5. Build it grey? This ends the planning
 
 Taken as given, unless Tom says no: a normal year, the cathedral at full height, and it sinks when it is in the way, as he chose for Brussels.
