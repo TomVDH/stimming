@@ -6,7 +6,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 A plan for one more place in Transit hub ([transit.md](transit.md)). Nothing is built. It waits for Tom's word (AGENTS.md, hard rule 14). Bean `stimming-1abk`.
 
-Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat proposed Berri-UQAM.
+Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat proposed Berri-UQAM. On the block: "A, station and square".
 
 What names a source, or is marked as measured, is a fact. The blocks, the levels marked as guesses and all from "How the view gets down" on are proposals.
 
@@ -119,20 +119,20 @@ Commercial–Broadway is 236 x 208 m. All three blocks have the same depth: z -1
 
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
-| A. The station and the square | 257 x 245 m: x -115 to 142 | 1.3 times | All six platforms, whole. The square, the university building with its church tower, five streets | It cuts the library and the old bus terminal in two |
-| **B. The same, with the whole library (my pick)** | 322 x 245 m: x -180 to 142 | 1.6 times | Also the whole library, the whole old terminal, and the tunnel where the yellow trains turn | Today's bus terminal, the shopping centre |
+| **A. The station and the square (Tom's choice, 2026-12-28)** | 257 x 245 m: x -115 to 142 | 1.3 times | All six platforms, whole. The square, the university building with its church tower, five streets | It cuts the library and the old bus terminal in two |
+| B. The same, with the whole library | 322 x 245 m: x -180 to 142 | 1.6 times | Also the whole library, the whole old terminal, and the tunnel where the yellow trains turn | Today's bus terminal, the shopping centre |
 | C. Up to today's bus terminal | 507 x 245 m: x -365 to 142 | 2.5 times | Also today's bus terminal and its coaches | The shopping centre |
 
-**Why B.** It cuts no big building, and it is smaller than Gare Centrale's block (1.9 times). C pays half as much ground again for a terminal that lies indoors. In B its coaches can still drive past on rue Berri.
-
-### Edges of B
+### Edges of A
 
 | Edge | Cuts |
 |---|---|
 | Front, z 112 | The west side of rue Saint-Denis. The yellow room lies 5 m behind it, so it opens right at the cut face. The green tunnel comes out over it |
 | Back, z -133 | The far side of rue Saint-Hubert. The green tunnel, and the corridor to the shopping centre |
-| Left, x -180 | North of the library. The orange tunnel, and the yellow one 17 m lower |
-| Right, x 142 | The south side of rue Sainte-Catherine. The same two tunnels |
+| Left, x -115 | The library and the old bus terminal, each in two: 100 m of the library's 158 m stay, and 92 m of the terminal's 145 m. The orange platforms end 5 m before this face, so their room shows in section. The yellow tunnel lies 17 m lower |
+| Right, x 142 | The south side of rue Sainte-Catherine. The orange and the yellow tunnel |
+
+The cut library can show its floors, or a plain wall. Tom judges that at the buildings stage.
 
 ## How the view gets down
 
@@ -171,7 +171,7 @@ So the hall and the far orange platform need a low view. If that is too little o
 | What | How |
 |---|---|
 | Metro, green and orange | Trains both ways at the real rush-hour times |
-| Metro, yellow | It ends here. A train lets its people out, turns in the tunnel past the platforms, and comes back |
+| Metro, yellow | It ends here. A train lets its people out, goes on into the tunnel to turn, and comes back. The tunnel leaves the block 38 m past the platforms, so the turn itself does not show |
 | All together | One train comes in about every 35 s, worked out from the times above |
 | City buses | Lines 30, 427 and 747 stop on rue Berri (map). Wikipedia (FR) also has 50, and 358 and 361 |
 | Cars | De Maisonneuve, Saint-Denis, Sainte-Catherine and Saint-Hubert are one-way on this block. Rue Berri goes both ways |
@@ -179,7 +179,7 @@ So the hall and the far orange platform need a low view. If that is too little o
 | Coaches | Along rue Berri, to and from the terminal |
 | People | Most of them change trains: from platform to platform, by the stairs between the levels |
 
-In block B the map has 206 trees, 47 crossings and 59 points for traffic lights. One point can stand for one arm of a crossing.
+In block A the map has 187 trees, 43 crossings and 52 points for traffic lights. One point can stand for one arm of a crossing.
 
 ## Vehicles
 
@@ -255,7 +255,7 @@ Guesses until the grey block stands.
 
 ## Risks
 
-- **The pit.** From the front, two big buildings and a street go. Gare Centrale has the same known issue. Here the pit holds the station, so it should look full. Tom judges it on the grey block.
+- **The pit.** From the front, the university building, the library and a street go. Gare Centrale has the same known issue. Here the pit holds the station, so it should look full. Tom judges it on the grey block.
 - **The hall lies under a street.** See the table of open heights.
 - **No plan with sizes.** The platforms' depth, length and place are known. The hall's size, the stairs and the passages come from diagrams without a scale, and from photographs.
 - **Works.** The real station is being rebuilt. The plan shows it finished, without the lifts to the yellow line.
@@ -270,7 +270,7 @@ Guesses until the grey block stands.
 
 ## Questions for Tom, one at a time
 
-1. **Which block?** A, B or C. My pick: B.
+1. **Which block?** Answered: A, the station and the square (Tom, 2026-12-28).
 2. Which first view? My pick: over rue Saint-Denis.
 3. One small map file more?
 4. The new metro train in `shared/vehicles/`?

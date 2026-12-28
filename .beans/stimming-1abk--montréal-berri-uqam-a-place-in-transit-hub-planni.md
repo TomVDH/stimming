@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T21:54:00Z
-updated_at: 2026-12-28T22:02:14Z
+updated_at: 2026-12-28T22:08:06Z
 parent: stimming-1j4f
 ---
 
@@ -13,7 +13,7 @@ Planning only. No build until Tom ends the planning in his own words (AGENTS.md,
 
 ## Source
 
-- Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat read six Wikipedia pages and proposed Berri-UQAM. Tom has not yet picked it in his own words in this chat.
+- Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat read six Wikipedia pages and proposed Berri-UQAM. Tom, 2026-12-28, in this chat, on the block: "A, station and square".
 
 ## Planning checklist (no build item)
 
@@ -24,7 +24,7 @@ Planning only. No build until Tom ends the planning in his own words (AGENTS.md,
 - [x] How the view gets to three levels of platforms
 - [x] Vehicles: ready and missing
 - [x] Stages
-- [ ] Tom picks the block
+- [x] Tom picks the block: "A, station and square" (Tom, 2026-12-28), 257 x 245 m
 - [ ] Tom picks the first view
 - [ ] Tom's yes to the map file
 - [ ] Tom's yes to a new metro train in `shared/vehicles/`
