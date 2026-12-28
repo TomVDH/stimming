@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-28T00:14:51Z
+updated_at: 2026-12-28T22:19:28Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -48,3 +48,5 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 - Tom, 2026-12-25: "Make the calendar". `eastvan/bake/calendar.mjs` writes the 2027 sun calendar to `docs/research/east-van-alleys/`. British Columbia keeps UTC-7 all year since 2026; Node's own zone data is older and still shifts the clock.
 
 - Tom, 2026-12-25: the full alley index with a map is filed on the Desktop (East Van Alleys) and in iCloud Projects, MANUAL CREATIVE, Alleys of East Vancouver. `eastvan/bake/index.mjs` writes it. The View's alley is C3-04 to C3-08 and D3-04.
+
+- [ ] When this branch lands on main, tell the Transit hub chat: its traced paint on WebGPU has to join `shared/vehicles/looks-tsl.ts`, which is on this branch only
