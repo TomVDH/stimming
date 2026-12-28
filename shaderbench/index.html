@@ -393,14 +393,23 @@ input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; marg
 </script>
 </head>
 <body class="bench">
+<!-- The home's layout stands before the page's script runs, so no card part shows first. -->
+<script>
+if (!new URLSearchParams(location.search).get('m')) {
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem('stimming.shaderbench.view') ?? '{}'); } catch { /* The home opens. */ }
+  if (kept.mode !== 'check') document.body.classList.add('at-home');
+}
+</script>
 <!-- One bar, as on the toy desk: the module and its steps, the modes, then More. -->
+<!-- The steps and the tabs stay hidden until bar() knows the view. -->
 <header class="top">
   <div class="who">
-    <button class="w" type="button" data-step="-1" aria-label="Previous module" title="Previous module (←)">‹</button>
+    <button class="w" type="button" data-step="-1" hidden aria-label="Previous module" title="Previous module (←)">‹</button>
     <button class="toy" type="button" id="who" popovertarget="picker" title="Pick a module (/)"></button>
-    <button class="w" type="button" data-step="1" aria-label="Next module" title="Next module (→)">›</button>
+    <button class="w" type="button" data-step="1" hidden aria-label="Next module" title="Next module (→)">›</button>
   </div>
-  <nav class="bar tabs" id="mode" aria-label="Views"><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="wiring">Wiring</button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
+  <nav class="bar tabs" id="mode" aria-label="Views" hidden><button class="w" type="button" data-v="bench" data-t="tune">Tune</button><button class="w" type="button" data-v="bench" data-t="toys">Toys <small id="nToys"></small></button><button class="w" type="button" data-v="bench" data-t="wiring">Wiring</button><button class="w" type="button" data-v="bench" data-t="copies">Copies <small id="nCopies"></small></button></nav>
   <nav class="bar flags" id="flags" aria-label="Page switches" hidden><button class="w" type="button" data-backend="webgpu" title="Draw the cards on WebGPU. The page loads again.">WebGPU</button><button class="w" type="button" data-backend="webgl2" title="Draw every card on WebGL2. The page loads again.">WebGL2</button><span class="sl">/</span><button class="w" type="button" id="devFlag" title="Show the Copies tab and the developer facts. The page loads again.">Dev</button></nav>
   <button class="w more" type="button" popovertarget="more">More</button>
 </header>
