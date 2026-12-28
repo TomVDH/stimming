@@ -14,8 +14,10 @@ export interface Lane extends Way, Spots { id: string; halts: readonly number[];
 /** One who drives there. holds are the parts that it has, next is the number of its next one, and asked is when it asked for that, or -1. */
 export interface Mover extends Body { route: Lane; holds: Pass[]; next: number; asked: number }
 
-/** Two middles this near are in each other's way, in metres. On one lane they lie nearer than SAME. */
-export const NEAR = 2.9, SAME = 1.1;
+/** Two on one lane have their middles nearer than SAME, in metres. Two others need SPACE between their sides. */
+const SAME = 1.1, SPACE = 0.25;
+/** What uses a lane: how long the longest is, half its width, and how near to its way its driver takes another one to be in the way. */
+export interface Size { long: number; half: number; near: number }
 /** A driver waits this far before the place where the other one comes near. */
 const LINE = 1.5;
 /** The nearest point of b to a's point s, and whether both go the same way there. */
@@ -28,11 +30,11 @@ function beside(a: Lane, s: number, b: Lane) {
   return { u, d: Math.sqrt(d), along: p[0] * q[0] + p[1] * q[1] > 0.9 };
 }
 /** The meets of a with b. */
-function meetsOf(a: Lane, b: Lane): Meet[] {
+function meetsOf(a: Lane, b: Lane, near: number): Meet[] {
   type Run = { from: number; upTo: number; us: number[]; kind: 'near' | 'one' };
   const runs: Run[] = [];
   for (let s = 0; s <= a.long; s++) {
-    const { u, d, along } = beside(a, s, b), kind = d < SAME && along ? 'one' : d < NEAR ? 'near' : null, l = runs[runs.length - 1];
+    const { u, d, along } = beside(a, s, b), kind = d < SAME && along ? 'one' : d < near ? 'near' : null, l = runs[runs.length - 1];
     if (!kind) continue;
     if (l && l.kind === kind && s - l.upTo < 3) { l.upTo = s; l.us.push(u); } else runs.push({ from: s, upTo: s, us: [u], kind });
   }
@@ -43,15 +45,17 @@ function meetsOf(a: Lane, b: Lane): Meet[] {
     return [{ other: b.id, from: r.from - LINE, upTo: r.upTo + 1, theirs: { from: Math.min(...r.us) - LINE, upTo: Math.max(...r.us) + 1 } }];
   });
 }
-/** Finds all parts where these ways meet, and gives each way its own. long is the length of the longest that uses it. */
-export function plan(lanes: readonly Lane[], long: (l: Lane) => number) {
+/** One who waits at its line must not be in the way in the eyes of the other one. */
+const room = (p: Size, q: Size) => Math.max(p.half + q.half + SPACE, p.near + 0.1, q.near + 0.1);
+/** Finds all parts where these ways meet, and gives each way its own. */
+export function plan(lanes: readonly Lane[], size: (l: Lane) => Size) {
   for (const a of lanes) {
-    const meets = lanes.flatMap(b => b === a ? [] : meetsOf(a, b)).sort((p, q) => p.from - q.from);
+    const meets = lanes.flatMap(b => b === a ? [] : meetsOf(a, b, room(size(a), size(b)))).sort((p, q) => p.from - q.from);
     a.passes = [];
     for (const m of meets) {
       const l = a.passes[a.passes.length - 1];
       // Nobody may stand in one part and wait for the next. Only at a stop it may: there it stands for a while in any case.
-      if (l && m.from - l.upTo < long(a) + 3 && !a.halts.some(h => h > l.meets[0].from && h < m.from)) { l.upTo = Math.max(l.upTo, m.upTo); l.meets.push(m); } else a.passes.push({ from: m.from, upTo: m.upTo, meets: [m] });
+      if (l && m.from - l.upTo < size(a).long + 3 && !a.halts.some(h => h > l.meets[0].from && h < m.from)) { l.upTo = Math.max(l.upTo, m.upTo); l.meets.push(m); } else a.passes.push({ from: m.from, upTo: m.upTo, meets: [m] });
     }
   }
 }
@@ -59,9 +63,22 @@ export function plan(lanes: readonly Lane[], long: (l: Lane) => number) {
 export const lineOf = (a: Mover) => (a.route.passes[a.next]?.from ?? Infinity) - a.s;
 /** True when p and q may not be used at one time. rear is where the rear of the one with q stands. */
 const foul = (route: Lane, p: Pass, other: Lane, q: Pass, rear = -Infinity) => p.meets.some(m => m.other === other.id && q.meets.some(n => n.other === route.id && n.from <= m.theirs.upTo && n.upTo >= m.theirs.from && n.upTo > rear));
+/** True when nobody stands or crawls in the part itself, or where a comes out of it. */
+function leaves(a: Mover, { from, upTo }: Pass, all: readonly Mover[]): boolean {
+  const { spots, long } = a.route, start = Math.max(0, Math.ceil(from)), end = Math.min(long, Math.ceil(upTo + a.long + 2));
+  return !all.some(b => {
+    if (b === a || b.out || b.v > 1.5) return false;
+    const own = b.route.spots;
+    for (let u = b.s; u > b.s - b.long; u -= 1.5) {
+      const k = 2 * Math.min(b.route.long, Math.max(0, Math.round(u))), x = own[k], z = own[k + 1];
+      for (let s = start; s <= end; s += 1.5) { const i = 2 * Math.round(s); if (i + 1 < spots.length && (spots[i] - x) ** 2 + (spots[i + 1] - z) ** 2 < 4) return true; }
+    }
+    return false;
+  });
+}
 /** Gives the parts to those who asked, the first one first. */
 export function grant(all: readonly Mover[]) {
-  const waits: Mover[] = [], first: { route: Lane; pass: Pass }[] = [];
+  const waits: Mover[] = [];
   for (const a of all) {
     if (a.out) { a.holds = []; a.asked = -1; continue; }
     if (a.holds.length && a.s - a.long > a.holds[0].upTo) a.holds = a.holds.slice(1);
@@ -69,7 +86,8 @@ export function grant(all: readonly Mover[]) {
   }
   for (const a of waits.sort((p, q) => p.asked - q.asked)) {
     const pass = a.route.passes[a.next], held = all.some(b => b !== a && !b.out && b.route !== a.route && b.holds.some(q => foul(a.route, pass, b.route, q, b.s - b.long)));
-    if (held || first.some(f => f.route !== a.route && foul(a.route, pass, f.route, f.pass))) { first.push({ route: a.route, pass }); continue; }
+    // One that cannot go yet does not keep the others back: the one in its way may wait for them.
+    if (held || !leaves(a, pass, all)) continue;
     a.holds = [...a.holds, pass];
     a.next++;
     a.asked = -1;

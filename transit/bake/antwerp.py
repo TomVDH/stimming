@@ -308,6 +308,8 @@ def half(l, by=0.05):
 WIDE = [(w / 2, out) for i, w in ROADS.items() for out in [line_in(WAY[i], X0 - 6, X1 + 6, BACK - 6, FRONT + 6)] if len(out) > 1]
 # Those inside the street say nothing new.
 WIDE = [(w, l) for w, l in WIDE if any(away(p, STREET, True) > 1 for p in l)]
+# The way down to the car park crosses the pavement.
+WIDE += [(1.6, [(-129, 22.6), (-125.2, 25.2), (-121.8, 27.4), (-117.6, 27.7)])]
 WIDE += [(1.9, l) for l in trams if min(x for x, z in l) > -181 or max(x for x, z in l) > -100]
 
 

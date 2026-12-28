@@ -9,7 +9,7 @@ import { look } from '../sight.ts';
 import { paceAt, spotsOn } from '../ways.ts';
 import { BLOCK, EAST, STREET, tubeY } from './dims.ts';
 import { ACROSS, TRAM_WAYS, TUBES } from './map.ts';
-import { lineOf, NEAR, nearestS, settle } from './passes.ts';
+import { lineOf, nearestS, settle } from './passes.ts';
 import type { Lane, Mover } from './passes.ts';
 
 const { cars, gap } = TRAINS.tram;
@@ -18,6 +18,8 @@ let end = -gap;
 export const MIDS = cars.map(c => (end += gap + c.long) - c.long / 2), LONG = end;
 /** Half the width of a tram, and how high its wire hangs over the rails. */
 export const HALF = 1.325, REACH = 3.85;
+/** Another one this near to a tram's way is in the way, in metres. */
+export const NEAR = 2.9;
 
 /** east, west and loop run in the street. north and south are the two tunnels that lie one over the other, and out and home the tunnel across them, to the east and to the west. */
 export type LineId = 'east' | 'west' | 'loop' | 'north' | 'south' | 'out' | 'home';
@@ -86,19 +88,21 @@ export function makeTrams(seed = 23) {
     return a;
   }
   /** Sends a tram in when its way is free. Its rear is then still in the dark. */
-  function enter(id: LineId, inStreet: readonly Mover[]): boolean {
+  function enter(id: LineId, inStreet: Mover[]): boolean {
     const a = put(id, 0, LINES[id].top * 0.6);
     if (!a) return false;
     look(a, met(id, inStreet), ahead, { sight: 60, near: NEAR, step: 1.4 });
     a.out = ahead.gap < LONG + 10;
+    if (!a.out && LINES[id].y === street) inStreet.push(a);
     return !a.out;
   }
   function move(a: Tram, inStreet: readonly Mover[], t: number, dt: number) {
     const { route } = a, line = lineOf(a);
     a.door = Math.min(1, Math.max(0, a.door + (a.still && a.wait > SHUT ? dt : -dt) / DOOR));
-    // It asks for its way in time to drive on, but not before its own stop.
+    look(a, met(route.id, inStreet), ahead, { sight: 55, near: NEAR, step: 1.4 });
+    // It asks for its way in time to drive on, but not before its own stop. Only the first one at a line asks.
     const halt = route.halts[a.call] ?? Infinity;
-    if (a.asked < 0 && line < 14 + a.v * a.v && (a.still ? a.wait < SHUT + 1 : halt > a.s + line)) a.asked = t;
+    if (a.asked < 0 && ahead.gap > line && line < 14 + a.v * a.v && (a.still ? a.wait < SHUT + 1 : halt > a.s + line)) a.asked = t;
     if (a.still) {
       // One that stands close before a line keeps its doors open until its way is free.
       if (a.wait > SHUT || line > 6 || line < 0) a.wait -= dt;
@@ -106,7 +110,6 @@ export function makeTrams(seed = 23) {
       a.still = false;
       a.call++;
     }
-    look(a, met(route.id, inStreet), ahead, { sight: 55, near: NEAR, step: 1.4 });
     const call = route.stops[a.call];
     if (line < Infinity) block(ahead, Math.max(0.05, line + 0.6));
     if (call) block(ahead, Math.max(0.05, call.s + TRAFFIC.gap - a.s));
@@ -120,8 +123,8 @@ export function makeTrams(seed = 23) {
     all,
     /** How often the trams come, 0 to 1. */
     busy: 1,
-    /** Moves the trams on by dt seconds at the time t. met are all in the street, the trams too. */
-    step(t: number, dt: number, met: readonly Mover[]) {
+    /** Moves the trams on by dt seconds at the time t. met are all in the street, the trams too. One that comes in joins them. */
+    step(t: number, dt: number, met: Mover[]) {
       for (const id of ids) if ((due[id] -= dt * Math.max(0.2, api.busy)) < 0) due[id] = enter(id, met) ? about(LINES[id].every) : 3;
       for (const a of all) if (!a.out) move(a, met, t, dt);
     },

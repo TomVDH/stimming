@@ -4,6 +4,7 @@ import { layer } from '../../rotterdam/layer.ts';
 import { beside, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { ALL, BASE, BLOCK, GARAGE, ROOMS, STREET } from '../dims.ts';
+import { rampY } from '../cars.ts';
 import { DRIVEN, ISLES, TRAMS, TREES, ZOO } from '../map.ts';
 import type { Room } from '../dims.ts';
 import { band, body, lay, PARTS } from './grey.ts';
@@ -28,7 +29,9 @@ export function soil() {
   // The wide steps and the ramp for cars go down to it.
   const s = ROOMS.steps, r = ROOMS.ramp;
   body('floor', rect(s), s.low, x => Math.min(-0.02, (x - s.a) / (s.b - s.a) * -4.9), [{ lo: [s.a, s.low, s.c], hi: [s.b, s.low + 0.5, s.d] }]);
-  body('road', rect(r), r.low, x => Math.min(-0.02, (x - r.a) / (r.b - r.a) * -4), [{ lo: [r.a, r.low, r.c], hi: [r.b, r.low + 0.5, r.d] }]);
+  body('road', rect(r), r.low, rampY, [{ lo: [r.a, r.low, r.c], hi: [r.b, r.low + 0.5, r.d] }]);
+  // The mouth of the car park is dark: the cars drive on into it.
+  PARTS.box('black', r.b - 0.06, r.b - 0.02, GARAGE[0], -1.2, r.c + 0.2, r.d - 0.2);
 }
 /** Lays the paving, the roads one kerb lower, and the tram tracks. */
 export function streets() {

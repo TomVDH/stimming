@@ -8,7 +8,7 @@ import { MOVES } from '../moves.ts';
 import { TRAM_WAYS } from './map.ts';
 import { look } from '../sight.ts';
 import { paceAt, spotsOn } from '../ways.ts';
-import { lineOf, NEAR, nearestS, round, settle } from './passes.ts';
+import { lineOf, nearestS, round, settle } from './passes.ts';
 import type { Lane, Mover } from './passes.ts';
 
 export type Kind = 'bus' | 'bendy';
@@ -20,13 +20,14 @@ export interface Route extends Lane { id: RouteId; halt: number; every: number; 
 const OUT: Point[] = [[-180.6, -32], [-181.2, -37], [-183.6, -43.5], [-184.7, -50], ...TRAM_WAYS.east.filter(p => p[1] < -54)];
 /** The way in from the west: the lane for buses and trams. */
 const IN: Point[] = [...TRAM_WAYS.east.filter(p => p[1] > 39), [-198.3, 33]];
-const WAYS: Record<RouteId, { line: Point[]; stop: Point | null; every: number; first: number }> = {
+/** Each way as a line, with its stop. The cars use some of them too. */
+export const WAYS: Record<RouteId, { line: Point[]; stop: Point | null; every: number; first: number }> = {
   // From the east through the tram street, on the north side. Most regional lines stop here.
-  town: { line: [[-187, -118], [-190.8, -71], [-192.8, -56.6], [-194.2, -50], [-197.6, -38.5], [-200.5, -25.6], [-207.7, 16.7], [-209.1, 24], [-210.4, 31.4], [-211.8, 38.4], [-213.6, 48], [-222, 92]], stop: [-206.6, 9.5], every: 80, first: 34 },
+  town: { line: [[-187, -118], [-190.8, -71], [-192.8, -56.6], [-194.2, -50], [-197.8, -38.5], [-201.1, -25.6], [-208.1, 16.7], [-209.3, 24], [-210.4, 31.4], [-211.8, 38.4], [-213.6, 48], [-222, 92]], stop: [-206.6, 9.5], every: 80, first: 34 },
   // From the west by the lane behind the trams' platform, which is for buses only.
   lane: { line: [...IN, [-196.4, 28.6], [-191.6, 23.4], [-189.4, 16.5], [-188.2, 9], [-181, -29], ...OUT], stop: [-184.4, -11.5], every: 130, first: 16 },
   // From the west round the green, on the side of the pavement until the bend.
-  square: { line: [...IN, [-195.6, 28.4], [-190, 25], [-182, 23.6], [-174, 23.2], [-116, 23.2], [-109, 22.6], [-103.6, 19.6], [-98.6, 15.4], [-95, 9.6], [-93, 3], [-92.2, -4], [-92.4, -12], [-93.4, -18], [-96, -23], [-100.4, -26.8], [-105.4, -28.6], [-111, -29.1], [-166, -29.5], [-173, -30.4], [-178, -33], [-181.4, -38], ...OUT.slice(2)], stop: [-92.5, -13], every: 230, first: 62 },
+  square: { line: [...IN, [-195.6, 28.4], [-190, 25], [-182, 23.6], [-174, 23.2], [-116, 23.2], [-109, 22.6], [-103.6, 19.6], [-98.6, 15.4], [-95, 9.6], [-93, 3], [-92.2, -4], [-92.4, -12], [-93.4, -18], [-96, -23], [-100.4, -26.8], [-105.4, -28.5], [-111, -28.95], [-166, -29.3], [-173, -30.3], [-178, -33], [-181.4, -38], ...OUT.slice(2)], stop: [-92.5, -13], every: 230, first: 62 },
   // Along the station, in both ways.
   north: { line: [[300, 8], [240, 23.4], [225, 28.5], [217, 30.4], [200.8, 31.8], [146, 31.2], [70, 30.5], [60, 31.7], [47.4, 35.4], [23.4, 43.2], [-20, 58]], stop: [46.8, 35.6], every: 115, first: 24 },
   south: { line: [[-20, 62], [24.6, 46.8], [48.8, 39.2], [58, 36.2], [66, 34.4], [74, 34.1], [146, 34.6], [200.8, 35.3], [218.6, 33.8], [226, 31.9], [241, 26.6], [300, 11.4]], stop: null, every: 125, first: 50 },
@@ -36,6 +37,8 @@ export const ROUTES: Route[] = (Object.keys(WAYS) as RouteId[]).map(id => {
   return { ...way, id, halt, halts: stop ? [halt] : [], every, first, gives: [], passes: [] };
 });
 export const FLEET: Kind[] = ['bus', 'bendy', 'bus', 'bus', 'bendy', 'bus', 'bus', 'bendy'];
+/** Another one this near to a bus's way is in the way, in metres. */
+export const NEAR = 2.6;
 /** Seconds: at the stop, for the doors to move, and with shut doors before it leaves. */
 const STAND = 20, DOOR = 1.6, SHUT = 2.6;
 /** The limit in these streets, 30 km/h. The map has 50 in the tram street, and nobody drives that there. */
@@ -58,19 +61,21 @@ export function makeBuses(seed = 7) {
     return a;
   }
   /** Sends a bus in when the start of its way is free. */
-  function enter(r: Route, met: readonly Mover[]): boolean {
+  function enter(r: Route, met: Mover[]): boolean {
     const a = put(r, 0);
     if (!a) return false;
     look(a, met, ahead, { sight: 50, near: NEAR, step: 1.4 });
     if (ahead.gap < a.long + 6) { a.out = true; return false; }
     a.v = comeIn(ahead, MOVES[a.kind], LIMIT);
+    met.push(a);
     return true;
   }
   function move(a: Bus, met: readonly Mover[], t: number, dt: number) {
     const { route } = a, k = MOVES[a.kind], line = lineOf(a);
     a.door = Math.min(1, Math.max(0, a.door + (a.still && a.wait > SHUT ? dt : -dt) / DOOR));
-    // It asks for its way in time to drive on, but not before its own stop.
-    if (a.asked < 0 && line < 14 + a.v * a.v / k.b && (a.served || a.still && a.wait < SHUT + 1 || route.halt > a.s + line)) a.asked = t;
+    look(a, met, ahead, { sight: 45, near: NEAR, step: 1.4 });
+    // It asks for its way in time to drive on, but not before its own stop. Only the first one at a line asks.
+    if (a.asked < 0 && ahead.gap > line && line < 14 + a.v * a.v / k.b && (a.served || a.still && a.wait < SHUT + 1 || route.halt > a.s + line)) a.asked = t;
     if (a.still) {
       // One that stands close before a line keeps its doors open until its way is free.
       if (a.wait > SHUT || line > 6 || line < 0) a.wait -= dt;
@@ -79,7 +84,6 @@ export function makeBuses(seed = 7) {
       a.served = true;
     }
     if (!a.served && route.halt - a.s < 0.6 && a.v < 0.3) { Object.assign(a, { still: true, wait: about(STAND), v: 0, a: 0 }); return; }
-    look(a, met, ahead, { sight: 45, near: NEAR, step: 1.4 });
     if (line < Infinity) block(ahead, Math.max(0.05, line + 0.6));
     if (!a.served) block(ahead, Math.max(0.05, route.halt + TRAFFIC.gap - a.s));
     follow(a, ahead, k, paceAt(route, a.s, LIMIT, k, a.keen), dt, next);
@@ -91,8 +95,8 @@ export function makeBuses(seed = 7) {
     all,
     /** How often the buses come, 0 to 1. */
     busy: 1,
-    /** Moves the buses on by dt seconds at the time t. met are all in the street, the buses too. */
-    step(t: number, dt: number, met: readonly Mover[]) {
+    /** Moves the buses on by dt seconds at the time t. met are all in the street, the buses too. One that comes in joins them. */
+    step(t: number, dt: number, met: Mover[]) {
       for (const d of due) if ((d.in -= dt * Math.max(0.15, api.busy)) < 0) d.in = enter(d.r, met) ? about(d.r.every) : 2;
       for (const a of all) if (!a.out) move(a, met, t, dt);
     },
