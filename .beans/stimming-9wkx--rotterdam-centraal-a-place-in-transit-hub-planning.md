@@ -174,7 +174,7 @@ No operator, maker or shop names, numbers or logos. The two stone reliefs over t
 
 On disk (`eastvan/bake/raw/`): nothing for Rotterdam. The folders hold Vancouver, Brussels and Mechelen only.
 
-To download, only on Tom's yes, to `eastvan/bake/raw/rotterdam/`, git-ignored. A box of about 500 x 560 m: the block, and 90 m of town round it.  The sizes are estimates.
+To download, only on Tom's yes, to `eastvan/bake/raw/rotterdam/`, git-ignored. A box of about 500 x 560 m: the block, and 90 m of town round it. The sizes are estimates.
 
 | File | What | Source | Size | Licence |
 |---|---|---|---|---|
@@ -221,7 +221,7 @@ That is about 10% less than the 1.5 million of Commercial–Broadway, and more t
 4. The hall's inside is dark under a roof that never opens. It shows through the glass fronts and from a low view only.
 5. The metro station needs the kit change above.
 6. The bicycle park's size and depth are guesses, and so is the depth of the Weena tunnel.
-7. The block is the second largest in ground, after Waterfront, and none of it is open water. Time each stage on the grey block.
+7. The block has the most ground of all places so far: 101,000 m², against 96,000 m² for Waterfront, and there about half is open water. Time each stage on the grey block.
 
 ## Stages
 
