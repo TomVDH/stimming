@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, ARCHES, BASE, BLOCK, clear, CROSS, DEEP, DOME, EAST, eastX, EASTROOMS, fall, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, LANDING, LEVELS, LIFTS, NORTH_GLASS, RIB, ROOMS, SHOPS, STAIR, STOPS, TOWERS, TUBE, VAULT, VOID } from '../transit/src/antwerp/dims.ts';
-import { ACROSS, HOUSES, PLATFORMS, SHEDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
+import { ACROSS, CROSSING, HOUSES, PLATFORMS, SHEDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
 import { inTunnel, LINES, makeTrains, place, shown, STOCK } from '../transit/src/antwerp/trains.ts';
 import { nearest, within } from '../transit/src/lines.ts';
 
@@ -35,6 +35,18 @@ test('14 tracks: 6 up, 4 low and 4 deep, and only two run on to the north', () =
   assert.deepEqual([count('up'), count('low'), count('deep')], [6, 4, 4]);
   assert.deepEqual(TRACKS.filter(t => t.line[0][0] < BLOCK.x0 + 1).map(t => t.track), [22, 23]);
   for (const { track, line } of TRACKS) assert.ok(line[line.length - 1][0] > BLOCK.x1 - 1, `track ${track} reaches the south face`);
+});
+
+test('two tracks cross between 22 and 23 in the tunnel, and join both with no kink', () => {
+  const [a, b] = [22, 23].map(n => TRACKS.find(t => t.track === n).line), ends = l => [l[0], l[l.length - 1]];
+  for (const [line, from, to] of [[CROSSING[0], a, b], [CROSSING[1], b, a]]) {
+    const [p, q] = ends(line);
+    assert.ok(Math.abs(p[1] - zAt(from, p[0])) < 0.05 && Math.abs(q[1] - zAt(to, q[0])) < 0.05, `${p}, ${q}`);
+    const turn = line.slice(1).map((r, i) => Math.atan2(r[1] - line[i][1], r[0] - line[i][0]));
+    turn.slice(1).forEach((t, i) => assert.ok(Math.abs(t - turn[i]) < 0.04, `${line[i + 1]}: ${t - turn[i]}`));
+  }
+  // They meet in the middle.
+  assert.ok(Math.abs(zAt(CROSSING[0], -52.8) - zAt(CROSSING[1], -52.8)) < 0.3);
 });
 
 test('a train clears its platforms, and two trains clear each other', () => {

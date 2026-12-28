@@ -189,6 +189,19 @@ def smooth(line):
 
 
 tracks = [(n, k, [(x, z + APART.get(n, 0)) for x, z in smooth(line_in(south(chain(*ids))))]) for n, (k, ids) in TRACKS.items()]
+# The two tracks that cross between tracks 22 and 23 in the tunnel. Each starts and ends 12 m along its main track, so that it bends gently.
+MAIN = {n: l for n, k, l in tracks}
+
+
+def switch(i, north, to):
+    """A crossing track from the main track north to the main track to, from the north to the south."""
+    l = south(WAY[i])
+    a, b = (x for x, z in (l[0], l[-1]))
+    on = lambda n, x: (x, cross(MAIN[n], x)[0])
+    return smooth([on(north, a - 12), on(north, a), *l[1:-1], on(to, b), on(to, b + 12)])
+
+
+crossing = [switch(31311641, 22, 23), switch(31311680, 23, 22)]
 # The platforms by the numbers of their tracks.
 PLATFORMS = {'1': ('up', 1199457849), '2, 3': ('up', 1199457848), '4, 5': ('up', 1199457847), '6': ('up', 1199457846), '11, 12': ('low', 1199457851), '13, 14': ('low', 1199457850), '21, 22': ('deep', 469218448), '23, 24': ('deep', 469218447)}
 
@@ -295,6 +308,8 @@ out = ['// The place on the map, in metres: x along the tracks to the south, z t
        "export type Level = 'up' | 'low' | 'deep';",
        '/** The middle of each track, from the north to the south. */',
        'export const TRACKS: { track: number; level: Level; line: Point[] }[] = [', *(f"  {{ track: {n}, level: '{k}', line: {ln(l, 2)} }}," for n, k, l in tracks), '];',
+       '/** The two tracks that cross between tracks 22 and 23, from the north to the south. */',
+       'export const CROSSING: Point[][] = [', *(f'  {ln(l, 2)},' for l in crossing), '];',
        '/** The platforms by the numbers of their tracks. */',
        'export const PLATFORMS: { tracks: string; level: Level; line: Point[] }[] = [', *(f"  {{ tracks: '{n}', level: '{k}', line: {ln(l)} }}," for n, k, l in platforms), '];',
        '/** The tram tunnels from north to south: the lower one, then the upper one. */',

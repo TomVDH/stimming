@@ -14,4 +14,5 @@ Stage 3 of the Antwerp plan (stimming-w1f9). Tom, 2026-12-28: "Good, build train
 - [x] The shared trains on their tracks, with doors and lamps
 - [x] Looked at on every level
 - [x] Triangles and a frame measured
+- [x] The crossing between the two tunnel tracks, from the map (Tom, 2026-12-28: "Add it")
 - [ ] Tom's look

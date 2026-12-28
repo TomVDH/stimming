@@ -63,7 +63,7 @@ Statues, coats of arms and names are left out, or stand as plain shapes.
 
 ## Trains
 
-Trains keep left. Ten tracks have a dead end: a train runs in from the south, stands at the buffers for about a minute, and goes back the way it came. Its white lamps then change ends. The four lowest tracks run through to the north. Tracks 21 and 22 go north and share one tunnel, and 23 and 24 come out of the other. A train waits at the platform, or in the dark, until its tunnel is empty.
+Trains keep left. Ten tracks have a dead end: a train runs in from the south, stands at the buffers for about a minute, and goes back the way it came. Its white lamps then change ends. The four lowest tracks run through to the north. Tracks 21 and 22 go north and share one tunnel, and 23 and 24 come out of the other. A train waits at the platform, or in the dark, until its tunnel is empty. Two tracks cross between 22 and 23, 15 to 80 m north of the place where the four tracks become two. No train uses them.
 
 | Tracks | Trains |
 |---|---|
@@ -113,7 +113,7 @@ None.
 
 ## Tests and QA
 
-`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. In two hours no train jumps or touches another, and no tunnel holds two.
+`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
 
 ## Known issues
 

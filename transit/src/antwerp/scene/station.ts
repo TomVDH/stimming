@@ -4,7 +4,7 @@ import { fine } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
 import { ARCHES, BLOCK, clear, FLIGHTS, FLOOR, HALFWAY, HALL, holesAt, LANDING, LEVELS, LIFTS, ROOMS, SHOPS, STREET, VOID } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
-import { PLATFORMS, TRACKS } from '../map.ts';
+import { CROSSING, PLATFORMS, TRACKS } from '../map.ts';
 import { band, body, column, PARTS } from './grey.ts';
 import { rails as lay } from './metro.ts';
 
@@ -64,8 +64,9 @@ export function rails() {
       PARTS.box('black', x + 0.6, x + 1, y + 0.85, y + 1.2, z + s * 0.87 - 0.2, z + s * 0.87 + 0.2);
     }
   }
-  // A wall parts the two tracks of the tunnel to the north.
-  const [a, b] = [22, 23].map(n => TRACKS.find(t => t.track === n)!.line), mid = a.filter(p => p[0] <= -60).map((p): Point => { const q = b.reduce((m, r) => Math.abs(r[0] - p[0]) < Math.abs(m[0] - p[0]) ? r : m); return [p[0], (p[1] + q[1]) / 2]; });
+  for (const line of CROSSING) lay(fine(line, 12), deep.rail);
+  // A wall parts the two tracks of the tunnel, north of the crossing.
+  const [a, b] = [22, 23].map(n => TRACKS.find(t => t.track === n)!.line), mid = a.filter(p => p[0] <= CROSSING[0][0][0]).map((p): Point => { const q = b.reduce((m, r) => Math.abs(r[0] - p[0]) < Math.abs(m[0] - p[0]) ? r : m); return [p[0], (p[1] + q[1]) / 2]; });
   band('wall', mid, -0.4, 0.4, deep.bed, ROOMS.tunnel.high);
 }
 /** Builds the platforms, each with a pale edge along its tracks. */
