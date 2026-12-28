@@ -1,5 +1,6 @@
 // Where the lamps hang: on the city's own posts, under the roofs of both stations, in the halls, and over the theatre's doors. Pure: no three.js here.
 import { HALL, LOWER, lower, nearest, path, street, UPPER, within } from './dims.ts';
+import { roofAt } from './lower.ts';
 import { BACK_POSTS, ROADS, STATION } from './map.ts';
 import type { Point } from './map.ts';
 import { NORTH_KERB, SOUTH_KERB } from './north.ts';
@@ -49,7 +50,10 @@ const { island, outer, houseEast, overEast, overWest } = STATION, side = (p: Poi
 const NEAR = 0.3;
 /** The lamps under the roofs. */
 export const INSIDE: readonly Lamp[] = [
-  ...[-3.6, 3.6].flatMap(z => row([LOWER.x0, LOWER.mid + z], [LOWER.x1, LOWER.mid + z], 6.4, lower(-10) + 5.6, 0.55)),
+  // Over the platform, down the escalators, and under the hall's floor.
+  ...[-4, 4].flatMap(z => row([-2, LOWER.mid + z], [LOWER.x1, LOWER.mid + z], 6, 0, 0.55)).map(l => ({ ...l, y: roofAt(l.x, l.z - LOWER.mid) - 0.56 })),
+  ...row([HALL.x1, LOWER.mid], [-4, LOWER.mid], 6, 0, NEAR).map(l => ({ ...l, y: roofAt(l.x, 0) - 0.62 })),
+  ...[[LOWER.x0, HALL.x0 + 0.4], [HALL.x0 + 4.8, HALL.x1 - 0.7]].flatMap(([a, b]) => [-4, 4].flatMap(z => row([a, LOWER.mid + z], [b, LOWER.mid + z], 5, 0, 0.55))).map(l => ({ ...l, y: roofAt(l.x, l.z - LOWER.mid) - 0.56 })),
   ...over([[HALL.x0, HALL.north], [HALL.x1, HALL.north], [HALL.x1, -24.8], [HALL.x0, -24.8]], 6, HALL.roof - 0.9, NEAR),
   ...over(houseEast, 6.5, ROOF - 0.7, NEAR),
   // Two rows under the old hall's arch.

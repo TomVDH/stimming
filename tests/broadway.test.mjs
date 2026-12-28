@@ -7,6 +7,7 @@ import { clearToDoor, GATES, makePlace } from '../transit/src/broadway/people.ts
 import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
 import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
+import { COLUMN, COLUMNS, roofAt, ROOFS, SCREEN, SCREENS, step, STEPS, stepZ, WALL, wide } from '../transit/src/broadway/lower.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
 import { BOX, COACH, TRAINS } from '../shared/vehicles/sizes.ts';
@@ -548,9 +549,28 @@ test('a lamp hangs over the road from each post, and the others hang under a roo
   }
   assert.ok(INSIDE.length > 60 && INSIDE.length < 140, `${INSIDE.length} lamps`);
   for (const { x, y, z, power } of INSIDE) {
-    const floors = [lower(x), HALL.y, street(x, z), UPPER].filter(f => f < y - 2);
+    const over = x > DOWN.x1 && x < DOWN.x2 && Math.abs(z - DOWN.z) < DOWN.w / 2;
+    const floors = [lower(x), HALL.y, street(x, z), UPPER, ...(over ? [step(x)] : [])].filter(f => f < y - 2);
     assert.ok(floors.length && y - Math.max(...floors) < 6.5, `${y} at ${x}, ${z}`);
     assert.ok(power > 0 && power < 1);
+  }
+});
+
+test('the lower roofs clear the people, the trains and the hall, and the furniture stands on the platform', () => {
+  ROOFS.forEach(({ from, to }, i) => {
+    for (let x = from; x <= to; x += 0.5) for (let off = -wide(x); off <= wide(x); off += 0.5) {
+      const y = roofAt(x, off, i), z = LOWER.mid + off, floor = x > DOWN.x1 && x < DOWN.x2 && Math.abs(off) < DOWN.w / 2 ? step(x) : lower(x);
+      if (x > LOWER.x0 && x < LOWER.x1 && z > edges(x).north && z < edges(x).south) assert.ok(y - floor > 2.6, `${y - floor} m of room at ${x}, ${z}`);
+      else assert.ok(y > lowerRail(x) + CAR.high + 0.1, `a train hits the roof at ${x}, ${z}`);
+      if (x < HALL.x1 - 0.65) assert.ok(y + 0.4 < HALL.y - 0.8, `the roof is in the hall at ${x}`);
+    }
+  });
+  const items = [...COLUMNS.map(c => [c.x, c.z, COLUMN]), ...SCREENS.flatMap(x => [-1, 1].map(s => [x + s * SCREEN.long / 2, LOWER.mid, SCREEN.wing]))];
+  for (const [x, z, r] of items) assert.ok(z - r > edges(x).north + 1.4 && z + r < edges(x).south - 1.4, `${x}, ${z} is at the edge`);
+  // The low wall stands between two tracks, and the steps stand clear of the north one.
+  for (let x = WALL.from; x <= WALL.to; x += 3) {
+    for (const id of ['lowerSouth', 'freight']) assert.ok(nearest(TRACKS[id], [x, WALL.z]).d > CAR.wide / 2 + 0.35, `${id} at ${x}`);
+    for (let r = 0; r < STEPS.rows; r++) { const h = 0.5 + r * STEPS.step; assert.ok(nearest(TRACKS.lowerNorth, [x, stepZ(x, h) + 0.28]).d > CAR.wide / 2 + 0.2, `step ${r} at ${x}`); }
   }
 });
 

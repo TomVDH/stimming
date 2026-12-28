@@ -1,6 +1,7 @@
 // Where people can walk: the pavements, both stations, the halls and the bridges, and the stairs between them. Pure: no three.js here.
 import { foot, makeRoutes, post, round } from '../../../shared/diorama/routes.js';
 import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
+import { COLUMN, COLUMNS, SCREEN, SCREENS } from './lower.ts';
 import { BLOCK, columns, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within } from './dims.ts';
 import { EAST_BRIDGE, EAST_HALL } from './frames.ts';
 import { GATE, LINKS, ROWS, spread } from './gates.ts';
@@ -152,18 +153,12 @@ export const FLOORS: Record<FloorId, Floor> = {
   hall: { y: HALL.y, lane: 0.6, inside: (x, z) => x > HALL.x0 + 0.3 && x < HALL.x1 - 0.3 && z > HALL.north + 0.3 && z < -24.8, walls: [fence(houseEast[1], houseEast[2]), EAST.low] },
   lower: {
     y: 0, lane: 0.5, rise: x => lower(x), inside: (x, z) => x > LOWER.x0 + 0.5 && x < LOWER.x1 - 0.5 && z > edges(x).north + 0.35 && z < edges(x).south - 0.35,
-    walls: [foot(DOWN), ...lowerPosts().map(x => post(x, LOWER.mid, 0.18, 0.35))],
+    walls: [foot(DOWN), ...COLUMNS.map(p => post(p.x, p.z, COLUMN, 0.3)), ...SCREENS.map(x => strip([x - SCREEN.long / 2, LOWER.mid], [x + SCREEN.long / 2, LOWER.mid], SCREEN.wing, 0.3))],
   },
   east: upper([EAST_HALL, EAST_BRIDGE, outer], [...fences(EAST_HALL, [0]), ...fences(EAST_BRIDGE, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well, OUTER.well]),
   // Nobody walks where the old hall's roof comes down.
   west: (f => ({ ...f, inside: (x: number, z: number) => f.inside(x, z) && !lowEnd([x, z]) }))(upper([houseWest, overWest, island], [...fences(houseWest, [3]), ...fences(overWest, [0, 2]), fence(island[0], island[1]), fence(island[2], island[3]), fence(island[3], island[0]), WEST.well, ISLAND.well, SOUTH.well])),
 };
-/** Where the posts of the lower platform's roof stand along x. */
-export function lowerPosts(): number[] {
-  const out = [];
-  for (let x = LOWER.x0 + 4; x < LOWER.x1; x += 9) if (!(x > DOWN.x1 - 1 && x < DOWN.x2 + 2)) out.push(x);
-  return out;
-}
 const flightOf = (s: Flight, down: FloorId, up: FloorId): Stairs<FloorId> => ({ a: before(s.foot, s.top), b: before(s.top, s.foot), ends: [down, up], w: s.w });
 /** The stairs and the ramp at an angle. */
 export const CLIMBS: Stairs<FloorId>[] = [flightOf(STAIRS.east, 'hall', 'east'), flightOf(STAIRS.west, 'station', 'west'), flightOf(STAIRS.outer, 'market', 'east'), flightOf(STAIRS.island, 'market', 'west'), flightOf(STAIRS.tenth, 'market', 'west'), { a: RAMP.a, b: RAMP.b, ends: ['station', 'hall'], w: RAMP.w }];

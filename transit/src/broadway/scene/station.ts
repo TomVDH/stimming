@@ -1,23 +1,19 @@
 // Both stations as plain shapes: platforms, halls, footbridges, stairs and roofs.
-import { DOWN, edges, HALL, LOWER, lower, street, trench, UPPER } from '../dims.ts';
+import { DOWN, HALL, LOWER, lower, street, trench, UPPER } from '../dims.ts';
 import { EAST_BRIDGE, EAST_HALL } from '../frames.ts';
 import { STATION } from '../map.ts';
 import type { Point } from '../map.ts';
-import { lowerPosts, RAMP, STAIRS, wellOf } from '../routes.ts';
+import { RAMP, STAIRS, wellOf } from '../routes.ts';
 import { PIERS } from '../south.ts';
 import { LOW } from '../store.ts';
 import { PARTS } from './grey.ts';
-import { band, bar, body, glass, post, vault } from './shapes.ts';
+import { bar, body, glass, post } from './shapes.ts';
+import { studs } from './studs.ts';
 
 const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 /** The roofs of the new hall and its bridge over the street. Their walls stand in scene/frames.ts. */
 const ROOF = 11;
 
-/** A strip of yellow tiles on a platform's edge, on the side of its middle. */
-function studs(edge: Point[], [mx, mz]: Point, y: (x: number, z: number) => number) {
-  const [a, b] = [edge[0], edge[edge.length - 1]], right = (b[0] - a[0]) * (mz - a[1]) - (b[1] - a[1]) * (mx - a[0]) > 0;
-  band('yellow', edge, right ? 0.05 : -0.65, right ? 0.65 : -0.05, (x, z) => y(x, z) - 0.02, (x, z) => y(x, z) + 0.012, false);
-}
 /** Builds the floors of the upper station: the old island, the new outer platform, the halls and the bridges. scene/frames.ts has the walls and the platforms' roofs. */
 export function upper() {
   const { island, outer, houseEast, houseWest, overWest, canopy } = STATION, low = UPPER - 1.1;
@@ -49,22 +45,9 @@ export function upper() {
   for (const t of [0.06, 0.35, 0.65, 0.94]) { const [x, z] = mix(mix(canopy[0], canopy[1], 0.5), mix(canopy[3], canopy[2], 0.5), t); post('steel', x, z, 0, 0.25, 0.25, street(x, z), 4.6); }
 }
 
-/** Builds the lower station: one island between two tracks, two curved roofs, and the hall over it at street level. */
-export function below() {
-  const { x0, x1, mid } = LOWER, xs = Array.from({ length: 13 }, (_, i) => x0 + (x1 - x0) * i / 12);
-  // It bends with its tracks, piece by piece.
-  for (const [i, x] of xs.slice(1).entries()) { const a = edges(xs[i]), b = edges(x); body('floor', [[xs[i], a.north], [x, b.north], [x, b.south], [xs[i], a.south]], q => trench(q).floor - 0.5, lower); }
-  for (const k of ['north', 'south'] as const) studs(xs.map((x): Point => [x, edges(x)[k]]), [x0, mid], x => lower(x));
-  // Each roof covers a track and half of the island. Its underside is wood.
-  for (const z of [mid - 5.1, mid + 5.1]) {
-    vault([x0, z], [x1, z], 4.4, 1.1, lower(-10) + 4.9, { skin: 'zinc', ribs: false });
-    vault([x0 + 0.1, z], [x1 - 0.1, z], 4.18, 1.06, lower(-10) + 4.72, { skin: 'wood', ribs: false });
-  }
-  for (const x of lowerPosts()) {
-    const y = lower(x), fork = lower(-10) + 4.9;
-    post('steel', x, mid, 0, 0.35, 0.35, y, y + 3);
-    for (const s of [-1, 1]) bar('steel', [x, mid], [x, mid + s * 4.2], y + 2.9, fork + 0.9, 0.25, 0.25);
-  }
+/** Builds the hall over the lower platform, at street level. scene/lower.ts has the platform. */
+export function hall() {
+  const { mid } = LOWER;
   // The hall at street level goes from the station house over the freight line to the island.
   const stair = DOWN.w / 2 + 0.1, floor: Point[] = [[HALL.x0, HALL.north], [HALL.x1, HALL.north], [HALL.x1, DOWN.z - stair], [HALL.x1, DOWN.z + stair], [HALL.x1, -40.9], [HALL.x1, -24.8], [HALL.x0, -24.2]];
   body('floor', floor, HALL.y - 0.8, HALL.y);
@@ -73,8 +56,7 @@ export function below() {
   glass(floor, HALL.y, HALL.roof, [4], { 2: 3, 5: 3 });
   bar('pale', RAMP.a, [RAMP.b[0], -24.6], street(...RAMP.a), HALL.y, RAMP.w, 0.5);
   for (const x of [HALL.x0 + 1, HALL.x1 - 1]) for (const z of [-55.1, -46]) post('pale', x, z, 0, 0.9, 0.9, trench(x).floor - 0.5, HALL.y - 0.8);
-  // One long stair, and a lift in a glass tower.
-  bar('steel', [DOWN.x1, DOWN.z], [DOWN.x2, DOWN.z], DOWN.y1, DOWN.y2, DOWN.w, 0.6);
+  // A lift goes down in a glass tower.
   const lift: Point[] = [[HALL.x0 + 1, mid - 1.4], [HALL.x0 + 4, mid - 1.4], [HALL.x0 + 4, mid + 1.4], [HALL.x0 + 1, mid + 1.4]];
   glass(lift, lower(HALL.x0), HALL.y - 0.8);
 }
