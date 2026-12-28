@@ -1,6 +1,6 @@
 // The View: the alley that looks at downtown. It is stop 6 of the walk.
 // index.html holds its bar and its Dev sheet; view-dev.js holds the values.
-// It draws on input only. ?bench runs free.
+// ?bench measures drawn frames on the same clock.
 import * as GPU from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { startRenderer } from '../shared/backend.js';
@@ -18,7 +18,7 @@ import { viewResolution } from './view-resolution.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { BLOOM, CAMERA, CLOUDS, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, RINGS, SCENE, SHADE, SHOTS, SKY, SURFACES, TIME, VIEW } from './view-dev.js';
+import { BLOOM, CAMERA, CLOUDS, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, RINGS, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW } from './view-dev.js';
 import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
@@ -31,7 +31,9 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const canvas = renderer.domElement;
   renderer.toneMapping = GPU.NoToneMapping;
   renderer.shadowMap.enabled = true;
-  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), { surfaces: SURFACES, spot: query.has('spot') ? +query.get('spot') : null });
+  const began = performance.now(), alley = await makeAlley(renderer, new URL('./data/alley.bin.gz', import.meta.url), {
+    surfaces: SURFACES, spot: SEDAN.spot, rig: query.has('dev') || SEDAN.drive, springs: SPRINGS,
+  });
   for (const [set, on] of Object.entries(SCENE)) alley.showSet(set, on);
   // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
   const grade = makeGrade(TSL, GPU, { look: GRADE, changed: () => ask() });
@@ -85,6 +87,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const num = (k, bag, key) => { if (query.has(k)) bag[key] = +query.get(k); };
   const pov = CAMERA, light = LIGHT, tone = GRADE, drag = { turn: 0, tilt: 0 };
   for (const k of ['bearing', 'pitch', 'lens', 'ahead', 'side', 'lift']) num(k, pov, k);
+  alley.selectSedan(SEDAN, pov.ahead);
   for (const [k, key] of [['ev', 'ev'], ['con', 'contrast'], ['sat', 'sat'], ['temp', 'temp'], ['tint', 'tint']]) num(k, tone, key);
   for (const [k, key] of [['haze', 'haze'], ['air', 'air'], ['fill', 'fill']]) num(k, light, key);
   // Each render starts three.js's own frame callback, which then runs without end.
@@ -93,6 +96,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const SETTLE = 48;
   let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = false, due = true;
   const resolution = viewResolution();
+  let measure = null, timing = false;
   let full = 1;
   // The shared clock eases the hour. The place gives its own sun and moon, and the system hands them on.
   const time = TIME;
@@ -160,6 +164,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   function draw() {
     queued = 0;
     if (!shown) return;
+    // Keep the GPU query offsets intact until readback finishes.
+    if (timing) { queued = requestAnimationFrame(draw); return; }
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 2 || h < 2) return;
     // Film shows thirty frames a second.
@@ -175,6 +181,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
       left = SETTLE;
     } else if (run && resolution.frame(gap, film.on ? beat.fps : 30, full)) fit();
     if (run) alley.traffic.run(dt); else alley.traffic.show();
+    if (run) alley.sedan?.run(Math.min(gap / 1000, 0.25));
     // The storm and the fog ease to the sky that was picked.
     const easing = Math.abs(wx.storm - sky.storm) + Math.abs(wx.fog - sky.fog) > 0.002;
     if (easing) { const k = calm.matches ? 1 : 1 - Math.exp(-dt / 0.9); wx.set({ storm: wx.storm + (sky.storm - wx.storm) * k, fog: wx.fog + (sky.fog - wx.fog) * k }); }
@@ -201,6 +208,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     screen.render();
     renderer.setRenderTarget(null);
     film.render(at);
+    measure?.(at);
     frames++;
     if (--left > 0 || run || held.size) queued = requestAnimationFrame(draw); else rest();
   }
@@ -267,36 +275,42 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (bag === BLOOM || key === 'bloom') bloom();
     if (key === 'film' && bag === LOOK) film.set(LOOK.film ? film.look : null);
     if (bag === SCENE) alley.showSet(key, SCENE[key]);
+    if (bag === SEDAN) {
+      if (!SCENE.sedan) told.showSedan?.();
+      alley.selectSedan(SEDAN, pov.ahead);
+      film.reset();
+    }
     if (bag === shade || bag === mirror || key === 'bounce') reshade();
     ask();
   };
   if (query.has('dev') || query.has('bench')) window.alley = { rest() { awake = 0; }, resolution, wx, sky, setSky, rain, inlet, get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
   if (query.has('bench')) {
-    // The graphics card's own time for one still frame. A hidden pane cannot spoil it.
-    const card = [];
-    for (let i = 0; i < 30; i++) {
-      // A pass draws once for each screen frame.
-      await new Promise(requestAnimationFrame);
-      draw();
-      await renderer.resolveTimestampsAsync('render');
-      card.push(renderer.info.render.timestamp);
-    }
-    window.alley.card = card;
-    const gaps = [];
-    let last = 0;
-    const run = t => {
-      if (last) gaps.push(t - last);
+    const card = [], gaps = [];
+    let last = 0, samples = 0;
+    measure = t => {
+      if (samples < 30) {
+        timing = true;
+        renderer.resolveTimestampsAsync('render').then(ms => {
+          // Some devices report negative or overlapping pass times.
+          if (ms > 0 && ms <= performance.now() - t) card.push(ms);
+        }).catch(console.warn).finally(() => {
+          if (++samples === 30) {
+            window.alley.card = card;
+            renderer.backend.trackTimestamp = false;
+          }
+          timing = false;
+        });
+        return;
+      }
+      if (last && t - last < 500) gaps.push(t - last);
       last = t;
-      draw();
       if (gaps.length === 120) {
         gaps.sort((a, b) => a - b);
         const said = `${backend} · ${canvas.width}×${canvas.height} · median ${gaps[60].toFixed(1)} ms · slow frame ${gaps[113].toFixed(1)} ms`;
         window.alley.bench = said;
         gaps.length = 0;
       }
-      requestAnimationFrame(run);
     };
-    requestAnimationFrame(run);
   }
   // Under clouds the ground stays black until their map of the sky stands, so the View waits for it.
   for (let i = 0; i < 40 && due && alley.u.cloud.value; i++) await new Promise(done => setTimeout(done, 50));

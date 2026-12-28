@@ -14,6 +14,7 @@ import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
 import { makeTraffic } from './alley-traffic.js';
+import { sedanMotion } from './sedan-drive.js';
 
 /** Reads the packed scene: its head and a reader for each kind of stream. */
 export async function readScene(url) {
@@ -178,11 +179,12 @@ function agedPickup(coat) {
 
 /** The compact sedan in its metallic green.
  * The shared flakes are WebGL2 only, so plain metal paint stands for them. */
-function greenSedan() {
-  const { group, body } = makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58 });
+function greenSedan(rig) {
+  const car = makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig });
+  const { group, body } = car;
   Object.assign(body, { metalness: 1, clearcoat: 0.45 }).color.multiplyScalar(1.5);
   group.name = 'compact';
-  return group;
+  return car;
 }
 
 /** Picks a spot and a way to face by chance.
@@ -220,7 +222,7 @@ function hangLamps(places) {
 }
 
 /** Builds the scene. light() sets the sun; look() aims the camera. */
-export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
+export async function makeAlley(renderer, url, { surfaces, spot = null, springs, rig = false } = {}) {
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, screenUV, smoothstep, uniform, vec3, vec4 } = TSL;
   // Without its model file the sedan keeps a simpler body.
   const [data, shingles] = await Promise.all([readScene(url), shingleMaps(THREE, TSL, renderer), loadCompact().catch(() => {})]), { head } = data;
@@ -318,7 +320,9 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     wires.renderOrder = 1;
   }
   put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
-  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', stand(greenSedan(), pickSpot(head.places, spot))));
+  const car = greenSedan(rig);
+  const sedan = rig ? sedanMotion(car, scene.getObjectByName('asphalt/').geometry, head.lane.ahead, springs) : null;
+  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
   const at = new THREE.Object3D();
   at.rotation.order = 'YXZ';
   for (const p of head.plants) {
@@ -340,7 +344,14 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   // One target for every hour, so no material builds again.
   let env = null, seen = '', looked = { key: '', clear: true };
   return {
-    scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps, traffic,
+    scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps, traffic, sedan,
+    selectSedan({ drive, spot }, ahead) {
+      if (!sedan) return;
+      const replay = drive && sedan.ride;
+      sedan.select(drive ? null : group => stand(group, pickSpot(head.places, spot)), ahead);
+      // Only the parked sedan casts into the cached maps.
+      if (!replay) this.showSet('sedan', sedan.root.visible);
+    },
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
      * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
     light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, low = 0, lowTop = 40, fill = 2.2 } = {}) {

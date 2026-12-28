@@ -13,6 +13,7 @@ import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { WATER_FX } from '../shared/water-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { TRAFFIC, TRAFFIC_ROWS } from '../shared/trafficsim.js';
+import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
 
 /** A module's defaults, then the toy's preset, then this place's own values. */
 const start = (fx, own = {}) => ({ ...fx.defaults, ...fxPreset('eastvan', fx.id), ...own });
@@ -48,6 +49,16 @@ export const LOOK = { film: true, flare: true, bloom: true, bounce: false };
 export const RINGS = { ringSize: 0.2 };
 /** cars: how many cars come by. speed: how fast they drive. 1 is real for both. */
 export const FLOW = { cars: 1, speed: 1 };
+export const SPRINGS = start(VEHICLES_FX);
+const spot = new URLSearchParams(globalThis.location?.search).get('spot');
+export const SEDAN = {
+  spot: /^(?:[0-9]|1[0-7])$/.test(spot) ? Number(spot) : Math.floor(Math.random() * 18),
+  drive: spot === 'drive' || spot === '18',
+};
+function setSedan(drive) {
+  SEDAN.drive = drive;
+  VIEW.change(SEDAN, 'drive');
+}
 
 /** What stands in the scene. Each key is a set of parts in the packed file, or a car. */
 export const SCENE = { sedan: true, pickup: true, bins: true, junk: false, tent: false, weeds: true, petals: true, lanePetals: false, patches: false, lines: true, drops: false };
@@ -74,6 +85,12 @@ export const viewRows = () => [
   ...[['ahead', 'Forward', 0.05, [1, ' m', 2], 'Walks down the alley.'], ['side', 'Right', 0.05, [1, ' m', 2], 'Steps to the right side of the alley.'], ['lift', 'Height', 0.05, [1, ' m', 2], 'Lifts the eye. 0 is a person who stands.'], ['bearing', 'Bearing', 0.5, deg, 'Where the camera looks. 270 is west.'], ['pitch', 'Pitch', 0.1, deg, 'Up or down.'], ['lens', 'Lens', 1, [1, ' mm', 0], 'A long lens brings downtown nearer.']]
     .map(([key, label, step, unit, hint]) => [key, label, ...REACH[key], step, unit, hint]).map(own(CAMERA, 'cam', 'Camera')),
   { type: 'button', id: 'cam-copy', group: 'Camera', label: 'This view', text: 'Copy', hint: 'Copies the camera as JSON.', onClick: () => navigator.clipboard?.writeText(JSON.stringify(Object.fromEntries(Object.entries(CAMERA).map(([k, v]) => [k, +v.toFixed(2)])))) },
+  { type: 'slider', id: 'sedan.spot', group: 'Green sedan', label: 'Parking spot', min: 0, max: 17, step: 1, value: SEDAN.spot, persist: false,
+    hint: '0–15 alternate right and left in pairs, nearest first. Odd numbers turn the car around. 16 and 17 use the lawn pad.',
+    onInput: v => { SEDAN.spot = v; setSedan(false); } },
+  { type: 'button', id: 'sedan.drive', group: 'Green sedan', label: 'Drive downhill', text: 'Play', hint: 'Starts again near the top and stops before the first street.', onClick: () => setSedan(true) },
+  { type: 'button', id: 'sedan.park', group: 'Green sedan', label: 'Back to spot', text: 'Park', onClick: () => setSedan(false) },
+  ...shared(VEHICLES_FX, SPRINGS, { only: ['rate', 'damp', 'high'] }),
   ...[['film', 'Film', 'Thirty frames a second, a light blend, grain and halation. Its medium stands in Film: Medium.'], ['flare', 'Lens flare', 'The sun and the street lamps flare in the lens.'], ['bloom', 'Bloom', 'Bright things glow.'], ['bounce', 'Bounce light', 'Light that walls and ground give each other. It costs the most, and puddles lose their mirror.']].map(([key, label, hint]) => ({ type: 'toggle', id: `look.${key}`, group: 'Switches', label, hint, value: LOOK[key], persist: true, onToggle: on => { LOOK[key] = on; VIEW.change(LOOK, key); } })),
   ...Object.keys(SCENE).map(key => ({ type: 'toggle', id: `scene.${key}`, group: 'Scene', label: NAMES[key], value: SCENE[key], persist: true, onToggle: on => { SCENE[key] = on; VIEW.change(SCENE, key); } })),
   // The picture, in the order the light goes: the tone curve, the colour, the film, the lens.
@@ -101,7 +118,7 @@ export const viewRows = () => [
   ...one(SSR_FX, MIRROR, { only: ['amount', 'reach', 'edge', 'quality', 'res', 'blur'] }, SCREENLIGHT_FX.group),
 ];
 
-const BAGS = { scene: SCENE, cam: CAMERA, light: LIGHT, [GRADE_FX.id]: GRADE, air: HAZE, focus: FOCUS, look: LOOK, flow: FLOW, drivers: TRAFFIC, [CLOUDDECK_FX.id]: CLOUDS, [FARLIGHTS_FX.id]: LAMPS, [THREEPOST_FX.id]: BLOOM, [SURFACES_FX.id]: SURFACES, [GI_FX.id]: SHADE, [SSR_FX.id]: MIRROR, [WATER_FX.id]: RINGS };
+const BAGS = { scene: SCENE, cam: CAMERA, light: LIGHT, [GRADE_FX.id]: GRADE, air: HAZE, focus: FOCUS, look: LOOK, flow: FLOW, drivers: TRAFFIC, [VEHICLES_FX.id]: SPRINGS, [CLOUDDECK_FX.id]: CLOUDS, [FARLIGHTS_FX.id]: LAMPS, [THREEPOST_FX.id]: BLOOM, [SURFACES_FX.id]: SURFACES, [GI_FX.id]: SHADE, [SSR_FX.id]: MIRROR, [WATER_FX.id]: RINGS };
 /** Puts the values that the bar kept from last time back in the bags. */
 export function takeStored(ui, rows) {
   for (const { id } of rows) {

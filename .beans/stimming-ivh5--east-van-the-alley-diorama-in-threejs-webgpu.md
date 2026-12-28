@@ -125,9 +125,13 @@ Tom: "Do step 10, then stop". While the work ran, he asked: "are these cross str
 
 ## Performance and the green sedan, 2026-12-27
 
-- [ ] Measure the View, scale resolution in motion, restore stills.
+- [x] Measure the View, scale resolution in motion, restore stills.
 - [x] Open WIP previews in Dev and keep the camera editable.
-- [ ] Keep 18 parked poses and add a drive down the lane with four tyre contacts and sprung body motion.
-- [ ] Test the View and document the choices.
+- [x] Keep 18 parked poses and add a drive down the lane with four tyre contacts and sprung body motion.
+- [x] Test the View and document the choices.
 
-WebGPU, 1688 by 1744, Dev, golden hour, spot 0: 247 frames in 8.25 s with Film, median 33 ms, p95 36 ms. Forced slow samples on the zoomed-out pane took its ratio from 0.5 to 0.375; rest restored 0.5. The East Van tests pass (100).
+WebGPU, 1688 by 1744, Dev, golden hour, spot 0: 247 frames in 8.25 s with Film, median 33 ms, p95 36 ms. The final floor is 1 or native if lower. Forced slow samples took a 1.5 pane to 1; rest restored 1.5. The bench now measures the one drawing loop. The WebGPU driver gave invalid GPU timestamps here. Use the drawn frame intervals.
+
+`?at=6&dev&spot=drive` or `&spot=18`. Play and Park work without moving the camera. WebGPU: 166 frames in 5.8 s on one launch; lower rates under load. WebGL2 reached the stop at 170 m and replayed. The East Van tests pass (106). The sampled tyre tracks agree with rays to within 2 mm.
+
+NEXT: Tom checks the drive and tunes the default camera. The feature branch still needs a push when GitHub is reachable.

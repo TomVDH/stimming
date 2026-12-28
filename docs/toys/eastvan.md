@@ -96,8 +96,10 @@ The View's first blockout (`stimming-fyt4`) loads `data/view.bin` (the Drive) or
 | File | Holds |
 |---|---|
 | `alley-view.js`, `alley-view.css` | The stop: canvas, light, drawing loop |
+| `view-resolution.js` | Adjusts the pixel ratio for moving pictures |
 | `view-dev.js` | Every value that the Dev sheet can change, with its row; no renderer |
-| `alley.js` | Loads `data/alley.bin.gz` and builds the scene, the sky, the lamps and the parked sedan and pickup |
+| `alley.js` | Loads `data/alley.bin.gz` and builds the scene, the sky, the lamps, the sedan and the pickup |
+| `sedan-drive.js` | Measures the asphalt under each tyre and moves the sedan |
 | `alley-paints.js` | This place's own numbers for the shared Surfaces |
 | `alley-traffic.js` | The cars and the trolleybus on the cross streets |
 | `hour.js`, `weather.js` | What each hour and each sky change in the picture |
@@ -121,7 +123,11 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 
 **Downtown.** It stands at its true place and size (Tom, 2026-12-27: "lets make dwntown realistic size"). Only the far shore is composed: past 5.2 km it swings 13° to the left, and its peaks stand up to a third taller. `bands()` in `build.py` splits each tower wall into upright bands, as Vancouver's towers have them: plain concrete, glass, balcony stacks, square windows or long window rows. The windows come from the shared `towerWall`. Harbour Centre is built after photos. Tower bands thinner than about a pixel are left out. From 60 m to 900 m, `pack.py` also leaves out detail thinner than a pixel.
 
-**Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) stands at one of nine free spots on every visit; `?spot=0` to `?spot=17` pins one. Its near model adds 2.0 MB (gzip) and 212k triangles. The shared flake paint is WebGL2 only, so plain metal paint stands for it. The knobs of Vehicles belong to its WebGL2 kit, so they do not show here.
+**Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) starts in one of nine spots, facing either way. `&spot=0` to `&spot=17` pins a pose. Its near model adds 2.0 MB (gzip) and 212k triangles. The shared flake paint is WebGL2 only, so plain metal paint stands for it.
+
+**Drive downhill.** Open `?at=6&spot=drive` (or `&spot=18`). In Dev, Green sedan → Play starts or repeats the drive. Park returns the sedan to the selected spot. The camera stays free. The sedan starts 7 m down the alley, plus any forward camera offset, reaches 16 km/h and brakes to a stop at 170 m, before Commercial Diversion. Reduced motion holds it at the start.
+
+The wheels follow two tracks sampled every 5 cm from the pavement triangles. The shared `vehicles/springs.ts` moves the body at 120 steps per second. Vehicles: Car springs sets bounce, damping and centre of mass. The moving car uses the shared contact patch. Only the parked car casts into the cached shadow maps.
 
 **Cross streets.** Four streets cross the alley where the map has them. Salsbury Drive crosses at 94 m in the real place; the View leaves it out, so the alley runs on for 184 m (Tom, 2026-12-27: "I'd like the alley to be longer before the first cross street"):
 
@@ -182,7 +188,7 @@ To write.
 | | |
 |---|---|
 | Pixel ratio | The View uses up to 2 on Standard or 3 on High. A still returns to full resolution. |
-| Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or 75% of the native ratio when zoomed out below 1. |
+| Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or native when zoomed out below 1. |
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
 | Start-up | The View loads on the first visit: 2.37 MB of scene and 2.0 MB of sedan |
@@ -203,7 +209,7 @@ The hour and the weather start at Golden and Clear on every visit.
 
 ## Tests and QA
 
-`node --test eastvan/tests/*.test.mjs`. For the View: `alley.test.mjs` (the packed file, its limits and places), `alley-view.test.mjs` (credits, the bar, the Dev rows, the rest), `alley-traffic.test.mjs` (ten minutes of traffic with no crash), `hour.test.mjs`, `weather.test.mjs`.
+`node --test eastvan/tests/*.test.mjs`. For the View: `alley.test.mjs` (the packed file, its limits and places), `alley-view.test.mjs` (credits, the bar, the Dev rows, the rest), `alley-traffic.test.mjs` (ten minutes of traffic with no crash), `sedan-drive.test.mjs` (tyre contacts, suspension, parking and replay), `view-resolution.test.mjs` (slow frames and recovery), `hour.test.mjs`, `weather.test.mjs`.
 
 ## Known issues
 

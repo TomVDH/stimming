@@ -33,7 +33,7 @@ test('a sustained slowdown steps down and steady frames recover gradually', () =
 });
 
 test('a change of pixel ratio keeps the floor and the device limit', () => {
-  for (const [full, floor] of [[3, 1 / 3], [1.2, 1 / 1.2], [1, 1], [0.5, 0.75]]) {
+  for (const [full, floor] of [[3, 1 / 3], [1.2, 1 / 1.2], [1, 1], [0.5, 1]]) {
     const r = viewResolution();
     assert.equal(play(r, 600, 50, 30, full), floor);
     assert.equal(play(r, 4000, 25, 30, full), 1);

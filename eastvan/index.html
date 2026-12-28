@@ -9,7 +9,9 @@
 // Start local View previews in Dev before the shell reads the URL.
 {
   const url = new URL(location.href), q = url.searchParams;
-  if (['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && ['6', 'view'].includes(q.get('at')) && !q.has('dev') && !q.has('play')) {
+  const from = document.referrer && new URL(document.referrer);
+  const leavingDev = from && from.origin === url.origin && from.pathname === url.pathname && from.searchParams.has('dev');
+  if (!leavingDev && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && ['6', 'view'].includes(q.get('at')) && !q.has('dev') && !q.has('play')) {
     q.set('dev', '');
     history.replaceState(history.state, '', url);
   }
@@ -183,7 +185,10 @@ let corner = null, inCorner = false;
 
 /* ---------- the View: the alley that looks at downtown ---------- */
 // It is stop 6, with a canvas and a renderer of its own. The walk's loop sleeps while it shows.
-const viewEl = document.getElementById('view'), told = { hour: h => showHour(h), sky: s => showSky(s), camera: pov => showCamera(pov) }, note = document.getElementById('note');
+const viewEl = document.getElementById('view'), told = {
+  hour: h => showHour(h), sky: s => showSky(s), camera: pov => showCamera(pov),
+  showSedan: () => ui.setting('scene.sedan')?.set(true, true),
+}, note = document.getElementById('note');
 let opening = null, viewer = null, inView = false;
 function say(text) { note.textContent = text; note.hidden = !text; }
 function showView(on) {

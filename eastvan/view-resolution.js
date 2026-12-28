@@ -20,7 +20,8 @@ export function viewResolution() {
       if (elapsed < 2000) return false;
       const cost = elapsed / (count * budget);
       elapsed = count = 0;
-      const floor = full > 1 ? 1 / full : full < 1 ? 0.75 : 1;
+      // Browser zoom can put native resolution below one.
+      const floor = Math.min(1, 1 / full);
       let next = scale;
       if (cost > 1.09) {
         next = Math.max(floor, scale - 0.125);
