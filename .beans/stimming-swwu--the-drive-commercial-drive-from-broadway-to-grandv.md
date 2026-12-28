@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T01:38:41Z
-updated_at: 2026-12-28T03:52:37Z
+updated_at: 2026-12-28T04:06:10Z
 parent: stimming-1j4f
 ---
 
@@ -112,3 +112,36 @@ The scripts stand in the shared notes folder, `drive-tools/`.
 ## The hills
 
 Tom, 2026-12-27: "real altimetry on the drive too pls so like hill inclines etc". Plan and numbers: `stimming-8d97`.
+
+## Prepared: the map and Street View for each segment
+
+Tom, 2026-12-27: "plan the drive in segments that we'll download OSM for and also go on street view to model the buildigns liek we did with teh cmml bdy intersection -- lets prep this properly".
+
+The map is here now: `eastvan/bake/raw/drive/osm.json`, 2 MB, from OpenStreetMap (ODbL), not in git. It holds the houses, the traffic lights, crossings, bus stops and 120 trees along the Drive, and the outline of Grandview Park. `bake/drive.py` still reads the older files; it changes to this one with the hills.
+
+| Segment | Bean | Houses on the Drive | Traffic lights | Models of its own (proposal) |
+|---|---|---|---|---|
+| 1. To East 5th | `stimming-cjs1` | 18 | North Grandview Highway, East 6th | 6 |
+| 2. To East 2nd | `stimming-ojhm` | 32 | East 4th, East 3rd | 7 |
+| 3. To Graveley | `stimming-3ltz` | 20 | East 1st | 4 |
+| 4. To Kitchener | `stimming-hgfn` | 22 | Grant | 3 |
+| 5. To William | `stimming-ha4l` | 16 | Charles | 3, and the park |
+
+The lists stand in the beans: 108 houses over 30 m2 without the park's toilets.
+
+### How each segment is built
+
+1. Walk it in Street View, both sides, one house at a time. Write one row a house: floors, wall, colour, windows, shop front, awning, roof edge. Look only: nothing is saved or copied. No names, numbers or logos.
+2. Grey, with the true hill and heights. Tom looks.
+3. Traffic, then people. Tom looks after each.
+4. Fronts for all houses from the rows, as the houses of Mechelen (`mechelen/houses.ts`). Tom looks.
+5. The houses that stand out get a file of their own, one at a time, as round Commercial–Broadway. Tom looks after each.
+6. Green, lamps, rain. Tom looks after each.
+
+### Street View, what works
+
+Google's own pictures from July and August 2024 cover the whole street. Load the page once, then click on the road ahead: each click goes 10 to 60 m. A new address each time loads slowly, and often lands on a visitor's blurred picture. Some crossings jump to pictures of 2009 or 2011: check the date.
+
+### The hill, checked
+
+Google shows the camera's height for each picture. It goes from 34 m at the start to 49 m between East 1st and Grant, and down to 41 m at William. Less about 3 m for the camera, that agrees with the coarse height map: a climb of about 15 m, and then about 8 m down.
