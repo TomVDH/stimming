@@ -16,7 +16,7 @@ import { prismShade, tailShade } from './compacttail.js';
 import { compactNear, loadCompact, compactBody as nearBody, compactWheel as nearWheel } from './compactnear.js';
 import { plateSheet } from './compactplate.js';
 import type { PlateKind } from './compactplate.js';
-import { LENS, METAL as METALS, WHEEL } from './meshwork.js';
+import { LENS, METAL as METALS, WHEEL, WORN } from './meshwork.js';
 import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR, rareCar } from './sizes.js';
@@ -703,11 +703,14 @@ const METAL_COAT = /* glsl */`
   material.roughness = clamp( mix( 0.42, 0.4 - 0.12 * flakes.w, flakeNear ), 0.14, 1.0 );
 }
 `;
+/** Marks a look on a material. looks-tsl.ts reads the marks on WebGPU. */
+const marked = (m: Material, look: object) => { m.userData.look = { ...m.userData.look, ...look }; };
 /** Gives a body its finish. Call it after rigged(). */
 function finished(m: MeshPhysicalMaterial, finish: Finish) {
   if (finish === 'gloss') return;
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.roughness = 0.34;
+  marked(m, { [finish]: true });
   // The coat over metal is a little soft, as on a car that has seen some years.
   if (finish === 'metal') Object.assign(m, { clearcoat: 0.7, clearcoatRoughness: 0.12 });
   m.onBeforeCompile = (s, r) => {
@@ -736,6 +739,7 @@ const RIBS = /* glsl */`
 `;
 /** Gives the back of a lamp its ribs. Its uv holds millimetres. */
 function ribbed(m: MeshStandardMaterial) {
+  marked(m, { ribs: true });
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
@@ -773,6 +777,7 @@ if ( vLensAt < - 1.5 ) {
 `;
 /** Lets a tail lamp's plastic pass light. shell: the part is the outer cover. */
 function passes(m: MeshStandardMaterial, shell: boolean) {
+  marked(m, { through: shell ? 'shell' : 'back' });
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     own.call(m, s, r);
@@ -829,6 +834,7 @@ function treaded(m: MeshStandardMaterial) {
 }
 /** Makes glass that shows the cabin. A reflection hides what is behind it. */
 function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412, gain = 1) {
+  marked(m, { clear: gain });
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
   Object.assign(m, { transparent: true, opacity, depthWrite: false, metalness: 0 });
   m.color.set(colour);
@@ -888,6 +894,10 @@ export interface Car {
 }
 // The colours of the compact sedan's cabin, by their feel.
 const HIDE = new Set([0xb8af92, 0xa0977b]), CLOTH = new Set([0xb3ae99, 0x918b79, 0x9f9170, 0x858071, 0x2b2a2a, 0x4b4338, 0x5a564e, 0xa39d90, 0x857c6c]);
+/** The tan of the cabin after years of use. The parts keep the names of their new colours. */
+const WORN_TAN = new Map([[0xb8af92, 0x9a8862], [0xa0977b, 0x7f6f4b], [0xb3ae99, 0x93866a], [0x918b79, 0x726649], [0x858071, 0x665d48], [0x857c6c, 0x64593f], [0xa19b84, 0x7d7053], [0x4b4338, 0x3a3125], [0x5a564e, 0x4a4438]]);
+// The carpet and the dark mats.
+const PILE = new Set([0x4b4338, 0x5a564e, 0x0a0a0b]);
 /** Builds one car. */
 export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', seed = 1, rig = false, far = false, round = false, lamps = null, signals = null, reverse = null, plate: sign = 'short' }: CarOptions = {}): Car {
   const own = KINDS[kind];
@@ -939,7 +949,7 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     if (sheet) { sheet.colorSpace = SRGBColorSpace; sheet.anisotropy = 8; }
     const face = keep(new MeshStandardMaterial({ name: 'face', map: sheet, emissiveMap: sheet, emissive: 0xffffff, emissiveIntensity: sheet ? 0.3 : 0, roughness: 0.42 }));
     // The lining of the roof and the pillars faces down, away from the sky. It glows a little, as daylight from the windows would light it.
-    const lining = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, emissive: 0xb3ae99, emissiveIntensity: 0.26 }));
+    const lining = keep(new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, emissive: 0x93866a, emissiveIntensity: 0.22 }));
     // The seats: leather with its own grain and creases. One picture tilts the surface. The other shades and dulls the valleys.
     const [bump, wear] = pack?.leather ? [pack.leather.bump, pack.leather.wear].map(at => { const t = keep(new TextureLoader().load(at)); t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8; return t; }) : [null, null];
     const skin = keep(new MeshStandardMaterial({ name: 'seat', vertexColors: true, roughness: bump ? 1 : 0.56, normalMap: bump, normalScale: new Vector2(0.6, 0.6), roughnessMap: wear, aoMap: wear }));
@@ -947,15 +957,24 @@ export function makeCar(keep: Keep, { kind = 'sedan', paint, finish = 'gloss', s
     const drawn = plateSheet(sign), words = drawn ? keep(new CanvasTexture(drawn)) : null;
     if (words) { words.colorSpace = SRGBColorSpace; words.anisotropy = 8; }
     const tag = keep(new MeshStandardMaterial({ name: 'plate', map: words, color: words ? 0xffffff : 0xb9b8ae, roughness: 0.42 }));
-    more.push(metal, lens, haze, prism, beam, rim, dull, ember, hide, cloth, face, lining, skin, tag);
+    // The parts below the car, the carpet, and the leather of the steering wheel.
+    const worn = Object.fromEntries(Object.entries(WORN).map(([name, [, roughness, metalness]]) => { const m = keep(new MeshStandardMaterial({ name, vertexColors: true, roughness, metalness })); marked(m, { worn: name }); return [name, m]; }));
+    const pile = keep(new MeshStandardMaterial({ name: 'pile', vertexColors: true, roughness: 0.96 })), grip = keep(new MeshStandardMaterial({ name: 'grip', color: 0x2d2c2c, roughness: 0.5 }));
+    marked(pile, { worn: 'pile' });
+    // Hands, shoes and sun leave soft dark patches.
+    for (const m of [skin, hide, cloth]) marked(m, { worn: 'used' });
+    more.push(metal, lens, haze, prism, beam, rim, dull, ember, hide, cloth, face, lining, skin, tag, ...Object.values(worn), pile, grip);
     /** Gives each corner of a part one colour. */
     const tint = (g: BufferGeometry, c: number, alpha: number | null = null) => {
-      const { r, g: green, b } = new Color(c), n = g.attributes.position.count, k = alpha === null ? 3 : 4, a = new Float32Array(k * n);
+      const { r, g: green, b } = new Color(pack ? WORN_TAN.get(c) ?? c : c), n = g.attributes.position.count, k = alpha === null ? 3 : 4, a = new Float32Array(k * n);
       for (let i = 0; i < n; i++) a.set(alpha === null ? [r, green, b] : [r, green, b, alpha], k * i);
       g.setAttribute('color', new Float32BufferAttribute(a, k));
     };
     const own = (c: CloseCoat, g: BufferGeometry): Material => {
       if (c === 0xb3ae98) { tint(g, 0xb3ae99); return lining; }
+      if (typeof c === 'number' && PILE.has(c)) { tint(g, c); return pile; }
+      if (c === 'grip') return grip;
+      if (typeof c === 'string' && c in WORN) { tint(g, WORN[c as keyof typeof WORN][0]); return worn[c]; }
       if (typeof c === 'number' && (HIDE.has(c) || CLOTH.has(c))) { tint(g, c); return HIDE.has(c) ? hide : cloth; }
       if (typeof c === 'number') return coat(c, g);
       if (c === 'prism') {

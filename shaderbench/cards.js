@@ -13,6 +13,7 @@
 // key             cards with one key share one canvas.
 // share           copies a card's shared settings to its partner before leaving.
 // gallery         a visual preset picker, built with the sheet's controls.
+// tuning          a system's shared controls, automatic values and JSON preset.
 // stage           the name of a scene with a canvas of its own, from the values; '' is the card's plain scene.
 // fallback        the values that pick the plain scene when that one does not load; fallbackName names it.
 // needs           what the note names when the browser cannot run the card.
@@ -63,6 +64,8 @@ import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
 import { POLLEN_FX } from '../shared/pollen-fx.js';
+import { FARLIGHTS_FX } from '../shared/farlights-fx.js';
+import { REFLECTPROBE_FX } from '../shared/reflectprobe-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
 import { SMOKE_FX } from '../shared/smoke-fx.js';
@@ -70,6 +73,7 @@ import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
+import { COMPACT_FX } from '../shared/vehicles/compact-fx.js';
 import { CAR_PAINTS, VEHICLES } from '../shared/vehicles/sizes.js';
 import { CUTAWAY_FX } from '../shared/diorama/cut-fx.js';
 import { SKIN_FX } from '../shared/diorama/skin-fx.js';
@@ -83,6 +87,7 @@ import { FARRIDGE_FX } from '../shared/diorama/ridge-fx.js';
 import { LAMPSHADE_FX } from '../shared/diorama/lampshade-fx.js';
 import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
+import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { EXPLOSION_FX, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
 import { BURSTS, SHOTS, STUDIES } from './burstshots.js';
 import { PLUMES } from './plumes.js';
@@ -94,6 +99,7 @@ import { offshoreWind, weather } from '../shared/weather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
+import { SKY_TUNING, skyGallery, weatherLink } from './sky-tuning.js';
 import { FOGBANKS_FX, FOG_FX, RUSHBODY_FX } from '../shared/fog-fx.js';
 import { ALBEDO_DECK, ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS, SUN_PATHS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
@@ -273,8 +279,7 @@ export const CONDITIONS = [
   ['Fair', { storm: 0.05, fog: 0 }, 'Dry and nearly still, 19 % cloud.'], ['Rain', { storm: 0.45, fog: 0 }, 'Steady rain, 51 % cloud, wind 3 m/s.'], ['Storm', { storm: 1, fog: 0 }, 'The top of the storm range: 95 % cloud, wind 14 m/s.'],
   ['Mist', { storm: 0.05, fog: 0.28 }, 'Visibility 2 km.'], ['Fog', { storm: 0.05, fog: 0.6 }, 'Visibility under 400 m, in a layer 110 m high.'],
 ];
-const weatherRead = v => {
-  const w = weather(v.storm, { fog: v.fog });
+const weatherRead = (v, _ctx, w = weather(v.storm, { fog: v.fog })) => {
   return [['wind', w.wind.toFixed(1), ' m/s', 'Mean wind'], ['visibility', w.vis >= 1e5 ? '100' : w.vis >= 1000 ? (w.vis / 1000).toFixed(1) : w.vis.toFixed(0), w.vis >= 1000 ? ' km' : ' m', 'How far the eye sees'], ['cloud', (w.clouds * 100).toFixed(0), ' %', 'Share of the sky under cloud'], ['rain', (w.air * 100).toFixed(0), ' %', 'Rain or snow in the air, against a full storm'], ['sun', (w.sunK * 100).toFixed(0), ' %', 'Direct sun that reaches the ground']];
 };
 /** The switches of the Picture chain card, one for each pass. */
@@ -808,6 +813,23 @@ export const BENCH = {
       yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.', signal: 'Which indicators blink.', stop: 'The red lamps of the brakes.', beside: 'More cars, so there is something to mirror.', sunray: 'How the shadow on the floor is made.', paint: 'The paint of the car.',
     }), names: { ...VEHICLES_FX.names, paint: CAR_PAINTS.map(p => p.label) } },
   // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its ten cards.
+  // The near sedan with its paint, glass, wear and lamps (stimming-4g2k).
+  compact: { name: 'Compact sedan', file: 'vehicles/compact-tsl.js',
+    family: 'matter', scene: 'Lane', sheet: true, load: () => import('./compactbench.js'), needs: 'WebGPU', run: ['play'], off: COMPACT_FX.neutral, dragsKnobs: true,
+    picks: [
+      { key: 'view', label: 'View', tip: 'Where the camera stands.', list: [['whole', 'Whole car'], ['wheel', 'Wheel'], ['lamp', 'Headlamp'], ['tail', 'Tail lamp'], ['driver', 'Driver\u2019s seat']],
+        loads: { whole: { yaw: 35, pitch: 8, zoom: 1 }, wheel: { yaw: 62, pitch: 6, zoom: 1 }, lamp: { yaw: 28, pitch: 8, zoom: 1 }, tail: { yaw: 150, pitch: 8, zoom: 1 }, driver: { yaw: 0, pitch: 8, zoom: 1 } },
+        tips: { whole: 'All of the car. Drag to go round it.', wheel: 'The front wheel.', lamp: 'The headlamp behind its cover.', tail: 'The tail lamp and its ribs.', driver: 'Out of the driver\u2019s seat. Drag to look round.' } },
+      { key: 'light', label: 'Light', tip: 'The light over the lane.', list: [['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']],
+        loads: { day: { lamps: 0 }, evening: { lamps: 0 }, night: { lamps: 1 } }, tips: { day: 'A high sun and a clear sky.', evening: 'A low sun along the lane.', night: 'One street lamp, and the car\u2019s own lamps.' } },
+    ],
+    chips: v => (v.view === 'whole' ? [['Side', 'Turns the camera to one side of the car.', [['Three quarters', v.yaw === 35, { yaw: 35, pitch: 8 }, 'The front corner.'], ['Front', v.yaw === 0, { yaw: 0, pitch: 5 }, 'Straight at the front.'], ['Side', v.yaw === 90, { yaw: 90, pitch: 4 }, 'The right side.'], ['Back', v.yaw === 180, { yaw: 180, pitch: 6 }, 'Straight at the back.'], ['Above', v.pitch === 60, { yaw: 35, pitch: 60 }, 'From high over the car.']]]] : []),
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }], ['New car', { wear: 0, haze: 0, coat: 1 }]],
+    read: (v, { live, inst }) => [...backendRead(v, { live, inst }), ...(live.calls ? [['', String(live.calls), ' draw calls'], ['', live.triangles.toLocaleString('en'), ' triangles']] : [])],
+    units: { yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(COMPACT_FX, [['paint', 'Colour', 0, CAR_PAINTS.length, 1, 0], ['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', -40, 80, 1, 8], ['zoom', 'Zoom', 0.5, 6, 0.05, 1]], {
+      paint: 'The paint of the car. The first one is its own green.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.',
+    }), names: { ...COMPACT_FX.names, paint: ['Phthalo green', ...CAR_PAINTS.map(p => p.label)] } },
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
     ...onBlock(CUTAWAY_FX, [BLOCK_WIDE, ['Back', { yaw: 205, pitch: 24, zoom: 1, height: -0.6, depth: -3 }, 'From behind: the back wall and the earth sink.'], ['From above', { yaw: 28, pitch: 62, zoom: 1, height: -0.6, depth: -3 }, 'High over the block.']], {}, { off: true, run: ['play'] }) },
   blockskin: { name: 'Block surfaces', file: 'diorama/skin.js', family: 'matter',
@@ -844,6 +866,7 @@ export const BENCH = {
     ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
   weather: { name: 'Weather', file: 'weather.js',
+    gallery: weatherLink,
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.weathered), loadFor: v => v.scene === ON_ALBEDO,
     fallback: { scene: ON_CHART }, fallbackName: 'Road', needs: 'WebGL2',
     start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf }, units: { yaw: [180 / Math.PI, '\u00b0', 0] },
@@ -857,14 +880,14 @@ export const BENCH = {
     names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS } },
   // The Sky and weather system on Albedo: its roots, and a switch for each module that joins it.
   skyweather: { name: 'Sky and weather', file: 'system-skyweather.js',
-    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play'], autoplay: true,
-    start: { ...FX_PRESETS.albedo.weather, storm: 0.45, fog: 0 }, off: { rainOn: 0, paneOn: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf }, read: weatherRead,
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play', 'copy'], autoplay: true,
+    tuning: SKY_TUNING, gallery: skyGallery, start: SKY_TUNING.load({ storm: 0.45, fog: 0 }), off: { rainOn: 0, paneOn: 0 }, fmt: { hour: clockOf }, read: v => weatherRead(v, null, SKY_TUNING.air(v)),
     chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
-      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'rainOn', 'Rain', 'Rain over the terrace. Storm sets how hard it falls.'), flip(v, 'paneOn', 'Pane drops', 'A wet pane in front of the view. Storm and Fog set its drops and mist.')]]],
-    hide: k => k === 'rainOn' || k === 'paneOn',
-    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
+      ['Modules', 'Switch each layer on or off.', [flip(v, 'rainOn', 'Precipitation', 'Show the fall over the terrace. Wet ground and the pane keep their weather.'), flip(v, 'paneOn', 'Pane drops', 'Show the wet pane and its controls.')]]],
+    hide: (k, v) => k === 'rainOn' || k === 'paneOn' || (!v.paneOn && k.startsWith('glass_')) || (!v.rainOn && (k === 'kind' || k.startsWith('precip_'))),
+    ...fromFront(SKY_TUNING.front, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Precipitation', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
       { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.', paneOn: 'A wet pane in front of the view.' }),
-    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
+    names: { ...SKY_TUNING.front.names, view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
     // The roots are Weather's rows; their Dev group stays with the Weather card.
     dev: [] },
   // The Wet pane system on Albedo: the weather's roots, and the pane that joins it.
@@ -940,6 +963,35 @@ export const BENCH = {
     ...fromFront(WETGROUND_FX, [['wet', 'Wetness', 0, 1, 0.01, 1], ['rain', 'Rain', 0, 1, 0.01, 0.6], ['light', 'Intensity', 0, 2, 0.01, 1], ['height', 'Camera height', 0.4, 8, 0.1, 1.7], ['yaw', 'Yaw', -40, 40, 1, 0]], {
       wet: 'How far the rain has soaked the ground; the puddles fill last.', rain: 'How many drops fall into the puddles.', light: 'How bright the lamps, the windows and the signs are.', height: 'How high the eye stands over the street.', yaw: 'Turns the camera, as a drag on the picture does.',
     }) },
+  // Far lamps as points that twinkle, over a town of its own (stimming-snn8).
+  farlights: { name: 'Far lights', file: 'farlights-tsl.js',
+    family: 'light', scene: 'Night town', sheet: true, load: () => import('./farlightsbench.js'), needs: 'WebGPU', run: ['play'], off: { intensity: 0 }, read: backendRead, dragsKnobs: true,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    units: { up: [100, ' %', 0], yaw: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
+    ...fromFront(FARLIGHTS_FX, [['up', 'Lamps', 0, 1, 0.01, 1], ['yaw', 'Yaw', -20, 20, 0.1, 0], ['zoom', 'Zoom', 0.5, 8, 0.05, 1]], {
+      up: 'How far the lamps are up. At dusk they come on one after another.', yaw: 'Turns the camera, as a drag on the picture does.', zoom: 'How near the camera brings the lights.',
+    }) },
+  // Chosen things mirror the scene round them, from a capture in six directions (stimming-779c).
+  reflectprobe: { name: 'Reflection probe', file: 'reflectprobe-tsl.js',
+    family: 'light', scene: 'Test room', sheet: true, load: () => import('./reflectprobebench.js'), needs: 'WebGPU', run: ['play'], off: { amount: 0 }, read: backendRead, dragsKnobs: true,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    units: { sun: [1, '\u00d7', 2], lamp: [1, '\u00d7', 2], zoom: [1, '\u00d7', 2] },
+    ...fromFront(REFLECTPROBE_FX, [['rough', 'Roughness', 0, 1, 0.01, 0.04], ['sun', 'Sun', 0, 2, 0.01, 1], ['lamp', 'Lamp', 0, 8, 0.05, 4], ['zoom', 'Zoom', 0.7, 2, 0.05, 1]], {
+      rough: 'How matt the ball is. A matt ball mirrors a softer picture.', sun: 'How bright the sun through the window is.', lamp: 'How bright the lamp at the ceiling is.', zoom: 'How near the camera stands.',
+    }) },
+  // What things are made of: concrete, wood, brick, asphalt, leaves, tower walls (stimming-tcaj).
+  surfaces: { name: 'Surfaces', file: 'surfaces.js',
+    family: 'matter', scene: 'Sample', sheet: true, load: () => import('./surfacesbench.js'), dragsKnobs: true, off: { ...SURFACES_FX.neutral, fade: 0 }, looks: [['Heavy wear', { wear: 2 }]],
+    callLabel: 'Surface', calls: [['siding', 'Siding'], ['shakes', 'Cedar shingles'], ['roof', 'Asphalt shingles'], ['brick', 'Brick'], ['planks', 'Planks'], ['pole', 'Pole wood'], ['timber', 'Pole, close up'], ['zinc', 'Zinc steel'], ['enamel', 'Transformer paint'], ['paint', 'Worn paint'], ['concrete', 'Painted concrete'], ['metal', 'Painted metal'], ['steel', 'Satin steel'],
+      ['asphalt', 'Asphalt'], ['pavers', 'Pavers'], ['gravel', 'Gravel'], ['turf', 'Turf'], ['leaves', 'Leaves'], ['leafCard', 'Leaf cards'], ['leafCrown', 'Leaf crown'], ['tower', 'Tower wall']],
+    callTips: { siding: 'Painted boards, or roof shingles.', shakes: 'Cedar shingles on a wall.', roof: 'An old three-tab roof, with moss in the joints.', brick: 'Brick with pale mortar.', planks: 'Upright boards with long grain.', pole: 'A treated utility pole.', timber: 'Pole wood with knots, checks and old oil.', zinc: 'Galvanised steel with a faint spangle.', enamel: 'Grey paint with rain streaks and a little rust.', paint: 'One colour that darkens in patches.', concrete: 'White paint on cast concrete.', metal: 'Gloss paint on steel, with chips.', steel: 'Bare steel with hand marks.',
+      asphalt: 'An old lane, with cracks and rain.', pavers: 'Cast slabs, each with its own tone.', gravel: 'Loose crushed stone.', turf: 'Earth and moss under grass.', leaves: 'Thin leaves that glow against the sun.', leafCard: 'Cutout twigs with bright edges in backlight.', leafCrown: 'Cards of four sprigs that take the light as one round crown.', tower: 'Rooms with lamps and blinds. Far off, points of light.' },
+    // Each knob shows on the surfaces it changes.
+    hide: (k, v) => (k === 'leafCrown' ? v.call !== 'leafCrown' : k === 'leafRim' || k === 'leafDensity' ? !['leafCard', 'leafCrown'].includes(v.call) : k === 'cracks' || k === 'fade' || k === 'pools' ? v.call !== 'asphalt' : k === 'lit' || k === 'glint' || k === 'haze' ? v.call !== 'tower' : k === 'relief' ? ['brick', 'turf', 'leaves', 'leafCard', 'leafCrown', 'zinc'].includes(v.call) : k === 'wear' ? ['shakes', 'brick', 'leaves', 'leafCard', 'leafCrown', 'tower'].includes(v.call) : k === 'colour' && ['concrete', 'steel', 'pole', 'timber', 'zinc', 'enamel', 'roof', 'asphalt', 'pavers', 'gravel', 'turf', 'leafCard', 'leafCrown'].includes(v.call)),
+    units: { sun: [1, '\u00b0', 0], turn: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(SURFACES_FX, [['colour', 'Colour', 0, 4, 1, 0], ['sun', 'Sun height', 1, 85, 1, 32], ['turn', 'Sun direction', -180, 180, 1, 48], ['yaw', 'Yaw', -180, 180, 1, 24], ['pitch', 'Pitch', -20, 60, 1, 0], ['zoom', 'Zoom', 0.5, 6, 0.05, 1]], {
+      colour: 'The colour of the sample.', sun: 'How high the sun stands.', turn: 'Where the sun stands round the sample.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'Tilts the camera.', zoom: 'How near the camera stands.',
+    }), names: { colour: ['Red', 'Teal', 'Cream', 'Brown', 'Slate'] } },
   // Fog as a marched volume, near and far. The call is the scene: banks on a night sea, or fog that rushes past.
   // Whiteout is one scene on both backends, number for number.
   fog: { name: 'Fog', file: 'fogvolume.js',

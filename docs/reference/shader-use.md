@@ -15,8 +15,8 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Grade](../../shaderbench/?m=grade) | post | 8 | 17 | 27 | 16 |
 | [Glow](../../shaderbench/?m=glow) | light | 16 | 44 | 19 | 4 |
 | [Film](../../shaderbench/?m=film) | film | – | – | 14 | 0 |
-| [Lens](../../shaderbench/?m=lens) | light | 4 | 7 | 10 | 5 |
-| [Daytime](../../shaderbench/?m=daytime) | sky | 8 | 16 | 9 | 11 |
+| [Daytime](../../shaderbench/?m=daytime) | sky | 8 | 17 | 9 | 10 |
+| [Lens](../../shaderbench/?m=lens) | light | 4 | 7 | 9 | 5 |
 | [Weather](../../shaderbench/?m=weather) | sky | – | – | 7 | 0 |
 | [World precipitation](../../shaderbench/?m=precip) | sky | 1 | 2 | 7 | 5 |
 | [Smoke](../../shaderbench/?m=smoke) | fire | 1 | 10 | 6 | 12 |
@@ -25,13 +25,14 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Pane drops](../../shaderbench/?m=glass) | glass | – | – | 5 | 0 |
 | [Fog](../../shaderbench/?m=fog) | sky | – | – | 5 | 0 |
 | [Volume noise](../../shaderbench/?m=noise) | matter | – | – | 4 | 0 |
+| [Surfaces](../../shaderbench/?m=surfaces) | matter | – | – | 3 | 0 |
 | [Spacecraft camera](../../shaderbench/?m=probe) | film | – | – | 3 | 0 |
 | [Scene GI](../../shaderbench/?m=probegi) | light | – | – | 2 | 0 |
+| [Burnt-in titles](../../shaderbench/?m=burnin) | film | – | – | 2 | 0 |
 | [Gobo](../../shaderbench/?m=gobo) | light | – | – | 2 | 0 |
 | [Sky and weather](../../shaderbench/?m=skyweather) | system | – | – | 1 | 0 |
-| [Fire](../../shaderbench/?m=fire) | fire | – | – | 1 | 12 |
-| [Burnt-in titles](../../shaderbench/?m=burnin) | film | – | – | 1 | 0 |
 | [Screen-space GI and reflections](../../shaderbench/?m=screenlight) | light | – | – | 1 | 0 |
+| [Fire](../../shaderbench/?m=fire) | fire | – | – | 1 | 12 |
 | [Baked light](../../shaderbench/?m=bakedlight) | light | – | – | 1 | 0 |
 | [Caustics](../../shaderbench/?m=caustics) | water | – | – | 1 | 0 |
 | [Pollen film](../../shaderbench/?m=pollen) | water | – | – | 1 | 0 |
@@ -45,6 +46,7 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Explosion](../../shaderbench/?m=explosion) | fire | – | – | 0 | 0 |
 | [Surge](../../shaderbench/?m=surge) | fire | – | – | 0 | 0 |
 | [Vehicles](../../shaderbench/?m=vehicles) | matter | – | – | 0 | 0 |
+| [Compact sedan](../../shaderbench/?m=compact) | matter | – | – | 0 | 0 |
 | [Cutaway](../../shaderbench/?m=cutaway) | matter | – | – | 0 | 0 |
 | [Block surfaces](../../shaderbench/?m=blockskin) | matter | – | – | 0 | 0 |
 | [Block light](../../shaderbench/?m=blocklight) | light | – | – | 0 | 0 |
@@ -57,6 +59,8 @@ Main shelf: a toy with a version that is not archived. The counts come from a te
 | [Block water](../../shaderbench/?m=blockwater) | water | – | – | 0 | 0 |
 | [Far ridge](../../shaderbench/?m=farridge) | sky | – | – | 0 | 0 |
 | [Wet ground](../../shaderbench/?m=wetground) | water | – | – | 0 | 0 |
+| [Far lights](../../shaderbench/?m=farlights) | light | – | – | 0 | 0 |
+| [Reflection probe](../../shaderbench/?m=reflectprobe) | light | – | – | 0 | 0 |
 | [Bokeh](../../shaderbench/?m=bokeh) | light | – | – | 0 | 0 |
 | [Wet pane](../../shaderbench/?m=wetpane) | system | – | – | 0 | 0 |
 | [Picture chain](../../shaderbench/?m=picture) | system | – | – | 0 | 0 |
@@ -69,9 +73,9 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Card | Main-shelf toys | Other toys | Part of |
 |---|---|---|---|
 | Smoke | Whiteout | Cloud in a bottle, Cooling towers, Glowing pickle, Hurricane eye, Lava coast, Mirror ball, Ship launch, Steel line, Superconductor track | no system |
-| Burnt-in titles | S 4417 b | none | no system |
+| Burnt-in titles | S 4417 b, Star Chart | none | no system |
 | Scene GI | Caustic pool, Rose window | Transit hub | no system |
-| Screen-space GI and reflections | Dépanneur | none | no system |
+| Screen-space GI and reflections | Dépanneur | East Van | no system |
 | Baked light | Dépanneur | none | no system |
 | Bokeh | none | none | no system |
 | Fluid 3D | none | Steelworks, Volcano | no system |
@@ -81,6 +85,7 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Fire | Fire | Cooling towers | Smoke, gas and fire |
 | Jet exhaust | none | Jet hover, Night catapult | Smoke, gas and fire |
 | Vehicles | none | Transit hub | no system |
+| Compact sedan | none | East Van | no system |
 | Cutaway | none | Transit hub | no system |
 | Block surfaces | none | Transit hub | no system |
 | Block light | none | Transit hub | no system |
@@ -93,12 +98,14 @@ A card that two or fewer main-shelf toys load, or call where the audit can tell.
 | Block water | none | Transit hub | Sea |
 | Far ridge | none | Transit hub | no system |
 | Gobo | Leaf shadows, S 4417 b | none | no system |
-| Sky and weather | Observatory | Transit hub, Volcano | Sky and weather |
+| Sky and weather | Observatory | East Van, Transit hub, Volcano | Sky and weather |
 | Wet pane | none | none | Wet pane |
 | Picture chain | none | none | Picture chain |
 | Caustics | Caustic pool | none | no system |
 | Pollen film | Caustic pool | none | no system |
 | Wet ground | none | Transit hub | Sky and weather |
+| Far lights | none | East Van | no system |
+| Reflection probe | none | East Van | no system |
 | Photon2D | Prism | none | no system |
 | CRT screen | Sonar | none | no system |
 | Leaf litter | Caustic pool | none | no system |
@@ -255,6 +262,7 @@ No system joins these yet. The table holds what each front states: its role, the
 | Bokeh | Pass | nothing | no other module |
 | Fluid 3D | Part | nothing | Billows, Explosion |
 | Surge | Effect | key, keyColour, ambient, time | Daytime, Explosion, Volume noise |
+| Compact sedan | Bundle | lamps | Vehicles, Reflection probe, Daytime, Surfaces |
 | Cutaway | Part | nothing | Block surfaces, Block light, Vehicles |
 | Block surfaces | Part | wet, rain, time, lamps | Wet ground |
 | Block light | Effect | key, keyColour, ambient, lamps | Scene GI, Vehicles |
@@ -268,6 +276,9 @@ No system joins these yet. The table holds what each front states: its role, the
 | Gobo | Part | sun | no other module |
 | Caustics | Part | key | Water |
 | Pollen film | Part | dt | Water, Leaf litter, Caustics |
+| Far lights | Effect | lamps, time | Daytime, Surfaces, Screen-space GI and reflections, Fog |
+| Reflection probe | Effect | nothing | Screen-space GI and reflections, Daytime, Surfaces, Vehicles |
+| Surfaces | Part | wet, key | Daytime, Wet ground, Screen-space GI and reflections |
 | Photon2D | Effect | nothing | no other module |
 | CRT screen | Effect | nothing | Flash guard |
 | Leaf litter | Part | wet, key | Weather, Daytime, Caustics, Wet ground |

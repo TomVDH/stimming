@@ -161,13 +161,13 @@ menuEntries.push('shared/surfaces-gl.ts');
 // The airplane's geometry and flight paths, for the lab and Albedo.
 menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
-menuEntries.push('shared/surfaces.ts');
+menuEntries.push('shared/surfaces.ts', 'shared/surfaces-outdoor.ts', 'shared/surfaces-fx.ts');
 // The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
-menuEntries.push('shared/conditions.ts');
+menuEntries.push('shared/conditions.ts', 'shared/weather-tuning.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).
 menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts', 'shared/system-picture.ts', 'shared/system-wetpane.ts', 'shared/system-seastate.ts', 'shared/devtree.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactnear', 'compactplate', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'coach', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'redhst', 'bluehst', 'doubledeck', 'shunter', 'freight', 'commuter', 'ferry', 'marine', 'mirror', 'mirror-tsl', 'pass', 'pass-tsl', 'beams', 'trace', 'trace-tsl', 'cars-tsl', 'bvh', 'subway', 'metro', 'firstmetro', 'lighttrain', 'corridor', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+menuEntries.push(...['compact-fx', 'compact-tsl', 'looks-tsl', 'index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactnear', 'compactplate', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'coach', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'redhst', 'bluehst', 'doubledeck', 'shunter', 'freight', 'commuter', 'ferry', 'marine', 'mirror', 'mirror-tsl', 'pass', 'pass-tsl', 'beams', 'trace', 'trace-tsl', 'cars-tsl', 'bvh', 'subway', 'metro', 'firstmetro', 'lighttrain', 'corridor', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
 // Diorama kit: the parts of a cut-open block (stimming-mgeh).
 menuEntries.push(...readdirSync(join(root, 'shared/diorama')).filter(f => f.endsWith('.ts')).map(f => `shared/diorama/${f}`));
 // CRT screen: a phosphor tube face for raw WebGL2.
@@ -189,6 +189,10 @@ menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
 menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
 // Pollen film: dust that floats on water, for both backends (stimming-867q).
 menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.ts');
+// Far lights: far lamps as points that twinkle, for WebGPURenderer (stimming-snn8).
+menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
+// Reflection probe: chosen things mirror the scene round them, for WebGPURenderer (stimming-779c).
+menuEntries.push('shared/reflectprobe-fx.ts', 'shared/reflectprobe-tsl.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

@@ -637,6 +637,42 @@ Takes: `sun`.
 | Lamp sway | `sway` | 0 | 1 | 0 | Swings the light, as a street lamp on a pole. |
 | Blur taps | `taps` | 25 % | 100 % | 100 % | The share of the blur’s samples; fewer is faster. |
 
+### Far lights
+
+Card: [`shaderbench/?m=farlights`](../../shaderbench/?m=farlights). Files: `shared/farlights-tsl.js`.
+Backends: WebGPU `farlights-tsl.js`, WebGL2 `farlights-tsl.js`.
+Scene: Night town.
+Role: Effect. Systems: none.
+Takes: `lamps`, `time`.
+Works with: Daytime, Surfaces, Screen-space GI and reflections, Fog.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `intensity` | 0× | 4× | 1× | How bright the lamps are. |
+| Point size | `size` | 0.5 px | 4 px | 0.8 px | The smallest radius of a point. A larger point is dimmer, so its light stays the same. |
+| Glare | `glare` | 0× | 4× | 1× | The soft halo round each point: the eye, the lens and the haze. |
+| Pool of light | `pool` | 0× | 4× | 1× | The street and the trees that each lamp lights up. |
+| Flicker | `flicker` | 0× | 3× | 1× | How much warm air makes the lights twinkle. It grows with distance; 1 is a mild evening. |
+| Behind leaves | `leaves` | 0 % | 100 % | 35 % | The share of lights that moving branches cover now and then. |
+| Colour flicker | `colour` | 0 % | 100 % | 40 % | How far red and blue twinkle apart. |
+| Beacon pulse | `pulse` | 0 % | 100 % | 100 % | How deep the red beacons on tall roofs pulse. |
+| Image motion | `dance` | 0 px | 2 px | 0.35 px | How far a light jumps about at ten kilometres. |
+
+### Reflection probe
+
+Card: [`shaderbench/?m=reflectprobe`](../../shaderbench/?m=reflectprobe). Files: `shared/reflectprobe-tsl.js`.
+Backends: WebGPU `reflectprobe-tsl.js`, WebGL2 `reflectprobe-tsl.js`.
+Scene: Test room.
+Role: Effect. Systems: none.
+Works with: Screen-space GI and reflections, Daytime, Surfaces, Vehicles.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Strength | `amount` | 0 % | 100 % | 100 % | How much of the captured scene shows. At 0 only the sky reflects. |
+| Capture distance | `reach` | 10 m | 200 m | 60 m | Things farther away than this do not reflect. |
+| Box projection | `box` | Off | On | On | Puts near walls and ground at their true place in the reflection. |
+| Faces per frame | `faces` | 1 | 6 | 1 | Parts of the capture drawn in one frame; 6 is quickest and costs most. |
+
 ## Post
 
 ### Grade
@@ -861,7 +897,7 @@ Works with: Weather.
 
 | Knob | Key | Low | High | Default | Tip |
 |---|---|---|---|---|---|
-| Fall speed | `fall` | 0 m/s | 12 m/s | 1.1 m/s | How fast the drops fall. |
+| Fall speed | `fall` | 0 m/s | 14 m/s | 1.1 m/s | How fast the drops fall. |
 | Drop radius | `radius` | 0 mm | 4 mm | 1.8 mm | The size of a drop or a flake. |
 | Radius variance | `radiusVar` | 0 mm | 4 mm | 1.6 mm | How much the size varies from drop to drop. |
 | Drift width | `flutter` | 0 m | 1 m | 0.35 m | How far a flake drifts side to side. |
@@ -1290,6 +1326,31 @@ Scene: Plain floor.
 | Damper | `busDamp` | 0.05 | 1 | 0.3 | How fast a bus stops its swing. 1 stops it at once. |
 | Weight height (m) | `busHigh` | 0.2 | 2 | 1 | The height of a bus's weight. A high weight leans and dives more. |
 
+### Compact sedan
+
+Card: [`shaderbench/?m=compact`](../../shaderbench/?m=compact). Files: `shared/vehicles/compact-tsl.js`.
+Backends: WebGPU `vehicles/compact-tsl.js`, WebGL2 `vehicles/compact-tsl.js`.
+Scene: Lane.
+Role: Bundle. Systems: none.
+Takes: `lamps`.
+Works with: Vehicles, Reflection probe, Daytime, Surfaces.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Clear coat | `coat` | 0 % | 100 % | 45 % | How strongly the clear coat over the paint shines. |
+| Coat roughness | `haze` | 0 | 0.6 | 0.14 | How blurred the shine is. 0 is a new coat. |
+| Metallic | `metal` | 0 % | 100 % | 100 % | How much metal flake the paint holds. 0 is a plain colour. |
+| Flake roughness | `soft` | 0.18 | 0.8 | 0.37 | How wide the light spreads in the metal flakes. |
+| Glass reflection | `paneShine` | 0× | 5× | 2.2× | How strongly the windows mirror. 1 is one face of a pane. |
+| Glass metallic | `paneMetal` | 0 % | 100 % | 0 % | Turns the windows into dark mirrors. |
+| Glass roughness | `paneSoft` | 0 | 0.6 | 0.1 | How blurred the reflection in the windows is. |
+| Glass opacity | `paneDark` | 0 % | 100 % | 30 % | How much the windows hide the cabin. |
+| Wear | `wear` | 0 % | 100 % | 100 % | Dust, rust and oil below the car, and worn patches in the cabin. |
+| Headlamps | `lamps` | 0 % | 100 % | 0 % | How bright the headlamps and the tail lamps burn. |
+| Stop lamps | `brake` | Off | On | Off | The red lamps of the brakes. |
+| Indicators | `signal` | Off | Both | Off | The amber lamps that blink. |
+| Reversing lamps | `reverse` | Off | On | Off | The white lamps beside the number plate. |
+
 ### Cutaway
 
 Card: [`shaderbench/?m=cutaway`](../../shaderbench/?m=cutaway). Files: `shared/diorama/cut.js`.
@@ -1316,6 +1377,28 @@ Works with: Wet ground.
 | Relief | `relief` | 0× | 3× | 0.8× | How deep the joints, the grit and the grain look. |
 | Sky reflection | `shine` | 0× | 3× | 0.7× | How strongly metal and glass mirror the sky. |
 | Window light | `glow` | 0× | 4× | 0.35× | How bright the lit windows are when the lamps are on. |
+
+### Surfaces
+
+Card: [`shaderbench/?m=surfaces`](../../shaderbench/?m=surfaces). Files: `shared/surfaces.js`.
+Scene: Sample.
+Role: Part. Systems: none.
+Takes: `wet`, `key`.
+Works with: Daytime, Wet ground, Screen-space GI and reflections.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Relief | `relief` | 0× | 3× | 1× | How deep joints, grain and stones look. |
+| Wear | `wear` | 0× | 2× | 1× | Dirt, stains, chips and faded paint. |
+| Cracks | `cracks` | 0 % | 100 % | 100 % | How much of the cracks in old asphalt shows. |
+| Fade | `fade` | 0 % | 100 % | 0 % | The age of the asphalt. 0 is fresh and black, 1 is pale grey with a net of cracks. |
+| Standing water | `pools` | 0 % | 100 % | 50 % | How far rain fills the low middle of the asphalt. 0 is dry. |
+| Lit windows | `lit` | 0× | 12× | 1× | The number of tower windows with light. 1 is early evening. |
+| Light size | `glint` | 0.3× | 1.5× | 0.65× | How much of a tower window its light fills. 1 is the whole pane. |
+| Light blur | `haze` | 0 % | 100 % | 60 % | How soft the edge of each window light is. |
+| Leaf rim | `leafRim` | 0× | 3× | 1× | Brightens leaf edges when the light is behind them. |
+| Leaf density | `leafDensity` | 0 % | 100 % | 55 % | Keeps more of each leaf at a distance and closes small gaps. |
+| Crown shade | `leafCrown` | 0 % | 100 % | 80 % | Shades the cards of a tree as one round crown. 0 shades each card alone. |
 
 ### Photon2D
 
@@ -1400,6 +1483,58 @@ Gives: `cover`, `time`, `cloudTravel`, `cloudLight`, `storm`, `dt`, `wind`, `rai
 |---|---|---|---|---|---|
 | Storm | `storm` | 0 % | 100 % | 20 % | Wind, cloud and rain or snow, as one value. |
 | Fog | `fog` | 0 % | 100 % | 0 % | Fog thickens the air and stills the wind. |
+| Playback | `sequence` | Off | Pause | Off | Visit both skies and return to Storm and Fog. Off rewinds. |
+| First sky | `firstSky` | Clear | Downpour | Clouds | First target for Storm and Fog. Manual settings stay fixed. |
+| Second sky | `secondSky` | Clear | Downpour | Rain | Last target before the starting sky returns. |
+| Fade time | `fadeTime` | 1 s | 120 s | 7 s | Time to move from one sky to the next. |
+| Hold time | `holdTime` | 0 s | 120 s | 3 s | Time at each sky before the next change. |
+| Wind speed | `speed` | 0 m/s | 40 m/s | 0 m/s | Mean wind near the ground. |
+| Direction | `bearing` | 0° | 360° | 110° | Downwind, clockwise from north. |
+| Gust strength | `gustStrength` | 0 % | 100 % | 35 % | How much the wind varies. Zero holds it steady. |
+| Gust frequency | `gustRate` | 0.1× | 5× | 1× | How fast gusts come and go. |
+| Cloud speed | `upper` | 0 m/s | 80 m/s | 14 m/s | Wind at the low cloud layer. |
+| Haze | `hazeLevel` | 0 % | 100 % | 25 % | How much haze scatters the light. |
+| Fog density | `mist` | 0 /km | 50 /km | 0 /km | Ground density. Visibility in km is about 3 divided by this number. |
+| Fog height | `height` | 1 m | 500 m | 200 m | Height where fog density falls to 37 % of its ground value. |
+| Direct sunlight | `sunShare` | 0 % | 100 % | 100 % | Share of direct light that crosses the fog. |
+| Wetness | `wet` | 0 % | 100 % | 0 % | Water on the ground. Auto follows rainfall over time. |
+| Wetting time | `wets` | 0.1 s | 120 s | 5 s | Seconds to gain 63 % of the water still to accumulate. |
+| Drying time | `dries` | 0.1 s | 300 s | 12 s | Seconds to lose 63 % of the excess water. |
+| Cloud cover | `clouddeck_cover` | 0 % | 100 % | 25 % | How much of the sky the low clouds fill: 0 is clear, 1 is overcast. |
+| Cloud base | `clouddeck_base` | 0.3 km | 4 km | 1.4 km | Height of the underside before any folds or wall cloud, in km. |
+| Cloud top | `clouddeck_top` | 0.8 km | 8 km | 3.6 km | The tallest a cloud can stand, in km. Scattered cloud reaches about half of it. |
+| Density | `clouddeck_dens` | 1 /km | 30 /km | 9 /km | Light lost per km of cloud. Low is thin and hazy, high is solid and white. |
+| Pattern | `clouddeck_pattern` | 0 | 40 | 1 | Another stretch of the same sky. |
+| High cloud | `clouddeck_high` | 0 % | 100 % | 30 % | How much of the sky the thin high sheet fills. It turns red from below after sunset. |
+| High cloud height | `clouddeck_sheet` | 5 km | 12 km | 7 km | In km. A higher sheet keeps the sun longer after sunset. |
+| Type | `kind` | Auto | Hail | Auto | Auto blends drizzle, rain and downpour as intensity rises. |
+| Fall intensity | `amount` | 0 % | 100 % | 0 % | How much rain, snow or ice falls. Zero stops the fall. |
+| Fall speed | `precip_fall` | 0 m/s | 14 m/s | 1.1 m/s | How fast the drops fall. |
+| Drop radius | `precip_radius` | 0 mm | 4 mm | 1.8 mm | The size of a drop or a flake. |
+| Radius variance | `precip_radiusVar` | 0 mm | 4 mm | 1.6 mm | How much the size varies from drop to drop. |
+| Drift width | `precip_flutter` | 0 m | 1 m | 0.35 m | How far a flake drifts side to side. |
+| Drift rate | `precip_rate` | 0 rad/s | 4 rad/s | 1.3 rad/s | How fast a flake drifts. |
+| Drift variance | `precip_rateVar` | 0 rad/s | 4 rad/s | 2.1 rad/s | How much the drift speed varies. |
+| Phase g | `precip_lobe` | -0.5 | 0.95 | 0.55 | Above 0, drops shine when the lamp is behind them. |
+| Exposure time | `precip_expo` | 0 ms | 100 ms | 17 ms | The length of the streak: how far a drop falls in one exposure. |
+| Puddles | `wetground_puddles` | 0 % | 100 % | 50 % | How much of the ground lies under water in heavy rain. |
+| Darkening | `wetground_dark` | 0 % | 100 % | 50 % | How much darker a wet surface is. |
+| Film roughness | `wetground_film` | 0.05 | 1 | 0.3 | Low is a smooth film that mirrors clearly. |
+| Puddle roughness | `wetground_still` | 0 | 0.6 | 0.16 | Low is still, clean water; high blurs the reflection in a puddle. |
+| Rain rings | `wetground_rings` | 0 % | 100 % | 100 % | The rings that drops make in the puddles. |
+| Swell slope | `water_swell` | 0 | 0.04 | 0.012 | The long waves’ slope. |
+| Chop slope | `water_chop` | 0 | 0.4 | 0.16 | The fine waves’ slope. |
+| Wave grouping | `water_sets` | 0 | 1 | 0.5 | 0 is even waves; 1 is groups with calm between. |
+| Rain ripples | `water_rain` | 0 | 1 | 0 | How hard the rain falls on the water. |
+| Ripple size | `water_ringSize` | 0.1× | 3× | 0.6× | 1 makes rings up to 1.4 m wide. |
+| Drop amount | `glass_wet` | 0 | 1.4 | 1 | How many beads and runs the pane holds. |
+| Large-drop cull | `glass_strip` | 0 | 1 | 1 | Thins out the big beads. |
+| Drop density | `glass_dens` | 0 | 2 | 1 | Thins out all beads. |
+| Trail length | `glass_tl0` | 0 | 4 | 1 | How long the wet trail behind a run is. |
+| Stick-slip | `glass_stick` | 0 | 1 | 0 | How much a run clings before it slips; 0 slides freely. |
+| Condensation | `glass_fog` | 0 % | 100 % | 0 % | Mist over the glass, from clear to fogged up. |
+| Condensation edge | `glass_grow` | 0 % | 100 % | 0 % | Mist that grows in from the edge of the pane. |
+| Drop scale | `glass_scale` | 0.1 | 2 | 0.45 | Lower makes bigger drops. |
 
 ### Wet pane
 

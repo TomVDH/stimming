@@ -14,6 +14,7 @@
 // Call it before a mesh matrix goes into its geometry or after; it reads the raw points.
 import { Matrix4, ShapeUtils } from 'three';
 import { swayMatrix } from './car.js';
+import { lookMaterial, lookOf } from './looks-tsl.js';
 
 // The body turns about this height; car.ts holds the number.
 const ROLL_Y = swayMatrix(new Matrix4(), { y: 0, pitch: 1, roll: 0 }).elements[12];
@@ -54,8 +55,11 @@ function twin(G, m) {
  *   turn: a vec2, the light of the left and the right indicators, 0 to 1; blink() of car.ts makes them.
  *   power: the indicators' share of the lamps' strength. head, tail, brake: a light of the toy's own, as { r, g, b }.
  *   back: the close-up sedan's reversing lamps, 0 to 1. It takes no power, head, tail or brake.
+ * @param o.looks true: the metallic paint, the lamp ribs and the plastic of looks-tsl.ts, as on WebGL2.
+ *   An object gives the settings of lookMaterial() too.
+ * @param o.still true: the toy moves the parts itself, so the points stay as they are.
  */
-export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 'vec4'), lamps = null } = {}) {
+export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 'vec4'), lamps = null, looks = false, still: parked = false } = {}) {
   const { Fn, attribute, cos, cross, dot, float, length, materialColor, max, mat3, mix, normalGeometry, normalLocal, positionGeometry, pow, sin, smoothstep, step, vec2, vec3, vec4, vertexColor } = T;
   const at = p => (place ? place.mul(vec4(p, 1)).xyz : p);
   const still = Fn(() => at(positionGeometry))();
@@ -149,8 +153,9 @@ export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 've
   for (const o of car.group.children) {
     const m = o.material;
     if (!made.has(m)) {
-      const n = twin(G, m);
-      n.positionNode = o.geometry.attributes.hub ? moves : still;
+      // lookMaterial() keeps the pictures and the glow of a part too.
+      const n = looks && (lookOf(m) || (parked && m.isMeshStandardMaterial)) ? lookMaterial(T, G, m, looks === true ? {} : looks) : twin(G, m);
+      if (!parked) n.positionNode = o.geometry.attributes.hub ? moves : still;
       const lamp = m.userData.lamp;
       if (lamp) n.userData.lamp = lamp;
       if (lamp && lamps) {
