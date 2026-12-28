@@ -89,8 +89,11 @@ export const UNIFORMS = { uRmLQ: 'int', uRmLSet: 'int', uRmLNB: 'int', uRmLS: 'i
  * @param {(test: any, yes: any, no: any, type: string, heavy?: boolean) => any} pick A choice of two values.
  * @param {boolean} lite
  * @param {string} [use] The use of the rooms, from uses.js; '' holds them all.
+ * @param {{contacts: Function, hit: Function}} [mesh] Full rooms only. contacts sets the box and sill ranges for window wi.
+ * hit writes the nearest opaque hit in room space, leaves tf at wall depth on a miss and returns the first box still to trace.
  */
-export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
+export function roomFns(T, R, G, F, ret, pick, lite, use = '', mesh) {
+  if (mesh && (lite || use)) throw Error('Mesh hits need the full room shader');
   const RM_AIM = () => T.vec3(0, -0.316, -0.949);
   const RM_BRASS = () => T.vec3(0.85, 0.56, 0.24);
   const RM_NONE = () => T.vec4(0, 0, 0, -1);
@@ -787,6 +790,165 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     G.rmPrN.assign(nn);
     return best;
   });
+  const paintProfile = ({ own, hq, nn, hR, H, hs, seed, d }) => {
+    const m = own.x.toVar();
+    const an = T.atan(hq.z, hq.x).toVar();
+    const y = own.y.toVar();
+    const fine = T.float(1).sub(T.smoothstep(0.002, 0.008, G.rmPx)).toVar();
+    const h = rmPick(hs, own.z.mul(3).add(120)).toVar();
+    const col = T.vec3(0.5).toVar();
+    const glow = T.vec3(0).toVar();
+    const gloss = T.float(0).toVar();
+    T.If(m.lessThan(2.5), () => {
+      col.assign(pick(h.lessThan(0.26), T.vec3(0.68, 0.65, 0.59), pick(h.lessThan(0.44), T.vec3(0.27, 0.4, 0.34), pick(h.lessThan(0.6), T.vec3(0.5, 0.29, 0.09), pick(h.lessThan(0.76), T.vec3(0.045, 0.085, 0.19), pick(h.lessThan(0.9), T.vec3(0.44, 0.17, 0.09), T.vec3(0.035), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'));
+      T.If(m.greaterThan(1.5), () => {
+        col.assign(col.mul(T.float(1).sub(T.float(0.4).mul(fine).mul(T.smoothstep(0.2, 1, T.abs(T.sin(an.mul(13))))))));
+      });
+      gloss.assign(T.float(0.7));
+    }).ElseIf(m.lessThan(3.5), () => {
+      col.assign(T.mix(T.vec3(0.5, 0.41, 0.31), T.vec3(0.2, 0.18, 0.165), T.step(0.65, h)).mul(T.float(1).sub(T.float(0.45).mul(fine).mul(T.step(0.9, rmHash(T.floor(T.vec2(an.mul(14), hq.y.mul(320)))))))));
+    }).ElseIf(m.lessThan(4.5), () => {
+      col.assign(T.vec3(0.5, 0.33, 0.12).mul(T.float(0.65).add(T.float(0.6).mul(nn.y).mul(nn.y))));
+      gloss.assign(T.float(1.4));
+    }).ElseIf(m.lessThan(5.5), () => {
+      col.assign(T.vec3(0.028, 0.028, 0.032));
+      gloss.assign(T.float(0.35));
+    }).ElseIf(m.lessThan(6.5), () => {
+      const face = T.abs(T.dot(nn, d)).toVar();
+      const up = T.fract(y).sub(0.78).toVar();
+      T.If(H.greaterThan(1).and(hR.lessThan(0.3)), () => {
+        up.assign(y.sub(0.9).mul(2));
+      });
+      col.assign(T.vec3(0.7, 0.62, 0.5));
+      glow.assign(T.vec3(1, 0.66, 0.36).mul(T.float(0.3).add(T.float(0.55).mul(T.exp(T.float(-14).mul(up).mul(up))))).mul(T.float(0.55).add(T.float(0.45).mul(face))).mul(T.float(1).add(T.float(1.1).mul(own.w))));
+      glow.assign(glow.mul(T.float(1).add(T.float(0.1).mul(fine).mul(T.sin(an.mul(90))))));
+    }).ElseIf(m.lessThan(7.5), () => {
+      col.assign(T.vec3(0.008, 0.018, 0.01));
+      gloss.assign(T.float(1.3));
+    }).ElseIf(m.lessThan(8.5), () => {
+      const u = an.div(1.15).toVar();
+      const line = T.step(0.5, T.fract(hq.y.mul(130))).mul(T.step(T.abs(u), 0.6)).mul(T.step(hq.y, 0.11)).toVar();
+      col.assign(pick(T.abs(u).greaterThan(1), T.vec3(0.008, 0.018, 0.01), T.mix(T.vec3(0.66, 0.62, 0.52), T.vec3(0.16, 0.14, 0.12), T.float(0.6).mul(fine).mul(line)), 'vec3'));
+      T.If(T.abs(u).lessThan(1).and(hq.y.greaterThan(0.118)), () => {
+        col.assign(pick(h.lessThan(0.5), T.vec3(0.36, 0.05, 0.05), T.vec3(0.08, 0.14, 0.1), 'vec3'));
+      });
+      gloss.assign(pick(T.abs(u).greaterThan(1), T.float(1.3), T.float(0), 'float'));
+    }).ElseIf(m.lessThan(9.5), () => {
+      col.assign(pick(h.lessThan(0.5), T.vec3(0.24, 0.02, 0.03), T.vec3(0.5, 0.36, 0.13), 'vec3'));
+      gloss.assign(T.float(1));
+    }).ElseIf(m.lessThan(11.5), () => {
+      col.assign(T.vec3(0.13, 0.006, 0.018));
+      gloss.assign(T.float(0.6));
+    }).ElseIf(m.lessThan(12.5), () => {
+      col.assign(T.vec3(0.5, 0.25, 0.05));
+      gloss.assign(T.float(0.7));
+    }).ElseIf(m.lessThan(13.5), () => {
+      col.assign(T.vec3(0.66, 0.6, 0.48));
+      glow.assign(T.vec3(1, 0.5, 0.16).mul(0.75).mul(T.smoothstep(0.35, 0.95, y)));
+    }).ElseIf(m.lessThan(14.5), () => {
+      col.assign(T.vec3(0));
+      glow.assign(T.mix(T.vec3(3.2, 1.5, 0.35), T.vec3(3.4, 2.7, 1.5), T.abs(T.dot(nn, d))));
+    }).ElseIf(m.lessThan(15.5), () => {
+      col.assign(pick(h.lessThan(0.45), T.vec3(0.4, 0.24, 0.12), pick(h.lessThan(0.75), T.vec3(0.16, 0.08, 0.042), T.vec3(0.55, 0.42, 0.27), 'vec3'), 'vec3').mul(T.float(0.82).add(T.float(0.36).mul(rmNoise(T.vec2(hq.x.mul(60).add(hq.y.mul(4)), hq.z.mul(60).add(seed)))))));
+      gloss.assign(T.float(0.2));
+    }).ElseIf(m.lessThan(16.5), () => {
+      col.assign(T.vec3(0.72, 0.24, 0.02).mul(T.float(0.94).add(T.float(0.12).mul(fine).mul(rmHash(T.floor(hq.xy.mul(700)))))));
+      gloss.assign(T.float(0.3));
+    }).ElseIf(m.lessThan(17.5), () => {
+      col.assign(T.vec3(0.74, 0.52, 0.05));
+      gloss.assign(T.float(0.25));
+    }).ElseIf(m.lessThan(18.5), () => {
+      col.assign(T.mix(T.vec3(0.42, 0.035, 0.025), T.vec3(0.5, 0.36, 0.06), T.smoothstep(0.35, 0.8, rmNoise(T.vec2(an.mul(9), hq.y.mul(30).add(hq.x.mul(20)))))));
+      gloss.assign(T.float(0.6));
+    }).ElseIf(m.lessThan(19.5), () => {
+      col.assign(pick(hR.lessThan(0.1), T.vec3(0.1, 0.26, 0.09).mul(T.float(0.8).add(T.float(0.4).mul(T.abs(T.sin(an.mul(7)))))), T.vec3(0.27, 0.42, 0.06), 'vec3'));
+      gloss.assign(pick(hR.lessThan(0.1), T.float(0.15), T.float(0.6), 'float'));
+    }).ElseIf(m.lessThan(20.5), () => {
+      col.assign(T.vec3(0.07, 0.15, 0.04));
+    }).ElseIf(m.lessThan(21.5), () => {
+      col.assign(pick(h.lessThan(0.3), T.vec3(0.68, 0.3, 0.34), pick(h.lessThan(0.55), T.vec3(0.7, 0.66, 0.58), pick(h.lessThan(0.8), T.vec3(0.62, 0.07, 0.06), T.vec3(0.7, 0.36, 0.14), 'vec3'), 'vec3'), 'vec3'));
+      const scallop = T.abs(T.sin(T.atan(nn.z, nn.x).mul(2.5))).toVar();
+      const ring = T.acos(T.clamp(nn.y, -1, 1)).mul(2.3).sub(T.float(0.55).mul(scallop)).toVar();
+      col.assign(col.mul(T.mix(0.45, 1.1, T.smoothstep(0, 0.6, T.fract(ring))).mul(T.float(0.85).add(T.float(0.15).mul(scallop)))));
+    }).ElseIf(m.lessThan(22.5), () => {
+      col.assign(T.vec3(0.7, 0.45, 0.04).mul(T.float(0.8).add(T.float(0.3).mul(fine).mul(rmHash(T.floor(hq.xy.mul(500)))))));
+    }).ElseIf(m.lessThan(23.5), () => {
+      col.assign(T.vec3(0.6, 0.48, 0.34).mul(T.float(0.7).add(T.float(0.5).mul(rmNoise(T.vec2(hq.x.mul(260).add(hq.z.mul(190)), hq.y.mul(34)))))));
+    }).ElseIf(m.lessThan(24.5), () => {
+      const wax = pick(h.lessThan(0.33), T.vec3(1, 0.42, 0.08), pick(h.lessThan(0.66), T.vec3(0.5, 1, 0.45), T.vec3(1, 0.25, 0.4), 'vec3'), 'vec3').toVar();
+      const liq = pick(h.lessThan(0.33), T.vec3(0.6, 0.07, 0.3), pick(h.lessThan(0.66), T.vec3(0.06, 0.24, 0.6), T.vec3(0.24, 0.1, 0.65), 'vec3'), 'vec3').toVar();
+      const f = T.float(0).toVar();
+      T.Loop({ start: T.int(0), end: T.int(3), type: 'int', condition: '<', name: 'i' }, ({ i }) => {
+        const w = T.float(i).toVar();
+        const cy = T.float(0.52).add(T.float(0.24).mul(T.sin(R.uRoomT.mul(T.float(0.23).add(T.float(0.07).mul(w))).add(w.mul(2.1)).add(seed)))).toVar();
+        const sz = T.float(0.1).sub(T.float(0.018).mul(w)).toVar();
+        const q = T.vec2(y.sub(cy).mul(0.85), T.float(0.16).mul(T.float(1).sub(T.abs(T.dot(nn, d))))).toVar();
+        f.assign(f.add(sz.mul(sz).div(T.dot(q, q).add(0.002))));
+      });
+      col.assign(T.vec3(0.03));
+      glow.assign(T.mix(liq.mul(0.75), wax.mul(1.35), T.smoothstep(0.8, 1.15, f)).mul(T.float(0.55).add(T.float(0.45).mul(T.abs(T.dot(nn, d))))));
+      gloss.assign(T.float(0.8));
+    }).ElseIf(m.lessThan(25.5), () => {
+      col.assign(T.vec3(0.4, 0.41, 0.43).mul(T.float(0.6).add(T.float(0.5).mul(nn.y).mul(nn.y))));
+      gloss.assign(T.float(1.2));
+    }).ElseIf(m.lessThan(26.5), () => {
+      col.assign(T.vec3(0.7, 0.69, 0.66).mul(T.float(0.9).add(T.float(0.1).mul(fine).mul(T.step(0.5, T.fract(hq.y.mul(9)))))));
+    }).ElseIf(m.lessThan(27.5), () => {
+      col.assign(pick(h.lessThan(0.3), T.vec3(0.4, 0.25, 0.13), pick(h.lessThan(0.55), T.vec3(0.62, 0.5, 0.36), pick(h.lessThan(0.75), T.vec3(0.42, 0.42, 0.44), pick(h.lessThan(0.9), T.vec3(0.62, 0.36, 0.38), T.vec3(0.66, 0.64, 0.6), 'vec3'), 'vec3'), 'vec3'), 'vec3').mul(T.float(0.8).add(T.float(0.35).mul(rmNoise(hq.xy.mul(300).add(hq.z.mul(170)))))));
+    }).ElseIf(m.lessThan(28.5), () => {
+      const sea = rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(2.2), nn.y.mul(3)).add(3)).add(T.float(0.5).mul(rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(7), nn.y.mul(9))))).toVar();
+      col.assign(T.vec3(0.6));
+      glow.assign(T.vec3(1, 0.9, 0.72).mul(T.float(0.55).add(T.float(0.75).mul(T.smoothstep(0.5, 1, sea)))).mul(T.float(0.5).add(T.float(0.5).mul(T.abs(T.dot(nn, d))))));
+    }).ElseIf(m.lessThan(29.5), () => {
+      col.assign(T.vec3(0.5, 0.28, 0.2));
+      glow.assign(T.vec3(1, 0.42, 0.14).mul(T.float(0.35).add(T.float(1.1).mul(T.pow(T.abs(T.dot(nn, d)), 1.5)))).mul(T.float(0.75).add(T.float(0.5).mul(rmNoise(hq.xy.mul(90).add(hq.z.mul(60)))))));
+    }).ElseIf(m.lessThan(30.5), () => {
+      const land = rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(1.6).add(hs), nn.y.mul(3.2))).add(T.float(0.4).mul(rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(6), nn.y.mul(9))))).toVar();
+      col.assign(T.mix(T.vec3(0.06, 0.2, 0.42), T.mix(T.vec3(0.3, 0.38, 0.14), T.vec3(0.5, 0.4, 0.22), rmNoise(nn.xy.mul(5))), T.smoothstep(0.72, 0.8, land)));
+      col.assign(T.mix(col, T.vec3(0.6), T.float(0.25).mul(fine).mul(T.smoothstep(0.9, 1, T.abs(T.fract(nn.y.mul(4)).mul(2).sub(1))))));
+      gloss.assign(T.float(0.6));
+    }).ElseIf(m.lessThan(31.5), () => {
+      col.assign(T.vec3(0.62, 0.5, 0.3));
+    }).ElseIf(m.lessThan(33.5), () => {
+      const layer = T.float(0.8).add(T.float(0.25).mul(fine).mul(T.sin(hq.y.mul(260).add(T.float(2).mul(rmNoise(T.vec2(an.mul(3), hq.y.mul(9)))))))).toVar();
+      const charred = T.smoothstep(0.45, 0.8, rmNoise(T.vec2(an.mul(5), hq.y.mul(14)))).toVar();
+      col.assign(pick(m.lessThan(32.5), T.mix(T.vec3(0.42, 0.2, 0.09), T.vec3(0.14, 0.06, 0.03), charred), T.mix(T.vec3(0.62, 0.42, 0.18), T.vec3(0.4, 0.2, 0.07), charred), 'vec3').mul(layer));
+      gloss.assign(T.float(0.5));
+    }).ElseIf(m.lessThan(34.5), () => {
+      const a1 = T.atan(nn.z, nn.x).toVar();
+      const tt = R.uRoomT.mul(0.6).toVar();
+      const f1 = rmNoise(T.vec2(a1.mul(2).add(tt), nn.y.mul(3).sub(tt.mul(0.7)))).toVar();
+      const f2 = rmNoise(T.vec2(a1.mul(3).sub(tt.mul(0.8)), nn.y.mul(4).add(5))).toVar();
+      col.assign(T.vec3(0.03, 0.01, 0.06));
+      glow.assign(T.vec3(0.75, 0.3, 1).mul(1.6).mul(T.pow(T.float(1).sub(T.abs(f1.sub(0.5)).mul(2)), 14).add(T.float(0.7).mul(T.pow(T.float(1).sub(T.abs(f2.sub(0.5)).mul(2)), 18)))).add(T.vec3(1, 0.45, 0.8).mul(0.9).mul(T.pow(T.abs(T.dot(nn, d)), 6))).add(T.vec3(0.05, 0.02, 0.09)));
+      gloss.assign(T.float(1.2));
+    }).ElseIf(m.lessThan(35.5), () => {
+      const sw = rmNoise(hq.xz.mul(9).add(T.vec2(T.sin(R.uRoomT.mul(0.2)), T.cos(R.uRoomT.mul(0.2))).mul(0.6))).toVar();
+      col.assign(T.mix(T.vec3(0.42, 0.2, 0.05), T.vec3(0.62, 0.4, 0.12), sw));
+      glow.assign(T.vec3(0.5, 0.24, 0.06).mul(0.2));
+      gloss.assign(T.float(0.9));
+    }).ElseIf(m.lessThan(36.5), () => {
+      col.assign(T.vec3(0.03));
+      glow.assign(T.vec3(1, 0.28, 0.04).mul(T.float(0.25).add(T.float(1.3).mul(rmNoise(hq.xz.mul(40).add(hq.y.mul(23)).add(R.uRoomT.mul(0.3)))))));
+    }).ElseIf(m.lessThan(37.5), () => {
+      col.assign(T.vec3(0.6, 0.4, 0.06).add(T.float(0.3).mul(fine).mul(T.step(0.9, rmNoise(T.vec2(an.mul(16), hq.y.mul(46).sub(R.uRoomT.mul(1.6))))))));
+      glow.assign(T.vec3(0.6, 0.36, 0.04).mul(0.4).mul(T.float(0.4).add(T.float(0.6).mul(T.abs(T.dot(nn, d))))));
+      gloss.assign(T.float(0.8));
+    }).ElseIf(m.lessThan(38.5), () => {
+      col.assign(T.vec3(0.74, 0.72, 0.66).mul(T.float(0.8).add(T.float(0.28).mul(rmNoise(hq.xy.mul(60).add(hq.z.mul(45)))))));
+    }).Else(() => {
+      const hue = pick(hq.x.lessThan(-0.06), T.vec3(1, 0.35, 0.75), pick(hq.x.lessThan(0.09), T.vec3(0.25, 0.8, 1), T.vec3(0.6, 0.45, 1), 'vec3'), 'vec3').toVar();
+      col.assign(hue.mul(0.15));
+      glow.assign(hue.mul(T.float(0.45).add(T.float(1.1).mul(T.pow(T.float(1).sub(T.abs(T.dot(nn, d))), 2)))).mul(T.float(0.75).add(T.float(0.25).mul(T.sin(R.uRoomT.mul(1.3).add(hq.x.mul(20)))))));
+    });
+    T.If(own.w.greaterThan(0.5).and(m.lessThan(5.5)), () => {
+      col.assign(col.mul(T.float(0.6).add(T.float(0.4).mul(T.smoothstep(0.2, 1, y)))));
+    });
+    G.rmPrC.assign(col);
+    G.rmPrG.assign(glow);
+    G.rmPrS.assign(gloss);
+    G.rmPrN.assign(nn);
+  };
   const rmTurned = F('rmTurned', 'float', [['vec3', 'p'], ['vec3', 'd'], ['float', 'far'], ['ivec4', 'ta'], ['ivec2', 'tb'], ['float', 'seed']], ([p, d, far, ta, tb, seed]) => {
     const best = far.toVar();
     const R_2 = T.float(1).toVar();
@@ -947,163 +1109,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     T.If(best.greaterThanEqual(far), () => {
       ret(T.float(-1), 'float');
     });
-    const m = own.x.toVar();
-    const an = T.atan(hq.z, hq.x).toVar();
-    const y = own.y.toVar();
-    const fine = T.float(1).sub(T.smoothstep(0.002, 0.008, G.rmPx)).toVar();
-    const h = rmPick(hs, own.z.mul(3).add(120)).toVar();
-    const col = T.vec3(0.5).toVar();
-    const glow = T.vec3(0).toVar();
-    const gloss = T.float(0).toVar();
-    T.If(m.lessThan(2.5), () => {
-      col.assign(pick(h.lessThan(0.26), T.vec3(0.68, 0.65, 0.59), pick(h.lessThan(0.44), T.vec3(0.27, 0.4, 0.34), pick(h.lessThan(0.6), T.vec3(0.5, 0.29, 0.09), pick(h.lessThan(0.76), T.vec3(0.045, 0.085, 0.19), pick(h.lessThan(0.9), T.vec3(0.44, 0.17, 0.09), T.vec3(0.035), 'vec3'), 'vec3'), 'vec3'), 'vec3'), 'vec3'));
-      T.If(m.greaterThan(1.5), () => {
-        col.assign(col.mul(T.float(1).sub(T.float(0.4).mul(fine).mul(T.smoothstep(0.2, 1, T.abs(T.sin(an.mul(13))))))));
-      });
-      gloss.assign(T.float(0.7));
-    }).ElseIf(m.lessThan(3.5), () => {
-      col.assign(T.mix(T.vec3(0.5, 0.41, 0.31), T.vec3(0.2, 0.18, 0.165), T.step(0.65, h)).mul(T.float(1).sub(T.float(0.45).mul(fine).mul(T.step(0.9, rmHash(T.floor(T.vec2(an.mul(14), hq.y.mul(320)))))))));
-    }).ElseIf(m.lessThan(4.5), () => {
-      col.assign(T.vec3(0.5, 0.33, 0.12).mul(T.float(0.65).add(T.float(0.6).mul(nn.y).mul(nn.y))));
-      gloss.assign(T.float(1.4));
-    }).ElseIf(m.lessThan(5.5), () => {
-      col.assign(T.vec3(0.028, 0.028, 0.032));
-      gloss.assign(T.float(0.35));
-    }).ElseIf(m.lessThan(6.5), () => {
-      const face = T.abs(T.dot(nn, d)).toVar();
-      const up = T.fract(y).sub(0.78).toVar();
-      T.If(H.greaterThan(1).and(hR.lessThan(0.3)), () => {
-        up.assign(y.sub(0.9).mul(2));
-      });
-      col.assign(T.vec3(0.7, 0.62, 0.5));
-      glow.assign(T.vec3(1, 0.66, 0.36).mul(T.float(0.3).add(T.float(0.55).mul(T.exp(T.float(-14).mul(up).mul(up))))).mul(T.float(0.55).add(T.float(0.45).mul(face))).mul(T.float(1).add(T.float(1.1).mul(own.w))));
-      glow.assign(glow.mul(T.float(1).add(T.float(0.1).mul(fine).mul(T.sin(an.mul(90))))));
-    }).ElseIf(m.lessThan(7.5), () => {
-      col.assign(T.vec3(0.008, 0.018, 0.01));
-      gloss.assign(T.float(1.3));
-    }).ElseIf(m.lessThan(8.5), () => {
-      const u = an.div(1.15).toVar();
-      const line = T.step(0.5, T.fract(hq.y.mul(130))).mul(T.step(T.abs(u), 0.6)).mul(T.step(hq.y, 0.11)).toVar();
-      col.assign(pick(T.abs(u).greaterThan(1), T.vec3(0.008, 0.018, 0.01), T.mix(T.vec3(0.66, 0.62, 0.52), T.vec3(0.16, 0.14, 0.12), T.float(0.6).mul(fine).mul(line)), 'vec3'));
-      T.If(T.abs(u).lessThan(1).and(hq.y.greaterThan(0.118)), () => {
-        col.assign(pick(h.lessThan(0.5), T.vec3(0.36, 0.05, 0.05), T.vec3(0.08, 0.14, 0.1), 'vec3'));
-      });
-      gloss.assign(pick(T.abs(u).greaterThan(1), T.float(1.3), T.float(0), 'float'));
-    }).ElseIf(m.lessThan(9.5), () => {
-      col.assign(pick(h.lessThan(0.5), T.vec3(0.24, 0.02, 0.03), T.vec3(0.5, 0.36, 0.13), 'vec3'));
-      gloss.assign(T.float(1));
-    }).ElseIf(m.lessThan(11.5), () => {
-      col.assign(T.vec3(0.13, 0.006, 0.018));
-      gloss.assign(T.float(0.6));
-    }).ElseIf(m.lessThan(12.5), () => {
-      col.assign(T.vec3(0.5, 0.25, 0.05));
-      gloss.assign(T.float(0.7));
-    }).ElseIf(m.lessThan(13.5), () => {
-      col.assign(T.vec3(0.66, 0.6, 0.48));
-      glow.assign(T.vec3(1, 0.5, 0.16).mul(0.75).mul(T.smoothstep(0.35, 0.95, y)));
-    }).ElseIf(m.lessThan(14.5), () => {
-      col.assign(T.vec3(0));
-      glow.assign(T.mix(T.vec3(3.2, 1.5, 0.35), T.vec3(3.4, 2.7, 1.5), T.abs(T.dot(nn, d))));
-    }).ElseIf(m.lessThan(15.5), () => {
-      col.assign(pick(h.lessThan(0.45), T.vec3(0.4, 0.24, 0.12), pick(h.lessThan(0.75), T.vec3(0.16, 0.08, 0.042), T.vec3(0.55, 0.42, 0.27), 'vec3'), 'vec3').mul(T.float(0.82).add(T.float(0.36).mul(rmNoise(T.vec2(hq.x.mul(60).add(hq.y.mul(4)), hq.z.mul(60).add(seed)))))));
-      gloss.assign(T.float(0.2));
-    }).ElseIf(m.lessThan(16.5), () => {
-      col.assign(T.vec3(0.72, 0.24, 0.02).mul(T.float(0.94).add(T.float(0.12).mul(fine).mul(rmHash(T.floor(hq.xy.mul(700)))))));
-      gloss.assign(T.float(0.3));
-    }).ElseIf(m.lessThan(17.5), () => {
-      col.assign(T.vec3(0.74, 0.52, 0.05));
-      gloss.assign(T.float(0.25));
-    }).ElseIf(m.lessThan(18.5), () => {
-      col.assign(T.mix(T.vec3(0.42, 0.035, 0.025), T.vec3(0.5, 0.36, 0.06), T.smoothstep(0.35, 0.8, rmNoise(T.vec2(an.mul(9), hq.y.mul(30).add(hq.x.mul(20)))))));
-      gloss.assign(T.float(0.6));
-    }).ElseIf(m.lessThan(19.5), () => {
-      col.assign(pick(hR.lessThan(0.1), T.vec3(0.1, 0.26, 0.09).mul(T.float(0.8).add(T.float(0.4).mul(T.abs(T.sin(an.mul(7)))))), T.vec3(0.27, 0.42, 0.06), 'vec3'));
-      gloss.assign(pick(hR.lessThan(0.1), T.float(0.15), T.float(0.6), 'float'));
-    }).ElseIf(m.lessThan(20.5), () => {
-      col.assign(T.vec3(0.07, 0.15, 0.04));
-    }).ElseIf(m.lessThan(21.5), () => {
-      col.assign(pick(h.lessThan(0.3), T.vec3(0.68, 0.3, 0.34), pick(h.lessThan(0.55), T.vec3(0.7, 0.66, 0.58), pick(h.lessThan(0.8), T.vec3(0.62, 0.07, 0.06), T.vec3(0.7, 0.36, 0.14), 'vec3'), 'vec3'), 'vec3'));
-      const scallop = T.abs(T.sin(T.atan(nn.z, nn.x).mul(2.5))).toVar();
-      const ring = T.acos(T.clamp(nn.y, -1, 1)).mul(2.3).sub(T.float(0.55).mul(scallop)).toVar();
-      col.assign(col.mul(T.mix(0.45, 1.1, T.smoothstep(0, 0.6, T.fract(ring))).mul(T.float(0.85).add(T.float(0.15).mul(scallop)))));
-    }).ElseIf(m.lessThan(22.5), () => {
-      col.assign(T.vec3(0.7, 0.45, 0.04).mul(T.float(0.8).add(T.float(0.3).mul(fine).mul(rmHash(T.floor(hq.xy.mul(500)))))));
-    }).ElseIf(m.lessThan(23.5), () => {
-      col.assign(T.vec3(0.6, 0.48, 0.34).mul(T.float(0.7).add(T.float(0.5).mul(rmNoise(T.vec2(hq.x.mul(260).add(hq.z.mul(190)), hq.y.mul(34)))))));
-    }).ElseIf(m.lessThan(24.5), () => {
-      const wax = pick(h.lessThan(0.33), T.vec3(1, 0.42, 0.08), pick(h.lessThan(0.66), T.vec3(0.5, 1, 0.45), T.vec3(1, 0.25, 0.4), 'vec3'), 'vec3').toVar();
-      const liq = pick(h.lessThan(0.33), T.vec3(0.6, 0.07, 0.3), pick(h.lessThan(0.66), T.vec3(0.06, 0.24, 0.6), T.vec3(0.24, 0.1, 0.65), 'vec3'), 'vec3').toVar();
-      const f = T.float(0).toVar();
-      T.Loop({ start: T.int(0), end: T.int(3), type: 'int', condition: '<', name: 'i' }, ({ i }) => {
-        const w = T.float(i).toVar();
-        const cy = T.float(0.52).add(T.float(0.24).mul(T.sin(R.uRoomT.mul(T.float(0.23).add(T.float(0.07).mul(w))).add(w.mul(2.1)).add(seed)))).toVar();
-        const sz = T.float(0.1).sub(T.float(0.018).mul(w)).toVar();
-        const q = T.vec2(y.sub(cy).mul(0.85), T.float(0.16).mul(T.float(1).sub(T.abs(T.dot(nn, d))))).toVar();
-        f.assign(f.add(sz.mul(sz).div(T.dot(q, q).add(0.002))));
-      });
-      col.assign(T.vec3(0.03));
-      glow.assign(T.mix(liq.mul(0.75), wax.mul(1.35), T.smoothstep(0.8, 1.15, f)).mul(T.float(0.55).add(T.float(0.45).mul(T.abs(T.dot(nn, d))))));
-      gloss.assign(T.float(0.8));
-    }).ElseIf(m.lessThan(25.5), () => {
-      col.assign(T.vec3(0.4, 0.41, 0.43).mul(T.float(0.6).add(T.float(0.5).mul(nn.y).mul(nn.y))));
-      gloss.assign(T.float(1.2));
-    }).ElseIf(m.lessThan(26.5), () => {
-      col.assign(T.vec3(0.7, 0.69, 0.66).mul(T.float(0.9).add(T.float(0.1).mul(fine).mul(T.step(0.5, T.fract(hq.y.mul(9)))))));
-    }).ElseIf(m.lessThan(27.5), () => {
-      col.assign(pick(h.lessThan(0.3), T.vec3(0.4, 0.25, 0.13), pick(h.lessThan(0.55), T.vec3(0.62, 0.5, 0.36), pick(h.lessThan(0.75), T.vec3(0.42, 0.42, 0.44), pick(h.lessThan(0.9), T.vec3(0.62, 0.36, 0.38), T.vec3(0.66, 0.64, 0.6), 'vec3'), 'vec3'), 'vec3'), 'vec3').mul(T.float(0.8).add(T.float(0.35).mul(rmNoise(hq.xy.mul(300).add(hq.z.mul(170)))))));
-    }).ElseIf(m.lessThan(28.5), () => {
-      const sea = rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(2.2), nn.y.mul(3)).add(3)).add(T.float(0.5).mul(rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(7), nn.y.mul(9))))).toVar();
-      col.assign(T.vec3(0.6));
-      glow.assign(T.vec3(1, 0.9, 0.72).mul(T.float(0.55).add(T.float(0.75).mul(T.smoothstep(0.5, 1, sea)))).mul(T.float(0.5).add(T.float(0.5).mul(T.abs(T.dot(nn, d))))));
-    }).ElseIf(m.lessThan(29.5), () => {
-      col.assign(T.vec3(0.5, 0.28, 0.2));
-      glow.assign(T.vec3(1, 0.42, 0.14).mul(T.float(0.35).add(T.float(1.1).mul(T.pow(T.abs(T.dot(nn, d)), 1.5)))).mul(T.float(0.75).add(T.float(0.5).mul(rmNoise(hq.xy.mul(90).add(hq.z.mul(60)))))));
-    }).ElseIf(m.lessThan(30.5), () => {
-      const land = rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(1.6).add(hs), nn.y.mul(3.2))).add(T.float(0.4).mul(rmNoise(T.vec2(T.atan(nn.z, nn.x).mul(6), nn.y.mul(9))))).toVar();
-      col.assign(T.mix(T.vec3(0.06, 0.2, 0.42), T.mix(T.vec3(0.3, 0.38, 0.14), T.vec3(0.5, 0.4, 0.22), rmNoise(nn.xy.mul(5))), T.smoothstep(0.72, 0.8, land)));
-      col.assign(T.mix(col, T.vec3(0.6), T.float(0.25).mul(fine).mul(T.smoothstep(0.9, 1, T.abs(T.fract(nn.y.mul(4)).mul(2).sub(1))))));
-      gloss.assign(T.float(0.6));
-    }).ElseIf(m.lessThan(31.5), () => {
-      col.assign(T.vec3(0.62, 0.5, 0.3));
-    }).ElseIf(m.lessThan(33.5), () => {
-      const layer = T.float(0.8).add(T.float(0.25).mul(fine).mul(T.sin(hq.y.mul(260).add(T.float(2).mul(rmNoise(T.vec2(an.mul(3), hq.y.mul(9)))))))).toVar();
-      const charred = T.smoothstep(0.45, 0.8, rmNoise(T.vec2(an.mul(5), hq.y.mul(14)))).toVar();
-      col.assign(pick(m.lessThan(32.5), T.mix(T.vec3(0.42, 0.2, 0.09), T.vec3(0.14, 0.06, 0.03), charred), T.mix(T.vec3(0.62, 0.42, 0.18), T.vec3(0.4, 0.2, 0.07), charred), 'vec3').mul(layer));
-      gloss.assign(T.float(0.5));
-    }).ElseIf(m.lessThan(34.5), () => {
-      const a1 = T.atan(nn.z, nn.x).toVar();
-      const tt = R.uRoomT.mul(0.6).toVar();
-      const f1 = rmNoise(T.vec2(a1.mul(2).add(tt), nn.y.mul(3).sub(tt.mul(0.7)))).toVar();
-      const f2 = rmNoise(T.vec2(a1.mul(3).sub(tt.mul(0.8)), nn.y.mul(4).add(5))).toVar();
-      col.assign(T.vec3(0.03, 0.01, 0.06));
-      glow.assign(T.vec3(0.75, 0.3, 1).mul(1.6).mul(T.pow(T.float(1).sub(T.abs(f1.sub(0.5)).mul(2)), 14).add(T.float(0.7).mul(T.pow(T.float(1).sub(T.abs(f2.sub(0.5)).mul(2)), 18)))).add(T.vec3(1, 0.45, 0.8).mul(0.9).mul(T.pow(T.abs(T.dot(nn, d)), 6))).add(T.vec3(0.05, 0.02, 0.09)));
-      gloss.assign(T.float(1.2));
-    }).ElseIf(m.lessThan(35.5), () => {
-      const sw = rmNoise(hq.xz.mul(9).add(T.vec2(T.sin(R.uRoomT.mul(0.2)), T.cos(R.uRoomT.mul(0.2))).mul(0.6))).toVar();
-      col.assign(T.mix(T.vec3(0.42, 0.2, 0.05), T.vec3(0.62, 0.4, 0.12), sw));
-      glow.assign(T.vec3(0.5, 0.24, 0.06).mul(0.2));
-      gloss.assign(T.float(0.9));
-    }).ElseIf(m.lessThan(36.5), () => {
-      col.assign(T.vec3(0.03));
-      glow.assign(T.vec3(1, 0.28, 0.04).mul(T.float(0.25).add(T.float(1.3).mul(rmNoise(hq.xz.mul(40).add(hq.y.mul(23)).add(R.uRoomT.mul(0.3)))))));
-    }).ElseIf(m.lessThan(37.5), () => {
-      col.assign(T.vec3(0.6, 0.4, 0.06).add(T.float(0.3).mul(fine).mul(T.step(0.9, rmNoise(T.vec2(an.mul(16), hq.y.mul(46).sub(R.uRoomT.mul(1.6))))))));
-      glow.assign(T.vec3(0.6, 0.36, 0.04).mul(0.4).mul(T.float(0.4).add(T.float(0.6).mul(T.abs(T.dot(nn, d))))));
-      gloss.assign(T.float(0.8));
-    }).ElseIf(m.lessThan(38.5), () => {
-      col.assign(T.vec3(0.74, 0.72, 0.66).mul(T.float(0.8).add(T.float(0.28).mul(rmNoise(hq.xy.mul(60).add(hq.z.mul(45)))))));
-    }).Else(() => {
-      const hue = pick(hq.x.lessThan(-0.06), T.vec3(1, 0.35, 0.75), pick(hq.x.lessThan(0.09), T.vec3(0.25, 0.8, 1), T.vec3(0.6, 0.45, 1), 'vec3'), 'vec3').toVar();
-      col.assign(hue.mul(0.15));
-      glow.assign(hue.mul(T.float(0.45).add(T.float(1.1).mul(T.pow(T.float(1).sub(T.abs(T.dot(nn, d))), 2)))).mul(T.float(0.75).add(T.float(0.25).mul(T.sin(R.uRoomT.mul(1.3).add(hq.x.mul(20)))))));
-    });
-    T.If(own.w.greaterThan(0.5).and(m.lessThan(5.5)), () => {
-      col.assign(col.mul(T.float(0.6).add(T.float(0.4).mul(T.smoothstep(0.2, 1, y)))));
-    });
-    G.rmPrC.assign(col);
-    G.rmPrG.assign(glow);
-    G.rmPrS.assign(gloss);
-    G.rmPrN.assign(nn);
+    paintProfile({ own, hq, nn, hR, H, hs, seed, d });
     return best;
   });
   const rmKey = F('rmKey', 'float', [['float', 'salt']], ([salt]) => {
@@ -7215,14 +7221,18 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     G.rmSillSeed.assign(seed.add(wi.mul(3.71)).add(0.5));
     G.rmSillOwn.assign(pick(sOwn, T.float(1), T.float(0), 'float'));
     G.rmSillSet.assign(pick(thing.greaterThan(0.5).and(G.rmSkip.lessThan(0.5)), T.vec4(sAt, 1, -0.19, T.float(161).add(thing.sub(1).mul(2)).add(T.floor(h2.mul(2))).add(T.float(800).mul(T.floor(sHigh.mul(100).add(0.5))))), RM_NONE(), 'vec4'));
-    rmPlace();
-    T.If(G.rmSillSet.w.greaterThan(-0.5).and(sill.lessThan(0.5)), () => {
-      rmBx(sAt.sub(0.34), sAt.add(0.34), T.float(0.415), T.float(0.44), T.float(-0.32), T.float(-0.06), T.float(1));
-      rmBx(sAt.sub(0.33), sAt.sub(0.31), T.float(0), T.float(0.415), T.float(-0.31), T.float(-0.07), T.float(1));
-      rmBx(sAt.add(0.31), sAt.add(0.33), T.float(0), T.float(0.415), T.float(-0.31), T.float(-0.07), T.float(1));
-      rmBx(sAt.sub(0.31), sAt.add(0.31), T.float(0.1), T.float(0.12), T.float(-0.31), T.float(-0.07), T.float(1));
-      rmBx(sAt.sub(0.28), sAt.add(0.12), T.float(0.12), T.float(0.33), T.float(-0.28), T.float(-0.1), T.float(9));
-    });
+    if (mesh) {
+      mesh.contacts({ G, wi });
+    } else {
+      rmPlace();
+      T.If(G.rmSillSet.w.greaterThan(-0.5).and(sill.lessThan(0.5)), () => {
+        rmBx(sAt.sub(0.34), sAt.add(0.34), T.float(0.415), T.float(0.44), T.float(-0.32), T.float(-0.06), T.float(1));
+        rmBx(sAt.sub(0.33), sAt.sub(0.31), T.float(0), T.float(0.415), T.float(-0.31), T.float(-0.07), T.float(1));
+        rmBx(sAt.add(0.31), sAt.add(0.33), T.float(0), T.float(0.415), T.float(-0.31), T.float(-0.07), T.float(1));
+        rmBx(sAt.sub(0.31), sAt.add(0.31), T.float(0.1), T.float(0.12), T.float(-0.31), T.float(-0.07), T.float(1));
+        rmBx(sAt.sub(0.28), sAt.add(0.12), T.float(0.12), T.float(0.33), T.float(-0.28), T.float(-0.1), T.float(9));
+      });
+    }
     const tf = t.toVar();
     const mf = T.float(-1).toVar();
     const nf = n.toVar();
@@ -7234,7 +7244,7 @@ export function roomFns(T, R, G, F, ret, pick, lite, use = '') {
     G.rmPrS.assign(T.float(0));
     G.rmGlassT.assign(T.vec2(100000, 0));
     G.rmGlassN.assign(T.vec3(0, 1, 0));
-    T.Loop({ start: T.int(0), end: R.uRmLNB, type: 'int', condition: '<', name: 'i' }, ({ i }) => {
+    T.Loop({ start: mesh ? mesh.hit({ G, p, d, tf, mf, nf, hit, seed, paintProfile }) : T.int(0), end: R.uRmLNB, type: 'int', condition: '<', name: 'i' }, ({ i }) => {
       T.If(i.greaterThanEqual(G.rmNB).or(G.rmSkip.greaterThan(0.5)), () => {
         T.Break();
       });
