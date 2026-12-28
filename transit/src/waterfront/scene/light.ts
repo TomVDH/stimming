@@ -1,4 +1,4 @@
-// All of the light: the shared diorama kit with this place's sizes. Nothing drives yet, so the rays know no vehicle.
+// All of the light: the shared diorama kit with this place's sizes. The ferries are the only vehicles yet.
 import { Color, Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';
@@ -44,7 +44,7 @@ export const GI = makeProbes({
 });
 /** The drops. They fall into the yard and the harbour too. The Dev sheet (?dev) edits RAIN.values. */
 export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(x0, WATER, back), size: new Vector3(x1 - x0, 54, front - back), roofs: ROOFS, top: RAIN_TOP, cover: COVER, values: fxValues(BLOCKRAIN_FX, TOY) });
-// Where vehicles will drive: in the yard and on the street.
+// Where vehicles move: on the harbour, in the yard and on the street.
 const AREA = { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [YARD, 0], deep: BASE } as const;
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
 export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: CUT.dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });

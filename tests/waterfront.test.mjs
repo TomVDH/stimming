@@ -1,8 +1,10 @@
 // Transit hub, Vancouver Waterfront: the pure sizes. What comes from the map and what is a guess must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BASE, BED, BLOCK, BOXES, FERRY, feet, moored, PIER, PLATFORM, PLAZA, RAIL, SLIPS, STAIRS, STATION, street, through, toTrack, WALK, wall, WATER, WELL, YARD } from '../transit/src/waterfront/dims.ts';
+import { BASE, BED, BLOCK, BOXES, feet, LEDGE, moored, PIER, PLATFORM, PLAZA, RAIL, SLIPS, STAIRS, STATION, street, through, toTrack, WALK, wall, WATER, WELL, YARD } from '../transit/src/waterfront/dims.ts';
 import { COACH, HALL, HOUSES, METRO, PIER as RAFT, PLAZA as DECK, ROADS, SHORE, STATION as HOUSE, TOWERS, TRACKS, TREES } from '../transit/src/waterfront/map.ts';
+import { berth, bob, ferryAt, FIRST, HOME, onBlock as over, PERIOD, SPEED, STAY } from '../transit/src/waterfront/ferry.ts';
+import { SHIPS } from '../shared/vehicles/sizes.ts';
 import { paved, standers } from '../transit/src/waterfront/people.ts';
 import { nearest, path, spans, within } from '../transit/src/lines.ts';
 
@@ -83,6 +85,7 @@ test('the stairs run from their platform to the hall', () => {
   for (const p of [[WELL.a, WELL.c], [WELL.b, WELL.c], [WELL.b, WELL.d], [WELL.a, WELL.d]]) assert.ok(within(p, HALL), `${p}`);
 });
 
+const FERRY = SHIPS.ferry;
 test('a ferry fits in each dock, on the block, and touches no pier', () => {
   for (const slip of SLIPS) {
     const [x, z] = moored(slip), [u, v] = slip.way;
@@ -91,6 +94,47 @@ test('a ferry fits in each dock, on the block, and touches no pier', () => {
       assert.ok(!within(p, RAFT) && onBlock(p), `${p}`);
     }
   }
+});
+
+test('the ledges reach from the pier to the doors, and the ferry clears them', () => {
+  assert.ok(LEDGE.from > FERRY.wide / 2 + 0.2 && LEDGE.from < FERRY.wide / 2 + 0.5);
+  assert.ok(Math.max(...FERRY.doors) + 0.9 < LEDGE.long / 2);
+  assert.ok(Math.abs(PIER.deck - WATER - FERRY.floor) < 1e-9);
+  for (const slip of SLIPS) for (const n of [-1, 1]) for (const s of FERRY.doors) {
+    const [x, z] = moored(slip), [u, v] = slip.way;
+    assert.ok(within([x + u * s - v * n * LEDGE.to, z + v * s + u * n * LEDGE.to], RAFT), `${n}, ${s}`);
+  }
+});
+
+test('a ferry comes every 15 minutes, lies still, and leaves with its other end first', () => {
+  const at = steps(-60, PERIOD + 60, 0.25).map(t => ({ t, ...ferryAt(t) }));
+  for (const f of at) {
+    const next = ferryAt(f.t + 0.25);
+    assert.ok(Math.abs(next.off - f.off) <= SPEED * 0.25 + 1e-6, `a jump at ${f.t}`);
+    // The doors open only while it lies in the dock.
+    if (f.middle || f.outer) assert.ok(f.off === 0, `${f.t}`);
+    if (f.t >= 0 && f.t <= STAY) assert.equal(f.off, 0);
+    if (f.shown && f.off > 0) assert.equal(f.out, f.t > STAY && f.t < PERIOD - 60, `the lamps at ${f.t}`);
+  }
+  assert.ok(at.some(f => f.middle === 1 && f.outer === 1) && at.some(f => f.middle === 1 && f.outer === 0) && at.some(f => f.outer === 1 && f.middle === 0));
+  // It is off the block when the page opens, and in its dock within the minute.
+  assert.ok(!ferryAt(-FIRST).shown && ferryAt(-FIRST + 15).shown && ferryAt(-FIRST + 60).off === 0);
+  assert.ok(!ferryAt(PERIOD / 2).shown);
+});
+
+test('the ferry sails clear of the pier and of the spare one', () => {
+  const [u, v] = SLIPS[HOME].way, spare = berth(1 - HOME);
+  for (let off = 0; over(HOME, off); off += 1) {
+    const [x, z] = berth(HOME, off);
+    for (const s of steps(-FERRY.long / 2, FERRY.long / 2, 1)) for (const w of [-FERRY.wide / 2, FERRY.wide / 2]) assert.ok(!within([x + u * s - v * w, z + v * s + u * w], RAFT), `${off}`);
+    assert.ok(Math.abs((x - spare[0]) * -v + (z - spare[1]) * u) > FERRY.wide + 5);
+  }
+});
+
+test('the ferry moves a little on the water, and more in a storm', () => {
+  const most = (rough, k) => Math.max(...steps(0, 60, 0.1).map(t => Math.abs(bob(t, rough)[k])));
+  for (const k of ['y', 'pitch', 'roll']) assert.ok(most(1, k) > most(0, k) && most(0, k) > 0);
+  assert.ok(most(1, 'y') < 0.1 && most(1, 'roll') * FERRY.wide / 2 < 0.05);
 });
 
 test('the streets keep off the old station, and the towers stand across the street from it', () => {

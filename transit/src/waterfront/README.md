@@ -15,7 +15,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/land.ts` | Soil, streets, yard, shore, the harbour's bed, houses, plain trees |
 | `scene/water.ts` | The harbour's surface, on the kit's Block water |
 | `scene/station.ts` | Rails, platforms, plaza, the hall over the tracks, the old station, the walkway |
-| `scene/pier.ts` | The floating pier, and two ferries as plain shapes |
+| `scene/pier.ts` | The floating pier, with a ledge on both sides of each dock |
+| `ferry.ts` | The ferry's timetable (pure, tested) |
+| `scene/ferry.ts` | The two ferries: the shared model where the timetable has it |
 | `scene/boxes.ts` | Trains, wagons, buses and cars as plain boxes |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |

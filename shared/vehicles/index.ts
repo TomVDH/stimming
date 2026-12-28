@@ -1,4 +1,4 @@
-// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, six trains, a subway train, a metro, a shunter and a freight train, at true size.
+// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, six trains, a subway train, a metro, a shunter, a freight train and a ferry, at true size.
 // WebGL2, three.js 0.170. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //
@@ -17,6 +17,7 @@ import type { Signal } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
 import type { Body, Look, Place } from './kit.js';
 import { doubleCab, doubleMid } from './doubledeck.js';
+import { ferry } from './ferry.js';
 import { container, dieselLoco, hopper, tankCar, wellCar } from './freight.js';
 import { metroCab, metroMid } from './metro.js';
 import { hstCab, hstMid, hstPower } from './highspeed.js';
@@ -40,7 +41,7 @@ export { VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower };
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {

@@ -1,4 +1,4 @@
-// The time of day, the water's state and the frame loop, on the shared diorama kit. Only the water moves yet.
+// The time of day, the water's state and the frame loop, on the shared diorama kit. The water and a ferry move.
 import { makeConditions } from '../../../shared/conditions.js';
 import { fxValues } from '../../../shared/fxrows.js';
 import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
@@ -11,7 +11,8 @@ import { savedSky, SKIES } from '../skies.ts';
 import { FILM } from './film.ts';
 import { FIRST_HOUR, OPENS } from './hour.ts';
 import { CUT, PUDDLE } from './scene/grey.ts';
-import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS } from './scene/light.ts';
+import { placeFerries, runFerries } from './scene/ferry.ts';
+import { FIGURES, GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
 import { HARBOUR, redrawWith } from './scene/water.ts';
 import { SUN, WORLD } from './scene/world.ts';
 import { renderer, STAGE, TOY } from './setup.ts';
@@ -30,7 +31,10 @@ export const DAY = makeDay({
 // The loop moves the weather's own clock, so the sea only reads the weather.
 const SEA = makeSea({ weather: Object.create(WEATHER.conditions, { to: { value: () => {} } }) as typeof WEATHER.conditions }).join({ blockwater: HARBOUR });
 let clock = 0;
+// The rays take the ferries once both of them float.
+const place = () => { placeFerries(); V.boxes!.update(); };
+place();
 /** The loop. It runs while the water does. */
-export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { SEA.to(clock += dt); }, still() {}, people: FIGURES.draw });
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { SEA.to(clock += dt); runFerries(dt, SEA.now.seaState ?? 0); V.boxes!.update(); }, still: place, people: FIGURES.draw });
 export const { tv, draw, wake } = LOOP;
 redrawWith(draw);

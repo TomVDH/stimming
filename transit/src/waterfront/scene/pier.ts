@@ -1,7 +1,6 @@
-// The floating pier with its two docks, the house where the walkway ends, and two ferries as plain shapes.
-import { CylinderGeometry } from 'three';
+// The floating pier with its two docks, and the house where the walkway ends.
 import type { Point } from '../../lines.ts';
-import { BED, FERRY, moored, PIER, SLIPS, WATER, YARD } from '../dims.ts';
+import { BED, LEDGE, moored, PIER, SLIPS, WATER, YARD } from '../dims.ts';
 import { DOCKS, HOLDS, PIER as LINE, SHED, TERMINAL } from '../map.ts';
 import { band, blocksIn, body, PARTS, post } from './grey.ts';
 
@@ -16,19 +15,11 @@ export function pier() {
   body('pale', SHED, YARD - 0.5, shed, blocksIn(SHED, YARD - 0.5, shed));
   for (const l of DOCKS) body('slab', l, WATER - 1, WATER + 0.7);
   for (const l of HOLDS) body('slab', l, BED, WATER + 3.4, blocksIn(l, BED, WATER + 3.4));
-}
-/** Puts a ferry in each dock, as plain shapes: two hulls, a cabin, and a bridge in the middle. */
-export function ferries() {
-  const { long, wide, hull, cabin, bridge } = FERRY;
-  for (const slip of SLIPS) {
-    const [x, z] = moored(slip), turn = Math.atan2(slip.way[1], slip.way[0]), n: Point = [-Math.sin(turn), Math.cos(turn)];
-    for (const s of [-1, 1]) post('blue', x + n[0] * s * (wide / 2 - 1.8), z + n[1] * s * (wide / 2 - 1.8), turn, long, 3.6, WATER - 1.6, WATER + hull);
-    post('blue', x, z, turn, long - 2, wide, WATER + hull - 0.6, WATER + hull);
-    post('white', x, z, turn, long - 5, wide - 1, WATER + hull, WATER + hull + 1);
-    post('glass', x, z, turn, long - 5.4, wide - 1.4, WATER + hull + 1, WATER + cabin - 0.8);
-    post('white', x, z, turn, long - 4.6, wide - 0.8, WATER + cabin - 0.8, WATER + cabin);
-    post('glass', x, z, turn, 5.4, 6.4, WATER + cabin, WATER + bridge - 0.3);
-    post('white', x, z, turn, 6, 7, WATER + bridge - 0.3, WATER + bridge);
-    PARTS.add(new CylinderGeometry(0.1, 0.16, 6, 8).translate(x, WATER + bridge + 3, z), 'steel');
+  // The ledges on both sides of each dock, with black fenders on their edge.
+  const { from, to, long, thick } = LEDGE;
+  for (const slip of SLIPS) for (const s of [-1, 1]) {
+    const [x, z] = moored(slip), [u, v] = slip.way, turn = Math.atan2(v, u), at = (off: number, along = 0): Point => [x - v * s * off + u * along, z + u * s * off + v * along];
+    post('slab', ...at((from + to) / 2), turn, long, to - from, deck - thick, deck);
+    for (let a = -10; a <= 10; a += 5) post('black', ...at(from - 0.08, a), turn, 0.5, 0.2, deck - 1.4, deck - 0.05);
   }
 }

@@ -7,7 +7,7 @@ const INK = new Proxy({}, { get: (_, k) => k === 'createRadialGradient' ? () => 
 globalThis.document ??= { createElement: () => ({ getContext: () => INK }) };
 const { Box3, Color, Matrix4 } = await import('three');
 const { makeVehicles, VEHICLES } = await import('../shared/vehicles/index.ts');
-const { BUS, CAR, COACH, LONG, TRAINS } = await import('../shared/vehicles/sizes.ts');
+const { BUS, CAR, COACH, LONG, SHIPS, TRAINS } = await import('../shared/vehicles/sizes.ts');
 const { VEHICLES_FX } = await import('../shared/vehicles/vehicles-fx.ts');
 
 const world = (extra = {}) => {
@@ -108,6 +108,22 @@ test('the blue HST is 398.92 m long: sixteen cars, each on its own two bogies', 
     assert.equal(c.body, cars[15 - i].body);
     assert.equal(!!c.back, i > 7);
   });
+});
+
+test('the ferry has two equal ends, floats at height 0, and is as wide as its size', () => {
+  const { V, meshes } = world(), { wide, high, doors, floor } = SHIPS.ferry;
+  V.body('ferry', 1);
+  const { min, max } = box(meshes), { position, aLeaf } = meshes[0].geometry.attributes, xs = [];
+  near(max.x, -min.x, 0.01, 'the ends');
+  // The tyres hang out over the edge.
+  near(max.z - min.z, wide, 0.4, 'the width');
+  near(max.y, high, 0.1, 'the mast');
+  assert.ok(min.y < -1 && floor > 1);
+  for (let i = 0; i < position.count; i++) if (aLeaf.getX(i)) xs.push([position.getX(i), Math.abs(aLeaf.getX(i))]);
+  for (const d of doors) assert.ok(doors.includes(-d) && xs.some(([x]) => Math.abs(d - x) < 0.1), `no leaf at ${d}`);
+  // A leaf slides, so its way stays under that of a leaf that swings.
+  assert.ok(xs.every(([x, way]) => way < 1.5 && doors.some(d => Math.abs(d - x) < 0.95)));
+  assert.ok(meshes.reduce((sum, m) => sum + m.geometry.attributes.position.count / 3, 0) < 20000);
 });
 
 test('the trolley poles touch their wire behind their foot', () => {

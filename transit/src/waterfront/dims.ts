@@ -1,6 +1,7 @@
 // The place's heights and sizes, in metres. No three.js here. map.ts holds what comes from the map.
 // Height 0 is Cordova Street at the old station, 13 m over the city's zero.
 import type { Hole } from '../../../shared/diorama/flights.js';
+import { SHIPS } from '../../../shared/vehicles/sizes.js';
 import { nearest, path } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, SHELF, TRACKS, WALK as WAY, WALL, ZERO } from './map.ts';
@@ -20,8 +21,9 @@ export const WALK = { floor: YARD + 7, roof: 16.7 - ZERO, wide: WAY.wide, line: 
 export const PLAZA = { top: 0.12, thick: 1.2 };
 /** The old station: its cornice, its roof's top, and the columns of its front. The first two are from the roof survey. */
 export const STATION = { cornice: 17, top: 21.7, column: 11, wide: 1.1, deep: 3 };
-/** The floating pier: its hull, its deck and its roof. Over the water by the roof survey. */
-export const PIER = { hull: -15, deck: 2.5 - ZERO, roof: 5.9 - ZERO, shed: 7.1 - ZERO };
+/** The floating pier: its hull, its deck, its roof and its shed. The roofs are from the roof survey.
+ * People walk level onto the ferry, so the deck lies at the ferry's floor. The survey gives it 1.55 m more. */
+export const PIER = { hull: -15, deck: WATER + SHIPS.ferry.floor, roof: 5.9 - ZERO, shed: 7.1 - ZERO };
 /** A road lies a little over the ground. */
 export const ROAD = 0.08;
 
@@ -61,20 +63,21 @@ export function through(from: Point, kind?: Track['kind']): Point[] {
 /** How near the middle of a track lies to a point. */
 export const toTrack = (p: Point, not?: readonly Point[]) => Math.min(...TRACKS.filter(t => t.line !== not).map(t => nearest(t.line, p).d));
 
-/** Trains, wagons, buses, cars and ferries as plain boxes. */
+/** Trains, wagons, buses and cars as plain boxes. */
 export const BOXES = {
   metro: { long: 16.6, wide: 2.65, high: 3.28, gap: 0.42 }, coach: { long: 25.9, wide: 3, high: 4.85, gap: 0.6 }, loco: { long: 17.9, wide: 3, high: 4.7, gap: 0.6 },
   wagon: { long: 19, wide: 2.6, high: 4.6, gap: 1.2 }, bus: { long: 12.2, wide: 2.55, high: 3.2, gap: 0.6 }, car: { long: 4.4, wide: 1.8, high: 1.5, gap: 9 },
 } as const;
-/** The ferry's size: its length and width as published. The heights over the water are guesses from photographs. */
-export const FERRY = { long: 34.29, wide: 12.65, hull: 1.6, cabin: 5.2, bridge: 8.4 };
 /** The two docks: the inner end's middle, and the way out to the water. */
 export const SLIPS: { at: Point; way: Point }[] = [
   { at: [80.2, -144.9], way: [0.546, -0.838] },
   { at: [109.2, -126.2], way: [0.546, -0.838] },
 ];
 /** The middle of a ferry that lies in a dock. */
-export const moored = ({ at, way }: (typeof SLIPS)[number]): Point => { const s = FERRY.long / 2 + 2; return [at[0] + way[0] * s, at[1] + way[1] * s]; };
+export const moored = ({ at, way }: (typeof SLIPS)[number]): Point => { const s = SHIPS.ferry.long / 2 + 2; return [at[0] + way[0] * s, at[1] + way[1] * s]; };
+
+/** The ledges that reach from the pier to a ferry's doors, from its middle out to each side. Guesses: the map leaves 2 m between them. */
+export const LEDGE = { from: SHIPS.ferry.wide / 2 + 0.3, to: 8.9, long: 25, thick: 0.7 };
 
 /** The feet of the walkway: pairs of columns at these metres of its length, between the tracks. */
 export function feet(): { x: number; z: number; turn: number }[] {
