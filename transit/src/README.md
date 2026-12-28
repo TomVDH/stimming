@@ -22,6 +22,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `saved.ts` | Moves the saved values of renamed Dev rows (pure, tested) |
 | `view.ts`, `loop.ts` | The camera's numbers for the shared view, and what moves in a frame for the shared loop (`shared/diorama/`) |
 | `conditions.ts`, `weather.ts` | The weather state (pure), and the hub's weather |
+| `detail.ts` | The three levels of detail, which one a place starts with, and their row in the Settings (pure, tested) |
 | `hours.ts` | The hours to pick from, the running day, and their row in the Settings, for each place (pure) |
 | `skies.ts` | The weather to pick from, and its row in the Settings, for each place |
 | `time.ts` | The hour, for `shared/diorama/day.ts`: when the streets fill, and what the clocks and lamps need |

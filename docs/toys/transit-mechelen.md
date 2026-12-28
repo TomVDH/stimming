@@ -34,7 +34,7 @@ Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the bus
 | Actions | Place (P): the tray of places, Classic, Vancouver, Brussels, Mechelen and Waterfront |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), GI and ray tracing, Quality, Reset |
+| Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), Detail (Low, Medium, High), Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Fountain, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 

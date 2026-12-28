@@ -93,7 +93,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Actions | Place (P): the tray of places, Classic, Vancouver, Brussels, Mechelen and Waterfront |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
-| Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. GI and ray tracing: on or off (Tom, 2026-12-24). Off, a soft light worked out once from the probes, and the shadow map, take their place, and nothing mirrors the scene: not the vehicles, and not the puddles (Tom, 2026-12-24: "also the reflections arent tied to the GI and ray tracing setting?"). Quality and Reset (the square again) |
+| Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. Detail: Low, Medium or High, in place of the GI switch and the site's Quality (Tom, 2026-12-27: "we should have ssr for low and medium detail etc"). High has bounced light, traced shadows and traced reflections. Medium has a soft light worked out once, the shadow map, and reflections from the picture itself (SSR). Low has the same with fewer rays and pixels. Medium and High have contact shade (HBAO). A new visitor starts at Medium. Reset (the square again) |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime (hour), Daylight, Weather (storm), Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Vehicles, People, Colour grade, Film, Traffic sim, Slow TV. They stand in this order: the hour and the weather, the light, what it falls on, the picture, how it runs. The camera's limits have no rows (Tom, 2026-12-24: "Yes, clean it up") |
 <!-- /gen:bar -->
 
@@ -258,7 +258,7 @@ Cost, forced frames at 897 x 910 on Tom's Mac, 2026-12-24: 13 ms at the first vi
 
 The near plane moves out with the camera, so faces that lie 4 mm apart no longer flicker in a far view (Tom, 2026-12-24: "z fighting on front and end of trains").
 
-With GI off, the soft light keeps the shade under the station (Tom, 2026-12-24: "imitate what gi does but on non-gi -- like the soft shadowing under the station"). It is the probes' light on a grid of 1.5 m, in one texture that each pixel reads once. A frame then costs about 40% less than with GI and ray tracing.
+At Low and Medium, the soft light keeps the shade under the station (Tom, 2026-12-24: "imitate what gi does but on non-gi -- like the soft shadowing under the station"). It is the probes' light on a grid of 1.5 m, in one texture that each pixel reads once. A frame then costs about 40% less than with GI and ray tracing.
 
 A pass that draws the depth first was tried and taken out: the two passes did not agree on the depth, and close views had holes.
 

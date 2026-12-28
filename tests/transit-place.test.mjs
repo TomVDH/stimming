@@ -45,3 +45,15 @@ test('the page puts up the card that the tray leaves for it', () => {
   const page = readFileSync(new URL('../transit/index.html', import.meta.url), 'utf8');
   assert.ok(page.includes(`sessionStorage.getItem('${CARD}')`));
 });
+
+test('a place starts at its saved level, and the old GI switch gives High', async () => {
+  const { detailRow, savedLevel } = await import('../transit/src/detail.ts');
+  const store = map => ({ getItem: k => map[k] ?? null });
+  assert.equal(savedLevel('transit', store({})), 'medium');
+  assert.equal(savedLevel('transit', store({ 'stimming.transit.detail': 'low', 'stimming.transit.full-light': '1', 'stimming.quality': 'high' })), 'low');
+  assert.equal(savedLevel('transit', store({ 'stimming.transit.full-light': '1', 'stimming.quality': 'high' })), 'high');
+  assert.equal(savedLevel('transit', store({ 'stimming.transit.full-light': '0', 'stimming.quality': 'high' })), 'medium');
+  assert.equal(savedLevel('transit', store({ 'stimming.transit.detail': 'huge' })), 'medium');
+  const row = detailRow({ first: 'medium', pick: () => {} });
+  assert.deepEqual(row.options.map(o => o.value), ['low', 'medium', 'high']);
+});

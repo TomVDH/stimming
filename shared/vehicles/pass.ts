@@ -21,9 +21,9 @@ export function makeLowPass(renderer: WebGLRenderer, { layer, share, exact = fal
   const swap = (on: boolean) => { for (const q of list) q.mesh.material = on ? q.own : q.was; };
   return {
     texture: target.texture, frame, target,
-    /** Adds a mesh. make gives its material for this pass. Materials with the same shader share one. */
-    add(mesh: Mesh, make: (from: Material) => Material) {
-      const from = mesh.material as Material, key = `${from.customProgramCacheKey()}|${from.side}`;
+    /** Adds a mesh. make gives its material for this pass. Materials with the same shader share one, unless apart tells them from each other. */
+    add(mesh: Mesh, make: (from: Material) => Material, apart = '') {
+      const from = mesh.material as Material, key = `${from.customProgramCacheKey()}|${from.side}|${apart}`;
       mesh.layers.enable(layer);
       let own = made.get(key);
       if (!own) made.set(key, own = make(from));

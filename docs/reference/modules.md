@@ -570,6 +570,23 @@ Works with: Block light, Vehicles, People.
 | Resolution | `share` | 0 % | 100 % | 50 % | The size of the traced picture against the frame; 0 leaves the shadow map alone. |
 | Edge softness | `wide` | 0× | 2× | 0.4× | How soft a traced edge is, against the softness of the big shadows. |
 
+### Block screen light
+
+Card: [`shaderbench/?m=blockscreen`](../../shaderbench/?m=blockscreen). Files: `shared/diorama/screen.js`.
+Scene: Cut-open block.
+Role: Pass. Systems: none.
+Takes: `wet`.
+Works with: Block light, Puddle mirror, Vehicles.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Contact shade | `shade` | 0× | 2× | 1× | How dark a corner or the ground under a vehicle gets. |
+| Shade reach | `reach` | 0.2 m | 4 m | 1.3 m | How far away a thing can be and still shade a point. |
+| Reflections | `mirror` | 0 % | 100 % | 100 % | How much paint, glass and wet ground mirror the picture itself. |
+| Ray steps | `steps` | 8 | 64 | 28 | How many looks each ray takes; few steps miss thin things. |
+| Ray length | `far` | 5 m | 80 m | 40 m | How far a ray goes before it takes the sky. |
+| Resolution | `share` | 20 % | 100 % | 50 % | The size of the small picture against the frame. |
+
 ### Gobo
 
 Card: [`shaderbench/?m=gobo`](../../shaderbench/?m=gobo). Files: `shared/gobo.js`.

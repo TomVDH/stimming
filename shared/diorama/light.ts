@@ -9,8 +9,11 @@ import type { Lit, Uniforms } from './lit.js';
 import type { Parts } from './parts.js';
 import type { Probes } from './probes.js';
 import type { Rain } from './rain.js';
+import { LEVEL } from './level.js';
+import type { Level } from './level.js';
 import { DIM_GLSL, EDGE } from './rays.js';
 import type { Rays } from './rays.js';
+import { SCREEN_READ } from './screen.js';
 import { SHADE_READ } from './shade.js';
 import type { Shade } from './shade.js';
 import type { Soft } from './soft.js';
@@ -31,6 +34,9 @@ export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, s
     parts.mapBig(!on || uniforms.uLow.value > 0);
     gi.soften();
   }
+  /** Sets the level of detail. Low: the soft light, the shadow map and few rays through the picture. Medium: contact shade and more rays.
+   * High: bounced light, traced shadows and traced reflections, with contact shade. */
+  function setLevel(level: Level) { setFull(level === 'high'); LEVEL.set(level); }
   /** Tells how low the sun stands: 0 is high, 1 is low. */
   function lowSun(k: number) {
     uniforms.uLow.value = k;
@@ -81,11 +87,12 @@ ${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) direc
   } else {
     ${all}
   }`)}
-irradiance = (uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN);`;
-    const seen = new Set<Material>(), sharp: Mesh[] = [], block: Mesh[] = [];
+irradiance = ((uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN)) * screenShade(vViewPosition.z);`;
+    const seen = new Set<Material>(), sharp: Mesh[] = [], block: Mesh[] = [], moved: Mesh[] = [];
     scene.traverse(o => {
       const list = (o as Mesh).material;
       if (!Array.isArray(list) && list?.userData.mirror === 'sharp') sharp.push(o as Mesh);
+      if (!Array.isArray(list) && list?.userData.mirror && list.userData.move) moved.push(o as Mesh);
       if (!Array.isArray(list) && list?.userData.cut && !list.transparent) block.push(o as Mesh);
       for (const m of Array.isArray(list) ? list : list ? [list] : []) {
         if (!(m instanceof MeshStandardMaterial) || seen.has(m)) continue;
@@ -93,16 +100,27 @@ irradiance = (uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP
         const was = m.onBeforeCompile, name = m.customProgramCacheKey(), look = m.userData.mirror as 'sharp' | 'soft' | undefined, shiny = !!look;
         m.onBeforeCompile = (s, r) => {
           was.call(m, s, r);
-          Object.assign(s.uniforms, uniforms, shade.uniforms, { uReach }, shiny ? { ...mirror, uTrace: vehicles.trace } : null);
-          s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${soft.glsl}uniform float uSunWide, uFull, uLow;\n${gi.glsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
-          if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}\n#include <lights_fragment_end>`);
+          Object.assign(s.uniforms, uniforms, shade.uniforms, rays.screen.uniforms, { uReach }, shiny ? { ...mirror, uTrace: vehicles.trace } : null);
+          s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${soft.glsl}uniform float uSunWide, uFull, uLow;\n${SCREEN_READ}${gi.glsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
+          if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}
+// The picture itself is the mirror. Where a ray finds nothing, the soft light shows.
+else if (uScreenK.y > 0.0 && uScreenAt.x > 0.5 && uTrace > 0.0 && material.roughness < 0.45) {
+  vec4 seen = screenMirror(vViewPosition.z, vec2(0.0));
+  vec3 mir = mix(mirSoft(giP, inverseTransformDirection(reflect(-geometryViewDir, normal), viewMatrix)), seen.rgb, seen.a) * 2.0 * uMirror;
+  float share = uTrace * (1.0 - smoothstep(0.35, 0.45, material.roughness))${look === 'soft' ? ' * 0.6' : ''};
+  radiance = mix(radiance, mir, share);
+#ifdef USE_CLEARCOAT
+  clearcoatRadiance = mix(clearcoatRadiance, mir, share);
+#endif
+}
+#include <lights_fragment_end>`);
         };
         m.customProgramCacheKey = () => `${name}|glow`;
         m.needsUpdate = true;
       }
     });
-    rays.add(sharp, block);
+    rays.add(sharp, block, moved);
   }
-  return { setFull, lowSun, relit, lightUp };
+  return { setFull, setLevel, lowSun, relit, lightUp, screen: rays.screen };
 }
 export type Light = ReturnType<typeof makeLight>;

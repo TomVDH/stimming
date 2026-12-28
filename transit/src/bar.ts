@@ -5,6 +5,7 @@ import { FOLK_FX } from '../../shared/diorama/folk-fx.js';
 import { BLOCKLIGHT_FX } from '../../shared/diorama/light-fx.js';
 import { PUDDLEMIRROR_FX } from '../../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../../shared/diorama/rain-fx.js';
+import { BLOCKSCREEN_FX } from '../../shared/diorama/screen-fx.js';
 import { BLOCKSHADE_FX } from '../../shared/diorama/shade-fx.js';
 import { SKIN_FX } from '../../shared/diorama/skin-fx.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
@@ -34,6 +35,7 @@ import type { CamKey, View } from '../../shared/diorama/view.js';
 import type { Weather } from '../../shared/diorama/weather.js';
 import type { World } from '../../shared/diorama/world.js';
 import type { Vehicles } from '../../shared/vehicles/index.js';
+import { detailRow, savedLevel } from './detail.ts';
 import { hourRow } from './hours.ts';
 import type { Choice } from './hours.ts';
 import { skyRow } from './skies.ts';
@@ -74,6 +76,8 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
     const toys = page.__stimToys ?? fetch(new URL('../../toys.json', import.meta.url), { cache: 'no-cache' }).then(r => r.json());
     page.__stimToys = toys.then(all => all && { ...all, [toy]: all.transit }).catch(() => null);
   }
+  const level = savedLevel(toy);
+  lights.setLevel(level);
   const camera = CAMERA.map(([id, label, wide]): SettingRow => {
     const [min, max, step] = ranges[id] ?? wide;
     return { id, label, group: 'Camera', type: 'slider', min, max, step, value: view.cam[id], persist: false, onInput: (v: number) => { view.put(id, v); draw(); } };
@@ -85,10 +89,10 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
       { ...hourRow({ first: first.hour, day, wake }), group: 'Scene' },
       { ...skyRow({ first: first.sky, weather, puddle, draw, wake }), group: 'Scene' },
       { ...film.row(() => { draw(); roll(); }), group: 'Picture' },
-      { id: 'full-light', label: 'GI and ray tracing', hint: 'Bounced light, traced shadows, and all reflections: on the vehicles and in the puddles.', type: 'toggle', group: 'Picture', value: true, persist: true,
-        onToggle: (on: boolean) => { lights.setFull(on); draw(); } },
+      { ...detailRow({ first: level, pick(v) { lights.setLevel(v); draw(); } }), group: 'Picture' },
     ],
-    quality: true,
+    // Detail sets the pixels too, so the site's Quality row stays out.
+    quality: false,
     reset: () => { view.home(); roll(); },
     dev: [
       // The hour and the weather.
@@ -101,6 +105,7 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
       ...more,
       // The light.
       ...fxRows(BLOCKLIGHT_FX, lit.values, k => { day.apply(k === 'room'); draw(); }),
+      ...fxRows(BLOCKSCREEN_FX, lights.screen.values, () => draw()),
       ...fxRows(BLOCKSHADE_FX, shade.values, () => { shade.tune(); draw(); }),
       ...fxRows(PROBEGI_FX, gi.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') gi.tune(); else gi.relight(); draw(); }),
       // What it falls on.

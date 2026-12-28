@@ -196,3 +196,13 @@ test('a jet of the fountain rises to its height, comes back, and follows its pat
   // The wave reaches a jet with a higher turn later.
   assert.ok(Math.abs(level(1, 0, own) - level(1 + 0.25 * own.period, 0.25, own)) < 1e-9);
 });
+
+test('the level of detail tells all that listen, once for each change', async () => {
+  const { LEVEL } = await import('../shared/diorama/level.ts');
+  let heard = 0;
+  LEVEL.on(() => heard++);
+  assert.equal(LEVEL.now, null);
+  for (const level of ['medium', 'medium', 'high', null]) LEVEL.set(level);
+  assert.equal(heard, 3);
+  assert.equal(LEVEL.now, null);
+});

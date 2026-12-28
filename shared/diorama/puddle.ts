@@ -32,8 +32,8 @@ void main() {
   sheet.frustumCulled = false;
   flat.add(sheet);
   /** uWet: how wet the ground is, the rain now, the clock in s, and the mirror's strength. uWetK: puddles, darkening, film, streaks.
-   * uWetMore: rings, the puddles' roughness, and the mirror picture's focal length in pixels. uLevel: street. */
-  const uniforms = { uWet: { value: new Vector4() }, uWetK: { value: new Vector4() }, uWetMore: { value: new Vector3() }, uMirror2: { value: target.texture }, uMirrorAt: { value: new Matrix4() }, uLevel: { value: new Vector3(...street) } };
+   * uWetMore: rings, the puddles' roughness, and the mirror picture's focal length in pixels. uLevel: street. uWetSky: the clouds' colour. */
+  const uniforms = { uWet: { value: new Vector4() }, uWetK: { value: new Vector4() }, uWetMore: { value: new Vector3() }, uMirror2: { value: target.texture }, uMirrorAt: { value: new Matrix4() }, uLevel: { value: new Vector3(...street) }, uWetSky: { value: new Color() } };
   /** Takes the knobs again. */
   const tune = () => { uniforms.uWetK.value.set(values.puddles, values.dark, values.film, values.streak); uniforms.uWetMore.value.set(values.rings, values.still, uniforms.uWetMore.value.z); };
   tune();
@@ -53,12 +53,15 @@ void main() {
   const before = new Matrix4(), eye = new PerspectiveCamera(), up = new Vector3(), at = new Vector3(), size = new Vector3(), ground = new Plane(), cut = new Vector4(), q = new Vector4();
   const sky = new Color();
   /** Draws the mirror view. plain turns the dear parts of the light off for it, and gives back how to turn them on.
-   * on is false when the viewer wants no reflections. A running scene draws it in every second frame: each picture keeps its own
-   * place, so the puddles stay put. still draws it now. */
-  function draw(plain: () => () => void, on: boolean, still: boolean) {
+   * how is 'none' when the viewer wants no reflections, and 'screen' when screen.ts gives them: then no view is drawn.
+   * A running scene draws it in every second frame: each picture keeps its own place, so the puddles stay put. still draws it now. */
+  function draw(plain: () => () => void, how: 'mirror' | 'screen' | 'none', still: boolean) {
     const had = uniforms.uWet.value.w > 0;
     uniforms.uWet.value.w = 0;
-    if (!on || !stands || uniforms.uWet.value.x < 0.02 || !values.mirror || !picture.share || over(camera.position) < 0.2) return;
+    if (how === 'none' || uniforms.uWet.value.x < 0.02 || !values.mirror || over(camera.position) < 0.2) return;
+    uniforms.uWetSky.value.copy(fill.color).multiplyScalar(fill.intensity * picture.sky);
+    if (how === 'screen') { uniforms.uWet.value.w = values.mirror; return; }
+    if (!stands || !picture.share) return;
     if (had && !still && (rests = !rests)) { uniforms.uWet.value.w = values.mirror; return; }
     const c = renderer.domElement, w = Math.max(4, Math.round(c.width * picture.share)), h = Math.max(4, Math.round(c.height * picture.share));
     if (target.width !== w || target.height !== h) { for (const t of [seen, target, last]) t.setSize(w, h); before.identity(); }
@@ -83,7 +86,7 @@ void main() {
     eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     // The clouds stand where the page has only the dark.
     const back = plain(), dark = scene.background;
-    scene.background = sky.copy(fill.color).multiplyScalar(fill.intensity * picture.sky);
+    scene.background = sky.copy(uniforms.uWetSky.value);
     renderer.setRenderTarget(seen);
     renderer.render(scene, eye);
     far.uBack.value.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).invert();

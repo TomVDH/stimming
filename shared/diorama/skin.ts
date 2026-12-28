@@ -176,7 +176,7 @@ ${WATER}
 ${WET_GROUND}
 ${cover?.glsl ?? roofs}
 uniform vec4 uWet, uWetK;
-uniform vec3 uWetMore, uLevel;
+uniform vec3 uWetMore, uLevel, uWetSky;
 uniform sampler2D uMirror2;
 uniform mat4 uMirrorAt;
 float streetAt(vec2 q) { return uLevel.x + dot(uLevel.yz, q); }
@@ -247,8 +247,18 @@ normal = normalize((viewMatrix * vec4(own.normal, 0.0)).xyz);`)
 radiance *= uMirror * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1)));
 iblIrradiance = vec3(0.0);
 if (ownWet.z > 0.0) {
+#ifdef SCREEN_LIGHT
+  // The picture itself is the mirror. Where a ray finds nothing, the clouds show.
+  if (uScreenK.y > 0.0) {
+    vec4 ownSeen = screenMirror(vViewPosition.z, ownSlope * 0.05 * uScreenAt.y);
+    radiance = mix(radiance, mix(uWetSky * smoothstep(0.05, 1.1, dot(irradiance, vec3(0.3, 0.6, 0.1))), ownSeen.rgb, ownSeen.a), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
+  } else {
+#endif
   vec4 ownAt = uMirrorAt * vec4(vP.x, streetAt(vP.xz) + ${LEVEL.toFixed(2)}, vP.z, 1.0);
   radiance = mix(radiance, wdMirror(uMirror2, ownAt.xy / ownAt.w, ownSlope, material.roughness, uWetK.w, uWetMore.z), min(1.0, ownWet.z)) * max(1.0, ownWet.z);
+#ifdef SCREEN_LIGHT
+  }
+#endif
 }`);
     };
   }

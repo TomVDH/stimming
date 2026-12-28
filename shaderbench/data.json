@@ -9613,6 +9613,17 @@
    "sites": [],
    "hand": []
   },
+  "diorama/screen.js": {
+   "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "diorama/fountain.js": {
    "users": [
     {

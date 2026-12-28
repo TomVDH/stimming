@@ -1,7 +1,7 @@
 ---
 # stimming-a6vf
 title: 'Transit hub: Low, Medium and High detail, with SSR and HBAO'
-status: todo
+status: in-progress
 type: task
 created_at: 2026-12-28T01:15:49Z
 updated_at: 2026-12-28T01:15:49Z
@@ -33,9 +33,25 @@ Step 2. Tom, 2026-12-27: "we need to revise our ray tracing and hbao and global 
 
 ## Steps
 
-- [ ] Tell the Shader bench chat before the shader work starts
-- [ ] The shared pass: depth and normals, HBAO, SSR; card and test
-- [ ] Medium in Classic; Tom's look
-- [ ] Low; Tom's look
-- [ ] The Detail row in all places; the old switch goes
-- [ ] Time all three levels in a free run, with Tom's saved settings
+- [x] Tell the Shader bench chat before the shader work starts
+- [x] The shared pass `shared/diorama/screen.ts`: normals and depth, HBAO, SSR; card Block screen light and tests
+- [x] Low, Medium and High through `shared/diorama/level.ts` and `lights.setLevel()`
+- [x] The Detail row in all places; the old switch and Quality are out. The old switch with high Quality gives High; a new visitor starts at Medium
+- [x] Looked at Classic, Vancouver, Brussels and Mechelen at each level, dry and in rain
+- [ ] Tom's look
+- [ ] Time all three levels in a free run on a quiet Mac, and on a phone
+
+## Measured (forced frames, 1300 x 800, 2026-12-27)
+
+| Place | High | Medium | Low |
+|---|---|---|---|
+| Vancouver, dry | 49 ms at 2568 px wide | 29 ms at 1514 px | 22 ms at 1284 px |
+| Brussels, rain | 40 ms | 20 ms | 18 ms |
+| Mechelen, rain | 41 ms | 23 ms | 22 ms |
+
+Contact shade costs High no time that shows.
+
+## Known
+
+- A dotted dark band beside a tram curb shows at High in a close view, at noon. It comes from the traced shadows (`shade.ts`), and stood there before this work.
+- In the shadow pass, walls of all four sides share one material, so each takes the opening of the first (`makeLowPass` keys by shader). `screen.ts` keeps them apart. Not checked whether it shows.

@@ -5,6 +5,7 @@ import { detail } from '../detail.js';
 import { reduced } from '../stim.js';
 import { floorHit, refocus, share } from './focus.js';
 import type { Floor } from './focus.js';
+import { LEVEL } from './level.js';
 
 /** The view. az and el are its bearing and pitch in degrees, dist its distance, lx, ly and lz its look-at point, and fov its lens. */
 export interface Cam {
@@ -30,7 +31,8 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, midd
   let settled = () => {};
   /** Runs fn when the picture's size changes for the speed. */
   const onRung = (fn: () => void) => { settled = fn; };
-  const D = detail({ steps: 1, settle: 2, onChange: () => settled() });
+  const D = detail({ steps: 1, settle: 2, onChange: () => settled(), tier: () => LEVEL.now });
+  LEVEL.on(() => D.reset());
 
   /** The look-at point. */
   const look = new Vector3();

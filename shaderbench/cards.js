@@ -77,6 +77,7 @@ import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
+import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
@@ -753,7 +754,7 @@ export const BENCH = {
     ...fromFront(VEHICLES_FX, [['yaw', 'Yaw', -180, 180, 1, 35], ['pitch', 'Pitch', 2, 80, 1, 12], ['zoom', 'Zoom', 0.5, 6, 0.05, 1], ['doors', 'Doors open', 0, 1, 0.01, 0], ['livery', 'Livery', 0, 1, 1, 0]], {
       yaw: 'Turns the camera. Dragging the picture turns it too.', pitch: 'The height of the camera.', zoom: 'How near the camera stands.', doors: 'Opens the doors on one side.', livery: 'The colours of the vehicle.',
     }) },
-  // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its seven cards.
+  // The diorama kit (stimming-mgeh): blockbench.js draws one small block for its eight cards.
   cutaway: { name: 'Cutaway', file: 'diorama/cut.js', family: 'matter',
     ...onBlock(CUTAWAY_FX, [BLOCK_WIDE, ['Back', { yaw: 205, pitch: 24, zoom: 1, height: -0.6, depth: -3 }, 'From behind: the back wall and the earth sink.'], ['From above', { yaw: 28, pitch: 62, zoom: 1, height: -0.6, depth: -3 }, 'High over the block.']], {}, { off: true, run: ['play'] }) },
   blockskin: { name: 'Block surfaces', file: 'diorama/skin.js', family: 'matter',
@@ -762,6 +763,9 @@ export const BENCH = {
     ...onBlock(BLOCKLIGHT_FX, [BLOCK_WIDE, BLOCK_HALL, BLOCK_STREET], {}, { off: { room: 0, sun: 0 }, looks: [['No GI and rays', { full: 0 }]] }) },
   blockshade: { name: 'Traced shadows', file: 'diorama/shade.js', family: 'light',
     ...onBlock(BLOCKSHADE_FX, [['Railings', { yaw: 10, pitch: 30, zoom: 4, height: 0.4, depth: 6.5 }, 'Thin bars, people and a car.'], BLOCK_STREET, BLOCK_WIDE], {}, { off: { share: 0 } }) },
+  // With GI and ray tracing on, only the contact shade shows: the rays give the reflections.
+  blockscreen: { name: 'Block screen light', file: 'diorama/screen.js', family: 'light',
+    ...onBlock(BLOCKSCREEN_FX, [BLOCK_STREET, ['Under the bus', { yaw: -20, pitch: 10, zoom: 4, height: 0.8, depth: -4.5 }, 'The shade under a bus and beside the curb.'], BLOCK_WIDE], { full: 0, storm: 0.52 }, { off: { shade: 0, mirror: 0 } }) },
   puddlemirror: { name: 'Puddle mirror', file: 'diorama/puddle.js', family: 'water',
     ...onBlock(PUDDLEMIRROR_FX, [BLOCK_STREET, ['Low', { yaw: 12, pitch: 9, zoom: 4, height: 0.7, depth: 2 }, 'Near the ground, along the puddles.'], BLOCK_WIDE], { hour: 23, storm: 0.52 }, { off: { share: 0 } }) },
   blockrain: { name: 'Block rain', file: 'diorama/rain.js', family: 'sky',
