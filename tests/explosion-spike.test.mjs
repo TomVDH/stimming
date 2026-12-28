@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { createDrive } from '../shared/explosion-drive.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
-import { BURSTS, SHOTS, STEP, emit, framing, pulse } from '../shaderbench/spikes/explosion-shot.js';
+import { BURSTS, SHOTS, STEP, desertAt, emit, framing, pulse } from '../shaderbench/spikes/explosion-shot.js';
+import { smokeValues } from '../shaderbench/spikes/explosion-controls.js';
 import { ground } from '../shaderbench/spikes/explosion-land.js';
 
 function drive(kind) {
@@ -34,6 +35,38 @@ for (const [kind, shot] of Object.entries(SHOTS)) {
     }
   });
 }
+
+test('desert: the rise holds until Cap and the wind carries a quieter Crown', () => {
+  const { marks, gas, wind, crown, end } = SHOTS.desert;
+  const initial = desertAt(marks.Cap);
+  assert.deepEqual(desertAt(0), initial);
+  assert.equal(initial.wind, wind);
+  for (const k of Object.keys(initial.gas)) assert.equal(initial.gas[k], gas[k]);
+  const last = desertAt(marks.Crown);
+  assert.deepEqual({ ...last.gas, wind: last.wind }, crown);
+  assert.deepEqual(desertAt(end), last);
+  assert.ok(last.wind > wind && last.gas.life > gas.life);
+  for (const k of ['boil', 'turbulence', 'vorticity']) assert.ok(last.gas[k] < gas[k]);
+  let previous = initial;
+  for (let i = marks.Cap / STEP + 1; i <= marks.Crown / STEP; i++) {
+    const next = desertAt(i * STEP);
+    assert.ok(next.wind > previous.wind && next.gas.life > previous.gas.life);
+    for (const k of ['boil', 'turbulence', 'vorticity']) assert.ok(next.gas[k] < previous.gas[k]);
+    previous = next;
+  }
+});
+
+test('desert: stored overrides round-trip, respect limits and leave the preset alone', () => {
+  const defaults = smokeValues();
+  assert.deepEqual(defaults, { ...SHOTS.desert.crown, albedo: SHOTS.desert.gas.albedo });
+  const edited = { wind: 0, boil: 0, vorticity: 0, turbulence: 0, life: 60, albedo: 0.1 };
+  assert.deepEqual(smokeValues(JSON.parse(JSON.stringify(edited))), edited);
+  assert.deepEqual(smokeValues({ wind: -1, life: 61, albedo: '0', flame: 2, boil: NaN }), defaults);
+  assert.equal(smokeValues({ vorticity: 0.517 }).vorticity, 0.5);
+  assert.deepEqual(desertAt(13, edited), desertAt(13));
+  assert.deepEqual(desertAt(38, edited), { wind: 0, gas: { boil: 0, vorticity: 0, turbulence: 0, life: 60 } });
+  assert.deepEqual(smokeValues(), defaults);
+});
 
 test('desert: the flash respects reduced motion and the stem follows the ball', () => {
   const ex = drive('desert');

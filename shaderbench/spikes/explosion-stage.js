@@ -8,7 +8,7 @@ import { makeSmokeFire } from '../../shared/system-smokefire.js';
 import { makeConditions } from '../../shared/conditions.js';
 import { bloomPass } from '../../shared/three-post-tsl.js';
 import { SURGE } from '../../shared/surge-fx.js';
-import { emit, framing, SHOTS, STEP } from './explosion-shot.js';
+import { desertAt, desertFlame, emit, framing, SHOTS, STEP } from './explosion-shot.js';
 import { makeLand } from './explosion-land.js';
 
 const { Fn, If, dot, float, length, max, min, mix, normalize, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } = T;
@@ -107,25 +107,28 @@ export async function makeStage(canvas, lost, high) {
   const output = new G.RenderPipeline(renderer, vec4(base.rgb.add(glow.rgb), 1));
   const plain = new G.RenderPipeline(renderer, base);
 
-  let kind, land, air, frame = 0;
+  let kind, land, air, wind, tuning, frame = 0;
   function reset() {
     frame = 0;
+    wind = SHOTS[kind].wind;
     ex.clear();
-    ex.set(SHOTS[kind].gas);
+    ex.set(tuning ? { ...SHOTS.desert.gas, albedo: tuning.albedo } : SHOTS[kind].gas);
     ex.uniforms.uExReach.value = kind === 'desert' ? 1600 : 760;
     ex.bounce.setScalar(0.08);
     air.to(0);
     ex.sync();
   }
-  function load(id) {
+  function load(id, desert) {
     kind = id;
     const s = SHOTS[id], volcano = id === 'eruption';
+    tuning = volcano ? null : desert;
+    wind = s.wind;
     rock.value = +volcano;
     for (const [name, node] of Object.entries({ sun, direct, fill, zenith, middle, band, opposite })) node.value.fromArray(s[name]);
     sun.value.normalize();
     const key = sun.value.toArray();
     const day = { key, sun: key, light: s.direct, level: 1, ambient: s.fill };
-    const weather = makeConditions({ direction: { x: 1, z: 0 }, mean: () => s.wind, gust: () => 1 });
+    const weather = makeConditions({ direction: { x: 1, z: 0 }, mean: () => wind, gust: () => 1 });
     air = makeSmokeFire({ day, weather, light: () => ({ dir: key, sun: s.direct, sky: s.fill }) });
     air.join({ explosion: ex });
     flow.take(air.now);
@@ -138,6 +141,11 @@ export async function makeStage(canvas, lost, high) {
   }
   function advance(calm) {
     const t = frame * STEP;
+    if (kind === 'desert' && t >= SHOTS.desert.marks.Cap && t < SHOTS.desert.marks.Crown) {
+      const next = desertAt((frame + 1) * STEP, tuning);
+      wind = next.wind;
+      ex.set(next.gas);
+    }
     air.to(t);
     emit(ex, kind, t, calm);
     ex.step(STEP);
@@ -181,10 +189,14 @@ export async function makeStage(canvas, lost, high) {
   }
   return {
     load, reset, advance, draw,
+    tint() {
+      ex.set({ albedo: tuning.albedo, flame: desertFlame(ex.light.flash) });
+    },
     get frame() { return frame; },
     resize(w, h) {
       const k = Math.min(devicePixelRatio, Math.sqrt((high ? 1800000 : 940000) / (w * h)));
-      const width = Math.ceil(w * k), height = Math.ceil(h * k);
+      // Keep centre rays off the gas grid's symmetry plane.
+      const width = 2 * Math.ceil(w * k / 2), height = Math.ceil(h * k);
       renderer.setSize(width, height, false);
       camera.aspect = w / h;
       terrain.setSize(width, height);

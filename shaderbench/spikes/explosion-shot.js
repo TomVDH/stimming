@@ -15,8 +15,9 @@ export const SHOTS = {
       ...kindValues('desert'), ...detail, lobe: 15, life: 12, depth: 1.12,
       buoyancy: 22, turbulence: 33, vorticity: 1.5, swell: 0.041, cooling: 0.043,
       ceiling: 32, lid: 0.48, boil: 0.82, moist: 0.13, flameAt: 1.45, flame: 1.65,
-      tongue: 0.45, albedo: 0.72, extinction: 1.6, nitro: 0.72,
+      tongue: 0.45, albedo: 0.64, extinction: 1.6, nitro: 0.72,
     },
+    crown: { wind: 20, turbulence: 12, vorticity: 0.55, boil: 0.32, life: 24 },
     flow: { speed: 125, release: 740, friction: 0.2, height: 115, lobe: 82,
       rise: 4, growth: 0.65, life: 32, colour: 2, density: 0.013, ragged: 90 },
     sun: [-0.83, 0.26, -0.46], direct: [2.65, 1.35, 0.65], fill: [0.16, 0.22, 0.33],
@@ -45,6 +46,24 @@ export function ease(a, b, t) {
   return k * k * (3 - 2 * k);
 }
 
+// The wind carries longer-lived folds as the cap settles.
+export function desertAt(t, crown = SHOTS.desert.crown) {
+  const { gas, wind, marks } = SHOTS.desert;
+  const k = ease(marks.Cap, marks.Crown, t);
+  const blend = (a, b) => a * (1 - k) + b * k;
+  return {
+    wind: blend(wind, crown.wind),
+    gas: {
+      turbulence: blend(gas.turbulence, crown.turbulence),
+      vorticity: blend(gas.vorticity, crown.vorticity),
+      boil: blend(gas.boil, crown.boil),
+      life: blend(gas.life, crown.life),
+    },
+  };
+}
+
+export const desertFlame = flash => SHOTS.desert.gas.flame * (1 + 4 * flash);
+
 // The second pulse breaks out through ash from the first.
 export const BURSTS = [0, 4.3, 9.5, 16, 23.4, 31];
 export function pulse(t) {
@@ -57,7 +76,7 @@ export function pulse(t) {
 
 // Use the bundle's manual source inputs. No canned shot owns this clock.
 export function emit(ex, kind, t, calm) {
-  const { G, shock, uniforms } = ex;
+  const { G, shock } = ex;
   if (kind === 'desert') {
     const open = 1 - ease(0.38, 0.9, t), spread = 1 - Math.exp(-t * 4.6);
     const stem = ease(0.65, 3, t) * (1 - ease(8, 21, t));
@@ -75,7 +94,7 @@ export function emit(ex, kind, t, calm) {
     const flash = (calm ? 0 : 1) * Math.exp(-t / 0.56);
     const core = 405 + 2410 * (1 - Math.exp(-t / 11));
     ex.glow([0, core, 0], 4.6 * Math.exp(-t / 7.5), flash, [1, 0.85, 0.57]);
-    uniforms.uExK.value.y = SHOTS.desert.gas.flame * (1 + 4 * flash);
+    if (t < SHOTS.desert.marks.Cap) ex.set({ flame: desertFlame(flash) });
   } else {
     const k = pulse(t), feed = 1 - ease(29, 40, t);
     const x = 0.34 * Math.sin(t * 0.81) + 0.095, z = 0.14 * Math.cos(t * 1.12);

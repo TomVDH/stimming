@@ -1,5 +1,6 @@
 import { makeStage } from './explosion-stage.js';
 import { SHOTS, STEP } from './explosion-shot.js';
+import { smokeControls } from './explosion-controls.js';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
@@ -9,7 +10,7 @@ export async function start() {
   const canvas = $('canvas'), state = $('#state'), slider = $('#clock');
   const params = new URLSearchParams(location.search);
   let raf = 0, disposed = false, playing = false, target = null, last = 0, carry = 0;
-  let shot, rate = 1, dirty = true;
+  let shot, rate = 1, dirty = true, rebuilding = false;
   const view = { yaw: 0, pitch: 0, zoom: 1, fixed: false, mask: false, glow: true };
   function lost(error) {
     if (disposed) return;
@@ -20,6 +21,17 @@ export async function start() {
     state.innerHTML = 'WebGPU stopped<a class="sg-btn" href=""><span>Try again</span></a>';
   }
   const stage = await makeStage(canvas, lost, params.has('high'));
+  const smoke = smokeControls(motion => {
+    if (motion && stage.frame * STEP > shot.marks.Cap) {
+      const destination = target ?? stage.frame;
+      stage.reset();
+      rebuilding = true;
+      seek(destination * STEP, playing);
+    } else {
+      stage.tint();
+      request();
+    }
+  });
   function request(redraw = true) {
     if (redraw) dirty = true;
     if (!document.hidden && !disposed && !raf) raf = requestAnimationFrame(run);
@@ -64,7 +76,8 @@ export async function start() {
         slider.value = String(cursor);
         slider.style.setProperty('--v', `${100 * cursor / shot.end}%`);
         $('output').value = `${t.toFixed(1)} s`;
-        if (!still.matches || target === null) {
+        if (target === null) rebuilding = false;
+        if ((!still.matches && !rebuilding) || target === null) {
           stage.draw(view);
           state.hidden = true;
         }
@@ -79,7 +92,9 @@ export async function start() {
   }
   function load(kind, initial = false) {
     shot = SHOTS[kind];
-    stage.load(kind);
+    rebuilding = false;
+    smoke.show(kind === 'desert');
+    stage.load(kind, smoke.values);
     home();
     slider.max = String(shot.end);
     for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
