@@ -14,4 +14,4 @@ Tom, 2026-12-27: "we gotta clean up the station building and hte millenium line 
 - [x] Go round both in the pane, and list what looks wrong
 - [x] The lower platform: roofs, escalators, screens, boards, walls
 - [ ] The station building: the hall over the trench
-- [ ] The edge of the trench beside the station has no wall and no fence (Tom, 2026-12-27: "missing wall and fence here")
+- [x] The edge of the trench beside the station has no wall and no fence (Tom, 2026-12-27: "missing wall and fence here")

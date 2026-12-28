@@ -77,7 +77,8 @@ export function bridges() {
     body('pale', deck, foot, (x, z) => street(x, z) + 0.02);
     // The two long sides carry the walls.
     const sides: [Point, Point][] = name === 'drive' ? [[line[0], line[3]], [line[1], line[2]]] : [[line[4], line[5]], [line[0], line[10]]];
-    for (const [a, b] of sides) band('slab', fine([a, b], 12), -0.15, 0.15, foot, (x, z) => street(x, z) + 1.1, false);
+    // On the Drive's bridge the iron fence stands on them (scene/fence.ts).
+    for (const [a, b] of sides) band('slab', fine([a, b], 12), -0.15, 0.15, foot, (x, z) => street(x, z) + (name === 'drive' ? 0.1 : 1.1), false);
     for (const z of [-45.2, -55.1, -64]) {
       const [a, b] = crossings(deck, z);
       if (b === undefined) continue;

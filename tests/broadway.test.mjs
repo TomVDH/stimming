@@ -7,6 +7,7 @@ import { clearToDoor, GATES, makePlace } from '../transit/src/broadway/people.ts
 import { CLIMBS, FLOORS, pastKerb, ROUTES as PATHS } from '../transit/src/broadway/routes.ts';
 import { BANK, SHRUBS, STREET, undergrowth, weeds } from '../transit/src/broadway/green.ts';
 import { OVER, ZEBRAS } from '../transit/src/broadway/zebras.ts';
+import { bays, FENCE, FENCES, SHORT } from '../transit/src/broadway/fence.ts';
 import { COLUMN, COLUMNS, roofAt, ROOFS, SCREEN, SCREENS, step, STEPS, stepZ, WALL, wide } from '../transit/src/broadway/lower.ts';
 import { LINES, LONG, makeTrains, MIDS, place, shown } from '../transit/src/broadway/trains.ts';
 import { makeFreight, most, onLine as onRails, place as freightPlace, rail as freightRail, SPEED, stack, WAY as FREIGHT } from '../transit/src/broadway/freight.ts';
@@ -572,6 +573,16 @@ test('the lower roofs clear the people, the trains and the hall, and the furnitu
     for (const id of ['lowerSouth', 'freight']) assert.ok(nearest(TRACKS[id], [x, WALL.z]).d > CAR.wide / 2 + 0.35, `${id} at ${x}`);
     for (let r = 0; r < STEPS.rows; r++) { const h = 0.5 + r * STEPS.step; assert.ok(nearest(TRACKS.lowerNorth, [x, stepZ(x, h) + 0.28]).d > CAR.wide / 2 + 0.2, `step ${r} at ${x}`); }
   }
+});
+
+test('a fence or a wall closes the trench beside each bridge, clear of columns, lamps and trees', () => {
+  for (const { line } of FENCES) {
+    for (const [a, b] of bays(line)) assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) < FENCE.bay * 1.3);
+    for (const [x, z] of [...[TRACKS.upperWest, TRACKS.upperEast].flatMap(columns).map(c => [c.x, c.z]), ...HOLDERS, ...[...BANK, ...STREET].map(t => [t.x, t.z])]) assert.ok(nearest(line, [x, z]).d > 0.45, `${x}, ${z} stands in the fence`);
+  }
+  // Nobody can walk from the pavement to the bank.
+  for (const line of [FENCES[0].line, FENCES[1].line, SHORT]) for (const [x, z] of line) if (z > -30 && x > BLOCK.x0) assert.ok(trench(x).south - z < 1.6, `${x}, ${z} is off the edge`);
+  assert.ok(SHORT[0][0] < STORE[0][1][0] + 0.3 && Math.abs(FENCES[0].line.at(-1)[0] - HALL.x0) < 0.3);
 });
 
 test('the theatre stands in its houses, and its sign hangs over the pavement, clear of trees and posts', () => {
