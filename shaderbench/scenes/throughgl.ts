@@ -112,6 +112,14 @@ export async function throughSkyWeather(kit: Kit, post: Post, weather: ReturnTyp
   const out = { ...post('precip', {}), glow: false, grade: false, vig: 0, grain: 0, curve: 'ouFilmAces' };
   let v: Record<string, any> = { hour: 12 }, tune: Record<string, number> = {}, t = weather.time, gone = false, lastWet = -1;
   const env = makeSkyWeather({ day: { at: () => dayAt(v.hour) }, weather });
+  const sample = controls.sequence();
+  let nextReading = 0;
+  const report = () => {
+    lastWet = Math.round(weather.wet * 100);
+    nextReading = t + 0.2;
+    read({ sky: v.sequence ? { storm: weather.storm, fog: weather.fog } : null,
+      rain: env.now.rain ?? 0, wet: weather.wet, wind: Math.hypot(env.now.wind?.x ?? 0, env.now.wind?.z ?? 0), joined: env.joined.length });
+  };
   const sea = makeSea({ from: env });
   kit.lab.joinWeather?.(env, sea);
   /** The bench that draws the drops, and the drops' values for this rain. */
@@ -163,17 +171,21 @@ export async function throughSkyWeather(kit: Kit, post: Post, weather: ReturnTyp
     set(next) {
       v = next;
       tune = controls.tune(v);
+      const target = sample(v, 0);
+      if (target) weather.set(target);
       if (wants() && !loading) loadRain();
       else if (b) sync();
       env.to(t);
       sea.to(t);
-      read({ rain: env.now.rain ?? 0, wet: env.now.wet ?? 0, wind: Math.hypot(env.now.wind?.x ?? 0, env.now.wind?.z ?? 0), joined: env.joined.length });
+      report();
     },
     tick(dt) {
       t += dt;
+      const target = sample(v, dt);
+      if (target && (weather.storm !== target.storm || weather.fog !== target.fog)) weather.set(target);
       env.to(t);
       sea.to(t);
-      if (Math.round(weather.wet * 100) !== lastWet) { lastWet = Math.round(weather.wet * 100); read({ wet: weather.wet }); }
+      if (target ? t >= nextReading : Math.round(weather.wet * 100) !== lastWet) report();
     },
     show() {
       if (!b || (!rain && !pane)) { shoot.show(); return; }

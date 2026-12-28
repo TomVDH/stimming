@@ -14,7 +14,7 @@ export const SKY_TUNING = weatherTuning([
   { fx: WETGROUND_FX, only: ['puddles', 'dark', 'film', 'still', 'rings'] },
   { fx: WATER_FX },
   { fx: GLASS_FX, only: ['wet', 'strip', 'dens', 'tl0', 'stick', 'fog', 'grow', 'scale'] },
-], { profile: pfProfile, atmosphere: true, ground: true, switches: ['rainOn', 'paneOn'] });
+], { profile: pfProfile, atmosphere: true, ground: true, sequence: true, switches: ['rainOn', 'paneOn'] });
 
 export function weatherLink({ go, word, line }) {
   return { rows: [line('System', 'Tune all connected weather effects.', word('Sky and weather', null, () => go('skyweather')))], update() {} };

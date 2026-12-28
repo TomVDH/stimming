@@ -236,6 +236,7 @@ export const makeAlbedo = (renderer, base = null, system = null): ReturnType<Mak
   /* ---------- the light ---------- */
   plane.set(v.plane);
   let lit = false, envDue = true, air = null;
+  let shadowDir = null;
   const light = () => {
     if (!system) now.set(v);
     const w = now.air;
@@ -277,7 +278,8 @@ export const makeAlbedo = (renderer, base = null, system = null): ReturnType<Mak
     shCam.matrixWorld.extractBasis(u.shR.value, u.shU.value, u.shF.value);
     u.shF.value.negate();
     u.shO.value.copy(shCam.position);
-    if (city && kd[1] > 0.01) {
+    if (city && kd[1] > 0.01 && (!system || !shadowDir || kd.some((x, i) => x !== shadowDir[i]))) {
+      shadowDir = kd;
       far.overrideMaterial = shMat;
       const flying = plane.group.visible;
       dome.visible = sea.visible = plane.group.visible = false;
@@ -334,7 +336,15 @@ export const makeAlbedo = (renderer, base = null, system = null): ReturnType<Mak
     },
     joinWeather(env, sea) {
       env.join({
-        clouddeck: now => { v.cover = now.cover; deck.move(now.time, now.cloudTravel); },
+        clouddeck: now => {
+          if (v.storm !== now.storm || v.fog !== now.fog) {
+            v.storm = now.storm;
+            v.fog = now.fog;
+            lit = false;
+          }
+          v.cover = now.cover;
+          deck.move(now.time, now.cloudTravel);
+        },
         wetground: now => { ground.wet.value = now.wet; ground.rain.value = now.rain; },
       });
       sea.join({ water: now => {

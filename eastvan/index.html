@@ -346,8 +346,8 @@ function showHour(h) {
   for (const input of document.querySelectorAll('.sg-slider input[max="23.99"]')) input.setAttribute('aria-valuetext', clockText(h));
 }
 /** The View says its weather; a mix from the Dev rows has no name. */
-function showSky({ storm, fog }) {
-  skyNow = Object.keys(SKIES).find(k => SKIES[k].storm === storm && SKIES[k].fog === fog) ?? '';
+function showSky({ storm, fog, sequence }) {
+  skyNow = sequence ? '' : Object.keys(SKIES).find(k => SKIES[k].storm === storm && SKIES[k].fog === fog) ?? '';
   ui.setting('weather.storm').set(storm);
   ui.setting('weather.fog').set(fog);
   ui.action('weather').label = SKY_NAMES[skyNow] ?? 'Weather';

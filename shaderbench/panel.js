@@ -140,6 +140,7 @@ export function cardPanel(o) {
   /** Each knob's row, by key. @type {Map<string, { show: () => void, row: HTMLElement }>} */
   const knobs = new Map();
   const tuning = card.tuning;
+  let sky = frame.live.sky;
   tuning?.follow(v);
   const base = defaultValues(card, o.v);
   // The Dev sheet rests at neutral: a lit name is a knob that shows in the picture.
@@ -150,7 +151,7 @@ export function cardPanel(o) {
   const redraw = () => { due ||= requestAnimationFrame(() => { due = 0; for (const f of figs) f(); }); };
   const change = () => {
     if (tuning) {
-      tuning.follow(v, frame.live.wet);
+      tuning.follow(v, frame.live.wet, v.sequence && sky ? sky : undefined);
       for (const k of tuning.driven) knobs.get(k)?.show();
     }
     redraw(); o.change();
@@ -583,13 +584,19 @@ export function cardPanel(o) {
     if (!dev) play.setAttribute('aria-pressed', String(frame.playing));
     note.textContent = frame.note;
     note.hidden = !frame.note;
-    const rows = card.read?.(v, { live: frame.live, inst: frame.inst, w: o.view.clientWidth, h: o.view.clientHeight }) ?? [];
+    // The run clock reports fps separately. Keep the last weather reading.
+    if (tuning && 'sky' in frame.live) sky = frame.live.sky;
+    const current = v.sequence && sky ? { ...v, ...sky } : v;
+    const rows = card.read?.(current, { live: frame.live, inst: frame.inst, w: o.view.clientWidth, h: o.view.clientHeight }) ?? [];
     read.replaceChildren(...rows.map((/** @type {[string, string, string, string?]} */ [a, n, z, tip]) => (dev ? el('span', { title: tip }, el('small', { textContent: a }), `${n}${z}`) : el('span', { title: tip }, a ? `${a} ` : '', ...(n ? [el('b', { textContent: n })] : []), z))));
     read.hidden = !rows.length;
     runRow.hidden = !acts.length && !rows.length && !frame.note;
     // Driven roots move with the toy's call: the knobs show what the shader got.
     if (w) for (const s of knobs.values()) s.show();
-    if (tuning && frame.live.wet != null && !tuning.manual(v, 'wet')) {
+    if (tuning && v.sequence && frame.live.sky) {
+      tuning.follow(v, frame.live.wet, sky);
+      for (const k of tuning.driven) if (!tuning.manual(v, k)) knobs.get(k)?.show();
+    } else if (tuning && frame.live.wet != null && !tuning.manual(v, 'wet')) {
       v.wet = frame.live.wet;
       knobs.get('wet')?.show();
     }

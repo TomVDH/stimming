@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeConditions, aloft } from '../shared/conditions.js';
+import { makeConditions, makeWeatherSequence, aloft } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { pfProfile, pfRain, PF_KINDS } from '../shared/precipfield.js';
 import { WEATHER_LOOKS, weatherSheet, weatherTuning } from '../shared/weather-tuning.js';
@@ -10,6 +10,96 @@ import { fxJson } from '../shared/fx-presets.js';
 import { SKY_TUNING as bench } from '../shaderbench/sky-tuning.js';
 import { WEATHER as vista, viewAir } from '../eastvan/view-dev.js';
 import { inletFog } from '../eastvan/weather.js';
+
+test('each sky holds, eases, and returns exactly, even across multiple cycles', () => {
+  const clock = makeWeatherSequence(), stops = [{ storm: 0, fog: 1 }, { storm: 1, fog: 0 }, { storm: 0.5, fog: 0.5 }];
+  const step = (dt, loop = true) => clock.step(dt, stops, 4, 2, loop);
+  assert.deepEqual(step(2), stops[0]);
+  assert.deepEqual(step(1), { storm: 0.15625, fog: 0.84375 });
+  assert.deepEqual(step(3), stops[1]);
+  assert.deepEqual(step(6), stops[2]);
+  assert.deepEqual(step(4), { storm: 0.25, fog: 0.75 });
+  assert.deepEqual(step(2), stops[0]);
+  assert.deepEqual(step(18 * 20 + 6), stops[1]);
+  clock.reset();
+  assert.deepEqual(step(30, false), stops[0]);
+  assert.deepEqual(step(6, false), stops[0]);
+  assert.throws(() => clock.step(1, [], 2, 0, true), RangeError);
+  assert.throws(() => clock.step(1, stops, 0, 0, true), RangeError);
+});
+
+test('the bench and Vista share sequence controls and accept old static JSON', () => {
+  const section = m => m.front.sections.find(([name]) => name === 'Weather sequence')?.[1];
+  assert.equal(section(weatherTuning([])), undefined);
+  assert.deepEqual(section(bench), section(vista));
+  for (const k of section(bench)) {
+    const control = m => [m.front.rows.find(r => r[0] === k), m.front.units[k], m.front.names[k]];
+    assert.deepEqual(control(bench), control(vista));
+  }
+  for (const model of [bench, vista]) {
+    const v = model.parse('{"skyweather":{"storm":0.3,"fog":0}}');
+    assert.equal(model.sequence()(v, 10), null);
+    for (const patch of [{ sequence: 4 }, { fadeTime: 0 }, { holdTime: -1 }, { firstSky: 0.5 }, { secondSky: model.front.names.secondSky.length }]) {
+      assert.throws(() => model.load(patch), RangeError);
+    }
+  }
+});
+
+test('pause holds the front, Off rewinds and separate views never share a clock', () => {
+  const sample = vista.sequence(), other = vista.sequence();
+  const v = vista.load({ ...WEATHER_LOOKS['Passing shower'], fadeTime: 2, holdTime: 0 });
+  const start = other(v, 0), middle = sample(v, 3);
+  assert.deepEqual(start, { storm: 0, fog: 0 });
+  assert.deepEqual(middle, { storm: 0.52, fog: 0.06 });
+  v.sequence = 3;
+  assert.deepEqual(sample(v, 40), middle);
+  v.fadeTime = 4;
+  v.holdTime = 2;
+  assert.deepEqual(sample(v, 0), middle);
+  v.fadeTime = 2;
+  v.holdTime = 0;
+  v.sequence = 2;
+  assert.deepEqual(sample(v, 0), middle);
+  assert.deepEqual(sample(v, 1), { storm: 0.74, fog: 0.12 });
+  assert.deepEqual(other(v, 0), start);
+  v.sequence = 0;
+  assert.equal(sample(v, 5), null);
+  v.sequence = 1;
+  assert.deepEqual(sample(v, 0), start);
+  assert.deepEqual(sample(v, 3), middle);
+  assert.deepEqual(sample(v, 9), start);
+  Object.assign(v, vista.load(WEATHER_LOOKS['Fog rolls in']));
+  assert.deepEqual(sample(v, 0), { storm: 0.04, fog: 0 });
+});
+
+test('a front crosses both systems without copying live readings into the preset', () => {
+  const source = bench.load({ ...WEATHER_LOOKS['Passing shower'], speed: 0, fadeTime: 2, holdTime: 1 });
+  for (const model of [bench, vista]) {
+    const v = model.parse(bench.json(source)), before = model.json(v), sample = model.sequence();
+    const weather = makeConditions({ air: model === vista ? viewAir : undefined });
+    const env = makeSkyWeather({ weather }), sheet = weatherSheet(model, v, () => {});
+    weather.set({ tune: model.tune(v) });
+    const run = dt => {
+      const sky = sample(v, dt);
+      weather.set(sky);
+      env.to(weather.time + dt);
+      sheet.sync(weather.wet, sky);
+      assert.equal(v.amount, env.now.rain);
+      assert.equal(v.clouddeck_cover, env.now.cover);
+      assert.equal(v.wet, env.now.wet);
+      assert.equal(weather.speed, 0);
+      assert.equal(model.json(v), before);
+    };
+    for (let i = 0; i < 70; i++) run(0.1);
+    const wet = weather.wet;
+    assert.ok(wet > 0 && env.now.rain > 0.5);
+    run(2.01);
+    assert.equal(env.now.rain, 0);
+    assert.ok(weather.wet > 0 && weather.wet < wet);
+    assert.deepEqual([v.storm, v.fog], [0, 0]);
+    assert.deepEqual(sheet.rows.find(r => r.fxExport).fxExport(), JSON.parse(before));
+  }
+});
 
 test('a manual zero survives a storm change, then Auto follows the scene recipe', () => {
   const v = vista.load({ storm: 0.7, fog: 0.2 }), sheet = weatherSheet(vista, v, () => {});

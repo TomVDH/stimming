@@ -379,7 +379,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
     },
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
      * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
-    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, sunShare = 1, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, low = 0, lowTop = 40, fill = 2.2 } = {}) {
+    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, sunShare = 1, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, low = 0, lowTop = 40, fill = 2.2 } = {}, refresh = true) {
       scene.environmentIntensity = fill;
       u.sun.value.set(...dir);
       u.moon.value.set(...moon);
@@ -397,7 +397,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       sun.color.setRGB(k[0] / top, k[1] / top, k[2] / top);
       sun.intensity = top;
       sun.position.set(...key).multiplyScalar(400);
-      this.fill();
+      if (refresh) this.fill();
     },
     /** True when nothing near stands between the eye and a direction, such as the sun's. It looks again after a move. */
     sees(dir) {

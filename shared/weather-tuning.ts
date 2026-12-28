@@ -1,5 +1,5 @@
 // Sky and weather's controls. The host supplies only the fronts it draws.
-import { aloft, soak, tuneAir, type Air } from './conditions.js';
+import { aloft, makeWeatherSequence, soak, tuneAir, type Air } from './conditions.js';
 import { SEA_WIND, weather } from './weather.js';
 import { WEATHER_FX } from './weather-fx.js';
 import { fxRows } from './fxrows.js';
@@ -14,12 +14,42 @@ type Options = {
   fog?: (fog: number) => Values;
   atmosphere?: boolean;
   transition?: boolean;
+  sequence?: boolean;
   ground?: boolean;
   switches?: string[];
 };
 const percent = [100, ' %', 0] as const, speed = [1, ' m/s', 1] as const, seconds = [1, ' s', 1] as const;
 const bearing = Math.round((Math.atan2(SEA_WIND.x, -SEA_WIND.z) * 180 / Math.PI + 360) % 360);
 const kindNames = ['Auto', 'Rain', 'Drizzle', 'Downpour', 'Sleet', 'Snow', 'Hail'];
+
+// The indices travel in JSON. Append new stops at the end.
+const skies = [
+  { name: 'Clear', storm: 0, fog: 0 },
+  { name: 'Clouds', storm: 0.3, fog: 0 },
+  { name: 'Mist', storm: 0.05, fog: 0.28 },
+  { name: 'Fog', storm: 0.05, fog: 0.7 },
+  { name: 'Drizzle', storm: 0.5, fog: 0.16 },
+  { name: 'Rain', storm: 0.74, fog: 0.12 },
+  { name: 'Squall', storm: 0.92, fog: 0.13 },
+  { name: 'Downpour', storm: 1, fog: 0.21 },
+] as const;
+const targets = skies.map(({ storm, fog }) => ({ storm, fog }));
+
+/** Keep one clock per scene, including each side of a comparison. */
+function sequence() {
+  const clock = makeWeatherSequence();
+  let mode = 0, first = -1, second = -1;
+  return (v: Values, dt: number) => {
+    if (!v.sequence) { mode = 0; return null; }
+    const restart = mode !== v.sequence && mode !== 3 && v.sequence !== 3;
+    if (!mode || restart || first !== v.firstSky || second !== v.secondSky) clock.reset();
+    mode = v.sequence;
+    first = v.firstSky;
+    second = v.secondSky;
+    const start = { storm: v.storm, fog: v.fog };
+    return clock.step(mode === 3 ? 0 : dt, [start, targets[first], targets[second]], v.fadeTime, v.holdTime, mode === 2);
+  };
+}
 
 /** A preset replaces the previous overrides. A change to Storm or Fog keeps them. */
 export const WEATHER_LOOKS: Record<string, Values> = {
@@ -48,6 +78,9 @@ export const WEATHER_LOOKS: Record<string, Values> = {
   'Dry flurries': { storm: 0.18, fog: 0.02, kind: 5, amount: 0.13, speed: 2.2, clouddeck_cover: 0.54, wet: 0, water_rain: 0, glass_wet: 0 },
   'Light snowfall': { storm: 0.4, fog: 0.18, kind: 5, amount: 0.42, speed: 0.6 },
   'Windblown snow': { storm: 0.8, fog: 0.48, kind: 5, amount: 0.92, speed: 8, bearing: 220, gustStrength: 0.58, mist: 0.005, height: 85, clouddeck_cover: 1, wet: 0, water_rain: 0, glass_wet: 0 },
+  'Passing shower': { storm: 0, fog: 0, sequence: 2, firstSky: 1, secondSky: 5 },
+  'Fog rolls in': { storm: 0.04, fog: 0, sequence: 2, firstSky: 2, secondSky: 3, fadeTime: 10, holdTime: 4 },
+  'Squall line': { storm: 0.28, fog: 0, sequence: 2, firstSky: 6, secondSky: 4, fadeTime: 4, holdTime: 3 },
 };
 
 export function weatherTuning(parts: Part[], options: Options = {}) {
@@ -67,6 +100,16 @@ export function weatherTuning(parts: Part[], options: Options = {}) {
   }
   for (const row of WEATHER_FX.rows) add('Weather', row, WEATHER_FX.units[row[0]]);
   if (options.transition) add('Weather', ['ease', 'Transition time', 0, 10, 0.1, 0.9, 'Seconds to move 63 % of the way to a new sky. Zero changes it at once.'], seconds);
+  if (options.sequence) {
+    const group = 'Weather sequence';
+    names.sequence = ['Off', 'Once', 'Loop', 'Pause'];
+    names.firstSky = names.secondSky = skies.map(s => s.name);
+    add(group, ['sequence', 'Playback', 0, 3, 1, 0, 'Visit both skies and return to Storm and Fog. Off rewinds.']);
+    add(group, ['firstSky', 'First sky', 0, skies.length - 1, 1, 1, 'First target for Storm and Fog. Manual settings stay fixed.']);
+    add(group, ['secondSky', 'Second sky', 0, skies.length - 1, 1, 5, 'Last target before the starting sky returns.']);
+    add(group, ['fadeTime', 'Fade time', 1, 120, 1, 7, 'Time to move from one sky to the next.'], [1, ' s', 0]);
+    add(group, ['holdTime', 'Hold time', 0, 120, 1, 3, 'Time at each sky before the next change.'], [1, ' s', 0]);
+  }
   add('Wind', ['speed', 'Wind speed', 0, 40, 0.1, 0, 'Mean wind near the ground.'], speed, true);
   add('Wind', ['bearing', 'Direction', 0, 360, 1, bearing, 'Downwind, clockwise from north.'], [1, '°', 0], true);
   add('Wind', ['gustStrength', 'Gust strength', 0, 1, 0.01, 0.35, 'How much the wind varies. Zero holds it steady.'], percent, true);
@@ -103,28 +146,34 @@ import { makeConditions } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { weatherSheet, weatherTuning } from '../shared/weather-tuning.js';
 
-const controls = weatherTuning([{ fx: CLOUDDECK_FX }]);
-const v = controls.load({ storm: 0.3, fog: 0 });
+const controls = weatherTuning([{ fx: CLOUDDECK_FX }], { sequence: true });
+const v = controls.load({ storm: 0, fog: 0, sequence: 2 });
+const sample = controls.sequence();
 const weather = makeConditions();
 const env = makeSkyWeather({ weather });
 env.join({ clouddeck: deck });
 function apply() {
-  weather.set({ storm: v.storm, fog: v.fog, tune: controls.tune(v) });
+  const sky = sample(v, 0) ?? v;
+  weather.set({ storm: sky.storm, fog: sky.fog, tune: controls.tune(v) });
   deck.set(controls.part(v, 'clouddeck'));
   env.to(weather.time);
 }
 const sheet = weatherSheet(controls, v, apply);
 // Include sheet.rows in bar.dev, then call sheet.connect(ui).
 apply();
-// Each frame: env.to(seconds);` },
+function frame(seconds, dt) {
+  const sky = sample(v, dt);
+  if (sky) weather.set(sky);
+  env.to(seconds);
+}` },
   };
   const manual = (v: Values, k: string) => !!v[`hold_${k}`];
   const keys = [...Object.keys(defaults), ...switches];
   const tune = (v: Values): Values => Object.fromEntries(keys.filter(k => (!driven.has(k) || manual(v, k)) && Number.isFinite(v[k])).map(k => [k, v[k]]));
   const air = (v: Values) => tuneAir(read(v.storm, v.fog), tune(v));
   /** Drive the readouts from the same recipe as the picture. Never write a sampled value to a preset. */
-  function follow(v: Values, wet?: number) {
-    const t = tune(v), w = tuneAir(read(v.storm, v.fog), t);
+  function follow(v: Values, wet?: number, { storm, fog } = v) {
+    const t = tune(v), w = tuneAir(read(storm, fog), t);
     const values: Values = {
       speed: w.wind, bearing, upper: aloft(w.wind), gustRate: 1, gustStrength: 0.35, wet: wet ?? soak(w.air),
       amount: w.air, hazeLevel: w.haze, mist: w.fogD, height: w.fogH, sunShare: w.sunK,
@@ -133,7 +182,7 @@ apply();
       glass_wet: w.rain, glass_fog: w.fog,
     };
     for (const [key, x] of Object.entries(options.profile?.(w.air, t) ?? {})) values[`precip_${key}`] = x;
-    for (const [key, x] of Object.entries(options.fog?.(v.fog) ?? {})) values[`fog_${key}`] = x;
+    for (const [key, x] of Object.entries(options.fog?.(fog) ?? {})) values[`fog_${key}`] = x;
     for (const k of driven) if (!manual(v, k)) v[k] = values[k] ?? defaults[k];
     return v;
   }
@@ -162,15 +211,15 @@ apply();
     for (const [k, id] of ids) if (id.startsWith(`${mod}.`) && v[k] != null) out[id.slice(mod.length + 1)] = v[k];
     return out;
   }
-  return { front, ids, driven, manual, follow, air, load, tune, part, parse, json, copy: (v: Values) => copyWeather(json(v)) };
+  return { front, ids, driven, manual, follow, air, load, tune, part, parse, json, sequence, copy: (v: Values) => copyWeather(json(v)) };
 }
 
 /** The toy's sheet uses the same controls as the bench. Its handles round the displayed values only. */
 export function weatherSheet(model: ReturnType<typeof weatherTuning>, v: Values, changed: () => void) {
   type Handle = { value: unknown; set(value: unknown): void };
   let ui: { setting(id: string): Handle | undefined } | undefined;
-  const sync = (wet?: number) => {
-    model.follow(v, wet);
+  const sync = (wet?: number, sky?: Values) => {
+    model.follow(v, wet, sky);
     for (const [k, id] of model.ids) {
       const h = ui?.setting(id);
       if (h?.set && Number(h.value) !== v[k]) h.set(model.front.names?.[k] ? String(v[k]) : v[k]);
@@ -193,7 +242,7 @@ export function weatherSheet(model: ReturnType<typeof weatherTuning>, v: Values,
   const group = 'Weather';
   const rows = [
     { id: 'sky-look', type: 'choice' as const, label: 'Load preset', group, persist: false, value: '',
-      options: ['', ...Object.keys(WEATHER_LOOKS)].map(value => ({ value, label: value || 'Choose…' })),
+      options: ['', ...Object.keys(WEATHER_LOOKS).filter(name => model.ids.has('sequence') || !WEATHER_LOOKS[name].sequence)].map(value => ({ value, label: value || 'Choose…' })),
       onPick: (name: string) => { if (name) apply(model.load(WEATHER_LOOKS[name])); } },
     ...controls,
     { id: 'sky-copy', type: 'button' as const, label: 'Weather JSON', text: 'Copy', group, onClick: () => copyWeather(model.json(v)), fxExport: () => ({ skyweather: model.tune(v) }) },

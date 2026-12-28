@@ -127,3 +127,33 @@ export function makeConditions<A extends { wind: number } = Air>({ storm = 0, fo
   };
 }
 export type Conditions = ReturnType<typeof makeConditions>;
+
+type Sky = { storm: number; fog: number };
+
+/** A sequence uses scene seconds. Each stop holds, then eases to the next. */
+export function makeWeatherSequence() {
+  let elapsed = 0, oldFade = 1, oldHold = 0;
+  return {
+    reset() { elapsed = 0; },
+    step(dt: number, stops: readonly Sky[], fade: number, hold: number, loop: boolean): Sky {
+      if (!stops.length || !Number.isFinite(dt) || !Number.isFinite(fade + hold) || fade <= 0 || hold < 0) throw new RangeError('Weather sequence');
+      const leg = fade + hold, duration = leg * stops.length;
+      // A timing edit keeps the current sky and fade fraction.
+      if (fade !== oldFade || hold !== oldHold) {
+        const oldLeg = oldFade + oldHold, at = elapsed % oldLeg;
+        const within = at < oldHold ? hold * at / oldHold : hold + fade * (at - oldHold) / oldFade;
+        if (elapsed) elapsed = Math.floor(elapsed / oldLeg) * leg + within;
+        oldFade = fade;
+        oldHold = hold;
+      }
+      elapsed += Math.max(0, dt);
+      if (loop) elapsed %= duration;
+      else if (elapsed >= duration) { elapsed = duration; return stops[0]; }
+      const i = Math.floor(elapsed / leg), a = stops[i], b = stops[(i + 1) % stops.length];
+      const x = (elapsed - leg * i - hold) / fade;
+      if (x <= 0) return { storm: a.storm, fog: a.fog };
+      const k = x * x * (3 - 2 * x);
+      return { storm: a.storm + (b.storm - a.storm) * k, fog: a.fog + (b.fog - a.fog) * k };
+    },
+  };
+}

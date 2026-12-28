@@ -1349,6 +1349,11 @@ Gives: `cover`, `time`, `cloudTravel`, `cloudLight`, `storm`, `dt`, `wind`, `rai
 |---|---|---|---|---|---|
 | Storm | `storm` | 0 % | 100 % | 20 % | Wind, cloud and rain or snow, as one value. |
 | Fog | `fog` | 0 % | 100 % | 0 % | Fog thickens the air and stills the wind. |
+| Playback | `sequence` | Off | Pause | Off | Visit both skies and return to Storm and Fog. Off rewinds. |
+| First sky | `firstSky` | Clear | Downpour | Clouds | First target for Storm and Fog. Manual settings stay fixed. |
+| Second sky | `secondSky` | Clear | Downpour | Rain | Last target before the starting sky returns. |
+| Fade time | `fadeTime` | 1 s | 120 s | 7 s | Time to move from one sky to the next. |
+| Hold time | `holdTime` | 0 s | 120 s | 3 s | Time at each sky before the next change. |
 | Wind speed | `speed` | 0 m/s | 40 m/s | 0 m/s | Mean wind near the ground. |
 | Direction | `bearing` | 0° | 360° | 110° | Downwind, clockwise from north. |
 | Gust strength | `gustStrength` | 0 % | 100 % | 35 % | How much the wind varies. Zero holds it steady. |

@@ -102,6 +102,7 @@ const { sun, keyColour, haze } = env.now;
 ```
 
 - A slider sets a driver, never a module: `wx.set({ storm })`.
+- [Weather sequences](weather.md#play-a-weather-sequence) drive Storm and Fog on the scene clock. Try **Passing shower** in Sky and weather.
 - Working example: `volcano/main.js` (`env.join`) and `volcano/day.js` (a place's own day driver).
 - The weather state on its own: [weather.md](weather.md).
 

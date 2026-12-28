@@ -106,14 +106,16 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   let d = dayOver(clock.hour);
   // One state holds the storm, the fog, the wind and the wet ground. The picture eases to a new sky.
   const sky = SKY, wx = makeWeather(query.get('sky'), viewAir), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let tune, clouds, fogEdits;
+  const sample = WEATHER.sequence();
+  let tune, clouds, fogEdits, nextReading = 0, nextFill = 0;
   const retune = () => {
     tune = WEATHER.tune(sky);
     clouds = WEATHER.part(tune, 'clouddeck');
     fogEdits = WEATHER.part(tune, 'fog');
-    wx.set({ tune });
+    const target = sample(sky, 0);
+    wx.set({ ...target, tune });
     if (calm.matches) wx.set({ wet: soak(wx.air.air) });
-    WEATHER_SHEET.sync(wx.wet);
+    WEATHER_SHEET.sync(wx.wet, target ?? sky);
   };
   retune();
   const env = makeSkyWeather({ day: { at: () => d }, weather: wx });
@@ -123,11 +125,12 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     fog: (now, dt) => { inlet.set({ ...viewFog(now.fog), ...fogEdits }); inlet.flow(now.windDirection.x, now.windDirection.z); inlet.move(dt * (now.fog > 0.02 ? 4 : HAZE.drift)); },
   });
   /** Lights the picture for the clock's hour. The rows of Light set the golden hour; each other hour moves from there. */
-  function relight() {
+  function relight(refresh = true) {
     d = dayOver(clock.hour);
     env.to(seconds);
     const { now } = env, { air } = wx, k = lookAt(d), dark = now.night * k.screen, w = weatherLook(air, now.day, d.height), town = dark * 0.085, moonlight = now.key === now.sun ? null : now.keyColour.map(c => c * now.keyLevel * k.screen * 7);
     alley.u.cloud.value = air.clouds > 0 || air.high > 0 ? 1 : 0;
+    due = !refresh || !!alley.u.cloud.value;
     alley.u.disc.value = w.disc;
     // The sun lights high cloud from under the horizon; then the moon takes over.
     const late = d.height < -7;
@@ -141,7 +144,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     alley.light({
       ...light, haze, sunShare: now.sunShare, air: light.air + air.murk, low: now.fogDensity * 1000, lowTop: now.fogHeight, fill: light.fill * k.fill * w.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight,
       night: dark * 0.7, stars: now.stars * k.screen * 0.35, town, glow: k.screen * k.glow * light.windows, lamp: lamp * light.lamps,
-    });
+    }, refresh);
     rain.u.lamp.value.set(1, 0.76, 0.5).multiplyScalar(lamp * 150);
     wetten();
     gate = 2 ** -(tone.ev + k.ev + w.ev);
@@ -186,9 +189,10 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     then = at;
     if (held.size) stroll(dt);
     if (run) alley.u.time.value = seconds += dt;
+    const target = sample(sky, run ? dt : 0);
     if (run !== VIEW.moving) {
       VIEW.moving = run;
-      WEATHER_SHEET.sync(wx.wet);
+      WEATHER_SHEET.sync(wx.wet, target ?? sky);
       if (!run) {
         resolution.pause();
         // Restore the full fog march before the still settles, without advancing time.
@@ -199,23 +203,33 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     } else if (run && resolution.frame(gap, film.on ? beat.fps : 30, full)) fit();
     if (run) alley.traffic.run(dt); else alley.traffic.show();
     if (run) alley.sedan?.run(Math.min(gap / 1000, 0.25));
-    // The storm and the fog ease to the sky that was picked.
-    const easing = Math.abs(wx.storm - sky.storm) + Math.abs(wx.fog - sky.fog) > 0.002;
-    if (easing) { const k = calm.matches || !sky.ease ? 1 : 1 - Math.exp(-dt / sky.ease); wx.set({ storm: wx.storm + (sky.storm - wx.storm) * k, fog: wx.fog + (sky.fog - wx.fog) * k }); }
-    else if (wx.storm !== sky.storm || wx.fog !== sky.fog) { wx.set({ storm: sky.storm, fog: sky.fog }); stale = true; }
+    // Only static picks need easing. The sequence supplies its own curve.
+    const { storm, fog } = target ?? sky;
+    const fading = target && (wx.storm !== storm || wx.fog !== fog);
+    const easing = !target && Math.abs(wx.storm - storm) + Math.abs(wx.fog - fog) > 0.002;
+    if (easing) { const k = calm.matches || !sky.ease ? 1 : 1 - Math.exp(-dt / sky.ease); wx.set({ storm: wx.storm + (storm - wx.storm) * k, fog: wx.fog + (fog - wx.fog) * k }); }
+    else if (wx.storm !== storm || wx.fog !== fog) { wx.set({ storm, fog }); stale = true; }
+    if (target && run && seconds >= nextReading) {
+      WEATHER_SHEET.sync(wx.wet, target);
+      nextReading = seconds + 0.2;
+    }
     // With reduced motion nothing runs, so the ground is wet or dry at once.
     if (easing && calm.matches) wx.set({ wet: soak(wx.air.air) });
     if (clock.moving) { clock.step(dt); if (!clock.moving) clock.snap(); showHour(); stale = true; }
-    if (easing || stale) { relight(); left = SETTLE; stale = false; due = true; }
+    if (easing || stale) { relight(!fading); left = SETTLE; stale = false; }
     else if (run) {
       env.to(seconds);
       if (stir && frames % 6 === 0) wetten();
-      if (stir && frames % 45 === 0 && alley.u.cloud.value) alley.fill();
+      if (!due && stir && frames % 45 === 0 && alley.u.cloud.value) alley.fill();
     }
     alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
     if (alley.u.cloud.value && (run || !alley.deck.settled())) { alley.deck.view(alley.cam, canvas.width, canvas.height); }
-    // The fill light takes the new clouds once their small map of the sky stands.
-    if (due && alley.u.cloud.value && alley.deck.domeSettled()) { alley.fill(); due = false; }
+    // Sample both reflections at 5 Hz during a fade, then settle.
+    if (due && (fading ? seconds >= nextFill : !alley.u.cloud.value || alley.deck.domeSettled())) {
+      alley.fill();
+      nextFill = seconds + 0.2;
+      due = !!fading;
+    }
     rain.view(alley.cam);
     farCam.copy(alley.cam);
     inlet.render(dt);
@@ -247,7 +261,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const showHour = () => told.hour?.(time.hour = clock.moving ? clock.target : clock.hour);
   const goTo = (h, jump = calm.matches) => { clock.to(h); if (jump) { clock.snap(); stale = true; } showHour(); ask(); };
   const showSky = () => told.sky?.(sky);
-  const setSky = next => { Object.assign(sky, next); retune(); stale = true; showSky(); ask(); };
+  const setSky = next => { Object.assign(sky, next, { sequence: 0 }); retune(); stale = true; showSky(); ask(); };
   showHour(); showSky();
   relight(); reshade(); fit(); draw(); ask();
   const resize = () => { resolution.reset(); fit(); ask(); };

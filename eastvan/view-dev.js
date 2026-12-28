@@ -53,7 +53,7 @@ export const WEATHER = weatherTuning([
   { fx: FOG_FX, only: ['puff', 'bank', 'cover', 'size', 'curtain', 'drift', 'driftH', 'driftRun', 'low', 'swell', 'swellSize', 'part', 'body', 'aloft', 'near', 'far', 'steps', 'tail', 'tailSteps'],
     ranges: { bank: [0, 0.04, 0.0001], puff: [0, 0.04, 0.0001], near: [0, 2000, 1], far: [2100, 8000, 10], tail: [0, 24000, 10], low: [0, 200, 1], swellSize: [4, 1000, 1] } },
   { fx: WATER_FX, only: ['rain', 'ringSize'], defaults: { ringSize: 0.2 } },
-], { air: viewAir, fog: viewFog, profile: pfProfile, atmosphere: true, ground: true, transition: true });
+], { air: viewAir, fog: viewFog, profile: pfProfile, atmosphere: true, ground: true, transition: true, sequence: true });
 const querySky = new URLSearchParams(globalThis.location?.search).get('sky');
 export const SKY = WEATHER.load({ ...SKIES.clear, ...fxPreset('eastvan', 'skyweather'), ...SKIES[querySky] });
 export const WEATHER_SHEET = weatherSheet(WEATHER, SKY, () => VIEW.change(SKY, 'weather'));

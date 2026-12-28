@@ -89,6 +89,41 @@ env.join({ precip: (now, dt) => {
 
 Use a custom `air` recipe in both the controls and the conditions when the place shelters the wind. The shared open sea keeps its fixed bearing. East Van uses Water's ripple controls on the lane. Its Fog group uses the inlet's distances, in metres.
 
+### Play a weather sequence
+
+On **Sky and weather** or in East Van's **Weather** group, load **Passing shower**, **Fog rolls in** or **Squall line**. Open **Weather sequence** to change the timing.
+
+1. **Storm** and **Fog** set the starting sky. **First sky** and **Second sky** set the next two pairs of values. The sequence returns to the start.
+2. **Hold time** applies at each sky, including the start. **Fade time** applies to each change. The default cycle takes 30 seconds: three holds of 3 seconds and three fades of 7 seconds.
+3. **Once** stops at the starting sky. **Loop** repeats. **Pause** holds the current Storm and Fog while clouds, rain and wet ground can keep moving. Pick Once or Loop to resume. **Off** rewinds. On the bench, the main Pause button stops the entire scene.
+
+The targets drive only Storm and Fog. Auto follows the local recipe. A manual cloud cover, wind speed or fall intensity stays fixed. To see the full change, start with one of the three sequence presets. The JSON carries the starting sky, targets, timing and playback mode. Elapsed time and the water left by earlier rain stay with the scene.
+
+```js
+import { WEATHER_LOOKS, weatherTuning } from '../shared/weather-tuning.js';
+import { makeConditions } from '../shared/conditions.js';
+import { makeSkyWeather } from '../shared/system-skyweather.js';
+
+const controls = weatherTuning([], { sequence: true });
+const v = controls.load(WEATHER_LOOKS['Passing shower']);
+const sample = controls.sequence(); // One clock for each view.
+const weather = makeConditions({ storm: v.storm, fog: v.fog });
+const env = makeSkyWeather({ weather });
+// Join the scene's modules here.
+function apply() {
+  const sky = sample(v, 0) ?? v;
+  weather.set({ storm: sky.storm, fog: sky.fog, tune: controls.tune(v) });
+}
+apply(); // Also call on each edit.
+function frame(seconds, dt) {
+  const sky = sample(v, dt);
+  if (sky) weather.set(sky);
+  env.to(seconds);
+}
+```
+
+Use the scene's elapsed seconds and frame delta. Freeze both when the scene rests. A Dev sheet can call `sheet.sync(weather.wet, sky)` at a lower rate for the Auto readings. For a custom list of stops, `makeWeatherSequence()` in `shared/conditions.ts` accepts `step(dt, stops, fade, hold, loop)`. Each stop is a `{ storm, fog }` pair.
+
 The time of day is not in this state. `makeSkyWeather({ day, weather })` in `shared/system-skyweather.ts` joins `dayClock()` from `daytime.js` to it, and `env.join()` gives both to each part. Volcano is the first toy on it: `volcano/day.js` has its own colours and sun path. For the real sun, use `sunmoon.js` and `atmosphere.js`.
 
 ## 4. Prove it
