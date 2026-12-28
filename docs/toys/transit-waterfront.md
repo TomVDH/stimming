@@ -22,6 +22,7 @@ It is the fifth diorama on the shared kit, and the only one with water. The bloc
 
 Tom, 2026-12-27: "Waterfront first". The block is "Station, trains, ferry"; the first view is "City to harbour"; the commuter train runs at its "Real times of day"; harbour water with a mirror in the shared kit: "Yes, add it".
 Tom, 2026-12-27: "Yes, build it grey". "Good, build the water". "Good, build the ferry".
+Tom, 2026-12-27, on the first view: "gotta zoom out a little towards the water too". It stands 90 m further back and looks 26 m nearer the harbour.
 
 ## Controls
 

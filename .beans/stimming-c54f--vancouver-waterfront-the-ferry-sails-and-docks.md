@@ -3,8 +3,9 @@
 title: 'Vancouver Waterfront: the ferry sails and docks'
 status: in-progress
 type: task
+priority: normal
 created_at: 2026-12-28T02:18:01Z
-updated_at: 2026-12-28T02:18:01Z
+updated_at: 2026-12-28T02:36:59Z
 parent: stimming-yjbi
 ---
 
@@ -22,3 +23,5 @@ Tom, 2026-12-27: "Good, build the ferry".
 - [ ] Tom looks
 
 Left out: the wake (its own bean and yes), and people who board (stage 5).
+
+Tom, 2026-12-27, on the first view: "gotta zoom out a little towards the water too". Done in `view.ts`: distance 470 to 560 m, look-at depth -34 to -60.
