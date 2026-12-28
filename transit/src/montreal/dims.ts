@@ -1,6 +1,6 @@
 // The place's heights and sizes, in metres. No three.js here. map.ts holds what comes from the map.
 // Height 0 is rue Saint-Antoine beside the viaduct. x runs up the hill to the north-west, and z to the north-east, to the viewer.
-import { nearest, within } from '../lines.ts';
+import { fine, nearest, path, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, HOUSES, LAND, METRO as LINES, PLATFORMS, ROADS, TRACKS } from './map.ts';
 
@@ -81,7 +81,18 @@ export function steps(a: number, b: number, step: number, extra: readonly number
 /** The land goes by tiles with these edges. */
 export const TILES = { x: steps(BLOCK.x0, BLOCK.x1, 4, [PIT.x0, PIT.x1, HALL.x0, HALL.x1, WELLS.x0, WELLS.x1]), z: steps(BLOCK.back, BLOCK.front, 5.5, [PIT.back, ROOM.back, HALL.front, ...WELLS.z.flatMap(z => [z - WELLS.half, z + WELLS.half])]) };
 
-/** The ways of the trains: from the top end of each track down over the switches to the foot of the hill. */
+/** A line with round corners: each bend starts this many metres before its corner at most, and never past the middle of a side. */
+export function rounded(line: readonly Point[], reach = 11): Point[] {
+  return line.flatMap((p, i) => {
+    const a = line[i - 1], b = line[i + 1];
+    if (!a || !b) return [p];
+    const u = Math.hypot(p[0] - a[0], p[1] - a[1]), v = Math.hypot(b[0] - p[0], b[1] - p[1]), t = Math.min(reach, u * 0.48, v * 0.48);
+    if (t < 0.3) return [p];
+    const from: Point = [p[0] + (a[0] - p[0]) * t / u, p[1] + (a[1] - p[1]) * t / u], to: Point = [p[0] + (b[0] - p[0]) * t / v, p[1] + (b[1] - p[1]) * t / v], N = 6;
+    return Array.from({ length: N + 1 }, (_, k): Point => { const s = k / N, w = [(1 - s) ** 2, 2 * s * (1 - s), s * s]; return [w[0] * from[0] + w[1] * p[0] + w[2] * to[0], w[0] * from[1] + w[1] * p[1] + w[2] * to[1]]; });
+  });
+}
+/** The ways of the trains: from the foot of the hill over the switches to the top end of each track. The bends at the switches are round. */
 export const RUNS: Record<string, Point[]> = Object.fromEntries(TRACKS.filter(t => t.line[t.line.length - 1][0] > 200).map(({ track, line }) => {
   let way = [...line];
   for (let more = true; more;) {
@@ -90,8 +101,26 @@ export const RUNS: Record<string, Point[]> = Object.fromEntries(TRACKS.filter(t 
     more = !!under;
     if (under) way = [...under.line.slice(0, at(under.line)), ...way];
   }
-  return [track === 'REM' ? `REM ${Math.round(line[line.length - 1][1])}` : track, way];
+  return [track === 'REM' ? `REM ${Math.round(line[line.length - 1][1])}` : track, rounded(way)];
 }));
+/** Each rail bed once: the ways of the trains without the parts that they share, then the tracks that no train uses. */
+export const LAID: Point[][] = (() => {
+  const laid: Point[][] = [];
+  for (const way of Object.values(RUNS)) {
+    let now: Point[] = [];
+    const parts: Point[][] = [], old = [...laid];
+    for (const p of fine(way, 5)) {
+      if (old.every(l => nearest(l, p).d > 0.05)) { now.push(p); continue; }
+      if (now.length) parts.push([...now, p]);
+      // The next part starts on the shared rail.
+      now = [p];
+    }
+    if (now.length > 1) parts.push(now);
+    laid.push(...parts.filter(l => l.length > 1));
+  }
+  const ways = Object.values(RUNS);
+  return [...laid, ...TRACKS.map(t => t.line).filter(l => { const { long, at } = path(l), m = at(long / 2); return ways.every(w => nearest(w, [m.x, m.z]).d > 0.4); })];
+})();
 /** The edges of the viaduct at x: the outer tracks and platforms, with some room beside them. */
 function edges(x: number): [number, number] {
   const cross = (l: readonly Point[]) => l.flatMap((b, i) => { const a = l[(i || l.length) - 1]; return a[0] > x !== b[0] > x ? [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])] : []; });
@@ -107,14 +136,14 @@ export const VIADUCT: Point[] = (() => {
 export const UNDERPASS: [number, number] = [-204, -174];
 
 /** How near the nearest track lies to a point. */
-export const toTrack = (p: Point) => Math.min(...TRACKS.map(t => nearest(t.line, p).d));
+export const toTrack = (p: Point) => Math.min(...LAID.map(l => nearest(l, p).d));
 /** How far a point lies from the edge of the nearest road. It is below 0 on a road. */
 export const toRoad = (p: Point) => Math.min(...ROADS.map(r => nearest(r.line, p).d - r.wide / 2));
+/** The middle of each platform across the block. */
+export const PLATFORMS_Z = PLATFORMS.map(({ line }) => (Math.min(...line.map(p => p[1])) + Math.max(...line.map(p => p[1]))) / 2);
 /** The platform under a point. */
 export const platformAt = (p: Point) => PLATFORMS.find(l => within(p, l.line));
 export const OUTLINES = Object.values(HOUSES);
 
-/** The sizes of the plain trains and cars. */
-export const BOXES = {
-  rem: { long: 19, wide: 2.94, high: 3.9, gap: 0.3 }, coach: { long: 25.3, wide: 3.2, high: 4.27, gap: 0.6 }, tall: { long: 25.3, wide: 3.05, high: 4.42, gap: 0.6 }, metro: { long: 16.6, wide: 2.51, high: 3.6, gap: 0.3 }, car: { long: 4.4, wide: 1.8, high: 1.5 },
-} as const;
+/** The plain cars, and the largest cross-section of the metro. */
+export const BOXES = { metro: { wide: 2.7, high: 3.7 }, car: { long: 4.4, wide: 1.8, high: 1.5 } } as const;

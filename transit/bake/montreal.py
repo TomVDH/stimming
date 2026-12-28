@@ -205,11 +205,13 @@ for i, refs in PLATFORMS.items():
         m = over(sorted(l), x)[0]
         every = [v for _, t in tracks for v in over(t, x)]
         below, above = max(v for v in every if v < m), min(v for v in every if v > m)
-        low.append((x, below + 1.62))
-        high.append((x, above - 1.62))
+        # Where the tracks bend, a car's corner reaches farther out.
+        room = 1.72 + 0.4 * min(1, max(0, (-20 - x) / 18)) * (x > -164)
+        low.append((x, below + room))
+        high.append((x, above - room))
     # A platform ends where its two tracks come together.
     keep = [k for k in range(n + 1) if high[k][1] - low[k][1] > 1.8]
-    line = thin([low[k] for k in keep] + [high[k] for k in reversed(keep)], 0.05)
+    line = thin([low[k] for k in keep] + [high[k] for k in reversed(keep)], 0.02)
     platforms.append((refs, line))
 
 # The streets: their width comes from their lanes.

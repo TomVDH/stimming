@@ -1,9 +1,10 @@
 // The station: the viaduct, the room of the tracks under the hill, the rails and the platforms.
-import { fine, spans } from '../../lines.ts';
+import { Color } from 'three';
+import { fine, path, spans } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { strips } from '../../shapes.ts';
-import { BED, DECK, hill, PLATFORM, RAIL, ROOM, UNDERPASS, VIADUCT, WELLS } from '../dims.ts';
-import { PLATFORMS, TRACKS } from '../map.ts';
+import { faces, strips } from '../../shapes.ts';
+import { BED, DECK, hill, LAID, PLATFORM, RAIL, ROOM, UNDERPASS, VIADUCT, WELLS } from '../dims.ts';
+import { PLATFORMS } from '../map.ts';
 import { band, body, column, PARTS, shut } from './grey.ts';
 
 /** Builds the viaduct: its slab, the walls under its edges, and rows of piers where it stands in the open pit. */
@@ -24,8 +25,22 @@ export function room() {
   PARTS.into('back', () => PARTS.box('wall', ROOM.x, 205, BED, ROOM.ceiling, ROOM.back - 0.3, ROOM.back));
   for (const { line } of PLATFORMS) for (let x = ROOM.x + 6; x < 203; x += 9) if (x < WELLS.x0 - 1 || x > WELLS.x1 + 1) for (const [c, d] of spans(line, x)) column('pale', x, (c + d) / 2, 0.35, RAIL + PLATFORM, ROOM.ceiling);
 }
+/** A sleeper: half its length, half its width, and the space from one to the next. TIE is concrete, darkened by the brakes' dust. */
+const SLEEPER = { half: 1.25, wide: 0.13, step: 0.62 }, TIE = new Color(0.66, 0.62, 0.57);
+/** Lays the sleepers under every track. Only their tops show. */
+export function sleepers() {
+  const quads: number[][][] = [], y = BED + 0.07, { half, wide, step } = SLEEPER;
+  for (const l of LAID) {
+    const way = path(l);
+    for (let s = step / 2; s < way.long; s += step) {
+      const { x, z, turn } = way.at(s), c = Math.cos(turn), n = Math.sin(turn), at = (u: number, v: number) => [x + u * c - v * n, y, z + u * n + v * c];
+      quads.push([at(-wide, -half), at(-wide, half), at(wide, half), at(wide, -half)]);
+    }
+  }
+  PARTS.into('wire', () => PARTS.add(faces(quads), 'pale', undefined, TIE));
+}
 /** Lays two rails on each track. */
-export function tracks() { for (const { line } of TRACKS) for (const s of [-1, 1]) band('rail', line, s * 0.75 - 0.05, s * 0.75 + 0.05, BED - 0.05, RAIL, false); }
+export function tracks() { for (const line of LAID) for (const s of [-1, 1]) band('rail', line, s * 0.75 - 0.05, s * 0.75 + 0.05, BED - 0.05, RAIL, false); }
 /** Builds the platforms, with a pale edge. */
 export function platforms() {
   const y = RAIL + PLATFORM;

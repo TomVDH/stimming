@@ -5,9 +5,9 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 # Transit hub, Montréal: Gare Centrale (`transit/src/montreal/`)
 
 A place in Transit hub ([transit.md](transit.md)). Pick it in the Place tray, or open `?place=montreal`. It stands there while it is still grey (Tom, 2026-12-28: "add it to the tray").
-Stage 2 of 10 stands: the whole block in plain grey, with the houses in their real shape. Nothing moves yet. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`; buildings: `stimming-o6q4`.
+Stage 3 of 10 runs: the whole block in grey, with the houses in their real shape, and trains on the tracks. The light train and the intercity train still run with stand-ins. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`; buildings: `stimming-o6q4`; trains: `stimming-0nux`.
 
-Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey". On the grey block: "Good, shape buildings, and add it to the tray".
+Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey". On the grey block: "Good, shape buildings, and add it to the tray". On the buildings: "Good, build trains".
 
 What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals, but for what "The grey block" says is built.
 
@@ -160,7 +160,8 @@ The sun is turned, so that it lights the long side of the first view.
 - In rain, some ground at the foot of the hill stays dry in patches with straight edges.
 - The house over the viaduct stands on two rows of guessed columns.
 - The terrace beside rue Mansfield has a soft, uneven shape: the city's heights have walls and stairs there.
-- Where two tracks part, the line has a corner of up to 17 degrees. The trains stage needs a smooth curve there.
+- The shadow of a train shows at the viaduct's edge a little before the train does.
+- The commuter train has low doors, and its platforms here are high. The right coach has both, and is not built.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## The buildings (built 2026-12-28)
@@ -182,6 +183,29 @@ The reliefs in the hall are plain steps: the real ones have figures, which are a
 The hall's room opens on the side that faces the camera, so two of its walls always show. Its shops have no rooms, and no stair leads to tracks 19 to 22 yet.
 
 Looked at only, nothing copied: [the concrete block](https://www.bing.com/images/search?q=Place+Bonaventure+Montr%C3%A9al+brutalist+exterior+rue+De+La+Gaucheti%C3%A8re), [the hall](https://www.bing.com/images/search?q=Montreal+Central+Station+concourse+waiting+hall+departures+board+ceiling+windows+VIA+Rail), [the hotel](https://www.bing.com/images/search?q=Fairmont+Queen+Elizabeth+hotel+Montreal+facade+Ren%C3%A9-L%C3%A9vesque+exterior), [the offices](https://www.bing.com/images/search?q=935+rue+De+La+Gaucheti%C3%A8re+Ouest+CN+headquarters+building+Montreal+Gare+Centrale+entrance), [the tower](https://www.bing.com/images/search?q=800+boulevard+Ren%C3%A9-L%C3%A9vesque+Ouest+Montr%C3%A9al+tour+Terminal+Tower+building), [the roof garden](https://www.bing.com/images/search?q=Hotel+Bonaventure+Montreal+rooftop+garden+aerial+view+pool).
+
+## The trains (built 2026-12-28)
+
+`trains.ts` holds the timetable, and `scene/trains.ts` puts the shared models on it. One train at a time on each track. Trains keep right. The seconds are guesses.
+
+| Tracks | Train | Every |
+|---|---|---|
+| The two of the REM | Light trains of two or four cars, in turn. They run through, at 35 km/h as on the map, and stand about 30 s | About 3 minutes each way by day, less often at night |
+| 13, 15, 16, 18 | Intercity trains: a locomotive and five coaches. They come up from the viaduct, stand about 3.5 minutes, and go back down | A few minutes: much more often than the real ones |
+| 20, 22 | Commuter trains, in the same way. They stand about 2 minutes | The same |
+| Metro, below | Nine cars pass each way and do not stop | About 2 minutes |
+
+Tracks 14, 17, 19 and 21 stay empty.
+16 to 22 share one track of the viaduct, so only one of their trains moves at a time.
+The locomotive stands at the lower end, so the cab car leads the way up.
+
+**Stand-ins.** Tom's yes to the two new models is his "Good, build trains" (2026-12-28). The Vehicles chat builds them. Until they stand, the driverless metro of Vancouver runs for the light train, the commuter train for the intercity train, and the subway train for the metro on rubber tyres. All wear their own colours.
+
+The map draws a switch as a corner of up to 17 degrees. `rounded()` in `dims.ts` makes it a bend, and the rails lie under it.
+The wire over the light trains hangs 4.5 m over the rails: from portals on the viaduct, and as a stiff rail under the ceiling. All of that is a guess but for the voltage.
+Rails lie on sleepers, one for each 62 cm.
+
+The tests run the timetable for forty minutes: no train jumps, touches another one or cuts a platform, doors open only at a platform, and no post stands in the way.
 
 ## The first view
 

@@ -19,7 +19,7 @@ import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';
 
 export type { Tone };
-/** The greys. The boxes that stand for trains and cars have a quiet colour. */
+/** The greys. The boxes that stand for cars have a quiet colour. */
 const COLOURS: Partial<Record<Tone, number>> = { slab: 0x85837e, floor: 0x86847e, pale: 0x96948d, wall: 0x7b7973, bed: 0x6f6c66, road: 0x57585a, steel: 0x54575b, zinc: 0x8b8f92, rail: 0x55504a, blue: 0x56687a, white: 0xb4b2ab, red: 0x8a4a42, green: 0x6f8f5c, yellow: 0xa38a4a, grass: 0x74786a, leaf: 0x6a7060, black: 0x4a4c4e, glass: 0x565f66 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 /** The puddles' mirror. It lies at the height of rue Saint-Antoine, so the hill mirrors only the sky. */
@@ -42,7 +42,7 @@ export const SKIN = makeSkin({ renderer, wet: PUDDLE.uniforms, roofs: ROOFS, top
 /** The block's parts. Each part goes to these, and weld() makes the meshes. */
 export const PARTS = makeParts({ scene, front: BLOCK.front + 1, tones: TONE, paint: k => CUT.paint(k, SKIN.dress), depth: CUT.depth });
 /** The shapes that lie at an angle. */
-export const { band, body, bar, post, column, cars } = makeShapes(PARTS);
+export const { band, body, bar, post, column } = makeShapes(PARTS);
 /** Boxes along an outline's longest side, for the distance field. They fit a house with square corners. */
 export const blocksIn = (line: readonly Point[], low: number, high: number) => boxesIn(line, low, high).blocks.map(({ lo, hi, turn }) => ({ lo, hi, turn }));
 /** An outline with its first point again at its end. */
