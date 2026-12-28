@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
-updated_at: 2026-12-28T04:06:11Z
+updated_at: 2026-12-28T22:23:02Z
 parent: stimming-swwu
 ---
 
@@ -54,7 +54,7 @@ Tom, 2026-12-28: "Good, start segment 5".
 - [x] Street trees, boxes with bushes, terraces, and the red parasols at the kerb
 - [x] Each front looked at by day, and three views by night. Not looked at: the rain
 - [ ] Time of a frame in a shown pane, and a phone
-- [ ] Tom's look
+- [x] Tom's look: "Looks good", 2026-12-28
 
 Left out: the back of the park (playground, water play, court), which lies past the strip's edge; terraces on the road; people in the park; names and signs.
 Shapes of the whole strip: 131 MB, 1.09 million triangles.
