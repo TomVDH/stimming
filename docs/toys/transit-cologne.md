@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Cologne: the main station and the cathedral (`transit/src/cologne/`)
 
-A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it in the Place tray, or open `?place=cologne`.
+A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it in the Place tray, or open `?place=cologne`. It stands there while it is still grey (Tom, 2026-12-27: "Keep them there").
 
 ## Idea
 

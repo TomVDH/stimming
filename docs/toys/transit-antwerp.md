@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Antwerp: Centraal station and its square (`transit/src/antwerp/`)
 
-A place in Transit hub ([transit.md](transit.md)). It is a trial place: it opens by its address, `?place=antwerp`, and the Place tray leaves it out until Tom wants it there.
+A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it in the Place tray, or open `?place=antwerp`. It stands there while it is still grey (Tom, 2026-12-27: "Keep them there").
 
 ## Idea
 

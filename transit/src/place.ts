@@ -9,7 +9,7 @@ export const PLACES: Record<Place, { name: string; about: string; bundle: string
   mechelen: { name: 'Mechelen', about: 'The station of 2030', bundle: 'mechelen' },
   waterfront: { name: 'Waterfront', about: 'Vancouver, down to the harbour', bundle: 'waterfront' },
   cologne: { name: 'Cologne', about: 'The main station and the cathedral', bundle: 'cologne' },
-  antwerp: { name: 'Antwerp', about: 'Centraal station and its square', bundle: 'antwerp', trial: true },
+  antwerp: { name: 'Antwerp', about: 'Centraal station and its square', bundle: 'antwerp' },
   drive: { name: 'The Drive', about: 'Commercial Drive, a grey test', bundle: 'drive', trial: true },
   rotterdam: { name: 'Rotterdam', about: 'The station with the steel point', bundle: 'rotterdam', trial: true },
 };
