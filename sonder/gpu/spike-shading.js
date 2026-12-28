@@ -139,9 +139,9 @@ export function surfaceMaterial(THREE, T, R) {
   material.emissiveNode = glow;
   material.roughnessNode = T.mix(R.uRough, 0.1, win.a);
   material.metalnessNode = R.uMetal;
-  material.colorNode = T.Fn(() => {
+  material.colorNode = T.Fn(({ renderer }) => {
     // A layout function cannot see the material's varyings.
-    const { G, F, global } = roomKit(THREE, T, R, { contacts, hit: furniture });
+    const { G, F, global } = roomKit(THREE, T, R, { contacts, hit: furniture, webgpu: renderer.backend.isWebGPUBackend });
     const row = global('int', 'roomRow'), count = global('int', 'contactCount');
     const sample = global('vec4', 'hitSample'), distance = global('float', 'hitDistance');
     const offset = global('int', 'sillOffset'), first = global('int', 'firstTraced');
