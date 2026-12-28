@@ -23,7 +23,7 @@ It is the fourth diorama on the shared kit. The block has its materials and colo
 ## Direction
 
 Tom, 2026-12-26: "Maybe somewhere in Mechelen, Mechelen Station perhaps". The block is the "Station square"; the time is "no the finished one"; the first view is "Over the bus station"; the start is "now", beside Brussels.
-Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square". "Yes, lamps". "Yes, rain and day". "Yes, details". "Yes, bicycles". "Yes, signs".
+Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the buses". "take more of the city square in front in the diorama as well". "Yes, build the cars". On the high-speed trains: "we'll get a uerostar or a thalys ride thru sometimes too". "Yes, build cyclists". "Yes, build people". Tom, 2026-12-27: "Yes, build materials and colours". "lets streetview the neighbourhood". "The real square". "Yes, lamps". "Yes, rain and day". "Yes, details". "Yes, bicycles". "Yes, signs". "Yes, fountain".
 
 ## Controls
 
@@ -31,11 +31,11 @@ Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the bus
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | Place (P): the tray of places, Classic, Vancouver, Brussels and Mechelen |
+| Actions | Place (P): the tray of places, Classic, Vancouver, Brussels, Mechelen and Waterfront |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), GI and ray tracing, Quality, Reset |
-| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
+| Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Fountain, Block light, Traced shadows, Probe GI, Block surfaces, Vehicles, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -184,6 +184,7 @@ The city square as it is today, with the parts of the plan by the station.
 
 - **From the map:** the cycle paths beside the streets, four zebras, the largest bed, and the monument's place.
 - **By eye, after Street View (April 2026):** the other beds with lavender, tall grass and shrubs, the trees with dark red leaves, boxes of rusty steel, three terraces with glass screens and sunshades, and the monument's parts.
+- **Water jets:** 27 in three rows in the basin by the station, up to 2.6 m high, on the shared Fountain (`shared/diorama/fountain.ts`). The design picture shows jets. Their number, their height and the wave that runs over them are guesses.
 - **Road paint:** lines along the middle of the streets, and a line at each traffic light.
 
 `green.ts` holds the places, and `scene/square.ts` builds them. All trees are the shared ones (`shared/diorama/trees.ts`), also those by the station.
@@ -244,7 +245,7 @@ None.
 | Idle | The traffic runs until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the buses, the cars, the cyclists and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the signs: no difference that shows in the first view, on a busy Mac. With the parked bicycles: 0.1 million triangles in the first view and up to 0.8 million close to the racks, 20 ms for a forced frame in the first view, with or without them. With the sleepers and the wires: about 26 ms for a forced frame. In the rain: 43 ms for a forced frame in the first view at 2016 x 1504 pixels, against 23 ms when dry. In the rush hour: 1.4 ms for a step of the crowd. With the lamps: 37 ms for a forced frame at dusk in the first view at 2016 x 1504 pixels. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
+| Measured | 2026-12-26, with nine trains: 0.54 million triangles, and 0.48 million more in the shadow map. A forced frame takes 34 ms in the first view and 49 ms close to the cut, at 2016 x 1504 pixels on a busy Mac. Not measured in a free run. With the buses: 0.68 million triangles, 21 ms for a forced frame in the first view at 1636 x 1660 pixels, and 0.1 ms for a step of the buses. With the cars: 1.1 million triangles, 21 ms for a forced frame in the first view at 1174 x 1191 pixels with or without the cars, and under 0.1 ms for a step of the cars or the cyclists. The crowd adds 0.4 ms for a step, and about 0.4 s at the start. With the water jets: 11,000 triangles more, 12.2 ms for a forced frame close to them, with or without them. With the signs: no difference that shows in the first view, on a busy Mac. With the parked bicycles: 0.1 million triangles in the first view and up to 0.8 million close to the racks, 20 ms for a forced frame in the first view, with or without them. With the sleepers and the wires: about 26 ms for a forced frame. In the rain: 43 ms for a forced frame in the first view at 2016 x 1504 pixels, against 23 ms when dry. In the rush hour: 1.4 ms for a step of the crowd. With the lamps: 37 ms for a forced frame at dusk in the first view at 2016 x 1504 pixels. With the square and its trees: 2.1 million triangles with the shadow map, and 20 ms for a forced frame in the first view at 1369 x 1021 pixels. With materials: 1.84 million triangles with the shadow map, and 30 ms for a forced frame in the first view at 2016 x 1504 pixels. With the crowd: 17.5 ms for a forced frame in the first view at 1369 x 1021 pixels. With the blue train of 399 m on the block: 38 ms for a forced frame at 2016 x 1504 pixels |
 
 ## State and storage
 
@@ -291,6 +292,7 @@ None.
 - The streets have no arrows and no edge lines. No cyclist rides on the cycle paths of the city side.
 
 - Now and then somebody waits for two minutes or more at a crossing in the bus station or over the bus road.
+- The jets run day and night, and nobody plays in them. The water of the basin mirrors nothing.
 - No rider takes a parked bicycle or leaves one: the racks stay as they are.
 
 ## Legacy build

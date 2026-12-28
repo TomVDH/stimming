@@ -96,11 +96,11 @@ boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights, rays, grade, 
 
 ## 6. Dev sheet
 
-Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Fountain, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
 
 ## See each effect alone
 
-Six Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Puddle mirror](../../shaderbench/?m=puddlemirror) and [Block rain](../../shaderbench/?m=blockrain).
+Seven Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Puddle mirror](../../shaderbench/?m=puddlemirror), [Block rain](../../shaderbench/?m=blockrain) and [Fountain](../../shaderbench/?m=fountain).
 That file is also the shortest whole diorama to copy the wiring from.
 
 ## Limits now

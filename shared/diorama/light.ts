@@ -5,7 +5,7 @@ import { MIRROR_READ, mirrorBlur, mirrorUse } from '../vehicles/mirror.js';
 import type { Vehicles } from '../vehicles/index.js';
 import type { Cover } from './cover.js';
 import { f, NEAR_GLSL } from './lit.js';
-import type { Lit } from './lit.js';
+import type { Lit, Uniforms } from './lit.js';
 import type { Parts } from './parts.js';
 import type { Probes } from './probes.js';
 import type { Rain } from './rain.js';
@@ -17,10 +17,10 @@ import type { Soft } from './soft.js';
 import type { Solids } from './solid.js';
 
 /** The parts of the light, and the host's scene. solids makes the field, once the block stands.
- * cover is the picture from above, for a place that has one. */
-export interface LightPlace { scene: Scene; parts: Parts; uReach: { value: Vector4 }; lit: Lit; soft: Soft; gi: Probes; shade: Shade; rays: Rays; rain: Rain; vehicles: Vehicles; solids: () => Solids; cover?: Cover }
+ * cover is the picture from above, for a place that has one. effects are shaders of their own that need the sun's shadow and the lamps: each gets the GLSL of fieldSun() and lampAt(). */
+export interface LightPlace { scene: Scene; parts: Parts; uReach: { value: Vector4 }; lit: Lit; soft: Soft; gi: Probes; shade: Shade; rays: Rays; rain: Rain; vehicles: Vehicles; solids: () => Solids; cover?: Cover; effects?: readonly { build: (glsl: string, uniforms: Uniforms) => void }[] }
 /** Joins the parts of the light. */
-export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, shade, rays, rain, vehicles, solids, cover }: LightPlace) {
+export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, shade, rays, rain, vehicles, solids, cover, effects = [] }: LightPlace) {
   // What the viewer wants. uFull follows it as soon as the soft light can take over.
   let wanted = true, built = false;
   /** The one switch for bounced light, traced shadows and all reflections. Off, the soft light and the shadow map take their place. */
@@ -52,7 +52,9 @@ export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, s
   async function lightUp() {
     solid = solids();
     const mirror = rays.build(solid.sun);
-    rain.build(`${solid.field}${soft.lampGlsl}`, { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
+    const own = { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK };
+    rain.build(`${solid.field}${soft.lampGlsl}`, own);
+    for (const e of effects) e.build(`${solid.sun}${soft.lampGlsl}`, own);
     await build().catch(err => { parts.mapBig(true); uniforms.uFull.value = 0; throw err; });
     // Each lit material takes its bounced light and its sun shadow from here.
     // The big parts cast through the field. Vehicles and thin parts cast through their triangles, and people as figures.

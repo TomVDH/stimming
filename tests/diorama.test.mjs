@@ -178,3 +178,21 @@ test('a drag turns the block, also when the browser sends no pointerdown', async
   assert.ok(Math.abs(moved(() => { send('mousedown', 0); send('pointermove', 100); send('mouseup', 100); }) + 18) < 1e-6);
   assert.equal(moved(() => send('pointermove', 200)), 0);
 });
+
+test('a jet of the fountain rises to its height, comes back, and follows its pattern', async () => {
+  const { flight, G, level } = await import('../shared/diorama/fountain.ts');
+  const { FOUNTAIN_FX } = await import('../shared/diorama/fountain-fx.ts');
+  for (const high of [0.5, 1.4, 2.6]) {
+    const v = Math.sqrt(2 * G * high), t = flight(high);
+    assert.ok(Math.abs(v * t / 2 - G * t * t / 8 - high) < 1e-9 && Math.abs(v * t - G * t * t / 2) < 1e-9);
+  }
+  const own = { ...FOUNTAIN_FX.defaults };
+  for (let t = 0; t < 30; t += 0.1) for (const pattern of [0, 1, 2]) {
+    const k = level(t, 0.3, { ...own, pattern });
+    assert.ok(k >= 1 - own.sink - 1e-9 && k <= 1 + 1e-9);
+    if (!pattern) assert.equal(k, 1);
+    assert.ok(Math.abs(k - level(t + own.period, 0.3, { ...own, pattern })) < 1e-6 || pattern === 2);
+  }
+  // The wave reaches a jet with a higher turn later.
+  assert.ok(Math.abs(level(1, 0, own) - level(1 + 0.25 * own.period, 0.25, own)) < 1e-9);
+});

@@ -822,6 +822,28 @@ Works with: Block surfaces, Block light, Wet ground.
 | Smoothing | `keep` | 0 % | 95 % | 75 % | How much of the last picture stays; high calms small bright lamps. |
 | Sky intensity | `sky` | 0× | 2× | 0.55× | How bright the sky is in the puddles. |
 
+### Fountain
+
+Card: [`shaderbench/?m=fountain`](../../shaderbench/?m=fountain). Files: `shared/diorama/fountain.js`.
+Scene: Cut-open block.
+Role: Effect. Systems: none.
+Takes: `dt`, `wind`, `key`, `keyColour`, `ambient`, `lamps`.
+Works with: Block light, Block rain, Puddle mirror, World precipitation.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Density | `amount` | 0 % | 100 % | 100 % | How many of the drops fly. |
+| Height | `rise` | 0.2× | 3× | 1× | How high the jets rise, against the height the scene gives them. |
+| Spread | `spread` | 0° | 12° | 1.6° | How far a jet opens to the sides. |
+| Drop size | `width` | 0.4 cm | 4 cm | 1.6 cm | The radius of a drop. |
+| Pattern | `pattern` | 0 | 2 | 1 | How the jets change with time. |
+| Pattern depth | `sink` | 0 % | 100 % | 60 % | How far a jet sinks between two waves or bursts. At 0 % it never sinks. |
+| Period | `period` | 1 s | 20 s | 7 s | The time from one wave or burst to the next. |
+| Splash | `splash` | 0 % | 100 % | 70 % | The drops, the foam and the rings where the water lands. |
+| Intensity | `light` | 0× | 3× | 1× | How bright the sun and the sky make the water. |
+| Lamp intensity | `lamps` | 0× | 10× | 1.5× | How strongly the street lamps light the water. |
+| Wind drift | `drift` | 0× | 3× | 1× | How far the wind carries the drops. |
+
 ### Water
 
 Card: [`shaderbench/?m=water`](../../shaderbench/?m=water). Files: `shared/water-tsl.js`, `shared/water.js`, `shared/ocean.js`.

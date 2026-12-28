@@ -1,7 +1,7 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
 import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
@@ -13,7 +13,7 @@ import { LANES } from '../transit/src/mechelen/streets.ts';
 import { poseAt } from '../transit/src/ways.ts';
 import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
 import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
-import { BEDS, CYCLES, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
+import { BEDS, CYCLES, JETS, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
 import { POSTS, STRIPS } from '../transit/src/mechelen/lamps.ts';
 import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
 import { BEAM, footAt, HOLDS, MASTS, mastsAt, pieces, trackZ, WIRE } from '../transit/src/mechelen/wires.ts';
@@ -454,4 +454,10 @@ test('the road signs stand off the roads, the cycle paths and the crossings', ()
     assert.ok(offStreets([s.x, s.z]) > 0.3 && offCycles([s.x, s.z]) > 0.3 && offPaths([s.x, s.z]) > 1.7 && offSlant([s.x, s.z], 0.3), `${s.kind} at ${s.x}, ${s.z}`);
     for (const l of LANES.filter(q => q.place === 'square')) for (let i = 0; i <= l.long; i++) assert.ok(Math.hypot(l.spots[2 * i] - s.x, l.spots[2 * i + 1] - s.z) > 1.4, `a car at ${s.x}, ${s.z}`);
   }
+});
+
+test('the water jets stand in the basin, clear of its edge', () => {
+  const [a, b, c, d] = SQUARE.water;
+  assert.equal(JETS.length, 27);
+  for (const j of JETS) assert.ok(j.x > a + 1.5 && j.x < b - 1.5 && j.z > c + 1.5 && j.z < d - 1.5 && j.high < 3 && j.y > 0 && j.y < 0.2, `${j.x}, ${j.z}`);
 });

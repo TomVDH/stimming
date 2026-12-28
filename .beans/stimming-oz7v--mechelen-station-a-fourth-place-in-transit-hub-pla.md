@@ -240,7 +240,7 @@ Each stage ends with Tom's look.
 5. Cyclists (built, `stimming-axvr`), then people (built, `stimming-sfxh`).
 6. Materials (built, `stimming-viia`), the houses after Street View (built, `stimming-45ie`), trees and the city square (built, `stimming-5zt9`), then lamps (built, `stimming-i75b`).
 7. Rain, dusk and the hours, from the shared parts (built, `stimming-zp7i`).
-8. Details, one at a time: sleepers, masts and wires (built, `stimming-7p4q`), parked bicycles (built, `stimming-k6he`), signs (built, `stimming-ynlo`), water jets (no shared fountain exists: it needs a module, a card and Tom's yes), the city behind.
+8. Details, one at a time: sleepers, masts and wires (built, `stimming-7p4q`), parked bicycles (built, `stimming-k6he`), signs (built, `stimming-ynlo`), water jets (built, `stimming-aatz`), the city behind.
 
 ## Open questions for Tom
 

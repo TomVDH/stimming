@@ -37,6 +37,9 @@ export const BEDS: Point[][] = [
 ];
 /** Boxes of rusty steel with plants: the middle, and the size along x and z. */
 export const PLANTERS: [x: number, z: number, long: number, wide: number][] = [[-39.6, -111.6, 2.4, 1.1], [-45.4, -111.6, 2.4, 1.1], [-51.2, -111.6, 2.4, 1.1], [-6.6, -101.5, 1.1, 2.2], [-6.9, -106, 1.1, 2.2], [-7.2, -110.5, 1.1, 2.2]];
+/** The water jets in the basin: a tall row between two low ones. turn runs along the basin, so the wave does too. */
+const [JX0, JX1, JZ0, JZ1] = SQUARE.water, JETS_WIDE = 9;
+export const JETS = [2.2, (JZ1 - JZ0) / 2, JZ1 - JZ0 - 2.2].flatMap((dz, k) => Array.from({ length: JETS_WIDE }, (_, i) => ({ x: JX0 + 2 + (JX1 - JX0 - 4) * i / (JETS_WIDE - 1), y: STREET.walk - 0.03, z: JZ0 + dz, high: k === 1 ? 2.6 : 1.4, turn: i / JETS_WIDE + (k === 1 ? 0 : 0.12) })));
 /** The terraces before the houses: x from and to, then z. */
 export const TERRACES = [[-52.8, -46.6, -129.4, -124.6], [-45.2, -39.4, -129.4, -124.6], [-38, -31.6, -129.4, -124.6]] as const;
 

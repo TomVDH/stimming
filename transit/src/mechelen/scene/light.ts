@@ -19,6 +19,7 @@ import { VEHICLES_FX } from '../../../../shared/vehicles/vehicles-fx.js';
 import { BASE, BLOCK, DECK, STREET } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
+import { FOUNTAIN } from './fountain.ts';
 import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
 import { LAMPS } from './lamps.ts';
 import { camera, fill, key, scene } from './world.ts';
@@ -50,4 +51,4 @@ export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plai
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
 export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: LAMPS.flare });
-export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER });
+export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER, effects: [FOUNTAIN] });
