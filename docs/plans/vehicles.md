@@ -36,6 +36,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `commuter.ts` | A two-floor commuter train of Vancouver: a coach of 25.91 m, a cab car and a diesel locomotive of 17.86 m (`stimming-nstn`; Tom, 2026-12-27: "Good, build the trains") | new |
 | `firstmetro.ts` | The first driverless metro car of Vancouver, of 1985: 12.7 m with its couplers, pairs back to back (`stimming-5puj`; Tom, 2026-12-27: "have to model those too") | new |
 | `lighttrain.ts` | The driverless light train of Montréal: 19.05 m a car with its couplers, pairs back to back, a wire at 4.5 m (`stimming-9ss4`; Tom, 2026-12-28: "Good, build trains") | new |
+| `corridor.ts` | The intercity train of Montréal: a diesel locomotive of 21.79 m, coaches of 25.91 m, and a last coach with a cab (`stimming-ly8t`; Tom, 2026-12-28: "Good, build trains") | new |
 | `ferry.ts` | A harbour ferry of 34.29 m: a catamaran with two equal ends, six doors a side (`stimming-ei9u`; Tom, 2026-12-27: "Good, build the ferry") | new |
 | `marine.ts` | A ship's own PBR materials (`stimming-t4r8`; Tom, 2026-12-27: "can we seriously pbr the seabus") | new |
 | `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |

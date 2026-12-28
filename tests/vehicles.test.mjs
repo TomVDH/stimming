@@ -209,6 +209,32 @@ test('the light train is as big as published, and one car of a pair reaches the 
   near(box(meshes).max.y, 4.3, 0.02, 'the pantograph');
 });
 
+test('the intercity train is as big as published, and has a cab at each end', () => {
+  const { cars, gap, floor } = TRAINS.corridor;
+  near(cars[0].long + gap, 21.793, 0.001, 'the locomotive with its couplers');
+  for (const c of cars.slice(1)) near(c.long + gap, 25.908, 0.001, 'a coach with its couplers');
+  assert.deepEqual(cars.map(c => c.body), ['corridorLoco', ...Array(4).fill('corridorCoach'), 'corridorCab']);
+  near(floor, 1.296, 0.01, 'the floor');
+  for (const [body, wide, high] of [['corridorLoco', 3.048, 4.43], ['corridorCoach', 3.2, 4.27], ['corridorCab', 3.2, 4.27]]) {
+    const { V, meshes } = world();
+    V.body(body, 1);
+    const { min, max } = box(meshes);
+    // The mirrors of a cab stand out on both sides.
+    near(max.z - min.z, body === 'corridorCoach' ? wide : wide + 0.4, 0.06, `${body} width`);
+    near(max.y, high, 0.05, `${body} height`);
+    assert.ok(min.y >= -0.01, `${body}: ${min.y}`);
+    assert.ok(meshes.reduce((sum, m) => sum + m.geometry.attributes.position.count / 3, 0) < 13500, body);
+  }
+  // The two fronts are one shape: white lamps and red lamps on both.
+  for (const body of ['corridorLoco', 'corridorCab']) {
+    const { V, meshes } = world(), lamps = new Set();
+    V.body(body, 1);
+    const { aFin } = meshes[0].geometry.attributes;
+    for (let i = 0; i < aFin.count; i++) lamps.add(aFin.getW(i));
+    assert.ok(lamps.has(2) && lamps.has(3), body);
+  }
+});
+
 test('the trolley poles touch their wire behind their foot', () => {
   for (const own of [undefined, 5]) {
     const { V, meshes } = world();
