@@ -1,10 +1,11 @@
 ---
 # stimming-hthe
 title: 'Mechelen: people wait too long at the crossings'
-status: in-progress
+status: completed
 type: bug
+priority: normal
 created_at: 2026-12-28T02:11:28Z
-updated_at: 2026-12-28T02:11:28Z
+updated_at: 2026-12-28T02:17:12Z
 parent: stimming-oz7v
 ---
 
@@ -25,4 +26,8 @@ Somebody waited up to 147 s to cross. The causes, each seen in a trace:
 
 The buses drive about 8% less far in the plain hour and 14% less in the rush hour. `transit/src/crossings.ts` is shared with Brussels: its tests pass, and its waits are about the same.
 
-- [ ] Tom looks
+- [x] Tom looks (2026-12-27: "Yes, finished", asked whether Mechelen is finished for now)
+
+## Summary of Changes
+
+`transit/src/crossings.ts`, `sight.ts` and `mechelen/buses.ts`. Commit 45eb1cc26.

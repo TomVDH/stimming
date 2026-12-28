@@ -1,11 +1,11 @@
 ---
 # stimming-oz7v
 title: 'Mechelen station: a fourth place in Transit hub, planning'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-26T22:57:00Z
-updated_at: 2026-12-27T00:31:17Z
+updated_at: 2026-12-28T02:17:12Z
 parent: stimming-1j4f
 ---
 
@@ -260,3 +260,7 @@ One at a time, in this order. The first choice is the recommended one.
 - [x] Tom answers the open questions
 - [x] The exact files, with counted items and estimated sizes. The licences are read
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-26
+
+## Summary of Changes
+
+Mechelen stands in Transit hub (`?place=mechelen`), with all eight stages built. Tom, 2026-12-27, asked whether it is finished for now: "Yes, finished". Open points stand in `docs/toys/transit-mechelen.md`, Known issues. Not checked: a phone and the frame rate of a free run.

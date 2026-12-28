@@ -10,7 +10,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver an
 
 The railway station of Mechelen as it is planned for 2030, at true size. Twelve tracks lie under a roof of white waves. Below them are an open hall with a slanted road for buses, a level for bicycles, a road tunnel, and a car park with the bus station on its roof. The left face cuts through all of it.
 On the city side lies the whole of Koning Albertplein with the houses round it. The block is 275 x 273 m. Behind it the town runs on for 90 m, and fades to the dark.
-It is the fourth diorama on the shared kit. The block has its materials and colours. Trains run on all twelve tracks, buses use the bus station, cars drive in the tunnel, on the square and in the car park, and cyclists ride on three paths. About 420 people walk through it, board and get off. The stages and the sources stand in bean `stimming-oz7v`.
+It is the fourth diorama on the shared kit. The block has its materials and colours. Trains run on all twelve tracks, buses use the bus station, cars drive in the tunnel, on the square and in the car park, and cyclists ride on three paths. About 420 people walk through it, board and get off. All eight stages are built (Tom, 2026-12-27: "Yes, finished", for now). The stages and the sources stand in bean `stimming-oz7v`.
 
 ## Rules
 
