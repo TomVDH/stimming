@@ -172,7 +172,7 @@ All the seconds and numbers are guesses. With reduced motion everything stands s
 | Map file and bake script `transit/bake/rotterdam.py` | Medium | |
 | Entry in `shared/fx-presets.js`, the Place tray and its icon | Small | Shared files: ask first |
 
-No operator, maker or shop names, numbers or logos. The two stone reliefs over the cyclists' tunnel are real artworks: ours are plain stones.
+No operator, maker or shop names, numbers or logos. The front has the words CENTRAAL STATION and a clock that shows the toy's hour. The two stone reliefs over the cyclists' tunnel are real artworks: ours are plain stones.
 
 ## Data
 
@@ -275,7 +275,7 @@ What they show:
 - [x] The download of the five data sets? Tom, 2026-12-27: "Yes, download them"
 - [x] The first view? Tom, 2026-12-27: "Over the Weena"
 - [x] Colours in the style of the real trains, trams, metro and buses, with no names or logos? Tom, 2026-12-27: "Yes, real style"
-- [ ] The words CENTRAAL STATION and the clock on the front, as in life? Pick: yes
+- [x] The words CENTRAAL STATION and the clock on the front, as in life? Tom, 2026-12-27: "Yes, both"
 
 For later, not needed to end the planning:
 
@@ -289,5 +289,5 @@ For later, not needed to end the planning:
 - [x] Map data downloaded and checked against the block
 - [x] The two main shapes, and what they cost
 - [x] Stages, risks, weight
-- [ ] Tom answers the questions
+- [x] Tom answers the questions
 - [ ] Tom ends the planning in his own words
