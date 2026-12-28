@@ -82,5 +82,17 @@ export const STEPS: { at: Point; low: number; line: Point[]; high: number }[] = 
   // The blue hall: a lower front, and the big roof behind it.
   { at: [138, -26], low: 10.4, line: [[148, -16.4], [128.9, -16.3], [128.8, -40.5], [147.9, -40.6]], high: 13.2 },
 ];
-/** The awning along the long market: along the Drive from x to x, out from the wall, and the height of its two edges. */
-export const AWNING = { from: 35, to: 80, wall: -11.4, out: -8.4, low: 2.9, high: 3.9, thick: 0.12 };
+/** A point in each house that has its own look (scene/houses1.ts). */
+export const PLACES = {
+  market: [60, -20], black: [84, -20], green: [94, -20], pale: [114, -20], yellow: [124, -15], hall: [138, -26], long: [190, -24], blueAwning: [215, -22], shingles: [225, -22], whiteBrick: [235, -22], twoShops: [245, -22],
+  closed: [25, 25], flats: [100, 25], fruitShop: [132, 25], coffee: [144, 25], office: [180, 25], pink: [218, 25], blue: [226, 25], garage: [255, 30],
+} satisfies Record<string, Point>;
+/** The sides of a house that one may see: its front on the Drive, and the sides to the south and to the north. left and right are as one sees them from outside. */
+export function fronts(line: readonly Point[]): { name: 'front' | 'south' | 'north'; left: Point; right: Point }[] {
+  const side = Math.sign(line.reduce((s, p) => s + p[1], 0)), edges = line.map((p, i) => [p, line[(i + 1) % line.length]] as const), flat = ([p, q]: readonly [Point, Point]) => Math.abs(p[0] - q[0]) > Math.abs(p[1] - q[1]);
+  const long = ([p, q]: readonly [Point, Point]) => Math.hypot(p[0] - q[0], p[1] - q[1]), best = (list: typeof edges, far: (e: readonly [Point, Point]) => number) => list.length ? list.reduce((a, b) => long(b) - 2 * far(b) > long(a) - 2 * far(a) ? b : a) : null;
+  const near = Math.min(...line.map(p => p[1] * side)), x0 = Math.min(...line.map(p => p[0])), x1 = Math.max(...line.map(p => p[0])), mid = (e: readonly [Point, Point], k: 0 | 1) => (e[0][k] + e[1][k]) / 2;
+  const sort = (e: readonly [Point, Point], k: 0 | 1, up: boolean) => (e[0][k] < e[1][k]) === up ? { left: e[0], right: e[1] } : { left: e[1], right: e[0] };
+  const f = best(edges.filter(flat), e => 6 * Math.abs(mid(e, 1) * side - near)), s = best(edges.filter(e => !flat(e)), e => 6 * Math.abs(mid(e, 0) - x0)), n = best(edges.filter(e => !flat(e)), e => 6 * Math.abs(mid(e, 0) - x1));
+  return [...f ? [{ name: 'front' as const, ...sort(f, 0, side < 0) }] : [], ...s ? [{ name: 'south' as const, ...sort(s, 1, true) }] : [], ...n ? [{ name: 'north' as const, ...sort(n, 1, false) }] : []];
+}

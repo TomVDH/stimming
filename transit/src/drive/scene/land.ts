@@ -1,4 +1,4 @@
-// The strip in grey: the land with its hill, the Drive with its pavements, the cross streets, the lanes and the houses.
+// The strip: the land with its hill, the Drive with its pavements, the cross streets, the lanes and the houses. Houses past segment 1 are grey boxes.
 import { ExtrudeGeometry, Mesh, MeshBasicMaterial, Shape, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxesIn } from '../../../../shared/diorama/field.js';

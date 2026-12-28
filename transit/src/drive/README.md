@@ -1,4 +1,4 @@
-# The Drive: a grey test strip of one long street
+# The Drive: one long street, built segment by segment
 
 A trial place in Transit hub. `../drive.ts` bundles it to `transit/dist/drive.js`, and `../main.ts` loads that when the place is chosen.
 Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=drive>. The Place tray does not show it.
@@ -7,7 +7,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 |---|---|
 | `map.ts` | The street, its cross streets, lanes and houses, and the heights of the land. `../../bake/drive.py` writes it; do not edit it by hand |
 | `dims.ts` | Every size, the height of the ground at any place, the pieces of pavement, and the room beside a house (pure, tested) |
-| `first.ts` | Segment 1: its corners, paint, highway, car parks and roofs (pure, tested) |
+| `first.ts` | Segment 1: its corners, paint, highway, car parks and roofs, where each house stands, and which sides one sees (pure, tested) |
 | `turns.ts` | The lanes, the bus stops, the lights, and the ways off, onto and over the Drive (pure, tested) |
 | `traffic.ts` | Who drives: the four lanes as rings, the side ways, and four trolleybuses (pure, tested) |
 | `wires.ts` | The trolley wires between the city's posts (pure, tested) |
@@ -17,7 +17,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/world.ts` | Scene, camera, sun. The sharp shadows follow the view |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/land.ts` | The hill, streets, pavements, and the houses as boxes |
-| `scene/first.ts` | Segment 1 in grey |
+| `scene/first.ts` | Segment 1: the ground, and the bodies and roofs of its houses |
+| `scene/houses1.ts` | Segment 1: the colours and the front of each house |
+| `scene/wall.ts` | A wall's own frame, and the pieces of a front: windows, shop fronts, awnings |
 | `scene/cars.ts` | The shared vehicles on the lanes, and the poles of the buses |
 | `scene/signals.ts` | Posts, wires, lights and the signs of the stops |
 | `scene/light.ts` | All of the light, and the people's cards |
