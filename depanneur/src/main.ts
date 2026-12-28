@@ -55,7 +55,7 @@ const sound = streetSound(document.getElementById('stage')!, tv);
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
-  const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), TRIAL ? loadBaked() : null]);
+  const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), TRIAL ? loadBaked().catch(err => { console.error(err); return null; }) : null]);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   H.posters = shop.posters;

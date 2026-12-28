@@ -41,7 +41,7 @@ export function startTrial(view: View, street: Street, shop: Shop, baked: Baked,
   const next = () => { at = at + 1 >= CLOSE.length ? -1 : at + 1; view.cut(CLOSE[at] ?? home()); say(); };
   swap.onclick = flip; move.onclick = next;
   addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
     if (e.key === 'b' || e.key === 'B') flip();
     if (e.key === 'c' || e.key === 'C') next();
   });

@@ -53,7 +53,7 @@ export interface Lit {
 }
 export interface BakedLight {
   set(values: Partial<BakedLightValues>): void;
-  /** colour is linear. k is the group's level. ground is the sky's light from below. */
+  /** colour is linear. k is the group's level. ground is the sky's light from below: absent, a new colour sets it too. */
   level(group: string, to: { colour?: Rgb; ground?: Rgb; k?: number }): void;
   /** Reads lamps, one level for all the lamp groups, and ambient, the sky's colour. */
   take(now: Signals): void;
