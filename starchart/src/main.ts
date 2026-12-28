@@ -984,6 +984,9 @@ const ui = initPage({ id: ID, bar: {
     { type: 'toggle', id: 'bakeWind', group: 'Bake', label: 'Striped wind', hint: 'The pulsar\'s wind sheet from a bake in the spin frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
     { type: 'toggle', id: 'burntCard', group: 'Card', label: 'Burnt card and UI (spike)', hint: 'The whole card stands in the picture, and the bar, rail and sheets take the same look. Only under ?dev.', value: false, persist: true, onToggle: () => poke() },
+    { type: 'slider', id: 'burnSecs', group: 'Card', label: 'Burn-on time', hint: 'Seconds from the card\'s top line to its last line. Spike only.', min: 0.3, max: 6, step: 0.1, value: 1.5, persist: true, onInput: () => { burntAll?.replay(); poke(); } },
+    { type: 'slider', id: 'burnEdge', group: 'Card', label: 'Burn-on edge', hint: 'How long one line takes to come up, as a part of the whole time. Spike only.', min: 0.02, max: 0.6, step: 0.01, value: 0.14, persist: true, onInput: () => { burntAll?.replay(); poke(); } },
+    { type: 'button', id: 'burnPlay', group: 'Card', label: 'Burn-on', hint: 'Plays the card\'s burn-on again. Spike only.', text: 'Replay', onClick: () => { burntAll?.replay(); poke(); } },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
     // The choir and rumble sliders live in Settings (Tom, 2026-12-06).
@@ -1908,7 +1911,7 @@ function draw() {
     const spike = SPIKE_OK && !!gv('burntCard', false);
     burntUi(stage.closest<HTMLElement>('.stim-frame') || stage.parentElement!, spike);
     // Small text takes less blur, colour slip and grain than a title.
-    if (spike) { const n = burntAll.read(canvas, performance.now(), calm); gpuRen.title.set({ ...TITLES, ...CARD_INK }); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm, n.typed, n.soft); }
+    if (spike) { const n = burntAll.read(canvas, performance.now(), calm, gv('burnSecs', 1.5), gv('burnEdge', 0.14)); gpuRen.title.set({ ...TITLES, ...CARD_INK }); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm, n.typed, n.soft); }
     else { burntAll.dispose(); stage.querySelector('.is-burnt-all')?.classList.remove('is-burnt-all'); gpuRen.title.set(TITLES); const n = burnt.read(canvas); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm); }
   }
   const drew: unknown = ren.frame(makeFrame());
