@@ -13,7 +13,7 @@ Read first: `docs/guides/README.md` (every job, every time), `docs/toys/planetar
 
 Sources are the USGS bucket (public domain): list it with
 `curl -s "https://asc-pds-services.s3.us-west-2.amazonaws.com/?list-type=2&prefix=mosaic/<Name>"`.
-Download into `.worktrees/_maps/` (ignored by git), with its `.lbl`.
+Download into `planetarium/bake/raw/` (ignored by git), with its `.lbl`. The downloads of the first moons are in `.worktrees/_maps/`.
 
 | Moon | File in `mosaic/` (or as noted) | Height data |
 |---|---|---|
@@ -28,7 +28,7 @@ Download into `.worktrees/_maps/` (ignored by git), with its `.lbl`.
 | Proteus | No map: a lump in code, as Phobos | |
 | Miranda, Ariel, Titania | No USGS global map: ask Tom before any other source | |
 
-Bake with `vips` (no GDAL here). Europa's commands, in `.worktrees/_maps/`:
+Bake with `vips` (no GDAL here). Europa's commands, in `planetarium/bake/raw/`:
 
 ```sh
 vips resize in.tif e1.v <2048/width> --vscale <1024/height> --kernel lanczos3

@@ -92,7 +92,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | `inventorylab/`, `annexlab/` | Retired (Tom, 2026-12-06); each redirects to the desk |
 | `tools/` | `commit.sh`, capture scripts, checks |
 | `tests/` | Node tests |
-| `docs/` | Standards, menu, toy docs, plans, QA captures |
+| `docs/` | Standards, menu, toy docs, plans, QA notes |
 
 ## Commands
 
