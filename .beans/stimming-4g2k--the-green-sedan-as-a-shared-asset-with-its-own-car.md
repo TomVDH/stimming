@@ -39,21 +39,27 @@ One visual change at a time. Tom looks after each.
 
 ### 1. One home
 - [ ] Bring `feature/stimming-fyt4` to `main`, on Tom's word: new model, looks, probe
+- [x] Bring `main` into `feature/stimming-fyt4` (2026-12-28), so the way back is short
 - [ ] Join the traced paint and `looks-tsl.ts`, as the Transit hub chat asked
-- [ ] A front `COMPACT_FX`: paint, coat, glass, lamps, cabin, wear, plate, springs
-- [ ] One call, `makeSedan()`, for both renderers. `makeCar({ kind: 'compact' })` stays for the toys that use it
+- [x] A front `COMPACT_FX`: paint, coat, glass, wear, lamps
+- [ ] The front's cabin, plate and springs
+- [x] One call on WebGPURenderer and its WebGL2 backend: `makeCompact()` in `vehicles/compact-tsl.ts`. East Van uses it
+- [ ] The same call for WebGLRenderer. Until then those toys call `makeCar({ kind: 'compact' })`
 - [ ] Take Tom's picked shine and metal values from the trial sliders in East Van's Dev sheet. Then remove the sliders
 
 ### 2. The card
-- [ ] Card Compact sedan in the Shader bench, WebGPU first
-- [ ] Stage: a plain floor with sky, day, dusk and night, and a lane to mirror
-- [ ] Views: three quarters, front, back, side, wheel, lamp, driver's seat
-- [ ] Knobs in groups: Paint, Glass, Lamps, Cabin, Wear, Plate, Springs
-- [ ] Actions: lamps, brake, indicators, reversing lamp, windows down
-- [ ] Wiring tab with the code to copy, and the list of toys
+- [x] Card Compact sedan in the Shader bench, WebGPU first (Tom, 2026-12-28: "Card first")
+- [ ] Tom's look at the card
+- [x] Stage: a lane between garages, by day, in the evening and at night
+- [x] Views: three quarters, front, back, side, above, wheel, headlamp, tail lamp, driver's seat
+- [x] Knobs in groups: Paint, Glass, Wear, Lamps, and the colour of the paint
+- [x] Actions: lamps, brake, indicators, reversing lamps
+- [ ] Windows down, plate, springs
+- [ ] A picture for the card's tile
+- [x] Wiring tab with the code to copy, and the list of toys
 
 ### 3. The looks that are missing
-- [ ] Dirt and mud from the studio, with one slider, in TSL and GLSL. It is large, so it is its own bean
+- [ ] Dirt and mud from the studio, with one slider. The car model chat says its GLSL half is on `feature/stimming-iok9` (364f33c9a), to join after `feature/stimming-fyt4`, on Tom's word. The WebGPU half is its own bean
 - [ ] The fine grain of leather, plastic, carpet and castings
 - [ ] Tyre tread on WebGPU
 - [ ] Other paints: gloss, pearl, matt, rust (`stimming-3pov`)
@@ -66,7 +72,7 @@ One visual change at a time. Tom looks after each.
 - [ ] Time on a quiet Mac and on a phone
 
 ### 5. One path from Blender
-- [ ] Put the newest builders in place in the car's own project, on Tom's word
+- [x] The newest builders are in place in the car's own project (the car model chat, 2026-12-28)
 - [ ] One command from its export to `level1.js`, with the export's date in the file
 - [ ] Move the old parts in `tag.json` into the Blender file, so step 6 needs no outside file
 - [ ] Remove the first body (`compact.ts` and its parts) when the level file is trusted
