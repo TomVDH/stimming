@@ -171,7 +171,8 @@ export function makeCrowd<F extends string>({ count, want = count * 0.8, seed = 
   /** Puts a person somewhere in the hub: at a stop, or part of the way to one. */
   function scatter(p: Person<F>): boolean {
     const s = pick(stops), k = next() * 3;
-    if (!p.ends && k < 1) {
+    // Nobody queues at a drop-off-only stop.
+    if (!p.ends && s.weight > 0 && k < 1) {
       const q = place(s);
       keepSpot(p, q);
       Object.assign(p, { seen: 1, goes: false, state: 'wait', goal: s, x: q.x, y: heightOf(q.floor, q.x, q.z), z: q.z, dx: next() - 0.5, dz: s.nz, gait: 0, delay: next() * 5 });
