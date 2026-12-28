@@ -1,17 +1,17 @@
 """Bakes the outlines of the North Shore mountains, as seen from Commercial-Broadway, into src/broadway/ridge.ts.
 
 Run from the repo root: python3 transit/bake/ridge.py
-Raw data (local only): eastvan/bake/raw/dem/w124.tif, the Copernicus GLO-30 tile N49 W124. Credit: CREDITS.md.
+Raw data (local only): eastvan/bake/raw/dem/w124.tif and w123.tif, the Copernicus GLO-30 tiles N49 W124 and N49 W123. Credit: CREDITS.md.
 """
 import math
 import struct
 import zlib
 
-RAW, OUT = 'eastvan/bake/raw/dem/w124.tif', 'transit/src/broadway/ridge.ts'
+RAW, OUT = 'eastvan/bake/raw/dem/', 'transit/src/broadway/ridge.ts'
 LAT, LON, EYE = 49.2624, -123.0688, 40
 KN, KE = 111195, 111320 * math.cos(math.radians(49.35))
-# The compass headings of the outlines, from the first to the last, in degrees. The tile ends to the right of the last one.
-FROM, UPTO, STEP = 285, 378, 0.25
+# The compass headings of the outlines, from the strait to the flat valley in the east, in degrees.
+FROM, UPTO, STEP = 285, 453, 0.25
 # The outlines stand for these pieces of the way, in km.
 EDGES = [6, 9, 12, 15, 18, 22, 27, 34]
 
@@ -61,14 +61,15 @@ class Tile:
         return (self.cell(i, j) * (1 - u) + self.cell(i + 1, j) * u) * (1 - v) + (self.cell(i, j + 1) * (1 - u) + self.cell(i + 1, j + 1) * u) * v
 
 
-tile, bands = Tile(RAW), []
+west, east, bands = Tile(RAW + 'w124.tif'), Tile(RAW + 'w123.tif'), []
 count = round((UPTO - FROM) / STEP) + 1
 for near, far in zip(EDGES, EDGES[1:]):
     row = []
     for k in range(count):
         a, best = math.radians(FROM + k * STEP), 0
         for d in range(near * 1000, far * 1000, 100):
-            high = tile.at(LAT + math.cos(a) * d / KN, LON + math.sin(a) * d / KE)
+            lon = LON + math.sin(a) * d / KE
+            high = (west if lon < -123 else east).at(LAT + math.cos(a) * d / KN, lon)
             # The earth bends down, and the air bends the sight a little after it.
             best = max(best, math.degrees(math.atan((high - EYE - d * d / 14.6e6) / d)))
         row.append(round(best * 100))

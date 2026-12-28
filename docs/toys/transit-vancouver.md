@@ -182,7 +182,7 @@ It is summer. The leaves do not move.
 ## Mountains
 
 Tom, 2026-12-27: "Mountains", then "Dark shapes" from two trial looks (the other had snow). Flat blue outlines of the North Shore stand behind the block, the far ones paler, and fade out at the foot.
-Their shape, their direction and their angle over the horizon are true (`ridge.ts`, from a height map with a grid of 30 m). In the first view they stand to the right, over the houses, and low in the west, over the strait.
+Their shape, their direction and their angle over the horizon are true (`ridge.ts`, from a height map with a grid of 30 m). In the first view they stand to the right, over the houses, and low in the west, over the strait. They go on past the north and the north-east (Tom, 2026-12-27: "The north-east peaks") and end in the east, where the land is flat.
 Two things are not true. The outlines stand on a ring 480 to 720 m from the block, not 6 to 34 km. Their foot lies 22 m under the street, because the first view looks down and would have the true horizon at its top edge.
 They dim with the sky, but slower, so that they still show at dusk. Rain clouds hide the tops first. The shapes are the kit's Far ridge (`shared/diorama/ridge.ts`; Dev group Far ridge).
 
@@ -247,7 +247,7 @@ None.
 |---|---|---|---|
 | OpenStreetMap contributors: streets, tracks, platforms, station outlines, bridges | Data | ODbL 1.0 | `CREDITS.md` |
 | City of Vancouver open data: 1-metre contours, building footprints 2009, lamp posts, street trees | Data | Open Government Licence - Vancouver | `CREDITS.md` |
-| Copernicus GLO-30 height map, tile N49 W124: the mountains' outlines | Data | Copernicus WorldDEM-30 licence, with credit | `CREDITS.md` |
+| Copernicus GLO-30 height map, tiles N49 W124 and N49 W123: the mountains' outlines | Data | Copernicus WorldDEM-30 licence, with credit | `CREDITS.md` |
 | three.js | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
@@ -266,7 +266,6 @@ None.
 - The buildings are from 2009, but for the health centre on Broadway. The block's edge cuts that house. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. Wet floors in the trench are lower, so they mirror only the sky.
-- The mountains end 18 degrees east of north, where the height map on disk ends. The peaks in the north-east need the next tile.
 - No cars, people or trolleybuses use the road north of the trench, and it has no trolley wires. Street View shows all of them there.
 
 ## Legacy build

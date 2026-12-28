@@ -498,13 +498,18 @@ test('the strip behind the trench has a road in two halves, houses in their gard
   for (const { from, to } of fences) for (let x = from; x <= to; x += 1) assert.ok(lane([x, EDGE]) > 0.2, `a fence shuts a lane at ${x}`);
 });
 
-test('the mountains stand to the north-west and the north, as high as they are there', () => {
+test('the mountains stand from the north-west to the north-east, as high as they are there', () => {
   const { from, step, bands } = NORTH_SHORE, count = bands[0].rise.length, top = a => Math.max(...bands.map(b => b.rise[Math.round((a - from) / step)])) / 100;
   assert.ok(bands.every((b, i) => b.rise.length === count && (!i || b.km > bands[i - 1].km)));
   // The peak behind the end of the Drive is 1231 m high and 13.8 km away.
   assert.ok(top(357) > 4.3 && top(357) < 5.2, `${top(357)}`);
   // The strait lies to the west.
   assert.ok(top(287) < 0.6 && top(325) > 3);
+  // The peak to the north-east is 1449 m high and 17 km away. The valley to the east is flat.
+  assert.ok(top(360 + 32) > 4 && top(360 + 32) < 5, `${top(392)}`);
+  assert.ok(top(from + (count - 1) * step) < 0.6);
+  // No step stands where the two squares of the height map meet.
+  for (let a = 360; a < 390; a += step) assert.ok(Math.abs(top(a) - top(a + step)) < 0.35, `${a}`);
 });
 
 test('the lamps behind the trench stand beside their road, clear of the trees, and hang over the road', () => {
