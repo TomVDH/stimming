@@ -130,13 +130,13 @@ The buses follow photographs of the ones here. They have no operator name, numbe
 ## People
 
 From 36 people at night to 1170 in the morning rush are here on a normal screen, and half as many on a phone (Hours, below). They come in at the ends of the pavements or out of a train or a bus. Each one walks to a stop, waits, boards and rides away, or walks off the block.
-They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and a ramp join them. In the south lobby one flight leads up to each platform, near its real place.
+They walk on eight floors: the four corners of the street, the hall over the trench, the lower platform, and the upper floor of each station house with its bridge and platform. Stairs and a ramp join them. In the south lobby one flight leads up to each platform, near its real place, and one more leads up from 10th Avenue.
 They cross at the four zebras while their light is green, and only when they have the time to reach the other side.
 Up to 24 people get off a fast bus on the Drive's bridge. The most common goals are the fast bus and the lower trains.
 People ride in the trains and the buses too.
 Each of the two station houses has a hole in its upper floor for the stairs. The big house's stairs come up from the hall, as on the map.
 
-Tom, 2026-12-27: "Good, fare gates". Four rows of gates, 18 lanes in all, stand behind the station's doors: one row at each of the two doors north of Broadway, and two in the lobby south of it. Nobody comes to a train without one.
+Tom, 2026-12-27: "Good, fare gates". Five rows of gates, 22 lanes in all, stand behind the station's doors: one row at each of the two doors north of Broadway, two in the lobby south of it, and one behind the door on 10th Avenue. Nobody comes to a train without one.
 Tom, 2026-12-27: "you invented an entrance where the shoppers drug mart is". The doors are at their real places now: on Broadway between the brick house and the drugstore, on the Drive beside the trench, and south of Broadway beside the market. The drugstore fills the ground under the guideway (Buildings, below).
 People who go in keep to the right half of a row, and people who come out take the other half. Each row has one wide lane for both ways. The dark paddles slide away for each person, and shut after.
 The cabinets, the round readers and the beams follow photographs, with no words on them. Where each row stands behind its door is a guess.
@@ -160,6 +160,7 @@ The closed bank on the south-east corner (Tom, 2026-12-27: "Closed grey bank") f
 The station's front stands beside the drugstore: a white beam with a blue field on two white piers, and a glass roof as far as the gates.
 Two roofs north of Broadway follow Street View (Tom, 2026-12-27: "Station roofs"). A silver wing covers the forecourt between the brick house and the track. It climbs in a curve from 10 m to 15 m over the street, on five white masts with four struts each, and its outline is on the map. The old station hall beside the track has an arch over walls of glass with tall fins. The arch comes down over the stairs, so nobody walks at that end of the upper floor. Both stand in `src/broadway/roofs.ts` and `scene/roofs.ts`.
 The rest of the upper station follows Street View too (Tom, 2026-12-27: "Lattice frames"). White trusses hold both sides of the bridge to the new platform and of the upper hall north of it. The new platform's hall has a lattice of crossed bars in two rows on its east side, and a glass roof that slopes down to the old platform. The old platform and its bridge have walls of glass and a metal roof with round edges. Nine hoops of white tubes, 10 m apart, hold the guideway's beam and go up and over that roof. The heights are read from the pictures; the floors keep the height of the trains' doors, so the bridge is about 1 m higher than the real one. The hall's west wall moves in by up to 1 m, because on the map it lies in the way of the trains. All of it stands in `src/broadway/frames.ts` and `scene/frames.ts`.
+The station's door on 10th Avenue stands at the south end of the platforms (Tom, 2026-12-27: "10th Avenue door"). After Street View it has a white beam with two blank blue fields, a wide way in to a row of gates and two ticket machines, a glass door, a white pillar with a map, and shut rooms for bicycles behind glass. One flight leads up to the old platform. A glass wall on the lane joins it to the south lobby, and a wall inside parts the two. People come in from the east end of the avenue too. The block ends in the middle of the avenue. All of it stands in `src/broadway/south.ts` and `scene/tenth.ts`.
 
 ## Green
 
@@ -194,7 +195,7 @@ The numbers are a guess, and stand in `src/broadway/busy.ts`. More than about 45
 ## Dusk
 
 Tom, 2026-12-26: "Good, build the dusk". The hour is that of the Classic place, 19:36.
-A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, under the wing, in the halls, on the bridges and over the upper platforms and in the bus shelters, 126 in all. The shapes of the lamps and the places indoors are a guess from photographs.
+A lamp hangs over the road from each of the 39 posts of the city's own list. Slim lamps hang under the two curved roofs, under the wing, in the halls, on the bridges and over the upper platforms and in the bus shelters, 131 in all. The shapes of the lamps and the places indoors are a guess from photographs.
 The lamps are the kit's (`shared/diorama/lamps.ts`), and so is their light: worked out once, with the shadows of the big parts, and bounced by the probes. A wet street mirrors their faces.
 Most shops and about half of the other windows are lit. Each is one pane of the kit's tone `glow`: dark glass by day, and warm shapes in the dusk. It is flat. The city kit's rooms behind glass (`shared/megacity/near/rooms.js`) are true rooms, and far too big a shader for windows this small.
 This place has less moonlight and stronger lamps than the kit (`daylight`: `moon` 0.06, `lamps` 2.2, `expose` 0.7), so that the lamps make pools of light. The windows' light is `blockskin`, `glow`.
@@ -239,7 +240,6 @@ None.
 - The metro's height, floor and doors are taken from the older cars and from photographs. Only its length is published.
 - Only the corner of Broadway and the Drive has lights. The two crossings at the north end of the bridge and the side streets have no cars and no lights yet.
 - The seconds of the lights, and of the buses, are guesses. Nobody turns right at red, though the law here allows it.
-- The station's door on 10th Avenue, at the south end of the platforms, is missing. So are the rooms for bicycles beside it.
 - The market's car park ends at the block's edge. The real one goes on for about 40 m to the east.
 - People walk through each other, as in Transit hub. Nobody uses the lift, and the stairs stand where escalators may be.
 - The street is one tilted plane: it lies within 0.4 m of the city's contours in the middle case, and 2.8 m at worst.

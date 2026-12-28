@@ -17,7 +17,7 @@ import { ARM, INSIDE, STREET as LAMPS } from '../transit/src/broadway/lamps.ts';
 import { GATE, LANES, ROWS } from '../transit/src/broadway/gates.ts';
 import { LONG as CAR_LONG } from '../shared/vehicles/sizes.js';
 import { BAYS, BLOCKS, GROUND, ISLANDS, MASTS, PARKED, PLANTS } from '../transit/src/broadway/carpark.ts';
-import { BOXES, grid, LOBBY, PIERS } from '../transit/src/broadway/south.ts';
+import { BIKES, BOXES, FRONT as TENTH_FRONT, grid, LOBBY, MACHINES, PIERS, TENTH } from '../transit/src/broadway/south.ts';
 import { LOW, STORE } from '../transit/src/broadway/store.ts';
 import { at as before, FOOT, FRONT } from '../transit/src/broadway/theatre.ts';
 import * as centre from '../transit/src/broadway/centre.ts';
@@ -336,6 +336,23 @@ test('the south lobby has its own way to both platforms, and the market stands c
   for (const b of BOXES) for (const p of b) assert.ok(kerb(p) > 3, `${p}`);
 });
 
+test('the door on 10th Avenue leads through its own gates and up its own stairs to the old platform', () => {
+  const at = (e, n) => { const [x, z] = grid(e, n); return { floor: 'market', x, z }; }, street10 = at(-16, TENTH.front + 1.6), [px, pz] = grid(-19, 66), up = { floor: 'west', x: px, z: pz };
+  const row = ROWS[ROWS.length - 1], own = new Set(row.lanes.map(l => l.id));
+  for (const [a, b] of [[street10, up], [up, street10]]) {
+    const way = PATHS.route(a, b), lanes = way.filter(p => p.lane !== undefined);
+    assert.ok(lanes.length === 1 && own.has(lanes[0].lane) && way.length < 16, `${lanes.map(l => l.lane)}`);
+    assert.ok(way.every(p => p.floor === 'market' || p.floor === 'west'));
+  }
+  // Nobody gets in past the pier or through the shut rooms. From the lobby the way leads over the platform.
+  const inside = at(-20.5, 60);
+  assert.ok(PATHS.route(at(-20, LOBBY.back - 3), inside).some(q => q.floor === 'west'));
+  for (const p of [at(-26, 60), GATES[8]]) assert.ok(PATHS.route(p, inside).some(q => q.lane !== undefined), `the hall leaks to ${p.x}, ${p.z}`);
+  for (const l of [BIKES, ...TENTH_FRONT, ...MACHINES]) for (const [x, z] of l) assert.ok(x > BLOCK.x0 && z < BLOCK.front - 1 && !PATHS.free('market', x, z), `${x}, ${z}`);
+  assert.ok(TENTH.open[1] - TENTH.open[0] > 7 && TENTH.row < TENTH.front - 2 && TENTH.high < TENTH.beam[0]);
+  assert.ok(GATES[8].floor === 'market' && Math.hypot(GATES[8].x - street10.x, GATES[8].z - street10.z) > 40);
+});
+
 test('each parked car stands in its own bay on the asphalt, clear of the islands, the posts and the trees', () => {
   assert.ok(PARKED.length > 25 && PARKED.length < 0.8 * BAYS.length, `${PARKED.length} of ${BAYS.length}`);
   PARKED.forEach((c, i) => {
@@ -430,7 +447,7 @@ test('a lamp hangs over the road from each post, and the others hang under a roo
     assert.ok(kerb([x, z]) < kerb(post) - 1.5, `${x}, ${z} does not reach over the road`);
     assert.ok(y - street(x, z) > 7.5 && y - street(x, z) < 10, `${y} at ${x}, ${z}`);
   }
-  assert.ok(INSIDE.length > 60 && INSIDE.length < 130, `${INSIDE.length} lamps`);
+  assert.ok(INSIDE.length > 60 && INSIDE.length < 140, `${INSIDE.length} lamps`);
   for (const { x, y, z, power } of INSIDE) {
     const floors = [lower(x), HALL.y, street(x, z), UPPER].filter(f => f < y - 2);
     assert.ok(floors.length && y - Math.max(...floors) < 6.5, `${y} at ${x}, ${z}`);

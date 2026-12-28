@@ -1,11 +1,11 @@
 ---
 # stimming-1lga
 title: 'Commercial–Broadway: the real buildings round the corner'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-28T00:13:45Z
+updated_at: 2026-12-28T00:28:12Z
 parent: stimming-1j4f
 ---
 
@@ -19,7 +19,7 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [x] The station's south lobby beside the market, with two rows of gates and a flight of stairs to each platform
 - [x] The market's car park, with cars. Tom, 2026-12-27: "Good, car park next"
 - [x] Parked cars with their lamps off (`stimming-ynt7`)
-- [ ] The station's door on 10th Avenue
+- [x] The station's door on 10th Avenue, with gates, ticket machines, a flight up to the old platform, and shut rooms for bicycles. Tom, 2026-12-27: "10th Avenue door"
 - [x] The big market beside the upper station: a pale olive top, terracotta panels with trellises, pale piers with round lamps, a gabled door to the car park (11)
 - [x] South-west corner: a bank with a tall green-blue glass wall on Broadway, a blue band, a thin dark red canopy, a jagged roof line on the Drive (0, 2, 12, 17). Tom, 2026-12-27: "The glass bank"
 - [x] North-west corner: a low dark bank with a red band (3), and west of it a health centre of four storeys, brick with big windows (15). Tom, 2026-12-27: "Dark bank and clinic"
@@ -45,3 +45,9 @@ The closed bank on the south-east corner stands in transit/src/broadway/southeas
 The two roofs north of Broadway stand in transit/src/broadway/roofs.ts and scene/roofs.ts. The map's outline `arch` is the wing over the forecourt. It stood wrongly as a round roof over both tracks before. The old hall's arch comes down over its stairs, so `lowEnd` keeps people out of the last 8 m of that floor.
 
 The white frames stand in transit/src/broadway/frames.ts and scene/frames.ts. The old platform's glass vault with its round hoops was a guess: the real roof is metal with round edges, behind a wall of glass past the west track.
+
+The door on 10th Avenue stands in transit/src/broadway/south.ts and scene/tenth.ts. The pier under the old platform's south end moved to the front there, because the new flight stands in its place.
+
+## Summary of Changes
+
+All buildings round the crossing and both halves of the station follow Street View: the theatre, the drugstore, the market with its car park, the four corners, the roofs, the frames, the lobby and the door on 10th Avenue. No names, numbers or logos. Each stands in a pure file of its own in transit/src/broadway/ with its shapes in scene/.

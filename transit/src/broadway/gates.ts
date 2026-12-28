@@ -3,7 +3,7 @@ import type { Point as Corner, Stairs } from '../../../shared/diorama/routes.js'
 import { street } from './dims.ts';
 import { BUILDINGS, DECKS, STATION } from './map.ts';
 import type { Point } from './map.ts';
-import { grid, ROOMS, WEST_WALL } from './south.ts';
+import { BIKES, grid, ROOMS, TENTH, WEST_WALL } from './south.ts';
 import { ENTRY, STORE } from './store.ts';
 
 /** One lane. a lies before it on the street's side, and b behind it. way tells who takes it: people who go in, out, or both. */
@@ -40,10 +40,11 @@ function row(floor: Row['floor'], lines: readonly (readonly Point[])[], mid: Poi
 const HUB = BUILDINGS[5].line, BANK: Point[] = [DECKS.drive[1], [-47.9, -26.4], [-47.9, -40], DECKS.drive[2]];
 const S: Point = (([a, b]) => [b[0] - a[0], b[1] - a[1]])([grid(0, 0), grid(0, 1)]);
 /** The rows north of Broadway: behind the door on Broadway, between the brick house and the store, and behind the door on the Drive, between the brick house and the trench.
- * South of it: on both sides of the lobby's rooms. */
+ * South of it: on both sides of the lobby's rooms, and behind the door on 10th Avenue. */
 export const ROWS: readonly Row[] = [
   row('station', [HUB, STORE[1]], ENTRY.at(7, 3.6), ENTRY.inward, 5), row('station', [HUB, BANK], [-64.5, -21.3], [1, 0], 3),
   row('market', [WEST_WALL, ROOMS], grid(-19.2, 10.5), S, 3), row('market', [ROOMS, STATION.market], grid(-4.3, 10), S, 3),
+  row('market', [WEST_WALL, BIKES], grid(-17.6, TENTH.row), [-S[0], -S[1]], 3),
 ];
 export const LANES: readonly Lane[] = ROWS.flatMap(r => r.lanes);
 /** The floor under a row's point. */

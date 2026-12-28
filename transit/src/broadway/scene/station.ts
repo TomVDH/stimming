@@ -21,7 +21,7 @@ function studs(edge: Point[], [mx, mz]: Point, y: (x: number, z: number) => numb
 /** Builds the floors of the upper station: the old island, the new outer platform, the halls and the bridges. scene/frames.ts has the walls and the platforms' roofs. */
 export function upper() {
   const { island, outer, houseEast, houseWest, overWest, canopy } = STATION, low = UPPER - 1.1;
-  for (const [p, s] of [[island, STAIRS.island], [outer, STAIRS.outer]] as const) body('floor', p, low, UPPER, true, [wellOf(s)]);
+  for (const [p, s] of [[island, [STAIRS.island, STAIRS.tenth]], [outer, [STAIRS.outer]]] as const) body('floor', p, low, UPPER, true, s.map(wellOf));
   // Yellow tiles with studs lie along each edge where a train stops.
   for (const [p, a, b] of [[island, 0, 1], [island, 2, 3], [outer, 0, 1]] as [Point[], number, number][]) studs([p[a], p[b]], mix(p[0], p[2], 0.5), () => UPPER);
   const [, , c, d] = outer, turn = Math.atan2(d[1] - c[1], d[0] - c[0]);

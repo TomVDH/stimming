@@ -11,6 +11,7 @@ import type { Point } from './map.ts';
 import { besideKerb, ROUTES } from './routes.ts';
 import type { FloorId } from './routes.ts';
 import { roomy, through } from './shelters.ts';
+import { grid } from './south.ts';
 import type { Road } from './traffic.ts';
 import { place } from './trains.ts';
 import type { Train } from './trains.ts';
@@ -52,6 +53,8 @@ function gate(floor: FloorId, line: readonly Point[], off: number, s: number, st
 export const GATES: Spot[] = [
   gate('station', DRIVE, -11.4, 60, 1), gate('station', WEST, 6.8, 10, 1), gate('shops', DRIVE, 11.4, 80, 1), gate('shops', BROADWAY, -12.6, 40, 1),
   gate('south', BROADWAY, 13, 30, 1), gate('south', DRIVE, 12, 310, -1), gate('market', DRIVE, -8.4, 310, -1), gate('market', EAST, 6.8, 140, -1),
+  // The pavement of 10th Avenue, to the east.
+  gate('market', [grid(-4, 80.4), grid(80, 80.4)], 0, 83, -1),
 ];
 /** The doors of the buses at their stops, by the floor where people wait for them. */
 const DOORS = (Object.keys(AT) as RouteId[]).map(id => busStop(id, []));

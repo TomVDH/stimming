@@ -55,6 +55,6 @@ export const INSIDE: readonly Lamp[] = [
   ...MASTS.map(({ v }): Lamp => { const [x, z] = wingAt(0.55, v); return { x, y: wingHigh(0.55) - 0.75, z, power: 0.4 }; }),
   ...DOORS,
   ...SHELTERS.map(p => ({ ...p, power: 0.12 })),
-  // The south lobby.
-  ...[[-19.8, 3], [-19.8, 15], [-19.8, 27], [-19.8, 40], [-6.5, 3], [-6.5, 13], [-8, 22], [-8, 34], [-8, 45]].map(([e, n]): Lamp => { const [x, z] = grid(e, n); return { x, y: street(x, z) + 5.2, z, power: 0.45 }; }),
+  // The south lobby, the hall on 10th Avenue, and the front there.
+  ...[[-19.8, 3], [-19.8, 15], [-19.8, 27], [-19.8, 40], [-6.5, 3], [-6.5, 13], [-8, 22], [-8, 34], [-8, 45], [-20.4, 57], [-13.4, 57], [-20.4, 68], [-13.4, 68], [-16.4, 76]].map(([e, n]): Lamp => { const [x, z] = grid(e, n); return { x, y: street(x, z) + 5.2, z, power: 0.45 }; }),
 ];
