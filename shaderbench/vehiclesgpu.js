@@ -14,7 +14,7 @@ import { makeBoxes } from '../shared/vehicles/trace.js';
 import { makeTrace } from '../shared/vehicles/trace-tsl.js';
 import { VEHICLES_FX } from '../shared/vehicles/vehicles-fx.js';
 import { dragOn } from './drag.js';
-import { FIRST, LOOP, push, SIGNALS } from './vehiclesbench.js';
+import { FIRST, LOOP, push, SIGNALS } from './vehiclesdrive.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', GREY = 0x2a2d31, FLOOR = 0x6f6f6e, DEG = Math.PI / 180;
 // The page rewrites its query later, so ?gl is read at load.
