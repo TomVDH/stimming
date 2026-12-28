@@ -1,9 +1,8 @@
 // The shovel: a blade that follows the hand, loads up, slows down, and throws when the hand lets go.
-import { CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three/webgpu';
+import type { Object3D } from 'three/webgpu';
 import { CASTS } from '../light.ts';
 import { SHOVEL, SNOW } from '../measures.ts';
-import { ok } from '../color.ts';
-import { M, put } from '../scene/kit.ts';
+import { shovel as scoop } from './blade.ts';
 import { BLADE, boxAt, clearRun, growBox, joinBox, push, settle, takeBox, topAt, type Box, type Load, type Snow } from './grid.ts';
 import { createHeap, createPieces } from './load.ts';
 import type { SnowLook } from './look.ts';
@@ -40,24 +39,8 @@ const SWING = 0.3, LEAVES = 0.12;
 const PULL = { empty: 22, full: 14, free: 40 };
 interface Swing { t: number; vx: number; vz: number; k: number; gone: boolean; over: number }
 
-function blade(): Group {
-  const g = new Group(), { width: w, high: h } = SHOVEL;
-  const plastic = new MeshStandardMaterial({ color: ok(0.82, 0.17, 90), roughness: 0.6, side: DoubleSide });
-  // A scoop: an arc of a tube, hollow side to the front.
-  const scoop = new Mesh(new CylinderGeometry(h * 0.8, h * 0.8, w, 14, 1, true, Math.PI * 0.95, Math.PI * 0.55), plastic);
-  scoop.rotation.z = Math.PI / 2;
-  scoop.position.set(0, h * 0.8, h * 0.55);
-  scoop.castShadow = scoop.receiveShadow = true;
-  g.add(scoop);
-  const pole = put(g, new CylinderGeometry(0.018, 0.018, 1.35, 8), M.wood, 0, 0.72, -0.62);
-  pole.rotation.x = -0.9;
-  const grip = put(g, new CylinderGeometry(0.02, 0.02, 0.2, 8), M.black, 0, 1.14, -1.15);
-  grip.rotation.z = Math.PI / 2;
-  return g;
-}
-
 export function createShovel(snow: Snow, look: SnowLook): Shovel {
-  const group = blade(), heap = createHeap(look), toss = createToss(snow), pieces = createPieces(toss), way: [number, number][] = [], load: Load = { held: 0, off: 0, level: -1 };
+  const group = scoop(), heap = createHeap(look), toss = createToss(snow), pieces = createPieces(toss), way: [number, number][] = [], load: Load = { held: 0, off: 0, level: -1 };
   let x = 1.6, z = 1.6, yaw = Math.PI / 4, lift = 1, held = false, pace = Infinity, sliding: Box | null = null;
   let hand: [number, number] = [0, 0], swing: Swing | null = null, gone = 0, shown = 0, first = 2;
   let stow = false;

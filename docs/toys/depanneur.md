@@ -117,7 +117,8 @@ The toy's values sit in `FX_PRESETS.depanneur`. Its links sit in `DEV_WIRES.sky`
 | `src/snow/load.ts` | The heap on the blade and the lumps, drawn |
 | `src/snow/surface.ts` | The mesh that reads the grid |
 | `src/snow/look.ts` | The snow's material: feathered cover, Worley clumps, satin sheen, wet ground |
-| `src/snow/shovel.ts` | The blade, its load, its pace and its swing |
+| `src/snow/shovel.ts` | The shovel's load, its pace and its swing |
+| `src/snow/blade.ts` | The shovel's shape: a ribbed yellow scoop with a steel edge, an ash shaft and a D grip (Tom, 2026-12-28: "clean up the look of the snow shovel") |
 | `src/snow/flakes.ts` | Falling snow and the light on the crystals |
 | `src/snow/crystals.ts` | Crystal sites on the walk, parked cars, window sills and roof edges. Gusts lift a few at a time. |
 | `src/snow/spells.ts` | When a storm rolls in, how long it holds and when it ends, pure |
