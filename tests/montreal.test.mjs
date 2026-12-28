@@ -32,8 +32,8 @@ test('the hill climbs from rue Saint-Antoine to the boulevard, as the city measu
   for (const { name, line } of ROADS) line.slice(1).forEach((b, i) => { const a = line[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s + 2 < d; s += 2) { const p = k => [a[0] + (b[0] - a[0]) * k / d, a[1] + (b[1] - a[1]) * k / d]; assert.ok(Math.abs(hill(...p(s + 2)) - hill(...p(s))) < 0.35, `${name} at ${p(s)}`); } });
 });
 test('the soil never stands over the tracks, and the lid never hangs into a train', () => {
-  // The tallest car on the block: 4.42 m.
-  const tall = RAIL + 4.42;
+  // The tallest one on the block is the intercity locomotive: 4.43 m.
+  const tall = RAIL + 4.43;
   assert.ok(ROOM.ceiling > tall + 0.4);
   assert.ok(ROOFS.underOver > tall + 0.4);
   for (const { track, line } of TRACKS) for (const [x, z] of line) {
@@ -129,7 +129,7 @@ test('for forty minutes the trains never jump or touch, stop at their platforms,
     if (t % 1) continue;
     // Only one train at a time moves on the track that four platforms share.
     assert.ok(T.all.filter(a => a.track.shares && ['in', 'back'].includes(a.state)).length < 2);
-    const on = T.all.filter(a => a.track.name[0] !== 'm').map(a => STOCK[a.kind].cars.flatMap((c, i) => shown(a, i) ? [corners(a, i, 3.05)] : []));
+    const on = T.all.filter(a => a.track.name[0] !== 'm').map(a => STOCK[a.kind].cars.flatMap((c, i) => shown(a, i) ? [corners(a, i, 3.2)] : []));
     most = Math.max(most, on.flat().length);
     const wide = on.map(l => l.map(boxed));
     for (let i = 0; i < on.length; i++) for (let k = i + 1; k < on.length; k++) on[i].forEach((p, m) => on[k].forEach((q, n) => {
@@ -145,7 +145,7 @@ test('for forty minutes the trains never jump or touch, stop at their platforms,
 test('each train clears the platforms on its way, and stands whole beside its own', () => {
   for (const track of TRAIN_LINES.filter(l => l.name[0] !== 'm')) for (const kind of track.runs) {
     const { cars, long } = STOCK[kind];
-    for (let s = long + 42; s < (track.ends ? stopOf({ track, kind }) : track.way.long - 42); s += 3) cars.forEach((_, i) => { for (const p of corners({ track, kind, s }, i, 3.05)) assert.ok(!PLATFORMS.some(l => within(p, l.line)), `${track.name}: a car cuts the platform at ${p}`); });
+    for (let s = long + 42; s < (track.ends ? stopOf({ track, kind }) : track.way.long - 42); s += 3) cars.forEach((_, i) => { for (const p of corners({ track, kind, s }, i, 3.2)) assert.ok(!PLATFORMS.some(l => within(p, l.line)), `${track.name}: a car cuts the platform at ${p}`); });
     const s = stopOf({ track, kind });
     cars.forEach((c, i) => { for (const d of c.doors) { const p = place({ track, kind, s }, i), f = c.back ? -1 : 1, side = track.right ? 1 : -1, q = [p.x + p.dx * d * f - p.dz * 2.4 * side, p.z + p.dz * d * f + p.dx * 2.4 * side]; assert.ok(PLATFORMS.some(l => within(q, l.line)), `${track.name}: a door opens beside no platform at ${q}`); } });
   }

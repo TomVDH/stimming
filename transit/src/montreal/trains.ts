@@ -16,12 +16,12 @@ const kind = (base: TrainKind, top: number, pull: number, stand: number, cars: r
   const mids = cars.map(c => (end += gap + c.long) - c.long / 2);
   return { base, cars, top, pull, stand, mids, long: end };
 };
-const pair = TRAINS.lightTrain.cars.slice(0, 2), [cab, coach] = TRAINS.commuter.cars, loco = TRAINS.commuter.cars[4], [sub, subMid] = TRAINS.subway.cars, subBack = TRAINS.subway.cars[TRAINS.subway.cars.length - 1];
+const pair = TRAINS.lightTrain.cars.slice(0, 2), [cab, coach] = TRAINS.commuter.cars, loco = TRAINS.commuter.cars[4], [engine, car] = TRAINS.corridor.cars, control = TRAINS.corridor.cars[5], [sub, subMid] = TRAINS.subway.cars, subBack = TRAINS.subway.cars[TRAINS.subway.cars.length - 1];
 export const STOCK: Record<Stock, ReturnType<typeof kind>> = {
   // The map gives 35 km/h for the light trains under the hall. In the rush two pairs run as one train.
   light: kind('lightTrain', 9.7, 0.9, 28, pair), lightLong: kind('lightTrain', 9.7, 0.9, 32, [...pair, ...pair]),
-  // The locomotive stands at the lower end, so the cab car leads the way up. The intercity train uses the commuter model, until its own one stands.
-  intercity: kind('commuter', 8, 0.4, 210, [cab, coach, coach, coach, coach, loco]), commuter: kind('commuter', 8, 0.4, 130, [cab, coach, coach, coach, coach, loco]),
+  // The locomotive stands at the lower end, so the cab car leads the way up.
+  intercity: kind('corridor', 8, 0.4, 210, [{ ...control, back: false }, car, car, car, car, { ...engine, back: true }]), commuter: kind('commuter', 8, 0.4, 130, [cab, coach, coach, coach, coach, loco]),
   metro: kind('subway', 14, 1, 0, [sub, ...Array.from({ length: 7 }, () => subMid), subBack]),
 };
 /** The lines run on past the block by this much, so that a car leaves it whole. */
