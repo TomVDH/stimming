@@ -154,6 +154,8 @@ export const SETUP = {
   soap: { first: [['key', '5'], ['wait', 600]] },
   // Sonder: the Corner tower, square to the lens.
   sonder: { query: '?tower=2', css: '.stim-loadnote, .stim-nudge { display: none !important; }' },
+  // Home ends the opening, before its storm: the shop shows, not the first cuts.
+  depanneur: { css: '.stim-loadnote, .stim-nudge { display: none !important; }', first: [['key', 'Home'], ['wait', 5000]] },
   // The putty slab is a little smaller than its stage.
   putty: { crop: 0.9 },
   // The wide view: the walker stands small, left of the sun.
