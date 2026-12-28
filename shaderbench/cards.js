@@ -782,7 +782,7 @@ export const BENCH = {
     ...onBlock(FOUNTAIN_FX, [['Jets', { yaw: -38, pitch: 16, zoom: 3, height: 0.8, depth: 5 }, 'The two rows of jets on the pavement.'], ['Near', { yaw: -62, pitch: 9, zoom: 6.5, height: 1, depth: 8.5 }, 'Low and close, along the rows.'], BLOCK_WIDE], {}, { off: { amount: 0 }, autoplay: true }) },
   // Only this card shows the basin.
   blockwater: { name: 'Block water', file: 'diorama/water.js', family: 'water',
-    ...onBlock(BLOCKWATER_FX, [['Basin', { yaw: -50, pitch: 15, zoom: 3, height: 0.8, depth: 7 }, 'The long basin in the pavement, with the street behind it.'], ['Near', { yaw: -64, pitch: 9, zoom: 4.6, height: 0.9, depth: 8.4 }, 'Low over the water.'], BLOCK_WIDE], {}, { off: { waves: 0, mirror: 0, glitter: 0 }, autoplay: true }) },
+    ...onBlock(BLOCKWATER_FX, [['Basin', { yaw: -50, pitch: 15, zoom: 3, height: 0.8, depth: 7 }, 'The long basin in the pavement, with a model ferry in it.'], ['Near', { yaw: -64, pitch: 9, zoom: 4.6, height: 0.9, depth: 8.4 }, 'Low over the water.'], BLOCK_WIDE], {}, { off: { waves: 0, mirror: 0, glitter: 0, wake: 0, foam: 0 }, autoplay: true }) },
   // Only this card shows the mountains.
   farridge: { name: 'Far ridge', file: 'diorama/ridge.js', family: 'sky',
     ...onBlock(FARRIDGE_FX, [['Horizon', { yaw: 18, pitch: 6, zoom: 1, height: 1, depth: -3 }, 'The block before the mountains.'], ['Higher', { yaw: -30, pitch: 11, zoom: 0.8, height: 0, depth: -3 }, 'From over the roof.'], BLOCK_WIDE], {}, { off: { gain: 0 } }) },

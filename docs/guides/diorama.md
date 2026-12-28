@@ -82,6 +82,8 @@ makeLight({ ...place, effects: [HARBOUR] });              // its surface, once t
 makeSea({ weather }).join({ blockwater: HARBOUR });       // its waves; call to(seconds) each frame
 ```
 
+A boat leaves a wake (`wake.ts`). Pass `boat: { long, wide, hull, cell }` to `makeWater()`, where `hull` is how far each hull lies from the middle line and `cell` the wake's texel in metres. Then call `HARBOUR.sail(trail)` when the boat has moved: where its middle was, the newest place first, each with its way, its speed and its age. An empty list takes the wake away.
+
 ## 4. People
 
 ```ts

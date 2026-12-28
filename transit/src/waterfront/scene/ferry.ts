@@ -2,8 +2,9 @@
 import { Matrix4 } from 'three';
 import { reduced } from '../../../../shared/stim.js';
 import { SLIPS, WATER } from '../dims.ts';
-import { berth, bob, FIRST, ferryAt, HOME, STAY } from '../ferry.ts';
+import { berth, bob, FIRST, ferryAt, HOME, STAY, trailAt } from '../ferry.ts';
 import { V } from './light.ts';
+import { HARBOUR } from './water.ts';
 
 const SHIPS = V.body('ferry', SLIPS.length), m = new Matrix4();
 // With reduced motion a ferry lies in the dock with its doors open.
@@ -20,6 +21,7 @@ export function placeFerries() {
     SHIPS.set(m, { near: home ? now.middle : 0, far: home ? now.outer : 0, leads: home ? now.out : true, sway: reduced() ? undefined : bob(clock + i * 40, rough) });
   });
   SHIPS.done();
+  HARBOUR.sail(reduced() ? [] : trailAt(time));
 }
 /** Sets the seconds from the ferry's stop. Under 0 it is on its way in. */
 export function setFerry(t: number) { time = t; }

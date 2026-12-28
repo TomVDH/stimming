@@ -1,4 +1,5 @@
 // The ferry's timetable: it comes in, stops in its dock, and leaves with its other end first. Pure: no three.js here.
+import type { Trace } from '../../../shared/diorama/wake.js';
 import { SHIPS } from '../../../shared/vehicles/sizes.js';
 import { BLOCK, moored, SLIPS } from './dims.ts';
 
@@ -39,6 +40,17 @@ export function ferryAt(t: number): Ferry {
   const c = ((t % PERIOD) + PERIOD) % PERIOD, off = c <= STAY ? 0 : Math.min(run(c - STAY), run(PERIOD - c));
   // The lamps change ends while it lies in the dock.
   return { off, out: c > STAY / 2 && c < (PERIOD + STAY) / 2, middle: slide(c, MIDDLE), outer: slide(c, OUTER), shown: onBlock(HOME, off) };
+}
+/** The ages at which the wake knows where the ferry was: each second at first, then each two. */
+const AGES = [...Array.from({ length: 41 }, (_, i) => i), ...Array.from({ length: 24 }, (_, i) => 42 + 2 * i)];
+/** Where the ferry was in the last minute and a half, for its wake. The list is empty while none of it lies on the block. */
+export function trailAt(t: number): Trace[] {
+  const list = AGES.map((age): Trace & { on: boolean } => {
+    const now = ferryAt(t - age).off, was = ferryAt(t - age - 0.2).off, { x, z, u, v } = berth(HOME, now), speed = Math.abs(now - was) / 0.2, d = now > was ? 1 : -1;
+    // The propellers work hardest at a start and at a stop.
+    return { x, z, u: d * u, v: d * v, speed, age, push: speed > 0.05 ? 0.7 * Math.max(0, 1 - speed / 2.5) : 0, on: onBlock(HOME, now) };
+  });
+  return list.some(p => p.on && p.speed > 0.05) ? list : [];
 }
 /** How a ferry moves on the water at a time: metres up, then its lean along and across it. rough is 0 to 1. */
 export function bob(t: number, rough: number) {

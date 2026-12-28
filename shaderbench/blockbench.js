@@ -42,6 +42,7 @@ import { makeWeather } from '../shared/diorama/weather.js';
 import { makeWorld } from '../shared/diorama/world.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
 import { makeVehicles, plainRoom } from '../shared/vehicles/index.js';
+import { SHIPS } from '../shared/vehicles/sizes.js';
 import { makeSway } from '../shared/vehicles/springs.js';
 
 const DEG = Math.PI / 180;
@@ -137,8 +138,10 @@ const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT
 // Two rows of water jets on a dark plate in the pavement, for the Fountain card.
 const PLATE = [-9.4, -0.6, 6.9, 11.6], JETS = [8, 10.6].flatMap((z, k) => Array.from({ length: 6 }, (_, i) => ({ x: -8.5 + i * 1.4, y: PAVE + 0.03, z, high: k ? 1.3 : 2, turn: i / 6 + k * 0.08 })));
 
-// A long basin with a stone rim in the pavement, for the Block water card.
-const BASIN = [-10, 0.6, 6, 11.4], POOL = PAVE + 0.32;
+// A long basin with a stone rim in the pavement, for the Block water card. A model of the harbour ferry sails round in it.
+const BASIN = [-10, 0.6, 6, 11.4], POOL = PAVE + 0.32, MODEL = 0.04, ROUND = { x: -4.7, z: 8.7, a: 3.6, b: 1.5, turn: 0.28 };
+/** Where the model ferry is at a time, and its way. */
+const sailAt = t => { const { x, z, a, b, turn } = ROUND, w = t * turn, u = -a * Math.sin(w), v = b * Math.cos(w), d = Math.hypot(u, v); return { x: x + a * Math.cos(w), z: z + b * Math.sin(w), u: u / d, v: v / d, speed: d * turn }; };
 
 // Made-up mountains for the Far ridge card: five outlines, the far ones higher.
 const HILLS = { from: -75, step: 0.5, bands: [7, 11, 16, 23, 32].map((km, k) => ({ km, rise: Array.from({ length: 301 }, (_, i) => { const a = i / 10 + k * 7.3; return Math.round(Math.max(0, 90 + 65 * k + (60 + 14 * k) * Math.sin(a * 0.71) + 48 * Math.sin(a * 1.9 + k) + 20 * Math.sin(a * 4.7) + 8 * Math.sin(a * 11.3))); }) })) };
@@ -208,8 +211,10 @@ export async function make(canvas, ctx) {
   const rain = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(-34, 0, -30), size: new Vector3(68, 20, 48), roofs, top: 9, far: 9000, near: 5000, values: own.blockrain });
   const fountain = makeFountain({ renderer, scene, key, fill, jets: JETS, values: own.fountain });
   fountain.show(false);
-  const [wa, wb, wc, wd] = BASIN, water = makeWater({ renderer, scene, camera, key, fill, level: POOL, outline: [[wa, wc], [wb, wc], [wb, wd], [wa, wd]], again: () => { if (shown && !raf) draw(); }, values: own.blockwater });
+  const [wa, wb, wc, wd] = BASIN, water = makeWater({ renderer, scene, camera, key, fill, level: POOL, outline: [[wa, wc], [wb, wc], [wb, wd], [wa, wd]], again: () => { if (shown && !raf) draw(); }, values: own.blockwater, boat: { long: SHIPS.ferry.long * MODEL, wide: SHIPS.ferry.wide * MODEL, hull: 4.5 * MODEL, cell: 0.02 } });
   water.show(false);
+  const model = vehicles.body('ferry', 1, { parked: true });
+  model.done();
   const ridge = makeRidge({ scene, fill, outlines: HILLS, back: 0, cover: () => weather.conditions.air.clouds, values: own.farridge });
   ridge.show(false);
   const shade = makeShade({ renderer, camera, key, values: own.blockshade });
@@ -254,6 +259,12 @@ export async function make(canvas, ctx) {
     renderer.shadowMap.needsUpdate = true;
     const { swell, chop, sets, rings } = weather.conditions.air;
     rain.step(playing ? dt : 0, weather.conditions.air.air, weather.wind());
+    if (basin.visible) {
+      const { x, z, u, v } = sailAt(ctx.clock.t), k = MODEL;
+      model.set(m.set(k * u, 0, -k * v, x, 0, k, 0, POOL, k * v, 0, k * u, z, 0, 0, 0, 1), { leads: true });
+      water.sail(off ? [] : Array.from({ length: 60 }, (_, i) => ({ ...sailAt(ctx.clock.t - i * 0.15), age: i * 0.15 })));
+    }
+    model.done();
     water.take({ seaTime: ctx.clock.t, lakeSwell: swell, lakeChop: chop, lakeSets: sets, rings });
     rays.draw(!dt);
     renderer.info.reset();

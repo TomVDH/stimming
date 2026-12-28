@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE, BED, BLOCK, BOXES, feet, LEDGE, moored, PIER, PLATFORM, PLAZA, RAIL, SLIPS, STAIRS, STATION, street, through, toTrack, WALK, wall, WATER, WELL, YARD } from '../transit/src/waterfront/dims.ts';
 import { COACH, HALL, HOUSES, METRO, PIER as RAFT, PLAZA as DECK, ROADS, SHORE, STATION as HOUSE, TOWERS, TRACKS, TREES } from '../transit/src/waterfront/map.ts';
-import { berth, bob, ferryAt, FIRST, HOME, onBlock as over, PERIOD, SPEED, STAY } from '../transit/src/waterfront/ferry.ts';
+import { berth, bob, ferryAt, FIRST, HOME, onBlock as over, PERIOD, SPEED, STAY, trailAt } from '../transit/src/waterfront/ferry.ts';
 import { BACK, COMMUTER, CUTS, HALT, IN, MAINS, makeCommuter, makeShunt, METROS, metroAt, placeOn, seen, serviceAt, SKY, SPOT, TURN, YARD_WAY } from '../transit/src/waterfront/trains.ts';
 import { SHIPS } from '../shared/vehicles/sizes.ts';
 import { paved, standers } from '../transit/src/waterfront/people.ts';
@@ -137,6 +137,23 @@ test('the ferry sails clear of the pier and of the spare one', () => {
   }
   // It leaves by the back, and not through the side.
   assert.ok(last.z < BLOCK.back - 10 && last.x + FERRY.wide / 2 < BLOCK.x1, `${last.x}, ${last.z}`);
+});
+
+test('the wake follows the ferry: the newest place first, against its way, and none while it is away', () => {
+  for (const t of [-60, -30, -8, 5, 230, 255, 280]) {
+    const trail = trailAt(t), now = berth(HOME, ferryAt(t).off);
+    assert.ok(trail.length > 50 && trail.length <= 69, `${t}: ${trail.length}`);
+    assert.ok(Math.hypot(trail[0].x - now.x, trail[0].z - now.z) < 1e-9 && trail[0].age === 0);
+    trail.slice(1).forEach((p, i) => {
+      const q = trail[i], d = [q.x - p.x, q.z - p.z], far = Math.hypot(...d);
+      assert.ok(p.age > q.age && p.speed <= SPEED + 1e-6 && Math.abs(Math.hypot(p.u, p.v) - 1) < 1e-9);
+      // From an older place to a newer one the ferry went its own way.
+      if (far > 0.5 && p.speed > 0.3) assert.ok((d[0] * p.u + d[1] * p.v) / far > 0.97, `${t}, ${p.age}`);
+    });
+  }
+  // It goes out the other way than it came in.
+  assert.ok(trailAt(-30)[0].v > 0 && trailAt(250)[0].v < 0);
+  for (const t of [120, 200, 500, 700]) assert.deepEqual(trailAt(t), [], `${t}`);
 });
 
 test('the ferry moves a little on the water, and more in a storm', () => {

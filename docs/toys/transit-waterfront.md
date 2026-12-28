@@ -21,7 +21,7 @@ It is the fifth diorama on the shared kit, and the only one with water. The bloc
 ## Direction
 
 Tom, 2026-12-27: "Waterfront first". The block is "Station, trains, ferry"; the first view is "City to harbour"; the commuter train runs at its "Real times of day"; harbour water with a mirror in the shared kit: "Yes, add it".
-Tom, 2026-12-27: "Yes, build it grey". "Good, build the water". "Good, build the ferry". "Good, build the trains".
+Tom, 2026-12-27: "Yes, build it grey". "Good, build the water". "Good, build the ferry". "Good, build the trains". "Add the ferry's wake".
 Tom, 2026-12-27, on the first view: "gotta zoom out a little towards the water too". Then: "need more water so we can sea more eabus". So the block has 130 m more harbour, and the first view stands back far enough to show it all.
 
 ## Controls
@@ -44,7 +44,7 @@ The street slopes, and its height comes from a grid of the city's contours. Road
 Every side of the block is a clean cut. The two towers on the city side are the kit's front walls: they sink when the view comes over them.
 The harbour is the kit's Block water (`shared/diorama/water.ts`, `stimming-ce24`): the lake's waves of `shared/water.js`, rain rings, sun glitter, and a true mirror. The weather sets the waves through `shared/system-seastate.ts`.
 The mirror is a second view of the scene from under the water, at half the size. It draws at Medium and High detail, in every second frame while the water moves. At Low detail the water mirrors the sky only.
-Two ferries (`shared/vehicles/ferry.ts`, `stimming-ei9u`) float on it. Their paint, glass, alloy and deck are the shared PBR surfaces of a ship (`shared/vehicles/marine.ts`, `stimming-t4r8`). They mirror a sky with clouds and a dark shore, baked once, and rain makes them wet. One comes every 15 minutes of running time, and the first lies in its dock 84 seconds after the page opens. It comes in at 5 m/s from the back of the block, turns towards its dock on a wide bend, slows down over 180 m, and stays 3 minutes and a half. Its way in and its way out each show for about 75 seconds. People leave on the outer side, then others board from the middle: only the doors show this yet. It leaves with its other end first, and its red and green lamps change sides. The spare one rests in the other dock (`ferry.ts`, `stimming-c54f`).
+Two ferries (`shared/vehicles/ferry.ts`, `stimming-ei9u`) float on it. Their paint, glass, alloy and deck are the shared PBR surfaces of a ship (`shared/vehicles/marine.ts`, `stimming-t4r8`). They mirror a sky with clouds and a dark shore, baked once, and rain makes them wet. One comes every 15 minutes of running time, and the first lies in its dock 84 seconds after the page opens. It comes in at 5 m/s from the back of the block, turns towards its dock on a wide bend, slows down over 180 m, and stays 3 minutes and a half. Its way in and its way out each show for about 75 seconds. People leave on the outer side, then others board from the middle: only the doors show this yet. It leaves with its other end first, and its red and green lamps change sides. The spare one rests in the other dock (`ferry.ts`, `stimming-c54f`). The ferry leaves a wake (`shared/diorama/wake.ts`, `stimming-hrqc`): two bands of white water that close to one, the V of its waves, and a smooth lane. `trailAt()` tells the water where the ferry was in the last 88 seconds, from the timetable alone.
 In the rain the streets have their own mirror at the height of Cordova Street. The yard lies lower, so it mirrors only the sky.
 
 ## Sound
@@ -59,7 +59,7 @@ None.
 | Slow-frame step | `detail` |
 | Idle | The place opens in the running day, at 16:08. The water, the ferries and the trains run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw, and the water stands still. Both ferries lie in their docks, and the trains stand |
-| Measured | 2026-12-27, a busy Mac, 1087 by 1287 pixels, Medium detail: a forced frame takes about 15.5 ms with the mirror and 11.5 ms without it in the first view, and about 14 and 11.5 ms close to the water. A running scene draws the mirror in every second frame. Not measured in a free run or on a phone. The two ferries add 4 draw calls and about 30,000 triangles to a view, with no cost that shows over the noise: 20.3 ms with them and 21.6 ms without, the fifth lowest of 40 forced frames each. With the PBR surfaces, one ferry close to the camera adds about 0.4 to 1.4 ms to a forced frame of 37 ms at 1008 by 752. With all the trains, wagons and ferries a forced frame takes 11.5 ms, and 5.7 ms without them, in the first view at 1008 by 752 (the third lowest of 20 each); their script takes 0.05 ms |
+| Measured | 2026-12-27, a busy Mac, 1087 by 1287 pixels, Medium detail: a forced frame takes about 15.5 ms with the mirror and 11.5 ms without it in the first view, and about 14 and 11.5 ms close to the water. A running scene draws the mirror in every second frame. Not measured in a free run or on a phone. The two ferries add 4 draw calls and about 30,000 triangles to a view, with no cost that shows over the noise: 20.3 ms with them and 21.6 ms without, the fifth lowest of 40 forced frames each. With the PBR surfaces, one ferry close to the camera adds about 0.4 to 1.4 ms to a forced frame of 37 ms at 1008 by 752. With all the trains, wagons and ferries a forced frame takes 11.5 ms, and 5.7 ms without them, in the first view at 1008 by 752 (the third lowest of 20 each); their script takes 0.05 ms. The wake adds about 0.5 ms to a forced frame while the ferry sails, and nothing at other times |
 
 ## State and storage
 
@@ -77,7 +77,7 @@ None.
 
 ## Tests and QA
 
-`tests/waterfront.test.mjs`: the block has its planned size, the levels lie in order, the street has no step, and the wall behind it clears every track. A train clears both platforms, the plaza, the hall and the walkway. The walkway's feet stand off the tracks and the road. A ferry fits in each dock, comes on time without a jump, opens its doors only in the dock, and sails clear of the pier and the spare one. The SkyTrains run without a jump and never meet, and turn on tracks that lie on the block. Each train stands beside its platform, opens its doors only there, and follows the hour. The yard's locomotive stays at walking speed. Everybody stands on a floor. The kit's test (`tests/diorama.test.mjs`) holds that the water has no copy of the lake's functions.
+`tests/waterfront.test.mjs`: the block has its planned size, the levels lie in order, the street has no step, and the wall behind it clears every track. A train clears both platforms, the plaza, the hall and the walkway. The walkway's feet stand off the tracks and the road. A ferry fits in each dock, comes on time without a jump, leaves its wake where it was, opens its doors only in the dock, and sails clear of the pier and the spare one. The SkyTrains run without a jump and never meet, and turn on tracks that lie on the block. Each train stands beside its platform, opens its doors only there, and follows the hour. The yard's locomotive stays at walking speed. Everybody stands on a floor. The kit's test (`tests/diorama.test.mjs`) holds that the water has no copy of the lake's functions.
 
 ## Known issues
 
@@ -91,7 +91,7 @@ None.
 - Nobody is in a ferry or a train yet, and nobody boards.
 - The SkyTrain's times, the commuter train's standing times and the yard's work are guesses. A SkyTrain that runs in shows its shadow on the cut face for a moment.
 - In a storm the reflections near a ferry break into patches with a dark rim, seen close.
-- The harbour has no tide, and the ferries leave no wake: no shared wake exists.
+- The harbour has no tide. The wake passes under the pier and does not break on the shore.
 - The water's edge is hard: no foam and no wet stone lie along the shore.
 - At night the place is dark: no lamp stands yet.
 

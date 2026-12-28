@@ -911,6 +911,9 @@ Works with: Block light, Block surfaces, Block rain, Puddle mirror, Water, Wet g
 | Sun glitter | `glitter` | 0 % | 100 % | 7 % | How bright the sun or the moon breaks on the waves. |
 | Water brightness | `deep` | 0× | 3× | 1× | How bright the water is under its surface. |
 | Lamp intensity | `lamps` | 0× | 5× | 1× | How strongly the lamps light the water itself. |
+| Wake waves | `wake` | 0× | 3× | 1× | How high the waves are that a boat leaves. |
+| White water | `foam` | 0× | 2× | 1× | How much white water a boat leaves. |
+| White water life | `foamLife` | 2 s | 60 s | 20 s | How long the white water stays before most of it is gone. |
 
 ### Water
 

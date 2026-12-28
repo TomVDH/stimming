@@ -321,3 +321,28 @@ test('the block hides that its relief tile comes back, and the other hosts keep 
   assert.deepEqual(names(plain), names(mixed));
   assert.ok(!plain.includes('textureGrad') && !/[^d]texture\(/.test(mixed));
 });
+
+test('a wake lies as a ribbon behind the boat, and an old or an empty trail takes it away', async () => {
+  const { makeWake } = await import('../shared/diorama/wake.ts');
+  const drawn = [], renderer = { autoClear: false, getRenderTarget: () => 'before', setRenderTarget: t => drawn.push(t), getClearAlpha: () => 1, getClearColor: c => c, setClearColor() {}, render: mesh => drawn.push(mesh) };
+  const boat = { long: 34, wide: 12.6, hull: 4.5 }, wake = makeWake(renderer, { lo: [-50, -200], hi: [50, 0], cell: 0.5, boat });
+  assert.equal(wake.draw([], 20), false);
+  assert.equal(drawn.length, 0);
+  // Straight ahead along -z at 5 m/s.
+  const trail = Array.from({ length: 60 }, (_, i) => ({ x: 0, z: -150 + 5 * i, u: 0, v: -1, speed: 5, age: i }));
+  assert.equal(wake.draw(trail, 20), true);
+  assert.equal(drawn.at(-1), 'before', 'the frame gets its target back');
+  assert.equal(renderer.autoClear, false);
+  const { aAt, aRun, aSide } = drawn[1].geometry.attributes, count = drawn[1].geometry.drawRange.count / (12 * 6) + 1;
+  assert.equal(count, 63);
+  for (let i = 0; i < count * 13; i++) {
+    assert.ok([aAt.getX(i), aAt.getY(i), aRun.getX(i), aRun.getW(i)].every(Number.isFinite));
+    // The metres behind the boat are those on the water.
+    assert.ok(Math.abs(aAt.getY(i) - (-150 + aRun.getX(i))) < 1e-3 && Math.abs(Math.abs(aAt.getX(i)) - Math.abs(aSide.getX(i))) < 1e-3);
+  }
+  // The ribbon holds the whole V: 19.5 degrees to each side of the bow.
+  const last = (count - 1) * 13;
+  assert.ok(Math.abs(aSide.getX(last)) > (aRun.getX(last) + 17) * Math.tan(19.47 * Math.PI / 180));
+  assert.ok(aSide.getZ(0) === 1 && aSide.getZ(last) === 0);
+  assert.equal(wake.draw(trail.map(p => ({ ...p, speed: 0 })), 20), false, 'a boat that lies still has no wake');
+});
