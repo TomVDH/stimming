@@ -14,11 +14,11 @@ export const NEAR_GLSL = `uniform float uPix;\nfloat mirNear(float far) { return
 /** Makes the shared state of the light. key is the sun or the moon. values holds the knobs of BLOCKLIGHT_FX. */
 export function makeLit({ renderer, camera, key, values = { ...BLOCKLIGHT_FX.defaults } }: { renderer: WebGLRenderer; camera: PerspectiveCamera; key: DirectionalLight; values?: Record<string, number> }) {
   /** The uniforms that every lit material shares.
-   * uFull is 1 with GI, ray tracing and reflections, and 0 for the soft light and the shadow map alone.
+   * uFull is 1 with traced shadows and reflections, and 0 for the shadow map alone. uGi is 1 with bounced light, and 0 for the soft light.
    * uLow is 1 for a low sun: there the shadow map takes over from the field, whose cells are too coarse for long shadows.
    * uFar is 1 for a long street, whose shadow map covers only a part: the field then casts the big shadows at every level.
    * uLampK is the lamps' light. uPix is a pixel's size in metres at one metre from the eye. */
-  const uniforms = { uFull: { value: 1 }, uPix: { value: 0 }, uLampK: { value: 0 }, uLow: { value: 0 }, uFar: { value: 0 }, uSunWide: { value: values.sun }, uField: { value: null as unknown }, uSoft: { value: null as unknown }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() } };
+  const uniforms = { uFull: { value: 1 }, uGi: { value: 1 }, uPix: { value: 0 }, uLampK: { value: 0 }, uLow: { value: 0 }, uFar: { value: 0 }, uSunWide: { value: values.sun }, uField: { value: null as unknown }, uSoft: { value: null as unknown }, uGiSH: { value: new Texture() }, uGiD: { value: new Texture() }, uGiK: { value: new Vector4() } };
   /** The sun or the moon, for the rays: the way to it, and its light. */
   const sunlight = { uKey: { value: new Vector3() }, uKeyC: { value: new Vector3() } };
   /** Takes the main light as it stands. */

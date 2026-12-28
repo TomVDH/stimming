@@ -124,6 +124,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 - Camera words: View picks a viewpoint. Camera is only for auto-follow or auto-cut. Lens is focal length. Zoom is a slider, and the wheel zooms too.
 - V cycles the view. Home resets the view. A toy that uses V or 0 for something else moves it.
 - Shared labels: "Time of day" for the time slider, "Speed" for pace, "Wind" and "Weather" as they stand.
+- Costly light has the same switches in every toy that has it: Global illumination, Ambient occlusion, Ray tracing, Screen reflections, in that order, under the Settings head "Advanced graphics". Tom, 2026-12-27: "ensure that RTX / GI / SSAO are separate settings under advanced graphics (need to find a way to gracefully standardize this for every toy". Make them with `makeGraphics()` from `shared/graphics.js` and pass its rows as the bar's `graphics`; never write such a row by hand. A level of detail sets them all, with `preset()`. Transit hub is the reference.
 - Film rows (Letterbox, Tilt-shift, Glow) sit in one Settings group, "Film", with fixed names and order in every toy that has them.
 - A key that changes what the toy is has a bar action, a choice option or a Settings row. A small extra may stay keyboard-only; `access.motor` then lists `keys`.
 - A right-click verb has a long-press form. A double-click verb has a second way in. The wheel is for zoom only.

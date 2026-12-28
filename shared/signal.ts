@@ -25,6 +25,7 @@ const FRAME = UI_STEP;
 const fr = (n = 1) => new Promise(r => setTimeout(r, n * FRAME));
 const CARET = '<i class="sg-caret" aria-hidden="true"></i>';
 // Performance: a gauge, in the Access glyph's 16 px hairline idiom.
+const LIGHT_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2"/></svg>';
 const PERF_GLYPH = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l3-4"/><circle cx="8" cy="11.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const DEV_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.8 4.6 1.8 8l3 3.4M11.2 4.6l3 3.4-3 3.4M9.3 3 6.7 13"/></svg>';
 const HOW_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.8 5.6V4l1.5-1.5h3.4L11.2 4v2.2L8 8.6v1.8M8 13.3v.01"/></svg>';
@@ -553,21 +554,24 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             rows.append(box('sg-row', reset));
         }
         const qualityRow = () => box('sg-row', text('span', '', 'Quality'), segPart([{ value: 'standard', label: 'Standard' }, { value: 'high', label: 'High' }], quality, setQuality));
+        // A head that opens its rows. It starts shut.
+        const fold = (glyph: string, name: string, own: HTMLElement[]) => {
+            const head = btn('sg-dev-gh sg-group--access sg-group--perf', `${glyph}<span>${name}</span>${CARET}`);
+            const open = (on: boolean) => { head.setAttribute('aria-expanded', String(on)); own.forEach(r => { r.hidden = !on; }); };
+            open(false);
+            head.addEventListener('click', () => open(head.getAttribute('aria-expanded') !== 'true'));
+            rows.append(head, ...own);
+        };
+        const partsOf = (list: SettingRow[]) => { const holder = h('div', 'sg-perf'); addRows(holder, list); return [...holder.children] as HTMLElement[]; };
+        // Advanced graphics: the switches of costly light, the same in every toy that has them.
+        // Tom, 2026-12-27: 'ensure that RTX / GI / SSAO are separate settings under advanced graphics'.
+        if (spec.graphics?.length)
+            fold(LIGHT_GLYPH, 'Advanced graphics', partsOf(spec.graphics));
         // Performance: the toy's rows that trade looks for speed, and the site's Quality, under one collapsible head.
         // Tom, 2026-12-07: 'similar to the access options -- can we put a Performance expandable there too'.
         const perf = spec.performance?.length ? spec.performance : null;
-        if (perf) {
-            const perfHead = btn('sg-dev-gh sg-group--access sg-group--perf', `${PERF_GLYPH}<span>Performance</span>${CARET}`);
-            const holder = h('div', 'sg-perf');
-            addRows(holder, perf);
-            const perfRows = [...holder.children] as HTMLElement[];
-            if (spec.quality)
-                perfRows.push(qualityRow());
-            const perfOpen = (on: boolean) => { perfHead.setAttribute('aria-expanded', String(on)); perfRows.forEach(r => { r.hidden = !on; }); };
-            perfOpen(false);
-            perfHead.addEventListener('click', () => perfOpen(perfHead.getAttribute('aria-expanded') !== 'true'));
-            rows.append(perfHead, ...perfRows);
-        }
+        if (perf)
+            fold(PERF_GLYPH, 'Performance', [...partsOf(perf), ...(spec.quality ? [qualityRow()] : [])]);
         // Site heads its Quality row; with no row under it, it stays out.
         if (spec.quality && !perf)
             rows.append(text('div', 'sg-group', 'Site'), qualityRow());

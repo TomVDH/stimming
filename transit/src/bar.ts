@@ -2,6 +2,7 @@
 import { CUTAWAY_FX } from '../../shared/diorama/cut-fx.js';
 import { DAYLIGHT_FX } from '../../shared/diorama/day-fx.js';
 import { FOLK_FX } from '../../shared/diorama/folk-fx.js';
+import { LIGHTING } from '../../shared/diorama/level.js';
 import { BLOCKLIGHT_FX } from '../../shared/diorama/light-fx.js';
 import { PUDDLEMIRROR_FX } from '../../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../../shared/diorama/rain-fx.js';
@@ -12,6 +13,7 @@ import { SKIN_FX } from '../../shared/diorama/skin-fx.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { filmRows } from '../../shared/film-dev.js';
 import { fxRows } from '../../shared/fxrows.js';
+import { makeGraphics } from '../../shared/graphics.js';
 import { GRADE_FX } from '../../shared/grade-fx.js';
 import { PROBEGI_FX } from '../../shared/probegi-fx.js';
 import { VEHICLES_FX } from '../../shared/vehicles/vehicles-fx.js';
@@ -81,6 +83,9 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
   }
   const level = savedLevel(toy);
   lights.setLevel(level);
+  // The switches start where the level puts them, or where the viewer left them.
+  const light = makeGraphics({ toy, base: LIGHTING[level], apply(flags) { lights.setLight(flags); draw(); } });
+  lights.setLight({ ...light.now });
   const camera = CAMERA.map(([id, label, wide]): SettingRow => {
     const [min, max, step] = ranges[id] ?? wide;
     return { id, label, group: 'Camera', type: 'slider', min, max, step, value: view.cam[id], persist: false, onInput: (v: number) => { view.put(id, v); draw(); } };
@@ -94,8 +99,9 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
       { ...skyRow({ first: first.sky, weather, puddle, draw, wake }), group: 'Scene' },
       ...scene.map(row => ({ ...row, group: 'Scene' })),
       { ...film.row(() => { draw(); roll(); }), group: 'Picture' },
-      { ...detailRow({ first: level, pick(v) { lights.setLevel(v); draw(); } }), group: 'Picture' },
+      { ...detailRow({ first: level, pick(v) { lights.setLevel(v); light.preset(LIGHTING[v]); } }), group: 'Picture' },
     ],
+    graphics: light.rows,
     // Detail sets the pixels too, so the site's Quality row stays out.
     quality: false,
     reset: () => { view.home(); roll(); },
@@ -128,5 +134,6 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
       ...tv.devRows(),
     ],
   } });
+  light.mount(ui);
   return ui;
 }

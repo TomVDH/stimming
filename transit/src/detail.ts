@@ -14,7 +14,7 @@ export function savedLevel(toy: string, store: Pick<Storage, 'getItem'> | null =
 /** The row in the Settings. */
 export const detailRow = ({ first, pick }: { first: Level; pick: (level: Level) => void }) => ({
   id: 'detail', label: 'Detail', type: 'choice' as const, value: first, persist: true,
-  hint: 'High traces rays for light, shadows and reflections. Low is for a slow computer.',
+  hint: 'Sets the sharpness and all of Advanced graphics. Low is for a slow computer.',
   options: Object.entries(LEVELS).map(([value, label]) => ({ value, label })),
   onPick: (v: string) => pick(v as Level),
 });

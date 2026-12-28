@@ -108,26 +108,26 @@ export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, fo
 
   /** Turns the dear light off for the mirror view, and gives back how to turn it on. */
   function plain() {
-    const { lamps } = V.values, { uFull } = uniforms, was = uFull.value;
+    const { lamps } = V.values, { uFull, uGi } = uniforms, was = uFull.value, gave = uGi.value;
     // A near lamp is far brighter than the screen shows. From afar its mirror image is a speck, so it gets no more.
     const k = 1 - Math.min(1, Math.max(0, (camera.position.distanceTo(look) - 40) / 110));
     screen.off();
-    if (gi.softReady()) uFull.value = 0;
+    if (gi.softReady()) uFull.value = uGi.value = 0;
     rain.hide(true);
     flare(1 + 8 * k);
     V.values.lamps = lamps * (1 + 6 * k);
     V.tune();
-    return () => { V.values.lamps = lamps; V.tune(); flare(1); rain.hide(false); uFull.value = was; };
+    return () => { V.values.lamps = lamps; V.tune(); flare(1); rain.hide(false); uFull.value = was; uGi.value = gave; };
   }
   /** Draws the small pictures. With no level and GI and ray tracing off it draws none, and the materials read none. still is true for a view that stands by itself. */
   function draw(still = false) {
     const on = !!uniforms.uFull.value && !!cars, pix = tellPixel();
-    const level = LEVEL.now, seen = !on && (level === 'low' || level === 'medium');
+    const level = LEVEL.now, seen = !on && LEVEL.has('ssr');
     puddle.draw(plain, on ? 'mirror' : seen ? 'screen' : 'none', still);
     // Nothing on the block stands nearer to a high eye than this.
     const eye = Math.max(0, camera.position.y - top) * pix, near = eye < FINE;
-    const cast = (level === 'high' || level === 'medium') && eye < LAMPFINE && !!lamps?.step(uniforms.uLampK.value > 0);
-    screen.draw(scene, level === 'low' ? { shade: false, mirror: seen, steps: 14, share: 0.35 } : { shade: level !== null, mirror: seen, lamps: cast });
+    const cast = (level === 'high' || level === 'medium' || (level === 'low' && on)) && eye < LAMPFINE && !!lamps?.step(uniforms.uLampK.value > 0);
+    screen.draw(scene, level === 'low' ? { shade: LEVEL.has('ao'), mirror: seen, lamps: cast, steps: 14, share: 0.35 } : { shade: LEVEL.has('ao'), mirror: seen, lamps: cast });
     if (!on) return;
     // The tables serve while the sun stands within 1.5 degrees of where they were made.
     shade.draw(scene, near && known && uniforms.uLow.value < 1 && key.intensity > WEAK && table.dot(sunlight.uKey.value) > 0.9996);
