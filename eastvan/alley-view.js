@@ -24,7 +24,7 @@ import { STOPS, clockText, dayOver, lookAt } from './hour.js';
 import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
 
 /** The credits that the data asks for. They stand on screen with the picture. */
-export const CREDITS = '<a href="https://www.openstreetmap.org/copyright">Buildings © OpenStreetMap contributors (ODbL)</a><br>Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved<br>Contains information licensed under the <a href="https://opendata.vancouver.ca/pages/licence/">Open Government Licence – Vancouver</a>';
+export const CREDITS = '<a href="https://www.openstreetmap.org/copyright">Buildings © OpenStreetMap contributors (ODbL)</a><br>Heights: <a href="../credits/#copernicus-dem">produced using Copernicus WorldDEM-30</a> © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved<br>Contains information licensed under the <a href="https://opendata.vancouver.ca/pages/licence/">Open Government Licence – Vancouver</a>';
 const HOUR = '<div class="av-hour sg-ui" data-v5 hidden><div class="sg-bar" role="group" aria-label="Hour and weather"><div class="sg-grp"><div class="sg-seg"><button type="button" class="sg-btn" value="dawn"><span>Dawn</span></button><button type="button" class="sg-btn" value="noon"><span>Noon</span></button><button type="button" class="sg-btn" value="golden"><span>Golden</span></button><button type="button" class="sg-btn" value="dusk"><span>Dusk</span></button><button type="button" class="sg-btn" value="night"><span>Night</span></button></div></div><div class="sg-grp"><label class="sg-slider"><span>Hour <output></output></span><input type="range" min="0" max="23.99" step="0.01" aria-label="Hour of the day"></label></div><div class="sg-grp"><div class="av-sky sg-seg" role="group" aria-label="Weather"><button type="button" class="sg-btn" value="clear"><span>Clear</span></button><button type="button" class="sg-btn" value="clouds"><span>Clouds</span></button><button type="button" class="sg-btn" value="fog"><span>Fog</span></button><button type="button" class="sg-btn" value="rain"><span>Rain</span></button></div></div></div></div>';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
@@ -64,6 +64,8 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
   const { head } = alley, num = (k, d) => (query.has(k) ? +query.get(k) : d);
   const pov = { bearing: num('bearing', head.bearing), pitch: num('pitch', head.pitch), lens: num('lens', head.lens), side: 0, lift: 0 };
   const light = { haze: num('haze', 0.006), hazeKm: 0.9, air: num('air', 0.045), fill: num('fill', 2.2), exposure: num('ev', -0.9), contrast: num('con', 1.16), sat: num('sat', 1.1), temp: num('temp', -52), tint: num('tint', 8) }, drag = { turn: 0, tilt: 0 };
+  // Each render starts three.js's own frame callback, which then runs without end.
+  const rest = () => renderer._animation.stop();
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;
   let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, moving = 'rest', due = true;
@@ -139,7 +141,7 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
     inlet.render(dt);
     screen.render();
     frames++;
-    if (--left > 0 || run) queued = requestAnimationFrame(draw);
+    if (--left > 0 || run) queued = requestAnimationFrame(draw); else rest();
     const i = renderer.info.render, read = root.querySelector('.av-read');
     if (read && !query.has('bench')) read.textContent = `${backend} · ${i.drawCalls} calls · ${(i.triangles / 1000).toFixed(0)}k triangles with shadows`;
   }
@@ -250,6 +252,7 @@ export async function openAlley(root, query = new URLSearchParams(location.searc
       if (on) return ask();
       cancelAnimationFrame(queued);
       queued = 0;
+      rest();
     },
   };
 }

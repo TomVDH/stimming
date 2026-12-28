@@ -74,7 +74,7 @@ def warp(e, n):
 
 
 def across(d):
-    """Half the width of the cross street at d, or 0. The Drive is wider."""
+    """Half the width of the cross street at d, or 0. Commercial Diversion is wider."""
     c = min(D['crossings'], key=lambda q: abs(q - d))
     return c, 6.5 if c == 184 else 4.3
 
@@ -1064,7 +1064,7 @@ PLACED = {
 }
 # The lots draw from their own chance, so a change here moves nothing else.
 KEPT, R = R, random.Random(5)
-# The two lots before the first street and before the Drive are open ground, so both streets show from the eye.
+# The two lots before the first street and before Commercial Diversion are open ground, so both streets show from the eye.
 # Their garages still draw their chance, into a spare.
 OPEN, REAL, NONE = (7, 8, 16, 17), (stuff, green), (Build('Spare', ALLEY), Build('Spare', PLANTS))
 open_lots = []
@@ -1275,7 +1275,7 @@ for a, b in zip(runs, runs[1:]):
         spans.setdefault((round(q['r'], 4), MATS[q['mat']]), []).append(hang(*ends, q['sag'] * ((b - a) / 30) ** 2 * (0.6 if a < 0 else 1)))
 for (r, mat), runs_ in spans.items():
     wire(runs_, r, f'Line {r * 2000:.0f} mm {mat}', mat)
-# The trolleybus on the Drive runs under two pairs of wires.
+# The trolleybus on Commercial Diversion runs under two pairs of wires.
 wire([hang(*((x, 184 + y, yard(x, 184 + y) + 5.55) for x in (a, a + 30)), 0.12) for a in (-60, -30, 0, 30) for y in (-2.3, -1.7, 1.7, 2.3)], 0.009, 'Trolley wires')
 
 

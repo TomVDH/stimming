@@ -168,7 +168,7 @@ td { vertical-align: top; padding: 10px; background: #1e2428; border-bottom: 4px
 <p>Trees, parked cars and fences are not in the data. Morning times start when the sun is 3° up, because hills in Burnaby are not in the data. Times are Vancouver time: British Columbia stopped its clock changes in 2026, so winter times are an hour later than they used to be. Check the day with a sun app.</p>
 <nav>${months.map(m => `<a href="#${m}">${m}</a>`).join('')}</nav>
 ${months.map(m => `<h2 id="${m}">${m}</h2><table><thead><tr><th>Saturday</th>${PARTS.map(p => `<th>${p.title}</th>`).join('')}<th>Sun onto downtown</th></tr></thead><tbody>${weeks.filter(w => month(w.date) === m).map(w => `<tr><td class="day">${dayOf(w.date)}<span>Rises ${time(w.rise)}</span><span>Sets ${time(w.set)}</span></td>${[...PARTS.map(p => [p.title, block(w, p)]), ['Sun onto downtown', city(w)]].map(([t, c]) => c.replace('<td', `<td data-part="${t}"`)).join('')}</tr>`).join('')}</tbody></table>`).join('\n')}
-<p style="margin-top:28px;font-size:12px">Alleys, streets and buildings © <a style="color:inherit" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0. Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+<p style="margin-top:28px;font-size:12px">Alleys, streets and buildings © <a style="color:inherit" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0. Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
 </body></html>
 `;
 }

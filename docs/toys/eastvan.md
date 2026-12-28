@@ -38,19 +38,45 @@ A diorama of East Vancouver in Toy-town 3D: a house, its yard, the back lane and
 ## Controls
 
 <!-- gen:bar -->
-To write.
+| Control | What it does |
+|---|---|
+| Click or tap | Pokes an object (stops 1 to 5) |
+| House, Yard, Lane, Run, Drive, View (keys 1 to 6), left and right arrows | Go to a stop |
+| Solo (S) | Shows one stop alone; off in the View |
+| Drag | Turns the camera; in the View, a small look round |
+| Hour (View) | Dawn, Noon, Golden, Dusk, Night, and a slider for the whole day |
+| Weather (View) | Clear, Clouds, Fog, Rain |
+
+`?at=1` to `?at=6` opens a stop, and `?at=view` the View. In the View, `?hour=`, `?sky=`, `?spot=`, `?gl` (WebGL2), `?bench` and `?dev` also work.
 <!-- /gen:bar -->
 
 ## Renderer and libraries
 
 <!-- gen:stack -->
-To write.
+| Part | Renderer |
+|---|---|
+| Stops 1 to 5 | three.js on WebGL2, and GSAP |
+| The View | three.js WebGPURenderer through `shared/backend.ts`; WebGL2 where WebGPU is missing. A canvas of its own, loaded on the first visit |
 <!-- /gen:stack -->
 
 ## Shared modules
 
 <!-- gen:shared -->
-To write.
+The View uses these, and each has its rows in `?dev`, but for the ones marked *:
+
+| Module | For |
+|---|---|
+| `daytime.js`, `sunmoon.js` | The hour, the sun and the moon |
+| `conditions.ts`, `system-skyweather.ts` | Weather, and one set of signals for the sky, the clouds, the rain and the fog |
+| `atmosphere-tsl.ts` *, `sky-tsl.ts` * | The sky, the stars and the town's glow |
+| `clouddeck-tsl.ts` | Clouds, and their shadow on the land |
+| `precipfield-tsl.ts` *, `fogvolume-tsl.ts` * | Rain, and fog on the inlet |
+| `water-tsl.ts` | The rain's rings in the puddles |
+| `surfaces-outdoor.ts` | All paints, walls and ground |
+| `screenlight-tsl.ts` | Soft shade (GTAO), the wet mirror, smooth edges |
+| `grade-tsl.ts` * | The film curve; the Light rows move it |
+| `trafficsim.ts` | The drivers |
+| `vehicles/` * | The cars and the trolleybus |
 <!-- /gen:shared -->
 
 ## Files
@@ -61,12 +87,59 @@ The View's first blockout (`stimming-fyt4`) loads `data/view.bin` (the Drive) or
 
 The View is stop 6 of the walk (key 6, `?at=6` or `?at=view`). `openAlley(root)` in `alley-view.js` builds it on the first visit, with a canvas and a WebGPU renderer of its own; `alley-view.css` holds its look. The walk's loop sleeps while the View shows, and the View draws nothing while the walk shows. Its three credits stand on the picture. `spike-alley.html` shows the View alone, for work on it. With `?dev`, the Dev rows show in both.
 
-The alley diorama (in work, `stimming-ivh5`): `alley.js` loads `data/alley.bin.gz`, and `alley-paints.js` gives the shared Surfaces (`shared/surfaces-outdoor.ts`) this place's own numbers. The shared Screen light (`shared/screenlight-tsl.ts`, GTAO) gives the soft shade under eaves and in corners, and smooths the edges over 48 frames; then the page rests. Plants take no soft shade. A leaf paint's `up` turns its normals to the sky, so the lawn takes one even light. Small garages line both sides of the alley; `PLACED` in `build.py` holds the ones the eye sees first, and rules make the rest. `blender/kit.py` holds the full-detail parts (boards, shakes, stucco or house wrap; gable, hip or flat roofs; plank or panel doors). The thirteen garages of `PLACED` use them, each with its own look, and `blender/stage.py` shows them alone. `blender/houses.py` draws the houses within 115 m, six kinds with two or three looks each: the Vancouver Box, the gabled workers' house, the craftsman bungalow, the Vancouver Special, the postwar stucco house and the new duplex. `FIRST_HOMES` in `build.py` picks and lifts the first ones. The kit also holds six kinds of fence (old planks, cedar with lattice, dark slats, pierced blocks, reeds, chain link), garden gates, the city bins, the blue boxes for cans and glass, and the yellow bags for paper. Downtown's windows come from the shared `towerWall`: rooms with lamps and blinds near, points of light far away. `bands()` in `build.py` splits each tower wall into upright bands, as Vancouver's towers have them: plain concrete shafts, glass, balcony stacks, square windows or long window rows. A band thinner than about a pixel is left out. From 60 m to 900 m, `pack.py` also leaves out detail thinner than a pixel. Harbour Centre is built after photos: a beige grid of square windows, a cone, two dark bands of glass, and a mast with four drums. The asphalt is old and dry: Surfaces' Fade at 90 % and Standing water at 0, from `FX_PRESETS.eastvan`. What stands in a real lane: `docs/research/east-van-alleys/what-stands-in-a-lane.md`. Blender gives shapes only: all light comes from the shared modules (Tom, 2026-12-26). To make the file again, run `blender/build.py`, `cut.py` and `pack.py` in that order; each names its own command. The pickup on the lawn is the shared one (`makeCar()` of `shared/vehicles/car.ts`, kind `pickup`), with old coats from the shared Surfaces. `place()` in `build.py` sets where it stands, and `pack.py` writes that to the file's `places`. The knobs of Vehicles belong to its WebGL2 kit, so they do not show here. The junk is in `junk.py`: a mattress and two tyres at the white garage, a concrete pipe and a pot of stones by the left garages, a round traffic mirror, a tarp over a load in the pickup's bed, and a torn tent carport over the free pad, with a road-name board. The sedan can park under the tent. The green compact sedan (Tom's car, kind `compact`) stands in the alley on every visit. `pickSpot()` picks one of nine free spots and a way to face by chance; the spots are `SPOTS` in `build.py`. `?spot=0` to `?spot=17` pins one. Its near model adds 2.0 MB (gzip) and 212k triangles. The shared flake paint is WebGL2 only, so plain metal paint stands for it here. `hour.js` holds the hour: the real sun and moon over Vancouver on 8 May 2027 (`shared/sunmoon.js`), and how exposure, white balance, sky light and lit windows change with the sun's height. The Hour control has five named hours and a slider; Golden is the start, and keeps the look that Tom approved. `dayClock()` eases the change, `makeSkyWeather()` hands the signals on, and `?hour=` takes a name or a number. The moon is drawn at twice its size, and it gives more light than a real thin moon. The poles line the right side of the lane (Tom, 2026-12-27: "may wanna move the poles to the other side of the alley"). They stand in the gaps between the garages, and the first one stands behind the pickup. The power lines and the house drops are curves in Blender; `pack.py` writes their points, and `joinLines()` in `alley.js` makes them flat strips that turn to the eye. A far wire keeps one pixel of width and gets paler. A house drop ends on a wall that it reaches with no garage in its way. The wires cast no shadow. Two street lamps and two garage lamps give real light: Blender marks each one as a place (`lamp street 0`, `lamp door 0`), and `hangLamps()` hangs a spot light there. Only the nearest street lamp casts shadows. Two more (`lamp corner`) stand on the first cross street and on the Drive. A paint with `lamp` comes on at dusk with them: bulbs, street lights and the evening windows. Daytime's Lamp fade-in sets how fast. `weather.js` holds the weather: four named skies (Clear, Clouds, Fog, Rain) on `makeConditions()`, and how each one changes the picture. The Weather control stands beside the Hour control, and `?sky=` takes a name. Clear holds no cloud and keeps the approved look. The Cloud deck (`clouddeck-tsl.ts`) draws the sky's cloud, its shadow on the land and its share of the fill light. `air.js` places the rain (`precipfield-tsl.ts`), and the fog on the inlet (`fogvolume-tsl.ts`), which starts 1.5 km away. Rain fills the low middle of the lane through Surfaces' Standing water, and Fade goes down, so the asphalt goes dark. The shared Water module (`water-tsl.ts`) lays the rain's rings in the puddles, and Screen light's Mirror shows the houses, the poles and the cars in them. The Mirror stays in the graph in dry weather with rays of no length, because a switch builds every material again and stops the picture for seconds. The edges of the lane take no film of water yet: the shared Wet ground has no WebGPU half. Roofs, walls and grass do not look wet yet. Five streets cross the alley, 94 m to 519 m from the eye; the second one is the Drive. The two lots before the first street and before the Drive are open ground (`OPEN` in `build.py`), so both streets show. `alley-traffic.js` runs the traffic: the drivers are `shared/trafficsim.ts`, and the cars and the trolleybus are the far models of `shared/vehicles/`. `STREETS` holds how often a car comes and how fast; `pack.py` writes the lanes as `streets`. The bus passes on the Drive about once a minute. The lights of the cross streets reach only the streets (`road`, `walk`) and the cars, through `lightsNode`: one more lamp for the whole scene costs about 10 ms a frame. The headlamps' light goes with one car on each of the two near streets. The traffic and the weather move for 60 s after the last touch. The weather draws 1.4 pixels for each CSS pixel or less; the traffic alone lowers the pixels only in a large window; then the page rests in full sharpness. With reduced motion nothing moves. `?dev` shows the camera, light, Daytime, Weather, Cloud deck, Surfaces, Screen GI, Screen reflections, Water, Traffic and Drivers rows, `?bench` measures, `?gl` takes WebGL2.
+### The View's files
+
+| File | Holds |
+|---|---|
+| `alley-view.js`, `alley-view.css` | The stop: canvas, credits, Hour and Weather bar, Dev rows, the drawing loop |
+| `alley.js` | Loads `data/alley.bin.gz` and builds the scene, the sky, the lamps and the parked sedan and pickup |
+| `alley-paints.js` | This place's own numbers for the shared Surfaces |
+| `alley-traffic.js` | The cars and the trolleybus on the cross streets |
+| `hour.js`, `weather.js` | What each hour and each sky change in the picture |
+| `air.js` | Where the rain falls, and the fog on the inlet |
+| `blender/build.py` | The whole scene; `kit.py` (garages, fences, bins), `houses.py` and `junk.py` are its parts |
+| `blender/cut.py`, `blender/pack.py` | Leave out what the eye cannot see, then write `data/alley.bin.gz` |
+
+To make the data again, run `build.py`, `cut.py` and `pack.py` in that order; each names its own command. `blender/stage.py` shows one garage alone.
+
+### How the View is made
+
+Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12-26).
+
+**The place.** The eye stands in the alley between Venables and Adanac, 94 m east of Salsbury Drive, and looks west. The line and the slope of the alley, downtown, the port and the mountains come from data. The garages, the houses along the alley and the junk are arranged for the picture. What stands in a real lane: `docs/research/east-van-alleys/what-stands-in-a-lane.md`.
+
+**Garages and houses.** `PLACED` in `build.py` holds the thirteen near garages, each with its own look; rules make the rest. `houses.py` draws the houses within 115 m, six kinds with two or three looks each: the Vancouver Box, the gabled workers' house, the craftsman bungalow, the Vancouver Special, the postwar stucco house and the new duplex. `FIRST_HOMES` picks and lifts the first ones.
+
+**Poles and wires.** The poles line the right side of the lane (Tom, 2026-12-27: "may wanna move the poles to the other side of the alley"). They stand in the gaps between the garages. `pack.py` writes the wires as points, and `joinLines()` in `alley.js` makes flat strips that turn to the eye. A far wire keeps one pixel of width and gets paler. The wires cast no shadow.
+
+**Downtown.** `bands()` in `build.py` splits each tower wall into upright bands, as Vancouver's towers have them: plain concrete, glass, balcony stacks, square windows or long window rows. The windows come from the shared `towerWall`. Harbour Centre is built after photos. Tower bands thinner than about a pixel are left out. From 60 m to 900 m, `pack.py` also leaves out detail thinner than a pixel.
+
+**Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) stands at one of nine free spots on every visit; `?spot=0` to `?spot=17` pins one. Its near model adds 2.0 MB (gzip) and 212k triangles. The shared flake paint is WebGL2 only, so plain metal paint stands for it. The knobs of Vehicles belong to its WebGL2 kit, so they do not show here.
+
+**Cross streets.** Five streets cross the alley where the map has them:
+
+| Metres from the eye | Street | In the View |
+|---|---|---|
+| 94 | Salsbury Drive | Side street |
+| 184 | Commercial Diversion | The busy one, with the trolleybus and its wires; the code calls it `drive` |
+| 249 | Commercial Drive, its quiet north part | Side street |
+| 415 | Woodland Drive | Side street |
+| 519 | McLean Drive | Side street |
+
+Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and the traffic is set by eye in `STREETS`, heavier than on the real side streets. The two lots before the first street and before the Diversion are open ground (`OPEN` in `build.py`), so both streets show. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`. The bus passes about once a minute.
+
+**Hour.** `hour.js` holds the real sun and moon over Vancouver on 8 May 2027 (`shared/sunmoon.js`), and how exposure, white balance, sky light and lit windows change with the sun's height. Golden is the start, and keeps the look that Tom approved. `?hour=` takes a name or a number. The moon is drawn at twice its size, and it gives more light than a real thin moon.
+
+**Lamps.** Blender marks each lamp as a place, and `hangLamps()` hangs a spot light there: two street lamps, two garage lamps, and two on the cross streets. Only the nearest street lamp casts shadows. A paint with `lamp` comes on at dusk with them. The lamps of the cross streets reach only the streets and the cars, through `lightsNode`: four more lamps for the whole scene took a frame from 24 ms to 57 ms or more.
+
+**Weather.** `weather.js` holds four skies (Clear, Clouds, Fog, Rain). `?sky=` takes a name. Clear holds no cloud and keeps the approved look. Rain fills the low middle of the lane and darkens the asphalt. The fog starts 1.5 km away, on the inlet. The Mirror stays in the graph in dry weather with rays of no length, because a switch builds every material again and stops the picture for seconds.
+
+**Paints.** The asphalt is old and dry: Surfaces' Fade at 90 % and Standing water at 0, from `FX_PRESETS.eastvan`. A leaf paint's `up` turns its normals to the sky, so the lawn takes one even light. Plants take no soft shade.
 <!-- /gen:files -->
 
 ## Render pipeline
 
-To write.
+The View, in order: the cloud march, the fog march (half size), the scene with soft shade and mirror, smoothing over frames, fog, rain, then the grade. The sun's shadows draw again only when the camera or the sun moves, so moving cars take a soft dark patch, not a cast shadow.
 
 ## Sound
 
@@ -74,23 +147,34 @@ To write.
 
 ## Quality and performance
 
-To write.
+| | |
+|---|---|
+| Pixel ratio | 2 at most. In the View, 1.4 while the weather moves; traffic alone lowers it only in a large window (3.4 million pixels) |
+| Slow-frame step | None |
+| Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
+| Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
+| Start-up | The View loads on the first visit: 1.5 MB of scene and 2.0 MB of sedan |
+| Measured | The View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
+| Limits | 380,000 triangles in the packed scene, 2.5 MB, 256 paints (255 in use); the tests hold them |
 
 ## State and storage
 
-To write.
+The View keeps nothing: the hour, the weather and the Dev values go when the page closes.
 
 ## Attributions
 
-To write.
+`eastvan/CREDITS.md` holds every source. The View shows three credits on the picture: OpenStreetMap (ODbL), Copernicus WorldDEM-30, and the City of Vancouver (Open Government Licence). The Copernicus licence asks for its exact line, and for a sentence on liability; that sentence stands on the Credits page and in `eastvan/CREDITS.md`.
 
 ## Tests and QA
 
-To write.
+`node --test eastvan/tests/*.test.mjs`. For the View: `alley.test.mjs` (the packed file, its limits and places), `alley-view.test.mjs` (credits, stop 6, the rest), `alley-traffic.test.mjs` (ten minutes of traffic with no crash), `hour.test.mjs`, `weather.test.mjs`.
 
 ## Known issues
 
-To write.
+- The edges of the lane take no film of water in rain: the shared Wet ground has no WebGPU half. Roofs, walls and grass do not look wet.
+- Houses past 115 m and garages past the sixth lot keep plain shapes.
+- On an upright phone the lane stands outside the frame.
+- The cross streets are archetypes, busier than the real side streets, with no shops and no painted lines.
 
 ## Legacy build
 
@@ -98,4 +182,7 @@ None.
 
 ## History
 
-To write.
+| | |
+|---|---|
+| The View | `stimming-fyt4`, plan `docs/plans/eastvan-view.md` |
+| The walk | `docs/plans/eastvan.md` |

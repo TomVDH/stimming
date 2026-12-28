@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-27T23:41:08Z
+updated_at: 2026-12-28T00:14:46Z
 parent: stimming-fyt4
 ---
 
@@ -26,7 +26,7 @@ The eye stands in the alley between Venables and Adanac, 190 m east of the Drive
 - [x] Step 9, join the walk ("Do step 9, then stop", 2026-12-27): `openAlley()` in `eastvan/alley-view.js`, stop 6 of `eastvan/index.html`
 - [x] Tom, 2026-12-27: "harbour centre needs to be redone altogether"; "our distant buildings need to be LoD ... more realistic rows on buildings": bands on the towers, a new Harbour Centre, no detail under a pixel up the lane
 - [x] Tom, 2026-12-27: "need to see visible cross streets ith traffictoo" (`stimming-la07`)
-- [ ] The plan's step 10, and what is left of step 7; its lamps and windows are done
+- [x] The plan's step 10; step 7's lamps and windows are done too
 
 ## From the Blender trial (measured 2026-12-25)
 
@@ -104,3 +104,11 @@ Tom: "A lot of the buildings feel simplistic -- we need high quality models for 
 - [x] Fences ("Do the fences"): six kinds and garden gates within 75 m. The long one on the right is a patchwork: old grey bays and one new cedar bay with lattice. 373,000 triangles, 1.60 MB
 - [ ] Houses past 115 m keep the old plain shapes
 - [ ] Garages past lot 6 still come from the old, plain rules
+
+## Finish, 2026-12-27
+
+Tom: "Do step 10, then stop". While the work ran, he asked: "are these cross streets realistic??"
+- Their places and order are real: Salsbury Drive, Commercial Diversion (a trolley road), Commercial Drive's quiet north part, Woodland Drive, McLean Drive. The docs called the second one the Drive; that was wrong.
+- Not real: too many cars on the side streets, no shops on the Diversion, no painted lines, and generic walks. Tom decides if they change.
+- three.js r187 starts its own frame callback in every render, and it never stops. The View stops it when it rests.
+- The Copernicus licence asks for the line for adapted data and a sentence on liability. Both are in now.

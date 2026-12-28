@@ -1,6 +1,8 @@
 # East Van: the View stop (lane to downtown)
 
-Status: active, approved by Tom 2026-12-24 · Bean: `stimming-fyt4`
+Status: done 2026-12-27, all ten steps; approved by Tom 2026-12-24 · Bean: `stimming-fyt4`
+
+This page is the plan as approved. What was built, and where it differs: `docs/toys/eastvan.md`. The main differences: a Blender scene (`eastvan/blender/`, `data/alley.bin.gz`) took the place of `view.js` and `view.bin`, which stay as the first blockout; the renderer is WebGPU, with WebGL2 behind it; the scene has up to 380,000 triangles, not 300,000; Tom added cars, junk and cross streets with traffic. The wet film of the shared Wet ground is not in, because it has no WebGPU half.
 
 ## Context
 

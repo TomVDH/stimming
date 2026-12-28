@@ -57,4 +57,4 @@ All need the raw inputs in `eastvan/bake/raw/`, which git ignores. Sources: `eas
 ## Licence
 
 The lists come from OpenStreetMap: © OpenStreetMap contributors, ODbL 1.0. A published list or map needs that credit, and a published list keeps that licence. Photographs do not.
-Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

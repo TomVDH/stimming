@@ -25,7 +25,7 @@ footer { grid-column: 1 / -1; padding: 6px 12px; font-size: 11px; color: #aab4b9
 <form><h1>East Van alleys</h1><input id="find" type="search" placeholder="Find a street or a number, such as F3-12" aria-label="Find"><select id="way" aria-label="Direction"><option value="">Every direction</option><option>east-west</option><option>north-south</option><option>diagonal</option></select><select id="pick" aria-label="Show"><option value="">All alleys</option><option value="steep">Steeper than 5%</option><option value="city">Sees downtown</option><option value="long">Longer than 200 m</option></select><span id="count" role="status"></span></form>
 <ul id="list" aria-label="Alleys"></ul>
 </aside>
-<footer>One entry for each block of alley. No trees or fences are in the data; slopes come from a 30 m grid. Alleys and streets © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0. Heights: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</footer>
+<footer>One entry for each block of alley. No trees or fences are in the data; slopes come from a 30 m grid. Alleys and streets © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL 1.0. Heights: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</footer>
 <script>
 // The whole index stands in this file, so it opens with no network.
 const D = /*DATA*/null, B = D.box, ground = new Image(), el = id => document.getElementById(id), cv = el('map'), g = cv.getContext('2d');

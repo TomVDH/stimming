@@ -29,3 +29,17 @@ test('one loop runs at a time', () => {
   assert.ok(page.includes('visible && !inView && now - lastInput < 60000'));
   assert.ok(view.includes('if (!shown) return;'));
 });
+
+test('the credits page and the toy hold the two lines that the Copernicus licence asks for', () => {
+  for (const text of [file('CREDITS.md'), file('../credits/index.html')]) {
+    assert.ok(text.includes('produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014'));
+    assert.ok(text.includes('do not incur any liability for any use of the Copernicus WorldDEM-30'));
+  }
+  assert.ok(view.includes('../credits/#copernicus-dem') && file('../credits/index.html').includes('id="copernicus-dem"'));
+});
+
+test('at rest the View asks for no frame, and reduced motion stops all motion', () => {
+  assert.ok(view.includes('const rest = () => renderer._animation.stop();'));
+  assert.ok(view.includes('if (--left > 0 || run) queued = requestAnimationFrame(draw); else rest();'));
+  assert.ok(view.includes('const live = () => !calm.matches && performance.now() < awake'));
+});

@@ -43,7 +43,7 @@ Notes:
 | `bake/raw/osm/*.json` (building outlines, heights, floors) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
 | `bake/raw/map/roads.json` (streets and alleys round the Drive) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
 | `bake/raw/east/*.json` (all East Van buildings, alleys and streets) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-25 |
-| `bake/raw/dem/w124.tif` (heights on a 30 m grid; 30.5 MB) | <https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif> | DLR, Airbus Defence and Space, ESA | Copernicus GLO-30, free with credit | 2026-12-24 |
+| `bake/raw/dem/w124.tif` (heights on a 30 m grid; 30.5 MB) | <https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif> | DLR, Airbus Defence and Space, ESA | Copernicus WorldDEM-30 licence, free with credit | 2026-12-24 |
 
 The Blender scene (`eastvan/blender/`) also uses:
 
@@ -55,7 +55,17 @@ The Blender scene (`eastvan/blender/`) also uses:
 
 `eastvan/blender/` turns the port, roof, map and height inputs into `eastvan/data/alley.bin.gz`, the file that the View (stop 6 of `eastvan/index.html`) loads. The View shows all three credits.
 
-Height credit: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+The height map is resampled and warped for the picture, so the licence asks for the line for adapted data: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". It also asks for this one: "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30." ([licence](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf), article 6).
+
+Looked at only, with nothing copied and no picture kept:
+
+| Source | For |
+|---|---|
+| [Vancouver Lookout, Harbour Centre](https://commons.wikimedia.org/wiki/File:Vancouver_Lookout,_Harbour_Centre.jpg) and [Harbour Centre, 2022](https://commons.wikimedia.org/wiki/File:Vancouver_(BC,_Canada),_Harbour_Centre_--_2022_--_1860.jpg), Wikimedia Commons | The model of Harbour Centre |
+| [Vancouver Downtown Skyline](https://commons.wikimedia.org/wiki/File:Vancouver_Downtown_Skyline_(53442520791).jpg), Wikimedia Commons | The bands on the tower walls |
+| Google Street View, five lanes, 2026-12-26 | Notes on what stands in a lane: `docs/research/east-van-alleys/what-stands-in-a-lane.md` |
+
+The cars, the pickup and the trolleybus are this project's own shared models. The View is not endorsed by the City of Vancouver, the Copernicus programme or any other source.
 
 ## Textures: the realistic postcard
 

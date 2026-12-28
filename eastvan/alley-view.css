@@ -4,7 +4,7 @@
 .av canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .av [hidden] { display: none; }
 /* Wires cross the sky, so the credits stand on a dark plate. */
-.av-credit { position: absolute; right: 12px; top: calc(12px + var(--av-top, 0px)); max-width: min(46vw, 460px); padding: 6px 10px; border-radius: 8px; background: rgb(20 22 26 / 0.6); text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #e9edf0; }
+.av-credit { position: absolute; right: 12px; top: calc(12px + var(--av-top, 0px)); max-width: min(52vw, 560px); padding: 6px 10px; border-radius: 8px; background: rgb(20 22 26 / 0.6); text-align: right; font: 500 11px/1.4 "B612", sans-serif; color: #e9edf0; }
 .av-credit a { color: inherit; }
 .av .av-dev { position: absolute; inset: calc(104px + var(--av-top, 0px)) 12px auto auto; width: 292px; max-height: calc(100vh - 178px - var(--av-top, 0px)); overflow: auto; box-sizing: border-box; border-radius: 0; background: rgb(20 22 26 / 0.86); color: #fff; padding: 8px 12px; }
 .av-dev label { display: grid; grid-template-columns: 1fr 96px 74px; gap: 8px; align-items: center; min-height: 28px; font: 500 12px/1.2 "B612", sans-serif; }

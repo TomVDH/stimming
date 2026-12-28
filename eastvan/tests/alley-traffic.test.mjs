@@ -34,7 +34,7 @@ test('the picture opens with a car in view on the first street', () => {
   assert.ok(lanes.filter(l => l.far === 94).some(l => l.cars.some(c => Math.abs(c.s - c.long / 2 - l.long / 2) < 1.3)));
 });
 
-test('ten minutes of traffic: no car meets another, no copy serves two cars, and one bus runs on the Drive', () => {
+test('ten minutes of traffic: no car meets another, no copy serves two cars, and one bus runs on Commercial Diversion', () => {
   const flow = makeFlow(head.streets);
   let buses = 0, cars = 0, had = false;
   for (let t = 0; t < 600; t += 0.25) {

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T06:04:39Z
-updated_at: 2026-12-25T08:46:23Z
+updated_at: 2026-12-28T00:14:51Z
 ---
 
 Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height map etc view from between a lane looking at vancouver downtown".
@@ -15,14 +15,14 @@ Tom, 2026-12-24: "I want a continuation of east van alley -- its an osm height m
 Stop 6 of the East Van walk: from a back lane, west to the downtown towers and the North Shore mountains. Believable light, on shared modules only. Plan: `docs/plans/eastvan-view.md`.
 
 - [x] Tom's yes to the data downloads (2026-12-24)
-- [ ] Bake: `eastvan/data/view.bin`, 700 KB or less, with a node test
-- [ ] Blockout: Tom judges the frame; the renderer is decided
+- [x] Bake: `eastvan/data/view.bin`, 700 KB or less, with a node test
+- [x] Blockout: Tom judges the frame; the renderer is decided (WebGPU)
 - [x] Light: the Hour control
 - [x] Weather: clouds, fog, rain
 - [x] Night city: windows, lamps, city glow
 - [x] Lane dressing
 - [x] Join the walk: stop 6, "View", key 6, credits, Dev rows (2026-12-27)
-- [ ] Finish: docs, reduced motion, idle sleep
+- [x] Finish: docs, credits, reduced motion, idle rest (2026-12-27)
 
 ## Notes
 
