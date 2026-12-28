@@ -86,6 +86,7 @@ ${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) direc
     directLight.color = giC * sun;
   } else {
     ${all}
+    if (uFar > 0.5) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
   }`)}
 irradiance = ((uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN)) * screenShade(vViewPosition.z);`;
     const seen = new Set<Material>(), sharp: Mesh[] = [], block: Mesh[] = [], moved: Mesh[] = [];
@@ -101,7 +102,7 @@ irradiance = ((uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(gi
         m.onBeforeCompile = (s, r) => {
           was.call(m, s, r);
           Object.assign(s.uniforms, uniforms, shade.uniforms, rays.screen.uniforms, { uReach }, shiny ? { ...mirror, uTrace: vehicles.trace } : null);
-          s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${soft.glsl}uniform float uSunWide, uFull, uLow;\n${SCREEN_READ}${gi.glsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
+          s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', `#include <lights_pars_begin>\n${solid.sun}${soft.glsl}uniform float uSunWide, uFull, uLow, uFar;\n${SCREEN_READ}${gi.glsl()}${look === 'soft' ? `uniform float uTrace;\n${DIM_GLSL}` : shiny ? MIRROR_READ + DIM_GLSL : NEAR_GLSL + SHADE_READ}`).replace('#include <lights_fragment_begin>', lights(shiny));
           if (shiny) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `if (uFull > 0.5) {${look === 'soft' ? mirrorBlur('giP', 'giN') : mirrorUse('giP', 'giN')}}
 // The picture itself is the mirror. Where a ray finds nothing, the soft light shows.
 else if (uScreenK.y > 0.0 && uScreenAt.x > 0.5 && uTrace > 0.0 && material.roughness < 0.45) {

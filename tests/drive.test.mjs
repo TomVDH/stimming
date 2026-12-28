@@ -1,0 +1,65 @@
+// The Drive, a grey test strip: the street from the map, its traffic and who walks there.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BLOCK, clear, gaps, kerbs, STREET } from '../transit/src/drive/dims.ts';
+import { CROSS, HOUSES } from '../transit/src/drive/map.ts';
+import { makeWalkers } from '../transit/src/drive/people.ts';
+import { makeTraffic, ROUND, spot, STOPS, WAYS } from '../transit/src/drive/traffic.ts';
+
+test('the strip runs from North Grandview Highway to William Street, with the cross streets in their order', () => {
+  assert.ok(BLOCK.x1 > 1100 && BLOCK.x1 < 1200);
+  assert.deepEqual(CROSS.map(c => c.name).filter(n => /1st|2nd|Graveley|Charles|William/.test(n)), ['East 2nd Avenue', 'East 1st Avenue', 'Graveley Street', 'Charles Street', 'William Street']);
+  assert.ok(CROSS.every(c => c.west !== null || c.east !== null));
+});
+
+test('no house stands on the Drive, and each leaves a pavement', () => {
+  assert.ok(HOUSES.length > 120);
+  for (const { line, high } of HOUSES) {
+    assert.ok(high >= 2.5 && high < 40);
+    const near = Math.min(...line.map(p => Math.abs(p[1])));
+    assert.ok(near > STREET.half + 1.5, `a house comes to ${near} m of the middle`);
+    for (const [x, z] of line) assert.ok(x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front);
+  }
+});
+
+test('the pavement stops at each cross street', () => {
+  for (const side of ['west', 'east']) {
+    const list = kerbs(side);
+    for (const [a, b] of gaps(side)) assert.ok(list.every(([c, d]) => d <= a + 1e-9 || c >= b - 1e-9));
+    assert.ok(list.every(([a, b]) => b > a));
+  }
+});
+
+test('the traffic flows for half an hour: nobody touches, and both buses stop at their stops', () => {
+  const T = makeTraffic(7, 76), buses = T.all.filter(a => a.kind === 'trolleyBendy').map(a => ({ a, went: 0, was: a.s, stood: 0 }));
+  assert.equal(buses.length, 2);
+  for (let i = 0; i < 18000; i++) {
+    T.step(0.1);
+    for (const b of buses) {
+      const d = (b.a.s - b.was + ROUND) % ROUND;
+      b.went += d;
+      b.was = b.a.s;
+      if (b.a.rest > 0 && d === 0) { b.stood++; assert.ok(STOPS.some(s => Math.abs(s - b.a.s) < 4.1)); }
+    }
+    if (i % 10) continue;
+    for (const l of T.lanes) l.forEach((a, k) => { const b = l[(k + 1) % l.length]; assert.ok((b.s - b.long - a.s + 2 * ROUND) % ROUND < ROUND - 60, 'two in one place'); });
+  }
+  for (const b of buses) assert.ok(b.went > 6000 && b.stood > 500, `${b.went} m, ${b.stood} steps at a stop`);
+});
+
+test('cars keep right', () => {
+  WAYS.forEach((w, lane) => { const a = spot({ lane, s: 300 }, 0), b = spot({ lane, s: 310 }, 0); assert.equal(Math.sign(b.x - a.x), w.dir); assert.equal(Math.sign(a.z), w.dir); });
+});
+
+test('the walkers stay on their pavement, and only those near the view show', () => {
+  const { crowd, step } = makeWalkers(4);
+  for (let i = 0; i < 4000; i++) step(0.25, 500, 100);
+  assert.ok(crowd.all.length > 400);
+  for (const p of crowd.all) {
+    const side = p.z > 0 ? 'east' : 'west';
+    assert.ok(Math.abs(p.z) > STREET.half && Math.abs(p.z) < STREET.pave);
+    const piece = kerbs(side).find(([a, b]) => p.x >= a && p.x <= b);
+    assert.ok(piece && Math.abs(p.z) < clear(side, ...piece) - 0.4, 'a walker is in a house');
+    assert.equal(p.state !== 'away', Math.abs(p.x - 500) < 100);
+  }
+});

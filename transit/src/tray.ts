@@ -39,6 +39,8 @@ function warm(place: Place) {
   link.href = bundleOf(place);
   document.head.append(link);
 }
+/** The places in the tray. A trial shows there only while it is open. */
+const shown = () => IDS.filter(id => !PLACES[id].trial || id === chosenPlace());
 const label = (place: Place) => `<span class="place-act">${placeIcon(place)}<span>${PLACES[place].name}</span></span>`;
 /** The bar's button for the tray of places. toggle opens the tray. */
 export const placeAction = (toggle: () => void) => ({
@@ -46,7 +48,7 @@ export const placeAction = (toggle: () => void) => ({
   tray: {
     ribbon: true, title: 'Place', closeKey: 'P', get: chosenPlace as () => string, onPick: (v: string) => goTo(v as Place),
     // An open tray means a change soon.
-    onOpen: (on: boolean) => { if (on) IDS.forEach(warm); },
-    options: IDS.map(id => ({ value: id, label: PLACES[id].name, about: PLACES[id].about, preview: placeIcon(id), size: 0.92, aria: PLACES[id].name })),
+    onOpen: (on: boolean) => { if (on) shown().forEach(warm); },
+    options: shown().map(id => ({ value: id, label: PLACES[id].name, about: PLACES[id].about, preview: placeIcon(id), size: 0.92, aria: PLACES[id].name })),
   },
 });

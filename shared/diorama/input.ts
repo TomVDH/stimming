@@ -1,4 +1,5 @@
 // The hand on a diorama: a drag turns and tilts the block; the wheel and a pinch zoom at the pointer.
+// On a long street (view.rail) a drag travels and tilts. With Shift or two fingers it turns. A wheel to the side travels too.
 import { reduced } from '../stim.js';
 import type { View } from './view.js';
 
@@ -10,20 +11,22 @@ const RISE = 60;
 const THROW = 0.25;
 // One press of an arrow key turns or tilts by this many degrees. A plus or minus key zooms by this factor.
 const STEP = 30, LEAN = 6, ZOOM = 1.1;
+// One press of an arrow key travels by this part of the picture's height.
+const WALK = 0.4;
 
 /** Binds the pointer, the wheel and the keys to the view. wake starts the frame loop. */
-export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wake }: { canvas: HTMLCanvasElement; stage: HTMLElement; view: View; wake: () => void }) {
+export function bindInput({ canvas, stage, view: { home, rail, slide, tilt, turn, zoom }, wake }: { canvas: HTMLCanvasElement; stage: HTMLElement; view: View; wake: () => void }) {
   // Zooms by a factor at a point of the page.
   function zoomAt(by: number, x: number, y: number) {
     const r = canvas.getBoundingClientRect();
     zoom(by, (x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
   }
-  let press: { id: number; x: number; y: number; last: number; lastY: number; t: number; speed: number; drag: boolean } | null = null;
+  let press: { id: number; x: number; y: number; last: number; lastY: number; t: number; speed: number; drag: boolean; turns: boolean } | null = null;
   // The second finger, and the last distance between the two.
-  let pinch: { id: number; x: number; y: number; far: number } | null = null;
+  let pinch: { id: number; x: number; y: number; far: number; mid?: number } | null = null;
   const end = () => { press = pinch = null; canvas.classList.remove('drag'); };
   function start(id: number, e: MouseEvent) {
-    press = { id, x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, speed: 0, drag: false };
+    press = { id, x: e.clientX, y: e.clientY, last: e.clientX, lastY: e.clientY, t: e.timeStamp, speed: 0, drag: false, turns: !rail || e.shiftKey };
     canvas.setPointerCapture(id);
   }
   /** Ends the press. A quick release throws the turn on. */
@@ -31,7 +34,8 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
     const p = press!;
     end();
     if (p.drag && !reduced() && t - p.t < 80) {
-      turn(Math.max(-60, Math.min(60, p.speed * THROW)));
+      const far = Math.max(-60, Math.min(60, p.speed * THROW));
+      if (p.turns) turn(far); else slide(far / FULL * canvas.clientWidth / canvas.clientHeight);
       wake();
     }
   }
@@ -53,6 +57,9 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
   canvas.addEventListener('pointermove', e => {
     if (press && pinch && (e.pointerId === press.id || e.pointerId === pinch.id)) {
       if (e.pointerId === pinch.id) { pinch.x = e.clientX; pinch.y = e.clientY; } else { press.last = e.clientX; press.lastY = e.clientY; }
+      const mid = (pinch.x + press.last) / 2;
+      if (rail && pinch.mid !== undefined) turn((pinch.mid - mid) / canvas.clientWidth * FULL);
+      pinch.mid = mid;
       const far = Math.max(1, Math.hypot(pinch.x - press.last, pinch.y - press.lastY));
       zoomAt(pinch.far / far, (pinch.x + press.last) / 2, (pinch.y + press.lastY) / 2);
       pinch.far = far;
@@ -72,7 +79,7 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
     press.last = e.clientX;
     press.lastY = e.clientY;
     press.t = e.timeStamp;
-    turn(deg);
+    if (press.turns) turn(deg); else slide(deg / FULL * canvas.clientWidth / canvas.clientHeight);
     wake();
   });
   canvas.addEventListener('pointerup', e => {
@@ -83,6 +90,7 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
   for (const type of ['pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(type, e => { if (press?.id === e.pointerId || pinch?.id === e.pointerId) end(); });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
+    if (rail && Math.abs(e.deltaX) > Math.abs(e.deltaY)) { slide(e.deltaX / canvas.clientHeight); wake(); return; }
     zoomAt(Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
     wake();
   }, { passive: false });
@@ -90,8 +98,9 @@ export function bindInput({ canvas, stage, view: { home, tilt, turn, zoom }, wak
   addEventListener('keydown', e => {
     if (e.target !== document.body && e.target !== stage) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'ArrowLeft') turn(STEP);
-    else if (e.key === 'ArrowRight') turn(-STEP);
+    const turns = !rail || e.shiftKey;
+    if (e.key === 'ArrowLeft') { if (turns) turn(STEP); else slide(-WALK); }
+    else if (e.key === 'ArrowRight') { if (turns) turn(-STEP); else slide(WALK); }
     else if (e.key === 'ArrowUp') tilt(LEAN);
     else if (e.key === 'ArrowDown') tilt(-LEAN);
     else if (e.key === '-') zoom(ZOOM);

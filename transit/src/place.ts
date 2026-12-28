@@ -1,13 +1,14 @@
 // The places of the toy, and which one opens. Pure: no page and no three.js here.
 
-export type Place = 'belgium' | 'vancouver' | 'brussels' | 'mechelen' | 'waterfront';
-/** Each place: its name, its line in the tray, and its bundle in dist/. */
-export const PLACES: Record<Place, { name: string; about: string; bundle: string }> = {
+export type Place = 'belgium' | 'vancouver' | 'brussels' | 'mechelen' | 'waterfront' | 'drive';
+/** Each place: its name, its line in the tray, and its bundle in dist/. A trial opens by its address only: the tray leaves it out. */
+export const PLACES: Record<Place, { name: string; about: string; bundle: string; trial?: boolean }> = {
   belgium: { name: 'Classic', about: 'A Belgian hub that never was', bundle: 'hub' },
   vancouver: { name: 'Vancouver', about: 'Commercial–Broadway', bundle: 'broadway' },
   brussels: { name: 'Brussels', about: 'The north end of Midi station', bundle: 'brussels' },
   mechelen: { name: 'Mechelen', about: 'The station of 2030', bundle: 'mechelen' },
   waterfront: { name: 'Waterfront', about: 'Vancouver, down to the harbour', bundle: 'waterfront' },
+  drive: { name: 'The Drive', about: 'Commercial Drive, a grey test', bundle: 'drive', trial: true },
 };
 /** Where the choice is saved. */
 export const KEY = 'stimming.transit.place';

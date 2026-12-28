@@ -70,7 +70,17 @@ const waterfront = (id: string) => icon(id,
 <path d="${FERRY}" fill="url(#${id}-b)"/><path d="M16 74H112L110.500 79H17.500Z" fill="#f4c531"/>${lit(id, DECK)}${lit(id, FERRY)}</g>
 <path d="M2 95Q12 90 22 95T43 95T64 95T85 95T106 95T126 95V108Q126 118 116 118H12Q2 118 2 108Z" fill="url(#${id}-s)"/><path d="M2 95Q12 90 22 95T43 95T64 95T85 95T106 95T126 95V99Q116 95 106 99T85 99T64 99T43 99T22 99T2 99Z" fill="#8fd0e2"/>`);
 
-const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront };
+// The Drive: a trolleybus comes down the street, with a row of shops at each side.
+const COACH = 'M38 46Q38 36 48 36H80Q90 36 90 46V102Q90 108 84 108H44Q38 108 38 102Z';
+const drive = (id: string) => icon(id,
+  fade(`${id}-r`, [[0, '#8a8f94'], [1, '#3c4045']]) + fade(`${id}-a`, [[0, '#c9704a'], [1, '#7c3a26']]) + fade(`${id}-g`, [[0, '#e6c57a'], [1, '#a9803a']]) + fade(`${id}-t`, [[0, '#fbfbf9'], [1, '#c3c8cc']]) + fade(`${id}-b`, [[0, '#2f8fe0'], [1, '#0d4fa0']]) + fade(`${id}-w`, [[0, '#33424c'], [1, '#0c1216']]),
+  `<path d="M34 116L56 40H72L94 116Z" fill="url(#${id}-r)"/><path d="M4 18L50 38V94L4 116Z" fill="url(#${id}-a)"/><path d="M124 18L78 38V94L124 116Z" fill="url(#${id}-g)"/>
+<path d="M4 64L50 66V74L4 78Z" fill="#f1eee8"/><path d="M124 64L78 66V74L124 78Z" fill="#2e6b5a"/><path d="M10 84L30 82V103L10 112Z" fill="#17232b"/><path d="M118 84L98 82V103L118 112Z" fill="#17232b"/>
+<path d="M12 34L24 38V54L12 52ZM116 34L104 38V54L116 52Z" fill="#f7e3ae"/>
+<g class="place-go" style="--go: 0 4px"><path d="M56 36L50 14M72 36L78 14" stroke="#cfd5d9" stroke-width="4" stroke-linecap="round"/><path d="${COACH}" fill="url(#${id}-t)"/><path d="M38 82H90V102Q90 108 84 108H44Q38 108 38 102Z" fill="url(#${id}-b)"/>
+<path d="M43 52Q43 47 48 47H80Q85 47 85 52V80H43Z" fill="url(#${id}-w)"/><path d="M43 52Q43 47 48 47H58L48 80H43Z" fill="#fff" opacity="0.16"/><circle cx="47" cy="95" r="4.500" fill="#fffbe6"/><circle cx="81" cy="95" r="4.500" fill="#fffbe6"/>${lit(id, COACH)}</g>`);
+
+const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, drive };
 let made = 0;
 /** The icon as SVG text. Each one has its own ids, so two of them on one page keep their colours. */
 export const placeIcon = (place: Place) => DRAW[place](`pi${++made}`);

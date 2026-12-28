@@ -26,8 +26,9 @@ const rad = Math.PI / 180, AXES = ['az', 'el', 'zoom'] as const;
 // The camera closes the gap at this rate a second.
 const EASE = 9;
 /** Makes the view. It starts at cam, and moves cam's own numbers. floors are what a close view can look at.
- * middle is the point that the farthest view looks at, for a view that starts at one part of the block. */
-export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, middle }: { renderer: WebGLRenderer; stage: HTMLElement; camera: PerspectiveCamera; cam: Cam; floors: readonly Floor[]; ends: readonly [number, number]; middle?: readonly [number, number, number] }) {
+ * middle is the point that the farthest view looks at, for a view that starts at one part of the block.
+ * rail lets the view travel along x between two places, for a long street: then a drag travels, and does not turn. */
+export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, middle, rail }: { renderer: WebGLRenderer; stage: HTMLElement; camera: PerspectiveCamera; cam: Cam; floors: readonly Floor[]; ends: readonly [number, number]; middle?: readonly [number, number, number]; rail?: readonly [number, number] }) {
   let settled = () => {};
   /** Runs fn when the picture's size changes for the speed. */
   const onRung = (fn: () => void) => { settled = fn; };
@@ -57,9 +58,16 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, midd
   }
 
   // The view that the camera eases to: bearing and pitch in degrees, and the zoom.
-  const goal = { az: CAM.az, el: CAM.el, zoom: CAM.zoom };
+  const goal = { az: CAM.az, el: CAM.el, zoom: CAM.zoom, lx: CAM.lx };
   /** Turns the view round the block by deg degrees. */
   function turn(deg: number) { goal.az += deg; }
+  /** Travels along the rail by some metres. */
+  function travel(metres: number) { if (rail) goal.lx = MathUtils.clamp(goal.lx + metres, rail[0], rail[1]); }
+  /** Travels by a part of the picture's height, to the right of the picture. The street under the pointer follows it, unless the view looks along the street. */
+  function slide(part: number) {
+    const side = Math.cos(CAM.az * rad), tall = 2 * camera.position.distanceTo(look) * Math.tan(camera.fov * rad / 2);
+    travel(part * tall * (side < 0 ? -1 : 1) / Math.max(0.4, Math.abs(side)));
+  }
   /** Tilts the view by deg degrees. A low view looks into the underground. */
   function tilt(deg: number) { goal.el = MathUtils.clamp(goal.el + deg, CAM.low, CAM.high); }
   /** Moves the camera out by a factor over 1, or in by one under 1. x and y are the pointer on the canvas, -1 to 1.
@@ -76,11 +84,12 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, midd
     goal.az = CAM.az + ((START.az - CAM.az) % 360 + 540) % 360 - 180;
     goal.el = START.el;
     goal.zoom = 1;
+    goal.lx = START.lx;
   }
   /** Sets one camera value at once. */
   function put(id: CamKey, v: number) {
     CAM[id] = v;
-    if (id === 'az' || id === 'el' || id === 'zoom') goal[id] = v;
+    if (id === 'az' || id === 'el' || id === 'zoom' || id === 'lx') goal[id] = v;
     aim();
   }
   /** Eases the camera on by dt seconds. Returns true while it moves. */
@@ -93,6 +102,15 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, midd
       CAM[k] = reduced() || Math.abs(left) < (k === 'zoom' ? 0.0005 : 0.02) ? goal[k] : goal[k] - left * Math.exp(-EASE * dt);
       moved = true;
       moving ||= CAM[k] !== goal[k];
+    }
+    if (goal.lx !== CAM.lx) {
+      const was = CAM.lx, left = goal.lx - was;
+      CAM.lx = reduced() || Math.abs(left) < 0.01 ? goal.lx : goal.lx - left * Math.exp(-EASE * dt);
+      // A close view keeps its own point in view on the way.
+      focus.x += CAM.lx - was;
+      next.x += CAM.lx - was;
+      moved = true;
+      moving ||= CAM.lx !== goal.lx;
     }
     if (!focus.equals(next)) {
       if (reduced() || focus.distanceTo(next) < 0.01) focus.copy(next); else focus.lerp(next, 1 - Math.exp(-EASE * dt));
@@ -112,6 +130,6 @@ export function makeView({ renderer, stage, camera, cam: CAM, floors, ends, midd
     camera.aspect = w / h;
     aim();
   }
-  return { cam: CAM, look, D, onRung, aim, turn, tilt, zoom, home, put, step, resize };
+  return { cam: CAM, look, D, rail, travel, slide, onRung, aim, turn, tilt, zoom, home, put, step, resize };
 }
 export type View = ReturnType<typeof makeView>;

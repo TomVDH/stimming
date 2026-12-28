@@ -179,6 +179,35 @@ test('a drag turns the block, also when the browser sends no pointerdown', async
   assert.equal(moved(() => send('pointermove', 200)), 0);
 });
 
+test('on a long street a drag travels, and only Shift, two fingers or Shift with an arrow turn', async () => {
+  const page = {}, keep = globalThis.addEventListener;
+  globalThis.addEventListener = (t, f) => { (page[t] ??= []).push(f); };
+  const { bindInput } = await import('../shared/diorama/input.ts');
+  const on = {}, canvas = { clientWidth: 1000, clientHeight: 500, classList: { add() {}, remove() {} }, setPointerCapture() {}, addEventListener: (t, f) => { (on[t] ??= []).push(f); } };
+  let turned = 0, went = 0;
+  bindInput({ canvas, stage: {}, view: { rail: [0, 900], home() {}, tilt() {}, zoom() {}, turn: d => { turned += d; }, slide: d => { went += d; } }, wake() {} });
+  globalThis.addEventListener = keep;
+  let t = 0;
+  const send = (type, x, more = {}) => { const e = { button: 0, pointerId: 3, pointerType: 'mouse', clientX: x, clientY: 0, timeStamp: t += 200, ...more }; for (const f of [...on[type] ?? [], ...page[type] ?? []]) f(e); };
+  const drag = more => { turned = went = 0; send('pointermove', 0, more); send('pointerdown', 0, more); send('mousedown', 0, more); send('pointermove', 100, more); send('pointerup', 100, more); send('mouseup', 100, more); return [turned, went]; };
+  // 100 of 500 pixels: a fifth of the picture's height, against the hand.
+  const [a, b] = drag({});
+  assert.ok(a === 0 && Math.abs(b + 0.2) < 1e-6, `${a} ${b}`);
+  const [c, d] = drag({ shiftKey: true });
+  assert.ok(Math.abs(c + 18) < 1e-6 && d === 0, `${c} ${d}`);
+});
+
+test('the sharp shadows follow the view by whole texels, and rest while it stays near', async () => {
+  const { makeWorld } = await import('../shared/diorama/world.ts');
+  const W = makeWorld({ low: [-50, -4, -60], high: [190, 20, 60], mid: [70, 0, 0], sun: [-52, 58, -56], rear: [600, 60, 260], values: { sky: 1, sun: 1, rear: 1, shadow: 1 } });
+  assert.equal(W.follow(75, 120), false);
+  const { Vector3 } = await import('three');
+  const cam = W.key.shadow.camera, size = W.key.shadow.mapSize;
+  const edge = () => { const d = W.key.position.clone().sub(W.key.target.position).normalize(), side = new Vector3(0, 1, 0).cross(d).normalize(); return (W.key.position.dot(side) + cam.left) / ((cam.right - cam.left) / size.width); };
+  for (const x of [300, 317.3, 612.9]) { assert.equal(W.follow(x, 120), true); assert.ok(Math.abs(edge() - Math.round(edge())) < 1e-3, `${edge()}`); }
+  assert.equal(W.follow(613, 120), false);
+});
+
 test('a jet of the fountain rises to its height, comes back, and follows its pattern', async () => {
   const { flight, G, level } = await import('../shared/diorama/fountain.ts');
   const { FOUNTAIN_FX } = await import('../shared/diorama/fountain-fx.ts');

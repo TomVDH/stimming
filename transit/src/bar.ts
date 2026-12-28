@@ -86,7 +86,8 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
   });
   const ui = initPage({ id: toy, silent: true, bar: {
     actions: [placeAction(() => { const tray = ui.action('place')?.tray; tray?.open(!tray.isOpen); })],
-    help: [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out to the whole block'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']],
+    help: view.rail ? [['drag', 'Travel along the street, and tilt'], ['Shift and drag, or two fingers', 'Turn the view'], ['wheel or pinch', 'Zoom in at the pointer, or out'], ['← →', 'Travel in steps; with Shift, turn'], ['↑ ↓', 'Tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']]
+      : [['drag', 'Turn and tilt the block'], ['wheel or pinch', 'Zoom in at the pointer, or out to the whole block'], ['← → ↑ ↓', 'Turn and tilt in steps'], ['+ −', 'Zoom in steps'], ['Home', home], ['P', 'Pick a place']],
     settings: [
       { ...hourRow({ first: first.hour, day, wake }), group: 'Scene' },
       { ...skyRow({ first: first.sky, weather, puddle, draw, wake }), group: 'Scene' },
