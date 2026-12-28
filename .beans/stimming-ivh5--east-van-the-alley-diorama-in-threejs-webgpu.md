@@ -168,6 +168,10 @@ Trees, 2026-12-28. Tom supplied realistic_trees_collection.glb and said "Build t
 - [x] Tom judged the trial tree and said "Replace the rest". All 136 yard trees now come from the collection: four shapes (Large, Medium010, Large001, Large009), three levels, the same sites and heights. Yard trees: 56,362 triangles; the scene 511,950. Saved East Van Vista - Yard trees.blend from Shore. The plants were swapped into the packed file without new visibility rays, since card trees stay out of the cut. WebGPU, 772 by 846, paired batches of six frames, trees on against off: Tom's camera, 17 pairs, no measurable cost; the raised Roofs view, 22 pairs, 1.35 ms.
 - [ ] Tom looks at the new yard trees in the View.
 
+- [x] Tom: "Redo the far trees". 2,213 leaf, bud and blossom trees of the town are now light card trees (`sprigs.py city`), 46,932 triangles. Saved East Van Vista - City trees.blend.
+- [x] Tom: "try something where we move the tall houses to the right of the scene just a couple of slots down". The gabled house went two lots down, to the seventh; the box and the porch house went to the eighth and ninth, because their tops hide the harbour nearer. Low houses stand before them. A full new cut: the eye sees more ground there.
+- [ ] Tom judges the open view.
+
 The green sedan and the lights, 2026-12-28. Tom: "the shading on the acura is not entirely correct -- also no ao on the car between teh road? also it is WAY too shiny", "headlights are pale", "the middle lghts -- they are shaking".
 - [x] Duller, darker paint; a street in what the car mirrors; the contact patch under the parked car and each tyre; darker tail lamps with a clearer cover; the cabin lining no longer shines at night.
 - [x] The far lamps and the rain draw with the still camera. They took the camera that the edge smoothing shifts each frame. Still picture at 22:00, 240 points of light over 24 frames: median movement 0.116 px before and 0.040 px after; the 90th percentile 0.319 and 0.095. No Dev setting changed it.

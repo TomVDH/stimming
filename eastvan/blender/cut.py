@@ -99,7 +99,7 @@ def cut(blend, runs):
     count = lambda m: sum(len(p.vertices) - 2 for p in m.polygons)
     tris = {o.data.name: count(o.data) for o in parts()}
     alive = Counter(o.data.name for i, o in enumerate(parts()) if keep[first[i]:first[i + 1]].any())
-    few = {n for n, k in alive.items() if 1 < k <= 8 and tris[n] > 500}
+    few = {n for n, k in alive.items() if 1 < k <= 16 and tris[n] > 500}
     for i, o in enumerate(parts()):
         k, m = keep[first[i]:first[i + 1]], o.data
         assert len(k) == len(m.polygons), 'The rays saw another scene.'

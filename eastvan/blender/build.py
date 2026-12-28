@@ -891,8 +891,8 @@ HOMES = {
     'modern': [dict(wall='clad charcoal', upper='panel white', door='front yellow', tones='dark'), dict(wall='panel white', upper='clad charcoal', door='front black', tones='dark')],
 }
 # On the downhill side, high basements bring the attic windows above the garages.
-# A low bungalow between the gables leaves a view across the inlet.
-FIRST_HOMES = {1: [('special', 1, 2.3), ('porch', 0, 1.55), ('box', 0, 1.75), ('craftsman', 0, 2.2), ('gabled', 1, 3.1), ('modern', 1, 2.6), ('box', 2, 2.4), ('postwar', 0, 2.5)],
+# The tall houses stand from the seventh lot down. The low ones before them leave a view of the harbour and the mountains.
+FIRST_HOMES = {1: [('special', 1, 2.3), ('craftsman', 1, 0), ('modern', 1, 0), ('craftsman', 0, 1.2), ('postwar', 0, 0), ('special', 0, 0), ('gabled', 1, 2.6), ('box', 0, 1.9), ('porch', 0, 1.9), ('postwar', 1, 1.0)],
                -1: [('box', 1, 0), ('craftsman', 1, 0), ('modern', 1, 0), ('porch', 1, 0.6), ('special', 1, 0), ('box', 2, 0), ('postwar', 2, 1.0), ('craftsman', 2, 1.0)]}
 NEAR = 115
 
