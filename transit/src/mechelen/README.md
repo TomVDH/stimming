@@ -28,7 +28,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, squares, bus station, car park, office |
-| `scene/houses.ts` | The houses: walls, roofs, windows and shops |
+| `scene/houses.ts` | The houses on the block and in the town behind: walls, roofs, windows and shops |
+| `scene/town.ts` | The ground and the trees of the town behind |
 | `scene/fountain.ts` | The water jets, on the shared fountain |
 | `scene/square.ts` | Builds what `green.ts` has |
 | `scene/signs.ts` | The signs, drawn by `../scene/boards.ts` |

@@ -38,3 +38,10 @@ export const LOOKS: Record<number, Look> = {
 /** The houses behind have no front to see: plain brick and plaster in turn. */
 const BACKS: Look[] = [look('brick', RED, 2, 3, 'tall', 'gable', null, { tiles: 0 }), look('cream', STONE, 2, 3, 'tall', 'gable', null, { tiles: 2 }), look('brick', BROWN, 2, 3, 'tall', 'gable', null, { tiles: 1 })];
 export const lookOf = (i: number): Look => LOOKS[i] ?? BACKS[i % BACKS.length];
+/** The walls of the town behind, in turn: brick and plaster as in the streets that Street View shows. */
+const WALLS: [Look['wall'], Tint][] = [['brick', RED], ['cream', WHITE], ['brick', DARKRED], ['cream', STONE], ['brick', OCHRE], ['cream', CREAM], ['brick', RED], ['brick', BROWN], ['cream', GREY], ['brick', [0.8, 0.95, 1]]];
+/** The look of house i of the town behind: a guess from its height and the length of its front. No picture of these houses was read. */
+export function townLook(i: number, high: number, long: number): Look {
+  const [wall, tint] = WALLS[i * 7 % WALLS.length], roof = high < 7.5 || i % 5 === 0 ? 'flat' : 'gable';
+  return look(wall, tint, Math.max(0, Math.round((high - (roof === 'flat' ? 0 : 3) - 3.6) / 3.3)), Math.max(1, Math.round(long / 2.6)), i % 4 === 1 ? 'wide' : 'tall', roof, null, { tiles: ([1, 2, 1, 0] as const)[i * 3 % 4] });
+}

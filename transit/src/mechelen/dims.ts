@@ -11,6 +11,8 @@ export { BLOCK };
 export const BASE = -13;
 /** The lines run on past the block by this much, and fade. */
 export const MORE = 42;
+/** The town runs on this far behind the block, and fades from half of it on. */
+export const BEHIND = 90;
 const RUN = BLOCK.x0 - 1, OUT = BLOCK.front + 1;
 
 /** The part of a line that lies on the block or past its right end. The left face is a clean cut through everything. */

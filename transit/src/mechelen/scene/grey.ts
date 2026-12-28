@@ -12,7 +12,7 @@ import { SKIN_FX } from '../../../../shared/diorama/skin-fx.js';
 import { makeSkin, roofGlsl } from '../../../../shared/diorama/skin.js';
 import { WETGROUND_FX } from '../../../../shared/wetground-fx.js';
 import { makeShapes } from '../../shapes.ts';
-import { BASE, BLOCK, MORE } from '../dims.ts';
+import { BASE, BEHIND, BLOCK, MORE } from '../dims.ts';
 import { renderer, TOY } from '../setup.ts';
 import { camera, fill, scene, WORLD } from './world.ts';
 
@@ -32,7 +32,7 @@ export const ROOFS = roofGlsl([], 0), RAIN_TOP = 24;
 /** The cutaway. The houses at the back sink when they stand between the eye and the station. The Dev sheet (?dev) edits CUT.values. */
 export const CUT = makeCut({
   dark: WORLD.dark, x0: BLOCK.x0, x1: BLOCK.x1, back: BLOCK.back, front: BLOCK.front,
-  ways: { left: [1 - BLOCK.x0, 1 - BLOCK.x0], right: [BLOCK.x1 + MORE, BLOCK.x1 + 2], back: [MORE - BLOCK.back, 2 - BLOCK.back], front: [BLOCK.front + MORE, BLOCK.front + 2] },
+  ways: { left: [1 - BLOCK.x0, 1 - BLOCK.x0], right: [BLOCK.x1 + MORE, BLOCK.x1 + 2], back: [BEHIND - BLOCK.back, 2 - BLOCK.back], front: [BLOCK.front + MORE, BLOCK.front + 2] },
   // The left face is a clean cut through all levels: nothing runs on past it.
   high: [-1.5, 4], highFront: [-1.5, 4],
   storeys: [{ foot: 0, top: 21 }], earth: [0, BASE - 1], values: fxValues(CUTAWAY_FX, TOY),

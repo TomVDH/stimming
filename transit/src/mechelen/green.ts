@@ -2,7 +2,7 @@
 // The cycle paths, the zebras and one bed are on the map. The other beds, the trees and the terraces are placed by eye after Street View (April 2026).
 import { fine, nearest, path, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
-import { BLOCK, PILLAR, SQUARE, STREET } from './dims.ts';
+import { BEHIND, BLOCK, MORE, PILLAR, SQUARE, STREET } from './dims.ts';
 import { PLAZAS, ROADS } from './map.ts';
 import { LANES, LIGHTS } from './streets.ts';
 import { ZEBRAS } from './zebras.ts';
@@ -13,14 +13,14 @@ const PATHS: { line: Point[]; half: number }[] = [
   { line: [[-148.1, -91.6], [-123.7, -94.2], [-113.6, -95.3], [-107.1, -96.6], [-103.3, -97.8], [-98.5, -100.1], [-92.4, -104], [-83, -110.9]], half: 1.2 },
   { line: [[-103.3, -97.8], [-114.3, -92.1], [-121.5, -89.6]], half: 1.2 },
   { line: [[-67.8, -108.1], [-58.8, -108], [-46.2, -107.9], [-40.8, -107.7], [-36.4, -106.7]], half: 1.2 },
-  { line: [[-83, -110.9], [-80.7, -112.6], [-76.3, -117.2], [-73, -121.9], [-71.9, -124.2], [-71.2, -126.1], [-70.7, -131.2], [-71.4, -159.5], [-71.6, -170]], half: 0.8 },
-  { line: [[-58.8, -108], [-58.7, -124.2], [-58.5, -128.9], [-57.6, -132.4], [-58, -167.6]], half: 0.8 },
-  { line: [[-36.4, -106.7], [-28.7, -114.8], [-22.4, -121.7], [-15.3, -129], [6.7, -148.7], [30.9, -169.7]], half: 0.8 },
-  { line: [[-25.4, -101.6], [-23.4, -106.3], [-21.3, -109.7], [-18.6, -112.7], [-14.3, -116.9], [-8.1, -123], [1.8, -132], [22.6, -150.4], [44.4, -170.1]], half: 0.8 },
+  { line: [[-83, -110.9], [-80.7, -112.6], [-76.3, -117.2], [-73, -121.9], [-71.9, -124.2], [-71.2, -126.1], [-70.7, -131.2], [-71.4, -159.5], [-71.6, -170], [-74, -262]], half: 0.8 },
+  { line: [[-58.8, -108], [-58.7, -124.2], [-58.5, -128.9], [-57.6, -132.4], [-58, -167.6], [-60, -221], [-61.5, -262]], half: 0.8 },
+  { line: [[-36.4, -106.7], [-28.7, -114.8], [-22.4, -121.7], [-15.3, -129], [6.7, -148.7], [30.9, -169.7], [51, -188], [70, -205], [100, -232], [133, -262]], half: 0.8 },
+  { line: [[-25.4, -101.6], [-23.4, -106.3], [-21.3, -109.7], [-18.6, -112.7], [-14.3, -116.9], [-8.1, -123], [1.8, -132], [22.6, -150.4], [45.2, -170.1], [149.6, -262]], half: 0.8 },
 ];
 const onPlaza = (p: Point) => PLAZAS.some(l => within(p, l));
-/** The part of each path that lies on the block, in short pieces. */
-export const CYCLES = PATHS.map(({ line, half }) => ({ half, line: fine(line, 1).filter(p => p[0] > x0 + 0.2 && p[1] > back + 0.2) }));
+/** The part of each path that lies on the block or behind it, in short pieces. */
+export const CYCLES = PATHS.map(({ line, half }) => ({ half, line: fine(line, 1).filter(p => p[0] > x0 + 0.2 && p[1] > back - BEHIND - 4) }));
 /** A path's height: it lies on the paving, and level over a road. */
 export const pathY = (x: number, z: number) => (onPlaza([x, z]) ? STREET.walk - 0.05 : 0) + 0.045;
 export const offCycles = (p: Point) => Math.min(...CYCLES.map(c => nearest(c.line, p).d - c.half));
@@ -59,9 +59,9 @@ export const TREES: Plant[] = [
 /** A line of road paint: its two ends and half its width. */
 export type Stroke = [a: Point, b: Point, half: number];
 const clear = (p: Point) => Math.hypot(p[0] + 99, p[1] + 86) > 13 && Math.hypot(p[0] + 45, p[1] + 90) > 9 && Math.hypot(p[0] + 12.5, p[1] + 91) > 9 && Math.hypot(p[0] + 13, p[1] + 120) > 11
-  && ZEBRAS.slice(-4).every(z => nearest([[...z.a], [...z.b]], p).d > 4) && p[1] > back + 1 && p[0] < BLOCK.x1 - 1 && p[0] > x0 + 1;
+  && ZEBRAS.slice(-4).every(z => nearest([[...z.a], [...z.b]], p).d > 4) && p[1] > back - BEHIND && p[0] < BLOCK.x1 + MORE && p[0] > x0 + 1;
 /** Strokes of 2.5 m along the middle of the streets with two ways. */
-const MIDDLES: Point[][] = [[[-101.5, -86.7], [-86.7, -95.5], [-81.1, -99.6], [-77, -103.6], [-73.4, -108.3], [-70.2, -113], [-68.1, -116.5], [-66.2, -120.6], [-65, -124.5], [-64.4, -129.6], [-64.5, -137.4], [-65.6, -170]], [[-101.5, -84.6], [-85.7, -82.4], [-70.2, -82], [-62.1, -80.3], [-54.2, -81.5], [-50.3, -84.1]], [[-2.3, -90.9], [2.5, -92.1], [45.1, -92.5], [134, -93]], [[-33, -103.5], [-14.8, -122.8], [36, -167.8]], [[-138, -75], [-120.8, -78.2], [-109.8, -80.6]]];
+const MIDDLES: Point[][] = [[[-101.5, -86.7], [-86.7, -95.5], [-81.1, -99.6], [-77, -103.6], [-73.4, -108.3], [-70.2, -113], [-68.1, -116.5], [-66.2, -120.6], [-65, -124.5], [-64.4, -129.6], [-64.5, -137.4], [-67.5, -244.6], [-67.9, -262]], [[-101.5, -84.6], [-85.7, -82.4], [-70.2, -82], [-62.1, -80.3], [-54.2, -81.5], [-50.3, -84.1]], [[-2.3, -90.9], [2.5, -92.1], [45.1, -92.5], [134, -93], [167, -93.4]], [[-33, -103.5], [-14.8, -122.8], [146.2, -264.7]], [[-138, -75], [-120.8, -78.2], [-109.8, -80.6]]];
 const dashes = MIDDLES.flatMap(line => { const way = path(line); return row(1, way.long - 3, 6).map((s): Stroke => { const a = way.at(s), b = way.at(s + 2.5); return [[a.x, a.z], [b.x, b.z], 0.07]; }); }).filter(([a, b]) => clear(a) && clear(b));
 /** A line across the lane where the cars wait for each light. */
 const stops = LIGHTS.map(({ group }): Stroke => {

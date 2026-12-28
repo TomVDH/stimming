@@ -1,10 +1,11 @@
 ---
 # stimming-aatz
 title: 'Diorama kit: a fountain of water jets, and the jets on Mechelen''s square'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T01:14:49Z
-updated_at: 2026-12-28T01:14:49Z
+updated_at: 2026-12-28T01:44:10Z
 parent: stimming-oz7v
 ---
 
@@ -16,6 +17,10 @@ No fountain stood in `shared/`. The Shader bench chat (epic `stimming-sluc`) and
 - [x] Shader bench card, wiring, Dev rows, docs
 - [x] The jets on the square
 - [x] Look, measure, tests
-- [ ] Tom looks
+- [x] Tom looks (2026-12-27: "Yes, city behind")
 
 A WebGPU half waits for a WebGPU diorama. The card has no tile picture on the bench home yet.
+
+## Summary of Changes
+
+`shared/diorama/fountain.ts`, `fountain-fx.ts`, the card `?m=fountain`, and 27 jets in Mechelen. Commit e2226315c.

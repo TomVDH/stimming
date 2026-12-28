@@ -4,10 +4,10 @@ import type { BufferGeometry } from 'three';
 import { faces } from '../../shapes.ts';
 import { nearest, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BLOCK } from '../dims.ts';
-import { lookOf } from '../houses.ts';
+import { BEHIND, BLOCK, MORE } from '../dims.ts';
+import { lookOf, townLook } from '../houses.ts';
 import type { Look, Tint } from '../houses.ts';
-import { HOUSES, PLAZAS, ROADS } from '../map.ts';
+import { HOUSES, PLAZAS, ROADS, TOWN } from '../map.ts';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import { body, PARTS } from './grey.ts';
 
@@ -21,13 +21,15 @@ const FIELDS = ([[1.1, 0.4, 0.24], [0.95, 0.84, 0.64], [0.5, 0.72, 0.76], [0.8, 
 const part = (a: number, b: number) => { const s = Math.sin(a * 12.99 + b * 78.23) * 43758.5; return s - Math.floor(s); };
 const SHOP = 3.4, STOREY = 3.3, NEAR = 15;
 
+/** The houses on the block, then those of the town behind it. */
+const ALL = [...HOUSES, ...TOWN];
 /** The outline with only its true corners. */
 const corners = (l: readonly Point[]) => l.filter((p, k) => { const a = l[(k || l.length) - 1], b = l[(k + 1) % l.length], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]]; return Math.abs(u[0] * v[1] - u[1] * v[0]) / (Math.hypot(...u) * Math.hypot(...v)) > 0.3; });
 const streetAt = (p: Point) => Math.min(...ROADS.map(l => nearest(l, p).d));
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-const BOXES = HOUSES.map(({ line }) => { const xs = line.map(p => p[0]), zs = line.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
+const BOXES = ALL.map(({ line }) => { const xs = line.map(p => p[0]), zs = line.map(p => p[1]); return [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]; });
 /** True where another house hides the point at height y. */
-const hidden = (own: number, [x, z]: Point, y: number) => HOUSES.some((h, i) => i !== own && h.high > y && x > BOXES[i][0] && x < BOXES[i][1] && z > BOXES[i][2] && z < BOXES[i][3] && within([x, z], h.line));
+const hidden = (own: number, [x, z]: Point, y: number) => ALL.some((h, i) => i !== own && h.high > y && x > BOXES[i][0] && x < BOXES[i][1] && z > BOXES[i][2] && z < BOXES[i][3] && within([x, z], h.line));
 
 /** Turns a face so that it looks up, or away from the middle c. */
 function out(q: number[][], [cx, cz]: Point) {
@@ -51,7 +53,9 @@ function hip(line: readonly Point[], eaves: number, ridge: number, tiles: Color)
 function side(i: number, a: Point, b: Point, off: Point, eaves: number, l: Look) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]), u: Point = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], turn = Math.atan2(off[0], off[1]);
   const at = (s: number, d: number): Point => [a[0] + u[0] * s + off[0] * d, a[1] + u[1] * s + off[1] * d];
-  if (long < 2.6 || Math.max(a[0], b[0]) < BLOCK.x0 + 0.4 || Math.max(a[1], b[1]) < BLOCK.back + 0.4) return;
+  if (long < 2.6 || Math.max(a[0], b[0]) < BLOCK.x0 + 0.4 || Math.max(a[1], b[1]) < BLOCK.back - BEHIND - 4 || Math.min(a[0], b[0]) > BLOCK.x1 + MORE) return;
+  // From behind, the town fades away, so its far sides need no windows.
+  if (i >= HOUSES.length && off[1] < -0.3) return;
   // A front looks at a street, or over the paving of the square.
   const front = (streetAt(mid(a, b)) < NEAR || PLAZAS.some(p => within(at(long / 2, 5), p))) && !hidden(i, at(long / 2, 2.5), 3), frame = l.dark ? BLACK : PALE;
   const put = (g: BufferGeometry, tone: Tone, s: number, y: number, d: number, tint?: Color) => { const [x, z] = at(s, d); PARTS.add(g.rotateY(turn).translate(x, y, z), tone, undefined, tint); };
@@ -104,11 +108,11 @@ function side(i: number, a: Point, b: Point, off: Point, eaves: number, l: Look)
 }
 /** The longest side of house i, for the count of windows on its other sides. */
 const longest = (i: number) => { const l = lines[i]; return Math.max(...l.map((p, k) => { const q = l[(k + 1) % l.length]; return streetAt(mid(p, q)) < NEAR || PLAZAS.some(z => nearest(z, mid(p, q)).d < 6) ? Math.hypot(q[0] - p[0], q[1] - p[1]) : 0; }), 5); };
-const lines = HOUSES.map(({ line }) => { const c = corners(line); return c.length === 4 ? c : line; });
+const lines = ALL.map(({ line }) => { const c = corners(line); return c.length === 4 ? c : line; });
 /** Builds the houses. They sink when they are in the way, so they stay out of the distance field. */
 export function houses() {
-  HOUSES.forEach(({ high }, i) => PARTS.into('back', () => {
-    const l = lookOf(i), line = lines[i], tint = rgb(l.tint), n = line.length, area = line.reduce((s, p, k) => { const q = line[(k + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+  ALL.forEach(({ high }, i) => PARTS.into('back', () => {
+    const line = lines[i], l = i < HOUSES.length ? lookOf(i) : townLook(i - HOUSES.length, high, longest(i)), tint = rgb(l.tint), n = line.length, area = line.reduce((s, p, k) => { const q = line[(k + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
     const sides = line.map((p, k) => streetAt(mid(p, line[(k + 1) % n]))), f = sides.indexOf(Math.min(...sides)), deep = n === 4 ? Math.hypot(line[(f + 2) % 4][0] - line[(f + 1) % 4][0], line[(f + 2) % 4][1] - line[(f + 1) % 4][1]) : 0;
     // A ridge needs four corners. Other outlines slope up from every side, and a low house has a flat roof.
     const roof = high < 6 ? 'flat' : l.roof === 'gable' && !(deep > 5 && deep < 26) ? 'hip' : l.roof, eaves = roof === 'gable' ? high - Math.min(l.rise ?? 3.4, deep * 0.3) : roof === 'hip' ? high - (l.rise ?? 2.8) : high, tiles = TILES[l.tiles ?? 1];

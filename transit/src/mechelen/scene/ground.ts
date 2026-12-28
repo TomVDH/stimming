@@ -11,8 +11,9 @@ import { band, body, PARTS } from './grey.ts';
 
 const { x0, x1, back, front } = BLOCK, { bikes, stop, tunnel, park, trench } = ROOMS, high = STREET.road;
 /** The line between the station's own stone and the pavements of the town. It runs along the middle of the streets. */
-const LINE: Point[] = [[x0, -74.6], [-137.4, -75], [-120.8, -78.2], [-109.8, -80.6], [-101.5, -85.6], [-85.7, -82.4], [-70.2, -82], [-62.1, -80.3], [-54.2, -81.5], [-46.7, -88], [-11.6, -88.6], [2.5, -92.1], [45.1, -92.5], [x1, -93]], CRUST = 0.06;
-const TOWN = new Color(0.8, 0.74, 0.7);
+const LINE: Point[] = [[x0, -74.6], [-137.4, -75], [-120.8, -78.2], [-109.8, -80.6], [-101.5, -85.6], [-85.7, -82.4], [-70.2, -82], [-62.1, -80.3], [-54.2, -81.5], [-46.7, -88], [-11.6, -88.6], [2.5, -92.1], [45.1, -92.5], [x1, -93]], TOWN = new Color(0.8, 0.74, 0.7);
+/** The thickness of the paving, and the colour of the town's. */
+export const CRUST = 0.06, PAVING = TOWN;
 /** Builds the soil in layers, from the square down. */
 export function soil() {
   const under = LOW.floor - LOW.slab, deep = PARK.floors[2] - PARK.slab;

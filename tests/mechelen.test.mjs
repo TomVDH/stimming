@@ -1,8 +1,8 @@
 // Transit hub, Mechelen: the pure sizes. What stands on the map, and what the plan for 2030 adds, must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, offSlant, PARK, PILLAR, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
-import { HOUSES, PLATFORMS, ROOF, TANGENT, TRACKS } from '../transit/src/mechelen/map.ts';
+import { BEHIND, BLOCK, BOXES, BUSES, DECK, edges, feet, flights, from, HALL, holeOver, LOW, middle, MORE, offSlant, PARK, PILLAR, RACKS, RAILS, ROAD, ROADS, roadY, ROOMS, SLANT, SLANT_WIDE, SQUARE, stops, STREET, WAVE, waveAt, WELL } from '../transit/src/mechelen/dims.ts';
+import { HOUSES, PLATFORMS, ROOF, TANGENT, TOWN, TOWN_TREES, TRACKS } from '../transit/src/mechelen/map.ts';
 import { LINES, makeTrains, place, shown, STOCK, stopOf } from '../transit/src/mechelen/trains.ts';
 import { makeBuses } from '../transit/src/mechelen/buses.ts';
 import { bay, ROUTES } from '../transit/src/mechelen/lanes.ts';
@@ -15,7 +15,7 @@ import { makeCyclists } from '../transit/src/mechelen/cyclists.ts';
 import { offPaths, PATHS, RAMP, RIDES } from '../transit/src/mechelen/paths.ts';
 import { BEDS, CYCLES, JETS, offCycles, offStreets, PIERS, PLANTERS, STROKES, TERRACES, TREES } from '../transit/src/mechelen/green.ts';
 import { POSTS, STRIPS } from '../transit/src/mechelen/lamps.ts';
-import { lookOf, LOOKS } from '../transit/src/mechelen/houses.ts';
+import { lookOf, LOOKS, townLook } from '../transit/src/mechelen/houses.ts';
 import { BEAM, footAt, HOLDS, MASTS, mastsAt, pieces, trackZ, WIRE } from '../transit/src/mechelen/wires.ts';
 import { modelFor, ROWS } from '../transit/src/mechelen/bikes.ts';
 import { COLUMNS } from '../transit/src/mechelen/columns.ts';
@@ -23,6 +23,8 @@ import { BOARDS, footOf, ROAD_SIGNS, SCREENS, sidesOf } from '../transit/src/mec
 import { fine, nearest, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 && z >= BLOCK.back && z <= BLOCK.front;
+/** The block with the town behind it and past its right end. */
+const inTown = ([x, z]) => x >= BLOCK.x0 && x <= BLOCK.x1 + 46 && z >= BLOCK.back - 96;
 const steps = (a, b, n) => Array.from({ length: Math.floor((b - a) / n) + 1 }, (_, i) => a + i * n);
 
 test('the block is 275 by 273 m, with the whole city square', () => {
@@ -289,7 +291,22 @@ test('each look belongs to a house, and its floors fit the height from the map',
 
 test('the houses stand behind the square, with a height from the surface picture', () => {
   assert.ok(HOUSES.length > 15);
-  for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 22); for (const p of line) assert.ok(onBlock(p) && p[1] < -100); }
+  for (const { high, line } of HOUSES) { assert.ok(high > 2.5 && high < 22); assert.ok(line.some(onBlock)); for (const p of line) assert.ok(inTown(p) && p[1] < -100); }
+});
+
+test('the town behind stands clear of the block, of its streets and of the houses, and the traffic runs out in the dark', () => {
+  assert.ok(TOWN.length > 60 && TOWN_TREES.length > 15);
+  for (const [i, { high, line }] of TOWN.entries()) {
+    assert.ok(high >= 2.5 && high < 22);
+    // A sliver of a house may lie on the block's edge.
+    for (const p of line) assert.ok(inTown(p) && (p[1] < BLOCK.back + 2 || p[0] > BLOCK.x1 - 2), `${p}`);
+    const { storeys, bays, roof } = townLook(i, high, 12);
+    assert.ok(storeys * 2.4 < high && bays > 0 && (roof === 'flat' || high > 7));
+  }
+  for (const [x, z] of TOWN_TREES) assert.ok(inTown([x, z]) && offStreets([x, z]) > 0.5 && ![...HOUSES, ...TOWN].some(h => within([x, z], h.line)), `a tree at ${x}, ${z}`);
+  for (const { line } of CYCLES) for (const p of line) assert.ok(!TOWN.some(h => within(p, h.line)), `a cycle path in a house at ${p}`);
+  // A car comes and goes where the fade hides most of it.
+  for (const l of LANES.filter(q => q.place === 'square')) for (const k of [0, 2 * l.long]) { const x = l.spots[k], z = l.spots[k + 1]; assert.ok(x < BLOCK.x0 || x > BLOCK.x1 + MORE - 4 || z < BLOCK.back - BEHIND, `${l.id} ends at ${x}, ${z}`); }
 });
 
 test('trains keep left, and each opens its doors to its own platform', () => {
