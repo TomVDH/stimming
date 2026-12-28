@@ -18,7 +18,7 @@ import { viewResolution } from './view-resolution.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { BLOOM, CAMERA, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir, viewFog } from './view-dev.js';
+import { BLOOM, CAMERA, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, PROBE, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir, viewFog } from './view-dev.js';
 import { makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
@@ -95,7 +95,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const rest = () => renderer._animation.stop();
   // The smoothing settles in about 48 frames; then the page rests.
   const SETTLE = 48;
-  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, due = true;
+  let shown = true, queued = 0, frames = 0, left = 0, then = performance.now(), awake = 0, seconds = 40, stale = false, due = true, probing = false, nextLane = 0;
   const resolution = viewResolution();
   let measure = null, timing = false;
   let full = 1;
@@ -238,6 +238,9 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     renderer.setRenderTarget(film.frame(at));
     screen.render();
     renderer.setRenderTarget(null);
+    // The sedan's picture of the lane draws a part each frame.
+    if (alley.sedan?.ride && !alley.sedan.ride.done && seconds >= nextLane) { alley.mirrorLane(); nextLane = seconds + 0.4; }
+    if (probing && alley.probe.step(alley.scene)) left = Math.max(left, 4);
     film.render(at);
     measure?.(at);
     frames++;
@@ -314,6 +317,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
       film.reset();
     }
     if (bag === shade || bag === mirror || key === 'bounce') reshade();
+    if (bag === PROBE) { alley.probe.set(PROBE); alley.mirrorLane(); }
+    if (bag === SCENE || bag === SEDAN) alley.mirrorLane();
     ask();
   };
   if (query.has('dev') || query.has('bench')) window.alley = { rest() { awake = 0; }, resolution, wx, sky, setSky, rain, inlet, get clock() { return clock; }, goTo, env, alley, grade, screen, shade, reshade, renderer, pov, light, drag, draw, relight, backend, loaded: performance.now() - began };
@@ -349,6 +354,9 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   for (let i = 0; i < 40 && due && alley.u.cloud.value; i++) await new Promise(done => setTimeout(done, 50));
   // The first picture is ready when the graphics card has drawn it.
   await renderer.backend.device?.queue.onSubmittedWorkDone();
+  // The sedan mirrors the lane as soon as those shaders stand.
+  alley.probe.set(PROBE);
+  alley.probe.ready(alley.scene).then(() => { probing = true; ask(); });
   return {
     goTo, setSky,
     /** Looks down the lane again. */

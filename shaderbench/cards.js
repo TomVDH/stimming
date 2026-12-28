@@ -64,6 +64,7 @@ import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
 import { POLLEN_FX } from '../shared/pollen-fx.js';
 import { FARLIGHTS_FX } from '../shared/farlights-fx.js';
+import { REFLECTPROBE_FX } from '../shared/reflectprobe-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
@@ -881,6 +882,14 @@ export const BENCH = {
     units: { up: [100, ' %', 0], yaw: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
     ...fromFront(FARLIGHTS_FX, [['up', 'Lamps', 0, 1, 0.01, 1], ['yaw', 'Yaw', -20, 20, 0.1, 0], ['zoom', 'Zoom', 0.5, 8, 0.05, 1]], {
       up: 'How far the lamps are up. At dusk they come on one after another.', yaw: 'Turns the camera, as a drag on the picture does.', zoom: 'How near the camera brings the lights.',
+    }) },
+  // Chosen things mirror the scene round them, from a capture in six directions (stimming-779c).
+  reflectprobe: { name: 'Reflection probe', file: 'reflectprobe-tsl.js',
+    family: 'light', scene: 'Test room', sheet: true, load: () => import('./reflectprobebench.js'), needs: 'WebGPU', run: ['play'], off: { amount: 0 }, read: backendRead, dragsKnobs: true,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    units: { sun: [1, '\u00d7', 2], lamp: [1, '\u00d7', 2], zoom: [1, '\u00d7', 2] },
+    ...fromFront(REFLECTPROBE_FX, [['rough', 'Roughness', 0, 1, 0.01, 0.04], ['sun', 'Sun', 0, 2, 0.01, 1], ['lamp', 'Lamp', 0, 8, 0.05, 4], ['zoom', 'Zoom', 0.7, 2, 0.05, 1]], {
+      rough: 'How matt the ball is. A matt ball mirrors a softer picture.', sun: 'How bright the sun through the window is.', lamp: 'How bright the lamp at the ceiling is.', zoom: 'How near the camera stands.',
     }) },
   // What things are made of: concrete, wood, brick, asphalt, leaves, tower walls (stimming-tcaj).
   surfaces: { name: 'Surfaces', file: 'surfaces.js',

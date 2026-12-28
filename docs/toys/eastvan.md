@@ -81,6 +81,7 @@ The View draws with these. Each has a Shader bench card or a front in `shared/`,
 | `grade-tsl.ts` | Tone mapping and colour; its rows stand in the Dev groups Colour grade |
 | `trafficsim.ts` | The drivers |
 | `farlights-tsl.ts` | The town's far lamps, and the twinkle of far lamps and windows |
+| `reflectprobe-tsl.ts` | What the green sedan mirrors: the garages, the fences, the poles and the lamps round it |
 | `three-post-tsl.ts` * | Bokeh, for the soft distance; its two values stand in the group Distance blur |
 | `vehicles/` * | The cars and the trolleybus |
 <!-- /gen:shared -->
@@ -127,7 +128,7 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 
 **Downtown.** It stands at its true place and size (Tom, 2026-12-27: "lets make dwntown realistic size"). Only the far shore is composed: past 5.2 km it swings 13° to the left, and its peaks stand up to a third taller. `bands()` in `build.py` splits each tower wall into upright bands, as Vancouver's towers have them: plain concrete, glass, balcony stacks, square windows or long window rows. The windows come from the shared `towerWall`. Harbour Centre is built after photos. Tower bands thinner than about a pixel are left out. From 60 m to 900 m, `pack.py` also leaves out detail thinner than a pixel.
 
-**Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) starts in one of nine spots, facing either way. `&spot=0` to `&spot=17` pins a pose. Its near model adds 2.1 MB (gzip) and 222k triangles. It is the model of 2026-12-27. `greenSedan()` in `alley.js` calls the shared `dressCar()` of `vehicles/looks-tsl.ts` for the metallic paint, the ribs of the lamps, their light-passing plastic and the glass; the toy sets only a thinner, duller coat. The car mirrors a street: its own small sky has garages and fences in front of the low part. It keeps its contact patch when parked, with a small one under each tyre. The glow of its cabin lining follows the sun.
+**Cars.** The pickup on the lawn is the shared one, with old coats. The green sedan (Tom's car, kind `compact`) starts in one of nine spots, facing either way. `&spot=0` to `&spot=17` pins a pose. Its near model adds 2.1 MB (gzip) and 222k triangles. It is the model of 2026-12-27. `greenSedan()` in `alley.js` calls the shared `dressCar()` of `vehicles/looks-tsl.ts` for the metallic paint, the ribs of the lamps, their light-passing plastic and the glass; the toy sets only a thinner, duller coat. The car mirrors the real lane (Tom, 2026-12-28): the shared Reflection probe captures it from the car's place, in seven frames. It captures again when the hour, the light, a part or the spot changes, and every 0.4 s on the drive. Until the first capture, a small sky with a dark low part stands in. The other cars and the sedan itself do not show in it. Dev: Reflection probe. It keeps its contact patch when parked, with a small one under each tyre. The glow of its cabin lining follows the sun.
 
 **Drive downhill.** Open `?at=6&spot=drive` (or `&spot=18`). In Dev, Green sedan → Play starts or repeats the drive. Park returns the sedan to the selected spot. The camera stays free. The sedan starts 7 m down the alley, plus any forward camera offset, reaches 16 km/h and brakes to a stop at 170 m, before Commercial Diversion. Reduced motion holds it at the start.
 
@@ -185,7 +186,7 @@ The new trees come from four detailed models that Tom supplied (Jungle Jim, CC B
 
 ## Render pipeline
 
-The View, in order: the cloud march, the fog march (half size), the scene with soft shade and mirror, smoothing over frames, fog, rain, then bloom, the grade and Film. The sun's shadows draw again only when the camera or the sun moves, so moving cars take a soft dark patch, not a cast shadow.
+The View, in order: the cloud march, the fog march (half size), the scene with soft shade and mirror, smoothing over frames, fog, rain, then bloom, the grade and Film. A lane capture for the sedan draws one part after the scene, for seven frames. The sun's shadows draw again only when the camera or the sun moves, so moving cars take a soft dark patch, not a cast shadow.
 
 ## Sound
 

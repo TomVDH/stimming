@@ -13,6 +13,7 @@ import { leafMap, shingleMaps } from '../shared/surfaces-outdoor.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { dressCar } from '../shared/vehicles/looks-tsl.js';
+import { makeReflectionProbe } from '../shared/reflectprobe-tsl.js';
 import { makePaints } from './alley-paints.js';
 import { makeTraffic } from './alley-traffic.js';
 import { sedanMotion } from './sedan-drive.js';
@@ -210,6 +211,9 @@ export function pickSpot(places, pick = null) {
   return n & 1 ? { ...spot, ahead: spot.ahead.map(v => -v) } : spot;
 }
 
+// The sedan's reflections: the eye's height over the ground, and half the lane, in metres.
+const PROBE_UP = 0.9, LANE_HALF = 3.6;
+
 // A lamp's colour, its strength on the screen, its reach in metres and its cone.
 const LAMPS = { street: [[1, 0.76, 0.50], 420, 46, 1.12, 0.85], corner: [[1, 0.80, 0.56], 620, 60, 1.15, 0.8], door: [[1, 0.50, 0.20], 46, 16, 1.25, 1] };
 
@@ -278,19 +282,23 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   scene.fogNode = fog(horizon(normalize(positionWorld.sub(cameraPosition))), float(1).sub(exp(length(positionWorld.sub(cameraPosition)).div(-1000).mul(thick))));
 
   // The fill: the sky above, and pale ground below.
-  const room = new THREE.Scene(), roomMat = new THREE.NodeMaterial();
-  roomMat.side = THREE.BackSide;
-  // 1 while the room draws what a car mirrors: garages and fences stand in front of the low sky.
-  const street = uniform(0);
-  roomMat.fragmentNode = Fn(() => {
-    const d = normalize(positionWorld).toVar();
-    const up = cloudy(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
-    const down = horizon(d).mul(0.10).add(u.keyC.mul(max(u.key.y, 0)).mul(0.03));
-    // Bright low haze greys the shade: clear sky alone turns it cobalt.
-    const c = mix(down, mix(up, down.mul(1.4), smoothstep(0.42, 0.2, d.y).mul(street)), smoothstep(-0.05, 0.02, d.y)).toVar();
-    return vec4(mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.4), 1);
-  })();
-  room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), roomMat));
+  const room = new THREE.Scene();
+  // street is 1 while the room draws what a car mirrors: garages and fences stand in front of the low sky.
+  const street = uniform(0), fill = uniform(1);
+  const roomLook = (street, gain) => {
+    const m = new THREE.NodeMaterial();
+    m.side = THREE.BackSide;
+    m.fragmentNode = Fn(() => {
+      const d = normalize(positionWorld.sub(cameraPosition)).toVar();
+      const up = cloudy(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
+      const down = horizon(d).mul(0.10).add(u.keyC.mul(max(u.key.y, 0)).mul(0.03));
+      // Bright low haze greys the shade: clear sky alone turns it cobalt.
+      const c = mix(down, mix(up, down.mul(1.4), smoothstep(0.42, 0.2, d.y).mul(street)), smoothstep(-0.05, 0.02, d.y)).toVar();
+      return vec4(mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.4).mul(gain), 1);
+    })();
+    return m;
+  };
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), roomLook(street, 1)));
   const pmrem = new THREE.PMREMGenerator(renderer);
 
   const sun = new THREE.DirectionalLight(0xffffff, 1);
@@ -358,8 +366,39 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
     scene.add(mesh);
   }
 
+  // What the sedan mirrors: the lane round it, and the sky as bright as the fill light has it.
+  const probe = makeReflectionProbe(TSL, THREE, renderer), skyBall = probe.sky(roomLook(float(0), fill));
+  skyBall.material.depthWrite = false;
+  probe.see(...scene.children.filter(o => (o.isLight || o.isMesh) && o !== ball && !traffic.materials.includes(o.material)), ...lamps);
+  for (const o of sets.pickup ?? []) o.traverse(part => probe.see(part));
+  scene.add(skyBall);
+
+  let stood = { key: '' };
+  /** Captures the lane from the sedan's place. A parked car looks for the walls beside it. */
+  const mirrorLane = () => {
+    const { group } = car, turn = group.getWorldQuaternion(new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(turn);
+    const at = group.getWorldPosition(new THREE.Vector3()).addScaledVector(up, PROBE_UP);
+    const beside = sign => {
+      ray.set(at, new THREE.Vector3(0, 0, sign).applyQuaternion(turn));
+      ray.far = 9;
+      return Math.max(1.2, ray.intersectObjects(solid, false)[0]?.distance ?? 9);
+    };
+    // The walls beside a parked car stay, so it looks once.
+    const key = [...at, ...turn].map(v => v.toFixed(2)).join();
+    if (!sedan?.ride && stood.key !== key) stood = { key, left: beside(-1), right: beside(1) };
+    const { left, right } = sedan?.ride ? { left: LANE_HALF, right: LANE_HALF } : stood;
+    probe.ask(at, { turn, lo: [-30, -PROBE_UP, -left], hi: [30, 40, right] });
+  };
+
   // The walls, the poles and the roofs can hide the sun.
   const ray = new THREE.Raycaster(), solid = scene.children.filter(m => m.isMesh && !m.isInstancedMesh && /^(paint|wall|shingle|polewood|boards|cans|planks)\//.test(m.name));
+  let dressed = null;
+  const dressCoats = () => {
+    // The node holds the sky's level, so the material adds none.
+    for (const m of coats) Object.assign(m, { envMap: near.texture, envMapIntensity: 1 });
+    probe.dress(coats, (d, level) => TSL.pmremTexture(near.texture, d, level).mul(fill));
+    return true;
+  };
   // One target for every hour, so no material builds again.
   let env = null, near = null, seen = '', looked = { key: '', clear: true };
   return {
@@ -373,8 +412,9 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
     },
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
      * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
-    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, sunShare = 1, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, low = 0, lowTop = 40, fill = 2.2 } = {}, refresh = true) {
-      scene.environmentIntensity = fill;
+    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, sunShare = 1, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, low = 0, lowTop = 40, fill: skyFill = 2.2 } = {}, refresh = true) {
+      scene.environmentIntensity = skyFill;
+      fill.value = skyFill;
       u.sun.value.set(...dir);
       u.moon.value.set(...moon);
       u.key.value.set(...key);
@@ -418,8 +458,12 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       street.value = 1;
       near = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: near });
       street.value = 0;
-      for (const m of coats) Object.assign(m, { envMap: near.texture, envMapIntensity: scene.environmentIntensity });
+      dressed ??= dressCoats();
+      mirrorLane();
     },
+    probe,
+    /** Captures the lane again, after a part or the sedan moved. */
+    mirrorLane,
     /** pov: bearing and pitch in degrees, lens in mm; metres from the eye down the alley, to its right and up. The eye keeps its height over the asphalt. */
     look({ bearing, pitch, lens, ahead = 0, side = 0, lift = 0 }, w, h) {
       const b = bearing * Math.PI / 180, p = pitch * Math.PI / 180, { ahead: way, z } = head.lane, at = Math.max(0, Math.min(z.length - 1.001, ahead)), i = Math.floor(at), rise = z[i] + (z[i + 1] - z[i]) * (at - i) - z[0];

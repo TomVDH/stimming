@@ -188,6 +188,8 @@ menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.t
 menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.ts');
 // Far lights: far lamps as points that twinkle, for WebGPURenderer (stimming-snn8).
 menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
+// Reflection probe: chosen things mirror the scene round them, for WebGPURenderer (stimming-779c).
+menuEntries.push('shared/reflectprobe-fx.ts', 'shared/reflectprobe-tsl.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

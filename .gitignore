@@ -198,6 +198,8 @@ shared/lens-fx.js
 /shared/pollen.js
 /shared/farlights-fx.js
 /shared/farlights-tsl.js
+/shared/reflectprobe-fx.js
+/shared/reflectprobe-tsl.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

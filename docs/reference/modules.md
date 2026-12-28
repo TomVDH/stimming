@@ -611,6 +611,21 @@ Works with: Daytime, Surfaces, Screen-space GI and reflections, Fog.
 | Beacon pulse | `pulse` | 0 % | 100 % | 100 % | How deep the red beacons on tall roofs pulse. |
 | Image motion | `dance` | 0 px | 2 px | 0.35 px | How far a light jumps about at ten kilometres. |
 
+### Reflection probe
+
+Card: [`shaderbench/?m=reflectprobe`](../../shaderbench/?m=reflectprobe). Files: `shared/reflectprobe-tsl.js`.
+Backends: WebGPU `reflectprobe-tsl.js`, WebGL2 `reflectprobe-tsl.js`.
+Scene: Test room.
+Role: Effect. Systems: none.
+Works with: Screen-space GI and reflections, Daytime, Surfaces, Vehicles.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Strength | `amount` | 0 % | 100 % | 100 % | How much of the captured scene shows. At 0 only the sky reflects. |
+| Capture distance | `reach` | 10 m | 200 m | 60 m | Things farther away than this do not reflect. |
+| Box projection | `box` | Off | On | On | Puts near walls and ground at their true place in the reflection. |
+| Faces per frame | `faces` | 1 | 6 | 1 | Parts of the capture drawn in one frame; 6 is quickest and costs most. |
+
 ## Post
 
 ### Grade
