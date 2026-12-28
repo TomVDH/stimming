@@ -1,8 +1,9 @@
 // Transit hub, Vancouver Waterfront: the street. The lanes, the lights, the traffic, the wires, the ways of the people and the crowd.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BLOCK, LEDGE, moored, SLIPS, street, YARD } from '../transit/src/waterfront/dims.ts';
-import { LOTS, STATION as HOUSE, TOWERS } from '../transit/src/waterfront/map.ts';
+import { BLOCK, feet, LEDGE, moored, PIER, PLATFORM, SLIPS, street, toTrack, WALK, YARD } from '../transit/src/waterfront/dims.ts';
+import { COACH, HALL, HOUSES, LOTS, METRO, PIER as RAFT, STATION as HOUSE, TOWERS, TREES } from '../transit/src/waterfront/map.ts';
+import { INSIDE, MASTS as YARDS, PARKS, POSTS, ROADSIDE, SQUARE, STREET } from '../transit/src/waterfront/lamps.ts';
 import { CORDOVA, HALF, IDS, KERBS, kerbArc, LANES, MASTS, OVER, pose, ROUTES as BUSES, SEYMOUR, STOPS } from '../transit/src/waterfront/lanes.ts';
 import { FLEET, HALT, lamp, LIGHTS, makeTraffic, timeLeft } from '../transit/src/waterfront/traffic.ts';
 import { HOLDERS, LINES, pastKerb } from '../transit/src/waterfront/wires.ts';
@@ -143,4 +144,32 @@ test('five minutes of people: they walk, board and get off, and nobody walks ove
 test('the hours ask for no more than the most', () => {
   for (let h = 0; h < 24; h += 0.1) assert.ok(peopleAt(h) <= MOST.people && carsAt(h) <= MOST.cars && peopleAt(h) > 0, `${h}`);
   assert.ok(peopleAt(8.3) > 2 * peopleAt(6) && carsAt(17.4) > carsAt(23));
+});
+
+test('each lamp post stands on the block, clear of roads, tracks, bays, trees and houses', () => {
+  const lanes = IDS.flatMap(id => { const l = LANES[id], p = P(); return Array.from({ length: Math.floor(l.long) }, (_, s) => { pose(l, s, p); return [p.x, p.z]; }); });
+  assert.ok(STREET.length > 14 && ROADSIDE.length > 5 && YARDS.length > 5 && PARKS.length > 9 && SQUARE.length > 7);
+  for (const { x, z, foot, high, dx, dz, reach } of POSTS) {
+    const at = `a post at ${x.toFixed(1)}, ${z.toFixed(1)}`;
+    assert.ok(onBlock({ x, z }) && onBlock({ x: x + dx * reach, z: z + dz * reach }), at);
+    assert.ok(lanes.every(q => Math.hypot(q[0] - x, q[1] - z) > 1.5), `${at} on a lane`);
+    for (const h of [HOUSE, ...TOWERS.map(t => t.line), ...HOUSES.map(h => h.line)]) assert.ok(!within([x, z], h), `${at} in a house`);
+    assert.ok(TREES.every(t => Math.hypot(t[0] - x, t[1] - z) > 1), `${at} in a tree`);
+    if (foot === YARD) {
+      assert.ok(toTrack([x, z]) > 2.6, `${at} on a track`);
+      assert.ok(feet().every(f => Math.hypot(f.x - x, f.z - z) > 3), `${at} in the walkway's feet`);
+      assert.ok(nearest(WALK.line, [x, z]).d > WALK.wide / 2 + 1 || foot + high < WALK.floor - 0.4, `${at} in the walkway`);
+    }
+    for (const b of BAYS) { const u = (x - b.x) * b.dx + (z - b.z) * b.dz, v = (z - b.z) * b.dx - (x - b.x) * b.dz; assert.ok(Math.abs(u) > 2.8 || Math.abs(v) > 1.4, `${at} in a bay`); }
+  }
+});
+
+test('a street lamp hangs over the road and the wires, and a lamp under a roof leaves room for people', () => {
+  for (const { x, z, dx, dz, reach, high } of STREET) { assert.ok(pastKerb([x + dx * reach, z + dz * reach]) < pastKerb([x, z]) - 2); assert.ok(high > WIRE.post); }
+  assert.ok(INSIDE.length > 100 && INSIDE.length < 160, `${INSIDE.length} lamps`);
+  for (const { x, y, z } of INSIDE) {
+    // The floor under a lamp is the highest one that lies under it.
+    const under = [within([x, z], RAFT) && PIER.deck, within([x, z], METRO) && PLATFORM.metro, within([x, z], COACH) && PLATFORM.coach, (within([x, z], HALL) || nearest(WALK.line, [x, z]).d < WALK.wide / 2) && WALK.floor, z > 60 && street(x, z)].filter(f => typeof f === 'number' && f < y);
+    assert.ok(under.length && y - Math.max(...under) > 2.4, `a lamp at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`);
+  }
 });

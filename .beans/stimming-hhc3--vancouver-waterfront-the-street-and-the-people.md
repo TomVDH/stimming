@@ -1,11 +1,11 @@
 ---
 # stimming-hhc3
 title: 'Vancouver Waterfront: the street and the people'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-28T04:15:28Z
-updated_at: 2026-12-28T09:11:39Z
+updated_at: 2026-12-28T21:41:48Z
 parent: stimming-yjbi
 ---
 
@@ -21,6 +21,10 @@ Tom, 2026-12-27: "Good, build the street".
 - [x] The parked cars are the shared ones
 - [x] The wires and poles as a part of the toy that a second place can use (`transit/src/trolley.ts`)
 - [x] Reduced motion, tests, docs, frame time
-- [ ] Tom looks
+- [x] Tom looks: "Good, build stage 6", 2026-12-28
 
 2026-12-28: `transit/src/trolley.ts` and `transit/src/scene/trolley.ts` stand first, because The Drive needs them too. Tom: 'Go on'.
+
+## Summary of Changes
+
+Cars, trolleybuses with their wires, and people move on the street, in the hall, on the platforms and on the pier. Built in b8f324ae5 and b3103d59c.

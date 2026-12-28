@@ -11,6 +11,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `traffic.ts` | The cars and the trolleybuses: the lights, who drives where, the stops (pure, tested) |
 | `parking.ts` | The parked cars and their bays (pure, tested) |
 | `wires.ts` | The street poles, the cross wires and the line over each lane of the trolleybuses, on `../trolley.ts` (pure, tested) |
+| `lamps.ts` | Where the lamps hang: street poles, posts and roofs (pure, tested) |
 | `stops.ts` | The kerb, the doors and the sign at each bus stop (pure, tested) |
 | `zebras.ts` | The three crossings, and which lanes lie on them (pure, tested) |
 | `floors.ts` | Where people can walk, and the stairs and doors between the floors (pure, tested) |
@@ -31,6 +32,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/cars.ts` | The cars and the trolleybuses where the traffic has them, and the parked cars |
 | `scene/corner.ts` | Lane marks, round kerbs, crossings, the traffic lights, and the signs at the stops |
 | `scene/wires.ts` | The street poles and the trolley wires |
+| `scene/lamps.ts` | The arms, posts, heads and glowing faces of the lamps, on the kit's lamps |
 | `scene/people.ts` | The people's cards, and who rides |
 | `scene/light.ts` | All of the light, and the shared vehicles |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |

@@ -15,6 +15,7 @@ import { CUT, PUDDLE } from './scene/grey.ts';
 import { placeCars, road, runCars } from './scene/cars.ts';
 import { dimSignals } from './scene/corner.ts';
 import { placeFerries, runFerries } from './scene/ferry.ts';
+import { LAMPS } from './scene/lamps.ts';
 import { GI, LIGHTS, LIT, RAIN, RAYS, V } from './scene/light.ts';
 import { busyPeople, FIGURES, runPeople } from './scene/people.ts';
 import { placeTrains, runTrains, TRAINS } from './scene/trains.ts';
@@ -31,7 +32,7 @@ export const DAY = makeDay({
   renderer, world: WORLD, lit: LIT, gi: GI, lights: LIGHTS, rays: RAYS, cut: CUT, weather: WEATHER,
   // The sun is true in the afternoon: it stands over the city.
   hour: OPENS, tau: HOUR.tau, runs: FIRST_HOUR === 'day', front: { hour: HOURS.afternoon, way: SUN }, pace: paceAt, streets(hour, how) { TRAINS.set(hour); road.want = carsAt(hour); busyPeople(peopleAt(hour), how); },
-  tell({ exposure, day }) { dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },
+  tell({ lamps, exposure, day }) { LAMPS.shine(lamps); dimSignals(1 / exposure); FIGURES.dim(0.3 + 0.7 * day); },
 });
 // The loop moves the weather's own clock, so the sea only reads the weather.
 const SEA = makeSea({ weather: Object.create(WEATHER.conditions, { to: { value: () => {} } }) as typeof WEATHER.conditions }).join({ blockwater: HARBOUR });

@@ -3,8 +3,8 @@ import { beside, fine, path, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { faces, strips } from '../../shapes.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
-import { feet, PIER, PLATFORM, PLAZA, RAIL, STAIRS, STATION, street, toTrack, WALK, WELL, YARD } from '../dims.ts';
-import { COLUMNS, DOORS, DOWN } from '../floors.ts';
+import { COLUMNS, feet, PIER, PLATFORM, PLAZA, RAIL, STAIRS, STATION, street, toTrack, WALK, WELL, YARD } from '../dims.ts';
+import { DOORS, DOWN } from '../floors.ts';
 import { COACH, HALL, METRO, PLAZA as DECK, STATION as LINE, TRACKS } from '../map.ts';
 import { band, bar, blocksIn, body, column, PARTS, post } from './grey.ts';
 

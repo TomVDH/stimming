@@ -23,6 +23,8 @@ export const WALK = { floor: YARD + 7, roof: 16.7 - ZERO, wide: WAY.wide, line: 
 export const PLAZA = { top: 0.12, thick: 1.2 };
 /** The old station: its cornice, its roof's top, and the columns of its front. The first two are from the roof survey. */
 export const STATION = { cornice: 17, top: 21.7, column: 11, wide: 1.1, deep: 3 };
+/** The columns of the old station's front: how many, and how far the first stands from the front's end. */
+export const COLUMNS = { count: 14, end: 1.4 };
 /** The floating pier: its hull, its deck, its roof and its shed. The roofs are from the roof survey.
  * People walk level onto the ferry, so the deck lies at the ferry's floor. The survey gives it 1.55 m more. */
 export const PIER = { hull: -15, deck: WATER + SHIPS.ferry.floor, roof: 5.9 - ZERO, shed: 7.1 - ZERO };

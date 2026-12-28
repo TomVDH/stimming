@@ -5,9 +5,10 @@ import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
 import { SHIPS } from '../../../shared/vehicles/sizes.js';
 import { beside, fine, nearest, path, within } from '../lines.ts';
 import type { Point } from '../lines.ts';
-import { BLOCK, LEDGE, moored, PIER, PLATFORM, PLAZA, SLIPS, STAIRS, STATION, street, WALK, wall, WELL } from './dims.ts';
+import { BLOCK, COLUMNS, LEDGE, moored, PIER, PLATFORM, PLAZA, SLIPS, STAIRS, STATION, street, WALK, wall, WELL } from './dims.ts';
 import { CORDOVA, HALF, KERBS, kerbArc, MASTS, SEYMOUR, STOPS } from './lanes.ts';
 import { COACH, HALL, LOTS, METRO, PIER as RAFT, PLAZA as DECK, STATION as HOUSE, TOWERS, TREES } from './map.ts';
+import { SQUARE } from './lamps.ts';
 import { signAt } from './stops.ts';
 import { HOLDERS } from './wires.ts';
 import { ZEBRAS } from './zebras.ts';
@@ -48,10 +49,9 @@ const RIM = fine([[64.7, wall(64.7).top], [98, wall(98).top]], 9);
 
 // ---- The old station ----
 const A = HOUSE.findIndex(p => p[0] === -18.7), FACE: [Point, Point] = [HOUSE[A], HOUSE[A + 1]], face = path(FACE);
-/** The columns of the front, by their place along it, and the three doors: each lies between two columns, in the wall behind them. */
-export const COLUMNS = { count: 14, end: 1.4 };
 const gapAt = (i: number) => COLUMNS.end + (face.long - 2 * COLUMNS.end) * (i + 0.5) / (COLUMNS.count - 1);
 const before = (s: number, off: number): Point => { const { x, z, turn } = face.at(s); return [x - Math.sin(turn) * off, z + Math.cos(turn) * off]; };
+/** The three doors. Each lies between two columns, in the wall behind them. */
 export const DOORS = [3, 6, 9].map(gapAt).map(s => ({ out: before(s, 1), wall: before(s, -STATION.deep), in: before(s, -STATION.deep - 2), turn: face.at(s).turn }));
 /** The ways from the old station into the hall. */
 const BACK = [-14, 4].map((x): { a: Point; b: Point } => ({ a: [x, 41], b: [x, 33.6] }));
@@ -92,7 +92,7 @@ export const FLOORS: Record<FloorId, Floor> = {
     y: 0, lane: 0.5,
     rise: (x, z) => within([x, z], DECK) ? z < wall(x).top ? PLAZA.top : Math.max(PLAZA.top, street(x, z)) : street(x, z),
     inside: (x, z) => onBlock(x, z) && !over([x, z]) && !within([x, z], HOUSE) && !within([x, z], LOTS[0]) && (within([x, z], DECK) || z > wall(x).top + 0.5 && (x < -48 || z > 54) && x < 97),
-    walls: [...ROADS, ...POSTS, ...fences(HOUSE), ...fences(LOTS[0]), ...fences(DECK, [0]), ...RIM.slice(1).map((p, i) => fence(RIM[i], p)), ...TREES.filter(p => within(p, DECK)).map(p => post(...p, 0.17, 0.3))],
+    walls: [...ROADS, ...POSTS, ...fences(HOUSE), ...fences(LOTS[0]), ...fences(DECK, [0]), ...RIM.slice(1).map((p, i) => fence(RIM[i], p)), ...TREES.filter(p => within(p, DECK)).map(p => post(...p, 0.17, 0.3)), ...SQUARE.map(p => post(p.x, p.z, 0.08, 0.3))],
   },
   towers: pavement(false), corner: pavement(true),
   inside: { y: 0, lane: 0.5, walls: [], inside: (x, z) => within([x, z], HOUSE) && z > 39.5 },
