@@ -1,4 +1,4 @@
-// A diorama's people as the flat silhouettes of figures.ts, on cards that turn to the lens. WebGL2, three.js 0.170.
+// A diorama's people as the flat silhouettes of figures.ts, on cards that turn to the lens. WebGL2, three.js 0.170 to 0.187.
 import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial } from 'three';
 import type { Scene } from 'three';
 import { FIG_CARD_VS, FIG_GLSL, figureCards } from '../figures.js';

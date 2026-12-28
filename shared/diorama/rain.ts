@@ -1,5 +1,5 @@
 // The rain on a diorama: precipfield.js drops over the whole block, and a second, denser crowd round the point in view.
-// The sky and the lamps light them. No drop falls under a roof. WebGL2, three.js 0.170. Front: rain-fx.ts.
+// The sky and the lamps light them. No drop falls under a roof. WebGL2, three.js 0.170 to 0.187. Front: rain-fx.ts.
 import { AdditiveBlending, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4 } from 'three';
 import type { HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { PRECIPFIELD, pfMotion, pfRain } from '../precipfield.js';

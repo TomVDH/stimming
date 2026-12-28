@@ -1,7 +1,7 @@
 // The surfaces of a diorama's block: one a tone, on the relief tiles of surfaces-gl.ts, and wet in the rain.
 // The tone glow is a window: dark glass by day, and lit while the lamps are on.
 // Metal and glass mirror a plain day sky. It dims where little light comes.
-// WebGL2, three.js 0.170: GLSL that patches a built-in material. Front: skin-fx.ts.
+// WebGL2, three.js 0.170 to 0.187: GLSL that patches a built-in material. Front: skin-fx.ts.
 import * as THREE from 'three';
 import type { MeshStandardMaterial, WebGLRenderer } from 'three';
 import { makeSurfacesGL } from '../surfaces-gl.js';

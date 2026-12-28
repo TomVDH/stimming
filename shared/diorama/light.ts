@@ -1,5 +1,5 @@
 // The light on every material of a diorama: bounced light, sun shadows and reflections, behind one switch.
-// WebGL2, three.js 0.170: it patches each MeshStandardMaterial in the scene. Front: light-fx.ts.
+// WebGL2, three.js 0.170 to 0.187: it patches each MeshStandardMaterial in the scene. Front: light-fx.ts.
 import { type Material, type Mesh, MeshStandardMaterial, type Scene, ShaderChunk, type Vector4 } from 'three';
 import { MIRROR_READ, mirrorBlur, mirrorUse } from '../vehicles/mirror.js';
 import type { Vehicles } from '../vehicles/index.js';

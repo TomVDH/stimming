@@ -11,8 +11,8 @@ Tom, 2026-12-28, in the Transit hub chat: "The whole toy". The question was how 
 
 ## Order
 
-- [ ] 1. Traced reflections and sun shadows on WebGPU, on the Vehicles card. No toy changes
-- [ ] 2. Transit hub to three.js 0.187.0, with the same picture
+- [x] 1. Traced reflections and sun shadows on WebGPU, on the Vehicles card. No toy changes (`stimming-ps2z`)
+- [x] 2. Transit hub to three.js 0.187.0, with the same picture (`stimming-er77`)
 - [ ] 3. The other effects of the diorama kit, one at a time, each with its card on WebGPU: surfaces, bounced light, contact shade, lamp shadows, puddles, rain, water
 - [ ] 4. Classic on WebGPURenderer, compared with the old one by Tom. Then the other places, one by one
 

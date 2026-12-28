@@ -1,5 +1,5 @@
 // The parts of a diorama's block: boxes, slabs, plates and bars in world metres, one tone a part, welded to one mesh a kind.
-// WebGL2, three.js 0.170. The materials come from the host.
+// WebGL2, three.js 0.170 to 0.187. The materials come from the host.
 import { BoxGeometry, type BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, type Material, Mesh, Path, type Scene, Shape, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Block } from './field.js';

@@ -1,11 +1,11 @@
-// The cars of the shared vehicles: close-up models for three.js 0.170.
+// The cars of the shared vehicles: close-up models for three.js 0.170 to 0.187.
 // Units are metres.
 // The car points along +x; the origin is on the ground under its centre.
 import {
   AdditiveBlending, BufferGeometry, RingGeometry,
   Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, SphereGeometry, TorusGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
   CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
-  Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, RGBADepthPacking, RepeatWrapping, SRGBColorSpace, TextureLoader,
+  Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, REVISION, RGBADepthPacking, RepeatWrapping, SRGBColorSpace, TextureLoader,
 } from 'three';
 import type { Material, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -21,6 +21,9 @@ import type { Coat as CloseCoat } from './meshwork.js';
 import { makeClown, makeWedge } from './clowntruck.js';
 import { CAR, rareCar } from './sizes.js';
 import { ROLL_Y } from './springs.js';
+
+// Newer three.js keeps the light and the mirror colours of a material apart, under other names.
+const LATE = Number(REVISION) >= 186;
 
 // The rare car's near model is one large file. Only a page with the rare car loads it.
 // Without the file the rare car has its first body.
@@ -695,8 +698,8 @@ const METAL_COAT = /* glsl */`
 {
   vec3 tint = diffuseColor.rgb;
   float grey = dot( tint, vec3( 0.2126, 0.7152, 0.0722 ) );
-  material.diffuseColor = tint * 0.32;
-  material.specularColor = min( vec3( 0.92 ), max( vec3( 0.0 ), mix( vec3( grey ), tint, 1.04 ) ) * mix( 2.6, 0.95, smoothstep( 0.02, 0.6, grey ) ) + 0.012 );
+  vec3 flakesTone = min( vec3( 0.92 ), max( vec3( 0.0 ), mix( vec3( grey ), tint, 1.04 ) ) * mix( 2.6, 0.95, smoothstep( 0.02, 0.6, grey ) ) + 0.012 );
+  ${LATE ? 'material.diffuseContribution = tint * 0.32;\n  material.diffuseColor = material.specularColorBlended = material.specularColor = flakesTone;' : 'material.diffuseColor = tint * 0.32;\n  material.specularColor = flakesTone;'}
   material.roughness = clamp( mix( 0.42, 0.4 - 0.12 * flakes.w, flakeNear ), 0.14, 1.0 );
 }
 `;
@@ -762,7 +765,8 @@ if ( vLensAt < - 1.5 ) {
     pass += directionalLights[ i ].color * 2.0 * pow( saturate( dot( geometryViewDir, - normalize( to + geometryNormal * 0.4 ) ) ), 4.0 );
   }
   float glow = dot( pass, vec3( 0.33 ) );
-  reflectedLight.directDiffuse += pass * material.diffuseColor * material.diffuseColor * 2.2 * RECIPROCAL_PI;
+  vec3 plastic = material.${LATE ? 'diffuseContribution' : 'diffuseColor'};
+  reflectedLight.directDiffuse += pass * plastic * plastic * 2.2 * RECIPROCAL_PI;
   diffuseColor.a = min( 1.0, diffuseColor.a + 0.5 * glow );
 }
 #endif

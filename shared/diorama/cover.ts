@@ -1,6 +1,6 @@
 // The block seen from above: a picture that holds the height of the top part at each place.
 // The wet ground and the drops read it, so both know what lies under a roof, however thin.
-// WebGL2, three.js 0.170.
+// WebGL2, three.js 0.170 to 0.187.
 import { Camera, Color, DoubleSide, HalfFloatType, Mesh, NearestFilter, RedFormat, Scene, ShaderMaterial, Vector3, WebGLRenderTarget } from 'three';
 import type { WebGLRenderer } from 'three';
 import { f } from './lit.js';

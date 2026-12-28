@@ -1,7 +1,7 @@
 // The wake of a boat on level water: white water behind it, the V of waves, and the smooth lane that stays.
 // The trail lies as a ribbon in a small map from above, and water.ts reads that map. Knobs: water-fx.ts.
 // The waves are Lord Kelvin's: a ship's own waves keep its speed, so they stand 19.5 degrees to each side.
-// WebGL2, three.js 0.170.
+// WebGL2, three.js 0.170 to 0.187.
 import { BufferGeometry, Camera, Color, DynamicDrawUsage, Float32BufferAttribute, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, ShaderMaterial, Vector2, Vector4, WebGLRenderTarget } from 'three';
 import type { WebGLRenderer } from 'three';
 

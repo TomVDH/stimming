@@ -156,7 +156,7 @@ test('a finish changes the painted body only, and steel takes none', () => {
       body({ finish, ...more }).onBeforeCompile(s);
       assert.equal(s.vertexShader.includes('rigTurn'), !!more.rig);
       assert.equal(s.vertexShader.includes('vFlake = position;'), finish === 'metal');
-      assert.equal(s.fragmentShader.split(finish === 'metal' ? 'material.diffuseColor = tint' : '= pearl(').length, 2);
+      assert.equal(s.fragmentShader.split(finish === 'metal' ? 'vec3 flakesTone' : '= pearl(').length, 2);
     }
   }
   assert.equal(key({ kind: 'clown', finish: 'pearl' }), key({ kind: 'clown' }));

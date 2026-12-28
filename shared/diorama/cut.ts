@@ -1,6 +1,6 @@
 // The cutaway of a diorama: a wall that faces the camera sinks, and rises when it no longer does.
 // What runs on past the block fades to the dark. It goes shorter on the camera's side, so that it never hides the block.
-// WebGL2, three.js 0.170: GLSL that patches a built-in material. Front: cut-fx.ts.
+// WebGL2, three.js 0.170 to 0.187: GLSL that patches a built-in material. Front: cut-fx.ts.
 import { Color, DoubleSide, FrontSide, MathUtils, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3, Vector4 } from 'three';
 import type { Material, WebGLProgramParametersWithUniforms } from 'three';
 import type { Part } from '../vehicles/index.js';

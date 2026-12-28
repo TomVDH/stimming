@@ -16,7 +16,7 @@
 //   calls R.draw(scene, camera, on) before the scene, when all the vehicles of the frame stand
 import { MeshNormalMaterial } from 'three';
 import type { Camera, IUniform, PerspectiveCamera, Material, Mesh, Scene, WebGLRenderer } from 'three';
-import { makeLowPass } from './pass.js';
+import { makeLowPass, writes } from './pass.js';
 import { CELL, NEAR, TRACE } from './trace.js';
 import type { MirrorArea } from './trace.js';
 
@@ -110,12 +110,12 @@ export function makeRayPass(renderer: WebGLRenderer, { area, glsl, uniforms, val
       move.call(m, s, r);
       Object.assign(s.uniforms, uniforms);
       s.vertexShader = 'varying vec3 vRayP;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvRayP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
-      s.fragmentShader = `#include <common>\nvarying vec3 vRayP;\n${TRACE}${glsl}${rays}` + s.fragmentShader.replace('gl_FragColor = vec4( packNormalToRGB( normal ), diffuseColor.a );', `
+      s.fragmentShader = `#include <common>\nvarying vec3 vRayP;\n${TRACE}${glsl}${rays}` + writes(s.fragmentShader, `
   vec3 n3 = inverseTransformDirection(normal, viewMatrix), d3 = reflect(normalize(vRayP - cameraPosition), n3), p3 = vRayP + n3 * 0.02;
   float near = mirNear(length(vRayP - cameraPosition));
   vec4 soft = vec4(mirSoft(p3, d3), 1.0), hit = near > 0.0 ? mirrorRay(p3, d3) : soft;
   // a is 0 where no vehicle stands, and 1 more than the share of the light where one does.
-  gl_FragColor = vec4(min(mix(soft.rgb, hit.rgb, near * step(0.001, hit.a)), vec3(20.0)), 1.0 + mix(1.0, hit.a, near));`).replace('gl_FragColor.a = 1.0;', '');
+  gl_FragColor = vec4(min(mix(soft.rgb, hit.rgb, near * step(0.001, hit.a)), vec3(20.0)), 1.0 + mix(1.0, hit.a, near));`);
     };
     m.customProgramCacheKey = () => `ray|${from.customProgramCacheKey()}`;
     return m;

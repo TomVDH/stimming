@@ -119,7 +119,7 @@ That file is also the shortest whole diorama to copy the wiring from.
 
 ## Limits now
 
-- WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
+- WebGL2 only, on three.js 0.170 to 0.187. There is no WebGPU half yet (`stimming-wvxe`).
 - The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `transit/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
 - One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. Open water at another height has a view of its own: `makeWater()` (`water.ts`).
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.
