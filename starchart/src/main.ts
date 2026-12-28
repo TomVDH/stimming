@@ -12,6 +12,7 @@ import { filmRows, filmValues, type DevFilm } from '../../shared/film-dev.js';
 import { makeGpuRender } from './gpu/render.ts';
 import { makeBurntName } from './burntname.ts';
 import { makeBurntCard } from './burntcard.ts';
+import { burntUi } from './burntui.ts';
 import { BURNIN_FX } from '../../shared/burnin-fx.js';
 import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
@@ -982,7 +983,7 @@ const ui = initPage({ id: ID, bar: {
     { type: 'toggle', id: 'bakeGas', group: 'Bake', label: 'Binary stream', hint: 'Beta Lyrae\'s gas stream from a bake in the donor\'s frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'toggle', id: 'bakeWind', group: 'Bake', label: 'Striped wind', hint: 'The pulsar\'s wind sheet from a bake in the spin frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
-    { type: 'toggle', id: 'burntCard', group: 'Card', label: 'Burnt card (spike)', hint: 'The whole card stands in the picture, not only its name. Intro style only.', value: false, persist: true, onToggle: () => poke() },
+    { type: 'toggle', id: 'burntCard', group: 'Card', label: 'Burnt card and UI (spike)', hint: 'The whole card stands in the picture, and the bar, rail and sheets take the same look.', value: false, persist: true, onToggle: () => poke() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
     // The choir and rumble sliders live in Settings (Tom, 2026-12-06).
@@ -1902,6 +1903,7 @@ let burntAll: ReturnType<typeof makeBurntCard> | null = null;
 function draw() {
   if (!ren) return;
   if (gpuRen && burnt && burntAll) {
+    burntUi(stage.closest<HTMLElement>('.stim-frame') || stage.parentElement!, !!gv('burntCard', false));
     // Small text takes less blur, colour slip and grain than a title.
     if (gv('burntCard', false)) { const n = burntAll.read(canvas, performance.now(), calm); gpuRen.title.set({ ...TITLES, ...CARD_INK }); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm, n.typed, n.soft); }
     else { burntAll.dispose(); stage.querySelector('.is-burnt-all')?.classList.remove('is-burnt-all'); gpuRen.title.set(TITLES); const n = burnt.read(canvas); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm); }

@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-28T09:22:16Z
-updated_at: 2026-12-28T09:30:33Z
+updated_at: 2026-12-28T09:38:33Z
 parent: stimming-f492
 ---
 
@@ -27,3 +27,12 @@ The question: how does the whole card look and read when it stands in the pictur
 - One strip and one layer hold the whole card; the pass costs one full-frame draw while the card shows.
 - The picture gives the colour: the Sun's card is warm, Sirius's is blue-white. No per-star table is needed.
 - Not judged: motion (the burn-on from the top down, the fade), phones, the WebGL2 backend, and the card over a bright disc.
+
+## The page's UI (Tom, 2026-12-28: 'can we exceptionally apply the same fitler to the entire UI'; 'burn the article card as well -- same for the nugget bar')
+
+- [x] The bar, monogram, rail, nudge lines, trays, sheets and the article take the look from an SVG filter (starchart/src/burntui.ts), by the same Dev row
+- Finding: the page's UI cannot go through the pass as the card does. It has rotated parts, pseudo-elements, hover states and sheets; a painter for all of that is a large job. A filter covers every part at once and leaves clicks alone.
+- Finding: a colour slip in the filter turns the UI's dark outlines into double letters; it is out.
+- Finding: the filter's grain is still, and it is not under Film's shutter. It is an imitation.
+- Not judged: the cost of the filter while a sheet scrolls or a slider moves.
+- Tom, same day: 'S-tier toys wil lget special burn in effects (gas giant etc)'.

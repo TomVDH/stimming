@@ -53,6 +53,11 @@
 .stage--starchart .cat-card.is-burnt-all :is(.is-wipe, .is-wipe > span) { color: inherit; background: none; box-shadow: none; }
 .stage--starchart .cat-card.is-burnt-all .is-wipe .c-gl { color: var(--label); }
 .stage--starchart .cat-card.is-burnt-all :is(.c-mark, .c-hint).is-shut { opacity: 1; }
+/* The same spike: the page's UI takes the burnt look from a filter, part by part. */
+.sc-burn-defs { position: absolute; }
+.sc-burn-halo { flood-color: var(--sc-acc, #fff); }
+.sg-ui.is-burnt-ui > :not(svg):not(.sg-glass) { filter: url(#sc-burn); }
+.stim-frame.is-burnt-ui .cat-art { filter: url(#sc-burn); }
 /* The burnt card's own type: a tracked name, and small tracked capitals for the labels. */
 .stage--starchart .cat-card.is-burnt-all .c-name { letter-spacing: 0.05em; }
 .stage--starchart .cat-card.is-burnt-all .c-gl { font-size: 0.74em; letter-spacing: 0.14em; text-transform: uppercase; }
