@@ -9,7 +9,9 @@ import { makeLife } from '../sonder/life.js';
 import { interiors } from '../sonder/gpu/spike-interiors.js';
 import { roomLight } from '../sonder/gpu/spike-light.js';
 import { apartment, surfacePlan } from '../sonder/gpu/spike-surface.js';
-import { EXIT, HALL, LAMP, PROP, WALL } from '../sonder/gpu/spike-shading.js';
+import { HALL, LAMP, PROP, hitKey } from '../sonder/gpu/spike-shading.js';
+import { MAX_BOXES } from '../shared/megacity/near/layout.js';
+import { TURNED } from '../shared/megacity/near/turned.js';
 import { SETS, SILL_ROW } from '../shared/megacity/near/sets.js';
 import { SILL_ALTS } from '../shared/megacity/near/sill.js';
 
@@ -39,11 +41,14 @@ test('the 70-floor plan gives each window the right room across corners and pent
   const [hit] = new Raycaster(new Vector3(-1.2, 1.7, -2), new Vector3(1, 0, 0)).intersectObject(mesh);
   assert.ok(hit.distance > 0.2, 'the corner pane opens into the wing');
   const shared = apartment(corner.home, corner.front.face, false, corner.glass, undefined, true);
-  const edges = new Mesh(shared.geometry);
-  edges.material.side = DoubleSide;
-  const across = new Raycaster(new Vector3(-1.2, 1.4, -0.6), new Vector3(1, 0, 0));
-  const exits = across.intersectObject(edges).filter(h => shared.geometry.attributes.aPiece.getW(h.face.a) === EXIT);
-  assert.ok(exits.some(h => h.point.x < 0) && exits.some(h => h.point.x > 0));
+  // Both windows use the same record. Neither writes a hit in the furniture pass.
+  assert.ok(corner.glass.some(g => g[8] !== 0) && corner.glass.some(g => g[8] === 0));
+  const piece = shared.geometry.attributes.aPiece;
+  for (let i = 0; i < piece.count; i++) assert.ok(piece.getW(i) >= 0 || piece.getW(i) === PROP);
+  for (const { row, home: { room } } of records) {
+    const at = ((slot.y0 + room.f) * book.size + slot.x0 + room.col) * 4;
+    assert.equal(Math.floor(book.plan.image.data[at + 3] / 1024), row + 1);
+  }
 });
 
 test('seed 7: the pendant occludes the doorway from one angle and clears it from another', () => {
@@ -72,8 +77,23 @@ test('seed 7: the pendant occludes the doorway from one angle and clears it from
   assert.equal(contacts[cabinet.skip][6], cabinet.code);
   const shared = apartment(home, face, false, [], undefined, true);
   mesh.geometry = shared.geometry;
-  const wall = new Raycaster(new Vector3(1.5, 1.92, 0), new Vector3(0, 0, -1)).intersectObject(mesh)[0];
-  assert.equal(shared.geometry.attributes.aPiece.getW(wall.face.a), WALL, 'the room shader owns the doorway and pendant');
+  const through = new Raycaster(new Vector3(1.5, 1.92, 0), new Vector3(0, 0, -1)).intersectObject(mesh);
+  assert.equal(through.length, 0, 'the glass shader owns the doorway and pendant');
+});
+
+test('all furniture hit keys fit the exact integer range of a half float', () => {
+  const paints = new Set(TURNED.flatMap(t => t.kinds.flat().map(part => part.paint)));
+  const keys = new Set();
+  for (const paint of [0, ...paints]) for (let i = 0; i <= MAX_BOXES; i++) {
+    const key = hitKey(paint ? PROP : 31, Math.fround(paint), i);
+    assert.ok(Number.isInteger(key) && key > 0 && key <= 2048);
+    assert.equal(key % (MAX_BOXES + 1), i);
+    assert.ok(!keys.has(key));
+    keys.add(key);
+  }
+  for (const m of SETS.flat().map(b => b[6]).filter(m => m >= 100)) {
+    assert.ok(!keys.has(hitKey(m - 100, 0, -1)));
+  }
 });
 
 test('both detail levels keep the same door, contact indices, profile turns and window choices', () => {
@@ -85,6 +105,7 @@ test('both detail levels keep the same door, contact indices, profile turns and 
   const build = coarse => apartment({ room, layout }, { width: 8 }, coarse, [], { items: [it] }, true);
   const full = build(false), base = build(true);
   assert.deepEqual(full.contacts, base.contacts);
+  assert.deepEqual(full.turns, base.turns);
   assert.equal(full.traceFrom, base.traceFrom);
   assert.equal(full.sillFrom, base.sillFrom);
   assert.deepEqual(full.shelves, base.shelves);

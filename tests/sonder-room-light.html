@@ -67,6 +67,8 @@ try {
   compare(a, b, 'Corner lamp', 762, 319, 18, 18, 190, 8);
   compare(a, b, 'Sill light', 334, 533, 13, 12, 95, 10);
   compare(a, b, 'Open hall', 241, 123, 38, 52, 170, 6);
+  // The base cabinets use contact zero. Losing it darkens the whole run.
+  compare(a, b, 'Kitchen cabinets', 380, 705, 124, 29, 90, 4);
   // Floor 37 is already lit. Check the hall through the door separately
   // from the room's red lamp.
   compare(a, b, 'Hall behind arc lamp', 244, 220, 35, 44, 185, 6);

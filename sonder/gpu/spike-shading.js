@@ -3,12 +3,13 @@
 import { GLOBALS, roomFns } from '../../shared/megacity/near/rooms-tsl-fns.js';
 import { parts, maker } from '../../shared/megacity/near/tsl-parts.js';
 import { FLOOR_H } from '../../shared/megacity/vancouver.js';
+import { REC, REC_ROW, MAX_BOXES } from '../../shared/megacity/near/layout.js';
 import { KINDS, turned } from '../../shared/megacity/near/turned.js';
 import { SILL_ROW } from '../../shared/megacity/near/sets.js';
 import { SILL_ALTS } from '../../shared/megacity/near/sill.js';
 
 // Negative IDs distinguish the shell from the layout's furniture codes.
-export const WALL = -1, DOOR = -2, TRIM = -3, HALL = -4, PROP = -5, LAMP = -6, CLOCK = -7, BULB = -8, EXIT = -9;
+export const WALL = -1, DOOR = -2, TRIM = -3, HALL = -4, PROP = -5, LAMP = -6, CLOCK = -7, BULB = -8;
 
 function roomKit(THREE, T, R, mesh = undefined) {
   const { global, ret, call, pick } = parts(THREE, T);
@@ -78,70 +79,72 @@ export async function profilePicks(THREE, T, renderer, uniforms, requests, angle
   }
 }
 
-// Project the hit back towards the eye through this room's windows.
+// Only keep a hit seen through a window of its own room. Otherwise a
+// piece above a slab can hide the furniture one floor below it.
 function onGlass(T, R, point, ray, row) {
   const read = i => R.load(R.table, T.ivec2(i, row));
-  const shape = read(0).toVar(), range = read(2).toVar();
-  const distance = T.float(1000).toVar(), cell = T.int(3).toVar(), fraction = T.float(0).toVar();
+  const range = read(0).toVar();
+  const distance = T.float(1000).toVar();
   const cross = (a, b) => a.x.mul(b.y).sub(a.y.mul(b.x));
   T.Loop({ start: T.int(0), end: T.int(range.x), type: 'int', name: 'bay' }, ({ bay }) => {
-    const index = bay.mul(3).add(3).toVar(), edge = read(index).toVar();
+    const edge = read(bay.add(1)).toVar();
     const delta = point.xz.sub(edge.xy), den = cross(ray.xz, edge.zw);
     const t = cross(delta, edge.zw).div(den).toVar();
     const k = cross(ray.xz, delta).div(den).toVar();
     T.If(den.greaterThan(0.00001).and(k.greaterThanEqual(0)).and(k.lessThanEqual(1))
       .and(t.greaterThanEqual(0)).and(t.lessThan(distance)), () => {
-      distance.assign(t); cell.assign(index); fraction.assign(k);
+      distance.assign(t);
     });
   });
-  const span = read(cell.add(1)).toVar(), axis = read(cell.add(2)).toVar();
-  const hit = point.sub(ray.mul(distance)).toVar();
-  const pane = T.vec3(T.mix(span.x, span.y, fraction), hit.y, axis.z.add(axis.w.mul(fraction))).toVar();
-  const grid = T.vec4(span.z, span.z.sub(0.28), R.uRoomGrid.zw);
-  const slot = T.vec4(span.w, R.uRoomSlot.y, T.ceil(span.y.div(span.z)), range.w);
-  const dir = T.vec3(cross(ray.xz, axis.xy), ray.y, T.dot(ray.xz, axis.xy));
-  return { pane, shape, range, distance, dir, grid, slot, axis };
+  const y = point.y.sub(ray.y.mul(distance)).sub(range.w);
+  return distance.lessThan(100).and(y.greaterThanEqual(0.1)).and(y.lessThanEqual(FLOOR_H - 0.32));
 }
 
-/** Clip to the bay before running the expensive paint.
+// The half-float target stores integers through 2048 exactly. The first
+// group has no contact (balls and simple distant shapes).
+const stride = MAX_BOXES + 1, fractionalPaint = 40;
+/** @param {number} kind @param {number} paint @param {number} contact */
+export function hitKey(kind, paint, contact) {
+  if (contact < 0) return kind + 1;
+  const finish = kind === PROP ? (Math.fround(paint) === Math.fround(10.4) ? fractionalPaint : paint) : 0;
+  return (finish + 1) * stride + contact;
+}
+
+/** Record the nearest furniture surface. A clear pixel has no room number.
  * @param {any} THREE @param {any} T @param {any} R
  */
-export function depthMaterial(THREE, T, R) {
-  const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, colorWrite: false });
+export function hitMaterial(THREE, T, R) {
+  const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   const point = T.varying(T.positionGeometry), uv = T.varying(T.uv());
-  material.colorNode = T.Fn(() => {
+  const normal = T.varying(T.normalGeometry);
+  material.fragmentNode = T.Fn(() => {
     const eye = T.modelWorldMatrixInverse.mul(T.vec4(T.cameraPosition, 1)).xyz;
-    const { pane, shape, distance } = onGlass(T, R, point, T.normalize(point.sub(eye)), T.int(T.round(uv.x)));
-    const y = pane.y.sub(shape.w.mul(FLOOR_H));
-    distance.greaterThan(100).or(y.lessThan(0.1)).or(y.greaterThan(FLOOR_H - 0.32)).discard();
-    return T.vec3(0);
+    const ray = T.normalize(point.sub(eye)), row = T.round(uv.x);
+    onGlass(T, R, point, ray, T.int(row)).not().discard();
+    const n = T.normalize(normal);
+    // The signs carry the missing normal component's sign and the back face.
+    return T.vec4(n.xy, T.select(n.z.lessThan(0), row.negate(), row),
+      T.select(T.dot(normal, ray).greaterThan(0), T.round(uv.y).negate(), T.round(uv.y)));
   })();
   return material;
 }
 
-/** @param {any} THREE @param {any} T @param {any} R Shared room uniforms.
- * @param {boolean} corner Two clear faces can show the city behind them. */
-export function surfaceMaterial(THREE, T, R, corner = false) {
-  const material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide,
-    depthFunc: corner ? THREE.LessEqualDepth : THREE.EqualDepth, depthWrite: corner });
-  const point = T.varying(T.positionGeometry), normal = T.varying(T.normalGeometry);
-  const piece = T.varying(T.attribute('aPiece', 'vec4').mul(32767));
-  const size = T.varying(T.attribute('aSize', 'vec4').xw.mul(32767));
-  const uv = T.varying(T.uv());
-  const glow = parts(THREE, T).global('vec3', 'rmGlowOut');
+/** @param {any} THREE @param {any} T @param {any} R Shared room uniforms. */
+export function surfaceMaterial(THREE, T, R) {
+  const material = new THREE.MeshStandardNodeMaterial();
+  const pane = T.varying(T.positionGeometry);
+  const ray = T.varying(T.positionGeometry.sub(T.modelWorldMatrixInverse.mul(T.vec4(T.cameraPosition, 1)).xyz));
+  const { global: output } = parts(THREE, T);
+  const glow = output('vec3', 'rmGlowOut'), win = output('vec4', 'rmW');
   material.emissiveNode = glow;
-  material.roughnessNode = T.float(0.1);
+  material.roughnessNode = T.mix(R.uRough, 0.1, win.a);
   material.metalnessNode = R.uMetal;
   material.colorNode = T.Fn(() => {
-    // A layout function cannot see the material's varyings. Pass the hit
-    // through globals, in the same frame rmRoom uses after its corner turn.
-    const kit = { ...R };
-    const { G, F, global } = roomKit(THREE, T, kit, { contacts, hit: furniture });
+    // A layout function cannot see the material's varyings.
+    const { G, F, global } = roomKit(THREE, T, R, { contacts, hit: furniture });
     const row = global('int', 'roomRow'), count = global('int', 'contactCount');
-    const q = global('vec3', 'hitPoint'), n = global('vec3', 'hitNormal');
-    const info = global('vec3', 'hitPiece'), contact = global('int', 'hitBox');
-    const finish = global('vec2', 'hitFinish');
-    const offset = global('int', 'sillOffset');
+    const sample = global('vec4', 'hitSample'), distance = global('float', 'hitDistance');
+    const offset = global('int', 'sillOffset'), first = global('int', 'firstTraced');
     function box(i, k) {
       const index = T.select(i.lessThan(count), i, i.add(offset));
       return R.load(R.table, T.ivec2(index.mul(2).add(R.firstBox + k), row));
@@ -149,6 +152,10 @@ export function surfaceMaterial(THREE, T, R, corner = false) {
     G.rmBoxMin = { element: i => box(i, 0) };
     G.rmB1 = { element: i => box(i, 1).xyz };
     function contacts({ wi }) {
+      row.assign(G.rmAt.y.mul(T.int(REC_ROW)).add(G.rmAt.x.div(T.int(REC))));
+      const header = R.load(R.table, T.ivec2(0, row)).toVar();
+      count.assign(T.int(header.y));
+      first.assign(T.int(header.z));
       const alt = T.mod(T.max(0, G.rmSillSet.w.sub(SILL_ROW)), SILL_ALTS);
       const index = T.int(T.clamp(wi, 0, 7).mul(SILL_ALTS).add(alt));
       const shelf = R.load(R.table, T.ivec2(index.add(R.firstShelf), row)).toVar();
@@ -158,72 +165,58 @@ export function surfaceMaterial(THREE, T, R, corner = false) {
       G.rmNB.assign(T.select(G.rmSillSet.w.lessThan(0), count, count.add(T.int(shelf.z))));
     }
     function furniture({ p, d, tf, mf, nf, hit, seed, paintProfile }) {
-      // Wall, trim and doorway polygons leave the kit's wall hit intact.
-      const depth = T.dot(q.sub(p), d).toVar();
-      const prop = info.z.equal(PROP);
-      T.If(info.z.greaterThanEqual(0).or(prop).and(depth.greaterThan(0)).and(depth.lessThan(tf)), () => {
+      // rmWindow advances a projecting pane's ray to the room's front plane.
+      const depth = distance.sub(T.max(G.vRoomP.z, 0).div(T.max(0.02, T.normalize(G.vRoomV).z.negate()))).toVar();
+      // A ray through two panes can meet furniture in a different room.
+      T.If(row.greaterThan(0).and(T.abs(sample.z).equal(T.float(row))).and(depth.greaterThan(0)).and(depth.lessThan(tf)), () => {
+        // Float division by 41 can put contact zero in the preceding group.
+        const key = T.int(T.abs(sample.w)).toVar(), groupId = key.div(T.int(stride)).toVar();
+        const contact = key.sub(groupId.mul(T.int(stride))).toVar();
+        const nz = T.sqrt(T.max(0, T.float(1).sub(T.dot(sample.xy, sample.xy))));
+        const n = T.normalize(T.vec3(sample.xy, T.sign(sample.z).mul(nz))).mul(T.sign(sample.w)).toVar();
         tf.assign(depth);
         nf.assign(n);
-        hit.assign(contact);
-        mf.assign(info.z);
-        T.If(contact.greaterThanEqual(0), () => {
+        hit.assign(T.int(-1));
+        mf.assign(T.float(key).sub(1));
+        T.If(groupId.greaterThan(0), () => {
+          hit.assign(contact);
           // Full precision also preserves fractional and mirrored finishes.
           const lo = box(contact, 0).toVar();
           mf.assign(lo.w);
-          T.If(prop, () => {
-            const e = box(contact, 1).xyz.sub(lo.xyz).mul(0.5).toVar();
+          T.If(groupId.greaterThan(1), () => {
+            const hi = box(contact, 1).toVar();
+            const e = hi.xyz.sub(lo.xyz).mul(0.5).toVar();
             const at = lo.xyz.add(T.vec3(e.x, 0, e.z)).toVar();
-            const local = q.sub(at).toVar(), H = e.y.mul(2);
-            const hq = T.vec3(T.dot(local.xz, info.xy), local.y, local.z.mul(info.x).sub(local.x.mul(info.y))).toVar();
+            const local = p.add(d.mul(depth)).sub(at).toVar(), H = e.y.mul(2);
+            const axis = T.vec2(T.cos(hi.w), T.sin(hi.w));
+            const hq = T.vec3(T.dot(local.xz, axis), local.y, local.z.mul(axis.x).sub(local.x.mul(axis.y))).toVar();
             const group = T.floor(mf.add(0.05)).sub(50);
             const pair = T.select(group.equal(2).or(group.equal(6)), group.sub(1), group);
             const hs = seed.toVar();
             T.If(group.equal(turned('succulent') - 50), () => {
               hs.addAssign(T.floor(at.x.mul(9)).mul(1.7).add(T.floor(at.y.mul(5))));
             });
-            const own = T.vec4(finish.x, hq.y.div(H), pair, finish.y).toVar();
+            const paint = T.select(groupId.equal(fractionalPaint + 1), 10.4, T.float(groupId).sub(1));
+            const own = T.vec4(paint, hq.y.div(H), pair, T.select(sample.w.lessThan(0), 1, 0)).toVar();
             paintProfile({ own, hq, nn: n, hR: T.min(e.x, e.z), H, hs, seed, d });
           });
         });
       });
-      return T.int(R.load(R.table, T.ivec2(1, row)).x);
+      return first;
     }
-    const eye = T.modelWorldMatrixInverse.mul(T.vec4(T.cameraPosition, 1)).xyz;
-    const ray = T.normalize(point.sub(eye)).toVar();
-    row.assign(T.int(T.round(uv.x)));
-    const { pane, dir, grid, slot, range, axis, shape, distance } = onGlass(T, R, point, ray, row);
-    const y = pane.y.sub(shape.w.mul(FLOOR_H));
-    const inside = T.dot(normal, ray).greaterThan(0);
-    if (corner) {
-      distance.greaterThan(100).or(y.lessThan(0.1)).or(y.greaterThan(FLOOR_H - 0.32))
-        .or(T.round(piece.w).equal(EXIT).and(inside.not())).discard();
-      // Keep the order of the hits just inside the entry glass. A pier on
-      // the far facade must not cut through a lamp in front of that facade.
-      const len = T.length(point.sub(eye));
-      const z = T.positionView.z.mul(len.sub(distance.mul(0.99))).div(len);
-      T.depth.assign(T.viewZToPerspectiveDepth(z, T.cameraNear, T.cameraFar)).toStack();
-    }
-    // A batch may enter through a different face from its owner's.
-    kit.uRoomShell = global('vec3', 'entryShell');
-    kit.uRoomShell.assign(R.uRoomShell.add(T.vec3(slot.x.sub(R.uRoomSlot.x).mul(2), 0, 0)));
-    kit.uRoomTurn = global('float', 'entryTurn');
-    const basis = T.modelWorldMatrix.element(T.int(0)).xz;
-    const face = T.vec2(basis.x.mul(axis.y).add(basis.y.mul(axis.x)), basis.y.mul(axis.y).sub(basis.x.mul(axis.x))).toVar();
-    kit.uRoomTurn.assign(T.round(T.atan(face.y.negate(), face.x).div(Math.PI / 2)));
-    count.assign(T.int(range.y));
-    G.vRoomP.assign(pane); G.vRoomV.assign(dir.mul(T.length(point.sub(eye)).sub(distance))); G.vRoomA.assign(face);
+    const grid = R.uRoomGrid, slot = R.uRoomSlot;
+    sample.assign(R.hits.sample(T.screenUV));
+    const z = T.perspectiveDepthToViewZ(R.depth.sample(T.screenUV).x, T.cameraNear, T.cameraFar);
+    distance.assign(z.div(T.positionView.z).sub(1).mul(T.length(ray)));
+    G.vRoomP.assign(pane); G.vRoomV.assign(ray); G.vRoomA.assign(T.modelWorldMatrix.element(T.int(0)).xz);
     G.rmPx.assign(T.max(T.length(T.fwidth(pane)).mul(0.5), 0.0015));
-    q.assign(point);
-    n.assign(T.normalize(T.select(inside, normal.negate(), normal)));
-    info.assign(T.vec3(piece.xy.div(2048), T.round(piece.w)));
-    contact.assign(T.int(T.round(size.y)));
-    finish.assign(T.vec2(T.round(size.x).div(512), T.select(inside, 1, 0)));
     const wet = F.rmWetAt(pane, grid).toVar();
-    const view = T.normalize(dir.add(T.vec3(wet.xy, 0))).toVar();
-    const win = F.rmWindow(pane, view, slot, grid).toVar();
+    const view = T.normalize(T.normalize(ray).add(T.vec3(wet.xy, 0))).toVar();
+    win.assign(F.rmWindow(pane, view, slot, grid));
     G.rmOpen.greaterThan(0.5).discard();
     const reflection = F.rmGlass(pane, view, grid, R.uSheen).toVar();
     glow.assign(win.rgb.mul(R.uGlassT).mul(wet.z).mul(T.float(1).sub(reflection.a)).add(reflection.rgb.mul(R.uGlassR).mul(win.a)));
+    glow.addAssign(T.vec3(R.uSheen).mul(T.pow(T.float(1).sub(T.abs(view.z)), 4)).mul(0.3).mul(T.float(1).sub(win.a)).mul(T.float(1).sub(R.uRough)));
     return T.vec4(T.vec3(R.uPaint).mul(T.float(1).sub(win.a.mul(0.8))), 1);
   })();
   return material;

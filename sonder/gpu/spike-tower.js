@@ -230,7 +230,8 @@ async function start() {
           o.visible = frustum.intersectsBox(o.userData.bounds) && o.userData.facing(camera.position);
         }
       }
-      if (!surface) for (const f of panes) f.mesh.material = inside ? innerGlass : glass;
+      if (surface) model.record(camera);
+      else for (const f of panes) f.mesh.material = inside ? innerGlass : glass;
       if (inside && inside.stop !== reflected) reflectRoom(inside.stop);
     }
     if (!inside) { reflected = null; glint.intensity = 0; }
@@ -286,10 +287,10 @@ async function start() {
     say(type === 'mesh' ? 'Furnishing the floors…' : type === 'baked' ? `Baking seed ${visit}…` : 'Compiling the room shader…');
     const before = memory(), start = now();
     if (surface && type === 'mesh') {
+      // Furniture supplies hits to the glass in a separate pass.
       const { surfaceTrial } = await import('./spike-surface.js');
       model = await surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U });
       model.focus(120.1);
-      scene.add(model.group);
     } else if (type === 'mesh') {
       glazing();
       model = interiors(tower, book, slot, visit, keep);

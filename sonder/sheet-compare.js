@@ -38,7 +38,9 @@ export async function compare() {
   const trial = await surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, U, keep: o => o });
   trial.focus(0);
   const camera = new THREE.PerspectiveCamera(23, 1.5, 0.05, 20);
-  const views = [pane, trial.group].map((object, i) => {
+  const hybrid = new THREE.Mesh(plane, trial.paint);
+  hybrid.userData.rooms = pane.userData.rooms;
+  const views = [pane, hybrid].map((object, i) => {
     const figure = /** @type {HTMLElement} */ (document.getElementById(i ? 'hybrid' : 'original'));
     const canvas = /** @type {HTMLCanvasElement} */ (figure.querySelector('canvas'));
     const ink = canvas.getContext('2d');
@@ -61,6 +63,7 @@ export async function compare() {
       if (renderer.domElement.width !== canvas.width || renderer.domElement.height !== canvas.height) {
         renderer.setSize(canvas.width, canvas.height, false);
       }
+      if (figure.id === 'hybrid') trial.record(camera);
       renderer.render(scene, camera);
       ink.drawImage(renderer.domElement, 0, 0);
     }

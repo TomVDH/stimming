@@ -2,7 +2,7 @@
 // Each room keeps one mesh, including rooms with several window faces.
 import {
   Box3, BoxGeometry, Color, CylinderGeometry, DataTexture, Float32BufferAttribute, FloatType,
-  Group, Int16BufferAttribute, Mesh, PlaneGeometry, Quaternion, RGBAFormat, SphereGeometry, Vector3,
+  Group, Mesh, Quaternion, RGBAFormat, SphereGeometry, Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -13,7 +13,7 @@ import { SETS, SILL_ROW } from '../../shared/megacity/near/sets.js';
 import { SILL_ALTS } from '../../shared/megacity/near/sill.js';
 import { LAMPS, LAMP_FROM } from '../../shared/megacity/near/lamps.js';
 import { TURNED, turned } from '../../shared/megacity/near/turned.js';
-import { depthMaterial, profilePicks, surfaceMaterial, WALL, DOOR, TRIM, HALL, PROP, LAMP, CLOCK, BULB, EXIT } from './spike-shading.js';
+import { hitKey, hitMaterial, profilePicks, surfaceMaterial, WALL, DOOR, TRIM, HALL, PROP, LAMP, CLOCK, BULB } from './spike-shading.js';
 
 function shelfItem(room, code, i, alt) {
   const x = (i + (code & 16 ? 0.71 : 0.29)) * room.pitch;
@@ -67,7 +67,7 @@ export async function profilePlans(homes, slot, pick) {
 }
 
 /** @param {any} home @param {any} face @param {boolean} coarse @param {number[][]} glass @param {any} [plan]
- * @param {boolean} sharedRoom The shader draws the wall details and fixtures. */
+ * @param {boolean} sharedRoom Only emit furniture. The glass draws the room and fixtures. */
 export function apartment(home, face, coarse = false, glass = [], plan, sharedRoom = false) {
   const { room, layout } = home, { width, depth, wing } = room;
   const shapes = [], contacts = [], up = new Vector3(0, 1, 0);
@@ -96,9 +96,9 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
     for (const y of [-0.025, 2.775]) box(WALL, (l + r) / 2, y, (back + front) / 2, r - l, 0.05, front - back);
   };
   const frontEdge = Math.max(0, bendAt(face, 0), bendAt(face, face.width / 2), bendAt(face, face.width));
-  floor(0, width, -depth, frontEdge);
+  if (!sharedRoom) floor(0, width, -depth, frontEdge);
   const wingSide = !wing ? '' : wing[1] <= 0.01 ? 'l' : wing[0] >= width - 0.01 ? 'r' : 'b';
-  if (wing) {
+  if (!sharedRoom && wing) {
     const [l, r, back, front] = wing;
     const left = wingSide === 'r' ? l - 0.12 : l, right = wingSide === 'l' ? r + 0.12 : r;
     floor(left, right, back, wingSide === 'b' ? -depth : front);
@@ -109,15 +109,14 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
       box(WALL, x, 1.375, (back + front) / 2, 0.04, 2.75, front - back);
     }
   }
-  for (const side of ['b', 'l', 'r']) {
+  if (!sharedRoom) for (const side of ['b', 'l', 'r']) {
     const back = side === 'b', sign = side === 'l' ? 1 : -1;
     function panel(kind, a, b, y, h, offset, thick, skip = -1) {
       const mid = (a + b) / 2;
       if (back) box(kind, mid, y, -depth + offset, b - a, h, thick, skip);
       else box(kind, (side === 'l' ? 0.12 : width - 0.12) + sign * offset, y, mid, thick, h, b - a, skip);
     }
-    // In the trial rmWay reads the final door states on the wall itself.
-    const gaps = sharedRoom ? [] : room.fit.ways.filter(d => d.side === side);
+    const gaps = room.fit.ways.filter(d => d.side === side);
     if (side === wingSide) gaps.push({ from: wing[back ? 0 : 2], to: wing[back ? 1 : 3], wing: true });
     if (!back) {
       const [a, b] = side === 'l' ? room.gL : room.gR;
@@ -149,15 +148,6 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
   }
 
   const [left, right, state] = layout.door;
-  // A ray across two clear panes still has to see the fixture between them.
-  // Only the far side of a corner supplies a surface for that ray.
-  if (sharedRoom && glass.some(s => s[8] !== 0)) {
-    for (const [x, z, dx, dz] of glass) {
-      const pane = new PlaneGeometry(Math.hypot(dx, dz), 2.75);
-      pane.rotateY(Math.atan2(-dz, dx)).translate(x + dx / 2, 1.375, z + dz / 2);
-      add(pane, EXIT, [0, 0, 0], [0, 0, 0]);
-    }
-  }
   if (sharedRoom && state === 2 && right - left < 1.001) {
     const x = left + right > width ? right : left - 0.04;
     contacts.push([x, x + 0.04, 0, 2.03, -depth, -depth + 0.85, 96]);
@@ -191,7 +181,7 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
     8: 0xe0d5af, 9: 0xb69668, 10: 0x839391, 19: 0x4c8736, 20: 0x556e36, 21: 0xf5b7b1, 25: 0xabb0b4,
   };
   // Keep transparent objects together. Their ray may continue to the mesh.
-  const details = [], shelves = [];
+  const details = [], shelves = [], turns = [];
   const items = plan?.items ?? layout.items;
   for (const it of items) furnish(it);
   const traceFrom = contacts.length;
@@ -257,6 +247,13 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
       contacts.push([a, b, l, h, f, t, mirror ? m + 0.4 : m]);
     }
     if (prop) {
+      let angle = it.angles?.[i] ?? 0;
+      if (type >= 63 && type <= 66) {
+        const left = x - 0.12, right = width - 0.12 - x;
+        angle = z + depth < Math.min(left, right) ? 0 : left < right ? -Math.PI / 2 : Math.PI / 2;
+      }
+      if (turn) angle = turn < 5 ? -(turn - 1) * Math.PI / 2 : 0;
+      if (sharedRoom) turns[skip] = angle;
       if (coarse) {
         if (prop.name === 'low table') {
           box(1, x, l + 0.38, z, w, 0.04, d);
@@ -265,12 +262,6 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
         return;
       }
       const k = Math.min(w, d) / (2 * prop.R);
-      let angle = it.angles?.[i] ?? 0;
-      if (type >= 63 && type <= 66) {
-        const left = x - 0.12, right = width - 0.12 - x;
-        angle = z + depth < Math.min(left, right) ? 0 : left < right ? -Math.PI / 2 : Math.PI / 2;
-      }
-      if (turn) angle = turn < 5 ? -(turn - 1) * Math.PI / 2 : 0;
       const c = Math.cos(angle), s = Math.sin(angle);
       parts(prop.kinds[kind], (u, v, r) => {
         return new Vector3(x + k * (c * u - s * r), l + v * (h - l) / prop.H, z + k * (c * r + s * u));
@@ -291,7 +282,7 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
       box(m, x, (l + h) / 2, z, w, h - l, d, skip);
     }
   }
-  if (sharedRoom) return { geometry: mergeGeometries(shapes), contacts, traceFrom, sillFrom, shelves };
+  if (sharedRoom) return { geometry: shapes.length ? mergeGeometries(shapes) : null, contacts, traceFrom, sillFrom, shelves, turns };
   const [fx, x, y, z] = layout.lamp, lamp = LAMPS[fx - LAMP_FROM];
   if (lamp && !coarse) {
     const [u, v, r] = lamp.at;
@@ -346,31 +337,13 @@ export function surfacePlan(tower, book, slot) {
   return records;
 }
 
-// The GPU reads each piece many times. Store half-width attributes.
-function pack(geometry) {
-  for (const name of ['aPiece', 'aSize']) {
-    const attr = geometry.attributes[name], piece = name === 'aPiece';
-    const a = new Int16Array(attr.array.length);
-    for (let i = 0; i < a.length; i += 4) {
-      // A lamp uses the first extent for its paint number.
-      a[i] = Math.round(attr.array[i] * (piece ? 2048 : 512));
-      a[i + 1] = Math.round(attr.array[i + 1] * 2048);
-      a[i + 2] = Math.round(attr.array[i + 2] * 2048);
-      const id = attr.array[i + 3];
-      // Equipment IDs use three decimal places.
-      a[i + 3] = piece && id > 96.5 ? 96 + Math.round((id - 96) * 1000) : Math.round(id);
-    }
-    geometry.setAttribute(name, new Int16BufferAttribute(a, 4, true));
-  }
-}
-
 /** @param {any} o */
 export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U }) {
   const records = surfacePlan(tower, book, slot);
   const plans = await profilePlans(tower.homes, slot, (requests, angles) => profilePicks(THREE, TSL, renderer, rooms.uniforms, requests, angles));
   const group = new Group(), bands = new Map();
   // One row holds the room, its panes and the contact boxes.
-  const firstShelf = 3 + 3 * Math.max(...records.map(rec => rec.glass.length));
+  const firstShelf = 1 + Math.max(...records.map(rec => rec.glass.length));
   const firstBox = firstShelf + 8 * SILL_ALTS;
   const extra = Math.max(...records.map(({ home: { layout, room } }) => {
     let n = 0;
@@ -381,73 +354,72 @@ export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, s
   }));
   const boxCapacity = MAX_BOXES + 1 + extra;
   const stride = firstBox + 2 * boxCapacity;
-  const data = new Float32Array(stride * records.length * 4);
-  const table = keep(new DataTexture(data, stride, records.length, RGBAFormat, FloatType));
-  const uniforms = { ...rooms.uniforms, uSheen: U.uSheen, table: TSL.texture(table), firstShelf, firstBox };
+  const data = new Float32Array(stride * (records.length + 1) * 4);
+  const table = keep(new DataTexture(data, stride, records.length + 1, RGBAFormat, FloatType));
+  const target = keep(new THREE.RenderTarget(1, 1, {
+    type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+    depthTexture: new THREE.DepthTexture(1, 1),
+  }));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0);
+  scene.add(group);
+  const uniforms = { ...rooms.uniforms, uSheen: U.uSheen, table: TSL.texture(table), firstShelf, firstBox,
+    hits: TSL.texture(target.texture), depth: TSL.texture(target.depthTexture) };
   const paint = keep(surfaceMaterial(THREE, TSL, uniforms));
-  const cornerPaint = keep(surfaceMaterial(THREE, TSL, uniforms, true));
-  const depth = keep(depthMaterial(THREE, TSL, uniforms));
-  // Keep the slab bands, mullions and common corridor on the facade.
-  const frame = keep(rooms.lite.clone());
-  const at = TSL.varying(TSL.positionGeometry), grid = uniforms.uRoomGrid;
-  const y = TSL.mod(at.y, grid.z);
-  frame.maskNode = y.lessThan(grid.w).or(y.greaterThan(grid.z.sub(0.32)))
-    .or(TSL.abs(TSL.mod(at.x, grid.x).sub(grid.x.mul(0.5))).greaterThan(grid.y.mul(0.5)));
+  const hits = keep(hitMaterial(THREE, TSL, uniforms));
   const residential = new Set(records.flatMap(rec => rec.glass.map(s => s[7])));
   for (const face of tower.faces) {
-    if (!face.podium) face.frameMaterial = residential.has(slot.x0 + face.col0) ? frame : rooms.lite;
+    if (!face.podium) face.frameMaterial = residential.has(slot.x0 + face.col0) ? paint : rooms.lite;
   }
   for (const rec of records) {
     const { room } = rec.home, y = rec.face.origin.y + room.f * FLOOR_H;
     const key = Math.floor((y + 0.12) / bandHeight);
     if (!bands.has(key)) bands.set(key, { homes: [], base: null });
     bands.get(key).homes.push(rec);
-    const base = rec.row * stride * 4;
-    data.set([room.width, room.depth, room.pitch, room.f, 0, 0, 0, 0,
-      rec.glass.length, 0, slot.y0, rec.face.floors], base);
-    rec.glass.forEach((segment, i) => data.set(segment, base + 12 + 12 * i));
+    // Room zero is empty. The book numbers the tower's homes from one.
+    const at = ((slot.y0 + room.f) * book.size + slot.x0 + room.col) * 4;
+    const id = Math.floor(book.plan.image.data[at + 3] / 1024);
+    if (id !== rec.row + 1 || id > 2048) throw Error('Unexpected tower room number');
+    const base = id * stride * 4;
+    data.set([rec.glass.length, 0, 0, room.f * FLOOR_H], base);
+    rec.glass.forEach((segment, i) => data.set(segment.slice(0, 4), base + 4 + 4 * i));
   }
   function* build(homes, coarse) {
     const block = new Group(), piles = new Map();
     for (const { home, face, front, row, glass } of homes) {
       const { room } = home, bottom = room.f * FLOOR_H;
-      const { geometry, contacts, traceFrom, sillFrom, shelves } = apartment(home, front.face, coarse, glass, plans[row], true);
-      const base = row * stride * 4;
+      const { geometry, contacts, traceFrom, sillFrom, shelves, turns } = apartment(home, front.face, coarse, glass, plans[row], true);
+      const base = (row + 1) * stride * 4;
       if (coarse) {
         if (contacts.length > boxCapacity) throw Error('Room contact table overflow');
-        data[base + 4] = traceFrom;
+        data[base + 2] = traceFrom;
         shelves.forEach((s, i) => data.set(s, base + 4 * (firstShelf + i)));
-        data[base + 9] = sillFrom;
+        data[base + 1] = sillFrom;
         contacts.forEach(([a, b, l, h, f, t, m], i) => {
-          data.set([a, l + bottom, f, m, b, h + bottom, t, 0], base + 4 * firstBox + 8 * i);
+          data.set([a, l + bottom, f, m, b, h + bottom, t, turns[i] ?? 0], base + 4 * firstBox + 8 * i);
         });
       }
-      const uv = geometry.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setX(i, row);
-      const corner = glass.some(s => s[8] !== 0);
-      const key = [face.origin.y, ...room.fit.frame, corner].join();
-      if (!piles.has(key)) piles.set(key, { face, frame: room.fit.frame, shapes: [], windows: [], corner });
+      if (!geometry) continue;
+      const { uv, aPiece, aSize } = geometry.attributes;
+      for (let i = 0; i < uv.count; i++) {
+        const contact = aSize.getW(i), kind = aPiece.getW(i);
+        uv.setXY(i, row + 1, hitKey(kind, aSize.getX(i), contact));
+      }
+      geometry.deleteAttribute('aPiece');
+      geometry.deleteAttribute('aSize');
+      const key = [face.origin.y, ...room.fit.frame].join();
+      if (!piles.has(key)) piles.set(key, { face, frame: room.fit.frame, shapes: [], windows: [] });
       const pile = piles.get(key);
       pile.shapes.push(geometry.translate(0, bottom, 0));
       pile.windows.push(...glass);
       if (!coarse) yield;
     }
     const bounds = block.userData.bounds = new Box3();
-    for (const { face, frame: [turn, u, v], shapes, windows, corner } of piles.values()) {
+    for (const { face, frame: [turn, u, v], shapes, windows } of piles.values()) {
       const geometry = shapes.length === 1 ? shapes[0] : mergeGeometries(shapes);
-      pack(geometry);
-      const mesh = new Mesh(geometry, corner ? cornerPaint : paint);
+      const mesh = new Mesh(geometry, hits);
       mesh.rotation.y = turn * Math.PI / 2;
       mesh.position.set(u, face.origin.y, v).applyQuaternion(mesh.quaternion);
-      mesh.userData.rooms = face.mesh.userData.rooms;
-      mesh.renderOrder = 3;
-      // rmOpen can discard a corner pixel. It must leave the farther depth intact.
-      if (!corner) {
-        const pre = new Mesh(geometry, depth);
-        pre.userData.rooms = mesh.userData.rooms;
-        pre.renderOrder = 2;
-        mesh.add(pre);
-      }
       block.add(mesh);
       mesh.updateMatrix();
       geometry.computeBoundingBox();
@@ -467,5 +439,12 @@ export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, s
     group.add(band.base);
   }
   table.needsUpdate = true;
-  return { group, ...detailBands(group, bands, build) };
+  function record(camera) {
+    target.setSize(renderer.domElement.width, renderer.domElement.height);
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    try { renderer.render(scene, camera); }
+    finally { renderer.setRenderTarget(was); }
+  }
+  return { group, paint, record, ...detailBands(group, bands, build) };
 }
