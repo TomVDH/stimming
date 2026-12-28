@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-28T09:22:16Z
-updated_at: 2026-12-28T09:38:33Z
+updated_at: 2026-12-28T09:53:40Z
 parent: stimming-f492
 ---
 
@@ -36,3 +36,5 @@ The question: how does the whole card look and read when it stands in the pictur
 - Finding: the filter's grain is still, and it is not under Film's shutter. It is an imitation.
 - Not judged: the cost of the filter while a sheet scrolls or a slider moves.
 - Tom, same day: 'S-tier toys wil lget special burn in effects (gas giant etc)'.
+
+- Tom, 2026-12-28: 'turn the burnt in ui off for now for prod -- ut we will iterate on it further'. The spike runs only under ?dev; a stored Dev row cannot turn it on in the plain page. The burnt name (stimming-ksja) stays live.
