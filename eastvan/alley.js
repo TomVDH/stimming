@@ -155,8 +155,12 @@ function stand(group, { at, ahead, up }) {
   group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   group.position.set(...at);
   for (const part of [...group.children]) {
-    // The scene shades the ground, so the painted shade goes.
-    if (part.material.isMeshBasicMaterial) { group.remove(part); continue; }
+    // The scene shades the ground, so a painted shade goes. The low sedan keeps its own.
+    if (part.material.isMeshBasicMaterial) {
+      if (group.name === 'compact') part.position.y = 0.02;
+      else group.remove(part);
+      continue;
+    }
     part.castShadow = !part.material.transparent;
     part.receiveShadow = true;
   }
@@ -181,8 +185,24 @@ function agedPickup(coat) {
  * The shared flakes are WebGL2 only, so plain metal paint stands for them. */
 function greenSedan(rig) {
   const car = makeCar(o => o, { kind: 'compact', paint: 0x0a4638, finish: 'metal', seed: 58, rig });
-  const { group, body } = car;
-  Object.assign(body, { metalness: 1, clearcoat: 0.45 }).color.multiplyScalar(1.5);
+  const { group, body, length, width, wb, track } = car;
+  // Old paint: a dull coat over dark metal.
+  Object.assign(body, { metalness: 1, roughness: 0.46, clearcoat: 0.3, clearcoatRoughness: 0.18 }).color.multiplyScalar(1.15);
+  for (const { geometry, material } of group.children) {
+    // The tail lamps' backs are drawn bright, for ribs and a cover that are WebGL2 only too.
+    if (geometry.attributes.tone && material.roughness === 0.62) material.color.setScalar(geometry.attributes.color.getX(0) > 3 * geometry.attributes.color.getY(0) ? 0.1 : 0.2);
+    // The cover is clearer and darker, so its colour does not lie on the lamp as milk.
+    else if (material.transparent && material.roughness === 0.34) Object.assign(material, { roughness: 0.16 }).color.setScalar(0.5);
+  }
+  // The patch is thin at its corners, so each tyre gets a small one.
+  const pad = group.children.find(m => m.material.isMeshBasicMaterial);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) {
+    const patch = new THREE.Mesh(pad.geometry, pad.material);
+    patch.position.set(x * wb / 2, y * track / 2, 0.003);
+    patch.scale.set(1.05 / (length + 0.5), 0.62 / (width + 0.5), 1);
+    patch.renderOrder = -1;
+    pad.add(patch);
+  }
   group.name = 'compact';
   return car;
 }
@@ -266,12 +286,14 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   // The fill: the sky above, and pale ground below.
   const room = new THREE.Scene(), roomMat = new THREE.NodeMaterial();
   roomMat.side = THREE.BackSide;
+  // 1 while the room draws what a car mirrors: garages and fences stand in front of the low sky.
+  const street = uniform(0);
   roomMat.fragmentNode = Fn(() => {
     const d = normalize(positionWorld).toVar();
     const up = cloudy(normalize(vec3(d.x, max(d.y, 0.01), d.z)));
     const down = horizon(d).mul(0.10).add(u.keyC.mul(max(u.key.y, 0)).mul(0.03));
     // Bright low haze greys the shade: clear sky alone turns it cobalt.
-    const c = mix(down, up, smoothstep(-0.05, 0.02, d.y)).toVar();
+    const c = mix(down, mix(up, down.mul(1.4), smoothstep(0.42, 0.2, d.y).mul(street)), smoothstep(-0.05, 0.02, d.y)).toVar();
     return vec4(mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), 0.4), 1);
   })();
   room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), roomMat));
@@ -323,6 +345,9 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   const car = greenSedan(rig);
   const sedan = rig ? sedanMotion(car, scene.getObjectByName('asphalt/').geometry, head.lane.ahead, springs) : null;
   scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
+  const coats = new Set(car.group.children.map(part => part.material).filter(m => m.isMeshStandardMaterial));
+  // The cabin's lining and dials glow a little to stand for daylight, so the glow follows the sun.
+  const cabin = [...coats].filter(m => m.emissive.getHex()).map(m => [m, m.emissiveIntensity]);
   const at = new THREE.Object3D();
   at.rotation.order = 'YXZ';
   for (const p of head.plants) {
@@ -342,7 +367,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   // The walls, the poles and the roofs can hide the sun.
   const ray = new THREE.Raycaster(), solid = scene.children.filter(m => m.isMesh && !m.isInstancedMesh && /^(paint|wall|shingle|polewood|boards|cans|planks)\//.test(m.name));
   // One target for every hour, so no material builds again.
-  let env = null, seen = '', looked = { key: '', clear: true };
+  let env = null, near = null, seen = '', looked = { key: '', clear: true };
   return {
     scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps, traffic, sedan,
     selectSedan({ drive, spot }, ahead) {
@@ -367,6 +392,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       sky.render({ dir, sunE: 20, eyeKm: 0.06, haze, hazeKm });
       const c = sky.sunShare(dir[1]).map(k => k * 20 * sunShare), k = moonlight ?? c, top = Math.max(...k, 1e-6);
       u.sunC.value.set(...c);
+      for (const [m, day] of cabin) m.emissiveIntensity = day * Math.min(1, Math.max(...c) / 3);
       u.keyC.value.set(...k);
       sun.color.setRGB(k[0] / top, k[1] / top, k[2] / top);
       sun.intensity = top;
@@ -395,6 +421,10 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
     fill() {
       env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });
       scene.environment = env.texture;
+      street.value = 1;
+      near = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: near });
+      street.value = 0;
+      for (const m of coats) Object.assign(m, { envMap: near.texture, envMapIntensity: scene.environmentIntensity });
     },
     /** pov: bearing and pitch in degrees, lens in mm; metres from the eye down the alley, to its right and up. The eye keeps its height over the asphalt. */
     look({ bearing, pitch, lens, ahead = 0, side = 0, lift = 0 }, w, h) {

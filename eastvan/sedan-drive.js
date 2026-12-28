@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3 } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Group, Mesh, Quaternion, Vector3 } from 'three/webgpu';
 import { CAR } from '../shared/vehicles/sizes.js';
 import { makeSway, stepSway } from '../shared/vehicles/springs.js';
 
@@ -128,13 +128,14 @@ function separateWheels(group) {
   return { wheels, ranges };
 }
 
-/** The moving sedan uses the same body, wheels and contact patch. */
+/** The moving and the parked sedan share a body, wheels and a contact patch. */
 export function sedanMotion(car, pavement, ahead, springs) {
   const { group, track } = car, root = new Group();
   const pad = group.children.find(m => m.material.isMeshBasicMaterial);
   const { wheels, ranges } = separateWheels(group);
   root.add(group, ...wheels, pad);
   const axis = new Vector3(...ahead).normalize();
+  const flat = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
   const origin = new Vector3(-axis.z * RIGHT, 0, axis.x * RIGHT);
   let height, ride;
   function place() {
@@ -165,7 +166,6 @@ export function sedanMotion(car, pavement, ahead, springs) {
         mesh.castShadow = !drive && !mesh.material.transparent;
       }
       for (const wheel of wheels) wheel.visible = drive;
-      pad.visible = drive;
       if (drive) {
         height ??= tyreTracks(pavement, ahead, track);
         ride = downhill(height, car, springs, aheadMetres);
@@ -175,6 +175,9 @@ export function sedanMotion(car, pavement, ahead, springs) {
         root.position.set(0, 0, 0);
         root.rotation.set(0, 0, 0);
         parked(group);
+        // The contact patch lies on the ground under the parked car.
+        pad.quaternion.copy(group.quaternion).multiply(flat);
+        pad.position.set(0, 0.02, 0).applyQuaternion(group.quaternion).add(group.position);
       }
     },
     run(dt) {
