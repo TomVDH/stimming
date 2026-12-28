@@ -83,7 +83,7 @@ Commercial–Broadway is 236 x 208 m.
 
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
-| **1. Station, trains and ferry (recommended)** | 210 x 325 m | 1.4 times | The old station, the walkway, the commuter train, the yard, the ferry pier, the harbour. The west edge cuts through the Expo Line platform: about 36 m of it shows, and its trains come out behind the station to turn | The office tower, its plaza, the Canada Line |
+| **1. Station, trains and ferry (Tom's choice, 2026-12-27)** | 210 x 325 m | 1.4 times | The old station, the walkway, the commuter train, the yard, the ferry pier, the harbour. The west edge cuts through the Expo Line platform: about 36 m of it shows, and its trains come out behind the station to turn | The office tower, its plaza, the Canada Line |
 | 2. The same, with the plaza and tower | 260 x 325 m | 1.7 times | Also the whole Expo Line platform, and the way in to the Canada Line | The platform lies under the plaza, in the dark. The deck must open, and a tower of 133 m stands on it. The kit has no such opening yet |
 | 3. With Canada Place | 435 x 580 m | 5 times | Also the white sails and the cruise ships | Too heavy for one page |
 
@@ -247,7 +247,7 @@ What they show:
 
 ## Questions for Tom, one at a time
 
-- [ ] Which block: 1, 2 or 3?
+- [x] Which block: 1, 2 or 3? Block 1. Tom, 2026-12-27: "Station, trains, ferry"
 - [ ] The download of the four data sets (up to about 13 MB)?
 - [ ] The first view: from over Cordova Street to the harbour?
 - [ ] The commuter train at its real hours only? The toy opens at 19:36, after the last one has left.
