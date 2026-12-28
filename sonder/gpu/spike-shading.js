@@ -149,7 +149,8 @@ export function surfaceMaterial(THREE, T, R) {
       const paint = F.rmWallPaint(T.floor(F.rmKey(T.float(3.1)).mul(12))).toVar();
       const fab = F.rmHash(T.vec2(seed, 15.5)).toVar();
       const alb = paint.toVar(), glow = T.vec3(0).toVar(), gloss = T.float(0).toVar();
-      const ao = F.rmContact(q, T.int(T.round(bounds.w))).toVar();
+      const contact = T.int(T.round(bounds.w)).toVar();
+      const ao = F.rmContact(q, contact).toVar();
       T.If(m.equal(WALL), () => {
         T.If(n.y.greaterThan(0.5), () => {
           const plank = T.floor(q.x.sub(lo.x).div(0.19).add(T.floor(q.z.div(1.4)).mul(0.5)));
@@ -204,6 +205,11 @@ export function surfaceMaterial(THREE, T, R) {
         const finish = F.rmKitchen(q, n, centre, e, m, seed, cx).toVar();
         alb.assign(finish.rgb); gloss.assign(finish.a); glow.assign(G.rmKitG);
       }).ElseIf(m.greaterThan(89.95).and(m.lessThan(95.5)), () => {
+        // Use the original box centre for the cushion's cloth choice.
+        const cushion = m.equal(91).and(T.max(e.x, e.z).lessThan(0.45));
+        T.If(cushion.and(contact.greaterThanEqual(0)).and(contact.lessThan(G.rmNB)), () => {
+          centre.assign(box(contact, 0).xyz.add(box(contact, 1).xyz).mul(0.5));
+        });
         const finish = F.rmFurnPaint(d, q, n, centre, e, m, seed).toVar();
         alb.assign(finish.rgb); gloss.assign(finish.a);
       }).ElseIf(m.greaterThan(34.5).and(m.lessThan(36.5)), () => {
