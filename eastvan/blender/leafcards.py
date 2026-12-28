@@ -1,4 +1,5 @@
 """Blender -b master.blend -P leafcards.py -- grow leaf-card.png trees.blend
+Blender -b garages.blend -P leafcards.py -- shore shore.blend
 Blender -b cut.blend -P leafcards.py -- join trees.blend trees-cut.blend
 Use join only with an older cut. New cuts already keep the cards.
 """
@@ -140,6 +141,28 @@ def grow(texture):
         o.scale = (max(o.scale.x, min(2.15, target / height)),) * 3
 
 
+def shore():
+    """Keep the near crowns below the waterfront from the alley entrance."""
+    scene = bpy.context.scene
+    eye = scene.camera.matrix_world.translation
+    for tree in scene.objects:
+        if not tree.name.startswith('Yard tree'):
+            continue
+        assert tree.data.get('leaf_cards')
+        offset = tree.matrix_world.translation - eye
+        distance = math.hypot(offset.x, offset.y)
+        bearing = math.degrees(math.atan2(offset.x, offset.y)) % 360
+        if distance >= 90 or not 279 <= bearing <= 321:
+            continue
+        # The downtown edge permits taller trees than the open bay.
+        angle = 1.25 if bearing < 286 else 2.45
+        limit = -offset.z - distance * math.tan(math.radians(angle))
+        height = max(v.co.z for v in tree.data.vertices) * tree.matrix_world.to_scale().z
+        if 0 < limit < height:
+            tree.scale *= limit / height
+            print('SHORE', tree.name, round(height, 2), 'to', round(limit, 2), 'm')
+
+
 def join(variant):
     # Use the original cut for buildings, never for the new crowns.
     scene = bpy.context.scene
@@ -155,8 +178,8 @@ def join(variant):
         collection.objects.link(o)
 
 
-mode, source, out = sys.argv[-3:]
-assert Path(out).resolve() != Path(bpy.data.filepath).resolve()
-{'grow': grow, 'join': join}[mode](Path(source).resolve())
+mode, *args, out = sys.argv[sys.argv.index('--') + 1:]
+assert not Path(out).exists(), 'Keep each iteration in a new file.'
+{'grow': grow, 'join': join, 'shore': shore}[mode](*(Path(arg).resolve() for arg in args))
 bpy.context.view_layer.update()
 bpy.ops.wm.save_as_mainfile(filepath=str(Path(out).resolve()), compress=True, copy=True)

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T05:52:47Z
+updated_at: 2026-12-28T06:11:37Z
 parent: stimming-fyt4
 ---
 
@@ -142,3 +142,7 @@ View, 2026-12-27. Tom asked for taller deciduous trees, then houses, then more v
 - [x] Vary the garages. East Van Vista - Garages.blend includes the houses and trees. The original master still has its original checksum. Rebuilt from all 11 visibility eyes at 2700 px. Packed 516,656 triangles, 244 paints, 2,099,715 bytes. Original camera, parking spots, road profile and traffic paths compare equal.
 
 WebGPU and WebGL2 Dev previews, plus 375 × 812, 812 × 375 and 1280 × 800 frames. 107 East Van tests passed. The repo suite exits cleanly with existing Sonder todos; shared TypeScript passes, root tsc reports errors in the unrelated untracked system JS builds. GitHub SSH still reports no user for uid 501.
+
+Tom: the foreground trees obscure the coastline and bay. Keep the trees and lower crowns where they cross the water. Check the saved view and the port.
+
+- [x] Lower four trees in the foreground. East Van Vista - Shore.blend in assembly # 1656 has 136 yard trees, 26 above 8 m. Verified all planting sites, parking spots and other scene geometry against Garages. The Port view shows water between the roofs. From the street the roofs still hide part of the bay. 108 East Van tests passed, including the waterfront check. NEXT: Tom reviews the view from his camera.

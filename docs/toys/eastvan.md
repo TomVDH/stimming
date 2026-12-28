@@ -158,7 +158,7 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 **The slope.** The alley falls up to 18 %, and garage floors are level. `lane_at()` in `build.py` bends the asphalt's edges to meet each floor, `bank()` lets the yards fall in one easy slope, and `yard()` makes a terrace for each house. The garage loop writes the fronts to `fronts.json`; when they move, `build.py` stops and asks for a second run.
 
-**Yard trees.** `grow()` in `build.py` sets the 136 planting sites. `leafcards.py` keeps the trunks and branches, raises 28 crowns above 8 m and fits three to seven cutout sprays to each tip. The twig uses the sizes and normals of 80 leaves from the master. The shared Surfaces card and the View's Dev sheet set Leaf rim and Leaf density. The rim takes the key light direction; the mask cuts both the leaf and its shadow.
+**Yard trees.** `grow()` in `build.py` sets the 136 planting sites. `leafcards.py grow` keeps the trunks and branches, raises 28 crowns above 8 m and fits three to seven cutout sprays to each tip. `leafcards.py shore` takes the Garages iteration and scales four trees at their roots to clear the waterfront. It uses the sightline from the alley entrance. Moving the camera leaves the trees fixed. The twig uses the sizes and normals of 80 leaves from the master. The shared Surfaces card and the View's Dev sheet set Leaf rim and Leaf density. The rim takes the key light direction; the mask cuts both the leaf and its shadow.
 
 **Transformers.** `CANS` in `build.py` names their poles. A pole with a street lamp has none, so the arm is free.
 

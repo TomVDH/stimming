@@ -50,6 +50,27 @@ test('yard trees share six card meshes with full twig UVs and two heights of can
   assert.ok(tall >= 20 && tall < 68);
 });
 
+test('near yard trees stay below the sightline to the waterfront', () => {
+  const data = { buf: body.buffer, base: body.byteOffset };
+  const [east, up, south] = head.eye;
+  let count = 0;
+  for (const p of head.plants.filter(p => p.name.startsWith('Leaf cards '))) {
+    const top = Math.max(...unpack(data, p.pos).filter((_, i) => i % 3 === 1));
+    const spots = unpack(data, p.spots);
+    for (let i = 0; i < spots.length; i += 5) {
+      const x = spots[i] - east, z = spots[i + 2] - south;
+      const bearing = (Math.atan2(x, -z) * 180 / Math.PI + 360) % 360;
+      const distance = Math.hypot(x, z);
+      if (distance >= 90 || bearing < 279 || bearing > 321) continue;
+      const crown = spots[i + 1] + top * spots[i + 4];
+      const elevation = Math.atan2(crown - up, distance) * 180 / Math.PI;
+      assert.ok(elevation < (bearing < 286 ? -1.2 : -2.4), `${bearing}°: ${elevation}°`);
+      count++;
+    }
+  }
+  assert.ok(count >= 4);
+});
+
 test('the wires fill their runs, and each strip has a width and a way', () => {
   const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), data = { buf, base: 4 + text, take: (Kind, [at, n]) => new Kind(buf, 4 + text + at, n) };
   const points = head.lines.reduce((s, l) => s + l.pos.n, 0), runs = head.lines.reduce((s, l) => s + l.len[1], 0), g = joinLines(data, head.lines);
