@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:37Z
-updated_at: 2026-12-28T03:42:13Z
+updated_at: 2026-12-28T03:42:55Z
 parent: stimming-1j4f
 ---
 
@@ -297,7 +297,7 @@ The pick stands first.
 - [x] For the second block: Opera with all its trams, or half shut as it is until March 2027? Tom, 2026-12-27: "All its trams"
 - [x] Half of the train hall, cut open, or the whole hall with its iron front? Tom, 2026-12-27: "The whole hall"
 - [x] The first view: over the square to the stone front and the dome, or from the south to the iron front? Tom, 2026-12-27: "Over the square"
-- [ ] Trains, trams and buses in the style of the real Belgian colours, with no names? Pick: yes, as in the other places
+- [x] Trains, trams and buses in the style of the real Belgian colours, with no names? Tom, 2026-12-27: "Yes, real colours"
 - [ ] The download of the four data sets, about 7 MB, and the start of stage 1? Pick: yes. This one ends the planning
 
 ## Planning checklist (no build item)
