@@ -1,7 +1,7 @@
 // Who walks on the pavements of the whole street. Each walks up and down one piece of kerb. Pure: no three.js here.
 import type { Person } from '../../../shared/diorama/crowd.js';
 import { clear, kerbs, STREET, street } from './dims.ts';
-import { aside } from './green.ts';
+import { aside, past } from './green.ts';
 
 const part = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
 // The pavement is round at each end of a piece.
@@ -28,7 +28,8 @@ export function makeWalkers(each: number) {
       p.ph += p.pace * dt * STRIDE;
       if (p.x > p.to) { p.x = p.to; p.dx = -1; } else if (p.x < p.from) { p.x = p.from; p.dx = 1; }
       p.y = street(p.x) + STREET.kerb;
-      p.z = p.lane + aside(p.x, p.lane);
+      const z = past(p.x, p.lane);
+      p.z = z + aside(p.x, z);
       p.state = Math.abs(p.x - x) < half ? p.pace ? 'walk' : 'wait' : 'away';
     }
   }

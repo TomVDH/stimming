@@ -2,7 +2,8 @@
 import { Color } from 'three';
 import { makeTrees } from '../../../../shared/diorama/trees.js';
 import type { Shape } from '../../../../shared/diorama/trees.js';
-import { PLANTS } from '../green.ts';
+import { street as height, STREET } from '../dims.ts';
+import { PLANTERS, PLANTS } from '../green.ts';
 import type { Kind } from '../green.ts';
 import { band, PARTS } from './grey.ts';
 
@@ -16,5 +17,11 @@ export function trees() {
   for (const { x, z, foot, high, wide, kind, street } of PLANTS) {
     if (street) band('soil', [[x - 0.6, z], [x + 0.6, z]], -0.6, 0.6, foot - 0.1, foot + 0.02);
     PARTS.into(z > 0 ? 'front' : 'back', () => T.tree({ x, z, foot, high, wide, shape: SHAPE[kind], tint: tint(kind), lush: street ? 1 : 0.6 }));
+  }
+  // A bush clipped to a block stands in each box.
+  for (const [x, z] of PLANTERS) {
+    const y = height(x) + STREET.kerb;
+    PARTS.box('black', x - 0.42, x + 0.42, y - 0.05, y + 0.42, z - 0.27, z + 0.27);
+    PARTS.box('leaf', x - 0.38, x + 0.38, y + 0.4, y + 0.8, z - 0.23, z + 0.23);
   }
 }

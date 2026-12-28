@@ -1,9 +1,9 @@
 // A wall's own frame, and the plain pieces of a front: walls in any colour, windows, doors, awnings and shop fronts. For the houses of the Drive.
-import { BoxGeometry, Color, ExtrudeGeometry, Matrix4, Path, Shape, Vector2 } from 'three';
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Matrix4, Path, Shape, Vector2 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import type { Point } from '../../lines.ts';
-import { ground, STREET } from '../dims.ts';
+import { ground, ROAD, STREET } from '../dims.ts';
 import { PARTS, TONE } from './grey.ts';
 
 /** The tint that turns a tone into this colour. The tone still gives the surface: cream is plaster, white is boards, brick is brick, ribs is ribbed metal. */
@@ -31,6 +31,9 @@ export function onWall(left: Point, right: Point, foot: number) {
   const run = (tone: Tone, line: number[][], s0: number, s1: number, tint?: Color) => put(new ExtrudeGeometry(new Shape(line.map(([d, y]) => new Vector2(d, y))), { depth: s1 - s0, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(s1, 0, 0), tone, tint);
   /** The pavement's height over the foot, at s on the wall. */
   const pavement = (s: number) => { const t = s / long; return ground(left[0] + (right[0] - left[0]) * t, left[1] + (right[1] - left[1]) * t) + STREET.kerb - foot; };
+
+  /** The ground's height over the foot, at s on the wall and d metres before it. */
+  const floor = (s: number, d: number) => { const t = s / long, u = d / long, dx = right[0] - left[0], dz = right[1] - left[1], z = left[1] + dz * t + dx * u; return ground(left[0] + dx * t - dz * u, z) + (Math.abs(z) < STREET.pave ? STREET.kerb : ROAD) - foot; };
 
   /** A pane of glass. Behind this share of them a light burns in the dusk. */
   function pane(s0: number, s1: number, y0: number, y1: number, d: number, share = 0.45, tint?: Color) {
@@ -73,7 +76,40 @@ export function onWall(left: Point, right: Point, foot: number) {
   function awning(s0: number, s1: number, high: number, low: number, out: number, tint: Color, { flap = 0.25, tone = 'cream' as Tone, y = pavement((s0 + s1) / 2) } = {}) {
     run(tone, [[0, y + high], [out, y + low], [out, y + low - flap], [out - 0.04, y + low - flap], [out - 0.04, y + low - 0.05], [0, y + high - 0.07]], s0, s1, tint);
   }
-  return { long, left, right, foot, put, box, plate, run, pavement, pane, window, shop, awning };
+  /** A boxed awning: a slope down to a tall upright face. board is the colour of a plain field on the face. */
+  function hood(s0: number, s1: number, high: number, low: number, out: number, tint: Color, { face = 0.8, board, tone = 'cream' as Tone, y = pavement((s0 + s1) / 2) }: { face?: number; board?: Color; tone?: Tone; y?: number } = {}) {
+    run(tone, [[0, y + low], [out, y + low], [out, y + low + face], [0, y + high]], s0, s1, tint);
+    if (board) box('cream', s0 + 0.08, s1 - 0.08, y + low + 0.07, y + low + face - 0.05, out, out + 0.015, board);
+  }
+  /** A round awning: an upright face, and a quarter of a tube over it. flap is the colour of a strip under the face. */
+  function barrel(s0: number, s1: number, high: number, low: number, out: number, tint: Color, { face = 0.35, board, flap, y = pavement((s0 + s1) / 2) }: { face?: number; board?: Color; flap?: Color; y?: number } = {}) {
+    const from = y + low + face, up = high - low - face;
+    run('cream', [[0, y + low], [out, y + low], ...Array.from({ length: 7 }, (_, i) => { const t = Math.PI / 2 * i / 6; return [out * Math.cos(t), from + up * Math.sin(t)]; })], s0, s1, tint);
+    if (board) box('cream', s0 + 0.1, s1 - 0.1, y + low + 0.12, from + 0.02, out, out + 0.015, board);
+    if (flap) box('cream', s0, s1, y + low - 0.24, y + low + 0.03, out - 0.05, out + 0.02, flap);
+  }
+  /** Upright bars before a window, each step metres. */
+  function bars(s0: number, s1: number, y0: number, y1: number, d: number, step = 0.17, tint = WHITE) {
+    for (let s = s0 + step / 2; s < s1; s += step) box('white', s - 0.01, s + 0.01, y0, y1, d, d + 0.02, tint);
+  }
+  /** A parasol, open, on the ground d metres before the wall. */
+  function parasol(s: number, d: number, tint: Color, r = 1.3) {
+    const y = floor(s, d);
+    put(new CylinderGeometry(0.025, 0.025, 2.4, 6).translate(s, y + 1.2, d), 'steel');
+    put(new ConeGeometry(r, 0.45, 8, 1).translate(s, y + 2.35, d), 'cream', tint);
+  }
+  /** A small table with two chairs. */
+  function table(s: number, d: number, tint = BLACK) {
+    const y = floor(s, d);
+    box('cream', s - 0.3, s + 0.3, y + 0.7, y + 0.74, d - 0.3, d + 0.3, tint); box('cream', s - 0.03, s + 0.03, y, y + 0.7, d - 0.03, d + 0.03, tint);
+    for (const k of [-1, 1]) { const c = s + k * 0.62; box('cream', c - 0.2, c + 0.2, y + 0.42, y + 0.46, d - 0.2, d + 0.2, tint); box('cream', c + k * 0.18 - 0.02, c + k * 0.18 + 0.02, y + 0.42, y + 0.86, d - 0.2, d + 0.2, tint); for (const e of [-0.17, 0.17]) box('cream', c - 0.02, c + 0.02, y, y + 0.42, d + e - 0.02, d + e + 0.02, tint); }
+  }
+  /** A rail with thin bars, from s0 to s1 at d. y is its foot. */
+  function rail(s0: number, s1: number, y: number, d: number, high = 0.95, step = 0.14, tint = BLACK) {
+    for (const up of [0.08, high]) box('cream', s0, s1, y + up - 0.03, y + up + 0.02, d - 0.03, d + 0.03, tint);
+    for (let s = s0; s <= s1; s += step) box('cream', s, s + 0.02, y + 0.08, y + high, d - 0.01, d + 0.01, tint);
+  }
+  return { hood, barrel, bars, parasol, table, rail, floor, long, left, right, foot, put, box, plate, run, pavement, pane, window, shop, awning };
 }
 export type Wall = ReturnType<typeof onWall>;
 export const WHITE = as(0xdcdad2), BLACK = as(0x1c1d1f), GREY = as(0x6b6e70);

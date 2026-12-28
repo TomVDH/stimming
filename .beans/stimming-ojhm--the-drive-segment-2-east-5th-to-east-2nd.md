@@ -1,7 +1,7 @@
 ---
 # stimming-ojhm
 title: 'The Drive, segment 2: East 5th to East 2nd'
-status: draft
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
@@ -57,3 +57,20 @@ Models of their own, one at a time (proposal): the white corner with the terrace
 ## Street
 
 Lights at East 4th (349 and 372 m) and East 3rd (450 and 472 m). Bus stops at 487 m (west) and 491 m (east). The crossing at East 4th is painted red, white and green. Terraces on the road, and benches.
+
+Tom, 2026-12-28: "Good, start segment 2".
+
+## Stage 1, ground, traffic and buildings: built 2026-12-28
+
+- [x] Reference pictures saved first, 38 of them, outside git (`eastvan/bake/raw/drive/look/`)
+- [x] The map's houses checked against the city's outlines and Street View, and moved by rows
+- [x] Round corners at McSpadden, East 4th, 3rd and 2nd, lines, crossings, and the painted ground at East 4th
+- [x] Lights at East 4th and East 3rd, and cars that turn off, turn in and cross
+- [x] Real fronts on the 32 houses on the Drive, plain walls on those behind
+- [x] The 33 street trees on the Drive, and boxes with bushes. People keep off terraces and boxes
+- [x] Each front compared by eye with its picture, by day. One view by night
+- [ ] Time of a frame in a shown pane: the Mac was at full load
+- [ ] Tom's look
+
+Left out: terraces on the road, shelters, trees in the side streets, names and signs, and people who cross or go in.
+Shapes of the whole strip: 63 MB, 0.53 million triangles. The Commercial–Broadway block has 146 MB.

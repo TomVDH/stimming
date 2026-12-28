@@ -135,5 +135,5 @@ Tom, 2026-12-28, after his look: "lets inclue trees too and do another pass on t
 - [x] 58 street trees at the city's places
 - [x] Headlamps light the road after dark
 - [ ] Time of a frame in a shown pane. In the hidden pane, on a busy Mac: 33 to 50 ms, with and without the trees
-- [ ] Tom's look
+- [x] Tom's look: "Good, start segment 2"
 

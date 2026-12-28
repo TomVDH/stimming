@@ -10,11 +10,25 @@ SOUTH, NORTH = 49.26365, 49.27415
 # The block reaches this far to both sides: the shops, and the lanes behind them.
 SIDE = 60
 # The segments up to this x are built: their houses get their real place and roofs.
-DONE = 262
-# There the map's houses lie too far to the west of the street, against the city's outlines and the view from above. They move by this much in z.
-SHIFT = 1.4
+DONE = 556
+# From this x on, a house's height counts from the middle of its ground. The houses before it keep their look.
+LEVEL = 262
+# There some of the map's houses lie too far from their true place, against the city's outlines and Street View.
+# Each row: from x to x, the side (-1 west, 1 east, 0 both), and how far its houses move in z.
+MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2)]
 # The city's outlines lie a little too far to the east and the south there.
 CITY = (0.6, -0.5)
+# Read from above and from Street View: a point in a house, its true outline or None, and its height or None.
+DRAWN = [
+    # The car repair: only its shed is a house. The yard before it lies under a canopy.
+    ((441, -30), [(450.1, -37.4), (432.1, -37.4), (432.1, -20.9), (450.1, -20.9)], 8.2),
+    # The grey house at East 4th has its corner cut off.
+    ((380, -20), [(390, -43.2), (370.8, -43.2), (370.8, -14.2), (373.1, -11.9), (390, -11.9), (390, -28.3), (380.3, -28.4), (380.3, -34.1), (390, -34.1)], None),
+    # A glass floor stands on this house since 2009.
+    ((535, 20), None, 9.2),
+    # The grey boards: read from Street View.
+    ((528, -20), None, 14.2),
+]
 # A house whose middle lies farther out than this belongs to the next street.
 NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195
@@ -109,6 +123,15 @@ def within(p, line):
     return odd
 
 
+def level(x, z):
+    """The ground at a place, between the points of the grid."""
+    u = (x - xs[0]) / STEP
+    i, k = int(u), max(1, next((j for j, v in enumerate(ROWS) if v >= z), len(ROWS) - 1))
+    t = min(1, max(0, (z - ROWS[k - 1]) / (ROWS[k] - ROWS[k - 1])))
+    a, b = (grid[r][i] * (1 - u + i) + grid[r][i + 1] * (u - i) for r in (k - 1, k))
+    return a * (1 - t) + b * t
+
+
 # The city's houses of 2009: outline and height over the ground.
 move = lambda l: [(p[0] + CITY[0], p[1] + CITY[1]) for p in l]
 roofs = [(move([at((p[1], p[0])) for p in ring[:-1]]), q['properties']['hgt_agl'], q['properties']) for q in city('buildings') if q['properties']['hgt_agl']
@@ -129,9 +152,12 @@ for i, (t, l) in sorted(els.items()):
     if 'building' not in t:
         continue
     line = [at(p) for p in (l[:-1] if l[0] == l[-1] else l)]
-    if sum(p[0] for p in line) / len(line) < DONE:
-        line = [(x, z + SHIFT) for x, z in line]
     x, z = (sum(p[j] for p in line) / len(line) for j in (0, 1))
+    # A row with a side moves only the houses at the Drive.
+    z += (by := sum(dz for a, b, side, dz in MOVES if a <= x < b and (not side or side * z > 0 and min(abs(p[1]) for p in line) < 16)))
+    line = [(p[0], p[1] + by) for p in line]
+    drawn, own_high = next((d[1:] for d in DRAWN if within(d[0], line)), (None, None))
+    line = drawn or line
     if not (0 < x < LONG and abs(z) < NEAR) or min(p[0] for p in line) < -0.5 or max(p[0] for p in line) > LONG - 0.5:
         continue
     line = [(max(p[0], 0.3), max(-SIDE + 0.5, min(SIDE - 0.5, p[1]))) for p in line]
@@ -139,7 +165,9 @@ for i, (t, l) in sorted(els.items()):
     if area < 12:
         continue
     known = t.get('height', '').split()[0] if t.get('height') else ''
-    if known.replace('.', '').isdigit():
+    if own_high:
+        high = own_high
+    elif known.replace('.', '').isdigit():
         high = float(known)
     elif (own := measured(line)) and int(t.get('building:levels') or 0) * 3 < own * 1.5:
         high = own
@@ -150,6 +178,10 @@ for i, (t, l) in sorted(els.items()):
         # A guess: a shed is low, a house or a shop has two floors.
         high = (3.2 if area < 45 else 7.8) + (i * 7919 % 100) / 100 * 1.4
         known = None
+    # The city counts from the middle of the ground, and the model from its lowest point.
+    if LEVEL <= x < DONE and not own_high:
+        under = [level(*p) for p in line]
+        high += sum(under) / len(under) - min(under)
     real += known is not None
     # A pitched roof covers one house of the city's, and the map may have it as two halves.
     pitched = next((q for q in roofs if q[2]['rooftype'] == 'Pitched' and within((x, z), q[0])), None) if x < DONE else None
@@ -161,7 +193,7 @@ for i, (t, l) in sorted(els.items()):
     houses.append((thin(line, 0.15), high, 0))
 
 # The cross streets: where each meets the Drive, and how wide it is.
-WIDE = {'East 1st Avenue': 15, 'North Grandview Highway': 7}
+WIDE = {'East 1st Avenue': 15, 'East 4th Avenue': 7, 'North Grandview Highway': 7}
 streets = {}
 for t, l in els.values():
     if t.get('highway') in ('residential', 'secondary', 'tertiary') and t.get('name') not in (None, 'Commercial Drive'):
@@ -176,7 +208,7 @@ mean = lambda v: sum(v) / len(v)
 # North Grandview Highway meets the Drive at an angle. Its corners are read from above: from x to x on the west and the east side.
 OPEN = {'North Grandview Highway': {-1: (6, 27), 1: (-10, 9)}}
 # The crossings with painted lines, each as the line that one walks.
-zebras = [[at(p) for p in l] for t, l in els.values() if t.get('footway') == 'crossing' and t.get('crossing:markings') == 'lines']
+zebras = [[at(p) for p in l] for t, l in els.values() if t.get('footway') == 'crossing' and t.get('crossing:markings', '').split(';')[0] == 'lines']
 zebras = sorted([l if l[0][0] + l[0][1] < l[-1][0] + l[-1][1] else l[::-1] for l in zebras if any(-5 < x < LONG and abs(z) < 20 for x, z in l)])
 cross = sorted((mean([mean(v) for v in s.values()]), name, s) for name, s in streets.items())
 # The bus stops on the Drive. The one at the end of a side belongs to the next street.

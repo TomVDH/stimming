@@ -1,4 +1,4 @@
-// Segment 1: round corners, paint, the highway, car parks, and the bodies of the houses with roof edges, steps and pitched roofs.
+// The built segments: round corners, paint, the highway, car parks, and the bodies of the houses with roof edges, steps and pitched roofs.
 import type { Color } from 'three';
 import type { Block } from '../../../../shared/diorama/field.js';
 import { boxesIn } from '../../../../shared/diorama/field.js';
@@ -7,23 +7,26 @@ import { fine, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
 import { faces, strips } from '../../shapes.ts';
 import { ground, inset, ROAD, stands, STREET, tiled } from '../dims.ts';
-import { corner, CORNER, CORNERS, CROSSINGS, DECK, FENCE, fronts, HIGHWAYS, LOTS, PAINT, PLAZAS, RUNS, STEPS, WAITS, WALL, WIDER } from '../first.ts';
+import { ART, corner, CORNER, CORNERS, CROSSINGS, DECK, FENCE, fronts, HIGHWAYS, LOTS, PAINT, PLAZAS, RUNS, STEPS, WAITS, WALL, WIDER } from '../built.ts';
 import { HOUSES } from '../map.ts';
 import { band, bar, body, PARTS, post } from './grey.ts';
 import { HOUSES1, onWall, plainHouse } from './houses1.ts';
+import { HOUSES2 } from './houses2.ts';
 import { as } from './wall.ts';
 
 const { half, pave, kerb } = STREET, on = (by: number) => (x: number, z: number) => ground(x, z) + by;
 /** A flat piece of ground on the hill, with an edge down to the land. The distance field has the land under it already. */
-function sheet(tone: Tone, line: readonly Point[], top: number) {
+function sheet(tone: Tone, line: readonly Point[], top: number, tint?: Color) {
   const v = ([x, z]: Point, by: number) => [x, ground(x, z) + by, z], turned = (l: readonly Point[]) => l.reduce((s, [x, z], i) => { const [u, w] = l[(i + 1) % l.length]; return s + x * w - u * z; }, 0) < 0 ? l : [...l].reverse(), round = fine([...turned(line), turned(line)[0]], 3);
-  PARTS.into('big', () => PARTS.add(faces([...tiled(line).map(l => turned(l).map(p => v(p, top))), ...round.slice(1).map((p, i) => [v(round[i], top), v(round[i], -0.1), v(p, -0.1), v(p, top)])]), tone));
+  PARTS.into('big', () => PARTS.add(faces([...tiled(line).map(l => turned(l).map(p => v(p, top))), ...round.slice(1).map((p, i) => [v(round[i], top), v(round[i], -0.1), v(p, -0.1), v(p, top)])]), tone, undefined, tint));
 }
 // The paint lies this far over the road, and the edge of a kerb this far over the pavement.
 const PAINTED = ROAD + 0.02, EDGE = 0.008;
 const stroke = (a: Point, b: Point, wide: number, top = PAINTED) => band('paint', fine([a, b], 5), -wide / 2, wide / 2, on(top - 0.03), on(top), false);
 const rim = (line: readonly Point[]) => band('pale', line, -0.09, 0.09, on(-0.1), on(kerb + EDGE), false);
 
+// The colours of the painted crossings at East 4th.
+const HUES = { red: as(0x84352f, 'paint'), green: as(0x357a6a, 'paint'), white: as(0xb3b2ac, 'paint') };
 /** Builds the corners, the highway, the paint and the car parks. */
 export function corners() {
   for (const c of CORNERS) {
@@ -51,9 +54,10 @@ export function corners() {
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / long * PAINT.zebra, (b[0] - a[0]) / long * PAINT.zebra];
     for (const s of [-1, 1]) stroke([a[0] + n[0] * s, a[1] + n[1] * s], [b[0] + n[0] * s, b[1] + n[1] * s], PAINT.bar);
   }
+  for (const { line, hue } of ART) sheet('paint', line, PAINTED - 0.004, HUES[hue]);
   for (const { x, from, to } of WAITS) stroke([x, from], [x, to], PAINT.stop);
-  for (const { ground: line, bays } of LOTS) {
-    sheet('road', line, ROAD - 0.02);
+  for (const { ground: line, bays, yard } of LOTS) {
+    sheet(yard ? 'floor' : 'road', line, ROAD - 0.02);
     for (const [a, b] of bays) stroke(a, b, 0.1, ROAD);
   }
   for (const { line: [a, b], high, step } of FENCE) {
@@ -82,9 +86,9 @@ function square(line: readonly Point[]) {
   return sides.every(([x, z]) => Math.hypot(x, z) < 1.5 || Math.abs(Math.sin(2 * (Math.atan2(z, x) - way))) < 0.12);
 }
 let count = 0;
-/** Builds one house of the segment, in its own colours and with its own fronts (houses1.ts). */
+/** Builds one house of the segment, in its own colours and with its own fronts (houses1.ts, houses2.ts). */
 export function house(line: Point[], high: number, slope = 0) {
-  const z = line.reduce((sum, p) => sum + p[1], 0) / line.length, look = HOUSES1.find(h => within(h.at, line)) ?? plainHouse(count++), least = stands(line)[0], foot = least - 0.2, step = STEPS.find(s => within(s.at, line));
+  const z = line.reduce((sum, p) => sum + p[1], 0) / line.length, look = [...HOUSES1, ...HOUSES2].find(h => within(h.at, line)) ?? plainHouse(count++), least = stands(line)[0], foot = least - 0.2, step = STEPS.find(s => within(s.at, line));
   // Thin strips fill an outline that has corners of other angles than 90 degrees.
   const boxes = (l: readonly Point[], from: number, to: number): Omit<Block, 'tone'>[] => square(l) ? boxesIn(l, from, to).blocks.map(({ lo, hi, turn }) => ({ lo, hi, turn })) : strips(l, from, to, 1);
   const walls = (l: readonly Point[], from: number, to: number, { tone, tint } = look as { tone: Tone; tint: Color }) => { PARTS.known(tone, null, boxes(l, from, to)); body(tone, l, from, to, [], [], tint); body('road', inset(l, 0.2), to, to + 0.03, [], [], GRAVEL); };

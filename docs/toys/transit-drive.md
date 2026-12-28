@@ -8,7 +8,7 @@ A trial place in Transit hub ([transit.md](transit.md)). It opens at `?place=dri
 
 ## Idea
 
-Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segment 1 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
+Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segments 1 and 2 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
 
 ## Rules
 
@@ -25,10 +25,11 @@ Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like
 Tom, 2026-12-28, on the traffic: "Wanna start modelling the buildings segment per segment honestly."
 Tom, 2026-12-28, on the view: "for the drive allow a control to flip sies of the street so i can see other side".
 Tom, 2026-12-28, after the first look at the fronts: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
+Tom, 2026-12-28, after the second pass: "Good, start segment 2".
 
 ## Segment 1: to East 5th
 
-The first 262 m are built finer (`stimming-cjs1`). `first.ts` holds what is read from above and from Street View; nothing is copied.
+The first 262 m are built finer (`stimming-cjs1`). `built.ts` holds what is read from above and from Street View; nothing is copied.
 The corners are round, with a pavement along each side street. North Grandview Highway runs at its true angle, with a lane for cars, a path for bicycles and low blocks between them. The Drive has its middle line, its lane lines, the painted crossings and the lines where cars wait.
 The houses have a low wall round a flat roof, or a pitched roof with the city's slope. The brick flats and the blue hall have their two heights. The low house at the highway has its car park on the roof, and the long market its awning.
 The 19 houses on the Drive each have their own colours, windows, shops and awnings, after Street View of July 2024 (`scene/houses1.ts`, from the pieces in `scene/wall.ts`). No house has a name, a number or a logo. The houses behind them have no picture: they get plain walls in six colours. After dark, some of the windows are lit.
@@ -38,7 +39,7 @@ The reference pictures stand in `eastvan/bake/raw/drive/look/`, outside git. The
 
 58 street trees stand at the city's places, with the city's heights and kinds, 30 of them on the Drive (`green.ts`, `scene/trees.ts`). Each on the Drive stands in a square of earth. There the crowns stay under 12.5 m high and 7.4 m wide, clear of the fronts and the wires. The walkers step aside for the trunks. The trees on the near side sink with the houses there.
 Three car parks lie between and behind the houses. The one on the east side has a wire fence.
-The map's houses lie about 1.4 m too far to the west here, against the city's outlines and the view from above. `bake/drive.py` moves them. The other segments are not checked for this yet.
+The map's houses lie about 1.4 m too far to the west here, against the city's outlines and the view from above. `bake/drive.py` moves them.
 
 ### Its traffic
 
@@ -46,6 +47,15 @@ About 98 cars and four trolleybuses drive in all, most of them round the four la
 The two corners that have lights on the map have them here: the highway and East 6th. The Drive has green for about 40 s and the side street for about 17 s. Nobody drives into a corner that they cannot leave. After dark the headlamps light the road (`V.beams`), 2.5 times as strong as elsewhere, because no street lamp burns yet. Who comes from a side street stops at its line first, and waits for a gap.
 The buses halt at the ten real stops of the map. Their poles run on wires over the whole street, between the city's own posts (`wires.ts`, on the shared `../trolley.ts`).
 The seconds of the lights, the number of cars and who turns off are a guess.
+
+## Segment 2: East 5th to East 2nd
+
+The next 310 m (`stimming-ojhm`), with the same means. The 32 houses on the Drive each have their own front after Street View of July 2024, two of them of October 2020 (`scene/houses2.ts`).
+Some of the map's houses stand 1.4 to 2.7 m too far from their place here. `bake/drive.py` moves them by rows (`MOVES`), against the city's outlines and the distances in Street View. Four houses take their outline or height from Street View (`DRAWN`): the car repair with its open yard, the cut corner at East 4th, the grey boards and the glass floor at East 2nd.
+In this segment a house's height counts from the middle of its ground, as in the city's file. In segment 1 it counts from the lowest point.
+East 4th meets the Drive at two places, 23 m apart. The two crossings there have painted ground in red, green and white. The triangles are our own pattern.
+East 4th and East 3rd have lights. Cars turn off to the right and turn in at East 4th, 3rd and 2nd, and cross at East 3rd.
+33 trees stand on the Drive here. The trees in the side streets are left out, to keep the shapes light. Seven trees have a box with a bush on each side, and people keep off the terraces and the boxes.
 
 ## Controls
 
@@ -91,19 +101,20 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Known issues
 
-- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before the trees of the other segments. With the fronts and the trees of segment 1 the whole strip has 39 MB.
+- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before the trees of the other segments. With segments 1 and 2 the whole strip has 63 MB and 0.53 million triangles.
 - In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 6 of the 134 houses have a guessed height. Most of the others are from 2009.
-- No lamps yet; their posts stand. At night only the windows of segment 1 and the cars give light.
-- Only segment 1 has trees. `map.ts` holds those of the whole street.
-- The terrace on the road at 225 m and the bus shelters are left out.
+- No lamps yet; their posts stand. At night only the windows of the built segments and the cars give light.
+- Segments 3 to 5 have no trees yet. `map.ts` holds those of the whole street.
+- The terraces on the road, at 225, 525 and 535 m, and the bus shelters are left out. Their lane carries traffic here.
+- A page lost the graphics card once on 2026-12-28, in a hidden pane at 1400 by 800, with other programs at full load. It did not come back in the next run.
 - Cars turn to the right only. Nobody turns left from the Drive, and nobody comes out of the highway.
-- Past East 5th no car stops or turns off: the lights there come with their segments.
+- Past East 2nd no car stops or turns off: the lights there come with their segments.
 - People do not cross the Drive yet, and nobody gets on or off a bus. The stops have a sign, and no shelter.
 - The posts stand 8.3 m from the middle or more. From about 640 m on the real street is narrower.
-- The lines stop after East 5th: the other segments have none yet.
+- The lines stop at East 2nd: the other segments have none yet.
 - The kerbs have no ramps, and the lanes behind the shops no fences or garden walls.
 
 ## Attributions
@@ -115,7 +126,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Tests
 
-`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks of segment 1 keep off its houses, each of its houses on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, the trees keep off houses, posts and side streets, nobody walks through a trunk, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
+`tests/drive.test.mjs`: the hill lies within 0.5 m of the contour lines and has no step, each house stands on its land, the cross streets lie in order, no house stands on the Drive, the pavements stop at the cross streets, the traffic runs for ten minutes with no touch, nobody passes a red light, every way is used and the buses halt at their stops, the wires follow the hill, the corners and car parks of the built part keep off its houses, each of its houses on the Drive has one look and a front that faces the street, cars keep right, the view crosses the street and comes back, the trees keep off houses, posts and side streets, nobody walks through a trunk, a terrace or a box with a bush, and the walkers keep out of the houses. `tests/diorama.test.mjs`: the rail's drag, and the shadows that follow by whole texels.
 
 ## History
 

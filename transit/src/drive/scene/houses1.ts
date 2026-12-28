@@ -3,7 +3,7 @@
 import { BoxGeometry, CircleGeometry, Color, CylinderGeometry, PlaneGeometry } from 'three';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import type { Point } from '../../lines.ts';
-import { PLACES } from '../first.ts';
+import { PLACES } from '../built.ts';
 import { as, BLACK, GREY, onWall, WHITE } from './wall.ts';
 import type { Wall } from './wall.ts';
 
@@ -11,7 +11,8 @@ import type { Wall } from './wall.ts';
 export interface House { at: Point; tone: Tone; tint: Color; front: (w: Wall, high: number) => void; south?: (w: Wall, high: number) => void; north?: (w: Wall, high: number) => void; upper?: { tone: Tone; tint: Color } }
 
 const ORANGE = as(0xc77b32), TAN = as(0xb08e64, 'brick'), RUST = as(0x8a4a3a), REDWOOD = as(0x7e3a30, 'white'), CEDAR = as(0x9a6234), DARK = as(0x2b2c2f), CREAM = as(0xcfc6ab), SALMON = as(0xc79c84);
-const sides = (w: Wall, high: number, n: number, rows: number[], tall = 1.3, wide = 1.1, frame = WHITE) => { for (let i = 0; i < n; i++) for (const y of rows) if (y + tall < high) { const s = w.long * (i + 0.5) / n; w.window(s - wide / 2, s + wide / 2, y, y + tall, { n: 2, frame }); } };
+/** Windows in n columns on a side wall, at these heights. */
+export const sides = (w: Wall, high: number, n: number, rows: number[], tall = 1.3, wide = 1.1, frame = WHITE) => { for (let i = 0; i < n; i++) for (const y of rows) if (y + tall < high) { const s = w.long * (i + 0.5) / n; w.window(s - wide / 2, s + wide / 2, y, y + tall, { n: 2, frame }); } };
 /** Crates of fruit on stands before a shop. */
 function fruit({ box, pavement }: Wall, s0: number, s1: number, d: number, rows = 3) {
   const COLOURS = [as(0xb5552a), as(0x6f8a3a), as(0xb89234), as(0x8f2f28), as(0x9a9f52)], n = Math.max(1, Math.round((s1 - s0) / 0.62)), w = (s1 - s0) / n;
