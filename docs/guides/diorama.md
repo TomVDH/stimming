@@ -72,6 +72,15 @@ Transit hub's `src/scene/lit.ts`, `wet.ts` and `light.ts` hold the whole wiring,
 Lamps come from `makeLamps({ scene, parts, paleOver })` (`lamps.ts`): `head()` for each, `build()` once, `source` for `makeSoft`, `flare` for `makeRays`, and `shine(lamps)` in the day's `tell()`. For lamps on the earth, pass `ground: CUT.ground`, set `earth` on each `head()`, and add them inside `parts.into('earth', …)`. A window that is lit at night is a part with the tone `glow`; its tint is the room's light.
 Trees and bushes come from `makeTrees(parts)` (`trees.ts`). `parts.add()` takes a tint, so that no two have the same green.
 
+Open water comes from `makeWater()` (`water.ts`): a harbour, a canal or a basin at any height. It takes three joins:
+
+```ts
+export const HARBOUR = makeWater({ renderer, scene, camera, key, fill, level, outline, again: () => LOOP.draw() });
+makeRays({ ...place, puddle: HARBOUR.beside(PUDDLE) });   // its mirror, next to that of the street
+makeLight({ ...place, effects: [HARBOUR] });              // its surface, once the light stands
+makeSea({ weather }).join({ blockwater: HARBOUR });       // its waves; call to(seconds) each frame
+```
+
 ## 4. People
 
 ```ts
@@ -97,16 +106,16 @@ boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights, rays, grade, 
 
 ## 6. Dev sheet
 
-Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Block screen light, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Fountain, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
+Each front gives its rows to `fxRows()`: Daylight, Block light, Traced shadows, Block screen light, Probe GI, Cutaway, Block surfaces, Wet ground, Puddle mirror, Block rain, Fountain, Block water, People. A toy's own numbers stand in `FX_PRESETS` (`shared/fx-presets.js`).
 
 ## See each effect alone
 
-Eight Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Block screen light](../../shaderbench/?m=blockscreen), [Puddle mirror](../../shaderbench/?m=puddlemirror), [Block rain](../../shaderbench/?m=blockrain) and [Fountain](../../shaderbench/?m=fountain).
+Nine Shader bench cards draw one small block (`shaderbench/blockbench.js`): [Cutaway](../../shaderbench/?m=cutaway), [Block surfaces](../../shaderbench/?m=blockskin), [Block light](../../shaderbench/?m=blocklight), [Traced shadows](../../shaderbench/?m=blockshade), [Block screen light](../../shaderbench/?m=blockscreen), [Puddle mirror](../../shaderbench/?m=puddlemirror), [Block rain](../../shaderbench/?m=blockrain), [Fountain](../../shaderbench/?m=fountain) and [Block water](../../shaderbench/?m=blockwater).
 That file is also the shortest whole diorama to copy the wiring from.
 
 ## Limits now
 
 - WebGL2 and three.js 0.170 only. There is no WebGPU half yet.
 - The walls that sink lie square to the axes. For a place at an angle, turn the map until its cut lies along x, as `transit/bake/map.py` does. Boxes in the field may then lie at an angle (`boxesIn()`, `known()`).
-- One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. A second mirror level needs a second view.
+- One street level: the mirror lies in one plane, level or sloped. Ground at another height gets wet, but mirrors only the sky. Open water at another height has a view of its own: `makeWater()` (`water.ts`).
 - The distance field has cells of 60 cm. A bigger block costs memory: Transit hub's field is 14 MB.

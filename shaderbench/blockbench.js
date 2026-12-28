@@ -1,6 +1,6 @@
 // @ts-check
 // The Shader bench's diorama cards: shared/diorama/ on one small cut-open block, WebGL2, three.js 0.170.
-// Eight cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
+// Nine cards share this canvas. The open card's knobs go to its own part, and all other parts keep their defaults.
 // It draws on change. Play runs the rain, and turns the camera on the Cutaway card.
 import { ACESFilmicToneMapping, BoxGeometry, Color, CylinderGeometry, Matrix4, PCFShadowMap, Vector3, WebGLRenderer } from 'three';
 import { makeConditions } from '../shared/conditions.js';
@@ -22,6 +22,8 @@ import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { makePuddle } from '../shared/diorama/puddle.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { makeRain } from '../shared/diorama/rain.js';
+import { BLOCKWATER_FX } from '../shared/diorama/water-fx.js';
+import { makeWater } from '../shared/diorama/water.js';
 import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
 import { makeFountain } from '../shared/diorama/fountain.js';
 import { LEVEL } from '../shared/diorama/level.js';
@@ -128,9 +130,12 @@ function build(P) {
 const STANDS = /** @type {const} */ ([[-10.6, PAVE, 5, 0, 1, 0], [-8.4, PAVE, 5.1, 1, 0, 0], [-1.6, PAVE, 6.4, 1, 0, 1], [-3.4, PAVE, 9.6, -1, 0, 1], [6.6, PAVE, 3.9, -1, 0, 1], [13, PAVE, 4.6, 1, 0, 1], [-4, PAVE, -8.6, 1, 0, 1], [3, PAVE, -9.6, -1, 0, 0], [11, PAVE, -8.2, -1, 0, 1], [-8, HALL, 2, 1, 0, 1], [-6, HALL, -12, 0, -1, 0], [0, HALL, -12.4, 0, -1, 0], [2, HALL, 0, 1, 0, 1], [8, HALL, -4, -1, 0, 1], [12, HALL, -11.8, 0, -1, 0]]);
 
 /** The front and the values of each card's part. */
-const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT_FX, blockshade: BLOCKSHADE_FX, blockscreen: BLOCKSCREEN_FX, puddlemirror: PUDDLEMIRROR_FX, blockrain: BLOCKRAIN_FX, fountain: FOUNTAIN_FX };
+const FRONTS = { cutaway: CUTAWAY_FX, blockskin: SKIN_FX, blocklight: BLOCKLIGHT_FX, blockshade: BLOCKSHADE_FX, blockscreen: BLOCKSCREEN_FX, puddlemirror: PUDDLEMIRROR_FX, blockrain: BLOCKRAIN_FX, fountain: FOUNTAIN_FX, blockwater: BLOCKWATER_FX };
 // Two rows of water jets on a dark plate in the pavement, for the Fountain card.
 const PLATE = [-9.4, -0.6, 6.9, 11.6], JETS = [8, 10.6].flatMap((z, k) => Array.from({ length: 6 }, (_, i) => ({ x: -8.5 + i * 1.4, y: PAVE + 0.03, z, high: k ? 1.3 : 2, turn: i / 6 + k * 0.08 })));
+
+// A long basin with a stone rim in the pavement, for the Block water card.
+const BASIN = [-10, 0.6, 6, 11.4], POOL = PAVE + 0.32;
 
 /**
  * Builds the block on the frame's canvas.
@@ -163,6 +168,11 @@ export async function make(canvas, ctx) {
   parts.weld();
   const plate = parts.piece(() => parts.box('black', PLATE[0], PLATE[1], PAVE - 0.05, PAVE + 0.03, PLATE[2], PLATE[3]));
   plate.visible = false;
+  const basin = parts.piece(() => {
+    const [a, b, c, d] = BASIN;
+    for (const [p, q, r, s] of [[a - 0.4, b + 0.4, c - 0.4, c], [a - 0.4, b + 0.4, d, d + 0.4], [a - 0.4, a, c, d], [b, b + 0.4, c, d]]) parts.box('pale', p, q, PAVE - 0.05, POOL + 0.13, r, s);
+  });
+  basin.visible = false;
   // The lamps' faces.
   const lamps = makeLamps({ scene, parts }), m = new Matrix4();
   for (const [x, y, z] of LAMPS) lamps.light(x, y - 0.01, z);
@@ -192,10 +202,12 @@ export async function make(canvas, ctx) {
   const rain = makeRain({ renderer, scene, camera, fill, look, lo: new Vector3(-34, 0, -30), size: new Vector3(68, 20, 48), roofs, top: 9, far: 9000, near: 5000, values: own.blockrain });
   const fountain = makeFountain({ renderer, scene, key, fill, jets: JETS, values: own.fountain });
   fountain.show(false);
+  const [wa, wb, wc, wd] = BASIN, water = makeWater({ renderer, scene, camera, key, fill, level: POOL, outline: [[wa, wc], [wb, wc], [wb, wd], [wa, wd]], again: () => { if (shown && !raf) draw(); }, values: own.blockwater });
+  water.show(false);
   const shade = makeShade({ renderer, camera, key, values: own.blockshade });
   const place = { scene, lit, soft, gi, rain, parts, uReach: cut.uReach, vehicles };
-  const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle, area, mid: new Vector3(0, 2, -4), top: 11, flare: lamps.flare, screen: own.blockscreen });
-  const lights = makeLight({ ...place, shade, rays, solids, effects: [fountain] });
+  const rays = makeRays({ ...place, renderer, camera, key, look, folk, shade, puddle: water.beside(puddle), area, mid: new Vector3(0, 2, -4), top: 11, flare: lamps.flare, screen: own.blockscreen });
+  const lights = makeLight({ ...place, shade, rays, solids, effects: [fountain, water] });
   const all = STANDS.map(([x, y, z, dx, dz, gait], i) => ({ x, y, z, dx, dz, gait, ph: i * 1.7, build: i % 3, pose: gait ? 0 : [0, 2, 1][i % 3], seed: (i * 0.37) % 1, size: 0.94 + 0.02 * (i % 6), state: 'wait', seen: 1 }));
   const people = makePeople({ scene, cut, folk, crowd: { all: /** @type {any} */ (all), t: 0 }, count: all.length });
 
@@ -232,7 +244,9 @@ export async function make(canvas, ctx) {
     own.cutaway.angle = wide;
     people.draw(vals.yaw);
     renderer.shadowMap.needsUpdate = true;
+    const { swell, chop, sets, rings } = weather.conditions.air;
     rain.step(playing ? dt : 0, weather.conditions.air.air, weather.wind());
+    water.take({ seaTime: ctx.clock.t, lakeSwell: swell, lakeChop: chop, lakeSets: sets, rings });
     rays.draw(!dt);
     renderer.info.reset();
     renderer.render(scene, camera);
@@ -304,6 +318,10 @@ export async function make(canvas, ctx) {
       shade.tune();
       plate.visible = id === 'fountain';
       fountain.show(plate.visible);
+      basin.visible = id === 'blockwater';
+      water.show(basin.visible);
+      // Nobody stands in the water.
+      for (const f of all) f.seen = basin.visible && f.x > BASIN[0] - 0.4 && f.x < BASIN[1] + 0.4 && f.z > BASIN[2] - 0.4 && f.z < BASIN[3] + 0.4 ? 0 : 1;
       lights.setFull(!!vals.full);
       // Only this card shows the pass, so the other cards' pictures stay the same.
       LEVEL.set(id !== 'blockscreen' ? null : vals.full ? 'high' : 'medium');

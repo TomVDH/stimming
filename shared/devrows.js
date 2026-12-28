@@ -37,6 +37,7 @@ import { BLOCKSHADE_FX } from './diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from './diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from './diorama/rain-fx.js';
 import { FOUNTAIN_FX } from './diorama/fountain-fx.js';
+import { BLOCKWATER_FX } from './diorama/water-fx.js';
 import { BLOCKSCREEN_FX } from './diorama/screen-fx.js';
 import { THREEPOST_FX } from './threepost-fx.js';
 import { SMOKE_FX } from './smoke-fx.js';
@@ -167,6 +168,7 @@ export const DEV_ROWS = {
   blockrain: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKRAIN_FX)),
   blockscreen: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSCREEN_FX)),
   fountain: /** @type {DevGroup} */ (/** @type {unknown} */ (FOUNTAIN_FX)),
+  blockwater: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKWATER_FX)),
   // slowTV() in slowtv.ts. Copy FX writes these to FX_PRESETS.
   slowtv: { group: 'Slow TV', rows: [
     ['calm', 'Calm after (s)', 0, 120, 1, 20, 'Time without input before calm. 0 gives no calm phase.'],

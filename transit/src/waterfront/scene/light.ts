@@ -23,6 +23,7 @@ import { standers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
 import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
+import { HARBOUR } from './water.ts';
 import { camera, fill, key, scene } from './world.ts';
 
 const { x0, x1, back, front } = BLOCK, TOP = 33, LOW: [number, number, number] = [x0 - 6, BASE - 0.4, back - 4];
@@ -50,8 +51,8 @@ export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plai
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };
-export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: PUDDLE, area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: () => {} });
-export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER });
+export const RAYS = makeRays({ ...place, renderer, camera, key, look, folk: FOLK, shade: SHADE, puddle: HARBOUR.beside(PUDDLE), area: AREA, mid: new Vector3((x0 + x1) / 2, 0, (back + front) / 2), top: TOP, flare: () => {} });
+export const LIGHTS = makeLight({ ...place, shade: SHADE, rays: RAYS, solids, cover: COVER, effects: [HARBOUR] });
 /** The people, who only stand. The Dev sheet (?dev) edits FIGURES.values. */
 const all = standers(260);
 export const FIGURES = makePeople({ scene, cut: CUT, folk: FOLK, crowd: { all, t: 0 }, count: all.length, values: fxValues(FOLK_FX, TOY) });

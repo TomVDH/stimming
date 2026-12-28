@@ -38,10 +38,10 @@ export function soil() {
   // Rock slopes from the land's edge into the water.
   for (const r of ROCKS) body('wall', r, BED, (x, z) => nearest(SHORE, [x, z]).d < 1 ? YARD - 0.05 : WATER - 1);
 }
-/** Lays a still, flat sheet for the harbour. The water itself comes in a later stage. */
+/** Fills the harbour. scene/water.ts lays the water's surface on it, so this ends a little lower. */
 export function harbour() {
   const line: Point[] = [...SHORE, [x1, back], [x0, back]];
-  body('teal', line, BED, WATER, strips(line, BED, WATER, 1.5));
+  body('teal', line, BED, WATER - 0.1, strips(line, BED, WATER, 1.5));
 }
 /** Builds the streets, the harbour road and the car parks. */
 export function streets() {

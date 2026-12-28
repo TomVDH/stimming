@@ -206,3 +206,15 @@ test('the level of detail tells all that listen, once for each change', async ()
   assert.equal(heard, 3);
   assert.equal(LEVEL.now, null);
 });
+
+test('the block water takes its waves from the sea system, and is still water of the lake', async () => {
+  const { BLOCKWATER_FX } = await import('../shared/diorama/water-fx.ts');
+  const { WATER } = await import('../shared/water.js');
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../shared/diorama/water.ts', import.meta.url), 'utf8');
+  for (const name of ['wtWaves(', 'wtRings(', 'wtNormal(', 'wtFresnel(', 'wtGlint(', 'wtFoot(']) { assert.ok(source.includes(name) && WATER.includes(` ${name}`), name); assert.ok(!new RegExp(`(float|vec2|vec3) ${name.slice(0, -1)}\\(`).test(source), `${name} is a copy`); }
+  for (const signal of ['seaTime', 'lakeSwell', 'lakeChop', 'lakeSets', 'rings']) assert.ok(signal in BLOCKWATER_FX.takes && source.includes(`${signal} = 0`), signal);
+  // Its mirror view reads these three knobs by the names of the puddles' one.
+  const { PUDDLEMIRROR_FX } = await import('../shared/diorama/puddle-fx.ts');
+  for (const k of Object.keys(PUDDLEMIRROR_FX.defaults)) assert.ok(k in BLOCKWATER_FX.defaults, k);
+});

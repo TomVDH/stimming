@@ -20,7 +20,7 @@ import { camera, fill, scene, WORLD } from './world.ts';
 
 export type { Tone };
 /** The greys. The boxes that stand for trains, wagons, buses and cars have a quiet colour, and so do the water and the walkway. */
-const COLOURS: Partial<Record<Tone, number>> = { slab: 0x85837e, floor: 0x8d8b85, pale: 0x96948d, wall: 0x7b7973, bed: 0x6f6c66, road: 0x57585a, steel: 0x54575b, zinc: 0x8b8f92, rail: 0x55504a, blue: 0x456080, ochre: 0x9c8450, white: 0xb4b2ab, red: 0x8a4a42, green: 0x5c7566, teal: 0x3f5560, grass: 0x74786a, leaf: 0x6a7060, wood: 0x857a6c, glass: 0x9fb0b8 };
+const COLOURS: Partial<Record<Tone, number>> = { slab: 0x85837e, floor: 0x8d8b85, pale: 0x96948d, wall: 0x7b7973, bed: 0x6f6c66, road: 0x57585a, steel: 0x54575b, zinc: 0x8b8f92, rail: 0x55504a, blue: 0x456080, ochre: 0x9c8450, white: 0xb4b2ab, red: 0x8a4a42, green: 0x5c7566, teal: 0x2f4749, grass: 0x74786a, leaf: 0x6a7060, wood: 0x857a6c, glass: 0x9fb0b8 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 /** The puddles' mirror. It lies at the height of the street, and rests while the place is dry. */
 export const PUDDLE = makePuddle({ renderer, scene, camera, fill, values: fxValues(WETGROUND_FX, TOY), picture: fxValues(PUDDLEMIRROR_FX, TOY) });

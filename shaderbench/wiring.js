@@ -35,13 +35,14 @@ import { BLOCKSHADE_FX } from '../shared/diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from '../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
+import { BLOCKWATER_FX } from '../shared/diorama/water-fx.js';
 import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { FOLK_FX } from '../shared/diorama/folk-fx.js';
 
 /** Every system, in the order the bench lists them. */
 export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE, SEASTATE];
 // The diorama kit's fronts.
-const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, BLOCKSCREEN_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOUNTAIN_FX, FOLK_FX];
+const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, BLOCKSCREEN_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOUNTAIN_FX, BLOCKWATER_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
 const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, STORMBASE_FX, SEA_FX, WATER_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
@@ -87,11 +88,13 @@ export function wiringOf(cardId, bench) {
   const own = (/** @type {string} */ signal) => systems.filter(s => /** @type {any} */ (s).gives?.includes(signal)).map(s => ({ id: s.id, name: s.name, card: null }));
   // Outside a system, the toy hands a signal on from any driver that gives it.
   const mates = (systems.length ? [...new Set(systems.flatMap(s => s.modules))] : Object.keys(FRONTS)).map(id => FRONTS[id]).filter(Boolean);
+  // A signal that no system gives comes from any driver that gives it.
+  const givers = (/** @type {string} */ signal) => { const near = mates.filter(m => m.gives?.includes(signal)); return near.length || own(signal).length ? near : Object.values(FRONTS).filter(m => m.role === 'driver' && m.gives?.includes(signal)); };
   /** @param {string} id */
   const ref = id => ({ id, name: id === CLOCK ? 'System clock' : FRONTS[id]?.group ?? bench[cardOf(bench, id) ?? '']?.name ?? id, card: id === CLOCK ? null : cardOf(bench, id) });
   const takes = fronts.flatMap((/** @type {any} */ f) => Object.entries(f.takes ?? {}).map(([signal, call]) => ({
     signal, call: String(call), meaning: SIG[signal][1], unit: SIG[signal][0],
-    from: signal === 'dt' ? (systems.length ? [ref(CLOCK)] : []) : [...own(signal), ...mates.filter(m => m.gives?.includes(signal)).map(m => ref(m.id))],
+    from: signal === 'dt' ? (systems.length ? [ref(CLOCK)] : []) : [...own(signal), ...givers(signal).map(m => ref(m.id))],
   })));
   const gives = fronts.flatMap((/** @type {any} */ f) => (f.gives ?? []).map((/** @type {string} */ signal) => ({
     signal, meaning: SIG[signal][1], unit: SIG[signal][0],

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T01:02:38Z
+updated_at: 2026-12-28T02:01:43Z
 parent: stimming-1j4f
 ---
 
@@ -267,3 +267,5 @@ What they show:
 - [x] Stages, risks, weight
 - [x] Tom answers the questions
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
+
+Stage 2, 2026-12-27: the harbour water and its mirror stand (`stimming-ce24`). Tom's look comes before stage 3, the ferry.

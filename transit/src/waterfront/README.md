@@ -12,7 +12,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/drape.ts` | Sheets that lie on the sloping street |
-| `scene/land.ts` | Soil, streets, yard, shore, a flat sheet for the harbour, houses, plain trees |
+| `scene/land.ts` | Soil, streets, yard, shore, the harbour's bed, houses, plain trees |
+| `scene/water.ts` | The harbour's surface, on the kit's Block water |
 | `scene/station.ts` | Rails, platforms, plaza, the hall over the tracks, the old station, the walkway |
 | `scene/pier.ts` | The floating pier, and two ferries as plain shapes |
 | `scene/boxes.ts` | Trains, wagons, buses and cars as plain boxes |

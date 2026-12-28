@@ -73,6 +73,7 @@ The system adds: `seaState`, `seaTime`.
 | weather | driver | `import { makeConditions } from '../shared/conditions.js';` `weather: makeConditions({ storm: 0.6, fog: 0 })` |
 | sea | module | `env.join({ sea });                           // sea: what createWaterscape() returns; the toy still steps it` |
 | water | module | `env.join({ water: now => { time = now.seaTime; swell = now.lakeSwell; chop = now.lakeChop; sets = now.lakeSets; rings = now.rings; } });` |
+| blockwater | module | `env.join({ blockwater: harbour });                 // harbour: what makeWater() of the diorama kit returns` |
 
 ## Film and camera
 
@@ -860,6 +861,26 @@ Works with: Block light, Block rain, Puddle mirror, World precipitation.
 | Intensity | `light` | 0× | 3× | 1× | How bright the sun and the sky make the water. |
 | Lamp intensity | `lamps` | 0× | 10× | 1.5× | How strongly the street lamps light the water. |
 | Wind drift | `drift` | 0× | 3× | 1× | How far the wind carries the drops. |
+
+### Block water
+
+Card: [`shaderbench/?m=blockwater`](../../shaderbench/?m=blockwater). Files: `shared/diorama/water.js`.
+Scene: Cut-open block.
+Role: Effect. Systems: Sea.
+Takes: `seaTime`, `lakeSwell`, `lakeChop`, `lakeSets`, `rings`, `key`, `keyColour`, `ambient`, `lamps`.
+Works with: Block light, Block surfaces, Block rain, Puddle mirror, Water, Wet ground.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Wave slope | `waves` | 0× | 3× | 1× | How steep the waves are, against what the weather asks for. |
+| Ripple size | `ringSize` | 0.1× | 3× | 0.6× | 1 makes rain rings up to 1.4 m wide. |
+| Reflections | `mirror` | 0 % | 100 % | 100 % | How much of the scene the water mirrors; at 0 % only the sky shows. |
+| Resolution | `share` | 10 % | 100 % | 50 % | The size of the mirror picture against the frame. |
+| Smoothing | `keep` | 0 % | 95 % | 50 % | How much of the last mirror picture stays; high calms small lamps. |
+| Sky intensity | `sky` | 0× | 2× | 0.4× | How bright the sky is in the water. |
+| Sun glitter | `glitter` | 0 % | 100 % | 7 % | How bright the sun or the moon breaks on the waves. |
+| Water brightness | `deep` | 0× | 3× | 1× | How bright the water is under its surface. |
+| Lamp intensity | `lamps` | 0× | 5× | 1× | How strongly the lamps light the water itself. |
 
 ### Water
 
