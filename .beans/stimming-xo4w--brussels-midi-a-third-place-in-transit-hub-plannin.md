@@ -1,11 +1,11 @@
 ---
 # stimming-xo4w
 title: 'Brussels-Midi: a third place in Transit hub, planning'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-26T11:46:56Z
-updated_at: 2026-12-26T22:36:25Z
+updated_at: 2026-12-28T02:32:20Z
 parent: stimming-1j4f
 ---
 
@@ -231,3 +231,11 @@ One at a time, in this order.
 - [x] Tom answers the open questions
 - [x] The heights, from the map data in place of the report
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-26
+
+## Summary of Changes
+
+All seven stages are built and live. Tom, 2026-12-27: "Good, Brussels is done".
+
+Not built, and not asked for: shelters at the bus stops, lamps in the city behind, people at the bus station and on platforms 21 and 22, the ramp of the tram tunnel, suitcases, the two-floor train in Belgian colours, the modern local train, and the vans of the market.
+Not checked: a phone, and the frame rate in a free run.
+Open fault: one person once stood still on avenue Fonsny, off any crossing. The cause is not known. See Known issues in `docs/toys/transit-brussels.md`.
