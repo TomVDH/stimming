@@ -45,47 +45,51 @@ Not found: the depth of the bicycle park and the car park, how far they reach, a
 
 ## Measured (2026-12-27)
 
-Read off the architects' two plans and two sections, checked against the air picture (Bing) and OpenStreetMap on the screen. Good to about 2 m on the plan and 0.5 m in height. The drawings are to look at and measure only: never copy or trace them. The map data replaces these numbers.
-
-X runs along the tracks from the west end of the glass roof. Z runs to the city from the south edge of the low steel strip. The tracks lie turned by about 18 degrees from east.
+From the map data (see Data), turned by 17.5 degrees so that the tracks run along X. X 0 is the west end of the glass roof. Z runs to the city, and Z 0 is the line where the glass part of the roof ends and the steel begins, near track 3. Parts with a star come from the architects' section, which is to look at and measure only: never copy or trace it.
 
 | Part | Measure |
 |---|---|
-| Glass roof with its steel strip | 250 m along the tracks, 158 m across. The strip is about 40 m of that |
-| Glass roof, its pattern | 45 folds of 5.55 m, each a small gable. About 3,000 panels |
-| Columns under it | Y-shaped, 33 m apart along each platform, eight in a row |
-| Platforms | 12 m wide, 20 to 25 m from middle to middle |
-| Walkway over the tracks | At X 21, 7 m over the platforms |
-| Passage | 26 m between the shops, X 145 to 171 |
-| Cyclists' tunnel | 8 m wide, X 116 to 124 |
-| Hall's steel triangle | 157 m from its back point to its tip |
-| Its two feet | At X 124, Z 85 and X 203, Z 112: 83 m apart |
-| Its tip | At X 209, Z 134. It hangs 22 m past the nearest foot |
-| Hall's glass front | 65 m wide at Z 85, up to 22 m high. The roof reaches 49 m past it |
-| Screen in the hall | About 40 x 5 m, on the leaning wood of the long side |
-| Metro's box | 43 m wide, Z 49 to 93. Platforms of about 120 m |
-| Metro's line | It crosses the block at a slant. The tunnel meets the block's left side near Z 24 and its right side near Z 98 |
-| Tram stop | Four tracks, about 70 m long, X 211 to 249 |
-| Glass entrance of the bicycle park | 21 x 30 m, X 128 to 150 |
-| Weena road | From Z 160 to about Z 212 |
+| Glass roof | X 0 to about 245, Z -128 to -7 |
+| Steel strip before it | Z 0 to 26, sloping a little down to the city |
+| Its pattern* | 45 folds of 5.55 m, each a small gable. About 3,000 panels |
+| Columns under it* | Y-shaped, 33 m apart along each platform, eight in a row |
+| Tracks | 14 run through, 2 to 15. Track 16 ends at its platform, and two sidings end at the west side. They are straight over the whole block, 4.4 m apart in a pair |
+| Platforms | 12 m wide, 20 to 25 m from middle to middle. All but one reach past both sides of the block |
+| Hall's top | One flat leaning face with three corners: back (X 168, Z 4), west foot (X 124, Z 113) and tip (X 208, Z 162) |
+| How it leans | It climbs 24 cm a metre to the east, and 3 cm a metre to the city |
+| Behind its high edge | The steel drops about 10 m, then climbs again to the roof on the east side: a valley |
+| Hall's glass front* | 65 m wide, up to 22 m high. The roof reaches 49 m past it |
+| Screen in the hall* | About 40 x 5 m, on the leaning wood of the long side |
+| Passage under the tracks* | 26 m between the shops, X 145 to 171. The cyclists' tunnel is 8 m wide, X 116 to 124 |
+| Metro station | Under the hall at a slant. Platforms from X 91 to 203, Z 66 to 115 |
+| Metro line | Leaves the block on the left at Z 57 to 63, and on the right at Z 126 to 132 |
+| Tram stop | Four tracks, X 205 to 244, Z 103 to 174. A second stop lies on the Weena from X 239 on |
+| Trams | East over the bend at Z 77 to 80, or south, or east on the Weena |
+| Weena | From the cycle path at Z 187 to the one at Z 239. Between them two roads and two tunnel tubes |
+| Weena tunnel | Its tubes lie at Z 202 and Z 217 to 224. Open ramps on the left up to X 100, then covered, then open again near the right side |
+| Office block | 30 m high, with parts up to 39 m |
+| On the block | 108 trees, 56 lamp posts, 20 houses and roofs that stand on it or touch it |
 
 ## Levels
 
-The square is height 0, as in the other places. From the architects' section.
+The square is height 0, as in the other places. On the Dutch height map it lies at -0.2 m. A star marks the architects' section.
 
 | Level | Height |
 |---|---|
-| Tip of the hall | 30.7 m |
-| Top of the glass roof | 17 m |
-| Wires over the tracks | 9.4 m |
+| Tip of the hall | About 31 m |
+| West corner of the hall's top | About 10 m. From there its edge runs down to the foot |
+| Glass roof | 17 m |
+| Steel strip | 16.6 m, down to 15.6 m |
+| Wires over the tracks* | 9.4 m |
 | Platforms | 4.4 m |
-| Rails | 3.6 m |
-| Square, hall, trams, buses | 0 |
-| Passage under the tracks | -0.6 m, over a gentle slope |
+| Rails | 3.4 m |
+| Square, hall, trams, buses | 0, with a fall of 0.3 m here and there |
+| Ground at the north entrance | -1.1 m |
+| Passage under the tracks* | -0.6 m |
 | Bicycle park | One level under the square, with escalators and a ramp. A guess: -3.5 m |
-| Metro hall | -4.1 m |
-| Metro platforms | -7.5 m |
-| Metro rails | -8.6 m |
+| Metro hall* | -4.1 m |
+| Metro platforms* | -7.5 m, rails at -8.6 m |
+| Weena tunnel | Road at about -5.3 m |
 
 ## The choices of block
 
@@ -93,25 +97,25 @@ Commercial–Broadway is 236 x 208 m.
 
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
-| A. The hall and its square | 270 x 270 m: X -10 to 260, Z -110 to 160 | 1.5 times | The whole hall, the square, the tram stop, the metro station, the bicycle park, half of the bus loop, 11 tracks with 5 whole platforms. The glass roof at its full length, and two thirds of its depth | Two platforms and the small north entrance. The Weena road. The two towers beside the station |
-| **B. The same with all tracks and the Weena (Tom's choice, 2026-12-27)** | 270 x 375 m: Z -163 to 212 | 2.1 times | Also the last two platforms, the whole passage from north to south, the big road with its cars, trams and tunnel | The towers |
+| A. The hall and its square | 270 x 270 m: X -10 to 260, Z -84 to 186 | 1.5 times | The whole hall, the square, the tram stop, the metro station, the bicycle park, half of the bus loop, 11 tracks with 5 whole platforms. The glass roof at its full length, and two thirds of its depth | Two platforms and the small north entrance. The Weena road. The two towers beside the station |
+| **B. The same with all tracks and the Weena (Tom's choice, 2026-12-27)** | 270 x 377 m: X -10 to 260, Z -137 to 240 | 2.1 times | Also the last two platforms, the whole passage from north to south, the big road with its cars, trams and tunnel | The towers |
 
 The first draft gave B 340 m. That stops in the middle of the Weena: the whole road needs 375 m.
 
 B costs about 30% more to draw than A.
 
-One big old office block of 104 x 107 m (Groothandelsgebouw) stands on the left, behind the Weena. It sinks when it is in the way, as the houses in Mechelen do.
+One big old office block of 104 x 107 m (Groothandelsgebouw) stands on the left, beside the Weena. It sinks when it is in the way, as the houses in Mechelen do.
 
 ## What is cut open (block B)
 
 | Side | Shows |
 |---|---|
-| Left | The end of the glass roof with its folds, the trains on all tracks, the bus loop, the metro tunnel, the office block's floors, and the two tubes of the Weena tunnel |
+| Left | The end of the glass roof with its folds, the trains on all tracks, the bus loop, the metro tunnel, the office block's floors, and the ramps of the Weena tunnel |
 | Right | The tracks, the trams on their bend, the metro tunnel, the Weena tunnel |
 | Front | The south side of the Weena. The levels under the square lie farther back |
 | Back | The glass north front with its small entrance, and the cyclists' tunnel. Nothing is cut there |
 
-The metro station lies inside the block, 119 m behind the front, with the bicycle park and the Weena tunnel before it. To show it, the ground before it must open in a low view from the front. The kit opens the ground from the back only (`earth` in `shared/diorama/cut.ts`). Opening it from the front is a small change in the kit, with its own bean and Tom's yes, by way of the Transit hub session. Without it, only the metro's two tunnel ends show. So far behind the front the station may show little even then: try it on the grey block before the kit changes.
+The metro station lies inside the block, 125 m behind the front, with the bicycle park and the Weena tunnel before it. To show it, the ground before it must open in a low view from the front. The kit opens the ground from the back only (`earth` in `shared/diorama/cut.ts`). Opening it from the front is a small change in the kit, with its own bean and Tom's yes, by way of the Transit hub session. Without it, only the metro's two tunnel ends show. So far behind the front the station may show little even then: try it on the grey block before the kit changes.
 
 The first view (proposal): from the south side of the Weena, about 130 m up, north to the station. The road lies in front. The steel point comes to the viewer, the trams stand right, the buses left, and the glass roof lies behind.
 
@@ -126,10 +130,10 @@ The first view (proposal): from the south side of the Weena, about 130 m up, nor
 | Its frame | Bars on the folds, beams, about 56 Y-shaped columns | 49,000 |
 | Sum | | 95,000 |
 
-- The distance field knows the leaning steel as flat boxes inside its skin, as with the wave roof of Mechelen (`known()` in `shared/diorama/parts.ts`). The roof climbs 14 m over 157 m, so the steps stay small.
+- The distance field knows the leaning steel as flat boxes inside its skin, as with the wave roof of Mechelen (`known()` in `shared/diorama/parts.ts`). The top climbs 24 cm a metre, so boxes of 2 m give steps of half a metre: they lie inside the skin, where nobody sees them.
 - The leaning sides get boxes too. Their steps may show in a low sun: check on the grey block.
 - The clear panels are the kit's `pane` and cast no shadow. The solar panels do, so the platforms get their pattern of light and shade.
-- The height of the west corner is not clear in the drawings. The height picture (Data) settles it.
+- The height picture gives the leaning face to about 0.2 m. The round lip, the wood below and the feet come from photos and the section.
 
 ## What moves (proposal)
 
@@ -172,20 +176,17 @@ No operator, maker or shop names, numbers or logos. The two stone reliefs over t
 
 ## Data
 
-On disk (`eastvan/bake/raw/`): nothing for Rotterdam. The folders hold Vancouver, Brussels and Mechelen only.
-
-To download, only on Tom's yes, to `eastvan/bake/raw/rotterdam/`, git-ignored. A box of about 500 x 560 m: the block, and 90 m of town round it. The sizes are estimates.
+Downloaded on 2026-12-27 on Tom's word ("Yes, download them"), to `eastvan/bake/raw/rotterdam/`, git-ignored, with the scripts that fetch and measure it (`measure/`). One box of 500 x 560 m: the block, and about 60 m of town round it. 23 MB came over the line, more than the 15 MB that he was told: the base map writes its curves in full.
 
 | File | What | Source | Size | Licence |
 |---|---|---|---|---|
-| `osm.json` | Tracks, platforms, stairs, metro, trams, streets, paths, crossings, stops | OpenStreetMap, Overpass API | 1 MB | ODbL |
-| `3dbag.json` | Outlines and heights of the buildings, with roof shapes | 3DBAG, `api.3dbag.nl` | 2 MB | CC BY 4.0, with the credit "© 3DBAG by tudelft3d and 3DGI" |
-| `dsm.tif` | Heights with roofs, 0.5 m grid. It gives the hall's corners and the glass roof | AHN height map, PDOK, `dsm_05m` | 4.5 MB | CC0 |
-| `dtm.tif` | Heights of the ground, 0.5 m grid | The same, `dtm_05m` | 4.5 MB | CC0 |
-| `bgt.json` | Kerbs, paving, cycle paths, trees, lamp posts | BGT base map, PDOK, `api.pdok.nl` | 3 MB | CC0 |
-| Sum | | | About 15 MB | |
+| `osm/osm.json` | Tracks, platforms, stairs, metro, trams, streets, paths, crossings, 320 trees | OpenStreetMap, Overpass API | 1.7 MB | ODbL |
+| `3dbag/pand.json` | 187 buildings with their heights and roof shapes | 3DBAG, version 2026-12-15 | 2.9 MB | CC BY 4.0, with the credit "© 3DBAG by tudelft3d and 3DGI" |
+| `ahn/dsm.tif` | Heights with roofs, 0.5 m grid | AHN height map, version 4, flown 2020 to 2022, PDOK | 3.2 MB | CC0 |
+| `ahn/dtm.tif` | Heights of the ground, 0.5 m grid | The same | 1.9 MB | CC0 |
+| `bgt/bgt.json` | Paving, kerbs, tracks, walls, trees, lamp posts | BGT base map, PDOK | 12.4 MB | CC0 |
 
-The city's own tree map gives pictures only, so the trees come from the BGT and OpenStreetMap. No source holds the levels under the ground: they come from the architects' section.
+No source holds the levels under the ground: they come from the architects' section. The credits go into `CREDITS.md` with the first stage.
 
 ## What the scene can draw (an estimate)
 
@@ -271,7 +272,7 @@ What they show:
 ## Questions for Tom, one at a time
 
 - [x] Block A or B? Block B. Tom, 2026-12-27: "All tracks and Weena"
-- [ ] The download of the five data sets, about 15 MB? Pick: yes
+- [x] The download of the five data sets? Tom, 2026-12-27: "Yes, download them"
 - [ ] The first view, from the Weena to the station? Pick: yes
 - [ ] The ground before the metro station opens in a low view, as an addition to the kit? Pick: yes
 - [ ] Colours in the style of the real trains, trams, metro and buses, with no names? Pick: yes
@@ -282,7 +283,7 @@ What they show:
 
 - [x] Facts checked, with sources
 - [x] Levels, and where each line lies
-- [x] Data on disk checked, and the missing list with licences
+- [x] Map data downloaded and checked against the block
 - [x] The two main shapes, and what they cost
 - [x] Stages, risks, weight
 - [ ] Tom answers the questions
