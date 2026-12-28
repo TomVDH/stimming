@@ -1,6 +1,6 @@
 // The buses: they come in from both ends, take a free stop, stand there, and leave. Pure: no three.js here.
 // How many run, where they go and how long they stand are guesses.
-import { bendTop, block, chance, follow } from '../../../shared/trafficsim.js';
+import { bendTop, block, chance, follow, TRAFFIC } from '../../../shared/trafficsim.js';
 import type { Ahead, Driver } from '../../../shared/trafficsim.js';
 import { LONG } from '../../../shared/vehicles/sizes.js';
 import { MOVES } from '../moves.ts';
@@ -24,7 +24,8 @@ const COMES = { join: 8, stop: 6, loop: 6.5 }, LOOK = 5;
 // After this many seconds the others let a bus out of its stop, as the law asks here. They stop for it with ease.
 const LONG_WAIT = 8, ease = (v: number, wait: number) => Math.max(7, 10 - (wait - LONG_WAIT) / 10) + v * v / 2.6;
 // One that waited long needs this much free lane. One that joins claims CLAIM metres, so the others stop before it.
-const ROOM = { join: 14, stop: 30 }, CLAIM = 16;
+// A bendy bus needs its length plus 4 m.
+const ROOM = { join: 14, stop: LONG.bendy + 4 }, CLAIM = 16;
 /** How far a bus gets in t seconds when it speeds up. */
 const far = (v: number, t: number) => Math.min(TOP * t, v * t + t * t / 2);
 // This share of the buses leaves to the city side, and so takes the loop.
@@ -65,17 +66,29 @@ export function makeBuses(seed = 5, walks: Walk[] = []) {
       if (a.wait <= 0 && (all.indexOf(a) >= Math.max(2, api.busy * all.length) || !enter(a))) a.wait = 1;
       return;
     }
-    const { route } = a, k = MOVES[a.kind], stands = !a.served && a.v === 0 && route.halt - a.s < 0.1, give = a.route.gives[a.passed] as Give | undefined;
+    // A driver can brake to rest just short of the mark.
+    const { route } = a, k = MOVES[a.kind], stands = !a.served && a.v === 0 && route.halt - a.s < 0.5, give = a.route.gives[a.passed] as Give | undefined;
     if (stands) a.wait -= dt;
     a.still = stands && a.wait > SHUT;
     a.door = Math.min(1, Math.max(0, a.door + (stands && a.wait > SHUT ? dt : -dt) / DOOR));
-    look(a, all, ahead, EYES);
-    if (!stands) heed(a, walks, ahead);
     a.leaves = stands && a.wait <= 0 ? 'waits' : null;
+    const joins = give && (give.key === 'stop' ? leave(a, give) : give.s - a.s < LOOK && free(a, give));
+    if (stands && !joins) {
+      // Hold the brakes at the actual stop until departure.
+      ahead.gap = TRAFFIC.gap;
+      ahead.v = 0;
+    } else {
+      look(a, all, ahead, EYES);
+      if (!stands) heed(a, walks, ahead);
+    }
     if (give) {
       const d = give.s - a.s;
       // At its stop a bus waits first. Then it leaves when the way out is free.
-      if (give.key === 'stop' ? leave(a, give) : d < LOOK && free(a, give)) { a.passed++; a.claim = give.s + (give.key === 'join' ? CLAIM : give.clear); if (give.key === 'stop') a.served = true; } else block(ahead, Math.max(0.05, d + (give.key === 'stop' ? 1.6 : 0)));
+      if (joins) {
+        a.passed++;
+        a.claim = give.s + (give.key === 'join' ? CLAIM : give.clear);
+        if (give.key === 'stop') a.served = true;
+      } else block(ahead, Math.max(0.05, d + (give.key === 'stop' ? TRAFFIC.gap : 0)));
     }
     const top = bendTop(a, route.line.segs, k, TOP * a.keen);
     follow(a, ahead, k, top, dt, next);

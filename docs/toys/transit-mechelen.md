@@ -126,13 +126,13 @@ The wires cast no shadow. The masts and the beams do.
 
 ## Buses
 
-15 buses, one in four of them a bendy bus, in the Flemish colours. About four come and go a minute, or three when many people cross. Each takes a free stop, stands about 45 s with its doors open to the kerb, and leaves.
+13 buses, three of them bendy buses, in the Flemish colours. About four come and go a minute, or three when many people cross. Each takes a free stop, stands about 45 s with its doors open to the kerb, and leaves. A bus that stops less than half a metre short of its mark opens its doors there.
 
 - **In:** down the slanted road under the station from the city side, or along the trench from the right.
 - **Round:** to the left end, back along the front, and into a stop with a bend to the left.
 - **Out:** behind the stops to the right. One in three goes round the loop there, and back under the station.
 
-Buses keep right, at up to 30 km/h here. They give way at three places: where the slanted road joins, at the end of the loop, and when they leave a stop. After 8 s the others let a bus out of its stop, as the law asks here, and into the lane at the end of the slanted road. The bus that joins claims the lane before it, so no two of them block each other.
+Buses keep right, at up to 30 km/h here. They give way at three places: where the slanted road joins, at the end of the loop, and when they leave a stop. After 8 s the others let a bus out of its stop, as the law asks here, and into the lane at the end of the slanted road. A bus leaving its stop then looks for 22 m of free lane, enough for a bendy bus with 4 m to spare. The bus that joins claims the lane before it.
 `lanes.ts` holds the 68 ways: two ends in, 17 stops, two ends out. No two ways cross. They only join and part.
 For this the stops stand steeper and closer than in the first grey block, and the buses have a second lane by the station.
 How many buses run, where they go and how long they stand are guesses.

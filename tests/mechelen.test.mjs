@@ -157,7 +157,7 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
         opened[i] = 0;
       }
       if (!a.out && !was[i][2]) assert.ok(a.s >= was[i][1] && a.s - was[i][1] < 9.5 * dt, 'a bus jumps');
-      waits[i] = a.out || a.v > 0.1 || a.wait > 0 ? 0 : waits[i] + dt;
+      waits[i] = a.out || a.v > 0.1 || a.still ? 0 : waits[i] + dt;
       assert.ok(waits[i] < 200, `a bus waits for ${waits[i]} s at ${a.s} on the way ${a.route.from} ${a.route.stop} ${a.route.to}`);
     });
     if (n % 15) continue;
@@ -167,6 +167,20 @@ for (const seed of [5, 33]) test(`the buses keep moving, never touch, and open t
     marks.forEach((m, i) => { for (let j = 0; j < i; j++) for (const [x, z] of m) for (const [u, v] of marks[j]) assert.ok(Math.hypot(x - u, z - v) > 0.05, `two buses touch at ${x}, ${z}`); });
   }
   assert.ok(count.served > 40 && count.west > 8 && count.east > 8, JSON.stringify(count));
+});
+
+test('a bus stopped just short of the mark opens, serves and leaves', () => {
+  const { all, step } = makeBuses(33), bus = all[3];
+  for (const other of all) if (other !== bus) Object.assign(other, { out: true, wait: 100 });
+  Object.assign(bus, { s: bus.route.halt - 0.19, door: 0, wait: 35 });
+  const at = bus.s;
+  for (let i = 0; i < 30 * 30; i++) {
+    step(1 / 30);
+    assert.equal(bus.s, at);
+    if (i > 60) assert.equal(bus.door, 1);
+  }
+  for (let i = 0; i < 10 * 30; i++) step(1 / 30);
+  assert.ok(bus.served && bus.s > at && bus.door === 0);
 });
 
 test('each lane for cars is a gentle line on its own road', () => {
