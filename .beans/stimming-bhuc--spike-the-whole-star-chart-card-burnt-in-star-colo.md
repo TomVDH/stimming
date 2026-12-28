@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-28T09:22:16Z
-updated_at: 2026-12-28T23:21:47Z
+updated_at: 2026-12-28T23:25:32Z
 parent: stimming-f492
 ---
 
@@ -52,3 +52,5 @@ The question: how does the whole card look and read when it stands in the pictur
 - Finding: the strip is made again at each scroll step. The cost while scrolling is not measured.
 - Photos and the source link stay page parts with the filter.
 - Not judged: the open and close motion, scrolling by hand, a phone.
+
+- Tom, 2026-12-28, on the article through the pass: 'shae way too strong looks like shit -- undo'. Undone: the article is a page part with the filter again, on the page's own dark ground. burntart.ts and burntink.ts are gone. Lesson: the pass's shade behind a block as large as the article reads far too strong.
