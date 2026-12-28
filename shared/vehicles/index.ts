@@ -21,6 +21,7 @@ import { commuterCab, commuterCoach, commuterLoco } from './commuter.js';
 import { ferry } from './ferry.js';
 import { container, dieselLoco, hopper, tankCar, wellCar } from './freight.js';
 import { metroCab, metroMid } from './metro.js';
+import { firstMetroCar } from './firstmetro.js';
 import { hstCab, hstMid, hstPower } from './highspeed.js';
 import { icCoach, icLoco } from './intercity.js';
 import { blueCab, blueMid, bluePower, blueTwin } from './bluehst.js';
@@ -42,7 +43,7 @@ export { CAR_PAINTS, carPaint, VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry, commuterCab, commuterCoach, commuterLoco };
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, firstMetroCar, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry, commuterCab, commuterCoach, commuterLoco };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {

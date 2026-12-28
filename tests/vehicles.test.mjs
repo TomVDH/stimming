@@ -170,6 +170,23 @@ test('the commuter train is as long as published, and all its doors have a low s
   }
 });
 
+test('the first metro car is 12.7 m with its couplers, and its pairs couple back to back', () => {
+  const { cars, gap, floor } = TRAINS.firstMetro;
+  near(cars[0].long + gap, 12.7, 0.001, 'a car with its couplers');
+  assert.equal(floor, TRAINS.metro.floor);
+  assert.deepEqual(cars.map(c => !!c.back), [false, true, false, true]);
+  const { V, meshes } = world();
+  V.body('firstMetroCar', 1);
+  const { min, max } = box(meshes);
+  near(max.z - min.z, 2.5, 0.1, 'the width');
+  near(max.y, 3.12, 0.06, 'the height');
+  // Each bogie stands under the body, and no door stands over one.
+  for (const x of cars[0].bogies) {
+    assert.ok(Math.abs(x) + 1.3 < cars[0].long / 2);
+    assert.ok(cars[0].doors.every(d => Math.abs(d - x) > 0.5));
+  }
+});
+
 test('the trolley poles touch their wire behind their foot', () => {
   for (const own of [undefined, 5]) {
     const { V, meshes } = world();
