@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T21:54:00Z
-updated_at: 2026-12-28T22:08:40Z
+updated_at: 2026-12-28T22:13:05Z
 parent: stimming-1j4f
 ---
 
@@ -26,7 +26,7 @@ Planning only. No build until Tom ends the planning in his own words (AGENTS.md,
 - [x] Stages
 - [x] Tom picks the block: "A, station and square" (Tom, 2026-12-28), 257 x 245 m
 - [x] Tom picks the first view: "Over Saint-Denis" (Tom, 2026-12-28)
-- [ ] Tom's yes to the map file
+- [x] Tom's yes to the map file: "Yes, download it" (Tom, 2026-12-28). It is here, 2.2 MB
 - [ ] Tom's yes to a new metro train in `shared/vehicles/`
 - [ ] Tom says that the grey block may be built
 

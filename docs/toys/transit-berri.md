@@ -67,7 +67,7 @@ Addresses: [STM](https://www.stm.info/en/info/networks/metro/berri-uqam).
 
 ## Measured (2026-12-28)
 
-From OpenStreetMap, read and not kept, and from the city's height model of 2015. The map is good to about 5 m.
+From OpenStreetMap, and from the city's height model of 2015. The map is good to about 5 m.
 The streets make an almost perfect right angle, so the block needs no compromise. Zero is 45.51515 N, 73.56117 W, by the corner of rue Berri and boulevard De Maisonneuve.
 x runs along rue Berri to the river, south-east. z runs to the south-west, to the viewer. So the viewer at the front looks north-east.
 
@@ -251,7 +251,7 @@ Guesses until the grey block stands.
 |---|---|---|
 | Heights of roofs and ground, 1 m grid, 2015 | Here: `eastvan/bake/raw/montreal/mns/`. It covers the whole block | CC BY 4.0 |
 | Bare ground, 2015 | Here, as one XML file of 219 MB. Not read, and not needed: the streets give the ground | CC BY 4.0 |
-| Map of this block | **Missing.** Gare Centrale's map file ends south of it. One small file more, on Tom's yes | ODbL 1.0 |
+| Map of this block: 5,076 objects, 2.2 MB, OpenStreetMap through the Overpass API | Here: `eastvan/bake/raw/montreal/osm/berri.json` (Tom, 2026-12-28: "Yes, download it"). Like the heights, it is not in git. It reaches at least 200 m past the block on each side | ODbL 1.0 |
 
 ## Risks
 
@@ -272,6 +272,6 @@ Guesses until the grey block stands.
 
 1. **Which block?** Answered: A, the station and the square (Tom, 2026-12-28).
 2. **Which first view?** Answered: over rue Saint-Denis (Tom, 2026-12-28).
-3. One small map file more?
+3. **One small map file more?** Answered: yes, and it is here (Tom, 2026-12-28).
 4. The new metro train in `shared/vehicles/`?
 5. Build it grey?
