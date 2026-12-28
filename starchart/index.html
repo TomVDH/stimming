@@ -46,6 +46,17 @@
 .stage--starchart canvas.on { opacity: 1; }
 /* The card's name stands in the picture; the page's name keeps its place and its flash. */
 .stage--starchart .cat-card.is-burnt .c-name:not(.is-flash) { color: transparent; text-shadow: none; }
+/* A spike (Dev row Burnt card): the whole card stands in the picture. The page lays it out, unseen and still. */
+.stage--starchart .cat-card.is-burnt-all { visibility: hidden; }
+.stage--starchart .cat-card.is-burnt-all * { clip-path: none !important; transition: none !important; text-shadow: none; }
+.stage--starchart .cat-card.is-burnt-all .c-name.is-flash { width: auto; padding: 0; margin: 0; color: var(--cat-acc, var(--fg)); background: none; }
+.stage--starchart .cat-card.is-burnt-all :is(.is-wipe, .is-wipe > span) { color: inherit; background: none; box-shadow: none; }
+.stage--starchart .cat-card.is-burnt-all .is-wipe .c-gl { color: var(--label); }
+.stage--starchart .cat-card.is-burnt-all :is(.c-mark, .c-hint).is-shut { opacity: 1; }
+/* The burnt card's own type: a tracked name, and small tracked capitals for the labels. */
+.stage--starchart .cat-card.is-burnt-all .c-name { letter-spacing: 0.05em; }
+.stage--starchart .cat-card.is-burnt-all .c-gl { font-size: 0.74em; letter-spacing: 0.14em; text-transform: uppercase; }
+.stage--starchart .cat-card.is-burnt-all .c-line { column-gap: 1.6em; row-gap: 0.6em; }
 @media (prefers-reduced-motion: reduce) { .stage--starchart canvas { transition: none; } }
 </style>
 </head>

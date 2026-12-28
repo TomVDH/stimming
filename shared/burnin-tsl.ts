@@ -72,13 +72,15 @@ export function makeBurnIn(T, G, renderer, { layers = 1 } = {}): BurnIn {
     const near = linear(film.level(6).rgb).toVar(), whole = linear(film.level(12).rgb);
     // Only ground above the limit goes dark.
     const lit = luma(near).max(1e-4), shade = mix(1, min(1, K.ground.div(lit)), pool.mul(K.pool));
-    const cast = mix(near, whole, K.reach).add(0.003).toVar(), tint = mix(vec3(1), cast.div(max(cast.r, max(cast.g, cast.b))), K.tint);
+    const cast = mix(near, whole, K.reach).add(0.003).toVar(), hue = cast.div(max(cast.r, max(cast.g, cast.b))).toVar(), tint = mix(vec3(1), hue, K.tint).toVar();
+    // The halation can take the picture's colour, deepened, while the letters stay pale.
+    const halo = mix(tint, hue.mul(hue), K.halo);
     // The grain sits on cells of its own size, and is new at each exposure.
     const cell = floor(p.mul(vec2(asp, 1)).mul(1000).div(K.grainSize)).toVar();
     const grain = hash(cell.x, cell.y, seed).add(hash(cell.y, cell.x, seed.add(7))).sub(1).mul(K.grain).add(1);
     const own = luma(base).add(0.02).div(luma(linear(film.level(2).rgb)).add(0.02)).clamp(0.55, 1.5);
     const light = tint.mul(K.light).mul(flare.mul(K.fresh).add(1)).mul(grain).mul(mix(1, own, K.through));
-    const lens = tint.mul(glow).mul(K.glow).mul(K.light).mul(flare.mul(K.fresh).add(1)).mul(0.12);
+    const lens = halo.mul(glow).mul(K.glow).mul(K.light).mul(flare.mul(K.fresh).add(1)).mul(0.12);
     const c = mix(base.mul(shade), light, ink.min(1)).add(lens);
     return vec4(pow(c.clamp(0, 1), vec3(1 / 2.2)), 1);
   });

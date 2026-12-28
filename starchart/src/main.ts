@@ -11,6 +11,7 @@ import type { FlareSite, Prominence, Region, StarSpec } from './sun.ts';
 import { filmRows, filmValues, type DevFilm } from '../../shared/film-dev.js';
 import { makeGpuRender } from './gpu/render.ts';
 import { makeBurntName } from './burntname.ts';
+import { makeBurntCard } from './burntcard.ts';
 import { BURNIN_FX } from '../../shared/burnin-fx.js';
 import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
@@ -779,6 +780,8 @@ const gv = <T extends string | number | boolean>(id: string, d: T): Wide<T> => (
 const FILM_OWN = filmValues(ID);
 // Burnt-in titles: the values for the card's name.
 const TITLES = fxValues(BURNIN_FX, ID);
+// The spike's whole card: what its small text changes.
+const CARD_INK = { light: 0.78, soft: 0.55, register: 0.15, grain: 0.3, grainSize: 1.3 };
 // Colour split and lens dirt are Lens rows now; the rest are Film rows.
 const FINISH_ROW = (k: string) => `${k === 'split' || k === 'dirt' ? 'lens' : 'film'}.${k}`;
 const filmV = (k: string): number => Number(gv(FINISH_ROW(k), FILM_OWN[k]));
@@ -979,6 +982,7 @@ const ui = initPage({ id: ID, bar: {
     { type: 'toggle', id: 'bakeGas', group: 'Bake', label: 'Binary stream', hint: 'Beta Lyrae\'s gas stream from a bake in the donor\'s frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'toggle', id: 'bakeWind', group: 'Bake', label: 'Striped wind', hint: 'The pulsar\'s wind sheet from a bake in the spin frame. Off traces it live.', value: true, onToggle: () => poke() },
     { type: 'slider', id: 'zoomWeight', group: 'Zoom', label: 'Zoom weight', hint: 'How heavy the zoom feels: each step settles over about 1.1 s times this.', min: 0.3, max: 3, step: 0.05, value: 2, persist: true },
+    { type: 'toggle', id: 'burntCard', group: 'Card', label: 'Burnt card (spike)', hint: 'The whole card stands in the picture, not only its name. Intro style only.', value: false, persist: true, onToggle: () => poke() },
     { type: 'choice', id: 'cardStyle', group: 'Card', label: 'Card style', hint: 'How the star card looks when the zoom settles on the full star.', value: 'intro', options: CARD_STYLES.map(([value, label]) => ({ value, label })), persist: true, onPick: () => replayCard() },
     { type: 'button', id: 'cardShow', group: 'Card', label: 'Star card', hint: 'Plays the star card now, at any zoom.', text: 'Show', onClick: () => showCard() },
     // The choir and rumble sliders live in Settings (Tom, 2026-12-06).
@@ -1893,9 +1897,15 @@ function quakeAge() { const gap = STARS[shown].quake!.gap; return ((st.time - qu
 let infoView = '';
 // The card's name in the picture; it starts with the renderer.
 let burnt: ReturnType<typeof makeBurntName> | null = null;
+// A spike: the whole card in the picture, by the Dev row Burnt card.
+let burntAll: ReturnType<typeof makeBurntCard> | null = null;
 function draw() {
   if (!ren) return;
-  if (gpuRen && burnt) { const n = burnt.read(canvas); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm); }
+  if (gpuRen && burnt && burntAll) {
+    // Small text takes less blur, colour slip and grain than a title.
+    if (gv('burntCard', false)) { const n = burntAll.read(canvas, performance.now(), calm); gpuRen.title.set({ ...TITLES, ...CARD_INK }); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm, n.typed, n.soft); }
+    else { burntAll.dispose(); stage.querySelector('.is-burnt-all')?.classList.remove('is-burnt-all'); gpuRen.title.set(TITLES); const n = burnt.read(canvas); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm); }
+  }
   const drew: unknown = ren.frame(makeFrame());
   // A renderer that still waits keeps the old canvas: Film leaves it alone.
   if (drew !== false) filmFrame();
@@ -2278,6 +2288,8 @@ async function setup() {
   g.title.set(TITLES);
   burnt?.dispose();
   burnt = makeBurntName(g.three, stage);
+  burntAll?.dispose();
+  burntAll = makeBurntCard(g.three, stage);
   g.setOptic(opticOf(optic).n);
   load.step();
   sizeKey = '';

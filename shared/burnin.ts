@@ -72,3 +72,37 @@ export function titlePlace({ px, wide, w, h, pad }: TitleStrip, size: number, x:
   const k = size / px;
   return [0.5 + 0.5 * x - (right ? pad + wide * px : pad) * k / asp, 0.5 + 0.5 * y + (pad - h) * k, w * k / asp, h * k];
 }
+
+/** One part of a drawn strip: its turn from 0 to 1, its box, and its drawing in white. Alpha is the ink. */
+export interface StripPart { turn: number; box: [x: number, y: number, w: number, h: number]; paint(c: CanvasRenderingContext2D): void }
+/**
+ * A strip from a drawing: text in many faces, charts, rules. wide and tall are the drawing's size in the caller's unit.
+ * scale is strip pixels a unit, so titlePlace takes 1 unit against the frame's height as its size.
+ * The fonts stand ready before the call. glow is the halation's reach, in units.
+ */
+export function drawnStrip(G: typeof import('three/webgpu'), wide: number, tall: number, parts: StripPart[], { scale = 2, pad = 48, glow = 4 } = {}): TitleStrip {
+  const w = Math.ceil(wide * scale) + 2 * pad, h = Math.ceil(tall * scale) + 2 * pad;
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = canvas.getContext('2d')!;
+  const ink = Object.assign(document.createElement('canvas'), { width: w, height: h }), s = ink.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, w, h);
+  // Blue holds each part's turn; a later part wins where two boxes meet.
+  for (const { turn, box: [x, y, bw, bh] } of parts) {
+    c.fillStyle = `rgb(0 0 ${Math.round(255 * Math.min(1, Math.max(0, turn)))})`;
+    c.fillRect(pad + x * scale, pad + y * scale, bw * scale, bh * scale);
+  }
+  s.setTransform(scale, 0, 0, scale, pad, pad);
+  for (const part of parts) { s.save(); s.fillStyle = s.strokeStyle = '#fff'; part.paint(s); s.restore(); }
+  const dye = (colour: string) => { s.setTransform(1, 0, 0, 1, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = colour; s.fillRect(0, 0, w, h); };
+  c.globalCompositeOperation = 'lighter';
+  dye('#f00');
+  c.drawImage(ink, 0, 0);
+  // Green holds the glow: the ink's shadow, drawn with the ink itself off the canvas.
+  dye('#0f0');
+  c.shadowColor = '#0f0';
+  c.shadowBlur = glow * scale;
+  c.shadowOffsetX = 2 * w;
+  c.drawImage(ink, -2 * w, 0);
+  const map: CanvasTexture = new G.CanvasTexture(canvas);
+  return { map, px: scale, wide, tall, w, h, pad };
+}
