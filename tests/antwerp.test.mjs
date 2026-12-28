@@ -1,7 +1,7 @@
 // Transit hub, Antwerp: the pure sizes. What comes from the map and what is a guess must fit together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, ARCHES, BASE, BLOCK, clear, DOME, EAST, eastX, EASTROOMS, fall, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, LANDING, LEVELS, ROOMS, SHOPS, STOPS, TOWERS, TUBE, VOID } from '../transit/src/antwerp/dims.ts';
+import { ALL, ARCHES, BASE, BLOCK, clear, CROSS, DEEP, DOME, EAST, eastX, EASTROOMS, fall, FLIGHTS, FLOOR, GARAGE, HALFWAY, HALL, HOUSE, LANDING, LEVELS, LIFTS, NORTH_GLASS, RIB, ROOMS, SHOPS, STAIR, STOPS, TOWERS, TUBE, VAULT, VOID } from '../transit/src/antwerp/dims.ts';
 import { ACROSS, HOUSES, PLATFORMS, SHEDS, STEPS, TRACKS, TRAMS, TREES, TUBES, ZOO } from '../transit/src/antwerp/map.ts';
 import { nearest, within } from '../transit/src/lines.ts';
 
@@ -18,7 +18,7 @@ test('the block is 440 by 110 m, as in the plan', () => {
 });
 
 test('the levels lie in order, and the published depths hold', () => {
-  const order = [BASE, LEVELS.deep.bed, FLOOR['-2'], FLOOR['-1.5'], LEVELS.low.bed, FLOOR['-1'], FLOOR['-0.5'], 0, LEVELS.up.bed, FLOOR[1], HALL.low, HALL.dip, HALL.crest, HALL.crown.ridge, DOME.foot, DOME.tip];
+  const order = [BASE, LEVELS.deep.bed, FLOOR['-2'], FLOOR['-1.5'], LEVELS.low.bed, FLOOR['-1'], FLOOR['-0.5'], 0, LEVELS.up.bed, FLOOR[1], HALL.low, HALL.dip, HALL.crest, HALL.crown.ridge, DOME.foot + DOME.fan.ring, DOME.lantern.foot, DOME.lantern.top, DOME.lantern.cap, DOME.tip];
   order.slice(1).forEach((y, i) => assert.ok(y > order[i], `${order[i]} and ${y}`));
   assert.equal(FLOOR['-1'], -7);
   assert.equal(FLOOR['-2'], -18);
@@ -99,4 +99,26 @@ test('the arches stand every 12 m, and the building and its towers stay on their
   for (const [a, b, c, d] of SHOPS) assert.ok(a < b && c < d && (c > VOID.street.d || d < VOID.street.c));
   // Trees keep off the tram tracks.
   for (const p of TREES) assert.ok(TRAMS.every(l => clear(l, p, 1.5)), `${p}`);
+});
+
+test('the hall under the dome is a cross of rooms that join, and its stair ends at the tracks', () => {
+  const { square, ...arms } = CROSS;
+  for (const [name, r] of Object.entries(arms)) assert.ok(r.a < square.b && r.b > square.a && r.c < square.d && r.d > square.c, name);
+  assert.ok(VAULT.r * 2 < square.b - square.a && VAULT.spring + VAULT.r < HOUSE.court);
+  assert.ok(STAIR.foot > square.a && STAIR.head < arms.south.b && STAIR.half < VAULT.r);
+  const climb = Math.atan2(LEVELS.up.platform, STAIR.head - STAIR.foot) * 180 / Math.PI;
+  assert.ok(climb > 22 && climb < 32, `${climb}`);
+});
+
+test('the great arches stand on the deck, clear of every train, and carry the roof', () => {
+  RIB.slice(1).forEach(([d, y], i) => assert.ok(d < RIB[i][0] && y > RIB[i][1]));
+  for (const [d, y] of RIB) { const p = HALL.roof.findIndex(([v]) => v <= d), q = p > 0 ? HALL.roof[p - 1] : null; if (q) assert.ok(y < q[1] + (HALL.roof[p][1] - q[1]) * (q[0] - d) / (q[0] - HALL.roof[p][0]) + 0.01, `${d}`); }
+  // A train is 2.9 m wide and 4.3 m high over its rails.
+  const inside = RIB.filter(([, y]) => y < LEVELS.up.rail + 4.3).map(([d]) => d - DEEP), tight = Math.min(...inside);
+  for (const { level, line, track } of TRACKS) if (level === 'up') for (const x of ARCHES.slice(3, -2)) { const z = zAt(line, x); assert.ok(Math.abs(z - HALL.mid) + 1.45 < tight, `track ${track} at ${x}: ${z}`); }
+  assert.ok(Math.abs(NORTH_GLASS.y + NORTH_GLASS.outer - HALL.crown.foot) < 0.5);
+});
+
+test('each lift stands at the edge of the opening, off every track', () => {
+  for (const [x, z, low, high] of LIFTS) for (const { line, track, level } of TRACKS) { if (LEVELS[level].rail < low - 1 || LEVELS[level].rail > high) continue; const at = zAt(line, x); if (at !== undefined) assert.ok(Math.abs(at - z) > 3, `track ${track} at ${x}: ${at}, ${z}`); }
 });

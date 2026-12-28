@@ -2,7 +2,7 @@
 import type { Point } from '../../lines.ts';
 import { fine } from '../../lines.ts';
 import { strips } from '../../shapes.ts';
-import { ARCHES, BLOCK, clear, FLIGHTS, FLOOR, HALFWAY, HALL, holesAt, LANDING, LEVELS, ROOMS, SHOPS, STREET, VOID } from '../dims.ts';
+import { ARCHES, BLOCK, clear, FLIGHTS, FLOOR, HALFWAY, HALL, holesAt, LANDING, LEVELS, LIFTS, ROOMS, SHOPS, STREET, VOID } from '../dims.ts';
 import type { Hole } from '../../../../shared/diorama/flights.js';
 import { PLATFORMS, TRACKS } from '../map.ts';
 import { band, body, column, PARTS } from './grey.ts';
@@ -28,7 +28,7 @@ export function floors() {
   body('floor', deck, under, up.bed, boxes, holes.map(loop));
   body('bed', deck, up.bed, up.bed + 0.03, [], holes.map(loop));
   // The wide floor before the heads of the tracks lies as high as the platforms.
-  PARTS.slab('floor', HALL.x0, 64.6, up.bed, up.platform, -44.9, 24.3, holesAt(FLOOR[1], VOID.up));
+  PARTS.slab('floor', HALL.x0, 64.6, up.bed, up.platform, -44.9, 24.3, [VOID.up, ...holesAt(FLOOR[1], VOID.up)]);
   // The street floor. It is new only over the rooms below; past them the street's own slab goes on.
   PARTS.slab('floor', ROOMS.low.a, x1, -0.9, 0, ROOMS.low.c, ROOMS.low.d, [VOID.street, ...holesAt(0, VOID.street)]);
   PARTS.slab('floor', HALL.x0, x1, 0, STREET.walk / 2, -41.5, 17, [VOID.street, ...holesAt(0, VOID.street)]);
@@ -44,8 +44,11 @@ export function floors() {
   PARTS.box('floor', LANDING.a, LANDING.b, FLOOR['-0.5'] - 0.4, FLOOR['-0.5'], LANDING.c, LANDING.d);
   PARTS.slab('floor', HALFWAY.a, HALFWAY.b, FLOOR['-1.5'] - 0.5, FLOOR['-1.5'], HALFWAY.c, HALFWAY.d, holesAt(FLOOR['-1.5'], { a: 0, b: 0, c: 0, d: 0 }));
   guard(VOID.up, up.bed); guard(VOID.street, 0); guard(VOID.low, low.platform);
-  // Brick walls with tall windows close the lower tracks off from the opening, as far as the floors above.
-  for (const z of [VOID.low.c - 0.1, VOID.low.d + 0.1]) for (let x = 110; x < 200; x += 6) PARTS.box('brick', x - 0.9, x + 0.9, low.bed, -0.9, z - 0.25, z + 0.25);
+  // Brick walls close the lower tracks off from the opening. They have a tall window every 6 m on both floors.
+  for (const z of [VOID.low.c - 0.05, VOID.low.d + 0.05]) {
+    for (let x = VOID.low.a; x < VOID.low.b; x += 6) PARTS.box('brick', x, x + 2.6, deep.bed, -0.9, z - 0.3, z + 0.3);
+    for (const [a, b] of [[-2.6, -0.9], [-10.6, low.platform + 0.2]]) PARTS.box('brick', VOID.low.a, VOID.low.b, a, b, z - 0.3, z + 0.3);
+  }
 }
 /** Lays the rails of all three levels. */
 export function rails() {
@@ -60,6 +63,16 @@ export function platforms() {
     const { bed, platform } = LEVELS[level], loop = holesAt(platform, level === 'low' ? VOID.low : VOID.up).filter(h => line.some(p => p[1] < h.d) && line.some(p => p[1] > h.c)).map(({ a, b, c, d }): Point[] => [[a, c], [b, c], [b, d], [a, d]]);
     body('floor', line, bed, platform, strips(line, bed, platform, 6), loop);
     band('pale', [...line, line[0]], -0.02, 0.02, platform - 0.25, platform + 0.02, false);
+  }
+}
+/** Builds the lifts: a glass shaft in an iron frame, with a solid wall on one side. */
+export function lifts() {
+  for (const [x, z, low, high] of LIFTS) {
+    PARTS.into('pane', () => PARTS.box('glass', x - 1.5, x + 1.5, low, high, z - 1.5, z + 1.5));
+    for (const a of [-1.5, 1.5]) for (const c of [-1.5, 1.5]) PARTS.box('steel', x + a - 0.12, x + a + 0.12, low, high, z + c - 0.12, z + c + 0.12);
+    const s = z > HALL.mid ? -1 : 1;
+    PARTS.box('slab', x - 2, x + 2, low, high + 0.6, z + s * 1.75, z + s * 2.15);
+    PARTS.box('steel', x - 1.7, x + 1.7, high, high + 0.4, z - 1.7, z + 1.7);
   }
 }
 /** Builds the stairs and escalators, the shops, and the columns on every floor. */

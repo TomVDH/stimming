@@ -14,6 +14,11 @@ export function soil() {
     const high = ys[i];
     PARTS.slab(low >= STREET.slab ? 'slab' : 'soil', x0, x1, low, high, back, front, ALL.filter(r => r.low < high - 0.01 && r.high > low + 0.01));
   });
+  // Plain walls line the rooms, but not where a face of the block cuts through them.
+  const { low: l, deep: e, diamant: m, tubes: t, astrid: n, garage: g } = ROOMS, T = 0.3;
+  for (const r of [l, e]) { PARTS.box('wall', r.a, r.a + T, r.low, r === l ? -0.9 : r.high, r.c, r.d); for (const z of [r.c, r.d - T]) PARTS.box('wall', r.a, x1, r.low, r === l ? -0.9 : r.high, z, z + T); }
+  for (const r of [m, t, n]) PARTS.box('wall', Math.max(x0, r.a), Math.min(x1, r.b), r.low, r.high, r.c, r.c + T);
+  for (const [a, b, c, d] of [[g.a, g.b, g.c, g.c + T], [g.a, g.b, g.d - T, g.d], [g.a, g.a + T, g.c, g.d], [g.b - T, g.b, g.c, g.d]]) PARTS.box('wall', a, b, g.low, g.high, c, d);
   // The garage under the square: two floors on columns, and the walls round it.
   const { a, b, c, d, high } = ROOMS.garage;
   for (const y of GARAGE) PARTS.box('floor', a, b, y - 0.35, y, c, d);

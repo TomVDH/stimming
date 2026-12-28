@@ -13,9 +13,12 @@ x runs along the tracks to the south, and z to the west. So the west side is the
 | `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil with every room cut out, garage, roads, tram tracks, square, houses, plain trees |
 | `scene/metro.ts` | The two tram stations, Astrid and Diamant, and their tunnels |
-| `scene/station.ts` | The station's floors, rails, platforms, stairs, shops and columns |
-| `scene/building.ts` | The stone building: wings, dome, towers |
-| `scene/hall.ts` | The iron train hall: arches, roof, glass walls, south front |
+| `scene/station.ts` | The station's floors, rails, platforms, stairs, lifts, shops, brick walls and columns |
+| `scene/building.ts` | The stone building: wings, the front at the square, the two gates, the towers |
+| `scene/stone.ts` | Pieces of stonework on a wall that faces any way: windows, arches, rings, balustrades |
+| `scene/dome.ts` | The dome with its half-round windows, ribs and lantern |
+| `scene/inside.ts` | The hall under the dome: ceilings, wide stair, the wall with the clock, the glass fan to the train hall |
+| `scene/hall.ts` | The iron train hall: great and light arches, lattice beams, clear roof, glass walls, south front |
 | `scene/light.ts` | All of the light |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |
 

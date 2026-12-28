@@ -222,7 +222,7 @@ Outside our own files: an entry in the Place tray, an icon, a build entry, and a
 
 - **Against half the hall:** about 275,000 more. The trains are counted anew from the shared models, so this is less than the 400,000 that Tom was told.
 - **In memory:** about 0.7 million triangles, or 70 MB, because each vehicle is stored once. That is half of Commercial–Broadway (1.5 million, 146 MB).
-- **Limits for the build:** 480,000 triangles for all that stands still, and 85 MB of shapes. A test holds both.
+- **Limits for the build:** 480,000 triangles for all that stands still, and 85 MB of shapes.
 - **If a frame is too slow:** trains and trams that no eye can see are not drawn, and -2 has one train at a time. With both, about 1.2 million.
 - **Distance field:** about 19 MB at cells of 0.8 m.
 - **Download:** about 1.9 MB for the whole place, with no picture files. Recommended is 2.5 MB, the maximum 5 MB.
@@ -307,4 +307,6 @@ The pick stands first.
 - [x] Tom answers the questions
 - [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
 
-Stage 1, 2026-12-27: the grey block stands (`stimming-gzf0`). Tom's look comes before stage 2, the dome and the hall.
+Stage 1, 2026-12-27: the grey block stands (`stimming-gzf0`). Tom: "Good, build the dome".
+
+Stage 2, 2026-12-27: the stone fronts, the dome, the hall under it and the iron of the train hall stand in full shape (`stimming-bsfa`), with 151,000 triangles for all that stands still. Tom's look comes before stage 3, the trains.

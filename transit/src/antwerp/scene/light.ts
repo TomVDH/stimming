@@ -35,8 +35,8 @@ const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1],
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [-14, 0],
-  // Strips light every ceiling under the street, by day and by night.
-  rooms: 'p.y < -0.8 ? 1.0 : 0.0',
+  // Strips light every ceiling under the street, and the one under the train hall's deck, by day and by night.
+  rooms: 'p.y < -0.8 ? 1.0 : p.x > 33.0 && abs(p.y - 3.6) < 0.5 ? 1.3 : 0.0',
   // The probes reach past the block, so its cut faces get light too. One texture holds 16,384 probes at most.
   room: { lo: [x0 - 4, BASE + 1.5, back - 3], hi: [x1 + 4, 77, front + 3], count: [42, 26, 14] },
   values: fxValues(PROBEGI_FX, TOY),

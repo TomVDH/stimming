@@ -64,7 +64,7 @@ export const GARAGE = [-4, -7];
 
 /** The openings in the station's floors, one over the other, so that daylight falls to the lowest tracks. */
 export const VOID = {
-  up: { a: 66, b: 177, c: -19.6, d: -0.3 },
+  up: { a: 47, b: 177, c: -19.6, d: -0.3 },
   street: { a: 65, b: 174.5, c: -21.9, d: -1 },
   low: { a: 104.5, b: 176, c: -20.1, d: 0.1 },
 } satisfies Record<string, Hole>;
@@ -84,34 +84,53 @@ export function holeOver(f: Way): Hole {
 /** The holes over the flights that end on the floor at y. A flight inside an opening needs none. */
 export const holesAt = (y: number, open: Hole) => FLIGHTS.filter(f => f.y1 === y && !(Math.min(f.x1, f.x2) > open.a - 1 && Math.max(f.x1, f.x2) < open.b + 1 && f.z > open.c && f.z < open.d)).map(holeOver);
 
-/** The train hall, read from the height model. mid is the line under its ridge, and bay the space from arch to arch: the glass walls dip every 12 m.
- * wall is half the width between the tall glass walls, side the outer edge of the low roof beside them, and roof the arch from the edge to the raised crown: how far out, how high. */
+/** The train hall, read from the height model, with its shapes after photographs. mid is the line under its ridge, and bay the space from arch to arch: the glass walls dip every 12 m.
+ * wall is half the width between the tall glass walls, and side the outer edge of the low roof beside them. Over each bay the wall's top is round, from dip to crest.
+ * roof is the clear vault from the long beam to the raised crown: how far out, how high. */
 export const HALL = {
   x0: 32.5, x1: 218.5, mid: -10.3, first: 44.5, bay: 12, wall: 32.7, side: 36.4, dip: 23, crest: 28.3, low: 10,
-  roof: [[27, 28.4], [24, 29.7], [20, 31.7], [16, 33.6], [12, 35.1], [8, 36.2], [5.2, 36.8]] as [number, number][], crown: { half: 5.2, foot: 36.8, eave: 40, ridge: 42.4 },
+  roof: [[24.2, 28.6], [21, 31.1], [17, 33.2], [13, 34.8], [9, 36], [5.2, 36.8]] as [number, number][], crown: { half: 5.2, foot: 36.8, eave: 40, ridge: 42.4 },
 };
+/** The outer line of a great arch: how far out from the hall's middle, how high. It stands on the outer platform, between the trains and the glass wall. DEEP is its thickness. */
+export const RIB: [number, number][] = [[32, 4.5], [31.9, 8.5], [31.3, 12.5], [30.1, 16.5], [28.3, 20.3], [25.9, 23.8], [23, 26.8], [19.6, 29.4], [15.9, 31.5], [12.2, 33.2], [8.6, 34.5], [5, 35.3]], DEEP = 0.95;
+/** The glass front over the trains at the south end: its foot. The glass fan at the north end: its middle's height, and the rings of iron. */
+export const SOUTH_GLASS = { foot: 11.4, step: 2.2 }, NORTH_GLASS = { y: 15.8, outer: 21, inner: 14 };
 /** Where the arches stand. */
 export const ARCHES = [HALL.x0, ...Array.from({ length: Math.floor((HALL.x1 - HALL.first) / HALL.bay) + 1 }, (_, i) => HALL.first + i * HALL.bay), HALL.x1];
 
-/** The stone building, read from the height model: rectangles as x from and to, then z. */
+/** A rectangle: x from and to, then z. */
+export type Rect = readonly [x0: number, x1: number, z0: number, z1: number];
+/** The stone building. Its outline comes from the map, its roofs from the height model, and the heights of its floors are read from photographs.
+ * band parts the arcade from the floors over it. The roof is steep from eaves to knee, and flatter to top. */
 export const HOUSE = {
-  eaves: 27.6, top: 34, court: 25,
-  west: [-25.4, 32.4, 10, 28], east: [-25.4, 32.4, -48.8, -31], north: [-25.4, -14.4, -32, 11], inner: [-15, 32.4, -31.5, 10.5],
-  porch: { rect: [-30.2, -17, -16.2, -4.6], eaves: 32, top: 37 },
-  gable: { rect: [-5.8, 8.3, 24, 29.6], eaves: 30, top: 34 },
-} as const;
-/** The dome: its middle, half the width of its square foot, and the curve of one face: half its width, then its height. */
-export const DOME = {
-  x: 1.4, z: -10.4, half: 13.4, foot: 45.5, tip: 75,
-  curve: [[13.7, 45.5], [13.3, 47.6], [12.4, 49.7], [11, 51.5], [9.3, 53.4], [7.4, 55.3], [5.6, 57], [4.1, 58.4], [3.6, 59.4]] as [number, number][],
-  lantern: { r: 3.2, top: 65.5, cap: 70 }, fan: { r: 9.4, y: 34.6 },
+  band: 11.4, eaves: 25.6, knee: 31, top: 33.8, court: 25,
+  west: [-25.4, 32.4, 10.4, 28] as Rect, east: [-25.4, 32.4, -48.8, -31.2] as Rect, north: [-25.4, -14.4, -32, 11.2] as Rect, inner: [-15, 32.4, -31.5, 10.5] as Rect,
+  /** The middle of the front: five bays between the two round towers, with a tall glass wall. Their edges along z, from the east. */
+  centre: { x: -30.2, z0: -20.9, z1: -0.1, bays: [-20.9, -17.5, -12.8, -8.2, -3.5, -0.1], glass: [17, 28.2] as const, top: 30.4, hood: [30.4, 35, 37.6] as const },
+  /** The great gates on the west and the east side: half the width of the block, the arch in it, and how far the screen behind stands back. */
+  gate: { mid: 1.2, half: 11.3, out: 1.7, arch: 5.9, spring: 19.4, ring: 1.9, top: 32, attic: 35.6, back: 5.2 },
 };
-/** The towers: x, z, radius, the wall's top and the tip. The two wide ones stand at the square. */
-export const TOWERS: { x: number; z: number; r: number; top: number; tip: number }[] = [
-  { x: -28.2, z: -27.2, r: 6, top: 28.5, tip: 47 }, { x: -28.2, z: 5.4, r: 6, top: 28.5, tip: 47 },
-  { x: 29.6, z: 25.2, r: 2.5, top: 37, tip: 46 }, { x: 29.8, z: -46.2, r: 2.5, top: 34, tip: 40 }, { x: 29.6, z: 10.4, r: 2.5, top: 34, tip: 40 }, { x: 29.8, z: -32.2, r: 2.5, top: 34, tip: 40 },
-  { x: -7.6, z: 26, r: 1.8, top: 36, tip: 43 }, { x: 10.1, z: 26, r: 1.8, top: 36, tip: 43 }, { x: -6, z: -47, r: 1.8, top: 35, tip: 41 }, { x: 9, z: -46.8, r: 1.8, top: 35, tip: 41 },
+/** The domed hall in the building: a square under the dome with four arms, as holes in the stone. The south arm has a glass roof and leads up to the tracks. */
+export const CROSS = {
+  square: { a: -12, b: 14.8, c: -23.8, d: 3 }, north: { a: -28.6, b: -11, c: -19.6, d: -1.2 }, south: { a: 14, b: 32.5, c: -21.6, d: 0.8 }, west: { a: -8, b: 10.4, c: 2, d: 28.1 }, east: { a: -8, b: 10.4, c: -48.9, d: -23 },
+} satisfies Record<string, Hole>;
+/** The arches under the dome: the springing and the radius. The wide stair: its foot, its head, and half its width. */
+export const VAULT = { spring: 15.4, r: 9.2 }, STAIR = { foot: 7, head: 18.6, half: 4.6, steps: 32 };
+/** The dome: its middle and half the width of its square foot. curve is one face: half its width, then its height. In each side stands a half-round window over a row of lights. */
+export const DOME = {
+  x: 1.4, z: -10.4, half: 13.4, foot: 37, tip: 75, ribs: 7,
+  curve: [[13.4, 37], [13.35, 42], [12.8, 46.8], [11.4, 50.5], [9.5, 53.4], [7.5, 55.6], [5.6, 57.4], [4.3, 58.7], [3.8, 59.6]] as [number, number][],
+  fan: { r: 9.2, ring: 12.7, out: 0.9 }, lights: { foot: 31, count: 5 },
+  lantern: { r: 3.1, foot: 59.6, top: 65.4, cap: 70.4 },
+};
+/** The towers. wide: the two at the square, with eight sides. slim: at the corner beside the tracks, with an open belfry. small: the others. x, z, radius, the wall's top, and the tip. */
+export const TOWERS: { kind: 'wide' | 'slim' | 'small'; x: number; z: number; r: number; top: number; tip: number }[] = [
+  { kind: 'wide', x: -28.2, z: -27.1, r: 6.2, top: 30, tip: 48 }, { kind: 'wide', x: -28.2, z: 5.3, r: 6.2, top: 30, tip: 48 },
+  { kind: 'slim', x: 29.4, z: 25, r: 2.7, top: 32, tip: 46.5 }, { kind: 'slim', x: 29.4, z: 11.6, r: 2.4, top: 33, tip: 42 }, { kind: 'slim', x: 29.4, z: -45.8, r: 2.7, top: 32, tip: 42 }, { kind: 'slim', x: 29.4, z: -32.4, r: 2.4, top: 33, tip: 42 },
+  { kind: 'small', x: -7.8, z: 27, r: 2.1, top: 37.6, tip: 46 }, { kind: 'small', x: 10.2, z: 27, r: 2.1, top: 37.6, tip: 46 }, { kind: 'small', x: -7.8, z: -47.4, r: 2.1, top: 37.6, tip: 46 }, { kind: 'small', x: 10.2, z: -47.4, r: 2.1, top: 37.6, tip: 46 },
 ];
+/** The lifts by the opening: x and z of the middle, and the levels from and to. The map has the last one 3.5 m nearer to a track. */
+export const LIFTS: [x: number, z: number, low: number, high: number][] = [[61, -1.9, -18, 9.6], [61, -18, -18, 9.6], [215.6, 2, -18, 3], [215.6, -26.5, -18, 3]];
 /** The shops under the tracks, west and east of the walk through the station: x from and to, then z. After the map of the rooms. */
 export const SHOPS: [number, number, number, number][] = [
   [76, 103, 8, 16.4], [109, 127, 4.6, 16.4], [134, 152, 2.8, 16.4], [159, 177, 0.7, 16.4], [184, 201, 4, 16.4],
