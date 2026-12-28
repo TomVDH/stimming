@@ -305,8 +305,29 @@ export function apartment(home, face, coarse = false, glass = [], plan, sharedRo
 /** Map each window to its furnished room, including corner returns.
  * @param {any} tower @param {any} book @param {any} slot */
 export function surfacePlan(tower, book, slot) {
-  const records = tower.homes.map((home, row) => ({ home, row, glass: [], face: null, front: null }));
+  const records = tower.homes.map((home, row) => {
+    const { f, col, fit } = home.room;
+    const at = ((slot.y0 + f) * book.size + slot.x0 + col) * 4;
+    const id = Math.floor(book.plan.image.data[at + 3] / 1024);
+    return { home, row, id, frame: fit?.frame, glass: [], face: null, front: null };
+  });
   const owners = new Map(records.map(r => [r.home.room.f * slot.cols + r.home.room.col, r]));
+  // Generated plans have no fit. The main front fixes their frame.
+  // The owner can be a side window or a dining alcove.
+  if (records.some(r => !r.frame)) for (const face of tower.faces) {
+    if (face.podium) continue;
+    const turn = (Math.round(face.rotY / (Math.PI / 2)) + 4) % 4;
+    const cos = Math.round(Math.cos(face.rotY)), sin = Math.round(Math.sin(face.rotY));
+    const u = face.origin.x * cos - face.origin.z * sin;
+    const v = face.origin.x * sin + face.origin.z * cos;
+    for (let f = 0; f < face.floors; f++) face.cols.forEach((_, c) => {
+      const at = (f * slot.cols + face.col0 + c) * 4;
+      // The first three bits hold the relative turn and wing flag.
+      if (tower.plans.shell[at * 2 + 7] & 7) return;
+      const rec = owners.get(f * slot.cols + tower.plans[at + 3] % 1024);
+      if (rec && !rec.frame) rec.frame = [turn, u + tower.plans[at], v];
+    });
+  }
   for (const face of tower.faces) {
     if (face.podium) continue;
     const [lo, hi] = bendSpan(face);
@@ -315,7 +336,7 @@ export function surfacePlan(tower, book, slot) {
       const owner = book.planOwner(slot.x0 + col, slot.y0 + f) - slot.x0;
       const rec = owners.get(f * slot.cols + owner);
       if (!rec) return; // The common corridor has no furniture record.
-      const [turn, u, v] = rec.home.room.fit.frame, angle = turn * Math.PI / 2;
+      const [turn, u, v] = rec.frame, angle = turn * Math.PI / 2;
       const cos = Math.cos(angle), sin = Math.sin(angle);
       const dx = face.origin.x * cos - face.origin.z * sin - u;
       const dz = face.origin.x * sin + face.origin.z * cos - v;
@@ -338,10 +359,18 @@ export function surfacePlan(tower, book, slot) {
 }
 
 /** @param {any} o */
-export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U }) {
-  const records = surfacePlan(tower, book, slot);
-  const plans = await profilePlans(tower.homes, slot, (requests, angles) => profilePicks(THREE, TSL, renderer, rooms.uniforms, requests, angles));
-  const group = new Group(), bands = new Map();
+export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U, neighbours = [] }) {
+  const buildings = [tower, ...neighbours].map((source, i) => {
+    const address = i ? source.slot : slot;
+    return { source, slot: address, records: surfacePlan(source, book, address) };
+  });
+  const records = buildings.flatMap(b => b.records);
+  const ids = new Set(records.map(rec => rec.id));
+  if (ids.size !== records.length || records.some(r => !(r.id >= 1 && r.id <= 2048))) {
+    throw Error('Invalid or duplicate room number in the furniture pass');
+  }
+  // Room zero is empty. The book numbers rooms across towers.
+  const height = 1 + Math.max(0, ...ids);
   // One row holds the room, its panes and the contact boxes.
   const firstShelf = 1 + Math.max(...records.map(rec => rec.glass.length));
   const firstBox = firstShelf + 8 * SILL_ALTS;
@@ -354,47 +383,30 @@ export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, s
   }));
   const boxCapacity = MAX_BOXES + 1 + extra;
   const stride = firstBox + 2 * boxCapacity;
-  const data = new Float32Array(stride * (records.length + 1) * 4);
-  const table = keep(new DataTexture(data, stride, records.length + 1, RGBAFormat, FloatType));
+  const data = new Float32Array(stride * height * 4);
+  const table = keep(new DataTexture(data, stride, height, RGBAFormat, FloatType));
   const target = keep(new THREE.RenderTarget(1, 1, {
     type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
     depthTexture: new THREE.DepthTexture(1, 1),
   }));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0);
-  scene.add(group);
   const uniforms = { ...rooms.uniforms, uSheen: U.uSheen, table: TSL.texture(table), firstShelf, firstBox,
     hits: TSL.texture(target.texture), depth: TSL.texture(target.depthTexture) };
   const paint = keep(surfaceMaterial(THREE, TSL, uniforms));
   const hits = keep(hitMaterial(THREE, TSL, uniforms));
-  const residential = new Set(records.flatMap(rec => rec.glass.map(s => s[7])));
-  for (const face of tower.faces) {
-    if (!face.podium) face.frameMaterial = residential.has(slot.x0 + face.col0) ? paint : rooms.lite;
-  }
-  for (const rec of records) {
-    const { room } = rec.home, y = rec.face.origin.y + room.f * FLOOR_H;
-    const key = Math.floor((y + 0.12) / bandHeight);
-    if (!bands.has(key)) bands.set(key, { homes: [], base: null });
-    bands.get(key).homes.push(rec);
-    // Room zero is empty. The book numbers the tower's homes from one.
-    const at = ((slot.y0 + room.f) * book.size + slot.x0 + room.col) * 4;
-    const id = Math.floor(book.plan.image.data[at + 3] / 1024);
-    if (id !== rec.row + 1 || id > 2048) throw Error('Unexpected tower room number');
-    const base = id * stride * 4;
-    data.set([rec.glass.length, 0, 0, room.f * FLOOR_H], base);
-    rec.glass.forEach((segment, i) => data.set(segment.slice(0, 4), base + 4 + 4 * i));
-  }
+  const pick = (requests, angles) => profilePicks(THREE, TSL, renderer, rooms.uniforms, requests, angles);
   function* build(homes, coarse) {
     const block = new Group(), piles = new Map();
-    for (const { home, face, front, row, glass } of homes) {
+    for (const { home, face, front, frame, id, glass, plan } of homes) {
       const { room } = home, bottom = room.f * FLOOR_H;
-      const { geometry, contacts, traceFrom, sillFrom, shelves, turns } = apartment(home, front.face, coarse, glass, plans[row], true);
-      const base = (row + 1) * stride * 4;
+      const { geometry, contacts, traceFrom, sillFrom, shelves, turns } = apartment(home, front.face, coarse, glass, plan, true);
+      const base = id * stride * 4;
       if (coarse) {
         if (contacts.length > boxCapacity) throw Error('Room contact table overflow');
-        data[base + 2] = traceFrom;
+        data.set([glass.length, sillFrom, traceFrom, bottom], base);
+        glass.forEach((segment, i) => data.set(segment.slice(0, 4), base + 4 + 4 * i));
         shelves.forEach((s, i) => data.set(s, base + 4 * (firstShelf + i)));
-        data[base + 1] = sillFrom;
         contacts.forEach(([a, b, l, h, f, t, m], i) => {
           data.set([a, l + bottom, f, m, b, h + bottom, t, turns[i] ?? 0], base + 4 * firstBox + 8 * i);
         });
@@ -403,12 +415,12 @@ export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, s
       const { uv, aPiece, aSize } = geometry.attributes;
       for (let i = 0; i < uv.count; i++) {
         const contact = aSize.getW(i), kind = aPiece.getW(i);
-        uv.setXY(i, row + 1, hitKey(kind, aSize.getX(i), contact));
+        uv.setXY(i, id, hitKey(kind, aSize.getX(i), contact));
       }
       geometry.deleteAttribute('aPiece');
       geometry.deleteAttribute('aSize');
-      const key = [face.origin.y, ...room.fit.frame].join();
-      if (!piles.has(key)) piles.set(key, { face, frame: room.fit.frame, shapes: [], windows: [] });
+      const key = [face.origin.y, ...frame].join();
+      if (!piles.has(key)) piles.set(key, { face, frame, shapes: [], windows: [] });
       const pile = piles.get(key);
       pile.shapes.push(geometry.translate(0, bottom, 0));
       pile.windows.push(...glass);
@@ -434,9 +446,24 @@ export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, s
     }
     return block;
   }
-  for (const band of bands.values()) {
-    band.base = build(band.homes, true).next().value;
-    group.add(band.base);
+  const models = [];
+  for (const { source, slot, records } of buildings) {
+    const group = new Group(), bands = new Map();
+    const plans = await profilePlans(source.homes, slot, pick);
+    const residential = new Set(records.flatMap(rec => rec.glass.map(s => s[7])));
+    const faces = source.faces.filter(f => !f.podium && residential.has(slot.x0 + f.col0));
+    for (const rec of records) {
+      const y = rec.face.origin.y + rec.home.room.f * FLOOR_H;
+      const key = Math.floor((y + 0.12) / bandHeight);
+      if (!bands.has(key)) bands.set(key, { homes: [], base: null });
+      bands.get(key).homes.push({ ...rec, plan: plans[rec.row] });
+    }
+    for (const band of bands.values()) {
+      band.base = build(band.homes, true).next().value;
+      group.add(band.base);
+    }
+    scene.add(group);
+    models.push({ source, faces, group, ...detailBands(group, bands, build) });
   }
   table.needsUpdate = true;
   function record(camera) {
@@ -446,5 +473,6 @@ export async function surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, s
     try { renderer.render(scene, camera); }
     finally { renderer.setRenderTarget(was); }
   }
-  return { group, paint, record, ...detailBands(group, bands, build) };
+  function dispose() { for (const model of models) model.dispose(); }
+  return { ...models[0], models, paint, record, dispose };
 }

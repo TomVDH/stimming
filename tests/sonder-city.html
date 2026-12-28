@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Sonder: four-tower comparison</title>
+<pre role="status">Running the original city benchmark first. Keep this tab visible.</pre>
+<iframe width="826" height="876" title="Sonder city benchmark"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe'), log = document.querySelector('pre');
+const qs = new URLSearchParams(location.search);
+const visit = Math.max(0, Math.min(4, parseInt(qs.get('tower'), 10) || 0));
+const loaded = new Promise(resolve => frame.onload = resolve);
+frame.src = `../sonder/?${qs.has('gl') ? 'gl' : 'gpu'}&bench&qa&tower=${visit}`;
+await loaded;
+const doc = frame.contentDocument, city = frame.contentWindow;
+try {
+  await new Promise((resolve, reject) => {
+    const observer = new MutationObserver(ready);
+    const timer = setTimeout(() => {
+      observer.disconnect();
+      reject(Error('The original bench did not finish in five minutes.'));
+    }, 300000);
+    function ready() {
+      if (!city.__sonderBench) return;
+      clearTimeout(timer); observer.disconnect(); resolve();
+    }
+    observer.observe(doc.body, { childList: true });
+    ready();
+  });
+  // Load with the city's import map and the same Three.js instance.
+  const script = doc.createElement('script');
+  // A classic inline script starts the import synchronously.
+  script.textContent = `window.trial = import('./gpu/spike-city.js')`;
+  doc.head.appendChild(script);
+  const { compareCity } = await city.trial;
+  const { tier, size } = city.__sonderBench;
+  log.textContent = `${city.__sonder.backend} · ${tier} · ${size} · visit ${visit} · GPU-completed ms per frame
+View         Original      Main only     All four      Mean RGB change (all vs original)`;
+  const pair = times => times.join('/').padEnd(14);
+  const result = await compareCity(city.__sonder, {
+    report(r) {
+      log.textContent += `\n${r.name.padEnd(13)}${pair(r.original)}${pair(r.main)}${pair(r.all)}${r.allDiff}/255`;
+    },
+  });
+  window.__cityBench = result;
+  log.textContent += `\nDone. ${result.rooms.join(' + ')} rooms. Build ${result.buildMs} ms. Extra GPU memory ${result.extraMiB} MiB.`;
+} catch (error) {
+  log.textContent += `\nStopped: ${error.message}`;
+  throw error;
+}
+</script>
+</html>

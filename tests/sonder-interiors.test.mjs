@@ -1,19 +1,59 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Color, DoubleSide, Mesh, Raycaster, Vector3 } from 'three';
-import { makeVanTower } from '../shared/megacity/vancouver.js';
+import { makeVanTower, VAN_TOWERS, vanLayout, vanPlans } from '../shared/megacity/vancouver.js';
 import { makeRoomBook } from '../shared/megacity/near/rooms.js';
 import { bayShape } from '../sonder/van-bay-shape.js';
-import { dressTower } from '../sonder/field.js';
+import { dressTower, kindsAt, NEAR } from '../sonder/field.js';
 import { makeLife } from '../sonder/life.js';
 import { interiors } from '../sonder/gpu/spike-interiors.js';
 import { roomLight } from '../sonder/gpu/spike-light.js';
 import { apartment, surfacePlan } from '../sonder/gpu/spike-surface.js';
+import { cityMaterial } from '../sonder/gpu/spike-city.js';
 import { HALL, LAMP, PROP, hitKey } from '../sonder/gpu/spike-shading.js';
 import { MAX_BOXES } from '../shared/megacity/near/layout.js';
 import { TURNED } from '../shared/megacity/near/turned.js';
 import { SETS, SILL_ROW } from '../shared/megacity/near/sets.js';
 import { SILL_ALTS } from '../shared/megacity/near/sill.js';
+
+test('the trial retains the original shops on mixed apartment facades', () => {
+  const uses = ['living', 'bedroom', 'street', 'office'];
+  const mesh = { userData: { uses }, material: ['a', 'b', 'c', 'd'] };
+  assert.deepEqual(cityMaterial(mesh, 'mesh'), ['mesh', 'mesh', 'c', 'd']);
+  assert.deepEqual(mesh.material, ['a', 'b', 'c', 'd']);
+  mesh.userData.uses = uses.slice(0, 2);
+  assert.equal(cityMaterial(mesh, 'mesh'), 'mesh');
+});
+
+test('each visit maps all four towers to distinct rooms, including side and wing owners', () => {
+  for (let visit = 0; visit < 5; visit++) {
+    const book = makeRoomBook(1024);
+    // Leave space for the far field, as in the full city.
+    book.alloc(384, 30);
+    const ids = new Set();
+    for (const [i, { seed }] of NEAR.entries()) {
+      const kind = kindsAt(visit)[i], spec = VAN_TOWERS[kind], own = spec.floors + (spec.upper ?? 0);
+      const key = i ? seed + visit * 7 : seed;
+      const tower = i === 0 ? vanLayout('bay', key, 0, bayShape())
+        : vanLayout(kind, key, (i === 1 ? 27 : Math.min(own, 19)) - own);
+      const slot = book.alloc(tower.cols, tower.floors);
+      tower.plans = vanPlans(tower, key);
+      book.setPlan(slot, tower.plans);
+      tower.homes = book.furnish(slot, tower.plans);
+      for (const { id, face, front, glass, frame, home: { room } } of surfacePlan(tower, book, slot)) {
+        assert.ok(id > 0 && id <= 2048 && !ids.has(id));
+        ids.add(id);
+        assert.ok(front && face && frame.every(Number.isFinite));
+        if (i) assert.ok(glass.some(([x, z, dx]) => Math.abs(z) < 1e-4 && dx > 0 && x + dx > 0 && x < room.width));
+        for (const [, , , , a, b, pitch, start] of glass) {
+          const col = start + Math.floor((a + b) / (2 * pitch));
+          const at = ((slot.y0 + room.f) * book.size + col) * 4;
+          assert.equal(Math.floor(book.plan.image.data[at + 3] / 1024), id);
+        }
+      }
+    }
+  }
+});
 
 test('the 70-floor plan gives each window the right room across corners and penthouse resets', () => {
   const keep = o => o, book = makeRoomBook(512);

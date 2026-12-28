@@ -290,6 +290,8 @@ async function start() {
       // Furniture supplies hits to the glass in a separate pass.
       const { surfaceTrial } = await import('./spike-surface.js');
       model = await surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U });
+      const residential = new Set(model.faces);
+      for (const f of panes) f.frameMaterial = residential.has(f) ? model.paint : rooms.lite;
       model.focus(120.1);
     } else if (type === 'mesh') {
       glazing();
