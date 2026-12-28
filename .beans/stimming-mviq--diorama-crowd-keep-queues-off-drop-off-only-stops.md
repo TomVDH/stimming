@@ -5,12 +5,12 @@ status: completed
 type: bug
 priority: normal
 created_at: 2026-12-28T05:23:34Z
-updated_at: 2026-12-28T05:28:38Z
+updated_at: 2026-12-28T05:34:20Z
 parent: stimming-vr8w
 ---
 
 Tom: Fix shared placement.
-- [ ] Check other crowd users and preserve alighting.
+- [x] Check other crowd users and preserve alighting.
 - [x] Verify initial and refilled crowds at Commercial–Broadway.
 
 ## Summary of Changes
