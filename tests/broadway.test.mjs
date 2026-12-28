@@ -586,6 +586,8 @@ test('the bank and the health centre fill their own houses, with no part over th
     assert.ok(kerb(p) > 0.5, `a roof hangs over the road at ${p}`);
     for (const [x, z] of [...HOLDERS, ...STREET.map(t => [t.x, t.z])]) assert.ok(Math.hypot(x - p[0], z - p[1]) > 0.25, `${x}, ${z}`);
   }
+  // Two people pass each other on the pavement round the bank.
+  for (let w = 1; w < BANK.w; w++) assert.ok(kerb(at(w, 0)) > 3 && kerb(at(0, w)) > 3, `${w}`);
 });
 
 test('the brick house has bays and piers by turns on both streets, and its canopy hangs clear of the road, the trees and the posts', () => {

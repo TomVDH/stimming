@@ -30,8 +30,9 @@ export const UPPER = { broadway: [0.35, 2.6, 1.1, 8], drive: [0.7, 2.37, 1.05, 1
 
 /** The health centre runs from the bank to the block's edge. */
 export const LONG = Math.hypot(BUILDINGS[15].line[1][0] - west[0], BUILDINGS[15].line[1][1] - west[1]);
+const BAY = (LONG - 0.5) / 5;
 /** Its five bays of glass between brick piers, by metres west of its east end. The fourth is the entrance. */
-export const BAYS = Array.from({ length: 5 }, (_, i) => ({ from: 1 + 8.1 * i, to: 8.1 + 8.1 * i, entrance: i === 3 }));
+export const BAYS = Array.from({ length: 5 }, (_, i) => ({ from: 1 + BAY * i, to: BAY * (i + 1), entrance: i === 3 }));
 /** Its heights over the pavement at its middle, and how far the top floor stands back. */
 export const CLINIC = { foot: street(...at(BANK.w + LONG / 2, 0)), brick: 12.1, top: 16.1, back: 2.4, canopy: 3.05, out: 1.3 };
 /** An outline between these metres west and north, cut at the block's west edge. */

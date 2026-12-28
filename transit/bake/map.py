@@ -243,6 +243,11 @@ way = lambda a, b: tuple((b[i] - a[i]) / math.dist(a, b) for i in (0, 1))
 w, n, deep = way(east, west), way(east, back), math.dist(east, back)
 far = (west[0] + n[0] * deep, west[1] + n[1] * deep)
 edge = lambda p: (X0, p[1] + w[1] * (X0 - p[0]) / w[0])
+# Both stand back from the streets here, or the map's wide roads leave a pavement of 1.4 m: metres west, then north.
+AWAY = (1.9, 1.0)
+moved = lambda p: (p[0] + w[0] * AWAY[0] + n[0] * AWAY[1], p[1] + w[1] * AWAY[0] + n[1] * AWAY[1])
+buildings[buildings.index(bank)] = (bank[0], [moved(p) for p in bank[1]])
+west, far = moved(west), moved(far)
 buildings[buildings.index(old)] = (13.9, [west, edge(west), edge(far), far])
 print(len(buildings), 'buildings; left out:', left)
 
