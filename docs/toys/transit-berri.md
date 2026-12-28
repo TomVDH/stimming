@@ -6,7 +6,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 A plan for one more place in Transit hub ([transit.md](transit.md)). Nothing is built. It waits for Tom's word (AGENTS.md, hard rule 14). Bean `stimming-1abk`.
 
-Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat proposed Berri-UQAM. On the block: "A, station and square".
+Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat proposed Berri-UQAM. On the block: "A, station and square". On the first view: "Over Saint-Denis".
 
 What names a source, or is marked as measured, is a fact. The blocks, the levels marked as guesses and all from "How the view gets down" on are proposals.
 
@@ -159,11 +159,11 @@ So the hall and the far orange platform need a low view. If that is too little o
 
 **Cars** drive on rue Saint-Denis when it sinks. Commercial–Broadway has the same case, and its answer serves: they go with the strip (`sinkBuses()`).
 
-## The first view (later choice)
+## The first view
 
 | View | Shows |
 |---|---|
-| **1. Over rue Saint-Denis, from the south-west (my pick)** | All three lines at one time, with the square and its trees behind |
+| **1. Over rue Saint-Denis, from the south-west (Tom's choice, 2026-12-28)** | All three lines at one time, with the square and its trees behind |
 | 2. Over the square, from the north-east | The orange line and the hall, with the church tower behind |
 
 ## What moves
@@ -271,7 +271,7 @@ Guesses until the grey block stands.
 ## Questions for Tom, one at a time
 
 1. **Which block?** Answered: A, the station and the square (Tom, 2026-12-28).
-2. Which first view? My pick: over rue Saint-Denis.
+2. **Which first view?** Answered: over rue Saint-Denis (Tom, 2026-12-28).
 3. One small map file more?
 4. The new metro train in `shared/vehicles/`?
 5. Build it grey?
