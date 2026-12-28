@@ -1,6 +1,7 @@
 // Transit hub, Brussels: where people can walk, and that they board, get off and cross with no harm.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { BUS } from '../shared/vehicles/sizes.js';
 import { lookOut, makeWalks, partsOf } from '../transit/src/crossings.ts';
 import { ROUTES as BUSES } from '../transit/src/brussels/buses.ts';
 import { MOST, peopleAt, trafficAt } from '../transit/src/brussels/busy.ts';
@@ -52,6 +53,35 @@ test('each crossing lies over a road, and a bus at its stop leaves it free', () 
   const roads = STREETS.filter(s => s.kind === 'road' || s.kind === 'tram');
   for (const { a, b } of ZEBRAS) { const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; assert.ok(roads.some(r => within(mid, r.line)) || roads.some(r => nearest([...r.line, r.line[0]], mid).d < 1.5), `${mid}`); for (const p of [a, b]) if (![REFUGE, ...HALTS].some(l => within(p, l))) assert.ok(!roads.some(r => within(p, r.line)), `somebody waits in the road at ${p}`); }
   for (const r of BUSES) for (const { at, past } of partsOf(ZEBRAS, r.spots)) assert.ok(at > r.halt + 0.2 || past < r.halt - 12, `${r.id}: ${at} to ${past}, halt ${r.halt}`);
+});
+
+test('people board at the actual doors when a bus stops short', () => {
+  const { R, P } = place(0, 0, 11), bus = R.buses[0];
+  const routes = BUSES.filter(r => r.id !== 'station');
+  assert.equal(routes.length, 6);
+  for (const [i, route] of routes.entries()) {
+    const stop = P.stops.at(i - routes.length), mark = stop.doors;
+    for (const kind of ['bus', 'bendy']) {
+      const s = route.halt - 0.55;
+      Object.assign(bus, { route, path: route.id, s, kind, out: false, still: true, door: 1, wait: 20 });
+      assert.ok(stop.stands() > 0);
+      const expected = [];
+      for (const d of BUS.doors[kind]) {
+        const rear = d > BUS.joint;
+        const from = rear ? BUS.joint : BUS.front - BUS.axle, to = rear ? BUS.last : BUS.front + BUS.axle;
+        const a = poseAt(route, s - from, {}), b = poseAt(route, s - to, {});
+        const angle = Math.atan2(a.z - b.z, a.x - b.x), dx = Math.cos(angle), dz = Math.sin(angle);
+        const u = (from + to) / 2 - d, x = (a.x + b.x) / 2 + u * dx - dz * 1.35, z = (a.z + b.z) / 2 + u * dz + dx * 1.35;
+        if (FLOORS[stop.floor].inside(x - dz * 1.9, z + dx * 1.9)) expected.push([x, z]);
+      }
+      assert.ok(expected.length >= 2);
+      assert.equal(stop.doors.length, expected.length);
+      stop.doors.forEach(([x, z], j) => assert.ok(Math.hypot(expected[j][0] - x, expected[j][1] - z) < 1e-5, route.id));
+      bus.door = 0;
+      assert.equal(stop.stands(), 0);
+      assert.equal(stop.doors, mark);
+    }
+  }
 });
 
 test('at a crossing a car lets people go after a few seconds, and people let a tram go first', () => {

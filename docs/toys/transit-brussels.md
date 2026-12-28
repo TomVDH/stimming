@@ -270,7 +270,7 @@ On avenue Fonsny this makes a queue at times. In the tests the longest wait was 
 | Trams in the covered street | From the platforms' far end, or from the crossing at the open end |
 | Ticket hall | Stairs from the square |
 | Metro and trams below | Stairs from the hall to the wide platform on each level. Four steps join its high half, for the metro, to its low half, for the trams |
-| Buses | From the pavement beside each stop |
+| Buses | From the pavement at six stops. When a bus opens, people use its actual door positions. The rear doors of a bendy bus follow its rear section. |
 
 16 zebra crossings lie where the map has them. Some of the map's long ones are cut in two, at a strip where people can wait. Cars and buses let people go after a few seconds, and nobody stops on a crossing in a queue. People let a tram go first. While a tram stands at its stop they may cross before it, and it waits for them.
 One crossing of the map is left out: before the station it goes over the avenue and the trams in 19 m, with no place to wait, and nobody found a gap there.

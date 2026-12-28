@@ -7,11 +7,11 @@ import { BUS as SIZE } from '../../../shared/vehicles/sizes.js';
 import type { Walk } from '../crossings.ts';
 import { within } from '../lines.ts';
 import type { Point } from '../lines.ts';
-import { poseAt } from '../ways.ts';
 import { ROUTES as BUSES } from './buses.ts';
 import type { Bus, Kind } from './buses.ts';
 import { BLOCK, DECK, DEEP, lineAt, lowOf } from './dims.ts';
 import type { Level } from './dims.ts';
+import { onAxles } from './drive.ts';
 import { FLOORS, WAYS } from './floors.ts';
 import { PLATFORMS, STANDS } from './map.ts';
 import { place, STOCK, stopOf } from './trains.ts';
@@ -61,13 +61,34 @@ function tramStop(floor: FloorId, ids: readonly LineId[], all: readonly Tram[]):
   const line = LINES[ids[0]], a: OnWay = { track: line.track, kind: 'tram', s: line.halt }, p = place(a, 1);
   return { floor, doors: doorsOf(floor, a, 1, EDGE.tram), nx: p.dz, nz: -p.dx, ...TRAM, now: 0, stands: () => { const t = all.find(b => !b.out && b.still && b.door > 0.7 && ids.includes(b.path) && Math.abs(b.s - LINES[b.path].halt) < 90 && (b.path !== 'loop' || b.calls.length === 1)); return t ? t.wait : 0; } };
 }
-/** The stops of the buses: the way that stops there, and its floor. At the bus station's platform nobody boards yet. */
+/** Only six stops have a pavement that people can reach. */
 const STOPS: Record<string, FloorId> = { 'covered south': 'station', 'covered middle': 'station', 'covered to town': 'station', 'town to west': 'mid', 'town to hotel': 'back', 'hotel to town': 'north' };
 function busStop(id: string, floor: FloorId, all: readonly Bus[]): Stop {
-  const r = BUSES.find(b => b.id === id)!, p = { x: 0, z: 0, dx: 1, dz: 0 }, at = (kind: Kind) => SIZE.doors[kind].map((d): Point => { poseAt(r, r.halt - d, p); return [p.x - p.dz * EDGE.bus, p.z + p.dx * EDGE.bus]; }).filter(([x, z]) => FLOORS[floor].inside(x - p.dz * 1.9, z + p.dx * 1.9));
-  const doors = { bus: at('bus'), bendy: at('bendy') }, here = () => all.find(b => b.path === id && !b.out && b.still && b.door > 0.7);
-  poseAt(r, r.halt - 5, p);
-  return { floor, get doors() { return doors[here()?.kind ?? 'bus']; }, nx: p.dz, nz: -p.dx, ...BUS, now: 0, stands: () => { const b = here(); return b ? b.wait + SHUT - 2.6 : 0; } };
+  const r = BUSES.find(b => b.id === id)!;
+  function at(kind: Kind, s: number) {
+    const front = { x: 0, z: 0, dx: 1, dz: 0 }, rear = { ...front }, mid = (SIZE.joint + SIZE.last) / 2;
+    onAxles(r, s, SIZE.front, SIZE.axle, front);
+    if (kind === 'bendy') onAxles(r, s, mid, (SIZE.last - SIZE.joint) / 2, rear);
+    const doors: Point[] = [];
+    for (const d of SIZE.doors[kind]) {
+      const back = d > SIZE.joint, p = back ? rear : front, u = (back ? mid : SIZE.front) - d;
+      const x = p.x + p.dx * u - p.dz * EDGE.bus, z = p.z + p.dz * u + p.dx * EDGE.bus;
+      if (FLOORS[floor].inside(x - p.dz * 1.9, z + p.dx * 1.9)) doors.push([x, z]);
+    }
+    return { doors, nx: front.dz, nz: -front.dx };
+  }
+  // Wait by the mark until the driver opens the doors.
+  const mark = at('bus', r.halt);
+  let open: Bus | undefined;
+  const stop: Stop = { floor, ...mark, ...BUS, now: 0, stands() {
+    const b = all.find(b => b.route === r && !b.out && b.still && b.door > 0.7);
+    if (b !== open) {
+      open = b;
+      Object.assign(stop, b ? at(b.kind, b.s) : mark);
+    }
+    return b ? b.wait + SHUT - 2.6 : 0;
+  } };
+  return stop;
 }
 /** Where people come in and go out: the hall and the pavements at the faces of the block, the far ends of the platforms, and the ticket hall's ends. */
 export const GATES: Spot<FloorId>[] = [

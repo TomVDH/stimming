@@ -1,8 +1,8 @@
 // How all drive in the streets: each follows the one ahead, and waits before a junction until its way is free. Pure: no three.js here.
 import { block, follow } from '../../../shared/trafficsim.js';
-import type { Ahead, Moves } from '../../../shared/trafficsim.js';
+import type { Ahead, Moves, Pose } from '../../../shared/trafficsim.js';
 import { look } from '../sight.ts';
-import { paceAt } from '../ways.ts';
+import { paceAt, poseAt } from '../ways.ts';
 import type { Spots } from '../ways.ts';
 import { heed } from '../crossings.ts';
 import type { Walk } from '../crossings.ts';
@@ -12,6 +12,18 @@ import type { Passer } from './junctions.ts';
 /** The limit in the whole city, which is 30 km/h. */
 export const LIMIT = 30 / 3.6;
 export interface Drives extends Passer { route: Spots & Passer['route']; path: string }
+const fore: Pose = { x: 0, z: 0, dx: 1, dz: 0 }, aft = { ...fore };
+/** The body and its doors follow the same two axles. */
+export function onAxles(route: Spots, s: number, mid: number, axle: number, out: Pose) {
+  poseAt(route, s - mid + axle, fore);
+  poseAt(route, s - mid - axle, aft);
+  const d = Math.hypot(fore.x - aft.x, fore.z - aft.z);
+  out.x = (fore.x + aft.x) / 2;
+  out.z = (fore.z + aft.z) / 2;
+  out.dx = (fore.x - aft.x) / d;
+  out.dz = (fore.z - aft.z) / d;
+  return (fore.dz * aft.dx - fore.dx * aft.dz) / (2 * axle);
+}
 /** Seconds that a driver thinks ahead, and metres, when it comes to a junction. */
 const AHEAD = 1.5, NEAR = 5;
 /** Moves one on by dt seconds. met are all that it may meet, and room is how near to its way another one is in the way. stop is where the front halts next. t is the time, and walks are the crossings now. */
