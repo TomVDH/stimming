@@ -7,6 +7,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 |---|---|
 | `map.ts` | The place on the map. `../bake/map.py` writes it; do not edit it by hand |
 | `ridge.ts` | The outlines of the mountains. `../bake/ridge.py` writes them; do not edit them by hand |
+| `downtown.ts` | The outline of downtown's towers. `../bake/downtown.py` writes it; do not edit it by hand |
 | `dims.ts` | The street's height, the trench, every level, and where a column may stand (pure, tested) |
 | `trains.ts` | The timetable of the four tracks (pure, tested) |
 | `busy.ts`, `hour.ts` | How many people and cars each hour brings (pure, tested), and the hour that the viewer chose |

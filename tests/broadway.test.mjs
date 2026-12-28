@@ -27,6 +27,7 @@ import * as southeast from '../transit/src/broadway/southeast.ts';
 import * as roofs from '../transit/src/broadway/roofs.ts';
 import * as frames from '../transit/src/broadway/frames.ts';
 import * as north from '../transit/src/broadway/north.ts';
+import { DOWNTOWN } from '../transit/src/broadway/downtown.ts';
 import { NORTH_SHORE } from '../transit/src/broadway/ridge.ts';
 import { PANEL, SHELTERS, SOLID, through } from '../transit/src/broadway/shelters.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
@@ -510,6 +511,13 @@ test('the mountains stand from the north-west to the north-east, as high as they
   assert.ok(top(from + (count - 1) * step) < 0.6);
   // No step stands where the two squares of the height map meet.
   for (let a = 360; a < 390; a += step) assert.ok(Math.abs(top(a) - top(a + step)) < 0.35, `${a}`);
+});
+
+test('downtown stands to the north-west, with its towers apart from each other', () => {
+  const { km, rise, from, step } = DOWNTOWN, high = rise.flatMap((v, i) => v > 120 ? [from + i * step] : []);
+  assert.ok(km > 3.5 && km < 5.5 && Math.max(...rise) > 200 && Math.max(...rise) < 280);
+  assert.ok(high[0] > 283 && high[high.length - 1] < 313 && rise[0] < 20 && rise[rise.length - 1] < 20);
+  assert.ok(rise.filter((v, i) => i && Math.abs(v - rise[i - 1]) > 30).length > 25);
 });
 
 test('the lamps behind the trench stand beside their road, clear of the trees, and hang over the road', () => {

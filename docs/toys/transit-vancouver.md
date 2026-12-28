@@ -81,6 +81,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `transit/src/broadway/` | See its `README.md`. The bundle is `transit/dist/broadway.js` |
 | `transit/bake/map.py` | Writes `map.ts` from the map data |
 | `transit/bake/ridge.py` | Writes `ridge.ts`, the outlines of the mountains, from the height map |
+| `transit/bake/downtown.py` | Writes `downtown.ts`, the outline of downtown's towers |
 | `broadway/index.html` | The old address. It opens this place in Transit hub |
 <!-- /gen:files -->
 
@@ -183,6 +184,7 @@ It is summer. The leaves do not move.
 
 Tom, 2026-12-27: "Mountains", then "Dark shapes" from two trial looks (the other had snow). Flat blue outlines of the North Shore stand behind the block, the far ones paler, and fade out at the foot.
 Their shape, their direction and their angle over the horizon are true (`ridge.ts`, from a height map with a grid of 30 m). In the first view they stand to the right, over the houses, and low in the west, over the strait. They go on past the north and the north-east (Tom, 2026-12-27: "The north-east peaks") and end in the east, where the land is flat.
+Downtown stands before them on the left as one flat outline, a little brighter than the hills (Tom, 2026-12-27: "minimal silhouette of dt"). Its shape is true too (`downtown.ts`): the towers over 30 m, from the city's measured roofs and from OpenStreetMap.
 Two things are not true. The outlines stand on a ring 480 to 720 m from the block, not 6 to 34 km. Their foot lies 22 m under the street, because the first view looks down and would have the true horizon at its top edge.
 They dim with the sky, but slower, so that they still show at dusk. Rain clouds hide the tops first. The shapes are the kit's Far ridge (`shared/diorama/ridge.ts`; Dev group Far ridge).
 

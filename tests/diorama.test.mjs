@@ -302,8 +302,12 @@ test('the far ridge stands at its true heading and angle, near outlines first, a
   const far = at(82 + 2 * 20 + 1);
   assert.ok(Math.abs(far[2] + 200) < 1e-9 && Math.abs(Math.atan(far[1] / 200) * 180 / Math.PI - 4) < 1e-9);
   // Each point knows its height in metres and its distance.
-  assert.ok(Math.abs(info[2 * 41] - Math.tan(Math.PI / 180) * 8000) < 1e-6 && info[2 * 41 + 1] === 8 && info[2 * 40] === 0);
+  assert.ok(Math.abs(info[3 * 41] - Math.tan(Math.PI / 180) * 8000) < 1e-6 && info[3 * 41 + 1] === 8 && info[3 * 41 + 2] === 1 && info[3 * 40] === 0);
   assert.ok(share[0] === 0 && share[2 * 20] === 1 && share[2 * 40] === 0);
+  // A town has steps of its own, and leaves the others where they stand.
+  const town = ridgeMesh({ from: 0, step: 1, bands: [{ km: 4, rise: [200, 200, 200], from: 19, step: 1, gain: 2, firm: 8, out: 150 }, ...bands] }, 20, [100, 200]);
+  assert.ok(Math.abs(town.position[3 * 2 + 2] + 150) < 1e-9 && town.info[2] === 2 && Math.abs(town.info[3] - Math.tan(Math.PI / 90) * 32000) < 1e-6);
+  assert.deepEqual(town.position.slice(18), position);
   // The near outline draws first, and flat land draws nothing.
   assert.ok(index.slice(0, 240).every(k => k < 82) && index.slice(240).every(k => k >= 82) && index.length === 240 + 6 * 21);
 });
