@@ -311,4 +311,6 @@ Stage 1, 2026-12-27: the grey block stands (`stimming-gzf0`). Tom: "Good, build 
 
 Stage 2, 2026-12-27: the stone fronts, the dome, the hall under it and the iron of the train hall stand in full shape (`stimming-bsfa`), with 151,000 triangles for all that stands still. Tom, 2026-12-28: "Good, build trains".
 
-Stage 3, 2026-12-28: trains run on all fourteen tracks (`stimming-33bo`). Free run: 47 frames a second in the first view, 41 in the train hall. Before the trams and buses of stage 5, trains that no eye can see must go. Tom's look comes before stage 4, the streets.
+Stage 3, 2026-12-28: trains run on all fourteen tracks (`stimming-33bo`). Free run: 47 frames a second in the first view, 41 in the train hall. Before the trams and buses of stage 5, trains that no eye can see must go. Tom: "Good, build streets".
+
+Stage 4, 2026-12-28: roads with kerbs, crossings, the square, the fronts on the east side and the two tram stations stand (`stimming-myio`). Tom's look comes before stage 5, the vehicles.

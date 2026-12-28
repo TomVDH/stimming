@@ -236,12 +236,109 @@ tubes = [line_in(south(chain(150644476, 150644474, 18652046, 255344376))), line_
 cross_tubes = [line_in(chain(258379756, 340288499)), line_in(WAY[258379759])]
 # The trams on the square: every way of the loop and of the street.
 trams = [l for i, t, w in WAYS if t.get('railway') == 'tram' and t.get('tunnel') != 'yes' for l in [line_in(w)] if len(l) > 1]
-ROADS = {8061267: 7.5, 8061263: 7.5, 210281518: 4, 210281519: 4, 749792249: 4, 8061264: 4, 22975914: 7, 35429410: 7, 550003023: 5, 693624488: 5, 1241040847: 5, 248991918: 5, 665972080: 4, 178568808: 3.6, 178568809: 3.6, 1531668839: 2}
+ROADS = {8061267: 7.5, 8061263: 7.5, 150852759: 6.4, 749792251: 6.4, 210281518: 4, 210281519: 4, 749792249: 4, 8061264: 4, 22975914: 7, 35429410: 7, 550003023: 6.6, 693624488: 6.6, 1241040847: 6.6, 248991918: 5.6, 665972080: 4, 178568808: 3.6, 178568809: 3.6}
 roads = [(w, l) for i, w in ROADS.items() for l in [line_in(WAY[i])] if len(l) > 1]
+# The street with the trams and the cars, from kerb to kerb. The map has only its middle lines, so the kerbs are read from the air picture of Flanders (winter 2025), good to half a metre.
+STREET = [(-216.5, 57), (-213.4, 39), (-213.6, 37.2), (-222, 36), (-222, 26.8), (-212.4, 27.4), (-211, 24.5), (-209.6, 15.5), (-203.3, -18.4), (-200.1, -36), (-198.4, -44.5), (-196.2, -59.6), (-194.8, -71), (-193.5, -82), (-181, -82), (-181.4, -71), (-181.4, -52), (-179.8, -44.5), (-175, -39.5), (-172, -35), (-172, -27.6), (-176.5, -27.2), (-179.8, -24), (-186.6, 12), (-185.6, 15.4), (-181, 18.4), (-176, 19.6), (-176, 24.8), (-181, 25.4), (-187, 27.4), (-192.4, 32), (-195.2, 38), (-196.5, 57)]
+
+
+def away(p, line, shut=False):
+    """How far a point lies from a line. Inside an outline the number is below zero."""
+    d = min(math.hypot(p[0] - a[0] - t * u, p[1] - a[1] - t * v) for a, b in zip(line, line[1:] + (line[:1] if shut else [])) for u, v in [(b[0] - a[0], b[1] - a[1])] for t in [max(0, min(1, ((p[0] - a[0]) * u + (p[1] - a[1]) * v) / (u * u + v * v or 1)))])
+    return -d if shut and within(p, line) else d
+
+
+def soft(a, b, k=3.5):
+    """The smaller of two numbers, with a round step between them. It rounds the corners where two roads meet."""
+    h = max(k - abs(a - b), 0) / k
+    return min(a, b) - h * h * k / 4
+
+
+def outlines(field, x0, x1, z0, z1, n):
+    """The closed lines where a field on a grid passes zero."""
+    nx, nz = round((x1 - x0) / n), round((z1 - z0) / n)
+    v = [[field((x0 + i * n, z0 + j * n)) if 0 < i < nx and 0 < j < nz else 1 for j in range(nz + 1)] for i in range(nx + 1)]
+    after = {}
+    for i in range(nx):
+        for j in range(nz):
+            c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            low = [v[p][q] < 0 for p, q in c]
+            cuts = [k for k in range(4) if low[k] != low[(k + 1) % 4]]
+            for k in (k for k in cuts if low[k]):
+                # The road lies on the left of its line.
+                e = next(m for m in (cuts[(cuts.index(k) + s) % len(cuts)] for s in range(len(cuts) - 1, 0, -1)) if not low[m])
+                after[tuple(sorted((c[k], c[(k + 1) % 4])))] = tuple(sorted((c[e], c[(e + 1) % 4])))
+    spot = lambda e: tuple(o + n * (p + (q - p) * t) for o, p, q in zip((x0, z0), *e) for t in [v[e[0][0]][e[0][1]] / (v[e[0][0]][e[0][1]] - v[e[1][0]][e[1][1]])])
+    loops = []
+    while after:
+        e, loop = next(iter(after)), []
+        while e in after:
+            loop.append(spot(e))
+            e = after.pop(e)
+        loops.append(loop)
+    return loops
+
+
+def few(line, by):
+    """The line with fewer points. None of those that go lies farther than this from it."""
+    if len(line) < 3:
+        return line
+    k = max(range(1, len(line) - 1), key=lambda i: away(line[i], [line[0], line[-1]]))
+    return [line[0], line[-1]] if away(line[k], [line[0], line[-1]]) < by else few(line[:k + 1], by)[:-1] + few(line[k:], by)
+
+
+def half(l, by=0.05):
+    m = max(range(len(l)), key=lambda i: math.dist(l[0], l[i]))
+    return few(l[:m + 1], by)[:-1] + few(l[m:] + l[:1], by)[:-1]
+
+
+# All that is driven on, as one outline: the street, the roads, and the trams' loop round the green. Outlines that lie in it are pavement again.
+WIDE = [(w / 2, out) for i, w in ROADS.items() for out in [line_in(WAY[i], X0 - 6, X1 + 6, BACK - 6, FRONT + 6)] if len(out) > 1]
+# Those inside the street say nothing new.
+WIDE = [(w, l) for w, l in WIDE if any(away(p, STREET, True) > 1 for p in l)]
+WIDE += [(1.9, l) for l in trams if min(x for x, z in l) > -181 or max(x for x, z in l) > -100]
+
+
+greens = [thin(clip(l[:-1]), 0.3) for i, t, l in WAYS if (t.get('landuse') in ('grass', 'village_green') or t.get('leisure') == 'garden') and all(-185 < x < -90 and -35 < z < 25 for x, z in l)]
+
+
+def driven(p):
+    d = 9
+    for w, l in WIDE:
+        if min(x for x, z in l) - w - 5 < p[0] < max(x for x, z in l) + w + 5 and min(z for x, z in l) - w - 5 < p[1] < max(z for x, z in l) + w + 5:
+            d = min(d, away(p, l) - w)
+    d = soft(d, away(p, STREET, True))
+    # The green keeps its edge.
+    return max([d] + [0.3 - away(p, l, True) for l in greens if len(l) > 2]) if -1.5 < d < 0.5 else d
+
+
+loops = [clip(half(l)) for l in outlines(driven, X0 - 4, X1 + 4, BACK - 4, FRONT + 4, 0.5)]
+driven_on = sorted((l for l in loops if len(l) > 2 and area(l) > 6), key=lambda l: -area(l))
+kerbed = [l for l in driven_on if any(l is not o and within(l[0], o) for o in driven_on)]
+paved = [l for l in driven_on if l not in kerbed]
+# The two tram platforms, the hedges, the racks for hired bicycles, and the cycle paths.
+def beside_trams(p, room=1.35):
+    """The point, moved off each track by this much: the map is good to half a metre, and a tram would cut the edge."""
+    for _ in range(4):
+        for l in trams:
+            for a, b in zip(l, l[1:]):
+                u, v = b[0] - a[0], b[1] - a[1]
+                t = max(0, min(1, ((p[0] - a[0]) * u + (p[1] - a[1]) * v) / (u * u + v * v or 1)))
+                q = (a[0] + t * u, a[1] + t * v)
+                d = math.dist(p, q)
+                if 0 < d < room:
+                    p = tuple(m + (n - m) * room / d for m, n in zip(q, p))
+    return p
+
+
+stands = [thin([beside_trams(p) for p in WAY[i][:-1]], 0.05) for i in (255344359, 255344360)]
+hedges = [WAY[i] for i in (791740781, 791740782, 791740783, 791740784, 791740785, 791740788, 791740789)]
+hire = [thin(WAY[i][:-1], 0.3) for i in (749792243, 749792244)]
+cycles = [l for i in (749792252, 749792250, 1531668839) for l in [line_in(WAY[i])] if len(l) > 1]
+poles = [p for t, p in NODES if t.get('highway') == 'bus_stop' and X0 < p[0] < X1 and BACK < p[1] < FRONT]
 # The stone building, and the station's floor at the street, from the map of its rooms.
 house = thin(WAY[681382478][:-1], 0.35)
 gallery = thin(WAY[1470339698][:-1], 0.5)
-greens = [thin(clip(l[:-1]), 0.3) for i, t, l in WAYS if (t.get('landuse') in ('grass', 'village_green') or t.get('leisure') == 'garden') and all(-185 < x < -90 and -35 < z < 25 for x, z in l)]
 # The stairs and escalators between the levels, by their two ends as the map gives them.
 steps = []
 for i, t, l in WAYS:
@@ -320,6 +417,20 @@ out = ['// The place on the map, in metres: x along the tracks to the south, z t
        'export const TRAMS: Point[][] = [', *(f'  {ln(l, 2)},' for l in trams), '];',
        '/** The roads: their width and their middle. */',
        'export const ROADS: { wide: number; line: Point[] }[] = [', *(f'  {{ wide: {num(w)}, line: {ln(l)} }},' for w, l in roads), '];',
+       '/** What is driven on, from kerb to kerb. */',
+       'export const DRIVEN: Point[][] = [', *(f'  {ln(l, 2)},' for l in paved), '];',
+       '/** The pavements with roads all round them. */',
+       'export const ISLES: Point[][] = [', *(f'  {ln(l, 2)},' for l in kerbed), '];',
+       '/** The two tram platforms in the street. */',
+       'export const STANDS: Point[][] = [', *(f'  {ln(l, 2)},' for l in stands), '];',
+       '/** The hedges on the green. */',
+       'export const HEDGES: Point[][] = [', *(f'  {ln(l)},' for l in hedges), '];',
+       '/** The racks for hired bicycles. */',
+       'export const HIRE: Point[][] = [', *(f'  {ln(l)},' for l in hire), '];',
+       '/** The cycle paths on the street. */',
+       'export const CYCLES: Point[][] = [', *(f'  {ln(l, 2)},' for l in cycles), '];',
+       '/** The poles of the bus stops. */',
+       f'export const POLES: Point[] = {ln(poles)};',
        '/** The stone building at the street. */',
        f'export const HOUSE: Point[] = {ln(house)};',
        '/** The opening in the street floor, over the lower tracks. */',

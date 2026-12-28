@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it i
 ## Idea
 
 A block of 440 by 110 m at true size and true to the map: Koningin Astridplein with its tram loop, the domed stone station, and the whole iron train hall behind it. Tracks lie on three levels: six on a deck, four one floor down, and four at the bottom. An opening through the middle lets daylight fall to the lowest ones. The west face cuts through two tram stations, Astrid and Diamant. The south face shows the lower tracks under the hall's iron front.
-The station has its full shape: the stone fronts, the dome, the hall under it with its stair and clock, and the iron of the train hall. All of it is still grey. Trains run on all three levels, in their real colours and with no names. The stages and the sources stand in bean `stimming-w1f9`.
+The station has its full shape: the stone fronts, the dome, the hall under it with its stair and clock, and the iron of the train hall. The square has its roads, crossings, tram platforms and green, and the houses on its east side have their fronts. All of it is still grey. Trains run on all three levels, in their real colours and with no names. The stages and the sources stand in bean `stimming-w1f9`.
 
 ## Rules
 
@@ -21,7 +21,7 @@ The station has its full shape: the stone fronts, the dome, the hall under it wi
 ## Direction
 
 Tom, 2026-12-27: "Yes, Centraal first": this block comes before Opera and Rooseveltplein. The square is "As it is today". The hall is "The whole hall". The first view is "Over the square". The vehicles get "Yes, real colours", with no names.
-Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: "Good, build trains".
+Tom, 2026-12-27: "Yes, build it grey". "Good, build the dome". Tom, 2026-12-28: "Good, build trains". "Good, build streets".
 
 ## Controls
 
@@ -42,7 +42,8 @@ The Settings and the Dev rows are those of every place (`transit/src/bar.ts`). T
 | The deck: rails 4.7 m and platforms 5.5 m over the street | The height model, south of the hall |
 | Tracks, platforms, tram loop, tunnels, stairs, the opening, the shops, shelters, street trees | OpenStreetMap |
 | Lower tracks 7 m and 18 m under the street, the lowest tram platform 20 m | Wikipedia (EN and NL) |
-| The half floors at 3.5 and 12.5 m, the heights of the two tram stations, the garage | Guesses |
+| Kerbs, crossings, the two fields of squares, racks, the stone box on the green | The air picture of Flanders, winter 2025, looked at and read by hand to half a metre |
+| The half floors at 3.5 and 12.5 m, the heights of the two tram stations and all of their stairs, the garage | Guesses |
 
 A platform's edge keeps 1.6 m from its track: the map is good to about half a metre, and a train would cut the edge.
 
@@ -60,6 +61,22 @@ The outline and the roofs come from the map and the height model. What stands on
 | Opening between the tracks | Brick walls with a tall window every 6 m on both lower floors. Four lifts stand beside it |
 
 Statues, coats of arms and names are left out, or stand as plain shapes.
+
+## The square and the streets
+
+A road lies 12 cm under the pavements, and a tram platform 16 cm over them. The map has only the middle of each road. The bake joins them to one outline from kerb to kerb, with round corners where two meet.
+
+| Part | Shape |
+|---|---|
+| Tram street | Two lanes for cars, two tram platforms with shelters, a small island, a red cycle path behind the north kerb |
+| Paint | Six crossings, two fields of white squares that stay free, broken lines between two lanes |
+| Green | Grass in stone edges, hedges, a low stone box of unknown use, and two glass houses over stairs: to the trams, and to the bicycles |
+| Before the station | Two great lanterns on red stone, 15 m high, the wide steps to the bicycles between glass rails, racks, and bollards along the bend |
+| Trees | Round ones on the green. Those along the houses are cut to columns |
+| East side, from the north | A white office, two rows of old fronts, a white hotel, a house with a domed tower, a long one with two gables, and five wide arches beside the zoo's gate |
+
+The hotel and the three houses beside it follow photographs on Wikimedia Commons, looked at and not copied. The old fronts to the north are plain ones. No house has a name or a sign. The mosaics and the statues are left out.
+Under the street, Astrid has a hall between its two pairs of platforms. Stairs lead from the green to the trams from west to east, then by the hall to the two platforms below. Diamant has two halls on columns, a stair from the pavement, and stairs to both platforms.
 
 ## Trains
 
@@ -95,7 +112,7 @@ None.
 | Slow-frame step | `detail` |
 | Idle | The place opens in the running day, at 16:08. The trains run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw, and the trains stand |
-| Measured | 2026-12-27, with the whole station: about 151,000 triangles stand in the place, and a frame draws 698,000 in all its passes. While the view turned at 1000 by 750 points, half of the frames came within 17.5 ms and 95% within 34 ms, on a Mac that was very busy. 2026-12-28, with the trains, a free run of 5 s at 1424 by 982 pixels: 47 frames a second in the first view and 41 inside the train hall, half of them within 16.9 and 24.8 ms. A frame draws about 1.8 million triangles in all its passes, in 70 calls. A phone is not checked |
+| Measured | 2026-12-27, with the whole station: about 151,000 triangles stand in the place, and a frame draws 698,000 in all its passes. While the view turned at 1000 by 750 points, half of the frames came within 17.5 ms and 95% within 34 ms, on a Mac that was very busy. 2026-12-28, with the trains, a free run of 5 s at 1424 by 982 pixels: 47 frames a second in the first view and 41 inside the train hall, half of them within 16.9 and 24.8 ms. A frame draws about 1.8 million triangles in all its passes, in 70 calls. With the streets, 6 s at 1387 by 1009 pixels in the first view: 69 frames a second, half of them within 9.3 ms and 95% within 32.5 ms, with 1.65 million triangles in 69 calls. The runs had other loads on the Mac, so they do not compare. A phone is not checked |
 
 ## State and storage
 
@@ -113,14 +130,16 @@ None.
 
 ## Tests and QA
 
-`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
+`tests/antwerp.test.mjs`: the block has its planned size, the levels lie in order, and the published depths hold. Each track reaches the south face, two run on to the north, and each lies in its room with space for a train. Trains clear the platforms and each other. No opening cuts a track. Rooms that are not joined do not cut each other. Each flight lands on two floors. Each door opens over its own platform. The trams run on the road, and nothing that stands is in it. Each crossing goes from pavement to pavement. Each stair of the tram stations lies in open rooms, clear of the trams. The crossing in the tunnel joins both tracks with no kink. In two hours no train jumps or touches another, and no tunnel holds two.
 
 ## Known issues
 
 - The rooms behind the windows are solid. Only the hall under the dome and its arms are open.
 - The stair in the hall is one straight flight. The real one parts to both sides at the top.
 - The two flights from the street floor up to the deck are guesses. The map has only their ends.
-- Astrid's halls between its platforms are missing, and only one of its ways down is there.
+- Astrid has one hall and one way down from the street. The real one has more of both.
+- The houses are plain at the back. Only the sides at a street have windows.
+- No lamp posts, traffic lights or wires stand on the streets yet.
 - At Astrid the southbound trams use the upper tunnel, and at Diamant the northbound ones. Between the two the tunnels must change places; here they do not.
 - No wire hangs over the tracks yet, so the trains' pantographs touch nothing.
 - Nobody is in a train, not even a driver.
@@ -133,6 +152,6 @@ None.
 
 | | |
 |---|---|
-| Epic | `stimming-1j4f`; plan and stages: `stimming-w1f9`; grey block: `stimming-gzf0`; dome and hall: `stimming-bsfa`; trains: `stimming-33bo` |
+| Epic | `stimming-1j4f`; plan and stages: `stimming-w1f9`; grey block: `stimming-gzf0`; dome and hall: `stimming-bsfa`; trains: `stimming-33bo`; streets: `stimming-myio` |
 | Plans | In the bean |
 | Version | None |

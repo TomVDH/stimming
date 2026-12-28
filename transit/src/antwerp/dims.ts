@@ -10,7 +10,8 @@ import type { Level } from './map.ts';
 export { BLOCK };
 /** The foot of the soil under the block. */
 export const BASE = -24.4;
-export const STREET = { road: 0.03, walk: 0.12, slab: -0.6 };
+/** A road lies one kerb under the pavements, which are at 0. crust is the thickness of the paving, and stand the height of a tram platform. */
+export const STREET = { road: -0.12, crust: 0.14, stand: 0.16, slab: -0.6 };
 
 /** Each level with trains: the bed under the rails, the top of the rails, and the platforms 76 cm over them. slab is the thickness of the floor.
  * up is read from the height model outside the hall. The two others lie 7 m and 18 m under the street, as Wikipedia (EN) says. */
@@ -47,7 +48,15 @@ export const ROOMS = {
   tubes: { a: -150, b: 46, c: 25.2, d: W, low: -23.4, high: -10.4 },
   astrid: { a: N, b: -150, c: 20, d: W, low: -23.4, high: -10.4 },
   tickets: { a: -188, b: -160, c: -12, d: 18, low: -8.4, high: -3.4 },
-  garage: { a: -126, b: -39, c: -43, d: 22, low: -7.4, high: -0.9 },
+  /** The hall of Astrid under the platforms of the trams from west to east. It opens over the upper platform of the others. */
+  halls: { a: -207, b: -177, c: 2, d: 23, low: -11.5, high: -8.8 },
+  /** The stairs under the glass house on the green, down to the ticket hall. */
+  entry: { a: -177, b: -167.4, c: -17.4, d: -11.6, low: -8.4, high: 1 }, below: { a: -167.4, b: -160, c: -17.4, d: -11.6, low: -8.4, high: -2.6 },
+  /** The stairs from the pavement of Pelikaanstraat down to Diamant. */
+  way: { a: 48.4, b: 57.6, c: 25.6, d: 28.2, low: -5.4, high: 1 },
+  /** The stairs under the other glass house, down to the bicycles. */
+  bikes: { a: -137.4, b: -131.4, c: 6.4, d: 12.8, low: -7.4, high: 1 },
+  garage: { a: -140, b: -39, c: -43, d: 22, low: -7.4, high: -0.9 },
   passage: { a: -38, b: 46, c: 25.2, d: W, low: -5.4, high: -1 },
   /** The two ways down from the square, open to the sky: wide steps for people, and a ramp for cars. */
   steps: { a: -75.2, b: -38, c: 23.2, d: 27.3, low: -5.4, high: 1 },
@@ -62,6 +71,16 @@ export const ALL: Room[] = [...Object.values(ROOMS), ...EASTROOMS];
 /** The garage's two floors under the square, a guess: its map has the ramp and the steps only. */
 export const GARAGE = [-4, -7];
 
+/** The stairs of the two tram stations that run along x, the upper end first. The map has only the way in and the platforms, so all of them are guesses. */
+export const UNDER: Way[] = [
+  { x1: -176.4, y1: 0, x2: -162.8, y2: EAST.platform, z: -14.5, w: 3.6 },
+  { x1: -191, y1: -11.1, x2: -184.2, y2: TUBE.upper, z: 21.5, w: 2.4 }, { x1: -178, y1: TUBE.upper, x2: -169.3, y2: TUBE.lower, z: 21.5, w: 2.4 },
+  { x1: 57.4, y1: 0, x2: 48.7, y2: -5, z: 26.9, w: 2.2 }, { x1: 121, y1: -5, x2: 129.7, y2: -10, z: 34.5, w: 2.6 },
+  { x1: 142, y1: -10, x2: 152.4, y2: TUBE.upper - 1, z: 34.5, w: 2.6 }, { x1: 159, y1: -10, x2: 178.1, y2: TUBE.lower - 1, z: 24.2, w: 2.4 },
+  { x1: -137.1, y1: 0, x2: -130.2, y2: -4, z: 9.6, w: 4 },
+];
+/** The two flights from the platforms of the trams from west to east down to the hall. They run along z. side is the platform: 1 to the south. */
+export const DOWN = { z1: 4, z2: 9.7, y1: EAST.platform, y2: -11.1, off: 6, w: 1.9 };
 /** The openings in the station's floors, one over the other, so that daylight falls to the lowest tracks. */
 export const VOID = {
   up: { a: 47, b: 177, c: -19.6, d: -0.3 },
@@ -138,3 +157,23 @@ export const SHOPS: [number, number, number, number][] = [
 ];
 /** True where a point lies clear of a line by this much. */
 export const clear = (line: readonly Point[], p: Point, by: number) => nearest(line, p).d > by;
+/** A crossing for people: from kerb to kerb, and half its width. */
+export interface Zebra { a: Point; b: Point; half: number }
+/** The white bars, read from the air picture of Flanders (winter 2025). */
+export const ZEBRAS: Zebra[] = [
+  { a: [-213, 37.2], b: [-195.2, 36.6], half: 1.5 }, { a: [-210.6, 19.7], b: [-203.4, 19.4], half: 1.5 }, { a: [-183.5, 25.6], b: [-183.5, 16.4], half: 1.8 },
+  { a: [-203.4, -37.2], b: [-202.6, -44], half: 1.6 }, { a: [-197.4, -53], b: [-181, -51.5], half: 1.7 }, { a: [-173.4, -27], b: [-173.4, -39], half: 1.8 },
+];
+/** The small island between the cars and the trams, where the second crossing ends. The map has its middle line. */
+export const ISLAND: Point[] = [[-203.4, 15.6], [-201.5, 15.9], [-201.9, 20.6], [-203.3, 21]];
+/** The two fields of white and grey squares that must stay free, from the same picture. */
+export const CHECKS: Point[][] = [
+  [[-204.4, 35], [-205.1, 30.6], [-203.5, 24], [-200.9, 22.3], [-194.8, 21.7], [-191.9, 25.8], [-191.7, 30.7], [-194.5, 34.8]],
+  [[-184.2, -25], [-192.2, -31.5], [-192.6, -35.7], [-189, -38], [-182.5, -36.2]],
+];
+/** The two great lanterns before the station: x and z. The map has their feet, and a photograph the height. */
+export const LANTERNS: Point[] = [[-66.8, 4.6], [-66.6, -27.6]], LANTERN = 15.3;
+/** The stone box in the middle of the green, a low one of unknown use: x from and to, then z. */
+export const STONE: Rect = [-142.3, -132.6, -8.1, -0.8];
+/** The rows of bicycle racks along the houses, from the air picture: x from and to, and z. */
+export const RACKS: [x0: number, x1: number, z: number][] = [[-143, -118, -38.6], [-114, -86, -39.6]];

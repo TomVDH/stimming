@@ -21,6 +21,8 @@ x runs along the tracks to the south, and z to the west. So the west side is the
 | `scene/dome.ts` | The dome with its half-round windows, ribs and lantern |
 | `scene/inside.ts` | The hall under the dome: ceilings, wide stair, the wall with the clock, the glass fan to the train hall |
 | `scene/hall.ts` | The iron train hall: great and light arches, lattice beams, clear roof, glass walls, south front |
+| `scene/square.ts` | Road paint, tram platforms, shelters, the green, lanterns, racks |
+| `scene/fronts.ts` | The houses on the east side and at the tram street |
 | `scene/trains.ts` | The shared trains where the timetable has them |
 | `scene/light.ts` | All of the light |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |

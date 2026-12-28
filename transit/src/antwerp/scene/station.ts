@@ -31,7 +31,7 @@ export function floors() {
   PARTS.slab('floor', HALL.x0, 64.6, up.bed, up.platform, -44.9, 24.3, [VOID.up, ...holesAt(FLOOR[1], VOID.up)]);
   // The street floor. It is new only over the rooms below; past them the street's own slab goes on.
   PARTS.slab('floor', ROOMS.low.a, x1, -0.9, 0, ROOMS.low.c, ROOMS.low.d, [VOID.street, ...holesAt(0, VOID.street)]);
-  PARTS.slab('floor', HALL.x0, x1, 0, STREET.walk / 2, -41.5, 17, [VOID.street, ...holesAt(0, VOID.street)]);
+  PARTS.slab('floor', HALL.x0, x1, 0, 0.06, -41.5, 17, [VOID.street, ...holesAt(0, VOID.street)]);
   // One floor down, with the lowest tracks in its opening.
   const own = holesAt(FLOOR['-1'], VOID.low);
   PARTS.slab('floor', ROOMS.low.a, x1, low.bed - low.slab, low.bed, ROOMS.low.c, ROOMS.low.d, [VOID.low, ...own]);
