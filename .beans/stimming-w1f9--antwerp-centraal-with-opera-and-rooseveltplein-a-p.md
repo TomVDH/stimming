@@ -5,7 +5,7 @@ status: draft
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:37Z
-updated_at: 2026-12-28T03:40:45Z
+updated_at: 2026-12-28T03:42:13Z
 parent: stimming-1j4f
 ---
 
@@ -97,7 +97,7 @@ Left out: De Keyserlei, the west houses, the hotel on the north side, the Kievit
 
 **The south front.** It stays shut: iron and clear sheet above, open below where the trains pass. The eye looks in through the opening and the clear sheet.
 
-**First view (pick).** From the north-west, about 90 m up, to the south-east: the square and its trams in front, the stone front and the dome behind them, the long hall running away to the right.
+**First view (Tom's choice, 2026-12-27).** From the north-west, about 90 m up, to the south-east: the square and its trams in front, the stone front and the dome behind them, the long hall running away to the right.
 The other choice: from the south-west, on the iron front with the lower tracks in the cut below it. The hall then hides most of the dome.
 The first draft picked the south, for the cut through the arch. That cut is gone.
 
@@ -296,7 +296,7 @@ The pick stands first.
 - [x] Astridplein as it is today, or the new park with 101 trees? Tom, 2026-12-27: "As it is today"
 - [x] For the second block: Opera with all its trams, or half shut as it is until March 2027? Tom, 2026-12-27: "All its trams"
 - [x] Half of the train hall, cut open, or the whole hall with its iron front? Tom, 2026-12-27: "The whole hall"
-- [ ] The first view: over the square to the stone front and the dome, or from the south to the iron front? Pick: over the square
+- [x] The first view: over the square to the stone front and the dome, or from the south to the iron front? Tom, 2026-12-27: "Over the square"
 - [ ] Trains, trams and buses in the style of the real Belgian colours, with no names? Pick: yes, as in the other places
 - [ ] The download of the four data sets, about 7 MB, and the start of stage 1? Pick: yes. This one ends the planning
 
