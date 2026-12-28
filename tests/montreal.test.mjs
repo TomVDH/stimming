@@ -151,6 +151,8 @@ test('each train clears the platforms on its way, and stands whole beside its ow
   }
 });
 test('the wires hang over their tracks, under the ceiling and the house, and no post stands in the way of a train', () => {
+  // The train's roof stands about 4 m over the rails.
+  assert.ok(WIRE.y > RAIL + 4.1);
   assert.ok(WIRE.y < ROOM.ceiling - 0.2 && PORTALS.tall < ROOFS.underOver);
   for (const x of PORTALS.x) for (const z of posts(x)) { assert.ok(toTrack([x, z]) > 1.75, `a post at ${x}, ${z} stands ${toTrack([x, z])} m from a track`); assert.ok(within([x, z], VIADUCT) || layer(x, z) !== 'low', `a post at ${x}, ${z} stands beside the viaduct`); }
   for (const x of HANGERS) for (const l of LIVE) assert.ok(toTrack([x, zAt(l, x)]) < 0.06);

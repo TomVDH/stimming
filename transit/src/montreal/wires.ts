@@ -1,10 +1,11 @@
 // The overhead wires of the light trains: their height, and what holds them. Pure: no three.js here. All but the voltage is a guess.
+import { TRAINS } from '../../../shared/vehicles/sizes.js';
 import { nearest } from '../lines.ts';
 import type { Point } from '../lines.ts';
 import { BLOCK, RAIL, ROOM, RUNS, steps } from './dims.ts';
 
 /** The contact wire's underside, and the carrier over it on the viaduct. Under the hill one stiff rail hangs from the ceiling. */
-export const WIRE = { y: RAIL + 4.5, carrier: 1.1, sag: 0.55 };
+export const WIRE = { y: RAIL + TRAINS.lightTrain.wire, carrier: 1.1, sag: 0.55 };
 /** The tracks with wires: the two that the light trains use. */
 export const LIVE = [RUNS['REM 0'], RUNS['REM 20']];
 /** The portals on the viaduct: where they stand along it, and the height of their beams. They pass under the house over rue Saint-Antoine. */

@@ -5,7 +5,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 # Transit hub, Montréal: Gare Centrale (`transit/src/montreal/`)
 
 A place in Transit hub ([transit.md](transit.md)). Pick it in the Place tray, or open `?place=montreal`. It stands there while it is still grey (Tom, 2026-12-28: "add it to the tray").
-Stage 3 of 10 runs: the whole block in grey, with the houses in their real shape, and trains on the tracks. The light train and the intercity train still run with stand-ins. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`; buildings: `stimming-o6q4`; trains: `stimming-0nux`.
+Stage 3 of 10 runs: the whole block in grey, with the houses in their real shape, and trains on the tracks. The intercity train still runs with a stand-in. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`; buildings: `stimming-o6q4`; trains: `stimming-0nux`.
 
 Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey". On the grey block: "Good, shape buildings, and add it to the tray". On the buildings: "Good, build trains".
 
@@ -199,7 +199,7 @@ Tracks 14, 17, 19 and 21 stay empty.
 16 to 22 share one track of the viaduct, so only one of their trains moves at a time.
 The locomotive stands at the lower end, so the cab car leads the way up.
 
-**Stand-ins.** Tom's yes to the two new models is his "Good, build trains" (2026-12-28). The Vehicles chat builds them. Until they stand, the driverless metro of Vancouver runs for the light train, the commuter train for the intercity train, and the subway train for the metro on rubber tyres. All wear their own colours.
+**Stand-ins.** Tom's yes to the two new models is his "Good, build trains" (2026-12-28). The Vehicles chat builds them. The light train stands since 2026-12-28 (`lightTrain`, bean `stimming-9ss4`). Until the intercity train stands, the commuter train runs for it. The subway train runs for the metro on rubber tyres. Both wear their own colours.
 
 The map draws a switch as a corner of up to 17 degrees. `rounded()` in `dims.ts` makes it a bend, and the rails lie under it.
 The wire over the light trains hangs 4.5 m over the rails: from portals on the viaduct, and as a stiff rail under the ceiling. All of that is a guess but for the voltage.
@@ -239,11 +239,11 @@ The real hours are too quiet for a toy, but for the REM. So the other trains nee
 | Cars, vans, pickups, bicycles | As they are |
 | `commuter`: a diesel locomotive and two-floor coaches | The commuter train. The coach type of this line is not confirmed |
 | `coach`, `rapid`: North American buses | `rapid` has no poles. `coach` is a trolleybus: it needs a kind with no poles |
+| `lightTrain`: two cars, white, grey and green, no driver, a wire | The REM: 19.05 m a car, 2.94 m wide, 3.9 m high |
 | `subway` | A stand-in for the metro. The real one runs on rubber tyres |
 
 | Missing | Size | Work |
 |---|---|---|
-| REM train: two cars, white, grey and green, no driver, a wire | About 19 m a car, 3 doors a side ([a fan wiki](https://metro-trains-database.fandom.com/wiki/Alstom_Metropolis_Saint-Laurent_(REM)), read in a search result only). Width and height not found | Medium. First one needed |
 | Intercity train: a diesel locomotive and five coaches, the last with a cab. Grey, black and yellow | [25.9 m a coach, 3.2 m wide, 4.27 m high](https://corpo.viarail.ca/en/projects-infrastructure/train-fleet/corridor-fleet) | Medium |
 | City bus with no poles | 12.2 m | Small |
 | Commuter colours | | Small: paint |

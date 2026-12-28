@@ -46,6 +46,9 @@ export function platforms() {
   const y = RAIL + PLATFORM;
   for (const { line } of PLATFORMS) {
     body('floor', line, BED, y, strips(line, BED, y, 6));
-    band('white', shut(line), -0.25, 0.25, y - 0.1, y + 0.012, false);
+    // One platform comes in two pieces: no edge lies where they touch.
+    const joins = ([x, z]: Point, [u, w]: Point) => Math.abs(x - u) < 0.3 && PLATFORMS.some(p => p.line !== line && p.line.some(q => Math.abs(q[0] - x) < 0.3 && Math.min(z, w) - 0.5 < q[1] && q[1] < Math.max(z, w) + 0.5));
+    const round = shut(line);
+    round.slice(1).forEach((b, i) => { if (!joins(round[i], b)) band('white', [round[i], b], -0.25, 0.25, y - 0.1, y + 0.012, false); });
   }
 }
