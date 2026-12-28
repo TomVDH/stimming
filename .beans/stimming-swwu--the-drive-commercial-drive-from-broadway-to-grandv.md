@@ -131,7 +131,7 @@ The lists stand in the beans: 108 houses over 30 m2 without the park's toilets.
 
 ### How each segment is built
 
-1. Walk it in Street View, both sides, one house at a time. Write one row a house: floors, wall, colour, windows, shop front, awning, roof edge. Look only: nothing is saved or copied. No names, numbers or logos.
+1. Walk it in Street View, both sides, one house at a time. Write one row a house: floors, wall, colour, windows, shop front, awning, roof edge. Save each picture in `eastvan/bake/raw/drive/look/`, outside git (Tom, 2026-12-28: "ensure you save screenshot sso you dont have to agentically walk thru"). Nothing of them goes into a model or online. No names, numbers or logos.
 2. Grey, with the true hill and heights. Tom looks.
 3. Traffic, then people. Tom looks after each.
 4. Fronts for all houses from the rows, as the houses of Mechelen (`mechelen/houses.ts`). Tom looks.

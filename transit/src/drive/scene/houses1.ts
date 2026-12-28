@@ -1,6 +1,6 @@
 // The houses of segment 1, each after its own picture in Street View (July 2024; two from August 2018). Looked at only; nothing is copied. No names, numbers or logos.
 // West of the Drive the street sees a front from the south end to the north end, and east of it from the north end to the south end.
-import { CircleGeometry, Color, CylinderGeometry, PlaneGeometry } from 'three';
+import { BoxGeometry, CircleGeometry, Color, CylinderGeometry, PlaneGeometry } from 'three';
 import type { Tone } from '../../../../shared/diorama/parts.js';
 import type { Point } from '../../lines.ts';
 import { PLACES } from '../first.ts';
@@ -10,7 +10,7 @@ import type { Wall } from './wall.ts';
 /** One house: a point in it, its walls, and what its sides show. front is the side on the Drive, south and north are the sides that look along it. upper is the part that stands back over it. */
 export interface House { at: Point; tone: Tone; tint: Color; front: (w: Wall, high: number) => void; south?: (w: Wall, high: number) => void; north?: (w: Wall, high: number) => void; upper?: { tone: Tone; tint: Color } }
 
-const ORANGE = as(0xc77b32), TAN = as(0xa8845e, 'brick'), RUST = as(0x8a4a3a), REDWOOD = as(0x7e3a30, 'white'), CEDAR = as(0x9a6234), DARK = as(0x2b2c2f), CREAM = as(0xcfc6ab);
+const ORANGE = as(0xc77b32), TAN = as(0xb08e64, 'brick'), RUST = as(0x8a4a3a), REDWOOD = as(0x7e3a30, 'white'), CEDAR = as(0x9a6234), DARK = as(0x2b2c2f), CREAM = as(0xcfc6ab), SALMON = as(0xc79c84);
 const sides = (w: Wall, high: number, n: number, rows: number[], tall = 1.3, wide = 1.1, frame = WHITE) => { for (let i = 0; i < n; i++) for (const y of rows) if (y + tall < high) { const s = w.long * (i + 0.5) / n; w.window(s - wide / 2, s + wide / 2, y, y + tall, { n: 2, frame }); } };
 /** Crates of fruit on stands before a shop. */
 function fruit({ box, pavement }: Wall, s0: number, s1: number, d: number, rows = 3) {
@@ -69,13 +69,14 @@ function green(w: Wall, high: number) {
   for (const up of [y + 3.2, high - 1.05]) box('cream', 0, long, up, up + 0.22, 0, 0.06, band);
   for (const up of [y + 4.2, y + 7]) for (const s of [1.1, 4, 6.9]) window(s, s + 1.7, up, up + 1.35, { n: 2 });
 }
-/** The low pale house: two wide dark windows and a door. */
+/** The low pale house: a grey-brown front with two wide dark windows and a door, and white sides. */
 function pale(w: Wall, high: number) {
-  const { box, long, pavement, shop } = w;
-  shop(0.8, 5.2, 2.5, { n: 3, sill: 0.35, strip: 0 });
-  shop(6, 10, 2.5, { n: 3, door: 2, sill: 0.35, strip: 0 });
-  box('cream', 0, long, high - 0.1, high + 0.5, 0, 0.1, as(0x8d8b85));
-  box('cream', 0.8, 10, pavement(5) + 2.62, pavement(5) + 3.2, 0, 0.08, as(0xa9a69e));
+  const { box, long, pavement, shop } = w, TAUPE = as(0x857c70);
+  box('cream', 0, long, -0.4, high + 0.5, 0, 0.03, TAUPE);
+  shop(0.8, 5.2, 2.5, { n: 2, sill: 0.8, strip: 0, base: TAUPE, frame: WHITE });
+  shop(5.5, 6.9, 2.5, { n: 1, door: 0, strip: 0, frame: as(0xb9b2a4) });
+  shop(7.2, 10.2, 2.5, { n: 2, sill: 0.8, strip: 0, base: TAUPE, frame: WHITE });
+  box('ribs', 0, long, pavement(5) + 2.7, high + 0.15, 0, 0.5, as(0x6f675d, 'ribs'));
 }
 /** The yellow house: three windows with white bars, and a deep door. */
 function yellow(w: Wall, high: number) {
@@ -181,14 +182,29 @@ function twoShops(w: Wall, high: number) {
   awning(half - 0.2, half + 1.9, 3.5, 2.7, 1, as(0x2c4e86));
 }
 
-/** The low closed shop at the highway: a rusty roof edge of shingles over tall covered windows. */
+/** The low closed shop at the highway: a rusty roof edge of metal over tall windows with blinds, and a round stair to the cars on its roof. */
 function closed(w: Wall, high: number) {
-  const { box, run, long, pavement, pane } = w, n = Math.round(long / 5), step = long / n;
+  const { box, run, long, pavement, pane, put } = w, n = Math.round(long / 5), step = long / n, RUSTS = [0x8a5142, 0x7f4738, 0x945c4a].map(c => as(c, 'ribs'));
   for (let i = 0; i < n; i++) {
     const a = i * step, y = pavement(a + step / 2);
     box('cream', a, a + step, -0.6, y + 0.45, 0, 0.12, as(0x4d5566)); box('cream', a, a + step, y + 0.45, y + 3, 0, 0.05, DARK);
-    for (let k = 0; k < 3; k++) { const s = a + 0.12 + k * (step - 0.24) / 3; box('cream', s + 0.05, s + (step - 0.24) / 3 - 0.05, y + 0.5, y + 2.45, 0, 0.08, as(0x9ca19c)); pane(s + 0.05, s + (step - 0.24) / 3 - 0.05, y + 2.52, y + 2.95, 0.08, 0.1); }
-    run('ribs', [[0, high + 0.35], [1.3, y + 3.15], [1.3, y + 2.85], [0, y + 2.95]], a, a + step, as(0x7b4534, 'ribs'));
+    for (let k = 0; k < 3; k++) {
+      const s = a + 0.12 + k * (step - 0.24) / 3, e = s + (step - 0.24) / 3 - 0.05;
+      // The door has no blind.
+      if (i === 1 && k === 0) pane(s + 0.05, e, y + 0.5, y + 2.45, 0.08, 0); else box('cream', s + 0.05, e, y + 0.5, y + 2.45, 0, 0.08, as([0xa9ada6, 0x9ba19d, 0xb2b3a8][(i + k) % 3]));
+      pane(s + 0.05, e, y + 2.52, y + 2.95, 0.08, 0.1);
+    }
+    run('ribs', [[0, high + 0.15], [1.3, y + 3.15], [1.3, y + 2.85], [0, y + 2.95]], a, a + step, RUSTS[i % 3]);
+  }
+  // The stair turns round a post in the free corner at the north end, and lands on the roof.
+  const s = -2.55, d = -2.9, foot = pavement(0) - 0.15, count = 26, rise = (high - foot) / count, at = (g: BoxGeometry | CylinderGeometry, r: number, y: number, a: number) => g.translate(r, y, 0).rotateY(a).translate(s, 0, d);
+  put(new CylinderGeometry(0.2, 0.2, high + 1 - foot, 10).translate(s, (high + 1 + foot) / 2, d), 'white', WHITE);
+  put(new CylinderGeometry(2.2, 2.2, 0.5, 24).translate(s, foot + 0.05, d), 'cream', as(0x4d5566));
+  for (let i = 0; i < count; i++) {
+    const a = -(count - 1 - i) * 0.3, y = foot + (i + 1) * rise;
+    put(at(new BoxGeometry(1.9, 0.16, 0.62), 1.15, y - 0.08, a), 'pale', as(0x8f9299, 'pale'));
+    put(at(new BoxGeometry(0.04, 1, 0.04), 2.05, y + 0.5, a), 'white', WHITE);
+    put(at(new BoxGeometry(0.06, 0.06, 0.68).rotateX(Math.atan2(rise, 0.61)), 2.05, y + 1, a), 'white', WHITE);
   }
 }
 /** The brick flats: shops under two rows of wide openings, half glass and half balcony, and a part in red wood in the middle. */
@@ -234,6 +250,13 @@ function flats(w: Wall, high: number, middle: [number, number] | null = [22.3, 3
     for (const s of [a + 0.5, b - 0.5]) box('wood', s - 0.12, s + 0.12, y - 0.2, y + 3.05, 1.8, 2.05, as(0x5a4433, 'wood'));
     shop(a + 0.8, b - 0.8, 2.9, { n: 6, door: 3, frame: as(0x5a4433) });
   }
+  // A terrace with a low striped wall stands before one of the shops, and two planters before the way in.
+  if (middle) {
+    const a = middle[1] + 6.4, b = a + 7, y = pavement((a + b) / 2);
+    for (let i = 0; i < 4; i++) box('ribs', a, b, y - 0.1 + i * 0.24, y + 0.14 + i * 0.24, 0.95, 1.02, as(i % 2 ? 0xa8392f : 0xcfd0cc, 'ribs'));
+    for (const s of [a, b]) box('ribs', s - 0.04, s + 0.04, y - 0.1, y + 0.86, 0, 1.02, as(0xcfd0cc, 'ribs'));
+    for (const s of [middle[0] + 2.1, middle[1] - 3.6]) box('cream', s, s + 1.5, y - 0.2, y + 0.75, 0.7, 1.4, as(0x5b6670));
+  }
   // The rail round the top floor's garden.
   box('steel', 0, long, high + 1, high + 1.05, -0.2, -0.15); for (let s = 0.1; s < long; s += 2) box('steel', s, s + 0.04, high + 0.4, high + 1, -0.2, -0.15);
   box('zinc', 0, long, high + 0.36, high + 0.48, 0, 0.12, as(0x6d6f70, 'zinc'));
@@ -269,25 +292,34 @@ function office(w: Wall, high: number) {
   box('zinc', -0.3, long + 0.3, high + 0.02, high + 0.5, -0.4, 1.15, as(0x3b3d40, 'zinc'));
   box('cream', 0, long, pavement(long / 2) + 3, high, 0, 0.06, DARK);
 }
-/** The pink house: a shop, a long balcony window, and a ribbed top. */
+/** The pink house: a shop with its door in the middle, and a deep balcony under a ribbed top. */
 function pink(w: Wall, high: number) {
-  const { box, long, pavement, shop, window } = w, y = pavement(long / 2), PINK = as(0x9a5868);
-  // The front has a deeper pink than the side.
-  box('cream', 0, long, 0, high, 0, 0.012, as(0xab6278));
-  box('ribs', 0, long, high - 0.75, high + 0.5, 0, 0.12, as(0xa56273, 'ribs'));
-  box('cream', 0.3, long - 0.3, y + 4.55, y + 6, 0, 0.02, as(0x5a2030)); window(0.8, 3.1, y + 4.75, y + 5.85, { n: 2, frame: as(0x7a3242) }); window(4, 6.3, y + 4.75, y + 5.85, { n: 2, frame: as(0x7a3242) });
-  box('cream', 0, long, y + 4.35, y + 4.6, 0, 0.18, PINK);
-  box('cream', 1, long - 1, y + 3, y + 3.65, 0, 0.12, WHITE);
-  shop(0.35, long - 0.35, 2.7, { n: 5, door: 2, strip: 0, base: PINK });
+  const { box, long, pavement, shop, window } = w, y = pavement(long / 2), FRONT = as(0xb06a80), LOW = as(0x9a5868), out = 0.55, sill = y + 4.5, top = high - 0.85;
+  // The front stands before the balcony, so the balcony lies in shade.
+  box('cream', 0, long, sill, top, 0, 0.012, as(0xa1586c));
+  box('cream', 0, long, y + 2.85, sill, 0, out, FRONT); box('cream', 0, long, sill, sill + 0.12, 0, out + 0.05, WHITE);
+  for (const [a, b] of [[0, 0.35], [long - 0.35, long]]) box('cream', a, b, y - 0.4, high + 0.5, 0, out, FRONT);
+  box('ribs', 0.35, long - 0.35, top, high + 0.42, 0, out - 0.04, as(0xb97488, 'ribs'));
+  window(2.5, 4, sill + 0.3, top - 0.35, { n: 2, frame: DARK }); window(4.6, 6, sill + 0.3, top - 0.35, { n: 2, frame: DARK });
+  box('cream', 1.2, long - 1.2, y + 3.05, y + 3.85, out, out + 0.12, as(0xb9b7ae)); box('cream', 1.28, long - 1.28, y + 3.12, y + 3.78, out, out + 0.13, WHITE);
+  shop(0.35, 3, 2.8, { n: 2, strip: 0, base: LOW, d: 0.4 });
+  shop(3, 4.4, 2.8, { n: 1, door: 0, strip: 0 });
+  shop(4.4, long - 0.35, 2.8, { n: 2, strip: 0, base: LOW, d: 0.4 });
 }
-/** The blue house: a dark shop, and an open porch upstairs. */
+/** The blue house: a wide window over a yellow base, two barred doors, and an open porch upstairs under a white roof. */
 function blue(w: Wall, high: number) {
-  const { box, long, pavement, shop, pane } = w, y = pavement(long / 2);
-  box('cream', 0.15, long - 0.5, y + 4.4, high - 0.35, 0, 0.03, DARK);
-  for (let i = 0; i < 3; i++) pane(0.6 + i * 2.2, 2.3 + i * 2.2, y + 4.6, y + 6.3, 0.05);
-  for (const s of [0.05, 2.5, 5, long - 0.6]) box('white', s, s + 0.14, y + 4.2, high - 0.2, 0.5, 0.64, WHITE);
-  box('white', 0, long, high - 0.3, high + 0.1, 0, 0.85, WHITE); box('cream', 0, long, y + 3.25, y + 4.75, 0.55, 0.65, as(0x2f68a4)); box('cream', 0, long, y + 3.2, y + 3.3, 0, 0.65, WHITE);
-  shop(0.3, long - 0.3, 2.85, { n: 5, door: 1, sill: 0.3, strip: 0 });
+  const { box, long, pavement, shop, pane } = w, y = pavement(long / 2), SKY = as(0x3c80c4), out = 0.75;
+  box('cream', 0, long, y + 4.4, high - 0.3, 0, 0.03, as(0x4b4744));
+  for (const [a, b] of [[0.8, 2.4], [3, 4], [4.8, 6.6]]) { box('cream', a - 0.08, b + 0.08, y + 4.5, y + 6.2, 0, 0.05, WHITE); pane(a, b, y + 4.6, y + 6.1, 0.08); }
+  for (const s of [0.05, 2.5, 5, long - 0.2]) box('white', s, s + 0.14, y + 4.2, high - 0.2, out - 0.16, out - 0.02, WHITE);
+  // The roof of the porch is ribbed metal, and its rail a blue wall with white edges.
+  box('ribs', 0, long, high - 0.32, high - 0.12, 0, out + 0.1, WHITE); box('white', 0, long, high - 0.14, high + 0.12, 0, out + 0.14, WHITE);
+  box('cream', 0, long, y + 3.3, y + 4.75, 0, out, SKY); for (const up of [y + 3.22, y + 4.72]) box('cream', 0, long, up, up + 0.14, 0, out + 0.05, WHITE);
+  box('cream', 0, long, y + 2.9, y + 3.22, 0, 0.3, ORANGE);
+  shop(0.2, 4.9, 2.9, { n: 2, sill: 0.85, strip: 0, base: as(0xc9a640), frame: as(0x8b8f90), d: 0.25 });
+  shop(5.1, long - 0.45, 2.85, { n: 2, door: 0, sill: 0.1, frame: as(0x9a9c98) });
+  for (let s = 5.2; s < long - 0.5; s += 0.17) box('white', s, s + 0.02, y + 0.15, y + 2.3, 0.16, 0.18);
+  box('cream', long - 0.42, long, y - 0.4, y + 3.2, 0, 0.5, as(0x94283f));
 }
 /** Its side: blue over a painted wall. The picture is plain hills here. */
 function painted(w: Wall, high: number) {
@@ -309,9 +341,9 @@ export const HOUSES1: House[] = [
   { at: PLACES.market, tone: 'cream', tint: as(0x8f8c84), front: market },
   { at: PLACES.black, tone: 'white', tint: as(0x2a2a2c, 'white'), front: black, south: (w, h) => sides(w, h, 3, [4.4]) },
   { at: PLACES.green, tone: 'cream', tint: as(0x688379), front: green, south: (w, h) => { sides(w, h, 5, [7.4], 1.2, 1.4); w.box('cream', 0, w.long, h - 1.05, h - 0.83, 0, 0.05, as(0xb9beb0)); }, north: (w, h) => { sides(w, h, 5, [4.2, 7.2], 1.2, 1.4); w.box('cream', 0, w.long, h - 1.05, h - 0.83, 0, 0.05, as(0xb9beb0)); } },
-  { at: PLACES.pale, tone: 'cream', tint: as(0xb7b4ac), front: pale },
+  { at: PLACES.pale, tone: 'cream', tint: as(0xcbc9c2), front: pale },
   { at: PLACES.yellow, tone: 'cream', tint: as(0xc9a22e), front: yellow },
-  { at: PLACES.hall, tone: 'cream', tint: as(0x1c3f86), front: hall, upper: { tone: 'cream', tint: as(0xb5a48c) }, north: (w, h) => { w.box('cream', 0, w.long, 2.62, 2.82, 0, 0.1, ORANGE); sides(w, h, 6, [1.1, 5, 8], 1.2, 1.6, as(0x3d5a94)); }, south: w => w.box('cream', 0, w.long, 0, 10, 0, 0.03, as(0xb5a48c)) },
+  { at: PLACES.hall, tone: 'cream', tint: as(0x1c3f86), front: hall, upper: { tone: 'cream', tint: SALMON }, north: (w, h) => { w.box('cream', 0, w.long, 2.62, 2.82, 0, 0.1, ORANGE); sides(w, h, 6, [1.1, 5, 8], 1.2, 1.6, as(0x3d5a94)); }, south: w => w.box('cream', 0, w.long, 0, 10, 0, 0.03, SALMON) },
   { at: PLACES.long, tone: 'cream', tint: as(0xc4c1b8), front: longWall, south: longSide },
   { at: PLACES.blueAwning, tone: 'cream', tint: as(0xc4c1b8), front: blueAwning },
   { at: PLACES.shingles, tone: 'cream', tint: as(0x2a2a2c), front: shingles },

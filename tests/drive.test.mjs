@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { across, BLOCK, clear, gaps, ground, inset, kerbs, SOIL, stands, STREET, street, tiled, TOP } from '../transit/src/drive/dims.ts';
 import { corner, CORNERS, CROSSINGS, FENCE, fronts, LOTS, own, PLACES, PLAZAS, STEPS, WAITS } from '../transit/src/drive/first.ts';
 import { within } from '../transit/src/lines.ts';
-import { CROSS, HOUSES } from '../transit/src/drive/map.ts';
+import { CROSS, HOUSES, POSTS } from '../transit/src/drive/map.ts';
+import { PLANTS } from '../transit/src/drive/green.ts';
 import { makeWalkers } from '../transit/src/drive/people.ts';
 import { makeTraffic, spot } from '../transit/src/drive/traffic.ts';
 import { HALT, lamp, LIT, metres, onLane, poseOn, ROUND, SIDES, WAYS } from '../transit/src/drive/turns.ts';
@@ -153,6 +154,19 @@ test('segment 1: each house on the Drive has its own look, and its front faces t
     assert.ok(!within(out, line), `the ${name} at ${m} faces inward`);
     if (name === 'front') assert.ok(Math.abs(out[1]) < Math.abs(m[1]), `${m}`);
   }
+});
+
+test('segment 1: the street trees stand on the pavement, off the houses and the posts, and nobody walks through one', () => {
+  const on = PLANTS.filter(p => p.street);
+  assert.ok(on.length > 25 && PLANTS.length > 50, `${on.length} of ${PLANTS.length}`);
+  for (const { x, z, high, wide } of PLANTS) { assert.ok(high >= 3 && high < 24 && wide < 12.1); for (const h of HOUSES) assert.ok(!within([x, z], h.line), `${x}, ${z}`); }
+  for (const { x, z } of on) {
+    assert.ok(Math.abs(z) > STREET.half + 0.9 && Math.abs(z) < STREET.pave - 1, `${z}`);
+    for (const p of POSTS) assert.ok(Math.hypot(p[0] - x, p[1] - z) > 1.1, `a tree at a post at ${x}`);
+    for (const c of CROSS) { const at = z < 0 ? c.west : c.east; if (at !== null && !c.open) assert.ok(Math.abs(at - x) > c.wide / 2 + 0.6, `a tree on ${c.name}`); }
+  }
+  const { crowd, step } = makeWalkers(4);
+  for (let i = 0; i < 600; i++) { step(0.25, 130, 140); for (const p of crowd.all) if (p.x < 275) for (const t of on) assert.ok(Math.hypot(p.x - t.x, p.z - t.z) > 0.45, `a walker in the tree at ${t.x}`); }
 });
 
 test('the other side of the street: the view crosses, keeps its place along the street, and comes back', () => {

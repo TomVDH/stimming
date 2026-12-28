@@ -185,6 +185,21 @@ halts = sorted((x, 1 if z > 0 else -1) for x, z in map(at, halts) if 0 < x < LON
 POSTS = 1.2
 # None stands on the road, which gets narrower to the north and is not drawn so yet.
 posts = sorted((x, math.copysign(max(abs(z - POSTS), 8.3), z)) for x, z in (at((q['geometry']['coordinates'][1], q['geometry']['coordinates'][0])) for q in city('poles')) if -50 < x < LONG + 50 and abs(z - POSTS) < 10.2)
+# The city's street trees: place, height and shape. They need the same move as the posts.
+SHAPES = {'column': ('DAWYCK', 'BOWHALL', 'PILLAR', 'PYRAMIDAL', 'COLUMN', 'FASTIGIATE', 'ARMSTRONG'), 'spread': ('CHERRY', 'PLUM', 'CRABAPPLE', 'MAGNOLIA', 'IRONWOOD', 'SNOWBELL', 'DOGWOOD', 'JAPANESE MAPLE'),
+          'cone': ('CEDAR', 'FIR', 'PINE', 'SPRUCE', 'CYPRESS'), 'gold': ('LINDEN', 'GOLDEN')}
+trees = []
+for q in city('trees'):
+    if q['geometry']:
+        x, z = at((q['geometry']['coordinates'][1], q['geometry']['coordinates'][0]))
+        z -= POSTS
+        name = q['properties']['common_name'] or ''
+        # On the Drive a tree stands between the kerb and the middle of the pavement.
+        if abs(z) < 12.5:
+            z = math.copysign(min(max(abs(z), 8.7), 9.6), z)
+        if 0.5 < x < LONG - 0.5 and abs(z) < SIDE - 1:
+            trees.append((x, z, q['properties']['height_m'] or 6, next((k for k, v in SHAPES.items() if any(w in name for w in v)), 'round')))
+trees.sort()
 # The lanes behind the shops, as pieces of line.
 lanes = []
 for t, l in els.values():
@@ -214,6 +229,7 @@ for x, name, s in cross:
 out += ['];', '/** The crossings with painted lines, each as the line that one walks. */', f'export const ZEBRAS: Point[][] = [{", ".join(map(ln, zebras))}];',
         '/** The bus stops on the Drive: the place of the sign, and 1 on the east side or -1 on the west side. */', f'export const HALTS: [x: number, side: 1 | -1][] = [{", ".join(f"[{num(x)}, {k}]" for x, k in halts)}];',
         '/** The city\'s posts at the kerbs of the Drive. */', f'export const POSTS: Point[] = {ln(posts)};',
+        '/** The city\'s street trees: x, z, height and shape. gold is a round one with yellow leaves. */', "export const TREES: [x: number, z: number, high: number, kind: 'round' | 'gold' | 'column' | 'spread' | 'cone'][] = [", *('  ' + ', '.join(f"[{num(x)}, {num(z)}, {num(h)}, '{k}']" for x, z, h, k in trees[i:i + 8]) + ',' for i in range(0, len(trees), 8)), '];',
         '/** The lanes behind the shops. */', f'export const LANES: Point[][] = [{", ".join(map(ln, lanes))}];',
         f'/** The houses: outline and height over their ground. slope is that of a pitched roof, in degrees. {len(houses) - real} of the {len(houses)} heights are guesses. */', 'export const HOUSES: { line: Point[]; high: number; slope?: number }[] = [',
         *(f"  {{ line: {ln(l)}, high: {num(h)}{f', slope: {num(k)}' if k else ''} }}," for l, h, k in houses), '];', '']

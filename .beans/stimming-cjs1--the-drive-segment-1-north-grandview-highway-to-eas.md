@@ -124,3 +124,16 @@ This stage takes the place of stage 4 in the table. The people come after it.
 - [ ] Tom's look
 
 Left out: shelters, the wooden terrace on the road, and all names and signs.
+
+Tom, 2026-12-28, after his look: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
+
+## Stage 3b, second pass: built 2026-12-28
+
+- [x] Reference pictures saved, 27 of them, outside git
+- [x] Closed shop: round stair to its roof, paler blinds, rusty metal edge. Pink house: a deep balcony. Blue house: yellow base, barred doors, orange band. Low pale house: grey-brown front, white sides. Hall: salmon upper walls. Flats: paler brick, striped terrace, planters
+- [x] Blinds behind windows, and plain papers on shop windows
+- [x] 58 street trees at the city's places
+- [x] Headlamps light the road after dark
+- [ ] Time of a frame in a shown pane. In the hidden pane, on a busy Mac: 33 to 50 ms, with and without the trees
+- [ ] Tom's look
+

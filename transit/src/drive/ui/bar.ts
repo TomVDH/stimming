@@ -14,6 +14,6 @@ export const ui = makeBar({
   world: WORLD, view: VIEW, day: DAY, hour: HOUR, weather: WEATHER, loop: LOOP, puddle: PUDDLE, rain: RAIN, lit: LIT, shade: SHADE, gi: GI, lights: LIGHTS,
   skin: SKIN, cut: CUT, people: FIGURES, grade: GRADE, film: FILM, vehicles: V,
   actions: [{ verb: 'cross', label: 'Other side', key: 'O', onPress() { cross(); LOOP.tv.touch(); LOOP.wake(); } }],
-  rows: [...VEHICLE_ROWS.look, ...VEHICLE_ROWS.cars],
+  rows: [...VEHICLE_ROWS.look, ...VEHICLE_ROWS.cars, ...VEHICLE_ROWS.beams],
   ranges: { lx: [20, 1148, 1], ly: [-4, 20, 0.1], lz: [-60, 60, 0.5] },
 });
