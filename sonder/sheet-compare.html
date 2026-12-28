@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonder: sofa comparison</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/signal.css">
+<!-- Keep the tower's pin until stimming-sd6v moves both renderers. -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.tsl.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js"
+} }
+</script>
+<style>
+  :root { color-scheme: dark; --fg: #ece9e3; --acc-ink: #e8b86a; }
+  body { margin: 0; background: #0b0e14; color: var(--fg); font: 15px/1.4 "B612", sans-serif; }
+  header, main { width: min(94%, 1520px); margin: auto; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid #ffffff26; }
+  .sg-ui { position: static; border-radius: 0; display: flex; }
+  a.sg-btn { padding-left: 0; }
+  [aria-pressed=true] { color: var(--acc-ink); }
+  button:disabled { opacity: .5; }
+  h1 { font-size: clamp(19px, 2vw, 28px); margin: 0; }
+  .title { margin: clamp(12px, 4vh, 40px) 0 12px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 14px; }
+  output, p { color: #acb5c5; font-size: 14px; }
+  .views { display: flex; gap: 14px; justify-content: center; }
+  figure { margin: 0; flex: 1; max-width: min(100%, max(380px, 150dvh - 330px)); }
+  figcaption { padding: 8px 0; font: 700 14px/1.3 "Iosevka Term Slab", monospace; text-transform: uppercase; letter-spacing: .07em; }
+  canvas { aspect-ratio: 3/2; width: 100%; display: block; background: #11151d; cursor: grab; touch-action: pan-y; }
+  canvas:active { cursor: grabbing; }
+  @media (max-width: 650px) {
+    .views { flex-direction: column; align-items: center; gap: 5px; }
+    figure { width: 100%; }
+    .sg-btn { padding-inline: 7px; letter-spacing: .025em; }
+  }
+  @media (max-height: 450px) {
+    header { padding: 0; }
+    .title { margin: 6px 0 0; }
+    p { margin: 5px 0; }
+    figure { max-width: max(280px, 150dvh - 222px); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="sg-ui"><a class="sg-btn" href="./sheet.html#type-seats"><span>‹ Contact sheet</span></a></div>
+  <nav class="sg-ui" aria-label="View">
+    <button class="sg-btn" data-view="both" aria-pressed="true" disabled><span>Both</span></button>
+    <button class="sg-btn" data-view="original" aria-pressed="false" disabled><span>Original</span></button>
+    <button class="sg-btn" data-view="hybrid" aria-pressed="false" disabled><span>3D</span></button>
+  </nav>
+</header>
+<main>
+  <div class="title"><h1>Sofa</h1><output>Preparing both views…</output></div>
+  <div class="views">
+    <figure id="original"><figcaption>Original shader</figcaption><canvas aria-label="Original room shader"></canvas></figure>
+    <figure id="hybrid"><figcaption>3D + shader</figcaption><canvas aria-label="3D geometry with room shading"></canvas></figure>
+  </div>
+  <p>Drag either view or use the arrow keys to turn both. Press Home to reset.</p>
+</main>
+<script type="module">
+  import('./sheet-compare.js').then(m => m.compare()).catch(error => {
+    document.querySelector('output').textContent = 'Could not load both views. Reload to try again.';
+    console.error(error);
+  });
+</script>
+</body>
+</html>

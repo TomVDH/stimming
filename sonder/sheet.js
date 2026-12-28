@@ -14,6 +14,7 @@ import { LAMPS, LAMP_FROM, lampBox } from '../shared/megacity/near/lamps.js';
 import { makeFolk } from '../shared/megacity/near/folk.js';
 import { makeTv } from './tv.js';
 import { ORDER, pagesOf, sectionsOf } from './sheet-order.js';
+import { sofas } from './sheet-room.js';
 import { patchRoom, patchTower, programOf, stripRoom } from './sheet-patch.js';
 
 /** @typedef {import('./sheet-items.js').Item} Item */
@@ -56,6 +57,8 @@ function choose(c) {
   c.card.setAttribute('aria-pressed', 'true');
   Object.assign(big, { item: c.item, place: null, yaw: 0, t: 0.8, live: 0, stale: true });
   $('name').textContent = c.item.name;
+  $('pair').hidden = !sofas.includes(c.item);
+  $('compare').href = `./sheet-compare.html?item=${encodeURIComponent(c.item.id)}#${page}`;
   big.view.setAttribute('aria-label', c.item.name);
   $('about').textContent = `${c.item.id}. ${c.item.how}.${c.item.note ? ` ${c.item.note}.` : ''}`;
   $('note').value = marks[c.item.id]?.note ?? '';
@@ -96,6 +99,7 @@ function openPage(key) {
   history.replaceState(null, '', `#${key}`);
   scrollTo(0, 0);
   filter();
+  if (chosen) $('compare').hash = page;
   needRooms();
 }
 const isPage = (/** @type {string} */ key) => key === 'all' || sectionsOf(key).length > 0;
@@ -427,5 +431,8 @@ function frame(now) {
   for (const c of cells) if (left && c.stale && c.seen && !c.card.hidden && draw(c)) { c.stale = false; left--; }
 }
 openPage(isPage(location.hash.slice(1)) ? location.hash.slice(1) : page);
+const back = new URLSearchParams(location.search).get('item');
+const selected = back && shown().find(c => c.item.id === back);
+if (selected) choose(selected);
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __sheet: { cells, renderer, roomPlace, openPage, get ready() { return roomsReady(); }, redraw() { for (const c of cells) c.stale = true; } } });
