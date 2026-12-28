@@ -9,7 +9,9 @@ import { makeLife } from '../sonder/life.js';
 import { interiors } from '../sonder/gpu/spike-interiors.js';
 import { roomLight } from '../sonder/gpu/spike-light.js';
 import { apartment, surfacePlan } from '../sonder/gpu/spike-surface.js';
-import { HALL, LAMP } from '../sonder/gpu/spike-shading.js';
+import { EXIT, HALL, LAMP, PROP, WALL } from '../sonder/gpu/spike-shading.js';
+import { SETS, SILL_ROW } from '../shared/megacity/near/sets.js';
+import { SILL_ALTS } from '../shared/megacity/near/sill.js';
 
 test('the 70-floor plan gives each window the right room across corners and penthouse resets', () => {
   const keep = o => o, book = makeRoomBook(512);
@@ -36,6 +38,12 @@ test('the 70-floor plan gives each window the right room across corners and pent
   mesh.material.side = DoubleSide;
   const [hit] = new Raycaster(new Vector3(-1.2, 1.7, -2), new Vector3(1, 0, 0)).intersectObject(mesh);
   assert.ok(hit.distance > 0.2, 'the corner pane opens into the wing');
+  const shared = apartment(corner.home, corner.front.face, false, corner.glass, undefined, true);
+  const edges = new Mesh(shared.geometry);
+  edges.material.side = DoubleSide;
+  const across = new Raycaster(new Vector3(-1.2, 1.4, -0.6), new Vector3(1, 0, 0));
+  const exits = across.intersectObject(edges).filter(h => shared.geometry.attributes.aPiece.getW(h.face.a) === EXIT);
+  assert.ok(exits.some(h => h.point.x < 0) && exits.some(h => h.point.x > 0));
 });
 
 test('seed 7: the pendant occludes the doorway from one angle and clears it from another', () => {
@@ -62,6 +70,39 @@ test('seed 7: the pendant occludes the doorway from one angle and clears it from
   const cabinet = hit(new Vector3(7, 1.8, 0), new Vector3(7, 1.8, -5));
   assert.equal(cabinet.code, 33);
   assert.equal(contacts[cabinet.skip][6], cabinet.code);
+  const shared = apartment(home, face, false, [], undefined, true);
+  mesh.geometry = shared.geometry;
+  const wall = new Raycaster(new Vector3(1.5, 1.92, 0), new Vector3(0, 0, -1)).intersectObject(mesh)[0];
+  assert.equal(shared.geometry.attributes.aPiece.getW(wall.face.a), WALL, 'the room shader owns the doorway and pendant');
+});
+
+test('both detail levels keep the same door, contact indices, profile turns and window choices', () => {
+  const room = { width: 8, depth: 5, pitch: 2, gL: [0, 0], gR: [0, 0], sills: 2 };
+  const layout = { items: [], door: [2, 2.85, 2], sill: [32, 14 | 32, 11 | 16, 0] };
+  const row = SETS.findIndex(set => set.some(b => b[6] === 50));
+  assert.ok(row >= 0);
+  const it = { row, x: 4, y: 0, z: -2, span: 1, angles: SETS[row].map(() => Math.PI / 2) };
+  const build = coarse => apartment({ room, layout }, { width: 8 }, coarse, [], { items: [it] }, true);
+  const full = build(false), base = build(true);
+  assert.deepEqual(full.contacts, base.contacts);
+  assert.equal(full.traceFrom, base.traceFrom);
+  assert.equal(full.sillFrom, base.sillFrom);
+  assert.deepEqual(full.shelves, base.shelves);
+  assert.equal(full.contacts[0][6], 96);
+  const { aPiece, aSize } = full.geometry.attributes;
+  const profile = Array.from({ length: aPiece.count }, (_, i) => i)
+    .find(i => aPiece.getW(i) === PROP && full.contacts[aSize.getW(i)][6] === 50);
+  assert.ok(Math.abs(aPiece.getX(profile)) < 1e-6 && aPiece.getY(profile) === 1);
+  for (let alt = 0; alt < SILL_ALTS; alt++) {
+    assert.equal(full.shelves[alt], undefined, 'a star alone needs no object');
+    for (const wi of [1, 2]) {
+      const [offset, objects, total] = full.shelves[wi * SILL_ALTS + alt];
+      const start = full.sillFrom + offset;
+      const set = SETS[SILL_ROW + ((layout.sill[wi] & 15) - 1) * SILL_ALTS + alt];
+      assert.deepEqual(full.contacts.slice(start, start + objects).map(b => b[6]), set.map(b => b[6]));
+      assert.equal(total - objects, wi === 1 ? 0 : 5);
+    }
+  }
 });
 
 test('only an open door to a lit room warms the floor', () => {

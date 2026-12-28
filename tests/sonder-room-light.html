@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Sonder: furnished tower light test</title>
+<pre role="status">Loading the furnished tower…</pre>
+<iframe width="810" height="836" title="Seed 7 apartment comparison"></iframe>
+<script type="module">
+const frame = document.querySelector('iframe'), log = document.querySelector('pre');
+const gl = new URLSearchParams(location.search).has('gl');
+const copy = document.createElement('canvas');
+copy.width = frame.width;
+copy.height = frame.height;
+const ctx = copy.getContext('2d', { willReadFrequently: true });
+const loaded = new Promise(resolve => frame.onload = resolve);
+frame.src = `../sonder/gpu/spike-interiors.html?surface&seed=7&${gl ? 'gl' : 'gpu'}`;
+await loaded;
+const doc = frame.contentDocument, status = doc.querySelector('#status');
+
+// Take the copy in the draw task, before the browser clears the drawing buffer.
+function capture(mode, lens) {
+  return new Promise((resolve, reject) => {
+    const observer = new MutationObserver(() => {
+      const label = status.textContent;
+      if (label.startsWith('Sonder:')) return finish(new Error(label));
+      if (!label.startsWith(`${mode} · ${lens} mm`) || !label.includes(gl ? 'webgl2' : 'webgpu')) return;
+      ctx.drawImage(doc.querySelector('canvas'), 0, 0, copy.width, copy.height);
+      finish(null, ctx.getImageData(0, 0, copy.width, copy.height).data);
+    });
+    const timer = setTimeout(() => finish(new Error(`Timeout: ${status.textContent}`)), 60000);
+    function finish(error, pixels) {
+      observer.disconnect();
+      clearTimeout(timer);
+      if (error) reject(error); else resolve(pixels);
+    }
+    observer.observe(status, { childList: true });
+    const button = doc.querySelector(`[data-mode="${mode === 'Shader' ? 'shader' : 'mesh'}"]`);
+    if (!button.disabled) {
+      if (button.getAttribute('aria-pressed') === 'true') doc.querySelector(`[data-view="${lens}"]`).click();
+      else button.click();
+    }
+  });
+}
+
+const errors = [];
+function compare(a, b, name, x, y, w, h, minPeak, tolerance) {
+  let diff = 0, peakA = 0, peakB = 0;
+  for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) {
+    const i = (v * copy.width + u) * 4;
+    for (let c = i; c < i + 3; c++) {
+      peakA = Math.max(peakA, a[c]);
+      peakB = Math.max(peakB, b[c]);
+      diff += Math.abs(a[c] - b[c]);
+    }
+  }
+  const mean = diff / (w * h * 3);
+  log.textContent += `\n${name}: peaks ${peakA}/${peakB}, mean channel difference ${mean.toFixed(2)}`;
+  if (Math.min(peakA, peakB) < minPeak || mean > tolerance) errors.push(name);
+}
+
+try {
+  const a = await capture('3D + shader', 250);
+  log.textContent = `${gl ? 'WebGL2' : 'WebGPU'} · seed 7 · 250 mm`;
+  const b = await capture('Shader', 250);
+  compare(a, b, 'Furnished tower', 0, 0, 810, 836, 210, 5);
+  compare(a, b, 'Paper star', 138, 390, 17, 17, 180, 8);
+  compare(a, b, 'Corner lamp', 762, 319, 18, 18, 190, 8);
+  compare(a, b, 'Sill light', 334, 533, 13, 12, 95, 10);
+  compare(a, b, 'Open hall', 241, 123, 38, 52, 170, 6);
+  // Floor 37 is already lit. Check the hall through the door separately
+  // from the room's red lamp.
+  compare(a, b, 'Hall behind arc lamp', 244, 220, 35, 44, 185, 6);
+  compare(a, b, 'Red living room', 224, 223, 99, 48, 135, 6);
+  const closeB = await capture('Shader', 1200);
+  const closeA = await capture('3D + shader', 1200);
+  compare(closeA, closeB, 'Close doorway and pendant', 32, 290, 290, 190, 210, 5);
+  compare(closeA, closeB, 'Close apartment', 0, 0, 810, 836, 210, 5);
+  const wideA = await capture('3D + shader', 71);
+  const wideB = await capture('Shader', 71);
+  // Floor 30 has its lights off and a lit hall. The hall on 31 is dark.
+  compare(wideA, wideB, 'Door spill into dark room', 343, 539, 26, 19, 135, 4);
+  compare(wideA, wideB, 'Wide tower', 268, 0, 270, 836, 200, 4);
+  if (errors.length) throw Error(errors.join(', '));
+  log.textContent += '\nPASS';
+} catch (error) {
+  log.textContent += `\nFAIL: ${error.message}`;
+  throw error;
+}
+</script>
+</html>
