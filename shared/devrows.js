@@ -27,6 +27,7 @@ import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
 import { LITTER_FX } from './litter-fx.js';
 import { POLLEN_FX } from './pollen-fx.js';
+import { FARLIGHTS_FX } from './farlights-fx.js';
 import { WETGROUND_FX } from './wetground-fx.js';
 import { CUTAWAY_FX } from './diorama/cut-fx.js';
 import { SKIN_FX } from './diorama/skin-fx.js';
@@ -156,6 +157,7 @@ export const DEV_ROWS = {
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
   litter: /** @type {DevGroup} */ (/** @type {unknown} */ (LITTER_FX)),
   pollen: /** @type {DevGroup} */ (/** @type {unknown} */ (POLLEN_FX)),
+  farlights: /** @type {DevGroup} */ (/** @type {unknown} */ (FARLIGHTS_FX)),
   // Wet ground: rain on a street, WebGL2.
   wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
   cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),

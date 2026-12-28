@@ -186,6 +186,8 @@ menuEntries.push('shared/caustics.ts', 'shared/caustics-fx.ts');
 menuEntries.push('shared/litter-fx.ts', 'shared/litter-tsl.ts', 'shared/litter.ts');
 // Pollen film: dust that floats on water, for both backends (stimming-867q).
 menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.ts');
+// Far lights: far lamps as points that twinkle, for WebGPURenderer (stimming-snn8).
+menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

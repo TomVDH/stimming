@@ -9503,6 +9503,17 @@
    "sites": [],
    "hand": []
   },
+  "farlights-tsl.js": {
+   "users": [
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "caustics.js": {
    "users": [
     {
@@ -9530,32 +9541,6 @@
     {
      "id": "volcano",
      "name": "Volcano",
-     "shelf": "lab"
-    }
-   ],
-   "sites": [],
-   "hand": []
-  },
-  "surfaces.js": {
-   "users": [
-    {
-     "id": "albedo",
-     "name": "Albedo",
-     "shelf": "main"
-    },
-    {
-     "id": "sorter",
-     "name": "Parcel sorter",
-     "shelf": "main"
-    },
-    {
-     "id": "carpark",
-     "name": "Robot car park",
-     "shelf": "main"
-    },
-    {
-     "id": "transit",
-     "name": "Transit hub",
      "shelf": "lab"
     }
    ],
@@ -9630,6 +9615,32 @@
   },
   "diorama/rain.js": {
    "users": [
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "surfaces.js": {
+   "users": [
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
     {
      "id": "transit",
      "name": "Transit hub",

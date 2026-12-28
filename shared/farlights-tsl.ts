@@ -1,0 +1,102 @@
+// @ts-nocheck: the TSL types are 0.170; the runtime is 0.187.
+// Shared TSL: far lamps as points of light, for WebGPURenderer and its WebGL2 backend (stimming-snn8).
+// Each lamp gives the light it would give in the real scene, whatever its size on the screen.
+// Far air makes it twinkle: a few slow swells and a fast shimmer, more with distance.
+// This file imports no three.js code.
+//
+//   const far = makeFarLights(THREE, TSL, { spots, colours, powers, depth, through });
+//   far.set({ flicker: 1 });                  // the knobs of FARLIGHTS_FX, at any time
+//   far.set({ time: seconds, up: 1, level: 1 }); // each frame: the clock, how far the lamps are up, their light in the scene
+//   frame = frame.add(pass(far.scene, camera).rgb);
+//
+// makeTwinkle() is the part alone: a factor round 1 for any light.
+import { FARLIGHTS_FX, twinkleSpread, type FarLightsValues } from './farlights-fx.js';
+
+/** The knobs as uniforms, with the clock. */
+export function farLightKnobs(T, values: Partial<FarLightsValues> = {}) {
+  const v = { ...FARLIGHTS_FX.defaults, ...values }, u = Object.fromEntries(Object.keys(FARLIGHTS_FX.defaults).map(k => [k, T.uniform(v[k])]));
+  u.time = T.uniform(0);
+  return { u, set(next) { for (const k in next) if (u[k]) u[k].value = next[k]; } };
+}
+
+/** at(seed, metres) gives the brightness of one light round 1, as RGB. seed is 0 to 1, its own for each light. */
+export function makeTwinkle(T, knobs = farLightKnobs(T)) {
+  const { float, floor, fract, max, mix, mx_cell_noise_float, sqrt, step, smoothstep, vec3 } = T, { u } = knobs;
+  // A smooth random line over time, about -1 to 1.
+  const wave = (seed, x) => {
+    const i = floor(x).toVar(), f = fract(x), k = f.mul(f).mul(f.mul(-2).add(3)), at = n => mx_cell_noise_float(vec3(seed.mul(977), n, 0.5));
+    return mix(at(i), at(i.add(1)), k).mul(2).sub(1);
+  };
+  /** Swells near 2 a second and shimmer near 9. The sum has a spread of about 0.6. */
+  const air = (seed, shift) => wave(seed.add(shift), u.time.mul(seed.mul(1.3).add(1.5))).mul(0.62).add(wave(seed.add(shift).add(0.37), u.time.mul(seed.mul(4).add(7))).mul(0.78));
+  /** twinkleSpread() in TSL. */
+  const spread = metres => {
+    const s = u.flicker.mul(0.085).mul(max(metres, 0).div(1000).pow(11 / 12)).toVar();
+    return s.div(sqrt(s.div(0.6).pow(2).add(1)));
+  };
+  const at = (seed, metres) => {
+    const s = spread(metres).toVar(), all = air(seed, 0).toVar(), own = u.colour.mul(0.7);
+    // The exponent keeps the mean at 1.
+    const one = k => mix(all, air(seed, k), own).mul(1.65).mul(s).sub(s.mul(s).mul(0.5)).exp();
+    // A branch crosses some lights: a dip about once in two seconds, with light through the leaves.
+    const hid = step(u.leaves.oneMinus(), mx_cell_noise_float(vec3(seed.mul(613), 9.5, 2.5))).mul(smoothstep(0.05, 0.55, wave(seed.add(0.71), u.time.mul(seed.mul(0.9).add(0.5)))));
+    return vec3(one(0.11), all.mul(1.65).mul(s).sub(s.mul(s).mul(0.5)).exp(), one(0.23)).mul(hid.mul(0.72).oneMinus());
+  };
+  return { ...knobs, at, wave, spread };
+}
+
+/**
+ * The lamps, as a scene of their own that adds to the finished light.
+ * spots is x, y, z for each lamp, in metres. colours is linear RGB for each. powers is 1 for a street lamp.
+ * knobs is a farLightKnobs() to share with a makeTwinkle(); else values start a new one.
+ * peek is metres: a lamp shows while a point this far over it does, so a tree crown lets it through and a building does not.
+ * depth is the frame's depth texture node: what stands before a lamp hides it. through(p) is the share of light that the air lets by.
+ */
+export function makeFarLights(G, T, { spots, colours, powers, values, knobs = farLightKnobs(T, values), depth = null, through = null, peek = 0, gain = 1 }) {
+  const { attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, float, length, max, mix, perspectiveDepthToViewZ, positionGeometry, smoothstep, step, uniform, varying, vec2, vec3, vec4, viewportSize } = T;
+  const W = makeTwinkle(T, knobs), { u } = knobs, level = uniform(1), up = uniform(0), n = spots.length / 3;
+  const g = new G.InstancedBufferGeometry(), plane = new G.PlaneGeometry(2, 2);
+  g.index = plane.index;
+  g.setAttribute('position', plane.getAttribute('position'));
+  g.setAttribute('lampAt', new G.InstancedBufferAttribute(new Float32Array(spots), 3));
+  g.setAttribute('lampOf', new G.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 < 3 ? colours[(i >> 2) * 3 + i % 4] : powers?.[i >> 2] ?? 1)), 4));
+  // The golden ratio spreads the seeds, so neighbours never twinkle as one.
+  g.setAttribute('lampSeed', new G.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => ((i + 1) * 0.6180339887) % 1), 1));
+  g.instanceCount = n;
+
+  const p = attribute('lampAt', 'vec3'), of = attribute('lampOf', 'vec4'), seed = attribute('lampSeed', 'float');
+  const eye = cameraViewMatrix.mul(vec4(p, 1)).toVar(), mid = cameraProjectionMatrix.mul(eye).toVar(), far = length(p.sub(cameraPosition)).toVar();
+  const over = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(p.add(vec3(0, peek, 0)), 1)).toVar();
+  // One metre at the lamp's distance, in pixels.
+  const perM = viewportSize.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).mul(0.5).div(eye.z.negate().max(0.1)).toVar();
+  // A lamp head is about 0.3 m across. Smaller than a point, it keeps its light and spreads it over the point.
+  const radius = max(perM.mul(0.15), u.size).toVar();
+  const jump = vec2(W.wave(seed.add(0.53), u.time.mul(5)), W.wave(seed.add(0.91), u.time.mul(5))).mul(u.dance).mul(far.div(10000));
+  // The quad reaches past the soft edge of the point.
+  const out = positionGeometry.xy.mul(radius.mul(2.6)).add(jump).mul(2).div(viewportSize);
+  // Lamps come on one after another at dusk.
+  const on = smoothstep(seed.mul(0.6), seed.mul(0.6).add(0.15), up);
+  // Light at the eye falls with distance squared, and one pixel's share of it grows as the point shrinks.
+  const bright = of.w.mul(perM.div(radius).pow(2)).mul(level).mul(on).mul(u.intensity).mul(gain);
+  const light = varying(of.xyz.mul(W.at(seed, far)).mul(bright).mul(through ? through(p) : float(1)), 'vLampLight');
+  const at = varying(positionGeometry.xy.mul(2.6), 'vLampAt'), z = varying(eye.z.negate(), 'vLampFar'), place = varying(over.xy.div(over.w).mul(vec2(0.5, -0.5)).add(0.5), 'vLampUv'), grain = varying(vec2(1).div(viewportSize), 'vLampPx');
+  const mat = new G.MeshBasicNodeMaterial({ transparent: true, blending: G.AdditiveBlending, depthWrite: false, depthTest: false, fog: false });
+  mat.vertexNode = vec4(mid.xy.add(out.mul(mid.w)), mid.zw);
+  // Five looks at the depth round the lamp: an edge covers it softly.
+  const own = varying(mid.xy.div(mid.w).mul(vec2(0.5, -0.5)).add(0.5), 'vLampOwn'), reach = at => perspectiveDepthToViewZ(depth.sample(at).r, cameraNear, cameraFar).negate();
+  // A thing much nearer than the lamp hides it whole: peek is for the crowns beside it.
+  const clear = depth ? step(z.mul(0.35), reach(own)).mul([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].reduce((s, [x, y]) => s.add(step(z.mul(0.985).sub(1), reach(place.add(grain.mul(vec2(x, y)))))), float(0)).div(5)) : float(1);
+  // The soft edge ends at the quad's side, so a bright point stays round.
+  const spot = max(dot(at, at).mul(-1).exp().sub(Math.exp(-2.6 * 2.6)), 0);
+  mat.fragmentNode = vec4(light.min(24).mul(spot).mul(clear), 1);
+  const scene = new G.Scene(), mesh = new G.Mesh(g, mat);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return {
+    scene, mesh, count: n,
+    /** Knobs of FARLIGHTS_FX, plus time in seconds, up from 0 by day to 1 at night, and level, the light of a lamp in the scene. */
+    set(next) { knobs.set(next); if (next.level != null) level.value = next.level; if (next.up != null) { up.value = next.up; mesh.visible = next.up > 0.001; } },
+    dispose() { g.dispose(); plane.dispose(); mat.dispose(); },
+  };
+}
+export { twinkleSpread };

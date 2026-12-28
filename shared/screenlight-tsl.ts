@@ -29,6 +29,8 @@ export type Knobs = Record<string, number>;
 export type ScreenLight = {
   /** The pipeline that draws the frame. */
   readonly pipe: unknown;
+  /** The frame's depth texture node, for a later pass such as Bokeh. A new graph gives a new one, so read it after set(). */
+  readonly depth: unknown;
   /**
    * Sets the models and the knobs. Missing knobs take their default.
    * @param models gi and ssr pick a model; view picks the shown term; cut is the clean frame's share, 0 to 1.
@@ -201,6 +203,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
 
   return {
     pipe,
+    get depth() { return parts.beauty?.getTextureNode('depth') ?? null; },
     set(models, giKnobs, ssrKnobs) {
       gi = models.gi ?? gi;
       sr = models.ssr ?? sr;

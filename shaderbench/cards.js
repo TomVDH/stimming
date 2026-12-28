@@ -62,6 +62,7 @@ import { RAYGI_FX } from '../shared/raygi-fx.js';
 import { CAUSTICS_FX } from '../shared/caustics-fx.js';
 import { LITTER_FX, LITTER_KINDS } from '../shared/litter-fx.js';
 import { POLLEN_FX } from '../shared/pollen-fx.js';
+import { FARLIGHTS_FX } from '../shared/farlights-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { THREEPOST_FX } from '../shared/threepost-fx.js';
 import { FLASHGUARD_FX } from '../shared/flashguard.js';
@@ -871,15 +872,23 @@ export const BENCH = {
     ...fromFront(WETGROUND_FX, [['wet', 'Wetness', 0, 1, 0.01, 1], ['rain', 'Rain', 0, 1, 0.01, 0.6], ['light', 'Intensity', 0, 2, 0.01, 1], ['height', 'Camera height', 0.4, 8, 0.1, 1.7], ['yaw', 'Yaw', -40, 40, 1, 0]], {
       wet: 'How far the rain has soaked the ground; the puddles fill last.', rain: 'How many drops fall into the puddles.', light: 'How bright the lamps, the windows and the signs are.', height: 'How high the eye stands over the street.', yaw: 'Turns the camera, as a drag on the picture does.',
     }) },
+  // Far lamps as points that twinkle, over a town of its own (stimming-snn8).
+  farlights: { name: 'Far lights', file: 'farlights-tsl.js',
+    family: 'light', scene: 'Night town', sheet: true, load: () => import('./farlightsbench.js'), needs: 'WebGPU', run: ['play'], off: { intensity: 0 }, read: backendRead, dragsKnobs: true,
+    looks: [['WebGPU', { backend: 'webgpu' }], ['WebGL2', { backend: 'webgl2' }]],
+    units: { up: [100, ' %', 0], yaw: [1, '\u00b0', 1], zoom: [1, '\u00d7', 2] },
+    ...fromFront(FARLIGHTS_FX, [['up', 'Lamps', 0, 1, 0.01, 1], ['yaw', 'Yaw', -20, 20, 0.1, 0], ['zoom', 'Zoom', 0.5, 8, 0.05, 1]], {
+      up: 'How far the lamps are up. At dusk they come on one after another.', yaw: 'Turns the camera, as a drag on the picture does.', zoom: 'How near the camera brings the lights.',
+    }) },
   // What things are made of: concrete, wood, brick, asphalt, leaves, tower walls (stimming-tcaj).
   surfaces: { name: 'Surfaces', file: 'surfaces.js',
     family: 'matter', scene: 'Sample', sheet: true, load: () => import('./surfacesbench.js'), dragsKnobs: true, off: { relief: 0, wear: 0, cracks: 0, fade: 0, pools: 0, lit: 0 }, looks: [['Heavy wear', { wear: 2 }]],
-    callLabel: 'Surface', calls: [['siding', 'Siding'], ['shakes', 'Shingles'], ['brick', 'Brick'], ['planks', 'Planks'], ['pole', 'Pole wood'], ['paint', 'Worn paint'], ['concrete', 'Painted concrete'], ['metal', 'Painted metal'], ['steel', 'Satin steel'],
+    callLabel: 'Surface', calls: [['siding', 'Siding'], ['shakes', 'Shingles'], ['brick', 'Brick'], ['planks', 'Planks'], ['pole', 'Pole wood'], ['timber', 'Pole, close up'], ['zinc', 'Zinc steel'], ['enamel', 'Transformer paint'], ['paint', 'Worn paint'], ['concrete', 'Painted concrete'], ['metal', 'Painted metal'], ['steel', 'Satin steel'],
       ['asphalt', 'Asphalt'], ['pavers', 'Pavers'], ['gravel', 'Gravel'], ['turf', 'Turf'], ['leaves', 'Leaves'], ['tower', 'Tower wall']],
-    callTips: { siding: 'Painted boards, or roof shingles.', shakes: 'Cedar shingles on a wall.', brick: 'Brick with pale mortar.', planks: 'Upright boards with long grain.', pole: 'A treated utility pole.', paint: 'One colour that darkens in patches.', concrete: 'White paint on cast concrete.', metal: 'Gloss paint on steel, with chips.', steel: 'Bare steel with hand marks.',
+    callTips: { siding: 'Painted boards, or roof shingles.', shakes: 'Cedar shingles on a wall.', brick: 'Brick with pale mortar.', planks: 'Upright boards with long grain.', pole: 'A treated utility pole.', timber: 'Pole wood with knots, checks and old oil.', zinc: 'Galvanised steel with a faint spangle.', enamel: 'Grey paint with rain streaks and a little rust.', paint: 'One colour that darkens in patches.', concrete: 'White paint on cast concrete.', metal: 'Gloss paint on steel, with chips.', steel: 'Bare steel with hand marks.',
       asphalt: 'An old lane, with cracks and rain.', pavers: 'Cast slabs, each with its own tone.', gravel: 'Loose crushed stone.', turf: 'Earth and moss under grass.', leaves: 'Thin leaves that glow against the sun.', tower: 'Rooms with lamps and blinds. Far off, points of light.' },
     // Each knob shows on the surfaces it changes.
-    hide: (k, v) => (k === 'cracks' || k === 'fade' || k === 'pools' ? v.call !== 'asphalt' : k === 'lit' || k === 'glint' || k === 'haze' ? v.call !== 'tower' : k === 'relief' ? ['brick', 'turf', 'leaves'].includes(v.call) : k === 'wear' ? ['shakes', 'brick', 'leaves', 'tower'].includes(v.call) : k === 'colour' && ['concrete', 'steel', 'pole', 'asphalt', 'pavers', 'gravel', 'turf'].includes(v.call)),
+    hide: (k, v) => (k === 'cracks' || k === 'fade' || k === 'pools' ? v.call !== 'asphalt' : k === 'lit' || k === 'glint' || k === 'haze' ? v.call !== 'tower' : k === 'relief' ? ['brick', 'turf', 'leaves', 'zinc'].includes(v.call) : k === 'wear' ? ['shakes', 'brick', 'leaves', 'tower'].includes(v.call) : k === 'colour' && ['concrete', 'steel', 'pole', 'timber', 'zinc', 'enamel', 'asphalt', 'pavers', 'gravel', 'turf'].includes(v.call)),
     units: { sun: [1, '\u00b0', 0], turn: [1, '\u00b0', 0], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
     ...fromFront(SURFACES_FX, [['colour', 'Colour', 0, 4, 1, 0], ['sun', 'Sun height', 1, 85, 1, 32], ['turn', 'Sun direction', -180, 180, 1, 48], ['yaw', 'Yaw', -180, 180, 1, 24], ['pitch', 'Pitch', -20, 60, 1, 0], ['zoom', 'Zoom', 0.5, 6, 0.05, 1]], {
       colour: 'The colour of the sample.', sun: 'How high the sun stands.', turn: 'Where the sun stands round the sample.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'Tilts the camera.', zoom: 'How near the camera stands.',

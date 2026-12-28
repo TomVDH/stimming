@@ -164,10 +164,11 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
    * Near, a room runs over one to three windows, with a lamp, a blind and a level of its own.
    * Far, windows smaller than a pixel become points of light with the same brightness.
    * balcony 1 makes each bay a balcony and 0 makes none; left out, each third bay of a wall with slabs is one.
+   * twinkle(seed) gives each far point a brightness round 1, such as makeTwinkle() of farlights-tsl.ts.
    * The knobs glint and haze set the size and the soft edge of each light, near and far.
    * After Sonder's far towers (sonder/gpu/far.js) and its horizon city (farcity.js).
    */
-  const towerWall = ({ uv, wall, glass, grid = vec2(3.1, 3.2), hole, key = 0, lit = 0.05, warm = vec3(0.5, 0.31, 0.15), offices = 0, slab = 0, balcony = null, gloss = 0.1 }) => {
+  const towerWall = ({ uv, wall, glass, grid = vec2(3.1, 3.2), hole, key = 0, lit = 0.05, warm = vec3(0.5, 0.31, 0.15), offices = 0, slab = 0, balcony = null, gloss = 0.1, twinkle = null }) => {
     const q = uv.div(grid).toVar(), f = fract(q), n = floor(q).toVar(), w = fwidth(q).toVar(), wide = max(w.x, w.y).toVar();
     const id = float(key), of = float(offices), W = float(warm.x).max(warm.y).max(warm.z).toVar(), hue = vec3(warm).div(max(W, 1e-4));
     // The share of a pixel that is window: far off, the grid becomes one even tone.
@@ -215,7 +216,7 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
       const crowd = mix(cell(floor(c.x.div(3)), floor(c.y.div(4)), id.add(101)).mul(1.3).add(0.35), step(0.62, cell(1, c.y, id.add(103))).mul(2.4).add(0.12), of);
       const chance = clamp(mean.mul(3.2).mul(crowd), 0, 0.8), o = z.sub(vec2(j.mul(0.4).add(0.3), fract(h.mul(57.3)).mul(0.4).add(0.3))).div(max(w.div(sc), vec2(0.02)));
       const size = clamp(w.x.mul(w.y).div(sc.mul(sc)).mul(2.86).mul(dot1).mul(dot1), 0.05, 1), power = clamp(mean.mul(crowd).div(max(chance.mul(size), 0.01)), 0, 1.7);
-      return mix(lampTint(fract(j.mul(31.7)).mul(0.93)), vec3(1, 0.80, 0.55), of.mul(0.6)).mul(step(chance.oneMinus(), h)).mul(dot(o, o).mul(-1.1).div(dot1.mul(dot1)).exp()).mul(power).mul(j.mul(1.1).add(0.45));
+      return mix(lampTint(fract(j.mul(31.7)).mul(0.93)), vec3(1, 0.80, 0.55), of.mul(0.6)).mul(step(chance.oneMinus(), h)).mul(dot(o, o).mul(-1.1).div(dot1.mul(dot1)).exp()).mul(power).mul(j.mul(1.1).add(0.45)).mul(twinkle ? twinkle(fract(h.mul(91.7).add(j))) : 1);
     };
     const lod = max(wide.mul(3.2).log2(), 0).toVar(), l0 = floor(lod), k = fract(lod), far = smoothstep(0.22, 0.55, wide).toVar();
     const stars = mix(points(l0), points(l0.add(1)), k);
@@ -238,5 +239,48 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
     return { color: mix(mix(color, vec3(0.03), mix(float(0.16), step(rib.f, 0.16), rib.on).mul(0.35)), vec3(0.06, 0.05, 0.045), clamp(ramp(uv.y, 2.2, 0).mul(0.4).mul(u.wear), 0, 1)), roughness: float(0.7) };
   };
 
-  return { set: knobs.set, noise, tip, calm, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, towerWall, ribbedMetal };
+  /* ---------- a utility pole, after East Van Alley (wires/) ---------- */
+  // Value noise on a plane, 0 to 1. s tells one layer from the next.
+  const grid = (q, s) => {
+    const i = floor(q).toVar(), f = fract(q), k = f.mul(f).mul(f.mul(-2).add(3)), at = (x, y) => cell(i.x.add(x), i.y.add(y), s);
+    return mix(mix(at(0, 0), at(1, 0), k.x), mix(at(0, 1), at(1, 1), k.x), k.y);
+  };
+  /**
+   * The wood of one pole or crossarm, close up: knots that bend the grain, long wandering checks, old oil, silver toward the top.
+   * q is metres on the wood: x across the grain and y along it, from the foot. sawn 1 is a newer, tan crossarm.
+   */
+  const poleTimber = ({ q: at, sawn = 0 }) => {
+    const q = vec2(at).toVar(), s = float(sawn), fine = calm(q, 0.006).toVar(), mid = calm(q, 0.03).toVar();
+    // One knot in some cells: the grain bends round its dark heart.
+    const g = q.div(vec2(0.21, 0.55)), id = floor(g).toVar(), o = vec2(cell(id.x, id.y, 3), cell(id.x, id.y, 7)).sub(0.5).mul(0.6), d = fract(g).sub(0.5).sub(o).toVar();
+    const on = step(0.45, cell(id.x, id.y, 1)), far = length(d.mul(vec2(0.21 / 0.016, 0.55 / 0.026))), knot = on.mul(float(1).sub(smoothstep(0.6, 1, far))).toVar();
+    const x = q.x.add(on.mul(far.mul(-0.6).exp()).mul(0.012).mul(sign(d.x))).toVar(), y = q.y;
+    const fibre = mix(0.5, grid(vec2(x.mul(260), y.mul(7)), 11).mul(0.6).add(grid(vec2(x.mul(90), y.mul(2.5)), 13).mul(0.4)), fine);
+    // Checks wander, and come and go along the wood.
+    const long = float(1).sub(smoothstep(0, 0.05, abs(grid(vec2(x.mul(10), y.mul(0.28)), 17).sub(0.5)))).mul(smoothstep(0.3, 0.55, grid(vec2(x.mul(5), y.mul(0.8)), 19)));
+    const thin = float(1).sub(smoothstep(0, 0.02, abs(grid(vec2(x.mul(38), y.mul(1.1)), 23).sub(0.5)))).mul(0.35);
+    const h = clamp(fibre.mul(0.2).add(float(1).sub(max(long.mul(mid), thin.mul(fine)).mul(u.wear.min(1))).mul(0.8)).sub(knot.mul(0.3)), 0, 1).toVar();
+    // Rain and sun turn the top silver. Stains run down the grain, and old oil lies in patches.
+    const up = mix(smoothstep(1.5, 8, y).mul(0.7), 0.12, s).mul(u.wear), brown = vec3(0.086, 0.058, 0.032), oil = smoothstep(0.55, 0.8, grid(vec2(x.mul(7), y.mul(0.22)), 29)).toVar();
+    const base = mix(mix(brown, mix(vec3(0.112, 0.096, 0.060), vec3(0.165, 0.122, 0.070), s), grid(vec2(x.mul(3.5), y.mul(0.5)), 31)), vec3(0.098, 0.092, 0.080), up.mul(grid(vec2(x.mul(18), y.mul(0.3)), 37).mul(0.65).add(0.35)));
+    const worn = mix(mix(base, brown.mul(0.7), oil.mul(0.45)), vec3(0.032, 0.02, 0.0135), knot);
+    return {
+      color: worn.mul(smoothstep(0.2, 0.95, h).mul(0.85).add(0.15)).mul(fibre.mul(0.7).add(0.62)).mul(grid(vec2(x.mul(14), y.mul(0.12)), 47).mul(0.5).add(0.72)),
+      roughness: clamp(mix(mix(0.95, 0.68, smoothstep(0.3, 0.95, h)), 0.42, max(knot.mul(0.8), oil.mul(0.6).mul(up.oneMinus()))), 0.3, 1),
+      // A check is a deep slot: little sky reaches its floor.
+      ao: smoothstep(0.1, 0.85, h).mul(0.75).add(0.25), bump: tip(h.mul(0.008).mul(mid)),
+    };
+  };
+  /** Zinc on steel: dull, with a faint spangle. */
+  const zinc = ({ p }) => {
+    const spangle = mix(0.5, noise(p.mul(150), 1), calm(p, 0.006)), stain = noise(p.mul(7), 2);
+    return { color: vec3(0.50, 0.52, 0.54).mul(spangle.mul(0.25).add(0.85)).mul(mix(float(1), ramp(stain, 0.35, 0.7).mul(0.3).add(0.7), u.wear.min(1))), roughness: spangle.mul(0.2).add(0.42), metalness: float(0.85) };
+  };
+  /** Grey transformer paint: rain streaks, and a little rust under the seams. q is metres: x round the can, y up. */
+  const enamel = ({ q: at, color = vec3(0.27, 0.29, 0.30) }) => {
+    const q = vec2(at).toVar(), streak = mix(0.5, grid(vec2(q.x.mul(26), q.y.mul(1.4)), 41), calm(q, 0.05));
+    const rust = smoothstep(0.62, 0.8, grid(q.mul(vec2(9, 5)), 43)).mul(float(1).sub(smoothstep(0, 0.5, fract(q.y.mul(1.15))))).mul(u.wear).min(1).toVar();
+    return { color: mix(vec3(color).mul(streak.mul(0.55).mul(u.wear).add(0.66)), vec3(0.20, 0.085, 0.04), rust.mul(0.5)), roughness: rust.mul(0.3).add(0.38), bump: tip(noise(vec3(q.x, q.y, 0).mul(210), 1).mul(0.0003).mul(calm(q, 0.004))) };
+  };
+  return { set: knobs.set, noise, tip, calm, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, towerWall, ribbedMetal };
 }

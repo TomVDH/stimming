@@ -590,6 +590,24 @@ Takes: `sun`.
 | Lamp sway | `sway` | 0 | 1 | 0 | Swings the light, as a street lamp on a pole. |
 | Blur taps | `taps` | 25 % | 100 % | 100 % | The share of the blur’s samples; fewer is faster. |
 
+### Far lights
+
+Card: [`shaderbench/?m=farlights`](../../shaderbench/?m=farlights). Files: `shared/farlights-tsl.js`.
+Backends: WebGPU `farlights-tsl.js`, WebGL2 `farlights-tsl.js`.
+Scene: Night town.
+Role: Effect. Systems: none.
+Takes: `lamps`, `time`.
+Works with: Daytime, Surfaces, Screen-space GI and reflections, Fog.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `intensity` | 0× | 4× | 1× | How bright the lamps are. |
+| Point size | `size` | 0.5 px | 4 px | 1 px | The smallest radius of a point. A larger point is dimmer, so its light stays the same. |
+| Flicker | `flicker` | 0× | 3× | 1× | How much warm air makes the lights twinkle. It grows with distance; 1 is a mild evening. |
+| Behind leaves | `leaves` | 0 % | 100 % | 25 % | The share of lights that moving branches cover now and then. |
+| Colour flicker | `colour` | 0 % | 100 % | 35 % | How far red and blue twinkle apart. |
+| Image motion | `dance` | 0 px | 2 px | 0.35 px | How far a light jumps about at ten kilometres. |
+
 ## Post
 
 ### Grade
