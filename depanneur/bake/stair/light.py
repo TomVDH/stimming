@@ -1,4 +1,5 @@
-# Runs inside build.py. Bakes five light groups, then writes stair.bin.gz and wall.png.
+# Runs inside build.py. Bakes five light groups, then writes stair.bin.gz, shop.bin.gz and wall.png.
+import gzip
 import struct
 
 for o in list(bpy.data.objects):
@@ -47,8 +48,9 @@ def cone(o, half, penumbra):
 
 for o in groups['street']:
     cone(o, 1.05, .7)
-cone(groups['tubes'][0], 1.25, .25)
-targets = [(hard, 'CORNER'), (snow, 'POINT'), (fine, 'POINT')]
+for o in groups['tubes'][:3]:
+    cone(o, 1.25, .25)
+targets = [(hard, 'CORNER'), (snow, 'POINT'), (fine, 'POINT'), (front, 'CORNER'), (drift, 'POINT')]
 for o, domain in targets:
     a = o.data.color_attributes.new('bake', 'FLOAT_COLOR', domain)
     o.data.color_attributes.active_color = a
@@ -102,39 +104,48 @@ def merge(o, domain, kind):
     return back(p[tri]), back(no[tri]), l[tri], kinds
 
 
-bits = [merge(hard, 'CORNER', None), merge(snow, 'POINT', 3), merge(fine, 'POINT', 3)]
-p, no, l, kind = (np.concatenate([b[i] for b in bits]) for i in range(4))
-lo, hi = p.min(0), p.max(0)
-peak = np.array([max(np.percentile(l[:, k], 99.7), maps[k].max() * .9995) for k in range(5)])
-code = lambda a, k: np.round(np.sqrt(np.clip(a / peak[k], 0, 1)) * 255).astype(np.uint8)
-# Corners that share a place and a facing share their light: this takes out the noise.
-same = np.concatenate([np.round((p - lo) * 1e4), np.round(no * 40), kind[:, None]], 1).astype(np.int32)
-_, at = np.unique(same, axis=0, return_inverse=True)
-at = at.reshape(-1)
-count = np.bincount(at)
-l = np.stack([np.bincount(at, l[:, k]) / count for k in range(5)], 1)[at]
-row = np.concatenate([np.round((p - lo) / (hi - lo) * 65535).astype(np.int32), np.round(no * 127).astype(np.int32),
-                      np.stack([code(l[:, k], k) for k in range(5)], 1).astype(np.int32), kind[:, None].astype(np.int32)], 1)
-row, index = np.unique(row, axis=0, return_inverse=True)
-index = index.reshape(-1).astype(np.uint32)
-# Order the vertices by first use: the file packs smaller.
-_, first = np.unique(index, return_index=True)
-order = np.argsort(first)
-rank = np.empty_like(order); rank[order] = np.arange(len(order))
-row, index = row[order], rank[index].astype(np.uint32)
-head = json.dumps({'verts': len(row), 'index': len(index), 'lo': lo.tolist(), 'hi': hi.tolist(), 'peak': peak.tolist(), 'groups': ORDER}).encode()
-head += b' ' * (-len(head) % 4)
-import gzip  # noqa: E402
-with gzip.GzipFile(out / 'stair.bin.gz', 'wb', 9, mtime=0) as f:
-    f.write(struct.pack('<I', len(head)) + head + index.tobytes() + row[:, :3].astype(np.uint16).tobytes())
-    f.write(row[:, 3:6].astype(np.int8).tobytes() + row[:, 6:].astype(np.uint8).tobytes())
-print('stair.bin', len(row), 'verts', len(index) // 3, 'tris', (out / 'stair.bin.gz').stat().st_size)
+code = lambda a, k, peak: np.round(np.sqrt(np.clip(a / peak[k], 0, 1)) * 255).astype(np.uint8)
+# The glass and the room's side of the frames are far brighter than what the street sees.
+wall_peak = np.array([min(np.percentile(m, 99.9), 1.2) for m in maps])
+
+
+def pack(name, bits, extra):
+    p, no, l, kind = (np.concatenate([b[i] for b in bits]) for i in range(4))
+    lo, hi = p.min(0), p.max(0)
+    # Corners that share a place and a facing share their light: this takes out the noise.
+    same = np.concatenate([np.round((p - lo) * 1e4), np.round(no * 40), kind[:, None]], 1).astype(np.int32)
+    _, at = np.unique(same, axis=0, return_inverse=True)
+    at = at.reshape(-1)
+    count = np.bincount(at)
+    l = np.stack([np.bincount(at, l[:, k]) / count for k in range(5)], 1)[at]
+    peak = np.array([min(max(np.percentile(l[:, k], 99.7), 1e-4), 4) for k in range(5)])
+    row = np.concatenate([np.round((p - lo) / (hi - lo) * 65535).astype(np.int32), np.round(no * 127).astype(np.int32),
+                          np.stack([code(l[:, k], k, peak) for k in range(5)], 1).astype(np.int32), kind[:, None].astype(np.int32)], 1)
+    row, index = np.unique(row, axis=0, return_inverse=True)
+    index = index.reshape(-1).astype(np.uint32)
+    # Order the vertices by first use: the file packs smaller.
+    _, first = np.unique(index, return_index=True)
+    order = np.argsort(first)
+    rank = np.empty_like(order)
+    rank[order] = np.arange(len(order))
+    row, index = row[order], rank[index].astype(np.uint32)
+    head = json.dumps({'verts': len(row), 'index': len(index), 'lo': lo.tolist(), 'hi': hi.tolist(), 'peak': peak.tolist(), 'groups': ORDER, **extra}).encode()
+    head += b' ' * (-len(head) % 4)
+    with gzip.GzipFile(out / f'{name}.bin.gz', 'wb', 9, mtime=0) as f:
+        f.write(struct.pack('<I', len(head)) + head + index.tobytes() + row[:, :3].astype(np.uint16).tobytes())
+        f.write(row[:, 3:6].astype(np.int8).tobytes() + row[:, 6:].astype(np.uint8).tobytes())
+    print(name, len(row), 'verts', len(index) // 3, 'tris', (out / f'{name}.bin.gz').stat().st_size, 'bytes, peaks', peak.round(3))
+
+
+pack('stair', [merge(hard, 'CORNER', None), merge(snow, 'POINT', 3), merge(fine, 'POINT', 3)], {'wall': wall_peak.tolist()})
+pack('shop', [merge(front, 'CORNER', None), merge(drift, 'POINT', shop.SNOW)],
+     {'kinds': [{'rgb': c, 'rough': q, 'wear': w, 'metal': m, 'snow': f} for _, c, q, w, m, f in shop.KINDS]})
 
 # One grey sheet: the street at full size, then the four soft groups at half size.
 half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
 soft = lambda a: (np.roll(a, 1, 0) + np.roll(a, -1, 0) + np.roll(a, 1, 1) + np.roll(a, -1, 1) + 2 * a) / 6
-h = [code(soft(half(m)), k + 1) for k, m in enumerate(maps[1:])]
-sheet = np.concatenate([np.concatenate(h[2:4], 1), np.concatenate(h[0:2], 1), code(maps[0], 0)], 0)
+h = [code(soft(half(m)), k + 1, wall_peak) for k, m in enumerate(maps[1:])]
+sheet = np.concatenate([np.concatenate(h[2:4], 1), np.concatenate(h[0:2], 1), code(maps[0], 0, wall_peak)], 0)
 s = bpy.data.images.new('sheet', sheet.shape[1], sheet.shape[0], alpha=False)
 s.colorspace_settings.name = 'Non-Color'
 px = np.ones((*sheet.shape, 4), np.float32)

@@ -9,10 +9,11 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import model  # noqa: E402
+import shop  # noqa: E402
 
 ctx, out, mode, *rest = sys.argv[sys.argv.index('--') + 1:]
 ctx, out = Path(ctx), Path(out)
@@ -77,33 +78,39 @@ white = paint('ground', (.78, .8, .84), .9)
 ground = mesh('ground', v.tolist(), np.stack([a, a + nx, a + nx + 1, a + 1], 1).tolist(), white)
 ground.data.shade_smooth()
 mesh('street', [(-27, -20, .12), (-11, -20, .12), (-11, 0, .12), (-27, 0, .12)], [(0, 1, 2, 3)], white)
-# The shop's front: a wall with the hole of its glass, and the canopy over it.
-green = paint('shop', (.017, .06, .034), .7)
-x0, x1, y0, y1 = -6.3, -2.2, .7, 2.75
-for a0, a1, b0, b1 in ((-6.6, x0, 0, 3.6), (x1, 0, 0, 3.6), (x0, x1, 0, y0), (x0, x1, y1, 3.6)):
-    mesh('front', [(a0, .02, b0), (a1, .02, b0), (a1, .02, b1), (a0, .02, b1)], [(0, 1, 2, 3)], green)
-canopy = model.Part()
-canopy.box((-6.62, 2.77, 0), (-.2, 3.4, .32), 0)
-canopy.object('canopy').data.materials.append(paint('sign', (.6, .58, .52), .6))
+# The room behind the glass, and the crates that stay in the toy.
+room = paint('room', (.55, .54, .5), .9)
+A, B = -6.5, -.3
+slab = [(A, A), (B, A), (B, -1.72), (-1.72, B), (A, B)]
+for q in ([(x, .3, z) for x, z in slab], [(x, 2.85, z) for x, z in slab],
+          [(A, .3, A), (B, .3, A), (B, 2.85, A), (A, 2.85, A)], [(A, .3, A), (A, .3, B), (A, 2.85, B), (A, 2.85, A)]):
+    mesh('room', [model.world(v) for v in q], [tuple(range(len(q)))], room)
+crate = model.Part()
+crate.box((.08, 0, -2.98), (.52, .64, -2.1), 0)
+crate.object('crates').data.materials.append(paint('crate', (.2, .05, .05), .6))
 
-# The snow's skin takes most of the time: keep the meshes until model.py changes.
-kept, source = ctx / 'model.blend', Path(model.__file__)
-if kept.exists() and kept.stat().st_mtime > source.stat().st_mtime:
+# Never clear the empty slots of a kept mesh: that resets the material of each face.
+# The snow's skin takes most of the time: keep the meshes until a model file changes.
+kept, sources = ctx / 'model.blend', [Path(model.__file__), Path(shop.__file__)]
+if kept.exists() and all(kept.stat().st_mtime > f.stat().st_mtime for f in sources):
     with bpy.data.libraries.load(str(kept)) as (_, to):
-        to.objects = ['hard', 'snow', 'crumbs']
-    hard, snow, fine = to.objects
+        to.objects = ['hard', 'snow', 'crumbs', 'shop', 'shopsnow']
+    hard, snow, fine, front, drift = to.objects
     for o in to.objects:
         bpy.context.collection.objects.link(o)
-        o.data.materials.clear()
 else:
     hard, snow, fine = model.build()
-    bpy.data.libraries.write(str(kept), {hard, snow, fine})
+    front, drift = shop.hard(), shop.snow()
+    bpy.data.libraries.write(str(kept), {hard, snow, fine, front, drift})
 for m in (paint('iron', (.03, .031, .034), .42), paint('wood', (.15, .125, .1), .85), paint('tin', (.023, .069, .046), .55)):
     hard.data.materials.append(m)
 flake = paint('snow', (.82, .85, .9), .9)
 snow.data.materials.append(flake)
 fine.data.materials.append(flake)
-for o in (hard, snow, fine):
+drift.data.materials.append(flake)
+for name, rgb, rough, *_ in shop.KINDS:
+    front.data.materials.append(paint(name, rgb, rough))
+for o in (hard, snow, fine, front, drift):
     o.data.calc_loop_triangles()
     print(o.name, len(o.data.vertices), 'verts', len(o.data.loop_triangles), 'tris')
 
@@ -123,20 +130,35 @@ def lamp(at, candela, size, kind='POINT', aim=None, half=0.0, blend=0.0):
     return o
 
 
-def panel(cx, cy, cz, w, h, tip, nits):
-    n, up = Vector((0, -math.sin(tip), math.cos(tip))), Vector((0, math.cos(tip), math.sin(tip)))
-    c = Vector((cx, cy, cz))
-    q = [c + Vector((sx * w / 2, 0, 0)) + up * (sy * h / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    o = mesh('panel', [model.world(p) for p in q], [(0, 1, 2, 3)], paint('panel', (1, 1, 1), 1, nits))
-    o.visible_camera = False
+def panel(frame, x0, x1, y0, y1, z, nits, down=False):
+    """A sheet that gives light on one side. Lamps shine through it."""
+    q = [(x0, z, y1), (x1, z, y1), (x1, z, y0), (x0, z, y0)] if down else [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
+    if down:
+        q = q[::-1]
+    o = mesh('panel', [model.world(frame @ Vector(p)) for p in q], [(0, 1, 2, 3)], paint('panel', (1, 1, 1), 1, nits))
+    o.visible_camera = o.visible_shadow = False
     return o
 
 
+HERE, SIDE, DOOR = Matrix.Identity(4), shop.SIDE, shop.DOOR
+
+
+def beam(frame, x, y, deep, candela):
+    return lamp(frame @ Vector((x, y, -deep)), candela, .25, 'SPOT', frame @ Vector((x, y, 5)), 1.25, .25)
+
+
+# The first lamps in a group are spots with the cone of three.js. The rest shine all round.
 groups = {
-    'street': [lamp((-11.6, 7.02, 5.5), 130, .12, 'SPOT', (-11.6, 0, 5.9), 1.05, .5), lamp((-25, 7.02, 5.5), 90, .12, 'SPOT', (-25, 0, 5.9), 1.05, .5)],
-    'tubes': [lamp((-4.25, 2.78, -1.5), 150, .25, 'SPOT', (-4.25, 2.78, 5), 1.25, .25), panel(-4.25, 1.7, .04, 4.1, 2, .3, 2.5)],
-    'sign': [panel(-4.25, 3.15, .36, 4.1, .6, .7, 2.6)],
-    'neon': [panel(-3.26, 2.32, .09, 1.35, .48, .63, 18)],
+    'street': [lamp(a, k, .12, 'SPOT', b, 1.05, .5) for a, b, k in (
+        ((-11.6, 7.02, 5.5), (-11.6, 0, 5.9), 130), ((-25, 7.02, 5.5), (-25, 0, 5.9), 90),
+        ((5.5, 7.02, -8.2), (5.9, 0, -7.6), 170), ((5.5, 7.02, -23), (5.9, 0, -23), 90))],
+    'tubes': [beam(HERE, -4.25, 2.78, 1.5, 150), beam(SIDE, 4.25, 2.78, 1.7, 150), beam(DOOR, 0, 2.7, 2.1, 170),
+              lamp((-4.2, 2.4, -1.25), 32, .2), lamp((-1.9, 2.4, -4.2), 49, .2)]
+    + [panel(f, x, x + 1.96, .7, 2.7, .002, 2.5) for f, x in ((HERE, -6.255), (HERE, -4.205), (SIDE, 2.245), (SIDE, 4.295))]
+    + [panel(DOOR, a, b, .7, 2.55, .002, 2.2) for a, b in ((-1.27, -.62), (-.43, .43), (.62, 1.27))],
+    'sign': [panel(HERE, -6.36, -1.19, 2.83, 3.476, .2985, 2.6), panel(SIDE, 1.19, 6.36, 2.83, 3.476, .2985, 2.6),
+             panel(DOOR, -1.0, 1.0, 2.83, 3.476, .738, 1.3), panel(DOOR, -.725, .725, .26, .48, 2.733, 12, True)],
+    'neon': [panel(HERE, -3.935, -2.585, 2.08, 2.56, .003, 18)],
     'sky': [],
 }
 scene.world = bpy.data.worlds.new('sky')
@@ -164,17 +186,15 @@ if mode == 'look':
     scene.cycles.samples, scene.cycles.use_denoising = samples, True
     scene.view_settings.view_transform = 'AgX'
     scene.view_settings.exposure = 1.2
-    scene.render.resolution_x, scene.render.resolution_y = 1200, 900
-    shots = {'far': ((-4.6, 2.6, 8.6), (-7.5, 2.35, .8), 36), 'left': ((-9.4, 1.6, 7.4), (-7.2, 1.9, .8), 40), 'near': ((-5.2, 1.5, 4.6), (-6.5, 1.1, 1.4), 40), 'top': ((-7.4, 5.3, 4.4), (-8.4, 3.9, .8), 42)}
+    scene.render.resolution_x, scene.render.resolution_y = 960, 720
+    shots = {'door': ((2.2, 1.7, 5.2), (-1.6, 1.75, -.4), 44), 'window': ((-3.6, 1.6, 4.4), (-4, 1.9, 0), 46), 'step': ((1.6, 2.4, 2.6), (-1, 1.5, -1.1), 52), 'over': ((3.4, 5.6, 6.4), (-2, 2.9, -.6), 40), 'news': ((-4.9, 1.35, 1.7), (-6.1, .85, .36), 44)}
     # Day shows the shape. Night shows the light.
-    for day in (True, False):
+    for day in ((True, False) if len(rest) < 2 else (rest[1] == 'day',)):
         for k, set_ in groups.items():
             for o in set_:
                 o.hide_render = day
         sky.inputs[1].default_value = 1 if day else .02
         for name, (pos, aim, fov) in shots.items():
-            if not day and name == 'top':
-                continue
             cam = bpy.data.cameras.new(name)
             cam.sensor_fit, cam.angle = 'VERTICAL', math.radians(fov)
             o = bpy.data.objects.new(name, cam)

@@ -18,7 +18,7 @@ st.group.traverse((o: any) => {
   const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
   g.applyMatrix4(o.matrixWorld);
   const p = g.attributes.position.array as Float32Array, keep: number[] = [];
-  for (let i = 0; i < p.length; i += 9) if (p[i] > -26 && p[i] < 3 && p[i + 2] > -1.5 && p[i + 2] < 8) for (let k = 0; k < 9; k++) keep.push(p[i + k]);
+  for (let i = 0; i < p.length; i += 9) if (p[i] > -26 && p[i] < 9 && p[i + 2] > -24 && p[i + 2] < 8 && (p[i] > -9.7 || p[i + 2] > -1.5)) for (let k = 0; k < 9; k++) keep.push(p[i + k]);
   if (!keep.length) return;
   const m = o.material, c = m.color ?? { r: .5, g: .5, b: .5 };
   parts.push({ name: names.get(m) ?? m.type, color: [c.r, c.g, c.b], glow: !!m.isMeshBasicMaterial, clear: !!m.transparent, at, n: keep.length });

@@ -29,7 +29,7 @@ import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
-import { loadStair } from './scene/bakedstair.ts';
+import { loadBaked } from './scene/baked.ts';
 import { TRIAL, startTrial } from './trial.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
@@ -55,7 +55,7 @@ const sound = streetSound(document.getElementById('stage')!, tv);
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
-  const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), TRIAL ? loadStair() : null]);
+  const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), TRIAL ? loadBaked() : null]);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   H.posters = shop.posters;
@@ -113,7 +113,7 @@ try {
     e.preventDefault();
     H.home();
   });
-  const trial = baked && startTrial(view, street, baked, () => SKYV.skHour, () => shot);
+  const trial = baked && startTrial(view, street, shop, baked, () => SKYV.skHour, () => shot);
   const ahead = view.camera.position.clone();
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
