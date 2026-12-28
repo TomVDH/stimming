@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>Explosion spike · Shader bench</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<link rel="stylesheet" href="../../shared/signal.css">
+<style>
+  :root {
+    --bg: oklch(0.16 0.012 275); --fg: oklch(0.94 0.008 275); --line: oklch(0.29 0.016 275);
+    --acc-fill: var(--fg); --acc-ink: var(--fg); --acc-on: var(--bg);
+    --acc-img: linear-gradient(var(--acc-fill), var(--acc-fill));
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); }
+  main.sg-ui { display: grid; grid-template-rows: auto minmax(0,1fr) auto; border-radius: 0; }
+  header, footer, nav { display: flex; align-items: center; }
+  header, footer { padding: 3px 8px; flex-wrap: wrap; justify-content: space-between; }
+  header { border-bottom: 1px solid var(--line); }
+  footer { border-top: 1px solid var(--line); }
+  section { position: relative; min-height: 0; }
+  canvas { position: absolute; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  canvas:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: -2px; }
+  #state { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; background: var(--bg); }
+  #state[hidden] { display: none; }
+  #state a { margin: auto; }
+  .sg-slider { flex: 1; min-width: 125px; }
+  .sg-slider input { width: 100%; min-width: 40px; }
+  output { min-width: 7ch; text-align: right; }
+  @media (max-width: 820px) {
+    #marks { flex-basis: 100%; justify-content: center; border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 620px) {
+    header { justify-content: center; }
+    header nav { justify-content: center; flex-basis: 100%; }
+    .sg-btn { padding-inline: 8px; }
+  }
+  @media (max-height: 450px) and (min-width: 620px) {
+    #marks { flex-basis: auto; border: 0; }
+    .sg-btn { padding-inline: 7px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
+    "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
+    "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
+    "simplex-noise": "https://cdn.jsdelivr.net/npm/simplex-noise@4.0.3/+esm"
+  }
+}
+</script>
+</head>
+<body>
+<main class="sg-ui">
+  <header>
+    <nav class="sg-seg" aria-label="Shot">
+      <button class="sg-btn" data-kind="desert"><span>Nuclear, desert</span></button>
+      <button class="sg-btn" data-kind="eruption"><span>Eruption</span></button>
+    </nav>
+    <nav aria-label="View">
+      <button class="sg-btn sg-act" id="fixed" aria-pressed="false" title="Keep the wide framing."><span>Wide</span></button>
+      <button class="sg-btn sg-act" id="glow" aria-pressed="true" title="Bloom around hot rock and gas."><span>Glow</span></button>
+      <button class="sg-btn sg-act" id="mask" aria-pressed="false" title="White shows the plume. Amber shows the ground flow."><span>Mask</span></button>
+      <button class="sg-btn" id="home" title="Reset the view."><span>↺ View</span></button>
+      <a class="sg-btn" href="../?m=explosion" title="Open the original Explosion card."><span>Card ↗</span></a>
+    </nav>
+  </header>
+  <section>
+    <canvas tabindex="0" aria-label="Drag to orbit. Scroll to zoom. Home resets the view."></canvas>
+    <div id="state" role="status">Loading WebGPU</div>
+  </section>
+  <footer>
+    <button class="sg-btn" id="play"><span>Play</span></button>
+    <button class="sg-btn" id="replay"><span>Replay</span></button>
+    <button class="sg-btn" id="speed" title="Change playback speed."><span>1×</span></button>
+    <label class="sg-slider"><input id="clock" type="range" aria-label="Time in seconds" min="0" max="38" step="0.05" value="0"><output for="clock">0.0 s</output></label>
+    <nav id="marks" aria-label="Jump to"></nav>
+  </footer>
+</main>
+<script type="module">
+  import('./explosion-player.js').then(m => m.start()).catch(fail);
+  function fail(error) {
+    console.error(error);
+    const state = document.querySelector('#state');
+    state.hidden = false;
+    state.innerHTML = 'Could not start WebGPU<a class="sg-btn" href=""><span>Try again</span></a>';
+  }
+</script>
+</body>
+</html>
