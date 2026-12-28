@@ -33,6 +33,10 @@ test('lamps light the headlamps and the tail lamps only, at the caller\'s streng
     for (const { s } of lit) {
       assert.equal(s.uniforms.carLamps, lamps);
       assert.match(s.fragmentShader, /totalEmissiveRadiance \+=/);
+      // Each lamp holds an indicator: over a width, or under a height.
+      const [side, foot] = s.uniforms.carBlink.value.toArray();
+      assert.match(s.vertexShader, /attribute vec2 turn;/);
+      assert.ok((side > 0.3 && side < 1.1) !== (foot > 0.3 && foot < 1.5), `${kind}: ${side}, ${foot}`);
       assert.match(s.vertexShader, /rigPlace/);
     }
   }

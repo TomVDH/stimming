@@ -215,6 +215,26 @@ test('a parked car can have its lamps off, and the others keep theirs', () => {
   assert.ok(glow.getX(0) > 0 && glow.getX(1) < 0 && glow.getX(2) > glow.getX(0), [...glow.array].join());
 });
 
+test('each car blinks its own indicators: left, right, both or none', () => {
+  const { V, meshes } = world(), cars = V.cars('sedan', 4), m = new Matrix4(), state = { way: 0, sway: { y: 0, pitch: 0, roll: 0 }, paint: new Color(0xffffff), brake: false };
+  // A blink starts dark, so the test looks at many times.
+  const most = [0, 0, 0, 0, 0, 0, 0, 0], clock = performance.now;
+  try {
+    for (let t = 0; t < 2000; t += 50) {
+      performance.now = () => t;
+      cars.set(m, state);
+      for (const signal of ['left', 'right', 'both']) cars.set(m, { ...state, signal });
+      cars.done();
+      const { turn } = meshes[0].geometry.attributes;
+      assert.ok(meshes.every(o => o.geometry.attributes.turn === turn));
+      turn.array.forEach((v, i) => { most[i] = Math.max(most[i], v); });
+    }
+  } finally { performance.now = clock; }
+  // Left, then right, for each of the four cars.
+  assert.deepEqual(most.map(v => v > 0.9), [false, false, true, false, false, true, true, true], most.join());
+  assert.ok(most.every(v => v <= 1));
+});
+
 test('the rays know where each vehicle stands, and a cell lists the nearest ones first', () => {
   const area = { lo: [-40, -40], hi: [40, 40], floors: [5] }, { V } = world({ mirror: area }), bus = V.body('cityBus', 12), m = new Matrix4();
   for (let i = 0; i < 12; i++) bus.set(m.makeTranslation(0, i === 11 ? 8 : 0, -33 + i * 6));

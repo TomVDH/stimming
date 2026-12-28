@@ -1,6 +1,7 @@
 // The Shader bench's Vehicles card: shared/vehicles/ on its own WebGL2 canvas, three.js 0.170.
 // One vehicle stands on a grey floor under one sun. Dragging the picture turns the camera.
 // It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
+// A car with an indicator on draws each frame, so the lamp blinks.
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
 import * as THREE from 'three';
 import { daySky } from '../shared/diorama/skin.js';
@@ -15,6 +16,8 @@ const GREY = 0x2a2d31, PAINT = new Color(0x7c2a26), LOAD = new Color(0x2f5f8a), 
 const DRIVE = [[2.5, 3], [1.5, 0], [1.5, -5], [2, 0]], LOOP = DRIVE.reduce((sum, [t]) => sum + t, 0);
 /** The push at a time in the drive. */
 const push = t => { for (const [long, a] of DRIVE) { if (t < long) return a; t -= long; } return 0; };
+// The Indicators chips, in their order.
+const SIGNALS = ['off', 'left', 'right', 'both'];
 
 // The card always shows the rare car's near model.
 await loadCompact().catch(() => {});
@@ -49,14 +52,16 @@ export function make(canvas, ctx) {
   // The bendy bus's rear body hangs on the front one at the joint.
   const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung, coach: front, coachFront: front, coachRear: hung, rapidFront: front, rapidRear: hung };
   const LIVERY = ['flemish', 'brussels'];
-  let vals = { kind: 'sedan', livery: 0, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
+  // With less motion the lamps stay lit, so one picture is enough.
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let vals = { kind: 'sedan', livery: 0, signal: 0, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;
 
   function build(name, kind) {
     const first = scene.children.length, { family, long, bodies, poles, loads = [] } = VEHICLES[kind];
     let draw;
     if (family === 'car') {
       const car = V.cars(kind, 1);
-      draw = () => { car.set(m.identity(), { way, sway, brake: push(time) < 0 || speed < 0.1, paint: PAINT }); car.done(); };
+      draw = () => { car.set(m.identity(), { way, sway, brake: push(time) < 0 || speed < 0.1, paint: PAINT, signal: SIGNALS[vals.signal] }); car.done(); };
     } else {
       // Bodies with one model share its meshes.
       const count = new Map(), models = new Map();
@@ -107,13 +112,15 @@ export function make(canvas, ctx) {
     stepSway(rear, { wb: 2 * REAR, track: BUS.track }, dt, on / 2, 0, 0, null, V.busSprings);
     hangSway(hung, rear, REAR, front, BUS.front - BUS.joint);
   }
+  /** True while the picture changes by itself: the drive, or a lamp that blinks. */
+  const moves = () => shown && (playing || (!calm && vals.signal > 0 && VEHICLES[vals.kind].family === 'car'));
   function frame(now) {
-    raf = shown && playing ? requestAnimationFrame(frame) : 0;
-    step(Math.min(0.05, last ? (now - last) / 1000 : 0));
+    raf = moves() ? requestAnimationFrame(frame) : 0;
+    if (playing) step(Math.min(0.05, last ? (now - last) / 1000 : 0));
     last = now;
     draw();
   }
-  const run = () => { last = 0; if (shown && playing && !raf) raf = requestAnimationFrame(frame); };
+  const run = () => { last = 0; if (moves() && !raf) raf = requestAnimationFrame(frame); };
 
   let held = false;
   canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
@@ -138,6 +145,7 @@ export function make(canvas, ctx) {
       Object.assign(V.values, Object.fromEntries(Object.keys(V.values).map(k => [k, vals[k]])));
       V.tune();
       if (shown) draw();
+      run();
     },
     show(on) {
       shown = on;

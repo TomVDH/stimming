@@ -17,6 +17,7 @@ import type { Signal } from './car.js';
 import { makeKit, MIRROR } from './kit.js';
 import type { Body, Look, Place } from './kit.js';
 import { doubleCab, doubleMid } from './doubledeck.js';
+import { commuterCab, commuterCoach, commuterLoco } from './commuter.js';
 import { ferry } from './ferry.js';
 import { container, dieselLoco, hopper, tankCar, wellCar } from './freight.js';
 import { metroCab, metroMid } from './metro.js';
@@ -41,7 +42,7 @@ export { VEHICLES } from './sizes.js';
 export type { Body, Dress, Part, Place } from './kit.js';
 
 // Each body's builder. wire is the height of the wire over the rails or the road. The tram, the buses and the subway train take a livery.
-const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry };
+const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityBike, farBike, cityBus, bendyFront, bendyRear, tramCab, tramHung, tramMid, tramFold, trainCab, trainMid, icLoco, icCoach, hstCab, hstMid, hstPower, doubleCab, doubleMid, subCab, subMid, metroCab, metroMid, shunter, coach, coachFront, coachRear, rapidFront, rapidRear, trolleyPoles, dieselLoco, wellCar, container, hopper, tankCar, redPower, redEnd, redMid, blueCab, blueMid, blueTwin, bluePower, ferry, commuterCab, commuterCoach, commuterLoco };
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {
@@ -62,7 +63,7 @@ const CLOSE = 0.1;
 const DIM = 0.12, FULL = 0.6;
 // A copy with less than no light has its head lamps off too.
 const OFF = -1;
-/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. The rare car shows signal on its indicators, and keeps its own paint.
+/** One car for this frame. way is how far it has driven, and turns its wheels. sway is its body on the springs. signal blinks its indicators. The rare car keeps its own paint.
  * dark: all lamps are off, for a car that is parked. The rare car takes no dark. */
 export interface CarState { way: number; sway: Pick<Sway, 'y' | 'pitch' | 'roll'>; brake: boolean; paint: Color; signal?: Signal; dark?: boolean }
 /** set adds one car for this frame; done draws the cars that set added. */
@@ -125,12 +126,15 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
       const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: rare ? RARE_PAINT : 0xffffff, finish: rare ? 'metal' : 'gloss', seed: SEED, rig: true, far: !rare, lamps: look.lamps, signals: turns });
       const spots = new InstancedBufferAttribute(new Float32Array(16 * count), 16), tint = new InstancedBufferAttribute(new Float32Array(3 * count), 3);
       const ride = new InstancedBufferAttribute(new Float32Array(4 * count), 4), glow = new InstancedBufferAttribute(new Float32Array(count), 1);
+      // Each copy's indicators: the light of the left ones, then of the right ones.
+      const turn = new InstancedBufferAttribute(new Float32Array(2 * count), 2), side = new Vector2();
       /** Makes the copies of one model. They share their places. painted: the material that takes each copy's paint. */
       const copies = (from: Group, painted: Material | null) => (from.children as Mesh[]).map(o => {
         o.updateMatrix();
         const g = o.geometry.applyMatrix4(o.matrix), mat = o.material as Material, m = new InstancedMesh(g, mat, count);
         g.setAttribute('ride', ride);
         g.setAttribute('glow', glow);
+        g.setAttribute('turn', turn);
         m.instanceMatrix = spots;
         if (mat === painted && !CARS[kind].steel) m.instanceColor = tint;
         m.renderOrder = o.renderOrder;
@@ -171,12 +175,17 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
           m.toArray(spots.array, 16 * n);
           ride.setXYZW(n, way, sway.y, sway.pitch, sway.roll);
           glow.setX(n, dark && !rare ? OFF : brake ? FULL : DIM);
-          if (rare) { blink(turns.value, signal, performance.now() / 1000, calm); n++; } else paint.toArray(tint.array, 3 * n++);
+          const t = performance.now() / 1000;
+          if (rare) { blink(turns.value, signal, t, calm); n++; return; }
+          // No two cars blink in step.
+          blink(side, signal, t + 0.37 * n, calm);
+          turn.setXY(n, side.x, side.y);
+          paint.toArray(tint.array, 3 * n++);
         },
         done() {
           drawn = n;
           for (const m of meshes) m.count = n;
-          spots.needsUpdate = tint.needsUpdate = ride.needsUpdate = glow.needsUpdate = true;
+          spots.needsUpdate = tint.needsUpdate = ride.needsUpdate = glow.needsUpdate = turn.needsUpdate = true;
           n = 0;
         },
       };
