@@ -7,6 +7,7 @@ import { MOST, peopleAt } from '../busy.ts';
 import { OPENS } from '../hour.ts';
 import { makePlace, standers } from '../people.ts';
 import { TOY } from '../setup.ts';
+import { BUYERS, marketPeople, runMarket } from './market.ts';
 import { BUS_PLACES, busRiders } from './buses.ts';
 import { traffic } from './cars.ts';
 import { CUT } from './grey.ts';
@@ -20,10 +21,10 @@ const crowd = makePlace(COUNT, trains.all, traffic.buses, traffic.trams, traffic
 /** Fills or empties the place, as crowd.busy() does. */
 export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
 /** Moves the people on by dt seconds, after the trains and the traffic. */
-export const runPeople = (dt: number) => crowd.step(dt);
+export const runPeople = (dt: number) => { crowd.step(dt); runMarket(dt); };
 /** The cards. The Dev sheet (?dev) edits FIGURES.values. */
 export const FIGURES = makePeople({
-  scene, cut: CUT, folk: FOLK, crowd, count: COUNT + still.length + TRAIN_PLACES + BUS_PLACES, values: fxValues(FOLK_FX, TOY),
+  scene, cut: CUT, folk: FOLK, crowd, count: COUNT + still.length + BUYERS + TRAIN_PLACES + BUS_PLACES, values: fxValues(FOLK_FX, TOY),
   more(put) {
     const ride: Ride = (k, x, y, z, dx, dz, drives) => {
       const { size, build, pose, seed } = crowd.all[k % COUNT];
@@ -31,6 +32,7 @@ export const FIGURES = makePeople({
       put(drives ? { x, y, z, dx, dz, seed } : { x, y, z, dx, dz, size, build, pose: pose === 2 || pose === 4 ? 0 : pose, seed });
     };
     still.forEach(put);
+    marketPeople(put);
     trainRiders(ride);
     busRiders((k, ...at) => ride(TRAIN_PLACES + k, ...at));
   },

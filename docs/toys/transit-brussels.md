@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too, it can rain, and the city stands behind. That ends stage 6. The Sunday market comes last. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too, it can rain, and the city stands behind. The Sunday market has a switch in the Settings. All seven stages are built. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -36,6 +36,7 @@ Tom, 2026-12-27, on the masts and on the trams' wires as the next step: "Now the
 Tom, 2026-12-27, on the trams' wires and on the signs as the next step: "Good, now the signs".
 Tom, 2026-12-27, on the signs and on the weather as the next step: "Good, now the weather".
 Tom, 2026-12-27, on the weather and on the city as the next step: "Good, now the city".
+Tom, 2026-12-27, on the city and on the market as the last step: "Good, now the market".
 
 ## Controls
 
@@ -46,7 +47,7 @@ Tom, 2026-12-27, on the weather and on the city as the next step: "Good, now the
 | Actions | Place (P): the tray of places, Classic, Vancouver, Brussels, Mechelen and Waterfront |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
-| Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), Detail (Low, Medium, High), Reset |
+| Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Sunday market (off, on), Look (Lively, Film), Detail (Low, Medium, High), Reset |
 | Dev (`?dev`) | The toy's own group: Camera. The shared modules' groups: Daytime, Daylight, Weather, Wet ground, Puddle mirror, Block rain, Block light, Traced shadows, Probe GI, Block surfaces, People, Colour grade, Film, Cutaway, Slow TV |
 <!-- /gen:bar -->
 
@@ -180,6 +181,15 @@ On the left stands the long office block along the tracks. In the middle lies a 
 At dusk about a third of the windows light up. The streets of the city have no lamps.
 The cars and the buses drive on into the city and leave where it is dark. Nobody walks there, no tram runs there, and its streets have no lines and no kerbs.
 
+## Sunday market
+
+A switch in the Settings, off at first (Tom, 2026-12-26: "Yes, as a last stage"). It fills the square on avenue Fonsny with 40 stalls.
+The look follows a photograph of 2015: long white tents, pointed tents side by side, and tilted cloths with stripes. They sell fruit and vegetables, clothes, flowers and small things. Blue crates and cartons stand behind them. No stall has a name.
+`market.ts` lays the stalls in rows beside the ways that people take over the square on any day, and clear of the trunks and posts. So the switch changes no way.
+About 160 buyers walk from counter to counter and stand a while at each, and 55 sellers stand behind. They come on top of the people of the hour, and are gone late at night. A phone shows half of the buyers.
+The market is a set of parts of its own (`scene/market.ts`). The bounced light does not know it. Its shadows come from the shadow map, and rain stays off what lies under a cloth.
+The place of each stall, what it sells and the number of people are guesses. The real market is far bigger: it goes on behind the station and along the streets. The vans of the sellers are not there.
+
 ## Weather and hours
 
 The weather comes from the shared diorama kit: the drops, the wet ground, and a mirror for the streets. The wind blows along the avenue, to the right end.
@@ -279,7 +289,7 @@ None.
 | Idle | The trains and the cars run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains, the cars and the people stand still |
 | Start-up | Shell default. A build error or a failed module shows the fail line |
-| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic, the people, the materials, the lamps and the trees there are about 2.9 million triangles in 161 calls. On the same day a frame took 23 ms at best, at 1501 by 932 pixels, with the trees and without them. The time went up to 100 ms at some moments in a hidden pane, with the cause unknown. A step of all that moves takes about 0.5 ms. With rain a frame took 45 ms at best, and 25 ms dry in the same test (1501 by 932 pixels, hidden pane). With the city behind a frame took 22.5 ms, against 17.3 ms without it (same test, a quiet Mac). Not measured in a free run, nor on a phone |
+| Measured | 2026-12-27: 20 forced frames took 8.2 ms each in the home view at 2768 by 1768 pixels, with about 1.3 million triangles in 59 calls, the shadow map included. Mechelen took 8.7 ms in the same test. With all traffic, the people, the materials, the lamps and the trees there are about 2.9 million triangles in 161 calls. On the same day a frame took 23 ms at best, at 1501 by 932 pixels, with the trees and without them. The time went up to 100 ms at some moments in a hidden pane, with the cause unknown. A step of all that moves takes about 0.5 ms. With rain a frame took 45 ms at best, and 25 ms dry in the same test (1501 by 932 pixels, hidden pane). With the city behind a frame took 22.5 ms, against 17.3 ms without it (same test, a quiet Mac). The market adds about 1 ms. Not measured in a free run, nor on a phone |
 
 ## State and storage
 
@@ -297,7 +307,7 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs`, `tests/brussels-signs.test.mjs` and `tests/brussels-city.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person. The night is quiet, and the rush hours are the busiest. With less to do, fewer vehicles come. The city stands behind the block, and no car or bus comes in or leaves where the city shows.
+`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs`, `tests/brussels-signs.test.mjs`, `tests/brussels-city.test.mjs` and `tests/brussels-market.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person. The night is quiet, and the rush hours are the busiest. With less to do, fewer vehicles come. The city stands behind the block, and no car or bus comes in or leaves where the city shows. No stall stands in a way, a trunk or another stall, and no buyer walks through one.
 
 ## Known issues
 

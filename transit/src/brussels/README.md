@@ -30,6 +30,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, kerbs, lane lines |
 | `scene/buildings.ts` | The station's house, the hotel, the tower and the houses, with their materials |
+| `market.ts` | The Sunday market: where the stalls stand, and its people (pure, tested) |
+| `scene/market.ts` | The stalls and what they sell, and the switch |
 | `scene/city.ts` | The city behind: its ground, houses and trees |
 | `scene/lamps.ts` | The posts, the strips and the lit panes of the tower |
 | `scene/wires.ts` | The red masts, the platform masts and all wires over the trains |
@@ -51,4 +53,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 
 `../lines.ts`, `../shapes.ts`, `../ways.ts` and `../sight.ts` hold lines, shapes at an angle, ways for road vehicles and what a driver sees. They know no place, so another one can use them.
 `python3 -I transit/bake/brussels.py` needs the raw files in `eastvan/bake/raw/midi/`, which are not in git.
-Tests: `tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` (the streets), `tests/brussels-people.test.mjs` (the people), `tests/brussels-lamps.test.mjs` (the lamps), `tests/brussels-trees.test.mjs` (the trees), `tests/brussels-wires.test.mjs` (the masts and wires), `tests/brussels-signs.test.mjs` (the signs) and `tests/brussels-city.test.mjs` (the city behind).
+Tests: `tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` (the streets), `tests/brussels-people.test.mjs` (the people), `tests/brussels-lamps.test.mjs` (the lamps), `tests/brussels-trees.test.mjs` (the trees), `tests/brussels-wires.test.mjs` (the masts and wires), `tests/brussels-signs.test.mjs` (the signs), `tests/brussels-city.test.mjs` (the city behind) and `tests/brussels-market.test.mjs` (the market).

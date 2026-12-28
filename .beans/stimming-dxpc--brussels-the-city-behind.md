@@ -1,10 +1,11 @@
 ---
 # stimming-dxpc
 title: 'Brussels: the city behind'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T01:46:23Z
-updated_at: 2026-12-28T01:46:23Z
+updated_at: 2026-12-28T02:17:15Z
 parent: stimming-xo4w
 ---
 
@@ -14,4 +15,4 @@ Stage 6e of stimming-xo4w. Tom, 2026-12-27, on the weather: "Good, now the city"
 - [x] Houses with windows, the office block by the hotel, lit windows at night
 - [x] Cars and buses go on into the city, and none stops short in sight
 - [x] Tests, docs, a look by day, at night and from behind
-- [ ] Tom looks
+- [x] Tom looks: "Good, now the market", 2026-12-27
