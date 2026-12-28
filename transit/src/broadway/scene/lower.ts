@@ -22,7 +22,7 @@ function sheet(roof: number, lift: number, up: boolean) {
 }
 /** A bar over the roof's width at x, short metres less at each end and dy metres from the underside, in pieces that follow the wings. */
 function across(tone: Tone, x: number, roof: number, dy: number, broad: number, thick: number, short = 0) {
-  const w = wide(x) - short, n = 5;
+  const w = wide(x) - short, n = 8;
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const [a, b] = [i / n, (i + 1) / n].map(t => s * t * w); bar(tone, [x, mid + a], [x, mid + b], roofAt(x, a, roof) + dy, roofAt(x, b, roof) + dy, broad, thick); }
 }
 /** The roofs: silver sheets with seams, a white edge, and timber on a white beam under them. */

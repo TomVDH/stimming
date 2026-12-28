@@ -22,8 +22,8 @@ export function middleAt(x: number, roof: number): number {
 }
 /** How far a wing goes from the middle at x: narrow at the hall, and out over the tracks at the platform. */
 export const wide = (x: number) => x < HALL.x1 - 0.65 ? 6.3 : 3.6 + 2.7 * soft(-28, -10, x);
-/** The underside of a roof at x, off metres from the middle. */
-export const roofAt = (x: number, off: number, roof: number = roofOver(x)) => middleAt(x, roof) + ROOF.rise * (Math.abs(off) / 6.3) ** 1.2;
+/** The underside of a roof at x, off metres from the middle. Each wing is round on top, and flat at its edge. */
+export const roofAt = (x: number, off: number, roof: number = roofOver(x)) => { const u = Math.abs(off) / 6.3; return middleAt(x, roof) + ROOF.rise * u * (2.3 - 1.3 * u); };
 /** Where a timber lies under the roof. */
 export const TIMBERS = ROOFS.flatMap(({ from, to }, roof) => { const n = Math.round((to - from - 1) / 3); return Array.from({ length: n + 1 }, (_, i) => ({ x: from + 0.5 + (to - from - 1) * i / n, roof })); });
 
