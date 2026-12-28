@@ -240,6 +240,7 @@ Role: Pass. Systems: none.
 | Edge blur | `soft` | 0 ‰ | 6 ‰ | 1.1 ‰ | The blur’s radius, against the frame height. |
 | Lateral colour | `register` | 0 ‰ | 4 ‰ | 0.4 ‰ | How far red and blue part, against the frame height. |
 | Halation | `glow` | 0 | 2 | 0.5 | Light that spreads round the letters. |
+| Halation colour | `halo` | 0 % | 100 % | 0 % | Share of the picture’s deep colour in the halation; 0 keeps the letters’ colour. |
 | Grain | `grain` | 0 | 1 | 0.3 | Grain strength in the letters. |
 | Grain size | `grainSize` | 0.5 ‰ | 6 ‰ | 1.8 ‰ | The size of one grain, against the frame height. |
 | Grain rate | `fps` | 1 fps | 30 fps | 12 fps | How often the grain changes. |
@@ -525,6 +526,21 @@ Role: Pass. Systems: none.
 | Reflection luma weight | `rDnLuma` | 0 | 20 | 5 | Keeps edges between light and dark; higher blurs across them less. |
 | Reflection depth weight | `rDnDepth` | 0 | 20 | 5 | Keeps edges between near and far things. |
 | Reflection normal weight | `rDnNormal` | 0 | 20 | 5 | Keeps edges where surfaces turn. |
+
+### Baked light
+
+Card: [`shaderbench/?m=bakedlight`](../../shaderbench/?m=bakedlight). Files: `shared/bakedlight-tsl.js`.
+Backends: WebGPU `bakedlight-tsl.js`, WebGL2 `bakedlight-tsl.js`.
+Scene: Stair corner.
+Role: Effect. Systems: none.
+Takes: `lamps`, `ambient`.
+Works with: Screen-space GI and reflections.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Intensity | `gain` | 0× | 2× | 1× | Level of all the baked light. 0 is dark. |
+| Relief | `relief` | 0× | 2× | 1× | How much bumps catch each light. 0 is flat. |
+| Bounce share | `bounce` | 0 % | 100 % | 30 % | How much the surface adds to the bounced light on screen. |
 
 ### Bokeh
 

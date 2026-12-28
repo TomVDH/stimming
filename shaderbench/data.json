@@ -1,6 +1,17 @@
 {
  "date": "2026-12-28",
  "files": {
+  "bakedlight-tsl.js": {
+   "users": [
+    {
+     "id": "depanneur",
+     "name": "Dépanneur",
+     "shelf": "main"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "system-skyweather.js": {
    "users": [
     {

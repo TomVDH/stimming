@@ -28,12 +28,17 @@ export interface Shop {
   dim(): void;
   /** The window's neon alone, 0 to 1. */
   neon(level: number): void;
+  /** The frames, the canopy, the door and the steps. The glass and the prints are not in it. */
+  shell: Group;
 }
 
 const TOP = HOUSE.floor2;
 
+/** Keeps the parts that the Blender front replaces in groups of their own. */
+export interface Shell { all: Group; of(wall: Group): Group }
+
 /** The light box turns twice above the door. Its underside shelters the step. */
-function canopy(g: Group, front: Group, cut: Group, side: Group) {
+function canopy(g: Group, front: Group, cut: Group, side: Group, shell: Shell) {
   const end = FRONT - .21, bend = 1.16, nose = .29;
   const signs: MeshStandardMaterial[] = [];
   // Parallel mitres meet without overlaps at each change of depth.
@@ -42,7 +47,7 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
     const plan = new Shape([new Vector2(-end, -out), new Vector2(-corner, -out),
       new Vector2(out, corner), new Vector2(out, end), new Vector2(-.14, end),
       new Vector2(-.14, CUT), new Vector2(-CUT, .14), new Vector2(-end, .14)]);
-    put(g, new ExtrudeGeometry(plan, { depth: h, bevelEnabled: false }), mat, 0, y).rotation.x = -Math.PI / 2;
+    put(shell.all, new ExtrudeGeometry(plan, { depth: h, bevelEnabled: false }), mat, 0, y).rotation.x = -Math.PI / 2;
   };
   course(M.frame, 2.74, .055, nose);
   course(M.black, 2.795, .715, nose);
@@ -54,7 +59,7 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
     put(f, new PlaneGeometry(width - .038, .655), m, mid, 3.1525, z + .005);
     signs.push(m);
     for (const x of [mid - width / 2, mid + width / 2]) {
-      box(f, M.steel, [x - .017, x + .017], [2.8, 3.5], [z - .025, z + .022]);
+      box(shell.of(f), M.steel, [x - .017, x + .017], [2.8, 3.5], [z - .025, z + .022]);
     }
     icicles(f, mid - width / 2, mid + width / 2, 2.79, z + .022);
   };
@@ -62,14 +67,15 @@ function canopy(g: Group, front: Group, cut: Group, side: Group) {
   panelFace(side, 'TABAGIE • LOTO', (end + bend) / 2, end - bend, nose);
   panelFace(cut, 'BIÈRE ET VIN', 0, (bend + nose) * Math.SQRT2, (CUT - bend + nose) * Math.SQRT1_2);
   const map = transom(), number = new MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff });
-  box(cut, M.iron, [-1.24, 1.24], [2.54, 2.76], [-.04, .05]);
+  const piers = shell.of(cut);
+  box(piers, M.iron, [-1.24, 1.24], [2.54, 2.76], [-.04, .05]);
   put(cut, new PlaneGeometry(1, .188), number, 0, 2.65, .054);
   signs.push(number);
   for (const x of [-1.24, 1.24]) {
-    box(cut, M.trim, [x - .13, x + .13], [0, 2.76], [-.18, .12]);
-    box(cut, M.stone, [x - .15, x + .15], [0, .53], [-.19, .14]);
-    box(cut, M.frame, [x - .14, x + .14], [2.59, 2.74], [-.2, .15]);
-    for (let i = -2; i <= 2; i++) box(cut, M.frame, [x + i * .048 - .008, x + i * .048 + .008], [.54, 2.59], [.12, .13]);
+    box(piers, M.trim, [x - .13, x + .13], [0, 2.76], [-.18, .12]);
+    box(piers, M.stone, [x - .15, x + .15], [0, .53], [-.19, .14]);
+    box(piers, M.frame, [x - .14, x + .14], [2.59, 2.74], [-.2, .15]);
+    for (let i = -2; i <= 2; i++) box(piers, M.frame, [x + i * .048 - .008, x + i * .048 + .008], [.54, 2.59], [.12, .13]);
   }
   return signs;
 }
@@ -81,34 +87,37 @@ export function createShop(wake: () => void): Shop {
   cut.rotation.y = Math.PI / 4;
   cut.position.set(-CUT / 2, 0, -CUT / 2);
   g.add(front, side, cut);
+  const all = new Group(), twins = new Map([front, side, cut].map(f => [f, f.clone()]));
+  all.add(...twins.values());
+  const shell: Shell = { all, of: wall => twins.get(wall)! };
   // The tubes light these; the sign lights those.
   const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [];
-  const signs = canopy(g, front, cut, side), papers: ReturnType<typeof advert>[] = [];
+  const signs = canopy(g, front, cut, side, shell), papers: ReturnType<typeof advert>[] = [];
   const glass = mottledGlass(wake), sills: Site[] = [];
   let open = true, cold = true;
 
   /** The glass front on one street, from x0 to x1. */
   const face = (f: Group, x0: number, x1: number, pane: Pane) => {
-    const a = x0 + 0.3, b = x1 - 0.3, mid = (a + b) / 2;
-    box(f, M.green, [x0, x1], [0, 0.65], [-0.25, 0]);
-    box(f, M.green, [x0, x1], [2.75, TOP], [-0.25, 0]);
-    box(f, M.green, [x0, a], [0, TOP], [-0.25, 0.02]);
-    box(f, M.green, [b, x1], [0, TOP], [-0.25, 0.02]);
+    const a = x0 + 0.3, b = x1 - 0.3, mid = (a + b) / 2, s = shell.of(f);
+    box(s, M.green, [x0, x1], [0, 0.65], [-0.25, 0]);
+    box(s, M.green, [x0, x1], [2.75, TOP], [-0.25, 0]);
+    box(s, M.green, [x0, a], [0, TOP], [-0.25, 0.02]);
+    box(s, M.green, [b, x1], [0, TOP], [-0.25, 0.02]);
     for (const x of [(a + mid) / 2, (mid + b) / 2]) {
-      sillSnow(f, sills, (u, v, h) => [x + u * ((b - a) / 4 - .012), .64 + h, .063 + v * .071], .077, x);
+      sillSnow(s, sills, (u, v, h) => [x + u * ((b - a) / 4 - .012), .64 + h, .063 + v * .071], .077, x);
     }
     for (const x of [a, mid, b]) {
-      box(f, M.iron, [x - .045, x + .045], [.65, 2.75], [-.12, .03]);
-      box(f, M.trim, [x - .031, x + .031], [.65, 2.75], [.03, .052]);
-      box(f, M.frame, [x - .028, x - .018], [.65, 2.75], [.052, .059]);
+      box(s, M.iron, [x - .045, x + .045], [.65, 2.75], [-.12, .03]);
+      box(s, M.trim, [x - .031, x + .031], [.65, 2.75], [.03, .052]);
+      box(s, M.frame, [x - .028, x - .018], [.65, 2.75], [.052, .059]);
     }
-    for (const y of [.71, 2.707]) box(f, M.trim, [a, b], [y - .034, y + .034], [-.12, .022]);
+    for (const y of [.71, 2.707]) box(s, M.trim, [a, b], [y - .034, y + .034], [-.12, .022]);
     for (const x of [(a + mid) / 2, (mid + b) / 2]) {
       put(f, paneGlass((b - a) / 2, 2.05, x < mid ? 0 : 1, f === side), glass, x, 1.725, -.003);
     }
     for (const slot of pane.sheets) papers.push(advert(f, slot));
-    for (let x = a; x < b; x += .24) box(f, M.iron, [x, x + .01], [.06, .63], [0, .015]);
-    box(f, M.steel, [a, b], [.57, .64], [0, .12]);
+    for (let x = a; x < b; x += .24) box(s, M.iron, [x, x + .01], [.06, .63], [0, .015]);
+    box(s, M.steel, [a, b], [.57, .64], [0, .12]);
     // The beam does the rest: this is the light that the glass scatters.
     byTubes.push(panel(f, TUBE, 2.5, b - a, 2, mid, 1.7, 0.04));
     bySign.push(panel(f, ok(0.95, 0.04, 90), 2.6, b - a, 0.6, mid, 3.15, 0.36, 0.7));
@@ -128,12 +137,13 @@ export function createShop(wake: () => void): Shop {
 
   // The cut: a door between two panes, two steps up.
   const w = CUT * Math.SQRT1_2;
-  box(cut, M.green, [-w, w], [2.6, TOP], [-0.2, 0]);
-  for (const x of [-w, -0.55, 0.55, w]) box(cut, M.trim, [x - 0.05, x + 0.05], [0.3, 2.6], [-0.12, 0]);
-  box(cut, M.green, [-w, -0.55], [0, 0.65], [-0.2, 0]);
-  box(cut, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
-  box(cut, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
-  const { sheets, blades } = threshold(front, side, cut, glass);
+  const door = shell.of(cut);
+  box(door, M.green, [-w, w], [2.6, TOP], [-0.2, 0]);
+  for (const x of [-w, -0.55, 0.55, w]) box(door, M.trim, [x - 0.05, x + 0.05], [0.3, 2.6], [-0.12, 0]);
+  box(door, M.green, [-w, -0.55], [0, 0.65], [-0.2, 0]);
+  box(door, M.green, [0.55, w], [0, 0.65], [-0.2, 0]);
+  box(door, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
+  const { sheets, blades } = threshold(front, side, cut, glass, shell);
   sheets.push(catNotice(front, wake), doorDecals(cut, wake));
   for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
   const sheet = new Image();
@@ -184,6 +194,7 @@ export function createShop(wake: () => void): Shop {
     g.add(p);
   }
   bake(g);
+  g.add(bake(all));
 
   const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity);
   // These shine by the tubes' light: their own colours at level 1.
@@ -205,7 +216,7 @@ export function createShop(wake: () => void): Shop {
     neon.emissiveIntensity = open ? 4 * k * tubeLevel : 0;
   };
   return {
-    group: g, posters, sills,
+    group: g, shell: all, posters, sills,
     dim,
     neon(level: number) { if (level !== tubeLevel) { tubeLevel = level; neon.emissiveIntensity = open ? 4 * LEVEL.shop.value * level : 0; } },
     set(on) {

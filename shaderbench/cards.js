@@ -55,6 +55,7 @@ import { CLOUDS_FX, STORMBASE_FX, cloudIdle } from '../shared/clouds-fx.js';
 import { GLOW_FX } from '../shared/glow-fx.js';
 import { BOKEH_FX } from '../shared/bokeh-fx.js';
 import { BURNIN_FX } from '../shared/burnin-fx.js';
+import { BAKEDLIGHT_FX } from '../shared/bakedlight-fx.js';
 import { GI_FX, SCREENLIGHT_FX, SSR_FX } from '../shared/screenlight-fx.js';
 import { GOBO_FX } from '../shared/gobo-fx.js';
 import { PROBEGI_FX } from '../shared/probegi-fx.js';
@@ -684,6 +685,14 @@ export const BENCH = {
     knobs: [...SCREENLIGHT_FX.rows.map(r => r.slice(0, 6)), ...SCREEN_LAB], dev: ['gi', 'ssr'],
     names: { ...SCREENLIGHT_FX.names, show: ['Lit', 'AO', 'GI', 'SSR'], view: ['Room', 'Floor'] },
     nameTips: { ...SCREENLIGHT_FX.nameTips, show: ['The lit frame.', 'Contact shade alone.', 'Bounced light alone.', 'Reflections alone.'], view: ['High, over the whole room.', 'Low, along the floor.'] } },
+  // Still parts with their light from Blender (stimming-c7n3). bakedbench.js draws a small stair: Albedo has no baked part.
+  bakedlight: { name: 'Baked light', file: 'bakedlight-tsl.js',
+    family: 'light', scene: 'Stair corner', sheet: true, load: () => import('./bakedbench.js'), needs: 'WebGPU or WebGL2', read: backendRead, dragsKnobs: true, off: { gain: 0 }, looks: [['Live lamps', { source: 1 }], ['No relief', { relief: 0 }]],
+    hide: (k, v) => k === 'relief' && v.source === 1,
+    units: { lamp: [1, '\u00d7', 2], window: [1, '\u00d7', 2], sky: [1, '\u00d7', 2], yaw: [1, '\u00b0', 0], pitch: [1, '\u00b0', 0], zoom: [1, '\u00d7', 2] },
+    ...fromFront(BAKEDLIGHT_FX, [['source', 'Light source', 0, 1, 1, 0], ['lamp', 'Street lamp', 0, 2, 0.01, 1], ['window', 'Window', 0, 2, 0.01, 1], ['sky', 'Night sky', 0, 2, 0.01, 1], ['yaw', 'Yaw', -75, 75, 1, -24], ['pitch', 'Pitch', -5, 60, 1, 8], ['zoom', 'Zoom', 0.6, 4, 0.05, 1]], {
+      source: 'The baked light, or the same lamps live.', lamp: 'Level of the street lamp. It changes live, with no new bake.', window: 'Level of the lit window.', sky: 'Level of the light from the whole sky.', yaw: 'Turns the camera, as a drag on the picture does.', pitch: 'Tilts the camera.', zoom: 'How near the camera stands.',
+    }), names: { source: ['Baked', 'Live lamps'] }, nameTips: { source: ['Blender worked out the light, with its bounces.', 'Three lamps of three.js. The window throws no shadow.'] } },
   // Disc bokeh from depth, on three 0.186.1: albedobench.js draws it on Albedo, bokehbench.js on a plain lamp scene.
   bokeh: { name: 'Bokeh', file: 'bokeh-tsl.js',
     family: 'light', sheet: true, ...onAlbedo('scene'), load: v => (v.scene === ON_ALBEDO ? import('./albedobench.js').then(m => m.blurred) : import('./bokehbench.js')), off: true, read: backendRead,
