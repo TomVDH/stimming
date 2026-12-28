@@ -837,7 +837,7 @@ Works with: Weather.
 
 | Knob | Key | Low | High | Default | Tip |
 |---|---|---|---|---|---|
-| Fall speed | `fall` | 0 m/s | 12 m/s | 1.1 m/s | How fast the drops fall. |
+| Fall speed | `fall` | 0 m/s | 14 m/s | 1.1 m/s | How fast the drops fall. |
 | Drop radius | `radius` | 0 mm | 4 mm | 1.8 mm | The size of a drop or a flake. |
 | Radius variance | `radiusVar` | 0 mm | 4 mm | 1.6 mm | How much the size varies from drop to drop. |
 | Drift width | `flutter` | 0 m | 1 m | 0.35 m | How far a flake drifts side to side. |
@@ -1348,6 +1348,53 @@ Gives: `cover`, `time`, `cloudTravel`, `cloudLight`, `storm`, `dt`, `wind`, `rai
 |---|---|---|---|---|---|
 | Storm | `storm` | 0 % | 100 % | 20 % | Wind, cloud and rain or snow, as one value. |
 | Fog | `fog` | 0 % | 100 % | 0 % | Fog thickens the air and stills the wind. |
+| Wind speed | `speed` | 0 m/s | 40 m/s | 0 m/s | Mean wind near the ground. |
+| Direction | `bearing` | 0° | 360° | 110° | Downwind, clockwise from north. |
+| Gust strength | `gustStrength` | 0 % | 100 % | 35 % | How much the wind varies. Zero holds it steady. |
+| Gust frequency | `gustRate` | 0.1× | 5× | 1× | How fast gusts come and go. |
+| Cloud speed | `upper` | 0 m/s | 80 m/s | 14 m/s | Wind at the low cloud layer. |
+| Haze | `hazeLevel` | 0 % | 100 % | 25 % | How much haze scatters the light. |
+| Fog density | `mist` | 0 /km | 50 /km | 0 /km | Ground density. Visibility in km is about 3 divided by this number. |
+| Fog height | `height` | 1 m | 500 m | 200 m | Height where fog density falls to 37 % of its ground value. |
+| Direct sunlight | `sunShare` | 0 % | 100 % | 100 % | Share of direct light that crosses the fog. |
+| Wetness | `wet` | 0 % | 100 % | 0 % | Water on the ground. Auto follows rainfall over time. |
+| Wetting time | `wets` | 0.1 s | 120 s | 5 s | Seconds to gain 63 % of the water still to accumulate. |
+| Drying time | `dries` | 0.1 s | 300 s | 12 s | Seconds to lose 63 % of the excess water. |
+| Cloud cover | `clouddeck_cover` | 0 % | 100 % | 25 % | How much of the sky the low clouds fill: 0 is clear, 1 is overcast. |
+| Cloud base | `clouddeck_base` | 0.3 km | 4 km | 1.4 km | Height of the underside before any folds or wall cloud, in km. |
+| Cloud top | `clouddeck_top` | 0.8 km | 8 km | 3.6 km | The tallest a cloud can stand, in km. Scattered cloud reaches about half of it. |
+| Density | `clouddeck_dens` | 1 /km | 30 /km | 9 /km | Light lost per km of cloud. Low is thin and hazy, high is solid and white. |
+| Pattern | `clouddeck_pattern` | 0 | 40 | 1 | Another stretch of the same sky. |
+| High cloud | `clouddeck_high` | 0 % | 100 % | 30 % | How much of the sky the thin high sheet fills. It turns red from below after sunset. |
+| High cloud height | `clouddeck_sheet` | 5 km | 12 km | 7 km | In km. A higher sheet keeps the sun longer after sunset. |
+| Type | `kind` | Auto | Hail | Auto | Auto blends drizzle, rain and downpour as intensity rises. |
+| Fall intensity | `amount` | 0 % | 100 % | 0 % | How much rain, snow or ice falls. Zero stops the fall. |
+| Fall speed | `precip_fall` | 0 m/s | 14 m/s | 1.1 m/s | How fast the drops fall. |
+| Drop radius | `precip_radius` | 0 mm | 4 mm | 1.8 mm | The size of a drop or a flake. |
+| Radius variance | `precip_radiusVar` | 0 mm | 4 mm | 1.6 mm | How much the size varies from drop to drop. |
+| Drift width | `precip_flutter` | 0 m | 1 m | 0.35 m | How far a flake drifts side to side. |
+| Drift rate | `precip_rate` | 0 rad/s | 4 rad/s | 1.3 rad/s | How fast a flake drifts. |
+| Drift variance | `precip_rateVar` | 0 rad/s | 4 rad/s | 2.1 rad/s | How much the drift speed varies. |
+| Phase g | `precip_lobe` | -0.5 | 0.95 | 0.55 | Above 0, drops shine when the lamp is behind them. |
+| Exposure time | `precip_expo` | 0 ms | 100 ms | 17 ms | The length of the streak: how far a drop falls in one exposure. |
+| Puddles | `wetground_puddles` | 0 % | 100 % | 50 % | How much of the ground lies under water in heavy rain. |
+| Darkening | `wetground_dark` | 0 % | 100 % | 50 % | How much darker a wet surface is. |
+| Film roughness | `wetground_film` | 0.05 | 1 | 0.3 | Low is a smooth film that mirrors clearly. |
+| Puddle roughness | `wetground_still` | 0 | 0.6 | 0.16 | Low is still, clean water; high blurs the reflection in a puddle. |
+| Rain rings | `wetground_rings` | 0 % | 100 % | 100 % | The rings that drops make in the puddles. |
+| Swell slope | `water_swell` | 0 | 0.04 | 0.012 | The long waves’ slope. |
+| Chop slope | `water_chop` | 0 | 0.4 | 0.16 | The fine waves’ slope. |
+| Wave grouping | `water_sets` | 0 | 1 | 0.5 | 0 is even waves; 1 is groups with calm between. |
+| Rain ripples | `water_rain` | 0 | 1 | 0 | How hard the rain falls on the water. |
+| Ripple size | `water_ringSize` | 0.1× | 3× | 0.6× | 1 makes rings up to 1.4 m wide. |
+| Drop amount | `glass_wet` | 0 | 1.4 | 1 | How many beads and runs the pane holds. |
+| Large-drop cull | `glass_strip` | 0 | 1 | 1 | Thins out the big beads. |
+| Drop density | `glass_dens` | 0 | 2 | 1 | Thins out all beads. |
+| Trail length | `glass_tl0` | 0 | 4 | 1 | How long the wet trail behind a run is. |
+| Stick-slip | `glass_stick` | 0 | 1 | 0 | How much a run clings before it slips; 0 slides freely. |
+| Condensation | `glass_fog` | 0 % | 100 % | 0 % | Mist over the glass, from clear to fogged up. |
+| Condensation edge | `glass_grow` | 0 % | 100 % | 0 % | Mist that grows in from the edge of the pane. |
+| Drop scale | `glass_scale` | 0.1 | 2 | 0.45 | Lower makes bigger drops. |
 
 ### Wet pane
 

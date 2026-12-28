@@ -5,6 +5,7 @@ import { makeConditions } from '../../shared/conditions.js';
 import { dayAt } from '../../shared/daytime.js';
 import { GLASS_FX, WETGLASS_FX } from '../../shared/glass-fx.js';
 import { makeSkyWeather } from '../../shared/system-skyweather.js';
+import { makeSea } from '../../shared/system-seastate.js';
 import { makeWetPane, SIM_RATES } from '../../shared/system-wetpane.js';
 import { wetGlassMotion } from '../../shared/wetglass.js';
 import type { Kit, Through } from './through.js';
@@ -105,26 +106,30 @@ export async function throughPost({ renderer, camera, shoot, raw }: Kit): Promis
  * The scene holds the hour, the clouds and the fog; the system gives each joined module its signals.
  * A module joins when its switch is on: its files load then.
  */
-export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> {
+export async function throughSkyWeather(kit: Kit, post: Post, weather: ReturnType<typeof import('../../shared/bay-light.js').bayConditions>, controls: ReturnType<typeof import('../../shared/weather-tuning.js').weatherTuning>): Promise<Through> {
   const { renderer, shoot, raw, ask, read } = kit, gl = raw!, look = sight(kit);
   // The drops add to the scene's light, and the picture keeps the scene's own tone curve.
   const out = { ...post('precip', {}), glow: false, grade: false, vig: 0, grain: 0, curve: 'ouFilmAces' };
-  const weather = makeConditions({ storm: 0, fog: 0 });
-  let v: Record<string, any> = { hour: 12 }, left: Record<string, any> | null = null, split = 0, t = 0, gone = false;
+  let v: Record<string, any> = { hour: 12 }, tune: Record<string, number> = {}, t = weather.time, gone = false, lastWet = -1;
   const env = makeSkyWeather({ day: { at: () => dayAt(v.hour) }, weather });
+  const sea = makeSea({ from: env });
+  kit.lab.joinWeather?.(env, sea);
   /** The bench that draws the drops, and the drops' values for this rain. */
-  let b: any = null, rain: Record<string, number> | null = null, loading = false, pfRain: (air: number) => Record<string, number>;
+  let b: any = null, rain: Record<string, number | string> | null = null, loading = false;
+  let profile: typeof import('../../shared/precipfield.js').pfProfile, move: ReturnType<typeof import('../../shared/precipfield.js').pfMotion>;
   /** The pane's values for this weather; null when the pane is not joined. */
   let pane: Record<string, any> | null = null;
   const motion = wetGlassMotion();
   const takePane = (now: { paneRain?: number; paneMist?: number; wind?: { x: number; z: number } }, dt: number) => {
     const m = motion.step(dt, Math.hypot(now.wind?.x ?? 0, now.wind?.z ?? 0));
     pane = { ...GLASS_FX.defaults, scene: 0, call: 'system', pmodel: 0, hour: v.hour, wet: now.paneRain ?? 0, fog: now.paneMist ?? 0, flow: m.flow, mx: m.m[0], my: m.m[1] };
+    for (const k of ['strip', 'dens', 'tl0', 'stick', 'grow', 'scale']) pane[k] = v[`glass_${k}`];
   };
   const wants = () => !!(v.rainOn || v.paneOn);
-  const takeRain = (now: { rain?: number }) => {
-    const r = pfRain(now.rain ?? 0);
-    rain = r.count > 0 ? { scene: 0, call: 'rain', flutter: 0, rate: 0, rateVar: 0, ...PF_LENS, ...r, count: Math.round(PF_N * r.count) } : null;
+  const takeRain = (now: { rain?: number; wind?: { x: number; z: number } }, dt: number) => {
+    const r = profile(now.rain ?? 0, tune), wind = now.wind ?? { x: 0, z: 0 }, m = kit.camera.matrixWorld.elements;
+    const at = move(dt, { x: wind.x * m[0] + wind.z * m[2], z: wind.x * m[8] + wind.z * m[10] }, r);
+    rain = r.count > 0 ? { scene: 0, call: 'rain', ...PF_LENS, ...r, ...at, gone: at.fall, fall: r.fall, count: Math.round(PF_N * r.count) } : null;
   };
   /** Joins and leaves the modules by their switches. */
   const sync = () => {
@@ -137,7 +142,8 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
   const loadRain = async () => {
     loading = true;
     const [{ bench }, field] = await Promise.all([import('../bench.js' as string), import('../../shared/precipfield.js' as string)]);
-    pfRain = field.pfRain;
+    profile = field.pfProfile;
+    move = field.pfMotion();
     if (gone) return;
     clean(gl);
     b = await bench(gl, {
@@ -153,28 +159,28 @@ export async function throughSkyWeather(kit: Kit, post: Post): Promise<Through> 
     ask();
   };
   return {
-    after: true, splits: ['values'],
-    set(next, other = null, at = 0) {
-      v = next; left = other; split = at;
-      weather.set({ storm: next.storm ?? 0, fog: next.fog ?? 0 });
+    after: true, splits: [],
+    set(next) {
+      v = next;
+      tune = controls.tune(v);
       if (wants() && !loading) loadRain();
       else if (b) sync();
       env.to(t);
+      sea.to(t);
       read({ rain: env.now.rain ?? 0, wet: env.now.wet ?? 0, wind: Math.hypot(env.now.wind?.x ?? 0, env.now.wind?.z ?? 0), joined: env.joined.length });
     },
-    tick(dt) { t += Math.min(0.05, dt); env.to(t); },
+    tick(dt) {
+      t += dt;
+      env.to(t);
+      sea.to(t);
+      if (Math.round(weather.wet * 100) !== lastWet) { lastWet = Math.round(weather.wet * 100); read({ wet: weather.wet }); }
+    },
     show() {
       if (!b || (!rain && !pane)) { shoot.show(); return; }
       const { width: w, height: h } = renderer.domElement;
       clean(gl);
-      // One side of the picture: the pane over the rain, the rain alone, or the bare scene.
-      const side = (on: Record<string, any>, clip: number) => {
-        const drops = on.rainOn && rain ? rain : null;
-        if (on.paneOn && pane) b.draw('glass', { ...pane, rain: drops }, w, h, t, out, undefined, clip);
-        else b.draw('precip', drops ?? { ...NO_RAIN, ...PF_LENS }, w, h, t, out, undefined, clip);
-      };
-      if (left) side(left, 0);
-      side(v, left ? Math.round(split * w) : 0);
+      if (pane) b.draw('glass', { ...pane, rain }, w, h, t, out);
+      else b.draw('precip', rain, w, h, t, out);
       shoot.reset();
     },
     dispose() { gone = true; if (b) b.open = false; },

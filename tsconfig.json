@@ -75,6 +75,7 @@
     "shared/ocean-sky.js",
     "shared/clouddeck.js",
     "shared/conditions.js",
+    "shared/weather-tuning.js",
     "shared/bay-light.js",
     "shared/three-post.js",
     "shared/probecam.js",

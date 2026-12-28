@@ -123,7 +123,7 @@ function systemWiring(sys, card, bench) {
     name: sys.name, roles: ['System'],
     takes: signals.map(s => ({ ...row(s), from: s === 'dt' ? [ref(CLOCK)] : sys.gives?.includes(s) ? [{ id: sys.id, name: sys.name, card: null }] : drivers.filter(d => FRONTS[d].gives.includes(s)).map(ref) })),
     gives: signals.map(s => ({ ...row(s), to: takers.filter(f => f.takes?.[s] !== undefined).map(f => ref(f.id)) })),
-    partners: [], examples: [],
+    partners: [], examples: card.fx?.example ? [card.fx.example] : [],
     // A module that takes no signal: the system reads its state.
     reads: takers.filter(f => !Object.keys(f.takes ?? {}).length).map(f => ref(f.id)),
     systems: [{ id: sys.id, name: sys.name, file: `shared/system-${sys.id}.ts`, code: codeFor(sys, fronts) }],

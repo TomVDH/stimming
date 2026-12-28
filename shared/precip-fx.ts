@@ -11,7 +11,7 @@ export const PRECIP_FX = {
   neutral: { radius: 0, radiusVar: 0 },
   units: { fall: [1, ' m/s', 2], radius: [1000, ' mm', 2], radiusVar: [1000, ' mm', 2], flutter: [1, ' m', 2], rate: [1, ' rad/s', 2], rateVar: [1, ' rad/s', 2], expo: [1000, ' ms', 0] },
   rows: [
-    ['fall', 'Fall speed', 0, 12, 0.01, PF_SNOW.fall, 'How fast the drops fall.'],
+    ['fall', 'Fall speed', 0, 14, 0.01, PF_SNOW.fall, 'How fast the drops fall.'],
     ['radius', 'Drop radius', 0, 0.004, 0.0001, PF_SNOW.radius, 'The size of a drop or a flake.'],
     ['radiusVar', 'Radius variance', 0, 0.004, 0.0001, PF_SNOW.radiusVar, 'How much the size varies from drop to drop.'],
     ['flutter', 'Drift width', 0, 1, 0.01, PF_SNOW.flutter, 'How far a flake drifts side to side.'],

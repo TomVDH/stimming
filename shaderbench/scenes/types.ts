@@ -36,6 +36,8 @@ export type Knob = readonly [key: string, label: string, lo: number, hi: number,
 export type Values = Record<string, number>;
 
 export type LabScene = {
+  /** Optional weather layers made by the scene, under the same clock as the foreground. */
+  joinWeather?(env: import('../../shared/system-skyweather.js').SkyWeather, sea: import('../../shared/system-seastate.js').SeaSystem): void;
   readonly id: string;
   readonly group: Group;
   /** Draws behind the group; a far layer, or a plain colour. */

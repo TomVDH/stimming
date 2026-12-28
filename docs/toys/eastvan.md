@@ -46,6 +46,7 @@ A diorama of East Vancouver in Toy-town 3D: a house, its yard, the back lane and
 | Drag | Turns the camera; in the View, a small look round |
 | Time of day (View) | Dawn, Noon, Golden, Dusk, Night; Hour slides through the whole day |
 | Weather (View) | Clear, Clouds, Fog, Rain |
+| Weather (View, Dev) | [Shared weather controls](../guides/weather.md#tune-the-connected-effects), transition time, editable presets and JSON. Fog tunes the inlet. Atmosphere tunes near air. Water controls the lane's rain rings. |
 | Settings | Quality |
 
 `?at=1` to `?at=6` opens a stop, and `?at=view` the View. In the View, `?hour=`, `?sky=`, `?spot=`, `?gl` (WebGL2), `?bench` and `?dev` also work.

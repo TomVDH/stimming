@@ -1,4 +1,5 @@
 import type { BarSpec, BarUI, ChoiceOption, ActionSpec, SettingRow, SliderSpec, ControlHandle } from './stim.js';
+import { autoMode } from './signal-core.js';
 interface Sheet { el: HTMLDivElement & { _run?: number }; anchor: HTMLElement; flash: HTMLElement; pop: boolean; open(on: boolean): void; }
 type SheetPart = (cls: string, title: string, anchor: HTMLElement, pop?: boolean) => Sheet;
 type Option<T> = Omit<ChoiceOption, 'value'> & { value: T };
@@ -418,6 +419,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 input.style.setProperty('--v', `${((Number(input.value) - min) / (max - min || 1)) * 100}%`);
             });
             el.append(input, v);
+            if (row.auto) syncers.push(autoMode(el, row.label, row.auto));
             return el;
         }
         
@@ -671,8 +673,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             if (spec.dev?.some(r => r.id.includes('.'))) {
                 const fxText = async () => {
                     const [{ fxJson }, { DEV_ROWS }] = await Promise.all([import('./fx-presets.js'), import('./devrows.js')]);
-                    const rows = spec.dev!.map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));
-                    return fxJson(id, rows, Object.keys(DEV_ROWS));
+                    const rows = spec.dev!.filter(r => r.fxExport === undefined).map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));
+                    const systems = spec.dev!.flatMap(r => r.fxExport ? [r.fxExport()] : []);
+                    return fxJson(id, rows, Object.keys(DEV_ROWS), systems);
                 };
                 const flash = (b: HTMLElement, word: string, was: string) => { b.textContent = word; setTimeout(() => { b.textContent = was; }, 1200); };
                 const copy = btn('sg-word', 'Copy FX');

@@ -164,6 +164,20 @@ export function pfRain(air) {
   };
 }
 
+/** The continuous rain curve, or one kind at the same intensity. Individual edits take priority.
+ * @param {number} amount
+ * @param {Record<string,number>} tune
+ */
+export function pfProfile(amount, tune = {}) {
+  const auto = pfRain(amount);
+  const kind = Object.values(PF_KINDS)[(tune.kind ?? 0) - 1];
+  const p = kind ? { ...kind, count: kind.count * amount, carry: auto.carry } : { flutter: 0, rate: 0, rateVar: 0, ...auto };
+  for (const key of /** @type {const} */ (['fall', 'radius', 'radiusVar', 'flutter', 'rate', 'rateVar', 'lobe', 'expo'])) {
+    p[key] = tune[`precip_${key}`] ?? p[key];
+  }
+  return p;
+}
+
 /**
  * One field accumulates travel in metres for pfPlace().
  * The streak uses the same velocity as the moving drops.

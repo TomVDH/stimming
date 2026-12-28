@@ -346,6 +346,25 @@
 .sg-dev-row .sg-word { height: 28px; padding: 0 8px; margin-left: -8px; font-size: 11px; }
 .sg-dev-row .sg-step .sg-ico { width: 26px; min-width: 26px; height: 26px; font-size: 16px; }
 .sg-dev-row .sg-step-now { min-width: 0; font-size: 11px; }
+.sg-dev .sg-dev-row.sg-driven {
+  grid-template-columns: minmax(0, 1.35fr) 46px minmax(45px, 1fr) 76px !important;
+  column-gap: 5px;
+}
+.sg-dev-row.sg-driven .sg-auto { font-size: 10px; height: 30px; min-width: 0; padding: 0; opacity: 0.68; }
+.sg-dev-row.sg-driven .sg-auto[aria-pressed="true"] { color: var(--acc-ink); opacity: 1; }
+.sg-dev-row.sg-driven .sg-dev-v { white-space: nowrap; }
+.sg-dev-row.sg-driven .ticks { grid-column: 3 !important; }
+.sg-weather-json {
+  width: min(440px, 85vw); padding: 16px 16px 0; margin: auto; border: 1px solid #ffffff30;
+  background: var(--sheet, #141419); color: #fff; font: inherit; font-size: 13px;
+}
+.sg-weather-json::backdrop { background: #0008; }
+.sg-weather-json textarea {
+  display: block; box-sizing: border-box; resize: vertical; width: 100%; height: min(30vh, 260px);
+  margin: 14px 0 6px; padding: 10px; color: inherit; background: #ffffff0c; border: 1px solid #ffffff36;
+  font: 13px/1.4 monospace; text-transform: none; user-select: text;
+}
+.sg-weather-json [role="alert"] { color: var(--acc-ink); text-transform: none; }
 /* A narrow stage: a drawer above the bar, at most half the stage. */
 @container stim (width < 640px) {
   .sg-sheet.sg-dev, .sg-sheet.sg-dev[data-dock="left"] {

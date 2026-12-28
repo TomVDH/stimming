@@ -2,6 +2,7 @@
 // The card panel: one layout for every Shader bench card, built from its data in cards.js.
 // Order: run, backend, the card's own rows, model, compare, module knobs, lab knobs.
 import { marksOf } from './cards.js';
+import { autoMode } from '../shared/signal-core.js';
 import { FIG_H, FIG_W } from './figs.js';
 import { defaultValues, neutralValues, sidesOf, wiring } from './values.js';
 
@@ -138,6 +139,8 @@ export function cardPanel(o) {
   const els = [];
   /** Each knob's row, by key. @type {Map<string, { show: () => void, row: HTMLElement }>} */
   const knobs = new Map();
+  const tuning = card.tuning;
+  tuning?.follow(v);
   const base = defaultValues(card, o.v);
   // The Dev sheet rests at neutral: a lit name is a knob that shows in the picture.
   const rest = dev ? { ...base, ...neutralValues(card, card.fx ? Object.keys(card.fx.defaults) : [], v.call) } : base;
@@ -145,10 +148,17 @@ export function cardPanel(o) {
   const figs = [];
   let due = 0;
   const redraw = () => { due ||= requestAnimationFrame(() => { due = 0; for (const f of figs) f(); }); };
-  const change = () => { redraw(); o.change(); };
+  const change = () => {
+    if (tuning) {
+      tuning.follow(v, frame.live.wet);
+      for (const k of tuning.driven) knobs.get(k)?.show();
+    }
+    redraw(); o.change();
+  };
   const set = (/** @type {Values} */ patch) => {
     const at = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.f;
     Object.assign(v, patch);
+    tuning?.follow(v);
     o.rebuild();
     o.change();
     // The rebuilt control takes the focus back.
@@ -163,7 +173,8 @@ export function cardPanel(o) {
     const own = defaultValues(card, v), keys = Object.keys(card.fx?.defaults ?? {}).filter(k => v[k] !== own[k]);
     const picks = Object.fromEntries((card.picks ?? []).map((/** @type {any} */ p) => [p.key, v[p.key]]));
     const label = at.querySelector('span') ?? at, was = label.textContent;
-    try { await navigator.clipboard.writeText(JSON.stringify({ [card.fx?.id ?? o.id]: { ...picks, ...(card.model && { version: v.version }), ...Object.fromEntries(keys.map(k => [k, v[k]])) } })); label.textContent = 'Copied'; } catch { label.textContent = 'No clipboard'; }
+    if (tuning) { if (await tuning.copy(v)) label.textContent = 'Copied'; }
+    else try { await navigator.clipboard.writeText(JSON.stringify({ [card.fx?.id ?? o.id]: { ...picks, ...(card.model && { version: v.version }), ...Object.fromEntries(keys.map(k => [k, v[k]])) } })); label.textContent = 'Copied'; } catch { label.textContent = 'No clipboard'; }
     setTimeout(() => { label.textContent = was; }, 1200);
   };
   const copyWord = () => { const w = wordOf(RUN_NAME.copy, null, () => copy(w), card.tips?.copy ?? RUN_TIP.copy); return w; };
@@ -268,8 +279,13 @@ export function cardPanel(o) {
     if (!r.check) Object.assign(inp, { min: r.lo, max: r.hi, step: r.step });
     if (r.tip && !dev) inp.title = r.tip;
     inp.disabled = !!r.lock;
+    const driven = tuning?.driven.has(r.k), hold = `hold_${r.k}`;
+    const mode = driven ? autoMode(row, r.label, {
+      manual: () => !!v[hold], toggle: () => { v[hold] = +!v[hold]; change(); },
+    }) : null;
     const show = () => {
-      const x = r.at[r.k], off = !r.lock && r.def != null && Math.abs(x - r.def) > r.step / 2;
+      mode?.();
+      const x = r.at[r.k], off = driven ? !!v[hold] : !r.lock && r.def != null && Math.abs(x - r.def) > r.step / 2;
       if (r.check) inp.checked = !!x; else inp.value = x;
       out.textContent = r.fmt(x);
       if (dev) inp.style.setProperty('--v', `${(x - r.lo) / (r.hi - r.lo || 1) * 100}%`);
@@ -278,8 +294,8 @@ export function cardPanel(o) {
       name.tabIndex = off ? 0 : -1;
       if (off) { name.setAttribute('role', 'button'); name.setAttribute('aria-label', `Reset ${r.label}`); } else { name.removeAttribute('role'); name.removeAttribute('aria-label'); }
     };
-    inp.addEventListener('input', () => { r.at[r.k] = r.check ? +inp.checked : +inp.value; show(); r.moved(); });
-    const reset = (/** @type {Event} */ e) => { e.preventDefault(); if (!row.classList.contains('moved')) return; r.at[r.k] = r.def; show(); r.moved(); };
+    inp.addEventListener('input', () => { if (driven) v[hold] = 1; r.at[r.k] = r.check ? +inp.checked : +inp.value; show(); r.moved(); });
+    const reset = (/** @type {Event} */ e) => { e.preventDefault(); if (!row.classList.contains('moved')) return; if (driven) v[hold] = 0; r.at[r.k] = r.def; show(); r.moved(); };
     name.addEventListener('click', reset);
     name.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') reset(e); });
     show();
@@ -371,11 +387,15 @@ export function cardPanel(o) {
    * @param {string} name @param {HTMLElement} rows @param {Values} to @param {Values} at What holds the values.
    */
   function resetRow(name, rows, to, at) {
-    const far = () => Object.keys(to).some(k => Math.abs(+at[k] - to[k]) > 1e-6);
+    const far = () => Object.keys(to).some(k => tuning?.driven.has(k) ? tuning.manual(at, k) : Math.abs(+at[k] - to[k]) > 1e-6);
     const b = el('button', { type: 'button', className: 'sg-btn', innerHTML: RESET, title: `Set every control in ${name} to neutral.` });
     b.setAttribute('aria-label', `Reset ${name}`);
     b.dataset.f = `reset ${name}`;
-    b.addEventListener('click', () => { if (!far()) return; Object.assign(at, to); set({}); });
+    b.addEventListener('click', () => {
+      if (!far()) return;
+      for (const k of Object.keys(to)) if (tuning?.driven.has(k)) at[`hold_${k}`] = 0;
+      Object.assign(at, to); set({});
+    });
     // The button keeps the focus when it has nothing to do.
     const show = () => b.setAttribute('aria-disabled', String(!far()));
     figs.push(show);
@@ -569,6 +589,10 @@ export function cardPanel(o) {
     runRow.hidden = !acts.length && !rows.length && !frame.note;
     // Driven roots move with the toy's call: the knobs show what the shader got.
     if (w) for (const s of knobs.values()) s.show();
+    if (tuning && frame.live.wet != null && !tuning.manual(v, 'wet')) {
+      v.wet = frame.live.wet;
+      knobs.get('wet')?.show();
+    }
     extra?.update();
     if (card.pinned && shownLive !== frame.live) { shownLive = frame.live; redraw(); }
   }

@@ -13,7 +13,7 @@ const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (
 export function airOver(storm, fog) {
   const w = weather(storm, { fog }), rain = ease(0.42, 1, storm);
   return {
-    ...w, air: rain, clouds: ease(0, 0.05, storm) * (0.14 + 0.78 * ease(0, 0.62, storm)), high: 0.55 * ease(0, 0.2, storm) * (1 - ease(0.45, 0.8, storm)),
+    ...w, air: rain, rings: rain, clouds: ease(0, 0.05, storm) * (0.14 + 0.78 * ease(0, 0.62, storm)), high: 0.55 * ease(0, 0.2, storm) * (1 - ease(0.45, 0.8, storm)),
     // Houses and trees hold back half of the wind.
     wind: w.wind * 0.5,
     // Low air per km, on top of the clear day's.
@@ -22,7 +22,7 @@ export function airOver(storm, fog) {
 }
 
 /** The scene's one state of weather. */
-export const makeWeather = sky => makeConditions({ ...(SKIES[sky] ?? SKIES.clear), air: airOver });
+export const makeWeather = (sky, air = airOver) => makeConditions({ ...(SKIES[sky] ?? SKIES.clear), air });
 
 /** The inlet's fog in the shared Fog's own values. The march starts past the houses, so the lane stays clear. */
 export const inletFog = (fog, haze = { banks: 0, cover: 0.55, bankTop: 24 }) => {

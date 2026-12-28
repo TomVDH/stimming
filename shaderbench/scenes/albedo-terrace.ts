@@ -13,7 +13,7 @@ const PIPE = { x: 2.72, z: -5.25, r: 0.115 };
 const V = (x, y, z) => new Vector3(x, y, z);
 
 /** toLocal turns a world point into the terrace's own metres; glow is the lamp's level. */
-export function makeTerrace({ renderer, toLocal, glow }) {
+export function makeTerrace({ renderer, toLocal, glow, wet }) {
   const group = new Group(), kept = [], keep = o => { kept.push(o); return o; };
   const p = toLocal(positionWorld);
   const FRONT = -7.5, LEFT = -6.2, BLOCK = { x: 4.95, z: -5.5, w: 3.4, d: 2.6 };
@@ -48,7 +48,7 @@ export function makeTerrace({ renderer, toLocal, glow }) {
   cast.aoNode = wall.ao.mul(near(p.y, 0.3).mul(0.4).oneMinus()).mul(float(1).sub(hole.mul(0.6)));
 
   const slabs = S.pavers({ p, n });
-  const deck = dress(keep(new MeshStandardNodeMaterial()), slabs);
+  const deck = dress(keep(new MeshStandardNodeMaterial()), wet ? wet(slabs, p.xz) : slabs);
   deck.aoNode = slabs.ao.mul(foot);
 
   const steel = dress(keep(new MeshStandardNodeMaterial({ metalness: 1 })), S.satinSteel({ p, n }));

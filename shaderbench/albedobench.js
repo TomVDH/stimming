@@ -24,6 +24,15 @@ export const pictured = card({ through: throughPicture, sceneKeys: ['hour', 'sum
 /** One card of bench.js. @param {string} id */
 export const benched = id => ({ make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughBench(kit, id, ctx.post), gl: true }).make(canvas, ctx) });
 /** The Sky and weather system: the scene's hour and weather, and the modules that join them. */
-export const skyWeather = { make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughSkyWeather(kit, ctx.post), gl: true, sceneKeys: ['hour', 'summer', 'storm', 'fog'] }).make(canvas, ctx) };
+export const skyWeather = { make: async (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => {
+  const [{ makeAlbedo }, { bayConditions }, { SKY_TUNING }, { makeWaterTSL }, { wetSurface }] = await Promise.all([
+    import('./scenes/albedo.js'), import('../shared/bay-light.js'), import('./sky-tuning.js'), import('../shared/water-tsl.js'), import('../shared/wetground.js'),
+  ]);
+  const weather = bayConditions(0.45, 0);
+  return card({
+    make: renderer => makeAlbedo(renderer, null, { weather, controls: SKY_TUNING, water: makeWaterTSL, wet: wetSurface }),
+    through: kit => throughSkyWeather(kit, ctx.post, weather, SKY_TUNING), gl: true, sceneKeys: undefined,
+  }).make(canvas, ctx);
+} };
 /** The Wet pane system: the scene's weather, and the pane that joins it. */
 export const wetPaned = { make: (/** @type {HTMLCanvasElement} */ canvas, /** @type {import('./frame.js').CardCtx} */ ctx) => card({ through: (/** @type {any} */ kit) => throughWetPane(kit, ctx.post), gl: true, sceneKeys: ['hour', 'summer', 'storm', 'fog'], search: SEARCH }).make(canvas, ctx) };

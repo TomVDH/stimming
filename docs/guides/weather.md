@@ -52,7 +52,42 @@ const wx = makeConditions({ storm: 0.2, fog: 0 });
 | Flags, smoke, flames | the toy | `wx.wind()` with gusts, `wx.steady()` without |
 | Haze, fog, sun | `sky.js`, `bay-light.ts` | `wx.air.haze`, `fogD`, `fogH`, `sunK` |
 
-See it run: the Sky and weather card on the Shader bench (`shaderbench/?m=skyweather`). Storm drives the sky, the rain and the pane together; each module has a switch. The line to join each module is on its Wiring tab and in `docs/reference/modules.md`.
+See it run: the Sky and weather card on the Shader bench (`shaderbench/?m=skyweather`). The precipitation and pane switches show or hide those layers. Rain can wet the terrace even when the falling drops are hidden. The Wiring tab has a working pattern for a cloud deck.
+
+### Tune the connected effects
+
+The Weather card links to Sky and weather. Move a driven slider to hold it at **Manual**. Click **Manual** to resume **Auto**, or **Auto** to hold the present value. Storm and Fog keep manual edits. Loading a named preset replaces them. The master controls and fixed material settings have no mode button.
+
+**Copy** on the system card and **Weather JSON** in East Van transfer the same `{ "skyweather": { ... } }` object. Use **Load** on the destination. Only manual overrides and fixed settings travel. Missing effects are ignored. Auto values use the receiving scene's recipe, including shelter and ground history. **Copy FX** includes the same settings under the toy name for `FX_PRESETS`.
+
+```js
+import { weatherSheet, weatherTuning } from '../shared/weather-tuning.js';
+import { PRECIP_FX } from '../shared/precip-fx.js';
+import { pfMotion, pfProfile } from '../shared/precipfield.js';
+import { makeConditions } from '../shared/conditions.js';
+import { makeSkyWeather } from '../shared/system-skyweather.js';
+
+const controls = weatherTuning([{ fx: PRECIP_FX }], { profile: pfProfile });
+const v = controls.load({ storm: 0.45, fog: 0 });
+const weather = makeConditions(), env = makeSkyWeather({ weather });
+const move = pfMotion();
+let tune;
+function apply() {
+  tune = controls.tune(v);
+  weather.set({ storm: v.storm, fog: v.fog, tune });
+}
+const sheet = weatherSheet(controls, v, apply);
+// Add sheet.rows to bar.dev. Call sheet.connect(ui) after initPage.
+apply();
+env.join({ precip: (now, dt) => {
+  const drops = pfProfile(now.rain, tune);
+  const travel = move(dt, now.wind, drops);
+  // Pass drops and travel to the field.
+} });
+// Before drawing each frame: env.to(seconds).
+```
+
+Use a custom `air` recipe in both the controls and the conditions when the place shelters the wind. The shared open sea keeps its fixed bearing. East Van uses Water's ripple controls on the lane. Its Fog group uses the inlet's distances, in metres.
 
 The time of day is not in this state. `makeSkyWeather({ day, weather })` in `shared/system-skyweather.ts` joins `dayClock()` from `daytime.js` to it, and `env.join()` gives both to each part. Volcano is the first toy on it: `volcano/day.js` has its own colours and sun path. For the real sun, use `sunmoon.js` and `atmosphere.js`.
 

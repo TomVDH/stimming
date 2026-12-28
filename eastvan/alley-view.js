@@ -18,8 +18,8 @@ import { viewResolution } from './view-resolution.js';
 import { makeInletFog, makeRain } from './air.js';
 import { makeAlley } from './alley.js';
 import { STOPS, dayOver, lookAt } from './hour.js';
-import { BLOOM, CAMERA, CLOUDS, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, RINGS, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW } from './view-dev.js';
-import { SKIES, inletFog, makeWeather, weatherLook } from './weather.js';
+import { BLOOM, CAMERA, FOCUS, GRADE, HAZE, LAMPS, LIGHT, LOOK, MIRROR, REACH, SCENE, SEDAN, SHADE, SHOTS, SKY, SPRINGS, SURFACES, TIME, VIEW, WEATHER, WEATHER_SHEET, viewAir } from './view-dev.js';
+import { inletFog, makeWeather, weatherLook } from './weather.js';
 
 /** Builds the View in root and draws its first picture. root is an empty element that has a size.
  * told.hour(h), told.sky(sky) and told.camera(pov) hear each change, for the bar and the Dev rows.
@@ -104,38 +104,48 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   let clock = dayClock({ hour: time.hour, tau: time.tau });
   let d = dayOver(clock.hour);
   // One state holds the storm, the fog, the wind and the wet ground. The picture eases to a new sky.
-  const sky = Object.assign(SKY, SKIES[query.get('sky')] ?? SKIES.clear), wx = makeWeather(query.get('sky'));
-  const clouds = CLOUDS, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sky = SKY, wx = makeWeather(query.get('sky'), viewAir), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let tune, clouds, fogEdits;
+  const retune = () => {
+    tune = WEATHER.tune(sky);
+    clouds = WEATHER.part(tune, 'clouddeck');
+    fogEdits = WEATHER.part(tune, 'fog');
+    wx.set({ tune });
+    if (calm.matches) wx.set({ wet: soak(wx.air.air) });
+    WEATHER_SHEET.sync(wx.wet);
+  };
+  retune();
   const env = makeSkyWeather({ day: { at: () => d }, weather: wx });
   env.join({
     clouddeck: ({ cover, time: at, cloudTravel: travel }) => { alley.deck.set({ ...clouds, cover, high: wx.air.high }); alley.deck.move(at, travel); },
-    precip: (now, dt) => rain.take(now, dt),
-    fog: (now, dt) => { inlet.set(inletFog(now.fog, HAZE)); inlet.flow(now.windDirection.x, now.windDirection.z); inlet.move(dt * (now.fog > 0.02 ? 4 : HAZE.drift)); },
+    precip: (now, dt) => rain.take(now, dt, tune),
+    fog: (now, dt) => { inlet.set({ ...inletFog(now.fog, HAZE), ...fogEdits }); inlet.flow(now.windDirection.x, now.windDirection.z); inlet.move(dt * (now.fog > 0.02 ? 4 : HAZE.drift)); },
   });
   /** Lights the picture for the clock's hour. The rows of Light set the golden hour; each other hour moves from there. */
   function relight() {
     d = dayOver(clock.hour);
     env.to(seconds);
     const { now } = env, { air } = wx, k = lookAt(d), dark = now.night * k.screen, w = weatherLook(air, now.day, d.height), town = dark * 0.085, moonlight = now.key === now.sun ? null : now.keyColour.map(c => c * now.keyLevel * k.screen * 7);
-    alley.u.cloud.value = air.clouds > 0 ? 1 : 0;
+    alley.u.cloud.value = air.clouds > 0 || air.high > 0 ? 1 : 0;
     alley.u.disc.value = w.disc;
     // The sun lights high cloud from under the horizon; then the moon takes over.
     const late = d.height < -7;
-    alley.deck.light({ dir: late ? now.moon : now.sun, gain: late ? 0.2 * Math.max(...(moonlight ?? [0])) : 20 * Math.min(1, Math.max(0, (d.height + 7) / 1.5)), night: [0.014 * 0.7 * dark + town * 0.9, 0.024 * 0.7 * dark + town * 0.56, 0.05 * 0.7 * dark + town * 0.34], haze: light.haze, hazeKm: light.hazeKm });
+    const haze = now.haze * 0.06;
+    alley.deck.light({ dir: late ? now.moon : now.sun, gain: late ? 0.2 * Math.max(...(moonlight ?? [0])) : 20 * now.sunShare * Math.min(1, Math.max(0, (d.height + 7) / 1.5)), night: [0.014 * 0.7 * dark + town * 0.9, 0.024 * 0.7 * dark + town * 0.56, 0.05 * 0.7 * dark + town * 0.34], haze, hazeKm: light.hazeKm });
     // A dark sky brings the lamps on early.
     alley.traffic.hour(clock.hour);
     up = photocell(Math.min(1, now.lamps + w.dark), 0.55, time.cell);
     const lamp = level = k.screen * up, drops = k.screen * (0.05 + 0.5 * now.day);
     rain.u.sky.value.set(drops * 0.9, drops * 0.97, drops);
     alley.light({
-      ...light, air: light.air + air.murk, low: HAZE.low, lowTop: HAZE.top, fill: light.fill * k.fill * w.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight,
+      ...light, haze, sunShare: now.sunShare, air: light.air + air.murk, low: now.fogDensity * 1000, lowTop: now.fogHeight, fill: light.fill * k.fill * w.fill, dir: now.sun, moon: now.moon, key: now.key, moonlight,
       night: dark * 0.7, stars: now.stars * k.screen * 0.35, town, glow: k.screen * k.glow * light.windows, lamp: lamp * light.lamps,
     });
     rain.u.lamp.value.set(1, 0.76, 0.5).multiplyScalar(lamp * 150);
     wetten();
     gate = 2 ** -(tone.ev + k.ev + w.ev);
     // A low sun is dimmer than a high one, and cloud hides its disc.
-    shine = w.disc * Math.min(1, Math.max(0, (d.height + 0.6) / 2.4)) * 0.8;
+    shine = now.sunShare * w.disc * Math.min(1, Math.max(0, (d.height + 0.6) / 2.4)) * 0.8;
     bloom();
     // A film stock has its own tone curve, so the shared one steps aside.
     const stock = film.on && film.medium.body === 1;
@@ -145,8 +155,9 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   function wetten() {
     const { wet } = env.now;
     alley.paints.set({ ...surfaces, lit: surfaces.lit * lookAt(d).windows, pools: Math.max(surfaces.pools, wet * 0.86), fade: surfaces.fade * (1 - 0.85 * wet) });
-    alley.u.rain.value = wx.air.air;
-    alley.u.ring.value = RINGS.ringSize;
+    alley.u.rain.value = env.now.rings;
+    alley.u.ring.value = sky.water_ringSize;
+    if (!sky.hold_wet && Math.abs(sky.wet - wet) >= 0.005) WEATHER_SHEET.wet(wet);
     reshade();
   }
   // With ?dev the camera walks: W A S D, Q and E for height, Shift to go faster. The drag then turns it freely, and the wheel sets the lens.
@@ -184,8 +195,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (run) alley.sedan?.run(Math.min(gap / 1000, 0.25));
     // The storm and the fog ease to the sky that was picked.
     const easing = Math.abs(wx.storm - sky.storm) + Math.abs(wx.fog - sky.fog) > 0.002;
-    if (easing) { const k = calm.matches ? 1 : 1 - Math.exp(-dt / 0.9); wx.set({ storm: wx.storm + (sky.storm - wx.storm) * k, fog: wx.fog + (sky.fog - wx.fog) * k }); }
-    else if (wx.storm !== sky.storm || wx.fog !== sky.fog) wx.set(sky);
+    if (easing) { const k = calm.matches || !sky.ease ? 1 : 1 - Math.exp(-dt / sky.ease); wx.set({ storm: wx.storm + (sky.storm - wx.storm) * k, fog: wx.fog + (sky.fog - wx.fog) * k }); }
+    else if (wx.storm !== sky.storm || wx.fog !== sky.fog) { wx.set({ storm: sky.storm, fog: sky.fog }); stale = true; }
     // With reduced motion nothing runs, so the ground is wet or dry at once.
     if (easing && calm.matches) wx.set({ wet: soak(wx.air.air) });
     if (clock.moving) { clock.step(dt); if (!clock.moving) clock.snap(); showHour(); stale = true; }
@@ -193,7 +204,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     else if (run) {
       env.to(seconds);
       if (stir && frames % 6 === 0) wetten();
-      if (stir && frames % 45 === 0 && wx.air.clouds > 0) alley.fill();
+      if (stir && frames % 45 === 0 && alley.u.cloud.value) alley.fill();
     }
     alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
     if (alley.u.cloud.value && (run || !alley.deck.settled())) { alley.deck.view(alley.cam, canvas.width, canvas.height); }
@@ -214,7 +225,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   }
   const ask = () => { left = SETTLE; awake = performance.now() + 60000; if (queued || !shown) return; then = performance.now(); queued = requestAnimationFrame(draw); };
   // The traffic and the weather move for a minute after the last touch; then the page rests.
-  const live = () => !calm.matches && performance.now() < awake, stirs = () => wx.air.clouds > 0 || wx.fog > 0 || wx.wet > 0.01;
+  const live = () => !calm.matches && performance.now() < awake, stirs = () => alley.u.cloud.value || wx.air.air > 0 || wx.fog > 0 || wx.wet > 0 || sky.wet > 0;
   // Restore the full image before temporal smoothing settles.
   const fit = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -230,7 +241,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const showHour = () => told.hour?.(time.hour = clock.moving ? clock.target : clock.hour);
   const goTo = (h, jump = calm.matches) => { clock.to(h); if (jump) { clock.snap(); stale = true; } showHour(); ask(); };
   const showSky = () => told.sky?.(sky);
-  const setSky = next => { Object.assign(sky, next); showSky(); ask(); };
+  const setSky = next => { Object.assign(sky, next); retune(); stale = true; showSky(); ask(); };
   showHour(); showSky();
   relight(); reshade(); fit(); draw(); ask();
   const resize = () => { resolution.reset(); fit(); ask(); };
@@ -269,7 +280,8 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (key === 'hour' && bag === time) return goTo(time.hour, true);
     if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau });
     if (bag === light || bag === tone || bag === HAZE || key === 'cell' || key === 'body' || key === 'film') stale = true;
-    if (bag === surfaces || bag === clouds || bag === RINGS) stale = true;
+    if (bag === surfaces) stale = true;
+    if (bag === sky || bag === light || bag === HAZE) { retune(); stale = true; }
     if (bag === surfaces && key === 'leafDensity') alley.refreshShadows();
     if (bag === sky) showSky();
     if (bag === FOCUS) blur();

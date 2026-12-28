@@ -151,6 +151,7 @@ __pycache__/
 /shared/water-fx.js
 /shared/daytime-fx.js
 /shared/weather-fx.js
+/shared/weather-tuning.js
 /shared/precip-fx.js
 /shared/fog-fx.js
 /shared/operatorcam.js

@@ -13,6 +13,7 @@
 // key             cards with one key share one canvas.
 // share           copies a card's shared settings to its partner before leaving.
 // gallery         a visual preset picker, built with the sheet's controls.
+// tuning          a system's shared controls, automatic values and JSON preset.
 // stage           the name of a scene with a canvas of its own, from the values; '' is the card's plain scene.
 // fallback        the values that pick the plain scene when that one does not load; fallbackName names it.
 // needs           what the note names when the browser cannot run the card.
@@ -87,6 +88,7 @@ import { offshoreWind, weather } from '../shared/weather.js';
 import { DAYTIME_FX } from '../shared/daytime-fx.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
+import { SKY_TUNING, skyGallery, weatherLink } from './sky-tuning.js';
 import { FOGBANKS_FX, FOG_FX, RUSHBODY_FX } from '../shared/fog-fx.js';
 import { ALBEDO_DECK, ALBEDO_KNOBS, LOOKS as ALBEDO_LOOKS, SUN_PATHS } from './scenes/albedo-knobs.js';
 import { GAUGES, SENSORS, STOCKS, readNoise } from '../shared/stock.js';
@@ -244,8 +246,7 @@ export const CONDITIONS = [
   ['Fair', { storm: 0.05, fog: 0 }, 'Dry and nearly still, 19 % cloud.'], ['Rain', { storm: 0.45, fog: 0 }, 'Steady rain, 51 % cloud, wind 3 m/s.'], ['Storm', { storm: 1, fog: 0 }, 'The top of the storm range: 95 % cloud, wind 14 m/s.'],
   ['Mist', { storm: 0.05, fog: 0.28 }, 'Visibility 2 km.'], ['Fog', { storm: 0.05, fog: 0.6 }, 'Visibility under 400 m, in a layer 110 m high.'],
 ];
-const weatherRead = v => {
-  const w = weather(v.storm, { fog: v.fog });
+const weatherRead = (v, _ctx, w = weather(v.storm, { fog: v.fog })) => {
   return [['wind', w.wind.toFixed(1), ' m/s', 'Mean wind'], ['visibility', w.vis >= 1e5 ? '100' : w.vis >= 1000 ? (w.vis / 1000).toFixed(1) : w.vis.toFixed(0), w.vis >= 1000 ? ' km' : ' m', 'How far the eye sees'], ['cloud', (w.clouds * 100).toFixed(0), ' %', 'Share of the sky under cloud'], ['rain', (w.air * 100).toFixed(0), ' %', 'Rain or snow in the air, against a full storm'], ['sun', (w.sunK * 100).toFixed(0), ' %', 'Direct sun that reaches the ground']];
 };
 /** The switches of the Picture chain card, one for each pass. */
@@ -778,6 +779,7 @@ export const BENCH = {
     ...fromFront(GOBO_FX, [['span', 'Wall width', 0.6, 4.4, 0.05, 2.4]], { span: 'How much of the wall the picture shows.' }) },
   // A road to the hills: weather()'s haze, cloud and fog, by the hour.
   weather: { name: 'Weather', file: 'weather.js',
+    gallery: weatherLink,
     family: 'sky', sheet: true, ...onAlbedo('scene'), load: () => import('./albedobench.js').then(m => m.weathered), loadFor: v => v.scene === ON_ALBEDO,
     fallback: { scene: ON_CHART }, fallbackName: 'Road', needs: 'WebGL2',
     start: FX_PRESETS.albedo.weather, off: { storm: 0, fog: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf, wHour: clockOf }, units: { yaw: [180 / Math.PI, '\u00b0', 0] },
@@ -791,14 +793,14 @@ export const BENCH = {
     names: { scene: ['Albedo', 'Road'], view: ALBEDO_VIEWS, summer: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS } },
   // The Sky and weather system on Albedo: its roots, and a switch for each module that joins it.
   skyweather: { name: 'Sky and weather', file: 'system-skyweather.js',
-    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play'], autoplay: true,
-    start: { ...FX_PRESETS.albedo.weather, storm: 0.45, fog: 0 }, off: { rainOn: 0, paneOn: 0 }, figs: WEATHER_FIGS, fmt: { hour: clockOf }, read: weatherRead,
+    family: 'system', scene: 'Albedo', sheet: true, load: () => import('./albedobench.js').then(m => m.skyWeather), needs: 'WebGL2', run: ['play', 'copy'], autoplay: true,
+    tuning: SKY_TUNING, gallery: skyGallery, start: SKY_TUNING.load({ storm: 0.45, fog: 0 }), off: { rainOn: 0, paneOn: 0 }, fmt: { hour: clockOf }, read: v => weatherRead(v, null, SKY_TUNING.air(v)),
     chips: v => [['Conditions', 'Sets Storm and Fog together.', CONDITIONS.map(([n, patch, tip]) => [n, v.storm === patch.storm && v.fog === patch.fog, patch, tip])],
-      ['Modules', 'A module joins the system when its switch is on. Its files load then.', [flip(v, 'rainOn', 'Rain', 'Rain over the terrace. Storm sets how hard it falls.'), flip(v, 'paneOn', 'Pane drops', 'A wet pane in front of the view. Storm and Fog set its drops and mist.')]]],
-    hide: k => k === 'rainOn' || k === 'paneOn',
-    ...fromFront(WEATHER_FX, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Rain', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
+      ['Modules', 'Switch each layer on or off.', [flip(v, 'rainOn', 'Precipitation', 'Show the fall over the terrace. Wet ground and the pane keep their weather.'), flip(v, 'paneOn', 'Pane drops', 'Show the wet pane and its controls.')]]],
+    hide: (k, v) => k === 'rainOn' || k === 'paneOn' || (!v.paneOn && k.startsWith('glass_')) || (!v.rainOn && (k === 'kind' || k.startsWith('precip_'))),
+    ...fromFront(SKY_TUNING.front, [['hour', 'Time of day', 0, 24, 0.01, ALBEDO_HOUR], ['summer', 'Vancouver June sun', 0, 1, 1, 0], ['view', 'View', 0, 2, 1, 0], ['rainOn', 'Precipitation', 0, 1, 1, 1], ['paneOn', 'Pane drops', 0, 1, 1, 0]],
       { hour: 'The sun and the sky follow the hour.', summer: 'The sun follows 21 June in Vancouver.', view: 'Camera position.', rainOn: 'Rain over the terrace.', paneOn: 'A wet pane in front of the view.' }),
-    names: { view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
+    names: { ...SKY_TUNING.front.names, view: ALBEDO_VIEWS, summer: ['Off', 'On'], rainOn: ['Off', 'On'], paneOn: ['Off', 'On'] }, nameTips: { view: VIEW_TIPS, summer: SUMMER_TIPS, rainOn: ['The module is not joined.', 'The module takes the system\u2019s rain.'], paneOn: ['The module is not joined.', 'The module takes the system\u2019s pane rain and mist.'] },
     // The roots are Weather's rows; their Dev group stays with the Weather card.
     dev: [] },
   // The Wet pane system on Albedo: the weather's roots, and the pane that joins it.

@@ -161,7 +161,7 @@ menuEntries.push('shared/airframe.ts');
 // Surface materials for WebGPU: concrete, pavers, painted metal, steel (stimming-qmbl).
 menuEntries.push('shared/surfaces.ts', 'shared/surfaces-outdoor.ts', 'shared/surfaces-fx.ts');
 // The weather of a whole scene: one storm, fog, wind and clock (stimming-vqjw).
-menuEntries.push('shared/conditions.ts');
+menuEntries.push('shared/conditions.ts', 'shared/weather-tuning.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).
 menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts', 'shared/system-picture.ts', 'shared/system-wetpane.ts', 'shared/system-seastate.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).

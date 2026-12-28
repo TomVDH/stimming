@@ -3,7 +3,7 @@
 // This file places the crowd of drops, and gives both this place's light.
 import { makeRushFog, rushPhase } from '../shared/fogvolume-tsl.js';
 import { makePrecipFieldTSL } from '../shared/precipfield-tsl.js';
-import { pfMotion, pfRain } from '../shared/precipfield.js';
+import { pfMotion, pfProfile } from '../shared/precipfield.js';
 
 // A drop is far under one pixel: this gain keeps its light in view.
 const GAIN = 90;
@@ -21,9 +21,11 @@ export function makeRain(THREE, TSL, lamp) {
   const own = (v, key) => uniform(v).setGroup(objectGroup).onObjectUpdate(({ object }, self) => { self.value = object.userData[key]; });
   const mid = own(new THREE.Vector3(), 'mid'), edge = own(1, 'edge');
 
-  const seed = attribute('aSeed', 'vec3');
-  const p = P.place(seed, mid.sub(edge.mul(0.5)), vec3(edge), u.gone.xz, u.gone.y, vec3(0)).toVar();
-  const pv = cameraProjectionMatrix.mul(cameraViewMatrix), c1 = pv.mul(vec4(p, 1)).toVar(), c0 = pv.mul(vec4(p.sub(u.vel.mul(u.expo)), 1)).toVar();
+  Object.assign(u, { t: uniform(0), gain: uniform(1), flutter: uniform(0), rate: uniform(0), rateVar: uniform(0) });
+  const seed = attribute('aSeed', 'vec3'), rate = u.rate.add(seed.y.mul(u.rateVar)), phase = seed.z.mul(Math.PI * 2);
+  const p = P.place(seed, mid.sub(edge.mul(0.5)), vec3(edge), u.gone.xz, u.gone.y, P.flutter(u.t, rate, phase, u.flutter)).toVar();
+  const velocity = u.vel.add(P.flutterVel(u.t, rate, phase, u.flutter));
+  const pv = cameraProjectionMatrix.mul(cameraViewMatrix), c1 = pv.mul(vec4(p, 1)).toVar(), c0 = pv.mul(vec4(p.sub(velocity.mul(u.expo)), 1)).toVar();
   const out = c1.w.lessThan(0.9).or(c0.w.lessThan(0.9));
   // A drop fades at the faces of its box, so none pops.
   const e = abs(p.sub(mid)).div(edge.mul(0.5)), fade = float(1).sub(smoothstep(0.75, 1, max(e.x, max(e.y, e.z))));
@@ -34,7 +36,7 @@ export function makeRain(THREE, TSL, lamp) {
   const perM = viewportSize.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad = u.radius.add(u.radiusVar.mul(seed.x)).mul(perM), wide = P.width(rad, P.coc(c1.w, float(16), float(0.0022), viewportSize.y), 4);
   const s = P.streak(P.px(c0, viewportSize), P.px(c1, viewportSize), wide, P.planeCorner(positionGeometry.xy), viewportSize, float(0.5));
-  const q = varying(s.q, 'vRainQ'), len = varying(s.len, 'vRainL'), w = varying(s.w, 'vRainW'), col = varying(light.mul(fade).mul(P.spread(rad, s.len, s.w)).mul(GAIN), 'vRainC');
+  const q = varying(s.q, 'vRainQ'), len = varying(s.len, 'vRainL'), w = varying(s.w, 'vRainW'), col = varying(light.mul(fade).mul(P.spread(rad, s.len, s.w)).mul(u.gain.mul(GAIN)), 'vRainC');
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false });
   mat.vertexNode = select(out, P.off, s.pos);
   mat.fragmentNode = vec4(min(col.mul(P.cover(q, len, w)), 4), 1);
@@ -55,9 +57,10 @@ export function makeRain(THREE, TSL, lamp) {
   return {
     scene, u,
     /** Moves the drops by dt seconds. rain is 0 to 1; wind is in m/s. */
-    take({ rain = 0, wind = { x: 0, z: 0 } }, dt) {
-      const k = pfRain(rain), at = move(dt, wind, k);
-      for (const key of ['radius', 'radiusVar', 'lobe', 'expo']) u[key].value = k[key];
+    take({ rain = 0, wind = { x: 0, z: 0 } }, dt, tune) {
+      const k = pfProfile(rain, tune), at = move(dt, wind, k);
+      u.t.value += dt;
+      for (const key of ['radius', 'radiusVar', 'lobe', 'expo', 'flutter', 'rate', 'rateVar', 'gain']) u[key].value = k[key];
       u.gone.value.set(at.x, at.fall, at.z);
       u.vel.value.set(at.vx, -k.fall, at.vz);
       for (const b of boxes) { b.mesh.visible = rain > 0.01; b.g.instanceCount = Math.max(1, Math.min(b.count, Math.round(b.count * k.count / 2.2))); }

@@ -27,7 +27,7 @@ const FWD = [Math.sin(LOOK), -Math.cos(LOOK)], SIDE = [Math.cos(LOOK), Math.sin(
 const world = (x, y, z) => [x * SIDE[0] - z * FWD[0], y + DECK, x * SIDE[1] - z * FWD[1]];
 const HAZE_KM = BAY.hazeKm;
 
-export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
+export const makeAlbedo = (renderer, base = null, system = null): ReturnType<MakeScene> => {
   const v = { ...ALBEDO_DECK, ...base?.defaults, storm: BAY.storm, fog: BAY.fog, ...Object.fromEntries(ALBEDO_KNOBS.map(k => [k[0], k[5]])) } as Record<string, number>;
   const sky = makeSkyBake(THREE, TSL, renderer), S = makeSkyTSL(TSL), A = sky.A;
   const illuminate = makeBayLight(AHEAD, sky, hazeSun, smokeSun);
@@ -40,6 +40,9 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
     shR: uniform(new Vector3()), shU: uniform(new Vector3()), shF: uniform(new Vector3()), shO: uniform(new Vector3()),
   };
 
+  const W = system?.water(TSL);
+  const water = system && { swell: uniform(0), chop: uniform(0), sets: uniform(0), rain: uniform(0), ringSize: uniform(0.6) };
+  const ground = system && { wet: uniform(0), rain: uniform(0), puddles: uniform(0), dark: uniform(0), film: uniform(0), still: uniform(0), rings: uniform(0) };
   /* ---------- the sky ---------- */
   // The sky along a ray, in the frame's own light.
   // The moon's glow in the air: a tight ring and a wide veil.
@@ -133,10 +136,16 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
       const h0 = mx_noise_float(q), hx = mx_noise_float(q.add(vec2(e, 0))), hz = mx_noise_float(q.add(vec2(0, e)));
       return vec2(h0.sub(hx), h0.sub(hz)).mul(a / e);
     };
-    const slope = wave(2.6, 0.5, 0.05).mul(near).add(wave(11, 0.16, 0.05).mul(near.mul(0.8).add(0.2))).add(wave(70, 0.04, 0.03)).toVar();
+    const bay = () => {
+      const ft = dist.mul(u.px).div(max(abs(I.y), 0.02));
+      const waves = W.waves(P.xz, u.t, ft, water.swell, water.chop, water.sets, 4);
+      return W.rings(P.xz, u.t, ft, water.rain, water.ringSize, 1, waves.slope, waves.sig2);
+    };
+    const surface = system && bay();
+    const slope = surface ? surface.slope.toVar() : wave(2.6, 0.5, 0.05).mul(near).add(wave(11, 0.16, 0.05).mul(near.mul(0.8).add(0.2))).add(wave(70, 0.04, 0.03)).toVar();
     const N = normalize(vec3(slope.x, 1, slope.y)).toVar(), R = reflect(I, N).toVar();
     // Far ripples are smaller than a pixel: they lift the mirror's ray.
-    const rough = float(1).sub(near).mul(0.07);
+    const rough = surface ? surface.sig2.sqrt() : float(1).sub(near).mul(0.07);
     const Rr = normalize(vec3(R.x, abs(R.y).add(rough), R.z)).toVar();
     const F = pow(float(1).sub(max(dot(N, I.negate()), 0)), 5).mul(0.98).add(0.02);
     // Deep water gives back a little blue-green light of its own.
@@ -192,7 +201,7 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
   /* ---------- the near layer ---------- */
   const group = new Group();
   const toLocal = P => vec3(P.x.mul(SIDE[0]).add(P.z.mul(SIDE[1])), P.y.sub(DECK), P.x.mul(FWD[0]).add(P.z.mul(FWD[1])).negate());
-  const terrace = makeTerrace({ renderer, toLocal, glow: u.lampK });
+  const terrace = makeTerrace({ renderer, toLocal, glow: u.lampK, wet: system && ((surface, p) => system.wet(TSL, W, surface, p, u.t, ground)) });
   terrace.group.position.y = DECK;
   terrace.group.rotation.y = -LOOK;
   const sun = new DirectionalLight(0xffffff, 1);
@@ -228,9 +237,10 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
   plane.set(v.plane);
   let lit = false, envDue = true, air = null;
   const light = () => {
-    now.set(v);
+    if (!system) now.set(v);
     const w = now.air;
-    const l = air = illuminate(v, { ...w, cover: v.cover }), { kd, kc, e } = l;
+    const thick = system ? w.haze / bayWeather().haze : w.thick;
+    const l = air = illuminate(v, { ...w, thick, cover: v.cover }), { kd, kc, e } = l;
     u.e.value = e;
     u.night.value = l.night;
     u.stars.value = l.stars;
@@ -290,7 +300,7 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
 
   let drift = 0;
   // The toy's own state: one wind for the clouds and the sea.
-  const now = bayConditions(v.storm, v.fog);
+  const now = system?.weather ?? bayConditions(v.storm, v.fog);
   const planeAt = new Vector3();
   const limits = { yaw: 24, pitch: 12, zoom: [0.8, 4] };
   const EYE = BAY.eye;
@@ -322,7 +332,28 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
       const own = step(abs(m.sub(u.planeM)), 24);
       return select(length(at.sub(u.cam)).greaterThan(150), u.cam.add(dir.mul(m)).sub(u.planeBy.mul(own)), at);
     },
+    joinWeather(env, sea) {
+      env.join({
+        clouddeck: now => { v.cover = now.cover; deck.move(now.time, now.cloudTravel); },
+        wetground: now => { ground.wet.value = now.wet; ground.rain.value = now.rain; },
+      });
+      sea.join({ water: now => {
+        water.swell.value = now.lakeSwell;
+        water.chop.value = now.lakeChop;
+        water.sets.value = now.lakeSets;
+        water.rain.value = now.rings;
+      } });
+    },
     set(next) {
+      if (system) {
+        const tune = system.controls.tune(next);
+        now.set({ storm: next.storm, fog: next.fog, tune });
+        const deck = system.controls.part(next, 'clouddeck');
+        water.ringSize.value = next.water_ringSize;
+        for (const k of ['puddles', 'dark', 'film', 'still', 'rings']) ground[k].value = next[`wetground_${k}`];
+        next = { ...deck, storm: next.storm, fog: next.fog, summer: next.summer, hour: next.hour };
+        lit = false;
+      }
       // Weather drives coverage. Clouds can still tune it independently.
       if ('storm' in next) next = { cover: bayWeather(next.storm, next.fog).cover, ...next };
       if ('summer' in next) next = { ...SUN_PATHS.summer[next.summer], ...next };
@@ -349,8 +380,10 @@ export const makeAlbedo = (renderer, base = null): ReturnType<MakeScene> => {
       u.planeM.value = plane.on ? plane.at.distanceTo(camera.position) : -99;
       u.px.value = 2 / (farCam.projectionMatrix.elements[5] * h);
       if (farTarget.width !== w || farTarget.height !== h) farTarget.setSize(w, h);
-      now.to(BAY.time + drift);
-      deck.move(now.time, now.travel);
+      if (!system) {
+        now.to(BAY.time + drift);
+        deck.move(now.time, now.travel);
+      }
       deck.view(farCam, w, h);
       // The fill light waits for the clouds' map to stand still, then takes it once more.
       if (envDue) {

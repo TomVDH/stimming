@@ -79,6 +79,8 @@ label: string;
 persist?: boolean;
 group?: string;
 hint?: string;
+// A system exports its manual settings together. Skip its live readouts in Copy FX.
+fxExport?: false | (() => Record<string, Record<string, number>>);
 }
 export type SliderRow = RowBase & {
     type: 'slider';
@@ -88,6 +90,7 @@ export type SliderRow = RowBase & {
     step?: number;
     // Dev rows: value × scale, to the decimals, then the suffix.
     unit?: readonly [scale: number, suffix: string, decimals: number];
+    auto?: { manual(): boolean; toggle(): void };
     onInput?: (value: number) => void;
 };
 export type ChoiceRow = RowBase & {

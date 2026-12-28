@@ -66,6 +66,7 @@ export function defaultValues(card, v) {
   // A plain pick is the module's own; a pick with presets is a model.
   for (const p of card.picks ?? []) if (!p.loads) out[p.key] = p.list[0][0];
   if (card.wires) out.call = 'roots';
+  if (card.tuning) Object.assign(out, card.tuning.load({}));
   return out;
 }
 /**

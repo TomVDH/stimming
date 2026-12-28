@@ -156,9 +156,10 @@ const rounded = r => Number(Number(r.value).toFixed(Math.min(8, (String(r.step ?
  * @param {string} toy
  * @param {{ id: string, value: unknown, step?: number }[]} rows
  * @param {string[]} mods
+ * @param {Record<string, Record<string, number>>[]} systems
  * @returns {string} Pretty JSON: { "<toy>": { "<module>": { key: value } } }.
  */
-export function fxJson(toy, rows, mods) {
+export function fxJson(toy, rows, mods, systems = []) {
   /** @type {ToyPreset} */
   const out = {};
   for (const r of rows) {
@@ -175,5 +176,5 @@ export function fxJson(toy, rows, mods) {
     if (!mods.includes(mod) || !key || !Number.isFinite(v)) continue;
     (out[mod] ??= {})[key] = v;
   }
-  return JSON.stringify({ [toy]: out }, null, 2);
+  return JSON.stringify({ [toy]: Object.assign(out, ...systems) }, null, 2);
 }
