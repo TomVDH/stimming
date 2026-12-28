@@ -93,19 +93,21 @@ Commercial–Broadway is 236 x 208 m.
 
 Why 1: the west cut face shows the SkyTrain in its station, as the other places show their lower levels. It needs no new kind of opening. The first draft's 250 x 320 m, laid from Cordova Street, cut the platform or took the tower; and its 400 x 400 m did not hold all of Canada Place.
 
-The first view (proposal): from over Cordova Street and Granville Street, about 120 m up, north-east to the harbour. The station stands in front, the walkway leads to the ferry, and the mountains lie behind. The cut face with the SkyTrain is on the left.
+The first view (Tom, 2026-12-27: "City to harbour"): from over Cordova Street and Granville Street, about 120 m up, north-east to the harbour. The station stands in front, the walkway leads to the ferry, and the mountains lie behind. The cut face with the SkyTrain is on the left.
 
 ## What moves (proposal)
 
 | What | How |
 |---|---|
 | SkyTrain | In from the west at about 25 km/h, stops, goes on behind the station to turn, and comes back. Its times are a guess |
-| Commuter train | Real hours. It comes in slowly, stands, and leaves. At other hours a train stands at the platform (a guess) |
+| Commuter train | By the hour of day, as in life. Morning, about 6:30 to 9: full trains come in. Afternoon, about 15:45 to 18:30: they fill and leave. In those hours one moves about every 4 minutes on the viewer's own clock. At other hours one stands empty at the platform (a guess) |
 | Freight | About 45 standing wagons. Now and then a locomotive moves a few of them, at walking speed. It just comes, as at Commercial–Broadway |
-| Ferry | Every 15 minutes, as in life. It comes in at 2 to 3 m/s, slows to nothing, stays 3 to 4 minutes, and leaves the other end first. One comes in the first minute after the page opens. A spare ferry rests in the other dock, so a ferry is always there |
+| Ferry | Every 15 minutes on the viewer's own clock, as in life. It comes in at 2 to 3 m/s, slows to nothing, stays 3 to 4 minutes, and leaves the other end first. One comes in the first minute after the page opens. A spare ferry rests in the other dock, so a ferry is always there |
 | Buses | Trolleybuses and long trolleybuses on Cordova Street, with wires |
 | Cars | Cordova, Seymour and the harbour road. Parked cars beside the pier |
 | People | Street, hall, both platforms, walkway, ferry. A crowd crosses the walkway before each ferry, and another comes back |
+
+The toy opens at 16:08 with a slow day, where an hour takes a minute (`transit/src/hours.ts`). So the hour only says which trains and how many people there are. Boats and trains keep their real speed.
 
 With reduced motion everything stands still, as in the other places.
 
@@ -251,8 +253,8 @@ What they show:
 
 - [x] Which block: 1, 2 or 3? Block 1. Tom, 2026-12-27: "Station, trains, ferry"
 - [x] The download of the four data sets? Tom, 2026-12-27: "Yes, download them"
-- [ ] The first view: from over Cordova Street to the harbour?
-- [ ] The commuter train at its real hours only? The toy opens at 19:36, after the last one has left.
+- [x] The first view? Tom, 2026-12-27: "City to harbour"
+- [ ] The commuter train: only at its real times of day, or all day?
 - [ ] The harbour's water as an addition to the shared diorama kit, with a mirror in all weather?
 
 ## Planning checklist (no build item)
