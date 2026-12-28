@@ -5,6 +5,9 @@ import { createStreet } from '@dep/scene/street.ts';
 import { createSnow } from '@dep/snow/grid.ts';
 import { M } from '@dep/scene/kit.ts';
 import { BRICK } from '@dep/scene/brick.ts';
+import { createShop } from '@dep/scene/shop.ts';
+import { SHOTS } from '@dep/shots.ts';
+import { ABOVE, CUTS, GUST } from '@dep/opening.ts';
 const out = process.argv[2];
 const names = new Map<Material, string>();
 for (const [k, m] of Object.entries(M)) names.set(m as Material, k);
@@ -31,3 +34,24 @@ writeFileSync(out + '/context.bin', Buffer.from(all.buffer));
 writeFileSync(out + '/snowgrid.bin', Buffer.from(grid.buffer));
 writeFileSync(out + '/context.json', JSON.stringify({ parts, grid: { nx: s.nx, nz: s.nz, x0: -11, z0: -11, cell: .05 } }));
 console.log(parts.map(p => `${p.name} ${p.n / 9}${p.clear ? ' clear' : ''}${p.glow ? ' glow' : ''} ${p.color.map((v: number) => v.toFixed(3))}`).join('\n'));
+// For the assembly: the room, the stock and the counter, then every camera.
+const shop = createShop(() => {}), room: any[] = [], tris: Float32Array[] = []; let end = 0;
+shop.shell.removeFromParent();
+shop.group.updateMatrixWorld(true);
+shop.group.traverse((o: any) => {
+  const m = o.material;
+  // The glass, the prints and the inks need the page: they stay in the toy.
+  if (!o.isMesh || m.transparent || m.map || m.emissiveMap || m.colorNode) return;
+  const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+  g.applyMatrix4(o.matrixWorld);
+  const p = new Float32Array(g.attributes.position.array), c = m.color ?? { r: .5, g: .5, b: .5 };
+  room.push({ name: 'inside ' + (names.get(m) ?? m.type), color: [c.r, c.g, c.b].map(v => Math.min(1, v)), glow: !!m.isMeshBasicMaterial, at: end, n: p.length });
+  tris.push(p); end += p.length;
+});
+const flat = new Float32Array(end); let f = 0; for (const t of tris) { flat.set(t, f); f += t.length; }
+const cut = ['sky', 'street lamp', 'buried car', 'neon', 'door', 'cat', 'from above'];
+writeFileSync(out + '/inside.bin', Buffer.from(flat.buffer));
+writeFileSync(out + '/inside.json', JSON.stringify({ parts: room, gust: GUST, cameras: [
+  ...SHOTS.map(({ label, pos, aim, fov }) => ({ name: `View: ${label}`, pos, aim, fov })),
+  ...[...CUTS, ABOVE].map(({ pos, aim, fov, roll = 0 }, i) => ({ name: `Opening: ${cut[i]}`, pos, aim, fov, roll }))] }));
+console.log('inside', room.length, 'meshes', end / 9, 'tris');

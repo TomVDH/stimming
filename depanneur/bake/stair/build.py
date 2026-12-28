@@ -1,6 +1,7 @@
-"""Blender -b -P depanneur/bake/stair/build.py -- <context folder> <out folder> [look | bake] [samples] [part]
+"""Blender -b -P depanneur/bake/stair/build.py -- <context folder> <out folder> [look | bake | assembly] [samples] [part]
 look renders the model by the photographs. bake writes stair.bin.gz, shop.bin.gz and wall.png,
 street.bin.gz and cars.bin.gz. part, shop, street or cars, bakes those files alone.
+assembly saves the whole corner as Depanneur.blend, with three pictures.
 The context folder comes from the toy: context.bin, context.json, snowgrid.bin.
 """
 import json
@@ -144,6 +145,20 @@ groups = {
     'sky': [],
 }
 sky = scene.world.node_tree.nodes['Background']
+
+if mode == 'assembly':
+    import assembly
+    names = {f'set{k}': p['name'] for k, p in enumerate(info['parts'])}
+    around = [o for o in bpy.data.objects if o.name in names]
+    for o in around:
+        o.name = names[o.name]
+    # The toy's own room stands in for the plain one.
+    for o in [o for o in bpy.data.objects if o.name.startswith('room')]:
+        bpy.data.objects.remove(o)
+    assembly.save(ctx, out, samples, groups, {
+        'Shop front': [front, drift], 'Stair': [hard, snow, fine], 'Street objects': street, 'Parked cars': parked,
+        'Ground snow': [ground, bpy.data.objects['street']], 'Houses, from the toy': around})
+    sys.exit()
 
 if mode == 'look':
     only(groups, None)
