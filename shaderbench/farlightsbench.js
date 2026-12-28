@@ -8,8 +8,8 @@ const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
 /** One town for every visit: street lamps in rows, houses on a slope, a dock and two beacons. */
 export function town() {
   let s = 11;
-  const r = () => (s = (s * 16807) % 2147483647) / 2147483647, spots = [], colours = [], powers = [];
-  const add = (x, y, z, kind, power) => { spots.push(x, y, z); colours.push(...LAMP_COLOURS[kind]); powers.push(power); };
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647, spots = [], colours = [], powers = [], pulses = [];
+  const add = (x, y, z, kind, power) => { spots.push(x, y, z); colours.push(...LAMP_COLOURS[kind]); powers.push(power * 4 ** (r() - 0.5)); pulses.push(+(kind === 'beacon')); };
   for (let row = 0; row < 26; row++) {
     const z = -300 * 1.13 ** row, kind = r() < 0.4 ? 'sodium' : 'led', step = 34 + r() * 14, wide = Math.min(-z * 0.75, 2600);
     for (let x = -wide + r() * step; x < wide; x += step * (1 + row * 0.06)) add(x + r() * 6, 8, z + (r() - 0.5) * 60, kind, 0.7 + r() * 0.6);
@@ -17,7 +17,7 @@ export function town() {
   for (let i = 0; i < 700; i++) { const up = r() ** 1.7; add((r() - 0.5) * 11000, 12 + up * 520, -8200 - up * 2600 - r() * 500, r() < 0.6 ? 'house' : 'led', 0.6 + r() * 1.4); }
   for (let i = 0; i < 9; i++) add(900 + i * 95, 30, -2700 - r() * 60, 'flood', 8);
   add(-1180, 210, -3400, 'beacon', 2); add(-760, 160, -3650, 'beacon', 2);
-  return { spots, colours, powers };
+  return { spots, colours, powers, pulses };
 }
 
 /** @param {HTMLCanvasElement} canvas @param {import('./frame.js').CardCtx} ctx */
@@ -30,7 +30,7 @@ export async function make(canvas, ctx) {
   const { Fn, mix, normalize, positionWorld, cameraPosition, smoothstep, vec3, vec4, float, length } = TSL;
   const cam = new THREE.PerspectiveCamera(14, 1, 1, 30000), T = town();
   cam.position.set(0, 46, 0);
-  const far = makeFarLights(THREE, TSL, { ...T, gain: 6, through: p => length(p.sub(cameraPosition)).div(-9000).exp() });
+  const far = makeFarLights(THREE, TSL, { ...T, gain: 5, poolGain: 0.02, through: p => length(p.sub(cameraPosition)).div(-9000).exp() });
   // The sky, the slope and the roofs stay dark, so the lamps are the picture.
   const back = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
   back.colorNode = Fn(() => {

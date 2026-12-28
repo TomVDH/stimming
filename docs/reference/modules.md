@@ -602,10 +602,13 @@ Works with: Daytime, Surfaces, Screen-space GI and reflections, Fog.
 | Knob | Key | Low | High | Default | Tip |
 |---|---|---|---|---|---|
 | Intensity | `intensity` | 0× | 4× | 1× | How bright the lamps are. |
-| Point size | `size` | 0.5 px | 4 px | 1 px | The smallest radius of a point. A larger point is dimmer, so its light stays the same. |
+| Point size | `size` | 0.5 px | 4 px | 0.8 px | The smallest radius of a point. A larger point is dimmer, so its light stays the same. |
+| Glare | `glare` | 0× | 4× | 1× | The soft halo round each point: the eye, the lens and the haze. |
+| Pool of light | `pool` | 0× | 4× | 1× | The street and the trees that each lamp lights up. |
 | Flicker | `flicker` | 0× | 3× | 1× | How much warm air makes the lights twinkle. It grows with distance; 1 is a mild evening. |
-| Behind leaves | `leaves` | 0 % | 100 % | 25 % | The share of lights that moving branches cover now and then. |
-| Colour flicker | `colour` | 0 % | 100 % | 35 % | How far red and blue twinkle apart. |
+| Behind leaves | `leaves` | 0 % | 100 % | 35 % | The share of lights that moving branches cover now and then. |
+| Colour flicker | `colour` | 0 % | 100 % | 40 % | How far red and blue twinkle apart. |
+| Beacon pulse | `pulse` | 0 % | 100 % | 100 % | How deep the red beacons on tall roofs pulse. |
 | Image motion | `dance` | 0 px | 2 px | 0.35 px | How far a light jumps about at ten kilometres. |
 
 ## Post

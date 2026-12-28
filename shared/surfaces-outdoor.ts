@@ -15,9 +15,28 @@ export function surfaceKnobs(T, values: Partial<SurfacesValues> = {}) {
   return { u, set(next: Partial<SurfacesValues>) { for (const k in next) if (u[k]) u[k].value = next[k]; } };
 }
 
+/** The shingle tile in metres: eight tabs across and sixteen rows up. */
+export const SHINGLE_TILE = [2.44, 2.28] as const;
+/**
+ * Loads the baked shingle tile for shingles(). G is three.js and T is three/tsl.
+ * The tile holds many mips and the card's widest filter, so a roof at a flat angle stays sharp and still.
+ * eastvan/blender/roof.py makes the two pictures.
+ */
+export async function shingleMaps(G, T, renderer) {
+  const load = async name => {
+    const t = await new G.TextureLoader().loadAsync(new URL(`./tex/shingle-${name}.jpg`, import.meta.url).href);
+    t.wrapS = t.wrapT = G.RepeatWrapping;
+    t.minFilter = G.LinearMipmapLinearFilter;
+    t.anisotropy = renderer.getMaxAnisotropy?.() ?? renderer.capabilities.getMaxAnisotropy();
+    return T.texture(t);
+  };
+  const [tone, form] = await Promise.all([load('tone'), load('form')]);
+  return { tone, form, dispose() { tone.value.dispose(); form.value.dispose(); } };
+}
+
 /** The street's surfaces. knobs is a surfaceKnobs() to share; else values start a new one. */
 export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { values?: Partial<SurfacesValues>; knobs?: ReturnType<typeof surfaceKnobs> } = {}) {
-  const { abs, clamp, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, min, mix, mx_cell_noise_float, mx_noise_float, mx_worley_noise_vec2, normalLocal, normalView, normalize, positionView, sign, smoothstep, step, vec2, vec3 } = T;
+  const { abs, clamp, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, min, mix, mx_cell_noise_float, mx_noise_float, mx_worley_noise_vec2, normalLocal, normalMap, normalView, normalize, positionView, sign, smoothstep, sqrt, step, vec2, vec3 } = T;
   const { u } = knobs;
 
   /* ---------- tools ---------- */
@@ -282,5 +301,30 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
     const rust = smoothstep(0.62, 0.8, grid(q.mul(vec2(9, 5)), 43)).mul(float(1).sub(smoothstep(0, 0.5, fract(q.y.mul(1.15))))).mul(u.wear).min(1).toVar();
     return { color: mix(vec3(color).mul(streak.mul(0.55).mul(u.wear).add(0.66)), vec3(0.20, 0.085, 0.04), rust.mul(0.5)), roughness: rust.mul(0.3).add(0.38), bump: tip(noise(vec3(q.x, q.y, 0).mul(210), 1).mul(0.0003).mul(calm(q, 0.004))) };
   };
-  return { set: knobs.set, noise, tip, calm, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, towerWall, ribbedMetal };
+  /* ---------- asphalt shingles, from a baked tile ---------- */
+  /**
+   * Old three-tab shingles. maps is shingleMaps(): a photo-like tile that filters well at a flat angle.
+   * uv is metres: x level, y up the slope from the eave. color is the roof's own tone.
+   * moss is how much grows: it fills the joints first, then climbs over the tabs, thickest near the eave.
+   */
+  const shingles = ({ uv: at, maps, color = vec3(0.07), moss = 1 }) => {
+    const q = vec2(at).toVar(), st = q.div(vec2(...SHINGLE_TILE)), tone = maps.tone.sample(st).toVar(), form = maps.form.sample(st).toVar();
+    const flat = s => grid(q.mul(s), 53);
+    // The tile repeats each 2.4 m, so broad stains and streaks down the slope break it up.
+    const broad = flat(0.42).mul(0.6).add(flat(1.3).mul(0.4)).toVar(), streak = grid(vec2(q.x.mul(2.6), q.y.mul(0.22)), 59).mul(0.65).add(grid(vec2(q.x.mul(7), q.y.mul(0.4)), 61).mul(0.35));
+    const worn = mix(1, mix(0.70, 1.22, broad).mul(mix(1.14, 0.74, ramp(streak, 0.42, 0.80))), u.wear.min(1.5));
+    // Each tab has a hue of its own, a little to brown or to blue.
+    const lean = tone.g.sub(0.5).mul(u.wear.min(1)), hue = vec3(lean.mul(0.16).add(1), 1, lean.mul(-0.16).add(1));
+    const stone = vec3(color).mul(hue).mul(tone.r.mul(2.43)).mul(worn);
+    // Moss blends by height: a low place turns green before a high one.
+    const near = ramp(q.y, 4.5, 0).mul(0.35).add(0.65), patch = ramp(grid(q.mul(vec2(0.9, 0.7)), 67).mul(0.55).add(grid(q.mul(3.1), 71).mul(0.45)), 0.44, 0.78);
+    const level = patch.mul(near).mul(float(moss)).mul(u.wear).mul(0.72).toVar(), fuzz = grid(q.mul(46), 73), green = smoothstep(0, 0.16, level.sub(tone.b.sub(0.12)).add(fuzz.sub(0.5).mul(0.14))).toVar();
+    const turf = mix(vec3(0.036, 0.042, 0.018), vec3(0.080, 0.086, 0.036), fuzz.mul(0.6).add(broad.mul(0.4)));
+    const bend = form.rg.mul(2).sub(1).mul(u.relief).mul(green.mul(0.75).oneMinus());
+    return {
+      color: mix(stone, turf, green), roughness: mix(0.90, 1, green), specular: mix(0.16, 0.05, green), ao: mix(form.b, 1, green.mul(0.6)),
+      bump: normalMap(vec3(bend.mul(0.5).add(0.5), sqrt(float(1).sub(dot(bend, bend)).max(0.05)).mul(0.5).add(0.5))),
+    };
+  };
+  return { set: knobs.set, noise, tip, calm, shingles, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, towerWall, ribbedMetal };
 }

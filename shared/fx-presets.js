@@ -23,7 +23,11 @@ export const FX_PRESETS = {
   // Volcano: a broken deck at the height of the toy's own, over the 2.2 km summit.
   volcano: { weather: { storm: 0.15, fog: 0 }, surge: { speed: 95, release: 400, friction: 0.225, height: 330, lobe: 170, growth: 1.3, life: 90 }, clouddeck: { cover: 0.6, base: 3.9, top: 5.2, high: 0.2, sheet: 8 }, post3: { strength: 0.75, radius: 0.55, threshold: 0.82, dirt: 0.5 }, smoke: { absorb: 1.6, ambient: 0.06, powder: 0.35, g: 0.35 }, explosion: { moist: 0.25 } },
   // East Van's alley: old, dry asphalt, as in the lanes off the Drive.
-  eastvan: { surfaces: { fade: 0.9, pools: 0 } },
+  // Film, bloom and flares stay low: the picture is a photo first.
+  eastvan: {
+    surfaces: { fade: 0.9, pools: 0 }, film: { fps: 30, blend: 0.08, shutter: 0.25, grain: 0.38, split: 0.2, hal: 0.2, dirt: 0.3, roll: 0.5 }, post3: { strength: 0.17, radius: 0.62, threshold: 1.5, dirt: 0.35 },
+    flares: { sun: { style: 'coated-prime', size: 0.7, star: 0.25, veil: 0.25, streak: 0, ghost: 0.3 }, lamp: { style: 'coated-prime', size: 0.35, star: 0.5, veil: 0.3, streak: 0, ghost: 0 } },
+  },
   // The five Film trials: Star Chart's values are the defaults.
   // Lens: anamorphic glass without aberrations, so only the flares show.
   // Dirt is 0: the pilot flame is a named light, and it would light the dirt in Film.
