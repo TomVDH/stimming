@@ -86,7 +86,7 @@ A block with depth and a camera that turns round it is a Scene.
 ## Render pipeline
 
 As Transit hub (`docs/toys/transit.md`), with trains, cars, buses, people and lamps.
-The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Its shadow and its bounced light stay.
+The strip of land behind the trench is the kit's `earth`: it sinks when it faces the camera, with the street and the houses on it. Commercial Drive stays, under its traffic (Tom, 2026-12-27: "Fix the Drive's end"). Its shadow and its bounced light stay.
 
 ## Trains
 
@@ -258,7 +258,6 @@ None.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. Wet floors in the trench are lower, so they mirror only the sky.
 - No cars, people or trolleybuses use the road north of the trench, and it has no trolley wires. Street View shows all of them there.
-- From behind, the part of the Drive past the bridge sinks, but its painted lines stay, and its traffic drives on in the air.
 
 ## Legacy build
 

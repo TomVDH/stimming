@@ -60,11 +60,11 @@ export const ROAD = 0.05;
 export function streets() {
   for (const { kind, wide, line } of ROADS) {
     const big = kind === 'primary' || kind === 'secondary';
-    // The strip behind the trench takes its street down with it.
+    // The strip behind the trench takes its lanes down with it. The Drive stays, under its traffic.
     const lay = () => band('road', fine(line, 12), -wide / 2, wide / 2, (x, z) => street(x, z) - (big ? 0.9 : 0.1), (x, z) => street(x, z) + ROAD, false);
     // scene/north.ts lays the road behind the trench, which has two halves.
     if (kind === 'residential' && line.every(p => p[1] < -90 && p[1] > -97)) continue;
-    if (line.every(p => p[1] < -80)) PARTS.into('back', lay); else lay();
+    if (!big && line.every(p => p[1] < -80)) PARTS.into('back', lay); else lay();
   }
 }
 const inBlock = (line: Point[]) => line.map(([x, z]): Point => [Math.max(x0 - MORE, Math.min(x1 + MORE, x)), z]);
