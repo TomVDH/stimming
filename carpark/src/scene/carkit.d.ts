@@ -5,6 +5,10 @@ export function makeCar(
   keep: <T>(o: T) => T,
   o?: { kind?: string; paint?: number | Color; seed?: number; rig?: boolean; far?: boolean; round?: boolean; finish?: 'gloss' | 'metal' | 'pearl' },
 ): { group: Group; length: number; width: number; height: number; body: MeshPhysicalMaterial; wb: number; track: number };
+/** The street paints of the cars: one list for every toy. */
+export const CAR_PAINTS: readonly { id: string; label: string; hex: number; share: number }[];
+/** The place in CAR_PAINTS for a number from 0 to 1. */
+export function carPaint(at: number): number;
 /** Rolls the dice for a page: the kind of the rare car, or null. */
 export function rareCar(): string | null;
 /** The inside of a car, and its driver's eye. */

@@ -1,7 +1,7 @@
 // The parked cars: shared kinds, each car with its own paint.
 import { BoxGeometry, type BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicMaterial } from 'three';
 import type { MeshStandardNodeMaterial } from 'three/webgpu';
-import { addTrack, bakeRide, capped, CARS as KINDS, makeCabin, makeCar, makeRide, rareCar, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
+import { addTrack, bakeRide, CAR_PAINTS, capped, carPaint, CARS as KINDS, makeCabin, makeCar, makeRide, rareCar, rigCar, SPRINGS, stepRide, stillSway } from './carkit.js';
 import type { Ride, Track } from './carkit.js';
 import type { Lean } from '../street.ts';
 import { reduced } from '../../../shared/stim.js';
@@ -15,11 +15,6 @@ import { shines } from './env.ts';
 import { camera, scene } from './world.ts';
 
 const CARS = site.cars;
-// Street colours; the common ones come up more often.
-const PAINTS = [
-  0xd9d8d2, 0xd9d8d2, 0xa9acae, 0xa9acae, 0x64696e, 0x64696e, 0x2a2d31, 0x2a2d31,
-  0x274a70, 0x4d7390, 0x8f2622, 0x3c5a46, 0xb8a47e,
-];
 // Hatchbacks, sedans and SUVs fill most bays; a van is the odd one.
 // A pickup is longer than a pallet, so none comes in.
 const MIX = [
@@ -299,5 +294,6 @@ export function renew(c: number, seed: number) {
   rest(all[c]);
   const kind = all[c].kind = MIX[Math.floor(rnd(c, seed, 1) * MIX.length)];
   tonnes[c] = TONNES[kind];
-  all[c].paint.setHex(PAINTS[Math.floor(rnd(c, seed, 2) * PAINTS.length)]);
+  // The shared list of street paints: a common paint comes up more often.
+  all[c].paint.setHex(CAR_PAINTS[carPaint(rnd(c, seed, 2))].hex);
 }
