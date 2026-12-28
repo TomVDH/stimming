@@ -14,15 +14,24 @@ import { MASTS } from './turns.ts';
  * own is true when no other pole stands there: it needs a post. */
 export interface Arm { x: number; z: number; high: number; dx: number; dz: number; reach: number; power: number; own: boolean }
 const HIGH = WIRE.post + 0.35;
+/** The poles of the Drive end here. The arm leaves them lower, and sweeps up to its lamp. */
+export const TIP = 9.1;
 const near = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 // ---- The Drive ----
 /** The poles of the Drive that stand on the strip. A corner's mast takes the place of the pole there. */
 export const POLES: readonly Point[] = POSTS.filter(p => p[0] > BLOCK.x0 && p[0] < BLOCK.x1).map(p => MASTS.find(m => m.dx && near(m.at, p) < 2)?.at ?? p);
 /** One lamp over the road on each pole. */
-export const ROAD: readonly Arm[] = POLES.map(([x, z]) => ({ x, z, high: HIGH, dx: 0, dz: -Math.sign(z), reach: 2.4, power: 1, own: false }));
+export const ROAD: readonly Arm[] = POLES.map(([x, z]) => ({ x, z, high: 9.9, dx: 0, dz: -Math.sign(z), reach: 2.9, power: 1.2, own: false }));
 /** One bell over the pavement on each pole. */
-export const BELLS: readonly Arm[] = POLES.map(([x, z]) => ({ x, z, high: 3.45, dx: 0, dz: Math.sign(z), reach: 0.72, power: 0.13, own: false }));
+export const BELLS: readonly Arm[] = POLES.map(([x, z]) => ({ x, z, high: 3.1, dx: 0, dz: Math.sign(z), reach: 0.62, power: 0.13, own: false }));
+
+/** The banners: two on each pole, one over the road and one over the pavement. From East 4th to Charles they are red and cream, and beyond violet and white. */
+export const BANNERS: readonly { x: number; z: number; italian: boolean }[] = POLES.map(([x, z]) => ({ x, z, italian: x > 360 && x < 1040 }));
+/** Where a banner hangs: its foot and its top over the pavement, and how far it reaches from the pole. */
+export const CLOTH = { low: 4.25, high: 6.3, near: 0.2, far: 0.95 };
+/** Baskets of flowers hang under the road's banner on the poles by the Italian shops. */
+export const basket = (x: number) => x > 930 && x < 1040;
 
 // ---- Beside it ----
 interface Road { line: Point[]; half: number; kind: 'street' | 'lane' }

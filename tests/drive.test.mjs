@@ -7,7 +7,8 @@ import { nearest, within } from '../transit/src/lines.ts';
 import { CROSS, HOUSES, LANES as BACKS, POSTS, SIDE_POSTS } from '../transit/src/drive/map.ts';
 import { past, PLANTERS, PLANTS } from '../transit/src/drive/green.ts';
 import { BENCHES, BINS, BUSHES, DARK, EARTH, FLAG, LAWN, MEMORIAL, path, PATHS, PAVED, SHELTER, SLABS, STANDS, TABLES, WALL, WALLS } from '../transit/src/drive/park.ts';
-import { BELLS, BESIDE, holds, LOW, POLES, ROAD } from '../transit/src/drive/lamps.ts';
+import { BANNERS, BELLS, BESIDE, CLOTH, holds, LOW, POLES, ROAD, TIP } from '../transit/src/drive/lamps.ts';
+import { BALLS, BULBS, forkOf, LIT_TREES, trunk } from '../transit/src/drive/lights.ts';
 import { makeWalkers } from '../transit/src/drive/people.ts';
 import { makeTraffic, spot } from '../transit/src/drive/traffic.ts';
 import { HALT, lamp, LIT, MASTS, metres, onLane, poseOn, ROUND, SIDES, WAYS } from '../transit/src/drive/turns.ts';
@@ -224,6 +225,10 @@ test('the lamps: each pole of the Drive has two, and the poles beside it stand o
   for (const l of ROAD) { const z = l.z + l.dz * l.reach; assert.ok(Math.abs(z) < STREET.half && Math.abs(z) > 5, `a lamp at ${l.x} hangs at ${z}`); }
   // A bell hangs over the heads of the walkers, and clear of the houses.
   for (const l of BELLS) { const p = [l.x, l.z + l.dz * l.reach]; assert.ok(l.high > 3 && Math.abs(p[1]) < STREET.pave && HOUSES.every(h => !within(p, h.line)), `${p}`); }
+  // Two banners hang over the heads of all, under the wires, and clear of the buses.
+  assert.equal(BANNERS.length, POLES.length);
+  assert.ok(CLOTH.low > 4 && CLOTH.high < TIP && BANNERS.every(b => Math.abs(b.z) - CLOTH.far > 7.2), 'a banner hangs into the lane');
+  assert.ok(BANNERS.some(b => b.italian) && BANNERS.some(b => !b.italian));
   for (const l of [...BESIDE, ...LOW]) {
     const p = [l.x, l.z], end = [l.x + l.dx * l.reach, l.z + l.dz * l.reach];
     assert.ok(Math.abs(l.z) > STREET.pave && Math.abs(l.z) < BLOCK.front && l.x > 0 && l.x < BLOCK.x1, `${p}`);
@@ -235,6 +240,19 @@ test('the lamps: each pole of the Drive has two, and the poles beside it stand o
     if (l.own) for (const m of MASTS) assert.ok(Math.hypot(m.at[0] - l.x, m.at[1] - l.z) > 1.4, `two poles at ${p}`); else assert.ok(holds(MASTS.find(m => Math.hypot(m.at[0] - l.x, m.at[1] - l.z) < 0.01).at));
   }
   assert.ok(LOW.filter(l => within([l.x, l.z], LAWN)).length >= 4, 'the park has lamps');
+});
+
+test('the small lights: the strings lie round the trunks, up to the fork, and the balls hang over the heads', () => {
+  const all = [...BULBS.front, ...BULBS.back];
+  assert.ok(LIT_TREES.length > 100 && all.length > 10000 && all.length < 25000, `${all.length} bulbs`);
+  for (const [x, y, z] of BULBS.front) assert.ok(z > 0 && y > 0 && x > 0);
+  for (const p of LIT_TREES) {
+    const own = all.filter(b => Math.hypot(b[0] - p.x, b[2] - p.z) < 0.4 && b[1] < p.foot + forkOf(p));
+    assert.ok(own.length > 10, `${own.length} bulbs at ${p.x}`);
+    for (const [x, y, z] of own) { const d = Math.hypot(x - p.x, z - p.z); assert.ok(d > trunk(p, y - p.foot) && d < 0.4); }
+  }
+  assert.ok(BALLS.length >= 30);
+  for (const b of BALLS) { assert.ok(b.y - b.r > b.tree.foot + 2.1, `a ball at ${b.x}`); assert.ok(Math.abs(b.z) - b.r > STREET.half, `a ball over the road at ${b.x}`); }
 });
 
 test('the other side of the street: the view crosses, keeps its place along the street, and comes back', () => {
