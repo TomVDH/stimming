@@ -39,43 +39,47 @@ The facts name their source. Everything from "The choices of block" on is a prop
 | At the dock: 3 minutes in TransLink's words, 3 to 5 in Wikipedia's | TransLink's blog, June 2022; Wikipedia (EN) |
 | The covered walkway: a steel truss, 107 m, four spans | structurae.net, SeaBus Walkway (a search result; the page was not opened) |
 
-Corrected from the first draft: the Canada Line's platform is not 250 m away. On the map it lies under Granville Street, between Cordova and Hastings. Its passage starts about 30 m from the old station's west corner.
+Corrected from the first draft: the Canada Line's platform is not 250 m away. On the map it lies under Granville Street, between Cordova and Hastings. The passage to it starts under the old station.
 
 Not found: the ferry's height, the Canada Line's depth, the tide's range in the harbour, and how the trains stand overnight.
 
 ## Measured (2026-12-27)
 
-From the map data on disk and the city's roof data, turned 28.5 degrees so that the tracks, the road and the pier run along the axes. Cordova Street crosses the block at a slant of about 16 degrees. Lengths marked * are read off OpenStreetMap's picture, good to about 5 m.
+From the map data, the city's contours and its roof data, turned 28.5 degrees so that the tracks, the road and the pier run along the axes. Cordova Street crosses the block at a slant of about 16 degrees.
 
 | Part | Measure |
 |---|---|
 | Old station | About 100 m long on Cordova Street, 23 m high on the map |
-| Expo Line platform * | About 77 m long, 7 m wide. All of it lies west of the walkway, mostly under the plaza of an office tower |
-| West Coast Express platform * | About 180 m long, beside the Expo Line's |
-| Freight yard * | About 60 m wide, with about 11 tracks at the east end |
-| Harbour road, between the yard and the pier * | Runs along the tracks |
-| Walkway * | About 125 m from the hall to the ferry terminal's roof. Structurae's 107 m may be the bridge alone |
+| Expo Line platform | One island, 80 m long. It lies under the plaza of an office tower, with its east end at the old station |
+| Expo Line behind the station | Two tracks in the open, side by side to the block's east end. Trains turn there |
+| West Coast Express platform | One island, 178 m long, about 15 m north of the Expo Line's |
+| Tracks at the block's east end | 21: 2 for the SkyTrain, 2 main tracks, 1 for industry, 1 spur, and 15 in the yard |
+| Freight yard | 63 m wide there. At the walkway it narrows to about 10 tracks |
+| Harbour road, between the yard and the pier | Runs along the tracks, with two lanes |
+| Walkway | A bridge of 114 m from the station to the ferry terminal's stairs. Structurae says 107 m |
 | Ferry pier | 108 m by 114 m, with two docks |
+| Canada Line | Its platform of 85 m lies under Granville Street, outside block 1. The passage to it starts under the old station and leaves the block after about 50 m |
 | Cordova Street to the end of the pier | About 300 m |
 | Office tower with the plaza | Its top is 141 m over its foot, 133 m over the street |
 | Canada Place | 350 m by 400 m on the map, about 150 m from the ferry pier at the nearest |
 
 ## Levels
 
-Heights over the city's zero. The water stood at -0.8 m on the day of the survey.
+Heights over the city's zero.
 
 | Level | Height | From |
 |---|---|---|
-| Cordova Street at the station, the hall, the plaza | 12.5 to 13.5 m | Roof data, the foot of each building |
+| Cordova Street | 14 m at Granville Street, 13.5 m at Seymour Street, 11.5 m at Water Street | Contours, 2002 |
+| Hall of the old station, the plaza | About 13 m | Contours, roof data |
 | Walkway floor | About 12 m | Guess: level with the hall |
-| Behind the houses east of the station | 4.5 to 5.5 m | Roof data |
-| Expo Line and West Coast Express platforms | About 4.5 m | Guess |
-| Tracks, yard, harbour road | 3 to 4 m | Roof data beside them |
+| The slope behind the station | From 13 m down to 5 m in about 25 m | Contours |
+| Platforms | About 5 m | Guess: just over the tracks |
+| Tracks, yard, harbour road | 4 to 5 m | Contours |
 | Pier deck | About 2.5 m | Roof data |
-| Harbour | -0.8 m, one fixed level, no tide | Roof data |
-| Canada Line's passage | Under Granville Street, depth not known | |
+| Harbour | -0.8 m, one fixed level, no tide | Roof data, on the day of the survey |
+| Canada Line's passage | One level under the hall, depth not known | OpenStreetMap |
 
-So the street is a shelf about 9 m over the tracks, and the tracks lie about 4 m over the water. In the model the street at the station is height 0, as in the other places.
+So the street is a shelf about 9 m over the tracks, and the tracks lie about 5 m over the water. In the model the street at the station is height 0, as in the other places.
 
 ## The choices of block
 
@@ -83,8 +87,8 @@ Commercial–Broadway is 236 x 208 m.
 
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
-| **1. Station, trains and ferry (Tom's choice, 2026-12-27)** | 210 x 325 m | 1.4 times | The old station, the walkway, the commuter train, the yard, the ferry pier, the harbour. The west edge cuts through the Expo Line platform: about 36 m of it shows, and its trains come out behind the station to turn | The office tower, its plaza, the Canada Line |
-| 2. The same, with the plaza and tower | 260 x 325 m | 1.7 times | Also the whole Expo Line platform, and the way in to the Canada Line | The platform lies under the plaza, in the dark. The deck must open, and a tower of 133 m stands on it. The kit has no such opening yet |
+| **1. Station, trains and ferry (Tom's choice, 2026-12-27)** | 210 x 325 m | 1.4 times | The old station, the walkway, the commuter train, the yard, the ferry pier, the harbour. The west edge cuts through the Expo Line platform: about 36 m of it shows, and its trains come out behind the station to turn | The office tower, its plaza, and the Canada Line but for the start of its passage |
+| 2. The same, with the plaza and tower | 260 x 325 m | 1.7 times | Also the whole Expo Line platform, and more of the passage to the Canada Line | The platform lies under the plaza, in the dark. The deck must open, and a tower of 133 m stands on it. The kit has no such opening yet |
 | 3. With Canada Place | 435 x 580 m | 5 times | Also the white sails and the cruise ships | Too heavy for one page |
 
 Why 1: the west cut face shows the SkyTrain in its station, as the other places show their lower levels. It needs no new kind of opening. The first draft's 250 x 320 m, laid from Cordova Street, cut the platform or took the tower; and its 400 x 400 m did not hold all of Canada Place.
@@ -155,16 +159,14 @@ On disk (`eastvan/bake/raw/`, not in git), and it covers the block:
 | Ferry pier, breakwaters | `port/port.json` | ODbL |
 | Roof heights and the height of each building's foot | `roofs/downtown.geojson` | City of Vancouver open data, with the same fields as the building footprints of 2009 |
 
-Not on disk. A download needs Tom's yes:
+Downloaded on 2026-12-27 on Tom's word ("Yes, download them"), to `eastvan/bake/raw/waterfront/`, git-ignored, with the script that measures them. 4.8 MB in all.
 
-| What | Source | Size, about | Licence |
+| What | Source | Size | Licence |
 |---|---|---|---|
-| Tracks, platforms, stairs, walkway, harbour road, shore, crossings, signals, bus stops | OpenStreetMap, Overpass API, cut to the block and 60 m round it | 1 to 3 MB | ODbL |
-| Heights: contour lines, 1 m apart, of 2002 | City of Vancouver, `elevation-contour-lines-1-metre-contours` | Up to 10 MB: the lines come whole (8.3 MB last time) | Open Government Licence - Vancouver |
-| Street trees | The same, `public-trees` | Under 0.1 MB | the same |
-| Lamp posts | The same, `street-lighting-poles` | Under 0.1 MB | the same |
-
-The sizes are estimates from the same downloads for Commercial–Broadway and Mechelen.
+| Tracks, platforms, stairs, walkway, harbour road, shore, crossings, signals, bus stops: the block and 60 m round it | OpenStreetMap, Overpass API | 0.42 MB | ODbL |
+| Heights: 23 contour lines, 1 m apart, of 2002 | City of Vancouver, `elevation-contour-lines-1-metre-contours` | 4.3 MB | Open Government Licence - Vancouver |
+| 29 street trees, one of them on the block. The map has 15 more there | The same, `public-trees` | 0.01 MB | the same |
+| 89 lamp posts, 19 of them on the block | The same, `street-lighting-poles` | 0.02 MB | the same |
 
 ## What the scene can draw (an estimate, block 1)
 
@@ -248,7 +250,7 @@ What they show:
 ## Questions for Tom, one at a time
 
 - [x] Which block: 1, 2 or 3? Block 1. Tom, 2026-12-27: "Station, trains, ferry"
-- [ ] The download of the four data sets (up to about 13 MB)?
+- [x] The download of the four data sets? Tom, 2026-12-27: "Yes, download them"
 - [ ] The first view: from over Cordova Street to the harbour?
 - [ ] The commuter train at its real hours only? The toy opens at 19:36, after the last one has left.
 - [ ] The harbour's water as an addition to the shared diorama kit, with a mirror in all weather?
