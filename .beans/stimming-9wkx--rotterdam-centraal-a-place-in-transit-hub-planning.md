@@ -14,8 +14,9 @@ Planning only. No build until Tom ends the planning in his own words (AGENTS.md,
 ## Source
 
 - Tom, 2026-12-27: "I'd like  Operaplein / Rooseveltplein / Centraal Station as well -- I'd also want Rotterdam CS, I'd want Koln hbf, and I'd want Vancouver Waterfront as well".
+- Tom, 2026-12-27, on the block: "All tracks and Weena".
 
-The facts and measures name their source. Everything from "The choices of block" on is a proposal for Tom to judge.
+The facts and measures name their source. Everything from "The choices of block" on is a proposal for Tom to judge, but for his own answers.
 
 ## The real place (facts, read 2026-12-27)
 
@@ -92,27 +93,27 @@ Commercial–Broadway is 236 x 208 m.
 
 | Block | Size | Against Commercial–Broadway | Shows | Leaves out |
 |---|---|---|---|---|
-| **A. The hall and its square (recommended)** | 270 x 270 m: X -10 to 260, Z -110 to 160 | 1.5 times | The whole hall, the square, the tram stop, the metro station, the bicycle park, half of the bus loop, 11 tracks with 5 whole platforms. The glass roof at its full length, and two thirds of its depth | Two platforms and the small north entrance. The Weena road. The two towers beside the station |
-| B. The same with all tracks and the Weena | 270 x 375 m: Z -163 to 212 | 2.1 times | Also the last two platforms, the whole passage from north to south, the big road with its cars, trams and tunnel | The towers |
+| A. The hall and its square | 270 x 270 m: X -10 to 260, Z -110 to 160 | 1.5 times | The whole hall, the square, the tram stop, the metro station, the bicycle park, half of the bus loop, 11 tracks with 5 whole platforms. The glass roof at its full length, and two thirds of its depth | Two platforms and the small north entrance. The Weena road. The two towers beside the station |
+| **B. The same with all tracks and the Weena (Tom's choice, 2026-12-27)** | 270 x 375 m: Z -163 to 212 | 2.1 times | Also the last two platforms, the whole passage from north to south, the big road with its cars, trams and tunnel | The towers |
 
 The first draft gave B 340 m. That stops in the middle of the Weena: the whole road needs 375 m.
 
-Why A: the first view looks from the square, so the missing third of the glass roof lies at the far end. B costs about 30% more to draw.
+B costs about 30% more to draw than A.
 
-In A one big old office block of 104 x 107 m (Groothandelsgebouw) stands front left. It sinks when it is in the way, as the houses in Mechelen do.
+One big old office block of 104 x 107 m (Groothandelsgebouw) stands on the left, behind the Weena. It sinks when it is in the way, as the houses in Mechelen do.
 
-## What is cut open (block A)
+## What is cut open (block B)
 
 | Side | Shows |
 |---|---|
-| Left | The end of the glass roof with its folds, the trains on 11 tracks, the bus loop, the metro tunnel, and the office block's floors |
-| Right | The tracks, the trams on their bend, the metro tunnel |
-| Front | The bicycle park under the square, and behind it the metro station |
-| Back | The glass roof, the passage and the cyclists' tunnel |
+| Left | The end of the glass roof with its folds, the trains on all tracks, the bus loop, the metro tunnel, the office block's floors, and the two tubes of the Weena tunnel |
+| Right | The tracks, the trams on their bend, the metro tunnel, the Weena tunnel |
+| Front | The south side of the Weena. The levels under the square lie farther back |
+| Back | The glass north front with its small entrance, and the cyclists' tunnel. Nothing is cut there |
 
-The metro station lies inside the block, 67 m behind the front. To show it, the ground before it must open in a low view from the front. The kit opens the ground from the back only (`earth` in `shared/diorama/cut.ts`). Opening it from the front is a small change in the kit, with its own bean and Tom's yes, by way of the Transit hub session. Without it, only the metro's two tunnel ends show.
+The metro station lies inside the block, 119 m behind the front, with the bicycle park and the Weena tunnel before it. To show it, the ground before it must open in a low view from the front. The kit opens the ground from the back only (`earth` in `shared/diorama/cut.ts`). Opening it from the front is a small change in the kit, with its own bean and Tom's yes, by way of the Transit hub session. Without it, only the metro's two tunnel ends show. So far behind the front the station may show little even then: try it on the grey block before the kit changes.
 
-The first view (proposal): from over the Weena, about 110 m up, north to the station. The steel point comes to the viewer, the trams stand right, the buses left, and the glass roof lies behind.
+The first view (proposal): from the south side of the Weena, about 130 m up, north to the station. The road lies in front. The steel point comes to the viewer, the trams stand right, the buses left, and the glass roof lies behind.
 
 ## The two main shapes
 
@@ -121,9 +122,9 @@ The first view (proposal): from over the Weena, about 110 m up, north to the sta
 | Hall, outside | About ten big flat faces of steel between a few corner points, with a round lip along the front edge. Seams are lines in the surface, not shapes. Seven small skylights | 4,000 |
 | Hall, inside | A second skin of wood under it, with its slats as lines in the surface. Slots of light. Two feet. The big screen, with plain moving colours | 4,000 |
 | Hall, glass and offices | Three glass fronts with their posts, two floors of offices, gates | 22,000 |
-| Glass roof | 45 folds. One flat piece a panel, in three kinds: dark solar cells, clear, white. Which panel has which comes from the air picture | 11,000 |
-| Its frame | Bars on the folds, beams, 40 Y-shaped columns | 34,000 |
-| Sum | | 75,000 |
+| Glass roof | 45 folds, 120 m long. One flat piece a panel, in three kinds: dark solar cells, clear, white. Which panel has which comes from the air picture | 16,000 |
+| Its frame | Bars on the folds, beams, about 56 Y-shaped columns | 49,000 |
+| Sum | | 95,000 |
 
 - The distance field knows the leaning steel as flat boxes inside its skin, as with the wave roof of Mechelen (`known()` in `shared/diorama/parts.ts`). The roof climbs 14 m over 157 m, so the steps stay small.
 - The leaning sides get boxes too. Their steps may show in a low sun: check on the grey block.
@@ -134,11 +135,11 @@ The first view (proposal): from over the Weena, about 110 m up, north to the sta
 
 | What | How |
 |---|---|
-| Trains | Keep right. They stop about 50 s, then the track is empty for a while. At most six at once. The red and the blue high-speed trains come now and then |
+| Trains | Keep right. They stop about 50 s, then the track is empty for a while. At most eight at once. The red and the blue high-speed trains come now and then |
 | Trams | Four tracks at the stop, in from the Weena and out round the bend to the east, or the other way. About one a minute |
 | Metro | Three tracks, one train every 2 to 3 minutes. Line D turns back on the middle track |
 | Buses | Round the loop on Conradstraat |
-| Cars | Few: taxis and drop-off on Conradstraat. The square has none |
+| Cars | On the Weena, in the open and through its tunnel, with traffic lights where the trams cross. A few taxis and drop-offs on Conradstraat. The square has none |
 | Cyclists | On the red path along the west side and through the tunnel, and down the ramp to the bicycle park |
 | People | Hall, passage, platforms, metro, trams, square. Gates between the hall and the trains |
 
@@ -162,6 +163,8 @@ All the seconds and numbers are guesses. With reduced motion everything stands s
 | The new fast yellow train | Medium | The same. Not needed for the first stages |
 | Dutch traffic lights, blue and white signs | Medium | |
 | Metro station and its hall | Medium | |
+| The Weena: lanes, trees, tram crossing, tunnel with two tubes | Medium | |
+| The north entrance and its glass front | Small | |
 | Map file and bake script `transit/bake/rotterdam.py` | Medium | |
 | Entry in `shared/fx-presets.js`, the Place tray and its icon | Small | Shared files: ask first |
 
@@ -171,7 +174,7 @@ No operator, maker or shop names, numbers or logos. The two stone reliefs over t
 
 On disk (`eastvan/bake/raw/`): nothing for Rotterdam. The folders hold Vancouver, Brussels and Mechelen only.
 
-To download, only on Tom's yes, to `eastvan/bake/raw/rotterdam/`, git-ignored. A box of about 500 x 560 m: the block, and 90 m of town round it. Block B fits in it too. The sizes are estimates.
+To download, only on Tom's yes, to `eastvan/bake/raw/rotterdam/`, git-ignored. A box of about 500 x 560 m: the block, and 90 m of town round it.  The sizes are estimates.
 
 | File | What | Source | Size | Licence |
 |---|---|---|---|---|
@@ -188,25 +191,25 @@ The city's own tree map gives pictures only, so the trees come from the BGT and 
 
 The vehicles are counted from the shared models on 2026-12-27.
 
-| Part | Block A, at most | Block B adds |
-|---|---|---|
-| Trains: three with two floors, two with one floor, one red high-speed train | 297,000 | 86,000 |
-| Trams: five | 172,000 | 34,000 |
-| Metro trains: two | 84,000 | |
-| Buses: four | 73,000 | |
-| Cars: 12 | 24,000 | 80,000 |
-| People: 900 | 90,000 | 20,000 |
-| Hall and glass roof | 75,000 | 20,000 |
-| Rails, sleepers, wires | 75,000 | 30,000 |
-| Parked bicycles, in the first view | 60,000 | |
-| Platforms, stairs, passage, metro station | 40,000 | 15,000 |
-| Ground, office block, trees | 50,000 | 35,000 |
-| Cyclists: 12 | 10,000 | |
-| Sum | about 1,050,000 | about 320,000 more |
+| Part | Triangles, at most |
+|---|---|
+| Trains: four with two floors, three with one floor, one red high-speed train | 383,000 |
+| Trams: six | 206,000 |
+| Metro trains: two | 84,000 |
+| Buses: four | 73,000 |
+| Cars: 52 | 104,000 |
+| People: 1,100 | 110,000 |
+| Hall and glass roof | 95,000 |
+| Rails, sleepers, wires | 105,000 |
+| Parked bicycles, in the first view | 60,000 |
+| Platforms, stairs, passage, metro station | 55,000 |
+| Ground, office block, road, tunnel, trees | 85,000 |
+| Cyclists: 12 | 10,000 |
+| Sum | about 1,370,000 |
 
-That is about 30% less than the 1.5 million of Commercial–Broadway. The blue high-speed train adds 72,000 while it takes the place of the red one.
+That is about 10% less than the 1.5 million of Commercial–Broadway, and more than is wanted. A simple far model for trains and trams is the first saving: ask the Vehicles session. The blue high-speed train adds 72,000 while it takes the place of the red one.
 
-**Memory.** Commercial–Broadway holds 146 MB of shapes, because each fixed part keeps its own points. Here sleepers, columns and racks are copies of one shape. The aim is 60 MB at most. The distance field takes about 20 MB more at cells of 0.8 m.
+**Memory.** Commercial–Broadway holds 146 MB of shapes, because each fixed part keeps its own points. Here sleepers, columns and racks are copies of one shape. The aim is 60 MB at most. The distance field takes about 28 MB more at cells of 0.8 m.
 
 **Download weight.** About 1.8 MB for the place with its shared modules, as Waterfront. Under the 2.5 MB recommended and the 5 MB maximum. No picture files.
 
@@ -217,7 +220,8 @@ That is about 30% less than the 1.5 million of Commercial–Broadway. The blue h
 3. See-through panels over trains, people and glass fronts: the order of drawing can go wrong.
 4. The hall's inside is dark under a roof that never opens. It shows through the glass fronts and from a low view only.
 5. The metro station needs the kit change above.
-6. The bicycle park's size and depth are guesses.
+6. The bicycle park's size and depth are guesses, and so is the depth of the Weena tunnel.
+7. The block is the second largest in ground, after Waterfront, and none of it is open water. Time each stage on the grey block.
 
 ## Stages
 
@@ -225,8 +229,8 @@ Each stage ends with Tom's look.
 
 1. **Grey:** data and map file, then the block at true size: levels, tracks, platforms, square, office block, the hall and the roof as plain shapes.
 2. **Hall and glass roof:** their true shape, still grey, checked beside photos.
-3. **Trains:** on 11 tracks, with sleepers and wires.
-4. **Streets:** the square, the tram stop, the bus loop, the cycle path and its tunnel, road paint, signals and signs.
+3. **Trains:** on all tracks, with sleepers and wires.
+4. **Streets:** the Weena and its tunnel, the square, the tram stop, the bus loop, the cycle path and its tunnel, road paint, signals and signs.
 5. **Vehicles:** trams, then metro, then buses and cars, then bicycles.
 6. **People:** hall, passage, platforms, metro, trams.
 7. **Materials:** steel, wood, solar cells, red stone, the office block.
@@ -266,9 +270,9 @@ What they show:
 
 ## Questions for Tom, one at a time
 
-- [ ] Block A or B? Pick: A
+- [x] Block A or B? Block B. Tom, 2026-12-27: "All tracks and Weena"
 - [ ] The download of the five data sets, about 15 MB? Pick: yes
-- [ ] The first view, from the square to the station? Pick: yes
+- [ ] The first view, from the Weena to the station? Pick: yes
 - [ ] The ground before the metro station opens in a low view, as an addition to the kit? Pick: yes
 - [ ] Colours in the style of the real trains, trams, metro and buses, with no names? Pick: yes
 - [ ] The words CENTRAAL STATION and the clock on the front, as in life? Pick: yes
