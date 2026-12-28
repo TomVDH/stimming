@@ -62,6 +62,8 @@ export function streets() {
     const big = kind === 'primary' || kind === 'secondary';
     // The strip behind the trench takes its street down with it.
     const lay = () => band('road', fine(line, 12), -wide / 2, wide / 2, (x, z) => street(x, z) - (big ? 0.9 : 0.1), (x, z) => street(x, z) + ROAD, false);
+    // scene/north.ts lays the road behind the trench, which has two halves.
+    if (kind === 'residential' && line.every(p => p[1] < -90 && p[1] > -97)) continue;
     if (line.every(p => p[1] < -80)) PARTS.into('back', lay); else lay();
   }
 }

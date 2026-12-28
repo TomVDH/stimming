@@ -30,12 +30,12 @@ export const LIT = makeLit({ renderer, camera, key, values: fxValues(BLOCKLIGHT_
 export const FOLK = makeFolk({ floor: BASE });
 /** The distance field, once all parts stand. */
 const solids = () => makeSolids(PARTS.blocks, { lo: LOW, size: [x1 - x0 + 12, TOP - LOW[1], front - back + 8], cell: 0.7 }, LIT.uniforms);
-const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [174, 32, 152], lamps: { ...LAMPS.source, paleOver: 7 } });
+const SOFT = makeSoft({ renderer, uniforms: LIT.uniforms, low: [x0 - 12, LOW[1], back - 10], cells: [174, 32, 168], lamps: { ...LAMPS.source, paleOver: 7 } });
 /** The bounced light. The Dev sheet (?dev) edits GI.values. */
 export const GI = makeProbes({
   renderer, lit: LIT, soft: SOFT, key, fill, tones: TONE, horizon: [-30, -16], rooms: '0.0',
   // The probes reach past the block, so its cut faces get light too.
-  room: { lo: [x0 - 4, -16, back - 3], hi: [x1 + 4, 18, front + 3], count: [34, 6, 30] },
+  room: { lo: [x0 - 4, -16, back - 3], hi: [x1 + 4, 18, front + 3], count: [34, 6, 33] },
   values: fxValues(PROBEGI_FX, TOY),
 });
 /** The drops. They fall into the trench too. The Dev sheet (?dev) edits RAIN.values. */

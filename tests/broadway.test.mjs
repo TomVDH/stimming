@@ -26,6 +26,7 @@ import * as northwest from '../transit/src/broadway/northwest.ts';
 import * as southeast from '../transit/src/broadway/southeast.ts';
 import * as roofs from '../transit/src/broadway/roofs.ts';
 import * as frames from '../transit/src/broadway/frames.ts';
+import * as north from '../transit/src/broadway/north.ts';
 import { PANEL, SHELTERS, SOLID, through } from '../transit/src/broadway/shelters.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
@@ -438,6 +439,30 @@ test('the trees stand off the road, the tracks and the buildings, and nothing gr
     assert.ok(tracks.every(t => nearest(t, [x, z]).d > 1.4), `${x}, ${z}`);
     assert.ok(Math.abs(Math.hypot(nx, ny, nz) - 1) < 1e-6);
   }
+});
+
+test('the strip behind the trench has a road in two halves, houses in their gardens, and nothing on the road or over the trench', () => {
+  const { BOXES, BUSHES, EDGE, FRONT: fences, fromHouse, GARDEN, HALF, HOUSES, ISLANDS, LANES: lanes, MIDDLE, NORTH_KERB, PATH, SOUTH_KERB, WALK } = north, back = BLOCK.back;
+  for (let x = BLOCK.x0; x <= BLOCK.x1; x += 2) {
+    const line = [trench(x).north, PATH[1], PATH[0], SOUTH_KERB(x), NORTH_KERB(x), WALK[1], WALK[0], EDGE, back];
+    assert.ok(line.every((z, i) => !i || z < line[i - 1] - 0.2 || i === 1), `${x}: ${line}`);
+    // Each half has room for a bus or a car.
+    assert.ok(SOUTH_KERB(x) - (MIDDLE + HALF) > 3 && MIDDLE - HALF - NORTH_KERB(x) > 2.6, `${x}`);
+  }
+  assert.ok(HOUSES.length > 10 && HOUSES.some(h => h.flat) && HOUSES.filter(h => !h.flat).length > 6);
+  for (const { line, eaves, ridge, flat } of HOUSES) {
+    for (const [x, z] of line) assert.ok(z < EDGE + 2.6 && z > back - 0.1 && x > BLOCK.x0 - 0.1 && x < BLOCK.x1 + 0.1, `${x}, ${z}`);
+    assert.ok(eaves > 2 && (flat ? ridge === eaves : ridge > eaves + 1), `${eaves} and ${ridge}`);
+  }
+  const lane = p => Math.min(...lanes.map(r => nearest(r.line, p).d - r.wide / 2));
+  assert.ok(GARDEN.length > 30 && BUSHES.length > 80);
+  for (const { x, z, high, kind } of [...GARDEN, ...BUSHES]) {
+    assert.ok(fromHouse([x, z]) > 0.8 && lane([x, z]) > 0.7 && z < trench(x).north && z > back, `${kind} at ${x}, ${z}`);
+    assert.ok(z > SOUTH_KERB(x) + 2 || z < WALK[0], `${kind} on the road at ${x}, ${z}`);
+    assert.ok(high < 17 && high > 0.6);
+  }
+  for (const [a, b] of BOXES) assert.ok(ISLANDS.some(([c, d]) => a > c && b < d), `${a}`);
+  for (const { from, to } of fences) for (let x = from; x <= to; x += 1) assert.ok(lane([x, EDGE]) > 0.2, `a fence shuts a lane at ${x}`);
 });
 
 test('a lamp hangs over the road from each post, and the others hang under a roof with room for people', () => {

@@ -3,7 +3,7 @@
 // OpenStreetMap contributors (ODbL), and the City of Vancouver (Open Government Licence - Vancouver).
 export type Point = [x: number, z: number];
 /** The block on the map. */
-export const BLOCK = { x0: -126, x1: 110, back: -100, front: 108 };
+export const BLOCK = { x0: -126, x1: 110, back: -124, front: 108 };
 /** The map is turned by this many degrees: x points this far from east to south. */
 export const TURN = 31.97;
 /** The street's height at x and z: a plane through the city's contours. Height 0 is 34 m over the sea. */
@@ -47,13 +47,14 @@ export const ROADS: { kind: 'primary' | 'secondary' | 'residential' | 'service';
   { kind: 'residential', wide: 8.5, line: [[108.4, 66.7], [100.2, 71.7], [96.6, 73.9]] },
   { kind: 'residential', wide: 8.5, line: [[-96.5, -22.4], [-107.5, -16.5], [-109.6, -15.4], [-113.5, -13.4], [-117.6, -11.9], [-125.6, -11.1]] },
   { kind: 'primary', wide: 10.5, line: [[151.7, -82.2], [138, -81.8], [128.2, -75.8]] },
-  { kind: 'service', wide: 5, line: [[-86.2, -98.6], [-85.2, -95.6], [-85.1, -92.5], [-85.3, -87.9]] },
-  { kind: 'service', wide: 5, line: [[69.4, -94.6], [77.4, -99.6]] },
+  { kind: 'service', wide: 5, line: [[-78.5, -123.9], [-94.9, -113.6], [-86.2, -98.6], [-85.2, -95.6], [-85.1, -92.5], [-85.3, -87.9]] },
+  { kind: 'service', wide: 5, line: [[69.4, -94.6], [77.4, -99.6], [109, -119.4]] },
   { kind: 'service', wide: 5, line: [[-84.5, -2.7], [-94, 3.2], [-124.5, 21.8]] },
   { kind: 'secondary', wide: 16, line: [[-114.6, -52.2], [-102.1, -31.7], [-100.4, -28.8], [-96.9, -23.2]] },
   { kind: 'secondary', wide: 19.2, line: [[-84.5, -2.7], [-65, 29.8], [-63.6, 32.1], [-56.1, 44.3]] },
   { kind: 'secondary', wide: 12.8, line: [[-5.6, 127.5], [-0.8, 135.4], [3.5, 142.5], [5.2, 145.3], [9.2, 151.9]] },
   { kind: 'primary', wide: 22.4, line: [[2.2, 8.3], [-36.3, 32]] },
+  { kind: 'residential', wide: 8.5, line: [[16.6, -123.1], [9.9, -119], [2.3, -114.1]] },
   { kind: 'secondary', wide: 12.8, line: [[-170.8, -144.6], [-162.6, -131]] },
   { kind: 'residential', wide: 8.5, line: [[69.4, -94.6], [-9.7, -93.7], [-13.8, -93.7]] },
   { kind: 'residential', wide: 8.5, line: [[51.3, 101.2], [46.5, 104.1], [41.5, 107.1]] },
@@ -131,6 +132,24 @@ export const BUILDINGS: { top: number; line: Point[] }[] = [
   { top: 3.8, line: [[-6.3, 66.3], [-21.8, 75.4], [-36.1, 50.7], [-20.6, 41.7]] },
   { top: 6.8, line: [[-72.5, 72.7], [-50.9, 107.8], [-55.5, 108], [-63.4, 95.2], [-72.3, 100.7], [-84.9, 80.3]] },
 ];
+/** The houses behind the trench: the roof's top, its height over the ground, whether the roof is pitched, and the outline. */
+export const NORTH: { top: number; high: number; pitched: boolean; line: Point[] }[] = [
+  { top: 10.9, high: 6.7, pitched: true, line: [[32.8, -114.6], [39.8, -119], [45.3, -110.1], [38.3, -105.8]] },
+  { top: 6.5, high: 9.7, pitched: true, line: [[-86.4, -109.8], [-73.1, -118], [-65.8, -106.4], [-68.8, -104.5], [-82.1, -103.4]] },
+  { top: 5.1, high: 6.6, pitched: true, line: [[-54.8, -117.7], [-48.1, -107], [-54.6, -103], [-61.3, -113.7]] },
+  { top: 5.5, high: 6.5, pitched: false, line: [[-37.2, -124], [-29.1, -124], [-24.9, -118], [-30.4, -114.2]] },
+  { top: 14.2, high: 8.7, pitched: true, line: [[61, -124], [67.2, -124], [67.6, -123.4], [63.4, -120.5]] },
+  { top: 10, high: 6.9, pitched: true, line: [[21.4, -112], [29.2, -116.9], [35.7, -106.4], [27.9, -101.5]] },
+  { top: 4.2, high: 5.3, pitched: true, line: [[-43.6, -119.7], [-39.4, -122.3], [-32.1, -110.9], [-36.2, -108.2]] },
+  { top: 1.9, high: 4.5, pitched: false, line: [[-126, -124], [-120.7, -124], [-119.3, -121.9], [-116.2, -124], [-113.5, -124], [-98.7, -101.3], [-101.5, -99.4], [-125.9, -99.9]] },
+  { top: 14.3, high: 8.8, pitched: true, line: [[51.5, -123.6], [52.1, -124], [57.7, -124], [60.8, -119.1], [56.1, -116.1]] },
+  { top: 5.1, high: 6.4, pitched: false, line: [[-47.6, -120.6], [-39, -106.9], [-43.6, -104], [-52.2, -117.8]] },
+  { top: 14.1, high: 9.2, pitched: true, line: [[43.7, -119.1], [49.3, -122.6], [54, -115], [48.4, -111.6]] },
+  { top: 9.5, high: 3.6, pitched: true, line: [[95.2, -123.1], [98.6, -117.8], [92.2, -113.7], [88.8, -119]] },
+  { top: 10.4, high: 5.8, pitched: false, line: [[110, -102.3], [105, -102.7], [109.1, -107.7], [110, -107.6]] },
+  { top: 5.9, high: 6.8, pitched: false, line: [[-25.1, -124], [-17.2, -124], [-16.1, -122.3], [-21.8, -118.7]] },
+  { top: 8.6, high: 3.7, pitched: true, line: [[67.3, -110.3], [74.7, -114.9], [78.3, -109.2], [70.9, -104.5]] },
+];
 /** The lamp posts along the two big streets. */
 export const POSTS: readonly Point[] = [[-117.7, -37], [-114.3, -74.9], [-109.5, -26.3], [-107.9, -65.6], [-101.6, 59.8], [-99.1, -11], [-94.6, -43.6], [-94.2, -3], [-91.1, -35.8], [-90.3, 79], [-83.1, 14], [-82.2, -18.9], [-79.7, -13.8], [-74, 42.8], [-71.6, 32.4], [-68.8, 4.3], [-62.5, 62.3], [-56, 24.3], [-54.5, 64.3], [-46.2, 26.6], [-41.7, 85.2], [-38.4, 55.2], [-33.4, 44.7], [-32.3, 18.1], [-28.8, 105.8], [-24.9, 76.8], [-23.5, 39.2], [-13.5, 96.2], [-5.9, 1], [7.1, 20.1], [9.5, -8.6], [21.1, 11.8], [32.9, -23.5], [45.8, -3.6], [64.6, -42.8], [77.3, -20.2], [86.1, -55.9], [98.8, -34.1], [106.8, -70]];
 /** The street trees: the place, the height and the shape. */
@@ -173,11 +192,24 @@ export const TREES: readonly (readonly [x: number, z: number, high: number, shap
   [-34.4, 59.4, 4.6, 'column'],
   [-34.4, 102.7, 7.6, 'column'],
   [-34.2, -82, 10.7, 'column'],
+  [-33.8, -101.5, 7.6, 'round'],
   [-33, 98.6, 7.6, 'column'],
+  [-31, -103.2, 7.6, 'round'],
   [-30.6, 66, 7.6, 'column'],
+  [-28, -110.1, 4.6, 'spread'],
+  [-27.8, -113.1, 4.6, 'cone'],
+  [-27.8, -101.4, 4.6, 'laurel'],
+  [-27.4, -115.4, 4.6, 'spread'],
+  [-27.3, -113.8, 4.6, 'spread'],
   [-25.7, -90.7, 7.6, 'laurel'],
+  [-25.4, -110.4, 4.6, 'cone'],
+  [-24.8, -102.4, 4.6, 'spread'],
+  [-23.1, -103.6, 10.7, 'cone'],
+  [-22.8, -101.8, 4.6, 'laurel'],
   [-21.3, -90.8, 7.6, 'laurel'],
   [-17.1, -90.9, 7.6, 'laurel'],
+  [-15, -102.8, 10.7, 'round'],
+  [-10.7, -111.7, 7.6, 'round'],
   [-4.5, -90.8, 7.6, 'laurel'],
   [-3.7, -83.9, 4.6, 'column'],
   [0.2, -90.8, 7.6, 'laurel'],
@@ -186,12 +218,14 @@ export const TREES: readonly (readonly [x: number, z: number, high: number, shap
   [7.4, -97.9, 4.6, 'spread'],
   [9.2, -82.2, 4.6, 'column'],
   [11.1, -91, 7.6, 'laurel'],
+  [14.7, -115.5, 4.6, 'round'],
   [14.9, -98.1, 4.6, 'spread'],
   [15.6, 17.5, 4.6, 'round'],
   [16.2, -91, 7.6, 'laurel'],
   [16.2, -82.2, 4.6, 'column'],
   [22.1, -98.2, 4.6, 'spread'],
   [22.8, -91, 7.6, 'laurel'],
+  [23, -119.6, 10.7, 'round'],
   [23.3, -82.3, 4.6, 'column'],
   [28, 10, 4.6, 'column'],
   [28.9, -91.2, 7.6, 'laurel'],

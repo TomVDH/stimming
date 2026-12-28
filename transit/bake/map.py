@@ -10,7 +10,9 @@ MIDDLE = (49.2624, -123.0688)
 TURN = 31.97
 # The street beside the lower station, in metres over the sea. It is height 0 here.
 ZERO = 34
-X0, X1, BACK, FRONT = -126, 110, -100, 108
+X0, X1, BACK, FRONT = -126, 110, -124, 108
+# The street's plane is fitted to the land on this side of it. The strip farther back only follows.
+FIT = -100
 # The lines run on past the block by this much.
 MORE = 45
 
@@ -147,7 +149,7 @@ NORTH, SOUTH = line(426697396), line(85244171)
 rows = [(x, n, min(fn, depth(NORTH, x) - 2.6), max(fs, depth(SOUTH, x) + 2.8), s, low) for x, n, fn, fs, s, low in rows]
 
 # The street's height as one plane: least squares on the contours outside the trench.
-pts = [(p[0], p[1], e) for e, a, b in PIECES for p in (a, b) if X0 < p[0] < X1 and BACK < p[1] < FRONT and (p[1] > -20 or p[1] < -80)]
+pts = [(p[0], p[1], e) for e, a, b in PIECES for p in (a, b) if X0 < p[0] < X1 and FIT < p[1] < FRONT and (p[1] > -20 or p[1] < -80)]
 M = [[0.0] * 4 for _ in range(3)]
 for x, z, e in pts:
     r = (1, x, z)
@@ -210,7 +212,7 @@ def thin(poly):
 
 # The outer edge of the new platform, and a metre for its wall.
 STATION_EDGE = [(p[0] + 0.85, p[1] - 0.52) for p in (line(667980382)[7], line(667980382)[6])]
-buildings, left = [], []
+buildings, north, left = [], [], []
 for f in load(CITY + 'buildings.geojson')['features']:
     g, k = f['geometry'], f['properties']
     q = [at(*p[:2]) for p in (g['coordinates'] if g['type'] == 'Polygon' else g['coordinates'][0])[0]][:-1]
@@ -227,6 +229,10 @@ for f in load(CITY + 'buildings.geojson')['features']:
     # The old station and what stands in the trench are not there today.
     if k['baseelev_m'] < 27 or any(within(m, line(i)) for i in STATION):
         left.append((k['id'], [round(v) for v in m], round(k['hgt_agl'], 1)))
+        continue
+    # The houses behind the trench: the roof's top, its height over the ground, and whether it is pitched.
+    if m[1] < -95:
+        north.append((round(k['topelev_m'] - ZERO, 1), round(k['hgt_agl'], 1), k['rooftype'] == 'Pitched', q))
         continue
     buildings.append((round(k['topelev_m'] - ZERO, 1), q))
 # The health centre beside the bank on the north-west corner is newer than the city's outlines. Street View (July 2024) gives its height.
@@ -313,6 +319,8 @@ out = ['// The place on the map, in metres: x along the trench to the south-east
        *(f'  {k}: {ln(shut(i))} as Point[],' for k, i in (('island', 84971614), ('outer', 667980382), ('upper', 655260172), ('arch', 655260173), ('lower', 655260174), ('houseEast', 655260175), ('houseWest', 1171847060), ('overTrench', 655260176), ('overEast', 1171009818), ('overWest', 805874702), ('canopy', 1171009802), ('store', 390750152), ('market', 290619192))), '};',
        '/** The buildings: the roof\'s height and the outline. */',
        'export const BUILDINGS: { top: number; line: Point[] }[] = [', *('  { top: %s, line: %s },' % (one(h), ln(q)) for h, q in buildings), '];',
+       '/** The houses behind the trench: the roof\'s top, its height over the ground, whether the roof is pitched, and the outline. */',
+       'export const NORTH: { top: number; high: number; pitched: boolean; line: Point[] }[] = [', *('  { top: %s, high: %s, pitched: %s, line: %s },' % (one(h), one(t), 'true' if r else 'false', ln(q)) for h, t, r, q in north), '];',
        '/** The lamp posts along the two big streets. */',
        f'export const POSTS: readonly Point[] = {ln(sorted(posts))};',
        '/** The street trees: the place, the height and the shape. */',

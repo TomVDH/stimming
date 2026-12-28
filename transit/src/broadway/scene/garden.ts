@@ -5,8 +5,10 @@ import type { Shape } from '../../../../shared/diorama/trees.js';
 import { BLOCK, street } from '../dims.ts';
 import { PLANTS } from '../carpark.ts';
 import { BANK, edge, leaves, SHRUBS, slopeAt, STREET, undergrowth, weeds } from '../green.ts';
-import type { Kind, Tuft } from '../green.ts';
+import type { Kind, Plant, Tuft } from '../green.ts';
+import { MIDDLE } from '../north.ts';
 import { PARTS } from './grey.ts';
+import { north } from './north.ts';
 
 const T = makeTrees(PARTS), SHAPE: Record<Kind, Shape> = { round: 'round', column: 'column', spread: 'spread', cone: 'cone', laurel: 'bush', red: 'round' };
 /** The tint of each kind over the leaves' own green. */
@@ -33,7 +35,8 @@ const shrubs = (north: boolean) => { for (const { x, z, foot, high, back } of SH
 const spots = (list: Tuft[]) => list.map(({ x, y, z, nx, ny, nz, size }) => ({ x, y, z, n: new Vector3(nx, ny, nz), size }));
 /** Plants all of it. Call it once, after the land. */
 export function garden() {
-  const plant = (list: typeof STREET) => { for (const { x, z, foot, high, kind, back } of list) T.tree({ x, z, foot, high, lush: back ? 0.55 : 1, shape: SHAPE[kind], tint: tint(kind), ...(kind === 'laurel' ? { high: Math.min(high, 3.6), wide: 3.2 } : {}) }); };
+  const grow = ({ x, z, foot, high, kind }: Plant, lush: number) => T.tree({ x, z, foot, high, lush, shape: SHAPE[kind], tint: tint(kind), ...(kind === 'laurel' ? { high: Math.min(high, 3.6), wide: Math.min(3.2, 1.5 * high) } : {}) });
+  const plant = (list: readonly Plant[]) => { for (const p of list) grow(p, 1); };
   side(false);
   T.cover(spots(undergrowth(false, 2.4)));
   shrubs(false);
@@ -46,6 +49,8 @@ export function garden() {
     side(true);
     T.cover(spots(undergrowth(true, 1.3)));
     shrubs(true);
-    plant(STREET.filter(p => p.back));
+    // On the planted strip of the road behind the trench the laurels are small trees with a trunk.
+    for (const p of STREET.filter(p => p.back)) if (p.kind === 'laurel' && Math.abs(p.z - MIDDLE) < 2) grow({ ...p, kind: 'spread', high: 4.4 }, 0.4); else grow(p, 0.42);
   });
+  north(T, grow);
 }

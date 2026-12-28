@@ -164,8 +164,15 @@ The station's door on 10th Avenue stands at the south end of the platforms (Tom,
 
 ## Green
 
-The 98 street trees stand where the city's tree list has them, with its height and kind: maples, lindens, narrow street trees, cherries, ironwoods and laurels. A tree that the map puts on the road moves to the kerb.
+The 113 street trees stand where the city's tree list has them, with its height and kind: maples, lindens, narrow street trees, cherries, ironwoods and laurels. A tree that the map puts on the road moves to the kerb.
 The rest is a guess from photographs: about 45 trees and low shrubs on the south bank, thick bushes on the steep north side, and weeds on the trench's floor.
+
+### The strip north of the trench
+
+Tom, 2026-12-27: "Trench's north side". The block goes 24 m farther back for it, to 124 m behind its middle; the heights of the land are still fitted to the part up to 100 m.
+After Street View (December 2020 and July 2024) a wire fence, bushes and a path run along the trench's edge. The road behind them is one in the west, with a double yellow line, and two halves in the east, with a strip of bark, clipped hedges and small trees between them. Dry grass and the city's trees stand on both sides.
+Behind the far pavement are hedges, fences and gardens with 13 houses. Their outlines, their heights and the kind of their roofs are the city's (2009). Their colours, windows, doors and porches are a guess, and so are the 44 tall garden trees. A pitched house that the block's edge would cut is left out.
+All of it stands in `src/broadway/north.ts` and `scene/north.ts`, and sinks with the earth. The road's two halves are not in `map.ts`, which has only the north one.
 It is summer. The leaves do not move.
 
 ## Rain
@@ -246,7 +253,7 @@ None.
 - The buildings are from 2009, but for the health centre on Broadway. The block's edge cuts that house. The shop beside the new platform is cut back to make room for it.
 - The shared sun rises on the wrong side of this map. The afternoon and the evening are right.
 - The puddles' mirror lies in the slope of the street. The wet trench is lower, so it mirrors only the sky.
-- The strip north of the trench is bare pavement with a few trees. Street View (July 2024) shows bushes, thick trees and houses there.
+- No cars, buses or people use the road north of the trench yet, and it has no street lamps or trolley wires. Street View shows all of them there. A lamp's bright face would not sink with the strip.
 
 ## Legacy build
 
