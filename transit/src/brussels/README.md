@@ -19,12 +19,14 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `floors.ts` | Where people can walk, the stairs, and the ways over all floors (pure, tested) |
 | `zebras.ts` | The crossings, and how long people and drivers wait there (pure, tested) |
 | `lamps.ts` | Where the lamps stand and the strips hang (pure, tested) |
+| `trees.ts` | How tall and wide each tree is, and how each kind looks (pure, tested) |
 | `people.ts` | Where people board, come in and go out (pure, tested) |
 | `scene/world.ts` | Scene, camera, sun |
 | `scene/grey.ts` | The colours, the cutaway and the parts: `shared/diorama/` with this place's sizes |
 | `scene/ground.ts` | Soil, streets, kerbs, lane lines |
 | `scene/buildings.ts` | The station's house, the hotel, the tower and the houses, with their materials |
 | `scene/lamps.ts` | The posts, the strips and the lit panes of the tower |
+| `scene/trees.ts` | The street trees, from the shared trees |
 | `scene/front.ts` | Boxes and panes on one side of a building |
 | `scene/viaduct.ts` | The deck, the brick face and the doors on the square, the covered street, tracks, platforms, roofs, the tram stop and its tunnel mouth |
 | `scene/metro.ts` | The ticket hall and the two levels under it |
@@ -39,4 +41,4 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 
 `../lines.ts`, `../shapes.ts`, `../ways.ts` and `../sight.ts` hold lines, shapes at an angle, ways for road vehicles and what a driver sees. They know no place, so another one can use them.
 `python3 -I transit/bake/brussels.py` needs the raw files in `eastvan/bake/raw/midi/`, which are not in git.
-Tests: `tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` (the streets), `tests/brussels-people.test.mjs` (the people) and `tests/brussels-lamps.test.mjs` (the lamps).
+Tests: `tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs` (the streets), `tests/brussels-people.test.mjs` (the people), `tests/brussels-lamps.test.mjs` (the lamps) and `tests/brussels-trees.test.mjs` (the trees).

@@ -19,7 +19,7 @@ test('the posts stand on the ground or on a platform, in nobody\'s way', () => {
     for (const { line } of ROADS) assert.ok(nearest(line, at).d > 1.3, `a car meets the post at ${at}`);
     for (const line of TRAMS) assert.ok(nearest(line, at).d > 1.5, `a tram meets the post at ${at}`);
     for (const route of BUSES) for (let i = 0; i < 400; i++) { poseAt(route, i, pose); assert.ok(Math.hypot(pose.x - p.x, pose.z - p.z) > 1.6, `a bus meets the post at ${at}`); }
-    for (const t of TREES) assert.ok(Math.hypot(t[0] - p.x, t[1] - p.z) > 2);
+    for (const t of TREES) assert.ok(Math.hypot(t.at[0] - p.x, t.at[1] - p.z) > 2);
   }
   for (const p of high) {
     assert.ok(PLATFORMS.some(l => within([p.x, p.z], l.line)), `${p.x}, ${p.z}`);

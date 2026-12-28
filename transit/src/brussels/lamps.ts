@@ -13,7 +13,7 @@ const DRIVEN = STREETS.filter(s => s.kind === 'road' || s.kind === 'tram').map(s
 /** How far a point lies from the nearest road or tram way, or 0 on one. */
 export const offRoads = (p: Point) => DRIVEN.some(l => within(p, l)) ? 0 : Math.min(...DRIVEN.map(l => nearest([...l, l[0]], p).d));
 /** True where a post stands in nobody's way. */
-export const clear = (p: Point, room = 0.3) => offRoads(p) > room && TREES.every(t => Math.hypot(t[0] - p[0], t[1] - p[1]) > 2) && ZEBRAS.every(z => nearest([[...z.a], [...z.b]], p).d > z.half + 1) && !BUILDINGS.some(b => within(p, b.line))
+export const clear = (p: Point, room = 0.3) => offRoads(p) > room && TREES.every(({ at }) => Math.hypot(at[0] - p[0], at[1] - p[1]) > 2) && ZEBRAS.every(z => nearest([[...z.a], [...z.b]], p).d > z.half + 1) && !BUILDINGS.some(b => within(p, b.line))
   && p[0] > BLOCK.x0 + 1.5 && p[0] < BLOCK.x1 - 1.5 && p[1] > BLOCK.back + 1.5 && p[1] < BLOCK.front - 1.5 && !(Math.abs(p[0] - STAIRS.street.x) < 3 && p[1] > 22 && p[1] < 45);
 /** Posts on a line, step metres apart. One that would stand in the way moves on a little. */
 function row(line: Point[], step: number, from: number, post: (p: Point, turn: number) => Post, room = 0.3): Post[] {

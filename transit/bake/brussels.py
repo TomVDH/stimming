@@ -336,7 +336,9 @@ for r, p in ALL:
     part = 'tower' if i == TOWER else 'hotel' if i == HOTEL else 'station' if i == HALL else 'house'
     buildings.append((part, plane(p), q))
 buildings.sort(key=lambda b: (b[0], -area(b[2])))
-trees = [at(*lambert(e['lat'], e['lon'])) for e in OSM if e['type'] == 'node' and e['tags'].get('natural') == 'tree']
+# Each tree has its kind, its class of height and the girth of its trunk on the map.
+KINDS = {'Gleditsia triacanthos': 'locust', 'Quercus palustris': 'oak', 'Pyrus calleryana': 'pear', 'Fraxinus ornus': 'ash', 'Tilia tomentosa': 'linden', 'Alnus x spaethii': 'alder', 'Corylus colurna': 'hazel', 'Acer platanoides': 'maple'}
+trees = [(*at(*lambert(e['lat'], e['lon'])), KINDS[e['tags']['species']], int(e['tags']['height']), float(e['tags'].get('circumference', 0.45))) for e in OSM if e['type'] == 'node' and e['tags'].get('natural') == 'tree' and e['tags'].get('species') in KINDS]
 trees = sorted(p for p in trees if X0 + 1 < p[0] < X1 - 1 and BACK + 1 < p[1] < FRONT - 1)
 
 num = lambda v, d=1: '%g' % (round(v, d) + 0)
@@ -379,8 +381,9 @@ out = ['// The place on the map, in metres: x along avenue Fonsny to the north-e
        '/** The roofs of the buildings: the height as a + b x + c z, and the outline. */',
        "export const BUILDINGS: { part: 'tower' | 'hotel' | 'station' | 'house'; top: readonly [a: number, b: number, c: number]; line: Point[] }[] = [",
        *("  { part: '%s', top: [%s, %s, %s], line: %s }," % (k, num(t[0], 2), num(t[1], 4), num(t[2], 4), ln(q)) for k, t, q in buildings), '];',
-       '/** The street trees. */',
-       f'export const TREES: Point[] = {ln(trees)};', '']
+       "export type TreeKind = 'locust' | 'oak' | 'pear' | 'ash' | 'linden' | 'alder' | 'hazel' | 'maple';",
+       '/** The street trees: their kind, their height on the map in steps of 5 m, and the girth of the trunk in metres. */',
+       'export const TREES: { at: Point; kind: TreeKind; high: number; girth: number }[] = [', *(f"  {{ at: {pt(t)}, kind: '{t[2]}', high: {t[3]}, girth: {num(t[4], 2)} }}," for t in trees), '];', '']
 with open('transit/src/brussels/map.ts', 'w', encoding='utf-8') as f:
     f.write('\n'.join(out))
 print(len(streets), 'surfaces,', len(tracks), 'tracks,', len(switches), 'switches,', len(trams), 'tram tracks,', len(roads), 'roads,', len(buildings), 'roofs,', len(stands), 'stands,', len(trees), 'trees')
