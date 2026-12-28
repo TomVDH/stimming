@@ -1,4 +1,4 @@
-# Six kinds of East Van house, in full detail, for the lots near the eye.
+# East Van houses in full detail for the lots near the eye.
 # Each draws on a Lot: u runs along the alley, v toward the alley, z up, in metres.
 # The alley sees the back and one side, so the decks, stairs and porches stand there.
 # Each house takes its own chance r. size makes roof tabs larger, for a house far off.
@@ -263,7 +263,53 @@ def hip_top(a, r, w, l, eave, pitch, over, tones, size, dormer=None, rich=True):
     return f
 
 
-# ---------- the six ----------
+# ---------- the houses ----------
+def sleeping_porch(a, r, look, size):
+    """A raised two-storey house with a glazed sleeping porch over the kitchen."""
+    w, l, floor, belt, eave = 7.7, 10.6, 1.25, 4.35, 7.35
+    pitch, y = 39, l / 2
+    rise = w / 2 * math.tan(math.radians(pitch))
+    back, side, _, street = walls(a, w, l, -1.5, eave,
+                                  [(floor, 'river stone'), (belt, look['wall']), (eave, look['upper'])])
+    for g in (back, street):
+        sheet(a, [g.p(0, 0, eave), g.p(w, 0, eave), g.p(w / 2, 0, eave + rise)], look['upper'])
+        g.bar(0, eave, w, eave, 0.19, 0.08, 'trim')
+        for sign in (-1, 1):
+            t = w / 2 + sign * 0.49
+            window(g, r, t, eave + 1.02, 0.73, 1.16, 'hung', case=0.08)
+            bracket(a, g.p(w / 2 + sign * 2.18, 0, eave + rise * 0.39), g.n)
+        bracket(a, g.p(w / 2, 0, eave + rise - 0.23), g.n)
+    for g in (side, back):
+        corners(g, floor, eave)
+        for h in (floor, belt):
+            g.bar(0, h, g.long, h, 0.2, 0.06, 'trim')
+    for t in (1.4, 4.1, 8.6):
+        window(side, r, t, belt + 1.48, 1.02, 1.58, 'hung')
+        window(side, r, t, floor + 1.65, 1.4, 1.3, 'cottage')
+    # A shallow shed roof and a continuous bank of tall sashes face the lane.
+    x, deep = 2.78, 1.92
+    front, left, right, _ = walls(a, x * 2, deep, -1.4, 6.94,
+                                  [(floor, 'old concrete'), (belt, look['wall']), (6.94, look['upper'])],
+                                  0, y + deep / 2)
+    for g, count in ((front, 5), (left, 2), (right, 2)):
+        corners(g, floor, 6.94)
+        for h in (belt, 5.02, 6.77):
+            g.bar(0, h, g.long, h, 0.15, 0.075, 'trim')
+        bay = (g.long - 0.33) / count
+        for i in range(count):
+            window(g, r, 0.165 + (i + 0.5) * bay, 5.89, bay - 0.13, 1.54, 'cottage', case=0.054, lit=0.22)
+    edge = y + deep + 0.33
+    kit.lean_to(a, r, -x - 0.26, x + 0.26, (edge, 6.92), (y, 7.36), look['tones'], size)
+    beam(a, (-x - 0.26, edge, 6.87), (x + 0.26, edge, 6.87), 0.065, 0.17, 'trim')
+    door(front, 1.05, floor, look['door'])
+    window(front, r, 3.72, floor + 1.64, 2.22, 1.23, 'picture')
+    deck(a, -x, x, y + deep, y + deep + 1.5, floor, -0.6, 'wood', open_=2)
+    stairs(a, (x - 0.54, y + deep + 1.5), (0, 1), floor, -0.25)
+    kit.house_roof(a, r, w, l, eave, pitch, 0.55, look['tones'], size, True, (-0.7, 2.4))
+    kit.chimney(a, r, 1.2, -2.8, eave + 1.78, rise - 1.06)
+    downpipe(side, 0.24, eave - 0.12, -a.low)
+
+
 def box(a, r, look, size):
     """The Vancouver Box, 1912: two tall floors under a wide hip roof, brackets, a dormer, a deck off the kitchen."""
     w, l, foot, belt, eave = 8.2, 10.4, 1.3, 4.35, 7.1
@@ -521,4 +567,4 @@ def modern(a, r, look, size):
     deck(a, -x + 0.4, 1.2, l / 2, l / 2 + 2.2, foot + 0.02, -0.7, 'glass', open_=1)
 
 
-KINDS = dict(box=box, gabled=gabled, craftsman=craftsman, special=special, postwar=postwar, modern=modern)
+KINDS = dict(porch=sleeping_porch, box=box, gabled=gabled, craftsman=craftsman, special=special, postwar=postwar, modern=modern)

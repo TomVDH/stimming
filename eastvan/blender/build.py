@@ -1,6 +1,7 @@
 # Builds the East Van alley in Blender from real data, lights it and renders it.
 # Run headless with factory settings:
 #   Blender -b --factory-startup -P build.py -- scene.json pole.json out.blend out.png [width samples true|composed]
+#   Blender -b --factory-startup -P build.py -- scene.json pole.json new.blend houses|garages source.blend
 # The far view can be true to the map, or composed: a nearer downtown, mountains further left.
 # World: x east, y north, z up, metres. The alley's own frame: X right, Y down the alley.
 import bpy, inspect, json, math, os, random, sys
@@ -12,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import houses, junk, kit
 
 SCENE, POLE, BLEND, PNG, *REST = sys.argv[sys.argv.index('--') + 1:]
+SOURCE = Path(REST.pop(0)).resolve() if PNG in ('houses', 'garages') else None
 WIDTH, SAMPLES = (int(REST[0]) if REST else 1600), (int(REST[1]) if len(REST) > 1 else 96)
 COMPOSED = (REST[2] if len(REST) > 2 else 'composed') == 'composed'
 D, TOY = json.load(open(SCENE)), json.load(open(POLE))
@@ -877,8 +879,9 @@ def shed(b, x, y, base, w, d, h, wall, roof, pitch, hip=False):
     return a
 
 
-# Near the eye stand six kinds from houses.py. Each row: the kind, then its look.
+# Near the eye stand seven kinds from houses.py. Each row: the kind, then its look.
 HOMES = {
+    'porch': [dict(wall='clad navy', upper='fish sage', door='front red', tones='dark'), dict(wall='clad barn red', upper='fish brown', door='front white', tones='grey')],
     'box': [dict(wall='clad cream', upper='fish brown', door='front teal', tones='brown', stack=-1), dict(wall='clad white', upper='clad white', door='front red', tones='dark'), dict(wall='clad navy', upper='fish grey', door='front yellow', tones='grey')],
     'gabled': [dict(wall='clad grey', upper='fish white', door='front red', tones='dark'), dict(wall='clad mustard', upper='fish cream', door='front teal', tones='brown'), dict(wall='clad blue', upper='fish white', door='front white', tones='grey')],
     'craftsman': [dict(wall='clad sage', upper='fish brown', door='front yellow', tones='green', washing=True), dict(wall='clad barn red', upper='fish cream', door='front white', tones='dark'), dict(wall='clad white', upper='fish grey', door='front teal', tones='brown', washing=True)],
@@ -886,10 +889,10 @@ HOMES = {
     'postwar': [dict(wall='render mint', upper='render white', door='front red', tones='grey', washing=True), dict(wall='render grey', upper='render white', door='front teal', tones='green'), dict(wall='render brown', upper='render sand', door='front white', tones='brown')],
     'modern': [dict(wall='clad charcoal', upper='panel white', door='front yellow', tones='dark'), dict(wall='panel white', upper='clad charcoal', door='front black', tones='dark')],
 }
-# The first ones on each side are picked by eye: low roofs on the right keep the water and the peaks clear.
-# lift raises a house on its lot, so its windows look over the garages. The ridges end at the horizon, under the port.
-FIRST_HOMES = {1: [('postwar', 0, 2.0), ('gabled', 0, -0.7), ('box', 0, -0.4), ('modern', 0, 2.3), ('craftsman', 0, 3.4), ('special', 0, 3.6), ('box', 1, 2.4), ('gabled', 1, 3.0)],
-               -1: [('box', 1, 0), ('craftsman', 1, 0), ('modern', 1, 0), ('gabled', 2, 0), ('special', 1, 0), ('box', 2, 0), ('postwar', 2, 1.0), ('craftsman', 2, 1.0)]}
+# On the downhill side, high basements bring the attic windows above the garages.
+# A low bungalow between the gables leaves a view across the inlet.
+FIRST_HOMES = {1: [('special', 1, 2.3), ('porch', 0, 1.55), ('box', 0, 1.75), ('craftsman', 0, 2.2), ('gabled', 1, 3.1), ('modern', 1, 2.6), ('box', 2, 2.4), ('postwar', 0, 2.5)],
+               -1: [('box', 1, 0), ('craftsman', 1, 0), ('modern', 1, 0), ('porch', 1, 0.6), ('special', 1, 0), ('box', 2, 0), ('postwar', 2, 1.0), ('craftsman', 2, 1.0)]}
 NEAR = 115
 
 
@@ -1441,6 +1444,39 @@ for i, y in enumerate(stands[:7]):
                 break
 print('DROPS', len(drops), [tuple(round(c, 1) for c in d[-1]) for d in drops])
 wire(drops, 0.011, 'House drops')
+
+if SOURCE:
+    # Transfer only the revised parts to a new copy of the editable master.
+    # The service wires follow the new eaves and avoid the new garage roofs.
+    import tempfile
+    target = Path(BLEND).resolve()
+    if target == SOURCE or target.exists():
+        raise FileExistsError(target)
+    names = ['Houses on the alley' if PNG == 'houses' else 'Garages and fences', 'House drops']
+    with tempfile.TemporaryDirectory() as folder:
+        parts = str(Path(folder) / 'parts.blend')
+        bpy.data.libraries.write(parts, {scene.objects[name] for name in names})
+        bpy.ops.wm.open_mainfile(filepath=str(SOURCE), use_scripts=False)
+        scene = bpy.context.scene
+        old = {name: scene.objects[name] for name in names}
+        paints = {m.name: m for m in bpy.data.materials}
+        with bpy.data.libraries.load(parts, link=True) as (_, library):
+            library.objects = names.copy()
+        linked = library.objects[0].library
+        for name, obj in zip(names, library.objects):
+            # Keep only local data. The master owns the existing paints.
+            data = obj.data.copy()
+            for i, m in enumerate(data.materials):
+                if m.name not in paints:
+                    paints[m.name] = m.copy()
+                data.materials[i] = paints[m.name]
+            old[name].data.name = 'Previous ' + name
+            old[name].data = data
+            data.name = name
+        bpy.data.libraries.remove(linked)
+    bpy.context.view_layer.update()
+    bpy.ops.wm.save_as_mainfile(filepath=str(target), compress=True, copy=True)
+    raise SystemExit(0)
 
 # ---------- streets ----------
 roads = Build('Streets', LAND, FRAME)

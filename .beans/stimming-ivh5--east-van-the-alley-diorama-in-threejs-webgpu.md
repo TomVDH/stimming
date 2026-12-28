@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T05:39:21Z
+updated_at: 2026-12-28T05:43:39Z
 parent: stimming-fyt4
 ---
 
@@ -138,5 +138,5 @@ NEXT: Tom checks the drive and tunes the default camera. The feature branch stil
 
 View, 2026-12-27. Tom asked for taller deciduous trees, then houses, then more variety among garages. Full source iterations stay beside East Van Vista.blend in the Proton Drive assembly # 1656.
 - [x] Yard trees: stimming-86ia. Saved East Van Vista - Trees.blend. Fixed the grade redraw race seen during startup.
-- [ ] Rework the lane houses.
+- [x] Rework the lane houses. East Van Vista - Houses.blend opens with 20,122 objects, 17 service drops, the packed twig and no external links. Repack the browser scene after the garage pass.
 - [ ] Vary the garages.

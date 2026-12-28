@@ -22,7 +22,8 @@ SUNS = [(287, 7.5), (300, 2.0), (270, 24.0), (235, 45.0)]
 
 def parts():
     """Every mesh object, in one order that all runs share."""
-    return sorted((o for o in scene.objects if o.type == 'MESH'), key=lambda o: o.name)
+    # Keep card trees whole. Opaque visibility rays must see through their gaps.
+    return sorted((o for o in scene.objects if o.type == 'MESH' and not o.data.get('leaf_cards')), key=lambda o: o.name)
 
 
 def world():

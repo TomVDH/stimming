@@ -107,7 +107,7 @@ The View's first blockout (`stimming-fyt4`) loads `data/view.bin` (the Drive) or
 | `blender/build.py` | The whole scene; `kit.py` (garages, fences, bins), `houses.py` and `junk.py` are its parts |
 | `blender/cut.py`, `blender/pack.py` | Leave out what the eye cannot see, then write `data/alley.bin.gz` |
 
-`build.py` makes the original full scene. Run `cut.py` on it before adding leaf cards, so the solid quads never hide streets from the visibility rays. `leafcards.py grow` takes the full Blender master, bakes `shared/tex/leaf-card.png` and saves a new full scene. `leafcards.py join` brings those trees into the cut scene. Run `pack.py` on that copy. Each script names its own command. `blender/stage.py` shows one garage alone.
+The full source is `East Van Vista.blend` in the Proton Drive assembly `# 1656`. Keep each iteration beside it. `leafcards.py grow` takes that master, bakes `shared/tex/leaf-card.png` and saves a new full scene. `build.py` in `houses` or `garages` mode replaces the named geometry and service wires in a copy of the previous iteration. `cut.py` takes the full iteration, keeps card trees whole and looks through their gaps. Run `pack.py` on the cut copy. Each script names its own command. `blender/stage.py` shows one garage alone.
 
 ### How the View is made
 
@@ -115,7 +115,7 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 
 **The place.** The eye stands in the alley between Venables and Adanac, 94 m east of Salsbury Drive, and looks west. The line and the slope of the alley, downtown, the port and the mountains come from data. The garages, the houses along the alley and the junk are arranged for the picture. What stands in a real lane: `docs/research/east-van-alleys/what-stands-in-a-lane.md`.
 
-**Garages and houses.** `PLACED` in `build.py` holds the thirteen near garages, each with its own look; rules make the rest. `houses.py` draws the houses within 115 m, six kinds with two or three looks each: the Vancouver Box, the gabled workers' house, the craftsman bungalow, the Vancouver Special, the postwar stucco house and the new duplex. `FIRST_HOMES` picks and lifts the first ones.
+**Garages and houses.** `PLACED` in `build.py` holds the thirteen near garages, each with its own look; rules make the rest. `houses.py` draws seven kinds of houses within 115 m: the Vancouver Box, the gabled workers' house, the craftsman bungalow, the Vancouver Special, the postwar stucco house, the new duplex and a raised house with a glazed sleeping porch. `FIRST_HOMES` picks the first ones and sets their basement heights.
 
 **Poles and wires.** The poles line the right side of the lane (Tom, 2026-12-27: "may wanna move the poles to the other side of the alley"). They stand in the gaps between the garages. `pack.py` writes the wires as points, and `joinLines()` in `alley.js` makes flat strips that turn to the eye. A far wire keeps one pixel of width and gets paler. The wires cast no shadow.
 
