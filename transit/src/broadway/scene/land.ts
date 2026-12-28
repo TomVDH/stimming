@@ -8,11 +8,13 @@ import { PARTS } from './grey.ts';
 import type { Tone } from './grey.ts';
 import { band, body, faces, fine } from './shapes.ts';
 
-const { x0, x1, back, front } = BLOCK, XS = TRENCH.map(r => r[0]);
+// The soil stands this far out of the block's edge, or it would flicker against the feet of the houses that the edge cuts.
+const OUT = 0.04;
+const { x0, x1, back, front } = BLOCK, XS = TRENCH.map((r, i, all) => r[0] + (i ? i === all.length - 1 ? OUT : 0 : -OUT));
 type Edge = (x: number) => [z: number, y: number];
 const top = (z: (x: number) => number): Edge => x => [z(x), street(x, z(x))];
 const EDGE = {
-  front: top(() => front), south: top(x => trench(x).south), north: top(x => trench(x).north), back: top(() => back),
+  front: top(() => front + OUT), south: top(x => trench(x).south), north: top(x => trench(x).north), back: top(() => back - OUT),
   floorSouth: (x => [trench(x).floorSouth, trench(x).floor]) as Edge, floorNorth: (x => [trench(x).floorNorth, trench(x).floor]) as Edge,
 };
 const under = (e: Edge): Edge => x => [e(x)[0], BASE];
@@ -45,12 +47,12 @@ export function soil() {
   PARTS.known('leaf', null, boxes(x => trench(x).floorSouth, x => trench(x).south, bank, 1.6));
   slope('bed', EDGE.floorSouth, EDGE.floorNorth, boxes(x => trench(x).floorNorth, x => trench(x).floorSouth, x => trench(x).floor, 40));
   const main = [under(EDGE.front), EDGE.front, EDGE.south, EDGE.floorSouth, EDGE.floorNorth, under(EDGE.floorNorth)];
-  for (const x of [x0, x1]) end(x, main);
+  for (const x of [x0 - OUT, x1 + OUT]) end(x, main);
   PARTS.into('earth', () => {
     PARTS.known('leaf', null, boxes(x => trench(x).floorNorth, x => trench(x).north, (x, z) => { const t = trench(x), k = (t.floorNorth - z) / (t.floorNorth - t.north); return t.floor + k * (street(x, t.north) - t.floor); }, 1.6));
     slope('floor', EDGE.north, EDGE.back, boxes(() => back, x => trench(x).north, street, 30));
     slope('soil', EDGE.back, under(EDGE.back));
-    for (const x of [x0, x1]) end(x, [under(EDGE.floorNorth), EDGE.floorNorth, EDGE.north, EDGE.back, under(EDGE.back)]);
+    for (const x of [x0 - OUT, x1 + OUT]) end(x, [under(EDGE.floorNorth), EDGE.floorNorth, EDGE.north, EDGE.back, under(EDGE.back)]);
   });
 }
 
