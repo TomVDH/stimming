@@ -1,14 +1,15 @@
 ---
 # stimming-yjbi
 title: 'Vancouver Waterfront: a place in Transit hub, planning'
-status: draft
+status: in-progress
 type: feature
+priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T00:34:38Z
+updated_at: 2026-12-28T01:02:38Z
 parent: stimming-1j4f
 ---
 
-Planning only. No build until Tom ends the planning in his own words (AGENTS.md, rule 14). It becomes the fifth place in Transit hub, not a toy of its own.
+The planning ended on 2026-12-27 with Tom's words "Yes, build it grey". Each stage below still needs his look before the next one. It becomes the fifth place in Transit hub, not a toy of its own.
 
 ## Source
 
@@ -71,7 +72,7 @@ Heights over the city's zero.
 |---|---|---|
 | Cordova Street | 14 m at Granville Street, 13.5 m at Seymour Street, 11.5 m at Water Street | Contours, 2002 |
 | Hall of the old station, the plaza | About 13 m | Contours, roof data |
-| Walkway floor | About 12 m | Guess: level with the hall |
+| Walkway floor | 11.5 m | OpenStreetMap: 7 m over the tracks |
 | The slope behind the station | From 13 m down to 5 m in about 25 m | Contours |
 | Platforms | About 5 m | Guess: just over the tracks |
 | Tracks, yard, harbour road | 4 to 5 m | Contours |
@@ -265,4 +266,4 @@ What they show:
 - [x] The shared water that fits this renderer
 - [x] Stages, risks, weight
 - [x] Tom answers the questions
-- [ ] Tom ends the planning in his own words
+- [x] Tom ends the planning in his own words: "Yes, build it grey", 2026-12-27
