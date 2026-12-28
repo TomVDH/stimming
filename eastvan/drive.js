@@ -540,5 +540,5 @@ export function driveParts(d, clip, lidar = null) {
   };
 }
 
-// The credit line the licence asks for. The page shows it on the Drive.
+// The public Credits page supplies the annex with the City's attribution.
 export const CREDIT = 'Contains information licensed under the Open Government Licence – Vancouver.';

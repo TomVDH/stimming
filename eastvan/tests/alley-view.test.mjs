@@ -8,9 +8,21 @@ import { CAMERA, SCENE, SURFACES, takeStored, viewRows } from '../view-dev.js';
 const file = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const view = file('alley-view.js'), page = file('index.html');
 
-test('the picture names its three sources, and each links to its terms', () => {
-  for (const part of ['© OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright', 'Copernicus WorldDEM-30', '../credits/#copernicus-dem', 'City of Vancouver', 'https://opendata.vancouver.ca/pages/licence/']) assert.ok(page.includes(part), part);
-  assert.ok(page.includes('inView ? [MAP, LAND, CITY]'));
+test('the annex receives all three data sources and the stage stays clear', () => {
+  assert.match(page, /<section class="about"/);
+  assert.doesNotMatch(page, /id="credit"|setCredit\(|OpenStreetMap|Copernicus WorldDEM-30|City of Vancouver/);
+  const { markdown } = JSON.parse(file('annex.json'));
+  for (const url of ['https://www.openstreetmap.org/copyright', '../credits/#copernicus-dem', 'https://opendata.vancouver.ca/pages/licence/']) {
+    assert.ok(markdown.includes(`](${url})`), url);
+  }
+  const name = JSON.parse(file('../toys.json')).eastvan.name;
+  const rows = file('../credits/index.html').match(/<article class="cr">[\s\S]*?<\/article>/g)
+    .filter(row => row.match(/<dt>Used in<\/dt><dd>([^<]*)/)?.[1].split(',').some(toy => toy.trim() === name));
+  for (const source of ['OpenStreetMap', 'Copernicus WorldDEM-30', 'City of Vancouver Open Data']) {
+    const row = rows.find(r => r.includes(`>${source}</a></h3>`));
+    assert.ok(row, source);
+    assert.match(row, /<dt>Licence<\/dt><dd><a href="https:\/\//);
+  }
 });
 
 test('the walk loads the View on the first visit only', () => {

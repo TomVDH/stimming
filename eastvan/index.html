@@ -29,12 +29,6 @@
 .in-view #view { visibility: visible; }
 /* The hour belongs to the View. */
 body:not(.in-view) .sg-bar .sg-main { display: none; }
-/* City data asks for its credit on the picture. The Credits page holds the full lines. */
-.credit { position: absolute; left: 14px; top: 14px; z-index: 2; margin: 0; max-width: calc(50% - 48px); font: 500 11px/1.4 "B612", system-ui, sans-serif; color: oklch(0.94 0.008 275 / 0.8); text-shadow: var(--halo); }
-.credit a { color: inherit; text-decoration: none; }
-.credit a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
-/* On a narrow stage the shell's icons hold the top corner. */
-@media (max-width: 560px) { .credit { top: 58px; max-width: calc(100% - 28px); } }
 .note { position: absolute; left: 50%; top: 50%; z-index: 2; translate: -50% -50%; margin: 0; font: 500 14px/1.35 "B612", system-ui, sans-serif; color: oklch(0.94 0.008 275); text-shadow: var(--halo); }
 </style>
 <script type="importmap">
@@ -60,7 +54,6 @@ body:not(.in-view) .sg-bar .sg-main { display: none; }
     <div class="stage stage--eastvan" id="stage" tabindex="0" role="application" aria-label="East Van in six stops: a house, its yard, the back lane, the run of the lane, a block of Commercial Drive, and an alley that looks at downtown Vancouver.">
       <canvas id="c" aria-hidden="true"></canvas>
       <div id="view"></div>
-      <p class="credit" id="credit" hidden></p>
       <p class="note" id="note" role="status" hidden></p>
       <p class="fail" hidden>East Van did not load. Load the page again.</p>
     </div>
@@ -167,15 +160,6 @@ function place(i) {
   m.setShown(show);
   m.setActive(show && near(cur, WALK.length).includes(i));
   boundsZoom();
-  setCredit();
-}
-// City data asks for its credit whenever any of it is on screen.
-const CITY = '<a href="https://opendata.vancouver.ca/pages/licence/" target="_blank" rel="noopener">City of Vancouver</a>', MAP = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>', LAND = '<a href="../credits/#copernicus-dem">Copernicus WorldDEM-30</a>';
-const credit = document.getElementById('credit');
-function setCredit() {
-  const d = built[WALK.findIndex(([m]) => m.ID === 'drive')], on = inView ? [MAP, LAND, CITY] : inCorner || (d && d.shown) ? [MAP, CITY] : [];
-  credit.innerHTML = on.join(' · ');
-  credit.hidden = !on.length;
 }
 
 /* ---------- the Corner: the disc round Commercial and East 4th ---------- */
@@ -195,7 +179,6 @@ function showView(on) {
   inView = on;
   document.body.classList.toggle('in-view', on);
   viewer?.show(on && visible);
-  setCredit();
   setBar();
 }
 /** Loads the View's code. A server can drop one of its many files, so it tries three times. */
@@ -258,7 +241,6 @@ function fitSunTo(idx) {
 function activate(i) {
   built.forEach((m, j) => place(j));
   fitSunTo(solo ? [i] : near(i, WALK.length));
-  setCredit();
 }
 function setBar() {
   if (!inCorner) ui.choice.set(inView ? 'view' : String(cur));
@@ -319,7 +301,6 @@ async function goCorner() {
   if (ticket !== wantGo) return;
   if (inView) showView(false);
   inCorner = true;
-  setCredit();
   setBar();
   aimAt(CORNER, true);
 }

@@ -208,7 +208,7 @@ The hour and the weather start at Golden and Clear on every visit.
 
 ## Attributions
 
-`eastvan/CREDITS.md` holds every source. One line on the picture links to three sources: OpenStreetMap (ODbL), Copernicus WorldDEM-30, and the City of Vancouver (Open Government Licence). The Copernicus licence asks for its exact line, and for a sentence on liability; that sentence stands on the Credits page and in `eastvan/CREDITS.md`.
+The annex below the stage links to OpenStreetMap (ODbL), Copernicus WorldDEM-30 and the City of Vancouver (Open Government Licence) in `eastvan/annex.json`. The Attributions list reads the rows marked East Van on the public Credits page. That page and `eastvan/CREDITS.md` hold the full notices, including the Copernicus liability statement.
 
 ## Tests and QA
 

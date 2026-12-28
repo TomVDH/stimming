@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T06:11:37Z
+updated_at: 2026-12-28T07:16:30Z
 parent: stimming-fyt4
 ---
 
@@ -146,3 +146,7 @@ WebGPU and WebGL2 Dev previews, plus 375 × 812, 812 × 375 and 1280 × 800 fram
 Tom: the foreground trees obscure the coastline and bay. Keep the trees and lower crowns where they cross the water. Check the saved view and the port.
 
 - [x] Lower four trees in the foreground. East Van Vista - Shore.blend in assembly # 1656 has 136 yard trees, 26 above 8 m. Verified all planting sites, parking spots and other scene geometry against Garages. The Port view shows water between the roofs. From the street the roofs still hide part of the bay. 108 East Van tests passed, including the waterfront check. NEXT: Tom reviews the view from his camera.
+
+
+Tom: move East Van’s attributions off the main screen to the annex.
+- [x] Moved the three source links and city notice to the annex. Verified the View in WebGPU, the annex at three widths and 125 East Van and annex tests. NEXT: Tom is looking at low-cost tree assets on Sketchfab.
