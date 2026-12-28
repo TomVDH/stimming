@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T21:52:25Z
-updated_at: 2026-12-28T23:08:34Z
+updated_at: 2026-12-28T23:10:44Z
 parent: stimming-sayr
 ---
 
@@ -19,7 +19,8 @@ One visual change at a time: each is shown before the next.
 - [x] Inside, a second angle at eye level by the door: the first one did not work (Tom: "that angle doesnt rly work lol")
 - [x] A tilted cut: the corner door opens and snow blows in. It plays in the opening, between the neon and the cat. Tom's verdict comes next
 - [x] The sign-off checks of docs/standards/process.md: sizes, controls, reduced motion, hidden tab, sleep, sound, the frame budget, the doc, a fresh still. Results: docs/toys/depanneur.md, Sign-off check
-- [ ] Tom runs the share card and the loop: agents launch no browser
+- [x] The share card, run by Tom on 2026-12-28, and the share tags on the page
+- [ ] Tom runs the loop: agents launch no browser
 - [ ] Tom signs the toy off (`data-done`)
 
 - [x] The whole corner as a Blender assembly, `# Depanneur` in Tom's Assemblies folder (Tom, 2026-12-28: "Park this as a new assembly in blender as well btw")

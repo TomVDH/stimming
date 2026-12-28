@@ -228,7 +228,7 @@ The payment stack uses Chargex and Visa together, as in the [17 September 1977 s
 ## Known issues
 
 - The door opens only in the opening's own cut. At other times customers fade at the threshold.
-- No loop and no share card yet: `tools/loops.mjs` and `tools/sharecards.mjs` launch a browser, so Tom runs them.
+- No loop yet: `tools/loops.mjs` launches a browser, so Tom runs it.
 - With reduced motion the picture stands in the full storm, so the houses are faint.
 - Beyond the dressed sills, the light rooms draw walls, a lamp, curtains, blinds and a TV's glow. Furniture deeper inside needs the full rooms; a person also needs their figures.
 - A check that draws by hand in a hidden tab shows the fog and the flakes on black. Three.js draws a scene pass once per screen frame, and a hidden tab has none. Bring the tab to the front to check.
