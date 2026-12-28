@@ -130,7 +130,8 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 | `src/main.ts` | 426 | Boot, camera, turn, input, the card's timing |
 | `src/objects.ts` | 293 | The objects' specs and stops |
 | `src/post.ts` | 178 | Bloom, grade, grain, film curve |
-| `src/view/view.ts` | 117 | Renderer, camera, frame loop, sleep |
+| `src/view/view.ts` | 122 | Renderer, camera, frame loop, sleep |
+| `src/view/frames.ts` | 33 | Limits unfinished frames on both backends |
 | `src/view/volume.ts` | 68 | Close views of a disc: the volume draws separately from the stars |
 | `src/view/zoom.ts` | 149 | Zoom maths: followers, stops, frames |
 | `src/objects/noise.ts` | 74 | The tiling noise bake |
@@ -223,6 +224,7 @@ Local copies (drift): `src/post.ts` from `cauldron/src/scene/post.ts` (bloom fro
 |---|---|
 | Pixel ratio | Detail: Low is 1; Standard caps at 2 and 2.2 million pixels; High follows the screen, to 3 |
 | Slow-frame step | `detail()`; off under the battery saver |
+| Input latency | At most two frames wait for the GPU. When both slots are full, the next draw uses the latest input. WebGPU reports queue completion. WebGL2 checks a fence without waiting |
 | Idle | The loop draws at the screen's rate while the zoom, a drag or a tilt moves, else 30; under the battery saver 30 and 15. It sleeps 60 s after the last input, the turn easing to a stop over 2 s. A hidden stage stops it |
 | Reduced motion | The zoom jumps, the glide and the sway stop |
 | Start-up | `buildSteps(6)`: four slices of the noise bake, the galaxies, the shader compile. Each galaxy bakes its dust on its first pick and shows when the bake lands. The web's field bakes in a worker, about 8 s, and shows when it lands |
