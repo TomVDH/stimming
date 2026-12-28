@@ -13,6 +13,7 @@ import { makeGpuRender } from './gpu/render.ts';
 import { makeBurntName } from './burntname.ts';
 import { makeBurntCard } from './burntcard.ts';
 import { burntUi } from './burntui.ts';
+import { makeBurntArt } from './burntart.ts';
 import { BURNIN_FX } from '../../shared/burnin-fx.js';
 import { fxRows, fxValues } from '../../shared/fxrows.js';
 import { OPTICS_TRAY, opticOf, opticsLabel } from './optics.ts';
@@ -783,6 +784,8 @@ const FILM_OWN = filmValues(ID);
 const TITLES = fxValues(BURNIN_FX, ID);
 // The spike's whole card: what its small text changes.
 const CARD_INK = { light: 0.78, soft: 0.55, register: 0.15, grain: 0.3, grainSize: 1.3 };
+// The article is long text over the star's haze: little of the picture's texture shows in its letters.
+const ART_INK = { ...CARD_INK, through: 0.12 };
 // Colour split and lens dirt are Lens rows now; the rest are Film rows.
 const FINISH_ROW = (k: string) => `${k === 'split' || k === 'dirt' ? 'lens' : 'film'}.${k}`;
 const filmV = (k: string): number => Number(gv(FINISH_ROW(k), FILM_OWN[k]));
@@ -1905,13 +1908,18 @@ let burnt: ReturnType<typeof makeBurntName> | null = null;
 // It runs only under ?dev: a stored row cannot turn it on in the plain page (Tom, 2026-12-28).
 const SPIKE_OK = new URLSearchParams(location.search).has('dev');
 let burntAll: ReturnType<typeof makeBurntCard> | null = null;
+let burntArt: ReturnType<typeof makeBurntArt> | null = null;
 function draw() {
   if (!ren) return;
   if (gpuRen && burnt && burntAll) {
     const spike = SPIKE_OK && !!gv('burntCard', false);
     burntUi(stage.closest<HTMLElement>('.stim-frame') || stage.parentElement!, spike);
     // Small text takes less blur, colour slip and grain than a title.
-    if (spike) { const n = burntAll.read(canvas, performance.now(), calm, gv('burnSecs', 1.5), gv('burnEdge', 0.14)); gpuRen.title.set({ ...TITLES, ...CARD_INK }); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm, n.typed, n.soft); }
+    // The article, when it is open, takes the pass's one layer; the card is away then.
+    const art = spike ? burntArt?.read(canvas) : null;
+    if (!spike) burntArt?.dispose();
+    if (art?.strip) { gpuRen.title.set({ ...TITLES, ...ART_INK }); gpuRen.title.show(art.strip, art.place, art.light * dipLight(), 1, calm); }
+    else if (spike) { const n = burntAll.read(canvas, performance.now(), calm, gv('burnSecs', 1.5), gv('burnEdge', 0.14)); gpuRen.title.set({ ...TITLES, ...CARD_INK }); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm, n.typed, n.soft); }
     else { burntAll.dispose(); stage.querySelector('.is-burnt-all')?.classList.remove('is-burnt-all'); gpuRen.title.set(TITLES); const n = burnt.read(canvas); gpuRen.title.show(n.strip, n.place, n.light * dipLight(), 1, calm); }
   }
   const drew: unknown = ren.frame(makeFrame());
@@ -2298,6 +2306,8 @@ async function setup() {
   burnt = makeBurntName(g.three, stage);
   burntAll?.dispose();
   burntAll = makeBurntCard(g.three, stage);
+  burntArt?.dispose();
+  burntArt = makeBurntArt(g.three, stage);
   g.setOptic(opticOf(optic).n);
   load.step();
   sizeKey = '';

@@ -58,6 +58,12 @@
 .sc-burn-halo { flood-color: var(--sc-acc, #fff); }
 .sg-ui.is-burnt-ui > :not(svg):not(.sg-glass) { filter: url(#sc-burn); }
 .stim-frame.is-burnt-ui .cat-art { filter: url(#sc-burn); }
+/* The same spike: the article's text goes through the pass; photos and the source stay page parts. */
+.stage--starchart .cat-art.is-burnt-all .a-body > :not(figure, .a-src) { visibility: hidden; }
+.stage--starchart .cat-art.is-burnt-all .a-hint { -webkit-text-fill-color: transparent; text-shadow: none; }
+.stage--starchart .cat-art.is-burnt-all .a-hint kbd { border-color: transparent; }
+/* The page's dark ground would lie over the burnt text; the pass has its own shade. */
+.stage--starchart .cat-art.is-burnt-all::before { display: none; }
 /* The burnt card's own type: a tracked name, and small tracked capitals for the labels. */
 .stage--starchart .cat-card.is-burnt-all .c-name { letter-spacing: 0.05em; }
 .stage--starchart .cat-card.is-burnt-all .c-gl { font-size: 0.74em; letter-spacing: 0.14em; text-transform: uppercase; }

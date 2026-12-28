@@ -1,6 +1,7 @@
 // Star Chart, a spike: the whole card burnt into the picture (Tom, 2026-12-28).
 // The page lays the card out and keeps it unseen; this file paints that layout on one strip.
 // shared/burnin.ts makes the strip; the renderer's burn-in pass puts it in the picture.
+import { makeInk } from './burntink.ts';
 import { drawnStrip, titlePlace, type StripPart, type TitlePlace, type TitleStrip } from '../../shared/burnin.js';
 
 export interface BurntCard { strip: TitleStrip | null; place?: TitlePlace; light: number; typed: number; soft: number }
@@ -14,33 +15,7 @@ const LAST = 0.82;
 
 export function makeBurntCard(G: typeof import('three/webgpu'), stage: HTMLElement) {
   let strip: TitleStrip | null = null, laid = '', seen: Element | null = null, from = 0, again = false, failed: Element | null = null;
-  const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
-  const range = document.createRange();
-  const inks = new Map<string, number>(), rises = new Map<string, number>();
-  // A colour's ink: its light times its alpha. A dark casing leaves none.
-  const inkOf = (colour: string) => {
-    let k = inks.get(colour);
-    if (k === undefined) {
-      probe.clearRect(0, 0, 1, 1);
-      probe.fillStyle = colour;
-      probe.fillRect(0, 0, 1, 1);
-      const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
-      inks.set(colour, k = Math.max(r, g, b) / 255 * a / 255);
-    }
-    return k;
-  };
-  // A face's ascent, in em: the text's box starts that far above its baseline.
-  const riseOf = (font: string) => {
-    let k = rises.get(font);
-    if (k === undefined) { probe.font = font; rises.set(font, k = probe.measureText('H').fontBoundingBoxAscent / 100); }
-    return k;
-  };
-  // An element's opacity with its parents', up to the card.
-  const seeThrough = (el: Element, box: Element) => {
-    let k = 1;
-    for (let e: Element | null = el; e && e !== box; e = e.parentElement) k *= Number(getComputedStyle(e).opacity);
-    return k;
-  };
+  const { inkOf, riseOf, seeThrough, rowsOf } = makeInk();
   const drop = () => { strip?.map.dispose(); strip = null; laid = ''; };
 
   // The card's parts in the card's own pixels: each line of text, each chart, each keycap.
@@ -61,19 +36,8 @@ export function makeBurntCard(G: typeof import('three/webgpu'), stage: HTMLEleme
       // The first letter of a kind or a label is a capital, as the page shows it.
       const capital = el.matches('.c-type, .c-gl') && node === el.firstChild;
       const shown = css.textTransform === 'uppercase' ? node.data.toUpperCase() : capital ? node.data.replace(/\S/, ch => ch.toUpperCase()) : node.data;
-      const text = shown.replace(/\s+/g, ' ');
-      // The page breaks the lines; each word tells which line it stands on.
-      const words = text.trim().split(' '), rows: { s: string; x: number; y: number; h: number }[] = [];
-      let last = NaN, n = 0;
-      for (const word of node.data.matchAll(/\S+/g)) {
-        range.setStart(node, word.index);
-        range.setEnd(node, word.index + word[0].length);
-        const r = range.getBoundingClientRect();
-        if (!(Math.abs(r.top - last) <= 2)) rows.push({ s: '', x: r.left - at.left, y: r.top - at.top, h: r.height });
-        last = r.top;
-        const row = rows[rows.length - 1];
-        row.s += (row.s ? ' ' : '') + words[n++];
-      }
+      // The page breaks the lines.
+      const rows = rowsOf(node, shown, at.left, at.top);
       const track = css.letterSpacing === 'normal' ? '0px' : css.letterSpacing;
       for (const { s, x, y, h } of rows) {
         parts.push({
