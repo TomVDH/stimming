@@ -22,7 +22,7 @@ import { createSurface } from './snow/surface.ts';
 import { LOOK, snowLook } from './snow/look.ts';
 import { createFlakes } from './snow/flakes.ts';
 import { createWeather, WX } from './snow/weather.ts';
-import { stateAt } from './night/shift.ts';
+import { DARK, OPEN, stateAt } from './night/shift.ts';
 import { streetSound } from './night/sound.ts';
 import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
@@ -60,7 +60,7 @@ try {
   H.posters = shop.posters;
   shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
-  shop.set({ sign: true, fridge: true, rows: [true, true, true] });
+  shop.set(stateAt(OPEN));
   let rooms: Rooms | null = null, opening: Opening | null = null, note: ReturnType<typeof createNote> | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
@@ -112,7 +112,7 @@ try {
     e.preventDefault();
     H.home();
   });
-  const trial = baked && startTrial(view, street, shop, baked, () => SKYV.skHour, () => shot);
+  const trial = baked && startTrial(view, street, shop, baked, () => shift.hour, () => shot);
   const ahead = view.camera.position.clone();
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
@@ -139,9 +139,9 @@ try {
     if (minute !== lastMinute) {
       lastMinute = minute;
       SKYV.skHour = minute / 60;
-      shop.set(stateAt(SKYV.skHour));
       showTime(bar, SKYV.skHour);
-    }
+      shop.set(stateAt(shift.hour));
+    } else if (shift.hour >= 23 && shift.hour < OPEN + (DARK + 1) / 60) shop.set(stateAt(shift.hour));
     const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
@@ -182,7 +182,7 @@ try {
     landing = false;
     view.wake();
   });
-  reel = createReel(view, stageEl.querySelector('.dip'), () => stateAt(shift.hour).sign);
+  reel = createReel(view, stageEl.querySelector('.dip'), () => stateAt(shift.hour).open);
   onWake = () => {
     if (reel!.on) { reel!.stop(); view.cut(shot); }
     sound.sync();

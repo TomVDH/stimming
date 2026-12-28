@@ -1,7 +1,7 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three/webgpu';
+import { CanvasTexture, DoubleSide, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three/webgpu';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
-import { live, put } from './kit.ts';
+import { M, live, put } from './kit.ts';
 
 type Ink = CanvasRenderingContext2D;
 const cream = '#fff1cb', red = '#bd1716', black = '#20191a';
@@ -289,6 +289,37 @@ export function catNotice(front: Group, wake: () => void) {
   const paper = sticker(front, map, -2.56, 1.63, .012, .42, .56, -.048);
   paper.visible = false;
   return paper;
+}
+
+/** The card that hangs inside the door's glass: OUVERT on one side, FERMÉ on the other. */
+export function doorCard(cut: Group) {
+  const w = .34, h = .19, y = 2.16, hang = new Group();
+  const face = (text: string, bg: string) => {
+    const map = paint(512, 286, g => {
+      g.fillStyle = bg; g.fillRect(0, 0, 512, 286);
+      g.strokeStyle = cream; g.lineWidth = 7; g.strokeRect(17, 17, 478, 252);
+      word(g, text, 256, 150, 128, 430, cream);
+    });
+    const m = new MeshStandardMaterial({ map, roughness: .5, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
+    return { m, mesh: live(put(hang, new PlaneGeometry(w, h), m, 0, 0, .0015)) };
+  };
+  const open = face('OUVERT', '#1c5a3c'), shut = face('FERMÉ', '#a3221b');
+  shut.mesh.rotation.y = Math.PI; shut.mesh.position.z = -.0015;
+  // Two cords meet at a hook on the glass.
+  const string = M.black.clone();
+  string.side = DoubleSide;
+  for (const s of [-1, 1]) {
+    const cord = live(put(hang, new PlaneGeometry(.004, .2), string, s * .066, h / 2 + .067, 0));
+    cord.rotation.z = s * .78;
+  }
+  cut.add(hang);
+  const turn = (k: number) => {
+    // The hand draws it off the glass, or a corner would cut through.
+    hang.rotation.y = k * Math.PI;
+    hang.position.set(0, y, -.03 - .16 * Math.sin(k * Math.PI));
+  };
+  turn(0);
+  return { faces: [open.m, shut.m], turn };
 }
 
 export function notices() {

@@ -8,16 +8,20 @@ import { QUARTIER, type Print } from '../posters.ts';
 import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
 import { sillSnow } from './loft.ts';
 import type { Site } from '../snow/crystals.ts';
-import { advert, catNotice, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
+import { advert, catNotice, doorCard, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
 import { doorDecals } from './decals.ts';
 
 export interface ShopState {
-  sign: boolean;
-  fridge: boolean;
+  /** Each light, 0 to 1. sign is the light box over the door. */
+  sign: number;
+  neon: number;
+  fridge: number;
   /** The ceiling tubes, front to back. */
-  rows: [boolean, boolean, boolean];
+  rows: [number, number, number];
+  /** The card on the door: 0 says OUVERT, 1 says FERMÉ. */
+  card: number;
 }
 export interface Shop {
   group: Group;
@@ -91,10 +95,10 @@ export function createShop(wake: () => void): Shop {
   all.add(...twins.values());
   const shell: Shell = { all, of: wall => twins.get(wall)! };
   // The tubes light these; the sign lights those.
-  const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [];
+  const byTubes: (RectAreaLight | SpotLight)[] = [], bySign: RectAreaLight[] = [], byNeon: RectAreaLight[] = [];
   const signs = canopy(g, front, cut, side, shell), papers: ReturnType<typeof advert>[] = [];
   const glass = mottledGlass(wake), sills: Site[] = [];
-  let open = true, cold = true;
+  const now = { sign: 1, neon: 1, cold: 1 };
 
   /** The glass front on one street, from x0 to x1. */
   const face = (f: Group, x0: number, x1: number, pane: Pane) => {
@@ -129,11 +133,11 @@ export function createShop(wake: () => void): Shop {
   box(front, M.iron, [-4.006, -2.51], [2.004, 2.637], [-.155, -.085]);
   put(front, new PlaneGeometry(1.46, .6), neon, -3.26, 2.32, -.08);
   for (const x of [-3.87, -2.64]) box(front, M.black, [x, x + .012], [2.63, 2.8], [-.14, -.12]);
-  bySign.push(panel(front, ok(.65, .24, 27), 18, 1.35, .48, -3.26, 2.32, .09, .63));
+  byNeon.push(panel(front, ok(.65, .24, 27), 18, 1.35, .48, -3.26, 2.32, .09, .63));
   // The back of the red tubes lights the mullion and canopy.
   const spill = panel(front, ok(.64, .24, 27), 3.6, 1.32, .46, -3.26, 2.32, .17);
   spill.rotation.set(.24, 0, 0);
-  bySign.push(spill);
+  byNeon.push(spill);
 
   // The cut: a door between two panes, two steps up.
   const w = CUT * Math.SQRT1_2;
@@ -145,6 +149,7 @@ export function createShop(wake: () => void): Shop {
   box(door, M.trim, [-0.55, 0.55], [1.15, 1.21], [0, 0.05]);
   const { sheets, blades } = threshold(front, side, cut, glass, shell);
   sheets.push(catNotice(front, wake), doorDecals(cut, wake));
+  const card = doorCard(cut);
   for (const slot of DOOR_PANE.sheets) papers.push(advert(cut, slot));
   const sheet = new Image();
   let selection = QUARTIER;
@@ -169,9 +174,11 @@ export function createShop(wake: () => void): Shop {
   box(g, M.wall, [-FRONT, -FRONT + 0.1], [0, 3], [-FRONT, -0.25]);
   box(g, M.wall, [-FRONT, -0.25], [0, 3], [-FRONT, -FRONT + 0.1]);
   const { fridge, labels } = stock(g, sheet, wake);
+  // Each row dims on its own.
   const tubes = [-1.4, -3.2, -5].map(z => {
+    const m = M.tube.clone();
     box(g, M.frame, [-5.23, -1.57], [2.84, 2.91], [z - .145, z + .145]);
-    return [-.08, .08].map(d => live(box(g, M.tube, [-5.2, -1.6], [2.78, 2.84], [z + d - .032, z + d + .032])));
+    return { m, level: 1, pair: [-.08, .08].map(d => live(box(g, m, [-5.2, -1.6], [2.78, 2.84], [z + d - .032, z + d + .032]))) };
   });
 
   // Each pane throws a beam, with the shadow of its bars and posters in it.
@@ -196,34 +203,35 @@ export function createShop(wake: () => void): Shop {
   bake(g);
   g.add(bake(all));
 
-  const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity);
+  const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity), red = byNeon.map(l => l.intensity);
   // These shine by the tubes' light: their own colours at level 1.
   const tube = M.tube.color.clone(), led = M.fridge.color.clone();
   let tubeLevel = 1;
   const dim = () => {
     const k = LEVEL.shop.value;
     byTubes.forEach((l, i) => { l.intensity = full[i] * k * TUBES.value; });
-    M.tube.color.copy(tube).multiplyScalar(k);
-    M.fridge.color.copy(led).multiplyScalar(cold ? k : 0);
-    fridge.color.setScalar(cold ? 1.8 * k : .009);
+    for (const { m, level } of tubes) m.color.copy(tube).multiplyScalar(k * level);
+    M.fridge.color.copy(led).multiplyScalar(k * now.cold);
+    fridge.color.setScalar(Math.max(.009, 1.8 * k * now.cold));
     // Only the ceiling tubes backlight the condensation.
     glass.emissiveIntensity = .95 * k * TUBES.value;
-    for (const m of [...sheets, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
-    for (const blade of blades) blade.emissiveIntensity = open ? .21 * k : 0;
+    for (const m of [...sheets, ...card.faces, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
+    for (const blade of blades) blade.emissiveIntensity = now.sign * .21 * k;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
-    bySign.forEach((l, i) => { l.intensity = open ? lit[i] * k : 0; });
-    for (const s of signs) s.emissiveIntensity = open ? 2.1 * k : 0;
-    neon.emissiveIntensity = open ? 4 * k * tubeLevel : 0;
+    bySign.forEach((l, i) => { l.intensity = lit[i] * k * now.sign; });
+    byNeon.forEach((l, i) => { l.intensity = red[i] * k * now.neon; });
+    for (const s of signs) s.emissiveIntensity = 2.1 * k * now.sign;
+    neon.emissiveIntensity = 4 * k * tubeLevel * now.neon;
   };
   return {
     group: g, shell: all, posters, sills,
     dim,
-    neon(level: number) { if (level !== tubeLevel) { tubeLevel = level; neon.emissiveIntensity = open ? 4 * LEVEL.shop.value * level : 0; } },
+    neon(level: number) { if (level !== tubeLevel) { tubeLevel = level; neon.emissiveIntensity = 4 * LEVEL.shop.value * level * now.neon; } },
     set(on) {
-      TUBES.value = on.rows.filter(Boolean).length / 3;
-      tubes.forEach((row, i) => row.forEach(t => { t.visible = on.rows[i]; }));
-      open = on.sign;
-      cold = on.fridge;
+      TUBES.value = (on.rows[0] + on.rows[1] + on.rows[2]) / 3;
+      tubes.forEach((row, i) => { row.level = on.rows[i]; for (const t of row.pair) t.visible = row.level > .01; });
+      now.sign = on.sign; now.neon = on.neon; now.cold = on.fridge;
+      card.turn(on.card);
       dim();
     },
   };

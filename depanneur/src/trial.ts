@@ -25,7 +25,9 @@ export function startTrial(view: View, street: Street, shop: Shop, baked: Baked,
   const trial = bakedFront(street.group, street.stairs, shop.group, shop.shell, baked, view.backend === 'webgpu');
   const sky = view.scene.children.find((o): o is HemisphereLight => o instanceof HemisphereLight);
   view.onFrame(() => {
-    GLOW.sign.value = stateAt(hour()).sign ? 1 : 0;
+    const { sign, neon } = stateAt(hour());
+    GLOW.sign.value = sign;
+    GLOW.neon.value = neon;
     if (sky) GLOW.sky.value = sky.intensity;
     trial.tell();
   });

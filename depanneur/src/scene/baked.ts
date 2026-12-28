@@ -18,8 +18,8 @@ const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, max, min, mix,
 /** One surface of the shop: its colour, its roughness, and how worn, metallic or snowy it is, 0 to 1. */
 interface Kind { rgb: number[]; rough: number; wear: number; metal: number; snow: number }
 export interface Baked { stair: BakedPack; shop: BakedPack; map: Texture }
-/** The signs' share, 0 or 1, and the hemisphere's intensity. main.ts sets both. */
-export const GLOW = { sign: uniform(1), sky: uniform(.85) };
+/** The light box's and the neon's share, 0 to 1, and the hemisphere's intensity. trial.ts sets them. */
+export const GLOW = { sign: uniform(1), neon: uniform(1), sky: uniform(.85) };
 
 /** Gives each vertex its surface: aMore for the stair, aMore and aTint for the shop. */
 function dress({ geometry, head, surface }: BakedPack) {
@@ -57,11 +57,11 @@ LIGHT.set(VALUES);
 export const bakedRows = (wake: () => void) => fxRows(BAKEDLIGHT_FX, VALUES, () => { LIGHT.set(VALUES); wake(); });
 /** Hands the toy's levels to the baked light. */
 export function tellBaked() {
-  const shop = LEVEL.shop.value, sign = shop * GLOW.sign.value;
+  const shop = LEVEL.shop.value;
   LIGHT.level('street', { colour: SODIUM, k: LEVEL.street.value });
   LIGHT.level('tubes', { colour: TUBE, k: shop * TUBES.value });
-  LIGHT.level('sign', { colour: BOX, k: sign });
-  LIGHT.level('neon', { colour: NEON, k: sign });
+  LIGHT.level('sign', { colour: BOX, k: shop * GLOW.sign.value });
+  LIGHT.level('neon', { colour: NEON, k: shop * GLOW.neon.value });
   LIGHT.level('sky', { colour: ABOVE, ground: BELOW, k: GLOW.sky.value / Math.PI });
 }
 
