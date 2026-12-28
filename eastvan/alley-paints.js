@@ -16,7 +16,7 @@ export function paintTable(materials) {
       row(2, m.vary, m.scale, m.bump, m.shine);
       // A lamp comes on at dusk. Other emission shows all day.
       row(4, m.lamp ? 1 : 0);
-    } else if (m.kind === 'cans') { row(0, 0.33, 0.35, 0.36, 0.42); row(2, 0.2, 5, 0, 0.5); }
+    } else if (m.kind === 'polewood') row(0, m.sawn ?? 0);
     else if (m.kind === 'leaf') { row(0, ...m.a, 1); row(3, ...m.b, 1); row(5, m.shade ?? 0.55); }
     else if (m.kind === 'boards') { row(0, ...m.color, m.rough); row(6, 0, m.pitch, m.upright ? 1 : 0, m.wear); }
     else if (m.kind === 'shakes' || m.kind === 'planks') row(0, ...m.color, 0.88);
@@ -30,7 +30,7 @@ export function paintTable(materials) {
 }
 
 /** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. u.rain, u.time and u.ring draw the rain's rings in the puddles. S takes the knobs of SURFACES_FX. */
-export function makePaints(G, T, materials, u, values) {
+export function makePaints(G, T, materials, u, values, twinkle = null) {
   const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec2, vec3, vec4, viewportSize } = T;
   const S = makeOutdoor(T, { values });
   const { data, width, height } = paintTable(materials);
@@ -44,6 +44,7 @@ export function makePaints(G, T, materials, u, values) {
     return Object.assign(mat, { side: G.DoubleSide, colorNode: color, roughnessNode: roughness }, bump && { normalNode: bump }, specular && { specularIntensityNode: specular }, emissive && { emissiveNode: emissive }, more);
   };
 
+  const pole = c => make(c, { ...(c.metalness && { metalnessNode: c.metalness }), ...(c.ao && { aoNode: c.ao }) });
   const paint = make(S.wornPaint({ p, color: base.rgb, vary: how.x, scale: how.y, bump: how.z }), { roughnessNode: base.a, metalnessNode: glow.a, emissiveNode: glow.rgb.mul(mix(u.glow, u.lamp, row(4).x)), specularIntensityNode: clamp(how.w.mul(2), 0, 1) });
   // Leaves and their bark share one material, so a plant is one draw.
   const leaf = (() => {
@@ -90,13 +91,16 @@ export function makePaints(G, T, materials, u, values) {
     const c = S.towerWall({
       uv: m, wall: mix(mix(tone, mix(body.rgb, tone, 0.35), step(0.01, body.a)), S.ribbedMetal({ uv: m, color: tone }).color, shed), glass: base.rgb, gloss: base.a,
       grid: grid.xy, hole: row(4), key: tone.x.mul(97), lit: k.x, warm: glow.rgb.mul(shed.oneMinus()).mul(u.glow), offices: grid.w, slab: grid.z, balcony: k.y,
+      twinkle: twinkle && (seed => twinkle.at(seed, length(positionView))),
     });
     return make(c);
   })();
   return {
     set: S.set, coat, paint, leaf, wire, ground, wall,
     boards: make(S.siding({ p, uv: m, color: base.rgb, pitch: boards.y, stand: boards.z, wear: boards.w, rough: base.a })),
-    shakes: make(S.shakes({ uv: m, color: base.rgb })), bricks: make(S.brick({ uv: m })), planks: make(S.planks({ p, color: base.rgb })), polewood: make(S.poleWood({ p })),
+    shakes: make(S.shakes({ uv: m, color: base.rgb })), bricks: make(S.brick({ uv: m })), planks: make(S.planks({ p, color: base.rgb })),
+    // The poles are close to the eye, so they take the full wood, zinc and paint of East Van Alley.
+    polewood: pole(S.poleTimber({ q: m, sawn: base.x })), zinc: pole(S.zinc({ p })), cans: pole(S.enamel({ q: m })),
     asphalt, gravel: make(S.gravel({ p })),
   };
 }

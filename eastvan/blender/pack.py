@@ -45,7 +45,7 @@ def packed(a):
 
 
 def faces(me, world):
-    """Each face: its material, its corners in the world, its map and its tone."""
+    """Each face: its material, its corners in the world, its map, its tone, and its own normals or None."""
     co = np.empty(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get('co', co)
     co = turn(co.reshape(-1, 3) @ world[:3, :3].T + world[:3, 3])
@@ -54,6 +54,11 @@ def faces(me, world):
         me.uv_layers[0].data.foreach_get('uv', uv)
     uv = uv.reshape(-1, 2)
     tone = me.color_attributes.get('tone')
+    own = me.attributes.get('round')
+    if own:
+        nor = np.empty(len(me.loops) * 3, np.float32)
+        own.data.foreach_get('vector', nor)
+        nor = turn(nor.reshape(-1, 3) @ world[:3, :3].T)
     ids = [mat(m) for m in me.materials]
     tris = {}
     me.calc_loop_triangles()
@@ -64,7 +69,7 @@ def faces(me, world):
         c = tone.data[a].color[:3] if tone else (0, 0, 0)
         # A face with five corners or more can be hollow, so it goes as triangles.
         for loops in ([tuple(range(a, a + n))] if n < 5 else tris[p.index]):
-            yield ids[p.material_index], [co[me.loops[k].vertex_index] for k in loops], [uv[k] for k in loops], c
+            yield ids[p.material_index], [co[me.loops[k].vertex_index] for k in loops], [uv[k] for k in loops], c, [nor[k] for k in loops] if own else None
 
 
 def streams(rows, tones=False, maps=True):
@@ -73,6 +78,8 @@ def streams(rows, tones=False, maps=True):
     out = {'pos': packed(np.concatenate([r[1] for r in rows])), 'mat': raw(np.array([r[0] for r in rows], np.uint8)), 'len': raw(np.array([len(r[1]) for r in rows], np.uint8))}
     if maps:
         out['uv'] = packed(np.concatenate([r[2] for r in rows]))
+    if any(r[4] is not None for r in rows):
+        out['round'] = raw(np.round(np.concatenate([np.zeros((len(r[1]), 3)) if r[4] is None else r[4] for r in rows]) * 127).astype(np.int8))
     if tones:
         out['tone'] = raw(np.array([[round(255 * math.sqrt(min(1, max(0, k)))) for k in r[3]] for r in rows], np.uint8))
     return out
@@ -86,7 +93,7 @@ def set_of(name):
     return next((s for k, s in SETS if name.startswith(k)), '')
 
 
-FAMILY = {'plain': 'paint', 'cans': 'paint', 'facade': 'wall', 'tower': 'wall', 'warehouse': 'wall'}
+FAMILY = {'plain': 'paint', 'facade': 'wall', 'tower': 'wall', 'warehouse': 'wall'}
 # One pixel of a sharp 1600 by 900 picture, as a share of the distance.
 PIXEL, thin = 1 / 2100, 0
 
@@ -152,6 +159,10 @@ for o in scene.objects:
     if o.type == 'EMPTY' and o.name.startswith('Place '):
         m = np.array(o.matrix_world)
         head['places'][o.name[6:]] = {k: turn(m[:3, c]).round(5).tolist() for k, c in (('at', 3), ('ahead', 0), ('up', 2))}
+# The town's far lamps: places packed as steps, then a kind and a power each.
+far = np.array(json.loads(scene['lights']), np.float64)
+far = far[np.argsort(np.arctan2(far[:, 0], far[:, 1]))]
+head['lights'] = {'spots': packed(turn(far[:, :3])), 'kind': raw(far[:, 3].astype(np.uint8)), 'power': raw(np.round(far[:, 4] * 20).astype(np.uint8))}
 # The lanes of the cross streets, for the page's traffic.
 head['streets'] = json.loads(scene['streets'])
 cam = scene.camera

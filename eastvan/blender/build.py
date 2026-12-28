@@ -224,9 +224,9 @@ def planks(name, color):
 
 
 @told
-def polewood():
-    """A treated pole: brown, silvered in long streaks, split by dry checks."""
-    n = Nodes('Pole wood')
+def polewood(name='Pole wood', sawn=0):
+    """A treated pole: brown, silvered in long streaks, split by dry checks. sawn 1 is a newer crossarm."""
+    n = Nodes(name)
     pos = n.new('ShaderNodeNewGeometry').outputs['Position']
     along = lambda s: n.new('ShaderNodeVectorMath', operation='MULTIPLY', i={0: pos, 1: s}).outputs[0]
     fibre, streak = n.noise(6.0, 5, along((9, 9, 0.35))), n.noise(1.0, 4, along((9, 9, 0.22)))
@@ -236,6 +236,13 @@ def polewood():
     base = n.mix(check, base, (0.008, 0.006, 0.005))
     h = n.math('SUBTRACT', n.math('MULTIPLY', fibre, 0.3), check)
     return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': base, 'Roughness': 0.88, 'Specular IOR Level': 0.25, 'Normal': n.bump(h, 0.6, 0.012)}).outputs[0])
+
+
+@told
+def zinc(name, color):
+    """Galvanised steel. The page draws its spangle."""
+    n = Nodes(name)
+    return n.done(n.new('ShaderNodeBsdfPrincipled', i={'Base Color': (*color, 1), 'Roughness': 0.5, 'Metallic': 0.75}).outputs[0])
 
 
 @told
@@ -467,7 +474,7 @@ M.update({
     'raw wood': planks('Grey bare wood', (0.235, 0.205, 0.170)), 'raw wood dark': planks('Damp bare wood', (0.135, 0.112, 0.090)), 'iron': plain('Rusty iron', (0.050, 0.034, 0.026), 0.8, 0.3, vary=0.25, scale=20), 'brass': plain('Brass', (0.42, 0.28, 0.08), 0.4, 0.9), 'old concrete': plain('Old concrete', (0.255, 0.245, 0.225), 0.95, vary=0.2, scale=2.4, bump=0.8),
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
-    'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
+    'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': zinc('Galvanised steel', (0.30, 0.32, 0.33)), 'can': cans(), 'timber': polewood('Crossarm timber', 1),
     'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'walk': plain('Old concrete walk', (0.205, 0.198, 0.186), 0.94, vary=0.30, scale=0.7, bump=0.3), 'patch': plain('New asphalt', (0.088, 0.087, 0.085), 0.95, scale=60, bump=0.5, shine=0.015), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
     'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (0.62, 0.60, 0.55), 0.4, emit=((1.0, 0.66, 0.32), 14.0), lamp=True), 'street light': plain('Street light', (0.60, 0.60, 0.57), 0.4, emit=((1.0, 0.87, 0.70), 14.0), lamp=True), 'evening glass': plain('Evening glass', (0.02, 0.026, 0.032), 0.06, vary=0.0, emit=((1.0, 0.50, 0.20), 0.85), lamp=True),
@@ -483,13 +490,17 @@ class Build:
     def __init__(self, name, where, parent=None):
         self.name, self.where, self.parent = name, where, parent
         self.v, self.f, self.m, self.uv, self.mats = [], [], [], [], []
+        # A round part gives its corners their own normals. Zero leaves the face flat.
+        self.round = {}
 
     def slot(self, mat):
         if mat not in self.mats:
             self.mats.append(mat)
         return self.mats.index(mat)
 
-    def face(self, pts, mat, uv=None):
+    def face(self, pts, mat, uv=None, round_=None):
+        if round_:
+            self.round.update({len(self.uv) + i: tuple(k) for i, k in enumerate(round_)})
         a, b, c = (Vector(p) for p in pts[:3])
         if uv is None:
             # Walls run level in u and up in v, so boards line up from face to face.
@@ -535,6 +546,8 @@ class Build:
         me.uv_layers.new(name='UVMap').data.foreach_set('uv', [k for q in self.uv for k in q])
         if smooth:
             me.polygons.foreach_set('use_smooth', [True] * len(self.f))
+        if self.round:
+            me.attributes.new('round', 'FLOAT_VECTOR', 'CORNER').data.foreach_set('vector', [c for i in range(len(self.uv)) for c in self.round.get(i, (0, 0, 0))])
         ob = bpy.data.objects.new(self.name, me)
         self.where.objects.link(ob)
         ob.parent = self.parent
@@ -1189,7 +1202,7 @@ for b in (stuff, bins, clutter, tent):
     b.done()
 
 # The pole is the one from the East Van Alley toy (wires/), part for part.
-MATS = dict(wood='pole', timber='timber', steel='galv', paint='can', porcelain='glaze', rubber='wire', alu='alu', copper='alu', pvc='pvc', poly='polymer')
+MATS = dict(wood='pole', timber='timber', steel='galv', paint='can', porcelain='glaze', rubber='wire', alu='alu', copper='alu', pvc='pvc', poly='polymer', sole='newsprint 0')
 poles = Build('Poles', ALLEY, FRAME)
 # The poles line the right side of the alley. The first one stands behind the pickup, between downtown and the peaks.
 px, stands = LANE / 2 + 0.12, [8.6]
@@ -1200,45 +1213,82 @@ while stands[-1] < D['length'] + 120:
 print('POLES', [round(y, 1) for y in stands])
 
 
-def toy_part(q, at, n):
+def turned(a, b, r0, r1, mat, n, shift=0.0, low=True):
+    """A round part with a smooth side. Its map is metres: round it, and along it from a."""
+    a, b = Vector(a), Vector(b)
+    d = (b - a).normalized()
+    u = Vector((1, 0, 0)) if abs(d.z) > 0.9 else d.orthogonal().normalized()
+    u = (u - d * u.dot(d)).normalized()
+    w, long = d.cross(u), (b - a).length
+    out = [u * math.cos(2 * math.pi * k / n) + w * math.sin(2 * math.pi * k / n) for k in range(n + 1)]
+    lean = d * ((r0 - r1) / max(long, 1e-6))
+    girth = math.pi * (r0 + r1) / n
+    for k in range(n):
+        e, g = out[k], out[k + 1]
+        poles.face([a + e * r0, a + g * r0, b + g * r1, b + e * r1], mat, [(shift + k * girth, 0), (shift + (k + 1) * girth, 0), (shift + (k + 1) * girth, long), (shift + k * girth, long)],
+                   [(q + lean).normalized() for q in (e, g, g, e)])
+    poles.face([b + e * r1 for e in out[:-1]], mat)
+    if low:
+        poles.face([a + e * r0 for e in out[-2::-1]], mat)
+
+
+def toy_part(q, at, n, shift):
     a, b = (Vector((at[0] + e[0], at[1] + e[1], at[2] + e[2])) for e in (q['a'], q['b']))
     mat = MATS[q['mat']]
     if q['kind'] != 2:
-        poles.tube(a, b, q['r0'], q['r1'], mat, 20 if q['mat'] in ('wood', 'paint') and n > 6 else 5 if q['kind'] == 0 else n)
-        if q['kind'] == 1:
-            poles.face([a + k for k in ring_of(a, b, q['r0'], n)], mat)
+        wide = q['mat'] in ('wood', 'paint') and max(q['r0'], q['r1']) > 0.1
+        turned(a, b, q['r0'], q['r1'], mat, (28 if n > 11 else 18 if n > 6 else 8) if wide else 5 if q['kind'] == 0 else n, shift, q['kind'] == 1)
         return
     d = (b - a).normalized()
     ref = Vector((0, -1, 0)) if abs(d.z) > 0.9 else Vector((0, 0, 1))
     c = (ref - d * ref.dot(d)).normalized()
     e = c.cross(d)
     e, c = e * q['r0'], c * q['hh']
+    long, sides = (b - a).length, (q['r0'], q['hh'], q['r0'], q['hh'])
     k = [[p + u * e + v * c for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p in (a, b)]
     for g in range(4):
-        h = (g + 1) % 4
-        poles.face([k[0][h], k[0][g], k[1][g], k[1][h]], mat)
+        h, u = (g + 1) % 4, shift + 0.37 * g
+        poles.face([k[0][h], k[0][g], k[1][g], k[1][h]], mat, [(u + 2 * sides[g], 0), (u, 0), (u, long), (u + 2 * sides[g], long)])
     poles.face(k[0], mat)
     poles.face(k[1][::-1], mat)
 
 
-def ring_of(a, b, r, n):
-    """The low end of a round part, facing out."""
-    d = (b - a).normalized()
-    u = d.orthogonal().normalized()
-    w = d.cross(u)
-    return [(u * math.cos(-t) + w * math.sin(-t)) * r for t in (2 * math.pi * k / n for k in range(n))]
+def leads(parts, at):
+    """The thin cables on a pole. Their short pieces join end to end into smooth runs."""
+    left = {}
+    for q in parts:
+        left.setdefault(q['r0'], []).append([tuple(q['a']), tuple(q['b'])])
+    out = {}
+    for r, runs in left.items():
+        while runs:
+            run = runs.pop()
+            hit = True
+            while hit:
+                hit = next((k for k in runs if k[0] == run[-1] or k[-1] == run[0]), None)
+                if hit:
+                    runs.remove(hit)
+                    run = run + hit[1:] if hit[0] == run[-1] else hit + run[1:]
+            p = [Vector(at) + Vector(k) for k in run]
+            p = [p[0] * 2 - p[1], *p, p[-1] * 2 - p[-2]]
+            # A curve through the points: Catmull and Rom.
+            fine = [0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(p, p[1:], p[2:], p[3:]) for t in (0, 0.25, 0.5, 0.75)]
+            out.setdefault(r, []).append([*fine, p[-2]])
+    return out
 
 
+LEADS = {}
 for i, y in enumerate(stands):
     at = (px, y, lane_z(y) - 0.05)
     # Far poles keep only the parts that show from the eye.
     for q in TOY['poles'][0 if i == 0 else 1 if i in (1, 4, 7) else 2]:
         size = max(q['r0'], q['hh'], q['r1'])
-        if y < 60 or size > (0.03 if y < 140 else 0.045):
-            toy_part(q, at, 12 if y < 40 else 7 if y < 90 else 5)
-# Every other pole holds a street lamp on an arm, over the lane.
+        if q['kind'] and (y < 60 or size > (0.03 if y < 140 else 0.045)):
+            toy_part(q, at, 12 if y < 40 else 7 if y < 90 else 5, i * 3.1)
+    if i == 0:
+        LEADS = leads([q for q in TOY['poles'][0] if q['kind'] == 0], at)
+# Every other pole holds a street lamp on an arm, over the lane. The pole by the eye has none.
 STREET = []
-for y in stands[::2]:
+for y in stands[1::2]:
     a = kit.Spot(poles, px, y, lane_z(y), math.pi)
     kit.pipe(a, [(0, 0.12, 5.75), (0, 0.45, 6.12), (0, 0.95, 6.32), (0, 1.55, 6.38)], 0.028, 'galv', 8 if y < 60 else 5)
     kit.beam(a, (0, 0.10, 5.60), (0, 0.10, 5.92), 0.10, 0.05, 'galv', up=(0, 1, 0))
@@ -1262,6 +1312,13 @@ for c, far_ in ((94, (-34, 5.4, 38)), (184, (-36, -5.6, 30)), (249, (5.6,)), (41
         kit.sheet(a, ring(0.9, 8.24)[::-1], 'street light')
         if abs(x) < 6 and c < 200:
             CORNER.append(a.p(0, 2.0, 8.2))
+# A splice case closes round the upper telephone cable, past the first pole.
+cable = next(q for q in TOY['lines'] if q['r'] > 0.02)
+span = [Vector((px + cable['at'][0], y + cable['at'][1], lane_z(y) - 0.05 + cable['at'][2])) for y in stands[:2]]
+sag = cable['sag'] * ((stands[1] - stands[0]) / 30) ** 2
+case = [span[0].lerp(span[1], t) - Vector((0, 0, sag * 4 * t * (1 - t))) for t in (0.028, 0.032, 0.053, 0.057)]
+for (a, r0), (b, r1) in zip(zip(case, (0.024, 0.065, 0.065)), zip(case[1:], (0.065, 0.065, 0.024))):
+    turned(a, b, r0, r1, 'wire', 16)
 poles.done(False)
 
 
@@ -1277,6 +1334,10 @@ def wire(pts, r, name, mat='wire'):
     ob = bpy.data.objects.new(name, cu)
     ALLEY.objects.link(ob)
     ob.parent = FRAME
+
+
+for r, runs_ in LEADS.items():
+    wire(runs_, r, f'Pole leads {r * 2000:.0f} mm')
 
 
 def hang(a, b, sag):
@@ -1952,6 +2013,146 @@ for s in D['city']:
     if 'lift' in s:
         put([(*p, lo) for p in ring[::-1]], 2, [tuple(p) for p in ring], col)
     put([(*p, top) for p in ring], 2, [tuple(p) for p in ring], col)
+# ---------- the town between here and downtown ----------
+# Trees stand along the real streets, and machines stand on the large flat roofs.
+# This part has a chance of its own, so no other plant moves.
+T = random.Random(1886)
+at_ = os.path.join(os.path.dirname(os.path.abspath(SCENE)), 'streets.json')
+STREETS = json.load(open(at_)) if os.path.exists(at_) else []
+if not STREETS:
+    print('NO STREETS: run streets.mjs first, or the town stays bare')
+
+
+def crown(name, kind, leaves):
+    """A street tree from far away: a few large leaves in one round crown, 12 m tall."""
+    b, big = Build(name, PLANTS), math.sqrt(7 / leaves)
+    for k in range(leaves):
+        a, up = 2.4 * k + T.uniform(-0.4, 0.4), 1 - 2 * (k + 0.5) / leaves
+        flat = math.sqrt(1 - up * up)
+        e = Vector((math.cos(a) * flat, math.sin(a) * flat, up))
+        u = e.orthogonal().normalized()
+        w, c = e.cross(u), Vector((e.x * 3.2, e.y * 3.2, 7.4 + e.z * 2.9))
+        b.face([c + (u * math.cos(1.5708 * i + a) + w * math.sin(1.5708 * i + a)) * T.uniform(2.3, 3.3) * big for i in range(4)], kind[k % len(kind)])
+    ob = b.done()
+    PLANTS.objects.unlink(ob)
+    return ob.data
+
+
+def along_streets(gap, spread):
+    """Points along both sides of each street: x, y, the side and the street."""
+    for q in STREETS:
+        left = T.uniform(0, gap)
+        for (x0, y0), (x1, y1) in zip(q['line'], q['line'][1:]):
+            n = math.dist((x0, y0), (x1, y1))
+            while left < n:
+                f = left / n
+                for s in (-1, 1):
+                    yield x0 + (x1 - x0) * f - (y1 - y0) / n * s * (8.5 if q['main'] else 6.4), y0 + (y1 - y0) * f + (x1 - x0) / n * s * (8.5 if q['main'] else 6.4), s, q
+                left += gap + T.uniform(-spread, spread)
+            left -= n
+
+
+def off_map(e, n):
+    """True near the alley, on the water side and out of the picture."""
+    x, y = e * math.cos(AXIS) - n * math.sin(AXIS), e * math.sin(AXIS) + n * math.cos(AXIS)
+    b = (math.degrees(math.atan2(e, n)) - CAM['bearing'] + 540) % 360 - 180
+    return abs(x) < 230 and y < 640 or math.hypot(e, n) < 560 or abs(b) > 52 or site(e, n)[2] < 1.5
+
+
+# Within 1.2 km a crown has three times the leaves, each smaller.
+CROWNS = {n: [crown(f'leaf tree {i} crown {n} far', kind, n) for i, kind in enumerate((('ivy', 'bud'), ('ivy', 'ivy', 'bud'), ('bud', 'ivy', 'bud')))] + [crown(f'blossom tree crown {n} far', ('blossom',), n)] for n in (7, 21)}
+planted = 0
+for e, n, s, q in along_streets(13, 4):
+    if q['bridge'] or math.hypot(e, n) > 3300 or T.random() > (0.42 if q['main'] else 0.8) or off_map(e, n):
+        continue
+    kind = CROWNS[21 if math.hypot(e, n) < 1200 else 7]
+    ob = bpy.data.objects.new('Far tree', kind[3] if T.random() < 0.09 else T.choice(kind[:3]))
+    k = T.uniform(0.75, 1.45)
+    ob.location, ob.rotation_euler.z, ob.scale = site(e, n), T.uniform(0, 6.28), (k,) * 3
+    PLANTS.objects.link(ob)
+    planted += 1
+
+
+def roof_units():
+    """Fans, ducts and stair houses on the large flat roofs. Each lines up with its building."""
+    made = 0
+    for q in D['city']:
+        ring, h = q['ring'], q['h']
+        far = min(math.hypot(*p) for p in ring)
+        size = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1]))) / 2
+        # A height from chance is not known here, so only sure ones take machines.
+        if 'box' in q or not q['known'] or h > 30 or size < 420 or not 560 < far < 3200:
+            continue
+        a, c = max(zip(ring, ring[1:] + ring[:1]), key=lambda t: math.dist(*t))
+        turn, mid = math.atan2(c[1] - a[1], c[0] - a[0]), [sum(p[i] for p in ring) / len(ring) for i in (0, 1)]
+        co, si = math.cos(turn), math.sin(turn)
+        for _ in range(min(9, 2 + int(size / 420))):
+            p = T.choice(ring)
+            k = T.uniform(0.0, 0.8)
+            x, y = mid[0] + (p[0] - mid[0]) * k, mid[1] + (p[1] - mid[1]) * k
+            w, d, tall = T.choice(((1.3, 1.1, 1.3), (2.2, 1.6, 1.5), (3.4, 1.9, 1.7), (1.0, 3.6, 0.9), (2.7, 3.2, 2.7)))
+            foot = [(x + u * co - v_ * si, y + u * si + v_ * co) for u, v_ in ((-w, -d), (w, -d), (w, d), (-w, d))]
+            if taken(x, y, q) or not all(in_ring(ring, *t) for t in foot):
+                continue
+            z, g = q['base'] + h, T.uniform(0.75, 1.2)
+            col = tuple(m * g for m in T.choice(((0.42, 0.42, 0.41), (0.30, 0.31, 0.32), (0.50, 0.49, 0.46), (0.36, 0.33, 0.29))))
+            for i in range(4):
+                b0, b1 = foot[i], foot[(i + 1) % 4]
+                put([(*b0, z - 0.1), (*b1, z - 0.1), (*b1, z + tall), (*b0, z + tall)], len(ROOF_OF) + 1 + SKINS.index('shaft'), [(0, 0), (2, 0), (2, 2), (0, 2)], col)
+            put([(*t, z + tall) for t in foot], len(ROOF_OF) + 1 + SKINS.index('shaft'), foot, col)
+            made += 1
+    return made
+
+
+def far_lights():
+    """The town's lamps as points: x, y, z, a kind and a power. The page draws them at night.
+    Kinds: 0 white street lamp, 1 orange street lamp, 2 dock floodlight, 3 a house over the water, 4 red beacon."""
+    out, L = [], random.Random(2204)
+    add = lambda e, n, z, kind, power: out.append([round(e, 1), round(n, 1), round(z, 1), kind, round(power, 2)])
+    for q in STREETS:
+        left, side = L.uniform(0, 36), L.choice((-1, 1))
+        # One street has one sort of lamp. The city changes them street by street.
+        kind = 1 if L.random() < 0.4 else 0
+        for (x0, y0), (x1, y1) in zip(q['line'], q['line'][1:]):
+            n = math.dist((x0, y0), (x1, y1))
+            while left < n:
+                f, side = left / n, -side
+                e, m = x0 + (x1 - x0) * f - (y1 - y0) / n * side * 5, y0 + (y1 - y0) * f + (x1 - x0) / n * side * 5
+                if not off_map(e, m) and math.hypot(e, m) > 600:
+                    add(*site(e, m)[:2], site(e, m)[2] + (13 if q['main'] else 11), kind, (1.7 if q['main'] else 1.0) * L.uniform(0.7, 1.25))
+                left += 36 + L.uniform(-5, 5)
+            left -= n
+    yard_ = (D.get('port') or {}).get('yard')
+    if yard_:
+        lo, hi = ([f(p[i] for p in yard_) for i in (0, 1)] for f in (min, max))
+        for _ in range(400):
+            e, n = L.uniform(lo[0], hi[0]), L.uniform(lo[1], hi[1])
+            if in_ring(yard_, e, n) and all(math.dist((e, n), o[:2]) > 90 for o in out if o[3] == 2):
+                add(e, n, 27, 2, 7)
+    # The lamps stand a little higher than real ones, so the street trees do not hide them all.
+    # The North Shore: houses climb the slope to about 330 m, thick by the water and thin above.
+    made = 0
+    for _ in range(9000):
+        b, r = math.radians(CAM['bearing'] + 13 + L.uniform(-34, 52)), L.uniform(5600, 11500)
+        e, n = math.sin(b) * r, math.cos(b) * r
+        z = ground_z(e * math.cos(AXIS) - n * math.sin(AXIS), e * math.sin(AXIS) + n * math.cos(AXIS))
+        if 3 < z < 330 and n > 2600 and L.random() < (1 - z / 340) ** 1.6 * 0.75:
+            add(*site(e, n)[:2], site(e, n)[2] + 5, 3 if L.random() < 0.6 else 0, L.uniform(0.5, 1.8))
+            made += 1
+            if made >= 620:
+                break
+    # Tall roofs carry a red beacon.
+    for q in D['city']:
+        if q['h'] > 128 and 'lift' not in q:
+            e, n = (sum(p[i] for p in q['ring']) / len(q['ring']) for i in (0, 1))
+            if all(math.dist((e, n), o[:2]) > 45 for o in out if o[3] == 4):
+                add(*warp(e, n), q['base'] + q['h'] + 4, 4, 1.4)
+    print('LIGHTS', {k: sum(o[3] == k for o in out) for k in range(5)})
+    return out
+
+
+scene['lights'] = json.dumps(far_lights())
+print('TOWN', planted, 'street trees,', roof_units(), 'machines on roofs')
 me = bpy.data.meshes.new('City')
 me.from_pydata(v, [], f)
 for k in ('facade', *ROOF_OF, *SKINS):

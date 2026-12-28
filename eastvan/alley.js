@@ -5,6 +5,8 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 import { AIR_KM, makeSkyBake } from '../shared/atmosphere-tsl.js';
+import { LAMP_COLOURS } from '../shared/farlights-fx.js';
+import { farLightKnobs, makeFarLights, makeTwinkle } from '../shared/farlights-tsl.js';
 import { makeSkyTSL } from '../shared/sky-tsl.js';
 import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
 import { makeCar } from '../shared/vehicles/car.js';
@@ -36,7 +38,7 @@ export function unpack({ buf, base }, { at, n, lo, step }) {
 
 /** Joins parts of one family into one geometry. Each face keeps its own corners and normal. */
 export function joinFaces(data, parts) {
-  const all = parts.map(p => ({ pos: unpack(data, p.pos), uv: p.uv && unpack(data, p.uv), mat: data.take(Uint8Array, p.mat), len: data.take(Uint8Array, p.len), tone: p.tone && data.take(Uint8Array, p.tone) }));
+  const all = parts.map(p => ({ pos: unpack(data, p.pos), uv: p.uv && unpack(data, p.uv), mat: data.take(Uint8Array, p.mat), len: data.take(Uint8Array, p.len), tone: p.tone && data.take(Uint8Array, p.tone), round: p.round && data.take(Int8Array, p.round) }));
   const n = all.reduce((s, p) => s + p.pos.length / 3, 0), tris = all.reduce((s, p) => s + p.len.reduce((a, k) => a + k - 2, 0), 0);
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), mat = new Float32Array(n), index = new Uint32Array(tris * 3);
   const uv = all[0].uv && new Float32Array(n * 2), tone = all[0].tone && new Float32Array(n * 3);
@@ -56,7 +58,9 @@ export function joinFaces(data, parts) {
       }
       const d = Math.hypot(x, y, z) || 1;
       for (let e = 0; e < k; e++) {
-        nor.set([x / d, y / d, z / d], (v + e) * 3);
+        // A round part brings its own normals, so its side is smooth.
+        const R = p.round, o = i + e * 3, l = R ? Math.hypot(R[o], R[o + 1], R[o + 2]) : 0;
+        nor.set(l ? [R[o] / l, R[o + 1] / l, R[o + 2] / l] : [x / d, y / d, z / d], (v + e) * 3);
         mat[v + e] = p.mat[f];
         if (tone) for (let c = 0; c < 3; c++) tone[(v + e) * 3 + c] = (p.tone[f * 3 + c] / 255) ** 2;
       }
@@ -223,7 +227,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
-  const u = { sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0), cloud: uniform(0), disc: uniform(1), rain: uniform(0), time: uniform(0), ring: uniform(0.6) };
+  const u = { low: uniform(0), lowTop: uniform(40), sun: vec(), key: vec(), moon: vec(), sunC: uniform(new THREE.Vector3()), keyC: uniform(new THREE.Vector3()), air: uniform(0.045), night: uniform(0), stars: uniform(0), town: uniform(0), glow: uniform(1), lamp: uniform(0), cloud: uniform(0), disc: uniform(1), rain: uniform(0), time: uniform(0), ring: uniform(0.6) };
 
   // The shared physical sky, and the sky's own colour for far air.
   const sky = makeSkyBake(THREE, TSL, renderer, { width: 1536, height: 512 });
@@ -253,7 +257,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   ball.frustumCulled = false;
   scene.add(ball);
   // Low air between here and the hills, per km. The sky map does not hold it.
-  const thick = u.air.add((AIR_KM.gas[0] + AIR_KM.gas[1] + AIR_KM.gas[2]) / 3);
+  // A second layer lies on the low ground, so streets and rail yards fade before the towers over them.
+  const thick = u.air.add((AIR_KM.gas[0] + AIR_KM.gas[1] + AIR_KM.gas[2]) / 3).add(S.hazeMean(cameraPosition, positionWorld, u.lowTop).mul(u.low));
   scene.fogNode = fog(horizon(normalize(positionWorld.sub(cameraPosition))), float(1).sub(exp(length(positionWorld.sub(cameraPosition)).div(-1000).mul(thick))));
 
   // The fill: the sky above, and pale ground below.
@@ -286,7 +291,9 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
   // Each light costs time in every pixel, so the far corner lamps light the cross streets only.
   const corners = lamps.filter(l => l.name.startsWith('lamp corner'));
   for (const l of lamps) if (corners.includes(l)) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); } else scene.add(l, l.target);
-  const paints = makePaints(THREE, TSL, head.materials, u, surfaces), traffic = makeTraffic(THREE, TSL, scene, head, u);
+  // The far lamps and the far windows twinkle in one air.
+  const airy = farLightKnobs(TSL), twinkle = makeTwinkle(TSL, airy);
+  const paints = makePaints(THREE, TSL, head.materials, u, surfaces, twinkle), traffic = makeTraffic(THREE, TSL, scene, head, u);
   const crossLight = TSL.lights([sun, ...lamps.filter(l => l.name === 'lamp street 1'), ...corners, ...traffic.beams]);
   Object.assign(paints, { road: paints.asphalt.clone(), walk: paints.paint.clone() });
   for (const m of [paints.road, paints.walk, ...traffic.materials]) m.lightsNode = crossLight;
@@ -336,7 +343,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     scene, cam, head, sun, csm, u, sky, deck, hazy, paints, lamps, traffic,
     /** Sets the sun and the moon by their unit directions, the haze and the low air per km, and the sky's fill.
      * key casts the shadows; moonlight is its colour once the sun is down. night, stars, town, glow and lamp are levels in scene light. */
-    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, fill = 2.2 } = {}) {
+    light({ dir = head.sun, moon = [0, -1, 0], key = dir, moonlight = null, night = 0, stars = 0, town = 0, glow = 1, lamp = 0, haze = 0.006, hazeKm = 0.9, air = 0.045, low = 0, lowTop = 40, fill = 2.2 } = {}) {
       scene.environmentIntensity = fill;
       u.sun.value.set(...dir);
       u.moon.value.set(...moon);
@@ -344,6 +351,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
       Object.entries({ night, stars, town, glow, lamp }).forEach(([k, v]) => { u[k].value = v; });
       for (const l of lamps) l.intensity = l.userData.power * lamp;
       u.air.value = air;
+      u.low.value = low;
+      u.lowTop.value = lowTop;
       sky.render({ dir, sunE: 20, eyeKm: 0.06, haze, hazeKm });
       const c = sky.sunShare(dir[1]).map(k => k * 20), k = moonlight ?? c, top = Math.max(...k, 1e-6);
       u.sunC.value.set(...c);
@@ -355,6 +364,12 @@ export async function makeAlley(renderer, url, { surfaces, spot = null } = {}) {
     },
     /** Shows or hides a set of parts. Its shadows draw again. */
     showSet(set, on) { for (const mesh of sets[set] ?? []) mesh.visible = on; seen = ''; for (const l of lamps) if (l.castShadow) l.shadow.needsUpdate = true; },
+    /** The town's far lamps, as a scene that adds to the picture. depth hides the ones behind a roof. */
+    farLamps(depth) {
+      const { spots, kind, power } = head.lights, kinds = [LAMP_COLOURS.led, LAMP_COLOURS.sodium, LAMP_COLOURS.flood, LAMP_COLOURS.house, LAMP_COLOURS.beacon];
+      const colours = [...data.take(Uint8Array, kind)].flatMap(k => kinds[k]), powers = [...data.take(Uint8Array, power)].map(v => v / 20);
+      return makeFarLights(THREE, TSL, { spots: unpack(data, spots), colours, powers, depth, knobs: airy, peek: 5, gain: 16, through: p => exp(length(p.sub(cameraPosition)).div(-1000).mul(u.air.add(S.hazeMean(cameraPosition, p, u.lowTop).mul(u.low)))) });
+    },
     /** Draws the fill light again, for clouds that moved. */
     fill() {
       env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });

@@ -25,10 +25,14 @@ export function airOver(storm, fog) {
 export const makeWeather = sky => makeConditions({ ...(SKIES[sky] ?? SKIES.clear), air: airOver });
 
 /** The inlet's fog in the shared Fog's own values. The march starts past the houses, so the lane stays clear. */
-export const inletFog = fog => ({
-  puff: 0.005 * fog * fog, drift: 0, curtain: 0, bank: 0.011 * fog * fog, cover: 0.55 + 0.4 * fog, size: 4,
-  near: 1500, far: 5200, steps: 16, tail: 15000, tailSteps: 8, low: 24 + 36 * fog, swell: 0.3, swellSize: 420, part: 0, aloft: 0,
-});
+export const inletFog = (fog, haze = { banks: 0, cover: 0.55, bankTop: 24 }) => {
+  // Under a clear sky only the haze is there. Fog takes its place as it thickens.
+  const k = Math.min(1, fog / 0.2), at = (a, b) => a + (b - a) * k;
+  return {
+    puff: 0.005 * fog * fog, drift: 0, curtain: 0, bank: 0.011 * fog * fog + 0.0011 * haze.banks, cover: at(haze.cover, 0.55 + 0.4 * fog), size: 4,
+    near: at(haze.banks > 0 ? 700 : 1500, 1500), far: 5200, steps: 16, tail: 15000, tailSteps: 8, low: at(haze.bankTop, 24 + 36 * fog), swell: 0.3, swellSize: 420, part: 0, aloft: 0,
+  };
+};
 
 /** How the weather changes the picture, on top of the hour. height is the sun's, in degrees: a dark evening brings the lamps on early. Every value is 0 or 1 under a clear sky. */
 export function weatherLook(air, day, height = 90) {

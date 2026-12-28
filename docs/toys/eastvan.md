@@ -77,6 +77,8 @@ The View draws with these. Each has a Shader bench card or a front in `shared/`,
 | `screenlight-tsl.ts` | Soft shade (GTAO), the wet mirror, smooth edges |
 | `grade-tsl.ts` * | The film curve; the Light rows move it |
 | `trafficsim.ts` | The drivers |
+| `farlights-tsl.ts` | The town's far lamps, and the twinkle of far lamps and windows |
+| `three-post-tsl.ts` * | Bokeh, for the soft distance; its two values stand in the group Distance blur |
 | `vehicles/` * | The cars and the trolleybus |
 <!-- /gen:shared -->
 
@@ -130,11 +132,17 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 | 415 | Woodland Drive | Side street |
 | 519 | McLean Drive | Side street |
 
-Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and `STREETS` holds the traffic as cars an hour, a usual speed and a group size, with `HOURS` for the time of day. Commercial Diversion runs at about 48 km/h with 430 cars an hour in each lane at the evening peak, in groups from its traffic lights. The other four are local streets at about 30 km/h with 22 to 32 cars an hour in each lane. The speeds follow the limits on the map (50, and 30 on the two bike streets); the counts are estimates, held under Vancouver's own aim for bike streets (under 50 cars an hour at the peak, both ways). A trolleybus passes each three to five minutes. Cars and Speed in the Dev sheet scale them. The two lots before the first street and before the Diversion are open ground (`OPEN` in `build.py`), so both streets show. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`. The bus passes about once a minute.
+Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and `STREETS` holds the traffic as cars an hour, a usual speed and a group size, with `HOURS` for the time of day. Commercial Diversion runs at about 48 km/h with 430 cars an hour in each lane at the evening peak, in groups from its traffic lights. The other four are local streets at about 30 km/h with 22 to 32 cars an hour in each lane. The speeds follow the limits on the map (50, and 30 on the two bike streets); the counts are estimates, held under Vancouver's own aim for bike streets (under 50 cars an hour at the peak, both ways). A trolleybus passes each three to five minutes. Cars and Speed in the Dev sheet scale them. The two lots before the first street and before the Diversion are open ground (`OPEN` in `build.py`), so both streets show. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`.
 
 **Hour.** `hour.js` holds the real sun and moon over Vancouver on 8 May 2027 (`shared/sunmoon.js`), and how exposure, white balance, sky light and lit windows change with the sun's height. Golden is the start, and keeps the look that Tom approved. `?hour=` takes a name or a number. The moon is drawn at twice its size, and it gives more light than a real thin moon.
 
-**Lamps.** Blender marks each lamp as a place, and `hangLamps()` hangs a spot light there: two street lamps, two garage lamps, and two on the cross streets. Only the nearest street lamp casts shadows. A paint with `lamp` comes on at dusk with them. The lamps of the cross streets reach only the streets and the cars, through `lightsNode`: four more lamps for the whole scene took a frame from 24 ms to 57 ms or more.
+**The town before downtown.** `streets.mjs` writes the real streets (OpenStreetMap) to `out/streets.json`. `build.py` lines them with trees out to 3.3 km, puts machines on the large flat roofs, and marks 2,570 far lamps: street lamps, dock floodlights, houses on the North Shore and red beacons. Their places on the streets are regular, not surveyed. A lamp stands a little higher than a real one, so the trees do not hide them all.
+
+**Haze.** Four layers, all in the Dev group Haze: Haze in the sky, Even haze, Low haze (a layer that lies on the low ground, `hazeMean()` of `sky-tsl.ts`), and Drifting haze (the shared fog's banks, from 700 m on). Fog in the weather takes the place of the drifting haze.
+
+**Distance.** Things past 140 m soften a little (Distance blur). Far lamps and windows twinkle: more with distance, some behind leaves (Far lights).
+
+**Lamps.** Every other pole carries a street lamp, from the second pole on; the pole by the eye has none. Blender marks each lamp as a place, and `hangLamps()` hangs a spot light there: two street lamps, two garage lamps, and two on the cross streets. Only the nearest street lamp casts shadows. A paint with `lamp` comes on at dusk with them. The lamps of the cross streets reach only the streets and the cars, through `lightsNode`: four more lamps for the whole scene took a frame from 24 ms to 57 ms or more.
 
 **Weather.** `weather.js` holds four skies (Clear, Clouds, Fog, Rain). `?sky=` takes a name. Clear holds no cloud and keeps the approved look. Rain fills the low middle of the lane and darkens the asphalt. The fog starts 1.5 km away, on the inlet. The Mirror stays in the graph in dry weather with rays of no length, because a switch builds every material again and stops the picture for seconds.
 
