@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T21:05:39Z
-updated_at: 2026-12-28T21:12:38Z
+updated_at: 2026-12-28T21:34:56Z
 parent: stimming-sayr
 ---
 
@@ -26,3 +26,5 @@ Tom, 2026-12-28: "Do both": the parked cars, and the bin bag shine from stimming
 - The red car no longer shows the moving light of the shop's glass: a baked surface takes no live shadow.
 - readPack() could read tighter packs: planes and differences save 42 %, with no loss. That is a change in shared/ and waits for Tom.
 - Not checked: a phone.
+
+Tom, 2026-12-28, on the iPhone 15, with the street objects, the cars and the tighter packs: "It runs well".
