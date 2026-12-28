@@ -61,6 +61,7 @@ body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-temp
 /* More: the lab's other views, then the other benches. */
 .more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .view { position: relative; overflow: hidden; }
+.view .explosion-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 /* The loading or failed state of a card, over its picture. */
 .state { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: var(--s-3); padding: var(--s-5); background: var(--bg); text-align: center; }
 .state[hidden] { display: none; }
@@ -211,6 +212,7 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench .flare-head .sg-btn[aria-expanded]::after { display: none; }
 #pBench .flare-head .sg-btn[aria-expanded]:is(:hover,:focus-visible) { color: var(--acc); }
 #pBench .flare-gallery > .sg-seg { display: grid; grid-template-columns: 1fr 1.15fr 1fr; }
+#pBench .gas-gallery > .sg-seg { grid-template-columns: repeat(2, 1fr); }
 #pBench .flare-gallery > .sg-seg + .sg-seg, #pBench .flare-gallery > .sg-seg + .flare-grid { margin-top: 8px; }
 #pBench .flare-gallery > .sg-step select { height: 44px; font-size: 13px; }
 #pBench .flare-rays { font: 800 13px/44px var(--slab); text-transform: uppercase; text-align: center; }
@@ -222,6 +224,7 @@ select { width: 100%; font: inherit; color: var(--fg); background: var(--well); 
 #pBench .flare-grid small { padding-bottom: 4px; font: 400 11px/1.2 var(--sans); text-transform: none; letter-spacing: 0; }
 #pBench .flare-image { display: block; width: 100%; aspect-ratio: 352 / 168; background: url('flareproof.webp') no-repeat; }
 #pBench .rays .flare-image { aspect-ratio: 176 / 168; }
+#pBench .gas-grid .flare-image { aspect-ratio: 320 / 210; }
 #pBench .flare-grid.rays .sg-btn { font-size: 10px; }
 #pBench .flare-grid [aria-pressed=true] .flare-image { box-shadow: inset 0 0 0 2px var(--acc); }
 #pBench .flare-tick { display: none; }

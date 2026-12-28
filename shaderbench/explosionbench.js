@@ -2,7 +2,7 @@
 // The card adds the ground or the sea, a sky and a camera. The module owns the smoke, its light and the shock wave.
 import * as THREE from 'three';
 import { blastAt, createExplosion, EXPLOSION_GLSL, FAN_GLSL, SHOCK_GLSL, SLOPE_GLSL } from '../shared/explosion.js';
-import { EXPLOSION_KINDS } from '../shared/explosion-fx.js';
+import { BURSTS, SHOTS, shotClock } from './burstshots.js';
 import { OUTPUT } from '../shared/output.js';
 import { atmosphereFor } from '../shared/atmosphere.js';
 import { hazeSun, makeSkyBakeGL, smokeSun, SKYBAKE_GLSL } from '../shared/atmosphere-gl.js';
@@ -638,6 +638,7 @@ export async function make(canvas, ctx) {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); } catch { return null; }
   const fine = quality() === 'high' ? 1 : 0, G = GRIDS[fine];
   const ex = createExplosion(THREE, renderer, { cells: [G.across, G.up, G.across], tiles: G.tiles, cell: WIDE / G.across, unit: UNIT, steps: G.steps, noise: 96, boxMin: [-WIDE / 2, 0, -WIDE / 2] });
+  const clock = shotClock(ex);
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(0, TALL * 0.365, 0), basis = new THREE.Matrix4();
   const view = { uRes: { value: new THREE.Vector2(1, 1) }, uCam: { value: eye }, uBasis: { value: new THREE.Matrix3() }, uTan: { value: Math.tan(HALF) } };
   const V3 = () => ({ value: new THREE.Vector3() });
@@ -710,12 +711,12 @@ export async function make(canvas, ctx) {
     const h = ex.held, y = v.yaw * Math.PI / 180 + 2 * Math.PI * h * h * (3 - 2 * h), p = v.pitch * Math.PI / 180, d = FAR / v.zoom;
     eye.set(Math.sin(y) * Math.cos(p) * d, Math.max(60, 180 + Math.sin(p) * d), Math.cos(y) * Math.cos(p) * d);
     // A closer view of a small shot keeps the ground in the frame.
-    aim.y = TALL * 0.365 / (PLACE[v.kind] > 1 || SOIL[v.kind] ? Math.max(1, v.zoom) : 1);
+    aim.y = TALL * 0.365 / (PLACE[v.kind] > 1 || SOIL[v.kind] || BURSTS[v.kind] ? Math.max(1, v.zoom) : 1);
     if (v.kind === 'meteor') aim.y = 1850;
     view.uBasis.value.setFromMatrix4(basis.lookAt(eye, aim, new THREE.Vector3(0, 1, 0)));
-    cone.value = PLACE[v.kind] ?? 0; coneK.value = v.kind === 'giant' ? 1 / EXPLOSION_KINDS.giant.scale : 1;
-    metre.value = EXPLOSION_KINDS[v.kind].scale;
-    S.uSea.value = EXPLOSION_KINDS[v.kind].ground === 'sea' ? 1 : 0;
+    cone.value = PLACE[v.kind] ?? 0; coneK.value = v.kind === 'giant' ? 1 / SHOTS.giant.scale : 1;
+    metre.value = SHOTS[v.kind].scale;
+    S.uSea.value = SHOTS[v.kind].ground === 'sea' ? 1 : 0;
     soil.value = SOIL[v.kind] ?? 0;
     airK.value.set(soil.value > 1 ? 0 : Math.min(metre.value, 2.6), soil.value === 3 ? 0 : 1, soil.value > 1 ? 0 : 1);
     if (`${v.light},${soil.value}` !== lit) light();
@@ -865,7 +866,7 @@ export async function make(canvas, ctx) {
     S.uFire.value.set(1, 0.42, 0.14).multiplyScalar(heat * 1.5);
     S.uFlash.value.set(1, 0.84, 0.62).multiplyScalar(flash * 5 * calm);
     fly();
-    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, ex.age - (VENTS.has(v.kind) ? 0 : blastAt(v.kind, 0, 0.5).start));
+    const [scar = 0, dark = 0, breaks = 0] = SCAR[v.kind] ?? [], age = Math.max(0, clock.age - (VENTS.has(v.kind) || BURSTS[v.kind] ? 0 : blastAt(v.kind, 0, 0.5).start));
     S.uScar.value.set(scar * (0.8 + 0.3 * v.power), dark * Math.min(1, age / 0.6));
     if (v.kind === 'paint') { const u = ex.uniforms; S.uInk.value[0].copy(u.uExTint.value); S.uInk.value[1].copy(u.uExDust.value); S.uInk.value[2].copy(u.uExThird.value); }
     if (ex.held > 0 && ex.held <= 1) look();
@@ -882,8 +883,8 @@ export async function make(canvas, ctx) {
     ex.fluid.pass(mBright, glow);
     ex.fluid.pass(mShow, null);
   };
-  const fire = () => { ex.clear(); look(); ex.fire(v.kind, { power: v.power, version: v.version, at: [0, VENTS.has(v.kind) ? (CONE - 190) * coneK.value : 0, 0] }); };
-  const step = dt => { if (ex.age < 0 || ex.age > AGAIN[v.kind]) fire(); S.uTime.value += dt; ex.tick(dt); };
+  const fire = () => { look(); clock.fire(v, VENTS.has(v.kind) ? (CONE - 190) * coneK.value : 0); };
+  const step = dt => { if (clock.age < 0 || clock.age > (AGAIN[v.kind] ?? 32)) fire(); S.uTime.value += dt; clock.tick(dt); };
   // ?dev hands the gas to a test script.
   if (new URLSearchParams(location.search).has('dev')) globalThis.__explosion = { ex, step, draw, marches: [mMarch, mShow] };
 
@@ -896,8 +897,8 @@ export async function make(canvas, ctx) {
   /** Tells the panel the shot's age, the shock front and the frame rate, twice a second. */
   const tell = now => {
     frames++;
-    if (now - told < 500) return;
-    ctx.read?.({ age: ex.age, front: ex.shock.uExFrontK.value.x > 0.002 ? ex.shock.uExFront.value.w * EXPLOSION_KINDS[v.kind].scale : 0, fps: Math.min(999, Math.round(frames * 1000 / (now - told))) });
+    if ((playing || target > 0) && now - told < 500) return;
+    ctx.read?.({ age: clock.age, front: ex.shock.uExFrontK.value.x > 0.002 ? ex.shock.uExFront.value.w * SHOTS[v.kind].scale : 0, fps: Math.min(999, Math.round(frames * 1000 / (now - told))) });
     told = now; frames = 0;
   };
   const run = now => {
@@ -905,8 +906,8 @@ export async function make(canvas, ctx) {
     if (!(playing || target > 0) || !shown || document.hidden) return;
     // A jump runs the gas fast, in coarse steps, until the picked moment.
     if (target > 0) {
-      for (let i = 0; i < 6 && ex.age < target; i++) ex.step(Math.min(1 / 15, Math.max(0.01, target - ex.age)));
-      if (ex.age >= target) target = 0;
+      for (let i = 0; i < 6 && clock.age < target; i++) clock.step(Math.min(1 / 15, Math.max(0.01, target - clock.age)));
+      if (clock.age >= target) target = 0;
       draw(); tell(now);
       last = now;
       raf = requestAnimationFrame(run);
@@ -952,16 +953,16 @@ export async function make(canvas, ctx) {
     set(next) {
       const was = v;
       v = { ...v, ...next };
-      ex.set(v);
+      clock.set(v);
       look();
-      if (v.kind !== was.kind || v.power !== was.power || v.version !== was.version) { target = 0; fire(); }
       if (v.goes !== was.goes) { fire(); target = v.go; kick(); }
+      else if (v.kind !== was.kind || v.power !== was.power || v.version !== was.version) { target = 0; fire(); }
       if (shown && !playing) draw();
     },
     show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     /** Runs n steps with no frames between, then draws one: a still for reduced motion. */
-    warm(n) { for (let i = 0; i < Math.max(n, 900); i++) { if (ex.age < 0) fire(); ex.step(STEP); } draw(); },
+    warm(n) { for (let i = 0; i < n; i++) { if (clock.age < 0) fire(); clock.step(STEP); } draw(); },
     /** One step on, while paused. */
     step() { step(STEP); draw(); told = 0; tell(performance.now()); },
     /** Sets the shot off again. */
