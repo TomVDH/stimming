@@ -34,6 +34,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `coach.ts` | The North American buses: a trolleybus, a bendy trolleybus and a fast bendy bus, and the pair of poles | new |
 | `freight.ts` | The North American freight train: a diesel locomotive, a well car, a hopper, a tank car and a container | new |
 | `ferry.ts` | A harbour ferry of 34.29 m: a catamaran with two equal ends, six doors a side (`stimming-ei9u`; Tom, 2026-12-27: "Good, build the ferry") | new |
+| `marine.ts` | A ship's own PBR materials (`stimming-t4r8`; Tom, 2026-12-27: "can we seriously pbr the seabus") | new |
 | `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |

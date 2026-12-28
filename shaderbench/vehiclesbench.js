@@ -2,6 +2,9 @@
 // One vehicle stands on a grey floor under one sun. Dragging the picture turns the camera.
 // It draws on change. Play pulls a car or a bus away and brakes it, so its springs work.
 import { ACESFilmicToneMapping, Color, DirectionalLight, Fog, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, WebGLRenderer } from 'three';
+import * as THREE from 'three';
+import { daySky } from '../shared/diorama/skin.js';
+import { makeSurfacesGL } from '../shared/surfaces-gl.js';
 import { makeVehicles, plainRoom, VEHICLES } from '../shared/vehicles/index.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { BUS } from '../shared/vehicles/sizes.js';
@@ -27,7 +30,7 @@ export function make(canvas, ctx) {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  const scene = new Scene(), camera = new PerspectiveCamera(26, 1, 0.5, 400), room = plainRoom(renderer), owned = [];
+  const scene = new Scene(), camera = new PerspectiveCamera(26, 1, 0.5, 400), room = plainRoom(renderer), open = daySky(renderer, { ground: [0.09, 0.13, 0.135], shore: 0.14, clouds: 0.5 }), surfaces = makeSurfacesGL(THREE, renderer), owned = [];
   scene.background = new Color(GREY);
   // The fog hides the floor's far edge.
   const fog = scene.fog = new Fog(GREY, 30, 190);
@@ -39,7 +42,7 @@ export function make(canvas, ctx) {
   owned.push(floor.geometry, floor.material);
   scene.add(sun, new HemisphereLight(0xdfe4ea, 0x57544f, 1.5), floor);
 
-  const V = makeVehicles({ keep: o => { owned.push(o); return o; }, add: o => { o.visible = false; scene.add(o); }, room });
+  const V = makeVehicles({ keep: o => { owned.push(o); return o; }, add: o => { o.visible = false; scene.add(o); }, room, open, surfaces });
   /** Each kind that the card has shown in each livery, with its meshes. @type {Map<string, { meshes: import('three').Object3D[], draw: () => void }>} */
   const built = new Map();
   const m = new Matrix4(), sway = makeSway(), front = makeSway(), rear = makeSway(), hung = makeSway(), still = makeSway();
@@ -146,6 +149,8 @@ export function make(canvas, ctx) {
       cancelAnimationFrame(raf);
       for (const o of owned) o.dispose();
       room.dispose();
+      open.dispose();
+      surfaces.dispose();
       renderer.dispose();
     },
   };

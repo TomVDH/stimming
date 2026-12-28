@@ -13,17 +13,29 @@ import { TONES } from './parts.js';
 import { LEVEL } from './puddle.js';
 import { SKIN_FX } from './skin-fx.js';
 
+/** What lies round the sky: the ground's colour, a dark far shore up to a height, as the sine of its angle, and how much of the sky has clouds, 0 to 1. */
+export interface Round { ground?: readonly [number, number, number]; shore?: number; clouds?: number }
+const CLOUDS = /* glsl */`float skyHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float skyNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(skyHash(i), skyHash(i + vec2(1.0, 0.0)), f.x), mix(skyHash(i + vec2(0.0, 1.0)), skyHash(i + 1.0), f.x), f.y); }
+float skyFbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * skyNoise(p); p = p * 2.03 + 17.0; a *= 0.5; } return s; }
+`;
 // The sky is pale at the horizon, with a soft sun. The ground is grey.
-const SKY = /* glsl */`
+const SKY = ({ ground = [0.2, 0.19, 0.18], shore = 0, clouds = 0 }: Round) => /* glsl */`
 varying vec3 vD;
-void main() {
+${clouds ? CLOUDS : ''}void main() {
   vec3 d = normalize(vD), sun = normalize(vec3(-0.36, 0.47, 0.86));
   vec3 c = mix(vec3(0.95, 0.97, 1.0), vec3(0.36, 0.5, 0.72), pow(max(d.y, 0.0), 0.55));
-  c = mix(c, vec3(0.2, 0.19, 0.18), smoothstep(0.03, -0.06, d.y));
+${clouds ? `  // Clouds lie on a level sheet, so they crowd together at the horizon.
+  float puff = skyFbm(d.xz / (max(d.y, 0.0) + 0.16) * 1.3), cloud = smoothstep(${(0.72 - 0.4 * clouds).toFixed(3)}, ${(0.92 - 0.4 * clouds).toFixed(3)}, puff) * smoothstep(0.0, 0.1, d.y);
+  c = mix(c, mix(vec3(1.35, 1.33, 1.3), vec3(0.56, 0.6, 0.66), smoothstep(0.55, 0.95, puff)), 0.9 * cloud);
+` : ''}${shore ? `  float hill = ${shore.toFixed(3)} * (0.6 + 0.25 * sin(atan(d.x, d.z) * 5.0) + 0.15 * sin(atan(d.x, d.z) * 13.0 + 1.0));
+  c = mix(c, vec3(0.13, 0.16, 0.18), smoothstep(hill + 0.02, hill - 0.01, d.y));
+` : ''}  c = mix(c, ${v3(ground)}, smoothstep(0.03, -0.06, d.y));
   gl_FragColor = vec4(c + vec3(6.0, 5.4, 4.5) * pow(max(dot(d, sun), 0.0), 90.0), 1.0);
 }`;
-function sky(renderer: WebGLRenderer) {
-  const room = new THREE.Scene(), g = new THREE.SphereGeometry(10, 48, 32), m = new THREE.ShaderMaterial({ side: THREE.BackSide, fragmentShader: SKY, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' });
+/** Bakes the plain day sky for metal, glass and paint to mirror. */
+export function daySky(renderer: WebGLRenderer, round: Round = {}) {
+  const room = new THREE.Scene(), g = new THREE.SphereGeometry(10, 48, 32), m = new THREE.ShaderMaterial({ side: THREE.BackSide, fragmentShader: SKY(round), vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }' });
   room.add(new THREE.Mesh(g, m));
   const bake = new THREE.PMREMGenerator(renderer), { texture } = bake.fromScene(room, 0.01);
   bake.dispose();
@@ -215,7 +227,7 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
 export function makeSkin({ renderer, paving, roofs, top, wet, cover, drains = 'false', values = { ...SKIN_FX.defaults } }: SkinPlace) {
-  const S = makeSurfacesGL(THREE, renderer), env = sky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
+  const S = makeSurfacesGL(THREE, renderer), env = daySky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
   const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, `(${drains})`, cover).replace('GRASS', at('grass')).replace('BED', at('bed')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
   const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 }, glow: { value: 0 } };
   /** Takes the knobs again. */
@@ -262,6 +274,7 @@ if (ownWet.z > 0.0) {
 }`);
     };
   }
-  return { values, tune, dress };
+  // The tiles, for a host that has more to surface with them.
+  return { values, tune, dress, surfaces: S };
 }
 export type Skin = ReturnType<typeof makeSkin>;

@@ -13,6 +13,7 @@ import { makeRain } from '../../../../shared/diorama/rain.js';
 import { makeRays } from '../../../../shared/diorama/rays.js';
 import { BLOCKSHADE_FX } from '../../../../shared/diorama/shade-fx.js';
 import { makeShade } from '../../../../shared/diorama/shade.js';
+import { daySky } from '../../../../shared/diorama/skin.js';
 import { makeSoft } from '../../../../shared/diorama/soft.js';
 import { makeSolids } from '../../../../shared/diorama/solid.js';
 import { PROBEGI_FX } from '../../../../shared/probegi-fx.js';
@@ -22,7 +23,7 @@ import { BASE, BLOCK, QUAY, WATER, YARD } from '../dims.ts';
 import { standers } from '../people.ts';
 import { renderer, TOY } from '../setup.ts';
 import { look } from '../view.ts';
-import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, TONE } from './grey.ts';
+import { COVER, CUT, PARTS, PUDDLE, RAIN_TOP, ROOFS, SKIN, TONE } from './grey.ts';
 import { HARBOUR } from './water.ts';
 import { camera, fill, key, scene } from './world.ts';
 
@@ -47,7 +48,7 @@ export const RAIN = makeRain({ renderer, scene, camera, fill, look, lo: new Vect
 // Where vehicles move: on the harbour, in the yard and on the street.
 const AREA = { lo: [x0 - 8, back - 8], hi: [x1 + 8, front + 8], floors: [YARD, 0], deep: BASE } as const;
 /** The vehicles. The Dev sheet (?dev) edits V.values. */
-export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), dress: CUT.dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });
+export const V = makeVehicles({ keep: o => o, add: o => scene.add(o), room: plainRoom(renderer), open: daySky(renderer, { ground: [0.09, 0.13, 0.135], shore: 0.14, clouds: 0.5 }), surfaces: SKIN.surfaces, dress: CUT.dress, mirror: AREA, values: fxValues(VEHICLES_FX, TOY) });
 /** The traced edges of the shadows. The Dev sheet (?dev) edits SHADE.values. */
 export const SHADE = makeShade({ renderer, camera, key, values: fxValues(BLOCKSHADE_FX, TOY) });
 const place = { scene, lit: LIT, soft: SOFT, gi: GI, rain: RAIN, parts: PARTS, uReach: CUT.uReach, vehicles: V };

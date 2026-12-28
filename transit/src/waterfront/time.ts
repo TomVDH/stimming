@@ -32,9 +32,9 @@ export const DAY = makeDay({
 const SEA = makeSea({ weather: Object.create(WEATHER.conditions, { to: { value: () => {} } }) as typeof WEATHER.conditions }).join({ blockwater: HARBOUR });
 let clock = 0;
 // The rays take the ferries once both of them float.
-const place = () => { placeFerries(); V.boxes!.update(); };
+const place = () => { V.damp.value = PUDDLE.uniforms.uWet.value.x; placeFerries(); V.boxes!.update(); };
 place();
 /** The loop. It runs while the water does. */
-export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { SEA.to(clock += dt); runFerries(dt, SEA.now.seaState ?? 0); V.boxes!.update(); }, still: place, people: FIGURES.draw });
+export const LOOP = makeLoop({ toy: TOY, stage: STAGE, world: WORLD, view: VIEW, cut: CUT, film: FILM, rays: RAYS, rain: RAIN, weather: WEATHER, day: DAY, drive(dt) { SEA.to(clock += dt); V.damp.value = PUDDLE.uniforms.uWet.value.x; runFerries(dt, SEA.now.seaState ?? 0); V.boxes!.update(); }, still: place, people: FIGURES.draw });
 export const { tv, draw, wake } = LOOP;
 redrawWith(draw);

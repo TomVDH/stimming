@@ -1,17 +1,18 @@
 // The harbour ferry at true size: an aluminium catamaran of 34.29 m by 12.65 m with two equal ends.
 // x runs along it, y is height over the water, z is across it. It never turns: the end that leads changes.
-import { CylinderGeometry, Path, Shape, SphereGeometry, Vector3 } from 'three';
-import { wall } from './carriage.js';
+import { CylinderGeometry, Path, Shape, SphereGeometry, TorusGeometry, Vector3 } from 'three';
+import { rubber, wall } from './carriage.js';
 import type { Window } from './carriage.js';
 import { clear, steps } from './hull.js';
 import { box, finish, flat, pane, part, push, round, skin, under } from './kit.js';
 import type { Finish, Leaf } from './kit.js';
+import { made } from './marine.js';
 import { rod } from './panto.js';
 import { SHIPS } from './sizes.js';
 
 const P = {
-  blue: finish(0x0f3a9c, 0.3), keel: finish(0x5e2018, 0.7), white: finish(0xcdd1d2, 0.4), black: finish(0x0b0d0f, 0.2), ochre: finish(0xd8901a, 0.4), roof: finish(0x565b5f, 0.8), deck: finish(0x6a7074, 0.85),
-  dark: finish(0x14171a, 0.8), rubber: finish(0x101112, 0.9), grey: finish(0x8c9296, 0.5, 0.2), grille: finish(0x2a2e31, 0.7, 0.2), steel: finish(0xb9bdbf, 0.4, 0.4),
+  blue: made('hull', finish(0x0f3a9c, 0.3)), keel: made('keel', finish(0x5e2018, 0.7)), white: made('house', finish(0xcdd1d2, 0.4)), black: made('house', finish(0x0b0d0f, 0.2)), ochre: made('house', finish(0xd8901a, 0.4)), roof: made('deck', finish(0x565b5f, 0.8)), deck: made('deck', finish(0x6a7074, 0.85)),
+  dark: finish(0x14171a, 0.8), rubber: made('rubber', finish(0x101112, 0.9)), grey: made('house', finish(0x8c9296, 0.5, 0.2)), grille: finish(0x2a2e31, 0.7, 0.2), steel: made('alloy', finish(0xb9bdbf, 0.4, 0.4)),
   lining: finish(0xd2d3cd, 0.6, 0, 0.4), floor: finish(0x4a5560, 0.75, 0, 0.45), seat: finish(0x2c4a78, 0.75, 0, 0.55), strip: finish(0xfff3dc, 0.5, 0, 0, 1),
   mast: finish(0xfff6e6, 0.4, 0, 0, 1),
   // Green shows to starboard and red to port. The two sides change places with the end that leads.
@@ -112,6 +113,7 @@ function side(n: number) {
   wall(n, -END, END, { w: SIDE, foot: DECK, sill: SILL - 0.08, head: HEAD + 0.02, cant: CANT, floor: FLOOR, low: P.blue, band: P.black, high: P.black, lining: P.lining }, DOORS, DOOR, windows);
   for (const [a, b] of clear(-END, END, DOORS, DOOR)) box(P.ochre, a, b, 2.42, 2.52, n * (SIDE - 0.01), n * (SIDE + 0.008));
   for (const x of DOORS) door(n, x);
+  for (const w of windows) rubber(n, SIDE, w);
   // The middle is a plain grey housing with two grilles.
   box(P.grey, -2.9, 2.9, DECK, CANT, n * (SIDE - 0.02), n * (SIDE + 0.22));
   for (const d of ENDS) {
@@ -122,15 +124,15 @@ function side(n: number) {
     box(P.dark, d * 5.6, d * 6.55, 2.42, 2.44, n * (SIDE + 0.54), n * (SIDE + 0.556));
     // Bollards, and a tyre that hangs on the edge.
     for (const x of [3.6, 11.6]) for (const u of [0, 0.36]) part(new CylinderGeometry(0.075, 0.075, 0.34, 10).translate(d * (x + u), DECK + 0.17, n * (W - 0.22)), P.dark);
-    for (const x of [2.2, 9.2]) part(new CylinderGeometry(0.34, 0.34, 0.2, 16).rotateX(Math.PI / 2).translate(d * x, 1.32, n * (W + 0.06)), P.rubber);
+    for (const x of [2.2, 9.2]) part(new TorusGeometry(0.25, 0.1, 7, 16).translate(d * x, 1.3, n * (W + 0.08)), P.rubber);
   }
-  box(P.ochre, -END, END, DECK, DECK + 0.012, n * (W - 0.1), n * W);
+  box(P.ochre, -END, END, DECK - 0.01, DECK + 0.03, n * (W - 0.1), n * W);
 }
 
 /** The seats, in rows across the cabin, clear of the doors. */
 function cabin() {
   box(P.floor, -16.6, 16.6, FLOOR - 0.04, FLOOR, -SIDE + 0.06, SIDE - 0.06);
-  box(P.lining, -14.9, 14.9, CANT - 0.1, CANT - 0.05, -SIDE + 0.06, SIDE - 0.06);
+  slab(eight(14.9, SIDE - 0.06, 1.4), CANT - 0.1, CANT - 0.05, P.lining);
   for (const z of [-3.6, -1.2, 1.2, 3.6]) box(P.strip, -14.4, 14.4, CANT - 0.13, CANT - 0.1, z - 0.07, z + 0.07);
   for (const d of ENDS) for (const x of [5.65, 6.45, 8.75, 9.5, 12, 12.9, 13.8, 14.7, 15.55]) for (const [a, b] of [[-4.6, -2.7], [-1.9, 1.9], [2.7, 4.6]]) {
     box(P.seat, d * (x - 0.22), d * (x + 0.2), FLOOR + 0.36, FLOOR + 0.46, a, b);
@@ -169,10 +171,12 @@ function bridge() {
     }
     for (const d of ENDS) {
       // A white air box, a life raft in its drum, and hatches with an ochre rim.
-      box(P.white, d * 12.6, d * 13.5, ROOF, ROOF + 0.62, n * 4.1, n * 4.9);
-      box(P.white, d * 7.6, d * 8.2, ROOF, ROOF + 0.45, n * 4.5, n * 5.1);
+      for (const [x, half, high, z] of [[13.05, 0.45, 0.62, 4.5], [7.9, 0.3, 0.45, 4.8]]) {
+        part(push(round(new Shape(), d * x - half, d * x + half, ROOF - 0.02, ROOF + high, 0.07), n * z - 0.4 * half / 0.45, 0.8 * half / 0.45, 4), P.white);
+        box(P.grille, d * (x - half * 0.7), d * (x + half * 0.7), ROOF + 0.12, ROOF + high * 0.6, n * z - 0.41 * half / 0.45, n * z + 0.41 * half / 0.45);
+      }
       part(new CylinderGeometry(0.33, 0.33, 1.3, 16).rotateZ(Math.PI / 2).translate(d * 4.6, ROOF + 0.42, n * 4.75), P.white);
-      for (const x of [9.1, 11.2]) { const [a, b, c, e] = [d * x, d * (x + 1.3), n * 1.7, n * 2.9]; box(P.ochre, a, b, ROOF, ROOF + 0.02, c, e); box(P.roof, a + d * 0.09, b - d * 0.09, ROOF, ROOF + 0.05, c + n * 0.09, e - n * 0.09); }
+      for (const x of [9.1, 11.2]) { const [a, b, c, e] = [d * x, d * (x + 1.3), n * 1.7, n * 2.9]; box(P.ochre, a, b, ROOF - 0.02, ROOF + 0.05, c, e); box(P.roof, a + d * 0.09, b - d * 0.09, ROOF, ROOF + 0.1, c + n * 0.09, e - n * 0.09); }
     }
   }
   // The mast with two radars, a dome and its lamps.
@@ -195,8 +199,8 @@ export function ferry() {
   hulls();
   const deck = eight(HALF, W, 1.3);
   slab(deck, 1.12, DECK, P.blue);
-  slab(eight(HALF + 0.05, W + 0.05, 1.3), 1.5, 1.58, P.rubber);
-  slab(eight(HALF - 0.03, W - 0.03, 1.3), DECK - 0.005, DECK + 0.006, P.deck);
+  slab(eight(HALF + 0.09, W + 0.09, 1.3), 1.47, 1.6, P.rubber);
+  slab(eight(HALF - 0.03, W - 0.03, 1.3), DECK - 0.01, DECK + 0.015, P.deck);
   under(() => slab(eight(16.4, 3.4, 0.5), 0.98, 1.13, P.dark));
   for (const n of ENDS) side(n);
   for (const d of ENDS) end(d);

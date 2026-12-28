@@ -126,6 +126,35 @@ test('the ferry has two equal ends, floats at height 0, and is as wide as its si
   assert.ok(meshes.reduce((sum, m) => sum + m.geometry.attributes.position.count / 3, 0) < 20000);
 });
 
+test('a ship has its own paint and glass when the toy gives the surfaces, and no other body changes', async () => {
+  const { ShaderLib } = await import('three'), { makeSurfacesGL } = await import('../shared/surfaces-gl.ts'), source = readFileSync(new URL('../shared/surfaces-gl.ts', import.meta.url), 'utf8');
+  assert.equal(typeof makeSurfacesGL, 'function');
+  const surfaces = { glsl: '/*tiles*/', marine: '/*marine*/', u: { sfRelief: { value: null } } }, open = { isTexture: true }, { V, meshes, dressed } = world({ surfaces, open });
+  V.body('cityBus', 1);
+  V.body('ferry', 1);
+  V.body('trainCab', 1);
+  // The bus and the train share their two; the ship has two of its own, and the toy dresses them too.
+  assert.equal(new Set(meshes.map(m => m.material)).size, 4);
+  assert.deepEqual(dressed, ['body', 'glass', 'shadow', 'body', 'glass']);
+  const [bus, , paint, glass, train] = meshes;
+  assert.ok(!bus.geometry.attributes.aSkin && !train.geometry.attributes.aSkin && paint.geometry.attributes.aSkin);
+  assert.ok(paint.material.isMeshPhysicalMaterial && paint.material.envMap === open && bus.material.envMap !== open);
+  assert.equal(new Set([bus, paint, glass].map(m => m.material.customProgramCacheKey())).size, 3);
+  for (const m of [paint.material, glass.material]) {
+    const { vertexShader, fragmentShader } = ShaderLib.physical, s = { uniforms: {}, vertexShader, fragmentShader };
+    m.onBeforeCompile(s);
+    // Each patch finds its place in the shader of this three.js.
+    for (const part of ['ownView(', 'vOwnP = position', '/*marine*/']) assert.ok((s.vertexShader + s.fragmentShader).includes(part), part);
+    for (const part of m === paint.material ? ['vSkin = aSkin', 'sfHull(', 'material.clearcoat *= ownCoat', 'clearcoatNormal = ownGloss', 'metalnessFactor = vSkin'] : ['ownShine', 'indirectSpecular *= 1.8']) assert.ok((s.vertexShader + s.fragmentShader).includes(part), part);
+    assert.equal(s.uniforms.uDamp, V.damp);
+  }
+  for (const f of ['sfHull', 'sfTide', 'sfAlloy', 'sfGrip', 'sfRubber', 'sfDamp']) assert.ok(new RegExp(`(Surf|void) ${f}\\(`).test(source), f);
+  // Without the surfaces it keeps plain paint.
+  const plain = world();
+  plain.V.body('ferry', 1);
+  assert.ok(!plain.meshes[0].geometry.attributes.aSkin && !plain.meshes[0].material.isMeshPhysicalMaterial);
+});
+
 test('the trolley poles touch their wire behind their foot', () => {
   for (const own of [undefined, 5]) {
     const { V, meshes } = world();

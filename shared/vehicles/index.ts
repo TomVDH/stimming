@@ -72,7 +72,7 @@ export interface Cars { length: number; wb: number; track: number; set: (m: Matr
  * mirror is where they drive, for a toy that traces their reflections and shadows (trace.ts). */
 export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...rest }: Omit<Place, 'boxes'> & { values?: Record<string, number>; mirror?: MirrorArea }) {
   const boxes = mirror ? makeBoxes(mirror) : null, place: Place = { ...rest, boxes };
-  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 } }, trace = { value: 0 }, beam = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
+  const look: Look = { mirror: { value: 0 }, inside: { value: 0 }, lamps: { value: 0 }, glass: { value: 0 }, tint: { value: 0 }, damp: { value: 0 } }, trace = { value: 0 }, beam = { value: 0 }, springs = { ...SPRINGS }, busSprings = { ...BUS_SPRINGS };
   /** Takes the values again after a change. */
   const tune = () => {
     for (const k of ['mirror', 'inside', 'lamps', 'glass', 'tint'] as const) look[k].value = values[k];
@@ -103,6 +103,8 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
 
   return {
     values, tune,
+    /** How wet the rain makes a ship, 0 to 1. */
+    damp: look.damp!,
     /** The rare car's kind, on the pages that have it, or null. The toy gives it to one car of its traffic, and calls cars(rare, 1). */
     rare: rareCar(),
     /** The uniform uTrace of mirror.ts: the strength of the traced reflections. */
@@ -115,7 +117,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     beams: (count: number) => makeBeams(place, beam, count),
     /** Makes count copies of one body. wire: the wire's height over the rails, where the toy has its own. livery: the colours.
      * parked: the copies never move, so set them once. They cast no shadow, and no ray meets them. */
-    body: (id: BodyId, count: number, { wire, livery, parked }: { wire?: number; livery?: Livery; parked?: boolean } = {}): Body => make(count, () => BODIES[id](wire, livery), parked),
+    body: (id: BodyId, count: number, { wire, livery, parked }: { wire?: number; livery?: Livery; parked?: boolean } = {}): Body => make(count, () => BODIES[id](wire, livery), parked, id === 'ferry'),
     /** Makes count cars of one kind. The rare kind is heavy: one is enough. */
     cars(kind: CarKind, count: number): Cars {
       // The rare car is the close-up model. Rays meet its far model, so the traced picture stays cheap.

@@ -189,6 +189,92 @@ Surf sfSteel(vec3 p, vec3 n) {
   return s;
 }`;
 
+/** The surfaces of a ship, after the GLSL of SURF. p is in the ship's own frame: y 0 is the water. */
+const MARINE = (tile: number) => /* glsl */`
+// Ship's paint on welded plates. plate is a plate's length and height in metres, and age runs from 0, new, to 1.
+Surf sfHull(vec3 p, vec3 n, vec3 color, vec2 plate, float age, float k) {
+  bool level = abs(n.y) > 0.8, ahead = abs(n.x) > abs(n.z);
+  vec3 U = !level && ahead ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), V = level ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+  vec2 q = vec2(dot(p, U), dot(p, V)), g = q / plate;
+  g.x += 0.5 * mod(floor(g.y), 2.0);
+  vec2 f = fract(g) - 0.5, own = sfHash(floor(g) + 17.0), weld = (0.5 - abs(f)) * plate;
+  float px = max(length(dFdx(p)), length(dFdy(p))), upright = 1.0 - smoothstep(0.3, 0.8, abs(n.y));
+  vec4 near = sfTone(p, n, 1.3), fine = sfTone(p.zxy, n.zxy, 7.7), wide = sfTone(p + 2.9, n, 0.21);
+  // The plate sinks a little between its frames, 60 cm apart. The mirror image shows it.
+  vec2 lean = vec2(sin(q.x * 10.472 + own.x * 6.28) * (0.5 + own.y), 0.7 * sin(q.y * 7.1 + own.y * 6.28)) * 0.008 * smoothstep(0.2, 0.9, near.y) * (1.0 - smoothstep(0.08, 0.3, px));
+  // A weld stands up as a low bead, 12 mm wide.
+  vec2 bead = weld / 0.006;
+  lean += sign(f) * bead * exp(-bead * bead) * 0.35 * (1.0 - smoothstep(0.003, 0.014, px));
+  // Rain draws long marks down the side, and dust lies on top.
+  float run = texture(sfRelief, vec2(q.x * 0.9, q.y * 0.05) / ${tile.toFixed(3)} * 3.0).y;
+  float streak = smoothstep(0.55, 0.95, run) * upright, dust = smoothstep(0.5, 1.0, n.y) * (0.25 + 0.5 * near.y);
+  float grime = clamp(streak * 0.75 + max(wide.y - 0.45, 0.0) * 0.5 + dust, 0.0, 1.0) * age;
+  Surf s;
+  // Old paint turns pale where the sun takes its gloss.
+  float grey = dot(color, vec3(0.3, 0.6, 0.1));
+  s.color = mix(mix(color, vec3(grey * 0.6 + 0.12), 0.12 * age * near.y) * (0.95 + 0.1 * near.y), vec3(0.17, 0.155, 0.13), grime * 0.4);
+  s.rough = clamp(0.3 + grime * 0.45 + (fine.y - 0.5) * 0.1, 0.16, 1.0);
+  s.normal = normalize(n + (U * lean.x + V * lean.y) * k + sfSlope(p.zxy, n.zxy, 7.7).yzx * 0.03 * k * (1.0 - smoothstep(0.004, 0.02, px)));
+  s.ao = 1.0;
+  s.coat = 1.0 - 0.85 * grime;
+  return s;
+}
+// The band where the water comes and goes: weed and salt dry on the paint, and the lowest part stays wet.
+void sfTide(inout Surf s, vec3 p, vec3 n, float high) {
+  vec4 near = sfTone(p * vec3(1.0, 0.6, 1.0), n, 1.1), wide = sfTone(p + 6.2, n, 0.33);
+  float top = high * (0.55 + 0.6 * wide.y + 0.35 * near.y), film = smoothstep(top + high * 0.8, top * 0.5, p.y), wet = smoothstep(top * 0.8, top * 0.3, p.y);
+  float salt = smoothstep(top + high * 1.6, top, p.y) * (1.0 - film) * smoothstep(0.45, 0.8, near.y);
+  s.color = mix(s.color, vec3(0.36, 0.37, 0.35), salt * 0.3);
+  s.color = mix(s.color, vec3(0.055, 0.06, 0.032), film * (0.35 + 0.4 * near.y));
+  s.color *= 1.0 - 0.3 * wet;
+  s.rough = mix(mix(s.rough, 0.75, max(film, salt) * 0.7), 0.1, wet);
+  s.coat = mix(s.coat * (1.0 - 0.8 * max(film, salt)), 1.0, wet);
+}
+// Bare aluminium, brushed along x and dulled by salt air. The host sets its metalness to 1.
+Surf sfAlloy(vec3 p, vec3 n, float k) {
+  vec3 q = p * vec3(0.07, 1.0, 1.0);
+  vec4 grain = sfTone(q, n, 6.3), near = sfTone(p, n, 1.7);
+  Surf s;
+  s.color = vec3(0.77, 0.78, 0.79) * (0.8 + 0.24 * grain.y);
+  s.rough = clamp(0.3 + 0.22 * near.y + 0.25 * (grain.y - 0.5), 0.2, 0.8);
+  s.normal = normalize(n + sfSlope(q, n, 6.3) * vec3(0.1, 1.0, 1.0) * 0.12 * k);
+  s.ao = 1.0;
+  s.coat = 0.0;
+  return s;
+}
+// Deck paint with grit in it. Feet wear it smooth and dark.
+Surf sfGrip(vec3 p, vec3 n, vec3 color, float k) {
+  vec4 grit = 0.5 * (sfTone(p, n, 23.0) + sfTone(p.zyx + 1.3, n.zyx, 31.0)), near = sfTone(p + 3.7, n, 0.8), wide = sfTone(p + 8.1, n, 0.17);
+  float worn = smoothstep(0.45, 0.9, wide.y * 0.7 + near.y * 0.4);
+  Surf s;
+  s.color = color * (0.78 + 0.4 * grit.y) * (1.06 - 0.2 * worn);
+  s.rough = clamp(0.94 - 0.2 * worn + 0.12 * (grit.y - 0.5), 0.5, 1.0);
+  s.normal = normalize(n + (sfSlope(p, n, 23.0) + sfSlope(p.zyx + 1.3, n.zyx, 31.0).zyx) * 0.9 * k * (1.0 - 0.6 * worn));
+  s.ao = 1.0 - 0.25 * smoothstep(0.6, 0.3, grit.y);
+  s.coat = 0.0;
+  return s;
+}
+// Rubber that rubs on a quay: grey scuffs along it.
+Surf sfRubber(vec3 p, vec3 n, vec3 color, float k) {
+  vec4 near = sfTone(p * vec3(0.4, 1.0, 1.0), n, 3.3), fine = sfTone(p, n, 6.7);
+  float scuff = smoothstep(0.6, 0.85, near.y);
+  Surf s;
+  s.color = mix(color * (0.8 + 0.4 * fine.y), vec3(0.09, 0.088, 0.083), 0.45 * scuff);
+  s.rough = clamp(0.68 + 0.25 * scuff + 0.15 * (fine.y - 0.5), 0.4, 1.0);
+  s.normal = normalize(n + sfSlope(p, n, 6.7) * 0.4 * k);
+  s.ao = 1.0;
+  s.coat = 0.0;
+  return s;
+}
+// Rain on a part that lets the water run off: a film on top, and runs down the sides. wet is 0 to 1.
+void sfDamp(inout Surf s, vec3 p, vec3 n, float wet) {
+  float film = wet * (smoothstep(0.2, 0.95, n.y) + 0.45 * (1.0 - smoothstep(0.3, 0.8, abs(n.y))) * smoothstep(0.35, 0.7, texture(sfRelief, vec2((p.x + p.z) * 1.4, p.y * 0.08) / ${tile.toFixed(3)} * 3.0).y));
+  s.color *= 1.0 - 0.35 * film * smoothstep(0.3, 0.8, s.rough);
+  s.rough = mix(s.rough, 0.14, 0.85 * film);
+  s.normal = normalize(mix(s.normal, n, 0.6 * film));
+  s.coat = max(s.coat, film);
+}`;
+
 /** Bakes the tiles and returns the surfaces' GLSL and uniforms. tile is the tile's width in metres. */
 export function makeSurfacesGL(three: SurfThree, renderer: WebGLRenderer, { size = 1024, tile = 2.4 } = {}) {
   const target = () => new three.WebGLRenderTarget(size, size, {
@@ -215,6 +301,8 @@ export function makeSurfacesGL(three: SurfThree, renderer: WebGLRenderer, { size
     u: { sfRelief: { value: relief.texture as Texture }, sfShape: { value: shape.texture as Texture } },
     /** Surf, sfTone, sfCavity, sfSlope, sfConcrete, sfPavers, sfMetal and sfSteel. */
     glsl: SURF(tile),
+    /** A ship's surfaces, to paste after glsl: sfHull, sfTide, sfAlloy, sfGrip, sfRubber and sfDamp. WebGL2 only: surfaces.ts has no half of them yet. */
+    marine: MARINE(tile),
     dispose() { relief.dispose(); shape.dispose(); },
   };
 }
