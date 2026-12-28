@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T00:34:38Z
-updated_at: 2026-12-28T02:31:13Z
+updated_at: 2026-12-28T03:29:38Z
 parent: stimming-1j4f
 ---
 
@@ -271,3 +271,5 @@ What they show:
 Stage 2, 2026-12-27: the harbour water and its mirror stand (`stimming-ce24`). Tom's look comes before stage 3, the ferry.
 
 Stage 3, 2026-12-27: Tom, "Good, build the ferry". The body (`stimming-ei9u`) and its sailing (`stimming-c54f`) stand. Tom's look comes before stage 4, the trains. Still open: the wake, with its own bean and yes.
+
+Stage 4, 2026-12-27: Tom, "Good, build the trains". The commuter train's bodies (`stimming-nstn`) and all trains in the place (`stimming-xys4`) stand. Tom's look comes before stage 5, the street.

@@ -1,40 +1,15 @@
-// Trains, wagons, buses and cars as plain boxes, to show their size. Nothing moves yet.
+// Buses and cars as plain boxes, to show their size. They do not move yet.
 import { beside, fine, path, within } from '../../lines.ts';
 import type { Point } from '../../lines.ts';
-import { BLOCK, BOXES, RAIL, ROAD, street, through, toTrack, YARD } from '../dims.ts';
-import { LOTS, ROADS, TRACKS } from '../map.ts';
-import { cars, post } from './grey.ts';
+import { BLOCK, BOXES, ROAD, street, YARD } from '../dims.ts';
+import { LOTS, ROADS } from '../map.ts';
+import { post } from './grey.ts';
 import type { Tone } from './grey.ts';
 
 const chance = (i: number, k: number) => { const s = Math.sin(i * 12.99 + k * 78.23) * 43758.5; return s - Math.floor(s); };
 const PAINT: Tone[] = ['blue', 'white', 'steel', 'zinc', 'red'];
 /** The middle of Cordova Street over the block, from the west. */
 const CORDOVA: Point[] = [[-74.1, 69.7], [-62.9, 72.8], [20.5, 97.2], [39, 102.6], [74.5, 114.6]];
-/** Builds the trains: a metro at its platform, one that turns behind the station, and a commuter train with its locomotive. */
-export function trains() {
-  const { metro, coach, loco } = BOXES, first = (z: number) => TRACKS.flatMap(t => t.line).find(p => p[0] === BLOCK.x0 && Math.abs(p[1] - z) < 0.3)!;
-  const south = fine(through(first(31.16), 'metro'), 3), north = fine(through(first(21.06), 'metro'), 3);
-  cars('blue', south, 90, 4, metro, RAIL.metro);
-  cars('blue', north, 2, 2, metro, RAIL.metro);
-  const line = fine(through(first(6.48), 'main'), 3);
-  cars('white', line, 3, 5, coach, RAIL.yard);
-  cars('blue', line, 3 + 5 * (coach.long + coach.gap), 1, loco, RAIL.yard);
-}
-/** Fills the yard with standing wagons, where two tracks leave room for them. */
-export function wagons() {
-  const { long, wide, high, gap } = BOXES.wagon;
-  for (const [i, { kind, line }] of TRACKS.entries()) {
-    const way = path(line);
-    if (kind !== 'yard' || way.long < 60 || line.some(p => p[1] > 0)) continue;
-    for (let s = way.long - long * (0.6 + chance(i, 1)); s > long / 2; s -= long + gap) {
-      const a = way.at(s - long / 2), b = way.at(s + long / 2), m: Point = [(a.x + b.x) / 2, (a.z + b.z) / 2];
-      if ([m, [a.x, a.z] as Point, [b.x, b.z] as Point].some(p => toTrack(p, line) < 3.1 || Math.abs(p[0]) > BLOCK.x1 - 0.5) || chance(i, Math.round(s)) < 0.22) continue;
-      const turn = Math.atan2(b.z - a.z, b.x - a.x), tone = PAINT[Math.floor(chance(i + 7, Math.round(s)) * 5)];
-      post('steel', ...m, turn, long, wide, RAIL.yard + 0.4, RAIL.yard + 1.1);
-      post(tone, ...m, turn, long - 4, wide - 0.1, RAIL.yard + 1.1, RAIL.yard + (chance(i, 3 + Math.round(s)) < 0.5 ? 3.7 : high + 1.6));
-    }
-  }
-}
 /** Puts buses and cars in the streets, and parked cars beside the pier and on the shelf. */
 export function traffic() {
   const { bus, car } = BOXES;

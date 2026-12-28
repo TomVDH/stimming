@@ -18,7 +18,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `scene/pier.ts` | The floating pier, with a ledge on both sides of each dock |
 | `ferry.ts` | The ferry's timetable (pure, tested) |
 | `scene/ferry.ts` | The two ferries: the shared model where the timetable has it |
-| `scene/boxes.ts` | Trains, wagons, buses and cars as plain boxes |
+| `trains.ts` | The SkyTrain's turn, the commuter train by the hour, the yard's locomotive (pure, tested) |
+| `scene/trains.ts` | All the trains on their tracks, and the wagons that stand in the yard |
+| `scene/boxes.ts` | Buses and cars as plain boxes |
 | `scene/light.ts` | All of the light, and the people's cards |
 | `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |
 

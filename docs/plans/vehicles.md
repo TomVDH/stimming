@@ -33,6 +33,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `intercity.ts`, `highspeed.ts`, `redhst.ts`, `bluehst.ts`, `doubledeck.ts`, `shunter.ts`, `metro.ts`, `carriage.ts` | The IC, the HST, the red HST with shared bogies, the blue HST of sixteen cars, the two-floor IR, the shunter, the driverless metro, and the parts that carriages share | new |
 | `coach.ts` | The North American buses: a trolleybus, a bendy trolleybus and a fast bendy bus, and the pair of poles | new |
 | `freight.ts` | The North American freight train: a diesel locomotive, a well car, a hopper, a tank car and a container | new |
+| `commuter.ts` | A two-floor commuter train of Vancouver: a coach of 25.91 m, a cab car and a diesel locomotive of 17.86 m (`stimming-nstn`; Tom, 2026-12-27: "Good, build the trains") | new |
 | `ferry.ts` | A harbour ferry of 34.29 m: a catamaran with two equal ends, six doors a side (`stimming-ei9u`; Tom, 2026-12-27: "Good, build the ferry") | new |
 | `marine.ts` | A ship's own PBR materials (`stimming-t4r8`; Tom, 2026-12-27: "can we seriously pbr the seabus") | new |
 | `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |

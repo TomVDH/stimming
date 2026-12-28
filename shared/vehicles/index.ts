@@ -1,4 +1,4 @@
-// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, six trains, a subway train, a metro, a shunter, a freight train and a ferry, at true size.
+// The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, seven trains, a subway train, a metro, a shunter, a freight train and a ferry, at true size.
 // WebGL2, three.js 0.170. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //

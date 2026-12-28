@@ -165,7 +165,7 @@ menuEntries.push('shared/conditions.ts');
 // Signals and systems: how shared modules connect (stimming-sluc).
 menuEntries.push('shared/signals.ts', 'shared/system.ts', 'shared/system-skyweather.ts', 'shared/system-smokefire.ts', 'shared/system-picture.ts', 'shared/system-wetpane.ts', 'shared/system-seastate.ts');
 // Vehicles: the cars, their WebGPU rig and their springs (stimming-9y5h).
-menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactnear', 'compactplate', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'coach', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'redhst', 'bluehst', 'doubledeck', 'shunter', 'freight', 'ferry', 'marine', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'metro', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
+menuEntries.push(...['index', 'sizes', 'car', 'carbody', 'compact', 'compactlamp', 'compactnear', 'compactplate', 'compactskin', 'compacttail', 'compactwheel', 'meshwork', 'clowntruck', 'rig-tsl', 'springs', 'kit', 'hull', 'panto', 'bike', 'bus', 'coach', 'tram', 'train', 'carriage', 'intercity', 'highspeed', 'redhst', 'bluehst', 'doubledeck', 'shunter', 'freight', 'commuter', 'ferry', 'marine', 'mirror', 'pass', 'beams', 'trace', 'bvh', 'subway', 'metro', 'vehicles-fx'].map(f => `shared/vehicles/${f}.ts`));
 // Diorama kit: the parts of a cut-open block (stimming-mgeh).
 menuEntries.push(...readdirSync(join(root, 'shared/diorama')).filter(f => f.endsWith('.ts')).map(f => `shared/diorama/${f}`));
 // CRT screen: a phosphor tube face for raw WebGL2.
@@ -178,6 +178,7 @@ menuEntries.push('shared/colourspace.ts', 'shared/aces2.ts', 'shared/tonemap.ts'
 menuEntries.push('shared/photon2d.ts');
 // Probe GI: bounced light from a grid of probes, for raw WebGL2 (stimming-w1lx).
 menuEntries.push('shared/probegi.ts', 'shared/probegi-fx.ts');
+menuEntries.push('shared/graphics.ts');
 // Ray-traced GI: bounced light by path tracing, for WebGPU (stimming-v2hp).
 menuEntries.push('shared/raygi.ts', 'shared/raygi-fx.ts', 'shared/raygi-gl.ts');
 // Caustics: light that moving water gathers on the floor, for raw WebGL2 (stimming-pqkv).

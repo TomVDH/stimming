@@ -52,11 +52,11 @@ export const STAIRS: { a: Point; b: Point; low: number; high: number; wide: numb
 export const WELL: Hole = { a: -28.4, b: -21.8, c: 26.5, d: 30.4 };
 
 type Track = (typeof TRACKS)[number];
-/** The line that a train runs from this point on, over the switches: each time the piece that goes on most nearly straight. */
-export function through(from: Point, kind?: Track['kind']): Point[] {
+/** The line that a train runs from this point on, over the switches: each time the piece that goes on most nearly straight. ahead is 1 to the east and -1 to the west. */
+export function through(from: Point, kind?: Track['kind'], ahead: 1 | -1 = 1): Point[] {
   const near = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3, left = TRACKS.filter(t => !kind || t.kind === kind).map(t => t.line), out: Point[] = [from];
   for (;;) {
-    const end = out[out.length - 1], was = out[out.length - 2] ?? [end[0] - 1, end[1]], way = Math.atan2(end[1] - was[1], end[0] - was[0]);
+    const end = out[out.length - 1], was = out[out.length - 2] ?? [end[0] - ahead, end[1]], way = Math.atan2(end[1] - was[1], end[0] - was[0]);
     const next = left.flatMap(l => [l, [...l].reverse()]).filter(l => near(l[0], end)).map(l => { const d = Math.atan2(l[1][1] - end[1], l[1][0] - end[0]) - way; return { l, off: Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) }; }).sort((a, b) => a.off - b.off)[0];
     if (!next || next.off > 0.6) return out;
     out.push(...next.l.slice(1));
@@ -65,7 +65,7 @@ export function through(from: Point, kind?: Track['kind']): Point[] {
 /** How near the middle of a track lies to a point. */
 export const toTrack = (p: Point, not?: readonly Point[]) => Math.min(...TRACKS.filter(t => t.line !== not).map(t => nearest(t.line, p).d));
 
-/** Trains, wagons, buses and cars as plain boxes. */
+/** The sizes that the tests keep clear for trains, and those of the plain buses and cars. */
 export const BOXES = {
   metro: { long: 16.6, wide: 2.65, high: 3.28, gap: 0.42 }, coach: { long: 25.9, wide: 3, high: 4.85, gap: 0.6 }, loco: { long: 17.9, wide: 3, high: 4.7, gap: 0.6 },
   wagon: { long: 19, wide: 2.6, high: 4.6, gap: 1.2 }, bus: { long: 12.2, wide: 2.55, high: 3.2, gap: 0.6 }, car: { long: 4.4, wide: 1.8, high: 1.5, gap: 9 },

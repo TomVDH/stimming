@@ -1,4 +1,4 @@
-// All of the light: the shared diorama kit with this place's sizes. The ferries are the only vehicles yet.
+// All of the light: the shared diorama kit with this place's sizes. The ferries and the trains are the vehicles.
 import { Color, Vector3 } from 'three';
 import { fxValues } from '../../../../shared/fxrows.js';
 import { FOLK_FX } from '../../../../shared/diorama/folk-fx.js';

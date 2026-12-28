@@ -3,8 +3,6 @@ import { hourOf, savedHour } from '../hours.ts';
 import type { Choice } from '../hours.ts';
 import { TOY } from './setup.ts';
 
-let chosen: string | null = null;
-try { chosen = localStorage.getItem(`stimming.${TOY}.hour`); } catch { /* storage is off */ }
-/** No train runs yet, so the place opens in a still afternoon and not in the running day. */
-export const FIRST_HOUR: Choice = chosen ? savedHour(TOY) : 'afternoon';
+/** The place opens in the running day, as the others do. The hour says how the commuter train runs. */
+export const FIRST_HOUR: Choice = savedHour(TOY);
 export const OPENS = hourOf(FIRST_HOUR);

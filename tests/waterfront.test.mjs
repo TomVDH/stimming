@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { BASE, BED, BLOCK, BOXES, feet, LEDGE, moored, PIER, PLATFORM, PLAZA, RAIL, SLIPS, STAIRS, STATION, street, through, toTrack, WALK, wall, WATER, WELL, YARD } from '../transit/src/waterfront/dims.ts';
 import { COACH, HALL, HOUSES, METRO, PIER as RAFT, PLAZA as DECK, ROADS, SHORE, STATION as HOUSE, TOWERS, TRACKS, TREES } from '../transit/src/waterfront/map.ts';
 import { berth, bob, ferryAt, FIRST, HOME, onBlock as over, PERIOD, SPEED, STAY } from '../transit/src/waterfront/ferry.ts';
+import { BACK, COMMUTER, CUTS, HALT, IN, MAINS, makeCommuter, makeShunt, METROS, metroAt, placeOn, seen, serviceAt, SKY, SPOT, TURN, YARD_WAY } from '../transit/src/waterfront/trains.ts';
 import { SHIPS } from '../shared/vehicles/sizes.ts';
 import { paved, standers } from '../transit/src/waterfront/people.ts';
 import { nearest, path, spans, within } from '../transit/src/lines.ts';
@@ -142,6 +143,56 @@ test('the ferry moves a little on the water, and more in a storm', () => {
   const most = (rough, k) => Math.max(...steps(0, 60, 0.1).map(t => Math.abs(bob(t, rough)[k])));
   for (const k of ['y', 'pitch', 'roll']) assert.ok(most(1, k) > most(0, k) && most(0, k) > 0);
   assert.ok(most(1, 'y') < 0.1 && most(1, 'roll') * FERRY.wide / 2 < 0.05);
+});
+
+const spots = ({ row, y }, way, s) => row.cars.map(({ long }, i) => ({ ...placeOn(way, y, s, row.mids[i], long), long }));
+
+test('the SkyTrain runs without a jump, turns behind the station, and never meets the other one', () => {
+  for (let t = 0; t < TURN; t += 0.5) {
+    const a = metroAt(t, 0), b = metroAt(t + 0.5, 0);
+    if (a.way === b.way) assert.ok(b.s - a.s >= -1e-6 && b.s - a.s <= 9 * 0.5 + 0.01 || b.leg < a.leg, `a jump at ${t}`);
+    // The doors open only at a platform.
+    if (a.door) assert.ok([1, 5].includes(a.leg));
+    const cars = Array.from({ length: METROS }, (_, k) => { const m = metroAt(t, k); return spots(SKY, m.way, m.s).filter(p => seen(p, p.long)); });
+    for (const p of cars[0]) for (const q of cars[1]) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 3.2, `${t}: ${p.x}, ${p.z}`);
+  }
+  // In the tail the whole train stands past the switch, on the block. It leaves from the same place.
+  const tail = Array.from({ length: TURN * 4 }, (_, i) => metroAt(i / 4, 0)).filter(m => m.leg === 3)[0], first = Array.from({ length: TURN * 4 }, (_, i) => metroAt(i / 4, 0)).find(m => m.leg === 4);
+  const xs = spots(SKY, tail.way, tail.s).map(p => p.x), back = spots(SKY, first.way, first.s).map(p => p.x);
+  assert.ok(Math.min(...xs) > 74 && Math.max(...xs) < BLOCK.x1);
+  xs.forEach((x, i) => assert.ok(Math.abs(x - back[back.length - 1 - i]) < 1.5, `${x}`));
+  assert.ok(IN.long > 300 && BACK.long > 300);
+});
+
+test('at its two stops the SkyTrain stands beside its platform', () => {
+  for (const leg of [1, 5]) {
+    const m = Array.from({ length: TURN * 4 }, (_, i) => metroAt(i / 4, 0)).find(q => q.leg === leg && q.door === 1), on = spots(SKY, m.way, m.s).filter(p => p.x > BLOCK.x0 && p.x < -32);
+    assert.ok(on.length);
+    for (const p of on) { const d = nearest(ring(METRO), [p.x, p.z]).d; assert.ok(d > 1.3 && d < 2, `${leg}: ${d}`); }
+  }
+});
+
+test('the commuter train follows the hour, and stands beside its platform', () => {
+  assert.deepEqual([5, 7, 8.3, 12.5, 16.13, 17.4, 23].map(serviceAt), ['rest', 'arrive', 'arrive', 'rest', 'leave', 'leave', 'rest']);
+  for (const [k, { way, right }] of MAINS.entries()) for (const p of spots(COMMUTER, way, HALT[k])) {
+    assert.ok(p.x > BLOCK.x0 && p.x < 100);
+    const side = right ? 1 : -1, out = [p.x - p.dz * side * 3.3, p.z + p.dx * side * 3.3];
+    assert.ok(within(out, COACH), `${k}: ${out}`);
+    assert.ok(!within([p.x, p.z], COACH));
+  }
+  const run = (hour, seconds) => { const c = makeCommuter(), moves = [0, 0]; c.set(hour); for (let t = 0; t < seconds; t += 0.1) { const was = c.all.map(a => a.state); c.step(0.1); c.all.forEach((a, i) => { if (was[i] !== a.state && a.state === 'stand') moves[i]++; assert.ok(a.state === 'stand' || a.door < 0.2 || a.off < 0.5, 'a door is open on the way'); }); } return { c, moves }; };
+  for (const h of [8, 17]) { const { moves } = run(h, 900); assert.ok(moves[0] >= 2 && moves[1] >= 2, `${h}: ${moves}`); }
+  // At noon one train stands with its doors shut.
+  const { c, moves } = run(12, 600);
+  assert.deepEqual([c.all[0].state, c.all[1].state, moves[1], c.all[0].door], ['stand', 'away', 0, 0]);
+});
+
+test('the yard locomotive walks its wagons in and out, clear of the platforms', () => {
+  const s = makeShunt();
+  let most = 0, states = new Set();
+  for (let t = 0; t < 900; t += 0.1) { s.step(0.1); most = Math.max(most, s.a.v); states.add(s.a.state); }
+  assert.ok(most <= 2.21 && states.size === 4);
+  for (const row of CUTS) { assert.equal(row.cars.at(-1).body, 'dieselLoco'); for (const p of spots({ row, y: 0 }, YARD_WAY, SPOT)) assert.ok(p.x < BLOCK.x1 && !within([p.x, p.z], COACH)); }
 });
 
 test('the streets keep off the old station, and the towers stand across the street from it', () => {

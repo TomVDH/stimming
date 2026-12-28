@@ -155,6 +155,21 @@ test('a ship has its own paint and glass when the toy gives the surfaces, and no
   assert.ok(!plain.meshes[0].geometry.attributes.aSkin && !plain.meshes[0].material.isMeshPhysicalMaterial);
 });
 
+test('the commuter train is as long as published, and all its doors have a low step', () => {
+  const { cars, gap, floor } = TRAINS.commuter;
+  near(cars[0].long + gap, 25.91, 0.001, 'a coach with its couplers');
+  near(cars.at(-1).long + gap, 17.86, 0.001, 'the locomotive with its couplers');
+  assert.ok(floor < 0.5 && cars.slice(0, -1).every(c => c.doors.length === 2));
+  for (const body of new Set(cars.map(c => c.body))) {
+    const { V, meshes } = world();
+    V.body(body, 1);
+    const { min, max } = box(meshes);
+    near(max.z - min.z, 3, 0.25, `${body} width`);
+    assert.ok(max.y > 4.4 && max.y < 4.95 && min.y >= -0.01, `${body}: ${min.y} to ${max.y}`);
+    assert.ok(meshes.reduce((sum, m) => sum + m.geometry.attributes.position.count / 3, 0) < 14000, body);
+  }
+});
+
 test('the trolley poles touch their wire behind their foot', () => {
   for (const own of [undefined, 5]) {
     const { V, meshes } = world();
