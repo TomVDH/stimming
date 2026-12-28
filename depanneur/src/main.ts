@@ -17,7 +17,7 @@ import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
 import { shiftPeople } from './scene/people.ts';
 import { chimney } from './scene/chimney.ts';
-import { createSnow } from './snow/grid.ts';
+import { createSnow, inside } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
 import { LOOK, snowLook } from './snow/look.ts';
 import { createFlakes } from './snow/flakes.ts';
@@ -132,7 +132,7 @@ try {
       shadows.push(o.shadow);
     }
   });
-  let changed = true, shadowAge = 0;
+  let changed = true, shadowAge = 0, indoors = false;
   const blade = shovel.parts[0], lastBlade = blade.position.clone();
   let bladeVisible = false;
   let lastMinute = -1;
@@ -150,6 +150,12 @@ try {
       showTime(bar, SKYV.skHour);
       shop.set(stateAt(shift.hour));
     } else if (shift.hour >= 23 && shift.hour < OPEN + (DARK + 1) / 60) shop.set(stateAt(shift.hour));
+    const { x, y, z } = view.camera.position, within = inside(x, z) && y < 3;
+    if (within !== indoors) {
+      indoors = within;
+      shop.inside(within);
+      flakes.behind(within ? shop.group : null);
+    }
     const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);

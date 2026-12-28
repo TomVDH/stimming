@@ -1,7 +1,8 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, DoubleSide, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three/webgpu';
+import { CanvasTexture, DoubleSide, Group, MeshStandardMaterial, MeshStandardNodeMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Node, type Texture } from 'three/webgpu';
+import { mix, texture, vec3 } from 'three/tsl';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
-import { M, live, put } from './kit.ts';
+import { M, flipped, live, put } from './kit.ts';
 
 type Ink = CanvasRenderingContext2D;
 const cream = '#fff1cb', red = '#bd1716', black = '#20191a';
@@ -243,9 +244,11 @@ export function advert(g: Group, slot: Slot) {
   const mesh = live(put(g, geo, m, x, y, -.005));
   mesh.rotation.z = Math.sin(i * 5) * .035;
   mesh.visible = false;
+  const back = live(put(mesh, flipped(geo), paperBack(map)));
+  back.castShadow = back.visible = false;
   let current: Print | undefined;
   return {
-    material: m, index: i,
+    material: m, index: i, back,
     set(sheet: HTMLImageElement, id: Print) {
       if (id === current) return;
       current = id;
@@ -260,6 +263,13 @@ export function advert(g: Group, slot: Slot) {
       map.needsUpdate = true;
     },
   };
+}
+
+/** The back of a sheet on the glass: pale paper, and a ghost of the print. k darkens it: the tubes stand close. */
+export function paperBack(map: Texture, k = .42) {
+  const m = new MeshStandardNodeMaterial({ roughness: .85 });
+  m.colorNode = mix(vec3(.5, .45, .37), texture(map).rgb, .3).mul(k) as unknown as Node<'vec3'>;
+  return m;
 }
 
 /** The inside film shares one Wet pane bake across both streets. */

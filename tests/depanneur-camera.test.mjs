@@ -71,8 +71,29 @@ test('a drag builds speed, settles, then holds its framing until a cut', () => {
   assert.ok(Math.abs(cam.at[0] - POSE.pos[0]) < 1e-6);
 });
 
-test('every view can pan to both streets at any distance without entering the walls or ground', () => {
-  for (const shot of SHOTS) for (const pan of [-2, -.35, 0, .35, 2]) for (const zoom of [1, 1.6, 3, 100]) {
+test('the view from inside keeps its place, and its lean stays in the shop', () => {
+  const shot = SHOTS.find(s => s.id === 'inside'), rig = createRig(true);
+  cam = camera();
+  rig.place(cam, shot, 0);
+  rig.pan(.7, -2); rig.zoom(3);
+  assert.equal(rig.place(cam, shot, .016), false);
+  assert.ok(cam.at.every((v, i) => Math.abs(v - shot.pos[i]) < 1e-6));
+  for (const x of [-1, 1]) for (const y of [-1, 1]) {
+    const loose = createRig(false);
+    cam = camera();
+    loose.point(x, y);
+    for (let i = 0; i < 900; i++) loose.place(cam, shot, 1 / 60);
+    assert.ok(inside(cam.at[0], cam.at[2]) && cam.at[1] > .8, 'the eye left the shop');
+  }
+  // The next view pans again.
+  cam = camera();
+  rig.cut(); rig.place(cam, SHOTS[0], 0); rig.pan(.3, 0); rig.place(cam, SHOTS[0], .016);
+  assert.ok(Math.abs(cam.at[0] - SHOTS[0].pos[0]) > .1);
+});
+
+const STREET = SHOTS.filter(s => !s.fixed);
+test('every view in the street can pan to both streets at any distance without entering the walls or ground', () => {
+  for (const shot of STREET) for (const pan of [-2, -.35, 0, .35, 2]) for (const zoom of [1, 1.6, 3, 100]) {
     cam = camera();
     const rig = createRig(true);
     rig.place(cam, shot, 0);
@@ -85,7 +106,7 @@ test('every view can pan to both streets at any distance without entering the wa
 });
 
 test('a pan up stops at the top height, and a higher view stays at its own', () => {
-  for (const shot of SHOTS) {
+  for (const shot of STREET) {
     cam = camera();
     const rig = createRig(true);
     rig.place(cam, shot, 0);
@@ -114,10 +135,10 @@ test('a cut opens the zoom and puts the eye in its place at once', () => {
   assert.ok(Math.abs(cam.fov - POSE.fov) < 1e-6);
 });
 
-test('every view has its own name, a clear eye, and the shop off the middle', () => {
+test('every view has its own name; those in the street have a clear eye, and the shop off the middle', () => {
   assert.equal(new Set(SHOTS.map(s => s.id)).size, SHOTS.length);
   assert.equal(SHOTS[0].id, 'crossing');
-  for (const s of SHOTS) {
+  for (const s of STREET) {
     const [x, y, z] = s.pos, l = s.loose ?? 1, side = CAM.lean * l, dx = s.aim[0] - x, dz = s.aim[2] - z, n = Math.hypot(dx, dz);
     // The lean, at its ends, keeps the eye out of the walls and over the snow.
     for (const k of [-side, 0, side]) {

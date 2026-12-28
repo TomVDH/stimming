@@ -1,6 +1,6 @@
 // The falling snow: flakes in the world, lit by the street lamps and the shop.
 // shared/precipfield-tsl.ts draws each flake; this file places the crowd and its lights.
-import { AdditiveBlending, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Node } from 'three/webgpu';
+import { AdditiveBlending, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Material, type Node } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { makePrecipFieldTSL } from '../../../shared/precipfield-tsl.js';
 import { PF_KINDS } from '../../../shared/precipfield.js';
@@ -34,6 +34,8 @@ export interface Flakes {
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
   step(dt: number, wind: Vector2, amount: number, expo: number, gust: number, gustAt: (metres: number) => number): void;
   size(w: number, h: number): void;
+  /** The eye stands in this shop: its walls hide the flakes. null: it stands in the street. */
+  behind(shop: Group | null): void;
   frame(eye: Vector3, ahead: Vector3, distance: number): void;
 }
 
@@ -77,7 +79,7 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const perM = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad = U.radius.add(U.radiusVar.mul(seed.x)).mul(big).mul(perM);
   const w = P.width(rad, P.coc(c1.w, focus, float(0.006), res.y), 6);
-  const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, float(0.5));
+  const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, c1.z.div(c1.w));
   const q = varying(s.q, 'vFlakeQ'), len = varying(s.len, 'vFlakeL'), wide = varying(s.w, 'vFlakeW');
   // The flakes nearest the lens stay faint: they are only blur.
   const clear = float(1).sub(sky.haze(p)).mul(fog.seen(vec2(c1.x.div(c1.w).mul(0.5).add(0.5), c1.y.div(c1.w).mul(-0.5).add(0.5)), distance(cameraPosition, p))).mul(smoothstep(0.8, 9, c1.w).mul(0.65).add(0.35)), col = varying(lit.mul(fade).mul(clear).mul(P.spread(rad, s.len, s.w)).mul(U.gain).mul(GAIN), 'vFlakeC');
@@ -100,6 +102,9 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
     return { g, mesh, far, size, count };
   });
   scene.add(group);
+  // Black shapes of the shop: from inside, no flake shows in front of a wall or a poster.
+  const walls = new Group(), black = new MeshBasicNodeMaterial({ color: 0, side: DoubleSide, fog: false });
+  scene.add(walls);
 
   // A second crowd sits against the real depth of the street.
   const field = crystals(snow, sites);
@@ -162,6 +167,18 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const next = new Vector3();
   return {
     scene, glints,
+    behind(shop) {
+      walls.clear();
+      shop?.traverseVisible(o => {
+        if (!(o instanceof Mesh) || (o.material as Material).transparent) return;
+        const shape = new Mesh(o.geometry, black);
+        shape.matrixAutoUpdate = false;
+        shape.matrix.copy(o.matrixWorld);
+        walls.add(shape);
+      });
+      mat.depthTest = !!shop;
+      mat.needsUpdate = true;
+    },
     size(wide, high) { res.value.set(wide, high); },
     frame(eye, ahead, distance) {
       focus.value = distance;

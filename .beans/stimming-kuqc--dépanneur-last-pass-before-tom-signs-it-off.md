@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T21:52:25Z
-updated_at: 2026-12-28T21:59:41Z
+updated_at: 2026-12-28T22:14:59Z
 parent: stimming-sayr
 ---
 
@@ -15,6 +15,6 @@ One visual change at a time: each is shown before the next.
 
 - [x] Controls: Fog is gone, Settings is tidy
 - [x] The snow shovel's look: a new model. Tom's verdict comes next
-- [ ] A view from inside the shop, looking out
+- [x] A view from inside the shop, looking out. Tom's verdict comes next
 - [ ] A tilted cut: the corner door opens and snow blows in
 - [ ] The sign-off checks of docs/standards/process.md: sizes, controls, reduced motion, hidden tab, sleep, sound, the frame budget, the doc, a fresh still

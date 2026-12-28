@@ -1,14 +1,14 @@
 // The shop: glass on both streets, a door across the corner, the lit room, the signs.
-import { ExtrudeGeometry, Group, MeshStandardMaterial, PlaneGeometry, PointLight, Shape, SpotLight, Vector2, type RectAreaLight } from 'three/webgpu';
+import { BackSide, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Shape, SpotLight, Vector2, type RectAreaLight } from 'three/webgpu';
 import { Fn, positionWorld } from 'three/tsl';
 import { CUT, FRONT, HOUSE } from '../measures.ts';
 import { ok } from '../color.ts';
 import { BEAMS, CASTS, DOOR_PANE, FRONT_PANE, LEVEL, SIDE_PANE, TUBE, TUBES, indoors, rgb, type Pane } from '../light.ts';
 import { QUARTIER, type Print } from '../posters.ts';
-import { M, bake, box, icicles, live, panel, put, shade } from './kit.ts';
+import { M, bake, box, flipped, icicles, live, panel, put, shade } from './kit.ts';
 import { sillSnow } from './loft.ts';
 import type { Site } from '../snow/crystals.ts';
-import { advert, catNotice, doorCard, fascia, mottledGlass, ouvert, paneGlass, transom } from './print.ts';
+import { advert, catNotice, doorCard, fascia, mottledGlass, ouvert, paneGlass, paperBack, transom } from './print.ts';
 import { stock } from './stock.ts';
 import { threshold } from './threshold.ts';
 import { doorDecals } from './decals.ts';
@@ -30,6 +30,8 @@ export interface Shop {
   set(on: ShopState): void;
   /** Takes the shop's level from LEVEL. */
   dim(): void;
+  /** Shows the backs of the glass, the prints and the snacks, for an eye in the shop. */
+  inside(on: boolean): void;
   /** The window's neon alone, 0 to 1. */
   neon(level: number): void;
   /** The frames, the canopy, the door and the steps. The glass and the prints are not in it. */
@@ -173,7 +175,7 @@ export function createShop(wake: () => void): Shop {
   }
   box(g, M.wall, [-FRONT, -FRONT + 0.1], [0, 3], [-FRONT, -0.25]);
   box(g, M.wall, [-FRONT, -0.25], [0, 3], [-FRONT, -FRONT + 0.1]);
-  const { fridge, labels } = stock(g, sheet, wake);
+  const { fridge, labels, rear } = stock(g, sheet, wake);
   // Each row dims on its own.
   const tubes = [-1.4, -3.2, -5].map(z => {
     const m = M.tube.clone();
@@ -202,6 +204,13 @@ export function createShop(wake: () => void): Shop {
   }
   bake(g);
   g.add(bake(all));
+  // The glass has one face, for the street. Inside, the same mist shows from behind.
+  const mist = new MeshBasicMaterial({ map: glass.map, transparent: true, depthWrite: false, side: BackSide, opacity: .34 }), panes = g.children.find((o): o is Mesh => o instanceof Mesh && o.material === glass)!;
+  put(rear, panes.geometry.clone(), mist).castShadow = false;
+  const returns = put(rear, flipped(new PlaneGeometry(.52, .34)), paperBack(sheets[0].map!, .2), .007, 1.29, -2.55);
+  returns.rotation.set(0, Math.PI / 2, -.06, 'YXZ');
+  bake(rear).visible = false;
+  g.add(rear);
 
   const full = byTubes.map(l => l.intensity), lit = bySign.map(l => l.intensity), red = byNeon.map(l => l.intensity);
   // These shine by the tubes' light: their own colours at level 1.
@@ -215,6 +224,7 @@ export function createShop(wake: () => void): Shop {
     fridge.color.setScalar(Math.max(.009, 1.8 * k * now.cold));
     // Only the ceiling tubes backlight the condensation.
     glass.emissiveIntensity = .95 * k * TUBES.value;
+    mist.color.setScalar(.02 + .5 * k * TUBES.value);
     for (const m of [...sheets, ...card.faces, labels]) m.emissiveIntensity = .44 * k * TUBES.value;
     for (const blade of blades) blade.emissiveIntensity = now.sign * .21 * k;
     for (const paper of papers) paper.material.emissiveIntensity = .96 * k * TUBES.value;
@@ -225,6 +235,11 @@ export function createShop(wake: () => void): Shop {
   };
   return {
     group: g, shell: all, posters, sills,
+    inside(on) {
+      mist.visible = glass.visible;
+      rear.visible = on;
+      for (const paper of papers) paper.back.visible = on;
+    },
     dim,
     neon(level: number) { if (level !== tubeLevel) { tubeLevel = level; neon.emissiveIntensity = 4 * LEVEL.shop.value * level * now.neon; } },
     set(on) {
