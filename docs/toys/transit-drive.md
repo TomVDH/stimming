@@ -8,7 +8,7 @@ A trial place in Transit hub ([transit.md](transit.md)). It opens at `?place=dri
 
 ## Idea
 
-Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segments 1 and 2 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
+Commercial Drive from North Grandview Highway to William Street: 1,168 m, 120 m wide, 134 houses on the real hill. The houses of segments 1 to 3 have their real fronts; the others are grey boxes. The plan and its five segments stand in bean `stimming-swwu`; this strip is segment 0, `stimming-umts`.
 
 ## Rules
 
@@ -25,7 +25,8 @@ Tom, 2026-12-27, on the flat strip: "real altimetry on the drive too pls so like
 Tom, 2026-12-28, on the traffic: "Wanna start modelling the buildings segment per segment honestly."
 Tom, 2026-12-28, on the view: "for the drive allow a control to flip sies of the street so i can see other side".
 Tom, 2026-12-28, after the first look at the fronts: "lets inclue trees too and do another pass on the buildings ensure you save screenshot sso you dont have to agentically walk thru -- also car headlights!!"
-Tom, 2026-12-28, after the second pass: "Good, start segment 2".
+Tom, 2026-12-28, after the second pass: "Good, start segment 2". After that one: "Good, start segment 3".
+Tom, 2026-12-28, on the houses that sink: "actually make cuout come back - but i think we gotta restyle it toy wide -- for laeter" (`stimming-th6a`).
 
 ## Segment 1: to East 5th
 
@@ -56,6 +57,14 @@ In this segment a house's height counts from the middle of its ground, as in the
 East 4th meets the Drive at two places, 23 m apart. The two crossings there have painted ground in red, green and white. The triangles are our own pattern.
 East 4th and East 3rd have lights. Cars turn off to the right and turn in at East 4th, 3rd and 2nd, and cross at East 3rd.
 33 trees stand on the Drive here. The trees in the side streets are left out, to keep the shapes light. Seven trees have a box with a bush on each side, and people keep off the terraces and the boxes.
+
+## Segment 3: East 2nd to Graveley Street
+
+The next 210 m (`stimming-3ltz`), with the same means. The 20 houses on the Drive each have their own front after Street View of July 2024 (`scene/houses3.ts`). Where no picture of 2024 shows a part, one of 2009 to 2018 does: the corners at East 1st and the low house with the stone foot.
+The shopping centre fills the whole block on the west side. `DRAWN` gives its outline, with a round corner at each end and a gate that stands back.
+The heights come from the distances and the angles in Street View (`TOPS`), counted from the pavement. The rows south of East 1st move by 1.3 to 1.5 m (`MOVES`). North of it the real street is narrower than ours, so the east row keeps its place from the map.
+East 1st is the wide crossing: 15 m, two lanes each way, lights with arms on all four sides, and four painted crossings. The triangles are our own pattern. Cars turn off and turn in to the right, and cross in both lanes. At Graveley they turn off and in.
+22 trees stand on the Drive here, five of them between two boxes.
 
 ## Controls
 
@@ -101,20 +110,20 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 
 ## Known issues
 
-- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before the trees of the other segments. With segments 1 and 2 the whole strip has 63 MB and 0.53 million triangles.
+- In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before segment 4. With segments 1 to 3 the whole strip has 81 MB and 0.68 million triangles.
 - In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 6 of the 134 houses have a guessed height. Most of the others are from 2009.
 - No lamps yet; their posts stand. At night only the windows of the built segments and the cars give light.
-- Segments 3 to 5 have no trees yet. `map.ts` holds those of the whole street.
-- The terraces on the road, at 225, 525 and 535 m, and the bus shelters are left out. Their lane carries traffic here.
+- Segments 4 and 5 have no trees yet. `map.ts` holds those of the whole street.
+- The terraces on the road, at 225, 525, 535, 617 and 720 m, and the bus shelters are left out. Their lane carries traffic here.
 - A page lost the graphics card once on 2026-12-28, in a hidden pane at 1400 by 800, with other programs at full load. It did not come back in the next run.
 - Cars turn to the right only. Nobody turns left from the Drive, and nobody comes out of the highway.
-- Past East 2nd no car stops or turns off: the lights there come with their segments.
+- Past Graveley no car stops or turns off: the lights there come with their segments.
 - People do not cross the Drive yet, and nobody gets on or off a bus. The stops have a sign, and no shelter.
 - The posts stand 8.3 m from the middle or more. From about 640 m on the real street is narrower.
-- The lines stop at East 2nd: the other segments have none yet.
+- The lines stop at Graveley: the other segments have none yet.
 - The kerbs have no ramps, and the lanes behind the shops no fences or garden walls.
 
 ## Attributions

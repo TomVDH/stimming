@@ -25,6 +25,7 @@ export const LIT: Corner[] = [
   { name: 'sixth', north: 147.3, south: 171.2, from: 149, to: 169.6, green: { drive: 38, side: 18 }, late: 31 },
   { name: 'fourth', north: 348.4, south: 372.3, from: 350, to: 371, green: { drive: 40, side: 15 }, late: 12 },
   { name: 'third', north: 449.6, south: 472.7, from: 451.4, to: 471.4, green: { drive: 40, side: 16 }, late: 47 },
+  { name: 'first', north: 648.5, south: 677.6, from: 650, to: 676.2, green: { drive: 34, side: 26 }, late: 22 },
 ];
 const TURNS = ['drive', 'side'] as const;
 export const lamp = (c: Corner, group: Group, t: number): Lamp => lampAt({ turns: TURNS, green: c.green, yellow: 3.5, clear: 2 }, group, t + c.late);
@@ -34,18 +35,20 @@ export const lamp = (c: Corner, group: Group, t: number): Lamp => lampAt({ turns
 export interface Side { id: string; kind: 'out' | 'in' | 'over'; chain: Chain; lane: number; at: number; line: number; corner: Corner | null; share: number; a: string; b: string }
 /** The ways start and end this far from the middle of the Drive, past the block's edge. */
 const FAR = 72, BEND = 5, IN = 2.2, WAIT = 13.8;
+/** East 1st has two lanes each way: how far they lie from its middle. Its cars wait before the painted crossings. */
+const FIRST = { inner: 1.9, outer: 5.2, wait: 15.4 };
 const lit = (x: number) => LIT.find(c => x > c.from && x < c.to) ?? null;
-/** The ways of one side street. side is 1 for the east. */
-function sides(name: string, x: number, side: 1 | -1, share: number): Side[] {
+/** The ways of one side street. side is 1 for the east. lie is how far its lane lies from its middle. */
+function sides(name: string, x: number, side: 1 | -1, share: number, lie = IN, wait = WAIT): Side[] {
   // To the east the right-hand lane lies at the smaller x.
-  const away = x - side * IN, back = x + side * IN, lane = side > 0 ? 1 : 3, dir = WAYS[lane].dir, z = WAYS[lane].z, from = away - dir * BEND, upTo = back + dir * BEND;
+  const away = x - side * lie, back = x + side * lie, lane = side > 0 ? 1 : 3, dir = WAYS[lane].dir, z = WAYS[lane].z, from = away - dir * BEND, upTo = back + dir * BEND;
   const o = pen(from, z, dir, 0), i = pen(back, side * FAR, 0, -side), corner = lit(x);
   o.bend(1, BEND); o.square(); o.to(side * FAR);
   i.to(z + side * BEND); i.bend(1, BEND); i.square();
   const way = `${name}${side > 0 ? 'East' : 'West'}`;
   return [
     { id: `${way}OutRight`, kind: 'out', chain: o.chain(), lane, at: metres(dir, from), line: Infinity, corner, share, a: '', b: `${way}Away` },
-    { id: `${way}InRight`, kind: 'in', chain: i.chain(), lane, at: metres(dir, upTo), line: FAR - WAIT, corner, share, a: `${way}Back`, b: '' },
+    { id: `${way}InRight`, kind: 'in', chain: i.chain(), lane, at: metres(dir, upTo), line: FAR - wait, corner, share, a: `${way}Back`, b: '' },
   ];
 }
 /** The way to the right into the highway. It lies at an angle, so its bend is long. */
@@ -58,12 +61,12 @@ function highway(): Side {
   return { id: 'highwayOutRight', kind: 'out', chain: { x, z, long: at.s + last.long, segs: [...segs, last] }, lane: 3, at: metres(-1, x), line: Infinity, corner: lit(20), share: 0.1, a: '', b: 'highwayAway' };
 }
 /** The way over the Drive at a corner with lights. */
-function over(name: string, x: number, side: 1 | -1): Side {
-  const p = pen(x + side * IN, side * FAR, 0, -side), from = side > 0 ? 'East' : 'West';
+function over(name: string, x: number, side: 1 | -1, lie = IN, wait = WAIT): Side {
+  const p = pen(x + side * lie, side * FAR, 0, -side), from = side > 0 ? 'East' : 'West';
   p.to(-side * FAR);
-  return { id: `${name}Over${from}`, kind: 'over', chain: p.chain(), lane: -1, at: 0, line: FAR - WAIT, corner: lit(x), share: 0.1, a: `${name}${from}Back`, b: `${name}${from === 'East' ? 'West' : 'East'}Away` };
+  return { id: `${name}Over${from}`, kind: 'over', chain: p.chain(), lane: -1, at: 0, line: FAR - wait, corner: lit(x), share: 0.1, a: `${name}${from}Back`, b: `${name}${from === 'East' ? 'West' : 'East'}Away` };
 }
-const at = (name: string) => CROSS.find(c => c.name === `East ${name} Avenue`)!, middle = (name: string) => (at(name).west! + at(name).east!) / 2, six = middle('6th'), three = middle('3rd'), two = middle('2nd');
+const at = (name: string) => CROSS.find(c => c.name === `East ${name} Avenue`)!, middle = (name: string) => (at(name).west! + at(name).east!) / 2, six = middle('6th'), three = middle('3rd'), two = middle('2nd'), one = middle('1st'), graveley = CROSS.find(c => c.name === 'Graveley Street')!.west!;
 /** All ways of the built part. */
 export const SIDES: Side[] = [
   highway(), ...sides('seventh', at('7th').east!, 1, 0.05),
@@ -72,6 +75,8 @@ export const SIDES: Side[] = [
   ...sides('fourth', at('4th').west!, -1, 0.07), ...sides('fourth', at('4th').east!, 1, 0.05),
   ...sides('third', three, 1, 0.07), ...sides('third', three, -1, 0.07), over('third', three, 1), over('third', three, -1),
   ...sides('second', two, 1, 0.05), ...sides('second', two, -1, 0.05),
+  ...([1, -1] as const).flatMap(side => [...sides('first', one, side, 0.09, FIRST.outer, FIRST.wait), over('first', one, side, FIRST.outer, FIRST.wait), over('firstInner', one, side, FIRST.inner, FIRST.wait)]),
+  ...sides('graveley', graveley, 1, 0.05), ...sides('graveley', graveley, -1, 0.05),
 ];
 /** The part of the Drive with side ways ends here. */
 export const BUILT = END;

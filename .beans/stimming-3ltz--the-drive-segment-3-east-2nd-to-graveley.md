@@ -1,7 +1,7 @@
 ---
 # stimming-3ltz
 title: 'The Drive, segment 3: East 2nd to Graveley'
-status: draft
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-28T01:38:42Z
@@ -45,3 +45,20 @@ Models of their own, one at a time (proposal): the shopping centre along the blo
 ## Street
 
 Lights at East 1st, all four sides. Bus stops at 695 m (east) and 732 m (west).
+
+Tom, 2026-12-28: "Good, start segment 3".
+
+## Stage 1, ground, traffic and buildings: built 2026-12-28
+
+- [x] Reference pictures saved first, 33 of them, outside git (`eastvan/bake/raw/drive/look/`)
+- [x] The map's houses checked against the city's outlines and Street View: rows moved, heights read, the shopping centre's outline drawn
+- [x] Round corners at East 1st and Graveley, lines, and the four painted crossings at East 1st
+- [x] Lights at East 1st on all four sides, and cars that turn off, turn in and cross in two lanes
+- [x] Real fronts on the 20 houses on the Drive, the shopping centre with its gate included
+- [x] The 22 street trees on the Drive, boxes with bushes, tables that people walk around
+- [x] Each front compared by eye with its picture, by day. Two views by night
+- [ ] Time of a frame in a shown pane: the Mac was busy
+- [ ] Tom's look
+
+Left out: terraces on the road, shelters, trees in the side streets, names and signs.
+Shapes of the whole strip: 81 MB, 0.68 million triangles.

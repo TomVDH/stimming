@@ -10,9 +10,9 @@ import type { Wall } from './wall.ts';
 
 const NAVY = as(0x2b3350), PURPLE = as(0x4c4480), DARK = as(0x2a2b2e), OCHRE = as(0xa27c55), TERRA = as(0x875f53), OLIVE = as(0x7d8268), STRAW = as(0xb9a57a), CREAM = as(0xd8d0b0), TILE = as(0x35603f), PALE = as(0xb3b2ab), COPPER = as(0x96593a), SAGE = as(0x64705f), LILAC = as(0xa5909f), SLATE = as(0x3a4250), WINE = as(0x7a2a2a), LIME = as(0x658f36), NIGHT = as(0x17181b), GOLD = as(0xc9a640), PLUM = as(0x3d3347);
 /** A strip of wall colour from the ground, or from low, up to high. */
-const field = ({ box }: Wall, s0: number, s1: number, low: number, high: number, tint: Color, d = 0.05) => box('cream', s0, s1, low, high, 0, d, tint);
+export const field = ({ box }: Wall, s0: number, s1: number, low: number, high: number, tint: Color, d = 0.05) => box('cream', s0, s1, low, high, 0, d, tint);
 /** The edge of a roof. */
-const edge = ({ box, long }: Wall, high: number, tint: Color, d = 0.12) => box('cream', 0, long, high + 0.3, high + 0.5, 0, d, tint);
+export const edge = ({ box, long }: Wall, high: number, tint: Color, d = 0.12) => box('cream', 0, long, high + 0.3, high + 0.5, 0, d, tint);
 /** Baskets of flowers on a line. */
 function baskets({ put }: Wall, s0: number, s1: number, y: number, d: number) {
   const HUES = [as(0xb03a52), as(0xc9a13a), as(0xd9d6cc), as(0x8d4a90)];

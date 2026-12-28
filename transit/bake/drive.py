@@ -10,12 +10,12 @@ SOUTH, NORTH = 49.26365, 49.27415
 # The block reaches this far to both sides: the shops, and the lanes behind them.
 SIDE = 60
 # The segments up to this x are built: their houses get their real place and roofs.
-DONE = 556
+DONE = 758
 # From this x on, a house's height counts from the middle of its ground. The houses before it keep their look.
 LEVEL = 262
 # There some of the map's houses lie too far from their true place, against the city's outlines and Street View.
 # Each row: from x to x, the side (-1 west, 1 east, 0 both), and how far its houses move in z.
-MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2)]
+MOVES = [(0, 262, 0, 1.4), (262, 311, -1, 1.4), (311, 366, -1, 2.3), (366, 411, -1, 2), (411, 452, -1, 2.7), (388, 452, 1, -2.2), (566, 640, -1, 1.5), (566, 655, 1, -1.3)]
 # The city's outlines lie a little too far to the east and the south there.
 CITY = (0.6, -0.5)
 # Read from above and from Street View: a point in a house, its true outline or None, and its height or None.
@@ -28,7 +28,15 @@ DRAWN = [
     ((535, 20), None, 9.2),
     # The grey boards: read from Street View.
     ((528, -20), None, 14.2),
+    # The grey green house at East 2nd has its corner cut off.
+    ((580, 20), [(590.8, 11.8), (574.2, 11.9), (571.2, 14.9), (571.3, 29.4), (591, 29.3)], None),
+    # The shopping centre: a round corner at each end, and the gate that stands back between them. Cars park behind it.
+    ((730, -20), [(674.8, -42.9), (674.8, -18.6), (680.7, -12.6), (701.2, -12.6), (701.2, -17.2), (711, -17.2), (711, -12.6), (747.2, -12.6), (752.6, -18), (752.6, -42.9)], None),
 ]
+# From East 2nd on: a point in a house, and how far its top stands over the pavement of the Drive. Read from the distances and the angles in Street View.
+TOPS = [((575, -20), 6.2), ((586, -20), 5.7), ((600, -20), 8.3), ((615, -20), 5), ((630, -20), 6.5), ((730, -20), 8.1),
+        ((580, 20), 8.8), ((596, 20), 5.9), ((610, 20), 8.6), ((626, 20), 12.4), ((637, 20), 7.9), ((647, 20), 12.2),
+        ((679, 20), 6.4), ((688, 20), 6.4), ((698, 20), 9), ((708, 20), 6.2), ((718, 20), 6.2), ((728, 20), 13), ((738, 20), 12.6), ((748, 20), 5.4)]
 # A house whose middle lies farther out than this belongs to the next street.
 NEAR = 52
 KX, KY = 111320 * math.cos(math.radians((SOUTH + NORTH) / 2)), 111195
@@ -165,6 +173,8 @@ for i, (t, l) in sorted(els.items()):
     if area < 12:
         continue
     known = t.get('height', '').split()[0] if t.get('height') else ''
+    if top := next((h for p, h in TOPS if within(p, line)), None):
+        own_high = top + level(x, 0) + 0.15 - min(level(*p) for p in line)
     if own_high:
         high = own_high
     elif known.replace('.', '').isdigit():

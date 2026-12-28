@@ -31,13 +31,15 @@ function head([x, z]: Point, up: number, dx: number, dz: number, corner: Corner,
   });
 }
 /** The masts on the far side of each corner: the corner, the foot, and the way of the drivers who look at it. */
-const [HIGHWAY, SIXTH, FOURTH, THIRD] = LIT, MASTS: { corner: Corner; at: Point; dx: number; dz: number }[] = [
+const [HIGHWAY, SIXTH, FOURTH, THIRD, FIRST] = LIT, MASTS: { corner: Corner; at: Point; dx: number; dz: number; arm?: number }[] = [
   { corner: HIGHWAY, at: [31.5, 9.1], dx: 1, dz: 0 }, { corner: HIGHWAY, at: [3.2, -9.4], dx: -1, dz: 0 },
   { corner: SIXTH, at: [170.4, 9.1], dx: 1, dz: 0 }, { corner: SIXTH, at: [149.6, -9.1], dx: -1, dz: 0 },
   { corner: SIXTH, at: [163.9, 13], dx: 0, dz: 1 }, { corner: SIXTH, at: [153.9, -13], dx: 0, dz: -1 },
   // East 4th comes from the west alone here.
   { corner: FOURTH, at: [371.2, 9.1], dx: 1, dz: 0 }, { corner: FOURTH, at: [348.7, -9.1], dx: -1, dz: 0 }, { corner: FOURTH, at: [363.6, 9.6], dx: 0, dz: 1 },
   { corner: THIRD, at: [472.8, 9.1], dx: 1, dz: 0 }, { corner: THIRD, at: [450.5, -9.1], dx: -1, dz: 0 }, { corner: THIRD, at: [465.9, 13], dx: 0, dz: 1 }, { corner: THIRD, at: [455.5, -13], dx: 0, dz: -1 },
+  // East 1st is wide, so its masts have arms too: arm is the way to its middle.
+  { corner: FIRST, at: [678, 8.6], dx: 1, dz: 0 }, { corner: FIRST, at: [649, -8.9], dx: -1, dz: 0 }, { corner: FIRST, at: [671, 13.6], dx: 0, dz: 1, arm: -1 }, { corner: FIRST, at: [654.4, -15.6], dx: 0, dz: -1, arm: 1 },
 ];
 const paint = new MeshBasicMaterial();
 /** Sets how bright the signals are, so that they keep their colour in a long exposure. */
@@ -55,12 +57,17 @@ export function light(t: number) {
 export function signals() {
   for (const p of POSTS) if (!MASTS.some(q => Math.hypot(q.at[0] - p[0], q.at[1] - p[1]) < 2)) { rod('black', p, 0.14, 0, WIRE.post); rod('black', p, 0.24, 0, 0.5); }
   hangWires(PARTS, LINES, SPANS, ground);
-  for (const { corner, at, dx, dz } of MASTS) {
+  for (const { corner, at, dx, dz, arm = 0 } of MASTS) {
     const group: Group = dx ? 'drive' : 'side', side = Math.sign(at[1]);
     // A post that also holds the wires is as high as the others.
-    rod('steel', at, 0.13, 0, dx ? WIRE.post : LOW + 0.9);
+    rod('steel', at, 0.13, 0, dx ? WIRE.post : arm ? ARM + 0.3 : LOW + 0.9);
     rod('steel', at, 0.24, 0, 0.35);
     head([at[0] - dx * 0.2, at[1] - dz * 0.2], LOW, dx, dz, corner, group);
+    if (arm) {
+      const y = ground(...at) + ARM + 0.08;
+      bar('steel', at, [at[0] + arm * 6.4, at[1]], y, y, 0.14, 0.16);
+      for (const by of [2.9, 6.2]) head([at[0] + arm * by, at[1] - dz * 0.12], ARM, 0, dz, corner, group);
+    }
     if (!dx) continue;
     const end: Point = [at[0], side * (LANES.inner - 0.5)], y = ground(...at) + ARM + 0.08;
     bar('steel', at, end, y, y, 0.14, 0.16);

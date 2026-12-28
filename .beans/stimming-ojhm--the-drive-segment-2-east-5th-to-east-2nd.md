@@ -70,7 +70,7 @@ Tom, 2026-12-28: "Good, start segment 2".
 - [x] The 33 street trees on the Drive, and boxes with bushes. People keep off terraces and boxes
 - [x] Each front compared by eye with its picture, by day. One view by night
 - [ ] Time of a frame in a shown pane: the Mac was at full load
-- [ ] Tom's look
+- [x] Tom's look: "Good, start segment 3"
 
 Left out: terraces on the road, shelters, trees in the side streets, names and signs, and people who cross or go in.
 Shapes of the whole strip: 63 MB, 0.53 million triangles. The Commercial–Broadway block has 146 MB.

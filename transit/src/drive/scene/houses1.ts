@@ -14,7 +14,7 @@ const ORANGE = as(0xc77b32), TAN = as(0xb08e64, 'brick'), RUST = as(0x8a4a3a), R
 /** Windows in n columns on a side wall, at these heights. */
 export const sides = (w: Wall, high: number, n: number, rows: number[], tall = 1.3, wide = 1.1, frame = WHITE) => { for (let i = 0; i < n; i++) for (const y of rows) if (y + tall < high) { const s = w.long * (i + 0.5) / n; w.window(s - wide / 2, s + wide / 2, y, y + tall, { n: 2, frame }); } };
 /** Crates of fruit on stands before a shop. */
-function fruit({ box, pavement }: Wall, s0: number, s1: number, d: number, rows = 3) {
+export function fruit({ box, pavement }: Wall, s0: number, s1: number, d: number, rows = 3) {
   const COLOURS = [as(0xb5552a), as(0x6f8a3a), as(0xb89234), as(0x8f2f28), as(0x9a9f52)], n = Math.max(1, Math.round((s1 - s0) / 0.62)), w = (s1 - s0) / n;
   for (let i = 0; i < n; i++) for (let k = 0; k < rows; k++) {
     const s = s0 + i * w, y = pavement(s) + 0.25 + k * 0.28, o = d + (rows - 1 - k) * 0.34;
