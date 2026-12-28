@@ -9,7 +9,7 @@ import { LAMP_COLOURS } from '../shared/farlights-fx.js';
 import { farLightKnobs, makeFarLights, makeTwinkle } from '../shared/farlights-tsl.js';
 import { makeSkyTSL } from '../shared/sky-tsl.js';
 import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';
-import { shingleMaps } from '../shared/surfaces-outdoor.js';
+import { leafMap, shingleMaps } from '../shared/surfaces-outdoor.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makePaints } from './alley-paints.js';
@@ -225,7 +225,7 @@ function hangLamps(places) {
 export async function makeAlley(renderer, url, { surfaces, spot = null, springs, rig = false } = {}) {
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, screenUV, smoothstep, uniform, vec3, vec4 } = TSL;
   // Without its model file the sedan keeps a simpler body.
-  const [data, shingles] = await Promise.all([readScene(url), shingleMaps(THREE, TSL, renderer), loadCompact().catch(() => {})]), { head } = data;
+  const [data, shingles, twig] = await Promise.all([readScene(url), shingleMaps(THREE, TSL, renderer), leafMap(THREE, TSL), loadCompact().catch(() => {})]), { head } = data;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
@@ -295,7 +295,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   for (const l of lamps) if (corners.includes(l)) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); } else scene.add(l, l.target);
   // The far lamps and the far windows twinkle in one air.
   const airy = farLightKnobs(TSL), twinkle = makeTwinkle(TSL, airy);
-  const paints = makePaints(THREE, TSL, head.materials, u, surfaces, { twinkle, shingles }), traffic = makeTraffic(THREE, TSL, scene, head, u);
+  const paints = makePaints(THREE, TSL, head.materials, u, surfaces, { twinkle, shingles, twig }), traffic = makeTraffic(THREE, TSL, scene, head, u);
   const crossLight = TSL.lights([sun, ...lamps.filter(l => l.name === 'lamp street 1'), ...corners, ...traffic.beams]);
   Object.assign(paints, { road: paints.asphalt.clone(), walk: paints.paint.clone() });
   for (const m of [paints.road, paints.walk, ...traffic.materials]) m.lightsNode = crossLight;
@@ -327,7 +327,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   at.rotation.order = 'YXZ';
   for (const p of head.plants) {
     const spots = unpack(data, p.spots), n = spots.length / 5;
-    const mesh = new THREE.InstancedMesh(turnUp(joinFaces(data, [p]), head.materials), paints.leaf, n);
+    const mesh = new THREE.InstancedMesh(turnUp(joinFaces(data, [p]), head.materials), p.uv ? paints.cards : paints.leaf, n);
     for (let i = 0; i < n; i++) {
       const [x, y, z, turn, size] = spots.subarray(i * 5, i * 5 + 5);
       at.position.set(x, y, z); at.rotation.y = turn; at.scale.setScalar(size); at.updateMatrix();
@@ -383,7 +383,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       return looked.clear;
     },
     /** Shows or hides a set of parts. Its shadows draw again. */
-    showSet(set, on) { for (const mesh of sets[set] ?? []) mesh.visible = on; seen = ''; for (const l of lamps) if (l.castShadow) l.shadow.needsUpdate = true; },
+    showSet(set, on) { for (const mesh of sets[set] ?? []) mesh.visible = on; this.refreshShadows(); },
+    refreshShadows() { seen = ''; for (const l of lamps) if (l.castShadow) l.shadow.needsUpdate = true; },
     /** The town's far lamps, as a scene that adds to the picture. depth hides the ones behind a roof. */
     farLamps(depth) {
       const { spots, kind, power } = head.lights, kinds = [LAMP_COLOURS.led, LAMP_COLOURS.sodium, LAMP_COLOURS.flood, LAMP_COLOURS.house, LAMP_COLOURS.beacon];

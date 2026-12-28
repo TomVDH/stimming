@@ -33,6 +33,23 @@ test('the still scene and the plants stay in the triangle budget', () => {
   assert.ok(all > 300e3 && all < 640e3, String(all));
 });
 
+test('yard trees share six card meshes with full twig UVs and two heights of canopy', () => {
+  const trees = head.plants.filter(p => p.name.startsWith('Leaf cards '));
+  assert.equal(trees.length, 6);
+  assert.equal(trees.reduce((s, p) => s + p.spots.n, 0), 136);
+  const data = { buf: body.buffer, base: body.byteOffset };
+  let tall = 0;
+  for (const p of trees) {
+    const uv = unpack(data, p.uv), spots = unpack(data, p.spots);
+    assert.ok(bytes(p.mat).some(i => head.materials[i].kind === 'leaf'));
+    assert.ok(bytes(p.mat).some(i => head.materials[i].kind === 'plain'));
+    for (let i = 0; i < uv.length; i += 8) assert.deepEqual([...uv.slice(i, i + 8)], [0, 0, 1, 0, 1, 1, 0, 1]);
+    const top = Math.max(...unpack(data, p.pos).filter((_, i) => i % 3 === 1));
+    for (let i = 4; i < spots.length; i += 5) if (top * spots[i] > 8) tall++;
+  }
+  assert.ok(tall >= 20 && tall < 68);
+});
+
 test('the wires fill their runs, and each strip has a width and a way', () => {
   const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), data = { buf, base: 4 + text, take: (Kind, [at, n]) => new Kind(buf, 4 + text + at, n) };
   const points = head.lines.reduce((s, l) => s + l.pos.n, 0), runs = head.lines.reduce((s, l) => s + l.len[1], 0), g = joinLines(data, head.lines);

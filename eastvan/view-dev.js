@@ -112,7 +112,7 @@ export const viewRows = () => [
   // What moves, and what things are made of.
   ...[['cars', 'Cars', 0, 8, 0.25, times, 'How many cars come by. 1 is real for the hour.'], ['speed', 'Speed', 0.4, 1.6, 0.05, times, 'How fast they drive. 1 is real.']].map(own(FLOW, 'flow', 'Traffic')),
   ...TRAFFIC_ROWS.map(([key, label, min, max, step]) => own(TRAFFIC, 'drivers', 'Traffic')([key, label, min, max, step, none])),
-  ...one(SURFACES_FX, SURFACES),
+  ...shared(SURFACES_FX, SURFACES),
   // The knobs of the two engines that show in this scene. The denoisers keep the values of their cards.
   ...one(GI_FX, SHADE, { only: ['gScale', 'gRadius', 'gThick', 'giAmt', 'radius', 'thick', 'taa'] }, SCREENLIGHT_FX.group),
   ...one(SSR_FX, MIRROR, { only: ['amount', 'reach', 'edge', 'quality', 'res', 'blur'] }, SCREENLIGHT_FX.group),

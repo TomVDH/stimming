@@ -111,7 +111,7 @@ for o in sorted(scene.objects, key=lambda o: o.name):
         continue
     me, world = o.data, np.array(o.matrix_world)
     # A shrub is stretched, and a plant's spot holds one size, so shrubs join the still parts.
-    if me.users > 1 and not me.name.startswith('Shrub') or 'tree' in me.name and me.name.endswith(('far', 'distant')) or any(w in me.name for w in ('grass', 'Petals', 'petals', 'Dandelion')):
+    if me.get('leaf_cards') or me.users > 1 and not me.name.startswith('Shrub') or 'tree' in me.name and me.name.endswith(('far', 'distant')) or any(w in me.name for w in ('grass', 'Petals', 'petals', 'Dandelion')):
         plants.setdefault(me.name, []).append(o)
     elif 'Land' in me.name or 'ground' in me.name:
         # Smooth land shares its corners, and the page makes its normals.
@@ -148,7 +148,8 @@ for name, obs in sorted(plants.items()):
         assert abs(e.x) + abs(e.y) < 1e-4 and abs(s.x - s.z) < 1e-4, name
         spots.append((p.x, p.z, -p.y, e.z % (2 * math.pi), s.x))
     spots.sort(key=lambda p: (round(p[2]), p[0]))
-    head['plants'].append({'name': name, 'set': set_of(name), **streams(rows, maps=False), 'spots': packed(np.array(spots))})
+    cards = bool(obs[0].data.get('leaf_cards'))
+    head['plants'].append({'name': name, 'set': set_of(name), **streams(rows, maps=cards), 'spots': packed(np.array(spots))})
 # A wire goes as the points of its runs. The page gives it a width.
 for o in sorted((o for o in scene.objects if o.type == 'CURVE'), key=lambda o: o.name):
     world, runs = np.array(o.matrix_world), [np.array([q.co[:3] for q in s.points]) for s in o.data.splines]

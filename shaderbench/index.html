@@ -1384,7 +1384,7 @@ function benchList() {
       const a = e.target.closest('[data-card]'), c = e.target.closest('[data-copy]');
       // A link opens the other card on its own Wiring tab.
       if (a) { e.preventDefault(); go(a.dataset.card); }
-      if (c) navigator.clipboard?.writeText(w.systems.find(x => x.id === c.dataset.copy).code).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); });
+      if (c) navigator.clipboard?.writeText(c.closest('.cp').querySelector('pre').textContent).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); });
     });
   } else if (tab === 'copies') {
     const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];

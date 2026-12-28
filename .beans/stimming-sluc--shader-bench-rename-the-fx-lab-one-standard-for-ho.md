@@ -5,7 +5,7 @@ status: in-progress
 type: epic
 priority: normal
 created_at: 2026-12-25T01:56:13Z
-updated_at: 2026-12-25T02:29:07Z
+updated_at: 2026-12-28T05:29:34Z
 ---
 
 Tom, 2026-12-24: 'We will be renaming the FX card shared bench ... to the shader bench. This will just be a very interconnected set of modules, shader modules that can be combined to create effects ... we still haven't quite standardized how ... several shader modules who are often known to work together, how do they click together? What is their interoperability? How to keep things optional'.
@@ -38,3 +38,5 @@ Tom: "You need to do a full cleanup through this entire thing ... We need to red
 - [x] Guide with code samples: docs/guides/shader-bench.md
 - [x] All 18 live chats asked to finish or report their shader work
 - [ ] The child tasks: words and units, tips, card layout, old cards, wiring on every front, helpers
+
+East Van View, stimming-86ia (feature/stimming-fyt4): Tom approved Leaf cards on Surfaces. Plan: bake a leafy twig from the saved Blender scene, use the sun signal for the rim, expose the controls in the same front, Wiring, bench and View Dev sheet. No change to other surfaces.

@@ -34,6 +34,13 @@ export async function shingleMaps(G, T, renderer) {
   return { tone, form, dispose() { tone.value.dispose(); form.value.dispose(); } };
 }
 
+/** One twig: tone, rim, wood and coverage. Keep all channels linear. */
+export async function leafMap(G, T) {
+  const t = await new G.TextureLoader().loadAsync(new URL('./tex/leaf-card.png', import.meta.url).href);
+  t.minFilter = G.LinearMipmapLinearFilter;
+  return T.texture(t);
+}
+
 /** The street's surfaces. knobs is a surfaceKnobs() to share; else values start a new one. */
 export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { values?: Partial<SurfacesValues>; knobs?: ReturnType<typeof surfaceKnobs> } = {}) {
   const { abs, clamp, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, min, mix, mx_cell_noise_float, mx_noise_float, mx_worley_noise_vec2, normalLocal, normalMap, normalView, normalize, positionView, sign, smoothstep, sqrt, step, vec2, vec3 } = T;
@@ -326,5 +333,16 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { va
       bump: normalMap(vec3(bend.mul(0.5).add(0.5), sqrt(float(1).sub(dot(bend, bend)).max(0.05)).mul(0.5).add(0.5))),
     };
   };
-  return { set: knobs.set, noise, tip, calm, shingles, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, towerWall, ribbedMetal };
+  /** A cutout on a branch. key points to the light in world space. */
+  const leafCard = ({ map, uv, key, color }) => {
+    const texel = map.sample(uv), sun = T.cameraViewMatrix.mul(T.vec4(key, 0)).xyz;
+    const face = leaves({ color, sun });
+    // Keep the rim in the lit colour so shadows suppress it.
+    const back = smoothstep(0.25, 0.97, dot(normalize(positionView), sun));
+    const rim = texel.g.mul(back).mul(u.leafRim);
+    const tone = face.color.mul(texel.r.mul(1.5).add(0.36)).mul(vec3(2.7, 1.65, 0.5).mul(rim).add(1));
+    const mask = texel.a.greaterThan(mix(0.55, 0.2, u.leafDensity));
+    return { ...face, color: mix(tone, vec3(0.085, 0.053, 0.025), texel.b), mask };
+  };
+  return { set: knobs.set, noise, tip, calm, shingles, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, leafCard, towerWall, ribbedMetal };
 }

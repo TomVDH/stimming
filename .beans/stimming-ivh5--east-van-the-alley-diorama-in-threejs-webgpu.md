@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T04:57:11Z
+updated_at: 2026-12-28T05:39:21Z
 parent: stimming-fyt4
 ---
 
@@ -135,3 +135,8 @@ WebGPU, 1688 by 1744, Dev, golden hour, spot 0: 247 frames in 8.25 s with Film, 
 `?at=6&dev&spot=drive` or `&spot=18`. Play and Park work without moving the camera. WebGPU: 166 frames in 5.8 s on one launch; lower rates under load. WebGL2 reached the stop at 170 m and replayed. The East Van tests pass (106). The sampled tyre tracks agree with rays to within 2 mm.
 
 NEXT: Tom checks the drive and tunes the default camera. The feature branch still needs a push when GitHub is reachable.
+
+View, 2026-12-27. Tom asked for taller deciduous trees, then houses, then more variety among garages. Full source iterations stay beside East Van Vista.blend in the Proton Drive assembly # 1656.
+- [x] Yard trees: stimming-86ia. Saved East Van Vista - Trees.blend. Fixed the grade redraw race seen during startup.
+- [ ] Rework the lane houses.
+- [ ] Vary the garages.

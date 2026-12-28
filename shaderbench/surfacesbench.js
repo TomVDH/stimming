@@ -4,18 +4,18 @@ import { SURFACES_FX } from '../shared/surfaces-fx.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
 /** Each surface's shape. */
-const SHAPE = { concrete: 'wall', pavers: 'floor', metal: 'wall', steel: 'wall', paint: 'wall', siding: 'wall', shakes: 'wall', brick: 'wall', planks: 'wall', pole: 'post', timber: 'post', zinc: 'post', enamel: 'can', roof: 'floor', asphalt: 'floor', gravel: 'floor', turf: 'floor', leaves: 'branch', tower: 'tower' };
+const SHAPE = { concrete: 'wall', pavers: 'floor', metal: 'wall', steel: 'wall', paint: 'wall', siding: 'wall', shakes: 'wall', brick: 'wall', planks: 'wall', pole: 'post', timber: 'post', zinc: 'post', enamel: 'can', roof: 'floor', asphalt: 'floor', gravel: 'floor', turf: 'floor', leaves: 'branch', leafCard: 'spray', tower: 'tower' };
 /** What the camera looks at, how far back it stands, and its first tilt, in metres and degrees. */
-const VIEW = { wall: [1.5, 7, 4], floor: [0, 7.5, 24], post: [1.5, 3.4, 2], can: [0.5, 2.2, 6], branch: [1.5, 3.4, 4], tower: [26, 80, 4] };
+const VIEW = { wall: [1.5, 7, 4], floor: [0, 7.5, 24], post: [1.5, 3.4, 2], can: [0.5, 2.2, 6], branch: [1.5, 3.4, 4], spray: [1.5, 3.4, 4], tower: [26, 80, 4] };
 /** The colours to try, in linear light. */
 const COLOURS = [[0.20, 0.035, 0.028], [0.035, 0.13, 0.14], [0.58, 0.51, 0.38], [0.24, 0.17, 0.11], [0.24, 0.26, 0.28]];
 
 /** @param {HTMLCanvasElement} canvas @param {{ view(v: Record<string, number>): void }} ctx */
 export async function make(canvas, ctx) {
-  const [THREE, TSL, { makeSurfaces }, { makeSkyBake }, { shingleMaps }] = await Promise.all([
+  const [THREE, TSL, { makeSurfaces }, { makeSkyBake }, { shingleMaps, leafMap }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'), import('../shared/surfaces.js'), import('../shared/atmosphere-tsl.js'), import('../shared/surfaces-outdoor.js'),
   ]);
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: ctx.backend === 'webgl2' || new URLSearchParams(location.search).has('gl') });
   await renderer.init();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -81,19 +81,22 @@ export async function make(canvas, ctx) {
     return g;
   };
   const SHAPES = { wall: () => block(4, 3, 0.8), floor: () => block(12, 0.05, 12), post: () => round(0.16, 0.18, 3), can: () => round(0.25, 0.25, 0.9), branch, tower: () => block(26, 52, 18) };
-  const roof = await shingleMaps(THREE, TSL, renderer);
+  const [roof, twig] = await Promise.all([shingleMaps(THREE, TSL, renderer), leafMap(THREE, TSL)]);
+  SHAPES.spray = () => new THREE.PlaneGeometry(1.36, 1.58).translate(0, 1.5, 0);
   const p = positionWorld, n = normalWorld, paint = { p, uv: uv(), color: colour };
   const MADE = {
     concrete: () => S.paintedConcrete({ p, n }), pavers: () => S.pavers({ p, n }), metal: () => S.paintedMetal({ p, n, color: colour }), steel: () => S.satinSteel({ p, n }),
     paint: () => S.wornPaint({ ...paint, scale: 0.8, bump: 0.7 }), siding: () => S.siding({ ...paint, wear: 0.35 }), shakes: () => S.shakes(paint), brick: () => S.brick(paint), planks: () => S.planks(paint),
     pole: () => S.poleWood({ p }), timber: () => S.poleTimber({ q: uv().add(vec2(0, 4)) }), zinc: () => S.zinc({ p }), enamel: () => S.enamel({ q: uv() }), roof: () => S.shingles({ uv: uv(), maps: roof }), asphalt: () => S.asphalt({ p, off: abs(p.x) }), gravel: () => S.gravel({ p }), turf: () => S.turf({ p }),
     leaves: () => S.leaves({ color: colour, sun: cameraViewMatrix.mul(vec4(sunDir, 0)).xyz }),
+    leafCard: () => S.leafCard({ map: twig, uv: uv(), key: sunDir, color: vec3(0.08, 0.19, 0.035) }),
     tower: () => S.towerWall({ uv: uv(), wall: colour.mul(0.4).add(0.15), glass: vec3(0.035, 0.075, 0.08), grid: vec2(3, 2.9), hole: vec4(0.05, 0.97, 0.14, 1), slab: float(0.14), lit: 0.05, key: 3 }),
   };
   const meshes = {};
   const sample = id => (meshes[id] ??= (() => {
     const c = MADE[id](), m = new THREE.MeshPhysicalNodeMaterial();
-    m.side = id === 'leaves' ? THREE.DoubleSide : THREE.FrontSide;
+    m.side = id === 'leaves' || c.mask ? THREE.DoubleSide : THREE.FrontSide;
+    if (c.mask) m.maskNode = c.mask;
     m.colorNode = c.color; m.roughnessNode = c.roughness ?? float(0.8);
     if (c.normal) m.normalNode = transformNormalToView(c.normal);
     if (c.bump) m.normalNode = c.bump;
@@ -148,7 +151,7 @@ export async function make(canvas, ctx) {
     show(on) { shown = on; if (on) draw(); },
     dispose() {
       for (const m of [...Object.values(meshes), floor, back]) { m.geometry.dispose(); m.material.dispose(); }
-      env?.dispose(); pmrem.dispose(); sky.dispose(); S.dispose(); roof.dispose(); renderer.dispose();
+      env?.dispose(); pmrem.dispose(); sky.dispose(); S.dispose(); roof.dispose(); twig.value.dispose(); renderer.dispose();
     },
   };
 }

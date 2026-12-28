@@ -107,7 +107,7 @@ The View's first blockout (`stimming-fyt4`) loads `data/view.bin` (the Drive) or
 | `blender/build.py` | The whole scene; `kit.py` (garages, fences, bins), `houses.py` and `junk.py` are its parts |
 | `blender/cut.py`, `blender/pack.py` | Leave out what the eye cannot see, then write `data/alley.bin.gz` |
 
-To make the data again, run `build.py`, `cut.py` and `pack.py` in that order; each names its own command. `blender/stage.py` shows one garage alone.
+`build.py` makes the original full scene. Run `cut.py` on it before adding leaf cards, so the solid quads never hide streets from the visibility rays. `leafcards.py grow` takes the full Blender master, bakes `shared/tex/leaf-card.png` and saves a new full scene. `leafcards.py join` brings those trees into the cut scene. Run `pack.py` on that copy. Each script names its own command. `blender/stage.py` shows one garage alone.
 
 ### How the View is made
 
@@ -156,7 +156,7 @@ Only their places come from the map. The widths, walks, parked cars and lamps ar
 
 **The slope.** The alley falls up to 18 %, and garage floors are level. `lane_at()` in `build.py` bends the asphalt's edges to meet each floor, `bank()` lets the yards fall in one easy slope, and `yard()` makes a terrace for each house. The garage loop writes the fronts to `fronts.json`; when they move, `build.py` stops and asks for a second run.
 
-**Yard trees.** `grow()` in `build.py` plants them in the gaps between garages, between the houses and at the street side. On the right their tops stay under the skyline.
+**Yard trees.** `grow()` in `build.py` sets the 136 planting sites. `leafcards.py` keeps the trunks and branches, raises 28 crowns above 8 m and fits three to seven cutout sprays to each tip. The twig uses the sizes and normals of 80 leaves from the master. The shared Surfaces card and the View's Dev sheet set Leaf rim and Leaf density. The rim takes the key light direction; the mask cuts both the leaf and its shadow.
 
 **Transformers.** `CANS` in `build.py` names their poles. A pole with a street lamp has none, so the arm is free.
 
@@ -191,7 +191,7 @@ To write.
 | Slow-frame step | The View measures drawn frames against 30 fps or Film's lower cap. After 4 s it checks every 2 s, reduces resolution under sustained load and tries a step up after 8 steady seconds. Minimum ratio 1, or native when zoomed out below 1. |
 | Idle | Each loop stops 60 s after the last input, and in a hidden tab. The walk's loop sleeps while the View shows, and the View's while the walk shows. At rest the View asks for no frame at all: it stops three.js's own empty frame callback too |
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
-| Start-up | The View loads on the first visit: 2.37 MB of scene and 2.0 MB of sedan |
+| Start-up | The View loads on the first visit: 2.17 MB of scene, 34 kB of leaf data and 2.0 MB of sedan |
 | Measured | Not measured since Film, bloom, the far lamps and the new roofs joined (the Mac was busy). Before them: the View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
 | Limits | 640,000 triangles in the packed scene, 2.5 MB, 256 paints; the tests hold them |
 

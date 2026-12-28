@@ -1249,7 +1249,7 @@ Works with: Wet ground.
 Card: [`shaderbench/?m=surfaces`](../../shaderbench/?m=surfaces). Files: `shared/surfaces.js`.
 Scene: Sample.
 Role: Part. Systems: none.
-Takes: `wet`.
+Takes: `wet`, `key`.
 Works with: Daytime, Wet ground, Screen-space GI and reflections.
 
 | Knob | Key | Low | High | Default | Tip |
@@ -1262,6 +1262,8 @@ Works with: Daytime, Wet ground, Screen-space GI and reflections.
 | Lit windows | `lit` | 0× | 12× | 1× | The number of tower windows with light. 1 is early evening. |
 | Light size | `glint` | 0.3× | 1.5× | 0.65× | How much of a tower window its light fills. 1 is the whole pane. |
 | Light blur | `haze` | 0 % | 100 % | 60 % | How soft the edge of each window light is. |
+| Leaf rim | `leafRim` | 0× | 3× | 1× | Brightens leaf edges when the light is behind them. |
+| Leaf density | `leafDensity` | 0 % | 100 % | 55 % | Keeps more of each leaf at a distance and closes small gaps. |
 
 ### Photon2D
 

@@ -36,6 +36,8 @@ export type FxSpec = {
   /** A pair's two files in shared/. Both take the same keys. */
   readonly backends?: { readonly webgl2: string; readonly webgpu: string };
   readonly role?: FxRole;
+  /** A standalone call for the Wiring tab. */
+  readonly example?: { readonly name: string; readonly code: string };
   /** The signals the module reads, and its own call or key for each. */
   readonly takes?: Readonly<Partial<Record<SignalName, string>>>;
   /** The signals the module provides. */

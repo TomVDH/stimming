@@ -35,11 +35,11 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     surfaces: SURFACES, spot: SEDAN.spot, rig: query.has('dev') || SEDAN.drive, springs: SPRINGS,
   });
   for (const [set, on] of Object.entries(SCENE)) alley.showSet(set, on);
-  // The shared grade holds the AgX curve and a dither, so the sky shows no bands.
-  const grade = makeGrade(TSL, GPU, { look: GRADE, changed: () => ask() });
   // Screen light gives the soft shade and smooths the edges over frames. The grade goes on top.
   const D = 'three/addons/tsl/display/', NODES = { ssgi: 'SSGINode', ao: 'GTAONode', ssr: 'SSRNode', traa: 'TRAANode', denoise: 'DenoiseNode', temporalReproject: 'TemporalReprojectNode', recurrentDenoise: 'RecurrentDenoiseNode', bloom: 'BloomNode' };
   const nodes = Object.fromEntries(await Promise.all(Object.entries(NODES).map(async ([k, n]) => [k, (await import(`${D}${n}.js`))[k === 'bloom' ? 'default' : k]])));
+  // Start the grade load after the imports. Its callback needs the draw loop.
+  const grade = makeGrade(TSL, GPU, { look: GRADE, changed: () => ask() });
   const screen = makeScreenLight(TSL, GPU, renderer, alley.scene, alley.cam, nodes), { pipe } = screen;
   const shade = SHADE, mirror = MIRROR, surfaces = SURFACES;
   // The fog lies on the finished light, and the rain falls in front of it.
@@ -270,6 +270,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     if (key === 'tau') clock = dayClock({ hour: clock.target, tau: time.tau });
     if (bag === light || bag === tone || bag === HAZE || key === 'cell' || key === 'body' || key === 'film') stale = true;
     if (bag === surfaces || bag === clouds || bag === RINGS) stale = true;
+    if (bag === surfaces && key === 'leafDensity') alley.refreshShadows();
     if (bag === sky) showSky();
     if (bag === FOCUS) blur();
     if (bag === BLOOM || key === 'bloom') bloom();
