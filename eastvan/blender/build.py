@@ -468,7 +468,7 @@ M.update({
     'brick': bricks(), 'deck': planks('Deck wood', (0.22, 0.15, 0.10)), 'curtain': plain('Curtain', (0.17, 0.15, 0.13), 0.9), 'ivy': leaf('Ivy', (0.02, 0.055, 0.012), (0.05, 0.10, 0.02)),
     'trim': plain('White trim', (0.68, 0.66, 0.61), 0.6), 'door': boards('Garage door', (0.55, 0.53, 0.48), 0.53, rough=0.55, wear=0.35), 'concrete': plain('Concrete', (0.33, 0.32, 0.30), 0.9, scale=1.5, bump=0.25),
     'pole': polewood(), 'steel': plain('Grey steel', (0.36, 0.38, 0.39), 0.45, 0.5), 'wire': plain('Wire', (0.006, 0.006, 0.007), 0.9, shine=0.06), 'alu': plain('Bare wire', (0.20, 0.21, 0.22), 0.5, 0.8), 'galv': plain('Galvanised steel', (0.30, 0.32, 0.33), 0.5, 0.75, vary=0.2, scale=14), 'can': cans(), 'timber': planks('Crossarm timber', (0.20, 0.155, 0.11)),
-    'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'patch': plain('New asphalt', (0.088, 0.087, 0.085), 0.95, scale=60, bump=0.5, shine=0.015), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
+    'polymer': plain('Polymer', (0.17, 0.18, 0.19), 0.55), 'pvc': plain('Grey plastic', (0.22, 0.23, 0.24), 0.55), 'glaze': plain('Glazed porcelain', (0.27, 0.27, 0.28), 0.16), 'walk': plain('Old concrete walk', (0.205, 0.198, 0.186), 0.94, vary=0.30, scale=0.7, bump=0.3), 'patch': plain('New asphalt', (0.088, 0.087, 0.085), 0.95, scale=60, bump=0.5, shine=0.015), 'soil': plain('Soil', (0.035, 0.022, 0.014), 1.0, scale=9, bump=0.8),
     'porcelain': plain('Insulator', (0.16, 0.07, 0.04), 0.25), 'bin green': plain('Green bin', (0.02, 0.10, 0.04), 0.5, vary=0.15), 'bin grey': plain('Grey bin', (0.06, 0.065, 0.07), 0.5, vary=0.15), 'bin blue': plain('Blue box', (0.02, 0.08, 0.26), 0.5, vary=0.15),
     'tyre': plain('Rubber', (0.015, 0.015, 0.016), 0.85), 'glass': plain('Dark glass', (0.02, 0.026, 0.032), 0.06, vary=0.0), 'lit glass': plain('Lit window', (0.05, 0.035, 0.02), 0.2, emit=((1.0, 0.44, 0.15), 0.85)), 'lamp': plain('Lamp', (0.62, 0.60, 0.55), 0.4, emit=((1.0, 0.66, 0.32), 14.0), lamp=True), 'street light': plain('Street light', (0.60, 0.60, 0.57), 0.4, emit=((1.0, 0.87, 0.70), 14.0), lamp=True), 'evening glass': plain('Evening glass', (0.02, 0.026, 0.032), 0.06, vary=0.0, emit=((1.0, 0.50, 0.20), 0.85), lamp=True),
     'flat roof': plain('Flat roof', (0.062, 0.060, 0.060), 0.95, vary=0.3, scale=1.4, bump=0.3), 'shingle green': boards('Green shingles', (0.055, 0.075, 0.06), 0.14, rough=0.95), 'shingle grey': boards('Grey shingles', (0.15, 0.15, 0.155), 0.14, rough=0.95), 'bark': plain('Bark', (0.075, 0.055, 0.045), 0.95, vary=0.25, scale=8, bump=0.6),
@@ -1356,21 +1356,21 @@ for c in D['crossings']:
         strip([(x, c + a * half / 2) for x in gx if abs(x) >= 3.3 or x == 0], half / 2, 0.05, 'asphalt')
     for s in (-1, 1):
         for side in (-1, 1):
-            strip([(side * x, c + s * (half + 1.6)) for x in gx if x >= 3.7], 0.75, 0.05, 'concrete')
+            strip([(side * x, c + s * (half + 1.6)) for x in gx if x >= 3.7], 0.75, 0.05, 'walk')
         # The walk goes on across the lane's mouth, and slopes to the street.
         near, far_ = c + s * half, c + s * (half + 2.35)
         for x0, x1 in ((-3.7, 0), (0, 3.7)):
             q = [(x0, near), (x1, near), (x1, far_), (x0, far_)][::s]
-            roads.face([(x, y, lane_z(y) + (0.05 if y == near else 0.10)) for x, y in q], 'concrete')
+            roads.face([(x, y, lane_z(y) + (0.05 if y == near else 0.10)) for x, y in q], 'walk')
     # The far curb faces the eye.
     for x0, x1 in zip(gx, gx[1:]):
         if min(abs(x0), abs(x1)) >= 3.7:
             y = c + half
-            roads.face([(x0, y, yard(x0, y) + 0.02), (x1, y, yard(x1, y) + 0.02), (x1, y, yard(x1, y) + 0.19), (x0, y, yard(x0, y) + 0.19)], 'concrete')
+            roads.face([(x0, y, yard(x0, y) + 0.02), (x1, y, yard(x1, y) + 0.02), (x1, y, yard(x1, y) + 0.19), (x0, y, yard(x0, y) + 0.19)], 'walk')
 for x in (-107, -39, 39, 107):
     strip([(x, y) for y in gy], 4.0, 0.045, 'asphalt')
     for s in (-1, 1):
-        strip([(x + s * 5.6, y) for y in gy], 0.7, 0.045, 'concrete')
+        strip([(x + s * 5.6, y) for y in gy], 0.7, 0.045, 'walk')
 roads.done(True)
 
 # New asphalt fills old trenches. Each patch lies on one cell of the pavement.

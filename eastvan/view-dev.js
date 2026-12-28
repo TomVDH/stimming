@@ -24,8 +24,8 @@ export const SURFACES = start(SURFACES_FX);
 export const SHADE = start(GI_FX);
 export const MIRROR = start(SSR_FX, { res: 0.5, reach: 25, quality: 0.2, denoise: 0 });
 export const RINGS = { ringSize: 0.2 };
-/** cars: how many cars come by. */
-export const FLOW = { cars: 1 };
+/** cars: how many cars come by. speed: how fast they drive. 1 is real for both. */
+export const FLOW = { cars: 1, speed: 1 };
 
 /** What stands in the scene. Each key is a set of parts in the packed file, or a car. */
 export const SCENE = { sedan: true, pickup: true, bins: true, junk: false, tent: false, weeds: true, petals: true, lanePetals: false, patches: false, lines: true, drops: false };
@@ -48,7 +48,7 @@ export const viewRows = () => [
   ...[['bearing', 'Bearing', 280, 304, 0.5, deg, 'Where the camera looks. 270 is west.'], ['pitch', 'Pitch', -8, 6, 0.1, deg, 'Up or down.'], ['lens', 'Lens', 24, 135, 1, [1, ' mm', 0], 'A long lens brings downtown nearer.'], ['side', 'Side step', -0.6, 0.6, 0.05, [1, ' m', 2], 'Moves the eye left or right.'], ['lift', 'Eye lift', -0.2, 0.2, 0.02, [1, ' m', 2], 'Moves the eye down or up.']].map(own(CAMERA, 'cam', 'Camera')),
   ...Object.keys(SCENE).map(key => ({ type: 'toggle', id: `scene.${key}`, group: 'Scene', label: NAMES[key], value: SCENE[key], persist: true, onToggle: on => { SCENE[key] = on; VIEW.change(SCENE, key); } })),
   ...[['exposure', 'Exposure', -4, 3, 0.1, [1, ' EV', 1], 'How bright the picture is.'], ['contrast', 'Contrast', 0.7, 1.8, 0.02, times, 'Dark against light.'], ['sat', 'Saturation', 0, 2, 0.05, times, 'Strength of the colours.'], ['temp', 'Warmth', -120, 120, 5, [1, ' mired', 0], 'Low is cool, high is warm.'], ['tint', 'Tint', -40, 40, 1, [1, '', 0], 'Low is green, high is pink.'], ['fill', 'Sky light', 0, 4, 0.1, times, 'Light that the sky gives the shade.'], ['haze', 'Haze in the sky', 0, 0.06, 0.002, [1, ' /km', 3], 'Dust that whitens the sky by the sun.'], ['air', 'Low air', 0, 0.2, 0.005, [1, ' /km', 3], 'Haze between here and downtown.']].map(own(LIGHT, 'light', 'Light')),
-  ...[['cars', 'Cars', 0, 2, 0.05, times, 'How many cars come by.']].map(own(FLOW, 'flow', 'Traffic')),
+  ...[['cars', 'Cars', 0, 8, 0.25, times, 'How many cars come by. 1 is real for the hour.'], ['speed', 'Speed', 0.4, 1.6, 0.05, times, 'How fast they drive. 1 is real.']].map(own(FLOW, 'flow', 'Traffic')),
   ...TRAFFIC_ROWS.map(([key, label, min, max, step]) => own(TRAFFIC, 'drivers', 'Traffic')([key, label, min, max, step, none])),
   ...shared(DAYTIME_FX, TIME, { persist: false }),
   ...shared(WEATHER_FX, SKY, { persist: false }),

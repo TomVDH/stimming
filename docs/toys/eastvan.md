@@ -130,7 +130,7 @@ Blender gives shapes only. All light comes from the shared modules (Tom, 2026-12
 | 415 | Woodland Drive | Side street |
 | 519 | McLean Drive | Side street |
 
-Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and the traffic is set by eye in `STREETS`, heavier than on the real side streets. The two lots before the first street and before the Diversion are open ground (`OPEN` in `build.py`), so both streets show. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`. The bus passes about once a minute.
+Only their places come from the map. The widths, walks, parked cars and lamps are archetypes, and `STREETS` holds the traffic as cars an hour, a usual speed and a group size, with `HOURS` for the time of day. Commercial Diversion runs at about 48 km/h with 430 cars an hour in each lane at the evening peak, in groups from its traffic lights. The other four are local streets at about 30 km/h with 22 to 32 cars an hour in each lane. The speeds follow the limits on the map (50, and 30 on the two bike streets); the counts are estimates, held under Vancouver's own aim for bike streets (under 50 cars an hour at the peak, both ways). A trolleybus passes each three to five minutes. Cars and Speed in the Dev sheet scale them. The two lots before the first street and before the Diversion are open ground (`OPEN` in `build.py`), so both streets show. The drivers are `shared/trafficsim.ts`; the cars and the trolleybus are the far models of `shared/vehicles/`. The bus passes about once a minute.
 
 **Hour.** `hour.js` holds the real sun and moon over Vancouver on 8 May 2027 (`shared/sunmoon.js`), and how exposure, white balance, sky light and lit windows change with the sun's height. Golden is the start, and keeps the look that Tom approved. `?hour=` takes a name or a number. The moon is drawn at twice its size, and it gives more light than a real thin moon.
 
@@ -159,7 +159,7 @@ To write.
 | Reduced motion | Walk: no sway, the crow hops off and back with no loop, the lid snaps, the camera jumps to a stop. View: cars, clouds, fog and rain stand still, the hour and the weather change at once, and only a touch draws. The picture opens with a car on the first street |
 | Start-up | The View loads on the first visit: 1.5 MB of scene and 2.0 MB of sedan |
 | Measured | The View, 2026-12-27, in-app pane, WebGPU, 2048 by 1536 pixels: about 34 ms a frame at night with traffic. A phone is not measured |
-| Limits | 380,000 triangles in the packed scene, 2.5 MB, 256 paints (255 in use); the tests hold them |
+| Limits | 380,000 triangles in the packed scene, 2.5 MB, 256 paints (256 in use); the tests hold them |
 
 ## State and storage
 
@@ -182,7 +182,7 @@ The hour and the weather start at Golden and Clear on every visit.
 - The edges of the lane take no film of water in rain: the shared Wet ground has no WebGPU half. Roofs, walls and grass do not look wet.
 - Houses past 115 m and garages past the sixth lot keep plain shapes.
 - On an upright phone the lane stands outside the frame.
-- The cross streets are archetypes, busier than the real side streets, with no shops and no painted lines.
+- The cross streets are archetypes, with no shops and no painted lines.
 
 ## Legacy build
 

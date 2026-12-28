@@ -12,9 +12,17 @@ import { makeKit } from '../shared/vehicles/kit.js';
 export const KINDS = ['sedan', 'hatch', 'suv', 'van', 'pickup', 'small', 'evhatch'];
 // Most cars here are white, grey or black.
 const COATS = [0xc9cac8, 0xb9bbbb, 0x8b8f92, 0x54585c, 0x24272a, 0x17191b, 0x1f3049, 0x5e1a18, 0x2d4036, 0x9a8f7a];
-// Each street by its distance: the seconds between two cars in a lane, and the top speed.
-const STREETS = { 94: [11, 8.3], 184: [4.4, 10], 249: [13, 8.3], 415: [6, 11], 519: [9, 9] };
-const MOVES = { top: 12, a: 1.4, b: 2.2, side: 2 }, BUS = { top: 8.5, a: 0.9, b: 1.6, side: 1.4 };
+// Each street by its distance: cars an hour in one lane at the evening peak, the speed most drive, and the cars in a group.
+// Commercial Diversion is a main road at 50 km/h, and its traffic lights send cars in groups.
+// The other four are local streets at 30. Vancouver aims for under 50 cars an hour on a bike street, both ways.
+const STREETS = { 94: [32, 9.2, 1], 184: [430, 13.6, 7], 249: [28, 9, 1], 415: [22, 8.5, 1], 519: [24, 8.5, 1] };
+// How busy the streets are at an hour, against the evening peak.
+const HOURS = [[0, 0.14], [2, 0.05], [4.5, 0.05], [6, 0.3], [8, 0.92], [10, 0.68], [13, 0.76], [15.5, 0.92], [17, 1], [19, 0.76], [21, 0.46], [23, 0.24], [24, 0.14]];
+export function busyAt(hour) {
+  const h = ((hour % 24) + 24) % 24, i = HOURS.findIndex(([at]) => at > h), [a, p] = HOURS[i - 1], [b, q] = HOURS[i];
+  return p + (q - p) * (h - a) / (b - a);
+}
+const MOVES = { top: 15.5, a: 1.4, b: 2.2, side: 2 }, BUS = { top: 12.5, a: 0.9, b: 1.6, side: 1.4 };
 // The trolleybus's middle axle point lies this far behind its front bumper.
 const NOSE = (COACH.first + COACH.solo.second) / 2;
 /** How many cars of one kind can show at once. */
@@ -23,10 +31,17 @@ export const POOL = 6;
 export function makeFlow(streets, seed = 94) {
   const rnd = chance(seed), pick = list => list[Math.floor(rnd() * list.length)];
   const lanes = streets.flatMap(({ far, drive, step, lanes: both }) => both.map((points, way) => {
-    const [every, top] = STREETS[far] ?? [10, 9];
-    return { far, way, drive, step, points, every, top, long: (points.length - 1) * step, cars: [], due: every * rnd() };
+    const [hourly, top, group] = STREETS[far] ?? [30, 9, 1], every = 3600 / hourly;
+    return { far, way, drive, step, points, every, top, group, left: 0, long: (points.length - 1) * step, cars: [], due: every * group * 0.5 * rnd() };
   }));
-  let time = 0, bus = null, busDue = 18;
+  let time = 0, bus = null, busDue = 50, busy = 1;
+  /** The seconds to the next car: a short gap in a group, or the wait for the next group. */
+  function wait(lane) {
+    if (lane.left > 0) { lane.left--; return 1.8 + 2.4 * rnd(); }
+    const cars = 1 + Math.floor(rnd() * lane.group);
+    lane.left = cars - 1;
+    return lane.every * cars * (0.4 + 1.2 * rnd()) / (busy * FLOW.cars);
+  }
   const slots = Object.fromEntries(KINDS.map(k => [k, new Set()]));
   function enter(lane) {
     const last = lane.cars.at(-1), ahead = last ? { gap: last.s - last.long, v: last.v } : { gap: 1e3, v: lane.top };
@@ -48,15 +63,15 @@ export function makeFlow(streets, seed = 94) {
     time += dt;
     for (const lane of lanes) {
       lane.cars.forEach((car, i) => {
-        const next = lane.cars[i - 1];
-        follow(car, next ? { gap: next.s - next.long - car.s, v: next.v } : { gap: 1e3, v: car.top }, car.moves, car.top, dt, rnd);
+        const next = lane.cars[i - 1], top = car.top * FLOW.speed;
+        follow(car, next ? { gap: next.s - next.long - car.s, v: next.v } : { gap: 1e3, v: top }, car.moves, top, dt, rnd);
       });
       const first = lane.cars[0];
       if (first && first.s - first.long > lane.long) {
         lane.cars.shift();
-        if (first === bus) { bus = null; busDue = time + 45 + 40 * rnd(); } else slots[first.kind].delete(first.slot);
+        if (first === bus) { bus = null; busDue = time + (170 + 130 * rnd()) / Math.max(busy, 0.4); } else slots[first.kind].delete(first.slot);
       }
-      if (time >= lane.due && FLOW.cars > 0) lane.due = enter(lane) ? time + lane.every * (0.35 + 1.3 * rnd()) / FLOW.cars : time + 0.5;
+      if (time >= lane.due && FLOW.cars > 0) lane.due = enter(lane) ? time + wait(lane) : time + 0.5;
     }
   }
   /** Runs dt seconds on, in short steps. */
@@ -64,8 +79,8 @@ export function makeFlow(streets, seed = 94) {
   // The picture opens with a car in the alley's view of the first street.
   run(40);
   const near = lanes.filter(l => l.far === lanes[0].far), seen = () => near.some(l => l.cars.some(c => Math.abs(c.s - c.long / 2 - l.long / 2) < 1.2));
-  for (let i = 0; i < 1200 && near.length && !seen(); i++) step(0.05);
-  return { lanes, run };
+  for (let i = 0; i < 8000 && near.length && !seen(); i++) step(0.05);
+  return { lanes, run, /** How busy the streets are, 0 to 1. */ set busy(v) { busy = v; } };
 }
 
 /** The point and the way ahead at s metres on a lane. */
@@ -210,5 +225,5 @@ export function makeTraffic(G, T, scene, head, u) {
     bus.instanceMatrix.needsUpdate = true;
   }
   show();
-  return { flow, show, beams: beams.map(b => b.lamp), materials: [paint, plain], run(dt) { flow.run(dt); show(); } };
+  return { flow, show, beams: beams.map(b => b.lamp), materials: [paint, plain], hour(h) { flow.busy = busyAt(h); }, run(dt) { flow.run(dt); show(); } };
 }

@@ -7,7 +7,7 @@ priority: normal
 tags:
     - toy:eastvan
 created_at: 2026-12-25T08:48:45Z
-updated_at: 2026-12-28T01:33:35Z
+updated_at: 2026-12-28T02:50:40Z
 parent: stimming-fyt4
 ---
 
@@ -114,3 +114,5 @@ Tom: "Do step 10, then stop". While the work ran, he asked: "are these cross str
 - The Copernicus licence asks for the line for adapted data and a sentence on liability. Both are in now.
 
 - 2026-12-27, Tom: "Hide the junk and tent". Both start hidden; the Scene group of the Dev sheet brings them back. The tarp in the pickup and the round mirror belong to the junk.
+
+- 2026-12-27, Tom: "make the cross streets realistic 00 realistic car velocity". Commercial Diversion runs at about 48 km/h with cars in groups; the four local streets at about 30 with a car now and then; the hour sets how many. The walks take old, dark concrete.

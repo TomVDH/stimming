@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Vector3 } from 'three';
-import { KINDS, POOL, makeFlow, poseAt } from '../alley-traffic.js';
+import { KINDS, POOL, busyAt, makeFlow, poseAt } from '../alley-traffic.js';
 
 const raw = gunzipSync(readFileSync(new URL('../data/alley.bin.gz', import.meta.url))), head = JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)));
 
@@ -44,7 +44,7 @@ test('ten minutes of traffic: no car meets another, no copy serves two cars, and
     for (const { cars: list, far } of flow.lanes) {
       cars = Math.max(cars, list.length);
       list.forEach((c, i) => {
-        assert.ok(Number.isFinite(c.s) && c.v >= 0 && c.v < 13);
+        assert.ok(Number.isFinite(c.s) && c.v >= 0 && c.v < 15.5);
         if (i) assert.ok(list[i - 1].s - list[i - 1].long > c.s, 'a gap stays');
         if (c.kind === 'coach') { bus++; assert.equal(far, 184); return; }
         const key = `${c.kind} ${c.slot}`;
@@ -56,7 +56,7 @@ test('ten minutes of traffic: no car meets another, no copy serves two cars, and
     if (bus && !had) buses++;
     had = bus > 0;
   }
-  assert.ok(buses >= 5 && buses <= 14, String(buses));
+  assert.ok(buses >= 2 && buses <= 4, String(buses));
   assert.ok(cars > 1);
 });
 
@@ -70,4 +70,32 @@ test('the same seed gives the same traffic, and a car moves smoothly along its l
     poseAt(lane, s - 0.5, p, way); poseAt(lane, s, q, way);
     assert.ok(Math.abs(p.distanceTo(q) - 0.5) < 0.02 && Math.abs(way.length() - 1) < 1e-9);
   }
+});
+
+test('an hour of traffic at the evening peak has real numbers and real speeds', () => {
+  const flow = makeFlow(head.streets), met = {}, speeds = {}, known = new Set();
+  for (let t = 0; t < 3600; t += 0.5) {
+    flow.run(0.5);
+    for (const { cars, far } of flow.lanes) for (const c of cars) {
+      if (c.kind === 'coach' || known.has(c)) continue;
+      if (c.s < 40) continue;
+      known.add(c);
+      met[far] = (met[far] ?? 0) + 1;
+      (speeds[far] ??= []).push(c.v * 3.6);
+    }
+  }
+  const mean = far => speeds[far].reduce((s, v) => s + v, 0) / speeds[far].length;
+  // Commercial Diversion is a main road; the others are quiet local streets.
+  assert.ok(met[184] > 550 && met[184] < 1100, String(met[184]));
+  assert.ok(mean(184) > 41 && mean(184) < 54, String(mean(184)));
+  for (const far of [94, 249, 415, 519]) {
+    assert.ok(met[far] > 20 && met[far] < 95, `${far}: ${met[far]}`);
+    assert.ok(mean(far) > 26 && mean(far) < 36, `${far}: ${mean(far)}`);
+  }
+});
+
+test('the streets are quiet at night and full at the evening peak', () => {
+  assert.equal(busyAt(17), 1);
+  assert.ok(busyAt(3) < 0.1 && busyAt(22.4) < 0.4 && busyAt(13) > 0.6);
+  assert.ok(Math.abs(busyAt(23.999) - busyAt(0)) < 0.01);
 });

@@ -85,6 +85,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     const late = d.height < -7;
     alley.deck.light({ dir: late ? now.moon : now.sun, gain: late ? 0.2 * Math.max(...(moonlight ?? [0])) : 20 * Math.min(1, Math.max(0, (d.height + 7) / 1.5)), night: [0.014 * 0.7 * dark + town * 0.9, 0.024 * 0.7 * dark + town * 0.56, 0.05 * 0.7 * dark + town * 0.34], haze: light.haze, hazeKm: light.hazeKm });
     // A dark sky brings the lamps on early.
+    alley.traffic.hour(clock.hour);
     const lamp = k.screen * photocell(Math.min(1, now.lamps + w.dark), 0.55, time.cell), drops = k.screen * (0.05 + 0.5 * now.day);
     rain.u.sky.value.set(drops * 0.9, drops * 0.97, drops);
     alley.light({
