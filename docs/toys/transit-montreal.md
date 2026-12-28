@@ -7,7 +7,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 Planned as a place in Transit hub ([transit.md](transit.md)). Nothing is built: no code, no tray entry, no page. The build waits for Tom's word (AGENTS.md, rule 14). Bean: `stimming-nymv`.
 Proposed: id `montreal`, name in the Place tray "Montréal", folder `transit/src/montreal/`.
 
-Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine".
+Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them".
 
 What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals.
 
@@ -49,7 +49,7 @@ The city goes down a hill, and the tracks stay level. At the top of the hill the
 
 ## Measured (2026-12-28)
 
-Read from OpenStreetMap's server and the federal height service, with nothing kept. The map is good to about 5 m. The heights are whole metres.
+From the files below (Data). The map is good to about 5 m. The heights are from 2015, on a grid of 1 m.
 The block's zero point is 45.4997 N, 73.5665 W. x runs up the hill to the north-west, along the tracks. z runs to the north-east. So the viewer at the front looks south-west, and the hill climbs to the right.
 
 | Part | x | z |
@@ -79,18 +79,24 @@ In the middle block below: 20 trees, 27 traffic lights on the map (one point can
 
 ## Levels
 
-Height 0 is rue Saint-Antoine, 20 m over the sea.
+Height 0 is rue Saint-Antoine beside the viaduct, 16.5 m over the sea.
 
 | Level | Height | From |
 |---|---|---|
-| Boulevard René-Lévesque | +16 to +20 m | Measured |
-| Rue De La Gauchetière | +7 to +12 m | Measured |
-| Station hall's floor | About +11 m | Guess, from the street beside it |
-| Rails | About +5.5 m | Worked out: the viaduct leaves 4.05 m of room over rue Saint-Antoine, and 4.3 m over rue Saint-Jacques. Its thickness is a guess |
-| Rue Saint-Antoine | 0 | Measured |
-| Metro platforms | About -13 m | Worked out: 22.6 m under the street over them |
+| Roof of the hotel | +90 to +100 m | Measured |
+| Roof of the offices beside the hall | +75 to +89 m | Measured |
+| Roof of the big concrete block | +60 to +64 m, 49 to 53 m over rue De La Gauchetière | Measured |
+| Car park on the station's roof | +30 m | Measured |
+| Roof of the building over rue Saint-Antoine | +27 m | Measured |
+| Boulevard René-Lévesque | +20 m | Measured |
+| Rue De La Gauchetière | +11 m, level over the tracks | Measured |
+| Station hall's floor | About +12 m | Guess, from the ground beside it |
+| Rails | About +5 m | Worked out: the viaduct leaves 4.05 m of room over rue Saint-Antoine. Its thickness is a guess. The heights leave out the viaduct |
+| Rue Saint-Antoine | 0. It falls 3 m from rue Mansfield to boulevard Robert-Bourassa | Measured |
+| Rue Saint-Jacques | -3 m | Measured |
+| Metro platforms | About -10 m | Worked out: 22.6 m under the street over them |
 
-The hill falls about 19 m over the block. Its steep part, from the hotel to rue Saint-Antoine, has a slope of 7 to 8%.
+The hill falls 23 m over the block. Its steep part, beside the concrete block, has a slope of 6 to 8%.
 
 ## The choices of block
 
@@ -123,7 +129,7 @@ The kit does it with `makeCut()` as it is. The trial comes in the grey block.
 - **From the back.** The hotel and the offices are back walls: they sink. The soil under rue Mansfield is `earth`: it sinks too. Then the REM platform lies about 30 m behind the edge, in full view.
 - **The concrete block** is a front wall. When the view comes from the front, it sinks to its floor plan. From the other sides it stands with its garden.
 - **The hall** keeps its floor. Its roof and its front wall open, so that people show inside, over the trains.
-- **The metro** shows only as two tunnel mouths in the cut faces, about 18 m under the rails.
+- **The metro** shows only as two tunnel mouths in the cut faces, about 15 m under the rails.
 
 The better cut faces of `stimming-p9me` suit this block: its cut face is the longest of all places. This place takes them when Tom has approved them. It builds none of its own.
 
@@ -217,13 +223,16 @@ Guesses until the grey block stands.
 
 ## Data to fetch
 
-Nothing is downloaded yet. Each needs Tom's yes. The files go to `eastvan/bake/raw/montreal/`, not in git.
+Tom, 2026-12-28: "Yes, download them". The files lie in `eastvan/bake/raw/montreal/`, not in git.
 
-| What | Source | Size | Licence |
-|---|---|---|---|
-| Tracks, platforms, streets, houses, trees, crossings | OpenStreetMap, Overpass API, one JSON file | About 2 MB (guess) | ODbL 1.0 |
-| Heights of roofs and ground, 1 m grid, 2015: `mnsterrainbatiment_2015_1m_ville-marie.zip` | [City of Montréal](https://donnees.montreal.ca/dataset/modele-numerique-de-surface-mns) | 74.4 MB | CC BY 4.0 |
-| Heights of the bare ground, 2015: `mnt2015arrondissementville-marie.zip` | [City of Montréal](https://donnees.montreal.ca/dataset/modele-numerique-de-terrain-mnt) | 33.9 MB | CC BY 4.0 |
+| What | File | Source | Size | Licence |
+|---|---|---|---|---|
+| Tracks, platforms, streets, houses, trees, crossings: 5,728 objects | `osm/all.json` | OpenStreetMap, Overpass API | 2.7 MB | ODbL 1.0 |
+| Heights of roofs and ground, 1 m grid, 2015 | `mns/ville-marie.zip` | [City of Montréal](https://donnees.montreal.ca/dataset/modele-numerique-de-surface-mns) | 74.4 MB | CC BY 4.0 |
+| Heights of the bare ground, 2015 | `mnt/ville-marie.zip` | [City of Montréal](https://donnees.montreal.ca/dataset/modele-numerique-de-terrain-mnt) | 33.9 MB | CC BY 4.0 |
+
+The height files use the grid MTM zone 8 (NAD83 CSRS). The hotel's edges on the map and in the heights agree within about 5 m.
+All three sources go into `CREDITS.md` with the grey block.
 
 The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not needed: the heights and photographs serve.
 
@@ -237,7 +246,6 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 
 - The rails' true height, the hall's floor and the height of the platforms.
 - The hall's length, width and height in metres. The sizes above are those of the building.
-- The concrete block's height in metres.
 - Whether the REM platform has glass doors at its edge. [One photograph](https://commons.wikimedia.org/wiki/File:Montr%C3%A9al_Central_Station_REM_platform.jpg) of 2023 (Ed7789, CC BY-SA 3.0) is found but not looked at.
 - Coaches and locomotive of the commuter line.
 - The traffic lights' shape.
@@ -247,7 +255,7 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 
 1. **Which block?** Answered: B, the whole hill (Tom, 2026-12-28).
 2. **Which first view?** Answered: over rue Saint-Antoine (Tom, 2026-12-28).
-3. **The three files, about 110 MB?** Yes.
+3. **The three files, about 110 MB?** Answered: yes, and they are here (Tom, 2026-12-28).
 4. **New trains in real colours, with no names?** Yes, the REM first.
 5. **Build it grey?**
 6. After the grey block: in the Place tray, or by its address only?

@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T20:54:58Z
-updated_at: 2026-12-28T20:57:05Z
+updated_at: 2026-12-28T21:01:28Z
 parent: stimming-1j4f
 ---
 
@@ -26,7 +26,7 @@ Planning only. No build until Tom ends the planning in his own words (AGENTS.md,
 - [x] Stages
 - [x] Tom picks the block: "The whole hill" (Tom, 2026-12-28), 480 x 190 m
 - [x] Tom picks the first view: "Over Saint-Antoine" (Tom, 2026-12-28)
-- [ ] Tom's yes to the map and height files
+- [x] Tom's yes to the map and height files: "Yes, download them" (Tom, 2026-12-28). All three are here, 111 MB
 - [ ] Tom's yes to the new trains in `shared/vehicles/`, with their colours
 - [ ] Tom says "build it grey", or not
 - [ ] After the grey block: Place tray, or by its address only
