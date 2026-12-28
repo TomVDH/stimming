@@ -17,6 +17,9 @@ Tom, 2026-12-27: "here's a wild one -- I want the full stretch of the drive up u
 - From the north edge of the Commercial–Broadway block to William Street, the park's north side: about 1.1 km, 12 blocks.
 - Cross streets from the south: North Grandview Highway, East 7th, 6th, 5th, 4th, 3rd, 2nd, 1st, Graveley, Grant, Kitchener, Charles, William.
 - `eastvan/bake/raw/osm/drive02.json`, `east/e32.json` and `e33.json` hold the buildings and streets up to about latitude 49.2775, past the park.
+- On the strip to the lanes stand about 160 buildings, and about 370 on the wider one. Only 8 of them have a height in this data, and 55 to 66 have a number of floors.
+- The Drive runs almost straight north: it shifts about 15 m sideways over the whole length.
+- The outline of Grandview Park was not found in this data.
 - The city's open data (roofs, trees, poles, heights) was fetched for the Commercial–Broadway block only. The rest needs a download, and Tom's yes first.
 
 ## Segments (proposal)
@@ -34,13 +37,28 @@ Each segment goes through the stages of the other places: grey, traffic, people,
 
 ## The hard part
 
-One block of 236 x 208 m is already a full load. 1.1 km at that detail is about five times too much for one page.
-Proposal: one long place. The segment in view stands in full detail, its neighbours in simple shapes, and the rest as a far outline. The light's grids and the crowd belong to the segment in view.
+The first estimate here, five times too much for one page, was wrong: it compared lengths, not ground.
+
+| | Ground | Against the Commercial–Broadway block |
+|---|---|---|
+| To the lanes, 1.13 km x 110 m | About 12.5 ha | About 2.5 times |
+| One more row of houses, 1.13 km x 200 m | About 23 ha | About 4.5 times |
+
+One long place holds it. The segment in view stands in full detail, its neighbours in simple shapes, and the rest as a far outline.
+
+| Part | Along the whole street | Follows the view |
+|---|---|---|
+| Streets, outlines of the houses, traffic | Yes | |
+| The lamps' light and the soft light, worked out once | Try it: the grids get longer, not finer | If the graphics memory is too small |
+| Bounced light: at most 16,384 probes in one picture | Try it: one probe every 7 m fits to the lanes | If it looks too coarse |
+| The shadow map | | Yes: 1.1 km in one map gives cells of about 27 cm, too coarse |
+| The crowd, the fronts, the trees | | Yes: full near the view, simple far off |
+
 Segment 0 proves this in grey before any real building is drawn.
 
 ## Open questions for Tom
 
-- [ ] One long street that you travel along, or five blocks side by side in the Place tray? Proposal: one long street
+- [x] One long street that you travel along, or five blocks side by side in the Place tray? Tom, 2026-12-27: "One long street"
 - [ ] How wide: the Drive with its shops and the lanes behind them (about 110 m), or one more row of houses on each side (about 200 m)? Proposal: to the lanes
 - [ ] The way to travel: drag along the street, or ride with the trolleybus too?
 - [ ] Shop names: none, as in the other places?
