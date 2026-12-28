@@ -15,7 +15,7 @@ This file holds the rules. How to use the collection, with code: `docs/guides/sh
   - `drag.js`: one pointer drag (`dragOn(canvas, move)`). A card whose drag turns or tilts the picture uses it; a card that grabs an object keeps its own code.
   - `wiring.js`: the Wiring tab's facts, diagram and markup, read from the fronts and the systems. A card with no wiring in its front has no tab. A system card shows its whole system: the drivers above, the modules below.
   - `filmdata.js`: the Film card's frame rates and shutter angles. `figs.js`: the figures beside the knobs. `testchart.js`: the test chart. `gradechart.js`: the grading chart. `lensart.js`: the traced lens drawings, written by `node tools/lenstrace.mjs`; do not edit it. `compare.js`: the Copies data. `tips.js`: the quick tips.
-- To add a card: its data in `cards.js`, its file with `make()`, its module in `FX` in `tools/stackaudit.mjs`. `index.html` needs no change.
+- To add a card: its data in `cards.js`, its file with `make()`, its module in `FX` in `tools/stackaudit.mjs`. `index.html` and `page.js` need no change.
 - The old harbour scene (the dockyard diorama and the quay stage) is retired and its files are gone (stimming-siye; Tom, 2026-12-24). A card opens on Albedo and falls back on its own scene.
 - A knob is the module's, or the lab's when the card lists it in `lab`. A module knob comes from the module's Dev rows through `bare()` or `row()`.
 - The picker groups the cards in families (`FAMILIES`; Tom, 2026-12-19): Systems first, then the other families, then Plain (`pickerGroups()` in `home.js`). The bar walks them in that order, one at a time. `?m=<id>` opens one.
@@ -24,7 +24,7 @@ This file holds the rules. How to use the collection, with code: `docs/guides/sh
 - More has three groups: Views (All modules, All checks), Docs and Benches. A doc link opens the file on GitHub, which draws the markdown. A new guide or reference gets a link there; `tests/shaderbench-home.test.mjs` checks that each file exists.
 - The bar has the page switches on a card: WebGPU or WebGL2 (the `gl` flag) and Dev (the `dev` flag). A card's file reads the flags when it loads, so a switch loads the page again (`flagsAfter()` in `home.js`).
 - The facts line comes from `cardFacts()` in `home.js`: role, family, systems, backends, toys. The family and a system open that place on the home; the toy counts open the Toys tab.
-- A card that loads, cannot draw or did not load shows that over its picture (`frameStatus()` in `frame.js`, `#state` in `index.html`). A failed card has Try again (`frame.retry()`); after a second failure the button reloads the page. The panel does not repeat that line.
+- A card that loads, cannot draw or did not load shows that over its picture (`frameStatus()` in `frame.js`, `#state` in `index.html`, its styles in `page.css`). A failed card has Try again (`frame.retry()`); after a second failure the button reloads the page. The panel does not repeat that line.
 - With no `?m=` the bench opens on the home (`home.js`; Tom, 2026-12-26: "Build the home"): the systems first, then a tile for each card. It is text only and draws no frame. `homeHtml()` reads the cards, the fronts and `data.json`; write no name by hand.
 - Lens is the pattern for every card (Tom, 2026-12-19: "what we do here in the Lens Lab is going to be the absolute pattern going forward"):
   1. One effect, one front, one card. Two backends draw one picture; Compare puts WebGL2 beside WebGPU and shows no seam.

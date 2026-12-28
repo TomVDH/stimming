@@ -102,9 +102,9 @@ test('a card with a stage of its own can fall back to its plain scene', () => {
 });
 
 test('the page has no code for one card', () => {
-  const page = read('shaderbench/index.html');
+  const page = read('shaderbench/index.html') + read('shaderbench/page.js');
   assert.doesNotMatch(page, /import\('\.\/\w+bench\.js'\)|from '\.\/(?!bench\.js)\w+bench\.js'/, 'a card loads through its data');
-  for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `index.html asks for ${id}`);
+  for (const [id] of cards) assert.ok(!new RegExp(`benchId === '${id}'`).test(page), `page.js asks for ${id}`);
 });
 
 test('each effect has a front', () => holds('front', (_id, c) => !c.fx));

@@ -1,0 +1,334 @@
+/* The Shader bench page's styles. index.html links this file after signal.css. */
+/* Shader bench: one card per shared module. A second mode checks a toy's copy against a module. */
+/* Palette and type come from the toy desk's desk.css. */
+:root { --main: oklch(0.85 0.1 200); --acc: oklch(0.8 0.12 75); --good: oklch(0.8 0.14 150); --well: oklch(0.11 0.01 275); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { padding: 0; font: 500 14px/1.35 var(--sans); }
+/* The Bench grid (picture left, knob aside right) is a kit part: desk.css .bench. */
+.facts b { color: var(--fg); font-weight: 800; }
+.toy small { margin-left: 2px; }
+/* Home: the collection. The picture and the panel give it their place. */
+.bench.at-home > .view, .bench.at-home > aside { display: none; }
+/* The home takes the rest of the page at every width. */
+body.bench.at-home:has(#home) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+/* desk.css centres a main and makes it a grid; the home fills the page. */
+.home { grid-column: 1 / -1; display: block; max-width: none; margin: 0; overflow: auto; padding: var(--s-4) clamp(16px, 2.5vw, 48px) 96px; }
+/* With no tabs in the bar, More keeps its place on the right. */
+.top .more { margin-left: auto; }
+/* More: three named groups. */
+.pop.more .hd { margin: var(--s-3) 0 var(--s-1); }
+.pop.more .hd:first-child { margin-top: 0; }
+/* A short screen scrolls the list. */
+.pop.more { max-height: calc(100dvh - var(--top-h, 52px) - 24px); overflow-y: auto; scrollbar-width: thin; }
+/* The page switches: the backend and Dev. */
+.top .flags { margin-left: 0; flex-wrap: nowrap; }
+.top .flags[hidden] { display: none; }
+.top .flags:not([hidden]) + .more { margin-left: 0; }
+/* A wide bar is one line; the tabs scroll when it is tight. */
+@media (min-width: 961px) { .top { flex-wrap: nowrap; } .top .tabs { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .top .flags { flex: none; } }
+/* A narrow bar: the name and More, then the tabs with the switches. */
+@media (max-width: 960px) { .top .who { flex: 1 1 calc(100% - 100px); width: auto; min-width: 0; } .top .tabs { flex: 1 1 calc(100% - 270px); min-width: 0; } .top .flags { order: 3; flex: none; } }
+/* A phone: the switches take their own line. */
+@media (max-width: 760px) { .top .tabs { flex: 0 0 100%; } .top .flags { order: 4; flex: 0 0 100%; margin-left: -11px; } }
+.home[hidden] { display: none; }
+.home .hd { margin: var(--s-5) 0 var(--s-3); }
+.home .hd:first-child { margin-top: var(--s-2); }
+.home .hd small { margin-left: 6px; font: 500 var(--fs-label)/1 var(--slab); letter-spacing: 0.04em; opacity: 0.7; }
+.home button { appearance: none; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; border-radius: var(--r-slab); }
+.home button:hover, .home button:focus-visible { background: var(--line); outline: none; }
+.systems { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--s-3); }
+.sys { padding: var(--s-3) var(--s-4) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-slab); }
+.sys h2 { margin: 0 0 var(--s-3); font: 700 var(--fs-title)/1 var(--sans); letter-spacing: -0.015em; text-transform: none; color: var(--fg); }
+.sys h2 button { margin: -6px -8px; padding: 6px 8px; }
+.sys dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s-2) var(--s-3); margin: 0; }
+.sys dt { padding-top: 6px; font: 800 var(--fs-label)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; color: var(--muted); }
+.sys dd { display: flex; flex-wrap: wrap; gap: 2px var(--s-1); margin: 0 0 0 -8px; font: 400 var(--fs-text)/1.2 var(--sans); }
+.sys dd > * { padding: 5px 8px; }
+.sys dd.sig { font: 500 var(--fs-fact)/1.2 var(--slab); color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-1) var(--s-3); margin-left: -10px; }
+.tiles button { display: grid; gap: 5px; align-content: start; min-height: var(--h-control); padding: 9px 10px; }
+.tiles b { font: 700 var(--fs-text)/1.2 var(--sans); }
+/* A tile picture is 16:9. */
+.tiles img, .sys .pic img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-slab); background: var(--line); object-fit: cover; }
+.tiles img { margin-bottom: 4px; }
+.sys .pic { display: block; width: calc(100% + 2 * var(--s-4)); margin: calc(-1 * var(--s-3)) calc(-1 * var(--s-4)) var(--s-3); padding: 0; }
+.tiles small { font: 500 var(--fs-label)/1.3 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+/* The way home, first on a card's facts line. */
+.facts button { appearance: none; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.facts button:hover, .facts button:focus-visible { text-decoration: underline; text-underline-offset: 3px; outline: none; }
+.who [data-step][hidden] { display: none; }
+/* More: the lab's other views, then the other benches. */
+.more .views { padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.view { position: relative; overflow: hidden; }
+/* The loading or failed state of a card, over its picture. */
+.state { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: var(--s-3); padding: var(--s-5); background: var(--bg); text-align: center; }
+.state[hidden] { display: none; }
+.state b { font: 700 var(--fs-title)/1.2 var(--sans); letter-spacing: -0.015em; }
+.state p { max-width: 56ch; margin: 0; color: var(--muted); font: 400 var(--fs-text)/1.4 var(--sans); overflow-wrap: anywhere; }
+.state p:empty, .state .w[hidden] { display: none; }
+.state .w { border: 1px solid var(--line); font: 800 var(--fs-control)/1 var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; }
+.state .run { width: 160px; height: 2px; background: var(--line); overflow: hidden; }
+.state .run::before { content: ""; display: block; width: 40%; height: 100%; background: var(--fg); animation: stateRun 1.4s ease-in-out infinite alternate; }
+.state:not([data-kind="loading"]) .run { display: none; }
+@keyframes stateRun { from { transform: translateX(0); } to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .state .run::before { animation: none; width: 100%; opacity: 0.5; } }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+.side { position: absolute; top: 12px; padding: 4px 9px; border-radius: 999px; background: oklch(0.16 0.012 275 / 0.75); font-weight: 600; pointer-events: none; }
+.side.a { left: 12px; } .side.b { right: 12px; }
+.split { position: absolute; top: 0; bottom: 0; width: 22px; margin-left: -11px; cursor: ew-resize; touch-action: none; }
+.split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 10px; width: 2px; background: oklch(1 0 0 / 0.55); }
+aside { padding: 8px 18px 24px; }
+h1 { margin: 0 0 8px; font: 800 20px/1 "B612", var(--sans); letter-spacing: -0.01em; }
+h2 { margin: 20px 0 8px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+p.note { color: var(--muted); margin: 0 0 6px; }
+.row { display: grid; grid-template-columns: 78px 1fr 44px; align-items: center; gap: 8px; margin: 4px 0; }
+.row span { color: var(--muted); }
+.row output { text-align: right; font: 500 12px/1 var(--slab); }
+/* A knob off its default: its number lights, and its name resets it. */
+.row.moved output { color: var(--acc); }
+#pBench .row.moved > span { color: var(--acc); cursor: pointer; }
+.row.wide { grid-template-columns: 78px 1fr; }
+.ctl select { margin: 4px 0; }
+input[type=range] { width: 100%; accent-color: var(--acc); }
+select { width: 100%; font: inherit; color: var(--fg); background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.seg { display: flex; flex-wrap: wrap; align-items: center; margin-left: -9px; font: 800 12px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+/* Choices are Bar v3 words: the flash box closes in on hover and on the pressed one. */
+.seg button { appearance: none; position: relative; isolation: isolate; height: var(--h-control); padding: 0 9px; border: 0; background: none; color: var(--fg); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+.seg button::before { content: ""; position: absolute; inset: 5px 0; z-index: -1; background: #fff; clip-path: inset(0 50%); transition: clip-path 0.1s steps(3, end); }
+.seg button:hover::before, .seg button[aria-pressed=true]::before { clip-path: inset(0 0); }
+.seg button:hover, .seg button[aria-pressed=true] { color: var(--bg); }
+.seg button:focus-visible { outline: none; box-shadow: inset 0 -3px 0 var(--focus); }
+@media (prefers-reduced-motion: reduce) { .seg button::before { transition: none; } }
+/* The desk's control grid: a 48 px label column, a row per concern. */
+.ctl { display: grid; margin-bottom: 8px; }
+.ctl > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+/* Run pins under the top of the panel: Play stays reachable while the knobs scroll. */
+.ctl > .r.pin { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+/* The panel's top padding scrolls too; an opaque band above the pinned row keeps cards from showing through it. */
+.ctl > .r.pin::after { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; background: var(--bg); }
+.ctl > .r[hidden] { display: none; }
+.ctl > .card { min-width: 0; }
+/* Compare's two sides share a line. */
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.plot { position: static; height: 80px; margin-top: 8px; cursor: default; }
+.ctl .note .acc { color: var(--acc); }
+.ctl > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.ctl .row { margin: 6px 0; }
+/* A module's sections: a heading that opens, then its button rows and knobs. */
+.card details.part { border-top: 1px solid var(--line); }
+.card details.part > summary { padding: 11px 0 9px; font: 800 11px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg); cursor: pointer; }
+.card details.part > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.card details.part[open] { padding-bottom: 8px; }
+.card details.part > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
+.card details.part > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+/* The picked mode's own settings: one tinted block, lit for a moment when the mode changes. */
+.mode { margin: 6px 0 8px; padding: 2px 10px 6px; background: color-mix(in oklch, var(--acc) 9%, transparent); border-top: 2px solid var(--acc); }
+.mode > h3 { margin: 8px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--acc); }
+.mode > .r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; column-gap: 14px; padding: 2px 0; }
+.mode > .r > .lab { padding-top: 11px; font: 800 10px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+/* An amount's own settings, set in under it. */
+.sub { margin: 0 0 10px; padding-left: 14px; }
+.found { animation: found 1.2s steps(6, end); }
+@keyframes found { from { background: color-mix(in oklch, var(--acc) 45%, transparent); } }
+.figs [data-go] { cursor: pointer; }
+.figs .drag svg { touch-action: none; }
+.figs .wheel { cursor: grab; fill: var(--well); stroke: none; }
+.figs .field { cursor: grab; fill: transparent; stroke: none; }
+.figs .drag:active :is(.wheel, .field) { cursor: grabbing; }
+.figs [data-go] text { fill: var(--fg); }
+.figs [data-go].off text { fill: var(--muted); }
+.figs [data-go]:hover text, .figs [data-go]:focus-visible text { fill: var(--acc); }
+.figs [data-go]:focus-visible { outline: none; }
+/* A long row of choices takes a second line. */
+.sg-dev-row .sg-seg { flex-wrap: wrap; }
+.mode.fresh { animation: modeIn 0.9s steps(6, end); }
+@keyframes modeIn { from { background: color-mix(in oklch, var(--acc) 42%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mode.fresh { animation: none; } }
+/* A section's figures: one to a row, the panel's full width, name and reading over the drawing. */
+.figs { display: grid; gap: 8px; margin: 4px 0 12px; }
+.figs figure { margin: 0; }
+.figs svg { display: block; width: 100%; height: auto; background: var(--well); --cr: oklch(0.7 0.17 25); --cg: oklch(0.8 0.15 150); --cb: oklch(0.7 0.13 255); }
+.figs figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 4px; font: 400 12px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.figs figcaption b { color: var(--fg); font: 500 11.5px/1.2 var(--slab); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.figs text { font: 500 11px/1 var(--slab); letter-spacing: 0; text-transform: none; fill: var(--muted); }
+.figs text.on { fill: var(--fg); }
+.figs text.small { font-size: 9.5px; }
+.figs :is(.line, .thin, .grid, .axis, .glass, .now-line) { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.figs .slim { stroke-width: 1; }
+.figs .painted { position: relative; background: var(--well); }
+.figs .painted canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.figs .painted svg { position: relative; background: none; }
+.figs .mark { fill: none; stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .tinted { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.figs .thin { stroke: var(--muted); stroke-width: 1; opacity: 0.7; }
+.figs .grid { stroke: var(--line); stroke-width: 1; }
+.figs .axis { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 3; }
+.figs .glass { fill: oklch(0.85 0.05 230 / 0.18); stroke-width: 1; }
+.figs .ray { fill: none; stroke: var(--acc); stroke-opacity: 0.6; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .ghost { stroke-opacity: 0.7; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.figs .now-line { stroke: var(--acc); }
+.figs .now { fill: var(--acc); stroke: var(--well); stroke-width: 1.5; }
+.figs .pick { fill: var(--acc); fill-opacity: 0.22; stroke: var(--acc); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.figs .bar { fill: var(--fg); fill-opacity: 0.75; }
+.figs .c0 { stroke: var(--cr); } .figs .c1 { stroke: var(--cg); } .figs .c2 { stroke: var(--cb); }
+.ctl .note { margin: 2px 0 6px; font-size: 12px; }
+.ctl .read { margin: 4px 0 6px; }
+/* ---------- a sheet card: the shell's Dev sheet (shared/signal.css), in the aside ---------- */
+.bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr) 392px; }
+.bench:has(#pBench.sg-ui) > aside { padding: 0 16px 24px; scrollbar-width: thin; }
+#pBench.sg-ui { position: static; overflow: visible; border-radius: 0; --pad: 0px; --acc-ink: var(--acc); --acc-img: linear-gradient(var(--acc), var(--acc)); --acc-fill: var(--acc); --acc-on: var(--ink); }
+#pBench.sg-ui [hidden] { display: none !important; }
+#pBench .sg-dev > .pin { position: sticky; top: 0; z-index: 3; margin: 0 -16px 4px; padding: 8px 16px 10px; background: var(--bg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.12); }
+#pBench .sg-dev .pin .sg-seg { margin-left: -10px; }
+#pBench .sg-dev .sg-seg.wrap { flex-wrap: wrap; }
+#pBench .sg-dev .bare { display: none; }
+#pBench .sg-dev .read { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px 10px; margin: 4px 0 0; font: 500 12px/1.2 var(--slab); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; color: var(--fg); }
+#pBench .sg-dev .read span { display: grid; gap: 2px; color: inherit; }
+#pBench .sg-dev .read small { font: 400 11px/1.2 var(--sans); color: var(--muted); }
+#pBench .sg-dev .read small::first-letter { text-transform: uppercase; }
+#pBench .sg-dev .sg-dev-row { grid-template-columns: 124px minmax(0, 1fr) 7ch; }
+#pBench .sg-dev .sg-dev-v { font-size: 11.5px; letter-spacing: 0; white-space: nowrap; }
+#pBench .sg-dev .moved > .sg-dev-v, #pBench .sg-dev .moved > .sg-dev-lb { color: var(--acc-ink); opacity: 1; }
+#pBench .sg-dev .moved > .sg-dev-lb { cursor: pointer; }
+/* The caret's shape, which signal.css gives to a bar or a sheet only. */
+#pBench .sg-dev .sg-caret { box-sizing: border-box; width: 7px; height: 7px; border: 0; border-top: 1.5px solid currentColor; border-left: 1.5px solid currentColor; }
+/* The name of a stepper is the list itself. */
+#pBench .sg-dev select { width: auto; height: 26px; padding: 0 4px; border: 0; border-radius: 0; background: none; appearance: none; color: var(--fg); font: 600 11px/26px var(--slab); letter-spacing: var(--track-bar); text-transform: uppercase; text-align: center; text-align-last: center; cursor: pointer; }
+#pBench .sg-dev select:is(:hover, :focus-visible) { color: var(--acc-ink); }
+#pBench .sg-dev select:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--acc-ink); }
+#pBench .sg-dev :is(option, optgroup) { background: var(--bg); color: var(--fg); }
+#pBench .sg-dev .sg-step { width: 100%; justify-content: space-between; }
+#pBench .sg-dev .sg-step select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+#pBench .sg-dev .pair { width: 100%; }
+#pBench .flare-gallery { margin: 8px 0; border-block: 1px solid var(--line); }
+#pBench .flare-gallery .sg-btn { font-size: 12px; padding-inline: 9px; }
+#pBench .flare-head, #pBench .flare-foot { display: flex; align-items: center; gap: 10px; margin-inline: -8px; }
+#pBench .flare-head output, #pBench .flare-foot > span { flex: 1; min-width: 0; font: 500 12px/1.35 var(--sans); color: var(--muted); }
+#pBench .flare-head output { text-align: right; color: var(--acc); }
+#pBench .flare-head .sg-caret { margin-left: 9px; transform: rotate(225deg); }
+#pBench .flare-head [aria-expanded=true] .sg-caret { transform: rotate(45deg); }
+#pBench .flare-head .sg-btn[aria-expanded]::after { display: none; }
+#pBench .flare-head .sg-btn[aria-expanded]:is(:hover,:focus-visible) { color: var(--acc); }
+#pBench .flare-gallery > .sg-seg { display: grid; grid-template-columns: 1fr 1.15fr 1fr; }
+#pBench .flare-gallery > .sg-seg + .sg-seg, #pBench .flare-gallery > .sg-seg + .flare-grid { margin-top: 8px; }
+#pBench .flare-gallery > .sg-step select { height: 44px; font-size: 13px; }
+#pBench .flare-rays { font: 800 13px/44px var(--slab); text-transform: uppercase; text-align: center; }
+#pBench .flare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; }
+#pBench .flare-grid.rays { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#pBench .flare-grid .sg-btn { display: flex; flex-direction: column; justify-content: flex-start; gap: 0; padding: 0; height: auto; min-width: 0; white-space: normal; line-height: 1.15; }
+#pBench .flare-grid .sg-btn::after { top: auto; height: 26px; bottom: 0; }
+#pBench .flare-grid .sg-btn > span { padding-block: 6px; }
+#pBench .flare-grid small { padding-bottom: 4px; font: 400 11px/1.2 var(--sans); text-transform: none; letter-spacing: 0; }
+#pBench .flare-image { display: block; width: 100%; aspect-ratio: 352 / 168; background: url('flareproof.webp') no-repeat; }
+#pBench .rays .flare-image { aspect-ratio: 176 / 168; }
+#pBench .flare-grid.rays .sg-btn { font-size: 10px; }
+#pBench .flare-grid [aria-pressed=true] .flare-image { box-shadow: inset 0 0 0 2px var(--acc); }
+#pBench .flare-tick { display: none; }
+#pBench [aria-pressed=true] .flare-tick { display: block; width: 18px; background: var(--acc); color: var(--ink); margin-left: auto; font: 800 12px/18px var(--slab); }
+#pBench .flare-foot { padding-left: 9px; }
+/* The marks stand under their own line, inside the row. */
+#pBench .sg-dev .ticks { grid-column: 2; height: 6px; margin: -7px 4px 1px; }
+#pBench .sg-dev .ticks i { height: 6px; top: 0; width: 2px; margin-left: -1px; border-radius: 0; }
+#pBench .sg-dev .mode { margin: 4px -16px 8px; padding: 2px 16px 6px; }
+#pBench .sg-dev .mode > h3 { font: 700 11px/1 var(--sans); letter-spacing: var(--track-label); margin: 10px 0 6px; }
+#pBench .group-reset { display: flex; justify-content: flex-end; margin: 4px 0 10px; }
+#pBench .group-reset .sg-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+/* A short window has no room to hold a figure in view. */
+@media (max-height: 640px) { #pBench .sg-dev > .pin:has(.figs) { position: static; } }
+/* The longest card name fits beside its number. */
+@media (min-width: 501px) { .who { flex-basis: 450px; width: 450px; } }
+/* The picker: a search field, then each card with its role and backends under its name. */
+.picker .strip { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.picker .strip button { display: flex; align-items: center; gap: var(--s-3); height: auto; min-height: var(--h-compact); padding: 7px 8px; }
+.picker .strip button > span { display: grid; gap: 4px; min-width: 0; white-space: normal; }
+.picker .strip :is(img, .nopic) { flex: none; width: 64px; height: 36px; border-radius: var(--r-slab); background: var(--line); object-fit: cover; }
+.picker .strip b { font: 700 var(--fs-text)/1.2 var(--sans); }
+.picker .strip small { font: 500 var(--fs-label)/1.3 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.picker .strip button[aria-current="true"] small { color: inherit; }
+.picker .strip [hidden] { display: none; }
+.picker .none { margin: 0; color: var(--muted); font: 400 var(--fs-text)/1.4 var(--sans); }
+.picker .none[hidden] { display: none; }
+@media (max-width: 760px) { .bench:has(#pBench.sg-ui) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 42vh auto; } #pBench .sg-dev > .pin { position: static; } #pBench .sg-dev .sg-dev-row { min-height: 40px; } #pBench .sg-dev .sg-dev-row input[type="range"] { height: 40px; } #pBench .sg-dev .ticks { margin-top: -12px; } }
+.tip { position: fixed; z-index: 60; max-width: 280px; padding: 7px 9px; background: var(--well); color: var(--fg); border: 1px solid var(--line); font: 400 12px/1.4 var(--sans); pointer-events: none; }
+.tip[hidden] { display: none; }
+#pBench .row > span[title], #pBench .row > span[data-tip], #pBench h3[title], #pBench h3[data-tip], #pBench .lab[title], #pBench .lab[data-tip] { text-decoration: underline dotted var(--muted); text-underline-offset: 3px; cursor: help; }
+pre { white-space: pre-wrap; font: 500 11px/1.45 var(--slab); color: var(--muted); background: var(--well); padding: 8px; border-radius: 6px; margin: 0; }
+.diff { margin-top: 8px; font: 500 12px/1.3 var(--slab); }
+.diff.ok { color: var(--good); } .diff.off { color: var(--warn); }
+.err { color: var(--warn); white-space: pre-wrap; font-size: 11px; }
+/* Cards and lists: hairline rows, as on the desk. */
+.card { padding: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.card:first-child { border-top: 1px solid var(--line); }
+.card .head { display: flex; align-items: center; gap: 10px; font: 700 15px/1.2 var(--sans); cursor: pointer; margin-bottom: 6px; }
+.card .head small { margin-left: auto; color: var(--muted); font: 500 11px/1 var(--slab); }
+.card.off .row { opacity: 0.35; }
+/* A check row: box, then name; two to a line. */
+.row.check { display: inline-grid; grid-template-columns: 15px 1fr; width: calc(50% - 4px); margin: 3px 0; }
+.row.check input { order: -1; }
+.row.check output { display: none; }
+.ver { margin-left: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+input[type=checkbox] { accent-color: var(--acc); width: 15px; height: 15px; margin: 0; }
+/* Each card's toys: who loads the module, what each passes, own copies. */
+.toys { margin: 8px 0 0; }
+.toys summary { cursor: pointer; color: var(--muted); font: 800 10.5px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; list-style: none; padding: 8px 0; }
+.toys summary:hover { color: var(--fg); }
+.toys summary::-webkit-details-marker { display: none; }
+.toys summary::before { content: '▸ '; } .toys[open] summary::before { content: '▾ '; }
+.toys summary b { color: var(--fg); font-weight: 800; }
+.toys .u { display: grid; grid-template-columns: minmax(0, 1fr) auto 52px; align-items: center; gap: 0 8px; min-height: 34px; padding: 4px 0; border-top: 1px solid var(--line); }
+.toys .nm { color: var(--fg); font-size: 14px; } .toys .nm.main { color: var(--main); }
+.toys a.go { margin-left: 6px; padding: 2px 4px; color: var(--muted); font-size: 13px; text-decoration: none; }
+.toys a.go:hover { color: var(--fg); }
+.toys .u.pick { cursor: pointer; }
+.toys .u.pick:hover, .toys .u.pick:focus-visible { background: oklch(1 0 0 / 0.04); outline: none; }
+.toys .u small { color: var(--muted); text-align: right; font: 500 11px/1 var(--slab); }
+.toys .v { grid-column: 1 / -1; font: 10.5px/1.4 var(--slab); color: var(--muted); }
+.toys .v .vy { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.toys h3 { margin: 10px 0 4px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+/* A wired module: semantic rows with their formulas, then the roots they drive. */
+.card h3.wires { margin: 12px 0 6px; font: 800 10px/1 var(--slab); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.card p.note.wire { margin: 0 0 2px 86px; font: 10.5px/1.45 var(--slab); }
+.card details.maths { margin: 0 0 8px 86px; font: 10px/1.45 var(--slab); color: var(--muted); }
+.card details.maths summary { cursor: pointer; }
+.card details.maths div { white-space: pre-line; }
+.card p.note.lock { margin: -2px 0 4px 86px; font: 10px/1.3 var(--slab); color: var(--acc); }
+.card .row input:disabled { opacity: 0.55; }
+/* Wiring: the diagram, then one row per signal. */
+.wiring .wd { padding: 4px 0 6px; }
+.wiring svg { display: block; width: 100%; height: auto; }
+.wiring svg .b { fill: none; stroke: var(--line); } .wiring svg .b.m { stroke: var(--acc); }
+.wiring svg .n { fill: var(--fg); font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; } .wiring svg .n.m { fill: var(--acc); }
+.wiring svg .r, .wiring svg .s { fill: var(--muted); font: 500 9.5px/1 var(--slab); }
+.wiring svg .l { fill: none; stroke: var(--muted); } .wiring svg .a { fill: var(--muted); }
+.wiring .s { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: baseline; gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.wiring .s code { color: var(--fg); font: 500 11.5px/1.3 var(--slab); overflow-wrap: anywhere; }
+.wiring .s span { color: var(--muted); font: 500 11.5px/1.35 var(--slab); }
+.wiring .s small { grid-column: 2; color: var(--muted); font: 500 10.5px/1.3 var(--slab); } .wiring .s small:empty { display: none; }
+.wiring .s .v { grid-column: 2; } .wiring .s .v.p { grid-column: 1 / -1; font-size: 12px; }
+.wiring .s .v code { color: var(--muted); font-size: 10.5px; }
+.wiring a { color: var(--main); text-decoration: underline; text-underline-offset: 3px; }
+.wiring .s:has(span:empty) { grid-template-columns: minmax(0, 1fr) auto; } .wiring .s span:empty { display: none; } .wiring .s:has(span:empty) small { grid-column: 2; }
+.wiring .cp { display: grid; gap: 4px; justify-items: end; } .wiring .cp pre { justify-self: stretch; overflow-x: auto; white-space: pre; }
+.wiring .cp .w { height: var(--h-control); margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.toys .cp { padding: 10px 0; border-top: 1px solid var(--line); }
+.toys .cp small { color: var(--muted); font: 10.5px/1.2 var(--slab); }
+.toys .cp pre { margin-top: 6px; padding: 8px 10px; font-size: 10.5px; }
+/* Ticks: one per toy at the value it passes; red past the slider. */
+.ticks { position: relative; height: 11px; margin: -2px 52px 2px 86px; }
+.ticks i { position: absolute; top: 0; width: 3px; height: 9px; margin-left: -1.5px; border-radius: 1px; background: var(--muted); cursor: pointer; }
+.ticks i.main { background: var(--main); } .ticks i.out { background: var(--warn); height: 11px; }
+.ticks i:hover { outline: 1px solid var(--fg); }
+.run { margin: 0 0 4px 86px; font-size: 10.5px; color: var(--muted); }
+.run b { color: var(--fg); font-weight: 500; cursor: help; }
+.toys .u .w { grid-column: 3; justify-self: end; height: var(--h-control); margin-right: -11px; font: 800 11px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+.read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 10px; margin: 8px 0 0; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.read b { color: var(--fg); font-weight: 500; }
+.ticks i.preset { background: var(--acc); height: 5px; top: 4px; }
+.ex { display: grid; grid-template-columns: 110px 1fr 30px; gap: 8px; align-items: center; min-height: 26px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.ex code { font: 10.5px/1.2 var(--slab); }
+.ex .meter { height: 4px; background: var(--line); position: relative; }
+.ex .meter i { position: absolute; inset: 0 auto 0 0; background: var(--acc); }
+.ex output { text-align: right; color: var(--muted); font: 500 11px/1 var(--slab); }
+.skip { padding: 6px 0 6px 118px; border-bottom: 1px solid var(--line); font: 500 10.5px/1.4 var(--slab); color: var(--warn); }
+[hidden] { display: none !important; }
