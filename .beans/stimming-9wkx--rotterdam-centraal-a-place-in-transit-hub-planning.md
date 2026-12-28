@@ -274,7 +274,7 @@ What they show:
 - [x] Block A or B? Block B. Tom, 2026-12-27: "All tracks and Weena"
 - [x] The download of the five data sets? Tom, 2026-12-27: "Yes, download them"
 - [x] The first view? Tom, 2026-12-27: "Over the Weena"
-- [ ] Colours in the style of the real trains, trams, metro and buses, with no names? Pick: yes
+- [x] Colours in the style of the real trains, trams, metro and buses, with no names or logos? Tom, 2026-12-27: "Yes, real style"
 - [ ] The words CENTRAAL STATION and the clock on the front, as in life? Pick: yes
 
 For later, not needed to end the planning:
