@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver
 ## Idea
 
 The north end of the big railway station of Brussels, at true size and true to the map. 22 platform tracks run together into 15 on a viaduct. Trams pass under them in a covered street, beside avenue Fonsny. A tower of 150 m stands behind. A ticket hall and two metro levels lie under the covered street.
-It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts and all wires stand too. The other details come next: signs, weather, and the city behind. The stages and the sources stand in bean `stimming-xo4w`.
+It is the third diorama on the shared kit. Stage 5 of 7 is built, and stage 6, the details, has begun: trains run on the viaduct, metro trains and trams under the street, cars, trams and buses in the streets, and people walk between them. The block has its materials, lamps and trees. The red masts, all wires and the signs stand too. The other details come next: weather, and the city behind. The stages and the sources stand in bean `stimming-xo4w`.
 
 ## Rules
 
@@ -33,6 +33,7 @@ Tom, 2026-12-27, on the materials and on the lamps as the next step: "Good, now 
 Tom, 2026-12-27, on the lamps and on the trees as the next step: "Good, now the trees".
 Tom, 2026-12-27, on the trees and on the masts as the next step: "Good, now the red masts".
 Tom, 2026-12-27, on the masts and on the trams' wires as the next step: "Now the tram wires".
+Tom, 2026-12-27, on the trams' wires and on the signs as the next step: "Good, now the signs".
 
 ## Controls
 
@@ -155,6 +156,19 @@ The contact wire hangs 5.31 m over the rails, where the pantographs of the train
 
 Over each tram track hangs one wire, 4.2 m over the rails. The ceiling of the covered street allows no more, and the trams' pantographs have one height. In the open the real wires hang higher. 16 grey poles, 7.6 m high, hold them with an arm over the tracks. In the covered street, under the bridge and on the two lower levels short holders hang from the ceiling. The metro takes its power from a rail, so it has no wire. Street View shows such poles beside avenue Fonsny. Their places are guesses.
 
+## Signs
+
+No sign has a name, a line number or a logo. The numbers are the track numbers of the map.
+
+| Place | Signs |
+|---|---|
+| Platforms | Blue boards with the two track numbers and an arrow to each side: on the end of each roof, and two under it. Small dark screens with lines of light |
+| Hall under the tracks | Over each stair, the numbers of the tracks up there. One big dark board with amber lines |
+| Ticket hall, metro, covered street | Blue boards with arrows and pictures of a train, a tram, a bus and stairs |
+| Streets | The blue sign before each crossing over a road for cars, a no entry sign at the covered street, and poles at the stops of the buses and the trams |
+
+The kinds of sign follow photographs. The real boards on the platforms show the station's name, where ours show the numbers. All places are guesses. The lines on the screens are not text, and they do not change.
+
 ## Trains
 
 One train at a time on each of tracks 3 to 21. It runs in at up to 47 km/h, brakes, stands for 30 seconds to 2 minutes with its doors open on the platform's side, and leaves. About five trains move at any time.
@@ -258,7 +272,7 @@ None.
 
 ## Tests and QA
 
-`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs` and `tests/brussels-wires.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person.
+`tests/brussels.test.mjs`, `tests/brussels-streets.test.mjs`, `tests/brussels-people.test.mjs`, `tests/brussels-lamps.test.mjs`, `tests/brussels-trees.test.mjs`, `tests/brussels-wires.test.mjs` and `tests/brussels-signs.test.mjs`: each of the 19 tracks finds its way through the switches to the city. The tracks lie on the viaduct, and a train clears every platform. A tram fits in the covered street. The metro's platforms stand in their room, a train clears them, and the stairs land on a floor. The tower stands whole on the block. Everybody stands on a floor. In 30 minutes of the timetable no two trains touch, and no two hold ways that cross. The trains never jump, stop beside their platforms, and open their doors only there and only on that side. Every track gets its turn. The metro fits its platform. Every way of the cars stays on the road and clears the bridge's columns. Every tram clears its platforms, the columns and the tunnel's mouth. Every bus keeps to the road and clears the columns. In 15 minutes no car, bus or tram touches another one, none drives too fast, and none gets stuck. A way leads from each stop and gate to each other one. In 4 minutes people board everywhere, nothing that drives meets them, and nobody waits 3 minutes at a crossing. No post and no trunk stands in the way of a car, a tram, a bus or a person.
 
 ## Known issues
 
@@ -267,6 +281,7 @@ None.
 - The platform roofs' height, and the size of the arched roof on the west side, are guesses from photographs.
 - The map puts some platforms up to half a metre too near to a track. The bake moves those edges to their place beside the track.
 - The sun is right at noon only. The shared sun moves the other way on this map, so the afternoon light comes from the east.
+- The bus stops have no shelters. The platform of tracks 3 and 4 has no board under a roof, since the arched roof covers it.
 - The wires have no insulators, and no wire crosses the junction before the station.
 - On 2026-12-27 one person stood on avenue Fonsny, off any crossing, in one view of the page. It did not come back in 7 minutes on the page and in 53 simulated runs of 4 minutes. The cause is not known.
 - No stairs lead to the platform of tracks 21 and 22, nor to the narrow platforms under the street. The people there only stand.

@@ -17,7 +17,7 @@ import { camera, fill, scene, WORLD } from './world.ts';
  * brick is the buff brick of the station, floor the paving, bed the ballast, and red and ochre are the columns of the two metro levels. */
 const COLOURS: Partial<Record<Tone, number>> = {
   slab: 0x79756c, floor: 0x857d70, pale: 0x8f8b81, wall: 0x7d796f, soil: 0x463a31, bed: 0x50473f, road: 0x4f5052, steel: 0x50565a, zinc: 0x90959a, glass: 0x35434a, rail: 0x6d5946,
-  brick: 0x9e8a68, cream: 0xaea896, curb: 0x85837b, paint: 0xbdbbb3, yellow: 0xc79a1c, red: 0x94281e, ochre: 0xb8591c, black: 0x202326, white: 0xc3c2bc,
+  brick: 0x9e8a68, cream: 0xaea896, curb: 0x85837b, paint: 0xbdbbb3, yellow: 0xc79a1c, red: 0x94281e, ochre: 0xb8591c, black: 0x202326, white: 0xc3c2bc, blue: 0x1e468c,
 };
 export const TONE = Object.fromEntries((Object.keys(TONES) as Tone[]).map(t => [t, new Color(COLOURS[t] ?? TONES[t])])) as Record<Tone, Color>;
 /** The puddles' mirror. It rests while the place is dry. */

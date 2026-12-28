@@ -10,6 +10,7 @@ import { lamps } from './scene/lamps.ts';
 import { LIGHTS, RAYS } from './scene/light.ts';
 import { levels, shell, stairs } from './scene/metro.ts';
 import { tramWires } from './scene/tramwires.ts';
+import { signs } from './scene/signs.ts';
 import { trees } from './scene/trees.ts';
 import { climbs, doors, face, platforms, tracks, viaduct } from './scene/viaduct.ts';
 import { wires } from './scene/wires.ts';
@@ -18,6 +19,6 @@ import { STAGE } from './setup.ts';
 import { chosen, DAY, HOURS, LOOP } from './time.ts';
 import { VIEW } from './view.ts';
 
-for (const build of [soil, streets, buildings, shell, levels, stairs, viaduct, face, doors, tracks, platforms, climbs, crossings, lamps, trees, wires, tramWires]) build();
+for (const build of [soil, streets, buildings, shell, levels, stairs, viaduct, face, doors, tracks, platforms, climbs, crossings, lamps, trees, wires, tramWires, signs]) build();
 PARTS.weld();
 boot({ stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE, begin() { DAY.set(HOURS[chosen()]); }, wet: () => false });
