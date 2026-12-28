@@ -61,15 +61,10 @@ def mix(a, b, k):
 
 def warp(e, n):
     """The composed far view, one map for land and buildings alike.
-    Past 900 m things draw nearer and spread, so downtown shows 1.3 times as large.
-    The far shore swings left and its peaks stand taller. """
+    Downtown keeps its true place and size. Past it, the far shore swings left and its peaks stand taller."""
     if not COMPOSED:
         return e, n
-    r, b = math.hypot(e, n), math.degrees(math.atan2(e, n)) % 360
-    # Only the part round downtown moves, so the inlet and its far shore stay whole.
-    near = smooth(900, 2500, r) * (1 - smooth(5200, 7600, r)) * (1 - smooth(16, 44, abs(b - 277)))
-    shore = smooth(3200, 7500, r)
-    b, r = math.radians(277 + (b - 277) * (1 + 0.3 * near) - 13 * shore), r * (1 - 0.23 * near)
+    r, b = math.hypot(e, n), math.atan2(e, n) - math.radians(13 * smooth(5200, 7600, math.hypot(e, n)))
     return math.sin(b) * r, math.cos(b) * r
 
 
@@ -1516,7 +1511,7 @@ def skin(s, east, own):
 # Each stands on its real site. The heights come from the map and from the city's survey.
 def site(e, n):
     x, y = e * math.cos(AXIS) - n * math.sin(AXIS), e * math.sin(AXIS) + n * math.cos(AXIS)
-    z = ground_z(x, y) * (1 + 0.35 * smooth(3200, 7500, math.hypot(e, n)) if COMPOSED else 1)
+    z = ground_z(x, y) * (1 + 0.35 * smooth(5200, 7600, math.hypot(e, n)) if COMPOSED else 1)
     return (*warp(e, n), z)
 
 
@@ -1878,7 +1873,7 @@ for s in D['city']:
     if taken(cx, cy, s):
         continue
     ex, ey = warp(cx, cy)
-    base = s['base'] * (1 + 0.35 * smooth(3200, 7500, math.hypot(cx, cy)) if COMPOSED else 1)
+    base = s['base'] * (1 + 0.35 * smooth(5200, 7600, math.hypot(cx, cy)) if COMPOSED else 1)
     # The parts of one tower share its colour.
     own = random.Random(s['tower']) if 'tower' in s else R
     # One factor for all three channels. Three would turn concrete lilac and mint.
@@ -1956,7 +1951,7 @@ for j, r in enumerate(D['radii']):
         # The arranged ground covers this part, so the map's ground sinks under it.
         z -= 6 * smooth(0, 25, min(228 - abs(x), y + 32, 618 - y))
         if COMPOSED and z > 0:
-            z *= 1 + 0.35 * smooth(3200, 7500, r)
+            z *= 1 + 0.35 * smooth(5200, 7600, r)
         e, n = warp(e, n)
         v.append((e, n, z))
         sea.append(1.0 if wet else 0.0)
