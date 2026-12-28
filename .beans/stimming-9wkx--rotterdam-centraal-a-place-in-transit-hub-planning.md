@@ -117,7 +117,7 @@ One big old office block of 104 x 107 m (Groothandelsgebouw) stands on the left,
 
 The metro station lies inside the block, 125 m behind the front, with the bicycle park and the Weena tunnel before it. To show it, the ground before it must open in a low view from the front. The kit opens the ground from the back only (`earth` in `shared/diorama/cut.ts`). Opening it from the front is a small change in the kit, with its own bean and Tom's yes, by way of the Transit hub session. Without it, only the metro's two tunnel ends show. So far behind the front the station may show little even then: try it on the grey block before the kit changes.
 
-The first view (proposal): from the south side of the Weena, about 130 m up, north to the station. The road lies in front. The steel point comes to the viewer, the trams stand right, the buses left, and the glass roof lies behind.
+The first view (Tom, 2026-12-27: "Over the Weena"): from the south side of the Weena, about 130 m up, north to the station. The road lies in front. The steel point comes to the viewer, the trams stand right, the buses left, and the glass roof lies behind.
 
 ## The two main shapes
 
@@ -273,11 +273,14 @@ What they show:
 
 - [x] Block A or B? Block B. Tom, 2026-12-27: "All tracks and Weena"
 - [x] The download of the five data sets? Tom, 2026-12-27: "Yes, download them"
-- [ ] The first view, from the Weena to the station? Pick: yes
-- [ ] The ground before the metro station opens in a low view, as an addition to the kit? Pick: yes
+- [x] The first view? Tom, 2026-12-27: "Over the Weena"
 - [ ] Colours in the style of the real trains, trams, metro and buses, with no names? Pick: yes
 - [ ] The words CENTRAAL STATION and the clock on the front, as in life? Pick: yes
-- [ ] The new fast yellow train as an extra shared model, later? Pick: later
+
+For later, not needed to end the planning:
+
+- After the grey block: does the ground before the metro station open in a low view, as an addition to the kit?
+- After the trains: the new fast yellow train as an extra shared model?
 
 ## Planning checklist (no build item)
 
