@@ -367,3 +367,16 @@ test('the dutch livery changes the colours of the one-floor train, and not its s
   });
   assert.equal(dutch, plain);
 });
+
+test('the rotterdam livery gives the tram its own colours and front, and not another size', () => {
+  for (const body of ['tramCab', 'tramHung', 'tramMid']) {
+    const [plain, own] = [undefined, 'rotterdam'].map(livery => {
+      const { V, meshes } = world();
+      V.body(body, 1, { livery });
+      for (const m of meshes) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite), `${body}: a point is not a number`);
+      return { size: box(meshes), colours: new Set(Array.from({ length: meshes[0].geometry.attributes.color.count }, (_, i) => meshes[0].geometry.attributes.color.getX(i).toFixed(3))) };
+    });
+    assert.ok([...own.colours].some(c => !plain.colours.has(c)), `${body}: no new colour`);
+    for (const end of ['min', 'max']) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(own.size[end][k] - plain.size[end][k]) < 0.02, `${body} ${end} ${k}`);
+  }
+});

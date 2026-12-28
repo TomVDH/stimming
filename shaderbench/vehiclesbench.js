@@ -55,7 +55,7 @@ export function make(canvas, ctx) {
   // The bendy bus's rear body hangs on the front one at the joint.
   const REAR = (BUS.last - BUS.joint) / 2, SWAY = { cityBus: front, bendyFront: front, bendyRear: hung, coach: front, coachFront: front, coachRear: hung, rapidFront: front, rapidRear: hung };
   // The one-floor train has its own second livery.
-  const LIVERY = ['flemish', 'brussels'], TRAIN_LIVERY = [undefined, 'dutch'];
+  const LIVERY = ['flemish', 'brussels', 'rotterdam'], TRAIN_LIVERY = [undefined, 'dutch'];
   // With less motion the lamps stay lit, so one picture is enough.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let vals = { kind: 'sedan', livery: 0, signal: 0, stop: 1, paint: FIRST, yaw: 35, pitch: 12, zoom: 1, doors: 0, ...V.values }, shown = false, playing = false, raf = 0, last = 0, time = 0, speed = 0, way = 0;

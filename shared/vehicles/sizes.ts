@@ -6,8 +6,9 @@ export type BodyId = 'cityBike' | 'farBike' | 'cityBus' | 'bendyFront' | 'bendyR
 export type CarKind = 'sedan' | 'hatch' | 'van' | 'pickup' | 'clown' | 'covered' | 'small' | 'estate' | 'suv' | 'evhatch' | 'evsedan' | 'compact';
 export type BusKind = 'bus' | 'bendy' | 'trolley' | 'trolleyBendy' | 'rapid';
 /** The colours of a tram, a bus or a subway train. flemish is white, black and yellow; brussels is silver, gold and copper.
- * dutch is for the one-floor train: white, with a blue window band and yellow doors. */
-export type Livery = 'flemish' | 'brussels' | 'dutch';
+ * dutch is for the one-floor train: white, with a blue window band and yellow doors.
+ * rotterdam is for the tram: silver over grey, with a red and green block and its own front. */
+export type Livery = 'flemish' | 'brussels' | 'dutch' | 'rotterdam';
 export type TrainKind = 'tram' | 'train' | 'ic' | 'hst' | 'double' | 'subway' | 'metro' | 'firstMetro' | 'shunter' | 'freight' | 'hstRed' | 'hstBlue' | 'commuter';
 
 /** Each car: length, width, height, wheelbase and wheel radius. */
