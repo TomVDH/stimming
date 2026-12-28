@@ -25,7 +25,8 @@ A hand moves the camera along the tower, taps a window to work its shutters, and
 - WebGPU is primary (Tom, 2026-12-21). Make and verify fixes in `gpu/main.js` and its modules first. `/sonder/` uses `shared/backend.js` and runs the same TSL scene on WebGL2 when needed. `?gpu` and `?gl` force a backend. `next.html` forwards to the main page.
 - `webgl.html` runs the older GLSL implementation in `main.js`. `?psx`, `?egg` and `?main` open it for their special previews. The GLSL shader keys and compile instructions below apply to that implementation.
 
-- Rooms are drawn in a shader, not as meshes. Keep new room things as set rows in `shared/megacity/near/sets.js` where possible.
+- The main page draws rooms in a shader. Keep new room things as set rows in `shared/megacity/near/sets.js` where possible.
+- `gpu/spike-interiors.html?gpu&surface&seed=7` compares one tower. A draws 3D rooms with the room shader's materials and lighting. B uses the original shader. Omit `surface` to walk inside the separate 3D model with baked lighting. Neither trial runs on the main page.
 - `near/layout.js` furnishes each room once, before drawing. Each piece claims its space, so no two overlap. The shader reads the result and picks no furniture. A new piece needs a set row and a rule there; `tests/sonder-layout.test.mjs` checks the rules.
 - Bump the shader cache key (`rooms-near-N`, `rooms-slab-N`) on every shader change.
 - A room has one record for all its windows: `plans.shell` from `vanPlans`, read as `tShell`. It holds the wing, the front, the glass runs and the front's pitch. Never derive these per face.
@@ -201,11 +202,11 @@ Tuned in the Dev sheet: exposure, bloom, bloom threshold, grain, city glow, clou
 | Pixel ratio | Main page: `shared/detail.js`, scales 1, 0.85, 0.7. On automatic scale, High falls back to the Standard pixel budget. Low caps the base at one pixel per CSS pixel. Dev render scale supplies its own base. |
 | Slow-frame step | Main page: after 4 s, 2 s below 38 fps steps down. The watch includes Slow TV and skips intentional Film waits. A Quality change resets it. The older GLSL page has its own four rungs. |
 | Frame queue | Native WebGPU allows two unfinished frames in play. When both slots are busy the next draw waits, then takes the latest input. `?bench` measures the chosen resolution without automatic steps. |
-| Idle | The loop stops when nothing moves; `?bench` halts it |
+| Idle | Slow TV stops the loop at sleep. The main page's `?bench` draws fixed views without starting the TV loops or preloading sound. |
 | Texture updates | Above 7 cm per pixel at the hero, figure rows refresh at least 120 ms apart and TVs at most 10 times a second. Only changed video frames update the TV texture |
-| Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. Mac pane, 2026-12-15, CPU profile: the room book went up by row copy and the main thread waited on the GPU (20 of 22 s in `getParameter`); whole uploads brought frames from 69 to about 35 ms with the thread 91% idle. High and low tier rows are still to measure Tom's machine, 2026-12-17, RTX 3070, D3D11: cold first frame 40.8 s before one compile per shader, 26.1 to 26.5 s after; with the light rooms 3.8 to 4.5 s, full rooms at 16.6 to 17.5 s; warm 3.2 s. Bench, medium, 1291x1161: medians 8.4 to 11.2 ms. |
+| WebGPU measurements | See [release plan, wave 0](../plans/sonder-release.md#wave-0-measure-first) for fixed views in the pane. |
+| Earlier GLSL measurements | RTX 3070, D3D11: light rooms at 3.8 to 4.5 s, full rooms at 16.6 to 17.5 s. Medium, 1291x1161: medians 8.4 to 11.2 ms. |
 | Start-up | Shaders compile behind the intro (`compileAsync`), the bokeh pass runs until the page starts, and both edge passes draw once; the furniture layouts name the rare rooms, with no GPU read; TV loops arm after the first frame; the sound files decode ahead and the article loads once the opening starts, with no sound switched on; egg cards compile when an event fires |
-| Measured | Tom's machine, 2026-12-14: medium tier, 1323x1133, load 2436 ms, compile 576 ms, medians 8.4 to 9.5 ms, 6.9 to 7.4 M triangles. High and low tier rows are open. |
 
 ## State and storage
 
@@ -233,7 +234,7 @@ Dev values persist through `devrows`.
 ## Known issues
 
 - Walls, ceilings, dimmer levels, rounded slabs and roof lights wait for Tom's eye (bean `stimming-qp1w`).
-- Bench rows on high and low tier are missing.
+- High still exceeds the frame budget. The phone check and a sustained run in play remain open.
 - Dark-room fixture skip and per-face decor hiding are not done.
 - Plant outlines (plan 3.3) and the 3.4 sky garden redo are open.
 
