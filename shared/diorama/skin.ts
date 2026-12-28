@@ -112,10 +112,10 @@ Skin skin(vec3 p, vec3 n, vec3 c) {
     k.rough = clamp(0.93 - 0.14 * wide.y + 0.1 * (grit.y - 0.5), 0.55, 1.0);
     k.normal = normalize(n + sfSlope(p, n, 2.9) * uRelief * 0.7 + sfSlope(p + 2.3, n, 0.9) * uRelief * 0.3);
   } else if (tone(${at('paint')})) {
-    // Road paint, worn through to the asphalt in spots.
-    vec4 near = sfTone(p, n, 1.7), fine = sfTone(p, n, 6.1);
-    float worn = smoothstep(0.62, 0.86, near.y * 0.6 + fine.y * 0.5);
-    k.color = mix(c * (0.9 + 0.2 * fine.y), vec3(0.13), worn * 0.7);
+    // Road paint, worn through to the asphalt in spots. Some stretches have had more traffic than others.
+    vec4 near = sfTone(p, n, 1.7), fine = sfTone(p, n, 6.1), wide = sfTone(p + 6.6, n, 0.12);
+    float worn = smoothstep(0.62, 0.86, near.y * 0.6 + fine.y * 0.5 + 0.55 * (wide.y - 0.5));
+    k.color = mix(c * (0.9 + 0.2 * fine.y) * (1.0 - 0.25 * smoothstep(0.4, 0.8, wide.y)), vec3(0.13), worn * 0.7);
     k.rough = mix(0.55, 0.9, worn);
     k.normal = normalize(n + sfSlope(p, n, 6.1) * uRelief * 0.7);
   } else if (tone(${at('brick')}) && !flatTop) {
@@ -227,7 +227,7 @@ vec3 soak(vec3 p, vec3 n, inout Skin k, inout vec2 slope) {
 
 /** Makes the surfaces. values holds the knobs of SKIN_FX: call tune() after a change. */
 export function makeSkin({ renderer, paving, roofs, top, wet, cover, drains = 'false', values = { ...SKIN_FX.defaults } }: SkinPlace) {
-  const S = makeSurfacesGL(THREE, renderer), env = daySky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
+  const S = makeSurfacesGL(THREE, renderer, { mixed: true }), env = daySky(renderer), names = Object.keys(TONES), at = (t: string) => names.indexOf(t).toFixed(1);
   const glsl = GLSL(S.glsl, paving, v3(TONES.glass.clone().multiplyScalar(0.6).toArray()), at), rain = RAIN(roofs, top, `(${drains})`, cover).replace('GRASS', at('grass')).replace('BED', at('bed')).replace('LEAF', at('leaf')).replace('SPRAY', at('spray'));
   const knobs = { detail: { value: 0 }, relief: { value: 0 }, shine: { value: 0 }, glow: { value: 0 } };
   /** Takes the knobs again. */

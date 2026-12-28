@@ -93,13 +93,9 @@ void main() {
   gl_FragColor = vec4(-dx, -dy, open, h);
 }`;
 
-/** The surfaces' GLSL for host shaders. tile is the tile's width in metres. */
-const SURF = (tile: number) => /* glsl */`
-uniform sampler2D sfRelief, sfShape;
-struct Surf { vec3 color; float rough; vec3 normal; float ao; float coat; };
-vec2 sfHash(vec2 p) { vec3 b = fract(vec3(p.x, p.y, p.x) * vec3(0.1031, 0.103, 0.0973)), a = b + dot(b, b.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
-// Each face takes the two axes that lie in it. Rounded edges blend three ways.
-vec3 sfWeights(vec3 n) { vec3 w = pow(abs(n), vec3(6.0)); return w / (w.x + w.y + w.z); }
+/** One read a plane: the tile comes back every tile's width. */
+const PLAIN = (tile: number) => /* glsl */`
+vec4 sfRead(sampler2D t, vec2 u) { return texture(t, u); }
 vec4 sfTone(vec3 p, vec3 n, float k) {
   vec3 w = sfWeights(n);
   p = p / ${tile.toFixed(3)} * k;
@@ -116,13 +112,36 @@ vec3 sfSlope(vec3 p, vec3 n, float k) {
   p = p / ${tile.toFixed(3)} * k;
   vec2 X = texture(sfShape, p.zy + 0.37).xy, Y = texture(sfShape, p.xz).xy, Z = texture(sfShape, p.xy + 0.71).xy;
   return vec3(0.0, X.y, X.x) * w.x + vec3(Y.x, 0.0, Y.y) * w.y + vec3(Z.x, Z.y, 0.0) * w.z;
+}`;
+/** Soft patches take the tile from other places, so it never comes back in step. After Inigo Quilez, "texture repetition", the third way.
+ * A plane with no share costs nothing, so a flat face reads each tile twice and the patches once. */
+const MIXED = (tile: number) => /* glsl */`
+vec4 sfPatch(sampler2D t, vec2 u, vec2 dx, vec2 dy) {
+  // The stain itself draws the patches, at a slow turn and scale.
+  float l = textureGrad(sfRelief, vec2(u.x * 0.113 + u.y * 0.071, u.y * 0.113 - u.x * 0.071) + 0.23, dx * 0.13, dy * 0.13).y * 9.0, i = floor(l), f = l - i;
+  vec4 a = textureGrad(t, u + sin(vec2(3.0, 7.0) * i), dx, dy), b = textureGrad(t, u + sin(vec2(3.0, 7.0) * (i + 1.0)), dx, dy);
+  return mix(a, b, smoothstep(0.2, 0.8, f));
 }
+vec4 sfRead(sampler2D t, vec2 u) { return sfPatch(t, u, dFdx(u), dFdy(u)); }
+// Reads a tile on the three planes. x, y and z hold a plane's read, and stay 0 where it has no share.
+#define SF_PLANES(t) vec3 w = sfWeights(n); p = p / ${tile.toFixed(3)} * k; vec3 dx = dFdx(p), dy = dFdy(p); vec4 X = vec4(0.0), Y = vec4(0.0), Z = vec4(0.0); if (w.x > 0.004) X = sfPatch(t, p.zy + 0.37, dx.zy, dy.zy); if (w.y > 0.004) Y = sfPatch(t, p.xz, dx.xz, dy.xz); if (w.z > 0.004) Z = sfPatch(t, p.xy + 0.71, dx.xy, dy.xy);
+vec4 sfTone(vec3 p, vec3 n, float k) { SF_PLANES(sfRelief) return X * w.x + Y * w.y + Z * w.z; }
+float sfCavity(vec3 p, vec3 n, float k) { SF_PLANES(sfShape) return X.z * w.x + Y.z * w.y + Z.z * w.z; }
+vec3 sfSlope(vec3 p, vec3 n, float k) { SF_PLANES(sfShape) return vec3(0.0, X.y, X.x) * w.x + vec3(Y.x, 0.0, Y.y) * w.y + vec3(Z.x, Z.y, 0.0) * w.z; }`;
+/** The surfaces' GLSL for host shaders. tile is the tile's width in metres. mixed hides that the tile comes back. */
+const SURF = (tile: number, mixed: boolean) => /* glsl */`
+uniform sampler2D sfRelief, sfShape;
+struct Surf { vec3 color; float rough; vec3 normal; float ao; float coat; };
+vec2 sfHash(vec2 p) { vec3 b = fract(vec3(p.x, p.y, p.x) * vec3(0.1031, 0.103, 0.0973)), a = b + dot(b, b.yzx + 33.33); return fract((a.xx + a.yz) * a.zy); }
+// Each face takes the two axes that lie in it. Rounded edges blend three ways.
+vec3 sfWeights(vec3 n) { vec3 w = pow(abs(n), vec3(6.0)); return w / (w.x + w.y + w.z); }
+${mixed ? MIXED(tile) : PLAIN(tile)}
 // White paint on cast concrete: stains, rain streaks, and grey where it has worn.
 Surf sfConcrete(vec3 p, vec3 n, vec3 color, vec3 raw, float k, float wear) {
   vec4 near = sfTone(p, n, 1.0), fine = sfTone(p.yzx, n.yzx, 5.3), wide = sfTone(p + 5.1, n, 0.23);
   float upright = 1.0 - smoothstep(0.3, 0.75, abs(n.y));
   // One stretched read of the stain gives rain its long marks.
-  float run = texture(sfRelief, vec2((p.x + p.z) * 0.9, p.y * 0.045) / ${tile.toFixed(3)} * 3.0).y;
+  float run = sfRead(sfRelief, vec2((p.x + p.z) * 0.9, p.y * 0.045) / ${tile.toFixed(3)} * 3.0).y;
   float streak = smoothstep(0.5, 0.95, run) * upright;
   float dirt = clamp((wide.y - 0.35) * 0.5 + (near.y - 0.5) * 0.35, 0.0, 1.0);
   float worn = smoothstep(0.68, 0.78, near.y * 0.45 + wide.y * 0.35 + fine.y * 0.28 + (wear - 0.35) * 0.6);
@@ -275,8 +294,8 @@ void sfDamp(inout Surf s, vec3 p, vec3 n, float wet) {
   s.coat = max(s.coat, film);
 }`;
 
-/** Bakes the tiles and returns the surfaces' GLSL and uniforms. tile is the tile's width in metres. */
-export function makeSurfacesGL(three: SurfThree, renderer: WebGLRenderer, { size = 1024, tile = 2.4 } = {}) {
+/** Bakes the tiles and returns the surfaces' GLSL and uniforms. tile is the tile's width in metres. mixed hides that the tile comes back, for faces that are much wider. */
+export function makeSurfacesGL(three: SurfThree, renderer: WebGLRenderer, { size = 1024, tile = 2.4, mixed = false } = {}) {
   const target = () => new three.WebGLRenderTarget(size, size, {
     type: three.HalfFloatType, depthBuffer: false, wrapS: three.RepeatWrapping, wrapT: three.RepeatWrapping,
     minFilter: three.LinearMipmapLinearFilter, magFilter: three.LinearFilter, generateMipmaps: true, anisotropy: 8,
@@ -300,7 +319,7 @@ export function makeSurfacesGL(three: SurfThree, renderer: WebGLRenderer, { size
     /** The uniforms of glsl. */
     u: { sfRelief: { value: relief.texture as Texture }, sfShape: { value: shape.texture as Texture } },
     /** Surf, sfTone, sfCavity, sfSlope, sfConcrete, sfPavers, sfMetal and sfSteel. */
-    glsl: SURF(tile),
+    glsl: SURF(tile, mixed),
     /** A ship's surfaces, to paste after glsl: sfHull, sfTide, sfAlloy, sfGrip, sfRubber and sfDamp. WebGL2 only: surfaces.ts has no half of them yet. */
     marine: MARINE(tile),
     dispose() { relief.dispose(); shape.dispose(); },

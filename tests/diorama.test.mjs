@@ -311,3 +311,13 @@ test('the far ridge stands at its true heading and angle, near outlines first, a
   // The near outline draws first, and flat land draws nothing.
   assert.ok(index.slice(0, 240).every(k => k < 82) && index.slice(240).every(k => k >= 82) && index.length === 240 + 6 * 21);
 });
+
+test('the block hides that its relief tile comes back, and the other hosts keep the plain read', async () => {
+  const { makeSurfacesGL } = await import('../shared/surfaces-gl.ts');
+  const THREE = await import('three'), renderer = { getRenderTarget: () => null, setRenderTarget() {}, render() {} };
+  const plain = makeSurfacesGL(THREE, renderer).glsl, mixed = makeSurfacesGL(THREE, renderer, { mixed: true }).glsl;
+  // Both have the same functions, so a host changes nothing but the option.
+  const names = glsl => [...glsl.matchAll(/^(?:vec4|vec3|vec2|float|Surf) (sf\w+)\(/gm)].map(m => m[1]).filter(n => n !== 'sfPatch').sort();
+  assert.deepEqual(names(plain), names(mixed));
+  assert.ok(!plain.includes('textureGrad') && !/[^d]texture\(/.test(mixed));
+});
