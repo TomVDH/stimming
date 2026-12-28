@@ -165,4 +165,5 @@ Tom approved the first optimization.
 
 Trees, 2026-12-28. Tom supplied realistic_trees_collection.glb and said "Build the trial tree".
 - [x] One trial tree: Yard tree.070, 9.6 m, 980 triangles, from the model EZTree0.Large. Saved East Van Vista - Trial tree.blend beside the other iterations; Shore keeps its checksum. Only this plant changed in the packed file, so it was swapped in without new visibility rays: card trees stay out of the cut. WebGPU, 1226 by 1820, Tom's camera, 17 paired batches: 38.0 ms with the tree, 38.2 ms without, 38.2 ms with no yard trees at all.
-- [ ] Tom judges the trial tree, then the rest of the collection.
+- [x] Tom judged the trial tree and said "Replace the rest". All 136 yard trees now come from the collection: four shapes (Large, Medium010, Large001, Large009), three levels, the same sites and heights. Yard trees: 56,362 triangles; the scene 511,950. Saved East Van Vista - Yard trees.blend from Shore. The plants were swapped into the packed file without new visibility rays, since card trees stay out of the cut. WebGPU, 772 by 846, paired batches of six frames, trees on against off: Tom's camera, 17 pairs, no measurable cost; the raised Roofs view, 22 pairs, 1.35 ms.
+- [ ] Tom looks at the new yard trees in the View.

@@ -33,40 +33,43 @@ test('the still scene and the plants stay in the triangle budget', () => {
   assert.ok(all > 300e3 && all < 640e3, String(all));
 });
 
-test('yard trees share six card meshes with full twig UVs and two heights of canopy', () => {
-  const cards = head.plants.filter(p => p.name.startsWith('Leaf cards ')), trees = cards.filter(p => !p.sheet);
-  assert.equal(trees.length, 6);
-  assert.equal(cards.reduce((s, p) => s + p.spots.n, 0), 136);
-  const data = { buf: body.buffer, base: body.byteOffset };
+test('the yard trees take four shapes at three levels, and keep two heights of canopy', () => {
+  const trees = head.plants.filter(p => p.name.startsWith('Leaf cards ')), data = { buf: body.buffer, base: body.byteOffset };
+  assert.equal(trees.length, 12);
+  assert.equal(trees.reduce((s, p) => s + p.spots.n, 0), 136);
+  assert.deepEqual(head.plants.filter(p => p.uv), trees);
   let tall = 0;
   for (const p of trees) {
-    const uv = unpack(data, p.uv), spots = unpack(data, p.spots);
-    assert.ok(bytes(p.mat).some(i => head.materials[i].kind === 'leaf'));
-    assert.ok(bytes(p.mat).some(i => head.materials[i].kind === 'plain'));
-    for (let i = 0; i < uv.length; i += 8) assert.deepEqual([...uv.slice(i, i + 8)], [0, 0, 1, 0, 1, 1, 0, 1]);
+    const spots = unpack(data, p.spots), [, shape, level] = p.name.match(/^Leaf cards sprig tree ([0-3]) (near|middle|far)$/);
+    assert.ok(bytes(p.mat).some(i => head.materials[i].kind === 'plain'), shape);
     const top = Math.max(...unpack(data, p.pos).filter((_, i) => i % 3 === 1));
-    for (let i = 4; i < spots.length; i += 5) if (top * spots[i] > 8) tall++;
+    for (let i = 0; i < spots.length; i += 5) {
+      if (top * spots[i + 4] > 8) tall++;
+      const far = Math.hypot(spots[i] - head.eye[0], spots[i + 2] - head.eye[2]);
+      // The eye walks 18 m down the lane, so a level may end that much farther out.
+      assert.ok(level === 'near' ? far < 109 : level === 'middle' ? far >= 89 && far < 279 : far >= 259, `${p.name}: ${far}`);
+    }
   }
-  assert.ok(tall >= 20 && tall < 68);
+  assert.ok(tall >= 20 && tall < 68, String(tall));
 });
 
-test('the trial tree shows one sprig on each card and turns its normals out of the crown', () => {
-  const [tree, ...more] = head.plants.filter(p => p.sheet), data = { buf: body.buffer, base: body.byteOffset };
-  assert.equal(more.length, 0);
-  assert.equal(tree.sheet, 'sprigs');
-  assert.equal(tree.spots.n, 1);
-  const len = bytes(tree.len), uv = unpack(data, tree.uv), round = new Int8Array(bytes(tree.round));
-  assert.ok(len.reduce((s, k) => s + k - 2, 0) <= 1000);
-  assert.equal(round.length, tree.pos.n * 3);
-  let cards = 0;
-  for (let f = 0, v = 0; f < len.length; v += len[f++]) {
-    if (len[f] !== 4) continue;
-    const us = [0, 1, 2, 3].map(k => uv[(v + k) * 2]), vs = [0, 1, 2, 3].map(k => uv[(v + k) * 2 + 1]);
-    // A card takes one quarter of the sheet.
-    for (const at of [us, vs]) assert.ok(Math.abs(Math.max(...at) - Math.min(...at) - 0.5) < 1e-3 && Math.abs((Math.min(...at) * 2) % 1) < 1e-3);
-    cards++;
+test('a yard tree shows one sprig on each card, turns its normals out of the crown and holds its budget', () => {
+  const data = { buf: body.buffer, base: body.byteOffset }, most = { near: [260, 1000], middle: [112, 400], far: [48, 230] };
+  for (const tree of head.plants.filter(p => p.uv)) {
+    const len = bytes(tree.len), uv = unpack(data, tree.uv), [count, tris] = most[tree.name.split(' ').at(-1)];
+    assert.equal(tree.sheet, 'sprigs');
+    assert.ok(len.reduce((s, k) => s + k - 2, 0) <= tris, tree.name);
+    assert.equal(bytes(tree.round).length, tree.pos.n * 3);
+    let cards = 0;
+    for (let f = 0, v = 0; f < len.length; v += len[f++]) {
+      if (len[f] !== 4) continue;
+      const us = [0, 1, 2, 3].map(k => uv[(v + k) * 2]), vs = [0, 1, 2, 3].map(k => uv[(v + k) * 2 + 1]);
+      // A card takes one quarter of the sheet.
+      for (const at of [us, vs]) assert.ok(Math.abs(Math.max(...at) - Math.min(...at) - 0.5) < 1e-3 && Math.abs((Math.min(...at) * 2) % 1) < 1e-3);
+      cards++;
+    }
+    assert.equal(cards, count, tree.name);
   }
-  assert.equal(cards, 260);
 });
 
 test('near yard trees stay below the sightline to the waterfront', () => {

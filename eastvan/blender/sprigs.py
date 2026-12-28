@@ -1,6 +1,6 @@
-"""One yard tree from a detailed model: a light trunk, and cards that show four baked sprigs.
-Blender -b -P sprigs.py -- bake trees.glb EZTree0.Large leaf-sprigs.png sprigs.blend
-Blender -b shore.blend -P sprigs.py -- plant sprigs.blend "Yard tree.070" trial.blend
+"""Yard trees from detailed models: light trunks, and cards that show four baked sprigs.
+Blender -b -P sprigs.py -- bake trees.glb leaf-sprigs.png sprigs.blend
+Blender -b shore.blend -P sprigs.py -- plant sprigs.blend trees.blend
 The model is Realistic Trees Collection by Jungle Jim, CC BY 4.0. Keep the file itself out of the repo.
 """
 from pathlib import Path
@@ -12,25 +12,15 @@ from mathutils import Matrix, Vector
 
 # The model stands this tall, in metres, while it is made. Plants scale it.
 TALL = 6.0
-# Leaf clusters. Each one takes a card that faces out and a card that stands across it.
-CLUSTERS, LIMBS, WOOD = 130, 22, 460
+# The first model gives the sprigs. A model takes the plain leaves or the warm ones.
+MODELS = {'EZTree0.Large': '', 'EZTree0.Medium010': ', warm', 'EZTree1.Large001': '', 'EZTree1.Large009': ', warm'}
+# Leaf clusters, limbs and wood triangles, then the metres from the walk where a level ends.
+# Each cluster takes a card that faces out and a card that stands across it.
+LEVELS = {'near': (130, 22, 460, 90), 'middle': (56, 14, 150, 260), 'far': (24, 4, 60, math.inf)}
+# The walk down the lane, in metres.
+WALK = 18
 # The sheet holds two by two sprigs: two from the front, then two from the side.
 TILE, SPREAD = 256, 0.03
-
-
-def pieces(mesh):
-    """The number of the loose part that each face belongs to."""
-    up = list(range(len(mesh.vertices)))
-
-    def root(i):
-        while up[i] != i:
-            up[i] = up[up[i]]
-            i = up[i]
-        return i
-    for f in mesh.polygons:
-        for v in f.vertices[1:]:
-            up[root(v)] = root(f.vertices[0])
-    return np.array([root(f.vertices[0]) for f in mesh.polygons])
 
 
 def clusters(points, n):
@@ -102,15 +92,9 @@ def channels(px, mean):
     return out
 
 
-def bake(glb, name, sheet, out):
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(glb))
-    bpy.context.view_layer.update()
-    scene = bpy.context.scene
-    obs = [o for o in scene.objects if o.type == 'MESH' and o.name.startswith(f'Tree {name}_')]
-    for o in list(scene.objects):
-        if o.type == 'MESH' and o not in obs:
-            bpy.data.objects.remove(o)
+def fitted(name):
+    """The leaves and the wood of one model, TALL high, with its foot at the origin."""
+    obs = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.startswith(f'Tree {name}_')]
     all_ = np.array([o.matrix_world @ v.co for o in obs for v in o.data.vertices])
     lo, hi = all_.min(0), all_.max(0)
     fit = Matrix.Scale(TALL / (hi[2] - lo[2]), 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]))
@@ -118,26 +102,34 @@ def bake(glb, name, sheet, out):
         world = fit @ o.matrix_world
         o.parent = None
         o.data.transform(world)
-        o.matrix_world, o.hide_render = Matrix(), True
-    leaf, wood = (next(o for o in obs if w in o.name) for w in ('leaves', 'branches'))
+        o.matrix_world = Matrix()
+    return [o for o in obs if 'leaves' in o.name], next(o for o in obs if 'branches' in o.name)
 
-    me = leaf.data
-    co, faces = np.array([v.co for v in me.vertices]), np.array([f.vertices[:] for f in me.polygons])
-    # Slivers join two twigs across the air, so they stay out.
-    a, b, c = (co[faces[:, i]] for i in range(3))
+
+def corners(leaves):
+    """The corners of the good leaf triangles, and the number of each in its mesh."""
+    co = np.array([o.data.vertices[i].co for o in leaves for f in o.data.polygons for i in f.vertices]).reshape(-1, 3, 3)
+    a, b, c = co.transpose(1, 0, 2)
     longest = np.max([np.linalg.norm(p - q, axis=1) for p, q in ((a, b), (b, c), (c, a))], 0)
+    # Slivers join two twigs across the air, so they stay out.
     good = np.where(np.linalg.norm(np.cross(b - a, c - a), axis=1) / longest ** 2 > 0.12)[0]
-    print('LEAVES', len(faces), 'good', len(good))
-    faces = faces[good]
-    middle = co[faces].mean(1)
-    mid, own = clusters(middle, CLUSTERS)
-    size = np.array([np.percentile(np.linalg.norm(co[faces[own == k]].reshape(-1, 3) - mid[k], axis=1), 92) for k in range(CLUSTERS)])
-    crown = Vector((mid.min(0) + mid.max(0)) / 2)
-    count = np.bincount(own, minlength=CLUSTERS)
-    # 0 in the middle of the crown, 1 at its rim.
-    deep = np.linalg.norm((mid - np.array(crown)) / (np.ptp(mid, 0) / 2), axis=1)
-    deep /= np.percentile(deep, 95)
+    return co[good], good
 
+
+def crown_of(tri, n):
+    """The leaf clusters of a crown: middles, owners, sizes, the crown's middle, and depth."""
+    mid, own = clusters(tri.mean(1), n)
+    size = np.array([np.percentile(np.linalg.norm(tri[own == k].reshape(-1, 3) - mid[k], axis=1), 92) for k in range(n)])
+    # 0 in the middle of the crown, 1 at its rim.
+    deep = np.linalg.norm((mid - (mid.min(0) + mid.max(0)) / 2) / (np.ptp(mid, 0) / 2), axis=1)
+    return mid, own, size, Vector((mid.min(0) + mid.max(0)) / 2), deep / np.percentile(deep, 95)
+
+
+def bake_sheet(leaf, tri, good, sheet):
+    """Shoots four sprigs onto one sheet. Gives the mean colour of the leaves."""
+    scene, n = bpy.context.scene, LEVELS['near'][0]
+    mid, own, size, crown, _ = crown_of(tri, n)
+    count = np.bincount(own, minlength=n)
     scene.render.engine, scene.cycles.device, scene.cycles.samples = 'CYCLES', 'CPU', 12
     scene.cycles.transparent_max_bounces, scene.render.film_transparent = 48, True
     scene.render.image_settings.file_format, scene.render.image_settings.color_mode = 'OPEN_EXR', 'RGBA'
@@ -145,7 +137,7 @@ def bake(glb, name, sheet, out):
     cam = scene.camera = bpy.data.objects.new('Eye', bpy.data.cameras.new('Eye'))
     cam.data.type = 'ORTHO'
     scene.collection.objects.link(cam)
-    image = next(n for n in me.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE').image
+    image = next(n for n in leaf.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE').image
     paint, shots = flat(image), []
     # The fullest clusters give the pictures, one from each side of the crown.
     best = []
@@ -161,7 +153,7 @@ def bake(glb, name, sheet, out):
         up = (Vector((0, 0, 1)) - back * back.z).normalized() if i < 2 else way
         right = up.cross(back)
         view = Matrix((right, up, back)).transposed().to_4x4()
-        on = np.array([(p @ np.array(right), p @ np.array(up)) for p in co[faces[own == k]].reshape(-1, 3)])
+        on = np.array([(p @ np.array(right), p @ np.array(up)) for p in tri[own == k].reshape(-1, 3)])
         low, high = on.min(0), on.max(0)
         x, y = (low + high) / 2
         view.translation = right * float(x) + up * float(y) + back * (Vector(mid[k]).dot(back) + 20)
@@ -188,10 +180,16 @@ def bake(glb, name, sheet, out):
     save.pixels.foreach_set(whole.astype(np.float32).ravel())
     save.filepath_raw, save.file_format = str(sheet), 'PNG'
     save.save()
+    return tint
 
-    # Keep the thick limbs. The cards hide the thin ones.
+
+def limbs_of(wood, keep, most):
+    """The thick limbs of the wood, cut down to a number of triangles. The cards hide the rest."""
+    ob = wood.copy()
+    ob.data = wood.data.copy()
+    bpy.context.scene.collection.objects.link(ob)
     bm = bmesh.new()
-    bm.from_mesh(wood.data)
+    bm.from_mesh(ob.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     left, limbs = set(bm.verts), []
     while left:
@@ -210,19 +208,32 @@ def bake(glb, name, sheet, out):
         at = np.array([v.co for v in limb])
         return sum(f.calc_area() for f in {f for v in limb for f in v.link_faces}) / max(float(np.linalg.norm(np.ptp(at, 0))), 1e-6)
     limbs.sort(key=thick, reverse=True)
-    bmesh.ops.delete(bm, geom=[v for limb in limbs[LIMBS:] for v in limb], context='VERTS')
-    bm.to_mesh(wood.data)
+    spots, held = [np.array([v.co for v in limb]) for limb in limbs], [0]
+    for i in range(1, len(limbs)):
+        # A limb stays only where it meets a kept one.
+        if len(held) < keep and any(np.linalg.norm(spots[i][:, None] - spots[k][None], axis=2).min() < 0.03 for k in held):
+            held.append(i)
+    bmesh.ops.delete(bm, geom=[v for i, limb in enumerate(limbs) if i not in held for v in limb], context='VERTS')
+    bm.to_mesh(ob.data)
     bm.free()
-    slim = wood.modifiers.new('Slim', 'DECIMATE')
-    slim.ratio = min(1, WOOD / sum(len(f.vertices) - 2 for f in wood.data.polygons))
-    bark = wood.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    slim = ob.modifiers.new('Slim', 'DECIMATE')
+    slim.ratio = min(1, most / sum(len(f.vertices) - 2 for f in ob.data.polygons))
+    bark = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    # Some limbs stop short of the cut, so the thinnest one goes.
+    return bark if len(bark.polygons) <= most * 1.1 or keep < 3 else limbs_of(wood, keep - 1, most)
 
+
+def tree(name, level, tri, wood, paints):
+    """One model at one level: its limbs, and two cards for each leaf cluster."""
+    n, keep, most, _ = LEVELS[level]
+    mid, _, size, crown, deep = crown_of(tri, n)
+    bark = limbs_of(wood, keep, most)
     at = [v.co.copy() for v in bark.vertices]
     polys = [tuple(f.vertices) for f in bark.polygons]
     normals = [bark.vertices[i].normal.copy() for f in polys for i in f]
     maps, slots = [(0, 0)] * len(normals), [0] * len(polys)
     rng = random.Random(4)
-    for k in range(CLUSTERS):
+    for k in range(n):
         here = Vector(mid[k])
         way = ((here - crown).normalized() + Vector((0, 0, 0.12))).normalized()
         for side in (False, True):
@@ -241,56 +252,88 @@ def bake(glb, name, sheet, out):
             half = float(size[k]) * rng.uniform(1.0, 1.16)
             tile, flip = (2 if side else 0) + rng.randrange(2), rng.random() < 0.5
             u0, v0 = (tile % 2) * 0.5, (tile // 2) * 0.5
-            n = len(at)
+            first = len(at)
             for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 p = here + across * x * half + up * y * half
                 at.append(p)
                 normals.append((p - crown).normalized())
                 maps.append((u0 + 0.25 * (1 - x if flip else 1 + x), v0 + 0.25 * (1 + y)))
-            polys.append((n, n + 1, n + 2, n + 3))
+            polys.append(tuple(range(first, first + 4)))
             # Deep cards lie in shade. A few at the rim are new growth.
             slots.append(1 if deep[k] < 0.62 else 3 if deep[k] > 0.8 and rng.random() < 0.3 else 2)
-    mesh = bpy.data.meshes.new('Leaf cards sprig tree')
+    mesh = bpy.data.meshes.new(f'Leaf cards sprig tree {list(MODELS).index(name)} {level}')
     mesh.from_pydata(at, [], polys)
     layer, own_ = mesh.uv_layers.new(), mesh.attributes.new('round', 'FLOAT_VECTOR', 'CORNER')
     layer.data.foreach_set('uv', [c for m in maps for c in m])
     own_.data.foreach_set('vector', [c for v in normals for c in v])
-    # The picture's light stands in the scan, so the paint is darker than the scan.
-    leaf_ = tint * np.array((0.56, 0.66, 0.62))
-    for word, a, b in (('Sprig bark', None, None), ('Sprig leaves, deep', leaf_ * 0.42, leaf_ * 0.5), ('Sprig leaves', leaf_ * 0.9, leaf_ * 1.1), ('Sprig leaves, new', leaf_ * (1.45, 1.35, 1.0), leaf_ * (1.7, 1.5, 1.05))):
-        m = bpy.data.materials.new(word)
-        if a is not None:
-            m['tint'] = json.dumps([[round(float(c), 4) for c in k] for k in (a, b)])
+    for m in paints:
         mesh.materials.append(m)
     for f, s in zip(mesh.polygons, slots):
         f.material_index = s
     mesh['leaf_cards'], mesh['leaf_sheet'] = True, 'sprigs'
     mesh.update()
-    ob = bpy.data.objects.new('Sprig tree', mesh)
-    print('SPRIG TREE', sum(len(f.vertices) - 2 for f in mesh.polygons), 'triangles', len(bark.polygons), 'wood')
-    bpy.data.libraries.write(str(out), {ob}, compress=True)
+    print('SPRIG', mesh.name, sum(len(f.vertices) - 2 for f in mesh.polygons), 'triangles', len(bark.polygons), 'wood')
+    return bpy.data.objects.new(mesh.name, mesh)
 
 
-def plant(library, name, out):
-    """Puts the sprig tree where one yard tree stands, at the same height."""
-    old = bpy.data.objects[name]
-    with bpy.data.libraries.load(str(library), link=False) as (_, dst):
-        dst.objects = ['Sprig tree']
-    mesh = dst.objects[0].data
-    bark = old.data.materials[0]
-    green = next(m for m in old.data.materials if json.loads(m['spec'])['kind'] == 'leaf')
-    for i, m in enumerate(mesh.materials):
-        if 'tint' not in m:
-            mesh.materials[i] = bark
-            continue
-        a, b = json.loads(m['tint'])
-        m['spec'] = json.dumps({**json.loads(green['spec']), 'a': a, 'b': b, 'up': 0})
-    tall = lambda me: max(v.co.z for v in me.vertices)
-    size = old.scale.z * tall(old.data) / tall(mesh)
-    # The crown keeps the old one's room between the roofs.
-    old.data, old.scale = mesh, (size,) * 3
-    bpy.data.objects.remove(dst.objects[0])
-    print('PLANTED', name, 'height', round(size * tall(mesh), 2))
+def paints_of(leaf, kind):
+    """The bark's place, then deep, plain and new leaves."""
+    made = [bpy.data.materials.get('Sprig bark') or bpy.data.materials.new('Sprig bark')]
+    for word, a, b in ((', deep', leaf * 0.42, leaf * 0.5), ('', leaf * 0.9, leaf * 1.1), (', new', leaf * (1.45, 1.35, 1.0), leaf * (1.7, 1.5, 1.05))):
+        m = bpy.data.materials.new('Sprig leaves' + kind + word)
+        m['tint'] = json.dumps([[round(float(c), 4) for c in k] for k in (a, b)])
+        made.append(m)
+    return made
+
+
+def bake(glb, sheet, out):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(glb))
+    bpy.context.view_layer.update()
+    for o in bpy.context.scene.objects:
+        o.hide_render = True
+    made, paints = set(), {}
+    for name, kind in MODELS.items():
+        leaves, wood = fitted(name)
+        tri, good = corners(leaves)
+        if not paints:
+            # The picture's light stands in the scan, so the paint is darker than the scan.
+            leaf = bake_sheet(leaves[0], tri, good, sheet) * np.array((0.56, 0.66, 0.62))
+            paints = {'': paints_of(leaf, ''), ', warm': paints_of(leaf * (1.32, 1.1, 0.9), ', warm')}
+        made |= {tree(name, level, tri, wood, paints[kind]) for level in LEVELS}
+    bpy.data.libraries.write(str(out), made, compress=True)
+
+
+def plant(library, out):
+    """Puts a sprig tree in the place of each yard tree, at the same height."""
+    scene = bpy.context.scene
+    olds = sorted((o for o in scene.objects if o.name.startswith('Yard tree')), key=lambda o: o.name)
+    with bpy.data.libraries.load(str(library), link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    shapes = {o.data.name: o.data for o in dst.objects}
+    bark = olds[0].data.materials[0]
+    green = json.loads(next(m for m in olds[0].data.materials if json.loads(m['spec'])['kind'] == 'leaf')['spec'])
+    for mesh in shapes.values():
+        mesh.materials[0] = bark
+        for m in list(mesh.materials)[1:]:
+            a, b = json.loads(m['tint'])
+            m['spec'] = json.dumps({**green, 'a': a, 'b': b, 'up': 0})
+    tall = {m: max(v.co.z for v in m.vertices) for m in {*shapes.values(), *(o.data for o in olds)}}
+    eye, ahead = scene.camera.matrix_world.translation, Vector(json.loads(scene['lane'])['ahead'][:2])
+    last, count = None, {}
+    for o in olds:
+        # The first model stands where Tom judged the trial.
+        i = 0 if o.name == 'Yard tree.070' else random.Random(o.name).choice([k for k in range(len(MODELS)) if k != last])
+        off = (o.matrix_world.translation - eye).to_2d()
+        far = (off - ahead * min(max(off.dot(ahead), 0), WALK)).length
+        level = next(k for k, v in LEVELS.items() if far < v[3])
+        mesh = shapes[f'Leaf cards sprig tree {i} {level}']
+        o.scale = (o.scale.z * tall[o.data] / tall[mesh],) * 3
+        o.data, last = mesh, i
+        count[mesh.name] = count.get(mesh.name, 0) + 1
+    for o in dst.objects:
+        bpy.data.objects.remove(o)
+    print('PLANTED', len(olds), dict(sorted(count.items())))
     assert not Path(out).exists(), 'Keep each iteration in a new file.'
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(Path(out).resolve()), compress=True, copy=True)

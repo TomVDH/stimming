@@ -61,7 +61,7 @@ The height map is resampled and warped for the picture, so the licence asks for 
 
 | Files | Source | Author | Licence | Use |
 |---|---|---|---|---|
-| `shared/tex/leaf-sprigs.png`, and one tree in `eastvan/data/alley.bin.gz` | [Realistic Trees Collection](https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) | Jungle Jim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Changed by `eastvan/blender/sprigs.py`: four sprigs baked to tone, rim and cover; trunk and limbs cut to 460 triangles; 260 cards. Tom supplied the file, 2026-12-28; it stays out of the repo |
+| `shared/tex/leaf-sprigs.png`, and the 136 yard trees in `eastvan/data/alley.bin.gz` | [Realistic Trees Collection](https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) | Jungle Jim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Changed by `eastvan/blender/sprigs.py`: four sprigs baked to tone, rim and cover; four trees at three levels, each a light trunk and limbs with 48 to 260 leaf cards. Tom supplied the file, 2026-12-28; it stays out of the repo |
 
 Looked at only, with nothing copied and no picture kept:
 
