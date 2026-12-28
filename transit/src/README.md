@@ -19,6 +19,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `ways.ts`, `sight.ts` | Ways for road vehicles, metre by metre, and what a driver sees there, for a place from a map (pure). Mechelen and Brussels use them |
 | `boards.ts` | What a board, a screen and a road sign are, for any place (pure). Brussels and Mechelen use it |
 | `crossings.ts` | Zebra crossings for a place from a map: who may go, and who stops (pure, tested). Brussels and Mechelen use it |
+| `trolley.ts` | Trolley wires for a place from a map: the cross wires between posts, the pair over a lane, and where a bus's poles reach it (pure, tested). Vancouver Waterfront uses it |
 | `hub.ts` | Classic: boot, through `shared/diorama/boot.ts`. All modules below are its own |
 | `setup.ts` | The page: `shared/diorama/stage.ts` |
 | `dims.ts` | Every size of the hub (pure, tested) |
@@ -58,6 +59,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/boards.ts` | Draws the boards, the screens and the road signs of `boards.ts` as flat shapes. Brussels and Mechelen use it |
 | `scene/riders.ts` | Who rides in the trains, the trams and the buses of any place. Brussels and Mechelen use it |
 | `scene/cars.ts` | The cars and vans of both places: the shared cars with paint, lamps and springs |
+| `scene/trolley.ts` | The same wires as parts, and the place of a bus's poles |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
