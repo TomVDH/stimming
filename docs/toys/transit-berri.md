@@ -2,13 +2,14 @@
 Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
 -->
 
-# Transit hub, Montréal: Berri-UQAM (plan)
+# Transit hub, Montréal: Berri-UQAM (`transit/src/berri/`)
 
-A plan for one more place in Transit hub ([transit.md](transit.md)). Nothing is built. It waits for Tom's word (AGENTS.md, hard rule 14). Bean `stimming-1abk`.
+A trial place in Transit hub ([transit.md](transit.md)). It opens at `?place=berri` only: the Place tray leaves it out until Tom says so.
+Stage 1 of 12 stands: the whole block in plain grey. Nothing moves yet. It waits for Tom's look. Plan: bean `stimming-1abk`; grey block: `stimming-fhi7`.
 
-Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat proposed Berri-UQAM. On the block: "A, station and square". On the first view: "Over Saint-Denis".
+Tom, 2026-12-28, in the Transit hub chat: "is there a better transit / tram / STM metro etc heavy intersection we could model -- palais des arts?" That chat proposed Berri-UQAM. On the block: "A, station and square". On the first view: "Over Saint-Denis". On the build: "Yes, build it grey".
 
-What names a source, or is marked as measured, is a fact. The blocks, the levels marked as guesses and all from "How the view gets down" on are proposals.
+What names a source, or is marked as measured, is a fact. The blocks, the levels marked as guesses and all from "How the view gets down" on are proposals, but for what "The grey block" says is built.
 
 ## Idea
 
@@ -104,7 +105,7 @@ Height 0 is the corner of rue Berri and boulevard De Maisonneuve.
 | Church tower's top | +80 m | Measured |
 | Library's roof | +21 m | Measured |
 | Rue Sainte-Catherine | -4 m | Measured |
-| Hall and its corridors | About -6 m | Guess: over the low orange room |
+| Hall and its corridors | -6.8 m | Guess: over the low orange room |
 | **Orange platforms** | -10.7 m | Source |
 | **Green platforms** | -16.8 m | Source |
 | Passage over the yellow tracks | About -22.5 m | Guess: between the green and the yellow room |
@@ -140,9 +141,9 @@ A cut face alone shows only the yellow line: the other two lie deep inside the b
 
 | From | Sinks | Then it shows |
 |---|---|---|
-| Rue Saint-Denis, the front | The soil on both sides of De Maisonneuve, to about -19.5 m, with rue Saint-Denis, the library and the university building | The yellow line along the front face. The green room comes to the viewer under its street. The orange line and the hall lie along the back of the pit |
-| Rue Saint-Hubert, the back | The square, the old terminal and their soil, to about -17.5 m | The orange line and the hall from close by, with the green line's east end. The yellow line does not show |
-| The two sides | The walls of the station's rooms | The tunnels in section, and the length of the green room |
+| Rue Saint-Denis, the front | The soil on both sides of De Maisonneuve, to -22.9 m, with rue Saint-Denis, the library and the university building | The yellow line along the front face. The yellow room loses its roof. The green room comes to the viewer under its street, open on both sides. The orange line and the hall lie along the back of the pit |
+| Rue Saint-Hubert, the back | The square, the old terminal and their soil, to -18.3 m | The orange line and the hall from close by, with the green line's east end. The yellow line does not show |
+| The two sides | Nothing | The orange and the yellow tunnel in section, under the whole city block |
 
 **It fits the kit as it is.** `makeCut()` has one foot for the walls that face the camera and one for the `earth` behind. Those are the two depths in the table. No shared file changes.
 
@@ -158,6 +159,33 @@ A cut face alone shows only the yellow line: the other two lie deep inside the b
 So the hall and the far orange platform need a low view. If that is too little on the grey block, a switch could take the two streets off. Tom decides that then.
 
 **Cars** drive on rue Saint-Denis when it sinks. Commercial–Broadway has the same case, and its answer serves: they go with the strip (`sinkBuses()`).
+
+## The grey block (built 2026-12-28)
+
+| Part | How |
+|---|---|
+| Ground | The city's heights on a grid of about 8 x 7 m. Under the houses it is filled in evenly. The library's sunken garden, 6 m deep, is in it |
+| Soil | Every room, tunnel and corridor is a box of air (`AIR` in `dims.ts`). The soil is cut round them, and so are its faces |
+| Ground that sinks | Four pieces between the two streets, with all houses, trees and cars on them |
+| Two streets | They stay, on columns. The columns' places are a guess |
+| Rooms | Three pairs of platforms, 152 m long, at their published depths. Their width is a guess |
+| Hall | A plain room over the orange line, with the round bench. No stairs yet |
+| Tracks | Rails, strips for the tyres, guide bars |
+| Trains | Plain boxes of nine cars: blue for orange and green, white for yellow |
+| Houses | Outlines from the map, one height each from the city's model. The church tower has its real height |
+
+The sun is turned, so that it shines into the station from rue Saint-Denis.
+
+**Checked, 2026-12-28**, in the hidden browser pane: the first view, the other three sides, close views, heavy rain, night, and a window of 800 x 1000. No error but the missing favicon. Not checked: frame rate, a real phone, reduced motion.
+`tests/berri.test.mjs`: the map lies on the block, the levels lie in order, each train clears its room, its tunnel and the columns, no room breaks through the ground, nothing that stays hides a line from its open side, and everybody stands on a floor.
+
+**Known issues**
+
+- The sunk ground before the station is wide and bare. The passages to the yellow line will cross it at stage 2.
+- From the square the orange platforms lie in the shade. They wait for their lamps.
+- The hall shows only at its corner. A low, close view looks into it.
+- Houses that sink cast no shadow while they stand.
+- No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## The first view
 
@@ -262,7 +290,7 @@ Guesses until the grey block stands.
 
 ## Not confirmed
 
-- The hall's floor height, and the width of the three rooms.
+- The hall's floor height and size, and the width of the three rooms.
 - The green platforms' place: the map has three stop points on that line, up to 30 m apart. The plan uses the one that fits the diagram.
 - Whether the old bus terminal still stands. The map has it.
 - Colours of both metro trains, and whether bendy buses run here.
@@ -274,4 +302,4 @@ Guesses until the grey block stands.
 2. **Which first view?** Answered: over rue Saint-Denis (Tom, 2026-12-28).
 3. **One small map file more?** Answered: yes, and it is here (Tom, 2026-12-28).
 4. The new metro train in `shared/vehicles/`?
-5. Build it grey?
+5. **Build it grey?** Answered: "Yes, build it grey" (Tom, 2026-12-28).

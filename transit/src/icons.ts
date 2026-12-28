@@ -115,7 +115,14 @@ const montreal = (id: string) => icon(id,
 <path d="${HILL}" fill="url(#${id}-e)"/>${lit(id, HILL)}<path d="M2 100H126V110H112V122H96V110H72V122H56V110H32V122H16V110H2Z" fill="url(#${id}-k)"/>
 <g class="place-go" style="--go: 5px 0"><path d="${LIGHT}" fill="url(#${id}-t)"/><path d="M12 82H82Q95 82 100 91H12Z" fill="#141a20"/><path d="M36 82H42V91H36ZM62 82H68V91H62Z" fill="#dfe4e8"/><path d="M12 95H108Q108 100 102 100H12Z" fill="url(#${id}-g)"/>${lit(id, LIGHT)}</g>`);
 
-const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, cologne, antwerp, drive, rotterdam, montreal };
+// Berri-UQAM: a street corner cut open, with three metro trains at three depths.
+const SOIL = 'M6 30H122V120H6Z', BERRI_LINES = [['o', 40, 44], ['n', 14, 68], ['y', 40, 94]] as const;
+const berri = (id: string) => icon(id,
+  fade(`${id}-e`, [[0, '#8b8378'], [1, '#4d473f']]) + fade(`${id}-r`, [[0, '#c9c6be'], [1, '#8d8a83']]) + fade(`${id}-o`, [[0, '#f59a3c'], [1, '#c4641a']]) + fade(`${id}-n`, [[0, '#4fb868'], [1, '#1f7d3b']]) + fade(`${id}-y`, [[0, '#ffd94a'], [1, '#cf9f10']]),
+  `<path d="M44 6H84V24H44Z" fill="url(#${id}-r)"/><path d="M50 11H56V18H50ZM61 11H67V18H61ZM72 11H78V18H72Z" fill="#4d5a63"/><path d="${SOIL}" fill="url(#${id}-e)"/>${lit(id, SOIL)}<rect x="2" y="22" width="124" height="10" rx="3" fill="url(#${id}-r)"/>
+${BERRI_LINES.map(([c, x, y]) => `<rect x="6" y="${y - 4}" width="116" height="22" fill="#1d1f22"/><g class="place-go" style="--go: ${c === 'n' ? -5 : 5}px 0"><rect x="${x}" y="${y}" width="74" height="16" rx="5" fill="url(#${id}-${c})"/><path d="M${x + 6} ${y + 4}H${x + 68}V${y + 9}H${x + 6}Z" fill="#141a20"/><path d="M${x + 22} ${y + 4}H${x + 28}V${y + 14}H${x + 22}ZM${x + 46} ${y + 4}H${x + 52}V${y + 14}H${x + 46}Z" fill="#fff" opacity="0.55"/></g>`).join('')}`);
+
+const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen, waterfront, cologne, antwerp, drive, rotterdam, montreal, berri };
 let made = 0;
 /** The icon as SVG text. Each one has its own ids, so two of them on one page keep their colours. */
 export const placeIcon = (place: Place) => DRAW[place](`pi${++made}`);

@@ -14,6 +14,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `brussels/`, `brussels.ts` | The Brussels place, with its own [README](brussels/README.md) |
 | `mechelen/`, `waterfront/`, `antwerp/`, `cologne/`, `rotterdam/` | More places, each with its own README and its bundle's `.ts` beside this file |
 | `montreal/`, `montreal.ts` | Gare Centrale in Montréal, with its own [README](montreal/README.md) |
+| `berri/`, `berri.ts` | Berri-UQAM in Montréal, a trial place, with its own [README](berri/README.md) |
 | `drive/`, `drive.ts` | The Drive, a trial place, with its own [README](drive/README.md) |
 | `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
 | `indexBlock.ts` | Commercial–Broadway, Brussels and Mechelen reuse identical corners after the rays read the original triangles. The shapes, colours and face order stay the same. |
