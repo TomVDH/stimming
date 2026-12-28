@@ -40,7 +40,7 @@ The opening bowl has one of each. Any cycles through both groups in tray order.
 
 ## Renderer and libraries
 
-three.js 0.186.1, WebGPU; WebGL2 on Firefox-based browsers (`shared/backend.ts`). The importmap is the cauldron's, word for word.
+Three.js 0.187.0 with the import map from `docs/standards/code.md`. Ramen uses WebGPU by default. Firefox-based browsers and `?gl` use WebGL2 (`shared/backend.ts`).
 
 ## Files
 
@@ -67,3 +67,4 @@ None.
 ## Known issues
 
 - No favicon yet (`tools/favicons.mjs`: Tom runs it).
+- Three.js warns when `src/things/lib.ts` passes `undefined` for the material side.
