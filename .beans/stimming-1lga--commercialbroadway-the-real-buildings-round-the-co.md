@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-27T07:39:23Z
-updated_at: 2026-12-27T20:57:14Z
+updated_at: 2026-12-28T00:13:45Z
 parent: stimming-1j4f
 ---
 
@@ -26,7 +26,7 @@ Seen in Street View (July 2024) and in photographs on Wikimedia Commons (2020 to
 - [x] North-east corner: brick with big windows and white bays, a glass canopy (5). Tom, 2026-12-27: "Brick house, white bays"
 - [x] South-east corner: a closed low bank, grey concrete with a deep dark roof edge, a blue fence, and a small open shop at its south end (16). Tom, 2026-12-27: "Closed grey bank"
 - [x] The upper station north of Broadway: a silver wing on five white masts with struts, and an arch over the old hall with walls of glass and fins. Tom, 2026-12-27: "Station roofs"
-- [ ] The upper station over and south of Broadway: white lattice frames and lattice walls on the bridge and the new platform's hall
+- [x] The upper station over and south of Broadway: white trusses on the bridge, a lattice on the new platform's hall, and nine hoops of tubes over the old platform. Tom, 2026-12-27: "Lattice frames"
 
 ## Notes
 
@@ -43,3 +43,5 @@ The brick house on the north-east corner stands in transit/src/broadway/northeas
 The closed bank on the south-east corner stands in transit/src/broadway/southeast.ts and scene/closed.ts. Its windows never light up. People walk round its fence (routes.ts). The advertising board on its roof is left out. All four corners of the crossing are done.
 
 The two roofs north of Broadway stand in transit/src/broadway/roofs.ts and scene/roofs.ts. The map's outline `arch` is the wing over the forecourt. It stood wrongly as a round roof over both tracks before. The old hall's arch comes down over its stairs, so `lowEnd` keeps people out of the last 8 m of that floor.
+
+The white frames stand in transit/src/broadway/frames.ts and scene/frames.ts. The old platform's glass vault with its round hoops was a guess: the real roof is metal with round edges, behind a wall of glass past the west track.

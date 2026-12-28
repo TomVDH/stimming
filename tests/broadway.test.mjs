@@ -25,6 +25,7 @@ import * as northeast from '../transit/src/broadway/northeast.ts';
 import * as northwest from '../transit/src/broadway/northwest.ts';
 import * as southeast from '../transit/src/broadway/southeast.ts';
 import * as roofs from '../transit/src/broadway/roofs.ts';
+import * as frames from '../transit/src/broadway/frames.ts';
 import { PANEL, SHELTERS, SOLID, through } from '../transit/src/broadway/shelters.ts';
 import { carsAt, MOST, peopleAt } from '../transit/src/broadway/busy.ts';
 import { HOURS, hourOf, savedHour } from '../transit/src/hours.ts';
@@ -565,6 +566,31 @@ test('each shelter stands on its pavement beside its bus, clear of trees, posts 
   assert.ok(near > 30, `${near} wait under a roof`);
   const { at, walls: [[a, b]] } = SHELTERS[0];
   assert.ok(through(at((a + b) / 2, -1), at((a + b) / 2, 2)) && !through(at((a + b) / 2, 1), at((a + b) / 2, 2)));
+});
+
+test('the white frames stand outside the floors, clear of the trains, and the hoops hang clear of the houses beside them', () => {
+  const { BRIDGE, EAST_BRIDGE, EAST_HALL, HALL: hall, HALL_LINE, HOOP, HOOPS, LATTICE, OLD, PLAIN, sideOf, TRUSSES, TUBES, WALL } = frames;
+  const at = ([a, b], s, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return [a[0] + u[0] * s - u[1] * d, a[1] + u[1] * s + u[0] * d]; }, long = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const floors = [EAST_BRIDGE, EAST_HALL, STATION.overWest, STATION.outer, STATION.island];
+  for (const w of [...TRUSSES, ...PLAIN, LATTICE]) {
+    assert.ok(floors.some(f => within(at(w, long(w) / 2, -0.1), f)) && !floors.some(f => within(at(w, long(w) / 2, 0.2), f)), `${w} faces in`);
+    for (let s = 0; s <= long(w); s += 1) for (const t of [TRACKS.upperWest, TRACKS.upperEast]) assert.ok(nearest(t, at(w, s, 0.24)).d > CAR.wide / 2 + 0.1, `a train hits the frame at ${at(w, s, 0)}`);
+  }
+  assert.deepEqual(sideOf([[0, 0], [1, 0], [1, 1], [0, 1]], 2), [[0, 1], [1, 1]]);
+  // The old platform's wall stands past its west track, and its roof covers the track and the platform.
+  for (let s = 0; s <= OLD.long; s += 1) assert.ok(nearest(TRACKS.upperWest, at(WALL, s, 0)).d > CAR.wide / 2 + 0.3, `${s}`);
+  for (const p of STATION.island) assert.ok(nearest(WALL, p).d < OLD.deep + 0.3);
+  assert.ok(OLD.glass - 0.2 > WAY.rail + CAR.high - 0.4 && OLD.roof - 0.2 > WAY.rail + CAR.high + 0.5 && OLD.sill > WAY.deck);
+  assert.equal(HOOPS.length, 9);
+  for (const s of HOOPS) for (const [d, y] of HOOP) {
+    const p = at(WALL, s, d);
+    assert.ok(!BUILDINGS.some(b => within(p, b.line) || nearest([...b.line, b.line[0]], p).d < 0.8), `a hoop hits a house at ${p}`);
+    // It holds the guideway's beam, and passes over the roof.
+    if (d < -0.9) assert.ok(y - TUBES.deep > OLD.ridge, `${d}, ${y}`);
+    assert.ok(y >= WAY.under && y - street(...p) > 5, `${y}`);
+  }
+  assert.ok(hall.foot < UPPER && hall.middle < hall.west && hall.west > OLD.ridge + 0.3 && hall.west > WAY.rail + CAR.high + 1 && BRIDGE.roof - UPPER > 2.7);
+  assert.ok(nearest([HALL_LINE[0], HALL_LINE[3]], STATION.island[2]).d < 1.2, 'the hall ends over the old platform');
 });
 
 test('the rush hours fill the block, and the night empties it', () => {

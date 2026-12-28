@@ -2,6 +2,7 @@
 import { foot, makeRoutes, post, round } from '../../../shared/diorama/routes.js';
 import type { Floor, Stairs, Wall } from '../../../shared/diorama/routes.js';
 import { BLOCK, columns, DOWN, edges, HALL, LOWER, lower, nearest, street, UPPER, within } from './dims.ts';
+import { EAST_BRIDGE, EAST_HALL } from './frames.ts';
 import { GATE, LINKS, ROWS, spread } from './gates.ts';
 import { CORNER, KERB, poleOf, pose, ROUTES as BUSES, square } from './lanes.ts';
 import { BUILDINGS, DECKS, ROADS, STATION, TRACKS } from './map.ts';
@@ -91,7 +92,7 @@ const POSTS: Wall[] = [...HOLDERS.map(p => post(...p, 0.14, narrow(p) ? 0.05 : 0
   // The guideway's columns.
   ...[TRACKS.upperWest, TRACKS.upperEast].flatMap(columns).filter(c => c.z > -26 && c.z < BLOCK.front).map(c => post(c.x, c.z, 0.7, 0.35)),
   ...STREET.filter(t => !t.back).map(t => post(t.x, t.z, 0.12, narrow([t.x, t.z]) ? 0.05 : 0.35))];
-const { houseEast, houseWest, overEast, overWest, island, outer, canopy } = STATION;
+const { houseEast, houseWest, overWest, island, outer, canopy } = STATION;
 
 // ---- The stairs ----
 /** One flight of stairs: its foot, its top and its width. hole is how long the hole over its end is. */
@@ -153,7 +154,7 @@ export const FLOORS: Record<FloorId, Floor> = {
     y: 0, lane: 0.5, rise: x => lower(x), inside: (x, z) => x > LOWER.x0 + 0.5 && x < LOWER.x1 - 0.5 && z > edges(x).north + 0.35 && z < edges(x).south - 0.35,
     walls: [foot(DOWN), ...lowerPosts().map(x => post(x, LOWER.mid, 0.18, 0.35))],
   },
-  east: upper([houseEast, overEast, outer], [...fences(houseEast, [0]), ...fences(overEast, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well, OUTER.well]),
+  east: upper([EAST_HALL, EAST_BRIDGE, outer], [...fences(EAST_HALL, [0]), ...fences(EAST_BRIDGE, [2, 4]), fence(outer[0], outer[1]), fence(outer[2], outer[3]), fence(outer[3], outer[0]), EAST.well, OUTER.well]),
   // Nobody walks where the old hall's roof comes down.
   west: (f => ({ ...f, inside: (x: number, z: number) => f.inside(x, z) && !lowEnd([x, z]) }))(upper([houseWest, overWest, island], [...fences(houseWest, [3]), ...fences(overWest, [0, 2]), fence(island[0], island[1]), fence(island[2], island[3]), fence(island[3], island[0]), WEST.well, ISLAND.well])),
 };

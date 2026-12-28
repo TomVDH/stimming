@@ -22,7 +22,7 @@ export const STREET: readonly StreetLamp[] = HOLDERS.map(post => {
   return { post, x: post[0] + dx * ARM, y: street(...post) + WIRE.post + 0.35, z: post[1] + dz * ARM, dx, dz };
 });
 /** The roofs of the halls and bridges over the street, as in scene/station.ts. */
-const ROOF = 11.6;
+const ROOF = 11;
 const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 /** A row of lamps from a to b, about step metres apart. */
 function row(a: Point, b: Point, step: number, y: number, power: number): Lamp[] {
@@ -48,9 +48,9 @@ export const INSIDE: readonly Lamp[] = [
   ...[LOW.east, LOW.west].flatMap(p => over(p, 5, UPPER - 1.3, 0.55)),
   ...[1.5, 6].flatMap(d => [3.5, 9.5].map((o): Lamp => { const [x, z] = ENTRY.at(o, d); return { x, y: street(x, z) + ENTRY.high - 0.35, z, power: NEAR }; })),
   ...row([-79, -21.7], [-50, -21.3], 7, street(-64, -21.5) + 4.3, NEAR),
-  ...[overEast, overWest].flatMap(p => over(p, 5, ROOF - 1.3, NEAR)),
-  ...row(...side(outer, 0.5), 7, ROOF + 0.5, 0.4),
-  ...row(...side(island, 0.5), 7, UPPER + 4.2, 0.4),
+  ...[overEast, overWest].flatMap(p => over(p, 5, ROOF - 0.7, NEAR)),
+  ...row(...side(outer, 0.5), 7, UPPER + 4, 0.4),
+  ...row(...side(island, 0.5), 7, UPPER + 3.2, 0.4),
   // One lamp hangs under the wing beside each mast.
   ...MASTS.map(({ v }): Lamp => { const [x, z] = wingAt(0.55, v); return { x, y: wingHigh(0.55) - 0.75, z, power: 0.4 }; }),
   ...DOORS,

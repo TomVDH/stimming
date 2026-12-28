@@ -1,5 +1,6 @@
 // Both stations as plain shapes: platforms, halls, footbridges, stairs and roofs.
 import { DOWN, edges, HALL, LOWER, lower, street, trench, UPPER } from '../dims.ts';
+import { EAST_BRIDGE, EAST_HALL } from '../frames.ts';
 import { STATION } from '../map.ts';
 import type { Point } from '../map.ts';
 import { lowerPosts, RAMP, STAIRS, wellOf } from '../routes.ts';
@@ -9,53 +10,34 @@ import { PARTS } from './grey.ts';
 import { band, bar, body, glass, post, vault } from './shapes.ts';
 
 const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-/** The roofs of the halls and the bridges over the street. */
-const ROOF = 11.6;
+/** The roofs of the new hall and its bridge over the street. Their walls stand in scene/frames.ts. */
+const ROOF = 11;
 
 /** A strip of yellow tiles on a platform's edge, on the side of its middle. */
 function studs(edge: Point[], [mx, mz]: Point, y: (x: number, z: number) => number) {
   const [a, b] = [edge[0], edge[edge.length - 1]], right = (b[0] - a[0]) * (mz - a[1]) - (b[1] - a[1]) * (mx - a[0]) > 0;
   band('yellow', edge, right ? 0.05 : -0.65, right ? 0.65 : -0.05, (x, z) => y(x, z) - 0.02, (x, z) => y(x, z) + 0.012, false);
 }
-/** Builds the upper station: an old island with an arched roof, and the new outer platform in its long hall. */
+/** Builds the floors of the upper station: the old island, the new outer platform, the halls and the bridges. scene/frames.ts has the walls and the platforms' roofs. */
 export function upper() {
-  const { island, outer, houseEast, houseWest, overEast, overWest, canopy } = STATION, low = UPPER - 1.1;
+  const { island, outer, houseEast, houseWest, overWest, canopy } = STATION, low = UPPER - 1.1;
   for (const [p, s] of [[island, STAIRS.island], [outer, STAIRS.outer]] as const) body('floor', p, low, UPPER, true, [wellOf(s)]);
   // Yellow tiles with studs lie along each edge where a train stops.
   for (const [p, a, b] of [[island, 0, 1], [island, 2, 3], [outer, 0, 1]] as [Point[], number, number][]) studs([p[a], p[b]], mix(p[0], p[2], 0.5), () => UPPER);
-  // The hall over the outer platform and its track: a glass side, a glass roof, and a frame about every 6 m.
-  const [a, b, c, d] = outer, over = (p: Point, q: Point) => mix(p, q, 1.52), e = over(c, b), f = over(d, a);
-  PARTS.into('pane', () => { body('glass', [d, c, e, f], ROOF + 1, ROOF + 1.1); band('glass', [c, d], -0.03, 0.03, UPPER, ROOF + 1, false); });
-  const long = Math.hypot(d[0] - c[0], d[1] - c[1]), turn = Math.atan2(d[1] - c[1], d[0] - c[0]), n = Math.round(long / 6);
-  for (let i = 0; i <= n; i++) {
-    const p = mix(c, d, i / n), q = mix(e, f, i / n);
-    post('white', ...p, turn, 0.25, 0.25, UPPER, ROOF + 1);
-    bar('white', p, q, ROOF + 1, ROOF + 1, 0.25, 0.3);
-    // The inner posts stand on the old island's edge.
-    post('white', ...mix(p, q, 0.98), turn, 0.25, 0.25, UPPER, ROOF + 1);
-  }
+  const [, , c, d] = outer, turn = Math.atan2(d[1] - c[1], d[0] - c[0]);
   // Two piers hold both platforms about every 20 m.
   for (const [x, z] of PIERS) post('pale', x, z, turn, 1.2, 1.2, street(x, z) - 0.5, low);
-  // The old roof: round hoops over the island and its west track.
-  const [h, i, j, k] = island, west = (p: Point, q: Point) => mix(p, q, -0.36);
-  vault(mix(west(i, j), j, 0.5), mix(west(h, k), k, 0.5), 5.3, 3.2, UPPER + 1.6);
 
   // The two halls, and the bridges from them to the platforms. At street level only their ends at the trench are the station's: the store fills the rest.
   // The upper floors are open to the bridges.
-  for (const [line, low, open, bare, doors, flight] of [[houseEast, LOW.east, [0], [3, 4], { 1: 5.2 }, STAIRS.east], [houseWest, LOW.west, [3], [3], { 1: 3.4 }, STAIRS.west]] as [Point[], Point[], number[], number[], Record<number, number>, typeof STAIRS.east][]) {
+  for (const [line, low, bare, doors, flight] of [[houseEast, LOW.east, [3, 4], { 1: 5.2 }, STAIRS.east], [houseWest, LOW.west, [3], { 1: 3.4 }, STAIRS.west]] as [Point[], Point[], number[], Record<number, number>, typeof STAIRS.east][]) {
     body('floor', low, street, (x, z) => street(x, z) + 0.12, false);
-    body('floor', line, UPPER - 0.4, UPPER, true, [wellOf(flight)]);
+    body('floor', line === houseEast ? EAST_HALL : line, UPPER - 0.4, UPPER, true, [wellOf(flight)]);
     glass(low, street, UPPER - 0.4, bare, doors);
-    // The old hall has an arch of its own (scene/roofs.ts).
-    if (line === houseWest) continue;
-    body('zinc', line, ROOF, ROOF + 0.35);
-    glass(line, UPPER, ROOF, open);
   }
-  for (const line of [overEast, overWest]) {
-    body('floor', line, UPPER - 0.6, UPPER);
-    body('zinc', line, ROOF - 0.6, ROOF - 0.3);
-    glass(line, UPPER, ROOF - 0.6, line === overEast ? [0, 2, 4] : [0, 2]);
-  }
+  for (const line of [EAST_BRIDGE, overWest]) body('floor', line, UPPER - 0.6, UPPER);
+  // The old hall and its bridge have round roofs (scene/roofs.ts and scene/frames.ts).
+  for (const line of [EAST_HALL, EAST_BRIDGE]) body('zinc', line, ROOF, ROOF + 0.3);
   // Stairs climb along each hall. A rail stands at each side, and round the hole over them.
   for (const [k, s] of Object.entries(STAIRS)) {
     const { foot: a, top: b, w } = s, y = k === 'east' ? HALL.y : street(...a) + (k === 'west' ? 0.12 : 0), long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / long * w / 2, (b[0] - a[0]) / long * w / 2], well = wellOf(s);
