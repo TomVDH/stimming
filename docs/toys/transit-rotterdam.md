@@ -9,7 +9,7 @@ A place in Transit hub ([transit.md](transit.md)), next to the others. Pick it i
 ## Idea
 
 A block of 260 by 377 m, at true size and true to the map: the station hall under its leaning steel point, fourteen tracks under a glass roof, the square with the tram stop, and the Weena with its road tunnel. The metro station and the bicycle park lie under the square.
-The hall and the glass roof have their true shape. Trains run on all fourteen through tracks. In the streets cars, buses, trams and bicycles drive on the ways of the map. The block is still plain grey, and the people on foot stand still. The stages and the sources stand in bean `stimming-9wkx`.
+The hall and the glass roof have their true shape. Trains run on all fourteen through tracks. In the streets cars, buses, trams and bicycles drive on the ways of the map. People walk, wait, board and get off. The block is still plain grey. The stages and the sources stand in bean `stimming-9wkx`.
 
 ## Rules
 
@@ -21,7 +21,7 @@ The hall and the glass roof have their true shape. Trains run on all fourteen th
 
 ## Direction
 
-Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the Weena". Colours of the vehicles: "Yes, real style". The words and the clock on the front: "Yes, both". "Yes, build it grey". 2026-12-28, on the grey block, with the hall as the next step: "ok". On the hall and the glass roof: "Good, build trains". On the trains: "Good, build streets". On the streets: "Good, build vehicles".
+Tom, 2026-12-27, on the block: "All tracks and Weena". The first view: "Over the Weena". Colours of the vehicles: "Yes, real style". The words and the clock on the front: "Yes, both". "Yes, build it grey". 2026-12-28, on the grey block, with the hall as the next step: "ok". On the hall and the glass roof: "Good, build trains". On the trains: "Good, build streets". On the streets: "Good, build vehicles". On the vehicles: "Good, build people".
 
 ## Controls
 
@@ -103,7 +103,22 @@ The stairs in the bus station lead down to the metro's hall.
 The limit is 30 km/h, and 50 km/h in the road tunnel.
 At a junction the first one goes first, and a tram a little before the others. `../junctions.ts` and `../driving.ts` do this for Brussels too.
 About 490 bicycles stand in the racks. Near the eye they are the full model, and farther away the simple one. A few cars stand beside the bus station.
-Nobody stops for people yet: they do not walk.
+Drivers and cyclists stop for people at a zebra. After 12 s the people let a car go. A cyclist also brakes for someone on the path, and rides round after 3 s.
+
+## People
+
+`floors.ts` holds the floors, the stairs and the doors, `zebras.ts` the crossings, and `people.ts` the stops and the places where people come in. The shared crowd (`shared/diorama/crowd.ts`) moves them.
+
+| | |
+|---|---|
+| How many | About 800 in the afternoon, 1,050 at most, and few at night. A phone shows half. Guesses |
+| They come in | At the pavements on the faces of the block, at the north entrance, at the far ends of the platforms, and from the metro |
+| They board | At twelve platform edges, four tram stops and four bus stops |
+| They cross | At six zebras, and at the ends of the tram platforms |
+| Doors | Six open doors in the glass of the hall. Their places are a guess |
+
+People take the escalators from the passage to the platforms, or the walkway over the tracks. Each step of a way lies on a floor, clear of beds, trees, columns and racks.
+Down at the metro people fade out, since its hall shows in no view.
 
 ## Sound
 
@@ -117,7 +132,7 @@ None.
 | Slow-frame step | `detail` |
 | Idle | The hour stands still in the afternoon. The trains run until Slow TV sleeps. A hidden page stops |
 | Reduced motion | A drag turns with no ease and no throw; the trains and the people stand still |
-| Measured | 2026-12-28, 990 by 1413 pixels, Medium detail, with six trains at their platforms, on a busy Mac: a forced frame takes 10 ms in the first view and 28 ms close to a platform, the fourth lowest of 20. A forced frame draws the scene twice. With the vehicles, 2026-12-28, on a very busy Mac: 17 ms in the first view and at the tram stop, and 16 ms at the bus station. A step of the traffic takes 0.3 ms. This does not compare with the older numbers, since the Mac did more at the same time. With the streets, 2026-12-28, on a busy Mac: 11 ms in the first view, at the tram stop and at a platform with fewer trains. Before the streets, the scene had about 600,000 triangles, the riders included, and the shadow map draws the trains once more. A step of the timetable takes under 0.01 ms. Not measured in a free run or on a phone |
+| Measured | 2026-12-28, 990 by 1413 pixels, Medium detail, with six trains at their platforms, on a busy Mac: a forced frame takes 10 ms in the first view and 28 ms close to a platform, the fourth lowest of 20. A forced frame draws the scene twice. With the people, 2026-12-28: a step of the crowd takes 0.3 ms, and a step of the traffic 0.25 ms. The frame time has no good number yet: the Mac was too busy with other work. With the vehicles, 2026-12-28, on a very busy Mac: 17 ms in the first view and at the tram stop, and 16 ms at the bus station. A step of the traffic takes 0.3 ms. This does not compare with the older numbers, since the Mac did more at the same time. With the streets, 2026-12-28, on a busy Mac: 11 ms in the first view, at the tram stop and at a platform with fewer trains. Before the streets, the scene had about 600,000 triangles, the riders included, and the shadow map draws the trains once more. A step of the timetable takes under 0.01 ms. Not measured in a free run or on a phone |
 
 ## State and storage
 
@@ -137,8 +152,9 @@ None.
 
 ## Tests and QA
 
+`tests/rotterdam-people.test.mjs`: both ends of each crossing, stair and door lie free, a way leads from each gate to each floor, and no way on foot runs over a road. In two minutes people board and cross, and no vehicle drives into anybody.
 `tests/rotterdam-traffic.test.mjs`: cars and buses keep to the road, trams to the rails and cyclists to their paths. Each stop lies beside its platform. In five minutes nobody drives into another one, and nobody waits longer than two minutes.
-`tests/rotterdam.test.mjs`: a layer keeps its area and closes, all of the map lies on the block, and the levels lie in order. Fourteen tracks run through, and a train clears every platform. The stairs land in the passage under their holes. The metro clears its platforms and its stairs. The rooms under the square lie apart. The steel climbs to its tip, its wood hangs under it, and the tip turns with no step. The skylights, the slots and the screen lie on the hall. The solar panels cover the area that is published, and no column stands in a hole over the stairs. Trains keep right, never jump, open their doors only at a stop, clear every platform, and use every track in half an hour. The wires hang over the middle of each track, under the beams and the walkway. The paint lies on roads and cycle paths. No kerb, sign, pole or bollard stands in the way of a car, a bicycle or a tram. Trees and platforms stand clear of the trams, and everybody stands on a floor.
+`tests/rotterdam.test.mjs`: a layer keeps its area and closes, all of the map lies on the block, and the levels lie in order. Fourteen tracks run through, and a train clears every platform. The stairs land in the passage under their holes. The metro clears its platforms and its stairs. The rooms under the square lie apart. The steel climbs to its tip, its wood hangs under it, and the tip turns with no step. The skylights, the slots and the screen lie on the hall. The solar panels cover the area that is published, and no column stands in a hole over the stairs. Trains keep right, never jump, open their doors only at a stop, clear every platform, and use every track in half an hour. The wires hang over the middle of each track, under the beams and the walkway. The paint lies on roads and cycle paths. No kerb, sign, pole or bollard stands in the way of a car, a bicycle or a tram. Trees and platforms stand clear of the trams.
 
 ## Known issues
 
@@ -159,13 +175,15 @@ None.
 - The new fast yellow train is not built.
 - A train changes no track: no switch lies on the block's straight tracks.
 - Two sidings at the back are empty.
-- People ride in the trains, but nobody boards or gets off yet.
+- People walk through a row of bollards as if it were not there.
+- Nobody uses the zebras east of the tram tracks, or the metro platforms.
+- The page needs up to a second more to start, for the ways of the people.
 - No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## History
 
 | | |
 |---|---|
-| Epic | `stimming-1j4f`; plan and stages: `stimming-9wkx`; grey block: `stimming-7b46`; hall and glass roof: `stimming-22hb`; trains: `stimming-061y`; streets: `stimming-6fvw`; vehicles: `stimming-ng4f` |
+| Epic | `stimming-1j4f`; plan and stages: `stimming-9wkx`; grey block: `stimming-7b46`; hall and glass roof: `stimming-22hb`; trains: `stimming-061y`; streets: `stimming-6fvw`; vehicles: `stimming-ng4f`; people: `stimming-kmq0` |
 | Plans | In the bean |
 | Version | None |

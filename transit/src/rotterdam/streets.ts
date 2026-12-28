@@ -131,7 +131,7 @@ export const BUS_STOPS = ([[16.9, 80.9], [21.4, 69.6], [58.7, 81.6], [64.1, 67.9
 export const TRAM_STOPS = ([[208.6, 163.5], [215.6, 165], [225.5, 110], [240.6, 111]] as Point[]).map(p => sign('stop', p, CITY));
 export const ROAD_SIGNS: RoadSign[] = [
   // At each crossing one sign looks at those who come.
-  sign('crossing', [187.6, 197], [1, 0]), sign('crossing', [157.6, 219.6], [-1, 0]), sign('crossing', [127.3, 193.3], [1, 0]), sign('crossing', [118.4, 230.8], [-1, 0]), sign('crossing', [247.2, 192.2], [1, 0]), sign('crossing', [231.2, 231.6], [-1, 0]), sign('crossing', [91.2, 71.6], [0, -1]),
+  sign('crossing', [187.6, 197], [1, 0]), sign('crossing', [157.6, 219.6], [-1, 0]), sign('crossing', [127.3, 193.3], [1, 0]), sign('crossing', [118.4, 230.8], [-1, 0]), sign('crossing', [247.2, 192.2], [1, 0]), sign('crossing', [231.2, 231.6], [-1, 0]), sign('crossing', [90.4, 69], [0, -1]),
   sign('cycle', [125, 180.4], [0, 1]), sign('cycle', [121.6, 185.2], [1, 0]), sign('cycle', [229.7, 187.4], [1, 0]),
 ];
 

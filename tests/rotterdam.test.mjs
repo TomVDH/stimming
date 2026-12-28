@@ -9,7 +9,6 @@ import { LINES, makeTrains, place, RESTING, shown, STOCK, stopOf } from '../tran
 import { BEAM, HOLDS, LIVE, pieces, WIRE } from '../transit/src/rotterdam/wires.ts';
 import { ARROWS, BEDS, BUS_STOPS, CROSSINGS, GUIDES, groundY, holdsOf, KERBS, LAWNS, LETTERS, LINES as PAINTED, paintY, RACKS, ROAD_SIGNS, SLOPE, SPANS, strokes, TEETH, TRAM_STOPS, WORDS } from '../transit/src/rotterdam/streets.ts';
 import { boxes, layer, quads, solidAt } from '../transit/src/rotterdam/layer.ts';
-import { inHall, paved, standers } from '../transit/src/rotterdam/people.ts';
 import { nearest, path, within } from '../transit/src/lines.ts';
 
 const onBlock = ([x, z]) => x >= BLOCK.x0 - 0.01 && x <= BLOCK.x1 + 0.01 && z >= BLOCK.back - 0.01 && z <= BLOCK.front + 0.01;
@@ -218,14 +217,6 @@ test('trees and tram roofs stand clear of the trams, the roads and the ramps', (
     for (const l of TUBE_LINES) assert.ok(!within(p, l) || (p[0] > TUBE.roof[0] && p[0] < TUBE.roof[1]), `${p} stands in a ramp`);
   }
   for (const l of STANDS) for (const p of l) for (const t of TRAMS) assert.ok(nearest(t, p).d > 1.15, `${p}: ${nearest(t, p).d}`);
-});
-
-test('everybody stands on a floor', () => {
-  const all = standers(260), at = y => all.filter(p => p.y === y);
-  assert.ok(all.length > 240, `${all.length}`);
-  for (const p of at(0)) assert.ok(paved([p.x, p.z]) || inHall([p.x, p.z]), `${p.x}, ${p.z}`);
-  for (const p of at(DAM.platform)) assert.ok(PLATFORMS.some(q => p.x > q.x0 && p.x < q.x1 && p.z > q.back && p.z < q.front) && WELLS.every(w => !within([p.x, p.z], w)));
-  for (const p of at(METRO_Y.platform)) assert.ok(METRO_ISLES.some(l => within([p.x, p.z], l)));
 });
 
 const surface = p => PAVED.filter(s => within(p, s.line) && !(s.holes ?? []).some(h => within(p, h))).map(s => s.kind);

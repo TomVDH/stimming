@@ -1,5 +1,6 @@
 // The ways of all that drives in the streets: cars, buses, trams and bicycles, and the junctions where they meet. Pure: no three.js here.
 // The lines are the map's. How many take each way, and how often a bus or a tram comes, are guesses.
+import { partsOf } from '../crossings.ts';
 import type { Part } from '../crossings.ts';
 import { passesIn } from '../junctions.ts';
 import type { Areas, Pass } from '../junctions.ts';
@@ -10,6 +11,7 @@ import { spotsOn } from '../ways.ts';
 import type { Spots } from '../ways.ts';
 import { BLOCK, DAM, NORTH, PARK, STREET, tubeY } from './dims.ts';
 import { TRAMS, TUBES, WAYS } from './map.ts';
+import { ZEBRAS } from './zebras.ts';
 
 /** The junctions. A way waits where it comes into an outline. */
 const AREAS: Areas = {
@@ -55,7 +57,7 @@ const path = (_x: number, z: number) => z > 26.1 ? STREET.cycle : z > -119.5 ? 0
 type More = Partial<Pick<Route, 'share' | 'every' | 'top' | 'y' | 'inside' | 'deep'>> & { halts?: Point[]; down?: Point };
 function route(kind: Kind, id: string, line: readonly Point[], { halts = [], down, share = 0, every = 0, top = kind === 'bike' ? 5 : undefined, y = kind === 'bike' ? path : road, inside = null, deep = false }: More): Route {
   const way = spotsOn(kind === 'tram' ? line : smooth(line));
-  return { ...way, id, kind, share, every, top, y, inside, deep, halts: halts.map(p => nearestOn(way, p).s), down: down ? nearestOn(way, down).s : Infinity, gives: [], passes: deep ? [] : passesIn(AREAS, { ...way, gives: [] }, WIDE[kind]), parts: [] };
+  return { ...way, id, kind, share, every, top, y, inside, deep, halts: halts.map(p => nearestOn(way, p).s), down: down ? nearestOn(way, down).s : Infinity, gives: [], passes: deep ? [] : passesIn(AREAS, { ...way, gives: [] }, WIDE[kind]), parts: deep ? [] : partsOf(ZEBRAS, way.spots, WIDE[kind]) };
 }
 
 const { north, link, south, out, in: into, cycleWest, cycleEast, cycleCross, cycleNorth } = WAYS;
