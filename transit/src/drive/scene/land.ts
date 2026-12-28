@@ -10,7 +10,7 @@ import { BLOCK, ground, kerbs, MORE, ROAD, SOIL, stands, STREET, street, TILES }
 import { CROSS, HOUSES, LANES } from '../map.ts';
 import { CORNER, END, own } from '../built.ts';
 import { corners, house } from './built.ts';
-import { band, body, CUT, PARTS } from './grey.ts';
+import { band, body, CUT, PARTS, SINKS } from './grey.ts';
 import { scene } from './world.ts';
 
 const { x0, x1, back, front } = BLOCK, { half, pave, kerb } = STREET;
@@ -70,9 +70,9 @@ function floors() {
   m.onBeforeRender = () => { tone.color.setRGB(0.3, 0.29, 0.27).multiplyScalar(CUT.uCut.value); };
   scene.add(m);
 }
-/** Builds the houses. Each row sinks when it stands between the camera and the street. Then its floor stays. */
+/** Builds the houses. With SINKS, a sunk row leaves its floor. */
 export function houses() {
-  floors();
+  if (SINKS) floors();
   for (const { line, high, slope } of HOUSES) {
     if (own(line)) { house(line, high, slope); continue; }
     const mid = line.reduce((sum, p) => sum + p[1], 0) / line.length, [least] = stands(line), foot = least - 0.2, roof = least + high;

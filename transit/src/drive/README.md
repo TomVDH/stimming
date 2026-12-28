@@ -16,7 +16,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?
 | `view.ts` | The camera, with a rail along the street and up the hill |
 | `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
 | `scene/world.ts` | Scene, camera, sun. The sharp shadows follow the view |
-| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/grey.ts` | The greys, the cutaway (off: `SINKS`) and the parts: `shared/diorama/` with this place's sizes |
 | `scene/land.ts` | The hill, streets, pavements, and the houses as boxes |
 | `scene/built.ts` | The built segments: the ground, and the bodies and roofs of their houses |
 | `scene/houses1.ts`, `scene/houses2.ts` | Segments 1 and 2: the colours and the front of each house |
