@@ -67,7 +67,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 ## Known issues
 
 - In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; they come before the materials of segment 1.
-- In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. Rain on the hill was not looked at yet.
+- In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.
 - 7 of the 135 houses have a guessed height. Most of the others are from 2009.

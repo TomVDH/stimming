@@ -51,5 +51,5 @@ Tom: "Yes, download them". Four files from the City of Vancouver, 11.3 MB in `ea
 The street climbs from 30.5 m to 45.9 m near Grant, and goes down to 37.8 m at William. The steepest part is 4.9%, between Kitchener and William. 128 of the 135 houses have a real height now; before, 52 had one.
 No shared file changed: the shared view works as if the street lay level, and the place lifts the camera.
 
-- [ ] Look at the rain on the hill
+- [x] The rain on the hill: it falls, and the ground gets wet. The puddles mirror nothing
 - [ ] The puddles' mirror on a hill: a change in the kit, with Tom's yes
