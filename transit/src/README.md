@@ -61,6 +61,8 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/riders.ts` | Who rides in the trains, the trams and the buses of any place. Brussels and Mechelen use it |
 | `scene/cars.ts` | The cars and vans of both places: the shared cars with paint, lamps and springs |
 | `scene/trolley.ts` | The same wires as parts, and the place of a bus's poles |
+| `scene/coaches.ts` | The North American trolleybuses of any place, with their poles and their riders. Vancouver Waterfront uses it |
+| `scene/heads.ts` | The heads of North American traffic lights, for any place. Vancouver Waterfront uses it |
 | `scene/rail.ts` | The trams, trains and subway: place, moving copies, riders |
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |

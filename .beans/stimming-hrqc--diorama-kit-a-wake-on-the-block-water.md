@@ -1,10 +1,11 @@
 ---
 # stimming-hrqc
 title: 'Diorama kit: a wake on the block water'
-status: in-progress
+status: completed
 type: task
+priority: normal
 created_at: 2026-12-28T03:40:58Z
-updated_at: 2026-12-28T03:40:58Z
+updated_at: 2026-12-28T09:30:38Z
 parent: stimming-yjbi
 ---
 
@@ -20,4 +21,8 @@ No shared module has a wake for a small block. It becomes a part of Block water 
 - [x] The ferry uses it, in and out, and when it backs away from the dock
 - [x] Reduced motion: no wake
 - [x] Tests, docs, frame time
-- [ ] Tom looks
+- [x] Tom looks
+
+## Summary of Changes
+
+The ferry leaves a wake. Tom: 'Good, build the street'.

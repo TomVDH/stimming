@@ -70,6 +70,25 @@ export function metroAt(t: number, k: number): Metro {
   const at = (way: Way, s: number, door = 0): Metro => ({ way, s, door, leg: i });
   return [() => at(IN, LEGS[0].at(c)), () => at(IN, STOP, doors(c, STAND.off)), () => at(IN, STOP + LEGS[1].at(c)), () => at(IN, TAIL), () => at(BACK, FIRST + LEGS[2].at(c)), () => at(BACK, HOME, doors(c, STAND.on)), () => at(BACK, HOME + LEGS[3].at(c))][i]();
 }
+/** The seconds that a SkyTrain still stands with open doors: at the platform where people get off, and at the one where they get on. */
+export function standsAt(t: number): { off: number; on: number } {
+  const out = { off: 0, on: 0 };
+  for (let k = 0; k < METROS; k++) {
+    const m = metroAt(t, k), c = ((t + k * HEADWAY) % TURN + TURN) % TURN;
+    if (m.door > 0.7 && m.leg === 1) out.off = T[0] + T[1] - c;
+    if (m.door > 0.7 && m.leg === 5) out.on = TURN - T[6] - c;
+  }
+  return out;
+}
+/** The doors of the SkyTrain beside its platform, over the block: at the stop where people get off, or where they get on. */
+export function metroDoors(on: boolean): Point[] {
+  const { way, s } = on ? { way: BACK, s: HOME } : { way: IN, s: STOP };
+  return SKY.row.cars.flatMap((car, i) => doorsOf(placeOn(way, 0, s, SKY.row.mids[i], car.long), car, -1, 1.42)).filter(p => p[0] > BLOCK.x0 + 0.6);
+}
+/** The middles of a car's doors on one side: 1 is to the right of its way. edge is how far they lie from the middle. */
+function doorsOf({ x, z, dx, dz }: Place, { doors, back }: Unit, side: 1 | -1, edge: number): Point[] {
+  return doors.map((q): Point => { const u = back ? -q : q; return [x + dx * u - dz * side * edge, z + dz * u + dx * side * edge]; });
+}
 /** The place opens with a train at the platform where people get off. */
 export const OPENS = T[0] + 4;
 
@@ -99,6 +118,11 @@ function drive(a: Shuttle, dt: number, far: number, top: number, pull: number) {
 }
 /** The front's place at the stop, near the west end of the platform. */
 export const HALT = MAINS.map(({ way }) => reach(way, BLOCK.x0 + 3));
+/** The doors of a commuter train at its stop. */
+export function commuterDoors(k: number): Point[] {
+  const { way, right } = MAINS[k];
+  return COMMUTER.row.cars.flatMap((car, i) => doorsOf(placeOn(way, 0, HALT[k], COMMUTER.row.mids[i], car.long), car, right ? 1 : -1, 1.6));
+}
 /** How far a train goes until it is off the block. */
 const FAR = BLOCK.x1 - BLOCK.x0 + 6;
 export function makeCommuter() {
@@ -106,6 +130,8 @@ export function makeCommuter() {
   let service: Service = 'rest';
   return {
     all,
+    /** What the hour asks for now. */
+    get service() { return service; },
     /** Takes the hour of the day. */
     set(hour: number) { service = serviceAt(hour); },
     step(dt: number) {

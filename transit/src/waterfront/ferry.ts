@@ -14,6 +14,16 @@ export const HOME = 0;
 export const FIRST = 84;
 /** The seconds that the doors take, and when each side opens and shuts, from the stop on. People leave on the outer side, and then others board from the middle. */
 const SLIDE = 2.5, OUTER = [4, 75], MIDDLE = [40, STAY - 10];
+/** The seconds that the doors of each side are still open: those where people leave, and those where they board. */
+export function openFor(t: number): { off: number; on: number } {
+  const c = ((t % PERIOD) + PERIOD) % PERIOD, left = ([a, b]: number[]) => c > a + SLIDE && c < b ? b - c : 0;
+  return { off: left(OUTER), on: left(MIDDLE) };
+}
+/** The share of the places on the ferry that are taken, 0 to 1. */
+export function aboard(t: number): number {
+  const c = ((t % PERIOD) + PERIOD) % PERIOD, soft = (a: number, b: number) => Math.min(1, Math.max(0, (c - a) / (b - a)));
+  return c < STAY ? Math.max(1 - soft(OUTER[0] + SLIDE, OUTER[1] - 10), soft(MIDDLE[0] + 20, MIDDLE[1])) : 1;
+}
 
 /** The way from the dock after t seconds of a start. A stop is the same, backwards. */
 export const run = (t: number) => { const s = Math.min(Math.max(0, t), SPEED / BRAKE); return BRAKE * s * s / 2 + SPEED * (Math.max(0, t) - s); };
