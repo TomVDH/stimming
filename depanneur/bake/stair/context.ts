@@ -11,7 +11,7 @@ for (const [k, m] of Object.entries(M)) names.set(m as Material, k);
 for (const [k, m] of Object.entries(BRICK)) names.set(m as Material, 'brick_' + k);
 const look: any = () => M.snow;
 const parts: any[] = [], chunks: Float32Array[] = []; let at = 0;
-const st = createStreet(look); let old = 0; st.stairs.traverse((o: any) => { if (o.isMesh) old += o.geometry.attributes.position.count / 3; }); console.log('today: stair tris', old); st.stairs.removeFromParent();
+const st = createStreet(look); let old = 0; st.stairs.traverse((o: any) => { if (o.isMesh) old += o.geometry.attributes.position.count / 3; }); console.log('today: stair tris', old); st.stairs.removeFromParent(); st.things.removeFromParent();
 st.group.updateMatrixWorld(true);
 st.group.traverse((o: any) => {
   if (!o.isMesh) return;

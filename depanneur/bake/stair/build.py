@@ -1,5 +1,6 @@
-"""Blender -b -P depanneur/bake/stair/build.py -- <context folder> <out folder> [look | bake] [samples]
-look renders the model by the photographs. bake writes stair.bin.gz, shop.bin.gz and wall.png.
+"""Blender -b -P depanneur/bake/stair/build.py -- <context folder> <out folder> [look | bake] [samples] [part]
+look renders the model by the photographs. bake writes stair.bin.gz, shop.bin.gz and wall.png,
+and street.bin.gz. part, shop or street, bakes those files alone.
 The context folder comes from the toy: context.bin, context.json, snowgrid.bin.
 """
 import json
@@ -16,6 +17,7 @@ sys.path[:0] = [str(FOLDER), str(FOLDER.parents[2] / 'tools/bakedlight')]
 from kit import Wall, bake, lamp, mesh, only, paint, panel, start, write_pack, write_sheet  # noqa: E402
 import model  # noqa: E402
 import shop  # noqa: E402
+import things  # noqa: E402
 
 ctx, out, mode, *rest = sys.argv[sys.argv.index('--') + 1:]
 ctx, out = Path(ctx), Path(out)
@@ -44,16 +46,13 @@ white = paint('ground', (.78, .8, .84), .9)
 ground = mesh('ground', v.tolist(), np.stack([a, a + nx, a + nx + 1, a + 1], 1).tolist(), white)
 ground.data.shade_smooth()
 mesh('street', [(-27, -20, .12), (-11, -20, .12), (-11, 0, .12), (-27, 0, .12)], [(0, 1, 2, 3)], white)
-# The room behind the glass, and the crates that stay in the toy.
+# The room behind the glass.
 room = paint('room', (.55, .54, .5), .9)
 A, B = -6.5, -.3
 slab = [(A, A), (B, A), (B, -1.72), (-1.72, B), (A, B)]
 for q in ([(x, .3, z) for x, z in slab], [(x, 2.85, z) for x, z in slab],
           [(A, .3, A), (B, .3, A), (B, 2.85, A), (A, 2.85, A)], [(A, .3, A), (A, .3, B), (A, 2.85, B), (A, 2.85, A)]):
     mesh('room', [model.world(v) for v in q], [tuple(range(len(q)))], room)
-crate = model.Part()
-crate.box((.08, 0, -2.98), (.52, .64, -2.1), 0)
-crate.object('crates').data.materials.append(paint('crate', (.2, .05, .05), .6))
 
 # Never clear the empty slots of a kept mesh: that resets the material of each face.
 # The snow's skin takes most of the time: keep the meshes until a model file changes.
@@ -76,7 +75,25 @@ fine.data.materials.append(flake)
 drift.data.materials.append(flake)
 for name, rgb, rough, *_ in shop.KINDS:
     front.data.materials.append(paint(name, rgb, rough))
-for o in (hard, snow, fine, front, drift):
+kept, sources = ctx / 'things.blend', [Path(m.__file__) for m in (model, shop, things)]
+names = ['gear', 'trees', 'limbsnow', 'thingsnow', 'bags', 'bagsnow']
+if kept.exists() and all(kept.stat().st_mtime > f.stat().st_mtime for f in sources):
+    with bpy.data.libraries.load(str(kept)) as (_, to):
+        to.objects = names
+    street = to.objects
+    for o in street:
+        bpy.context.collection.objects.link(o)
+else:
+    street = things.build()
+    bpy.data.libraries.write(str(kept), set(street))
+gear, trees, limbs, caps, bags, bagcaps = street
+for name, rgb, rough, *_ in things.KINDS:
+    gear.data.materials.append(paint(name, rgb, rough))
+trees.data.materials.append(paint('bark', things.KINDS[things.BARK][1], .92))
+bags.data.materials.append(paint('plastic', things.KINDS[things.PLASTIC][1], .3))
+for o in (limbs, caps, bagcaps):
+    o.data.materials.append(flake)
+for o in (hard, snow, fine, front, drift, *street):
     o.data.calc_loop_triangles()
     print(o.name, len(o.data.vertices), 'verts', len(o.data.loop_triangles), 'tris')
 
@@ -123,7 +140,11 @@ if mode == 'look':
     scene.view_settings.view_transform = 'AgX'
     scene.view_settings.exposure = 1.2
     scene.render.resolution_x, scene.render.resolution_y = 960, 720
-    shots = {'door': ((2.2, 1.7, 5.2), (-1.6, 1.75, -.4), 44), 'window': ((-3.6, 1.6, 4.4), (-4, 1.9, 0), 46), 'step': ((1.6, 2.4, 2.6), (-1, 1.5, -1.1), 52), 'over': ((3.4, 5.6, 6.4), (-2, 2.9, -.6), 40), 'news': ((-4.9, 1.35, 1.7), (-6.1, .85, .36), 44)}
+    shots = {'door': ((2.2, 1.7, 5.2), (-1.6, 1.75, -.4), 44), 'window': ((-3.6, 1.6, 4.4), (-4, 1.9, 0), 46), 'step': ((1.6, 2.4, 2.6), (-1, 1.5, -1.1), 52), 'over': ((3.4, 5.6, 6.4), (-2, 2.9, -.6), 40),
+             'hydrant': ((-6.3, 1.25, 4.4), (-7.6, .62, 2.75), 36), 'sign': ((-7.7, 2.0, 5.2), (-9.3, 2.0, 3.2), 34), 'crates': ((2.2, 1.1, -1.2), (.3, .5, -2.5), 34), 'bags': ((4.6, 1.3, -2.6), (2.7, .4, -4.1), 34),
+             'tree': ((-9.6, 2.2, 8.6), (-15.4, 3.6, 2.5), 48), 'head': ((-9.9, 6.2, 8.2), (-11.6, 6.9, 4.9), 40), 'foot': ((-10.4, 1.3, 4.6), (-11.6, .9, 2.72), 36)}
+    if len(rest) > 2:
+        shots = {k: shots[k] for k in rest[2].split(',')}
     # Day shows the shape. Night shows the light.
     for day in ((True, False) if len(rest) < 2 else (rest[1] == 'day',)):
         for k, set_ in groups.items():
@@ -144,6 +165,19 @@ if mode == 'look':
     sys.exit()
 
 # --- The bake ----------------------------------------------------------------
+def table(kinds):
+    return [{'rgb': c, 'rough': q, 'wear': w, 'metal': m, 'snow': f} for _, c, q, w, m, f in kinds]
+
+
+part = rest[1] if len(rest) > 1 else ''
+if part != 'shop':
+    pairs = [(gear, 'CORNER', None), (trees, 'POINT', things.BARK), (limbs, 'POINT', things.SNOW), (caps, 'POINT', things.SNOW), (bags, 'POINT', things.PLASTIC), (bagcaps, 'POINT', things.SNOW)]
+    light, _ = bake(groups, [(o, d) for o, d, _ in pairs])
+    sizes = [len(o.data.loop_triangles) * 3 for o, *_ in pairs]
+    # The bags throw a shadow in the shop's beams: the toy draws them apart.
+    write_pack(out / 'street.bin.gz', groups, pairs, light, bags=[sum(sizes[:4]), sum(sizes[4:])], kinds=table(things.KINDS))
+if part == 'street':
+    sys.exit()
 W, HIGH = 9.5, 7.2
 brick = Wall([(-W, 0, 0), (0, 0, 0), (0, HIGH, 0), (-W, HIGH, 0)], (1024, 776), (.15, .055, .04))
 light, maps = bake(groups, [(hard, 'CORNER'), (snow, 'POINT'), (fine, 'POINT'), (front, 'CORNER'), (drift, 'POINT')], brick)
@@ -159,4 +193,4 @@ print('street, three.js direct', 130 * 5.5 / r / (math.pi * r * r) * q * q * (3 
 sheet = write_sheet(out / 'wall.png', maps)
 write_pack(out / 'stair.bin.gz', groups, [(hard, 'CORNER', None), (snow, 'POINT', 3), (fine, 'POINT', 3)], light, sheet=sheet)
 write_pack(out / 'shop.bin.gz', groups, [(front, 'CORNER', None), (drift, 'POINT', shop.SNOW)], light,
-           kinds=[{'rgb': c, 'rough': q, 'wear': w, 'metal': m, 'snow': f} for _, c, q, w, m, f in shop.KINDS])
+           kinds=table(shop.KINDS))

@@ -388,5 +388,5 @@ def snow():
          lambda u, v: (.135 + .03 * wob(u * 2, v * 2, 5) + .035 * (1 - v)) * rim(u, v, .3, .3))
     lump(p, lambda u, v: Vector((x + .124 + .142 * u, 1.164, z + .25 + .048 * v)), 14, 8, lambda u, v: .03 * rim(u, v, .3, .4))
     o = p.object('shopsnow', 180)
-    print('raw shop snow', finish_snow(o, .0075, 40000))
+    print('raw shop snow', finish_snow(o, .0075, 25000))
     return o

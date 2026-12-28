@@ -1,4 +1,4 @@
-// ?stair: today's stair and shop front, and the Blender ones, from the same camera.
+// ?stair: today's stair, shop front and street objects, and the Blender ones, from the same camera.
 // B swaps them. C goes to the next close view.
 import { HemisphereLight } from 'three/webgpu';
 import { GLOW, bakedFront, type Baked } from './scene/baked.ts';
@@ -15,6 +15,11 @@ const CLOSE: Shot[] = [
   { id: 'shop-window', label: 'Window', pos: [-3.6, 1.6, 4.4], aim: [-4, 1.9, 0], fov: 46, width: 3, loose: .3, near, far },
   { id: 'shop-step', label: 'Door', pos: [1.6, 2.4, 2.6], aim: [-1, 1.5, -1.1], fov: 52, width: 2.6, loose: .3, near, far },
   { id: 'shop-over', label: 'Canopy', pos: [3.4, 5.6, 6.4], aim: [-2, 2.9, -.6], fov: 40, width: 7, loose: .3, near, far },
+  { id: 'hydrant', label: 'Hydrant', pos: [-5.9, 1.35, 5], aim: [-7.6, .75, 2.75], fov: 36, width: 1.8, loose: .3, near, far },
+  { id: 'lamp', label: 'Lamp and sign', pos: [-6.6, 2.1, 8.8], aim: [-10.6, 3.1, 3], fov: 46, width: 5, loose: .3, near, far },
+  { id: 'trees', label: 'Trees', pos: [-9.8, 1.8, 9.4], aim: [-16.4, 4, 2.6], fov: 50, width: 8, loose: .3, near, far },
+  { id: 'bags', label: 'Bags', pos: [4.7, 1.5, -1.6], aim: [2.4, .55, -4], fov: 42, width: 2.4, loose: .3, near, far },
+  { id: 'crates', label: 'Crates', pos: [2.1, 1.2, -.9], aim: [.2, .6, -2.5], fov: 40, width: 1.6, loose: .3, near, far },
   { id: 'stair-far', label: 'Stair', pos: [-4.6, 2.6, 8.6], aim: [-7.5, 2.35, .8], fov: 36, width: 5, loose: .3, near, far },
   { id: 'stair-left', label: 'Under the stair', pos: [-9.4, 1.6, 7.4], aim: [-7.2, 1.9, .8], fov: 40, width: 5, loose: .3, near, far },
   { id: 'stair-near', label: 'Treads', pos: [-5.2, 1.5, 4.6], aim: [-6.5, 1.1, 1.4], fov: 40, width: 2.6, loose: .3, near, far },
@@ -22,7 +27,7 @@ const CLOSE: Shot[] = [
 ];
 
 export function startTrial(view: View, street: Street, shop: Shop, baked: Baked, hour: () => number, home: () => Shot) {
-  const trial = bakedFront(street.group, street.stairs, shop.group, shop.shell, baked, view.backend === 'webgpu');
+  const trial = bakedFront(street.group, [street.stairs, street.things, shop.shell], shop.group, baked, view.backend === 'webgpu');
   const sky = view.scene.children.find((o): o is HemisphereLight => o instanceof HemisphereLight);
   view.onFrame(() => {
     const { sign, neon } = stateAt(hour());

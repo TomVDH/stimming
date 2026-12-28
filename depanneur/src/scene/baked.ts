@@ -17,7 +17,7 @@ const { attribute, cameraPosition, cross, dFdx, dFdy, dot, float, max, min, mix,
 
 /** One surface of the shop: its colour, its roughness, and how worn, metallic or snowy it is, 0 to 1. */
 interface Kind { rgb: number[]; rough: number; wear: number; metal: number; snow: number }
-export interface Baked { stair: BakedPack; shop: BakedPack; map: Texture }
+export interface Baked { stair: BakedPack; shop: BakedPack; street: BakedPack; map: Texture }
 /** The light box's and the neon's share, 0 to 1, and the hemisphere's intensity. trial.ts sets them. */
 export const GLOW = { sign: uniform(1), neon: uniform(1), sky: uniform(.85) };
 
@@ -37,10 +37,11 @@ function dress({ geometry, head, surface }: BakedPack) {
 }
 
 export async function loadBaked(): Promise<Baked> {
-  const [stair, shop, map] = await Promise.all([loadPack(GPU, './stair.bin.gz'), loadPack(GPU, './shop.bin.gz'), loadSheet(GPU, './stairwall.webp')]);
+  const [stair, shop, street, map] = await Promise.all([loadPack(GPU, './stair.bin.gz'), loadPack(GPU, './shop.bin.gz'), loadPack(GPU, './street.bin.gz'), loadSheet(GPU, './stairwall.webp')]);
   dress(stair);
   dress(shop);
-  return { stair, shop, map };
+  dress(street);
+  return { stair, shop, street, map };
 }
 
 /** The light's groups: the near lamp, the shop's glass, its light box, its neon, and the sky. */
@@ -89,6 +90,18 @@ function shine(n: N, rough: N): N {
   return lamp.add(glass.add(box).mul(wide)).mul(fresnel);
 }
 
+/** The glass and the light boxes on both streets, as a ray r from here meets them. A rougher skin blurs their edges. */
+function windows(r: N, rough: N): N {
+  const p: N = positionWorld;
+  const wall = (out: N, way: N, along: N, run: N) => {
+    const t = out.max(0).div(max(way.negate(), .02)), hit = along.add(run.mul(t)), high = p.y.add(r.y.mul(t)), blur = rough.mul(.55).mul(t).add(.03).toVar();
+    const span = (v: N, a: number, b: number) => smoothstep(float(a).sub(blur), float(a).add(blur), v).mul(smoothstep(float(b).sub(blur), float(b).add(blur), v).oneMinus());
+    const glass = rgb(TUBE, 1.15).mul(TUBES).mul(span(high, .7, 2.75)), box = rgb(ok(.95, .04, 90), 1.9).mul(GLOW.sign).mul(span(high, 2.82, 3.36));
+    return glass.add(box).mul(span(hit, -6.3, -2.2)).mul(step(.02, way.negate()));
+  };
+  return wall(p.z, r.z, p.x, r.x).add(wall(p.x, r.x, p.z, r.z)).mul(LEVEL.shop);
+}
+
 /** gain is this surface's part of Bounce share: the bake holds most of the bounce. */
 const finish = (albedo: N, color: N, webgpu: boolean, gain = 1) => {
   const m = new MeshBasicNodeMaterial();
@@ -127,7 +140,8 @@ function stairMaterial(pack: BakedPack, webgpu: boolean) {
   return finish(albedo, albedo.mul(light).mul(deep).add(gloss), webgpu);
 }
 
-function shopMaterial(pack: BakedPack, webgpu: boolean) {
+/** front: the shop's own walls. Its light reaches them from in front, a little from below. */
+function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean) {
   const g = LIGHT.shares(pack), b: N = attribute('aMore', 'vec4'), t: N = attribute('aTint', 'vec4'), p: N = positionWorld;
   const snow = b.x, wear = b.y, metal = b.z, solid = snow.oneMinus(), up: N = normalWorldGeometry.y;
   const patch = mx_noise_float(p.mul(9)).toVar(), fine = mx_noise_float(p.mul(46)).toVar();
@@ -143,16 +157,17 @@ function shopMaterial(pack: BakedPack, webgpu: boolean) {
   // Old paint is thick: its brush marks bend the light. Snow has grain.
   const lumps = fine.mul(.00035).add(patch.mul(.0009)).sub(chip.mul(.0007)).mul(wear);
   const { n, base } = bend(lumps.add(mx_noise_float(p.mul(85)).mul(.0016).mul(snow)));
-  // The shop's own light comes from in front, a little from below.
   const out = normalize(base.add(vec3(0, -.3, 0)));
   const deep = mix(float(1), 1.45, snow);
-  const light = LIGHT.light({ shares: g, normal: n, base, up, toward: { tubes: out, sign: out, neon: out } }).mul(deep);
+  const light = LIGHT.light({ shares: g, normal: n, base, up, toward: front ? { tubes: out, sign: out, neon: out } : {} }).mul(deep);
   // A gloss shows the lit snow below it, the lamps and the dull sky.
   const eye = normalize(cameraPosition.sub(p)).toVar(), r = reflect(eye.negate(), n).toVar(), rough = t.w.add(chip.mul(.3)).min(1).toVar();
   const walk = rgb(TUBE, .5).mul(TUBES).add(rgb(ok(.95, .04, 90), .26).mul(GLOW.sign)).mul(LEVEL.shop).add(rgb(SODIUM, .07).mul(LEVEL.street));
   const seen = walk.mul(smoothstep(-.75, .06, r.y).oneMinus()).div(p.y.max(0).mul(.35).add(1)).add(rgb(ok(.3, .03, 30), .5).mul(LEVEL.sky).mul(smoothstep(-.1, .5, r.y)));
+  // Out in the street a gloss shows the shop's two lit fronts too.
+  const panes = front ? vec3(0) : windows(r, rough);
   const f0 = mix(vec3(.04), t.rgb.mul(t.rgb).mul(3.4), metal), fresnel = f0.add(f0.oneMinus().mul(edge(n, eye)).mul(rough.oneMinus()));
-  const gloss = seen.mul(g.sky.clamp(.15, 1)).mul(rough.mul(.55).oneMinus()).add(glint(n, eye, rough, LAMPS[0])).add(glint(n, eye, rough, LAMPS[2]));
+  const gloss = seen.mul(g.sky.clamp(.15, 1)).add(panes).mul(rough.mul(.55).oneMinus()).add(glint(n, eye, rough, LAMPS[0])).add(glint(n, eye, rough, LAMPS[2]));
   return finish(albedo, albedo.mul(light).mul(metal.mul(.55).mul(dust.oneMinus()).oneMinus()).add(gloss.mul(fresnel).mul(solid).mul(dust.oneMinus())), webgpu);
 }
 
@@ -192,24 +207,32 @@ function frontOf(walls: Mesh): Mesh {
 }
 
 export interface Trial { set(blender: boolean): void; /** Hands the levels on again. */ tell(): void; readonly blender: boolean; meshes: Mesh[] }
-/** Puts the Blender stair and shop front beside today's. set() shows one pair. */
-export function bakedFront(street: Group, today: Group, shop: Group, shell: Group, { stair, shop: front, map }: Baked, webgpu: boolean): Trial {
-  const steps = new Mesh(stair.geometry, stairMaterial(stair, webgpu)), shopfront = new Mesh(front.geometry, shopMaterial(front, webgpu));
-  steps.castShadow = shopfront.castShadow = true;
-  // The shop's beams throw the stair's shadow on the walk.
+/** Puts the Blender parts beside today's. set() shows one side. today holds the groups that they replace. */
+export function bakedFront(street: Group, today: Group[], shop: Group, { stair, shop: front, street: kerb, map }: Baked, webgpu: boolean): Trial {
+  const steps = new Mesh(stair.geometry, stairMaterial(stair, webgpu)), shopfront = new Mesh(front.geometry, paintMaterial(front, webgpu, true));
+  // The pack ends with the bin bags: they stand in the shop's beams.
+  const [from, count] = kerb.head.bags as [number, number], paint = paintMaterial(kerb, webgpu, false), film = new BufferGeometry();
+  film.setIndex(kerb.geometry.index);
+  for (const [name, a] of Object.entries(kerb.geometry.attributes)) film.setAttribute(name, a);
+  film.setDrawRange(from, count);
+  kerb.geometry.setDrawRange(0, from);
+  const things = new Mesh(kerb.geometry, paint), bags = new Mesh(film, paint);
+  for (const m of [steps, shopfront, things, bags]) m.castShadow = true;
+  // The shop's beams throw these shadows on the walk.
   steps.layers.enable(CASTS);
+  bags.layers.enable(CASTS);
   const walls = street.children.find((o): o is Mesh => o instanceof Mesh && o.material === BRICK.shop);
   if (!walls) throw new Error('The brick front is missing.');
   const live = frontOf(walls), baked = new Mesh(live.geometry, wallMaterial(map, stair, webgpu));
-  street.add(steps, live, baked);
+  street.add(steps, things, bags, live, baked);
   shop.add(shopfront);
   let blender = true;
   const set = (on: boolean) => {
     blender = on;
-    steps.visible = baked.visible = shopfront.visible = on;
-    today.visible = live.visible = shell.visible = !on;
+    for (const m of [steps, things, bags, baked, shopfront]) m.visible = on;
+    for (const o of [...today, live]) o.visible = !on;
   };
   set(true);
   tellBaked();
-  return { set, tell: tellBaked, meshes: [steps, shopfront, baked], get blender() { return blender; } };
+  return { set, tell: tellBaked, meshes: [steps, shopfront, things, bags, baked], get blender() { return blender; } };
 }

@@ -23,18 +23,21 @@ export interface Street {
   smoke: Plume[];
   /** The curved stair, its landing and the rain pipe. */
   stairs: Group;
+  /** The lamps' metal, the trees, the hydrant, the parking signs' metal and the bin bags. */
+  things: Group;
   /** Takes the lamps' level from LEVEL. */
   dim(): void;
 }
 
 /** look gives the ground's own snow, for what lies on the cars. */
 export function createStreet(look: SnowLook): Street {
-  const g = new Group(), stairs = new Group(), near = new Group(), front = new Group(), side = new Group();
+  const g = new Group(), stairs = new Group(), things = new Group(), kerb = new Group(), across = new Group(), bags = new Group(), near = new Group(), front = new Group(), side = new Group();
   // On the side street, local +x runs to -z.
   // A baked mesh keeps world normals: its slope comes from them.
   const up = normalGeometry.normalize(), snow = look({ depth: float(1), around: float(1), loose: float(0), slope: up.xz.div(up.y.max(0.15)).negate() });
-  side.rotation.y = Math.PI / 2;
+  side.rotation.y = across.rotation.y = Math.PI / 2;
   g.add(front, side);
+  things.add(kerb, across);
 
   const sills: Site[] = [];
   const panes = building(g, front, side, sills, stairs);
@@ -53,14 +56,14 @@ export function createStreet(look: SnowLook): Street {
     ...house(side, 27.05, 40, { brick: BRICK.brown, lit: [M.dark, M.dark, M.dim], stacks: [36.2], tin: 'red' }),
   ]) flues.push({ x: z, y, z: -x });
   const { line, frontK, sideK } = POSTS;
-  const lamps = POSTS.front.map((x, i) => lamp(front, x, line, { k: frontK[i] }));
+  const lamps = POSTS.front.map((x, i) => lamp(front, kerb, x, line, { k: frontK[i] }));
   // The lamp nearest the shop on the side street casts the shadows.
-  lamps.push(...POSTS.side.map((x, i) => lamp(side, x, line, i ? { k: sideK[i] } : { k: sideK[i], shadow: true, dx: -0.6 })));
-  for (const [x, seed] of [[-15.4, 3], [-21.6, 8]]) tree(front, x, 2.5, seed);
-  for (const [x, seed] of [[13, 5], [19.2, 2]]) tree(side, x, 2.5, seed);
-  hydrant(front, HYDRANT.x, HYDRANT.z);
-  noParking(front, SIGNPOST.x, SIGNPOST.z, 0.7);
-  noParking(side, 15.2, 3.2, -0.7);
+  lamps.push(...POSTS.side.map((x, i) => lamp(side, across, x, line, i ? { k: sideK[i] } : { k: sideK[i], shadow: true, dx: -0.6 })));
+  for (const [x, seed] of [[-15.4, 3], [-21.6, 8]]) tree(kerb, x, 2.5, seed);
+  for (const [x, seed] of [[13, 5], [19.2, 2]]) tree(across, x, 2.5, seed);
+  hydrant(kerb, HYDRANT.x, HYDRANT.z);
+  noParking(front, kerb, SIGNPOST.x, SIGNPOST.z, 0.7);
+  noParking(side, across, 15.2, 3.2, -0.7);
   // Parked cars, close together along the kerb.
   car(g, -14.2, 4.5, 0, { shape: 'tall', paint: PAINT.grey, snow, deep: 0.24, seed: 2, wipers: true });
   car(g, -19.4, 4.5, 0, { shape: 'sedan', paint: PAINT.navy, snow, deep: 0.2, seed: 3 });
@@ -69,11 +72,13 @@ export function createStreet(look: SnowLook): Street {
   car(g, PARKED.x, -17.9, Math.PI / 2, { shape: 'sedan', paint: PAINT.sand, snow, seed: 6 });
   car(g, PARKED.x, -23, Math.PI / 2, { shape: 'hatch', paint: PAINT.green, snow, seed: 7 });
   // These stand in the shop's beams: they throw a shadow there.
-  binBags(near);
+  binBags(bags);
   car(near, PARKED.x, PARKED.z, Math.PI / 2, { shape: 'hatch', paint: PAINT.red, snow, near: true, wipers: true });
   bake(g);
   layBrick(g);
-  g.add(bake(stairs));
+  g.add(bake(stairs), bake(things));
+  things.add(bake(bags));
+  for (const m of bags.children) m.layers.enable(CASTS);
   for (const m of bake(near).children) m.layers.enable(CASTS);
   g.add(near);
   const sites = walkSites();
@@ -88,7 +93,7 @@ export function createStreet(look: SnowLook): Street {
   g.add(far.group);
   const full = lamps.map(l => l.intensity), head = M.lamp.color.clone();
   return {
-    group: g, stairs, sites, panes, smoke: plumes(flues, far.flues),
+    group: g, stairs, things, sites, panes, smoke: plumes(flues, far.flues),
     dim() {
       lamps.forEach((l, i) => { l.intensity = full[i] * LEVEL.street.value; });
       M.lamp.color.copy(head).multiplyScalar(LEVEL.street.value);

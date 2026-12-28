@@ -120,7 +120,7 @@ export function threshold(front: Group, side: Group, cut: Group, glass: MeshStan
   box(stand, M.black, [x + .156, x + .231], [1.11, 1.124], [face + .016, face + .02]);
   put(stand, new CylinderGeometry(.023, .023, .026, 12), M.iron, x + .19, 1.065, face + .019).rotation.x = Math.PI / 2;
   snowCap(stand, (u, v, h) => [x + .329 * u, 1.19 + h, z + .291 * v], .136, 7);
-  crates(side);
+  crates(shell.of(side));
   const sheets = [
     sticker(side, paper.returns, 2.55, 1.29, .009, .52, .34, -.06),
     sticker(front, paper.lease, -3.06, 1.06, .012, .385, .245, .057),
