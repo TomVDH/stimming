@@ -2,14 +2,14 @@
 Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em dashes.
 -->
 
-# Transit hub, Montréal: Gare Centrale (plan only)
+# Transit hub, Montréal: Gare Centrale (`transit/src/montreal/`)
 
-Planned as a place in Transit hub ([transit.md](transit.md)). Nothing is built: no code, no tray entry, no page. The build waits for Tom's word (AGENTS.md, rule 14). Bean: `stimming-nymv`.
-Proposed: id `montreal`, name in the Place tray "Montréal", folder `transit/src/montreal/`.
+A place in Transit hub ([transit.md](transit.md)). It is a trial: open it at `?place=montreal`. The Place tray leaves it out until Tom decides.
+Stage 1 of 10 stands: the whole block in plain grey, where nothing moves. It waits for Tom's look. Plan: bean `stimming-nymv`; grey block: `stimming-6suz`.
 
-Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them".
+Tom, 2026-12-28: "wanna do gare centrale in mtl as well". On the block: "The whole hill". On the first view: "Over Saint-Antoine". On the map and height files: "Yes, download them". On the build: "Yes, build it grey".
 
-What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals.
+What names a source, or is marked as measured, is a fact. The choices, the levels marked as guesses and all from "The first view" on are proposals, but for what "The grey block" says is built.
 
 ## Idea
 
@@ -91,7 +91,8 @@ Height 0 is rue Saint-Antoine beside the viaduct, 16.5 m over the sea.
 | Boulevard René-Lévesque | +20 m | Measured |
 | Rue De La Gauchetière | +11 m, level over the tracks | Measured |
 | Station hall's floor | About +12 m | Guess, from the ground beside it |
-| Rails | About +5 m | Worked out: the viaduct leaves 4.05 m of room over rue Saint-Antoine. Its thickness is a guess. The heights leave out the viaduct |
+| Ceiling over the tracks | +10.15 m | Guess: under the street, and over the tallest train |
+| Rails | +5.3 m | Worked out: the viaduct leaves 4.05 m of room over rue Saint-Antoine. Its thickness of 0.9 m is a guess. The heights leave out the viaduct |
 | Rue Saint-Antoine | 0. It falls 3 m from rue Mansfield to boulevard Robert-Bourassa | Measured |
 | Rue Saint-Jacques | -3 m | Measured |
 | Metro platforms | About -10 m | Worked out: 22.6 m under the street over them |
@@ -123,15 +124,44 @@ A block with the cathedral, the tower of 205 m and part of the metro's platforms
 
 ## How the view gets to the tracks
 
-The kit does it with `makeCut()` as it is. The trial comes in the grey block.
+The kit does it with `makeCut()` as it is, and no shared file changed for it.
 
 - **From the front.** The room with the platforms opens at the cut face, about 370 m long. Tracks 22 to 13 lie in the first 85 m. The REM lies 90 m in, behind the others, so it hardly shows from here but on the viaduct.
 - **From the back.** The hotel and the offices are back walls: they sink. The soil under rue Mansfield is `earth`: it sinks too. Then the REM platform lies about 30 m behind the edge, in full view.
 - **The concrete block** is a front wall. When the view comes from the front, it sinks to its floor plan. From the other sides it stands with its garden.
-- **The hall** keeps its floor. Its roof and its front wall open, so that people show inside, over the trains.
+- **The hall** keeps its floor. Its walls and its roof open to the front, so that people show inside, over the trains.
 - **The metro** shows only as two tunnel mouths in the cut faces, about 15 m under the rails.
 
 The better cut faces of `stimming-p9me` suit this block: its cut face is the longest of all places. This place takes them when Tom has approved them. It builds none of its own.
+
+## The grey block (built 2026-12-28)
+
+| Part | How |
+|---|---|
+| Hill | The city's heights on a grid of 8 x 11 m. Under the houses it is filled in evenly |
+| Soil up to the tracks | It always stands. The metro's tunnel runs through it |
+| Lid | All between the ceiling over the tracks and the street. Its cut face shows how the hill grows over the tracks |
+| Strip behind the tracks | Soil that sinks to the level of the tracks when the view comes over rue Mansfield |
+| Platforms | The map gives their ends, and the tracks give their sides |
+| Houses | Plain blocks. Outlines from the map, heights from the city's model |
+| What sinks to the front | The concrete block, the house over the viaduct, the hall's walls and car park, the tower of 133 m on the edge |
+| What sinks to the back | The hotel, the offices beside the hall |
+
+A low rim shows where the concrete block stands when it has sunk.
+The sun is turned, so that it lights the long side of the first view.
+
+**Checked, 2026-12-28**, in the hidden browser pane: first view, all four sides, close views, heavy rain, night, 812 x 375, and a tall narrow window. No error but the missing favicon. Not checked: frame rate, a real phone, reduced motion.
+`tests/montreal.test.mjs`: the map lies on the block, the levels lie in order, the hill has the measured heights, trains clear the lid and the platforms, the viaduct carries every track without ground, and everybody stands on a floor.
+
+**Known issues**
+
+- From the front the concrete block is gone, so the first view shows a wide open pit in its place.
+- From rue Mansfield the REM platform shows only in a low view.
+- In rain, some ground at the foot of the hill stays dry in patches with straight edges.
+- The house over the viaduct stands on four rows of guessed columns.
+- The terrace beside rue Mansfield has a soft, uneven shape: the city's heights have walls and stairs there.
+- Where two tracks part, the line has a corner of up to 17 degrees. The trains stage needs a smooth curve there.
+- No favicon: `tools/favicons.mjs` launches a browser, so Tom runs it.
 
 ## The first view
 
@@ -186,17 +216,15 @@ Each one needs its own bean, Tom's yes, and goes to the Vehicles chat. No operat
 | Streets on a hill, with cars and people on the slope | The Drive: `transit/src/drive/`, `bake/drive.py` |
 | Ways, junctions, crossings, wires | `transit/src/ways.ts`, `junctions.ts`, `crossings.ts`, `lines.ts` |
 | North American traffic lights | `transit/src/scene/heads.ts`. The kind that Montréal uses is not confirmed |
-| Picture base | `HUB` in `shared/fx-presets.js`: this place gets its row there, with a word to the Transit hub chat first |
+| Picture base | `HUB` in `shared/fx-presets.js`: this place has its row there |
 
 | New | Size |
 |---|---|
-| Map file and `transit/bake/montreal.py` | Medium |
 | Station hall, inside and outside | Large |
 | Concrete block with its roof garden | Large |
 | Hotel, offices, the building over rue Saint-Antoine | Medium |
 | Platform room with its columns, stairs and lamps | Medium |
 | Viaduct | Medium |
-| Icon for the tray | Small |
 
 ## Stages
 
@@ -232,7 +260,7 @@ Tom, 2026-12-28: "Yes, download them". The files lie in `eastvan/bake/raw/montre
 | Heights of the bare ground, 2015 | `mnt/ville-marie.zip` | [City of Montréal](https://donnees.montreal.ca/dataset/modele-numerique-de-terrain-mnt) | 33.9 MB | CC BY 4.0 |
 
 The height files use the grid MTM zone 8 (NAD83 CSRS). The hotel's edges on the map and in the heights agree within about 5 m.
-All three sources go into `CREDITS.md` with the grey block.
+The map and the roof heights stand in `CREDITS.md`.
 
 The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not needed: the heights and photographs serve.
 
@@ -257,5 +285,5 @@ The city also has 3D houses with pictures, in parts of 50 MB to 4.8 GB. Not need
 2. **Which first view?** Answered: over rue Saint-Antoine (Tom, 2026-12-28).
 3. **The three files, about 110 MB?** Answered: yes, and they are here (Tom, 2026-12-28).
 4. **New trains in real colours, with no names?** Yes, the REM first.
-5. **Build it grey?**
+5. **Build it grey?** Answered: "Yes, build it grey" (Tom, 2026-12-28).
 6. After the grey block: in the Place tray, or by its address only?

@@ -1,0 +1,38 @@
+// The station: the viaduct, the room of the tracks under the hill, the rails and the platforms.
+import { fine, spans } from '../../lines.ts';
+import type { Point } from '../../lines.ts';
+import { strips } from '../../shapes.ts';
+import { BED, DECK, hill, HALL, PLATFORM, RAIL, ROOM, UNDERPASS, VIADUCT } from '../dims.ts';
+import { PLATFORMS, TRACKS } from '../map.ts';
+import { band, body, column, PARTS, shut } from './grey.ts';
+
+/** Builds the viaduct: its slab, the walls under its edges, and rows of piers where it stands in the open pit. */
+export function viaduct() {
+  const under = BED - DECK.thick, n = VIADUCT.length / 2, foot = (x: number, z: number) => Math.min(hill(x, z) - 0.3, under - 0.1), [a, b] = UNDERPASS;
+  body('bed', VIADUCT, under, BED + 0.02, strips(VIADUCT, under, BED, 4));
+  for (const edge of [VIADUCT.slice(0, n), VIADUCT.slice(n).reverse()]) {
+    band('pale', edge, -0.2, 0.2, BED, BED + 0.9);
+    band('wall', fine(edge, 3).filter(p => p[0] < a), -0.3, 0.3, foot, under);
+  }
+  const across = (x: number, wide: number) => { for (const [c, d] of spans(VIADUCT, x)) PARTS.box('wall', x - wide / 2, x + wide / 2, hill(x, (c + d) / 2) - 1, under, c, d); };
+  across(a - 0.5, 1);
+  across(b + 0.5, 1);
+  for (let x = b + 12; x < DECK.x; x += 12) for (const [c, d] of spans(VIADUCT, x)) { const k = Math.ceil((d - c) / 9); for (let i = 0; i <= k; i++) { const z = c + 1 + (d - c - 2) * i / k; if (hill(x, z) < under - 0.5) column('pale', x, z, 0.6, hill(x, z) - 0.3, under); } }
+}
+/** Builds the back wall of the room and the columns on its platforms. The wall sinks when the view comes over rue Mansfield. */
+export function room() {
+  PARTS.into('back', () => PARTS.box('wall', ROOM.x, 205, BED, ROOM.ceiling, ROOM.back - 0.3, ROOM.back));
+  for (const { line } of PLATFORMS) for (let x = ROOM.x + 6; x < 203; x += 9) for (const [c, d] of spans(line, x)) column('pale', x, (c + d) / 2, 0.35, RAIL + PLATFORM, ROOM.ceiling);
+}
+/** Lays two rails on each track. */
+export function tracks() { for (const { line } of TRACKS) for (const s of [-1, 1]) band('rail', line, s * 0.75 - 0.05, s * 0.75 + 0.05, BED - 0.05, RAIL, false); }
+/** Builds the platforms, with a pale edge. */
+export function platforms() {
+  const y = RAIL + PLATFORM;
+  for (const { line } of PLATFORMS) {
+    body('floor', line, BED, y, strips(line, BED, y, 6));
+    band('white', shut(line), -0.25, 0.25, y - 0.1, y + 0.012, false);
+  }
+}
+/** The outline of the hall's floor, for its walls. */
+export const HALL_LINE: Point[] = [[HALL.x0, ROOM.back], [HALL.x1, ROOM.back], [HALL.x1, HALL.front], [HALL.x0, HALL.front]];

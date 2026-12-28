@@ -1,0 +1,23 @@
+# Montréal: Gare Centrale under its hill
+
+A place in Transit hub. `../montreal.ts` bundles it to `transit/dist/montreal.js`, and `../main.ts` loads that when the place is chosen.
+Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/?place=montreal>. It is a trial place: the tray leaves it out.
+
+| Module | Holds |
+|---|---|
+| `map.ts` | The place on the map, and the hill's heights. `../../bake/montreal.py` writes it; do not edit it by hand |
+| `dims.ts` | Every level, the hill at a point, what lies over the tracks there (`layer()`), the ways of the trains, the viaduct (pure, tested) |
+| `people.ts` | Who stands in the place (pure, tested) |
+| `hour.ts`, `time.ts` | The hour, the weather and the frame loop |
+| `scene/world.ts` | Scene, camera, sun |
+| `scene/grey.ts` | The greys, the cutaway and the parts: `shared/diorama/` with this place's sizes |
+| `scene/land.ts` | The soil up to the tracks, the lid over their room, the strip that sinks, the metro's tunnel, the streets |
+| `scene/station.ts` | The viaduct, the room's back wall and columns, rails and platforms |
+| `scene/houses.ts` | The hall, the houses, the bus shelters, plain trees |
+| `scene/boxes.ts` | Trains and cars as plain boxes |
+| `scene/light.ts` | All of the light, and the people's cards |
+| `view.ts`, `film.ts`, `setup.ts`, `ui/bar.ts` | Camera, looks, page and bar |
+
+x runs up the hill to the north-west and z to the north-east, so the kit's front is the side of boulevard Robert-Bourassa.
+`python3 -I transit/bake/montreal.py` needs the raw files in `eastvan/bake/raw/montreal/`, which are not in git.
+Test: `tests/montreal.test.mjs`.
