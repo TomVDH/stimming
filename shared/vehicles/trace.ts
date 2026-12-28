@@ -89,6 +89,8 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
   let solid: { thin: Skin; rest: Skin } | null = null;
   let over: Uint8Array | null = null, thin: ReturnType<typeof buildTree> | null = null, across = 0, down = 0;
 
+  // How many vehicles the last update() placed.
+  let placed = 0;
   let job: Generator<void> | null = null;
   // Makes the tables for a light with these sides, in small steps. It puts them in use at the end.
   function* turn(x: Vector3, y: Vector3, pad = SPREAD): Generator<void> {
@@ -157,6 +159,7 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
         if (over && y > deep) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } over![at + OVER - 1] = FULL; });
       }
     }
+    placed = n;
     copies.needsUpdate = cells.needsUpdate = true;
     if (over) uniforms.uOver.value!.needsUpdate = true;
   }
@@ -236,6 +239,8 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
       return false;
     },
     update, uniforms,
+    /** Calls fn for each vehicle of this frame: its number from 1, the table of the copies, and where its row starts. */
+    each(fn: (id: number, table: Float32Array, at: number) => void) { for (let i = 0; i < placed; i++) fn(i + 1, copy, i * COPY * 4); },
   };
 }
 export type Boxes = ReturnType<typeof makeBoxes>;

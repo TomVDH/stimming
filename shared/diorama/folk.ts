@@ -16,26 +16,30 @@ uniform vec3 uFolkX, uFolkY;
 uniform vec2 uFolkLo;
 uniform float uFolkT;
 ${FIG_GLSL.replace(/const float PI = [\d.]+;/, '')}
+// How much of a light gets past person n. side is the level way across l, and far the way to the light.
+float folkOne(int n, vec3 p, vec3 l, vec3 side, float wide, float far) {
+  ivec2 row = ivec2(3 * (n % ${ROW}), n / ${ROW});
+  vec4 a = texelFetch(uFolk, row, 0);
+  // The figure stands upright and faces the light.
+  vec3 o = p - a.xyz;
+  float t = -dot(o.xz, l.xz) / max(dot(l.xz, l.xz), 1e-5);
+  vec3 q = o + l * t;
+  float x = dot(q, side);
+  if (t < 0.02 || t > far || q.y < -0.1 || q.y > 2.0 * a.w || abs(x) > 0.5 * a.w) return 1.0;
+  vec4 b = texelFetch(uFolk, row + ivec2(1, 0), 0), w = texelFetch(uFolk, row + ivec2(2, 0), 0);
+  vec2 hand;
+  float d = a.w * (w.y < -0.5 ? rider(vec2(x, q.y) / a.w, w.x, hand) : walker(vec2(x, q.y) / a.w, w.x, w.y, 0.0, -1.0, b.x, b.y, uFolkT, b.z, hand)), e = wide * t + 0.008;
+  return smoothstep(-e, e, d);
+}
 float folkShade(vec3 p, vec3 l, float wide) {
   ivec2 c = ivec2(floor(vec2(dot(p, uFolkX), dot(p, uFolkY)) - uFolkLo));
   if (c.x < 0 || c.y < 0 || c.x >= ${WIDE} || c.y >= ${TALL}) return 1.0;
-  float open = 1.0, flat2 = dot(l.xz, l.xz);
+  float open = 1.0;
   for (int i = 0; i < ${MOST}; i++) {
     ivec2 at = ivec2((c.x * ${MOST} + i) * 2, c.y);
     int n = int(texelFetch(uFolkCells, at, 0).r * 255.0 + 0.5) + 256 * int(texelFetch(uFolkCells, at + ivec2(1, 0), 0).r * 255.0 + 0.5) - 1;
     if (n < 0) break;
-    ivec2 row = ivec2(3 * (n % ${ROW}), n / ${ROW});
-    vec4 a = texelFetch(uFolk, row, 0);
-    // The figure stands upright and faces the light.
-    vec3 o = p - a.xyz;
-    float t = -dot(o.xz, l.xz) / flat2;
-    vec3 q = o + l * t;
-    float x = dot(q, uFolkX);
-    if (t < 0.02 || q.y < -0.1 || q.y > 2.0 * a.w || abs(x) > 0.5 * a.w) continue;
-    vec4 b = texelFetch(uFolk, row + ivec2(1, 0), 0), w = texelFetch(uFolk, row + ivec2(2, 0), 0);
-    vec2 hand;
-    float d = a.w * (w.y < -0.5 ? rider(vec2(x, q.y) / a.w, w.x, hand) : walker(vec2(x, q.y) / a.w, w.x, w.y, 0.0, -1.0, b.x, b.y, uFolkT, b.z, hand)), e = wide * t + 0.008;
-    open *= smoothstep(-e, e, d);
+    open *= folkOne(n, p, l, uFolkX, wide, 1e4);
   }
   return open;
 }
@@ -44,6 +48,8 @@ float folkShade(vec3 p, vec3 l, float wide) {
 export function makeFolk({ floor = -3 } = {}) {
   const list = new Uint8Array(WIDE * MOST * 2 * TALL), cells = new DataTexture(list, WIDE * MOST * 2, TALL, RedFormat, UnsignedByteType);
   let data = new Float32Array(0), folk: DataTexture | null = null;
+  // The people of this frame, by number.
+  const here: number[] = [];
   table(cells);
   const uniforms = { uFolk: { value: folk as DataTexture | null }, uFolkCells: { value: cells }, uFolkLo: { value: new Vector2() }, uFolkX: { value: new Vector3(1, 0, 0) }, uFolkY: { value: new Vector3(0, 1, 0) }, uFolkT: { value: 0 } };
 
@@ -62,10 +68,12 @@ export function makeFolk({ floor = -3 } = {}) {
       folk = uniforms.uFolk.value = table(new DataTexture(data, 3 * ROW, rows, RGBAFormat, FloatType));
     }
     list.fill(0);
+    here.length = 0;
   }
   /** Puts person n, with the numbers of its card. */
   function put(n: number, x: number, y: number, z: number, size: number, build: number, pose: number, seed: number, ph: number, gait: number) {
     data.set([x, y, z, size, build, pose, seed, 0, ph, gait, 0, 0], n * 12);
+    here.push(n);
     // Nobody under the street gets sun.
     if (y < floor) return;
     const X = uniforms.uFolkX.value, Y = uniforms.uFolkY.value, { x: ox, y: oy } = uniforms.uFolkLo.value;
@@ -80,6 +88,8 @@ export function makeFolk({ floor = -3 } = {}) {
     cells.needsUpdate = true;
     if (folk) folk.needsUpdate = true;
   }
-  return { uniforms, sun, start, put, done };
+  /** Calls fn for each person of this frame: the number, the table, and where the person's place and size stand in it. */
+  const each = (fn: (n: number, table: Float32Array, at: number) => void) => { for (const n of here) fn(n, data, n * 12); };
+  return { uniforms, sun, start, put, done, each };
 }
 export type Folk = ReturnType<typeof makeFolk>;

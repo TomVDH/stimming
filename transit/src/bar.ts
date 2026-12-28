@@ -6,6 +6,7 @@ import { BLOCKLIGHT_FX } from '../../shared/diorama/light-fx.js';
 import { PUDDLEMIRROR_FX } from '../../shared/diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from '../../shared/diorama/rain-fx.js';
 import { BLOCKSCREEN_FX } from '../../shared/diorama/screen-fx.js';
+import { LAMPSHADE_FX } from '../../shared/diorama/lampshade-fx.js';
 import { BLOCKSHADE_FX } from '../../shared/diorama/shade-fx.js';
 import { SKIN_FX } from '../../shared/diorama/skin-fx.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
@@ -111,6 +112,7 @@ export function makeBar({ toy, home, ranges, first, world, view, day, hour, weat
       ...fxRows(BLOCKLIGHT_FX, lit.values, k => { day.apply(k === 'room'); draw(); }),
       ...fxRows(BLOCKSCREEN_FX, lights.screen.values, () => draw()),
       ...fxRows(BLOCKSHADE_FX, shade.values, () => { shade.tune(); draw(); }),
+      ...(lights.lampshade ? fxRows(LAMPSHADE_FX, lights.lampshade.values, () => draw()) : []),
       ...fxRows(PROBEGI_FX, gi.values, k => { if (k === 'bias' || k === 'vis' || k === 'gain') gi.tune(); else gi.relight(); draw(); }),
       // What it falls on.
       ...fxRows(SKIN_FX, skin.values, () => { skin.tune(); draw(); }),

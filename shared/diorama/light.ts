@@ -88,7 +88,8 @@ ${chunk.replace(at, all => `if (dot(normal, directLight.direction) <= 0.0) direc
     ${all}
     if (uFar > 0.5) directLight.color *= fieldSun(giP, giN, inverseTransformDirection(directLight.direction, viewMatrix), uSunWide);
   }`)}
-irradiance = ((uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN)) * screenShade(vViewPosition.z);`;
+vec2 giSeen = screenShade(vViewPosition.z);
+irradiance = ((uFull > 0.5 ? giAt(giP, giN) * PI : softAt(giP, giN)) + lampAt(giP, giN) * giSeen.y) * giSeen.x;`;
     const seen = new Set<Material>(), sharp: Mesh[] = [], block: Mesh[] = [], moved: Mesh[] = [];
     scene.traverse(o => {
       const list = (o as Mesh).material;
@@ -122,6 +123,6 @@ else if (uScreenK.y > 0.0 && uScreenAt.x > 0.5 && uTrace > 0.0 && material.rough
     });
     rays.add(sharp, block, moved);
   }
-  return { setFull, setLevel, lowSun, relit, lightUp, screen: rays.screen };
+  return { setFull, setLevel, lowSun, relit, lightUp, screen: rays.screen, lampshade: rays.lamps };
 }
 export type Light = ReturnType<typeof makeLight>;

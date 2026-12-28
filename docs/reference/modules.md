@@ -571,6 +571,19 @@ Works with: Block light, Vehicles, People.
 | Resolution | `share` | 0 % | 100 % | 50 % | The size of the traced picture against the frame; 0 leaves the shadow map alone. |
 | Edge softness | `wide` | 0× | 2× | 0.4× | How soft a traced edge is, against the softness of the big shadows. |
 
+### Lamp shadows
+
+Card: [`shaderbench/?m=lampshade`](../../shaderbench/?m=lampshade). Files: `shared/diorama/lampshade.js`.
+Scene: Cut-open block.
+Role: Pass. Systems: none.
+Takes: `lamps`.
+Works with: Traced shadows, Block light, Vehicles, People.
+
+| Knob | Key | Low | High | Default | Tip |
+|---|---|---|---|---|---|
+| Strength | `strength` | 0× | 4× | 2.5× | How dark a lamp's shadow is; 1 is true to life, and more reads better at night. |
+| Lamp size | `size` | 0.05 m | 2 m | 0.5 m | How wide a lamp is: a wider one makes softer shadows. |
+
 ### Block screen light
 
 Card: [`shaderbench/?m=blockscreen`](../../shaderbench/?m=blockscreen). Files: `shared/diorama/screen.js`.

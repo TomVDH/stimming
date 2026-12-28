@@ -79,6 +79,7 @@ import { BLOCKRAIN_FX } from '../shared/diorama/rain-fx.js';
 import { FOUNTAIN_FX } from '../shared/diorama/fountain-fx.js';
 import { BLOCKWATER_FX } from '../shared/diorama/water-fx.js';
 import { FARRIDGE_FX } from '../shared/diorama/ridge-fx.js';
+import { LAMPSHADE_FX } from '../shared/diorama/lampshade-fx.js';
 import { BLOCKSCREEN_FX } from '../shared/diorama/screen-fx.js';
 import { FLUID3D_FX } from '../shared/fluid3d-fx.js';
 import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues } from '../shared/explosion-fx.js';
@@ -765,6 +766,8 @@ export const BENCH = {
     ...onBlock(BLOCKLIGHT_FX, [BLOCK_WIDE, BLOCK_HALL, BLOCK_STREET], {}, { off: { room: 0, sun: 0 }, looks: [['No GI and rays', { full: 0 }]] }) },
   blockshade: { name: 'Traced shadows', file: 'diorama/shade.js', family: 'light',
     ...onBlock(BLOCKSHADE_FX, [['Railings', { yaw: 10, pitch: 30, zoom: 4, height: 0.4, depth: 6.5 }, 'Thin bars, people and a car.'], BLOCK_STREET, BLOCK_WIDE], {}, { off: { share: 0 } }) },
+  lampshade: { name: 'Lamp shadows', file: 'diorama/lampshade.js', family: 'light',
+    ...onBlock(LAMPSHADE_FX, [BLOCK_STREET, ['Under a lamp', { yaw: 10, pitch: 30, zoom: 3.4, height: 0.4, depth: 5.5 }, 'People on the pavement, each with a shadow from the nearest lamps.'], BLOCK_WIDE], { hour: 23 }, { off: { strength: 0 } }) },
   // With GI and ray tracing on, only the contact shade shows: the rays give the reflections.
   blockscreen: { name: 'Block screen light', file: 'diorama/screen.js', family: 'light',
     ...onBlock(BLOCKSCREEN_FX, [BLOCK_STREET, ['Under the bus', { yaw: -20, pitch: 10, zoom: 4, height: 0.8, depth: -4.5 }, 'The shade under a bus and beside the curb.'], BLOCK_WIDE], { full: 0, storm: 0.52 }, { off: { shade: 0, mirror: 0 } }) },

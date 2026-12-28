@@ -123,6 +123,8 @@ bool seen(vec3 p, vec3 l, float far) {
     await grid.ready();
     grid.draw();
   }
-  return { lampGlsl: LAMP_GLSL, glsl: SOFT_GLSL, texture: grids.texture, softLight, lampLight };
+  /** Where the grids lie, the lamps, and the strength that a lamp's own power multiplies. */
+  const room = { low: LOW, wide: WIDE } as const;
+  return { room, spots: () => lamps.at(), power: LAMP, lampGlsl: LAMP_GLSL, glsl: SOFT_GLSL, texture: grids.texture, softLight, lampLight };
 }
 export type Soft = ReturnType<typeof makeSoft>;

@@ -179,6 +179,48 @@ test('a drag turns the block, also when the browser sends no pointerdown', async
   assert.equal(moved(() => send('pointermove', 200)), 0);
 });
 
+test('the lamps\' table lists the strongest lamps, and who may shade each cell', async () => {
+  const { CELLS, makeLampMap, SLOTS } = await import('../shared/diorama/lampmap.ts');
+  const spots = [[10, 7, 10], [30, 7, 10], [12, 7, 30, 0.2]], M = makeLampMap([0, 0], [40, 40], spots);
+  assert.deepEqual(M.over(12, 0, 10).map(s => s[0]), [10, 30]);
+  // No lamp under the foot counts.
+  assert.equal(M.over(12, 9, 10).length, 0);
+  const who = (x, z) => { const at = (Math.floor(z) * M.sizes.folk[0] + Math.floor(x)) * SLOTS.folk * 2; return Array.from({ length: SLOTS.folk }, (_, k) => M.folk[at + k * 2] + 256 * M.folk[at + k * 2 + 1] - 1).filter(n => n >= 0); };
+  M.start();
+  M.person(300, 16, 0, 10, 1);
+  // The shadow lies on the side away from the lamp at x 10, and as long as the light says: 6 m x 1.9 / 5.1.
+  assert.deepEqual(who(16.5, 10.2), [300]);
+  assert.deepEqual(who(18, 10.2), [300]);
+  assert.deepEqual(who(21.5, 10.2), []);
+  assert.deepEqual(who(18, 13), []);
+  // A person's place is listed once, however many lamps shine.
+  assert.equal(who(16, 10).length, 1);
+  M.start();
+  assert.deepEqual(who(16.5, 10.2), []);
+  // A bus of 12 m along x, turned a quarter: it stands along z.
+  M.car(7, 20, 0, 16, 0, 1, [-6, 0, -1.3], [6, 3, 1.3]);
+  const car = (x, z) => [...M.cars.slice((Math.floor(z / CELLS.car) * M.sizes.car[0] + Math.floor(x / CELLS.car)) * SLOTS.car)].slice(0, SLOTS.car).filter(Boolean);
+  assert.deepEqual(car(20, 21), [7]);
+  assert.deepEqual(car(26, 16), [7]);
+  assert.deepEqual(car(3, 38), []);
+});
+
+test('the shadows of a caster never miss a cell that a lamp\'s ray crosses', async () => {
+  const { LONG, makeLampMap, SLOTS } = await import('../shared/diorama/lampmap.ts');
+  const spots = Array.from({ length: 9 }, (_, i) => [6 + (i % 3) * 14, 7.4, 6 + Math.floor(i / 3) * 14]), M = makeLampMap([0, 0], [40, 40], spots);
+  for (let i = 0; i < 300; i++) {
+    const r = k => { const s = Math.sin(i * 12.9 + k * 78.2) * 43758.5; return s - Math.floor(s); }, x = 4 + 32 * r(1), z = 4 + 32 * r(2);
+    M.start();
+    M.person(1, x, 0, z, 1);
+    for (const [lx, ly, lz] of M.over(x, 0, z)) for (let h = 0; h <= 1.8; h += 0.3) {
+      const k = h / (ly - h), px = x + (x - lx) * k, pz = z + (z - lz) * k;
+      if (Math.hypot(px - x, pz - z) > LONG || px < 0 || pz < 0 || px >= 40 || pz >= 40) continue;
+      const at = (Math.floor(pz) * M.sizes.folk[0] + Math.floor(px)) * SLOTS.folk * 2;
+      assert.equal(M.folk[at], 2, `person ${i} at height ${h}`);
+    }
+  }
+});
+
 test('on a long street a drag travels, and only Shift, two fingers or Shift with an arrow turn', async () => {
   const page = {}, keep = globalThis.addEventListener;
   globalThis.addEventListener = (t, f) => { (page[t] ??= []).push(f); };

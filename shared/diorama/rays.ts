@@ -2,10 +2,12 @@
 // the wet street's mirror, the edges of the shadows on the block, and what the vehicles mirror.
 import { Vector3 } from 'three';
 import type { DirectionalLight, Mesh, PerspectiveCamera, Scene, Vector4, WebGLRenderer } from 'three';
+import { TRACE } from '../vehicles/trace.js';
 import { makeRayPass } from '../vehicles/mirror.js';
 import type { RayPass } from '../vehicles/mirror.js';
 import type { MirrorArea } from '../vehicles/trace.js';
 import type { Vehicles } from '../vehicles/index.js';
+import { FOLK_GLSL } from './folk.js';
 import type { Folk } from './folk.js';
 import { f, FINE, NEAR_GLSL } from './lit.js';
 import { LEVEL } from './level.js';
@@ -17,6 +19,8 @@ import type { Puddle } from './puddle.js';
 import type { Rain } from './rain.js';
 import { makeScreen } from './screen.js';
 import type { Shade } from './shade.js';
+import { LAMPFINE, makeLampShade } from './lampshade.js';
+import type { LampShade } from './lampshade.js';
 import type { Soft } from './soft.js';
 
 /** How far the shadow map looks round a point for an edge, in its texels of 6 cm. */
@@ -37,17 +41,19 @@ vec3 mirLight(vec3 p, vec3 n, vec3 tone) {
 ${DIM_GLSL}
 `;
 /** What the rays need from the host. look is the point in view, and mid the middle of the block. area is where the vehicles drive.
- * screen holds the knobs of BLOCKSCREEN_FX. No part and no vehicle stands over the height top. flare makes the lamps' faces some times as bright, for the puddles. */
+ * screen holds the knobs of BLOCKSCREEN_FX, and lampshade those of LAMPSHADE_FX: without it the street lamps throw no shadows of people and vehicles. No part and no vehicle stands over the height top. flare makes the lamps' faces some times as bright, for the puddles. */
 export interface RayPlace {
   renderer: WebGLRenderer; scene: Scene; camera: PerspectiveCamera; key: DirectionalLight; look: Vector3;
   lit: Lit; soft: Soft; gi: Probes; folk: Folk; shade: Shade; puddle: Puddle; rain: Rain;
-  parts: Parts; uReach: { value: Vector4 }; vehicles: Vehicles; area: MirrorArea; mid: Vector3; top: number; flare: (times: number) => void; screen?: Record<string, number>;
+  parts: Parts; uReach: { value: Vector4 }; vehicles: Vehicles; area: MirrorArea; mid: Vector3; top: number; flare: (times: number) => void; screen?: Record<string, number>; lampshade?: Record<string, number>;
 }
 /** Makes the rays. Call build() once the block and the vehicles stand, then add() with the meshes, and draw() before each frame. */
-export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, folk, shade, puddle, rain, parts, uReach, vehicles, area, mid, top, flare, screen: knobs }: RayPlace) {
+export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, folk, shade, puddle, rain, parts, uReach, vehicles, area, mid, top, flare, screen: knobs, lampshade }: RayPlace) {
   const { uniforms, sunlight, tellPixel } = lit, V = vehicles;
   /** The contact shade and the reflections from the picture itself, for the levels of level.ts. */
   const screen = makeScreen({ renderer, camera, wet: () => [puddle.uniforms.uWet.value.x, puddle.values.still], values: knobs });
+  /** The street lamps' shadows of people and vehicles, for a place that gives their knobs. */
+  const lamps: LampShade | null = lampshade ? makeLampShade({ soft, folk, boxes: V.boxes!, values: lampshade }) : null;
   let cars: RayPass;
   /** Gives the rays the block and the vehicles. sun is the GLSL of the field. The uniforms are for the materials that mirror sharply. */
   function build(sun: string) {
@@ -55,6 +61,7 @@ export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, fo
     const names = Object.keys(TONES), thin = parts.solid.solid!, tone = thin.geometry.attributes.aTone, no = ['cream', 'ochre', 'lilac', 'paint', 'road', 'bed', 'cycle', 'spray'].map(k => names.indexOf(k));
     V.boxes!.fixed([{ geometry: thin.geometry, keep: i => !no.includes(tone.getX(i)) }], parts.solid.big ? [parts.solid.big] : []);
     V.boxes!.bake();
+    if (lamps?.build()) screen.lamps(`${TRACE}${FOLK_GLSL}${sun}${soft.lampGlsl}${lamps.glsl}`, { ...V.boxes!.uniforms, ...folk.uniforms, ...lamps.uniforms, uReach, uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
     cars = makeRayPass(renderer, { area, glsl: `${sun}${soft.glsl}${TONE}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...sunlight, uReach }, values: V.values });
     return cars.uniforms;
   }
@@ -117,14 +124,15 @@ export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, fo
     const on = !!uniforms.uFull.value && !!cars, pix = tellPixel();
     const level = LEVEL.now, seen = !on && (level === 'low' || level === 'medium');
     puddle.draw(plain, on ? 'mirror' : seen ? 'screen' : 'none', still);
-    screen.draw(scene, level === 'low' ? { shade: false, mirror: seen, steps: 14, share: 0.35 } : { shade: level !== null, mirror: seen });
-    if (!on) return;
     // Nothing on the block stands nearer to a high eye than this.
-    const near = Math.max(0, camera.position.y - top) * pix < FINE;
+    const eye = Math.max(0, camera.position.y - top) * pix, near = eye < FINE;
+    const cast = (level === 'high' || level === 'medium') && eye < LAMPFINE && !!lamps?.step(uniforms.uLampK.value > 0);
+    screen.draw(scene, level === 'low' ? { shade: false, mirror: seen, steps: 14, share: 0.35 } : { shade: level !== null, mirror: seen, lamps: cast });
+    if (!on) return;
     // The tables serve while the sun stands within 1.5 degrees of where they were made.
     shade.draw(scene, near && known && uniforms.uLow.value < 1 && key.intensity > WEAK && table.dot(sunlight.uKey.value) > 0.9996);
     cars.draw(scene, camera, near);
   }
-  return { build, add, ready, sun, follow, draw, screen };
+  return { build, add, ready, sun, follow, draw, screen, lamps };
 }
 export type Rays = ReturnType<typeof makeRays>;

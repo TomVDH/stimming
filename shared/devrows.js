@@ -33,6 +33,7 @@ import { SKIN_FX } from './diorama/skin-fx.js';
 import { BLOCKLIGHT_FX } from './diorama/light-fx.js';
 import { DAYLIGHT_FX } from './diorama/day-fx.js';
 import { FOLK_FX } from './diorama/folk-fx.js';
+import { LAMPSHADE_FX } from './diorama/lampshade-fx.js';
 import { BLOCKSHADE_FX } from './diorama/shade-fx.js';
 import { PUDDLEMIRROR_FX } from './diorama/puddle-fx.js';
 import { BLOCKRAIN_FX } from './diorama/rain-fx.js';
@@ -165,6 +166,7 @@ export const DEV_ROWS = {
   daylight: /** @type {DevGroup} */ (/** @type {unknown} */ (DAYLIGHT_FX)),
   folk: /** @type {DevGroup} */ (/** @type {unknown} */ (FOLK_FX)),
   blockshade: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSHADE_FX)),
+  lampshade: /** @type {DevGroup} */ (/** @type {unknown} */ (LAMPSHADE_FX)),
   puddlemirror: /** @type {DevGroup} */ (/** @type {unknown} */ (PUDDLEMIRROR_FX)),
   blockrain: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKRAIN_FX)),
   blockscreen: /** @type {DevGroup} */ (/** @type {unknown} */ (BLOCKSCREEN_FX)),

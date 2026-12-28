@@ -1,9 +1,10 @@
 // Contact shade and reflections from the picture itself, for a diorama's block and its vehicles.
 // The shade is horizon-based (HBAO; Bavoil, Sainz and Dimitrov, 2008). The reflections march the depth of the picture (SSR).
 // First the block and the vehicles draw their normals and their depth in a small picture. Then flat passes work from that.
+// The street lamps' shadows of people and vehicles come from the same picture (lampshade.ts).
 // A reflection takes its colour from the last frame, so it lags one frame behind. WebGL2, three.js 0.170. Front: screen-fx.ts.
-import { Camera, FloatType, FramebufferTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshNormalMaterial, NearestFilter, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget } from 'three';
-import type { IUniform, Material, PerspectiveCamera, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
+import { Camera, DataTexture, FloatType, FramebufferTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshNormalMaterial, NearestFilter, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget } from 'three';
+import type { IUniform, Material, PerspectiveCamera, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
 import { makeLowPass } from '../vehicles/pass.js';
 import { BLOCKSCREEN_FX } from './screen-fx.js';
 
@@ -21,6 +22,19 @@ vec3 openN(vec2 e) { vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y)); float t = max(
 vec3 from(vec2 at, float z) { return (uZ + uX * at.x / uLens.x + uY * at.y / uLens.y) * z; }
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 `;
+/** The lamps' shadows. glsl gives lampOpen(p, n, own): own is true on a vehicle. */
+const LAMPS = (glsl: string) => /* glsl */`#include <common>
+${EYE}${glsl}
+void main() {
+  gl_FragColor = vec4(1.0);
+  ivec2 size = textureSize(uSeen, 0);
+  vec4 a = texelFetch(uSeen, ivec2(gl_FragCoord.xy), 0);
+  // A texel's size in metres: a far one shows no shadow of a person.
+  float near = 1.0 - smoothstep(0.2, 0.28, a.b * 2.0 / (uLens.y * float(size.y)));
+  if (a.a < 0.5 || near <= 0.0) return;
+  vec3 n = openN(a.rg);
+  gl_FragColor.r = mix(1.0, lampOpen(cameraPosition + from(vAt, a.b) + n * 0.03, n, a.a > 1.5, grain(gl_FragCoord.xy)), near);
+}`;
 const FLAT = 'varying vec2 vAt; void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const WAYS = 4, LOOKS = 4;
 const SHADE = /* glsl */`${EYE}
@@ -54,17 +68,20 @@ void main() {
 // The grain repeats over four texels, so a square of four by four takes it away.
 const SOFTEN = /* glsl */`
 uniform highp sampler2D uRaw;
+uniform sampler2D uLampRaw;
 void main() {
   ivec2 me = ivec2(gl_FragCoord.xy), top = textureSize(uRaw, 0) - 1;
   vec2 a = texelFetch(uRaw, me, 0).rg;
-  float sum = 0.0, all = 0.0;
+  float sum = 0.0, lamps = 0.0, all = 0.0;
   for (int y = -2; y < 2; y++) for (int x = -2; x < 2; x++) {
-    vec2 b = texelFetch(uRaw, clamp(me + ivec2(x, y), ivec2(0), top), 0).rg;
+    ivec2 q = clamp(me + ivec2(x, y), ivec2(0), top);
+    vec2 b = texelFetch(uRaw, q, 0).rg;
     float w = max(0.0, 1.0 - abs(b.g - a.g) / (0.15 + 0.02 * a.g)) + 1e-4;
     sum += w * b.r;
+    lamps += w * texelFetch(uLampRaw, q, 0).r;
     all += w;
   }
-  gl_FragColor = vec4(sum / all, a.g, 0.0, 1.0);
+  gl_FragColor = vec4(sum / all, a.g, lamps / all, 1.0);
 }`;
 const MIRROR = /* glsl */`${EYE}
 uniform sampler2D uLast;
@@ -144,11 +161,12 @@ void main() {
 }`;
 
 /** GLSL that a lit material reads the pass with. z is the point's depth. uScreenAt.x is 0 while there is no picture.
- * uScreenK holds the strength of the shade, and that of the reflections. */
+ * uScreenK holds the strength of the shade, that of the reflections, and 1 while the lamps' shadows are drawn. */
 export const SCREEN_READ = /* glsl */`
 #define SCREEN_LIGHT
 uniform highp sampler2D uScreen;
-uniform vec2 uScreenAt, uScreenK;
+uniform vec2 uScreenAt;
+uniform vec3 uScreenK;
 // The four texels round a place, each by how well its depth fits this surface. half2 is 0 for the shade, and 1 for the reflections.
 vec4 screenAt(float z, vec2 shift, int half2) {
   ivec2 n = textureSize(uScreen, 0) / ivec2(1, 2);
@@ -163,34 +181,45 @@ vec4 screenAt(float z, vec2 shift, int half2) {
     sum += v * (half2 == 0 ? shade : texelFetch(uScreen, q + ivec2(0, n.y), 0));
     all += v;
   }
-  return all > 0.0 ? sum / all : vec4(half2 == 0 ? 1.0 : 0.0, 0.0, 0.0, 0.0);
+  return all > 0.0 ? sum / all : half2 == 0 ? vec4(1.0, 0.0, 1.0, 0.0) : vec4(0.0);
 }
-float screenShade(float z) { return uScreenAt.x < 1.0 || uScreenK.x <= 0.0 ? 1.0 : pow(screenAt(z, vec2(0.0), 0).r, 1.6 * uScreenK.x); }
+// x is the contact shade, and y how much of the street lamps' light gets past the people and the vehicles.
+vec2 screenShade(float z) {
+  if (uScreenAt.x < 1.0 || uScreenK.x + uScreenK.z <= 0.0) return vec2(1.0);
+  vec4 c = screenAt(z, vec2(0.0), 0);
+  return vec2(uScreenK.x > 0.0 ? pow(c.r, 1.6 * uScreenK.x) : 1.0, uScreenK.z > 0.0 ? c.b : 1.0);
+}
 // rgb is the light, and a tells how sure it is.
 vec4 screenMirror(float z, vec2 shift) { vec4 c = screenAt(z, shift, 1); return vec4(c.a > 0.0 ? c.rgb : vec3(0.0), c.a * uScreenK.y); }
 `;
 
 /** What one frame needs of the pass. steps and share stand in for the knobs. */
-export interface ScreenWant { shade: boolean; mirror: boolean; steps?: number; share?: number }
+export interface ScreenWant { shade: boolean; mirror: boolean; lamps?: boolean; steps?: number; share?: number }
 /** Makes the pass. wet gives how wet the ground is and the puddles' roughness. values holds the knobs of BLOCKSCREEN_FX. */
 export function makeScreen({ renderer, camera, wet, values = { ...BLOCKSCREEN_FX.defaults } }: { renderer: WebGLRenderer; camera: PerspectiveCamera; wet: () => readonly [number, number]; values?: Record<string, number> }) {
   let want: ScreenWant = { shade: false, mirror: false };
   const pass = makeLowPass(renderer, { layer: 9, share: () => want.share ?? values.share, exact: true });
   const near = { minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false } as const;
   const raw = new WebGLRenderTarget(4, 4, { type: HalfFloatType, ...near });
+  const lampRaw = new WebGLRenderTarget(4, 4, near), white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  white.needsUpdate = true;
   const rays = new WebGLRenderTarget(4, 4, { type: HalfFloatType, ...near });
   // The shade lies in the lower half, with each texel's depth. The reflections lie in the upper half.
   const both = new WebGLRenderTarget(4, 8, { type: FloatType, ...near });
   const last = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, depthBuffer: false });
   let shown = new FramebufferTexture(4, 4);
   const eye = { uSeen: { value: pass.texture }, uX: { value: new Vector3() }, uY: { value: new Vector3() }, uZ: { value: new Vector3() }, uLens: { value: new Vector2() } };
-  const own = { uReach1: { value: 1 }, uRaw: { value: raw.texture }, uRays: { value: rays.texture }, uLast: { value: last.texture }, uThen: { value: new Matrix4() }, uSteps: { value: 1 }, uFar: { value: 1 }, uWetNow: { value: 0 }, uStill: { value: 0 }, uHas: { value: 0 }, uShown: { value: shown }, uExpose: { value: 1 } };
-  const uniforms = { uScreen: { value: both.texture }, uScreenAt: { value: new Vector2() }, uScreenK: { value: new Vector2() } };
+  const own = { uReach1: { value: 1 }, uRaw: { value: raw.texture }, uLampRaw: { value: white as Texture }, uRays: { value: rays.texture }, uLast: { value: last.texture }, uThen: { value: new Matrix4() }, uSteps: { value: 1 }, uFar: { value: 1 }, uWetNow: { value: 0 }, uStill: { value: 0 }, uHas: { value: 0 }, uShown: { value: shown }, uExpose: { value: 1 } };
+  const uniforms = { uScreen: { value: both.texture }, uScreenAt: { value: new Vector2() }, uScreenK: { value: new Vector3() } };
   const flat = new Scene(), lens = new Camera(), sheet = new Mesh(new PlaneGeometry(2, 2));
   sheet.frustumCulled = false;
   flat.add(sheet);
   const make = (fragmentShader: string, u: Record<string, IUniform>) => new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, vertexShader: FLAT, fragmentShader });
-  const shade = make(SHADE, { ...eye, uReach1: own.uReach1 }), soften = make(SOFTEN, { uRaw: own.uRaw }), mirror = make(MIRROR, { ...eye, uLast: own.uLast, uThen: own.uThen, uSteps: own.uSteps, uFar: own.uFar, uWetNow: own.uWetNow, uStill: own.uStill, uHas: own.uHas }), join = make(JOIN, { uSeen: eye.uSeen, uRays: own.uRays }), keeper = make(KEEP, { uShown: own.uShown, uExpose: own.uExpose });
+  const shade = make(SHADE, { ...eye, uReach1: own.uReach1 }), soften = make(SOFTEN, { uRaw: own.uRaw, uLampRaw: own.uLampRaw }), mirror = make(MIRROR, { ...eye, uLast: own.uLast, uThen: own.uThen, uSteps: own.uSteps, uFar: own.uFar, uWetNow: own.uWetNow, uStill: own.uStill, uHas: own.uHas }), join = make(JOIN, { uSeen: eye.uSeen, uRays: own.uRays }), keeper = make(KEEP, { uShown: own.uShown, uExpose: own.uExpose });
+
+  let cast: ShaderMaterial | null = null;
+  /** Takes the GLSL and the uniforms of the lamps' shadows. Call it before ready(). */
+  const lamps = (glsl: string, u: Record<string, IUniform>) => { cast = make(LAMPS(glsl), { ...eye, ...u }); };
 
   /** Adds meshes. kind 1 is the block, whose material tells in userData.cut what is hidden. Kind 2 is a vehicle, whose material tells in userData.move how its points move. */
   function add(meshes: Mesh[], kind: 1 | 2) {
@@ -214,15 +243,15 @@ export function makeScreen({ renderer, camera, wet, values = { ...BLOCKSCREEN_FX
   const off = () => { uniforms.uScreenAt.value.set(0, 0); };
   /** Draws the small pictures for this frame. */
   function draw(scene: Scene, now: ScreenWant) {
-    want = { ...now, shade: now.shade && values.shade > 0, mirror: now.mirror && values.mirror > 0 };
+    want = { ...now, shade: now.shade && values.shade > 0, mirror: now.mirror && values.mirror > 0, lamps: now.lamps && !!cast };
     off();
-    uniforms.uScreenK.value.set(0, 0);
+    uniforms.uScreenK.value.set(0, 0, 0);
     if (!want.mirror) own.uHas.value = 0;
-    if (!want.shade && !want.mirror) return;
+    if (!want.shade && !want.mirror && !want.lamps) return;
     pass.draw(scene, camera);
     if (!pass.frame.value.x) return;
     const { width, height } = pass.target, p = camera.projectionMatrix.elements;
-    if (raw.width !== width || raw.height !== height) { raw.setSize(width, height); rays.setSize(width, height); both.setSize(width, height * 2); }
+    if (raw.width !== width || raw.height !== height) { raw.setSize(width, height); lampRaw.setSize(width, height); rays.setSize(width, height); both.setSize(width, height * 2); }
     camera.matrixWorld.extractBasis(eye.uX.value, eye.uY.value, eye.uZ.value);
     eye.uZ.value.negate();
     eye.uLens.value.set(p[0], p[5]);
@@ -235,12 +264,14 @@ export function makeScreen({ renderer, camera, wet, values = { ...BLOCKSCREEN_FX
     renderer.autoClear = false;
     // The reflections take their depth from the lower half, so the shade's pass runs even without shade.
     run(shade, raw);
+    own.uLampRaw.value = want.lamps ? lampRaw.texture : white;
+    if (want.lamps) run(cast!, lampRaw);
     run(soften, both, 0, height);
     if (want.mirror) { run(mirror, rays); run(join, both, height, height); }
     renderer.setRenderTarget(null);
     renderer.autoClear = clears;
     uniforms.uScreenAt.value.copy(pass.frame.value);
-    uniforms.uScreenK.value.set(want.shade ? values.shade : 0, want.mirror ? values.mirror : 0);
+    uniforms.uScreenK.value.set(want.shade ? values.shade : 0, want.mirror ? values.mirror : 0, want.lamps ? 1 : 0);
   }
   /** Keeps the frame on the canvas for the next reflections. Call it right after the scene is drawn. True when a frame is kept. */
   function keep() {
@@ -257,10 +288,10 @@ export function makeScreen({ renderer, camera, wet, values = { ...BLOCKSCREEN_FX
   }
   /** Builds the shaders of the pass beside the page. */
   async function ready(scene: Scene) {
-    const list = [shade, soften, mirror, join, keeper].map(m => { sheet.material = m; renderer.setRenderTarget(m === keeper ? last : both); return renderer.compileAsync(flat, lens); });
+    const list = [shade, soften, mirror, join, keeper, ...cast ? [cast] : []].map(m => { sheet.material = m; renderer.setRenderTarget(m === keeper ? last : both); return renderer.compileAsync(flat, lens); });
     renderer.setRenderTarget(null);
     await Promise.all([pass.ready(scene, camera), ...list]);
   }
-  return { values, uniforms, add, draw, off, keep, ready };
+  return { values, uniforms, lamps, add, draw, off, keep, ready };
 }
 export type Screen = ReturnType<typeof makeScreen>;
