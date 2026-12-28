@@ -1,10 +1,21 @@
-// The place that the toy shows, and the setting that changes it.
+// The places of the toy, and which one opens. Pure: no page and no three.js here.
 
 export type Place = 'belgium' | 'vancouver' | 'brussels' | 'mechelen';
-const KEY = 'stimming.transit.place', PLACES: readonly [Place, string][] = [['belgium', 'Classic'], ['vancouver', 'Vancouver'], ['brussels', 'Brussels'], ['mechelen', 'Mechelen']];
+/** Each place: its name, its line in the tray, and its bundle in dist/. */
+export const PLACES: Record<Place, { name: string; about: string; bundle: string }> = {
+  belgium: { name: 'Classic', about: 'A Belgian hub that never was', bundle: 'hub' },
+  vancouver: { name: 'Vancouver', about: 'Commercial–Broadway', bundle: 'broadway' },
+  brussels: { name: 'Brussels', about: 'The north end of Midi station', bundle: 'brussels' },
+  mechelen: { name: 'Mechelen', about: 'The station of 2030', bundle: 'mechelen' },
+};
+/** Where the choice is saved. */
+export const KEY = 'stimming.transit.place';
+export const IDS = Object.keys(PLACES) as Place[];
+/** The card of the place that opens next. The page puts it up before its first picture, and takes it out of the store. */
+export const CARD = 'stimming.transit.card';
 /** The place for an address and a saved choice. The address wins, and Classic is the first one. */
 export function placeOf(search: string, saved: string | null): Place {
-  const asked = new URLSearchParams(search).get('place'), known = (v: string | null) => PLACES.find(([id]) => id === v)?.[0];
+  const asked = new URLSearchParams(search).get('place'), known = (v: string | null) => IDS.find(id => id === v);
   return known(asked) ?? known(saved) ?? 'belgium';
 }
 const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -15,13 +26,5 @@ export function addressOf(href: string, place: Place): string {
   url.searchParams.set('place', place);
   return url.href;
 }
-/** The Place row for the Settings. A choice loads the page again, so the other place lets go of the graphics card first. */
-export const placeRow = () => ({
-  id: 'place', label: 'Place', type: 'choice' as const, display: 'stepper' as const, value: chosenPlace(), persist: false,
-  options: PLACES.map(([value, label]) => ({ value, label })),
-  onPick(v: string) {
-    if (v === chosenPlace()) return;
-    try { localStorage.setItem(KEY, v); } catch { /* storage is off */ }
-    location.replace(addressOf(location.href, v as Place));
-  },
-});
+/** The address of a place's bundle, beside this one. */
+export const bundleOf = (place: Place) => new URL(`./${PLACES[place].bundle}.js`, import.meta.url).href;

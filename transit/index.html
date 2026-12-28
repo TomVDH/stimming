@@ -117,7 +117,34 @@
 }
 .stage--transit canvas.drag { cursor: grabbing; }
 .stage--transit canvas.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .stage--transit canvas { transition: none; } }
+/* From one place to the next: the picture goes, a card holds its spot, and the next picture comes. */
+.is-leaving .stage--transit canvas { opacity: 0; transition: opacity 0.4s ease; }
+.sg-ui { transition: opacity 0.4s ease; }
+/* The bar waits for the picture. */
+.is-leaving .sg-ui, body:has(.place-card):not(:has(#stage canvas.on, #stage .fail:not([hidden]))) .sg-ui { opacity: 0; pointer-events: none; }
+.place-card {
+  position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 14px; pointer-events: none;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+.place-card.is-new { animation: place-in 0.35s ease 0.07s both; }
+@keyframes place-in { from { opacity: 0; } }
+.place-card .place-icon { display: block; width: 112px; height: 112px; overflow: visible; }
+.place-card b { font: 800 15px/1.2 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); }
+/* The load line. It runs on the compositor, so a busy page never stops it. */
+.place-card i { position: relative; width: 112px; height: 2px; overflow: hidden; background: oklch(1 0 0 / 0.14); }
+.place-card i::after { content: ""; position: absolute; inset: 0; background: var(--acc, var(--fg)); transform: scaleX(0.04); transform-origin: 0 50%; }
+[data-stage] .place-card:not(.is-new) i::after { transform: scaleX(0.92); transition: transform 6s cubic-bezier(0.1, 0.55, 0.3, 1); }
+body:has(#stage canvas.on) .place-card:not(.is-new), body:has(#stage .fail:not([hidden])) .place-card { opacity: 0; visibility: hidden; }
+body:has(#stage canvas.on) .place-card:not(.is-new) i::after { transform: none; transition: transform 0.2s ease; }
+/* The icon in the bar, and the small move of its train under the pointer. */
+.place-act { display: inline-flex; align-items: center; gap: 7px; }
+.place-act .place-icon { width: 22px; height: 22px; overflow: visible; }
+.place-go { transition: transform 0.3s ease; }
+@media (hover: hover) { .sgt-tile:hover .place-go { transform: translate(var(--go)); } }
+@media (prefers-reduced-motion: reduce) {
+  .stage--transit canvas, .is-leaving .stage--transit canvas, .sg-ui, .place-card, .place-card i::after, .place-go { transition: none !important; }
+  .place-card.is-new { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -130,6 +157,17 @@
     <div class="stage stage--transit" id="stage" tabindex="0" role="application" aria-label="A block of city, cut open: a main station with an arched roof on a viaduct, a road full of cars and buses, a wide crossroads, a tram stop, a concourse under it, and two subway lines that cross at the bottom. The walls that face you open. Drag, or press the left and right arrow keys, to turn the block.">
       <p class="fail" hidden>This toy cannot run in this browser. It needs WebGL 2.</p>
     </div>
+    <!-- After a change of place, the card stands from the first paint, and the intro does not play. -->
+    <script>
+    try {
+      const card = sessionStorage.getItem('stimming.transit.card');
+      if (card) {
+        sessionStorage.removeItem('stimming.transit.card');
+        document.body.insertAdjacentHTML('beforeend', card);
+        document.querySelector('.intro').remove();
+      }
+    } catch { /* storage is off */ }
+    </script>
   </main>
   <section class="about" aria-labelledby="toy-name">
     <h1 class="display" id="toy-name">Transit hub</h1>

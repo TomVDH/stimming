@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Vancouver: Commercial–Broadway (`transit/src/broadway/`)
 
-A place in Transit hub ([transit.md](transit.md)), next to the first one, Classic. Settings, Place, or `?place=vancouver`.
+A place in Transit hub ([transit.md](transit.md)), next to the first one, Classic. The Place tray in the bar (key P), or `?place=vancouver`.
 Tom, 2026-12-26, on Transit hub and this block: "One toy, pick a place".
 
 ## Idea

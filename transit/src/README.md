@@ -7,7 +7,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 
 | Module | Holds |
 |---|---|
-| `main.ts`, `place.ts` | The start: which place opens, and the Place setting (`place.ts` is tested) |
+| `main.ts`, `place.ts` | The start: which place opens, and the list of places (`place.ts` is pure and tested). A lost connection gets two more tries |
+| `tray.ts`, `icons.ts` | The tray of places in the bar, the way from one place to the next, and each place's icon |
+| `bar.ts` | The bar of every place: the tray, the Settings and all Dev rows. Each place calls it once from its `ui/bar.ts` |
 | `broadway/`, `broadway.ts` | The Vancouver place, with its own [README](broadway/README.md) |
 | `brussels/`, `brussels.ts` | The Brussels place, with its own [README](brussels/README.md) |
 | `lines.ts`, `shapes.ts` | Lines on a map (pure, tested), and shapes at an angle, for a place from a map |
@@ -56,7 +58,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/transit/>
 | `scene/vehicles.ts` | The shared vehicles (`shared/vehicles/`), with the block's fade and its cut |
 | `scene/wires.ts` | The overhead wires, their poles and gantries |
 | `scene/signals.ts` | Traffic lights at the crossroads, and stop lines |
-| `ui/bar.ts` | Bar, Settings and Dev rows |
+| `ui/bar.ts` | The hub's bar, through `bar.ts` |
 
 ## Checks
 

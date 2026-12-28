@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Mechelen: Mechelen station (`transit/src/mechelen/`)
 
-A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver and Brussels. Settings, Place, or `?place=mechelen`.
+A place in Transit hub ([transit.md](transit.md)), next to Classic, Vancouver and Brussels. The Place tray in the bar (key P), or `?place=mechelen`.
 
 ## Idea
 

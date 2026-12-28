@@ -4,7 +4,7 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 # Transit hub, Brussels: Brussels-Midi (`transit/src/brussels/`)
 
-A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver. Settings, Place, or `?place=brussels`.
+A place in Transit hub ([transit.md](transit.md)), next to Classic and Vancouver. The Place tray in the bar (key P), or `?place=brussels`.
 
 ## Idea
 

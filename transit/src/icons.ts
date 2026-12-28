@@ -1,0 +1,65 @@
+// The icon of each place, for the tray and the loading card. Each is one bold picture of 128 by 128.
+import type { Place } from './place.ts';
+
+const stops = (list: readonly [number, string][]) => list.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('');
+/** A gradient from top to bottom, or across. */
+const fade = (id: string, list: readonly [number, string][], across = false) => `<linearGradient id="${id}" x1="0" y1="0" x2="${across ? 1 : 0}" y2="${across ? 0 : 1}">${stops(list)}</linearGradient>`;
+/** The shared light: a soft glint at the top left, over the shape d. */
+const lit = (id: string, d: string) => `<path d="${d}" fill="url(#${id}-lit)"/>`;
+const icon = (id: string, defs: string, body: string) => `<svg class="place-icon" viewBox="0 0 128 128" aria-hidden="true"><defs>
+<radialGradient id="${id}-lit" cx="0.3" cy="0.2" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>${defs}</defs>${body}</svg>`;
+
+// Classic: a train comes out from under the arched roof.
+const HALL = 'M8 104V72A56 56 0 0 1 120 72V104H106V72A42 42 0 0 0 22 72V104Z', NOSE = 'M40 58Q40 46 52 45H76Q88 46 88 58V98Q88 104 82 104H46Q40 104 40 98Z';
+const classic = (id: string) => icon(id,
+  fade(`${id}-g`, [[0, '#7fb7d6'], [1, '#234257']]) + fade(`${id}-s`, [[0, '#aeb9c0'], [1, '#56626b']]) + fade(`${id}-t`, [[0, '#f4f5f3'], [1, '#b9bec0']]) + fade(`${id}-y`, [[0, '#ffd23c'], [1, '#e79a12']]) + fade(`${id}-w`, [[0, '#33424c'], [1, '#0c1216']]),
+  `<path d="M22 104V72A42 42 0 0 1 106 72V104Z" fill="url(#${id}-g)"/>
+<path d="M64 30V104M43 36V104M85 36V104" stroke="#173040" stroke-width="4" opacity="0.55"/>
+<path d="${HALL}" fill="url(#${id}-s)"/>${lit(id, HALL)}
+<rect x="4" y="104" width="120" height="14" rx="3" fill="#6d6a66"/><rect x="4" y="104" width="120" height="5" rx="2" fill="#a39f98"/>
+<g class="place-go" style="--go: 0 4px"><path d="${NOSE}" fill="url(#${id}-t)"/><path d="M40 78H88V98Q88 104 82 104H46Q40 104 40 98Z" fill="url(#${id}-y)"/>
+<path d="M46 60Q46 52 54 52H74Q82 52 82 60V74H46Z" fill="url(#${id}-w)"/><path d="M46 60Q46 52 54 52H62L52 74H46Z" fill="#fff" opacity="0.16"/>
+<rect x="40" y="79" width="48" height="5" fill="#c9202c"/><circle cx="50" cy="92" r="4.5" fill="#fffbe6"/><circle cx="78" cy="92" r="4.5" fill="#fffbe6"/>${lit(id, NOSE)}</g>`);
+
+// Vancouver: a blue and black train on the guideway, with the mountains behind.
+const CAR = 'M10 52H92Q112 52 117 70Q118 78 110 78H10Z';
+const vancouver = (id: string) => icon(id,
+  fade(`${id}-m`, [[0, '#8fb0c9'], [1, '#31526b']]) + fade(`${id}-n`, [[0, '#6b8ea9'], [1, '#274459']]) + fade(`${id}-c`, [[0, '#d9d6cf'], [1, '#8d8a84']]) + fade(`${id}-t`, [[0, '#fbfbf9'], [1, '#c3c8cc']]) + fade(`${id}-b`, [[0, '#2f8fe0'], [1, '#0d4fa0']]) + fade(`${id}-e`, [[0, '#5f9a4c'], [1, '#2c5a2c']]),
+  `<path d="M2 78L40 20L78 78Z" fill="url(#${id}-m)"/><path d="M40 20L54 41L46 38L40 46L33 39L27 40Z" fill="#fff"/>
+<path d="M52 78L88 28L126 78Z" fill="url(#${id}-n)"/><path d="M88 28L102 47L94 44L88 51L81 45L75 46Z" fill="#eef5fa"/>
+<path d="M4 118Q30 104 64 106Q100 108 124 118Z" fill="url(#${id}-e)"/>
+<path d="M50 88H78L72 98V114H56V98Z" fill="#7f7c76"/><path d="M50 88H64V114H56V98Z" fill="#a8a59e"/>
+<rect x="2" y="78" width="124" height="12" rx="2" fill="url(#${id}-c)"/><rect x="2" y="78" width="124" height="4" rx="2" fill="#f1eee8"/>
+<g class="place-go" style="--go: 5px 0"><path d="${CAR}" fill="url(#${id}-t)"/><path d="M10 70H117Q118 78 110 78H10Z" fill="url(#${id}-b)"/>
+<path d="M10 56H90Q104 56 109 68H10Z" fill="#141a20"/><path d="M36 56H42V68H36ZM66 56H72V68H66Z" fill="#dfe4e8"/><path d="M92 56Q104 57 109 68H97Z" fill="#3d5566"/>${lit(id, CAR)}</g>`);
+
+// Brussels: a tram comes out from under the brick viaduct, with the glass tower over it.
+const TOWER = 'M52 6L92 12V70H52Z', TRAM = 'M43 84Q43 76 51 76H77Q85 76 85 84V112Q85 117 80 117H48Q43 117 43 112Z';
+const brussels = (id: string) => icon(id,
+  fade(`${id}-g`, [[0, '#a9d3dd'], [0.5, '#4f8697'], [1, '#25495a']]) + fade(`${id}-k`, [[0, '#e3c184'], [1, '#a77a3e']]) + fade(`${id}-t`, [[0, '#eceef0'], [1, '#9aa1a8']]) + fade(`${id}-o`, [[0, '#d99f4a'], [1, '#94601c']]) + fade(`${id}-w`, [[0, '#39474f'], [1, '#0c1114']]),
+  `<path d="M38 12L52 6V70H38Z" fill="#1d3a48"/><path d="${TOWER}" fill="url(#${id}-g)"/><path d="M52 20L92 25M52 34L92 38M52 48L92 51" stroke="#17323f" stroke-width="3.4" opacity="0.6"/>${lit(id, TOWER)}
+<path d="M4 58H124V116H4Z" fill="url(#${id}-k)"/><path d="M28 116V94A36 28 0 0 1 100 94V116Z" fill="#8a6430"/><path d="M34 116V94A30 23 0 0 1 94 94V116Z" fill="#17130f"/>
+<rect x="2" y="52" width="124" height="9" rx="2" fill="#8f8a82"/><rect x="2" y="52" width="124" height="4" rx="2" fill="#c9c4ba"/>
+<g class="place-go" style="--go: 0 4px"><path d="${TRAM}" fill="url(#${id}-t)"/><path d="M43 100H85V112Q85 117 80 117H48Q43 117 43 112Z" fill="url(#${id}-o)"/>
+<path d="M48 86Q48 81 53 81H75Q80 81 80 86V98H48Z" fill="url(#${id}-w)"/><path d="M48 86Q48 81 53 81H60L54 98H48Z" fill="#fff" opacity="0.16"/>
+<circle cx="52" cy="108" r="4" fill="#fffbe6"/><circle cx="76" cy="108" r="4" fill="#fffbe6"/>${lit(id, TRAM)}</g>`);
+
+// Mechelen: three white waves of roof over the trains.
+const wave = (x: number, w: number, top: number, t: number) => `M${x} 78C${x + 2} ${top} ${x + w - 2} ${top} ${x + w} 78H${x + w - t}C${x + w - t - 2} ${top + t * 1.4} ${x + t + 2} ${top + t * 1.4} ${x + t} 78Z`;
+const mechelen = (id: string) => {
+  const waves = [wave(0, 44, 30, 7), wave(84, 44, 30, 7), wave(35, 58, 8, 8)];
+  return icon(id,
+    fade(`${id}-w`, [[0, '#ffffff'], [1, '#b7c3cc']]) + fade(`${id}-i`, [[0, '#d6a868'], [1, '#7d5730']]) + fade(`${id}-t`, [[0, '#f1f3f3'], [1, '#aab1b5']]) + fade(`${id}-y`, [[0, '#ffd23c'], [1, '#e79a12']]) + fade(`${id}-d`, [[0, '#33424c'], [1, '#0c1216']]) + fade(`${id}-p`, [[0, '#b9b4ab'], [1, '#6f6b65']]),
+    `<path d="M7 78C9 40 35 40 37 78ZM91 78C93 40 119 40 121 78ZM43 78C45 20 83 20 85 78Z" fill="url(#${id}-i)"/>
+<path d="M7 77H121V99H7Z" fill="#1a2329"/>
+<path d="M4 80V100M39.5 80V100M88.5 80V100M124 80V100" stroke="#dfe6ea" stroke-width="5" stroke-linecap="round"/>
+${waves.map(d => `<path d="${d}" fill="url(#${id}-w)"/>${lit(id, d)}`).join('')}
+<rect x="2" y="98" width="124" height="18" rx="3" fill="url(#${id}-p)"/><rect x="2" y="98" width="124" height="5" rx="2" fill="#e2ddd3"/>
+<g class="place-go" style="--go: 0 4px"><path d="M46 66Q46 56 55 56H73Q82 56 82 66V98Q82 102 78 102H50Q46 102 46 98Z" fill="url(#${id}-t)"/><path d="M46 84H82V98Q82 102 78 102H50Q46 102 46 98Z" fill="url(#${id}-y)"/>
+<path d="M51 67Q51 61 57 61H71Q77 61 77 67V80H51Z" fill="url(#${id}-d)"/><circle cx="54" cy="93" r="3.8" fill="#fffbe6"/><circle cx="74" cy="93" r="3.8" fill="#fffbe6"/></g>`);
+};
+
+const DRAW: Record<Place, (id: string) => string> = { belgium: classic, vancouver, brussels, mechelen };
+let made = 0;
+/** The icon as SVG text. Each one has its own ids, so two of them on one page keep their colours. */
+export const placeIcon = (place: Place) => DRAW[place](`pi${++made}`);
