@@ -20,12 +20,12 @@ Toy doc. Rules: docs/plans/toy-docs.md. Prose: ASD-STE100, double density. No em
 
 ## Places
 
-The toy has several places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Cmml-Bdwy, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)); Mechelen, its station as planned for 2030 ([transit-mechelen.md](transit-mechelen.md)), with materials, lamps, rain and a slow day; and Waterfront, Vancouver's old station and its harbour, still in plain grey ([transit-waterfront.md](transit-waterfront.md)).
+The toy has several places, and only the chosen one loads: Classic, the Belgian hub below, which opens first; Cmml-Bdwy, the block round Commercial–Broadway station ([transit-vancouver.md](transit-vancouver.md)); Brussels, the north end of Brussels-Midi ([transit-brussels.md](transit-brussels.md)); Mechelen, its station as planned for 2030 ([transit-mechelen.md](transit-mechelen.md)), with materials, lamps, rain and a slow day; Waterfront, Vancouver's old station and its harbour ([transit-waterfront.md](transit-waterfront.md)); and, still in plain grey, Antwerp, Centraal station and its square ([transit-antwerp.md](transit-antwerp.md)), and Cologne, the main station and the cathedral ([transit-cologne.md](transit-cologne.md)).
 Antwerp is one more: Centraal station and Koningin Astridplein, still in plain grey ([transit-antwerp.md](transit-antwerp.md)). `?place=antwerp` opens it; it is a trial place, so the tray leaves it out until Tom wants it there.
 Rotterdam is a trial for now: Rotterdam Centraal, still in plain grey ([transit-rotterdam.md](transit-rotterdam.md)). Only `?place=rotterdam` opens it.
 Tom, 2026-12-25, on Commercial–Broadway: "its part of the traffic junction one". 2026-12-26: "One toy, pick a place".
 The first place was called Belgium until 2026-12-26, when Tom chose "Classic" for it. Its id stays `belgium`. Commercial–Broadway was called Vancouver until 2026-12-27, when Tom named it "Cmml-Bdwy", because two more places are in Vancouver. Its id stays `vancouver`.
-The Place tray in the bar (key P) shows them all, each with its own icon (Tom, 2026-12-27: "we want icons for all of them in an object tray"). A pick fades the picture out, shows a card with the place's icon and a load line, and fades the new picture in; the intro does not play again. `?place=belgium`, `?place=vancouver`, `?place=brussels`, `?place=mechelen` and `?place=waterfront` open one directly. A trial place opens by its address only: the Drive, one long street in plain grey, at `?place=drive` ([transit-drive.md](transit-drive.md)). Each place keeps its own hour, weather and Dev values.
+The Place tray in the bar (key P) shows them all, each with its own icon (Tom, 2026-12-27: "we want icons for all of them in an object tray"). A pick fades the picture out, shows a card with the place's icon and a load line, and fades the new picture in; the intro does not play again. `?place=<id>` opens one directly; the ids stand in `src/place.ts`. A trial place opens by its address only: the Drive, one long street in plain grey, at `?place=drive` ([transit-drive.md](transit-drive.md)). Each place keeps its own hour, weather and Dev values.
 
 All places start from the same picture values: tone curve, film, bounced light, wet streets, window tint and traced reflections. They stand once, as `HUB` in `shared/fx-presets.js`; a place adds only what is its own, such as the dark night of Commercial–Broadway (Tom, 2026-12-27: "Go by which one has the msot complete, well wired, granular and as per our stndrds, settings"). `tests/transit-picture.test.mjs` keeps them the same.
 A place's bar shows the vehicle rows that work there, from `VEHICLE_ROWS` in `src/bar.ts`.
@@ -95,7 +95,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | Place (P): the tray of places, Classic, Cmml-Bdwy, Brussels, Mechelen and Waterfront |
+| Actions | Place (P): the tray of places ([transit.md](transit.md), Places) |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrows, plus and minus, Home |
 | Settings | Weather: dry, light rain, rain, heavy rain (Tom, 2026-12-24: "Rain, wet streets"). Time of day: slow day (the default: it runs by itself from the afternoon on), dawn, morning rush, noon, afternoon, golden hour, dusk, night (Tom, 2026-12-24: "lets do ToD"). Look: Lively, or Film at 30 frames a second with a light blend and grain (Tom, 2026-12-24: "film mode too"); the intro always plays in Film. Detail: Low, Medium or High, in place of the GI switch and the site's Quality (Tom, 2026-12-27: "we should have ssr for low and medium detail etc"). High has bounced light, traced shadows and traced reflections. Medium has a soft light worked out once, the shadow map, and reflections from the picture itself (SSR). Low has the same with fewer rays and pixels. Medium and High have contact shade (HBAO). A new visitor starts at Medium. Reset (the square again) Advanced graphics: Global illumination, Ambient occlusion, Ray tracing and Screen reflections, each on or off; Detail sets them all (Tom, 2026-12-27: "ensure that RTX / GI / SSAO are separate settings under advanced graphics") |
@@ -163,6 +163,7 @@ Local copies of shared code: none.
 | `src/waterfront.ts`, `src/waterfront/` | | The Waterfront place: [transit-waterfront.md](transit-waterfront.md) |
 | `src/antwerp.ts`, `src/antwerp/` | | The Antwerp place: [transit-antwerp.md](transit-antwerp.md) |
 | `src/rotterdam.ts`, `src/rotterdam/` | | The Rotterdam place, a trial: [transit-rotterdam.md](transit-rotterdam.md) |
+| `src/cologne.ts`, `src/cologne/` | | The Cologne place: [transit-cologne.md](transit-cologne.md) |
 | `src/drive.ts`, `src/drive/` | | The Drive, a trial place: [transit-drive.md](transit-drive.md) |
 | `src/lines.ts`, `src/shapes.ts` | 59, 87 | Lines on a map (pure), and shapes at an angle, for a place from a map |
 | `src/setup.ts` | 9 | The page: the shared diorama stage |

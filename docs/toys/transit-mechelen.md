@@ -31,7 +31,7 @@ Tom, 2026-12-26: "Yes, build it grey". "Good, build trains". "Yes, build the bus
 | Group | Holds |
 |---|---|
 | Choice | None |
-| Actions | Place (P): the tray of places, Classic, Cmml-Bdwy, Brussels, Mechelen and Waterfront |
+| Actions | Place (P): the tray of places ([transit.md](transit.md), Places) |
 | Slider | None |
 | How to play | Drag, wheel or pinch, arrow keys, + and −, Home |
 | Settings | Time of day (Slow day, Dawn, Morning rush, Noon, Afternoon, Golden hour, Dusk, Night), Weather (Dry, Light rain, Rain, Heavy rain), Look (Lively, Film), Detail (Low, Medium, High), Reset |
