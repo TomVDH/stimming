@@ -27,6 +27,7 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `car.ts` | Car kinds, bodies and the rig | `shared/cars.js` |
 | `carbody.ts` | The curved body of a car | new |
 | `rig-tsl.ts` | The car rig for WebGPU | `shared/cars-tsl.ts` |
+| `looks-tsl.ts` | The car paint, lamps and glass for WebGPU | new |
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |

@@ -7,6 +7,7 @@ import { RAIN_SHARE, tarpConditions } from '../tarpwrap/conditions.js';
 import { makeTarp, STORM, swellAt, windAt as faceWind } from '../tarpwrap/sim.js';
 import { hubConditions } from '../transit/src/conditions.ts';
 import { STORM0, strength, volcanoConditions } from '../volcano/conditions.js';
+import { makeWeather } from '../eastvan/weather.js';
 import { aloft, makeConditions, soak } from '../shared/conditions.js';
 import { bayConditions } from '../shared/bay-light.js';
 import { DECK_DRIFT, deckStand, deckTravel } from '../shared/clouddeck-fx.js';
@@ -25,6 +26,7 @@ const TOYS = {
   tarpwrap: { make: (_storm, fog) => tarpConditions(undefined, fog), src: 'tarpwrap/' },
   transit: { make: hubConditions, src: 'transit/src/' },
   volcano: { make: storm => volcanoConditions(storm), src: 'volcano/' },
+  eastvan: { make: (storm, fog) => { const now = makeWeather('clear'); now.set({ storm, fog }); return now; }, src: 'eastvan/' },
 };
 
 for (const [toy, { make, src, sea }] of Object.entries(TOYS)) {

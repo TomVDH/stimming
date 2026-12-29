@@ -32,12 +32,12 @@ export const SEA_WIND = Object.freeze({ x: 0.939, z: 0.343 });
 /**
  * Horizontal velocity in m/s. Omit time for the prevailing wind.
  * @param {number} mean Mean speed after shelter and fog.
- * @param {{t?: number, gain?: number, direction?: {x: number, z: number}}} [options]
+ * @param {{t?: number, gain?: number, direction?: {x: number, z: number}, strength?: number}} [options]
  *   t: simulation seconds. Direction points downwind in world XZ.
  */
-export function windAt(mean, { t, gain = 1, direction = SEA_WIND } = {}) {
-  const gust = t === undefined ? 1 : 1 + 0.35 * Math.sin(t * 0.47) * Math.sin(t * 0.19 + 1.3);
-  const veer = t === undefined ? 0 : 0.22 * Math.sin(t * 0.31 + 0.8);
+export function windAt(mean, { t, gain = 1, direction = SEA_WIND, strength = 0.35 } = {}) {
+  const gust = t === undefined ? 1 : 1 + strength * Math.sin(t * 0.47) * Math.sin(t * 0.19 + 1.3);
+  const veer = t === undefined ? 0 : 0.22 * (strength / 0.35) * Math.sin(t * 0.31 + 0.8);
   const speed = mean * gust * gain;
   const { x, z } = direction;
   return { x: (x - z * veer) * speed, z: (z + x * veer) * speed };

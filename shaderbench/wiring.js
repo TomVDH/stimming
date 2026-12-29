@@ -25,6 +25,7 @@ import { FIRE_FX } from '../shared/fire-fx.js';
 import { JET_FX } from '../shared/jet-fx.js';
 import { BILLOWS_FX } from '../shared/billows-fx.js';
 import { EXPLOSION_FX } from '../shared/explosion-fx.js';
+import { SURFACES_FX } from '../shared/surfaces-fx.js';
 import { SURGE_FX } from '../shared/surge-fx.js';
 import { WETGROUND_FX } from '../shared/wetground-fx.js';
 import { FOG_FX } from '../shared/fog-fx.js';
@@ -46,7 +47,7 @@ export const SYSTEMS = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE, SEASTATE];
 // The diorama kit's fronts.
 const BLOCK = [CUTAWAY_FX, SKIN_FX, BLOCKLIGHT_FX, BLOCKSHADE_FX, BLOCKSCREEN_FX, LAMPSHADE_FX, PUDDLEMIRROR_FX, BLOCKRAIN_FX, FOUNTAIN_FX, BLOCKWATER_FX, FARRIDGE_FX, FOLK_FX];
 /** The fronts that say how they connect, by id. */
-const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, STORMBASE_FX, SEA_FX, WATER_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
+const FRONTS = /** @type {Record<string, any>} */ (Object.fromEntries([DAYTIME_FX, WEATHER_FX, CLOUDDECK_FX, STORMBASE_FX, SEA_FX, WATER_FX, PRECIP_FX, GLASS_FX, WETGLASS_FX, FIRE_FX, JET_FX, BILLOWS_FX, EXPLOSION_FX, SURFACES_FX, SURGE_FX, WETGROUND_FX, FOG_FX, FILM_FX, LENS_FX, GRADE_FX, GLOW_FX, BOKEH_FX, THREEPOST_FX, ...BLOCK].map(f => [f.id, f])));
 const SIG = /** @type {Record<string, readonly [string, string]>} */ (SIGNALS);
 const ROLES = { part: 'Part', effect: 'Effect', bundle: 'Bundle', driver: 'Driver', pass: 'Pass', runner: 'Runner' };
 // What the diagram says of a module that takes no signal.
@@ -106,6 +107,7 @@ export function wiringOf(cardId, bench) {
   const b = card.fx.backends, files = [...new Set([...(b ? [b.webgpu, b.webgl2] : []), card.file, ...(card.also ?? [])])];
   return {
     name: card.name, roles: [...new Set(fronts.map((/** @type {any} */ f) => ROLES[/** @type {keyof typeof ROLES} */ (f.role)]))], takes, gives, partners,
+    examples: fronts.flatMap((/** @type {any} */ f) => f.example ? [f.example] : []),
     systems: systems.map(s => ({ id: s.id, name: s.name, file: `shared/system-${s.id}.ts`, code: codeFor(s, fronts.filter((/** @type {any} */ f) => /** @type {readonly string[]} */ (s.modules).includes(f.id))) })),
     files: files.map(f => ({ file: `shared/${f}`, backend: b ? (f === b.webgpu ? 'WebGPU' : f === b.webgl2 ? 'WebGL2' : '') : '' })),
   };
@@ -128,7 +130,7 @@ function systemWiring(sys, card, bench) {
     name: sys.name, roles: ['System'],
     takes: signals.map(s => ({ ...row(s), from: s === 'dt' ? [ref(CLOCK)] : sys.gives?.includes(s) ? [{ id: sys.id, name: sys.name, card: null }] : drivers.filter(d => FRONTS[d].gives.includes(s)).map(ref) })),
     gives: signals.map(s => ({ ...row(s), to: takers.filter(f => f.takes?.[s] !== undefined).map(f => ref(f.id)) })),
-    partners: [],
+    partners: [], examples: card.fx?.example ? [card.fx.example] : [],
     // A module that takes no signal: the system reads its state.
     reads: takers.filter(f => !Object.keys(f.takes ?? {}).length).map(f => ref(f.id)),
     systems: [{ id: sys.id, name: sys.name, file: `shared/system-${sys.id}.ts`, code: codeFor(sys, fronts) }],
@@ -226,5 +228,6 @@ export function wiringHtml(w) {
     + (w.gives.length ? `<h3>Gives</h3>${w.gives.map(r => sig(r, r.to.length ? `To ${links(r.to)}` : 'To the toy\u2019s own shaders')).join('')}` : '')
     + (w.partners.length ? `<h3>Works with</h3><div class="s"><div class="v p">${links(w.partners)}</div></div>` : '')
     + `<h3>Files</h3>${w.files.map(f => `<div class="s"><code>${esc(f.file)}</code><span></span><small>${esc(f.backend)}</small></div>`).join('')}`
+    + w.examples.map((/** @type {{ name:string, code:string }} */ e) => `<h3>${esc(e.name)}</h3><div class="cp"><pre>${esc(e.code)}</pre><button class="w" type="button" data-copy="example">Copy</button></div>`).join('')
     + w.systems.map(s => `<h3>System: ${esc(s.name)}</h3><div class="s"><code>${esc(s.file)}</code><span></span><small></small></div><div class="cp"><pre>${esc(s.code)}</pre><button class="w" type="button" data-copy="${esc(s.id)}">Copy</button></div>`).join('');
 }

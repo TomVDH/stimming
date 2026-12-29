@@ -3,11 +3,13 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from 'thr
 
 export type P = readonly number[];
 /** What a face is made of: a material of the car, a kind of lens or metal, or a colour of its own. */
-export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'beam' | 'tail' | 'prism' | 'glow' | 'face' | 'hide' | 'plate' | 'plateS' | 'plateL' | 'tyre' | keyof typeof LENS | keyof typeof METAL | keyof typeof WHEEL | number;
+export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'beam' | 'tail' | 'prism' | 'glow' | 'face' | 'hide' | 'plate' | 'plateS' | 'plateL' | 'tyre' | 'grip' | keyof typeof WORN | keyof typeof LENS | keyof typeof METAL | keyof typeof WHEEL | number;
 /** Clear covers: a colour and how solid it is. They share one see-through material. */
 export const LENS = { clear: [0xe8e9e2, 0.42], ruby: [0xc83038, 0.2], frost: [0xe2e6e4, 0.2], amber: [0xff6a04, 0.4], frit: [0x050607, 0.95], smoke: [0x24230f, 0.8], roof: [0x0a0f10, 0.72] } as const;
 /** Bare metals. They share one shiny material. */
 export const METAL = { bright: 0xe4e8ea, alloy: 0xbdc1c4, steel: 0x6a6e72 } as const;
+/** The parts below the car, each with a coat of its own: undercoat, exhaust, castings, bolts and rubber. [colour, roughness, metalness]. */
+export const WORN = { under: [0x232426, 0.8, 0], pipe: [0x4a372b, 0.85, 0.15], cast: [0xa9acae, 0.6, 0.6], bolt: [0x9a9da0, 0.55, 0.75], gum: [0x1a1a1b, 0.78, 0] } as const;
 /** The parts of a wheel: colour, and how much brake dust lies on it. */
 export const WHEEL = { rim: [0xc9c5bb, 1], cap: [0xcfccc4, 0.4], well: [0x0d0d0d, 0], nut: [0x1b1b1c, 0], rust: [0x4a372b, 0], caliper: [0x2c2d2e, 0] } as const;
 export interface V { p: number[]; n: number[]; u: number[] }
