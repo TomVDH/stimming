@@ -6,4 +6,5 @@ The code wins: fix a line here in the commit that makes it false.
 - The Dev sheet's tree (stimming-xynf; `docs/plans/dev-sheet-tree.md`).
 - `devTree(rows)` sorts a toy's flat Dev rows into Scene, systems, modules, sections and More effects.
 - Plain data.
-- Nothing calls it yet.
+- `signal.ts` draws the tree for a toy that sets `devTree: true` in its spec. Albedo is the trial toy; no other toy sets it.
+- A row's `start` is its value with no stored Dev row. The tree marks a row that left it, and a tap on the label sets it back.

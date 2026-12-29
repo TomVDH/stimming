@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-28T19:55:32Z
-updated_at: 2026-12-28T22:07:26Z
+updated_at: 2026-12-28T23:20:12Z
 parent: stimming-sluc
 ---
 
@@ -14,8 +14,11 @@ Tom, 2026-12-28: 'Plan the tree'. Before it: 'I have stacks and stacks and stack
 The plan: docs/plans/dev-sheet-tree.md. Nothing is built. Each step needs Tom's yes.
 
 - [x] Step 1: the tree maker, with its test (no change in look)
-- [ ] Step 2: the sheet draws the tree, on the trial toy only
-- [ ] Step 3: changed marks and the Changed filter
+- [ ] Step 2: the sheet draws the tree, on the trial toy only (built on feature/stimming-xynf, stimming-kz15; Tom looks)
+- [ ] Step 3: changed marks and the Changed filter (built on the branch; Tom looks)
 - [ ] Step 4: search
 - [ ] Step 5: Reset for each module
 - [ ] Step 6: on for every toy; DESIGN.md and shared-fx.md follow
+
+2026-12-29: joined with main (three shared files, both sides kept). Albedo's sheet, the marks, the Changed switch and set back work in a cloud browser; Fireworks and Prism keep the flat list. Draft PR open. Tom looks at steps 2 and 3 before step 4.
+Seen: the open line's chevron is almost invisible on its white box.

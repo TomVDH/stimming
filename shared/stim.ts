@@ -17,6 +17,8 @@ settings?: SettingRow[];
     // The switches of costly light: a collapsible Advanced graphics group in Settings. Make them with graphics.ts.
     graphics?: SettingRow[];
 dev?: SettingRow[];
+    // The Dev sheet draws its rows as a tree: system, module, section. A trial (stimming-xynf).
+    devTree?: boolean;
 keys?: KeyEntry[];
 help?: KeyEntry[];
 quality?: boolean;
@@ -81,6 +83,9 @@ label: string;
 persist?: boolean;
 group?: string;
 hint?: string;
+    // The value with no stored Dev row. The Dev tree marks a row that left it. Absent: value.
+    // A function: the toy drives the row, so its start moves.
+    start?: number | string | boolean | (() => number | string | boolean);
 // A system exports its manual settings together. Skip its live readouts in Copy FX.
 fxExport?: false | (() => Record<string, Record<string, number>>);
 }

@@ -87,3 +87,17 @@ test('no row is lost or doubled, and each count is the sum of its rows', () => {
   const ids = t.nodes.flatMap(function all(n) { return [n.id, ...n.children.flatMap(all)]; });
   assert.equal(new Set(ids).size, ids.length, 'a node id stands twice');
 });
+
+test('a row from a front carries its start value: the toy\'s own, else the default', async () => {
+  const { fxStart, fxValues } = await import('../shared/fxrows.js');
+  const key = CLOUDDECK_FX.rows[0][0], def = CLOUDDECK_FX.defaults[key];
+  // The value moved; the start stays.
+  const moved = fxRows(CLOUDDECK_FX, { ...CLOUDDECK_FX.defaults, [key]: def + 1 }, none).find(r => r.id === `clouddeck.${key}`);
+  assert.equal(moved.start, def);
+  assert.equal(moved.value, def + 1);
+  const own = fxRows(CLOUDDECK_FX, { ...CLOUDDECK_FX.defaults }, none, { start: { [key]: 7 } }).find(r => r.id === `clouddeck.${key}`);
+  assert.equal(own.start, 7);
+  // fxValues() keeps the start of the object it gives: the default, then the preset.
+  const v = fxValues(CLOUDDECK_FX, 'albedo'), start = fxStart(CLOUDDECK_FX, 'albedo');
+  for (const r of fxRows(CLOUDDECK_FX, v, none)) assert.equal(r.start, start[r.id.split('.')[1]], r.id);
+});
