@@ -757,6 +757,15 @@
 }
 .sg-ui[data-v5][data-v5-narrow] .v5-tabs::-webkit-scrollbar { display: none; }
 .sg-ui[data-v5][data-v5-narrow] .v5-tab { flex: none; height: 44px; white-space: nowrap; }
+/* ---- a watch stage: a tray is the group doors and the ribbon, no more ---- */
+/* Each tile carries its name, so the name line leaves. */
+.sg-ui[data-v5][data-v5-narrow="watch"] .sgt-tray .sgt-hd { display: none; }
+/* A folded bar has no name rail, so the tray stands close over the bar. */
+.sg-ui[data-v5][data-v5-narrow="watch"] .sg-sheet.sgt-tray { top: auto; bottom: calc(var(--pad) + var(--barh, var(--h)) + 6px); max-height: none; min-height: 0; }
+.sg-ui[data-v5][data-v5-narrow="watch"] .v5-tabs { flex: none; padding: 0 8px 4px; }
+/* The tray reaches the top of the stage, so the chip and the corner icons leave. */
+.sg-ui[data-v5][data-v5-narrow="watch"][data-v5-open]:has(.sgt-tray:not([hidden])) :is(.sg-home, .sg-bar .sg-sys) { visibility: hidden; }
+
 /* A finger drags the ribbon, so the page arrows leave and the fade is short. */
 @media (pointer: coarse) {
   .sg-ui[data-v5][data-v5-narrow] .sgt-page { display: none; }

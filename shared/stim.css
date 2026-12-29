@@ -118,8 +118,9 @@ main { position: relative; display: grid; gap: 14px; min-width: 0; }
 .about .vignette { margin-top: 0; padding-top: 0; border-top: 0; }
 
 /* The stage fills the first screen; stim.js sets --chrome to the height above it. */
+/* Its 280 px floor gives way on a screen shorter than that, so the bar stays in view. */
 .stage {
-  position: relative; width: 100%; height: max(280px, calc(100svh - var(--chrome, 176px)));
+  position: relative; width: 100%; height: max(min(280px, 100svh - 16px), calc(100svh - var(--chrome, 176px)));
   border-radius: 18px; overflow: hidden; background: var(--stage);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;

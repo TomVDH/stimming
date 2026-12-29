@@ -42,6 +42,8 @@
 .sg-ui .stim-nudge .sg-key { -webkit-text-stroke: 2.5px var(--ink, #000); paint-order: stroke fill; filter: drop-shadow(0 0 1px var(--ink, #000)); }
 .sg-ui .stim-nudge.is-light .sg-key { -webkit-text-stroke-color: #fff; filter: drop-shadow(0 0 1px #fff); }
 .sg-ui .stim-nudge.is-boxed .sg-key { -webkit-text-stroke: 0; filter: none; }
+/* A watch stage has room for one of the two: the card wins over the line. */
+.stim-frame:has(.cat-card:not(.out)) .sg-ui[data-v5-narrow="watch"] .stim-nudge { visibility: hidden; }
 /* Without the bar the line sits in the page's own foot. */
 body > .stim-nudge {
   position: fixed; left: 50%; bottom: 22%; translate: -50% 50%; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 10px; margin: 0;

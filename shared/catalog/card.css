@@ -143,4 +143,12 @@
   .cat-card .c-hint { margin-top: 0.8em; }
 }
 
+/* A watch screen: the card is the name, the type and the second name. */
+/* It stands on the bar, clear of the chip and the corner icons. */
+@media (max-width: 300px) {
+  .cat-card, .cat-card[data-view] { left: 7%; right: auto; top: auto; bottom: 66px; transform: none; max-width: 68%; }
+  .cat-card :is(.c-line, .c-hint, .c-size, .c-mark, .c-cap) { display: none; }
+  .cat-card .c-type { text-wrap: balance; }
+}
+
 @media (prefers-reduced-motion: reduce) { .cat-card, .cat-card * { transition: none; animation: none; } }
