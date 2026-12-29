@@ -1862,7 +1862,7 @@ export const guard = new ShaderPass({
 });
 composer.addPass(guard);
 
-composer.addPass(makeBloom(...POST.bloom));
+composer.addPass(makeBloom(renderer, ...POST.bloom));
 export const tilts = [tiltPass([1, 0]), tiltPass([0, 1])];
 for (const p of tilts) composer.addPass(p);
 export const grade = makeGrade(POST);
