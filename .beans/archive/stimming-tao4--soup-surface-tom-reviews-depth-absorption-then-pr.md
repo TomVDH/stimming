@@ -4,6 +4,8 @@ title: 'Soup surface: Tom reviews depth absorption, then PR'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:05Z
 updated_at: 2026-11-17T21:38:58Z
 parent: stimming-fskg

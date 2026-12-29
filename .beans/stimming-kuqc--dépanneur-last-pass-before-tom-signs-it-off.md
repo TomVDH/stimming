@@ -4,6 +4,8 @@ title: 'Dépanneur: last pass before Tom signs it off'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T21:52:25Z
 updated_at: 2026-12-28T23:18:43Z
 parent: stimming-sayr

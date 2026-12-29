@@ -3,6 +3,8 @@
 title: 'Gas giant dive: the second pod''s end, taken by the near funnel'
 status: draft
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:28:02Z
 updated_at: 2026-12-23T08:28:02Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Star Chart: port to TypeScript in src/'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T10:11:17Z
 updated_at: 2026-12-07T11:03:53Z
 parent: stimming-3s8z

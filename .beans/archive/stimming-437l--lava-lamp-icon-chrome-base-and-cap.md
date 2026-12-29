@@ -3,6 +3,8 @@
 title: 'Lava lamp icon: chrome base and cap'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-10T19:22:51Z
 updated_at: 2026-11-10T19:22:51Z
 ---

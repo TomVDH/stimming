@@ -4,6 +4,8 @@ title: 'Deep Field: filmic object drawings, preview sheet and trial'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-08T06:28:32Z
 updated_at: 2026-12-08T06:38:28Z
 ---

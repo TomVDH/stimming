@@ -4,6 +4,8 @@ title: 'Planetarium: First light lands on the whole disc, framed as its photo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:30Z
 updated_at: 2026-12-08T02:26:02Z
 parent: stimming-aenj

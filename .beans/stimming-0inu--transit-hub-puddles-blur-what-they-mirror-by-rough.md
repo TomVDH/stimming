@@ -4,6 +4,8 @@ title: 'Transit hub: puddles blur what they mirror by roughness and distance'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T05:56:34Z
 updated_at: 2026-12-25T07:17:00Z
 parent: stimming-vr8w

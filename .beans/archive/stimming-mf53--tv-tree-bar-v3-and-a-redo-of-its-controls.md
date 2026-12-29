@@ -3,6 +3,8 @@
 title: 'TV tree: Bar v3 and a redo of its controls'
 status: completed
 type: task
+tags:
+    - toy:tvtree
 created_at: 2026-11-17T21:30:27Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-a5rs

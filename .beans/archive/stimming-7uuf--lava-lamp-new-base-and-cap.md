@@ -4,6 +4,8 @@ title: 'Lava lamp: new base and cap'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T17:13:25Z
 updated_at: 2026-11-10T17:15:03Z
 ---

@@ -3,6 +3,8 @@
 title: 'Gas giant dive: the first pod''s end, a slow burn-up over the storm'
 status: draft
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:28:02Z
 updated_at: 2026-12-23T08:28:02Z
 parent: stimming-xznd

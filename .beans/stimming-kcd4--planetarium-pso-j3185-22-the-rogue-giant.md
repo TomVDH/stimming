@@ -3,6 +3,8 @@
 title: 'Planetarium: PSO J318.5-22, the rogue giant'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:29Z
 updated_at: 2026-12-07T07:12:29Z
 parent: stimming-f492

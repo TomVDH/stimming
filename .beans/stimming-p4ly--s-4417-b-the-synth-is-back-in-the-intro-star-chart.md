@@ -3,6 +3,8 @@
 title: 'S 4417 b: the synth is back in the intro: Star Chart''s tap and the first melody'
 status: in-progress
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-24T10:17:19Z
 updated_at: 2026-12-24T10:17:19Z
 parent: stimming-xznd

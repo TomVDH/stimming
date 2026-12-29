@@ -4,6 +4,8 @@ title: 'Gas giant dive: the long ringed ship that drops the pods, built in code'
 status: draft
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:38:09Z
 updated_at: 2026-12-23T08:44:32Z
 parent: stimming-xznd

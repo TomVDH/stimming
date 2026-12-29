@@ -4,6 +4,8 @@ title: 'Toy: Star trails'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:trails
 created_at: 2026-11-04T14:00:00Z
 updated_at: 2026-11-08T11:38:55Z
 ---

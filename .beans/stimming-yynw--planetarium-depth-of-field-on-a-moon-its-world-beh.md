@@ -3,6 +3,8 @@
 title: 'Planetarium: depth of field on a moon, its world behind goes soft'
 status: in-progress
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:38:07Z
 updated_at: 2026-12-07T06:38:07Z
 parent: stimming-f492

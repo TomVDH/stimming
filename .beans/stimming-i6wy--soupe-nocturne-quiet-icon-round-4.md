@@ -4,6 +4,8 @@ title: 'Soupe Nocturne: quiet icon round 4'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-20T21:45:44Z
 updated_at: 2026-12-20T21:55:04Z
 ---

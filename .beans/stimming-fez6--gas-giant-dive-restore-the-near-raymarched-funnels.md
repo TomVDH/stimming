@@ -4,6 +4,8 @@ title: 'Gas giant dive: restore the near raymarched funnels during entry to the 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:18:58Z
 updated_at: 2026-12-20T21:26:11Z
 ---

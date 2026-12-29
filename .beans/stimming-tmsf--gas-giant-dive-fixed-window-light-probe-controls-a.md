@@ -4,6 +4,8 @@ title: 'Gas giant dive: fixed window light probe, controls and drone fidelity'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:47:05Z
 updated_at: 2026-12-21T19:01:16Z
 ---

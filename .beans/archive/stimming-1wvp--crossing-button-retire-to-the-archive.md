@@ -4,6 +4,8 @@ title: 'Crossing button: retire to the Archive'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:crossing
 created_at: 2026-12-06T08:23:19Z
 updated_at: 2026-12-06T08:30:02Z
 ---

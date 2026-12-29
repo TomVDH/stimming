@@ -4,6 +4,8 @@ title: 'Flare stack: a rogue wave in code red'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-07T03:53:12Z
 updated_at: 2026-12-07T05:38:59Z
 parent: stimming-dx20

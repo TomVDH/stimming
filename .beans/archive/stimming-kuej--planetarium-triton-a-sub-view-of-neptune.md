@@ -4,6 +4,8 @@ title: 'Planetarium: Triton, a sub-view of Neptune'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T04:32:43Z
 updated_at: 2026-12-08T06:22:24Z
 parent: stimming-f492

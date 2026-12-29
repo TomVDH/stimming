@@ -4,6 +4,8 @@ title: 'Planetarium: each world''s intro photo at the top of its article'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:31Z
 updated_at: 2026-12-08T02:27:04Z
 parent: stimming-aenj

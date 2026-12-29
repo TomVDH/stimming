@@ -4,6 +4,8 @@ title: 'Deep Field: plan, then MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-06T21:53:50Z
 updated_at: 2026-12-07T06:12:09Z
 parent: stimming-f492

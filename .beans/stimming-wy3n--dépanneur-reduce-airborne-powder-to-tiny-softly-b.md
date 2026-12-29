@@ -4,6 +4,8 @@ title: 'Dépanneur: reduce airborne powder to tiny softly blended grains'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T20:57:22Z
 updated_at: 2026-12-22T21:01:54Z
 parent: stimming-sayr

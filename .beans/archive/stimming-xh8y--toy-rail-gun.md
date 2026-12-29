@@ -4,6 +4,8 @@ title: 'Toy: Phaeton'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:phaeton
 created_at: 2026-11-10T08:52:13Z
 updated_at: 2026-11-27T07:19:52Z
 ---

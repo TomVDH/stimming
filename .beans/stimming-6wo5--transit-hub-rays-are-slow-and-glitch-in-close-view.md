@@ -4,6 +4,8 @@ title: 'Transit hub: rays are slow and glitch in close views'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T06:21:34Z
 updated_at: 2026-12-25T07:17:01Z
 parent: stimming-vr8w

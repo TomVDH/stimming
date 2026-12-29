@@ -3,6 +3,8 @@
 title: 'Tornado alley: bushes and hedges along the fields'
 status: todo
 type: task
+tags:
+    - toy:tornado
 created_at: 2026-11-17T21:29:02Z
 updated_at: 2026-11-17T21:29:02Z
 parent: stimming-dwwg

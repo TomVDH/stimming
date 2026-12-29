@@ -4,6 +4,8 @@ title: 'Kaleidoscope: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-11-09T10:52:13Z
 updated_at: 2026-11-09T11:02:50Z
 parent: stimming-80dc

@@ -3,6 +3,8 @@
 title: 'Rotterdam: the vehicles in the streets, and the metro'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-28T08:56:09Z
 updated_at: 2026-12-28T08:56:09Z
 parent: stimming-9wkx

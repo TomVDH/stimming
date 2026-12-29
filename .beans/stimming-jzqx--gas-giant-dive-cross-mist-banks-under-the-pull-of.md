@@ -4,6 +4,8 @@ title: 'Gas giant dive: cross mist banks under the pull of the lit cyclone'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:26:03Z
 updated_at: 2026-12-22T22:32:18Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Glowing tide: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tide
 created_at: 2026-12-08T02:22:12Z
 updated_at: 2026-12-09T07:53:53Z
 parent: stimming-3s8z

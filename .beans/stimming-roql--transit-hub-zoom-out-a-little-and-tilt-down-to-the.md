@@ -4,6 +4,8 @@ title: 'Transit hub: zoom out a little, and tilt down to the underground'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T21:18:23Z
 updated_at: 2026-12-23T23:09:23Z
 parent: stimming-vr8w

@@ -3,6 +3,8 @@
 title: 'Prism: Spectroscope is a mode; + Piece palette'
 status: completed
 type: bug
+tags:
+    - toy:prism
 created_at: 2026-11-09T23:22:41Z
 updated_at: 2026-11-09T23:22:41Z
 parent: stimming-ubwe

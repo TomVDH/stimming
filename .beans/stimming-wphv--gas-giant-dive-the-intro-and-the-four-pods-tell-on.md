@@ -4,6 +4,8 @@ title: 'Gas giant dive: the intro and the four pods tell one story'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:28:02Z
 updated_at: 2026-12-24T08:23:33Z
 parent: stimming-xznd

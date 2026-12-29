@@ -4,6 +4,8 @@ title: 'Gas giant dive: follow companion probes into the storm'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:46:09Z
 updated_at: 2026-12-22T23:49:34Z
 parent: stimming-xznd

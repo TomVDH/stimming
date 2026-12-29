@@ -4,6 +4,8 @@ title: 'Rose window: a View control with three camera angles'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-23T06:45:06Z
 updated_at: 2026-12-23T22:18:17Z
 parent: stimming-gkdu

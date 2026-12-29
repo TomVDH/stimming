@@ -4,6 +4,8 @@ title: 'Planetarium: stop importing Star Chart''s built choir'
 status: in-progress
 type: bug
 priority: high
+tags:
+    - toy:planetarium
 created_at: 2026-12-13T09:58:37Z
 updated_at: 2026-12-23T07:00:00Z
 parent: stimming-f492

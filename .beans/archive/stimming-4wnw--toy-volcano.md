@@ -4,6 +4,8 @@ title: 'Toy: Volcano'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-11-17T22:10:22Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

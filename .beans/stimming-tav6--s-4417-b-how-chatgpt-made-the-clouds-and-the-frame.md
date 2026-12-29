@@ -4,6 +4,8 @@ title: 'S 4417 b: how ChatGPT made the clouds and the frame cheaper'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T07:18:02Z
 updated_at: 2026-12-27T07:25:43Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Gas giant dive: supra S planet approach and staged atmospheric bakes'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:35:40Z
 updated_at: 2026-12-20T22:01:59Z
 ---

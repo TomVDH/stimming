@@ -10,6 +10,7 @@ tags:
     - shelf:lab
     - tier:t1
     - score:7
+    - toy:calving
 created_at: 2026-12-08T05:20:52Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-pnat

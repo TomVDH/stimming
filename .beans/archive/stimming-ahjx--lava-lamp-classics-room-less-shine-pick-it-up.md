@@ -3,6 +3,8 @@
 title: 'Lava lamp: Classic''s room, less shine, pick it up'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-03T21:09:20Z
 updated_at: 2026-11-03T21:09:20Z
 ---

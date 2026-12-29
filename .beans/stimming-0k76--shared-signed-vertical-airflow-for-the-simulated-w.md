@@ -4,6 +4,8 @@ title: 'Shared: signed vertical airflow for the simulated wet pane'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T07:37:21Z
 updated_at: 2026-12-21T07:40:51Z
 parent: stimming-xznd

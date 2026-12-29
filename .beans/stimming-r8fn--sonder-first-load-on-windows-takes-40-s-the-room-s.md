@@ -4,6 +4,8 @@ title: 'Sonder: first load on Windows takes 40 s; the room shader compiles twice
 status: completed
 type: bug
 priority: critical
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:04:23Z
 updated_at: 2026-12-17T09:43:03Z
 parent: stimming-msj1

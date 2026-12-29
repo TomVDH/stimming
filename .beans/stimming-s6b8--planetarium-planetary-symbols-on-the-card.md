@@ -4,6 +4,8 @@ title: 'Planetarium: planetary symbols on the card'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:46:53Z
 updated_at: 2026-12-07T06:51:24Z
 parent: stimming-f492

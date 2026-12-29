@@ -3,6 +3,8 @@
 title: 'Magnet: port to TypeScript'
 status: in-progress
 type: task
+tags:
+    - toy:magnet
 created_at: 2026-12-14T22:04:19Z
 updated_at: 2026-12-14T22:04:19Z
 ---

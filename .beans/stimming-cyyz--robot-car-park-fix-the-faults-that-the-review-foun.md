@@ -4,6 +4,8 @@ title: 'Robot car park: fix the faults that the review found'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T18:48:46Z
 updated_at: 2026-12-24T19:10:06Z
 parent: stimming-i9j0

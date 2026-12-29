@@ -4,6 +4,8 @@ title: 'Gas giant dive: rework meter arcs, reflected sparks and burnout'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T21:53:43Z
 updated_at: 2026-12-22T22:05:05Z
 parent: stimming-xznd

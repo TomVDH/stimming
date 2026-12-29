@@ -4,6 +4,8 @@ title: 'Robot car park: 15 models and two entrances, the concept'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T21:26:54Z
 updated_at: 2026-12-23T22:39:18Z
 parent: stimming-i9j0

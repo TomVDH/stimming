@@ -3,6 +3,8 @@
 title: 'Subway: detail() steps reference port'
 status: completed
 type: task
+tags:
+    - toy:subway
 created_at: 2026-11-16T08:39:14Z
 updated_at: 2026-11-16T09:40:00Z
 parent: stimming-3s8z

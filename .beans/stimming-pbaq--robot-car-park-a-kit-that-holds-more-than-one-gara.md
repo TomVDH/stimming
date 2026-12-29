@@ -4,6 +4,8 @@ title: 'Robot car park: a kit that holds more than one garage'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T22:23:21Z
 updated_at: 2026-12-23T22:39:18Z
 parent: stimming-i9j0

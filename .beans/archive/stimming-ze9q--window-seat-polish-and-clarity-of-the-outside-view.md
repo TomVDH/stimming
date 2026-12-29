@@ -4,6 +4,8 @@ title: 'Window seat: polish and clarity of the outside view'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-22T09:10:22Z
 updated_at: 2026-11-22T10:36:21Z
 parent: stimming-w1nd

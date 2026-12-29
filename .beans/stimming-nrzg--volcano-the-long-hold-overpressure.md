@@ -4,6 +4,8 @@ title: 'Volcano: the long hold, overpressure'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T10:53:33Z
 updated_at: 2026-12-25T10:58:58Z
 parent: stimming-xexs

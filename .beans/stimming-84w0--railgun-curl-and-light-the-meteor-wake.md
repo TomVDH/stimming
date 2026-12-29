@@ -4,6 +4,8 @@ title: 'Railgun: curl and light the meteor wake'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:54:15Z
 updated_at: 2026-12-20T11:04:55Z
 parent: stimming-5djl

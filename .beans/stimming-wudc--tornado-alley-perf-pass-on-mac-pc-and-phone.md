@@ -4,6 +4,8 @@ title: 'Tornado alley: perf pass on Mac, PC and phone'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T05:54:26Z
 updated_at: 2026-12-27T07:19:21Z
 parent: stimming-dwwg

@@ -4,6 +4,8 @@ title: 'Caustic pool: real leaves and twigs, and more kinds of debris'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:53Z
 updated_at: 2026-12-26T23:07:30Z
 parent: stimming-nrme

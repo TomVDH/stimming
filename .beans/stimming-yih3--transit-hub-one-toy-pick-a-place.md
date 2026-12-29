@@ -3,6 +3,8 @@
 title: 'Transit hub: one toy, pick a place'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-26T08:04:04Z
 updated_at: 2026-12-26T08:04:04Z
 parent: stimming-w4ls

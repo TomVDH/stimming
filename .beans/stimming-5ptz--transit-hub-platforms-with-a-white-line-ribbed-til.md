@@ -4,6 +4,8 @@ title: 'Transit hub: platforms with a white line, ribbed tiles, blue track signs
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:34:41Z
 updated_at: 2026-12-25T10:38:57Z
 parent: stimming-vr8w

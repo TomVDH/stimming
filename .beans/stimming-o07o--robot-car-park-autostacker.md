@@ -4,6 +4,8 @@ title: 'Robot car park: Autostacker'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T20:19:02Z
 updated_at: 2026-12-24T20:25:29Z
 parent: stimming-i9j0

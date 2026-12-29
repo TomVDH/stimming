@@ -3,6 +3,8 @@
 title: 'Sonder: many more light fixtures'
 status: in-progress
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-19T21:15:46Z
 updated_at: 2026-12-19T21:15:46Z
 parent: stimming-yl9h

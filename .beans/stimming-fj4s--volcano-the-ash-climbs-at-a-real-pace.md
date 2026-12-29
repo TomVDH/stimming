@@ -4,6 +4,8 @@ title: 'Volcano: the ash climbs at a real pace'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T10:07:02Z
 updated_at: 2026-12-25T10:20:27Z
 parent: stimming-xexs

@@ -3,6 +3,8 @@
 title: 'Toy: Epicycles'
 status: completed
 type: feature
+tags:
+    - toy:epicycles
 created_at: 2026-11-22T19:17:29Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

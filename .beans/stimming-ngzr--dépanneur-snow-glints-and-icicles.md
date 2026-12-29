@@ -4,6 +4,8 @@ title: 'Dépanneur: snow glints and icicles'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-20T08:03:40Z
 updated_at: 2026-12-28T23:19:10Z
 parent: stimming-sayr

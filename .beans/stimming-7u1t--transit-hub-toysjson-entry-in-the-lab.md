@@ -4,6 +4,8 @@ title: 'Transit hub: toys.json entry in the Lab'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T11:48:34Z
 updated_at: 2026-12-23T12:03:22Z
 parent: stimming-vr8w

@@ -4,6 +4,8 @@ title: 'Gas giant dive: march wisps pulled into the cyclone'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T21:26:28Z
 updated_at: 2026-12-22T21:34:34Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Toy: Chocolate tempering'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:chocolate
 created_at: 2026-11-09T09:17:15Z
 updated_at: 2026-11-09T18:50:00Z
 parent: stimming-oh7b

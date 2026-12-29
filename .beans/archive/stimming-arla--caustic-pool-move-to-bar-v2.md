@@ -4,6 +4,8 @@ title: 'Caustic pool: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-11-09T11:09:29Z
 updated_at: 2026-11-09T11:15:50Z
 parent: stimming-80dc

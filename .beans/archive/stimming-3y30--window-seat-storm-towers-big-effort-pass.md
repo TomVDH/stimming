@@ -4,6 +4,8 @@ title: 'Window seat: storm towers big effort pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T08:13:24Z
 updated_at: 2026-11-09T08:43:12Z
 parent: stimming-w1nd

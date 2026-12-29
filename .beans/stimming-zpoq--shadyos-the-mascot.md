@@ -4,6 +4,8 @@ title: 'ShadyOS: the mascot'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T21:50:00Z
 updated_at: 2026-11-04T21:50:00Z
 parent: stimming-shdy

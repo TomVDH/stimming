@@ -4,6 +4,8 @@ title: 'Sonder: give the WebGPU camera weight and precise interactions'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-21T19:44:49Z
 updated_at: 2026-12-21T19:50:32Z
 parent: stimming-46nv

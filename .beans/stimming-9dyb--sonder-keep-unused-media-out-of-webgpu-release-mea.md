@@ -4,6 +4,8 @@ title: 'Sonder: keep unused media out of WebGPU release measurements'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-28T01:01:30Z
 updated_at: 2026-12-28T01:11:41Z
 parent: stimming-msj1

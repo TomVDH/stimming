@@ -4,6 +4,9 @@ title: 'Menu: promote Fake Cash, Dichroic glass, Fruit slice, and Opal turn to m
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:dichroic
+    - toy:fruit
 created_at: 2026-11-25T23:28:58Z
 updated_at: 2026-11-25T23:37:20Z
 ---

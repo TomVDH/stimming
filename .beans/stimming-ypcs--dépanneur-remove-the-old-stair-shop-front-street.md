@@ -4,6 +4,8 @@ title: 'Dépanneur: remove the old stair, shop front, street objects and cars'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T21:47:06Z
 updated_at: 2026-12-28T21:47:06Z
 ---

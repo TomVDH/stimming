@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - sonder
+    - toy:sonder
 created_at: 2026-12-17T21:06:03Z
 updated_at: 2026-12-20T06:18:56Z
 parent: stimming-msj1

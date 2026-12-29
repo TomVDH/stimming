@@ -7,6 +7,7 @@ priority: low
 tags:
     - strand:fx
     - lane:claude
+    - toy:catapult
 created_at: 2026-12-08T08:12:57Z
 updated_at: 2026-12-24T09:21:41Z
 parent: stimming-4axw

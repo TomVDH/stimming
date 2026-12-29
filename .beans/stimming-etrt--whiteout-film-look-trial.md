@@ -4,6 +4,8 @@ title: 'Whiteout: Film look (trial)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:whiteout
 created_at: 2026-12-13T21:37:19Z
 updated_at: 2026-12-14T09:29:17Z
 ---

@@ -4,6 +4,8 @@ title: 'Fire: Fuel tray runs off narrow phone screens'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-03T21:49:19Z
 updated_at: 2026-11-03T21:55:52Z
 parent: stimming-cyhy

@@ -4,6 +4,8 @@ title: 'Prism: steady measured wave images without live crests'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-20T19:25:35Z
 updated_at: 2026-12-20T19:30:09Z
 ---

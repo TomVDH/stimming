@@ -4,6 +4,8 @@ title: East Van postcard study
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:23:33Z
 updated_at: 2026-11-10T10:40:40Z
 parent: stimming-guw5

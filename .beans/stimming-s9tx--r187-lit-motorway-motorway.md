@@ -10,6 +10,7 @@ tags:
     - shelf:lab
     - tier:t2
     - score:9
+    - toy:motorway
 created_at: 2026-12-08T05:20:52Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-pnat

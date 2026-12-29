@@ -4,6 +4,8 @@ title: 'Deep Field: articles to Star Chart''s length and voice'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T09:35:43Z
 updated_at: 2026-12-07T09:41:57Z
 parent: stimming-f492

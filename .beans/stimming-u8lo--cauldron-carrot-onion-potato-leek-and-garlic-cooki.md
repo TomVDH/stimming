@@ -4,6 +4,8 @@ title: 'Cauldron: carrot, onion, potato, leek and garlic cooking pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-20T10:25:41Z
 updated_at: 2026-12-20T10:28:21Z
 ---

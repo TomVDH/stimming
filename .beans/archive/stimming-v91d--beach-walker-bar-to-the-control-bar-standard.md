@@ -4,6 +4,8 @@ title: 'Beach walker: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:walker
 created_at: 2026-11-03T20:34:08Z
 updated_at: 2026-11-03T20:36:54Z
 parent: stimming-i6a3

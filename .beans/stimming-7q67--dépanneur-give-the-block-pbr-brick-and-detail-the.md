@@ -4,6 +4,8 @@ title: 'Dépanneur: give the block PBR brick and detail the flat above the shop'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T07:58:25Z
 updated_at: 2026-12-22T08:13:15Z
 parent: stimming-sayr

@@ -3,6 +3,8 @@
 title: 'Car wash: check the run on a phone in portrait'
 status: todo
 type: task
+tags:
+    - toy:carwash
 created_at: 2026-12-24T11:43:15Z
 updated_at: 2026-12-24T11:43:15Z
 parent: stimming-pgku

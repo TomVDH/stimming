@@ -4,6 +4,8 @@ title: 'railgun: group the Dev and Settings sheets'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T20:01:36Z
 updated_at: 2026-11-16T20:10:19Z
 ---

@@ -4,6 +4,8 @@ title: 'Robot car park: several cars in and out at one time, with no turntable'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T10:20:57Z
 updated_at: 2026-12-24T11:01:06Z
 parent: stimming-i9j0

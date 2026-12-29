@@ -4,6 +4,8 @@ title: 'Shared Surfaces: far tower windows with rooms, blinds and points of ligh
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-27T08:19:40Z
 updated_at: 2026-12-27T08:24:32Z
 parent: stimming-fyt4

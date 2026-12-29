@@ -4,6 +4,8 @@ title: 'Railgun: weight the case ejection and traverse motor'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T11:00:05Z
 updated_at: 2026-12-20T11:04:56Z
 parent: stimming-5djl

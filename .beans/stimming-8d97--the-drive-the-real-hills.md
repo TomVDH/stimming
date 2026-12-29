@@ -4,6 +4,8 @@ title: 'The Drive: the real hills'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T03:52:16Z
 updated_at: 2026-12-28T04:26:07Z
 parent: stimming-swwu

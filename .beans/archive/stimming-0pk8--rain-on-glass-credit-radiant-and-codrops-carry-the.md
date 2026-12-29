@@ -4,6 +4,8 @@ title: 'Rain on glass: credit Radiant and Codrops, carry the MIT notice'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T21:02:40Z
 updated_at: 2026-11-03T21:03:32Z
 parent: stimming-ft0e

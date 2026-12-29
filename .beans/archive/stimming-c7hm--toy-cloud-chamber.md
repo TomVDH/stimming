@@ -4,6 +4,8 @@ title: 'Toy: Cloud chamber'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:chamber
 created_at: 2026-11-04T18:00:00Z
 updated_at: 2026-11-27T07:19:52Z
 ---

@@ -3,6 +3,8 @@
 title: 'The Drive: the real lamp poles with banners, and small lights round the trees'
 status: in-progress
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T22:43:33Z
 updated_at: 2026-12-28T22:43:33Z
 parent: stimming-swwu

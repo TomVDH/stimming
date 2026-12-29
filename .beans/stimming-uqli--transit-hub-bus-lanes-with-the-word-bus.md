@@ -4,6 +4,8 @@ title: 'Transit hub: bus lanes with the word BUS'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:03:00Z
 updated_at: 2026-12-25T10:21:23Z
 parent: stimming-fa1h

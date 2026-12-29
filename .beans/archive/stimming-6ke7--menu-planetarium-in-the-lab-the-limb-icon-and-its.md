@@ -4,6 +4,8 @@ title: 'Menu: Planetarium in the Lab, the Limb icon and its tile'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-06T23:30:36Z
 updated_at: 2026-12-07T01:53:32Z
 parent: stimming-f492

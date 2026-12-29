@@ -4,6 +4,8 @@ title: 'Menu: Lab tile for Koterij'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:koterij
 created_at: 2026-11-30T04:01:17Z
 updated_at: 2026-11-30T04:02:28Z
 parent: stimming-wdvo

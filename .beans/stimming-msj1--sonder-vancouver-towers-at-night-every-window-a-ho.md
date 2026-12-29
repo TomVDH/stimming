@@ -4,6 +4,8 @@ title: 'Sonder: Vancouver towers at night, every window a home'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-14T06:29:46Z
 updated_at: 2026-12-17T10:46:30Z
 ---

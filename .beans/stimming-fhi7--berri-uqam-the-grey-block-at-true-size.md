@@ -4,6 +4,8 @@ title: 'Berri-UQAM: the grey block at true size'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T22:16:50Z
 updated_at: 2026-12-28T22:28:10Z
 parent: stimming-1abk

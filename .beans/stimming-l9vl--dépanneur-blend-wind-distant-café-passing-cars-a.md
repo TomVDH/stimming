@@ -4,6 +4,8 @@ title: 'Dépanneur: blend wind, distant café, passing cars and the door chime'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T21:08:07Z
 updated_at: 2026-12-22T21:24:35Z
 parent: stimming-sayr

@@ -4,6 +4,8 @@ title: 'Gas giant dive: brushed matte liner and heat-softened pane'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:28:39Z
 updated_at: 2026-12-22T22:45:38Z
 parent: stimming-xznd

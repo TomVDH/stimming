@@ -4,6 +4,8 @@ title: 'Rain on glass icon: flat-shaded redraw with teardrops'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T22:12:34Z
 updated_at: 2026-11-03T22:20:02Z
 parent: stimming-io49

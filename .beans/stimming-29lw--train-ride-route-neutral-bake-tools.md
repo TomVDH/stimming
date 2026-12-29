@@ -4,6 +4,8 @@ title: 'Train Ride: route-neutral bake tools'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-30T02:23:38Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-izlx

@@ -4,6 +4,8 @@ title: 'Transit hub: a red cycle path and a bike park under the front pavement'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T09:14:21Z
 updated_at: 2026-12-25T09:20:33Z
 parent: stimming-fa1h

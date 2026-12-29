@@ -4,6 +4,8 @@ title: 'Oscilloscope: icon redo with knot-tour hover'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-03T20:21:46Z
 updated_at: 2026-11-03T20:24:58Z
 parent: stimming-a3bd

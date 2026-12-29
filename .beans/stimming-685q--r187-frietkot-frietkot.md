@@ -10,6 +10,7 @@ tags:
     - shelf:main
     - tier:t1
     - score:9
+    - toy:frietkot
 created_at: 2026-12-08T05:20:47Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm

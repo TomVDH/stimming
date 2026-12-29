@@ -4,6 +4,8 @@ title: 'Train Ride: clean up carriage frame and lighting'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-12-21T07:53:34Z
 updated_at: 2026-12-21T07:58:17Z
 ---

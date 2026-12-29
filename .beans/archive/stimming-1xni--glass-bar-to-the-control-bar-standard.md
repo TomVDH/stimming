@@ -4,6 +4,8 @@ title: 'Glass: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T20:43:02Z
 updated_at: 2026-11-03T20:46:43Z
 parent: stimming-x6ef

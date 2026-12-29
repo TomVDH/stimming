@@ -4,6 +4,8 @@ title: 'Planetarium: moon names show during the intro glide'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:39:10Z
 updated_at: 2026-12-07T08:39:10Z
 parent: stimming-f492

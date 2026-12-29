@@ -4,6 +4,8 @@ title: 'Transit hub: the station square, with a roundabout, buses and trams'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T23:09:22Z
 updated_at: 2026-12-24T05:53:05Z
 parent: stimming-vr8w

@@ -4,6 +4,8 @@ title: 'Tornado alley: perf pass, three F4.5 under 30 ms'
 status: completed
 type: task
 priority: high
+tags:
+    - toy:tornado
 created_at: 2026-11-17T16:10:23Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-dwwg

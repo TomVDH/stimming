@@ -4,6 +4,8 @@ title: 'Sonder: contact sheet of every item in and on the homes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T10:07:50Z
 updated_at: 2026-12-17T10:18:43Z
 parent: stimming-msj1

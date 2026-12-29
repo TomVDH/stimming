@@ -4,6 +4,8 @@ title: 'Transit hub: trains keep left'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T08:51:09Z
 updated_at: 2026-12-25T08:55:11Z
 parent: stimming-fa1h

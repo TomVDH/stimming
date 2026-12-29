@@ -4,6 +4,8 @@ title: 'Transit hub: a tray of places with icons, a smooth change, and one clean
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T01:15:49Z
 updated_at: 2026-12-28T02:36:36Z
 parent: stimming-vjj3

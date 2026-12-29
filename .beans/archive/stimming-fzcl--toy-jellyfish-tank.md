@@ -3,6 +3,8 @@
 title: 'Toy: Jellyfish tank'
 status: completed
 type: feature
+tags:
+    - toy:jellyfish
 created_at: 2026-11-22T22:47:13Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

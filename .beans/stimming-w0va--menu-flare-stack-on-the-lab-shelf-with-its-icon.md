@@ -4,6 +4,8 @@ title: 'Menu: Flare stack on the Lab shelf with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T09:28:25Z
 updated_at: 2026-11-30T10:23:30Z
 ---

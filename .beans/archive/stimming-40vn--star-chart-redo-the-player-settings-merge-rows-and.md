@@ -4,6 +4,8 @@ title: 'Star Chart: redo the player Settings, merge rows and plain labels'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T04:42:47Z
 updated_at: 2026-12-07T06:10:52Z
 parent: stimming-e35i

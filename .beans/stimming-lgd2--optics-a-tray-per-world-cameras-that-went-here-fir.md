@@ -3,6 +3,8 @@
 title: 'OPTICS · A tray per world: cameras that went here first, All behind'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:15:42Z
 updated_at: 2026-12-08T06:15:42Z
 parent: stimming-588c

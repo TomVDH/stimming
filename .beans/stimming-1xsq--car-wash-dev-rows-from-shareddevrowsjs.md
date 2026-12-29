@@ -4,6 +4,8 @@ title: 'Car wash: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-11-30T08:47:07Z
 updated_at: 2026-12-19T11:45:35Z
 parent: stimming-5dri

@@ -4,6 +4,8 @@ title: 'Gas giant dive: master alarm, electrical spark and smoke at failure'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:13:18Z
 updated_at: 2026-12-21T19:20:14Z
 ---

@@ -4,6 +4,8 @@ title: 'Dépanneur: Film by default, camera height cap, louder door chime, scoop
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T00:45:38Z
 updated_at: 2026-12-23T01:23:55Z
 parent: stimming-sayr

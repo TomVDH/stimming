@@ -3,6 +3,8 @@
 title: 'Railgun: heap tops glitch under cursor lean'
 status: completed
 type: bug
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:17:31Z
 updated_at: 2026-11-12T08:17:31Z
 parent: stimming-f793

@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - visible
+    - toy:carwash
 created_at: 2026-12-24T19:18:58Z
 updated_at: 2026-12-24T19:25:13Z
 parent: stimming-pgku

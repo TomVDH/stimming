@@ -4,6 +4,8 @@ title: 'Ferrofluid: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ferro
 created_at: 2026-11-09T10:52:20Z
 updated_at: 2026-11-09T10:58:44Z
 parent: stimming-80dc

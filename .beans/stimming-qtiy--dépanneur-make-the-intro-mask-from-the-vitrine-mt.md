@@ -4,6 +4,8 @@ title: 'Dépanneur: make the intro mask from the Vitrine MTL icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T23:57:05Z
 updated_at: 2026-12-23T00:02:52Z
 parent: stimming-sayr

@@ -4,6 +4,8 @@ title: 'Train Ride: default to the shared simulated wet pane'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-12-21T07:49:25Z
 updated_at: 2026-12-21T07:51:49Z
 ---

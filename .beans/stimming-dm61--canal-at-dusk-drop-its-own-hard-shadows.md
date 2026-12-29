@@ -3,6 +3,8 @@
 title: 'Canal at dusk: drop its own hard shadows'
 status: todo
 type: task
+tags:
+    - toy:canal
 created_at: 2026-11-17T15:52:00Z
 updated_at: 2026-11-17T15:52:00Z
 parent: stimming-51dy

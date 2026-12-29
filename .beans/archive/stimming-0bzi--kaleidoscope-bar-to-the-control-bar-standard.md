@@ -4,6 +4,8 @@ title: 'Kaleidoscope: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-11-03T20:35:00Z
 updated_at: 2026-11-03T20:40:51Z
 parent: stimming-5a8x

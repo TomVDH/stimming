@@ -4,6 +4,8 @@ title: 'Transit hub: the shared Colour grade and its tone curves'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:34:15Z
 updated_at: 2026-12-25T01:35:26Z
 parent: stimming-vr8w

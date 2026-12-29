@@ -3,6 +3,8 @@
 title: 'Railgun: bow shock, far blast light, clouds for the new scale'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T10:03:35Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

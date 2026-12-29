@@ -4,6 +4,8 @@ title: 'Fidget board: back to the first five-control board'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fidget
 created_at: 2026-11-03T20:15:55Z
 updated_at: 2026-11-03T20:18:29Z
 parent: stimming-marx

@@ -4,6 +4,8 @@ title: 'Oscilloscope: hot spots on the main scope glow as squares'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-24T22:07:46Z
 updated_at: 2026-11-27T07:19:52Z
 ---

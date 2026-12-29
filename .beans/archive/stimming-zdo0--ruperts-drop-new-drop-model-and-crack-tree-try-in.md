@@ -4,6 +4,8 @@ title: 'Rupert''s drop: new drop model and crack tree (try in stage lab)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rupert
 created_at: 2026-11-16T23:05:56Z
 updated_at: 2026-11-16T23:57:23Z
 parent: stimming-2gnm

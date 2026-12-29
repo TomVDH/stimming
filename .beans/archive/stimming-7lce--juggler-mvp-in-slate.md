@@ -4,6 +4,8 @@ title: 'Juggler: MVP in Slate'
 status: scrapped
 type: feature
 priority: normal
+tags:
+    - toy:juggler
 created_at: 2026-12-06T23:59:58Z
 updated_at: 2026-12-07T01:47:28Z
 parent: stimming-p0bu

@@ -4,6 +4,8 @@ title: 'Transit hub: Belgian street and rail details'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:41:49Z
 updated_at: 2026-12-25T10:41:43Z
 parent: stimming-vr8w

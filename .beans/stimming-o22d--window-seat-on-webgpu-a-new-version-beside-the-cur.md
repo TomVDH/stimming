@@ -4,6 +4,8 @@ title: 'Window seat on WebGPU: a new version beside the current toy'
 status: todo
 type: epic
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T12:02:19Z
 updated_at: 2026-12-23T12:02:55Z
 ---

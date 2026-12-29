@@ -4,6 +4,8 @@ title: 'Train Ride: mix Tom’s new passenger cabin recording for a listening tr
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-12-21T07:44:13Z
 updated_at: 2026-12-21T07:47:44Z
 ---

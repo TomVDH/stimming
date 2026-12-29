@@ -4,6 +4,8 @@ title: 'Train Ride: rain wets the land'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T09:52:13Z
 updated_at: 2026-11-15T10:01:10Z
 parent: stimming-6z3j

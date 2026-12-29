@@ -4,6 +4,8 @@ title: 'Car wash: strange odds: about one run in five is plainly strange'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-24T11:43:14Z
 updated_at: 2026-12-25T19:12:30Z
 parent: stimming-pgku

@@ -4,6 +4,8 @@ title: 'Prism: Jewelry Box, extra lamps and flick-to-spin'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-20T11:51:14Z
 updated_at: 2026-12-20T11:57:22Z
 ---

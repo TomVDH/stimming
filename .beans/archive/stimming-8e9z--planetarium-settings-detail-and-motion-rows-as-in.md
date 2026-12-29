@@ -4,6 +4,8 @@ title: 'Planetarium: Settings Detail and Motion rows, as in Star Chart (Film ble
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:51:54Z
 updated_at: 2026-12-07T10:03:35Z
 parent: stimming-aenj

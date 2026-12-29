@@ -4,6 +4,8 @@ title: 'Desert eclipse: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: low
+tags:
+    - toy:eclipse
 created_at: 2026-11-30T08:47:09Z
 updated_at: 2026-12-19T11:45:36Z
 parent: stimming-5dri

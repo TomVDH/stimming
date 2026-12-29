@@ -4,6 +4,8 @@ title: 'Gas giant dive: plasma streaming around the heat shield on entry'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T08:18:23Z
 updated_at: 2026-12-21T08:37:53Z
 parent: stimming-xznd

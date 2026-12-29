@@ -4,6 +4,8 @@ title: 'Volcano: wind lowers the ash and carries it off'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T10:27:37Z
 updated_at: 2026-12-25T10:37:21Z
 parent: stimming-xexs

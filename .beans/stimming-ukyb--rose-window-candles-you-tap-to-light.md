@@ -4,6 +4,8 @@ title: 'Rose window: candles you tap to light'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-23T06:45:07Z
 updated_at: 2026-12-23T22:45:30Z
 parent: stimming-gkdu

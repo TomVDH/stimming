@@ -4,6 +4,8 @@ title: 'Gas giant dive: close on the probe and board through black'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:43:48Z
 updated_at: 2026-12-20T22:01:53Z
 parent: stimming-iyp7

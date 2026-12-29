@@ -4,6 +4,8 @@ title: 'Railgun: watch mode and ambient events'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T16:45:35Z
 updated_at: 2026-11-27T07:19:52Z
 ---

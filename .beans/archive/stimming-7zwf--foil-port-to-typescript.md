@@ -3,6 +3,8 @@
 title: 'Foil: port to TypeScript'
 status: completed
 type: task
+tags:
+    - toy:foil
 created_at: 2026-12-02T05:56:45Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z

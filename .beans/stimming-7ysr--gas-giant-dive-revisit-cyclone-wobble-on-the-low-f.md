@@ -4,6 +4,8 @@ title: 'Gas giant dive: revisit cyclone wobble on the low flight path'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:54:09Z
 updated_at: 2026-12-22T21:02:05Z
 parent: stimming-xznd

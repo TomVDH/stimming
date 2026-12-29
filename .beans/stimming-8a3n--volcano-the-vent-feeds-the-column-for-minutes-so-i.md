@@ -4,6 +4,8 @@ title: 'Volcano: the vent feeds the column for minutes, so it climbs into the de
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-24T11:38:44Z
 updated_at: 2026-12-24T11:49:11Z
 ---

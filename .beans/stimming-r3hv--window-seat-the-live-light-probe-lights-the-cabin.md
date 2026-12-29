@@ -4,6 +4,8 @@ title: 'Window seat: the live light probe lights the cabin'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T11:45:48Z
 updated_at: 2026-12-23T11:58:17Z
 parent: stimming-ontp

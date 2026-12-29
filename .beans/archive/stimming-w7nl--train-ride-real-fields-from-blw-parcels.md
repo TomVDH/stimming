@@ -4,6 +4,8 @@ title: 'Train Ride: real fields from BLW parcels'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-10T08:13:51Z
 updated_at: 2026-11-10T08:26:03Z
 parent: stimming-6z3j

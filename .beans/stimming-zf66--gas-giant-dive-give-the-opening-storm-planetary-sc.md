@@ -4,6 +4,8 @@ title: 'Gas giant dive: give the opening storm planetary scale'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T11:59:23Z
 updated_at: 2026-12-20T12:10:59Z
 ---

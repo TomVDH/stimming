@@ -4,6 +4,8 @@ title: 'Lonely light: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:crossroads
 created_at: 2026-12-07T01:32:09Z
 updated_at: 2026-12-07T02:33:08Z
 parent: stimming-p0bu

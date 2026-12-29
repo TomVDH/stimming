@@ -4,6 +4,8 @@ title: 'Oscilloscope: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-09T10:51:59Z
 updated_at: 2026-11-09T10:57:53Z
 parent: stimming-80dc

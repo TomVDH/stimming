@@ -3,6 +3,8 @@
 title: 'Pizza toss: MVP in Slate'
 status: todo
 type: feature
+tags:
+    - toy:pizza
 created_at: 2026-12-06T23:59:59Z
 updated_at: 2026-12-06T23:59:59Z
 parent: stimming-p0bu

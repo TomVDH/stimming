@@ -3,6 +3,8 @@
 title: OPTICS · More probe cameras, from every agency
 status: draft
 type: feature
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:15:42Z
 updated_at: 2026-12-08T06:15:42Z
 parent: stimming-epwx

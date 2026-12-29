@@ -4,6 +4,8 @@ title: 'Deep Field: short cards for the web''s zoom-out views'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T10:36:07Z
 updated_at: 2026-12-07T10:43:05Z
 parent: stimming-f492

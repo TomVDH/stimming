@@ -4,6 +4,8 @@ title: 'Gas giant dive: break up repeated cloud tiles on approach'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T08:52:35Z
 updated_at: 2026-12-22T09:01:47Z
 parent: stimming-xznd

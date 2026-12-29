@@ -3,6 +3,8 @@
 title: 'Planetarium: Charon''s unseen south and blurred far side'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T07:17:25Z
 updated_at: 2026-12-08T07:17:25Z
 parent: stimming-f492

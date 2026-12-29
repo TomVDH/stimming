@@ -4,6 +4,8 @@ title: 'Albedo: a white megacity skyline (XXXXL)'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-11-30T21:51:37Z
 updated_at: 2026-12-07T04:50:22Z
 ---

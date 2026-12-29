@@ -4,6 +4,8 @@ title: 'Gas giant dive: stabilise the cyclone march'
 status: scrapped
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T19:59:28Z
 updated_at: 2026-12-22T20:08:39Z
 parent: stimming-xznd

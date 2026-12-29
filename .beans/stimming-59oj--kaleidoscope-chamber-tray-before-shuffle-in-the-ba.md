@@ -4,6 +4,8 @@ title: 'Kaleidoscope: Chamber tray before Shuffle in the bar'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-12-14T09:32:34Z
 updated_at: 2026-12-14T09:38:03Z
 ---

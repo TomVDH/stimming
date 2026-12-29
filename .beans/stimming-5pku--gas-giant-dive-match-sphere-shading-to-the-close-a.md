@@ -4,6 +4,8 @@ title: 'Gas giant dive: match sphere shading to the close approach'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T08:37:55Z
 updated_at: 2026-12-22T08:50:03Z
 parent: stimming-xznd

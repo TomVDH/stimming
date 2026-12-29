@@ -4,6 +4,8 @@ title: 'Gas giant dive: move the cloud passage below the funnel floor'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T04:36:30Z
 updated_at: 2026-12-21T04:43:24Z
 parent: stimming-iyp7

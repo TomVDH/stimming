@@ -4,6 +4,8 @@ title: 'Rain on glass: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-12-13T23:55:43Z
 updated_at: 2026-12-14T01:47:53Z
 parent: stimming-e74b

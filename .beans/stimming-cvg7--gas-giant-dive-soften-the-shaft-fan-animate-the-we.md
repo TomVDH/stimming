@@ -4,6 +4,8 @@ title: 'Gas giant dive: soften the shaft fan, animate the wedge and deepen the v
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T03:39:52Z
 updated_at: 2026-12-21T03:56:08Z
 parent: stimming-iyp7

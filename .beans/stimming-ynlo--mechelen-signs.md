@@ -4,6 +4,8 @@ title: 'Mechelen: signs'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T01:10:08Z
 updated_at: 2026-12-28T01:33:35Z
 parent: stimming-oz7v

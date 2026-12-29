@@ -3,6 +3,8 @@
 title: 'Tarp wrap: Film look (trial)'
 status: in-progress
 type: task
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-13T21:42:04Z
 updated_at: 2026-12-13T21:42:04Z
 ---

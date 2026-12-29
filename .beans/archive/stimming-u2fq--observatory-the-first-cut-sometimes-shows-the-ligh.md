@@ -3,6 +3,8 @@
 title: 'Observatory: the first cut sometimes shows the light model'
 status: completed
 type: bug
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:26:43Z
 updated_at: 2026-11-18T02:26:43Z
 parent: stimming-wqq9

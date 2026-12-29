@@ -4,6 +4,8 @@ title: 'Transit hub: the real train'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T05:54:37Z
 updated_at: 2026-12-24T06:03:41Z
 parent: stimming-vr8w

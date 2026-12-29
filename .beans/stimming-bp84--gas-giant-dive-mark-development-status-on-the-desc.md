@@ -4,6 +4,8 @@ title: 'Gas giant dive: mark development status on the descent diagram'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T05:00:57Z
 updated_at: 2026-12-21T05:03:22Z
 parent: stimming-iyp7

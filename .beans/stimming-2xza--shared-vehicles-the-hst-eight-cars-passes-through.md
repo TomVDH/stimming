@@ -4,6 +4,8 @@ title: 'Shared vehicles: the HST, eight cars, passes through Transit hub'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T18:54:14Z
 updated_at: 2026-12-25T00:55:56Z
 parent: stimming-walm

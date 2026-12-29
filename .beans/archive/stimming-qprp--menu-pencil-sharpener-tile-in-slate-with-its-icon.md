@@ -4,6 +4,8 @@ title: 'Menu: Pencil sharpener tile in Slate, with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sharpener
 created_at: 2026-12-07T03:24:06Z
 updated_at: 2026-12-07T07:28:44Z
 parent: stimming-nbhr

@@ -3,6 +3,8 @@
 title: 'Robot car park: the new shared car types'
 status: in-progress
 type: task
+tags:
+    - toy:carpark
 created_at: 2026-12-25T01:43:20Z
 updated_at: 2026-12-25T01:43:20Z
 parent: stimming-i9j0

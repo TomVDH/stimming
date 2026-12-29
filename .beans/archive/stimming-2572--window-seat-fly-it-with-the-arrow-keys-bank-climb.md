@@ -4,6 +4,8 @@ title: 'Window seat: fly it with the arrow keys (bank, climb, dive)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T09:17:54Z
 updated_at: 2026-11-15T09:23:48Z
 ---

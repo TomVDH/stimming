@@ -3,6 +3,8 @@
 title: 'Space band: the render standard for bodies and the UI reference (docs)'
 status: in-progress
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T07:32:12Z
 updated_at: 2026-12-27T07:32:12Z
 parent: stimming-f492

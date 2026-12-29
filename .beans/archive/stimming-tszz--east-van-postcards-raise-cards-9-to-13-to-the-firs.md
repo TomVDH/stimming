@@ -4,6 +4,8 @@ title: 'East Van postcards: raise cards 9 to 13 to the first eight'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:postcard
 created_at: 2026-11-15T04:49:14Z
 updated_at: 2026-11-15T05:01:33Z
 parent: stimming-guw5

@@ -4,6 +4,8 @@ title: 'Soap cutting: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:soap
 created_at: 2026-12-07T07:15:43Z
 updated_at: 2026-12-07T07:45:01Z
 parent: stimming-3s8z

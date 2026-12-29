@@ -4,6 +4,8 @@ title: 'Star Chart: article pass, 2,500 characters, fun facts, names, more photo
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:04:59Z
 updated_at: 2026-12-06T22:53:21Z
 parent: stimming-e35i

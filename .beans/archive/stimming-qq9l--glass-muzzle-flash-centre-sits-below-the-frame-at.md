@@ -4,6 +4,8 @@ title: 'Glass: muzzle flash centre sits below the frame, at the camera'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T21:14:53Z
 updated_at: 2026-11-03T21:18:05Z
 parent: stimming-x6ef

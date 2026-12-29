@@ -3,6 +3,8 @@
 title: 'Planetarium: the nearest zoom frames the globe on ringed worlds'
 status: completed
 type: bug
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:42:45Z
 updated_at: 2026-12-07T09:42:45Z
 ---

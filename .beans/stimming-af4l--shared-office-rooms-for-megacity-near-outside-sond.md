@@ -5,6 +5,7 @@ status: todo
 type: task
 tags:
     - shelf:link
+    - toy:drone
 created_at: 2026-12-18T18:47:59Z
 updated_at: 2026-12-18T18:47:59Z
 parent: stimming-vk1p

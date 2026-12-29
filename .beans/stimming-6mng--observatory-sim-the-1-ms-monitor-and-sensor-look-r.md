@@ -3,6 +3,8 @@
 title: 'Observatory sim: the 1 m''s monitor and sensor look real'
 status: todo
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:22Z
 updated_at: 2026-11-23T23:34:22Z
 parent: stimming-wqq9

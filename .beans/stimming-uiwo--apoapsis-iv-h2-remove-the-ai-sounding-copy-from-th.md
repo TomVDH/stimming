@@ -3,6 +3,8 @@
 title: APOAPSIS IV · H2 Remove the AI-sounding copy from the card and articles
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:14:23Z
 updated_at: 2026-12-08T03:14:23Z
 parent: stimming-epwx

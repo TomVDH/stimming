@@ -4,6 +4,8 @@ title: 'ShadyOS: the haunt beats'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T21:50:00Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-shdy

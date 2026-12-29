@@ -4,6 +4,8 @@ title: 'Mechelen: take the crossings and the bus look from the shared parts of T
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-27T21:52:45Z
 updated_at: 2026-12-27T22:10:21Z
 parent: stimming-oz7v

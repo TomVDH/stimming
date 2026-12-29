@@ -4,6 +4,8 @@ title: 'S 4417 b: use cut X as the camera reference'
 status: completed
 type: decision
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T00:44:03Z
 updated_at: 2026-12-27T00:44:12Z
 parent: stimming-xznd

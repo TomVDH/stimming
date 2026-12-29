@@ -3,6 +3,8 @@
 title: 'Subway: last train of the night, PBR, interior, grime, air'
 status: completed
 type: feature
+tags:
+    - toy:subway
 created_at: 2026-11-23T08:39:45Z
 updated_at: 2026-11-27T07:19:52Z
 ---

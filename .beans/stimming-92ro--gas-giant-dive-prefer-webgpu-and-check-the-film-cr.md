@@ -4,6 +4,8 @@ title: 'Gas giant dive: prefer WebGPU and check the Film crosshatch'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T23:11:23Z
 updated_at: 2026-12-22T23:21:28Z
 parent: stimming-xznd

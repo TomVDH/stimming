@@ -4,6 +4,8 @@ title: 'Star Chart: the card''s name burnt into the picture'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-28T09:02:18Z
 updated_at: 2026-12-28T22:58:07Z
 parent: stimming-f492

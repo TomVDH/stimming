@@ -4,6 +4,8 @@ title: 'Dépanneur: the snow vibrates and wobbles'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-19T22:14:04Z
 updated_at: 2026-12-28T23:19:07Z
 parent: stimming-sayr

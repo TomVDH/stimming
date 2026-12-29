@@ -3,6 +3,8 @@
 title: 'Transit hub: a closer zoom'
 status: completed
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-24T10:49:21Z
 updated_at: 2026-12-24T10:49:21Z
 parent: stimming-vr8w

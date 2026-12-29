@@ -4,6 +4,8 @@ title: 'Pop Field: chain reactions, bubble size, refill speed and Pop all'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-12-20T21:13:45Z
 updated_at: 2026-12-20T21:20:19Z
 ---

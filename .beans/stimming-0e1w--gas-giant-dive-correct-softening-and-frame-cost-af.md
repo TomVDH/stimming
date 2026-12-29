@@ -4,6 +4,8 @@ title: 'Gas giant dive: correct softening and frame cost after Three migration'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T21:25:31Z
 updated_at: 2026-12-21T21:30:03Z
 ---

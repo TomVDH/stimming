@@ -4,6 +4,8 @@ title: 'Gas giant dive: light the rear slit from behind the pod'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:20:47Z
 updated_at: 2026-12-21T19:22:59Z
 ---

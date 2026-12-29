@@ -4,6 +4,8 @@ title: 'Rose window: moonlight through the rose at midnight'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-23T23:06:37Z
 updated_at: 2026-12-24T01:10:21Z
 parent: stimming-gkdu

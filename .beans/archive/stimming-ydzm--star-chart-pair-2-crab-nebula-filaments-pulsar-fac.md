@@ -4,6 +4,8 @@ title: 'Star Chart: pair 2, Crab Nebula filaments; Pulsar face'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:03:23Z
 updated_at: 2026-12-07T05:08:44Z
 parent: stimming-e35i

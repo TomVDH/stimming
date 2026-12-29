@@ -4,6 +4,8 @@ title: 'Menu: Lathe tile in Slate with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lathe
 created_at: 2026-12-07T03:10:53Z
 updated_at: 2026-12-07T03:32:51Z
 parent: stimming-jm7i

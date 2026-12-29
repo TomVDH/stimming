@@ -4,6 +4,8 @@ title: 'Shared vehicles: the shunter, a small green locomotive'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T20:18:33Z
 updated_at: 2026-12-25T00:55:57Z
 parent: stimming-walm

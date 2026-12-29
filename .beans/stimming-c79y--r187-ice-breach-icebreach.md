@@ -10,6 +10,8 @@ tags:
     - shelf:lab
     - tier:t3
     - score:9
+    - toy:icebreach
+    - toy:ice
 created_at: 2026-12-08T05:20:51Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-pnat

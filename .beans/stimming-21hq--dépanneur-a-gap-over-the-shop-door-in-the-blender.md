@@ -4,6 +4,8 @@ title: 'Dépanneur: a gap over the shop door in the Blender front'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T20:04:37Z
 updated_at: 2026-12-28T20:11:15Z
 parent: stimming-sayr

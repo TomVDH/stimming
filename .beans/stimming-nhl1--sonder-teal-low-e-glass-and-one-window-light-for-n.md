@@ -3,6 +3,8 @@
 title: 'Sonder: teal low-e glass and one window light for near and far towers'
 status: completed
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-18T08:28:45Z
 updated_at: 2026-12-18T08:28:45Z
 parent: stimming-msj1

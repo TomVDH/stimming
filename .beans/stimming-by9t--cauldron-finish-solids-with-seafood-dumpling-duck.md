@@ -4,6 +4,8 @@ title: 'Cauldron: finish solids with seafood, dumpling, duck, star and boot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-20T10:29:51Z
 updated_at: 2026-12-20T10:31:27Z
 ---

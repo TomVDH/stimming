@@ -4,6 +4,8 @@ title: 'Menu: Pencil sharpener to the main shelf as number 114'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sharpener
 created_at: 2026-12-24T09:30:57Z
 updated_at: 2026-12-24T09:32:15Z
 ---

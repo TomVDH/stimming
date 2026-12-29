@@ -4,6 +4,8 @@ title: 'Caustic pool: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-07T04:35:31Z
 updated_at: 2026-12-07T04:47:50Z
 parent: stimming-3s8z

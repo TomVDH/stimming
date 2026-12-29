@@ -4,6 +4,8 @@ title: 'Heat putty icon: four new directions, A to D'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:putty
 created_at: 2026-11-03T20:15:22Z
 updated_at: 2026-11-03T20:28:41Z
 parent: stimming-phc6

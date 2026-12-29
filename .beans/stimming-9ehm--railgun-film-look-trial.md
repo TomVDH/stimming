@@ -3,6 +3,8 @@
 title: 'Railgun: Film look (trial)'
 status: in-progress
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-12-13T22:03:25Z
 updated_at: 2026-12-13T22:03:25Z
 ---

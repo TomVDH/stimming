@@ -4,6 +4,8 @@ title: 'Sonder: light fixtures redone in 3D, two at a time'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T18:53:50Z
 updated_at: 2026-12-17T19:54:29Z
 parent: stimming-msj1

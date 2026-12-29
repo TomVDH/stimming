@@ -4,6 +4,8 @@ title: 'Balloon letters icon: one shaded foil Ø'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-11-03T21:47:29Z
 updated_at: 2026-11-03T21:51:52Z
 ---

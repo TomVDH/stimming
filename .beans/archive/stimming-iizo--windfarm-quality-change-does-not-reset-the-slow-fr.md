@@ -4,6 +4,8 @@ title: 'windfarm: quality change does not reset the slow-frame step'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:windfarm
 created_at: 2026-11-15T07:10:41Z
 updated_at: 2026-12-05T02:04:47Z
 parent: stimming-3s8z

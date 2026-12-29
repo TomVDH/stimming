@@ -4,6 +4,8 @@ title: 'Intergalactic Ramen: replace the planet reflection with a soft purple gl
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ramen
 created_at: 2026-12-28T04:37:32Z
 updated_at: 2026-12-28T04:38:54Z
 parent: stimming-talj

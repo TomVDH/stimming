@@ -4,6 +4,8 @@ title: 'Planetarium: Charon, a sub-view of Pluto'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:22:24Z
 updated_at: 2026-12-08T07:17:25Z
 parent: stimming-f492

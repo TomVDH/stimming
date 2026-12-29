@@ -3,6 +3,8 @@
 title: 'Flare stack: Film look (trial)'
 status: in-progress
 type: task
+tags:
+    - toy:flarestack
 created_at: 2026-12-13T22:00:14Z
 updated_at: 2026-12-13T22:00:14Z
 ---

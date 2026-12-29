@@ -4,6 +4,8 @@ title: 'Neon Hum: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-11-09T10:51:42Z
 updated_at: 2026-11-09T10:58:16Z
 parent: stimming-80dc

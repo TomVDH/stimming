@@ -3,6 +3,8 @@
 title: 'Sorting sounds: many more algorithms and up to 256 rods'
 status: completed
 type: task
+tags:
+    - toy:sorting
 created_at: 2026-11-24T00:42:40Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-98c1

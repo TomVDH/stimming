@@ -4,6 +4,8 @@ title: 'Gas giant dive: open up the cyclone and light funnels in the roof'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:38:48Z
 updated_at: 2026-12-22T20:45:45Z
 parent: stimming-xznd

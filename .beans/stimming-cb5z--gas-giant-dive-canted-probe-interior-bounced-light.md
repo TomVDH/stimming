@@ -4,6 +4,8 @@ title: 'Gas giant dive: canted probe interior, bounced light and simulated glass
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T06:52:04Z
 updated_at: 2026-12-21T07:32:38Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Dépanneur: drifting powder and a hesitant turn through volumetric headl
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T21:36:28Z
 updated_at: 2026-12-22T22:06:08Z
 parent: stimming-sayr

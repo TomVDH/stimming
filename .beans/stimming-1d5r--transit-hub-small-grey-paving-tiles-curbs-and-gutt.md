@@ -4,6 +4,8 @@ title: 'Transit hub: small grey paving tiles, curbs and gutter bands'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:21:23Z
 updated_at: 2026-12-25T10:27:31Z
 parent: stimming-vr8w

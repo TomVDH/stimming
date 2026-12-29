@@ -4,6 +4,8 @@ title: 'Planetarium: Star Chart''s star in TSL for the far worlds'' host stars'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:56:38Z
 updated_at: 2026-12-07T07:50:32Z
 parent: stimming-f492

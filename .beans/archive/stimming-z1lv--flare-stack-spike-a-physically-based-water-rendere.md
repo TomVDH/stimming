@@ -4,6 +4,8 @@ title: 'Flare stack: spike: a physically based water renderer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T05:21:21Z
 updated_at: 2026-11-30T06:52:21Z
 ---

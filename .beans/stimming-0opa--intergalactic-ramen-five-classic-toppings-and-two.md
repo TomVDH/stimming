@@ -4,6 +4,8 @@ title: 'Intergalactic Ramen: five classic toppings and two space specials'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ramen
 created_at: 2026-12-28T02:24:58Z
 updated_at: 2026-12-28T02:33:43Z
 parent: stimming-talj

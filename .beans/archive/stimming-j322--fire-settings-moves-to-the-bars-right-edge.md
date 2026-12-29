@@ -4,6 +4,8 @@ title: 'Fire: Settings moves to the bar''s right edge'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-03T21:59:08Z
 updated_at: 2026-11-03T22:00:39Z
 parent: stimming-cyhy

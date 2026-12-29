@@ -9,6 +9,7 @@ tags:
     - lane:claude
     - strand:r187
     - shelf:main
+    - toy:fruit
 created_at: 2026-12-08T05:20:45Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm

@@ -4,6 +4,8 @@ title: 'Night vision: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:nvg
 created_at: 2026-12-07T06:55:19Z
 updated_at: 2026-12-07T07:13:06Z
 parent: stimming-3s8z

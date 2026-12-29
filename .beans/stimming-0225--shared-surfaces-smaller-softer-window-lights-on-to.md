@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - shaderbench
+    - toy:eastvan
 created_at: 2026-12-27T21:26:17Z
 updated_at: 2026-12-27T21:27:59Z
 parent: stimming-fyt4

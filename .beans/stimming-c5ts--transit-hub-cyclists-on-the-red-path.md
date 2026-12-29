@@ -4,6 +4,8 @@ title: 'Transit hub: cyclists on the red path'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T09:21:26Z
 updated_at: 2026-12-25T10:02:12Z
 parent: stimming-fa1h

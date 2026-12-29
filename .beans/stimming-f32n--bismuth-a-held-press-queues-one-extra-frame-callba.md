@@ -4,6 +4,8 @@ title: 'Bismuth: a held press queues one extra frame callback per frame'
 status: in-progress
 type: bug
 priority: low
+tags:
+    - toy:bismuth
 created_at: 2026-11-15T19:03:58Z
 updated_at: 2026-12-23T07:00:00Z
 parent: stimming-3s8z

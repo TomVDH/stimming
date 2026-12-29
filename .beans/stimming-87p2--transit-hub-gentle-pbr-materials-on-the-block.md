@@ -4,6 +4,8 @@ title: 'Transit hub: gentle PBR materials on the block'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T11:31:32Z
 updated_at: 2026-12-24T11:48:19Z
 parent: stimming-vr8w

@@ -4,6 +4,8 @@ title: 'Planetarium: Europa, a sub-view of Jupiter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:39:11Z
 updated_at: 2026-12-08T01:51:25Z
 parent: stimming-f492

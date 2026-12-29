@@ -4,6 +4,8 @@ title: 'Glass: smaller globular muzzle flash with faint spikes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T21:11:17Z
 updated_at: 2026-11-03T21:13:59Z
 parent: stimming-x6ef

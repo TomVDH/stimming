@@ -4,6 +4,8 @@ title: 'Submarine lair: plan only, no build (idea 388, new)'
 status: draft
 type: feature
 priority: deferred
+tags:
+    - toy:icebreach
 created_at: 2026-12-25T02:01:25Z
 updated_at: 2026-12-25T02:01:25Z
 parent: stimming-1j4f

@@ -3,6 +3,8 @@
 title: 'Planetarium: animated parent-to-moon transitions'
 status: draft
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:41Z
 updated_at: 2026-12-08T02:19:41Z
 parent: stimming-aenj

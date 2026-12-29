@@ -4,6 +4,8 @@ title: 'Robot car park: the Paternoster'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T11:37:52Z
 updated_at: 2026-12-24T11:48:17Z
 parent: stimming-i9j0

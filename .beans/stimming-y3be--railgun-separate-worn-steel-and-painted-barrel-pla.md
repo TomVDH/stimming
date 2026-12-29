@@ -4,6 +4,8 @@ title: 'Railgun: separate worn steel and painted barrel plates'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T11:37:53Z
 updated_at: 2026-12-20T11:41:33Z
 parent: stimming-5djl

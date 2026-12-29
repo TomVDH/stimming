@@ -4,6 +4,8 @@ title: 'Oscilloscope: song easter eggs (codewords)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-18T04:28:50Z
 updated_at: 2026-11-18T09:46:45Z
 ---

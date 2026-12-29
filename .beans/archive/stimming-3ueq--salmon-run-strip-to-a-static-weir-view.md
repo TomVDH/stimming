@@ -4,6 +4,8 @@ title: 'Salmon run: strip to a static weir view'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:salmonrun
 created_at: 2026-11-29T23:08:13Z
 updated_at: 2026-11-29T23:12:24Z
 parent: stimming-re1y

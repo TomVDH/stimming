@@ -3,6 +3,8 @@
 title: 'Transit hub: step 6, the real tram'
 status: completed
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-23T23:06:43Z
 updated_at: 2026-12-23T23:06:43Z
 parent: stimming-vr8w

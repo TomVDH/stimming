@@ -4,6 +4,8 @@ title: 'Toy: Subway'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:subway
 created_at: 2026-11-09T07:42:55Z
 updated_at: 2026-11-27T07:19:52Z
 ---

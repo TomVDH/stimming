@@ -4,6 +4,8 @@ title: 'Dépanneur: finish the Lanterne storefront and stock the shop'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-21T06:40:57Z
 updated_at: 2026-12-21T08:18:41Z
 parent: stimming-sayr

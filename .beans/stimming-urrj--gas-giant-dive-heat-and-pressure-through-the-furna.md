@@ -4,6 +4,8 @@ title: 'Gas giant dive: heat and pressure through the Furnace breach'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T05:31:12Z
 updated_at: 2026-12-22T05:51:16Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Gas giant dive: cut and place pier stress and fracture recordings'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T06:51:41Z
 updated_at: 2026-12-22T07:11:35Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Dépanneur: quiet and stagger loose snow on sills, cars and roofs'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T23:35:30Z
 updated_at: 2026-12-22T23:42:51Z
 parent: stimming-sayr

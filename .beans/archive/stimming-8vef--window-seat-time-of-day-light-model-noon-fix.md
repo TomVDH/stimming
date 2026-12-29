@@ -4,6 +4,8 @@ title: 'Window seat: time-of-day light model (Noon fix)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T09:02:43Z
 updated_at: 2026-11-10T09:05:44Z
 parent: stimming-w1nd
