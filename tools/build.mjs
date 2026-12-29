@@ -3,7 +3,7 @@
 // Run: node tools/build.mjs --dev    (serve the repo on port 8000, rebuild on change)
 import * as esbuild from 'esbuild';
 import { createServer, request } from 'node:http';
-import { readdirSync, existsSync, writeFileSync, renameSync } from 'node:fs';
+import { readdirSync, existsSync, writeFileSync, renameSync, watch } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +50,7 @@ const options = (toy) => ({
   legalComments: 'none',
   // Minify is opt-in: MINIFY=1 npm run build.
   minify: !dev && process.env.MINIFY === '1',
-  logLevel: 'info',
+  logLevel: dev ? 'warning' : 'info',
   plugins: [keepOutside(toy)],
 });
 
@@ -206,7 +206,7 @@ const builds = [
       // The Albedo scene stands on the toy's own island.
       { in: join(root, 'albedo/src/island.ts'), out: 'shaderbench/scenes/island' }], outdir: root, outbase: root,
     bundle: false, format: 'esm', target: 'es2022', sourcemap: dev ? 'inline' : false,
-    minify: !dev && process.env.MINIFY === '1', logLevel: 'info' },
+    minify: !dev && process.env.MINIFY === '1', logLevel: dev ? 'warning' : 'info' },
   ...toys.map((toy) => options(toy)),
   ...Object.entries(extras).flatMap(([toy, names]) => names.map((name) => extraOptions(toy, name))),
 ];
@@ -215,9 +215,47 @@ if (!dev) {
   await Promise.all(builds.map((o) => esbuild.build(o)));
 } else {
   const contexts = await Promise.all(builds.map((o) => esbuild.context(o)));
-  await Promise.all(contexts.map((c) => c.watch()));
+  const rebuild = async (list) => {
+    const start = Date.now();
+    const done = await Promise.allSettled(list.map((c) => c.rebuild()));
+    const failed = done.filter((r) => r.status === 'rejected').length;
+    console.log(`Built ${list.length} in ${Date.now() - start} ms${failed ? `, ${failed} failed` : ''}`);
+  };
+  // esbuild's own watch polls every file; 145 of them keep four cores busy (stimming-emme).
+  // A build reads only the top folders of its entry points; the rest is external.
+  const folders = builds.map((o) => new Set(o.entryPoints.map((e) => relative(root, e.in ?? e).split(sep)[0])));
+  const changed = new Set();
+  let timer = 0;
+  let busy = false;
+  const flush = async () => {
+    if (busy) return;
+    busy = true;
+    while (changed.size) {
+      const now = new Set(changed);
+      changed.clear();
+      await rebuild(contexts.filter((_, i) => now.has('*') || [...folders[i]].some((d) => now.has(d))));
+    }
+    busy = false;
+  };
+  const mark = (name) => {
+    changed.add(name);
+    clearTimeout(timer);
+    timer = setTimeout(flush, 150);
+  };
+  // Built .js files sit beside shared sources, so .js counts only inside src/.
+  const isSource = (path) => {
+    const parts = path.split(sep);
+    return parts[0] !== 'dist' && (parts[0] === 'src' || /\.(tsx?|glsl)$/.test(path) || parts.at(-1) === 'tsconfig.json');
+  };
+  for (const name of new Set(folders.flatMap((f) => [...f]))) {
+    watch(join(root, name), { recursive: true }, (_, path) => { if (!path || isSource(path)) mark(name); })
+      .on('error', (error) => console.error(`Watch stopped for ${name}: ${error.message}`));
+  }
+  watch(root, (_, path) => { if (path === 'tsconfig.json' || path === 'package.json') mark('*'); });
+  await rebuild(contexts);
   // The local proxy adds review writes to esbuild's read-only file server.
-  const first = contexts[0] ?? (await esbuild.context({ logLevel: 'info' }));
+  // An empty context serves files only; one with entries rebuilds on each request.
+  const first = await esbuild.context({ logLevel: 'warning' });
   const { port: upstream } = await first.serve({ servedir: root, port: 0, host: '127.0.0.1' });
   const server = createServer((req, res) => {
     const save = req.method === 'PUT' && req.url?.match(/^\/__inventory\/([a-z0-9-]+)$/);
