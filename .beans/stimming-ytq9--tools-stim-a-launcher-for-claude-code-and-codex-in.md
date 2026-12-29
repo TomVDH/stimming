@@ -24,7 +24,7 @@ A small PowerShell 7 script that runs Claude Code or Codex in named terminal ses
 
 ## Checked, 2026-12-28
 
-- `tools/stim-check.ps1`: all 27 checks pass, with stand-in agents.
+- `tools/stim-check.ps1`: all 30 checks pass, with stand-in agents.
 - Codex, real: start, a prompt and its answer, attach in a terminal, close that terminal, stop.
 - Claude Code, real: start, refusal of Codex in the same workspace, stop with an uncommitted file kept. It opened but could not answer: its terminal sign-in has expired. `/login` is Tom's step.
 - After `stop`, none of the 24 processes of the two agents was left.

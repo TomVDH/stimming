@@ -70,10 +70,13 @@ function Get-Worktrees([string]$Root) {
       $path = $line.Substring(9)
       if ($path -like "$base*" -and (Test-Path -LiteralPath $path)) {
         $name = $path.Substring($base.Length).ToLowerInvariant()
-        $found[$name] = [pscustomobject]@{ Path = $path; Branch = '(none)' }
+        $found[$name] = [pscustomobject]@{ Path = $path; Branch = '(none)'; Partial = $false }
       } else { $path = $null }
     } elseif ($path -and $line -like 'branch *') {
       $found[$name].Branch = $line.Substring(7) -replace '^refs/heads/'
+    } elseif ($path -and $line -eq 'locked initializing') {
+      # Git holds this lock until every file is written.
+      $found[$name].Partial = $true
     }
   }
   $found
@@ -84,19 +87,41 @@ function New-Worktree([string]$Root, [string]$Name) {
   if (Test-Path -LiteralPath $path) {
     Stop-WithError "$path exists but is not a git worktree. Move it or pick another name."
   }
-  git -C $Root fetch --quiet origin 2>$null
-  if ($LASTEXITCODE) { Write-Host 'Could not reach GitHub. Using the last known state.' }
-
   $branch = "feature/$Name"
   $has = { param($ref) git -C $Root show-ref --verify --quiet $ref; -not $LASTEXITCODE }
+  git -C $Root fetch --quiet origin 2>$null
+  if (-not $LASTEXITCODE) {
+    # Ask GitHub: the local copy of a deleted branch can remain.
+    $onOrigin = [bool](git -C $Root ls-remote --heads origin "refs/heads/$branch")
+    if ($LASTEXITCODE) { Stop-WithError 'could not read the branches on GitHub. Try again.' }
+  } else {
+    Write-Host 'Could not reach GitHub. Using the last known state.'
+    $onOrigin = & $has "refs/remotes/origin/$branch"
+  }
   $from = if (& $has "refs/heads/$branch") { @($path, $branch) }
-  elseif (& $has "refs/remotes/origin/$branch") { @('--track', '-b', $branch, $path, "origin/$branch") }
+  elseif ($onOrigin) { @('--track', '-b', $branch, $path, "origin/$branch") }
   # No tracking: a plain push must never reach main.
   else { @('--no-track', '-b', $branch, $path, 'origin/main') }
 
   Write-Host "Making worktree .worktrees/$Name on $branch. This can take a minute."
   $said = git -C $Root worktree add --quiet @from 2>&1
   if ($LASTEXITCODE) { Stop-WithError "git could not make the worktree.`n$($said -join "`n")" }
+}
+
+# Waits for the first screen. Returns the error text of a failed start.
+function Wait-Agent([string]$Name) {
+  $screen = ''
+  $drawn = $null
+  $limit = (Get-Date).AddSeconds(20)
+  while ((Get-Date) -lt $limit) {
+    # The session ends with the agent.
+    if (-not (Get-Sessions).ContainsKey($Name)) { return $screen ? $screen : '(it showed no text)' }
+    $now = (@(tmux capture-pane -p -t "=stim-$Name" 2>$null) -join "`n").Trim()
+    if ($now) { $screen = $now; $drawn ??= Get-Date }
+    # A failed agent shows its error, then closes at once.
+    if ($drawn -and ((Get-Date) - $drawn).TotalSeconds -ge 3) { return }
+    Start-Sleep -Milliseconds 250
+  }
 }
 
 # The mark sits in the worktree's git folder, so git never sees it.
@@ -126,6 +151,10 @@ function Start-Workspace([string]$Name, [string]$Agent) {
   if (-not $tree) {
     New-Worktree $root $Name
     $tree = (Get-Worktrees $root)[$Name]
+  } elseif ($tree.Partial) {
+    Stop-WithError (".worktrees/$Name is not complete: git is still making it, or was cut off.`n" +
+      "If no other start is busy, remove it and start again:`n" +
+      "git -C '$root' worktree remove --force --force '$($tree.Path)'")
   }
 
   $folder = $tree.Path
@@ -139,10 +168,9 @@ function Start-Workspace([string]$Name, [string]$Agent) {
   tmux set-option -t "=$session" '@agent' $Agent
   Set-Content -LiteralPath (Get-MarkPath $tree.Path) $Agent
 
-  # The session ends with the agent, so an early end means a failed start.
-  Start-Sleep -Seconds 2
-  if (-not (Get-Sessions).ContainsKey($Name)) {
-    Stop-WithError "$Agent closed right after it started. Run '$Agent' in $folder to see why."
+  $problem = Wait-Agent $Name
+  if ($problem) {
+    Stop-WithError "$Agent closed right after it started, in $folder. Its last screen:`n$problem"
   }
   Write-Host "$Agent is running in $Name."
   Write-Host "  folder  $($folder.Replace('\', '/'))"

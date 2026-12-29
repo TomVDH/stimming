@@ -58,6 +58,9 @@ try {
   git -C $repo remote add origin "$base/origin.git"
   git -C $repo push --quiet origin main "main:feature/$id-far"
   $tip = git -C $repo rev-parse main
+  # A branch that is gone from origin, with its local copy left behind.
+  git -C $repo push --quiet origin "main~1:refs/heads/feature/$id-gone"
+  git -C "$base/origin.git" update-ref -d "refs/heads/feature/$id-gone"
   git -C $repo reset --quiet --hard HEAD~1
   $tree = "$repo/.worktrees/$id"
 
@@ -137,11 +140,22 @@ try {
   $r = Invoke-Stim start "$id-plain" claude
   Test-That 'a plain folder is not taken over' ($r.Code -eq 1 -and $r.Text -match 'not a git worktree') $r.Text
 
-  # --- An agent that fails at once -------------------------------------------
+  # --- Leftovers -------------------------------------------------------------
+  $r = Invoke-Stim start "$id-gone" claude
+  Test-That 'a branch deleted on origin is not used' ((git -C "$repo/.worktrees/$id-gone" rev-parse HEAD) -eq $tip) $r.Text
+  # Git leaves this same state when it is cut off.
+  git -C $repo worktree add --quiet --no-checkout --lock --reason initializing -b "feature/$id-half" "$repo/.worktrees/$id-half" main
+  $r = Invoke-Stim start "$id-half" claude
+  Test-That 'a half-made worktree is refused' ($r.Code -eq 1 -and $r.Text -match 'not complete' -and -not (Test-Session "$id-half")) $r.Text
+
+  # --- An agent that fails ---------------------------------------------------
   $null = Invoke-Stim stop $id
   Set-Content "$bin/codex.cmd" '@exit 1'
   $r = Invoke-Stim start $id codex
   Test-That 'a failed start is reported' ($r.Code -eq 1 -and $r.Text -match 'closed right after') $r.Text
+  Set-Content "$bin/codex.cmd" "@ping -n 5 127.0.0.1 >nul`r`n@echo no such model`r`n@ping -n 2 127.0.0.1 >nul`r`n@exit 1"
+  $r = Invoke-Stim start $id codex
+  Test-That 'a slow failure is reported with its text' ($r.Code -eq 1 -and $r.Text -match 'no such model') $r.Text
 }
 finally {
   foreach ($name in @(tmux list-sessions -F '#{session_name}' 2>$null)) {

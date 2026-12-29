@@ -34,7 +34,7 @@ Without that line, run `.\tools\stim.ps1` from the repo.
 ## Workspaces
 
 - A workspace is the worktree `.worktrees/<workspace>`. Give a bean id or a toy folder name.
-- A new worktree gets the branch `feature/<workspace>`. It starts at `origin/main`, or at that branch when it exists.
+- A new worktree gets the branch `feature/<workspace>`. It starts at `origin/main`, or at that branch when it exists here or on GitHub.
 - An existing worktree in `.worktrees/` keeps its branch. `stim` does not use worktrees in other places.
 - When the repo has a folder with the workspace name, the agent starts in that folder.
 - A misspelled name makes a new worktree. Check the name first.
