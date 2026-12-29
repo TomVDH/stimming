@@ -1,6 +1,7 @@
 // @ts-nocheck: this reads private parts of WebGPURenderer, checked on 0.186.1 and 0.187.0.
 // Warm draw: whole frames that compile every shader they need while the page stays alive, for WebGPURenderer.
 //
+//   await sendPictures(renderer, scene);                 // Firefox and Zen: the pictures go before the shaders
 //   await compileTogether(renderer, () => renderer.compileAsync(scene, camera));   // most shaders, with rests between them
 //   await warmDraw(renderer, draw, { scene });           // the rest: shadows, passes, hidden parts
 //   const late = lateParts(renderer); scene.add(cat);    // a part that loads later comes in when its shader is ready
@@ -11,11 +12,13 @@
 // Here such a draw starts all compiles at once and leaves out each part that is not ready.
 // A browser that has no parallel compile, such as Zen, still compiles one by one.
 
-import { nextDraw } from './breath.js';
-import { full, room, soft } from './softcompile.js';
+import { breath, nextDraw } from './breath.js';
+import { full, room, soft, spend } from './softcompile.js';
 
 /** The longest time in milliseconds that a late part holds the picture. */
 const HOLD = 10000;
+/** What a part's first draw counts for, in parcels: about 50 parts go in a group. */
+const FIRST = .5;
 
 /** K: three.js may drop a pipeline while its shader compiles. Its wait then ends in an error, and the promise never settles. A dropped one counts as done here. */
 function sturdy(backend) {
@@ -27,8 +30,20 @@ function sturdy(backend) {
   if (ask) gl.getProgramParameter = (program, key) => { const answer = ask.call(gl, program, key); return key === 0x91b1 && answer === null ? true : answer; };
 }
 
-/** Runs work, a compileAsync(), and lets its shaders compile side by side. Resolves when all are ready. */
-export async function compileTogether(renderer, work: () => Promise<unknown>) {
+/**
+ * Runs work, a compileAsync(), and lets its shaders compile side by side. Resolves when all are ready.
+ * depth: how deep the real draw stands. A scene drawn by a pass inside a full-screen draw stands at 1.
+ * K: three.js keeps shader code per depth, and compileAsync() takes 0. With the wrong depth it writes all code a second time in the first draw.
+ */
+export async function compileTogether(renderer, work: () => Promise<unknown>, { depth = 0 }: { depth?: number } = {}) {
+  const contexts = renderer._renderContexts, get = contexts?.get;
+  if (depth && get && !Object.hasOwn(contexts, 'get')) {
+    contexts.get = (target, mrt, at = depth) => get.call(contexts, target, mrt, at);
+    try { await together(renderer, work); } finally { delete contexts.get; }
+  } else await together(renderer, work);
+}
+
+async function together(renderer, work: () => Promise<unknown>) {
   const pipes = renderer._pipelines, own = pipes?.getForRender;
   if (!own || Object.hasOwn(pipes, 'getForRender')) { await work(); return; }
   sturdy(renderer.backend);
@@ -42,6 +57,37 @@ export async function compileTogether(renderer, work: () => Promise<unknown>) {
   };
   try { await work(); } finally { delete pipes.getForRender; }
   await Promise.all(all);
+}
+
+/**
+ * Sends the pictures of every material in the scene to the graphics card, in groups. For Firefox and Zen only; elsewhere it does nothing.
+ * K: a picture that goes up while a shader compiles stops the page there. So call it before the first compile. Returns how many went.
+ */
+export async function sendPictures(renderer, scene): Promise<number> {
+  const gl = renderer.backend.gl;
+  if (!soft(gl)) return 0;
+  const seen = new Set(), pictures = new Set();
+  const take = t => { if (t?.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !t.isDepthTexture && !t.isVideoTexture && !t.isStorageTexture) pictures.add(t); };
+  // A node can stand in many places, so each one is read once.
+  const read = top => {
+    const todo = [top];
+    for (let n; (n = todo.pop());) {
+      if (seen.has(n)) continue;
+      seen.add(n);
+      if (n.isTextureNode) take(n.value);
+      for (const child of n.getChildren?.() ?? []) todo.push(child);
+    }
+  };
+  scene.traverse(o => {
+    for (const m of [o.material].flat()) {
+      if (!m || seen.has(m)) continue;
+      seen.add(m);
+      for (const v of Object.values(m)) { if (v?.isNode) read(v); else take(v); }
+    }
+  });
+  for (const t of pictures) { renderer.initTexture(t); await room(gl); await breath(); }
+  await room(gl, true);
+  return pictures.size;
 }
 
 /** From now on a draw starts its missing shaders and does not wait for them. late takes the promises. stop() ends it. */
@@ -91,7 +137,11 @@ export async function warmDraw(renderer, draw: () => void, { scene = null, slice
       // K: Firefox counts every parcel of work. A part that was drawn once stays out until the last draw.
       // K: the draw of a full-screen pass draws the scene for it, so passes stay in.
       if (drawn.has(part)) return;
+      // K: the driver works at a part's first draw too, and too many at once stop the page.
+      if (begun && (performance.now() > end || full(gl))) { left++; return; }
+      if (!begun++) end = performance.now() + slice;
       drawn.add(part);
+      spend(gl, FIRST);
     }
     own.call(renderer, object, material, from, camera, lights, group, clip, pass);
   };

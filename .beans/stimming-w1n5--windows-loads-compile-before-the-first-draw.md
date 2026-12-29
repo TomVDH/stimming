@@ -64,3 +64,5 @@ Large shaders in the cloud's test browser, before and after: car studio 54 to 27
 2026-12-29: the panel loop is back with a fixed limit, on Tom's yes. Microsoft's compiler in the cloud: 25 s for Dépanneur's 20 large shaders, 48 s without it.
 
 2026-12-29: 4bd1305a2 on Sigma, hidden Zen, one run: first picture 29 s (43 s at f550a3323), no crash. The faster warm draw of 7d9ccf55c is back on Tom's yes: it builds the next shader's code while the card compiles, and a part that was drawn once stays out until the last draw.
+
+2026-12-29: 807fbc4e7 on Sigma, hidden Zen, one run: first picture 27.0 s, no crash. Cause of the double builds: three.js keeps shader code per render context, the context counts the depth of the draw, and compileAsync() always takes depth 0. compileTogether() now takes `depth`, and Screen light gives 1 (2 for the pre-pass). Dépanneur: 78 shaders, not 81, and 186 code builds, not 229. East Van: 79 large shaders, not 84. sendPictures() sends the pictures before the first compile in Firefox, and the warm draw counts each first draw. Cloud Firefox: picture after about 35 s, not 57 s.

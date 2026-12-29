@@ -72,6 +72,9 @@ export const full = (gl: object | undefined): boolean => (gl ? queues.get(gl)?.s
 /** True for a context with no parallel compile: Firefox and Zen. */
 export const soft = (gl: object | undefined): boolean => !!gl && queues.has(gl);
 
+/** Counts work that no call here shows, in parcels: a first draw with a new shader, for one. */
+export const spend = (gl: object | undefined, parcels: number): void => { const q = gl && queues.get(gl); if (q) q.sent += parcels; };
+
 /** Waits until the graphics card has done all work so far: when the group is full, or always with all. Null when there is nothing to wait for. */
 export function room(gl: any, all = false): Promise<void> | null {
   const q = gl && queues.get(gl);

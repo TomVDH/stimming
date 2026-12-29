@@ -20,7 +20,7 @@
 // GTAO has no velocity before the scene pass, so it takes the spatial filter.
 // Both run before TRAA, so TRAA starts from a cleaner frame.
 import { GI_FX, SSR_FX } from './screenlight-fx.js';
-import { compileTogether } from './warmdraw.js';
+import { compileTogether, sendPictures } from './warmdraw.js';
 
 export type GIModel = 'ssgi' | 'gtao' | 'off';
 export type SSRModel = 'mirror' | 'stochastic' | 'off';
@@ -262,6 +262,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
     },
     async ready() {
       if (!built) { built = [gi, sr, view, true, Math.round(gk.denoise), Math.round(rk.denoise)].join(); build(); apply(); }
+      await sendPictures(renderer, scene);
       const clear = renderer.transparent, plain = renderer.contextNode, lamps = renderer.lighting, culled = [];
       // A compile of the scene also draws the shade it reads, and that draw compiles one by one. The shade waits for the first frame.
       const held = [parts.pre, parts.aoPass].filter(Boolean);
@@ -279,7 +280,8 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
           // A frame draws the pre-pass from inside the scene pass, so it takes that pass's context.
           renderer.contextNode = p === parts.pre ? parts.beauty._getContextNode(renderer) : plain;
           renderer.lighting = p.lighting ?? lamps;
-          await compileTogether(renderer, () => p.compileAsync(renderer));
+          // The scene pass stands inside the full-screen draw, and the pre-pass inside the scene pass.
+          await compileTogether(renderer, () => p.compileAsync(renderer), { depth: p === parts.pre ? 2 : 1 });
         }
       } finally {
         for (const n of held) delete n.updateBefore;
