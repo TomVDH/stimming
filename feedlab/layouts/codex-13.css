@@ -3,7 +3,6 @@
 .sp-x13 :is(a, button):focus-visible { outline: none; box-shadow: none; }
 .sp-x13 .w { transition: none; }
 .sp-x13 .w:active { transform: none; }
-.sp-x13 .w[aria-pressed="true"]:not(:hover, :focus-visible, :active)::after { clip-path: inset(0 50%); }
 .sp-x13 .w:is(:focus-visible, :active)::after { clip-path: inset(0); }
 .sp-x13 .w:is(:focus-visible, :active) { color: var(--fg); }
 
@@ -32,7 +31,6 @@
 }
 .sp-x13 .x13-series .w { padding: 0; width: clamp(39px, 3.5vw, 56px); }
 .sp-x13 .x13-series .sm-hex-chip { position: relative; z-index: 2; }
-.sp-x13 :is(.x13-series, .x13-sides) .w[aria-pressed="true"] { color: var(--x13-color); }
 .sp-x13 .x13-series .w[aria-pressed="true"] .sm-hex-chip { scale: 1.22; }
 .sp-x13 .x13-series:has([data-roll="all"][aria-pressed="false"]) .w[aria-pressed="false"] .sm-hex-chip { opacity: 0.6; }
 .sp-x13 .x13-series .w:is(:hover, :focus-visible) .sm-hex-chip { opacity: 1 !important; }

@@ -34,6 +34,9 @@ const PAGES = { menu: 'Menu', annex: 'Annex', credits: 'Attributions' };
 // ?logo=0 skips the logo wave, for a capture.
 const st = { d: 'all', page: 'menu', toy: 'pop', logo: '1' };
 for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;
+// #14-annex opens direction 14 at its annex.
+const fromHash = () => { const m = /^#(\d+)-(menu|annex|credits)$/.exec(location.hash), s = m && SPIKES[m[1] - 1]; if (s) [st.d, st.page] = [s.key, m[2]]; return !!s; };
+fromHash();
 const rv = document.getElementById('rv');
 let root = document.getElementById('ly'), stop = new AbortController();
 
@@ -45,6 +48,7 @@ let logo = true;
 async function draw() {
   stop.abort(); stop = new AbortController(); const { signal } = stop;
   const spike = SPIKES.find((s) => s.key === st.d), n = SPIKES.indexOf(spike), to = (by) => SPIKES[(n + by + SPIKES.length) % SPIKES.length].key;
+  try { history.replaceState(null, '', spike ? `#${n + 1}-${st.page}` : '#all'); } catch { /* A sandboxed frame can refuse this. */ }
   // A fresh root: nothing of the last direction stays.
   const next = document.createElement('div');
   next.className = `ly ${spike ? `sp-${spike.key}` : 'is-all'}`; next.id = 'ly'; next.dataset.page = st.page;
@@ -68,6 +72,7 @@ addEventListener('click', (e) => {
   for (const k of ['d', 'page', 'toy']) if (b.dataset[k]) st[k] = b.dataset[k];
   draw(); scrollTo(0, st.d === 'all' ? seen : 0);
 });
+addEventListener('hashchange', () => { if (fromHash()) { draw(); scrollTo(0, 0); } });
 let timer = 0, wide = innerWidth;
 // A phone's address bar changes the height only; that is no reason to redraw.
 addEventListener('resize', () => { if (innerWidth === wide && innerWidth <= 860) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 160); });
