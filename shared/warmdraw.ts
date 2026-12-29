@@ -11,6 +11,7 @@
 // A browser that has no parallel compile, such as Zen, still compiles one by one.
 
 import { nextDraw } from './breath.js';
+import { full, room } from './softcompile.js';
 
 /** K: three.js may drop a pipeline while its shader compiles. Its wait then ends in an error, and the promise never settles. A dropped one counts as done here. */
 function sturdy(backend) {
@@ -26,7 +27,12 @@ export async function compileTogether(renderer, work: () => Promise<unknown>) {
   sturdy(renderer.backend);
   const all = [];
   // A call with a list is a compile. Its list stays empty, so three.js goes on to the next part.
-  pipes.getForRender = (part, list = null) => own.call(pipes, part, list && all);
+  // K: Firefox stops the page when too much work waits. There a full group goes in the list, and three.js waits for it.
+  pipes.getForRender = (part, list = null) => {
+    const done = own.call(pipes, part, list && all), wait = list && room(renderer.backend.gl);
+    if (wait) list.push(wait);
+    return done;
+  };
   try { await work(); } finally { delete pipes.getForRender; }
   await Promise.all(all);
 }
@@ -64,23 +70,36 @@ export async function warmDraw(renderer, draw: () => void, { scene = null, slice
   const open = openDraws(renderer);
   if (!open) return;
   const pipes = renderer._pipelines, own = renderer._renderObjectDirect;
-  let end = 0, left = 0;
+  const gl = renderer.backend.gl, queued = room(gl, true), style = renderer.domElement.style, was = style?.visibility;
+  let end = 0, left = 0, begun = 0;
   // K: three.js builds a part's shader code in its first draw. Past the slice, a part with no shader waits for a later draw.
   if (own) renderer._renderObjectDirect = function(object, material, from, camera, lights, group, clip, pass) {
-    if (performance.now() > end && !pipes.get(renderer._objects.get(object, material, from, camera, lights, renderer._currentRenderContext, clip, pass)).pipeline) { left++; return; }
+    if (!pipes.get(renderer._objects.get(object, material, from, camera, lights, renderer._currentRenderContext, clip, pass)).pipeline) {
+      // One new part per draw always starts, so the work ends.
+      if (begun && (performance.now() > end || full(gl))) { left++; return; }
+      begun++;
+    }
     own.call(renderer, object, material, from, camera, lights, group, clip, pass);
   };
+  // K: Firefox stops the page to show a canvas while its work waits. A hidden canvas shows nothing.
+  if (queued && style) style.visibility = 'hidden';
   try {
+    await queued;
     for (let i = 0; i < rounds; i++) {
       const back = scene && showAll(scene);
-      left = 0;
+      left = begun = 0;
       end = performance.now() + slice;
       try { draw(); } finally { back?.(); }
-      if (left) { await nextDraw(); continue; }
+      if (left) { await (room(gl, true) ?? nextDraw()); continue; }
       if (!open.late.length) break;
       await Promise.all(open.late.splice(0));
     }
-  } finally { delete renderer._renderObjectDirect; open.stop(); }
+    await room(gl, true);
+  } finally {
+    delete renderer._renderObjectDirect;
+    if (queued && style) style.visibility = was;
+    open.stop();
+  }
 }
 
 /** For parts that join a running page. Call it before they join. The page's own frames go on, and each part shows when its shader is ready. */

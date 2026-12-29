@@ -25,7 +25,7 @@ export const LOOK = {
 
 // One tile of noise: red and green its slope, blue fine Worley, alpha billows.
 const TILE = 256;
-function bakeTile(renderer: WebGPURenderer) {
+async function bakeTile(renderer: WebGPURenderer) {
   const rt = new RenderTarget(TILE, TILE, { type: HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping });
   rt.texture.anisotropy = 8;
   const vol: N = volAtNode(TSL), m = new NodeMaterial(), e = 1 / TILE;
@@ -35,8 +35,11 @@ function bakeTile(renderer: WebGPURenderer) {
     return vec4(v(e, 0).g.sub(v(-e, 0).g).div(2 * e), v(0, e).g.sub(v(0, -e).g).div(2 * e), c.g, c.r);
   })() as unknown as Node;
   const was = renderer.getRenderTarget();
+  const quad = new QuadMesh(m);
   renderer.setRenderTarget(rt);
-  new QuadMesh(m).render(renderer);
+  // The shader compiles first, so the page does not stand still in the draw.
+  await renderer.compileAsync(quad, quad.camera);
+  quad.render(renderer);
   renderer.setRenderTarget(was);
   m.dispose();
   return rt.texture;
@@ -58,8 +61,8 @@ export interface Cover {
 export type SnowLook = (cover: Cover) => MeshPhysicalNodeMaterial;
 
 /** Gives a maker of snow materials. One noise tile serves them all. */
-export function snowLook(renderer: WebGPURenderer): SnowLook {
-  const tile: N = texture(bakeTile(renderer));
+export async function snowLook(renderer: WebGPURenderer): Promise<SnowLook> {
+  const tile: N = texture(await bakeTile(renderer));
   const rgb = (L: number, C: number, h: number) => { const c = ok(L, C, h); return vec3(c.r, c.g, c.b); };
   const white = rgb(0.94, 0.008, 250), slush = rgb(0.52, 0.012, 262), tar = rgb(0.22, 0.008, 262), stone = rgb(0.36, 0.008, 75);
   return ({ depth, around, loose, slope, at = positionWorld.xz, road = false }) => {

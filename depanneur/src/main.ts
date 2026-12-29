@@ -60,7 +60,7 @@ try {
   await breath();
   const snow = createSnow();
   await breath();
-  const look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  const look = await snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   await breath();
   const street = createStreet(look);
   await breath();

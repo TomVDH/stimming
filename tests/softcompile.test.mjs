@@ -1,7 +1,7 @@
 // Soft compile: the question about a shader gets its answer from a fence, and never reaches the driver early.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { softCompile } from '../shared/softcompile.ts';
+import { full, room, softCompile } from '../shared/softcompile.ts';
 
 const DONE = 0x91b1;
 function fake() {
@@ -10,6 +10,10 @@ function fake() {
     asked = []; fences = []; lost = false;
     getExtension(n) { return n === 'EXT_other' ? 'other' : null; }
     linkProgram() {}
+    getParameter(k) { this.limits = (this.limits ?? 0) + 1; return k; }
+    shaderSource() {}
+    bufferData() {}
+    texImage2D() {}
     getProgramParameter(p, k) { this.asked.push(k); return 'driver'; }
     isContextLost() { return this.lost; }
     fenceSync() { const f = { on: false, gone: false }; this.fences.push(f); return f; }
@@ -57,4 +61,34 @@ test('a browser that has the extension keeps its own', () => {
   const own = () => {}, proto = { getExtension: own };
   assert.equal(softCompile(proto, true), false);
   assert.equal(proto.getExtension, own);
+});
+
+test('the late limits are read once, at the start', () => {
+  const gl = fake();
+  gl.getExtension('EXT_other');
+  const n = gl.limits;
+  assert.equal(gl.getParameter(0x8a30), 0x8a30);
+  assert.equal(gl.limits, n);
+  gl.getParameter(1);
+  assert.equal(gl.limits, n + 1);
+});
+
+test('a full group waits for its fence, and a small one goes on', async () => {
+  globalThis.requestAnimationFrame = f => setTimeout(f);
+  const gl = fake();
+  gl.shaderSource({}, 'x'.repeat(1e5));
+  assert.equal(full(gl), false);
+  assert.equal(room(gl), null);
+  gl.texImage2D(1, 2, null);
+  for (let i = 0; i < 12; i++) gl.bufferData(1, new Uint8Array(3e5));
+  assert.equal(full(gl), true);
+  let done = false;
+  const wait = room(gl).then(() => { done = true; });
+  await new Promise(r => setTimeout(r, 40));
+  assert.equal(done, false);
+  gl.fences.at(-1).on = true;
+  await wait;
+  assert.equal(full(gl), false);
+  assert.equal(room({}, true), null);
+  delete globalThis.requestAnimationFrame;
 });
