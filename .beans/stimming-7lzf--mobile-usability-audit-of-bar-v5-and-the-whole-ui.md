@@ -57,3 +57,10 @@ Proposed direction for 1: one 48 px row on a phone; controls that do not fit fol
 - [x] Checked in the pane on Star Chart at 205 x 251; phone and desktop measured, no change
 - [ ] Not checked: Prism and other toys at watch size, Settings and How to play at watch size, a real watch
 - [ ] Tom's verdict on the stills
+
+## Fix 4, 2026-12-28: the page foot (Tom: 'Fix the foot')
+
+- [x] pagechrome.css: under 560 px the shared foot stacks in three centred lines; the dial's foot is unchanged
+- [x] Checked in the pane on Pop field at 375 x 812: no overlap, both controls 44 px tall
+- [ ] Not done: the menu's own foot links (Lab, Clock, Credits) are still 16 px tall
+- [ ] Tom's verdict on the still

@@ -32,6 +32,18 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-wi
   -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent);
 }
 
+/* A phone: the foot stacks. The mark, the motion switch and the copyleft line each take a centred line. */
+/* The dial's own foot keeps its one row; this is for chrome pages only. */
+@media (max-width: 560px) {
+  .pc-foot.sm-foot { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
+  .pc-foot .sm-foot-left > .sm-sig, .pc-foot .sm-foot-left > .sm-foot-meta, .pc-foot .sm-foot-motion { grid-column: 1; justify-self: center; margin-inline: 0; }
+  .pc-foot .sm-foot-left > .sm-sig { grid-row: 1; }
+  .pc-foot .sm-foot-motion { grid-row: 2; }
+  .pc-foot .sm-foot-left > .sm-foot-meta { grid-row: 3; }
+  .pc-foot .sm-foot-meta { margin-bottom: 0; }
+  .pc-foot .sm-ai-note { white-space: nowrap; }
+}
+
 /* The dial's cloud, when WebGL2 runs it, stands in for the glow. */
 .pc-cloud { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(46vh, 420px); z-index: -1; display: block; pointer-events: none; }
 .pc-foot.pc-has-cloud::before { display: none; }
