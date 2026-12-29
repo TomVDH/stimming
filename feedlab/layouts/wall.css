@@ -1,1 +1,62 @@
-/* 6 */
+/* 6: a wall of pictures, edge to edge. */
+.sp-c6[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c6 .c6-wall { display: grid; }
+.sp-c6 .c6-cell { display: block; min-width: 0; min-height: 0; overflow: hidden; outline: none; }
+.sp-c6 .c6-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sp-c6 .c6-wall.is-on .c6-cell:not(.is-lit) img { opacity: 0.12; }
+.sp-c6 .c6-head { position: absolute; left: 0; top: 0; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 0 12px 0 var(--gut); box-sizing: border-box; background: var(--bg); }
+.sp-c6 .c6-sides { --ui-fs: 26px; margin-left: -12px; }
+.sp-c6 .c6-rolls { margin-left: -6px; }
+.sp-c6 .c6-rolls .w { height: 34px; padding: 0 5px; font-size: 13px; }
+.sp-c6 .c6-rolls .sm-hex-chip { width: 24px; height: 24px; }
+.sp-c6 .c6-big { position: absolute; z-index: 4; pointer-events: none; }
+.sp-c6 .c6-big a { position: absolute; inset: 0; }
+.sp-c6 .c6-big img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sp-c6 .c6-big.is-new a { animation: c6-grow 0.17s steps(5, end) both; }
+@keyframes c6-grow { 0% { clip-path: inset(36%); } 100% { clip-path: inset(0); } }
+.sp-c6 .c6-big .c6-name { position: absolute; left: 0; bottom: 26px; }
+.sp-c6 .c6-big.is-end .c6-name { left: auto; right: 0; display: flex; flex-direction: column; align-items: flex-end; }
+.sp-c6 .ly-title { width: fit-content; }
+.sp-c6 .c6-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
+.sp-c6 .c6-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c6 .c6-name .ly-nl i { color: oklch(0.36 0.014 275); }
+.sp-c6 .c6-top { position: absolute; z-index: 5; inset: 24px var(--gut) auto; display: flex; align-items: center; justify-content: space-between; }
+.sp-c6 .c6-full { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--H) + 40px); }
+.sp-c6[data-page="annex"] .c6-top::before { content: ""; position: absolute; z-index: -1; inset: -24px calc(var(--gut) * -1) -60px; background: linear-gradient(oklch(from var(--bg) l c h / 0.8), transparent); }
+.sp-c6 .c6-first { position: relative; height: 70svh; display: flex; align-items: flex-end; padding: 0 var(--gut); box-sizing: border-box; }
+.sp-c6 .c6-read { position: relative; padding: calc(30svh + 60px) var(--gut) 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 64px 34px; }
+.sp-c6 .c6-read .ly-part { margin: 0; grid-column: span 4; }
+.sp-c6 .c6-read .ly-part:nth-child(1) { grid-column: 1 / -1; }
+.sp-c6 .c6-read .ly-part:nth-child(1) .ly-text { max-width: none; columns: 3; column-gap: 34px; }
+.sp-c6 .c6-read .ly-part:nth-child(2) { grid-column: 1 / span 8; }
+.sp-c6 .c6-read .ly-part:nth-child(2) .ly-text { max-width: none; columns: 2; column-gap: 34px; }
+.sp-c6 .c6-read .ly-song { flex-wrap: wrap; }
+.sp-c6.is-bare .c6-first { height: 58svh; }
+.sp-c6.is-bare .ly-one { position: absolute; left: var(--gut); bottom: calc(var(--rv) + 84px); max-width: 26ch; font-size: clamp(28px, 3.4vw, 50px); text-shadow: 0 0 4px var(--bg), 0 0 14px var(--bg); }
+.sp-c6.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); }
+.sp-c6 .ly-foot { padding-inline: var(--gut); }
+.sp-c6 .c6-back { position: sticky; top: 0; height: var(--H); margin-bottom: calc(var(--H) * -1); }
+.sp-c6 .c6-back .c6-cell img { opacity: 0.09; }
+.sp-c6.is-on .c6-back .c6-cell.is-lit img { opacity: 1; animation: ly-hit 0.1s steps(1, end); }
+.sp-c6 .c6-over { position: relative; padding: 118px var(--gut) 0; }
+.sp-c6 .c6-state { columns: 2; column-gap: 56px; margin: 56px 0 50px; }
+.sp-c6 .c6-list { columns: 4; column-gap: 34px; overflow-wrap: anywhere; }
+.sp-c6 .c6-list .ly-src { color: oklch(0.76 0.014 275); }
+.sp-c6 .c6-list .ly-src:is(:hover, :focus-visible, .is-held) { color: oklch(0.36 0.014 275); }
+.sp-c6.is-on :is(.c6-state, .ly-kind h2, .ly-src:not(:hover, :focus-visible, .is-held)) { opacity: 0.12; }
+.sp-c6 .c6-over .ly-foot { padding-inline: 0; }
+@media (max-width: 860px) {
+  .sp-c6[data-page="menu"] { height: auto; overflow: visible; display: flex; flex-direction: column; }
+  .sp-c6 .c6-head { position: static; order: -2; gap: 4px; padding: 16px 20px 10px; }
+  .sp-c6 .c6-sides { --ui-fs: 18px; }
+  .sp-c6 .c6-rolls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: calc(100% + 24px); }
+  .sp-c6 .c6-rolls .w { flex: none; }
+  .sp-c6 .c6-big { order: -1; position: sticky; top: 0; width: 100%; aspect-ratio: 1.25; pointer-events: auto; }
+  .sp-c6 .c6-big .c6-name, .sp-c6 .c6-big.is-end .c6-name { left: 20px; right: auto; bottom: 14px; align-items: flex-start; }
+  .sp-c6 .c6-name .ly-sub { font-size: 14px; }
+  .sp-c6 .c6-top { inset: 16px 20px auto; }
+  .sp-c6 .c6-read { display: block; }
+  .sp-c6 .c6-read .ly-part { margin-bottom: 44px; }
+  .sp-c6 :is(.c6-read .ly-part:nth-child(n) .ly-text, .c6-state, .c6-list) { columns: 1; }
+  .sp-c6 .c6-over { padding: 90px 20px 0; }
+}

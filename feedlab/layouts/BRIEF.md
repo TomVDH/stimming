@@ -4,13 +4,13 @@ Tom, 2026-12-29: "a couple more spikes for diff layouts -- the dial can return, 
 
 Tom, 2026-12-29, later: "kill A and B -- letès come up with at least 10 diretions -- have codex do 10 with the same parameters".
 
-Claude draws ten and Codex draws ten. Codex has two: Type Specimen and Signal Reel. This round adds ten, `codex-01` to `codex-10`.
+Claude and Codex each draw ten, then ten more. Codex has Type Specimen, Signal Reel and `codex-01` to `codex-10`; the second ten are `codex-11` to `codex-20`, keys `x11` to `x20`.
 Go wide: each one is a different answer to "what is the front of this site", not a variation in spacing. Someone who sees all the thumbnails must tell yours apart at once.
 These are throwaway spikes to choose a layout from. Nothing here ships.
 
 ## Files
 
-- Write only `codex-01.js` to `codex-10.js` and `codex-01.css` to `codex-10.css` in this folder.
+- Write only your own `codex-NN.js` and `codex-NN.css` in this folder. The viewer finds them by name.
 - Read first: `kit.js` (the data and parts; `annexParts`, `partHtml`, `nameParts` and `back` lay out an annex), `base.css` (shared type and controls), `edge.js` and `full.js` with their sheets (two finished directions), then `DESIGN.md` and `shared/menu/dial.css` for the look and the live dial.
 - No new dependency, no build step, no git, no server, no browser. Claude runs and checks the pages in the cloud.
 
@@ -25,7 +25,7 @@ export default {
 ```
 
 - `page` is `menu`, `annex` or `credits`. `toy` is `pop` (has words) or `pins` (has none).
-- `root` is a fresh `<div class="ly sp-x01">`. The keys are `x01` to `x10`. Scope every CSS rule to `.sp-<key>`, and start your own class names with `<key>-`.
+- `root` is a fresh `<div class="ly sp-x01">`. The keys are `x01` to `x20`. Scope every CSS rule to `.sp-<key>`, and start your own class names with `<key>-`.
 - Pass `signal` to every listener and to `kit.play`, so that nothing runs after a switch.
 - Get every asset path from `kit` (`stillOf`, `iconOf`, `wideOf`, `page`). The single-file copy depends on it.
 - The viewer's bar covers the bottom `--rv` (46 px). `--H` is the free height.
@@ -54,6 +54,21 @@ One direction is one idea carried over all three pages.
 
 - The first round of Codex was sound but careful. Be bolder: let one idea take the whole screen, and use the pictures large.
 
+## The live menu's motion
+
+Tom, 2026-12-29: "Let's do 10 more -- also ensure that all work at full fidelity with anims as our current did". So every direction, old and new, moves as the live menu does. `live.js` gives that motion to all of them. A direction writes no motion of this kind itself; it keeps these habits:
+
+- **A toy** is an element with `data-id="<id>"` that holds `<img src="${kit.iconOf(id)}">` or `<img src="${kit.stillOf(id)}">` as a direct child. New ones come in by the menu's flash deal. Put `data-no-deal` on a part that must not deal.
+- **The toy in hand** has the class `is-held`, or `aria-current="true"`. Its icon becomes the live, moving icon while it is held or under the pointer.
+- **The picture in hand** is a normal `<img src="${kit.stillOf(id)}">`. The largest one on view plays the toy's loop, in place and in your crop (`object-fit: cover`, `object-position`, `clip-path`). Put `data-movie` on it or on its box when two pictures are about the same size.
+- **A canvas, an SVG or a background** gets the moving picture from `kit.movie(id, w, h, paint, signal)`. `paint(canvas)` runs after each new frame; draw that canvas into your own shape.
+- **The wordmark** is `kit.mark()`. Its letters fidget by themselves.
+- **The name in hand** is a new `.ly-title` element each time. It opens from its centre.
+- The logo wave plays before the first direction, and on Replay.
+- After 15 s with no input everything rests. An idle page draws nothing. Reduced motion shows stills.
+
+What moves by itself in a direction (a dial that turns, flaps, a belt) stays yours: `kit.play`, 30 fps, in steps.
+
 ## Taken, so choose something else
 
 1. **Dial at the edge:** a large dial half off the left edge turns through the toys.
@@ -67,3 +82,18 @@ One direction is one idea carried over all three pages.
 9. **Two rooms:** Toys are objects on a grid, Vistas are wide film strips.
 10. **Projector:** one toy fills the screen in raster dots; scroll steps to the next.
 11. **Type Specimen** (Codex) and 12. **Signal Reel** (Codex).
+13. **Dial at the foot:** the dial of 1, at the foot of a wide screen.
+14. Codex's own `codex-01` to `codex-10`: Giant Steps, Open Picture, Twin Dials, Signal Atlas, First Letter, Square Tunnel, Opposite Pages, Branch Lines, Crossing Paths, Colour City.
+
+Claude is drawing these ten now:
+
+15. **Frame:** every toy runs round the edge of the screen, the picture fills the middle.
+16. **Rings:** one ring per series, inside each other, half off the left edge.
+17. **Loupe:** a grid of every toy; the rows and columns at the pointer grow.
+18. **Reels:** three tall reels (series, toy, picture) meet on one line.
+19. **Pads:** the picture plays across a grid of pads, each with its toy.
+20. **Pulses:** a square wave per series; each pulse holds a toy.
+21. **Patch:** a square trace runs from the toy's socket to the picture.
+22. **Floors:** each series is a floor; the open one is a room.
+23. **Word wall:** every name, run on, fills the screen over the picture.
+24. **Feed:** a belt feeds the toys into a grid from the bottom up.

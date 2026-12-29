@@ -1,5 +1,6 @@
 // C: a large dial half off the left edge. It turns through the toys, then through the parts of a page.
 // Every toy is on it, in order. A phone has the same dial at the foot of the screen.
+// 11: the same dial, at the foot of a wide screen too.
 import * as kit from './kit.js';
 const { toys, series, esc, w, hex, mark, foot } = kit;
 
@@ -8,6 +9,7 @@ const mod = (a, n) => ((a % n) + n) % n;
 
 // items: { key, label, icon?, href? }. onHold(i) runs when an item comes in hand.
 function makeDial(root, signal, onHold) {
+  const foot = !!root.closest('.sp-c11');
   const box = document.createElement('div');
   box.className = 'c-dial';
   box.innerHTML = '<canvas class="c-face" aria-hidden="true"></canvas><div class="c-slots"></div>';
@@ -15,9 +17,9 @@ function makeDial(root, signal, onHold) {
   const face = box.querySelector('canvas'), holder = box.querySelector('.c-slots');
   let items = [], els = [], p = 0, held = 0, loop = true, run = null;
   // Read once for each layout; a resize makes a new dial.
-  const low = kit.phone(), W = root.clientWidth, H = innerHeight - 46;
-  const R = low ? W * 0.95 : Math.min(H * 0.41, W * 0.27), cx = low ? W / 2 : 0, cy = low ? H * 0.72 + R : H * 0.54;
-  const gap = low ? 88 : Math.max(84, R * 0.265), step = gap / R, reach = low ? 0.75 : 1.4;
+  const thin = kit.phone(), low = thin || foot, W = root.clientWidth, H = innerHeight - 46;
+  const R = low && !thin ? W * 0.62 : low ? W * 0.95 : Math.min(H * 0.41, W * 0.27), cx = low ? W / 2 : 0, cy = low ? H * (thin ? 0.72 : 0.79) + R : H * 0.54;
+  const gap = low && !thin ? 128 : low ? 88 : Math.max(84, R * 0.265), step = gap / R, reach = low ? 0.75 : 1.4;
   const spot = (i) => {
     let d = i - p;
     if (loop) d = mod(d + items.length / 2, items.length) - items.length / 2;
@@ -33,7 +35,7 @@ function makeDial(root, signal, onHold) {
       if (on) el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px)`;
     });
     // The face: one long tick for each toy, four short ones between.
-    const d = Math.min(devicePixelRatio, 2), g = face.getContext('2d'), r = R - (low ? 44 : 56);
+    const d = Math.min(devicePixelRatio, 2), g = face.getContext('2d'), r = R - (thin ? 44 : 56);
     if (face.width !== Math.round(W * d) || face.height !== Math.round(H * d)) { face.width = Math.round(W * d); face.height = Math.round(H * d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const off = mod(p, 1);
@@ -76,7 +78,7 @@ function makeDial(root, signal, onHold) {
     els = [...holder.children];
     p = opt.at ?? 0; place(); hold(p, opt.quiet);
   }
-  return { box, deal, turnTo, hold, spot, get at() { return Math.round(mod(p, items.length || 1)); }, get held() { return held; }, get items() { return items; }, get loop() { return loop; }, R, cx, cy, low, W, H };
+  return { box, deal, turnTo, hold, spot, get at() { return Math.round(mod(p, items.length || 1)); }, get held() { return held; }, get items() { return items; }, get loop() { return loop; }, R, cx, cy, low, thin, W, H };
 }
 
 // The picture grows outward from the dial. Its near edge is an arc of dots.
@@ -87,7 +89,7 @@ function makeField(root, dial, signal) {
   const [under, top] = el.children;
   let run = null, shown = '';
   const left = dial.low ? 0 : dial.R * 0.3;
-  const near = dial.R + (dial.low ? 34 : 40), span = dial.low ? dial.H * 0.3 : dial.R * 0.8, far = Math.hypot(dial.W, dial.H);
+  const near = dial.R + (dial.low ? 34 : 40), span = dial.low ? dial.H * (dial.thin ? 0.3 : 0.34) : dial.R * 0.8, far = Math.hypot(dial.W, dial.H);
   return async (src) => {
     if (src === shown) return;
     shown = src; run?.abort(); run = new AbortController();
@@ -115,10 +117,12 @@ function makeName(root, dial) {
   root.append(el);
   return (label, sub, s, icon = true, cap = 116) => {
     el.innerHTML = `<h1 class="ly-title">${esc(label)}</h1><div class="ly-sub">${sub}</div>`;
-    const x = dial.low ? 20 : s.x + (icon ? 62 : -14), t = el.firstChild;
-    kit.fitLine(t, dial.W - x - 44, dial.low ? 54 : cap);
+    const x = dial.thin ? 20 : dial.low ? 0 : s.x + (icon ? 62 : -14), t = el.firstChild;
+    kit.fitLine(t, dial.W - x - 44, dial.thin ? 54 : dial.low ? 150 : cap);
     el.style.left = `${Math.round(x)}px`;
-    if (dial.low) { el.style.bottom = `${Math.round(innerHeight - 46 - (dial.cy - dial.R) + 70)}px`; return; }
+    // At the foot, the name stands centred over the apex, or over the toy in hand.
+    if (dial.low && !dial.thin) { const wide = el.offsetWidth; el.style.left = `${Math.round(Math.max(44, Math.min(dial.W - wide - 44, s.x - wide / 2)))}px`; }
+    if (dial.low) { el.style.bottom = `${Math.round(innerHeight - 46 - (dial.cy - dial.R) + (dial.thin ? 70 : 98))}px`; return; }
     el.style.top = `${Math.round(Math.min(dial.H - t.offsetHeight / 2 - 40, Math.max(100, s.y)) - t.offsetHeight / 2)}px`;
   };
 }
@@ -241,7 +245,7 @@ function annex(root, toy, signal) {
 
 // The wall of stills, as one picture.
 let wall = null;
-const makeWall = async () => {
+export const makeWall = async () => {
   const c = document.createElement('canvas'), n = 11, s = 150, rows = Math.floor(kit.shelf.length / n);
   c.width = n * s; c.height = rows * s;
   const g = c.getContext('2d'), imgs = await Promise.all(kit.shelf.slice(0, n * rows).map((id) => kit.picOf(kit.stillOf(id))));
@@ -270,4 +274,6 @@ async function credits(root, signal) {
   });
 }
 
-export default { key: 'c', name: 'Dial at the edge', by: 'Claude', draw({ root, page, toy, signal }) { if (page === 'menu') menu(root, signal); else if (page === 'annex') annex(root, toy, signal); else credits(root, signal); } };
+const make = (key, name) => ({ key, name, by: 'Claude', draw({ root, page, toy, signal }) { if (page === 'menu') menu(root, signal); else if (page === 'annex') annex(root, toy, signal); else credits(root, signal); } });
+export default make('c', 'Dial at the edge');
+export const edgeFoot = make('c11', 'Dial at the foot');

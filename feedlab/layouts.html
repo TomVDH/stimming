@@ -11,84 +11,67 @@
 <!-- The menu's own sheet: its grid, cards and controls are the live parts. -->
 <link rel="stylesheet" href="../shared/menu/dial.css">
 <link rel="stylesheet" href="./layouts/base.css">
-<link rel="stylesheet" href="./layouts/edge.css">
-<link rel="stylesheet" href="./layouts/full.css">
-<link rel="stylesheet" href="./layouts/tuner.css">
-<link rel="stylesheet" href="./layouts/belt.css">
-<link rel="stylesheet" href="./layouts/spines.css">
-<link rel="stylesheet" href="./layouts/wall.css">
-<link rel="stylesheet" href="./layouts/table.css">
-<link rel="stylesheet" href="./layouts/board.css">
-<link rel="stylesheet" href="./layouts/rooms.css">
-<link rel="stylesheet" href="./layouts/projector.css">
-<link rel="stylesheet" href="./layouts/codex-e.css">
-<link rel="stylesheet" href="./layouts/codex-f.css">
-<link rel="stylesheet" href="./layouts/codex-01.css">
-<link rel="stylesheet" href="./layouts/codex-02.css">
-<link rel="stylesheet" href="./layouts/codex-03.css">
-<link rel="stylesheet" href="./layouts/codex-04.css">
-<link rel="stylesheet" href="./layouts/codex-05.css">
-<link rel="stylesheet" href="./layouts/codex-06.css">
-<link rel="stylesheet" href="./layouts/codex-07.css">
-<link rel="stylesheet" href="./layouts/codex-08.css">
-<link rel="stylesheet" href="./layouts/codex-09.css">
-<link rel="stylesheet" href="./layouts/codex-10.css">
 <body>
 <div class="ly" id="ly"></div>
 <nav class="ly-rv" id="rv" aria-label="Review controls"></nav>
 <script type="module">
-// The viewer: one bar switches the direction, the page and the annex case.
-import { w, toys, phone } from './layouts/kit.js';
-import edge from './layouts/edge.js';
-import full from './layouts/full.js';
-import tuner from './layouts/tuner.js';
-import belt from './layouts/belt.js';
-import spines from './layouts/spines.js';
-import wall from './layouts/wall.js';
-import table from './layouts/table.js';
-import board from './layouts/board.js';
-import rooms from './layouts/rooms.js';
-import projector from './layouts/projector.js';
-import e from './layouts/codex-e.js';
-import f from './layouts/codex-f.js';
-import x1 from './layouts/codex-01.js';
-import x2 from './layouts/codex-02.js';
-import x3 from './layouts/codex-03.js';
-import x4 from './layouts/codex-04.js';
-import x5 from './layouts/codex-05.js';
-import x6 from './layouts/codex-06.js';
-import x7 from './layouts/codex-07.js';
-import x8 from './layouts/codex-08.js';
-import x9 from './layouts/codex-09.js';
-import x10 from './layouts/codex-10.js';
+// The viewer: a grid of all directions, and one bar for the direction, the page and the annex case.
+import { at, w, toys } from './layouts/kit.js';
+import { animate, boot } from './layouts/live.js';
 
-const SETS = { Claude: [edge, full, tuner, belt, spines, wall, table, board, rooms, projector], Codex: [e, f, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] };
-const SPIKES = Object.values(SETS).flat().filter(Boolean);
+// Each name is a module and a sheet in ./layouts/. A module that is not drawn yet gives null.
+const FILES = {
+  Claude: ['edge', 'full', 'tuner', 'belt', 'spines', 'wall', 'table', 'board', 'rooms', 'projector', 'foot'],
+  Codex: ['codex-e', 'codex-f', ...Array.from({ length: 20 }, (_, i) => `codex-${String(i + 1).padStart(2, '0')}`)],
+};
+const names = Object.values(FILES).flat();
+document.head.append(...names.map((n) => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `./layouts/${n}.css` })));
+const mods = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await import(`./layouts/${n}.js`)).default])));
+const SETS = Object.fromEntries(Object.entries(FILES).map(([by, list]) => [by, list.map((n) => mods[n]).filter(Boolean)]));
+const SPIKES = Object.values(SETS).flat();
 const PAGES = { menu: 'Menu', annex: 'Annex', credits: 'Attributions' };
-const st = { d: 'c', page: 'menu', toy: 'pop' };
+// ?logo=0 skips the logo wave, for a capture.
+const st = { d: 'all', page: 'menu', toy: 'pop', logo: '1' };
 for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;
 const rv = document.getElementById('rv');
 let root = document.getElementById('ly'), stop = new AbortController();
 
-function draw() {
-  stop.abort(); stop = new AbortController();
-  const spike = SPIKES.find((s) => s.key === st.d) ?? SPIKES[0];
+// Every direction in one grid. A picture opens its direction on the same page.
+const all = () => Object.entries(SETS).map(([by, set]) => `<h2 class="ly-all-by">${by}</h2><div class="ly-all">${set.map((s) => `<button type="button" data-d="${s.key}"><img src="${at(`feedlab/shots/ly/${s.key}-${st.page}.jpg`)}" alt="" loading="lazy"><span><b>${SPIKES.indexOf(s) + 1}</b>${s.name}</span></button>`).join('')}</div>`).join('');
+
+// The logo wave plays on the first direction of a visit, and on Replay.
+let logo = true;
+async function draw() {
+  stop.abort(); stop = new AbortController(); const { signal } = stop;
+  const spike = SPIKES.find((s) => s.key === st.d), n = SPIKES.indexOf(spike), to = (by) => SPIKES[(n + by + SPIKES.length) % SPIKES.length].key;
   // A fresh root: nothing of the last direction stays.
   const next = document.createElement('div');
-  next.className = `ly sp-${spike.key}`; next.id = 'ly'; next.dataset.page = st.page;
-  if (st.page === 'annex') next.style.setProperty('--ink', toys[st.toy].accent);
+  next.className = `ly ${spike ? `sp-${spike.key}` : 'is-all'}`; next.id = 'ly'; next.dataset.page = st.page;
+  if (st.page === 'annex' && spike) next.style.setProperty('--ink', toys[st.toy].accent);
   root.replaceWith(next); root = next;
-  spike.draw({ root, page: st.page, toy: st.toy, signal: stop.signal });
   const bar = (a) => `<div class="bar">${a.join('<span class="sl">/</span>')}</div>`;
-  rv.innerHTML = bar(SPIKES.map((s) => w(`data-d="${s.key}" title="${s.name} · ${s.by}"`, s === spike, s.key.toUpperCase()))) + `<span class="ly-rv-name">${spike.name}<i>${spike.by}</i></span>`
+  rv.innerHTML = `<div class="bar">${w('data-d="all"', !spike, 'All')}${spike ? w(`data-d="${to(-1)}" aria-label="Previous direction"`, false, '←') + w(`data-d="${to(1)}" aria-label="Next direction"`, false, '→') : ''}</div>`
+    + (spike ? `<span class="ly-rv-name"><b>${n + 1}</b>${spike.name}<i>${spike.by}</i></span>` : '')
     + bar(Object.entries(PAGES).map(([k, v]) => w(`data-page="${k}"`, st.page === k, v)))
-    + (st.page === 'annex' ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '');
+    + (st.page === 'annex' && spike ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '') + (spike ? `<div class="bar">${w('data-again', false, 'Replay')}</div>` : '');
+  if (!spike) { root.innerHTML = all(); return; }
+  if (logo && st.page === 'menu') { logo = false; await boot(root, signal); if (signal.aborted) return; }
+  spike.draw({ root, page: st.page, toy: st.toy, signal }); animate(root, st.page, signal);
 }
-rv.addEventListener('click', (e) => { const b = e.target.closest('.w'); if (!b) return; Object.assign(st, b.dataset); draw(); scrollTo(0, 0); });
+let seen = 0;
+addEventListener('click', (e) => {
+  const b = e.target.closest('#rv .w, .ly-all button'); if (!b) return;
+  // The grid comes back where it was left.
+  if (st.d === 'all' && b.dataset.d) seen = scrollY;
+  if ('again' in b.dataset) logo = true;
+  for (const k of ['d', 'page', 'toy']) if (b.dataset[k]) st[k] = b.dataset[k];
+  draw(); scrollTo(0, st.d === 'all' ? seen : 0);
+});
 let timer = 0, wide = innerWidth;
 // A phone's address bar changes the height only; that is no reason to redraw.
 addEventListener('resize', () => { if (innerWidth === wide && innerWidth <= 860) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 160); });
-await document.fonts.load('700 90px "Iosevka Charon"').catch(() => {});
+if (st.logo === '0') logo = false;
+await Promise.all([document.fonts.load('700 90px "Iosevka Charon"').catch(() => {}), ...[...document.querySelectorAll('link[href^="./layouts/"]')].map((l) => l.sheet || new Promise((ok) => { l.onload = l.onerror = ok; }))]);
 draw();
 </script>
 </body>

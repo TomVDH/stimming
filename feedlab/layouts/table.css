@@ -1,1 +1,79 @@
-/* 7 */
+/* 7: a periodic table of toys. */
+.sp-c7[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c7 .c7-top { position: absolute; z-index: 5; left: var(--gut); top: 24px; }
+.sp-c7 .c7-grid { display: grid; box-sizing: border-box; height: var(--H); padding: 86px calc(var(--gut) - 6px) 12px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)) 0.4fr repeat(2, minmax(0, 1fr)); }
+.sp-c7 .c7-cell { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 5px; color: inherit; text-decoration: none; outline: none; }
+.sp-c7 .c7-cell img { flex: none; width: min(38px, 4svh); height: min(38px, 4svh); object-fit: contain; }
+.sp-c7 .c7-cell span { font: 700 clamp(11px, 0.82vw, 15px)/1.08 var(--slab); letter-spacing: 0; text-transform: uppercase; }
+.sp-c7 .c7-cell::before { content: ""; position: absolute; z-index: -1; inset: 1px 0; background: #fff; clip-path: inset(0 50%); }
+.sp-c7 .c7-cell:is(.is-held, :hover, :focus-visible)::before { clip-path: inset(0); transition: clip-path 0.1s steps(3, end); }
+.sp-c7 .c7-cell:is(.is-held, :hover, :focus-visible) { color: var(--bg); z-index: 1; }
+.sp-c7 .c7-key { display: flex; align-items: flex-end; padding: 0 5px 6px; }
+.sp-c7 .c7-grid .sm-hex-chip { width: 34px; height: 34px; }
+.sp-c7.is-on .c7-cell:not(.is-lit) { opacity: 0.13; }
+.sp-c7 .c7-gap { position: relative; margin: -46px 8px 12px; }
+.sp-c7 .c7-pic { position: absolute; right: 0; top: 0; height: 100%; aspect-ratio: 1; max-width: 100%; }
+.sp-c7 .c7-pic img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ly-hit 0.1s steps(1, end); }
+.sp-c7 .c7-gap .c7-name { position: absolute; left: 0; bottom: 9%; pointer-events: none; }
+.sp-c7 .ly-title { width: fit-content; }
+.sp-c7 .c7-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
+.sp-c7 .c7-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c7 .c7-name .ly-nl i { color: oklch(0.36 0.014 275); }
+/* One cell, full size. */
+.sp-c7[data-page="annex"] { display: grid; grid-template-columns: 178px minmax(0, 1fr); }
+.sp-c7 .c7-col { position: sticky; top: 0; height: var(--H); box-sizing: border-box; padding: 24px 0 14px calc(var(--gut) - 6px); display: flex; flex-direction: column; }
+.sp-c7 .c7-col .sm-hex-chip { width: 36px; height: 36px; margin: 0 0 10px 5px; flex: none; }
+.sp-c7 .c7-col .c7-cell { flex: 0 1 54px; }
+.sp-c7 .c7-page { padding: 24px var(--gut) 0 34px; }
+.sp-c7 .c7-bar { display: flex; justify-content: space-between; align-items: center; }
+.sp-c7 .c7-el { position: relative; display: grid; grid-template-columns: 34% 1fr; height: 52svh; margin-top: 22px; }
+.sp-c7 .c7-sym { position: relative; background: var(--ink); color: var(--bg); }
+.sp-c7 .c7-sym span { position: absolute; left: 18px; top: 14px; font: 700 34px/1 var(--slab); }
+.sp-c7 .c7-sym img { position: absolute; left: 50%; top: 44%; translate: -50% -50%; width: 62%; height: 62%; object-fit: contain; }
+.sp-c7 .c7-shot { width: 100%; height: 100%; min-height: 0; object-fit: cover; grid-area: 1 / 2; }
+.sp-c7 .c7-el .c7-name { position: absolute; z-index: 2; left: 18px; bottom: -22px; }
+.sp-c7 .c7-read { display: grid; grid-template-columns: 34% 1fr; gap: 54px 0; padding: 84px 0 30px; }
+.sp-c7 .c7-read .ly-part { margin: 0; padding-right: 30px; }
+.sp-c7 .c7-read .ly-part:nth-child(1) { grid-area: 1 / 2; }
+.sp-c7 .c7-read .ly-part:nth-child(2) { grid-area: 1 / 1; }
+.sp-c7 .c7-read .ly-part:nth-child(1) .ly-text { max-width: none; columns: 2; column-gap: 34px; }
+.sp-c7 .c7-read .ly-part:nth-child(5) { grid-column: 2; }
+.sp-c7 .c7-page > .ly-one { margin: 78px 0 0; max-width: 24ch; }
+.sp-c7 .c7-page .ly-foot { padding: 40px 0 26px; }
+.sp-c7.is-bare .c7-page { position: relative; }
+.sp-c7.is-bare .ly-foot { position: absolute; left: 34px; right: var(--gut); bottom: 0; padding: 0 0 24px; }
+.sp-c7 .c7-pin { position: sticky; top: 0; z-index: 3; background: linear-gradient(var(--bg) 94%, transparent); }
+.sp-c7 .c7-pin .c7-grid { height: 64svh; padding-top: 76px; }
+.sp-c7 .c7-pin .c7-cell { padding: 0 2px; gap: 5px; }
+.sp-c7 .c7-pin .c7-cell img { width: 2.9svh; height: 2.9svh; }
+.sp-c7 .c7-pin .c7-cell span { font-size: 11px; white-space: nowrap; overflow: hidden; }
+.sp-c7 .c7-pin .sm-hex-chip { width: 24px; height: 24px; }
+.sp-c7 .c7-cred { padding: 26px var(--gut) 0; }
+.sp-c7 .c7-state { columns: 2; column-gap: 56px; margin-bottom: 46px; }
+.sp-c7 .c7-list { columns: 4; column-gap: 34px; overflow-wrap: anywhere; }
+.sp-c7 > .ly-foot { padding-inline: var(--gut); }
+@media (max-width: 860px) {
+  .sp-c7[data-page="menu"] { height: auto; overflow: visible; }
+  .sp-c7 .c7-top { left: 20px; top: 16px; }
+  .sp-c7[data-page="menu"] .c7-gap { position: sticky; top: 0; z-index: 3; margin: 0; padding-top: 70px; background: var(--bg); }
+  .sp-c7[data-page="menu"] .c7-top { z-index: 6; position: fixed; }
+  .sp-c7[data-page="menu"] .c7-pic { position: static; width: 100%; height: 36svh; aspect-ratio: auto; display: block; }
+  .sp-c7[data-page="menu"] .c7-name { left: 20px; bottom: 14px; }
+  .sp-c7 .c7-name .ly-sub { font-size: 14px; }
+  .sp-c7 .c7-sec { padding: 22px 14px 0; }
+  .sp-c7 .c7-sec h2 { display: flex; align-items: center; gap: 10px; padding-left: 6px; }
+  .sp-c7 .c7-sec > div { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 54px; }
+  .sp-c7[data-page="annex"] { display: block; }
+  .sp-c7 .c7-col { display: none; }
+  .sp-c7 .c7-page { padding: 16px 20px 0; }
+  .sp-c7 .c7-el { height: 38svh; }
+  .sp-c7 .c7-el .c7-name { left: 0; }
+  .sp-c7 .c7-read { display: block; }
+  .sp-c7 .c7-read .ly-part { margin-bottom: 40px; padding: 0; }
+  .sp-c7 :is(.c7-read .ly-part:nth-child(1) .ly-text, .c7-state, .c7-list) { columns: 1; }
+  .sp-c7 .c7-pin { padding-top: 60px; }
+  .sp-c7 .c7-pin .c7-grid { height: 44svh; padding: 0 12px; }
+  .sp-c7 .c7-pin .c7-cell { justify-content: center; }
+  .sp-c7 .c7-pin .c7-cell span { display: none; }
+  .sp-c7 .c7-cred { padding-inline: 20px; }
+}
