@@ -113,7 +113,7 @@ export function makeBakedLight({ THREE, TSL }: { THREE: Three; TSL: unknown }, {
     return g;
   };
   /** The eight bits hold a square root, so dark places keep their steps. */
-  const open = (v: N, peak: number): N => v.mul(v).mul(peak);
+  const open = (v: N, peak: number | N): N => v.mul(v).mul(peak);
   const held = new Set<{ dispose(): void }>();
   return {
     set(values) { for (const k of Object.keys(K) as (keyof BakedLightValues)[]) if (values[k] !== undefined) K[k].value = values[k]; },
@@ -130,7 +130,8 @@ export function makeBakedLight({ THREE, TSL }: { THREE: Three; TSL: unknown }, {
     shares({ head, geometry }) {
       held.add(geometry);
       const a = [attribute('aLight', 'vec4'), ...(head.groups.length > 4 ? [attribute('aLight2', 'vec4')] : [])];
-      return Object.fromEntries(head.groups.map((name, i) => [name, open(a[i >> 2]['xyzw'[i & 3]], head.peak[i])]));
+      // K: the peaks are uniforms, so all packs share one shader.
+      return Object.fromEntries(head.groups.map((name, i) => [name, open(a[i >> 2]['xyzw'[i & 3]], uniform(head.peak[i]))]));
     },
     sheet(map, { groups: names, sheet }, at) {
       if (!sheet) throw new Error('Baked light: the pack names no sheet.');

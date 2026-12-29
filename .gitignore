@@ -217,6 +217,7 @@ shared/lens-fx.js
 /shared/warmdraw.js
 /shared/softcompile.js
 /shared/breath.js
+/shared/sameshader.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

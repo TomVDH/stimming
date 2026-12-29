@@ -201,6 +201,8 @@ menuEntries.push('shared/warmdraw.ts');
 menuEntries.push('shared/softcompile.ts');
 // Breath: long load work that lets the page draw in between (stimming-w1n5).
 menuEntries.push('shared/breath.ts');
+// Same shader: plain materials share one shader (stimming-w1n5).
+menuEntries.push('shared/sameshader.ts');
 // Noise table: MaterialX noise that Windows compiles fast, for WebGPURenderer (stimming-w1n5).
 menuEntries.push('shared/noisetable-tsl.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
