@@ -292,7 +292,7 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
 }
 /* ---------- the bar: Signal Stim ---------- */
 // One bar at the foot of the stage; its state lives in shared/signal-core.js.
-// Spec: docs/plans/bar-v3.md.
+// Spec: docs/reference/bar.md.
 /* types: the contract a toy writes by hand */
 
 

@@ -1,6 +1,6 @@
 // Sky and weather: one system for the time of day, the weather and the modules that follow them.
 // It draws nothing and it imports no effect: a toy joins only the modules it made.
-// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/guides/weather.md.
+// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/build/weather.md.
 //
 //   const env = makeSkyWeather({ day: dayClock({ hour: 18.3 }), weather: makeConditions({ storm: 0.2 }) });
 //   env.join({ clouddeck: deck, sea });                 // any subset of SKYWEATHER.modules

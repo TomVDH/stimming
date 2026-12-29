@@ -1,7 +1,7 @@
 // Split plan: splits a toy's src/main.ts into modules from the table in its plan.
 // Usage: node tools/splitplan.mjs <toy-id> [--src <folder>] [--keep] [--dry]
 // The table is the ```split block in docs/plans/<toy-id>-split.md.
-// Guide: docs/guides/split-toy.md.
+// Guide: docs/reference/split-tool.md.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve, dirname } from 'node:path';
@@ -126,5 +126,5 @@ if (!dry) {
   check('step 3');
   const left = JSON.parse(node('splitmap.mjs', ['--json'], true)).items.filter(it => (it.phase === '1' || it.phase === '2') && it.names.some(n => fileOf.has(n)));
   if (left.length) stop(`these parts are still in main.ts: ${left.flatMap(it => it.names).join(', ')}. Add them to the table.`);
-  say(`Done. Next: npm run build, then the checks in docs/guides/split-toy.md.`);
+  say(`Done. Next: npm run build, then the checks in docs/reference/split-tool.md.`);
 } else say('Step 3 (phase 2): runs after step 2 for real (not in --dry).');

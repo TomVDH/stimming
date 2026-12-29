@@ -1,22 +1,7 @@
 # Stack: renderers and libraries
 
-Tom's standard set, the four ways a toy can draw, and when to use each.
-Audit of every toy on 2026-11-09. `AGENTS.md` keeps the short rules; this file holds the reasons.
-
-## The library set
-
-| Role | Library | Notes |
-|---|---|---|
-| 3D scenes | three.js r187 (0.187.0), `WebGLRenderer` | Moving from 0.170.0 one toy at a time (`docs/plans/fx-one.md`); Archive stays on 0.170.0. The WebGL build and the core load as two files. |
-| 3D on WebGPU | three.js r187 (0.187.0), `three/webgpu` and `three/tsl` | Galaxy, Fire, Ink Water, Spark wheel, Cauldron, Jet hover, Beer pour, Catapult, Planetarium, Deep Field, Star Chart, S 4417 b, Intergalactic Ramen, Dépanneur and Sonder; moving from 0.186.1. Both builds share one core with the WebGL build. Spark wheel keeps its WebGL build as Classic and goes there when the browser has no WebGPU. |
-| Colour | culori 4.0.1 | `shared/stim.js` loads it once; use its OKLCH helpers. |
-| Sound | Tone.js 15.0.4 | Through `audioKit()`, so mute and gesture start hold. |
-| Motion | GSAP 3.13.0 | DOM and SVG tweens; the menu keeps the UMD build. |
-| Noise | simplex-noise 4.0.3 | CPU noise; GPU toys write their own in GLSL. |
-
-Every toy page carries the same importmap, word for word (see `AGENTS.md`).
-The importmap costs nothing: a library downloads only when a module imports it.
-Add no other library without Tom.
+The ways a toy can draw, what each costs, and an audit of the shelf.
+The rule and the library set stand in `docs/standards/code.md`: WebGPU first, with three.js's WebGL2 backend as the fallback. This file gives the background. The per-toy lists below are from November and are not kept up.
 
 ## Four ways to draw
 
@@ -26,17 +11,15 @@ Pick the lightest one that does the job. Move up a tier only for a feature the l
 |---|---|---|---|
 | 1. DOM, SVG, CSS | Few objects, crisp vector art, text, layout | No library, no GPU context | Fidget board, the menu |
 | 2. Canvas 2D | Lines, particles, plots, up to a few thousand shapes | No library; CPU-bound past that | Harmonograph, Split-flap, Gear train |
-| 3. Raw WebGL2 + GLSL | Full-screen shaders, fields, fluids, simulations on textures (ping-pong), anything per-pixel | No library; one small helper; fastest start | Rain on glass, Kaleidoscope, Caustic pool, Neon Hum, Lichtenberg, Dijkstra |
+| 3. Raw WebGL2 + GLSL (existing toys) | Full-screen shaders, fields, fluids, simulations on textures (ping-pong), anything per-pixel | No library; one small helper; fastest start | Rain on glass, Kaleidoscope, Caustic pool, Neon Hum, Lichtenberg, Dijkstra |
 | 4. three.js | Real 3D scenes: cameras, meshes, lights, shadows, loaded models, many objects | 170 KB plus scene setup | Frietkot, Night viaduct, Pin art, Beach walker, Balloon letters |
 
 ### Decision guide
 
-1. Is the picture one quad of per-pixel maths, seen flat? Use **raw WebGL2**.
-   A fragment shader on a full-screen triangle needs no camera, no scene graph and no library.
-2. Does it need a perspective camera moving through several objects, lights or shadows? Use **three.js**.
-3. Is it a few hundred moving shapes with no shading? Use **Canvas 2D**.
-4. Is it a handful of crisp objects or text? Use **DOM or SVG**.
-5. **Offer WebGPU wherever it helps performance** (Tom, 2026-11-09). three.js `WebGPURenderer` falls back to WebGL2 by itself, so a three.js toy can switch with one renderer change. Shader toys move where compute pays off: particles, fluids, cellular sims. Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Jet hover already run it. The short list lives in the epic bean `stimming-2s6y`.
+1. A handful of crisp objects or text: **DOM or SVG**.
+2. A few hundred moving shapes with no shading: **Canvas 2D**.
+3. Anything with a shader, flat or 3D: **three.js `WebGPURenderer` and TSL**. It runs on WebGL2 where the browser has no WebGPU.
+4. Raw WebGL2 and `WebGLRenderer` are for toys that already use them, until Tom picks the toy for a move.
 
 ### Why it matters
 
@@ -82,14 +65,6 @@ Light 3D use; three.js may still earn its place. Check each before porting.
 ### Stays on three.js
 
 Real scenes with cameras, many meshes, lights or loaded geometry: Frietkot, Broodautomaat, Canal at dusk, Night viaduct, Lit motorway, Train ride, Marsh launch, Fireworks, Coast and meteor, Wind farm, Subway, Beer pour, Washing line, Tesseract, Dandelion, Pin art, Domino Day, Soap cutting, Ferrofluid, Magnet balls, Glass, Pendulum wave, Balloon letters, TV tree, Beach walker.
-
-## Rules for new toys
-
-1. Start from the lowest tier that can draw the idea. Write the tier in the toy's bean. `tools/new-toy.mjs` (bean `stimming-wrxq`) writes the starter page for the stack type.
-2. Raw WebGL2 toys share one pattern: a full-screen triangle, `fitCanvas` from `shared/stim.js`, `whenVisible` to stop the loop off screen, and the site quality setting for the pixel ratio.
-3. A three.js toy imports only what it uses (`import { WebGLRenderer, ... } from 'three'`) and disposes its geometry, materials and renderer on leave.
-4. Every tier holds 30 fps or better, does no per-frame work when idle, and respects `prefers-reduced-motion`.
-5. Port an existing toy only when Tom picks it, one toy at a time, with before and after numbers: first frame time and steady fps at 1280 px and on a phone.
 
 ## WebGPU short list (epic `stimming-2s6y`, not started)
 

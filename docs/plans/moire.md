@@ -4,7 +4,7 @@ Status: built as a Lab MVP on 2026-11-22, on Bar v3; the toy doc is `docs/toys/m
 
 **Goal:** Two sheer veils hang one behind the other against low evening light. Drag the front veil and broad moire bands race, bend and bloom across the folds. The bands move far faster than the cloth: a slide of one thread width moves them one whole band.
 
-**Source:** idea 117 in [toy-ideas.md](../toy-ideas.md) (Tom's picks, 2026-11-17; group F). Size S to M (Tom's limit). Batch rules in [README.md](README.md). Bar v3 in [bar-v3.md](bar-v3.md).
+**Source:** idea 117 in [toy-ideas.md](../toy-ideas.md) (Tom's picks, 2026-11-17; group F). Size S to M (Tom's limit). Batch rules in [README.md](README.md). Bar v3 in [bar-v3.md](../reference/bar.md).
 
 | | |
 |---|---|

@@ -42,9 +42,8 @@ Open <http://localhost:8000/>. Run the build again after changing TypeScript sou
 
 | Address | View |
 |---|---|
-| `http://localhost:8000/` | The Signal Dial. Press R to deal another set. |
-| `http://localhost:8000/?all` | The full main shelf |
-| `http://localhost:8000/?lab` | The Lab |
+| `http://localhost:8000/` | The list of main-shelf toys |
+| `http://localhost:8000/menu.html` | The parked menu; `?all` shows the full shelf, `?lab` the Lab |
 | `http://localhost:8000/<toy-id>/` | A toy page, for example `/railgun/` |
 
 Use the browser's Back button to return from a toy to the menu. Some graphics features need a recent browser and a supported GPU. Audio starts only after a user gesture. Test WebGPU toys in a browser that supports WebGPU.
@@ -67,17 +66,16 @@ Open the changed page on `http://localhost:8000/`. For a visual change, check it
 
 ## Work on the project
 
-Before changing code, read [ADJUDANT.md](ADJUDANT.md), [AGENTS.md](AGENTS.md), and the relevant standard or guide. Find or create a bean for the work with `beans`; its checklist tracks what is done. Toy guides are in [docs/guides](docs/guides/README.md). The library, source layout and renderer rules are in [docs/standards/code.md](docs/standards/code.md).
+Before changing code, read [ADJUDANT.md](ADJUDANT.md) and [AGENTS.md](AGENTS.md). `AGENTS.md` names the build plan and the standard for each job. Find or create a bean for the work; its checklist tracks what is done.
 
 | Work | Start here |
 |---|---|
-| Change a toy | `docs/toys/<toy-id>.md` when present, then `docs/guides/update-toy.md` |
-| Make a toy | `docs/guides/new-toy.md` |
-| Port or split a TypeScript toy | `docs/standards/typescript.md` and the relevant guide |
-| Change the menu or shared code | `docs/menu.md` or `shared/AGENTS.md`; these changes need their own bean and Tom's approval |
-| Understand a renderer or library | `docs/stack.md` and `docs/standards/code.md` |
+| Finish, fix or change a toy | `docs/build/finish-toy.md` |
+| A shared effect or its card | `docs/build/shader-card.md` |
+| The menu or shared code | `docs/menu.md` or `shared/AGENTS.md`; these need their own bean and Tom's approval |
+| Renderer and library rules | `docs/standards/code.md` |
 
-Keep a toy's HTML, styles and scripts in its own folder. TypeScript toys use `<toy-id>/src/` and build to an ignored `dist/` folder. Do not edit generated JavaScript when a TypeScript source exists. New toys start in the Lab; only Tom moves them to the main shelf or signs them off.
+Keep a toy's HTML, styles and scripts in its own folder. TypeScript toys use `<toy-id>/src/` and build to an ignored `dist/` folder. Do not edit generated JavaScript when a TypeScript source exists. New toys are stopped. Only Tom moves a toy to the main shelf or signs it off.
 
 ## Data and project tools
 

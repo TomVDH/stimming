@@ -6,7 +6,7 @@ Status: built as a Lab MVP (2026-11-22) · Bean: `stimming-dl9i` · Toy doc: [pi
 
 **Architecture:** Flat, raw WebGL2 on `shared/gl.js`, bloom from `shared/glow.js`. A module worker computes the digits with the Chudnovsky series in BigInt (binary splitting), first 5,000 and then 250,000. The page turns the digits into points once. The GPU draws each step as one instanced line of light into a float target, with additive blend, so the places the walk crosses again glow brighter. Then bloom and a grade.
 
-**Spec:** idea 51 in [toy-ideas.md](../toy-ideas.md), group B; batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](bar-v3.md).
+**Spec:** idea 51 in [toy-ideas.md](../toy-ideas.md), group B; batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](../reference/bar.md).
 
 | | |
 |---|---|
