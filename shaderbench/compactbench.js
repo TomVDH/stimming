@@ -177,8 +177,15 @@ export async function make(canvas, ctx) {
     kick();
   });
 
-  // Shadows and shaders need one frame before the first capture.
   light();
+  look();
+  // All shaders compile at the same time, before the first draw. In the draw they compile one by one and the page stands still.
+  // Parts outside this first view compile too, so a turn of the camera never waits.
+  const culled = [];
+  scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  await renderer.compileAsync(scene, cam);
+  for (const o of culled) o.frustumCulled = true;
+  // Shadows need one frame before the first capture.
   draw();
   probe.ready(scene).then(() => { built = true; kick(); });
   return {

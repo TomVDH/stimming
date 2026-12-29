@@ -52,6 +52,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Work on | Read |
 |---|---|
 | Any code | `docs/standards/code.md` |
+| Any page with a renderer or a shader | `docs/standards/code.md`, Windows loads: compile before the first draw, never build a shader twice |
 | Any effect, shader or post pass | `docs/standards/shared-fx.md`, `docs/guides/shader-bench.md`, `shared/AGENTS.md` (Files) and its `shaderbench/` card |
 | Make, change or port a toy, step by step | `docs/guides/` (draft) |
 | Weather in a toy: clouds, rain, wind, sea | `docs/guides/weather.md` |

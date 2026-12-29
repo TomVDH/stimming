@@ -8,6 +8,7 @@
 //   const [{ ssgi }, { ao }, { ssr }, { traa }] = await Promise.all([...]); // examples/jsm/tsl/display/
 //   const sl = makeScreenLight(TSL, GPU, renderer, scene, camera, { ssgi, ao, ssr, traa, denoise, temporalReproject, recurrentDenoise });
 //   sl.set({ gi: 'ssgi', ssr: 'mirror' }, giKnobs, ssrKnobs);
+//   await sl.ready(); // before the first frame: it compiles the scene's shaders side by side
 //   sl.render(); // once a frame, in place of renderer.render(scene, camera)
 //
 // Models:
@@ -36,6 +37,12 @@ export type ScreenLight = {
    * @param models gi and ssr pick a model; view picks the shown term; cut is the clean frame's share, 0 to 1.
    */
   set(models: { gi?: GIModel; ssr?: SSRModel; view?: ScreenView; cut?: number }, gi?: Knobs, ssr?: Knobs): void;
+  /**
+   * Compiles the scene's shaders side by side, with no stop in the page. Await it before the first render().
+   * Without it the first frame compiles them one by one and the page stands still: over a minute on Windows.
+   * Set the size, the models and the camera first. Do not draw until it resolves.
+   */
+  ready(): Promise<void>;
   /** Draws one frame. */
   render(): void;
   dispose(): void;
@@ -201,6 +208,13 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
     }
   };
 
+  // TRAA gives the velocity its own projection while it draws, and that makes another shader of every material.
+  // Its first frame misses that step. Without this each material compiles twice.
+  const steady = () => {
+    const own = parts.traaPass?._originalProjectionMatrix;
+    if (own) velocity.setProjectionMatrix(own.copy(camera.projectionMatrix));
+  };
+
   return {
     pipe,
     get depth() { return parts.beauty?.getTextureNode('depth') ?? null; },
@@ -216,9 +230,39 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       if (key !== built) { built = key; build(); }
       apply();
     },
+    async ready() {
+      if (!built) { built = [gi, sr, view, true, Math.round(gk.denoise), Math.round(rk.denoise)].join(); build(); apply(); }
+      const clear = renderer.transparent, plain = renderer.contextNode, culled = [];
+      // A compile of the scene also draws the shade it reads, and that draw compiles one by one. The shade waits for the first frame.
+      const held = [parts.pre, parts.aoPass].filter(Boolean);
+      for (const n of held) n.updateBefore = () => {};
+      // Parts outside the first view compile too, so a turn of the camera never waits.
+      scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+      steady();
+      try {
+        for (const p of [parts.pre, parts.beauty]) {
+          if (!p) continue;
+          // compileAsync() leaves out these three settings of the pass. Another setting means a second compile in the first frame.
+          p.renderTarget.texture.type = renderer.getOutputBufferType();
+          if (renderer.reversedDepthBuffer && p.renderTarget.depthTexture) p.renderTarget.depthTexture.type = G.FloatType;
+          renderer.transparent = p.transparent;
+          // A frame draws the pre-pass from inside the scene pass, so it takes that pass's context.
+          renderer.contextNode = p === parts.pre ? parts.beauty._getContextNode(renderer) : plain;
+          await p.compileAsync(renderer);
+        }
+      } finally {
+        for (const n of held) delete n.updateBefore;
+        velocity.setProjectionMatrix(null);
+        renderer.transparent = clear;
+        renderer.contextNode = plain;
+        for (const o of culled) o.frustumCulled = true;
+      }
+    },
     render() {
       if (!built) { built = [gi, sr, view, true, Math.round(gk.denoise), Math.round(rk.denoise)].join(); build(); apply(); }
+      steady();
       pipe.render();
+      velocity.setProjectionMatrix(null);
     },
     dispose() { dispose(); pipe.dispose?.(); },
   };

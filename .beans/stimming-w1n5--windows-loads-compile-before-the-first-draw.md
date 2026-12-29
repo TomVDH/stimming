@@ -1,0 +1,33 @@
+---
+# stimming-w1n5
+title: 'Windows loads: the new pages compile before the first draw, once; a rule and a test'
+status: in-progress
+type: bug
+priority: high
+created_at: 2026-12-29T02:30:00Z
+updated_at: 2026-12-29T02:30:00Z
+parent: stimming-sluc
+---
+
+Tom, 2026-12-28: "Again, everything that we pulled in takes fucking ages to load on Windows. We have documented this so many fucking times."
+
+Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car card 27 s, Transit hub 18 s.
+
+## Cause
+
+- The car card, East Van, Dépanneur and the car studio drew first and compiled in that draw.
+- East Van and Dépanneur built materials twice: TRAA swaps the velocity's projection after the first frame, and the pre-pass draws inside the scene pass's context.
+- The car studio drew once before its four spot lights were in the scene, so all its materials built twice.
+- `docs/standards/code.md` held no rule about it, and no test looked.
+
+## Work
+
+- [x] `ready()` on `shared/screenlight-tsl.ts` compiles the passes as the frame draws them. East Van and Dépanneur await it
+- [x] The car card awaits `compileAsync()`
+- [x] Car studio: no draw before the lamps, then `compileAsync()`. The same two edits in the built `carstudio/index.html`, because its build needs files outside the repository
+- [x] `docs/standards/code.md`, Windows loads; a row in `AGENTS.md`; `tests/compile-rule.test.mjs` with the 42 older files that do not comply yet
+- [ ] Cold times on Sigma in Chrome and Zen
+- [ ] Fewer and lighter shaders: Zen compiles one at a time
+- [ ] Transit hub
+
+Large shaders in the cloud's test browser, before and after: car studio 54 to 27, Dépanneur on WebGL2 51 to 29. East Van on WebGPU went from 44 that block the page to 2.

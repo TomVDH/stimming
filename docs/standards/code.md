@@ -168,6 +168,18 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 - Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.
 
+## Windows loads
+
+Windows compiles each shader through Direct3D, seconds apiece. A page that ignores this stands still for a minute or more. It has happened to toy after toy (Tom, 2026-12-28: "We have documented this so many fucking times").
+
+1. **Compile before the first draw.** Set the size, camera, lights, shadows and render targets. Then `await renderer.compileAsync(scene, camera)`, then draw. A page on `shared/screenlight-tsl.ts` awaits its `ready()`. A diorama on `shared/diorama/boot.ts` has this already. `tests/compile-rule.test.mjs` fails a new page that skips it.
+2. **Compile what the frame draws.** A new light, output count, render target, tone curve or projection makes another shader of every material. A draw before the scene is complete builds the whole set twice.
+3. **Compile hidden parts too.** Turn `frustumCulled` off for the compile, and show what the first cut or click needs.
+4. **Few and small shaders.** Materials that differ in numbers share one shader and take uniforms. Each heavy function has one call. Loops take uniform bounds. Avoid a large shader with many outputs: Direct3D can compile it again at its first draw.
+5. **Firefox and Zen compile one shader at a time.** They have no `KHR_parallel_shader_compile`, so rule 1 keeps the page alive there but does not shorten the wait. Only rules 2 and 4 do.
+6. **Show a light shader first when the full one is still slow.** Sonder does this. The change is visible, so ask Tom.
+7. **Time it on Windows with a cold cache before you call it done,** in Chrome and in Zen. A Mac or a warm cache shows nothing.
+
 ## Errors
 
 - Wrap `step()` and `render()` in `try`/`finally`.

@@ -494,7 +494,7 @@ resize();
 // The test page opens on the compact sedan by day.
 const press = (set, v) => document.querySelector(`[data-set="${set}"] button[data-v="${v}"]`).click();
 if (!STUDIO) { press('model', 'cars'); press('variant', 'compact'); press('light', 'studio'); press('turn', 'off'); }
-globalThis.lab = { camera, orbit, renderer, scene, state, kick, model: () => model, look(p, t, fov = 30) { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...p); orbit.target.set(...t); orbit.update(); follow(); renderer.render(scene, camera); kick(); } };
+globalThis.lab = { camera, orbit, renderer, scene, state, kick, model: () => model, look(p, t, fov = 30) { camera.fov = fov; camera.updateProjectionMatrix(); camera.position.set(...p); orbit.target.set(...t); orbit.update(); follow(); if (lab.start) renderer.render(scene, camera); kick(); } };
 lab.look([4.2, 1.7, 4.2], [0.1, 0.62, 0]);
 // A mouse button that comes up outside the page leaves a dead pointer, and the next drag does nothing. Each new press starts clean.
 const drop = () => { for (const id of [...orbit._pointers]) renderer.domElement.dispatchEvent(new PointerEvent('pointercancel', { pointerId: id, pointerType: 'mouse' })); orbit._pointers.length = 0; orbit.state = -1; orbit.enabled = true; };
@@ -882,6 +882,11 @@ if (STUDIO) {
   });
   resize();
 }
+// All shaders compile at the same time before the first frame. A draw before the lamps are in the scene builds each one twice.
+cancelAnimationFrame(raf); raf = 0; busy = true;
+follow();
+const go1 = () => { busy = false; kick(); };
+renderer.compileAsync(scene, camera).then(go1, go1);
 </script>
 </body>
 </html>

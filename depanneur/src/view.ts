@@ -64,7 +64,8 @@ export interface View {
   wake(seconds?: number): void;
   light(mode: Bounce): void;
   render(): void;
-  start(): void;
+  /** Compiles the shaders, then starts the frames. */
+  start(): Promise<void>;
 }
 
 // A still frame builds over this time: the bounce light gathers over frames.
@@ -318,12 +319,14 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       view.wake();
     },
     render() { draw(performance.now()); },
-    start() {
+    async start() {
       guardFrames(renderer, () => visible && awake > 0);
       // Only the main camera needs lights and their shadow maps.
       scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
       restore();
       size();
+      // All shaders compile at the same time before the first frame. In the frame they compile one by one and the page stands still.
+      await sl.ready();
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {
         visible = on; last = 0;

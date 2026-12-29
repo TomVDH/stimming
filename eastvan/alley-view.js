@@ -176,6 +176,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     left = SETTLE;
     told.camera?.(pov);
   }
+  const aim = (w = canvas.clientWidth || 1, h = canvas.clientHeight || 1) => alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
   function draw() {
     queued = 0;
     if (!shown) return;
@@ -222,7 +223,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
       if (stir && frames % 6 === 0) wetten();
       if (!due && stir && frames % 45 === 0 && alley.u.cloud.value) alley.fill();
     }
-    alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
+    aim(w, h);
     if (alley.u.cloud.value && (run || !alley.deck.settled())) { alley.deck.view(alley.cam, canvas.width, canvas.height); }
     // Sample both reflections at 5 Hz during a fade, then settle.
     if (due && (fading ? seconds >= nextFill : !alley.u.cloud.value || alley.deck.domeSettled())) {
@@ -266,7 +267,12 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const showSky = () => told.sky?.(sky);
   const setSky = next => { Object.assign(sky, next, { sequence: 0 }); retune(); stale = true; showSky(); ask(); };
   showHour(); showSky();
-  relight(); reshade(); fit(); draw(); ask();
+  relight(); reshade(); fit();
+  aim();
+  // The held queue keeps every draw back until the shaders are there.
+  queued = -1;
+  await screen.ready();
+  draw(); ask();
   const resize = () => { resolution.reset(); fit(); ask(); };
   new ResizeObserver(resize).observe(canvas);
   onQuality(resize);
