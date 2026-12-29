@@ -1,11 +1,11 @@
 ---
 # stimming-xynf
 title: 'Dev sheet: a tree of system, module and section, with search, a changed filter and a reset for each module'
-status: in-progress
+status: completed
 type: feature
 priority: normal
 created_at: 2026-12-28T19:55:32Z
-updated_at: 2026-12-28T23:20:12Z
+updated_at: 2026-12-29T23:22:15Z
 parent: stimming-sluc
 ---
 
@@ -29,3 +29,5 @@ Seen: the open line's chevron is almost invisible on its white box.
 
 2026-12-29: Tom: 'Go how expensive for all toyz'. Step 5 merged (PR 271). Step 6 built: the tree in every toy, `devTree` removed from the spec. A row's start is the value the toy gives, so Prism, Fireworks, Neon and Gas giant no longer read as changed. ShadyOS opens with ?dev again: its rows have no id. Tom looks.
 Left for other beans: toys with many rows in no group (Carpark 35, Tarpwrap 33, Pottery 29, Sorter 26).
+
+2026-12-29: Tom: 'GO'. Step 6 merged (PR 272). All six steps are on main.
