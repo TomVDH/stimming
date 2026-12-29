@@ -18,5 +18,5 @@ Tom, 2026-12-29: a full review of every file an agent starts from, with clear bu
 - [x] `tests/docs-standard.test.mjs` and `tests/toy-standard.test.mjs`, with the faults of today in `tests/toy-owed.mjs`
 - [x] Moved: `docs/plans/bar-v3.md` to `docs/reference/bar.md`; the shader and split guides to `docs/reference/`
 - [ ] After PR 256: join its Windows loads section with Loading in `code.md`, and its new modules with the index
-- [ ] Second pass: `DESIGN.md`, `docs/menu.md`, `docs/reference/bar.md`
+- [x] Second pass: `DESIGN.md`, `docs/menu.md`, `docs/reference/bar.md`; the cursor lab options go to `docs/reference/cursor-lab.md`
 - [ ] Tom merges

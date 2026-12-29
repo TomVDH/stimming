@@ -52,7 +52,7 @@ Knobs with ranges and defaults, for every card: `docs/reference/modules.md`. A n
 | `system-picture.ts` | The Picture chain: `makePicture()` holds the order of the passes. | [notes](../docs/reference/shared/system-picture.md) |
 | `fx-spec.ts`, `fxrows.ts` | The type of a module's front, and `fxRows()`, which makes its Dev rows. | [notes](../docs/reference/shared/fx-spec.md) |
 | `devrows.js` | Dev rows for the modules that have no front yet: `moduleRows()`. | [notes](../docs/reference/shared/devrows.md) |
-| `devtree.ts` | Sorts flat Dev rows into scene, systems, modules and sections. Nothing calls it yet. | [notes](../docs/reference/shared/devtree.md) |
+| `devtree.ts` | Sorts flat Dev rows into scene, systems, modules and sections. Nothing calls it yet; the plan, step by step: `docs/plans/dev-sheet-tree.md`. | [notes](../docs/reference/shared/devtree.md) |
 | `fx-presets.js`, `film-dev.js` | The one table of per-toy effect values, and Film's Dev rows. | [notes](../docs/reference/shared/fx-presets.md) |
 
 ### Renderer and support

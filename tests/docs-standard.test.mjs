@@ -11,13 +11,16 @@ const md = dir => readdirSync(join(ROOT, dir)).filter(f => f.endsWith('.md')).ma
 const nested = readdirSync(ROOT, { withFileTypes: true }).filter(d => d.isDirectory() && existsSync(join(ROOT, d.name, 'AGENTS.md'))).map(d => `${d.name}/AGENTS.md`);
 const BUILD = md('docs/build'), START = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
 // ADJUDANT.md is generated, so it is not held here.
-const RULES = [...START, ...nested, ...md('docs/standards'), ...BUILD];
+const LOOK = ['DESIGN.md', 'docs/menu.md', 'docs/reference/bar.md', 'docs/reference/cursor-lab.md'];
+const RULES = [...START, ...nested, ...md('docs/standards'), ...BUILD, ...LOOK];
+// The menu's deal changes on these days: the dates are the rule.
+const DATED = /^docs\/menu\.md:.*(2026-12-21|2027-01-01)/;
 // A git-ignored output, and a file that a bean only proposes.
 const ABSENT = new Set(['shaderbench/baked/index.json', 'shared/catalog/zoom.ts']);
 const lines = f => read(f).trimEnd().split('\n');
 
 test('a rule file holds no date and no quote', () => {
-  const found = RULES.flatMap(f => lines(f).flatMap((l, i) => /\b20\d\d-\d\d-\d\d\b|\bTom(, 20|: ["“'])/.test(l) ? [`${f}:${i + 1}`] : []));
+  const found = RULES.flatMap(f => lines(f).flatMap((l, i) => /\b20\d\d-\d\d-\d\d\b|\bTom(, 20|: ["“'])/.test(l) && !DATED.test(`${f}: ${l}`) ? [`${f}:${i + 1}`] : []));
   assert.deepEqual(found, [], 'Put the date and the reason in docs/decisions.md');
 });
 

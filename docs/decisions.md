@@ -68,6 +68,34 @@ Paraphrase: the repo is public. Add a line in the same commit as the rule it cha
 | 2026-12-23 | Iosevka Charon is installed for S 4417 b's intro only. That intro may also use three script and mono fonts and Times New Roman. | `docs/standards/code.md` |
 | 2026-12-27 | Costly light has the same switches in every toy, under Advanced graphics. | `docs/standards/controls.md` |
 
+## Look and UI
+
+| Date | Decision | Rule |
+|---|---|---|
+| 2026-11-09 | Signal is the intro that ships. | `DESIGN.md`, Intro |
+| 2026-11-15 | The Wave divider parts the series; no counters. | `DESIGN.md`, Series divider |
+| 2026-11-16 | The bars are redone from the start: one bar, no boxes, built from the intro's flash. It leaves after 8 s with no input, never sooner. | `docs/reference/bar.md` |
+| 2026-11-17 | The toy's own accent inks the bar. Copy states facts, one instruction per help row. | `DESIGN.md`, Bar |
+| 2026-11-23 | Dev is a popover, not a sheet, because the full sheet hid the toy. | `docs/reference/bar.md` |
+| 2026-11-25 | The wordmark is Iosevka Term Slab; headings and writing are B612. | `DESIGN.md`, Typography |
+| 2026-11-28 | One shared tray, taken from Star Chart's star tray. | `docs/reference/bar.md`, Tray |
+| 2026-11-29 | A slash parts the bar's groups; a double slash comes before the main controls. Lab controls take the same voice as the bar. | `docs/reference/bar.md` |
+| 2026-11-29 | Phones get a notice that mobile work is under way. | `docs/menu.md`, Mobile entry notice |
+| 2026-11-30 | The style is named Signal Stim. A glyph at the stage's top leads back to the menu; this replaces the monogram and the notch. All UI runs at 30 fps. | `docs/reference/bar.md` |
+| 2026-11-30 | The wheel scrolls slow and heavy on every page but Credits. Pages that are not toys share one header and footer. | `DESIGN.md`, Layout |
+| 2026-12-01 | One hover for every button outside the bar. Handel Gothic is for numerals only. | `DESIGN.md` |
+| 2026-12-06 | Black outlines are for the bar and the main menu bar only; every other text on a stage wears the soft halo. This replaces outlines on card labels, set the same day. | `DESIGN.md`, Stage Text Edge Rule |
+| 2026-12-06 | One set of text roles for all toys: labels and heads in Iosevka, reading text in B612. | `DESIGN.md`, Text roles |
+| 2026-12-07 | The flash beat is the standard for every menu that opens or shuts and every pick. Tray previews keep their colours. | `docs/reference/bar.md`, Beats |
+| 2026-12-13 | Every Reset shows an arrow; every control with a tray shows a chevron. | `docs/reference/bar.md` |
+| 2026-12-13 | One keycap family for the whole site, from the desk. One look for on-stage handles. | `DESIGN.md`, Keycaps and Handles |
+| 2026-12-13 | A nudge is black or white, sits low in the stage and never shows on the intro. | `DESIGN.md`, Nudge Rule |
+| 2026-12-14 | The drawn cursor is on trial on every page. The system cursor takes over when frames run long. | `DESIGN.md`, Cursors |
+| 2026-12-14 | The intro's flash is Shutter. Nine layouts turn by the day. | `DESIGN.md`, Intro |
+| 2026-12-14 | One set of type for text read off the stage. | `DESIGN.md`, Reading roles |
+| 2026-12-15 | The menu allows five Re-rolls a day. | `docs/menu.md` |
+| 2026-12-23 | How to play and Settings never scroll sideways: two columns at most, else stacked. | `docs/reference/bar.md` |
+
 ## How we work
 
 | Date | Decision | Rule |

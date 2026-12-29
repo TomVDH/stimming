@@ -91,7 +91,7 @@ A system is a named set of modules that work together. Its file is `shared/syste
 
 | System | File | Drivers | Modules | Gives |
 |---|---|---|---|---|
-| Sky and weather | `system-skyweather.ts` | `daytime.js`, `makeConditions()` | Cloud deck, Sea, World precipitation, Pane drops | The shared sun, wind, rain and haze |
+| Sky and weather | `system-skyweather.ts` | `daytime.js`, `makeConditions()` | Cloud deck, Sea, World precipitation, Pane drops, Wet ground, Fog | The shared sun, wind, rain and haze |
 | Smoke, gas and fire | `system-smokefire.ts` | The same | Fire, Jet exhaust, Billows, Explosion | The wind and the place's light. The toy steps each gas |
 | Picture chain | `system-picture.ts` | The key light | Lens lights, grade, Film | The order of the passes, exposure, and `filming`: Film owns the grain while it draws. The toy builds the passes |
 | Wet pane | `system-wetpane.ts` | `makeConditions()` | Pane drops, Simulated pane | `paneWet` and `paneSpeed`. The toy draws the pane |
