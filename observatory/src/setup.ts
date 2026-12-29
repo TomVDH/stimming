@@ -28,9 +28,11 @@ if (new URLSearchParams(location.search).has('cuts')) document.querySelector('.i
 // The Dev rows' hooks; view/cuts and loop.ts fill them after load.
 // key: one CamKey of view/cuts.ts.
 export const camHooks: { set?(key: string, v: number): void; copy?(): void; shot?(shot: string): void } = {};
+// The shot that shows and its first values: the start of each camera row.
+export const camStart: { shot: string; at: Record<string, number> } = { shot: 'edge', at: {} };
 // One Dev slider for the cuts' camera.
 const camRow = (key: string, label: string, min: number, max: number, step: number) =>
-  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Cut camera', label, min, max, step, value: 0, onInput: (v: number) => camHooks.set?.(key, v) });
+  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Cut camera', label, min, max, step, value: 0, start: () => camStart.at[key] ?? 0, onInput: (v: number) => camHooks.set?.(key, v) });
 
 // The bar's way into the telescope; loop.ts fills it.
 export const lookHooks: { go?(): void } = {};
@@ -64,7 +66,7 @@ export const ui = initPage({
       ...fxRows(FOGBANKS_FX, banks, refresh),
       ...fxRows(THREEPOST_FX, post, refresh, { only: ['strength', 'radius', 'threshold', 'dirt', 'vig', 'grain', 'exposure'] }),
       // The shot that shows, 1 to 5; a pick replays the cuts from that shot.
-      { type: 'choice', id: 'cam-shot', group: 'Cut camera', label: 'Shot', display: 'segments', value: 'edge',
+      { type: 'choice', id: 'cam-shot', group: 'Cut camera', label: 'Shot', display: 'segments', value: 'edge', start: () => camStart.shot,
         options: ['edge', 'slit', 'lift', 'roll', 'glass', 'mirror'].map((v, i) => ({ value: v, label: String(i + 1) })), onPick: (v: string) => camHooks.shot?.(v) },
       camRow('ex', 'Eye forward', -2, 10, 0.05),
       camRow('ey', 'Eye right', -6, 6, 0.05),

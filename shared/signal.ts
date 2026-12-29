@@ -400,11 +400,13 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
     // Each marked row's way back to its start value.
     const backs = new WeakMap<HTMLElement, () => void>();
     const markChanged = (el: HTMLElement, row: import('./stim.js').ValueRow, handle: ControlHandle) => {
-        if (!spec.devTree)
-            return;
         const lb = el.firstElementChild as HTMLElement;
-        const start = () => typeof row.start === 'function' ? row.start() : row.start ?? row.value;
-        const left = () => row.type === 'slider' ? Math.abs(Number(handle.value) - Number(start())) > (row.step ?? 0.01) / 2 : String(handle.value) !== String(start());
+        const start = () => {
+            const v = typeof row.start === 'function' ? row.start() : row.start ?? row.value;
+            // The slider holds a value past its ends at the end.
+            return row.type === 'slider' ? Math.min(Math.max(Number(v), row.min ?? 0), row.max ?? 1) : v;
+        };
+        const left = () => row.type === 'slider' ? Math.abs(Number(handle.value) - Number(start())) > (row.step ?? 0.01) * 0.51 : String(handle.value) !== String(start());
         const back = () => { if (left()) { handle.set(start() as never, true); sync(); } };
         backs.set(el, back);
         lb.addEventListener('click', back);
@@ -648,7 +650,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             el.setAttribute('role', 'dialog');
             el.setAttribute('aria-label', 'Dev');
             // The side and the open group stay for the next load.
-            const DOCK = 'stimming.devdock', GRP = `stimming.${id}.devgroup`;
+            const DOCK = 'stimming.devdock';
             const store = (k: string, v: string | null) => { try {
                 if (v == null)
                     localStorage.removeItem(k);
@@ -696,152 +698,142 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             }
             if (a11y === 'partial')
                 groups.set('Accessibility', accParts());
-            const named = [...groups.keys()].filter(Boolean);
-            if (spec.devTree) {
-                // The tree: system, module, section (docs/plans/dev-sheet-tree.md).
-                // The slot keeps the tree's place above the last rows.
-                const slot = h('div', 'sg-dev-tree');
-                body.append(slot);
-                const OPEN = `stimming.${id}.devopen`;
-                import('./devtree.js').then(({ devTree, devFind }) => {
-                    const tree = devTree([...parts.keys()]);
-                    // One line is open at each level; the path holds their ids.
-                    let path: string[] = [];
-                    try { const p: unknown = JSON.parse(stored(OPEN) ?? '[]'); if (Array.isArray(p)) path = p.map(String); }
-                    catch { }
-                    const lines: [number, string, HTMLElement, HTMLElement][] = [];
-                    // Each line's own rows and the rows of the lines under it.
-                    const under: Map<HTMLElement, HTMLElement[]> = new Map();
-                    const line = (depth: number, nid: string, name: string, count: number, inner: HTMLElement[]) => {
-                        const head = btn('sg-dev-gh', `<span>${name}</span><small>${count}</small>${CARET}`);
-                        const rows = box('sg-dev-rows', inner);
-                        head.dataset.level = String(depth);
-                        rows.id = `sg-dev-${id}-${lines.length}`;
-                        head.setAttribute('aria-controls', rows.id);
-                        head.addEventListener('click', () => {
-                            path = path[depth] === nid ? path.slice(0, depth) : [...path.slice(0, depth), nid];
-                            store(OPEN, JSON.stringify(path));
-                            show();
-                        });
-                        lines.push([depth, nid, head, rows]);
-                        return [head, rows];
-                    };
-                    type Node = (typeof tree.nodes)[number];
-                    const flat = (n: Node): HTMLElement[] => [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(flat)];
-                    const every = (n: Node): Node['rows'] => [...n.rows, ...n.children.flatMap(every)];
-                    // Reset for one module: its changed rows go back at once, and the page stays.
-                    const resetRow = (name: string, list: Node['rows']): HTMLElement[] => {
-                        const own = list.filter(r => { const e = parts.get(r); return e && backs.has(e); }), els = own.map(r => parts.get(r)!);
-                        if (!els.length)
-                            return [];
-                        const b = resetPart(() => {
-                            els.forEach(e => backs.get(e)?.());
-                            // A stored value would hold a row that the toy drives.
-                            forgetRows(id, own);
-                        });
-                        b.setAttribute('aria-label', `Reset ${name}`);
-                        const able = () => { b.disabled = !els.some(e => e.hasAttribute('data-changed')); };
-                        syncers.push(able);
-                        able();
-                        const r = box('sg-dev-row sg-dev-reset', text('span', 'sg-dev-lb', name), b);
-                        r.title = `${name}: back to its start values.`;
-                        return [r];
-                    };
-                    const draw = (n: Node, depth: number): HTMLElement[] => {
-                        // A system's own rows are its drivers', so their Reset names the drivers.
-                        const drivers = [...new Set(n.rows.map(r => (r.group ?? '').split(': ')[0]))].join(', ');
-                        const [head, rows] = line(depth, n.id, n.name, n.count, [
-                            ...n.rows.flatMap(r => parts.get(r) ?? []), ...(n.kind === 'system' ? resetRow(drivers, n.rows) : []),
-                            ...n.children.flatMap(c => draw(c, depth + 1)), ...(n.kind === 'module' ? resetRow(n.name, every(n)) : []),
-                        ]);
-                        under.set(head, flat(n));
-                        return [head, rows];
-                    };
-                    // Only the deepest open line keeps the white box.
-                    const show = () => lines.forEach(([depth, nid, head, rows]) => {
-                        const on = path[depth] === nid;
-                        head.setAttribute('aria-expanded', String(on));
-                        head.classList.toggle('is-above', on && lines.some(([d, n]) => d === depth + 1 && path[d] === n));
-                        // With Changed or a search on, every line stands open.
-                        rows.hidden = !on && !slot.hasAttribute('data-only');
-                    });
-                    slot.append(...tree.loose.flatMap(r => parts.get(r) ?? []), ...tree.nodes.flatMap(n => draw(n, 0)),
-                        // The shell's own groups follow the toy's tree.
-                        ...['Nudge', 'Accessibility'].flatMap(g => groups.has(g) ? line(0, `shell/${g}`, g, groups.get(g)!.length, groups.get(g)!) : []));
-                    show();
-                    // Changed: the switch shows only the rows that left their start value.
-                    const chg = btn('sg-word sg-dev-chg', 'Changed');
-                    chg.setAttribute('aria-pressed', 'false');
-                    chg.title = 'Changed: shows only the rows that differ from their start value.';
-                    // Search: the rows whose label, module or section holds the text.
-                    const find = Object.assign(h('input', 'sg-dev-find'), { type: 'search', placeholder: 'Search', autocomplete: 'off', spellcheck: false });
-                    find.setAttribute('aria-label', 'Search the Dev rows');
-                    const none = text('p', 'sg-dev-none', '');
-                    none.setAttribute('role', 'status');
-                    slot.before(none);
-                    swap.before(find, chg);
-                    const isChanged = (e: HTMLElement) => e.hasAttribute('data-changed');
-                    const count = () => {
-                        const all = [...parts.values()].filter(isChanged).length;
-                        chg.textContent = `Changed ${all}`;
-                        // The switch stays on with no row left, so it can go off.
-                        chg.disabled = !all && !kept;
-                        for (const [head, els] of under) {
-                            const n = els.filter(isChanged).length;
-                            head.querySelector('small')!.textContent = n ? `${els.length} · ${n} changed` : String(els.length);
-                        }
-                    };
-                    // The rows that Changed and the search each let through; null is every row.
-                    let kept: Set<HTMLElement> | null = null, found: Set<HTMLElement> | null = null;
-                    const filter = () => {
-                        const on = !!(kept || found), keep = (e: HTMLElement) => on && (!kept || kept.has(e)) && (!found || found.has(e));
-                        slot.toggleAttribute('data-only', on);
-                        for (const e of parts.values()) e.toggleAttribute('data-keep', keep(e));
-                        for (const [head, els] of under) head.toggleAttribute('data-keep', els.some(keep));
-                        none.textContent = found && ![...found].some(keep) ? 'No row found' : '';
-                        show();
-                        count();
-                    };
-                    chg.addEventListener('click', () => {
-                        // The shown rows stay while the switch is on: a row set back does not jump away.
-                        kept = kept ? null : new Set([...parts.values()].filter(isChanged));
-                        chg.setAttribute('aria-pressed', String(!!kept));
-                        chg.classList.toggle('is-on', !!kept);
-                        filter();
-                    });
-                    find.addEventListener('input', () => {
-                        const rows = devFind([...parts.keys()], find.value);
-                        found = rows && new Set(rows.flatMap(r => parts.get(r) ?? []));
-                        filter();
-                    });
-                    syncers.push(count);
-                    count();
-                });
-            }
-            else {
-            body.append(...(groups.get('') || []));
-            if (named.length === 1) {
-                // One group needs no list: its name heads its rows.
-                body.append(text('div', 'sg-group', named[0]), ...(groups.get(named[0]) ?? []));
-            }
-            else if (named.length) {
-                // Many groups: one line each; a line opens its rows below it, one group at a time.
-                let at = named.includes(stored(GRP) ?? '') ? stored(GRP) : null;
-                const heads = named.map(g => {
-                    const head = btn('sg-dev-gh', `<span>${g}</span><small>${(groups.get(g) ?? []).length}</small>${CARET}`);
-                    const rows = box('sg-dev-rows', groups.get(g) ?? []);
-                    rows.id = `sg-dev-${id}-${named.indexOf(g)}`;
+            // The tree: system, module, section (docs/plans/dev-sheet-tree.md).
+            // The slot keeps the tree's place above the last rows.
+            const slot = h('div', 'sg-dev-tree');
+            body.append(slot);
+            const OPEN = `stimming.${id}.devopen`;
+            import('./devtree.js').then(({ devTree, devFind }) => {
+                const tree = devTree([...parts.keys()]);
+                // One line is open at each level; the path holds their ids.
+                let path: string[] = [];
+                try { const p: unknown = JSON.parse(stored(OPEN) ?? '[]'); if (Array.isArray(p)) path = p.map(String); }
+                catch { }
+                const lines: [number, string, HTMLElement, HTMLElement][] = [];
+                // Each line's own rows and the rows of the lines under it.
+                const under: Map<HTMLElement, HTMLElement[]> = new Map();
+                const line = (depth: number, nid: string, name: string, count: number, inner: HTMLElement[]) => {
+                    const head = btn('sg-dev-gh', `<span>${name}</span><small>${count}</small>${CARET}`);
+                    const rows = box('sg-dev-rows', inner);
+                    head.dataset.level = String(depth);
+                    rows.id = `sg-dev-${id}-${lines.length}`;
                     head.setAttribute('aria-controls', rows.id);
-                    head.addEventListener('click', () => { at = at === g ? null : g; store(GRP, at); show(); });
-                    body.append(head, rows);
-                    return [g, head, rows] as const;
+                    head.addEventListener('click', () => {
+                        path = path[depth] === nid ? path.slice(0, depth) : [...path.slice(0, depth), nid];
+                        store(OPEN, JSON.stringify(path));
+                        show();
+                    });
+                    lines.push([depth, nid, head, rows]);
+                    return [head, rows];
+                };
+                type Node = (typeof tree.nodes)[number];
+                const flat = (n: Node): HTMLElement[] => [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(flat)];
+                const every = (n: Node): Node['rows'] => [...n.rows, ...n.children.flatMap(every)];
+                // Reset for one module: its changed rows go back at once, and the page stays.
+                const resetRow = (name: string, list: Node['rows']): HTMLElement[] => {
+                    const own = list.filter(r => { const e = parts.get(r); return e && backs.has(e); }), els = own.map(r => parts.get(r)!);
+                    if (!els.length)
+                        return [];
+                    const b = resetPart(() => {
+                        els.forEach(e => backs.get(e)?.());
+                        // A stored value would hold a row that the toy drives.
+                        forgetRows(id, own);
+                    });
+                    b.setAttribute('aria-label', `Reset ${name}`);
+                    const able = () => { b.disabled = !els.some(e => e.hasAttribute('data-changed')); };
+                    syncers.push(able);
+                    able();
+                    const r = box('sg-dev-row sg-dev-reset', text('span', 'sg-dev-lb', name), b);
+                    r.title = `${name}: back to its start values.`;
+                    return [r];
+                };
+                const draw = (n: Node, depth: number): HTMLElement[] => {
+                    // A system's own rows are its drivers', so their Reset names the drivers.
+                    const drivers = [...new Set(n.rows.map(r => (r.group ?? '').split(': ')[0]))].join(', ');
+                    const [head, rows] = line(depth, n.id, n.name, n.count, [
+                        ...n.rows.flatMap(r => parts.get(r) ?? []), ...(n.kind === 'system' ? resetRow(drivers, n.rows) : []),
+                        ...n.children.flatMap(c => draw(c, depth + 1)), ...(n.kind === 'module' ? resetRow(n.name, every(n)) : []),
+                    ]);
+                    under.set(head, flat(n));
+                    return [head, rows];
+                };
+                // One line alone needs no list: its name heads its rows.
+                const alone = () => {
+                    if (lines.length !== 1) return;
+                    const [, , head, rows] = lines.pop()!, title = text('div', 'sg-group', head.querySelector('span')!.textContent!);
+                    const els = under.get(head);
+                    under.delete(head);
+                    // The search still hides and shows the name.
+                    if (els) alones = [title, els];
+                    head.replaceWith(title);
+                    rows.hidden = false;
+                };
+                let alones: [HTMLElement, HTMLElement[]] | null = null;
+                // Only the deepest open line keeps the white box.
+                const show = () => lines.forEach(([depth, nid, head, rows]) => {
+                    const on = path[depth] === nid;
+                    head.setAttribute('aria-expanded', String(on));
+                    head.classList.toggle('is-above', on && lines.some(([d, n]) => d === depth + 1 && path[d] === n));
+                    // With Changed or a search on, every line stands open.
+                    rows.hidden = !on && !slot.hasAttribute('data-only');
                 });
-                const show = () => heads.forEach(([g, head, rows]) => { head.setAttribute('aria-expanded', String(g === at)); rows.hidden = g !== at; });
+                slot.append(...tree.loose.flatMap(r => parts.get(r) ?? []), ...tree.nodes.flatMap(n => draw(n, 0)),
+                    // The shell's own groups follow the toy's tree.
+                    ...['Nudge', 'Accessibility'].flatMap(g => groups.has(g) ? line(0, `shell/${g}`, g, groups.get(g)!.length, groups.get(g)!) : []));
+                alone();
                 show();
-            }
-            }
+                // Changed: the switch shows only the rows that left their start value.
+                const chg = btn('sg-word sg-dev-chg', 'Changed');
+                chg.setAttribute('aria-pressed', 'false');
+                chg.title = 'Changed: shows only the rows that differ from their start value.';
+                // Search: the rows whose label, module or section holds the text.
+                const find = Object.assign(h('input', 'sg-dev-find'), { type: 'search', placeholder: 'Search', autocomplete: 'off', spellcheck: false });
+                find.setAttribute('aria-label', 'Search the Dev rows');
+                const none = text('p', 'sg-dev-none', '');
+                none.setAttribute('role', 'status');
+                slot.before(none);
+                // With no row of the toy there is nothing to find.
+                if (parts.size) swap.before(find, chg);
+                const isChanged = (e: HTMLElement) => e.hasAttribute('data-changed');
+                const count = () => {
+                    const all = [...parts.values()].filter(isChanged).length;
+                    chg.textContent = `Changed ${all}`;
+                    // The switch stays on with no row left, so it can go off.
+                    chg.disabled = !all && !kept;
+                    for (const [head, els] of under) {
+                        const n = els.filter(isChanged).length;
+                        head.querySelector('small')!.textContent = n ? `${els.length} · ${n} changed` : String(els.length);
+                    }
+                };
+                // The rows that Changed and the search each let through; null is every row.
+                let kept: Set<HTMLElement> | null = null, found: Set<HTMLElement> | null = null;
+                const filter = () => {
+                    const on = !!(kept || found), keep = (e: HTMLElement) => on && (!kept || kept.has(e)) && (!found || found.has(e));
+                    slot.toggleAttribute('data-only', on);
+                    for (const e of parts.values()) e.toggleAttribute('data-keep', keep(e));
+                    for (const [head, els] of under) head.toggleAttribute('data-keep', els.some(keep));
+                    if (alones) alones[0].hidden = on && !alones[1].some(keep);
+                    none.textContent = found && ![...found].some(keep) ? 'No row found' : '';
+                    show();
+                    count();
+                };
+                chg.addEventListener('click', () => {
+                    // The shown rows stay while the switch is on: a row set back does not jump away.
+                    kept = kept ? null : new Set([...parts.values()].filter(isChanged));
+                    chg.setAttribute('aria-pressed', String(!!kept));
+                    chg.classList.toggle('is-on', !!kept);
+                    filter();
+                });
+                find.addEventListener('input', () => {
+                    const rows = devFind([...parts.keys()], find.value);
+                    found = rows && new Set(rows.flatMap(r => parts.get(r) ?? []));
+                    filter();
+                });
+                syncers.push(count);
+                count();
+            });
             // A row with id <module>.<key> belongs to a shared module. Its values make the toy's FX_PRESETS entry.
-            if (spec.dev?.some(r => r.id.includes('.'))) {
+            if (spec.dev?.some(r => r.id?.includes('.'))) {
                 const fxText = async () => {
                     const [{ fxJson }, { DEV_ROWS }] = await Promise.all([import('./fx-presets.js'), import('./devrows.js')]);
                     const rows = spec.dev!.filter(r => r.fxExport === undefined).map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));

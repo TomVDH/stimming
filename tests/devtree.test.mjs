@@ -18,13 +18,12 @@ const names = nodes => nodes.map(n => n.name);
 /** Every row of a node, in the tree's order. */
 const flat = n => [...n.rows, ...n.children.flatMap(flat)];
 
-test('a toy with own groups only: Scene holds the groups in the order of their first row', () => {
+test('a toy with own groups only: no Scene line, and the groups in the order of their first row', () => {
   const t = devTree([own('a'), own('h', 'Camera'), own('x', 'Light'), own('turn', 'Camera')]);
   assert.deepEqual(t.loose.map(r => r.id), ['a']);
-  assert.deepEqual(names(t.nodes), [SCENE]);
-  assert.deepEqual(names(t.nodes[0].children), ['Camera', 'Light']);
-  assert.deepEqual(t.nodes[0].children[0].rows.map(r => r.id), ['h', 'turn']);
-  assert.equal(t.nodes[0].count, 3);
+  assert.deepEqual(names(t.nodes), ['Camera', 'Light']);
+  assert.deepEqual(t.nodes[0].rows.map(r => r.id), ['h', 'turn']);
+  assert.equal(t.nodes[0].count, 2);
 });
 
 test('two modules of a system show the system; the drivers give its root rows', () => {
@@ -68,13 +67,16 @@ test('a pass of the picture chain counts as a module of it', () => {
 
 test('a module in no system goes to More effects, last', () => {
   const t = devTree([...rowsOf(CRT_FX), own('h', 'Camera'), ...rowsOf(CLOUDDECK_FX)]);
-  assert.deepEqual(names(t.nodes), [SCENE, CLOUDDECK_FX.group, MORE]);
-  assert.deepEqual(t.nodes[2].children.map(c => c.id), ['crt']);
+  // One module alone needs no line above it.
+  assert.deepEqual(names(t.nodes), [SCENE, CLOUDDECK_FX.group, CRT_FX.group]);
+  const two = devTree([...rowsOf(CRT_FX), ...rowsOf(CLOUDDECK_FX), ...moduleRows('photon2d', {}, none)]);
+  assert.deepEqual(names(two.nodes), [CLOUDDECK_FX.group, MORE]);
+  assert.deepEqual(two.nodes[1].children.map(c => c.id), ['crt', 'photon2d']);
 });
 
 test('a dotted id with an unknown prefix stays the toy\'s own row', () => {
   const t = devTree([own('cam.fov', 'Camera'), own('v1.2', undefined)]);
-  assert.deepEqual(names(t.nodes), [SCENE]);
+  assert.deepEqual(names(t.nodes), ['Camera']);
   assert.deepEqual(t.loose.map(r => r.id), ['v1.2']);
 });
 
@@ -88,12 +90,12 @@ test('no row is lost or doubled, and each count is the sum of its rows', () => {
   assert.equal(new Set(ids).size, ids.length, 'a node id stands twice');
 });
 
-test('a row from a front carries its start value: the toy\'s own, else the default', async () => {
+test('a row from a front carries its start value: the toy\'s own, else the value it gives', async () => {
   const { fxStart, fxValues } = await import('../shared/fxrows.js');
   const key = CLOUDDECK_FX.rows[0][0], def = CLOUDDECK_FX.defaults[key];
-  // The value moved; the start stays.
+  // A toy's own value is its start: it did not come from a stored row.
   const moved = fxRows(CLOUDDECK_FX, { ...CLOUDDECK_FX.defaults, [key]: def + 1 }, none).find(r => r.id === `clouddeck.${key}`);
-  assert.equal(moved.start, def);
+  assert.equal(moved.start, def + 1);
   assert.equal(moved.value, def + 1);
   const own = fxRows(CLOUDDECK_FX, { ...CLOUDDECK_FX.defaults }, none, { start: { [key]: 7 } }).find(r => r.id === `clouddeck.${key}`);
   assert.equal(own.start, 7);

@@ -1,6 +1,6 @@
 # Dev sheet: a tree of system, module and section
 
-Status: steps 1 to 4 are on main, on Albedo only. Step 5, Reset for each module, is built and waits for Tom's look. Bean `stimming-xynf`, under `stimming-sluc`.
+Status: built. Steps 1 to 5 are on main; step 6 puts the tree in every toy. How it works now: `docs/reference/shared/devtree.md`. Bean `stimming-xynf`, under `stimming-sluc`.
 
 Tom, 2026-12-28: "I have stacks and stacks and stacks of like kind of grouped settings. There's no real way to kind of like neatly organize or deal with them." Then: "Plan the tree".
 

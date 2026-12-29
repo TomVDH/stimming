@@ -482,7 +482,7 @@ export const DEV_WIRES = {
  * @param {keyof typeof DEV_ROWS} mod The module: a key of DEV_ROWS.
  * @param {Record<string, number>} values The toy's values; a row writes its key here.
  * @param {(key: string, value: number) => void} onChange Runs after a row writes.
- * @param {{ only?: string[], call?: string, range?: Record<string, [number, number, number]>, persist?: boolean }} [opts]
+ * @param {{ only?: string[], call?: string, range?: Record<string, [number, number, number]>, persist?: boolean, start?: Readonly<Record<string, number | (() => number)>> }} [opts]
  *   only: the keys the toy uses. call: drops keys of the other call.
  *   range: low, high, step for a key in the toy's own scale.
  * @returns {object[]} Rows for the shell's dev list.

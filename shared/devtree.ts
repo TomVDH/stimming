@@ -16,7 +16,7 @@ import { WETPANE } from './system-wetpane.js';
 import { SEASTATE } from './system-seastate.js';
 
 /** The part of a Dev row the tree reads. */
-export type TreeRow = { readonly id: string; readonly group?: string; readonly label?: string };
+export type TreeRow = { readonly id?: string; readonly group?: string; readonly label?: string };
 export type DevNodeKind = 'scene' | 'group' | 'system' | 'module' | 'section' | 'more';
 export type DevNode<R extends TreeRow = TreeRow> = {
   kind: DevNodeKind;
@@ -56,7 +56,7 @@ export function devTree<R extends TreeRow>(rows: readonly R[], { systems = DEV_S
   const loose: R[] = [], scene = node<R>('scene', 'scene', SCENE), mods = new Map<string, DevNode<R>>();
 
   for (const row of rows) {
-    const dot = row.id.indexOf('.'), mod = dot > 0 ? row.id.slice(0, dot) : '';
+    const dot = row.id?.indexOf('.') ?? 0, mod = dot > 0 ? row.id!.slice(0, dot) : '';
     if (!known.has(mod)) {
       if (!row.group) { loose.push(row); continue; }
       let g = scene.children.find(c => c.name === row.group);
@@ -89,9 +89,12 @@ export function devTree<R extends TreeRow>(rows: readonly R[], { systems = DEV_S
   }
   // A driver with no system that shows keeps its own line.
   nodes.push(...[...left].filter(id => drivers.has(id)).map(take));
+  // One module alone needs no line above it.
+  if (left.size === 1) nodes.push(...[...left].map(take));
   if (left.size) { const more = node<R>('more', 'more', MORE); more.children = [...left].map(take); nodes.push(more); }
   nodes.forEach(total);
-  return { loose, nodes };
+  // A toy with own groups only needs no Scene line above them.
+  return { loose, nodes: nodes.length === 1 && nodes[0] === scene ? scene.children : nodes };
 }
 
 // Lower case, with no accents: "depot" finds "Dépôt".

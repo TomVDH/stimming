@@ -75,6 +75,8 @@ export function slowTV(o: SlowTVOptions): SlowTV {
         notice: o.notice === false ? 0 : 1,
     };
     const override = () => Object.assign(cfg, fxPreset(o.toy, 'slowtv'), fxStored(o.toy, 'slowtv', KEYS));
+    // The start values of the Dev rows: no stored row counts.
+    const from = { ...cfg, ...fxPreset(o.toy, 'slowtv') };
     override();
     const calmAt = () => cfg.calm * 1000;
     const sleepAt = () => Math.max(cfg.sleep * 60_000, calmAt());
@@ -221,7 +223,7 @@ export function slowTV(o: SlowTVOptions): SlowTV {
         speed(k: number) { setIdle(idle()); speed = k; plan(); },
         devRows() {
             const group = DEV_ROWS.slowtv.group;
-            const rows = moduleRows('slowtv', cfg, update) as SettingRow[];
+            const rows = moduleRows('slowtv', cfg, update, { start: from }) as SettingRow[];
             return [...rows,
                 { type: 'button', id: 'slowtv-calm', group, label: 'Jump to calm', text: 'Jump', onClick: () => jump('calm') },
                 { type: 'button', id: 'slowtv-sleep', group, label: 'Jump to sleep', text: 'Jump', hint: 'Starts the run-out.', onClick: () => jump('sleep') },
