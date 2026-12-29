@@ -397,6 +397,8 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         return el;
     };
     // The Dev tree marks a row that left its start value. A tap on its label sets it back.
+    // Each marked row's way back to its start value.
+    const backs = new WeakMap<HTMLElement, () => void>();
     const markChanged = (el: HTMLElement, row: import('./stim.js').ValueRow, handle: ControlHandle) => {
         if (!spec.devTree)
             return;
@@ -404,6 +406,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
         const start = () => typeof row.start === 'function' ? row.start() : row.start ?? row.value;
         const left = () => row.type === 'slider' ? Math.abs(Number(handle.value) - Number(start())) > (row.step ?? 0.01) / 2 : String(handle.value) !== String(start());
         const back = () => { if (left()) { handle.set(start() as never, true); sync(); } };
+        backs.set(el, back);
         lb.addEventListener('click', back);
         lb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); back(); } });
         syncers.push(() => {
@@ -413,6 +416,24 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             if (on) { lb.tabIndex = 0; lb.setAttribute('role', 'button'); lb.setAttribute('aria-label', `${row.label}: set back`); }
             else { lb.removeAttribute('tabindex'); lb.removeAttribute('role'); lb.removeAttribute('aria-label'); }
         });
+    };
+    // A Reset in the Dev sheet. The second press confirms: the first must not lose tuned values.
+    const resetPart = (run: () => void) => {
+        const b = btn('sg-word sg-dev-wide', RESET);
+        let sure: ReturnType<typeof setTimeout> | undefined;
+        b.addEventListener('click', () => {
+            const armed = sure != null;
+            clearTimeout(sure);
+            sure = undefined;
+            if (armed) {
+                b.innerHTML = RESET;
+                run();
+                return;
+            }
+            b.textContent = 'Press again';
+            sure = setTimeout(() => { sure = undefined; b.innerHTML = RESET; }, 3000);
+        });
+        return b;
     };
     // A Dev row: label, control, value. Every toy gets the same three columns.
     const devRowPart = (row: SettingRow) => {
@@ -707,8 +728,32 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                     };
                     type Node = (typeof tree.nodes)[number];
                     const flat = (n: Node): HTMLElement[] => [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(flat)];
+                    const every = (n: Node): Node['rows'] => [...n.rows, ...n.children.flatMap(every)];
+                    // Reset for one module: its changed rows go back at once, and the page stays.
+                    const resetRow = (name: string, list: Node['rows']): HTMLElement[] => {
+                        const own = list.filter(r => { const e = parts.get(r); return e && backs.has(e); }), els = own.map(r => parts.get(r)!);
+                        if (!els.length)
+                            return [];
+                        const b = resetPart(() => {
+                            els.forEach(e => backs.get(e)?.());
+                            // A stored value would hold a row that the toy drives.
+                            forgetRows(id, own);
+                        });
+                        b.setAttribute('aria-label', `Reset ${name}`);
+                        const able = () => { b.disabled = !els.some(e => e.hasAttribute('data-changed')); };
+                        syncers.push(able);
+                        able();
+                        const r = box('sg-dev-row sg-dev-reset', text('span', 'sg-dev-lb', name), b);
+                        r.title = `${name}: back to its start values.`;
+                        return [r];
+                    };
                     const draw = (n: Node, depth: number): HTMLElement[] => {
-                        const [head, rows] = line(depth, n.id, n.name, n.count, [...n.rows.flatMap(r => parts.get(r) ?? []), ...n.children.flatMap(c => draw(c, depth + 1))]);
+                        // A system's own rows are its drivers', so their Reset names the drivers.
+                        const drivers = [...new Set(n.rows.map(r => (r.group ?? '').split(': ')[0]))].join(', ');
+                        const [head, rows] = line(depth, n.id, n.name, n.count, [
+                            ...n.rows.flatMap(r => parts.get(r) ?? []), ...(n.kind === 'system' ? resetRow(drivers, n.rows) : []),
+                            ...n.children.flatMap(c => draw(c, depth + 1)), ...(n.kind === 'module' ? resetRow(n.name, every(n)) : []),
+                        ]);
                         under.set(head, flat(n));
                         return [head, rows];
                     };
@@ -831,16 +876,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             // Every Dev sheet resets all its values (Tom, 2026-12-19). Settings stay.
             const tuned = (spec.dev ?? []).filter(r => r.type !== 'button' && r.type !== 'link');
             if (tuned.length) {
-                const reset = btn('sg-word sg-dev-wide', RESET);
-                let sure: ReturnType<typeof setTimeout> | undefined;
-                // The second press confirms: the first must not lose tuned values.
-                reset.addEventListener('click', () => {
-                    if (sure == null) {
-                        reset.textContent = 'Press again';
-                        sure = setTimeout(() => { sure = undefined; reset.innerHTML = RESET; }, 3000);
-                        return;
-                    }
-                    clearTimeout(sure);
+                const reset = resetPart(() => {
                     const forget = () => forgetRows(id, tuned);
                     forget();
                     // A toy can save a row again before the page leaves.

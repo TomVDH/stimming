@@ -338,7 +338,7 @@
 /* Changed: the switch in the head. Its count stands on it. */
 .sg-dev .sg-sheet-hd .sg-dev-chg { margin-left: auto; height: 28px; padding: 0 8px; font-size: 11px; }
 .sg-dev .sg-sheet-hd .sg-dev-chg ~ .sg-ico { margin-left: 0; }
-.sg-dev-chg:disabled { opacity: 0.4; pointer-events: none; }
+.sg-ui .sg-dev :is(.sg-dev-chg, .sg-dev-reset .sg-word):disabled { opacity: 0.4; pointer-events: none; }
 /* Search, in the sheet's head: it takes the row's face, with a hairline at its foot. */
 .sg-dev .sg-sheet-hd .sg-dev-find {
   flex: 1 1 0; min-width: 0; height: 28px; margin: 0 4px 0 14px; padding: 0 2px; appearance: none;
@@ -551,9 +551,10 @@
 .sg-ui[data-v5] .sg-dev .sg-dev-gh[data-level="2"] { padding-left: 32px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-gh > span { font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); }
 /* A row's name is writing; its control and value are machine labels. */
-.sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 6ch; min-height: 34px; }
+/* The value's column holds a value with its unit on one line, such as 30.0 /km. */
+.sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 9ch; min-height: 34px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-lb { font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; opacity: 1; }
-.sg-ui[data-v5] .sg-dev .sg-dev-v { font-weight: 600; opacity: 0.8; }
+.sg-ui[data-v5] .sg-dev .sg-dev-v { font-weight: 600; opacity: 0.8; white-space: nowrap; }
 .sg-ui[data-v5] .sg-dev .sg-dev-row:is(:hover, :focus-within) .sg-dev-v { opacity: 1; color: var(--acc-ink); }
 /* Options not picked step back, so the pick reads first. */
 .sg-ui[data-v5] .sg-dev .sg-seg .sg-btn:not([aria-pressed="true"]) { opacity: 0.7; }
@@ -769,6 +770,8 @@
 /* Under the hand the mark takes the plate's ink, as the label does. */
 @media (hover: hover) and (pointer: fine) { .sg-ui[data-v5] .sg-bar .sg-btn:is(:hover, [aria-expanded="true"]) .sg-caret { color: var(--acc-on); } }
 /* A group head: the mark points right while shut, down while open. */
+/* It lies under the white plate, as the name does, so the plate's blend turns it dark. */
+.sg-ui[data-v5] :is(.sg-bar, .sg-sheet) .sg-dev-gh .sg-caret { z-index: auto; }
 .sg-ui[data-v5] .sg-dev-gh .sg-caret { rotate: 135deg; translate: -2px 0; }
 .sg-ui[data-v5] .sg-dev-gh[aria-expanded="true"] .sg-caret { rotate: 225deg; translate: 0 -2px; }
 
