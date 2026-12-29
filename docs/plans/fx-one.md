@@ -155,6 +155,16 @@ The foundation, the shared kit sweep and the pilot sit in one PR from main of 20
 "Ran clean": headless Chromium on a software renderer, 2026-12-23 (Tom's yes for this PR only). All 12 pages ran on 0.170 and on 0.187 with no console error and no three.js deprecation warning. The frames match closely; the largest mean difference is 4.8 of 255, on pages with rain or wind. The five main pages also ran at High, and at 375 x 812 with reduced motion. Not covered: a real GPU, 812 x 375, the other postcard scenes, Observatory's close views.
 The edits took minutes for all five, and no toy needed a retune so far.
 
+Batch 1 (Tom, 2026-12-28: "ok"). "Code only": type check, build and tests pass; no page has run in a browser yet.
+
+| Toy | Pages | Edits besides the importmap | Checked |
+|---|---|---|---|
+| Fake Cash (`oljl`) | 1 | None | Code only |
+| Train Ride (`4y67`) | 1, and Border Run | None | Code only |
+| Fireworks (`ttc8`) | 1 | Bloom moves to `bloomPass` | Code only |
+| Frietkot (`685q`) | 2 | Bloom moves to `bloomPass` | Code only |
+| Fruit slice (`95tx`) | 1 | Bloom strength | Code only |
+
 | Order | Bean | What |
 |---|---|---|
 | 1 | `fav6` | Tom looks at the five pilot toys; record the retune time here |
