@@ -7,7 +7,7 @@ import {
   type Axis, type Limits, type Shutter,
 } from './core/dome.ts';
 import { Vector3 } from 'three';
-import { camHooks, camera, exterior, lookHooks, renderer, skyHooks, stageEl, ui } from './setup.ts';
+import { camHooks, camStart, camera, exterior, lookHooks, renderer, skyHooks, stageEl, ui } from './setup.ts';
 import { NIGHTS, SITES, bortleGlow, bortleMag, nightShiftMs } from './core/skyctl.ts';
 import { skyU } from './sky/haze.ts';
 import { renderPost, tunePost } from './post/chain.ts';
@@ -627,15 +627,20 @@ function replayShot(shot: Shot, scope = pickStart?.scope): void {
 // The rows edit the shot that shows, and the frame redraws at once.
 // A new shot sets the rows to its values.
 let camShot: Shot | null = null;
+const camFirst = new Map<Shot, ReturnType<typeof camDev.get>>();
 const CAM_KEYS: CamKey[] = ['ex', 'ey', 'ez', 'lx', 'ly', 'lz', 'fov', 'blur'];
 function camRows(): void {
   const shot = cuts.showing ? cuts.shot : null;
   if (!DEV || shot === camShot) return;
   camShot = shot;
   if (!shot) return;
+  camStart.shot = shot;
   ui.setting('cam-shot')?.set(shot);
   syncStrip();
   const v = camDev.get(shot);
+  if (!camFirst.has(shot)) camFirst.set(shot, v);
+  // A key the shot does not take keeps its last start.
+  Object.assign(camStart.at, camFirst.get(shot));
   for (const k of CAM_KEYS) {
     const h = ui.setting(`cam-${k}`);
     if (!h) continue;

@@ -62,10 +62,12 @@ Settings holds what a player may want. Builder tuning goes in the Dev menu.
 
 Shown with `?dev`.
 
-- One group per shared module, closed at first. The group holds every setting of that module. Never list a module's settings one by one beside the toy's own rows.
+- The shell sorts the rows into a tree: system, module, section, all closed at first. The toy's own groups stand first, under Scene. How it sorts: `docs/reference/shared/devtree.md`.
+- One line per shared module. It holds every setting of that module. Never list a module's settings one by one beside the toy's own rows.
 - The rows come from the module's front: `fxRows(FRONT, values, onChange)` of `shared/fxrows.js`, or `moduleRows()` of `shared/devrows.js` for a module with no front. Labels, tips and units are the front's. Never write such a row by hand.
 - Two modules in one system share the system's root rows: `systemRows()`.
-- Today the shell shows one group per section of a front. One closed group per module, with its sections inside, comes with `stimming-xynf`.
+- The shell also draws the search, the Changed switch and a Reset for each module. A toy never draws its own.
+- A row that the toy moves by itself gives `start` as a function. Without it the row reads as changed.
 - The toy's own rows stand in groups named for the thing they move: Camera, Lamps, Scene. No long flat list.
 - `All Dev values`, Reset is the shell's. A toy never draws its own.
 - Example: `depanneur/src/ui/bar.ts`.
