@@ -292,6 +292,20 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 | Key | `.tx-key` | Iosevka Term Slab 800 | 1em, a 1.75em hairline cap | `--tx-acc` | halo |
 | Note | `.tx-note` | B612 400 | 0.64em (9 px at least) / 1.3 | 0.03em; 42% | halo |
 
+### Reading roles
+
+One set of type for text that is read off the stage (Tom, 2026-12-14; bean `stimming-0smy`): `shared/reading.css`. `shared/annex.js` loads it and sets `data-rd` on every annex. The credits page uses the classes. The weights follow Bar v5.
+
+| Role | Class | Family and weight | Size / line | Tracking, case |
+|---|---|---|---|---|
+| Read | `.rd` | B612 400 | 17 px / 1.65 | as written |
+| Head | `.rd h3` | Iosevka Term Slab 800 | 16 px / 1.2 | `--track-bar`, caps |
+| Quote | `.rd blockquote` | Iosevka Term Slab 700 | 22 to 30 px / 1.25 | as written |
+| Label | `.rd-label` | Iosevka Term Slab 600 | 11 px / 1.6 | `--track-label`, caps |
+| Small | `.rd-small` | B612 400; names B612 700 | 13 px / 1.5 | as written |
+
+In the annex, Head is each article heading and the Attributions heading; Label is the licence line. Slab 600 is not loaded, so the browser takes the nearest weight.
+
 ### Named Rules
 
 **The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
