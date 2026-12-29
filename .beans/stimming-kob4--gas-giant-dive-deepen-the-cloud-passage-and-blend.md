@@ -4,6 +4,8 @@ title: 'Gas giant dive: deepen the cloud passage and blend into violet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T04:43:56Z
 updated_at: 2026-12-21T04:48:05Z
 parent: stimming-iyp7

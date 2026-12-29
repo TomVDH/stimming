@@ -4,6 +4,8 @@ title: 'Deep Field: performance'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T10:21:02Z
 updated_at: 2026-12-28T20:11:53Z
 parent: stimming-f492

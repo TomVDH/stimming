@@ -4,6 +4,8 @@ title: 'Star Chart: article layout, refined from the original'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T01:58:07Z
 updated_at: 2026-12-07T07:12:03Z
 ---

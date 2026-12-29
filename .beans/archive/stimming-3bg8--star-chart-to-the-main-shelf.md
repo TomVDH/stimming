@@ -3,6 +3,8 @@
 title: 'Star Chart: to the main shelf'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-11-25T07:46:04Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-e35i

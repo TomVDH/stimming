@@ -4,6 +4,8 @@ title: 'Train Ride: lakes mirror the real far shore'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T08:15:59Z
 updated_at: 2026-11-15T08:37:36Z
 parent: stimming-6z3j

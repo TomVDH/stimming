@@ -4,6 +4,8 @@ title: 'Shared rushing fog: height controls, and light for the high fog at the d
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-20T08:04:02Z
 updated_at: 2026-12-20T08:08:12Z
 parent: stimming-sayr

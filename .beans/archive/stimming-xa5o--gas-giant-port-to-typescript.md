@@ -4,6 +4,8 @@ title: 'Gas giant: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-07T04:35:31Z
 updated_at: 2026-12-07T04:51:23Z
 parent: stimming-3s8z

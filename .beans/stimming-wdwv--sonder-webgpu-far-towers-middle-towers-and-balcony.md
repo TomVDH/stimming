@@ -4,6 +4,8 @@ title: 'Sonder WebGPU: far towers, middle towers and balcony figures as TSL modu
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T21:55:16Z
 updated_at: 2026-12-19T12:40:58Z
 parent: stimming-46nv

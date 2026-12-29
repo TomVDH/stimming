@@ -4,6 +4,8 @@ title: 'Gas giant dive: draw a steeper approach through the cloud bands'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T07:05:51Z
 updated_at: 2026-12-22T07:20:41Z
 parent: stimming-xznd

@@ -3,6 +3,8 @@
 title: 'Toy: Calaeno'
 status: completed
 type: feature
+tags:
+    - toy:calaeno
 created_at: 2026-11-15T10:51:38Z
 updated_at: 2026-11-27T07:19:52Z
 ---

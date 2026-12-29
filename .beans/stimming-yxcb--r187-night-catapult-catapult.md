@@ -10,6 +10,7 @@ tags:
     - shelf:slate
     - tier:t1
     - score:17
+    - toy:catapult
 created_at: 2026-12-08T05:20:50Z
 updated_at: 2026-12-08T05:20:50Z
 parent: stimming-1ls8

@@ -10,6 +10,7 @@ tags:
     - shelf:main
     - tier:t3
     - score:17
+    - toy:cauldron
 created_at: 2026-12-08T05:20:44Z
 updated_at: 2026-12-08T05:20:44Z
 parent: stimming-1ls8

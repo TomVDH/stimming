@@ -3,6 +3,8 @@
 title: 'Prism: audit fixes (shaded adds, tall layout)'
 status: completed
 type: bug
+tags:
+    - toy:prism
 created_at: 2026-11-09T19:29:13Z
 updated_at: 2026-11-09T19:29:13Z
 parent: stimming-ubwe

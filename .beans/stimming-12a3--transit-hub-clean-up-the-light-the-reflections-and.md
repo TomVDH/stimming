@@ -4,6 +4,8 @@ title: 'Transit hub: clean up the light, the reflections and the settings'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T07:00:03Z
 updated_at: 2026-12-25T07:17:02Z
 parent: stimming-vr8w

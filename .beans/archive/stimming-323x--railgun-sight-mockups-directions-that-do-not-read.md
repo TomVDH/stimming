@@ -3,6 +3,8 @@
 title: 'Railgun: Sight mockups, directions that do not read as a tank sight'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:20:28Z
 updated_at: 2026-11-12T08:20:28Z
 parent: stimming-f793

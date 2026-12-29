@@ -3,6 +3,8 @@
 title: 'Star Chart: last pass, then final and locked'
 status: in-progress
 type: feature
+tags:
+    - toy:starchart
 created_at: 2026-12-20T07:13:17Z
 updated_at: 2026-12-20T07:13:17Z
 ---

@@ -88,7 +88,7 @@ Tom, 2026-12-23: the tram must "turn off at the roundabout" and "cross the stree
 ## Controls
 
 <!-- gen:bar -->
-Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+Bar: Signal Stim (`docs/reference/bar.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|
@@ -130,7 +130,7 @@ A block with depth and a camera that turns round it is a Scene.
 | `shared/intro.js` | `intro` |
 | `shared/trafficsim.js` | Paths, lanes that paths share, lights, and the drivers; Dev group "Traffic sim" |
 | `shared/probegi.js`, `probegi-fx.js`, `gl.js` | `makeProbeGI`, `PROBEGI_FX`, `linked`: the bounced light; Dev group "Probe GI" |
-| `shared/diorama/` | The kit under all of it: parts, cutaway, surfaces, light, rays, rain, camera, day, loop, crowd. Guide: `docs/guides/diorama.md` |
+| `shared/diorama/` | The kit under all of it: parts, cutaway, surfaces, light, rays, rain, camera, day, loop, crowd. Guide: `docs/build/diorama.md` |
 | `shared/surfaces-gl.js` | `makeSurfacesGL`: the relief tiles, concrete, pavers, painted metal and steel |
 | `shared/fxrows.js` | `fxRows`: the Dev rows of a shared effect |
 | `shared/figures.js` | `FIG_CARD_VS`, `FIG_GLSL`, `figureCards`: the people |

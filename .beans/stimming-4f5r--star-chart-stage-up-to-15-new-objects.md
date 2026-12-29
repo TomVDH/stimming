@@ -4,6 +4,8 @@ title: 'Star Chart: stage up to 15 new objects'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:21:09Z
 updated_at: 2026-12-06T19:21:14Z
 parent: stimming-e35i

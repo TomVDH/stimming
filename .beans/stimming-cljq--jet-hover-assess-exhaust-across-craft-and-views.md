@@ -4,6 +4,8 @@ title: 'Jet hover: assess exhaust across craft and views'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-20T10:52:26Z
 updated_at: 2026-12-20T10:54:07Z
 parent: stimming-ay6n

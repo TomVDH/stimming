@@ -3,6 +3,8 @@
 title: 'Prism: Spectrogram piece'
 status: completed
 type: task
+tags:
+    - toy:prism
 created_at: 2026-11-09T23:44:10Z
 updated_at: 2026-11-09T23:44:10Z
 parent: stimming-ubwe

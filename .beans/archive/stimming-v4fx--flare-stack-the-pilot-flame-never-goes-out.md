@@ -3,6 +3,8 @@
 title: 'Flare stack: the pilot flame never goes out'
 status: completed
 type: task
+tags:
+    - toy:flarestack
 created_at: 2026-12-06T22:19:06Z
 updated_at: 2026-12-06T22:19:06Z
 parent: stimming-dx20

@@ -4,6 +4,8 @@ title: 'Gas giant dive: slanted exterior reflection and shake-driven cabin mix'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T07:51:52Z
 updated_at: 2026-12-21T08:15:04Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Gas giant dive: recorded thunder and stretched echo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:12:24Z
 updated_at: 2026-12-21T18:18:08Z
 ---

@@ -3,6 +3,8 @@
 title: 'Window seat: storm pass 3 (woven cloudscape, wing fog, fewer beads)'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-09T09:30:37Z
 updated_at: 2026-11-09T09:30:37Z
 parent: stimming-w1nd

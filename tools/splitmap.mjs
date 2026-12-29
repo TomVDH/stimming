@@ -1,6 +1,6 @@
 // Split map: lists each top-level part of a toy's main.ts and its move phase.
 // Usage: node tools/splitmap.mjs <toy-id> [--json] [--src <folder>]
-// Guide: docs/guides/split-toy.md.
+// Guide: docs/reference/split-tool.md.
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';

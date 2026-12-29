@@ -3,6 +3,8 @@
 title: 'Transit hub: a big crossroads with three lanes each way'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-23T20:17:24Z
 updated_at: 2026-12-23T20:17:24Z
 parent: stimming-vr8w

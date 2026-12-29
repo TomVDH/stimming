@@ -4,6 +4,8 @@ title: 'Planetarium: far world articles take the archive sizes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:52:39Z
 updated_at: 2026-12-07T07:04:09Z
 parent: stimming-f492

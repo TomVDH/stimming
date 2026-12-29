@@ -3,6 +3,8 @@
 title: 'Pop field: bar to the control bar standard'
 status: completed
 type: task
+tags:
+    - toy:pop
 created_at: 2026-11-03T20:36:03Z
 updated_at: 2026-11-03T20:36:03Z
 parent: stimming-wzxt

@@ -4,6 +4,8 @@ title: 'Dépanneur: the shop front from Blender, on the stair trial''s branch'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T09:46:16Z
 updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr

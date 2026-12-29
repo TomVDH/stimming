@@ -10,6 +10,7 @@ tags:
     - shelf:slate
     - tier:t3
     - score:10
+    - toy:lathe
 created_at: 2026-12-08T05:20:48Z
 updated_at: 2026-12-08T05:20:48Z
 parent: stimming-dkf8

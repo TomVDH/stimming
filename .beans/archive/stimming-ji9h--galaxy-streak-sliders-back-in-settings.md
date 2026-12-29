@@ -4,6 +4,8 @@ title: 'Galaxy: streak sliders back in Settings'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-03T23:17:29Z
 updated_at: 2026-11-03T23:19:08Z
 parent: stimming-ocok

@@ -11,7 +11,7 @@ Clean.
 ### Major
 
 **A click on the glyph does nothing for the first second and a half**
-- **What happens:** Pointing starts the wordmark beat; the links take a click only after about 1.4 s, and land at 1.7 s. Before that, a click falls on the wordmark letters, which have no handler. The spec says "A click goes to the menu" (`docs/plans/bar-v3.md`, The way back).
+- **What happens:** Pointing starts the wordmark beat; the links take a click only after about 1.4 s, and land at 1.7 s. Before that, a click falls on the wordmark letters, which have no handler. The spec says "A click goes to the menu" (`docs/reference/bar.md`, The way back).
 - **Why it matters:** A person who knows where the glyph leads points and clicks at once, and nothing happens; they click again or give up.
 - **Breaks:** flexibility and efficiency of use; visibility of system status.
 - **Change:** Make the glyph itself go to the menu from the first frame, and let the reveal play over it.

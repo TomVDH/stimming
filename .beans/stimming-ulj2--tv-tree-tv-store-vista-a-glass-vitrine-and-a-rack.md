@@ -3,6 +3,8 @@
 title: 'TV tree: TV store vista, a glass vitrine and a rack full of TVs'
 status: draft
 type: feature
+tags:
+    - toy:tvtree
 created_at: 2026-12-07T03:44:03Z
 updated_at: 2026-12-07T03:44:03Z
 ---

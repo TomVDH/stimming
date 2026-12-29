@@ -3,6 +3,8 @@
 title: 'East Van: retire the bake pipeline'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-12-02T07:48:15Z
 updated_at: 2026-12-05T20:15:00Z
 ---

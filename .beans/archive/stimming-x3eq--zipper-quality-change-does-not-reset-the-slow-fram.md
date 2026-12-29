@@ -3,6 +3,8 @@
 title: 'zipper: quality change does not reset the slow-frame step'
 status: completed
 type: bug
+tags:
+    - toy:zipper
 created_at: 2026-11-15T07:10:41Z
 updated_at: 2026-12-05T02:03:41Z
 parent: stimming-3s8z

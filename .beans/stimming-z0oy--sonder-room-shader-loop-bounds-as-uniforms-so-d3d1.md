@@ -4,6 +4,8 @@ title: 'Sonder: room shader loop bounds as uniforms, so D3D11 cannot unroll them
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-15T19:16:26Z
 updated_at: 2026-12-17T09:04:26Z
 parent: stimming-msj1

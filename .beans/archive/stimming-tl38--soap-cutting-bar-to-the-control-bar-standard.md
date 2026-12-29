@@ -4,6 +4,8 @@ title: 'Soap cutting: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:soap
 created_at: 2026-11-03T20:43:55Z
 updated_at: 2026-11-03T20:47:02Z
 parent: stimming-4mty

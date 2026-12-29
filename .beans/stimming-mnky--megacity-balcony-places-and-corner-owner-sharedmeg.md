@@ -4,6 +4,8 @@ title: 'Megacity: balcony places and corner owner (shared/megacity/vancouver.js)
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-15T07:46:11Z
 updated_at: 2026-12-23T08:00:00Z
 parent: stimming-msj1

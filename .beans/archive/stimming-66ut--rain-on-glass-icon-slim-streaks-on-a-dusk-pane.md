@@ -4,6 +4,8 @@ title: 'Rain on glass icon: winded streaks on a dusk pane'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T22:23:12Z
 updated_at: 2026-11-03T22:27:23Z
 parent: stimming-io49

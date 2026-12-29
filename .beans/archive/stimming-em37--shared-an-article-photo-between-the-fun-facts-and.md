@@ -4,6 +4,8 @@ title: 'Shared: an article photo between the fun facts and About'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:15Z
 updated_at: 2026-12-08T08:17:24Z
 parent: stimming-aenj

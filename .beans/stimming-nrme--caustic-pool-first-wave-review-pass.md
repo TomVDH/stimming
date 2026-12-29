@@ -4,6 +4,8 @@ title: 'Caustic pool: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-14T03:23:27Z
 updated_at: 2026-12-26T11:47:17Z
 parent: stimming-e74b

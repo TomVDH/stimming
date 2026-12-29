@@ -4,6 +4,8 @@ title: 'Toy: Pressure washer'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:washer
 created_at: 2026-11-15T08:51:09Z
 updated_at: 2026-11-27T07:19:52Z
 ---

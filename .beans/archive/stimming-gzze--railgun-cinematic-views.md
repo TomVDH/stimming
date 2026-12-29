@@ -3,6 +3,8 @@
 title: 'Railgun: cinematic views'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:18:48Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

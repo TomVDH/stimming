@@ -4,6 +4,8 @@ title: 'Dépanneur: finish the bottle crates, black bags and sill powder'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T23:08:47Z
 updated_at: 2026-12-22T23:17:45Z
 parent: stimming-sayr

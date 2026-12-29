@@ -4,6 +4,8 @@ title: 'Toy: Lighthouse lens'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-12-13T10:15:34Z
 updated_at: 2026-12-13T11:44:26Z
 ---

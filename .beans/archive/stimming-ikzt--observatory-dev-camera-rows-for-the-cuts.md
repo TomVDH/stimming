@@ -4,6 +4,8 @@ title: 'Observatory: Dev camera rows for the cuts'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:22:53Z
 updated_at: 2026-11-18T03:13:28Z
 parent: stimming-wqq9

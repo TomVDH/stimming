@@ -3,6 +3,8 @@
 title: 'East Van look: Toy-town, true 3D'
 status: completed
 type: decision
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:34:45Z
 updated_at: 2026-11-10T10:34:45Z
 parent: stimming-guw5

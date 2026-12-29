@@ -4,6 +4,8 @@ title: 'Fireworks: trial the shared seascape (Ocean card)'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-12-14T00:34:42Z
 updated_at: 2026-12-14T00:57:59Z
 blocked_by:

@@ -4,6 +4,8 @@ title: 'Deep Field: the Cartwheel'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T06:37:16Z
 updated_at: 2026-12-07T08:47:50Z
 parent: stimming-nps0

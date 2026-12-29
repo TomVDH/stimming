@@ -4,6 +4,8 @@ title: 'Menu: Lab tile for Beiaard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:beiaard
 created_at: 2026-11-30T04:14:07Z
 updated_at: 2026-11-30T04:14:52Z
 parent: stimming-c5az

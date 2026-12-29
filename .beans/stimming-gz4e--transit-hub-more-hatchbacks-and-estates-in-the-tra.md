@@ -4,6 +4,8 @@ title: 'Transit hub: more hatchbacks and estates in the traffic'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:39:09Z
 updated_at: 2026-12-25T10:48:44Z
 parent: stimming-vr8w

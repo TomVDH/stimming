@@ -4,6 +4,8 @@ title: 'Star Chart: pair 1, white dwarf faces; Vega and Regulus equators'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:52:56Z
 updated_at: 2026-12-07T04:56:06Z
 parent: stimming-e35i

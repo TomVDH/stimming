@@ -4,6 +4,8 @@ title: 'Tornado alley: model the pickups, chasers and trees'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T16:13:07Z
 updated_at: 2026-11-17T21:29:02Z
 parent: stimming-dwwg

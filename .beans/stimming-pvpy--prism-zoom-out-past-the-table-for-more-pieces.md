@@ -3,6 +3,8 @@
 title: 'Prism: zoom out past the table, for more pieces'
 status: draft
 type: feature
+tags:
+    - toy:prism
 created_at: 2026-12-15T00:32:43Z
 updated_at: 2026-12-15T00:32:43Z
 ---

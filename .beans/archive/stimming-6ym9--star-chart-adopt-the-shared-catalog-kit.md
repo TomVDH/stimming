@@ -4,6 +4,8 @@ title: 'Star Chart: adopt the shared catalog kit'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T21:53:50Z
 updated_at: 2026-12-13T11:29:00Z
 parent: stimming-f492

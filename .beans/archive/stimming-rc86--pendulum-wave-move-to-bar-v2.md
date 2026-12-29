@@ -4,6 +4,8 @@ title: 'Pendulum wave: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pendulum
 created_at: 2026-11-09T11:09:43Z
 updated_at: 2026-11-09T11:17:24Z
 parent: stimming-80dc

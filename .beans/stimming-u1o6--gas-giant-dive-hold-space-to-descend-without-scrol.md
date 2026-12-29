@@ -4,6 +4,8 @@ title: 'Gas giant dive: hold Space to descend without scrolling'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:40:43Z
 updated_at: 2026-12-20T21:41:35Z
 parent: stimming-iyp7

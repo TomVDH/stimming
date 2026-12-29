@@ -4,6 +4,8 @@ title: 'Transit hub: step 1, the grey section'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T11:48:33Z
 updated_at: 2026-12-23T12:13:28Z
 parent: stimming-vr8w

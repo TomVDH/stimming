@@ -4,6 +4,8 @@ title: 'Sonder: diagnose and reduce slow WebGPU frames in play'
 status: completed
 type: bug
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-22T07:27:17Z
 updated_at: 2026-12-22T07:48:18Z
 ---

@@ -4,6 +4,8 @@ title: 'Star Chart: sound on by default, and any key wakes it'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:10:13Z
 updated_at: 2026-11-25T09:11:05Z
 parent: stimming-e35i

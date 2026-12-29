@@ -3,6 +3,8 @@
 title: 'Walker: port to TypeScript'
 status: in-progress
 type: task
+tags:
+    - toy:walker
 created_at: 2026-12-14T22:20:30Z
 updated_at: 2026-12-14T22:20:30Z
 ---

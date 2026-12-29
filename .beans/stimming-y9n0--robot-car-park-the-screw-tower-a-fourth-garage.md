@@ -4,6 +4,8 @@ title: 'Robot car park: the Screw tower, a fourth garage'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T23:08:31Z
 updated_at: 2026-12-24T09:43:35Z
 parent: stimming-i9j0

@@ -4,6 +4,8 @@ title: 'S 4417 b: inner frame materials, buckling and pressure cracks'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T07:18:02Z
 updated_at: 2026-12-27T08:11:40Z
 parent: stimming-xznd

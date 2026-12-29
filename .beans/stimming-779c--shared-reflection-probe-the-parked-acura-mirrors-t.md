@@ -3,6 +3,8 @@
 title: 'Shared reflection probe: the parked Acura mirrors the real lane'
 status: in-progress
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T21:56:46Z
 updated_at: 2026-12-28T21:56:46Z
 parent: stimming-fyt4

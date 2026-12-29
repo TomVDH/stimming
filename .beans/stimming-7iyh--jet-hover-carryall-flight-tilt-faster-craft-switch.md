@@ -3,6 +3,8 @@
 title: 'Jet hover: carryall flight tilt, faster craft switch, Craft and View trays'
 status: in-progress
 type: task
+tags:
+    - toy:jethover
 created_at: 2026-12-14T10:19:44Z
 updated_at: 2026-12-14T10:19:44Z
 parent: stimming-ay6n

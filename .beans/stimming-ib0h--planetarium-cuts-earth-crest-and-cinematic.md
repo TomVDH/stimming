@@ -4,6 +4,8 @@ title: 'Planetarium cuts: Earth crest and cinematic'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:56Z
 updated_at: 2026-12-07T08:23:20Z
 parent: stimming-pgbj

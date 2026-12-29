@@ -4,6 +4,8 @@ title: 'Toy: Glow paper'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:glow
 created_at: 2026-11-08T10:07:10Z
 updated_at: 2026-11-27T07:19:52Z
 ---

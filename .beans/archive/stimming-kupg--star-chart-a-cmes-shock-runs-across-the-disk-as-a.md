@@ -4,6 +4,8 @@ title: 'Star Chart: a CME''s shock runs across the disk as a wave'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:47:49Z
 updated_at: 2026-12-07T00:59:22Z
 parent: stimming-e35i

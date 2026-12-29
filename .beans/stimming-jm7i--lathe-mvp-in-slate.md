@@ -4,6 +4,8 @@ title: 'Lathe: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:lathe
 created_at: 2026-12-06T19:48:12Z
 updated_at: 2026-12-07T03:36:09Z
 parent: stimming-p0bu

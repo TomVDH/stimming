@@ -4,6 +4,8 @@ title: 'Steelworks: MVP, the tap and the iron run'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:steelworks
 created_at: 2026-11-23T09:35:39Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

@@ -4,6 +4,8 @@ title: 'Honey coil: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: low
+tags:
+    - toy:honey
 created_at: 2026-11-30T08:47:09Z
 updated_at: 2026-12-19T11:45:33Z
 parent: stimming-5dri

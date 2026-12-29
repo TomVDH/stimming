@@ -4,6 +4,8 @@ title: 'East Van: windows, the skate shop corner, a wider Corner with East 3rd'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:18:16Z
 updated_at: 2026-11-15T06:25:00Z
 parent: stimming-guw5

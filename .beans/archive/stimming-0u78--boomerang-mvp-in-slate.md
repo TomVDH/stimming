@@ -4,6 +4,8 @@ title: 'Boomerang: MVP in Slate'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:boomerang
 created_at: 2026-12-06T23:59:58Z
 updated_at: 2026-12-09T00:32:13Z
 parent: stimming-p0bu

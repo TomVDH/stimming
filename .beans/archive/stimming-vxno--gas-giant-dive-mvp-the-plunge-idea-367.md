@@ -4,6 +4,8 @@ title: 'Gas giant dive: MVP, the plunge (idea 367)'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-23T09:38:54Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

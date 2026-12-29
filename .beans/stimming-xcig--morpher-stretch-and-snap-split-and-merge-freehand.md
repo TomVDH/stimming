@@ -4,6 +4,8 @@ title: 'Morpher: stretch and snap, split and merge, freehand shapes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:morpher
 created_at: 2026-12-20T20:34:46Z
 updated_at: 2026-12-20T21:12:58Z
 ---

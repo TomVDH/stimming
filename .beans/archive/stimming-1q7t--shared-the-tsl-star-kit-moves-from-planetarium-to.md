@@ -4,6 +4,8 @@ title: 'Shared: the TSL star kit moves from Planetarium to shared/star'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-13T11:41:39Z
 updated_at: 2026-12-13T11:46:31Z
 parent: stimming-d3t9

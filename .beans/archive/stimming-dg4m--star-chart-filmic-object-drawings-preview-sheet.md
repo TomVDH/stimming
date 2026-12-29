@@ -4,6 +4,8 @@ title: 'Star Chart: filmic object drawings, preview sheet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-08T05:41:40Z
 updated_at: 2026-12-08T06:26:43Z
 ---

@@ -3,6 +3,8 @@
 title: 'Window seat: sluggish, real controls; Up dives, Down climbs'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-15T11:15:40Z
 updated_at: 2026-11-15T11:15:40Z
 parent: stimming-w1nd

@@ -4,6 +4,8 @@ title: 'Toy: Salt flat'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:saltflat
 created_at: 2026-12-13T10:24:57Z
 updated_at: 2026-12-13T11:41:01Z
 ---

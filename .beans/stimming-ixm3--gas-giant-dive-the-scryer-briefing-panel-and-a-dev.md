@@ -4,6 +4,8 @@ title: 'Gas giant dive: the Scryer briefing panel and a Dev settings cleanup'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T01:10:45Z
 updated_at: 2026-12-23T08:44:39Z
 parent: stimming-xznd

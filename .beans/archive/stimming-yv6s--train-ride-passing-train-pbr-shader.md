@@ -4,6 +4,8 @@ title: 'Train ride: passing train PBR shader'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-16T23:23:06Z
 updated_at: 2026-11-16T23:41:42Z
 parent: stimming-6z3j

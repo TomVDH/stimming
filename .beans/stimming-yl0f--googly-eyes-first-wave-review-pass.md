@@ -4,6 +4,8 @@ title: 'Googly eyes: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:eyes
 created_at: 2026-12-13T22:57:31Z
 updated_at: 2026-12-14T03:46:36Z
 parent: stimming-e74b

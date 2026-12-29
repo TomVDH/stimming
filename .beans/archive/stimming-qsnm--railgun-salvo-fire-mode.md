@@ -4,6 +4,8 @@ title: 'Railgun: Salvo fire mode'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:32:09Z
 updated_at: 2026-11-12T16:44:07Z
 ---

@@ -4,6 +4,8 @@ title: 'Environment: a layer pass can say when it draws nothing'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T07:31:25Z
 updated_at: 2026-11-29T07:32:52Z
 parent: stimming-dwwg

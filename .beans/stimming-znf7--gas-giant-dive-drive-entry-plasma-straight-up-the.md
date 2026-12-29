@@ -4,6 +4,8 @@ title: 'Gas giant dive: drive entry plasma straight up the port'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T09:01:12Z
 updated_at: 2026-12-21T09:07:02Z
 parent: stimming-xznd

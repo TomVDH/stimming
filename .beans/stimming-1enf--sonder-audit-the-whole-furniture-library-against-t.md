@@ -4,6 +4,8 @@ title: 'Sonder: audit the whole furniture library against the hybrid converter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-28T04:13:41Z
 updated_at: 2026-12-28T04:20:06Z
 parent: stimming-msj1

@@ -4,6 +4,8 @@ title: 'Railgun: push the impact pressure front through the clouds'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:29:39Z
 updated_at: 2026-12-20T11:22:51Z
 parent: stimming-5djl

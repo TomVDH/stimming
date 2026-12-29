@@ -4,6 +4,8 @@ title: 'Transit hub: three.js 0.170 to 0.187, the same picture'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T22:18:18Z
 updated_at: 2026-12-28T23:00:45Z
 parent: stimming-wvxe

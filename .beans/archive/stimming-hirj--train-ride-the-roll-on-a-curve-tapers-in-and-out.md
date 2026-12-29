@@ -3,6 +3,8 @@
 title: 'Train ride: the roll on a curve tapers in and out'
 status: completed
 type: task
+tags:
+    - toy:trainride
 created_at: 2026-11-18T01:46:00Z
 updated_at: 2026-11-18T01:46:00Z
 ---

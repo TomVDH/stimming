@@ -3,6 +3,8 @@
 title: 'Caustic pool: a safe start for the graphics chip'
 status: completed
 type: task
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:48Z
 updated_at: 2026-12-24T05:19:48Z
 parent: stimming-nrme

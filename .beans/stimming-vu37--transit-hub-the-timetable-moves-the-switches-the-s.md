@@ -4,6 +4,8 @@ title: 'Transit hub: the timetable moves the switches, the shunter and the two-f
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T00:30:36Z
 updated_at: 2026-12-25T00:36:13Z
 parent: stimming-walm

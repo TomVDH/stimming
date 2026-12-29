@@ -4,6 +4,8 @@ title: 'Star Chart: tap bursts bring a storm, quiet spells come and go'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T04:44:39Z
 updated_at: 2026-12-07T06:15:58Z
 parent: stimming-e35i

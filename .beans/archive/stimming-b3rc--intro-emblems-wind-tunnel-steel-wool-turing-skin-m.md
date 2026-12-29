@@ -3,6 +3,10 @@
 title: 'Intro emblems: Wind tunnel, Steel wool, Turing skin, Music box'
 status: completed
 type: task
+tags:
+    - toy:windtunnel
+    - toy:steelwool
+    - toy:musicbox
 created_at: 2026-12-01T05:39:16Z
 updated_at: 2026-12-01T05:39:16Z
 ---

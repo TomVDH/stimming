@@ -4,6 +4,8 @@ title: 'Railgun: storm volumes take blast, bolt and rock light; flat cloud layer
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T03:11:43Z
 updated_at: 2026-11-17T06:21:24Z
 parent: stimming-626s

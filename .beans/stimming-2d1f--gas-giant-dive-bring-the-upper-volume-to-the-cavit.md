@@ -4,6 +4,8 @@ title: 'Gas giant dive: bring the upper volume to the cavity floor'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T04:28:37Z
 updated_at: 2026-12-21T04:34:53Z
 parent: stimming-iyp7

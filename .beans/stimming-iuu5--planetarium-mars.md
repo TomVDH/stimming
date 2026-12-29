@@ -4,6 +4,8 @@ title: 'Planetarium: Mars'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:11:39Z
 updated_at: 2026-12-07T08:30:16Z
 parent: stimming-f492

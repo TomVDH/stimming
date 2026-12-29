@@ -4,6 +4,8 @@ title: 'Toy: Jacob''s ladder'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:ladder
 created_at: 2026-11-16T08:32:06Z
 updated_at: 2026-11-27T07:19:52Z
 ---

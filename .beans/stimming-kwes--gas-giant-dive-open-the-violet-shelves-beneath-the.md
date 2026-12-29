@@ -4,6 +4,8 @@ title: 'Gas giant dive: open the violet shelves beneath the water deck'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T06:37:51Z
 updated_at: 2026-12-21T06:47:45Z
 parent: stimming-xznd

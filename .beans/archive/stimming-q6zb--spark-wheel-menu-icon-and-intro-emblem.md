@@ -4,6 +4,8 @@ title: 'Spark wheel: menu icon and intro emblem'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-15T06:58:02Z
 updated_at: 2026-11-15T09:04:04Z
 ---

@@ -4,6 +4,8 @@ title: 'Planetarium: camera cuts per world, picked under Dev or with C'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T03:14:26Z
 updated_at: 2026-12-07T03:49:57Z
 parent: stimming-f492

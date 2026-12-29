@@ -4,6 +4,8 @@ title: 'Soup cauldron: S-tier upgrades'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-29T05:20:28Z
 updated_at: 2026-11-30T01:21:01Z
 parent: stimming-fskg

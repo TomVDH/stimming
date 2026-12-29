@@ -4,6 +4,8 @@ title: 'Caustic pool: a freer camera, down to a low view across the water'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:53Z
 updated_at: 2026-12-24T09:16:35Z
 parent: stimming-nrme

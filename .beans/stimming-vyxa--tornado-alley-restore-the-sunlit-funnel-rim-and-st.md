@@ -4,6 +4,8 @@ title: 'Tornado alley: restore the sunlit funnel rim and storm contrast'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-12-27T06:24:18Z
 updated_at: 2026-12-27T07:04:39Z
 parent: stimming-dwwg

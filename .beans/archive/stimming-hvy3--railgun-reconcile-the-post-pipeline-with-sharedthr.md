@@ -4,6 +4,8 @@ title: 'Railgun: reconcile the post pipeline with shared/three-post'
 status: scrapped
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-09T22:21:20Z
 updated_at: 2026-12-09T22:40:44Z
 ---

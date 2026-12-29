@@ -4,6 +4,8 @@ title: 'Terrarium: dark indigo discs on the glass during a mist'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-12-24T11:46:21Z
 updated_at: 2026-12-24T18:45:48Z
 ---

@@ -6,6 +6,7 @@ type: task
 priority: low
 tags:
     - lane:claude
+    - toy:washer
 created_at: 2026-12-18T19:14:15Z
 updated_at: 2026-12-18T19:14:15Z
 ---

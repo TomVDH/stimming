@@ -4,6 +4,8 @@ title: 'Terrarium: camera rows in the Dev sheet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-12-24T19:07:00Z
 updated_at: 2026-12-24T19:17:50Z
 ---

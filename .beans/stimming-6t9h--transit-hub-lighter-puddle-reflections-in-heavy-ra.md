@@ -4,6 +4,8 @@ title: 'Transit hub: lighter puddle reflections in heavy rain'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:42:36Z
 updated_at: 2026-12-25T10:48:44Z
 parent: stimming-vr8w

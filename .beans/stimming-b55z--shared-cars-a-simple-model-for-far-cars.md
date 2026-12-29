@@ -4,6 +4,8 @@ title: 'Shared cars: a simple model for far cars'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T12:21:31Z
 updated_at: 2026-12-23T20:09:36Z
 parent: stimming-i9j0

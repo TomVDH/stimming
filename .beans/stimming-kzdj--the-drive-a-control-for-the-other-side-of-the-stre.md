@@ -3,6 +3,8 @@
 title: 'The Drive: a control for the other side of the street'
 status: completed
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-28T09:45:34Z
 updated_at: 2026-12-28T09:45:34Z
 parent: stimming-swwu

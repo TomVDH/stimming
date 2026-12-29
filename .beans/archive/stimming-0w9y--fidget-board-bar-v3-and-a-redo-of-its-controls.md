@@ -3,6 +3,8 @@
 title: 'Fidget board: Bar v3 and a redo of its controls'
 status: completed
 type: task
+tags:
+    - toy:fidget
 created_at: 2026-11-17T20:39:26Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-a5rs

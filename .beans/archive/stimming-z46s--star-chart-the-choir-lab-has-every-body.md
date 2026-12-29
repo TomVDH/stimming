@@ -3,6 +3,8 @@
 title: 'Star Chart: the choir lab has every body'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-11-25T07:34:23Z
 updated_at: 2026-11-25T07:34:23Z
 parent: stimming-e35i

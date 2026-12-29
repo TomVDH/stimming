@@ -4,6 +4,8 @@ title: 'Volcano: dread, the sky goes blood red'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T11:29:10Z
 updated_at: 2026-12-25T11:42:06Z
 parent: stimming-xexs

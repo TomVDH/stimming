@@ -4,6 +4,8 @@ title: 'Heat putty: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:putty
 created_at: 2026-11-09T17:11:12Z
 updated_at: 2026-11-09T17:15:13Z
 parent: stimming-80dc

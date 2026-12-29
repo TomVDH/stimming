@@ -4,6 +4,8 @@ title: 'Planetarium cuts: Mercury crest'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:56Z
 updated_at: 2026-12-07T07:24:01Z
 parent: stimming-pgbj

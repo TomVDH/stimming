@@ -4,6 +4,8 @@ title: 'Wind tunnel: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:windtunnel
 created_at: 2026-12-07T21:08:23Z
 updated_at: 2026-12-09T00:35:14Z
 parent: stimming-3s8z

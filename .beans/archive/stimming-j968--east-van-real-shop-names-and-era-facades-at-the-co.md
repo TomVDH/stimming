@@ -3,6 +3,8 @@
 title: 'East Van: real shop names and era facades at the Corner'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:58:12Z
 updated_at: 2026-11-15T05:58:12Z
 parent: stimming-guw5

@@ -3,6 +3,8 @@
 title: 'Window seat: wing in daytime fog, tip lights, flex damping, curved winglet'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-15T09:26:56Z
 updated_at: 2026-11-15T09:26:56Z
 parent: stimming-w1nd

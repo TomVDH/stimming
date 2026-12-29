@@ -4,6 +4,8 @@ title: 'ShadyOS: rename to AnnaOS'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-30T21:42:02Z
 updated_at: 2026-11-30T21:42:39Z
 ---

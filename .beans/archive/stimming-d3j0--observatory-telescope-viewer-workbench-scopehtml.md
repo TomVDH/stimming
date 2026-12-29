@@ -3,6 +3,8 @@
 title: 'Observatory: telescope viewer workbench (scope.html)'
 status: completed
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-22T09:53:12Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

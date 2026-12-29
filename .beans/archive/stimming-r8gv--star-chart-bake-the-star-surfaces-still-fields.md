@@ -4,6 +4,8 @@ title: 'Star Chart: bake the star surface''s still fields'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T00:58:31Z
 updated_at: 2026-12-07T01:09:17Z
 parent: stimming-e35i

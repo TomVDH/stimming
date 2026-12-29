@@ -3,6 +3,8 @@
 title: 'Planetarium: a tap for every world'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:34:47Z
 updated_at: 2026-12-07T08:34:47Z
 parent: stimming-g1wh

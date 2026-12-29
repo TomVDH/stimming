@@ -4,6 +4,8 @@ title: 'Transit hub: a cross-section with street, rail, monorail and subway (mas
 status: in-progress
 type: epic
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T11:43:02Z
 updated_at: 2026-12-23T11:48:33Z
 ---

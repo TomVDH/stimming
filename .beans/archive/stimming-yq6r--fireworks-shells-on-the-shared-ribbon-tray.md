@@ -4,6 +4,8 @@ title: 'Fireworks: shells on the shared ribbon tray'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-11-29T09:23:24Z
 updated_at: 2026-11-29T09:26:28Z
 parent: stimming-vz5b

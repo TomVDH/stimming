@@ -3,6 +3,8 @@
 title: Albedo takes the lab scene's sky, clouds, surfaces and airplane
 status: in-progress
 type: task
+tags:
+    - toy:albedo
 created_at: 2026-12-20T21:07:52Z
 updated_at: 2026-12-20T21:07:52Z
 parent: stimming-rdgr

@@ -3,6 +3,8 @@
 title: 'Planetarium: HD 189733 b, the blue glass-rain giant'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:29Z
 updated_at: 2026-12-07T07:12:29Z
 parent: stimming-f492

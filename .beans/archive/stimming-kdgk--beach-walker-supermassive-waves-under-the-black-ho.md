@@ -3,6 +3,8 @@
 title: 'Beach walker: supermassive waves under the black hole'
 status: completed
 type: task
+tags:
+    - toy:walker
 created_at: 2026-11-03T23:44:00Z
 updated_at: 2026-11-03T23:44:00Z
 parent: stimming-i6a3

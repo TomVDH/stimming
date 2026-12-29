@@ -3,6 +3,8 @@
 title: 'Volcano: the ash cloud on the ground'
 status: in-progress
 type: task
+tags:
+    - toy:volcano
 created_at: 2026-12-25T12:27:17Z
 updated_at: 2026-12-25T12:27:17Z
 parent: stimming-xexs

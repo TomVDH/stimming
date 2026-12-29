@@ -4,6 +4,8 @@ title: 'Soup surface: bubbles leave rings in the skin'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:15Z
 updated_at: 2026-11-17T22:17:07Z
 parent: stimming-fskg

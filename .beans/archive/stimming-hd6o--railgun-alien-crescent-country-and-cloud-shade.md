@@ -3,6 +3,8 @@
 title: 'Railgun: alien crescent country and cloud shade'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T08:46:47Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

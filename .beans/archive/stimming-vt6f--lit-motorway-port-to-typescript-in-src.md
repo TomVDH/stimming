@@ -4,6 +4,8 @@ title: 'Lit motorway: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:motorway
 created_at: 2026-12-07T07:46:46Z
 updated_at: 2026-12-07T08:12:17Z
 parent: stimming-3s8z

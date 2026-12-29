@@ -4,6 +4,8 @@ title: 'Crinkle foil: improve material fidelity'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:foil
 created_at: 2026-11-27T22:21:13Z
 updated_at: 2026-11-27T22:32:00Z
 ---

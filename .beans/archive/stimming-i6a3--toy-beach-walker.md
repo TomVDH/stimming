@@ -4,6 +4,8 @@ title: 'Toy: Beach walker'
 status: completed
 type: epic
 priority: normal
+tags:
+    - toy:walker
 created_at: 2026-11-03T09:55:39Z
 updated_at: 2026-11-03T22:14:47Z
 parent: stimming-ft0e

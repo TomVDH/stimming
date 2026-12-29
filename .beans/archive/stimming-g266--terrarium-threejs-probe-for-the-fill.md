@@ -3,6 +3,8 @@
 title: 'Terrarium: three.js probe for the fill'
 status: completed
 type: spike
+tags:
+    - toy:terrarium
 created_at: 2026-11-16T20:57:33Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-ral1

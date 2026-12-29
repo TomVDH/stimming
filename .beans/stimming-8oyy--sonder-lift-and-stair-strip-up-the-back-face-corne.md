@@ -4,6 +4,8 @@ title: 'Sonder: lift and stair strip up the back face, corner tower first'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T20:36:53Z
 updated_at: 2026-12-17T20:48:43Z
 parent: stimming-msj1

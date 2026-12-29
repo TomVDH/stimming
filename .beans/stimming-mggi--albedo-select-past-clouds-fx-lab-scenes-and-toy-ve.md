@@ -4,6 +4,8 @@ title: 'Albedo: select past clouds, FX lab scenes and toy versions'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-12-22T23:31:47Z
 updated_at: 2026-12-23T00:04:02Z
 parent: stimming-vqjw

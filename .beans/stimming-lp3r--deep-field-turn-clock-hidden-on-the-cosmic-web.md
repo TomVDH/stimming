@@ -4,6 +4,8 @@ title: 'Deep Field: turn clock, hidden on the cosmic web'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:41Z
 updated_at: 2026-12-27T08:04:11Z
 parent: stimming-f492

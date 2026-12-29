@@ -4,6 +4,8 @@ title: 'Leaky condo: the tarp passes through the scaffold'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-06T23:09:44Z
 updated_at: 2026-12-06T23:12:55Z
 parent: stimming-w7to

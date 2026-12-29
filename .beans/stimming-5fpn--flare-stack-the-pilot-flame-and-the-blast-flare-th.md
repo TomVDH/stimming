@@ -4,6 +4,8 @@ title: 'Flare stack: the pilot flame and the blast flare through the shared lens
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-23T06:36:16Z
 updated_at: 2026-12-23T07:06:04Z
 parent: stimming-k9ua

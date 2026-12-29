@@ -4,6 +4,8 @@ title: 'Planetarium: Pluto'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:11:39Z
 updated_at: 2026-12-07T08:12:20Z
 parent: stimming-f492

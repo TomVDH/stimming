@@ -4,6 +4,8 @@ title: 'Star Chart: tap sparks stay in the torn stream'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:25:52Z
 updated_at: 2026-12-07T01:43:31Z
 parent: stimming-e35i

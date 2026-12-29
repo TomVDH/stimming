@@ -4,6 +4,8 @@ title: 'Deep Field: the Whirlpool (M51, with NGC 5195)'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T06:37:16Z
 updated_at: 2026-12-07T06:37:17Z
 parent: stimming-nps0

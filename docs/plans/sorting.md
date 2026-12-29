@@ -6,7 +6,7 @@ Status: on the main shelf, 2026-11-23 (number 74, Maths class, alpha, version 1.
 
 **Architecture:** Flat, raw WebGL2 on `shared/gl.js`, bloom from `shared/glow.js`. Each algorithm is a generator over one array of bar values. It yields steps: compare, swap, move (take one bar out and set it in further left) and read. The bars are objects: a swap or a move glides them to their new slots, so no bar ever copies or changes height. The sound is Web Audio with pre-rendered struck-glass notes.
 
-**Spec:** idea 9 in [toy-ideas.md](../toy-ideas.md), group B; batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](bar-v3.md).
+**Spec:** idea 9 in [toy-ideas.md](../toy-ideas.md), group B; batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](../reference/bar.md).
 
 | | |
 |---|---|

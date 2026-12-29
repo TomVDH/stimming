@@ -4,6 +4,8 @@ title: 'Tests: locked-moon periods mix duration with spin direction'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-09T00:49:04Z
 updated_at: 2026-12-09T08:30:57Z
 parent: stimming-kdl6

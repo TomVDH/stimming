@@ -4,6 +4,8 @@ title: 'Gas giant dive: display the deep dive SVG in browsers'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:14:19Z
 updated_at: 2026-12-20T21:15:22Z
 ---

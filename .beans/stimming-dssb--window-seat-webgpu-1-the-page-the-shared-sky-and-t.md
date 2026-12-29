@@ -4,6 +4,8 @@ title: 'Window seat WebGPU 1: the page, the shared sky and the window'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T12:02:28Z
 updated_at: 2026-12-23T12:02:55Z
 parent: stimming-o22d

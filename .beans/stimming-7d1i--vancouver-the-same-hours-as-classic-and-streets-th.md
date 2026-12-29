@@ -4,6 +4,8 @@ title: 'Vancouver: the same hours as Classic, and streets that fill by the hour'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-26T22:26:41Z
 updated_at: 2026-12-26T22:30:34Z
 parent: stimming-w4ls

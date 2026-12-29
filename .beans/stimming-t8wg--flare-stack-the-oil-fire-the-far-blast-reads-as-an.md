@@ -4,6 +4,8 @@ title: 'Flare stack: the oil fire (the far blast reads as an oil fire, not a bom
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-06T21:40:32Z
 updated_at: 2026-12-07T00:58:04Z
 parent: stimming-6iu3

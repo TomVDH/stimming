@@ -4,6 +4,8 @@ title: 'Railgun: WebGPU migration starting with the cloud scene'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:02:58Z
 updated_at: 2026-12-20T10:09:02Z
 parent: stimming-5djl

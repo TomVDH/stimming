@@ -3,6 +3,8 @@
 title: 'Planetarium: moons at today''s place along their orbits'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:56:22Z
 updated_at: 2026-12-08T01:56:22Z
 parent: stimming-f492

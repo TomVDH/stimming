@@ -4,6 +4,8 @@ title: 'Railgun: capture the scene canvas in clouds-check'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T11:08:08Z
 updated_at: 2026-12-20T11:22:31Z
 parent: stimming-5djl

@@ -4,6 +4,8 @@ title: 'Gas giant dive: soften the crest and approach handoff'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T08:25:34Z
 updated_at: 2026-12-22T08:36:05Z
 parent: stimming-xznd

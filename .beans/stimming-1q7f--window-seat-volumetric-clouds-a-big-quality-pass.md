@@ -3,6 +3,8 @@
 title: 'Window seat: volumetric clouds, a big quality pass'
 status: todo
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-22T10:38:09Z
 updated_at: 2026-11-22T10:38:09Z
 parent: stimming-w1nd

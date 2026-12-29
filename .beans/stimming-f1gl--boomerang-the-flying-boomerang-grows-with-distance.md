@@ -4,6 +4,8 @@ title: 'Boomerang: the flying boomerang grows with distance'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:boomerang
 created_at: 2026-12-24T09:07:39Z
 updated_at: 2026-12-24T09:12:25Z
 parent: stimming-0u78

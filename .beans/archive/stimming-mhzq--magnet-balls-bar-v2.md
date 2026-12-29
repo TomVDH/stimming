@@ -4,6 +4,8 @@ title: 'Magnet balls: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:magnet
 created_at: 2026-11-09T11:09:27Z
 updated_at: 2026-11-09T11:14:16Z
 parent: stimming-80dc

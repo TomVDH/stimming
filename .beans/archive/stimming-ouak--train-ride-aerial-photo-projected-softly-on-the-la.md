@@ -4,6 +4,8 @@ title: 'Train Ride: aerial photo projected softly on the land'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T08:46:17Z
 updated_at: 2026-11-15T09:31:19Z
 parent: stimming-6z3j

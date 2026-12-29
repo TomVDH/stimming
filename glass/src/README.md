@@ -6,7 +6,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/glass/>.
 ## Load order
 
 Only `main.ts` runs code at load. Other modules hold declarations.
-The split table is `docs/plans/glass-split.md`. The recipe is `docs/guides/split-toy.md`.
+The split table is `docs/plans/glass-split.md`. The recipe is `docs/reference/split-tool.md`.
 
 ## Modules
 

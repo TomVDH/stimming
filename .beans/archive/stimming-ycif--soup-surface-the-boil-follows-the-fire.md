@@ -4,6 +4,8 @@ title: 'Soup surface: the boil follows the fire'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:16Z
 updated_at: 2026-11-16T16:11:00Z
 parent: stimming-fskg

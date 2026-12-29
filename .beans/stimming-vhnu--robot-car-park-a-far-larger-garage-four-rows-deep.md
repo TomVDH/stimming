@@ -4,6 +4,8 @@ title: 'Robot car park: a far larger garage, four rows deep'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:43:25Z
 updated_at: 2026-12-23T12:23:56Z
 parent: stimming-i9j0

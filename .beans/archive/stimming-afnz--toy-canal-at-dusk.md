@@ -4,6 +4,8 @@ title: 'Toy: Canal at dusk'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:canal
 created_at: 2026-11-09T07:18:19Z
 updated_at: 2026-11-09T11:03:16Z
 ---

@@ -4,6 +4,8 @@ title: 'Railgun: one depth-aware cloud pass (cloud layer and redone storms)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T06:20:46Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-626s

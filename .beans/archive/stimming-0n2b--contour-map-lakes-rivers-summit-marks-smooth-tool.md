@@ -4,6 +4,8 @@ title: 'Contour map: lakes, rivers, summit marks, smooth tool'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:contour
 created_at: 2026-11-23T18:58:25Z
 updated_at: 2026-11-23T19:40:19Z
 parent: stimming-79us

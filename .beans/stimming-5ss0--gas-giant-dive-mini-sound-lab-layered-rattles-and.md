@@ -4,6 +4,8 @@ title: 'Gas giant dive: mini sound lab, layered rattles and new thunder'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:00:24Z
 updated_at: 2026-12-21T18:06:58Z
 ---

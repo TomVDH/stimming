@@ -4,6 +4,8 @@ title: 'Planetarium: Saturn from inside the rings, a field of ice blocks'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:57Z
 updated_at: 2026-12-07T10:08:05Z
 parent: stimming-f492

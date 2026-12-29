@@ -3,6 +3,8 @@
 title: 'Train Ride: clean far shores on the Walensee'
 status: completed
 type: bug
+tags:
+    - toy:trainride
 created_at: 2026-11-15T07:38:39Z
 updated_at: 2026-11-15T07:38:39Z
 parent: stimming-6z3j

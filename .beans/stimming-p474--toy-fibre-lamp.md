@@ -3,6 +3,8 @@
 title: 'Toy: Fibre lamp'
 status: in-progress
 type: feature
+tags:
+    - toy:fibrelamp
 created_at: 2026-12-13T10:24:27Z
 updated_at: 2026-12-13T10:24:27Z
 ---

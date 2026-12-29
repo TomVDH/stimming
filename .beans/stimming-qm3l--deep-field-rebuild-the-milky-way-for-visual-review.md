@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - stimming-sluc
+    - toy:deepfield
 created_at: 2026-12-27T07:17:27Z
 updated_at: 2026-12-27T23:39:19Z
 ---

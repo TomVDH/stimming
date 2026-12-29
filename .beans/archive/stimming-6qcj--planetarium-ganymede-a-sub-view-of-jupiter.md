@@ -3,6 +3,8 @@
 title: 'Planetarium: Ganymede, a sub-view of Jupiter'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:02:13Z
 updated_at: 2026-12-08T02:02:13Z
 parent: stimming-f492

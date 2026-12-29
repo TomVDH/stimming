@@ -4,6 +4,8 @@ title: 'Dépanneur: soften the window beams, relight the signs and stash detour 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T08:20:49Z
 updated_at: 2026-12-22T08:42:02Z
 parent: stimming-sayr

@@ -4,6 +4,8 @@ title: 'Rotterdam: the grey block at true size'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T03:50:06Z
 updated_at: 2026-12-28T08:15:10Z
 parent: stimming-9wkx

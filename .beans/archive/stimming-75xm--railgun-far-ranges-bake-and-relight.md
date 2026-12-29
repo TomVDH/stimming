@@ -4,6 +4,8 @@ title: 'Railgun: far ranges, bake and relight'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:23:54Z
 updated_at: 2026-11-16T21:52:40Z
 ---

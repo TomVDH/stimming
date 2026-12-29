@@ -4,6 +4,8 @@ title: 'Gas giant dive: restore uniform buffer reads for the first cavity'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T21:36:02Z
 updated_at: 2026-12-21T21:39:55Z
 ---

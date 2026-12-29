@@ -3,6 +3,8 @@
 title: 'Robot car park: move to WebGPURenderer, same look'
 status: completed
 type: task
+tags:
+    - toy:carpark
 created_at: 2026-12-23T20:39:15Z
 updated_at: 2026-12-23T20:39:15Z
 parent: stimming-i9j0

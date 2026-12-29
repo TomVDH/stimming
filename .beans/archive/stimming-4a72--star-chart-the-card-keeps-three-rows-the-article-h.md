@@ -4,6 +4,8 @@ title: 'Star Chart: the card keeps three rows; the article header holds every fa
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:11:41Z
 updated_at: 2026-11-25T09:16:38Z
 parent: stimming-e35i

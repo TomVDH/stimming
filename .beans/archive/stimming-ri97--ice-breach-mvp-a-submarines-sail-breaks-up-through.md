@@ -3,6 +3,8 @@
 title: 'Ice breach: MVP, a submarine''s sail breaks up through pack ice'
 status: completed
 type: feature
+tags:
+    - toy:icebreach
 created_at: 2026-11-23T19:32:36Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

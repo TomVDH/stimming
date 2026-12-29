@@ -3,6 +3,8 @@
 title: 'Sonder: room shader in programs by use'
 status: completed
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-19T12:55:21Z
 updated_at: 2026-12-19T12:55:21Z
 parent: stimming-yl9h

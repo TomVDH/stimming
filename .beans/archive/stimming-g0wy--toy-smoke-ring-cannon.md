@@ -4,6 +4,8 @@ title: 'Toy: Smoke ring cannon'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:vortex
 created_at: 2026-11-09T07:48:01Z
 updated_at: 2026-11-27T07:19:52Z
 ---

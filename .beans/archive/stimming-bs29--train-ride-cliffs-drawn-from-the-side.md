@@ -4,6 +4,8 @@ title: 'Train Ride: cliffs drawn from the side'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T10:08:37Z
 updated_at: 2026-11-15T10:18:01Z
 parent: stimming-6z3j

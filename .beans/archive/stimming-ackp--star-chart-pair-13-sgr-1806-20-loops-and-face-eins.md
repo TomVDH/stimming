@@ -3,6 +3,8 @@
 title: 'Star Chart: pair 13, SGR 1806-20 loops and face; Einstein Cross images'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:56:21Z
 updated_at: 2026-12-07T06:56:21Z
 parent: stimming-e35i

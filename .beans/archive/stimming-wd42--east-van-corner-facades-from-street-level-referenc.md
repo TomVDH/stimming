@@ -3,6 +3,8 @@
 title: 'East Van: corner facades from street-level reference'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:07:45Z
 updated_at: 2026-11-15T06:07:45Z
 parent: stimming-guw5

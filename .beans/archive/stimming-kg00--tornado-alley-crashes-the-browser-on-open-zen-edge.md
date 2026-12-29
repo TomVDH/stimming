@@ -4,6 +4,8 @@ title: 'Tornado alley: crashes the browser on open (Zen, Edge, Windows desktop)'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-18T04:19:13Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-dwwg

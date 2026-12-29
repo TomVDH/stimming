@@ -3,6 +3,8 @@
 title: 'Observatory: the slit centres on the hero telescope'
 status: completed
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-18T03:05:59Z
 updated_at: 2026-11-18T03:05:59Z
 parent: stimming-wqq9

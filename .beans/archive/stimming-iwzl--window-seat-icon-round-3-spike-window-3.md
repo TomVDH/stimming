@@ -4,6 +4,8 @@ title: Window seat icon round 3 (spike window-3)
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T23:44:23Z
 updated_at: 2026-11-10T00:34:09Z
 ---

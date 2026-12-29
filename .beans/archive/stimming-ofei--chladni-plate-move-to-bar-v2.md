@@ -4,6 +4,8 @@ title: 'Chladni plate: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:chladni
 created_at: 2026-11-09T11:10:01Z
 updated_at: 2026-11-09T11:15:38Z
 parent: stimming-80dc

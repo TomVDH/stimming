@@ -3,6 +3,8 @@
 title: 'Transit hub: flicker on the train ends, seams at the tram bellows'
 status: in-progress
 type: bug
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:33:05Z
 updated_at: 2026-12-25T01:33:05Z
 parent: stimming-vr8w

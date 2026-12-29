@@ -4,6 +4,8 @@ title: 'Planetarium: Vangelis-style synth score over the rumble'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:25:10Z
 updated_at: 2026-12-08T07:33:50Z
 parent: stimming-g1wh

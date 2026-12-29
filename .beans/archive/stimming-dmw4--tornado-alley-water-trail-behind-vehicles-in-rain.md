@@ -4,6 +4,8 @@ title: 'Tornado alley: water trail behind vehicles in rain'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T18:35:30Z
 updated_at: 2026-11-17T20:23:17Z
 parent: stimming-dwwg

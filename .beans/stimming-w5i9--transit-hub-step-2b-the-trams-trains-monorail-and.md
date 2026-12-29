@@ -3,6 +3,8 @@
 title: 'Transit hub: step 2b, the trams, trains, monorail and subway move'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-23T20:27:40Z
 updated_at: 2026-12-23T20:27:40Z
 parent: stimming-vr8w

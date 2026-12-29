@@ -4,6 +4,8 @@ title: 'Lava lamp: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-12-13T23:45:16Z
 updated_at: 2026-12-14T02:59:01Z
 parent: stimming-e74b

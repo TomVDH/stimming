@@ -4,6 +4,8 @@ title: 'Gas giant dive: descend through Veil, Nave and Indigo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T21:42:14Z
 updated_at: 2026-12-21T21:49:01Z
 ---

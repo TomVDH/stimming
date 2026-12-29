@@ -3,6 +3,8 @@
 title: 'Toy: Leaf shadows'
 status: completed
 type: feature
+tags:
+    - toy:leafshadows
 created_at: 2026-11-23T00:28:44Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

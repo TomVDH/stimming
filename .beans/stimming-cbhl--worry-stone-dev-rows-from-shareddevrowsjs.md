@@ -4,6 +4,8 @@ title: 'Worry stone: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: low
+tags:
+    - toy:stone
 created_at: 2026-11-30T08:47:11Z
 updated_at: 2026-12-19T11:45:45Z
 parent: stimming-5dri

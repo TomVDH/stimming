@@ -4,6 +4,8 @@ title: 'Dijkstra: unused maps preload warning; decide on the 68 MB maps folder'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-12-13T09:58:43Z
 updated_at: 2026-12-23T08:00:00Z
 ---

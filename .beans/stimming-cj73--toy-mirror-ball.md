@@ -4,6 +4,8 @@ title: 'Toy: Mirror ball'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:mirrorball
 created_at: 2026-12-13T10:24:08Z
 updated_at: 2026-12-13T23:09:25Z
 ---

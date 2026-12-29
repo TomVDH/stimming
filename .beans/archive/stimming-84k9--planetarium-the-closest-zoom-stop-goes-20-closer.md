@@ -4,6 +4,8 @@ title: 'Planetarium: the closest zoom stop goes 20% closer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:48:54Z
 updated_at: 2026-12-07T09:04:20Z
 parent: stimming-f492

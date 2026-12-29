@@ -4,6 +4,8 @@ title: 'Robot car park: Film mode from the shared Film'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:55:05Z
 updated_at: 2026-12-23T20:20:57Z
 parent: stimming-i9j0

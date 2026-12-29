@@ -4,6 +4,8 @@ title: 'Star Chart: pair 6, XX Tri''s giant spot; the hard limb ring'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:54:30Z
 updated_at: 2026-12-07T06:00:26Z
 parent: stimming-e35i

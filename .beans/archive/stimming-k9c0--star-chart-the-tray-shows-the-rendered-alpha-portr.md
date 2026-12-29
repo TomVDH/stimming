@@ -4,6 +4,8 @@ title: 'Star Chart: the tray shows the rendered alpha portraits'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-30T18:15:35Z
 updated_at: 2026-12-09T00:42:02Z
 ---

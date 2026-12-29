@@ -3,6 +3,8 @@
 title: PERF · One performance standard on shared code
 status: todo
 type: epic
+tags:
+    - toy:fire
 created_at: 2026-12-08T04:20:12Z
 updated_at: 2026-12-08T04:20:12Z
 ---

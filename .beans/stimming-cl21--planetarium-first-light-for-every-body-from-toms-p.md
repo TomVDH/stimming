@@ -3,6 +3,8 @@
 title: 'Planetarium: First light for every body, from Tom''s photo picks'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:41Z
 updated_at: 2026-12-08T02:19:41Z
 parent: stimming-aenj

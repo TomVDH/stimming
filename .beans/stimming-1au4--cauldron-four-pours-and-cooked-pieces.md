@@ -4,6 +4,8 @@ title: 'Cauldron: four pours and cooked pieces'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-20T10:34:57Z
 updated_at: 2026-12-20T10:38:33Z
 ---

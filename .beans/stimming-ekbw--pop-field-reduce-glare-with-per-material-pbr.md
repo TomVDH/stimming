@@ -4,6 +4,8 @@ title: 'Pop field: reduce glare with per-material PBR'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-11-27T22:44:38Z
 updated_at: 2026-11-27T23:09:21Z
 ---

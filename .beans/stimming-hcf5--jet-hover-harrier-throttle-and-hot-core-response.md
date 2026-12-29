@@ -4,6 +4,8 @@ title: 'Jet hover: Harrier throttle and hot core response'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-20T11:00:24Z
 updated_at: 2026-12-20T11:04:07Z
 parent: stimming-ay6n

@@ -4,6 +4,8 @@ title: 'Tornado alley: Rise as a true dolly zoom, or keep the widening'
 status: draft
 type: decision
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T16:10:23Z
 updated_at: 2026-11-17T16:10:23Z
 parent: stimming-dwwg

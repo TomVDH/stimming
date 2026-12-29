@@ -4,6 +4,8 @@ title: 'Gas giant dive: remove cabin grid tiles and bolts'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:19:57Z
 updated_at: 2026-12-21T18:22:52Z
 ---

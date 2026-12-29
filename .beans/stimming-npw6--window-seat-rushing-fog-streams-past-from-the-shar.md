@@ -4,6 +4,8 @@ title: 'Window seat: Rushing fog streams past, from the shared module'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T10:31:54Z
 updated_at: 2026-12-23T10:48:15Z
 parent: stimming-ontp

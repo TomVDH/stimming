@@ -4,6 +4,8 @@ title: 'Ferrofluid icon: spikes follow the pointer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ferro
 created_at: 2026-11-03T22:10:49Z
 updated_at: 2026-11-03T22:18:31Z
 parent: stimming-2pgq

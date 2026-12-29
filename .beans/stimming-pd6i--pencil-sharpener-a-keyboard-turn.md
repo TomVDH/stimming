@@ -4,6 +4,8 @@ title: 'Pencil sharpener: a keyboard turn'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sharpener
 created_at: 2026-12-24T09:20:11Z
 updated_at: 2026-12-24T09:24:19Z
 ---

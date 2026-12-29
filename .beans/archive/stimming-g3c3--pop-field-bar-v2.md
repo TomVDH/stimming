@@ -4,6 +4,8 @@ title: 'Pop field: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-11-09T08:19:33Z
 updated_at: 2026-11-09T08:23:21Z
 parent: stimming-80dc

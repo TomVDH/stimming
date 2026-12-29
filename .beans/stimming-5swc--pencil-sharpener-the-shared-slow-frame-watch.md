@@ -4,6 +4,8 @@ title: 'Pencil sharpener: the shared slow-frame watch'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sharpener
 created_at: 2026-12-24T09:15:31Z
 updated_at: 2026-12-24T09:16:37Z
 ---

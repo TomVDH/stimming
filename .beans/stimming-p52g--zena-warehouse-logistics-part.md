@@ -3,6 +3,8 @@
 title: 'Zena: warehouse logistics part'
 status: todo
 type: feature
+tags:
+    - toy:drone
 created_at: 2026-11-17T22:40:05Z
 updated_at: 2026-11-17T22:40:05Z
 parent: stimming-vk1p

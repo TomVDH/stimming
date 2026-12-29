@@ -4,6 +4,8 @@ title: 'Planetarium: move probe cameras into a grouped Camera ribbon'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T23:08:49Z
 updated_at: 2026-12-07T23:11:38Z
 ---

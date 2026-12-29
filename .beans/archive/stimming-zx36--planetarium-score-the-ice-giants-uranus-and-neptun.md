@@ -4,6 +4,8 @@ title: 'Planetarium score: the ice giants: Uranus and Neptune'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T07:33:50Z
 updated_at: 2026-12-08T08:11:08Z
 parent: stimming-g1wh

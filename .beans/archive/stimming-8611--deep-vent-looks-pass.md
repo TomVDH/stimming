@@ -4,6 +4,8 @@ title: 'Deep vent: looks pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T02:59:57Z
 updated_at: 2026-12-07T03:42:27Z
 ---

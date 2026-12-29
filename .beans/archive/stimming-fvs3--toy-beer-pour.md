@@ -4,6 +4,8 @@ title: 'Toy: Beer pour'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-09T09:16:41Z
 updated_at: 2026-11-27T07:19:52Z
 ---

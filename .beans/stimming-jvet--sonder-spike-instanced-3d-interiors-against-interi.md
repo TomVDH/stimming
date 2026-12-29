@@ -4,6 +4,8 @@ title: 'Sonder: spike instanced 3D interiors against interior mapping'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-22T07:50:25Z
 updated_at: 2026-12-22T08:18:19Z
 ---

@@ -4,6 +4,8 @@ title: 'Gas giant dive: correct WebGPU renderer tag'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:33:56Z
 updated_at: 2026-12-21T19:58:37Z
 ---

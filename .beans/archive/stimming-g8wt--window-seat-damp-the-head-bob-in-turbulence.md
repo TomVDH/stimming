@@ -3,6 +3,8 @@
 title: 'Window seat: damp the head bob in turbulence'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-10T23:48:32Z
 updated_at: 2026-11-10T23:48:32Z
 parent: stimming-w1nd

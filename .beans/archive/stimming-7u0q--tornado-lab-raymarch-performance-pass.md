@@ -4,6 +4,8 @@ title: 'Tornado lab: raymarch performance pass'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T04:53:38Z
 updated_at: 2026-11-17T05:19:43Z
 parent: stimming-dwwg

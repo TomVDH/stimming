@@ -4,6 +4,8 @@ title: 'Gas giant dive: hit the buckles and break the frame abruptly'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:06:43Z
 updated_at: 2026-12-22T20:39:07Z
 parent: stimming-xznd

@@ -3,6 +3,8 @@
 title: 'Planetarium: a recipe for adding a moon (docs/guides/planetarium-moon.md)'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:57:29Z
 updated_at: 2026-12-08T01:57:29Z
 parent: stimming-f492

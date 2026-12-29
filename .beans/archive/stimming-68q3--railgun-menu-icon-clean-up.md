@@ -3,6 +3,8 @@
 title: 'Railgun menu icon: clean up'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T11:31:22Z
 updated_at: 2026-11-15T11:31:22Z
 parent: stimming-f793

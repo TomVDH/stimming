@@ -4,6 +4,8 @@ title: 'Sonder: c''est la vie, small lives among the towers'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:05:12Z
 updated_at: 2026-12-17T09:05:12Z
 parent: stimming-msj1

@@ -4,6 +4,8 @@ title: 'Star Chart: Optics, the bare disk and solar science filters'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-13T12:05:55Z
 updated_at: 2026-12-14T06:18:18Z
 parent: stimming-d3t9

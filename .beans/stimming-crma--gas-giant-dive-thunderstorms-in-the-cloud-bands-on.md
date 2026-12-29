@@ -4,6 +4,8 @@ title: 'Gas giant dive: thunderstorms in the cloud bands on the first view'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:08:31Z
 updated_at: 2026-12-23T08:36:56Z
 parent: stimming-xznd

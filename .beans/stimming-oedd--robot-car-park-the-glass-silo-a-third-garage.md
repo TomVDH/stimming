@@ -4,6 +4,8 @@ title: 'Robot car park: the Glass silo, a third garage'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T22:47:35Z
 updated_at: 2026-12-24T09:30:25Z
 parent: stimming-i9j0

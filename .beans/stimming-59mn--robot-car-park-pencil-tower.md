@@ -4,6 +4,8 @@ title: 'Robot car park: Pencil tower'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T20:33:08Z
 updated_at: 2026-12-24T20:36:47Z
 parent: stimming-i9j0

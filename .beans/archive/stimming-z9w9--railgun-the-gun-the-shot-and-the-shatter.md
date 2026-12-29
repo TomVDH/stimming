@@ -4,6 +4,8 @@ title: 'Railgun: the gun, the shot and the shatter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-10T09:08:22Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

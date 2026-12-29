@@ -3,6 +3,8 @@
 title: 'Star Chart: XX Tri, Hubble V1 and Proxima part from their look-alikes'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T07:49:15Z
 updated_at: 2026-12-07T07:49:15Z
 parent: stimming-e35i

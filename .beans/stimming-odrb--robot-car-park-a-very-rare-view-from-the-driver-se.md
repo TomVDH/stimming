@@ -3,6 +3,8 @@
 title: 'Robot car park: a very rare view from the driver seat'
 status: in-progress
 type: task
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:55:05Z
 updated_at: 2026-12-23T11:55:05Z
 parent: stimming-i9j0

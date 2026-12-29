@@ -4,6 +4,8 @@ title: 'Sonder: bands of glow at the join of two-part rooms'
 status: in-progress
 type: bug
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-17T23:56:08Z
 updated_at: 2026-12-18T00:16:28Z
 parent: stimming-msj1

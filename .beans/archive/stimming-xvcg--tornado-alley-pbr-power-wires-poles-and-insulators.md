@@ -4,6 +4,8 @@ title: 'Tornado alley: PBR power wires, poles and insulators'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:19:31Z
 updated_at: 2026-11-17T08:24:21Z
 parent: stimming-dwwg

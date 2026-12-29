@@ -3,6 +3,8 @@
 title: 'Window seat: shadows follow the moving wing; PBR skin detail'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-15T09:39:38Z
 updated_at: 2026-11-15T09:39:38Z
 parent: stimming-w1nd

@@ -4,6 +4,8 @@ title: 'Tornado alley: build in steps so the intro plays on open'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-18T03:59:09Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-dwwg

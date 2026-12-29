@@ -4,6 +4,8 @@ title: 'Gas giant dive: ease the high cloud band into the first deck'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T21:30:56Z
 updated_at: 2026-12-21T21:40:31Z
 ---

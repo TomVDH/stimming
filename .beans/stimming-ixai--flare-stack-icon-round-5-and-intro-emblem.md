@@ -4,6 +4,8 @@ title: 'Flare stack: icon round 5 and intro emblem'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-07T05:58:32Z
 updated_at: 2026-12-07T06:06:47Z
 parent: stimming-dx20

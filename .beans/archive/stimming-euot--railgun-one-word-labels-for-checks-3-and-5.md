@@ -4,6 +4,8 @@ title: 'Railgun: one-word labels for checks 3 and 5'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-06T04:54:48Z
 updated_at: 2026-12-06T04:57:52Z
 parent: stimming-a5rs

@@ -1,6 +1,6 @@
 // Split check: proves that a split of a toy's src/ moved code word for word.
 // Usage: node tools/splitcmp.mjs <toy-id> [--base <git-ref>] [--src <folder>]
-// Guide: docs/guides/split-toy.md. Exit code 0 means the split is clean.
+// Guide: docs/reference/split-tool.md. Exit code 0 means the split is clean.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, relative, dirname, resolve, sep } from 'node:path';

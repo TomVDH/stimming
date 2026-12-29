@@ -4,6 +4,8 @@ title: 'Brussels: people who walk, wait, board and cross'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-27T21:48:43Z
 updated_at: 2026-12-27T22:48:52Z
 parent: stimming-xo4w

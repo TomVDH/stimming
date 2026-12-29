@@ -4,6 +4,8 @@ title: 'Night viaduct: repair Pass ridges, train controls and scene switching'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:viaduct
 created_at: 2026-12-22T07:18:54Z
 updated_at: 2026-12-22T07:36:15Z
 ---

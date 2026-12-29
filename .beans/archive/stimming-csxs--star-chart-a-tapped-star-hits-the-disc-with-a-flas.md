@@ -4,6 +4,8 @@ title: 'Star Chart: a tapped star hits the disc with a flash and a ripple'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:00:51Z
 updated_at: 2026-12-06T19:25:40Z
 parent: stimming-e35i

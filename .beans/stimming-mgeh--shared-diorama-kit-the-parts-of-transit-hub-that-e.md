@@ -3,6 +3,8 @@
 title: 'Shared diorama kit: the parts of Transit hub that every diorama needs'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-25T12:26:28Z
 updated_at: 2026-12-25T12:26:28Z
 parent: stimming-vr8w

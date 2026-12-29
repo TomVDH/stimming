@@ -3,6 +3,8 @@
 title: 'Robot car park: the Carousel'
 status: in-progress
 type: task
+tags:
+    - toy:carpark
 created_at: 2026-12-24T19:03:25Z
 updated_at: 2026-12-24T19:03:25Z
 parent: stimming-i9j0

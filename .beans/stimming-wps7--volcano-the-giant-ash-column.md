@@ -4,6 +4,8 @@ title: 'Volcano: the giant ash column'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T12:09:50Z
 updated_at: 2026-12-25T12:27:17Z
 parent: stimming-xexs

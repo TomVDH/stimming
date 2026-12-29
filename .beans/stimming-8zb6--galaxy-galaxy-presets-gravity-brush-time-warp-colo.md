@@ -4,6 +4,8 @@ title: 'Galaxy: galaxy presets, gravity brush, time warp, colour and mergers'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-12-21T03:47:25Z
 updated_at: 2026-12-21T04:28:11Z
 ---

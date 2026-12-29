@@ -4,6 +4,8 @@ title: 'Observatory: soften the ranges and check both telescope sequences'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-12-27T00:47:53Z
 updated_at: 2026-12-27T01:01:31Z
 parent: stimming-wqq9

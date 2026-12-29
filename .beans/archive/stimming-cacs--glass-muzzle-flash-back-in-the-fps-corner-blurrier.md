@@ -4,6 +4,8 @@ title: 'Glass: muzzle flash back in the FPS corner, blurrier, hazier, more shade
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T21:05:01Z
 updated_at: 2026-11-03T21:10:34Z
 parent: stimming-x6ef

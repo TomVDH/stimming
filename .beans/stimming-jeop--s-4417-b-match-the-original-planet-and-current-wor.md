@@ -4,6 +4,8 @@ title: 'S 4417 b: match the original planet and current world in fixed views'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T06:26:33Z
 updated_at: 2026-12-27T06:35:58Z
 parent: stimming-xznd

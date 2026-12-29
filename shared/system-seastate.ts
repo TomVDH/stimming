@@ -1,6 +1,6 @@
 // Sea: one system for the state of the water, open sea or lake.
 // It draws nothing and it imports no effect: a toy joins only the water it made.
-// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/guides/shader-bench.md.
+// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/reference/shader-bench.md.
 //
 //   const water = makeSea({ from: env, pace: 0.6 });     // env: the scene's Sky and weather. Or weather.
 //   water.join({ sea });                                 // sea: what createWaterscape() returns

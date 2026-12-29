@@ -10,6 +10,7 @@ tags:
     - shelf:slate
     - tier:t1
     - score:8
+    - toy:viaduct
 created_at: 2026-12-08T05:20:50Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-dkf8

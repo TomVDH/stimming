@@ -3,6 +3,8 @@
 title: 'Oscilloscope: ciao codeword plays Bella ciao'
 status: completed
 type: task
+tags:
+    - toy:scope
 created_at: 2026-11-23T23:17:45Z
 updated_at: 2026-11-23T23:17:45Z
 ---

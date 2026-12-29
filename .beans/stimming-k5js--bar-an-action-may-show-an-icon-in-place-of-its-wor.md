@@ -4,6 +4,8 @@ title: 'Bar: an action may show an icon in place of its word; Dépanneur''s View
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T01:39:10Z
 updated_at: 2026-12-23T01:40:03Z
 parent: stimming-sayr

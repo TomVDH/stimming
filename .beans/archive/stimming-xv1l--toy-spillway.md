@@ -4,6 +4,8 @@ title: 'Toy: Spillway'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:spillway
 created_at: 2026-11-16T21:08:16Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

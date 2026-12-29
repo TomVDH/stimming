@@ -3,6 +3,8 @@
 title: 'Toy: Contour map'
 status: completed
 type: feature
+tags:
+    - toy:contour
 created_at: 2026-11-23T00:30:02Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

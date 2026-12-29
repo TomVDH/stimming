@@ -4,6 +4,8 @@ title: 'Window seat: modelled wing flap, aileron and fairings'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-04T23:30:00Z
 updated_at: 2026-11-22T08:54:45Z
 parent: stimming-w1nd

@@ -4,6 +4,8 @@ title: 'Toy: Chemical garden'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:chemgarden
 created_at: 2026-11-17T22:10:21Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

@@ -4,6 +4,8 @@ title: 'Window seat: St Elmo''s fire is rare'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T10:53:17Z
 updated_at: 2026-12-23T11:00:11Z
 parent: stimming-ontp

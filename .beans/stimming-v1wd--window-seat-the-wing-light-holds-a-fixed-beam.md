@@ -4,6 +4,8 @@ title: 'Window seat: the wing light holds a fixed beam'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T06:45:05Z
 updated_at: 2026-12-23T07:06:42Z
 parent: stimming-ontp

@@ -3,6 +3,8 @@
 title: 'Lava lamp: soft brushed metal, tiny waxlets, stamped version switch'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-03T20:55:55Z
 updated_at: 2026-11-03T20:55:55Z
 ---

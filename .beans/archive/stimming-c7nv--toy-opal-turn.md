@@ -3,6 +3,8 @@
 title: 'Toy: Opal turn'
 status: completed
 type: feature
+tags:
+    - toy:opal
 created_at: 2026-11-23T10:25:34Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

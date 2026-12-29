@@ -4,6 +4,8 @@ title: 'Window seat: terrain variance, airports, final approaches'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T08:15:46Z
 updated_at: 2026-11-09T08:34:47Z
 parent: stimming-w1nd

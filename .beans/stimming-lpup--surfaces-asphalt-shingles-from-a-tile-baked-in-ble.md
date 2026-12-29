@@ -4,6 +4,8 @@ title: 'Surfaces: asphalt shingles from a tile baked in Blender'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T03:34:15Z
 updated_at: 2026-12-28T03:43:17Z
 parent: stimming-sluc

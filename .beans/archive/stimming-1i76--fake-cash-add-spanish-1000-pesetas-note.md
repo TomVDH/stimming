@@ -4,6 +4,8 @@ title: 'Fake Cash: Helena, Cheryl, and the bill selection ribbon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-11-27T21:47:01Z
 updated_at: 2026-11-27T22:20:07Z
 ---

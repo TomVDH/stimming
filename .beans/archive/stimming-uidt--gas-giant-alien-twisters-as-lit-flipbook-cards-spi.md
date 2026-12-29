@@ -3,6 +3,8 @@
 title: 'Gas giant: alien twisters as lit flipbook cards (spike)'
 status: completed
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-11-24T18:18:10Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-vxno

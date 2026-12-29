@@ -4,6 +4,8 @@ title: 'Menu: Galaxy icon becomes Horizon, with its intro emblem'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-12-07T02:40:05Z
 updated_at: 2026-12-07T02:41:46Z
 ---

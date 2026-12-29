@@ -3,6 +3,8 @@
 title: 'Planetarium: Enceladus and its geysers, a sub-view of Saturn'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:24:27Z
 updated_at: 2026-12-08T03:24:27Z
 parent: stimming-f492

@@ -3,6 +3,8 @@
 title: 'APOAPSIS IV · C2 Far stars: colour and coronae from Star Chart bakes'
 status: draft
 type: feature
+tags:
+    - toy:starchart
 created_at: 2026-12-08T03:14:23Z
 updated_at: 2026-12-08T03:14:23Z
 parent: stimming-epwx

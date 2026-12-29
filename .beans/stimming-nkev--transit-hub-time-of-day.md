@@ -4,6 +4,8 @@ title: 'Transit hub: time of day'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T02:19:20Z
 updated_at: 2026-12-25T07:11:49Z
 parent: stimming-vr8w

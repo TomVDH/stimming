@@ -4,6 +4,8 @@ title: 'ShadyOS: keep one pointer visible across overlays'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-12-20T21:08:53Z
 updated_at: 2026-12-20T21:09:52Z
 ---

@@ -4,6 +4,8 @@ title: 'Sonder: tower structure with breaks, recesses and mixed cladding, not fo
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-14T07:57:49Z
 updated_at: 2026-12-15T04:49:55Z
 parent: stimming-msj1

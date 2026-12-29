@@ -4,6 +4,8 @@ title: 'Menu: Döner in the Lab Slate with the wrapped dürüm icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:doner
 created_at: 2026-12-07T03:13:24Z
 updated_at: 2026-12-07T03:16:30Z
 parent: stimming-p0bu

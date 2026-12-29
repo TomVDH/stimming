@@ -4,6 +4,8 @@ title: 'Tornado alley: vehicles on the road (pickup flees, chasers rush in)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:37:22Z
 updated_at: 2026-11-17T08:42:11Z
 parent: stimming-dwwg

@@ -4,6 +4,8 @@ title: 'Transit hub: step 5, the real buses'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T21:16:18Z
 updated_at: 2026-12-23T23:09:23Z
 parent: stimming-vr8w

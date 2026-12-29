@@ -4,6 +4,8 @@ title: 'Rain on glass: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-09T09:10:27Z
 updated_at: 2026-11-09T09:18:59Z
 parent: stimming-80dc

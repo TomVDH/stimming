@@ -4,6 +4,8 @@ title: 'Soup cauldron: the set skin looks too dry'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-17T22:25:39Z
 updated_at: 2026-12-20T10:44:42Z
 parent: stimming-fskg

@@ -4,6 +4,8 @@ title: 'Intergalactic Ramen: ivory glaze inside the bowl'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ramen
 created_at: 2026-12-28T01:11:15Z
 updated_at: 2026-12-28T01:37:14Z
 parent: stimming-sluc

@@ -3,6 +3,8 @@
 title: 'Toy: Aquarium'
 status: completed
 type: feature
+tags:
+    - toy:aquarium
 created_at: 2026-11-22T12:18:48Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

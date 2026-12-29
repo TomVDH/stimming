@@ -4,6 +4,8 @@ title: 'Railgun: sight down the barrel, ancient high-tech optic'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:08:54Z
 updated_at: 2026-11-12T08:18:44Z
 parent: stimming-f793

@@ -3,6 +3,8 @@
 title: 'Window seat WebGPU 3: the land, the sea and the towns'
 status: todo
 type: task
+tags:
+    - toy:window
 created_at: 2026-12-23T12:02:54Z
 updated_at: 2026-12-23T12:02:54Z
 parent: stimming-o22d

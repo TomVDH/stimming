@@ -4,6 +4,8 @@ title: 'Caustic pool: bar on the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-11-03T20:34:04Z
 updated_at: 2026-11-03T20:38:29Z
 parent: stimming-848s

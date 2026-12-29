@@ -4,6 +4,8 @@ title: 'Planetarium: integrate moons into the World tray'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:56:23Z
 updated_at: 2026-12-08T02:28:52Z
 ---

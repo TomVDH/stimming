@@ -3,6 +3,8 @@
 title: 'Planetarium: the Moon''s First light ending'
 status: draft
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:31Z
 updated_at: 2026-12-08T02:19:31Z
 parent: stimming-aenj

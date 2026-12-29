@@ -4,6 +4,8 @@ title: 'Window seat: organic towns and lights'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T08:13:29Z
 updated_at: 2026-11-09T08:52:02Z
 parent: stimming-w1nd

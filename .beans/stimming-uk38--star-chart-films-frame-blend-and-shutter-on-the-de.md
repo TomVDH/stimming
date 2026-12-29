@@ -3,6 +3,8 @@
 title: 'Star Chart: Film''s frame blend and shutter on the default TSL path'
 status: completed
 type: bug
+tags:
+    - toy:starchart
 created_at: 2026-12-15T02:02:04Z
 updated_at: 2026-12-15T02:02:04Z
 parent: stimming-dagk
