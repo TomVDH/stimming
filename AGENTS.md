@@ -39,7 +39,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 5. One thing at a time: one toy, one visual change. Never roll a change across all toys.
 6. New toys start in the Lab. Only Tom moves a toy to the main shelf, and only Tom signs a toy off (`data-done`).
 7. Use only the library set, at its pinned versions. Copy the importmap word for word from `docs/standards/code.md`.
-8. Publishing is a push to `main` (GitHub Pages; the workflow runs `npm run build` first). The claude.ai Artifact is retired: never publish to it.
+8. Publishing is a push to `main` (GitHub Pages; the workflow runs `npm run build` first). Only main-shelf toys reach the site; the rest open on a local server only. The claude.ai Artifact is retired: never publish to it.
 9. A change that makes a doc line false fixes it in the same commit. A standard changes only from Tom's own words.
 10. Sound is muted by default (Star Chart plays by default: Tom, 2026-11-25; Prism plays by default, very quietly: Tom, 2026-12-13; Sonder plays by default, quietly, from the intro on: Tom, 2026-12-15). Idle pages do no per-frame work. Respect `prefers-reduced-motion`.
 11. Never use brand names for toys (exceptions: Domino Day, Strandbeest, and Zena for now).
