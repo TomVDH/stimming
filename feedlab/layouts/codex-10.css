@@ -1,1 +1,164 @@
-/* Written by Codex. Scope every rule to .sp-x10. */
+.sp-x10 { --h: 46px; --ui-fs: 16px; }
+.sp-x10 .title { font-family: var(--slab); letter-spacing: -0.02em; white-space: nowrap; }
+.sp-x10 .w { transition: none; }
+.sp-x10 .w:active { transform: none; }
+.sp-x10 .w:focus-visible { box-shadow: none; }
+.sp-x10 .w:focus-visible::before {
+  content: ""; position: absolute; bottom: 0; left: 5px; right: 5px; height: 3px; background: var(--focus);
+}
+.sp-x10 a { color: inherit; text-decoration: none; outline: none; }
+.sp-x10 img { display: block; width: 100%; }
+.sp-x10 .ly-title { width: max-content; }
+.sp-x10 .ly-foot { padding-inline: 0; }
+
+.sp-x10 .x10-stage {
+  --stacked: 0;
+  --size: min(calc(var(--H) * 0.68), 46vw);
+  --label: calc(var(--H) * 0.11);
+  display: block;
+  height: var(--H);
+  overflow: hidden;
+}
+.sp-x10 .x10-stage header {
+  position: absolute;
+  top: 24px; left: var(--gut);
+  align-items: flex-start; flex-direction: column;
+}
+.sp-x10 .x10-sides { margin-left: -11px; --ui-fs: clamp(20px, 1.8vw, 30px); }
+.sp-x10 .x10-series {
+  position: absolute;
+  top: 20px; right: var(--gut);
+  width: min(276px, 24vw);
+  justify-content: flex-end;
+  gap: 0;
+}
+.sp-x10 .x10-series .w { width: 46px; height: 46px; padding: 0; }
+.sp-x10 .x10-series .sm-hex-chip { position: relative; z-index: 2; width: 32px; height: 32px; }
+.sp-x10 .x10-hero {
+  position: absolute; z-index: 1;
+  top: 2.5%; left: 50%; translate: -50% 0;
+  display: flex; flex-direction: column; align-items: center;
+  width: var(--size); height: calc(var(--size) + var(--label));
+}
+.sp-x10 .x10-hero img { height: var(--size); flex: none; }
+.sp-x10 .x10-hero:is(:focus-visible, :active) .ly-title { background: var(--focus); }
+.sp-x10 .x10-street { position: absolute; inset: auto 0 0; touch-action: pan-y pinch-zoom; }
+.sp-x10 .x10-city { display: flex; justify-content: center; align-items: flex-end; }
+.sp-x10 .x10-tower { width: var(--pitch); min-width: 0; }
+.sp-x10 .x10-tile {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  background: var(--tone);
+}
+/* The sampled hue lifts dark windows out of the ground. */
+.sp-x10 .x10-tile img { height: 100%; mix-blend-mode: screen; pointer-events: none; }
+.sp-x10 .x10-tile:is(:hover, :active, :focus-visible, [aria-current="true"])::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 5px; background: white;
+}
+.sp-x10 .x10-tile:focus-visible::after { background: var(--focus); height: 8px; }
+
+/* The article and the skyline share the same gutter. */
+.sp-x10 :is(.x10-read, .x10-credits) {
+  display: flex;
+  flex-direction: column;
+  padding: 20px var(--gut) 0;
+  box-sizing: border-box;
+  min-height: var(--H);
+  overflow-wrap: anywhere;
+}
+.sp-x10 .x10-read .ly-title { --fit: clamp(40px, 6vw, 100px); margin-top: 4vh; }
+.sp-x10 .ly-sub { text-shadow: none; max-width: none; line-height: 1.7; }
+.sp-x10 .ly-one {
+  max-width: 23ch;
+  font-size: clamp(28px, 4vw, 70px);
+  margin-block: auto;
+  padding-block: 64px;
+}
+.sp-x10 .x10-wide { margin-top: 28px; height: min(38vw, calc(var(--H) * 0.54)); object-fit: cover; }
+.sp-x10 .ly-lab { font-size: 17px; margin-bottom: 18px; }
+.sp-x10 :is(.ly-text, .x10-statement) {
+  max-width: none;
+  columns: 2;
+  column-gap: clamp(36px, 5vw, 100px);
+  font-size: clamp(17px, 1.28vw, 21px);
+  orphans: 3; widows: 3;
+}
+.sp-x10 .rd p:last-child { margin-bottom: 0; }
+.sp-x10 .ly-song { flex-wrap: wrap; font-size: 16px; }
+.sp-x10 .ly-attr { font-size: 16px; }
+.sp-x10 .x10-near { display: flex; align-items: flex-end; gap: 2px; }
+.sp-x10 .x10-near a { position: relative; flex: 3; min-width: 0; }
+.sp-x10 .x10-near a:nth-child(2) { flex: 4; }
+.sp-x10 .x10-near a:last-child { flex: 2.4; }
+.sp-x10 .x10-near img { aspect-ratio: 1; }
+.sp-x10 .x10-near span {
+  display: inline-block; padding: 0.25em 0.4em;
+  font: 700 clamp(13px, 1.8vw, 28px)/1.1 var(--slab);
+  text-transform: uppercase;
+}
+.sp-x10 .x10-near a:is(:hover, :focus-visible, :active) span { background: white; color: var(--bg); }
+
+.sp-x10 .x10-credits header { flex-wrap: wrap; margin-bottom: clamp(32px, 6vh, 80px); }
+.sp-x10 .x10-credits .ly-title { --fit: clamp(18px, 2.8vw, 48px); }
+.sp-x10 .x10-statement { margin-bottom: 36px; }
+.sp-x10 .x10-statement blockquote { margin-inline: 0; border: 0; padding: 0; text-wrap: balance; }
+.sp-x10 .x10-key { position: sticky; top: 0; z-index: 1; background: var(--bg); padding-top: 8px; }
+.sp-x10 .x10-used {
+  padding-block: 9px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 14px/18px var(--slab); text-transform: uppercase; letter-spacing: 0.06em;
+  min-height: 18px;
+}
+.sp-x10 .x10-tile[data-dim]:not(:hover, :focus-visible) { opacity: 0.1; }
+.sp-x10 .x10-list { columns: 4; column-gap: 3vw; }
+.sp-x10 .ly-src { scroll-margin-block: calc(var(--key) + 8px) calc(var(--rv) + 10px); }
+.sp-x10 .ly-kind h2 { border: none; padding-top: 0; }
+
+@media (max-width: 1100px) {
+  .sp-x10 .x10-list { columns: 3; }
+}
+@media (max-width: 860px), (max-height: 640px) {
+  .sp-x10 .x10-stage {
+    --stacked: 1;
+    --size: min(100vw - 40px, max(170px, var(--H) * 0.44));
+    --label: clamp(40px, calc(var(--H) * 0.084), 72px);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 530px;
+  }
+  .sp-x10 .x10-stage header {
+    position: static; flex-direction: row; align-items: center;
+    padding: 6px var(--gut) 0;
+    gap: 4px;
+  }
+  .sp-x10 .x10-sides { --ui-fs: clamp(15px, 4.8vw, 21px); margin: 0 -8px 0 0; flex-wrap: nowrap; }
+  .sp-x10 .x10-sides .w { padding-inline: 8px; }
+  .sp-x10 .x10-series { position: static; width: min(100%, 276px); margin: 0 auto 8px; justify-content: center; }
+  .sp-x10 .x10-hero { position: relative; inset: auto; translate: none; margin: 0 auto 12px; flex: none; }
+  .sp-x10 .x10-street {
+    position: relative; flex: 1; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+  .sp-x10 .x10-street .x10-city { min-height: 100%; }
+}
+@media (max-width: 860px) {
+  .sp-x10 :is(.x10-read, .x10-credits) { padding-top: 10px; }
+  .sp-x10 .x10-read .ly-title { --fit: min(13vw, 72px); margin-top: 24px; }
+  .sp-x10 .x10-wide { height: 56vw; margin-top: 18px; }
+  .sp-x10 :is(.ly-text, .x10-statement) { columns: 1; }
+  .sp-x10 .ly-lab { margin-bottom: 12px; }
+  .sp-x10 .x10-near span { font-size: clamp(11px, 2.9vw, 15px); padding-inline: 0; }
+  .sp-x10 .x10-credits header { padding-top: 8px; }
+  .sp-x10 .x10-list { columns: 2; column-gap: 24px; }
+  .sp-x10 .ly-src { min-height: 46px; }
+}
+@media (max-width: 560px) {
+  .sp-x10 .x10-list { columns: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-x10 .w::after { transition: none; }
+}
