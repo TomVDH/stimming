@@ -4,6 +4,8 @@ title: 'Railgun: fracture the asteroid into tumbling families of debris'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:16:46Z
 updated_at: 2026-12-20T10:20:09Z
 parent: stimming-5djl

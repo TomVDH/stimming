@@ -4,6 +4,8 @@ title: 'S 4417 b: remaster every cut around X and match the dive to the larger e
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T00:46:43Z
 updated_at: 2026-12-27T01:03:52Z
 parent: stimming-xznd

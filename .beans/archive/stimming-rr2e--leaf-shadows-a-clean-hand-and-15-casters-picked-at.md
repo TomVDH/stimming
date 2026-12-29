@@ -4,6 +4,8 @@ title: 'Leaf shadows: a clean hand, and 15 casters picked at random on load'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:leafshadows
 created_at: 2026-12-07T00:34:59Z
 updated_at: 2026-12-07T00:46:31Z
 ---

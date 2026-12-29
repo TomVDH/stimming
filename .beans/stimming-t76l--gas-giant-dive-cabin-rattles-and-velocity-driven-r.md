@@ -4,6 +4,8 @@ title: 'Gas giant dive: cabin rattles and velocity-driven rain'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T07:37:21Z
 updated_at: 2026-12-21T07:49:01Z
 parent: stimming-xznd

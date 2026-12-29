@@ -3,6 +3,8 @@
 title: 'Planetarium: Callisto, a sub-view of Jupiter'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:46Z
 updated_at: 2026-12-08T02:19:46Z
 parent: stimming-f492

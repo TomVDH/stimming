@@ -4,6 +4,8 @@ title: 'Star Chart: Proxima''s tap is a white-light superflare'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:27:20Z
 updated_at: 2026-12-06T22:28:41Z
 parent: stimming-e35i

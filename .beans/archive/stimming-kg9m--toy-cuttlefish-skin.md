@@ -4,6 +4,8 @@ title: 'Toy: Cuttlefish skin'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:cuttle
 created_at: 2026-11-15T08:50:57Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

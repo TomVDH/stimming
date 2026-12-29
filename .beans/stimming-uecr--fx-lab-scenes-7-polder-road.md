@@ -4,6 +4,8 @@ title: 'FX lab scenes 7: polder road'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:crossroads
 created_at: 2026-12-20T07:28:26Z
 updated_at: 2026-12-20T13:01:19Z
 parent: stimming-nbht

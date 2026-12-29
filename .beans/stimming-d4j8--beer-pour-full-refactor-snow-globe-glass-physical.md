@@ -4,6 +4,8 @@ title: 'Beer pour: full refactor (Snow globe glass, physical pour model)'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-29T05:17:01Z
 updated_at: 2026-11-30T02:08:19Z
 ---

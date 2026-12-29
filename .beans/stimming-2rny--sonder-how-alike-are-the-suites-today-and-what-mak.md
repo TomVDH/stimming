@@ -4,6 +4,8 @@ title: 'Sonder: how alike are the suites today, and what makes each one its own'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T00:21:34Z
 updated_at: 2026-12-23T08:00:00Z
 parent: stimming-yl9h

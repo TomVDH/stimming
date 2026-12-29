@@ -6,7 +6,7 @@ Status: built as a Lab MVP (2026-11-22) · Bean: `stimming-w9m0` · Toy doc: [do
 
 **Architecture:** Flat, raw WebGL2 on `shared/gl.js`. The CPU samples each landing from the true two-slit intensity. Instanced dots go into two float targets: the plate keeps every count, and the flash layer fades by the K1 decay. A compose pass draws the detector face; bloom from `shared/glow.js`; a grade pass.
 
-**Spec:** idea 123 in [toy-ideas.md](../toy-ideas.md) (Tom's replacement pick for batch 4); batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](bar-v3.md).
+**Spec:** idea 123 in [toy-ideas.md](../toy-ideas.md) (Tom's replacement pick for batch 4); batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](../reference/bar.md).
 
 | | |
 |---|---|

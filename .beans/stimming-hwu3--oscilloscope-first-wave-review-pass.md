@@ -4,6 +4,8 @@ title: 'Oscilloscope: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-12-14T03:22:47Z
 updated_at: 2026-12-23T21:41:18Z
 parent: stimming-e74b

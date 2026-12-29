@@ -4,6 +4,8 @@ title: 'Gas giant dive: shear the rain and draw two vortices over the rim'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T06:38:43Z
 updated_at: 2026-12-22T06:48:38Z
 parent: stimming-xznd

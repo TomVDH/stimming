@@ -3,6 +3,8 @@
 title: 'Window Seat: Film look (trial)'
 status: in-progress
 type: task
+tags:
+    - toy:window
 created_at: 2026-12-13T21:55:43Z
 updated_at: 2026-12-13T21:55:43Z
 ---

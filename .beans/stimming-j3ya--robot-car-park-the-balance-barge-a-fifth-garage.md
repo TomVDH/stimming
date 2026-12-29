@@ -4,6 +4,8 @@ title: 'Robot car park: the Balance barge, a fifth garage'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T09:43:35Z
 updated_at: 2026-12-24T10:14:59Z
 parent: stimming-i9j0

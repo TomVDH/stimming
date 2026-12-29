@@ -4,6 +4,8 @@ title: 'Dépanneur: clear the window centres and keep the cold rims'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T22:59:40Z
 updated_at: 2026-12-22T23:01:49Z
 parent: stimming-sayr

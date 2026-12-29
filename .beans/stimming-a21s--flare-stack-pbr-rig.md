@@ -3,6 +3,8 @@
 title: 'Flare stack: PBR rig'
 status: in-progress
 type: task
+tags:
+    - toy:flarestack
 created_at: 2026-12-07T05:43:16Z
 updated_at: 2026-12-07T05:43:16Z
 parent: stimming-dx20

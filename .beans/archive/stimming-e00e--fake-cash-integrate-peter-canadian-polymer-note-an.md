@@ -3,6 +3,8 @@
 title: 'Fake Cash: integrate Peter Canadian polymer note and push'
 status: completed
 type: task
+tags:
+    - toy:fakecash
 created_at: 2026-11-26T21:48:54Z
 updated_at: 2026-11-26T21:52:00Z
 ---

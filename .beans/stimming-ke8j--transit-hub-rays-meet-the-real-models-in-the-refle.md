@@ -4,6 +4,8 @@ title: 'Transit hub: rays meet the real models, in the reflections and in all su
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:47:55Z
 updated_at: 2026-12-25T02:16:46Z
 parent: stimming-vr8w

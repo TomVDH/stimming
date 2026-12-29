@@ -4,6 +4,8 @@ title: 'Toy: Frietkot'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:frietkot
 created_at: 2026-11-09T09:14:44Z
 updated_at: 2026-11-27T07:19:52Z
 ---

@@ -4,6 +4,8 @@ title: 'Albedo: the quay view, from the FX lab scene'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-12-20T08:00:11Z
 updated_at: 2026-12-20T12:54:56Z
 parent: stimming-nbht

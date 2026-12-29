@@ -3,6 +3,8 @@
 title: 'Planetarium: the Filter as a bar control, a word and a band ribbon'
 status: in-progress
 type: feature
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:02:24Z
 updated_at: 2026-12-07T08:02:24Z
 parent: stimming-f492

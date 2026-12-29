@@ -3,6 +3,8 @@
 title: 'Lava lamp: grey metal, wall glow, shaken boblets'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-03T20:51:30Z
 updated_at: 2026-11-03T20:51:30Z
 ---

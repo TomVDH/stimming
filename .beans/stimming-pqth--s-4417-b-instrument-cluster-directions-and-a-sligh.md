@@ -4,6 +4,8 @@ title: 'S 4417 b: instrument cluster directions and a slightly deeper descent'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T07:18:02Z
 updated_at: 2026-12-28T00:28:10Z
 parent: stimming-xznd

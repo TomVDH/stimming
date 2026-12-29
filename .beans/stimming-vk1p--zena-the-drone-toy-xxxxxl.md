@@ -4,6 +4,8 @@ title: 'Zena: the drone toy (XXXXXL)'
 status: todo
 type: epic
 priority: normal
+tags:
+    - toy:drone
 created_at: 2026-11-17T22:39:21Z
 updated_at: 2026-12-18T18:48:09Z
 ---

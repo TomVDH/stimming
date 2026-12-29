@@ -4,6 +4,8 @@ title: 'Wind Map: weather presets, painting, layers, time, Earth and balloons'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:windmap
 created_at: 2026-12-21T04:35:01Z
 updated_at: 2026-12-21T05:29:06Z
 ---

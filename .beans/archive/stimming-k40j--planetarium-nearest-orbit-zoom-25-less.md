@@ -4,6 +4,8 @@ title: 'Planetarium: nearest orbit zoom 25% less'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T04:22:36Z
 updated_at: 2026-12-07T05:09:28Z
 parent: stimming-f492

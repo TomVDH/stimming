@@ -101,7 +101,7 @@ export function makeOperator({ still = false }: { still?: boolean } = {}) {
       out.hunt = along(HUNT, 0, off);
       const tall = Math.atan((subject?.high ?? v.high) * Math.tan(fov * out.zoom / 2));
       const ty = subject?.yaw ?? 0, tp = subject ? subject.pitch - tall : 0, tf = subject ? 1 / subject.dist : 0;
-      if (still || v.lag < 0.01) { yaw.x = ty; pitch.x = tp; yaw.s = pitch.s = 0; } else if (dt > 0) {
+      if (still || v.lag < 0.02) { yaw.x = ty; pitch.x = tp; yaw.s = pitch.s = 0; } else if (dt > 0) {
         // The damping that swings past by the knob's share.
         const ln = Math.log(Math.max(v.swing, 1e-4)), zeta = v.swing > 0.001 ? -ln / Math.hypot(Math.PI, ln) : 1;
         spring(yaw, ty, dt, 2 / v.lag, zeta);

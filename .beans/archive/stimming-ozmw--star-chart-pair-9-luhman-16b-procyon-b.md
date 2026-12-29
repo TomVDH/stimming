@@ -3,6 +3,8 @@
 title: 'Star Chart: pair 9, Luhman 16B; Procyon B'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:26:09Z
 updated_at: 2026-12-07T06:26:09Z
 parent: stimming-e35i

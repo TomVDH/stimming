@@ -4,6 +4,8 @@ title: 'Planetarium: bar redo: Moons word names the body; Filter word with a ban
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:46:35Z
 updated_at: 2026-12-07T08:33:31Z
 parent: stimming-f492

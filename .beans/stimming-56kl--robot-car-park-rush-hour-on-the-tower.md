@@ -4,6 +4,8 @@ title: 'Robot car park: rush hour on the Tower'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T10:14:59Z
 updated_at: 2026-12-24T10:25:23Z
 parent: stimming-i9j0

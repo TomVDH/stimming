@@ -4,6 +4,8 @@ title: 'Pendulum wave: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:pendulum
 created_at: 2026-12-14T00:23:55Z
 updated_at: 2026-12-14T03:46:39Z
 parent: stimming-e74b

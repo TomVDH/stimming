@@ -10,7 +10,7 @@ Status: built as a Lab MVP (2026-11-22) · Bean: `stimming-e75e` · Toy doc: [bz
 
 **Tech stack:** raw WebGL2 on `shared/gl.js`; `shared/grade.js`, `shared/output.js`. No three.js.
 
-**Spec:** idea 3 in [toy-ideas.md](../toy-ideas.md) (tool-approved); batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](bar-v3.md). Bean `stimming-e75e`.
+**Spec:** idea 3 in [toy-ideas.md](../toy-ideas.md) (tool-approved); batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](../reference/bar.md). Bean `stimming-e75e`.
 
 | | |
 |---|---|

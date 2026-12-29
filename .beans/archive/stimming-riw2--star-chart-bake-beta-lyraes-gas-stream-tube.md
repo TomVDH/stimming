@@ -4,6 +4,8 @@ title: 'Star Chart: bake Beta Lyrae''s gas stream tube'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T01:04:36Z
 updated_at: 2026-12-07T01:09:17Z
 parent: stimming-e35i

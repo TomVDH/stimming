@@ -3,6 +3,8 @@
 title: 'Ship launch: MVP, the side launch in one shot'
 status: completed
 type: feature
+tags:
+    - toy:shiplaunch
 created_at: 2026-11-23T09:45:49Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

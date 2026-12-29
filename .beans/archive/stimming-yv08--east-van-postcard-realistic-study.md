@@ -4,6 +4,8 @@ title: 'East Van postcard: realistic study'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T04:24:49Z
 updated_at: 2026-11-15T04:53:55Z
 parent: stimming-guw5

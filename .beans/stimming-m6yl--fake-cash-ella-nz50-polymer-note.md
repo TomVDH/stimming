@@ -4,6 +4,8 @@ title: 'Fake Cash: Ella NZ$50 polymer note'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-12-15T20:35:42Z
 updated_at: 2026-12-15T20:35:42Z
 ---

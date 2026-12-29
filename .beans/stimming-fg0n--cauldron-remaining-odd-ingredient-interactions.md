@@ -4,6 +4,8 @@ title: 'Cauldron: remaining Odd ingredient interactions'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-20T10:33:21Z
 updated_at: 2026-12-20T10:34:57Z
 ---

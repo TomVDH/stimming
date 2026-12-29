@@ -4,6 +4,8 @@ title: 'Sonder: match sofa cushion colours in the hybrid comparison'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-28T02:53:34Z
 updated_at: 2026-12-28T03:02:32Z
 parent: stimming-msj1

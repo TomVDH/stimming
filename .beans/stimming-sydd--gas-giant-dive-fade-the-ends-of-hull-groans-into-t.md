@@ -4,6 +4,8 @@ title: 'Gas giant dive: fade the ends of hull groans into the pod'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T21:43:57Z
 updated_at: 2026-12-22T21:45:59Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'FX lab scenes 6: planet and star'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-20T07:28:25Z
 updated_at: 2026-12-20T13:01:18Z
 parent: stimming-nbht

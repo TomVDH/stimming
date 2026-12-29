@@ -4,6 +4,8 @@ title: 'Pressure washer: prevent tray padding growth on Head and Surface'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:washer
 created_at: 2026-12-20T11:07:29Z
 updated_at: 2026-12-20T11:09:09Z
 ---

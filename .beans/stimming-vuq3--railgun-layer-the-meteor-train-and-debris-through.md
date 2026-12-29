@@ -4,6 +4,8 @@ title: 'Railgun: layer the meteor train and debris through blast soot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:50:33Z
 updated_at: 2026-12-20T11:04:55Z
 parent: stimming-5djl

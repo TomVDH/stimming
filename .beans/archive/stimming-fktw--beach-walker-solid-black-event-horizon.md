@@ -3,6 +3,8 @@
 title: 'Beach walker: solid black event horizon'
 status: completed
 type: bug
+tags:
+    - toy:walker
 created_at: 2026-11-03T22:24:48Z
 updated_at: 2026-11-03T22:24:48Z
 parent: stimming-i6a3

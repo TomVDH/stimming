@@ -4,6 +4,8 @@ title: 'Sonder: try the original room shading on one rasterized apartment'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-22T22:31:31Z
 updated_at: 2026-12-22T22:55:57Z
 ---

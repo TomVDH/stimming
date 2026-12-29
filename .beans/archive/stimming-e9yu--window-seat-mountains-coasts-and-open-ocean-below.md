@@ -4,6 +4,8 @@ title: 'Window seat: mountains, coasts and open ocean below'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T08:47:55Z
 updated_at: 2026-11-22T08:54:43Z
 parent: stimming-w1nd

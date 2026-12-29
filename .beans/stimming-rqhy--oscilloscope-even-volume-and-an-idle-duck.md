@@ -4,6 +4,8 @@ title: 'Oscilloscope: even volume, and an idle duck'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-12-23T06:45:06Z
 updated_at: 2026-12-23T21:28:58Z
 parent: stimming-hwu3

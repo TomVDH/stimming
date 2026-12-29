@@ -3,6 +3,8 @@
 title: 'Toy: Traffic wave'
 status: completed
 type: feature
+tags:
+    - toy:traffic
 created_at: 2026-11-23T10:26:20Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

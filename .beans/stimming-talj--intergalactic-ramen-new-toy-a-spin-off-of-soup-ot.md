@@ -4,6 +4,9 @@ title: 'Intergalactic Ramen: new toy, a spin-off of Soup o/t Night (cauldron)'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:ramen
+    - toy:cauldron
 created_at: 2026-12-14T09:37:47Z
 updated_at: 2026-12-28T03:41:55Z
 ---

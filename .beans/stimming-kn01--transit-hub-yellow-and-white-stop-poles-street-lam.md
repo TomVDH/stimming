@@ -4,6 +4,8 @@ title: 'Transit hub: yellow and white stop poles, street lamps and bollards'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:29:04Z
 updated_at: 2026-12-25T10:33:23Z
 parent: stimming-vr8w

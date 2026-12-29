@@ -4,6 +4,8 @@ title: 'Observatory: the classic dome moves east; a realistic summit ridge'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T21:51:37Z
 updated_at: 2026-11-23T21:53:30Z
 parent: stimming-wqq9

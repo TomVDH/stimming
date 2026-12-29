@@ -98,7 +98,7 @@ One visible change per step. Tom judges each in motion before the next starts.
 
 ## Read before the build
 
-`docs/standards/code.md`, `docs/standards/shared-fx.md`, `docs/guides/shader-bench.md`, `docs/guides/weather.md`, `shared/AGENTS.md` (Files), the Shader bench cards and Wiring tabs of each module above, and the matching `threejs-*` and `webgpu-threejs-tsl` skills.
+`docs/standards/code.md`, `docs/standards/shared-fx.md`, `docs/reference/shader-bench.md`, `docs/build/weather.md`, `shared/AGENTS.md` (Files), the Shader bench cards and Wiring tabs of each module above, and the matching `threejs-*` and `webgpu-threejs-tsl` skills.
 
 ## Verification
 

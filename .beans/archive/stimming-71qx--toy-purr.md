@@ -4,6 +4,8 @@ title: 'Toy: Purr'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:purr
 created_at: 2026-11-15T09:00:58Z
 updated_at: 2026-11-27T07:19:52Z
 ---

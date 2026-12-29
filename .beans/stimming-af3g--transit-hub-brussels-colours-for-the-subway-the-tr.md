@@ -4,6 +4,8 @@ title: 'Transit hub: Brussels colours for the subway, the trams and a bus now an
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T09:00:05Z
 updated_at: 2026-12-25T09:14:21Z
 parent: stimming-vr8w

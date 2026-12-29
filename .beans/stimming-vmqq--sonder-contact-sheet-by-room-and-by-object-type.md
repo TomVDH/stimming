@@ -3,6 +3,8 @@
 title: 'Sonder: contact sheet by room and by object type'
 status: completed
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-19T22:00:31Z
 updated_at: 2026-12-19T22:00:31Z
 parent: stimming-yl9h

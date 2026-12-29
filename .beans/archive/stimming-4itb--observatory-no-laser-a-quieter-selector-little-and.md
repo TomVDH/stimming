@@ -3,6 +3,8 @@
 title: 'Observatory: no laser, a quieter selector, Little and Big Observatory'
 status: completed
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-23T21:43:47Z
 updated_at: 2026-11-23T22:05:00Z
 parent: stimming-wqq9

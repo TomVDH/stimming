@@ -4,6 +4,8 @@ title: 'Menu: Border Run Lab card'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T06:13:19Z
 updated_at: 2026-11-30T06:18:32Z
 parent: stimming-qvct

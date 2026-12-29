@@ -4,6 +4,8 @@ title: 'Menu: Deep Field in the Lab, the Edge icon, intro emblem and tile'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T04:30:26Z
 updated_at: 2026-12-07T05:47:18Z
 parent: stimming-jld0

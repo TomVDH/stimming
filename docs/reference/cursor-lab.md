@@ -1,0 +1,63 @@
+# The cursor lab
+
+What `cursorlab/` offers and what each option does. The cursor that toys use: `DESIGN.md`, Cursors. Code: `shared/cursor.js`, `tools/cursors.mjs`.
+
+- Every toy page and the menu load `shared/cursor.js`, the drawn cursor with Tom's pick from the lab pane: ST-05 Split, SH-04 Shard, LD-03 Flip, no click effect, Blend morph in 3 frames, 12 fps, size 110 percent, Split above 50 px a second.
+- Its shapes are the lab pane: Shard width 4, Hover Straight at Split at 26, Fit Nest with a 7 unit square, one Offset of 3.75 for the split and the square, Grey on pick and loading, Split accent White.
+- It reads each element's own CSS `cursor` and draws the matching state; a touch screen keeps no drawn cursor.
+- It draws in the browser's top layer, so it shows over a popover or a modal.
+- The entry is the exit in reverse: a short line, a line, a bar, then the cursor.
+- The lab has Entry and Exit pickers (Open, Flash, Arrival, Line, Fade, Cut; Shut, Flash, Fade, Cut); a click on an option plays it.
+- On long frames (four in a row over 24 ms) the system cursor takes over, and the drawn one returns after 90 short frames.
+- A page starts on the system cursor; the drawn one takes over, with its entry, after the page has loaded and 20 short frames have passed.
+- No page loads `shared/cursors.css` yet. `cursorlab/` trials it in layers; Tom picks one of each.
+- Every option has a code: the layer (ST style, SH shape, LD loading, CL click, GR ground), then its place from 01 in the order below; ST-00 is the system cursor.
+- The rail's top line reads the current pick as codes.
+- Styles are shaders over one shape set, not glyph sets.
+- Style, fourteen: Flash, Ink, Diamond (a facet fill), Pixel (a third of the size, scaled up hard), Split, Mark, Hairline, Stamp, Bracket (corners lock on the control), Offset (a toy-ink misprint), Scan (scanlines), Dither (a 2 px checker), Stripe (white and toy ink), Negative (difference blend).
+- The other set-aside looks are gone.
+- Shape, fourteen, kept by Tom: Wedge, Chevron, Dart, Shard, Kite, Pip; on trial: Glitch, Bolt, Comet, Spark, Gem, Swallow, Hollow, Dart hollow.
+- Tom's rotation for now: SH-04 Shard, SH-02 Chevron, SH-05 Kite, SH-12 Swallow, SH-03 Dart, SH-14 Dart hollow.
+- Saw and Claw are out.
+- Loading, nine forms, each a different motion: Blocks, Tracer, Flip, Stack, then five from LD-05: Quad (the lit cell of four steps round), Part (the box parts from the middle, as the bar's flash does), Turn (a square in 45 degree steps), Beat (a square steps down in size and back), Levels (three bars, one step apart).
+- Click, at the click point: Flash, Ring, Burst, Stamp, Blip, None, then ten more from CL-07: Cross, Corners, Lock, Echo, Diamond, Fringe, Chips, Scan, Invert, Stair.
+- Tom prefers Flash, Invert and None, with Scan for some contexts; the others stay in the lab.
+- Frames a second: 8 to 60, 12 by default.
+- Every cursor motion runs on that frame clock: each authored length rounds to whole frames, two at least, so frames and length both change.
+- Every flash is the bar's own beat from `shared/signal.ts`, driven from JS one entry a frame: a white box under difference blend that fits the drawn shape.
+- Return is the bar's first entry: the full box at 1.3 for 2 frames, 0.95, 1.03, hold 3, then it parts (14 %, 32 %, open).
+- Leave, after 3 s at rest, is the bar's exit: the box drops to a line, then the line closes.
+- A change of state shows no flash.
+- Every click is the bar's closing beat alone, as a flash box centred on the point the cursor points at: 0.3 high, 0.08 high, 0.4 wide, off, the same steps as the cursor's auto hide; no full square first.
+- The box sits behind the drawing, and the drawing does not change: no white ink, no scale, the root keeps its size.
+- It plays on the cursor (CL-01) or on the page (CL-04).
+- Auto appear and auto hide keep their box on the drawing, and their beats do not change with the click.
+- A click wakes a hidden cursor.
+- The field's buttons take the bar's press (`docs/reference/bar.md`): oversize at 1.25 for one frame, held, parted on release.
+- Stamp and the Stamp click leave the same box on the page.
+- Offset's copy takes a toy's accent from a toy picker; each style has a one-line note in the rail.
+- The field is a Signal layer of real bar parts (segments, a pick, icons, a slider) with a full bar at its foot; key B replays the bar's entry.
+- The six first looks are back on top as Legacy, LG-01 to LG-06; Box and Lens morph between states.
+- Tom's pick, and the lab's default, is ST-05 Split, SH-04 Shard, LD-03 Flip, CL-01 Flash, at 12 frames a second.
+- Split's outline is thinner than the set's, and its channels part along the move by its speed, up to 10 px, with no lag.
+- A Size slider in the rail (100 to 300 percent, 110 by default) scales the cursor from its hotspot, so the point stays put.
+- Swallow's mark sits at its tail, as on the other shapes.
+- The lab loads `shared/heavyscroll.js`, so the wheel scrolls the rail with the project's weight.
+- A Split above slider in the rail (0 to 2000 px a second, 50 by default) sets a speed limit: a move slower than the limit stays white, and only the speed over the limit parts the channels.
+- Flip's small square sits 2 px down and right of the mark's place, clear of the root.
+- The rail is plain sans: each row is a small number and a name, the full code is the row's title and the readout line, and the key hints sit in one line at the foot.
+- The rail shows Tom's shortlist and the current pick; the other options park in an Expand dropdown under their list, and nothing is removed.
+- An option never moves when picked; only the shortlist places it.
+- A list with no shortlist shows whole; Legacy always parks whole, and a Legacy pick clicked again returns to the last style; Keep pick, on the label line, adds the current pick (saved in the browser, marked pink).
+- The Morph picker sets the kind and the speed: Cut, Blend in 3 or 5 held frames, Parts in 3 or 5, at the lab's FPS.
+- Blend in 3 is the default.
+- Fit (FT): Beside, or Nest, a square notch in the Shard's back edge that holds the role's square, so the Shard keeps its full sides.
+- Hover (HV): pick and hover split the Shard along a chevron from an apex on the axis out through the back edge, into a dart and a small shard whose tail stands past the edge; Split at moves the apex; the square stays loading's sign.
+- Split accent (AT) gives that back shard the toy accent.
+- Grey (GY): Off is grey whole; Soft greys the pick and loading root too.
+- Blend turns each state's whole drawing into one distance field and tweens the two fields: a soft shape with round corners.
+- Each in-between traces to one path, and the style shades it like any drawing, so it works for every style, shape, loading form and state pair.
+- Two states with one silhouette cut.
+- After a morph the new parts do not pop in again.
+- The legacy looks with their own HTML (Box, Lens, Grid, Orbit) and Bracket keep their own morph.
+- The lab: a rail of controls, a strip of every role held still, and a four by three field on one ground (Dark, Ink, Bright, Paper, White, Mist).

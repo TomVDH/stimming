@@ -4,6 +4,8 @@ title: 'Planetarium: load the picked world''s maps first'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:planetarium
 created_at: 2026-12-13T09:58:40Z
 updated_at: 2026-12-13T09:58:44Z
 parent: stimming-f492

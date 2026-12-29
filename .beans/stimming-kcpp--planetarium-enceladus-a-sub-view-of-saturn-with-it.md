@@ -3,6 +3,8 @@
 title: 'Planetarium: Enceladus, a sub-view of Saturn, with its south-pole geysers'
 status: draft
 type: feature
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:41:48Z
 updated_at: 2026-12-07T06:41:48Z
 parent: stimming-f492

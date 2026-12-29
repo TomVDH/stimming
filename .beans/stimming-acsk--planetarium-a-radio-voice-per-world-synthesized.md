@@ -4,6 +4,8 @@ title: 'Planetarium: a radio voice per world, synthesized'
 status: todo
 type: task
 priority: deferred
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:06:44Z
 updated_at: 2026-12-07T09:43:32Z
 parent: stimming-g1wh

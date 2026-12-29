@@ -4,6 +4,8 @@ title: 'Dépanneur: the scooped snow heaps and flies like snow'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-19T22:14:05Z
 updated_at: 2026-12-28T23:19:12Z
 parent: stimming-sayr

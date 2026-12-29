@@ -4,6 +4,8 @@ title: 'Railgun: Villeneuve tone map and post controls in Dev'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:33:22Z
 updated_at: 2026-11-15T09:42:06Z
 parent: stimming-f793

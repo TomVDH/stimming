@@ -4,6 +4,8 @@ title: 'Window seat: wing light, glory, breath on the glass, strike and St Elmo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T08:53:27Z
 updated_at: 2026-11-22T09:05:12Z
 ---

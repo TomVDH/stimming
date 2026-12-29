@@ -3,6 +3,8 @@
 title: 'Star Chart: gentle, firm zoom'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-11-25T17:23:59Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

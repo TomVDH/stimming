@@ -4,6 +4,8 @@ title: 'Robot car park: Robot valet field'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T19:36:13Z
 updated_at: 2026-12-24T19:49:00Z
 parent: stimming-i9j0

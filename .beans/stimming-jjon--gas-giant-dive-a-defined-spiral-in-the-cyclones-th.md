@@ -4,6 +4,8 @@ title: 'Gas giant dive: a defined spiral in the cyclone''s throat'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T07:46:06Z
 updated_at: 2026-12-23T08:01:51Z
 parent: stimming-xznd

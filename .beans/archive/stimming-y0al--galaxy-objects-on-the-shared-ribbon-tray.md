@@ -4,6 +4,8 @@ title: 'Galaxy: objects on the shared ribbon tray'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-29T23:26:16Z
 updated_at: 2026-11-29T23:27:46Z
 parent: stimming-vz5b

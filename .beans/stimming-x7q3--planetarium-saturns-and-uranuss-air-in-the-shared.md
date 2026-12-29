@@ -3,6 +3,8 @@
 title: 'Planetarium: Saturn''s and Uranus''s air in the shared shell'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:28:26Z
 updated_at: 2026-12-07T05:28:26Z
 parent: stimming-f492

@@ -4,6 +4,8 @@ title: 'Parcel sorter: the huge automated hall, Shenzhen scale'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sorter
 created_at: 2026-12-07T03:39:13Z
 updated_at: 2026-12-07T04:22:36Z
 parent: stimming-p0bu

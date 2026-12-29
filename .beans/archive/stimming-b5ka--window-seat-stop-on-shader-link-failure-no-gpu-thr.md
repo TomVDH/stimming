@@ -4,6 +4,8 @@ title: 'Window seat: stop on shader link failure, no GPU thrash'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T17:27:19Z
 updated_at: 2026-11-22T08:54:43Z
 parent: stimming-w1nd

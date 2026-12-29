@@ -4,6 +4,8 @@ title: 'Robot car park: lamps that sleep and wake'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T21:13:24Z
 updated_at: 2026-12-23T21:17:31Z
 parent: stimming-i9j0

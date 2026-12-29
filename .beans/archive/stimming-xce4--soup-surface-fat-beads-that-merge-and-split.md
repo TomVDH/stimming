@@ -4,6 +4,8 @@ title: 'Soup surface: fat beads that merge and split'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:10Z
 updated_at: 2026-11-17T03:23:31Z
 parent: stimming-fskg

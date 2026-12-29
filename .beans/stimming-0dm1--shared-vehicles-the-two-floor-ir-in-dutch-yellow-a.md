@@ -4,6 +4,8 @@ title: 'Shared vehicles: the two-floor IR in Dutch yellow and blue, the buses an
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:35:30Z
 updated_at: 2026-12-25T01:41:49Z
 parent: stimming-vr8w

@@ -4,6 +4,8 @@ title: 'Fruit slice: interaction, physics and visual refinement'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:fruit
 created_at: 2026-11-27T20:41:54Z
 updated_at: 2026-11-27T22:10:00Z
 ---

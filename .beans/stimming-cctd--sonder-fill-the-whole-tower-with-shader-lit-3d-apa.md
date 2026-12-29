@@ -4,6 +4,8 @@ title: 'Sonder: fill the whole tower with shader-lit 3D apartments'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-22T23:00:30Z
 updated_at: 2026-12-22T23:20:56Z
 ---

@@ -8,6 +8,7 @@ tags:
     - strand:r187
     - lane:claude
     - shelf:lab
+    - toy:glasshouse
 created_at: 2026-12-23T08:13:32Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-pnat

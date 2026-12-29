@@ -4,6 +4,8 @@ title: 'Star Chart: five Villeneuve menu icon candidates'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:05:14Z
 updated_at: 2026-12-09T00:32:14Z
 parent: stimming-e35i

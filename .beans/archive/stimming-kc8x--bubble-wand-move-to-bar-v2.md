@@ -4,6 +4,8 @@ title: 'Bubble wand: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:bubbles
 created_at: 2026-11-09T10:50:38Z
 updated_at: 2026-11-09T10:59:02Z
 parent: stimming-80dc

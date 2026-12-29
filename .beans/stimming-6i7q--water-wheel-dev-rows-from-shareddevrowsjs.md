@@ -4,6 +4,8 @@ title: 'Water wheel: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: low
+tags:
+    - toy:waterwheel
 created_at: 2026-11-30T08:47:10Z
 updated_at: 2026-12-19T11:45:37Z
 parent: stimming-5dri

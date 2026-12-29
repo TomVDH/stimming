@@ -4,6 +4,8 @@ title: 'Menu: Boomerang tile in Slate, with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:boomerang
 created_at: 2026-12-07T00:26:19Z
 updated_at: 2026-12-24T09:06:05Z
 parent: stimming-0u78

@@ -4,6 +4,8 @@ title: 'Deep Field: supernova tap for galaxies'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:41Z
 updated_at: 2026-12-13T09:58:41Z
 parent: stimming-f492

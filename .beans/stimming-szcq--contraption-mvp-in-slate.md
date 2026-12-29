@@ -3,6 +3,8 @@
 title: 'Contraption: MVP in Slate'
 status: todo
 type: feature
+tags:
+    - toy:contraption
 created_at: 2026-12-07T02:48:33Z
 updated_at: 2026-12-07T02:48:33Z
 parent: stimming-p0bu

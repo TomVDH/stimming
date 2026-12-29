@@ -4,6 +4,8 @@ title: 'Volcano stage 3: shared time of day and clouds, more village, lava that 
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-24T11:49:34Z
 updated_at: 2026-12-25T09:05:27Z
 ---

@@ -4,6 +4,8 @@ title: 'Prism: bar on the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-03T20:33:51Z
 updated_at: 2026-11-03T20:37:41Z
 parent: stimming-848s

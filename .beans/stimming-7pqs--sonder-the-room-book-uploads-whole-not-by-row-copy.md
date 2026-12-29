@@ -3,6 +3,8 @@
 title: 'Sonder: the room book uploads whole, not by row copy (main thread waited on the GPU every frame)'
 status: completed
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-15T19:47:37Z
 updated_at: 2026-12-15T19:47:37Z
 parent: stimming-msj1

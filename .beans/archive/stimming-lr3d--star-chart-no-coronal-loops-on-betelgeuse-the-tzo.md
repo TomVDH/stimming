@@ -3,6 +3,8 @@
 title: 'Star Chart: no coronal loops on Betelgeuse, the TZO, the quasi-star and Eta Carinae; T Tauri''s face loses its crack lines'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T07:16:12Z
 updated_at: 2026-12-07T07:16:12Z
 parent: stimming-e35i

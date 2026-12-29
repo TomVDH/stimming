@@ -4,6 +4,8 @@ title: 'Star Chart: dust and gas puffs in front of the full view on dusty stars'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:20:44Z
 updated_at: 2026-12-07T00:03:17Z
 parent: stimming-e35i

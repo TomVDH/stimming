@@ -3,6 +3,8 @@
 title: 'chamber: frame loop never stops when idle'
 status: completed
 type: bug
+tags:
+    - toy:chamber
 created_at: 2026-11-15T07:10:42Z
 updated_at: 2026-12-02T20:25:00Z
 parent: stimming-3s8z

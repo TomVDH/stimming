@@ -3,6 +3,8 @@
 title: 'Star Chart: audio wakes on closer-than-full zoom, not mouse move'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-11-25T22:48:41Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-e35i

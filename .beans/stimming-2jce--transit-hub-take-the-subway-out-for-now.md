@@ -4,6 +4,8 @@ title: 'Transit hub: take the subway out for now'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:44:20Z
 updated_at: 2026-12-25T10:48:43Z
 parent: stimming-vr8w

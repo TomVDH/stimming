@@ -4,6 +4,8 @@ title: 'Robot car park: each garage starts with a different number of cars, from
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T10:47:16Z
 updated_at: 2026-12-24T19:18:51Z
 parent: stimming-i9j0

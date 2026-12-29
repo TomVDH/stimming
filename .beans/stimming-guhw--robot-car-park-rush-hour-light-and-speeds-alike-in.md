@@ -4,6 +4,8 @@ title: 'Robot car park: rush hour, light and speeds alike in every garage'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-25T01:43:21Z
 updated_at: 2026-12-25T02:00:08Z
 parent: stimming-i9j0

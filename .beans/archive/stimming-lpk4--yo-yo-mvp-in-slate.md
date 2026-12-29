@@ -4,6 +4,8 @@ title: 'Yo-yo: MVP in Slate'
 status: scrapped
 type: feature
 priority: normal
+tags:
+    - toy:yoyo
 created_at: 2026-12-06T23:59:58Z
 updated_at: 2026-12-07T00:36:27Z
 parent: stimming-p0bu

@@ -4,6 +4,8 @@ title: 'Planetarium: photo intros, the iconic photo releases into the toy'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:38:30Z
 updated_at: 2026-12-07T23:06:14Z
 parent: stimming-aenj

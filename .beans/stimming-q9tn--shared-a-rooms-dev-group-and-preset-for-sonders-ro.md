@@ -3,6 +3,8 @@
 title: 'Shared: a rooms Dev group and preset for Sonder''s rooms'
 status: completed
 type: task
+tags:
+    - toy:depanneur
 created_at: 2026-12-20T09:51:23Z
 updated_at: 2026-12-20T09:51:23Z
 parent: stimming-sayr

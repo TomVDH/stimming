@@ -4,6 +4,8 @@ title: 'Sonder: select the room shader’s shape variants throughout the hybrid'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-28T04:48:36Z
 updated_at: 2026-12-28T04:57:42Z
 parent: stimming-msj1

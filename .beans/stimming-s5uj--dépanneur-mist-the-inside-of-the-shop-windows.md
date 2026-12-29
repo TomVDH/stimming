@@ -4,6 +4,8 @@ title: 'Dépanneur: mist the inside of the shop windows'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T09:05:41Z
 updated_at: 2026-12-22T09:14:09Z
 parent: stimming-sayr

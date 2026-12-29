@@ -4,6 +4,8 @@ title: 'Fireworks: tray shells as animated preview cards or new icons'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:fireworks
 created_at: 2026-12-14T10:03:36Z
 updated_at: 2026-12-14T10:03:36Z
 parent: stimming-e74b

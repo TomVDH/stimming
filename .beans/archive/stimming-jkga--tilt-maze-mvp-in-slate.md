@@ -4,6 +4,8 @@ title: 'Tilt maze: MVP in Slate'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:tiltmaze
 created_at: 2026-12-06T23:59:59Z
 updated_at: 2026-12-09T07:52:37Z
 parent: stimming-p0bu

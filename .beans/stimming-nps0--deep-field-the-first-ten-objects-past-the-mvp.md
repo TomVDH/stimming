@@ -4,6 +4,8 @@ title: 'Deep Field: the first ten objects past the MVP'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T05:27:00Z
 updated_at: 2026-12-07T06:37:24Z
 parent: stimming-f492

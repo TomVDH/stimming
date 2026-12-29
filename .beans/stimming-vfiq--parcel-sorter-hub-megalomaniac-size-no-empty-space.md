@@ -4,6 +4,8 @@ title: 'Parcel sorter hub: megalomaniac size, no empty space, PBR and volumetric
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sorter
 created_at: 2026-12-23T11:26:15Z
 updated_at: 2026-12-24T05:23:56Z
 parent: stimming-e74b

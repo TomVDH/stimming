@@ -3,6 +3,8 @@
 title: 'Railgun: a new menu icon for the new world'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T10:47:50Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

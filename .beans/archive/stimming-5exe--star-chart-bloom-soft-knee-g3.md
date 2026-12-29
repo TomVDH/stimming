@@ -4,6 +4,8 @@ title: 'Star Chart: bloom soft knee (G3)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:05:15Z
 updated_at: 2026-12-06T20:10:18Z
 parent: stimming-e35i

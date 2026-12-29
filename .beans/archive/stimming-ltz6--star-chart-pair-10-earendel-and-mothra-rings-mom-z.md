@@ -3,6 +3,8 @@
 title: 'Star Chart: pair 10, Earendel and Mothra rings; MoM-z14 smudge'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:40:01Z
 updated_at: 2026-12-07T06:40:01Z
 parent: stimming-e35i

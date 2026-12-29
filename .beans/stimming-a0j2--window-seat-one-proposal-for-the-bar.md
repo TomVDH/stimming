@@ -3,6 +3,8 @@
 title: 'Window seat: one proposal for the bar'
 status: todo
 type: task
+tags:
+    - toy:window
 created_at: 2026-12-23T06:45:06Z
 updated_at: 2026-12-23T06:45:06Z
 parent: stimming-ontp

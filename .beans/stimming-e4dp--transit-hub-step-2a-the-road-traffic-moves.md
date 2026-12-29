@@ -4,6 +4,8 @@ title: 'Transit hub: step 2a, the road traffic moves'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T12:22:56Z
 updated_at: 2026-12-23T20:12:22Z
 parent: stimming-vr8w

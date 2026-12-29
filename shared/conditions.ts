@@ -1,6 +1,6 @@
 // One state of the weather for a whole scene: storm, fog, wind and clock go in, and every module reads from it.
 // It draws nothing. It keeps rain, clouds, sea and flags on the same wind and the same clock.
-// weather.js holds the numbers for one moment; this holds the scene's moment. Guide: docs/guides/weather.md.
+// weather.js holds the numbers for one moment; this holds the scene's moment. Guide: docs/build/weather.md.
 //
 //   const now = makeConditions({ storm: 0.2, fog: 0, time: 40 });
 //   now.set({ storm: 0.7 });                  // from the Weather slider

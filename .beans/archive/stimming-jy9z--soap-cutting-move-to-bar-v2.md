@@ -4,6 +4,8 @@ title: 'Soap cutting: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:soap
 created_at: 2026-11-09T11:10:15Z
 updated_at: 2026-11-09T11:17:28Z
 parent: stimming-80dc

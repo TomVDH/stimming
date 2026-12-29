@@ -4,6 +4,8 @@ title: 'Rose window: themes, the list to pick from'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-24T03:37:44Z
 updated_at: 2026-12-24T05:14:13Z
 parent: stimming-gkdu

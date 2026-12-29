@@ -1,7 +1,7 @@
 # Nudges
 
 A nudge is one quiet line over a toy. It tells the visitor what they cannot see.
-Every toy gets nudges, one toy at a time, as we work on it (Tom, 2026-12-14: "we'll have to fill the nudges as we go").
+Every toy gets nudges, one toy at a time, as we work on it.
 The look is the Nudge Rule in `DESIGN.md`. This page is the process.
 
 ## The parts

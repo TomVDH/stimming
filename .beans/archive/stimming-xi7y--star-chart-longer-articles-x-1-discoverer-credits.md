@@ -4,6 +4,8 @@ title: 'Star Chart: longer articles, X-1 discoverer credits, more Commons photos
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:39:12Z
 updated_at: 2026-11-25T08:52:32Z
 parent: stimming-e35i

@@ -4,6 +4,8 @@ title: 'Glass: visible tool tray and slow-motion shattering'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-12-20T21:55:16Z
 updated_at: 2026-12-20T22:10:51Z
 ---

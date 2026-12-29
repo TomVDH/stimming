@@ -4,6 +4,8 @@ title: 'Car wash: the blower''s air carries the beads up the glass, not down'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-25T06:09:50Z
 updated_at: 2026-12-25T06:14:48Z
 parent: stimming-pgku

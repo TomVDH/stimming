@@ -52,8 +52,9 @@ const seg = bs => el('div', { className: 'seg' }, ...bs);
  * @param {string} name For a screen reader.
  * @param {{ label?: string, list: [string, string][] }[]} groups @param {string} at @param {(k: string) => void} act
  */
-function select(name, groups, at, act) {
+function select(name, groups, at, act, f = '') {
   const s = el('select');
+  if (f) s.dataset.f = f;
   s.setAttribute('aria-label', name);
   for (const g of groups) {
     const os = g.list.map(([k, n]) => new Option(n, k, false, k === at));
@@ -156,6 +157,12 @@ export function cardPanel(o) {
     }
     redraw(); o.change();
   };
+  /** Runs a change that rebuilds the panel; the control in focus takes it back. @param {() => void} run */
+  const refocus = run => {
+    const at = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.f;
+    run();
+    if (at) /** @type {HTMLElement | null} */ (document.querySelector(`[data-f="${CSS.escape(at)}"]`))?.focus({ preventScroll: true });
+  };
   const set = (/** @type {Values} */ patch) => {
     const at = /** @type {HTMLElement | null} */ (document.activeElement)?.dataset.f;
     Object.assign(v, patch);
@@ -222,7 +229,11 @@ export function cardPanel(o) {
   /* ---------- model ---------- */
   if (card.chain) {
     els.push(rowOf('Parts', 'Which parts of the post chain run on the picture.',
-      segOf(card.chain.map((/** @type {string} */ k) => wordOf(o.nameOf(k), o.parts[k], () => { o.parts[k] = !o.parts[k]; o.rebuild(); o.change(); })))));
+      segOf(card.chain.map((/** @type {string} */ k) => {
+        const b = wordOf(o.nameOf(k), o.parts[k], () => { o.parts[k] = !o.parts[k]; refocus(() => { o.rebuild(); o.change(); }); });
+        b.dataset.f = `part ${k}`;
+        return b;
+      }))));
   }
   if (card.calls) {
     const pickCall = (/** @type {string} */ k) => set({ call: k, ...card.presets?.[k] });
@@ -258,9 +269,9 @@ export function cardPanel(o) {
   // One side alone has nothing to compare.
   const sides = sidesOf(card, o.audit, o.toyName), groups = [{ list: sides.plain }, { label: 'Toys', list: sides.toys }];
   if (sides.plain.length + sides.toys.length > 1 && !card.hide?.('compare', v)) {
-    const left = select('Left side', [{ list: [['', 'No compare']] }, ...groups], cmp.left ?? '', k => { cmp.left = k || null; if (!k) cmp.right = 'knobs'; o.rebuild(); o.change(); });
+    const left = select('Left side', [{ list: [['', 'No compare']] }, ...groups], cmp.left ?? '', k => { cmp.left = k || null; if (!k) cmp.right = 'knobs'; refocus(() => { o.rebuild(); o.change(); }); }, 'cmp left');
     const box = el('div', { className: 'pair' }, left);
-    if (cmp.left) box.append(select('Right side', groups, cmp.right, k => { cmp.right = k; o.rebuild(); o.change(); }));
+    if (cmp.left) box.append(select('Right side', groups, cmp.right, k => { cmp.right = k; refocus(() => { o.rebuild(); o.change(); }); }, 'cmp right'));
     els.push(rowOf(dev ? 'Compare' : 'Split', 'Two sides on one picture: the left pick, the right pick. Drag the line.', box));
   }
 

@@ -4,6 +4,8 @@ title: 'Sonder: redo the middle-distance towers'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T00:03:11Z
 updated_at: 2026-12-18T00:13:35Z
 parent: stimming-msj1

@@ -4,6 +4,8 @@ title: 'Wrecking ball: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wreckingball
 created_at: 2026-12-07T02:28:31Z
 updated_at: 2026-12-07T02:37:58Z
 parent: stimming-3s8z

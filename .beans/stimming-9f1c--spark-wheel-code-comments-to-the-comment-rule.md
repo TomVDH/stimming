@@ -4,6 +4,8 @@ title: 'Spark wheel: code comments to the comment rule'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:spark
 created_at: 2026-11-15T07:53:29Z
 updated_at: 2026-11-15T07:53:29Z
 ---

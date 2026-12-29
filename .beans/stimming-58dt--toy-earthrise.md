@@ -3,6 +3,8 @@
 title: 'Toy: Earthrise'
 status: todo
 type: feature
+tags:
+    - toy:planetarium
 created_at: 2026-12-13T10:25:22Z
 updated_at: 2026-12-13T10:25:22Z
 ---

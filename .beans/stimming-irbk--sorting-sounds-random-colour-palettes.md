@@ -4,6 +4,8 @@ title: 'Sorting sounds: random colour palettes'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sorting
 created_at: 2026-11-27T22:47:35Z
 updated_at: 2026-11-27T23:10:35Z
 ---

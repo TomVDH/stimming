@@ -4,6 +4,8 @@ title: 'Neon Hum: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-11-03T20:44:01Z
 updated_at: 2026-11-03T20:49:31Z
 parent: stimming-848s

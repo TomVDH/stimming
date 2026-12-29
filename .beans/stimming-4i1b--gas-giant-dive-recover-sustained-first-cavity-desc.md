@@ -4,6 +4,8 @@ title: 'Gas giant dive: recover sustained first cavity descent performance'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T22:43:59Z
 updated_at: 2026-12-21T22:49:57Z
 ---

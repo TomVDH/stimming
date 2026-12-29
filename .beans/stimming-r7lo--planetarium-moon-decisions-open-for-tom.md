@@ -3,6 +3,8 @@
 title: 'Planetarium: moon decisions open for Tom'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:22:24Z
 updated_at: 2026-12-08T06:22:24Z
 parent: stimming-f492

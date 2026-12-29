@@ -4,6 +4,8 @@ title: 'Volcano: time of day on the Sky and weather system'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T02:14:11Z
 updated_at: 2026-12-25T02:21:54Z
 ---

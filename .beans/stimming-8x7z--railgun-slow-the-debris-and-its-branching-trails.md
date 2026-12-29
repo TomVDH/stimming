@@ -4,6 +4,8 @@ title: 'Railgun: slow the debris and its branching trails'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:21:52Z
 updated_at: 2026-12-20T10:23:39Z
 parent: stimming-5djl

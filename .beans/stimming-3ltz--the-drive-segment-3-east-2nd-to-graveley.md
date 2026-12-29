@@ -4,6 +4,8 @@ title: 'The Drive, segment 3: East 2nd to Graveley'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T01:38:42Z
 updated_at: 2026-12-28T04:06:11Z
 parent: stimming-swwu

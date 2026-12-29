@@ -3,6 +3,8 @@
 title: 'Planetarium synth lab: tempo and eight bars, solfège, a mixer, and help for learners; five new instruments'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T07:33:50Z
 updated_at: 2026-12-08T07:33:50Z
 parent: stimming-g1wh

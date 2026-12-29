@@ -4,6 +4,8 @@ title: 'Flock: keep the pointer visible with the hawk'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:flock
 created_at: 2026-12-20T21:08:44Z
 updated_at: 2026-12-20T21:09:52Z
 ---

@@ -4,6 +4,8 @@ title: 'Gas giant dive: clear the deep window and open the cyclone wall'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T08:04:50Z
 updated_at: 2026-12-22T08:12:10Z
 parent: stimming-xznd

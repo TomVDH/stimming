@@ -4,6 +4,8 @@ title: 'Gas giant dive: reveal the whole cyclone below Indigo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T07:38:27Z
 updated_at: 2026-12-22T07:55:38Z
 parent: stimming-xznd

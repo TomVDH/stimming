@@ -4,6 +4,8 @@ title: 'Transit hub: pedestrian routes, boarding at Midi and Mechelen bus waits'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T05:20:46Z
 updated_at: 2026-12-28T05:34:39Z
 parent: stimming-vr8w

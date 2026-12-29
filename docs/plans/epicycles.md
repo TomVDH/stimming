@@ -6,7 +6,7 @@ Status: built as a Lab MVP (2026-11-22) · Bean: `stimming-nzlq` · Toy doc: [ep
 
 **Architecture:** Flat, raw WebGL2 on `shared/gl.js`, bloom from `shared/glow.js`. The CPU resamples the stroke to 512 points by arc length and takes its DFT. The terms sort by radius. An inverse FFT of the kept terms gives the pen's whole path for any circle count. The GPU draws three layers into one float target: the guide line, the rings and arms, the trail. Then bloom and a grade.
 
-**Spec:** idea 10 in [toy-ideas.md](../toy-ideas.md), group B; batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](bar-v3.md).
+**Spec:** idea 10 in [toy-ideas.md](../toy-ideas.md), group B; batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](../reference/bar.md).
 
 | | |
 |---|---|

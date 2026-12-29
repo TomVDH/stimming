@@ -4,6 +4,8 @@ title: 'Window seat: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-14T03:21:29Z
 updated_at: 2026-12-23T11:00:11Z
 parent: stimming-e74b

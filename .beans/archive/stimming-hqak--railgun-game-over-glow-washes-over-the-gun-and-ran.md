@@ -4,6 +4,8 @@ title: 'railgun: game-over glow washes over the gun and ranges'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:23:14Z
 updated_at: 2026-11-16T19:01:41Z
 ---

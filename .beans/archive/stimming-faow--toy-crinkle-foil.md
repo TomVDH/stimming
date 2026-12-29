@@ -4,6 +4,8 @@ title: 'Toy: Crinkle foil'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:foil
 created_at: 2026-11-08T10:28:16Z
 updated_at: 2026-11-27T07:19:52Z
 ---

@@ -4,6 +4,8 @@ title: 'Railgun: volumes at 75% resolution'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T07:41:54Z
 updated_at: 2026-11-12T07:59:12Z
 parent: stimming-f793

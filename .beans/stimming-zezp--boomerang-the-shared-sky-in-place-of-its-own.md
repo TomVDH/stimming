@@ -4,6 +4,8 @@ title: 'Boomerang: the shared sky in place of its own'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:boomerang
 created_at: 2026-12-24T09:19:28Z
 updated_at: 2026-12-24T09:33:04Z
 parent: stimming-0u78

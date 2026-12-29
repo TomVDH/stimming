@@ -3,6 +3,8 @@
 title: 'Gas giant: soft edges in the upper void (twister tops, horizon line, tower edges)'
 status: completed
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-11-25T05:17:20Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-vxno

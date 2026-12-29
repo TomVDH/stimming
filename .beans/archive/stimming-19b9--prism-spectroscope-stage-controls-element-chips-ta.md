@@ -3,6 +3,8 @@
 title: 'Prism: Spectroscope stage controls (element chips, Table, nm readout)'
 status: completed
 type: task
+tags:
+    - toy:prism
 created_at: 2026-11-09T20:08:16Z
 updated_at: 2026-11-09T20:08:16Z
 parent: stimming-ubwe

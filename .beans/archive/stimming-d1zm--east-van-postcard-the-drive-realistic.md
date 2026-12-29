@@ -4,6 +4,8 @@ title: 'East Van postcard: the Drive, realistic'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T04:57:26Z
 updated_at: 2026-11-15T05:23:58Z
 parent: stimming-guw5

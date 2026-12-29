@@ -4,6 +4,8 @@ title: 'Dépanneur: quiet the street, smooth the shovel and add play hints'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T22:34:37Z
 updated_at: 2026-12-22T22:56:55Z
 parent: stimming-sayr

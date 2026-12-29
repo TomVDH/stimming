@@ -4,6 +4,8 @@ title: 'Gas giant dive: clean up the glass melt and the frame buckling'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:01:58Z
 updated_at: 2026-12-23T08:08:26Z
 parent: stimming-xznd

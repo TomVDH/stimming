@@ -4,6 +4,8 @@ title: 'Rose window: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: low
+tags:
+    - toy:rosewindow
 created_at: 2026-11-30T08:47:10Z
 updated_at: 2026-12-19T11:45:50Z
 parent: stimming-5dri

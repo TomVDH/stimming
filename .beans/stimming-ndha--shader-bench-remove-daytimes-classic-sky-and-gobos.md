@@ -4,6 +4,8 @@ title: 'Shader bench: remove Daytime''s Classic sky and Gobo''s Original filter 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:leafshadows
 created_at: 2026-12-27T07:02:47Z
 updated_at: 2026-12-27T08:11:11Z
 parent: stimming-sluc

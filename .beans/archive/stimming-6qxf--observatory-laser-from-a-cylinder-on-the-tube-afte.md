@@ -4,6 +4,8 @@ title: 'Observatory: laser from a cylinder on the tube, after a pick'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:22:53Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

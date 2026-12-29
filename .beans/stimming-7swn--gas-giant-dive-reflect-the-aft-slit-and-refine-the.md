@@ -4,6 +4,8 @@ title: 'Gas giant dive: reflect the aft slit and refine the inner port'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:23:30Z
 updated_at: 2026-12-21T18:27:52Z
 ---

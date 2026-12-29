@@ -4,6 +4,8 @@ title: 'Shared cars: headlamps and brake lamps that light up'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T09:08:01Z
 updated_at: 2026-12-24T09:13:14Z
 parent: stimming-vr8w

@@ -3,6 +3,8 @@
 title: 'Lava lamp: hold the base to heat it'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-03T21:21:07Z
 updated_at: 2026-11-03T21:21:07Z
 ---

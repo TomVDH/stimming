@@ -4,6 +4,8 @@ title: 'Transit hub: fewer triangles in rain and from afar'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T10:09:58Z
 updated_at: 2026-12-25T10:13:35Z
 parent: stimming-vr8w

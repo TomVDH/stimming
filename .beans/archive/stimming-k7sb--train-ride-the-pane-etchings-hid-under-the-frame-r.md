@@ -4,6 +4,8 @@ title: 'Train Ride: the pane etchings hid under the frame ring'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-30T10:08:45Z
 updated_at: 2026-11-30T10:12:02Z
 ---

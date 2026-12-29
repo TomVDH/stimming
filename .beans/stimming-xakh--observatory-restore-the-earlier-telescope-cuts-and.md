@@ -4,6 +4,8 @@ title: 'Observatory: restore the earlier telescope cuts and check live playback'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-12-27T06:16:37Z
 updated_at: 2026-12-27T06:31:43Z
 parent: stimming-wqq9

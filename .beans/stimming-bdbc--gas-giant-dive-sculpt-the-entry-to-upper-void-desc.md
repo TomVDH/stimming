@@ -4,6 +4,8 @@ title: 'Gas giant dive: sculpt the entry to upper void descent'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T22:03:30Z
 updated_at: 2026-12-20T22:17:24Z
 parent: stimming-iyp7

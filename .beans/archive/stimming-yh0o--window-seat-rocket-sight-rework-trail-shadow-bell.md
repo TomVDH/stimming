@@ -3,6 +3,8 @@
 title: 'Window seat: rocket sight rework (trail, shadow, bell)'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-15T10:15:17Z
 updated_at: 2026-11-15T10:15:17Z
 ---

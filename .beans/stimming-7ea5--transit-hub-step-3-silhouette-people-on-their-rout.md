@@ -4,6 +4,8 @@ title: 'Transit hub: step 3, silhouette people on their routes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T20:43:36Z
 updated_at: 2026-12-23T20:53:23Z
 parent: stimming-vr8w

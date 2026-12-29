@@ -4,6 +4,8 @@ title: 'Gas giant dive: wind-whipped entry sheets and ablation sparks'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T08:53:44Z
 updated_at: 2026-12-21T09:00:10Z
 parent: stimming-xznd

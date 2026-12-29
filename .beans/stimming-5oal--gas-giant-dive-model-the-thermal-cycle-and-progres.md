@@ -4,6 +4,8 @@ title: 'Gas giant dive: model the thermal cycle and progressive viewport failure
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T21:23:45Z
 updated_at: 2026-12-21T21:36:02Z
 ---

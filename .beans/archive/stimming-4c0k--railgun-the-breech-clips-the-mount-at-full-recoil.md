@@ -4,6 +4,8 @@ title: 'Railgun: the breech clips the mount at full recoil'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:15:03Z
 updated_at: 2026-11-16T19:09:50Z
 parent: stimming-f793

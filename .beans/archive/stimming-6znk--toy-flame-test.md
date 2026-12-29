@@ -4,6 +4,8 @@ title: 'Toy: Flame test'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:flametest
 created_at: 2026-11-09T07:46:44Z
 updated_at: 2026-11-27T07:19:52Z
 ---

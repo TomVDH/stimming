@@ -3,6 +3,8 @@
 title: 'Prism: Spectroscope view (Flame test readout)'
 status: completed
 type: task
+tags:
+    - toy:prism
 created_at: 2026-11-09T18:49:00Z
 updated_at: 2026-11-09T18:49:00Z
 parent: stimming-ubwe

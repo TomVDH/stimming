@@ -3,6 +3,8 @@
 title: 'Toy: Tablecloth yank'
 status: completed
 type: feature
+tags:
+    - toy:tablecloth
 created_at: 2026-11-23T10:25:12Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

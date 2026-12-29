@@ -3,6 +3,8 @@
 title: 'Window seat: three.js wing spike'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-09T18:24:15Z
 updated_at: 2026-11-09T18:24:15Z
 parent: stimming-w1nd

@@ -4,6 +4,8 @@ title: 'Balloon letters: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-11-09T17:10:41Z
 updated_at: 2026-11-09T17:25:23Z
 parent: stimming-80dc

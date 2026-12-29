@@ -4,6 +4,8 @@ title: 'Caustic pool: use the shared caustics'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:53Z
 updated_at: 2026-12-24T05:50:25Z
 parent: stimming-nrme

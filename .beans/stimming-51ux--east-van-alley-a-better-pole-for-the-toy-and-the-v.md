@@ -4,6 +4,8 @@ title: 'East Van Alley: a better pole, for the toy and the View'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-12-28T03:09:09Z
 updated_at: 2026-12-28T03:43:17Z
 parent: stimming-fyt4

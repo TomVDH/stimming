@@ -9,6 +9,7 @@ tags:
     - strand:r187
     - shelf:slate
     - tier:t2
+    - toy:dandelion
 created_at: 2026-12-08T05:20:48Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-dkf8

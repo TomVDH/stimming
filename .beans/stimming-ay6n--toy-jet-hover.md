@@ -4,6 +4,8 @@ title: 'Toy: Jet hover'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-11-17T22:24:06Z
 updated_at: 2026-12-07T06:45:37Z
 parent: stimming-oh7b

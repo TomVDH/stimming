@@ -3,6 +3,8 @@
 title: 'Planetarium: the rumble grows as the eye nears the world'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:07:44Z
 updated_at: 2026-12-07T09:07:44Z
 parent: stimming-g1wh

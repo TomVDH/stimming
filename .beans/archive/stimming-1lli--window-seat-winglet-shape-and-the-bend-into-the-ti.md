@@ -4,6 +4,8 @@ title: 'Window seat: winglet shape and the bend into the tip'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T07:48:53Z
 updated_at: 2026-11-15T07:52:51Z
 ---

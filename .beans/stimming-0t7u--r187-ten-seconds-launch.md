@@ -10,6 +10,7 @@ tags:
     - shelf:main
     - tier:t3
     - score:11
+    - toy:launch
 created_at: 2026-12-08T05:20:45Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm

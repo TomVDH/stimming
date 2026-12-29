@@ -3,6 +3,8 @@
 title: 'Transit hub: bounced light and traced sun shadows'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-24T10:55:08Z
 updated_at: 2026-12-24T10:55:08Z
 parent: stimming-vr8w

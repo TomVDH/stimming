@@ -4,6 +4,8 @@ title: 'Robot car park: two rows deep, open front and back, drag to turn'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:14:41Z
 updated_at: 2026-12-23T11:25:05Z
 parent: stimming-i9j0

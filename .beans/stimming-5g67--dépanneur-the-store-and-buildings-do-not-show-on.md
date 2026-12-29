@@ -4,6 +4,8 @@ title: 'Dépanneur: the store and buildings do not show on an iPhone'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-26T11:11:38Z
 updated_at: 2026-12-28T19:51:47Z
 parent: stimming-sayr

@@ -4,6 +4,8 @@ title: 'Railgun: a globular shock and Worley soot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T08:11:48Z
 updated_at: 2026-11-15T08:13:32Z
 parent: stimming-f793

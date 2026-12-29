@@ -3,6 +3,8 @@
 title: 'Sonder: names and lives beside the windows'
 status: in-progress
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-17T23:28:05Z
 updated_at: 2026-12-17T23:28:05Z
 parent: stimming-msj1

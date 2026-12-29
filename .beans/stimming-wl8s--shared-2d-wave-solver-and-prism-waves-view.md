@@ -4,6 +4,8 @@ title: Shared 2D wave solver and Prism Waves view
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-14T06:18:29Z
 updated_at: 2026-12-14T07:18:53Z
 parent: stimming-mu4k

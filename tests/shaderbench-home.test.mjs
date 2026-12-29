@@ -131,7 +131,7 @@ test('More links to docs and benches that exist', () => {
   const more = page.slice(page.indexOf('id="more"'), page.indexOf('id="home"'));
   const links = [...more.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   const docs = links.filter(h => h.startsWith('https://github.com/TomVDH/stimming/blob/main/')).map(h => h.split('/blob/main/')[1]);
-  assert.ok(docs.includes('docs/guides/shader-bench.md') && docs.includes('docs/reference/modules.md') && docs.includes('docs/standards/shared-fx.md'));
+  assert.ok(docs.includes('docs/reference/shader-bench.md') && docs.includes('docs/reference/modules.md') && docs.includes('docs/standards/shared-fx.md'));
   for (const f of docs) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
   const benches = links.filter(h => h.startsWith('../'));
   assert.ok(benches.length >= 2);

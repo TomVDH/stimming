@@ -4,6 +4,8 @@ title: 'Commercial–Broadway: shelters at the bus stops'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-27T23:35:06Z
 updated_at: 2026-12-27T23:39:05Z
 parent: stimming-1j4f

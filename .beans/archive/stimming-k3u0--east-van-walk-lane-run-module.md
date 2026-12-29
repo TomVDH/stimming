@@ -3,6 +3,8 @@
 title: 'East Van walk: Lane run module'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:22:12Z
 updated_at: 2026-11-15T05:22:12Z
 parent: stimming-guw5

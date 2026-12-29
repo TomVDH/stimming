@@ -1,7 +1,7 @@
 # Shader bench modules
 
 Written by `node tools/benchdocs.mjs` from the fronts (`shared/*-fx.ts`), the cards (`shaderbench/cards.js`) and the systems. Do not edit by hand.
-How to use a module, with code: `docs/guides/shader-bench.md`. Who uses it: `docs/reference/shader-use.md`.
+How to use a module, with code: `docs/reference/shader-bench.md`. Who uses it: `docs/reference/shader-use.md`.
 
 ## Systems
 

@@ -3,6 +3,8 @@
 title: 'Window seat: the simulated rain on glass runs on the pane'
 status: in-progress
 type: task
+tags:
+    - toy:window
 created_at: 2026-12-23T07:19:21Z
 updated_at: 2026-12-23T07:19:21Z
 parent: stimming-ontp

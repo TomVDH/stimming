@@ -3,6 +3,8 @@
 title: 'Planetarium: open at the most zoomed-in stop'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T03:13:37Z
 updated_at: 2026-12-07T03:13:37Z
 parent: stimming-f492

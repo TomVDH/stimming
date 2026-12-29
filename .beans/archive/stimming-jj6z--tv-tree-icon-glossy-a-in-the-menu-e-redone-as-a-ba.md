@@ -3,6 +3,8 @@
 title: 'TV tree icon: glossy A in the menu; E redone as a bar tree'
 status: completed
 type: task
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T20:18:37Z
 updated_at: 2026-11-03T20:18:37Z
 ---

@@ -4,6 +4,8 @@ title: 'Dépanneur: the door sign turns and the lights go off one by one at clos
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T20:04:37Z
 updated_at: 2026-12-28T23:18:46Z
 parent: stimming-sayr

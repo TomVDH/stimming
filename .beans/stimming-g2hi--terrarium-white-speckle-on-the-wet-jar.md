@@ -4,6 +4,8 @@ title: 'Terrarium: white speckle on the wet jar'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-12-24T18:59:26Z
 updated_at: 2026-12-24T19:00:35Z
 ---

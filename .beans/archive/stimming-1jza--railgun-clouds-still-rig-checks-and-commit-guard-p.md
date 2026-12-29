@@ -4,6 +4,8 @@ title: 'Railgun clouds: still rig, checks and commit guard (plan step 1)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T22:59:31Z
 updated_at: 2026-11-16T23:24:29Z
 parent: stimming-626s

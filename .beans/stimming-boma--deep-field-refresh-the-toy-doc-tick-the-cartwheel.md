@@ -4,6 +4,8 @@ title: 'Deep Field: refresh the toy doc; tick the Cartwheel'
 status: completed
 type: chore
 priority: low
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:42Z
 updated_at: 2026-12-23T08:13:00Z
 parent: stimming-f492

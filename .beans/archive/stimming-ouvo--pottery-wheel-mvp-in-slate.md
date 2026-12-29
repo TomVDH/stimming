@@ -4,6 +4,8 @@ title: 'Pottery wheel: MVP in Slate'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:pottery
 created_at: 2026-12-07T01:07:47Z
 updated_at: 2026-12-07T01:56:06Z
 parent: stimming-p0bu

@@ -3,6 +3,8 @@
 title: 'Wind tunnel: preserve and extract the Lego menu'
 status: todo
 type: task
+tags:
+    - toy:windtunnel
 created_at: 2026-12-02T16:35:45Z
 updated_at: 2026-12-02T16:35:45Z
 ---

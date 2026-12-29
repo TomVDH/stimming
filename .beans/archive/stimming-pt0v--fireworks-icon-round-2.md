@@ -3,6 +3,8 @@
 title: 'Fireworks: icon round 2 (spike fireworks-2)'
 status: completed
 type: task
+tags:
+    - toy:fireworks
 created_at: 2026-11-09T19:36:00Z
 updated_at: 2026-11-09T19:36:00Z
 parent: stimming-ersl

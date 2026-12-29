@@ -4,6 +4,8 @@ title: 'Gas giant dive: creeping fractures and separate horn and meter failures'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:28:39Z
 updated_at: 2026-12-22T22:40:05Z
 parent: stimming-xznd

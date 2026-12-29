@@ -4,6 +4,8 @@ title: 'Gas giant dive: stream shared rushing fog vertically past the pane'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T05:29:00Z
 updated_at: 2026-12-21T05:35:09Z
 parent: stimming-iyp7

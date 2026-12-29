@@ -1,7 +1,8 @@
 // Audits each toy: shipped size, libraries, WebGL extensions, shared modules.
 // It also flags hand-rolled code that a shared module already does.
-// Usage: node tools/stackaudit.mjs [--write] [--table] [id ...]
+// Usage: node tools/stackaudit.mjs [--write] [--table] [--hand] [id ...]
 // --write puts the result in docs/inventory-stack.json.
+// --hand prints each toy's own copies of shared code: { id: [module] }.
 // Doc: docs/inventory-stack.md. Bean stimming-eard.
 import { readFileSync, existsSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname, normalize } from 'node:path';
@@ -16,7 +17,7 @@ const args = process.argv.slice(2);
 const pick = args.filter(a => !a.startsWith('--'));
 const MB = 1024 * 1024;
 
-// Budget bands from AGENTS.md rule 12 (Tom, 2026-11-27).
+// Budget bands: docs/standards/code.md, Loading.
 const BANDS = [[2.5, 'recommended'], [5, 'comfortable'], [10, 's-tier'], [Infinity, 'over']];
 const band = b => BANDS.find(([cap]) => b / MB <= cap)[1];
 
@@ -455,7 +456,9 @@ if (args.includes('--write') && !pick.length) {
     .map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order);
   writeFileSync(join(ROOT, 'shaderbench/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
-if (args.includes('--table')) {
+if (args.includes('--hand')) {
+  console.log(JSON.stringify(Object.fromEntries(rows.filter(r => r.handRolled.length).map(r => [r.id, [...new Set(r.handRolled.map(h => h.module))].sort()]))));
+} else if (args.includes('--table')) {
   for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))
     console.log([r.id, r.shelf, (r.size.own / MB).toFixed(2), (r.size.sharedExtra / 1024).toFixed(0) + 'K', r.size.band, (r.size.dev / MB).toFixed(1), r.size.top.map(([f, b]) => `${f}:${(b / MB).toFixed(1)}`).join(' ')].join('\t'));
 } else if (!args.includes('--write')) console.log(JSON.stringify(out.totals, null, 1));

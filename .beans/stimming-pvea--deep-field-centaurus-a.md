@@ -3,6 +3,8 @@
 title: 'Deep Field: Centaurus A'
 status: todo
 type: task
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T06:37:16Z
 updated_at: 2026-12-07T06:37:16Z
 parent: stimming-nps0

@@ -4,6 +4,8 @@ title: 'Car wash: dark cabin materials and sixties instrument lettering'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-20T11:41:30Z
 updated_at: 2026-12-20T11:44:50Z
 parent: stimming-auj3

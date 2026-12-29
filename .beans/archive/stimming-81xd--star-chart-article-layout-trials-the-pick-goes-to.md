@@ -4,6 +4,8 @@ title: 'Star Chart: article layout trials, the pick goes to shared/catalog'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:38:17Z
 updated_at: 2026-12-07T01:55:53Z
 ---

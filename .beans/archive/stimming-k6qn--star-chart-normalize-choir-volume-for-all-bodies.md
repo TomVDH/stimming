@@ -4,6 +4,8 @@ title: 'Star Chart: normalize choir volume for all bodies'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-26T19:16:33Z
 updated_at: 2026-11-26T21:57:24Z
 parent: stimming-e35i

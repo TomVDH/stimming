@@ -4,6 +4,8 @@ title: 'East Van Alley: bake the clouds, smooth the frame pacing, volumetric sha
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-18T02:53:21Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-guw5

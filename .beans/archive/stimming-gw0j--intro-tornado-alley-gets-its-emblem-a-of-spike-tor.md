@@ -4,6 +4,8 @@ title: 'Intro: Tornado alley gets its emblem (A of spike tornado-3)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T19:54:05Z
 updated_at: 2026-11-17T19:54:24Z
 parent: stimming-dwwg

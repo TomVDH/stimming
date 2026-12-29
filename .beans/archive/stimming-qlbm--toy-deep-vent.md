@@ -3,6 +3,8 @@
 title: 'Deep vent: Lab toy, a black smoker lit only by the lure light'
 status: completed
 type: feature
+tags:
+    - toy:deepvent
 created_at: 2026-11-16T21:08:16Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

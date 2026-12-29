@@ -4,6 +4,8 @@ title: 'Star Chart: CMEs take the star''s colour and lift slower'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T04:17:32Z
 updated_at: 2026-12-07T04:19:07Z
 ---

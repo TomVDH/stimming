@@ -4,6 +4,8 @@ title: 'Spike: the whole Star Chart card burnt in, star-coloured, lightly redesi
 status: in-progress
 type: spike
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-28T09:22:16Z
 updated_at: 2026-12-28T23:25:32Z
 parent: stimming-f492

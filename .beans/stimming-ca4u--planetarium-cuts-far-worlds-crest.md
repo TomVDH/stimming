@@ -4,6 +4,8 @@ title: 'Planetarium cuts: far worlds crest'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:57Z
 updated_at: 2026-12-07T07:24:03Z
 parent: stimming-pgbj

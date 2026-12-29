@@ -3,6 +3,8 @@
 title: 'Planetarium: bake the aurora''s curtain noise into strips'
 status: in-progress
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:33:11Z
 updated_at: 2026-12-07T08:33:11Z
 parent: stimming-f492

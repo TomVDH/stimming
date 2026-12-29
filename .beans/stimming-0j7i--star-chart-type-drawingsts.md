@@ -3,6 +3,8 @@
 title: 'Star Chart: type drawings.ts'
 status: in-progress
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-08T06:26:49Z
 updated_at: 2026-12-23T07:00:00Z
 ---

@@ -3,6 +3,8 @@
 title: 'Zena: obstacle course in the field'
 status: todo
 type: task
+tags:
+    - toy:drone
 created_at: 2026-11-17T22:40:06Z
 updated_at: 2026-11-17T22:40:06Z
 parent: stimming-vk1p

@@ -4,6 +4,8 @@ title: 'Dépanneur: a Blender trial of the curved stair and its wall'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T09:18:55Z
 updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr

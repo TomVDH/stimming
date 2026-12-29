@@ -4,6 +4,8 @@ title: 'Railgun: cloud layers and night-to-noon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-10T10:00:17Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

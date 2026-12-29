@@ -4,6 +4,8 @@ title: 'Hurricane eye: overhaul of the clouds, the eye and the march'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:hurricane
 created_at: 2026-12-24T09:08:36Z
 updated_at: 2026-12-24T10:24:05Z
 ---

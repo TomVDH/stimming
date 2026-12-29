@@ -4,6 +4,8 @@ title: 'Planetarium: Saturn''s eddies stall in half floats at x10'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T04:38:16Z
 updated_at: 2026-12-07T07:11:09Z
 parent: stimming-aenj

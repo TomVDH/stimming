@@ -4,6 +4,8 @@ title: 'Railgun: capital ship'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:44:39Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-ugc4

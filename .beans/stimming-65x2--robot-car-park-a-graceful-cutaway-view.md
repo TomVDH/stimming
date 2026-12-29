@@ -4,6 +4,8 @@ title: 'Robot car park: a graceful cutaway view'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:43:25Z
 updated_at: 2026-12-23T20:11:31Z
 parent: stimming-i9j0

@@ -4,6 +4,8 @@ title: 'Toy: Tornado alley'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-16T19:44:51Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

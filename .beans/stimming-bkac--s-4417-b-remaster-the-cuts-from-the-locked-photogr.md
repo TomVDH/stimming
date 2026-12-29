@@ -4,6 +4,8 @@ title: 'S 4417 b: remaster the cuts from the locked photography and test a closi
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T00:26:51Z
 updated_at: 2026-12-27T00:39:56Z
 parent: stimming-xznd

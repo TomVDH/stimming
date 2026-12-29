@@ -4,6 +4,8 @@ title: 'Star Chart: bloom falloff keeps the glow tight (G1)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:00:04Z
 updated_at: 2026-12-06T20:04:07Z
 parent: stimming-e35i

@@ -4,6 +4,8 @@ title: 'Planetarium: picking a world does nothing, two things named save in bar.
 status: completed
 type: bug
 priority: high
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T10:14:35Z
 updated_at: 2026-12-07T10:15:05Z
 parent: stimming-aenj

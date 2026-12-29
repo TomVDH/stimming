@@ -4,6 +4,8 @@ title: 'Toy: Railgun'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-09T19:40:51Z
 updated_at: 2026-11-10T23:30:16Z
 ---

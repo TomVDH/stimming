@@ -4,6 +4,8 @@ title: 'Menu: promote Dépanneur to the main shelf under Vistas'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T23:50:28Z
 updated_at: 2026-12-22T23:53:45Z
 parent: stimming-sayr

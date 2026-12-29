@@ -4,6 +4,8 @@ title: 'Railgun: enemy capital ship target'
 status: completed
 type: epic
 priority: deferred
+tags:
+    - toy:railgun
 created_at: 2026-11-10T21:24:17Z
 updated_at: 2026-12-05T20:15:00Z
 ---

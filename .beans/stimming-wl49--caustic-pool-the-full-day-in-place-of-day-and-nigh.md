@@ -4,6 +4,8 @@ title: 'Caustic pool: the full day in place of Day and Night'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:53Z
 updated_at: 2026-12-26T11:47:17Z
 parent: stimming-nrme

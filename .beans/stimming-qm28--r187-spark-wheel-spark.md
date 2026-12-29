@@ -10,6 +10,7 @@ tags:
     - shelf:main
     - tier:t2
     - score:17
+    - toy:spark
 created_at: 2026-12-08T05:20:47Z
 updated_at: 2026-12-08T05:20:47Z
 parent: stimming-1ls8

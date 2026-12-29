@@ -4,6 +4,8 @@ title: 'Prism: hot keys W and R'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-15T00:32:42Z
 updated_at: 2026-12-20T11:16:41Z
 ---

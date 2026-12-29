@@ -4,6 +4,8 @@ title: 'Sonder: make WebGPU the primary renderer with WebGL fallback'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-21T18:55:05Z
 updated_at: 2026-12-21T19:10:24Z
 parent: stimming-46nv

@@ -4,6 +4,8 @@ title: 'Solar loop: probe an eruption as Fires fluid'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:cloudbottle
 created_at: 2026-11-23T22:40:20Z
 updated_at: 2026-11-24T00:03:01Z
 parent: stimming-e35i

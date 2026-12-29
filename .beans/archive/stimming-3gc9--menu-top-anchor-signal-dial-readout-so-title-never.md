@@ -4,6 +4,8 @@ title: 'Menu: top-anchor Signal Dial readout so title never jumps'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:top
 created_at: 2026-11-27T06:53:55Z
 updated_at: 2026-11-27T06:54:21Z
 ---

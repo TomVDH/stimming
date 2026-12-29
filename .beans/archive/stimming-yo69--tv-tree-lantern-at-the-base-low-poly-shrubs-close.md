@@ -4,6 +4,8 @@ title: 'TV tree: lantern at the base, low-poly shrubs, close out'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T20:18:37Z
 updated_at: 2026-11-03T20:26:30Z
 ---

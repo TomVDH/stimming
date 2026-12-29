@@ -4,6 +4,8 @@ title: 'Railgun to TypeScript: .ts + esbuild pilot for every toy'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T05:17:45Z
 updated_at: 2026-11-17T06:18:17Z
 parent: stimming-3s8z

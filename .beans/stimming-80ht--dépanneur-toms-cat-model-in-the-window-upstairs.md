@@ -4,6 +4,8 @@ title: 'Dépanneur: Tom''s cat model in the window upstairs'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T07:15:49Z
 updated_at: 2026-12-28T23:19:14Z
 parent: stimming-sayr

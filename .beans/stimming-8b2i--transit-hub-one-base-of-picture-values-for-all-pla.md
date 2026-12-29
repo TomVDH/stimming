@@ -3,6 +3,8 @@
 title: 'Transit hub: one base of picture values for all places'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-28T04:01:25Z
 updated_at: 2026-12-28T04:01:25Z
 parent: stimming-vjj3

@@ -4,6 +4,8 @@ title: 'Transit hub: train kinds, an express, switches and shunting'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T10:49:21Z
 updated_at: 2026-12-25T00:36:13Z
 parent: stimming-vr8w

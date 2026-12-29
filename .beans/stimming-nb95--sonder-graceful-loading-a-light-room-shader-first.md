@@ -4,6 +4,8 @@ title: 'Sonder: graceful loading, a light room shader first and the full one aft
 status: in-progress
 type: task
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:04:23Z
 updated_at: 2026-12-17T10:04:16Z
 parent: stimming-msj1

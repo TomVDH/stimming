@@ -3,6 +3,8 @@
 title: 'Star Chart: WR 140''s Wolf-Rayet star beside the O star, rounder shells; Fomalhaut''s belt at its sky angle'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T07:35:40Z
 updated_at: 2026-12-07T07:35:40Z
 parent: stimming-e35i

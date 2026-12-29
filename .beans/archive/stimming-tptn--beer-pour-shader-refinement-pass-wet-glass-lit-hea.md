@@ -4,6 +4,8 @@ title: 'Beer pour: shader refinement pass (wet glass, lit head, lens bubbles, fi
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-23T21:12:36Z
 updated_at: 2026-11-23T22:19:35Z
 parent: stimming-fvs3

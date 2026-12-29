@@ -3,6 +3,8 @@
 title: 'Transit hub: two more train tracks'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-23T23:09:22Z
 updated_at: 2026-12-23T23:09:22Z
 parent: stimming-vr8w

@@ -3,6 +3,8 @@
 title: 'Tornado alley: vehicles, farm, poles and far plain as meshes'
 status: completed
 type: feature
+tags:
+    - toy:tornado
 created_at: 2026-11-22T20:28:16Z
 updated_at: 2026-11-27T07:19:52Z
 ---

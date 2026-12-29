@@ -3,6 +3,8 @@
 title: 'Ferrofluid: Bar v3 and a redo of its controls'
 status: completed
 type: task
+tags:
+    - toy:ferro
 created_at: 2026-11-17T21:15:04Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-a5rs

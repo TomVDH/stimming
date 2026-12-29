@@ -4,6 +4,8 @@ title: 'Window seat: three quality steps, Low, Standard and High'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T11:12:25Z
 updated_at: 2026-12-23T11:17:28Z
 parent: stimming-ontp

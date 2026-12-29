@@ -4,6 +4,8 @@ title: 'Galaxy: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-03T20:33:52Z
 updated_at: 2026-11-03T20:36:18Z
 parent: stimming-ocok

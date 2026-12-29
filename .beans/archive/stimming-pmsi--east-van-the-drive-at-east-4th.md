@@ -3,6 +3,8 @@
 title: 'East Van: the Drive at East 4th'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T11:09:49Z
 updated_at: 2026-11-10T11:09:49Z
 parent: stimming-guw5

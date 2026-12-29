@@ -4,6 +4,8 @@ title: 'Transit hub: rain, wet streets'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T02:39:12Z
 updated_at: 2026-12-25T08:48:57Z
 parent: stimming-vr8w

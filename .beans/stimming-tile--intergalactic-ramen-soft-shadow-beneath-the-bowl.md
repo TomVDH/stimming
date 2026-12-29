@@ -4,6 +4,8 @@ title: 'Intergalactic Ramen: soft shadow beneath the bowl'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ramen
 created_at: 2026-12-28T02:18:00Z
 updated_at: 2026-12-28T02:20:20Z
 parent: stimming-talj

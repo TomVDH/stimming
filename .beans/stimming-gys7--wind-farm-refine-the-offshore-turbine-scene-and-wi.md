@@ -4,6 +4,8 @@ title: 'Wind farm: refine the offshore turbine scene and wind response'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:windfarm
 created_at: 2026-12-22T07:18:22Z
 updated_at: 2026-12-22T07:51:21Z
 ---

@@ -3,6 +3,8 @@
 title: 'Planetarium: Jupiter''s haze flickers behind Callisto'
 status: completed
 type: bug
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:40:56Z
 updated_at: 2026-12-08T02:40:56Z
 parent: stimming-aenj

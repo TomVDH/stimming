@@ -4,6 +4,8 @@ title: 'Star Chart: the load runs through toyLoad(); the intro lifts on a drawn 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-15T01:33:14Z
 updated_at: 2026-12-15T02:39:27Z
 ---

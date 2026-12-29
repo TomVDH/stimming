@@ -4,6 +4,8 @@ title: 'Dichroic glass: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:dichroic
 created_at: 2026-12-07T22:18:43Z
 updated_at: 2026-12-09T07:53:53Z
 parent: stimming-3s8z

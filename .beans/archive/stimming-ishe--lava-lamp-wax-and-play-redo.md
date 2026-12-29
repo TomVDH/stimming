@@ -4,6 +4,8 @@ title: 'Lava lamp: wax and play redo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T17:00:17Z
 updated_at: 2026-11-10T17:04:44Z
 ---

@@ -3,6 +3,8 @@
 title: 'Star Chart: [ and ] step in tray order'
 status: completed
 type: bug
+tags:
+    - toy:starchart
 created_at: 2026-11-25T22:25:37Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-e35i

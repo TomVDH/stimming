@@ -4,6 +4,8 @@ title: 'Oscilloscope: teal accent in toys.json'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-18T05:28:38Z
 updated_at: 2026-11-18T05:30:41Z
 ---

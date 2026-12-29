@@ -4,6 +4,8 @@ title: 'Terrarium: hybrid, a three.js garden under the toy''s glass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-11-16T21:58:07Z
 updated_at: 2026-11-16T22:06:53Z
 parent: stimming-ral1

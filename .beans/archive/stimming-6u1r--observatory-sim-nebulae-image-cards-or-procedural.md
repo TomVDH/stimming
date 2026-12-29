@@ -3,6 +3,8 @@
 title: 'Observatory sim: nebulae, image cards or procedural'
 status: completed
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:22Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

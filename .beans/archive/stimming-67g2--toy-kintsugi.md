@@ -4,6 +4,8 @@ title: 'Toy: Kintsugi'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:kintsugi
 created_at: 2026-11-16T08:38:15Z
 updated_at: 2026-11-27T07:19:52Z
 ---

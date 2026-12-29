@@ -4,6 +4,8 @@ title: 'Toy: Desert eclipse'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:eclipse
 created_at: 2026-11-22T20:08:20Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

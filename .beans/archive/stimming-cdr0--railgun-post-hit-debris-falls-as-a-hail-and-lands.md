@@ -4,6 +4,8 @@ title: 'railgun: post-hit debris falls as a hail and lands on the plain'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:46:33Z
 updated_at: 2026-11-16T19:01:41Z
 ---

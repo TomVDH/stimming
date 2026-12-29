@@ -4,6 +4,8 @@ title: 'Toy: Rupert''s drop'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rupert
 created_at: 2026-11-15T09:41:14Z
 updated_at: 2026-11-27T07:19:52Z
 ---

@@ -4,6 +4,8 @@ title: 'Shared cars: rolling wheels and a body on four springs; Robot car park u
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:39:15Z
 updated_at: 2026-12-23T11:55:06Z
 parent: stimming-i9j0

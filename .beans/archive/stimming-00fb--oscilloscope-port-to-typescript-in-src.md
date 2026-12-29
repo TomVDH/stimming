@@ -4,6 +4,8 @@ title: 'Oscilloscope: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-12-07T06:19:50Z
 updated_at: 2026-12-07T06:30:50Z
 parent: stimming-3s8z

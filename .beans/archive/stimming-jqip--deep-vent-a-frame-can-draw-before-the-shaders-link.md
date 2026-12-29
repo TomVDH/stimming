@@ -4,6 +4,8 @@ title: 'Deep vent: a frame can draw before the shaders link'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T03:45:50Z
 updated_at: 2026-12-07T03:50:33Z
 ---

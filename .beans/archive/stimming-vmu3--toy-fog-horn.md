@@ -4,6 +4,8 @@ title: 'Toy: Fog horn'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:foghorn
 created_at: 2026-11-10T11:00:13Z
 updated_at: 2026-11-27T07:19:52Z
 ---

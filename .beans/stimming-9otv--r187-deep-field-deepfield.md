@@ -10,6 +10,7 @@ tags:
     - shelf:slate
     - tier:t3
     - score:17
+    - toy:deepfield
 created_at: 2026-12-08T05:20:48Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-1ls8

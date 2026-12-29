@@ -4,6 +4,8 @@ title: 'Deep Field: tidy the How to play rows and add its help quip'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-08T09:58:37Z
 updated_at: 2026-12-08T10:13:37Z
 ---

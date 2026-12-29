@@ -3,6 +3,8 @@
 title: 'Intros always play in Film: Sonder, Dépanneur, Star Chart, Planetarium, Deep field'
 status: todo
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T07:05:33Z
 updated_at: 2026-12-23T07:05:33Z
 ---

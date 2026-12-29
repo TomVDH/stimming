@@ -4,6 +4,8 @@ title: 'Star Chart: graceful stepped loading'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T17:30:19Z
 updated_at: 2026-11-25T17:41:10Z
 ---

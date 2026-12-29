@@ -4,6 +4,8 @@ title: 'Gas giant dive: raise the cyclone roof and tie distant storms into it'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:25:11Z
 updated_at: 2026-12-22T20:31:56Z
 parent: stimming-xznd

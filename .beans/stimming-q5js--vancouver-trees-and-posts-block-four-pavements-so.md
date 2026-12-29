@@ -4,6 +4,8 @@ title: 'Vancouver: trees and posts block four pavements, so nobody walks past th
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-27T07:55:41Z
 updated_at: 2026-12-27T08:30:06Z
 parent: stimming-1j4f

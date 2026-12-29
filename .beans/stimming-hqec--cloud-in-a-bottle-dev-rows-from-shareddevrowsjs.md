@@ -4,6 +4,8 @@ title: 'Cloud in a bottle: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: low
+tags:
+    - toy:cloudbottle
 created_at: 2026-11-30T08:47:09Z
 updated_at: 2026-12-19T11:45:49Z
 parent: stimming-5dri

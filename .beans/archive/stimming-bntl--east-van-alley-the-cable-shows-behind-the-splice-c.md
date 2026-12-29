@@ -4,6 +4,8 @@ title: 'East Van Alley: the cable shows behind the splice case''s near end'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T09:09:14Z
 updated_at: 2026-11-22T09:13:15Z
 parent: stimming-guw5

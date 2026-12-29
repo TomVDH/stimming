@@ -4,6 +4,8 @@ title: 'First-wave review: Tom''s asks and Q&A answers per toy'
 status: in-progress
 type: epic
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-12-13T10:07:06Z
 updated_at: 2026-12-14T03:21:45Z
 ---

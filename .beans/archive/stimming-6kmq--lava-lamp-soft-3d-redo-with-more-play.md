@@ -4,6 +4,8 @@ title: 'Lava lamp: soft 3D redo with more play'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-03T20:06:21Z
 updated_at: 2026-11-03T20:27:48Z
 ---

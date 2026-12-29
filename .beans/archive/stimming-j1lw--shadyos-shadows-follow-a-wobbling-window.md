@@ -4,6 +4,8 @@ title: 'ShadyOS: shadows follow a wobbling window'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T21:50:00Z
 updated_at: 2026-11-16T08:44:07Z
 parent: stimming-shdy

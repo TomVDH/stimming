@@ -3,6 +3,8 @@
 title: 'Planetarium: a blur masks the resize flashing'
 status: completed
 type: bug
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:54:27Z
 updated_at: 2026-12-08T02:54:27Z
 parent: stimming-aenj

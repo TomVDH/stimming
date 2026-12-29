@@ -4,6 +4,8 @@ title: 'Window seat: a light wing flex in calm air'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T10:24:28Z
 updated_at: 2026-12-23T10:30:01Z
 parent: stimming-ontp

@@ -4,6 +4,8 @@ title: 'Dandelion: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:dandelion
 created_at: 2026-11-09T17:33:32Z
 updated_at: 2026-11-09T17:41:53Z
 parent: stimming-80dc

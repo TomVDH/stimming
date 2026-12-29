@@ -4,6 +4,8 @@ title: 'Parcel sorter: a hall where the flow makes sense'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sorter
 created_at: 2026-12-23T09:21:52Z
 updated_at: 2026-12-24T09:23:22Z
 parent: stimming-e74b

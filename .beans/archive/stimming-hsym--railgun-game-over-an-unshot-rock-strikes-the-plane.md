@@ -4,6 +4,8 @@ title: 'Railgun: game over, an unshot rock strikes the planet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:26:45Z
 updated_at: 2026-11-12T09:58:00Z
 parent: stimming-f793

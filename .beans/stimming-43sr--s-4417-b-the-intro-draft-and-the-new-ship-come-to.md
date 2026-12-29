@@ -4,6 +4,8 @@ title: 'S 4417 b: the intro draft and the new ship come to main'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-24T09:21:26Z
 updated_at: 2026-12-24T09:32:39Z
 parent: stimming-xznd

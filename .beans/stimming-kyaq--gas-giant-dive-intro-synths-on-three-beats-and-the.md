@@ -4,6 +4,8 @@ title: 'Gas giant dive: intro synths on three beats, and the track plays until t
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:17:12Z
 updated_at: 2026-12-23T08:21:35Z
 parent: stimming-xznd

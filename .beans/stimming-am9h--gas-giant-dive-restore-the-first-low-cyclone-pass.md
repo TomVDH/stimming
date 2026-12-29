@@ -4,6 +4,8 @@ title: 'Gas giant dive: restore the first low cyclone pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T09:06:24Z
 updated_at: 2026-12-22T09:13:44Z
 parent: stimming-xznd

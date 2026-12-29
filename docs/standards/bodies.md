@@ -1,6 +1,6 @@
 # Bodies: how a planet or a moon is drawn
 
-Status: draft, waits for Tom's yes · Bean: `stimming-96qv` · Plan: Tom, 2026-12-27 ("we need documentation and standardizzation on how we render them, planets especially")
+Status: draft. Tom has not approved it yet: ask him before you apply it to a second toy.
 
 This standard says how a toy draws a planet, a moon and its rings. Stars and galaxies get their own sections later.
 Planetarium is the reference: its code in `planetarium/src/world/` holds every rule below. What each toy does today, and each gap: `docs/reference/bodies.md`.
@@ -87,9 +87,9 @@ A part is optional. A body takes only the parts it has in nature.
 
 These rules are Tom's words for the catalog toys.
 
-- The full view's lens is 27 degrees: 50 mm on a 35 mm frame (2026-12-07: "keep focal length at 50mm").
-- A visit lands with the whole disc in view, the disc 0.9 of the open stage (2026-12-07: "stay at whole disc -- that is our standard from now on").
-- A switch to another body fades to black over 0.4 s; the body swaps at black (2026-12-07: "just like with star chart -- there is a fade to black").
+- The full view's lens is 27 degrees: 50 mm on a 35 mm frame.
+- A visit lands with the whole disc in view, the disc 0.9 of the open stage.
+- A switch to another body fades to black over 0.4 s; the body swaps at black.
 - Big things move slowly. Reduced motion jumps.
 - A scene toy shows its camera as Dev rows under `?dev`.
 
@@ -97,7 +97,7 @@ These rules are Tom's words for the catalog toys.
 
 - Planets: 4096 by 2048 WebP. Moons: 2048 by 1024.
 - A world's maps load on its first visit, with its moons' maps. A failed load tries again on the next visit.
-- The size budget is hard rule 12 of `AGENTS.md`.
+- The size budget is in `docs/standards/code.md`, Loading.
 
 ## Backends and cost
 
@@ -117,7 +117,7 @@ These rules are Tom's words for the catalog toys.
 
 ## Shared modules
 
-The parts move to `shared/`, each with a front and a Shader bench card (`AGENTS.md`, Paramount). Until a module stands, Planetarium's file is the reference and no toy copies it.
+The parts move to `shared/`, each with a front and a Shader bench card (`docs/standards/shared-fx.md`). Until a module stands, Planetarium's file is the reference and no toy copies it.
 
 | Module | From | State |
 |---|---|---|

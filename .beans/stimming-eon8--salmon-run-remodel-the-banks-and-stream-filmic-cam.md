@@ -3,6 +3,8 @@
 title: 'Salmon run: remodel the banks and stream, filmic camera, plant models'
 status: todo
 type: task
+tags:
+    - toy:salmonrun
 created_at: 2026-11-29T23:15:22Z
 updated_at: 2026-11-29T23:15:22Z
 parent: stimming-re1y

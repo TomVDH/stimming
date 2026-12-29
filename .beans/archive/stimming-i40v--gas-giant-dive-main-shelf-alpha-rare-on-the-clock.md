@@ -4,6 +4,8 @@ title: 'Gas giant dive: main shelf, alpha, rare on the Clock'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-30T22:06:16Z
 updated_at: 2026-11-30T22:07:41Z
 ---

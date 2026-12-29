@@ -1,10 +1,10 @@
 # Development plan: the first four toys
 
 Tom chose the ranked top four from [toy-plan.md](toy-plan.md) on 2026-11-04.
-Ranks 5 to 19 have their own plans in [plans/](plans/README.md). All four toys are built. A new toy follows [guides/new-toy.md](guides/new-toy.md).
+Ranks 5 to 19 have their own plans in [plans/](plans/README.md). All four toys are built. A new toy follows [build/new-toy.md](build/new-toy.md).
 Build each toy in its own fresh session, in this order. Open the session with:
 
-> Build **<toy>** from `docs/toy-dev-plan.md`: read `docs/guides/new-toy.md` and the toy's section, then follow the guide.
+> Build **<toy>** from `docs/toy-dev-plan.md`: read `docs/build/new-toy.md` and the toy's section, then follow the guide.
 
 | Order | Toy | id | Size | Estimate | Builds |
 |---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Relative minimalism blended with realistic, sweeping light. Shapes stay simple a
 No props, no fussy detail, nothing skeuomorphic. Cut any object that is only there to say what the place is.
 Lens flares follow Buoy Business (Tom, 2026-11-04): haze veil, soft orb, an anamorphic streak in three bands and warm ghosts on the line through the frame centre, screen-blended. The reference is `POST_FS` in `walker/index.html`; Window seat ports it as one function.
 
-The house rules for a new toy now live in [guides/new-toy.md](guides/new-toy.md) and the standards it links. The Look above still holds.
+The house rules for a new toy now live in [build/new-toy.md](build/new-toy.md) and the standards it links. The Look above still holds.
 
 ## 1. Star trails (`trails`)
 

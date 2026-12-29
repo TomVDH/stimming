@@ -4,6 +4,8 @@ title: 'Sonder: contact sheet reopened, items redone two at a time'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T23:30:13Z
 updated_at: 2026-12-18T20:40:50Z
 parent: stimming-msj1
