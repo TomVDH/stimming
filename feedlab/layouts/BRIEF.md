@@ -1,14 +1,17 @@
-# Brief: two layout directions, E and F (stimming-ly3t)
+# Brief: ten layout directions each (stimming-ly3t)
 
 Tom, 2026-12-29: "a couple more spikes for diff layouts -- the dial can return, be redone, reworked -- just dont lose sight of signal stim -- get codex on it as well for an equal amount".
 
-Claude draws A to D. Codex draws E and F: two directions of its own, each different from the other and from A to D.
+Tom, 2026-12-29, later: "kill A and B -- letès come up with at least 10 diretions -- have codex do 10 with the same parameters".
+
+Claude draws ten and Codex draws ten. Codex has two: Type Specimen and Signal Reel. This round adds ten, `codex-01` to `codex-10`.
+Go wide: each one is a different answer to "what is the front of this site", not a variation in spacing. Someone who sees all the thumbnails must tell yours apart at once.
 These are throwaway spikes to choose a layout from. Nothing here ships.
 
 ## Files
 
-- Write only `codex-e.js`, `codex-e.css`, `codex-f.js` and `codex-f.css` in this folder.
-- Read first: `kit.js` (the data and parts), `base.css` (shared type and controls), `picture.js` and `picture.css` (A and B, a worked example), then `DESIGN.md` and `shared/menu/dial.css` for the look and the live dial.
+- Write only `codex-01.js` to `codex-10.js` and `codex-01.css` to `codex-10.css` in this folder.
+- Read first: `kit.js` (the data and parts; `annexParts`, `partHtml`, `nameParts` and `back` lay out an annex), `base.css` (shared type and controls), `edge.js` and `full.js` with their sheets (two finished directions), then `DESIGN.md` and `shared/menu/dial.css` for the look and the live dial.
 - No new dependency, no build step, no git, no server, no browser. Claude runs and checks the pages in the cloud.
 
 ## The contract
@@ -16,13 +19,13 @@ These are throwaway spikes to choose a layout from. Nothing here ships.
 ```js
 import * as kit from './kit.js';
 export default {
-  key: 'e', name: 'Two or three words', by: 'Codex',
+  key: 'x01', name: 'Two or three words', by: 'Codex',
   draw({ root, page, toy, signal }) { /* fill root */ },
 };
 ```
 
 - `page` is `menu`, `annex` or `credits`. `toy` is `pop` (has words) or `pins` (has none).
-- `root` is a fresh `<div class="ly sp-e">`. Scope every CSS rule to `.sp-e` or `.sp-f`, and start your own class names with `e-` or `f-`.
+- `root` is a fresh `<div class="ly sp-x01">`. The keys are `x01` to `x10`. Scope every CSS rule to `.sp-<key>`, and start your own class names with `<key>-`.
 - Pass `signal` to every listener and to `kit.play`, so that nothing runs after a switch.
 - Get every asset path from `kit` (`stillOf`, `iconOf`, `wideOf`, `page`). The single-file copy depends on it.
 - The viewer's bar covers the bottom `--rv` (46 px). `--H` is the free height.
@@ -49,8 +52,18 @@ One direction is one idea carried over all three pages.
 - It works at 1440x900, 1920x1080 and 390x844 (touch, no sideways scroll), by mouse, keyboard and touch.
 - Comments: one fact each, 12 words or fewer. No em dashes.
 
+- The first round of Codex was sound but careful. Be bolder: let one idea take the whole screen, and use the pictures large.
+
 ## Taken, so choose something else
 
-- **A** a full-height picture at the right. **B** a wide picture on top.
-- **C** a large dial half off the left edge. It turns through the toys, and on the other pages through the parts of the page.
-- **D** one full dial in the centre that holds every toy at once, with a square picture inside it and words at both sides.
+1. **Dial at the edge:** a large dial half off the left edge turns through the toys.
+2. **Every toy on one dial:** a full ring of every toy, a square picture inside it.
+3. **Tuner:** the dial unrolled into one straight radio scale across the screen.
+4. **Belt:** lanes of toys run sideways, and the reading pages move sideways too.
+5. **Spines:** a full-height slice of each toy's picture, side by side; one opens.
+6. **Wall:** pictures edge to edge; the one in hand grows over its neighbours.
+7. **Table of toys:** a periodic table, with the picture in its gap.
+8. **Flap board:** a departures board of split flaps.
+9. **Two rooms:** Toys are objects on a grid, Vistas are wide film strips.
+10. **Projector:** one toy fills the screen in raster dots; scroll steps to the next.
+11. **Type Specimen** (Codex) and 12. **Signal Reel** (Codex).
