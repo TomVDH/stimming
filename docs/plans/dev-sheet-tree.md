@@ -1,6 +1,6 @@
 # Dev sheet: a tree of system, module and section
 
-Status: step 1 is built, 2026-12-28 (`shared/devtree.ts`, nothing calls it yet). Tom decides each next step. Bean `stimming-xynf`, under `stimming-sluc`.
+Status: steps 1 to 3 are on main, on Albedo only; Tom's look passed on 2026-12-29. Step 4, search, is built and waits for his look. Bean `stimming-xynf`, under `stimming-sluc`.
 
 Tom, 2026-12-28: "I have stacks and stacks and stacks of like kind of grouped settings. There's no real way to kind of like neatly organize or deal with them." Then: "Plan the tree".
 
@@ -58,7 +58,7 @@ Rules:
 
 | Part | What it does |
 |---|---|
-| Search | A field in the sheet's head. It shows the rows whose label, module or section holds the text, each under its module's name. Escape clears it. |
+| Search | A field in the sheet's head. It shows the rows whose label, module or section holds the text, each under its module's name. Escape clears it; Escape again closes the sheet. With Changed on, it searches the changed rows only. |
 | Changed | A switch in the sheet's head. It shows only rows whose value differs from the toy's start value (the module default, then `FX_PRESETS`). Its count stands on the switch. The shown rows stay until the switch goes off. |
 | Changed mark | A changed row has a small square at its left edge, and its label and value read in the toy's ink. A tap on the label sets the row back. |
 | Reset, for each module | In the open module, a last row: Reset, then Sure?, as the total Reset does. |
