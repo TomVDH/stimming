@@ -85,7 +85,7 @@ What moves by itself in a direction (a dial that turns, flaps, a belt) stays you
 13. **Dial at the foot:** the dial of 1, at the foot of a wide screen.
 14. Codex's own `codex-01` to `codex-10`: Giant Steps, Open Picture, Twin Dials, Signal Atlas, First Letter, Square Tunnel, Opposite Pages, Branch Lines, Crossing Paths, Colour City.
 
-Claude is drawing these ten now:
+Claude's second ten:
 
 15. **Frame:** every toy runs round the edge of the screen, the picture fills the middle.
 16. **Rings:** one ring per series, inside each other, half off the left edge.

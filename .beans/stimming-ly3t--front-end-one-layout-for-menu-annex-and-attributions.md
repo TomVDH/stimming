@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-29T10:30:00Z
-updated_at: 2026-12-29T11:14:00Z
+updated_at: 2026-12-29T12:10:00Z
 ---
 
 Tom, 2026-12-29: resume the menu layout, attribution layout and annex layout conversation.
@@ -16,17 +16,25 @@ Found on main, 2026-12-29: the three pages hold three frames. The menu trial run
 The first two directions, a picture at the right (A) and a picture on top (B), are gone. Tom, 2026-12-29: "kill A and B -- letès come up with at least 10 diretions -- have codex do 10 with the same parameters".
 Tom, 2026-12-29: "i like C and some of the other iterations". C is direction 1 now, Dial at the edge.
 
-`feedlab/layouts.html` is a throwaway page. It opens on a grid with a picture of each direction. Each direction shows the menu, a toy annex and Attributions, on real content. One module and one sheet per direction stand in `feedlab/layouts/`; the shared parts are in `kit.js` there. Nothing in `shared/`, `menu.html`, `credits/` or a toy changes.
+`feedlab/layouts.html` is a throwaway page. It opens on a grid with a picture of each direction. Each direction shows the menu, a toy annex and Attributions, on real content. One module and one sheet per direction stand in `feedlab/layouts/`; the shared parts are in `kit.js` there. `#14-annex` opens direction 14 at its annex. Nothing in `shared/`, `menu.html`, `credits/` or a toy changes.
 
-Claude's: Dial at the edge, Every toy on one dial, Tuner, Belt, Spines, Wall, Table of toys, Flap board, Two rooms, Projector, Dial at the foot.
-Codex's first two: Type Specimen, Signal Reel.
+Claude's 1 to 11: Dial at the edge, Every toy on one dial, Tuner, Belt, Spines, Wall, Table of toys, Flap board, Two rooms, Projector, Dial at the foot.
+Claude's 12 to 21: Frame, Rings, Loupe, Reels, Pads, Pulses, Mixer, Six up, Word wall, Feed.
+Codex's, from 22: Type Specimen, Signal Reel, Giant Steps, Open Picture, Twin Dials, Signal Atlas, First Letter, Square Tunnel, Opposite Pages, Branch Lines, Crossing Paths, Colour City, Quarter Turn, Loose Change, Zip Teeth, Long Exposure, Common Letter, Broad Stroke, Pull Strings, Inward Dial, Half Again, Show of Hands.
+
+Tom, 2026-12-29: "Let's do 10 more -- also ensure that all work at full fidelity with anims as our current did".
+`live.js` and `tv.js` give every direction the live menu's motion, once: the logo wave, the flash deal, the live icons, the loop in the picture in hand, the wordmark's fidgets, and rest after 15 s. The icons and the wordmark are the menu's own modules.
 
 - [x] Eleven directions by Claude, on all three pages, at desktop and phone size
 - [x] A grid with a picture of each
 - [x] Attributions: a source shows the toys that use it, from the page's own "Used in" rows
 - [x] Annex: a page with words (Pop field) and one without (Pin art)
-- [ ] Ten more by Codex (`codex-01` to `codex-10`), checked the same way
+- [x] Ten more by Codex (`codex-01` to `codex-10`), checked the same way
+- [x] The live menu's motion in every direction
+- [x] Ten more by Claude (12 to 21)
+- [ ] Ten more by Codex (`codex-11` to `codex-20`), checked the same way
 - [ ] Tom picks a direction, or parts of several
 - [ ] The feed from `stimming-bf7d` moves into the picked menu layout
 
 The toy stills are 512 px squares, so they are soft at full screen. A picked direction with a large picture needs larger captures. Projector and the icon side of Two rooms do not.
+Postcards, Pencil sharpener, Robot car park and Sonder have no loop, so they show their still.
