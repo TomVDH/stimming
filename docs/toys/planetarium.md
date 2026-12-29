@@ -28,7 +28,7 @@ A tap starts the world's own weather. A drag orbits the world and the wheel zoom
 - Both backends draw the same picture: check `?gl` and `?gpu`. No compute in the MVP.
 - The card, article, zoom rail and turn clock come from `shared/catalog/` (bean `stimming-2gks`). The card and the article are Star Chart's (bean `stimming-0gb2`; Tom, 2026-12-06: "Good, commit"): the orbit mark on top (72 px on the card, 88 in the article, its distance as its label for screen readers), the name with its symbol before it (the eight planets, the Moon and Pluto, drawn as SVG lines in the name's colour: `ui/symbols.ts`; Tom, 2026-12-06), the type and place ("Hot Jupiter / round TrES-2"), the ⊕ size chart under them with the radius row left out, the readouts; the article in Star Chart's order. The renderer, weather, tray glyphs and orbit mark stay in the toy.
 - Each downloaded map needs Tom's yes (file, source, size, licence) and a `CREDITS.md` row.
-- S tier: the S tier size budget applies (`AGENTS.md`, hard rule 12).
+- S tier: the S tier size budget applies (`docs/standards/code.md`, Loading).
 
 ## Direction
 
@@ -38,7 +38,7 @@ A tap starts the world's own weather. A drag orbits the world and the wheel zoom
 ## Controls
 
 <!-- gen:bar -->
-Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+Bar: Signal Stim (`docs/reference/bar.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|

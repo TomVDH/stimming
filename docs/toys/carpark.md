@@ -111,7 +111,7 @@ Film is a Look in Settings: 30 frames a second, a light blend, a shutter blur on
 ## Controls
 
 <!-- gen:bar -->
-Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+Bar: Signal Stim (`docs/reference/bar.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|

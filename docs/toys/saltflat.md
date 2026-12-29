@@ -31,7 +31,7 @@ A thin sheet of water on a salt flat mirrors the sky. A drag breaks the mirror i
 ## Controls
 
 <!-- gen:bar -->
-Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+Bar: Signal Stim (`docs/reference/bar.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|

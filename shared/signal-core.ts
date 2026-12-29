@@ -4,7 +4,7 @@ import { inspectBar } from './control-inspect.js';
 // Signal Stim core: the state of every bar control, with no markup.
 // initPage builds it and hands its handles to the toy.
 // shared/signal.js draws the bar from the same spec and acts through these handles.
-// Spec: docs/plans/bar-v3.md. The handles came from Bar v2; their names stay.
+// Spec: docs/reference/bar.md. The handles came from Bar v2; their names stay.
 // Storage is optional; private windows can refuse it.
 const store = {
     /** @param {string} k */

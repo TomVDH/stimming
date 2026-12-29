@@ -10,7 +10,7 @@ Status: MVP built (Stages 1 to 3, part of 4, QA of 5), 2026-11-22. The rest of S
 
 **Why not the environment runner:** `shared/environment.js` draws one full-screen scene function. The fall needs geometry that moves: rigid blocks, chips, floes. Ray-marching them in one big fragment shader is slow, and Windows D3D11 links big shaders slowly or not at all. The plan's earlier text named the runner; the MVP uses three.js instead and edits nothing in `shared/`.
 
-**Spec:** idea 57 in [toy-ideas.md](../toy-ideas.md) (tool-approved); batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](bar-v3.md). Bean `stimming-2ddv`. Toy doc: [calving.md](../toys/calving.md).
+**Spec:** idea 57 in [toy-ideas.md](../toy-ideas.md) (tool-approved); batch rules in [README.md](README.md); Bar v3 in [bar-v3.md](../reference/bar.md). Bean `stimming-2ddv`. Toy doc: [calving.md](../toys/calving.md).
 
 | | |
 |---|---|

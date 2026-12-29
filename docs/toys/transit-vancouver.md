@@ -65,7 +65,7 @@ A block with depth and a camera that turns round it is a Scene.
 <!-- gen:shared -->
 | Module | Imports |
 |---|---|
-| `shared/diorama/` | Parts, cutaway, surfaces, light, rays, camera, day, loop, people. Guide: `docs/guides/diorama.md` |
+| `shared/diorama/` | Parts, cutaway, surfaces, light, rays, camera, day, loop, people. Guide: `docs/build/diorama.md` |
 | `shared/stim.js` | `initPage` |
 | `shared/conditions.js`, `daytime-fx.js`, `weather-fx.js`, `wetground-fx.js` | The weather state, the hour, the wet ground |
 | `shared/film-dev.js`, `fxrows.js`, `grade-fx.js`, `probegi-fx.js` | Dev rows and values |

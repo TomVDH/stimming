@@ -48,8 +48,8 @@ The toy runs on a local server only: only main-shelf toys reach the public site.
 | Drag | Turns the camera; in the View, a small look round |
 | Time of day (View) | Dawn, Noon, Golden, Dusk, Night; Hour slides through the whole day |
 | Weather (View) | Clear, Clouds, Fog, Rain |
-| Weather (View, Dev) | [Shared weather controls](../guides/weather.md#tune-the-connected-effects), transition time, editable presets and JSON. Fog tunes the inlet. Atmosphere tunes near air. Water controls the lane's rain rings. |
-| Weather sequence (View, Dev) | [Two timed skies](../guides/weather.md#play-a-weather-sequence) and a return to Storm and Fog. Fade time replaces Transition time during playback. The sequence freezes when the View rests. Picking a sky on the bar stops it. |
+| Weather (View, Dev) | [Shared weather controls](../build/weather.md#tune-the-connected-effects), transition time, editable presets and JSON. Fog tunes the inlet. Atmosphere tunes near air. Water controls the lane's rain rings. |
+| Weather sequence (View, Dev) | [Two timed skies](../build/weather.md#play-a-weather-sequence) and a return to Storm and Fog. Fade time replaces Transition time during playback. The sequence freezes when the View rests. Picking a sky on the bar stops it. |
 | Settings | Quality |
 
 `?at=1` to `?at=6` opens a stop, and `?at=view` the View. In the View, `?hour=`, `?sky=`, `?spot=`, `?gl` (WebGL2), `?bench` and `?dev` also work.

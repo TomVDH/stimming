@@ -1,6 +1,6 @@
 // Wet pane: one system for the water on a window.
 // It draws nothing and it imports no effect: a toy joins only the panes it made.
-// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/guides/shader-bench.md.
+// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/reference/shader-bench.md.
 //
 //   const pane = makeWetPane({ from: env, speed: () => train.speed });   // env: the scene's Sky and weather. Or weather.
 //   pane.join({ glass: motion });                        // motion: what wetGlassMotion() returns
