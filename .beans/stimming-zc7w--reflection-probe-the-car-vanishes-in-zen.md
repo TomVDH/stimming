@@ -24,6 +24,7 @@ Second fault: `shared/backend.ts` sends Firefox browsers to WebGL2, because WebG
 - [x] The level is a shader variable. naga 31.0.1 on the card's captured WGSL: 21 of 93 fail before, 0 of 93 after
 - [x] `startValues()` takes the page's backend from `forceGL()`; the page switch shows it and can leave it (`?gpu`)
 - [x] Surfaces takes the same rule
+- [x] Emmerich takes it too: it was the only toy with a WebGL2 path and no rule. `tests/backend-rule.test.mjs` fails when a new page skips it
 - [ ] Tom's look in Zen on Sigma: `shaderbench/?m=compact`, then `?m=compact&gpu`
 
 Cards with no WebGL2 half (Jet, Nuke, Probe GI) still open on WebGPU in Zen.

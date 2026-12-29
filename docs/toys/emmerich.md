@@ -46,7 +46,7 @@ A tilt-shift model on a cut slab, in warm daylight. The look is Havoc's, unchang
 | Keys | Space drops, O opens the tray, 1 to 0 pick, V and Home move the view, T changes the lens, Q and E turn, H hides the controls |
 | Wheel, pinch | Zoom |
 
-Flags: `?water=classic|lite|new`, `?sea`, `?seed`, `?tier`, `?webgl`, `?debug`.
+Flags: `?water=classic|lite|new`, `?sea`, `?seed`, `?tier`, `?webgl`, `?gpu`, `?debug`. Zen and Firefox take WebGL2 (`forceGL()` in `shared/backend.ts`); `?gpu` forces WebGPU there.
 
 ## The three seas
 
