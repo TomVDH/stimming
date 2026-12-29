@@ -1,1 +1,268 @@
-/* Written by Codex. Scope every rule to .sp-x06. */
+.sp-x06 { --h: 46px; --ui-fs: 15px; }
+.sp-x06 .title { font-family: var(--slab); letter-spacing: -0.02em; }
+.sp-x06 .w { min-width: 46px; transition: none; }
+.sp-x06 .w:focus-visible { box-shadow: none; text-decoration: underline; }
+.sp-x06 .w:focus-visible::after { clip-path: inset(0); }
+.sp-x06 .w:focus-visible .sm-hex-chip { scale: 1.2; }
+.sp-x06 .ly-title { width: max-content; animation: none; }
+.sp-x06 .ly-foot { padding-inline: 0; }
+
+/* The aperture clips each still without changing its proportions. */
+.sp-x06 .x06-view { position: relative; }
+.sp-x06 .x06-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  touch-action: none;
+  background: var(--bg);
+}
+.sp-x06 .x06-planes { position: absolute; inset: 0; isolation: isolate; }
+.sp-x06 .x06-photo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  overflow: hidden;
+  outline: none;
+  background: var(--bg);
+}
+.sp-x06 .x06-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0.82;
+}
+.sp-x06 .x06-photo:nth-child(odd) img { opacity: 0.66; }
+.sp-x06 .x06-photo.x06-lit img { opacity: 1; }
+.sp-x06 .x06-exit { pointer-events: none; }
+.sp-x06 .x06-caption {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  translate: -50% -50%;
+  text-decoration: none;
+  outline: none;
+}
+.sp-x06 .x06-stage:has(.x06-photo:focus-visible) .x06-caption { text-decoration: underline; }
+.sp-x06 .x06-steps { justify-content: center; flex-wrap: nowrap; --ui-fs: 30px; }
+.sp-x06 .x06-steps .w { padding-inline: 14px; }
+.sp-x06 .x06-steps .w::after { inset-block: 2px; }
+
+/* Menu */
+.sp-x06[data-page="menu"] { height: var(--H); overflow: clip; }
+.sp-x06[data-page="menu"] .x06-view,
+.sp-x06[data-page="menu"] .x06-stage { height: 100%; }
+.sp-x06[data-page="menu"] .x06-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg), transparent 17%, transparent 84%, var(--bg));
+}
+.sp-x06 .x06-head {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  bottom: var(--rv);
+  align-items: flex-start;
+  padding: 19px var(--gut) 0;
+  pointer-events: none;
+}
+.sp-x06 .x06-head .bar { pointer-events: auto; }
+.sp-x06 .x06-sides { --ui-fs: clamp(18px, 1.65vw, 28px); margin-right: -10px; }
+.sp-x06 .x06-series {
+  position: absolute;
+  left: 50%;
+  top: 19px;
+  translate: -50% 0;
+  width: max-content;
+  justify-content: center;
+  gap: 0;
+}
+.sp-x06 .x06-series .w { width: 46px; height: 46px; padding: 0; }
+.sp-x06 .x06-series .sm-hex-chip { width: 31px; height: 31px; }
+.sp-x06 .x06-series .w::after { inset: 3px; }
+.sp-x06[data-page="menu"] .x06-steps {
+  position: absolute;
+  bottom: clamp(4px, 1.3svh, 16px);
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* Annex */
+.sp-x06 .x06-article {
+  --margin: clamp(20px, 10vw, 216px);
+  margin-inline: var(--margin);
+  min-height: var(--H);
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.sp-x06 .ly-back { margin-block: 12px; }
+.sp-x06 .x06-opening {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(335px, calc(var(--H) * 0.53), 660px);
+}
+.sp-x06 .x06-wide {
+  position: absolute;
+  inset: 0 calc(-1 * var(--margin));
+  z-index: -1;
+}
+.sp-x06 .x06-wide > div {
+  position: absolute;
+  inset: calc(8% * var(--depth)) calc(var(--margin) * var(--depth) / 3);
+  overflow: hidden;
+  background: var(--bg);
+}
+.sp-x06 .x06-wide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: calc(1 + var(--depth) * 0.57);
+  opacity: calc(0.36 + 0.18 * var(--depth));
+}
+.sp-x06 .x06-wide > div:last-child::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--bg) 0, oklch(0.16 0.012 275 / 0.87) 22%, transparent 67%);
+}
+.sp-x06 .x06-name .ly-title { --fit: clamp(38px, 6.5vw, 106px); }
+.sp-x06 .x06-name .ly-sub { text-shadow: none; font-size: clamp(16px, 1.3vw, 21px); line-height: 1.65; }
+.sp-x06 .ly-nl { display: inline-block; margin-bottom: 4px; }
+.sp-x06 .ly-nl i { display: inline-block; }
+.sp-x06 .x06-article .ly-text { columns: 2; column-gap: 5vw; max-width: none; font-size: clamp(17px, 1.15vw, 21px); }
+.sp-x06 .x06-article .ly-lab { font-size: 16px; }
+.sp-x06 [data-part="Song"] { width: 78%; }
+.sp-x06 .ly-song { justify-content: space-between; flex-wrap: wrap; }
+.sp-x06 .ly-wave { flex: 1 0 220px; gap: 0; justify-content: space-between; }
+.sp-x06 [data-part="Attributions"] { width: 62%; }
+.sp-x06 .ly-attr { columns: 2; column-gap: 3vw; }
+.sp-x06 .ly-attr li { break-inside: avoid; }
+.sp-x06 [data-part="Also try"] { width: max(460px, 48%); }
+.sp-x06 .ly-also { margin-left: -10px; }
+.sp-x06 .ly-also .sm-card { width: 33.33%; padding: 0; transition: none; }
+.sp-x06 .sm-card-ic { width: 100%; height: auto; transition: none; }
+.sp-x06 .sm-card-ic .toy { grid-template-columns: minmax(0, 1fr); gap: 4px !important; }
+.sp-x06 .sm-card-ic .obj { max-width: 156px; aspect-ratio: 1; }
+.sp-x06 .sm-card-name { box-sizing: border-box; white-space: normal; }
+.sp-x06 .sm-card:hover .sm-card-ic { scale: 1; }
+.sp-x06 .sm-card:focus-within .sm-card-name { color: var(--bg); box-shadow: none; }
+.sp-x06 .sm-card:focus-within .sm-card-name::before { clip-path: inset(0); }
+.sp-x06 .x06-article .ly-foot { margin-top: auto; }
+.sp-x06 .x06-opening:not(:has(.x06-wide)) { min-height: 0; margin-block: auto 0; }
+.sp-x06 .ly-one { max-width: 22ch; margin: 1.2em 0 auto; font-size: clamp(27px, 3.3vw, 54px); }
+
+/* Attributions */
+.sp-x06 .x06-credits { padding: 22px var(--gut) 0; overflow-wrap: anywhere; }
+.sp-x06 .x06-credits h1 {
+  margin: 0.64em 0 0.48em;
+  font: 700 clamp(34px, 5.5vw, 96px)/1 var(--slab);
+  text-transform: uppercase;
+}
+.sp-x06 .x06-statement { columns: 2; column-gap: 5vw; font-size: clamp(17px, 1.24vw, 21px); }
+.sp-x06 .x06-statement p { break-inside: avoid; }
+.sp-x06 .x06-statement blockquote { margin-block: 1em; border: none; padding: 0; }
+.sp-x06 .x06-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(33vw, calc(var(--H) * 0.75));
+  align-items: start;
+  gap: 3vw;
+  margin-top: 56px;
+}
+.sp-x06 .x06-list { grid-area: 1 / 1; columns: 4; column-gap: 2vw; }
+.sp-x06 .ly-src { scroll-margin-block: 20px calc(var(--rv) + 20px); }
+.sp-x06 .x06-current b { text-decoration: underline; text-underline-offset: 0.2em; }
+.sp-x06 .x06-preview { position: sticky; top: 24px; min-width: 0; }
+.sp-x06 .x06-preview .x06-stage { aspect-ratio: 1; }
+.sp-x06 .x06-preview .x06-static { touch-action: auto; }
+.sp-x06 .x06-used:not(:empty) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: safe center;
+  overflow-y: auto;
+  text-align: center;
+  font: 700 clamp(18px, 2.2vw, 36px)/1.2 var(--slab);
+}
+.sp-x06 .x06-preview .x06-steps { margin-top: 8px; }
+.sp-x06 .x06-source { text-align: center; margin: 12px 0 0; }
+
+@media (max-width: 1200px) {
+  .sp-x06 .x06-list { columns: 3; }
+  .sp-x06 .x06-sources { grid-template-columns: minmax(0, 1fr) 32vw; }
+}
+@media (max-width: 1080px) {
+  .sp-x06 .x06-article { --margin: 7vw; }
+  .sp-x06 .x06-series { top: auto; bottom: 8px; }
+  .sp-x06[data-page="menu"] .x06-view { height: calc(100% - 58px); }
+}
+@media (max-width: 860px) {
+  .sp-x06 .x06-head { padding: 8px 18px 0; align-items: flex-start; }
+  .sp-x06 .x06-head .title { margin-top: 7px; }
+  .sp-x06 .x06-sides { --ui-fs: 18px; flex-wrap: nowrap; }
+  .sp-x06 .x06-sides .w { padding-inline: 9px; }
+  .sp-x06 .x06-series { max-width: 100%; }
+  .sp-x06[data-page="menu"] .x06-view { top: 58px; height: calc(100% - 116px); }
+  .sp-x06[data-page="menu"] .x06-steps { bottom: 2px; }
+  .sp-x06[data-page="menu"] .x06-stage::after {
+    background: linear-gradient(to bottom, var(--bg), transparent 10%, transparent 80%, var(--bg));
+  }
+  .sp-x06 .ly-back { margin-block: 5px; }
+  .sp-x06 .x06-article { --margin: var(--gut); }
+  .sp-x06 .x06-opening { min-height: clamp(310px, calc(var(--H) * 0.46), 430px); }
+  .sp-x06 .x06-wide > div { inset-block: calc(7.5% * var(--depth)); }
+  .sp-x06 .x06-wide > div:last-child::after {
+    background: linear-gradient(90deg, var(--bg), oklch(0.16 0.012 275 / 0.85) 56%, transparent);
+  }
+  .sp-x06 .x06-name .ly-title { --fit: min(13vw, 72px); }
+  .sp-x06 .x06-name .ly-sub { font-size: 15px; }
+  .sp-x06 .x06-article .ly-text, .sp-x06 .x06-statement { columns: 1; }
+  .sp-x06 .x06-article [data-part] { width: 100%; }
+  .sp-x06 .ly-attr { columns: 1; }
+  .sp-x06 .ly-wave { max-width: 320px; }
+  .sp-x06 .ly-also { margin-inline: -8px; }
+  .sp-x06 .sm-card-name { padding-inline: 4px; }
+  .sp-x06 .x06-credits { padding-top: 16px; }
+  .sp-x06 .x06-credits h1 { font-size: 10vw; }
+  .sp-x06 .x06-sources { margin-top: 28px; grid-template-columns: minmax(0, 1fr) 36vw; }
+  .sp-x06 .x06-list { columns: 2; }
+  .sp-x06 .ly-src { min-height: 46px; }
+}
+@media (max-width: 580px) {
+  .sp-x06 .x06-series { width: 300px; }
+  .sp-x06[data-page="menu"] .x06-view { height: calc(100% - 164px); }
+  .sp-x06 .x06-sources {
+    --preview: min(61vw, calc(var(--H) * 0.31));
+    display: block;
+  }
+  .sp-x06 .x06-list { column-gap: 18px; }
+  .sp-x06 .x06-preview {
+    z-index: 1;
+    top: 0;
+    padding-block: 10px 14px;
+    background: var(--bg);
+  }
+  .sp-x06 .x06-preview .x06-view { width: var(--preview); margin-inline: auto; }
+  .sp-x06 .x06-preview .x06-steps { position: absolute; inset: 0 -48px; margin: 0; justify-content: space-between; pointer-events: none; }
+  .sp-x06 .x06-preview .w { padding: 0; pointer-events: auto; }
+  .sp-x06 .x06-source { font-size: 13px; }
+  .sp-x06 .ly-src { scroll-margin-top: calc(var(--preview) + 80px); }
+}
+@media (max-width: 355px) {
+  .sp-x06 .x06-head { gap: 0; padding-inline: 12px; }
+  .sp-x06 .x06-head .title { font-size: 26px; }
+  .sp-x06 .x06-sides { --ui-fs: 16px; }
+  .sp-x06 .x06-list { columns: 1; }
+}
+@media (max-height: 560px) {
+  .sp-x06[data-page="menu"] .x06-steps { left: auto; right: 8px; translate: none; }
+  .sp-x06 .x06-credits .x06-preview { top: 0; }
+  .sp-x06 .x06-preview .x06-view { max-width: calc(var(--H) * 0.6); margin-inline: auto; }
+}
