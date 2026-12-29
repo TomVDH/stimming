@@ -72,3 +72,10 @@ Proposed direction for 1: one 48 px row on a phone; controls that do not fit fol
 - [x] Checked in the pane on Prism at 375 x 812: chip 166 to 210, icons from 223, the chip's links open and the icons hide
 - [ ] Not checked: with the Dev icon (four icons reach the chip), a real phone
 - [ ] Tom's verdict on the still
+
+## Fix 6, 2026-12-28: the intro title (Tom: 'No, fix it')
+
+- [x] intro.css: in the eave layout the title stands whole under the top edge on a container under 700 px wide or 480 px tall
+- [x] Checked in the pane: Prism at 375 x 812 (still), Star Chart at 812 x 375 (measured); desktop keeps the hang of 0.25 em
+- [ ] Not checked: other intro layouts, a real phone
+- [ ] Tom's verdict on the still
