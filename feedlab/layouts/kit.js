@@ -2,16 +2,19 @@
 import { markLetters } from '../../shared/mark.js';
 import { shotIcon } from '../../shared/series/shots.js';
 
-export const at = (path) => `../${path}`;
+import { at, calm } from './base.js';
+export { at, calm };
+// kit.movie(id, w, h, paint, signal): the moving picture of a toy, for a canvas of your own.
+export { movie } from './live.js';
 const json = async (path) => (await fetch(at(path))).json();
 const text = async (path) => (await fetch(at(path))).text();
 const [toys, series, statics, pop, creditsHtml] = await Promise.all([json('toys.json'), json('series.json'), json('shared/menu/icons/static/index.json'), json('pop/annex.json'), text('credits/index.html')]);
 
 export { toys, series };
-export const page = (id) => at(`${id}/`);
+// The private copy of the viewer has no toys beside it, so its links go to the site.
+export const page = (id) => /^(localhost|127\.)/.test(location.hostname) ? at(`${id}/`) : `https://tomvdh.github.io/stimming/${id}/`;
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const phone = () => innerWidth <= 860;
-export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- toys and vistas ---------- */
 

@@ -35,7 +35,6 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
 .ly-also .sm-card { width: 140px; }
 .ly-attr { margin: 0; padding: 0; list-style: none; font: 400 14px/1.7 var(--sans); }
 .ly-attr em { margin-left: 0.6em; font: 500 12px var(--slab); font-style: normal; letter-spacing: 0.04em; color: var(--muted); }
-@keyframes d-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; filter: brightness(0) invert(1); } 100% { opacity: 1; filter: none; } }
 @keyframes ly-hit { 0%, 66% { filter: brightness(0) invert(1); } 100% { filter: none; } }
 .ly-kind { margin: 0 0 24px; }
 .ly-kind h2 { margin: 0 0 6px; padding-top: 8px; border-top: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); font: 700 13px/1.6 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; break-after: avoid; }
@@ -72,3 +71,16 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
 .ly-all span b { margin-right: 0.7em; }
 .ly-all button:is(:hover, :focus-visible) span { background: #fff; color: var(--bg); }
 @media (max-width: 860px) { .ly.is-all { padding: 20px 20px 40px; } }
+/* ---------- the live menu's motion (live.js) ---------- */
+.ly-under { visibility: hidden !important; }
+.ly-live, .ly-film { display: block; overflow: visible; }
+.ly .ly-title { animation: sm-unfurl 0.24s steps(7, end) both; }
+.ly .ly-title + .ly-sub { animation: sm-unfurl 0.24s steps(7, end) 0.08s both; }
+.ly-deal { isolation: isolate; }
+.ly-deal > img { animation: ly-deal-ink 0.54s steps(1, end) var(--at) both !important; }
+.ly-deal::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; animation: ly-deal-box 0.54s steps(1, end) var(--at) both; }
+@keyframes ly-deal-ink { 0%, 5% { opacity: 0; } 6%, 47% { opacity: 1; filter: brightness(0); } 48%, 77% { opacity: 1; filter: brightness(0) invert(1); } 78%, 100% { opacity: 1; filter: none; } }
+@keyframes ly-deal-box { 0%, 5% { opacity: 0; scale: 1.42; } 6%, 13% { opacity: 1; scale: 1.42; } 14%, 47% { opacity: 1; scale: 1; } 48%, 100% { opacity: 0; } }
+.ly-boot { position: fixed; inset: 0 0 var(--rv); z-index: 18; display: grid; place-items: center; background: var(--bg); container-type: inline-size; }
+.ly-boot .sm-boot { position: relative; inset: auto; width: min(84svh, 86vw, 790px); aspect-ratio: 1; }
+@media (prefers-reduced-motion: reduce) { .ly .ly-title, .ly .ly-title + .ly-sub { animation: none; } }

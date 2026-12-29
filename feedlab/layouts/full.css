@@ -7,7 +7,7 @@
 .sp-d .d-face { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* A slot. The one in hand stands on a white square. */
-.sp-d .d-slot { position: absolute; z-index: 1; width: var(--ic); height: var(--ic); translate: -50% -50%; display: grid; place-items: center; outline: none; animation: d-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 12ms); }
+.sp-d .d-slot { position: absolute; z-index: 1; width: var(--ic); height: var(--ic); translate: -50% -50%; display: grid; place-items: center; outline: none; }
 .sp-d .d-slot::before { content: ""; position: absolute; inset: -4px; background: #fff; scale: 0 1; }
 .sp-d .d-slot.is-held::before { scale: 1; transition: scale 0.1s steps(3, end); }
 .sp-d .d-slot img { position: relative; width: 100%; height: 100%; max-width: none; object-fit: contain; }

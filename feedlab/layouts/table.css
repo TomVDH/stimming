@@ -2,7 +2,7 @@
 .sp-c7[data-page="menu"] { height: var(--H); overflow: hidden; }
 .sp-c7 .c7-top { position: absolute; z-index: 5; left: var(--gut); top: 24px; }
 .sp-c7 .c7-grid { display: grid; box-sizing: border-box; height: var(--H); padding: 86px calc(var(--gut) - 6px) 12px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)) 0.4fr repeat(2, minmax(0, 1fr)); }
-.sp-c7 .c7-cell { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 5px; color: inherit; text-decoration: none; outline: none; animation: d-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 9ms); }
+.sp-c7 .c7-cell { position: relative; display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 5px; color: inherit; text-decoration: none; outline: none; }
 .sp-c7 .c7-cell img { flex: none; width: min(38px, 4svh); height: min(38px, 4svh); object-fit: contain; }
 .sp-c7 .c7-cell span { font: 700 clamp(11px, 0.82vw, 15px)/1.08 var(--slab); letter-spacing: 0; text-transform: uppercase; }
 .sp-c7 .c7-cell::before { content: ""; position: absolute; z-index: -1; inset: 1px 0; background: #fff; clip-path: inset(0 50%); }

@@ -3,8 +3,6 @@
 .sp-c6 .c6-wall { display: grid; }
 .sp-c6 .c6-cell { display: block; min-width: 0; min-height: 0; overflow: hidden; outline: none; }
 .sp-c6 .c6-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sp-c6[data-page="menu"] .c6-cell { animation: c6-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 9ms); }
-@keyframes c6-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; background: #fff; } 100% { opacity: 1; } }
 .sp-c6 .c6-wall.is-on .c6-cell:not(.is-lit) img { opacity: 0.12; }
 .sp-c6 .c6-head { position: absolute; left: 0; top: 0; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 0 12px 0 var(--gut); box-sizing: border-box; background: var(--bg); }
 .sp-c6 .c6-sides { --ui-fs: 26px; margin-left: -12px; }
