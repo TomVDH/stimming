@@ -1,9 +1,0 @@
-{
-  "name": "compact-studio-viewer",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "esbuild": "0.25.10",
-    "three": "0.170.0"
-  }
-}

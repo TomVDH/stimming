@@ -17,3 +17,9 @@ Tom, 2026-12-28: "this is part of the stimmings project. Like, can we just like 
 ## Summary of Changes
 
 `carstudio/` holds the built studio, the engine sound and the sources of both. Drive mode and the sound switch work on the dev server. The Blender master stays in Tom's Proton Drive. The studio still has its own older copies of a few shared files.
+
+## Taken out again
+
+Tom, 2026-12-28, asked if `carstudio/` can stay in the public repository: "Take it out".
+
+- [x] `carstudio/` is out of `main`, with its row in `AGENTS.md`

@@ -85,7 +85,6 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | `shared/catalog/` | The catalog kit for the space band: card, article, size and constellation charts, zoom rail, turn clock, object switch. Star Chart is the reference for the card and article; Planetarium for the rail and clock. |
 | `icons/` | Icon rounds, picks and the icon archive; the sheet page is retired to the desk's Icon tab |
 | `shaderbench/`, `glasslab/`, `serieslab/`, `citylab/`, `cursorlab/` | Workbenches (`noindex`). `cursorlab/` trials the Signal Stim cursor: one shape set, styles as shaders. |
-| `carstudio/` | The green sedan's studio: paint, dirt, Drive mode and engine sound. A workbench for the local server only. The Blender master is in Tom's Proton Drive. |
 | `introlab/` | Retired (Tom, 2026-12-08); it redirects to the desk's Intro tab |
 | `menulab/` | Archived (Tom, 2026-12-08); it redirects to the desk |
 | `docs/inventory/` | Toy inventory: Tom's verdict per toy, one JSON record each, saved from the desk's Feedback tab. Format: `docs/inventory/schema.md` |
