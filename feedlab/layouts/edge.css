@@ -1,1 +1,81 @@
-/* C */
+/* C: a large dial half off the left edge. Class names start with c-. */
+.sp-c[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: pan-y; }
+.sp-c .c-top { position: absolute; z-index: 6; left: var(--gut); top: 24px; }
+.sp-c .c-dial { position: absolute; inset: 0; height: var(--H); z-index: 2; pointer-events: none; }
+.sp-c .c-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-c :is(.c-slot, .c-hub > *) { pointer-events: auto; }
+.sp-c .c-field { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: var(--H); }
+.sp-c .c-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* A slot: its icon sits on the arc, its name at the right. */
+.sp-c .c-slot { position: absolute; left: 0; top: 0; width: 0; height: 0; color: inherit; text-decoration: none; outline: none; }
+.sp-c .c-slot img { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; max-width: none; object-fit: contain; }
+.sp-c .c-slot.is-held img { left: -50px; top: -50px; width: 100px; height: 100px; animation: c-hit 0.1s steps(1, end); }
+@keyframes c-hit { 0%, 66% { filter: brightness(0) invert(1); } 100% { filter: none; } }
+.sp-c .c-slot::before { content: ""; position: absolute; inset: -40px; }
+.sp-c .c-lab { position: absolute; left: 48px; top: 0; translate: 0 -50%; padding: 3px 7px 4px; font: 700 15px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); }
+.sp-c .c-slot.is-held:not(.is-word) .c-lab, .sp-c.is-first .c-slot.is-held .c-lab, .sp-c .c-slot:is(.is-under, .is-end) .c-lab { visibility: hidden; }
+.sp-c .c-slot { animation: c-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 33ms); }
+@keyframes c-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; filter: brightness(0) invert(1); } 100% { opacity: 1; filter: none; } }
+
+/* A word on the arc: a part of the page. */
+.sp-c .c-slot.is-word .c-lab { left: -14px; font-size: 16px; color: oklch(0.78 0.014 275); }
+.sp-c .c-slot.is-word:is(:hover, :focus-visible) .c-lab { background: #fff; color: var(--bg); text-shadow: none; }
+.sp-c .c-slot.is-word.is-held .c-lab { background: #fff; color: var(--bg); text-shadow: none; font-size: 24px; animation: ly-open 0.2s steps(6, end); }
+
+/* The name in hand. */
+.sp-c .c-name { position: absolute; z-index: 4; pointer-events: none; }
+/* Every line in hand is a white strip, so it reads on any picture. */
+.sp-c .c-name .ly-title { width: fit-content; }
+.sp-c .c-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
+.sp-c .c-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c .c-name .ly-nl i { color: oklch(0.36 0.014 275); }
+
+/* The hub: Toys and Vistas, with the series on a ring of their own. */
+.sp-c .c-hub { position: absolute; inset: 0; pointer-events: none; }
+.sp-c .c-sides { --ui-fs: 30px; position: absolute; left: calc(var(--gut) - 14px); top: 54%; translate: 0 -50%; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sp-c .c-sides .w { height: 44px; padding: 0 14px; }
+.sp-c .c-ring { position: static; pointer-events: none; }
+.sp-c .c-ring > span { position: absolute; left: 0; top: 0; pointer-events: auto; }
+.sp-c .c-ring .w { height: 42px; padding: 0 5px; font: 700 14px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Reading pages: the dial stays, the words move past it. */
+.sp-c .c-pin { position: sticky; top: 0; height: var(--H); margin-bottom: calc(var(--H) * -1); z-index: 2; pointer-events: none; }
+.sp-c .c-read { position: relative; }
+.sp-c .c-first { position: relative; height: calc(var(--H) + 40px); margin: 0 calc(var(--gut) * -1) 0 calc(var(--x) * -1); }
+.sp-c .c-read { --x: max(calc(var(--r) + 240px), 41vw); padding: 0 var(--gut) 0 var(--x); }
+.sp-c:not(.is-first, [data-page="menu"]) .c-name { visibility: hidden; }
+.sp-c .ly-part { margin-top: 0; padding-bottom: clamp(56px, 11svh, 110px); }
+.sp-c .ly-lab { margin-bottom: 14px; }
+.sp-c .c-back { --ui-fs: 16px; position: absolute; left: calc(var(--gut) - 13px); top: 54%; translate: 0 -50%; }
+.sp-c .c-home { position: absolute; left: var(--gut); top: calc(54% + 30px); }
+.sp-c .c-mark { position: absolute; left: var(--gut); top: 24px; }
+.sp-c .c-also { display: flex; flex-wrap: wrap; margin-left: -20px; }
+.sp-c .c-also .sm-card { width: 150px; }
+.sp-c .ly-foot { padding: 20px 0 30px; }
+.sp-c.is-bare .c-read { position: absolute; inset: auto 0 0; }
+.sp-c.is-bare .c-first { position: absolute; inset: auto 0 0; margin: 0; height: var(--H); }
+.sp-c.is-bare .c-field { height: calc(var(--H) - 54px); }
+.sp-c.is-bare .ly-foot { position: relative; z-index: 3; padding: 0 0 calc(var(--rv) + 22px); }
+.sp-c.is-bare .ly-one { margin-top: 1.1em; max-width: 24ch; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.38; text-shadow: none; }
+.sp-c .c-state { max-width: 60ch; padding-bottom: 60px; }
+.sp-c .ly-kind { margin-bottom: 40px; }
+.sp-c .c-cols { columns: 2; column-gap: 36px; overflow-wrap: anywhere; }
+
+@media (max-width: 860px) {
+  .sp-c .c-top { left: 20px; top: 16px; }
+  .sp-c .c-lab { display: none; }
+  .sp-c .c-name { right: 20px; }
+  .sp-c .c-name .ly-sub { font-size: 14px; }
+  .sp-c .c-pin { position: absolute; inset: 0 0 auto; margin: 0; }
+  .sp-c .c-read { --x: 20px; padding: 0 20px; }
+  .sp-c .c-first { margin-inline: -20px; height: var(--H); }
+  .sp-c .c-cols { columns: 1; }
+  .sp-c .c-back { left: 50%; top: auto; bottom: 14px; translate: -50% 0; }
+  .sp-c .c-home { display: none; }
+  .sp-c .c-mark { top: 16px; left: 20px; position: fixed; }
+  .sp-c .c-hub { inset: auto 0 0; }
+  .sp-c .c-sides { --ui-fs: 22px; position: static; translate: none; flex-direction: row; justify-content: center; }
+  .sp-c .c-ring { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px 8px; pointer-events: auto; }
+  .sp-c .c-ring > span { position: static; flex: none; }
+}

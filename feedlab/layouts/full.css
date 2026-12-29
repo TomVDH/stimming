@@ -1,1 +1,74 @@
-/* D */
+/* D: one full dial in the centre. Class names start with d-. */
+.sp-d .d-top { position: absolute; z-index: 5; inset: 24px var(--gut) auto; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.sp-d .d-top > * { pointer-events: auto; }
+.sp-d[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-d[data-page="menu"] .d-dial { position: absolute; left: 50%; top: calc(var(--H) / 2); translate: -50% -50%; }
+.sp-d .d-dial { position: relative; }
+.sp-d .d-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* A slot. The one in hand stands on a white square. */
+.sp-d .d-slot { position: absolute; z-index: 1; width: var(--ic); height: var(--ic); translate: -50% -50%; display: grid; place-items: center; outline: none; animation: d-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 12ms); }
+.sp-d .d-slot::before { content: ""; position: absolute; inset: -4px; background: #fff; scale: 0 1; }
+.sp-d .d-slot.is-held::before { scale: 1; transition: scale 0.1s steps(3, end); }
+.sp-d .d-slot img { position: relative; width: 100%; height: 100%; max-width: none; object-fit: contain; }
+@keyframes d-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; filter: brightness(0) invert(1); } 100% { opacity: 1; filter: none; } }
+.sp-d .d-dial.is-on .d-slot:not(.is-lit) img { opacity: 0.13; }
+.sp-d .d-dial.is-on .d-slot.is-lit img { animation: ly-hit 0.1s steps(1, end); }
+
+/* The middle: a square picture, and the name across its foot. */
+.sp-d .d-mid { position: absolute; z-index: 2; left: 50%; top: 50%; width: var(--sq); height: var(--sq); translate: -50% -50%; pointer-events: none; }
+.sp-d .d-pic { position: absolute; inset: 0; pointer-events: auto; }
+.sp-d .d-pic img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ly-hit 0.1s steps(1, end); }
+.sp-d .d-name { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; text-align: center; width: max-content; }
+.sp-d .d-name .ly-sub { margin: 0; min-height: 0; padding: 0.15em 0.7em 0.25em; max-width: calc(var(--sq) * 0.94); background: #fff; color: var(--bg); text-shadow: none; font-size: 15px; }
+.sp-d .ly-nl { font-size: 16px; }
+.sp-d .d-name .ly-nl i { color: oklch(0.36 0.014 275); }
+
+/* Beside the dial: Toys and Vistas at the left, the series by name at the right. */
+.sp-d .d-sides { --ui-fs: clamp(26px, 2.5vw, 38px); position: absolute; z-index: 3; left: calc(var(--gut) - 14px); top: calc(var(--H) / 2); translate: 0 -50%; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sp-d .d-sides .w { height: 52px; padding: 0 14px; }
+.sp-d .d-series { --ui-fs: 14px; position: absolute; z-index: 3; right: calc(var(--gut) - 8px); top: calc(var(--H) / 2); translate: 0 -50%; flex-direction: column; align-items: flex-end; gap: 0; }
+.sp-d .d-series .w { height: 40px; padding: 0 8px; gap: 12px; color: oklch(0.78 0.014 275); }
+.sp-d .d-series .w.is-home { color: var(--fg); }
+.sp-d .d-series .sm-hex-chip { width: 28px; height: 28px; }
+
+/* Reading pages: words, dial, words. The dial stays while both sides move. */
+.sp-d .d-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 34px; padding: 0 var(--gut); }
+.sp-d .d-pin { position: sticky; top: 0; height: var(--H); display: grid; place-items: center; padding-top: 20px; box-sizing: border-box; }
+.sp-d :is(.d-left, .d-right) { min-width: 0; padding-top: 118px; overflow-wrap: anywhere; }
+.sp-d .ly-part { margin: 0 0 48px; }
+.sp-d .d-right .ly-text { max-width: none; }
+.sp-d .d-state { margin-bottom: 44px; }
+.sp-d .ly-song { flex-wrap: wrap; }
+.sp-d .ly-foot { padding: 10px 0 30px; }
+.sp-d[data-page="credits"] .d-pic { display: none; }
+.sp-d[data-page="credits"] .d-name { bottom: 50%; translate: -50% 50%; }
+.sp-d[data-page="credits"] .d-name .ly-sub { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* No words yet: the line runs round the ring. */
+.sp-d .d-round { position: absolute; inset: 0; z-index: 1; }
+.sp-d .d-round text { fill: var(--fg); font: 700 34px var(--slab); }
+.sp-d.is-bare .d-cols { grid-template-columns: 1fr; }
+.sp-d.is-bare .d-left { display: none; }
+.sp-d.is-bare .d-right { position: absolute; inset: auto var(--gut) var(--rv); padding: 0; }
+.sp-d.is-bare .d-mid { scale: 0.86; }
+
+@media (max-width: 860px) {
+  .sp-d .d-top { inset: 16px 20px auto; }
+  .sp-d[data-page="menu"] .d-dial { top: calc(var(--H) * 0.4); }
+  .sp-d .d-sides { --ui-fs: 24px; left: 50%; top: auto; bottom: calc(var(--rv) + 62px); translate: -50% 0; flex-direction: row; }
+  .sp-d .d-series { left: 0; right: 0; top: auto; bottom: calc(var(--rv) + 8px); translate: none; flex-flow: row nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px; }
+  .sp-d .d-series .w { flex: none; padding: 0 6px; }
+  .sp-d .d-sn { display: none; }
+  .sp-d .d-cols { display: flex; flex-direction: column; gap: 0; padding: 0 20px; }
+  .sp-d .d-pin { order: -1; position: static; height: auto; padding: 78px 0 36px; margin-inline: -8px; }
+  .sp-d :is(.d-left, .d-right) { padding-top: 0; }
+  .sp-d .d-round text { font-size: 21px; }
+  .sp-d.is-bare .d-right { position: static; }
+  /* The square is small here, so the name stands under the dial. */
+  .sp-d:not([data-page="credits"]) .d-name { bottom: auto; top: calc(50% + var(--D) / 2 + 14px); }
+  .sp-d:not([data-page="credits"]) .d-name .ly-sub { max-width: calc(100vw - 40px); }
+  .sp-d:not([data-page="credits"]) .d-pin { padding-bottom: 156px; }
+  .sp-d.is-bare .d-mid { scale: none; }
+  .sp-d.is-bare .d-pic { inset: 13%; }
+}
