@@ -1,0 +1,254 @@
+/* Inward Dial */
+.sp-x18[data-page="menu"] {
+  display: grid;
+  grid-template: "head rolls" clamp(72px, 9svh, 98px) "dial dial" minmax(0, 1fr) / auto 1fr;
+  height: var(--H);
+  overflow: hidden;
+}
+.sp-x18 .x18-top {
+  grid-area: head;
+  display: flex;
+  gap: clamp(24px, 4vw, 80px);
+  align-items: center;
+  padding-left: var(--gut);
+}
+.sp-x18 .title { font-family: var(--slab); letter-spacing: -0.025em; }
+.sp-x18 .bar { --h: 46px; flex-wrap: nowrap; }
+.sp-x18 .x18-sides { --ui-fs: clamp(17px, 1.5vw, 24px); }
+.sp-x18 .x18-series {
+  grid-area: rolls;
+  justify-content: flex-end;
+  padding-right: var(--gut);
+  min-width: 0;
+}
+.sp-x18 .x18-series .w { padding: 0; min-width: 46px; }
+.sp-x18 .x18-series .sm-hex-chip { position: relative; z-index: 2; }
+.sp-x18 .w, .sp-x18 .w:active { transform: none; transition: none; box-shadow: none; outline: none; }
+.sp-x18 .w:is(:focus-visible, :active)::after { clip-path: inset(0); }
+.sp-x18 .w[aria-pressed="true"]:not(:focus-visible, :active, :hover)::after { clip-path: inset(0 50%); }
+.sp-x18 .w[aria-pressed="true"]:not(:focus-visible, :active, :hover) { color: var(--x18-color); }
+.sp-x18 .w[aria-pressed="true"]::before, .sp-x18 .x18-home::before {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  height: 3px;
+  background: var(--x18-color);
+}
+.sp-x18 .x18-home[aria-pressed="false"]::before { inset-inline: calc(50% - 2px); height: 4px; }
+
+.sp-x18 .x18-dial {
+  grid-area: dial;
+  min-width: 0;
+  min-height: 0;
+  touch-action: none;
+}
+.sp-x18 :is(.x18-dial, .x18-sample) { position: relative; overflow: hidden; isolation: isolate; }
+.sp-x18 :is(.x18-photo, .x18-centre, .x18-out) { position: absolute; overflow: hidden; outline: none; }
+.sp-x18 .x18-out { z-index: -1; pointer-events: none; }
+.sp-x18 :is(.x18-photo, .x18-lead, .x18-near, .x18-out) > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.sp-x18 .x18-photo[data-movie] { z-index: 1; transform-origin: 0 0; }
+.sp-x18 .x18-centre {
+  display: grid;
+  place-items: center;
+  z-index: 2;
+  background: var(--bg);
+}
+.sp-x18 .x18-centre > img { display: block; width: var(--x18-icon); height: var(--x18-icon); object-fit: contain; }
+.sp-x18 .ly-live > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sp-x18 .x18-caption { position: absolute; z-index: 3; pointer-events: none; }
+.sp-x18 .ly-title { width: max-content; }
+.sp-x18 .x18-winding, .sp-x18 .x18-winding a { cursor: grabbing; }
+.sp-x18 :is(.x18-photo, .x18-lead, .x18-near)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 6px;
+  background: white;
+  clip-path: inset(0 50%);
+  transition: clip-path 0.1s steps(3, end);
+  pointer-events: none;
+}
+.sp-x18 :is(.x18-photo, .x18-lead, .x18-near):is(:focus-visible, :active)::before { clip-path: inset(0); }
+.sp-x18 .x18-centre:is(:focus-visible, :active) { background: white; }
+@media (hover: hover) {
+  .sp-x18 :is(.x18-dial, .x18-sample):not(.x18-winding, .x18-turning) .x18-photo:hover::before,
+  .sp-x18 :is(.x18-lead, .x18-near):hover::before { clip-path: inset(0); }
+  .sp-x18 .x18-centre:hover { background: white; }
+}
+@media (max-width: 1060px) {
+  .sp-x18 .x18-top { gap: 14px; }
+  .sp-x18 .x18-series .w { min-width: 39px; }
+  .sp-x18 .x18-series .sm-hex-chip { width: 27px; height: 27px; }
+}
+@media (max-width: 860px) {
+  .sp-x18[data-page="menu"] {
+    grid-template: "head" clamp(54px, 9svh, 78px) "dial" minmax(0, 1fr) "rolls" auto / 100%;
+  }
+  .sp-x18 .x18-top { padding-right: calc(var(--gut) - 9px); justify-content: space-between; }
+  .sp-x18 .x18-sides .w { padding-inline: 9px; }
+  .sp-x18 .x18-series { padding: clamp(6px, 2svh, 20px) 8px; justify-content: center; flex-wrap: wrap; gap: 4px 0; }
+  .sp-x18 .x18-series .w { min-width: 46px; width: min(15.7vw, 54px); }
+  .sp-x18 .x18-series .sm-hex-chip { width: 32px; height: 32px; }
+}
+@media (max-width: 663px) {
+  .sp-x18 .x18-series .w { width: 16%; max-width: 70px; }
+}
+@media (max-width: 355px) {
+  .sp-x18 .title { font-size: 26px; }
+  .sp-x18 .x18-sides { --ui-fs: 15px; }
+}
+@media (max-height: 490px) {
+  .sp-x18[data-page="menu"] { grid-template: "head" 50px "dial" minmax(0, 1fr) "rolls" 48px / 100%; }
+  .sp-x18 .x18-top { justify-content: space-between; padding-right: var(--gut); }
+  .sp-x18 .title { font-size: 28px; }
+  .sp-x18 .x18-series { flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; padding: 0; scrollbar-width: none; }
+  .sp-x18 .x18-series .w { width: 46px; flex: none; }
+}
+
+/* The article and the statement share the same measure. */
+.sp-x18 .x18-read {
+  display: flow-root;
+  box-sizing: border-box;
+  padding: clamp(12px, 2.4svh, 30px) var(--gut) 0;
+  min-height: var(--H);
+  overflow-wrap: anywhere;
+}
+.sp-x18 .ly-foot { padding-inline: 0; }
+.sp-x18 .x18-heading { margin: clamp(20px, 3.4svh, 44px) 0 clamp(30px, 5svh, 64px); }
+.sp-x18 .x18-heading .ly-title { --fit: clamp(46px, 5.6vw, 98px); }
+.sp-x18 .x18-parts { margin-top: 16px; font: 400 17px/1.65 var(--sans); }
+.sp-x18 .x18-parts .ly-nl { color: var(--ink); }
+.sp-x18 .x18-read:has(.ly-one) { display: flex; flex-direction: column; }
+.sp-x18 .x18-read:has(.ly-one) .x18-heading { margin-block: auto 0; padding-block: 38px; }
+.sp-x18 .ly-one { max-width: 24ch; margin-bottom: auto; font-size: clamp(25px, 2.4vw, 42px); line-height: 1.28; }
+.sp-x18 .x18-overture {
+  display: grid;
+  gap: 0 16px;
+  grid-template-columns: 1.618fr 1fr;
+  grid-template-rows: 26px 48% minmax(112px, 1fr) minmax(92px, 0.8fr);
+  height: clamp(454px, 55svh, 760px);
+}
+.sp-x18 .x18-lead { display: block; position: relative; grid-area: 1 / 1 / -1; overflow: hidden; outline: none; }
+.sp-x18 .x18-overture .ly-part { margin: 0; }
+.sp-x18 .x18-overture [data-part="Also try"], .sp-x18 .ly-also { display: contents; }
+.sp-x18 .x18-overture [data-part="Also try"] h2 { grid-area: 1 / 2; }
+.sp-x18 .x18-near {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  color: var(--fg);
+  font: 700 14px/1.25 var(--slab);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  outline: none;
+}
+.sp-x18 .x18-near > img { height: calc(100% - 32px); }
+.sp-x18 .x18-near span { position: absolute; left: 0; bottom: 8px; }
+.sp-x18 .x18-near[data-bend="0"] { grid-area: 2 / 2; }
+.sp-x18 .x18-near[data-bend="1"] { grid-area: 3 / 2 / -1; margin-left: 45%; }
+.sp-x18 .x18-near[data-bend="2"] { grid-area: 4 / 2; margin-right: calc(55% + 12px); }
+.sp-x18 .x18-overture [data-part="Song"] {
+  grid-area: 3 / 2;
+  margin-right: calc(55% + 12px);
+  align-self: center;
+}
+.sp-x18 .ly-song { display: grid; gap: 8px; }
+.sp-x18 .ly-wave { gap: 0; justify-content: space-between; max-width: 210px; }
+.sp-x18 .ly-wave i { background: var(--ink); }
+.sp-x18 .ly-lab { margin-bottom: 10px; }
+.sp-x18 .ly-text, .sp-x18 .x18-statement {
+  max-width: none;
+  columns: 2;
+  column-gap: clamp(32px, 4vw, 84px);
+  font-size: clamp(17px, 1.08vw, 20px);
+  orphans: 3;
+  widows: 3;
+}
+.sp-x18 .x18-statement p { break-inside: avoid; }
+.sp-x18 .x18-statement blockquote { margin-block: 1em; border: 0; padding: 0; }
+.sp-x18 .x18-credit-title {
+  margin: 0 0 clamp(30px, 4svh, 60px);
+  font: 700 clamp(32px, 5vw, 84px)/1.1 var(--slab);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+
+/* The source stays in view while the bibliography scrolls. */
+.sp-x18 .x18-index {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  align-items: start;
+  gap: var(--gut);
+  margin-top: clamp(40px, 7svh, 84px);
+}
+.sp-x18 .x18-list { grid-area: 1 / 1; columns: 3; column-gap: clamp(20px, 2.1vw, 44px); }
+.sp-x18 .ly-src { scroll-margin-block: 12px calc(var(--rv) + 12px); }
+.sp-x18 .x18-margin {
+  position: sticky;
+  top: 12px;
+  grid-area: 1 / 2;
+  z-index: 4;
+  min-width: 0;
+  background: var(--bg);
+}
+.sp-x18 .x18-source { display: flex; align-items: center; gap: 8px; min-height: 46px; }
+.sp-x18 .x18-source .ly-lab { flex: 1; margin: 0; }
+.sp-x18 .x18-source .w { min-width: 46px; font-size: 24px; }
+.sp-x18 .x18-sample {
+  display: grid;
+  align-items: center;
+  height: min(23vw, var(--H) * 0.56);
+  font: 700 clamp(20px, 2vw, 32px)/1.2 var(--slab);
+}
+.sp-x18 .x18-used {
+  min-height: 1.2em;
+  padding: 12px 0;
+  font: 700 16px/1.2 var(--slab);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@media (max-width: 1150px) {
+  .sp-x18 .x18-overture { grid-template-columns: 1.35fr 1fr; }
+  .sp-x18 .x18-list { columns: 2; }
+}
+@media (max-width: 860px) {
+  .sp-x18 .x18-heading .ly-title { --fit: clamp(38px, 11vw, 64px); }
+  .sp-x18 .x18-parts { font-size: 15px; }
+  .sp-x18 .x18-overture {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(78vw, 420px) 52px min(48vw, 292px) 136px 116px;
+    height: auto;
+  }
+  .sp-x18 .x18-lead { grid-area: 1 / 1; }
+  .sp-x18 .x18-overture [data-part="Also try"] h2 { grid-area: 2 / 1; align-self: end; }
+  .sp-x18 .x18-near[data-bend="0"] { grid-area: 3 / 1; }
+  .sp-x18 .x18-near[data-bend="1"] { grid-area: 4 / 1 / -1; }
+  .sp-x18 .x18-near[data-bend="2"] { grid-area: 5 / 1; }
+  .sp-x18 .x18-overture [data-part="Song"] { grid-area: 4 / 1; }
+  .sp-x18 .ly-wave { max-width: min(180px, 32vw); }
+  .sp-x18 .ly-wave i { width: 1px; }
+  .sp-x18 :is(.ly-text, .x18-statement, .x18-list) { columns: 1; }
+  .sp-x18 .x18-index { display: block; --x18-depth: min(45vw, var(--H) * 0.26); }
+  .sp-x18 .x18-margin { top: 0; }
+  .sp-x18 .x18-source { min-height: 54px; }
+  .sp-x18 .x18-source .ly-lab { font-size: 13px; }
+  .sp-x18 .x18-sample { height: var(--x18-depth); }
+  .sp-x18 .x18-used { font-size: 14px; padding: 8px 0 14px; }
+  .sp-x18 .ly-src { min-height: 46px; scroll-margin-top: calc(var(--x18-depth) + 120px); }
+}
+@media (max-height: 490px) and (max-width: 860px) {
+  .sp-x18 .x18-margin { display: grid; grid-template-columns: 42% 1fr; column-gap: 18px; padding-bottom: 12px; }
+  .sp-x18 .x18-source, .sp-x18 .x18-used { grid-column: 2; }
+  .sp-x18 .x18-sample { grid-area: 1 / 1 / 3; height: 100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-x18 *, .sp-x18 *::before, .sp-x18 *::after { transition: none !important; }
+}
