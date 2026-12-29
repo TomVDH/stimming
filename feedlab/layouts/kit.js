@@ -114,7 +114,8 @@ export function fitLine(el, room, cap) {
   el.style.setProperty('--fit', `${Math.min(cap, Math.floor(100 * room / el.offsetWidth))}px`);
 }
 // Draws a picture that breaks into dots. size(x, y) is the dot size from 0 (no dot) to 1 (solid).
-export async function dots(canvas, src, size, { cell = 11, x = 0.5, y = 0.5, zoom = 1 } = {}) {
+// The picture fills the canvas from `left` px to its right edge.
+export async function dots(canvas, src, size, { cell = 11, x = 0.5, y = 0.5, zoom = 1, left = 0 } = {}) {
   canvas.dataset.src = src;
   const img = await picOf(src);
   if (canvas.dataset.src !== src || !canvas.isConnected) return;
@@ -126,6 +127,6 @@ export async function dots(canvas, src, size, { cell = 11, x = 0.5, y = 0.5, zoo
     if (k >= 1) g.rect(u - cell / 2 - 0.5, v - row / 2 - 0.5, cell + 1, row + 1); else if (k > 0.02) { const r = cell * 0.6 * k; g.moveTo(u + r, v); g.arc(u, v, r, 0, 7); }
   }
   g.clip('nonzero');
-  const k = Math.max(W / img.width, H / img.height) * zoom, iw = img.width * k, ih = img.height * k;
-  g.imageSmoothingQuality = 'high'; g.drawImage(img, (W - iw) * x, (H - ih) * y, iw, ih);
+  const k = Math.max((W - left) / img.width, H / img.height) * zoom, iw = img.width * k, ih = img.height * k;
+  g.imageSmoothingQuality = 'high'; g.drawImage(img, left + (W - left - iw) * x, (H - ih) * y, iw, ih);
 }
