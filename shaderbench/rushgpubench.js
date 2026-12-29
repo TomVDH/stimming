@@ -183,5 +183,10 @@ export async function make(host, ctx) {
     play(on) { playing = on; if (on) tick(); else halt(); },
     /** Sends a gust front across. */
     gust() { gust(); if (shown && !playing) draw(); },
+    dispose() {
+      halt();
+      for (const w of Object.values(worlds)) { w.pipe.dispose(); w.fog.dispose(); }
+      renderer.dispose();
+    },
   };
 }

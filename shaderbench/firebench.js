@@ -104,7 +104,7 @@ export async function make(canvas) {
       }
       if (shown && !playing) renderer.render(scene, camera);
     },
-    dispose() { renderer.dispose(); },
+    dispose() { document.removeEventListener('visibilitychange', kick); renderer.dispose(); },
     show(on) { const was = shown; shown = on; if (on && !was) renderer.render(scene, camera); kick(); },
     play(on) { playing = on; kick(); },
     get playing() { return playing; },

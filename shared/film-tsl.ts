@@ -369,7 +369,8 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
   const apply = () => {
     for (const k of Object.keys(fin) as (keyof FinishMul)[]) fx[k].value = fin[k];
     // In the toy's frame, film and digital bring their own grain and halation.
-    if (inFrame && rigged() && med.body > 0) fx.grain.value = fx.hal.value = 0;
+    if (inFrame && rigged() && med.body > 0) fx.grain.value = 0;
+    if (inFrame && rigged() && (med.body > 0 || med.halo > 0)) fx.hal.value = 0;
   };
   const query = opts.reduced === undefined && typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   const still = () => (typeof opts.reduced === 'function' ? opts.reduced() : opts.reduced ?? query?.matches ?? false);
@@ -473,7 +474,7 @@ export function makeToyFilm(T, G, renderer, opts: ToyFilmOptions): ToyFilm {
       stage.draw({
         src: shutter.shown.value, w: buf.x, h: buf.y, ratio: renderer.getPixelRatio(), look, lights, now, still: still(),
         // The toy's own frame holds the finish already.
-        finish: inFrame ? { grain: body > 0 ? fin.grain : 0, hal: body > 0 ? fin.hal : 0, split: 0, dirt: 0, roll: 0 } : fin,
+        finish: inFrame ? { grain: body > 0 ? fin.grain : 0, hal: body > 0 || med.halo > 0 ? fin.hal : 0, split: 0, dirt: 0, roll: 0 } : fin,
         tint: [t.x, t.y, t.z], knee: knee.value,
       }, med, lens);
     },
