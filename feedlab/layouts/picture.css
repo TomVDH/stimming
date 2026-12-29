@@ -1,0 +1,67 @@
+/* A and B: one picture beside the page, or above it. data-dir a is right, b is top. */
+.ly[data-dir="a"] { display: grid; grid-template-columns: minmax(0, 1fr) var(--seam); }
+.ly[data-dir="a"] .ly-pic { grid-area: 1 / 2; position: sticky; top: 0; height: var(--H); }
+.ly[data-dir="a"] .ly-body { grid-area: 1 / 1; min-width: 0; }
+.ly[data-dir="b"] .ly-pic { position: relative; height: calc(var(--H) * 0.6); }
+
+/* The picture and the white name box on it. */
+.ly-pic { overflow: hidden; }
+.ly-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ly-name { position: absolute; inset: auto 0 0; z-index: 2; padding: 0 92px var(--gut) 64px; display: flex; flex-direction: column; align-items: flex-start; }
+.ly[data-dir="b"] .ly-name { padding-inline: var(--gut); }
+.ly-pic::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, oklch(from var(--bg) l c h / 0.88) 88%); }
+.ly[data-dir="a"] .ly-pic::after { -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); }
+
+/* A dark edge, so the series read on a bright picture. */
+.ly[data-page="menu"][data-dir="a"] .ly-pic::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 120px; z-index: 1; background: linear-gradient(270deg, oklch(from var(--bg) l c h / 0.8), transparent); }
+
+/* One top line on every page: where you are at the left, the way on at the right. */
+.ly-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 24px 28px 0 var(--gut); }
+.ly[data-dir="b"] .ly-top { position: absolute; inset: 0 0 auto; z-index: 3; padding-right: var(--gut); }
+.ly[data-dir="b"] .ly-pic::before { content: ""; position: absolute; inset: 0 0 60%; z-index: 1; background: linear-gradient(oklch(from var(--bg) l c h / 0.8), transparent); }
+
+/* Menu. */
+.ly-sides { --ui-fs: clamp(24px, 2.2vw, 32px); margin: clamp(22px, 4svh, 44px) 0 0 calc(var(--gut) - 14px); }
+.ly-sides .w { height: 46px; padding: 0 14px; }
+.ly .sm-sheet-grid { position: static; box-sizing: border-box; overflow: visible; -webkit-mask-image: none; mask-image: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 0; padding: 14px 28px 72px calc(var(--gut) - 16px); }
+.ly[data-dir="b"] .ly-row { display: flex; align-items: center; justify-content: space-between; padding-right: calc(var(--gut) - 10px); }
+.ly[data-dir="b"] .ly-sides { margin-top: 12px; }
+.ly[data-dir="b"] .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); padding-right: calc(var(--gut) - 16px); }
+.ly-strip { display: flex; gap: 2px; }
+.ly[data-dir="a"] .ly-strip { position: absolute; z-index: 4; right: 14px; top: 50%; translate: 0 -50%; flex-direction: column; align-items: flex-end; }
+
+/* Reading pages. */
+.ly-read { padding: clamp(40px, 9svh, 96px) clamp(28px, 4vw, 64px) 0 var(--gut); }
+.ly[data-dir="b"] .ly-read { padding: 44px var(--gut) 0; }
+.ly-also { display: flex; flex-wrap: wrap; margin-left: -14px; }
+.ly-also .sm-card { width: 128px; }
+.ly-b3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: clamp(28px, 4vw, 64px); }
+.ly-b3 .ly-part:first-child { margin-top: 0; }
+.ly-b3 .ly-text { max-width: none; columns: 2; column-gap: clamp(28px, 4vw, 64px); }
+.ly-b3 .ly-one { max-width: 26ch; }
+
+/* Attributions: every toy is a tile. A source lights the toys that use it. */
+.ly-mos { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; }
+.ly-mos img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; display: block; }
+.ly-mos.is-on img { opacity: 0.1; }
+.ly-mos.is-on img.is-lit { opacity: 1; animation: ly-hit 0.1s steps(1, end); }
+.ly[data-page="credits"][data-dir="a"] .ly-pic::after { inset: 55% 0 0; }
+.ly-state { columns: 1; max-width: 60ch; }
+.ly[data-dir="b"] .ly-state { max-width: none; columns: 2; column-gap: clamp(28px, 4vw, 64px); }
+.ly-list { columns: 2; column-gap: clamp(20px, 3vw, 44px); overflow-wrap: anywhere; }
+.ly[data-dir="b"] .ly-list { columns: 4; }
+
+.ly[data-dir="b"] .ly-foot { padding-right: var(--gut); }
+@media (max-width: 860px) {
+  .ly[data-dir].ly { display: block; }
+  .ly[data-dir] .ly-pic { position: relative; height: calc(var(--H) * 0.46); }
+  .ly[data-dir] .ly-top { position: absolute; inset: 0 0 auto; z-index: 3; padding: 16px 16px 0 20px; }
+  .ly[data-dir] .ly-name { padding: 0 20px 18px; }
+  .ly[data-dir] .ly-strip { position: static; translate: none; flex-flow: row nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px; box-sizing: border-box; width: 100%; max-width: 100vw; }
+  .ly-strip .w { flex: none; }
+  .ly[data-dir="b"] .ly-row { display: block; padding: 0; }
+  .ly[data-dir] .sm-sheet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px 60px; }
+  .ly[data-dir] .ly-read { padding: 28px 20px 0; }
+  .ly-b3 { display: flex; flex-direction: column-reverse; }
+  .ly[data-dir] :is(.ly-text, .ly-state, .ly-list) { columns: 1; }
+}

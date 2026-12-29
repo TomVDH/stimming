@@ -10,323 +10,49 @@
 <link rel="stylesheet" href="../shared/reading.css">
 <!-- The menu's own sheet: its grid, cards and controls are the live parts. -->
 <link rel="stylesheet" href="../shared/menu/dial.css">
-<style>
-/* Layouts: a throwaway trial of one frame for the menu, the annex and Attributions (stimming-ly3t). */
-/* data-dir a puts the picture at the right; b puts it on top. */
-:root { --slab: "Iosevka Charon", ui-monospace, monospace; --rv: 46px; --H: calc(100svh - var(--rv)); --gut: clamp(20px, 3vw, 44px); --seam: clamp(420px, 47vw, 112svh); }
-html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
-html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent; }
-.ly { position: relative; min-height: var(--H); padding-bottom: var(--rv); }
-.ly[data-dir="a"] { display: grid; grid-template-columns: minmax(0, 1fr) var(--seam); }
-.ly[data-dir="a"] .ly-pic { grid-area: 1 / 2; position: sticky; top: 0; height: var(--H); }
-.ly[data-dir="a"] .ly-body { grid-area: 1 / 1; min-width: 0; }
-.ly[data-dir="b"] .ly-pic { position: relative; height: calc(var(--H) * 0.6); }
-
-/* The picture and the white name box on it. */
-.ly-pic { overflow: hidden; }
-.ly-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ly-name { position: absolute; inset: auto 0 0; z-index: 2; padding: 0 92px var(--gut) 64px; display: flex; flex-direction: column; align-items: flex-start; }
-.ly[data-dir="b"] .ly-name { padding-inline: var(--gut); }
-.ly-pic::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, oklch(from var(--bg) l c h / 0.88) 88%); }
-.ly[data-dir="a"] .ly-pic::after { -webkit-mask: linear-gradient(90deg, transparent, #000 22%); mask: linear-gradient(90deg, transparent, #000 22%); }
-.ly-title { margin: 0; padding: 0.05em 0.16em 0.1em; background: #fff; color: var(--bg); font: 700 var(--fit, 90px)/0.98 var(--slab); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; animation: ly-open 0.4s steps(12, end) both; }
-.ly-sub { margin: 14px 0 0; text-shadow: 0 0 3px var(--bg), 0 0 9px var(--bg); font: 400 16px/1.45 var(--sans); max-width: 46ch; min-height: 1.45em; }
-.ly-nl { font: 700 20px/1.2 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; }
-.ly-nl i { margin-left: 0.6em; font: 400 0.85em var(--slab); letter-spacing: 0; text-transform: none; color: oklch(0.82 0.012 275); }
-@keyframes ly-open { 0% { clip-path: inset(0 100% 0 0); } 100% { clip-path: inset(0); } }
-
-/* A dark edge, so the series read on a bright picture. */
-.ly[data-page="menu"][data-dir="a"] .ly-pic::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 120px; z-index: 1; background: linear-gradient(270deg, oklch(from var(--bg) l c h / 0.8), transparent); }
-
-/* One top line on every page: where you are at the left, the way on at the right. */
-.ly-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 24px 28px 0 var(--gut); }
-.ly[data-dir="b"] .ly-top { position: absolute; inset: 0 0 auto; z-index: 3; padding-right: var(--gut); }
-.ly[data-dir="b"] .ly-pic::before { content: ""; position: absolute; inset: 0 0 60%; z-index: 1; background: linear-gradient(oklch(from var(--bg) l c h / 0.8), transparent); }
-.ly .title { margin: 0; font-size: clamp(30px, 3.4vw, 50px); line-height: 1; }
-.ly .title span { display: inline-block; font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
-.ly-back { --ui-fs: 14px; margin-left: -12px; }
-.ly-back b { margin-right: 0.5em; color: var(--ink); }
-.ly-series { display: inline-flex; align-items: center; gap: 12px; height: 32px; font: 700 14px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; }
-.ly .sm-hex-chip { width: 32px; height: 32px; filter: none; opacity: 1; }
-
-/* Menu. */
-.ly-sides { --ui-fs: clamp(24px, 2.2vw, 32px); margin: clamp(22px, 4svh, 44px) 0 0 calc(var(--gut) - 14px); }
-.ly-sides .w { height: 46px; padding: 0 14px; }
-.ly .sm-sheet-grid { position: static; box-sizing: border-box; overflow: visible; -webkit-mask-image: none; mask-image: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 0; padding: 14px 28px 72px calc(var(--gut) - 16px); }
-.ly[data-dir="b"] .ly-row { display: flex; align-items: center; justify-content: space-between; padding-right: calc(var(--gut) - 10px); }
-.ly[data-dir="b"] .ly-sides { margin-top: 12px; }
-.ly[data-dir="b"] .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); padding-right: calc(var(--gut) - 16px); }
-.ly .sm-card-ic .obj img { display: block; width: 88%; height: 88%; }
-.ly .sm-card { contain: layout style; }
-.ly-strip { display: flex; gap: 2px; }
-.ly[data-dir="a"] .ly-strip { position: absolute; z-index: 4; right: 14px; top: 50%; translate: 0 -50%; flex-direction: column; align-items: flex-end; }
-.ly-strip .w { height: 40px; padding: 0 7px; font: 700 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
-.ly-strip .sm-hex-chip { width: 26px; height: 26px; }
-
-/* Reading pages. */
-.ly-read { padding: clamp(40px, 9svh, 96px) clamp(28px, 4vw, 64px) 0 var(--gut); }
-.ly[data-dir="b"] .ly-read { padding: 44px var(--gut) 0; }
-.ly-ink { color: var(--ink); }
-.ly-lab { margin: 0 0 12px; font: 700 14px/1.2 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; }
-.ly-one { margin: 0; max-width: 15ch; font: 700 clamp(34px, 4.4vw, 62px)/1.04 var(--slab); letter-spacing: -0.01em; text-wrap: balance; }
-.ly-text { max-width: 60ch; }
-.ly-text h3 { color: var(--ink); }
-.ly-part { margin-top: clamp(36px, 6svh, 60px); }
-.ly-song { display: flex; align-items: center; gap: 16px; font: 700 13px/1.4 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
-.ly-song span { color: var(--muted); }
-.ly-wave { display: flex; align-items: center; gap: 2px; height: 26px; }
-.ly-wave i { width: 2px; background: oklch(0.5 0.016 275); }
-.ly-attr { margin: 0; padding: 0; list-style: none; font: 400 14px/1.7 var(--sans); }
-.ly-attr em { margin-left: 0.6em; font: 500 12px var(--slab); font-style: normal; letter-spacing: 0.04em; color: var(--muted); }
-.ly-also { display: flex; flex-wrap: wrap; margin-left: -14px; }
-.ly-also .sm-card { width: 128px; }
-.ly-b3 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: clamp(28px, 4vw, 64px); }
-.ly-b3 .ly-part:first-child { margin-top: 0; }
-.ly-b3 .ly-text { max-width: none; columns: 2; column-gap: clamp(28px, 4vw, 64px); }
-.ly-b3 .ly-one { max-width: 26ch; }
-
-/* Attributions: every toy is a tile. A source lights the toys that use it. */
-.ly-mos { position: absolute; inset: 0; display: grid; grid-auto-rows: 1fr; }
-.ly-mos img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; display: block; }
-.ly-mos.is-on img { opacity: 0.1; }
-.ly-mos.is-on img.is-lit { opacity: 1; animation: ly-hit 0.1s steps(1, end); }
-@keyframes ly-hit { 0%, 66% { filter: brightness(0) invert(1); } 100% { filter: none; } }
-.ly[data-page="credits"][data-dir="a"] .ly-pic::after { inset: 55% 0 0; }
-.ly-state { columns: 1; max-width: 60ch; }
-.ly[data-dir="b"] .ly-state { max-width: none; columns: 2; column-gap: clamp(28px, 4vw, 64px); }
-.ly-list { columns: 2; column-gap: clamp(20px, 3vw, 44px); overflow-wrap: anywhere; }
-.ly[data-dir="b"] .ly-list { columns: 4; }
-.ly-kind { margin: 0 0 24px; }
-.ly-kind h2 { margin: 0 0 6px; padding-top: 8px; border-top: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); font: 700 13px/1.6 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; break-after: avoid; }
-.ly-src { display: block; width: 100%; margin: 0; padding: 2px 6px 3px calc(6px + 1.2em); text-indent: -1.2em; box-sizing: border-box; border: 0; background: none; color: var(--muted); font: 400 13px/1.45 var(--sans); text-align: left; break-inside: avoid; cursor: pointer; margin-left: -6px; }
-.ly-src b { color: var(--fg); }
-.ly-src:is(:hover, :focus-visible, .is-held) { background: #fff; color: oklch(0.36 0.014 275); outline: none; }
-.ly-src:is(:hover, :focus-visible, .is-held) b { color: var(--bg); }
-
-.ly-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 56px clamp(28px, 4vw, 64px) 26px var(--gut); font: 500 12px/1 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.ly[data-dir="b"] .ly-foot { padding-right: var(--gut); }
-
-/* The review strip: not part of any page. */
-.ly-rv { position: fixed; inset: auto 0 0; z-index: 20; height: var(--rv); display: flex; align-items: center; justify-content: center; gap: 26px; background: oklch(0.24 0.014 275); --ui-fs: 13px; }
-.ly-rv .bar { margin: 0; }
-
-@media (max-width: 860px) {
-  .ly[data-dir].ly { display: block; }
-  .ly[data-dir] .ly-pic { position: relative; height: calc(var(--H) * 0.46); }
-  .ly[data-dir] .ly-top { position: absolute; inset: 0 0 auto; z-index: 3; padding: 16px 16px 0 20px; }
-  .ly[data-dir] .ly-name { padding: 0 20px 18px; }
-  .ly-sub { margin-top: 8px; font-size: 14px; }
-  .ly-nl { font-size: 16px; }
-  .ly[data-dir] .ly-strip { position: static; translate: none; flex-flow: row nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px; box-sizing: border-box; width: 100%; max-width: 100vw; }
-  .ly-strip .w { flex: none; }
-  .ly[data-dir="b"] .ly-row { display: block; padding: 0; }
-  .ly[data-dir] .sm-sheet-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px 60px; }
-  .ly[data-dir] .ly-read { padding: 28px 20px 0; }
-  .ly-b3 { display: flex; flex-direction: column-reverse; }
-  .ly[data-dir] :is(.ly-text, .ly-state, .ly-list) { columns: 1; }
-  .ly-src { padding-block: 4px; }
-  .ly-song { flex-wrap: wrap; }
-  .ly-foot { flex-wrap: wrap; }
-  .ly-rv { gap: 6px; --ui-fs: 11px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
-  .ly-rv .bar { flex: none; }
-  .ly-rv .w { padding: 0 7px; }
-}
-@media (prefers-reduced-motion: reduce) { .ly *, .ly *::before { animation: none !important; } }
-</style>
+<link rel="stylesheet" href="./layouts/base.css">
+<link rel="stylesheet" href="./layouts/picture.css">
+<link rel="stylesheet" href="./layouts/edge.css">
+<link rel="stylesheet" href="./layouts/full.css">
+<link rel="stylesheet" href="./layouts/codex-e.css">
+<link rel="stylesheet" href="./layouts/codex-f.css">
 <body>
 <div class="ly" id="ly"></div>
 <nav class="ly-rv" id="rv" aria-label="Review controls"></nav>
 <script type="module">
-import { markLetters } from '../shared/mark.js';
-import { shotIcon } from '../shared/series/shots.js';
+// The viewer: one bar switches the direction, the page and the annex case.
+import { w, toys } from './layouts/kit.js';
+import picture from './layouts/picture.js';
+import edge from './layouts/edge.js';
+import full from './layouts/full.js';
+import codexE from './layouts/codex-e.js';
+import codexF from './layouts/codex-f.js';
 
-const at = (path) => `../${path}`;
-const page = (id) => at(`${id}/`);
-const json = async (path) => (await fetch(at(path))).json();
-const text = async (path) => (await fetch(at(path))).text();
-
-const [toys, series, statics, popAnnex, creditsHtml] = await Promise.all([json('toys.json'), json('series.json'), json('shared/menu/icons/static/index.json'), json('pop/annex.json'), text('credits/index.html')]);
-const root = document.getElementById('ly'), rv = document.getElementById('rv');
-const hasIcon = new Set(Array.isArray(statics) ? statics : statics.ids ?? Object.keys(statics));
-const VISTAS = new Set(['vistas', 'outthere']), PLACED = { gasgiant: 'outthere', icebreach: 'vistas', rosewindow: 'light' };
-const homeOf = (id) => PLACED[id] ?? toys[id].series;
-const shelf = Object.keys(toys).filter((id) => toys[id].version && !toys[id].archive && !toys[id].slate).sort((a, b) => (toys[a].number ?? 999) - (toys[b].number ?? 999));
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-
-const st = { page: 'menu', dir: 'a', toy: 'pop', side: 'toys', roll: 'all', hand: 'kaleido' };
-for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;
-
-// A phone has one layout for both directions: the picture on top.
-const right = () => st.dir === 'a' && innerWidth > 860;
-
-/* ---------- parts ---------- */
-
-// Robot car park has only a drawn icon module, so its still stands in.
-const iconOf = (id) => id === 'carpark' ? at('shared/stills/carpark.webp') : at(hasIcon.has(id) ? `shared/menu/icons/static/${id}.svg` : `shared/favicons/${id}.png`);
-const hex = (key) => `<span class="sm-hex-chip" aria-hidden="true">${shotIcon(key, series[key].icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: series[key].color })}</span>`;
-const card = (id) => `<div class="sm-card" data-id="${id}"><div class="sm-card-ic"><a class="toy" href="${page(id)}" aria-label="${esc(toys[id].name)}"><span class="obj"><img src="${iconOf(id)}" alt="" draggable="false" loading="lazy"></span></a></div><span class="sm-card-name">${esc(toys[id].name)}</span></div>`;
-const w = (attr, on, body) => `<button type="button" class="w" ${attr} aria-pressed="${on}">${body}</button>`;
-const mark = () => `<div class="title" role="img" aria-label="Stimmings">${markLetters()}</div>`;
-const foot = () => '<footer class="ly-foot"><span>2026 · GPL-3.0</span><span>Attributions</span></footer>';
-const name = (title, sub) => `<div class="ly-name"><h1 class="ly-title">${esc(title)}</h1><div class="ly-sub">${sub}</div></div>`;
-
-/* ---------- the picture: its edge breaks into dots ---------- */
-
-const pics = new Map();
-const picOf = (src) => {
-  if (!pics.has(src)) pics.set(src, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }));
-  return pics.get(src);
-};
-let shown = '';
-async function paint(src = shown) {
-  shown = src;
-  const c = root.querySelector('canvas');
-  if (!c || !src) return;
-  const img = await picOf(src);
-  if (src !== shown || !c.isConnected) return;
-  const W = c.clientWidth, H = c.clientHeight, d = Math.min(devicePixelRatio, 2), side = right();
-  c.width = W * d; c.height = H * d;
-  const g = c.getContext('2d'), cell = 11, span = side ? W * 0.3 : H * 0.42;
-  g.scale(d, d); g.beginPath();
-  if (side) g.rect(span - cell, 0, W - span + cell, H); else g.rect(0, 0, W, H - span + cell);
-  for (let u = 0, n = 0; u <= span; u += cell * 0.866, n++) {
-    const r = cell * 0.62 * (u / span) ** 0.8, a = side ? u : H - u;
-    for (let v = n % 2 ? cell / 2 : 0; v < (side ? H : W) + cell; v += cell) { const x = side ? a : v, y = side ? v : a; g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); }
-  }
-  g.clip();
-  const k = Math.max(W / img.width, H / img.height), iw = img.width * k, ih = img.height * k;
-  g.imageSmoothingQuality = 'high'; g.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
-}
-
-// The name fills its line, up to a limit.
-function fit() {
-  const t = root.querySelector('.ly-title');
-  if (!t) return;
-  const p = t.parentElement, cs = getComputedStyle(p), room = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const cap = innerWidth <= 860 ? 58 : right() ? 104 : 132;
-  t.style.setProperty('--fit', '100px');
-  t.style.setProperty('--fit', `${Math.min(cap, Math.floor(100 * room / t.offsetWidth))}px`);
-}
-
-/* ---------- menu ---------- */
-
-const rollIds = () => shelf.filter((id) => VISTAS.has(homeOf(id)) === (st.side === 'vistas') && (st.roll === 'all' || homeOf(id) === st.roll));
-function hold(id) {
-  st.hand = id;
-  root.querySelector('.ly-name').outerHTML = name(toys[id].name, esc(toys[id].tag));
-  root.querySelectorAll('.sm-card').forEach((c) => c.classList.toggle('is-act', c.dataset.id === id));
-  fit(); paint(at(`shared/stills/${id}.webp`));
-}
-function menu() {
-  const ids = rollIds(), keys = Object.keys(series).filter((k) => shelf.some((id) => homeOf(id) === k && VISTAS.has(k) === (st.side === 'vistas')));
-  const strip = `<div class="bar ly-strip">${w('data-roll="all"', st.roll === 'all', 'All')}${keys.map((k) => w(`data-roll="${k}" aria-label="${esc(series[k].name)}" title="${esc(series[k].name)}"`, st.roll === k, hex(k))).join('')}</div>`;
-  const sides = `<div class="bar ly-sides">${w('data-side="toys"', st.side === 'toys', 'Toys')}<span class="sl">/</span>${w('data-side="vistas"', st.side === 'vistas', 'Vistas')}</div>`;
-  if (!ids.includes(st.hand)) st.hand = ids[0];
-  const pic = `<aside class="ly-pic"><canvas aria-hidden="true"></canvas>${name('', '')}${right() ? strip : ''}</aside>`;
-  const top = `<header class="ly-top">${mark()}</header>`;
-  root.innerHTML = right()
-    ? `${pic}<main class="ly-body">${top}${sides}<div class="sm-sheet-grid">${ids.map(card).join('')}</div></main>`
-    : `${top}${pic}<main class="ly-body"><div class="ly-row">${sides}${strip}</div><div class="sm-sheet-grid">${ids.map(card).join('')}</div></main>`;
-  hold(st.hand);
-}
-
-/* ---------- the sources, read from the live Attributions page ---------- */
-
-const doc = new DOMParser().parseFromString(creditsHtml, 'text/html');
-const byName = new Map(shelf.map((id) => [toys[id].name, id]));
-const BROAD = { 'Most 3D toys': (id) => toys[id].tech?.tier === 'three', 'Toys with sound': (id) => toys[id].sound, 'Every page': () => true, 'Many toys': () => true, 'The shared shell': () => true, 'The menu': () => true, "Every toy's annex": () => true };
-const kinds = [...doc.querySelectorAll('.credit-section')].map((s) => ({
-  head: s.querySelector('h2').textContent.trim(),
-  rows: [...s.querySelectorAll('article.cr')].map((r) => {
-    const dd = [...r.querySelectorAll('.meta dd')], used = (dd.at(-1)?.textContent ?? '').split(/,\s*(?![^()]*\))/).map((x) => x.trim());
-    const ids = new Set();
-    for (const u of used) { const id = byName.get(u) ?? byName.get(u.replace(/\s*\(.*\)$/, '')); if (id) ids.add(id); if (BROAD[u]) shelf.filter(BROAD[u]).forEach((x) => ids.add(x)); }
-    return { what: r.querySelector('h3').textContent.trim(), by: r.querySelector('.by')?.textContent.trim() ?? '', lic: dd[0]?.textContent.trim() ?? '', used, ids };
-  }),
-}));
-
-/* ---------- annex ---------- */
-
-const NO_WORDS = 'Musings are always around the corner somewhere....';
-const wave = (seed) => `<span class="ly-wave" aria-hidden="true">${Array.from({ length: 56 }, (_, i) => `<i style="height:${4 + Math.abs(Math.sin(i * 1.7 + seed) * Math.cos(i * 0.6)) * 22 | 0}px"></i>`).join('')}</span>`;
-function annex() {
-  const id = st.toy, t = toys[id], words = id === 'pop';
-  const top = `<header class="ly-top"><div class="bar ly-back"><a class="w" href="${page(id)}"><b>↑</b>Back to toy</a></div>${!right() ? `<span class="ly-series">${esc(series[t.series].name)}${hex(t.series)}</span>` : ''}</header>`;
-  const sub = `<span class="ly-nl">${esc(t.nl)}<i>/${esc(t.ipa)}/</i></span><br>${esc(t.tag)}`;
-  const pic = `<aside class="ly-pic"><canvas aria-hidden="true"></canvas>${name(t.name, sub)}</aside>`;
-  const body = words
-    ? `<div class="rd ly-text"><h3>Idea</h3>${popAnnex.idea.map((p) => `<p>${esc(p)}</p>`).join('')}<h3>How</h3>${popAnnex.how.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`
-    : `<p class="ly-one">${NO_WORDS}</p>`;
-  const song = words ? `<section class="ly-part"><h2 class="ly-lab ly-ink">Made me think of this</h2><div class="ly-song"><div>${esc(popAnnex.pairing.title)}<br><span>${esc(popAnnex.pairing.artist)}</span></div>${wave(3)}</div></section>` : '';
-  const mine = kinds.flatMap((k) => k.rows).filter((r) => r.used.some((u) => u === t.name || u.startsWith(`${t.name} (`)));
-  const attr = mine.length ? `<section class="ly-part"><h2 class="ly-lab ly-ink">Attributions</h2><ul class="ly-attr">${mine.map((r) => `<li>${esc(r.what)}<em>${esc(r.lic)}</em></li>`).join('')}</ul></section>` : '';
-  const near = shelf.filter((x) => homeOf(x) === t.series && x !== id).slice(0, 3);
-  const also = !words ? '' : `<section class="ly-part"><h2 class="ly-lab ly-ink">Also try</h2><div class="ly-also">${near.map(card).join('')}</div></section>`;
-  root.style.setProperty('--ink', t.accent);
-  root.innerHTML = right()
-    ? `${pic}<main class="ly-body">${top}<div class="ly-read">${body}${song}${words ? attr : ''}${also}</div>${foot()}</main>`
-    : `${top}${pic}<main class="ly-body"><div class="ly-read ly-b3"><div>${song}${words ? attr : ''}</div><div>${body}${also}</div></div>${foot()}</main>`;
-  fit(); paint(at(`feedlab/shots/${id}.jpg`));
-}
-
-/* ---------- attributions ---------- */
-
-const REST = 'Point at a source to see its toys.';
-function light(row) {
-  const mos = root.querySelector('.ly-mos'), sub = root.querySelector('.ly-sub');
-  if (!mos) return;
-  mos.classList.toggle('is-on', !!row?.ids.size);
-  mos.querySelectorAll('img').forEach((i) => i.classList.toggle('is-lit', !!row?.ids.has(i.dataset.id)));
-  sub.textContent = row ? row.used.join(', ') : REST;
-}
-function credits() {
-  const top = `<header class="ly-top">${mark()}</header>`;
-  const box = root.getBoundingClientRect(), wide = right();
-  const W = wide ? Math.min(innerWidth * 0.47, innerHeight * 1.12) : box.width, H = (innerHeight - 46) * (wide ? 1 : innerWidth > 860 ? 0.6 : 0.46);
-  // The column count that leaves the fewest holes in the last row.
-  const near = Math.round(Math.sqrt(shelf.length * W / H)), cols = [near - 1, near, near + 1, near + 2].filter((n) => n > 2).sort((a, b) => (a - shelf.length % a) % a - (b - shelf.length % b) % b || Math.abs(a - near) - Math.abs(b - near))[0];
-  const mos = `<div class="ly-mos" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${shelf.map((id) => `<img src="${at(`shared/stills/${id}.webp`)}" data-id="${id}" alt="">`).join('')}</div>`;
-  const pic = `<aside class="ly-pic">${mos}${name('Attributions', REST)}</aside>`;
-  const state = doc.querySelector('.statement').innerHTML;
-  const list = kinds.map((k, i) => `<section class="ly-kind"><h2>${esc(k.head)}</h2>${k.rows.map((r, j) => `<button type="button" class="ly-src" data-src="${i}.${j}"><b>${esc(r.what)}.</b> ${esc(r.by)}. ${esc(r.lic)}</button>`).join('')}</section>`).join('');
-  const body = `<main class="ly-body">${right() ? top : ''}<div class="ly-read"><div class="rd ly-state">${state}</div><div class="ly-part ly-list">${list}</div></div>${foot()}</main>`;
-  root.innerHTML = right() ? pic + body : top + pic + body;
-  fit();
-}
-
-/* ---------- the review strip ---------- */
-
+const SPIKES = [...picture, edge, full, codexE, codexF].filter(Boolean);
 const PAGES = { menu: 'Menu', annex: 'Annex', credits: 'Attributions' };
+const st = { d: 'c', page: 'menu', toy: 'pop' };
+for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;
+const rv = document.getElementById('rv');
+let root = document.getElementById('ly'), stop = new AbortController();
+
 function draw() {
-  root.dataset.page = st.page; root.dataset.dir = right() ? 'a' : 'b'; shown = '';
-  root.style.removeProperty('--ink');
-  ({ menu, annex, credits })[st.page]();
+  stop.abort(); stop = new AbortController();
+  const spike = SPIKES.find((s) => s.key === st.d) ?? SPIKES[0];
+  // A fresh root: nothing of the last direction stays.
+  const next = document.createElement('div');
+  next.className = `ly sp-${spike.key}`; next.id = 'ly'; next.dataset.page = st.page;
+  if (st.page === 'annex') next.style.setProperty('--ink', toys[st.toy].accent);
+  root.replaceWith(next); root = next;
+  spike.draw({ root, page: st.page, toy: st.toy, signal: stop.signal });
   const bar = (a) => `<div class="bar">${a.join('<span class="sl">/</span>')}</div>`;
-  rv.innerHTML = (innerWidth <= 860 ? '' : bar([w('data-dir="a"', st.dir === 'a', 'A Picture right'), w('data-dir="b"', st.dir === 'b', 'B Picture on top')]))
+  rv.innerHTML = bar(SPIKES.map((s) => w(`data-d="${s.key}" title="${s.name} · ${s.by}"`, s === spike, s.key.toUpperCase()))) + `<span class="ly-rv-name">${spike.name}<i>${spike.by}</i></span>`
     + bar(Object.entries(PAGES).map(([k, v]) => w(`data-page="${k}"`, st.page === k, v)))
     + (st.page === 'annex' ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '');
 }
-let held = null;
-const rowOf = (el) => { const [i, j] = el.dataset.src.split('.'); return kinds[i].rows[j]; };
-rv.addEventListener('click', (e) => {
-  const b = e.target.closest('.w');
-  if (!b) return;
-  const was = st.page; Object.assign(st, b.dataset); held = null; draw();
-  if (was !== st.page || b.dataset.toy || b.dataset.dir) scrollTo(0, 0);
-});
-root.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-side], [data-roll], .ly-src');
-  if (!b) return;
-  if (b.dataset.src) { held?.classList.remove('is-held'); held = held === b ? null : b; held?.classList.add('is-held'); light(held && rowOf(held)); return; }
-  if (b.dataset.side) { st.side = b.dataset.side; st.roll = 'all'; } else st.roll = b.dataset.roll;
-  menu();
-});
-const over = (e) => {
-  const c = st.page === 'menu' && e.target.closest?.('.sm-card'); if (c && c.dataset.id !== st.hand) hold(c.dataset.id);
-  const s = e.target.closest?.('.ly-src'); if (s) light(rowOf(s)); else if (st.page === 'credits') light(held && rowOf(held));
-};
-root.addEventListener('pointerover', over); root.addEventListener('focusin', over);
-let timer = 0; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => st.page === 'credits' || (root.dataset.dir === 'a') !== right() ? draw() : (fit(), paint()), 120); });
+rv.addEventListener('click', (e) => { const b = e.target.closest('.w'); if (!b) return; Object.assign(st, b.dataset); draw(); scrollTo(0, 0); });
+let timer = 0, wide = innerWidth;
+// A phone's address bar changes the height only; that is no reason to redraw.
+addEventListener('resize', () => { if (innerWidth === wide && innerWidth <= 860) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 160); });
 await document.fonts.load('700 90px "Iosevka Charon"').catch(() => {});
 draw();
 </script>
