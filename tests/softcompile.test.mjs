@@ -12,6 +12,17 @@ function fake() {
     linkProgram() {}
     getParameter(k) { this.limits = (this.limits ?? 0) + 1; return k; }
     shaderSource() {}
+    log = []; scissor = true;
+    isEnabled() { return this.scissor; }
+    enable() { this.scissor = true; }
+    disable() { this.scissor = false; }
+    colorMask(...on) { this.now = on; }
+    createRenderbuffer() { return {}; }
+    createFramebuffer() { return 'dot'; }
+    bindRenderbuffer() {} renderbufferStorage() {} framebufferRenderbuffer() {}
+    DRAW_FRAMEBUFFER_BINDING = 'page';
+    bindFramebuffer(_, f) { this.bound = f; }
+    clearBufferfv(_, __, c) { (this.shades ??= []).push(c[0]); this.log.push([this.bound, this.scissor, ...(this.now ?? [])]); }
     bufferData() {}
     texImage2D() {}
     getProgramParameter(p, k) { this.asked.push(k); return 'driver'; }
@@ -91,4 +102,16 @@ test('a full group waits for its fence, and a small one goes on', async () => {
   assert.equal(full(gl), false);
   assert.equal(room({}, true), null);
   delete globalThis.requestAnimationFrame;
+});
+
+test('a small draw goes before each fence, and the page keeps its own state', () => {
+  const gl = fake(), a = {};
+  gl.colorMask(true, false, true, true);
+  gl.linkProgram(a);
+  gl.getProgramParameter(a, DONE);
+  assert.deepEqual(gl.log, [['dot', false, true, true, true, true]]);
+  gl.linkProgram(a);
+  gl.getProgramParameter(a, DONE);
+  assert.notEqual(gl.shades[0], gl.shades[1]);
+  assert.deepEqual([gl.bound, gl.scissor, gl.now], ['page', true, [true, false, true, true]]);
 });

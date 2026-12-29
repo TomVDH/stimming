@@ -24,9 +24,38 @@ const GROUP = 24, PARCEL = 1e5;
 // MAX_UNIFORM_BLOCK_SIZE and MAX_TEXTURE_MAX_ANISOTROPY: three.js asks for them late, and each answer waits for the queue.
 const LIMITS = [0x8a30, 0x84ff];
 
-/** One context's queue. waiting: linked since the last answer. fence: behind the last link, or null when a link came after it. sent: parcels since the last rest. */
-type Queue = { waiting: Set<WebGLProgram>; fence: WebGLSync | null; sent: number; rest: Promise<void> | null; limits: Map<number, unknown> | null };
+/** One context's queue. waiting: linked since the last answer. fence: behind the last link, or null when a link came after it. sent: parcels since the last rest. dot: a buffer of one pixel. mask: the page's colour mask. */
+type Queue = { waiting: Set<WebGLProgram>; fence: WebGLSync | null; sent: number; rest: Promise<void> | null; limits: Map<number, unknown> | null; dot: WebGLFramebuffer | null; mask: boolean[] };
 const queues = new WeakMap<object, Queue>();
+let shade = 0;
+
+/**
+ * A fence behind all work so far.
+ * K: on Windows, Firefox answers a fence with no draw before it after 1.2 s (Sigma, 2026-12-29). So one pixel is cleared first, off the screen.
+ * K: only questions that Firefox answers from its own notes are safe here. The colour mask is not one of them, so the queue keeps it.
+ */
+function fenced(gl: any): WebGLSync {
+  const q = queues.get(gl)!, was = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), cut = gl.isEnabled(gl.SCISSOR_TEST), mask = q.mask, masked = mask.includes(false);
+  if (q.dot) gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, q.dot);
+  else {
+    const held = gl.getParameter(gl.RENDERBUFFER_BINDING), pixel = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, pixel);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, 1, 1);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, q.dot = gl.createFramebuffer());
+    gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, pixel);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, held);
+  }
+  if (cut) gl.disable(gl.SCISSOR_TEST);
+  if (masked) gl.colorMask(true, true, true, true);
+  // K: the same colour twice is skipped, and the 1.2 s come back.
+  gl.clearBufferfv(gl.COLOR, 0, [(shade = (shade + 1) % 256) / 255, 0, 0, 1]);
+  if (masked) gl.colorMask(...mask);
+  if (cut) gl.enable(gl.SCISSOR_TEST);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, was);
+  const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  gl.flush();
+  return fence;
+}
 
 /** How many parcels a call sends. An image from the page goes in a parcel of its own. */
 function parcels(a: any[]): number {
@@ -45,8 +74,7 @@ export function room(gl: any, all = false): Promise<void> | null {
   const q = gl && queues.get(gl);
   if (!q || !(all || full(gl))) return null;
   return q.rest ??= (async () => {
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
+    const fence = fenced(gl);
     do await nextDraw(); while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED);
     gl.deleteSync(fence);
     // three.js reads its ready shaders in the next frame, while the queue is empty.
@@ -63,7 +91,7 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
   supported ??= !!document.createElement('canvas').getContext('webgl2')?.getExtension(EXT);
   if (supported) return false;
   const { getExtension, linkProgram, getProgramParameter, getParameter } = proto;
-  const queue = (gl: object) => queues.get(gl) ?? queues.set(gl, { waiting: new Set(), fence: null, sent: 0, rest: null, limits: null }).get(gl)!;
+  const queue = (gl: object) => queues.get(gl) ?? queues.set(gl, { waiting: new Set(), fence: null, sent: 0, rest: null, limits: null, dot: null, mask: [true, true, true, true] }).get(gl)!;
   proto.getExtension = function(name: string) {
     const q = queue(this);
     if (!q.limits) {
@@ -75,6 +103,11 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
   };
   proto.getParameter = function(key: number) {
     return queues.get(this)?.limits?.get(key) ?? getParameter.call(this, key);
+  };
+  const { colorMask } = proto;
+  proto.colorMask = function(...on: boolean[]) {
+    queue(this).mask = on;
+    colorMask.apply(this, on);
   };
   for (const name of ['shaderSource', 'bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D']) {
     const own = proto[name];
@@ -95,7 +128,7 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
     const q = queue(this);
     if (!q.waiting.has(p) || this.isContextLost()) return true;
     // One fence for all: a question about a ready shader also waits for those behind it.
-    if (!q.fence) { q.fence = this.fenceSync(this.SYNC_GPU_COMMANDS_COMPLETE, 0); this.flush(); return false; }
+    if (!q.fence) { q.fence = fenced(this); return false; }
     if (this.getSyncParameter(q.fence, this.SYNC_STATUS) !== this.SIGNALED) return false;
     this.deleteSync(q.fence);
     q.fence = null;

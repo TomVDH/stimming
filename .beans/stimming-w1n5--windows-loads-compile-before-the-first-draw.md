@@ -41,6 +41,7 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 - [x] Dépanneur: `shared/sameshader.ts` gives its plain materials one shader, and fixed numbers in the print, paint and baked light shaders became uniforms. Large shaders over the whole load on WebGL2: 35 to 28. The picture is the same but for the falling snow
 - [x] Zen still stopped for up to 12 s on Sigma: Firefox waits for the whole queue past about 70 parcels of work (`WebGLChild.cpp`). `room()` in `shared/softcompile.ts` sends the work in small groups. In Firefox 162 in the cloud, Dépanneur's longest stop before the picture is 0.6 s; East Van's went from 6 s to 1.9 s
 - [ ] Transit hub in the same Firefox: its first draws compile shaders one by one, and the page stands still for 29 s
+- [x] Zen on Windows answers a fence with no draw before it after 1.2 s. One pixel off the screen is cleared first, in a new colour each time: 8 to 59 ms
 - [ ] Tom's look at the four pages in Zen; then `softCompile()` for every toy, on his word
 - [ ] Cold times on Sigma in Chrome and Zen
 - [ ] More of fewer and lighter shaders, slowest first: Zen compiles one at a time
