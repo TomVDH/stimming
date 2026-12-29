@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assembleSite, LOCAL_ONLY, MOVED_PAGES, planSite, PUBLIC_NESTED_HTML } from '../tools/assemble-site.mjs';
+import { assembleSite, LOCAL_ONLY, MOVED_PAGES, planSite, PUBLIC_NESTED_HTML, PUBLIC_PARTS } from '../tools/assemble-site.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -98,7 +98,7 @@ test('real manifest includes every existing toy and only public top-level folder
   const existing = new Set();
   for (const id of Object.keys(toys)) {
     if (LOCAL_ONLY.has(id)) {
-      assert.ok(![...files].some((path) => path.startsWith(`${id}/`)), `${id} stays off the site`);
+      assert.ok(![...files].some((path) => path.startsWith(`${id}/`) && !PUBLIC_PARTS.some((part) => path.startsWith(`${part}/`))), `${id} stays off the site`);
       continue;
     }
     if (existsSync(join(root, id, 'index.html'))) {
@@ -113,7 +113,7 @@ test('real manifest includes every existing toy and only public top-level folder
     assert.ok(files.has(path), path);
   }
 
-  const allowedTop = new Set(['index.html', 'toys.json', 'series.json', 'updates.json', '.nojekyll', 'credits', 'shared', ...existing, ...MOVED_PAGES.map(path => path.split('/')[0])]);
+  const allowedTop = new Set(['index.html', 'toys.json', 'series.json', 'updates.json', '.nojekyll', 'credits', 'shared', ...PUBLIC_PARTS.map(part => part.split('/')[0]), ...existing, ...MOVED_PAGES.map(path => path.split('/')[0])]);
   for (const path of MOVED_PAGES) assert.ok(files.has(path), path);
   for (const path of files) {
     const top = path.split('/')[0];
@@ -122,7 +122,7 @@ test('real manifest includes every existing toy and only public top-level folder
     assert.ok(!path.split('/').some((part) => ['src', 'node_modules'].includes(part)), path);
     assert.notEqual(path, 'shared/fontflip.js');
     assert.notEqual(path, 'shared/loops/sheet.html');
-    if (existing.has(top)) {
+    if (existing.has(top) || PUBLIC_PARTS.some((part) => path.startsWith(`${part}/`))) {
       assert.ok(!path.split('/').some((part) => ['archive', 'protos', 'dev', 'stages'].includes(part)), path);
       if (path.endsWith('.html')) assert.ok(path === `${top}/index.html` || PUBLIC_NESTED_HTML.includes(path), path);
     }

@@ -50,3 +50,4 @@ Stop 6 of the East Van walk: from a back lane, west to the downtown towers and t
 - Tom, 2026-12-25: the full alley index with a map is filed on the Desktop (East Van Alleys) and in iCloud Projects, MANUAL CREATIVE, Alleys of East Vancouver. `eastvan/bake/index.mjs` writes it. The View's alley is C3-04 to C3-08 and D3-04.
 
 - [ ] When this branch lands on main, tell the Transit hub chat: its traced paint on WebGPU has to join `shared/vehicles/looks-tsl.ts`, which is on this branch only
+- [x] Tom, 2026-12-28, picked "Merge, keep East Van off the site": `LOCAL_ONLY` in `tools/assemble-site.mjs` leaves the page out of the public build; the postcards stay (PR 254)

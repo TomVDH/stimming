@@ -18,6 +18,8 @@
 
 A diorama of East Vancouver in Toy-town 3D: a house, its yard, the back lane and a block of Commercial Drive at East 4th Avenue. Poke everything; nearly every object reacts. The last stop, the View, is a real alley that looks at downtown and the mountains, with an Hour and a Weather control. It takes no pokes.
 
+The toy runs on a local server only: `LOCAL_ONLY` in `tools/assemble-site.mjs` keeps it off the public site (Tom, 2026-12-28). The postcards in `eastvan/postcard/` stay public.
+
 ## Rules
 
 - Every asset download needs Tom's yes first. Before each batch, list the file, the source, the size and the licence.

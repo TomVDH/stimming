@@ -23,6 +23,7 @@ The car's own project has the full build. This bean brings the same state into t
 - [x] The invented plate stays
 - [x] Type check of `shared/`, and 23 of 23 tests of the vehicles. Seen on the Vehicles card on WebGL2, clean and dirty: 31 draw calls, 262,080 triangles
 - [x] The merge meets the open lines of `stimming-er77` in `METAL_COAT` and `THROUGH` of `car.ts`. The paint and the dirt then need the names of three.js 0.186 too: `diffuseContribution` and `specularColorBlended`. Done 2026-12-28: all 74 shaders of the car compile on three.js 0.170 and 0.187, with `GRIME` at 0.5
-- [ ] Tom's look, then the merge
+- [x] The merge: Tom picked it on 2026-12-28, before his look (PR 254)
+- [ ] Tom's look at the car
 
 Not here: the same looks in TSL for WebGPU.
