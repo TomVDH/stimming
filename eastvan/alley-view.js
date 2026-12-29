@@ -12,6 +12,7 @@ import { lensLights } from '../shared/lenslights.js';
 import { bloomPass, bokehPass } from '../shared/three-post-tsl.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { solidParts } from '../shared/solidparts-tsl.js';
+import { softCompile } from '../shared/softcompile.js';
 import { warmDraw } from '../shared/warmdraw.js';
 import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
@@ -29,6 +30,7 @@ import { makeWeather, weatherLook } from './weather.js';
 export async function openAlley(root, { query = new URLSearchParams(location.search), told = {} } = {}) {
   root.classList.add('av');
   root.innerHTML = '<canvas aria-label="An East Van back alley in spring, with downtown Vancouver and the mountains behind"></canvas>';
+  softCompile();
   const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas: root.querySelector('canvas'), antialias: false, reversedDepthBuffer: true, trackTimestamp: query.has('bench') });
   const canvas = renderer.domElement;
   renderer.toneMapping = GPU.NoToneMapping;
@@ -275,9 +277,16 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   queued = -1;
   solidParts(TSL, alley.scene);
   await screen.ready();
+  // The first light in the lens loads its stage, so the stage compiles here too.
+  flare();
+  await film.ready;
   // The bare picture only: the captures in draw() happen once and need whole shaders.
   await warmDraw(renderer, () => {
     const now = performance.now();
+    alley.refreshShadows();
+    farCam.copy(alley.cam);
+    inlet.render(0);
+    flare();
     renderer.setRenderTarget(film.frame(now));
     screen.render();
     renderer.setRenderTarget(null);

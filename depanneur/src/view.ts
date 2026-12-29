@@ -7,6 +7,7 @@ import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
 import { solidParts } from '../../shared/solidparts-tsl.js';
+import { softCompile } from '../../shared/softcompile.js';
 import { lateParts, warmDraw } from '../../shared/warmdraw.js';
 import { makeToyFilm, type ToyFilm, type ToyFilmLight } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
@@ -138,6 +139,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const forceWebGL = adapter && !new URLSearchParams(location.search).has('gpu') && !await takesLitShaders(adapter) ? true : undefined;
   const mirror = (adapter?.limits.maxColorAttachmentBytesPerSample ?? 0) >= 40;
   const requiredLimits = mirror ? { maxColorAttachmentBytesPerSample: 40 } : undefined;
+  softCompile();
   const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits, forceWebGL });
   renderer.toneMapping = GPU.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;

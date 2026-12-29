@@ -1,6 +1,7 @@
 // Classic, the hub: boot. The bar loads first, so stored Dev values apply.
 import './ui/bar.ts';
 import { boot } from '../../shared/diorama/boot.js';
+import { softCompile } from '../../shared/softcompile.js';
 import { FILM } from './film.ts';
 import { OPENS } from './hour.ts';
 import { LOOP } from './loop.ts';
@@ -16,6 +17,7 @@ import { LIGHTS, RAYS } from './scene/light.ts';
 import { PUDDLE } from './scene/wet.ts';
 import { WORLD } from './scene/world.ts';
 
+softCompile();
 boot({
   stage: STAGE, world: WORLD, view: VIEW, loop: LOOP, lights: LIGHTS, rays: RAYS, grade: GRADE, film: FILM, puddle: PUDDLE,
   begin() { WEATHER.set(SKIES[FIRST_SKY]); DAY.set(OPENS); },

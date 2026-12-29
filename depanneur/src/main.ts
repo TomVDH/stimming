@@ -27,6 +27,7 @@ import { streetSound } from './night/sound.ts';
 import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
+import { breath } from '../../shared/breath.js';
 import { GIV, LEVEL } from './light.ts';
 import { GLOW, bakedFront, bakedRows, carSites, loadBaked } from './scene/baked.ts';
 import { createShovel } from './snow/shovel.ts';
@@ -54,8 +55,15 @@ try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
   const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), loadBaked().catch(err => { console.error(err); return null; })]);
-  const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  // Each part stands on its own, and the intro draws in between.
+  const shop = createShop(() => view.wake());
+  await breath();
+  const snow = createSnow();
+  await breath();
+  const look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  await breath();
   const street = createStreet(look);
+  await breath();
   H.posters = shop.posters;
   shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
@@ -67,6 +75,7 @@ try {
   const flakes = createFlakes(sky, fog, snow, [...street.sites, ...baked ? carSites(baked) : street.roofs, ...shop.sills], view.backend === 'webgpu');
   // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
+  await breath();
   const people = shiftPeople(shop.group, snow, () => view.wake());
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
@@ -111,6 +120,7 @@ try {
     e.preventDefault();
     H.home();
   });
+  await breath();
   // Without its files the street keeps the old parts.
   const front = baked && bakedFront(street.group, [street.stairs, street.things, street.cars, shop.shell], shop.group, baked, view.backend === 'webgpu');
   // The old door has no hinge: without the Blender files it stays shut.

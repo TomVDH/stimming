@@ -1,5 +1,6 @@
 // The hub's people: the crowd, those who ride in the vehicles, and the cyclists, on the shared diorama cards.
 import { fxValues } from '../../../shared/fxrows.js';
+import { breath } from '../../../shared/breath.js';
 import { FOLK_FX } from '../../../shared/diorama/folk-fx.js';
 import { makePeople } from '../../../shared/diorama/people.js';
 import { MOST, peopleAt } from '../busy.ts';
@@ -17,10 +18,12 @@ import { scene } from './world.ts';
 // A phone shows half the crowd.
 const SHARE = matchMedia('(pointer: coarse)').matches ? 0.5 : 1;
 const COUNT = Math.round(MOST.people * 1.25 * SHARE), CARDS = COUNT + SEATS + BUS_SEATS + RIDERS;
+await breath();
 export const crowd = makeCrowd(COUNT, rail.all, road, 5, peopleAt(OPENS) * SHARE);
 /** Fills or empties the hub, as crowd.busy() does. */
 export const busyPeople = (n: number, how: 'now' | 'fade' | 'walk') => crowd.busy(n * SHARE, how);
 
+await breath();
 /** The cards. The Dev sheet (?dev) edits FIGURES.values. */
 export const FIGURES = makePeople({
   scene, cut: CUT, folk: FOLK, crowd, count: CARDS, values: fxValues(FOLK_FX, TOY),

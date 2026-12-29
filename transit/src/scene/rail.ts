@@ -1,5 +1,6 @@
 // The trams, trains and subway trains at true size.
 import { Matrix4 } from 'three';
+import { each } from '../../../shared/breath.js';
 import { TRAINS } from '../../../shared/vehicles/sizes.js';
 import type { BodyId } from '../../../shared/vehicles/sizes.js';
 import { FAR, FLOOR, STATION, SUB, SUBWAY, TRAIN_WIRE, WIRE } from '../dims.ts';
@@ -43,7 +44,7 @@ const REAL = ALL.filter(r => SUBWAY || r.kind !== 'sub');
 const OVER: Record<Stock, number> = { tram: WIRE.y, train: TRAIN_WIRE.y - HIGH, ic: TRAIN_WIRE.y - HIGH, hst: TRAIN_WIRE.y - HIGH, double: TRAIN_WIRE.y - HIGH, sub: 0 };
 // The trams and the subway wear the Brussels colours (Tom, 2026-12-25). Trains have one livery each.
 // Cars with the same model share its meshes. The third coach of the IC is one more.
-const SETS = REAL.map(r => {
+const SETS = await each(REAL, r => {
   const own = ofKind(r.kind), models = new Map<BodyId, Body>();
   for (const { body } of r.cars) if (!models.has(body)) models.set(body, V.body(body, own.length * r.cars.filter(c => c.body === body).length + (body === 'icCoach' ? 1 : 0), { wire: OVER[r.kind], livery: 'brussels' }));
   return { ...r, own, models };

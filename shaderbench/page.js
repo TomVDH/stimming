@@ -1,6 +1,7 @@
 // The Shader bench page: the bar, the picker, the home and the card frame.
 // index.html loads this file as a module; its import map stands in the page.
 import { forceGL } from '../shared/backend.js';
+import { softCompile } from '../shared/softcompile.js';
 import { FLARE } from '../shared/flare.js';
 import { GRADE, gradePass } from '../shared/grade.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
@@ -37,6 +38,8 @@ try {
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), view = $('view');
+// Firefox and Zen: before the first WebGL2 context, so its cards wait with no stop in the page.
+softCompile();
 const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
 
 /* ---------- shaders ---------- */

@@ -35,6 +35,10 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 - [x] `shared/warmdraw.ts`: three.js 0.186 compiled one shader after another (Sigma: Dépanneur 72 s, side by side 24 s). Shadows, passes and hidden parts compile before the first picture
 - [x] The car studio left the repository (stimming-07ey). Its edits here go with it
 - [x] Shader bench: the glass check of the page builds its ten shaders at its first use, not on every card. The asphalt runs its cell noise three times, not five
+- [x] `shared/softcompile.ts`: Zen waits for a fence and not for the shader, so the page keeps moving. The four pages call it (Tom, 2026-12-28: "Can't we have graceful preload that does NOT freeze the screen in our stimming project?")
+- [x] `warmDraw()` builds shader code in slices of 50 ms. `shared/breath.ts`: Transit hub and Dépanneur build their scenes in steps
+- [x] East Van's lens stage compiles before the first picture
+- [ ] Tom's look at the four pages in Zen; then `softCompile()` for every toy, on his word
 - [ ] Cold times on Sigma in Chrome and Zen
 - [ ] More of fewer and lighter shaders, slowest first: Zen compiles one at a time
 

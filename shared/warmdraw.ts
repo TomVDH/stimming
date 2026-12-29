@@ -10,10 +10,20 @@
 // Here such a draw starts all compiles at once and leaves out each part that is not ready.
 // A browser that has no parallel compile, such as Zen, still compiles one by one.
 
+import { nextDraw } from './breath.js';
+
+/** K: three.js may drop a pipeline while its shader compiles. Its wait then ends in an error, and the promise never settles. A dropped one counts as done here. */
+function sturdy(backend) {
+  const own = backend?._completeCompile;
+  if (!own || Object.hasOwn(backend, '_completeCompile')) return;
+  backend._completeCompile = (part, pipeline) => { if (backend.get(pipeline).programGPU) own.call(backend, part, pipeline); };
+}
+
 /** Runs work, a compileAsync(), and lets its shaders compile side by side. Resolves when all are ready. */
 export async function compileTogether(renderer, work: () => Promise<unknown>) {
   const pipes = renderer._pipelines, own = pipes?.getForRender;
   if (!own || Object.hasOwn(pipes, 'getForRender')) { await work(); return; }
+  sturdy(renderer.backend);
   const all = [];
   // A call with a list is a compile. Its list stays empty, so three.js goes on to the next part.
   pipes.getForRender = (part, list = null) => own.call(pipes, part, list && all);
@@ -26,6 +36,7 @@ function openDraws(renderer) {
   const pipes = renderer._pipelines, late = [];
   if (!pipes?.getForRender || !pipes.updateForRender) return null;
   if (Object.hasOwn(pipes, 'updateForRender')) return null;
+  sturdy(renderer.backend);
   pipes.updateForRender = part => { pipes.getForRender(part, late); };
   return { late, stop: () => { delete pipes.updateForRender; } };
 }
@@ -45,18 +56,31 @@ function showAll(scene) {
   return () => { for (const f of back.reverse()) f(); };
 }
 
-/** Draws until all shaders of the frame are ready. draw is the page's own draw. scene: its hidden parts compile too. Shadows that update on demand need a new update after it. */
-export async function warmDraw(renderer, draw: () => void, { scene = null, rounds = 4 }: { scene?: any; rounds?: number } = {}) {
+/**
+ * Draws until all shaders of the frame are ready. draw is the page's own draw; it must ask for new shadows where they update on demand.
+ * scene: its hidden parts compile too. slice: the milliseconds of new shader code per draw, so the page keeps moving.
+ */
+export async function warmDraw(renderer, draw: () => void, { scene = null, slice = 50, rounds = 200 }: { scene?: any; slice?: number; rounds?: number } = {}) {
   const open = openDraws(renderer);
   if (!open) return;
+  const pipes = renderer._pipelines, own = renderer._renderObjectDirect;
+  let end = 0, left = 0;
+  // K: three.js builds a part's shader code in its first draw. Past the slice, a part with no shader waits for a later draw.
+  if (own) renderer._renderObjectDirect = function(object, material, from, camera, lights, group, clip, pass) {
+    if (performance.now() > end && !pipes.get(renderer._objects.get(object, material, from, camera, lights, renderer._currentRenderContext, clip, pass)).pipeline) { left++; return; }
+    own.call(renderer, object, material, from, camera, lights, group, clip, pass);
+  };
   try {
     for (let i = 0; i < rounds; i++) {
       const back = scene && showAll(scene);
+      left = 0;
+      end = performance.now() + slice;
       try { draw(); } finally { back?.(); }
+      if (left) { await nextDraw(); continue; }
       if (!open.late.length) break;
       await Promise.all(open.late.splice(0));
     }
-  } finally { open.stop(); }
+  } finally { delete renderer._renderObjectDirect; open.stop(); }
 }
 
 /** For parts that join a running page. Call it before they join. The page's own frames go on, and each part shows when its shader is ready. */
