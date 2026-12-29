@@ -91,7 +91,9 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
     dress(materials, base) {
       // One node serves all, so their shaders stay alike.
       const node = Fn(builder => {
-        const d = vec3(builder.context.getUV(null, builder)).toVar(), level = float(builder.context.getTextureLevel(null));
+        // The matte light's level is the plain number 1. Firefox rejects smoothstep() of plain numbers and drops the material.
+        // A variable keeps the shader valid there.
+        const d = vec3(builder.context.getUV(null, builder)).toVar(), level = float(builder.context.getTextureLevel(null)).toVar();
         // Matte parts and the soft light keep the base: their level is near 1.
         const share = u.amount.mul(smoothstep(0.55, 0.85, level).oneMinus());
         return mix(base(d, level), pmremTexture(out.texture, bend(d), level), share);
