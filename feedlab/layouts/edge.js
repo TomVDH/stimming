@@ -74,7 +74,7 @@ function makeDial(root, signal, onHold) {
     items = list; loop = opt.loop ?? true;
     // A short list does not go round.
     if (items.length * step < reach * 2) loop = false;
-    holder.innerHTML = items.map((t, i) => `<a class="c-slot${t.icon ? '' : ' is-word'}" ${t.href ? `href="${t.href}"` : 'href="#" data-go'} data-i="${i}" style="--i:${i % 14}">${t.icon ? `<img src="${t.icon}" alt="" draggable="false">` : ''}<span class="c-lab">${esc(t.label)}</span></a>`).join('');
+    holder.innerHTML = items.map((t, i) => `<a class="c-slot${t.icon ? '' : ' is-word'}" ${t.icon && t.href ? `data-id="${t.key}"` : ''} ${t.href ? `href="${t.href}"` : 'href="#" data-go'} data-i="${i}" style="--i:${i % 14}">${t.icon ? `<img src="${t.icon}" alt="" draggable="false">` : ''}<span class="c-lab">${esc(t.label)}</span></a>`).join('');
     els = [...holder.children];
     p = opt.at ?? 0; place(); hold(p, opt.quiet);
   }
@@ -90,7 +90,9 @@ function makeField(root, dial, signal) {
   let run = null, shown = '';
   const left = dial.low ? 0 : dial.R * 0.3;
   const near = dial.R + (dial.low ? 34 : 40), span = dial.low ? dial.H * (dial.thin ? 0.3 : 0.34) : dial.R * 0.8, far = Math.hypot(dial.W, dial.H);
-  return async (src) => {
+  const size = (x, y) => { const d = Math.hypot(x - dial.cx, y - dial.cy) - near; return Math.min(1, Math.max(0, d / span) ** 0.8 * (dial.low ? 1 : Math.min(1, Math.max(0, (x - left) / (dial.R * 0.6))))); };
+  let mask = null;
+  return async (src, id) => {
     if (src === shown) return;
     shown = src; run?.abort(); run = new AbortController();
     const mine = run.signal; signal.addEventListener('abort', () => run.abort(), { once: true });
@@ -105,7 +107,13 @@ function makeField(root, dial, signal) {
         const s = Math.min(1, Math.max(0, d / span) ** 0.8 * (dial.low ? 1 : Math.min(1, Math.max(0, (x - left) / (dial.R * 0.6)))));
         return k === 1 ? s : Math.min(s, (k * far - d) / 90);
       }, { y: dial.low ? 0.2 : 0.5, left });
-      if (k === 1) under.width = 0;
+      if (k !== 1) return;
+      under.width = 0;
+      // The still goes over into the toy's loop, behind the same dots.
+      if (!id || kit.calm()) return;
+      mask ??= kit.dotMask(top.clientWidth, top.clientHeight, size);
+      const g = top.getContext('2d'), z = top.width / top.clientWidth;
+      kit.movie(id, dial.W - left, dial.H, (frame) => { if (mine.aborted) return; g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(frame, left * z, 0, top.width - left * z, top.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0, top.width, top.height); g.globalCompositeOperation = 'source-over'; }, signal, { y: dial.low ? 0.2 : 0.5 });
     }, mine);
   };
 }
@@ -134,7 +142,7 @@ function menu(root, signal) {
   let paint, say;
   const dial = makeDial(root, signal, (t, i, s) => {
     st.at[st.side] = t.key;
-    say(t.label, `<span>${esc(toys[t.key].tag)}</span>`, s); paint(kit.stillOf(t.key));
+    say(t.label, `<span>${esc(toys[t.key].tag)}</span>`, s); paint(kit.stillOf(t.key), t.key);
   });
   paint = makeField(root, dial, signal); say = makeName(root, dial);
   const hub = document.createElement('nav');

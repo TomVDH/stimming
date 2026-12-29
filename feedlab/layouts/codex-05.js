@@ -24,6 +24,16 @@ function print(canvas, letter, src, signal) {
   ctx.fillText(letter, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
   ctx.restore();
   if (!src) return;
+  // The bare letter is the mask for the moving picture.
+  const bare = Object.assign(document.createElement('canvas'), { width, height });
+  bare.getContext('2d').drawImage(canvas, 0, 0);
+  impression.film = (frame) => {
+    if (!impression.done || impressions.get(canvas) !== impression) return;
+    const z = 1.65 * Math.max(width / frame.width, height / frame.height);
+    ctx.globalCompositeOperation = 'copy'; ctx.globalAlpha = 1; ctx.drawImage(bare, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = 0.85;
+    ctx.drawImage(frame, (width - frame.width * z) / 2, (height - frame.height * z) / 2, frame.width * z, frame.height * z);
+  };
 
   // A quick pass over the alphabet can outrun image decoding.
   kit.picOf(src).then((image) => {
@@ -44,6 +54,7 @@ function print(canvas, letter, src, signal) {
       ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
       ctx.restore();
       top = bottom;
+      impression.done = k === 1;
     }, signal);
   }, () => {
     // The solid letter remains if the image fails.
@@ -77,6 +88,7 @@ function menu(root, signal) {
       </div>
     </main>`;
   const find = (selector) => root.querySelector(selector);
+  kit.alsoFilm((frame) => impressions.get(find('canvas.x05-cap'))?.film?.(frame), signal);
   const series = find('.x05-series'), letters = find('.x05-letters');
   const names = find('.x05-matches'), caption = find('.x05-caption');
   const open = find('.x05-open'), picture = open.querySelector('img');
@@ -98,7 +110,7 @@ function menu(root, signal) {
       current.textContent = name;
       caption.style.setProperty('--length', name.length + 1);
     }
-    print(find('canvas'), letter, src, signal);
+    print(find('.x05-cap'), letter, src, signal);
   }
 
   function group(id, query = '', expanded = false) {

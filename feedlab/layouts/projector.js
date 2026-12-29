@@ -20,12 +20,15 @@ function lamps(c, img, r, { cell = 9, x = 0.5, fade = 0 } = {}) {
 // The old picture's lamps go out, then the new ones come on.
 function shower(c, signal, opt = {}) {
   let cur = null, run = null, want = '';
-  return async (src) => {
+  return async (src, id) => {
     if (src === want) return; want = src;
     const img = await kit.picOf(src); if (src !== want || signal.aborted || !c.isConnected) return;
     run?.abort(); run = new AbortController(); signal.addEventListener('abort', () => run.abort(), { once: true });
     const old = cur; cur = img;
-    kit.play(old ? 330 : 420, (k) => { if (old && k < 0.4) lamps(c, old, 1 - k / 0.4, opt); else lamps(c, img, old ? (k - 0.4) / 0.6 : k, opt); }, run.signal);
+    kit.play(old ? 330 : 420, (k) => { if (old && k < 0.4) lamps(c, old, 1 - k / 0.4, opt); else lamps(c, img, old ? (k - 0.4) / 0.6 : k, opt);
+      // The lamps then play the toy's loop.
+      if (k === 1 && id && !kit.calm()) kit.movie(id, Math.ceil(c.clientWidth / (opt.cell ?? 9)) * 2, Math.ceil(c.clientHeight / (opt.cell ?? 9)) * 2, (frame) => { if (cur === img && c.isConnected) lamps(c, frame, 1, opt); }, signal, { x: opt.x ?? 0.5 });
+    }, run.signal);
   };
 }
 
@@ -35,7 +38,7 @@ function menu(root, signal) {
   const show = shower(root.firstChild, signal, { cell: low ? 6 : 9 }), film = root.querySelector('.c10-film div'), name = root.querySelector('.c10-name'), step = low ? 58 : 76;
   let ids;
   const hold = (id) => {
-    st.at[st.side] = id; show(kit.stillOf(id));
+    st.at[st.side] = id; show(kit.stillOf(id), id);
     name.innerHTML = title(toys[id].name, `<span>${esc(toys[id].tag)}</span>`); kit.fitLine(name.firstChild, low ? innerWidth - 40 : innerWidth * 0.8, low ? 60 : 190);
     root.querySelector('.c10-open').href = kit.page(id);
     const i = ids.indexOf(id); film.style.transform = `translateX(${-i * step}px)`;
@@ -65,6 +68,6 @@ async function credits(root, signal) {
   const rest = await makeWall(); if (signal.aborted) return;
   const show = shower(root.querySelector('canvas'), signal, { cell: low ? 6 : 9, x: 0.9, fade: low ? 0 : 0.62 }), sub = root.querySelector('.c10-name .ly-sub span'), got = root.querySelector('.c10-got');
   show(rest);
-  kit.pointAtSources(root, signal, (r) => { const ids = r ? [...r.ids] : []; show(ids.length ? kit.stillOf(ids[0]) : rest); sub.textContent = r ? r.used.join(', ') : REST; got.innerHTML = ids.length ? `<b>${esc(toys[ids[0]].name)}</b>${ids.slice(1, 9).map((id) => `<img src="${kit.iconOf(id)}" alt="${esc(toys[id].name)}">`).join('')}` : ''; });
+  kit.pointAtSources(root, signal, (r) => { const ids = r ? [...r.ids] : []; show(ids.length ? kit.stillOf(ids[0]) : rest, ids[0]); sub.textContent = r ? r.used.join(', ') : REST; got.innerHTML = ids.length ? `<b>${esc(toys[ids[0]].name)}</b>${ids.slice(1, 9).map((id) => `<img src="${kit.iconOf(id)}" alt="${esc(toys[id].name)}">`).join('')}` : ''; });
 }
 export default { key: 'c10', name: 'Projector', by: 'Claude', draw({ root, page, toy, signal }) { if (page === 'menu') menu(root, signal); else if (page === 'annex') annex(root, toy, signal); else credits(root, signal); } };

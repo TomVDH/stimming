@@ -24,7 +24,7 @@ function staircase(box, signal, select) {
   const buttons = box.querySelector('.x01-arrows');
   let ids, first, links, finish;
   const idAt = (p) => ids[(first + p + ids.length) % ids.length];
-  const place = (a, p) => a.style.setProperty('--p', p);
+  const place = (a, p) => { a.style.setProperty('--p', p); a.toggleAttribute('data-movie', p === 0); };
 
   function load(list, start = 0) {
     finish?.();

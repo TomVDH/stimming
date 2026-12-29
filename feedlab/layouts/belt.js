@@ -35,7 +35,7 @@ function menu(root, signal) {
   const deal = () => {
     ids = listOf(st);
     root.querySelector('.c4-sides').innerHTML = sides(st); root.querySelector('.c4-rolls').innerHTML = rolls(st);
-    holder.innerHTML = ids.map((id, i) => `<a class="c4-item" href="${kit.page(id)}" data-i="${i}" aria-label="${esc(toys[id].name)}"><img src="${kit.iconOf(id)}" alt="" draggable="false"></a>`).join('');
+    holder.innerHTML = ids.map((id, i) => `<a class="c4-item" href="${kit.page(id)}" data-i="${i}" data-id="${id}" data-no-deal aria-label="${esc(toys[id].name)}"><img src="${kit.iconOf(id)}" alt="" draggable="false"></a>`).join('');
     els = [...holder.children];
     const i = ids.indexOf(st.at[st.side]); hold(i);
     // The feed: a full load runs in from the right.

@@ -13,12 +13,13 @@ function flip(jobs, signal, ms = 420) {
   kit.play(ms, (k) => { f++; for (const c of cells) if (!c.done) { if (k >= c.at || k === 1) { c.b.textContent = c.to; c.done = true; } else if (c.b.dataset.c === c.to) c.b.textContent = ABC[(f * 5 + c.i * 7) % 36]; } }, signal);
 }
 // The picture is on flaps too: they turn over in a wave.
-async function flipPic(c, src, signal, n = 8) {
+const lines = (g, W, H, n, m) => { const s = W / n, t = H / m; g.fillStyle = 'oklch(0.13 0.012 275)'; for (let y = 0; y < m; y++) { g.fillRect(0, y * t + t / 2 - 0.75, W, 1.5); g.fillRect(0, (y + 1) * t - 1, W, 2); } for (let x = 1; x < n; x++) g.fillRect(x * s - 1, 0, 2, H); };
+async function flipPic(c, src, signal, n = 8, id = '') {
   c.dataset.src = src; const img = await kit.picOf(src); if (c.dataset.src !== src || !c.isConnected) return;
   const W = c.clientWidth, H = c.clientHeight, d = Math.min(devicePixelRatio, 2), g = c.getContext('2d'), m = Math.max(1, Math.round(n * H / W)), s = W / n, t = H / m, k = Math.max(W / img.width, H / img.height), dx = (W - img.width * k) / 2, dy = (H - img.height * k) / 2;
   if (c.width !== Math.round(W * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
   const done = new Set();
-  kit.play(330, (q) => { if (c.dataset.src !== src) return; g.setTransform(d, 0, 0, d, 0, 0); for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const i = y * n + x, at = (x + y) / (n + m) * 0.7; if (done.has(i) || q < at) continue; g.save(); g.beginPath(); const half = q < at + 0.2 && q < 1; g.rect(x * s, y * t, s, half ? t / 2 : t); g.clip(); g.drawImage(img, dx, dy, img.width * k, img.height * k); g.restore(); if (!half) { g.fillStyle = 'oklch(0.13 0.012 275)'; g.fillRect(x * s, y * t + t / 2 - 0.75, s, 1.5); g.fillRect((x + 1) * s - 1, y * t, 2, t); g.fillRect(x * s, (y + 1) * t - 1, s, 2); done.add(i); } } }, signal);
+  kit.play(330, (q) => { if (c.dataset.src !== src) return; g.setTransform(d, 0, 0, d, 0, 0); for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) { const i = y * n + x, at = (x + y) / (n + m) * 0.7; if (done.has(i) || q < at) continue; g.save(); g.beginPath(); const half = q < at + 0.2 && q < 1; g.rect(x * s, y * t, s, half ? t / 2 : t); g.clip(); g.drawImage(img, dx, dy, img.width * k, img.height * k); g.restore(); if (!half) { g.fillStyle = 'oklch(0.13 0.012 275)'; g.fillRect(x * s, y * t + t / 2 - 0.75, s, 1.5); g.fillRect((x + 1) * s - 1, y * t, 2, t); g.fillRect(x * s, (y + 1) * t - 1, s, 2); done.add(i); } } if (q === 1 && id && !kit.calm()) kit.movie(id, W, H, (frame) => { if (c.dataset.src !== src || !c.isConnected) return; g.setTransform(d, 0, 0, d, 0, 0); g.drawImage(frame, 0, 0, W, H); lines(g, W, H, n, m); }, signal); }, signal);
 }
 
 function menu(root, signal) {
@@ -36,7 +37,7 @@ function menu(root, signal) {
     root.querySelectorAll('.c8-line b').forEach((b) => { if (b.dataset.c !== undefined) b.textContent = b.dataset.c; });
     flip(jobs, run.signal, jobs.length > 1 ? 700 : 380);
     tag.textContent = toys[id].tag; root.querySelector('.c8-big').href = root.querySelector('.c8-pic').href = kit.page(id);
-    flipPic(pic, kit.stillOf(id), signal);
+    flipPic(pic, kit.stillOf(id), signal, 8, id);
   };
   const deal = () => { ids = listOf(st); pageAt = -1; root.querySelector('.c8-sides').innerHTML = sides(st); root.querySelector('.c8-rolls').innerHTML = rolls(st); hold(st.at[st.side]); };
   deal(); onControls(root, st, signal, deal);

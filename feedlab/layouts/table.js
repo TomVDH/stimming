@@ -43,7 +43,7 @@ function annex(root, toy, signal) {
   root.classList.toggle('is-bare', !parts.length);
   // One cell of the table, full size. Its column stands beside it.
   root.innerHTML = `<aside class="c7-col">${hex(t.series)}${ids.map((id, i) => cell(id, '', i)).join('')}</aside><main class="c7-page"><header class="c7-bar">${kit.back(toy)}<span class="ly-series">${esc(series[t.series].name)}</span></header>
-    <div class="c7-el"><div class="c7-sym"><span>${t.number}</span><img src="${kit.iconOf(toy)}" alt=""></div><div class="c7-name">${title(t.name, kit.nameParts(toy))}</div><img class="c7-shot" src="${kit.wideOf(toy)}" alt=""></div>
+    <div class="c7-el"><div class="c7-sym"><span>${t.number}</span><img class="is-held" src="${kit.iconOf(toy)}" alt=""></div><div class="c7-name">${title(t.name, kit.nameParts(toy))}</div><img class="c7-shot" src="${kit.wideOf(toy)}" alt=""></div>
     ${parts.length ? `<div class="c7-read">${parts.map(kit.partHtml).join('')}</div>` : `<p class="ly-one">${kit.NO_WORDS}</p>`}${foot()}</main>`;
   root.querySelector(`.c7-col [data-id="${toy}"]`)?.classList.add('is-held');
   kit.fitLine(root.querySelector('.ly-title'), kit.phone() ? innerWidth - 40 : innerWidth * 0.36, kit.phone() ? 54 : 120);

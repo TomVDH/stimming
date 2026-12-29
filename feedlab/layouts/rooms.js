@@ -15,7 +15,7 @@ function menu(root, signal) {
     root.querySelectorAll(film ? '.c9-film' : '.c9-toy').forEach((e) => e.classList.toggle('is-held', e.dataset.id === id));
     if (film) { root.querySelectorAll('.c9-film .c9-name').forEach((n) => n.remove()); const f = root.querySelector('.c9-film.is-held'); f.insertAdjacentHTML('beforeend', `<div class="c9-name">${title(toys[id].name, `<span>${esc(toys[id].tag)}</span>`)}</div>`); kit.fitLine(f.querySelector('.ly-title'), low ? innerWidth - 60 : innerWidth * 0.5, low ? 44 : 112); return; }
     // An icon is a drawing, so it is sharp at any size.
-    const img = new Image(); img.src = kit.iconOf(id); img.alt = ''; hero.firstChild.replaceChildren(img); hero.firstChild.href = kit.page(id);
+    const img = new Image(); img.src = kit.iconOf(id); img.alt = ''; img.className = 'is-held'; hero.firstChild.replaceChildren(img); hero.firstChild.href = kit.page(id);
     hero.lastChild.innerHTML = title(toys[id].name, `<span>${esc(toys[id].tag)}</span>`);
     kit.fitLine(hero.querySelector('.ly-title'), low ? innerWidth - 40 : innerWidth * 0.32, low ? 44 : 104);
   };
@@ -31,7 +31,7 @@ function annex(root, toy, signal) {
   const parts = kit.annexParts(toy), t = toys[toy];
   root.classList.toggle('is-bare', !parts.length);
   // The left room is the object, on its own colour. The right room is the reading.
-  root.innerHTML = `<aside class="c9-stand">${kit.back(toy)}<img src="${kit.iconOf(toy)}" alt=""><div class="c9-name">${title(t.name, kit.nameParts(toy))}</div></aside><main class="c9-talk"><img class="c9-cut" src="${kit.wideOf(toy)}" alt=""><div class="c9-in">${parts.length ? parts.map(kit.partHtml).join('') : `<p class="ly-one">${kit.NO_WORDS}</p>`}</div>${foot()}</main>`;
+  root.innerHTML = `<aside class="c9-stand">${kit.back(toy)}<img class="is-held" src="${kit.iconOf(toy)}" alt=""><div class="c9-name">${title(t.name, kit.nameParts(toy))}</div></aside><main class="c9-talk"><img class="c9-cut" src="${kit.wideOf(toy)}" alt=""><div class="c9-in">${parts.length ? parts.map(kit.partHtml).join('') : `<p class="ly-one">${kit.NO_WORDS}</p>`}</div>${foot()}</main>`;
   kit.fitLine(root.querySelector('.ly-title'), kit.phone() ? innerWidth - 40 : innerWidth * 0.36, kit.phone() ? 54 : 116);
 }
 function credits(root, signal) {

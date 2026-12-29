@@ -5,7 +5,8 @@ import { shotIcon } from '../../shared/series/shots.js';
 import { at, calm } from './base.js';
 export { at, calm };
 // kit.movie(id, w, h, paint, signal): the moving picture of a toy, for a canvas of your own.
-export { movie } from './live.js';
+// kit.alsoFilm(paint, signal): the frames of the picture in hand, to draw them a second time.
+export { movie, alsoFilm } from './live.js';
 const json = async (path) => (await fetch(at(path))).json();
 const text = async (path) => (await fetch(at(path))).text();
 const [toys, series, statics, pop, creditsHtml] = await Promise.all([json('toys.json'), json('series.json'), json('shared/menu/icons/static/index.json'), json('pop/annex.json'), text('credits/index.html')]);
@@ -115,6 +116,13 @@ export function play(ms, draw, signal) {
 export function fitLine(el, room, cap) {
   el.style.setProperty('--fit', '100px');
   el.style.setProperty('--fit', `${Math.min(cap, Math.floor(100 * room / el.offsetWidth))}px`);
+}
+// The mask of a dot field, for a moving picture: draw it over each frame with destination-in.
+export function dotMask(W, H, size, { cell = 11 } = {}) {
+  const c = document.createElement('canvas'), d = Math.min(devicePixelRatio, 2), g = c.getContext('2d'), row = cell * 0.866;
+  c.width = W * d; c.height = H * d; g.scale(d, d); g.beginPath();
+  for (let v = 0, n = 0; v < H + row; v += row, n++) for (let u = n % 2 ? cell / 2 : 0; u < W + cell; u += cell) { const k = size(u, v); if (k >= 1) g.rect(u - cell / 2 - 0.5, v - row / 2 - 0.5, cell + 1, row + 1); else if (k > 0.02) { const r = cell * 0.6 * k; g.moveTo(u + r, v); g.arc(u, v, r, 0, 7); } }
+  g.fill('nonzero'); return c;
 }
 // Draws a picture that breaks into dots. size(x, y) is the dot size from 0 (no dot) to 1 (solid).
 // The picture fills the canvas from `left` px to its right edge.
