@@ -7,6 +7,7 @@ import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
 import { solidParts } from '../../shared/solidparts-tsl.js';
+import { lateParts, warmDraw } from '../../shared/warmdraw.js';
 import { makeToyFilm, type ToyFilm, type ToyFilmLight } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
 import { GIV, SSR } from './light.ts';
@@ -66,7 +67,10 @@ export interface View {
   light(mode: Bounce): void;
   render(): void;
   /** Compiles the shaders, then starts the frames. */
-  start(): Promise<void>;
+  /** fresh: called before each draw of the warm-up, to ask for new shadows. */
+  start(fresh: () => void): Promise<void>;
+  /** Call it before a part joins the running street: the part shows when its shader is ready. */
+  late(): void;
 }
 
 // A still frame builds over this time: the bounce light gathers over frames.
@@ -232,7 +236,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     restoring = false;
   };
 
-  let last = 0;
+  let last = 0, warm = false;
   const draw = (now: number) => {
     fog?.render(step);
     const to = film.frame(now) as GPU.RenderTarget | null;
@@ -320,7 +324,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       view.wake();
     },
     render() { draw(performance.now()); },
-    async start() {
+    late() { if (warm) lateParts(renderer); },
+    async start(fresh) {
       guardFrames(renderer, () => visible && awake > 0);
       // Only the main camera needs lights and their shadow maps.
       scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
@@ -329,6 +334,13 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       // All shaders compile at the same time before the first frame. In the frame they compile one by one and the page stands still.
       solidParts(TSL, scene);
       await sl.ready();
+      // The rest of the frame: the shadows, the fog, the film and the parts that hide at first.
+      // The parts take their first step, so the fog and the shadows are on.
+      for (const fn of fns) fn(0);
+      await warmDraw(renderer, () => { fresh(); draw(performance.now()); }, { scene });
+      film.reset();
+      fog?.reset();
+      warm = true;
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {
         visible = on; last = 0;

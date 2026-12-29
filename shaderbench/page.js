@@ -541,10 +541,10 @@ const GLASS_HAND = `
     col *= 1.0 - 0.7 * rm;
     col += glint * spec;
     rim = rm; cover = cv; fog = fg;`;
-// The runner draws only when the glass check asks.
-const env = environment(cv, { scene: HARBOUR, active: () => false });
+// The runner draws only when the glass check asks, so its shaders wait for that too.
+const env = environment(cv, { scene: HARBOUR, active: () => false, lazy: true });
 // A second runner with Train Ride's lines, on the same state and clock.
-const envHand = environment(cv, { scene: HARBOUR, glass: GLASS_HAND, share: env, active: () => false });
+const envHand = environment(cv, { scene: HARBOUR, glass: GLASS_HAND, share: env, active: () => false, lazy: true });
 const S = env.state;
 // The light you drag is the runner's key light.
 S.light = src;

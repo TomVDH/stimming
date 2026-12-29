@@ -5,6 +5,7 @@ import { COMPACT_GREEN, loadCompact, makeCompact } from '../shared/vehicles/comp
 import { CAR_PAINTS } from '../shared/vehicles/sizes.js';
 import { dragOn } from './drag.js';
 import { solidParts } from '../shared/solidparts-tsl.js';
+import { compileTogether, warmDraw } from '../shared/warmdraw.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
 /** Each view: the point it looks at, how far back the eye stands, and its lens in degrees. The driver looks out from the seat. */
@@ -185,9 +186,10 @@ export async function make(canvas, ctx) {
   solidParts(T, scene);
   const culled = [];
   scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-  await renderer.compileAsync(scene, cam);
+  await compileTogether(renderer, () => renderer.compileAsync(scene, cam));
   for (const o of culled) o.frustumCulled = true;
   // Shadows need one frame before the first capture.
+  await warmDraw(renderer, draw);
   draw();
   probe.ready(scene).then(() => { built = true; kick(); });
   return {

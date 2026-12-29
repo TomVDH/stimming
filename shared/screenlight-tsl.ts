@@ -20,6 +20,7 @@
 // GTAO has no velocity before the scene pass, so it takes the spatial filter.
 // Both run before TRAA, so TRAA starts from a cleaner frame.
 import { GI_FX, SSR_FX } from './screenlight-fx.js';
+import { compileTogether } from './warmdraw.js';
 
 export type GIModel = 'ssgi' | 'gtao' | 'off';
 export type SSRModel = 'mirror' | 'stochastic' | 'off';
@@ -278,7 +279,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
           // A frame draws the pre-pass from inside the scene pass, so it takes that pass's context.
           renderer.contextNode = p === parts.pre ? parts.beauty._getContextNode(renderer) : plain;
           renderer.lighting = p.lighting ?? lamps;
-          await p.compileAsync(renderer);
+          await compileTogether(renderer, () => p.compileAsync(renderer));
         }
       } finally {
         for (const n of held) delete n.updateBefore;

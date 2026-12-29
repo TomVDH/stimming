@@ -14,6 +14,7 @@
 // The materials must be node materials. Strength 0 gives the base alone.
 // The base lights the matte parts at every strength.
 // Draw one frame before the first capture: cascaded shadows take their camera from it.
+import { compileTogether } from './warmdraw.js';
 import { REFLECTPROBE_FX } from './reflectprobe-fx.js';
 
 export type Room = {
@@ -108,7 +109,7 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
         const target = renderer.getRenderTarget(), mrt = renderer.getMRT();
         renderer.setMRT(null);
         renderer.setRenderTarget(shot, 0);
-        const built = renderer.compileAsync(scene, c);
+        const built = compileTogether(renderer, () => renderer.compileAsync(scene, c));
         renderer.setRenderTarget(target);
         renderer.setMRT(mrt);
         await built;

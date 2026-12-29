@@ -22,8 +22,8 @@ export interface Rooms {
   step(dt: number): void;
 }
 
-/** Loads the rooms and puts them behind the panes. still: the lamps and the TV hold one level. */
-export async function createRooms(renderer: GPU.WebGPURenderer, panes: Pane[], still: boolean): Promise<Rooms> {
+/** Loads the rooms and puts them behind the panes. still: the lamps and the TV hold one level. late: called right before their shader joins the street. */
+export async function createRooms(renderer: GPU.WebGPURenderer, panes: Pane[], still: boolean, late: () => void): Promise<Rooms> {
   // The shader is large: it loads after the street.
   // esbuild keeps a path that it cannot read; the browser resolves it from dist/.
   const D = '../../shared/megacity/', part = (n: string): Promise<any> => import(D + n + '.js');
@@ -64,6 +64,7 @@ export async function createRooms(renderer: GPU.WebGPURenderer, panes: Pane[], s
     rooms.update();
   };
   dim();
+  late();
   panes.forEach(({ mesh, open: { wall, w } }, i) => {
     const at = new GPU.Vector4(slot.x0 + i, slot.y0, 1, 1), grid = new GPU.Vector4(w, w, FLOOR, SILL), texel = new GPU.Vector3(first.x + i * 2, first.y, slot.x0);
     mesh.userData.rooms = { ...roomUniforms(book, U.uRoomT, at, grid, U.uSheen, wall === 'side' ? 1 : 0, texel), uMains: { value: 1 }, uPaint: { value: new GPU.Color(0.02, 0.02, 0.022) }, uRough: { value: 0.5 }, uMetal: { value: 0 } };

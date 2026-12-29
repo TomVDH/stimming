@@ -132,7 +132,8 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
   /** Asphalt, from fresh to sun-bleached by the fade knob. off is metres from the lane's middle: tyres polish at 1, grit lies past 3.5, rain stands at 0. */
   const asphalt = ({ p, off }) => {
     const P = upright(p), flat = P.xy, big = noise(P.mul(0.35), 4), near = calm(p, 0.02).toVar();
-    const chip = mx_worley_noise_vec2(flat.mul(75)), shade = cell(floor(P.x.mul(75)), floor(P.y.mul(75)));
+    // Each of these holds its result: three.js writes the whole call again at each .x and .y.
+    const chip = mx_worley_noise_vec2(flat.mul(75)).toVar(), shade = cell(floor(P.x.mul(75)), floor(P.y.mul(75)));
     // Sun and tyres wear the black tar off, and the pale stone shows.
     const aged = (a, b) => mix(a, b, u.fade);
     let c = mix(aged(vec3(0.020, 0.0215, 0.0245), vec3(0.128, 0.126, 0.122)), aged(vec3(0.036, 0.0375, 0.0415), vec3(0.168, 0.165, 0.158)), ramp(big, 0.35, 0.65));
@@ -140,7 +141,7 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
     c = mix(c, aged(vec3(0.008), vec3(0.085, 0.083, 0.080)), mix(float(0.25), ramp(chip.x, 0.35, 0.62), near).mul(0.6));
     // Long cracks, and a fine net where the surface is worn. Age spreads the net and straightens it.
     const wander = flat.add(vec2(noise(P.mul(1.1), 3), noise(P.mul(1.1).add(9), 3)));
-    const long = mx_worley_noise_vec2(wander.mul(0.42)), fine = mx_worley_noise_vec2(flat.add(vec2(noise(P.mul(5), 2), noise(P.mul(5).add(5), 2)).mul(float(0.5).sub(u.fade.mul(0.42)))).mul(4.6));
+    const long = mx_worley_noise_vec2(wander.mul(0.42)).toVar(), fine = mx_worley_noise_vec2(flat.add(vec2(noise(P.mul(5), 2), noise(P.mul(5).add(5), 2)).mul(float(0.5).sub(u.fade.mul(0.42)))).mul(4.6)).toVar();
     const worn = smoothstep(0.56, 0.64, noise(P.mul(0.28), 2).add(u.fade.mul(0.16))).mul(max(ramp(off, 0.9, 2), u.fade.mul(0.7)));
     const crack = max(ramp(long.y.sub(long.x), 0.020, 0.004).mul(ramp(noise(P.mul(0.5), 2), 0.5, 0.62)), ramp(fine.y.sub(fine.x), 0.12, 0.03).mul(worn)).mul(u.cracks).toVar();
     c = mix(c, aged(vec3(0.006), vec3(0.048, 0.045, 0.042)), crack.mul(0.85));
@@ -159,7 +160,7 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
   };
   /** Loose crushed stone, with earth between. */
   const gravel = ({ p }) => {
-    const P = upright(p), s = mx_worley_noise_vec2(P.xy.mul(34)), near = calm(p, 0.04);
+    const P = upright(p), s = mx_worley_noise_vec2(P.xy.mul(34)).toVar(), near = calm(p, 0.04);
     let c = mix(vec3(0.045, 0.042, 0.039), vec3(0.15, 0.145, 0.138), cell(floor(P.x.mul(34)), floor(P.y.mul(34))));
     c = mix(c, vec3(0.012, 0.010, 0.008), ramp(s.x, 0.3, 0.62).mul(near));
     c = mix(c, vec3(0.050, 0.036, 0.023), clamp(ramp(noise(P.mul(1.4), 3), 0.45, 0.65).mul(0.65).mul(u.wear), 0, 1));

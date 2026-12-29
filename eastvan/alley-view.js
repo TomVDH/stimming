@@ -12,6 +12,7 @@ import { lensLights } from '../shared/lenslights.js';
 import { bloomPass, bokehPass } from '../shared/three-post-tsl.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
 import { solidParts } from '../shared/solidparts-tsl.js';
+import { warmDraw } from '../shared/warmdraw.js';
 import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { onQuality, pixelRatio } from '../shared/stim.js';
@@ -274,6 +275,16 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   queued = -1;
   solidParts(TSL, alley.scene);
   await screen.ready();
+  // The bare picture only: the captures in draw() happen once and need whole shaders.
+  await warmDraw(renderer, () => {
+    const now = performance.now();
+    renderer.setRenderTarget(film.frame(now));
+    screen.render();
+    renderer.setRenderTarget(null);
+    film.render(now);
+  }, { scene: alley.scene });
+  alley.refreshShadows();
+  film.reset();
   draw(); ask();
   const resize = () => { resolution.reset(); fit(); ask(); };
   new ResizeObserver(resize).observe(canvas);

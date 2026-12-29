@@ -31,6 +31,10 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 - [x] `shared/screenlight-tsl.ts`: on WebGL2 the scene pass writes one image. The pre-pass packs velocity, normal, metal and roughness in one more
 - [x] `shared/noisetable-tsl.ts`: MaterialX noise from a table, for the street's surfaces. Equal to the formula within 32 cells of the origin; beyond, another pattern of the same kind
 - [x] `shared/vehicles/car.ts` and the car studio: the dirt enters the shaders with the first dirt, and its random numbers come from a table
+- [x] The dirt slider: `GRIME.ready()` compiles the dirt on copies while the clean car stays in view. The five worn looks share one shader
+- [x] `shared/warmdraw.ts`: three.js 0.186 compiled one shader after another (Sigma: Dépanneur 72 s, side by side 24 s). Shadows, passes and hidden parts compile before the first picture
+- [x] The car studio left the repository (stimming-07ey). Its edits here go with it
+- [x] Shader bench: the glass check of the page builds its ten shaders at its first use, not on every card. The asphalt runs its cell noise three times, not five
 - [ ] Cold times on Sigma in Chrome and Zen
 - [ ] More of fewer and lighter shaders, slowest first: Zen compiles one at a time
 

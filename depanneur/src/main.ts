@@ -71,7 +71,7 @@ try {
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
-  sillCat(view.scene, still).then(cat => {
+  const cat = sillCat(view.scene, still, () => view.late()).then(cat => {
     view.onFrame(dt => { if (cat.watch(view.steady.position, dt)) view.wake(); });
     view.wake();
   }, err => console.error(err));
@@ -196,7 +196,11 @@ try {
   shop.inside(true);
   flakes.behind(shop.group);
   indoors = true;
-  await view.start();
+  // The cat compiles with the street, unless its file is slow.
+  await Promise.race([cat, new Promise(done => setTimeout(done, 4000))]);
+  const cast = () => { for (const shadow of shadows) shadow.needsUpdate = true; };
+  await view.start(cast);
+  cast();
   // The opening ends on the first view, whatever view the last visit left.
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
   // In toys.json the lines wait for an event: this shows them after the opening.
@@ -245,7 +249,7 @@ try {
     note = createNote(stageEl, () => !opening!.on, on => { shovel.hide(); view.cut(on ? NOTE : shot); view.wake(); });
   });
   // The flat stays dark until its rooms are here.
-  createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
+  createRooms(view.renderer, street.panes, still, () => view.late()).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);

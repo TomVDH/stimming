@@ -195,6 +195,8 @@ menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
 menuEntries.push('shared/reflectprobe-fx.ts', 'shared/reflectprobe-tsl.ts');
 // Solid parts: no colour in the shadow and normal passes, for WebGPURenderer (stimming-w1n5).
 menuEntries.push('shared/solidparts-tsl.ts');
+// Warm draw: the frame's last shaders compile side by side, for WebGPURenderer (stimming-w1n5).
+menuEntries.push('shared/warmdraw.ts');
 // Noise table: MaterialX noise that Windows compiles fast, for WebGPURenderer (stimming-w1n5).
 menuEntries.push('shared/noisetable-tsl.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
