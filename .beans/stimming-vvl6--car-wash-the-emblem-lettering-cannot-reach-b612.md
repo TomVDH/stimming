@@ -1,7 +1,7 @@
 ---
 # stimming-vvl6
 title: 'Car wash: the emblem lettering cannot reach B612'
-status: todo
+status: in-progress
 type: bug
 created_at: 2026-12-24T10:26:30Z
 updated_at: 2026-12-24T10:26:30Z
@@ -15,8 +15,12 @@ In the annex the live icon replaces the still emblem, and its WASH is in B612. T
 
 The same text is in `shared/emblems/flat/`, `shared/emblems/glow/`, `shared/tiles/`, `shared/menu/icons/static/` and the source `shared/menu/icons/carwash.js`. `shared/menu/icons/static/flap.svg` also has live text, with no font named.
 
-- [ ] Tom says yes to the change in `shared/` (hard rule 3)
+- [x] Tom says yes to the change in `shared/` (hard rule 3)
 - [x] See the emblem in the annex first
-- [ ] Turn the word into paths in every copy, B612 700 (there is no 900)
-- [ ] Check whether Flap's static icon has the same fault
+- [x] Turn the word into paths in every copy, B612 700 (there is no 900)
+- [x] Check whether Flap's static icon has the same fault
 - [ ] Tom looks at the emblem
+
+## Summary of Changes
+
+Tom, 2026-12-28, on a voice call: "Scan fonts and ISF Chiron, so fix those". WASH is a path, from B612 700, in the icon module and its five drawn copies. The width matches the live text, 66.4. Flap has the same fault: the digits in `static/flap.svg` are live text with no font named. It is not fixed here.
