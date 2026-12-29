@@ -2,7 +2,7 @@ import * as kit from './kit.js';
 
 const book = { side: 'toys', toys: 'kintsugi', vistas: 'window', hand: 0 };
 const leaf = (i) => `<a class="x07-leaf" data-leaf="${i}" draggable="false">
-  <span class="x07-photo"></span><span class="x07-caption"><span class="ly-title"></span></span>
+  <span class="x07-photo" data-no-deal></span><span class="x07-caption"></span>
 </a>`;
 const turnButton = (by, label, arrow) =>
   `<button class="w" type="button" data-turn="${by}" aria-label="${label}" title="${label}">${arrow}</button>`;
@@ -27,9 +27,23 @@ function menu(root, signal) {
   let ids, start, revision = 0;
   const idAt = (i) => ids[(start + i) % ids.length];
 
+  function namePage(link, id) {
+    const caption = link.querySelector('.x07-caption');
+    const name = document.createElement('span');
+    name.className = 'ly-title';
+    name.textContent = kit.toys[id].name;
+    caption.replaceChildren(name);
+    kit.fitLine(name, caption.clientWidth - 2, Math.floor(caption.clientHeight / 1.14));
+  }
+
   function select(i) {
     book.hand = i;
-    links.forEach((link, n) => link.classList.toggle('x07-chosen', n === i));
+    links.forEach((link, n) => {
+      const frame = link.querySelector('.x07-photo');
+      frame.classList.toggle('is-held', n === i);
+      frame.toggleAttribute('data-movie', n === i);
+      if (n === i) namePage(link, idAt(n));
+    });
     const home = kit.homeOf(idAt(i));
     for (const button of strip.children) button.setAttribute('aria-pressed', button.dataset.series === home);
   }
@@ -38,38 +52,42 @@ function menu(root, signal) {
     start = (index + ids.length) % ids.length;
     book[book.side] = idAt(0);
     const turn = ++revision;
-    const images = links.map((link, i) => {
+    const pages = links.map((link, i) => {
       const id = idAt(i);
-      const frame = link.firstElementChild;
-      const caption = link.lastElementChild;
-      const name = caption.firstElementChild;
+      const frame = link.querySelector('.x07-photo');
+      const previous = frame.querySelector('img');
+      frame.dataset.id = id;
       link.href = kit.page(id);
-      name.textContent = kit.toys[id].name;
-      kit.fitLine(name, caption.clientWidth - 2, Math.floor(caption.clientHeight / 1.14));
+      if (i !== hand) namePage(link, id);
       const img = new Image();
       img.alt = '';
       img.draggable = false;
       img.src = kit.stillOf(id);
-      const previous = frame.lastElementChild;
-      if (previous && !kit.calm()) {
-        frame.replaceChildren(previous, img);
+      link.querySelector('.x07-old')?.remove();
+      frame.replaceChildren(img);
+      const old = previous && !kit.calm() ? new Image() : null;
+      if (old) {
+        old.alt = '';
+        old.className = 'x07-old';
+        old.srcset = previous.src;
+        frame.before(old);
         frame.style.setProperty('--cut', '100%');
       } else {
-        frame.replaceChildren(img);
+        frame.style.removeProperty('--cut');
       }
-      return img;
+      return { frame, img, old };
     });
     select(hand);
-    if (!images[0].previousElementSibling) return;
+    if (!pages.some(page => page.old)) return;
 
     // Both edges start together, even if one picture loads late.
-    Promise.allSettled(images.map((img) => img.decode())).then(() => {
+    Promise.allSettled(pages.map(({ img }) => img.decode())).then(() => {
       if (signal.aborted || revision !== turn) return;
       kit.play(200, (k) => {
         if (revision !== turn) return;
-        for (const img of images) {
-          if (k === 1) img.previousElementSibling.remove();
-          img.parentElement.style.setProperty('--cut', `${(1 - k) * 100}%`);
+        for (const { frame, old } of pages) {
+          frame.style.setProperty('--cut', `${(1 - k) * 100}%`);
+          if (k === 1) old?.remove();
         }
       }, signal);
     });
@@ -173,14 +191,18 @@ function annex(root, id) {
       <h1 class="ly-title">${kit.esc(kit.toys[id].name)}</h1>
       <div class="ly-sub">${kit.nameParts(id)}</div>
     </div>
-    ${idea ? `<a class="x07-panorama" href="${kit.page(id)}" aria-label="${kit.esc(kit.toys[id].name)}">
-      <img src="${kit.wideOf(id)}" alt="">
+    ${idea ? `<a class="x07-panorama is-held" data-id="${id}" data-movie href="${kit.page(id)}" aria-label="${kit.esc(kit.toys[id].name)}">
+      <img src="${kit.stillOf(id)}" alt="">
     </a>
     <div class="x07-story">${kit.partHtml(idea)}${kit.partHtml(how)}</div>
     ${rest.map(kit.partHtml).join('')}` : `<p class="ly-one">${kit.NO_WORDS}</p>`}
     ${kit.foot()}
   </main>`;
   if (!idea) return;
+  for (const card of root.querySelectorAll('.sm-card')) {
+    card.querySelector('.obj').dataset.id = card.dataset.id;
+    card.removeAttribute('data-id');
+  }
   // Four opening paragraphs face How. The rest span the spread.
   const section = root.querySelector('[data-part="Idea"]');
   const opening = document.createElement('div');
@@ -213,7 +235,7 @@ function credits(root, signal) {
     last = row;
     icons.innerHTML = row ? [...row.ids].map((id) => {
       const name = kit.esc(kit.toys[id].name);
-      return `<a href="${kit.page(id)}" title="${name}" aria-label="${name}"><img src="${kit.iconOf(id)}" alt=""></a>`;
+      return `<a data-id="${id}" href="${kit.page(id)}" title="${name}" aria-label="${name}"><img src="${kit.iconOf(id)}" alt=""></a>`;
     }).join('') : '';
     icons.scrollTop = 0;
   });
@@ -233,5 +255,12 @@ export default {
     if (page === 'menu') menu(root, signal);
     else if (page === 'annex') annex(root, toy);
     else credits(root, signal);
+    if (page === 'menu') return;
+    for (const type of ['focusin', 'focusout']) {
+      root.addEventListener(type, e => {
+        const icon = e.target.closest('.x07-icons a') ?? e.target.querySelector('.obj');
+        icon?.classList.toggle('is-held', type === 'focusin');
+      }, { signal });
+    }
   },
 };

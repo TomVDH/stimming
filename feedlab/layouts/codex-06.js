@@ -97,7 +97,7 @@ function gestures(stage, step, signal) {
 function tunnel(panel, signal, small = false) {
   panel.innerHTML = `<div class="x06-stage">
     <div class="x06-planes"></div>
-    <a class="ly-title x06-caption" aria-live="polite" tabindex="-1"></a>
+    <a class="x06-caption" aria-live="polite" tabindex="-1"></a>
   </div>${arrows()}`;
   const [stage, controls] = panel.children;
   const [planes, caption] = stage.children;
@@ -108,43 +108,64 @@ function tunnel(panel, signal, small = false) {
 
   function identify(link) {
     if (!link || current === link) return;
-    current?.classList.remove('x06-lit');
+    if (current) {
+      current.classList.remove('is-held');
+      current.removeAttribute('data-movie');
+      current.querySelector('img').removeAttribute('src');
+    }
     current = link;
-    link.classList.add('x06-lit');
+    link.classList.add('is-held');
+    link.toggleAttribute('data-movie', true);
+    link.querySelector('img').src = kit.stillOf(link.dataset.id);
     caption.href = link.href;
-    caption.textContent = link.getAttribute('aria-label');
+    const title = document.createElement('span');
+    title.className = 'ly-title';
+    title.textContent = link.getAttribute('aria-label');
+    caption.replaceChildren(title);
     const cap = small ? width * 0.097 : Math.min(height * 0.14, width * 0.16, 152);
-    kit.fitLine(caption, width * (small || kit.phone() ? 0.94 : 0.77), cap);
+    kit.fitLine(title, width * (small || kit.phone() ? 0.94 : 0.77), cap);
   }
 
   function place(link, from, to, k) {
     const [w, h, zoom] = to.map((end, i) => mix(from[i], end, k));
     link.style.width = `${w}px`;
     link.style.height = `${h}px`;
-    link.firstChild.style.scale = zoom;
+    link.querySelector('img').style.scale = zoom;
   }
 
   // Keep the links in depth order for Tab and Shift+Tab.
   function render(by = 0) {
     const run = ++generation;
-    const old = by ? (by > 0 ? links[0] : links.at(-1)).cloneNode(true) : null;
-    planes.querySelector('.x06-exit')?.remove();
-    current = null;
-    links.forEach((link, i) => {
-      const id = ids[(cursor + i) % ids.length];
-      link.classList.remove('x06-lit');
-      link.href = kit.page(id);
-      link.setAttribute('aria-label', kit.toys[id].name);
-      link.firstChild.src = kit.stillOf(id);
-    });
-    identify(links[0]);
+    const leaving = by > 0 ? links[0] : links.at(-1);
+    const old = by && !kit.calm() ? leaving.cloneNode() : null;
     if (old) {
+      const still = new Image();
+      still.srcset = kit.stillOf(leaving.dataset.id);
+      old.append(still);
+      old.removeAttribute('data-movie');
+      old.classList.remove('is-held', 'ly-deal');
+      old.toggleAttribute('data-no-deal', true);
       old.classList.add('x06-exit');
       old.style.zIndex = by > 0 ? capacity + 1 : 0;
       old.tabIndex = -1;
       old.setAttribute('aria-hidden', 'true');
-      planes.append(old);
     }
+    planes.querySelector('.x06-exit')?.remove();
+    current = null;
+    links.forEach((link, i) => {
+      const id = ids[(cursor + i) % ids.length];
+      link.classList.remove('is-held');
+      link.removeAttribute('data-movie');
+      link.dataset.id = id;
+      link.href = kit.page(id);
+      link.setAttribute('aria-label', kit.toys[id].name);
+      // Only the selected crop competes for the film by src.
+      const img = link.querySelector('img');
+      img.srcset = kit.stillOf(id);
+      img.removeAttribute('src');
+    });
+    identify(links[0]);
+    if (old) planes.append(old);
     const point = [0, 0, 1];
     const draw = (k) => {
       if (run !== generation) return;
@@ -158,7 +179,7 @@ function tunnel(panel, signal, small = false) {
         else place(old, frames.at(-1), frames.at(-1), k);
       }
     };
-    if (!by) draw(1);
+    if (!old) draw(1);
     else {
       draw(0);
       kit.play(8 * 33.4, draw, signal);
@@ -249,14 +270,14 @@ function menu(root, signal) {
   }, { signal });
 }
 
-function annex(root, toy) {
+function annex(root, toy, signal) {
   const parts = kit.annexParts(toy);
   const name = `<div class="x06-name">
     <h1 class="ly-title">${kit.esc(kit.toys[toy].name)}</h1>
     <div class="ly-sub">${kit.nameParts(toy)}</div>
   </div>`;
   const picture = parts.length ? `<div class="x06-wide" aria-hidden="true">
-    ${[0, 1, 2, 3].map((i) => `<div style="--depth:${i}"><img src="${kit.wideOf(toy)}" alt=""></div>`).join('')}
+    ${[0, 1, 2, 3].map((i) => `<div style="--depth:${i}" ${i === 3 ? `data-id="${toy}" data-movie class="is-held"` : ''}><img src="${kit.stillOf(toy)}" alt=""></div>`).join('')}
   </div>` : '';
   root.innerHTML = `<article class="x06-article">
     ${kit.back(toy)}
@@ -266,6 +287,11 @@ function annex(root, toy) {
   </article>`;
   root.querySelectorAll('.sm-card').forEach((card) => {
     const link = card.querySelector('a');
+    const icon = card.querySelector('.obj');
+    icon.dataset.id = card.dataset.id;
+    card.removeAttribute('data-id');
+    link.addEventListener('focus', () => icon.classList.add('is-held'), { signal });
+    link.addEventListener('blur', () => icon.classList.remove('is-held'), { signal });
     link.append(card.querySelector('.sm-card-name'));
   });
 }
@@ -326,7 +352,7 @@ export default {
   key: 'x06', name: 'Square Tunnel', by: 'Codex',
   draw({ root, page, toy, signal }) {
     if (page === 'menu') menu(root, signal);
-    else if (page === 'annex') annex(root, toy);
+    else if (page === 'annex') annex(root, toy, signal);
     else credits(root, signal);
   },
 };

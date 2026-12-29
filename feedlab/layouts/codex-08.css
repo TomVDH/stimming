@@ -13,7 +13,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; fill: none; stroke-linecap: round;
 }
-.sp-x08 .ly-title { width: max-content; animation: none; }
+.sp-x08 .ly-title { width: max-content; }
 .sp-x08 .ly-foot { padding-inline: 0; }
 
 /* The menu */
@@ -58,11 +58,11 @@
   touch-action: none; pointer-events: auto;
 }
 .sp-x08 .x08-tip img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.sp-x08 .x08-tips [aria-current]::after {
+.sp-x08 .x08-tips [aria-current]::before {
   content: ""; position: absolute; width: 56%; height: 3px; bottom: -2px; left: 22%; background: var(--ink);
 }
 .sp-x08 .x08-tip:is(:focus-visible, :active) { background: white; }
-.sp-x08 .x08-tip.x08-flash img { filter: brightness(0) invert(1); }
+.sp-x08 .x08-tip.x08-flash :is(img, .ly-live) { filter: brightness(0) invert(1); }
 .sp-x08 .x08-tip.x08-flash { background: var(--bg); }
 
 @media (hover: hover) and (pointer: fine) {
@@ -115,7 +115,7 @@
 .sp-x08 .x08-name .ly-title { --fit: clamp(38px, 6.8vw, 100px); }
 .sp-x08 .ly-sub { text-shadow: none; max-width: none; line-height: 1.7; }
 .sp-x08 .x08-wide { --line-y: clamp(32px, 8vw, 136px); }
-.sp-x08 .x08-wide img { display: block; width: 100%; max-height: 60svh; object-fit: cover; }
+.sp-x08 .x08-wide img { display: block; width: 100%; aspect-ratio: 1680 / 920; max-height: 60svh; object-fit: cover; }
 .sp-x08 .x08-route > *::before, .sp-x08 .x08-route > *::after {
   content: ""; position: absolute; left: calc(-1 * var(--reach)); pointer-events: none;
 }
@@ -143,7 +143,7 @@
   display: block; width: 100%; min-width: 0; padding: 0; transform: none; transition: none;
 }
 .sp-x08 .sm-card a { display: grid; justify-items: center; gap: 14px; color: var(--fg); }
-.sp-x08 .sm-card .obj { width: min(86%, 248px); aspect-ratio: 1; display: grid; place-items: center; }
+.sp-x08 .sm-card .obj { position: relative; width: min(86%, 248px); aspect-ratio: 1; display: grid; place-items: center; }
 .sp-x08 .sm-card img { width: 100%; height: 100%; object-fit: contain; }
 .sp-x08 .sm-card-name { white-space: normal; overflow-wrap: anywhere; }
 .sp-x08 .sm-card:focus-within .sm-card-name { box-shadow: none; color: var(--bg); background: white; }
