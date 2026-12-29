@@ -14,12 +14,12 @@ function feed(belt, ids, G, ms, signal) {
   const cells = [...box.children], up0 = was ? +was.dataset.up : 0; let shown = 0, up = 0;
   // A row step takes three frames.
   const place = (y) => { up = y; box.dataset.up = y; box.style.transform = `translateY(${H - y}px)`; if (was) was.style.transform = `translateY(${H - up0 - y}px)`; };
-  place(0);
+  place(0); let still = true;
   kit.play(ms, (k) => {
     const n = k === 1 ? cells.length : Math.floor(k * 1.06 * cells.length);
-    for (; shown < Math.min(n, cells.length); shown++) { const el = cells[shown]; el.classList.add('is-in'); if (k < 1 || shown > cells.length - 4) { el.style.setProperty('--at', '0ms'); el.classList.add('ly-deal'); setTimeout(() => el.classList.remove('ly-deal'), 700); } }
+    for (; shown < Math.min(n, cells.length); shown++) { const el = cells[shown]; el.classList.add('is-in'); if (!still || k < 1) { el.style.setProperty('--at', '0ms'); el.classList.add('ly-deal'); setTimeout(() => el.classList.remove('ly-deal'), 700); } }
     const want = Math.ceil(shown / G.c) * G.s; place(k === 1 ? want : Math.min(want, up + Math.ceil(G.s / 3)));
-    if (k === 1) was?.remove();
+    still = false; if (k === 1) was?.remove();
   }, signal);
   return box;
 }
