@@ -16,12 +16,13 @@
 <nav class="ly-rv" id="rv" aria-label="Review controls"></nav>
 <script type="module">
 // The viewer: a grid of all directions, and one bar for the direction, the page and the annex case.
+import { markLetters } from '../shared/mark.js';
 import { at, w, toys } from './layouts/kit.js';
 import { animate, boot } from './layouts/live.js';
 
 // Each name is a module and a sheet in ./layouts/. A module that is not drawn yet gives null.
 const FILES = {
-  Claude: ['edge', 'full', 'tuner', 'belt', 'spines', 'wall', 'table', 'board', 'rooms', 'projector', 'foot'],
+  Claude: ['edge', 'full', 'tuner', 'belt', 'spines', 'wall', 'table', 'board', 'rooms', 'projector', 'foot', 'frame', 'rings', 'loupe', 'reels', 'pads', 'pulses', 'mixer', 'six', 'words', 'feed'],
   Codex: ['codex-e', 'codex-f', ...Array.from({ length: 20 }, (_, i) => `codex-${String(i + 1).padStart(2, '0')}`)],
 };
 const names = Object.values(FILES).flat();
@@ -55,7 +56,7 @@ async function draw() {
     + bar(Object.entries(PAGES).map(([k, v]) => w(`data-page="${k}"`, st.page === k, v)))
     + (st.page === 'annex' && spike ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '') + (spike ? `<div class="bar">${w('data-again', false, 'Replay')}</div>` : '');
   if (!spike) { root.innerHTML = all(); return; }
-  if (logo && st.page === 'menu') { logo = false; await boot(root, signal); if (signal.aborted) return; }
+  if (logo && st.page === 'menu') { logo = false; await boot(root, signal, markLetters()); if (signal.aborted) return; }
   spike.draw({ root, page: st.page, toy: st.toy, signal }); animate(root, st.page, signal);
 }
 let seen = 0;

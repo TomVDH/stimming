@@ -57,12 +57,11 @@ function deal(items) {
   setTimeout(() => items.forEach((el) => el.classList.remove('ly-deal')), items.length * gap + 700);
 }
 // The menu's own logo wave, from its own sheet.
-export function boot(root, signal) {
+export function boot(root, signal, letters) {
   if (calm()) return Promise.resolve();
   return new Promise((done) => {
     const box = document.createElement('div'); box.className = 'ly-boot';
-    const tilt = [-8, 6, -3, 4, -5, 7, -4, 3, -6], lift = [0.02, -0.04, 0.03, -0.02, 0.04, -0.05, 0.01, -0.03, 0.02];
-    box.innerHTML = `<div class="sm-boot is-in"><span class="sm-boot-mark">${[...document.querySelectorAll('#title .l')].map((l, i) => `<span style="--i:${i};--c:${l.style.getPropertyValue('--c')};--w:${l.style.getPropertyValue('--w')};--r:${tilt[i] ?? 0}deg;--y:${lift[i] ?? 0}em">${l.textContent}</span>`).join('')}</span></div>`;
+    box.innerHTML = `<div class="sm-boot is-in"><span class="sm-boot-mark">${letters}</span></div>`;
     root.append(box); const b = box.firstChild; let over = false;
     const end = () => { if (over) return; over = true; box.remove(); done(); };
     const out = () => { b.className = 'sm-boot is-out'; setTimeout(end, 600); };

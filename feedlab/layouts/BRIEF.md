@@ -93,7 +93,7 @@ Claude is drawing these ten now:
 18. **Reels:** three tall reels (series, toy, picture) meet on one line.
 19. **Pads:** the picture plays across a grid of pads, each with its toy.
 20. **Pulses:** a square wave per series; each pulse holds a toy.
-21. **Patch:** a square trace runs from the toy's socket to the picture.
-22. **Floors:** each series is a floor; the open one is a room.
+21. **Mixer:** each series is a fader channel; the cap picks the toy.
+22. **Six up:** six large pictures at a time; the wheel feeds the next six in.
 23. **Word wall:** every name, run on, fills the screen over the picture.
 24. **Feed:** a belt feeds the toys into a grid from the bottom up.

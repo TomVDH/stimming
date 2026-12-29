@@ -46,7 +46,7 @@ export const picOf = (src) => {
 
 /* ---------- markup: the live menu's own parts ---------- */
 
-export const mark = () => `<div class="title" role="img" aria-label="Stimmings">${markLetters()}</div>`;
+export const mark = () => `<div class="title" role="img" aria-label="Stimmings">${markLetters().replaceAll('<span ', '<span class="l" ')}</div>`;
 export const hex = (key) => `<span class="sm-hex-chip" aria-hidden="true">${shotIcon(key, series[key].icon, { tilt: 'Dutch', frame: 'Hex ring', line: 'Series', c: series[key].color })}</span>`;
 export const card = (id) => `<div class="sm-card" data-id="${id}"><div class="sm-card-ic"><a class="toy" href="${page(id)}" aria-label="${esc(toys[id].name)}"><span class="obj"><img src="${iconOf(id)}" alt="" draggable="false" loading="lazy"></span></a></div><span class="sm-card-name">${esc(toys[id].name)}</span></div>`;
 // A Signal Stim control. Put it in a .bar.

@@ -18,14 +18,14 @@ export function onControls(root, st, signal, redraw) {
     redraw();
   }, { signal });
 }
-// The wheel, the arrow keys and a touch drag each give one step.
+// The wheel, the arrow keys and a touch drag each give one step(by, from).
 export function onStep(root, signal, step, { touch = 'x', size = 48 } = {}) {
   let sum = 0, last = 0, grab = null, moved = false;
-  root.addEventListener('wheel', (e) => { e.preventDefault(); sum += e.deltaY || e.deltaX; if (Math.abs(sum) < 40 || e.timeStamp - last < 60) return; step(Math.sign(sum)); sum = 0; last = e.timeStamp; }, { signal, passive: false });
-  addEventListener('keydown', (e) => { const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); step(by); } }, { signal });
+  root.addEventListener('wheel', (e) => { e.preventDefault(); sum += e.deltaY || e.deltaX; if (Math.abs(sum) < 40 || e.timeStamp - last < 60) return; step(Math.sign(sum), 'wheel'); sum = 0; last = e.timeStamp; }, { signal, passive: false });
+  addEventListener('keydown', (e) => { const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (by) { e.preventDefault(); step(by, 'key'); } }, { signal });
   const at = (e) => touch === 'x' ? e.clientX : e.clientY;
   root.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { grab = at(e); moved = false; } }, { signal });
-  root.addEventListener('pointermove', (e) => { if (grab === null || Math.abs(at(e) - grab) < size) return; step(at(e) < grab ? 1 : -1); grab = at(e); moved = true; }, { signal });
+  root.addEventListener('pointermove', (e) => { if (grab === null || Math.abs(at(e) - grab) < size) return; step(at(e) < grab ? 1 : -1, 'touch'); grab = at(e); moved = true; }, { signal });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { grab = null; }, { signal });
   root.addEventListener('click', (e) => { if (moved && e.target.closest('a')) { e.preventDefault(); moved = false; } }, { signal });
 }
@@ -38,3 +38,14 @@ export function onPoint(root, signal, sel, fn) {
 export const title = (t, sub = '') => `<h1 class="ly-title">${esc(t)}</h1><div class="ly-sub">${sub}</div>`;
 export const ticks = (c, draw) => { const d = Math.min(devicePixelRatio, 2), W = c.clientWidth, H = c.clientHeight, g = c.getContext('2d'); c.width = W * d; c.height = H * d; g.scale(d, d); draw(g, W, H); };
 export const INK = (a) => `oklch(0.94 0.008 275 / ${a})`;
+// The wordmark, the sides and the series in one row; fill(root, st) writes the controls again.
+export const top = () => `<header class="mn-top">${kit.mark()}<div class="bar mn-sides"></div><div class="bar mn-rolls"></div></header>`;
+export const fill = (root, st) => { root.querySelector('.mn-sides').innerHTML = sides(st); root.querySelector('.mn-rolls').innerHTML = rolls(st); };
+// The name in hand: a white title with its line in white under it.
+export const name = (id, more = '') => title(kit.toys[id].name, more || `<span>${esc(kit.toys[id].tag)}</span>`);
+export const REST = 'Point at a source to see its toys.';
+// Shows a new picture as a new image, so its entrance runs again.
+export const picture = (a, id) => { const img = new Image(); img.src = kit.stillOf(id); img.alt = ''; img.draggable = false; a.replaceChildren(img); a.href = kit.page(id); a.setAttribute('aria-label', kit.toys[id].name); };
+export const next = (ids, id, by) => ids[mod(ids.indexOf(id) + by, ids.length)];
+// Tells cb(i) which part of the page is read now.
+export const reading = (parts, signal, cb) => { let at = -1; const look = () => { let n = 0; parts.forEach((p, i) => { if (p.getBoundingClientRect().top < innerHeight * 0.5) n = i; }); if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) n = parts.length - 1; if (n !== at) cb(at = n); }; addEventListener('scroll', look, { signal, passive: true }); look(); };

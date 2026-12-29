@@ -1,0 +1,79 @@
+/* 18: faders, one per series. */
+.sp-c18[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c18 .mn-top { height: 84px; padding: 0 var(--gut); }
+.sp-c18[data-page="menu"] .mn-top { position: relative; z-index: 2; width: fit-content; }
+.sp-c18 .c18-pic { position: absolute; right: 0; top: 0; width: 41vw; height: var(--H); }
+.sp-c18 .c18-pic img { animation: c18-in 0.17s steps(5, end) both; }
+@keyframes c18-in { 0% { clip-path: inset(50% 0); } 100% { clip-path: inset(0); } }
+.sp-c18 .c18-desk { position: absolute; left: calc(var(--gut) - 10px); right: calc(41vw + 14px); top: 92px; height: calc(var(--H) - 100px); display: grid; }
+.sp-c18 .c18-ch { position: relative; touch-action: none; user-select: none; cursor: ns-resize; }
+.sp-c18 .c18-ch > canvas { position: absolute; left: 0; top: 0; width: 10px; height: calc(100% - 48px); }
+.sp-c18 .c18-toy { position: absolute; left: 10px; right: 0; height: var(--pitch); display: flex; align-items: center; justify-content: center; outline: none; }
+.sp-c18 .c18-toy img { position: relative; display: block; width: calc(var(--size) * 0.88); height: calc(var(--size) * 0.88); object-fit: contain; }
+/* The cap: grey at rest, white for the toy in hand. */
+.sp-c18 .c18-cap { position: absolute; left: 0; right: 0; top: 0; height: var(--pitch); background: oklch(0.36 0.014 275); transition: transform 0.14s steps(4, end); }
+.sp-c18 .c18-cap::after { content: ""; position: absolute; left: 0; width: 10px; top: calc(50% - 1.5px); height: 3px; background: var(--fg); }
+.sp-c18 .c18-ch.is-on .c18-cap { background: #fff; }
+.sp-c18 .c18-ch.is-on .c18-cap::after { background: var(--bg); }
+.sp-c18 .c18-ch > .bar { position: absolute; left: 10px; right: 0; bottom: 0; margin: 0; display: grid; place-items: center; }
+.sp-c18 .c18-ch > .bar .w { height: 40px; padding: 0 5px; }
+.sp-c18 .c18-ch > .bar .sm-hex-chip { width: 29px; height: 29px; }
+.sp-c18 .is-named .c18-toy { justify-content: flex-start; gap: 14px; padding-left: 10px; color: var(--fg); font: 700 21px/1.05 var(--slab); text-transform: uppercase; text-decoration: none; }
+.sp-c18 .is-named .c18-toy.is-held { color: var(--bg); }
+.sp-c18 .is-named { margin-right: 24px; }
+.sp-c18 .is-named > .bar { place-items: center start; }
+.sp-c18 .c18-name { position: absolute; z-index: 3; right: var(--gut); bottom: 74px; align-items: flex-end; pointer-events: none; }
+.sp-c18 .c18-head { position: relative; height: 68svh; }
+.sp-c18 .c18-head img { position: absolute; left: 0; top: 0; width: calc(100% - 210px); height: 100%; object-fit: cover; }
+.sp-c18 .c18-head .ly-back { position: absolute; left: var(--gut); top: 22px; margin: 0; background: var(--bg); }
+.sp-c18 .c18-head .mn-name { position: absolute; left: var(--gut); bottom: -40px; }
+.sp-c18 .c18-page { display: grid; grid-template-columns: minmax(0, 1fr) 210px; }
+.sp-c18 .c18-page main { padding: 110px 60px 30px var(--gut); }
+.sp-c18 .c18-page .ly-part { margin: 0 0 64px; }
+.sp-c18 .c18-page .ly-text { max-width: none; columns: 3; column-gap: 40px; }
+.sp-c18 .c18-page aside { margin-top: -68svh; }
+.sp-c18 .c18-run { position: sticky; top: 0; height: var(--H); touch-action: none; cursor: ns-resize; }
+.sp-c18 .c18-run canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-c18 .c18-run .bar { position: absolute; left: 20px; margin: 0; translate: 0 -50%; --ui-fs: 15px; }
+.sp-c18 .c18-run .c18-cap { left: auto; right: 8px; width: 52px; height: 42px; background: #fff; transition: none; }
+.sp-c18 .c18-run .c18-cap::after { width: 100%; background: var(--bg); }
+.sp-c18.is-bare .c18-head img { width: 100%; }
+.sp-c18.is-bare .ly-one { margin: 78px var(--gut) 0; max-width: 34ch; font-size: clamp(26px, 3vw, 44px); }
+.sp-c18.is-bare .c18-head { height: 58svh; }
+.sp-c18.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); }
+.sp-c18 .ly-foot { padding-inline: var(--gut); }
+.sp-c18 .c18-cn { padding: 26px var(--gut) 0; }
+.sp-c18 .c18-cred { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 50px; padding: 50px var(--gut) 0; }
+.sp-c18 .c18-cred .mn-list { columns: 2; column-gap: 34px; margin-top: 50px; }
+.sp-c18 .c18-levels { position: sticky; top: 24px; height: calc(var(--H) - 48px); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; }
+.sp-c18 .c18-levels > div { display: flex; flex-direction: column; align-items: center; }
+.sp-c18 .c18-levels .mn-toy { width: min(46px, 3.1vw); height: min(46px, 3.1vw, (100svh - 160px) / 16); }
+.sp-c18 .c18-levels span { margin-top: 8px; }
+.sp-c18 .c18-levels span .sm-hex-chip { width: 28px; height: 28px; }
+@media (max-width: 860px) {
+  .sp-c18 .mn-top { height: 62px; padding: 0 20px; }
+  .sp-c18[data-page="menu"] .mn-top { width: auto; flex-wrap: nowrap; }
+  .sp-c18 .c18-pic { left: 0; width: 100%; top: 62px; height: 38svh; }
+  .sp-c18 .c18-desk { left: 2px; right: 4px; top: calc(62px + 38svh + 34px); height: calc(var(--H) - 62px - 38svh - 36px); }
+  .sp-c18 .c18-ch > canvas { height: calc(100% - 38px); width: 8px; }
+  .sp-c18 .c18-toy, .sp-c18 .c18-ch > .bar { left: 6px; }
+  .sp-c18 .c18-ch > .bar .w { height: 34px; padding: 0; }
+  .sp-c18 .c18-ch > .bar .sm-hex-chip { width: 24px; height: 24px; }
+  .sp-c18 .is-named .c18-toy { gap: 8px; font-size: 15px; }
+  .sp-c18 .is-named { margin-right: 6px; }
+  .sp-c18 .c18-name { right: auto; left: 0; bottom: auto; top: calc(62px + 38svh - 58px); align-items: flex-start; }
+  .sp-c18 .c18-head { height: 46svh; }
+  .sp-c18 .c18-head img { width: 100%; }
+  .sp-c18 .c18-head .ly-back { left: 8px; top: 12px; }
+  .sp-c18 .c18-head .mn-name { left: 20px; }
+  .sp-c18 .c18-page { display: block; }
+  .sp-c18 .c18-page aside { display: none; }
+  .sp-c18 .c18-page main { padding: 84px 20px 10px; }
+  .sp-c18 .c18-page .ly-text, .sp-c18 .c18-cred .mn-list { columns: 1; }
+  .sp-c18.is-bare .c18-head { height: 44svh; }
+  .sp-c18 .c18-cred { display: flex; flex-direction: column-reverse; padding: 22px 20px 0; gap: 24px; }
+  .sp-c18 .c18-cred aside { position: sticky; top: 0; z-index: 2; margin: 0 -20px; padding: 6px 10px; background: var(--bg); }
+  .sp-c18 .c18-levels { position: static; height: auto; }
+  .sp-c18 .c18-levels .mn-toy { width: 26px; height: 15px; }
+  .sp-c18 .c18-levels span .sm-hex-chip { width: 20px; height: 20px; }
+}
