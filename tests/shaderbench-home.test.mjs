@@ -115,6 +115,9 @@ test('the switches change only their own flag', () => {
   assert.deepEqual(flagsAfter(['gpu', 'dev'], { backend: 'webgl2' }), ['dev', 'gl']);
   assert.deepEqual(flagsAfter(['gpu'], { backend: 'webgpu' }), ['gpu']);
   assert.deepEqual(flagsAfter(['gl'], { dev: true }), ['gl', 'dev']);
+  // A browser that takes WebGL2 by itself needs the flag to leave it.
+  assert.deepEqual(flagsAfter(['dev'], { backend: 'webgpu' }, true), ['dev', 'gpu']);
+  assert.deepEqual(flagsAfter(['gpu'], { backend: 'webgpu' }, true), ['gpu']);
   assert.deepEqual(flagsAfter(['dev', 'gl', 'junk'], { dev: false }), ['gl']);
 });
 

@@ -150,6 +150,11 @@ test('a card with a front takes every number of a toy\u2019s preset', () => {
   assert.deepEqual({ ...toyPatch(BENCH.film, 'whiteout'), ...toyPatch(BENCH.lens, 'whiteout') }, FX_PRESETS.whiteout.film);
 });
 
+test('where WebGL2 is forced, every card with two backends starts on it', () => {
+  // Zen froze on WebGPU: a card that skips the page's rule froze it again (stimming-zc7w).
+  for (const [id, card] of Object.entries(BENCH)) if (card.fx?.backends && !card.start?.backend) assert.equal(startValues(id, true).backend, 'webgl2', id);
+  assert.equal(startValues('compact').backend, 'webgpu');
+});
 test('an effect with two backends starts on WebGPU, and a toy side keeps the backend', () => {
   const v = startValues('film');
   assert.equal(v.backend, 'webgpu');

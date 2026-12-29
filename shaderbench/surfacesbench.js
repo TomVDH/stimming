@@ -1,5 +1,6 @@
 // The Shader bench's Surfaces card: shared/surfaces.js on one sample under a clear sky, three 0.186.1.
 // Each surface has the shape that shows it: a wall, a floor, a post, a branch or a tower. It draws on change.
+import { forceGL } from '../shared/backend.js';
 import { SURFACES_FX } from '../shared/surfaces-fx.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
@@ -15,7 +16,7 @@ export async function make(canvas, ctx) {
   const [THREE, TSL, { makeSurfaces }, { makeSkyBake }, { shingleMaps, leafMap }] = await Promise.all([
     import(R + 'build/three.webgpu.min.js'), import(R + 'build/three.tsl.min.js'), import('../shared/surfaces.js'), import('../shared/atmosphere-tsl.js'), import('../shared/surfaces-outdoor.js'),
   ]);
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: ctx.backend === 'webgl2' || new URLSearchParams(location.search).has('gl') });
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: ctx.backend === 'webgl2' || forceGL(location.search, navigator.userAgent) });
   await renderer.init();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
