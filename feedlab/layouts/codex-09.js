@@ -19,9 +19,11 @@ function menu(root, signal) {
   </div>`;
   const stage = root.firstElementChild;
   const cross = stage.querySelector('main');
-  const title = cross.querySelector('h1');
+  let title = cross.querySelector('h1');
   const hexes = stage.querySelector('.x09-series');
   const links = Object.fromEntries([...cross.querySelectorAll('a')].map(a => [a.dataset.slot, a]));
+  links.centre.setAttribute('aria-current', 'true');
+  links.centre.toggleAttribute('data-movie', true);
   let rolls, finish;
 
   function switchSide(side) {
@@ -50,27 +52,40 @@ function menu(root, signal) {
     a.dataset.id = id;
     a.href = kit.page(id);
     a.setAttribute('aria-label', toys[id].name);
-    a.firstElementChild.src = kit.stillOf(id);
+    a.querySelector('img').src = kit.stillOf(id);
+    if (a !== links.centre) {
+      a.querySelector('.ly-title')?.remove();
+      a.insertAdjacentHTML('beforeend', `<span class="ly-title" aria-hidden="true">${esc(toys[id].name)}</span>`);
+    }
   }
 
   function show(id, axis, by) {
     finish?.();
-    const pair = routes[axis];
-    const outgoing = pair && links[pair[by > 0 ? 0 : 1]].cloneNode(true);
+    const pair = kit.calm() ? null : routes[axis];
+    const leaving = pair && links[pair[by > 0 ? 0 : 1]];
+    const outgoing = leaving?.cloneNode();
+    if (outgoing) {
+      outgoing.classList.remove('ly-deal');
+      outgoing.toggleAttribute('data-no-deal', true);
+      outgoing.innerHTML = `<img srcset="${kit.stillOf(leaving.dataset.id)}" alt="">`;
+    }
     state[state.side] = id;
     const home = kit.homeOf(id);
     rolls = { x: kit.rollIds(state.side), y: kit.rollIds(state.side, home) };
     picture(links.centre, id);
     const arms = dir => routes[dir].forEach((slot, i) => picture(links[slot], next(dir, i ? 1 : -1)));
     const settle = () => {
-      if (axis !== 'x') arms('x');
-      if (axis !== 'y') arms('y');
+      if (!pair || axis !== 'x') arms('x');
+      if (!pair || axis !== 'y') arms('y');
+      const nextTitle = title.cloneNode();
+      title.replaceWith(nextTitle);
+      title = nextTitle;
       title.textContent = toys[id].name;
       const size = links.centre.offsetWidth;
       kit.fitLine(title, size * 0.96, size * 0.225);
       hexes.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.series === home));
     };
-    if (!axis) return settle();
+    if (!pair) return settle();
     arms(axis);
 
     // The centre link always opens the destination, even during travel.
@@ -191,14 +206,14 @@ function gestures(stage, move, signal) {
 }
 
 function related(id) {
-  return `<a href="${kit.page(id)}"><img src="${kit.stillOf(id)}" alt="" loading="lazy">
+  return `<a data-id="${id}" href="${kit.page(id)}"><img src="${kit.stillOf(id)}" alt="" loading="lazy">
     <span>${esc(toys[id].name)}</span></a>`;
 }
 
 function annex(root, toy) {
   const parts = kit.annexParts(toy);
   const article = parts.length ? `
-    <img class="x09-wide" src="${kit.wideOf(toy)}" alt="">
+    <div class="x09-wide is-held" data-id="${toy}" data-movie><img src="${kit.stillOf(toy)}" alt=""></div>
     ${parts.map(part => {
       if (part.key !== 'Also try') return kit.partHtml(part);
       const pictures = kit.near(toy).map(related).join('');
@@ -240,7 +255,8 @@ function credits(root, signal) {
       link.href = kit.page(id);
       link.dataset.id = id;
       link.title = toys[id].name;
-      link.innerHTML = `<img loading="lazy" src="${kit.stillOf(id)}" alt="${esc(toys[id].name)}">`;
+      link.innerHTML = `<img loading="lazy" src="${kit.stillOf(id)}" alt="${esc(toys[id].name)}">
+        <span class="ly-title" aria-hidden="true">${esc(toys[id].name)}</span>`;
       strip.append(link);
       return link;
     });
@@ -312,5 +328,15 @@ export default {
     if (page === 'menu') menu(root, signal);
     else if (page === 'annex') annex(root, toy);
     else credits(root, signal);
+    if (page === 'menu') return;
+    for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
+      root.addEventListener(type, e => {
+        const link = e.target.closest('a[data-id]');
+        if (!link || link.contains(e.relatedTarget)) return;
+        const active = type === 'pointerover' || type === 'focusin' || link.matches(':hover, :focus-visible');
+        link.classList.toggle('is-held', active);
+        link.toggleAttribute('data-movie', active);
+      }, { signal });
+    }
   },
 };

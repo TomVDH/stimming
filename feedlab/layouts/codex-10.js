@@ -126,11 +126,12 @@ function menu(root, signal) {
       ${kit.w('data-side="vistas"', state.side === 'vistas', 'Vistas')}
     </div></header>
     <nav class="bar ly-strip x10-series" aria-label="Series"></nav>
-    <a class="x10-hero" data-movie data-no-deal><img alt="" draggable="false"><h1></h1></a>
+    <a class="x10-hero is-held" data-movie data-no-deal><img alt="" draggable="false"><h1></h1></a>
     <div class="x10-street" data-no-deal><div class="x10-city"></div></div>
   </main>`;
   const stage = root.firstElementChild;
   const [, series, hero, street] = stage.children;
+  const image = hero.querySelector('img');
   const blocks = street.firstElementChild;
   let groups = [], active, generation = 0;
 
@@ -145,12 +146,12 @@ function menu(root, signal) {
     markCurrent();
     hero.dataset.id = id;
     hero.href = kit.page(id);
-    hero.firstElementChild.src = kit.stillOf(id);
+    image.src = kit.stillOf(id);
     const name = document.createElement('h1');
     name.className = 'ly-title';
     name.textContent = toys[id].name;
     hero.querySelector('h1').replaceWith(name);
-    const height = hero.clientHeight - hero.firstElementChild.clientHeight;
+    const height = hero.clientHeight - image.clientHeight;
     kit.fitLine(name, hero.clientWidth - 2, Math.floor(height / 1.14));
   }
 
@@ -273,18 +274,28 @@ async function annex(root, toy, signal) {
     <div class="ly-sub">${kit.nameParts(toy)}</div>`;
   root.innerHTML = `<main class="x10-read">
     ${kit.back(toy)}${opening}
-    ${parts.length ? `<img class="x10-wide" alt="" src="${kit.wideOf(toy)}">
+    ${parts.length ? `<div class="x10-wide is-held" data-id="${toy}" data-movie><img alt="" src="${kit.stillOf(toy)}"></div>
       ${parts.map(part => kit.partHtml(part.key === 'Also try'
         ? { ...part, html: '<div class="x10-near"></div>' } : part)).join('')}`
       : `<p class="ly-one">${esc(kit.NO_WORDS)}</p>`}
     ${kit.foot()}
   </main>`;
   if (!parts.length) return;
-  cut(root.querySelector('.x10-wide'), signal);
+  cut(root.querySelector('.x10-wide img'), signal);
   const ids = await spectrum(kit.near(toy), signal);
   if (signal.aborted) return;
-  root.querySelector('.x10-near').innerHTML = ids.map(id =>
+  const nearby = root.querySelector('.x10-near');
+  nearby.innerHTML = ids.map(id =>
     `<a href="${kit.page(id)}" data-id="${id}"><img src="${kit.stillOf(id)}" alt=""><span>${esc(toys[id].name)}</span></a>`).join('');
+  for (const link of nearby.children) {
+    for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
+      link.addEventListener(type, () => {
+        const active = type === 'pointerenter' || type === 'focus' || link.matches(':hover, :focus-visible');
+        link.classList.toggle('is-held', active);
+        link.toggleAttribute('data-movie', active);
+      }, { signal });
+    }
+  }
 }
 
 // One Tab stop keeps the bibliography within reach.
@@ -333,7 +344,8 @@ async function credits(root, signal) {
     button.setAttribute('aria-description', kit.sourceAt(button.dataset.src).used.join(', '));
     button.setAttribute('aria-pressed', 'false');
   }
-  const caption = key.lastElementChild;
+  const caption = key.querySelector('.x10-used');
+  let shown;
   kit.pointAtSources(root, signal, (row, button) => {
     if (row !== current) {
       current = row;
@@ -347,11 +359,19 @@ async function credits(root, signal) {
       held = button;
       held.setAttribute('aria-pressed', 'true');
     }
-    caption.textContent = row ? row.used.join(', ') : '';
+    if (!shown) caption.textContent = row ? row.used.join(', ') : '';
   });
   const identify = e => {
     const tile = e.target.closest('.x10-tile');
-    if (tile) caption.textContent = toys[tile.dataset.id].name;
+    if (tile === shown) return;
+    shown?.classList.remove('is-held');
+    shown = tile;
+    if (!shown) {
+      caption.textContent = current ? current.used.join(', ') : '';
+      return;
+    }
+    shown.classList.add('is-held');
+    caption.innerHTML = `<span class="ly-title">${esc(toys[shown.dataset.id].name)}</span>`;
   };
   for (const type of ['pointerover', 'focusin']) {
     root.addEventListener(type, identify, { signal });

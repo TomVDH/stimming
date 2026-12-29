@@ -149,12 +149,12 @@ function menu(root, signal) {
   root.innerHTML = `<div class="x08-stage">${wires}${kit.mark()}
     <nav class="bar x08-sides">${kit.w('data-side="toys"', false, 'Toys')}${kit.w('data-side="vistas"', false, 'Vistas')}</nav>
     <nav class="bar x08-forks" aria-label="Series"></nav>
-    <a class="x08-photo" draggable="false"><img alt="" draggable="false"><h1 class="ly-title"></h1></a>
+    <a class="x08-photo is-held" data-movie data-no-deal draggable="false"><img alt="" draggable="false"></a>
     <div class="bar x08-up"><button class="w" type="button"></button></div>
     <nav class="x08-tips"></nav></div>`;
   const [stage] = root.children;
   const [svg, , sides, bank, photo, up, leaves] = stage.children;
-  const [picture, caption] = photo.children;
+  const picture = photo.querySelector('img');
   const parent = up.firstElementChild;
   let forks, tips, roll, chosen;
   const controls = [...sides.children];
@@ -163,7 +163,7 @@ function menu(root, signal) {
   const color = () => ink(roll);
   const press = (group, el) => group.forEach(b => b.setAttribute('aria-pressed', b === el));
 
-  function illuminate() {
+  function illuminate(caption) {
     const size = phone ? 3.4 : Math.max(3.6, Math.min(6, stage.clientWidth / 295));
     const c = circuit(svg, size);
     const parts = phone
@@ -201,11 +201,16 @@ function menu(root, signal) {
     chosen.setAttribute('aria-current', 'true');
     const id = el.dataset.id;
     memory[memory.side] = id;
+    photo.dataset.id = id;
     photo.href = kit.page(id);
     picture.src = kit.stillOf(id);
+    const caption = document.createElement('h1');
+    caption.className = 'ly-title';
     caption.textContent = toys[id].name;
+    photo.querySelector('h1')?.remove();
+    photo.append(caption);
     kit.fitLine(caption, photo.clientWidth * (phone ? 0.98 : 1.04), phone ? 52 : Math.min(124, photo.clientWidth * 0.16));
-    illuminate();
+    illuminate(caption);
   }
 
   function open(key, id) {
@@ -254,7 +259,7 @@ function menu(root, signal) {
   change(memory.side);
 
   function inspect(el) {
-    const b = el?.closest('[data-roll], [data-id]');
+    const b = el?.closest('[data-roll], .x08-tip');
     if (b?.dataset.roll) open(b.dataset.roll);
     else if (b?.dataset.id) select(b);
   }
@@ -266,7 +271,7 @@ function menu(root, signal) {
   stage.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) return;
     moved = false;
-    const hit = e.target.closest('[data-roll], [data-id], .x08-tips, .x08-forks');
+    const hit = e.target.closest('[data-roll], .x08-tip, .x08-tips, .x08-forks');
     if (!hit) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     hit.setPointerCapture(e.pointerId);
@@ -324,7 +329,7 @@ function annex(root, id) {
   const parts = kit.annexParts(id);
   const title = esc(toys[id].name);
   const body = parts.length
-    ? `<div class="x08-wide"><img src="${kit.wideOf(id)}" alt="${title}"></div>${parts.map(kit.partHtml).join('')}`
+    ? `<div class="x08-wide is-held" data-id="${id}" data-movie><img src="${kit.stillOf(id)}" alt="${title}"></div>${parts.map(kit.partHtml).join('')}`
     : `<p class="ly-one">${esc(kit.NO_WORDS)}</p>`;
   root.innerHTML = `<main class="x08-read">
     ${kit.back(id)}
@@ -338,6 +343,8 @@ function annex(root, id) {
   if (also) {
     for (const card of also.children) {
       const a = card.querySelector('a');
+      a.querySelector('.obj').dataset.id = card.dataset.id;
+      card.removeAttribute('data-id');
       a.append(card.querySelector('.sm-card-name'));
       card.replaceChildren(a);
     }
@@ -428,5 +435,12 @@ export default {
     if (page === 'menu') menu(root, signal);
     else if (page === 'annex') annex(root, toy);
     else credits(root, signal);
+    if (page === 'menu') return;
+    for (const type of ['focusin', 'focusout']) {
+      root.addEventListener(type, e => {
+        const icon = e.target.closest('.x08-tip') ?? e.target.querySelector('.obj');
+        icon?.classList.toggle('is-held', type === 'focusin');
+      }, { signal });
+    }
   },
 };

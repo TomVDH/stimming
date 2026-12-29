@@ -17,7 +17,7 @@
   height: 3px;
   background: var(--focus);
 }
-.sp-x07 .ly-title { width: max-content; animation: none; }
+.sp-x07 .ly-title { width: max-content; }
 .sp-x07 .x07-top { flex: none; height: clamp(60px, 8.5svh, 76px); gap: 4px; }
 
 /* The two inside edges stay one fold apart. */
@@ -53,6 +53,7 @@
   gap: var(--fold);
 }
 .sp-x07 .x07-leaf {
+  position: relative;
   --square: min(46vw, 90cqh, 50cqw - var(--fold) / 2 - 12px);
   --label: min(13cqh, 100cqh - var(--square) - 8px);
   width: var(--square);
@@ -62,6 +63,7 @@
   outline: none;
 }
 .sp-x07 .x07-photo {
+  --cut: 0%;
   position: relative;
   display: block;
   height: var(--square);
@@ -74,8 +76,10 @@
   height: 100%;
   object-fit: cover;
 }
-.sp-x07 .x07-leaf:first-child img + img { clip-path: inset(0 var(--cut) 0 0); }
-.sp-x07 .x07-leaf:last-child img + img { clip-path: inset(0 0 0 var(--cut)); }
+.sp-x07 .x07-old { position: absolute; inset: 0; width: 100%; height: var(--square); object-fit: cover; pointer-events: none; }
+.sp-x07 .x07-photo img.ly-under:not(:has(+ .ly-film)) { visibility: visible !important; }
+.sp-x07 .x07-leaf:first-child .x07-photo { clip-path: inset(0 var(--cut) 0 0); }
+.sp-x07 .x07-leaf:last-child .x07-photo { clip-path: inset(0 0 0 var(--cut)); }
 .sp-x07 .x07-caption {
   display: flex;
   align-items: center;
@@ -84,7 +88,7 @@
 }
 .sp-x07 .x07-leaf:first-child .x07-caption { justify-content: flex-end; }
 .sp-x07 .x07-caption .ly-title { flex: none; }
-.sp-x07 .x07-leaf:not(.x07-chosen) .ly-title { background: none; color: var(--fg); }
+.sp-x07 .x07-photo:not(.is-held) + .x07-caption .ly-title { background: none; color: var(--fg); }
 .sp-x07 .x07-leaf:focus-visible .ly-title {
   text-decoration: underline;
   text-decoration-thickness: 3px;
@@ -140,8 +144,8 @@
   }
   .sp-x07 .x07-leaf:first-child .x07-caption { justify-content: start; }
   .sp-x07 .x07-leaf:last-child .x07-caption { justify-content: end; }
-  .sp-x07 .x07-leaf:first-child img + img { clip-path: inset(0 0 var(--cut)); }
-  .sp-x07 .x07-leaf:last-child img + img { clip-path: inset(var(--cut) 0 0); }
+  .sp-x07 .x07-leaf:first-child .x07-photo { clip-path: inset(0 0 var(--cut)); }
+  .sp-x07 .x07-leaf:last-child .x07-photo { clip-path: inset(var(--cut) 0 0); }
 }
 
 /* The name and the photograph open the spread. */
@@ -218,6 +222,8 @@
 .sp-x07 .ly-also .sm-card { width: clamp(150px, 15vw, 208px); padding: 0; }
 .sp-x07 .sm-card, .sp-x07 .sm-card-ic { transition: none; }
 .sp-x07 .sm-card-ic { position: static; contain: none; }
+.sp-x07 .sm-card-ic .obj { position: relative; }
+.sp-x07 .sm-card-ic .obj svg.ly-live { width: 88% !important; height: 88% !important; }
 .sp-x07 .sm-card-ic > a.toy::after { content: ""; position: absolute; inset: 0; z-index: 1; }
 .sp-x07 .sm-card:active { transform: none; }
 .sp-x07 .sm-card:hover .sm-card-ic { scale: 1; }
@@ -257,7 +263,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.sp-x07 .x07-icons a { display: grid; place-items: center; height: 58px; outline: none; }
+.sp-x07 .x07-icons a { position: relative; display: grid; place-items: center; height: 58px; outline: none; }
 .sp-x07 .x07-icons img { width: 48px; height: 48px; object-fit: contain; }
 .sp-x07 .x07-icons a:is(:hover, :focus-visible) { background: white; }
 

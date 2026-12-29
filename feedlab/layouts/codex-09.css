@@ -84,19 +84,16 @@
   object-fit: cover;
   pointer-events: none;
 }
-.sp-x09 .x09-cross .ly-title,
-.sp-x09 .x09-photo::after {
+.sp-x09 .x09-cross .ly-title {
   position: absolute;
   top: 50%;
   left: 50%;
   translate: -50% -50%;
   pointer-events: none;
 }
-.sp-x09 .x09-cross .ly-title { animation: none; }
 .sp-x09 [data-moving] .ly-title { visibility: hidden; }
-.sp-x09 .x09-photo::after {
-  background: white;
-  color: var(--bg);
+.sp-x09 .x09-photo .ly-title {
+  display: none;
   width: max-content;
   padding: 0.18em 0.4em;
   font: 700 clamp(15px, 1.55vw, 28px)/1.15 var(--slab);
@@ -104,14 +101,14 @@
   letter-spacing: 0.03em;
   z-index: 1;
 }
-.sp-x09 .x09-photo:not([data-slot="centre"]):focus-visible::after { content: attr(aria-label); }
-.sp-x09 .x09-cross:has([data-slot="centre"]:is(:focus-visible, :active)) .ly-title {
+.sp-x09 .x09-photo:focus-visible .ly-title { display: block; }
+.sp-x09 .x09-cross:has([data-slot="centre"]:is(:focus-visible, :active)) > .ly-title {
   background: var(--bg);
   color: #fff;
 }
 @media (hover: hover) and (pointer: fine) {
-  .sp-x09 .x09-cross:not([data-moving]) .x09-photo:not([data-slot="centre"]):hover::after { content: attr(aria-label); }
-  .sp-x09 .x09-cross:has([data-slot="centre"]:hover) .ly-title { background: var(--bg); color: #fff; }
+  .sp-x09 .x09-cross:not([data-moving]) .x09-photo:hover .ly-title { display: block; }
+  .sp-x09 .x09-cross:has([data-slot="centre"]:hover) > .ly-title { background: var(--bg); color: #fff; }
   .sp-x09 .x09-series:has(.w:hover) .w::before { display: none; }
   .sp-x09 .x09-series:has(.w:hover) .w:hover::before { display: block; }
   .sp-x09 .x09-series .w:hover .sm-hex-chip { filter: brightness(0) invert(1); }
@@ -130,8 +127,8 @@
   .sp-x09 .x09-sides .sl { padding-inline: 2px; }
   .sp-x09 .x09-sides .w { padding-inline: 7px; }
   .sp-x09 .x09-cross { height: min(calc(var(--sq) + 220px), calc(var(--H) - 204px)); }
-  .sp-x09 [data-slot="left"]::after { left: 6px; translate: 0 -50%; }
-  .sp-x09 [data-slot="right"]::after { left: auto; right: 6px; translate: 0 -50%; }
+  .sp-x09 [data-slot="left"] .ly-title { left: 6px; translate: 0 -50%; }
+  .sp-x09 [data-slot="right"] .ly-title { left: auto; right: 6px; translate: 0 -50%; }
   .sp-x09 .x09-series {
     position: relative;
     inset: auto;
@@ -148,12 +145,12 @@
     right: 0;
     text-align: center;
   }
-  .sp-x09 .x09-cross:has(:is([data-slot="left"], [data-slot="right"]):focus-visible) .ly-title {
+  .sp-x09 .x09-cross:has(:is([data-slot="left"], [data-slot="right"]):focus-visible) > .ly-title {
     visibility: hidden;
   }
 }
 @media (hover: hover) and (pointer: fine) and (max-width: 1000px) {
-  .sp-x09 .x09-cross:has(:is([data-slot="left"], [data-slot="right"]):hover) .ly-title { visibility: hidden; }
+  .sp-x09 .x09-cross:has(:is([data-slot="left"], [data-slot="right"]):hover) > .ly-title { visibility: hidden; }
 }
 @media (max-height: 480px) and (min-width: 620px) {
   .sp-x09 .x09-stage { --sq: calc(var(--H) * 0.46); grid-template-rows: 54px 1fr 74px; }
@@ -178,7 +175,9 @@
   font-size: clamp(30px, 4vw, 64px);
   color: var(--ink);
 }
-.sp-x09 .x09-wide {
+.sp-x09 .x09-wide, .sp-x09 .x09-also a { position: relative; }
+.sp-x09 img.ly-under:not(:has(+ .ly-film, + .ly-live)) { visibility: visible !important; }
+.sp-x09 .x09-wide img {
   display: block;
   width: 100%;
   height: min(34vw, 48svh);
@@ -253,8 +252,11 @@
   text-transform: uppercase;
   align-self: center;
 }
-.sp-x09 .x09-strip a:is(:hover, :focus-visible, :active)::after {
-  content: attr(title);
+.sp-x09 .x09-strip .ly-title {
+  display: none;
+  width: auto;
+  white-space: normal;
+  letter-spacing: normal;
   position: absolute;
   left: 0;
   right: 0;
@@ -265,14 +267,15 @@
   text-align: center;
   text-transform: uppercase;
   font: 700 clamp(12px, 0.95vw, 16px)/1.2 var(--slab);
-  padding-block: 4px;
+  padding: 4px 0;
 }
+.sp-x09 .x09-strip a:is(:hover, :focus-visible, :active) .ly-title { display: block; }
 @media (pointer: coarse) {
   .sp-x09 .ly-src { min-height: 46px; }
 }
 @media (max-width: 860px) {
   .sp-x09 { --x09-gap: var(--gut); }
-  .sp-x09 .x09-wide { height: min(54vw, 38svh); }
+  .sp-x09 .x09-wide img { height: min(54vw, 38svh); }
   .sp-x09 .ly-text, .sp-x09 .x09-statement { columns: auto; }
   .sp-x09 .x09-statement h3:not(:first-child) { break-before: auto; margin-top: 2em; }
   .sp-x09 .x09-also {
