@@ -64,3 +64,11 @@ Proposed direction for 1: one 48 px row on a phone; controls that do not fit fol
 - [x] Checked in the pane on Pop field at 375 x 812: no overlap, both controls 44 px tall
 - [ ] Not done: the menu's own foot links (Lab, Clock, Credits) are still 16 px tall
 - [ ] Tom's verdict on the still
+
+## Fix 5, 2026-12-28: corner icons (Tom: 'More fixes first')
+
+- [x] signal.css: on a phone stage the corner icons are 44 px; a watch keeps 34 px
+- [x] signal.css: at rest the chip is 44 px wide on a narrow stage; it stays at the top centre
+- [x] Checked in the pane on Prism at 375 x 812: chip 166 to 210, icons from 223, the chip's links open and the icons hide
+- [ ] Not checked: with the Dev icon (four icons reach the chip), a real phone
+- [ ] Tom's verdict on the still

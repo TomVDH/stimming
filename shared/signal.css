@@ -727,6 +727,12 @@
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico { width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin: 0; }
 .sg-ui[data-v5][data-v5-narrow] .sg-bar .sg-sys .sg-btn.sg-ico::after { width: 28px; height: 28px; }
 .sg-ui[data-v5][data-v5-narrow="watch"] .sg-bar .sg-sys { flex-direction: column; }
+/* A phone stage: each corner icon is a full tap target, 44 px. A watch keeps 34 px. */
+.sg-ui[data-v5][data-v5-narrow="phone"] .sg-bar .sg-sys .sg-btn.sg-ico { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+.sg-ui[data-v5][data-v5-narrow="phone"] .sg-bar .sg-sys .sg-btn.sg-ico::after { width: 32px; height: 32px; }
+/* At rest the chip is its glyph, 44 px wide, so it stands clear of the icons. */
+/* The wordmark and the links take their own width; the icons hide for them. */
+.sg-ui[data-v5][data-v5-narrow] .sg-home:not([data-phase="mark"], [data-phase="menu"]) { width: 44px; padding: 0; justify-content: center; }
 
 /* ---- a tray with groups: the groups are doors inside the tray ---- */
 /* One group shows at a time, so a ribbon fits its band. */
