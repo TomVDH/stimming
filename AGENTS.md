@@ -110,6 +110,7 @@ Effects move out of single toys into one shared system in `shared/`, each with a
 | Static menu icons | `npx -y -p playwright@1.63.0 node tools/iconstatic.mjs` with the dev server up (writes `shared/menu/icons/static/<id>.svg` and `index.json`). Run it again after an icon module changes. |
 | Share tags on toy pages | `node tools/ogtags.mjs [id ...]` after the cards (writes the og:* and twitter:card block after each toy's `<title>`) |
 | Work items | `beans prime` |
+| Run Claude Code or Codex in a lasting session | `tools/stim.ps1 <start\|attach\|list\|stop>` (guide: `docs/guides/stim.md`) |
 | Delegate a plain task | `tools/delegate.sh <kimi\|gemini> <read\|write> <brief.md>` |
 
 ## Where things live

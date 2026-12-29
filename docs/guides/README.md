@@ -15,6 +15,7 @@ When a guide and a standard disagree, the standard wins: fix the guide in the sa
 | Give a toy weather: clouds, rain, wind and sea in step | [weather.md](weather.md) |
 | Build a diorama from the shared kit | [diorama.md](diorama.md) |
 | Split a monolithic TypeScript toy | [split-toy.md](split-toy.md) |
+| Run Claude Code or Codex in a session that stays open | [stim.md](stim.md) |
 
 ## Every job, every time
 
