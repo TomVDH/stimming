@@ -82,7 +82,8 @@ export async function snowLook(renderer: WebGPURenderer): Promise<SnowLook> {
     const on: N = positionWorld.xz, out: N = select(on.x.greaterThan(0).and(on.y.greaterThan(0)), length(on), max(on.x, on.y));
     const ground: N = mix(stone, tar, smoothstep(WALK + 0.06, WALK + 0.14, out)).mul(broad.a.mul(0.5).add(0.75)).mul(grit.mul(0.9).add(0.5));
     // Creases between clumps hold less light.
-    const hollow: N = mix(float(1), smoothstep(0.15, 0.75, grain), mix(float(0.1), float(0.3), loose));
+    // Firefox's shader check refuses mix() of three plain numbers, and loose can be one.
+    const hollow: N = mix(float(1), smoothstep(0.15, 0.75, grain), loose.mul(0.2).add(0.1));
 
     // Grit stains compressed road snow. New cover buries the stain.
     let cover = powder, melt: N = slush;
@@ -110,7 +111,7 @@ export async function snowLook(renderer: WebGPURenderer): Promise<SnowLook> {
 
     // Light from behind the snow skims off a satin coat, smoother than the clumps.
     const soft: N = slope.add(big.rg.mul(lump).mul(0.35).div(1.7));
-    mat.clearcoatNode = LOOK.sheen.mul(cover).mul(mix(float(0.55), float(1), grain)).mul(mix(float(1), float(0.5), loose)) as unknown as Node;
+    mat.clearcoatNode = LOOK.sheen.mul(cover).mul(mix(float(0.55), float(1), grain)).mul(loose.mul(-0.5).add(1)) as unknown as Node;
     mat.clearcoatRoughnessNode = LOOK.sheenRough as unknown as Node;
     mat.clearcoatNormalNode = transformNormalToView(normalize(vec3(soft.x.negate(), 1, soft.y.negate()))) as unknown as Node;
     return mat;
