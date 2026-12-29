@@ -1,23 +1,25 @@
 // Traffic wave: cars circle a ring road, as in the 2008 ring-road experiment.
 // Tap a car to brake; the jam it leaves slides backward round the ring.
 // The strip beside the ring plots each car's place against time.
-import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../shared/stim.js';
-import { intro as playIntro } from '../shared/intro.js';
-import { onContextLoss } from '../shared/gl.js';
-import { detail } from '../shared/detail.js';
+import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound } from '../../shared/stim.js';
+import { intro as playIntro } from '../../shared/intro.js';
+import { onContextLoss } from '../../shared/gl.js';
+import { detail } from '../../shared/detail.js';
 import { makeSim, L, RADIUS, MAX_CARS } from './sim.js';
+import type { Car } from './sim.js';
 import { makeRenderer, COLS, ROWS } from './render.js';
 import { makeSound } from './sound.js';
 mark('libs');
 
 const ID = 'traffic';
-const stage = document.getElementById('stage');
-const fail = stage.querySelector('.fail');
+// index.html holds the stage and its fail line.
+const stage = document.getElementById('stage')!;
+const fail = stage.querySelector('.fail')!;
 const store = {
-  get(k) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
+  get(k: string) { try { return localStorage.getItem(`stimming.${ID}.${k}`); } catch { return null; } },
+  set(k: string, v: string | number) { try { localStorage.setItem(`stimming.${ID}.${k}`, String(v)); } catch { /* private mode */ } },
 };
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const Q = new URLSearchParams(location.search), qa = Q.has('qa');
 
 /* ---------- state ---------- */
@@ -27,7 +29,8 @@ let carsV = store.get('cars') != null && Number.isFinite(savedCars) ? clamp(Math
 const sim = makeSim(carsV);
 // The strip holds this many seconds; one column per COL_DT.
 const WIN = 64, COL_DT = WIN / COLS;
-let gl = null, R = null, raf = 0, drift = 0, visible = true, last = 0, lastDraw = 0, frameNo = 0, calm = reduced();
+let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null;
+let raf = 0, drift = 0, visible = true, last = 0, lastDraw = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = -1e9, woke = false, heard = false;
 // The sim clock's rate: 1 in play, easing to 0 as the toy sleeps.
 let rate = 1;
@@ -36,18 +39,18 @@ const view = { cx: 0, cy: 0, s: 1 };
 let strip = { x: 0, y: 0, w: 1, h: 1, mode: 0 };
 // The strip's ring buffer: the head column and the time since it.
 let head = 0, colT = 0;
-const lastRow = new Map();
+const lastRow = new Map<number, number>();
 // Brake taps on the strip: sim time, place 0 to 1, strength.
-const marks = [];
+const marks: { t: number; pos: number; k: number }[] = [];
 let hoverId = -1;
 
-if (qa) globalThis.__tw = {
+if (qa) (globalThis as { __tw?: unknown }).__tw = {
   sim, get rate() { return rate; }, get raf() { return raf; },
   get dbg() { return { raf, drift, visible, started, pointer: pointer.id, lastInput, now: performance.now(), jammed: sim.jammed, evening: sim.evening }; },
-  brakeAt: k => brakeCar(sim.cars[k % sim.cars.length].id, false),
-  run: secs => { for (let t = 0; t < secs; t += 1 / 60) advance(1 / 60); draw(); },
+  brakeAt: (k: number) => brakeCar(sim.cars[k % sim.cars.length].id, false),
+  run: (secs: number) => { for (let t = 0; t < secs; t += 1 / 60) advance(1 / 60); draw(); },
   // Car k's centre in page pixels, for a test pointer.
-  screen: k => {
+  screen: (k: number) => {
     const c = sim.cars[k % sim.cars.length], th = angleOf(c.pos), r = stage.getBoundingClientRect();
     return [r.left + view.cx + RADIUS * Math.cos(th) * view.s, r.top + view.cy - RADIUS * Math.sin(th) * view.s];
   },
@@ -123,9 +126,9 @@ function resize(force = false) {
 
 /* ---------- cars on the ring ---------- */
 // Place 0 is the start line at six o'clock; cars run anticlockwise.
-const angleOf = pos => -Math.PI / 2 + pos / RADIUS;
+const angleOf = (pos: number) => -Math.PI / 2 + pos / RADIUS;
 const A = new Float32Array(MAX_CARS * 4), B = new Float32Array(MAX_CARS * 4), C = new Float32Array(MAX_CARS * 4);
-const wrap = x => ((x % L) + L) % L;
+const wrap = (x: number) => ((x % L) + L) % L;
 // The flood mast, in metres from the ring's centre; render.js keeps the same.
 const FLOOD = [-78, 64];
 function packCars() {
@@ -149,7 +152,7 @@ function packCars() {
 }
 
 // Screen point to the nearest car, within reach of a finger.
-function carAt(x, y) {
+function carAt(x: number, y: number) {
   const wx = (x - view.cx) / view.s, wy = -(y - view.cy) / view.s;
   const reach = Math.max(4, 24 / view.s);
   let best = null, bd = reach;
@@ -161,7 +164,7 @@ function carAt(x, y) {
   }
   return best;
 }
-const panOf = c => clamp(Math.cos(angleOf(c.pos)) * RADIUS * view.s / (cssW / 2) + (view.cx / cssW * 2 - 1), -1, 1);
+const panOf = (c: Car) => clamp(Math.cos(angleOf(c.pos)) * RADIUS * view.s / (cssW / 2) + (view.cx / cssW * 2 - 1), -1, 1);
 
 /* ---------- the strip ---------- */
 const colBuf = new Uint8Array(ROWS * 4);
@@ -172,7 +175,7 @@ function writeColumn() {
   const VMAX = 11;
   for (const c of cars) {
     const r1 = c.pos / L * ROWS;
-    let r0 = lastRow.has(c.id) ? lastRow.get(c.id) : r1;
+    let r0 = lastRow.get(c.id) ?? r1;
     if (r0 > r1 + ROWS / 2) r0 -= ROWS;
     lastRow.set(c.id, r1);
     const lo = Math.floor(Math.min(r0, r1) - 1.2), hi = Math.ceil(Math.max(r0, r1) + 1.2);
@@ -201,11 +204,12 @@ function writeColumn() {
     }
   } else colBuf.forEach((_, k) => { if (k % 4 === 3) colBuf[k] = 255; });
   head = (head + 1) % COLS;
-  R.writeColumn(head, colBuf);
+  // advance() calls this only with a renderer.
+  R!.writeColumn(head, colBuf);
 }
 
 // Moves the sim on by dt sim seconds and keeps the strip in step.
-function advance(dt) {
+function advance(dt: number) {
   let left = dt;
   while (left > 1e-6) {
     const h = Math.min(left, COL_DT - colT, 1 / 30);
@@ -243,7 +247,7 @@ function wake() {
   clearTimeout(drift); drift = 0;
   schedule();
 }
-function brakeCar(id, held) {
+function brakeCar(id: number, held: boolean) {
   const c = sim.brake(id, held);
   if (!c) return null;
   c.lamp = 1; c.braking = true;
@@ -269,7 +273,7 @@ function evenOut() {
   snd.swell();
   wake();
 }
-function setCars(v) {
+function setCars(v: number) {
   carsV = clamp(Math.round(v), CARS_MIN, CARS_MAX);
   store.set('cars', carsV);
   sim.setCount(carsV);
@@ -279,8 +283,8 @@ function setCars(v) {
 /* ---------- frame loop ---------- */
 // Lively while a press, a brake or a jam runs; drifting at 30 fps in smooth flow.
 // 60 s after the last input the sim clock eases to a stop and the loop sleeps.
-const SLEEP = () => (qa && Q.get('sleep') ? +Q.get('sleep') * 1000 : calm ? 30000 : 60000);
-function frame(now) {
+const SLEEP = () => (qa && Q.get('sleep') ? +Q.get('sleep')! * 1000 : calm ? 30000 : 60000);
+function frame(now: number) {
   raf = 0;
   if (!visible || !gl || !started) return;
   let again = false, pace = 0;
@@ -300,7 +304,7 @@ function frame(now) {
     const ev = sim.takeEvents();
     if (ev.length) {
       const byId = new Map(sim.cars.map(c => [c.id, c]));
-      snd.brakes(ev.filter(e => byId.has(e.id)).map(e => ({ pan: panOf(byId.get(e.id)), hard: e.hard })));
+      snd.brakes(ev.filter(e => byId.has(e.id)).map(e => ({ pan: panOf(byId.get(e.id) as Car), hard: e.hard })));
     }
     for (const m of marks) if (sim.t - m.t > WIN) m.k = 0;
     const live = sim.cars.filter(c => !c.leaving);
@@ -332,7 +336,7 @@ function halt() { cancelAnimationFrame(raf); raf = 0; clearTimeout(drift); drift
 
 /* ---------- pointer: tap brakes a car, hold keeps it stopped ---------- */
 const pointer = { id: null, car: -1, t0: 0, held: false, timer: 0 };
-const local = e => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const local = (e: PointerEvent): [number, number] => { const r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !R || pointer.id !== null || (e.target !== canvas && e.target !== stage)) return;
   const [x, y] = local(e);
@@ -355,14 +359,14 @@ stage.addEventListener('pointermove', e => {
   if (!raf) draw();
 });
 stage.addEventListener('pointerleave', () => { if (hoverId !== -1) { hoverId = -1; stage.style.cursor = ''; if (!raf) draw(); } });
-function endPointer(e) {
+function endPointer(e: PointerEvent) {
   if (e.pointerId !== pointer.id) return;
   clearTimeout(pointer.timer);
   sim.release(pointer.car, pointer.held);
   pointer.id = null; pointer.car = -1; pointer.held = false;
   wake();
 }
-['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stage.addEventListener(t, endPointer));
+(['pointerup', 'pointercancel', 'lostpointercapture'] as const).forEach(t => stage.addEventListener(t, endPointer));
 
 /* ---------- life cycle ---------- */
 whenVisible(stage, on => {
@@ -396,7 +400,8 @@ try {
   advance(WIN);
   resize(true);
   draw();
-  gl.finish();
+  // setup() sets gl or throws.
+  gl!.finish();
   canvas.classList.add('on');
   mark('first-frame');
   await introDone;
