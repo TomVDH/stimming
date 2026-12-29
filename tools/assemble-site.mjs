@@ -24,7 +24,9 @@ const SITE_FOLDERS = ['credits', 'shared'];
 const SOURCE_DIRS = new Set(['src', 'node_modules']);
 const TOY_DEV_DIRS = new Set(['archive', 'protos', 'dev', 'stages']);
 // Toys that run on a local server only: their folders never reach the site.
-export const LOCAL_ONLY = new Set(['emmerich']);
+export const LOCAL_ONLY = new Set(['emmerich', 'eastvan']);
+// The public toys that stand inside a local-only folder.
+export const PUBLIC_PARTS = ['eastvan/postcard'];
 const INDEX_PREFIX = '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n';
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
@@ -75,6 +77,7 @@ export function planSite(root) {
     if (!isFile(join(folder, 'index.html'))) { skippedToys.push(id); continue; }
     walk(folder, id, 'toy');
   }
+  for (const part of PUBLIC_PARTS) if (existsSync(join(root, part))) walk(join(root, part), part, 'toy');
   for (const page of MOVED_PAGES) if (isFile(join(root, page))) add(page, join(root, page));
   for (const folder of SITE_FOLDERS) {
     if (existsSync(join(root, folder))) walk(join(root, folder), folder, folder);

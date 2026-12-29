@@ -26,6 +26,9 @@ import { RAYGI_FX } from './raygi-fx.js';
 import { CAUSTICS_FX } from './caustics-fx.js';
 import { LITTER_FX } from './litter-fx.js';
 import { POLLEN_FX } from './pollen-fx.js';
+import { FARLIGHTS_FX } from './farlights-fx.js';
+import { REFLECTPROBE_FX } from './reflectprobe-fx.js';
+import { COMPACT_FX } from './vehicles/compact-fx.js';
 import { WETGROUND_FX } from './wetground-fx.js';
 import { CUTAWAY_FX } from './diorama/cut-fx.js';
 import { SKIN_FX } from './diorama/skin-fx.js';
@@ -45,6 +48,7 @@ import { SMOKE_FX } from './smoke-fx.js';
 import { FLUID3D_FX } from './fluid3d-fx.js';
 import { BILLOWS_FX } from './billows-fx.js';
 import { EXPLOSION_FX } from './explosion-fx.js';
+import { SURFACES_FX } from './surfaces-fx.js';
 import { SURGE_FX } from './surge-fx.js';
 import { FIRE_FX } from './fire-fx.js';
 import { JET_FX } from './jet-fx.js';
@@ -121,6 +125,8 @@ export const DEV_ROWS = {
   // createExplosion(THREE, renderer, o): set(values) takes the knobs.
   explosion: /** @type {DevGroup} */ (/** @type {unknown} */ (EXPLOSION_FX)),
   billows: /** @type {DevGroup} */ (/** @type {unknown} */ (BILLOWS_FX)),
+  // makeSurfaces() and makeOutdoor(): set(values) takes the knobs.
+  surfaces: /** @type {DevGroup} */ (/** @type {unknown} */ (SURFACES_FX)),
   // createSurge(): set(values) takes the knobs.
   surge: /** @type {DevGroup} */ (/** @type {unknown} */ (SURGE_FX)),
   jet: /** @type {DevGroup} */ (/** @type {unknown} */ (JET_FX)),
@@ -157,6 +163,9 @@ export const DEV_ROWS = {
   caustics: /** @type {DevGroup} */ (/** @type {unknown} */ (CAUSTICS_FX)),
   litter: /** @type {DevGroup} */ (/** @type {unknown} */ (LITTER_FX)),
   pollen: /** @type {DevGroup} */ (/** @type {unknown} */ (POLLEN_FX)),
+  farlights: /** @type {DevGroup} */ (/** @type {unknown} */ (FARLIGHTS_FX)),
+  compact: /** @type {DevGroup} */ (/** @type {unknown} */ (COMPACT_FX)),
+  reflectprobe: /** @type {DevGroup} */ (/** @type {unknown} */ (REFLECTPROBE_FX)),
   // Wet ground: rain on a street, WebGL2.
   wetground: /** @type {DevGroup} */ (/** @type {unknown} */ (WETGROUND_FX)),
   cutaway: /** @type {DevGroup} */ (/** @type {unknown} */ (CUTAWAY_FX)),

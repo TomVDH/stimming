@@ -135,6 +135,12 @@ Spec: `docs/superpowers/specs/2026-11-14-eastvan-progressive-design.md`. Plan: `
 - [x] The Lane grew into the full alley; Run and Drive are new; the Drive slice comes from city data.
 - [x] node tests: walk layout, module data, the Drive slice, framing at three screen sizes, the shadow box.
 
+### The View (`stimming-fyt4`)
+
+Plan: `docs/plans/eastvan-view.md`.
+
+- [x] Stop 6 of the walk (key 6): a real alley that looks at downtown and the mountains, with an Hour and a Weather control.
+
 ### Next (Tom picks the order)
 
 - [ ] The alley as its own full diorama (`stimming-cly0`; Tom asked for it after the Drive).
@@ -148,3 +154,4 @@ Spec: `docs/superpowers/specs/2026-11-14-eastvan-progressive-design.md`. Plan: `
 
 - **Reduced motion:** no sway; the crow hops off and back with no loop; the lid snaps.
 - **Idle:** the loop sleeps 60 s after the last input and while the page is hidden.
+- **The View:** the same rest. With reduced motion the cars and the weather stand still, and the hour changes at once.

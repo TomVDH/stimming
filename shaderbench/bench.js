@@ -323,6 +323,8 @@ const PF_VS = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
 uniform float uT, uF, uFall, uRadius, uRadVar, uFlutter, uRate, uRateVar, uLobe, uExpo, uFocus, uAper, uGain;
+uniform vec3 uTravel;
+uniform vec2 uCarry;
 uniform vec3 uLampP, uLampC, uSky;
 out vec3 vCol; out vec2 vQ; out float vLen, vW;
 ${PRECIPFIELD}
@@ -331,8 +333,8 @@ void main() {
   float id = float(gl_InstanceID);
   vec3 r = pfHash3(id * 1.37 + 0.5);
   float rate = uRate + uRateVar * pfH1(id + 3.1), ph = 6.2832 * pfH1(id + 5.7);
-  vec3 p = pfPlace(r, vec3(-4.0, -2.2, -12.0), vec3(8.0, 6.0, 11.5), vec2(0.25 * uT, 0.0), uFall * uT, pfFlutter(uT, rate, ph, uFlutter));
-  vec3 vel = vec3(0.25, -uFall, 0.0) + pfFlutterVel(uT, rate, ph, uFlutter);
+  vec3 p = pfPlace(r, vec3(-4.0, -2.2, -12.0), vec3(8.0, 6.0, 11.5), uTravel.xz, uTravel.y, pfFlutter(uT, rate, ph, uFlutter));
+  vec3 vel = vec3(uCarry.x, -uFall, uCarry.y) + pfFlutterVel(uT, rate, ph, uFlutter);
   vec4 c1 = proj(p), c0 = proj(p - vel * uExpo);
   if (c1.w < 0.2 || c0.w < 0.2) { gl_Position = pfOff; return; }
   float rad = uRadius + uRadVar * pfH1(id + 9.3), pxm = uF * uRes.y * 0.5 / c1.w;
@@ -805,6 +807,8 @@ export async function bench(gl, host) {
         gl.useProgram(q.p);
         gl.uniform2f(w.uRes, sw, sh);
         gl.uniform1f(w.uT, t); gl.uniform1f(w.uF, by.f);
+        gl.uniform3f(w.uTravel, rain.x ?? 0.25 * t, rain.gone ?? rain.fall * t, rain.z ?? 0);
+        gl.uniform2f(w.uCarry, rain.vx ?? 0.25, rain.vz ?? 0);
         for (const [n, key] of [['uFall', 'fall'], ['uRadius', 'radius'], ['uRadVar', 'radiusVar'], ['uFlutter', 'flutter'], ['uRate', 'rate'], ['uRateVar', 'rateVar'], ['uLobe', 'lobe'], ['uExpo', 'expo'], ['uFocus', 'focus'], ['uAper', 'aper']]) gl.uniform1f(w[n], rain[key]);
         // Light 1 is the toys' scale: their gain 2600 on a lamp of about 2.
         gl.uniform1f(w.uGain, rain.gain * PF_TOY);

@@ -1,6 +1,8 @@
 # East Van: the View stop (lane to downtown)
 
-Status: active, approved by Tom 2026-12-24 · Bean: `stimming-fyt4`
+Status: done 2026-12-27, all ten steps; approved by Tom 2026-12-24 · Bean: `stimming-fyt4`
+
+This page is the plan as approved. What was built, and where it differs: `docs/toys/eastvan.md`. The main differences: a Blender scene (`eastvan/blender/`, `data/alley.bin.gz`) took the place of `view.js` and `view.bin`, which stay as the first blockout; the renderer is WebGPU, with WebGL2 behind it; the scene has up to 380,000 triangles, not 300,000; Tom added cars, junk and cross streets with traffic. The wet film of the shared Wet ground is not in, because it has no WebGPU half.
 
 ## Context
 
@@ -12,20 +14,20 @@ Tom's answers the same day:
 |---|---|
 | Home | A new stop in `eastvan/`. No new toy folder (rule 14 holds). |
 | Look | Believable light: real masses and terrain under the shared sky, haze, clouds and time of day. |
-| Viewpoint | An archetype lane. Only the far city and the mountains come from real data. |
+| Viewpoint | A real alley near the Drive (Tom, later the same day: "we want a alleyway near the Drive -- and we want proper geography of vanvoucer represented with the mountains"). It replaces the archetype lane. |
 | Verb | Hour and weather. A still view, slow-TV calm. No pokes. |
 
-Result: stop 6 of the East Van walk. The camera stands in a back lane and looks west, down the hill, at the downtown towers, with the North Shore mountains behind. The shared shader collection carries the light, the air and the weather.
+Result: stop 6 of the East Van walk. The camera stands in a back lane and looks west, down the hill, at the downtown towers, with the North Shore mountains to their right, where they truly stand. The shared shader collection carries the light, the air and the weather.
 
 ## Shape
 
 - **Own place, own picture.** The View does not go through `eastvan/lens.js` (ink line, Toy-town grade). It is a lazy module with its own scene and render path, as the Corner is (`goCorner()` in `eastvan/index.html`).
-- **Fixed eye.** 1.6 m above the lane, a long lens (about 60 to 85 mm), a small drag for parallax. Lens and point of view are Dev rows under `?dev`.
+- **Fixed eye.** 1.7 m above the alley between Venables and Adanac, 190 m east of the Drive. A wide lens (26 mm) holds downtown and the mountains. A small drag looks round. Lens and point of view are Dev rows under `?dev`.
 - **Four depth layers.**
 
 | Layer | Distance | Source | Build |
 |---|---|---|---|
-| Lane | 0 to 80 m | Archetype, by hand | Garages, fences, poles, wires, bins from the part builders in `eastvan/lot.js` (`box`, `cyl`, `blob`, `beam`) and `eastvan/modules/lane.js`, with lit materials |
+| Alley | 0 to 730 m | Real line, slope and houses; the rest archetype | Garages, fences, poles, wires, bins from the part builders in `eastvan/lot.js` (`box`, `cyl`, `blob`, `beam`) and `eastvan/modules/lane.js`, with lit materials |
 | Roofs and flats | 80 m to 3 km | OSM footprints | Instanced boxes with code-made roofs; trees as blobs; the rail yards and False Creek |
 | Downtown | 3 to 7 km | OSM footprints and heights | Extruded rings; `height`, else `building:levels` x 3.2 m, else a default by type |
 | Mountains and inlet | 7 to 30 km | Height map | One terrain mesh; the sea at height 0 |
