@@ -1,11 +1,11 @@
 ---
 # stimming-ht1t
 title: FAST A5 · First-frame marks on the unmarked toys
-status: todo
+status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-19T21:57:19Z
-updated_at: 2026-12-19T22:04:26Z
+updated_at: 2026-12-19T22:39:14Z
 parent: stimming-4ts1
 blocked_by:
     - stimming-vyrv
