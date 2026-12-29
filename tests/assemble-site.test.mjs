@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assembleSite, LOCAL_ONLY, MOVED_PAGES, planSite, PUBLIC_NESTED_HTML, PUBLIC_PARTS } from '../tools/assemble-site.mjs';
+import { assembleSite, onShelf, planSite, PUBLIC_NESTED_HTML, PUBLIC_PARTS } from '../tools/assemble-site.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -18,7 +18,7 @@ function fixture() {
   write('index.html', '<title>Fixture</title>\n<main>Menu</main>\n');
   write('series.json', '{}\n');
   write('.nojekyll', '');
-  write('toys.json', JSON.stringify(Object.fromEntries(['alpha', 'drone', 'eastvan', 'observatory', 'sonder', 'tvtree', 'missing'].map((id) => [id, {}]))));
+  write('toys.json', JSON.stringify(Object.fromEntries(['alpha', 'drone', 'eastvan', 'observatory', 'sonder', 'tvtree', 'missing', 'old'].map((id) => [id, { version: ['drone', 'eastvan'].includes(id) ? null : '1.5', archive: id === 'old' }]))));
   write('alpha/index.html', '<title>Alpha</title>');
   write('alpha/dist/main.js', 'export const ok = true;');
   write('alpha/looks.html', 'private');
@@ -31,8 +31,7 @@ function fixture() {
   write('alpha/types.ts', 'private');
   write('alpha/tsconfig.json', '{}');
   write('drone/index.html', 'Zena');
-  write('drone/zd1000/wash/index.html', 'Wash');
-  write('drone/zd1000/wash/bake-test.html', 'private');
+  write('old/index.html', 'Archived');
   write('eastvan/index.html', 'East Van');
   write('eastvan/postcard/index.html', 'Postcards');
   write('eastvan/postcard/real/index.html', 'private');
@@ -69,7 +68,7 @@ test('fixture assembly copies only public routes and source-free assets', () => 
     for (const path of [
       'alpha/looks.html', 'alpha/src/private.js', 'alpha/dev/index.html', 'alpha/protos/private.js',
       'alpha/archive/private.js', 'alpha/stages/private.js', 'alpha/README.md', 'alpha/types.ts',
-      'alpha/tsconfig.json', 'drone/zd1000/wash/bake-test.html', 'eastvan/postcard/real/index.html', 'observatory/scope.html',
+      'alpha/tsconfig.json', 'drone/index.html', 'eastvan/index.html', 'old/index.html', 'eastvan/postcard/real/index.html', 'observatory/scope.html',
       'tvtree/lab.html', 'accesslab/index.html', 'solarloop/index.html', 'missing/index.html',
       'shared/stim.ts', 'shared/fontflip.js', 'shared/loops/sheet.html', 'shared/notes.md',
     ]) assert.equal(existsSync(join(destination, path)), false, path);
@@ -91,13 +90,13 @@ test('fixture assembly copies only public routes and source-free assets', () => 
   }
 });
 
-test('real manifest includes every existing toy and only public top-level folders', () => {
+test('real manifest includes every main-shelf toy and only public top-level folders', () => {
   const { entries, skippedToys } = planSite(root);
   const files = new Set(entries.map((entry) => entry.relativePath));
   const toys = JSON.parse(readFileSync(join(root, 'toys.json'), 'utf8'));
   const existing = new Set();
   for (const id of Object.keys(toys)) {
-    if (LOCAL_ONLY.has(id)) {
+    if (!onShelf(toys[id])) {
       assert.ok(![...files].some((path) => path.startsWith(`${id}/`) && !PUBLIC_PARTS.some((part) => path.startsWith(`${part}/`))), `${id} stays off the site`);
       continue;
     }
@@ -113,8 +112,7 @@ test('real manifest includes every existing toy and only public top-level folder
     assert.ok(files.has(path), path);
   }
 
-  const allowedTop = new Set(['index.html', 'toys.json', 'series.json', 'updates.json', '.nojekyll', 'credits', 'shared', ...PUBLIC_PARTS.map(part => part.split('/')[0]), ...existing, ...MOVED_PAGES.map(path => path.split('/')[0])]);
-  for (const path of MOVED_PAGES) assert.ok(files.has(path), path);
+  const allowedTop = new Set(['index.html', 'toys.json', 'series.json', 'updates.json', '.nojekyll', 'credits', 'shared', ...PUBLIC_PARTS.map(part => part.split('/')[0]), ...existing]);
   for (const path of files) {
     const top = path.split('/')[0];
     assert.ok(allowedTop.has(top), `unexpected top-level route: ${path}`);

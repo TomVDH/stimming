@@ -20,7 +20,7 @@ The land, the houses, the cows and the water react. The toy is Havoc, moved into
 ## Rules
 
 - All three seas stay until Tom picks: Classic, New Lite and New (Tom, 2026-12-24: "Let's allow ourselves the three seas still -- well choose later").
-- The toy stays off the public site: `LOCAL_ONLY` in `tools/assemble-site.mjs`.
+- The toy stays off the public site: only main-shelf toys reach it.
 - The first village uses the seed `havoc-1`. A new seed changes the land and breaks the comparison with Havoc.
 - `src/sim/` and `src/geom/` use no three.js, no clock and no `Math.random`. `tests/emmerich/sim/purity.test.js` checks it.
 - `src/view/threepatch.js` is the first import of `app.js`: it changes three.js before a material builds.
