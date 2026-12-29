@@ -1,1 +1,295 @@
-/* Written by Codex. Scope every rule to .sp-x07. */
+.sp-x07 {
+  --h: 46px;
+  --fold: 56px;
+  --margin: max(var(--gut), calc(50vw - 810px));
+}
+
+.sp-x07 main { display: block; gap: 0; }
+.sp-x07 .title { font-family: var(--slab); letter-spacing: -0.02em; white-space: nowrap; }
+.sp-x07 .title span { color: var(--c); }
+.sp-x07 .w { transition: none; }
+.sp-x07 .w:active { transform: none; }
+.sp-x07 .w:focus-visible { box-shadow: none; }
+.sp-x07 .w:focus-visible::before {
+  content: "";
+  position: absolute;
+  inset: auto 4px 0;
+  height: 3px;
+  background: var(--focus);
+}
+.sp-x07 .ly-title { width: max-content; animation: none; }
+.sp-x07 .x07-top { flex: none; height: clamp(60px, 8.5svh, 76px); gap: 4px; }
+
+/* The two inside edges stay one fold apart. */
+.sp-x07[data-page="menu"] {
+  height: var(--H);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  touch-action: pinch-zoom;
+}
+.sp-x07[data-page="menu"] .x07-top {
+  margin-inline: max(12px, calc(4vw - var(--fold) / 2));
+}
+.sp-x07 .x07-sides {
+  --ui-fs: clamp(18px, 1.7vw, 28px);
+  flex-wrap: nowrap;
+  margin-right: -9px;
+}
+.sp-x07 .x07-sides .sl { padding: 0; }
+.sp-x07 .x07-spread {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sp-x07 .x07-pair {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--fold);
+}
+.sp-x07 .x07-leaf {
+  --square: min(46vw, 90cqh, 50cqw - var(--fold) / 2 - 12px);
+  --label: min(13cqh, 100cqh - var(--square) - 8px);
+  width: var(--square);
+  display: block;
+  text-decoration: none;
+  color: var(--fg);
+  outline: none;
+}
+.sp-x07 .x07-photo {
+  position: relative;
+  display: block;
+  height: var(--square);
+  pointer-events: none;
+}
+.sp-x07 .x07-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sp-x07 .x07-leaf:first-child img + img { clip-path: inset(0 var(--cut) 0 0); }
+.sp-x07 .x07-leaf:last-child img + img { clip-path: inset(0 0 0 var(--cut)); }
+.sp-x07 .x07-caption {
+  display: flex;
+  align-items: center;
+  height: var(--label);
+  pointer-events: none;
+}
+.sp-x07 .x07-leaf:first-child .x07-caption { justify-content: flex-end; }
+.sp-x07 .x07-caption .ly-title { flex: none; }
+.sp-x07 .x07-leaf:not(.x07-chosen) .ly-title { background: none; color: var(--fg); }
+.sp-x07 .x07-leaf:focus-visible .ly-title {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--focus);
+  text-underline-offset: 0.04em;
+}
+
+.sp-x07 .x07-fold {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  translate: -50% 0;
+  z-index: 1;
+  width: var(--fold);
+  flex-flow: column nowrap;
+  justify-content: center;
+  gap: clamp(4px, 3svh, 38px);
+  --ui-fs: 30px;
+}
+.sp-x07 .x07-series { flex-flow: column nowrap; }
+.sp-x07 .x07-fold .w { width: 46px; padding: 0; flex: none; }
+.sp-x07 .x07-series .w::after { inset: 3px; }
+.sp-x07 .x07-series .sm-hex-chip { position: relative; z-index: 2; }
+
+/* The fold moves above the pictures on narrow or short screens. */
+@media (max-width: 860px), (max-height: 765px) {
+  .sp-x07 .x07-top { height: 46px; }
+  .sp-x07 .title { font-size: clamp(24px, 8vw, 32px); }
+  .sp-x07 .x07-sides { --ui-fs: 16px; }
+  .sp-x07 .x07-sides .w { padding-inline: 8px; }
+  .sp-x07 .x07-fold {
+    position: static;
+    translate: none;
+    flex: none;
+    align-self: center;
+    width: 100%;
+    flex-flow: row wrap;
+    gap: 0;
+    --h: 44px;
+    --ui-fs: 24px;
+  }
+  .sp-x07 .x07-series { display: contents; }
+  .sp-x07 .x07-fold .w { width: min(46px, 14.28vw); }
+  .sp-x07 .x07-fold .sm-hex-chip { width: 30px; height: 30px; }
+}
+@media (max-width: 860px) and (orientation: portrait) {
+  .sp-x07 .x07-fold { max-width: 368px; min-height: 88px; flex-wrap: nowrap; }
+  .sp-x07 .x07-series { display: flex; flex: 1; flex-flow: row wrap; justify-content: center; gap: 0; }
+  .sp-x07 .x07-fold .w { width: min(46px, 12.5vw); }
+  .sp-x07 .x07-pair { flex-direction: column; gap: 8px; }
+  .sp-x07 .x07-leaf {
+    --label: clamp(22px, 4.2cqh, 42px);
+    --square: min(100cqw - 24px, 50cqh - var(--label) - 5px);
+  }
+  .sp-x07 .x07-leaf:first-child .x07-caption { justify-content: start; }
+  .sp-x07 .x07-leaf:last-child .x07-caption { justify-content: end; }
+  .sp-x07 .x07-leaf:first-child img + img { clip-path: inset(0 0 var(--cut)); }
+  .sp-x07 .x07-leaf:last-child img + img { clip-path: inset(var(--cut) 0 0); }
+}
+
+/* The name and the photograph open the spread. */
+.sp-x07 :is(.x07-article, .x07-credits) {
+  margin-inline: var(--margin);
+  overflow-wrap: anywhere;
+}
+.sp-x07 .x07-article {
+  min-height: var(--H);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.sp-x07 .ly-back { margin-block: 12px clamp(18px, 3svh, 36px); }
+.sp-x07 .x07-name {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 14px var(--fold);
+}
+.sp-x07 .x07-name .ly-title {
+  --fit: clamp(44px, 7vw, 108px);
+  padding: 0.04em 0.12em 0.08em;
+}
+.sp-x07 .ly-sub { margin: 0; text-shadow: none; font-size: clamp(16px, 1.4vw, 22px); }
+.sp-x07 .ly-nl { font-size: clamp(20px, 2vw, 32px); }
+.sp-x07 .ly-nl i { white-space: nowrap; }
+.sp-x07 .x07-panorama {
+  display: block;
+  position: relative;
+  outline: none;
+  margin-top: clamp(22px, 4svh, 46px);
+}
+.sp-x07 .x07-panorama img {
+  display: block;
+  width: 100%;
+  height: clamp(230px, 42svh, 36vw);
+  object-fit: cover;
+}
+.sp-x07 .x07-panorama::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: var(--fold);
+  translate: -50% 0;
+  background: var(--bg);
+}
+.sp-x07 .x07-panorama:focus-visible::after { background: var(--focus); }
+.sp-x07 .x07-story {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--fold);
+  margin-top: clamp(26px, 4svh, 48px);
+}
+.sp-x07 .x07-story [data-part="Idea"] { display: contents; }
+.sp-x07 .x07-story [data-part="How"] { grid-area: 1 / 2; margin: 0; }
+.sp-x07 .x07-story .ly-text { max-width: none; }
+.sp-x07 .x07-continuation {
+  grid-column: 1 / -1;
+  columns: 2;
+  column-gap: var(--fold);
+}
+.sp-x07 .rd { font-size: clamp(17px, 1.36vw, 21px); line-height: 1.56; }
+.sp-x07 .rd p { orphans: 3; widows: 3; }
+.sp-x07 .ly-lab, .sp-x07 .x07-statement h3 {
+  margin: 0 0 0.6em;
+  font: 700 clamp(21px, 2.3vw, 36px)/1.05 var(--slab);
+  letter-spacing: 0;
+}
+.sp-x07 .ly-song { flex-wrap: wrap; font-size: 16px; }
+.sp-x07 .ly-attr { columns: 2; column-gap: var(--fold); font-size: 16px; }
+.sp-x07 .ly-attr li { break-inside: avoid; }
+.sp-x07 .ly-also { margin: 0; gap: 12px; }
+.sp-x07 .ly-also .sm-card { width: clamp(150px, 15vw, 208px); padding: 0; }
+.sp-x07 .sm-card, .sp-x07 .sm-card-ic { transition: none; }
+.sp-x07 .sm-card-ic { position: static; contain: none; }
+.sp-x07 .sm-card-ic > a.toy::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.sp-x07 .sm-card:active { transform: none; }
+.sp-x07 .sm-card:hover .sm-card-ic { scale: 1; }
+.sp-x07 .sm-card-name { white-space: normal; box-sizing: border-box; }
+.sp-x07 .sm-card:focus-within .sm-card-name { box-shadow: none; color: var(--bg); background: white; }
+.sp-x07 .ly-one { margin-block: auto; padding-block: 48px; max-width: min(19ch, 46%); }
+.sp-x07 .x07-article:has(.ly-one) .x07-name { grid-template-columns: 1fr; }
+.sp-x07 .ly-foot { padding-inline: 0; }
+
+/* The source list keeps the centre clear for its toys. */
+.sp-x07 .x07-top h1 { font: 700 clamp(18px, 2vw, 32px)/1 var(--slab); text-transform: uppercase; }
+.sp-x07 .x07-statement {
+  columns: 2;
+  column-gap: var(--fold);
+  margin-block: clamp(36px, 6svh, 64px);
+}
+.sp-x07 .x07-statement h3:not(:first-child) { break-before: column; }
+.sp-x07 .x07-statement blockquote {
+  margin: 1em 0 0;
+  padding: 0;
+  border: 0;
+  text-wrap: balance;
+}
+.sp-x07 .x07-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+.sp-x07 .x07-biblio { columns: 2; column-gap: clamp(18px, 1.9vw, 32px); }
+.sp-x07 .ly-src { scroll-margin-block: 12px calc(var(--rv) + 12px); }
+.sp-x07 .x07-icons {
+  grid-area: 1 / 2;
+  position: sticky;
+  top: 8px;
+  max-height: calc(var(--H) - 16px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.sp-x07 .x07-icons a { display: grid; place-items: center; height: 58px; outline: none; }
+.sp-x07 .x07-icons img { width: 48px; height: 48px; object-fit: contain; }
+.sp-x07 .x07-icons a:is(:hover, :focus-visible) { background: white; }
+
+@media (max-width: 1100px) {
+  .sp-x07 .x07-biblio { columns: 1; }
+}
+@media (max-width: 860px) {
+  .sp-x07 .x07-name { grid-template-columns: 1fr; }
+  .sp-x07 .x07-name .ly-title { --fit: min(16vw, 84px); }
+  .sp-x07 .ly-nl { font-size: clamp(15px, 4vw, 20px); }
+  .sp-x07 .ly-nl i { margin-left: 0.45em; }
+  .sp-x07 .ly-back { margin-block: 4px 22px; }
+  .sp-x07 .x07-panorama img { height: 56vw; }
+  .sp-x07 .x07-panorama::after { width: 12px; }
+  .sp-x07 .x07-story { display: block; }
+  .sp-x07 .x07-story [data-part="How"] { margin-top: 36px; }
+  .sp-x07 :is(.x07-continuation, .ly-attr, .x07-statement) { columns: auto; }
+  .sp-x07 .ly-one { max-width: 17ch; }
+  .sp-x07 .ly-also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .sp-x07 .ly-also .sm-card { width: auto; min-width: 0; }
+  .sp-x07 .ly-also .sm-card-ic { width: min(26vw, 112px); height: min(26vw, 112px); }
+  .sp-x07 .sm-card-name { padding-inline: 0; }
+  .sp-x07 .x07-statement h3:not(:first-child) { break-before: auto; margin-top: 1.6em; }
+  .sp-x07 .ly-src { min-height: 46px; }
+}
+@media (max-width: 680px) {
+  .sp-x07 .x07-sources { grid-template-columns: minmax(0, 1fr) 52px; }
+  .sp-x07 .x07-biblio { grid-column: 1; }
+  .sp-x07 .x07-icons { grid-row: 1 / 3; }
+  .sp-x07 .x07-icons img { width: 42px; height: 42px; }
+  .sp-x07 .x07-credits .title { font-size: min(7vw, 30px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-x07 *, .sp-x07 *::before, .sp-x07 *::after { transition: none; }
+}
