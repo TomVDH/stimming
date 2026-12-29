@@ -2,10 +2,10 @@
 // The shade is horizon-based (HBAO; Bavoil, Sainz and Dimitrov, 2008). The reflections march the depth of the picture (SSR).
 // First the block and the vehicles draw their normals and their depth in a small picture. Then flat passes work from that.
 // The street lamps' shadows of people and vehicles come from the same picture (lampshade.ts).
-// A reflection takes its colour from the last frame, so it lags one frame behind. WebGL2, three.js 0.170. Front: screen-fx.ts.
+// A reflection takes its colour from the last frame, so it lags one frame behind. WebGL2. Front: screen-fx.ts.
 import { Camera, DataTexture, FloatType, FramebufferTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshNormalMaterial, NearestFilter, PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import type { IUniform, Material, PerspectiveCamera, Texture, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three';
-import { makeLowPass } from '../vehicles/pass.js';
+import { makeLowPass, writes } from '../vehicles/pass.js';
 import { BLOCKSCREEN_FX } from './screen-fx.js';
 
 // A small picture's texel: the normal in two numbers, the depth in metres, and 1 for the block or 2 for a vehicle.
@@ -227,7 +227,7 @@ export function makeScreen({ renderer, camera, wet, values = { ...BLOCKSCREEN_FX
       const m = new MeshNormalMaterial({ side: from.side }), way = from.userData[kind === 1 ? 'cut' : 'move'] as (s: WebGLProgramParametersWithUniforms, r: WebGLRenderer) => void;
       m.onBeforeCompile = (s, r) => {
         way.call(m, s, r);
-        s.fragmentShader = PACK + s.fragmentShader.replace('gl_FragColor = vec4( packNormalToRGB( normal ), diffuseColor.a );', `gl_FragColor = vec4(packN(normalize((vec4(normal, 0.0) * viewMatrix).xyz)), 1.0 / gl_FragCoord.w, ${kind}.0);`).replace('gl_FragColor.a = 1.0;', '');
+        s.fragmentShader = PACK + writes(s.fragmentShader, `gl_FragColor = vec4(packN(normalize((vec4(normal, 0.0) * viewMatrix).xyz)), 1.0 / gl_FragCoord.w, ${kind}.0);`);
       };
       m.customProgramCacheKey = () => `screen|${from.customProgramCacheKey()}`;
       return m;

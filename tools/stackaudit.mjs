@@ -1,7 +1,8 @@
 // Audits each toy: shipped size, libraries, WebGL extensions, shared modules.
 // It also flags hand-rolled code that a shared module already does.
-// Usage: node tools/stackaudit.mjs [--write] [--table] [id ...]
+// Usage: node tools/stackaudit.mjs [--write] [--table] [--hand] [id ...]
 // --write puts the result in docs/inventory-stack.json.
+// --hand prints each toy's own copies of shared code: { id: [module] }.
 // Doc: docs/inventory-stack.md. Bean stimming-eard.
 import { readFileSync, existsSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, extname, dirname, normalize } from 'node:path';
@@ -16,7 +17,7 @@ const args = process.argv.slice(2);
 const pick = args.filter(a => !a.startsWith('--'));
 const MB = 1024 * 1024;
 
-// Budget bands from AGENTS.md rule 12 (Tom, 2026-11-27).
+// Budget bands: docs/standards/code.md, Loading.
 const BANDS = [[2.5, 'recommended'], [5, 'comfortable'], [10, 's-tier'], [Infinity, 'over']];
 const band = b => BANDS.find(([cap]) => b / MB <= cap)[1];
 
@@ -74,7 +75,7 @@ function sharedClosure(start, cut = '') {
     if (!follow || followed.has(f) || f === cut) continue;
     followed.add(f);
     // Wiring examples are quoted imports, not dependencies of a system's users.
-    const t = read(f).replace(/["']import \{[^}]*\} from [^\n;]+;/g, '');
+    const t = read(f).replace(/["'`]import \{[^}]*\} from [^\n;]+;/g, '');
     // A file fetched as text downloads, but its imports never run.
     for (const m of t.matchAll(/(fetch\(\s*)?(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g)) {
       const to = normalize(join(dirname(f), m[2]));
@@ -429,10 +430,10 @@ if (args.includes('--write') && !pick.length) {
   }]));
   lab.plainHand = handOf('gl.js');
   // shaderbench/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['bakedlight-tsl.js', 'system-skyweather.js', 'system-picture.js', 'system-wetpane.js', 'wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'litter-tsl.js', 'pollen-tsl.js', 'caustics.js', 'wetground.js', 'surge-tsl.js', 'vehicles/index.js', 'diorama/cut.js', 'diorama/skin.js', 'diorama/light.js', 'diorama/shade.js', 'diorama/screen.js', 'diorama/lampshade.js', 'diorama/puddle.js', 'diorama/rain.js', 'diorama/fountain.js', 'diorama/water.js', 'diorama/ridge.js'];
+  const FX = ['farlights-tsl.js', 'reflectprobe-tsl.js', 'vehicles/compact-tsl.js', 'surfaces.js', 'bakedlight-tsl.js', 'system-skyweather.js', 'system-picture.js', 'system-wetpane.js', 'wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'litter-tsl.js', 'pollen-tsl.js', 'caustics.js', 'wetground.js', 'surge-tsl.js', 'vehicles/index.js', 'diorama/cut.js', 'diorama/skin.js', 'diorama/light.js', 'diorama/shade.js', 'diorama/screen.js', 'diorama/lampshade.js', 'diorama/puddle.js', 'diorama/rain.js', 'diorama/fountain.js', 'diorama/water.js', 'diorama/ridge.js'];
   // One card shows both backends, so a toy that loads either file counts.
   // Explosion carries the billows, so its toys count for them.
-  const BACKENDS = { 'explosion-tsl.js': ['explosion.js'], 'surge-tsl.js': ['surge.js'], 'litter-tsl.js': ['litter.js'], 'pollen-tsl.js': ['pollen.js'], 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
+  const BACKENDS = { 'explosion-tsl.js': ['explosion.js'], 'surge-tsl.js': ['surge.js'], 'litter-tsl.js': ['litter.js'], 'pollen-tsl.js': ['pollen.js'], 'surfaces.js': ['surfaces-outdoor.js', 'surfaces-gl.js'], 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
   BACKENDS['clouds.js'] = ['stormbase.js', 'stormbase-tsl.js'];
   // Lens draws flare.js's two formulas: a toy's call becomes Lens's keys.
   const lensSite = ({ values: { mode, via, look, k, orb, ...v }, ...x }) => ({ ...x, values: { flare: mode === 'buoy' ? 3 : 2, veil: orb ?? k, streak: k, ghost: k, ...v, streakTint: 0, ghostBack: mode === 'buoy' ? 0 : 1 } });
@@ -455,7 +456,9 @@ if (args.includes('--write') && !pick.length) {
     .map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order);
   writeFileSync(join(ROOT, 'shaderbench/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
-if (args.includes('--table')) {
+if (args.includes('--hand')) {
+  console.log(JSON.stringify(Object.fromEntries(rows.filter(r => r.handRolled.length).map(r => [r.id, [...new Set(r.handRolled.map(h => h.module))].sort()]))));
+} else if (args.includes('--table')) {
   for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))
     console.log([r.id, r.shelf, (r.size.own / MB).toFixed(2), (r.size.sharedExtra / 1024).toFixed(0) + 'K', r.size.band, (r.size.dev / MB).toFixed(1), r.size.top.map(([f, b]) => `${f}:${(b / MB).toFixed(1)}`).join(' ')].join('\t'));
 } else if (!args.includes('--write')) console.log(JSON.stringify(out.totals, null, 1));

@@ -120,6 +120,12 @@ export function mountAnnex(id, toy, home) {
   css.rel = 'stylesheet';
   css.href = new URL('annex.css', import.meta.url).href;
   document.head.append(css);
+  // The annex wears the reading roles (stimming-0smy).
+  const rd = document.createElement('link');
+  rd.rel = 'stylesheet';
+  rd.href = new URL('reading.css', import.meta.url).href;
+  document.head.append(rd);
+  about.dataset.rd = '';
 
   // A toy that keeps the wheel at the top gets the Shift + scroll hint.
   // The hint waits for the turn to end, since a wheel clears a shown line.

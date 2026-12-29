@@ -146,7 +146,7 @@ A row of houses that sinks leaves its level floors (`floors()` in `scene/land.ts
 ## Known issues
 
 - In full detail the street would take about 230 MB of shapes, most of it trees. Packed, with trees as copies, about 25 to 30 MB. The steps stand in `stimming-swwu`; none of them is built. The whole strip has 147 MB and 1.22 million triangles, 13 MB of it the trees of the park.
-- The page opens later with the lamps: 41 s to the first picture against 33 s without, on a busy Mac on 2026-12-28. The kit asks every lamp for every cell of its grid (`stimming-l6t2`).
+- The page opens later with the lamps: 41 s to the first picture against 33 s without, on a busy Mac on 2026-12-28. When the browser has the shaders it takes 3.5 s (one load, three.js 0.187). The kit asks every lamp for every cell of its grid (`stimming-l6t2`).
 - In rain the puddles mirror nothing: the kit's mirror lies in one plane, and the street is a hill. The rain falls and the ground gets wet as before.
 - The trench's bank in the south-west corner is left out.
 - A narrow gap between two houses is black: no probe of the bounced light stands in it.

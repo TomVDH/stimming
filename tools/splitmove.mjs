@@ -5,7 +5,7 @@
 //   node tools/splitmove.mjs <toy-id> --plan <moves.json>              moves to many files: [{ "to": "x.ts", "names": [...] }]
 //   node tools/splitmove.mjs <toy-id> --imports                        rewrites the local imports only
 // Options: --src <folder> works on another folder; --dry prints and writes nothing.
-// Guide: docs/guides/split-toy.md. Run tools/splitcmp.mjs after each move.
+// Guide: docs/reference/split-tool.md. Run tools/splitcmp.mjs after each move.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync, mkdirSync } from 'node:fs';
 import { join, relative, dirname, resolve, sep, posix } from 'node:path';
 import ts from 'typescript';

@@ -1,6 +1,6 @@
 // Level water on a diorama's block: a harbour, a canal or a basin.
 // The waves are the lake's of water.js. The mirror is a second view of puddle.ts, at the water's height.
-// WebGL2, three.js 0.170. Front: water-fx.ts.
+// WebGL2, three.js 0.170 to 0.187. Front: water-fx.ts.
 import { Color, Matrix4, Mesh, Shape, ShaderMaterial, ShapeGeometry, Vector2, Vector3, Vector4 } from 'three';
 import type { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, Texture, WebGLRenderer } from 'three';
 import type { Signals } from '../signals.js';

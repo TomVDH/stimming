@@ -1,5 +1,5 @@
 // The vehicle kit: parts with a paint, a finish and lamps, as one body mesh and one glass mesh a model.
-// WebGL2, three.js 0.170: the materials patch MeshStandardMaterial.
+// WebGL2, three.js 0.170 to 0.187: the materials patch MeshStandardMaterial.
 import { BoxGeometry, BufferAttribute, BufferGeometry, Color, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, RGBADepthPacking, Shape, ShapeGeometry, Vector3 } from 'three';
 import type { Material, Matrix4, Object3D, Texture } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

@@ -1,6 +1,6 @@
 // Water jets that rise from the ground and fall back, for a square or a basin.
 // Each drop flies as a thrown thing does, so no state is kept: its place follows from the time alone.
-// WebGL2, three.js 0.170. The streaks come from precipfield.js. Front: fountain-fx.ts.
+// WebGL2, three.js 0.170 to 0.187. The streaks come from precipfield.js. Front: fountain-fx.ts.
 import { DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import type { DirectionalLight, HemisphereLight, Scene, WebGLRenderer } from 'three';
 import { PRECIPFIELD } from '../precipfield.js';

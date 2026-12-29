@@ -127,7 +127,7 @@ export async function makeSceneCard(host: HTMLCanvasElement, ctx: Ctx, { scene: 
       if (fx) {
         cut = left === 'off' ? split : 0;
         speed = values.speed ?? 1;
-        const key = JSON.stringify([(sceneKeys ?? []).map(k => now[k]), values.view]);
+        const key = JSON.stringify([sceneKeys ? sceneKeys.map(k => now[k]) : now, values.view]);
         if (key !== sceneNow) { sceneNow = key; stale = true; }
         fx.set(now, left && left !== 'off' ? left : null, split);
       }

@@ -1,6 +1,70 @@
 {
  "date": "2026-12-28",
  "files": {
+  "farlights-tsl.js": {
+   "users": [
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "reflectprobe-tsl.js": {
+   "users": [
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "vehicles/compact-tsl.js": {
+   "users": [
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
+  "surfaces.js": {
+   "users": [
+    {
+     "id": "albedo",
+     "name": "Albedo",
+     "shelf": "main"
+    },
+    {
+     "id": "sorter",
+     "name": "Parcel sorter",
+     "shelf": "main"
+    },
+    {
+     "id": "carpark",
+     "name": "Robot car park",
+     "shelf": "main"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
+     "id": "transit",
+     "name": "Transit hub",
+     "shelf": "lab"
+    }
+   ],
+   "sites": [],
+   "hand": []
+  },
   "bakedlight-tsl.js": {
    "users": [
     {
@@ -18,6 +82,11 @@
      "id": "observatory",
      "name": "Observatory",
      "shelf": "main"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
     },
     {
      "id": "transit",
@@ -368,6 +437,11 @@
      "shelf": "lab"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -508,6 +582,28 @@
       },
       "hazeH": {
        "expr": "uHazeH"
+      }
+     }
+    },
+    {
+     "id": "eastvan",
+     "module": "sky",
+     "file": "eastvan/index.html",
+     "line": 100,
+     "values": {
+      "skHour": {
+       "expr": "v"
+      }
+     }
+    },
+    {
+     "id": "eastvan",
+     "module": "sky",
+     "file": "eastvan/index.html",
+     "line": 110,
+     "values": {
+      "skHour": {
+       "expr": "lerp(v0, v1, i / 24)"
       }
      }
     },
@@ -1665,7 +1761,7 @@
      "id": "wires",
      "module": "glow",
      "file": "wires/main.js",
-     "line": 2165,
+     "line": 2249,
      "values": {
       "threshold": {
        "expr": "mods.threshold"
@@ -1692,7 +1788,7 @@
      "id": "starchart",
      "module": "glow",
      "file": "starchart/src/gpu/render.ts",
-     "line": 795,
+     "line": 811,
      "values": {
       "threshold": {
        "expr": "0.9 * (1 + KNEE_LIFT * knee)"
@@ -2455,7 +2551,7 @@
      "id": "wires",
      "module": "grade",
      "file": "wires/main.js",
-     "line": 1567,
+     "line": 1651,
      "values": {
       "tint": [
        0,
@@ -3161,7 +3257,7 @@
      "id": "wires",
      "module": "output",
      "file": "wires/main.js",
-     "line": 1568,
+     "line": 1652,
      "values": {
       "curve": "ouFilmAces",
       "exposure": {
@@ -3879,6 +3975,11 @@
      "shelf": "lab"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab"
@@ -3947,6 +4048,25 @@
       "local": true,
       "dayAt": true,
       "photocell": false
+     }
+    },
+    {
+     "id": "eastvan",
+     "module": "daytime",
+     "file": "eastvan/alley-view.js",
+     "line": 7,
+     "values": {
+      "clock": true,
+      "hour": {
+       "expr": "time.hour"
+      },
+      "tau": {
+       "expr": "time.tau"
+      },
+      "presets": [],
+      "local": false,
+      "dayAt": false,
+      "photocell": true
      }
     },
     {
@@ -4315,15 +4435,6 @@
      "code": "const sk = skyAt(S.hour);\nfunU.uniform2f(u.uRes, rw, rh);\nconst fr = fun.frame++;"
     },
     {
-     "id": "eastvan",
-     "name": "East Van",
-     "shelf": "lab",
-     "note": "runs its own time of day, or skyAt() alone",
-     "file": "eastvan/index.html",
-     "line": 90,
-     "code": "function skyAt(v) {\nlet i = 1;\nwhile (i < SKY.length - 1 && SKY[i][0] < v) i++;"
-    },
-    {
      "id": "shiplaunch",
      "name": "Ship launch",
      "shelf": "lab",
@@ -4405,7 +4516,7 @@
      "id": "wires",
      "module": "clouds",
      "file": "wires/main.js",
-     "line": 677,
+     "line": 761,
      "values": {
       "phase": false,
       "shafts": true,
@@ -5305,6 +5416,11 @@
      "id": "whiteout",
      "name": "Whiteout",
      "shelf": "main"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
     },
     {
      "id": "transit",
@@ -6263,7 +6379,7 @@
      "id": "wires",
      "module": "guard",
      "file": "wires/main.js",
-     "line": 1673,
+     "line": 1757,
      "values": {
       "via": "bloomChain"
      }
@@ -7079,6 +7195,11 @@
      "shelf": "main"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
      "id": "emmerich",
      "name": "Emmerich Simulator",
      "shelf": "lab"
@@ -7170,6 +7291,11 @@
      "shelf": "main"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
      "id": "windfarm",
      "name": "Wind farm",
      "shelf": "lab"
@@ -7194,6 +7320,11 @@
      "id": "gasgiant",
      "name": "S 4417 b",
      "shelf": "main"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -7225,6 +7356,11 @@
      "id": "sonder",
      "name": "Sonder",
      "shelf": "main"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
     },
     {
      "id": "glasshouse",
@@ -7301,6 +7437,11 @@
     {
      "id": "cooling",
      "name": "Cooling towers",
+     "shelf": "lab"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
      "shelf": "lab"
     },
     {
@@ -7410,6 +7551,11 @@
      "shelf": "main"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
      "id": "jethover",
      "name": "Jet hover",
      "shelf": "lab"
@@ -7498,6 +7644,11 @@
      "id": "depanneur",
      "name": "Dépanneur",
      "shelf": "main"
+    },
+    {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
     }
    ],
    "sites": [],
@@ -7548,12 +7699,6 @@
      "name": "Beer pour",
      "shelf": "main",
      "by": "formula"
-    },
-    {
-     "id": "deepfield",
-     "name": "Deep Field",
-     "shelf": "main",
-     "by": "lens"
     },
     {
      "id": "fireworks",
@@ -7616,6 +7761,12 @@
      "by": "formula"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab",
+     "by": "lens"
+    },
+    {
      "id": "foghorn",
      "name": "Fog horn",
      "shelf": "lab",
@@ -7629,6 +7780,11 @@
     }
    ],
    "loads": [
+    {
+     "id": "deepfield",
+     "name": "Deep Field",
+     "shelf": "main"
+    },
     {
      "id": "depanneur",
      "name": "Dépanneur",
@@ -8121,6 +8277,11 @@
      "shelf": "lab"
     },
     {
+     "id": "eastvan",
+     "name": "East Van",
+     "shelf": "lab"
+    },
+    {
      "id": "epicycles",
      "name": "Epicycles",
      "shelf": "lab"
@@ -8301,7 +8462,7 @@
      "id": "wires",
      "module": "output",
      "file": "wires/main.js",
-     "line": 1568,
+     "line": 1652,
      "values": {
       "curve": 5
      }
@@ -8546,6 +8707,11 @@
     {
      "id": "gasgiant",
      "name": "S 4417 b",
+     "shelf": "main"
+    },
+    {
+     "id": "starchart",
+     "name": "Star Chart",
      "shelf": "main"
     }
    ],

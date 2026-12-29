@@ -1,6 +1,6 @@
 // Far mountains behind a diorama: flat outlines, one behind the other, that fade out at the foot.
 // They keep their true direction and their true angle over the horizon, on a ring round the block.
-// WebGL2, three.js 0.170. Front: ridge-fx.ts.
+// WebGL2, three.js 0.170 to 0.187. Front: ridge-fx.ts.
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MathUtils, Mesh, ShaderMaterial } from 'three';
 import type { HemisphereLight, Scene } from 'three';
 import { FARRIDGE_FX } from './ridge-fx.js';

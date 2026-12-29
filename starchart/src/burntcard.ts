@@ -7,12 +7,13 @@ export interface BurntCard { strip: TitleStrip | null; place?: TitlePlace; light
 
 const OFF: BurntCard = { strip: null, light: 0, typed: 9, soft: 1 };
 // The card burns on from its top line to its last in this many seconds; a line fades in SOFT of that.
+// The Dev rows Burn-on time and Burn-on edge give other values.
 const SECS = 1.5, SOFT = 0.14;
 // The last line starts this far into the burn-on.
 const LAST = 0.82;
 
 export function makeBurntCard(G: typeof import('three/webgpu'), stage: HTMLElement) {
-  let strip: TitleStrip | null = null, laid = '', seen: Element | null = null, from = 0, failed: Element | null = null;
+  let strip: TitleStrip | null = null, laid = '', seen: Element | null = null, from = 0, again = false, failed: Element | null = null;
   const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
   const range = document.createRange();
   const inks = new Map<string, number>(), rises = new Map<string, number>();
@@ -123,8 +124,10 @@ export function makeBurntCard(G: typeof import('three/webgpu'), stage: HTMLEleme
   }
 
   return {
+    /** Starts the burn-on again at the next frame. */
+    replay() { again = true; },
     /** The card's strip, place, light and burn-on for this frame. still shows it whole at once. */
-    read(canvas: HTMLElement, now: number, still: boolean): BurntCard {
+    read(canvas: HTMLElement, now: number, still: boolean, secs = SECS, soft = SOFT): BurntCard {
       const box = stage.querySelector<HTMLElement>('.cat-card--intro');
       // The veil dims and blurs the canvas: the page's card stays above it.
       if (!box || box === failed || stage.querySelector('.cat-veil.is-on')) {
@@ -135,6 +138,7 @@ export function makeBurntCard(G: typeof import('three/webgpu'), stage: HTMLEleme
       // The class stills the page's own flash and wipes, so the layout reads the same in every frame.
       box.classList.add('is-burnt-all');
       if (box !== seen) { seen = box; from = now; drop(); }
+      if (again) { again = false; from = now; }
       const at = box.getBoundingClientRect(), frame = canvas.getBoundingClientRect();
       const lay = `${Math.round(at.width)}|${Math.round(at.height)}|${Math.round(frame.height)}`;
       if (lay !== laid || !strip) {
@@ -148,7 +152,7 @@ export function makeBurntCard(G: typeof import('three/webgpu'), stage: HTMLEleme
         strip = drawnStrip(G, at.width, at.height, parts, { scale: Math.min(3, Math.max(1, (canvas as HTMLCanvasElement).height / frame.height || 2)), glow: 5 });
       }
       const place = titlePlace(strip, 1 / frame.height, 2 * (at.left - frame.left) / frame.width - 1, 1 - 2 * (at.top - frame.top) / frame.height, frame.width / frame.height);
-      return { strip, place, light: Number(getComputedStyle(box).opacity), typed: still ? 9 : (now - from) / 1000 / SECS, soft: SOFT };
+      return { strip, place, light: Number(getComputedStyle(box).opacity), typed: still ? 9 : (now - from) / 1000 / Math.max(0.05, secs), soft };
     },
     dispose() { drop(); seen = null; },
   };

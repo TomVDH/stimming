@@ -53,6 +53,7 @@
  * @property {string} why The error's own words, after a failure.
  * @property {string} size
  * @property {boolean} shown
+ * @property {boolean} [retry] It failed to load; leaving the card frees it for a new try.
  */
 
 /**
@@ -174,6 +175,9 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
         if (open) { fell = `${card.stage(side.values)} did not load: ${e.message}. ${card.fallbackName} draws the picture.`; onFall(to); return; }
       }
       onState();
+      // The next draw after this card is left tries again.
+      if (slots.get(key) === s && s !== cur) { s.canvas.remove(); slots.delete(key); }
+      else if (slots.get(key) === s) s.retry = true;
     });
     return s;
   }
@@ -236,7 +240,10 @@ export function cardFrame({ view, base, shared, reduced, post, onState, onView, 
   function draw() {
     if (!now) return;
     const { card, right, left, split } = now, key = loads(card, right) ? keyOf(now.id, card, right) : 'shared';
-    if (cur && cur.key !== key) { endTwin(); hide(cur); }
+    if (cur && cur.key !== key) {
+      endTwin(); hide(cur);
+      if (cur.retry) { cur.canvas.remove(); slots.delete(cur.key); }
+    }
     if (twin && left && twin.key !== keyOf(now.id, card, left)) endTwin();
     if (!loads(card, right)) cur = bench;
     else {

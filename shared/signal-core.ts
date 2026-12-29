@@ -4,7 +4,7 @@ import { inspectBar } from './control-inspect.js';
 // Signal Stim core: the state of every bar control, with no markup.
 // initPage builds it and hands its handles to the toy.
 // shared/signal.js draws the bar from the same spec and acts through these handles.
-// Spec: docs/plans/bar-v3.md. The handles came from Bar v2; their names stay.
+// Spec: docs/reference/bar.md. The handles came from Bar v2; their names stay.
 // Storage is optional; private windows can refuse it.
 const store = {
     /** @param {string} k */
@@ -374,4 +374,22 @@ export function barCore(stage: HTMLElement, spec: import('./stim.js').BarSpec, {
         onChange(fn: () => void) { listeners.add(fn); },
     };
     return { ui, core };
+}
+/** Bind a Dev slider to a live signal. The button names the current mode. */
+export function autoMode(row: HTMLElement, label: string, mode: { manual(): boolean; toggle(): void }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sg-btn sg-auto';
+    const show = () => {
+        const manual = mode.manual();
+        b.textContent = manual ? 'Manual' : 'Auto';
+        b.title = manual ? `Let the weather set ${label}` : `Hold ${label} at this value`;
+        b.setAttribute('aria-label', `${label}: ${b.textContent}`);
+        b.setAttribute('aria-pressed', String(manual));
+    };
+    b.addEventListener('click', () => { mode.toggle(); show(); });
+    row.firstElementChild!.after(b);
+    row.classList.add('sg-driven');
+    show();
+    return show;
 }

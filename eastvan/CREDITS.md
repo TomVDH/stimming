@@ -2,7 +2,7 @@
 
 Every asset that is not written for this toy has a row here.
 
-The bake pipeline is retired. Its scripts and raw inputs were removed; the paths below identify the original sources of the baked data still used by the toy.
+The Drive's bake pipeline is retired. Its scripts and raw inputs were removed; the paths below identify the original sources of the baked data still used by the toy.
 
 ## City data: the Drive
 
@@ -33,6 +33,46 @@ Notes:
 - Shop signs show the business names on record (Tom, 2026-11-14), as plain text, with no logos. The names belong to their businesses.
 - The building outlines and heights date from 2009.
 - The toy is not endorsed by the City of Vancouver.
+
+## City data: the View
+
+`eastvan/bake/view.mjs` bakes these inputs into `eastvan/data/view.bin`, the file the View loads. `eastvan/bake/map.mjs` bakes them into `eastvan/data/map.json` for the top-down map. The raw inputs stay local. Tom approved both on 2026-12-24.
+
+| File | Source | Author | Licence | Fetched |
+|---|---|---|---|---|
+| `bake/raw/osm/*.json` (building outlines, heights, floors) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
+| `bake/raw/map/roads.json` (streets and alleys round the Drive) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-24 |
+| `bake/raw/east/*.json` (all East Van buildings, alleys and streets) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-25 |
+| `bake/raw/dem/w124.tif` (heights on a 30 m grid; 30.5 MB) | <https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W124_00_DEM/Copernicus_DSM_COG_10_N49_00_W124_00_DEM.tif> | DLR, Airbus Defence and Space, ESA | Copernicus WorldDEM-30 licence, free with credit | 2026-12-24 |
+
+The Blender scene (`eastvan/blender/`) also uses:
+
+| File | Source | Author | Licence | Fetched |
+|---|---|---|---|---|
+| `bake/raw/port/port.json` (crane rails, piers, silos and yards at the port) | <https://www.openstreetmap.org/copyright> via the Overpass API | OpenStreetMap contributors | ODbL 1.0 | 2026-12-25 |
+| `bake/raw/roofs/downtown.geojson` (5,226 measured roof pieces, downtown; 3.9 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
+| `bake/raw/roofs/strathcona-dtes.geojson` (2,396 measured roof pieces, Strathcona and the Downtown Eastside; 1.6 MB; approved by Tom) | <https://opendata.vancouver.ca/explore/dataset/building-footprints-2009/> | City of Vancouver | Open Government Licence – Vancouver 1.0 | 2026-12-25 |
+
+`eastvan/blender/` turns the port, roof, map and height inputs into `eastvan/data/alley.bin.gz`, the file that the View (stop 6 of `eastvan/index.html`) loads. The annex below the scene links to all three sources under Attributions.
+
+The height map is resampled and warped for the picture, so the licence asks for the line for adapted data: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved". It also asks for this one: "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30." ([licence](https://docs.sentinel-hub.com/api/latest/static/files/data/dem/resources/license/License-COPDEM-30.pdf), article 6).
+
+### Trees
+
+| Files | Source | Author | Licence | Use |
+|---|---|---|---|---|
+| `shared/tex/leaf-sprigs.png`, and the 136 yard trees in `eastvan/data/alley.bin.gz` | [Realistic Trees Collection](https://sketchfab.com/3d-models/realistic-trees-collection-fe67c886eebf4bcb988d7c45e69995ad) | Jungle Jim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Changed by `eastvan/blender/sprigs.py`: four sprigs baked to tone, rim and cover; four trees at three levels, each a light trunk and limbs with 48 to 260 leaf cards. Tom supplied the file, 2026-12-28; it stays out of the repo |
+
+Looked at only, with nothing copied and no picture kept:
+
+| Source | For |
+|---|---|
+| [Vancouver Lookout, Harbour Centre](https://commons.wikimedia.org/wiki/File:Vancouver_Lookout,_Harbour_Centre.jpg) and [Harbour Centre, 2022](https://commons.wikimedia.org/wiki/File:Vancouver_(BC,_Canada),_Harbour_Centre_--_2022_--_1860.jpg), Wikimedia Commons | The model of Harbour Centre |
+| [Vancouver Downtown Skyline](https://commons.wikimedia.org/wiki/File:Vancouver_Downtown_Skyline_(53442520791).jpg), Wikimedia Commons | The bands on the tower walls |
+| [Scotia Tower Vancouver 2015](https://commons.wikimedia.org/wiki/File:Scotia_Tower_Vancouver_2015.jpg), Wikimedia Commons | The model of Scotia Tower |
+| Google Street View, five lanes, 2026-12-26 | Notes on what stands in a lane: `docs/research/east-van-alleys/what-stands-in-a-lane.md` |
+
+The cars, the pickup and the trolleybus are this project's own shared models. The View is not endorsed by the City of Vancouver, the Copernicus programme or any other source.
 
 ## Textures: the realistic postcard
 

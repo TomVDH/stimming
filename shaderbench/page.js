@@ -683,7 +683,7 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.shaderbench.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 // A card that joined another: its old address and its copy checks open the other.
-const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water', post3: 'picture' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+const JOINED = { filmgl: 'film', finish: 'film', flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water', post3: 'picture' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's groups, in step order: Systems first; the modules with no picture come last.
 const GROUPS = pickerGroups(BENCH, FAMILIES);
@@ -942,7 +942,7 @@ function benchList() {
       const a = e.target.closest('[data-card]'), c = e.target.closest('[data-copy]');
       // A link opens the other card on its own Wiring tab.
       if (a) { e.preventDefault(); go(a.dataset.card); }
-      if (c) navigator.clipboard?.writeText(w.systems.find(x => x.id === c.dataset.copy).code).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); });
+      if (c) navigator.clipboard?.writeText(c.closest('.cp').querySelector('pre').textContent).then(() => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1200); });
     });
   } else if (tab === 'copies') {
     const hand = plain ? DATA.plainHand ?? [] : TOYS[BENCH[benchId].file]?.hand ?? [];

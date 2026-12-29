@@ -1,5 +1,5 @@
 // The lamps of a diorama: slim heads on arms and posts, their glowing faces, and the places that the lamps' light comes from.
-// soft.ts works out the light itself. WebGL2, three.js 0.170.
+// soft.ts works out the light itself. WebGL2, three.js 0.170 to 0.187.
 import { BoxGeometry, Color, CylinderGeometry, ExtrudeGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Shape, Vector2, Vector3 } from 'three';
 import type { Material, Scene } from 'three';
 import type { Parts, Tone } from './parts.js';

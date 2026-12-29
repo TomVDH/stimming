@@ -19,3 +19,6 @@ The plan: docs/plans/dev-sheet-tree.md. Nothing is built. Each step needs Tom's 
 - [ ] Step 4: search
 - [ ] Step 5: Reset for each module
 - [ ] Step 6: on for every toy; DESIGN.md and shared-fx.md follow
+
+2026-12-29: joined with main (three shared files, both sides kept). Albedo's sheet, the marks, the Changed switch and set back work in a cloud browser; Fireworks and Prism keep the flat list. Draft PR open. Tom looks at steps 2 and 3 before step 4.
+Seen: the open line's chevron is almost invisible on its white box.

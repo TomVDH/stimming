@@ -1,6 +1,6 @@
 // A ship's own materials: real paint, alloy, deck, rubber and glass, on the relief tiles of surfaces-gl.ts.
 // kit.ts gives each part its colour, its lamps and its moves. This file adds the surface.
-// WebGL2, three.js 0.170: GLSL that patches a built-in physical material.
+// WebGL2, three.js 0.170 to 0.187: GLSL that patches a built-in physical material.
 import type { MeshPhysicalMaterial, WebGLProgramParametersWithUniforms } from 'three';
 import type { SurfacesGL } from '../surfaces-gl.js';
 import type { Finish } from './kit.js';

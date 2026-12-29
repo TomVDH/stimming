@@ -1,5 +1,5 @@
 // The shared vehicles: cars, vans, a bicycle, buses, trolleybuses, a tram, seven trains, a subway train, two metros, a light train, an intercity train, a shunter, a freight train and a ferry, at true size.
-// WebGL2, three.js 0.170. Units are metres. This file loads all the models.
+// WebGL2, three.js 0.170 to 0.187. Units are metres. This file loads all the models.
 // A toy with cars only imports car.js by itself.
 //
 // Use:
@@ -36,6 +36,7 @@ import { subCab, subMid } from './subway.js';
 import { makeBeams } from './beams.js';
 import { makeBoxes } from './trace.js';
 import type { MirrorArea } from './trace.js';
+import { capped } from './rig-tsl.js';
 import { shunter } from './shunter.js';
 import { trainCab, trainMid } from './train.js';
 import { tramCab, tramFold, tramHung, tramMid } from './tram.js';
@@ -49,7 +50,10 @@ const BODIES: Record<BodyId, (wire?: number, livery?: Livery) => void> = { cityB
 
 /** A plain room for metal, paint and glass to mirror. */
 export function plainRoom(renderer: WebGLRenderer): Texture {
-  const pmrem = new PMREMGenerator(renderer), room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const pmrem = new PMREMGenerator(renderer), walls = new RoomEnvironment();
+  // Newer three.js puts its room lower, which moves the highlights on the paint.
+  walls.position.y = 0;
+  const room = pmrem.fromScene(walls, 0.04).texture;
   pmrem.dispose();
   return room;
 }
@@ -131,7 +135,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
     cars(kind: CarKind, count: number): Cars {
       // The rare car is the close-up model. Rays meet its far model, so the traced picture stays cheap.
       const rare = kind === RARE.kind, turns = { value: new Vector2() }, calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      const { group, body, wb, track, length } = makeCar(place.keep, { kind, paint: rare ? RARE_PAINT : 0xffffff, finish: rare ? 'metal' : 'gloss', seed: SEED, rig: true, far: !rare, lamps: look.lamps, signals: turns });
+      const { group, body, wb, track, length } = capped(() => makeCar(place.keep, { kind, paint: rare ? RARE_PAINT : 0xffffff, finish: rare ? 'metal' : 'gloss', seed: SEED, rig: true, far: !rare, lamps: look.lamps, signals: turns }));
       const spots = new InstancedBufferAttribute(new Float32Array(16 * count), 16), tint = new InstancedBufferAttribute(new Float32Array(3 * count), 3);
       const ride = new InstancedBufferAttribute(new Float32Array(4 * count), 4), glow = new InstancedBufferAttribute(new Float32Array(count), 1);
       // Each copy's indicators: the light of the left ones, then of the right ones.
@@ -159,7 +163,7 @@ export function makeVehicles({ values = { ...VEHICLES_FX.defaults }, mirror, ...
       const meshes = copies(group, rare ? null : body);
       let n = 0, drawn = 0;
       // The rare car is the close-up model near the eye, and the far model from a distance. The far model casts the shadow and meets the rays, so the close one costs only where it shows.
-      const far = rare ? makeCar(place.keep, { kind, paint: RARE_PAINT, finish: 'metal', seed: SEED, rig: true, far: true, lamps: look.lamps }) : null, plain = far ? copies(far.group, null) : meshes;
+      const far = rare ? capped(() => makeCar(place.keep, { kind, paint: RARE_PAINT, finish: 'metal', seed: SEED, rig: true, far: true, lamps: look.lamps })) : null, plain = far ? copies(far.group, null) : meshes;
       if (far) {
         const close = (eye: Camera) => { const e = spots.array, c = eye.matrixWorld.elements, away = Math.hypot(e[12] - c[12], e[13] - c[13], e[14] - c[14]); return length * (eye as PerspectiveCamera).projectionMatrix.elements[5] / 2 / Math.max(1, away) > CLOSE; };
         // A pass draws one of the two. The count comes back after it, for the shadow and the rays.

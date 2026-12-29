@@ -1,16 +1,16 @@
 # TypeScript standard
 
 How to port a toy to TypeScript, and the rules for a TypeScript toy. Terms follow `GLOSSARY.md`.
-Policy: `docs/code-health.md` decisions 8 to 10 (Tom, 2026-11-16). Base code rules: `docs/standards/code.md`.
+Policy: `docs/code-health.md`, decisions 8 to 10. Base code rules: `docs/standards/code.md`.
 When this file and the shipped code disagree on a fact, the code wins: fix this file.
 
 ## Scope
 
 - This standard applies to toys. Every toy moves to TypeScript, one toy at a time, in its own chat.
 - The core shell, live menu and shared UI timing use strict TypeScript. Sibling `.js` files are generated at their existing URLs. Domino, Glass and Fruit icons and their kit/mount helpers also use TypeScript. Other icon implementations, renderer helpers, annex and legacy menus remain JavaScript until their separate ports.
-- A new shared FX module is written in strict TypeScript (Tom, 2026-12-06; `docs/code-health.md` decision 15). It builds to a sibling `.js` at the same URL, as the shell does. The existing `.js` FX modules stay as they are. See Shared FX modules below.
+- A new shared FX module is written in strict TypeScript (`docs/code-health.md`, decision 15). It builds to a sibling `.js` at the same URL, as the shell does. The existing `.js` FX modules stay as they are. See Shared FX modules below.
 - Port a toy when its chat does real work on it. Never port toys as a sweep.
-- A new toy starts in TypeScript from its first commit (`docs/plans/release-ready.md`, check 3).
+- A new toy starts in TypeScript from its first commit.
 
 ## Layout
 
@@ -35,19 +35,19 @@ Do the steps in this order. One commit holds the full port.
 3. Add `<id>/tsconfig.json` (copy of `fakecash/tsconfig.json`). `tools/check.mjs` finds the toy by `src/main.ts` and `tsconfig.json`. It needs no script entry.
 4. Fix each strict error with a type, not with `any` (see Type rules).
 5. Run `npm run build`, then `npm run check`. The check must report 0 errors for every project.
-6. Check the toy in the in-app pane on Tom's dev server. The frame must be the same (decision 12: a shift of 1/255 on a few pixels counts as the same). The console must stay clean.
+6. Check the toy in a browser (`docs/standards/process.md`, Checks). The frame must be the same: a shift of 1/255 on a few pixels counts as the same. The console must stay clean.
 7. If the toy had a checked `<id>/main.js` (foghorn, eyes, rain, dijkstra), delete it and remove its folder from the root `tsconfig.json` `include`.
 8. Update the toy's row in `docs/plans/ports.md` and its toy doc in the same commit.
 
 ## For the agent that does the port
 
-Ports are mechanical work. Any agent can do them (Kimi included). These rules apply to each port.
+Ports are mechanical work. Any agent can do them. These rules apply to each port.
 
 1. Port one toy per bean and per commit. Find or create the bean first (`beans prime`). Name it "`<Toy>`: port to TypeScript".
 2. Port only the toys Tom names (`docs/plans/ports.md`: one toy at a time, when Tom picks it). A TypeScript port is only the TypeScript step. Adopt no shared module in the same commit.
 3. Touch only that toy's folder, its doc, its `ports.md` row, and the bean. Other chats share this checkout: leave their changes alone.
 4. Commit only through `tools/commit.sh`. Message: `<Toy>: port to TypeScript (<bean-id>)`.
-5. Never start a server or a browser. Tom's dev server on port 8000 rebuilds the toy.
+5. On the Mac, never start a server or a browser: the dev server on port 8000 rebuilds the toy. Elsewhere: `docs/standards/process.md`, Checks.
 
 Stop, and ask Tom, when:
 
@@ -56,7 +56,7 @@ Stop, and ask Tom, when:
 - the toy holds guarded code (Railgun's clouds, any file that `tools/commit.sh` guards),
 - the frame, the sound or the console changes after the port.
 
-When you cannot do the frame check (step 6), commit the port. Leave the bean in-progress with the open item `- [ ] Frame check in the in-app pane`. A Claude chat or Tom does that check.
+When you cannot do the frame check (step 6), commit the port. Leave the bean in-progress with the open item `- [ ] Frame check in a browser`. A Claude chat or Tom does that check.
 
 Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any `as` or `!` added and why, and what is still open.
 
@@ -68,7 +68,7 @@ Report per toy: bean id, commit, file count in `src/`, strict errors fixed, any 
 - When modules build scene parts at import, their load order is fixed. Chain them: each module's first import is the module before it. `main.ts` imports the last one.
 - Put a plain GLSL chunk in a `.glsl` file next to its module. Copy `railgun/src/glsl.d.ts` into the toy's `src/`. A shader that splices chunks with `${}` stays in TypeScript.
 - Test hooks (`window.__qa`) live in one `qa.ts`.
-- The split recipe and its tools live in [../guides/split-toy.md](../guides/split-toy.md).
+- The split recipe and its tools live in `docs/reference/split-tool.md`.
 
 ## Type rules
 

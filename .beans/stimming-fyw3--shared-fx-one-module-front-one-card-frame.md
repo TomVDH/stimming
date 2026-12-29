@@ -5,9 +5,10 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-19T11:44:05Z
-updated_at: 2026-12-20T14:27:01Z
+updated_at: 2026-12-29T06:04:10Z
 parent: stimming-vmj5
 ---
+
 
 Tom, 2026-12-19: "I am noticing divergence and not quite clean modularization and set up of our shared fx cards".
 
@@ -54,7 +55,24 @@ For step 5: Fog volume at Density 1 is nearly the same as at 0 on the night sea 
 
 Steps 1 to 3, the Grade card (stimming-rh6k), the Clouds and Operator camera cards (stimming-tjsk, stimming-njfm) and the Albedo quay view (stimming-hpb8) are merged into main (Tom: 'comit puish and merge all -- even if WIP'). No PR and no `/code-review`: the plan asked for both.
 
-- [ ] Run `/code-review` over the merged range
+- [x] Run `/code-review` over the merged range
 - [ ] Pilots: Star Chart first. Its WebGL2 film is wired by hand, its `devFilm` stub has no `setMedium` or `setLens`, and `render.ts` has a gate weave of its own. Deep Field keeps its own grain off while filming
 - [ ] Steps 4 to 8: stimming-ntro, stimming-iqo7, stimming-hhw0, stimming-62n2, stimming-odns
 - [ ] Waiting for Tom: stimming-a5o3 (Reset in toys), stimming-w6ks (Film `was` option), stimming-skru (AgX turns greys blue), the WebGPU blur cap (stimming-8iij)
+
+## Code review fixes, 2026-12-28
+
+The review of 2026-12-20 covers 204d14379 to 189b9ce47. Its fixes are carried over to main at a4039aaaf, and the lab part to shaderbench/.
+
+- AgX: some White point and Contrast settings gave a white picture.
+- Operator camera: the pan ran away at the shortest lag.
+- Film on WebGPU, finish in the toy's frame: a medium with halation and no body now draws the halation once.
+- fxrows.ts: a Dev value stored under a key's old module moves to the new one, so Reset and Copy FX see it.
+- Shader bench: a card that failed loads again on the next visit; closed benches drop their listeners; Compare and Parts keep the focus; `?m=filmgl` and `?m=finish` open Film; a drag on Operator camera no longer turns one half of Compare.
+- Credits: ARRI's false colour layout.
+
+Left out, as main has its own version: a single light's flare (`filmRig`), `&gl` and `&gpu` in the address, the `surfaces.ts` row, the drag rule of Clouds.
+
+Checked: 119 type projects pass. Three tests fail, and the same three fail on clean main: query-flags, benchdocs, the bench tile list. Film, Fog on WebGL2, Operator camera and Grade seen in the pane.
+
+- [ ] Planetarium on a probe camera loses its grain and halation when a medium is set. Toy side: for the Planetarium pilot.

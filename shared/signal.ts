@@ -1,4 +1,5 @@
 import type { BarSpec, BarUI, ChoiceOption, ActionSpec, SettingRow, SliderSpec, ControlHandle } from './stim.js';
+import { autoMode } from './signal-core.js';
 interface Sheet { el: HTMLDivElement & { _run?: number }; anchor: HTMLElement; flash: HTMLElement; pop: boolean; open(on: boolean): void; }
 type SheetPart = (cls: string, title: string, anchor: HTMLElement, pop?: boolean) => Sheet;
 type Option<T> = Omit<ChoiceOption, 'value'> & { value: T };
@@ -7,11 +8,11 @@ import type { ToyInfo } from './shell-types.js';
 
 import { UI_STEP } from './ui-motion.js';
 // Signal Stim: one bar at the foot of the stage, no boxes, in the intro's beats.
-// Spec: docs/plans/bar-v3.md.
+// Spec: docs/reference/bar.md.
 // It is the bar of every toy with a bar spec; no toy sets a flag (Tom, 2026-11-17).
 // It draws from the bar spec and acts through the core's handles (signal-core.js).
 // So the spec, the keys, the stored values and the toy's code stay as they are.
-// Tom's rulings, 2026-11-16 and 2026-11-17: DESIGN.md (Rulings).
+// Tom's decisions, with dates: docs/decisions.md (Look and UI).
 import { sound, quality, setQuality, calm, setCalm, onCalm, keyWord, onTouch, SOUND_SVG, SLIDERS } from './stim.js';
 import { wayBack } from './wayback.js';
 import { ACCESS_GLYPH, motionChosen, setAccess } from './motion.js';
@@ -438,6 +439,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             });
             el.append(input, v);
             markChanged(el, row, handle);
+            if (row.auto) syncers.push(autoMode(el, row.label, row.auto));
             return el;
         }
         
@@ -778,8 +780,9 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             if (spec.dev?.some(r => r.id.includes('.'))) {
                 const fxText = async () => {
                     const [{ fxJson }, { DEV_ROWS }] = await Promise.all([import('./fx-presets.js'), import('./devrows.js')]);
-                    const rows = spec.dev!.map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));
-                    return fxJson(id, rows, Object.keys(DEV_ROWS));
+                    const rows = spec.dev!.filter(r => r.fxExport === undefined).map(r => ({ id: r.id, value: ui.setting(r.id)?.value, step: (r as { step?: number }).step }));
+                    const systems = spec.dev!.flatMap(r => r.fxExport ? [r.fxExport()] : []);
+                    return fxJson(id, rows, Object.keys(DEV_ROWS), systems);
                 };
                 const flash = (b: HTMLElement, word: string, was: string) => { b.textContent = word; setTimeout(() => { b.textContent = was; }, 1200); };
                 const copy = btn('sg-word', 'Copy FX');

@@ -59,14 +59,14 @@ _Avoid_: stage (for the release stage, a load stage or an intro beat)
 A toy's maturity mark in `toys.json`: alpha, beta or none.
 
 **Signal Stim**:
-The control bar style at the foot of the stage, formerly Bar v3 (renamed by Tom, 2026-11-30), built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`). Bar v2, the corners shell before it, is gone (2026-11-30).
+The control bar style at the foot of the stage, formerly Bar v3, built from the toy's `bar` spec (`shared/signal-core.js`, `shared/signal.js`).
 _Avoid_: Bar v3 (old name), v3 (alone), Signal (alone, in prose to visitors)
 
 **Signal Stim Lite**:
-The look of the intro's test strip and its menus: one dark row of small caps buttons with white pressed states. A dev-only style, named for dev talk (Tom, 2026-12-14). No public page uses it.
+The look of the intro's test strip and its menus: one dark row of small caps buttons with white pressed states. A dev-only style, named for dev talk. No public page uses it.
 
 **Old bar**:
-The earlier control bar under the stage. Gone since 2026-11-30: every page uses Signal Stim.
+The earlier control bar under the stage. Gone: every page uses Signal Stim.
 _Avoid_: v1, skeleton v1
 
 **Sheet**:
@@ -114,7 +114,7 @@ A toy's own colour. In the intro it is the logo's ink.
 ## Builds and versions
 
 **Fresh**:
-A toy's one build at `index.html`. Classic builds (`legacy.html`) are gone (Tom, 2026-11-30).
+A toy's one build at `index.html`. Classic builds (`legacy.html`) are gone.
 
 **Port**:
 A toy moves to a new base (library set, renderer or bar). The old page does not stay.
@@ -213,7 +213,7 @@ Quality joined with the slow-frame watch: High, Standard or Low.
 ## Shader bench
 
 **FX lab**:
-The Shader bench's name until 2026-12-24 (Tom: "We will be renaming the FX card shared bench ... to the shader bench"). `fxlab/` redirects to `shaderbench/`.
+The Shader bench's name before the rename. `fxlab/` redirects to `shaderbench/`.
 _Avoid_: FX lab, FX card (in new text)
 
 **Card**:

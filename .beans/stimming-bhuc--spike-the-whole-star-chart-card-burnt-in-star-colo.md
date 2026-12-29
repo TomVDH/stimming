@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-28T09:22:16Z
-updated_at: 2026-12-28T09:53:40Z
+updated_at: 2026-12-28T23:25:32Z
 parent: stimming-f492
 ---
 
@@ -38,3 +38,19 @@ The question: how does the whole card look and read when it stands in the pictur
 - Tom, same day: 'S-tier toys wil lget special burn in effects (gas giant etc)'.
 
 - Tom, 2026-12-28: 'turn the burnt in ui off for now for prod -- ut we will iterate on it further'. The spike runs only under ?dev; a stored Dev row cannot turn it on in the plain page. The burnt name (stimming-ksja) stays live.
+
+- Tom, 2026-12-28: 'Tune the burn-on'. Dev rows Burn-on time, Burn-on edge and a Replay button; the defaults are as before (1.5 s, 0.14). Stills at 6 s show the lines come up from the top. Finding: the card leaves at its own time, so a long burn-on can end before the last line.
+
+- Tom, 2026-12-28: 'Keep the defaults'. The burn-on stays at 1.5 s with an edge of 0.14.
+
+## The article through the pass (Tom, 2026-12-28: 'Yes, the article')
+
+- [x] starchart/src/burntart.ts paints the article's text in view on one strip; burntink.ts holds the text helpers it shares with the card
+- Finding: the page's dark ground (.cat-art::before) lies over the canvas and dimmed the burnt text unevenly. It is off for the burnt article; the pass's own shade stands in.
+- Finding: with that ground off, lines that cross the bright disc are harder to read.
+- Finding: a bar with dark text (an egg's title, a wipe, the name's flash) is painted as a bar with the text cut out.
+- Finding: the strip is made again at each scroll step. The cost while scrolling is not measured.
+- Photos and the source link stay page parts with the filter.
+- Not judged: the open and close motion, scrolling by hand, a phone.
+
+- Tom, 2026-12-28, on the article through the pass: 'shae way too strong looks like shit -- undo'. Undone: the article is a page part with the filter again, on the page's own dark ground. burntart.ts and burntink.ts are gone. Lesson: the pass's shade behind a block as large as the article reads far too strong.

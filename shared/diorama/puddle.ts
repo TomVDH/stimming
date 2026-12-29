@@ -1,5 +1,5 @@
 // The scene as a wet street mirrors it: one more view, from under the road, at half the size.
-// WebGL2, three.js 0.170. wetground.ts reads the picture. Front: puddle-fx.ts.
+// WebGL2, three.js 0.170 to 0.187. wetground.ts reads the picture. Front: puddle-fx.ts.
 import { Camera, Color, DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, PerspectiveCamera, Plane, PlaneGeometry, Scene, ShaderMaterial, UnsignedIntType, Vector3, Vector4, WebGLRenderTarget } from 'three';
 import type { HemisphereLight, WebGLRenderer } from 'three';
 import { WETGROUND_FX } from '../wetground-fx.js';
