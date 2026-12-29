@@ -328,7 +328,7 @@ function tag(spec: Spec, g: Group, x: number, h: number, rad: number) {
   pen.strokeStyle = hex(t.fg); pen.lineWidth = 6; pen.strokeRect(8, 8, c.width - 16, c.height - 16);
   pen.fillStyle = hex(t.fg); pen.textAlign = 'center'; pen.textBaseline = 'middle';
   const lh = (c.height - 24) / t.lines.length;
-  pen.font = `bold ${Math.round(lh * 0.72)}px "B612 Mono", monospace`;
+  pen.font = `bold ${Math.round(lh * 0.72)}px "Iosevka Term Slab", monospace`;
   t.lines.forEach((line, i) => pen.fillText(line, c.width / 2, 12 + lh * (i + 0.5)));
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace;
