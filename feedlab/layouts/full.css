@@ -11,7 +11,6 @@
 .sp-d .d-slot::before { content: ""; position: absolute; inset: -4px; background: #fff; scale: 0 1; }
 .sp-d .d-slot.is-held::before { scale: 1; transition: scale 0.1s steps(3, end); }
 .sp-d .d-slot img { position: relative; width: 100%; height: 100%; max-width: none; object-fit: contain; }
-@keyframes d-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; filter: brightness(0) invert(1); } 100% { opacity: 1; filter: none; } }
 .sp-d .d-dial.is-on .d-slot:not(.is-lit) img { opacity: 0.13; }
 .sp-d .d-dial.is-on .d-slot.is-lit img { animation: ly-hit 0.1s steps(1, end); }
 

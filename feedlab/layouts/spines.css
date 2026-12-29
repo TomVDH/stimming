@@ -1,1 +1,58 @@
-/* 5 */
+/* 5: slices of pictures, side by side. */
+.sp-c5 .c5-top { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 22px var(--gut) 20px; box-sizing: border-box; height: 92px; }
+.sp-c5 .c5-ctl { display: flex; align-items: center; gap: 22px; }
+.sp-c5 .c5-sides { --ui-fs: 24px; }
+.sp-c5 .c5-rolls .w { height: 40px; padding: 0 5px; font-size: 13px; }
+.sp-c5 .c5-rolls .sm-hex-chip { width: 26px; height: 26px; }
+.sp-c5[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c5 .c5-row { display: flex; height: calc(var(--H) - 92px); }
+.sp-c5 .c5-sp { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; outline: none; transition: flex-basis 0.2s steps(6, end), flex-grow 0.2s steps(6, end); }
+.sp-c5 .c5-sp.is-first { margin-left: 9px; }
+.sp-c5 .c5-sp img { position: absolute; left: 50%; top: 0; translate: -50% 0; height: 100%; width: auto; max-width: none; aspect-ratio: 1; object-fit: cover; }
+.sp-c5 .c5-sp.is-held { flex: 0 0 var(--open); }
+.sp-c5 .c5-name { position: absolute; z-index: 4; bottom: calc(var(--rv) + 8svh); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+.sp-c5 .c5-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
+.sp-c5 .c5-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c5 .c5-name .ly-nl i { color: oklch(0.36 0.014 275); }
+.sp-c5 .c5-cut { position: relative; display: flex; gap: clamp(4px, 0.9vw, 14px); height: 56svh; }
+.sp-c5 .c5-cut > i { display: block; min-width: 2px; }
+.sp-c5 .c5-cut .c5-name { left: var(--gut); bottom: -28px; align-items: flex-start; }
+.sp-c5 .c5-read { padding: 92px var(--gut) 30px; }
+.sp-c5 .c5-part { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 26px; margin-bottom: 64px; }
+.sp-c5 .c5-part > i { background-size: auto 100%; }
+.sp-c5 .ly-part { margin: 0; }
+.sp-c5 .c5-part .ly-text { max-width: none; columns: 3; column-gap: 40px; }
+.sp-c5 .c5-three { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 40px; }
+.sp-c5 .ly-song { flex-wrap: wrap; }
+.sp-c5.is-bare .ly-one { max-width: 26ch; }
+.sp-c5.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); }
+.sp-c5 .ly-foot { padding-inline: var(--gut); }
+.sp-c5 .c5-pin { position: sticky; top: 0; z-index: 3; background: var(--bg); padding-bottom: 14px; }
+.sp-c5 .c5-pin .c5-row { height: 34svh; }
+.sp-c5 .c5-pin .c5-name { left: var(--gut); bottom: 0; align-items: flex-start; }
+.sp-c5 .c5-row.is-on .c5-sp { flex-grow: 0.06; opacity: 0.35; }
+.sp-c5 .c5-row.is-on .c5-sp.is-lit { flex-grow: 6; opacity: 1; }
+.sp-c5 .c5-cred { padding: 40px var(--gut) 0; }
+.sp-c5 .c5-state { columns: 2; column-gap: 56px; margin-bottom: 50px; }
+.sp-c5 .c5-list { columns: 4; column-gap: 34px; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .sp-c5 .c5-top { padding: 16px 20px; height: auto; min-height: 76px; flex-wrap: wrap; gap: 6px; }
+  .sp-c5 .c5-ctl { display: contents; }
+  .sp-c5 .c5-sides { --ui-fs: 16px; margin-right: -10px; }
+  .sp-c5 .c5-rolls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: calc(100% + 24px); margin: 0 -12px; }
+  .sp-c5 .c5-rolls .w { flex: none; }
+  .sp-c5[data-page="menu"] { height: auto; overflow: visible; }
+  .sp-c5[data-page="menu"] .c5-row { flex-direction: column; height: auto; }
+  .sp-c5[data-page="menu"] .c5-sp { flex: none; height: 46px; transition: height 0.2s steps(6, end); }
+  .sp-c5[data-page="menu"] .c5-sp.is-held { height: 270px; flex: none; }
+  .sp-c5[data-page="menu"] .c5-sp.is-first { margin: 9px 0 0; }
+  .sp-c5[data-page="menu"] .c5-sp img { top: 50%; width: 100%; height: auto; translate: -50% -50%; }
+  .sp-c5[data-page="menu"] .c5-sp:not(.is-held)::after { content: attr(aria-label); position: absolute; left: 20px; bottom: 10px; font: 700 14px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; color: #fff; text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 14px var(--bg); }
+  .sp-c5[data-page="menu"] .c5-name { left: 20px; bottom: 16px; align-items: flex-start; }
+  .sp-c5 .c5-name .ly-sub { font-size: 14px; }
+  .sp-c5 .c5-cut { height: 34svh; }
+  .sp-c5 .c5-part { grid-template-columns: 8px minmax(0, 1fr); gap: 14px; }
+  .sp-c5 :is(.c5-part .ly-text, .c5-state, .c5-list) { columns: 1; }
+  .sp-c5 .c5-three { display: block; }
+  .sp-c5 .c5-pin .c5-row { height: 20svh; }
+}

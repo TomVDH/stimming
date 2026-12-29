@@ -37,9 +37,9 @@
 <div class="ly" id="ly"></div>
 <nav class="ly-rv" id="rv" aria-label="Review controls"></nav>
 <script type="module">
-// The viewer: one bar switches the direction, the page and the annex case.
-import { w, toys, phone } from './layouts/kit.js';
-import edge from './layouts/edge.js';
+// The viewer: a grid of all directions, and one bar for the direction, the page and the annex case.
+import { at, w, toys } from './layouts/kit.js';
+import edge, { edgeFoot } from './layouts/edge.js';
 import full from './layouts/full.js';
 import tuner from './layouts/tuner.js';
 import belt from './layouts/belt.js';
@@ -62,29 +62,39 @@ import x8 from './layouts/codex-08.js';
 import x9 from './layouts/codex-09.js';
 import x10 from './layouts/codex-10.js';
 
-const SETS = { Claude: [edge, full, tuner, belt, spines, wall, table, board, rooms, projector], Codex: [e, f, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] };
+const SETS = { Claude: [edge, full, tuner, belt, spines, wall, table, board, rooms, projector, edgeFoot], Codex: [e, f, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] };
 const SPIKES = Object.values(SETS).flat().filter(Boolean);
 const PAGES = { menu: 'Menu', annex: 'Annex', credits: 'Attributions' };
-const st = { d: 'c', page: 'menu', toy: 'pop' };
+const st = { d: 'all', page: 'menu', toy: 'pop' };
 for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;
 const rv = document.getElementById('rv');
 let root = document.getElementById('ly'), stop = new AbortController();
 
+// Every direction in one grid. A picture opens its direction on the same page.
+const all = () => Object.entries(SETS).map(([by, set]) => `<h2 class="ly-all-by">${by}</h2><div class="ly-all">${set.filter(Boolean).map((s) => `<button type="button" data-d="${s.key}"><img src="${at(`feedlab/shots/ly/${s.key}-${st.page}.jpg`)}" alt="" loading="lazy"><span><b>${SPIKES.indexOf(s) + 1}</b>${s.name}</span></button>`).join('')}</div>`).join('');
+
 function draw() {
   stop.abort(); stop = new AbortController();
-  const spike = SPIKES.find((s) => s.key === st.d) ?? SPIKES[0];
+  const spike = SPIKES.find((s) => s.key === st.d), n = SPIKES.indexOf(spike), to = (by) => SPIKES[(n + by + SPIKES.length) % SPIKES.length].key;
   // A fresh root: nothing of the last direction stays.
   const next = document.createElement('div');
-  next.className = `ly sp-${spike.key}`; next.id = 'ly'; next.dataset.page = st.page;
-  if (st.page === 'annex') next.style.setProperty('--ink', toys[st.toy].accent);
+  next.className = `ly ${spike ? `sp-${spike.key}` : 'is-all'}`; next.id = 'ly'; next.dataset.page = st.page;
+  if (st.page === 'annex' && spike) next.style.setProperty('--ink', toys[st.toy].accent);
   root.replaceWith(next); root = next;
-  spike.draw({ root, page: st.page, toy: st.toy, signal: stop.signal });
+  if (spike) spike.draw({ root, page: st.page, toy: st.toy, signal: stop.signal }); else root.innerHTML = all();
   const bar = (a) => `<div class="bar">${a.join('<span class="sl">/</span>')}</div>`;
-  rv.innerHTML = bar(SPIKES.map((s) => w(`data-d="${s.key}" title="${s.name} · ${s.by}"`, s === spike, s.key.toUpperCase()))) + `<span class="ly-rv-name">${spike.name}<i>${spike.by}</i></span>`
+  rv.innerHTML = `<div class="bar">${w('data-d="all"', !spike, 'All')}${spike ? w(`data-d="${to(-1)}" aria-label="Previous direction"`, false, '←') + w(`data-d="${to(1)}" aria-label="Next direction"`, false, '→') : ''}</div>`
+    + (spike ? `<span class="ly-rv-name"><b>${n + 1}</b>${spike.name}<i>${spike.by}</i></span>` : '')
     + bar(Object.entries(PAGES).map(([k, v]) => w(`data-page="${k}"`, st.page === k, v)))
-    + (st.page === 'annex' ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '');
+    + (st.page === 'annex' && spike ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '');
 }
-rv.addEventListener('click', (e) => { const b = e.target.closest('.w'); if (!b) return; Object.assign(st, b.dataset); draw(); scrollTo(0, 0); });
+let seen = 0;
+addEventListener('click', (e) => {
+  const b = e.target.closest('#rv .w, .ly-all button'); if (!b) return;
+  // The grid comes back where it was left.
+  if (st.d === 'all' && b.dataset.d) seen = scrollY;
+  Object.assign(st, b.dataset); draw(); scrollTo(0, st.d === 'all' ? seen : 0);
+});
 let timer = 0, wide = innerWidth;
 // A phone's address bar changes the height only; that is no reason to redraw.
 addEventListener('resize', () => { if (innerWidth === wide && innerWidth <= 860) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 160); });

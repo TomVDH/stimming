@@ -2,6 +2,8 @@
 :root { --slab: "Iosevka Charon", ui-monospace, monospace; --rv: 46px; --H: calc(100svh - var(--rv)); --gut: clamp(20px, 3vw, 44px); --seam: clamp(420px, 47vw, 112svh); }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
 html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent; }
+.ly, .ly-rv { --h: 44px; }
+.ly .w { font: 700 var(--ui-fs, 15px)/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 .ly { position: relative; min-height: var(--H); padding-bottom: var(--rv); }
 .ly-title { margin: 0; padding: 0.05em 0.16em 0.1em; background: #fff; color: var(--bg); font: 700 var(--fit, 90px)/0.98 var(--slab); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; animation: ly-open 0.4s steps(12, end) both; }
 .ly-sub { margin: 14px 0 0; text-shadow: 0 0 3px var(--bg), 0 0 9px var(--bg); font: 400 16px/1.45 var(--sans); max-width: 46ch; min-height: 1.45em; }
@@ -33,6 +35,7 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
 .ly-also .sm-card { width: 140px; }
 .ly-attr { margin: 0; padding: 0; list-style: none; font: 400 14px/1.7 var(--sans); }
 .ly-attr em { margin-left: 0.6em; font: 500 12px var(--slab); font-style: normal; letter-spacing: 0.04em; color: var(--muted); }
+@keyframes d-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; filter: brightness(0) invert(1); } 100% { opacity: 1; filter: none; } }
 @keyframes ly-hit { 0%, 66% { filter: brightness(0) invert(1); } 100% { filter: none; } }
 .ly-kind { margin: 0 0 24px; }
 .ly-kind h2 { margin: 0 0 6px; padding-top: 8px; border-top: 1px dotted color-mix(in oklch, var(--fg) 30%, transparent); font: 700 13px/1.6 var(--slab); letter-spacing: 0.08em; text-transform: uppercase; break-after: avoid; }
@@ -55,6 +58,17 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
   .ly-rv .w { padding: 0 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .ly *, .ly *::before { animation: none !important; } }
-.ly-rv-name { width: 236px; font: 700 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.ly-rv-name { width: 290px; font: 700 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.ly-rv-name b { margin-right: 0.8em; }
 .ly-rv-name i { margin-left: 0.8em; font-style: normal; color: var(--muted); }
-@media (max-width: 860px) { .ly-rv-name { display: none; } }
+@media (max-width: 860px) { .ly-rv-name { width: auto; flex: none; } .ly-rv-name i { display: none; } }
+/* The grid of all directions. */
+.ly.is-all { padding: 26px var(--gut) 40px; }
+.ly-all-by { margin: 0 0 14px; font: 700 30px/1 var(--slab); text-transform: uppercase; }
+.ly-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 26px 20px; margin-bottom: 54px; }
+.ly-all button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; outline: none; }
+.ly-all img { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; }
+.ly-all span { display: inline-block; padding: 0.35em 0.5em 0.4em; font: 700 17px/1.1 var(--slab); letter-spacing: 0.02em; text-transform: uppercase; }
+.ly-all span b { margin-right: 0.7em; }
+.ly-all button:is(:hover, :focus-visible) span { background: #fff; color: var(--bg); }
+@media (max-width: 860px) { .ly.is-all { padding: 20px 20px 40px; } }

@@ -1,81 +1,110 @@
 /* C: a large dial half off the left edge. Class names start with c-. */
-.sp-c[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: pan-y; }
-.sp-c .c-top { position: absolute; z-index: 6; left: var(--gut); top: 24px; }
-.sp-c .c-dial { position: absolute; inset: 0; height: var(--H); z-index: 2; pointer-events: none; }
-.sp-c .c-face { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sp-c :is(.c-slot, .c-hub > *) { pointer-events: auto; }
-.sp-c .c-field { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: var(--H); }
-.sp-c .c-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+:is(.sp-c, .sp-c11)[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: pan-y; }
+:is(.sp-c, .sp-c11) .c-top { position: absolute; z-index: 6; left: var(--gut); top: 24px; }
+:is(.sp-c, .sp-c11) .c-dial { position: absolute; inset: 0; height: var(--H); z-index: 2; pointer-events: none; }
+:is(.sp-c, .sp-c11) .c-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+:is(.sp-c, .sp-c11) :is(.c-slot, .c-hub > *) { pointer-events: auto; }
+:is(.sp-c, .sp-c11) .c-field { position: absolute; z-index: 0; top: 0; left: 0; right: 0; height: var(--H); }
+:is(.sp-c, .sp-c11) .c-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* A slot: its icon sits on the arc, its name at the right. */
-.sp-c .c-slot { position: absolute; left: 0; top: 0; width: 0; height: 0; color: inherit; text-decoration: none; outline: none; }
-.sp-c .c-slot img { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; max-width: none; object-fit: contain; }
-.sp-c .c-slot.is-held img { left: -50px; top: -50px; width: 100px; height: 100px; animation: c-hit 0.1s steps(1, end); }
+:is(.sp-c, .sp-c11) .c-slot { position: absolute; left: 0; top: 0; width: 0; height: 0; color: inherit; text-decoration: none; outline: none; }
+:is(.sp-c, .sp-c11) .c-slot img { position: absolute; left: -38px; top: -38px; width: 76px; height: 76px; max-width: none; object-fit: contain; }
+:is(.sp-c, .sp-c11) .c-slot.is-held img { left: -50px; top: -50px; width: 100px; height: 100px; animation: c-hit 0.1s steps(1, end); }
 @keyframes c-hit { 0%, 66% { filter: brightness(0) invert(1); } 100% { filter: none; } }
-.sp-c .c-slot::before { content: ""; position: absolute; inset: -40px; }
-.sp-c .c-lab { position: absolute; left: 48px; top: 0; translate: 0 -50%; padding: 3px 7px 4px; font: 700 15px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); }
-.sp-c .c-slot.is-held:not(.is-word) .c-lab, .sp-c.is-first .c-slot.is-held .c-lab, .sp-c .c-slot:is(.is-under, .is-end) .c-lab { visibility: hidden; }
-.sp-c .c-slot { animation: c-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 33ms); }
+:is(.sp-c, .sp-c11) .c-slot::before { content: ""; position: absolute; inset: -40px; }
+:is(.sp-c, .sp-c11) .c-lab { position: absolute; left: 48px; top: 0; translate: 0 -50%; padding: 3px 7px 4px; font: 700 15px/1.2 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); }
+:is(.sp-c, .sp-c11) .c-slot.is-held:not(.is-word) .c-lab, :is(.sp-c, .sp-c11).is-first .c-slot.is-held .c-lab, :is(.sp-c, .sp-c11) .c-slot:is(.is-under, .is-end) .c-lab { visibility: hidden; }
+:is(.sp-c, .sp-c11) .c-slot { animation: c-deal 0.1s steps(1, end) both; animation-delay: calc(var(--i) * 33ms); }
 @keyframes c-deal { 0% { opacity: 0; } 1%, 66% { opacity: 1; filter: brightness(0) invert(1); } 100% { opacity: 1; filter: none; } }
 
 /* A word on the arc: a part of the page. */
-.sp-c .c-slot.is-word .c-lab { left: -14px; font-size: 16px; color: oklch(0.78 0.014 275); }
-.sp-c .c-slot.is-word:is(:hover, :focus-visible) .c-lab { background: #fff; color: var(--bg); text-shadow: none; }
-.sp-c .c-slot.is-word.is-held .c-lab { background: #fff; color: var(--bg); text-shadow: none; font-size: 24px; animation: ly-open 0.2s steps(6, end); }
+:is(.sp-c, .sp-c11) .c-slot.is-word .c-lab { left: -14px; font-size: 16px; color: oklch(0.78 0.014 275); }
+:is(.sp-c, .sp-c11) .c-slot.is-word:is(:hover, :focus-visible) .c-lab { background: #fff; color: var(--bg); text-shadow: none; }
+:is(.sp-c, .sp-c11) .c-slot.is-word.is-held .c-lab { background: #fff; color: var(--bg); text-shadow: none; font-size: 24px; animation: ly-open 0.2s steps(6, end); }
 
 /* The name in hand. */
-.sp-c .c-name { position: absolute; z-index: 4; pointer-events: none; }
+:is(.sp-c, .sp-c11) .c-name { position: absolute; z-index: 4; pointer-events: none; }
 /* Every line in hand is a white strip, so it reads on any picture. */
-.sp-c .c-name .ly-title { width: fit-content; }
-.sp-c .c-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
-.sp-c .c-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.sp-c .c-name .ly-nl i { color: oklch(0.36 0.014 275); }
+:is(.sp-c, .sp-c11) .c-name .ly-title { width: fit-content; }
+:is(.sp-c, .sp-c11) .c-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
+:is(.sp-c, .sp-c11) .c-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+:is(.sp-c, .sp-c11) .c-name .ly-nl i { color: oklch(0.36 0.014 275); }
 
 /* The hub: Toys and Vistas, with the series on a ring of their own. */
-.sp-c .c-hub { position: absolute; inset: 0; pointer-events: none; }
-.sp-c .c-sides { --ui-fs: 30px; position: absolute; left: calc(var(--gut) - 14px); top: 54%; translate: 0 -50%; flex-direction: column; align-items: flex-start; gap: 4px; }
-.sp-c .c-sides .w { height: 44px; padding: 0 14px; }
-.sp-c .c-ring { position: static; pointer-events: none; }
-.sp-c .c-ring > span { position: absolute; left: 0; top: 0; pointer-events: auto; }
-.sp-c .c-ring .w { height: 42px; padding: 0 5px; font: 700 14px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
+:is(.sp-c, .sp-c11) .c-hub { position: absolute; inset: 0; pointer-events: none; }
+:is(.sp-c, .sp-c11) .c-sides { --ui-fs: 30px; position: absolute; left: calc(var(--gut) - 14px); top: 54%; translate: 0 -50%; flex-direction: column; align-items: flex-start; gap: 4px; }
+:is(.sp-c, .sp-c11) .c-sides .w { height: 44px; padding: 0 14px; }
+:is(.sp-c, .sp-c11) .c-ring { position: static; pointer-events: none; }
+:is(.sp-c, .sp-c11) .c-ring > span { position: absolute; left: 0; top: 0; pointer-events: auto; }
+:is(.sp-c, .sp-c11) .c-ring .w { height: 42px; padding: 0 5px; font: 700 14px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* Reading pages: the dial stays, the words move past it. */
-.sp-c .c-pin { position: sticky; top: 0; height: var(--H); margin-bottom: calc(var(--H) * -1); z-index: 2; pointer-events: none; }
-.sp-c .c-read { position: relative; }
-.sp-c .c-first { position: relative; height: calc(var(--H) + 40px); margin: 0 calc(var(--gut) * -1) 0 calc(var(--x) * -1); }
-.sp-c .c-read { --x: max(calc(var(--r) + 240px), 41vw); padding: 0 var(--gut) 0 var(--x); }
-.sp-c:not(.is-first, [data-page="menu"]) .c-name { visibility: hidden; }
-.sp-c .ly-part { margin-top: 0; padding-bottom: clamp(56px, 11svh, 110px); }
-.sp-c .ly-lab { margin-bottom: 14px; }
-.sp-c .c-back { --ui-fs: 16px; position: absolute; left: calc(var(--gut) - 13px); top: 54%; translate: 0 -50%; }
-.sp-c .c-home { position: absolute; left: var(--gut); top: calc(54% + 30px); }
-.sp-c .c-mark { position: absolute; left: var(--gut); top: 24px; }
-.sp-c .c-also { display: flex; flex-wrap: wrap; margin-left: -20px; }
-.sp-c .c-also .sm-card { width: 150px; }
-.sp-c .ly-foot { padding: 20px 0 30px; }
-.sp-c.is-bare .c-read { position: absolute; inset: auto 0 0; }
-.sp-c.is-bare .c-first { position: absolute; inset: auto 0 0; margin: 0; height: var(--H); }
-.sp-c.is-bare .c-field { height: calc(var(--H) - 54px); }
-.sp-c.is-bare .ly-foot { position: relative; z-index: 3; padding: 0 0 calc(var(--rv) + 22px); }
-.sp-c.is-bare .ly-one { margin-top: 1.1em; max-width: 24ch; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.38; text-shadow: none; }
-.sp-c .c-state { max-width: 60ch; padding-bottom: 60px; }
-.sp-c .ly-kind { margin-bottom: 40px; }
-.sp-c .c-cols { columns: 2; column-gap: 36px; overflow-wrap: anywhere; }
+:is(.sp-c, .sp-c11) .c-pin { position: sticky; top: 0; height: var(--H); margin-bottom: calc(var(--H) * -1); z-index: 2; pointer-events: none; }
+:is(.sp-c, .sp-c11) .c-read { position: relative; }
+:is(.sp-c, .sp-c11) .c-first { position: relative; height: calc(var(--H) + 40px); margin: 0 calc(var(--gut) * -1) 0 calc(var(--x) * -1); }
+:is(.sp-c, .sp-c11) .c-read { --x: max(calc(var(--r) + 240px), 41vw); padding: 0 var(--gut) 0 var(--x); }
+:is(.sp-c, .sp-c11):not(.is-first, [data-page="menu"]) .c-name { visibility: hidden; }
+:is(.sp-c, .sp-c11) .ly-part { margin-top: 0; padding-bottom: clamp(56px, 11svh, 110px); }
+:is(.sp-c, .sp-c11) .ly-lab { margin-bottom: 14px; }
+:is(.sp-c, .sp-c11) .c-back { --ui-fs: 16px; position: absolute; left: calc(var(--gut) - 13px); top: 54%; translate: 0 -50%; }
+:is(.sp-c, .sp-c11) .c-home { position: absolute; left: var(--gut); top: calc(54% + 30px); }
+:is(.sp-c, .sp-c11) .c-mark { position: absolute; left: var(--gut); top: 24px; }
+:is(.sp-c, .sp-c11) .c-also { display: flex; flex-wrap: wrap; margin-left: -20px; }
+:is(.sp-c, .sp-c11) .c-also .sm-card { width: 150px; }
+:is(.sp-c, .sp-c11) .ly-foot { padding: 20px 0 30px; }
+:is(.sp-c, .sp-c11).is-bare .c-read { position: absolute; inset: auto 0 0; }
+:is(.sp-c, .sp-c11).is-bare .c-first { position: absolute; inset: auto 0 0; margin: 0; height: var(--H); }
+:is(.sp-c, .sp-c11).is-bare .c-field { height: calc(var(--H) - 54px); }
+:is(.sp-c, .sp-c11).is-bare .ly-foot { position: relative; z-index: 3; padding: 0 0 calc(var(--rv) + 22px); }
+:is(.sp-c, .sp-c11).is-bare .ly-one { margin-top: 1.1em; max-width: 24ch; font-size: clamp(24px, 2.6vw, 38px); line-height: 1.38; text-shadow: none; }
+:is(.sp-c, .sp-c11) .c-state { max-width: 60ch; padding-bottom: 60px; }
+:is(.sp-c, .sp-c11) .ly-kind { margin-bottom: 40px; }
+:is(.sp-c, .sp-c11) .c-cols { columns: 2; column-gap: 36px; overflow-wrap: anywhere; }
 
+/* 11: the dial at the foot of a wide screen. */
+@media (min-width: 861px) {
+  .sp-c11 .c-slot .c-lab { left: 0; top: -52px; translate: -50% -50%; }
+  .sp-c11 .c-slot img { left: -44px; top: -44px; width: 88px; height: 88px; }
+  .sp-c11 .c-slot.is-held img { left: -58px; top: -58px; width: 116px; height: 116px; }
+  .sp-c11 .c-slot.is-end .c-lab { visibility: visible; }
+  .sp-c11 .c-slot.is-under .c-lab { visibility: hidden; }
+  .sp-c11 .c-slot.is-word .c-lab { left: 0; top: 0; }
+  .sp-c11 .c-name { display: flex; flex-direction: column; align-items: center; }
+  .sp-c11 .c-name .ly-sub { display: flex; flex-direction: column; align-items: center; }
+  .sp-c11 .c-hub { inset: auto 0 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .sp-c11 .c-sides { position: static; translate: none; flex-direction: row; --ui-fs: 24px; }
+  .sp-c11 .c-ring { display: flex; }
+  .sp-c11 .c-ring > span { position: static; }
+  .sp-c11 .c-ring .w { height: 32px; }
+  .sp-c11 .c-back { position: static; translate: none; }
+  .sp-c11 .c-home { position: static; }
+  .sp-c11 .c-mark { position: fixed; top: 24px; left: var(--gut); }
+  .sp-c11 .c-read { --x: var(--gut); padding: 0 var(--gut) 210px; }
+  .sp-c11 .c-read .ly-text { max-width: none; columns: 3; column-gap: 44px; }
+  .sp-c11 .c-state { max-width: none; columns: 2; column-gap: 56px; padding-top: 60px; }
+  .sp-c11 .c-cols { columns: 4; }
+  /* The words fade out before they reach the dial. */
+  .sp-c11:not([data-page="menu"]) .c-dial::before { content: ""; position: absolute; inset: auto 0 0; height: 300px; background: linear-gradient(transparent, var(--bg) 46%); }
+  .sp-c11.is-first .c-dial::before { display: none; }
+  .sp-c11.is-bare .c-read { padding-bottom: 0; }
+  .sp-c11.is-bare .c-hub { bottom: 34px; }
+  .sp-c11.is-bare .ly-one { text-align: center; max-width: none; }
+}
 @media (max-width: 860px) {
-  .sp-c .c-top { left: 20px; top: 16px; }
-  .sp-c .c-lab { display: none; }
-  .sp-c .c-name { right: 20px; }
-  .sp-c .c-name .ly-sub { font-size: 14px; }
-  .sp-c .c-pin { position: absolute; inset: 0 0 auto; margin: 0; }
-  .sp-c .c-read { --x: 20px; padding: 0 20px; }
-  .sp-c .c-first { margin-inline: -20px; height: var(--H); }
-  .sp-c .c-cols { columns: 1; }
-  .sp-c .c-back { left: 50%; top: auto; bottom: 14px; translate: -50% 0; }
-  .sp-c .c-home { display: none; }
-  .sp-c .c-mark { top: 16px; left: 20px; position: fixed; }
-  .sp-c .c-hub { inset: auto 0 0; }
-  .sp-c .c-sides { --ui-fs: 22px; position: static; translate: none; flex-direction: row; justify-content: center; }
-  .sp-c .c-ring { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px 8px; pointer-events: auto; }
-  .sp-c .c-ring > span { position: static; flex: none; }
+  :is(.sp-c, .sp-c11) .c-top { left: 20px; top: 16px; }
+  :is(.sp-c, .sp-c11) .c-lab { display: none; }
+  :is(.sp-c, .sp-c11) .c-name { right: 20px; }
+  :is(.sp-c, .sp-c11) .c-name .ly-sub { font-size: 14px; }
+  :is(.sp-c, .sp-c11) .c-pin { position: absolute; inset: 0 0 auto; margin: 0; }
+  :is(.sp-c, .sp-c11) .c-read { --x: 20px; padding: 0 20px; }
+  :is(.sp-c, .sp-c11) .c-first { margin-inline: -20px; height: var(--H); }
+  :is(.sp-c, .sp-c11) .c-cols { columns: 1; }
+  :is(.sp-c, .sp-c11) .c-back { left: 50%; top: auto; bottom: 14px; translate: -50% 0; }
+  :is(.sp-c, .sp-c11) .c-home { display: none; }
+  :is(.sp-c, .sp-c11) .c-mark { top: 16px; left: 20px; position: fixed; }
+  :is(.sp-c, .sp-c11) .c-hub { inset: auto 0 0; }
+  :is(.sp-c, .sp-c11) .c-sides { --ui-fs: 22px; position: static; translate: none; flex-direction: row; justify-content: center; }
+  :is(.sp-c, .sp-c11) .c-ring { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 0 12px 8px; pointer-events: auto; }
+  :is(.sp-c, .sp-c11) .c-ring > span { position: static; flex: none; }
 }
