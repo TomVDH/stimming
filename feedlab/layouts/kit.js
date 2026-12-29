@@ -36,6 +36,10 @@ const hasIcon = new Set(statics);
 export const stillOf = (id) => at(`shared/stills/${id}.webp`);
 // Robot car park has only a drawn icon module, so its still stands in.
 export const iconOf = (id) => id === 'carpark' ? stillOf(id) : at(hasIcon.has(id) ? `shared/menu/icons/static/${id}.svg` : `shared/favicons/${id}.png`);
+// The toy's logo in white on black, as the intro cuts it out. A url() takes no # part.
+export const emblemOf = (id) => `url("${(toys[id].emblem ? at(toys[id].emblem) : iconOf(id)).replace(/^(blob:[^#]*)#.*$/, '$1')}")`;
+// The toy's ink on an element, by the names that signal.css reads.
+export const ink = (el, id) => { const a = toys[id].accent, stops = a.match(/oklch\([^)]*\)/g), img = a.includes('gradient(') ? a : `linear-gradient(${a}, ${a})`; for (const [k, v] of [['--acc-img', img], ['--acc-fill', img], ['--acc-ink', stops[0]], ['--acc-on', 'var(--bg)']]) el.style.setProperty(k, v); };
 // The annex has two wide pictures: Pop field and Pin art.
 export const wideOf = (id) => at(`feedlab/shots/${id}.jpg`);
 const pics = new Map();

@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-29T10:30:00Z
-updated_at: 2026-12-29T12:10:00Z
+updated_at: 2026-12-29T18:40:00Z
 ---
 
 Tom, 2026-12-29: resume the menu layout, attribution layout and annex layout conversation.
@@ -22,6 +22,8 @@ Claude's 1 to 11: Dial at the edge, Every toy on one dial, Tuner, Belt, Spines, 
 Claude's 12 to 21: Frame, Rings, Loupe, Reels, Pads, Pulses, Mixer, Six up, Word wall, Feed.
 Codex's, from 22: Type Specimen, Signal Reel, Giant Steps, Open Picture, Twin Dials, Signal Atlas, First Letter, Square Tunnel, Opposite Pages, Branch Lines, Crossing Paths, Colour City, Quarter Turn, Loose Change, Zip Teeth, Long Exposure, Common Letter, Broad Stroke, Pull Strings, Inward Dial, Half Again, Show of Hands.
 
+Claude's 44 to 48, the last five, built from Signal Stim's own parts: Cut out (the intro's flash box, with the toy's logo as the hole), The bar (the toy bar and its ribbon tray), Twelve o'clock (the dial in square boxes), Slash (the bar's / at screen size, between Toys and Vistas), Honeycomb (the series hexagon as the grid).
+
 Tom, 2026-12-29: "Let's do 10 more -- also ensure that all work at full fidelity with anims as our current did".
 `live.js` and `tv.js` give every direction the live menu's motion, once: the logo wave, the flash deal, the live icons, the loop in the picture in hand, the wordmark's fidgets, and rest after 15 s. The icons and the wordmark are the menu's own modules.
 
@@ -33,6 +35,7 @@ Tom, 2026-12-29: "Let's do 10 more -- also ensure that all work at full fidelity
 - [x] The live menu's motion in every direction
 - [x] Ten more by Claude (12 to 21)
 - [x] Ten more by Codex (`codex-11` to `codex-20`), checked the same way
+- [x] The last five by Claude (44 to 48). Tom, 2026-12-29: "5 more deeply basedo n our signal stimming style -- thats it afte". No more directions after these
 - [ ] Tom picks a direction, or parts of several
 - [ ] The feed from `stimming-bf7d` moves into the picked menu layout
 

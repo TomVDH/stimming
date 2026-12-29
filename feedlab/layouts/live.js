@@ -27,7 +27,7 @@ const lift = (part) => { const img = part.previousSibling; if (img?.classList?.c
 const made = new Map();
 let mount = null;
 // One live drawing per toy, kept for the next time. An icon looks for its svg in a .toy box.
-const iconFor = (id) => { if (!made.has(id)) { const box = document.createElement('span'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.className = 'toy ly-live'; box.style.visibility = 'hidden'; box.append(svg); document.body.append(box); mount ??= import('../../shared/menu/icons/mount.js'); made.set(id, mount.then((m) => m.mountIcon(svg, id)).then((api) => { box.remove(); box.style.visibility = ''; return { svg: box, api }; }).catch(() => { box.remove(); return null; })); } return made.get(id); };
+const iconFor = (id) => { if (!made.has(id)) { const box = document.createElement('span'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); box.className = 'toy ly-live'; box.style.cssText = 'visibility:hidden;position:fixed;left:0;top:0'; box.append(svg); document.body.append(box); mount ??= import('../../shared/menu/icons/mount.js'); made.set(id, mount.then((m) => m.mountIcon(svg, id)).then((api) => { box.remove(); box.style.cssText = ''; return { svg: box, api }; }).catch(() => { box.remove(); return null; })); } return made.get(id); };
 
 /* ---------- pictures ---------- */
 

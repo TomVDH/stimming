@@ -84,6 +84,7 @@ What moves by itself in a direction (a dial that turns, flaps, a belt) stays you
 11. **Type Specimen** (Codex) and 12. **Signal Reel** (Codex).
 13. **Dial at the foot:** the dial of 1, at the foot of a wide screen.
 14. Codex's own `codex-01` to `codex-10`: Giant Steps, Open Picture, Twin Dials, Signal Atlas, First Letter, Square Tunnel, Opposite Pages, Branch Lines, Crossing Paths, Colour City. Then `codex-11` to `codex-20`: Quarter Turn, Loose Change, Zip Teeth, Long Exposure, Common Letter, Broad Stroke, Pull Strings, Inward Dial, Half Again, Show of Hands.
+15. Claude's last five, `cut`, `bar`, `noon`, `slash` and `comb` (44 to 48): Cut out, The bar, Twelve o'clock, Slash, Honeycomb. The round is closed.
 
 Claude's second ten:
 

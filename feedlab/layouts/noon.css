@@ -1,0 +1,86 @@
+/* 46: twelve square boxes on the clock, over the full picture. */
+.sp-c24[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: none; }
+.sp-c24 .c24-pic { position: absolute; inset: 0 0 var(--rv); }
+.sp-c24[data-page="menu"] .c24-pic { height: var(--H); }
+.sp-c24 .mn-top { position: relative; z-index: 4; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+/* What stands on the picture stands in a dark box. */
+.sp-c24 .mn-top > * { pointer-events: auto; background: var(--bg); }
+.sp-c24 .mn-top .title { padding: 18px 26px 16px var(--gut); }
+.sp-c24 .mn-sides { order: 3; padding: 9px 22px 9px 12px; }
+.sp-c24 .mn-rolls { position: absolute; right: 0; top: 62px; width: 88px; padding: 4px 22px 8px 0; box-sizing: border-box; flex-direction: column; align-items: flex-end; }
+.sp-c24 .mn-rolls .w { height: 38px; }
+.sp-c24 .c24-dial { position: absolute; z-index: 2; left: 50%; top: calc(var(--H) / 2); translate: -50% -50%; pointer-events: none; }
+.sp-c24 .c24-face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-c24 .c24-hour { position: absolute; display: grid; place-items: center; width: var(--cell); height: var(--cell); background: var(--bg); pointer-events: auto; outline: none; }
+.sp-c24 .c24-hour img { display: block; width: 78%; height: 78%; object-fit: contain; }
+.sp-c24 .c24-hour:is(.is-held, :hover, :focus-visible) { background: #fff; }
+.sp-c24 .c24-hour.ly-deal { animation: c24-box 0.54s steps(1, end) var(--at) both; }
+@keyframes c24-box { 0%, 5% { background: none; } 6%, 100% { background: var(--bg); } }
+.sp-c24 .c24-hour.is-held.ly-deal { animation-name: c24-box-held; }
+@keyframes c24-box-held { 0%, 5% { background: none; } 6%, 100% { background: #fff; } }
+.sp-c24 .c24-mid { position: absolute; z-index: 3; left: 50%; top: calc(var(--H) * 0.56); translate: -50% 0; pointer-events: none; }
+.sp-c24 .c24-mid .mn-name { align-items: center; }
+.sp-c24 .c24-mid .mn-name .ly-sub { text-align: center; }
+.sp-c24 .c24-marks { position: absolute; z-index: 4; left: 0; bottom: 0; display: flex; background: var(--bg); }
+.sp-c24 .c24-marks:empty { display: none; }
+.sp-c24[data-page="menu"] .c24-marks { bottom: auto; top: calc(var(--H) - 60px); padding: 8px 18px 8px calc(var(--gut) - 12px); }
+.sp-c24 .c24-marks button { width: 34px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; outline: none; }
+.sp-c24 .c24-marks i { width: 10px; height: 10px; background: oklch(0.52 0.016 275); }
+.sp-c24 .c24-marks button:is(:hover, :focus-visible) i { background: #fff; }
+.sp-c24 .c24-marks button[aria-pressed="true"] i { width: 22px; height: 22px; background: #fff; }
+/* The annex: the picture stays, the words pass over it. */
+.sp-c24[data-page="annex"] .c24-pic { position: fixed; }
+.sp-c24[data-page="annex"] main { position: relative; z-index: 2; width: min(860px, 60vw); margin-left: max(150px, 11vw); padding: 0 54px; background: var(--bg); min-height: var(--H); box-sizing: border-box; display: flex; flex-direction: column; }
+.sp-c24[data-page="annex"] header { display: block; padding-top: 16px; }
+.sp-c24[data-page="annex"] header .ly-back { margin-bottom: 9svh; }
+.sp-c24[data-page="annex"] .ly-title { width: fit-content; margin-left: -54px; padding-left: 54px; }
+.sp-c24[data-page="annex"] .ly-foot { margin-top: auto; padding-inline: 0; }
+.sp-c24 .ly-one { margin-top: 12svh; max-width: 18ch; }
+.sp-c24 .ly-part .ly-text { max-width: none; }
+.sp-c24 .c24-parts { position: fixed; z-index: 3; left: calc(max(150px, 11vw) - 118px); top: calc(var(--H) / 2); translate: 0 -50%; display: grid; gap: 10px; }
+.sp-c24 .c24-parts button { width: 108px; height: 108px; padding: 6px; border: 0; background: var(--bg); color: var(--fg); font: 700 14px/1.2 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; outline: none; }
+.sp-c24 .c24-parts button:is(:hover, :focus-visible, [aria-current="true"]) { background: #fff; color: var(--bg); }
+.sp-c24 .c24-parts button[data-go="3"] { font-size: 11.5px; }
+.sp-c24 .c24-cred { display: grid; grid-template-columns: minmax(0, 47fr) minmax(0, 53fr); }
+.sp-c24 .c24-cred aside { position: sticky; top: 0; height: var(--H); }
+.sp-c24 .c24-cred aside header { display: block; padding: 18px var(--gut); }
+.sp-c24 .c24-cred .c24-dial { top: calc(var(--H) / 2 + 14px); }
+.sp-c24 .c24-cred .c24-hour { background: none; }
+.sp-c24 .c24-cred .c24-hour:is(:hover, :focus-visible) { background: #fff; }
+.sp-c24 .c24-cred .c24-hour { animation: ly-hit 0.15s steps(1, end) both; }
+.sp-c24 .c24-cred .c24-mid { top: calc(var(--H) / 2 - 24px); display: grid; justify-items: center; text-align: center; }
+.sp-c24 .c24-cred .ly-sub { max-width: 26ch; height: 4.4em; overflow: hidden; font-size: 14px; }
+.sp-c24 .c24-cred .c24-marks { left: calc(var(--gut) - 12px); bottom: 8px; }
+.sp-c24 .c24-cred main { padding: 40px var(--gut) 0 30px; }
+.sp-c24 .c24-cred main .rd { columns: 2; column-gap: 40px; }
+.sp-c24 .c24-cred .mn-list { columns: 2; column-gap: 30px; margin-top: 50px; }
+.sp-c24 .c24-cred .ly-foot { padding-inline: 0; }
+@media (max-width: 860px) {
+  .sp-c24[data-page="menu"] { background: var(--bg); }
+  .sp-c24[data-page="menu"] .c24-pic { top: 92px; height: calc(var(--H) - 144px); }
+  .sp-c24 .mn-top { height: 92px; box-sizing: border-box; padding: 12px 20px 6px; align-items: center; background: var(--bg); }
+  .sp-c24 .mn-top .title { padding: 0; }
+  .sp-c24 .mn-sides { padding: 0; }
+  .sp-c24 .mn-rolls { position: static; width: 100%; flex-direction: row; padding: 0; order: 4; }
+  .sp-c24 .mn-rolls .w { height: 36px; }
+  .sp-c24[data-page="menu"] .c24-dial { top: calc(var(--H) * 0.5 + 30px); }
+  .sp-c24 .c24-mid { top: calc(var(--H) * 0.5 + 34px); }
+  .sp-c24 .c24-mid .mn-name .ly-sub { max-width: 50vw; font-size: 12px; }
+  .sp-c24[data-page="menu"] .c24-marks { left: 0; right: 0; top: calc(var(--H) - 52px); padding: 4px 0; justify-content: center; }
+  .sp-c24 .c24-face { opacity: 0.9; }
+  .sp-c24[data-page="annex"] main { width: auto; margin: 44svh 0 0; padding: 0 20px; min-height: calc(var(--H) - 44svh); }
+  .sp-c24[data-page="annex"] .c24-pic { bottom: auto; height: 44svh; }
+  .sp-c24[data-page="annex"] header .ly-back { margin-bottom: 16px; }
+  .sp-c24[data-page="annex"] .ly-title { margin-left: -20px; padding-left: 20px; }
+  .sp-c24 .c24-parts { left: 0; right: 0; top: 0; translate: none; display: flex; gap: 4px; padding: 4px; }
+  .sp-c24 .c24-parts button { flex: 1; min-width: 0; height: 46px; padding: 2px; font-size: 11px; letter-spacing: 0; }
+  .sp-c24 .c24-parts button[data-go="3"] { font-size: 9.5px; flex: 1.35; }
+  .sp-c24 .ly-one { margin-top: 40px; }
+  .sp-c24 .c24-cred { display: block; }
+  .sp-c24 .c24-cred aside { position: relative; height: 128vw; }
+  .sp-c24 .c24-cred .c24-dial { top: calc(50% + 12px); }
+  .sp-c24 .c24-cred .c24-mid { top: calc(50% - 14px); }
+  .sp-c24 .c24-cred .ly-sub { font-size: 12.5px; }
+  .sp-c24 .c24-cred main { padding: 10px 20px 0; }
+  .sp-c24 :is(.c24-cred main .rd, .c24-cred .mn-list) { columns: 1; }
+}

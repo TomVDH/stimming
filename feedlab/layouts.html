@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="../shared/reading.css">
 <!-- The menu's own sheet: its grid, cards and controls are the live parts. -->
 <link rel="stylesheet" href="../shared/menu/dial.css">
+<!-- The bar and its ribbon tray, for direction 45. -->
+<link rel="stylesheet" href="../shared/signal.css">
+<link rel="stylesheet" href="../shared/signal-tray.css">
 <link rel="stylesheet" href="./layouts/base.css">
 <body>
 <div class="ly" id="ly"></div>
@@ -24,6 +27,7 @@ import { animate, boot } from './layouts/live.js';
 const FILES = {
   Claude: ['edge', 'full', 'tuner', 'belt', 'spines', 'wall', 'table', 'board', 'rooms', 'projector', 'foot', 'frame', 'rings', 'loupe', 'reels', 'pads', 'pulses', 'mixer', 'six', 'words', 'feed'],
   Codex: ['codex-e', 'codex-f', ...Array.from({ length: 20 }, (_, i) => `codex-${String(i + 1).padStart(2, '0')}`)],
+  'Claude, the last five': ['cut', 'bar', 'noon', 'slash', 'comb'],
 };
 const names = Object.values(FILES).flat();
 document.head.append(...names.map((n) => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `./layouts/${n}.css` })));
