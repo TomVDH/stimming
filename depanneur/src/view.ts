@@ -239,7 +239,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     restoring = false;
   };
 
-  let last = 0, warm = false;
+  let last = 0, warm = false, coming: { busy(): boolean } | null = null;
   const draw = (now: number) => {
     fog?.render(step);
     const to = film.frame(now) as GPU.RenderTarget | null;
@@ -253,6 +253,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   let pending = 0, gpuTime = 0, gpuMean = 1;
   const loop = (t: number) => {
     if (pending >= 2 || t <= last) return;
+    // A late part's shader compiles: the picture rests and the page stays free.
+    if (coming?.busy()) { last = t; return; }
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
     const raw = last ? (t - last) / 1000 : 1 / 60;
     const dt = Math.min(raw, 0.1);
@@ -327,7 +329,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       view.wake();
     },
     render() { draw(performance.now()); },
-    late() { if (warm) lateParts(renderer); },
+    late() { if (warm) coming = lateParts(renderer); },
     async start(fresh) {
       guardFrames(renderer, () => visible && awake > 0);
       // Only the main camera needs lights and their shadow maps.

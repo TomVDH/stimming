@@ -69,6 +69,9 @@ function parcels(a: any[]): number {
 /** True when the group is full. Always false for a context with a parallel compile. */
 export const full = (gl: object | undefined): boolean => (gl ? queues.get(gl)?.sent ?? 0 : 0) >= GROUP;
 
+/** True for a context with no parallel compile: Firefox and Zen. */
+export const soft = (gl: object | undefined): boolean => !!gl && queues.has(gl);
+
 /** Waits until the graphics card has done all work so far: when the group is full, or always with all. Null when there is nothing to wait for. */
 export function room(gl: any, all = false): Promise<void> | null {
   const q = gl && queues.get(gl);

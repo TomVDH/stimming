@@ -3,7 +3,8 @@
 //
 //   await compileTogether(renderer, () => renderer.compileAsync(scene, camera));   // most shaders, with rests between them
 //   await warmDraw(renderer, draw, { scene });           // the rest: shadows, passes, hidden parts
-//   const done = lateParts(renderer); scene.add(cat);    // a part that loads later comes in when its shader is ready
+//   const late = lateParts(renderer); scene.add(cat);    // a part that loads later comes in when its shader is ready
+//   if (late.busy()) return;                             // in the page's loop: draw nothing while Firefox compiles it
 //
 // compileAsync() of three.js 0.186 waits for each shader before it starts the next. compileTogether() starts them all, then waits once.
 // compileAsync() leaves out shadows, full-screen passes and hidden parts. three.js compiles those in the first draw, one by one, and the page stands still.
@@ -11,7 +12,10 @@
 // A browser that has no parallel compile, such as Zen, still compiles one by one.
 
 import { nextDraw } from './breath.js';
-import { full, room } from './softcompile.js';
+import { full, room, soft } from './softcompile.js';
+
+/** The longest time in milliseconds that a late part holds the picture. */
+const HOLD = 10000;
 
 /** K: three.js may drop a pipeline while its shader compiles. Its wait then ends in an error, and the promise never settles. A dropped one counts as done here. */
 function sturdy(backend) {
@@ -107,15 +111,17 @@ export async function warmDraw(renderer, draw: () => void, { scene = null, slice
 
 /** For parts that join a running page. Call it before they join. The page's own frames go on, and each part shows when its shader is ready. */
 export function lateParts(renderer, ms = 2000) {
-  const open = openDraws(renderer);
-  if (!open) return;
-  let last = performance.now();
+  const open = openDraws(renderer), slow = soft(renderer.backend.gl);
+  if (!open) return { busy: () => false };
+  let last = performance.now(), since = 0;
   const look = () => {
-    const wait = open.late.splice(0);
+    const wait = open.late.splice(0), now = performance.now();
     // A film look draws less often than the screen, so the end is a time and not a count.
-    if (wait.length) last = performance.now();
-    else if (performance.now() - last > ms) { open.stop(); return; }
-    Promise.all(wait).then(() => requestAnimationFrame(look));
+    if (wait.length) last = since = now;
+    else if (now - last > ms) { open.stop(); return; }
+    Promise.all(wait).then(() => { since = 0; requestAnimationFrame(look); });
   };
   requestAnimationFrame(look);
+  // K: Firefox stops the page when frames pile up behind a compile. A shader that never answers holds the picture for HOLD at most.
+  return { busy: () => slow && (open.late.length > 0 || (since > 0 && performance.now() - since < HOLD)) };
 }
