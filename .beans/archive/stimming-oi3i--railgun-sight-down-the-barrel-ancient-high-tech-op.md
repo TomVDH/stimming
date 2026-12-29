@@ -4,10 +4,13 @@ title: 'Railgun: sight down the barrel, ancient high-tech optic'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:08:54Z
-updated_at: 2026-11-12T08:18:44Z
+updated_at: 2026-12-14T20:06:04Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-12): the sight is the gun's rangefinder. It aims down the barrel and does not track the projectile. A little less zoomed in. The UI reads as ancient high tech.
 

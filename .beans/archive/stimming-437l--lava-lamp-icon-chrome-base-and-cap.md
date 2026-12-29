@@ -3,9 +3,13 @@
 title: 'Lava lamp icon: chrome base and cap'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T19:22:51Z
-updated_at: 2026-11-10T19:22:51Z
+updated_at: 2026-12-14T20:08:19Z
 ---
+
 
 The menu tile and emblem still showed candy rings. Redraw them as the chrome lamp.
 

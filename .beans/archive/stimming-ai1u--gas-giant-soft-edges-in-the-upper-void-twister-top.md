@@ -3,10 +3,14 @@
 title: 'Gas giant: soft edges in the upper void (twister tops, horizon line, tower edges)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-25T05:17:20Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:13:17Z
 parent: stimming-vxno
 ---
+
 
 Tom, 2026-11-24: "alpha gradient cards masking out where there's hars edges". Tom picked three edges on the -20 km still: twister tops at the ceiling, the horizon line where the 25 km bake begins, tower edges in the middle distance.
 

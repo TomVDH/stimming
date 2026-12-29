@@ -4,10 +4,13 @@ title: 'Planetarium: Titan, a sub-view of Saturn'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-09T00:32:12Z
+updated_at: 2026-12-14T20:10:08Z
 parent: stimming-f492
 ---
+
 
 Titan: orange haze over methane lakes. Tom, 2026-12-06: 'titan for saturn'.
 

@@ -4,9 +4,12 @@ title: 'Toy: Ten seconds (was Marsh launch)'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:launch
 created_at: 2026-11-09T07:30:16Z
-updated_at: 2026-11-09T23:16:16Z
+updated_at: 2026-12-14T20:11:52Z
 ---
+
 
 Marsh launch (`launch`, shortlist 55, rank 17). Dawn over a reed marsh; tap to launch a rocket from the far shore. Light now, roar later; the roar lifts the birds; the high plume catches the sun first.
 

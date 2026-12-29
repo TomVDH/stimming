@@ -284,6 +284,48 @@ const spec = {
   annex: true,
 };
 
+// ?load= swaps the spec, so a design is seen at both ends (stimming-gvm4).
+// heavy copies Prism's real load: five menus behind five words.
+const Q = new URLSearchParams(location.search);
+const dot = c => `<svg viewBox="0 0 10 10" style="width:100%;height:100%"><circle cx="5" cy="5" r="4" fill="${c}"/></svg>`;
+const tiles = (names, group) => names.map((label, i) => ({ value: label.toLowerCase(), label, group, size: 0.63, about: `${label}: one line that says what it does.`, preview: dot(`oklch(0.8 0.15 ${(i * 47) % 360})`) }));
+const trayAct = (verb, label, title, opts) => {
+  let now = opts[0].value;
+  return { verb, label, tray: { ribbon: true, title, options: opts, get: () => now, onPick: v => { now = v; say(`${title} ${v}`); } } };
+};
+if (Q.get('load') === 'light') {
+  delete spec.actions; delete spec.slider;
+  spec.choice.ribbon = false;
+  spec.settings = spec.settings.slice(0, 1);
+}
+if (Q.get('load') === 'heavy') {
+  delete spec.slider;
+  spec.choice = { label: 'Light', value: 'white', ribbon: true, onPick: v => say(`Light ${v}`),
+    options: [...tiles(['White', 'Warm', 'Cool', 'Sodium', 'Mercury', 'Neon'], 'Lamps'), ...tiles(['Red', 'Green', 'Blue', 'Violet', 'Laser'], 'Lines')] };
+  spec.actions = [
+    trayAct('piece', '+ Piece', 'Piece', [...tiles(['Prism', 'Wedge', 'Block', 'Lens', 'Ball'], 'Glass'), ...tiles(['Mirror', 'Slit', 'Grating', 'Screen'], 'Tools')]),
+    trayAct('glass', 'Crown', 'Glass', tiles(['Water', 'Crown', 'Flint', 'Dense flint', 'Diamond'])),
+    trayAct('view', 'View: Waves', 'View', tiles(['Lit', 'Rays', 'Waves', 'Fronts', 'Spectrum', 'Heat', 'Plain'])),
+    trayAct('lab', 'Experiment', 'Experiment', tiles(['Split', 'Rejoin', 'Rainbow', 'Total', 'Double'])),
+    { verb: 'reset', label: 'Reset', onPress: () => say('Reset') },
+  ];
+  spec.settings = [
+    { id: 'pol', label: 'Polarisation', group: 'Waves', type: 'choice', value: 'up', options: [{ value: 'up', label: 'Upright' }, { value: 'flat', label: 'Flat' }], onPick: v => say(`Polarisation ${v}`) },
+    { id: 'bw', label: 'Beam width', group: 'Waves', type: 'slider', min: 0, max: 1, step: 0.01, value: 0.2, onInput: v => say(`Width ${v.toFixed(2)}`) },
+    { id: 'bs', label: 'Beam sharpness', group: 'Waves', type: 'slider', min: 0, max: 1, step: 0.01, value: 0.9, onInput: v => say(`Sharpness ${v.toFixed(2)}`) },
+    ...spec.settings,
+  ];
+}
+// ?open= holds one menu open for a still: choice, tray, settings, how or dev.
+function openWanted() {
+  const want = Q.get('open');
+  const bar = $('#ks-live-host .sg-bar');
+  if (!want || !bar) return;
+  const sys = name => [...bar.querySelectorAll('.sg-sys .sg-btn')].find(b => (b.getAttribute('aria-label') || '').startsWith(name));
+  const hit = { choice: bar.querySelector('.sg-pick'), tray: bar.querySelector('.sg-act .sg-caret')?.closest('.sg-btn'), settings: sys('Settings'), how: sys('How'), dev: sys('Dev') }[want];
+  hit?.click();
+}
+
 // One real bar on a stage, with the Dev key on.
 // The Dev key mounts only under ?dev; the flag leaves the URL after the draw.
 // A bar adds listeners to window and document; off() takes them away again.
@@ -490,6 +532,7 @@ const follow = id => {
   queue(async () => {
     if (id !== curId) return;
     await mountLive();
+    setTimeout(openWanted, 1500);
     await mountSheets();
     applyToy();
     setTimeout(copyBars, 900);

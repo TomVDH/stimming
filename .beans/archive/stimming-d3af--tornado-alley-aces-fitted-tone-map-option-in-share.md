@@ -4,10 +4,13 @@ title: 'Tornado alley: ACES fitted tone map option in shared output'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T07:29:15Z
-updated_at: 2026-11-17T07:34:53Z
+updated_at: 2026-12-14T20:07:38Z
 parent: stimming-dwwg
 ---
+
 
 Add Hill's fitted ACES (RRT+ODT with the input and output matrices) to shared/output.js and an opt-in state value in shared/environment.js, default off. Tornado alley opts in, with a Dev row 'Tone map: Film / ACES' after Exposure for A/B.
 

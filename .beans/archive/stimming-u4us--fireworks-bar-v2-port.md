@@ -3,10 +3,14 @@
 title: 'Fireworks: Bar v2 port'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-11-09T21:46:01Z
-updated_at: 2026-11-09T21:46:01Z
+updated_at: 2026-12-14T20:08:51Z
 parent: stimming-80dc
 ---
+
 
 Tom (2026-11-09): Bar v2 for Fireworks. Brief: docs/plans/bar-v2-migration.md. Spec: docs/plans/bar-v2.md.
 

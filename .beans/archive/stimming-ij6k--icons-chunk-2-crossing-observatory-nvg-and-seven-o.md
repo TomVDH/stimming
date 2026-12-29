@@ -4,10 +4,15 @@ title: 'Icons: chunk 2, crossing, observatory, nvg and seven of the main shelf'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
+    - toy:nvg
+    - toy:crossing
 created_at: 2026-11-23T09:33:09Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:21Z
 parent: stimming-6vbt
 ---
+
 
 Part of stimming-6vbt. A new icon round for each, one at a time, on the sheet. Earlier rounds stay on the sheet (Tom, 2026-11-23).
 

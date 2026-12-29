@@ -4,10 +4,13 @@ title: 'Ascent shot 1: liftoff on the engine cam'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ascent
 created_at: 2026-11-15T05:51:41Z
-updated_at: 2026-11-15T06:46:10Z
+updated_at: 2026-12-14T20:13:42Z
 parent: stimming-ng4g
 ---
+
 
 Phase 2, hero shot 1 of docs/plans/ascent.md: the engine cam at liftoff. The flight starts on the pad at ignition. Below: the pad, its flame trench and floodlights, the tower sliding past, steam rolling out over the marsh, the lagoon catching the flame. The pad layout follows docs/plans/ascent-launch.md section 4.
 

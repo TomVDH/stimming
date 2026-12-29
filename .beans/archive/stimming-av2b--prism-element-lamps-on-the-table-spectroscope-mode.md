@@ -4,10 +4,13 @@ title: 'Prism: element lamps on the table; Spectroscope mode removed'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-10T00:29:02Z
-updated_at: 2026-11-10T00:33:20Z
+updated_at: 2026-12-14T20:09:53Z
 parent: stimming-ubwe
 ---
+
 
 The Spectroscope is no longer a separate view. Element lamps (Li, Na, K, Cu, Sr, Ca, Ba) are lights on the table and use its tracer and renderer. The Spectrogram piece reads their lines.
 

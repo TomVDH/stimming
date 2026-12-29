@@ -3,10 +3,14 @@
 title: 'Foil: port to TypeScript'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:foil
 created_at: 2026-12-02T05:56:45Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:06:22Z
 parent: stimming-3s8z
 ---
+
 
 Mechanically port the inline WebGL2 module to strict TypeScript without visual, audio or interaction changes.
 

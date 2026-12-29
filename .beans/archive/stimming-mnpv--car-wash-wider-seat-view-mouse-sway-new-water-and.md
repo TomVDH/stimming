@@ -3,10 +3,14 @@
 title: 'Car wash: wider seat view, mouse sway, new water and foam on the glass'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-11-22T19:07:07Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:17Z
 parent: stimming-auj3
 ---
+
 
 Tom, 2026-11-22: redo the blobs of foam and water that fall down the windscreen.
 Move the seat and widen the field of view a little.

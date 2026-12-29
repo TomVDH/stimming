@@ -4,10 +4,13 @@ title: 'Star Chart: object audit, looks, accuracy, missing objects'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T09:03:24Z
-updated_at: 2026-12-09T07:52:36Z
+updated_at: 2026-12-14T20:10:46Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): a close look at every Star Chart object. Fix wrong or weak looks, fidelity and accuracy; list missing objects. Report first, then one fix per object that Tom judges live. This bean holds the audit only; it builds nothing.
 

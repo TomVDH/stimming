@@ -4,10 +4,13 @@ title: 'Deep Field: Collisions, then Clusters and lenses'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:42Z
-updated_at: 2026-12-13T09:58:42Z
+updated_at: 2026-12-14T20:10:23Z
 parent: stimming-f492
 ---
+
 
 9 of 32 roster objects ship. Collisions (the Mice, the Antennae, the Tadpole, Stephan's Quintet) and Clusters and lenses (8 objects) have none. Follows stimming-nps0.
 

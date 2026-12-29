@@ -3,10 +3,14 @@
 title: 'Smoke ring cannon: icon round 4 (spike 25)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:vortex
 created_at: 2026-11-09T19:27:56Z
-updated_at: 2026-11-09T19:27:56Z
+updated_at: 2026-12-14T20:09:46Z
 parent: stimming-g0wy
 ---
+
 
 Round 4 of the Smoke ring cannon menu icon. Tom asked for fresh directions A to E, none voxel. Current is spike 24 D.
 

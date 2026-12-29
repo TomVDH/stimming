@@ -3,10 +3,14 @@
 title: 'Window seat: wing in daytime fog, tip lights, flex damping, curved winglet'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T09:26:56Z
-updated_at: 2026-11-15T09:26:56Z
+updated_at: 2026-12-14T20:07:56Z
 parent: stimming-w1nd
 ---
+
 
 Tom, 2026-11-15: the wingtip shades wrongly in fog, the wing does not blend with daytime cloud, the wing wobbles too much, and the wingtip is not Airbus-like.
 

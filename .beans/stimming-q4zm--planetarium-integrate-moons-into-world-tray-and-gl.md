@@ -4,9 +4,12 @@ title: 'Planetarium: integrate moons into the World tray'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:56:23Z
-updated_at: 2026-12-08T02:28:52Z
+updated_at: 2026-12-14T20:08:26Z
 ---
+
 
 Tom picked Option A: place each moon after its parent in the World ribbon and remove the separate Moons bar control. The existing shared tray is sufficient. Tom owns the animated parent-to-moon transition. Approved by Tom on 2026-12-07.
 

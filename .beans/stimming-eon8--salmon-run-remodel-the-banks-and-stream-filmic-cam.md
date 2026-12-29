@@ -3,10 +3,14 @@
 title: 'Salmon run: remodel the banks and stream, filmic camera, plant models'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:salmonrun
 created_at: 2026-11-29T23:15:22Z
-updated_at: 2026-11-29T23:15:22Z
+updated_at: 2026-12-14T20:07:40Z
 parent: stimming-re1y
 ---
+
 
 Tom, 2026-11-29: "I want a better remodel of the scene side of the stream and the stream itself -- camera needs a bit more filmic -- can we pull in plant models? perhaps best done on my other computer."
 

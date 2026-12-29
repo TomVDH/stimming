@@ -3,10 +3,14 @@
 title: 'Observatory: the first cut sometimes shows the light model'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:26:43Z
-updated_at: 2026-11-18T02:26:43Z
+updated_at: 2026-12-14T20:10:33Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-17: the full model does not always load in the first cut.
 

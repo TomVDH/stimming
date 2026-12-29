@@ -5,18 +5,20 @@ status: todo
 type: task
 priority: low
 tags:
+    - toy:pop
     - strand:r187
     - lane:kimi-a
     - shelf:main
     - tier:t1
     - score:9
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-14T20:07:36Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Pop field to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

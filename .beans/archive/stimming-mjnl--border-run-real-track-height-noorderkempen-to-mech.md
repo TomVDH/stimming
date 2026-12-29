@@ -4,10 +4,13 @@ title: 'Border Run: real track height Noorderkempen to Mechelen, the Galder dip,
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T19:37:55Z
-updated_at: 2026-11-30T19:38:52Z
+updated_at: 2026-12-14T20:11:20Z
 parent: stimming-obhy
 ---
+
 
 Tom, 2026-11-30: "I'd like to have the part where the train line switches from the east side to the west side of the E19 right before we hit belgium", "essentially noorderkempen to mechelen I want redone with the fidelity we just did the luchtbal stretch for", and "the E19 and motorways etc are not flat and paved or gently follow the realistic curves -- they undulate wildly based on the terrain underneath".
 

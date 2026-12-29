@@ -4,10 +4,13 @@ title: 'Beer pour: shader refinement pass (wet glass, lit head, lens bubbles, fi
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-23T21:12:36Z
-updated_at: 2026-11-23T22:19:35Z
+updated_at: 2026-12-14T20:10:10Z
 parent: stimming-fvs3
 ---
+
 
 
 Tom, 2026-11-23: "we'd like to spin up the beer pour toy and really refine and bring about all new shader improvements there". Plan: docs/plans/beer.md, Refinement pass. Toy doc: docs/toys/beer.md.

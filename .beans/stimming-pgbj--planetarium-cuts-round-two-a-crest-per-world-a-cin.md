@@ -4,10 +4,13 @@ title: 'Planetarium: cuts round two: a crest per world, a cinematic shot where i
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:56Z
-updated_at: 2026-12-07T10:08:00Z
+updated_at: 2026-12-14T20:10:00Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'make subchat / beans for all the planetary cuts -- we have the full body view -- zoom out of course -- we can orbit -- now we want a nice crest -- and a villeneuvian / nolanesque shot for the planets that deserve it'.
 

@@ -3,10 +3,14 @@
 title: 'Planetarium: an egg per world'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:34:47Z
-updated_at: 2026-12-07T08:34:47Z
+updated_at: 2026-12-14T20:11:29Z
 parent: stimming-g1wh
 ---
+
 
 One egg per body, from the plan's Planetarium table. Needs the shared egg runner first. Each egg ships its EGG_TEXT entry in the same commit. No film or brand name on screen. Plan: docs/plans/outthere-play.md (draft, for Tom). One body and one effect at a time; Tom judges each live before the commit. Band rules in the plan apply: taps from the full view inward, flash safety, no sound unless Tom names it, no new files.
 

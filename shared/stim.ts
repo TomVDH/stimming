@@ -203,7 +203,7 @@ export const sound = {
 /* ---------- wordmark ---------- */
 // The wordmark's letters live in shared/mark.js, so a page without the shell can use them.
 export { markLetters } from './mark.js';
-export const SOUND_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h2.6l3.9-3.2v10.4L5.6 12H3z"/><path class="on" d="M12.8 8.1a3 3 0 0 1 0 3.8M15.1 6.1a6 6 0 0 1 0 7.8"/><path class="off" d="M13.2 8l4 4M17.2 8l-4 4"/></svg>';
+export const SOUND_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h2.5L8 3v10l-3.5-3H2z"/><path class="on" d="M10.8 6.2v3.6M13.6 4.2v7.6"/><path class="off" d="M10.8 6.4l3.2 3.2M14 6.4l-3.2 3.2"/></svg>';
 /* ---------- fit: the stage fills the first screen ---------- */
 // --chrome is everything above the stage, plus a margin under it.
 function fitStage() {
@@ -458,7 +458,7 @@ export function pixelRatio(w: number, h: number, { maxDpr = 2, budget = 1.4e6, l
     return Math.min(dev, low ? 1 : maxDpr, Math.sqrt(budget / Math.max(1, w * h)));
 }
 /* ---------- settings icon ---------- */
-export const SLIDERS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"/><circle cx="10.5" cy="4.5" r="1.5"/><circle cx="5.5" cy="11.5" r="1.5"/></svg>';
+export const SLIDERS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h5.8M12.2 5H14M2 11h1.8M8.2 11H14"/><path d="M10 2.6v4.8M6 8.6v4.8"/></svg>';
 /* ---------- canvas sizing ---------- */
 // The quality setting picks the pixel ratio; see pixelRatio.
 /**

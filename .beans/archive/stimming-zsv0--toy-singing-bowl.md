@@ -3,9 +3,13 @@
 title: 'Toy: Singing bowl'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:bowl
 created_at: 2026-11-16T08:33:43Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:33Z
 ---
+
 
 Lab toy, idea 256 (group D, stimming and fidget): circle the rim; the tone builds and the water dances.
 

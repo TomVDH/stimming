@@ -4,10 +4,13 @@ title: 'Wrecking ball: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wreckingball
 created_at: 2026-12-07T02:28:31Z
-updated_at: 2026-12-07T02:37:58Z
+updated_at: 2026-12-14T20:07:09Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: "Yes, Wrecking ball". Gemini ports it. Track B item 8 of docs/plans/ts-shared-fx.md, the port step only. Slate toy, five JavaScript files. Standard: docs/standards/typescript.md.
 

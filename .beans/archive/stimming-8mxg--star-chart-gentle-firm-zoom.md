@@ -3,10 +3,14 @@
 title: 'Star Chart: gentle, firm zoom'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T17:23:59Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:40Z
 parent: stimming-oh7b
 ---
+
 
 Tom, 2026-11-25: the zoom control overshoots often; make it a bit more gentle and robust.
 

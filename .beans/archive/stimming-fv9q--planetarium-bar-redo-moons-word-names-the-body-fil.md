@@ -4,10 +4,13 @@ title: 'Planetarium: bar redo: Moons word names the body; Filter word with a ban
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:46:35Z
-updated_at: 2026-12-07T08:33:31Z
+updated_at: 2026-12-14T20:06:55Z
 parent: stimming-f492
 ---
+
 
 Tom (relayed, 2026-12-06): 'lets redo the bar controls here and the tray menu for hte moon selection etc -- we want the filters as a control -- the probe camera filters remain in the user settigns for now'.
 

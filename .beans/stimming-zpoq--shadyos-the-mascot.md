@@ -4,10 +4,13 @@ title: 'ShadyOS: the mascot'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T21:50:00Z
-updated_at: 2026-11-04T21:50:00Z
+updated_at: 2026-12-14T20:12:00Z
 parent: stimming-shdy
 ---
+
 
 After the haunt beats and the look settle. See docs/plans/shadyos.md, Polish 5.
 

@@ -3,10 +3,14 @@
 title: 'Observatory: the telescope simulator teaches'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:03Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:06Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-23: "THIS IS MEANT TO BE EDUCATIONAL". The view through the telescope (observatory/sim.html, observatory/src/sim/) must teach a first-time visitor, and every part of it must respond.
 

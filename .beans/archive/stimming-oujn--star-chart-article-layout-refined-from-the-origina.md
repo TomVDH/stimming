@@ -4,9 +4,12 @@ title: 'Star Chart: article layout, refined from the original'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T01:58:07Z
-updated_at: 2026-12-07T07:12:03Z
+updated_at: 2026-12-14T20:11:16Z
 ---
+
 
 Tom, 2026-12-06: 'we have not decided on layout -- our original was a good starting point'. The on-stage article as of d34fd822 is the base. One change at a time, each judged live on Vega. The settled layout later goes to shared/catalog (own bean, Tom's yes).
 

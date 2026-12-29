@@ -4,10 +4,13 @@ title: 'Planetarium: Io, a sub-view of Jupiter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T08:35:05Z
+updated_at: 2026-12-14T20:11:09Z
 parent: stimming-f492
 ---
+
 
 Io: the most volcanic body known, sulphur plains and plumes. Tom, 2026-12-06: 'io for jupiter'. Jupiter is committed (bc651427); planetarium-jupiter gave Io's hunks to this session. Plan for all four Galilean moons: docs/plans/planetarium-galilean.md (draft, waits for Tom's yes).
 

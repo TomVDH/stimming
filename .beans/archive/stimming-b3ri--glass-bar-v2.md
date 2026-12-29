@@ -4,10 +4,13 @@ title: 'Glass: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-09T09:09:19Z
-updated_at: 2026-11-09T09:22:11Z
+updated_at: 2026-12-14T20:06:42Z
 parent: stimming-x6ef
 ---
+
 
 Move glass/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Epic: stimming-80dc.
 

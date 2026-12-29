@@ -4,10 +4,13 @@ title: 'Star Chart: Cinematic mode locks 30 fps, blend 0.15, motion blur 0.55'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:47:20Z
-updated_at: 2026-12-06T20:03:05Z
+updated_at: 2026-12-14T20:07:12Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-12-06: a Settings switch, Cinematic mode, locks the Frames dev rows to frame cap 30, frame blending 0.15, motion blur 0.55. Testing now.
 

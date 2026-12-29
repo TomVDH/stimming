@@ -4,9 +4,12 @@ title: 'Pop field: reduce glare with per-material PBR'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-11-27T22:44:38Z
-updated_at: 2026-11-27T23:09:21Z
+updated_at: 2026-12-14T20:10:26Z
 ---
+
 
 Tune each dome material with a physically based light response and reduce glare.
 

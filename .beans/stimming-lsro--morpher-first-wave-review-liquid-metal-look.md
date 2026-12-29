@@ -4,8 +4,10 @@ title: 'Morpher: first-wave review, liquid-metal look'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:morpher
 created_at: 2026-12-13T12:46:51Z
-updated_at: 2026-12-14T01:59:37Z
+updated_at: 2026-12-14T20:12:12Z
 parent: stimming-e74b
 ---
 

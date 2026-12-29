@@ -5,17 +5,19 @@ status: todo
 type: task
 priority: low
 tags:
+    - score:10
+    - toy:tiltmaze
     - strand:r187
     - lane:kimi-b
     - shelf:slate
     - tier:t2
-    - score:10
 created_at: 2026-12-08T05:20:50Z
-updated_at: 2026-12-08T05:20:50Z
+updated_at: 2026-12-14T20:11:28Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Tilt maze to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

@@ -4,10 +4,13 @@ title: 'Contour map: move to the main shelf'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:contour
 created_at: 2026-11-23T18:58:25Z
-updated_at: 2026-11-23T19:40:19Z
+updated_at: 2026-12-14T20:11:26Z
 parent: stimming-79us
 ---
+
 
 
 Tom, 2026-11-23: "lets promote this to main". Series: Science fair (Tom's pick).

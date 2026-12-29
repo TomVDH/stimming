@@ -4,10 +4,13 @@ title: 'Star Chart: bloom holds its share as Real light lifts the exposure'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:48:57Z
-updated_at: 2026-12-06T19:58:52Z
+updated_at: 2026-12-14T20:07:35Z
 parent: stimming-e35i
 ---
+
 
 Item G2 of stimming-sl8z (Tom, 2026-12-06: "the glow is fierce and the bloom etc is a little too unrefined").
 

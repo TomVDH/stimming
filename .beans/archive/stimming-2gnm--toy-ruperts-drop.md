@@ -4,9 +4,12 @@ title: 'Toy: Rupert''s drop'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rupert
 created_at: 2026-11-15T09:41:14Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:13Z
 ---
+
 
 Idea 127 (Group A, school and uni lab experiments): "Hammer the head: nothing. Snip the tail: it explodes, slowly."
 

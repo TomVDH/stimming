@@ -4,10 +4,13 @@ title: 'Pendulum wave: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pendulum
 created_at: 2026-11-09T11:09:43Z
-updated_at: 2026-11-09T11:17:24Z
+updated_at: 2026-12-14T20:06:31Z
 parent: stimming-80dc
 ---
+
 
 Move pendulum/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

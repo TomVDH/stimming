@@ -4,9 +4,12 @@ title: 'Lava lamp: soft 3D redo with more play'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-03T20:06:21Z
-updated_at: 2026-11-03T20:27:48Z
+updated_at: 2026-12-14T20:05:59Z
 ---
+
 
 Tom asked for a simpler lamp model and more interactivity. Chosen: soft 3D look (matte body, no room, wider glass) with grab and tear, finger heat, tip and flip.
 

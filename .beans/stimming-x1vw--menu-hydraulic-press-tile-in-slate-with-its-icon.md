@@ -4,10 +4,13 @@ title: 'Menu: Hydraulic press tile in Slate, with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:press
 created_at: 2026-12-07T02:00:43Z
-updated_at: 2026-12-07T02:03:09Z
+updated_at: 2026-12-14T20:10:29Z
 parent: stimming-llnv
 ---
+
 
 Tom, 2026-12-06: "Yes, step 8" (step 8 of docs/plans/press.md: the Slate tile on its own bean). A menu change (hard rule 3). Icon A, shaded object, per icons/AGENTS.md.
 

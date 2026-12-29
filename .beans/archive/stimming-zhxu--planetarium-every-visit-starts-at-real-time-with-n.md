@@ -3,10 +3,14 @@
 title: 'Planetarium: every visit starts at real time, with no filter and no camera'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:53:08Z
-updated_at: 2026-12-07T07:53:08Z
+updated_at: 2026-12-14T20:10:39Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07 (00:46): 'WE START WITH NO FILTER NO PROBE FILTER AND NO ROTATION SPEED -- WE START AT REAL TIME'.
 

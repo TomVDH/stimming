@@ -3,10 +3,14 @@
 title: 'Star Chart: pair 10, Earendel and Mothra rings; MoM-z14 smudge'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:40:01Z
-updated_at: 2026-12-07T06:40:01Z
+updated_at: 2026-12-14T20:07:25Z
 parent: stimming-e35i
 ---
+
 
 Pair 10 of the two-by-two fix order in stimming-4vft (Tom, 2026-12-06: 'Yes, pair 10').
 

@@ -4,10 +4,13 @@ title: 'Pi walk: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:piwalk
 created_at: 2026-11-30T08:47:10Z
-updated_at: 2026-11-30T08:47:10Z
+updated_at: 2026-12-14T20:09:31Z
 parent: stimming-5dri
 ---
+
 
 Move Pi walk's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

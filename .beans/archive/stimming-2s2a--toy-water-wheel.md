@@ -3,10 +3,14 @@
 title: 'Toy: Water wheel'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:waterwheel
 created_at: 2026-11-17T22:10:21Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:07Z
 parent: stimming-oh7b
 ---
+
 
 Idea 73 in docs/toy-ideas.md, group E. Tom picked it on 2026-11-17.
 

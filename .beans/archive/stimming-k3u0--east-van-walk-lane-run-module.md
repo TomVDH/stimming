@@ -3,10 +3,14 @@
 title: 'East Van walk: Lane run module'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:22:12Z
-updated_at: 2026-11-15T05:22:12Z
+updated_at: 2026-12-14T20:13:43Z
 parent: stimming-guw5
 ---
+
 
 Plan docs/superpowers/plans/2026-11-14-eastvan-progressive.md, Task 6.
 

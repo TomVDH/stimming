@@ -4,8 +4,10 @@ title: 'Shared opal: play-of-colour shader as a shared module with an FX lab car
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:opal
 created_at: 2026-12-14T03:16:35Z
-updated_at: 2026-12-14T03:46:37Z
+updated_at: 2026-12-14T20:13:49Z
 parent: stimming-e74b
 ---
 

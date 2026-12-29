@@ -4,12 +4,15 @@ title: 'Steel line: the steelworks as a cut-open production line'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:steelline
 created_at: 2026-11-23T10:24:57Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:44Z
 parent: stimming-oh7b
 blocked_by:
     - stimming-nfkn
 ---
+
 
 Idea 370 (Tom, 2026-11-23: "start ant farm and steel line"). Plan: `docs/plans/steelline.md`. Toy doc: `docs/toys/steelline.md`. Side cross-section, ore to coils. Reuses K7 from Ant farm. Stack type: Shader (raw WebGL2).
 

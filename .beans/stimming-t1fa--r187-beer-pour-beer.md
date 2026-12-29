@@ -5,18 +5,20 @@ status: todo
 type: task
 priority: high
 tags:
+    - tier:t3
+    - score:17
+    - toy:beer
     - strand:r187
     - lane:claude
     - shelf:lab
-    - tier:t3
-    - score:17
 created_at: 2026-12-08T05:20:50Z
-updated_at: 2026-12-08T05:20:50Z
+updated_at: 2026-12-14T20:12:20Z
 parent: stimming-1ls8
 blocked_by:
     - stimming-mk2z
     - stimming-tgbn
 ---
+
 
 Move Beer pour to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

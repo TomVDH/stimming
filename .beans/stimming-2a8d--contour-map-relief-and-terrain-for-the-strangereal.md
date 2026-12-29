@@ -4,8 +4,10 @@ title: 'Contour map: relief and terrain for the Strangereal egg'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:contour
 created_at: 2026-12-13T22:53:36Z
-updated_at: 2026-12-13T22:55:53Z
+updated_at: 2026-12-14T20:11:14Z
 ---
 
 The egg's land shows lowlands, soft mountain belts and a shelf on the sheet and the globe. One fixed world relief from the mask feeds both.

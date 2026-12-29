@@ -3,10 +3,14 @@
 title: 'Observatory: a new celestial selector and sky controls'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T09:45:28Z
-updated_at: 2026-11-23T20:35:00Z
+updated_at: 2026-12-14T20:08:58Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-23: "Depends on selection in the overview screen -- let's redo the celestial selector -- we should also have controls for diff skies (diff seasons, diff ability to see specific skies)".
 

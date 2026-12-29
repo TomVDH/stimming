@@ -4,10 +4,13 @@ title: 'Rain on glass: credit Radiant and Codrops, carry the MIT notice'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T21:02:40Z
-updated_at: 2026-11-03T21:03:32Z
+updated_at: 2026-12-14T20:10:49Z
 parent: stimming-ft0e
 ---
+
 
 Tom approved. The rain follows Radiant's Rain on Glass (MIT, Paul Bakaus), a rewrite of Lucas Bebber's RainEffect on Codrops. The repo and the site are public.
 

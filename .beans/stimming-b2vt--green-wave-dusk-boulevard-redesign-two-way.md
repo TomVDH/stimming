@@ -4,10 +4,13 @@ title: 'Green wave: dusk boulevard redesign, two-way'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:greenwave
 created_at: 2026-12-07T02:04:33Z
-updated_at: 2026-12-07T02:28:29Z
+updated_at: 2026-12-14T20:12:30Z
 parent: stimming-ke8w
 ---
+
 
 Tom, 2026-12-06: a new look and feel. One road to, one road fro; lights, buildings, cars and traffic looked wrong. Tom picked look A: a Belgian dusk boulevard at model scale. Sweet-spot timing at 30 km/h. Built beside the live toy at greenwave/next.html, swapped on Tom's word. Design: docs/plans/greenwave.md.
 

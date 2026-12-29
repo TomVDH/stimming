@@ -3,9 +3,13 @@
 title: 'TV tree icon: five new iterations, one per style'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T21:35:01Z
-updated_at: 2026-11-03T21:35:01Z
+updated_at: 2026-12-14T20:08:41Z
 ---
+
 
 Tom asked for new iterations on the TV tree icon, as the last thing for this toy. The menu keeps the current icon until Tom picks.
 

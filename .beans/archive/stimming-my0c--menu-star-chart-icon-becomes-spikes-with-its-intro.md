@@ -4,9 +4,12 @@ title: 'Menu: Star Chart icon becomes Spikes, with its intro emblem'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:47:56Z
-updated_at: 2026-12-07T02:43:55Z
+updated_at: 2026-12-14T20:09:10Z
 ---
+
 
 Tom picked Spikes (icons/spike/starchart-1/spikes.js) as the live Star Chart menu icon, with an intro version: 'spikes for star chart new icon -- get it installed w intro version too' (2026-12-06).
 

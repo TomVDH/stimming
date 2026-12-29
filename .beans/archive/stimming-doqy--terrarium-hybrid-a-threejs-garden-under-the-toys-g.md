@@ -4,10 +4,13 @@ title: 'Terrarium: hybrid, a three.js garden under the toy''s glass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-11-16T21:58:07Z
-updated_at: 2026-11-16T22:06:53Z
+updated_at: 2026-12-14T20:05:59Z
 parent: stimming-ral1
 ---
+
 
 Tom: "ok let's try hybrid" (2026-11-16). three.js draws the garden (moss strands, leaflet fronds, stones, soft shadows) into a picture on the toy's own WebGL context, only when something changes; the toy's ray-marched jar and wet glass draw on top and look through the glass at it. From the probe (stimming-g266).
 

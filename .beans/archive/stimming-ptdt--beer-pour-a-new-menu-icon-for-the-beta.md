@@ -4,9 +4,12 @@ title: 'Beer pour: a new menu icon for the beta'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-30T07:42:22Z
-updated_at: 2026-11-30T07:53:46Z
+updated_at: 2026-12-14T20:09:56Z
 ---
+
 
 Tom, 2026-11-30: 'this is now beta -- new logo pls', then 'Beer pour's icon'.
 

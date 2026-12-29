@@ -4,10 +4,13 @@ title: 'Flare stack: the oil fire (the far blast reads as an oil fire, not a bom
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-06T21:40:32Z
-updated_at: 2026-12-07T00:58:04Z
+updated_at: 2026-12-14T20:12:32Z
 parent: stimming-6iu3
 ---
+
 
 Tom, 2026-12-06: focus on the remote explosion; it reads as an oil fire: a gas fireball, then a long fire at the wreck and a thick black plume that bends down the wind, climbs into the deck and smears along it for minutes. One visual change per step; Tom judges each live.
 

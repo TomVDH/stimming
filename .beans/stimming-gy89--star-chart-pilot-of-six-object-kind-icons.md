@@ -4,10 +4,13 @@ title: 'Star Chart: pilot of six object-kind icons'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:16:38Z
-updated_at: 2026-12-06T20:20:42Z
+updated_at: 2026-12-14T20:11:14Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): "this is making me feel like we could make icons like this for all of our objects too"; "Yes, pilot six".
 

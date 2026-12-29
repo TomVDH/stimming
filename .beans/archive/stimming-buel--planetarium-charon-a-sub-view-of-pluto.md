@@ -4,10 +4,13 @@ title: 'Planetarium: Charon, a sub-view of Pluto'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:22:24Z
-updated_at: 2026-12-08T07:17:25Z
+updated_at: 2026-12-14T20:08:57Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07. Follow docs/guides/planetarium-moon.md. Charon already has a catalog article and photos: check them first. Needs a Pluto ORBITS row; a new SATS row needs Tom's yes for the dot.
 

@@ -4,10 +4,13 @@ title: 'Planetarium: Jupiter, with fluid cloud bands'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T04:04:37Z
-updated_at: 2026-12-07T07:32:38Z
+updated_at: 2026-12-14T20:07:17Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'next we want uranus and we want titan -- as well as jupiter (re: fluid smoke cloud band shader )', then 'Split Jupiter off'.
 

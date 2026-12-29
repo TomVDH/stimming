@@ -4,10 +4,13 @@ title: 'Planetarium: Miranda, a sub-view of Uranus'
 status: draft
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T05:40:33Z
+updated_at: 2026-12-14T20:12:46Z
 parent: stimming-f492
 ---
+
 
 Miranda: a patchwork world with Verona Rupes. Tom, 2026-12-06: 'one for uranus'. The pick needs Tom's yes. Waits for Uranus's commit.
 

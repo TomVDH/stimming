@@ -4,9 +4,12 @@ title: 'Flare stack: share the FFT ocean and give FX lab an ocean card'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-09T22:39:11Z
-updated_at: 2026-12-09T23:05:45Z
+updated_at: 2026-12-14T20:11:07Z
 ---
+
 
 Extract the reusable GPU FFT ocean engine from Flare stack and give FX lab an Ocean card. Keep Flare stack's sea recipe, hero rollers, rogue wave and rig-leg foam local. Tom asked to start with water (2026-12-09).
 

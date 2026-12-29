@@ -4,10 +4,13 @@ title: 'Shared modules: clean, standard, testable in FX lab'
 status: todo
 type: epic
 priority: normal
+tags:
+    - toy:nvg
 created_at: 2026-11-15T06:21:36Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:13:32Z
 parent: stimming-ft0e
 ---
+
 
 Audit every toy and plan three strands for Tom: shared modules, a per-toy doc standard, TypeScript feasibility. Plan only; no toy code changes here. Each toy adopts a module in its own chat.
 

@@ -4,10 +4,13 @@ title: 'Shared fire and smoke module: shared/fire.js, Fire as reference port'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-16T09:35:39Z
-updated_at: 2026-11-16T09:42:16Z
+updated_at: 2026-12-14T20:13:28Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-11-16, decision 13 in docs/code-health.md: Fire's flame and smoke (its K3 volume fluid, three.js 0.186 WebGPU and TSL) become one shared module that other toys reuse.
 

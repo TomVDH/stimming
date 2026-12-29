@@ -4,10 +4,13 @@ title: 'Railgun: Villeneuve tone map and post controls in Dev'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:33:22Z
-updated_at: 2026-11-15T09:42:06Z
+updated_at: 2026-12-14T20:09:56Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): a Villeneuve-style tone map for the railgun, and better post on the scene, under the Dev menu.
 

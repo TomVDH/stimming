@@ -3,9 +3,13 @@
 title: 'Fake Cash: integrate Peter Canadian polymer note and push'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-11-26T21:48:54Z
-updated_at: 2026-11-26T21:52:00Z
+updated_at: 2026-12-14T20:09:30Z
 ---
+
 
 Add 8th banknote: Peter Canadian Dollars (Peter Pesos polymer note).
 - [x] Convert and compress peter-front.webp and peter-back.webp (1500x762)

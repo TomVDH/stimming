@@ -3,9 +3,13 @@
 title: 'Subway: last train of the night, PBR, interior, grime, air'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:subway
 created_at: 2026-11-23T08:39:45Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:51Z
 ---
+
 
 Purpose: the last train of the night. Cabin is nearly empty; the grime and the light tell the hour. Scope: (1) PBR surfaces: GGX specular with roughness and metalness per surface kind, replacing Blinn-Phong shin. (2) Interior models: rounded seat cushions and armrests, pole grease rings, a dead-and-flickering roof strip, a 7-segment station clock on the end wall reading the hour. (3) Grime: floor gum and scuffs, dirty glass film, handrail grease, wall dirt low down. (4) Atmosphere: cabin haze, dust in the lamp light, cooler night grade. Touches subway/index.html only. Visual changes shown to Tom per pass.
 

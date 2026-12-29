@@ -3,10 +3,14 @@
 title: 'East Van: the Drive at East 4th'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T11:09:49Z
-updated_at: 2026-11-10T11:09:49Z
+updated_at: 2026-12-14T20:11:43Z
 parent: stimming-guw5
 ---
+
 
 Tom: start the Drive. The real block at Commercial Drive and East 4th Avenue, from city data, as a third zone file.
 

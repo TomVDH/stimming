@@ -4,10 +4,13 @@ title: 'Rain: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-12-01T05:17:43Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:12:54Z
 parent: stimming-3s8z
 ---
+
 
 Port rain/main.js and its inline intro module to strict TypeScript without changing behaviour.
 

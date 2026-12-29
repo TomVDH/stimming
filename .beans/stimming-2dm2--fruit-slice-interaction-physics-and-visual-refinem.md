@@ -4,9 +4,12 @@ title: 'Fruit slice: interaction, physics and visual refinement'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:fruit
 created_at: 2026-11-27T20:41:54Z
-updated_at: 2026-11-27T22:10:00Z
+updated_at: 2026-12-14T20:10:40Z
 ---
+
 
 Tom (2026-11-27): address and refine Fruit Slice in graphics, responsiveness and fun factor. Slicing is confusing; squeezing and flicking are unclear; sliced halves clump together; fruit pieces lack proper collision with one another and with their support surface.
 

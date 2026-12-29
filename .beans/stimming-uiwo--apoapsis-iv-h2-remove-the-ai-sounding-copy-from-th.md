@@ -3,10 +3,14 @@
 title: APOAPSIS IV · H2 Remove the AI-sounding copy from the card and articles
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:14:23Z
-updated_at: 2026-12-08T03:14:23Z
+updated_at: 2026-12-14T20:13:28Z
 parent: stimming-epwx
 ---
+
 
 Tom: 'and an AI desloppification'.
 Files: planetarium/src/facts.ts, planetarium/src/articles.ts (text, fun facts, alt, names). Load the articulate skill.

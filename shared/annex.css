@@ -139,7 +139,8 @@
 .about .ax-empty p { margin: 0; font-size: clamp(22px, 3vw, 36px); font-weight: 700; letter-spacing: var(--track-display, -0.02em); line-height: 1.15; color: var(--muted); text-wrap: balance; }
 
 /* The article takes Markdown or structured blocks, with optional columns. */
-.about .ax-article { margin: var(--ax-gap) 0 0; font: 400 17px/1.65 var(--sans); color: var(--fg); }
+/* The article starts a little lower than the gap over it (Tom, 2026-12-14). */
+.about .ax-article { margin: calc(var(--ax-gap) + clamp(12px, 1.6vw, 20px)) 0 0; font: 400 17px/1.65 var(--sans); color: var(--fg); }
 .about .ax-article > :first-child { margin-top: 0; }
 .about .ax-article p { margin: 0 0 1.05em; }
 .about .ax-article h3 { margin: 1.8em 0 0.5em; font-size: 20px; line-height: 1.2; font-weight: 800; color: var(--ax-ink); break-after: avoid; }

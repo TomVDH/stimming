@@ -4,8 +4,10 @@ title: 'Rose window: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-13T12:27:30Z
+updated_at: 2026-12-14T20:06:13Z
 parent: stimming-e74b
 ---
 

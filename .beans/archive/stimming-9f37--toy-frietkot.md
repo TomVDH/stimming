@@ -4,9 +4,12 @@ title: 'Toy: Frietkot'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:frietkot
 created_at: 2026-11-09T09:14:44Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:03Z
 ---
+
 
 Build Frietkot at night from docs/plans/frietkot.md. It starts in the Lab. A chip shack stands alone on an empty village square at night: a warm steamy service window, a humming neon strip, a low wide toy-scale shot. Drop fries, shake the basket, pick a sauce, fill a cone.
 

@@ -3,10 +3,14 @@
 title: 'East Van: Toy-town pass 1, lens and house detail'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:37:17Z
-updated_at: 2026-11-10T10:37:17Z
+updated_at: 2026-12-14T20:06:39Z
 parent: stimming-guw5
 ---
+
 
 Tom: Toy-town at full force. First pass on the house lot in eastvan/index.html.
 

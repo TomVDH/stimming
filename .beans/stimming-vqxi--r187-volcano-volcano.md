@@ -5,19 +5,21 @@ status: todo
 type: task
 priority: low
 tags:
-    - strand:r187
-    - lane:kimi-b
     - shelf:slate
     - tier:t1
     - score:8
+    - toy:volcano
+    - strand:r187
+    - lane:kimi-b
 created_at: 2026-12-08T05:20:50Z
-updated_at: 2026-12-08T05:20:50Z
+updated_at: 2026-12-14T20:13:05Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
     - stimming-tgbn
 ---
+
 
 Move Volcano to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

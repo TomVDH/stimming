@@ -4,10 +4,13 @@ title: 'Rain on glass: bar on the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T20:33:42Z
-updated_at: 2026-11-03T20:35:17Z
+updated_at: 2026-12-14T20:10:53Z
 parent: stimming-848s
 ---
+
 
 Tom: bring the Rain on glass bar to the Control bar standard in AGENTS.md (a8a95fd).
 

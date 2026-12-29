@@ -3,10 +3,14 @@
 title: 'Planetarium: weather adds per world'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:34:47Z
-updated_at: 2026-12-07T08:34:47Z
+updated_at: 2026-12-14T20:12:02Z
 parent: stimming-g1wh
 ---
+
 
 Weather each body gains beyond today's, from the plan's Planetarium table. Plan: docs/plans/outthere-play.md (draft, for Tom). One body and one effect at a time; Tom judges each live before the commit. Band rules in the plan apply: taps from the full view inward, flash safety, no sound unless Tom names it, no new files.
 

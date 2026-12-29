@@ -3,8 +3,11 @@
 title: 'Railgun: first-wave review pass'
 status: in-progress
 type: feature
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-13T12:27:24Z
-updated_at: 2026-12-13T12:27:24Z
+updated_at: 2026-12-14T20:12:34Z
 parent: stimming-e74b
 ---
 

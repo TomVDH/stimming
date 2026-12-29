@@ -4,10 +4,13 @@ title: 'Lava lamp: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-09T17:08:21Z
-updated_at: 2026-11-09T17:15:10Z
+updated_at: 2026-12-14T20:06:38Z
 parent: stimming-80dc
 ---
+
 
 Move lava/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc. legacy.html (Classic) stays on v1.
 

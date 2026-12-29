@@ -4,10 +4,13 @@ title: 'Spike: Swiss open data for the Train Ride landscape'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-10T07:59:37Z
-updated_at: 2026-11-10T08:01:54Z
+updated_at: 2026-12-14T20:13:22Z
 parent: stimming-6z3j
 ---
+
 
 Question: which Swiss open data sets can replace or add to the Terrarium heights and OSM layers, and which one feeds the fields bake?
 

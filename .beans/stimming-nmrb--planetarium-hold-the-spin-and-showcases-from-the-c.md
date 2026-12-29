@@ -3,10 +3,14 @@
 title: 'Planetarium: hold the spin and showcases from the cards, for every world'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:31Z
-updated_at: 2026-12-08T02:36:31Z
+updated_at: 2026-12-14T20:13:10Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'the click and hold the time compression to hold planet rotation (to view clouds) is only restricted to earth, venus, jupiter, saturnus at this time. make a bean or add item to devise way to integrate this into UI (or to have showcases from the info / article cards) that can trigger camera cuts, space weather or easter eggs'.
 

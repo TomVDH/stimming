@@ -4,10 +4,13 @@ title: 'Fire: bare floor by default, three quality steps'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-03T21:18:57Z
-updated_at: 2026-11-03T21:45:54Z
+updated_at: 2026-12-14T20:12:40Z
 parent: stimming-cyhy
 ---
+
 
 Tom: take the iron box off by default, hide every box option, and add three quality steps for performance.
 

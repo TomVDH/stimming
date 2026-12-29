@@ -4,10 +4,13 @@ title: 'Soup cauldron: performance pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:55Z
-updated_at: 2026-11-16T16:26:15Z
+updated_at: 2026-12-14T20:13:27Z
 parent: stimming-fskg
 ---
+
 
 Performance pass on the Soup cauldron (`cauldron/index.html`, raw WebGL2) before Tom moves it to the main shelf.
 Goal: 30 fps or better on a laptop at Quality High and Standard, with a full pot (about 14 things), Fire at 1 and while stirring. The idle simmer stays at 30 fps. A hidden tab does no work.

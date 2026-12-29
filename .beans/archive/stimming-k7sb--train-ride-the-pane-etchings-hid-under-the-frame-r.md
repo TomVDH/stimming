@@ -4,9 +4,12 @@ title: 'Train Ride: the pane etchings hid under the frame ring'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-30T10:08:45Z
-updated_at: 2026-11-30T10:12:02Z
+updated_at: 2026-12-14T20:07:17Z
 ---
+
 
 Tom, 2026-11-30: "the og train ride had some faux window engravings -- ensure they are still there -- and bring them with the proper carrier logo to benelux border run as well".
 

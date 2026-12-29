@@ -3,8 +3,11 @@
 title: 'Toy: Earthrise'
 status: todo
 type: feature
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-13T10:25:22Z
-updated_at: 2026-12-13T10:25:22Z
+updated_at: 2026-12-14T20:13:44Z
 ---
 
 Idea 210, size M. A rover crosses a crater; kicked dust falls in slow arcs.

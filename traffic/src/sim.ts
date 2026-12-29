@@ -12,18 +12,27 @@ const SUB = 1 / 120;
 const STOP_DECEL = 7, HOLD_AFTER = 0.7;
 // Brake lights come on under this deceleration, and when a car stands.
 const LAMP_DECEL = -0.85, LAMP_STAND = 0.4;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const wrap = x => ((x % L) + L) % L;
-const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+export interface Car {
+  id: number; pos: number; v: number; acc: number;
+  len: number; T: number; a: number; s0: number; react: number; paint: number;
+  lamp: number; braking: boolean; stop: number; held: boolean;
+  fade: number; leaving: boolean;
+}
+interface BrakeEvent { id: number; pos: number; hard: number; v: number; }
+interface EvenTween { t: number; dur: number; v: number; of: Map<number, { from: number; d: number }>; }
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const wrap = (x: number) => ((x % L) + L) % L;
+const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 // A small seeded random, so every run starts the same.
-function rng(seed) {
+function rng(seed: number) {
   let s = seed >>> 0;
   return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
 // The steady speed for a gap: s*(v) / sqrt(1 - (v/v0)^4) equals the gap.
-export function steadySpeed(gap) {
+export function steadySpeed(gap: number) {
   let lo = 0, hi = P.v0;
   for (let k = 0; k < 50; k++) {
     const m = (lo + hi) / 2;
@@ -35,14 +44,14 @@ export function steadySpeed(gap) {
 
 export function makeSim(count = 22) {
   const rand = rng(93);
-  let cars = [];
+  let cars: Car[] = [];
   let t = 0, nextId = 0;
   // The tween of Even out: positions ease to an even spread.
-  let even = null;
+  let even: EvenTween | null = null;
   // Brake lights that came on since the last read, for the sound.
-  const events = [];
+  const events: BrakeEvent[] = [];
 
-  function makeCar(pos, v) {
+  function makeCar(pos: number, v: number): Car {
     const r = rand();
     return {
       id: nextId++, pos, v, acc: 0,
@@ -59,7 +68,7 @@ export function makeSim(count = 22) {
     };
   }
 
-  function spread(n) {
+  function spread(n: number) {
     const gap = L / n;
     const v = steadySpeed(gap - 4.4);
     cars = [];
@@ -67,10 +76,10 @@ export function makeSim(count = 22) {
   }
   spread(count);
 
-  const gapOf = (c, lead) => wrap(lead.pos - c.pos) - lead.len;
+  const gapOf = (c: Car, lead: Car) => wrap(lead.pos - c.pos) - lead.len;
 
   // One substep of the model.
-  function sub(dt, noise) {
+  function sub(dt: number, noise: number) {
     const n = cars.length;
     for (let i = 0; i < n; i++) {
       const c = cars[i], lead = cars[(i + 1) % n];
@@ -104,13 +113,14 @@ export function makeSim(count = 22) {
     }
   }
 
-  function step(dt) {
+  function step(dt: number) {
     if (dt <= 0) return;
     if (even) {
       even.t += dt;
       const k = ease(clamp(even.t / even.dur, 0, 1));
       for (const c of cars) {
-        const e = even.of.get(c.id);
+        // evenOut fills the map with every car in the list.
+        const e = even.of.get(c.id) as { from: number; d: number };
         c.pos = wrap(e.from + even.v * even.t + e.d * k);
         c.v = even.v; c.acc = 0;
       }
@@ -136,7 +146,7 @@ export function makeSim(count = 22) {
   }
 
   // Brakes one car: a hard stop and a short hold. held keeps it stopped.
-  function brake(id, held = false) {
+  function brake(id: number, held = false) {
     const c = cars.find(q => q.id === id);
     if (!c || c.leaving) return null;
     if (even) even = null;
@@ -145,7 +155,7 @@ export function makeSim(count = 22) {
     return c;
   }
   // A tap keeps the short hold; a long hold ends soon after the release.
-  function release(id, wasHeld = false) {
+  function release(id: number, wasHeld = false) {
     const c = cars.find(q => q.id === id);
     if (!c) return;
     c.held = false;
@@ -153,7 +163,7 @@ export function makeSim(count = 22) {
   }
 
   // Sets the number of cars: new cars join in the widest gaps.
-  function setCount(n) {
+  function setCount(n: number) {
     n = clamp(Math.round(n), 1, MAX_CARS);
     const live = () => cars.filter(c => !c.leaving);
     while (live().length < n) {
@@ -205,7 +215,7 @@ export function makeSim(count = 22) {
     });
     even = { t: 0, dur, v, of };
   }
-  const wrapSigned = x => { const w = wrap(x); return w > L / 2 ? w - L : w; };
+  const wrapSigned = (x: number) => { const w = wrap(x); return w > L / 2 ? w - L : w; };
 
   return {
     get cars() { return cars; },

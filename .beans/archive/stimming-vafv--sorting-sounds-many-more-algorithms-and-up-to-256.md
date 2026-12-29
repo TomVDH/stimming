@@ -3,10 +3,14 @@
 title: 'Sorting sounds: many more algorithms and up to 256 rods'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:sorting
 created_at: 2026-11-24T00:42:40Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:29Z
 parent: stimming-98c1
 ---
+
 
 Tom, 2026-11-23: "no alpha -- we want a couple more visual refinements here, asome more replayability -- and a loooooot more different sorting algos -- also let's allow us to increase the amount of bars up until 256".
 

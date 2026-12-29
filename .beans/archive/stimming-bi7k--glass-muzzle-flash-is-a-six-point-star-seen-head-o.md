@@ -4,10 +4,13 @@ title: 'Glass: muzzle flash is a six-point star seen head on, not washed out'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T20:57:36Z
-updated_at: 2026-11-03T21:02:25Z
+updated_at: 2026-12-14T20:11:32Z
 parent: stimming-x6ef
 ---
+
 
 Tom wants a six-point muzzle flash from the front, and less wash.
 

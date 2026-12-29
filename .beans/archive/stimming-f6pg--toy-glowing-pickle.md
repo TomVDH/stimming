@@ -3,10 +3,14 @@
 title: 'Toy: Glowing pickle'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:pickle
 created_at: 2026-11-23T10:25:26Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:20Z
 parent: stimming-oh7b
 ---
+
 
 Build Glowing pickle (idea 134, group A, a lab demonstration) as a Lab toy: an MVP at high fidelity, Bar v3. A brined gherkin between two fork electrodes on a plate, wired to the mains, in a dimmed room. Flip the switch: it hums and buzzes, steams, sizzles and spits, then one end ignites into a pulsing sodium-yellow glow that lights the plate and the room in monochrome orange. Switch off: the glow dies to dull red, then dark, leaving a scorched, steaming pickle. Plan: docs/plans/pickle.md.
 

@@ -3,10 +3,14 @@
 title: 'Fireworks: a clear-sky drift, a Vancouver city, a moonlit island'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-11-09T21:41:46Z
-updated_at: 2026-11-09T21:41:46Z
+updated_at: 2026-12-14T20:08:45Z
 parent: stimming-ersl
 ---
+
 
 Tom (2026-11-09): improve the fidelity of the Island and City scenes; the standard is a clear sky; the change between cloudy and clear is smooth, slow and random; the city takes Vancouver BC as its inspiration.
 

@@ -3,10 +3,14 @@
 title: 'Planetarium: animated parent-to-moon transitions'
 status: draft
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:41Z
-updated_at: 2026-12-08T02:19:41Z
+updated_at: 2026-12-14T20:05:58Z
 parent: stimming-aenj
 ---
+
 
 Queued in Tom's notes, 2026-12-07: 'graceful parent-to-moon animated transitions'. Today a pick fades to black (0.4 s), swaps, and comes back (1.1 s).
 

@@ -3,8 +3,11 @@
 title: 'Pin art: adopt the shared nudge and the keyboard intro line'
 status: draft
 type: task
+priority: normal
+tags:
+    - toy:pins
 created_at: 2026-12-14T02:02:19Z
-updated_at: 2026-12-14T02:02:19Z
+updated_at: 2026-12-14T20:08:01Z
 parent: stimming-e74b
 blocked_by:
     - stimming-fbak

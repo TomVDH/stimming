@@ -3,10 +3,14 @@
 title: 'Planetarium: Pluto''s haze'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:22:02Z
-updated_at: 2026-12-07T08:22:02Z
+updated_at: 2026-12-14T20:06:04Z
 parent: stimming-f492
 ---
+
 
 Pluto's thin blue haze as an AIR_LOOKS row (Tom, 2026-12-07: 'Pluto haze first').
 

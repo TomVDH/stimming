@@ -4,10 +4,13 @@ title: 'East Van Alley: smooth the wire glints'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T09:17:44Z
-updated_at: 2026-11-22T09:18:48Z
+updated_at: 2026-12-14T20:08:03Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-22 01:14): smooth wire glints (picked from the polish list).
 

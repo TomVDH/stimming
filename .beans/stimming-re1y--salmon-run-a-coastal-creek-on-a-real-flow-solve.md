@@ -4,9 +4,12 @@ title: 'Salmon run: a coastal creek on a real flow solve'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:salmonrun
 created_at: 2026-11-29T17:29:35Z
-updated_at: 2026-11-29T20:44:55Z
+updated_at: 2026-12-14T20:13:04Z
 ---
+
 
 A statement toy for the Lab, series Vistas. Id `salmonrun`, Dutch name Zalmtrek. Stack type: Scene (three.js 0.170, TypeScript).
 

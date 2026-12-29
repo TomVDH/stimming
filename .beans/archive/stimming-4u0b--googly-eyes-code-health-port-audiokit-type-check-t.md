@@ -4,10 +4,13 @@ title: 'Googly eyes: code-health port (audioKit, type check, toy doc)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eyes
 created_at: 2026-11-15T10:24:21Z
-updated_at: 2026-11-15T11:10:09Z
+updated_at: 2026-12-14T20:13:02Z
 parent: stimming-3s8z
 ---
+
 
 First code-health port (docs/plans/ports.md, No. 27). Eyes is the reference port for modularize step 1.
 

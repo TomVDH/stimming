@@ -4,8 +4,10 @@ title: 'Neon Hum: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-12-14T05:18:36Z
-updated_at: 2026-12-14T09:38:35Z
+updated_at: 2026-12-14T20:07:48Z
 parent: stimming-e74b
 ---
 

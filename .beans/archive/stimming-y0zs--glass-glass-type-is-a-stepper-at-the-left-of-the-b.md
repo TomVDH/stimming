@@ -4,10 +4,13 @@ title: 'Glass: glass type is a stepper at the left of the bar'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T21:18:07Z
-updated_at: 2026-11-03T21:19:08Z
+updated_at: 2026-12-14T20:09:21Z
 parent: stimming-x6ef
 ---
+
 
 Tom wants the glass control more usable and left aligned.
 

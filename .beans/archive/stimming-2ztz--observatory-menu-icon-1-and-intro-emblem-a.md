@@ -4,10 +4,13 @@ title: 'Observatory: menu icon 1 and intro emblem a'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-17T22:37:10Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:33Z
 parent: stimming-wqq9
 ---
+
 
 Tom picked icon 1 (dome and beam) and emblem a on 2026-11-17. Ship: the Lab tile icon in index.html, shared/emblems/observatory.svg, toys.json emblem. Parent toy bean: stimming-wqq9.
 

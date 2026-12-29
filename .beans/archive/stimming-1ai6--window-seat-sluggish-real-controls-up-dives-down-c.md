@@ -3,10 +3,14 @@
 title: 'Window seat: sluggish, real controls; Up dives, Down climbs'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T11:15:40Z
-updated_at: 2026-11-15T11:15:40Z
+updated_at: 2026-12-14T20:06:19Z
 parent: stimming-w1nd
 ---
+
 
 Tom, 2026-11-15, in the Vancouver chat: "the plane controls need too be more sluggish and realistic" and "pls havbe up key go down and down key go up like a real plane".
 

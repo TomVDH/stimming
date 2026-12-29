@@ -4,10 +4,13 @@ title: 'Shell: Bar v2 press cue without hard shadows'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:press
 created_at: 2026-11-17T05:22:22Z
-updated_at: 2026-11-17T15:52:06Z
+updated_at: 2026-12-14T20:13:39Z
 parent: stimming-51dy
 ---
+
 
 Interview 46, 49: no hard shadows anywhere. Gallery of three press/on cues for Bar v2 controls; Tom picks; then shell change. Visible: Tom's look.
 

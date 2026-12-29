@@ -4,10 +4,13 @@ title: 'Soup surface: visible viscosity'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:09Z
-updated_at: 2026-11-16T16:12:17Z
+updated_at: 2026-12-14T20:13:52Z
 parent: stimming-fskg
 ---
+
 
 Thick soup ripples slower and smaller and holds dents (ripple damping and wave speed follow the dye weight T).
 

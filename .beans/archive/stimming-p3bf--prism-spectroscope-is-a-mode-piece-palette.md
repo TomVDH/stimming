@@ -3,10 +3,14 @@
 title: 'Prism: Spectroscope is a mode; + Piece palette'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T23:22:41Z
-updated_at: 2026-11-09T23:22:41Z
+updated_at: 2026-12-14T20:12:21Z
 parent: stimming-ubwe
 ---
+
 
 Tom (2026-11-09): the Spectroscope is a mode, not an added object; the tray looked bad and its '+ Prism' label said nothing.
 

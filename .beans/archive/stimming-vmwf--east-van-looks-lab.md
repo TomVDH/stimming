@@ -3,10 +3,14 @@
 title: East Van looks lab
 status: completed
 type: spike
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:15:19Z
-updated_at: 2026-11-10T10:15:19Z
+updated_at: 2026-12-14T20:13:29Z
 parent: stimming-guw5
 ---
+
 
 Question: which look and layout carry East Van under the poke-everything verb?
 

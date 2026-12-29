@@ -4,9 +4,12 @@ title: 'Railgun: redo the falling rock, bow shock, fire, sparks and smoke column
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:16:28Z
-updated_at: 2026-11-16T19:04:20Z
+updated_at: 2026-12-14T20:10:36Z
 ---
+
 
 Tom: "redo smoke column sparks and firey smoke by the asteroid and the asteroid itself incl bow shock etc".
 

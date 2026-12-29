@@ -4,10 +4,13 @@ title: 'Border Run: track height trial at Antwerpen-Luchtbal'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T19:20:00Z
-updated_at: 2026-11-30T19:26:13Z
+updated_at: 2026-12-14T20:10:51Z
 parent: stimming-obhy
 ---
+
 
 Tom, 2026-11-30: "how can we trial building this for that stretch and have a dev mode toggle to start there to see it", then "Yes, build it".
 

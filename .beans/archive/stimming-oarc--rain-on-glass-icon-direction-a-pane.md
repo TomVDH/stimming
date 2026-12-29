@@ -4,10 +4,13 @@ title: 'Rain on glass icon: direction A (Pane)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T20:06:49Z
-updated_at: 2026-11-03T20:10:35Z
+updated_at: 2026-12-14T20:06:10Z
 parent: stimming-io49
 ---
+
 
 Tom's verdict in icons/picks.json: Rain on glass takes direction A from icons/spike-2.html.
 

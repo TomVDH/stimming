@@ -4,12 +4,17 @@ title: 'Menu loops: Tom''s five per-toy notes (ink, trainride, window, pop, soap
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
+    - toy:window
+    - toy:pop
 created_at: 2026-11-16T09:48:53Z
-updated_at: 2026-11-16T16:41:58Z
+updated_at: 2026-12-14T20:11:57Z
 parent: stimming-1rv3
 blocked_by:
     - stimming-z7j5
 ---
+
 
 Tom's notes on round 1 of the menu loops (2026-11-16). Each setting applies to the still and to the loop.
 None is captured yet. The settings below come from each page's code; only Ink water has a trial run.

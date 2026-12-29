@@ -4,10 +4,13 @@ title: 'East Van Alley: redo the shoes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T09:38:55Z
-updated_at: 2026-11-22T09:47:41Z
+updated_at: 2026-12-14T20:06:45Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-22 01:21): redo the shoes.
 

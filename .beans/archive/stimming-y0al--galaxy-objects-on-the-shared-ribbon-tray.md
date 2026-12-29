@@ -4,10 +4,13 @@ title: 'Galaxy: objects on the shared ribbon tray'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-29T23:26:16Z
-updated_at: 2026-11-29T23:27:46Z
+updated_at: 2026-12-14T20:08:53Z
 parent: stimming-vz5b
 ---
+
 
 Move the Objects pick from the grid tray to the shared Bar v3 ribbon tray. Group the 17 objects. One toy, one change, Tom's look before commit.
 

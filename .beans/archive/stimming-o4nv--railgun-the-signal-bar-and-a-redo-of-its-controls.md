@@ -3,12 +3,16 @@
 title: 'Railgun: the Signal bar and a redo of its controls'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T08:54:08Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:09:20Z
 parent: stimming-a5rs
 blocked_by:
     - stimming-hvtr
 ---
+
 
 One of the first ten (Tom, 2026-11-17, epic stimming-a5rs). The toy takes the Signal bar and gets its controls and menus redone in the same pass, clean and neat.
 

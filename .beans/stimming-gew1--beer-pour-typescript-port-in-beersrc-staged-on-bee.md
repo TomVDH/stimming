@@ -4,9 +4,12 @@ title: 'Beer pour: TypeScript and WebGPU port in beer/src, staged on beer/next.h
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-30T03:44:42Z
-updated_at: 2026-11-30T07:38:44Z
+updated_at: 2026-12-14T20:07:23Z
 ---
+
 
 Tom, 2026-11-29: port Beer pour to a TypeScript toy the way Soup cauldron went, so it runs on Windows and other platforms. Follows the refactor bean stimming-d4j8 (a task, so it cannot be the parent). Plan: docs/plans/beer-ts.md.
 

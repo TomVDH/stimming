@@ -4,10 +4,13 @@ title: 'Train Ride: sharper, fainter cabin reflection'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T09:45:56Z
-updated_at: 2026-11-15T09:49:53Z
+updated_at: 2026-12-14T20:12:53Z
 parent: stimming-6z3j
 ---
+
 
 Tom (2026-11-15): the baked cabin cube map should be higher resolution and less obvious in the window.
 

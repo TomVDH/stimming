@@ -4,8 +4,10 @@ title: 'Whiteout: Film look (trial)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:whiteout
 created_at: 2026-12-13T21:37:19Z
-updated_at: 2026-12-14T09:29:17Z
+updated_at: 2026-12-14T20:11:15Z
 ---
 
 TRIAL, uncommitted, easy to remove. Film look on Whiteout: a Look setting (Lively default, Film) in Settings, wired through makeFilm from shared/film-gl.js. Film = 30 fps cap and frame blend. The camera never moves, so no shutter blur. All wiring sits in the block marked film-trial in whiteout/main.js, plus lines tagged film-trial.

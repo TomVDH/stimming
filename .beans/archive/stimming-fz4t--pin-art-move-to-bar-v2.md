@@ -4,10 +4,13 @@ title: 'Pin art: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pins
 created_at: 2026-11-09T08:18:57Z
-updated_at: 2026-11-09T08:28:04Z
+updated_at: 2026-12-14T20:10:50Z
 parent: stimming-i8rd
 ---
+
 
 Move `pins/index.html` to Bar v2. Brief: docs/plans/bar-v2-migration.md. Epic: stimming-80dc.
 

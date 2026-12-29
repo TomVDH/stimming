@@ -4,9 +4,12 @@ title: 'Toy: Mesh ball'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:meshball
 created_at: 2026-11-15T08:51:06Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:14Z
 ---
+
 
 Lab toy `meshball/` (group D, stimming and fidget; idea 250: "Squeeze; coloured bubbles bulge through the net.").
 

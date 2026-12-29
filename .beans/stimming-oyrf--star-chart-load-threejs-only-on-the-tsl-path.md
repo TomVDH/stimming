@@ -4,8 +4,10 @@ title: 'Star Chart: load three.js only on the ?tsl path'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-14T05:29:50Z
-updated_at: 2026-12-14T05:38:00Z
+updated_at: 2026-12-14T20:08:54Z
 parent: stimming-d3t9
 ---
 

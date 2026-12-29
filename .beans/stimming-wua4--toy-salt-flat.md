@@ -4,8 +4,10 @@ title: 'Toy: Salt flat'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:saltflat
 created_at: 2026-12-13T10:24:57Z
-updated_at: 2026-12-13T11:41:01Z
+updated_at: 2026-12-14T20:10:52Z
 ---
 
 Idea 215, size S to M. A thin sheet of water mirrors the sky; drag to ripple it.

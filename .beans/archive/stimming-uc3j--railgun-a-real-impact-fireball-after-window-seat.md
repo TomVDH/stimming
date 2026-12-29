@@ -4,10 +4,13 @@ title: 'Railgun: a real impact fireball, after Window Seat'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-10T23:10:20Z
-updated_at: 2026-11-10T23:30:16Z
+updated_at: 2026-12-14T20:11:02Z
 parent: stimming-f793
 ---
+
 
 Give the railgun's impact a real fireball, after the Window Seat impact, and collect the impact's other missed chances.
 

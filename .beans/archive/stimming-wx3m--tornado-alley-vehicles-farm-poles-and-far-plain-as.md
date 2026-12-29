@@ -3,9 +3,13 @@
 title: 'Tornado alley: vehicles, farm, poles and far plain as meshes'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-22T20:28:16Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:45Z
 ---
+
 
 Tom, 2026-11-22: solid objects become meshes, the far plain too ('yes bake as meshes'; 'do all'). Approach A: the toy rasterizes each group into its own targets in before(); one layer pass lays the group in at its slot. Design: docs/plans/tornado-meshes.md. Vehicles first; Windows runs without them until then (stimming-azxj).
 

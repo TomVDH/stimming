@@ -4,8 +4,10 @@ title: 'Jet hover: Harrier model for the hover, Su-57 for flight'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-14T09:11:51Z
-updated_at: 2026-12-14T10:19:43Z
+updated_at: 2026-12-14T20:08:57Z
 parent: stimming-ay6n
 ---
 

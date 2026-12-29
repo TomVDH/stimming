@@ -3,10 +3,14 @@
 title: 'Terrarium: three.js probe for the fill'
 status: completed
 type: spike
+priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-11-16T20:57:33Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:57Z
 parent: stimming-ral1
 ---
+
 
 Question: does the Terrarium gain from three.js for the planned fill fidelity (instanced moss strands, rule-grown fronds of leaflets, shadows, translucency)?
 

@@ -4,10 +4,13 @@ title: 'Star Chart: a young star''s tap lights its accretion funnels'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:45:09Z
-updated_at: 2026-12-06T22:46:38Z
+updated_at: 2026-12-14T20:10:31Z
 parent: stimming-e35i
 ---
+
 
 T Tauri's tap lights magnetospheric accretion: gas falls from the disk's inner rim along dipole field lines to hot spots on the star. Part of the star weather item in stimming-sl8z.
 

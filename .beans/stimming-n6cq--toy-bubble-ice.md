@@ -3,8 +3,11 @@
 title: 'Toy: Bubble ice'
 status: in-progress
 type: feature
+priority: normal
+tags:
+    - toy:bubbleice
 created_at: 2026-12-13T10:24:50Z
-updated_at: 2026-12-13T10:24:50Z
+updated_at: 2026-12-14T20:07:28Z
 ---
 
 Idea 350, size S to M. Under lake ice: stacked white bubbles, booming cracks.

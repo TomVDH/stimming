@@ -3,9 +3,13 @@
 title: 'Lava lamp: grey metal, wall glow, shaken boblets'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-03T20:51:30Z
-updated_at: 2026-11-03T20:51:30Z
+updated_at: 2026-12-14T20:07:11Z
 ---
+
 
 Tom asked for an always grey brushed metal base, a soft lamp glow on a faint back wall, and snow globe physics: shaking throws small wax boblets that swirl.
 

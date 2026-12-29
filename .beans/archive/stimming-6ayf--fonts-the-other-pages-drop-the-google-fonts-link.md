@@ -4,9 +4,12 @@ title: 'Fonts: the other pages drop the Google Fonts link'
 status: completed
 type: chore
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T03:10:53Z
-updated_at: 2026-11-17T03:18:40Z
+updated_at: 2026-12-14T20:13:40Z
 ---
+
 
 Tom, 2026-11-16: "Yes, all pages". About 240 pages still link Google for Gabarito. The link blocks their first paint.
 

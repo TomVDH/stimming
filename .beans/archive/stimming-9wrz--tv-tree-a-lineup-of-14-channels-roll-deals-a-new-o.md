@@ -3,9 +3,13 @@
 title: 'TV tree: a lineup of 14 channels; Roll deals a new one'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T19:06:51Z
-updated_at: 2026-11-03T19:06:51Z
+updated_at: 2026-12-14T20:06:25Z
 ---
+
 
 Tom: max 14 channels to pick from; a die button randomizes them.
 

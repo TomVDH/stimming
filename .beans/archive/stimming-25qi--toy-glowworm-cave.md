@@ -4,10 +4,13 @@ title: 'Toy: Glowworm cave'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:glowworm
 created_at: 2026-11-23T11:34:17Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:48Z
 parent: stimming-oh7b
 ---
+
 
 Build Glowworm cave (idea 351, group F, quiet to use and rich to look at) as a Lab toy: an MVP at high fidelity, Bar v3. A limestone grotto seen from a small boat drifting on a still underground river: blue-green glowworm points on the roof, each with silk threads beaded with droplets, doubled in black water. A drip, a dipped hand or a voice dims the nearest points; they return slowly. Plan: docs/plans/glowworm.md.
 

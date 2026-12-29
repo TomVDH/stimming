@@ -4,12 +4,15 @@ title: 'Deep Field: plan, then MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T06:12:09Z
+updated_at: 2026-12-14T20:10:42Z
 parent: stimming-f492
 blocked_by:
     - stimming-aenj
 ---
+
 
 Galaxies and larger, stranger things (Tom: "massive, strange and supra-galaxy scale items").
 Same path as Planetarium: a plan in plan mode, then a Lab MVP on the catalog kit.

@@ -4,10 +4,13 @@ title: 'Window seat: volumetric clouds, storm towers and bolts'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-04T23:30:00Z
-updated_at: 2026-11-22T08:54:44Z
+updated_at: 2026-12-14T20:11:59Z
 parent: stimming-w1nd
 ---
+
 
 
 Round 5, phase 3. Needs the two-pass render from stimming-kws3.

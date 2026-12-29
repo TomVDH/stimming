@@ -3,10 +3,14 @@
 title: 'Railgun: Sight is Monolith over the NVG tube'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:12:33Z
-updated_at: 2026-11-12T09:12:33Z
+updated_at: 2026-12-14T20:08:55Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-12): wire the Monolith mockup (stimming-323x) into the toy's Sight.
 

@@ -4,10 +4,13 @@ title: 'Neon Hum: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-11-09T10:51:42Z
-updated_at: 2026-11-09T10:58:16Z
+updated_at: 2026-12-14T20:08:17Z
 parent: stimming-80dc
 ---
+
 
 Move Neon Hum (`neon/index.html`) to Bar v2. Brief: `docs/plans/bar-v2-migration.md`. `legacy.html` stays on v1.
 

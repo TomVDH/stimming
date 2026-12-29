@@ -3,10 +3,14 @@
 title: 'Star Chart: black hole detail, a user setting for the holes'' resolution'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:00:27Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:25Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-24: "CAN WE GET CONTROLS FOR VOLUMETRICS RESOLUTION FOR BLACK HOLES AND QUASAR ETC -- IN USER SETTINGS -- LETS START AT x75 AS THE DEFAULT" (x75: 75 percent, Tom confirmed); and "if a setting is OFF -- NO COMPUTE TO IT AT ALL".
 

@@ -4,10 +4,13 @@ title: 'Star Chart: longer articles, X-1 discoverer credits, more Commons photos
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:39:12Z
-updated_at: 2026-11-25T08:52:32Z
+updated_at: 2026-12-14T20:12:52Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-11-25): lengthen each article by about a third, slightly more advanced; credit Braes, Miley and the other X-1 workers; add more freely licensed Wikimedia Commons images with credits.
 

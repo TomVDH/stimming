@@ -4,10 +4,13 @@ title: 'Railgun: sun rays and the swung low sun'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T07:33:24Z
-updated_at: 2026-11-15T07:57:52Z
+updated_at: 2026-12-14T20:07:16Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-14): sky and post first; sun rays first. The low sun sat 63 degrees right of the view, so rays never crossed the frame. Tom chose to swing the sun toward the frame at dawn and dusk.
 

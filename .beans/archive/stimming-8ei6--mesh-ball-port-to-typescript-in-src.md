@@ -4,10 +4,13 @@ title: 'Mesh ball: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:meshball
 created_at: 2026-12-07T09:07:57Z
-updated_at: 2026-12-09T00:35:13Z
+updated_at: 2026-12-14T20:08:34Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-07): 'get the kimis on porting smaller toys'.
 

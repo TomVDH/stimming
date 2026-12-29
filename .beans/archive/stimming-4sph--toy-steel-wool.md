@@ -4,9 +4,12 @@ title: 'Toy: Steel wool'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:steelwool
 created_at: 2026-11-15T08:59:04Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:24Z
 ---
+
 
 Idea 160 (Group A, school and uni lab experiments): "Touch a battery to it; sparks crawl through. Blow to brighten."
 

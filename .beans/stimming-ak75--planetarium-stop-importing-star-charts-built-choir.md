@@ -4,12 +4,15 @@ title: 'Planetarium: stop importing Star Chart''s built choir'
 status: todo
 type: bug
 priority: high
+tags:
+    - toy:planetarium
 created_at: 2026-12-13T09:58:37Z
-updated_at: 2026-12-13T09:58:43Z
+updated_at: 2026-12-14T20:11:29Z
 parent: stimming-f492
 blocked_by:
     - stimming-sva7
 ---
+
 
 planetarium/src/sound.ts imports ../../starchart/dist/choir.js and its types from starchart/src/choir.ts. A toy never imports from another toy. Planetarium's sound then breaks when Star Chart's build changes.
 

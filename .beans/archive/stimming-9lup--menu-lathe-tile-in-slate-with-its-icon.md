@@ -4,10 +4,13 @@ title: 'Menu: Lathe tile in Slate with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lathe
 created_at: 2026-12-07T03:10:53Z
-updated_at: 2026-12-07T03:32:51Z
+updated_at: 2026-12-14T20:09:09Z
 parent: stimming-jm7i
 ---
+
 
 Tom, 2026-12-06: "put on slate -- come up with some interactive icon designs".
 

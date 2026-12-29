@@ -4,10 +4,13 @@ title: 'Deep Field: short cards for the web''s zoom-out views'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T10:36:07Z
-updated_at: 2026-12-07T10:43:05Z
+updated_at: 2026-12-14T20:12:57Z
 parent: stimming-f492
 ---
+
 
 Tom (2026-12-07): can all cosmic web end points // suggestive zoom outs also get a short info card..
 

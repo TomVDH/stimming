@@ -4,12 +4,15 @@ title: 'Tornado alley: build in steps so the intro plays on open'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-18T03:59:09Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:44Z
 parent: stimming-dwwg
 blocked_by:
     - stimming-vebz
 ---
+
 
 The page freezes on open from GitHub Pages. One long main-thread task (scene compile, noise volume, whole first bake) starves the intro.
 

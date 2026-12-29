@@ -4,10 +4,13 @@ title: 'Observatory: a classic dome for the analog refractor; the big reflector 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T10:00:40Z
-updated_at: 2026-11-23T20:32:00Z
+updated_at: 2026-12-14T20:12:05Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom (2026-11-23): a smaller observatory on the complex takes our analog telescope; the big telescope goes in the big dome. Tom approved merging claude/modern-scope-3ce734 here. The dome the pick follows will depend on the selection in the overview (selector session).

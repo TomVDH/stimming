@@ -3,10 +3,14 @@
 title: 'Toy: Aquarium'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:aquarium
 created_at: 2026-11-22T12:18:48Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:16Z
 parent: stimming-oh7b
 ---
+
 
 Lab toy, idea 362 (group F), batch 2. A planted tank you look into: sand, plants, clear water, a few bright fish. Tap the surface to drop food and the fish rise to it; tap the glass and they scatter, calm down and come back. MVP at high fidelity, Bar v3, icons from Tom's pick A of spike aquarium-1. Plan: docs/plans/aquarium.md. Toy doc: docs/toys/aquarium.md.
 

@@ -4,10 +4,13 @@ title: 'Solar loop: probe an eruption as Fires fluid'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:cloudbottle
 created_at: 2026-11-23T22:40:20Z
-updated_at: 2026-11-24T00:03:01Z
+updated_at: 2026-12-14T20:13:27Z
 parent: stimming-e35i
 ---
+
 
 Question (Tom, 2026-11-23): can Fire's 3D fluid carry the eruption? Probe only, behind ?fluid; Tom may not like it.
 

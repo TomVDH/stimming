@@ -4,10 +4,13 @@ title: 'Ascent phase 1: clean-up and foundations'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ascent
 created_at: 2026-11-15T04:52:06Z
-updated_at: 2026-11-15T04:59:59Z
+updated_at: 2026-12-14T20:13:28Z
 parent: stimming-ng4g
 ---
+
 
 Phase 1 of docs/plans/ascent.md.
 

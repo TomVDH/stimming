@@ -4,10 +4,13 @@ title: 'Glass: smaller globular muzzle flash with faint spikes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T21:11:17Z
-updated_at: 2026-11-03T21:13:59Z
+updated_at: 2026-12-14T20:10:56Z
 parent: stimming-x6ef
 ---
+
 
 The restored flash is too wide and large. Tom wants the globe, smaller, with faint, subtle spikes for definition. The reflection on the glass stays.
 

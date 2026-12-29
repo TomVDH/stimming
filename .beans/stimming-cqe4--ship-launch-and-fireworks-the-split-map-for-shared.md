@@ -4,10 +4,14 @@ title: 'Ship launch and Fireworks: the split map for shared FX'
 status: in-progress
 type: spike
 priority: normal
+tags:
+    - toy:shiplaunch
+    - toy:fireworks
 created_at: 2026-12-07T00:40:48Z
-updated_at: 2026-12-07T00:53:11Z
+updated_at: 2026-12-14T20:07:11Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: the split map for Track B item 1 (docs/plans/ts-shared-fx.md), read only, for Gemini. The Kimis port Ship launch and Fireworks at the same time; this map plans the split step that follows.
 

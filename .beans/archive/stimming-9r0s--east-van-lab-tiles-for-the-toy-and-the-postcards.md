@@ -3,10 +3,14 @@
 title: 'East Van: Lab tiles for the toy and the postcards'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T16:17:08Z
-updated_at: 2026-11-10T16:17:08Z
+updated_at: 2026-12-14T20:10:58Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-10: commit and push to lab; do the sub-session too.
 

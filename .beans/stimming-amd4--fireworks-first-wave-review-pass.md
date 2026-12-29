@@ -4,8 +4,10 @@ title: 'Fireworks: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-12-13T12:27:39Z
-updated_at: 2026-12-14T10:03:41Z
+updated_at: 2026-12-14T20:08:40Z
 parent: stimming-e74b
 ---
 

@@ -3,10 +3,14 @@
 title: 'Prism: table zoom and pan'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T20:35:03Z
-updated_at: 2026-11-09T20:35:03Z
+updated_at: 2026-12-14T20:09:18Z
 parent: stimming-ubwe
 ---
+
 
 Tom's fourth light-table UX slice (2026-11-09). Desktop first, responsive checked.
 

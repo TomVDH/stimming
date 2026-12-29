@@ -4,8 +4,10 @@ title: 'Toy: Wing scales'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:wingscales
 created_at: 2026-12-13T10:25:02Z
-updated_at: 2026-12-13T10:57:43Z
+updated_at: 2026-12-14T20:07:17Z
 ---
 
 Idea 327, size M. Zoom from wing to scale to ridge; the blue is structure.

@@ -3,10 +3,14 @@
 title: 'Sorting sounds: move to the main shelf'
 status: completed
 type: chore
+priority: normal
+tags:
+    - toy:sorting
 created_at: 2026-11-23T20:11:37Z
-updated_at: 2026-11-23T20:11:37Z
+updated_at: 2026-12-14T20:08:14Z
 parent: stimming-98c1
 ---
+
 
 Tom, 2026-11-23: "lets make sorting sounds main too -- promote". Series: Maths class (the orchestrator pick; Tom may change it).
 

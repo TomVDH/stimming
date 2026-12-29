@@ -4,10 +4,13 @@ title: 'Tornado alley: Look preset, Photoreal'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:40:45Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:07Z
 parent: stimming-dwwg
 ---
+
 
 Tom: photoreal ACES, lighting and post FX preset. Dev row Look: Stimming (default) or Photoreal.
 

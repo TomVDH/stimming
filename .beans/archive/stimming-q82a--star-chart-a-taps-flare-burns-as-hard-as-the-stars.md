@@ -4,10 +4,13 @@ title: 'Star Chart: a tap''s flare burns as hard as the star''s field'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:33:53Z
-updated_at: 2026-12-06T23:34:19Z
+updated_at: 2026-12-14T20:08:22Z
 parent: stimming-e35i
 ---
+
 
 Item 5 of the star weather list in stimming-sl8z, part 2. A flare row per star scales the tap's flare (ribbons, rope, loops, core, bubble) by its field.
 

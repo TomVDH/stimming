@@ -4,10 +4,13 @@ title: 'Train Ride: lakes mirror the real far shore'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T08:15:59Z
-updated_at: 2026-11-15T08:37:36Z
+updated_at: 2026-12-14T20:11:57Z
 parent: stimming-6z3j
 ---
+
 
 Tom picked item 1 of the fidelity shortlist (2026-11-15).
 

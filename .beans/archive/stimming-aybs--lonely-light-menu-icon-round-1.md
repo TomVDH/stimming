@@ -4,10 +4,13 @@ title: 'Lonely light: menu icon round 1'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:crossroads
 created_at: 2026-12-07T06:24:42Z
-updated_at: 2026-12-07T06:33:02Z
+updated_at: 2026-12-14T20:13:00Z
 parent: stimming-eaqa
 ---
+
 
 Icon round 1 for Lonely light (crossroads): gallery icons/spike-crossroads-1.html with A (one lens in its door) and D (the door as an iso block); Tom rejected a whole-head first draw: 'redo icons..', on the icon sheet. Tom: 'icon for this one' (2026-12-06).
 

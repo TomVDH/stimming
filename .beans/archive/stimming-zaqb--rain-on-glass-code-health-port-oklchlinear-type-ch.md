@@ -4,10 +4,13 @@ title: 'Rain on glass: code-health port (oklchLinear, type check, toy doc)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-15T11:13:56Z
-updated_at: 2026-11-15T11:29:21Z
+updated_at: 2026-12-14T20:07:27Z
 parent: stimming-3s8z
 ---
+
 
 Second code-health port (docs/plans/ports.md, No. 22). Rain is the reference port for modularize step 2.
 

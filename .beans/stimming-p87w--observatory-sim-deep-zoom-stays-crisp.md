@@ -3,12 +3,16 @@
 title: 'Observatory sim: deep zoom stays crisp'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:22Z
-updated_at: 2026-11-23T23:34:22Z
+updated_at: 2026-12-14T20:09:22Z
 parent: stimming-wqq9
 blocking:
     - stimming-27uv
 ---
+
 
 Tom, 2026-11-23: zooming in far shows pixels. At high zoom the view draws stars, galaxies and other objects again at the screen's resolution, not as an upscaled render.
 

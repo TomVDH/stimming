@@ -4,8 +4,10 @@ title: 'Beach walker: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:walker
 created_at: 2026-12-14T07:05:17Z
-updated_at: 2026-12-14T09:15:14Z
+updated_at: 2026-12-14T20:06:14Z
 parent: stimming-e74b
 ---
 

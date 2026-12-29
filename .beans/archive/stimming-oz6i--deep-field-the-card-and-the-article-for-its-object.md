@@ -4,10 +4,13 @@ title: 'Deep Field: the card and the article for its objects'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T06:44:06Z
-updated_at: 2026-12-07T07:09:22Z
+updated_at: 2026-12-14T20:06:11Z
 parent: stimming-f492
 ---
+
 
 Tom: 'our objects have no info and article cards to the same fidelity and with images, graphs the way star chart and now planetarium do'.
 

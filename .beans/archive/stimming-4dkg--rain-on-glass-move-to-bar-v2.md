@@ -4,10 +4,13 @@ title: 'Rain on glass: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-09T09:10:27Z
-updated_at: 2026-11-09T09:18:59Z
+updated_at: 2026-12-14T20:07:32Z
 parent: stimming-80dc
 ---
+
 
 Move rain/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

@@ -4,9 +4,12 @@ title: 'Fake Cash: banknote rain with cloth physics and close-up inspector (Lab)
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-11-25T22:50:31Z
-updated_at: 2026-11-26T18:08:30Z
+updated_at: 2026-12-14T20:07:50Z
 ---
+
 
 New Lab toy: Fake Cash (id: fakecash).
 Stack type: Scene (three.js 0.170.0, WebGL), strict TypeScript in fakecash/src/.

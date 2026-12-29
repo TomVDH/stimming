@@ -4,10 +4,13 @@ title: 'Toy: Fidget board'
 status: completed
 type: epic
 priority: normal
+tags:
+    - toy:fidget
 created_at: 2026-11-03T09:55:39Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:09:02Z
 parent: stimming-ft0e
 ---
+
 
 Toy `fidget/`, steered by its own session ("Toy: Fidget board"). Child beans hold its open work; the toy session creates them. Review notes: `.playwright-mcp/toy-review.md`.
 

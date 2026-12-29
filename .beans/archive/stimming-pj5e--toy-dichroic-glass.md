@@ -3,10 +3,14 @@
 title: 'Toy: Dichroic glass'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:dichroic
 created_at: 2026-11-23T11:33:12Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:54Z
 parent: stimming-oh7b
 ---
+
 
 Build Dichroic glass (idea 39, group F, quiet to use and rich to look at) as a Lab toy: an MVP at high fidelity, Bar v3. Move the light; the glass shifts colour as you move. Plan: docs/plans/dichroic.md.
 

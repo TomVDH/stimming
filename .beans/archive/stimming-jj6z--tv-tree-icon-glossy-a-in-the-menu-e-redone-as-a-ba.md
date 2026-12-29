@@ -3,9 +3,13 @@
 title: 'TV tree icon: glossy A in the menu; E redone as a bar tree'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T20:18:37Z
-updated_at: 2026-11-03T20:18:37Z
+updated_at: 2026-12-14T20:10:07Z
 ---
+
 
 Tom's verdict in icons/picks.json: TV tree takes A, redone in full; E (abstract mark) gets a redo.
 

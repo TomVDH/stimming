@@ -4,10 +4,13 @@ title: 'Planetarium: KELT-9b, the hottest planet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:12:28Z
-updated_at: 2026-12-07T05:44:48Z
+updated_at: 2026-12-14T20:08:20Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'lets get s ubsession to produce 4 of these' (The extremes, docs/plans/planetarium-roster.md). Its day side is hotter than many stars. Light from KELT-9, a hot blue-white star.
 

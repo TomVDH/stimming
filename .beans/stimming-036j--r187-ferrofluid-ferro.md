@@ -10,12 +10,14 @@ tags:
     - shelf:main
     - tier:t3
     - score:11
+    - toy:ferro
 created_at: 2026-12-08T05:20:45Z
-updated_at: 2026-12-08T05:20:45Z
+updated_at: 2026-12-14T20:06:18Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Ferrofluid to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

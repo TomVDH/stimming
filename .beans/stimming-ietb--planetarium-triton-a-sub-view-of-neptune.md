@@ -4,10 +4,13 @@ title: 'Planetarium: Triton, a sub-view of Neptune'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T05:40:33Z
+updated_at: 2026-12-14T20:11:17Z
 parent: stimming-f492
 ---
+
 
 Triton: a backward orbit, nitrogen geysers, cantaloupe terrain. Tom, 2026-12-06: 'tirton for neptune'. Waits for Neptune.
 

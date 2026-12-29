@@ -3,10 +3,14 @@
 title: 'Toy: Event horizon'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:eventhorizon
 created_at: 2026-11-23T11:31:53Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:21Z
 parent: stimming-oh7b
 ---
+
 
 Build Event horizon (idea 237, group B) as a Lab toy: an MVP at high fidelity, Bar v3. Toy id eventhorizon. A black hole with a thin, hot accretion disc in deep space, ray-traced so the starfield and the disc bend round the shadow: the far side of the disc arcs over and under the hole, the photon ring is a thin bright line, the approaching side is Doppler-brightened and bluer. Drag to orbit the camera and watch the lensing swing; tap to drop a star in: it stretches into a stream, wraps round and feeds the disc with a flare that fades as it spirals in. Plan: docs/plans/eventhorizon.md.
 

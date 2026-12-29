@@ -4,10 +4,13 @@ title: 'Tornado alley: bake a cloud floor map so grazing rays jump to the cloud'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:tornado
 created_at: 2026-11-17T21:28:51Z
-updated_at: 2026-11-17T21:28:51Z
+updated_at: 2026-12-14T20:13:09Z
 parent: stimming-dwwg
 ---
+
 
 Tom, 2026-11-17: "make bean -- park as high prio -- leave for now". Parked; candidate 1 in stimming-2ftc's bake list.
 

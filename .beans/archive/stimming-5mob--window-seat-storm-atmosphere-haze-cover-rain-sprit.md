@@ -3,10 +3,14 @@
 title: 'Window seat: storm atmosphere (haze, cover, rain, sprites, fog banks)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T09:07:00Z
-updated_at: 2026-11-09T09:07:00Z
+updated_at: 2026-12-14T20:12:26Z
 parent: stimming-w1nd
 ---
+
 
 Tom: storm must make the sky hazy, far more cloud cover, rain, lightning in clouds and up high, spooky, sometimes thick fog that hides the view. All scaled by the Storm slider; Storm 0 stays as approved.
 

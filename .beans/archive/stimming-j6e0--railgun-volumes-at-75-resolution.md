@@ -4,10 +4,13 @@ title: 'Railgun: volumes at 75% resolution'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T07:41:54Z
-updated_at: 2026-11-12T07:59:12Z
+updated_at: 2026-12-14T20:09:10Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-11): draw the raymarched volumes (fireball, muzzle plume and smoke, dust, vent jets, ring volumes) at 75% resolution. Follows spike stimming-gxfd.
 

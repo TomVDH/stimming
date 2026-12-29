@@ -4,10 +4,13 @@ title: 'Window seat: stop on shader link failure, no GPU thrash'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T17:27:19Z
-updated_at: 2026-11-22T08:54:43Z
+updated_at: 2026-12-14T20:09:59Z
 parent: stimming-w1nd
 ---
+
 
 
 A visitor's GPU failed to link the window shaders (empty log), then the context was lost and restored in a loop.

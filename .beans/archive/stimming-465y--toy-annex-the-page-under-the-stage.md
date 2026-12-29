@@ -4,9 +4,12 @@ title: 'Toy annex: the page under the stage'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-09T09:37:22Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:13:48Z
 ---
+
 
 
 Wireframe the annex a visitor scrolls into under a toy's stage, and the transition into it. Successor to the parked section.about.

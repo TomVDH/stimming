@@ -3,10 +3,14 @@
 title: 'Toy: Jellyfish tank'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:jellyfish
 created_at: 2026-11-22T22:47:13Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:35Z
 parent: stimming-oh7b
 ---
+
 
 Build Jellyfish tank (idea 80, group F) as a Lab toy: an MVP at high fidelity, Bar v3. Moon jellies pulse in a deep-blue round-flow tank; tap the glass and they drift away. Tom: "Build it, keep apart" (2026-11-22): no fish, no plants, no gravel, apart from Aquarium. Plan: docs/plans/jellyfish.md.
 

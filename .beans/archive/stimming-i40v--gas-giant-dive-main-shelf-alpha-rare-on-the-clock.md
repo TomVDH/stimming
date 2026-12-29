@@ -4,9 +4,12 @@ title: 'Gas giant dive: main shelf, alpha, rare on the Clock'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-30T22:06:16Z
-updated_at: 2026-11-30T22:07:41Z
+updated_at: 2026-12-14T20:06:51Z
 ---
+
 
 Tom, 2026-11-30: "gas giant dive is now alpha and will go to the main shelf with low chance of spawning".
 

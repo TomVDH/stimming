@@ -3,10 +3,14 @@
 title: 'Dijkstra: toys.json sets sound, the page makes none'
 status: todo
 type: bug
+priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-11-16T08:55:16Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:07:40Z
 parent: stimming-51dy
 ---
+
 
 Found in the code-health port (stimming-f4rc), 2026-11-16.
 

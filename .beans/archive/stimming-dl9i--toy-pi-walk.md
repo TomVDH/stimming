@@ -3,10 +3,14 @@
 title: 'Toy: Pi walk'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:piwalk
 created_at: 2026-11-22T22:49:15Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:35Z
 parent: stimming-oh7b
 ---
+
 
 Build Pi walk (idea 51, group B) as a Lab toy: an MVP at high fidelity, Bar v3. Each digit of pi takes one step in one of ten directions; the walk draws itself from the centre, the view zooms out as it grows into a long, branching, coastline-like path. Plan: docs/plans/piwalk.md.
 

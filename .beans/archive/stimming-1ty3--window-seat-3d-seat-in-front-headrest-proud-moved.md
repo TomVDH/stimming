@@ -4,10 +4,13 @@ title: 'Window seat: 3D seat in front, headrest proud, moved forward'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T17:28:25Z
-updated_at: 2026-11-10T18:25:01Z
+updated_at: 2026-12-14T20:09:43Z
 parent: stimming-w1nd
 ---
+
 
 The seat in front was a flat card with a painted headrest band.
 

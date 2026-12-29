@@ -4,10 +4,13 @@ title: 'Railgun: final gun pass (PBR, model, laser, behaviour)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:59:01Z
-updated_at: 2026-11-16T20:01:26Z
+updated_at: 2026-12-14T20:12:55Z
 parent: stimming-f793
 ---
+
 
 Tom, 2026-11-16: "PBR and gun materials, final tweaks to the gun model and targeting laser and behaviour".
 

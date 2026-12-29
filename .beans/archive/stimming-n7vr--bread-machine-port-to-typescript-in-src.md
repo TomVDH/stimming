@@ -4,10 +4,13 @@ title: 'Bread Machine: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:broodsnijder
 created_at: 2026-12-07T05:56:09Z
-updated_at: 2026-12-07T06:11:39Z
+updated_at: 2026-12-14T20:08:21Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-06): "Yes, start them" (Broodsnijder, then Wind farm).
 

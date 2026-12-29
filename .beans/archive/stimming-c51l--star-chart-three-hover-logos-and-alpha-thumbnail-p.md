@@ -4,9 +4,12 @@ title: 'Star Chart: three hover logos and alpha thumbnail preview'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-27T22:27:56Z
-updated_at: 2026-11-27T23:31:46Z
+updated_at: 2026-12-14T20:11:38Z
 ---
+
 
 - [x] Build three interactive logo studies; refine White heat with Tom.
 - [x] Enlarge the live tray's Iosevka heading; show only the body name.

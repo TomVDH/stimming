@@ -4,10 +4,13 @@ title: 'Deep Field: the first ten objects past the MVP'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T05:27:00Z
-updated_at: 2026-12-07T06:37:24Z
+updated_at: 2026-12-14T20:12:30Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: "start a subsession for the first 10 objects". The next ten in the plan's roster order (docs/plans/deepfield.md). One object at a time; Tom judges each live at http://localhost:8000/deepfield/?dev; commit on his "Good, commit".
 

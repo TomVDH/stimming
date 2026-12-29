@@ -4,11 +4,14 @@ title: 'Train Ride: TypeScript port and route-neutral engine'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-30T02:06:41Z
-updated_at: 2026-11-30T02:37:15Z
+updated_at: 2026-12-14T20:12:14Z
 blocking:
     - stimming-qvct
 ---
+
 
 Tom, 2026-11-29: Train Ride gets modules and proper scaffolding before a second ride (Schiphol to Brussel Zuid) is built on the same engine.
 

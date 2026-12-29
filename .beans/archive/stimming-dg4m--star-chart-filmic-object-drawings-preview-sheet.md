@@ -4,9 +4,12 @@ title: 'Star Chart: filmic object drawings, preview sheet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-08T05:41:40Z
-updated_at: 2026-12-08T06:26:43Z
+updated_at: 2026-12-14T20:11:28Z
 ---
+
 
 Tom, 2026-12-07: "make drawings for all the objects in star chart and deep field too", then "go". Round 2 of 3, after Planetarium (stimming-fneg). Same look: filmic, Villeneuvian, one drawing per object, no two alike.
 

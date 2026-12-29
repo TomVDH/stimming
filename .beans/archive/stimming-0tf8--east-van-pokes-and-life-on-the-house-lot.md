@@ -3,10 +3,14 @@
 title: 'East Van: pokes and life on the house lot'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:47:18Z
-updated_at: 2026-11-10T10:47:18Z
+updated_at: 2026-12-14T20:06:21Z
 parent: stimming-guw5
 ---
+
 
 Tom picked 'More pokes and life' after Toy-town pass 1.
 

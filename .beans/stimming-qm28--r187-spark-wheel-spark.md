@@ -5,17 +5,19 @@ status: todo
 type: task
 priority: high
 tags:
+    - score:17
+    - toy:spark
     - strand:r187
     - lane:claude
     - shelf:main
     - tier:t2
-    - score:17
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-14T20:11:55Z
 parent: stimming-1ls8
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Spark wheel to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

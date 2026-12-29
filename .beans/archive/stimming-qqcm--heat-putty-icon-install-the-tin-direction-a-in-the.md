@@ -4,10 +4,13 @@ title: 'Heat putty icon: install the tin (direction A) in the menu'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:putty
 created_at: 2026-11-03T20:41:43Z
-updated_at: 2026-11-03T20:44:05Z
+updated_at: 2026-12-14T20:09:40Z
 parent: stimming-phc6
 ---
+
 
 Tom, 2026-11-03: picks A, the tin, from the four new directions (stimming-vn2u).
 

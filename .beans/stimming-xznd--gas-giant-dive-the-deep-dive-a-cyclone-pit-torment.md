@@ -3,9 +3,13 @@
 title: 'Gas giant dive: the deep dive, a cyclone pit, torment and signs of life'
 status: todo
 type: epic
+priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-25T07:13:11Z
-updated_at: 2026-11-25T07:13:11Z
+updated_at: 2026-12-14T20:12:31Z
 ---
+
 
 Tom, 2026-11-24: "a space a couple of layers tall where we descend upon a MASSIVE internal cyclone ... then a couple of layers with extram, unimaginable torment before we are DEAD"; "THE YCLONE IS A PIT -- AN ABYSSS"; "strange thigns suggestieg of alie nlife"; "cosmic horror".
 

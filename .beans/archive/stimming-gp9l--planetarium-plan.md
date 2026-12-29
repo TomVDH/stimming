@@ -4,10 +4,13 @@ title: 'Planetarium: plan'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-06T22:40:28Z
+updated_at: 2026-12-14T20:11:00Z
 parent: stimming-f492
 ---
+
 
 Write `docs/plans/planetarium.md` in plan mode. Tom approves it. No toy code.
 

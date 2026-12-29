@@ -4,10 +4,13 @@ title: 'Planetarium: Star Chart''s star in TSL for the far worlds'' host stars'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:56:38Z
-updated_at: 2026-12-07T07:50:32Z
+updated_at: 2026-12-14T20:08:12Z
 parent: stimming-f492
 ---
+
 
 Tom (2026-12-06): 'for stars close to the object such as TrES-2b -- let's use the shader etc from star chart fully -- like let's get proper graphics in there'.
 

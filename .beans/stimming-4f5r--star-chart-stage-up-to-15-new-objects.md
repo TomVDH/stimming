@@ -4,10 +4,13 @@ title: 'Star Chart: stage up to 15 new objects'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:21:09Z
-updated_at: 2026-12-06T19:21:14Z
+updated_at: 2026-12-14T20:08:38Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): stage up to 15 more objects for the Star Chart tray. Tom picks from the list below; nothing here is a promise to build.
 Checked against `docs/plans/starchart-objects.md`: no row is built, parked, or "offered, not picked". No row is on the Cut list in `docs/toy-ideas.md`.

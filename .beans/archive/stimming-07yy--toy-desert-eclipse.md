@@ -4,10 +4,13 @@ title: 'Toy: Desert eclipse'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:eclipse
 created_at: 2026-11-22T20:08:20Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:09Z
 parent: stimming-oh7b
 ---
+
 
 Build Desert eclipse (idea 17, group C, a cinematic diorama) as a Lab toy: an MVP at high fidelity, Bar v3. A wide desert under a deep sky. Drag the moon over the sun: the light thins and cools, the shadow of the moon sweeps in from the horizon, shadow bands ripple over the ground, Baily's beads and the diamond ring flash, then totality: the corona, planets and bright stars, a 360-degree sunset glow on the horizon. Plan: docs/plans/eclipse.md.
 

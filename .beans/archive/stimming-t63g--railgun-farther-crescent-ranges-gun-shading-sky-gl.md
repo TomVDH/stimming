@@ -3,10 +3,14 @@
 title: 'Railgun: farther crescent ranges, gun shading, sky glow, clouds, views parked'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T10:35:39Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:35Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15), in order: the ranges farther, more undulated, a little less tall, still massive; less sharp, more realistic, with crescent-shaped flows; then slightly peakier; the gun shaded smart smooth, not flat; the sky glow held round the rock and later; the near clouds read wrong; the storm towers better spread and higher; the default camera only, the rest parked.
 

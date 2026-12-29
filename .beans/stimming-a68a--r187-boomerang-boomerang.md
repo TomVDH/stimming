@@ -5,17 +5,19 @@ status: todo
 type: task
 priority: low
 tags:
+    - tier:t3
+    - score:10
+    - toy:boomerang
     - strand:r187
     - lane:claude
     - shelf:slate
-    - tier:t3
-    - score:10
 created_at: 2026-12-08T05:20:48Z
-updated_at: 2026-12-08T05:20:48Z
+updated_at: 2026-12-14T20:12:35Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Boomerang to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

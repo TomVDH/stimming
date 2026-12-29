@@ -3,10 +3,14 @@
 title: 'Prism: Spectroscope stage controls (element chips, Table, nm readout)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T20:08:16Z
-updated_at: 2026-11-09T20:08:16Z
+updated_at: 2026-12-14T20:10:59Z
 parent: stimming-ubwe
 ---
+
 
 Tom's second light-table UX slice (2026-11-09). Desktop first, responsive checked.
 

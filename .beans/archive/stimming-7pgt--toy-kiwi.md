@@ -3,10 +3,14 @@
 title: 'Toy: Fruit slice (was Kiwi)'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:fruit
 created_at: 2026-11-23T18:43:35Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:06Z
 parent: stimming-oh7b
 ---
+
 
 Build Kiwi as a Lab toy: a toony kiwi lit with the rendering ideas of raspberry.luruke.com, reworked as our own code (Tom, 2026-11-23). MVP at high fidelity, Bar v3. Toy id kiwi. Grab and squish it; the fuzz ruffles. Swipe across it and it slices in two; the cut face is rays of emerald juice beads round a cream core, with a ring of black seeds. Plan: docs/plans/fruit.md. Toy doc: docs/toys/fruit.md. Renamed Fruit slice (id fruit) once it held ten fruits.
 

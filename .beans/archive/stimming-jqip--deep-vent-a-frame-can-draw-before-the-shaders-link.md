@@ -4,9 +4,12 @@ title: 'Deep vent: a frame can draw before the shaders link'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T03:45:50Z
-updated_at: 2026-12-07T03:50:33Z
+updated_at: 2026-12-14T20:09:27Z
 ---
+
 
 Found during the looks pass, 2026-12-06. Tom: 'Yes, fix it'.
 setup() sets gl, then awaits linked(); P stays null until the link ends. wake() and frame() check only gl. A visibility change during the link starts a frame; draw() reads P.scene and throws on each frame until the link ends.

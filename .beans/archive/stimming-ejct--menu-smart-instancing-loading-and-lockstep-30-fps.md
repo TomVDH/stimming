@@ -4,9 +4,12 @@ title: 'Menu: smart instancing, loading, and lockstep 30 fps for Signal Dial'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:harmono
 created_at: 2026-11-27T06:03:24Z
-updated_at: 2026-11-27T06:08:37Z
+updated_at: 2026-12-14T20:13:51Z
 ---
+
 
 Improve Signal Dial menu performance with smart tile instancing, lazy loading, GPU/media optimization, and a unified 30 fps frame scheduler (Tom, 2026-11-26).
 

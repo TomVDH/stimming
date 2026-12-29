@@ -4,10 +4,13 @@ title: 'Tornado alley: wheat and fields'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:00:13Z
-updated_at: 2026-11-17T19:59:00Z
+updated_at: 2026-12-14T20:09:45Z
 parent: stimming-dwwg
 ---
+
 
 Own the plain's wheat and fields in tornado/main.js (envScene GLSL): the wheat albedo, gust sheen, near ears and stalks, drill rows, clumps, ripples, and the cloud shadows on the ground. The eye is 1.25 m, 35 mm, horizon at 0.382.
 

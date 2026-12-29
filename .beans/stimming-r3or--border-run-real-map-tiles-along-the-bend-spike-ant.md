@@ -3,10 +3,14 @@
 title: 'Border Run: real map tiles along the bend (spike: Antwerp)'
 status: todo
 type: feature
+priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T21:53:05Z
-updated_at: 2026-11-30T21:53:05Z
+updated_at: 2026-12-14T20:06:32Z
 parent: stimming-obhy
 ---
+
 
 Tom, 2026-11-30: "B: real map tiles -- set up bean dont implement -- leave toy as is right now". Not for now: the toy stays as it is.
 

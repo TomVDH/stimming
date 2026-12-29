@@ -4,9 +4,12 @@ title: 'Toy: Purr'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:purr
 created_at: 2026-11-15T09:00:58Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:43Z
 ---
+
 
 Lab toy, idea 264 (group D, stimming and fidget): stroke a furry blob; the fur follows and it purrs.
 

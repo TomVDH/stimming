@@ -4,10 +4,13 @@ title: 'FX lab: a test card per shared module'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-12-05T20:15:00Z
-updated_at: 2026-12-08T05:06:24Z
+updated_at: 2026-12-14T20:13:46Z
 parent: stimming-cqs5
 ---
+
 
 Every shared module gets a card in fxlab/ to test it alone.
 

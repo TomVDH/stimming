@@ -9,12 +9,14 @@ tags:
     - strand:r187
     - shelf:main
     - tier:t2
+    - toy:pendulum
 created_at: 2026-12-08T05:20:45Z
-updated_at: 2026-12-08T05:21:42Z
+updated_at: 2026-12-14T20:09:50Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Pendulum wave to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

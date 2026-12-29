@@ -4,10 +4,13 @@ title: 'Planetarium: Dev Frames sliders for frame blending and motion blur, as i
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T10:09:41Z
-updated_at: 2026-12-07T10:15:05Z
+updated_at: 2026-12-14T20:10:16Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: asked if Planetarium's Dev mode has motion blur and frame blending sliders, as Star Chart does. It does not.
 

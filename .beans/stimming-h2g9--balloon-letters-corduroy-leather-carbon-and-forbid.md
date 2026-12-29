@@ -4,8 +4,10 @@ title: 'Balloon letters: corduroy, leather, carbon and forbidden creepy material
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-12-13T23:10:16Z
-updated_at: 2026-12-14T05:16:18Z
+updated_at: 2026-12-14T20:13:07Z
 parent: stimming-5q2k
 ---
 

@@ -4,10 +4,13 @@ title: 'Near kit: faux rooms behind the side wall''s windows'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-06T23:13:48Z
-updated_at: 2026-12-06T23:22:38Z
+updated_at: 2026-12-14T20:13:36Z
 parent: stimming-w7to
 ---
+
 
 Tom, 2026-12-06: "would be good to have some flickering or faux inside 3d shading on the windows (like how cities skylines 2 and spiderman on ps5 did it)". Which windows: "Side wall (Recommended)".
 

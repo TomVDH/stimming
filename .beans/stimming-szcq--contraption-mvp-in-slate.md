@@ -3,10 +3,14 @@
 title: 'Contraption: MVP in Slate'
 status: todo
 type: feature
+priority: normal
+tags:
+    - toy:contraption
 created_at: 2026-12-07T02:48:33Z
-updated_at: 2026-12-07T02:48:33Z
+updated_at: 2026-12-14T20:10:04Z
 parent: stimming-p0bu
 ---
+
 
 Contraption (idea 386, working name): one long chain-reaction machine. Tom, 2026-12-06: "rube goldberg machine general too". Stack type: Scene, unless shaping says otherwise. Plan: docs/plans/band8-interactive.md, section 16. Shape with Tom before any code. toys.json entry exists.
 

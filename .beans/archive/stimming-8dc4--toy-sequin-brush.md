@@ -4,9 +4,12 @@ title: 'Toy: Sequin brush'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:sequin
 created_at: 2026-11-08T10:58:40Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:12Z
 ---
+
 
 Build Sequin brush (idea 104): stroke a field of reversible sequins; they flip colour in the trail; a stroke back flips them home. Folder `sequin`. It starts in the Lab. Raw WebGL2. It follows the Look rule: one field of sequins, no props.
 

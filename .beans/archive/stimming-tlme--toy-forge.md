@@ -3,10 +3,14 @@
 title: 'Toy: Forge'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:forge
 created_at: 2026-11-23T12:25:39Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:51Z
 parent: stimming-oh7b
 ---
+
 
 Build Forge (idea 372, group E) as a Lab toy: an MVP at high fidelity, Bar v3. Toy id forge. A blacksmith's coal forge in a dim smithy. Pump the bellows and the bar heats through the colours; hammer it on the anvil with sparks and ring; quench it in a roar of steam. Plan: docs/plans/forge.md. Toy doc: docs/toys/forge.md.
 

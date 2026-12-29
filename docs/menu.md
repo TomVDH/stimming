@@ -30,7 +30,7 @@ When nothing is selected (after load, on Re-roll, after the pointer leaves the d
 
 - Readout: the name, the motto, then Play. The motto always holds two lines, so Play keeps one height (Tom, 2026-11-30). Play is a plain word: no line and no glow under it (Tom, 2026-11-30).
 - A toy in an open series shows its mark over the title: the hex and the name in the series colour, with no box (Tom, 2026-12-06).
-- "Best with sound" (`#sm-snd`) stands at the foot of the dial's middle (`.sm-acc-foot`), under Play. The access flags (`#sm-acc`) are parked: hidden in `dial.css` (Tom, 2026-12-14: "we will park the access gates for now").
+- "Best with sound" (`#sm-snd`) stands at the foot of the dial's middle (`.sm-acc-foot`), under Play. The access flags (`#sm-acc`) are parked: off through `FLAGS_PARKED` in `shared/access.js`, for the intro too (Tom, 2026-12-14: "we will park the access gates for now").
 - The dial's middle has one small label style (`--lab`: Slab 800, 0.14em caps) for the sound note. The stage tag and the series mark stand a size up (`--tag`). Play is a plain word button: a bare label with the flash on hover. The stack's gaps come from one step, `--mid-gap` (Tom, 2026-12-14). The series name stands on the middle's axis with its hex hung to the left. A hairline ring stands round the content, and the frost spreads out from the middle over 1.6 s on each pick.
 - Shell gutter: `--pad` holds on all four sides. The wordmark's capitals and the top-right menu's capitals share the top line. The footer text's baseline and the chip's foot share the bottom line. The `em` offsets in `dial.css` come from the metrics of Iosevka Term Slab; a new face needs new offsets.
 

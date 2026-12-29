@@ -4,9 +4,12 @@ title: 'Toy: Railgun'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-09T19:40:51Z
-updated_at: 2026-11-10T23:30:16Z
+updated_at: 2026-12-14T20:08:41Z
 ---
+
 
 Railgun (`railgun`). One colossal planetside railgun on a braced pylon; hold to charge, release to fire; the slug crosses the sky and shatters a looming asteroid. Plan: `docs/plans/railgun.md`. three.js 0.170 on K2 and K6 lifted from `launch/index.html`. Bar v2.
 

@@ -4,10 +4,13 @@ title: 'Coil: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:coil
 created_at: 2026-11-09T17:36:36Z
-updated_at: 2026-11-09T17:45:32Z
+updated_at: 2026-12-14T20:06:44Z
 parent: stimming-80dc
 ---
+
 
 Move Coil (`coil/index.html`) to Bar v2. Plan: `docs/plans/bar-v2-migration.md`. Epic: `stimming-80dc`.
 

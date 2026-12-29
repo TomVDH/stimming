@@ -4,10 +4,13 @@ title: 'Star Chart: motion blur takes enough taps that a fast zoom shows no copi
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:29:57Z
-updated_at: 2026-12-06T20:34:19Z
+updated_at: 2026-12-14T20:13:04Z
 parent: stimming-e35i
 ---
+
 
 Cinematic motion blur took 8 fixed taps. A fast zoom spread them far apart, so a bright core showed as a row of copies.
 

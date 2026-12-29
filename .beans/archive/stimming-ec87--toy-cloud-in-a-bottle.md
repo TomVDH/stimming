@@ -3,10 +3,14 @@
 title: 'Toy: Cloud in a bottle'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:cloudbottle
 created_at: 2026-11-22T20:12:49Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:53Z
 parent: stimming-oh7b
 ---
+
 
 Build Cloud in a bottle (idea 129, group A) as a Lab toy: an MVP at high fidelity, Bar v3. A clear glass jug on a dark bench holds a little water; a rubber stopper seals it, and a hose runs to a rubber squeeze bulb on the bench. Squeeze the bulb to pump the pressure up: the stopper strains. Pull the stopper, or pump past the limit: it pops, the air cools at once and a white fog fills the jug, lit by a side light. Squeeze again: the stopper goes home and the fog clears. Plan: docs/plans/cloudbottle.md.
 

@@ -4,10 +4,13 @@ title: 'Star Chart: each star sizes its prominences after its gravity'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:40:19Z
-updated_at: 2026-12-06T23:40:58Z
+updated_at: 2026-12-14T20:11:37Z
 parent: stimming-e35i
 ---
+
 
 Item 5 of the star weather list in stimming-sl8z, part 3. A promSz row per star scales prominence size and eruption pace: giants large and slow, red dwarfs small and fast.
 

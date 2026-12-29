@@ -4,10 +4,13 @@ title: 'Near kit: road cones; Leaky condo holds a bay with them'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-07T01:31:20Z
-updated_at: 2026-12-07T01:39:53Z
+updated_at: 2026-12-14T20:13:47Z
 parent: stimming-w7to
 ---
+
 
 Tom, 2026-12-06: street "Too empty"; "Yes, start cones". Placement: "Hold the bay (Recommended)". Code home: "Near kit (Recommended)".
 

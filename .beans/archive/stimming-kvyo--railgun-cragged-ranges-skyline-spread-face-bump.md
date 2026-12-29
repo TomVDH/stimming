@@ -4,9 +4,12 @@ title: 'Railgun: cragged ranges, skyline spread, face bump'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:54:32Z
-updated_at: 2026-11-16T20:08:47Z
+updated_at: 2026-12-14T20:13:05Z
 ---
+
 
 Tom, 2026-11-16: the far ranges need more detail, slightly cragged; a better spread across the scene, with one gentle flat gap; the sides and fronts take a bump, as the card clouds do.
 

@@ -4,9 +4,12 @@ title: 'Toy: Bismuth crystals'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:bismuth
 created_at: 2026-11-09T07:47:02Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:34Z
 ---
+
 
 Build Bismuth crystals from docs/plans/bismuth.md. It starts in the Lab. Drag up from a liquid-metal pool to pull out a hopper crystal; its square terraces step out while you drag, and a thin-film oxide rainbow blooms across each new face. Raw WebGL2, instanced boxes, Bar v2.
 

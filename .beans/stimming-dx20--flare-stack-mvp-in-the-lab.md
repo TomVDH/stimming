@@ -4,9 +4,12 @@ title: 'Flare stack: MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T04:44:46Z
-updated_at: 2026-11-30T10:34:26Z
+updated_at: 2026-12-14T20:07:42Z
 ---
+
 
 An oil rig at sea: one rig close, one far away, on the daytime clock. The hand operates the rig. Stack type: Scene (three.js 0.170, TypeScript in flarestack/src, shared GLSL bundles). Idea 239 in docs/toy-ideas.md. Plan: docs/plans/flarestack.md. Tom judges each step live.
 

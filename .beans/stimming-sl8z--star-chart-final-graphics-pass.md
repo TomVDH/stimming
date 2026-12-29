@@ -4,10 +4,13 @@ title: 'Star Chart: final graphics pass'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:29:24Z
-updated_at: 2026-12-06T22:40:46Z
+updated_at: 2026-12-14T20:12:02Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): a final graphics pass over Star Chart. Report first; build nothing until Tom picks. Then one visual change at a time, judged live before each commit.
 

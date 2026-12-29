@@ -4,10 +4,13 @@ title: 'Shared: the TSL star kit moves from Planetarium to shared/star'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-13T11:41:39Z
-updated_at: 2026-12-13T11:46:31Z
+updated_at: 2026-12-14T20:13:16Z
 parent: stimming-d3t9
 ---
+
 
 Tom said yes (2026-12-13): Planetarium's TSL star code moves to shared/star so Star Chart's WebGPU renderer uses the same copy.
 

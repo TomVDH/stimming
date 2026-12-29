@@ -4,9 +4,12 @@ title: 'Train Ride: S tier upgrades'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-29T05:22:20Z
-updated_at: 2026-11-29T21:47:31Z
+updated_at: 2026-12-14T20:11:29Z
 ---
+
 
 Train Ride is an S-tier toy (Tom, 2026-11-28): up to 10 MB.
 

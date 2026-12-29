@@ -4,10 +4,13 @@ title: 'Toy: Jet hover'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-11-17T22:24:06Z
-updated_at: 2026-12-07T06:45:37Z
+updated_at: 2026-12-14T20:11:58Z
 parent: stimming-oh7b
 ---
+
 
 Idea 366 in docs/toy-ideas.md, group C. Tom added it on 2026-11-17.
 

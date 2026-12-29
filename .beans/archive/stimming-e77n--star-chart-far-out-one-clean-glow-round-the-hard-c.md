@@ -4,10 +4,13 @@ title: 'Star Chart: far out, one clean glow round the hard core (G4)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:11:22Z
-updated_at: 2026-12-06T20:26:42Z
+updated_at: 2026-12-14T20:12:20Z
 parent: stimming-e35i
 ---
+
 
 Item G4 of bean stimming-sl8z. Far out, five soft glows stack on the far star: the bloom, the globular glow, the Real light glare (two widths), the lens orb and halation. Tom (2026-12-06): "the glow is fierce".
 

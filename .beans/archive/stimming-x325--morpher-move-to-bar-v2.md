@@ -4,10 +4,13 @@ title: 'Morpher: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:morpher
 created_at: 2026-11-09T08:19:29Z
-updated_at: 2026-11-09T08:23:38Z
+updated_at: 2026-12-14T20:11:23Z
 parent: stimming-80dc
 ---
+
 
 Move `morpher/index.html` to Bar v2. Brief: docs/plans/bar-v2-migration.md. `lab.html` stays.
 

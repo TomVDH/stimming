@@ -3,10 +3,14 @@
 title: 'Planetarium: Enceladus and its geysers, a sub-view of Saturn'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:24:27Z
-updated_at: 2026-12-08T03:24:27Z
+updated_at: 2026-12-14T20:11:03Z
 parent: stimming-f492
 ---
+
 
 
 Tom, 2026-12-07: 'Lets go to enceladus (with the geysers) and more interesting moons'. Queue after it: Triton, Mimas, Charon (Tom's picks), then Daphnis (stimming-lipr). Own shader file `world/enceladus.ts`; maps baked and preloaded with the boot maps.

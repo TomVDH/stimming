@@ -4,10 +4,13 @@ title: 'Leaky condo: puddles in the wet road'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-06T22:57:36Z
-updated_at: 2026-12-06T23:08:06Z
+updated_at: 2026-12-14T20:12:49Z
 parent: stimming-w7to
 ---
+
 
 Tom, 2026-12-06: street dressing "Too empty"; "Yes, puddles"; approach "A: in the road"; design "Approve it".
 

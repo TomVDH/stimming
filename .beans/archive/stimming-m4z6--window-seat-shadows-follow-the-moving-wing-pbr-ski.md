@@ -3,10 +3,14 @@
 title: 'Window seat: shadows follow the moving wing; PBR skin detail'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T09:39:38Z
-updated_at: 2026-11-15T09:39:38Z
+updated_at: 2026-12-14T20:07:51Z
 parent: stimming-w1nd
 ---
+
 
 Tom, 2026-11-15: shadow flashes over the wing when banking, false self-shadowing, and a better PBR wing material.
 

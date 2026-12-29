@@ -4,10 +4,13 @@ title: 'Star Chart: bake Beta Lyrae''s gas stream tube'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T01:04:36Z
-updated_at: 2026-12-07T01:09:17Z
+updated_at: 2026-12-14T20:06:07Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-12-06: bake all the low-risk live parts. Bake 2 of 4.
 

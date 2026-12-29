@@ -4,9 +4,12 @@ title: 'Lava lamp: wax and play redo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T17:00:17Z
-updated_at: 2026-11-10T17:04:44Z
+updated_at: 2026-12-14T20:06:52Z
 ---
+
 
 Redo the wax look and motion and the play in lava/index.html. The lamp, glass, metal and room stay.
 

@@ -4,9 +4,12 @@ title: 'Toy: Crinkle foil'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:foil
 created_at: 2026-11-08T10:28:16Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:55Z
 ---
+
 
 Build Crinkle foil (idea 107): drag to scrunch a sheet of foil, then smooth it flat again; the wrinkles catch moving specular light. Folder `foil`. It starts in the Lab. Raw WebGL2. It follows the Look rule: one sheet, no props.
 

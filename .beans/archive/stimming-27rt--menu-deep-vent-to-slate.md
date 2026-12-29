@@ -4,9 +4,12 @@ title: 'Menu: Deep vent to Slate'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T02:59:56Z
-updated_at: 2026-12-07T03:01:25Z
+updated_at: 2026-12-14T20:12:13Z
 ---
+
 
 Tom, 2026-12-06: 'gotta bring deep vent out there -- its got a lot of potential'. He picked 'push it up the shelf'. A menu change (hard rule 3); his answer is the yes.
 

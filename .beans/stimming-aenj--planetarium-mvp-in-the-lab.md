@@ -4,13 +4,16 @@ title: 'Planetarium: MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-06T21:53:50Z
-updated_at: 2026-12-07T04:04:39Z
+updated_at: 2026-12-14T20:11:25Z
 parent: stimming-f492
 blocked_by:
     - stimming-gp9l
     - stimming-2gks
 ---
+
 
 Build what `docs/plans/planetarium.md` gives as the MVP.
 A Lab toy in TypeScript from its first commit, series `outthere`. Sound muted by default. Under 2.5 MB.

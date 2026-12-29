@@ -4,10 +4,13 @@ title: 'Tornado lab: raymarch performance pass'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T04:53:38Z
-updated_at: 2026-11-17T05:19:43Z
+updated_at: 2026-12-14T20:07:34Z
 parent: stimming-dwwg
 ---
+
 
 Tom (2026-11-16) picked option A: keep the approved raymarch look, cut its cost. Target 3x to 5x at the default view. Plan: ~/.claude/plans/tornadyo-alley-refactor-lively-nebula.md
 

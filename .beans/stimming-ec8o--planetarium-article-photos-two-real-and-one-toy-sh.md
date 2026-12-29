@@ -4,10 +4,13 @@ title: 'Planetarium: article photos, two real and one toy shot per body'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:38:30Z
-updated_at: 2026-12-07T07:59:54Z
+updated_at: 2026-12-14T20:12:50Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-06: "I'd like more photos per article card for every object in here -- much like star chart incl a screenshot from the toy".
 

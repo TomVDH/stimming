@@ -3,9 +3,13 @@
 title: 'Shared: oil fire and smoke plume for WebGL'
 status: in-progress
 type: feature
+priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-13T06:30:00Z
-updated_at: 2026-12-13T06:30:00Z
+updated_at: 2026-12-14T20:13:33Z
 ---
+
 
 Tom, 2026-12-12: "Okay let's do it," on the four lifts in the FX catalogue doc (https://claude.ai/artifact/XrSwQZpbq2p7Z7yfozb2TZ). Flare stack's oil fire and plume were written as free modules, marked to move to shared/oilfire.ts after Tom's yes.
 

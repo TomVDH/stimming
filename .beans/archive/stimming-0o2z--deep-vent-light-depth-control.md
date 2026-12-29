@@ -4,9 +4,12 @@ title: 'Deep vent: light depth control'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T03:55:12Z
-updated_at: 2026-12-07T04:11:21Z
+updated_at: 2026-12-14T20:12:15Z
 ---
+
 
 Tom, 2026-12-06: 'how can i make the light go behind the vent', then 'Yes, build depth'.
 The lure moves on a fixed plane in front of the chimney. Add a depth axis: wheel, pinch, W and S. The light rides the same spring in depth.

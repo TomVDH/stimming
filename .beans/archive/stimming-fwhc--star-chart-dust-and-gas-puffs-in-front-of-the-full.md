@@ -4,10 +4,13 @@ title: 'Star Chart: dust and gas puffs in front of the full view on dusty stars'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:20:44Z
-updated_at: 2026-12-07T00:03:17Z
+updated_at: 2026-12-14T20:07:29Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): "for the stars where it is realistically accurate -- we want depth of slight cloud and dust puffs rotating around in front of the camera in full pov -- so that it sometimes becomes occluded -- volumetric".
 

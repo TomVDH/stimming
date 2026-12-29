@@ -4,10 +4,13 @@ title: 'Planetarium: Phobos, a sub-view of Mars'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:27:15Z
-updated_at: 2026-12-07T07:40:18Z
+updated_at: 2026-12-14T20:11:33Z
 parent: stimming-f492
 ---
+
 
 Phobos: a lumpy grey moon with the Stickney crater; a shape, not a sphere. Tom, 2026-12-06: 'phobos for mars'. Waits for Mars.
 

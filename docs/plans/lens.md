@@ -38,7 +38,7 @@ A 50 mm camera lens, sawn in half, side on, on a dark table. Light runs through 
 
 1. The lens maths, with tests: focal length 50 within 0.05; every on-axis f/2 ray within 0.12 mm of one focus; the iris cuts rays; focus moves the group by f²/(s − f).
 2. The cut lens, ray traced, with the light lines and both rings. Tom looks.
-3. Hold: one flash crosses in slow motion, by optical path.
+3. Hold fires the flash and the bird holds still (Tom, 2026-12-19: "Birdie first"). The slow-motion flash has no control yet.
 4. The picture on the sensor, traced through the glass.
 5. Take it apart: pull, slide and re-glass an element.
 

@@ -3,10 +3,14 @@
 title: 'Shared: retune the Apollo Hasselblad look against the Blue Marble'
 status: draft
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:31Z
-updated_at: 2026-12-08T02:19:31Z
+updated_at: 2026-12-14T20:13:14Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'see that weird dark blue haze on earth'; 'we retain current earth first light but will tweak positioning and lighting to make it resemble exactly what we see on the photo'.
 

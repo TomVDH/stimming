@@ -3,10 +3,14 @@
 title: 'East Van: corner facades from street-level reference'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:07:45Z
-updated_at: 2026-11-15T06:07:45Z
+updated_at: 2026-12-14T20:11:11Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-14: buildings don't resemble the street; use Street View as visual reference (Tom's call). Notes are taken by eye; no imagery is saved or shipped.
 

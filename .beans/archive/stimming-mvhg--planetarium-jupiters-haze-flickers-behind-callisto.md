@@ -3,10 +3,14 @@
 title: 'Planetarium: Jupiter''s haze flickers behind Callisto'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:40:56Z
-updated_at: 2026-12-08T02:40:56Z
+updated_at: 2026-12-14T20:12:30Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'haze flickering has now come for jupiter again when looking at calisto with it in the bg'.
 

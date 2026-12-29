@@ -4,9 +4,12 @@ title: 'Fake Cash: Helena, Cheryl, and the bill selection ribbon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-11-27T21:47:01Z
-updated_at: 2026-11-27T22:20:07Z
+updated_at: 2026-12-14T20:08:14Z
 ---
+
 
 Add the supplied front and back as a ninth custom banknote. Preserve the artwork, normalize its physical orientation, compress it, trace security masks, tune its paper material, update the toy copy, and verify the build under the 2.5 MB addition budget.
 

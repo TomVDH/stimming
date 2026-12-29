@@ -3,10 +3,14 @@
 title: 'Toy: Desire paths'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:desirepaths
 created_at: 2026-11-23T10:25:18Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:43Z
 parent: stimming-oh7b
 ---
+
 
 Build Desire paths (idea 14, group B, a data toy) as a Lab toy: an MVP at high fidelity, Bar v3. The pointer wears trails into a park lawn over the session: blades bend and spring back after light use, repeated passes flatten them, yellow them, then wear through to bare compacted earth. The shortcuts the hand prefers become desire paths that cut the corners of the planned paths. Plan: docs/plans/desirepaths.md.
 

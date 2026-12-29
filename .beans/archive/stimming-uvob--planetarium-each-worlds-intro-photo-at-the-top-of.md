@@ -4,10 +4,13 @@ title: 'Planetarium: each world''s intro photo at the top of its article'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:31Z
-updated_at: 2026-12-08T02:27:04Z
+updated_at: 2026-12-14T20:08:25Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'the photos we base the first light on are not all integrated within the article cards -- that photo should appear at the top'.
 

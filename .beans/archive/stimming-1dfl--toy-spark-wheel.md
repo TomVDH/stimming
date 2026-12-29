@@ -4,10 +4,13 @@ title: 'Toy: Spark wheel'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-10T06:26:45Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:07Z
 parent: stimming-oh7b
 ---
+
 
 Build Spark wheel from docs/plans/spark.md (rank 1 in docs/plans/fidgets.md). F5: yes (Tom, 2026-11-09). It starts in the Lab. A knurled wheel on a flint, close up: flick it and sparks spray, fork into stars, skid on a wet floor and cool to embers. K6 from Fireworks. Bar v2.
 

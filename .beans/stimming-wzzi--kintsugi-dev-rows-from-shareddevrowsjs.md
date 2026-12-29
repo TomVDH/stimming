@@ -4,10 +4,13 @@ title: 'Kintsugi: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:kintsugi
 created_at: 2026-11-30T08:47:08Z
-updated_at: 2026-11-30T08:47:08Z
+updated_at: 2026-12-14T20:09:02Z
 parent: stimming-5dri
 ---
+
 
 Move Kintsugi's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

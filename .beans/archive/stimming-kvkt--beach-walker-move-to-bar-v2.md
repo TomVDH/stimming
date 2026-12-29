@@ -4,10 +4,13 @@ title: 'Beach walker: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:walker
 created_at: 2026-11-09T17:09:04Z
-updated_at: 2026-11-09T17:14:09Z
+updated_at: 2026-12-14T20:12:42Z
 parent: stimming-80dc
 ---
+
 
 Move walker/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

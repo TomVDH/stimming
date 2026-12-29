@@ -4,10 +4,13 @@ title: 'Foghorn: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:foghorn
 created_at: 2026-12-01T04:49:26Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:10:46Z
 parent: stimming-3s8z
 ---
+
 
 Port foghorn/main.js to strict TypeScript without changing behaviour.
 

@@ -4,10 +4,13 @@ title: 'Deep Field: supernova tap for galaxies'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:41Z
-updated_at: 2026-12-13T09:58:41Z
+updated_at: 2026-12-14T20:12:39Z
 parent: stimming-f492
 ---
+
 
 The plan (docs/plans/deepfield.md, The tap) gives one event per kind; none exists. The supernova covers spirals, ellipticals and odd shapes.
 

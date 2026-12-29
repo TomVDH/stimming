@@ -3,10 +3,14 @@
 title: 'Observatory: the slit centres on the hero telescope'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T03:05:59Z
-updated_at: 2026-11-18T03:05:59Z
+updated_at: 2026-12-14T20:12:40Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-17: the telescope is not central in the slit. Cause: the German mount sets the tube 0.38 m off the polar axis.
 

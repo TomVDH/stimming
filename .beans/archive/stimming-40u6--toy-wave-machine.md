@@ -3,10 +3,14 @@
 title: 'Toy: Wave machine'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:wavemachine
 created_at: 2026-11-23T10:25:10Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:37Z
 parent: stimming-oh7b
 ---
+
 
 Build Wave machine (idea 128, group A, a lab demonstration) as a Lab toy: an MVP at high fidelity, Bar v3. Flick a rod of a torsion wave machine; the twist wave runs out, reflects at the far end and runs back, slowly damping. Plan: docs/plans/wavemachine.md.
 

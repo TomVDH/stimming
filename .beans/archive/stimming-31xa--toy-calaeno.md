@@ -3,9 +3,13 @@
 title: 'Toy: Calaeno'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:calaeno
 created_at: 2026-11-15T10:51:38Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:29Z
 ---
+
 
 New Lab toy. A huge original super plane crosses high overhead, seen from below against the sun. Its contrails use a stripped copy of the Railgun smoke train. One escort flies beside it.
 

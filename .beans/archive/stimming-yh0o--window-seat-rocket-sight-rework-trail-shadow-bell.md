@@ -3,9 +3,13 @@
 title: 'Window seat: rocket sight rework (trail, shadow, bell)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T10:15:17Z
-updated_at: 2026-11-15T10:15:17Z
+updated_at: 2026-12-14T20:08:45Z
 ---
+
 
 Tom (2026-11-15): the rocket sight read as a lollipop: a straight violet column, a banded disc and a hard ring.
 

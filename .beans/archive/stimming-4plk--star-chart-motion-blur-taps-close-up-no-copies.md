@@ -4,10 +4,13 @@ title: 'Star Chart: light rays leave no stepped copies'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:20:10Z
-updated_at: 2026-12-06T20:26:35Z
+updated_at: 2026-12-14T20:11:19Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06), with Cinematic mode on: 'seeing a lot of repeat ghosting and arraying of effects'. Cause: the POST motion blur took 8 fixed taps across the camera's move, so at 30 fps a zoom left 8 distinct copies of the loops and streaks. Fix: taps at most 4 px apart (up to 24) with a per-pixel interleaved gradient noise offset. Graphics pass: stimming-sl8z.
 

@@ -4,10 +4,13 @@ title: 'Railgun: storm volumes take blast, bolt and rock light; flat cloud layer
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T03:11:43Z
-updated_at: 2026-11-17T06:21:24Z
+updated_at: 2026-12-14T20:08:57Z
 parent: stimming-626s
 ---
+
 
 Tom (2026-11-16 20:04): "rail gun storm volumes are not responsive to light of projectile impact explosion or the asteroid as it comes close -- mid layer clouds seem to arc convex from horizon up -- we made regressions on the world space when it comes down to the clouds -- imagine a set of flat cloud layers over the scene".
 

@@ -4,9 +4,12 @@ title: 'Flare stack: the far rig blows up'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T08:10:18Z
-updated_at: 2026-11-30T09:54:15Z
+updated_at: 2026-12-14T20:08:54Z
 ---
+
 
 Tom, 2026-11-30: 'I'd like to be able to toally blow up the distant rig in a slow, magnificent fiery explosion'; 'Yes, build it'. The cataclysm from docs/plans/flarestack.md, as its own bean. Shared checkout: commits on main with the toy.
 

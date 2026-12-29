@@ -4,10 +4,13 @@ title: 'Window seat: wingtip light and blue hatching in fog'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-22T09:10:22Z
-updated_at: 2026-11-22T09:54:46Z
+updated_at: 2026-12-14T20:09:38Z
 parent: stimming-w1nd
 ---
+
 
 Tom, 2026-11-22: the wingtip lighting and the blue hatching in fog.
 

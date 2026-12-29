@@ -4,10 +4,13 @@ title: 'Kaleidoscope: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-11-03T20:35:00Z
-updated_at: 2026-11-03T20:40:51Z
+updated_at: 2026-12-14T20:08:28Z
 parent: stimming-5a8x
 ---
+
 
 Bring the Kaleidoscope bar onto the Control bar standard (AGENTS.md, a8a95fd).
 

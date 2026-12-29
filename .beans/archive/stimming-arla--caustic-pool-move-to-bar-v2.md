@@ -4,10 +4,13 @@ title: 'Caustic pool: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-11-09T11:09:29Z
-updated_at: 2026-11-09T11:15:50Z
+updated_at: 2026-12-14T20:08:16Z
 parent: stimming-80dc
 ---
+
 
 Move pool/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc. legacy.html (Classic) stays on v1.
 

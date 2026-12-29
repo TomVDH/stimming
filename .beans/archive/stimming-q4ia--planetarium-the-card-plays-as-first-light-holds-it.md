@@ -3,10 +3,14 @@
 title: 'Planetarium: the card plays as First light holds its last frame'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:15Z
-updated_at: 2026-12-08T02:36:15Z
+updated_at: 2026-12-14T20:07:22Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'we want the info card to display when the probe filter has settled on the final image -- but is yet to release'.
 

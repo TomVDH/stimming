@@ -4,8 +4,10 @@ title: 'Toy: Comet tail'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:comet
 created_at: 2026-12-13T10:24:06Z
-updated_at: 2026-12-13T12:17:04Z
+updated_at: 2026-12-14T20:10:19Z
 ---
 
 Idea 347, size S. Drag a comet round the sun; the tail always points away.

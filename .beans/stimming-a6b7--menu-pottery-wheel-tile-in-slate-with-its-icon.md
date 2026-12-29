@@ -4,10 +4,13 @@ title: 'Menu: Pottery wheel tile in Slate, with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:pottery
 created_at: 2026-12-07T01:52:20Z
-updated_at: 2026-12-07T01:56:06Z
+updated_at: 2026-12-14T20:09:36Z
 parent: stimming-ouvo
 ---
+
 
 Tom, 2026-12-06: "Good, do step 8" (step 8 of docs/plans/pottery.md: the Slate tile on its own bean). A menu change (hard rule 3). Icon A, shaded object, per icons/AGENTS.md.
 

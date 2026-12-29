@@ -4,10 +4,13 @@ title: 'Lichtenberg burn: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lichtenberg
 created_at: 2026-12-07T21:08:23Z
-updated_at: 2026-12-09T00:35:13Z
+updated_at: 2026-12-14T20:07:58Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller toys".
 

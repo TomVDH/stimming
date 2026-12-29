@@ -4,9 +4,12 @@ title: 'Star Chart: graceful stepped loading'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T17:30:19Z
-updated_at: 2026-11-25T17:41:10Z
+updated_at: 2026-12-14T20:09:24Z
 ---
+
 
 Tom, 2026-11-25: fully graceful loading for slow machines, after Railgun's playbook. Plan: ~/.claude/plans/does-the-star-chart-greedy-clock-of-13809a3f-957e-4e2d-9c56-758585c42e5f.md
 

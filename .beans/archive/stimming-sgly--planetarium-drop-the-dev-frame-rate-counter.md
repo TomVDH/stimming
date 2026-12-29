@@ -4,9 +4,12 @@ title: 'Planetarium: drop the Dev frame-rate counter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:06:58Z
-updated_at: 2026-12-07T08:12:42Z
+updated_at: 2026-12-14T20:09:16Z
 ---
+
 
 Tom, 2026-12-07: 'lets take these off verywhere..' (the ?dev counter: Camera fps, cap, Toy fps). Planetarium is the only toy that draws it (view/post.ts).
 

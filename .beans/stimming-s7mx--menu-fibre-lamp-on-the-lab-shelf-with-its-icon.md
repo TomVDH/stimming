@@ -3,10 +3,14 @@
 title: 'Menu: Fibre lamp on the Lab shelf with its icon'
 status: in-progress
 type: task
+priority: normal
+tags:
+    - toy:fibrelamp
 created_at: 2026-12-13T12:12:24Z
-updated_at: 2026-12-13T12:12:24Z
+updated_at: 2026-12-14T20:09:01Z
 parent: stimming-p474
 ---
+
 
 Tom, 2026-12-13: 'icon now for lab'. A menu change: the live icon module shared/menu/icons/fibrelamp.js, its line in all.js, the Lab tile in index.html (hunks only).
 

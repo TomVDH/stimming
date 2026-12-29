@@ -4,10 +4,13 @@ title: 'Planetarium: Uranus, the ice giant on its side'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T04:08:03Z
-updated_at: 2026-12-07T05:54:35Z
+updated_at: 2026-12-14T20:10:41Z
 parent: stimming-f492
 ---
+
 
 Uranus as a world in Planetarium, after Saturn's moons (the plan session's queue: Uranus, then Titan; Tom: 'next we want uranus and we want titan').
 

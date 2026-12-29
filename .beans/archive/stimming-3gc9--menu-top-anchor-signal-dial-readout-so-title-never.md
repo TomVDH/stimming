@@ -4,9 +4,12 @@ title: 'Menu: top-anchor Signal Dial readout so title never jumps'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:top
 created_at: 2026-11-27T06:53:55Z
-updated_at: 2026-11-27T06:54:21Z
+updated_at: 2026-12-14T20:11:00Z
 ---
+
 
 Anchor Signal Dial center readout to a fixed top baseline so content grows downward and the title never jumps vertically between toys (Tom, 2026-11-26).
 

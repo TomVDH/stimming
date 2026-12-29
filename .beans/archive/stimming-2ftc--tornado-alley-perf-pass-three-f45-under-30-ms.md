@@ -4,10 +4,13 @@ title: 'Tornado alley: perf pass, three F4.5 under 30 ms'
 status: completed
 type: task
 priority: high
+tags:
+    - toy:tornado
 created_at: 2026-11-17T16:10:23Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:56Z
 parent: stimming-dwwg
 ---
+
 
 Three F4.5 at default settings take 33 to 36 ms a frame. The target is 30 ms or less.
 

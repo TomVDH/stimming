@@ -3,10 +3,14 @@
 title: 'Whip crack: MVP in Slate'
 status: todo
 type: feature
+priority: normal
+tags:
+    - toy:whip
 created_at: 2026-12-06T23:59:59Z
-updated_at: 2026-12-06T23:59:59Z
+updated_at: 2026-12-14T20:12:01Z
 parent: stimming-p0bu
 ---
+
 
 Whip crack (idea 319): one hands-on toy in Slate. Stack type: Scene (three.js 0.170, TypeScript in whip/src). Plan: docs/plans/band8-interactive.md, the recipe and section 6. toys.json entry exists; do not edit it.
 

@@ -4,10 +4,13 @@ title: 'Contour map: lakes, rivers, summit marks, smooth tool'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:contour
 created_at: 2026-11-23T18:58:25Z
-updated_at: 2026-11-23T19:40:19Z
+updated_at: 2026-12-14T20:10:18Z
 parent: stimming-79us
 ---
+
 
 
 Tom, 2026-11-23: "let's ensure we add enough interactivity -- let's refine the water infill effect when creating lakes etc". He picked Summit marks and the Smooth tool.

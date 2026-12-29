@@ -4,9 +4,12 @@ title: 'Toy: Night viaduct'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:viaduct
 created_at: 2026-11-04T13:00:00Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:36Z
 ---
+
 
 Night viaduct, restyled from an empty file. One toy; each viaduct is a scene chosen by a chip.
 

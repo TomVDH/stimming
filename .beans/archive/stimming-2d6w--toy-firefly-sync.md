@@ -4,10 +4,13 @@ title: 'Toy: Firefly sync'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:fireflies
 created_at: 2026-11-15T08:57:39Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:02Z
 parent: stimming-oh7b
 ---
+
 
 Idea 196 (lab batch 10, group B, data visualisation): Fireflies blink at random, then lock in step. Tap to scatter.
 

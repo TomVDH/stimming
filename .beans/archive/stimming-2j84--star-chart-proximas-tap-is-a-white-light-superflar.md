@@ -4,10 +4,13 @@ title: 'Star Chart: Proxima''s tap is a white-light superflare'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:27:20Z
-updated_at: 2026-12-06T22:28:41Z
+updated_at: 2026-12-14T20:11:19Z
 parent: stimming-e35i
 ---
+
 
 Star weather item 4, first star type (Tom, 2026-12-06). Proxima is the only red dwarf flare star; its 2016 superflare made it about 68 times brighter in seconds.
 

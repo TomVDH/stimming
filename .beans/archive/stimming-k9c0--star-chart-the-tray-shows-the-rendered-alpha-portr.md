@@ -4,9 +4,12 @@ title: 'Star Chart: the tray shows the rendered alpha portraits'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-30T18:15:35Z
-updated_at: 2026-12-09T00:42:02Z
+updated_at: 2026-12-14T20:06:25Z
 ---
+
 
 Tom: 'Yes, swap them in' (2026-11-30). The live tray uses the portraits from scene-portrait.js and portrait-frame.js, as on spike-identity.html, in place of the old thumbnails.
 

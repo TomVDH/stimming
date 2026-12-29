@@ -4,10 +4,13 @@ title: 'Singing bowl: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:bowl
 created_at: 2026-11-30T08:47:08Z
-updated_at: 2026-11-30T08:47:08Z
+updated_at: 2026-12-14T20:10:13Z
 parent: stimming-5dri
 ---
+
 
 Move Singing bowl's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

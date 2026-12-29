@@ -4,10 +4,13 @@ title: 'Planetarium: Star Chart''s default shading'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T03:01:16Z
-updated_at: 2026-12-09T08:14:45Z
+updated_at: 2026-12-14T20:07:25Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'can we get the exact same default shading options from star chart here as well -- grain etc etc'. Port Star Chart's final-pass defaults (starchart/render.js) into TSL in planetarium/src/view/post.ts, marked K. One part at a time, each with its Dev row, for Tom's look.
 

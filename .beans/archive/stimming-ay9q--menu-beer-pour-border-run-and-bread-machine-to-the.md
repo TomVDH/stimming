@@ -3,9 +3,14 @@
 title: 'Menu: Beer pour, Border Run and Bread Machine to the main shelf; Rose window on the slate'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:beer
+    - toy:benelux
 created_at: 2026-11-30T10:01:44Z
-updated_at: 2026-11-30T10:01:44Z
+updated_at: 2026-12-14T20:08:59Z
 ---
+
 
 Tom, 2026-11-30: "promote beer pour, border run, bread machine -- put rose window on slate".
 

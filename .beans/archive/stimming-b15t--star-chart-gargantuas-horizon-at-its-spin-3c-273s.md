@@ -3,10 +3,14 @@
 title: 'Star Chart: Gargantua''s horizon at its spin; 3C 273''s counter-jet a trace; T Tauri''s disk noted'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T07:52:23Z
-updated_at: 2026-12-07T07:52:23Z
+updated_at: 2026-12-14T20:10:03Z
 parent: stimming-e35i
 ---
+
 
 Audit pair 19 (stimming-4vft low rows).
 

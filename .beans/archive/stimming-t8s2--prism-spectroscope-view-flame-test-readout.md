@@ -3,10 +3,14 @@
 title: 'Prism: Spectroscope view (Flame test readout)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T18:49:00Z
-updated_at: 2026-11-09T18:49:00Z
+updated_at: 2026-12-14T20:09:15Z
 parent: stimming-ubwe
 ---
+
 
 Move Flame test's spectrum readout into Prism as it is. Tom picked the Piece tray placement (2026-11-09).
 

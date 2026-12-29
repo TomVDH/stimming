@@ -4,10 +4,13 @@ title: 'Border Run: trench walls'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T21:08:07Z
-updated_at: 2026-11-30T21:08:33Z
+updated_at: 2026-12-14T20:08:27Z
 parent: stimming-obhy
 ---
+
 
 Tom, 2026-11-30: "Keep, do trench walls".
 

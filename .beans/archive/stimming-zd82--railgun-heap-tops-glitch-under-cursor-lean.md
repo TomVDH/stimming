@@ -3,10 +3,14 @@
 title: 'Railgun: heap tops glitch under cursor lean'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:17:31Z
-updated_at: 2026-11-12T08:17:31Z
+updated_at: 2026-12-14T20:12:48Z
 parent: stimming-f793
 ---
+
 
 Tom sees the heap clouds' tops shimmer, grainy, like z-fighting, while the view moves. The storm towers stay clean. Branch claude/railgun-clouds-b17a13.
 

@@ -4,9 +4,12 @@ title: 'Toy: Canal at dusk'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:canal
 created_at: 2026-11-09T07:18:19Z
-updated_at: 2026-11-09T11:03:16Z
+updated_at: 2026-12-14T20:08:10Z
 ---
+
 
 Build Canal at dusk from docs/plans/canal.md. It starts in the Lab. A Flemish canal at blue hour in the rain: tap the quay lamps to light them; their reflections stretch across the water; a paper boat drifts through the light.
 

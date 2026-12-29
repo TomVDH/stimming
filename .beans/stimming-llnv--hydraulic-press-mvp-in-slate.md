@@ -4,10 +4,13 @@ title: 'Hydraulic press: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:press
 created_at: 2026-12-07T01:15:51Z
-updated_at: 2026-12-07T04:09:37Z
+updated_at: 2026-12-14T20:06:38Z
 parent: stimming-p0bu
 ---
+
 
 Crush one thing at a time under a slow, heavy hydraulic press; each thing fails its own way. Stack type: Scene (three.js 0.170, TypeScript in press/src). Idea 289 in docs/toy-ideas.md. Plan: docs/plans/press.md. Slate. Tom judges each step live.
 

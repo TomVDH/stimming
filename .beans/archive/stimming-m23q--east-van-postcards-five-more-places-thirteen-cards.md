@@ -4,10 +4,13 @@ title: 'East Van postcards: five more places, thirteen cards'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:postcard
 created_at: 2026-11-15T04:25:39Z
-updated_at: 2026-11-15T04:47:37Z
+updated_at: 2026-12-14T20:08:00Z
 parent: stimming-guw5
 ---
+
 
 Tom: "we'd like a lot more here". Five more block-out places in eastvan/postcard/, one postcard each, true to life, same fidelity as the first eight.
 

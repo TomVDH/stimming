@@ -4,10 +4,13 @@ title: 'Railgun: game over, an unshot rock strikes the planet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:26:45Z
-updated_at: 2026-11-12T09:58:00Z
+updated_at: 2026-12-14T20:12:09Z
 parent: stimming-f793
 ---
+
 
 An unshot rock no longer holds. It falls at one speed from first sight into the ground. On its last stretch the ground glows, god rays and the blast come from the impact point, an anamorphic streak rides the rock's face down, and the surge climbs. At contact the frame burns to white. Under the white the toy cuts to a fresh start, as Reset does. Branch: `claude/railgun-game-over-6e5171` (Tom merges).
 

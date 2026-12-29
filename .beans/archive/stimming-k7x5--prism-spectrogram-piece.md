@@ -3,10 +3,14 @@
 title: 'Prism: Spectrogram piece'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T23:44:10Z
-updated_at: 2026-11-09T23:44:10Z
+updated_at: 2026-12-14T20:10:06Z
 parent: stimming-ubwe
 ---
+
 
 Tom (2026-11-09): the spectrogram is a placeable element, like the sensor pad.
 

@@ -4,10 +4,13 @@ title: 'Lonely light: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:crossroads
 created_at: 2026-12-07T01:32:09Z
-updated_at: 2026-12-07T02:33:08Z
+updated_at: 2026-12-14T20:06:19Z
 parent: stimming-p0bu
 ---
+
 
 Idea 385, Lonely light (working name). One old signal at a Flemish polder crossroads. Stack type: Scene, three.js 0.170, TypeScript in crossroads/src/. Plan: docs/plans/crossroads.md.
 

@@ -3,10 +3,14 @@
 title: 'Railgun: cinematic views'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:18:48Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:47Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): a camera system. The wide view stays the default; more angles, imposing and Villeneuve-like, locked off; no clipping; more with the asteroid; one so far away that only the muzzle flash and the bolt read. The ranges farther, with optical tricks.
 

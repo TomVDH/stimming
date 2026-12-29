@@ -3,10 +3,14 @@
 title: 'Toy: Hurricane eye'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:hurricane
 created_at: 2026-11-23T09:40:13Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:33Z
 parent: stimming-oh7b
 ---
+
 
 Idea 368 in docs/toy-ideas.md, group C, size XXXL. Tom's pick, 2026-11-23: fly a weather plane through the eyewall, then the eye opens. Plan: docs/plans/hurricane.md (Tom approved 2026-11-23, defaults: cockpit, punch into the eye, Category slider, midday). Tier: raw WebGL2 (Environment).
 

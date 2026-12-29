@@ -4,10 +4,13 @@ title: 'Shared: an article photo between the fun facts and About'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:15Z
-updated_at: 2026-12-08T08:17:24Z
+updated_at: 2026-12-14T20:13:17Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'the first light photo -- put them under fun facts but above about'.
 

@@ -4,10 +4,13 @@ title: 'Rain on glass icon: flat-shaded redraw with teardrops'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T22:12:34Z
-updated_at: 2026-11-03T22:20:02Z
+updated_at: 2026-12-14T20:07:16Z
 parent: stimming-io49
 ---
+
 
 Tom first asked for an iso riff on the current shaded icon. He then asked to redo the current one flat shaded: it is too busy, and the luminosity mask does not translate well.
 

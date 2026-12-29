@@ -4,10 +4,13 @@ title: 'Soup surface: Tom reviews depth absorption, then PR'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:05Z
-updated_at: 2026-11-17T21:38:58Z
+updated_at: 2026-12-14T20:13:50Z
 parent: stimming-fskg
 ---
+
 
 Commit a930391e adds depth absorption: light dies with depth, tinted by the soup's hue; thin broth shows sunk things and the spoon; Dev row Soup density. Tom has not seen it yet. On his yes: merge origin/main (keep the perf pass), open the PR to main.
 

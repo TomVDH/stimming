@@ -4,10 +4,13 @@ title: 'Railgun: the fireball''s first seconds'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T06:14:33Z
-updated_at: 2026-11-15T06:44:08Z
+updated_at: 2026-12-14T20:12:32Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-14): the blast comes first in the visuals pass. At 3 s the fireball reads as a flat glowing disc: pure glow, no soot in front of it, no shade or limb, clipped to white by bloom.
 

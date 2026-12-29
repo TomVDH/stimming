@@ -4,10 +4,13 @@ title: 'Deep Field: articles to Star Chart''s length and voice'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T09:35:43Z
-updated_at: 2026-12-07T09:41:57Z
+updated_at: 2026-12-14T20:11:39Z
 parent: stimming-f492
 ---
+
 
 Tom (relayed by the Planetarium session, 2026-12-07): ensure we have same char count and the same comfortable yet insightful simple english style for the articles.
 

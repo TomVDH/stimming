@@ -3,10 +3,14 @@
 title: 'Toy: Leaf shadows'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:leafshadows
 created_at: 2026-11-23T00:28:44Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:17Z
 parent: stimming-oh7b
 ---
+
 
 Build Leaf shadows (idea 76, group F, a calm ambient piece) as a Lab toy: an MVP at high fidelity, Bar v3. Dappled light through a tree's leaves on a warm plaster wall (komorebi). Each gap in the leaves acts as a pinhole, so the bright spots are round, soft images of the sun; near leaves cast sharper shadows. The breeze slider takes it from still to a gusty shiver; the pointer casts a soft hand shadow. Plan: docs/plans/leafshadows.md.
 

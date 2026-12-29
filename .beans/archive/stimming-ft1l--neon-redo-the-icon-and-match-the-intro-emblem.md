@@ -4,9 +4,12 @@ title: 'Neon: redo the icon and match the intro emblem'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-11-27T22:47:11Z
-updated_at: 2026-11-30T22:22:36Z
+updated_at: 2026-12-14T20:07:07Z
 ---
+
 
 Create a new Neon icon round, then carry the chosen direction into the menu icon and intro emblem.
 

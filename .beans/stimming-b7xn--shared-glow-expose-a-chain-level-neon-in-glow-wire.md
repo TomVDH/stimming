@@ -4,8 +4,10 @@ title: 'Shared glow: expose a chain level; Neon in Glow wires'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-12-14T09:32:59Z
-updated_at: 2026-12-14T09:36:21Z
+updated_at: 2026-12-14T20:13:11Z
 parent: stimming-gv81
 ---
 

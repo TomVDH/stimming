@@ -3,10 +3,14 @@
 title: 'Railgun: game-over sound takes (Ascent, Requiem, Undertow)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T05:57:04Z
-updated_at: 2026-11-16T08:40:00Z
+updated_at: 2026-12-14T20:06:06Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-14) wants options for the game-over hum and choir. Three new takes sit beside Surge in the Dev row Game over sound (?dev). Branch: claude/railgun-sound-9ad060 (Tom merges).
 

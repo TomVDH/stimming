@@ -4,10 +4,13 @@ title: 'Train Ride: aerial photo projected softly on the land'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T08:46:17Z
-updated_at: 2026-11-15T09:31:19Z
+updated_at: 2026-12-14T20:10:50Z
 parent: stimming-6z3j
 ---
+
 
 Tom asked (2026-11-15): can satellite imagery project softly on the landscape?
 

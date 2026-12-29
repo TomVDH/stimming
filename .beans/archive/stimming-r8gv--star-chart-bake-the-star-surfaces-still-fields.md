@@ -4,10 +4,13 @@ title: 'Star Chart: bake the star surface''s still fields'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T00:58:31Z
-updated_at: 2026-12-07T01:09:17Z
+updated_at: 2026-12-14T20:12:52Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-12-06: bake all the low-risk live parts, one at a time; skip the black hole paths (high risk). Bake 1 of 4.
 

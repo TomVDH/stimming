@@ -4,9 +4,12 @@ title: 'Leaf shadows: a clean hand, and 15 casters picked at random on load'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:leafshadows
 created_at: 2026-12-07T00:34:59Z
-updated_at: 2026-12-07T00:46:31Z
+updated_at: 2026-12-14T20:07:54Z
 ---
+
 
 Tom, 2026-12-06: 'can we clean up the hand -- and have a couple of different objects or arms or limbs that can spawn -- upon reload -- randomly chosen -- at least 15'
 

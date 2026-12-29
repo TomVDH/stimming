@@ -4,9 +4,12 @@ title: 'Train Ride: signed off; Beta goes; site version 1.2 Treinrit'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-30T09:57:42Z
-updated_at: 2026-11-30T10:49:06Z
+updated_at: 2026-12-14T20:07:53Z
 ---
+
 
 Tom, 2026-11-30: "train ride is no longer beta and is finished / ready".
 

@@ -4,8 +4,10 @@ title: 'Soup cauldron: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-14T03:22:08Z
-updated_at: 2026-12-14T09:39:35Z
+updated_at: 2026-12-14T20:13:26Z
 parent: stimming-e74b
 ---
 

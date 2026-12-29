@@ -3,8 +3,11 @@
 title: 'Zena: controls beyond the two-drag proof of concept'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:drone
 created_at: 2026-11-17T22:40:06Z
-updated_at: 2026-11-17T22:40:06Z
+updated_at: 2026-12-14T20:11:41Z
 parent: stimming-vk1p
 ---
 

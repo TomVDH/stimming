@@ -4,10 +4,13 @@ title: 'Star Chart: Optics, the bare disk and solar science filters'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-13T12:05:55Z
-updated_at: 2026-12-14T06:18:18Z
+updated_at: 2026-12-14T20:08:06Z
 parent: stimming-d3t9
 ---
+
 
 Tom (2026-12-13): the bare TSL disk view, with no glow, inside Star Chart; the same Optics mode as Planetarium, with filters for solar science.
 

@@ -3,10 +3,14 @@
 title: 'Star Chart: pair 13, SGR 1806-20 loops and face; Einstein Cross images'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:56:21Z
-updated_at: 2026-12-07T06:56:21Z
+updated_at: 2026-12-14T20:09:22Z
 parent: stimming-e35i
 ---
+
 
 Pair 13, the first of the low rows in stimming-4vft (Tom, 2026-12-06: 'Yes, low rows').
 

@@ -3,9 +3,13 @@
 title: PERF · One performance standard on shared code
 status: todo
 type: epic
+priority: normal
+tags:
+    - toy:fire
 created_at: 2026-12-08T04:20:12Z
-updated_at: 2026-12-08T04:20:12Z
+updated_at: 2026-12-14T20:13:30Z
 ---
+
 
 Tom, 2026-12-07: 'the standardization of performance and them using shared code'; 'The Motion Setting will be rebranded as Look'.
 

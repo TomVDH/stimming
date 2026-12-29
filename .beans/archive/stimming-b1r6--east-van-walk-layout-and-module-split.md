@@ -4,10 +4,13 @@ title: 'East Van walk: layout and module split'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:08:26Z
-updated_at: 2026-11-15T05:13:55Z
+updated_at: 2026-12-14T20:13:41Z
 parent: stimming-guw5
 ---
+
 
 Plan docs/superpowers/plans/2026-11-14-eastvan-progressive.md, Tasks 1 to 3.
 

@@ -4,10 +4,13 @@ title: 'Fruit: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fruit
 created_at: 2026-12-07T00:06:50Z
-updated_at: 2026-12-07T00:38:10Z
+updated_at: 2026-12-14T20:11:33Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: Fruit is the port for Kimi 1 (crew tmux, pane kimi-1). Port only: no shared module, no logic change. Standard: docs/standards/typescript.md.
 

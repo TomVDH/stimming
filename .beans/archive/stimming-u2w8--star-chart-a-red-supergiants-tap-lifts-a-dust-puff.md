@@ -4,10 +4,13 @@ title: 'Star Chart: a red supergiant''s tap lifts a dust puff'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:32:13Z
-updated_at: 2026-12-06T22:32:34Z
+updated_at: 2026-12-14T20:07:03Z
 parent: stimming-e35i
 ---
+
 
 Star weather item 4, second star type (Tom, 2026-12-06). Betelgeuse's Great Dimming began with a surface mass ejection: a lifted plume cooled into dust and darkened part of the star (Dupree 2022).
 

@@ -4,10 +4,13 @@ title: 'Environment: layer passes draw only over their measured screen box'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T06:42:13Z
-updated_at: 2026-11-29T07:06:47Z
+updated_at: 2026-12-14T20:13:15Z
 parent: stimming-dwwg
 ---
+
 
 From stimming-wudc's scene split (2026-11-28): Tornado alley's 18 object passes cost about 17 ms of a 45 ms frame on the M3 Pro. Each pass draws full screen once per layer it fills and computes all four layers each time (`passFS`, the runner's layer loop in `shared/environment.js`).
 

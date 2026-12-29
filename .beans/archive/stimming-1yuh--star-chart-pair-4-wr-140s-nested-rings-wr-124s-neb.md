@@ -4,10 +4,13 @@ title: 'Star Chart: pair 4, WR 140''s nested rings; WR 124''s nebula'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:30:15Z
-updated_at: 2026-12-07T05:36:32Z
+updated_at: 2026-12-14T20:08:35Z
 parent: stimming-e35i
 ---
+
 
 Pair 4 of the two-by-two fix order in stimming-4vft (Tom, 2026-12-06: 'Yes, pair 4').
 

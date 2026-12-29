@@ -4,10 +4,13 @@ title: 'Planetarium: LTT 9779b, the shiniest planet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:12:28Z
-updated_at: 2026-12-07T06:52:19Z
+updated_at: 2026-12-14T20:09:03Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'lets get s ubsession to produce 4 of these' (The extremes, docs/plans/planetarium-roster.md). Metal clouds make it a mirror world.
 

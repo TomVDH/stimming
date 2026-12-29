@@ -4,10 +4,13 @@ title: 'Prism: bar on the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-03T20:33:51Z
-updated_at: 2026-11-03T20:37:41Z
+updated_at: 2026-12-14T20:09:14Z
 parent: stimming-848s
 ---
+
 
 Bring the Prism bar to the control bar standard in AGENTS.md (a8a95fd).
 

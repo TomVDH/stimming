@@ -4,10 +4,13 @@ title: 'Observatory: Dev camera rows for the cuts'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:22:53Z
-updated_at: 2026-11-18T03:13:28Z
+updated_at: 2026-12-14T20:09:45Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-17: a tool to change the cuts' camera quickly. Under ?dev: eye x/y/z, look x/y/z, fov and blur for the shot that shows; the camera re-locks on a change; a Copy row gives the PLANS line. Works with the dev pause (stimming-vz29).
 

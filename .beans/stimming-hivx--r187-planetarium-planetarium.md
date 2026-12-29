@@ -10,14 +10,16 @@ tags:
     - shelf:lab
     - tier:t3
     - score:17
+    - toy:planetarium
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-14T20:08:20Z
 parent: stimming-1ls8
 blocked_by:
     - stimming-85kd
     - stimming-mk2z
     - stimming-tgbn
 ---
+
 
 Move Planetarium to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

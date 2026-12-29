@@ -4,10 +4,13 @@ title: 'Tornado lab: cheaper ways to draw the funnel'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T03:23:51Z
-updated_at: 2026-11-17T05:28:41Z
+updated_at: 2026-12-14T20:08:17Z
 parent: stimming-dwwg
 ---
+
 
 Tom (2026-11-16): the lab is a heavy shader and the Claude app stalls while it runs. Spike three ways round it; the current shader is far from perfect, so a spike may change the look.
 

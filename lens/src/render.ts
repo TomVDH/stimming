@@ -1,16 +1,17 @@
 // GL: the sheets, the targets and the passes of one frame.
 import { TRI_VS, program, linked, target, free, bind, to, tri } from '../../shared/gl.js';
 import { bloomChain } from '../../shared/glow.js';
-import { ELEMENTS, SURFACES } from './optics.ts';
+import { ELEMENTS, SURFACES, exitPupil } from './optics.ts';
 import { bakeMoving, bakeFixed } from './barrel.ts';
 import type { Sheet } from './barrel.ts';
-import { sceneFS, LINE_VS, LINE_FS, MERGE_FS, FINAL_FS } from './shaders.ts';
+import { sceneFS, CARD_FS, PICTURE_FS, LINE_VS, LINE_FS, MERGE_FS, FINAL_FS } from './shaders.ts';
+import type { Pose } from './bird.ts';
 
 export type Vec3 = [number, number, number];
 export interface View { eye: Vec3; right: Vec3; up: Vec3; fwd: Vec3; tan: [number, number] }
 export interface Look {
   satin: number; frost: number; key: number; fill: number; rim: number;
-  line: number; width: number; scatter: number;
+  line: number; width: number; scatter: number; bird: number; show: number;
 }
 export interface Post { threshold: number; cap: number; levels: number; strength: number; vig: number; vigIn: number; grain: number; exposure: number }
 export interface Frame {
@@ -19,6 +20,11 @@ export interface Frame {
   // The share of the full size to trace at, 0 to 1.
   part: number;
   bounce: number; steps: number; shadow: number;
+  bird: Pose; flash: number;
+  // The width of a point on the ground glass, in millimetres.
+  blur: number;
+  // True when the picture on the ground glass changes.
+  fresh: boolean;
   // Samples to trace in this frame.
   passes: number;
 }
@@ -32,6 +38,8 @@ export async function createRenderer(gl: WebGL2RenderingContext) {
   const vao = gl.createVertexArray();
   const set = await linked(gl, {
     scene: program(gl, TRI_VS, sceneFS(moving, fixed)),
+    card: program(gl, TRI_VS, CARD_FS),
+    picture: program(gl, TRI_VS, PICTURE_FS),
     line: program(gl, LINE_VS, LINE_FS),
     merge: program(gl, TRI_VS, MERGE_FS),
     final: program(gl, TRI_VS, FINAL_FS),
@@ -46,6 +54,8 @@ export async function createRenderer(gl: WebGL2RenderingContext) {
   };
   const tMoving = sheet(moving), tFixed = sheet(fixed);
   const bloom = bloomChain(gl, { max: 6 });
+  const CW = 672, CH = 456, PW = 420, PH = 285, TAPS = 28;
+  const card = target(gl, CW, CH, { mips: true }), picture = target(gl, PW, PH), pupil = exitPupil();
 
   // The light lines: one instance per leg.
   const lineVao = gl.createVertexArray(), lineBuf = gl.createBuffer();
@@ -103,6 +113,45 @@ export async function createRenderer(gl: WebGL2RenderingContext) {
     if (mine && tq) { gl.endQuery(tq.TIME_ELAPSED_EXT); query = mine; queried = passes; }
   };
 
+  type Uniforms = Record<string, WebGLUniformLocation | null>;
+  const birdUniforms = (u: Uniforms, f: Frame) => {
+    const b = f.bird;
+    gl.uniform4f(u.uBird, b.x, b.y, b.yaw, b.sq);
+    gl.uniform4f(u.uPose, b.pitch, b.roll, b.beak, b.wing);
+    gl.uniform1f(u.uKeyTurn, b.key);
+    gl.uniform1f(u.uFlash, f.flash);
+    gl.uniform1f(u.uBirdLit, f.look.bird);
+    gl.uniform1i(u.uBirdSteps, 44);
+    gl.uniform1i(u.uFour, 4);
+  };
+  // The bird on its card, then the card through the glass.
+  const expose = (f: Frame) => {
+    const far = (f.shift + 30 - f.bird.x) / 50 * 1.25, fx = 18.6 * far, fy = 12.6 * far;
+    gl.disable(gl.BLEND);
+    let u: Uniforms = set.card.u;
+    gl.useProgram(set.card.p);
+    birdUniforms(u, f);
+    gl.uniform2f(u.uField, fx, fy);
+    gl.uniform1f(u.uFrom, f.shift + 22);
+    tri(gl, card, vao);
+    gl.bindTexture(gl.TEXTURE_2D, card.tex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    u = set.picture.u;
+    gl.useProgram(set.picture.p);
+    bind(gl, set.picture, 'uCard', 0, card);
+    gl.uniform2f(u.uField, fx, fy);
+    gl.uniform2f(u.uPupil, pupil.x, f.stop * pupil.scale * 1.03);
+    gl.uniform1f(u.uShift, f.shift);
+    gl.uniform1f(u.uStop, f.stop);
+    gl.uniform1f(u.uBirdX, f.bird.x);
+    // Wide blur reads a coarser card, so the taps never show.
+    gl.uniform1f(u.uLod, Math.log2(Math.max(1, f.blur / 46.5 * CW / Math.sqrt(TAPS) * 1.2)));
+    gl.uniform1i(u.uTaps, TAPS);
+    gl.uniform1i(u.uSurfaces, SURFACES.length);
+    gl.uniform1i(u.uThree, 3);
+    tri(gl, picture, vao);
+  };
+
   return {
     // Milliseconds of GPU time per sample; 0 is unknown.
     get cost() { return cost; },
@@ -127,10 +176,14 @@ export async function createRenderer(gl: WebGL2RenderingContext) {
       if (!scene || !light || !frame) return;
       const pw = Math.max(1, Math.round(W * f.part)), ph = Math.max(1, Math.round(H * f.part));
       gl.disable(gl.DEPTH_TEST);
+      if (f.fresh) expose(f);
       let u = set.scene.u;
       gl.useProgram(set.scene.p);
       bind(gl, set.scene, 'uMoving', 0, tMoving);
       bind(gl, set.scene, 'uFixed', 1, tFixed);
+      bind(gl, set.scene, 'uPicture', 2, picture);
+      birdUniforms(u, f);
+      gl.uniform1f(u.uShow, f.look.show);
       eye(u, f.view);
       gl.uniform1f(u.uShift, f.shift);
       gl.uniform1f(u.uTurn, f.turn);
@@ -147,7 +200,6 @@ export async function createRenderer(gl: WebGL2RenderingContext) {
       gl.uniform1i(u.uShadow, f.shadow);
       gl.uniform1i(u.uElements, ELEMENTS.length);
       gl.uniform1i(u.uSurfaces, SURFACES.length);
-      gl.uniform1i(u.uFour, 4);
       gl.bindVertexArray(vao);
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb);
       gl.viewport(0, 0, pw, ph);

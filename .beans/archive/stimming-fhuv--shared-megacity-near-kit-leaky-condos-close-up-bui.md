@@ -4,10 +4,13 @@ title: 'Shared: Megacity near kit, Leaky condo''s close-up buildings as a module
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-06T22:20:33Z
-updated_at: 2026-12-06T22:39:07Z
+updated_at: 2026-12-14T20:13:42Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: "go back into the procedural buildigns part of this place -- and we need to make those into shared modules as well"; scope "Near kit, not hero"; home "megacity/near". On the bench: "Yes, both" (the near kinds on the bench, and the bench in its own workbench folder).
 

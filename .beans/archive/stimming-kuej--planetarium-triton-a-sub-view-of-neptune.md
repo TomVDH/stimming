@@ -4,10 +4,13 @@ title: 'Planetarium: Triton, a sub-view of Neptune'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T04:32:43Z
-updated_at: 2026-12-08T06:22:24Z
+updated_at: 2026-12-14T20:07:59Z
 parent: stimming-f492
 ---
+
 
 
 Tom, 2026-12-07: 'Triton, Mimas, Charon' (his picks after Enceladus); 'ok ok' to a pull-back dot for Triton and the geysers after the map. Own shader file `world/triton.ts`; map baked and preloaded with the boot maps.

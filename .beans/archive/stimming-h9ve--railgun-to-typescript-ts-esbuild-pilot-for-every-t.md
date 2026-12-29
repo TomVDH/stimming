@@ -4,10 +4,13 @@ title: 'Railgun to TypeScript: .ts + esbuild pilot for every toy'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T05:17:45Z
-updated_at: 2026-11-17T06:18:17Z
+updated_at: 2026-12-14T20:13:32Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-11-16: railgun goes to TypeScript as a proper mini-app; all toys follow. Must deploy to GitHub Pages as today. Path: .ts sources in railgun/src, esbuild bundles to railgun/main.js (git-ignored), built in the Pages workflow; importmap and CDN unchanged. Replaces decision 8 for ported toys.
 

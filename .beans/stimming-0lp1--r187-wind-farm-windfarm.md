@@ -5,18 +5,20 @@ status: todo
 type: task
 priority: low
 tags:
-    - strand:r187
-    - lane:claude
     - shelf:slate
     - tier:t3
     - score:10
+    - toy:windfarm
+    - strand:r187
+    - lane:claude
 created_at: 2026-12-08T05:20:49Z
-updated_at: 2026-12-08T05:20:49Z
+updated_at: 2026-12-14T20:09:26Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Wind farm to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

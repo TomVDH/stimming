@@ -4,10 +4,13 @@ title: 'Star Chart: article pass, 2,500 characters, fun facts, names, more photo
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:04:59Z
-updated_at: 2026-12-06T22:53:21Z
+updated_at: 2026-12-14T20:07:14Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): each article body grows to about 2,500 characters, in the same register. Two fun facts per object, and two more photos. Names from other astronomy cultures: Arabic, Chinese and other major ones, Maori or Australian Aboriginal where known. Fun facts, names and egg copy do not count toward the body length.
 

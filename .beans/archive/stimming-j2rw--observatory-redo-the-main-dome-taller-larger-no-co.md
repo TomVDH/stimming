@@ -4,10 +4,13 @@ title: 'Observatory: redo the main dome, taller, larger, no cobblestone drum'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-22T09:43:50Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:45Z
 parent: stimming-wqq9
 ---
+
 
 
 Redo the main dome of the observatory in observatory/src/world/observatory.ts and its hero twin in world/hero.ts. Direction from Tom: a smaller complex, but a larger and taller observatory; the stone-block drum goes, plain render instead. Reference: Observatoire des Baronnies Provençales (OSM footprints, scratch sheet). Child of stimming-wqq9.

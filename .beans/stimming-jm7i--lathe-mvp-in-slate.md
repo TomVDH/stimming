@@ -4,10 +4,13 @@ title: 'Lathe: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:lathe
 created_at: 2026-12-06T19:48:12Z
-updated_at: 2026-12-07T03:36:09Z
+updated_at: 2026-12-14T20:10:18Z
 parent: stimming-p0bu
 ---
+
 
 Free turning at a wood lathe: the pointer is the chisel; shavings fly; the wood bites back. Stack type: Scene (three.js 0.170, TypeScript in lathe/src). Idea 290 in docs/toy-ideas.md. Plan: docs/plans/lathe.md. Slate. Tom judges each step live.
 

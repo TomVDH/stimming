@@ -4,9 +4,12 @@ title: 'Toy: Wind farm'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:windfarm
 created_at: 2026-11-08T10:10:36Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:09Z
 ---
+
 
 Wind farm (`windfarm`, idea 59). Offshore turbines in sea fog; the Wind slider drives rotors, sea, fog and fog wakes.
 

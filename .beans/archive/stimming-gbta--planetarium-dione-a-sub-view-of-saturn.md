@@ -3,10 +3,14 @@
 title: 'Planetarium: Dione, a sub-view of Saturn'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:16:57Z
-updated_at: 2026-12-08T03:16:57Z
+updated_at: 2026-12-14T20:10:59Z
 parent: stimming-f492
 ---
+
 
 
 Tom, 2026-12-07: 'Go' (Dione after Rhea; Daphnis after it). Own shader file `world/dione.ts`; map baked and preloaded with the boot maps.

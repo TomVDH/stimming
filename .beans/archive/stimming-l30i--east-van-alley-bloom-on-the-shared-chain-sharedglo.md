@@ -3,10 +3,14 @@
 title: 'East Van Alley: bloom on the shared chain (shared/glow.js)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T19:40:44Z
-updated_at: 2026-11-22T19:40:44Z
+updated_at: 2026-12-14T20:11:35Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-22): yes, swap it (after PR #96 merged). Part of the consolidation in stimming-ssrh.
 

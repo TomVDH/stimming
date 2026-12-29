@@ -4,10 +4,13 @@ title: 'Menu: Kaleidoscope icon colours random per load'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-11-03T20:35:00Z
-updated_at: 2026-11-03T20:40:51Z
+updated_at: 2026-12-14T20:12:00Z
 parent: stimming-5a8x
 ---
+
 
 The kaleido tile in root index.html picks fresh glass colours on every page load, in the glossy set style.
 

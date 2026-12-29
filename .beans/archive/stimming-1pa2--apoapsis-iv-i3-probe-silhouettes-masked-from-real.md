@@ -4,10 +4,13 @@ title: APOAPSIS IV · I3 Probe silhouettes masked from real images
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:14:24Z
-updated_at: 2026-12-08T08:17:24Z
+updated_at: 2026-12-14T20:13:52Z
 parent: stimming-epwx
 ---
+
 
 Tom: 'silhouette icons for every probe'; 'we can search a good and clear image and do an image mask through imagick'.
 Sources: public-domain NASA/JPL, prefer NASA 3D Resources renders on plain grounds, else Commons; side-on or three-quarter with dish, booms, wings, RTGs clear. Ground/Earth-orbit cameras: their satellite; Apollo: the Hasselblad. Table: camera, URL, licence, credit.

@@ -4,10 +4,13 @@ title: 'Star Chart: each star''s CME follows its kind'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:28:03Z
-updated_at: 2026-12-06T23:28:44Z
+updated_at: 2026-12-14T20:09:42Z
 parent: stimming-e35i
 ---
+
 
 Item 5 of the star weather list in stimming-sl8z, part 1. A tap's CME follows the star's field and size: Sun-like and young stars keep the full CME; red dwarfs' strong fields hold most back (it stalls near 2 R and falls); giants throw slow, wide, faint ones; hot, dead and lensed stars and brown dwarfs throw none.
 

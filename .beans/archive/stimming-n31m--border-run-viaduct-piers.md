@@ -4,10 +4,13 @@ title: 'Border Run: viaduct piers'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T21:02:06Z
-updated_at: 2026-11-30T21:04:54Z
+updated_at: 2026-12-14T20:08:50Z
 parent: stimming-obhy
 ---
+
 
 Tom, 2026-11-30: "Viaduct piers first" (after: "what about bridges and furniture (procedural) we can use for the embankments, side walls etc").
 

@@ -3,10 +3,14 @@
 title: 'Car wash: shadows and PBR on the models outside'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-11-23T08:54:07Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:37Z
 parent: stimming-auj3
 ---
+
 
 Tom, 2026-11-23: redo all models in the intro screen, shadier, better PBR.
 

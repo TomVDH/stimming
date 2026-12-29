@@ -4,10 +4,13 @@ title: 'Planetarium: Mimas, a sub-view of Saturn'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:22:24Z
-updated_at: 2026-12-08T07:03:03Z
+updated_at: 2026-12-14T20:06:29Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'Triton, Mimas, Charon'. Follow docs/guides/planetarium-moon.md. Check for an existing catalog article and photos first. New SATS row needs Tom's yes for the dot.
 

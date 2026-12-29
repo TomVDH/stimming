@@ -4,10 +4,13 @@ title: 'Galaxy: tighter black hole, and a Supermassive object'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-03T23:54:24Z
-updated_at: 2026-11-03T23:59:47Z
+updated_at: 2026-12-14T20:08:53Z
 parent: stimming-ocok
 ---
+
 
 Tom: the disk stands too far off the event horizon, and the Add tray needs a supermassive object. The lens strength ignores the horizon size and grows as the camera moves in.
 

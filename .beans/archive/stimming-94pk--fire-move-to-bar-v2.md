@@ -4,10 +4,13 @@ title: 'Fire: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-09T09:10:12Z
-updated_at: 2026-11-09T09:20:21Z
+updated_at: 2026-12-14T20:07:26Z
 parent: stimming-80dc
 ---
+
 
 Move `fire/index.html` to Bar v2. Brief: docs/plans/bar-v2-migration.md. Epic: stimming-80dc.
 

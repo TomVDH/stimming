@@ -4,9 +4,12 @@ title: 'railgun: group the Dev and Settings sheets'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T20:01:36Z
-updated_at: 2026-11-16T20:10:19Z
+updated_at: 2026-12-14T20:11:16Z
 ---
+
 
 Railgun's Dev sheet is one flat list of about 38 rows from seven sessions. Add an optional group key to bar rows in the shell and sort railgun's Dev and Settings rows into labelled groups. No ids, values or defaults change.
 

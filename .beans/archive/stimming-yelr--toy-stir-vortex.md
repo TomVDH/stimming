@@ -3,10 +3,14 @@
 title: 'Toy: Stir vortex'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:stirbar
 created_at: 2026-11-23T10:30:11Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:45Z
 parent: stimming-oh7b
 ---
+
 
 Build Stir vortex (idea 85, group A, a lab experiment) as a Lab toy: an MVP at high fidelity, Bar v3. Toy id stirbar. A glass beaker of water stands on a magnetic stirrer on a dark lab bench, a white stir bar at the bottom. Turn the knob and the bar spins up; the free surface dips into a smooth funnel that deepens toward the bar as the speed rises. Tap to drop dye from a pipette: it spirals in, wraps into helical threads and is drawn down the funnel. Spin down: the funnel relaxes and the swirl decays slowly. Plan: docs/plans/stirbar.md.
 

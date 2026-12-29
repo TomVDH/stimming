@@ -4,9 +4,12 @@ title: 'Deep Field: filmic object drawings, preview sheet and trial'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-08T06:28:32Z
-updated_at: 2026-12-08T06:38:28Z
+updated_at: 2026-12-14T20:06:05Z
 ---
+
 
 Tom, 2026-12-07: "lets get the deep field icons on the way here", after Star Chart's drawings became its standard icons (stimming-dg4m). Round 3 of 3. Same look and the same edge rule: each drawing fades out before its box edge.
 

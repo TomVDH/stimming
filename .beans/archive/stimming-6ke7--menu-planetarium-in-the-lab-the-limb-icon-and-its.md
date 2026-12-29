@@ -4,10 +4,13 @@ title: 'Menu: Planetarium in the Lab, the Limb icon and its tile'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-06T23:30:36Z
-updated_at: 2026-12-07T01:53:32Z
+updated_at: 2026-12-14T20:08:50Z
 parent: stimming-f492
 ---
+
 
 Hard rule 3: a menu change. Tom said yes on 2026-12-06: 'bring in the icon for this thing', then 'Icon + Lab tile now'. Plan step 10 (docs/plans/planetarium.md). Model: stimming-w0va. Series stays null until stimming-gy43 lands outthere.
 

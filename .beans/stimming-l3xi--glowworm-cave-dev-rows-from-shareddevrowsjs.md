@@ -4,10 +4,13 @@ title: 'Glowworm cave: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:glowworm
 created_at: 2026-11-30T08:47:09Z
-updated_at: 2026-11-30T08:47:09Z
+updated_at: 2026-12-14T20:06:45Z
 parent: stimming-5dri
 ---
+
 
 Move Glowworm cave's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

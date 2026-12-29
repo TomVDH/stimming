@@ -3,10 +3,14 @@
 title: 'Star Chart: the quarter cut a little wider'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:44:03Z
-updated_at: 2026-11-25T09:44:03Z
+updated_at: 2026-12-14T20:09:05Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-11-25): the quarter-cut camera is tight and narrow; make it a little wider.
 

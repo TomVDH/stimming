@@ -4,10 +4,13 @@ title: 'East Van: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:eastvan
 created_at: 2026-11-30T08:47:09Z
-updated_at: 2026-11-30T08:47:09Z
+updated_at: 2026-12-14T20:06:04Z
 parent: stimming-5dri
 ---
+
 
 Move East Van's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

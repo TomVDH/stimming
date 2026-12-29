@@ -4,9 +4,12 @@ title: 'Toy: Dijkstra'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-11-09T09:10:04Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:15Z
 ---
+
 
 Build Dijkstra flood from docs/plans/dijkstra.md. It starts in the Lab. Tap a node: light floods a Voronoi web in Dijkstra order; drag a target: the shortest path snaps on and re-routes. Raw WebGL2, Bar v2.
 

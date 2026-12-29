@@ -4,10 +4,13 @@ title: 'Train ride: cabin surfaces PBR and bump'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-16T23:23:06Z
-updated_at: 2026-11-16T23:54:56Z
+updated_at: 2026-12-14T20:07:43Z
 parent: stimming-6z3j
 ---
+
 
 Tom (2026-11-16): bump and PBR on the inside of the train.
 

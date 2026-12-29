@@ -4,10 +4,13 @@ title: 'Star Chart: flare ribbons are hooked knotted J shapes, not parallel line
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:18:57Z
-updated_at: 2026-12-06T22:19:46Z
+updated_at: 2026-12-14T20:06:08Z
 parent: stimming-e35i
 ---
+
 
 Star weather item 1 (Tom, 2026-12-06: "there are still parallel lines on the surface"). Each ribbon was two straight strips along the whole flare, so a tap drew four even parallel lines.
 

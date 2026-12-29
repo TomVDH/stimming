@@ -4,10 +4,13 @@ title: 'Magnet balls: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:magnet
 created_at: 2026-11-03T20:33:57Z
-updated_at: 2026-11-03T20:36:32Z
+updated_at: 2026-12-14T20:06:25Z
 parent: stimming-vcsu
 ---
+
 
 Bring the Magnet balls bar to the Control bar standard in AGENTS.md (a8a95fd).
 

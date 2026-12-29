@@ -4,9 +4,12 @@ title: 'railgun: game-over glow washes over the gun and ranges'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:23:14Z
-updated_at: 2026-11-16T19:01:41Z
+updated_at: 2026-12-14T20:08:29Z
 ---
+
 
 Tom (2026-11-16): glow upon game over and layering completely broken.
 

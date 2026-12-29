@@ -3,10 +3,14 @@
 title: 'Toy: Pea pod'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:peapod
 created_at: 2026-11-22T13:03:46Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:34Z
 parent: stimming-oh7b
 ---
+
 
 Idea 67 in docs/toy-ideas.md, group D. Batch 3 of the Lab toy run (Tom: MVP at high fidelity, icons for the lab and intro, bar v3).
 

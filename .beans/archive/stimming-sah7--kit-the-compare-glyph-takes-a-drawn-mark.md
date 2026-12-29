@@ -4,10 +4,13 @@ title: 'Kit: the compare glyph takes a drawn mark'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T07:04:50Z
-updated_at: 2026-12-07T07:09:22Z
+updated_at: 2026-12-14T20:13:21Z
 parent: stimming-oz6i
 ---
+
 
 Tom (2026-12-07): 'Yes, make it'. Compare.glyph in shared/catalog takes a drawn element as well as text, so Deep Field's size chart shows a small spiral for the Milky Way. Star Chart and Planetarium keep their text glyphs.
 

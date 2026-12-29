@@ -4,10 +4,13 @@ title: 'TV tree: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-09T17:10:07Z
-updated_at: 2026-11-09T17:17:32Z
+updated_at: 2026-12-14T20:07:12Z
 parent: stimming-80dc
 ---
+
 
 Move tvtree/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc. channels.js, channels.html and lab.html stay as they are.
 

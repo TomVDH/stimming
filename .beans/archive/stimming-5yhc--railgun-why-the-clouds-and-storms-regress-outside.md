@@ -4,10 +4,13 @@ title: 'Railgun: why the clouds and storms regress (outside review)'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T22:49:06Z
-updated_at: 2026-11-16T22:59:31Z
+updated_at: 2026-12-14T20:10:23Z
 parent: stimming-626s
 ---
+
 
 Read-only adversarial review of the railgun clouds and storms. No code edits.
 

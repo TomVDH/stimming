@@ -4,10 +4,13 @@ title: 'Train ride: passing train PBR shader'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-16T23:23:06Z
-updated_at: 2026-11-16T23:41:42Z
+updated_at: 2026-12-14T20:12:46Z
 parent: stimming-6z3j
 ---
+
 
 Tom (2026-11-16): update the passing train. Keep the quad; give it a better shader.
 

@@ -4,9 +4,12 @@ title: 'Balloon letters icon: one shaded foil Ø'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-11-03T21:47:29Z
-updated_at: 2026-11-03T21:51:52Z
+updated_at: 2026-12-14T20:08:46Z
 ---
+
 
 Tom asks to redo the Balloon letters icon as one shaded balloon with the Danish Ø.
 

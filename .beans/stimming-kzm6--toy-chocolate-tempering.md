@@ -4,10 +4,13 @@ title: 'Toy: Chocolate tempering'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:chocolate
 created_at: 2026-11-09T09:17:15Z
-updated_at: 2026-11-09T18:50:00Z
+updated_at: 2026-12-14T20:08:36Z
 parent: stimming-oh7b
 ---
+
 
 Parked by Tom 2026-11-09: the toy does not read; its purpose is unclear. Rethink before more work.
 

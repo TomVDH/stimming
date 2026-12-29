@@ -4,10 +4,13 @@ title: 'Star Chart: five Villeneuve menu icon candidates'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:05:14Z
-updated_at: 2026-12-09T00:32:14Z
+updated_at: 2026-12-14T20:10:53Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): "a series of 5 new designs for star chart icon -- villeneuvian -- interactive like the rest, modularize and follow the principles we have followed so far".
 

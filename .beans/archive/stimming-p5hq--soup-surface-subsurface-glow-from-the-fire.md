@@ -4,10 +4,13 @@ title: 'Soup surface: subsurface glow from the fire'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:07Z
-updated_at: 2026-11-16T16:08:37Z
+updated_at: 2026-12-14T20:13:35Z
 parent: stimming-fskg
 ---
+
 
 The fire below warms the soup from inside: a faint glow through thin broth, stronger at high fire, near the wall over the coals.
 

@@ -3,9 +3,13 @@
 title: 'TV tree icon: Current picked; D kept for later'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T21:47:02Z
-updated_at: 2026-11-03T21:47:02Z
+updated_at: 2026-12-14T20:08:51Z
 ---
+
 
 Tom's verdict: use Current in the menu and keep the isometric D on the sheet for a future implementation.
 

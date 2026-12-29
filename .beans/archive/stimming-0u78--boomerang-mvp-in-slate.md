@@ -4,10 +4,13 @@ title: 'Boomerang: MVP in Slate'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:boomerang
 created_at: 2026-12-06T23:59:58Z
-updated_at: 2026-12-09T00:32:13Z
+updated_at: 2026-12-14T20:11:42Z
 parent: stimming-p0bu
 ---
+
 
 Boomerang (idea 300): one hands-on toy in Slate. Stack type: Scene (three.js 0.170, TypeScript in boomerang/src). Plan: docs/plans/band8-interactive.md, the recipe and section 2. toys.json entry exists; do not edit it.
 

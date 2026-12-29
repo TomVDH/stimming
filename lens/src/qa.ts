@@ -3,14 +3,16 @@ import type { Renderer } from './render.ts';
 
 interface Hooks {
   want: Record<string, number>; now: Record<string, number>;
-  look: object; post: object;
+  look: object; post: object; bird: { pose: object }; shoot: (on: boolean) => void; expose: () => void;
   render: (moving: boolean) => void; poke: () => void; renderer: () => Renderer | null;
 }
 export function hook(h: Hooks) {
   Object.assign(window, { __qa: {
     ...h,
     // Jumps to a state and gathers n samples.
-    settle(state: Record<string, number> = {}, n = 96) {
+    settle(state: Record<string, number> = {}, n = 96, pose: object = {}) {
+      Object.assign(h.bird.pose, pose);
+      h.expose();
       Object.assign(h.want, state);
       Object.assign(h.now, h.want);
       const r = h.renderer();

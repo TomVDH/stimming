@@ -3,10 +3,14 @@
 title: 'Railgun: alien crescent country and cloud shade'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T08:46:47Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:09Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): a more sweeping, cragged alien landscape, crescent-shaped mountains instead of earthly mesas. The shadows should fall on the clouds too. The asteroid's smoke trail is good: keep it.
 

@@ -4,10 +4,13 @@ title: 'Star Chart: far stars on a magnitude curve, a few bright over many faint
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T21:53:42Z
-updated_at: 2026-12-06T21:56:11Z
+updated_at: 2026-12-14T20:12:23Z
 parent: stimming-e35i
 ---
+
 
 Ranked item 1 of stimming-sl8z. Far out the sky read empty: the stars sat under the grain, all about the same faint grey.
 

@@ -4,12 +4,15 @@ title: 'Deep Field: turn clock, hidden on the cosmic web'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:41Z
-updated_at: 2026-12-13T09:58:44Z
+updated_at: 2026-12-14T20:09:55Z
 parent: stimming-f492
 blocked_by:
     - stimming-5pq0
 ---
+
 
 T steps speeds with no readout; the sisters show shared/catalog/clock.ts. Turn also runs on the web, which keeps no time.
 

@@ -4,10 +4,13 @@ title: 'Deep Field: the Cartwheel'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T06:37:16Z
-updated_at: 2026-12-07T08:47:50Z
+updated_at: 2026-12-14T20:10:45Z
 parent: stimming-nps0
 ---
+
 
 A ring galaxy made by a head-on collision about 200 to 300 million years ago.
 

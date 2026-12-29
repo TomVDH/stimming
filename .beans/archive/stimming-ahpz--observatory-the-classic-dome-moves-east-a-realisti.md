@@ -4,10 +4,13 @@ title: 'Observatory: the classic dome moves east; a realistic summit ridge'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T21:51:37Z
-updated_at: 2026-11-23T21:53:30Z
+updated_at: 2026-12-14T20:10:38Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom (2026-11-23, via the parent session): "can we put the smaller observatory on the other side of the complex -- pls redo hilltop topography so its a bit more realistic". References: Wikimedia Commons aerials of La Silla, Maunakea, Kitt Peak and the Pic du Midi.

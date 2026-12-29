@@ -4,10 +4,13 @@ title: 'Drone: faux flight sim spike, mouse control'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:drone
 created_at: 2026-11-17T21:13:01Z
-updated_at: 2026-11-17T22:44:57Z
+updated_at: 2026-12-14T20:11:43Z
 parent: stimming-vk1p
 ---
+
 
 Question: can mouse control fly a heavy-lift quad as a faux drone sim that feels right?
 

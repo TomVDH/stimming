@@ -4,10 +4,13 @@ title: 'Wheat storm: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:wheat
 created_at: 2026-11-30T08:47:10Z
-updated_at: 2026-11-30T08:47:10Z
+updated_at: 2026-12-14T20:11:05Z
 parent: stimming-5dri
 ---
+
 
 Move Wheat storm's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

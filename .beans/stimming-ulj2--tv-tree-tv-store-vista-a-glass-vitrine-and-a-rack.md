@@ -3,9 +3,13 @@
 title: 'TV tree: TV store vista, a glass vitrine and a rack full of TVs'
 status: draft
 type: feature
+priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-12-07T03:44:03Z
-updated_at: 2026-12-07T03:44:03Z
+updated_at: 2026-12-14T20:06:50Z
 ---
+
 
 A second vista for TV tree: a TV store. A glass vitrine and a rack full of TV sets, from the tree's kinds and the trial kinds.
 

@@ -4,10 +4,13 @@ title: 'Worry stone: output.js reference port (ouAces)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:stone
 created_at: 2026-11-15T18:21:27Z
-updated_at: 2026-11-15T18:28:36Z
+updated_at: 2026-12-14T20:09:45Z
 parent: stimming-3s8z
 ---
+
 
 Reference port for modularize adoption step 3 (docs/plans/modularize.md). Stone's shader copy of the film curve becomes the shared GLSL in shared/output.js.
 

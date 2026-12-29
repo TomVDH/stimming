@@ -4,9 +4,12 @@ title: 'ShadyOS: overhaul, the sentient hybrid'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-16T08:17:15Z
-updated_at: 2026-11-16T09:18:34Z
+updated_at: 2026-12-14T20:07:18Z
 ---
+
 
 Follows stimming-shdy. One look: an evil, sentient, possessed hybrid of the glass-era Windows desktop and the brushed-aqua Mac desktop. Parody nods only (Tom, 2026-11-16). Every word lives in shadyos/content.yaml (js-yaml 4.1.0). Absorbs stimming-j1lw, stimming-yb20, stimming-balv.
 

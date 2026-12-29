@@ -4,10 +4,13 @@ title: 'Car wash: the scene shader does not link on Windows (D3D11)'
 status: completed
 type: bug
 priority: high
+tags:
+    - toy:carwash
 created_at: 2026-11-22T10:18:34Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:41Z
 parent: stimming-auj3
 ---
+
 
 Tom, 2026-11-22: Car wash must load on Windows (Edge/Chrome, ANGLE D3D11, RTX 3070).
 

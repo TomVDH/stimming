@@ -4,10 +4,13 @@ title: 'Shared: three-post.ts from Observatory bloom, grade and depth of field'
 status: completed
 type: task
 priority: high
+tags:
+    - toy:observatory
 created_at: 2026-12-06T22:35:34Z
-updated_at: 2026-12-06T22:44:10Z
+updated_at: 2026-12-14T20:13:43Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: "Observatory post first" (docs/plans/ts-shared-fx.md, Track A item 1).
 

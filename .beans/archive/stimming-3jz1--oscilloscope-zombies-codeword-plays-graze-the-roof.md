@@ -3,9 +3,13 @@
 title: 'Oscilloscope: zombies codeword plays Graze the Roof'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-23T23:25:29Z
-updated_at: 2026-11-23T23:25:29Z
+updated_at: 2026-12-14T20:11:34Z
 ---
+
 
 Tom, 2026-11-23: new one "zombies", first https://onlinesequencer.net/5796211, then "better version" https://onlinesequencer.net/2219644 (arr. Woods). Composer Laura Shigihara (Tom).
 

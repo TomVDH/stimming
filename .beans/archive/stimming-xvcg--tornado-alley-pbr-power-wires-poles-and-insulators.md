@@ -4,10 +4,13 @@ title: 'Tornado alley: PBR power wires, poles and insulators'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:19:31Z
-updated_at: 2026-11-17T08:24:21Z
+updated_at: 2026-12-14T20:10:19Z
 parent: stimming-dwwg
 ---
+
 
 Tom: "PBR the power wires" (via the lead, 2026-11-17). Conductors as weathered aluminium cylinders: a thin highlight that tracks the sun and sky, dark against bright sky, bright against dark cloud. Wood poles with roughness and AO, cross-arms, glass insulators with a small glint. Sub-pixel wires drawn with true coverage: no aliasing, no crawling.
 

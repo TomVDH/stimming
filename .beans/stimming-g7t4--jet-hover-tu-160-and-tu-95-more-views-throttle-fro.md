@@ -3,8 +3,11 @@
 title: 'Jet hover: Tu-160 and Tu-95, more views, throttle from cut'
 status: in-progress
 type: task
+priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-14T11:01:41Z
-updated_at: 2026-12-14T11:01:41Z
+updated_at: 2026-12-14T20:08:46Z
 parent: stimming-ay6n
 ---
 

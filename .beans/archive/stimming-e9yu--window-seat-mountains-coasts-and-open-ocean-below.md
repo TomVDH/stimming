@@ -4,10 +4,13 @@ title: 'Window seat: mountains, coasts and open ocean below'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T08:47:55Z
-updated_at: 2026-11-22T08:54:43Z
+updated_at: 2026-12-14T20:08:38Z
 parent: stimming-w1nd
 ---
+
 
 
 Tom wants more geography under the wing: mountain ranges with relief and snow, coastlines, open ocean.

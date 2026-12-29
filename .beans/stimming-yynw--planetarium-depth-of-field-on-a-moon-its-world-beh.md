@@ -3,10 +3,14 @@
 title: 'Planetarium: depth of field on a moon, its world behind goes soft'
 status: in-progress
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:38:07Z
-updated_at: 2026-12-07T06:38:07Z
+updated_at: 2026-12-14T20:06:30Z
 parent: stimming-f492
 ---
+
 
 Tom (relayed, 2026-12-06): 'can we get slight dof // bokeh when hovering aroudn a moon and the main planet is in sight'.
 

@@ -4,8 +4,10 @@ title: 'Kaleidoscope: Chamber tray before Shuffle in the bar'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-12-14T09:32:34Z
-updated_at: 2026-12-14T09:38:03Z
+updated_at: 2026-12-14T20:07:46Z
 ---
 
 Bar order rule (Tom, 2026-12-14): menus, selectors and tray actions far left; Shuffle last, just left of the //. Standard: Order row in docs/plans/bar-v3.md.

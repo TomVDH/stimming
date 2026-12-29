@@ -4,9 +4,12 @@ title: 'Toy: Honey coil'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:honey
 created_at: 2026-11-16T08:26:04Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:32Z
 ---
+
 
 Idea 311 (Group E, satisfying physics loops): "Pour honey from a height; the thread coils like rope."
 

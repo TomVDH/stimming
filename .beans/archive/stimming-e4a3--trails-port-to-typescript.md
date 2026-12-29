@@ -4,10 +4,13 @@ title: 'Trails: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trails
 created_at: 2026-12-01T17:47:23Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:08:37Z
 parent: stimming-3s8z
 ---
+
 
 Port the Trails inline module to strict TypeScript without changing behaviour.
 

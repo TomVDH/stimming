@@ -4,8 +4,10 @@ title: 'Leaf shadows: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:leafshadows
 created_at: 2026-12-13T23:55:27Z
-updated_at: 2026-12-14T01:57:32Z
+updated_at: 2026-12-14T20:11:34Z
 parent: stimming-e74b
 ---
 

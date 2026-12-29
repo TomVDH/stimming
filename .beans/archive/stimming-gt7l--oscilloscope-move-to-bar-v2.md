@@ -4,10 +4,13 @@ title: 'Oscilloscope: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-09T10:51:59Z
-updated_at: 2026-11-09T10:57:53Z
+updated_at: 2026-12-14T20:07:43Z
 parent: stimming-80dc
 ---
+
 
 Move scope/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

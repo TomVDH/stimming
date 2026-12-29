@@ -4,9 +4,12 @@ title: 'Toy: Phaeton'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:phaeton
 created_at: 2026-11-10T08:52:13Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:58Z
 ---
+
 
 A new Lab toy at `phaeton/`: a rail gun on a salt flat; the slug goes through a row of mixed targets in bullet time. Tom named it Phaeton (2026-11-10). The Lab toy Railgun (`railgun/`, stimming-f793) is a different toy and stays as it is.
 

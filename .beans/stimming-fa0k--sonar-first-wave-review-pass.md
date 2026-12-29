@@ -4,8 +4,10 @@ title: 'Sonar: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:sonar
 created_at: 2026-12-14T03:24:01Z
-updated_at: 2026-12-14T09:51:04Z
+updated_at: 2026-12-14T20:11:12Z
 parent: stimming-e74b
 ---
 

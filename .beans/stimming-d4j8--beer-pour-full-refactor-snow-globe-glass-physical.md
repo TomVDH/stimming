@@ -4,9 +4,12 @@ title: 'Beer pour: full refactor (Snow globe glass, physical pour model)'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-29T05:17:01Z
-updated_at: 2026-11-30T02:08:19Z
+updated_at: 2026-12-14T20:10:50Z
 ---
+
 
 Tom, 2026-11-28: "full refactor bro, investigate the physics of beer being poured in a glass, take after snow globe's sphere glass shader". Glass: the whole Snow globe recipe. Scope: rebuild render and pour; keep catalogue, bar, sound, shot. Physics: probe 1 (formula model) and probe 2 (live fluid solver) on the shared, renewed geometry; Tom compares. Real beer names stay. Shared checkout, commits on main (side-session rule).
 

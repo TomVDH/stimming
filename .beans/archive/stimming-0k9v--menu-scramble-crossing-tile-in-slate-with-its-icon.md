@@ -4,10 +4,13 @@ title: 'Menu: Scramble crossing tile in Slate with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scramble
 created_at: 2026-12-07T03:52:52Z
-updated_at: 2026-12-07T04:01:45Z
+updated_at: 2026-12-14T20:10:24Z
 parent: stimming-kdwr
 ---
+
 
 Tom, 2026-12-06: 'Zebra X tile'. The icon is a block of junction at 30 degrees: pavement corners, a zebra on each arm, an X across the middle. Four walkers wait on the corners; hover sends them across the X at once.
 

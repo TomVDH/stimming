@@ -4,10 +4,13 @@ title: 'Star Chart: far zoom, a true sense of distance'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T21:51:40Z
-updated_at: 2026-12-07T04:02:59Z
+updated_at: 2026-12-14T20:11:22Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-12-06): far out we are really far from the star. A wiggle zooms out further, past the Sun's heliopause (an egg). Other objects gain a far stage. At max zoom the object is a dot among the stars, with an accurate look for its kind.
 

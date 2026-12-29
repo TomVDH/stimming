@@ -4,10 +4,13 @@ title: 'Planetarium: articles to Star Chart''s length and voice'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:28:27Z
-updated_at: 2026-12-07T09:31:55Z
+updated_at: 2026-12-14T20:12:47Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: same char count and the same comfortable yet insightful simple English style for the articles.
 

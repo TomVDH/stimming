@@ -4,9 +4,12 @@ title: 'Railgun: watch mode and ambient events'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T16:45:35Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:05Z
 ---
+
 
 The parked cinematic views go. The scene carries itself for a watcher: the loop keeps running through the fall, and an ambient director plays distant war, sky life and aftermath events. Plan: ~/.claude/plans/the-rail-gun-is-serene-brook.md
 

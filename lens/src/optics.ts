@@ -81,6 +81,18 @@ export function paraxial(l = LD) {
   });
   return { f: -1 / u, bfd: -y / u, stopY };
 }
+// The stop as the film sees it: its place and its scale.
+export function exitPupil(l = LD) {
+  let ya = 0, ua = 1, yb = 1, ub = 0, n = 1, x = STOP_X;
+  for (const s of SURFACES.slice(5)) {
+    ya += ua * (s.x - x); yb += ub * (s.x - x); x = s.x;
+    const m = indexOf(s.after, l);
+    ua = (n * ua - ya * (m - n) / s.R) / m;
+    ub = (n * ub - yb * (m - n) / s.R) / m;
+    n = m;
+  }
+  return { x: x - ya / ua, scale: yb - ub * ya / ua };
+}
 const P = paraxial();
 export const FOCAL = P.f;
 const LAST = SURFACES[SURFACES.length - 1].x;

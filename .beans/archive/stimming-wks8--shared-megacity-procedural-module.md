@@ -4,9 +4,12 @@ title: 'Shared: Megacity Procedural module'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-11-30T09:01:57Z
-updated_at: 2026-11-30T09:05:30Z
+updated_at: 2026-12-14T20:13:24Z
 ---
+
 
 Tom, 2026-11-30, in the Tarp wrap chat (passed on by that session): "close out with a new module for that tarp shader -- and a module for these 'Megacity Proceduarl'". Tom, to the far-city session, on the move into shared/megacity: "Yes, move it".
 

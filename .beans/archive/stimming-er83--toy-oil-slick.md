@@ -4,9 +4,12 @@ title: 'Toy: Oil slick'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:oilslick
 created_at: 2026-11-08T10:58:46Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:28Z
 ---
+
 
 Build Oil slick (idea 77): a thin oil film on a puddle; drag to swirl the rainbow bands. Folder `oilslick`. It starts in the Lab. Raw WebGL2. It follows the Look rule: one puddle, no props.
 

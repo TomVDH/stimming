@@ -4,9 +4,12 @@ title: 'Railgun: enemy capital ship target'
 status: completed
 type: epic
 priority: deferred
+tags:
+    - toy:railgun
 created_at: 2026-11-10T21:24:17Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:12:03Z
 ---
+
 
 A second target for Railgun, beside the asteroids: a huge enemy capital ship.
 A hit breaks the ship up. The pieces fall slowly and crash into the planet.

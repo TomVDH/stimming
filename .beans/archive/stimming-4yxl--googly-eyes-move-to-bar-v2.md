@@ -4,10 +4,13 @@ title: 'Googly eyes: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eyes
 created_at: 2026-11-09T09:09:55Z
-updated_at: 2026-11-09T09:23:59Z
+updated_at: 2026-12-14T20:08:10Z
 parent: stimming-80dc
 ---
+
 
 Move `eyes/index.html` to Bar v2. Brief: docs/plans/bar-v2-migration.md. Epic: stimming-80dc.
 

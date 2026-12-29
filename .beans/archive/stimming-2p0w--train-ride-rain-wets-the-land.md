@@ -4,10 +4,13 @@ title: 'Train Ride: rain wets the land'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T09:52:13Z
-updated_at: 2026-11-15T10:01:10Z
+updated_at: 2026-12-14T20:12:42Z
 parent: stimming-6z3j
 ---
+
 
 Tom picked item 2 of the fidelity shortlist (2026-11-15): in rain the meadows and the bank stayed dry and bright, with no sheen.
 

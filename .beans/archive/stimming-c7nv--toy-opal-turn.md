@@ -3,10 +3,14 @@
 title: 'Toy: Opal turn'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:opal
 created_at: 2026-11-23T10:25:34Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:22Z
 parent: stimming-oh7b
 ---
+
 
 Build Opal turn (idea 116, group F, quiet to use and rich to look at) as a Lab toy: an MVP at high fidelity, Bar v3. One polished precious opal cabochon on dark velvet under one soft light. Drag slowly to tilt the stone; play-of-colour patches (harlequin and pinfire) of saturated red, green and blue flare, slide with parallax through its depth, and fade, under a glossy dome highlight. Plan: docs/plans/opal.md.
 

@@ -3,10 +3,14 @@
 title: 'Planetarium: the ring blocks tumble and drift in the A ring cuts'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T10:03:57Z
-updated_at: 2026-12-07T10:03:57Z
+updated_at: 2026-12-14T20:07:21Z
 parent: stimming-aoo5
 ---
+
 
 Tom, 2026-12-07: 'make bean to have ring particle rotate'.
 

@@ -1,9 +1,10 @@
 // The scene tracer, the light lines and the last pass.
 // World axes, in millimetres: x along the lens, y up, z toward the viewer.
 // The saw cut is the plane z = 0; the lens keeps its far half.
-import { SURFACES, ELEMENTS, GLASSES, STOP_X, FILM_X } from './optics.ts';
+import { SURFACES, ELEMENTS, GLASSES, STOP_X, FILM_X, indexOf } from './optics.ts';
 import { HELIX, IRIS } from './barrel.ts';
 import type { Sheet } from './barrel.ts';
+import { BIRD } from './bird.ts';
 import { GRADE } from '../../shared/grade.js';
 import { OUTPUT } from '../../shared/output.js';
 
@@ -39,7 +40,8 @@ precision highp int;
 precision highp sampler2D;
 in vec2 vUv;
 out vec4 o;
-uniform sampler2D uMoving, uFixed;
+uniform sampler2D uMoving, uFixed, uPicture;
+uniform float uShow;
 uniform vec3 uEye, uRight, uUp, uFwd;
 // Half the view, as tangents.
 uniform vec2 uTan;
@@ -50,6 +52,7 @@ uniform vec2 uHot;
 // Loop ends are uniforms, so the compiler leaves the loops rolled.
 uniform int uBounce, uSteps, uShadow, uElements, uSurfaces, uFour;
 ${LENS}
+${BIRD}
 const float PI = 3.14159265, BIG = 1e6;
 ${sheetFn('moving', 'uMoving', moving)}
 ${sheetFn('fixedPart', 'uFixed', fixed)}
@@ -113,12 +116,6 @@ vec3 env(vec3 p, vec3 d, float rough) {
   c += uRim * RIMC * box(p, d, RIMP, vec3(0.0, 1.0, 0.0), vec3(0.0, 0.0, 1.0), 70.0, 16.0, rough);
   c += uFill * FILLC * box(p, d, FILLP, vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), 120.0, 26.0, rough);
   return c;
-}
-// A dim wall far behind, with a pool of light on it.
-vec3 backdrop(vec3 p, vec3 d) {
-  vec3 w = p + d * ((-420.0 - p.z) / min(d.z, -0.02));
-  vec2 q = (w.xy - vec2(40.0, 34.0)) / vec2(230.0, 120.0);
-  return vec3(0.020, 0.023, 0.030) * exp(-dot(q, q)) + vec3(0.0016, 0.0018, 0.0024);
 }
 float facing(vec3 p, vec3 n, vec3 c, vec3 ln, float area) {
   vec3 l = c - p;
@@ -267,13 +264,14 @@ float opening(float th) {
   return uStop * mix(1.0, cos(0.5 * w) / cos(a) * 1.035, smoothstep(8.4, 7.2, uStop));
 }
 
-/* ---------- plain boxes: the film, its carrier, the stand ---------- */
+/* ---------- plain boxes: the ground glass, its frame, the stand ---------- */
 // The low and high corner of each.
-const vec3 BOXES[12] = vec3[12](
-  vec3(FILMX, -12.6, -18.6), vec3(FILMX + 1.1, 12.6, 0.0),
-  vec3(FILMX + 1.1, -14.2, -20.2), vec3(FILMX + 2.6, 14.2, 0.0),
-  vec3(FILMX + 1.3, TY + 1.4, -12.5), vec3(FILMX + 2.4, -14.2, -6.5),
-  vec3(FILMX - 3.5, TY, -17.0), vec3(FILMX + 7.0, TY + 1.4, -2.0),
+const vec3 BOXES[14] = vec3[14](
+  vec3(FILMX, -12.6, -18.6), vec3(FILMX + 1.1, 12.6, 18.6),
+  vec3(FILMX - 0.6, -14.6, -20.2), vec3(FILMX + 1.7, -12.6, 20.2),
+  vec3(FILMX - 0.6, 12.6, -20.2), vec3(FILMX + 1.7, 13.8, 20.2),
+  vec3(FILMX, TY + 1.4, -2.0), vec3(FILMX + 1.2, -14.6, 2.0),
+  vec3(FILMX - 4.0, TY, -8.0), vec3(FILMX + 6.0, TY + 1.4, 8.0),
   vec3(29.5, TY + 1.4, -14.0), vec3(35.0, -22.5, -5.0),
   vec3(25.0, TY, -19.0), vec3(39.5, TY + 1.4, -1.5));
 bool slab(vec3 p, vec3 d, vec3 lo, vec3 hi, inout float t, out vec3 n) {
@@ -359,11 +357,14 @@ void main() {
           }
         }
       }
-      // Boxes: the film, its carrier, the post, two feet, the stand.
-      for (int j = 0; j < uFour + 2; j++) {
-        if (slab(p, d, BOXES[j * 2], BOXES[j * 2 + 1], t, nn)) { hit = j == 0 ? 10 : j == 1 ? 11 : 12; n = nn; }
+      // Boxes: the ground glass, its frame, the post, two feet, the stand.
+      for (int j = 0; j < uFour + 3; j++) {
+        if (slab(p, d, BOXES[j * 2], BOXES[j * 2 + 1], t, nn)) { hit = j == 0 ? 10 : 12; n = nn; }
       }
       if (d.y < -1e-5) { float u = (TY - p.y) / d.y; if (u > 2e-3 && u < t) { t = u; hit = 20; n = vec3(0.0, 1.0, 0.0); } }
+
+      float bt = birdHit(p, d, t);
+      if (bt > 0.0) { t = bt; hit = 30; }
 
       // Behind the cut, inside the cylinder round the barrel.
       if (tz < t) {
@@ -437,7 +438,7 @@ void main() {
         mw = thr * vec3(0.0035, 0.0037, 0.0044);
         mirrored = true;
         // Far off, the table melts into the wall.
-        thr *= mix(F * 0.8, 1.0, smoothstep(-120.0, -400.0, p.z));
+        thr *= mix(F * 0.8, 1.0, smoothstep(900.0, 2600.0, length(p.xz)));
         d = reflect(d, n);
       } else { last = hit; break; }
     }
@@ -447,12 +448,14 @@ void main() {
 
   // The face that ends the path.
   if (last >= 0) {
+    if (last == 30) n = vec3(0.0, 1.0, 0.0);
     Face fc = Face(n, vec3(0.0), vec3(0.0), 0.02, 1.0);
     float fr = 0.04 + 0.4 * pow(1.0 - max(-dot(d, n), 0.0), 5.0);
     vec3 rd = d;
     if (last == 0) {
-      if (d.z < -0.02) col += thr * backdrop(p, d);
-      else { fc.spec = vec3(1.0); fc.rough = mirrored ? 0.06 : 0.01; }
+      col += thr * backdrop(d);
+      // The bench mirrors the lamps near the lens only.
+      if (d.z > -0.02 && mirrored && p.x > -60.0) { fc.spec = vec3(1.0 - smoothstep(70.0, 120.0, length(p.xz))); fc.rough = 0.06; }
     } else {
       if (last == 1) fc = sawn(p, cutParts, toneAt(p.x, abs(p.y)));
       else if (last == 3) fc = Face(vec3(0.0, 0.0, 1.0), vec3(0.35), vec3(0.0), 0.2, 1.0);
@@ -461,22 +464,94 @@ void main() {
       else if (last == 7) fc = turned(p, d);
       // Black paint on the ground edge, seen from inside the glass.
       else if (last == 8) { fc.base = vec3(0.045, 0.047, 0.053); fc.spec = vec3(0.05); fc.rough = 0.16; }
-      else if (last == 10 && n.z > 0.5) {
-        // The film's sawn side shows its layers.
-        float lx = p.x - FILMX;
-        fc.base = lx < 0.22 ? vec3(0.30, 0.36, 0.40) : lx < 0.55 ? vec3(0.16, 0.15, 0.18) : vec3(0.42, 0.37, 0.28);
-      } else if (last == 10) {
-        // The film's face wears thin colour.
-        fc.base = vec3(0.010, 0.012, 0.016);
-        fc.spec = 0.05 + 0.05 * cos(6.2831853 * (vec3(0.0, 0.33, 0.62) - dot(d, n) * 1.1));
-        fc.rough = 0.03;
-      } else if (last == 11 && n.z > 0.5) fc.base = vec3(0.50);
+      else if (last == 10 && abs(n.x) > 0.5) {
+        // Ground glass holds the picture; it glows through to the back.
+        col += thr * uShow * (n.x > 0.0 ? 1.0 : 0.45) * texture(uPicture, vec2(p.z / 37.2, p.y / 25.2) + 0.5).rgb;
+        fc.base = vec3(0.016, 0.018, 0.020);
+        fc.spec = vec3(fr * 0.6);
+        fc.rough = 0.2;
+      } else if (last == 10) { fc.base = vec3(0.20, 0.30, 0.27); fc.spec = vec3(0.05); }
+      else if (last == 30) col += thr * birdLight(p, d);
       else if (last < 20) { fc.base = vec3(0.028, 0.029, 0.032); fc.spec = vec3(fr); fc.rough = 0.18; }
       rd = reflect(d, fc.n);
     }
     col += thr * (fc.base * matte(p, fc.n, fc.key) + fc.spec * env(p, rd, fc.rough));
   }
   o = vec4(min(col, vec3(40.0)), mask);
+}`;
+
+/* ---------- the picture ---------- */
+// The bird as the lens sees it, on a flat card at the bird's distance.
+export const CARD_FS = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 vUv;
+out vec4 o;
+// Half the card, in millimetres: across, up.
+uniform vec2 uField;
+uniform float uFrom;
+uniform int uFour;
+const float TY = ${f(TABLE_Y)};
+${BIRD}
+void main() {
+  vec2 q = (vUv * 2.0 - 1.0) * uField;
+  vec3 p = vec3(uFrom, 0.0, 0.0), d = normalize(vec3(uBird.x, q.y, q.x) - p), c = vec3(0.0);
+  float w = 1.0;
+  // The second turn is the reflection in the bench.
+  for (int b = 0; b < uFour / 2; b++) {
+    float t = birdHit(p, d, 1e5);
+    if (t > 0.0) { c += w * birdLight(p + d * t, d); break; }
+    if (d.y >= 0.0) { c += w * backdrop(d); break; }
+    p += d * ((TY - p.y) / d.y);
+    d.y = -d.y;
+    w *= 0.04 + 0.9 * pow(1.0 - d.y, 5.0);
+  }
+  o = vec4(min(c, vec3(20.0)), 1.0);
+}`;
+// Each point of the ground glass gathers rays traced back through every surface.
+export const PICTURE_FS = `#version 300 es
+precision highp float;
+precision highp int;
+in vec2 vUv;
+out vec4 o;
+uniform sampler2D uCard;
+uniform vec2 uField, uPupil;
+uniform float uShift, uStop, uBirdX, uLod;
+uniform int uTaps, uSurfaces, uThree;
+const int NS = ${SURFACES.length};
+// x: vertex. y: radius of curvature. z: clear radius.
+const vec3 SURF[NS] = ${arr('vec3', SURFACES.map(s => `vec3(${f(s.x)}, ${f(s.R)}, ${f(s.clear)})`))};
+// The index in front of each surface, for red, green and blue.
+const vec3 MED[NS + 1] = ${arr('vec3', [-1, ...SURFACES.map(s => s.after)].map(g => `vec3(${[0.63, 0.54, 0.46].map(l => f(indexOf(g, l))).join(', ')})`))};
+void main() {
+  vec3 from = vec3(${f(FILM_X)} - uShift, (vUv.y - 0.5) * 25.2, (vUv.x - 0.5) * 37.2), sum = vec3(0.0);
+  for (int c = 0; c < uThree; c++) {
+    vec3 pick = c == 0 ? vec3(1.0, 0.0, 0.0) : c == 1 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+    for (int i = 0; i < uTaps; i++) {
+      float r = uPupil.y * sqrt((float(i) + 0.5) / float(uTaps)), a = float(i) * 2.3999632;
+      vec3 p = from, d = normalize(vec3(uPupil.x, r * cos(a), r * sin(a)) - from);
+      float k = d.x * d.x, live = k * k;
+      for (int s = uSurfaces - 1; s >= 0; s--) {
+        vec3 S = SURF[s];
+        if (s == 4) { vec3 w = p + d * ((${f(STOP_X)} - p.x) / d.x); if (dot(w.yz, w.yz) > uStop * uStop) live = 0.0; }
+        vec3 q = p - vec3(S.x + S.y, 0.0, 0.0);
+        float b = dot(q, d), h = b * b - dot(q, q) + S.y * S.y;
+        if (h <= 0.0) { live = 0.0; break; }
+        q += d * (-b + sign(S.y) * sqrt(h));
+        if (dot(q.yz, q.yz) > S.z * S.z) { live = 0.0; break; }
+        p = q + vec3(S.x + S.y, 0.0, 0.0);
+        vec3 n = q / abs(S.y);
+        if (dot(n, d) > 0.0) n = -n;
+        d = refract(d, n, dot(MED[s + 1], pick) / dot(MED[s], pick));
+        if (dot(d, d) < 0.5) { live = 0.0; break; }
+      }
+      if (live > 0.0 && d.x < 0.0) {
+        vec3 w = p + d * ((uBirdX - uShift - p.x) / d.x);
+        sum += live * pick * textureLod(uCard, w.zy / uField * 0.5 + 0.5, uLod).rgb;
+      }
+    }
+  }
+  o = vec4(sum / float(uTaps), 1.0);
 }`;
 
 /* ---------- light lines ---------- */
@@ -491,13 +566,19 @@ uniform float uWidth, uMirror, uGain;
 out float vSide;
 flat out float vHalf;
 out vec3 vCol;
+float depth(vec2 q) { return dot(vec3(q.x, mix(q.y, 2.0 * (${f(TABLE_Y)}) - q.y, uMirror), 0.0) - uEye, uFwd); }
 vec3 proj(vec2 q) {
   vec3 v = vec3(q.x, mix(q.y, 2.0 * (${f(TABLE_Y)}) - q.y, uMirror), 0.0) - uEye;
   float w = dot(v, uFwd);
   return vec3(dot(v, uRight) / (w * uTan.x), dot(v, uUp) / (w * uTan.y), w);
 }
 void main() {
-  vec3 a = proj(aSeg.xy), b = proj(aSeg.zw);
+  vec2 sa = aSeg.xy, sb = aSeg.zw;
+  float wa = depth(sa), wb = depth(sb);
+  // A leg that starts behind the eye is cut at the eye.
+  if (wa < 8.0 && wb > 8.0) sa = mix(sa, sb, (8.0 - wa) / (wb - wa));
+  else if (wb < 8.0 && wa > 8.0) sb = mix(sb, sa, (8.0 - wb) / (wa - wb));
+  vec3 a = proj(sa), b = proj(sb);
   vec2 pa = a.xy * uRes * 0.5, pb = b.xy * uRes * 0.5, dir = pb - pa;
   float len = max(length(dir), 1e-4);
   dir /= len;

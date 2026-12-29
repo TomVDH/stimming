@@ -4,9 +4,12 @@ title: 'Window seat: wing light, glory, breath on the glass, strike and St Elmo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T08:53:27Z
-updated_at: 2026-11-22T09:05:12Z
+updated_at: 2026-12-14T20:06:26Z
 ---
+
 
 Top four from the window-ideas brainstorm (Tom, 2026-11-10). The sea had a separate probe page; the sea is now in the toy and the probe is removed (79647d6a).
 

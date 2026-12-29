@@ -3,9 +3,13 @@
 title: 'TV tree: bar to the control bar standard'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T20:37:11Z
-updated_at: 2026-11-03T20:37:11Z
+updated_at: 2026-12-14T20:12:43Z
 ---
+
 
 Tom: bring the TV tree bar to the Control bar standard in AGENTS.md (a8a95fd).
 

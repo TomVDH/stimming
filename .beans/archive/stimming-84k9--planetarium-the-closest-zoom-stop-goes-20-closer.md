@@ -4,10 +4,13 @@ title: 'Planetarium: the closest zoom stop goes 20% closer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:48:54Z
-updated_at: 2026-12-07T09:04:20Z
+updated_at: 2026-12-14T20:09:11Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'please make max zoom go 20% closer than what it does currently globally pls for planetarium'. Measured as the 25% change was: the world's size on screen at the closest stop, now 1.2 times. Every world, both views.
 

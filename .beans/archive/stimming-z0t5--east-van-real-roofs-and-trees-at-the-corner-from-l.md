@@ -4,10 +4,13 @@ title: 'East Van: real roofs and trees at the Corner from LiDAR'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:45:47Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:50Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-14: the corner looks good; get real or approximated geometry. Tom said yes to LiDAR + Mapillary.
 

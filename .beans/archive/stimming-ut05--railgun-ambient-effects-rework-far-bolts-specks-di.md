@@ -4,10 +4,13 @@ title: 'Railgun: ambient effects rework (far bolts, specks, distant impacts)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:24:42Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:15Z
 parent: stimming-z267
 ---
+
 
 Tom: the ambient effects: dust floating around, the far projectiles shooting up and missing, distant impacts.
 

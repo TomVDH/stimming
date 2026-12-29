@@ -3,10 +3,14 @@
 title: 'Train Ride: clean far shores on the Walensee'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T07:38:39Z
-updated_at: 2026-11-15T07:38:39Z
+updated_at: 2026-12-14T20:06:40Z
 parent: stimming-6z3j
 ---
+
 
 Tom, 2026-11-14: the Walensee's far shore showed a pale smeared band on the Churfirsten cliffs and a bright seam along the waterline.
 

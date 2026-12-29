@@ -4,10 +4,13 @@ title: 'Soup surface: foam or scum line at the wall'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:14Z
-updated_at: 2026-11-16T16:18:00Z
+updated_at: 2026-12-14T20:13:30Z
 parent: stimming-fskg
 ---
+
 
 A high boil leaves a pale foam line at the meniscus.
 

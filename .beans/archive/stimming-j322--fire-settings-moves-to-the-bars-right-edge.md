@@ -4,10 +4,13 @@ title: 'Fire: Settings moves to the bar''s right edge'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-03T21:59:08Z
-updated_at: 2026-11-03T22:00:39Z
+updated_at: 2026-12-14T20:10:29Z
 parent: stimming-cyhy
 ---
+
 
 The control bar standard puts Settings at the right edge, then the (i). Fire keeps Settings beside Intensity.
 

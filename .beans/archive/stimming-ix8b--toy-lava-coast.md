@@ -3,10 +3,14 @@
 title: 'Toy: Lava coast'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:lavacoast
 created_at: 2026-11-23T00:28:47Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:13:10Z
 parent: stimming-oh7b
 ---
+
 
 Build Lava coast (idea 99, group C, a cinematic diorama) as a Lab toy: an MVP at high fidelity, Bar v3. A volcanic island coast at night. A tap on the vent sends up a glowing lava fountain; the flow runs down the black slope in braided channels that crust and glow at the cracks, and where it pours into the surf it throws up towers of steam lit orange from below, hissing and crackling; then the vent calms and the flow cools. Apart from Volcano: a quiet coast scene where lava reaches the sea, not an eruption shot. Plan: docs/plans/lavacoast.md.
 

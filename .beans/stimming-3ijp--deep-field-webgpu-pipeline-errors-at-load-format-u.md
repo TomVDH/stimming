@@ -4,8 +4,10 @@ title: 'Deep Field: WebGPU pipeline errors at load (''format'' undefined)'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-14T05:41:24Z
-updated_at: 2026-12-14T05:56:37Z
+updated_at: 2026-12-14T20:12:25Z
 parent: stimming-f492
 ---
 

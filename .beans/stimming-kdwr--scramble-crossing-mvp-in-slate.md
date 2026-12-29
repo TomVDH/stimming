@@ -4,10 +4,13 @@ title: 'Scramble crossing: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:scramble
 created_at: 2026-12-06T20:17:43Z
-updated_at: 2026-12-07T03:59:17Z
+updated_at: 2026-12-14T20:12:06Z
 parent: stimming-p0bu
 ---
+
 
 An ambient junction seen from above: walk lights go green at once, crowds stream through each other, then cars. Eight real junctions from OpenStreetMap (4 Asian, 4 Belgian). Stack type: Scene (three.js 0.170, TypeScript in scramble/src). Idea 380 in docs/toy-ideas.md. Plan: docs/plans/scramble.md. Slate. Tom judges each step live.
 

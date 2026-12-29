@@ -4,8 +4,11 @@ title: 'Intergalactic Ramen: new toy, a spin-off of Soup o/t Night (cauldron)'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:cauldron
+    - toy:ramen
 created_at: 2026-12-14T09:37:47Z
-updated_at: 2026-12-14T09:48:32Z
+updated_at: 2026-12-14T20:11:13Z
 ---
 
 New toy (Tom, 2026-12-14): Intergalactic Ramen, id `ramen`. A spin-off of Soup cauldron (being renamed Soup o/t Night). Reuses the cauldron's soup and ingredient systems. Lab, Slate.

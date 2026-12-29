@@ -3,10 +3,14 @@
 title: 'Planetarium: First light for every body, from Tom''s photo picks'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:41Z
-updated_at: 2026-12-08T02:19:41Z
+updated_at: 2026-12-14T20:09:33Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07, the picks (files in .worktrees/_intro-ref/<body>/):
 - Mercury: mercury-mariner10-1974-first-good.jpg (removed from the board as a near-duplicate of mercury-mariner10-PIA00437-first-frame.jpg; fetch Commons 'Mercury_Mariner_10.jpg' again)

@@ -4,10 +4,13 @@ title: 'Spark wheel: more spark types, a hot wheel, roller detail'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-15T05:47:02Z
-updated_at: 2026-11-15T08:05:18Z
+updated_at: 2026-12-14T20:07:49Z
 parent: stimming-oh7b
 ---
+
 
 Tom (2026-11-14): more spark types, slightly more detail on the roller, slightly smaller, more pizazz, zany. He picked way 3: types that behave, plus a wheel that heats up and sheds the heat in a flare. Design: docs/plans/spark-zany.md.
 

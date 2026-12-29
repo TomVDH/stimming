@@ -4,9 +4,12 @@ title: 'Toy: Flame test'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:flametest
 created_at: 2026-11-09T07:46:44Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:44Z
 ---
+
 
 Build Flame test from docs/plans/flametest.md. It starts in the Lab. Flick metal salts into a burner flame; the flame takes each salt's colour, and a prism fans that light into the salt's emission lines on a plate. Bar v2.
 

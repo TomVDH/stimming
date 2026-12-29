@@ -4,10 +4,13 @@ title: 'Steelworks: MVP, the tap and the iron run'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:steelworks
 created_at: 2026-11-23T09:35:39Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:25Z
 parent: stimming-oh7b
 ---
+
 
 Idea 204 Furnace tap, grown to XXL (Tom's picks, 2026-11-23). Plan: `docs/plans/steelworks.md`. Stack type: Scene (three.js 0.170). MVP: one fixed shot of the cast house at night; hold to drill, the taphole blows, iron runs the trough and runners, slag splits off, the plug, the cooling.
 

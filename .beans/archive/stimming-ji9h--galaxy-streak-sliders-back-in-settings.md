@@ -4,10 +4,13 @@ title: 'Galaxy: streak sliders back in Settings'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-03T23:17:29Z
-updated_at: 2026-11-03T23:19:08Z
+updated_at: 2026-12-14T20:11:30Z
 parent: stimming-ocok
 ---
+
 
 Tom wants the streak settings back. 9e13505 fixed both streaks at 0.18 and removed them; 55a998c then rebuilt Settings with Reset alone.
 

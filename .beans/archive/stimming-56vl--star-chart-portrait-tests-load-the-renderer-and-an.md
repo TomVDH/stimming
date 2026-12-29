@@ -4,10 +4,13 @@ title: 'Star Chart: portrait tests load the renderer and an HTTPS import'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-09T00:49:05Z
-updated_at: 2026-12-09T10:11:12Z
+updated_at: 2026-12-14T20:12:19Z
 parent: stimming-e35i
 ---
+
 
 Found by the first full `npm test` run (`stimming-04og`), 2026-12-09.
 

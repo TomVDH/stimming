@@ -4,9 +4,12 @@ title: 'TV tree: lantern at the base, low-poly shrubs, close out'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T20:18:37Z
-updated_at: 2026-11-03T20:26:30Z
+updated_at: 2026-12-14T20:12:50Z
 ---
+
 
 Tom: the lantern does not really work. Set it by the trunk base so it lights the front of the tree. Add low-poly shrubs round the base. Close the toy out for now.
 

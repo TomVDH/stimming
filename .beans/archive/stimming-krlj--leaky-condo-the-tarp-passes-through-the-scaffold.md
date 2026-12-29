@@ -4,10 +4,13 @@ title: 'Leaky condo: the tarp passes through the scaffold'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-06T23:09:44Z
-updated_at: 2026-12-06T23:12:55Z
+updated_at: 2026-12-14T20:08:19Z
 parent: stimming-w7to
 ---
+
 
 Tom, 2026-12-06: "the tarp clips on the scaffolding sometimes -- the building looks good".
 

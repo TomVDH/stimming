@@ -4,10 +4,13 @@ title: 'Tornado alley: engine sound for the vehicles'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:tornado
 created_at: 2026-11-17T16:10:23Z
-updated_at: 2026-11-17T18:35:30Z
+updated_at: 2026-12-14T20:11:16Z
 parent: stimming-dwwg
 ---
+
 
 Source: the havoc engine voice (havoc/src/view/aqua/enginevoice.js and engine-worklet.js, an AudioWorklet).
 Sound stays muted by default.

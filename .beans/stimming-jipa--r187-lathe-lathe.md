@@ -5,17 +5,19 @@ status: todo
 type: task
 priority: low
 tags:
-    - strand:r187
-    - lane:claude
     - shelf:slate
     - tier:t3
     - score:10
+    - toy:lathe
+    - strand:r187
+    - lane:claude
 created_at: 2026-12-08T05:20:48Z
-updated_at: 2026-12-08T05:20:48Z
+updated_at: 2026-12-14T20:12:15Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Lathe to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

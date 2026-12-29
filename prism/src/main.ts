@@ -69,17 +69,53 @@ interface GLState {
 
 // The intro holds until the page, its font and the first frame are in.
 playIntro({ ready: pageReady() });
+// Tray pictures: one drawing kit, in the line style of Planetarium's (Tom, 2026-12-14).
+// A 16-unit box holds two weights: a line and a hair.
+const LINE = 0.5, HAIR = 0.3;
+const SV = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="${LINE}" stroke-linecap="round" stroke-linejoin="round">`;
+type Pt = [number, number];
+const n2 = (v: number) => +v.toFixed(2);
+const poly = (p: Pt[]) => `<path d="M${p.map(([x, y]) => `${n2(x)} ${n2(y)}`).join('L')}z"/>`;
+// Points on a circle, angles in degrees, y down.
+const arc = (cx: number, cy: number, r: number, a0: number, a1: number, n = 10): Pt[] =>
+  Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as Pt; });
+// The shade side of a body: hair lines at 45 degrees, cut to the shape.
+const hatch = (p: Pt[], gap = 0.85) => {
+  const cs = p.map(([x, y]) => x + y);
+  let d = '';
+  for (let c = Math.min(...cs) + gap / 2; c < Math.max(...cs); c += gap) {
+    const hit: Pt[] = [];
+    p.forEach((a, i) => {
+      const b = p[(i + 1) % p.length], fa = a[0] + a[1] - c, fb = b[0] + b[1] - c;
+      if ((fa < 0) !== (fb < 0)) { const t = fa / (fa - fb); hit.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    });
+    hit.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i + 1 < hit.length; i += 2) d += `M${n2(hit[i][0])} ${n2(hit[i][1])}L${n2(hit[i + 1][0])} ${n2(hit[i + 1][1])}`;
+  }
+  return `<path d="${d}" stroke-width="${HAIR}"/>`;
+};
+// A mirror's back: short hair ticks behind the face.
+const ticks = (p: Pt[], dx: number, dy: number) => `<path d="${p.map(([x, y]) => `M${n2(x)} ${n2(y)}l${dx} ${dy}`).join('')}" stroke-width="${HAIR}"/>`;
+const hair = (d: string, c = '') => `<path d="${d}" stroke-width="${HAIR}"${c ? ` stroke="${c}"` : ''}/>`;
+const block = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="currentColor" stroke="none"/>`;
+// The bodies, each with its right half in shade.
+const TRI: Pt[] = [[8, 2.6], [13.8, 12.8], [2.2, 12.8]];
+const LENS_R = arc(0.92, 8, 9.28, -40.3, 40.3), LENS_L = arc(15.08, 8, 9.28, 139.7, 220.3);
+const DISC_R = arc(8, 8, 5.4, -90, 90);
+const DL_R = arc(21.65, 8, 12.05, 209.86, 150.14), DL_L = arc(-5.65, 8, 12.05, 29.86, -29.86);
+const CVX = arc(20, 8, 10, 216.87, 143.13, 6), CCV = arc(-1, 8, 10, -36.87, 36.87, 6);
+const FLAT: Pt[] = Array.from({ length: 6 }, (_, i) => [11.4 - i * 1.36, 2.8 + i * 2.08] as Pt);
 // Each pick in the Piece tray adds one piece.
 const KINDS: { value: Exclude<Kind, 'source'>; label: string; icon: string }[] = [
-  { value: 'prism', label: 'Prism', icon: '<svg viewBox="0 0 16 16"><path d="M8 2.2l6.2 11H1.8z"/></svg>' },
-  { value: 'lens', label: 'Convex lens', icon: '<svg viewBox="0 0 16 16"><path d="M8 1.8c2.4 2.2 2.4 10.2 0 12.4c-2.4-2.2-2.4-10.2 0-12.4z"/></svg>' },
-  { value: 'drop', label: 'Water drop', icon: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/></svg>' },
-  { value: 'dlens', label: 'Concave lens', icon: '<svg viewBox="0 0 16 16"><path d="M4.6 1.8h6.8c-2 2.6-2 9.8 0 12.4h-6.8c2-2.6 2-9.8 0-12.4z"/></svg>' },
-  { value: 'mirror', label: 'Mirror', icon: '<svg viewBox="0 0 16 16"><rect class="solid" x="6.9" y="1.5" width="2.2" height="13" rx="0.5" transform="rotate(35 8 8)"/></svg>' },
-  { value: 'convex', label: 'Convex mirror', icon: '<svg viewBox="0 0 16 16"><path d="M1.5 8h4.5"/><path d="M12 2a10 10 0 0 0 0 12"/><path class="solid" d="M13.6 2.6a10 10 0 0 0 0 10.8h1.4a10 10 0 0 1 0-10.8z"/></svg>' },
-  { value: 'concave', label: 'Concave mirror', icon: '<svg viewBox="0 0 16 16"><path d="M1.5 8h3.5"/><path d="M7 2a10 10 0 0 1 0 12"/><path class="solid" d="M9.2 2.6a10 10 0 0 1 0 10.8h1.4a10 10 0 0 0 0-10.8z"/></svg>' },
-  { value: 'sensor', label: 'Sensor pad', icon: '<svg viewBox="0 0 16 16"><rect class="solid" x="1.5" y="10.4" width="7.5" height="3" rx="0.5"/><circle cx="11.6" cy="5.4" r="3.3"/></svg>' },
-  { value: 'gram', label: 'Spectrogram', icon: '<svg viewBox="0 0 16 16"><rect class="solid" x="1.5" y="11.4" width="13" height="2.6" rx="0.5"/><rect x="1.5" y="2" width="13" height="6.5" rx="0.5"/><path d="M4.5 3.4v3.7M7.2 3.4v3.7M8.4 3.4v3.7M12 3.4v3.7"/></svg>' },
+  { value: 'prism', label: 'Prism', icon: poly(TRI) + hatch([TRI[0], TRI[1], [8, 12.8]]) },
+  { value: 'lens', label: 'Convex lens', icon: poly([...LENS_R, ...LENS_L]) + hatch(LENS_R) },
+  { value: 'drop', label: 'Water drop', icon: '<circle cx="8" cy="8" r="5.4"/>' + hatch(DISC_R) },
+  { value: 'dlens', label: 'Concave lens', icon: poly([...DL_R, ...DL_L]) + hatch([[8, 2], ...DL_R, [8, 14]]) },
+  { value: 'mirror', label: 'Mirror', icon: `<path d="M11.4 2.8L4.6 13.2" stroke-width="${LINE * 1.6}"/>` + ticks(FLAT, 1.3, 0.2) },
+  { value: 'convex', label: 'Convex mirror', icon: hair('M1.5 8h8.5') + `<path d="M${CVX.map(p => p.map(n2).join(' ')).join('L')}" stroke-width="${LINE * 1.6}"/>` + ticks(CVX, 1.2, 0.7) },
+  { value: 'concave', label: 'Concave mirror', icon: hair('M1.5 8h7.5') + `<path d="M${CCV.map(p => p.map(n2).join(' ')).join('L')}" stroke-width="${LINE * 1.6}"/>` + ticks(CCV, 1.2, 0.7) },
+  { value: 'sensor', label: 'Sensor pad', icon: '<rect x="1.5" y="10.6" width="8" height="2.8"/>' + hatch([[1.5, 10.6], [9.5, 10.6], [9.5, 13.4], [1.5, 13.4]], 0.7) + '<circle cx="11.6" cy="5.4" r="3.2"/>' + hair('M11.6 5.4l1.7-1.7M11.6 1.6v0.7M15.4 5.4h-0.7M7.8 5.4h0.7') },
+  { value: 'gram', label: 'Spectrogram', icon: '<rect x="1.5" y="2" width="13" height="7"/>' + hair('M4.5 3.4v4.2M7.2 3.4v4.2M8.1 3.4v4.2M12 3.4v4.2M3 11h10') + block(1.5, 12.6, 13, 1.1) },
 ];
 // The lamp shines white light, one laser line or one element's lines.
 // A number is one wavelength bin; -1 is the full spectrum.
@@ -98,10 +134,13 @@ const SALTS = [
 ] as Salt[];
 // Tray icons for the light: a beam, a laser line, or a flame symbol.
 const RAY = ['oklch(0.66 0.22 28)', 'oklch(0.86 0.17 95)', 'oklch(0.78 0.2 145)', 'oklch(0.66 0.16 250)', 'oklch(0.58 0.22 300)'];
-const SV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">';
-const beamIcon = (c: string) => `${SV}<path d="M6.5 8h8" stroke="${c}" stroke-width="4" stroke-opacity="0.25"/><path d="M6.5 8h8" stroke="${c}" stroke-width="1.6"/><rect x="1.2" y="5.6" width="5.3" height="4.8" rx="1.2"/></svg>`;
-const whiteIcon = `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>`;
-const flameIcon = (sym: string, c: string) => `${SV}<circle cx="8" cy="8" r="6.2" stroke="${c}"/><text x="8" y="10.6" text-anchor="middle" font-size="7" font-weight="700" fill="${c}" stroke="none">${sym}</text></svg>`;
+// A small prism with its shade side, for the pictures that hold one.
+const SMALL: Pt[] = [[7.6, 3.2], [11.4, 10.8], [3.8, 10.8]];
+const small = poly(SMALL) + hatch([SMALL[0], SMALL[1], [7.6, 10.8]], 0.75);
+const rayFan = (x: number, y: number, w: number, len = 5.6) => RAY.map((c, i) => hair(`M${x} ${y}l${len} ${(((i - 2) / 2) * w).toFixed(2)}`, c)).join('');
+const beamIcon = (c: string) => `${SV}${block(1.2, 6.2, 4.2, 3.6)}<path d="M5.4 7.2h1v1.6h-1"/><path d="M6.8 8h8" stroke="${c}" stroke-width="${LINE * 1.3}"/>${hair('M8.2 6.9h4.6M8.2 9.1h4.6', c)}</svg>`;
+const whiteIcon = `${SV}${hair('M0.8 9.2l5.4-1.4')}${small}${rayFan(9.6, 7.4, 2.4)}</svg>`;
+const flameIcon = (sym: string, c: string) => `${SV}<circle cx="8" cy="8" r="6.2" stroke="${c}"/><circle cx="8" cy="8" r="5.1" stroke="${c}" stroke-width="${HAIR}" stroke-dasharray="0.5 1"/><text x="8" y="10" text-anchor="middle" font-size="5.6" font-weight="600" fill="${c}" stroke="none">${sym}</text></svg>`;
 const LIGHTS = [
   { value: '-1', label: 'White light', dot: 'oklch(0.97 0.01 90)', group: 'White', preview: whiteIcon },
   { value: '20', label: 'Red laser', dot: 'oklch(0.64 0.24 28)', group: 'Lasers', preview: beamIcon('oklch(0.64 0.24 28)') },
@@ -112,19 +151,19 @@ const LIGHTS = [
 // Each view shows the same table another way.
 const LOOKS = [
   { value: 'lit', label: 'Lit', about: 'The glass and the light in their natural colours.',
-    preview: `${SV}<path d="M0.8 9.2l5.4-1.4" stroke-width="1.6"/><path d="M7.6 3.2l3.8 7.6H3.8z" fill="currentColor" fill-opacity="0.2"/>${RAY.map((c, i) => `<path d="M9.6 7.4l5.6 ${(i * 1.2 - 0.6).toFixed(1)}" stroke="${c}" stroke-width="1.2"/>`).join('')}</svg>` },
+    preview: whiteIcon },
   { value: 'waves', label: 'Waves', about: 'The light is shown as waves. The picture builds over a few seconds, one colour at a time, and shows where waves spread and overlap.',
-    preview: `${SV}<path d="M1 5c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0"/><path d="M1 10c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0" stroke-opacity="0.55"/></svg>` },
+    preview: `${SV}<path d="M1 5c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0"/><path d="M1 10c1.2-2 2.3-2 3.5 0s2.3 2 3.5 0 2.3-2 3.5 0 2.3 2 3.5 0" stroke-width="${HAIR}"/></svg>` },
   { value: 'false', label: 'False colour', about: 'Each colour of the rainbow gets its own shade on a smooth scale, so neighbouring colours are easy to tell apart.',
-    preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="2"/>`).join('')}</svg>` },
+    preview: `${SV}<path d="M2 12.5L8 3.5l6 9z"/>${['oklch(0.4 0.16 290)', 'oklch(0.58 0.14 230)', 'oklch(0.72 0.15 165)', 'oklch(0.85 0.16 110)', 'oklch(0.94 0.12 95)'].map((c, i) => `<path d="M${3 + i * 2.5} 14.5h2" stroke="${c}" stroke-width="1.2" stroke-linecap="butt"/>`).join('')}</svg>` },
   { value: 'index', label: 'Refractive index', about: 'Each piece of glass is tinted by how strongly it bends light, and its value is written on it.',
-    preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.6" stroke="${c}"/>`).join('')}</svg>` },
+    preview: `${SV}${[[1.5, 'oklch(0.45 0.1 250)'], [6, 'oklch(0.62 0.13 200)'], [10.5, 'oklch(0.8 0.15 140)']].map(([x, c], i) => `<path d="M${(x as number) + 2} ${4 + i}l2.2 ${10 - i}h-4.4z" fill="${c}" fill-opacity="0.35" stroke="${c}"/>`).join('')}</svg>` },
   { value: 'pol', label: 'Polarisation', about: 'Light that bounces off glass turns cyan, and light that passes through turns faintly pink. At one exact angle the bounced light is entirely cyan.',
-    preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)" stroke-width="1.4"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)" stroke-width="1.4"/><path d="M1 12h14" stroke-width="0.8"/></svg>` },
+    preview: `${SV}<path d="M1 4l6 4" stroke="white"/><path d="M7 8l8-5" stroke="oklch(0.82 0.14 200)"/><path d="M7 8l8 4" stroke="oklch(0.7 0.2 340)"/><path d="M1 12h14" stroke-width="${HAIR}"/></svg>` },
   { value: 'heat', label: 'Intensity', about: 'Each beam is coloured by how much light it carries, from dark red for faint beams to white for the brightest.',
-    preview: `${SV}${['oklch(0.3 0.12 20)', 'oklch(0.5 0.2 30)', 'oklch(0.72 0.18 55)', 'oklch(0.9 0.14 95)', 'oklch(0.98 0.03 100)'].map((c, i) => `<path d="M${1.5 + i * 2.8} ${13 - i * 2.2}v${1 + i * 2.2}" stroke="${c}" stroke-width="2.2"/>`).join('')}</svg>` },
+    preview: `${SV}${['oklch(0.3 0.12 20)', 'oklch(0.5 0.2 30)', 'oklch(0.72 0.18 55)', 'oklch(0.9 0.14 95)', 'oklch(0.98 0.03 100)'].map((c, i) => `<path d="M${1.5 + i * 2.8} ${13 - i * 2.2}v${1 + i * 2.2}" stroke="${c}" stroke-width="1.3" stroke-linecap="butt"/>`).join('')}</svg>` },
   { value: 'rays', label: 'Wireframe', about: 'Every piece is drawn as a simple outline.',
-    preview: `${SV}<path d="M8 2.2l6.2 11H1.8z"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="0.8"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
+    preview: `${SV}<path d="M8 2.2l6.2 11H1.8z" stroke-dasharray="0.9 0.7"/><path d="M1 8h4.6l5 2.4M5.6 8l5 3.6" stroke-width="${HAIR}"/>${[3, 8, 13].map(x => `<circle cx="${x}" cy="15" r="0.5" fill="currentColor" stroke="none"/>`).join('')}</svg>` },
 ];
 // The view keeps its own key; the old wire toggle seeds it once.
 const LOOK_KEY = 'stimming.prism.view';
@@ -137,6 +176,8 @@ const readLook = () => {
 };
 let look = readLook();
 // The bar icon: Star Chart's filter in its mount.
+// The bar icon for Piece: a prism (Tom, 2026-12-14).
+const PIECE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.6l8 13.8H4z"/><path d="M12 4.6v13.8"/></svg>';
 const FILTER = '<svg class="sl-turn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M8.6 10.2a4 4 0 0 1 2.6-2.4"/></svg>';
 const lookLabel = () => `View: ${LOOKS.find(v => v.value === look)!.label}`;
 interface LookTray { toggle(): void; sync(): void; }
@@ -159,29 +200,31 @@ const GLASSES = [
   { value: 'diamond', label: 'Diamond', about: 'Bends light more than any glass, so light often bounces around inside before it gets out.', t: [[0.3306, 0.030625], [4.3356, 0.011236]] },
 ];
 // A tray icon: the glass shape and a fan as wide as its dispersion.
-const fan = (x: number, y: number, w: number) => RAY.map((c, i) => `<path d="M${x} ${y}l5.5 ${(((i - 2) / 2) * w).toFixed(2)}" stroke="${c}" stroke-width="1.2"/>`).join('');
+const GT: Pt[] = [[6, 3], [10.2, 11.5], [1.8, 11.5]];
+const gtri = poly(GT) + hatch([GT[0], GT[1], [6, 11.5]], 0.75);
+const DROP: Pt[] = [[6, 2.5], [7.6, 4.8], [8.9, 7], [9.6, 9.3], [9.3, 11], [8.2, 12.4], [6, 12.9]];
 const GLASS_ICON: Record<string, string> = {
-  crown: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 0.8)}`,
-  flint: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 1.6)}`,
-  dense: `<path d="M6 3l4.2 8.5H1.8z"/>${fan(9, 8.4, 2.6)}`,
-  water: `<path d="M6 2.5c2.6 3.4 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1-3.4 3.6-6.8z"/>${fan(9.6, 9, 1)}`,
-  diamond: `<path d="M3 5.5l1.8-2.5h5.4L12 5.5 7.5 13z"/><path d="M3 5.5h9M5.6 5.5l1.9 7.5 1.9-7.5"/>`,
+  crown: gtri + rayFan(9, 8.4, 0.8, 5.5),
+  flint: gtri + rayFan(9, 8.4, 1.6, 5.5),
+  dense: gtri + rayFan(9, 8.4, 2.6, 5.5),
+  water: `<path d="M6 2.5c2.6 3.4 3.6 5.2 3.6 6.8a3.6 3.6 0 0 1-7.2 0c0-1.6 1-3.4 3.6-6.8z"/>${hatch(DROP, 0.75)}${rayFan(9.6, 9, 1, 5.5)}`,
+  diamond: `<path d="M3 5.5l1.8-2.5h5.4L12 5.5 7.5 13z"/>${hair('M3 5.5h9M5.6 5.5l1.9 7.5 1.9-7.5M4.8 3l0.8 2.5 1.9-2.5 1.9 2.5 0.8-2.5')}`,
 };
-const glassIcon = (v: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">${GLASS_ICON[v]}</svg>`;
+const glassIcon = (v: string) => `${SV}${GLASS_ICON[v]}</svg>`;
 // Glasses run by refractive index; crown is the default.
 const CROWN = 1;
 const sellmeier = (t: number[][], l: number) => Math.sqrt(1 + t.reduce((a, [B, C]) => a + (B * l * l) / (l * l - C), 0));
 const EXPERIMENTS = [
   { value: 'split', label: 'Split', about: 'One prism splits white light into a band of colours.',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M7 4l4 7H3z"/><path d="M1 9l4.5-1.5M8.5 8l6 2M8.5 8l6 4"/></svg>' },
+    preview: `${SV}<path d="M7 4l4 7H3z"/><path d="M1 9l4.5-1.5M8.5 8l6 2M8.5 8l6 4"/></svg>` },
   { value: 'recombine', label: 'Recombine', about: 'A second prism, turned the other way, bends the colours back together into white light.',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 3l3 5.5h-6zM11.5 13.5l-3-5.5h6z"/><path d="M1 7l2-.5M13 9.5l2.5-.5"/></svg>' },
+    preview: `${SV}<path d="M4.5 3l3 5.5h-6zM11.5 13.5l-3-5.5h6z"/><path d="M1 7l2-.5M13 9.5l2.5-.5"/></svg>` },
   { value: 'tir', label: 'Reflect inside', about: 'The light meets the back of the prism too steeply to leave, so all of it reflects inside the glass.',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M8 2.5l6 10.5H2z"/><path d="M1 6.5l6 2 2.5 4.5"/></svg>' },
+    preview: `${SV}<path d="M8 2.5l6 10.5H2z"/><path d="M1 6.5l6 2 2.5 4.5"/></svg>` },
   { value: 'rainbow', label: 'Rainbow', about: 'Light enters a drop of water, reflects once off its back and leaves split into colours, as it does in a rainbow.',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><circle cx="9" cy="8" r="5"/><path d="M1 4.5l7.5-.3 5 4.5-7.5 4"/></svg>' },
+    preview: `${SV}<circle cx="9" cy="8" r="5"/><path d="M1 4.5l7.5-.3 5 4.5-7.5 4"/></svg>` },
   { value: 'screen', label: 'Spectrum', about: 'A screen catches the band of colours and shows which colours the lamp gives off.',
-    preview: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="M5 4l3 5.5H2z"/><path d="M7 7l6 2M7 7l6 4"/><path d="M14 6.5v6.5"/></svg>' },
+    preview: `${SV}<path d="M5 4l3 5.5H2z"/><path d="M7 7l6 2M7 7l6 4"/><path d="M14 6.5v6.5"/></svg>` },
 ];
 // A click already toggles a ribbon tray; only a key press should.
 let byKey = false;
@@ -225,9 +268,12 @@ const waveRows: SettingRow[] = [
     options: [{ value: '0', label: 'Upright' }, { value: '1', label: 'Flat' }], onPick: x => { phoVals.pol = +x; phoTune(); } },
   { id: 'wavewidth', group: 'Waves', label: 'Beam width', type: 'slider', persist: true, min: 0.5, max: 4, step: 0.05, value: 1,
     hint: 'A narrow beam spreads out more as it travels.', onInput: x => { phoSet.width = x; phoTune(); } },
+];
+// Sharpness trades build time for a finer picture, so it sits under Performance.
+const wavePerf: SettingRow[] = [
   // Sharper light has shorter waves on a finer grid, so it spreads less.
   // The grid is built again only once the slider rests.
-  { id: 'wavesharp', group: 'Waves', label: 'Beam sharpness', type: 'slider', persist: true, min: 0, max: 1, step: 0.05, value: 0.3,
+  { id: 'wavesharp', label: 'Beam sharpness', type: 'slider', persist: true, min: 0, max: 1, step: 0.05, value: 0.3,
     hint: 'A sharper beam spreads less, but the picture takes longer to build.',
     onInput: x => { clearTimeout(sharpT); sharpT = window.setTimeout(() => { phoSet.sharp = x; phoTune(); }, 250); } },
 ];
@@ -237,13 +283,14 @@ const waveDev: SettingRow[] = [
 ];
 const ui = initPage({ id: 'prism', bar: {
   settings: waveRows,
+  performance: wavePerf,
   dev: [...waveDev, ...moduleRows('photon2d', phoVals, () => phoTune(), { only: Object.keys(PHOTON2D_DEFAULTS).filter(k => !WAVE_KEYS.includes(k)) }) as SettingRow[]],
   choice: { label: 'Light', display: 'stepper', ribbon: true, value: '-1', options: LIGHTS, onPick: v => setLight(v) },
   actions: [
     // A tile drops the piece into the light; a drag up places it.
-    { verb: 'add', noun: 'Piece', key: 'A', onPress: () => { if (byKey) palette.toggle(); }, tray: {
+    { verb: 'add', noun: 'Piece', label: `${PIECE}<span>Piece</span>`, key: 'A', onPress: () => { if (byKey) palette.toggle(); }, tray: {
       ribbon: true, title: 'Pieces', closeKey: 'A', get: () => '',
-      options: KINDS.map(k => ({ value: k.value, label: k.label, preview: SV + k.icon.slice(k.icon.indexOf('>') + 1).replace(/class="solid"/g, 'fill="currentColor" stroke="none"') })),
+      options: KINDS.map(k => ({ value: k.value, label: k.label, preview: `${SV}${k.icon}</svg>` })),
       onPick: v => { addPiece(v as Kind); panel.focus({ preventScroll: true }); } } },
     // The Glass tray sets the picked piece, or every glass piece.
     { verb: 'glass', label: `${FILTER}<span>${GLASSES[CROWN].label}</span>`, key: 'G', onPress: () => { if (byKey) glassTray()?.toggle(); }, tray: {
@@ -261,11 +308,10 @@ const ui = initPage({ id: 'prism', bar: {
   reset: () => reset(),
   quality: true,
   keys: [['drag', 'move a piece'], ['drag ring', 'turn a piece'], ['scroll', 'size, zoom'], ['delete', 'remove the piece']],
-  // Bar v3 lists every input in How to play: one instruction per row.
-  help: [['drag', 'Move a piece'], ['drag', 'Turn a piece by its ring'], ['drag', 'Move the view'], ['scroll', 'Change the size of a piece'], ['scroll', 'Zoom the view'],
-    ['double-click', 'Reset the view'], ['tab', 'Select the next piece'], ['← → ↑ ↓', 'Move the piece'], ['Q E', 'Turn the piece'],
-    ['+ -', 'Change the size of the piece'], ['delete', 'Remove the piece'], ['esc', 'Release the piece'], ['0', 'Reset the view'],
-    ['A', 'Add a piece'], ['G', 'Change the glass'], ['W', 'Change the view'], ['X', 'Load an experiment'], ['R', 'Reset the table']],
+  // How to play names pointer and touch input only, by what it acts on (Tom, 2026-12-14).
+  // The bar's own buttons and their keys explain themselves, so they stay out.
+  help: [['drag', 'Move', 'Piece'], ['drag ring', 'Turn, by its ring', 'Piece'], ['scroll', 'Size', 'Piece'], ['drag', 'Remove: drag it off the table', 'Piece'],
+    ['drag', 'Move', 'View'], ['scroll', 'Zoom', 'View'], ['double-click', 'Reset', 'View']],
 } });
 const panel = document.getElementById('stage')!, canvas = panel.querySelector('canvas')!;
 // The Pieces tray is the bar's ribbon; the palette only reaches it.
@@ -273,6 +319,20 @@ const palette = {
   toggle: () => (ui.action('add')?.tray as LookTray | null | undefined)?.toggle(),
   close: () => ui.action('add')?.tray?.open?.(false),
 };
+// Piece leads the bar, then Glass, then Light (Tom, 2026-12-14).
+// The bar mounts late, so one observer waits for the button.
+{
+  const lead = () => {
+    const b = [...document.querySelectorAll<HTMLElement>('.sg-bar .sg-act')].find(e => e.textContent?.trim() === 'Piece');
+    // Glass stands second: its button holds the filter icon.
+    if (b) { b.parentElement!.prepend(b); const g = b.parentElement!.querySelector<HTMLElement>('.sg-act:has(.sl-turn)'); if (g) b.after(g); }
+    return !!b;
+  };
+  if (!lead()) {
+    const seek = new MutationObserver(() => { if (lead()) seek.disconnect(); });
+    seek.observe(document.body, { childList: true, subtree: true });
+  }
+}
 // A laser is one wavelength bin, so it never splits.
 let lightBin = -1, wire = look === 'rays';
 const dropB = panel.querySelector<HTMLButtonElement>('.drop')!;

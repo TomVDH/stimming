@@ -4,8 +4,10 @@ title: 'Whiteout: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:whiteout
 created_at: 2026-12-14T09:10:11Z
-updated_at: 2026-12-14T10:39:05Z
+updated_at: 2026-12-14T20:07:30Z
 parent: stimming-e74b
 ---
 

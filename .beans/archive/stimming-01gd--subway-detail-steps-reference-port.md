@@ -3,10 +3,14 @@
 title: 'Subway: detail() steps reference port'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:subway
 created_at: 2026-11-16T08:39:14Z
-updated_at: 2026-11-16T09:40:00Z
+updated_at: 2026-12-14T20:10:15Z
 parent: stimming-3s8z
 ---
+
 
 Reference port for modularize adoption step 5 (docs/plans/modularize.md): detail() with steps. Subway (a Lab toy) drops its own slow-frame watch for shared/detail.js. Scope: the module proof only; no version, no toy doc, no type check for the page.
 

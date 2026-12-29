@@ -4,10 +4,13 @@ title: 'Train Ride: real woods from the national forest rasters'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T05:26:08Z
-updated_at: 2026-11-15T05:30:30Z
+updated_at: 2026-12-14T20:08:07Z
 parent: stimming-6z3j
 ---
+
 
 Replace the invented woods (fbm on slopes) with the real ones. Source: BAFU NFI forest mix rate (10 m, broadleaf share per stand) and NFI vegetation height model Sentinel 2025 (10 m), both on the swisstopo STAC as cloud-optimised GeoTIFFs. swissTLM3D (2.9 GB) is not needed.
 

@@ -4,10 +4,13 @@ title: 'Toy: BZ reaction'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:bz
 created_at: 2026-11-16T19:44:51Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:22Z
 parent: stimming-oh7b
 ---
+
 
 
 Build BZ reaction from docs/plans/bz.md (idea 3, tool-approved). Size S. It starts in the Lab, on Bar v3. A petri dish of the Belousov-Zhabotinsky reaction: rings pulse out from seeds; tap to seed, drag across a front to break it into spirals.

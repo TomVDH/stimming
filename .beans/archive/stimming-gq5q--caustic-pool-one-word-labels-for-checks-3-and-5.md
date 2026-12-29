@@ -4,10 +4,13 @@ title: 'Caustic pool: one-word labels for checks 3 and 5'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-06T04:54:48Z
-updated_at: 2026-12-06T04:57:51Z
+updated_at: 2026-12-14T20:12:07Z
 parent: stimming-a5rs
 ---
+
 
 Tom, 2026-12-05: "Keep the rules", then "Yes, apply all" (a5rs, Bar v3 check of 2026-12-05).
 

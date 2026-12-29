@@ -4,10 +4,13 @@ title: 'Railgun: capital ship'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:44:39Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:18Z
 parent: stimming-ugc4
 ---
+
 
 Build the enemy battleship target for Railgun. Spec: docs/plans/railgun-capital-ship.md. Plan: docs/plans/railgun-capital-ship-plan.md (8 tasks, subagent-driven).
 

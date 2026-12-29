@@ -3,9 +3,13 @@
 title: 'Toy: Schlieren candle'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:schlieren
 created_at: 2026-11-15T08:51:02Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:56Z
 ---
+
 
 Lab toy, group A (school and uni lab experiments), idea 122: heat shows as shimmering shadow; wave a hand to stir it.
 

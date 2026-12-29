@@ -4,10 +4,13 @@ title: 'East Van Alley: the cable shows behind the splice case''s near end'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T09:09:14Z
-updated_at: 2026-11-22T09:13:15Z
+updated_at: 2026-12-14T20:11:10Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-22 01:07): the camera facing end of the wire cylinder -- wire seem behind it vs coming through it.
 

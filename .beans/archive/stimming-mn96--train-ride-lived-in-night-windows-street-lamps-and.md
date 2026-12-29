@@ -4,9 +4,12 @@ title: 'Train Ride: lived-in night windows, street lamps and better headlights'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-10T10:51:43Z
-updated_at: 2026-11-10T16:14:02Z
+updated_at: 2026-12-14T20:11:36Z
 ---
+
 
 Tom, 2026-11-10: a subsession on the procedural buildings, their night windows, street lights and headlights. Belongs to Train Ride (stimming-6z3j). Branch claude/trainride-buildings-34be8d; PR to main.
 

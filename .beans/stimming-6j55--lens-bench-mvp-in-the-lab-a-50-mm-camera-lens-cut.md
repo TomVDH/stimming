@@ -5,7 +5,7 @@ status: in-progress
 type: feature
 priority: normal
 created_at: 2026-12-19T21:50:05Z
-updated_at: 2026-12-19T22:07:25Z
+updated_at: 2026-12-19T22:28:30Z
 ---
 
 Toy id `lens`. Stack type: Shader (raw WebGL2, the toy's own ray tracer). Plan: `docs/plans/lens.md`.
@@ -21,3 +21,10 @@ Tom, 2026-12-19: "can we have a workbench side-cut type of toy that does the stu
 - [ ] The picture on the sensor
 - [ ] Take it apart: pull, slide and re-glass an element
 - [ ] QA: 1280, 375 x 812, 812 x 375, reduced motion, hidden tab, idle sleep
+
+## Birdie blockout (Tom, 2026-12-19: "Birdie first")
+
+- [x] A wind-up brass bird hops down the bench, peers into the lens and runs down
+- [x] Its picture, traced through the glass, on a ground glass in place of the film
+- [x] Hold fires the flash and the bird holds still
+- [ ] Tom looks

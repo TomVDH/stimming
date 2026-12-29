@@ -4,10 +4,13 @@ title: 'Observatory: post-cut telescope simulator'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-22T11:01:56Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:41Z
 parent: stimming-wqq9
 ---
+
 
 After the pick cuts, a telescope simulator: the player drives the tube and the eyepiece, and sees a simulated view through the optics. Scope: a new module under observatory/src/sim/ with its own workbench page. No edits to view/cuts.ts or loop.ts until the cuts bean (stimming-746h) lands. Tom signs off the look and the Lab entry.
 

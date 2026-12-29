@@ -3,10 +3,14 @@
 title: 'Star Chart: the disk pass crashed Edge and Zen (D3D compile)'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:26:01Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:12Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-25: "it crashes on edge and zen -- earlier today we had great performance". Same cause as Tornado Alley: D3D11's compiler (FXC) on one huge program.
 

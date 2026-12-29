@@ -4,10 +4,13 @@ title: 'Toy: Lichtenberg burn'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:lichtenberg
 created_at: 2026-11-09T07:47:54Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:47Z
 parent: stimming-oh7b
 ---
+
 
 Build Lichtenberg burn from docs/plans/lichtenberg.md. It starts in the Lab. Press and hold: a blue-white DBM tree crawls from the finger, burns into a birch board and cools to embers. Raw WebGL2, Bar v2.
 

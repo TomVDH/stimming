@@ -3,10 +3,14 @@
 title: 'Planetarium: moons at today''s place along their orbits'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:56:22Z
-updated_at: 2026-12-08T01:56:22Z
+updated_at: 2026-12-14T20:06:49Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'can these moons be placed on accurate realistic distances from their parent', then 'Go to all'.
 

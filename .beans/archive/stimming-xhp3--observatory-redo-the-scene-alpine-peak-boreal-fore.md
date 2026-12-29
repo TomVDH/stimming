@@ -4,10 +4,13 @@ title: 'Observatory: redo the scene: alpine peak, boreal forest, switchback road
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-22T19:28:32Z
-updated_at: 2026-11-23T20:32:00Z
+updated_at: 2026-12-14T20:10:04Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom (2026-11-22): redo the hill, the hills, the woods and the access road. Reference: Pic du Midi de Bigorre (alpine ridge), with a boreal forest (Tom: 'i like a boreal forest though'). Road: switchbacks up the slope.

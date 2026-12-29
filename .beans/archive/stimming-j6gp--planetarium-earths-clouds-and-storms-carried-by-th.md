@@ -4,10 +4,13 @@ title: 'Planetarium: Earth''s clouds and storms carried by the fluid'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:31:57Z
-updated_at: 2026-12-07T06:07:00Z
+updated_at: 2026-12-14T20:09:05Z
 parent: stimming-aenj
 ---
+
 
 Tom: 'earth has passive storms etc (pls these need to e improved with the dynamci cloud layer etc was that addressed at all?)'.
 

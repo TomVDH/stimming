@@ -4,8 +4,10 @@ title: 'Heat putty: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:putty
 created_at: 2026-12-14T05:17:30Z
-updated_at: 2026-12-14T09:54:01Z
+updated_at: 2026-12-14T20:08:05Z
 parent: stimming-e74b
 ---
 

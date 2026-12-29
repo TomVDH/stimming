@@ -205,7 +205,7 @@
     "stage": null,
     "version": "1.5",
     "emblem": "shared/emblems/prism.svg",
-    "accent": "linear-gradient(100deg, oklch(0.74 0.2 28), oklch(0.9 0.18 100), oklch(0.86 0.2 145), oklch(0.84 0.13 215), oklch(0.74 0.17 300))",
+    "accent": "linear-gradient(100deg, oklch(0.78 0.16 300), oklch(0.8 0.12 255), oklch(0.85 0.13 205), oklch(0.87 0.18 150), oklch(0.91 0.17 105), oklch(0.85 0.14 65), oklch(0.78 0.13 25))",
     "sound": false,
     "access": {
       "flash": "none",
@@ -3990,10 +3990,11 @@
     "accent": "oklch(0.86 0.09 75)",
     "sound": false,
     "access": {
-      "flash": "none",
+      "flash": "soft",
       "flashOn": "input",
       "motor": [
-        "drag"
+        "drag",
+        "hold"
       ],
       "colour": "none",
       "sound": "extra",
@@ -6659,5 +6660,25 @@
     "tier": null,
     "sub": "Stimmings Lab",
     "slate": true
+  },
+  "depanneur": {
+    "name": "Dépanneur",
+    "nl": null,
+    "ipa": null,
+    "tag": null,
+    "tagNl": null,
+    "helpQuip": null,
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "linear-gradient(100deg, oklch(0.6 0.19 28), oklch(0.86 0.13 90))",
+    "sound": false,
+    "access": null,
+    "a11y": null,
+    "tech": null,
+    "tier": null,
+    "sub": "Stimmings Lab"
   }
 }

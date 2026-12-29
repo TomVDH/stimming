@@ -3,10 +3,14 @@
 title: 'Prism: sensor pictures beside their pads, tap to enlarge, band readout'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T20:18:43Z
-updated_at: 2026-11-09T20:18:43Z
+updated_at: 2026-12-14T20:06:51Z
 parent: stimming-ubwe
 ---
+
 
 Tom's third light-table UX slice (2026-11-09). Desktop first, responsive checked.
 

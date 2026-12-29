@@ -4,10 +4,13 @@ title: 'Window seat: physical sky, sun, moon and two-pass render'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-04T23:30:00Z
-updated_at: 2026-11-22T08:54:44Z
+updated_at: 2026-12-14T20:08:36Z
 parent: stimming-w1nd
 ---
+
 
 
 Round 5, phase 1. Tom approved the direction on 2026-11-04 and parked the build for budget.

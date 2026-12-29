@@ -4,10 +4,13 @@ title: 'Night catapult: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:catapult
 created_at: 2026-12-07T01:16:18Z
-updated_at: 2026-12-07T02:10:50Z
+updated_at: 2026-12-14T20:07:04Z
 parent: stimming-p0bu
 ---
+
 
 Idea 220, group C. Stack type: Compute (three.js 0.186.1 WebGPU, TSL). Id: catapult. Plan: docs/plans/catapult.md.
 

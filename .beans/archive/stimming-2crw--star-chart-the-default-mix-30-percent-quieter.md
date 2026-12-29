@@ -4,10 +4,13 @@ title: 'Star Chart: the default mix 30 percent quieter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T19:54:15Z
-updated_at: 2026-12-07T01:43:45Z
+updated_at: 2026-12-14T20:08:16Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-12-06: quieten the current default audio mix by 30%.
 

@@ -4,10 +4,13 @@ title: 'Star Chart: egg candidates per body'
 status: completed
 type: decision
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:17:03Z
-updated_at: 2026-11-25T09:35:54Z
+updated_at: 2026-12-14T20:10:52Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-25: "come up with the list per body that we can add -- be elaborate -- reference sci fi -- yet be realistic about how stylishly we can develop it". A plan only; Tom picks. Round 2 eggs bean: stimming-27rx.
 

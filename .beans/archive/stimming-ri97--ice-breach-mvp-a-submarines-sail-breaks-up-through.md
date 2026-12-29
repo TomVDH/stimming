@@ -3,10 +3,14 @@
 title: 'Ice breach: MVP, a submarine''s sail breaks up through pack ice'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:icebreach
 created_at: 2026-11-23T19:32:36Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:55Z
 parent: stimming-oh7b
 ---
+
 
 Idea 240 Ice breach, batch 9, grown to XXL. Tom, 2026-11-23: picked it as the XXL to start today; "we should have a sub model in buoy business -- go". Plan: docs/plans/icebreach.md. Stack type: Scene (three.js 0.170).
 

@@ -28,7 +28,7 @@ export function wayBack({ parts }) {
   const mm = document.createElement('span');
   mm.className = 'sg-mm';
   parts.forEach((p, k) => {
-    if (k) { const pipe = document.createElement('i'); pipe.className = 'sg-pipe'; pipe.innerHTML = letters('|'); mm.append(pipe); }
+    if (k) { const pipe = document.createElement('i'); pipe.className = 'sg-pipe'; pipe.setAttribute('aria-hidden', 'true'); pipe.innerHTML = letters('//'); mm.append(pipe); }
     const live = p.href || p.onClick;
     const a = document.createElement(live ? 'a' : 'span');
     a.className = `sg-go ${p.cls || ''} ${live ? '' : 'is-here'}`.trim();
@@ -76,11 +76,14 @@ export function wayBack({ parts }) {
     }
     return me === run;
   };
+  // The wordmark plays once a page; later hovers land the links at once.
+  let seen = false;
   const enter = async () => {
     if (RM.matches) { seq([[50, 1, 1]], 'menu'); el.toggleAttribute('data-landed', true); return; }
     // First the wordmark arrives as the bar does: the box lands, holds three frames and parts (Tom, 2026-11-30).
     // The wave starts at once; with its stagger it runs 36 frames, then the links come.
-    if (!await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1, 27]], 'mark')) return;
+    if (!seen && !await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1, 27]], 'mark')) return;
+    seen = true;
     // Then the links arrive as the bar does: the box lands, holds three frames, and parts over them.
     if (await seq([...LAND, [0, 1, 1, 3], [14, 1, 1], [32, 1, 1], [50, 1, 1]], 'menu')) el.toggleAttribute('data-landed', true);
   };

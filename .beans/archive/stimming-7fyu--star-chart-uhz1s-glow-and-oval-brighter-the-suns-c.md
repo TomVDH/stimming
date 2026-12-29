@@ -3,10 +3,14 @@
 title: 'Star Chart: UHZ1''s glow and oval brighter; the Sun''s corona and haze drawn pale'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T07:42:41Z
-updated_at: 2026-12-07T07:42:41Z
+updated_at: 2026-12-14T20:09:08Z
 parent: stimming-e35i
 ---
+
 
 Audit pair 17 (stimming-4vft low rows).
 

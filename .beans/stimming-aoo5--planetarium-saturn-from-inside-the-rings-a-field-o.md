@@ -4,10 +4,13 @@ title: 'Planetarium: Saturn from inside the rings, a field of ice blocks'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:57Z
-updated_at: 2026-12-07T10:08:05Z
+updated_at: 2026-12-14T20:11:28Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'we still are lacking a shot or a cut from within saturns rings -- so we have blocks -- was that done at all?'. It was not: the rings are a slab with a radial profile, ringlets, wakes and glitter, and the plan (3b) left out a particle field.
 

@@ -4,9 +4,12 @@ title: 'Toy: Sonar'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:sonar
 created_at: 2026-11-04T15:00:00Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:13:01Z
 ---
+
 
 Build Sonar from docs/toy-dev-plan.md, section 2. Military realism: a red low-light phosphor console. It starts in the Lab.
 

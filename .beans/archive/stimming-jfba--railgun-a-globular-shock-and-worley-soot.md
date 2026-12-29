@@ -4,10 +4,13 @@ title: 'Railgun: a globular shock and Worley soot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T08:11:48Z
-updated_at: 2026-11-15T08:13:32Z
+updated_at: 2026-12-14T20:06:28Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15), on the blast: a globular shockwave emanating out as a sphere, and a more Worley, spherical explosion volume, smartly shaded.
 

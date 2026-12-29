@@ -4,10 +4,13 @@ title: 'Soup surface: fat beads that merge and split'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:10Z
-updated_at: 2026-11-17T03:23:31Z
+updated_at: 2026-12-14T20:13:39Z
 parent: stimming-fskg
 ---
+
 
 Fat (aux g) gathers into round beads; the stir pulls them apart, calm lets them merge.
 

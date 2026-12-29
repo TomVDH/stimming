@@ -4,10 +4,13 @@ title: 'Tornado alley: power line sparks, swaying wires, near wheat, plain geome
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T07:41:24Z
-updated_at: 2026-11-17T08:16:54Z
+updated_at: 2026-12-14T20:11:48Z
 parent: stimming-dwwg
 ---
+
 
 Lead session's task. 1) Tornadoes may cross 1-2 km out; a funnel touching the power line throws sparks, a flash, a snapped or sagging wire, poles that lean or fall by F. 2) Wires bob and sway with Wind, storm and near tornadoes. 3) Near wheat: denser stalks and heads with depth and self-shadow, travelling gust waves. 4) Far plain: shelterbelts, lone trees, far farmsteads, grain bins, fence lines; hazed and cheap.
 

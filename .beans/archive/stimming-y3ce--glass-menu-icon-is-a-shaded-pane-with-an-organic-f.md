@@ -4,10 +4,13 @@ title: 'Glass: menu icon is a shaded pane with an organic fracture'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T22:16:27Z
-updated_at: 2026-11-03T22:17:02Z
+updated_at: 2026-12-14T20:09:15Z
 parent: stimming-x6ef
 ---
+
 
 Tom picked Fracture 2 from the live preview: the flat redo of the current icon, without the spider web.
 

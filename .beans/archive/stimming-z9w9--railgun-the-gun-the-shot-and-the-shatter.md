@@ -4,10 +4,13 @@ title: 'Railgun: the gun, the shot and the shatter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-10T09:08:22Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:18Z
 parent: stimming-f793
 ---
+
 
 Take Railgun further in five areas (Tom): the gun, the muzzle effects, the projectile, the incoming threats, the explosion on destruction. A task, not a feature: beans allows no feature under a feature. Branch: claude/railgun-shot-99c65f, PR to main.
 The smoke tail is approved ("sublime"): keep its look; any change shows Tom a before/after still first.

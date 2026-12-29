@@ -4,10 +4,13 @@ title: 'Soup surface: skin tears into rafts, then heals'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:12Z
-updated_at: 2026-11-17T22:09:40Z
+updated_at: 2026-12-14T20:13:29Z
 parent: stimming-fskg
 ---
+
 
 A stir tears the set skin (aux b) into floating rafts with torn edges; calm soup heals it.
 

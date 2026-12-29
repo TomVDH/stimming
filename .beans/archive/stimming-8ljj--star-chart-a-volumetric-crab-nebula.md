@@ -4,10 +4,13 @@ title: 'Star Chart: a volumetric Crab Nebula'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:37:02Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:49Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-25, on the first Crab: "crab looks cheap -- volumetrics scale -- pizzaz dude if too ambitious bean t".
 

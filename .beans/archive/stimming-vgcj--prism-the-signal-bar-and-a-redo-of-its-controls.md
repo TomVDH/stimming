@@ -3,12 +3,16 @@
 title: 'Prism: the Signal bar and a redo of its controls'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-17T08:54:08Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:24Z
 parent: stimming-a5rs
 blocked_by:
     - stimming-hvtr
 ---
+
 
 One of the first ten (Tom, 2026-11-17, epic stimming-a5rs). The toy takes the Signal bar and gets its controls and menus redone in the same pass, clean and neat.
 

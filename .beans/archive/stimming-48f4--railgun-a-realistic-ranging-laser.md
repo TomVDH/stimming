@@ -4,10 +4,13 @@ title: 'Railgun: a realistic ranging laser'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:57:48Z
-updated_at: 2026-11-16T19:46:12Z
+updated_at: 2026-12-14T20:06:39Z
 parent: stimming-f793
 ---
+
 
 Make the ranging laser read as a real rangefinder. Tom, 2026-11-12: today it is just a red line. A different colour, a different pattern, and a strobe section that ranges the speed.
 

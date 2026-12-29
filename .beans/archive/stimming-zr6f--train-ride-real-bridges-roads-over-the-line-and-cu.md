@@ -3,10 +3,14 @@
 title: 'Train Ride: real bridges, roads over the line, and curves'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T08:04:57Z
-updated_at: 2026-11-15T08:04:57Z
+updated_at: 2026-12-14T20:10:39Z
 parent: stimming-6z3j
 ---
+
 
 Tom, 2026-11-15: bridges and curves, from the Train Ride chat's list of next steps.
 

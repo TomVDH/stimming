@@ -4,10 +4,13 @@ title: 'Observatory: cuts on a 2.39:1 letterbox'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:51:45Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:30Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom, 2026-11-17: the cuts want a letterbox, and the scene framed for it. He picked 2.39:1.

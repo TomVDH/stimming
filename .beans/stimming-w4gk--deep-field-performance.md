@@ -4,10 +4,13 @@ title: 'Deep Field: performance'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T10:21:02Z
-updated_at: 2026-12-07T10:21:02Z
+updated_at: 2026-12-14T20:06:36Z
 parent: stimming-f492
 ---
+
 
 Tom (2026-12-07, after the main shelf move): "performance bad -- open bean for later".
 Not measured yet. Work on it later, one perf change at a time, judged live in motion with Tom.

@@ -4,10 +4,13 @@ title: 'Planetarium: Mars'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:11:39Z
-updated_at: 2026-12-07T08:30:16Z
+updated_at: 2026-12-14T20:11:06Z
 parent: stimming-f492
 ---
+
 
 A Rocky world in Planetarium (Tom, 2026-12-06). Polar caps, dust, thin air at the limb. No moons yet.
 

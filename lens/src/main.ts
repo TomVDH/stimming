@@ -5,7 +5,9 @@ import { onContextLoss } from '../../shared/gl.js';
 import { moduleRows, readRows } from '../../shared/devrows.js';
 import { STOPS, EXT_MAX, stopRadius } from './optics.ts';
 import { RINGS } from './barrel.ts';
-import { lightLines } from './light.ts';
+import { lightLines, blur } from './light.ts';
+import { makeBird } from './bird.ts';
+import { TABLE_Y } from './shaders.ts';
 import { createRenderer } from './render.ts';
 import type { Renderer, Vec3, View, Look, Post } from './render.ts';
 
@@ -14,31 +16,33 @@ const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 
 /* ---------- state ---------- */
 // focus runs from 0, far, to 1, the nearest. stopAt runs along STOPS.
-const want = { focus: 0, stopAt: 0, yaw: -0.40, pitch: 0.19 };
+const want = { focus: 0.605, stopAt: 0, yaw: 0.97, pitch: 0.16 };
 const now = { ...want };
 const START = { ...want };
-const look: Look = { satin: 0.02, frost: 0.055, key: 7, fill: 2.4, rim: 7, line: 0.5, width: 0.11, scatter: 0.5 };
+const look: Look = { satin: 0.02, frost: 0.055, key: 7, fill: 2.4, rim: 7, line: 0.5, width: 0.11, scatter: 0.5, bird: 1, show: 1.3 };
 const post: Post = { threshold: 0.7, cap: 8, levels: 5, strength: 0.22, vig: 0.35, vigIn: 0.5, grain: 0, exposure: 1 };
 
 /* ---------- bar ---------- */
 const LOOK_ROWS: [keyof Look, string, number, number, number][] = [
   ['satin', 'Satin', 0, 0.12, 0.001], ['frost', 'Frost', 0, 0.6, 0.005], ['scatter', 'Scatter', 0, 3, 0.01],
   ['line', 'Light', 0, 3, 0.01], ['width', 'Line width', 0.02, 0.5, 0.005],
+  ['bird', 'Bird lamp', 0, 4, 0.05], ['show', 'Picture', 0, 5, 0.05],
   ['key', 'Key lamp', 0, 20, 0.1], ['fill', 'Fill lamp', 0, 10, 0.1], ['rim', 'Side lamp', 0, 20, 0.1],
 ];
 const stopName = (i: number) => `f/${STOPS[i]}`;
 const ui = initPage({ id: 'lens', silent: true, bar: {
   choice: { label: 'Aperture', options: STOPS.map((_, i) => ({ value: String(i), label: stopName(i), key: String(i + 1) })), value: '0', onPick: v => { want.stopAt = Number(v); poke(); } },
-  slider: { label: 'Focus', min: 0, max: 1, step: 0.005, value: 0, onInput: v => { want.focus = v; poke(); } },
+  slider: { label: 'Focus', min: 0, max: 1, step: 0.005, value: START.focus, onInput: v => { want.focus = v; poke(); } },
+  actions: [{ verb: 'flash', key: 'Space', hold: true, onDown: () => shoot(true), onUp: () => shoot(false) }],
   quality: true,
-  reset: () => { Object.assign(want, START); ui.choice?.set('0'); ui.slider?.set(0); poke(); },
+  reset: () => { Object.assign(want, START); ui.choice?.set('0'); ui.slider?.set(START.focus); poke(); },
   dev: [
     ...LOOK_ROWS.map(([k, label, min, max, step]): SettingRow => ({ type: 'slider', id: `look.${k}`, group: 'Lens bench', label, min, max, step, value: look[k], persist: true, onInput: v => { look[k] = v; poke(); } })),
     ...moduleRows('glow', { ...post }, (k, v) => { post[k as keyof Post] = v; poke(); }) as SettingRow[],
     ...moduleRows('grade', { ...post }, (k, v) => { post[k as keyof Post] = v; poke(); }, { only: ['vig', 'vigIn', 'grain'] }) as SettingRow[],
     ...moduleRows('output', { ...post }, (k, v) => { post[k as keyof Post] = v; poke(); }) as SettingRow[],
   ],
-  help: [['drag', 'Turn it', 'Focus ring'], ['drag', 'Turn it', 'Aperture ring'], ['drag', 'Look round', 'Table'], ['← →', 'Focus'], ['home', 'Reset the view']],
+  help: [['drag', 'Turn it', 'Focus ring'], ['drag', 'Turn it', 'Aperture ring'], ['drag', 'Look round', 'Table'], ['hold', 'Fire the flash; the bird holds still'], ['← →', 'Focus'], ['home', 'Reset the view']],
 } });
 for (const [k] of LOOK_ROWS) look[k] = Number(ui.setting(`look.${k}`)?.value ?? look[k]);
 const postValues = post as unknown as Record<string, number>;
@@ -69,13 +73,15 @@ function resize() {
 }
 
 /* ---------- camera ---------- */
-// A long lens from the front of the bench, aimed at the middle of the light path.
-const AIM: Vec3 = [24, -6, 0], TAN = 0.15;
+// From behind the ground glass, the eye looks down the bench to the bird.
+const AIM: Vec3 = [9, -4, 27];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm = (a: Vec3): Vec3 => { const l = Math.hypot(...a); return [a[0] / l, a[1] / l, a[2] / l]; };
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function view(): View {
-  const asp = W / H, tall = 39 / TAN, wide = 56 / (TAN * asp), far = Math.max(tall, wide);
+  // The side view moves closer.
+  const asp = W / H, k = clamp((now.yaw - 0.2) / 0.9), far = 165 + 50 * k * k * (3 - 2 * k);
+  const TAN = Math.max(0.295, 0.47 / asp);
   const c = Math.cos(now.pitch);
   const eye: Vec3 = [AIM[0] + far * Math.sin(now.yaw) * c, AIM[1] + far * Math.sin(now.pitch), far * Math.cos(now.yaw) * c];
   const fwd = norm(sub(AIM, eye)), right = norm(cross(fwd, [0, 1, 0]));
@@ -96,12 +102,24 @@ let raf = 0, last = 0;
 type Ring = '' | 'focus' | 'aperture';
 let lineKey = '', hot = '' as Ring;
 const SAMPLES = 96;
+// The picture on the ground glass is out of date.
+let fresh = true;
+// The flash: its light, whether it is held, and when it last fired.
+let flash = 0, held = false, fired = -1e9;
+function shoot(on: boolean) {
+  if (on === held) return;
+  held = on;
+  // Two flashes stay at least 0.7 s apart.
+  if (on && performance.now() - fired > 700) { fired = performance.now(); flash = reduced() ? 0.35 : 1; }
+  poke();
+}
 const shiftNow = () => -EXT_MAX * now.focus;
 const stopNow = () => {
   const i = Math.min(STOPS.length - 2, Math.floor(now.stopAt)), k = now.stopAt - i;
   return stopRadius(STOPS[i] * (STOPS[i + 1] / STOPS[i]) ** k);
 };
-function poke() { R?.reset(); start(); }
+const bird = makeBird(reduced());
+function poke() { bird.wind(); fresh = true; R?.reset(); start(); }
 function start() { if (!raf && visible && R) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function stop() { cancelAnimationFrame(raf); raf = 0; }
 
@@ -122,17 +140,23 @@ let cost = 9;
 function render(moving: boolean) {
   if (!R) return;
   const part = moving && cost > 5 ? (low ? 0.55 : 0.75) : 1;
-  const shift = shiftNow(), stopR = stopNow(), key = `${shift}|${stopR}|${look.line}`;
-  if (key !== lineKey) { lineKey = key; R.lines(lightLines(shift, stopR, look.line)); }
+  const shift = shiftNow(), stopR = stopNow(), b = bird.pose, gain = look.line * (1 + 2.5 * flash), key = `${shift}|${stopR}|${gain}|${b.x}|${b.y}|${b.yaw}`;
+  if (key !== lineKey) {
+    lineKey = key;
+    // The light leaves the top of its head and its toes.
+    const foot = TABLE_Y + b.y + 2, face = Math.cos(b.yaw);
+    R.lines(lightLines([[b.x + 16 * face, foot + 86 * b.sq], [b.x + 12 * face, foot]], shift, stopR, gain));
+  }
   const ring = hot === 'focus' ? RINGS.focus : hot === 'aperture' ? RINGS.aperture : null;
   const off = ring?.moves ? shift : 0;
   R.draw({
-    view: view(), look, post, shift, stop: stopR,
+    view: view(), look, post, shift, stop: stopR, bird: b, flash, blur: blur(b.x, shift, stopR), fresh,
     turn: now.focus * 4.6, irisTurn: now.stopAt * 0.16,
     hot: ring ? [ring.x0 + off, ring.x1 + off] : [1, 0],
     part, passes: Math.max(1, Math.min(8, Math.floor(9 / Math.max(cost * part * part, 1)))),
     bounce: 12, steps: low ? 24 : 36, shadow: low ? 8 : 16,
   });
+  fresh = false;
   if (R.cost > 0) cost = R.cost / (part * part);
 }
 let wasMoving = false;
@@ -143,15 +167,20 @@ function loop(t: number) {
   let moving = false;
   try {
     moving = step(dt);
+    // The bird holds still while the flash is held.
+    if (!held && bird.step(dt)) moving = true;
+    const rest = held ? 0.3 : 0;
+    if (Math.abs(flash - rest) > 1e-3 && (flash > rest || held)) { flash = rest + (flash - rest) * Math.exp(-dt / 0.22); moving = true; } else if (!held) flash = 0;
+    if (moving) fresh = true;
     // A change of trace size starts a fresh picture.
     if (moving || wasMoving) R?.reset();
     wasMoving = moving;
-    render(moving);
+    if (moving || (R && R.samples < SAMPLES)) render(moving);
     watchSlow(dt, moving);
     everShown = everShown || !gl?.isContextLost();
   } finally {
-    // A finished picture needs no more frames.
-    if (visible && R && (moving || R.samples < SAMPLES)) raf = requestAnimationFrame(loop);
+    // A finished picture and a run-down bird need no more frames.
+    if (visible && R && (moving || !bird.asleep || R.samples < SAMPLES)) raf = requestAnimationFrame(loop);
   }
 }
 // Slow frames for 2 s step the trace down once.
@@ -170,6 +199,7 @@ function ringAt(e: PointerEvent): Ring {
   const on = (z: typeof RINGS.focus) => { const s = z.moves ? off : 0; return x > z.x0 + s && x < z.x1 + s && r > z.r0 - 1 && r < z.r1 + 2.5; };
   return on(RINGS.aperture) ? 'aperture' : on(RINGS.focus) ? 'focus' : '';
 }
+let downX = 0, downY = 0, holdTimer = 0;
 let pid = -1, grab = '' as Ring | 'view', px = 0, py = 0, from = 0;
 const setHot = (h: Ring) => { if (h === hot) return; hot = h; stage.dataset.hot = h; poke(); };
 canvas.addEventListener('pointerdown', e => {
@@ -179,17 +209,21 @@ canvas.addEventListener('pointerdown', e => {
   px = e.clientX; py = e.clientY;
   setHot(ringAt(e));
   grab = hot || 'view';
+  downX = px; downY = py;
+  if (grab === 'view') holdTimer = window.setTimeout(() => shoot(true), 260);
   from = grab === 'focus' ? want.focus : want.stopAt;
   stage.classList.add('grab');
 });
 canvas.addEventListener('pointermove', e => {
   if (pid < 0) { if (e.pointerType === 'mouse') setHot(ringAt(e)); return; }
   if (e.pointerId !== pid) return;
+  // A press turns into a drag after 8 px.
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) clearTimeout(holdTimer);
   const dy = e.clientY - py, dx = e.clientX - px;
   if (grab === 'view') {
     px = e.clientX; py = e.clientY;
-    want.yaw = clamp(want.yaw - dx * 0.005, -0.9, 0.9);
-    want.pitch = clamp(want.pitch + dy * 0.004, 0.02, 0.8);
+    want.yaw = clamp(want.yaw - dx * 0.005, -0.6, 1.4);
+    want.pitch = clamp(want.pitch + dy * 0.004, 0.02, 0.6);
   } else if (grab === 'focus') {
     // A drag up or to the right turns the ring toward near.
     want.focus = clamp(from + (dx - dy) / 260);
@@ -203,6 +237,8 @@ canvas.addEventListener('pointermove', e => {
 function letGo(e: PointerEvent) {
   if (e.pointerId !== pid) return;
   pid = -1;
+  clearTimeout(holdTimer);
+  shoot(false);
   // The aperture ring clicks into its nearest stop.
   if (grab === 'aperture') want.stopAt = Math.round(want.stopAt);
   grab = '';
@@ -256,6 +292,6 @@ else {
     canvas.classList.add('on');
     markReady();
     start();
-    if (new URLSearchParams(location.search).has('qa')) void import('./qa.ts').then(q => q.hook({ want, now, look, post, render, poke, renderer: () => R }));
+    if (new URLSearchParams(location.search).has('qa')) void import('./qa.ts').then(q => q.hook({ bird, shoot, expose: () => { fresh = true; }, want, now, look, post, render, poke, renderer: () => R }));
   }).catch(fail);
 }

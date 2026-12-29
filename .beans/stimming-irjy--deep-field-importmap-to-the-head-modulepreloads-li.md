@@ -4,10 +4,13 @@ title: 'Deep Field: importmap to the head, modulepreloads, libs mark'
 status: todo
 type: bug
 priority: high
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:37Z
-updated_at: 2026-12-13T09:58:37Z
+updated_at: 2026-12-14T20:13:06Z
 parent: stimming-f492
 ---
+
 
 deepfield/index.html puts the importmap at the end of body with no modulepreload, and main.ts never calls stage('libs'). Steps 1 to 3 of docs/plans/loading.md.
 

@@ -3,10 +3,14 @@
 title: 'Prism: carry from the tray, size grip, wider sizes'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T19:43:40Z
-updated_at: 2026-11-09T19:43:40Z
+updated_at: 2026-12-14T20:10:05Z
 parent: stimming-ubwe
 ---
+
 
 Tom's first light-table UX slice (2026-11-09): adding and sizing.
 

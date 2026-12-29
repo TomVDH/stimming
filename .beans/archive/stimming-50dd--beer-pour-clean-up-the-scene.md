@@ -4,9 +4,12 @@ title: 'Beer pour: clean up the scene'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-30T07:55:16Z
-updated_at: 2026-11-30T08:32:24Z
+updated_at: 2026-12-14T20:08:08Z
 ---
+
 
 Tom, 2026-11-30: clean up the bottle cap, the beer in the bottles, the pour, the decapping, the mist (from the fire shader's smoke), a contact shadow and AO under the glass, and a still room when the glass tilts. One visual change at a time, each judged by Tom.
 

@@ -3,10 +3,14 @@
 title: 'Railgun: bow shock, far blast light, clouds for the new scale'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T10:03:35Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:32Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): redo the bow shock so it grows more intense and bright as the rock nears impact; the explosion lights the far ranges subtly, as it lights the clouds; distribute the clouds better for the new scale.
 

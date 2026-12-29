@@ -4,10 +4,13 @@ title: 'Star Chart: the sound rests at 28 s idle and cuts at 90 s'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T02:54:02Z
-updated_at: 2026-11-25T18:21:11Z
+updated_at: 2026-12-14T20:11:21Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-24: "after about 15s the soundtrack reduces volume by 5 db -- upon click or activation it will slowly come to its reg volume as well".
 

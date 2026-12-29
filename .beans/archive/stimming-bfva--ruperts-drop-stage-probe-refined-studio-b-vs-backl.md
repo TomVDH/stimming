@@ -4,10 +4,13 @@ title: 'Rupert''s drop: stage probe, refined studio (B) vs backlit lightbox (A)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rupert
 created_at: 2026-11-16T22:57:20Z
-updated_at: 2026-11-16T23:02:21Z
+updated_at: 2026-12-14T20:10:40Z
 parent: stimming-2gnm
 ---
+
 
 Tom: the toy looks and feels cheap. Target: real high-speed footage look. First step: pick the stage. Throwaway lab page rupert/stagelab.html with a switch between a refined dark studio (B) and a backlit lightbox (A), both on today's drop.
 

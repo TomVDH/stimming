@@ -4,10 +4,13 @@ title: 'Star Chart: smooth the black hole clouds'' grain (frame blend)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T18:33:52Z
-updated_at: 2026-12-06T18:58:59Z
+updated_at: 2026-12-14T20:10:09Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-12-06: refine the filtering, blending and denoising of the black hole volumetrics. He picked V1.
 

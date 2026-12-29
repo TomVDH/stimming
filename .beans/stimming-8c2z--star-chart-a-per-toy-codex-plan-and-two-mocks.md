@@ -4,9 +4,12 @@ title: 'Star Chart: a per-toy codex, plan and two mocks'
 status: todo
 type: task
 priority: deferred
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:22:18Z
-updated_at: 2026-12-06T23:36:52Z
+updated_at: 2026-12-14T20:11:47Z
 ---
+
 
 Tom (2026-12-06): "these icons will serve all sorts of purposes -- some for menu, some for in ui -- but I think we want a little codex per toy here that can benefit from them -- e.g. for popular names, did you knows and all sorts of fun things -- like a glossary".
 

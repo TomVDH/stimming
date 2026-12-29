@@ -4,10 +4,13 @@ title: 'Menu: Boomerang tile in Slate, with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:boomerang
 created_at: 2026-12-07T00:26:19Z
-updated_at: 2026-12-07T00:27:47Z
+updated_at: 2026-12-14T20:08:47Z
 parent: stimming-0u78
 ---
+
 
 Tom, 2026-12-06: "Add the tile". A menu change (hard rule 3). Icon A, shaded object, per icons/AGENTS.md.
 

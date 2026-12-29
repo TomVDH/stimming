@@ -3,10 +3,14 @@
 title: 'Star Chart: crackle when switching stars'
 status: completed
 type: bug
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:50:17Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:08Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-25: "crackle in between switching stars still".
 

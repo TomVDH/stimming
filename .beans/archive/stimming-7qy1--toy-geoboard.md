@@ -4,10 +4,13 @@ title: 'Toy: Geoboard'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:geoboard
 created_at: 2026-11-22T20:09:30Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:20Z
 parent: stimming-oh7b
 ---
+
 
 Build Geoboard (idea 24, group D, a fidget) as a Lab toy: an MVP at high fidelity, Bar v3. Stretch rubber bands across pegs; pluck a straight run to twang. Plan: docs/plans/geoboard.md.
 

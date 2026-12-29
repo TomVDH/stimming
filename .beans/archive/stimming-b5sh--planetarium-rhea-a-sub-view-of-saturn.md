@@ -3,10 +3,14 @@
 title: 'Planetarium: Rhea, a sub-view of Saturn'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:44:12Z
-updated_at: 2026-12-08T02:44:12Z
+updated_at: 2026-12-14T20:07:19Z
 parent: stimming-f492
 ---
+
 
 
 Tom, 2026-12-07: 'Go' (Rhea first of the Saturn moons: Rhea, Dione, Tethys, Mimas, Iapetus, one per commit). Own shader file `world/rhea.ts`; map baked and preloaded with the boot maps.

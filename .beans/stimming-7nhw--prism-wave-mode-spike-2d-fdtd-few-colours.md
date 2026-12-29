@@ -4,8 +4,10 @@ title: 'Prism: wave mode spike (2D FDTD, few colours)'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-14T06:08:11Z
-updated_at: 2026-12-14T06:10:06Z
+updated_at: 2026-12-14T20:06:24Z
 parent: stimming-mu4k
 ---
 

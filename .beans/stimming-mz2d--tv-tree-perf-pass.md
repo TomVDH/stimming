@@ -4,9 +4,12 @@ title: 'TV tree: perf pass'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-12-07T03:52:09Z
-updated_at: 2026-12-07T04:01:34Z
+updated_at: 2026-12-14T20:10:58Z
 ---
+
 
 Tom, 2026-12-06: 'tv tree has performance issues' then 'Performance first'. Follows stimming-47vn.
 

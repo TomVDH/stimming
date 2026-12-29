@@ -3,10 +3,14 @@
 title: OPTICS · More probe cameras, from every agency
 status: draft
 type: feature
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:15:42Z
-updated_at: 2026-12-08T06:15:42Z
+updated_at: 2026-12-14T20:13:25Z
 parent: stimming-epwx
 ---
+
 
 Tom, 2026-12-07: 'perhaps we can expand probe optics that may not necessarily pertain to these missions -- like chinese, indian, ESA and japanese craft'.
 

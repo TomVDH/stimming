@@ -4,9 +4,12 @@ title: 'Toy: Smoke ring cannon'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:vortex
 created_at: 2026-11-09T07:48:01Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:10Z
 ---
+
 
 Smoke ring cannon (`vortex`, Lab). Vortex rings of smoke fly through haze; a laser light sheet cuts a bright plane, and each ring flares as it crosses it. Plan: docs/plans/vortex.md (vortex filaments, Biot-Savart on the CPU; smoke particles advected on the GPU).
 

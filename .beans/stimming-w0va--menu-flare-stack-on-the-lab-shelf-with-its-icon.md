@@ -4,9 +4,12 @@ title: 'Menu: Flare stack on the Lab shelf with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T09:28:25Z
-updated_at: 2026-11-30T10:23:30Z
+updated_at: 2026-12-14T20:11:05Z
 ---
+
 
 Tom, 2026-11-30: 'ICON TIME PLS', after my offer to put Flare stack on the Lab shelf with icon round 3, A. A menu change: the Lab tile in index.html and the live icon in the menu script, from icons/spike-flarestack-3.html (A).
 

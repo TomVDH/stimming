@@ -4,10 +4,13 @@ title: 'East Van: windows, the skate shop corner, a wider Corner with East 3rd'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:18:16Z
-updated_at: 2026-11-15T06:25:00Z
+updated_at: 2026-12-14T20:06:20Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-14: strange details on the windows; the skate shop is a corner store; widen the circle and get more of East 3rd.
 

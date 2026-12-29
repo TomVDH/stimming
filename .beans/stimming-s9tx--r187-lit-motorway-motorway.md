@@ -10,12 +10,14 @@ tags:
     - shelf:lab
     - tier:t2
     - score:9
+    - toy:motorway
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-14T20:11:34Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Lit motorway to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

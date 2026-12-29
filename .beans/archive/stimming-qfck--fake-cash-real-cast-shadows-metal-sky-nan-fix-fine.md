@@ -4,9 +4,12 @@ title: 'Fake Cash: real cast shadows, Metal sky NaN fix, fine foil/window shadin
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-11-26T18:19:27Z
-updated_at: 2026-11-26T19:17:18Z
+updated_at: 2026-12-14T20:11:52Z
 ---
+
 
 Polish pass from Tom's live review:
 - [x] Fix pow(negative, 2.0) NaN bug on Metal/ANGLE that poisoned whimsical sky backdrop to gray/black

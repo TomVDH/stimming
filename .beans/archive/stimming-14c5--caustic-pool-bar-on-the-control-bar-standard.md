@@ -4,10 +4,13 @@ title: 'Caustic pool: bar on the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-11-03T20:34:04Z
-updated_at: 2026-11-03T20:38:29Z
+updated_at: 2026-12-14T20:11:07Z
 parent: stimming-848s
 ---
+
 
 Tom: bring the Caustic pool bar to the Control bar standard in AGENTS.md (a8a95fd).
 

@@ -4,10 +4,13 @@ title: 'Spike: Cloud tube funnel (deck cloud pulled down)'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T06:49:00Z
-updated_at: 2026-11-17T07:13:27Z
+updated_at: 2026-12-14T20:13:20Z
 parent: stimming-dwwg
 ---
+
 
 Tom asked: can the funnel be the deck cloud shader stretched and tubed down? Probe it behind a Dev row, Funnel: Shells / Cloud tube, default Shells.
 

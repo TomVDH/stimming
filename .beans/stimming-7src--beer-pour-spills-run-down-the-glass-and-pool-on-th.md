@@ -4,9 +4,12 @@ title: 'Beer pour: spills run down the glass and pool on the bar'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-30T08:32:16Z
-updated_at: 2026-11-30T08:32:16Z
+updated_at: 2026-12-14T20:07:14Z
 ---
+
 
 Tom, 2026-11-30: yes. Today a spill (slosh past the rim, head over the rim) removes beer from the model (swirl.spilt) and draws nothing.
 

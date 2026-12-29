@@ -7,9 +7,11 @@ priority: normal
 tags:
     - strand:fx
     - lane:claude
+    - toy:jethover
 created_at: 2026-12-08T08:12:57Z
-updated_at: 2026-12-08T08:27:39Z
+updated_at: 2026-12-14T20:13:25Z
 ---
+
 
 Tom, 2026-12-08: "can the jet hover be brought in the shared fx"; picked "shared/jet.js, then a card".
 

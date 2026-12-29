@@ -4,10 +4,13 @@ title: 'Star Chart: normalize choir volume for all bodies'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-26T19:16:33Z
-updated_at: 2026-11-26T21:57:24Z
+updated_at: 2026-12-14T20:11:23Z
 parent: stimming-e35i
 ---
+
 
 Normalize choir, tap, and glow loudness (NORM, TAPNORM, GLOWNORM) across all 51 Star Chart bodies, replacing unmeasured relative fallbacks and stale copy-overs on the newer additions.
 

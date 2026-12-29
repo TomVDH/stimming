@@ -4,8 +4,10 @@ title: 'Magnet balls: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:magnet
 created_at: 2026-12-13T23:06:45Z
-updated_at: 2026-12-14T03:46:37Z
+updated_at: 2026-12-14T20:08:54Z
 parent: stimming-e74b
 ---
 

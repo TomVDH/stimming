@@ -4,10 +4,13 @@ title: 'Star Chart: sound on by default, and any key wakes it'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:10:13Z
-updated_at: 2026-11-25T09:11:05Z
+updated_at: 2026-12-14T20:10:01Z
 parent: stimming-e35i
 ---
+
 
 Tom (2026-11-25): sound seems to need a cycle of the mute button; turn it on by default; a boot without sound must mute properly.
 

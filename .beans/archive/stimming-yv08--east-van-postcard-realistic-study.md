@@ -4,10 +4,13 @@ title: 'East Van postcard: realistic study'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T04:24:49Z
-updated_at: 2026-11-15T04:53:55Z
+updated_at: 2026-12-14T20:13:45Z
 parent: stimming-guw5
 ---
+
 
 Question: what does a realistic postcard cost, and does it beat the block-out?
 

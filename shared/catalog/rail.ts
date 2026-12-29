@@ -1,9 +1,9 @@
 // Catalog kit: the zoom rail, ported from Star Chart's.
 // A dashed left half for the close views, a pip at the full view, a plain right half for the pull back. No words.
 // It shows while the zoom moves and leaves 1.4 s after it stops.
+// It is a live nudge line: the rail, then the zoom's name (Tom, 2026-12-14).
 // A tap on the line glides the zoom there.
-
-const RM = matchMedia('(prefers-reduced-motion: reduce)');
+import { nudgeLive } from '../nudge.js';
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string) {
   const el = document.createElement(tag);
@@ -41,7 +41,6 @@ export function makeRail(o: RailOptions) {
   const zAt = (p: number) => p <= 0.5 ? 2 * p * o.mid : p <= 1 ? o.mid + (2 * p - 1) * (o.max - o.mid) : o.max + (p - 1) / DEEP_W * (deep - o.max);
 
   const el = h('div', 'cat-rail');
-  el.hidden = true;
   el.setAttribute('role', 'slider');
   el.setAttribute('aria-label', 'Zoom');
   el.setAttribute('aria-valuemin', '0');
@@ -74,14 +73,13 @@ export function makeRail(o: RailOptions) {
     const top = el.classList.contains('is-deep') ? 1 + DEEP_W : 1;
     o.onPick(zAt(Math.min(top, Math.max(0, (e.clientX - r.left) / r.width))));
   });
-  o.frame.append(el);
+  // The line shows at once and takes a press; it stands just over the bar.
+  const live = nudgeLive(el, { now: true, cls: 'is-rail', touch: true });
 
   let timer: ReturnType<typeof setTimeout> | undefined, held = false;
   function hide() {
     clearTimeout(timer);
-    if (el.hidden) return;
-    el.classList.add('is-leaving');
-    timer = setTimeout(() => { el.hidden = true; el.classList.remove('is-leaving'); }, RM.matches ? 0 : 100);
+    live.hide();
   }
   const later = () => {
     clearTimeout(timer);
@@ -93,15 +91,14 @@ export function makeRail(o: RailOptions) {
   return {
     // The mark stands at z; screen readers hear where the zoom is going.
     show(z: number, to: number) {
-      el.style.setProperty('--foot', `${o.cover().bottom}px`);
       // Past max, or headed there, the deep stretch shows.
       if (deepEl) el.classList.toggle('is-deep', z > o.max + 1e-3 || to > o.max + 1e-3);
       ticks();
       mark.style.left = `${at(z) * 100}%`;
       el.setAttribute('aria-valuenow', to.toFixed(2));
       el.setAttribute('aria-valuetext', o.text(to));
-      el.classList.remove('is-leaving');
-      el.hidden = false;
+      live.set(o.text(to));
+      live.show();
       later();
     },
     hide,

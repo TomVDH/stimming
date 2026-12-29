@@ -3,10 +3,14 @@
 title: 'Deep vent: Lab toy, a black smoker lit only by the lure light'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-11-16T21:08:16Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:44Z
 parent: stimming-oh7b
 ---
+
 
 Idea 19 in docs/toy-ideas.md, group C. Tom picked it on 2026-11-16.
 Black water, falling marine snow, a hydrothermal vent. The pointer is a lure light.

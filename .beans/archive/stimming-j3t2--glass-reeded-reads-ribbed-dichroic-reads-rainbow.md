@@ -4,10 +4,13 @@ title: 'Glass: Reeded reads Ribbed, Dichroic reads Rainbow'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T20:50:26Z
-updated_at: 2026-11-03T20:51:22Z
+updated_at: 2026-12-14T20:06:28Z
 parent: stimming-x6ef
 ---
+
 
 Give the last two jargon glass names plain words. Stored keys stay, so saved picks still load.
 

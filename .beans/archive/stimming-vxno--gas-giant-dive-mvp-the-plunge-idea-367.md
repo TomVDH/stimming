@@ -4,10 +4,13 @@ title: 'Gas giant dive: MVP, the plunge (idea 367)'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-23T09:38:54Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:00Z
 parent: stimming-oh7b
 ---
+
 
 Idea 367, group C, size XXXL (Tom's picks, 2026-11-23). Plan: docs/plans/gasgiant.md (Tom approved 2026-11-23, defaults Q1 to Q5 hold).
 

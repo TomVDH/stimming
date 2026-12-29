@@ -4,10 +4,13 @@ title: 'Bubble wand icon: four directions, A to D'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:bubbles
 created_at: 2026-11-03T20:23:15Z
-updated_at: 2026-11-03T20:29:10Z
+updated_at: 2026-12-14T20:07:56Z
 parent: stimming-oh7b
 ---
+
 
 Tom, 2026-11-03: four new Bubble wand icons in the sheet's styles. A to D, one per rubric; E stays empty.
 

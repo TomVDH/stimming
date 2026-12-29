@@ -4,9 +4,12 @@ title: 'Sorting sounds: random colour palettes'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sorting
 created_at: 2026-11-27T22:47:35Z
-updated_at: 2026-11-27T23:10:35Z
+updated_at: 2026-12-14T20:09:11Z
 ---
+
 
 Add varied gradients, colour meshes and rainbows to the rods.
 

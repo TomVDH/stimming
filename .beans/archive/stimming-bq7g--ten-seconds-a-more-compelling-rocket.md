@@ -4,10 +4,13 @@ title: 'Ten seconds: a more compelling rocket'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:launch
 created_at: 2026-11-10T08:49:58Z
-updated_at: 2026-11-15T05:13:06Z
+updated_at: 2026-12-14T20:11:37Z
 parent: stimming-4wu3
 ---
+
 
 Tom (2026-11-10): the rocket itself needs to be more compelling. Today the body is a plain 10-sided grey cylinder with a flat cone; at the zoom it reads as a white flame blob, and after liftoff as a dot.
 

@@ -4,10 +4,13 @@ title: 'Planetarium: Europa, a sub-view of Jupiter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T01:39:11Z
-updated_at: 2026-12-08T01:51:25Z
+updated_at: 2026-12-14T20:10:31Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'I'd like to first take the jovian moons -- one by one'; 'Let's start with Europa'. Its own shader file (Tom: 'keep separate shaders per planet for now'); the map baked and preloaded with the boot maps (Tom: 'bake and pre-load textures as part of this toy's loading practice').
 

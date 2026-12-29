@@ -4,10 +4,13 @@ title: 'Star catalog: particles swirl inward as the view nears a black hole'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T03:26:05Z
-updated_at: 2026-12-06T18:29:27Z
+updated_at: 2026-12-14T20:13:38Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-24: "as we come closer -- can we have a type of particle effect swirl inward (the way we have it with galaxy)".
 

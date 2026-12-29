@@ -3,12 +3,16 @@
 title: 'Observatory sim: nebulae, image cards or procedural'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:22Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:35Z
 parent: stimming-wqq9
 blocking:
     - stimming-27uv
 ---
+
 
 Tom, 2026-11-23: flat card images for nebulae, or a procedural version. Image cards need Tom's yes on each asset and its licence. A procedural nebula uses Fire's smoke shading (shared/fire.js). Tom picks.
 

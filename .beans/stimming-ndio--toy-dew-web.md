@@ -4,8 +4,10 @@ title: 'Toy: Dew web'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:dewweb
 created_at: 2026-12-13T10:25:08Z
-updated_at: 2026-12-13T11:04:13Z
+updated_at: 2026-12-14T20:09:58Z
 ---
 
 Idea 336, size M. A beaded web at dawn; pluck a thread, drops fall.

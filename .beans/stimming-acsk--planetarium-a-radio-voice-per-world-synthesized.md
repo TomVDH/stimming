@@ -4,10 +4,13 @@ title: 'Planetarium: a radio voice per world, synthesized'
 status: todo
 type: task
 priority: deferred
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:06:44Z
-updated_at: 2026-12-07T09:43:32Z
+updated_at: 2026-12-14T20:12:53Z
 parent: stimming-g1wh
 ---
+
 
 Tom: 'we need some sound per object here for planetarium', then 'sure the radio sound..' (2026-12-07). Each world gets its own radio voice, made in code, no files. Over the rumble, crossfades on a world switch, muted by default. One world at a time; Tom judges each by ear.
 

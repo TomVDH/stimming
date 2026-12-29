@@ -4,9 +4,12 @@ title: 'Flare stack: use its actual sea shader in FX Lab'
 status: scrapped
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-09T23:04:28Z
-updated_at: 2026-12-09T23:06:06Z
+updated_at: 2026-12-14T20:08:11Z
 ---
+
 
 ## Reasons for Scrapping
 

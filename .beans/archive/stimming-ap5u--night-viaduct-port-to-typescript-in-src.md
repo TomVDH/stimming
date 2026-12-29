@@ -4,10 +4,13 @@ title: 'Night viaduct: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:viaduct
 created_at: 2026-12-07T06:19:50Z
-updated_at: 2026-12-07T06:44:41Z
+updated_at: 2026-12-14T20:11:05Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-06): "ok" (Scope, then Viaduct).
 

@@ -3,10 +3,14 @@
 title: 'Railgun: the sky fills with the rock''s fire'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:55:01Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:09Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): the sky fills gradually with a fiery orange glow from the asteroid as it nears impact; the lens flare takes that colour too.
 

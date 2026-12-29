@@ -3,10 +3,14 @@
 title: 'East Van: real shop names and era facades at the Corner'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:58:12Z
-updated_at: 2026-11-15T05:58:12Z
+updated_at: 2026-12-14T20:06:38Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-14: source business names and building styles from public repositories. Tom chose real names (plain text, no logos).
 

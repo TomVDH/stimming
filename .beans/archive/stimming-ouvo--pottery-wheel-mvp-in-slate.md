@@ -4,10 +4,13 @@ title: 'Pottery wheel: MVP in Slate'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:pottery
 created_at: 2026-12-07T01:07:47Z
-updated_at: 2026-12-07T01:56:06Z
+updated_at: 2026-12-14T20:11:25Z
 parent: stimming-p0bu
 ---
+
 
 Idea 291. Stack type: Scene (three.js 0.170, TypeScript in pottery/src/). Plan: docs/plans/pottery.md.
 

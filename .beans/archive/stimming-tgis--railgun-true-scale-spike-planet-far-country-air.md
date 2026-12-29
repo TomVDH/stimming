@@ -3,10 +3,14 @@
 title: 'Railgun: true scale spike (planet, far country, air)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:38:27Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:30Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): the classic angle worked with hacks; the cinematic views need true scale. Plan: docs/plans/railgun-scale.md. Branch claude/railgun-scale.
 

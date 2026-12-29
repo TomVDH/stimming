@@ -4,10 +4,13 @@ title: 'Tornado alley: model the pickups, chasers and trees'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T16:13:07Z
-updated_at: 2026-11-17T21:29:02Z
+updated_at: 2026-12-14T20:12:58Z
 parent: stimming-dwwg
 ---
+
 
 Tom, 2026-11-17: "model the pick up trucks and the trees". The vehicles and trees read as real objects, not blockouts.
 

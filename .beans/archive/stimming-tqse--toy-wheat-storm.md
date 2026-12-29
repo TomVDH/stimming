@@ -3,10 +3,14 @@
 title: 'Toy: Wheat storm'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:wheat
 created_at: 2026-11-22T22:48:32Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:54Z
 parent: stimming-oh7b
 ---
+
 
 Build Wheat storm (idea 21, group C, a cinematic diorama) as a Lab toy: an MVP at high fidelity, Bar v3. A ripe wheat field under a dark summer thunderstorm. Gusts roll across the field as bright and dark waves of bending heads; a tap calls a lightning bolt there: the strike lights the field and the clouds, the thunder follows after a delay set by distance, and the gust front from the storm flattens the wheat around it. Apart from Tornado alley: no tornado, no road, a different framing. Plan: docs/plans/wheat.md.
 

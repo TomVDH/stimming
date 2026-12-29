@@ -3,8 +3,11 @@
 title: 'Toy: Geode'
 status: todo
 type: feature
+priority: normal
+tags:
+    - toy:opal
 created_at: 2026-12-13T10:24:29Z
-updated_at: 2026-12-13T10:24:29Z
+updated_at: 2026-12-14T20:13:47Z
 ---
 
 Idea 324, size S to M. Crack it open; turn the crystal hollow in the light.

@@ -3,10 +3,14 @@
 title: 'Planetarium: PSO J318.5-22, the rogue giant'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:29Z
-updated_at: 2026-12-07T07:12:29Z
+updated_at: 2026-12-14T20:10:00Z
 parent: stimming-f492
 ---
+
 
 Cost: medium. No star: the far-world look assumes a star, so it needs a self-lit path (about 1,160 K, dim red) and banded clouds, with no star disc or orbit mark.
 

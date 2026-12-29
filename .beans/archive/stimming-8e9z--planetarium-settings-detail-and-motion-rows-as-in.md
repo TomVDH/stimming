@@ -4,10 +4,13 @@ title: 'Planetarium: Settings Detail and Motion rows, as in Star Chart (Film ble
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:51:54Z
-updated_at: 2026-12-07T10:03:35Z
+updated_at: 2026-12-14T20:08:00Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: "add the same quality slider with movie in there to planetary and deep field pls". Tom picked both rows, as Star Chart: Detail (Low / Standard / High) and Motion (Lively / Film / Slow); movie means Film.
 

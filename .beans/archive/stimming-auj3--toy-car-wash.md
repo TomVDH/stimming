@@ -4,9 +4,12 @@ title: 'Toy: Car wash'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-11-15T09:43:25Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:01Z
 ---
+
 
 Idea 234 (Group C, cinematic dioramas): "Seen from the seat: foam, brushes, water curtain, coloured light."
 

@@ -4,10 +4,13 @@ title: 'East Van postcards: five more places'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:postcard
 created_at: 2026-11-10T10:45:43Z
-updated_at: 2026-11-10T11:38:28Z
+updated_at: 2026-12-14T20:09:54Z
 parent: stimming-guw5
 ---
+
 
 Tom liked the postcard study (stimming-3tq6) and asked for more block-outs at the same fidelity, true to life.
 

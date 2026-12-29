@@ -4,10 +4,13 @@ title: 'Planetarium cuts: Moon crest'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:09:56Z
-updated_at: 2026-12-07T10:08:00Z
+updated_at: 2026-12-14T20:13:20Z
 parent: stimming-pgbj
 ---
+
 
 Crest: the grey horizon arc, Earth above it. Earthrise exists; the crest is the plain limb shot.
 

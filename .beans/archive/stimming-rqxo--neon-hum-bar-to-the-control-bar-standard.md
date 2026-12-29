@@ -4,10 +4,13 @@ title: 'Neon Hum: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:neon
 created_at: 2026-11-03T20:44:01Z
-updated_at: 2026-11-03T20:49:31Z
+updated_at: 2026-12-14T20:08:45Z
 parent: stimming-848s
 ---
+
 
 Bring the Neon Hum bar to the Control bar standard in AGENTS.md. The labels Show, Snap and Brick are vague.
 

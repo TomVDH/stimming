@@ -4,10 +4,13 @@ title: 'Environment: a layer pass can say when it draws nothing'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T07:31:25Z
-updated_at: 2026-11-29T07:32:52Z
+updated_at: 2026-12-14T20:13:14Z
 parent: stimming-dwwg
 ---
+
 
 Faults F3 and F4 in docs/plans/render-assessment.md. Tom, 2026-11-29, asked for shared/environment.js: "Yes, edit it".
 

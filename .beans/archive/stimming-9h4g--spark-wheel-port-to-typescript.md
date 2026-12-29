@@ -4,10 +4,13 @@ title: 'Spark wheel: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-12-07T04:03:29Z
-updated_at: 2026-12-07T04:22:17Z
+updated_at: 2026-12-14T20:10:15Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: "ok go" on Table cloth and Spark. Kimi 2 ports it. Track B item 9 of docs/plans/ts-shared-fx.md, the port step only. Main shelf toy, one inline script, TSL. Standard: docs/standards/typescript.md.
 

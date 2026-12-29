@@ -4,8 +4,10 @@ title: 'Dijkstra: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-12-14T03:24:32Z
-updated_at: 2026-12-14T09:09:49Z
+updated_at: 2026-12-14T20:13:01Z
 parent: stimming-e74b
 ---
 

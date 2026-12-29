@@ -4,10 +4,13 @@ title: 'Planetarium: Venus''s surface glows through the night side under Near IR
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:50:28Z
-updated_at: 2026-12-07T07:03:40Z
+updated_at: 2026-12-14T20:08:24Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'same for venus', then 'can we get venus surface too like titan etc'. venus.ts handed over by planetarium-worlds (cbab0d46).
 

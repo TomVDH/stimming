@@ -4,10 +4,13 @@ title: 'Car wash: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-07T02:55:06Z
-updated_at: 2026-12-07T03:21:37Z
+updated_at: 2026-12-14T20:07:40Z
 parent: stimming-3s8z
 ---
+
 
 Tom picked Car wash for its TypeScript port (2026-12-06). The inline module script in carwash/index.html moves to strict TypeScript in carwash/src/, bundled to carwash/dist/main.js. No look, sound or behaviour change. Model: Train Ride (be335c34).
 

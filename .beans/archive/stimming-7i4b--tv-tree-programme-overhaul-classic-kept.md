@@ -4,9 +4,12 @@ title: 'TV tree: programme overhaul, classic kept'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-12-07T00:49:22Z
-updated_at: 2026-12-07T03:15:51Z
+updated_at: 2026-12-14T20:12:09Z
 ---
+
 
 Tom (2026-12-06): "give all of them an opus 5.5 upgrade or make over -- keep the current as classic -- work 4 by 4".
 

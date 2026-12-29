@@ -4,9 +4,12 @@ title: 'Toy: Crossing button'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:crossing
 created_at: 2026-11-15T08:58:30Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:13Z
 ---
+
 
 Lab toy `crossing/`. Idea 277 in `docs/toy-ideas.md`: press the button; the ticker speeds up, then it goes green.
 

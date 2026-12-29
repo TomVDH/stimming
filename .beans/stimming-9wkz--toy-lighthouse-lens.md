@@ -4,8 +4,10 @@ title: 'Toy: Lighthouse lens'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-12-13T10:15:34Z
-updated_at: 2026-12-13T11:44:26Z
+updated_at: 2026-12-14T20:13:25Z
 ---
 
 Idea 330, size M. A giant glass lens turns; beams sweep the dark. atmosphere.js is a likely reuse.

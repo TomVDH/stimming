@@ -4,10 +4,13 @@ title: 'Window seat: organic towns and lights'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T08:13:29Z
-updated_at: 2026-11-09T08:52:02Z
+updated_at: 2026-12-14T20:07:07Z
 parent: stimming-w1nd
 ---
+
 
 Round under stimming-h1c7 (city lights); a task cannot nest under a task.
 Tom: "the towns and the light blotches -- make it look more organic".

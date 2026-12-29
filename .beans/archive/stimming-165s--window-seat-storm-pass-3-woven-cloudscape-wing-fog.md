@@ -3,10 +3,14 @@
 title: 'Window seat: storm pass 3 (woven cloudscape, wing fog, fewer beads)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T09:30:37Z
-updated_at: 2026-11-09T09:30:37Z
+updated_at: 2026-12-14T20:06:47Z
 parent: stimming-w1nd
 ---
+
 
 Tom: few drops stick outside in a storm; lightning slightly less often; merge the deck with the storm clouds, weaves of cloud everywhere; layered volumetric fog on the wing inside a storm cloud, noise mapped.
 

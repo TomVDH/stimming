@@ -9,13 +9,15 @@ tags:
     - tier:t2
     - lane:kimi-a
     - strand:r187
+    - toy:snow
 created_at: 2026-12-08T05:20:46Z
-updated_at: 2026-12-08T05:21:42Z
+updated_at: 2026-12-14T20:12:37Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Snow globe to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

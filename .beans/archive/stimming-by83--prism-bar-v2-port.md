@@ -4,10 +4,13 @@ title: 'Prism: Bar v2 port'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-09T08:20:23Z
-updated_at: 2026-11-09T08:27:22Z
+updated_at: 2026-12-14T20:07:15Z
 parent: stimming-ubwe
 ---
+
 
 Move prism/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc. legacy.html stays on v1.
 

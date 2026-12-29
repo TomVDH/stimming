@@ -3,10 +3,14 @@
 title: 'East Van: corner details'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:12:09Z
-updated_at: 2026-11-15T06:12:09Z
+updated_at: 2026-12-14T20:12:38Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-14: detail the corner more. From the 2024 street-level reference, by eye.
 

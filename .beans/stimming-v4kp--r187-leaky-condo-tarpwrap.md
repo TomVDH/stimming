@@ -5,13 +5,14 @@ status: todo
 type: task
 priority: low
 tags:
-    - strand:r187
     - lane:claude
     - shelf:lab
     - tier:t3
     - score:9
+    - toy:tarpwrap
+    - strand:r187
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-14T20:09:12Z
 parent: stimming-pnat
 blocked_by:
     - stimming-1iyx
@@ -19,6 +20,7 @@ blocked_by:
     - stimming-nep3
     - stimming-yggb
 ---
+
 
 Move Leaky condo to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

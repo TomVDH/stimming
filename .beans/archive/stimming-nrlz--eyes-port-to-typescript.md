@@ -4,10 +4,13 @@ title: 'Eyes: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eyes
 created_at: 2026-12-01T05:04:36Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:06:34Z
 parent: stimming-3s8z
 ---
+
 
 Port eyes/main.js to strict TypeScript without changing behaviour.
 

@@ -4,10 +4,13 @@ title: 'Soup surface: the boil follows the fire'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:16Z
-updated_at: 2026-11-16T16:11:00Z
+updated_at: 2026-12-14T20:13:45Z
 parent: stimming-fskg
 ---
+
 
 A rolling boil at Fire 1, a calm shiver at 0.1: bubble rate, plume push and ripple noise follow the slider.
 

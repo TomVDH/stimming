@@ -4,10 +4,13 @@ title: 'East Van postcard: the corner store, realistic'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:28:59Z
-updated_at: 2026-11-15T06:08:19Z
+updated_at: 2026-12-14T20:13:49Z
 parent: stimming-guw5
 ---
+
 
 Tom saw the realistic Drive (stimming-d1zm) and asked for the corner store the same way.
 

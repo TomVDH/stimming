@@ -4,10 +4,13 @@ title: 'Observatory: the cuts at 30 fps with frame blending'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T09:40:27Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:34Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom, 2026-11-23: make the cuts 30 fps, with pixel blending for smoother motion.

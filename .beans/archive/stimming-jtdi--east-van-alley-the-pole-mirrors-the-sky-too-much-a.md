@@ -4,10 +4,13 @@ title: 'East Van Alley: the pole mirrors the sky too much and looks waxy'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T08:53:21Z
-updated_at: 2026-11-22T08:54:08Z
+updated_at: 2026-12-14T20:10:01Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-22 00:49): the pbr on the pole is reflecting the sky too much and looks waxy.
 

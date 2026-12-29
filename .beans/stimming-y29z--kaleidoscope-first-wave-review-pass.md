@@ -4,8 +4,10 @@ title: 'Kaleidoscope: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-12-13T23:14:53Z
-updated_at: 2026-12-14T03:46:36Z
+updated_at: 2026-12-14T20:11:53Z
 parent: stimming-e74b
 ---
 

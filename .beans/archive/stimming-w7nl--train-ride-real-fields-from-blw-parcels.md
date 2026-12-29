@@ -4,10 +4,13 @@ title: 'Train Ride: real fields from BLW parcels'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-10T08:13:51Z
-updated_at: 2026-11-10T08:26:03Z
+updated_at: 2026-12-14T20:09:23Z
 parent: stimming-6z3j
 ---
+
 
 Replace the invented field clusters beside the line with the real farm parcels (BLW Landwirtschaftliche Nutzungsflächen, geodienste.ch WFS). Spike: stimming-5j9s.
 

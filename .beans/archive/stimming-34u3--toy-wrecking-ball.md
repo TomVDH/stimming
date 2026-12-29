@@ -3,10 +3,14 @@
 title: 'Toy: Wrecking ball'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:wreckingball
 created_at: 2026-11-22T22:47:31Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:25Z
 parent: stimming-oh7b
 ---
+
 
 Build Wrecking ball (idea 72, group E, a machine) as a Lab toy: an MVP at high fidelity, Bar v3. Swing a ball into a brick wall; bricks tumble, the wall rebuilds. Plan: docs/plans/wreckingball.md.
 

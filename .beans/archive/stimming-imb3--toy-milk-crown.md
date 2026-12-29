@@ -3,10 +3,14 @@
 title: 'Toy: Milk crown'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:milkcrown
 created_at: 2026-11-23T11:33:21Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:50Z
 parent: stimming-oh7b
 ---
+
 
 Build Milk crown (idea 371, group E, a satisfying physics loop) as a Lab toy: an MVP at high fidelity, Bar v3. Toy id milkcrown. A drop falls into milk in slow motion; the crown rises, beads on every point, the Worthington jet shoots back and pinches off a droplet. Tap to drop; drag to scrub the moment frame by frame; release and it settles to rest. Plan: docs/plans/milkcrown.md. Toy doc: docs/toys/milkcrown.md.
 

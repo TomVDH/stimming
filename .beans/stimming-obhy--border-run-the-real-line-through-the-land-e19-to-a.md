@@ -4,9 +4,12 @@ title: 'Border Run: the real line through the land, E19 to Antwerp'
 status: draft
 type: epic
 priority: low
+tags:
+    - toy:benelux
 created_at: 2026-11-30T19:03:46Z
-updated_at: 2026-11-30T21:53:05Z
+updated_at: 2026-12-14T20:12:29Z
 ---
+
 
 Tom, 2026-11-30: "the trainline crosses over the E19 in holland somewhere until it's on the side where it cruises thru into and through belgium -- also the infrastructure beside the E19 towards antwerp is in a recess -- kind of a tunnel with openings -- also -- the train tracks are elevated by luchtbal -- and there's the river scheldt- the ring- sportpaleis etc etc -- the track is just completely straight -- think we can have it follow the actual curve of what the real train line does? this will be an epic bean -- not for immediate or direct implementation now"
 

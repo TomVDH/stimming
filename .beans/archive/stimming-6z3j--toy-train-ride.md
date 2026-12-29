@@ -4,9 +4,12 @@ title: 'Toy: Train Ride'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-08T11:02:11Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:15Z
 ---
+
 
 Lab toy grown from viaduct/protos/window.html: a night valley seen through one carriage window on a high viaduct, with rain and breath on the glass.
 

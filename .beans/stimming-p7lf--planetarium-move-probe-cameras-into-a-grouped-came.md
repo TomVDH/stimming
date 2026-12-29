@@ -4,9 +4,12 @@ title: 'Planetarium: move probe cameras into a grouped Camera ribbon'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T23:08:49Z
-updated_at: 2026-12-07T23:11:38Z
+updated_at: 2026-12-14T20:12:08Z
 ---
+
 
 Move the 21 probe camera picks from Settings into a grouped Camera ribbon beside Filter. Keep Camera and wavelength Filter independent and non-persistent, keep Dev camera tuning, and document the controls. Tom approved the proposed visible UI structure on 2026-12-07.
 

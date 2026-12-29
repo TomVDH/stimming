@@ -4,10 +4,13 @@ title: 'Tarp wrap: far-city model set and skyline'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-11-30T06:58:15Z
-updated_at: 2026-11-30T08:36:16Z
+updated_at: 2026-12-14T20:13:26Z
 parent: stimming-w7to
 ---
+
 
 Procedural geometry for Tarp wrap's far city. Bean stimming-w7to holds the history (crane, towers, bench, the old box city).
 

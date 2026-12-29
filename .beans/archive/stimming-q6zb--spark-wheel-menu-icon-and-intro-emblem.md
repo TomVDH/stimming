@@ -4,9 +4,12 @@ title: 'Spark wheel: menu icon and intro emblem'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-15T06:58:02Z
-updated_at: 2026-11-15T09:04:04Z
+updated_at: 2026-12-14T20:08:18Z
 ---
+
 
 Tom (2026-11-14): "lets get an icon going too". The menu icon is still the old flat wheel; the toy now has a holed roller on a fork, eight spark types and a rim that heats.
 

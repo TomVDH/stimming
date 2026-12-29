@@ -4,10 +4,13 @@ title: 'Railgun: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-30T08:47:08Z
-updated_at: 2026-11-30T08:47:08Z
+updated_at: 2026-12-14T20:06:09Z
 parent: stimming-5dri
 ---
+
 
 Move Railgun's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

@@ -4,10 +4,13 @@ title: 'Toy: Tornado alley'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-16T19:44:51Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:29Z
 parent: stimming-oh7b
 ---
+
 
 Build Tornado alley from docs/plans/tornado.md (idea 364, Tom's add 2026-11-16). Size XXXL. It starts in the Lab. A wide, still, deadpan cinematic vista of the Oklahoma plains under a huge supercell. Several tornadoes at once; each carries an F-scale (F0 to F5) to set and play with.
 

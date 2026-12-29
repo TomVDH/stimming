@@ -3,10 +3,14 @@
 title: 'APOAPSIS IV · C2 Far stars: colour and coronae from Star Chart bakes'
 status: draft
 type: feature
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-08T03:14:23Z
-updated_at: 2026-12-08T03:14:23Z
+updated_at: 2026-12-14T20:13:40Z
 parent: stimming-epwx
 ---
+
 
 Tom: 'better colouring and coronae (re-use the bakes from the star chart) to increase atmosphere'.
 Read starchart/src/bake.ts and sun.ts; copy the needed baked textures into planetarium/ (no shared move without Tom's yes); wire into world/star/ (see stimming-m52e); colour by temperature via star/planck.ts; preload with boot maps; size budget. WASP-12 first, then the rest.

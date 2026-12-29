@@ -3,10 +3,14 @@
 title: 'Toy: Traffic wave'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:traffic
 created_at: 2026-11-23T10:26:20Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:25Z
 parent: stimming-oh7b
 ---
+
 
 Build Traffic wave (idea 93, group B, a data and maths toy) as a Lab toy: an MVP at high fidelity, Bar v3. Cars circle a ring road, as in the real ring-road experiment (22 cars on a 230 m circle). Tap a car to brake; the cars behind bunch up into a jam that slides backward against the traffic and lingers long after the first car has moved on. Brake lights glow in the jam; a space-time strip draws the backward stripe as it happens. Plan: docs/plans/traffic.md.
 

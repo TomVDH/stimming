@@ -4,9 +4,12 @@ title: 'Toy: Fog horn'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:foghorn
 created_at: 2026-11-10T11:00:13Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:31Z
 ---
+
 
 Lab toy `foghorn/`. Idea 100 in `docs/toy-ideas.md`: a harbour mouth in thick fog. Tap the horn; a container ship slides out of the grey, lights first.
 

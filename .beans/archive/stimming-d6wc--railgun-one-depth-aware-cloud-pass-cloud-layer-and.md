@@ -4,10 +4,13 @@ title: 'Railgun: one depth-aware cloud pass (cloud layer and redone storms)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-17T06:20:46Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:13:03Z
 parent: stimming-626s
 ---
+
 
 Tom, 2026-11-16: clouds do not occlude or layer on one another; the storm clouds need a redo (shapes, better graphics, slow drift); the cloud layer must sit flat in true perspective. Start fresh after the TypeScript refactor (Tom: nothing ported from the parked patch; docs/plans/railgun-cloud-layer.patch and docs/plans/railgun-cumulus.js stay as reference).
 

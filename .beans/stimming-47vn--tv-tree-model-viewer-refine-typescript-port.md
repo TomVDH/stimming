@@ -4,9 +4,12 @@ title: 'TV tree: model viewer, refine, TypeScript port'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-12-07T01:07:17Z
-updated_at: 2026-12-07T06:00:20Z
+updated_at: 2026-12-14T20:08:05Z
 ---
+
 
 Tom, 2026-12-06: "get a model viewer for all things in here -- and to seriously refine -- add new tv models etc etc -- and to clean up controls easter eggs and graphics and bring this into typescript and shared modules -- lets not change style yet".
 

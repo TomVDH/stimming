@@ -3,10 +3,14 @@
 title: 'Toy: Contour map'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:contour
 created_at: 2026-11-23T00:30:02Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:52Z
 parent: stimming-oh7b
 ---
+
 
 Build Contour map (idea 52, group B) as a Lab toy: an MVP at high fidelity, Bar v3. A topographic map sheet: press and hold to raise a hill under the pointer, drag to raise a ridge, dig with the right button, Alt or the Dig pick. Hypsometric tints, contour lines with every fifth an index line, labelled heights, soft hill shading; the sea floods in where land drops below zero. Plan: docs/plans/contour.md.
 

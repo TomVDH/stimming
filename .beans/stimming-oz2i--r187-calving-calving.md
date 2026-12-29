@@ -10,13 +10,15 @@ tags:
     - shelf:lab
     - tier:t1
     - score:7
+    - toy:calving
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-14T20:09:51Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Calving to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

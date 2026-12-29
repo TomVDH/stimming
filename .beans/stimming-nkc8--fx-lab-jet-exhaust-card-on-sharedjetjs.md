@@ -8,10 +8,12 @@ tags:
     - strand:fx
     - lane:claude
     - cheap:ui
+    - toy:jethover
 created_at: 2026-12-08T08:12:58Z
-updated_at: 2026-12-08T08:27:39Z
+updated_at: 2026-12-14T20:13:53Z
 parent: stimming-4axw
 ---
+
 
 After Jet hover's exhaust bench (jethover/bench.js: one jet over a lined board). Knobs from the bench's rows. Tom looks.
 

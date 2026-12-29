@@ -4,9 +4,12 @@ title: 'Toy: Jacob''s ladder'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:ladder
 created_at: 2026-11-16T08:32:06Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:26Z
 ---
+
 
 Idea 7 (Group A, school and uni lab experiments): "An arc climbs two rods, snaps and starts again. Blow on it to bend it."
 

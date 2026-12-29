@@ -3,10 +3,14 @@
 title: 'East Van: the alley'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:59:29Z
-updated_at: 2026-11-10T10:59:29Z
+updated_at: 2026-12-14T20:09:40Z
 parent: stimming-guw5
 ---
+
 
 Tom: start the alley. The plinth grows back from the house: backyard, garage, lane.
 

@@ -4,10 +4,13 @@ title: 'TypeScript checks: JSDoc + tsc on shared/ and the Fog horn pilot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:foghorn
 created_at: 2026-11-15T07:12:33Z
-updated_at: 2026-11-15T07:22:48Z
+updated_at: 2026-12-14T20:13:34Z
 parent: stimming-3s8z
 ---
+
 
 Path (a) from docs/plans/typescript.md; decisions 8 to 10 in docs/code-health.md.
 

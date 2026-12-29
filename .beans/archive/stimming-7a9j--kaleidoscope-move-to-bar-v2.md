@@ -4,10 +4,13 @@ title: 'Kaleidoscope: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:kaleido
 created_at: 2026-11-09T10:52:13Z
-updated_at: 2026-11-09T11:02:50Z
+updated_at: 2026-12-14T20:09:18Z
 parent: stimming-80dc
 ---
+
 
 Move kaleido/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

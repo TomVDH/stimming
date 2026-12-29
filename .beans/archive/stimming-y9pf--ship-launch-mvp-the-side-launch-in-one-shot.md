@@ -3,10 +3,14 @@
 title: 'Ship launch: MVP, the side launch in one shot'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:shiplaunch
 created_at: 2026-11-23T09:45:49Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:36Z
 parent: stimming-oh7b
 ---
+
 
 Idea 222 Slipway, grown to XXXL (Tom's picks, 2026-11-23). Plan: docs/plans/shiplaunch.md (Tom approved 2026-11-23). Stack type: Scene (three.js 0.170). MVP: one fixed shot from the far quay of a canal yard, low winter sun; tap or Space cuts the rope; the coaster slides, tips, hits the water sideways; a wave crosses the canal and breaks over the near quay; she rolls down to calm. Slider: Drop.
 

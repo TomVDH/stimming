@@ -4,9 +4,12 @@ title: 'Toy: Coast and meteor'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:meteor
 created_at: 2026-11-09T07:41:23Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:02Z
 ---
+
 
 Coast and meteor (`meteor`), plan `docs/plans/meteor.md`. Rank 10. Uses K2 and K6 from `fireworks/index.html`. Bar v2.
 

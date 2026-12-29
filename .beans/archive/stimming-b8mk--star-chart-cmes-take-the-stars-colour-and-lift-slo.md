@@ -4,9 +4,12 @@ title: 'Star Chart: CMEs take the star''s colour and lift slower'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T04:17:32Z
-updated_at: 2026-12-07T04:19:07Z
+updated_at: 2026-12-14T20:12:31Z
 ---
+
 
 Tom, 2026-12-06: 'the star CMEs kind of look shitt with the white rigns protuding otuward way too quick and not blended with the colorus of the stars'.
 

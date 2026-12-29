@@ -4,10 +4,13 @@ title: 'Spark wheel: WebGPU fluid smoke, a mount, a better place'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-15T04:16:31Z
-updated_at: 2026-11-15T07:30:44Z
+updated_at: 2026-12-14T20:07:06Z
 parent: stimming-oh7b
 ---
+
 
 Plan (Tom approved, 2026-11-14): move Spark wheel to the three.js 0.186.1 WebGPU build with the K3 volume fluid for smoke and a flame lick; the present WebGL build stays as Classic. The wheel sits bigger, lower left, on a striker mount.
 

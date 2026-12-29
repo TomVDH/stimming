@@ -3,10 +3,14 @@
 title: 'Star Chart: probe cameras and wavelength filters (paused)'
 status: draft
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:57:04Z
-updated_at: 2026-12-07T06:57:04Z
+updated_at: 2026-12-14T20:11:49Z
 parent: stimming-z2kc
 ---
+
 
 Tom, 2026-12-06: "pause this as a bean for now -- this may be a reason why we need to get star chart out to threej s".
 

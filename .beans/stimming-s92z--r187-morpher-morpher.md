@@ -5,17 +5,19 @@ status: todo
 type: task
 priority: low
 tags:
-    - strand:r187
     - lane:kimi-a
     - shelf:main
     - tier:t1
     - score:9
+    - toy:morpher
+    - strand:r187
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-14T20:11:44Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Morpher to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

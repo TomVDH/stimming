@@ -4,10 +4,13 @@ title: 'Planetarium: camera cuts per world, picked under Dev or with C'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T03:14:26Z
-updated_at: 2026-12-07T03:49:57Z
+updated_at: 2026-12-14T20:11:57Z
 parent: stimming-f492
 ---
+
 
 Tom (2026-12-06): 'where can i toggle or test my special camera cuts -- we will have min 2 per planet'; then 'Yes, build it'.
 

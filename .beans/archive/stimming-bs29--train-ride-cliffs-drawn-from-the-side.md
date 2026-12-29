@@ -4,10 +4,13 @@ title: 'Train Ride: cliffs drawn from the side'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T10:08:37Z
-updated_at: 2026-11-15T10:18:01Z
+updated_at: 2026-12-14T20:12:37Z
 parent: stimming-6z3j
 ---
+
 
 Tom picked item 5 of the fidelity shortlist (2026-11-15): steep far slopes are painted from above, so cliffs smear top to bottom.
 

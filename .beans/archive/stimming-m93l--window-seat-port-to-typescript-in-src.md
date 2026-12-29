@@ -4,10 +4,13 @@ title: 'Window seat: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-07T05:37:41Z
-updated_at: 2026-12-07T05:54:28Z
+updated_at: 2026-12-14T20:12:46Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-06): port main shelf and Slate toys; "Move to shared/" cleared the way (stimming-c00h moved the sky bake and cloud noise).
 

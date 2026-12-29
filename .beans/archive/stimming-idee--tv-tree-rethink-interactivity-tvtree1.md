@@ -4,10 +4,13 @@ title: 'TV tree: rethink interactivity (tvtree.1)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-17T03:33:50Z
-updated_at: 2026-11-17T04:01:22Z
+updated_at: 2026-12-14T20:10:39Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-11-16), on tvtree.1 (Power and Lantern sit in Settings as play controls): "revisualize what interactivity can mean here".
 

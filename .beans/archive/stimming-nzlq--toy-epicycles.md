@@ -3,10 +3,14 @@
 title: 'Toy: Epicycles'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:epicycles
 created_at: 2026-11-22T19:17:29Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:38Z
 parent: stimming-oh7b
 ---
+
 
 Build Epicycles (idea 10, group B) as a Lab toy: an MVP at high fidelity, Bar v3. Draw a closed shape; it is resampled and turned into a DFT, and a chain of spinning circles sorted by size redraws it with a glowing pen. A slider sets how many circles, so the shape sharpens from a blob to the full line. Plan: docs/plans/epicycles.md.
 

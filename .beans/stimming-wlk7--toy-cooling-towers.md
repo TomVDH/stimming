@@ -4,8 +4,10 @@ title: 'Toy: Cooling towers'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:cooling
 created_at: 2026-12-13T10:25:16Z
-updated_at: 2026-12-13T20:31:11Z
+updated_at: 2026-12-14T20:09:39Z
 ---
 
 Idea 206, size M. Steam plumes at dawn; a slider sets the wind. Reuses smoke.js.

@@ -4,9 +4,12 @@ title: 'Railgun: clouds, haze and layering for scale'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:00:19Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:30Z
 ---
+
 
 Tom: "the clouds (the 3d ish cards) as well as atmospheric haze, distance haze and layering to evoke SCALE".
 

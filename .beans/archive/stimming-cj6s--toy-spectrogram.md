@@ -3,10 +3,14 @@
 title: 'Toy: Spectrogram'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:spectrogram
 created_at: 2026-11-22T13:05:17Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:34Z
 parent: stimming-oh7b
 ---
+
 
 Idea 54 in docs/toy-ideas.md, group B. Tom asked for it as its own toy, batch 3 of the Lab run (2026-11-22).
 

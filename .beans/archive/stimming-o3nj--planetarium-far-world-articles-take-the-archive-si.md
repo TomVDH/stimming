@@ -4,10 +4,13 @@ title: 'Planetarium: far world articles take the archive sizes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:52:39Z
-updated_at: 2026-12-07T07:04:09Z
+updated_at: 2026-12-14T20:06:48Z
 parent: stimming-f492
 ---
+
 
 The far worlds session moved the far worlds' card rows to the NASA Exoplanet Archive composite. The articles' size sentences and the orchestrator's notes file follow.
 

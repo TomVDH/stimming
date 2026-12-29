@@ -4,10 +4,13 @@ title: 'Railgun: the breech clips the mount at full recoil'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:15:03Z
-updated_at: 2026-11-16T19:09:50Z
+updated_at: 2026-12-14T20:06:50Z
 parent: stimming-f793
 ---
+
 
 Tom, 2026-11-12: at full recoil the breech already clips the architecture.
 

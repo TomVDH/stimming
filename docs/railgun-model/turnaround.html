@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Railgun turnaround</title>
+<style>
+  :root { --bg: oklch(0.2 0.01 260); --ink: oklch(0.92 0.01 260); --rule: oklch(0.35 0.01 260); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 12px/1.4 ui-monospace, monospace; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--rule); }
+  figure { margin: 0; background: var(--bg); position: relative; }
+  canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
+  figcaption { position: absolute; left: 10px; top: 8px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+// Nine views of the gun at rest: the four sides, the top, four isometrics.
+const VIEWS = [
+  ['Front (muzzle)', 0, 0], ['Right', 90, 0], ['Back', 180, 0],
+  ['Left', 270, 0], ['Top', 0, 89.9], ['Iso front-right', 45, 30],
+  ['Iso back-right', 135, 30], ['Iso back-left', 225, 30], ['Iso front-left', 315, 30],
+];
+const gltf = await new GLTFLoader().loadAsync('railgun-gun.glb');
+const model = gltf.scene;
+// Frame the gun itself: the mount and barrel, not the berm and the ramp.
+const c = new THREE.Vector3(0, 260, -260), r = 640;
+const scene = new THREE.Scene();
+scene.add(model);
+scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x5a4a3a, 1.4));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
+sun.position.set(-0.6, 1, 0.8).multiplyScalar(4000);
+scene.add(sun);
+const grid = document.getElementById('grid');
+for (const [name, az, el] of VIEWS) {
+  const fig = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
+  cap.textContent = name; fig.append(cv, cap); grid.append(fig);
+  const w = 800, h = 500;
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(w, h, false);
+  renderer.setClearColor(0x24262c);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // The muzzle points down negative z, so the front view looks from there.
+  const k = r * 0.8, cam = new THREE.OrthographicCamera(-k * w / h, k * w / h, k, -k, 1, 20000);
+  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+  cam.position.set(c.x - Math.sin(a) * Math.cos(e) * 6000, c.y + Math.sin(e) * 6000, c.z - Math.cos(a) * Math.cos(e) * 6000);
+  cam.up.set(0, 1, 0);
+  if (el > 89) cam.up.set(0, 0, -1);
+  cam.lookAt(c);
+  renderer.render(scene, cam);
+}
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

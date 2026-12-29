@@ -3,10 +3,14 @@
 title: 'Planetarium: Callisto, a sub-view of Jupiter'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:46Z
-updated_at: 2026-12-08T02:19:46Z
+updated_at: 2026-12-14T20:07:23Z
 parent: stimming-f492
 ---
+
 
 
 Tom, 2026-12-07: 'Let's start with Callisto now to round off the 4 Jovian moons'. Own shader file `world/callisto.ts`; map baked and preloaded with the boot maps.

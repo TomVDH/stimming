@@ -4,9 +4,12 @@ title: 'Toy: Beer pour'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-09T09:16:41Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:20Z
 ---
+
 
 Build Beer pour from docs/plans/beer.md. It starts in the Lab, on Bar v2. Pour a Belgian beer into a backlit glass: bubbles rise in trains, the head climbs, swells and settles, and each sip leaves a lacing ring.
 

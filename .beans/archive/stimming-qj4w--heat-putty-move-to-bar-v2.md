@@ -4,10 +4,13 @@ title: 'Heat putty: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:putty
 created_at: 2026-11-09T17:11:12Z
-updated_at: 2026-11-09T17:15:13Z
+updated_at: 2026-12-14T20:07:31Z
 parent: stimming-80dc
 ---
+
 
 Move putty/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc. legacy.html (Classic) stays on v1.
 

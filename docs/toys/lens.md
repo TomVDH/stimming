@@ -16,7 +16,8 @@
 
 ## Idea
 
-A 50 mm camera lens, sawn in half, stands on a dark table. Two beams run through its six glass elements to the film.
+A 50 mm camera lens, sawn in half, stands on a dark bench. A wind-up brass bird hops toward it.
+Light from its head and toes runs through the six glass elements. Its picture lands upside down on a ground glass.
 A hand turns the focus ring and the aperture ring, and the light follows the real lens maths.
 
 ## Rules
@@ -32,6 +33,9 @@ Tom, 2026-12-19: "I'd like the fidelity and pb/modeling of this to be absolutely
 Product light on a dark bench. Sawn bright metal, brass threads, satin glass with polished edges.
 Plan and next steps: `docs/plans/lens.md`.
 
+The bird is a blockout (Tom, 2026-12-19: "a bit more whimsy too -- in cute ways"). The cute part is in what moves, never in copy or labels.
+Shape reference: the brass birdies that photographers squeezed from about 1879. Wide beak, ringed eyes, feathered wing shells.
+
 ## Controls
 
 <!-- gen:bar -->
@@ -40,7 +44,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Group | Holds |
 |---|---|
 | Choice | Aperture: f/2, f/2.8, f/4, f/5.6, f/8, f/11, f/16 |
-| Actions | None |
+| Actions | Flash (Space, hold): fires the flash; the bird holds still |
 | Slider | Focus: far to 0.45 m |
 | How to play | The controls in caps |
 | Settings | Quality and Reset |
@@ -51,6 +55,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 |---|---|
 | Click or tap | Nothing |
 | Drag | On the focus ring: focus. On the aperture ring: the iris, which clicks into a stop. Elsewhere: look round |
+| Hold | Off the rings: fires the flash; the bird holds still until the release |
 | Keys | Left and right: focus (Shift: fine). 1 to 7: aperture. Home: reset the view |
 | Wheel, pinch, tilt | Nothing |
 
@@ -91,7 +96,8 @@ Local copies of shared code: none.
 | `index.html` | The page |
 | `src/optics.ts` | The lens data and the paraxial and exact ray maths |
 | `src/barrel.ts` | The metal parts as outlines, baked to two distance sheets |
-| `src/light.ts` | The two beams, as legs for the renderer |
+| `src/bird.ts` | The bird: its shape for the shaders, and its clockwork |
+| `src/light.ts` | The light from its head and toes, as legs for the renderer |
 | `src/shaders.ts` | The scene tracer, the light lines, the merge and the last pass |
 | `src/render.ts` | The targets and passes of one frame |
 | `src/main.ts` | The bar, input, camera and loop |
@@ -103,6 +109,8 @@ Local copies of shared code: none.
 
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
+| Card | RGBA16F, mips | `CARD_FS` | Draws the bird as the lens sees it, flat at the bird's distance |
+| Picture | RGBA16F | `PICTURE_FS` | Traces 28 rays per colour back from each point of the ground glass |
 | Scene | RGBA16F | `sceneFS` | Traces one sample per pixel and joins it to the running mean |
 | Light | RGBA16F | `LINE_VS`, `LINE_FS` | Adds each ray leg, then again mirrored in the table |
 | Merge | RGBA16F | `MERGE_FS` | Scene plus light |
@@ -129,10 +137,10 @@ None.
 |---|---|
 | Pixel ratio | `fitCanvas`, cap 1.5, budget 0.9 MP |
 | Slow-frame step | Own watch: a slow 2 s of movement steps the trace down once |
-| Idle | The loop stops after 96 samples of a still picture |
-| Reduced motion | Values jump to their targets with no easing |
+| Idle | The bird's spring runs down after about 48 s; then the loop stops. Any touch winds it |
+| Reduced motion | Values jump to their targets. The bird stands still. The flash is dim |
 | Start-up | The sheets bake and the shaders link behind the intro |
-| Measured | Scene shader link about 2.2 s cold on a busy PC (RTX 3070, 2026-12-19). One sample under 1 ms at 0.9 MP |
+| Measured | Scene shader link about 2.6 s cold on a busy PC (RTX 3070, 2026-12-19). One sample under 1 ms at 0.9 MP |
 
 ## State and storage
 

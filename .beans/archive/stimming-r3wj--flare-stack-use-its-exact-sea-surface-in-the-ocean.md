@@ -4,9 +4,12 @@ title: 'Flare stack: use its exact sea surface in the Ocean FX card'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-09T23:05:24Z
-updated_at: 2026-12-09T23:06:06Z
+updated_at: 2026-12-14T20:07:52Z
 ---
+
 
 Correct the Ocean FX card to use the exact Flare Stack surface shader bundle, not a separately invented plane shader or simplified seaAt(). Move the actual sea shader definitions/recipe into a shared API, have Flare Stack and the FX Lab card use that same API, and preserve the reference frame.
 

@@ -4,10 +4,13 @@ title: 'Planetarium: the probe filter''s way from First light back to the player
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:15Z
-updated_at: 2026-12-08T03:14:30Z
+updated_at: 2026-12-14T20:07:51Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'make a bean on how the current probe filter / entry to default / ready goes -- this will have to be addressed later'.
 

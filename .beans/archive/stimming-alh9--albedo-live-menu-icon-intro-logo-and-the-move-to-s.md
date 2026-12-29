@@ -4,10 +4,13 @@ title: 'Albedo: live menu icon, intro logo, and the move to Slate'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-12-07T06:16:04Z
-updated_at: 2026-12-07T06:55:11Z
+updated_at: 2026-12-14T20:05:56Z
 parent: stimming-rdgr
 ---
+
 
 Tom, 2026-12-06: "can we get an icon for albedo for menu and intro -- we will put on slate".
 

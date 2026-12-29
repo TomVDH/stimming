@@ -4,8 +4,10 @@ title: 'Canal at dusk: port to TypeScript'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:canal
 created_at: 2026-12-13T21:39:07Z
-updated_at: 2026-12-13T21:58:16Z
+updated_at: 2026-12-14T20:06:41Z
 ---
 
 Move the inline module of canal/index.html to canal/src/main.ts word for word. Page loads ./dist/main.js. No logic or visual change.

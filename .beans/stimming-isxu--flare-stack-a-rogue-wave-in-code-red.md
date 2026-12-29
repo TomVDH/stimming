@@ -4,10 +4,13 @@ title: 'Flare stack: a rogue wave in code red'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-07T03:53:12Z
-updated_at: 2026-12-07T05:38:59Z
+updated_at: 2026-12-14T20:12:02Z
 parent: stimming-dx20
 ---
+
 
 Tom, 2026-12-06: picked 'Rogue wave' from the scene list: in code red, one wave twice the size of the rest buries the lower deck in white water.
 

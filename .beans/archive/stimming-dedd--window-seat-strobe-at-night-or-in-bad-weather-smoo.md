@@ -4,10 +4,13 @@ title: 'Window seat: strobe at night or in bad weather, smooth near fog, tip lam
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T09:46:11Z
-updated_at: 2026-11-15T09:46:20Z
+updated_at: 2026-12-14T20:12:36Z
 parent: stimming-w1nd
 ---
+
 
 Tom, 2026-11-15.
 

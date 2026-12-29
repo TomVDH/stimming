@@ -4,10 +4,13 @@ title: 'Observatory: shot 1 turns while the shutter opens'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T03:02:29Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:11Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom, 2026-11-17: the first shot shows more dome, Villeneuve scale: the dome turns and the hatches open slowly while it pivots. Shutter 10 s; the cupola turns to the star during the opening; shot 1 low and close from the slit's side.

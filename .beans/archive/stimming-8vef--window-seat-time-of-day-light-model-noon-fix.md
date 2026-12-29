@@ -4,10 +4,13 @@ title: 'Window seat: time-of-day light model (Noon fix)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T09:02:43Z
-updated_at: 2026-11-10T09:05:44Z
+updated_at: 2026-12-14T20:08:37Z
 parent: stimming-w1nd
 ---
+
 
 Tom says Noon looks off. Redo the time-of-day lighting as one model: fixed light, one exposure per hour, every surface follows.
 

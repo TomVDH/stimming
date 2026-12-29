@@ -4,10 +4,13 @@ title: 'Tornado alley: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-12-07T04:35:31Z
-updated_at: 2026-12-07T05:30:19Z
+updated_at: 2026-12-14T20:10:49Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: "Yes, start them" (Gas giant, Tornado, Pool). Kimi 1 ports it. The next group in docs/plans/ts-shared-fx.md Track B, the port step only. Main shelf, S tier. Sixteen modules that main.js loads move to src/; lab.js and the spike pages stay JavaScript. Standard: docs/standards/typescript.md.
 

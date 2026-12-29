@@ -3,10 +3,14 @@
 title: 'Ship launch: the sweep, a wave wall, light and detail'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:shiplaunch
 created_at: 2026-11-23T20:55:47Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:04Z
 parent: stimming-y9pf
 ---
+
 
 Tom (2026-11-23): "Would like more faraway POV", "I'd maybe want it to be released in a port or lagoon / wider waterway than a canal" (picked Port basin), "perhaps we can use frietkot like silhouettes", then "I think this is not the sweeping quality we're looking for.." and "Yes, plan it". Plan: docs/plans/shiplaunch.md, section Sweep.
 

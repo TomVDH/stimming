@@ -3,10 +3,14 @@
 title: 'Star Chart: the choir lab has every body'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T07:34:23Z
-updated_at: 2026-11-25T07:34:23Z
+updated_at: 2026-12-14T20:09:55Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-11-24: "LETS UPDATE THE CHOIR TOOL TO HAVE THE LATEST BODIES".
 

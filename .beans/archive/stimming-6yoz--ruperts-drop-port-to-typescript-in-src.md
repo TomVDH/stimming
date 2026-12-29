@@ -4,10 +4,13 @@ title: 'Rupert''s drop: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rupert
 created_at: 2026-12-07T06:55:19Z
-updated_at: 2026-12-07T07:03:44Z
+updated_at: 2026-12-14T20:08:20Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-06): "Yes, start them" (Rupert, then Night vision).
 

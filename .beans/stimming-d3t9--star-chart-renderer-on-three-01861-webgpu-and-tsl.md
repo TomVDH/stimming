@@ -4,8 +4,10 @@ title: 'Star Chart: renderer on three 0.186.1 WebGPU and TSL, with a WebGL2 fall
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-13T11:30:03Z
-updated_at: 2026-12-14T19:52:36Z
+updated_at: 2026-12-14T20:08:21Z
 parent: stimming-f492
 blocking:
     - stimming-ob15

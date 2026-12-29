@@ -4,10 +4,13 @@ title: East Van postcard study
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:23:33Z
-updated_at: 2026-11-10T10:40:40Z
+updated_at: 2026-12-14T20:13:26Z
 parent: stimming-guw5
 ---
+
 
 Question: does a still postcard carry East Van, and which framing?
 

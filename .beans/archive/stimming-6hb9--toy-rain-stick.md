@@ -4,10 +4,13 @@ title: 'Toy: Rain stick'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rainstick
 created_at: 2026-11-10T06:26:45Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:32Z
 parent: stimming-oh7b
 ---
+
 
 Build Rain stick from docs/plans/rainstick.md (rank 2 in docs/plans/fidgets.md). It starts in the Lab. A glass tube of beads and pins: tilt it and the beads trickle down; every hit clicks and lights its pin. Bar v3 (batch 1 of the 14 unbuilt toys, 2026-11-22: "MVP at high fidelity, with icons for the lab and intro as well, bar v3").
 

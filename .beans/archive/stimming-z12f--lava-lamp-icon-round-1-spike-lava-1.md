@@ -4,9 +4,12 @@ title: Lava lamp icon round 1 (spike lava-1)
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T00:32:36Z
-updated_at: 2026-11-10T00:39:33Z
+updated_at: 2026-12-14T20:10:55Z
 ---
+
 
 Redo the Lava lamp menu icon so it looks like the toy's real frames.
 

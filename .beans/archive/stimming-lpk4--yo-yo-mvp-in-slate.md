@@ -4,10 +4,13 @@ title: 'Yo-yo: MVP in Slate'
 status: scrapped
 type: feature
 priority: normal
+tags:
+    - toy:yoyo
 created_at: 2026-12-06T23:59:58Z
-updated_at: 2026-12-07T00:36:27Z
+updated_at: 2026-12-14T20:12:18Z
 parent: stimming-p0bu
 ---
+
 
 Yo-yo (idea 301): one hands-on toy in Slate. Stack type: Scene (three.js 0.170, TypeScript in yoyo/src). Plan: docs/plans/band8-interactive.md, the recipe and section 4. toys.json entry exists; do not edit it.
 

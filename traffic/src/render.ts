@@ -2,10 +2,21 @@
 // Ground: the lot, the lane and every lamp's light on it.
 // Cars: one instanced quad per car. Strip: the space-time plot.
 // Then bloom and a grade.
-import { program, linked, target, free, bind, tri, TRI_VS } from '../shared/gl.js';
-import { bloomChain } from '../shared/glow.js';
+import { program, linked, target, free, bind, tri, TRI_VS } from '../../shared/gl.js';
+
+type Prog = ReturnType<typeof program>;
+export interface StripState {
+  x: number; y: number; w: number; h: number; mode: number;
+  head: number; frac: number; win: number; now: number; px: number; alpha: number; marks: Float32Array;
+}
+export interface Scene {
+  A: Float32Array; B: Float32Array; C: Float32Array; n: number;
+  cx: number; cy: number; scale: number; strip: StripState;
+  exposure: number; frameNo: number; bloomLevels: number;
+}
+import { bloomChain } from '../../shared/glow.js';
 import { RADIUS, MAX_CARS } from './sim.js';
-import { OUTPUT } from '../shared/output.js';
+import { OUTPUT } from '../../shared/output.js';
 
 export const COLS = 512, ROWS = 512;
 const HEAD = `#version 300 es
@@ -282,7 +293,7 @@ void main() {
   o = vec4(c, 1.0);
 }`;
 
-export async function makeRenderer(gl) {
+export async function makeRenderer(gl: WebGL2RenderingContext) {
   const P = await linked(gl, {
     ground: program(gl, TRI_VS, GROUND),
     car: program(gl, CAR_VS, CAR_FS, ['aCorner']),
@@ -307,8 +318,8 @@ export async function makeRenderer(gl) {
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLS, ROWS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(COLS * ROWS * 4));
 
-  let hdr = null, W = 0, H = 0;
-  function resize(w, h) {
+  let hdr: ReturnType<typeof target> | null = null, W = 0, H = 0;
+  function resize(w: number, h: number) {
     W = Math.max(2, w); H = Math.max(2, h);
     gl.canvas.width = W; gl.canvas.height = H;
     free(gl, hdr);
@@ -316,7 +327,7 @@ export async function makeRenderer(gl) {
   }
 
   // Writes one column of the strip: ROWS texels of RGBA.
-  function writeColumn(col, data) {
+  function writeColumn(col: number, data: Uint8Array) {
     gl.bindTexture(gl.TEXTURE_2D, strip);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, col, 0, 1, ROWS, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -326,7 +337,7 @@ export async function makeRenderer(gl) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLS, ROWS, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(COLS * ROWS * 4).fill(0));
   }
 
-  const setCars = (p, o) => {
+  const setCars = (p: Prog, o: Scene) => {
     gl.uniform4fv(p.u.uA, o.A);
     gl.uniform4fv(p.u.uB, o.B);
     gl.uniform4fv(p.u.uC, o.C);
@@ -334,7 +345,9 @@ export async function makeRenderer(gl) {
   };
 
   // o: cars (A, B, C, n), view (cx, cy, scale), strip rect and state, levels.
-  function draw(o) {
+  function draw(o: Scene) {
+    // Nothing draws before the first resize.
+    if (!hdr) return;
     gl.bindFramebuffer(gl.FRAMEBUFFER, hdr.fb);
     gl.viewport(0, 0, W, H);
     gl.disable(gl.BLEND);

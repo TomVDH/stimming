@@ -4,8 +4,10 @@ title: 'Railgun: alternative fire modes (Salvo, Siege)'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:57:54Z
-updated_at: 2026-12-14T04:01:43Z
+updated_at: 2026-12-14T20:08:04Z
 ---
 
 

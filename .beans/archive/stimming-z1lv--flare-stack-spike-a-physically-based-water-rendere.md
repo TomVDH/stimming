@@ -4,9 +4,12 @@ title: 'Flare stack: spike: a physically based water renderer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T05:21:21Z
-updated_at: 2026-11-30T06:52:21Z
+updated_at: 2026-12-14T20:09:21Z
 ---
+
 
 Tom, 2026-11-29: the Buoy Business sea shader went through a lot of iterations and the ocean here is not convincing; spike, at small scale, a whole new physically based water renderer. Lives inside flarestack (Tom). Question: does light in real units, a statistical surface BRDF and a measured water body give a convincing open sea on the live FFT?
 

@@ -3,10 +3,14 @@
 title: 'Planetarium: the Moon''s First light ending'
 status: draft
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:19:31Z
-updated_at: 2026-12-08T02:19:31Z
+updated_at: 2026-12-14T20:08:18Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'luna and earth intro look strange'.
 

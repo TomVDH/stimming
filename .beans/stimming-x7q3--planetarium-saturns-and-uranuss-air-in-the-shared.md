@@ -3,10 +3,14 @@
 title: 'Planetarium: Saturn''s and Uranus''s air in the shared shell'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:28:26Z
-updated_at: 2026-12-07T05:28:26Z
+updated_at: 2026-12-14T20:09:46Z
 parent: stimming-f492
 ---
+
 
 Tom (2026-12-06, relayed by planetarium-five-worlds): 'ensure we have relaighe and scattering on any atmospheres we have in solar system pls'. The five-worlds session builds world/airshell.ts and world/airlooks.ts; this bean adds Saturn's and Uranus's rows.
 

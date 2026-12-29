@@ -5,18 +5,20 @@ status: todo
 type: task
 priority: low
 tags:
+    - tier:t1
+    - score:7
+    - toy:calaeno
     - strand:r187
     - lane:kimi-b
     - shelf:lab
-    - tier:t1
-    - score:7
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-14T20:07:47Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Calaeno to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

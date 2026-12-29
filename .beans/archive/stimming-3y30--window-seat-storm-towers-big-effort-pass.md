@@ -4,10 +4,13 @@ title: 'Window seat: storm towers big effort pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T08:13:24Z
-updated_at: 2026-11-09T08:43:12Z
+updated_at: 2026-12-14T20:06:22Z
 parent: stimming-w1nd
 ---
+
 
 Follows stimming-fres (towers and bolts). Rework the cumulonimbus towers in window/: cauliflower tops, sheared anvil, dark rain-shaft base, overshooting tops, soft inner scatter, lightning lit from inside. No blocky edges, banding or tiling. Hold High frame cost.
 

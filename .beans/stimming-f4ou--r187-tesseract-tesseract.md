@@ -10,12 +10,14 @@ tags:
     - shelf:main
     - tier:t1
     - score:9
+    - toy:tesseract
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-14T20:10:22Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Tesseract to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

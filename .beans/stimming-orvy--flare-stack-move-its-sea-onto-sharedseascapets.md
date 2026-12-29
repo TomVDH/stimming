@@ -4,8 +4,10 @@ title: 'Flare stack: move its sea onto shared/seascape.ts'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-10T00:13:49Z
-updated_at: 2026-12-14T01:04:11Z
+updated_at: 2026-12-14T20:08:49Z
 ---
 
 

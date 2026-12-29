@@ -3,9 +3,13 @@
 title: 'Lava lamp: five more colours'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T22:52:50Z
-updated_at: 2026-11-10T22:52:50Z
+updated_at: 2026-12-14T20:10:21Z
 ---
+
 
 Tom asked for at least four more lamp colours.
 

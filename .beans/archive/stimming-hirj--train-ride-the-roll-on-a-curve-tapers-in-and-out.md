@@ -3,9 +3,13 @@
 title: 'Train ride: the roll on a curve tapers in and out'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-18T01:46:00Z
-updated_at: 2026-11-18T01:46:00Z
+updated_at: 2026-12-14T20:09:29Z
 ---
+
 
 Tom, 2026-11-17: "can any sloping on the track that gets translated to the FPV be made gentle and tapered right now v sudden".
 

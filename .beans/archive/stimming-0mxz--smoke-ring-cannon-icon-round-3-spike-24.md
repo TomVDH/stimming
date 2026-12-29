@@ -4,10 +4,13 @@ title: 'Smoke ring cannon: icon round 3 (spike 24)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:vortex
 created_at: 2026-11-09T10:31:24Z
-updated_at: 2026-11-09T10:37:05Z
+updated_at: 2026-12-14T20:11:58Z
 parent: stimming-g0wy
 ---
+
 
 Round 3 of the Smoke ring cannon menu icon. Rounds 1 and 2 were rejected as weak.
 

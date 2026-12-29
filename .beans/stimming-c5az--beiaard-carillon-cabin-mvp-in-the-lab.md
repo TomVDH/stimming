@@ -4,9 +4,12 @@ title: 'Beiaard: carillon cabin MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:beiaard
 created_at: 2026-11-30T04:02:36Z
-updated_at: 2026-11-30T04:14:52Z
+updated_at: 2026-12-14T20:12:59Z
 ---
+
 
 A new Lab toy, series belgian: the playing cabin of a belfry carillon. Stack type: Sketch (Canvas 2D). Sound: raw Web Audio on audioKit, muted by default.
 

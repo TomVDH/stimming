@@ -3,10 +3,14 @@
 title: 'Toy: Rose window'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-11-23T11:36:53Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:26Z
 parent: stimming-oh7b
 ---
+
 
 Build Rose window (idea 226, group F, quiet to use and rich to look at) as a Lab toy: an MVP at high fidelity, Bar v3. A stone Gothic nave with a great rose window; scrub the sun across the day and the coloured light crawls over the floor, the pier bases and up the stone through floating dust. Plan: docs/plans/rosewindow.md.
 

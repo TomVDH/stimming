@@ -9,13 +9,15 @@ tags:
     - strand:r187
     - shelf:slate
     - tier:t2
+    - toy:dandelion
 created_at: 2026-12-08T05:20:48Z
-updated_at: 2026-12-08T05:21:42Z
+updated_at: 2026-12-14T20:13:06Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Dandelion to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

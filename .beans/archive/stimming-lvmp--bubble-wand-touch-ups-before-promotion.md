@@ -4,10 +4,13 @@ title: 'Bubble wand: touch-ups before promotion'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:bubbles
 created_at: 2026-11-03T20:03:13Z
-updated_at: 2026-11-03T20:17:03Z
+updated_at: 2026-12-14T20:11:12Z
 parent: stimming-oh7b
 ---
+
 
 Tom promotes Bubble wand today. Slight touch-ups first.
 

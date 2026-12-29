@@ -4,10 +4,13 @@ title: 'Tornado alley: vehicles on the road (pickup flees, chasers rush in)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:37:22Z
-updated_at: 2026-11-17T08:42:11Z
+updated_at: 2026-12-14T20:07:59Z
 parent: stimming-dwwg
 ---
+
 
 Tom (via the lead, 2026-11-17): vehicles on the road as a scene. (1) A pickup races out of the action from the far end toward and past the eye, dust and spray behind it, headlights on, slight sway, motion blur by speed. (2) A little later two storm chasers rush in from behind the eye toward the storm: a wagon with roof gear and a van with an instrument rack, amber lights flashing, close together. Blockout: lit shapes in envScene, hazed and shadowed like the poles, true road geometry and lanes, 25-35 m/s, nothing hiding the touchdown area. No brand names. Trigger: a Dev row and a key; it also runs once after the first tornado touches down.
 

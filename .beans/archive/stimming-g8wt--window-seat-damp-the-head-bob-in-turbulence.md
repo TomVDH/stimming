@@ -3,10 +3,14 @@
 title: 'Window seat: damp the head bob in turbulence'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T23:48:32Z
-updated_at: 2026-11-10T23:48:32Z
+updated_at: 2026-12-14T20:10:32Z
 parent: stimming-w1nd
 ---
+
 
 The head spring was underdamped (k 60, c 7, zeta 0.45) and bobbed after every gust.
 

@@ -3,10 +3,14 @@
 title: 'Window seat: three.js wing spike'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T18:24:15Z
-updated_at: 2026-11-09T18:24:15Z
+updated_at: 2026-12-14T20:07:44Z
 parent: stimming-w1nd
 ---
+
 
 Spike (Tom, 2026-11-09): does three.js earn its place in Window seat?
 Hybrid: the raw shader keeps the outside and the cabin. three.js draws the near aircraft as meshes into pass 1.

@@ -4,10 +4,13 @@ title: 'Shared kit: investigate shared modules, shaders and effects'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-11-23T19:23:42Z
-updated_at: 2026-11-23T19:40:38Z
+updated_at: 2026-12-14T20:13:36Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-11-23: "open a new subsession that investigates shared modules, shaders and components (e.g. shaders, effects, droplets, glass window shader, fog etc etc -- We are on to something good here)".
 

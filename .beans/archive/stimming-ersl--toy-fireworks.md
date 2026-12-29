@@ -4,9 +4,12 @@ title: 'Toy: Fireworks'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-11-08T10:06:54Z
-updated_at: 2026-11-09T21:10:57Z
+updated_at: 2026-12-14T20:09:38Z
 ---
+
 
 Fireworks (`fireworks`, idea S2). Shells burst over dark water at night; each burst lights its smoke, the low sky and the water; the boom arrives late.
 

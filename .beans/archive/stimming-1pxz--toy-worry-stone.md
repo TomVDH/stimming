@@ -4,10 +4,13 @@ title: 'Toy: Worry stone'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:stone
 created_at: 2026-11-10T06:26:45Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:59Z
 parent: stimming-oh7b
 ---
+
 
 Build Worry stone from docs/plans/stone.md (rank 4 in docs/plans/fidgets.md). Waits on F3. It starts in the Lab. Rub a rough stone to polish it; its play of colour wakes and slides with the light; Wet previews the polish, then dries. Bar v2.
 

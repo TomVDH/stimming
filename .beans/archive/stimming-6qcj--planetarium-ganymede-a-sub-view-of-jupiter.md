@@ -3,10 +3,14 @@
 title: 'Planetarium: Ganymede, a sub-view of Jupiter'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:02:13Z
-updated_at: 2026-12-08T02:02:13Z
+updated_at: 2026-12-14T20:10:08Z
 parent: stimming-f492
 ---
+
 
 
 Tom, 2026-12-07: 'Go' (Ganymede after Europa; Callisto comes after his yes). Own shader file `world/ganymede.ts`; map baked and preloaded with the boot maps.

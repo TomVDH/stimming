@@ -4,12 +4,15 @@ title: 'Planetarium: load the picked world''s maps first'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:planetarium
 created_at: 2026-12-13T09:58:40Z
-updated_at: 2026-12-13T09:58:44Z
+updated_at: 2026-12-14T20:12:06Z
 parent: stimming-f492
 blocked_by:
     - stimming-b3lv
 ---
+
 
 All 29 maps (13.7 MB) load at boot; the toy doc names about 720 MB GPU memory with mipmaps. First frame took 18 s in a hidden pane.
 

@@ -4,10 +4,13 @@ title: 'Tornado alley: Window, rain, bokeh and grain Dev rows'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:02:33Z
-updated_at: 2026-11-17T08:13:58Z
+updated_at: 2026-12-14T20:11:27Z
 parent: stimming-dwwg
 ---
+
 
 Dev group Window in Tornado alley: Glass, Drops, Fog, Bokeh, Rain, Grain. Each row sets the shared environment runner's state. Defaults keep the shot as it was.
 

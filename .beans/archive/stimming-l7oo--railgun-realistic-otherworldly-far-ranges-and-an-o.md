@@ -4,9 +4,12 @@ title: 'Railgun: realistic, otherworldly far ranges and an outline lab'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T20:20:38Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:28Z
 ---
+
 
 Tom, 2026-11-16: a dedicated landscape pass: more realistic ranges with some otherworldly features, smooth; and a dev tool that shows the outlines without opening the app. Shared with the far-ranges session (stimming-75xm).
 

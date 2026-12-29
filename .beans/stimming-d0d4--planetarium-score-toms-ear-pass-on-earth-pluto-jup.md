@@ -4,10 +4,13 @@ title: 'Planetarium score: Tom''s ear pass on Earth, Pluto, Jupiter and Mercury'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T07:33:51Z
-updated_at: 2026-12-08T08:11:09Z
+updated_at: 2026-12-14T20:13:46Z
 parent: stimming-g1wh
 ---
+
 
 Tom tunes the first four revamped worlds by ear in the synth lab (http://localhost:8000/planetarium/lab.html) and pastes Copy changed worlds back.
 

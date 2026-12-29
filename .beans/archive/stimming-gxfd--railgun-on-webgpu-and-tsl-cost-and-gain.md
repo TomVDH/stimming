@@ -3,10 +3,14 @@
 title: 'Railgun on WebGPU and TSL: cost and gain'
 status: completed
 type: spike
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T06:43:13Z
-updated_at: 2026-11-12T06:43:13Z
+updated_at: 2026-12-14T20:13:13Z
 parent: stimming-f793
 ---
+
 
 Question: what does a move of Railgun to three.js `WebGPURenderer` and TSL cost, and what does it give?
 

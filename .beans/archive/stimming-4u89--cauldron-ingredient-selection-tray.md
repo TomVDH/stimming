@@ -4,10 +4,13 @@ title: 'Cauldron: ingredient selection tray'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-27T22:56:59Z
-updated_at: 2026-11-29T05:21:25Z
+updated_at: 2026-12-14T20:13:00Z
 parent: stimming-fskg
 ---
+
 
 Add an ingredient selection tray in the style of the other toys.
 

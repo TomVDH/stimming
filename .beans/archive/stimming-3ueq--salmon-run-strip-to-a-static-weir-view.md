@@ -4,10 +4,13 @@ title: 'Salmon run: strip to a static weir view'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:salmonrun
 created_at: 2026-11-29T23:08:13Z
-updated_at: 2026-11-29T23:12:24Z
+updated_at: 2026-12-14T20:12:33Z
 parent: stimming-re1y
 ---
+
 
 Tom, 2026-11-29: "Rather than a interactive thing -- we're instead transforming to a static POV on a weir and we'll up the fidelity -- strip out everything other than the graphics to this thing".
 

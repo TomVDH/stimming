@@ -4,10 +4,13 @@ title: 'Ferrofluid: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ferro
 created_at: 2026-11-09T10:52:20Z
-updated_at: 2026-11-09T10:58:44Z
+updated_at: 2026-12-14T20:09:04Z
 parent: stimming-80dc
 ---
+
 
 Move ferro/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

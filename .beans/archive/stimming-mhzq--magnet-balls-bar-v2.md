@@ -4,10 +4,13 @@ title: 'Magnet balls: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:magnet
 created_at: 2026-11-09T11:09:27Z
-updated_at: 2026-11-09T11:14:16Z
+updated_at: 2026-12-14T20:12:33Z
 parent: stimming-80dc
 ---
+
 
 Move `magnet/index.html` to Bar v2. Brief: docs/plans/bar-v2-migration.md.
 

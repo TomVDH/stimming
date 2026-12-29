@@ -4,10 +4,13 @@ title: 'Deep Field: refresh the toy doc; tick the Cartwheel'
 status: todo
 type: chore
 priority: low
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:42Z
-updated_at: 2026-12-13T09:58:42Z
+updated_at: 2026-12-14T20:12:35Z
 parent: stimming-f492
 ---
+
 
 docs/toys/deepfield.md Known issues still says "No card, clock or article yet" while the card, article and rail ship. stimming-nps0 leaves the Cartwheel unticked though it is in the tray.
 

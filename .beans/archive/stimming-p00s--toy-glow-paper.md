@@ -4,9 +4,12 @@ title: 'Toy: Glow paper'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:glow
 created_at: 2026-11-08T10:07:10Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:55Z
 ---
+
 
 Build Glow paper (idea 44): a UV torch writes on phosphorescent paper; the trace glows green and fades. Folder `glow`. It starts in the Lab. Raw WebGL2, K1 accumulation and decay copied from Star trails. It follows the Look rule: one sheet, no props.
 

@@ -4,10 +4,13 @@ title: 'Fidget board: back to the first five-control board'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fidget
 created_at: 2026-11-03T20:15:55Z
-updated_at: 2026-11-03T20:18:29Z
+updated_at: 2026-12-14T20:09:14Z
 parent: stimming-marx
 ---
+
 
 Tom finds the ten-slot bento not graceful, with too many elements. The board returns to the first build's set and layout (2fad3f6): the big dial on the left; toggles and the stick, four keys and the slider on the right. No panels. The die and the bento layouts leave the page. kit.js, parts/ and the registry stay for later expansion.
 

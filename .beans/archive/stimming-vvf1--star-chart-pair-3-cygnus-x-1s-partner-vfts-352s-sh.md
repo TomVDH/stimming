@@ -4,10 +4,13 @@ title: 'Star Chart: pair 3, Cygnus X-1''s partner; VFTS 352''s shared envelope'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:09:34Z
-updated_at: 2026-12-07T05:29:04Z
+updated_at: 2026-12-14T20:07:00Z
 parent: stimming-e35i
 ---
+
 
 Pair 3 of the two-by-two fix order in stimming-4vft (Tom, 2026-12-06: 'Yes, pair 3').
 

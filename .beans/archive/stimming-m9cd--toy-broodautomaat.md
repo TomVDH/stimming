@@ -4,9 +4,12 @@ title: 'Toy: Broodautomaat'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:bread
 created_at: 2026-11-09T09:15:30Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:49Z
 ---
+
 
 Build Broodautomaat from docs/plans/bread.md. It starts in the Lab. A bread vending machine glows alone at the edge of a dark Flemish village road at night: drop a coin, the carousel turns, a hatch opens on a warm loaf; cars sweep past; a fluorescent tube flickers with moths.
 

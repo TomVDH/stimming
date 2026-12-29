@@ -4,10 +4,13 @@ title: 'Frietkot: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:frietkot
 created_at: 2026-12-07T00:54:28Z
-updated_at: 2026-12-07T02:27:09Z
+updated_at: 2026-12-14T20:12:17Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: the next port for the crew (Kimi 1). Track B item 6 of docs/plans/ts-shared-fx.md, the port step only. Window waits: other toys import its files. Jet hover waits: its chat is active. Standard: docs/standards/typescript.md.
 

@@ -4,10 +4,13 @@ title: 'Planetarium: nearest orbit zoom 25% less'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T04:22:36Z
-updated_at: 2026-12-07T05:09:28Z
+updated_at: 2026-12-14T20:10:41Z
 parent: stimming-f492
 ---
+
 
 Tom (2026-12-06): 'max zoom in is WAY too close for the planets -- make it 25% less zoom in the max'. The plain orbit's z 0 shows the world 0.75 times as large: near x10.4, was x13.9.
 

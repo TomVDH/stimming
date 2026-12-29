@@ -4,10 +4,13 @@ title: 'Observatory: the cuts follow the chosen dome'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T09:58:24Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:13Z
 parent: stimming-wqq9
 ---
+
 
 
 The selector session (stimming-iv1u): Tom chose a two-beat pick on 2026-11-23, star then telescope, so the cuts must follow either dome.

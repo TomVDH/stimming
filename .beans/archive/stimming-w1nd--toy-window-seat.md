@@ -4,9 +4,12 @@ title: 'Toy: Window seat'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-04T20:00:00Z
-updated_at: 2026-11-09T10:34:11Z
+updated_at: 2026-12-14T20:11:51Z
 ---
+
 
 Window seat (idea 56). Tom, 2026-11-04: S tier, diegetic. Airliner first; an orbit seat may follow. Full window frame (bezel, shade).
 Round 2 (Tom): checkpoint 1 "looks kind of bad". He wants a slanted angle, the wing in view, better colours, and procedural towns (no map).

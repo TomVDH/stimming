@@ -10,13 +10,15 @@ tags:
     - shelf:main
     - tier:t3
     - score:11
+    - toy:washline
 created_at: 2026-12-08T05:20:46Z
-updated_at: 2026-12-08T05:20:46Z
+updated_at: 2026-12-14T20:06:37Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Washing line to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

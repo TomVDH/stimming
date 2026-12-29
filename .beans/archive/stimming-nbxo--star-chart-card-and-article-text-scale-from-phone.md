@@ -4,10 +4,13 @@ title: 'Star Chart: card and article text scale from phone to large desktop'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:25:22Z
-updated_at: 2026-11-25T08:30:52Z
+updated_at: 2026-12-14T20:09:13Z
 parent: stimming-e35i
 ---
+
 
 Fluid type (clamp) for the star card and the info article, a readable measure, line-height and spacing that scale, no overflow or clipping at narrow widths or short heights.
 

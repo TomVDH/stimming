@@ -3,10 +3,14 @@
 title: 'Observatory: no laser, a quieter selector, Little and Big Observatory'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T21:43:47Z
-updated_at: 2026-11-23T22:05:00Z
+updated_at: 2026-12-14T20:12:49Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-23: "get rid of the green laser altogether -- eliminate its code -- the selector too -- not quite on brand with bar v3 -- the selector laser and selecting a star or area of the sky -- needs to be more subtle -- also -- let's just have "Little Observatory" -- and "Big Observatory" as names -- lets keep the psuedo tech terms out of it until we are within the telescope".
 

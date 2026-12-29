@@ -4,10 +4,13 @@ title: 'Planetarium: planetary symbols on the card'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:46:53Z
-updated_at: 2026-12-07T06:51:24Z
+updated_at: 2026-12-14T20:12:47Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'can we get the planetary symbols for the solar system planets'. Card name line, drawn as SVG, the eight planets plus the Moon and Pluto.
 

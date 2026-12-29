@@ -4,10 +4,13 @@ title: 'Smoke ring cannon: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:vortex
 created_at: 2026-12-07T21:54:43Z
-updated_at: 2026-12-09T00:35:14Z
+updated_at: 2026-12-14T20:11:39Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-07): "keep passing typescript port chats to kimi pls".
 

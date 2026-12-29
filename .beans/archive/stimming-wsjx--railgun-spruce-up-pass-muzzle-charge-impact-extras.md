@@ -4,10 +4,13 @@ title: 'Railgun: spruce-up pass (muzzle, charge, impact extras, post, PBR)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T05:20:00Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:59Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-11): spruce up the railgun further. Open items from the railgun beans, plus Tom's live notes through the session. One pass on main.
 

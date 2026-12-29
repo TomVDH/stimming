@@ -4,10 +4,13 @@ title: 'Dijkstra: code-health port (gl.js, ouSrgb reference, type check, toy doc
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-11-16T08:19:47Z
-updated_at: 2026-11-16T09:29:03Z
+updated_at: 2026-12-14T20:06:15Z
 parent: stimming-3s8z
 ---
+
 
 Port Dijkstra (main shelf No. 36, raw WebGL2, family A) per its row in docs/plans/ports.md. First main shelf toy on gl.js; reference port for ouSrgb.
 

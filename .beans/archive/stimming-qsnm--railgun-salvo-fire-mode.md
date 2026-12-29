@@ -4,9 +4,12 @@ title: 'Railgun: Salvo fire mode'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:32:09Z
-updated_at: 2026-11-12T16:44:07Z
+updated_at: 2026-12-14T20:11:46Z
 ---
+
 
 Build the Salvo fire mode. Spec: docs/plans/railgun-salvo.md. Plan: docs/plans/railgun-salvo-plan.md (7 tasks, inline execution). Brainstorm and short list: stimming-e39e.
 

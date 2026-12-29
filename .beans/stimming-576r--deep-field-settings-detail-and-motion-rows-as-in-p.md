@@ -3,10 +3,14 @@
 title: 'Deep Field: Settings Detail and Motion rows, as in Planetarium (Film blend and blur)'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T10:06:33Z
-updated_at: 2026-12-07T10:06:33Z
+updated_at: 2026-12-14T20:08:15Z
 parent: stimming-jld0
 ---
+
 
 Tom, 2026-12-07: "add the same quality slider with movie in there to planetary and deep field pls". Planetarium shipped it (stimming-8e9z); Deep Field waits ("Not now").
 

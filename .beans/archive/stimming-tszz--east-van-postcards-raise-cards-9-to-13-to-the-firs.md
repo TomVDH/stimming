@@ -4,10 +4,13 @@ title: 'East Van postcards: raise cards 9 to 13 to the first eight'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:postcard
 created_at: 2026-11-15T04:49:14Z
-updated_at: 2026-11-15T05:01:33Z
+updated_at: 2026-12-14T20:09:31Z
 parent: stimming-guw5
 ---
+
 
 Tom, 2026-11-14: "We need to bring the quality up to the ones we had before please". Cards 9 to 13 (stimming-m23q) read as flatter and more toy-like than cards 1 to 8.
 

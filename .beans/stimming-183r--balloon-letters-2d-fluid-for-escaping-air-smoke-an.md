@@ -4,8 +4,10 @@ title: 'Balloon letters: 2D fluid for escaping air, smoke and water'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-12-13T23:10:17Z
-updated_at: 2026-12-14T05:16:17Z
+updated_at: 2026-12-14T20:13:01Z
 parent: stimming-5q2k
 ---
 

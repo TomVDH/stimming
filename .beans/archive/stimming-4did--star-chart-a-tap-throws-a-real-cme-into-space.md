@@ -4,10 +4,13 @@ title: 'Star Chart: a tap throws a real CME into space'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:07:32Z
-updated_at: 2026-12-06T22:14:33Z
+updated_at: 2026-12-14T20:06:58Z
 parent: stimming-e35i
 ---
+
 
 Star weather item 2 (Tom, 2026-12-06: "dont we have more extreme and accurate star weather"). A tap's rope faded by 260 Mm, under half the Sun's radius.
 

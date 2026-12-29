@@ -4,10 +4,13 @@ title: 'Star Chart: pair 7, VY CMa''s nebula; V838 Mon''s light echo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:02:31Z
-updated_at: 2026-12-07T06:08:10Z
+updated_at: 2026-12-14T20:12:10Z
 parent: stimming-e35i
 ---
+
 
 Pair 7 of the two-by-two fix order in stimming-4vft (Tom, 2026-12-06: 'Yes, pair 7').
 

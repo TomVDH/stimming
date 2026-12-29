@@ -4,10 +4,13 @@ title: 'Fire: Fuel tray runs off narrow phone screens'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-03T21:49:19Z
-updated_at: 2026-11-03T21:55:52Z
+updated_at: 2026-12-14T20:10:26Z
 parent: stimming-cyhy
 ---
+
 
 At 375px the hidden Fuel tray ends at 390px, past the screen edge. The page gains a sideways scroll and the open tray clips.
 

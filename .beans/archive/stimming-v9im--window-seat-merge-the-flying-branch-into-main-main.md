@@ -3,10 +3,14 @@
 title: 'Window seat: merge the flying branch into main, main''s wing work kept'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T10:22:33Z
-updated_at: 2026-11-15T10:22:33Z
+updated_at: 2026-12-14T20:10:22Z
 parent: stimming-w1nd
 ---
+
 
 Tom, 2026-11-15: bring claude/window-seat-b9fbbb in gracefully and keep this chat's upgrades.
 

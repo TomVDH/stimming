@@ -3,10 +3,14 @@
 title: 'Fireworks: icon round 2 (spike fireworks-2)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-11-09T19:36:00Z
-updated_at: 2026-11-09T19:36:00Z
+updated_at: 2026-12-14T20:06:21Z
 parent: stimming-ersl
 ---
+
 
 Round 2 of the Fireworks menu icon. Round 1 (spike 17) got no pick; Tom asked for a redo after approving the toy (2026-11-09).
 

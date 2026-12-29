@@ -4,10 +4,13 @@ title: 'Planetarium: Saturn''s eddies stall in half floats at x10'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T04:38:16Z
-updated_at: 2026-12-07T07:11:09Z
+updated_at: 2026-12-14T20:12:25Z
 parent: stimming-aenj
 ---
+
 
 At x10 each live update adds about 3.5e-6 rad of eddy displacement. The half-float maps round it away once the map holds about 0.008 rad, so the eddies stall at about 0.45 degrees of a phase's 1.7. The Jupiter session found it (stimming-12h6).
 

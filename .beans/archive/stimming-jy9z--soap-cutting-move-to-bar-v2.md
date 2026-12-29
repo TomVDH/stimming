@@ -4,10 +4,13 @@ title: 'Soap cutting: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:soap
 created_at: 2026-11-09T11:10:15Z
-updated_at: 2026-11-09T11:17:28Z
+updated_at: 2026-12-14T20:11:18Z
 parent: stimming-80dc
 ---
+
 
 Move soap/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

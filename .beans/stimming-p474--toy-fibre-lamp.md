@@ -3,9 +3,13 @@
 title: 'Toy: Fibre lamp'
 status: in-progress
 type: feature
+priority: normal
+tags:
+    - toy:fibrelamp
 created_at: 2026-12-13T10:24:27Z
-updated_at: 2026-12-13T10:24:27Z
+updated_at: 2026-12-14T20:06:03Z
 ---
+
 
 Idea 360, size S. Brush a spray of light fibres; the tips change colour.
 

@@ -4,10 +4,13 @@ title: 'Menu: Döner in the Lab Slate with the wrapped dürüm icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:doner
 created_at: 2026-12-07T03:13:24Z
-updated_at: 2026-12-07T03:16:30Z
+updated_at: 2026-12-14T20:07:51Z
 parent: stimming-p0bu
 ---
+
 
 Tom, 2026-12-06: series Poke & pop, Slate yes, icon the wrapped dürüm. Lab tile in index.html, icon module shared/menu/icons/doner.js, all.js, toys.json series and slate. Tom's yes: 'Start step 8' and his picks.
 

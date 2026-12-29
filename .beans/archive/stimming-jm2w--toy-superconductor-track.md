@@ -3,10 +3,14 @@
 title: 'Toy: Superconductor track'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:supercon
 created_at: 2026-11-23T00:28:37Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:43Z
 parent: stimming-oh7b
 ---
+
 
 Build Superconductor track (idea 130, group A, a science toy) as a Lab toy: an MVP at high fidelity, Bar v3. A frosty YBCO puck floats and locks over a magnet track; push it. Plan: docs/plans/supercon.md.
 

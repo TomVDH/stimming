@@ -4,10 +4,13 @@ title: 'Menu: Deep Field in the Lab, the Edge icon, intro emblem and tile'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T04:30:26Z
-updated_at: 2026-12-07T05:47:18Z
+updated_at: 2026-12-14T20:11:45Z
 parent: stimming-jld0
 ---
+
 
 Tom, 2026-12-06: "pls hadd the depe field icon to the toy and intro etc". A menu change with Tom's yes in his words above. Model: stimming-6ke7 and stimming-84d3.
 

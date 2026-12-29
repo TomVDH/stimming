@@ -4,8 +4,10 @@ title: 'Menu: Dew web on the Lab shelf with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:dewweb
 created_at: 2026-12-13T11:59:39Z
-updated_at: 2026-12-13T12:14:04Z
+updated_at: 2026-12-14T20:08:23Z
 ---
 
 Tom, 2026-12-13: 'Lab tile bean', after the Dew web MVP (stimming-ndio). A menu change: an icon module in shared/menu/icons/dewweb.js, added to all.js, and the Lab tile in index.html (hunks only). Rules: icons/AGENTS.md, docs/menu.md (Menu icons), docs/guides/new-toy.md section 6. Model: stimming-w0va.

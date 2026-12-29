@@ -3,10 +3,14 @@
 title: 'Window seat: flash light on the wing only when near; densest fog is the roughest air'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T09:14:23Z
-updated_at: 2026-11-10T09:14:23Z
+updated_at: 2026-12-14T20:07:42Z
 parent: stimming-w1nd
 ---
+
 
 Tom: every flash, however far, throws hot specular orbs on the wing's edges, and the pop is hard. Dense fog should hold the heaviest turbulence.
 

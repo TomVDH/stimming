@@ -4,10 +4,13 @@ title: 'Planetarium: Mercury'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T02:37:32Z
-updated_at: 2026-12-07T06:36:47Z
+updated_at: 2026-12-14T20:08:15Z
 parent: stimming-f492
 ---
+
 
 A new Rocky world in Planetarium, first in the tray order. Beyond the MVP (Tom asked, 2026-12-06).
 

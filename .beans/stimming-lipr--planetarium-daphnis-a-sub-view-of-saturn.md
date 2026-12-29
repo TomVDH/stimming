@@ -3,10 +3,14 @@
 title: 'Planetarium: Daphnis, a sub-view of Saturn'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:13:48Z
-updated_at: 2026-12-08T03:13:48Z
+updated_at: 2026-12-14T20:11:22Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'Lets do daphnis too -- we already kind of have her'. Answers: a full sub-view of Saturn (Moons tray, card, article, photos); no dot on Saturn's pull-back view.
 

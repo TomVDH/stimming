@@ -3,10 +3,14 @@
 title: 'Planetarium synth lab: tempo and eight bars, solfège, a mixer, and help for learners; five new instruments'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T07:33:50Z
-updated_at: 2026-12-08T07:33:50Z
+updated_at: 2026-12-14T20:13:53Z
 parent: stimming-g1wh
 ---
+
 
 Tom (2026-12-08): 'pls add optional solflege notations too -- pls make the builder a lil more intuitive for osmeone who is learning mixign and music -- we want about 8 beats / measures max -- get a couple more instruments here too'.
 

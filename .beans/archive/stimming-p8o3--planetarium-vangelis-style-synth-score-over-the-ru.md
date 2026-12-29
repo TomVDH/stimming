@@ -4,10 +4,13 @@ title: 'Planetarium: Vangelis-style synth score over the rumble'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:25:10Z
-updated_at: 2026-12-08T07:33:50Z
+updated_at: 2026-12-14T20:06:36Z
 parent: stimming-g1wh
 ---
+
 
 Tom (2026-12-07): 'as for the choirs we had in star chart -- for planetarium -- we're going to do gentle yet striking vangelis - bladerunner / jackwall/samhulcik like synths'.
 

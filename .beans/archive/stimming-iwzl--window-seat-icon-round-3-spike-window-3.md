@@ -4,9 +4,12 @@ title: Window seat icon round 3 (spike window-3)
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-09T23:44:23Z
-updated_at: 2026-11-10T00:34:09Z
+updated_at: 2026-12-14T20:10:03Z
 ---
+
 
 Redo the Window seat menu icon so it looks like the toy's real frames.
 

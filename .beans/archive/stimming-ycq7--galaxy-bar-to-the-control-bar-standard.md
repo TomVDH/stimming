@@ -4,10 +4,13 @@ title: 'Galaxy: bar to the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-03T20:33:52Z
-updated_at: 2026-11-03T20:36:18Z
+updated_at: 2026-12-14T20:09:41Z
 parent: stimming-ocok
 ---
+
 
 Bring the Galaxy bar to the Control bar standard in AGENTS.md (a8a95fd).
 

@@ -3,10 +3,14 @@
 title: 'Gas giant: alien twisters as lit flipbook cards (spike)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-24T18:18:10Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:13:12Z
 parent: stimming-vxno
 ---
+
 
 Tom, 2026-11-24: "would it be possible to render the twisters fully but then in the actual toy have them be animated cards (still with reactive and responsive lighting, rim lighting etc)"; "the tiwsters we have here are far more alien, tall, imposing and potentially not realistic.."; "Yes, spike it".
 

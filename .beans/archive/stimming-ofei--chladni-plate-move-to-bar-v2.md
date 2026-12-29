@@ -4,10 +4,13 @@ title: 'Chladni plate: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:chladni
 created_at: 2026-11-09T11:10:01Z
-updated_at: 2026-11-09T11:15:38Z
+updated_at: 2026-12-14T20:06:46Z
 parent: stimming-80dc
 ---
+
 
 Move chladni/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

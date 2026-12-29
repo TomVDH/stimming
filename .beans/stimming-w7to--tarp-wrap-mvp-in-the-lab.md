@@ -4,9 +4,12 @@ title: 'Tarp wrap: MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-11-30T04:10:43Z
-updated_at: 2026-12-07T01:39:53Z
+updated_at: 2026-12-14T20:13:51Z
 ---
+
 
 East Van vista: a condo block in scaffold and white tarp, night wind storm. Stack type: Scene (three.js 0.170, WebGLRenderer, plain JS).
 

@@ -4,10 +4,13 @@ title: 'Pendulum wave: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pendulum
 created_at: 2026-12-07T20:42:36Z
-updated_at: 2026-12-09T00:35:14Z
+updated_at: 2026-12-14T20:10:09Z
 parent: stimming-3s8z
 ---
+
 
 Tom (2026-12-07): "delegate to the kimis for the continued port of our smaller toys".
 

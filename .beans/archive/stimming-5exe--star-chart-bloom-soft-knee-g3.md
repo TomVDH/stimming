@@ -4,10 +4,13 @@ title: 'Star Chart: bloom soft knee (G3)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:05:15Z
-updated_at: 2026-12-06T20:10:18Z
+updated_at: 2026-12-14T20:09:44Z
 parent: stimming-e35i
 ---
+
 
 Item G3 of stimming-sl8z. The bloom threshold is a hard knee at 0.9, so bright granules pop in and out of the glow. Use the knee option of bloomChain (898ca8c3), match the threshold so the total glow stays near G1, add a Bloom knee Dev row. Tom judges it live before the commit.
 

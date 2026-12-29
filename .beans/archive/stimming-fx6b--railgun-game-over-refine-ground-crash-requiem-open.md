@@ -4,10 +4,13 @@ title: 'Railgun: game over refine (ground crash, Requiem opening, 2.5 s white ho
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:22:13Z
-updated_at: 2026-11-16T19:54:57Z
+updated_at: 2026-12-14T20:05:58Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-16): refine the game-over ground crash; the Requiem (clear) loses its ah opening and layers in smoothly like the other layers; after the chorus ends on its bang, the frame holds 2.5 s on the white fill, then rewinds by itself. Follows stimming-hsym and stimming-jfy2.
 

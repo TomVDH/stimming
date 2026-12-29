@@ -4,10 +4,13 @@ title: 'Fireworks: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-12-07T00:40:48Z
-updated_at: 2026-12-07T02:14:49Z
+updated_at: 2026-12-14T20:11:36Z
 parent: stimming-3s8z
 ---
+
 
 Tom, 2026-12-06: the next port for the crew (Kimi 2, after the inventory). Track B item 1 of docs/plans/ts-shared-fx.md, the port step only. Standard: docs/standards/typescript.md.
 

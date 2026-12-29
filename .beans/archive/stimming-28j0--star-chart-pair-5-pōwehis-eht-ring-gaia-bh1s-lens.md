@@ -4,10 +4,13 @@ title: 'Star Chart: pair 5, Pōwehi''s EHT ring; Gaia BH1''s lens arcs'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:40:21Z
-updated_at: 2026-12-07T05:48:45Z
+updated_at: 2026-12-14T20:07:01Z
 parent: stimming-e35i
 ---
+
 
 Pair 5 of the two-by-two fix order in stimming-4vft (Tom, 2026-12-06: 'Yes, pair 5').
 

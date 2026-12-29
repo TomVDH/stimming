@@ -4,8 +4,10 @@ title: 'Contour map: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:contour
 created_at: 2026-12-13T20:27:28Z
-updated_at: 2026-12-14T01:49:12Z
+updated_at: 2026-12-14T20:07:49Z
 parent: stimming-e74b
 ---
 

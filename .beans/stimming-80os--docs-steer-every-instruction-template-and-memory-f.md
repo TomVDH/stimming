@@ -4,10 +4,13 @@ title: 'Docs: steer every instruction, template and memory file to Signal Stim'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-06T19:05:45Z
-updated_at: 2026-12-09T00:34:24Z
+updated_at: 2026-12-14T20:13:41Z
 parent: stimming-wr49
 ---
+
 
 Tom, 2026-12-06: clean up the LLM context, dev docs and templates so all future work adheres to Signal Stim. Source: read-only audit of 2026-12-06 (all root docs, standards, guides, templates, folder AGENTS.md, .claude rules, .impeccable, memory). No scaffold script exists; flarestack/index.html is the clean model.
 

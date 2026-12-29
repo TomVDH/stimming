@@ -3,10 +3,14 @@
 title: 'Planetarium: HD 189733 b, the blue glass-rain giant'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:29Z
-updated_at: 2026-12-07T07:12:29Z
+updated_at: 2026-12-14T20:08:26Z
 parent: stimming-f492
 ---
+
 
 Cost: low, like LTT 9779b. Reuses the far-world look; needs a blue reflection colour (Rayleigh haze) in place of one albedo. Star: HD 189733, a K dwarf.
 

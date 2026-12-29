@@ -4,10 +4,13 @@ title: 'Train Ride: tunnels where the real line runs underground'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T05:36:05Z
-updated_at: 2026-11-15T05:43:32Z
+updated_at: 2026-12-14T20:07:41Z
 parent: stimming-6z3j
 ---
+
 
 The traced OSM ways carry tunnel tags: the Kerenzerberg tunnel (60.97 to 64.91 km), Biberlikopf, Stutz, Bühl and others. The ride shows open hillside there today.
 

@@ -4,10 +4,13 @@ title: 'Planetarium: moon names show during the intro glide'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:39:10Z
-updated_at: 2026-12-07T08:39:10Z
+updated_at: 2026-12-14T20:12:14Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'take off moon labels during the probe intros'. Each visit glides in from far out, past the pull back, so the moons' names faded in during the intro.
 

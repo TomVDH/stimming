@@ -5,17 +5,19 @@ status: todo
 type: task
 priority: low
 tags:
+    - tier:t3
+    - score:9
+    - toy:nvg
     - strand:r187
     - lane:claude
     - shelf:lab
-    - tier:t3
-    - score:9
 created_at: 2026-12-08T05:20:51Z
-updated_at: 2026-12-08T05:20:51Z
+updated_at: 2026-12-14T20:11:20Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z
 ---
+
 
 Move Night vision to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

@@ -3,10 +3,14 @@
 title: 'Observatory: telescope viewer workbench (scope.html)'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-22T09:53:12Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:56Z
 parent: stimming-wqq9
 ---
+
 
 Workbench page for the hero refractor alone: orbit, tube altitude and azimuth, turn. Files: observatory/scope.html, observatory/src/viewer.ts, tools/build.mjs (extra entry for observatory only). Committed on main after Tom's yes (Tom: "Yes, workbench", "Commit both", 2026-11-22).
 

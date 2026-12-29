@@ -4,8 +4,10 @@ title: 'Balloon letters: grab and drag with heft; smoother collisions'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-12-14T01:36:44Z
-updated_at: 2026-12-14T02:15:58Z
+updated_at: 2026-12-14T20:08:13Z
 parent: stimming-5q2k
 ---
 

@@ -3,10 +3,14 @@
 title: 'Robot car park: MVP in Slate'
 status: in-progress
 type: feature
+priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-07T01:32:13Z
-updated_at: 2026-12-07T01:32:13Z
+updated_at: 2026-12-14T20:07:08Z
 parent: stimming-p0bu
 ---
+
 
 Idea 381, group E. Stack type: Scene (three.js 0.170, TypeScript in carpark/src/). Plan: docs/plans/carpark.md.
 

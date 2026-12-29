@@ -3,10 +3,14 @@
 title: 'Toy: Tablecloth yank'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:tablecloth
 created_at: 2026-11-23T10:25:12Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:30Z
 parent: stimming-oh7b
 ---
+
 
 Build Tablecloth yank (idea 112, group E, a physics loop) as a Lab toy: an MVP at high fidelity, Bar v3. Yank the cloth from under a set table; a fast pull leaves the setting standing, a slow pull drags it off. Plan: docs/plans/tablecloth.md.
 

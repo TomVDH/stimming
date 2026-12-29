@@ -4,10 +4,13 @@ title: 'Tornado alley: perf pass on Mac, PC and phone'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:39:10Z
+updated_at: 2026-12-14T20:06:35Z
 parent: stimming-dwwg
 ---
+
 
 Tom, 2026-11-28: "This and Tornado Alley are in need of major performance improvements". Slow on this Mac in the pane, on the RTX 3070 PC and on a phone or laptop. Follows stimming-2ftc.
 

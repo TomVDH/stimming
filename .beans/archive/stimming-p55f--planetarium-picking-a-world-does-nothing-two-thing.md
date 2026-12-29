@@ -4,10 +4,13 @@ title: 'Planetarium: picking a world does nothing, two things named save in bar.
 status: completed
 type: bug
 priority: high
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T10:14:35Z
-updated_at: 2026-12-07T10:15:05Z
+updated_at: 2026-12-14T20:06:24Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-07: 'Fix it now'. Since f9abf3ff, bar.ts declares a local save that hides the one from setup.ts. pickWorld calls the wrong one and throws, so no world change happens. Seen in the pane on main.
 

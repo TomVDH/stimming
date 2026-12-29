@@ -4,9 +4,12 @@ title: 'Toy: Kintsugi'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:kintsugi
 created_at: 2026-11-16T08:38:15Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:10:23Z
 ---
+
 
 Lab toy, group F (quiet to use, rich to look at), idea 356: a broken bowl; gold flows into the cracks.
 

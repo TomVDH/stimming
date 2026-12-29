@@ -3,10 +3,14 @@
 title: 'Observatory: cut lab and the cuts redo'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T21:47:59Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:22Z
 parent: stimming-wqq9
 ---
+
 
 Tom, 2026-11-23: both domes' cuts are really bad; redo them. The cut lab (observatory/cutlab.html, the toy with ?cuts&dev&lab) lets Tom frame each shot: clay look with no post, a contact sheet per dome, a free camera and Copy plan.
 

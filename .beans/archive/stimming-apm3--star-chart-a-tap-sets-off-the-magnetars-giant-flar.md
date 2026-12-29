@@ -4,10 +4,13 @@ title: 'Star Chart: a tap sets off the magnetar''s giant flare'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:37:05Z
-updated_at: 2026-12-06T22:38:22Z
+updated_at: 2026-12-14T20:08:41Z
 parent: stimming-e35i
 ---
+
 
 Star weather item 4, third star type (Tom, 2026-12-06). SGR 1806-20's giant flare ran only on its own 45 s clock.
 

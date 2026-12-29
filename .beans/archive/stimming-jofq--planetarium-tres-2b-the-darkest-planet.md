@@ -4,10 +4,13 @@ title: 'Planetarium: TrES-2b, the darkest planet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:12:28Z
-updated_at: 2026-12-07T05:55:51Z
+updated_at: 2026-12-14T20:08:59Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: 'lets get s ubsession to produce 4 of these' (The extremes, docs/plans/planetarium-roster.md). It reflects under 1% of its light.
 

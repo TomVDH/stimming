@@ -4,10 +4,13 @@ title: 'Flare stack: storm sky from the toys'' best parts'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-06T21:40:33Z
-updated_at: 2026-12-07T01:13:45Z
+updated_at: 2026-12-14T20:08:24Z
 parent: stimming-dx20
 ---
+
 
 Tom, 2026-12-06: the weather, the storm sky first. Other toys (Tornado alley, Window seat, Gas giant dive, Calaeno, Railgun, Tarp wrap, Wind farm, Wheat) hold the sky work: take the best, lift it into shared/, mothball the copies later. One visual change per step; Tom judges each live.
 

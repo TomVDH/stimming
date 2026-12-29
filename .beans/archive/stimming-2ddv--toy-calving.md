@@ -4,10 +4,13 @@ title: 'Toy: Calving'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:calving
 created_at: 2026-11-16T19:44:51Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:07:08Z
 parent: stimming-oh7b
 ---
+
 
 Build Calving from docs/plans/calving.md (idea 57, tool-approved). Size XXXL. It starts in the Lab. A cinematic fjord: a glacier face cracks, a tower of ice falls, and the surge rolls across the water toward the camera.
 

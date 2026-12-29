@@ -4,10 +4,13 @@ title: 'Dandelion: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:dandelion
 created_at: 2026-11-09T17:33:32Z
-updated_at: 2026-11-09T17:41:53Z
+updated_at: 2026-12-14T20:07:35Z
 parent: stimming-80dc
 ---
+
 
 Move dandelion/index.html to Bar v2. Brief: docs/plans/bar-v2-migration.md. Migration epic: stimming-80dc.
 

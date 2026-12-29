@@ -4,9 +4,12 @@ title: 'Toy: ShadyOS'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T20:30:00Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:52Z
 ---
+
 
 Build ShadyOS from docs/plans/shadyos.md. An original glossy glass desktop OS, a bootleg "ultimate edition" a script kiddie skinned in 2008, aged and quietly possessed. The OS itself is the fidget. It starts in the Lab.
 

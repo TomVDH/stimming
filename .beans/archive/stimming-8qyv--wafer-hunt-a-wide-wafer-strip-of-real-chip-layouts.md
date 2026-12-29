@@ -4,9 +4,12 @@ title: 'Wafer hunt: a wide wafer strip of real chip layouts with hidden doodles 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wafer
 created_at: 2026-11-27T19:51:16Z
-updated_at: 2026-11-29T22:41:19Z
+updated_at: 2026-12-14T20:06:10Z
 ---
+
 
 Tom (2026-11-27): improve on the agy and Kimi Doodle Hunt builds. A long, wide, expansive semiconductor field based on actual chips, with doodles hidden in it. Pick: a wafer strip with real-layout hero dies.
 

@@ -4,9 +4,12 @@ title: 'railgun: post-hit debris falls as a hail and lands on the plain'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:46:33Z
-updated_at: 2026-11-16T19:01:41Z
+updated_at: 2026-12-14T20:07:54Z
 ---
+
 
 Tom (2026-11-16): redo the falling debris after the rock is hit, and how it meets the plain, the backdrop and the air. Direction picked: Hail of fire.
 

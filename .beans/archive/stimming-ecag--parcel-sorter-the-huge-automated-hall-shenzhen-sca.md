@@ -4,10 +4,13 @@ title: 'Parcel sorter: the huge automated hall, Shenzhen scale'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sorter
 created_at: 2026-12-07T03:39:13Z
-updated_at: 2026-12-07T04:22:36Z
+updated_at: 2026-12-14T20:07:29Z
 parent: stimming-p0bu
 ---
+
 
 Tom, 2026-12-06: 'shenzen style pls -- automated -- massive hyper'.
 

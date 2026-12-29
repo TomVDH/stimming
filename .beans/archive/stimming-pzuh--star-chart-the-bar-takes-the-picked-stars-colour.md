@@ -4,10 +4,13 @@ title: 'Star Chart: the bar takes the picked star''s colour'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:25:55Z
-updated_at: 2026-11-25T08:30:14Z
+updated_at: 2026-12-14T20:07:26Z
 parent: stimming-e35i
 ---
+
 
 The Signal bar's accent (--acc-*) on the Star Chart layer follows the selected star's colour, tinted, eased over the star switch; reduced motion sets it at once. Star Chart code only; shared/ untouched.
 

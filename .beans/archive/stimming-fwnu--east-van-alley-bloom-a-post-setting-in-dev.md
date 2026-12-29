@@ -4,10 +4,13 @@ title: 'East Van Alley: bloom, a Post setting in Dev'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T09:59:42Z
-updated_at: 2026-11-22T10:02:57Z
+updated_at: 2026-12-14T20:07:41Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-22 01:50): add bloom.
 

@@ -4,9 +4,12 @@ title: 'Toy: Rubens tube'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rubens
 created_at: 2026-11-09T07:47:29Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:08:09Z
 ---
+
 
 Build Rubens tube from docs/plans/rubens.md. It starts in the Lab, on Bar v2. A row of gas flames on a long pipe follows the standing wave of the tone you play: drag to sweep the pitch, tap to drum a pulse down the tube.
 

@@ -5,18 +5,20 @@ status: todo
 type: task
 priority: low
 tags:
+    - toy:canal
     - strand:r187
     - lane:kimi-b
     - shelf:lab
     - tier:t1
     - score:7
 created_at: 2026-12-08T05:20:52Z
-updated_at: 2026-12-08T05:20:52Z
+updated_at: 2026-12-14T20:13:00Z
 parent: stimming-pnat
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
 ---
+
 
 Move Canal at dusk to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

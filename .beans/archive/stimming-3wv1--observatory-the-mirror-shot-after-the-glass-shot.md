@@ -4,10 +4,13 @@ title: 'Observatory: the mirror shot after the glass shot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T09:50:55Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:38Z
 parent: stimming-wqq9
 ---
+
 
 
 Tom, 2026-11-23: an extra shot after the final cut for the modern telescope. As the central disk at the tube's entry crests the camera, zoom onto the mirror with the starry sky reflecting in it.

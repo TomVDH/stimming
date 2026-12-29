@@ -4,9 +4,12 @@ title: 'Planetarium: filmic object drawings, preview sheet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T05:02:47Z
-updated_at: 2026-12-08T06:41:45Z
+updated_at: 2026-12-14T20:08:52Z
 ---
+
 
 Tom, 2026-12-07: high fidelity, filmic Villeneuvian drawings for all 24 worlds, in a noindex preview sheet first. Round 1 of 3 (Star Chart, Deep Field follow once the look is approved). Gemini's sheet is discarded and rebuilt from scratch.
 

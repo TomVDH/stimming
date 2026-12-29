@@ -4,10 +4,13 @@ title: 'Planetarium: the full roster list'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T02:32:37Z
-updated_at: 2026-12-07T02:35:04Z
+updated_at: 2026-12-14T20:07:55Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-06: "establish a list of all solar system planets and then the expoplanets and hte strange and zany and fantastical ones we will introduce".
 A list to pick from, in `docs/plans/planetarium-roster.md`. Tom picks what joins and when.

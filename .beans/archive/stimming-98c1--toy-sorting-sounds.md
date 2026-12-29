@@ -3,10 +3,14 @@
 title: 'Toy: Sorting sounds'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:sorting
 created_at: 2026-11-22T20:10:59Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:09:15Z
 parent: stimming-oh7b
 ---
+
 
 Build Sorting sounds (idea 9, group B) as a Lab toy: an MVP at high fidelity, Bar v3. A row of bars of random heights; pick an algorithm and the bars sort themselves, each compare and swap lit and voiced as a tone whose pitch follows the bar's height; a sweep plays the rising scale when the row is sorted. Plan: docs/plans/sorting.md.
 

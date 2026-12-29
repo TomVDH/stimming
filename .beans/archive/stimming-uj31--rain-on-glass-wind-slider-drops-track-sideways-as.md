@@ -4,10 +4,13 @@ title: 'Rain on glass: Wind slider, drops track sideways as on a bus window'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T20:48:53Z
-updated_at: 2026-11-03T20:55:41Z
+updated_at: 2026-12-14T20:06:12Z
 parent: stimming-848s
 ---
+
 
 Tom: a wind option, so the drops trace and track sideways in arced, jagged ways, as on the side of a bus or a car.
 

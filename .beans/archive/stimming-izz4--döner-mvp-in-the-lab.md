@@ -4,10 +4,13 @@ title: 'Döner: MVP in the Lab'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:doner
 created_at: 2026-12-07T01:50:31Z
-updated_at: 2026-12-07T03:16:29Z
+updated_at: 2026-12-14T20:09:51Z
 parent: stimming-p0bu
 ---
+
 
 Shave a turning döner spit with a long knife; pack the meat in a dürüm. Stack type: Scene (three.js 0.170, TypeScript in doner/src). From Tom's words, 2026-12-06 (no idea number). Plan: docs/plans/doner.md. Lab. Tom judges each step live.
 

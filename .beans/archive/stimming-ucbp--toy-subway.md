@@ -4,9 +4,12 @@ title: 'Toy: Subway'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:subway
 created_at: 2026-11-09T07:42:55Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:12:09Z
 ---
+
 
 Subway (`subway`, Lab). A static Dutch-angle shot of a dim subway cabin: floor, benches, poles, windows. Tunnel lamps pass outside; their light sweeps pools and shadows over the floor and seats. Reuses Train Ride's analytic motion blur, lamp streaks, bloom and grain.
 

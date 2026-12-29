@@ -4,10 +4,13 @@ title: 'Star Chart: redo the player Settings, merge rows and plain labels'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T04:42:47Z
-updated_at: 2026-12-07T06:10:52Z
+updated_at: 2026-12-14T20:08:27Z
 parent: stimming-e35i
 ---
+
 
 Tom, 2026-12-06: "we really need to redo the user settings -- merge a couple of settings -- for instance if a volume is set to 0 then it turns the sound off - thats several lines saved -- also quality etc labels and what not -- this may be an opportunity for a slight redesign of the user settings menu".
 

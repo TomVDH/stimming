@@ -3,10 +3,14 @@
 title: 'Deep Field: taps beyond the MVP'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T08:34:47Z
-updated_at: 2026-12-07T08:34:47Z
+updated_at: 2026-12-14T20:10:24Z
 parent: stimming-g1wh
 ---
+
 
 Each object's tap family from the Deep Field plan: SN, LSN, JF, BAO. The supernova and the sound ring are MVP step 8 (stimming-jld0); this bean takes the rest, and the weather adds. Plan: docs/plans/outthere-play.md (draft, for Tom). One body and one effect at a time; Tom judges each live before the commit. Band rules in the plan apply: taps from the full view inward, flash safety, no sound unless Tom names it, no new files.
 

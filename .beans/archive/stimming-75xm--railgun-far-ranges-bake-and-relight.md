@@ -4,9 +4,12 @@ title: 'Railgun: far ranges, bake and relight'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:23:54Z
-updated_at: 2026-11-16T21:52:40Z
+updated_at: 2026-12-14T20:10:55Z
 ---
+
 
 Tom: will the mountains benefit from cards or a baked landscape instead of the raymarch? Elegant, smart performance savings. Earlier: redo the ranges a little; they are too smooth.
 

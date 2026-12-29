@@ -4,10 +4,13 @@ title: 'Planetarium: photo intros, the iconic photo releases into the toy'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:38:30Z
-updated_at: 2026-12-07T23:06:14Z
+updated_at: 2026-12-14T20:12:48Z
 parent: stimming-aenj
 ---
+
 
 Tom, 2026-12-06: "the intro anim for every planet is one iconically famous photo of the object -- with the filter applied of the probe that did it -- and then a slow release of the filter mask on the image to the toy itself -- for the photo we want that blue marble one".
 

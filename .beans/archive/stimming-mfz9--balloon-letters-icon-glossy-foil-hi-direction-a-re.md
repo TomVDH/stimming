@@ -4,9 +4,12 @@ title: 'Balloon letters icon: glossy foil HI (direction A redo)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-11-03T20:06:18Z
-updated_at: 2026-11-03T20:15:22Z
+updated_at: 2026-12-14T20:07:46Z
 ---
+
 
 Tom picks direction A (Foil) from icons/spike-2.html for Balloon letters, redone in the glossy menu style.
 

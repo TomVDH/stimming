@@ -4,10 +4,13 @@ title: 'East Van Alley: darker wood, shoes jitter, longer laces, true dangle'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-18T02:03:44Z
-updated_at: 2026-11-18T03:13:20Z
+updated_at: 2026-12-14T20:07:04Z
 parent: stimming-guw5
 ---
+
 
 Tom (2026-11-17): darken wood -- also the shoes jitter and glitch -- strings can stand to be longer -- the shoes dont perfectly dangle.
 

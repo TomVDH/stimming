@@ -3,10 +3,14 @@
 title: 'Planetarium: a superhabitable world, the huge Gaia'
 status: todo
 type: task
+priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:30Z
-updated_at: 2026-12-07T07:12:30Z
+updated_at: 2026-12-14T20:12:22Z
 parent: stimming-f492
 ---
+
 
 Cost: highest. Theorized (Heller and Armstrong 2014), about twice Earth's mass: procedural seas, island chains, clouds and air. Earth's look comes from maps, so this needs a new procedural surface. Anchor option: LHS 1140 b.
 

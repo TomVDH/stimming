@@ -4,10 +4,13 @@ title: 'Star Chart: an erupting prominence leaves as a CME''s core'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:53:35Z
-updated_at: 2026-12-06T23:00:11Z
+updated_at: 2026-12-14T20:10:51Z
 parent: stimming-e35i
 ---
+
 
 Item 3 of the star weather list in stimming-sl8z. A tapped prominence's eruption launches a slow CME 2 s into its lift; the prominence rides out as its bright, warm core.
 

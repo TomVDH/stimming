@@ -4,10 +4,13 @@ title: 'Planetarium: the turn clock names the picked speed and holds it'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:43:08Z
-updated_at: 2026-12-07T07:43:15Z
+updated_at: 2026-12-14T20:07:24Z
 parent: stimming-f492
 ---
+
 
 Tom, 2026-12-07: 'Yes, fix the clock', then 'Try again'. On a Turn press the clock showed the new speed, then dropped to the eased rate and climbed. It now names the picked speed at once and holds it; the globe eases into it.
 

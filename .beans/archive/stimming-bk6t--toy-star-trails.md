@@ -4,9 +4,12 @@ title: 'Toy: Star trails'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:trails
 created_at: 2026-11-04T14:00:00Z
-updated_at: 2026-11-08T11:38:55Z
+updated_at: 2026-12-14T20:07:57Z
 ---
+
 
 Build Star trails from docs/toy-dev-plan.md, section 1. It sits on the main shelf, signed off. It follows the Look rule: one horizon line, no props.
 

@@ -4,10 +4,13 @@ title: 'ShadyOS: shadows follow a wobbling window'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T21:50:00Z
-updated_at: 2026-11-16T08:44:07Z
+updated_at: 2026-12-14T20:07:05Z
 parent: stimming-shdy
 ---
+
 
 The jelly bends the window, but its shadow stays a rectangle. See docs/plans/shadyos.md, Polish 2.
 

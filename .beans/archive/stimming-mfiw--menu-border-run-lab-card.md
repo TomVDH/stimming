@@ -4,10 +4,13 @@ title: 'Menu: Border Run Lab card'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T06:13:19Z
-updated_at: 2026-11-30T06:18:32Z
+updated_at: 2026-12-14T20:08:47Z
 parent: stimming-qvct
 ---
+
 
 Tom, 2026-11-29: "Yes, add the card". Border Run's card in the Lab (index.html), with a first icon in the menu's language that reacts to the pointer.
 

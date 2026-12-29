@@ -4,10 +4,13 @@ title: 'Menu: Tilt maze tile in Slate with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tiltmaze
 created_at: 2026-12-07T03:21:58Z
-updated_at: 2026-12-07T03:27:52Z
+updated_at: 2026-12-14T20:06:10Z
 parent: stimming-jkga
 ---
+
 
 Tom, 2026-12-06: 'Yes, make it'.
 

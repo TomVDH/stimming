@@ -4,10 +4,13 @@ title: 'Heat putty icon: four new directions, A to D'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:putty
 created_at: 2026-11-03T20:15:22Z
-updated_at: 2026-11-03T20:28:41Z
+updated_at: 2026-12-14T20:07:33Z
 parent: stimming-phc6
 ---
+
 
 Tom, 2026-11-03: different icon styles in the four sheet directions for Heat putty. A to D all new, one per rubric; the old A and D move to the archive; E stays empty.
 

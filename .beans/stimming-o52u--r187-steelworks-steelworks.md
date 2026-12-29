@@ -10,14 +10,16 @@ tags:
     - shelf:main
     - tier:t1
     - score:9
+    - toy:steelworks
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-14T20:09:04Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
     - stimming-nep3
     - stimming-tgbn
 ---
+
 
 Move Steelworks to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.
 

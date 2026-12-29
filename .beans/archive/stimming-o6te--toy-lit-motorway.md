@@ -4,9 +4,12 @@ title: 'Toy: Lit motorway'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:motorway
 created_at: 2026-11-09T09:16:39Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:06:29Z
 ---
+
 
 Build Lit motorway from docs/plans/motorway.md. It starts in the Lab. One buzzing sodium lamp over a motorway overpass; the zoom pulls out through the dark until the whole Belgian motorway network glows as orange ribbons. Sections strike up pink then orange; traffic streams; haze and fog catch the light.
 

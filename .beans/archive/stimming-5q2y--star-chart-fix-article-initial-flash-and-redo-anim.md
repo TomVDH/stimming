@@ -4,9 +4,12 @@ title: 'Star Chart: fix article initial flash and redo animated menu icon'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-27T06:47:03Z
-updated_at: 2026-11-27T06:49:15Z
+updated_at: 2026-12-14T20:07:28Z
 ---
+
 
 Fix two Star Chart issues (Tom, 2026-11-26):
 

@@ -3,10 +3,14 @@
 title: 'Star Chart: J1407b''s star through the rings; Mira''s tail and bow at the full view'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T07:08:12Z
-updated_at: 2026-12-07T07:08:12Z
+updated_at: 2026-12-14T20:09:49Z
 parent: stimming-e35i
 ---
+
 
 Audit pair 14 (stimming-4vft low rows).
 

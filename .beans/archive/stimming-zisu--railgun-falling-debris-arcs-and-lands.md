@@ -4,10 +4,13 @@ title: 'Railgun: falling debris arcs and lands'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T08:19:40Z
-updated_at: 2026-11-15T08:39:59Z
+updated_at: 2026-12-14T20:07:27Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-15): the falling debris next. It read as a sparkler cone and three straight claw trails from one point; nothing landed.
 

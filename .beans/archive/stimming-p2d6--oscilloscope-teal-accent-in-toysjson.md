@@ -4,9 +4,12 @@ title: 'Oscilloscope: teal accent in toys.json'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-11-18T05:28:38Z
-updated_at: 2026-11-18T05:30:41Z
+updated_at: 2026-12-14T20:12:10Z
 ---
+
 
 Tom (2026-11-17): teal is the oscilloscope's standard colour. Change its accent in toys.json, so the bar, emblem and menu icon follow. Shared file: own bean, Tom's yes given in chat.
 

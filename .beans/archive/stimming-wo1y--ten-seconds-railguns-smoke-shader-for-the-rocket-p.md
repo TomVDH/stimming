@@ -4,10 +4,13 @@ title: 'Ten seconds: Railgun''s smoke shader for the rocket plume'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:launch
 created_at: 2026-11-15T05:14:37Z
-updated_at: 2026-11-15T05:24:12Z
+updated_at: 2026-12-14T20:06:46Z
 parent: stimming-4wu3
 ---
+
 
 Tom (2026-11-14): take a cue from Railgun's asteroid smoke tail for the rocket plume.
 

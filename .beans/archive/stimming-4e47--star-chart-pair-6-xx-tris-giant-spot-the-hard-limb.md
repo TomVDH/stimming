@@ -4,10 +4,13 @@ title: 'Star Chart: pair 6, XX Tri''s giant spot; the hard limb ring'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:54:30Z
-updated_at: 2026-12-07T06:00:26Z
+updated_at: 2026-12-14T20:08:32Z
 parent: stimming-e35i
 ---
+
 
 Pair 6 of the two-by-two fix order in stimming-4vft (Tom, 2026-12-06: 'Yes, pair 6').
 

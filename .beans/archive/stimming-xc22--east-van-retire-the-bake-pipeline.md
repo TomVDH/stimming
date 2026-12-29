@@ -3,9 +3,13 @@
 title: 'East Van: retire the bake pipeline'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-02T07:48:15Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:06:14Z
 ---
+
 
 Remove eastvan/bake locally and from the current Git tree, delete its archived raw LiDAR copy, and keep accurate source notes for the baked runtime data.
 

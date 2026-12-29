@@ -4,9 +4,12 @@ title: 'Shell: unify typography tokens, fonts, weights, tracking, and Help page 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-02T16:41:04Z
-updated_at: 2026-12-02T16:48:46Z
+updated_at: 2026-12-14T20:13:34Z
 ---
+
 
 Unify typography across the shell and site after Tom's 2026-12-02 approval.\n\n- [x] Centralize B612 and Iosevka Term Slab @font-face rules in shared/fonts/fonts.css and expose --sans and --slab in shared/stim.css\n- [x] Remove global heading !important override in shared/stim.css and counter-overrides across annex, starchart, and credits\n- [x] Drop 'Iosevka Term Slab Nerd Font' and local() fallbacks across shell, intro, labs, and referencing toys\n- [x] Snap B612 weights to real files (400 and 700), standardize tracking stops, and set Help page 2 (.sg-how-row) to uppercase\n- [x] Update DESIGN.md, docs/plans/bar-v3.md, and shared/AGENTS.md\n- [x] Run npm run build, npm run check, and node --test, then commit and push via tools/commit.sh
 

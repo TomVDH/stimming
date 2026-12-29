@@ -4,10 +4,13 @@ title: 'Railgun: cloud layers and night-to-noon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-10T10:00:17Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:01Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-10): more scale with cloud layers at several heights and distances that light up and respond to the hit; a wider time-of-day range.
 

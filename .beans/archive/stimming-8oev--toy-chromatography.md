@@ -3,10 +3,14 @@
 title: 'Toy: Chromatography'
 status: completed
 type: feature
+priority: normal
+tags:
+    - toy:chromatography
 created_at: 2026-11-23T10:25:25Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:31Z
 parent: stimming-oh7b
 ---
+
 
 Build Chromatography (idea 38, group F) as a Lab toy: an MVP at high fidelity, Bar v3. Paper chromatography of marker ink: tap to place an ink dot, the water front creeps through the paper, the ink lifts and separates into soft bands of cyan, magenta, yellow and violet, each at its own speed. Plan: docs/plans/chromatography.md.
 

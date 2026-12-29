@@ -4,10 +4,13 @@ title: 'Glowing pickle: Dev rows from shared/devrows.js'
 status: todo
 type: task
 priority: low
+tags:
+    - toy:pickle
 created_at: 2026-11-30T08:47:09Z
-updated_at: 2026-11-30T08:47:09Z
+updated_at: 2026-12-14T20:06:01Z
 parent: stimming-5dri
 ---
+
 
 Move Glowing pickle's Dev rows for shared modules onto shared/devrows.js. Parent: stimming-5dri. Reference: Wires (wires/main.js).
 

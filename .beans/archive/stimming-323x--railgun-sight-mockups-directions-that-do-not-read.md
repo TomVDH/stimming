@@ -3,10 +3,14 @@
 title: 'Railgun: Sight mockups, directions that do not read as a tank sight'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-12T08:20:28Z
-updated_at: 2026-11-12T08:20:28Z
+updated_at: 2026-12-14T20:06:02Z
 parent: stimming-f793
 ---
+
 
 Tom (2026-11-12): the Sight looks far too much like a tank sight. Design full-frame mockups of other directions. No wiring into the toy.
 

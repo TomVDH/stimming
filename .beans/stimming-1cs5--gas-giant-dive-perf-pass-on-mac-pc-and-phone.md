@@ -4,10 +4,13 @@ title: 'Gas giant dive: perf pass on Mac, PC and phone'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-29T05:06:21Z
-updated_at: 2026-12-05T20:15:00Z
+updated_at: 2026-12-14T20:12:00Z
 parent: stimming-xznd
 ---
+
 
 Tom, 2026-11-28: "This and Tornado Alley are in need of major performance improvements". Slow on this Mac in the pane, on the RTX 3070 PC and on a phone or laptop.
 

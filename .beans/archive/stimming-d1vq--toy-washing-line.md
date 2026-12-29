@@ -4,9 +4,12 @@ title: 'Toy: Washing line'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:washline
 created_at: 2026-11-09T07:39:22Z
-updated_at: 2026-11-27T07:19:52Z
+updated_at: 2026-12-14T20:11:08Z
 ---
+
 
 Build Washing line from docs/plans/washline.md. It starts in the Lab, on Bar v2. Plain sheets snap in the wind on one line against the sky; with the sun behind them they glow like stained glass. Unclip the pegs until a sheet flies away. K4 rope is lifted from balloons/ (no chain/ yet); this page adds cloth to K4.
 

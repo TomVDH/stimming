@@ -3,9 +3,13 @@
 title: 'Lava lamp icon: ring base and cap'
 status: completed
 type: task
+priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-10T17:17:09Z
-updated_at: 2026-11-10T17:17:09Z
+updated_at: 2026-12-14T20:10:33Z
 ---
+
 
 Match the menu icon and the intro emblem to the toy's new ring armature.
 

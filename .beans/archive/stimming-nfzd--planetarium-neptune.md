@@ -4,10 +4,13 @@ title: 'Planetarium: Neptune'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:11:39Z
-updated_at: 2026-12-07T07:19:32Z
+updated_at: 2026-12-14T20:13:08Z
 parent: stimming-f492
 ---
+
 
 An Ice giant in Planetarium (Tom, 2026-12-06). Deep blue bands and a dark spot. No moons yet.
 
