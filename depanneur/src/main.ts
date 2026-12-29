@@ -204,10 +204,16 @@ try {
   shop.inside(true);
   flakes.behind(shop.group);
   indoors = true;
-  // The cat compiles with the street, unless its file is slow.
-  await Promise.race([cat, new Promise(done => setTimeout(done, 4000))]);
+  // The flat's rooms compile with the street too: after the picture, their shader stops the page in Firefox for 2 s.
+  let begun = () => {}, slow = false;
+  const running = new Promise<void>(done => { begun = done; });
+  const flat = createRooms(view.renderer, street.panes, still, async () => { if (slow) { await running; view.late(); } }).then(r => { rooms = r; view.wake(); }, err => console.error(err));
+  // A file that is slow joins the running street.
+  await Promise.race([Promise.all([cat, flat]), new Promise(done => setTimeout(done, 4000))]);
+  slow = true;
   const cast = () => { for (const shadow of shadows) shadow.needsUpdate = true; };
   await view.start(cast);
+  begun();
   cast();
   // The intro lifts when the stage holds a picture.
   view.render();
@@ -259,8 +265,6 @@ try {
     // The bar builds its sheets late.
     note = createNote(stageEl, () => !opening!.on, on => { shovel.hide(); view.cut(on ? NOTE : shot); view.wake(); });
   });
-  // The flat stays dark until its rooms are here.
-  createRooms(view.renderer, street.panes, still, () => view.late()).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);
