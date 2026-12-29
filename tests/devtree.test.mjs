@@ -1,7 +1,7 @@
 // The Dev sheet's tree (shared/devtree.ts): flat Dev rows sorted into system, module and section.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { devTree, DEV_SYSTEMS, SCENE, MORE } from '../shared/devtree.js';
+import { devTree, devFind, DEV_SYSTEMS, SCENE, MORE } from '../shared/devtree.js';
 import { fxRows } from '../shared/fxrows.js';
 import { moduleRows } from '../shared/devrows.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
@@ -100,4 +100,16 @@ test('a row from a front carries its start value: the toy\'s own, else the defau
   // fxValues() keeps the start of the object it gives: the default, then the preset.
   const v = fxValues(CLOUDDECK_FX, 'albedo'), start = fxStart(CLOUDDECK_FX, 'albedo');
   for (const r of fxRows(CLOUDDECK_FX, v, none)) assert.equal(r.start, start[r.id.split('.')[1]], r.id);
+});
+
+test('a search looks in the label, the module and the section, and every word counts', () => {
+  const rows = [own('h', 'Camera'), { ...own('d', 'Dépôt'), label: 'Lamp' }, ...rowsOf(CLOUDDECK_FX), ...rowsOf(PRECIP_FX)];
+  const ids = q => devFind(rows, q)?.map(r => r.id);
+  assert.equal(devFind(rows, '  '), null);
+  assert.deepEqual(ids('CAMERA'), ['h']);
+  assert.deepEqual(ids('depot lamp'), ['d']);
+  assert.deepEqual(ids('camera lamp'), []);
+  assert.deepEqual(ids(CLOUDDECK_FX.group), rowsOf(CLOUDDECK_FX).map(r => r.id));
+  const [section, keys] = CLOUDDECK_FX.sections[0];
+  assert.deepEqual(new Set(ids(`${CLOUDDECK_FX.group} ${section}`).filter(id => keys.includes(id.split('.')[1]))).size, keys.filter(k => CLOUDDECK_FX.rows.some(r => r[0] === k)).length);
 });

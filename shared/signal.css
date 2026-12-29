@@ -339,6 +339,18 @@
 .sg-dev .sg-sheet-hd .sg-dev-chg { margin-left: auto; height: 28px; padding: 0 8px; font-size: 11px; }
 .sg-dev .sg-sheet-hd .sg-dev-chg ~ .sg-ico { margin-left: 0; }
 .sg-dev-chg:disabled { opacity: 0.4; pointer-events: none; }
+/* Search, in the sheet's head: it takes the row's face, with a hairline at its foot. */
+.sg-dev .sg-sheet-hd .sg-dev-find {
+  flex: 1 1 0; min-width: 0; height: 28px; margin: 0 4px 0 14px; padding: 0 2px; appearance: none;
+  border: 0; border-radius: 0; background: none; color: var(--fg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.3);
+  font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; user-select: text; -webkit-user-select: text;
+}
+.sg-dev-find::placeholder { color: var(--fg); opacity: 0.55; }
+.sg-dev-find::-webkit-search-cancel-button { display: none; }
+.sg-dev .sg-sheet-hd .sg-dev-find:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--acc-ink); }
+.sg-dev .sg-sheet-hd .sg-dev-find ~ .sg-dev-chg { margin-left: 0; }
+.sg-dev-none { margin: 0; font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
+.sg-dev-none:not(:empty) { padding: 12px 0; }
 /* With Changed on, every line with a changed row stands open and takes no press. */
 .sg-dev-tree[data-only] :is(.sg-dev-row, .sg-dev-gh):not([data-keep]), .sg-dev-tree[data-only] .sg-dev-gh:not([data-keep]) + .sg-dev-rows { display: none; }
 .sg-dev-tree[data-only] .sg-dev-gh { pointer-events: none; }

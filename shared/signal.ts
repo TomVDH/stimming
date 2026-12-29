@@ -682,7 +682,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                 const slot = h('div', 'sg-dev-tree');
                 body.append(slot);
                 const OPEN = `stimming.${id}.devopen`;
-                import('./devtree.js').then(({ devTree }) => {
+                import('./devtree.js').then(({ devTree, devFind }) => {
                     const tree = devTree([...parts.keys()]);
                     // One line is open at each level; the path holds their ids.
                     let path: string[] = [];
@@ -717,7 +717,7 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                         const on = path[depth] === nid;
                         head.setAttribute('aria-expanded', String(on));
                         head.classList.toggle('is-above', on && lines.some(([d, n]) => d === depth + 1 && path[d] === n));
-                        // With Changed on, every line stands open.
+                        // With Changed or a search on, every line stands open.
                         rows.hidden = !on && !slot.hasAttribute('data-only');
                     });
                     slot.append(...tree.loose.flatMap(r => parts.get(r) ?? []), ...tree.nodes.flatMap(n => draw(n, 0)),
@@ -728,27 +728,46 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
                     const chg = btn('sg-word sg-dev-chg', 'Changed');
                     chg.setAttribute('aria-pressed', 'false');
                     chg.title = 'Changed: shows only the rows that differ from their start value.';
-                    swap.before(chg);
+                    // Search: the rows whose label, module or section holds the text.
+                    const find = Object.assign(h('input', 'sg-dev-find'), { type: 'search', placeholder: 'Search', autocomplete: 'off', spellcheck: false });
+                    find.setAttribute('aria-label', 'Search the Dev rows');
+                    const none = text('p', 'sg-dev-none', '');
+                    none.setAttribute('role', 'status');
+                    slot.before(none);
+                    swap.before(find, chg);
                     const isChanged = (e: HTMLElement) => e.hasAttribute('data-changed');
                     const count = () => {
                         const all = [...parts.values()].filter(isChanged).length;
                         chg.textContent = `Changed ${all}`;
                         // The switch stays on with no row left, so it can go off.
-                        chg.disabled = !all && !slot.hasAttribute('data-only');
+                        chg.disabled = !all && !kept;
                         for (const [head, els] of under) {
                             const n = els.filter(isChanged).length;
                             head.querySelector('small')!.textContent = n ? `${els.length} · ${n} changed` : String(els.length);
                         }
                     };
-                    chg.addEventListener('click', () => {
-                        const on = slot.toggleAttribute('data-only');
-                        chg.setAttribute('aria-pressed', String(on));
-                        chg.classList.toggle('is-on', on);
-                        // The shown rows stay while the switch is on: a row set back does not jump away.
-                        for (const e of parts.values()) e.toggleAttribute('data-keep', on && isChanged(e));
-                        for (const [head, els] of under) head.toggleAttribute('data-keep', on && els.some(isChanged));
+                    // The rows that Changed and the search each let through; null is every row.
+                    let kept: Set<HTMLElement> | null = null, found: Set<HTMLElement> | null = null;
+                    const filter = () => {
+                        const on = !!(kept || found), keep = (e: HTMLElement) => on && (!kept || kept.has(e)) && (!found || found.has(e));
+                        slot.toggleAttribute('data-only', on);
+                        for (const e of parts.values()) e.toggleAttribute('data-keep', keep(e));
+                        for (const [head, els] of under) head.toggleAttribute('data-keep', els.some(keep));
+                        none.textContent = found && ![...found].some(keep) ? 'No row found' : '';
                         show();
                         count();
+                    };
+                    chg.addEventListener('click', () => {
+                        // The shown rows stay while the switch is on: a row set back does not jump away.
+                        kept = kept ? null : new Set([...parts.values()].filter(isChanged));
+                        chg.setAttribute('aria-pressed', String(!!kept));
+                        chg.classList.toggle('is-on', !!kept);
+                        filter();
+                    });
+                    find.addEventListener('input', () => {
+                        const rows = devFind([...parts.keys()], find.value);
+                        found = rows && new Set(rows.flatMap(r => parts.get(r) ?? []));
+                        filter();
                     });
                     syncers.push(count);
                     count();
@@ -1196,7 +1215,14 @@ export function mountSignal(id: string, spec: BarSpec, ui: BarUI, core: ReturnTy
             return;
         if (e.key === 'Escape') {
             e.preventDefault();
-            open.open(false);
+            // In a search field with text, Escape clears the text first.
+            const at = document.activeElement;
+            if (at instanceof HTMLInputElement && at.type === 'search' && at.value) {
+                at.value = '';
+                at.dispatchEvent(new Event('input'));
+            }
+            else
+                open.open(false);
         }
         e.stopPropagation();
     }, true);
