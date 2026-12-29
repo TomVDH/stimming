@@ -34,7 +34,7 @@ export function lookbackMark(light: Lookback, ago: string | null, S: number) {
   };
   const text = (x: number, y: number, s: string, anchor: string, size: number, op: number) => {
     const t = add('text', { x, y, 'text-anchor': anchor }, undefined,
-      `fill: currentColor; opacity: ${op}; font: ${size}px var(--slab, "Iosevka Term Slab", ui-monospace, monospace); paint-order: stroke; stroke: oklch(0.05 0.01 275 / 0.8); stroke-width: 2.5px;`);
+      `fill: currentColor; opacity: ${op}; font: ${size}px var(--slab, "Iosevka Charon", ui-monospace, monospace); paint-order: stroke; stroke: oklch(0.05 0.01 275 / 0.8); stroke-width: 2.5px;`);
     t.textContent = s;
   };
   // The hairline, cased, as the constellation chart's lines.

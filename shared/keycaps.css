@@ -11,7 +11,7 @@
   /* Iosevka's cap middle sits 0.042em above its line middle: this pad centres it. */
   /* The left pad matches the trailing letter space, so the ink centres. */
   padding: 0.083em 8px 0 calc(8px + var(--key-track));
-  font: 500 12px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace);
+  font: 500 12px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace);
   letter-spacing: var(--key-track); text-transform: uppercase; text-align: center; white-space: nowrap;
   color: inherit; border: 1px solid color-mix(in oklab, currentColor 62%, var(--key-line)); border-radius: 4px;
   background: linear-gradient(180deg, color-mix(in oklab, currentColor 9%, var(--key-top)) 0%, var(--key-low) 100%);

@@ -11,7 +11,9 @@ import { HAUL_INKS, HUBS, KINDS, NO_BAND, ZONES, type Route } from './goods.ts';
 
 // --- The glyphs ---
 const INK = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-', COLS = 8, ROWS = 5, CELL = { w: 96, h: 128 };
-const FONT = '800 138px "Iosevka Term Slab"';
+// The shader reads 0.76 of a cell, so M and W squeeze to fit.
+const WIDE = 72;
+const FONT = '800 138px "Iosevka Charon"';
 const sheet = document.createElement('canvas');
 sheet.width = COLS * CELL.w; sheet.height = ROWS * CELL.h;
 const glyphs = new CanvasTexture(sheet);
@@ -21,7 +23,7 @@ function drawGlyphs() {
   const g = sheet.getContext('2d')!;
   g.fillStyle = '#000'; g.fillRect(0, 0, sheet.width, sheet.height);
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `${FONT}, monospace`;
-  [...INK].forEach((ch, i) => g.fillText(ch, (i % COLS + 0.5) * CELL.w, (Math.floor(i / COLS) + 1) * CELL.h - 14));
+  [...INK].forEach((ch, i) => g.fillText(ch, (i % COLS + 0.5) * CELL.w, (Math.floor(i / COLS) + 1) * CELL.h - 14, WIDE));
   glyphs.needsUpdate = true;
 }
 drawGlyphs();

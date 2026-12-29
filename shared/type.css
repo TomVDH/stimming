@@ -1,6 +1,6 @@
 /* Text roles: one set of type for stage text in every toy (Tom, 2026-12-06).
    Opt in: link this sheet after stim.css, then put roles in a .tx block.
-   B612 sets names, values and reading text; Iosevka Term Slab sets labels, heads and keys.
+   B612 sets names, values and reading text; Iosevka Charon sets labels, heads and keys.
    B612 has 400 and 700 only. A role never asks B612 for another weight.
    Bench: accesslab/roles.html. Rules: DESIGN.md, Text roles. */
 

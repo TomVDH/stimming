@@ -15,8 +15,8 @@ const SWEEP = 270 * Math.PI / 180;
 // Tuning, edited by the Dev sheet. spring: stiffness. damp: part of critical damping.
 export const NEEDLE = { spring: 90, damp: 0.45 };
 
-function face() {
-  const S = 512, c = document.createElement('canvas');
+const S = 512, c = document.createElement('canvas');
+function paintFace() {
   c.width = c.height = S;
   const g = c.getContext('2d')!;
   const cx = S / 2, R = S / 2;
@@ -42,15 +42,17 @@ function face() {
   g.fillStyle = '#1c1c1c';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.font = '600 46px system-ui, sans-serif';
+  g.font = '700 46px B612, system-ui, sans-serif';
   for (let v = 0; v <= FULL; v += 100) { const [x, y] = pt(at(v), R * 0.56); g.fillText(String(v), x, y); }
-  g.font = '600 34px system-ui, sans-serif';
+  g.font = '700 34px B612, system-ui, sans-serif';
   g.fillText('bar', cx, cx + R * 0.42);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
 }
+paintFace();
+const face = new CanvasTexture(c);
+face.colorSpace = SRGBColorSpace;
+face.anisotropy = 8;
+// The font can arrive after the first paint; boot draws again when this resolves.
+export const faceReady = document.fonts.load('700 46px B612').then(() => { paintFace(); face.needsUpdate = true; }, () => {});
 
 const R = 0.26;
 const steel = new MeshPhysicalMaterial({ color: 0x3c4046, roughness: 0.3, metalness: 0.9, clearcoat: 0.3, envMap: room, envMapIntensity: 0.8 });
@@ -60,7 +62,7 @@ const shell = new Mesh(new CylinderGeometry(R + 0.03, R + 0.03, 0.1, 48), steel)
 shell.rotation.x = Math.PI / 2;
 const bezel = new Mesh(new TorusGeometry(R + 0.015, 0.02, 12, 64), steel);
 bezel.position.z = 0.05;
-const dial = new Mesh(new CircleGeometry(R, 64), new MeshStandardMaterial({ map: face(), roughness: 0.6 }));
+const dial = new Mesh(new CircleGeometry(R, 64), new MeshStandardMaterial({ map: face, roughness: 0.6 }));
 dial.position.z = 0.051;
 // The needle turns round the hub, about the dial normal.
 const needle = new Group();

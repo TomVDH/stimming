@@ -45,7 +45,7 @@
 /* Without the bar the line sits in the page's own foot. */
 body > .stim-nudge {
   position: fixed; left: 50%; bottom: 22%; translate: -50% 50%; width: max-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 10px; margin: 0;
-  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.06em; text-transform: uppercase;
+  font: 800 14px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0.06em; text-transform: uppercase;
   color: #fff; pointer-events: none; visibility: hidden;
 }
 body > .stim-nudge.is-on { visibility: visible; }

@@ -5,7 +5,7 @@ import { state } from './state.ts';
 import { canvas, fail, markReady, renderer, stage, wait } from './setup.ts';
 import { camera, scene } from './scene/world.ts';
 import './scene/frame.ts';
-import './scene/gauge.ts';
+import { faceReady } from './scene/gauge.ts';
 import './scene/lamp.ts';
 import './scene/room.ts';
 import { Mesh } from 'three';
@@ -28,6 +28,7 @@ whenVisible(stage, (v: boolean) => {
   if (v) { if (state.ready) draw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; drop(); }
 });
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
+faceReady.then(() => { if (state.ready) draw(); });
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
 canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });

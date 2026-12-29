@@ -3,7 +3,7 @@
 .sg-sheet.cash-tray { width: min(980px, calc(100% - 2 * var(--pad, 12px))); overflow: visible; padding-bottom: 2px; }
 .cash-tray[hidden] { display: none; }
 .cash-tray-heading { display: flex; justify-content: center; align-items: baseline; gap: 12px; padding: 0 40px 10px; white-space: nowrap; }
-.cash-tray-heading b, .cash-tray-name { font-family: var(--slab, "Iosevka Term Slab"), monospace; font-weight: 800; text-transform: uppercase; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.cash-tray-heading b, .cash-tray-name { font-family: var(--slab, "Iosevka Charon"), monospace; font-weight: 800; text-transform: uppercase; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
 .cash-tray-heading b { font-size: 16px; letter-spacing: .06em; }
 .cash-tray-heading span { font: 700 10px B612, sans-serif; letter-spacing: .18em; text-transform: uppercase; opacity: .7; }
 .cash-tray-ribbon { position: relative; }

@@ -35,8 +35,8 @@
 .cat-art .a-photo { margin-bottom: 1em; }
 .cat-art .a-photo img { display: block; width: min(17em, 100%, 48vh); aspect-ratio: 16 / 10; object-fit: cover; }
 /* The name takes the object's colour, as the bar's accent (Tom, 2026-11-25). */
-/* The name takes Iosevka Term Slab 800 in caps, as the card (Tom, 2026-12-06). */
-.cat-art .a-name { color: var(--cat-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 800; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; }
+/* The name takes Iosevka Charon 800 in caps, as the card (Tom, 2026-12-06; the font, 2026-12-28). */
+.cat-art .a-name { color: var(--cat-acc, var(--fg)); font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: clamp(24px, min(0.75rem + 2.1vw, 7vh), 52px); font-weight: 800; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; }
 /* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
 .cat-art .a-type { margin-top: 0.55em; font-size: 1.07em; font-weight: 700; line-height: 1.25; }
 .cat-art .a-type::first-letter { text-transform: uppercase; }
@@ -61,7 +61,7 @@
 /* A fun fact hangs off its number: the slab numeral in the object's colour, the fact beside it. */
 .cat-art .a-fun { display: grid; grid-template-columns: 2.2em 1fr; align-items: baseline; max-width: 52ch; font-size: 15px; line-height: 1.55; text-wrap: pretty; }
 .cat-art .a-fun + .a-fun { margin-top: 0.7em; }
-.cat-art .a-num { font: 800 1.15em/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); color: var(--cat-acc, var(--fg)); }
+.cat-art .a-num { font: 800 1.15em/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); color: var(--cat-acc, var(--fg)); }
 /* Other names: the original script large, the romanisation beside it. */
 /* The list is as wide as its widest name; a hairline parts only the groups. */
 .cat-art .a-names { width: fit-content; max-width: 52ch; margin: 0; padding: 0; list-style: none; }
@@ -70,7 +70,7 @@
 .cat-art .a-orig { font-size: 1.5em; font-weight: 700; line-height: 1.2; }
 .cat-art .a-rom { margin-left: 0.25em; font-size: 1.05em; font-weight: 700; opacity: 0.85; }
 .cat-art .a-codes .a-rom { margin-left: 0; }
-.cat-art .a-who { margin-left: 0.3em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.9em; color: var(--label); }
+.cat-art .a-who { margin-left: 0.3em; font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: 0.9em; color: var(--label); }
 .cat-art .a-means { display: block; margin-top: 0.2em; font-size: 0.9em; opacity: 0.6; }
 /* An egg: its name in bold, what to do, then its story. */
 /* An egg: its name bold and large, the move in the slab face and object's colour, then what it does and its story. */
@@ -79,7 +79,7 @@
 /* No box, as Signal Stim: the egg's name wears the object's ink, the rest stands on the stage. */
 .cat-art .a-label + .a-eggbox { margin-top: 1.1em; }
 .cat-art .a-eggbox + .a-eggbox { margin-top: 1.8em; }
-.cat-art .a-how { margin-top: 0.3em; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); color: var(--cat-acc, var(--fg)); }
+.cat-art .a-how { margin-top: 0.3em; font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); color: var(--cat-acc, var(--fg)); }
 .cat-art .a-what { margin-top: 0.3em; }
 .cat-art .a-story { margin-top: 0.5em; opacity: 0.7; }
 /* The text column scrolls inside itself; its top and foot fade only where more text lies. */
@@ -121,16 +121,16 @@
 /* The keycap: a hairline key in the object's colour, as How to play's. */
 .cat-art .a-hint kbd {
   display: inline-grid; place-items: center; width: 2.1em; height: 2.1em; margin-right: 0.7em; vertical-align: middle;
-  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; font-size: 1.1em; letter-spacing: 0;
+  font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-weight: 800; font-size: 1.1em; letter-spacing: 0;
   color: var(--cat-acc, var(--fg)); background: none; border: 1.5px solid currentColor; border-radius: 4px; box-sizing: border-box; -webkit-text-stroke: 0;
 }
 
 /* The body face: the kind, the formal name, the values, the text, the facts and the egg names. */
 .cat-art :is(.a-type, .a-latin, .a-facts, .a-names, .a-egg, .a-what, .a-story, .a-src a, .a-text, .a-fun) { font-family: var(--body); }
-/* Labels and heads take Iosevka Term Slab; reading text takes B612, as the annex (Tom, 2026-12-06). */
-.cat-art .a-facts dt { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); }
+/* Labels and heads take Iosevka Charon; reading text takes B612, as the annex (Tom, 2026-12-06; the font, 2026-12-28). */
+.cat-art .a-facts dt { font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); }
 /* A section head: Slab 800 in caps, with room above it. */
-.cat-art .a-label { margin-top: 2em; font: 800 1.07em/1.1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; text-shadow: var(--halo); }
+.cat-art .a-label { margin-top: 2em; font: 800 1.07em/1.1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; text-shadow: var(--halo); }
 .cat-art .a-label + p { margin-top: 0.5em; }
 /* A line opens in three film frames, as the card's lines do. */
 .cat-art :is(.a-sky, .a-name, .a-type, .a-latin, .a-facts > *, .a-fun, .a-text, .a-label, .a-nm, .a-eggbox, .a-egg, .a-how, .a-what, .a-story, .a-src, .a-hint, .a-photo, .a-inline) { clip-path: inset(-0.3em -0.3em -0.3em -0.3em); transition: clip-path 0.1s steps(3, end); }

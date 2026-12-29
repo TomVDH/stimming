@@ -37,7 +37,7 @@ A slow, even hand makes it long. A jerk or a rush breaks it.
 - A walnut desk, a cloth book, a squared page, a mug and a brass lamp with a green shade.
 - A waisted metal sharpener and a lacquered pencil with a scalloped point.
 - Every texture is drawn in code.
-- The length stands above the curl: Iosevka Term Slab 800, the best in 500.
+- The length stands above the curl: Iosevka Charon 800, the best in 500.
 - Near a break the length turns orange and shakes. A break sprays crumbs and knocks the pencil.
 
 ## Controls

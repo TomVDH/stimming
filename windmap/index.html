@@ -1426,7 +1426,7 @@ const cities = [
 ];
 function drawCities(c) {
   c.save();
-  c.font = `${11*dpr}px "Iosevka Term Slab", monospace`;
+  c.font = `${11*dpr}px "Iosevka Charon", monospace`;
   c.textAlign = 'left'; c.textBaseline = 'middle';
   c.fillStyle = '#c1eeeb'; c.shadowColor = '#021322'; c.shadowBlur = 4*dpr;
   const boxes = [];
@@ -1506,8 +1506,8 @@ function drawChart() {
   }
   if (opts.chart) drawFronts(c);
   if (!opts.marks) return;
-  // L at each low and H at each high, in the slab face.
-  c.font = `600 ${14 * dpr}px "Iosevka Term Slab", ui-monospace, monospace`;
+  // L at each low and H at each high.
+  c.font = `600 ${14 * dpr}px "Iosevka Charon", ui-monospace, monospace`;
   c.textAlign = 'center'; c.textBaseline = 'middle';
   for (const v of live()) {
     if (Math.abs(v.g * v.amp) < 0.01) continue;

@@ -165,7 +165,7 @@ A wall bounce keeps 0.3 of the speed. A hole takes a ball under 4 units a second
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
 | three.js 0.170, `RoundedBoxGeometry` | Library | MIT | None |
-| Iosevka Term Slab 700 (shell font), hole numbers | Font | SIL OFL | None |
+| Iosevka Charon 700 (shell font), hole numbers | Font | SIL OFL | None |
 
 ## Tests and QA
 

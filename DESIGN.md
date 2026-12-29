@@ -36,7 +36,7 @@ colors:
   series-odd: "oklch(0.76 0.19 322)"
 typography:
   wordmark:
-    fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
+    fontFamily: "Iosevka Charon, ui-monospace, monospace"
     fontSize: "clamp(48px, 9vw, 104px)"
     lineHeight: 1
     letterSpacing: "-0.02em"
@@ -75,7 +75,7 @@ typography:
     fontWeight: 500
     lineHeight: 1.6
   label:
-    fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
+    fontFamily: "Iosevka Charon, ui-monospace, monospace"
     fontSize: "14px"
     fontWeight: 800
     lineHeight: 1
@@ -86,7 +86,7 @@ typography:
     fontWeight: 500
     letterSpacing: "0.06em"
   keycap:
-    fontFamily: "Iosevka Term Slab, ui-monospace, monospace"
+    fontFamily: "Iosevka Charon, ui-monospace, monospace"
     fontSize: "12px"
     fontWeight: 500
     lineHeight: 1
@@ -160,7 +160,7 @@ Where the code and a ruling disagree, see "Drift and gaps" at the end.
 Stimming is a dark shelf of toys. The page itself stays quiet: near-black violet ground, white type, hairlines. The colour belongs to the toys, to their icons and to the nine letters of the wordmark.
 Tom's taste line governs every surface: "Daring, zany and original. Never skeuomorphic or fussy." Harmonograph and Music box were "way too involved". Bare-minimal is "too minimal". A menu concept must stay usable first.
 
-Two voices share the screen. B612 speaks for the page (titles, prose). Iosevka Term Slab in caps speaks for the machine (every bar control, keycaps). Iosevka Term Slab also sets the Stimming wordmark (Tom, 2026-11-25). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Term Slab, as the wordmark.
+Two voices share the screen. B612 speaks for the page (titles, prose). Iosevka Charon in caps speaks for the machine (every bar control, keycaps). Iosevka Charon also sets the Stimming wordmark (Tom, 2026-12-28). B612 carries every heading: the menu headings and the toy-page headings; and the menu tagline, the toy titles and the motto under the Clock name (Tom, 2026-11-25). The Clock name is Iosevka Charon, as the wordmark.
 One device ties the intro and the controls together: the flash box. It is a white box with dark content cut out of it. The intro lands the logo in it. A pointed control flashes into it. A held pick wears the toy's ink, not the flash.
 
 A toy page puts play first. The stage fills the first screen. The controls sit in one bar at its foot; a small diamond at its top leads back to Stimming. Writing lives under the stage, in the annex (`shared/annex.js`, `docs/plans/annex.md`).
@@ -170,7 +170,7 @@ A toy page puts play first. The stage fills the first screen. The controls sit i
 - The shell has no accent colour of its own. Each toy brings one (`accent` in `toys.json`).
 - One bar at the foot of the stage (Signal Stim). No boxes: words and icons stand on the stage, the words with a dark edge. White is a flash; the toy's ink is a state that holds. No hard shadows anywhere.
 - The flash box: white fill, dark ink, used for the intro logo and for the hover and press beat of every control.
-- Controls: Iosevka Term Slab 800, 14 px, caps, 44 px tall (46 px on coarse pointers), 13 px side padding. Every control is a real `sg-` part from `shared/signal.css`.
+- Controls: Iosevka Charon 800, 14 px, caps, 44 px tall (46 px on coarse pointers), 13 px side padding. Every control is a real `sg-` part from `shared/signal.css`.
 - Motion in the shell runs in steps at 30 fps, not in smooth curves.
 - No tap flash and no selection. Keyboard focus shows a ring in `--focus` on `:focus-visible` only (bean `stimming-knup`).
 
@@ -250,11 +250,11 @@ Tokens on `:root` in `shared/stim.css:13-24`. Signal Stim's control tokens (`--h
 
 **Display Font:** B612 (with "Avenir Next", "Segoe UI", system-ui, sans-serif). Weights 400 and 700. Self-hosted in `shared/fonts/fonts.css`. Gabarito is retired (Tom, 2026-11-30).
 **Body Font:** B612 (same stack, token `--sans` on `:root` in `shared/stim.css`).
-**Label/Mono Font:** Iosevka Term Slab (with ui-monospace, monospace). Self-hosted in `shared/fonts/fonts.css`, weights 400, 500, 700 and 800. Token `--slab` on `:root` in `shared/stim.css`.
-**Wordmark Font:** Iosevka Term Slab (Tom, 2026-11-25), the label face, at the wordmark's per-letter weights.
-**On Trial:** Iosevka Charon (300, 400, 500, 700) is installed too; only S 4417 b's intro uses it, and Tom decides where else (2026-12-23). Self-hosted in `shared/fonts/fonts.css`.
+**Label/Mono Font:** Iosevka Charon (with ui-monospace, monospace). Self-hosted in `shared/fonts/fonts.css`, weights 300, 400, 500 and 700 (Tom, 2026-12-28: "Charon for names and labels"). It has no 800, so a rule that asks for 800 gets 700. It is not monospaced; its figures are. It replaces Iosevka Term Slab, and the token keeps its name: `--slab` on `:root` in `shared/stim.css`.
+**Wordmark Font:** Iosevka Charon (Tom, 2026-12-28), the label face, at the wordmark's per-letter weights.
+**Fixed Width:** Iosevka Term Slab (400, 500, 700, 800) stays installed for text that needs a fixed width: ShadyOS's screens and Oscilloscope's character art. It also lends Charon its left and right arrows (`Iosevka Arrows` in `shared/fonts/fonts.css`).
 **Tracking Tokens:** `--track-bar: 0.06em` (bar, controls, keycaps), `--track-label: 0.14em` (small-caps section and fact labels), `--track-display: -0.02em` (wordmark and large titles).
-**Heading Font:** B612 (`--sans`) by default through body inheritance; components that use Iosevka Term Slab headings (Intro, Annex, Star Chart, Attributions) set `var(--slab)` directly with no global `!important` override.
+**Heading Font:** B612 (`--sans`) by default through body inheritance; components that use Iosevka Charon headings (Intro, Annex, Star Chart, Attributions) set `var(--slab)` directly with no global `!important` override.
 
 **Character:** A round, friendly sans for the page, set tight and heavy at size. A slab monospace in caps for anything that acts like a machine label.
 
@@ -262,15 +262,15 @@ Tokens on `:root` in `shared/stim.css:13-24`. Signal Stim's control tokens (`--h
 
 Stage text has one role set: Text roles, below. Other sizes are literals in their rules. These are the sizes in use.
 
-- **Wordmark** (Iosevka Term Slab since 2026-11-25, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
+- **Wordmark** (Iosevka Charon since 2026-12-28, mixed weights per letter, `clamp(48px, 9vw, 104px)`, line-height 1, -0.02em): the menu title (`index.html:44-50`, `:142`). In the Credits back link it is 22 px (`shared/stim.css:68`); in the way back's flash it follows `shared/signal.css`. Each letter rests white, tilted and lifted by its own amount.
 - **Display** (B612 700, `clamp(44px, 8vw, 96px)`, 0.9, -0.04em): the toy's name above the vignette (`shared/stim.css:115`). Hidden today with its section.
-- **Intro name** (Iosevka Term Slab 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
+- **Intro name** (Iosevka Charon 800, `clamp(30px, min(9cqw, 7.5cqh), 84px)`, 1.12, 0): the title in the Signal intro (`shared/intro.css:81-84`, `:178`). It scales with the shorter side of the screen.
 - **Headline** (B612 800, `clamp(17px, 2.4vw, 22px)`, 1, -0.01em): the series name in a Wave divider (`index.html:190`), in the series colour.
 - **Title** (B612 600, `clamp(18px, 1.8vw, 22px)`, 1.2, -0.015em): the vignette heading (`shared/stim.css:137`).
 - **Body** (B612 500, 14 px, 1.35): the toy page default (`shared/stim.css:27`). The menu sets 16 px / 1.3 (`index.html:24`).
 - **Prose** (B612, 15 px, 1.6, `--muted`, 58ch at most): vignette paragraphs (`shared/stim.css:138`). `em` is not italic; it turns `--fg`.
-- **Label** (Iosevka Term Slab ExtraBold, 14 px, caps): all bar control text (`shared/signal.css`).
-- **Toy label** (B612 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:202`). The Series switch and the Lab link use Iosevka Term Slab at 12 px and 0.12em.
+- **Label** (Iosevka Charon Bold, 14 px, caps): all bar control text (`shared/signal.css`).
+- **Toy label** (B612 500, 13 px, 0.06em, caps): the name under each menu icon (`index.html:202`). The Series switch and the Lab link use Iosevka Charon at 12 px and 0.12em.
 - **Keycap**: the shared keycap family (see Keycaps under Components), in How to play, the nudge and the desk. The pointer and touch rows list first, then a gap, then the rows of keycaps alone. The bar's main controls are bare glyphs; pointing fills a diamond with the flash (`shared/signal.css`).
 
 Intro copy in the Signal look: the subtitle, the Flemish name, the motto and its translation are set in B612 (`shared/intro.css:179-181`). Their size is `--copy`, `clamp(13px, min(3.6cqw, 1.9cqh), 18px)`.
@@ -284,19 +284,19 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 | Name | `.tx-name` | B612 700 | `--tx-name` (24 to 60 px) / 1.05 | 0.02em, caps; `--tx-acc` | halo |
 | Kind | `.tx-kind` | B612 700 | 1.07em / 1.25 | first letter capital | halo |
 | Aside | `.tx-aside` | B612 400 | 1em / 1.3 | as written; 72% | halo |
-| Label | `.tx-label` | Iosevka Term Slab 400 | 0.95em / 1.3 | first letter capital (Tom, 2026-12-06: "lets make labesl and headings iosevka"); `--tx-label-ink` | halo |
+| Label | `.tx-label` | Iosevka Charon 400 | 0.95em / 1.3 | first letter capital (Tom, 2026-12-06: "lets make labesl and headings iosevka"); `--tx-label-ink` | halo |
 | Value | `.tx-value` | B612 700 | 1.12em / 1.3 | tabular figures | halo |
-| Head | `.tx-head` | Iosevka Term Slab 800 | 1.07em / 1.1 | 0.04em, caps | halo |
+| Head | `.tx-head` | Iosevka Charon 800 | 1.07em / 1.1 | 0.04em, caps | halo |
 | Read | `.tx-read` | B612 400, the annex's face (Tom, 2026-12-06: "follow annex but retain same font size here") | `--tx-read` 15 px (14 px on a phone) / 1.6; 52ch | as written | none; a shade behind |
 | Hint | `.tx-hint` | B612 400 | 0.9em / 1.2 | `--tx-label-ink` | halo |
-| Key | `.tx-key` | Iosevka Term Slab 800 | 1em, a 1.75em hairline cap | `--tx-acc` | halo |
+| Key | `.tx-key` | Iosevka Charon 800 | 1em, a 1.75em hairline cap | `--tx-acc` | halo |
 | Note | `.tx-note` | B612 400 | 0.64em (9 px at least) / 1.3 | 0.03em; 42% | halo |
 
 ### Named Rules
 
-**The Two Voices Rule.** B612 is for names and writing. Iosevka Term Slab in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Term Slab in mixed case (Tom, 2026-11-24).
+**The Two Voices Rule.** B612 is for names and writing. Iosevka Charon in caps is for labels and controls. Bar v2 moved every control to slab caps because round B612 pills were "off-brand" (`docs/plans/bar-v2.md`, Why 2). One exception: the intro title is Iosevka Charon in mixed case (Tom, 2026-11-24).
 
-**The Font Role Rule.** Font Forge (`accesslab/type.html`) tries candidates in two voices: Writing (`--sans`) and Machine (`--slab`). It offers curated pairs and ranks fonts by a measured match: x-height, then stroke darkness. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Term Slab for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
+**The Font Role Rule.** Font Forge (`accesslab/type.html`) tries candidates in two voices: Writing (`--sans`) and Machine (`--slab`). It offers curated pairs and ranks fonts by a measured match: x-height, then stroke darkness. Buttons take the title or label family, never the body family. Short machine labels use weight 700 or 800 and restrained tracking; variants come from size, weight and state rather than another font. Tray names follow the bar; tray titles and group names follow headings. Handel Gothic is limited to numerals and numeric punctuation, with Iosevka Charon for letters (Tom, 2026-12-01). Font Forge's independent Handel numbers mode can overlay those numerals on any trial pairing. A candidate reaches production only when Tom chooses it. Production self-hosts WOFF2 with only the weights in use, readable fallbacks and no runtime faux weight or width changes.
 
 **The Askew Mark Rule.** The wordmark's letters never sit straight. Each has its own weight, tilt (-8 to 7 degrees) and lift (-0.05 to 0.04 em), from `MARK`.
 
@@ -309,7 +309,7 @@ One set of type for stage text in every toy (Tom, 2026-12-06): `shared/type.css`
 **The menu: the Clock** (parked; `shared/menu/clock.css`, `clock.js`, `tube.js`; no longer linked from `index.html`)
 - One centred column: wordmark, tagline, clock, footer.
 - The clock is a square that takes the window height left after the wordmark, the tagline and the Re-roll: at most 660 px and 92% of the width, at least 200 px. In the Clock view the wordmark, the tagline and the gaps also scale with the window's height, so the whole clock shows with no scroll. Twelve toys stand on its hours: each tile is 19% of the square, on a ring at 40.5% from the middle. Tiles show no label; the toy in hand grows to 1.18.
-- The middle holds the words of the toy in hand: its name (Iosevka Term Slab 800, 17 to 32 px), a 22 px hairline, its motto (B612, 10.5 to 12.5 px). They are the only white in the clock. With no toy in hand the middle is empty.
+- The middle holds the words of the toy in hand: its name (Iosevka Charon 800, 17 to 32 px), a 22 px hairline, its motto (B612, 10.5 to 12.5 px). They are the only white in the clock. With no toy in hand the middle is empty.
 - The words are part of the tube: the toy's still or loop, in colour, as a CRT with the grain of an image tube (a slight bulge, quiet scan lines, halation, fine uneven grain). The words burn in white with a soft band round each letter. The tube has no hard edge; it is wider than the clock and fades out past the ring of toys. A change of toy takes 0.42 s: the new picture fades in from a little close up and settles.
 - The selection is a soft wedge where the tube masks its picture away, from the middle out to the toy in hand; the icon stands on the clear page. It turns to the pointer.
 - The intro: a shaded comet runs once round the toys' track (1.6 s), its tail in the wordmark's hues, and drops each toy off at its hour. The clock has no rim and no minute marks. On a fresh page the tube first blinks (snow, then off to a dot), then the comet runs. A Re-roll runs the comet alone.
@@ -358,7 +358,7 @@ The system is a hybrid, and each layer has its own device.
 **The No Hard Shadow Rule.** No surface wears a hard offset shadow: no control, no sheet, no icon. A soft halo is fine. Light sources (the footer glow, lamps in a toy) may glow.
 
 **The Stage Text Edge Rule (Tom, 2026-12-06: "Split by role").** Text on a stage takes one of two edges, by its role. Never both on one piece of text, never mixed inside one card.
-- **Stroke:** the Signal bar and the main menu bar only (Tom, 2026-12-06: "black outlines is ONLY for the signal bar and main menu bar"). Iosevka Term Slab caps: bar words, keycaps, tray names. A dark stroke in `--ink` under the fill (`-webkit-text-stroke` with `paint-order: stroke fill`). One width at every size: `--edge`, 3.5 px.
+- **Stroke:** the Signal bar and the main menu bar only (Tom, 2026-12-06: "black outlines is ONLY for the signal bar and main menu bar"). Iosevka Charon caps: bar words, keycaps, tray names. A dark stroke in `--ink` under the fill (`-webkit-text-stroke` with `paint-order: stroke fill`). One width at every size: `--edge`, 3.5 px.
 - **Halo:** every other text on a stage. Names, labels, values, sentences, the card, the article, the tray's about text, the annex credit, the logo. The soft `--halo` only, no stroke.
 
 ## Shapes
@@ -379,7 +379,7 @@ Two shape families exist, and they do not mix.
 The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the code is `shared/signal.js` and `shared/signal.css`.
 
 - **Place:** one bar at the foot, centred. Groups are parted by a slash.
-- **Type:** Iosevka Term Slab ExtraBold, 14 px, caps. Controls are 44 px tall, 46 px on touch.
+- **Type:** Iosevka Charon Bold, 14 px, caps. Controls are 44 px tall, 46 px on touch.
 - **Hover:** the white flash box opens outward from the centre, in three frames.
 - **Held pick:** the toy's ink as fill; its text reaches 4.5:1.
 - **Focus:** an ink bar at the control's foot. Never a ring.
@@ -390,7 +390,7 @@ The standard since 2026-11-17. The rules live in `docs/plans/bar-v3.md`; the cod
 
 **Bar v5 (Tom, 2026-12-14; bean `stimming-gvm4`).** The standard for every bar. Code: `shared/signal.css` (the Bar v5 section), `shared/signal-doors.js`; the layer carries `data-v5`. Where a line here and a line above differ, this one wins.
 
-- **Type:** Iosevka Term Slab SemiBold, 12 px, caps, tracking 0.14em; glyph stroke 1.3.
+- **Type:** Iosevka Charon Bold, 12 px, caps, tracking 0.14em; glyph stroke 1.3.
 - **Hover and held, left of the `//`:** the plate is the toy's ink (`--acc-fill`), not white; the label, icon and chevron take `--acc-on`. The slashes and the chip glyph take `--acc-ink`.
 - **Doors:** a control that owns a tray is a door. With one tray open, the pointer on another door swaps the ribbon after 100 ms. The open door holds the ink plate, 32 px tall, as a hover does.
 - **One menu at a time:** a door shuts Settings or How to play; the button of either sheet shuts the trays. Dev stays apart.
@@ -469,7 +469,7 @@ One keycap family for every key on the site: How to play, the nudge and the desk
 | Part | Rule |
 |---|---|
 | Cap | 25 px high, at least 25 px wide, 8 px side pads, 4 px radius, 1 px line, a dark top-to-bottom fill, a 1 px top light and a 1 px drop. |
-| Label | Iosevka Term Slab 500, 12 px, caps (Tom, 2026-12-02), `--track-bar` tracking. |
+| Label | Iosevka Charon 500, 12 px, caps (Tom, 2026-12-02), `--track-bar` tracking. |
 | Centre | Every label sits dead centre (Tom, 2026-12-13: "PERFECTLY centred"). A 0.083em top pad lifts Iosevka's cap middle to the cap's middle; the left pad adds the tracking back. |
 | Symbols | ⌫, ⌘, ⌥ and the arrows are line drawings, not type, so the fallback fonts cannot move them. They centre by their geometry, at 0.9 px a unit, 1.4 line. |
 | Words | `bksp` is ⌫ in a wide cap; `space` is an empty bar 58 by 18; `arrows` is an inverted T of 22 by 20 caps; `cmd` and `option` are ⌘ and ⌥; `ctrl`, `alt`, `shift` are words. A `+` between keys joins them and draws no cap. |
@@ -520,7 +520,7 @@ The writing under a toy: a short heading, two plain paragraphs, a small figure (
 ### Do:
 - **Do** keep every surface dark, and write every colour in OKLCH.
 - **Do** take colour from the toy's `accent`, the series `color` or the wordmark's letters. Keep shell chrome neutral or white.
-- **Do** set bar control text in Iosevka Term Slab caps (800, 14 px, 0.06em) and writing in B612.
+- **Do** set bar control text in Iosevka Charon caps (800, 14 px, 0.06em) and writing in B612.
 - **Do** leave controls unboxed: words and icons stand on the stage with a dark edge. Reading text, the logo and the toy name share the stage-text halo (The Stage Text Edge Rule).
 - **Do** show a held pick in the toy's ink (`--acc-fill`, `--acc-on`). The white flash box is the hover and press beat only.
 - **Do** build every control from the real `sg-` parts in `shared/signal.css`, inside `.sg-ui`. Never hand-copy them.

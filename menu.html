@@ -16,7 +16,7 @@
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js">
 <link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/MorphSVGPlugin.min.js">
 <link rel="preload" as="font" type="font/woff2" href="shared/fonts/B612-Bold.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="shared/fonts/IosevkaTermSlab-Medium.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="shared/fonts/IosevkaCharon-Medium.woff2" crossorigin>
 <link rel="stylesheet" href="shared/fonts/fonts.css">
 <link rel="modulepreload" href="shared/menu/dial.js">
 <link rel="modulepreload" href="shared/access.js">
@@ -34,7 +34,7 @@
       d.fonts = 'wait';
       // A wait too short to see ends with no fade.
       const show = () => { if (d.fonts !== 'wait') return; if (performance.now() - t0 > 120) { d.fonts = 'in'; setTimeout(() => delete d.fonts, 400); } else delete d.fonts; };
-      Promise.all(['700 1em B612', '400 1em B612', '500 1em "Iosevka Term Slab"', '700 1em "Iosevka Term Slab"', '800 1em "Iosevka Term Slab"', '400 1em "Iosevka Term Slab"'].map(f => document.fonts.load(f))).then(show, show);
+      Promise.all(['700 1em B612', '400 1em B612', '500 1em "Iosevka Charon"', '700 1em "Iosevka Charon"', '800 1em "Iosevka Charon"', '400 1em "Iosevka Charon"'].map(f => document.fonts.load(f))).then(show, show);
       setTimeout(show, 1200);
     }
     // The deadline includes modules, data, fonts, and the first frame.
@@ -60,7 +60,7 @@
   --focus: oklch(0.84 0.13 205);
   --pick: oklch(0.7 0.18 320 / 0.35);
   --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --slab: "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace;
   --track-bar: 0.06em;
   --track-label: 0.14em;
   --track-display: -0.02em;
@@ -189,7 +189,7 @@ a.toy { cursor: pointer; }
 }
 .js-reveal .toy.is-in .obj::after { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .js-reveal .toy:not(.is-in) { opacity: 1; filter: none; } .js-reveal .toy .obj::after { display: none; } }
-/* The wordmark takes Iosevka Term Slab (Tom, 2026-11-25). */
+/* The wordmark takes Iosevka Charon (Tom, 2026-12-28). */
 .title { font-family: var(--slab); }
 /* Words wait for their fonts, so no fallback face shows first and then changes.
    After a wait that shows, they fade in. Without script nothing waits. */
@@ -238,7 +238,7 @@ a.toy:hover .obj .series, a.toy:focus-visible .obj .series { rotate: -6deg; scal
 .shelf[hidden] { display: none; }
 :root[data-view="lab"] main > .sec { display: none; }
 /* The Series switch: sections on, or one flat shelf. */
-.series-toggle { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-family: "Iosevka Term Slab", ui-monospace, monospace; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); transition: color 0.2s ease; }
+.series-toggle { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 0; border-radius: 999px; background: none; cursor: pointer; font-family: "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); transition: color 0.2s ease; }
 .series-toggle:hover, .series-toggle[aria-pressed="true"] { color: var(--fg); }
 .series-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .series-toggle svg { width: 26px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }

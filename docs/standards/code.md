@@ -94,7 +94,7 @@ Every toy page that uses them carries this importmap, word for word:
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
-- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too; only S 4417 b's intro uses it, and Tom decides where else (2026-12-23). The old papers in that intro use La Belle Aurore, Nothing You Could Do and Workbench from `gasgiant/fonts/`, and the device's Times New Roman (Tom, 2026-12-23: "get better fontage", "workbench for the endless data readouts", "scientific papers have times new roman"). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
+- Fonts: B612 for writing and Iosevka Charon (300, 400, 500, 700) for names and labels (Tom, 2026-12-28). Gabarito is retired (Tom, 2026-11-30). Iosevka Term Slab stays only where text needs a fixed width, and for Charon's missing arrows. The old papers in S 4417 b's intro use La Belle Aurore, Nothing You Could Do and Workbench from `gasgiant/fonts/`, and the device's Times New Roman (Tom, 2026-12-23: "get better fontage", "workbench for the endless data readouts", "scientific papers have times new roman"). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
 
 ## Controls
 

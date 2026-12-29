@@ -10,8 +10,9 @@ Each toy's annex shows the page's rows that name that toy under `Used in` (`shar
 
 | Asset | Used by | Source | Licence | Credit shown |
 |---|---|---|---|---|
-| B612, Iosevka Term Slab | Every page | `shared/fonts/` (licence files beside the fonts) | SIL OFL 1.1 | Credits page |
-| Iosevka Charon 300, 400, 500, 700 (Latin and Latin Extended subsets as Google Fonts serves them, v1) | S 4417 b (the intro's lines) | <https://fonts.google.com/specimen/Iosevka+Charon> | SIL OFL 1.1 | Credits page |
+| B612 | Every page | `shared/fonts/` (licence files beside the fonts) | SIL OFL 1.1 | Credits page |
+| Iosevka Term Slab | ShadyOS and Oscilloscope (fixed-width text); the arrows on every page | `shared/fonts/` (licence files beside the fonts) | SIL OFL 1.1 | Credits page |
+| Iosevka Charon 300, 400, 500, 700 (Latin and Latin Extended subsets as Google Fonts serves them, v1) | Every page | <https://fonts.google.com/specimen/Iosevka+Charon> | SIL OFL 1.1 | Credits page |
 | La Belle Aurore and Nothing You Could Do by Kimberly Geswein, and Workbench by Jens Kutilek (`gasgiant/fonts/`; the Latin subsets as Google Fonts serves them) | S 4417 b (the old papers in the intro) | <https://fonts.google.com/specimen/La+Belle+Aurore>, <https://fonts.google.com/specimen/Nothing+You+Could+Do>, <https://fonts.google.com/specimen/Workbench> | SIL OFL 1.1 | Credits page |
 | HYG star database v4.4 by David Nash (astronexus) | Observatory | <https://codeberg.org/astronexus/hyg> | CC BY-SA 4.0 | Credits page |
 | Pine Tree - PS1 Low Poly by Wersaus33 (`observatory/models/pine.glb`; the file is unchanged; modified in code: the bark is recoloured, the texture is filtered smoothly, and impostor cards are baked from it) | Observatory | <https://sketchfab.com/3d-models/pine-tree-ps1-low-poly-d71ceeb303644e649d09fe8038aa5e47> | CC BY 4.0 | Credits page |

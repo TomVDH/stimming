@@ -2,13 +2,18 @@ import * as THREE from 'three';
 import { ROUTE } from '../route/load.ts';
 
 // Bake the small carriage materials once, on the first opening.
-export function print(w: number, h: number, paint: (c: CanvasRenderingContext2D, rand: () => number) => void) {
+export function print(w: number, h: number, paint: (c: CanvasRenderingContext2D, rand: () => number) => void, font = '') {
   const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
-  let seed = 45;
-  paint(canvas.getContext('2d')!, () => (seed = seed * 16807 % 2147483647) / 2147483647);
+  const draw = () => {
+    let seed = 45;
+    paint(canvas.getContext('2d')!, () => (seed = seed * 16807 % 2147483647) / 2147483647);
+  };
+  draw();
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  // The font can arrive after the first print; a new width clears the canvas.
+  if (font && !document.fonts.check(font, '0→')) document.fonts.load(font, '0→').then(() => { canvas.width = w; draw(); map.needsUpdate = true; }, () => {});
   return map;
 }
 
@@ -35,6 +40,7 @@ export const walnut = () => print(1024, 512, (c, rand) => {
   c.fillStyle=shade; c.fillRect(0,0,1024,95);
 });
 
+const TYPE = '"Iosevka Charon", "Iosevka Arrows", monospace';
 export const ticketPrint = () => print(1024, 456, (c, rand) => {
   const red='#b12b22', ink='#21242a';
   const {terminus,end} = ROUTE.ride;
@@ -45,15 +51,15 @@ export const ticketPrint = () => print(1024, 456, (c, rand) => {
     for (let x=0;x<=1024;x+=4) c.lineTo(x,i*7+Math.sin(x*.021+i*.16)*16+Math.sin(x*.056-i*.12)*8);
     c.stroke();
   }
-  const text=(s:string,x:number,y:number,size:number,col=ink,font='monospace')=>{
-    c.font=`700 ${size}px ${font}`; c.fillStyle=col; c.fillText(s,x,y);
+  const text=(s:string,x:number,y:number,size:number,col=ink)=>{
+    c.font=`700 ${size}px ${TYPE}`; c.fillStyle=col; c.fillText(s,x,y);
   };
   c.fillStyle=red; c.fillRect(0,0,1024,80);
   c.fillStyle='white'; c.fillRect(35,29,44,14); c.fillRect(50,14,14,44);
   text('Fahrkarte   /   Billet   /   Biglietto',108,51,27,'white');
   text('2. Kl.',864,53,35,'white');
   text('VON  /  DE',35,126,20); text('NACH  /  À',488,126,20);
-  text(terminus,32,194,59,ink,'Arial'); text('→',382,193,60); text(end,486,194,59,ink,'Arial');
+  text(terminus,32,194,59); text('→',382,193,60); text(end,486,194,59);
   c.fillStyle=ink; c.fillRect(34,218,727,2);
   text('EINFACHE FAHRT',35,263,25); text('1 ERW.',344,263,25); text('FENSTER',594,263,25);
   text(`STRECKE   ${(ROUTE.meta.L/1000).toFixed(1)} km`,35,310,23);
@@ -74,7 +80,7 @@ export const ticketPrint = () => print(1024, 456, (c, rand) => {
     c.globalCompositeOperation='destination-out';
     c.fillStyle='#000'; c.beginPath(); c.arc(x,225,19,0,Math.PI*2); c.fill();
   }
-});
+}, `700 20px ${TYPE}`);
 
 export const crema = () => print(256,256,(c,rand)=>{
   const g=c.createRadialGradient(126,125,0,128,128,128);

@@ -9,7 +9,7 @@ const CSS = `
   color: oklch(0.96 0.008 275); user-select: none; pointer-events: none;
   --nt-ink: oklch(0.05 0.01 275); --nt-acc: oklch(0.62 0.2 35); }
 .night :is(.nt-kick, .nt-name) { -webkit-text-stroke: 3.5px var(--nt-ink); paint-order: stroke fill; }
-.night .nt-kick { font: 800 11px/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.72; }
+.night .nt-kick { font: 800 11px/1 "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.72; }
 .night .nt-kick b { font-weight: 800; color: var(--nt-acc); }
 .night .nt-name { margin-top: 6px; font: 800 22px/1.05 "B612", system-ui, sans-serif; pointer-events: auto; cursor: pointer; transition: color 0.5s ease; }
 .night .nt-hint { margin-top: 6px; font: 400 12px/1.35 "B612", system-ui, sans-serif; opacity: 0.8;
