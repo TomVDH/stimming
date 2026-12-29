@@ -14,6 +14,7 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
 .ly-back b { margin-right: 0.5em; color: var(--ink); }
 .ly-series { display: inline-flex; align-items: center; gap: 12px; height: 32px; font: 700 14px/1 var(--slab); letter-spacing: 0.1em; text-transform: uppercase; }
 .ly .sm-hex-chip { width: 32px; height: 32px; filter: none; opacity: 1; }
+.ly .sm-sheet-grid { position: static; box-sizing: border-box; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 .ly .sm-card-ic .obj img { display: block; width: 88%; height: 88%; }
 .ly .sm-card { contain: layout style; }
 .ly-strip .w { height: 40px; padding: 0 7px; font: 700 13px/1 var(--slab); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -28,6 +29,8 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
 .ly-song span { color: var(--muted); }
 .ly-wave { display: flex; align-items: center; gap: 2px; height: 26px; }
 .ly-wave i { width: 2px; background: oklch(0.5 0.016 275); }
+.ly-also { display: flex; flex-wrap: wrap; margin-left: -20px; }
+.ly-also .sm-card { width: 140px; }
 .ly-attr { margin: 0; padding: 0; list-style: none; font: 400 14px/1.7 var(--sans); }
 .ly-attr em { margin-left: 0.6em; font: 500 12px var(--slab); font-style: normal; letter-spacing: 0.04em; color: var(--muted); }
 @keyframes ly-hit { 0%, 66% { filter: brightness(0) invert(1); } 100% { filter: none; } }

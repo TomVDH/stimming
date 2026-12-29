@@ -11,24 +11,59 @@
 <!-- The menu's own sheet: its grid, cards and controls are the live parts. -->
 <link rel="stylesheet" href="../shared/menu/dial.css">
 <link rel="stylesheet" href="./layouts/base.css">
-<link rel="stylesheet" href="./layouts/picture.css">
 <link rel="stylesheet" href="./layouts/edge.css">
 <link rel="stylesheet" href="./layouts/full.css">
+<link rel="stylesheet" href="./layouts/tuner.css">
+<link rel="stylesheet" href="./layouts/belt.css">
+<link rel="stylesheet" href="./layouts/spines.css">
+<link rel="stylesheet" href="./layouts/wall.css">
+<link rel="stylesheet" href="./layouts/table.css">
+<link rel="stylesheet" href="./layouts/board.css">
+<link rel="stylesheet" href="./layouts/rooms.css">
+<link rel="stylesheet" href="./layouts/projector.css">
 <link rel="stylesheet" href="./layouts/codex-e.css">
 <link rel="stylesheet" href="./layouts/codex-f.css">
+<link rel="stylesheet" href="./layouts/codex-01.css">
+<link rel="stylesheet" href="./layouts/codex-02.css">
+<link rel="stylesheet" href="./layouts/codex-03.css">
+<link rel="stylesheet" href="./layouts/codex-04.css">
+<link rel="stylesheet" href="./layouts/codex-05.css">
+<link rel="stylesheet" href="./layouts/codex-06.css">
+<link rel="stylesheet" href="./layouts/codex-07.css">
+<link rel="stylesheet" href="./layouts/codex-08.css">
+<link rel="stylesheet" href="./layouts/codex-09.css">
+<link rel="stylesheet" href="./layouts/codex-10.css">
 <body>
 <div class="ly" id="ly"></div>
 <nav class="ly-rv" id="rv" aria-label="Review controls"></nav>
 <script type="module">
 // The viewer: one bar switches the direction, the page and the annex case.
-import { w, toys } from './layouts/kit.js';
-import picture from './layouts/picture.js';
+import { w, toys, phone } from './layouts/kit.js';
 import edge from './layouts/edge.js';
 import full from './layouts/full.js';
-import codexE from './layouts/codex-e.js';
-import codexF from './layouts/codex-f.js';
+import tuner from './layouts/tuner.js';
+import belt from './layouts/belt.js';
+import spines from './layouts/spines.js';
+import wall from './layouts/wall.js';
+import table from './layouts/table.js';
+import board from './layouts/board.js';
+import rooms from './layouts/rooms.js';
+import projector from './layouts/projector.js';
+import e from './layouts/codex-e.js';
+import f from './layouts/codex-f.js';
+import x1 from './layouts/codex-01.js';
+import x2 from './layouts/codex-02.js';
+import x3 from './layouts/codex-03.js';
+import x4 from './layouts/codex-04.js';
+import x5 from './layouts/codex-05.js';
+import x6 from './layouts/codex-06.js';
+import x7 from './layouts/codex-07.js';
+import x8 from './layouts/codex-08.js';
+import x9 from './layouts/codex-09.js';
+import x10 from './layouts/codex-10.js';
 
-const SPIKES = [...picture, edge, full, codexE, codexF].filter(Boolean);
+const SETS = { Claude: [edge, full, tuner, belt, spines, wall, table, board, rooms, projector], Codex: [e, f, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10] };
+const SPIKES = Object.values(SETS).flat().filter(Boolean);
 const PAGES = { menu: 'Menu', annex: 'Annex', credits: 'Attributions' };
 const st = { d: 'c', page: 'menu', toy: 'pop' };
 for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;

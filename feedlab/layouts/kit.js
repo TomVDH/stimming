@@ -130,3 +130,19 @@ export async function dots(canvas, src, size, { cell = 11, x = 0.5, y = 0.5, zoo
   const k = Math.max((W - left) / img.width, H / img.height) * zoom, iw = img.width * k, ih = img.height * k;
   g.imageSmoothingQuality = 'high'; g.drawImage(img, left + (W - left - iw) * x, (H - ih) * y, iw, ih);
 }
+
+/* ---------- the annex, ready to lay out ---------- */
+
+const ps = (list) => list.map((p) => `<p>${esc(p)}</p>`).join('');
+// The name parts under the title: Flemish name, IPA, motto.
+export const nameParts = (id) => `<span class="ly-nl">${esc(toys[id].nl)}<i>/${esc(toys[id].ipa)}/</i></span><br><span>${esc(toys[id].tag)}</span>`;
+// The parts of a toy's annex in order: { key, head, html }. A toy with no words has none.
+export const annexParts = (id) => words[id] ? [
+  { key: 'Idea', head: 'Idea', html: `<div class="rd ly-text">${ps(words[id].idea)}</div>` },
+  { key: 'How', head: 'How', html: `<div class="rd ly-text">${ps(words[id].how)}</div>` },
+  { key: 'Song', head: 'Made me think of this', html: song(id) },
+  { key: 'Attributions', head: 'Attributions', html: `<ul class="ly-attr">${sourcesOf(id).map((r) => `<li>${esc(r.what)}<em>${esc(r.lic)}</em></li>`).join('')}</ul>` },
+  { key: 'Also try', head: 'Also try', html: `<div class="ly-also">${near(id).map(card).join('')}</div>` },
+] : [];
+export const partHtml = (p) => `<section class="ly-part" data-part="${p.key}"><h2 class="ly-lab ly-ink">${p.head}</h2>${p.html}</section>`;
+export const back = (id) => `<div class="bar ly-back"><a class="w" href="${page(id)}"><b>↑</b>Back to toy</a></div>`;
