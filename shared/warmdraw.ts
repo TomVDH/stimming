@@ -18,9 +18,6 @@ function sturdy(backend) {
   const own = backend?._completeCompile;
   if (!own || Object.hasOwn(backend, '_completeCompile')) return;
   backend._completeCompile = (part, pipeline) => { if (backend.get(pipeline).programGPU) own.call(backend, part, pipeline); };
-  // K: a deleted program answers null to 'are you ready?', and three.js asks for ever. Here null is a yes.
-  const { gl } = backend, ask = gl?.getProgramParameter;
-  if (ask) gl.getProgramParameter = (program, key) => { const answer = ask.call(gl, program, key); return key === 0x91b1 && answer === null ? true : answer; };
 }
 
 /** Runs work, a compileAsync(), and lets its shaders compile side by side. Resolves when all are ready. */
@@ -69,25 +66,18 @@ function showAll(scene) {
  * Draws until all shaders of the frame are ready. draw is the page's own draw; it must ask for new shadows where they update on demand.
  * scene: its hidden parts compile too. slice: the milliseconds of new shader code per draw, so the page keeps moving.
  */
-export async function warmDraw(renderer, draw: () => void, { scene = null, slice = 50, rounds = 400 }: { scene?: any; slice?: number; rounds?: number } = {}) {
+export async function warmDraw(renderer, draw: () => void, { scene = null, slice = 50, rounds = 200 }: { scene?: any; slice?: number; rounds?: number } = {}) {
   const open = openDraws(renderer);
   if (!open) return;
   const pipes = renderer._pipelines, own = renderer._renderObjectDirect;
-  const gl = renderer.backend.gl, queued = room(gl, true), style = renderer.domElement.style, was = style?.visibility, drawn = new WeakSet();
-  let end = 0, left = 0, begun = 0, last = !queued;
+  const gl = renderer.backend.gl, queued = room(gl, true), style = renderer.domElement.style, was = style?.visibility;
+  let end = 0, left = 0, begun = 0;
   // K: three.js builds a part's shader code in its first draw. Past the slice, a part with no shader waits for a later draw.
   if (own) renderer._renderObjectDirect = function(object, material, from, camera, lights, group, clip, pass) {
-    const part = renderer._objects.get(object, material, from, camera, lights, renderer._currentRenderContext, clip, pass);
-    if (!pipes.get(part).pipeline) {
+    if (!pipes.get(renderer._objects.get(object, material, from, camera, lights, renderer._currentRenderContext, clip, pass)).pipeline) {
       // One new part per draw always starts, so the work ends.
       if (begun && (performance.now() > end || full(gl))) { left++; return; }
-      // The slice counts new code only, not the draw around it.
-      if (!begun++) end = performance.now() + slice;
-    } else if (queued && !last && !object.isQuadMesh && renderer.backend.get(pipes.get(part).pipeline).pipeline) {
-      // K: Firefox counts every parcel of work. A part that was drawn once stays out until the last draw.
-      // K: the draw of a full-screen pass draws the scene for it, so passes stay in.
-      if (drawn.has(part)) return;
-      drawn.add(part);
+      begun++;
     }
     own.call(renderer, object, material, from, camera, lights, group, clip, pass);
   };
@@ -98,16 +88,10 @@ export async function warmDraw(renderer, draw: () => void, { scene = null, slice
     for (let i = 0; i < rounds; i++) {
       const back = scene && showAll(scene);
       left = begun = 0;
+      end = performance.now() + slice;
       try { draw(); } finally { back?.(); }
-      // The next shader's code is built while the card compiles the last ones. The page waits only for a full group.
-      if (left) { await (room(gl) ?? nextDraw()); continue; }
-      if (!open.late.length) {
-        if (last) break;
-        // The last draw holds all parts, so shadows and other kept pictures are whole.
-        await room(gl, true);
-        last = true;
-        continue;
-      }
+      if (left) { await (room(gl, true) ?? nextDraw()); continue; }
+      if (!open.late.length) break;
       await Promise.all(open.late.splice(0));
     }
     await room(gl, true);
