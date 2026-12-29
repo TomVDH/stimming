@@ -241,7 +241,12 @@ export function mountStudio(api) {
     $('photo').hidden = $('overlay').hidden = false;
   };
   $('photo').onerror = () => {clearPhoto(); message('Cannot read this image. Try a JPEG or PNG.');};
-  $('grime').oninput = e => { api.grime.value = e.target.value / 100; kick(); };
+  // The first dirt compiles behind the clean car, and then the car takes the slider's last place.
+  let soil = null;
+  $('grime').oninput = () => {
+    const put = () => { api.grime.value = $('grime').value / 100; kick(); };
+    (soil ??= api.grime.ready(api.renderer, scene, api.orbit.object)).then(put, put);
+  };
   $('opacity').oninput = e => $('photo').style.opacity = e.target.value / 100;
   $('remove').onclick = clearPhoto;
 

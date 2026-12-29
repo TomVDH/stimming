@@ -145,7 +145,7 @@ const WEAR = {
 };
 
 /** Wear in patches that belong to the part, so they do not move when the car moves. */
-function wear(T, n, kind, amount) {
+function wear(T, G, n, kind, amount) {
   const { diffuseColor, dot, float, floor, fract, materialMetalness, materialRoughness, min, mix, positionGeometry, smoothstep, vec3 } = T;
   const hash = q => { const p = fract(q.mul(0.3183099).add(vec3(0.71, 0.113, 0.419))).mul(17); return fract(p.x.mul(p.y).mul(p.z).mul(p.x.add(p.y).add(p.z))); };
   const grit = x => {
@@ -160,10 +160,12 @@ function wear(T, n, kind, amount) {
     n.roughnessNode = min(float(1), materialRoughness.add(used.mul(0.06)));
     return paint(c => c.mulAssign(mix(mix(vec3(1), vec3(0.81, 0.79, 0.75), amount), vec3(0.78, 0.76, 0.715), used)));
   }
-  const [size, tone, share, rough, bare] = WEAR[kind], dirt = smoothstep(0.26, 0.82, cloud(size)).mul(amount);
-  n.roughnessNode = mix(materialRoughness, float(rough), dirt);
-  n.metalnessNode = mix(materialMetalness, float(bare), dirt);
-  paint(c => c.assign(mix(c, vec3(...tone), dirt.mul(share))));
+  // The numbers are uniforms, so the text of all these shaders is equal and three.js links it once. Windows needs seconds for each program.
+  const [size, tone, share, rough, bare] = WEAR[kind], a = T.uniform(new G.Vector4(...tone, size)), b = T.uniform(new G.Vector3(share, rough, bare));
+  const dirt = smoothstep(0.26, 0.82, cloud(a.w)).mul(amount);
+  n.roughnessNode = mix(materialRoughness, b.y, dirt);
+  n.metalnessNode = mix(materialMetalness, b.z, dirt);
+  paint(c => c.assign(mix(c, a.xyz, dirt.mul(b.x))));
 }
 
 /** The name of a setting in a shader's key. A node keeps its value out of the key. */
@@ -187,7 +189,7 @@ export function lookMaterial(T, G, m, { rough = 0.37, metalShare = 1, paneShine 
   if (!look) return n;
   const pane = m.name === 'glass' ? paneShine : null;
   if (look.metal) metal(T, n, rough, T.float(metalShare));
-  if (look.worn) wear(T, n, look.worn, T.float(wearShare));
+  if (look.worn) wear(T, G, n, look.worn, T.float(wearShare));
   if (look.ribs) ribs(T, n);
   if (look.through) depth(T, n, look.through === 'shell');
   if (look.through === 'shell') n.roughnessNode = T.mix(0.15, 0.1, T.step(T.positionGeometry.x, -1.5));
