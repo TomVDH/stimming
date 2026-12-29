@@ -295,3 +295,4 @@
   .sp-x17 .x17-copy .ly-part { translate: none; }
   .sp-x17 .w::after, .sp-x17 .sm-card-name::before { transition: none; }
 }
+.sp-x17[data-page="annex"] .ly-one { margin-top: 48px; }
