@@ -1,1 +1,211 @@
-/* Written by Codex. Scope every rule to .sp-x04. */
+﻿.sp-x04 {
+  --h: 46px;
+  --ui-fs: 15px;
+  --x04-gap: clamp(28px, 4vw, 80px);
+  isolation: isolate;
+}
+.sp-x04 *, .sp-x04 *::before, .sp-x04 *::after { box-sizing: border-box; }
+.sp-x04 .title { font-family: var(--slab); letter-spacing: -.02em; white-space: nowrap; }
+.sp-x04 .title span { color: var(--c); }
+.sp-x04 .w { transition: none; }
+.sp-x04 .w:active { transform: none; }
+.sp-x04 .w:focus-visible {
+  outline: none;
+  box-shadow: none;
+  background: linear-gradient(var(--focus), var(--focus)) center bottom / calc(100% - 6px) 3px no-repeat;
+}
+.sp-x04 .ly-title { width: max-content; animation: none; }
+.sp-x04 .ly-foot { padding-inline: 0; }
+.sp-x04 .x04-shoal { position: absolute; opacity: .46; pointer-events: none; }
+
+/* The channel separates the banks at every zoom level. */
+.sp-x04[data-page="menu"] {
+  height: var(--H);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+}
+.sp-x04 .x04-head {
+  display: flex;
+  flex: none;
+  height: clamp(76px, calc(var(--H) * .1), 100px);
+  margin-inline: var(--gut);
+  gap: clamp(10px, 1.3vw, 26px);
+}
+.sp-x04 .x04-switch { flex-wrap: nowrap; --ui-fs: clamp(15px, 1.32vw, 22px); }
+.sp-x04 .x04-switch .sl { padding: 0; }
+.sp-x04 .x04-keys { flex-wrap: nowrap; gap: 0; margin-inline-start: auto; }
+.sp-x04 :is(.x04-keys, .x04-hub, .x04-zoom) .w { padding: 0; width: 46px; flex: none; }
+.sp-x04 :is(.x04-keys, .x04-hub) .w::after { inset: 2px; }
+.sp-x04 :is(.x04-keys, .x04-hub) .sm-hex-chip { position: relative; z-index: 2; }
+.sp-x04 .x04-zoom { flex-wrap: nowrap; --ui-fs: 28px; }
+.sp-x04 .x04-region { order: 1; width: 15.3em; justify-content: flex-end; font-size: 13px; }
+.sp-x04 .x04-water {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: clip;
+  touch-action: none;
+  cursor: grab;
+}
+.sp-x04 .x04-water.x04-drag, .sp-x04 .x04-drag * { cursor: grabbing; }
+.sp-x04 .x04-plane, .sp-x04 .x04-clearing { position: absolute; top: 50%; left: 50%; }
+.sp-x04 .x04-plane { width: 0; height: 0; }
+.sp-x04 .x04-spot, .sp-x04 .x04-hub {
+  position: absolute;
+  width: .96em;
+  height: .96em;
+  translate: -50% -50%;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  font: inherit;
+  outline: none;
+}
+.sp-x04 .x04-hub { width: 46px; height: 46px; }
+.sp-x04 .x04-hub .sm-hex-chip { width: 38px; height: 38px; }
+.sp-x04 .x04-spot img { display: block; width: 96%; height: 96%; object-fit: contain; pointer-events: none; }
+.sp-x04 .x04-spot:is(:focus-visible, :active) { background: white; }
+@media (hover: hover) and (pointer: fine) {
+  .sp-x04 .x04-water:not(.x04-drag) .x04-spot:hover { background: white; }
+}
+.sp-x04 .x04-picked img { animation: ly-hit .1s steps(3, end); }
+.sp-x04 .x04-clearing { translate: -50% -50%; aspect-ratio: 1; text-decoration: none; outline: none; }
+.sp-x04 .x04-clearing img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.sp-x04 .x04-clearing .ly-title { position: absolute; bottom: 0; left: 50%; translate: -50% 32%; }
+.sp-x04 .x04-clearing:focus-visible .ly-title { background: var(--focus); }
+.sp-x04 .x04-clearing:active img { filter: brightness(0) invert(1); }
+
+@media (max-width: 1350px) and (min-width: 861px) {
+  .sp-x04 .x04-region { display: none; }
+  .sp-x04 .x04-head { margin-inline: 12px; gap: 6px; }
+  .sp-x04 .x04-keys .w { width: clamp(36px, 4vw, 46px); }
+  .sp-x04 .x04-switch .w { padding: 0 7px; }
+}
+
+@media (max-width: 860px) {
+  .sp-x04 .x04-head {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    margin: 10px 0 0;
+    row-gap: 4px;
+  }
+  .sp-x04 .title { font-size: clamp(24px, 7.6vw, 36px); }
+  .sp-x04 .x04-head .title { margin-left: 10px; }
+  .sp-x04 .x04-switch { margin-right: 4px; }
+  .sp-x04 .x04-switch .w { padding: 0 9px; }
+  .sp-x04 .x04-keys { grid-column: 1 / -1; margin: auto; max-width: min(100%, 284px); justify-content: center; flex-wrap: wrap; }
+  .sp-x04 .x04-region { grid-column: 1 / -1; justify-content: center; width: 100%; }
+  .sp-x04 .x04-zoom { display: none; }
+  .sp-x04 .x04-water { max-height: 650px; margin: auto 0; }
+  .sp-x04 .x04-clearing .ly-title { translate: -50% 12%; }
+}
+@media (max-height: 550px) {
+  .sp-x04 .x04-head { margin-top: 0; row-gap: 0; }
+  .sp-x04 .x04-region { display: none; }
+  .sp-x04 .x04-keys { max-width: 100%; }
+}
+
+/* One left gutter runs through both reading pages. */
+.sp-x04 :is(.x04-article, .x04-reading) {
+  margin-inline: var(--gut);
+  padding-top: clamp(12px, 2.5svh, 28px);
+  min-height: var(--H);
+  overflow-wrap: anywhere;
+}
+.sp-x04 .x04-article { display: flex; flex-direction: column; align-items: flex-start; }
+.sp-x04 .x04-article > :is(header, footer) { width: 100%; }
+.sp-x04 .x04-article header { flex-wrap: wrap; }
+.sp-x04 .ly-back { flex: none; }
+.sp-x04 .x04-route { --ui-fs: 13px; }
+.sp-x04 .x04-place { margin: clamp(32px, 6svh, 84px) 0 32px; }
+.sp-x04 .x04-place .ly-title { --fit: min(9vw, 96px); }
+.sp-x04 .ly-sub { text-shadow: none; font-size: 18px; line-height: 1.65; }
+.sp-x04 .ly-nl { color: var(--ink); }
+.sp-x04 .x04-wide { width: 100%; height: clamp(300px, calc(var(--H) * .54), 780px); object-fit: cover; }
+.sp-x04 .ly-part { width: 100%; scroll-margin-top: 32px; outline: none; margin-top: clamp(48px, 8svh, 90px); }
+.sp-x04 .ly-part h2 { position: relative; width: fit-content; margin-bottom: 26px; font-size: clamp(20px, 2.1vw, 34px); letter-spacing: .04em; }
+.sp-x04 .ly-part:focus h2 { color: var(--fg); }
+.sp-x04 .x04-latitude { position: absolute; z-index: -1; left: .15em; top: 50%; font-size: 1.22em; }
+.sp-x04 .x04-latitude svg { opacity: .35; }
+.sp-x04 .ly-text { max-width: none; columns: 2; column-gap: var(--x04-gap); font-size: clamp(17px, 1.15vw, 21px); }
+.sp-x04 .ly-text p { orphans: 3; widows: 3; }
+.sp-x04 .ly-text p:last-child { margin-bottom: 0; }
+.sp-x04 .ly-song { font-size: 17px; }
+.sp-x04 .ly-attr { font-size: 16px; }
+.sp-x04 .ly-also { position: relative; width: min(570px, 100%); display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; align-items: start; }
+.sp-x04 .ly-also .sm-card { width: 100%; min-width: 0; transition: none; gap: 4px; }
+.sp-x04 .ly-also .sm-card:nth-child(2) { margin-top: 90px; }
+.sp-x04 .ly-also .sm-card:nth-child(3) { margin-top: 18px; }
+.sp-x04 .ly-also .sm-hex-chip { position: absolute; top: 26px; left: 50%; translate: -50% 0; width: 42px; height: 42px; }
+.sp-x04 .ly-also .sm-card-ic { width: min(26vw, 160px); height: min(26vw, 160px); transition: none; }
+.sp-x04 .ly-also .sm-card:hover .sm-card-ic { scale: none; }
+.sp-x04 .ly-also .sm-card:active { transform: none; }
+.sp-x04 .ly-also .sm-card-name { white-space: normal; box-shadow: none; padding-inline: 2px; }
+.sp-x04 .ly-also .sm-card:focus-within .sm-card-name { color: var(--bg); background: white; }
+.sp-x04 .x04-bare .x04-place { margin-top: auto; padding-top: 44px; }
+.sp-x04 .ly-one { margin: 5svh 0 auto; max-width: 29ch; font-size: clamp(26px, 4vw, 68px); line-height: 1.13; }
+.sp-x04 .x04-bare footer { margin-top: auto; }
+
+/* The map stays beside the source under the pointer. */
+.sp-x04 .x04-reading h1 { margin: .7em 0 .5em; font: 700 clamp(34px, 5.4vw, 86px)/1 var(--slab); text-transform: uppercase; }
+.sp-x04 .x04-statement { columns: 2; column-gap: var(--x04-gap); }
+.sp-x04 .x04-statement h3 { margin-top: 0; }
+.sp-x04 .x04-statement blockquote { margin: 1em 0 0; padding: 0; border: 0; }
+.sp-x04 .x04-index { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3vw; margin-top: 56px; }
+.sp-x04 .x04-sources { grid-column: 1; grid-row: 1; columns: 3; column-gap: 1.75vw; min-width: 0; }
+.sp-x04 .ly-kind h2 { border: 0; padding: 0; }
+.sp-x04 .ly-src { scroll-margin-block: 12px calc(var(--rv) + 12px); }
+.sp-x04 .x04-chart {
+  grid-column: 2;
+  align-self: start;
+  position: sticky;
+  top: max(20px, calc(var(--H) * .5 - 12vw - 36px));
+  container-type: inline-size;
+  background: var(--bg);
+}
+.sp-x04 .x04-small { position: relative; height: 60cqw; font-size: 3.5cqw; }
+.sp-x04 .x04-island { position: absolute; top: 50%; left: 50%; }
+.sp-x04 .x04-island > :is(img, span) { position: absolute; translate: -50% -50%; max-width: none; width: .96em; height: .96em; object-fit: contain; }
+.sp-x04 .x04-island .sm-hex-chip { width: 90%; height: 90%; }
+.sp-x04 .x04-tracing .x04-island:not(.x04-reached),
+.sp-x04 .x04-reached > img:not(.x04-lit) { opacity: .13; }
+.sp-x04 .x04-reached .x04-shoal { opacity: 1; }
+.sp-x04 .x04-lit { animation: ly-hit .1s steps(3, end); }
+.sp-x04 .x04-caption {
+  height: 3em;
+  overflow: auto;
+  scrollbar-width: thin;
+  font: 700 14px/1.5 var(--slab);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+@media (max-width: 1160px) {
+  .sp-x04 .x04-sources { columns: 2; }
+}
+@media (max-width: 860px) {
+  .sp-x04 .x04-article header { gap: 4px; }
+  .sp-x04 .x04-route { margin-inline: -8px; }
+  .sp-x04 .x04-route .w { padding: 0 8px; }
+  .sp-x04 .x04-place { margin-block: 28px; }
+  .sp-x04 .x04-place .ly-title { --fit: min(15vw, 76px); }
+  .sp-x04 .ly-sub { font-size: 16px; }
+  .sp-x04 .x04-wide { height: min(65vw, 340px); }
+  .sp-x04 :is(.ly-text, .x04-statement) { columns: 1; }
+  .sp-x04 .x04-statement h3:not(:first-child) { margin-top: 2em; }
+  .sp-x04 .x04-index { display: block; margin-top: 32px; }
+  .sp-x04 .x04-chart { top: 0; z-index: 1; padding-block: 6px; margin: 0 -6px 22px; }
+  .sp-x04 .x04-small { width: min(100%, calc(var(--H) * .48)); margin: auto; height: min(60cqw, calc(var(--H) * .288)); font-size: min(3.5cqw, calc(var(--H) * .0168)); }
+  .sp-x04 .x04-caption { font-size: 12px; }
+  .sp-x04 .ly-src { min-height: 46px; scroll-margin-top: calc(var(--H) * .29 + 60px); }
+}
+@media (max-width: 580px) {
+  .sp-x04 .x04-sources { columns: 1; }
+  .sp-x04 .ly-also .sm-card:nth-child(2) { margin-top: 68px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-x04 *, .sp-x04 *::before, .sp-x04 *::after { transition: none !important; }
+}
