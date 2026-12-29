@@ -286,7 +286,7 @@ export function barCore(stage: HTMLElement, spec: import('./stim.js').BarSpec, {
     // Dev rows always exist, so the toy reads their values without ?dev.
     /** @type {Map<string, import('./stim.js').ControlHandle>} */
     const settings: Map<string, import('./stim.js').ControlHandle> = new Map();
-    for (const row of [...(spec.settings || []), ...(spec.performance || []), ...(spec.dev || [])])
+    for (const row of [...(spec.settings || []), ...(spec.performance || []), ...(spec.graphics || []), ...(spec.dev || [])])
         settings.set(row.id, makeRow(row, rowKey(id, row.id), changed));
     /* cover: where the bar stands on the stage, for a toy that keeps its picture clear */
     const coverParts = () => {
@@ -374,4 +374,22 @@ export function barCore(stage: HTMLElement, spec: import('./stim.js').BarSpec, {
         onChange(fn: () => void) { listeners.add(fn); },
     };
     return { ui, core };
+}
+/** Bind a Dev slider to a live signal. The button names the current mode. */
+export function autoMode(row: HTMLElement, label: string, mode: { manual(): boolean; toggle(): void }) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sg-btn sg-auto';
+    const show = () => {
+        const manual = mode.manual();
+        b.textContent = manual ? 'Manual' : 'Auto';
+        b.title = manual ? `Let the weather set ${label}` : `Hold ${label} at this value`;
+        b.setAttribute('aria-label', `${label}: ${b.textContent}`);
+        b.setAttribute('aria-pressed', String(manual));
+    };
+    b.addEventListener('click', () => { mode.toggle(); show(); });
+    row.firstElementChild!.after(b);
+    row.classList.add('sg-driven');
+    show();
+    return show;
 }

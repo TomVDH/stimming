@@ -1,11 +1,11 @@
 // A world as a globe: its true shape, tilt and turn.
 // A world with no surface yet shows the grey test globe.
-import { Group, Mesh, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3 } from 'three/webgpu';
+import { Group, Mesh, MeshStandardNodeMaterial, Quaternion, SphereGeometry, Vector3, type Node } from 'three/webgpu';
 import { abs, float, fract, fwidth, max, smoothstep, uv, vec3 } from 'three/tsl';
 import { axisOf, type World } from './bodies.ts';
 
 // A thin line on each whole step of v.
-const lines = (v: ReturnType<typeof float>) => {
+const lines = (v: Node<'float'>) => {
   const w = fwidth(v);
   return float(1).sub(smoothstep(w.mul(0.5), w.mul(1.5), abs(fract(v.sub(0.5)).sub(0.5))));
 };

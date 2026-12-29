@@ -1,6 +1,22 @@
 import { initPage, sound, audioKit, linFit, onQuality, pixelRatio, stage, idle } from '../../shared/stim.js';
 import type * as ToneNS from 'tone';
 import { OUTPUT } from '../../shared/output.js';
+import { fxValues, fxRows } from '../../shared/fxrows.js';
+import { SKY } from '../../shared/sky.js';
+import { dayAt, dayClock, photocell } from '../../shared/daytime.js';
+import { DAYTIME_FX } from '../../shared/daytime-fx.js';
+import { CAUSTICS_FX } from '../../shared/caustics-fx.js';
+import { makeCaustics } from '../../shared/caustics.js';
+import { LITTER_FX, LITTER_REACH } from '../../shared/litter-fx.js';
+import { LITTER, litterUniforms } from '../../shared/litter.js';
+import { POLLEN_FX } from '../../shared/pollen-fx.js';
+import { POLLEN, pollenUniforms } from '../../shared/pollen.js';
+import type { Caustics } from '../../shared/caustics.js';
+import type { Prog as ProgramInfo } from '../../shared/gl.js';
+import { RAYGI_FX } from '../../shared/raygi-fx.js';
+import type { RayGIValues } from '../../shared/raygi.js';
+import { makePoolRays, GI_GLSL } from './rays.js';
+import type { PoolRays } from './rays.js';
 stage('libs');
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -18,7 +34,9 @@ const TOOLS = [
   { value: 'cut', label: 'Cut', key: 'X', icon: stencil('<path d="M1 6.5h4.6L8 11.2l2.4-4.7H15V14H1Z"/><path d="M7.2 1.5h1.6v6.2L8 9.3l-.8-1.6Z"/>') },
 ];
 const POOL_OPTS = [{ value: 'lane', label: 'Lap' }, { value: 'plunge', label: 'Round' }, { value: 'lagoon', label: 'Bean' }];
-const TIME_OPTS = [{ value: 'day', label: 'Day' }, { value: 'night', label: 'Night' }];
+// The sun at 13:00 and the moon at 1:00 stand in the same place.
+// A stored Night opens at 1:00.
+const NOON = 13, MIDNIGHT = 1;
 const THING_KEY = 'stimming.pool.thing', MODE_KEY = 'stimming.pool.mode';
 // Storage is optional; private windows can refuse it.
 const store = {
@@ -28,9 +46,24 @@ const store = {
 const savedThing: ThingId = (['ball', 'anvil', 'bell'] as const).includes(store.get(THING_KEY) as ThingId) ? store.get(THING_KEY) as ThingId : 'ball';
 const savedTool: ToolId = store.get(MODE_KEY) === 'cut' ? 'cut' : savedThing;
 // Handlers bind once the pool exists.
-const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; time(v: string): void } = { tool() {}, clear() {}, rain() {}, pool() {}, time() {} };
-// A second finger zooms, so touch gets no right-drag row.
-const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [] : [['right-drag', 'Look around']];
+const act: { tool(v: string): void; clear(): void; rain(): void; pool(v: string): void; hour(v: number): void } = { tool() {}, clear() {}, rain() {}, pool() {}, hour() {} };
+// Touch has no right button and no Shift key: two fingers move and zoom the view.
+const RIGHT_DRAG: [string, string][] = matchMedia('(pointer: coarse)').matches ? [['two-finger drag', 'Move the view']] : [['right-drag', 'Look around'], ['shift + drag', 'Move the view']];
+// The camera's place, in degrees and pool half-widths. The pool binds camRow once it exists.
+let camRow: (key: CamKey | 'fov', v: number) => void = () => {}, camHome = () => {};
+type CamKey = 'yaw' | 'tilt' | 'zoom' | 'x' | 'z';
+const camSlider = (key: CamKey | 'fov', label: string, min: number, max: number, step: number, value: number) =>
+  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Camera', label, min, max, step, value, onInput: (v: number) => camRow(key, v) });
+// The Dev rows write here; the light map copies it.
+const csValues = fxValues(CAUSTICS_FX, 'pool');
+let cs = null as unknown as Caustics;
+const dtValues = fxValues(DAYTIME_FX, 'pool'), ltValues = fxValues(LITTER_FX, 'pool'), plValues = fxValues(POLLEN_FX, 'pool');
+// The bounced light. ?gi=rays or ?gi=off picks it. Touch screens keep it off: no phone has a measured time.
+const GI_MODELS = [{ value: 'rays', label: 'Ray traced' }, { value: 'off', label: 'Off' }];
+const giValues = fxValues(RAYGI_FX, 'pool') as RayGIValues;
+let giModel = GI_MODELS.find(m => m.value === new URLSearchParams(location.search).get('gi'))?.value ?? (matchMedia('(pointer: coarse)').matches ? 'off' : 'rays');
+// giK fades the light in and out; gathering is true while rays still add light.
+let rays: PoolRays | null = null, giK = 0, gathering = false;
 const ui = initPage({ id: 'pool', bar: {
   choice: { label: 'Tool', value: savedTool, options: TOOLS, onPick: v => act.tool(v) },
   actions: [
@@ -39,7 +72,22 @@ const ui = initPage({ id: 'pool', bar: {
   ],
   settings: [
     { type: 'choice', id: 'pool', label: 'Pool', value: 'lane', options: POOL_OPTS, persist: true, onPick: v => act.pool(v) },
-    { type: 'choice', id: 'time', label: 'Time', value: 'day', options: TIME_OPTS, persist: true, onPick: v => act.time(v) },
+    { type: 'slider', id: 'hour', label: 'Time', min: 0, max: 24, step: 0.05, value: store.get('stimming.pool.time') === 'night' ? MIDNIGHT : NOON, persist: true, onInput: v => act.hour(v) },
+  ],
+  dev: [
+    camSlider('yaw', 'Turn', -180, 180, 1, 0),
+    camSlider('tilt', 'Tilt', 6, 76, 1, 20),
+    camSlider('zoom', 'Distance', 0.4, 1.5, 0.01, 1),
+    camSlider('x', 'Position X', -1, 1, 0.01, 0),
+    camSlider('z', 'Position Z', -1.2, 1.2, 0.01, 0),
+    camSlider('fov', 'Field of view', 12, 50, 1, 22),
+    { type: 'button', id: 'cam-home', group: 'Camera', label: 'Camera', text: 'Reset', onClick: () => camHome() },
+    ...fxRows(DAYTIME_FX, dtValues, () => act.hour(clockHour()), { only: ['tau', 'cell'] }),
+    ...fxRows(LITTER_FX, ltValues, () => wake()),
+    ...fxRows(POLLEN_FX, plValues, () => wake()),
+    ...fxRows(CAUSTICS_FX, csValues, () => { if (cs) { Object.assign(cs.values, csValues); wake(); } }),
+    { type: 'choice', id: 'gi-model', group: 'Bounced light', label: 'Model', options: GI_MODELS, value: giModel, persist: false, onPick: v => setGi(v) },
+    ...fxRows(RAYGI_FX, giValues, (key, v) => { rays?.tune(key as keyof RayGIValues, v); wake(); }),
   ],
   quality: true,
   keys: [['click', 'add an object'], ['drag', 'throw an object'], ['drag the deck', 'look around'], ['space', 'add an object at a random place']],
@@ -73,31 +121,13 @@ const norm3 = (v: Vec3) => { const l = Math.hypot(...v); return v.map(x => x / l
 const mul = (c: number[], k: number) => c.map(v => v * k);
 const PAL = {
   SUN: mul(linFit(0.97, 0.045, 80), 2.6),
-  ZEN: linFit(0.7, 0.11, 238),
-  HOR: linFit(0.9, 0.075, 58),
-  HALO: linFit(0.95, 0.09, 75),
   AMB: mul(linFit(0.84, 0.07, 215), 0.62),
   // Pale water white for droplets and foam; each pool brings its own tiles.
   TW: linFit(0.88, 0.045, 205),
   SCAT: mul(linFit(0.66, 0.13, 196), 0.55),
-  // Floaters: blossom petals, green and turned leaves, twigs and grit.
-  PK: linFit(0.87, 0.085, 355),
-  PK2: linFit(0.94, 0.045, 25),
-  PKB: linFit(0.66, 0.17, 352),
-  LF: linFit(0.56, 0.15, 142),
-  LF2: linFit(0.74, 0.16, 120),
-  LFA: linFit(0.68, 0.14, 70),
-  LFB: linFit(0.48, 0.08, 55),
-  TWG: linFit(0.44, 0.05, 62),
-  SPK: linFit(0.34, 0.035, 80),
-  SPK2: linFit(0.52, 0.06, 105),
-  // Night: a cool moon, a deep sky and two warm-white pool lamps.
+  // Night: a cool moon and two warm-white pool lamps.
   MOON: mul(linFit(0.86, 0.035, 245), 0.24),
   AMBN: mul(linFit(0.5, 0.06, 262), 0.06),
-  NZEN: linFit(0.12, 0.035, 270),
-  NHOR: linFit(0.25, 0.05, 248),
-  MOONH: linFit(0.5, 0.04, 240),
-  STAR: mul(linFit(0.97, 0.03, 85), 9),
   LAMPC: mul(linFit(0.9, 0.11, 192), 3.4),
   WGLOW: mul(linFit(0.62, 0.13, 200), 0.95),
   LENS: linFit(0.88, 0.015, 220),
@@ -122,9 +152,8 @@ let DEPTH = 0.45;
 // Thick water: waves step slower, damp harder and lose fine detail first.
 const C2 = 1.5, NU = 0.16, DAMP_RATE = 1.1, CELL_SPEED = Math.sqrt(C2 / 4);
 let PZ = 0.62, NX = 256, NZ = 144, CELL = 2 / 256, SIMN = 256, aspect = 0, TILE = 2 / 28, SIM_HZ = 105, damp = 0.99;
-// The sun stands high over the far left corner.
-// At night the moon takes its place.
-const SUN_DIR = norm3([-0.42, 1, -0.55]);
+// At 13:00 the sun stands high over the far left corner.
+const NOON_DIR = norm3([-0.42, 1, -0.55]) as Vec3;
 // Still water keeps a faint frozen relief.
 // The relief keeps caustics on the floor.
 const AMP0 = 0.6, SWELL_T = 2.7;
@@ -132,8 +161,6 @@ const AMP0 = 0.6, SWELL_T = 2.7;
 // Reduced motion freezes it.
 const DRIFT = 1.5;
 let swellT = SWELL_T;
-// Dispersion is several times real water's, so the fringes show.
-const DISP = 0.025;
 /* ---------- pools: a shape, a depth and a palette each ---------- */
 // Colours are OKLCH: two tiles, grout, ground, coping and coping joints.
 // The ground is concrete, sandstone or lawn.
@@ -181,15 +208,12 @@ function edgeAlong(dx: number, dz: number, v: number) {
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (poolSd(dx * m, dz * m) < v) a = m; else b = m; }
   return a;
 }
-function refract(I: number[], N: Vec3, eta: number) {
-  const d = N[0] * I[0] + N[1] * I[1] + N[2] * I[2], k = 1 - eta * eta * (1 - d * d);
-  return I.map((v, i) => v * eta - N[i] * (eta * d + Math.sqrt(k)));
-}
-// Sunlight bends at a calm surface and runs down into the water.
-const RL = refract(mul(SUN_DIR, -1), [0, 1, 0], 0.75);
 // The camera orbits the pool: yaw turns it, tilt leans it from straight down.
-const TILT_MIN = 6 * D2R, TILT_MAX = 50 * D2R;
-const cam: { p: Vec3; f: Vec3; r: Vec3; u: Vec3; tx: number; ty: number; yaw: number; tilt: number; dist: number; tz: number; zoom: number } = { p: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 0], tx: 1, ty: 1, yaw: 0, tilt: TILT, dist: 5, tz: 0, zoom: 1 };
+// x and z move it over the pool.
+const TILT_MIN = 6 * D2R, TILT_LOW = 76 * D2R;
+const cam: { p: Vec3; f: Vec3; r: Vec3; u: Vec3; tx: number; ty: number; dist: number; tz: number; fov: number } & Record<CamKey, number> = { p: [0, 0, 0], f: [0, 0, 0], r: [1, 0, 0], u: [0, 0, 0], tx: 1, ty: 1, yaw: 0, tilt: TILT, dist: 5, tz: 0, zoom: 1, x: 0, z: 0, fov: FOVY };
+// The top of the frame stays under the horizon.
+const tiltMax = () => Math.min(TILT_LOW, 87 * D2R - cam.fov / 2);
 const ZOOM_MIN = 0.4, ZOOM_MAX = 1.5;
 function place(A: number, dist: number, tz: number, yaw = cam.yaw) {
   const c = Math.cos(cam.tilt), s = Math.sin(cam.tilt), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -198,7 +222,7 @@ function place(A: number, dist: number, tz: number, yaw = cam.yaw) {
   cam.f = [-s * sy, -c, -s * cy];
   cam.r = [cy, 0, -sy];
   cam.u = [-c * sy, s, -c * cy];
-  cam.ty = Math.tan(FOVY / 2);
+  cam.ty = Math.tan(cam.fov / 2);
   cam.tx = cam.ty * A;
   cam.dist = dist;
   cam.tz = tz;
@@ -237,6 +261,8 @@ let baseYaw = 0;
 function frameCam(A: number) {
   fitCam(A, PZ, baseYaw);
   place(A, cam.dist * cam.zoom, cam.tz, cam.yaw);
+  cam.p[0] += cam.x;
+  cam.p[2] += cam.z;
 }
 interface Petal {
   x: number; z: number; vx: number; vz: number; a: number; w: number;
@@ -259,11 +285,14 @@ function layoutPool(A: number) {
   let pz = PX * POOLS[poolId].ar;
   // The lane pool takes its shape from the front view.
   if (shape === 0) {
-    pz = PX / (A * Math.cos(cam.tilt));
+    const tilt = cam.tilt;
+    cam.tilt = TILT;
+    pz = PX / (A * Math.cos(TILT));
     for (let i = 0; i < 14; i++) {
       const r = fitCam(A, pz, 0);
       pz *= (r.w / r.h) ** 0.8;
     }
+    cam.tilt = tilt;
   }
   // Square cells keep ripples round.
   const long = Math.max(PX, pz), oz = PZ;
@@ -283,7 +312,9 @@ function layoutPool(A: number) {
   lampZ = [-edgeAlong(0, -1, 0), edgeAlong(0, 1, 0)];
   const yaw0 = shape === 2 && A < 0.8 ? Math.PI / 2 : 0;
   cam.yaw += yaw0 - baseYaw;
+  goal.yaw += yaw0 - baseYaw;
   baseYaw = yaw0;
+  steer();
   frameCam(A);
   for (const p of petals) {
     p.z = (p.z * PZ) / oz;
@@ -474,13 +505,13 @@ function bedLevel(e: number) {
 }
 
 /* ---------- shaders ---------- */
-const NPM = 11, NOB = 10;
+const NPM = 14, NOB = 10, NKICK = 6;
 const CONSTS = `
 ${Object.entries(PAL).map(([k, c]) => `const vec3 ${k} = ${v3(c)};`).join('\n')}
 const vec3 SIG = vec3(0.85, 0.19, 0.11), SIGS = vec3(0.45);
-// Petals and leaves let some light through; twigs and grit do not.
-const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
-const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55, EXPO = 0.8, EXPON = 1.0;
+// Petals and leaves let some light through; twigs and bark do not.
+const vec3 PETAL_T = vec3(0.55, 0.3, 0.36), KEY_T = vec3(0.42, 0.34, 0.16), LEAF_T = vec3(0.12, 0.2, 0.06), FLT_T = vec3(0.05);
+const float BAND = 0.1, WLH = 0.075, GW = 0.045, COPE_W = 0.07, MEN = 0.06, MEN_L = 0.02, VSW = 0.55;
 const float CAUS_K = 3.0, LAMPX = 0.0, LAMPY = -0.19, LENS_E = 2.6, BALL_R = 0.058;
 const int NPM = ${NPM}, NOB = ${NOB};`;
 const SWELL = `
@@ -528,27 +559,9 @@ float petalSd(vec2 p, int i, out vec2 q) {
   vec4 A = uPA[i], B = uPB[i];
   vec2 d = p - A.xy;
   q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.xy;
-  float s;
-  if (B.z < 0.5) {
-    // A blossom petal widens outward and has a notch at the tip.
-    float w = 0.56 + 0.44 * smoothstep(-1.0, 0.45, q.x);
-    s = length(vec2(q.x, q.y / w)) - 1.0;
-    s = max(s, 0.2 - length(q - vec2(1.1, 0.0)));
-  } else if (B.z < 1.5) {
-    // A leaf narrows to a point at both ends and trails a short stalk.
-    s = max(abs(q.y) - (1.0 - q.x * q.x) * (1.0 + 0.2 * q.x), abs(q.x) - 1.0);
-    s = min(s, max(abs(q.y) - 0.05, abs(q.x + 1.15) - 0.17));
-  } else if (B.z < 2.5) {
-    // A twig bows a little and forks once.
-    float y = q.y - 0.12 * q.x * q.x;
-    s = length(vec2(max(abs(q.x) - 1.0, 0.0), y)) - 0.12 * (1.0 - 0.25 * q.x);
-    vec2 a = q - vec2(0.15, 0.0), b = vec2(0.45, 0.4);
-    s = min(s, length(a - b * clamp(dot(a, b) / dot(b, b), 0.0, 1.0)) - 0.07);
-  } else {
-    // Grit: a lumpy little clump.
-    s = length(q) - (1.0 + 0.18 * sin(atan(q.y, q.x) * 3.0 + B.w * 6.28) + 0.08 * sin(atan(q.y, q.x) * 7.0));
-  }
-  return s * B.y;
+  // Far off, the circle round the piece is near enough.
+  float far = length(d) - ${LITTER_REACH} * B.x;
+  return far > 0.12 ? far : ltDist(q, B.z, B.w) * B.x;
 }
 float petals(vec2 p, out int k, out vec2 q) {
   float best = 1e3;
@@ -561,12 +574,30 @@ float petals(vec2 p, out int k, out vec2 q) {
   }
   return best;
 }
+// The part of a floater that touches the water. A leaf holds its teeth and tips clear of it.
+float touchSd(vec2 p, int i) {
+  vec4 A = uPA[i], B = uPB[i];
+  vec2 q, d = p - A.xy;
+  if (B.z > 2.5 && B.z < 3.5) return petalSd(p, i, q);
+  q = vec2(dot(d, A.zw), dot(d, vec2(-A.w, A.z))) / B.x;
+  // A maple key floats on its two seeds.
+  if (B.z > 4.5 && B.z < 5.5) return (length(vec2(q.x + 0.245, max(abs(q.y) - 0.17, 0.0))) - 0.13) * B.x;
+  // A bee floats on its back.
+  if (B.z > 6.5) return (length(vec2(max(abs(q.x + 0.1) - 0.5, 0.0), q.y)) - 0.2) * B.x;
+  // The willow leaf is a rod; the wide leaves are ovals.
+  if (B.z > 0.5 && B.z < 1.5) return (length(vec2(max(abs(q.x) - 0.7, 0.0), q.y)) - 0.11) * B.x;
+  vec2 r = B.z < 0.5 ? vec2(0.86, 0.4) : B.z < 2.5 ? vec2(0.5, 0.46) : B.z < 4.5 ? vec2(0.8, 0.6) : vec2(0.68, 0.46);
+  if (B.z > 1.5 && B.z < 2.5) q.x += 0.12;
+  float k0 = length(q / r), k1 = length(q / (r * r));
+  return k0 * (k0 - 1.0) / max(k1, 1e-3) * B.x;
+}
 // Water climbs a floater's edge.
 // The surface slopes up toward the floater.
-vec2 meniscus(vec2 p, int k, float s) {
-  if (k < 0 || s <= 0.0 || s > 0.12) return vec2(0.0);
-  vec2 q;
-  vec2 n = vec2(petalSd(p + vec2(0.002, 0.0), k, q) - s, petalSd(p + vec2(0.0, 0.002), k, q) - s) / 0.002;
+vec2 meniscus(vec2 p, int k, float near) {
+  if (k < 0 || near > 0.12) return vec2(0.0);
+  float s = touchSd(p, k);
+  if (s <= 0.0 || s > 0.12) return vec2(0.0);
+  vec2 n = vec2(touchSd(p + vec2(0.002, 0.0), k) - s, touchSd(p + vec2(0.0, 0.002), k) - s) / 0.002;
   // The rise starts flat at the edge, so light bends gently.
   float x = s / MEN_L;
   return -MEN * x * exp(1.0 - x) * n;
@@ -801,7 +832,7 @@ void main() {
   }
   o = vec4(e.xy / 1024.0, e.z, 0.0);
 }`;
-// White water: foam rides the slopes, spreads a little and fades.
+// White water in the first channel: foam rides the slopes, spreads a little and fades.
 // Torn, fast water and cut trenches whip up new foam.
 const FOAM_FS = `${HEAD}
 uniform sampler2D uSim, uFoam;
@@ -810,8 +841,11 @@ uniform float uDt;
 uniform vec4 uCut[4];
 uniform vec2 uCutV[4];
 uniform int uNC;
+// Each splash: its place, its age and its power.
+uniform vec4 uKick[${NKICK}];
 out vec4 o;
 ${SHAPE}
+${POLLEN}
 void main() {
   vec2 n = vec2(textureSize(uFoam, 0)), uv = gl_FragCoord.xy / n, w = (uv * 2.0 - 1.0) * uPool.xy;
   if (poolSd(w) > 0.0) { o = vec4(0.0); return; }
@@ -828,66 +862,69 @@ void main() {
     src += (1.0 - smoothstep(0.8 * r, 2.0 * r, d)) * (2.0 + 25.0 * length(uCutV[i]));
   }
   f = (f + src * uDt) * exp(-uDt / 2.5);
-  o = vec4(min(f, 1.5), 0.0, 0.0, 1.0);
+  // The pollen rides the same waves, in the other three channels.
+  vec2 flow = clamp(-s.zw, -1.2, 1.2);
+  float spread = 0.0, torn = src * 0.7;
+  // A splash shoves the dust outward, on the ring that runs from it.
+  for (int i = 0; i < ${NKICK}; i++) {
+    vec4 k = uKick[i];
+    if (k.w <= 0.0 || k.z > 3.0) continue;
+    vec2 d = w - k.xy;
+    float r = max(length(d), 1e-3), a = r - ${f5(WAVE_C)} * k.z, push = k.w * 2.6 * exp(-r / 0.55) * exp(-a * a * 150.0);
+    flow += d / r * push;
+    spread += push * (1.0 / r - 300.0 * a - 1.0 / 0.55);
+    torn += k.w * 10.0 * exp(-dot(d, d) * 260.0) * exp(-k.z * 8.0);
+  }
+  for (int i = 0; i < uNC; i++) { vec2 d = w - uCut[i].xy; flow += uCutV[i] * exp(-dot(d, d) / (3.0 * uCut[i].z * uCut[i].z)); }
+  float gather = -((texture(uSim, uv + vec2(px.x, 0.0)).z - texture(uSim, uv - vec2(px.x, 0.0)).z) * n.x / uPool.x
+                 + (texture(uSim, uv + vec2(0.0, px.y)).w - texture(uSim, uv - vec2(0.0, px.y)).w) * n.y / uPool.y) * 0.25 + clamp(spread, -8.0, 8.0);
+  o = vec4(min(f, 1.5), plCarry(texture(uFoam, plFrom(uv, flow, 2.0 * uPool.xy, uDt)).yzw, flow, gather, torn, uDt));
 }`;
-// Caustics: each surface vertex follows its refracted sun ray down.
-// The floor gathers light where the ray grid bunches up.
-// Each colour bends by its own index, so bright lines fringe.
-const CAUS_VS = `${HEAD}
+// What the shared caustics needs: the water's height and slope, then the light it lets through.
+const CAUS_SURFACE = `
 uniform sampler2D uSim, uFoam;
 uniform ivec2 uN;
 uniform vec4 uPool;
-uniform vec3 uSun, uRl;
-uniform float uT, uAmp, uEta;
+uniform float uT, uAmp;
 ${PETAL_U}
-out vec2 vOld, vNew;
-out vec3 vTint;
 ${CONSTS}
 ${SHAPE}
 ${SWELL}
+${LITTER}
 ${PETAL_FN}
-void main() {
-  ivec2 c = ivec2(gl_VertexID % uN.x, gl_VertexID / uN.x);
-  vec2 uv = (vec2(c) + 0.5) / vec2(uN);
-  vec2 p = (vec2(c) / vec2(uN - 1) * 2.0 - 1.0) * uPool.xy;
+// The floater at this point, for csTint().
+int gK;
+float gPs;
+vec3 csSurface(vec2 p, vec2 uv) {
   vec4 s = textureLod(uSim, uv, 0.0);
   vec3 sw = swell(p);
-  int k;
   vec2 q;
-  float ps = petals(p, k, q);
+  gPs = petals(p, gK, q);
   // Live ripples bend the light harder than the still relief does.
-  vec2 g = clamp(s.zw * CAUS_K + sw.yz + meniscus(p, k, ps), -2.0, 2.0);
-  vec3 r = refract(-uSun, normalize(vec3(-g.x, 1.0, -g.y)), uEta);
-  float h = s.x + sw.x;
-  vec3 f = vec3(p.x, h, p.y) + r * ((-uPool.z - h) / r.y);
-  // A floor point maps back along calm-water light to the surface.
-  vNew = f.xz - f.y * uRl.xz / uRl.y;
-  vOld = p;
-  float cov = smoothstep(0.016, -0.012, ps);
+  return vec3(s.x + sw.x, s.zw * CAUS_K + sw.yz + meniscus(p, gK, gPs));
+}`;
+const CAUS_TINT = `
+vec3 csTint(vec2 p, vec2 uv) {
+  float cov = smoothstep(0.016, -0.012, gPs), ty = uPB[max(gK, 0)].z;
   // Light fades over the last cells to soften wall shadows.
-  float ty = uPB[max(k, 0)].z;
-  vTint = mix(vec3(1.0), ty < 0.5 ? PETAL_T : ty < 1.5 ? LEAF_T : FLT_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
+  vec3 t = mix(vec3(1.0), ty < 2.5 ? LEAF_T : ty > 6.5 ? KEY_T : ty < 3.5 || ty > 5.5 ? FLT_T : ty < 4.5 ? PETAL_T : KEY_T, cov) * smoothstep(0.0, 5.0 * uPool.x / float(uN.x), -poolSd(p));
   // Foam scatters the light, so the floor under it goes dim.
-  vTint *= 1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0);
-  gl_Position = vec4(vNew / uPool.xy, 0.0, 1.0);
+  return t * (1.0 - 0.7 * clamp(textureLod(uFoam, uv, 0.0).r, 0.0, 1.0));
 }`;
-const CAUS_FS = `${HEAD}
-in vec2 vOld, vNew;
-in vec3 vTint;
-out vec4 o;
-void main() {
-  vec2 ax = dFdx(vOld), ay = dFdy(vOld), bx = dFdx(vNew), by = dFdy(vNew);
-  float a0 = abs(ax.x * ay.y - ax.y * ay.x), a1 = abs(bx.x * by.y - bx.y * by.x);
-  o = vec4(vTint * min(a0 / max(a1, 1e-14), 18.0), 1.0);
-}`;
+// The light at this hour: the sun or the moon above and under the water, the sky's fill, the water's own glow.
+const LIGHT_U = `uniform vec3 uSunC, uSunW, uAmbC, uScat;
+uniform float uLamp, uExpo, uRim, uLow, uGlint;`;
 // The view: one ray per pixel through deck, wall, water and tile.
 // The ray also meets the thrown things.
-const VIEW_FS = `${HEAD}
-uniform sampler2D uSim, uCaus, uFoam;
+const viewFS = (caustics: string) => `${HEAD}
+uniform sampler2D uSim, uFoam;
 uniform vec2 uRes, uTan;
 uniform vec3 uCam, uFwd, uRight, uUp, uSun, uRl;
+// The sky: where the sun and the moon stand, and the palette.
+uniform vec3 uSunD, uMoonD, uZen, uMid, uBand, uAnti;
 uniform vec4 uPool;
-uniform float uT, uAmp, uTile, uSeed, uNight, uHmax;
+uniform float uT, uAmp, uTile, uSeed, uDark, uHmax;
+${LIGHT_U}
 uniform vec3 uTileA, uTileB, uGrout, uDeckC, uCopeC, uJointC;
 uniform vec2 uLampZ;
 ${PETAL_U}
@@ -895,31 +932,25 @@ ${OBJ_U}
 out vec4 o;
 ${CONSTS}
 ${SHAPE}
-// Day and night set these once per pixel.
-vec3 gSun, gAmb;
-float gLamp;
+${SKY}
 ${NOISE}
 ${SWELL}
+${LITTER}
+${POLLEN}
 ${PETAL_FN}
 ${OBJ_FN}
 ${TONE}
+${caustics}
+${GI_GLSL}
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float joint(float x, float w) {
   float d = abs(fract(x) - 0.5), fw = fwidth(x);
   return smoothstep(0.5 - w - fw, 0.5 - w + fw, d);
 }
-// Day: peach at the horizon and clear blue overhead.
-// Night: deep blue, a moon halo and a few stars.
+// The stars are bright enough to show in the water.
 vec3 sky(vec3 d) {
-  float up = pow(clamp(d.y, 0.0, 1.0), 0.55);
-  vec3 day = mix(HOR, ZEN, up) + HALO * pow(max(dot(d, uSun), 0.0), 7.0) * 0.5;
-  if (uNight < 0.001) return day;
-  vec3 night = mix(NHOR, NZEN, up) + MOONH * pow(max(dot(d, uSun), 0.0), 24.0);
-  vec2 sp = d.xz / max(d.y, 0.08) * 60.0, id = floor(sp), f = fract(sp) - 0.5;
-  vec2 jt = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5;
-  float h = hash(id + 41.0);
-  night += STAR * step(0.972, h) * (0.4 + 1.6 * fract(h * 37.0)) * (1.0 - smoothstep(0.05, 0.11, length(f - jt * 0.6)));
-  return mix(day, night, uNight);
+  vec3 c = skDusk(d, uSunD, uZen, uMid, uBand, uAnti);
+  return uDark > 0.0 ? mix(c, skNight(d, uMoonD) + skStarField(d, uT) * 7.0, uDark) : c;
 }
 // The tile coordinate along a wall.
 // Round walls wrap a whole number of tiles.
@@ -970,13 +1001,19 @@ vec3 deck(vec3 Q, float e) {
   float jc = joint(wallU(Q, vec3(sideX ? 1.0 : 0.0, 0.0, 0.0)) / 0.4, 0.014) * cope;
   float jr = 1.0 - smoothstep(0.004 - fe, 0.004 + fe, abs(e - COPE_W));
   c = mix(c, uJointC, max(jc, jr));
-  return c * (gSun * uSun.y + gAmb * 0.8 + WGLOW * gLamp * 0.22 * exp(-max(e, 0.0) / 0.07));
+  return c * (uSunC * uSun.y + uAmbC * 0.8 + WGLOW * uLamp * 0.22 * exp(-max(e, 0.0) / 0.07));
 }
-vec3 caustic(vec2 cp) {
-  vec2 uv = cp / uPool.xy * 0.5 + 0.5;
-  // The wall's shadow edge has a narrow penumbra.
-  return texture(uCaus, uv).rgb * clamp(-poolSd(cp) / 0.012, 0.0, 1.0);
+// The part of the water the sun or the moon reaches.
+// The wall's shadow edge has a narrow penumbra.
+float reach(vec2 cp) {
+  float e = poolSd(cp);
+  // A low sun also throws the shadow of the rim on the water.
+  if (uRim > 0.0) e = max(e, poolSd(cp + normalize(uSun.xz) * uRim));
+  return clamp(-e / 0.012, 0.0, 1.0);
 }
+vec3 caustic(vec2 cp) { return csAt(cp) * reach(cp); }
+// A low moon's shadow does not dim the lamps.
+float lampCz(vec3 cz, vec2 cp) { return lum(cz) + (1.0 - reach(cp)) * (1.0 - uLow); }
 // Sun or moon light reaches P under water, then air above.
 // Objects on either leg cast the shadow.
 float sunShadow(vec3 P) {
@@ -1002,7 +1039,7 @@ float lampGlow(vec3 P) {
 }
 // Lamp light breaks on the ripples, so caustics glow on tile.
 vec3 lampLight(vec3 P, vec3 N, float cz) {
-  if (gLamp < 0.001) return vec3(0.0);
+  if (uLamp < 0.001) return vec3(0.0);
   vec3 L1, L2;
   float d1, d2;
   float a1 = lampFall(P, -1.0, L1, d1), a2 = lampFall(P, 1.0, L2, d2);
@@ -1012,7 +1049,7 @@ vec3 lampLight(vec3 P, vec3 N, float cz) {
     if (a1 >= a2) l1 *= shadowObjs(P, L1, d1 - 0.06, 8.0);
     else l2 *= shadowObjs(P, L2, d2 - 0.06, 8.0);
   }
-  return LAMPC * gLamp * (l1 + l2) * mix(1.0, cz * 1.15, 0.8);
+  return LAMPC * uLamp * (l1 + l2) * mix(1.0, cz * 1.15, 0.8);
 }
 // Paint and finish for each thing, from its local point and normal.
 vec3 objMat(int i, vec3 lp, vec3 ln, out float gloss, out float spec) {
@@ -1053,59 +1090,53 @@ vec3 shadeObj(int i, vec3 P, vec3 rd) {
   float fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(-rd, N), 0.0, 1.0), 5.0);
   if (P.y >= 0.0) {
     float sh = shadowObjs(P + N * 0.003, uSun, 2.0, 12.0);
-    vec3 below = WGLOW * gLamp * 0.7 * max(-N.y, 0.0) + LAMPC * gLamp * 0.03;
-    c = alb * (gSun * max(dot(N, uSun), 0.0) * sh + gAmb * (0.55 + 0.45 * N.y) + below);
-    c += spec * (gSun * pow(max(dot(h, uSun), 0.0), gloss) * sh * (gloss + 8.0) / 40.0 + sky(h) * fr * 0.5);
+    vec3 below = WGLOW * uLamp * 0.7 * max(-N.y, 0.0) + LAMPC * uLamp * 0.03;
+    c = alb * (uSunC * max(dot(N, uSun), 0.0) * sh + uAmbC * (0.55 + 0.45 * N.y) + below);
+    c += spec * (uSunC * pow(max(dot(h, uSun), 0.0), gloss) * sh * (gloss + 8.0) / 40.0 + sky(h) * fr * 0.5);
   } else {
     float depth = -P.y;
-    vec2 cp = P.xz - P.y * uRl.xz / uRl.y;
+    vec2 cp = csPoint(P);
     vec3 cz = caustic(cp);
     float sh = sunShadow(P + N * 0.003), fall = exp(-SIG.g * depth / -uRl.y);
-    vec3 sunL = cz * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * sh;
-    vec3 ambL = gAmb * (0.55 + 0.45 * N.y) * exp(-SIG * (depth * 1.2 + 0.1));
-    c = alb * (sunL + ambL + lampLight(P + N * 0.003, N, lum(cz)));
-    c += spec * 0.6 * gSun * pow(max(dot(h, -uRl), 0.0), gloss) * (gloss + 8.0) / 40.0 * lum(cz) * fall * sh;
+    vec3 sunL = cz * uSunW * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * sh;
+    vec3 ambL = uAmbC * (0.55 + 0.45 * N.y) * exp(-SIG * (depth * 1.2 + 0.1));
+    c = alb * (sunL + ambL + lampLight(P + N * 0.003, N, lampCz(cz, cp)));
+    c += spec * 0.6 * uSunW * pow(max(dot(h, -uRl), 0.0), gloss) * (gloss + 8.0) / 40.0 * lum(cz) * fall * sh;
   }
   return c;
 }
-// Paint for each floater from its local point.
-// B.w varies each one: petal blush, leaf season, grit tone.
-vec3 petalColor(int k, vec2 q, float ps, vec3 n, vec3 rd) {
-  vec4 A = uPA[k], B = uPB[k];
-  vec3 c;
-  float gloss = 0.1;
-  if (B.z < 0.5) {
-    c = mix(PKB, mix(PK, PK2, B.w), smoothstep(-0.95, 0.15, q.x));
-    float vein = smoothstep(0.55, 1.0, sin(atan(q.y, q.x + 1.3) * 30.0));
-    c *= 1.0 - 0.08 * vein * smoothstep(1.0, 0.2, length(q));
-  } else if (B.z < 1.5) {
-    // Some leaves are fresh green, others have turned yellow or brown.
-    vec3 g = mix(LF, LF2, 0.4 * smoothstep(-1.0, 1.0, q.x));
-    vec3 au = mix(LFA, LFB, smoothstep(0.75, 1.0, B.w));
-    c = mix(g, au, smoothstep(0.45, 0.6, B.w));
-    float mid = 1.0 - smoothstep(0.025, 0.07, abs(q.y));
-    float vein = smoothstep(0.82, 1.0, sin((q.x - abs(q.y) * 1.3) * 19.0)) * (1.0 - mid);
-    c = mix(c, c * 1.45 + 0.015, max(mid * 0.75, vein * 0.3));
-  } else if (B.z < 2.5) {
-    // Bark: darker toward the broken ends.
-    c = TWG * (0.75 + 0.3 * smoothstep(1.0, 0.3, abs(q.x)));
-    gloss = 0.03;
-  } else {
-    c = mix(SPK, SPK2, B.w);
-    gloss = 0.02;
+vec3 turnTo(vec3 v, vec2 c) { return vec3(v.x * c.x + v.z * c.y, v.y, v.z * c.x - v.x * c.y); }
+vec3 turnBack(vec3 v, vec2 c) { return vec3(v.x * c.x - v.z * c.y, v.y, v.z * c.x + v.x * c.y); }
+// The nearest leaf or twig on the ray. x is its length, yz the leaf's point, w the cover.
+vec4 traceLitter(vec3 rd, float pa, out int id) {
+  vec4 best = vec4(1e5, 0.0, 0.0, 0.0);
+  id = -1;
+  for (int i = 0; i < uNP; i++) {
+    vec4 A = uPA[i], B = uPB[i];
+    vec3 o = uCam - vec3(A.x, 0.0, A.y);
+    float near = -dot(o, rd);
+    if (length(o + rd * near) > (${LITTER_REACH} + 0.2) * B.x + uHmax) continue;
+    // The piece rides on the water and leans with it.
+    vec4 w = texture(uSim, A.xy / uPool.xy * 0.5 + 0.5);
+    vec2 lean = clamp(w.zw, -0.6, 0.6);
+    vec3 ro = vec3(o.x, o.y - w.x - dot(lean, o.xz), o.z), dir = vec3(rd.x, rd.y - dot(lean, rd.xz), rd.z);
+    vec4 h = ltTrace(turnTo(ro, A.zw) / B.x, turnTo(dir, A.zw), B.z, B.w, near * pa / B.x);
+    if (h.x > 0.0 && h.x * B.x < best.x) { best = vec4(h.x * B.x, h.yzw); id = i; }
   }
-  // The floater cups slightly and tilts with the water.
-  vec2 side = vec2(-A.w, A.z) * q.y;
-  vec3 pn = normalize(mix(vec3(0.0, 1.0, 0.0), n, 0.6) + vec3(side.x, 0.0, side.y) * 0.35);
-  vec3 lit = c * (gSun * (0.75 * max(dot(pn, uSun), 0.0) + 0.16) + gAmb + WGLOW * gLamp * 0.3);
-  lit += gSun * gloss * pow(max(dot(reflect(rd, pn), uSun), 0.0), 60.0);
-  // Its wet rim sits a touch darker.
-  return lit * (1.0 - 0.18 * smoothstep(-0.006 * B.y / 0.04, 0.0, ps));
+  return best;
+}
+vec3 shadeLitter(int i, vec4 h, vec3 rd, float pa) {
+  vec4 A = uPA[i], B = uPB[i];
+  vec3 v = turnTo(rd, A.zw), P = uCam + rd * h.x;
+  Litter m = ltShade(h.yz, v, B.z, B.w, h.x * pa / B.x);
+  // The rim and the thrown things keep the sun off.
+  float sh = reach(clamp(P.xz, -uPool.xy, uPool.xy)) * (uNO > 0 ? shadowObjs(P + vec3(0.0, 0.004, 0.0), uSun, 2.0, 12.0) : 1.0);
+  // Sunlit water and tiles throw light up from below.
+  vec3 above = uAmbC + uSunC * 0.1 + WGLOW * uLamp * 0.3, below = uAmbC * 0.7 + uSunC * 0.3 + WGLOW * uLamp * 1.2;
+  vec3 b = turnBack(reflect(v, m.coatNormal), A.zw);
+  return ltLight(m, -v, turnTo(uSun, A.zw)) * uSunC * sh + ltFill(m, above, below) + mix(below, sky(b), smoothstep(-0.1, 0.15, b.y)) * ltGloss(m, -v);
 }
 void main() {
-  gSun = mix(SUN, MOON, uNight);
-  gAmb = mix(AMB, AMBN, uNight);
-  gLamp = uNight;
   vec2 ndc = gl_FragCoord.xy / uRes * 2.0 - 1.0, PH = uPool.xy;
   vec3 rd = normalize(uFwd + ndc.x * uTan.x * uRight + ndc.y * uTan.y * uUp);
   float D = uPool.z, HD = uPool.w, pa = 2.0 * uTan.y / uRes.y;
@@ -1133,7 +1164,7 @@ void main() {
   vec2 gd = poolGrad(Pd.xz);
   vec3 Nd = vec3(-gd.x, 0.0, -gd.y);
   float tDry = length(Pd - uCam);
-  vec3 dry = tiles(vec2(wallU(Pd, Nd), Pd.y + D), 1.0) * (gSun * max(dot(Nd, uSun), 0.0) + gAmb + WGLOW * gLamp * 0.35);
+  vec3 dry = tiles(vec2(wallU(Pd, Nd), Pd.y + D), 1.0) * (uSunC * max(dot(Nd, uSun), 0.0) + uAmbC + WGLOW * uLamp * 0.35);
 
   // Tall waves and cut holes march the ray onto the true surface.
   vec2 wp = clamp(W.xz, -PH, PH);
@@ -1165,7 +1196,7 @@ void main() {
   vec3 rf = reflect(rd, n);
   rf.y = abs(rf.y);
   float sd = max(dot(rf, uSun), 0.0);
-  vec3 refl = sky(rf) + gSun * (pow(sd, 2600.0) * 320.0 + pow(sd, 180.0) * 5.0);
+  vec3 refl = sky(rf) + uSunC * uGlint * (pow(sd, 2600.0) * 320.0 + pow(sd, 180.0) * 5.0);
 
   // Below, the ray meets the floor or a wall.
   vec3 tr = refract(rd, n, 0.75);
@@ -1201,7 +1232,7 @@ void main() {
   float ring = onFar * (1.0 - smoothstep(0.052, 0.056, lr)), lens = onFar * (1.0 - smoothstep(0.038, 0.042, lr));
   alb = mix(mix(alb, RIMC, ring), LENS, lens);
   float depth = max(-P.y, 0.0);
-  vec2 cp = P.xz - P.y * uRl.xz / uRl.y;
+  vec2 cp = csPoint(P);
   vec3 cz = caustic(cp);
   // Floater shadows blur with depth.
   int k2;
@@ -1210,14 +1241,14 @@ void main() {
   float sh = 1.0 - 0.5 * smoothstep(soft, -0.3 * soft, petals(cp, k2, q2));
   float osh = uNO > 0 ? sunShadow(P + N * 0.002) : 1.0;
   // Bright lines sharpen and the shade between them deepens.
-  vec3 sunL = pow(cz, vec3(1.5)) * gSun * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
-  vec3 ambL = gAmb * 0.6 * ao * sh * exp(-SIG * (depth * 1.2 + 0.1));
-  vec3 lampL = lampLight(P + N * 0.002, N, lum(cz)) * mix(1.0, ao, 0.6) * sh;
-  vec3 emit = LAMPC * LENS_E * gLamp * lens * (0.8 + 0.2 * cos(lr * 150.0));
+  vec3 sunL = csLit(cz) * uSunW * max(dot(N, -uRl), 0.0) * exp(-SIG * depth / -uRl.y) * osh;
+  vec3 ambL = uAmbC * 0.6 * ao * sh * exp(-SIG * (depth * 1.2 + 0.1));
+  vec3 lampL = lampLight(P + N * 0.002, N, lampCz(cz, cp)) * mix(1.0, ao, 0.6) * sh;
+  vec3 emit = LAMPC * LENS_E * uLamp * lens * (0.8 + 0.2 * cos(lr * 150.0));
   // By day sunlit water scatters blue.
-// By night the lamps light the water from within.
-  vec3 scat = mix(SCAT, WGLOW * lampGlow(S0 + tr * th * 0.5), uNight);
-  vec3 under = (alb * (sunL + ambL + lampL) + emit) * exp(-SIG * th) + scat * (1.0 - exp(-SIGS * th));
+  // By night the lamps light the water from within.
+  vec3 scat = uScat + WGLOW * lampGlow(S0 + tr * th * 0.5) * uLamp;
+  vec3 under = (alb * (sunL + ambL + lampL + poolGi(P, face)) + emit) * exp(-SIG * th) + scat * (1.0 - exp(-SIGS * th));
   // Sunk and floating things show through the bent surface.
   if (uNO > 0) {
     int ui;
@@ -1226,29 +1257,40 @@ void main() {
     if (ui >= 0) under = mix(under, shadeObj(ui, S0 + tr * tu, tr) * exp(-SIG * tu) + scat * (1.0 - exp(-SIGS * tu)), ua);
   }
   vec3 water = mix(under, refl, F);
+  // Pollen lies on the water, matt and in the same light.
+  vec4 film = texture(uFoam, wp / PH * 0.5 + 0.5);
+  if (uPlA.x > 0.0) {
+    vec2 dust = plFilm(wp, film.yzw, pa * t0);
+    water = mix(water, plColor(dust.y) * (uSunC * (0.06 + 0.36 * max(dot(n, uSun), 0.0) * reach(wp)) + uAmbC * 0.8 + WGLOW * uLamp * 0.4), dust.x);
+  }
   // White water: a lace whose holes close as the foam thickens.
   // The lace edge is hard, like a cut stencil.
-  float fo = clamp(texture(uFoam, wp / PH * 0.5 + 0.5).r, 0.0, 1.0);
+  float fo = clamp(film.r, 0.0, 1.0);
   if (fo > 0.01) {
     vec2 fp = wp * 64.0 + vec2(uT * 0.4, -uT * 0.3);
     float e = 0.62 * vnoise(fp) + 0.38 * vnoise(fp * 2.7 + 13.1) - (1.0 - fo);
     float lace = clamp(e / max(fwidth(e), 1e-4) + 0.5, 0.0, 1.0);
-    vec3 foamC = TW * (gSun * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + gAmb * 1.5 + WGLOW * gLamp * 0.9);
+    vec3 foamC = TW * (uSunC * (0.35 + 0.4 * max(dot(n, uSun), 0.0)) + uAmbC * 1.5 + WGLOW * uLamp * 0.9);
     water = mix(water, foamC, lace * 0.95);
   }
-  float cov = k < 0 ? 0.0 : clamp(-ps / max(fwidth(ps), 1e-6) + 0.5, 0.0, 1.0);
-  water = mix(water, petalColor(max(k, 0), q, ps, n, rd), cov);
 
   vec3 col = mix(mix(water, dry, mDry), deckC, mDeck);
+  // The leaves and twigs lie on the water, in front of the far wall and rim.
+  float tEnd = mDeck > 0.5 ? tQ : mDry > 0.5 ? tDry : t0;
+  int li;
+  vec4 leaf = traceLitter(rd, pa, li);
+  if (li >= 0 && (leaf.x < tEnd || mDeck + mDry < 0.5)) {
+    col = mix(col, shadeLitter(li, leaf, rd, pa), leaf.w);
+    if (leaf.w > 0.5) tEnd = min(tEnd, leaf.x);
+  }
   // Things in the air sit in front of all of it.
   if (uNO > 0) {
-    float tEnd = mDeck > 0.5 ? tQ : mDry > 0.5 ? tDry : t0;
     int oi;
     float oa;
     float to = traceObjs(uCam, rd, tEnd, pa, 0.0, oi, oa);
     if (oi >= 0) col = mix(col, shadeObj(oi, uCam + rd * to, rd), oa);
   }
-  col = ouAces(col * mix(EXPO, EXPON, uNight));
+  col = ouAces(col * uExpo);
   o = vec4(srgb(col) + (hash(gl_FragCoord.xy + uSeed) - 0.5) / 255.0, 1.0);
 }`;
 // Spray and bubbles draw as round points over the view.
@@ -1271,7 +1313,7 @@ void main() {
 }`;
 const PART_FS = `${HEAD}
 in float vK, vA;
-uniform float uNight;
+${LIGHT_U}
 out vec4 o;
 ${CONSTS}
 ${TONE}
@@ -1286,22 +1328,21 @@ void main() {
     // A droplet: lit on its upper side, darker toward the rim.
     vec3 nq = vec3(q, sqrt(max(1.0 - r * r, 0.0)));
     float lit = 0.55 + 0.45 * max(dot(nq, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
-    c = TW * mix(SUN * 0.34 + AMB, MOON * 0.6 + WGLOW * 0.55 + AMBN, uNight) * lit;
+    c = TW * (uSunC * mix(0.34, 0.6, uLamp) + uAmbC + WGLOW * 0.55 * uLamp) * lit;
     a = 1.0 - smoothstep(0.72, 1.0, r);
   } else {
     // A bubble: a thin bright rim and one hard highlight.
-    vec3 w = mix(SCAT * 2.4 + AMB * 0.5, WGLOW * 1.6 + LAMPC * 0.2, uNight);
+    vec3 w = uScat * 2.4 + uAmbC * 0.5 + (WGLOW * 1.6 + LAMPC * 0.2) * uLamp;
     float rim = smoothstep(0.58, 0.84, r) * (1.0 - smoothstep(0.88, 1.0, r));
     float hl = 1.0 - smoothstep(0.14, 0.24, length(q - vec2(-0.3, 0.32)));
-    c = w * (0.7 + 0.8 * rim) + TW * hl * mix(1.2, 0.8, uNight);
+    c = w * (0.7 + 0.8 * rim) + TW * hl * min(uSunC.g + uAmbC.g + 0.8 * uLamp, 1.2);
     a = max(rim * 0.75, hl) + 0.08;
   }
   a *= vA;
-  o = vec4(srgb(ouAces(c * mix(EXPO, EXPON, uNight))) * a, a);
+  o = vec4(srgb(ouAces(c * uExpo)) * a, a);
 }`;
 
 /* ---------- WebGL ---------- */
-interface ProgramInfo { p: WebGLProgram; v: WebGLShader; f: WebGLShader; u: Record<string, WebGLUniformLocation | null> }
 type Programs = Record<'sim' | 'grad' | 'dist' | 'probe' | 'caus' | 'view' | 'part' | 'foam', ProgramInfo>;
 interface Target { tex: WebGLTexture | null; fb: WebGLFramebuffer | null; w: number; h: number; ok: boolean }
 interface ParallelShaderCompile { COMPLETION_STATUS_KHR: number }
@@ -1313,9 +1354,9 @@ interface UniformArgs {
   '2i': [number, number];
   '3fv': [Float32List];
 }
-let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoCaus: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, idxBuf: WebGLBuffer | null = null, nIdx = 0, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
-let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, foamDirty = false;
-let sim = [null, null] as unknown as Target[], cur = 0, caus = null as unknown as Target, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
+let gl = null as unknown as WebGL2RenderingContext, P = null as unknown as Programs, SIMFMT = 0, vaoEmpty: WebGLVertexArrayObject | null = null, vaoPart: WebGLVertexArrayObject | null = null, partBuf: WebGLBuffer | null = null, pbo: WebGLBuffer | null = null, fence: WebGLSync | null = null;
+let foam = [null, null] as unknown as Target[], fcur = 0, foamUntil = 0, pollenUntil = 0, foamDirty = false;
+let sim = [null, null] as unknown as Target[], cur = 0, probeT = null as unknown as Target, ready = false, simActive = false, simAcc = 0;
 const PW = NPM + NOB + 1, EI = (NPM + NOB) * 4;
 const probeData = new Float32Array(PW * 4);
 const PA = new Float32Array(NPM * 4), PB = new Float32Array(NPM * 4);
@@ -1368,7 +1409,7 @@ function pickSimSize() {
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     if (ext) name = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || name;
   }
-  const weak = /Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Intel|Mesa|Basic Render/i.test(name) || matchMedia('(pointer: coarse)').matches;
+  const weak = /Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Mesa|Basic Render/i.test(name) || matchMedia('(pointer: coarse)').matches;
   return weak ? 176 : 256;
 }
 async function initGL() {
@@ -1383,9 +1424,10 @@ async function initGL() {
   if (!test.ok) SIMFMT = gl.RGBA16F;
   freeTarget(test);
   if (!SIMN || SIMN === 256) SIMN = pickSimSize();
+  cs = makeCaustics(gl, { surface: CAUS_SURFACE, tint: CAUS_TINT, values: csValues });
   const progs: Programs = {
     sim: compile(TRI, SIM_FS), grad: compile(TRI, GRAD_FS), dist: compile(TRI, DIST_FS),
-    probe: compile(TRI, PROBE_FS), caus: compile(CAUS_VS, CAUS_FS), view: compile(TRI, VIEW_FS),
+    probe: compile(TRI, PROBE_FS), caus: cs.programs.caustics, view: compile(TRI, viewFS(cs.glsl)),
     part: compile(PART_VS, PART_FS, ['aP', 'aK']), foam: compile(TRI, FOAM_FS),
   };
   // Polling lets the driver link off the main thread.
@@ -1398,13 +1440,11 @@ async function initGL() {
       const info = gl.getActiveUniform(q.p, i);
       if (!info) continue;
       const name = info.name.replace(/\[0\]$/, '');
-      q.u[name] = gl.getUniformLocation(q.p, name);
+      q.u[name] = gl.getUniformLocation(q.p, name)!;
     }
   }
   P = progs;
   vaoEmpty = gl.createVertexArray();
-  vaoCaus = gl.createVertexArray();
-  idxBuf = gl.createBuffer();
   pbo = gl.createBuffer();
   probeT = target(PW, 1, gl.RGBA32F, gl.NEAREST);
   // Spray and bubbles stream through one buffer: position, size, kind, alpha.
@@ -1429,39 +1469,22 @@ function setU<K extends keyof UniformArgs>(pr: ProgramInfo, name: string, type: 
 function allocPool() {
   sim.forEach(freeTarget);
   foam.forEach(freeTarget);
-  freeTarget(caus);
   sim = [target(NX, NZ, SIMFMT, gl.LINEAR), target(NX, NZ, SIMFMT, gl.LINEAR)];
   cur = 0;
-  const ck = SIMN >= 256 ? 4 : 3;
-  caus = target(NX * ck, NZ * ck, gl.RGBA16F, gl.LINEAR);
+  KICKS.fill(0);
+  cs.size(NX, NZ, SIMN >= 256 ? 4 : 3);
   foam = [target(NX, NZ, gl.RGBA16F, gl.LINEAR), target(NX, NZ, gl.RGBA16F, gl.LINEAR)];
   fcur = 0;
-  const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
-  let o = 0;
-  for (let z = 0; z < NZ - 1; z++) {
-    for (let x = 0; x < NX - 1; x++) {
-      const i = z * NX + x;
-      idx[o++] = i; idx[o++] = i + 1; idx[o++] = i + NX;
-      idx[o++] = i + NX; idx[o++] = i + 1; idx[o++] = i + NX + 1;
-    }
-  }
-  nIdx = o;
-  gl.bindVertexArray(vaoCaus);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-  gl.bindVertexArray(null);
   for (const pr of Object.values(P)) {
     gl.useProgram(pr.p);
     setU(pr, 'uPool', '4f', PX, PZ, DEPTH, HD);
-    setU(pr, 'uSun', '3fv', SUN_DIR);
-    setU(pr, 'uRl', '3fv', RL);
     setU(pr, 'uCell', '1f', CELL);
     setU(pr, 'uDamp', '1f', damp);
     setU(pr, 'uN', '2i', NX, NZ);
     setU(pr, 'uTile', '1f', TILE);
     setU(pr, 'uSim', '1i', 0);
-    setU(pr, 'uCaus', '1i', 1);
     setU(pr, 'uFoam', '1i', 2);
+    setU(pr, 'uGi', '1i', 3);
     setU(pr, 'uT', '1f', SWELL_T);
     setU(pr, 'uAmp', '1f', AMP0);
     setU(pr, 'uShape', '1i', shape);
@@ -1571,9 +1594,18 @@ function probe() {
 }
 // Foam steps while the water moves and for a while after.
 // Old foam clears once, so no ghost lace stays behind.
+// The last splashes: place, age and power of each.
+const KICKS = new Float32Array(NKICK * 4);
+let kickAt = 0;
+function shove(x: number, z: number, power: number) {
+  KICKS.set([x, z, 0, power], kickAt * 4);
+  kickAt = (kickAt + 1) % NKICK;
+}
 function stepFoam(dt: number) {
-  if (simActive || cutters.size) foamUntil = clock + 8;
-  if (clock >= foamUntil) {
+  for (let i = 0; i < NKICK; i++) KICKS[i * 4 + 2] += dt;
+  // The pollen drifts back for longer than the foam lasts.
+  if (simActive || cutters.size) { foamUntil = clock + 8; pollenUntil = clock + Math.min(4.5 / plValues.heal, 60); }
+  if (clock >= Math.max(foamUntil, pollenUntil)) {
     if (foamDirty) {
       for (const t of foam) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       foamDirty = false;
@@ -1582,7 +1614,9 @@ function stepFoam(dt: number) {
   }
   const pr = P.foam, dst = foam[fcur ^ 1];
   gl.useProgram(pr.p);
+  for (const [name, v] of Object.entries(pollenUniforms(plValues))) gl.uniform4fv(pr.u[name], v);
   gl.uniform1f(pr.u.uDt, dt);
+  gl.uniform4fv(pr.u.uKick, KICKS);
   gl.uniform1i(pr.u.uNC, nCut);
   if (nCut) {
     gl.uniform4fv(pr.u.uCut, CUT);
@@ -1639,44 +1673,64 @@ function packParts() {
   return n;
 }
 const ease = (t: number) => t * t * (3 - 2 * t);
+/* ---------- the bounced light ---------- */
+const mix3 = (a: number[], b: number[], t: number) => a.map((v, i) => lerp(v, b[i], t));
+let giAsked = false;
+async function setGi(id: string) {
+  giModel = id;
+  ui.setting('gi-model')?.set(id);
+  if (id === 'rays' && !giAsked) {
+    giAsked = true;
+    const off = () => { rays = null; gathering = giAsked = false; void setGi('off'); };
+    rays = await makePoolRays(gl, { values: giValues, absorb: [0.85, 0.19, 0.11], paint: PAL, lost: off }).catch(err => { console.error(err); return null; });
+    if (!rays) off();
+  }
+  wake();
+}
+function bounce(dt: number) {
+  const to = rays && giModel === 'rays' ? 1 : 0;
+  giK = reduce || dt === 0 ? (dt ? to : giK) : to > giK ? Math.min(to, giK + dt / 0.6) : Math.max(to, giK - dt / 0.6);
+  gathering = false;
+  if (!rays || !to) return;
+  const pl = POOLS[poolId];
+  gathering = rays.frame({
+    px: PX, pz: PZ, depth: DEPTH, shape, tile: TILE, lampZ, calm: cs.calm,
+    sun: now.sunW as Vec3, sky: now.amb as Vec3, lamp: mul(PAL.LAMPC, ease(lampK)) as Vec3,
+    tileA: linFit(pl.tiles[0]), tileB: linFit(pl.tiles[1]), grout: linFit(pl.grout),
+    count: nObj, at: OA, kind: OB, turn: OR,
+  });
+}
 function render(dt: number) {
   packPetals();
   packObjs();
   if (simActive) simulate(dt);
   if (simActive && !fence) probe();
   stepFoam(dt);
-  gl.activeTexture(gl.TEXTURE2);
-  gl.bindTexture(gl.TEXTURE_2D, foam[fcur].tex);
-  gl.activeTexture(gl.TEXTURE0);
-  // Caustics add light into the floor map.
-  gl.useProgram(P.caus.p);
-  gl.uniform1f(P.caus.u.uT, swellT);
-  gl.uniform4fv(P.caus.u.uPA, PA);
-  gl.uniform4fv(P.caus.u.uPB, PB);
-  gl.uniform1i(P.caus.u.uNP, petals.length);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, caus.fb);
-  gl.viewport(0, 0, caus.w, caus.h);
-  gl.clearColor(0, 0, 0, 0);
-  gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.enable(gl.BLEND);
-  gl.blendEquation(gl.FUNC_ADD);
-  gl.blendFunc(gl.ONE, gl.ONE);
-  gl.activeTexture(gl.TEXTURE0);
-  gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
-  gl.bindVertexArray(vaoCaus);
-  // One draw per channel: red bends least, blue most.
-  for (let c = 0; c < 3; c++) {
-    gl.colorMask(c === 0, c === 1, c === 2, false);
-    gl.uniform1f(P.caus.u.uEta, 0.75 + (1 - c) * DISP);
-    gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_INT, 0);
-  }
-  gl.colorMask(true, true, true, true);
-  gl.disable(gl.BLEND);
-  const nk = ease(nightK);
+  cs.values.disp = csValues.disp * now.low;
+  cs.draw({ area: [PX, PZ], depth: DEPTH, light: now.key, host: ({ u }) => {
+    gl.uniform1f(u.uT, swellT);
+    gl.uniform4fv(u.uPA, PA);
+    gl.uniform4fv(u.uPB, PB);
+    gl.uniform1i(u.uNP, petals.length);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, foam[fcur].tex);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
+  } });
+  bounce(dt);
   gl.useProgram(P.view.p);
+  lightU(P.view);
+  for (const [name, v] of Object.entries({ ...litterUniforms(ltValues), ...pollenUniforms(plValues) })) gl.uniform4fv(P.view.u[name], v);
+  gl.uniform3fv(P.view.u.uSun, now.key);
+  gl.uniform3fv(P.view.u.uSunD, now.sun);
+  gl.uniform3fv(P.view.u.uMoonD, now.moon);
+  for (const [name, key] of SKY_U) gl.uniform3fv(P.view.u[name], now.sky[key]);
+  gl.uniform1f(P.view.u.uDark, now.dark);
+  gl.uniform1f(P.view.u.uGiOn, rays ? ease(giK) : 0);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, rays?.map?.tex ?? null);
   gl.uniform2f(P.view.u.uRes, canvas.width, canvas.height);
   gl.uniform1f(P.view.u.uSeed, (clock * 61.7) % 97);
-  gl.uniform1f(P.view.u.uNight, nk);
   gl.uniform1f(P.view.u.uT, swellT);
   // The march runs only while the water stands tall.
   const hTop = simActive ? probeData[EI + 2] : 0;
@@ -1688,8 +1742,8 @@ function render(dt: number) {
   gl.uniform4fv(P.view.u.uOB, OB);
   gl.uniformMatrix3fv(P.view.u.uOR, false, OR);
   gl.uniform1i(P.view.u.uNO, nObj);
-  gl.activeTexture(gl.TEXTURE1);
-  gl.bindTexture(gl.TEXTURE_2D, caus.tex);
+  gl.uniform3fv(P.view.u.uRl, cs.calm);
+  cs.bind(P.view, 1);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, sim[cur].tex);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -1701,7 +1755,7 @@ function render(dt: number) {
   if (np) {
     gl.useProgram(P.part.p);
     gl.uniform2f(P.part.u.uRes, canvas.width, canvas.height);
-    gl.uniform1f(P.part.u.uNight, nk);
+    lightU(P.part);
     gl.bindBuffer(gl.ARRAY_BUFFER, partBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, PBUF, 0, np * 6);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
@@ -1714,17 +1768,24 @@ function render(dt: number) {
   gl.bindVertexArray(null);
 }
 
-/* ---------- floaters: petals, leaves, twigs and grit ---------- */
+/* ---------- floaters: the shared Leaf litter ---------- */
+// The kinds are LITTER_KINDS, by number.
 // Each kind gives a length and a width in world units.
 const FLOAT_KIND: ((R: () => number) => Vec2)[] = [
-  R => [0.048 + 0.01 * R(), 0.036 + 0.006 * R()],
-  R => [0.078 + 0.012 * R(), 0.03 + 0.004 * R()],
+  // Beech, willow, maple, twig: half the length.
+  R => { const l = 0.074 + 0.014 * R(); return [l, l]; },
+  R => { const l = 0.086 + 0.016 * R(); return [l, l]; },
+  R => { const l = 0.08 + 0.016 * R(); return [l, l]; },
   R => { const l = 0.07 + 0.035 * R(); return [l, l]; },
-  R => { const l = 0.007 + 0.006 * R(); return [l, l]; },
+  // A petal, a maple key, a bark chip, then a bee.
+  R => { const l = 0.048 + 0.01 * R(); return [l, l]; },
+  R => { const l = 0.05 + 0.008 * R(); return [l, l]; },
+  R => { const l = 0.018 + 0.016 * R(); return [l, l]; },
+  R => { const l = 0.03 + 0.004 * R(); return [l, l]; },
 ];
 function seedPetals() {
   petals.length = 0;
-  const R = rng(Math.floor(Math.random() * 1e9)), types = [1, 1, 1, 0, 0, 2, 2, 3, 3, 3, 3];
+  const R = rng(Math.floor(Math.random() * 1e9)), types = [0, 1, 2, 4, 4, 3, 3, 5, 5, 6, 6, 6, 6, 7];
   types.forEach((type, i) => {
     let x = 0, z = 0;
     for (let tries = 0; tries < 80; tries++) {
@@ -1800,6 +1861,7 @@ function addDrop(x: number, z: number, r: number, s: number) {
 }
 // The ring reaches each floater and floating thing and shoves it outward.
 function kick(x: number, z: number, power: number) {
+  shove(x, z, clamp(power * 8));
   for (const p of [...petals, ...objs.filter(o => o.K.float)]) {
     const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz) || 1e-3;
     if (d < 0.02) continue;
@@ -1817,6 +1879,7 @@ function raindrop() {
   let x = 0, z = 0;
   for (let i = 0; i < 6; i++) { x = rand(-1, 1) * PX; z = rand(-1, 1) * PZ; if (poolSd(x, z) < 0) break; }
   addDrop(x, z, 0.014, -0.0042 * rand(0.6, 1.3));
+  shove(x, z, 0.12);
   if (Math.random() < 0.55) tick(pan(x, z));
 }
 /* ---------- cutting: a press opens a hole, a drag ploughs a trench ---------- */
@@ -1891,37 +1954,164 @@ function stepCuts(dt: number) {
   }
 }
 /* ---------- orbit: the view turns around the pool ---------- */
-// A drag on the deck, or a right drag, turns and tilts the view.
+// A drag on the deck, or a right drag, turns and tilts the view. Shift and a drag move it.
 // A let-go keeps a little spin that slows to a stop.
-let turn: { id: number; x: number; y: number; t: number; v: number } | null = null, spin = 0;
+let turn: { id: number; x: number; y: number; t: number; v: number; slide: boolean } | null = null, spin = 0;
+// The hand sets the goal; the camera follows on a spring with no overshoot.
+const CAM_KEYS: CamKey[] = ['yaw', 'tilt', 'zoom', 'x', 'z'];
+const goal: Record<CamKey, number> = { yaw: 0, tilt: TILT, zoom: 1, x: 0, z: 0 }, rate: Record<CamKey, number> = { yaw: 0, tilt: 0, zoom: 0, x: 0, z: 0 };
+let camMoves = false;
+function steer() {
+  goal.tilt = clamp(goal.tilt, TILT_MIN, tiltMax());
+  goal.zoom = clamp(goal.zoom, ZOOM_MIN, ZOOM_MAX);
+  // Close up, the view reaches the pool's edge; far out, it stays on the centre.
+  const r = Math.hypot(goal.x, goal.z);
+  if (r > 1e-6) {
+    const k = Math.min(1, edgeAlong(goal.x / r, goal.z / r, 0) * (ZOOM_MAX - goal.zoom) / (ZOOM_MAX - ZOOM_MIN) / r);
+    goal.x *= k;
+    goal.z *= k;
+  }
+  camMoves = true;
+  wake();
+}
+// The ground follows the hand; dx and dy are stage pixels.
+function slideView(dx: number, dy: number) {
+  const kx = (2 * cam.dist * cam.tx) / W, ky = (2 * cam.dist * cam.ty) / H / Math.max(Math.cos(cam.tilt), 0.3);
+  const c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+  goal.x -= dx * kx * c + dy * ky * s;
+  goal.z += dx * kx * s - dy * ky * c;
+  steer();
+}
 function aim() {
   frameCam(aspect);
   if (ready) camUniforms();
-  wake();
+  showCam();
 }
-function stepSpin(dt: number) {
-  if (turn || !spin) return;
-  cam.yaw += spin * dt;
-  spin *= Math.exp(-3.5 * dt);
-  if (Math.abs(spin) < 0.01) spin = 0;
+function stepCam(dt: number) {
+  if (spin && !turn) {
+    goal.yaw += spin * dt;
+    spin *= Math.exp(-3.5 * dt);
+    if (Math.abs(spin) < 0.01) spin = 0;
+    camMoves = true;
+  }
+  if (!camMoves || !dt) return;
+  // Firm under the hand, soft after it.
+  const w = turn || pinch ? 22 : 9, q = Math.exp(-w * dt);
+  camMoves = spin !== 0;
+  for (const k of CAM_KEYS) {
+    const d = cam[k] - goal[k], j = (rate[k] + w * d) * dt;
+    cam[k] = goal[k] + (d + j) * q;
+    rate[k] = (rate[k] - w * j) * q;
+    if (reduce || (Math.abs(cam[k] - goal[k]) < 1e-4 && Math.abs(rate[k]) < 1e-3)) { cam[k] = goal[k]; rate[k] = 0; }
+    else camMoves = true;
+  }
   aim();
 }
+// The Dev rows show where the camera goes.
+const deg = (a: number) => Math.round(a / D2R);
+function showCam() {
+  for (const k of CAM_KEYS) ui.setting(`cam-${k}`)?.set(k === 'yaw' ? deg(Math.atan2(Math.sin(goal.yaw), Math.cos(goal.yaw))) : k === 'tilt' ? deg(goal.tilt) : +goal[k].toFixed(2));
+}
+camRow = (key, v) => {
+  spin = 0;
+  if (key === 'fov') cam.fov = v * D2R;
+  // The turn takes the short way round.
+  else if (key === 'yaw') goal.yaw = v * D2R + TAU * Math.round((goal.yaw - v * D2R) / TAU);
+  else goal[key] = key === 'tilt' ? v * D2R : v;
+  steer();
+};
+camHome = () => {
+  cam.fov = FOVY;
+  ui.setting('cam-fov')?.set(deg(FOVY));
+  spin = 0;
+  Object.assign(goal, { yaw: baseYaw + TAU * Math.round((goal.yaw - baseYaw) / TAU), tilt: TILT, zoom: 1, x: 0, z: 0 });
+  steer();
+};
 function setRain(v: boolean) {
   raining = v;
   rainB.pressed = v;
   if (v) wake();
 }
 
-/* ---------- day and night ---------- */
-let nightT = ui.setting('time').value === 'night' ? 1 : 0, nightK = nightT;
-function setNight(v: boolean | number) {
-  nightT = v ? 1 : 0;
+/* ---------- the hour ---------- */
+let clock24 = dayClock({ hour: ui.setting('hour').value as number, wrap: false }), lampK = 0;
+function clockHour() { return clock24.target; }
+// The sun's path turns about the pool, so 13:00 has the light of NOON_DIR.
+const TURN = Math.atan2(NOON_DIR[0], -NOON_DIR[2]) - Math.atan2(dayAt(NOON).sun[0], -dayAt(NOON).sun[2]);
+const swing = ([x, y, z]: number[]): Vec3 => [x * Math.cos(TURN) - z * Math.sin(TURN), y, z * Math.cos(TURN) + x * Math.sin(TURN)];
+const smooth = (a: number, b: number, x: number) => ease(clamp((x - a) / (b - a)));
+// The light that enters calm water, for the height of the sun or the moon.
+const enter = (y: number) => ((1 - 0.98 * (1 - y) ** 5) * y) / Math.sqrt(1 - (1 - y * y) / 1.333 ** 2);
+// The glow by the sun counts while there is daylight.
+const fill = (d: ReturnType<typeof dayAt>) => d.sky.zen.map((v, i) => v + d.sky.mid[i] + d.sky.anti[i] + smooth(0.05, 0.3, d.day) * d.sky.band[i]);
+const ratio = (a: number[], b: number[]) => a.map((v, i) => v / b[i]);
+const tint = (a: number[], b: number[]) => a.map((v, i) => v * b[i]);
+const AT_NOON = dayAt(NOON), NOON_FILL = fill(AT_NOON), NOON_LIGHT = mul(AT_NOON.light, AT_NOON.level);
+// The lamps come on just after sunset.
+const LAMPS_ON = 0.72;
+function lightAt(hour: number) {
+  const d = dayAt(hour, { moon: 'high' }), sun = swing(d.sun), moon = swing(d.moon), dark = d.stars;
+  const sky = ratio(fill(d), NOON_FILL);
+  // The sun has set before the moon gives light, so the key never swings across the sky.
+  const byDay = d.sunUp > 0, from = byDay ? sun : moon;
+  const key = norm3([from[0], Math.max(from[1], 0.03), from[2]]) as Vec3;
+  const sunC = byDay ? mul(tint(PAL.SUN, ratio(mul(d.light, d.level), NOON_LIGHT)), d.sunUp) : mul(PAL.MOON, smooth(0.5, 1, d.night));
+  const amb = tint(PAL.AMB, sky), meter = (sun: number[], y: number, a: number[]) => sun[1] * y + a[1];
+  const low = Math.min(key[1] / NOON_DIR[1], 1), sunW = mul(sunC, enter(key[1]) / enter(NOON_DIR[1]));
+  return {
+    sun, moon, key, sunC, sunW, sky: d.sky, dark,
+    amb: mix3(amb, PAL.AMBN, dark),
+    scat: PAL.SCAT.map((v, i) => v * ((byDay ? 0.6 * sunW[i] / PAL.SUN[i] : 0) + 0.4 * sky[i] * (1 - dark))),
+    // The eye opens as the light goes, until the lamps take over.
+    expo: lerp(0.8 * Math.min((meter(PAL.SUN, NOON_DIR[1], PAL.AMB) / Math.max(meter(sunC, key[1], amb), 1e-3)) ** 0.45, 3), 1, dark),
+    // A low sun or moon shines through more air: its glint and its rainbow edges fade.
+    low, glint: byDay ? low : low ** 2.5,
+    rim: HD * Math.max(Math.hypot(key[0], key[2]) / key[1] - Math.hypot(NOON_DIR[0], NOON_DIR[2]) / NOON_DIR[1], 0),
+    lamps: photocell(1 - d.day, LAMPS_ON, dtValues.cell),
+  };
+}
+let now = lightAt(clock24.hour);
+const SKY_U = [['uZen', 'zen'], ['uMid', 'mid'], ['uBand', 'band'], ['uAnti', 'anti']] as const;
+function lightU({ u }: ProgramInfo) {
+  gl.uniform3fv(u.uSunC, now.sunC);
+  gl.uniform3fv(u.uSunW, now.sunW);
+  gl.uniform3fv(u.uAmbC, now.amb);
+  gl.uniform3fv(u.uScat, now.scat);
+  gl.uniform1f(u.uLamp, ease(lampK));
+  gl.uniform1f(u.uExpo, now.expo);
+  gl.uniform1f(u.uRim, now.rim);
+  gl.uniform1f(u.uLow, now.low);
+  gl.uniform1f(u.uGlint, now.glint);
+}
+function relight() {
+  now = lightAt(clock24.hour);
+  document.documentElement.dataset.time = now.lamps > 0.5 ? 'night' : 'day';
+}
+// to can pass 24, so the day runs on through midnight.
+function setHour(to: number) {
+  clock24 = dayClock({ hour: clock24.hour, tau: dtValues.tau, wrap: false });
+  clock24.to(to);
   // Reduced motion switches at once.
-  if (reduce) nightK = nightT;
-  ui.setting('time').set(v ? 'night' : 'day');
-  document.documentElement.dataset.time = v ? 'night' : 'day';
+  if (reduce) clock24.snap();
+  relight();
+  if (reduce) lampK = now.lamps;
   wake();
 }
+function stepHour(dt: number) {
+  if (clock24.moving) {
+    if (!clock24.step(dt)) clock24.snap();
+    relight();
+  }
+  if (lampK !== now.lamps) lampK = reduce ? now.lamps : now.lamps > lampK ? Math.min(now.lamps, lampK + dt / 0.8) : Math.max(now.lamps, lampK - dt / 0.8);
+}
+// N runs the day on to midnight or to noon.
+function nextHour() {
+  const h = clock24.target, to = h >= 6 && h < 18 ? MIDNIGHT : NOON;
+  ui.setting('hour').set(to);
+  setHour(to > clock24.hour ? to : to + 24);
+}
+relight();
+lampK = now.lamps;
 
 /* ---------- thrown things ---------- */
 // Sizes are world units; density is relative to the water.
@@ -2243,10 +2433,13 @@ function stepParts(dt: number) {
 }
 
 /* ---------- one loop: it runs only while something moves ---------- */
+// The canvas starts small and grows once this many frames draw with no lost context.
+const CLEAN_FRAMES = 60;
+let warm = false;
 let raf = 0, inFrame = false, running = false, onScreen = false, lastDraw = 0, drawn = 0, slowN = 0, busyN = 0, lowDpr = false, quiet = 0;
 let W = 0, H = 0;
-const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || spin !== 0 || cutters.size > 0 || clock < foamUntil || later.length > 0
-  || dropQ.length > 0 || segQ.length > 0 || nightK !== nightT;
+const busy = () => simActive || raining || objMoving || holds.size > 0 || parts.length > 0 || turn || camMoves || cutters.size > 0 || clock < foamUntil || later.length > 0
+  || dropQ.length > 0 || segQ.length > 0 || clock24.moving || lampK !== now.lamps;
 function wake() {
   // A frame in progress schedules its own successor.
   if (!running || !ready || raf || inFrame) return;
@@ -2263,13 +2456,14 @@ function frame(now: number) {
   if (!lively && now - lastDraw < 31) { raf = requestAnimationFrame(frame); return; }
   const raw = Math.max(0, (now - lastDraw) / 1000), dt = Math.min(raw, 1 / 20);
   lastDraw = now;
-  // Sustained slow frames drop the pixel ratio, then the grid.
+  // Sustained slow frames drop the bounced light, then the pixel ratio, then the grid.
   if (lively && ++busyN > 30) {
     slowN = raw > 0.024 ? slowN + 1 : Math.max(0, slowN - 1);
     if (slowN > 45) {
       slowN = 0;
       busyN = 0;
-      if (!lowDpr) { lowDpr = true; fit(); }
+      if (giModel === 'rays') void setGi('off');
+      else if (!lowDpr) { lowDpr = true; fit(); }
       else if (SIMN > 160) { SIMN = 160; layoutPool(aspect); allocPool(); }
     }
   }
@@ -2283,8 +2477,9 @@ function frame(now: number) {
   }
   // The canvas fades in once its first frame is up.
   if (++drawn === 1) { stage('first-frame'); requestAnimationFrame(() => canvas.classList.add('on')); }
+  if (!warm && drawn >= CLEAN_FRAMES && !gl.isContextLost()) { warm = true; fit(); }
   const still = !busy() && !petalsMoving();
-  if (!still || drifting()) raf = requestAnimationFrame(frame);
+  if (!still || drifting() || !warm || gathering) raf = requestAnimationFrame(frame);
   // Once the action stops, the sound sleeps; only the drift goes on.
   if (still && !settled) {
     busyN = 0;
@@ -2297,13 +2492,13 @@ function step(dt: number) {
   clock += dt;
   if (!reduce) swellT += dt * DRIFT;
   if (pollProbe()) energy = Math.sqrt(probeData[EI + 1]);
-  if (nightK !== nightT) nightK = reduce ? nightT : nightT > nightK ? Math.min(nightT, nightK + dt / 0.8) : Math.max(nightT, nightK - dt / 0.8);
+  stepHour(dt);
   runLater();
   if (raining) {
     rainAcc += dt * (reduce ? 6 : 10);
     while (rainAcc >= 1) { rainAcc--; raindrop(); }
   }
-  stepSpin(dt);
+  stepCam(dt);
   stepCuts(dt);
   syncClear();
   stepObjs(dt);
@@ -2339,7 +2534,8 @@ function fit() {
   W = w;
   H = h;
   foot = footOf(h);
-  const p = pixelRatio(w, h, { low: lowDpr });
+  // A cold start ignores the High setting.
+  const p = warm ? pixelRatio(w, h, { low: lowDpr }) : pixelRatio(w, h, { maxDpr: 1, budget: 0.45e6, quality: 'standard' });
   const cw = Math.round(w * p), ch = Math.round(h * p);
   if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   if (!ready) return;
@@ -2367,17 +2563,17 @@ function planeAt(px: number, py: number, y: number): Vec2 {
 }
 // The wheel or a pinch zooms; the turn keeps the zoom.
 function zoomTo(z: number) {
-  cam.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX);
-  aim();
+  goal.zoom = z;
+  steer();
 }
 panel.addEventListener('wheel', e => {
   if (!ready) return;
   e.preventDefault();
-  zoomTo(cam.zoom * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+  zoomTo(goal.zoom * Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
 }, { passive: false });
-// Two fingers pinch; the first finger's drop, cut or turn is let go.
+// Two fingers zoom and move the view; the first finger's drop, cut or turn is let go.
 const touches = new Map<number, Vec2>();
-let pinch: { d0: number; z0: number } | null = null;
+let pinch: { d0: number; z0: number; mx: number; my: number } | null = null;
 function dropAction(id: number) {
   const o = holds.get(id);
   if (o) { holds.delete(id); retire(o); }
@@ -2387,11 +2583,15 @@ function dropAction(id: number) {
 function pinchStart() {
   const [a, b] = [...touches.values()];
   for (const id of touches.keys()) dropAction(id);
-  pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: cam.zoom };
+  pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: goal.zoom, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 };
 }
 function pinchMove() {
   if (!pinch) return;
   const [a, b] = [...touches.values()];
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  slideView(mx - pinch.mx, my - pinch.my);
+  pinch.mx = mx;
+  pinch.my = my;
   zoomTo(pinch.z0 * (pinch.d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1)));
 }
 const onWater = (e: PointerEvent) => {
@@ -2408,8 +2608,8 @@ panel.addEventListener('pointerdown', e => {
     if (touches.size === 2) { pinchStart(); return; }
     if (touches.size > 2 || pinch) return;
   }
-  if (e.button === 2 || !onWater(e)) {
-    if (!turn) turn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0 };
+  if (e.button === 2 || e.shiftKey || !onWater(e)) {
+    if (!turn) turn = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, v: 0, slide: e.shiftKey };
     spin = 0;
     panel.style.cursor = 'grabbing';
     wake();
@@ -2437,14 +2637,17 @@ panel.addEventListener('pointermove', e => {
   }
   if (turn && turn.id === e.pointerId) {
     // Half the stage width turns the view half a circle.
-    const k = (Math.PI / Math.max(W, 1)) * 1.6, dx = e.clientX - turn.x, dt = Math.max(e.timeStamp - turn.t, 1) / 1000;
-    cam.yaw -= dx * k;
-    cam.tilt = clamp(cam.tilt - (e.clientY - turn.y) * k * 0.6, TILT_MIN, TILT_MAX);
-    turn.v = lerp(turn.v, (-dx * k) / dt, 0.4);
+    const k = (Math.PI / Math.max(W, 1)) * 1.6, dx = e.clientX - turn.x, dy = e.clientY - turn.y, dt = Math.max(e.timeStamp - turn.t, 1) / 1000;
+    if (turn.slide) slideView(dx, dy);
+    else {
+      goal.yaw -= dx * k;
+      goal.tilt -= dy * k * 0.6;
+      turn.v = lerp(turn.v, (-dx * k) / dt, 0.4);
+      steer();
+    }
     turn.x = e.clientX;
     turn.y = e.clientY;
     turn.t = e.timeStamp;
-    aim();
     return;
   }
   const ct = cutters.get(e.pointerId);
@@ -2531,7 +2734,7 @@ act.tool = setTool;
 act.clear = clearPool;
 act.rain = () => setRain(!raining);
 act.pool = nextPool;
-act.time = v => setNight(v === 'night');
+act.hour = setHour;
 // Clear lights only while something is in the pool.
 let clearOn = true;
 function syncClear() {
@@ -2544,7 +2747,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
   if ((e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
   const k = e.key;
-  if (k === 'n' || k === 'N') { if (!e.repeat) setNight(!nightT); }
+  if (k === 'n' || k === 'N') { if (!e.repeat) nextHour(); }
   else if (k === 'p' || k === 'P') { if (!e.repeat) nextPool(); }
   else if (k === ' ') {
     // Buttons and links keep Space for themselves.
@@ -2556,14 +2759,13 @@ addEventListener('keydown', e => {
     e.preventDefault();
     if (!ready) return;
     if (k === 'ArrowLeft' || k === 'ArrowRight') spin = reduce ? 0 : (k === 'ArrowLeft' ? 1 : -1) * 2.2;
-    if (reduce && (k === 'ArrowLeft' || k === 'ArrowRight')) cam.yaw += (k === 'ArrowLeft' ? 1 : -1) * 0.4;
-    if (k === 'ArrowUp' || k === 'ArrowDown') cam.tilt = clamp(cam.tilt + (k === 'ArrowUp' ? 1 : -1) * 4 * D2R, TILT_MIN, TILT_MAX);
-    aim();
+    if (reduce && (k === 'ArrowLeft' || k === 'ArrowRight')) goal.yaw += (k === 'ArrowLeft' ? 1 : -1) * 0.4;
+    if (k === 'ArrowUp' || k === 'ArrowDown') goal.tilt += (k === 'ArrowUp' ? 1 : -1) * 6 * D2R;
+    steer();
   }
 });
 
 /* ---------- start: shaders link while the page settles ---------- */
-setNight(nightT);
 function failed() {
   ready = false;
   sync();
@@ -2572,14 +2774,13 @@ function failed() {
   if (ui.choice) ui.choice.disabled = true;
   (['clear', 'rain'] as const).forEach(v => { ui.action(v).disabled = true; });
 }
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); ready = false; fence = null; sync(); });
-canvas.addEventListener('webglcontextrestored', async () => {
-  try {
-    await initGL();
-    allocPool();
-    ready = true;
-    sync();
-  } catch (err) { failed(); }
+// A lost context stops the toy; it never starts again by itself.
+let gone = false;
+canvas.addEventListener('webglcontextlost', () => {
+  gone = true;
+  fence = null;
+  panel.querySelector<HTMLElement>('.fail')!.textContent = 'The graphics stopped. Reload the page to start again.';
+  failed();
 });
 async function boot() {
   await idle();
@@ -2591,10 +2792,12 @@ async function boot() {
     failed();
     return;
   }
+  if (gone) return;
   layoutPool(W / H);
   seedPetals();
   allocPool();
   ready = true;
+  if (giModel === 'rays') void setGi('rays');
   new ResizeObserver(fit).observe(panel);
   // Bar v3 mounts after the first fit; the pool then fits again.
   ui.onCover(() => { if (footOf(H) !== foot) fit(); });

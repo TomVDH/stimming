@@ -1,4 +1,4 @@
-# Gas giant dive source
+# S 4417 b source
 
 TypeScript. `tools/build.mjs` bundles `main.ts` to `../dist/main.js`; `index.html` loads that bundle.
 Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/>.
@@ -12,7 +12,9 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/gasgiant/
 | `brief.ts` | The briefing at Orbit: shots, cameras, timing |
 | `brief-tsl.ts` | The briefing's light on WebGPU |
 | `words.ts` | The briefing's lines and their type |
-| `score.ts` | The briefing's ambience |
+| `pages.ts`, `more.ts`, `press.ts` | The briefing's papers: drawing, later papers, texts |
+| `ship.ts`, `ship-tsl.ts` | The ship: geometry, then light and place |
+| `score.ts` | The briefing's music |
 | `photo-tsl.ts` | The briefing's three old photographs of the star, on WebGPU |
 | `scope.ts` | The briefing's telescope pictures and photographs: shared Probe camera, filters, Dev rows |
 | `gpu.ts`, `three.ts` | Three.js WebGPU frame graph, materials, targets and simulated pane |

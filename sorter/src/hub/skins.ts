@@ -36,6 +36,8 @@ type Kind = keyof typeof SURFACE | 'card';
 
 const light = (m: THREE.MeshStandardMaterial) => 0.3 * m.color.r + 0.6 * m.color.g + 0.1 * m.color.b;
 function kindOf(m: THREE.MeshStandardMaterial): Kind {
+  // A material can name its own surface.
+  if (m.userData.skin) return m.userData.skin;
   if (m.customProgramCacheKey().includes('-box-')) return 'card';
   if (m === mats.floor) return 'slab';
   if (m === mats.concrete) return 'cast';
@@ -89,14 +91,16 @@ function dress(m: THREE.MeshStandardMaterial, kind: Kind, still: boolean, glsl: 
   const own = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile'), base = m.onBeforeCompile, key = own ? m.customProgramCacheKey() : '';
   // A normal map keeps its own relief; a moving part has no fixed frame.
   const bend = still && kind !== 'sheet' && kind !== 'bare';
+  // pack.ts reorders these copies, so each copy keeps a number of its own.
+  const id = m.userData.own ? 'aOwn' : 'float(gl_InstanceID)';
   m.onBeforeCompile = (shader, r) => {
     base.call(m, shader, r);
     Object.assign(shader.uniforms, uniforms);
     const place = still
       ? 'vec4 sfAt = vec4(position, 1.0); vec3 sfDir = normal;\n#ifdef USE_INSTANCING\nsfAt = instanceMatrix * sfAt; sfDir /= vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)); sfDir = mat3(instanceMatrix) * sfDir;\n#endif\nvSfP = (modelMatrix * sfAt).xyz; vSfN = mat3(modelMatrix) * sfDir;'
-      : 'vSfP = position; vSfN = normal;\n#ifdef USE_INSTANCING\nvSfP.xz += float(gl_InstanceID) * vec2(0.618, 0.367);\n#endif';
+      : `vSfP = position; vSfN = normal;\n#ifdef USE_INSTANCING\nvSfP.xz += ${id} * vec2(0.618, 0.367);\n#endif`;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vSfP, vSfN;')
+      .replace('#include <common>', `#include <common>\n${m.userData.own ? 'attribute float aOwn;\n' : ''}varying vec3 vSfP, vSfN;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${place}`);
     const color = kind === 'card' ? CARD_COLOR : `
 sf = Surf(diffuseColor.rgb, roughness, vSfN, 1.0, 0.0);
@@ -117,7 +121,7 @@ if (sfNear > 0.0) {
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${rough}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${normal}`);
   };
-  m.customProgramCacheKey = () => `${key}-skin-${kind}-${still}`;
+  m.customProgramCacheKey = () => `${key}-skin-${kind}-${still}${m.userData.own ? '-own' : ''}`;
 }
 
 export function dressHub(scene: THREE.Scene) {
@@ -129,7 +133,7 @@ export function dressHub(scene: THREE.Scene) {
   mats.concrete.normalMap = null;
   scene.traverse(o => {
     const mesh = o as THREE.Mesh, m = mesh.material as THREE.MeshStandardMaterial;
-    if (!mesh.isMesh || !m?.isMeshStandardMaterial || done.has(m)) return;
+    if (!mesh.isMesh || !m?.isMeshStandardMaterial || done.has(m) || m.userData.skin === 'own') return;
     done.add(m);
     const kind = kindOf(m), moves = Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !m.customProgramCacheKey().includes('-board-');
     const live = (mesh as THREE.InstancedMesh).instanceMatrix?.usage === THREE.DynamicDrawUsage;

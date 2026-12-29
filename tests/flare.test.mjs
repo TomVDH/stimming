@@ -65,6 +65,23 @@ test('the pair is Fog horn red and green', () => {
   assert.ok(LENS_PAIR[0][0] > LENS_PAIR[0][1] && LENS_PAIR[1][1] > LENS_PAIR[1][0]);
 });
 
+test('the cinema streak is whole at its source, uneven further out, and ends', () => {
+  // The GLSL as JS: it is all scalar.
+  const body = /float flcHash[\s\S]*?(?=\/\/ The cinema streak)/.exec(FLARE_LENS)[0]
+    .replace(/float (flc\w+)\(([^)]*)\)/g, (_, f, a) => `function ${f}(${a.replace(/float /g, '')})`).replace(/\bfloat /g, 'let ');
+  const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const left = new Function('smoothstep', 'mix', 'fract', 'abs', 'exp', 'floor', `${body}; return flcBreak;`)(step, (a, b, t) => a + (b - a) * t, x => x - Math.floor(x), Math.abs, Math.exp, Math.floor);
+  for (const len of [0.2, 0.7, 1.5]) {
+    const at = Array.from({ length: 200 }, (_, i) => left(i / 200 * 1.2 * len, len, 0));
+    assert.ok(Math.abs(left(0, len, 0) - 1) < 1e-9);
+    assert.equal(left(2.9 * len, len, 0), 0);
+    assert.ok(at.every(x => x >= 0 && x < 1.4));
+    assert.notEqual(left(0.8 * len, len, 0), left(-0.8 * len, len, 0));
+  }
+  const far = Array.from({ length: 300 }, (_, i) => left(0.5 + i / 300, 1, 0));
+  assert.ok(far.some((x, i) => i > 0 && x > far[i - 1]) && Math.max(...far) > 4 * Math.min(...far));
+});
+
 test('Lens Sim builds on FLARE and declares no uniforms; FLARE itself is untouched by it', () => {
   for (const name of ['FL_COOL', 'FL_ORANGE', 'FL_VEIL']) assert.ok(FLARE.includes(name) && FLARE_LENS.includes(name));
   assert.ok(!/\buniform\b/.test(FLARE_LENS));

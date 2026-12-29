@@ -52,19 +52,23 @@ function tex(noise, N, x, y, z, ch) {
 // A copy of lumps() in scene.js; change both together.
 function lumps(noise, N, p) {
   const [x, y, z] = p;
-  const rough = 0.45 + 0.9 * tex(noise, N, x / 23 + 0.13, y / 23 + 0.13, z / 23 + 0.13, 0);
-  return (tex(noise, N, x / 7, y / 7, z / 7, 1) - 0.35) * 1.3 * rough
+  const rough = 0.2 + 1.5 * sstep(0.25, 0.75, tex(noise, N, x / 23 + 0.13, y / 23 + 0.13, z / 23 + 0.13, 0));
+  return (tex(noise, N, x / 7, y / 7, z / 7, 1) - 0.35) * 1.1 * rough
     + (tex(noise, N, x / 4.4 + 0.31, y / 4.4 + 0.31, z / 4.4 + 0.31, 2) - 0.4) * 0.6
     + (tex(noise, N, x / 2.2 + 0.67, y / 2.2 + 0.67, z / 2.2 + 0.67, 3) - 0.45) * 0.26 * rough;
 }
 // A copy of faceR() in scene.js; change both together.
 function faceR(shape, p, a) {
-  const TIER = 1.7, yw = p[1] + 0.7 * Math.sin(a * 3 + 0.4) + 0.4 * Math.sin(a * 7 + 2.1);
-  const f = yw / TIER, fi = Math.floor(f);
-  const hq = (fi + sstep(0.72, 1, f - fi)) * TIER;
-  const r = shape.Rs + shape.lean * (p[1] + (hq - yw) * 0.65);
-  return r + 0.85 * Math.sin(a * 5 + 1.3 + p[1] * 0.12) + 0.45 * Math.sin(a * 11 - 0.7 - p[1] * 0.25) + 0.25 * Math.sin(a * 23 + p[1] * 0.4);
+  const TIER = 2.3, y = p[1];
+  const yw = y + 0.9 * Math.sin(a * 2 + 0.4) + 0.5 * Math.sin(a * 5 + 2.1) + 0.3 * Math.sin(a * 9 + 4);
+  const f = yw / TIER + 0.38 * Math.sin(yw * 0.9 + a * 3 + 1), fi = Math.floor(f);
+  const st = fi + sstep(0.6, 1, f - fi);
+  const k = 0.2 + 0.7 * sstep(-0.3, 0.6, 0.6 * Math.sin(a * 3 + 0.9 + y * 0.15) + 0.4 * Math.sin(a * 7 - 1.4));
+  const r = shape.Rs + shape.lean * (y + (st - f) * TIER * k);
+  return r + 0.85 * Math.sin(a * 5 + 1.3 + y * 0.12) + 0.45 * Math.sin(a * 11 - 0.7 - y * 0.25) + 0.25 * Math.sin(a * 23 + y * 0.4);
 }
+// A copy of rimY() in scene.js; change both together.
+const rimY = (shape, a) => shape.top + 0.7 * Math.sin(a * 4 + 1) + 0.4 * Math.sin(a * 10 + 3);
 // The run's bearing: the deepest bay at flight level.
 // The wall then stands on both sides of the plane until the break.
 export function runBearing() {
@@ -84,7 +88,7 @@ export function faceExit(shape, noise, a0) {
   const ca = Math.cos(a0), sa = Math.sin(a0);
   for (let s = 0; s < 6; s += 0.005) {
     const r = shape.R0 + 3.5 - s, p = [r * ca, ALT, r * sa];
-    const m = Math.min(r - faceR(shape, p, a0), shape.top - ALT) + lumps(noise, N, p);
+    const m = Math.min(r - faceR(shape, p, a0), rimY(shape, a0) - ALT) + lumps(noise, N, p);
     if (m < 0) return r;
   }
   return shape.R0 - 2.5;

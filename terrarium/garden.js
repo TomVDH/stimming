@@ -412,7 +412,8 @@ export function createGarden(canvas, gl, view) {
         float mb = pow(max(dot(normalize(-vViewPosition), uLampDirV), 0.0), 3.0);
         outgoingLight += diffuseColor.rgb * vec3(1.0, 1.2, 0.5) * uLampCol * mb * vLeaf * vT * (0.25 + 0.4 * uWake);
         // A leaf smaller than a pixel must not flare: its light has a ceiling.
-        outgoingLight = min(outgoingLight, vec3(0.9));
+        // The floor stops negative light, which the glass spreads into dark discs.
+        outgoingLight = clamp(outgoingLight, vec3(0.0), vec3(0.9));
         #include <opaque_fragment>`);
   };
   const MOSS_N = 120000;
@@ -922,6 +923,7 @@ export function createGarden(canvas, gl, view) {
     dirty = false;
     const asp = w / h;
     camera.aspect = asp;
+    camera.fov = view.fov;
     camera.position.set(...view.eye(asp));
     camera.lookAt(view.aim[0], view.aim[1], view.aim[2]);
     camera.updateProjectionMatrix();
@@ -959,6 +961,8 @@ export function createGarden(canvas, gl, view) {
   const crowns = () => SHOWN[st.plants].map(ci => { const [x, z, R] = CROWNS[ci]; return { i: ci, at: [x, bedH(x, z) + R * 1.1, z] }; });
   return {
     set, render, crowns, update, stir,
+    // The eye moved: the garden draws again.
+    reframe: () => { dirty = true; },
     // Where the woodlouse is, for a tap.
     louseAt: () => [lo.x, mossTop(lo.x, lo.z), lo.z],
     // QA reaches the materials and lights here.

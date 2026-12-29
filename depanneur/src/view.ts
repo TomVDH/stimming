@@ -26,6 +26,10 @@ export interface Shot {
   narrow?: { pos: [number, number, number]; aim: [number, number, number] };
   /** The share of the cursor's lean. */
   loose?: number;
+  /** The eye keeps its place: no pan and no zoom. */
+  fixed?: boolean;
+  /** Radians that the head tilts to the left. */
+  roll?: number;
   near: number;
   far: number;
 }
@@ -101,12 +105,34 @@ function guardFrames(renderer: GPU.WebGPURenderer, awake: () => boolean) {
   });
 }
 
+/**
+ * False where the browser holds a shader to 8192 bytes of private variables.
+ * WGSL allows that limit and Safari checks it. The lit shaders here take up to 15,000 bytes.
+ * three.js would then leave out each lit mesh.
+ */
+async function takesLitShaders(adapter: GPUAdapter): Promise<boolean> {
+  let device: GPUDevice | null = null;
+  try {
+    device = await adapter.requestDevice();
+    // Three arrays of 3200 bytes: only their sum is over the limit.
+    const module = device.createShaderModule({ code: `
+      var<private> a: array<vec4f, 200>; var<private> b: array<vec4f, 200>; var<private> c: array<vec4f, 200>;
+      @compute @workgroup_size(1) fn main(@builtin(global_invocation_id) id: vec3u) {
+        let i = id.x % 200; a[i] = vec4f(1); b[i] = a[i]; c[i] = b[i];
+      }` });
+    await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
+    return true;
+  } catch { return false; } finally { device?.destroy(); }
+}
+
 export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise<View> {
   // SSGI fills the default 32 bytes per sample. Mirror needs one more attachment.
   const adapter = forceGL(location.search, navigator.userAgent) ? null : await navigator.gpu?.requestAdapter().catch(() => null);
+  // ?gpu keeps WebGPU, to see the fault.
+  const forceWebGL = adapter && !new URLSearchParams(location.search).has('gpu') && !await takesLitShaders(adapter) ? true : undefined;
   const mirror = (adapter?.limits.maxColorAttachmentBytesPerSample ?? 0) >= 40;
   const requiredLimits = mirror ? { maxColorAttachmentBytesPerSample: 40 } : undefined;
-  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits });
+  const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits, forceWebGL });
   renderer.toneMapping = GPU.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
@@ -178,7 +204,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     topSize?.(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
     const narrow = camera.aspect < 1, at = narrow && shot.narrow || shot;
-    Object.assign(pose, { pos: at.pos, aim: at.aim, loose: shot.loose });
+    Object.assign(pose, { pos: at.pos, aim: at.aim, loose: shot.loose, fixed: shot.fixed, roll: shot.roll });
     place(0);
     film.reset();
     fog?.reset();
@@ -215,7 +241,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   };
   // Bound the queue so input cannot trail seconds behind the picture.
   const queue = backend === 'webgpu' ? (renderer.backend as unknown as { device: GPUDevice }).device.queue : null;
-  let pending = 0, gpuTime = 0;
+  let pending = 0, gpuTime = 0, gpuMean = 1;
   const loop = (t: number) => {
     if (pending >= 2 || t <= last) return;
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
@@ -233,8 +259,11 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     const threshold = backend === 'webgl2' && watch.rung >= 3 ? Math.min(22, target) : target;
     watch.frame(elapsed * threshold / 38);
     // A faster device tries one step up on its next visit.
-    if (watch.rung && !film.on && fast < 12) {
-      fast = raw <= .5 && watch.frameTime < 1 / 54 ? fast + dt : 0;
+    if (watch.rung && fast < 12) {
+      // Film's cap hides a fast frame: there the graphics chip's own time counts.
+      // One step up costs about 1.4 times more, which still fits Film's 33 ms.
+      const quick = film.on ? !!queue && gpuMean < 1 / 45 : watch.frameTime < 1 / 54;
+      fast = raw <= .5 && quick ? fast + dt : 0;
       if (fast >= 12) remember(watch.rung - 1);
     }
     draw(t);
@@ -243,6 +272,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       const done = () => {
         pending--;
         gpuTime = (performance.now() - t) / 1000;
+        gpuMean += (gpuTime - gpuMean) * .06;
       };
       queue.onSubmittedWorkDone().then(done, done);
     }
@@ -266,7 +296,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     lamp(l) { lens = l; dirt(); },
     onFrame(fn) { fns.push(fn); },
     cut(to) { shot = to; rig.cut(); size(); },
-    take(to) { shot = to; pose.loose = to.loose; view.wake(); },
+    take(to) { shot = to; pose.loose = to.loose; pose.fixed = to.fixed; pose.roll = to.roll; view.wake(); },
     move: dt => place(dt),
     mist(f) { fog = f; join(); },
     over(layer, fit) {

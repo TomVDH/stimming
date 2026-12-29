@@ -1,4 +1,4 @@
-// Gas giant dive, passes 4 and 5: the composite and the final grade.
+// S 4417 b, passes 4 and 5: the composite and the final grade.
 // Composite: the sky behind the half-size clouds. Final: bloom, exposure, shake, grade, the film curve.
 import { COMMON } from './world.js';
 import { SKY } from './sky.js';

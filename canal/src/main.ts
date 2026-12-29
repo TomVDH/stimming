@@ -2623,7 +2623,8 @@ function makeBloom(strength: number, radius: number, threshold: number) {
   bloom.setSize = (w, h) => { const m = rung >= 2 ? 0.5 : quality() === 'high' ? 1 : 0.7; full(Math.max(1, w * m), Math.max(1, h * m)); };
   // A sigma of radius / 2.5 gives each blur layer a round falloff.
   for (const m of bloom.separableBlurMaterials) {
-    const r = m.defines.KERNEL_RADIUS, sg = r / 2.5;
+    // three 0.170 only: r187 has no KERNEL_RADIUS and this loop throws there.
+    const r = Number(m.defines.KERNEL_RADIUS), sg = r / 2.5;
     m.uniforms.gaussianCoefficients.value = Array.from({ length: r }, (_, i) => Math.exp(-0.5 * i * i / (sg * sg)));
   }
   return bloom;
@@ -3152,7 +3153,7 @@ let warmUntil = 0;
 function lamp(i: number) {
   return {
     toggle() {
-      const d = U.tSL.value!.image.data, o = (slRow(i) + 2 * SLW) * 4, l = SL[i];
+      const d = U.tSL.value!.image.data!, o = (slRow(i) + 2 * SLW) * 4, l = SL[i];
       const auto = U.uDusk.value > l.mark + 0.0125;
       const lit = d[o] > 0 || (d[o] === 0 && auto);
       d[o] = lit ? -1 : 1;

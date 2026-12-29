@@ -1,4 +1,4 @@
-// Gas giant dive: the sky over the decks. Space, the sun, the rings and the limb haze.
+// S 4417 b: the sky over the decks. Space, the sun, the rings and the limb haze.
 // The rings show their unlit face: the dense B ring goes dark, the thin rings glow by passed light.
 // GLSL only; the composite pastes it after COMMON.
 

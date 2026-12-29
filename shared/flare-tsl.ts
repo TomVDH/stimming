@@ -9,7 +9,7 @@
 
 /** The flare's parts as TSL. T is the three/tsl namespace. */
 export function makeFlare(T) {
-  const { vec2, vec3, vec4, float, length, exp, abs, dot, max, min, mix, clamp, select, floor, mod, atan, cos, sin, pow, smoothstep } = T;
+  const { vec2, vec3, vec4, float, length, exp, abs, dot, max, min, mix, clamp, select, floor, fract, mod, atan, cos, sin, pow, sqrt, smoothstep } = T;
   const VEIL = vec3(0.025, 0.08, 0.4), ORANGE = vec3(1, 0.42, 0.1), CREAM = vec3(1, 0.93, 0.8), COOL = vec3(0.85, 0.8, 1);
   // Buoy Business: streak thinness, streak length, orb fall, ghost spread.
   const BB = [209, 0.22, 20, 1];
@@ -85,6 +85,27 @@ export function makeFlare(T) {
     const k = q.mul(cos(mod(atan(p.y, p.x), s).sub(s.mul(0.5)))).div(cos(s.mul(0.5))).toVar();
     return select(n.lessThan(2.5), exp(q.mul(q).negate()), smoothstep(0.8, 1.15, k).oneMinus().mul(smoothstep(0.55, 1, k).mul(0.55).add(0.45)));
   };
+  // Smooth noise along a line, 0 to 1.
+  const hash = n => { const p = fract(n.mul(0.1031)).toVar(), q = p.mul(p.add(33.33)).toVar(); return fract(q.mul(q.add(q))); };
+  const grain = x => { const i = floor(x).toVar(), f = x.sub(i).toVar(); return mix(hash(i), hash(i.add(1)), f.mul(f).mul(f.mul(-2).add(3))); };
+  // The light left in a streak at x frame heights from its source.
+  const breaks = (x, len, seed) => {
+    const a = abs(x).div(len).toVar(), s = abs(x).add(seed).add(select(x.lessThan(0), 57, 13)).toVar();
+    const cut = smoothstep(0.28, 0.75, grain(s.mul(7))).mul(1.2).add(0.04).mul(grain(s.mul(29)).mul(0.7).add(0.65));
+    return mix(1, cut, smoothstep(0.05, 0.6, a)).mul(exp(a.mul(-0.6))).mul(smoothstep(1.3, 2.8, a).oneMinus());
+  };
+  // The cinema streak: a core that narrows and breaks, a hair on each side, and a soft sheath.
+  const cinemaStreak = (d, thin, len, px, seed) => {
+    const a = abs(d.x).div(len).toVar(), ay = abs(d.y).toVar(), w = mix(1, 0.28, min(a.div(1.4), 1)).div(thin).toVar(), wide = max(w, px).toVar();
+    const h = float(0.4).div(thin).toVar(), hair = max(h, px).toVar();
+    const core = exp(ay.div(wide).negate()).mul(w).div(wide).mul(breaks(d.x, len, float(seed)));
+    // The two hairs break at other places than the core.
+    const hairs = exp(abs(ay.sub(float(3.2).div(thin))).div(hair).negate()).mul(0.3).mul(h).div(hair).mul(smoothstep(0.05, 0.5, a))
+      .mul(breaks(d.x.mul(0.7), float(len).mul(0.7), float(seed).add(select(d.y.lessThan(0), 7.7, 3.1))));
+    // The sheath has a round top at the source: a sharp one draws an upright ray.
+    const b = sqrt(a.mul(a).add(0.09)).sub(0.3).toVar();
+    return core.add(hairs).mul(exp(a.negate())).add(exp(length(vec2(b.mul(1.7), ay.mul(thin).mul(0.08).mul(b.mul(2).add(1)))).negate()).mul(0.3));
+  };
   // Where each ghost stands on the line, its radius, its light and its coated colour.
   const GHOSTS = [[0.7, 0.05, 0.9, [1, 0.45, 0.9]], [1.4, 0.09, 0.6, [0.4, 0.9, 1]], [2.2, 0.15, 0.4, [1, 0.75, 0.35]], [-0.45, 0.03, 0.5, [0.7, 0.5, 1]]];
   const lensGhosts = (uv, src, asp, size, n, disp, coat, spread, back) => {
@@ -97,13 +118,13 @@ export function makeFlare(T) {
     });
     return g.mul(tintK.mul(-0.35).add(warmK.mul(0.4)).add(1));
   };
-  const lens = (uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, cinema = vec2(0, 1)) => {
+  const lens = (uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, cinema = vec3(0, 1, 0)) => {
     const d = offset(uv, src, asp, 1).toVar(), strip = shape.x.greaterThan(1.5), n = select(strip, near(d, shape.y, shape.z), d).toVar();
     const coat = optics.z, veilK = max(coat, 0).mul(-0.45).add(max(coat.negate(), 0).mul(0.5)).add(1).toVar(), w = warm(col, style.y).toVar();
     const BLUE = vec3(0.3, 0.75, 1), tint = vec3(0.18, 0.55, 1).mul(dot(w, vec3(0.2126, 0.7152, 0.0722)));
-    const echo = exp(abs(abs(n.y).sub(0.018)).mul(look.x).mul(-1.4).sub(abs(n.x).div(look.y.mul(0.62))));
+    const echo = cinemaStreak(vec2(n.x, abs(n.y).sub(0.018)).toVar(), look.x.mul(1.4), look.y.mul(0.62), cinema.z, select(n.y.lessThan(0), 31, 19));
     const bb = col.mul(orb(n, look.z.div(max(size, 1e-3)))).mul(k.x).mul(veilK)
-      .add(mix(w, tint, shape.w).mul(line(n, look.x, look.y).add(echo.mul(cinema.x).mul(0.42))).mul(BB_STREAK).mul(k.y))
+      .add(mix(w, tint, shape.w).mul(cinemaStreak(n, look.x, look.y, cinema.z, 0).add(echo.mul(cinema.x).mul(0.42))).mul(BB_STREAK).mul(k.y))
       .add(w.mul(lensGhosts(uv, src, float(asp).mul(cinema.y), tune.x.mul(cinema.y), optics.x, optics.y, coat, look.w, style.w)).mul(BB_GHOST).mul(k.z));
     const rule = col.mul(veil(n.div(size))).mul(k.x).mul(veilK)
       .add(mix(mix(col, COOL, 0.25), col.mul(BLUE), shape.w).mul(streak(n.div(size), vec3(0.9, 0.3, 0.07), vec3(34, 9, 2.6).mul(look.x), look.y)).mul(k.y))
@@ -114,5 +135,5 @@ export function makeFlare(T) {
       .add(mix(col, COOL, 0.25).mul(spikes(n, m, tune.w.add(select(strip, shape.z, 0)), style.z.mul(size), tune.z)).mul(spike));
   };
   const ring = d => { const x = length(d).div(vec3(0.4, 0.375, 0.35)).sub(1).div(0.05).toVar(); return exp(x.mul(x).negate()).mul(0.16); };
-  return { VEIL, ORANGE, CREAM, COOL, BB, BB_STREAK, BB_GHOST, offset, veil, streak, ghost, ghosts, warm, screen, flare, orb, line, buoy, lens, ring };
+  return { breaks, VEIL, ORANGE, CREAM, COOL, BB, BB_STREAK, BB_GHOST, offset, veil, streak, ghost, ghosts, warm, screen, flare, orb, line, buoy, lens, ring };
 }

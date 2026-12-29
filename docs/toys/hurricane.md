@@ -4,13 +4,15 @@
 |---|---|
 | Dutch | Orkaanoog /ɔrˈkaːnˌoːx/ (draft) |
 | Motto | A little quiet in the middle of all that. |
-| Shelf | Lab, tag "Stimming Lab" |
+| Shelf | Archive (Tom, 2026-12-24) |
 | Stage | None |
 | Series | None |
 | Accent | `oklch(0.8 0.08 235)` |
 | Sound | Yes |
 | Legacy build | No |
 | Signed off | No |
+
+Archived during the cloud overhaul (Tom, 2026-12-24: "cancel this toy", then "Archive it"). The code stays as the soft-cloud build.
 
 ## Idea
 
@@ -50,7 +52,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 - Units: km and seconds. The eye's axis is x = z = 0; the sea is y = 0.
 - `stormShape(cat)`: eye radius 26 to 13 km at flight level, wall slope 40 to 60 degrees, wall top 12 to 16 km, surface wind 36 to 75 m/s.
-- The wall face: a cone that leans out as it climbs, stepped in tiers that wander round the eye, with buttresses and bays. Lumps on lumps (inverted Worley at three sizes) make the cauliflower surface. `faceR()` and `lumps()` exist twice, in `scene.js` and in `track.js`: change both together.
+- The wall face: a cone that leans out as it climbs, with uneven terraces that wander round the eye, deep in some sectors and a smooth sheet in others, with buttresses and bays. The rim is ragged (`rimY()`). Lumps on lumps (inverted Worley at three sizes) make the cauliflower surface. `faceR()`, `rimY()` and `lumps()` exist twice, in `scene.js` and in `track.js`: change both together.
 - The cloud floor: heaps 0.7 to 2.9 km up, turned into a spiral by the wind, with gaps to the sea.
 - `pose(tau)` gives position, heading and bank from track time; `chop(tau)` gives the chop and five hard jolts. Both are pure functions of track time, so a later scrub is cheap.
 - Lightning: three flashes in the wall, each a double pulse that lights the cloud from a point ahead.
@@ -59,7 +61,7 @@ Bar v3, from the `bar` spec in `initPage()`.
 
 Six small programs, so D3D11 links each fast. With d3dcompiler_47 (`tools/fxc/`), the march compiles in 0.8 s, world, drops and cockpit in 0.2 s each, the rest in under 0.1 s.
 
-1. March, at half size: the wall, the floor and the haze. It skips air by a safe distance to the nearest cloud; when steps run out, the ray finishes on the smooth wall. Light: Fire's smoke light from `shared/smoke.js` (`smTransmit`, Fire's look with `absorb` 1.0), with the sun's path through the smooth wall in closed form, three taps for the near lumps, and sky light that fades with depth into the wall.
+1. March, at half size: the wall, the floor and the haze. It skips air by a safe distance to the nearest cloud; when steps run out, the ray finishes on the smooth wall. The cloud is thin with wide edges, after Gas giant dive: the wall's density ramps over 0.85 km from 0.25 km outside its surface, to 3 per km; the floor ramps to 2.5 per km. A ray that meets cloud from clear air goes back to its last clear place and crosses the soft edge in short steps that grow. A sample behind 75 % cover takes the light of the sample before it; so do thin samples, until they add 6 % cover between them. Inside cloud the steps grow with the cover, up to three times. The gap to the cloud floor is measured along the ray, so a ray above the floor crosses the eye in a few steps. `bench(n, steps)` takes a step count for one run. Light: Fire's smoke light from `shared/smoke.js` (`smTransmit`, Fire's look with `absorb` 1.0), with the sun's path through the wall in closed form (a cone moved out to the real face near the surface, so a bay is not in shade), three taps for the near lumps, a long tap for the shadow of a tower or a ledge, shade in the creases between lumps, and sky light that fades with depth into the wall.
 2. Blur: five taps each way hide the dither.
 3. World: sky, sea (confused swell, wind streaks, whitecaps, the shade of the wall and the floor), the cloud over them, rain rushing past.
 4. Drops, at half size: beads and runs on the panes (`shared/glassrain.js`); each front pane's wiper clears an arc that fills again.
@@ -76,7 +78,7 @@ Lively through the wall, the break and the roll-in; drifting at 30 fps on the ci
 
 ## Dev links
 
-`?t=<s>` starts at a track time; `?still` holds it; `?yaw=` and `?pitch=` set the head in degrees; `?qa` exposes `__hurricane`.
+`?t=<s>` starts at a track time; `?still` holds it; `?yaw=` and `?pitch=` set the head in degrees; `?qa` exposes `__hurricane`: `rung` is the detail rung, and `bench(n)` gives milliseconds per frame over n frames.
 
 ## Known
 

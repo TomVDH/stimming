@@ -20,7 +20,7 @@ Its hashed `.dds` material names suggest a game rip. Tom knows this risk.
 ## Stack
 
 - Compute: three.js 0.186.1 WebGPU and TSL, TypeScript in `catapult/src/`.
-- `catapult/gas.js` and `catapult/fx.js` are copies of Jet hover's files, for the blockout.
+- The exhaust and the steam run on `shared/jet.js` (2026-12-24). `catapult/fx.js` is a copy of Jet hover's file, from the blockout.
 - `catapult/load.js` holds the glTF and meshopt loaders and the curl noise, in plain JS.
 
 ## Steps
@@ -28,10 +28,11 @@ Its hashed `.dds` material names suggest a game rip. Tom knows this risk.
 One step is one thing Tom judges.
 
 1. Blockout (built 2026-12-06; Tom: "Commit it"). The carrier model, a grey jet on the starboard bow catapult, Jet hover's exhaust in flight trim, a flat sea, slow ship motion, one fixed camera. Hold runs the engines up; let go at full power fires the shot. Tom judges the shot and the beat.
-2. From Tom's verdict on step 1.
+2. Steam on the catapult track (Tom, 2026-12-06: "Steam on the track"; built and committed 2026-12-07, `e79f71b72`). A second cold gas along the slot: a thin leak all the time, a burst behind the shuttle on the shot. The haze clears from 3 s after the shot (2026-12-24). Open: the frame rate is not measured, Tom's verdict.
+3. The Su-57 takes the grey jet's place (Tom, 2026-12-24: "we'll use the su 57"). A copy of Jet hover's model, gear down.
+4. From Tom's verdict.
 
 ## Proposals for Tom (not decided)
 
 - The camera: on the deck, aft of abeam, island side. The shot runs left to right. Dev rows under `?dev` move the eye.
 - The beat: about 2.5 s down the track at 3 g, a small sink off the bow, then the climb. The next jet comes after 12 s.
-- Steam from the catapult track is not in the blockout.

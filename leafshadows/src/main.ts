@@ -35,6 +35,8 @@ let breeze = clamp(parseFloat(saved('breeze') ?? '0.35'), 0, 1);
 if (!Number.isFinite(breeze)) breeze = 0.35;
 let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastMove = 0, frozen = false;
+// True when the last frame asked for the next one at once.
+let atFull = false;
 let view = { x: -1.2, y: -0.75, w: 2.4, h: 1.5 };
 let drifting = 1;
 // The scene: stored; ?scene=<id> picks one.
@@ -215,12 +217,14 @@ function frame(now: number) {
     const lightMoving = light.step(dt, mean, calm);
     snd.frame({ breeze: amb, mean, fronts, view, g: wind.gph, level: near });
     draw();
-    D.frame(dt);
+    // The drift runs at 30 fps on purpose, so the slow-frame watch skips it.
+    if (atFull) D.frame(dt);
     frameNo++;
     lively = fronts.length > 0 || handMoving || lightMoving || t0 - lastMove < 400;
     again = amb > 0 || lively || motion > 2e-4;
   } finally {
     // A thrown error still leaves the loop able to wake.
+    atFull = lively;
     if (again) schedule(lively ? 0 : t0 + 34 - performance.now()); else rest();
   }
 }

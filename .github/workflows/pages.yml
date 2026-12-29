@@ -30,6 +30,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The raw index lists the main shelf as toys.json has it now.
+      - run: node tools/rawindex.mjs
       - name: Assemble the public site
         run: node tools/assemble-site.mjs _site
       # Minify is off until a full check (Tom, 2026-11-30). Repo variable MINIFY=on turns it on.

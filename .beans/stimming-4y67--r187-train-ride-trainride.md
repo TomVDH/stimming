@@ -11,7 +11,7 @@ tags:
     - tier:t3
     - score:11
 created_at: 2026-12-08T05:20:46Z
-updated_at: 2026-12-08T05:20:46Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
@@ -29,3 +29,5 @@ Shared three modules: none
 - [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
 - [ ] Tom looks (batch of five)
 - [ ] Commit: Three r187: <Toy> (bean)
+
+Border Run (`benelux/index.html`) loads this bundle: move its importmap and modulepreload links in the same commit (was stimming-afrs).

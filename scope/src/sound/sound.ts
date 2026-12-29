@@ -4,6 +4,7 @@ import { type Chain, type Knot, type Shape, type Vec2, type Voice } from '../typ
 import { game } from '../state.ts';
 import { FADE, KNOT_AMP, N, project, SPIN_T, thetaAt, TILT } from '../signal/space.ts';
 import { kit, now, visible } from '../main.ts';
+import { LOUD_RMS, meanSq } from '../tape/tape.ts';
 export function fade(v: Voice, at: number) {
   v.gain.gain.cancelScheduledValues(at);
   v.gain.gain.setValueAtTime(v.gain.gain.value, at);
@@ -17,8 +18,9 @@ export function ensureChain(ac: AudioContext): Chain {
   const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 15; hp.Q.value = 0.5;
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000; lp.Q.value = 0.5;
   const level = ac.createGain(); level.gain.value = 0.38;
-  hp.connect(lp); lp.connect(level); level.connect(kit.out!);
-  game.chain = { ac, in: hp };
+  const duck = ac.createGain();
+  hp.connect(lp); lp.connect(level); level.connect(duck); duck.connect(kit.out!);
+  game.chain = { ac, in: hp, duck };
   return game.chain;
 }
 // A still voice holds whole laps, about half a second of them.
@@ -71,8 +73,9 @@ export function sync() {
   const buf = ac.createBuffer(2, s.len, ac.sampleRate);
   buf.copyToChannel(s.L, 0); buf.copyToChannel(s.R, 1);
   const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
-  const gain = ac.createGain();
-  gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + FADE);
+  // Every shape plays at LOUD_RMS, the level the songs aim for.
+  const gain = ac.createGain(), lv = Math.min(3, LOUD_RMS / Math.max(1e-4, Math.sqrt(meanSq(s.L, s.R))));
+  gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(lv, at + FADE);
   src.connect(gain); gain.connect(ensureChain(ac).in);
   src.start(at);
   game.voice = { src, gain, pitch: s.pitch };

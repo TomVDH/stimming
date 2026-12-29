@@ -1,4 +1,4 @@
-// Gas giant dive: alien twisters in the upper void, after the spike in spike-twister.html.
+// S 4417 b: alien twisters in the upper void, after the spike in spike-twister.html.
 // Each variety bakes once into an unrolled wall: angle across, height up.
 // The march wraps the wall round a bent axis and turns it; the light stays live.
 

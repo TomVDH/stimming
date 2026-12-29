@@ -1,6 +1,6 @@
 # FX ONE: r187, the FX lab standard, three vs ours
 
-Status: strand 2 resumed as [fx-front.md](fx-front.md) (Tom, 2026-12-19); strands 1, 3 and 4 paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
+Status: strand 2 resumed as [fx-front.md](fx-front.md) (Tom, 2026-12-19); strands 1 and 4 resumed (Tom, 2026-12-23: "0.187, clean up and start"); strand 3 paused (Tom, 2026-12-07: "Can't do this right now") · Ultra epic: `stimming-vmj5` (milestone `stimming-ft0e`) · Team B, tmux session `teamb`
 
 Tom, 2026-12-07:
 
@@ -67,7 +67,7 @@ Tags: `strand:`, `lane:`, `shelf:`, `tier:`, `score:`.
 | Lead | Claude | Opus 5.5; Sonnet 5.5 for task sessions | `teamb:lanes.0` | Briefs, `shared/`, visual and shader work, T3 toys, browser checks, Tom's looks, commits |
 | Gemini | agy | `gemini-4-neon-high` | `teamb:lanes.1` | Reads: audits, inventories, copies per pair, type-error triage |
 | Kimi A | kimi | `k3.1-pro` (Tom asked for 3.5 Pro; not on this machine yet) | `teamb:lanes.2` | Mechanical edits: Main bumps (T1, T2), tools, bean bodies, doc sweeps |
-| Kimi B | kimi | `k3.1-pro` | `teamb:lanes.3` | FX lab groundwork (sole writer in `fxlab/`), then Slate and Lab bumps (T1, T2) |
+| Kimi B | kimi | `k3.1-pro` | `teamb:lanes.3` | FX lab groundwork (sole writer in `shaderbench/`), then Slate and Lab bumps (T1, T2) |
 
 Rules: `docs/standards/delegation.md`. Delegates never touch `shared/`, the menu, visuals or git. Each writing lane runs in its own worktree. Two writers never share a file.
 
@@ -83,7 +83,7 @@ Rules: `docs/standards/delegation.md`. Delegates never touch `shared/`, the menu
 
 ## Task block (every bean)
 
-1. **Read:** the files and line ranges the bean names. Never open all of `fxlab/index.html`: grep and offsets.
+1. **Read:** the files and line ranges the bean names. Never open all of `shaderbench/index.html`: grep and offsets.
 2. **Do:** the steps in the bean.
 3. **Check:** `npm run check`; `node --test tests/devwires.test.mjs tests/fxlab-cards.test.mjs` when FX lab changed; `node tools/stackaudit.mjs --write` when module files changed; `fxHash()` before and after on a no-change task; 1280 x 800, 375 x 812 and 812 x 375 in the in-app browser.
 4. **Stop:** a hash moved on a no-change task; a `shared/` edit without Tom's yes; prose on a lab page. Show Tom.
@@ -94,10 +94,14 @@ A delegated bean adds: brief (Lead), run (lane, from its worktree), check (Lead)
 ## Per-toy migration step (r187)
 
 1. Swap the importmap to the r187 block in `docs/standards/code.md`. WebGPU toys import from `three/webgpu` and `three/tsl`.
-2. Fix what the audit lists: `PCFSoftShadowMap` to `PCFShadowMap`, shader chunk names in `onBeforeCompile`, `setViewport` and `setScissor` on render targets (r187 no longer scales by pixel ratio), `RoomEnvironment`, `Clock` to `Timer`.
-3. Bump only: no new effects in the bump commit.
-4. No console error, no three.js deprecation warning; High and Standard quality; reduced motion; three sizes.
-5. Tom looks, in batches of five.
+2. Fix what breaks. Three rebuilt these inside; a type check does not see them:
+   - `KERNEL_RADIUS` or `gaussianCoefficients` in the toy: three removed both, and the toy throws on load. Use `bloomPass` from `shared/three-post.ts`. Hit: Canal, Fireworks, Frietkot, Ice tray, Ten seconds, Railgun, Broodautomaat.
+   - A plain `UnrealBloomPass`: three no longer squares the strength, so 0.3 glows about three times as bright. Square the toy's number, at each place that sets it. `bloomPass` does this itself.
+   - `vColor` in a shader patch: always a vec4 now. Write `vColor.rgb`. Hit: Balloon letters, Forge, Parcel sorter.
+3. Fix what the audit lists: `PCFSoftShadowMap` to `PCFShadowMap`, shader chunk names in `onBeforeCompile`, `setViewport` and `setScissor` on render targets (r187 no longer scales by pixel ratio), `RoomEnvironment`, `Clock` to `Timer`.
+4. Bump only: no new effects in the bump commit.
+5. No console error, no three.js deprecation warning; High and Standard quality; reduced motion; three sizes.
+6. Tom looks, in batches of five.
 
 ## Three vs ours: the pairs
 
@@ -136,7 +140,29 @@ New, with no version of ours: SSGI, screen-space shadows, TRAA, HDR output, retr
 2. Kimi 3.5 Pro: not in `~/.kimi-code/config.toml`; lanes run `k3.1-pro` until it is.
 3. Gemini writes: read only for now.
 
-## Resume
+## Resumed, 2026-12-23
+
+The foundation, the shared kit sweep and the pilot sit in one PR from main of 2026-12-23. The old branch `feature/stimming-b8fm` stays as history.
+
+| Pilot toy (`fav6`) | Pages | Edits besides the importmap | Checked |
+|---|---|---|---|
+| Washing line | 1 | Shadow type; bloom strength at 3 places | Ran clean |
+| Terrarium | 2 | Bloom strength (probe page) | Ran clean |
+| Observatory | 3 | None: its bloom is `shared/three-post.ts` | Ran clean |
+| Phaeton | 2 | Shadow type; bloom strength | Ran clean |
+| East Van | 4 | Shadow type; bloom strength per card | Ran clean |
+
+"Ran clean": headless Chromium on a software renderer, 2026-12-23 (Tom's yes for this PR only). All 12 pages ran on 0.170 and on 0.187 with no console error and no three.js deprecation warning. The frames match closely; the largest mean difference is 4.8 of 255, on pages with rain or wind. The five main pages also ran at High, and at 375 x 812 with reduced motion. Not covered: a real GPU, 812 x 375, the other postcard scenes, Observatory's close views.
+The edits took minutes for all five, and no toy needed a retune so far.
+
+| Order | Bean | What |
+|---|---|---|
+| 1 | `fav6` | Tom looks at the five pilot toys; record the retune time here |
+| 2 | `cfyu` | Look sheet, so later looks are short |
+| 3 | Main shelf beans | Batches of five, one commit per toy |
+| 4 | Slate and Lab beans | After the cut list is settled |
+
+## Paused, 2026-12-07 (history)
 
 Paused on 2026-12-07 for cheaper HTML, web, UI and bar work. The FX lab beans that are HTML and UI work carry the tag `cheap:ui`: `beans list --tag cheap:ui`.
 

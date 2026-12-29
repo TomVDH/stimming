@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createShift, stateAt, clockText } from '../depanneur/src/night/shift.ts';
+import { DARK, OPEN, createShift, stateAt, clockText } from '../depanneur/src/night/shift.ts';
 import { doorCrossed, visitsAt } from '../depanneur/src/night/visits.ts';
 import { turnAt } from '../depanneur/src/night/traffic.ts';
 import { walksAt } from '../depanneur/src/night/walks.ts';
@@ -113,7 +113,8 @@ test('a busier last half-hour, then the clerk closes alone', () => {
   assert.ok(occupied(22.5) > occupied(21));
   assert.equal(visitsAt(23).customer, null);
   assert.ok(visitsAt(23).clerk);
-  assert.deepEqual(visitsAt(23 + 2 / 60), { clerk: null, customer: null });
+  assert.ok(visitsAt(23 + 6 / 60).clerk);
+  assert.deepEqual(visitsAt(OPEN + DARK / 60), { clerk: null, customer: null });
   assert.deepEqual(visitsAt(24.5), { clerk: null, customer: null });
 });
 
@@ -133,13 +134,35 @@ test('customers clear both racks and the counter on the way to the till', () => 
   assert.equal(builds.size, 5);
 });
 
-test('closing time and the three rows', () => {
-  assert.equal(stateAt(22.99).sign, true);
-  assert.equal(stateAt(23.01).sign, false);
-  assert.equal(stateAt(23.01).fridge, false);
-  assert.deepEqual(stateAt(23).rows, [true, true, false]);
-  assert.deepEqual(stateAt(23 + 1/60).rows, [true, false, false]);
-  assert.deepEqual(stateAt(23 + 2/60).rows, [false, false, false]);
+test('at closing the card turns, then each light goes off in its turn', () => {
+  const at = minute => stateAt(23 + minute / 60), all = s => [s.fridge, s.neon, s.sign, ...s.rows];
+  assert.deepEqual(all(at(-.01)), [1, 1, 1, 1, 1, 1]);
+  assert.ok(at(-.01).open && at(-.01).card === 0 && !at(0).open);
+  // The minute when each one is dark: fridge, card, neon, box, back, middle and front.
+  const dark = [s => s.fridge, s => 1 - s.card, s => s.neon, s => s.sign, s => s.rows[2], s => s.rows[1], s => s.rows[0]].map(light => {
+    let minute = -.1;
+    while (light(at(minute)) > .001 && minute < 9) minute += .01;
+    return minute;
+  });
+  assert.deepEqual(dark, [...dark].sort((a, b) => a - b));
+  assert.ok(Math.abs(OPEN * 60 + DARK - 23 * 60 - dark.at(-1)) < .05);
+  assert.deepEqual(all(stateAt(24.5)), [0, 0, 0, 0, 0, 0]);
+  assert.equal(stateAt(24.5).card, 1);
+});
+
+test('no light at closing blinks more than three times a second', () => {
+  // One toy minute takes 480 / 210 seconds.
+  const long = 480 / 210, step = 1 / 240;
+  for (const light of [s => s.neon, s => s.sign, s => s.rows[0]]) {
+    const dips = [];
+    for (let t = 0, last = 1, low = false; t < 8 * long; t += step) {
+      const v = light(stateAt(23 + t / long / 60));
+      if (v < last - .1 && !low) { dips.push(t); low = true; } else if (v > last + .1) low = false;
+      last = v;
+    }
+    assert.ok(dips.length >= 1 && dips.length <= 3);
+    for (let i = 3; i < dips.length; i++) assert.ok(dips[i] - dips[i - 3] > 1);
+  }
 });
 
 test('eight minutes to half past midnight, with no catch-up after sleep', () => {
@@ -152,5 +175,5 @@ test('eight minutes to half past midnight, with no catch-up after sleep', () => 
   shift.set(24);
   assert.equal(clockText(shift.hour), '00:00');
   shift.set(21);
-  assert.equal(stateAt(shift.hour).fridge, true);
+  assert.equal(stateAt(shift.hour).fridge, 1);
 });

@@ -287,7 +287,7 @@ async function start() {
     const before = memory(), start = now();
     if (surface && type === 'mesh') {
       const { surfaceTrial } = await import('./spike-surface.js');
-      model = surfaceTrial({ THREE, TSL, rooms, tower, book, slot, keep, U });
+      model = await surfaceTrial({ THREE, TSL, renderer, rooms, tower, book, slot, keep, U });
       model.focus(120.1);
       scene.add(model.group);
     } else if (type === 'mesh') {

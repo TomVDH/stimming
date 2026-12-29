@@ -12,7 +12,7 @@ function resize(): void {
   const w = stageEl.clientWidth || 1;
   const h = stageEl.clientHeight || 1;
   // The site's pixel budget keeps the post chain affordable.
-  const dpr = pixelRatio(w, h);
+  const dpr = Math.min(pixelRatio(w, h), Math.sqrt(2.1e6 / (w * h)));
   renderer.setPixelRatio(dpr);
   renderer.setSize(w, h, false);
   resizePost(w, h);

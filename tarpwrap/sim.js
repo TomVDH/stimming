@@ -26,12 +26,17 @@ const GUST_SPEED = 9, GUST_LIFE = 4.5, GUST_MAX = 4;
 // CLEAR is over one point spacing, so no link spans a tube behind it.
 const CLEAR = 0.36, FREE = 0.9, DEEP = 0.3;
 
+/** The storm's mean speed along the face, in m/s. */
+export const STORM = 13;
+/** The slow swell that lifts and drops the whole storm, round 0.72. shared/tarp.js moves the other tarps with the same one. */
+export const swellAt = t => 0.72 + 0.28 * Math.sin(t * 0.41 + 0.6) * Math.sin(t * 0.17 + 2.1);
+
 export function makeTarp() {
   const n = COLS * ROWS, dx = WIDE / (COLS - 1), dy = LIFT / PL;
   const s = {
     n, cols: COLS, rows: ROWS, dx, dy, t: 0, acc: 0,
     // The storm: mean speed in m/s, and its level from 0 to 1.
-    wind: 13, level: 1, lean: 0,
+    wind: STORM, level: 1, lean: 0,
     x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n),
     px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n),
     ax: new Float32Array(n), ay: new Float32Array(n), az: new Float32Array(n),
@@ -77,8 +82,7 @@ export function gust(s, x, y, dx, dy, power = 1) {
 const wOut = [0, 0, 0];
 export function windAt(s, x, y) {
   const t = s.t, U = s.wind * s.level;
-  // A slow swell lifts and drops the whole storm.
-  const swell = 0.72 + 0.28 * Math.sin(t * 0.41 + 0.6) * Math.sin(t * 0.17 + 2.1) + 0.12 * Math.sin(t * 0.9 + x * 0.05);
+  const swell = swellAt(t) + 0.12 * Math.sin(t * 0.9 + x * 0.05);
   // Long waves travel downwind, slower than the wind itself.
   const a = Math.sin(x * 0.42 - t * 2.3 + y * 0.11);
   const b = Math.sin(x * 0.95 - t * 4.6 - y * 0.37 + 1.7);

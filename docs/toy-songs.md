@@ -87,7 +87,7 @@ One indie, niche song per toy on the main shelf and the Lab Slate. Keep extra so
 | Flame test | Dirty Projectors, "Stillness Is the Move" |
 | Forge | Einstürzende Neubauten, "Halber Mensch" |
 | Frost | Julianna Barwick, "The Magic Place" |
-| Gas giant dive (Slate) | Spacemen 3, "Transparent Radiation" |
+| S 4417 b (Slate) | Spacemen 3, "Transparent Radiation" |
 | Geoboard | Pinback, "Penelope" |
 | Glow paper | Molly Nilsson, "Hey Moon!" |
 | Glowing tide | Hope Sandoval & the Warm Inventions, "Suzanne" |

@@ -27,7 +27,7 @@ export async function run(api: BenchApi) {
   document.body.append(box);
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
   const head = [
-    'Gas giant dive bench, ' + new Date().toISOString().slice(0, 16).replace('T', ' '),
+    'S 4417 b bench, ' + new Date().toISOString().slice(0, 16).replace('T', ' '),
     'GPU: ' + (dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown'),
     `Frame: ${canvas.width} x ${canvas.height} (${(canvas.width * canvas.height / 1e6).toFixed(2)} MP), screen ratio ${devicePixelRatio}`,
     'Default settings. ' + FRAMES + ' forced frames a part. Dive: the capsule moves. Still: it hangs.',

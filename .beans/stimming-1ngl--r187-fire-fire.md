@@ -11,11 +11,11 @@ tags:
     - tier:t2
     - score:17
 created_at: 2026-12-08T05:20:47Z
-updated_at: 2026-12-08T05:20:47Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-1ls8
 blocked_by:
     - stimming-mk2z
-    - stimming-tgbn
+    - stimming-3d02
 ---
 
 Move Fire to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.

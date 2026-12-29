@@ -1,4 +1,4 @@
-// Gas giant dive: press to fall from orbit into the Furnace. Hold to speed up.
+// S 4417 b: press to fall from orbit into the Furnace. Hold to speed up.
 // Both renderers use the same simulation and frame inputs.
 import './benchmode.js';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange, audioKit, sound, idle, pixelRatio, quality } from '../../shared/stim.js';
@@ -9,12 +9,15 @@ import { bloomChain } from '../../shared/glow.js';
 import { loadWatch } from '../../shared/loadwatch.js';
 import { pruneGLSL } from '../../shared/glsl-prune.js';
 import { startGPU, type Values, type Frame, type Strip } from './gpu.js';
-import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
+import { R, SUN_AZ, SUN_EL, sunDir, ALT_TOP, ALT_DEEP, DISPLAY_SHORT, BROWN_TOP, BROWN_BASE, WATER_BASE, PIT_BASE, paneRain, cycloneTrack, entryChar, levelHull, stepHull, crushView, frameBend, furnaceLoad, diveSpeed, LAYERS, DEPTH_STOPS, trackPosition, airLoad, bar, gasKelvin, meterState, lightAt, lightTable, luma, LUT_N } from './world.js';
 import { companion, stormPosition, writeWake, ARRIVALS, SHEDDING, LOSSES, WAKE_GROUPS, WAKE_STEPS } from './world.js';
 import { FUNNEL_FS, MAP_FS, MAP_START } from './map.js';
 import { makeClimb } from './climb.js';
 import { advanceApproach, boarding, approachView, BELTS_FS, BELT_WIDTH } from './orbit.js';
 import { moduleRows } from '../../shared/devrows.js';
+import { BURNIN_FX } from '../../shared/burnin-fx.js';
+import { fxRows } from '../../shared/fxrows.js';
+import { TITLES, WORDS, MUSIC, FRAME, HAZE } from './words.js';
 import { filmClock } from '../../shared/film.js';
 import { filmRows } from '../../shared/film-dev.js';
 import { makeFilm, type FilmCamera, type FilmGl } from '../../shared/film-gl.js';
@@ -23,7 +26,7 @@ import { SM_FIRE } from '../../shared/smoke.js';
 import { fxPreset, fxStored } from '../../shared/fx-presets.js';
 import { nudge } from '../../shared/nudge.js';
 import { inputHTML } from '../../shared/signal.js';
-import { makeBrief, CUTS, SHIP_TRIALS } from './brief.js';
+import { makeBrief, CUTS, INTRO, SHIP_TRIALS } from './brief.js';
 import { scopes } from './scope.js';
 import { BAKE_FS, SWIRL_FS, marchFS, zoneFor } from './clouds.js';
 import { BANK_FS, BANK_SIZE } from './ammonia.js';
@@ -34,6 +37,7 @@ import { makePort, slitMask, PORT_FS } from './port.js';
 import { cabinTransfer, GI_W, GI_H } from './bulkhead.js';
 import { RUSH, rushUniforms } from '../../shared/fogvolume.js';
 import { CABIN_FS, LIGHT_FS, PORT_W, PORT_H } from './cabin.js';
+import { bladeHang, makeMeter, stepBlades, stepShafts } from './meter.js';
 import { makeBolts, stepBolts, stepBands, clearBands, flashUniform, bandUniform, busyBolts, type BandView } from './bolts.js';
 import { playScore } from './score.js';
 import { diveSound, readMix, MIX_KEY } from './sound.js';
@@ -61,7 +65,7 @@ interface GG {
   backend?: string; gpuBench?: (n: number) => Promise<number>;
   S: typeof S; B: typeof B; gl?: WebGL2RenderingContext; tune?: typeof tune; swirlTex?: () => WebGLTexture | null; BK?: BakeState;
   link?: Record<string, number>; cards?: { fmt: string; mb: number; bakeMs: number; encMs: number; precomputed: boolean };
-  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; scope?: ReturnType<typeof scopes>; setLook?: typeof setLook; film?: () => typeof film; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
+  brief?: ReturnType<typeof makeBrief>; CUTS?: typeof CUTS; WORDS?: typeof WORDS; MUSIC?: typeof MUSIC; FRAME?: typeof FRAME; HAZE?: typeof HAZE; scope?: ReturnType<typeof scopes>; setLook?: typeof setLook; film?: () => typeof film; dbg?: number; noTw?: boolean; twOnly?: number; noRoll?: boolean; bench?: (n: number) => number;
 }
 declare global { var __gg: GG; }
 
@@ -70,10 +74,11 @@ mark('libs');
 const ID = 'gasgiant';
 const stage = document.getElementById('stage') as HTMLElement;
 const fail = stage.querySelector('.fail') as HTMLElement;
+const doors = document.getElementById('doors') as HTMLElement;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const QS = new URLSearchParams(location.search);
-Object.assign(CUTS[0], SHIP_TRIALS[Number(QS.get('ship')) - 1]);
+Object.assign(INTRO[0], SHIP_TRIALS[Number(QS.get('ship')) - 1]);
 // ?bench: the timing run in bench.js. It uses the ?qa hooks, a fixed frame size and a held loop.
 const BENCH = QS.has('bench'), QA = QS.has('qa') || BENCH;
 let benchHold = false;
@@ -115,13 +120,19 @@ const S = {
   losses: LOSSES.map(() => -1),
   chipAt: 0, chipAge: -1,
   yaw: 0, pitch: 0, tMap: MAP_START, tC: 0, lum: 1, shake: 0, wipe: 0, tWipe: 0, tGlass: 0, melt: 0,
-  wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, paneK: 165, linerK: 165,
+  wispY: 0, crush: -1, crackLvl: 0, damage: 0, peakBar: 0, folds: [0, 0, 0], paneK: 165, linerK: 165,
   // Dev previews: a crush with no return to the top, and an entry burn.
   crushDev: -1, entryDev: 0,
   // The head, after Window seat: hover sway (hx, hy to targets thx, thy) and the lean to the glass (lean to leanT).
   hx: 0, hy: 0, thx: 0, thy: 0, lean: 0, leanT: 0,
 };
 const B = makeBolts();
+const trial = makeMeter();
+const trialWords = new Float32Array(trial.at.length);
+const stepMeter = (dt: number) => (TUNE.meter === 'shafts' ? stepShafts : stepBlades)(trial, dt, {
+  lean: -Math.tan((0.92 * S.hull.pitch + 0.38 * S.hull.bank) * Math.PI / 180), shake: S.shake,
+  hull: bar(S.alt), kelvin: gasKelvin(S.alt), peak: S.peakBar, cheek: S.folds[1], short: shortAge, dead: meter >= 4, soft: frozen,
+});
 // The wet pane's runs: they flow, and the air slants them.
 let port: ReturnType<typeof makePort>;
 let transfer: WebGLTexture;
@@ -171,6 +182,8 @@ const TUNE_DEF = {
   rainRate: 30, sprayRate: 260, crosswind: 0.13, dropScale: 0.34, slipstream: 1,
   slitSide: 'centre', slitLight: 1.45, slitAngle: 0, slitWidth: 36, slitOffset: 0,
   crackStart: 25,
+  // The pressure meter, and what to add to the seat's turn towards it.
+  meter: 'display', meterTurn: 0,
   pix: 'auto', march: 'half', steps: '1',
   sunAz: SUN_AZ, sunEl: SUN_EL,
   expo: 1, gainMax: 8,
@@ -186,8 +199,8 @@ const TUNE_DEF = {
   // The relief march and all cards stay in Dev.
   twMode: 'mixed', cardK: 3, twMix: 60, rimK: 1,
   // The briefing's last fade, and its sun's flare.
-  briefFade: 1, briefShake: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4, words: 1,
-  echoLevel: 1,
+  briefFade: 1, briefShake: 1, sunVeil: 4.5, sunStreak: 0.12, sunGhost: 0, sunSpike: 0.4,
+  echoLevel: 1, tapLevel: 1, tuneLevel: 1,
   tCrush: 4.8, tWipe: 0.6, wipeSpeed: 1, melt: 0.8, frostBack: 0.2, jolt: 0.8, rushK: 1,
 };
 // An effect's level: its depth value, none, or full.
@@ -199,12 +212,14 @@ const RESIZE = new Set(['pix', 'march', 'cabin']);
 const tune = (id: string, v: string | number) => {
   TUNE[id] = v;
   if (id === 'twMode' && (v === 'cards' || v === 'mixed' || v === 'funnelsMix')) makeCards();
+  if (id === 'meter') stepMeter(0);
   if (id === 'sunAz' || id === 'sunEl') sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
   if (RESIZE.has(id) && ready) resize(true);
   if (['sunAz', 'sunEl', 'ms', 'amb', 'bounce', 'haze', 'rays', 'steps', 'twMode', 'rimK', 'cardK', 'twMix'].includes(id)) BK.gen++;
   touch();
 };
 const cabinOff = () => QS.has('out') || TUNE.cabin === 'off';
+const meterOn = () => TUNE.meter !== 'display';
 // Each layer's middle; a void's view sits a third of the way down.
 const GOTO = DEPTH_STOPS.slice(0, -1).map(({ name, alt }, i) => ({
   value: i ? LAYERS[i - 1].id : 'top', label: `${name} · ${alt} km`,
@@ -226,6 +241,9 @@ function goTo(id: string) {
   meter = alarmAge = 0;
   shortAge = alarmPreview = -1;
   S.peakBar = bar(S.alt);
+  const { rail, cheek, slip } = frameBend(S.peakBar, S.peakBar);
+  S.folds = [rail, cheek, slip];
+  stepMeter(0);
   showDepth(trackPosition(S.alt));
   touch();
 }
@@ -251,6 +269,7 @@ const DEV = [
     touch();
   } },
   { type: 'button', id: 'gg_playCrush', group: 'Preview', label: 'Crush', text: 'Play', onClick: () => { S.crushDev = 0; snd.failure('breach'); touch(); } },
+  { type: 'button', id: 'gg_playMeter', group: 'Preview', label: 'Meter break', text: 'Play', onClick: () => { if (meterOn()) trial.dev = 0; touch(); } },
   { type: 'button', id: 'gg_playBrief', group: 'Preview', label: 'Briefing', text: 'Play', onClick: () => toOrbit() },
   { type: 'link', id: 'gg_audio', group: 'Preview', label: 'Sound lab', href: './sound.html', text: 'Open' },
   slider('Briefing', 'briefFade', 'Fade length', 0.25, 5, 0.05),
@@ -259,8 +278,10 @@ const DEV = [
   slider('Briefing', 'sunStreak', 'Sun streak', 0, 1, 0.01),
   slider('Briefing', 'sunGhost', 'Sun ghosts', 0, 0.5, 0.005),
   slider('Briefing', 'sunSpike', 'Sun spikes', 0, 3, 0.01),
-  slider('Briefing', 'words', 'Text light', 0, 3, 0.05),
   slider('Briefing', 'echoLevel', 'Creepy echo', 0, 3, 0.05),
+  slider('Briefing', 'tapLevel', 'Synth taps', 0, 3, 0.05),
+  slider('Briefing', 'tuneLevel', 'Synth melody', 0, 3, 0.05),
+  ...fxRows(BURNIN_FX, TITLES, () => touch()),
   ...scope.rows,
   // Off takes away the whole window: wall, bezel, liner, panes and the pane's weather.
   choice('View', 'cabin', 'Window frame', [['on', 'On'], ['off', 'Off']]),
@@ -316,6 +337,8 @@ const DEV = [
   slider('Pressure', 'jolt', 'Fracture jolt', 0, 3, 0.05),
   slider('Pressure', 'tCrush', 'Crush (s)', 0.5, 8, 0.1),
   ...moduleRows('smoke', smoke, () => touch()),
+  choice('Instrument', 'meter', 'Pressure meter', [['display', 'Display'], ['blades', 'Blades'], ['shafts', 'Shafts']]),
+  slider('Instrument', 'meterTurn', 'Turn further to the meter (°)', -20, 20, 1),
   choice('Render', 'pix', 'Pixels', [['auto', 'Auto'], ['native', 'Native']]),
   choice('Render', 'march', 'Clouds', [['half', 'Half size'], ['full', 'Full size']]),
   choice('Render', 'steps', 'Steps', [['1', '1x'], ['1.5', '1.5x'], ['2', '2x']]),
@@ -333,7 +356,7 @@ function askAgain() {
   nudge('again', touchScreen ? 'Press Sink to continue diving' : 'to continue diving', { box: 'fade', when: 'event', once: false, holdMs: 60000,
     glyph: touchScreen ? null : `<span>Press</span><span class="sg-input">${inputHTML('space', false)}</span>` }).show();
 }
-// Back to Orbit, where the briefing starts again.
+// Back to Orbit, where the splash screen stands.
 function toOrbit() {
   brief.show(false);
   film?.reset();
@@ -356,7 +379,7 @@ function toOrbit() {
 const ui = initPage({ id: ID, bar: {
   actions: [{ verb: 'dive', label: 'Sink', key: 'Space', hold: true, onDown: press, onUp: release }],
   slider: { label: 'Depth', min: 0, max: lastStop, step: 0.001, value: trackPosition(S.alt), onInput: v => {
-    if (S.crush >= 0 || brief.at() >= 0) { showDepth(trackPosition(S.alt)); return; }
+    if (S.crush >= 0 || (brief.at() >= 0 && !brief.splash())) { showDepth(trackPosition(S.alt)); return; }
     const i = Math.round(v);
     S.approach = 1;
     S.slideTo = DEPTH_STOPS[i].alt;
@@ -425,7 +448,7 @@ sunV = sunDir(TUNE.sunAz, TUNE.sunEl);
 const introDone = playIntro({ ready: pageReady() });
 // The briefing's first shot stands under the intro and starts when it clears.
 const brief = makeBrief(() => frozen);
-if (QA) Object.assign(globalThis.__gg, { brief, playScore, CUTS, scope, setLook, film: () => film });
+if (QA) Object.assign(globalThis.__gg, { brief, sound, playScore, CUTS, WORDS, MUSIC, FRAME, HAZE, scope, setLook, film: () => film });
 let scoped = false;
 const kit = audioKit({ sleepMs: 1500, noiseSeconds: 6, keys: new Set([' ']) });
 const mix = readMix();
@@ -784,6 +807,20 @@ function resize(force = false) {
 /* ---------- camera ---------- */
 // The capsule holds its own frame; the drag turns the eye in it and moves the head a little.
 const DEG = Math.PI / 180;
+// How far the seat turns to bring a meter inside the picture's edge. Right is positive.
+function meterTurnTo(asp: number, wide: number, seat: number) {
+  const right = TUNE.meter === 'shafts';
+  const edge = (right ? 0.86 : 0.8) * Math.max(Math.tan(29 * DEG) * asp, Math.tan(25 * DEG));
+  const across = Math.atan(edge) / DEG, x = right ? 0.447 : 0.438, z = right ? 0.035 : 0.056;
+  let turn = 0;
+  // The eye moves against the turn, so the angle needs more than one pass.
+  for (let i = 0; i < 5; i++) {
+    const eye = -0.16 * wide - 0.0025 * turn;
+    turn = right ? clamp(Math.atan2(x - eye, seat + z) / DEG - across - 18 * wide, 0, 34)
+      : -clamp(Math.atan2(x + eye, seat + z) / DEG - across + 18 * wide, 0, 34);
+  }
+  return turn;
+}
 function basis() {
   // A narrow stage eases the angle and brings the eye forward.
   const wide = cabinOff() ? 0 : smooth(0.6, 1.4, W / H);
@@ -814,12 +851,13 @@ function basis() {
   const Z = [-sa * Math.cos(pitchC), -Math.sin(pitchC), ca * Math.cos(pitchC)];
   // Leaning in turns the angled view straight out through the port; the aim follows the sway a third of the way.
   const near = S.lean * S.lean * (3 - 2 * S.lean);
-  const ly = (S.yaw + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
+  const asp = W / H, seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
+  const turn = S.yaw + (meterOn() && !cabinOff() ? (meterTurnTo(asp, wide, seat) - (TUNE.meter === 'blades' ? TUNE.meterTurn : -TUNE.meterTurn)) * (1 - near) : 0);
+  const ly = (turn + 18 * wide * (1 - near) + TUNE.devYaw + S.hx * 1.5) * DEG, lp = (S.pitch - 3 - TUNE.devPitch + S.hy * 1.0) * DEG;
   const cy = Math.cos(ly), sy = Math.sin(ly), cp = Math.cos(lp), sp = Math.sin(lp);
   const look = [cy, 0, -sy, sy * sp, cp, cy * sp, sy * cp, -sp, cy * cp];
   const col = (i: number): Vec3 => [look[i], look[3 + i], look[6 + i]];
   const world = (v: Vec3) => [0, 1, 2].map(k => X[k] * v[0] + Y[k] * v[1] + Z[k] * v[2]);
-  const asp = W / H;
   // A narrow stage keeps 50 degrees across.
   let ty = Math.tan(29 * DEG), tx = ty * asp;
   if (tx < Math.tan(25 * DEG)) { tx = Math.tan(25 * DEG); ty = tx / asp; }
@@ -836,8 +874,7 @@ function basis() {
   const fwd = world([-z[0], -z[1], -z[2]]);
   // The head sways 2 cm with the mouse; leaning in moves it to the port's centre, 2 cm off the wall.
   // In portrait, lean closer until the rings clear the rim.
-  const seat = 0.215 + 0.19 * smooth(0.46, 0.94, asp) - 0.058 * smooth(1.65, 2.25, asp);
-  const rest = [-0.16 * wide - 0.0025 * S.yaw + 0.0008 * rollRate, 0.009 + 0.002 * S.pitch, seat];
+  const rest = [-0.16 * wide - 0.0025 * turn + 0.0008 * rollRate, 0.009 + 0.002 * S.pitch, seat];
   const eye = [rest[0] * (1 - near) + S.hx * 0.02, rest[1] * (1 - near) + S.hy * 0.015, rest[2] + (0.02 - rest[2]) * near];
   // GLSL takes a mat3 by columns: the look's columns are its axes in capsule space.
   const lookM = new Float32Array([r[0], r[1], r[2], u[0], u[1], u[2], z[0], z[1], z[2]]);
@@ -895,6 +932,7 @@ function step(dt: number, elapsed = dt) {
     if (S.approach === 1 && !frozen) S.v = 0;
   }
   brief.show(ready && S.approach === 0 && !S.diving && S.v === 0 && S.slideTo == null);
+  if (doors.hidden === (brief.splash() && !brief.wait)) doors.hidden = !doors.hidden;
   const previousAlt = S.alt;
   const next = S.approach < 1 ? ALT_TOP : clamp(S.alt - S.v * dt, ALT_DEEP, ALT_TOP);
   // A zone whose program has not linked yet holds the capsule at its edge.
@@ -950,6 +988,12 @@ function step(dt: number, elapsed = dt) {
     }
   }
   S.peakBar = S.alt >= ALT_TOP ? 0 : Math.max(S.peakBar, pressure);
+  // A joint gives most of its fold at once, then creaks shut.
+  const joints = frameBend(pressure, S.peakBar);
+  S.folds = [joints.rail, joints.cheek, joints.slip].map((to, i) => {
+    const at = S.folds[i];
+    return to ? at + (1 - at) * (1 - Math.exp(-dt / (at < 0.7 ? 0.045 : 1.1))) : 0;
+  });
   let lvl = -S.alt >= TUNE.crackStart ? 1 : 0;
   while (lvl > 0 && lvl <= BREAKS.length && stress >= BREAKS[lvl - 1]) lvl++;
   const runTime = 0.42 - 0.28 * stress;
@@ -1054,14 +1098,15 @@ function step(dt: number, elapsed = dt) {
   }
   else if (shortAge >= 0) shortAge += dt;
   meter = nextMeter;
+  const turning = meterOn() && stepMeter(dt);
   const orbit = (1 - 0.55 * smooth(0.35, 1, S.approach)) * smooth(40, ALT_TOP, S.alt);
   if (!crushView(S.crush).silent) snd.update(speed, depthOf(S.alt), inCabin ? load : 0, inCabin ? (frozen ? load : S.shake) : 0,
     undefined, S.alt, orbit);
   // The track outlasts the briefing. It fades as the pod starts down.
   const above = S.approach < 1 || S.alt >= ALT_TOP;
-  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait, +TUNE.echoLevel);
-  return brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
-    || S.walk.some(x => x > 0 && x < 1) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
+  snd.score(!above ? -1 : brief.at() >= 0 ? brief.at() : Infinity, brief.wait || brief.splash(), { echo: +TUNE.echoLevel, tap: +TUNE.tapLevel, tune: +TUNE.tuneLevel });
+  return turning || brief.playing() || alarmPreview >= 0 || (meter >= 3 && meter < 4) || (shortAge >= 0 && shortAge < 2.1)
+    || S.walk.some(x => x > 0 && x < 1) || S.folds.some(x => x > 0 && x < 0.995) || S.diving || S.v !== 0 || boarding(S.approach) || S.slideTo != null || busyBolts(B) || S.shake > 0.01 || S.crush >= 0 || S.crushDev >= 0 || S.entryDev > 0 || !!BK.job
     || Math.abs(S.thx - S.hx) + Math.abs(S.thy - S.hy) > 0.002 || S.lean !== S.leanT;
 }
 
@@ -1092,7 +1137,7 @@ const deckAt = (h: number, optical = false) => Math.min(1, LAYERS.reduce((a, l) 
 /* ---------- render ---------- */
 // ?qa: __gg.bench(n) renders n frames and waits for the GPU each time; it returns ms a frame.
 const bench = (n: number) => { const t0 = performance.now(); const px = new Uint8Array(4); for (let i = 0; i < n; i++) { render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return (performance.now() - t0) / n; };
-let frameNo = 0, mapAge = 1e9, spun = false;
+let lately = false, frameNo = 0, mapAge = 1e9, spun = false, archive = false;
 let lastKick = -1;
 function render(dt: number) {
   const b = basis();
@@ -1114,7 +1159,7 @@ function render(dt: number) {
   const updateMap = frameNo === 0 || (mapAge >= (S.alt < -4 ? 0.25 : 1 / 30) && S.approach > 0.06 && S.alt > WATER_BASE);
   if (updateMap) mapAge = 0;
   const m = marchCut();
-  const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0 };
+  const march: Values = { uSun: sunV, uGlobe: path?.globe ?? 0, uArchive: 0 };
   // Match the march's distant fog. Fade out the sky inside the ammonia.
   const [r, g, blue, direct] = lightAt(S.alt - 33);
   const scatter = 1 - 0.5 * direct;
@@ -1320,10 +1365,19 @@ function render(dt: number) {
   const load = furnaceLoad(S.paneK, S.linerK, pressure);
   cabin.uGauge = [pressure, -S.alt, 1 / gainAt(S.lum), gasKelvin(S.alt)];
   cabin.uLoad = [fx('fxHeat', load.glass), fx('fxHeat', load.seal), frozen ? 0 : load.pinch];
+  cabin.uBend = frozen ? [0, 0, 0, 0] : [frameBend(pressure, S.peakBar).bow, ...S.folds];
   cabin.uMeter = alarmPreview < 0 ? meter : meterState(-409, alarmPreview, 3);
   const contactAge = meter > 3 && meter < 4 ? alarmAge - DISPLAY_SHORT : shortAge;
   cabin.uShort = [alarmPreview < 0 ? contactAge : alarmPreview - DISPLAY_SHORT, frozen ? 0 : 1, smoke.g,
     alarmPreview < 0 ? alarmAge : alarmPreview];
+  if (TUNE.meter === 'blades') { cabin.uMeter = 0; cabin.uShort[0] = -1; }
+  const shafts = TUNE.meter === 'shafts';
+  // The preview folds the cheek that the shafts stand in.
+  if (shafts) cabin.uBend[2] = Math.max(cabin.uBend[2], trial.tear);
+  if (shafts) trialWords.set([...trial.level, trial.tilt]);
+  cabin.uBlade = shafts ? trialWords : trial.at;
+  cabin.uBladeIs = [shafts ? 2 : meterOn() ? 1 : 0, trial.bend, trial.tear, trial.glow];
+  cabin.uBladeHang = bladeHang(trial);
   cabin.uSmoke = [smoke.absorb, smoke.multi, smoke.powder, smoke.ambient];
   const cold = 1 - smooth(245, 305, S.paneK);
   cabin.uFog = fx('fxFog', cold * (0.22 + 0.42 * inDeck) * smooth(65, 12, S.alt)
@@ -1402,16 +1456,25 @@ function render(dt: number) {
       uExp: 0.3 * gainAt(S.lum) * TUNE.expo, uSeed: frameNo % 97, uAsp: W / H } };
   // The briefing cuts to its own cameras: the planet alone, no hull.
   const shot = globeOnly && S.approach === 0 ? brief.frame(sunV, W / H) : null;
+  let turned = false;
   if (shot) {
     Object.assign(march, shot.eye, { uProbe: [0, 0, 0], uPilots: new Float32Array(12) });
     f.final.uExp = Number(f.final.uExp) * shot.gain;
     f.brief = shot;
-    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike, TUNE.words].map(Number);
+    // A probe's picture can have its own daylight, so the weather map draws again at its cut.
+    if (shot.sun !== sunV) { march.uSun = shot.sun; turned = true; f.updateMap ||= shot.cut !== cut; }
+    f.flare = [TUNE.sunVeil, TUNE.sunStreak, TUNE.sunGhost, TUNE.sunSpike].map(Number);
   }
   // The far planet's shot and the sun's shot at the rim show the storms in the bands.
   stormy = !shot || !!shot.storms;
-  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: shot.storms! } : undefined;
+  bandView = shot && stormy ? { fwd: shot.eye.uFwd, right: shot.eye.uRight, up: shot.eye.uUp, small: shot.storms!, streak: shot.globe?.streak } : undefined;
   if (shot) globeEye = shot.eye.uCam;
+  march.uClear = shot?.globe?.clear ? 1 : 0;
+  march.uStreak = shot?.globe?.streak ? 1 : 0;
+  march.uMelt = shot?.melt ? 1 : 0;
+  march.uPupil = shot?.globe?.eye != null ? 1 : 0;
+  // The jets shear this storm away in minutes, so its picture holds the clock.
+  march.uT = shot?.globe?.eye ?? march.uT;
   // Film keeps no frame across a cut.
   if (cut !== (cut = shot?.cut ?? -1)) { film?.reset(); clearBands(B); bandFlash.fill(0); }
   // The first frame builds Film's and the telescope's passes, so no cut stalls.
@@ -1428,11 +1491,14 @@ function render(dt: number) {
   // A briefing shot runs the storm's clock fast. The map then returns to the dive's own time.
   const spin = shot ? shot.spin : 0;
   const shut = march.uShut = shot?.shut ?? 0;
-  if (spin || shut || spun) {
+  const plain = march.uPlain = shot?.globe?.plain ? 1 : 0;
+  if (spin || shut || plain || spun || (lately && !turned) || archive !== !!march.uArchive) {
     march.uTMap = S.tMap + spin;
     f.updateMap = true;
   }
-  spun = spin > 0 || shut > 0;
+  lately = turned;
+  archive = !!march.uArchive;
+  spun = spin !== 0 || shut !== 0 || plain > 0;
   if (gpu) gpu.render(f, BK.N, film?.on ? filmCamera(shot ? { right: shot.eye.uRight, up: shot.eye.uUp, fwd: shot.eye.uFwd } : b) : undefined);
   else {
     renderGL(f);
@@ -1468,7 +1534,7 @@ function renderGL(f: Frame) {
   gl.activeTexture(gl.TEXTURE3);
   gl.bindTexture(gl.TEXTURE_3D, funnel);
   if (f.updateMap) {
-    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut });
+    valuesGL(P.map, { uT: f.march.uTMap, uSun: sunV, uShut: f.march.uShut, uPlain: f.march.uPlain, uArchive: f.march.uArchive });
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_3D, vol);
     gl.uniform1i(P.map.u.uVol, 0);
@@ -1622,8 +1688,8 @@ function frame(now: number) {
   last = Math.max(last, now);
   let again = true, lively = true;
   try {
-    // Automatic descent keeps the weather running.
-    if (S.diving || S.slideTo != null || S.crush >= 0) lastInput = now;
+    // The intro and the automatic descent keep the weather running.
+    if (S.diving || S.slideTo != null || S.crush >= 0 || (brief.at() >= 0 && !brief.splash())) lastInput = now;
     const idle = (now - lastInput) / 1000;
     timeK = idle < 60 ? 1 : Math.max(0, 1 - (idle - 60) / 2);
     lively = step(dt, elapsed) || down || keyAt !== null;
@@ -1670,6 +1736,20 @@ function sink() {
   S.diving = true; S.slideTo = null;
   touch();
 }
+// The splash screen's two buttons.
+doors.addEventListener('click', e => {
+  const door = (e.target as Element).closest('button');
+  if (!door || !brief.splash()) return;
+  stage.focus({ preventScroll: true });
+  if (door.name === 'descend') return sink();
+  brief.play();
+  touch();
+  askSink();
+});
+// The picture holds still, so a flash must wake it.
+for (const type of ['pointerover', 'pointerout', 'pointerdown', 'pointerup']) doors.addEventListener(type, touch);
+// A key on a button is the button's, not Sink's.
+doors.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
 // Only the Sink button and its key skip the briefing.
 function tapSink() { if (brief.at() < 0) sink(); }
 function press() {
@@ -1797,7 +1877,7 @@ try {
 await introDone;
 brief.wait = false;
 if (ready) touch();
-if (ready && S.approach === 0 && !S.diving) {
+function askSink() {
   const touchScreen = matchMedia('(pointer: coarse)').matches;
   nudge('approach', touchScreen ? 'Press Sink' : 'Press Space to sink', { box: 'fade' });
 }

@@ -1,0 +1,94 @@
+// The Dev sheet's tree: a toy's flat Dev rows, sorted into system, module and section.
+// Plain data, no DOM. It loads only with ?dev.
+// Plan: docs/plans/dev-sheet-tree.md.
+//
+// Use:
+//   const tree = devTree(spec.dev);
+//   tree.loose;                       // rows with no group
+//   tree.nodes;                       // Scene, then systems and modules, then More effects
+import type { FxSystem } from './fx-spec.js';
+import { DEV_ROWS } from './devrows.js';
+import { SKYWEATHER } from './system-skyweather.js';
+import { SMOKEFIRE } from './system-smokefire.js';
+import { PICTURE } from './system-picture.js';
+import { WETPANE } from './system-wetpane.js';
+import { SEASTATE } from './system-seastate.js';
+
+/** The part of a Dev row the tree reads. */
+export type TreeRow = { readonly id: string; readonly group?: string };
+export type DevNodeKind = 'scene' | 'group' | 'system' | 'module' | 'section' | 'more';
+export type DevNode<R extends TreeRow = TreeRow> = {
+  kind: DevNodeKind;
+  /** Unique in the tree: the sheet stores the open line by it. */
+  id: string;
+  name: string;
+  /** The node's own rows. A system holds its root rows here. */
+  rows: R[];
+  children: DevNode<R>[];
+  /** Every row in the node, its children's rows too. */
+  count: number;
+};
+export type DevTree<R extends TreeRow = TreeRow> = { loose: R[]; nodes: DevNode<R>[] };
+export type DevTreeOptions = {
+  /** The systems, in the bench's order. */
+  systems?: readonly FxSystem[];
+  /** The ids that are shared modules. A row id with another prefix is the toy's own. */
+  modules?: Iterable<string>;
+};
+
+/** Every system, in the order the bench lists them. */
+export const DEV_SYSTEMS: readonly FxSystem[] = [SKYWEATHER, SMOKEFIRE, PICTURE, WETPANE, SEASTATE];
+export const SCENE = 'Scene', MORE = 'More effects';
+
+// A pass of a chain is a member too: Glow and Bokeh join no system call.
+const members = (s: FxSystem) => [...s.modules, ...(s.order ?? [])];
+const node = <R extends TreeRow>(kind: DevNodeKind, id: string, name: string): DevNode<R> => ({ kind, id, name, rows: [], children: [], count: 0 });
+const total = <R extends TreeRow>(n: DevNode<R>): number => (n.count = n.rows.length + n.children.reduce((sum, c) => sum + total(c), 0));
+
+/**
+ * Sorts a toy's flat Dev rows into the tree. The rows keep their order inside each line.
+ * @param rows The toy's `dev` list. A module row has the id `<module>.<key>`.
+ */
+export function devTree<R extends TreeRow>(rows: readonly R[], { systems = DEV_SYSTEMS, modules }: DevTreeOptions = {}): DevTree<R> {
+  const known = new Set([...(modules ?? Object.keys(DEV_ROWS)), ...systems.flatMap(members)]);
+  const drivers = new Set(systems.flatMap(s => s.drivers));
+  const loose: R[] = [], scene = node<R>('scene', 'scene', SCENE), mods = new Map<string, DevNode<R>>();
+
+  for (const row of rows) {
+    const dot = row.id.indexOf('.'), mod = dot > 0 ? row.id.slice(0, dot) : '';
+    if (!known.has(mod)) {
+      if (!row.group) { loose.push(row); continue; }
+      let g = scene.children.find(c => c.name === row.group);
+      if (!g) scene.children.push(g = node('group', `scene/${row.group}`, row.group));
+      g.rows.push(row);
+      continue;
+    }
+    // fxRows() names the group "<module>: <section>".
+    const [name, part] = (row.group ?? mod).split(': ');
+    let m = mods.get(mod);
+    if (!m) mods.set(mod, m = node('module', mod, name));
+    if (!part) { m.rows.push(row); continue; }
+    let s = m.children.find(c => c.name === part);
+    if (!s) m.children.push(s = node('section', `${mod}/${part}`, part));
+    s.rows.push(row);
+  }
+
+  const nodes: DevNode<R>[] = scene.children.length ? [scene] : [];
+  const left = new Set(mods.keys()), take = (id: string) => { left.delete(id); return mods.get(id)!; };
+  for (const s of systems) {
+    // A module's home is the first system that lists it. A driver goes to the first system that shows.
+    const own = [...new Set(members(s))].filter(id => left.has(id) && !drivers.has(id) && systems.find(x => members(x).includes(id)) === s);
+    const roots = s.drivers.filter(id => left.has(id));
+    if (own.length + roots.length < 2) { nodes.push(...own.map(take)); continue; }
+    const sys = node<R>('system', s.id, s.name);
+    // A driver's rows are the system's root rows: sections do not fold them.
+    for (const d of roots.map(take)) sys.rows.push(...d.rows, ...d.children.flatMap(c => c.rows));
+    sys.children = own.map(take);
+    nodes.push(sys);
+  }
+  // A driver with no system that shows keeps its own line.
+  nodes.push(...[...left].filter(id => drivers.has(id)).map(take));
+  if (left.size) { const more = node<R>('more', 'more', MORE); more.children = [...left].map(take); nodes.push(more); }
+  nodes.forEach(total);
+  return { loose, nodes };
+}

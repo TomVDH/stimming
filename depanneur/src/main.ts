@@ -1,11 +1,11 @@
 // Dépanneur: one shift of a corner store, in the snow.
 import { pageReady, reduced, stage as mark } from '../../shared/stim.js';
-import { SpotLight } from 'three/webgpu';
+import { HemisphereLight, SpotLight } from 'three/webgpu';
 import { intro as playIntro } from '../../shared/intro.js';
 import { LAMPS } from './measures.ts';
-import { SHOTS } from './shots.ts';
+import { NOTE, SHOTS } from './shots.ts';
 import { createView } from './view.ts';
-import { createOpening, type Opening } from './opening.ts';
+import { blown, createOpening, type Opening } from './opening.ts';
 import { createReel, type Reel } from './reel.ts';
 import { slowTV } from '../../shared/slowtv.js';
 import { nudgeToy, type NudgeSpec } from '../../shared/nudge.js';
@@ -17,19 +17,21 @@ import { createRooms, ROOMV, type Rooms } from './scene/rooms.ts';
 import { createShop } from './scene/shop.ts';
 import { shiftPeople } from './scene/people.ts';
 import { chimney } from './scene/chimney.ts';
-import { createSnow } from './snow/grid.ts';
+import { createSnow, inside } from './snow/grid.ts';
 import { createSurface } from './snow/surface.ts';
 import { LOOK, snowLook } from './snow/look.ts';
 import { createFlakes } from './snow/flakes.ts';
 import { createWeather, WX } from './snow/weather.ts';
-import { stateAt } from './night/shift.ts';
+import { DARK, OPEN, stateAt } from './night/shift.ts';
 import { streetSound } from './night/sound.ts';
 import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
 import { GIV, LEVEL } from './light.ts';
+import { GLOW, bakedFront, bakedRows, carSites, loadBaked } from './scene/baked.ts';
 import { createShovel } from './snow/shovel.ts';
 import { createInput } from './input.ts';
+import { createNote } from './ui/note.ts';
 import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 
 // Keep the passing car off the street for now.
@@ -45,24 +47,24 @@ const tv = reduced() ? null : slowTV({
   toy: 'depanneur', armOnInput: true, sound: { calm: 1 },
   onCalm: () => reel?.start(), onSleep: () => sound.sync(), onWake: () => onWake(),
 });
-const bar = createBar(tv?.devRows());
+const bar = createBar([...tv?.devRows() ?? [], ...bakedRows(() => H.wake())]);
 const sound = streetSound(document.getElementById('stage')!, tv);
 
 try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
-  const [view] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick()]);
+  const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), loadBaked().catch(err => { console.error(err); return null; })]);
   const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
   const street = createStreet(look);
   H.posters = shop.posters;
   shop.posters(readPosters(bar));
   view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
-  shop.set({ sign: true, fridge: true, rows: [true, true, true] });
-  let rooms: Rooms | null = null, opening: Opening | null = null;
+  shop.set(stateAt(OPEN));
+  let rooms: Rooms | null = null, opening: Opening | null = null, note: ReturnType<typeof createNote> | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
   const sky = createSky(view.scene), fog = createFog(view, sky, car);
-  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...shop.sills]);
+  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...baked ? carSites(baked) : street.roofs, ...shop.sills]);
   // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
   const people = shiftPeople(shop.group, snow, () => view.wake());
@@ -94,6 +96,7 @@ try {
   H.view = id => {
     // A change of view ends the opening.
     opening?.skip();
+    note?.close(false);
     shot = shotOf(id);
     shovel.hide();
     // At the end of the opening the camera is already there.
@@ -108,6 +111,22 @@ try {
     e.preventDefault();
     H.home();
   });
+  // Without its files the street keeps the old parts.
+  const front = baked && bakedFront(street.group, [street.stairs, street.things, street.cars, shop.shell], shop.group, baked, view.backend === 'webgpu');
+  // The old door has no hinge: without the Blender files it stays shut.
+  const swingDoor = ({ angle, snow, reach }: { angle: number; snow: number; reach: number }) => {
+    if (!front) return;
+    shop.swing.rotation.y = front.door.rotation.y = angle;
+    flakes.gust.set(snow, reach);
+  };
+  const dome = view.scene.children.find((o): o is HemisphereLight => o instanceof HemisphereLight);
+  if (front) view.onFrame(() => {
+    const { sign, neon } = stateAt(shift.hour);
+    GLOW.sign.value = sign;
+    GLOW.neon.value = neon;
+    if (dome) GLOW.sky.value = dome.intensity;
+    front.tell();
+  });
   const ahead = view.camera.position.clone();
   view.filming(bar.setting('look')?.value === 'film');
   view.mist(fog);
@@ -119,7 +138,7 @@ try {
       shadows.push(o.shadow);
     }
   });
-  let changed = true, shadowAge = 0;
+  let changed = true, shadowAge = 0, indoors = false, warm = 2;
   const blade = shovel.parts[0], lastBlade = blade.position.clone();
   let bladeVisible = false;
   let lastMinute = -1;
@@ -134,12 +153,20 @@ try {
     if (minute !== lastMinute) {
       lastMinute = minute;
       SKYV.skHour = minute / 60;
-      shop.set(stateAt(SKYV.skHour));
       showTime(bar, SKYV.skHour);
+      shop.set(stateAt(shift.hour));
+    } else if (shift.hour >= 23 && shift.hour < OPEN + (DARK + 1) / 60) shop.set(stateAt(shift.hour));
+    const { x, y, z } = view.camera.position, within = warm-- > 0 || inside(x, z) && y < 3;
+    // The first frames draw the inside once: the cut to it then builds no shader.
+    if (within !== indoors) {
+      indoors = within;
+      shop.inside(within);
+      flakes.behind(within ? shop.group : null);
     }
     const walking = people(shift.hour, view.camera.position);
     flakes.frame(view.camera.position, view.camera.getWorldDirection(ahead), view.rig.focus);
     weather.step(dt);
+    flakes.gust.step(dt);
     const wind = weather.wind.length();
     sound.step(wind, before, shift.hour, car?.step);
     plume?.step(dt, wind);
@@ -162,7 +189,7 @@ try {
     if ((!still && tv?.state !== 'sleep') || held || box || shovel.busy) view.wake();
   });
   // The console reads the scene from here.
-  (window as unknown as { __dep: unknown }).__dep = { view, shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
+  (window as unknown as { __dep: unknown }).__dep = { view, front, door: (t: number) => swingDoor(blown(t)), shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
   let shown = false;
   view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   view.start();
@@ -170,14 +197,14 @@ try {
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
   // In toys.json the lines wait for an event: this shows them after the opening.
   const hints = () => void globalThis.__stimToys?.then(all => nudgeToy((all?.depanneur?.nudge as NudgeSpec[] | undefined)?.map(n => ({ ...n, when: 'idle' as const }))));
-  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(12), neon: shop.neon }, still, () => {
+  opening = createOpening(view, home, { word: stageEl.querySelector('.word'), dip: stageEl.querySelector('.dip'), storm: () => weather.spells.strike(12), neon: shop.neon, door: swingDoor }, still, () => {
     hints();
     landing = true;
     if (shot !== home) pick(home.id);
     landing = false;
     view.wake();
   });
-  reel = createReel(view, stageEl.querySelector('.dip'), () => stateAt(shift.hour).sign);
+  reel = createReel(view, stageEl.querySelector('.dip'), () => stateAt(shift.hour).open);
   onWake = () => {
     if (reel!.on) { reel!.stop(); view.cut(shot); }
     sound.sync();
@@ -192,8 +219,8 @@ try {
     clock = now;
     opening!.step(secs);
     reel!.step(secs * pace());
-    // The opening and an open sheet hold Slow TV back.
-    if (opening!.on || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) tv?.touch();
+    // The opening, the article and an open sheet hold Slow TV back.
+    if (opening!.on || note?.on || document.querySelector('.sg-sheet:not([hidden]):not(.sg-dev)')) tv?.touch();
   });
   // A click or a key skips it. The click does not reach the shovel.
   for (const type of ['pointerdown', 'pointermove', 'wheel'] as const) stageEl.addEventListener(type, e => {
@@ -208,7 +235,11 @@ try {
   addEventListener('keydown', e => {
     if (opening!.on && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift'].includes(e.key)) opening!.skip();
   }, { capture: true });
-  void Promise.resolve(introDone).then(() => opening!.play());
+  void Promise.resolve(introDone).then(() => {
+    opening!.play();
+    // The bar builds its sheets late.
+    note = createNote(stageEl, () => !opening!.on, on => { shovel.hide(); view.cut(on ? NOTE : shot); view.wake(); });
+  });
   // The flat stays dark until its rooms are here.
   createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {

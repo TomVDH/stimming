@@ -254,6 +254,8 @@ function draw() {
 }
 
 /* ---------- frame loop ---------- */
+// True when the last frame asked for the next one at once.
+let atFull = false;
 // Lively while parts move; drifting at 30 fps while fog swirls; asleep after 60 s idle.
 function frame() {
   raf = 0;
@@ -275,13 +277,15 @@ function frame() {
     sim(sdt);
     if (pointer.id !== null && pointer.hold && performance.now() - pointer.lastPump > 420) { pointer.lastPump = performance.now(); squeeze(); }
     draw();
-    D.frame(dt);
+    // The drift runs at 30 fps on purpose, so the slow-frame watch skips it.
+    if (atFull) D.frame(dt);
     frameNo++;
     lively = busy() || pointer.id !== null;
     const drifting = (jar.fog > 0 && !calm) && pace > 0;
     again = lively || drifting;
   } finally {
     // A thrown error still leaves the loop able to wake.
+    atFull = lively;
     if (again) schedule(lively ? 0 : t0 + 33 - performance.now()); else rest();
   }
 }

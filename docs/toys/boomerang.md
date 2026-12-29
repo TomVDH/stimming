@@ -34,7 +34,7 @@ Idea 300. Throw a boomerang across a field. It curves home. Catch it.
 - An open grass field, late afternoon, from the thrower's eyes. Long shadows.
 - A low warm sun at the front left. Long tree shadows cross the grass.
 - A post and rail fence, lone oaks, a wood, and two far lines in haze.
-- The flying boomerang is drawn 1.7 times its size and glows a little, so it reads.
+- The flying boomerang is drawn 1.7 times its size near the eye and up to 3 times at 24 m, and glows a little, so it reads.
 
 ## Controls
 
@@ -48,7 +48,7 @@ Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
 | Slider | None |
 | How to play | Drag down, flick up; flick sideways; tap; into the wind; 1 2 3; R |
 | Settings | Quality and Reset |
-| Dev (`?dev`) | Flight: turn radius, drag, climb. Camera: eye height, lens, rest tilt, head speed |
+| Dev (`?dev`) | Flight: turn radius, drag, climb. Camera: eye height, lens, rest tilt, head speed. Daytime: hour. Sky: cloud cover |
 <!-- /gen:bar -->
 
 | Gesture | Does |
@@ -87,9 +87,14 @@ A camera turns through lit 3D objects, so three.js WebGL.
 | `shared/stim.js` | `initPage`, `stage`, `pageReady`, `whenVisible`, `onReducedChange`, `reduced`, `onQuality` |
 | `shared/intro.js` | `intro` |
 | `shared/detail.js` | `detail` |
+| `shared/sky.js` | `SKY`, `skyAt` |
+| `shared/daytime.js` | `dayAt` |
+| `shared/daytime-fx.js`, `shared/fxrows.js` | `DAYTIME_FX`, `fxValues`, `fxRows` |
+| `shared/devrows.js` | `DEV_ROWS`, `moduleRows` |
+| `shared/fx-presets.js` | `fxPreset`, `fxStored` |
 <!-- /gen:shared -->
 
-Local copies of shared code: none.
+Local copies of shared code: none. The sun's disc and glow in `sky.ts` are the toy's own: `sky.js` draws no disc. `world.ts` takes the sun's colour and level, the fill colour and the haze colour from `dayAt()` at the Daytime hour; the hour and the cloud cover are in `FX_PRESETS.boomerang` (`shared/fx-presets.js`); the sun's direction and the two light levels (key 5.8, fill 0.85) are the toy's own.
 
 ## Files
 
@@ -104,8 +109,8 @@ Local copies of shared code: none.
 | `src/input.ts` | Pointer: wind-up, flick, catch tap |
 | `src/loop.ts` | Frame loop, throw, catch, score and wind |
 | `src/view.ts` | Head and canvas size |
-| `src/scene/world.ts` | Scene, camera, sun |
-| `src/scene/sky.ts` | Sky, cloud, far tree lines |
+| `src/scene/world.ts` | Scene, camera, the hour, sun, fill and haze |
+| `src/scene/sky.ts` | The shared sky and cloud, the sun's disc, far tree lines |
 | `src/scene/ground.ts` | Turf with dry and lush patches |
 | `src/scene/grass.ts` | Tufts and seed heads |
 | `src/scene/fence.ts` | Post and rail fence |
@@ -124,14 +129,15 @@ Local copies of shared code: none.
 | Pass | Target | Shader or material | Does |
 |---|---|---|---|
 | Shadow | Shadow map 2048, or 1024 | three.js; leaf depth material | Sun shadows, 120 m box |
-| Main | Screen | Standard materials, sky shader | The field |
+| Main | Screen | Standard materials; `SKY` from `shared/sky.js` | The field |
 
 ### Uniforms
 
 | Uniform | Type | Meaning | Range or default |
 |---|---|---|---|
 | `uSun` | vec3 | Sun direction in the sky | Fixed |
-| `uHaze`, `uMid`, `uTop` | colour | Sky from the horizon to overhead | Fixed |
+| `uZen`, `uMid`, `uBand`, `uAnti` | colour | The sky palette, `skyAt()` at the Daytime hour | Hour 17 |
+| `uCloudLit`, `uCloudShade`, `uCover` | colour, float | Cloud colours and cover | Cover 0.4, the module default |
 | `uGlow` | float | Light through leaves and blades toward the sun | 0.55 leaves, 0.12 grass |
 
 ## Sound
@@ -164,7 +170,7 @@ Dev rows persist through the shell.
 
 | Source | Kind | Licence | Credit shows |
 |---|---|---|---|
-| three.js 0.170.0 | Library | MIT | `CREDITS.md` |
+| three.js 0.187.0 | Library | MIT | `CREDITS.md` |
 
 ## Tests and QA
 
@@ -175,9 +181,7 @@ The scene modules share one seed. A new import order moves the trees: keep the o
 
 ## Known issues
 
-- No favicon yet: `tools/favicons.mjs` launches a browser, so Tom runs it. The page logs one 404.
 - Reduced motion is not checked on a device.
-- Far out, the boomerang is hard to see against dark trees.
 
 ## Legacy build
 

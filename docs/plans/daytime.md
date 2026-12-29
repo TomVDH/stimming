@@ -124,6 +124,7 @@ Every toy the search named, read on 2026-11-16. Stack: **GL** raw WebGL2, **3** 
 | `canal` | Three keys from blue hour to night; stars, haze, lamp photocells per lamp | Bar slider "Dusk" 0 to 1 | 3 | Its stars and haze are `skStars` and `skHaze` (one ancestor); the palette is its own |
 | `launch` | Solar depression 18 to 1 degrees; sky brightness, ambient, glow, exposure, stars, Earth's shadow | Bar slider "Dawn" 0 to 1 | 3 | None |
 | `ascent` | The same depression mapping as Launch; light from `shared/air.js` | Bar slider "Dawn" 0 to 1 | 3 | None. Uses `shared/air.js` |
+| `pool` | Sun, moon, fill, glow and exposure from `dayAt()` with `moon: 'high'`; lamps by `photocell()`; the sky is `skDusk`, `skNight` and `skStarField`; the sun's path turns so that 13:00 and 1:00 keep the toy's own light (`stimming-wl49`, 2026-12-24) | Settings slider "Time" 0 to 24; N runs to noon or midnight; `dayClock` | GL | None |
 | `motorway` | The hour drives traffic only; lamp photocells exist but never run (`uRush` is 0) | A day run, a chart drag, arrow keys | 3 | None. The scene always renders night |
 
 ### Fixed at one moment
@@ -233,7 +234,7 @@ S1 to S3, A1 and A2 are done; A1 and A2 wait for Tom's verdict. S1 to S3 changed
 | S1 | `shared/sky.js` | `skNight()`, new | No caller changes |
 | S2 | `shared/daytime.js` | `night`, `key`, `lift`, the `moon` option | Same for every current user; the test proves it |
 | S3 | `shared/atmosphere.js` | `atmosphereFor()`; `atmosphereAt()` calls it | Same numbers; a test proves it |
-| S4 | `fxlab/` | The Daytime card: a 24 h strip, the night parts, the two key ramps side by side | Lab only |
+| S4 | `shaderbench/` | The Daytime card: a 24 h strip, the night parts, the two key ramps side by side | Lab only |
 | S5 | `shared/daytime.js` | The key ramp Tom picks in S4 | A change touches the eight users: a look check per toy |
 | S6 | `shared/daytime.js` | `stimming-57v0`: Tom's pick on the golden preset | See For Tom |
 | A1 | `albedo/` | The Time of day slider drives `dayAt(hour, { moon: 'high' })`; the sky takes its sun through `atmosphereFor()` | Changes: Tom judges live |

@@ -62,7 +62,7 @@ function crowd(list: readonly Plume[], map: CanvasTexture, t: N): Mesh {
   // The bend moves smoke to the quad's own edges: it fades before each one.
   const foot = mix(1, smoothstep(0, .16, p.y), far.mul(8).min(1)), edge = smoothstep(.6, .97, p.y).oneMinus().mul(foot).mul(p.x.mul(p.x.oneMinus()).mul(12).min(1));
   const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  mat.colorNode = vec4(puff.rgb, puff.a.mul(mine.y).mul(edge)) as Node;
+  mat.colorNode = vec4(puff.rgb, puff.a.mul(mine.y).mul(edge)) as Node<'vec4'>;
   mat.opacity = .55;
   const mesh = new Mesh(geo, mat);
   mesh.layers.set(2);

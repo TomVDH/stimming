@@ -4,7 +4,7 @@
 // Use:
 //   const v = fxValues(FILM_FX, 'window');                 // default, then preset, then Dev row
 //   dev: [...fxRows(FILM_FX, v, () => wake())]             // the effect's group in the Dev sheet
-import { fxPreset, fxStored } from './fx-presets.js';
+import { fxDev, fxPreset, fxStored } from './fx-presets.js';
 import type { FxSpec } from './fx-spec.js';
 
 export type FxRowOptions = {
@@ -17,8 +17,22 @@ export type FxRowOptions = {
   persist?: boolean;
 };
 
+/** Moves a stored Dev value from a key's old module to its new one, so Reset and Copy FX see it. */
+function moveStored(toy: string, fx: FxSpec): void {
+  if (!fxDev() || !fx.was) return;
+  try {
+    for (const [k, mod] of Object.entries(fx.was)) {
+      const from = `stimming.${toy}.${mod}.${k}`, to = `stimming.${toy}.${fx.id}.${k}`, x = localStorage.getItem(from);
+      if (x === null) continue;
+      if (localStorage.getItem(to) === null) localStorage.setItem(to, x);
+      localStorage.removeItem(from);
+    }
+  } catch { /* storage is off */ }
+}
+
 /** One toy's values: the defaults, then FX_PRESETS, then its stored Dev rows. */
 export function fxValues(fx: FxSpec, toy: string): Record<string, number> {
+  moveStored(toy, fx);
   const old = Object.entries(fx.was ?? {});
   /** @param from One module's values: a key it held before counts under its new home's own. */
   const held = (from: (mod: string, keys: string[]) => Record<string, number>) => {
@@ -41,6 +55,6 @@ export function fxRows(fx: FxSpec, values: Record<string, number>, onChange: (ke
       const put = (v: number) => { values[k] = v; onChange(k, v); };
       // A choice stores its number, as a slider does, so fxStored() reads both.
       if (names) return { ...base, type: 'choice' as const, options: names.map((name, i) => ({ value: String(i), label: name })), value: String(Math.round(values[k] ?? def)), onPick: (v: string) => put(Number(v)) };
-      return { ...base, type: 'slider' as const, min, max, step: st, value: values[k] ?? def, onInput: put };
+      return { ...base, type: 'slider' as const, min, max, step: st, value: values[k] ?? def, onInput: put, unit: fx.units?.[k] };
     });
 }

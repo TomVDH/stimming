@@ -24,7 +24,21 @@ cheap PBR walls in more colours, and many more lived-in details. Sonnet does mos
 | 0.1 | A bench page state: `?bench` runs five fixed views (tight room, 560 mm, 250 mm, 71 mm wide, street) and prints the median and worst frame time, draw calls and triangles | S | Two runs agree within 10% |
 | 0.2 | Record load time and shader compile time on each tier | S | Table in this file |
 
-No speed number exists yet. The budgets are targets: 60 fps at the wide view and 30 fps at the tight view on Tom's machine, high tier.
+Targets on High: 60 fps wide (16.7 ms) and 30 fps tight (33.3 ms).
+
+### WebGPU release check (`stimming-9dyb`, 2026-12-27)
+
+Main page, `?bench&qa&tower=0`, in-app pane, DPR 2. Each view gives two medians in ms, 90 GPU-completed draws each. First is time from navigation to the first draw. Compile is the additional time through `furnished()`, including the mirror and figures. These are repeat visits. The bench holds resolution fixed and skips video and audio loads.
+
+| Tier | Viewport / buffer | First ms | Compile ms | Tight ms | 250 mm ms | Wide ms | Views within 10% |
+|---|---|---:|---:|---|---|---|---:|
+| High | 999×836 / 1966×1640 | 3575 | 1839 | 95.6 / 124.0 | 133.1 / 147.1 | 113.7 / 94.9 | 2/5 |
+| Medium | 999×836 / 1340×1118 | 3362 | 1769 | 39.1 / 67.2 | 99.7 / 84.8 | 75.1 / 58.6 | 2/5 |
+| Low | 812×375 / 1592×718 | 3598 | 1834 | 60.8 / 51.3 | 54.1 / 37.5 | 43.9 / 26.2 | 0/5 |
+
+High and Low ran in sized frames. High used a frame-local quality setting. Low used Standard with a short viewport on desktop. A type check overlapped part of the run. High missed both targets on both passes. Repeat on an idle machine before comparing changes. Sustained play and a physical phone remain open.
+
+The 3D comparison (`stimming-cctd`) uses one tower. The main page still runs the original room shader. The two scenes have different costs.
 
 ## Wave 1: speed
 

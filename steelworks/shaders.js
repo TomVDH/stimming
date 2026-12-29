@@ -1,6 +1,6 @@
 // Steelworks shaders. Each program stays small, so D3D11 links each fast.
 // World: metres; the cast floor is y = 0.
-import { FURNACE, SHAFT, WIN } from './layout.js';
+import { FURNACE, SHAFT, WIN, TAP, TAP_Y, HALL } from './layout.js';
 
 const f = n => n.toFixed(4);
 
@@ -26,9 +26,9 @@ float crack(vec2 p) {
 export const INCAND = /* glsl */`
 vec3 incand(float T) {
   float t = clamp((T - 0.22) / 0.78, 0.0, 1.0);
-  vec3 c = mix(vec3(0.55, 0.03, 0.004), vec3(1.0, 0.2, 0.02), smoothstep(0.0, 0.4, t));
-  c = mix(c, vec3(1.0, 0.52, 0.13), smoothstep(0.4, 0.8, t));
-  c = mix(c, vec3(1.0, 0.86, 0.62), smoothstep(0.8, 1.0, t));
+  vec3 c = mix(vec3(0.5, 0.02, 0.002), vec3(1.0, 0.13, 0.008), smoothstep(0.0, 0.4, t));
+  c = mix(c, vec3(1.0, 0.25, 0.018), smoothstep(0.4, 0.8, t));
+  c = mix(c, vec3(1.0, 0.42, 0.07), smoothstep(0.8, 1.0, t));
   return c * (0.03 * t + 0.9 * t * t + 2.4 * t * t * t * t);
 }`;
 
@@ -62,59 +62,159 @@ float shaftAt(vec3 p) {
   return on;
 }`;
 
-// The lights the iron casts: up to ten, packed position and colour.
-export const NL = 10;
-export const LIGHTS = /* glsl */`
-uniform vec4 uLP[${NL}];
+// The iron's lights, each a line from uLA to uLB; a point has both ends alike.
+// 0 jet, 1 trough, 2 and 3 iron runner, 4 and 5 slag runner, 6 ladle, 7 slag pot.
+export const NL = 8;
+// Four baked shadow maps, and the map each light reads; -1 reads none.
+export const SHADOWED = 4;
+const MAP = [0, 0, 1, 1, -1, -1, 2, 3];
+export const LINE = /* glsl */`
+uniform vec4 uLA[${NL}];
+uniform vec3 uLB[${NL}];
 uniform vec3 uLC[${NL}];
-vec3 ironLight(vec3 p, vec3 n) {
-  vec3 s = vec3(0.0);
-  for (int i = 0; i < ${NL}; i++) {
-    vec3 d = uLP[i].xyz - p;
-    float r2 = dot(d, d) + uLP[i].w;
-    float nl = max(dot(n, d) * inversesqrt(r2), 0.0) * 0.85 + 0.15;
-    s += uLC[i] * nl / r2;
-  }
-  return s;
-}`;
+uniform vec3 uSP[${SHADOWED}];
+${Array.from({ length: SHADOWED }, (_, i) => `uniform samplerCube uSM${i};`).join('\n')}
+// Light that reaches p from a line, as if it came from q, its nearest point.
+float lineFlux(int i, vec3 p, out vec3 q) {
+  vec3 a = uLA[i].xyz, ab = uLB[i] - a;
+  float L = length(ab);
+  if (L < 0.05) { q = a; vec3 d = a - p; return 1.0 / (dot(d, d) + uLA[i].w); }
+  vec3 u = ab / L;
+  float s = dot(p - a, u);
+  q = a + u * clamp(s, 0.0, L);
+  vec3 o = p - a - u * s;
+  float h = sqrt(dot(o, o) + uLA[i].w);
+  return (atan((L - s) / h) + atan(s / h)) / (h * L);
+}
+float lit1(samplerCube m, vec3 c, vec3 p, float bias) {
+  vec3 v = p - c;
+  return step(length(v) - bias, textureCube(m, v).r * 100.0);
+}
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
 
 /* ---------- the hall: shell, columns, trusses, floor, gear ---------- */
+// aM: glow, roughness, kind.
 export const HALL_VS = /* glsl */`
-attribute vec3 color;
-attribute float glow;
+attribute vec3 color, aM;
 varying vec3 vP, vN, vC;
-varying float vG;
+varying vec3 vM;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vP = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
   vC = color;
-  vG = glow;
+  vM = aM;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
+const FC = `vec3(${f(FURNACE.x)}, 5.55, ${f(FURNACE.z)})`;
 export const HALL_FS = /* glsl */`
 ${NOISE}
 ${SHAFTS}
-${LIGHTS}
+${LINE}
 uniform vec3 uShaftC, uAmb, uGlowC;
-uniform float uGlowK, uHot;
+uniform float uGlowK, uHot, uSoft;
 varying vec3 vP, vN, vC;
-varying float vG;
+varying vec3 vM;
+// Soft shadow: taps on a small disc round the ray to the light.
+float shade(samplerCube m, vec3 c, vec3 p, float turn) {
+  vec3 v = p - c;
+  float d = length(v), s = 0.0;
+  vec3 w = v / d, t = normalize(cross(w, vec3(0.13, 0.97, 0.21))), b = cross(w, t);
+  int n = uSoft > 0.5 ? 6 : 1;
+  for (int i = 0; i < 6; i++) {
+    if (i >= n) break;
+    float a = turn + float(i) * 2.39996, r = uSoft * 0.022 * sqrt((float(i) + 0.5) / 6.0);
+    s += step(d - 0.12 - 0.012 * d, textureCube(m, w + (t * cos(a) + b * sin(a)) * r).r * 100.0);
+  }
+  return s / float(n);
+}
+// Relief in metres for each kind of surface; the seam comes back in s.
+float relief(vec3 p, vec3 n, float kind, out float s) {
+  s = 0.0;
+  vec3 an = abs(n);
+  vec2 q = an.y > 0.6 ? p.xz : an.x > an.z ? p.zy : p.xy;
+  if (kind < 0.5) return vn(q * 9.0) * 0.004;
+  if (kind < 1.5) return vn(q * 5.0) * 0.022 + vn(q * 17.0) * 0.008 + vn(q * 43.0) * 0.003;
+  if (kind < 2.5) {
+    // Firebrick courses.
+    vec2 g = q * vec2(3.2, 6.4);
+    g.x += 0.5 * mod(floor(g.y), 2.0);
+    vec2 e = abs(fract(g) - 0.5);
+    s = smoothstep(0.42, 0.49, max(e.x, e.y));
+    return -0.014 * s + vn(q * 14.0) * 0.008;
+  }
+  if (kind < 3.5) {
+    // Rolled plates round the shell, with seams and a row of rivets on each side.
+    vec2 o = p.xz - ${FC}.xz;
+    float R = length(o);
+    vec2 g = R < 9.0 ? vec2(atan(o.y, o.x) * 24.0 / 6.2831853, p.y / 1.3) : vec2(q.x / 1.1, p.y / 1.3);
+    g.x += 0.5 * mod(floor(g.y), 2.0);
+    vec2 c = (fract(g) - 0.5) * vec2(1.57, 1.3), e = vec2(0.785, 0.65) - abs(c);
+    float seam = min(e.x, e.y);
+    s = 1.0 - smoothstep(0.0, 0.025, seam);
+    vec2 rv = vec2(e.x < e.y ? e.x - 0.09 : e.y - 0.09, (fract((e.x < e.y ? c.y : c.x) / 0.16) - 0.5) * 0.16);
+    float head = 1.0 - smoothstep(0.018, 0.032, length(rv));
+    return -0.02 * s + 0.016 * head + vn(q * 3.0) * 0.006;
+  }
+  // Ribbed sheet.
+  return 0.05 * abs(fract((an.x > an.z ? p.z : p.x) * 1.6) - 0.5);
+}
 void main() {
-  vec3 n = normalize(vN);
-  // Grime: soot and dust break up every face.
-  float g = vn(vP.xz * 1.7 + vP.y * 0.9) * 0.5 + vn(vP.zy * 5.3 + vP.x) * 0.3 + 0.45;
+  vec3 N = normalize(vN);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = cameraPosition - vP;
+  float far = length(V);
+  V /= far;
+  // Relief fades where a pixel covers more than its detail.
+  vec3 dx = dFdx(vP), dy = dFdy(vP);
+  float px = max(length(dx), length(dy)), sm;
+  float h = relief(vP, N, vM.z, sm);
+  float hx = dFdx(h), hy = dFdy(h);
+  vec3 r1 = cross(dy, N), r2 = cross(N, dx);
+  float det = dot(dx, r1);
+  float keep = 1.0 - smoothstep(0.03, 0.12, px);
+  vec3 n = normalize(abs(det) * N - sign(det) * (hx * r1 + hy * r2) * keep);
+  // Grime: soot low down and in the seams, streaks on the uprights.
+  float up = abs(N.y) > 0.6 ? 0.0 : 1.0;
+  float g = vn(vP.xz * 0.8 + vP.y * 0.4) * 0.4 + vn(vec2((vP.x + vP.z) * 2.6, vP.y * mix(2.6, 0.35, up))) * 0.4 + 0.4;
+  g *= 1.0 - 0.4 * sm;
   vec3 alb = vC * g;
-  vec3 L = uAmb * (0.6 + 0.4 * n.y);
-  L += ironLight(vP, n);
-  float sh = shaftAt(vP + n * 0.05);
-  L += uShaftC * sh * max(dot(n, -SHAFT), 0.0);
-  vec3 c = alb * L;
+  float rough = clamp(vM.y + 0.25 * (0.7 - g), 0.2, 1.0), a2 = rough * rough * rough * rough;
+  float NV = max(dot(n, V), 0.05);
+  float turn = ign(gl_FragCoord.xy) * 6.2831853;
+  vec3 F0 = mix(vec3(0.04), vC * 2.2, step(vM.z, 0.5) + step(2.5, vM.z)) * g;
+  float sh[${SHADOWED}];
+${Array.from({ length: SHADOWED }, (_, i) => `  sh[${i}] = shade(uSM${i}, uSP[${i}], vP + N * 0.05, turn);`).join('\n')}
+  vec3 dif = uAmb * (0.7 + 0.5 * n.y), spc = vec3(0.0);
+  vec3 q, l, hv;
+  float fl, NL, D, NH, k;
+${MAP.map((m, i) => `  fl = lineFlux(${i}, vP, q)${m < 0 ? '' : ` * sh[${m}]`};
+  if (fl > 0.0) { l = normalize(q - vP); NL = dot(n, l); fl *= smoothstep(-0.25, 0.1, dot(N, l)); hv = normalize(l + V); NH = max(dot(n, hv), 0.0); D = NH * NH * (a2 - 1.0) + 1.0; k = a2 / (D * D * 4.0);
+    dif += uLC[${i}] * fl * (max(NL, 0.0) * 0.92 + 0.08); spc += uLC[${i}] * fl * min(k, 6.0) * max(NL, 0.0) / max(NV, 0.25); }`).join('\n')}
+  // The tuyere belt: a faint warm ring where the peepholes glow.
+  vec3 o = vP - ${FC};
+  float rr = length(vec2(length(o.xz) - ${f(FURNACE.r + 1.9)}, o.y));
+vec3 tr = vec3(o.xz * (${f(FURNACE.r + 1.9)} / max(length(o.xz), 0.1) - 1.0), -o.y).xzy;
+  dif += uGlowC * uGlowK * 0.05 * (0.4 + 0.6 * max(dot(n, tr) / max(length(tr), 0.05), 0.0)) / (0.3 + rr * rr);
+  // The lit haze on the window side gives a faint cool bounce.
+  dif += uShaftC * 0.1 * max(dot(n, vec3(0.82, 0.42, 0.39)), 0.0);
+  float shf = shaftAt(vP + N * 0.05);
+  dif += uShaftC * shf * max(dot(n, -SHAFT), 0.0);
+  hv = normalize(V - SHAFT); NH = max(dot(n, hv), 0.0); D = NH * NH * (a2 - 1.0) + 1.0;
+  spc += uShaftC * shf * min(a2 / (D * D * 4.0), 4.0) * max(dot(n, -SHAFT), 0.0);
+  float fr = pow(1.0 - NV, 5.0);
+  vec3 c = alb * dif + (F0 + (1.0 - F0) * fr * (1.0 - rough) * 0.5) * spc;
   // Glow 1: a peephole. Glow 2: the taphole clay. Glow -1: a window pane.
+  float vG = vM.x;
   c += uGlowC * uGlowK * (1.0 - smoothstep(0.0, 0.5, abs(vG - 1.0)));
-  c += vec3(1.0, 0.3, 0.05) * uHot * g * (1.0 - smoothstep(0.0, 0.5, abs(vG - 2.0)));
-  c += uShaftC * 0.05 * (1.0 - smoothstep(0.0, 0.5, abs(vG + 1.0)));
+  if (vG > 1.5) {
+    // The clay glows from the bore outward, through its cracks first.
+    vec3 tq = vP - vec3(${f(TAP.x)}, ${f(TAP_Y)}, ${f(TAP.y)});
+    float r = length(tq), ck = 1.0 - smoothstep(0.0, 0.16, crack(tq.xy * 5.0));
+    c += vec3(1.0, 0.2, 0.02) * uHot * (exp(-r * r * 9.0) * 1.6 + ck * exp(-r * r * 2.2) * 0.8);
+  }
+  c += uShaftC * 0.35 * (1.0 - smoothstep(0.0, 0.5, abs(vG + 1.0)));
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -146,56 +246,75 @@ export const IRON_FS = /* glsl */`
 ${NOISE}
 ${INCAND}
 ${SHAFTS}
-uniform vec3 uShaftC;
+uniform vec3 uShaftC, uAmb;
 uniform float uTime;
 varying vec4 vSim;
 varying vec3 vP;
 varying vec2 vQ;
 varying float vU;
+// The oxide film: long tongues along the flow, warped so none runs straight.
+vec3 film(vec2 q) {
+  vec2 wq = q + vec2(vn(q * vec2(1.3, 0.7)), vn(q * vec2(1.1, 0.9) + 5.2)) * vec2(0.5, 0.9);
+  float a = vn(wq * vec2(3.2, 1.0)) * 0.6 + vn(wq * vec2(8.0, 2.4)) * 0.4;
+  return vec3(a, vn(wq * vec2(4.6, 1.3) + 11.0), vn(wq * vec2(13.0, 5.0)));
+}
+// The window strip in the right wall, as a ray from p meets it.
+float panes(vec3 p, vec3 r) {
+  if (r.x < 0.02) return 0.0;
+  vec3 q = p + r * ((${f(HALL.x1)} - p.x) / r.x);
+  return smoothstep(${f(WIN.y0 - 1)}, ${f(WIN.y0 + 1)}, q.y) * smoothstep(${f(WIN.y1 + 1)}, ${f(WIN.y1 - 1)}, q.y) * step(mod(q.z - ${f(WIN.z0 + 0.3)}, ${f(WIN.bay)}), ${f(WIN.w)});
+}
 void main() {
   float hI = vSim.r, hS = vSim.g, T = vSim.b, spd = vSim.a;
   float h = hI + hS;
   if (h < 0.003) discard;
   float sp = abs(spd);
   // Two phases of the same noise slide with the flow, in turn: no smear.
-  float ph = fract(uTime * 0.35), w = abs(ph * 2.0 - 1.0);
-  float adv = spd * 2.8;
+  float ph = fract(uTime * 0.4), w = abs(ph * 2.0 - 1.0);
+  float adv = spd * 2.0;
   vec2 q0 = vec2(vQ.x, vQ.y - adv * ph), q1 = vec2(vQ.x, vQ.y - adv * fract(ph + 0.5)) + 7.3;
-  float st0 = vn(q0 * vec2(3.0, 0.9)) * 0.6 + vn(q0 * vec2(9.0, 2.6)) * 0.4;
-  float st1 = vn(q1 * vec2(3.0, 0.9)) * 0.6 + vn(q1 * vec2(9.0, 2.6)) * 0.4;
-  float st = mix(st0, st1, w);
-  // Slag rides on top in drifting patches; its share sets their size.
+  vec3 a0 = film(q0), a1 = film(q1);
+  vec3 fm = mix(a0, a1, w);
+  // Slag rides on top in drifting rafts; its share sets their size.
   float fs = hS / max(h, 1e-4);
-  float sn = mix(vn(q0 * 1.6 + 3.0), vn(q1 * 1.6 + 3.0), w);
-  float slag = smoothstep(1.0 - fs - 0.08, 1.0 - fs + 0.08, sn);
+  float sn = mix(vn(q0 * 1.6 + 3.0), vn(q1 * 1.6 + 3.0), w) * 0.7 + mix(vn(q0 * 5.0), vn(q1 * 5.0), w) * 0.3;
+  float slag = smoothstep(0.85 - fs - 0.06, 0.85 - fs + 0.06, sn) * smoothstep(0.0, 0.06, fs);
   // Crust: slow and cooling iron skins over, first at the walls.
-  float edge = smoothstep(0.55, 1.0, abs(vU));
+  float edge = smoothstep(0.55, 1.0, abs(vU) + (fm.x - 0.5) * 0.3);
   float still = 1.0 - smoothstep(0.05, 0.5, sp);
-  float crust = clamp(smoothstep(0.92, 0.6, T) * (0.35 + 0.65 * still) + edge * smoothstep(0.99, 0.8, T) + 0.5 * slag * smoothstep(0.9, 0.7, T), 0.0, 1.0);
-  vec2 cq = vQ * vec2(2.6, 1.6);
-  float cr = crack(cq);
+  float crust = clamp(smoothstep(0.86, 0.52, T) * (0.35 + 0.65 * still) + edge * smoothstep(1.0, 0.76, T) + 0.5 * slag * smoothstep(0.9, 0.7, T), 0.0, 1.0);
+  float cr = crack(vQ * vec2(2.6, 1.6) + (vn(vQ * 4.0) - 0.5) * 0.35);
   float fw = fwidth(cr);
-  float wide = mix(0.03, 0.14, smoothstep(0.35, 0.9, T));
+  float wide = mix(0.03, 0.1, smoothstep(0.35, 0.9, T));
   float open = 1.0 - smoothstep(0.0, wide + fw, cr);
-  // The liquid: a bright mirror that streams along the flow.
-  // The liquid stays under bloom's white: the streaks must read.
-  vec3 hot = incand(T * (0.95 + 0.06 * st)) * (0.32 + 0.3 * st);
-  vec3 slagC = incand(T * 0.9) * (0.45 + 0.4 * vn(vQ * 11.0 + uTime * 0.3));
+  // The liquid: white-hot where the film tears, orange where it holds.
+  float tear = smoothstep(0.42, 0.62, fm.x), vein = pow(1.0 - abs(fm.y * 2.0 - 1.0), 6.0);
+  float mid = 1.0 - 0.45 * vU * vU;
+  vec3 hot = incand(T * 0.7) * (0.75 + 0.5 * fm.z);
+  hot = mix(hot, incand(T) * (0.5 + 0.4 * fm.z), clamp(tear * 0.85 + vein * 0.6, 0.0, 1.0)) * mid;
+  vec3 slagC = incand(T * 0.8) * (0.25 + 0.5 * vn(vQ * 11.0 + uTime * 0.3)) + incand(T * 0.95) * 0.35 * (1.0 - smoothstep(0.0, 0.12, abs(sn - 0.85 + fs)));
   vec3 liq = mix(hot, slagC, slag);
   // Crust: dark plates with glowing cracks; cold iron turns grey-silver.
-  vec3 plate = mix(vec3(0.018, 0.016, 0.015), vec3(0.09, 0.09, 0.1), smoothstep(0.4, 0.15, T) * (1.0 - slag));
-  vec3 crustC = plate + incand(T * 0.95) * (open * 0.9 + 0.04 * smoothstep(0.7, 0.9, T));
-  vec3 c = mix(liq, crustC, crust);
-  // Skull from the last cast: a few cracks still glow dull red.
-  float ember = smoothstep(0.08, 0.2, T) * (1.0 - smoothstep(0.3, 0.45, T)) * smoothstep(0.55, 0.8, vn(vQ * 0.7 + 3.1));
-  c += vec3(0.5, 0.05, 0.005) * open * ember * 0.5;
-  // Mirror glints of the cool shafts on the open liquid.
+  float cold = smoothstep(0.4, 0.15, T);
+  vec3 plate = mix(vec3(0.02, 0.017, 0.015), vec3(0.16, 0.165, 0.18) * (0.6 + 0.7 * vn(vQ * 6.0)), cold * (1.0 - slag));
+  // A ripple normal: the liquid mirrors the hall, the plates tilt.
+  vec3 n = normalize(vec3((fm.x - 0.5) * 0.5 + (vn(vQ * 3.0) - 0.5) * crust, 1.0, (fm.z - 0.5) * 0.5 + (vn(vQ * 3.0 + 9.1) - 0.5) * crust));
   vec3 V = normalize(cameraPosition - vP);
-  vec3 n = normalize(vec3((st0 - 0.5) * 0.12, 1.0, (st1 - 0.5) * 0.12));
-  float spec = pow(max(dot(reflect(-V, n), -SHAFT), 0.0), 60.0) * shaftAt(vP + vec3(0.0, 0.05, 0.0));
-  c += uShaftC * spec * 2.0 * (1.0 - crust * 0.6);
-  // Cold silver skin catches the shafts too.
-  c += uShaftC * 0.3 * smoothstep(0.35, 0.1, T) * max(dot(n, -SHAFT), 0.0) * shaftAt(vP + vec3(0.0, 0.05, 0.0));
+  vec3 up = vP + vec3(0.0, 0.05, 0.0);
+  float shf = shaftAt(up);
+  vec3 crustC = plate * (uAmb * 1.5 + uShaftC * shf * max(dot(n, -SHAFT), 0.0)) + incand(T * 0.95) * (open * 1.1 + 0.05 * smoothstep(0.6, 0.9, T));
+  vec3 c = mix(liq, crustC, crust);
+  // Skull from the last cast: its cracks still glow dull red.
+  float ember = smoothstep(0.08, 0.2, T) * (1.0 - smoothstep(0.3, 0.45, T)) * smoothstep(0.4, 0.75, vn(vQ * 0.7 + 3.1));
+  c += vec3(0.9, 0.07, 0.004) * open * ember;
+  // The mirror: the high windows and the dark roof, more at a low angle.
+  vec3 R = reflect(-V, n);
+  float fr = 0.45 + 0.55 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
+  float metal = (1.0 - slag) * mix(1.0, 0.35 * cold, crust);
+  // Hot iron outshines its own mirror.
+  metal *= 1.0 - 0.92 * smoothstep(0.35, 0.7, T);
+  c += uShaftC * panes(vP, R) * fr * metal * 0.6;
+  c += uShaftC * pow(max(dot(R, -SHAFT), 0.0), mix(90.0, 24.0, crust)) * shf * fr * metal * 2.0;
   gl_FragColor = vec4(c, 1.0);
 }`;
 
@@ -222,16 +341,41 @@ void main() {
 export const STREAM_FS = /* glsl */`
 ${NOISE}
 ${INCAND}
-uniform float uTime, uHeat, uOn, uLen;
+uniform float uTime, uHeat, uOn, uLen, uFray;
 varying vec2 vQ;
 varying float vF;
 void main() {
   float x = vQ.x;
-  float n = vn(vec2(x * 3.0, vQ.y * 2.2 - uTime * 9.0)) * 0.6 + vn(vec2(x * 7.0, vQ.y * 6.0 - uTime * 14.0)) * 0.4;
-  float core = 1.0 - smoothstep(0.35 + 0.4 * n, 1.0, abs(x));
+  // Falling metal stretches: the noise slides faster than the eye can hold.
+  float n = vn(vec2(x * 2.6, vQ.y * 5.0 - uTime * 7.0)) * 0.6 + vn(vec2(x * 7.0 + 3.0, vQ.y * 13.0 - uTime * 11.0)) * 0.4;
+  float fray = uFray * vF;
+  float core = 1.0 - smoothstep(0.5 - 0.3 * fray, 0.92, abs(x) + (n - 0.5) * (0.45 + 0.9 * fray));
   if (core < 0.01 || uOn < 0.01) discard;
-  vec3 c = incand(uHeat * (0.94 + 0.06 * n)) * (0.4 + 0.35 * n) * core * uOn;
+  // Round: the middle runs white, the rim orange.
+  float mid = sqrt(max(1.0 - x * x, 0.0));
+  vec3 c = mix(incand(uHeat * 0.84) * 0.7, incand(uHeat) * (0.7 + 0.5 * n), smoothstep(0.35, 0.95, mid * (0.75 + 0.5 * n)));
   gl_FragColor = vec4(c, core * uOn);
+}`;
+
+/* ---------- pools: the iron in the ladle, the slag in its pot ---------- */
+export const POOL_VS = 'varying vec2 vQ; void main() { vQ = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+export const POOL_FS = /* glsl */`
+${NOISE}
+${INCAND}
+uniform float uTime, uHeat, uOn, uR, uSlag;
+uniform vec2 uHit;
+varying vec2 vQ;
+void main() {
+  // Rings run out from where the stream lands.
+  vec2 d = vQ - uHit;
+  float r = length(d), e = length(vQ) / uR;
+  vec2 q = vQ + d / max(r, 0.05) * -fract(uTime * 0.25) * 0.8 * uOn;
+  float n = vn(q * 3.0 + 1.7) * 0.6 + vn(q * 8.0) * 0.4;
+  float T = uHeat * (1.0 - 0.18 * e * e - 0.12 * uSlag) - 0.25 * (1.0 - uOn) * smoothstep(0.35, 0.65, n);
+  float ck = 1.0 - smoothstep(0.0, 0.14, crack(vQ * 1.7));
+  vec3 c = incand(T) * mix(0.35 + 0.5 * n, 0.12 + 0.9 * ck, max(uSlag, (1.0 - uOn) * 0.8));
+  c += incand(uHeat) * exp(-r * r * 7.0) * uOn * 0.9;
+  gl_FragColor = vec4(c, 1.0);
 }`;
 
 /* ---------- sparks: streaks solved from launch time and speed ---------- */
@@ -284,83 +428,76 @@ void main() {
   gl_FragColor = vec4(vC * exp(-vSide * vSide * 2.2) * (0.35 + 0.65 * a), 1.0);
 }`;
 
-/* ---------- post: shimmer, then the grade ---------- */
-export const GRADE = {
-  uniforms: { tDiffuse: { value: null }, uGrain: { value: 0 }, uAsp: { value: 1 } },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse;
-    uniform float uGrain, uAsp;
-    varying vec2 vUv;
-    float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
-      // Cool shadows, a soft vignette, fine grain.
-      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c += vec3(-0.001, 0.0, 0.004) * (1.0 - smoothstep(0.0, 0.15, l));
-      vec2 q = (vUv - 0.5) * vec2(uAsp, 1.0);
-      c *= 1.0 - 0.3 * dot(q, q);
-      c += (h(vUv * 917.0 + uGrain) - 0.5) * 0.007 * (0.25 + c);
-      gl_FragColor = vec4(max(c, 0.0), 1.0);
-    }`,
-};
-
-/* ---------- haze: shafts by march, the iron's glow in closed form ---------- */
+/* ---------- haze: shafts and shadowed iron light, marched at half size ---------- */
+const QUAD_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 export const HAZE = {
   uniforms: {
-    tDiffuse: { value: null }, tDepth: { value: null },
-    uProjInv: { value: null }, uCamW: { value: null }, uCamP: { value: null },
-    uLP: { value: null }, uLC: { value: null }, uShaftC: { value: null },
-    uSigma: { value: 0.022 }, uSteps: { value: 28 }, uFrame: { value: 0 }, uWarm: { value: 1 },
+    tDepth: { value: null }, uProjInv: { value: null }, uCamW: { value: null }, uCamP: { value: null },
+    uShaftC: { value: null }, uSigma: { value: 0.02 }, uSteps: { value: 28 }, uTime: { value: 0 }, uFar: { value: 90 },
   },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  vertexShader: QUAD_VS,
   fragmentShader: /* glsl */`
+    ${NOISE}
     ${SHAFTS}
-    uniform sampler2D tDiffuse, tDepth;
+    ${LINE}
+    uniform sampler2D tDepth;
     uniform mat4 uProjInv, uCamW;
     uniform vec3 uCamP, uShaftC;
-    uniform vec4 uLP[${NL}];
-    uniform vec3 uLC[${NL}];
-    uniform float uSigma, uSteps, uFrame, uWarm;
+    uniform float uSigma, uSteps, uTime, uFar;
     varying vec2 vUv;
-    float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
       float z = texture2D(tDepth, vUv).r;
       vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0);
-      vec3 pw = (uCamW * vec4(v.xyz / v.w, 1.0)).xyz;
-      vec3 rd = pw - uCamP;
-      float L = min(length(rd), 90.0);
-      rd = normalize(rd);
-      // Thicker haze under the roof, where fume gathers.
-      float dens = uSigma;
-      float T = exp(-dens * L);
-      // The shafts: a short march with a jittered start.
-      float n = uSteps, dt = L / n, j = ign(gl_FragCoord.xy + uFrame * 5.588);
-      float sh = 0.0;
-      for (int i = 0; i < 48; i++) {
+      vec3 rd = (uCamW * vec4(v.xyz / v.w, 1.0)).xyz - uCamP;
+      float len = length(rd), L = min(len, uFar);
+      rd /= len;
+      float n = uSteps, dt = L / n;
+      // A 4 x 4 ordered start: the composite's 4 x 4 filter averages it flat.
+      ivec2 b = ivec2(gl_FragCoord.xy) & 3;
+      int bi = b.x ^ b.y, m = ((bi & 1) << 3) | ((b.y & 1) << 2) | (bi & 2) | ((b.y & 2) >> 1);
+      float j = (float(m) + 0.5) / 16.0;
+      vec3 sh = vec3(0.0), warm = vec3(0.0), q;
+      for (int i = 0; i < 40; i++) {
         if (float(i) >= n) break;
         float t = (float(i) + j) * dt;
         vec3 p = uCamP + rd * t;
-        float hk = 0.6 + 0.8 * smoothstep(4.0, 22.0, p.y);
+        // Slow drifts of dust; more of it hangs under the roof.
+        float dust = (0.6 + 0.8 * smoothstep(4.0, 22.0, p.y)) * (0.55 + 0.9 * vn(p.xz * 0.16 + vec2(uTime * 0.05, p.y * 0.2)));
+        float tr = exp(-uSigma * t);
         // Shafts fade near the lens, so the eye never stands in glare.
-        sh += shaftAt(p) * hk * exp(-dens * t) * smoothstep(2.0, 12.0, t);
+        sh += shaftAt(p) * dust * tr * smoothstep(4.0, 14.0, t);
+        // The iron's light through the same dust, cut by the furnace and the columns.
+        vec3 w = (uLC[0] * lineFlux(0, p, q) + uLC[1] * lineFlux(1, p, q)) * lit1(uSM0, uSP[0], p, 0.3);
+        w += (uLC[2] * lineFlux(2, p, q) + uLC[3] * lineFlux(3, p, q)) * lit1(uSM1, uSP[1], p, 0.3);
+        w += uLC[4] * lineFlux(4, p, q) + uLC[5] * lineFlux(5, p, q);
+        w += uLC[6] * lineFlux(6, p, q) * lit1(uSM2, uSP[2], p, 0.3) + uLC[7] * lineFlux(7, p, q) * lit1(uSM3, uSP[3], p, 0.3);
+        warm += w * dust * tr;
       }
       // Forward scatter makes the shafts brighter toward the windows.
-      float mu = dot(rd, -SHAFT);
-      float ph = 0.5 + 1.6 * pow(max(mu, 0.0), 6.0);
-      vec3 ins = uShaftC * sh * dt * dens * ph * 1.4;
-      // The iron's lights: inverse-square scatter integrated along the ray.
-      vec3 warm = vec3(0.0);
-      for (int k = 0; k < ${NL}; k++) {
-        vec3 op = uLP[k].xyz - uCamP;
-        float b = dot(op, rd);
-        float h2 = max(dot(op, op) - b * b, 0.0) + uLP[k].w + 0.3;
-        float h = sqrt(h2);
-        warm += uLC[k] * (atan((L - b) / h) - atan(-b / h)) / h;
+      float ph = 0.5 + 1.6 * pow(max(dot(rd, -SHAFT), 0.0), 6.0);
+      vec3 ins = (uShaftC * (sh * ph + 0.024 * n) + warm * 0.09) * dt * uSigma;
+      gl_FragColor = vec4(ins, len);
+    }`,
+};
+// Lays the haze over the scene: sixteen taps, weighed by how near their depths are.
+export const HAZEMIX = {
+  uniforms: { tDiffuse: { value: null }, tHaze: { value: null }, tDepth: { value: null }, uProjInv: { value: null }, uSigma: { value: 0.02 }, uFar: { value: 90 } },
+  vertexShader: QUAD_VS,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse, tHaze, tDepth;
+    uniform mat4 uProjInv;
+    uniform float uSigma, uFar;
+    varying vec2 vUv;
+    void main() {
+      vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, texture2D(tDepth, vUv).r * 2.0 - 1.0, 1.0);
+      float len = length(v.xyz / v.w);
+      ivec2 sz = textureSize(tHaze, 0), b = ivec2(floor(vUv * vec2(sz) - 0.5)) - 1;
+      vec4 s = vec4(0.0);
+      for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+        vec4 h = texelFetch(tHaze, clamp(b + ivec2(x, y), ivec2(0), sz - 1), 0);
+        s += vec4(h.rgb, 1.0) / (0.02 + abs(h.a - len) / len);
       }
-      ins += warm * dens * 0.05 * uWarm;
-      gl_FragColor = vec4(c * T + ins, 1.0);
+      gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb * exp(-uSigma * min(len, uFar)) + s.rgb / s.a, 1.0);
     }`,
 };
 

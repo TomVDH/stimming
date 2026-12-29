@@ -16,7 +16,7 @@ Tom, 2026-11-10: "we will use bundled shaders to quickly pump out responsive and
 - **Responsive.** `shared/detail.js` joins the site quality (`shared/stim.js`) with a slow-frame watch into one level: High, Standard or Low.
   It gives the pixel ratio, and each bundle maps the level to its budget (`waterDetail`, `wetGlassDetail`). Low trims shader work; Standard and High differ in resolution only.
 - **Fast to use.** `shared/environment.js` is the runner. A new raw WebGL2 toy gives one GLSL function for its scene and gets the whole frame.
-  `fxlab/` runs on it: the harbour is one scene, and Open sea is a second one in thirty lines.
+  `shaderbench/` runs on it: the harbour is one scene, and Open sea is a second one in thirty lines.
 
 ## The runner
 
@@ -64,7 +64,7 @@ Do not require one effect to equal one ES module. A useful effect may be one mod
 - The JS helper imports nothing. No shared module imports three.
 - Out of scope: the three TSL toys (`galaxy`, `fire`, `ink`). GLSL strings do not reach them.
 
-One dev page shows and tests every module: `fxlab/` (noindex). It has two modes.
+One dev page shows and tests every module: `shaderbench/` (noindex). It has two modes.
 
 - **All effects** (the page opens here): one window scene with every shared shader stacked on it, run by `shared/environment.js`.
   The Scene buttons swap the place (Harbour, Open sea); the bundles and the controls stay.
@@ -212,7 +212,7 @@ Not shared, on purpose: split tone (two toys, two formulas), letterbox (two toys
 
 ### Lens flare: how a toy adopts it
 
-`fxlab/` shows the exact B source for each copy; paste it from there.
+`shaderbench/` shows the exact B source for each copy; paste it from there.
 
 | Toy | Copy today | Replace with |
 |---|---|---|
@@ -236,7 +236,7 @@ Tom, 2026-11-22: "dont alter look of current adopters".
 - A new flare uses `flBuoy()`. A raw WebGL2 toy calls it in its shader; a three.js toy with many lights uses `new ShaderPass(flarePass({ slots: buoySlots(n) }))`.
 - `flRingTap()` gives the nine depth taps round the light. The toy tests its own depth, because each toy stores depth its own way.
 - `flareFade()` and `flareEdge()` fade a light with distance and at the frame edge, as Buoy Business does.
-- fxlab: the Buoy Business copy and `spike-flare-buoy.html` (Havoc, `flFlare()`, `flBuoy()` side by side).
+- fxlab: the Buoy Business copy and `spikes/flare-buoy.html` (Havoc, `flFlare()`, `flBuoy()` side by side).
 
 Rules:
 
@@ -279,7 +279,7 @@ Toys are named by folder. "K2" is the night-scene kit that Night viaduct built a
 | Rain and snow in the air | `viaduct` (K2 precipitation), `canal`, `trainride`, `window`, `rain`, `frietkot`, `washline` | 7, all different | `viaduct/src/port.ts`. Havoc `src/view/aqua/weatherfx.js`: each drop's place is a function of seed and time | A screen version is built: `shared/precip.js`. World particles lit by lamps: `shared/precipfield.js` (Whiteout; Frietkot next). Other toys keep their own unless Tom moves them |
 | Clouds | `window` (`shared/cloudnoise.js`, a volume), `fireworks`, `flock`, `trainride`, `washline`, `windfarm`, `walker`; volumes in `railgun`, `tornado`, `wires` | 7, all different; the two-lobe phase in 4 | None. Each toy's clouds are its own look | A common deck is built: `skClouds()` in `shared/sky.js`. The two-lobe phase is built: `clPhase()` in `shared/clouds.js` (`railgun` uses it; `window` and `tornado` adopt later). Toys keep their own clouds unless Tom moves them |
 | Light shafts | `walker` `HAZE_FS`, `frietkot`, `sunbeam`, `pins`; under clouds: `railgun`, `wires` | 4 own, 2 shared | `railgun` `shaftSky` (Tom, 2026-11-22: the look for East Van Alley) | Built for cloud shadows: `shared/clouds.js` (`clShaftLook`, `clShaftsField`, `clShaftGate`). The look is common; each toy gives its own occlusion source. The four own shafts stay |
-| Caustics | `pool`, `beer`, `snow` | 3 | `pool`. Havoc `causticWeb` (`sea.js:186`) | S. Low demand |
+| Caustics | `pool`, `beer`, `snow` | 3 | `pool`. Havoc `causticWeb` (`sea.js:186`) | Built for raw WebGL2: `shared/caustics.ts`. `pool` uses it |
 | Box fog | Havoc only: `src/view/aqua/boxfog.js` | 0. It could suit `sunbeam`, `windfarm` | Havoc | S. Low demand |
 
 In three or more toys today: lens flare, grade, output, noise, night sky, height haze, bloom, water, water mirror, orbs, rain and snow, clouds, light shafts, caustics, and the tilt-shift blur.
@@ -299,7 +299,7 @@ A port reads the TSL and writes the same math in GLSL. Havoc stays read-only.
 | Sea extras: rain rings, moon glade, wind slicks, lamp glints | `src/view/aqua/sea.js:567` to `716` | Later, as water options |
 | Searchlight on water | `hvc-xtcm` | Wait: Havoc has not built it |
 | Weather: analytic rain and snow | `src/view/aqua/weatherfx.js` | Yes, with rain and snow |
-| Caustic web | `src/view/aqua/sea.js:186` | Later; three toys only |
+| Caustic web | `src/view/aqua/sea.js:186` | No: `shared/caustics.ts` traces the light through the water |
 | Box fog | `src/view/aqua/boxfog.js` | Later; no toy needs it today |
 
 ## Share first

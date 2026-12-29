@@ -12,6 +12,7 @@ import { HEMI_I, hemi } from './hill.ts';
 import { buildStarEnv, lensGeometry, makeGlassMaterial, type LensShape } from './hero-glass.ts';
 import { TUBE_REST_ALT } from './observatory.ts';
 import { AXES_UP, D_OFF, flipPose, targetPose, TUBE_SHIFT, type Pose } from '../core/clearance.ts';
+import { FLIP_MS, flipFraction, flipSlit, slitOffset } from '../core/mount.ts';
 
 /* ---------- the hero scope: a long refractor on a German equatorial mount ---------- */
 // Only the cuts show this model.
@@ -22,8 +23,9 @@ import { AXES_UP, D_OFF, flipPose, targetPose, TUBE_SHIFT, type Pose } from '../
 export type HeroScope = {
   root: Group;
   glass: Mesh;
-  // Returns true when a flip over the pole starts.
-  setTube(alt: number, az: number): boolean;
+  // A new sequence starts at its own pose.
+  setTube(alt: number, az: number, now?: number, snap?: boolean): boolean;
+  readonly slitOffset: number;
   // Advances a running flip. Returns true while it still runs.
   step(now: number): boolean;
   // The joint groups, for the clearance check.
@@ -59,8 +61,6 @@ const AXES_Y = SCOPE_TURN + AXES_UP;
 const DEC_FACE = 0.215;
 // The saddle plate's thickness on that flange.
 const PLATE = 0.03;
-// The flip over the pole takes this long, in milliseconds.
-const FLIP_MS = 1600;
 // The worm's place on the polar housing.
 // The thread reaches 0.026 m; at 0.25 m it clears the teeth.
 const WORM_Y = -0.905, WORM_Z = 0.25;
@@ -1054,10 +1054,11 @@ export function buildHeroScope(size: number): HeroScope {
   // The pose on screen: RA unwrapped, the dec angle, and the side in use.
   // Side +1 puts the tube east of the pier, -1 west.
   let pose = { ra: 0, dec: 0, side: 0 };
-  let flip: { from: Pose; to: Pose; t0: number } | null = null;
+  let flip: { from: Pose; to: Pose; t0: number; slitFrom: number } | null = null;
+  let slit = 0, slitGoal = 0;
   let started = false;
-  // Writes a pose to the joints and the worm.
-  function apply(p: Pose): void {
+  function apply(p: Pose, now: number): void {
+    slit = flip ? flipSlit(flip.slitFrom, slitGoal, flipFraction(now - flip.t0)) : slitGoal;
     ra.rotation.y = p.ra;
     dec.rotation.x = p.dec;
     worm.rotation.x = -p.ra * WORM_RATIO;
@@ -1066,25 +1067,25 @@ export function buildHeroScope(size: number): HeroScope {
   // The pose on screen now; mid-flip, it lies on the path between the two poses.
   function current(now: number): Pose {
     if (!flip) return pose;
-    const s = Math.min(1, (now - flip.t0) / FLIP_MS);
-    return flipPose(flip.from, flip.to, s);
+    return flipPose(flip.from, flip.to, flipFraction(now - flip.t0));
   }
   // Points the tube at alt and az in degrees, as Dome.setTube does.
   // Azimuth runs from north through east.
   // The tube rides on the side of the target's hour angle.
   // A change of side flips the mount over the pole, over FLIP_MS.
   // Returns true while the flip runs.
-  function setTube(alt: number, az: number): boolean {
-    const now = performance.now();
-    const from = started ? current(now) : null;
+  function setTube(alt: number, az: number, now = performance.now(), snap = false): boolean {
+    if (snap) { started = false; flip = null; }
+    const from = current(now);
+    slitGoal = slitOffset(alt, az);
     // The RA angle is unwrapped near the pose on screen, so it never jumps.
     // The side keeps the counterweight down; core/clearance.ts holds the rule.
-    const to = targetPose(alt, az, from ? from.ra : 0);
+    const to = targetPose(alt, az, started ? from.ra : 0);
     const side = to.side;
     if (!started) {
       started = true;
       pose = to;
-      apply(to);
+      apply(to, now);
       return false;
     }
     // A flip that has run its time ends here.
@@ -1095,19 +1096,18 @@ export function buildHeroScope(size: number): HeroScope {
     // Same side: the flip keeps its start and follows the target.
     if (flip && side === flip.to.side) {
       flip.to = to;
-      apply(current(now));
+      apply(current(now), now);
       return true;
     }
     if (!flip && side === pose.side) {
       pose = to;
-      apply(to);
+      apply(to, now);
       return false;
     }
     // A new side starts a flip from the pose on screen.
-    const start = current(now);
-    flip = { from: start, to, t0: now };
+    flip = { from, to, t0: now, slitFrom: slit };
     pose = { ...to };
-    apply(start);
+    apply(from, now);
     return true;
   }
   // Advances a running flip. Returns true while it still runs.
@@ -1116,16 +1116,17 @@ export function buildHeroScope(size: number): HeroScope {
     if (now - flip.t0 >= FLIP_MS) {
       pose = flip.to;
       flip = null;
-      apply(pose);
+      apply(pose, now);
       return false;
     }
-    apply(current(now));
+    apply(current(now), now);
     return true;
   }
   setTube(TUBE_REST_ALT, 0);
   let env: Texture | null = null;
   return {
-    root, glass, setTube, step, parts: { mount, polar, ra, dec, tube, worm, knob },
+    root, glass, setTube, step, get slitOffset() { return slit; },
+    parts: { mount, polar, ra, dec, tube, worm, knob },
     setSky: G.setSky, setTarget: G.setTarget, setSlit: G.setSlit,
     setStars(stars) {
       env?.dispose();

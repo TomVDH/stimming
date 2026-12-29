@@ -6,15 +6,15 @@ type: task
 priority: normal
 tags:
     - tier:t2
-    - lane:kimi-a
+    - lane:claude
     - strand:r187
     - shelf:main
 created_at: 2026-12-08T05:20:45Z
-updated_at: 2026-12-08T05:21:42Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm
 blocked_by:
     - stimming-mk2z
-    - stimming-nep3
+    - stimming-3d02
 ---
 
 Move Fruit slice to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.

@@ -79,7 +79,7 @@ export function gust(s: TarpSim, x: number, y: number, dx: number, dy: number, p
 
 // The wind at a place on the face: along x, up, and out of the face.
 const wOut = [0, 0, 0];
-function windAt(s: TarpSim, x: number, y: number) {
+function faceWind(s: TarpSim, x: number, y: number) {
   const t = s.t, U = s.wind * s.level;
   // A slow swell lifts and drops the whole wind.
   const swell = 0.72 + 0.28 * Math.sin(t * 0.41 + 0.6) * Math.sin(t * 0.17 + 2.1) + 0.12 * Math.sin(t * 0.9 + x * 0.05);
@@ -119,7 +119,7 @@ function forces(s: TarpSim) {
     const l = Math.hypot(nx, ny, nz) || 1e-9, area = l * 0.5;
     nx /= l; ny /= l; nz /= l;
     // Both triangles of one grid cell share one wind sample.
-    if (i % 6 === 0) { const w = windAt(s, x[b], y[b]); wx = w[0]; wy = w[1]; wz = w[2]; }
+    if (i % 6 === 0) { const w = faceWind(s, x[b], y[b]); wx = w[0]; wy = w[1]; wz = w[2]; }
     const vx = wx - (x[a] - px[a] + x[b] - px[b] + x[c] - px[c]) * ih / 3;
     const vy = wy - (y[a] - py[a] + y[b] - py[b] + y[c] - py[c]) * ih / 3;
     const vz = wz - (z[a] - pz[a] + z[b] - pz[b] + z[c] - pz[c]) * ih / 3;

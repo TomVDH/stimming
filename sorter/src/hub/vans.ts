@@ -1,7 +1,7 @@
 // The van lane: vans, ramps, loaders and the two gates.
 // bays.ts gives each pose; this file sets the matrices.
 import {
-  BufferAttribute, Color, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial,
+  BufferAttribute, Color, CylinderGeometry, DynamicDrawUsage, ExtrudeGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial,
   PlaneGeometry, Shape, type BufferGeometry, type Material, type Scene,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,6 +11,8 @@ import { mats } from '../hall/surfaces.ts';
 import { HALL } from './flow.ts';
 import { tugShape } from './cages.ts';
 import { BAY, ROAD, VAN, bayZ, loaderAt, toneOf, vanAt, vanPose, way } from './bays.ts';
+import { numberCopies, onPack, sendCopies } from './pack.ts';
+import type { View } from './view.ts';
 
 // The gates in the two end walls.
 const GATE = { w: 4.4, h: 4.2, wall: HALL.near + 4 };
@@ -122,50 +124,62 @@ function moving(scene: Scene, geo: BufferGeometry, mat: Material, count: number)
   scene.add(mesh);
   return mesh;
 }
-const fleet: { body?: InstancedMesh, doors?: InstancedMesh, wheels?: InstancedMesh, lamps?: InstancedMesh, under?: InstancedMesh, loaders?: InstancedMesh } = {};
+type Part = 'body' | 'doors' | 'wheels' | 'lamps' | 'under' | 'loaders';
+let fleet: Record<Part, InstancedMesh>;
+// The parts with stains keep their numbers when other vans leave the picture.
+const own: Partial<Record<Part, InstancedBufferAttribute>> = {};
 
 const LAMP = { head: new Color(0xfff2d6), idle: new Color(0x44484c), tail: new Color(0x6e120e), brake: new Color(0xf0281c), dark: new Color(0x2e0a08) };
-const pose = vanPose(), spotOf = way(), van = new Matrix4(), part = new Matrix4(), turn = new Matrix4(), away = new Matrix4().makeTranslation(0, -100, 0);
+const pose = vanPose(), spotOf = way(), van = new Matrix4(), part = new Matrix4(), turn = new Matrix4();
 // The doors fold back along the sides.
 const FOLD = 4.5;
 
-export function setVans(run: number) {
+// Lists the vans and the loaders in view, and sets their matrices.
+function packVans(view: View, run: number) {
   const { body, doors, wheels, lamps, under: dark, loaders } = fleet;
-  if (!body || !doors || !wheels || !lamps || !dark || !loaders) return;
+  let n = 0, tugs = 0;
   for (let b = 0; b < BAY.count; b++) {
     for (const v of [0, 1]) {
       const i = b * 2 + v;
       vanAt(b, v, run, pose);
-      if (!pose.shown) {
-        body.setMatrixAt(i, away); dark.setMatrixAt(i, away);
-        for (let k = 0; k < 2; k++) doors.setMatrixAt(i * 2 + k, away);
-        for (let k = 0; k < 4; k++) { wheels.setMatrixAt(i * 4 + k, away); lamps.setMatrixAt(i * 4 + k, away); }
-        continue;
-      }
+      // The ball holds the body, the open doors and the soft shadow.
+      if (!pose.shown || !view.sees(pose.x + 1.6 * Math.sin(pose.yaw), 1.4, pose.z + 1.6 * Math.cos(pose.yaw), 4.5)) continue;
       van.makeRotationY(pose.yaw).setPosition(pose.x, 0, pose.z);
-      body.setMatrixAt(i, van); dark.setMatrixAt(i, van);
+      body.setMatrixAt(n, van); dark.setMatrixAt(n, van);
+      body.setColorAt(n, c.setHex(TONES[toneOf(b, v)]));
+      own.body!.setX(n, i);
       for (let k = 0; k < 2; k++) {
         const left = k === 0, open = pose.door * FOLD;
         part.makeRotationY(left ? open : Math.PI - open).setPosition((left ? -1 : 1) * (HALF - 0.01), 0, TAIL - 0.03);
-        doors.setMatrixAt(i * 2 + k, part.premultiply(van));
+        doors.setMatrixAt(n * 2 + k, part.premultiply(van));
+        doors.setColorAt(n * 2 + k, c);
+        own.doors!.setX(n * 2 + k, i * 2 + k);
       }
       for (let k = 0; k < 4; k++) {
         const side = k & 1 ? 1 : -1, front = k > 1;
         part.makeRotationX(pose.roll / TYRE % (Math.PI * 2));
         if (front) part.premultiply(turn.makeRotationY(pose.steer));
         part.setPosition(side * (front ? 0.96 : HALF - 0.09), TYRE, front ? VAN.base : 0);
-        wheels.setMatrixAt(i * 4 + k, part.premultiply(van));
+        wheels.setMatrixAt(n * 4 + k, part.premultiply(van));
+        own.wheels!.setX(n * 4 + k, i * 4 + k);
         part.makeScale(front ? 0.36 : 0.24, front ? 0.17 : 0.1, 0.05).setPosition(side * (front ? 0.8 : 0.95), front ? 0.82 : 0.45, front ? FRONT + 0.01 : TAIL - 0.03);
-        lamps.setMatrixAt(i * 4 + k, part.premultiply(van));
+        lamps.setMatrixAt(n * 4 + k, part.premultiply(van));
         const on = pose.speed !== 0;
-        lamps.setColorAt(i * 4 + k, front ? (on ? LAMP.head : LAMP.idle) : pose.brake ? LAMP.brake : on ? LAMP.tail : LAMP.dark);
+        lamps.setColorAt(n * 4 + k, front ? (on ? LAMP.head : LAMP.idle) : pose.brake ? LAMP.brake : on ? LAMP.tail : LAMP.dark);
       }
+      n++;
     }
     loaderAt(b, run, spotOf);
-    loaders.setMatrixAt(b, part.makeRotationY(spotOf.yaw).setPosition(spotOf.x, spotOf.y, spotOf.z));
+    if (!view.sees(spotOf.x, spotOf.y + 0.1, spotOf.z, 0.8)) continue;
+    own.loaders!.setX(tugs, b);
+    loaders.setMatrixAt(tugs++, part.makeRotationY(spotOf.yaw).setPosition(spotOf.x, spotOf.y, spotOf.z));
   }
-  for (const m of [body, doors, wheels, lamps, dark, loaders]) m.instanceMatrix.needsUpdate = true;
-  lamps.instanceColor!.needsUpdate = true;
+  for (const [name, count] of [['body', n], ['under', n], ['doors', n * 2], ['wheels', n * 4], ['lamps', n * 4], ['loaders', tugs]] as [Part, number][]) {
+    const mesh = fleet[name];
+    mesh.count = count;
+    mesh.visible = count > 0;
+    if (count) for (const a of [mesh.instanceMatrix, mesh.instanceColor, own[name]]) if (a) sendCopies(a, count);
+  }
 }
 
 function buildGates(scene: Scene) {
@@ -197,17 +211,21 @@ function buildGates(scene: Scene) {
 }
 
 export function buildVans(scene: Scene) {
-  fleet.under = moving(scene, new PlaneGeometry(3.5, 6.9).rotateX(-Math.PI / 2).translate(0, 0.03, VAN.long / 2 - VAN.tail), under, COUNT);
-  fleet.body = moving(scene, bodyShape(), enamel, COUNT);
-  fleet.doors = moving(scene, doorShape(), enamel, COUNT * 2);
-  fleet.wheels = moving(scene, wheelShape(), matte, COUNT * 4);
-  fleet.lamps = moving(scene, BOX, lampMat, COUNT * 4);
-  fleet.loaders = moving(scene, tugShape(), matte, BAY.count);
-  for (let i = 0; i < COUNT; i++) {
-    c.setHex(TONES[toneOf(i >> 1, i & 1)]);
-    fleet.body.setColorAt(i, c);
-    for (let k = 0; k < 2; k++) fleet.doors.setColorAt(i * 2 + k, c);
-  }
-  copies(scene, rampShape(), matte, Array.from({ length: BAY.count }, (_, b) => ({ x: BAY.turn, y: 0, z: bayZ(b), ry: BAY.lean })));
+  enamel.userData.own = matte.userData.own = true;
+  fleet = {
+    under: moving(scene, new PlaneGeometry(3.5, 6.9).rotateX(-Math.PI / 2).translate(0, 0.03, VAN.long / 2 - VAN.tail), under, COUNT),
+    body: moving(scene, bodyShape(), enamel, COUNT),
+    doors: moving(scene, doorShape(), enamel, COUNT * 2),
+    wheels: moving(scene, wheelShape(), matte, COUNT * 4),
+    lamps: moving(scene, BOX, lampMat, COUNT * 4),
+    loaders: moving(scene, tugShape(), matte, BAY.count),
+  };
+  for (const name of ['body', 'doors', 'wheels', 'loaders'] as const) own[name] = numberCopies(fleet[name].geometry, fleet[name].count).setUsage(DynamicDrawUsage) as InstancedBufferAttribute;
+  // The colour lists must stand before the shaders compile.
+  for (const name of ['body', 'doors', 'lamps'] as const) for (let i = 0; i < fleet[name].count; i++) fleet[name].setColorAt(i, LAMP.idle);
+  onPack(packVans, true);
+  const ramp = rampShape();
+  numberCopies(ramp, BAY.count);
+  copies(scene, ramp, matte, Array.from({ length: BAY.count }, (_, b) => ({ x: BAY.turn, y: 0, z: bayZ(b), ry: BAY.lean })));
   buildGates(scene);
 }

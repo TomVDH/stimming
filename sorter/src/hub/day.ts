@@ -3,7 +3,11 @@ import { Color, Vector3 } from 'three';
 import { dayClock } from '../../../shared/daytime.js';
 import { renderer } from '../setup.ts';
 import { fill, key, scene } from './build.ts';
-import { leanShafts, showShafts, skyMats } from '../hall/roof.ts';
+import { skyMats } from '../hall/roof.ts';
+import { AIR, air, SHAFT } from './air.ts';
+import { dust } from './dust.ts';
+import { setLamplight } from './lamplight.ts';
+import { setGlow } from './glow.ts';
 import { cut, SHOTS } from './cuts.ts';
 
 export const TIMES = { dawn: 7.2, day: 11.5, dusk: 16.8, night: 23 };
@@ -11,7 +15,7 @@ export type TimeId = keyof typeof TIMES;
 export const isTime = (v: string | null): v is TimeId => !!v && v in TIMES;
 export const clock = dayClock({ hour: TIMES.dusk });
 // Gains the Dev sheet edits.
-export const GAIN = { sun: 3.1, fill: 1.15, shafts: 0.035, glass: 1 };
+export const GAIN = { sun: 3.1, fill: 1.15, glass: 1 };
 
 const rgb = (hex: number) => new Color(hex);
 const WARM = rgb(0xff9a48), NOON = rgb(0xfff3e2), MOONLIGHT = rgb(0x7f9bd8);
@@ -31,12 +35,12 @@ export function followShadow(at: { x: number, z: number } | null) {
 }
 // Fits the shadow map to the view: a near view gets fine shadows.
 export function fitShadow() {
-  const s = SHOTS[cut.at];
+  const s = SHOTS[cut.at], area = focus ? undefined : s.area;
   const near = focus ?? (Math.hypot(s.eye[0] - s.look[0], s.eye[2] - s.look[2]) < 20 ? { x: s.look[0], z: s.look[2] } : null);
   const close = !!near;
-  const [x0, x1, z0, z1] = near
+  const [x0, x1, z0, z1] = area ?? (near
     ? [near.x - 22, near.x + 22, near.z - 24, near.z + 26]
-    : [-72, 72, -230, 46];
+    : [-72, 72, -230, 46]);
   at.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   key.target.position.copy(at);
   key.position.copy(at).addScaledVector(dir, 1400);
@@ -75,11 +79,20 @@ export function applyDay() {
   skyMats.glass.color.copy(GLASS_NIGHT).lerp(GLASS_DAY, d.day).lerp(GLASS_LOW, low * 0.85).multiplyScalar(GAIN.glass * (1 + d.day * 0.6));
   const lamps = ramp(0.15, 0.85, d.lamps);
   skyMats.lamp.color.setRGB(0.95, 0.97, 1).multiplyScalar(0.18 + 1.9 * lamps);
-  skyMats.pool.opacity = 0.08 + 0.75 * lamps;
-  skyMats.shaft.color.copy(key.color);
-  skyMats.shaft.opacity = GAIN.shafts * d.day * ramp(0.05, 0.3, d.sun[1]) * (1 + low * 0.7);
-  showShafts(skyMats.shaft.opacity > 0.004);
+  setLamplight(lamps);
+  setGlow(lamps);
+  // The painted pools go when the real light comes.
+  skyMats.pool.opacity = 0.08 * (1 - lamps);
+  // Moonlight gives half of the day's shafts.
+  const beam = Math.max(0.5 * (1 - d.day), d.day * ramp(0.05, 0.3, d.sun[1]) * (1 + low * 0.5));
+  air.uAirSun.value.set(dir.x, dir.y, dir.z, 8 * SHAFT.gain * beam);
+  air.uAirGlow.value.setFromColor(key.color);
+  air.uAirLamp.value.set(0.95, 0.97, 1).multiplyScalar(0.035 * AIR.cones * lamps);
+  air.uAirLook.value.set(AIR.streaks, Math.max(1, AIR.reach));
+  // Dust takes the light of the sun and of the room, as a matt surface does.
+  dust.uDustSun.value.copy(dir);
+  dust.uDustKey.value.copy(key.color).multiplyScalar(key.intensity / Math.PI);
+  dust.uDustFill.value.copy(fill.color).multiplyScalar(fill.intensity / Math.PI + 0.3 * scene.environmentIntensity);
   skyMats.stars.opacity = d.stars;
-  leanShafts([dir.x, dir.y, dir.z]);
   fitShadow();
 }

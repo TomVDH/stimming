@@ -569,7 +569,7 @@ function finishDrawing() {
   const bytes = drawing(stroke);
   if (!bytes || !U) { drawMode(true); return; }
   const texture = U.uSketch.value;
-  texture.image.data.set(bytes);
+  texture.image.data!.set(bytes);
   texture.needsUpdate = true;
   hasSketch = true;
   drawMode(false);

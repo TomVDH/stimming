@@ -6,7 +6,7 @@ import { segs } from '../crack/cracks.ts';
 export function fitView() {
   const size=game.wallMat.uniforms.uViewSize.value;
   if (!game.viewTexture) return size.set(0,0);
-  const {width,height}=game.viewTexture.image, aspect=width/height;
+  const {width,height}=game.viewTexture.image as HTMLCanvasElement, aspect=width/height;
   const h=Math.max(game.PH*1.26,game.PW*1.12/aspect)*(1-WALLZ/game.homeZ);
   size.set(h*aspect,h);
 }

@@ -1,14 +1,19 @@
-// Night catapult, step 1: the blockout.
-// The carrier model, a grey jet on the bow catapult, Jet hover's exhaust, a flat sea.
+// Night catapult: the blockout.
+// The carrier model, a Su-57 on the bow catapult, Jet hover's exhaust, a flat sea.
 // Ship space: metres, the flight deck at y 0, the bow toward +x, starboard toward +z.
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { initPage, whenVisible, pageReady, stage as mark, reduced, onReducedChange } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { detail } from '../../shared/detail.js';
-import { createFire } from '../gas.js';
+import { createJet } from '../../shared/jet.js';
+import { JET_FX } from '../../shared/jet-fx.js';
+import { fxRows } from '../../shared/fxrows.js';
+import { fxStored } from '../../shared/fx-presets.js';
 import { makePlumes, makePost } from '../fx.js';
 import { curl, loadModel } from '../load.js';
+import { makeDeckLights, makeNavLights, makeTrackLights } from './navlights.ts';
+import { makeCuts } from './cuts.ts';
 mark('libs');
 
 const ID = 'catapult';
@@ -31,8 +36,15 @@ const CAT = { z: 1.5, x0: 80, bow: 166 };
 /* ---------- the camera ---------- */
 // The eye stands on the deck aft of abeam, on the island side.
 // The shot runs left to right across the frame, toward the bow.
-// Dev rows move it; the values do not persist yet.
-const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55 };
+// Dev rows and the free camera move it; the values do not persist yet.
+// key: the gain on the moon and the sky; a ship frame of the cuts raises it.
+const CAM = { x: 62, y: 2.2, z: 18, lx: 82, ly: 2.4, lz: 0, fov: 55, key: 1 };
+const CAM_HOME = { ...CAM };
+// The free camera (?dev): a drag turns the view, Shift and a drag slide the eye, the wheel moves it along the view.
+let free = false;
+// The camera cuts run the view while the free camera is off.
+let cutsOn = true;
+const cuts = makeCuts();
 
 /* ---------- the engine and the launch ---------- */
 // phase: wait on the catapult, then the shot, then the gap before the next jet.
@@ -42,17 +54,25 @@ const eng = { rpm: IDLE, hand: false, key: false };
 const jet = { phase: 'wait' as Phase, x: 0, v: 0, y: 0, pitch: 0, t: 0 };
 // The catapult pulls at about 3 g over its stroke.
 const CAT_A = 30;
+// The Su-57 model: its nozzle exits lie at z 7.3, y 0.5, x 1.37 either side.
+const SU_DX = -1.1, SU_NOZ_Y = 0.5;
 // The jet's nozzles sit 8.4 m aft of its reference point.
-const NOZ_DX = -8.4, NOZ_Y = 1.9, NOZ_DZ = 0.62;
+const NOZ_DX = SU_DX - 7.3, NOZ_DZ = 1.37;
+// The nozzle height over the deck; the model's wheels set it.
+let NOZ_Y = 1.9;
+// The nose gear, where the shuttle pulls, lies 3.3 m ahead of the reference point.
+const GEAR_DX = 3.3;
 
 /* ---------- the exhaust recipe ---------- */
-// Jet hover's flight values (2026-12-06): Tom's jet defaults, a long clean flame.
-const tune = {
-  xLen: 9, xR: 0.66, xSpread: 0.15, xFeather: 1, xSpeed: 6, xRibW: 0.16, xRibbon: 0.5, xDia: 5, xTurb: 0.5, xBright: 1, exHeat: 1,
-  xSoot: 0.25, sDark: 0.4, sLife: 4.2, xSSpeed: 1.45, sGlow: 4.3,
-  heatK: 5.65, bendK: 2.75, capK: 20, heatBlur: 0.9, shimSize: 0.1, hSpeed: 1, hFlow: 1, flute: 3.2, fluteW: 1, fluteLen: 0.65,
-  gasBlur: 1, gasK: 1, occK: 1, bloom: 1, grain: 1, expo: 1,
-};
+// The shared Jet exhaust's knobs (shared/jet-fx.ts), in this toy's trim.
+// The trim is Jet hover's flight values (2026-12-06): a long clean flame.
+const JET_KEYS = ['len', 'r0', 'spread', 'feather', 'bright', 'heat', 'speed', 'turb', 'dia', 'sAmount', 'sDark', 'sLife', 'sSpeed', 'sGlow',
+  'gasK', 'gasBlur', 'occK', 'heatK', 'bendK', 'capK', 'heatBlur', 'hFlow', 'shimSize', 'flute', 'fluteW', 'fluteLen'] as const;
+const TRIM = { len: 9, r0: 0.66, spread: 0.15, sAmount: 0.25, shimSize: 0.1 };
+// Order: the module's defaults, this toy's trim, then the stored Dev rows.
+const tune: Record<string, number> = { ...JET_FX.defaults, ...TRIM, ...fxStored(ID, 'jet', [...JET_KEYS]),
+  // The toy's own: the drawn ribbons, the shimmer's speed, bloom, grain, exposure.
+  ribW: 0.16, ribbon: 0.5, hSpeed: 1, bloom: 1, grain: 1, expo: 1 };
 
 /* ---------- the page ---------- */
 const ui = initPage({ id: ID, bar: {
@@ -68,26 +88,67 @@ const ui = initPage({ id: ID, bar: {
     ['space', 'Hold Space to do the same'],
   ],
   dev: [
-    camRow('x', 'Eye along the deck (m)', -60, 160, 0.5),
-    camRow('z', 'Eye across the deck (m)', -40, 40, 0.5),
-    camRow('y', 'Eye height (m)', 0.5, 60, 0.1),
-    camRow('lx', 'Look at, along (m)', 0, 400, 1),
-    camRow('ly', 'Look at, height (m)', -20, 40, 0.1),
-    camRow('lz', 'Look at, across (m)', -40, 40, 0.5),
+    { id: 'cam-free', label: 'Free camera', type: 'toggle' as const, value: false, group: 'Camera',
+      hint: 'Drag turns the view. Shift and drag slides the eye. The wheel moves along the view.',
+      onToggle: (on: boolean) => { free = on; CAM.key = 1; stage.classList.toggle('free', on); eng.hand = false; touch(); } },
+    { id: 'cam-cuts', label: 'Camera cuts', type: 'toggle' as const, value: true, group: 'Camera',
+      hint: 'The view cuts between fixed frames. Off: the rows below set the view.',
+      onToggle: (on: boolean) => { cutsOn = on; CAM.key = 1; touch(); } },
+    { id: 'cam-next', label: 'Cut', type: 'button' as const, text: 'Next cut', group: 'Camera',
+      onClick: () => { cuts.next(); touch(); } },
+    camRow('x', 'Eye along (m)', -260, 400, 0.1),
+    camRow('z', 'Eye across (m)', -200, 200, 0.1),
+    camRow('y', 'Eye height (m)', -15, 120, 0.1),
+    camRow('lx', 'Look along (m)', -400, 600, 0.1),
+    camRow('ly', 'Look height (m)', -60, 120, 0.1),
+    camRow('lz', 'Look across (m)', -300, 300, 0.1),
     camRow('fov', 'Lens (deg)', 8, 70, 0.5),
+    { id: 'cam-copy', label: 'View', type: 'button' as const, text: 'Copy view JSON', group: 'Camera',
+      onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
+    { id: 'cam-home', label: 'Camera', type: 'button' as const, text: 'Reset', group: 'Camera',
+      onClick: () => { Object.assign(CAM, CAM_HOME); camRows(); frame3(); touch(); } },
+    ...fxRows(JET_FX, tune, () => { if (ready) applyTune(); touch(); }, { only: JET_KEYS }),
   ],
 } });
 function camRow(id: keyof typeof CAM, label: string, min: number, max: number, step: number) {
   return { id: `cam-${id}`, label, type: 'slider' as const, min, max, step, value: CAM[id], group: 'Camera',
     onInput: (v: number) => { CAM[id] = v; frame3(); touch(); } };
 }
+const CAM_KEYS = ['x', 'y', 'z', 'lx', 'ly', 'lz', 'fov'] as const;
+// Shows the camera's values on its Dev rows.
+function camRows() {
+  for (const k of CAM_KEYS) ui.setting(`cam-${k}`)?.set(+CAM[k].toFixed(2));
+}
+function viewJSON() {
+  return JSON.stringify(Object.fromEntries(CAM_KEYS.map(k => [k, +CAM[k].toFixed(2)])));
+}
+// Turns the view about the eye: yaw about the deck's up, then pitch.
+function camTurn(dx: number, dy: number) {
+  const vx = CAM.lx - CAM.x, vy = CAM.ly - CAM.y, vz = CAM.lz - CAM.z;
+  const d = Math.hypot(vx, vy, vz) || 1;
+  const k = (CAM.fov * Math.PI / 180) / Math.max(1, cssH);
+  const yaw = Math.atan2(vz, vx) - dx * k;
+  const pitch = clamp(Math.asin(vy / d) + dy * k, -1.5, 1.5);
+  CAM.lx = CAM.x + d * Math.cos(pitch) * Math.cos(yaw);
+  CAM.ly = CAM.y + d * Math.sin(pitch);
+  CAM.lz = CAM.z + d * Math.cos(pitch) * Math.sin(yaw);
+}
+// Slides the eye and its look-at point: across the view, up, and along it.
+function camSlide(right: number, up: number, ahead: number) {
+  const vx = CAM.lx - CAM.x, vy = CAM.ly - CAM.y, vz = CAM.lz - CAM.z;
+  const d = Math.hypot(vx, vy, vz) || 1, h = Math.hypot(vx, vz) || 1;
+  const mx = right * (-vz / h) + ahead * vx / d;
+  const my = up + ahead * vy / d;
+  const mz = right * (vx / h) + ahead * vz / d;
+  CAM.x += mx; CAM.lx += mx; CAM.y += my; CAM.ly += my; CAM.z += mz; CAM.lz += mz;
+}
 const introDone = playIntro({ ready: pageReady() });
 
 /* ---------- three ---------- */
 // The renderer's private loop: this page owns every frame.
 type Anim = { stop(): void; nodes: { nodeFrame: { update(): void } } };
-type Fire = ReturnType<typeof createFire>;
-// The JSDoc in gas.js lists Fire's uniforms only, not Jet hover's additions.
+type Fire = ReturnType<typeof createJet>;
+// The JSDoc in shared/jet.ts lists Fire's uniforms only, not Jet hover's additions.
 // This view types every uniform that the toy sets.
 type UN = { value: number };
 type U2 = { value: THREE.Vector2 };
@@ -118,6 +179,7 @@ let volF: Vol;
 let steam: Fire;
 let su: GasU;
 let P: Plume[] = [];
+const nav = makeNavLights();
 let ready = false;
 let cssW = 1, cssH = 1;
 const scene = new THREE.Scene();
@@ -130,6 +192,8 @@ const D = detail({ maxDpr: 1.5, budget: 2.2e6, steps: 3, settle: 2, onChange: ()
 const world = new THREE.Group();
 const jetGrp = new THREE.Group();
 const jbd = box(0.3, 4.2, 11, grey(0x4a4d52));
+const MOON_I = 0.35, SKY_I = 0.25;
+let moon: THREE.DirectionalLight, sky: THREE.HemisphereLight;
 const nozzleLamps: THREE.PointLight[] = [];
 const volLamps: THREE.PointLight[] = [];
 // The exhaust box: 16 m aft of the nozzles, 5 m tall, its floor on the deck.
@@ -143,6 +207,9 @@ const S_STEP = 0.25, S_ROWS = 3;
 let steamPts = 0;
 // The relative wind over the deck blows from the bow.
 const DECK_WIND = -5;
+// The steam thins at S_DISS; after the shot it thins faster, so the haze clears.
+const S_DISS = 0.6, S_CLEAR = 1.4;
+let clearK = 0;
 
 function grey(c: number, rough = 0.8) {
   return new THREE.MeshStandardNodeMaterial({ color: c, roughness: rough, metalness: 0.2 });
@@ -151,24 +218,18 @@ function box(w: number, h: number, d: number, m: THREE.Material) {
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 }
 
-// A grey stand-in jet: fuselage, wings, two canted fins, two nozzles.
-function buildJet() {
-  const body = grey(0x5a5f66), dark = grey(0x2a2c30, 0.5);
-  const fus = box(16.5, 1.7, 1.9, body); fus.position.set(0, 2.2, 0);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.95, 3.2, 12), body);
-  nose.rotation.z = -Math.PI / 2; nose.position.set(9.8, 2.2, 0);
-  const canopy = box(3, 0.7, 1, dark); canopy.position.set(5.5, 3.25, 0);
-  const wing = box(5, 0.25, 12.4, body); wing.position.set(-1.5, 2.0, 0);
-  const tail = box(2.6, 0.2, 6.4, body); tail.position.set(-6.8, 2.2, 0);
-  jetGrp.add(fus, nose, canopy, wing, tail);
-  for (const s of [-1, 1]) {
-    const fin = box(2.8, 2.6, 0.2, body); fin.position.set(-6.2, 3.9, s * 1.1); fin.rotation.x = s * 0.35;
-    const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 1.4, 16, 1, true), dark);
-    noz.rotation.z = Math.PI / 2; noz.position.set(NOZ_DX + 0.7, NOZ_Y, s * NOZ_DZ);
-    const gear = box(0.3, 1.4, 0.3, dark); gear.position.set(s > 0 ? 6.5 : -1.5, 0.7, s > 0 ? 0 : 2);
-    const gear2 = box(0.3, 1.4, 0.3, dark); gear2.position.set(-1.5, 0.7, -2);
-    jetGrp.add(fin, noz, gear, gear2);
-  }
+// The Su-57, gear down on the catapult.
+// Model frame: nose at -z, x to starboard, metres.
+function buildJet(model: THREE.Group) {
+  const body = new THREE.Group();
+  body.add(model);
+  body.rotation.y = -Math.PI / 2;
+  body.updateMatrixWorld(true);
+  // The wheels stand on the deck.
+  const low = new THREE.Box3().setFromObject(body).min.y;
+  body.position.set(SU_DX, -low, 0);
+  NOZ_Y = SU_NOZ_Y - low;
+  jetGrp.add(body);
   jetGrp.position.set(CAT.x0, 0, CAT.z);
   scene.add(jetGrp);
 }
@@ -191,11 +252,12 @@ function buildWorld() {
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = WATER_Y;
   world.add(sea);
-  const moon = new THREE.DirectionalLight(0x9fb4d8, 0.35);
+  moon = new THREE.DirectionalLight(0x9fb4d8, MOON_I);
   moon.position.set(800, 600, -500);
   world.add(moon, moon.target);
   scene.add(world);
-  scene.add(new THREE.HemisphereLight(0x1a2436, 0x020304, 0.25));
+  sky = new THREE.HemisphereLight(0x1a2436, 0x020304, SKY_I);
+  scene.add(sky);
   // Deck floodlights from the island, warm, aimed at the bow catapults.
   for (const [x, z, tx] of [[62, 30, 80], [110, 30, 135]] as const) {
     const s = new THREE.SpotLight(0xffc88a, 2500, 160, 0.55, 0.7, 2);
@@ -203,6 +265,30 @@ function buildWorld() {
     s.target.position.set(tx, 0, CAT.z);
     scene.add(s, s.target);
   }
+}
+
+// The deck number is flat triangles on the bow, in ship metres.
+const DECK_NO = { x0: 118, x1: 142, z0: -13, z1: 12, y0: 1.24, y1: 1.3 };
+
+// The ship carries no number: this drops the painted one from the deck.
+function dropDeckNumber(ship: THREE.Object3D) {
+  ship.updateWorldMatrix(true, true);
+  const mesh = ship.getObjectByName('Object_11') as THREE.Mesh | undefined;
+  const index = mesh?.geometry.index;
+  if (!mesh || !index) return;
+  const pos = mesh.geometry.attributes.position;
+  const v = new THREE.Vector3();
+  const d = DECK_NO;
+  const inside = (i: number) => {
+    v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+    return v.x > d.x0 && v.x < d.x1 && v.z > d.z0 && v.z < d.z1 && v.y > d.y0 && v.y < d.y1;
+  };
+  const keep: number[] = [];
+  for (let t = 0; t < index.count; t += 3) {
+    const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2);
+    if (!(inside(a) && inside(b) && inside(c))) keep.push(a, b, c);
+  }
+  mesh.geometry.setIndex(keep);
 }
 
 async function setup() {
@@ -221,12 +307,18 @@ async function setup() {
   stage.append(canvas);
 
   buildWorld();
-  buildJet();
   buildDeflector();
-  const ship = await loadModel(new URL('./carrier.glb', location.href).href);
+  const [ship, fighter] = await Promise.all([
+    loadModel(new URL('./carrier.glb', location.href).href),
+    loadModel(new URL('./su57.glb', location.href).href),
+  ]);
+  buildJet(fighter);
+  // The track lights end where the deck plate ends.
+  scene.add(nav.group, makeDeckLights(), makeTrackLights(CAT.x0 - 6, CAT.bow - 16, CAT.z));
   ship.scale.setScalar(MODEL_K);
   ship.position.y = -MODEL_DECK * MODEL_K;
   scene.add(ship);
+  dropDeckNumber(ship);
 
   // Two drawn plumes, the first exhaust from Jet hover.
   P = makePlumes(2);
@@ -235,7 +327,7 @@ async function setup() {
 
   // The exhaust: Jet hover's fine gas in flight trim, fed at the nozzles.
   const cell = Math.max(0.08, Math.cbrt(FBOX[0] * FBOX[1] * FBOX[2] / 420000));
-  gasF = createFire({ THREE, TSL, curl, renderer, grid: [Math.round(FBOX[0] / cell), Math.round(FBOX[1] / cell), Math.round(FBOX[2] / cell)], size: FBOX, center: FCENTER, pressure: 8, emitMax: 1 });
+  gasF = createJet({ THREE, TSL, curl, renderer, grid: [Math.round(FBOX[0] / cell), Math.round(FBOX[1] / cell), Math.round(FBOX[2] / cell)], size: FBOX, center: FCENTER, pressure: 8, emitMax: 1, diaJets: 2 });
   gu = gasF.u as unknown as GasU;
   const f = gu;
   f.emitTemperature.value = 0; f.emitDensity.value = 0; f.emitGain.value = 0;
@@ -267,7 +359,7 @@ async function setup() {
   }
   // The steam: the same gas, cold and white, fed from points along the slot.
   // About 285,000 cells of 0.3 m.
-  steam = createFire({ THREE, TSL, curl, renderer, grid: [280, 30, 34], size: SBOX, center: [0, SBOX[1] / 2, 0], pressure: 6, emitMax: 1200 });
+  steam = createJet({ THREE, TSL, curl, renderer, grid: [280, 30, 34], size: SBOX, center: [0, SBOX[1] / 2, 0], pressure: 6, emitMax: 1200, diaJets: 0 });
   su = steam.u as unknown as GasU;
   su.origin.value.set(S_AFT + SBOX[0] / 2, 0, CAT.z);
   for (let i = 0; i < 4; i++) { su.jetP[i].value.set(0, -100, 0); su.jetK[i].value.set(0, 0, 0, 0.4); }
@@ -277,7 +369,7 @@ async function setup() {
   su.buoyancy.value = 0.8; su.weight.value = 0;
   su.turbulence.value = 5; su.turbFrequency.value = 6; su.vorticity.value = 8;
   // The damping holds the wind's push to about 8 m/s, a cell a step.
-  su.velDamping.value = 0.6; su.cooling.value = 0.8; su.dissipation.value = 0.6; su.tMax.value = 2;
+  su.velDamping.value = 0.6; su.cooling.value = 0.8; su.dissipation.value = S_DISS; su.tMax.value = 2;
   su.smokeTint.value.setRGB(0.86, 0.88, 0.9); su.sunAlbedo.value.setRGB(0.9, 0.9, 0.92);
   // Night sky and deck glow keep the steam pale grey far from the floods.
   su.ambient.value.setRGB(0.3, 0.31, 0.35);
@@ -318,10 +410,10 @@ function applyTune() {
   f.glowGain.value = tune.sGlow;
   f.occFloor.value = 1; f.occMin.value = 0.06; f.occGain.value = 7 * tune.sDark;
   f.tailSoot.value = 0;
-  f.jetSpread.value = tune.xSpread;
-  f.turbulence.value = 1.5 * tune.xTurb; f.vorticity.value = 4 * tune.xTurb;
-  f.glowSpread.value = 5.5 - 2.5 * tune.xFeather;
-  f.intensity.value = 31 * tune.xBright;
+  f.jetSpread.value = tune.spread;
+  f.turbulence.value = 1.5 * tune.turb; f.vorticity.value = 4 * tune.turb;
+  f.glowSpread.value = 5.5 - 2.5 * tune.feather;
+  f.intensity.value = 31 * tune.bright;
   // Night: a cool key, a strong pull toward it, the moon lights the smoke.
   U.key.value.setRGB(0.72, 0.84, 1.1);
   U.pull.value = 0.35;
@@ -395,16 +487,22 @@ function step(dt: number) {
     jet.t += dt;
     if (jet.t > 3) nextJet();
   }
-  const busy = holding() || jet.phase !== 'wait' || Math.abs(tgt - eng.rpm) > 0.015;
+  // The burst hangs for 3 s, then the haze clears until the next jet waits.
+  const clr = (jet.phase === 'shot' && jet.t > 3) || jet.phase === 'gap' ? 1 : 0;
+  clearK += (clr - clearK) * (1 - Math.exp(-dt / 0.8));
+  su.dissipation.value = S_DISS + S_CLEAR * clearK;
+  const busy = holding() || jet.phase !== 'wait' || Math.abs(tgt - eng.rpm) > 0.015 || clearK > 0.02;
   const tdt = busy ? dt : amb;
   clock += tdt;
+  // A new cut sets the lens and shows its values in the Dev rows.
+  if (cutsOn && !free && cuts.update({ phase: jet.phase, t: jet.t, holding: holding(), x: jet.x, y: jet.y }, tdt, frozen ? 0 : 1, CAM)) { frame3(); camRows(); }
   flick = frozen && !busy ? 1 : 0.92 + 0.08 * Math.sin(clock * 37.0) * Math.sin(clock * 23.0 + 1.3) + 0.04 * Math.sin(clock * 61.0);
   pose();
   simAcc = Math.min(simAcc + tdt, SIM_DT * 2);
   while (simAcc >= SIM_DT) {
     gasClock = (gasClock + SIM_DT * 0.55) % 1000;
     gu.time.value = gasClock;
-    gasF.step(SIM_DT * tune.xSSpeed);
+    gasF.step(SIM_DT * tune.sSpeed);
     su.time.value = gasClock;
     steam.step(SIM_DT);
     simAcc -= SIM_DT;
@@ -430,22 +528,22 @@ function pose() {
   const thr = eng.rpm * flick;
   // Reheat: 0 at idle, 1 at full power.
   const rh = clamp((eng.rpm - IDLE) / (1 - IDLE), 0, 1);
-  const FL = tune.xLen * (0.4 + 0.6 * rh);
-  const JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.xSpeed);
+  const FL = tune.len * (0.4 + 0.6 * rh);
+  const JSPEED = Math.min(40, 16 * (0.35 + 0.75 * eng.rpm) * tune.speed);
   ax.set(-Math.cos(jet.pitch), -0.03 - Math.sin(jet.pitch), 0).normalize();
   const f = gu;
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1;
     nz.set(NOZ_DX, NOZ_Y, s * NOZ_DZ).applyMatrix4(jetGrp.matrixWorld);
     const p = P[i];
-    p.U.thr.value = thr; p.U.time.value = clock; p.U.gain.value = tune.xRibbon * (jetGrp.visible ? 1 : 0);
-    p.U.fl.value = FL; p.U.r.value = tune.xR; p.U.feather.value = tune.xFeather; p.U.spread.value = 0.11 + tune.xSpread; p.U.wide.value = 4.5 * tune.xRibW;
+    p.U.thr.value = thr; p.U.time.value = clock; p.U.gain.value = tune.ribbon * (jetGrp.visible ? 1 : 0);
+    p.U.fl.value = FL; p.U.r.value = tune.r0; p.U.feather.value = tune.feather; p.U.spread.value = 0.11 + tune.spread; p.U.wide.value = 4.5 * tune.ribW;
     p.lay(nz, ax, FL, camera.position);
     // The gas jet feeds only while the nozzle is near its box.
     const near = jet.x < 4 && jetGrp.visible;
     f.jetP[i].value.copy(near ? nz : nz.set(0, -100, 0));
     f.jetA[i].value.set(ax.x, ax.y, ax.z, FL * 0.8);
-    f.jetK[i].value.set(JSPEED, near ? (6 + 26 * eng.rpm) * flick : 0, 0, tune.xR);
+    f.jetK[i].value.set(JSPEED, near ? (6 + 26 * eng.rpm) * flick : 0, 0, tune.r0);
     nozzleLamps[i].position.copy(nz).addScaledVector(ax, 0.7);
     nozzleLamps[i].intensity = jetGrp.visible ? (3 + 16 * thr) * flick : 0;
     volLamps[i].position.copy(nozzleLamps[i].position);
@@ -453,7 +551,7 @@ function pose() {
   }
   // The slot leaks a thin steam along the whole track.
   // The shot vents a burst behind the shuttle as it runs.
-  const shuttle = CAT.x0 + 6.5 + jet.x;
+  const shuttle = CAT.x0 + GEAR_DX + jet.x;
   const vent = jet.phase === 'shot' ? Math.exp(-jet.t / 2.2) : 0;
   const behind = Math.max(0, Math.floor((Math.min(shuttle, S_AFT + SBOX[0]) - S_AFT - 0.5) / S_STEP) * S_ROWS);
   su.emitCount.value = vent > 0.02 ? Math.min(steamPts, behind) : steamPts;
@@ -464,10 +562,10 @@ function pose() {
   volF.mesh.position.set(bx, FCENTER[1], CAT.z);
   volF.heatMesh.position.copy(volF.mesh.position);
   f.lightPos.value.set(CAT.x0 + NOZ_DX - 1, 0.8, CAT.z);
-  f.cooling.value = (0.55 + 0.5 * tune.xFeather) * JSPEED / FL;
-  f.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.exHeat * (0.3 + 0.7 * rh);
-  f.coreSoot.value = 2400 * tune.xSoot * (1 + 1.5 * rh);
-  f.dia.value.set(12 * tune.xDia * (0.3 + 0.7 * thr), tune.xR * 2.2 * (thr * 0.6 + 0.7), tune.xR);
+  f.cooling.value = (0.55 + 0.5 * tune.feather) * JSPEED / FL;
+  f.coreHeat.value = 60 * (0.5 + 0.6 * thr) * tune.heat * (0.3 + 0.7 * rh);
+  f.coreSoot.value = 2400 * tune.sAmount * (1 + 1.5 * rh);
+  f.dia.value.set(12 * tune.dia * (0.3 + 0.7 * thr), tune.r0 * 2.2 * (thr * 0.6 + 0.7), tune.r0);
 }
 
 function render() {
@@ -479,6 +577,8 @@ function render() {
     CAM.z,
   );
   camera.lookAt(CAM.lx, CAM.ly, CAM.lz);
+  moon.intensity = MOON_I * CAM.key; sky.intensity = SKY_I * CAM.key;
+  nav.update(camera);
   post.U.time.value = clock;
   post.U.seed.value = frozen ? 0 : Math.floor(clock * 60) % 97;
   post.U.grain.value = frozen ? 0 : tune.grain;
@@ -529,12 +629,29 @@ stage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !ready || (e.target !== renderer.domElement && e.target !== stage)) return;
   try { stage.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   pid = e.pointerId;
-  eng.hand = true;
+  if (free) { dragX = e.clientX; dragY = e.clientY; } else eng.hand = true;
   touch();
 });
+let dragX = 0, dragY = 0;
+stage.addEventListener('pointermove', e => {
+  if (!free || pid === null || e.pointerId !== pid) return;
+  const dx = e.clientX - dragX, dy = e.clientY - dragY;
+  dragX = e.clientX; dragY = e.clientY;
+  // Shift slides the eye: 0.05 m a pixel.
+  if (e.shiftKey) camSlide(-dx * 0.05, dy * 0.05, 0); else camTurn(dx, dy);
+  camRows(); touch();
+});
+stage.addEventListener('wheel', e => {
+  if (!free || !ready) return;
+  e.preventDefault();
+  camSlide(0, 0, -e.deltaY * 0.02);
+  camRows(); touch();
+}, { passive: false });
 function end(e: PointerEvent) {
   if (pid === null || e.pointerId !== pid) return;
-  pid = null; eng.hand = false;
+  pid = null;
+  if (free) return;
+  eng.hand = false;
   release();
   touch();
 }
@@ -554,7 +671,7 @@ whenVisible(stage, (on: boolean) => {
 onReducedChange((on: boolean) => { frozen = on; wake(); });
 new ResizeObserver(() => resize()).observe(stage);
 // ?qa hands the camera and the state to a check script.
-if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { CAM, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
+if (new URLSearchParams(location.search).has('qa')) Object.assign(globalThis, { __cat: { cuts, CAM, jetGrp, CAT, jet, eng, tune, frame3, touch, applyTune: () => applyTune(), steam: () => su, gas: () => gu, post: () => post } });
 
 mark('build');
 try {

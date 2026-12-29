@@ -33,7 +33,7 @@ export function base(override) {
 
 // The main shelf is every toy link before the Lab section.
 export function shelf() {
-  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const html = readFileSync(join(ROOT, 'menu.html'), 'utf8');
   const from = html.indexOf('<main'), to = html.indexOf('<section class="lab"');
   const ids = [...html.slice(from, to).matchAll(/<a class="toy"[^>]*\bid="([^"]+)"/g)].map(m => m[1]);
   return ids.filter(id => existsSync(join(ROOT, id, 'index.html')));
@@ -126,6 +126,8 @@ export const POKES = {
   trainride: [['wait', 6000]],
   // Border Run streams its land in after the intro; it gets 20 s.
   benelux: [['wait', 20000]],
+  // A held arrow key turns the pencil; the curl grows to about 13 cm.
+  sharpener: [['keydown', 'ArrowRight'], ['wait', 6500], ['keyup', 'ArrowRight'], ['wait', 1200]],
 };
 
 // Setups: how each toy opens and how its picture is framed, keyed by toy id.
@@ -152,6 +154,8 @@ export const SETUP = {
   soap: { first: [['key', '5'], ['wait', 600]] },
   // Sonder: the Corner tower, square to the lens.
   sonder: { query: '?tower=2', css: '.stim-loadnote, .stim-nudge { display: none !important; }' },
+  // Home ends the opening, before its storm: the shop shows, not the first cuts.
+  depanneur: { css: '.stim-loadnote, .stim-nudge { display: none !important; }', first: [['key', 'Home'], ['wait', 5000]] },
   // The putty slab is a little smaller than its stage.
   putty: { crop: 0.9 },
   // The wide view: the walker stands small, left of the sun.
@@ -177,6 +181,8 @@ export const SETUP = {
   starchart: { store: { 'stimming.starchart.star': 'sun' }, first: [['wait', 7000]], css: '.sl-card, .sl-rail, .sl-clock, .cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   planetarium: { first: [['wait', 15000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
   deepfield: { first: [['wait', 7000]], css: '.cat-card, .cat-rail, .cat-clock, .sg-emblem { display: none !important; }' },
+  // The length text sits over the curl; the still shows none.
+  sharpener: { css: '.tally { display: none !important; }' },
 };
 
 export const sleep = ms => new Promise(done => setTimeout(done, ms));

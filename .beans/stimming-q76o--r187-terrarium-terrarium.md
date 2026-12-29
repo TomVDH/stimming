@@ -1,7 +1,7 @@
 ---
 # stimming-q76o
 title: 'r187: Terrarium (terrarium)'
-status: todo
+status: completed
 type: task
 priority: low
 tags:
@@ -11,7 +11,7 @@ tags:
     - tier:t3
     - score:10
 created_at: 2026-12-08T05:20:49Z
-updated_at: 2026-12-08T05:20:49Z
+updated_at: 2026-12-24T18:45:48Z
 parent: stimming-dkf8
 blocked_by:
     - stimming-mk2z
@@ -30,9 +30,19 @@ Watch:
 - CapsuleGeometry: length is now height (r176)
 - ambient and hemisphere light behave the same until r188
 
-- [ ] Swap the importmap to the r187 block in docs/standards/code.md
-- [ ] Fix what the hits list
-- [ ] No console error, no three.js deprecation warning
-- [ ] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
-- [ ] Tom looks (batch of five)
-- [ ] Commit: Three r187: <Toy> (bean)
+- [x] Swap the importmap to the r187 block in docs/standards/code.md
+- [x] Fix what the hits list
+- [x] No console error, no three.js deprecation warning
+- [x] High and Standard quality, reduced motion, 1280 x 800, 375 x 812, 812 x 375
+- [x] Tom looks (2026-12-24: clean)
+- [x] Commit: Three r187: <Toy> (bean) (5f33acf73)
+
+## Checks (2026-12-24, in-app pane)
+
+Standard and High at 1280 x 800, 375 x 812 and 812 x 375: a mist runs, no page error, no three.js warning. Reduced motion, switched on in the loaded page: a mist puts the drops on at once and a tap swings nothing. Not checked: a page load with the OS setting on.
+
+Seen, not from r187 by evidence: one or two beads draw as dark indigo discs during a mist on Standard; wet moss shows fine white speckle.
+
+## Summary of Changes
+
+Terrarium runs on three.js r187 (commit 5f33acf73). Checked on Standard and High at three sizes and with reduced motion. The dark discs found in the check were fixed in stimming-tzlf.

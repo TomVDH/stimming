@@ -1,11 +1,16 @@
 // The bar: Reset, the help, and the tuning rows in the Dev sheet.
 import { initPage } from '../../../shared/stim.js';
+import type { SettingRow } from '../../../shared/stim.js';
 import { TOY } from '../setup.ts';
 import { FLIGHT } from '../flight.ts';
 import { aim, CAM } from '../view.ts';
 import type { CamKey } from '../view.ts';
 import { draw, reset, setWind, wake } from '../loop.ts';
 import type { WindKind } from '../flight.ts';
+import { LIGHT, relight, SKYV } from '../scene/world.ts';
+import { DAYTIME_FX } from '../../../shared/daytime-fx.js';
+import { moduleRows } from '../../../shared/devrows.js';
+import { fxRows } from '../../../shared/fxrows.js';
 
 const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/></svg>';
 const camRow = (id: CamKey, label: string, min: number, max: number, step: number, group?: string) => ({
@@ -16,6 +21,8 @@ const flightRow = (id: keyof typeof FLIGHT, label: string, min: number, max: num
   id, label, type: 'slider' as const, min, max, step, value: FLIGHT[id], persist: true, group,
   onInput: (v: number) => { FLIGHT[id] = v; wake(); },
 });
+
+const relit = () => { relight(); draw(); };
 
 // The wind pick persists per browser; storage is optional.
 const WIND_KEY = `stimming.${TOY}.wind`;
@@ -48,6 +55,9 @@ initPage({ id: TOY, silent: true, bar: {
     camRow('fov', 'Lens', 35, 80, 1),
     camRow('pitch', 'Rest tilt', -0.3, 0.3, 0.01),
     camRow('follow', 'Head speed', 1, 12, 0.5),
+    // The shared modules' own groups: Daytime's hour, Sky's cloud cover.
+    ...fxRows(DAYTIME_FX, LIGHT, relit, { only: ['hour'] }) as SettingRow[],
+    ...moduleRows('sky', SKYV, relit, { only: ['skCover'] }) as SettingRow[],
   ],
 } });
 setWind(wind0);

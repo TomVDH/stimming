@@ -21,6 +21,9 @@ eastvan/bake/raw/lidar/
 # Dev tools for the type check (npm run check); the site never loads them.
 node_modules/
 
+# Local Explosion playback trial.
+/shaderbench/baked/
+
 # Python bytecode from the bake tools.
 __pycache__/
 
@@ -60,6 +63,7 @@ __pycache__/
 /shared/volnoise.js
 /shared/oilfire.js
 /shared/clouddeck.js
+/shared/conditions.js
 /shared/ocean.js
 /shared/ocean-recipe.js
 /shared/ocean-sky.js
@@ -69,6 +73,26 @@ __pycache__/
 /shared/photon2d.js
 /shared/handles.js
 /shared/fluid2d.js
+/shared/fluid3d.js
+/shared/fluid3d-tsl.js
+/shared/billows.js
+/shared/billows-tsl.js
+/shared/billows-fx.js
+/shared/fluid3d-fx.js
+/shared/explosion.js
+/shared/explosion-fx.js
+/shared/explosion-drive.js
+/shared/explosion-tsl.js
+/shared/sources-tsl.js
+/shared/flame-tsl.js
+/shared/mist-tsl.js
+/shared/wetground.js
+/shared/wetground-fx.js
+/shared/shockwave-tsl.js
+/shared/surge.js
+/shared/surge-tsl.js
+/shared/surge-fx.js
+/shared/surge-map.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
@@ -84,6 +108,14 @@ __pycache__/
 /shared/probecam.js
 /shared/probecam-tsl.js
 /shared/fx-spec.js
+/shared/signals.js
+/shared/system-skyweather.js
+/shared/devtree.js
+/shared/system.js
+/shared/system-smokefire.js
+/shared/system-picture.js
+/shared/system-wetpane.js
+/shared/system-seastate.js
 /shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js
@@ -95,6 +127,13 @@ __pycache__/
 /shared/surfaces-gl.js
 /shared/airframe.js
 /shared/surfaces.js
+/shared/surfaces-outdoor.js
+/shared/surfaces-fx.js
+/shared/bakedlight-fx.js
+/shared/bakedlight-tsl.js
+/shared/vehicles/*.js
+/shared/diorama/*.js
+/shared/graphics.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js
@@ -102,6 +141,8 @@ __pycache__/
 /shared/clouddeck-tsl.js
 /shared/clouddeck-fx.js
 /shared/clouds-fx.js
+/shared/stormbase-tsl.js
+/shared/stormbase.js
 /shared/glow-fx.js
 /shared/bokeh-fx.js
 /shared/screenlight-fx.js
@@ -112,6 +153,9 @@ __pycache__/
 /shared/opal-fx.js
 /shared/photon2d-fx.js
 /shared/crt-fx.js
+/shared/burnin.js
+/shared/burnin-fx.js
+/shared/burnin-tsl.js
 /shared/volnoise-fx.js
 /shared/probecam-fx.js
 /shared/fire-fx.js
@@ -119,6 +163,7 @@ __pycache__/
 /shared/water-fx.js
 /shared/daytime-fx.js
 /shared/weather-fx.js
+/shared/weather-tuning.js
 /shared/precip-fx.js
 /shared/fog-fx.js
 /shared/operatorcam.js
@@ -129,6 +174,8 @@ __pycache__/
 /shared/film-gl.js
 /shared/lens.js
 shared/lens-fx.js
+/shared/lens-styles.js
+/shared/lenslights.js
 /shared/starburst.js
 /shared/stock.js
 /shared/filmcam-gl.js
@@ -137,6 +184,7 @@ shared/lens-fx.js
 /shared/backend.js
 /shared/space-sound.js
 /shared/figures.js
+/shared/trafficsim.js
 /shared/wetglass-sim.js
 /shared/colourspace.js
 /shared/aces2.js
@@ -147,6 +195,23 @@ shared/lens-fx.js
 /shared/gradelut.js
 /shared/grade-gl.js
 /shared/grade-tsl.js
+/shared/probegi.js
+/shared/probegi-fx.js
+/shared/raygi.js
+/shared/raygi-fx.js
+/shared/raygi-gl.js
+/shared/caustics.js
+/shared/caustics-fx.js
+/shared/litter-fx.js
+/shared/litter-tsl.js
+/shared/litter.js
+/shared/pollen-fx.js
+/shared/pollen-tsl.js
+/shared/pollen.js
+/shared/farlights-fx.js
+/shared/farlights-tsl.js
+/shared/reflectprobe-fx.js
+/shared/reflectprobe-tsl.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js
@@ -155,5 +220,8 @@ shared/lens-fx.js
 .delegate/
 
 # The FX lab scenes build from their sibling TypeScript sources.
-/fxlab/scenes/*.js
-/fxlab/scenes/was/
+/shaderbench/scenes/*.js
+/shaderbench/scenes/was/
+
+# Emmerich Simulator: the sea bakes are over GitHub's file limit.
+/emmerich/bakes/

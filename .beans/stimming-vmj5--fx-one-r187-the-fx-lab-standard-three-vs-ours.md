@@ -8,9 +8,8 @@ tags:
     - strand:fx
     - strand:r187
     - strand:vs
-    - paused
 created_at: 2026-12-08T05:05:33Z
-updated_at: 2026-12-19T11:46:22Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-ft0e
 ---
 
@@ -51,3 +50,7 @@ Tom: "Can't do this right now -- we will focus on cheaper, HTML / web and ui / b
 ## Resumed in part, 2026-12-19
 
 Tom, 2026-12-19: resume only the FX lab strand. r187 and three vs ours stay paused. Plan: docs/plans/fx-front.md. Order: stimming-fyw3 (frame, guard, Film), stimming-ntro, stimming-iqo7, stimming-hhw0, stimming-62n2, stimming-odns; toys: stimming-81l4.
+
+## Resumed, 2026-12-23
+
+Tom: "0.187, clean up and start". The r187 strand runs again: standard, shared kit, a pilot of five toys. Three vs ours stays paused.

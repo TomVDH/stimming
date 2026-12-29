@@ -46,11 +46,11 @@ export const ui = initPage({ id: 'carwash', bar: {
     // Forces a strange moment on the next run, and on this one from here.
     { type: 'choice', id: 'force', group: 'Run', label: 'Strange next', value: 'random', display: 'stepper',
       options: [{ value: 'random', label: 'Random' }, { value: 'none', label: 'None' }, ...STRANGE.map(([value, label]) => ({ value, label }))], onPick: v => act.force(v) },
-    { type: 'choice', id: 'paneModel', group: 'Glass rain', label: 'Pane model', value: 'sim', persist: true,
+    { type: 'choice', id: 'paneModel', group: 'Pane drops', label: 'Pane model', value: 'sim', persist: true,
       options: [{ value: 'sim', label: 'Simulated' }, { value: 'analytic', label: 'Analytic' }], onPick: () => act.view() },
     ...moduleRows('glass', GLASS, () => act.view(), { only: ['wet', 'fog'] }) as SliderRow[],
     ...[camRow('simRain', 'Rain', 0, 2, 0.01, 1), camRow('simMist', 'Mist', 0, 2, 0.01, 1),
-      camRow('simWind', 'Wind', -1, 1, 0.01, 0)].map(row => ({ ...row, group: 'Glass rain' })),
+      camRow('simWind', 'Wind', -1, 1, 0.01, 0)].map(row => ({ ...row, group: 'Pane drops' })),
     // The driver's seat: the eye's place in the cabin, where it looks, and how wide.
     { ...camRow('eyeY', 'Eye height', -0.12, 0.1, 0.005, VIEW.eyeY), group: "Driver's seat" },
     { ...camRow('eyeX', 'Eye side', -0.15, 0.4, 0.005, VIEW.eyeX), group: "Driver's seat" },

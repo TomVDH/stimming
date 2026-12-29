@@ -26,5 +26,5 @@ test('every FLARE part has a TSL function', () => {
 
 test('flLens() in TSL keeps the numbers of its GLSL', () => {
   const src = readFileSync(new URL('../shared/flare-tsl.ts', import.meta.url), 'utf8');
-  for (const n of ['0.55', '0.45', '1.15', '0.8', '0.12', '0.16']) assert.ok(src.includes(n) && FLARE_LENS.includes(n), n);
+  for (const n of ['0.55', '0.45', '1.15', '0.8', '0.12', '0.16', '0.28, 0.75', '1.3, 2.8', '33.33', '0.1031']) assert.ok(src.includes(n) && FLARE_LENS.includes(n), n);
 });

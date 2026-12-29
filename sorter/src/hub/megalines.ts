@@ -6,11 +6,14 @@ import { BOX, copies, type Copy } from '../hall/parts.ts';
 import { ribbon } from '../hall/structure.ts';
 import { mats } from '../hall/surfaces.ts';
 import { skyMats } from '../hall/roof.ts';
-import { giantRoute } from './goods.ts';
+import { KINDS, giantRoute } from './goods.ts';
 import { cream, rubber } from './induct.ts';
 import { boxSkin, boxTag, cartonShape } from './labels.ts';
-import { ALL, CORE, GROUPS, MEGA, giants, lengthOf, type Line } from './mega.ts';
+import { ALL, CORE, DRAW, GROUPS, MEGA, giants, isDraw, kindOf, LAMPS, lengthOf, lineAt, type Line } from './mega.ts';
+import { spot } from './flow.ts';
+import { Pack, onPack } from './pack.ts';
 import { onPath } from './parcels.ts';
+import { AHEAD, SLACK, type View } from './view.ts';
 
 const GIANT_GLSL = /* glsl */`
 // The start of the belt and its length.
@@ -33,25 +36,47 @@ void parcelPath() {
   pTurn = turnBy(yaw + vTag.w * 0.3 - 0.15);
 }
 `;
-// Tall kinds come most, so the stickers show.
-const GIANT_KINDS = [2, 1, 2, 0, 1, 2, 3, 1];
+let pack: Pack;
+// Takes one box off its belt, or puts it back. i counts through giants().
+export function showGiant(i: number, on: boolean) {
+  pack.set('aRide', i, 1, on ? ALL[riders[i].line].scale : 0);
+}
+const riders = giants();
+// Each giant box's half diagonal and half height, in metres.
+const sizes = riders.map(g => {
+  const { w, h, d } = KINDS[kindOf(g)], { scale } = ALL[g.line];
+  return { half: Math.hypot(w, h, d) / 2 * scale, up: h / 2 * scale };
+});
+const here = spot();
+function packGiants(view: View, run: number) {
+  pack.clear();
+  riders.forEach((g, i) => {
+    const n = ALL[g.line], { half, up } = sizes[i], long = lengthOf(n), t = (((run + g.at) % long) + long) % long;
+    const seen = (at: number) => { lineAt(n, at, here); return view.sees(here.x, here.y + up, here.z, half + SLACK); };
+    // A box at the end of its belt starts again soon.
+    if (seen(t) || (t + AHEAD > long && seen(0))) pack.add(i);
+  });
+  pack.send();
+}
 
 function buildBoxes(scene: Scene) {
-  const from: number[] = [], way: number[] = [], ride: number[] = [], tag: number[] = [];
-  for (const g of giants()) {
+  const from: number[] = [], way: number[] = [], rides: number[] = [], tag: number[] = [];
+  for (const g of riders) {
     const n = ALL[g.line];
-    if (n.run) { from.push(...n.run.at, lengthOf(n)); way.push(...n.run.dir, 0); ride.push(g.at, n.scale, 0); }
+    if (n.run) { from.push(...n.run.at, lengthOf(n)); way.push(...n.run.dir, 0); rides.push(g.at, n.scale, 0); }
     else {
       const c = n.coil!;
-      from.push(c.x, c.y0, c.z, lengthOf(n)); way.push(c.r, c.y1 - c.y0, c.turns * 2 * Math.PI, 1); ride.push(g.at, n.scale, c.start);
+      from.push(c.x, c.y0, c.z, lengthOf(n)); way.push(c.r, c.y1 - c.y0, c.turns * 2 * Math.PI, 1); rides.push(g.at, n.scale, c.start);
     }
-    tag.push(...boxTag(giantRoute(g.zone, g.line), GIANT_KINDS[Math.floor(g.seed * 997) % GIANT_KINDS.length], g.seed));
+    tag.push(...boxTag(giantRoute(g.zone, g.line), kindOf(g), g.seed));
   }
   const geo = cartonShape(), add = (name: string, list: number[], size: number) => geo.setAttribute(name, new InstancedBufferAttribute(new Float32Array(list), size));
-  add('aFrom', from, 4); add('aWay', way, 4); add('aRide', ride, 3); add('aBox', tag, 2);
+  add('aFrom', from, 4); add('aWay', way, 4); add('aRide', rides, 3); add('aBox', tag, 2);
   const mesh = new InstancedMesh(geo, boxSkin(onPath(new MeshStandardMaterial({ map: mats.card.map }), GIANT_GLSL, 'hub-giant'), false), tag.length / 2);
   mesh.frustumCulled = false;
   scene.add(mesh);
+  pack = new Pack(mesh);
+  onPack(packGiants);
 }
 
 // A housing at the end of a belt: a painted hood with a dark mouth that faces minus z.
@@ -84,6 +109,12 @@ function wound(n: Line, under: boolean) {
   }, under ? 0.05 : half, n.scale * (under ? 0.2 : 0.05));
 }
 
+// The pieces of a straight belt: each has its middle and length.
+function pieces(n: Line): [number, number][] {
+  const long = lengthOf(n), part = long / 2 - DRAW.half;
+  return isDraw(n) ? [-1, 1].map(e => [e * (DRAW.half + part / 2), part]) : [[0, long]];
+}
+
 export function buildMegaLines(scene: Scene) {
   buildBoxes(scene);
   const both = { cast: true };
@@ -107,12 +138,14 @@ export function buildMegaLines(scene: Scene) {
     }
     const { at, dir } = n.run!, long = lengthOf(n), across = Math.abs(dir[0]) > 0.5;
     const x = at[0] + dir[0] * long / 2, z = at[2] + dir[2] * long / 2, y = at[1];
-    const size = (w: number, sy: number) => across ? { sx: long, sy, sz: w } : { sx: w, sy, sz: long };
-    beds.push({ x, y: y - 0.05, z, ...size(wide, 0.08) });
-    bodies.push({ x, y: y - 0.1 - deep / 2, z, ...size(wide * 1.12, deep) });
-    for (const e of [-1, 1]) {
-      const off = e * wide * 0.56;
-      guards.push({ x: x + (across ? 0 : off), y: y + n.scale * 0.02, z: z + (across ? off : 0), ...size(n.scale * 0.02, n.scale * 0.07) });
+    for (const [mid, part] of pieces(n)) {
+      const size = (w: number, sy: number) => across ? { sx: part, sy, sz: w } : { sx: w, sy, sz: part };
+      beds.push({ x: x + mid, y: y - 0.05, z, ...size(wide, 0.08) });
+      bodies.push({ x: x + mid, y: y - 0.1 - deep / 2, z, ...size(wide * 1.12, deep) });
+      for (const e of [-1, 1]) {
+        const off = e * wide * 0.56;
+        guards.push({ x: x + mid + (across ? 0 : off), y: y + n.scale * 0.02, z: z + (across ? off : 0), ...size(n.scale * 0.02, n.scale * 0.07) });
+      }
     }
     for (const e of [-1, 1]) portals.push({ x: x + (across ? e * long / 2 : 0), y: y + n.scale * 0.2, z: z + (across ? 0 : e * long / 2), sx: n.scale * 0.95, sy: n.scale * 0.75, sz: n.scale * 0.95, ry: across ? e * Math.PI / 2 : e > 0 ? 0 : Math.PI });
   }
@@ -130,13 +163,18 @@ function buildBridges(scene: Scene) {
   const chords: Copy[] = [], webs: Copy[] = [], rails: Copy[] = [];
   for (let i = 0; i < GROUPS.bridges.length; i += 2) {
     const n = GROUPS.bridges[i], long = lengthOf(n), y = n.run!.at[1] - 1.1, z = n.run!.at[2] + 2.8;
+    const open = isDraw(n);
     for (const e of [-6, 6]) {
-      for (const h of [0, -5]) chords.push({ x: 0, y: y + h, z: z + e, sx: long, sy: 0.7, sz: 0.5 });
+      for (const [mid, part] of pieces(n)) {
+        for (const h of [0, -5]) chords.push({ x: mid, y: y + h, z: z + e, sx: part, sy: 0.7, sz: 0.5 });
+        rails.push({ x: mid, y: y + 2.1, z: z + e, sx: part, sy: 0.12, sz: 0.12 });
+        if (open) chords.push({ x: Math.sign(mid) * DRAW.half, y: y - 2.5, z: z + e, sx: 0.7, sy: 5.7, sz: 0.5 });
+      }
       for (let x = -long / 2 + 4; x < long / 2; x += 8) {
+        if (open && Math.abs(x) < DRAW.half + 2) continue;
         webs.push({ x, y: y - 2.5, z: z + e, sx: 0.3, sy: 6.4, sz: 0.3, rz: (Math.round(x / 8) % 2 ? 1 : -1) * 0.67 });
         if (e > 0) chords.push({ x, y: y - 0.2, z, sx: 0.4, sy: 0.5, sz: 12 });
       }
-      rails.push({ x: 0, y: y + 2.1, z: z + e, sx: long, sy: 0.12, sz: 0.12 });
     }
   }
   copies(scene, BOX, mats.frame, chords);
@@ -152,7 +190,7 @@ function buildCores(scene: Scene) {
     for (let a = 0; a < sweep; a += Math.PI / 6) {
       const at = c.start + a, y = c.y0 + (c.y1 - c.y0) * a / sweep - 1.6, mid = (15 + c.r + 5) / 2;
       arms.push({ x: c.x + mid * Math.cos(at), y, z: c.z - mid * Math.sin(at), sx: c.r + 5 - 15, sy: 1.6, sz: 1.1, ry: at });
-      lamps.push({ x: c.x + 60 * Math.cos(at), y: y - 0.95, z: c.z - 60 * Math.sin(at), sx: 7, sy: 0.24, sz: 0.5, ry: at });
+      lamps.push({ x: c.x + c.r * Math.cos(at), y: y + 1.6 - LAMPS.core.down, z: c.z - c.r * Math.sin(at), sx: LAMPS.core.long, sy: 0.24, sz: 0.5, ry: at });
     }
   }
   for (const z of CORE.z) {

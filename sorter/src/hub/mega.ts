@@ -4,6 +4,9 @@ import { LOOPS, LOOP, PERIOD, hash, type Spot } from './flow.ts';
 import { ZONES } from './goods.ts';
 
 export const MEGA = { near: 54, far: PERIOD * -1 + 54, roof: 190, x: 260 };
+// One roof bay holds one glass strip across the hall.
+// Sunlight falls in the void between the decks, half to each side.
+export const ROOF = { bay: 48, gap: 16, half: 104 };
 // Three blocks of four decks a side; each block stands back from the one below.
 export const DECK = { first: 16, rise: 13, count: 12, block: 4, edge: 84, back: 18, deep: 34 };
 // Pylons stand at each deck edge from the second block up.
@@ -53,12 +56,25 @@ export const BRIDGES = [
 ].map(([z, deck]) => ({ z, deck, y: DECKS[deck].y + 1, share: [7, 6, 5][Math.floor(deck / DECK.block)] }));
 const bridges: Line[] = BRIDGES.flatMap(b => [-1, 1].map((e): Line => (
   { share: b.share, scale: 8, gap: 6, zone: -1, run: { at: [e * PERIOD / b.share / 2, b.y, b.z + e * 2.8], dir: [-e, 0, 0] } })));
+// This bridge opens in the middle for the house-size box.
+// half: the length of a leaf.
+// clear: the metres from the middle with no box.
+export const DRAW = { z: -384, half: 13, clear: 15.4 };
+export const isDraw = (n: Line) => !!n.run && Math.abs(n.run.at[2] - DRAW.z) < 3;
 const cores: Line[] = CORE.z.flatMap(z => Array.from({ length: CORE.strands }, (_, i): Line => (
   { share: 1, scale: 14, gap: 11, zone: i, coil: { x: CORE.x, z, r: CORE.r, y0: CORE.y0, y1: CORE.y1, turns: round(CORE.r, CORE.y1 - CORE.y0, 1), start: 2 * Math.PI * i / CORE.strands } })));
 // Gantries over each loop carry two more belts.
 export const GANTRY = { y: 12, off: 3.6, half: LOOP.r + 0.95, first: -21.2, step: 12, count: 23, near: 12 };
 const air: Line[] = LOOPS.flatMap(cx => [-1, 1].map((e): Line => (
   { share: 4, scale: 1.8, gap: 1.6, zone: -1, run: { at: [cx + e * GANTRY.off, GANTRY.y + 0.4, e > 0 ? GANTRY.near : GANTRY.near - PERIOD / 4], dir: [0, 0, -e] } })));
+
+// The lamp rows. down: metres below the deck, the gantry or the belt; in: metres in from the deck edge.
+export const LAMPS = {
+  deck: { in: 2.2, down: 1.5, step: 12, long: 6 },
+  gantry: { down: 0.4, long: 5 },
+  // One lamp under each belt at each twelfth of a turn.
+  core: { down: 2.55, long: 7, turns: cores[0].coil!.turns },
+};
 
 export const GROUPS = { girders, decks, coils, bridges, cores, air };
 export const ALL: Line[] = Object.values(GROUPS).flat();
@@ -81,6 +97,9 @@ export function lineAt(n: Line, t: number, out: Spot): Spot {
 }
 
 export interface Giant { line: number, at: number, zone: number, seed: number }
+// Tall kinds come most, so the stickers show.
+const GIANT_KINDS = [2, 1, 2, 0, 1, 2, 3, 1];
+export const kindOf = (g: Giant) => GIANT_KINDS[Math.floor(g.seed * 997) % GIANT_KINDS.length];
 // Every box on every giant belt; about one place in nine is empty.
 export function giants(): Giant[] {
   const list: Giant[] = [];
@@ -88,6 +107,9 @@ export function giants(): Giant[] {
     const count = Math.floor(lengthOf(n) / n.gap), step = lengthOf(n) / count;
     for (let i = 0; i < count; i++) {
       if (hash(i, line, 19) < 0.11) continue;
+      // Both belts have the same two bare stretches.
+      const off = i * step % (lengthOf(n) / 2);
+      if (isDraw(n) && Math.min(off, lengthOf(n) / 2 - off) < DRAW.clear) continue;
       list.push({ line, at: i * step, zone: n.zone < 0 ? Math.floor(hash(line, i, 57) * ZONES.length) : n.zone, seed: hash(i + 3, line, 83) });
     }
   });

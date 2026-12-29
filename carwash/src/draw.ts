@@ -12,7 +12,7 @@ import type { Prog, Target } from './gl.ts';
 import { A } from './place.ts';
 import { sims, vao, sceneE, sceneF, sceneD, sceneT, sceneO, sceneP, sceneL, sceneM, sceneN, rtSeg, rtScene, downP, rt4, rt8, rt32, rt128, bokP, rtBokS, rtBokL, paneP, rtPane, kneeP, rtKnee, bloom, finalP } from './gpu.ts';
 import { dialTex, signTex } from './signs.ts';
-import { ARCH_C, archU, scale, ARCH_K, mistU, zoneU, dyeU, clothU, PAL } from './run/colour.ts';
+import { ARCH_C, archU, scale, ARCH_K, mistU, zoneU, dyeU, clothU, PAL, sudsU } from './run/colour.ts';
 import { car, bob, seed } from './run/car.ts';
 import { F, HZ, asp, shot, cam, camera, shotCam } from './view/camera.ts';
 import { U, bokehAt, focus, motion, air } from './run/stations.ts';
@@ -135,7 +135,7 @@ export function draw() {
   gl.uniform3f(u('uKnife'), U.knife[1], U.knife[2], 0);
   gl.uniform3fv(u('uKnifeC'), ARCH_C[8]);
   // The dash is painted metal, the body's colour, in the dark.
-  gl.uniform3fv(u('uDash'), state.paint);
+  gl.uniform3fv(u('uDash'), state.paint); gl.uniform3fv(u('uSuds'), sudsU);
   gl.uniform3fv(u('uAmb'), U.amb);
   gl.uniform2fv(u('uGlint'), U.glint); gl.uniform1f(u('uCarS'), car.s);
   gl.uniform3fv(u('uEye'), cam.eye); gl.uniformMatrix3fv(u('uRot'), false, cam.rot);

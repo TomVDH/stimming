@@ -269,7 +269,9 @@ function refresh(layer) {
   for (const el of layer.querySelectorAll('.sgt-tray[hidden]')) el.v5Shown = false;
   for (const el of layer.querySelectorAll('.sgt-tray:not([hidden])')) {
     trayTabs(el);
-    const h = Math.ceil(el.scrollHeight);
+    // The box's own height: a part that hangs out of the tray, such as a page button, adds none.
+    // scrollHeight counts that part, and each reading then raises the height.
+    const h = Math.ceil(el.offsetHeight);
     if (h > s.h) { s.h = h; layer.style.setProperty('--v5-h', `${h}px`); }
   }
   // While a tray is open the bar keeps reading it; shut, it does no work.

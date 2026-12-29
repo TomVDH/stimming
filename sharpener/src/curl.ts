@@ -56,6 +56,14 @@ export function step(c: Curl, turned: number, dt: number, judge = true): Off {
   return { cm, why: 'sharp' };
 }
 
+// A held arrow key turns the pencil: turns a second, and seconds to reach it.
+export const KEY = { rate: 1, ease: 0.25 };
+// The key's speed eases to its target, so the start is no jerk.
+export function keySpeed(v: number, dir: number, dt: number): number {
+  const next = v + (dir * KEY.rate - v) * (1 - Math.exp(-dt / KEY.ease));
+  return dir === 0 && Math.abs(next) < 0.01 ? 0 : next;
+}
+
 export type Point = { x: number, y: number };
 // The centre of the circle the hand draws, by least squares.
 // Null for a few points, a near straight line, or a huge circle.

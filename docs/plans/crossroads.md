@@ -47,7 +47,7 @@ My calls (Tom said ok to the plan; correct any of them):
 - A lamp's level eases to its target with a time constant of about 25 ms. The glass, the reflector glow and the light on the fog follow the level.
 - The car: one car on the approach road. It drives at 70 km/h, brakes for red at the stop line, waits, and leaves on green. On blinking amber it slows to 20 km/h and goes on. A new car comes every 2 to 5 minutes at random.
 - The frame loop follows `code.md`. Lively on input or while a car is in view. Drifting at 30 fps for fog and rain. Asleep after 60 s: the loop stops and rain freezes. A timer wakes the loop for about 150 ms at each lamp change, so the filament fade still shows. No car comes while the page is asleep.
-- The car: `makeCar()` gives a parked car. The toy adds its own lit headlamp and tail lenses and two spot lights over the car's lamp boxes. Wheels do not turn; at night in fog this does not show. Straight front wheels need a `cars.js` option: that is a `shared/` change, its own bean and Tom's yes, only if Tom asks.
+- The car: `makeCar()` gives a parked car. The toy adds its own lit headlamp and tail lenses and two spot lights over the car's lamp boxes. Wheels do not turn; at night in fog this does not show. Straight front wheels need a `car.ts` option: that is a `shared/` change, its own bean and Tom's yes, only if Tom asks.
 
 ## Files
 
@@ -62,7 +62,7 @@ New, all under `crossroads/`:
 | `src/head.ts` | The signal head, pole, box: geometry and materials |
 | `src/place.ts` | Roads, verges, ditch, poplars, fields, the far farm light |
 | `src/sky.ts` | Hour and weather into lights, fog, wet road, rain |
-| `src/car.ts` | The rare car on `shared/cars.js` |
+| `src/car.ts` | The rare car on `shared/vehicles/car.ts` |
 | `src/ui/bar.ts` | Bar spec for `initPage`: Hour, Weather, Fog |
 
 Also: `toys.json` entry with `"slate": true`, `docs/toys/crossroads.md` from `_template.md`, this plan.
@@ -84,7 +84,7 @@ Tom, 2026-12-06: "focus on the lights first -- we want lights from all over the 
 11. **Hour.** The Hour slider on `daytime.js`: sky, moon, key light, the farm lamp. Each light's night mode.
 12. **Fog.** The Fog slider: clear to thick ground fog.
 13. **Weather.** The Weather slider on `weather.js`: wet road, drops on the visors, rain in the light.
-14. **The rare car.** A car from `cars.js`: headlights through the fog, a stop at red, away on green.
+14. **The rare car.** A car from `shared/vehicles/`: headlights through the fog, a stop at red, away on green.
 15. **The push box.** Tap it: the next green comes sooner.
 16. **Hardening.** Sleep and the lamp-change timer, reduced motion, hidden tab, three pane sizes, perf budget, clean console.
 17. **Toy doc and tile.** `docs/toys/crossroads.md` complete. The Slate tile on its own bean with Tom's yes.

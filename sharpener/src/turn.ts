@@ -1,6 +1,6 @@
 // The hand: a circle drag turns the pencil, wherever the circle is.
-import { centreOf, type Point } from './curl.ts';
-import { canvas } from './setup.ts';
+import { centreOf, keySpeed, type Point } from './curl.ts';
+import { canvas, stage } from './setup.ts';
 import { camera, MOUTH, toWorld } from './scene/world.ts';
 import { swapping } from './scene/pencil.ts';
 import { state } from './state.ts';
@@ -31,6 +31,29 @@ function turned(a: Point, b: Point): number {
   const w = Math.atan2(Math.sin(d), Math.cos(d));
   // A leap across the centre is no turn.
   return Math.abs(w) < 2 ? w : 0;
+}
+
+// The held arrow keys: right is 1, left is -1, and the speed they reach.
+const held = new Set<string>();
+let keyV = 0;
+const keyDir = () => (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0);
+// The turn the keys add this frame, in radians; true while they still turn.
+export function stepKeys(dt: number): boolean {
+  keyV = keySpeed(keyV, keyDir(), dt);
+  if (!swapping()) state.hand += keyV * dt * Math.PI * 2;
+  return keyV !== 0 || keyDir() !== 0;
+}
+export function bindKeys(wake: () => void) {
+  addEventListener('keydown', e => {
+    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey) return;
+    // A focused control keeps its own arrow keys.
+    if (e.target !== document.body && e.target !== stage) return;
+    e.preventDefault();
+    held.add(e.key);
+    wake();
+  });
+  addEventListener('keyup', e => { held.delete(e.key); });
+  addEventListener('blur', () => held.clear());
 }
 
 export function bindPointer(wake: () => void) {

@@ -39,25 +39,31 @@ vec3 camRay(vec2 uv) {
 }
 // The smooth face radius at a height: the wall leans out as it climbs.
 float smoothR(float y) { return uShape.x + uShape.y * y; }
-// The real face: steep tiers, then a step out, and lobes round the eye.
+// The real face: uneven terraces, sheer in some sectors, and lobes round the eye.
 // track.js faceR() copies this on the CPU; change both together.
 float faceR(vec3 p, float a) {
-  const float TIER = 1.7;
-  // The tiers wander up and down round the eye, so no ring is level.
-  float yw = p.y + 0.7 * sin(a * 3.0 + 0.4) + 0.4 * sin(a * 7.0 + 2.1);
-  float f = yw / TIER, fi = floor(f);
-  float hq = (fi + smoothstep(0.72, 1.0, f - fi)) * TIER;
-  float r = uShape.x + uShape.y * (p.y + (hq - yw) * 0.65);
+  const float TIER = 2.3;
+  // The ledges wander up and down round the eye, so no ring is level.
+  float yw = p.y + 0.9 * sin(a * 2.0 + 0.4) + 0.5 * sin(a * 5.0 + 2.1) + 0.3 * sin(a * 9.0 + 4.0);
+  // The spacing is uneven: some terraces are thin, some tall.
+  float f = yw / TIER + 0.38 * sin(yw * 0.9 + a * 3.0 + 1.0), fi = floor(f);
+  float st = fi + smoothstep(0.6, 1.0, f - fi);
+  // Some sectors step out in deep ledges; others stay a smooth, sloping sheet.
+  float k = 0.2 + 0.7 * smoothstep(-0.3, 0.6, 0.6 * sin(a * 3.0 + 0.9 + p.y * 0.15) + 0.4 * sin(a * 7.0 - 1.4));
+  float r = uShape.x + uShape.y * (p.y + (st - f) * TIER * k);
   // Buttresses and bays round the eye, leaning as they climb.
   return r + 0.85 * sin(a * 5.0 + 1.3 + p.y * 0.12) + 0.45 * sin(a * 11.0 - 0.7 - p.y * 0.25) + 0.25 * sin(a * 23.0 + p.y * 0.4);
 }
+// The wall's rim: ragged round the eye, never a level line.
+// track.js rimY() copies this on the CPU; change both together.
+float rimY(float a) { return uShape.z + 0.7 * sin(a * 4.0 + 1.0) + 0.4 * sin(a * 10.0 + 3.0); }
 // Cauliflower: rounded lumps on lumps push a cloud's surface out.
 // Inverted Worley peaks at each cell's point, so each cell is one bulge.
 // track.js lumps() copies this on the CPU; change both together.
 float lumps(vec3 p, bool lite) {
   // Some stretches tower in heaps; others lie smooth under a veil.
-  float rough = 0.45 + 0.9 * texture(uNoise, p / 23.0 + 0.13).r;
-  float s = (texture(uNoise, p / 7.0).g - 0.35) * 1.3 * rough + (texture(uNoise, p / 4.4 + 0.31).b - 0.4) * 0.6;
+  float rough = 0.2 + 1.5 * smoothstep(0.25, 0.75, texture(uNoise, p / 23.0 + 0.13).r);
+  float s = (texture(uNoise, p / 7.0).g - 0.35) * 1.1 * rough + (texture(uNoise, p / 4.4 + 0.31).b - 0.4) * 0.6;
   if (!lite) s += (texture(uNoise, p / 2.2 + 0.67).a - 0.45) * 0.26 * rough;
   return s;
 }
@@ -65,11 +71,12 @@ float lumps(vec3 p, bool lite) {
 float wallDens(vec3 p, float r, float a, bool lite, out float m) {
   float d = r - faceR(p, a);
   m = -1.0;
-  if (d < -1.6) return 0.0;
-  float top = uShape.z - 0.05 * max(d, 0.0);
+  if (d < -1.9) return 0.0;
+  float top = rimY(a) - 0.05 * max(d, 0.0);
   m = min(d, top - p.y) + lumps(p, lite);
-  if (m < 0.0) return 0.0;
-  return smoothstep(0.0, 0.1, m) * 8.0;
+  if (m < -0.25) return 0.0;
+  // A wide ramp that starts outside the surface: the edge is thin cloud, not a shell.
+  return smoothstep(-0.25, 0.6, m) * 3.0;
 }
 float wallDens(vec3 p, float r, float a, bool lite) { float m; return wallDens(p, r, a, lite, m); }
 // The cloud floor in the eye: heaped cloud turned into a spiral by the wind.
@@ -84,13 +91,14 @@ float floorDens(vec3 p, float r, float a, bool lite) {
   // Each heap rises with its cover; lumps round its top and sides.
   float top = 0.9 + 1.6 * clamp(cov + 0.15, 0.0, 1.0);
   float m = min(top - p.y, p.y - 0.7) * 0.6 + cov * 0.9 - 0.18 + lumps(p * 1.6, lite) * 0.55;
-  if (m < 0.0) return 0.0;
-  return smoothstep(0.0, 0.08, m) * 5.0;
+  if (m < -0.1) return 0.0;
+  return smoothstep(-0.1, 0.35, m) * 2.5;
 }
 // The ray's length inside the smooth wall, from s = 0 to sMax.
 // Inside means r over the face radius: g(s) = A s^2 + B s + C > 0.
-float wallLen(vec3 p, vec3 l, float sMax) {
-  float k = uShape.y, R = smoothR(p.y);
+// off moves the cone out to the real face at p: a bay is no deeper wall.
+float wallLen(vec3 p, vec3 l, float sMax, float off) {
+  float k = uShape.y, R = smoothR(p.y) + off;
   float A = l.x * l.x + l.z * l.z - k * k * l.y * l.y;
   float B = 2.0 * (p.x * l.x + p.z * l.z - k * l.y * R);
   float C = p.x * p.x + p.z * p.z - R * R;
@@ -104,7 +112,9 @@ float wallLen(vec3 p, vec3 l, float sMax) {
   return A > 0.0 ? sMax - inner : inner;
 }
 // The sun's path in the smooth wall from p, up to the wall top.
-float sunLen(vec3 p) { return wallLen(p, uSun, max((uShape.z + 0.4 - p.y) / uSun.y, 0.0)); }
+float wallLen(vec3 p, vec3 l, float sMax) { return wallLen(p, l, sMax, 0.0); }
+float sunLen(vec3 p, float off) { return wallLen(p, uSun, max((uShape.z + 0.4 - p.y) / uSun.y, 0.0), off); }
+float sunLen(vec3 p) { return sunLen(p, 0.0); }
 ${SMOKE}
 ${smConsts(SMOKE_LOOK)}`;
 
@@ -117,15 +127,26 @@ float densLite(vec3 p) {
   float r = length(p.xz), a = atan(p.z, p.x);
   return wallDens(p, r, a, true) + floorDens(p, r, a, true);
 }
+float densFull(vec3 p) {
+  float r = length(p.xz), a = atan(p.z, p.x);
+  return wallDens(p, r, a, false) + floorDens(p, r, a, false);
+}
 // Safe distances from p to the wall (x) and to the cloud floor (y), in km.
-// The lumps reach at most 1.8 km out from the face.
-vec2 gap(vec3 p) {
+// The lumps reach at most 1.9 km out from the face.
+// dy is the ray's climb per km: it gives the way along the ray to the floor's slab.
+vec2 gap(vec3 p, float dy) {
   float r = length(p.xz), a = atan(p.z, p.x);
   float d = r - faceR(p, a), gw;
-  if (d < -2.0) gw = -d - 1.8;
-  else gw = max(-(min(d, uShape.z - 0.05 * max(d, 0.0) - p.y) + lumps(p, true)) - 0.2, 0.0) * 0.7;
+  if (d < -2.4) gw = -d - 2.15;
+  else {
+    float geo = min(d, rimY(a) - 0.05 * max(d, 0.0) - p.y);
+    // Far over the rim no lump reaches: the noise is not read.
+    gw = geo < -2.4 ? -geo - 2.15 : max(-(geo + lumps(p, true)) - 0.45, 0.0) * 0.7;
+  }
   float gf;
-  if (p.y > 2.9 || p.y < 0.45) gf = max(p.y - 2.9, 0.45 - p.y);
+  // A ray that climbs away from the slab never meets the floor.
+  if (p.y > 2.9) gf = dy < 0.0 ? (p.y - 2.9) / -dy : 1e3;
+  else if (p.y < 0.45) gf = dy > 0.0 ? (0.45 - p.y) / dy : 1e3;
   else {
     // The floor's cover in this column; an empty column is safe for a short hop.
     float sw = a + 1.7 * log(max(r, 0.3) / uShape.w) + uT * 0.004;
@@ -134,28 +155,46 @@ vec2 gap(vec3 p) {
     float cov = n.r * 0.9 + n.g * 0.4 - 0.72 + 0.3 * smoothstep(-4.0, 0.0, r - smoothR(1.2));
     // Over a heap, the gap is the height above its lumpy top.
     float top = 0.9 + 1.6 * clamp(cov + 0.15, 0.0, 1.0);
-    gf = cov < -0.35 ? 0.3 : max(p.y - top - 0.7, 0.0);
+    gf = cov < -0.35 ? 0.3 : max(p.y - top - 0.9, 0.0);
   }
   return vec2(gw, gf);
 }
 vec3 lightAt(vec3 p, float r, float wall, float ph) {
-  float tau = 4.5 * sunLen(p);
-  tau += densLite(p + uSun * 0.07) * 0.07 + densLite(p + uSun * 0.25) * 0.18 + densLite(p + uSun * 0.7) * 0.45;
+  // The real face at p, not the smooth cone: a bay's surface is still surface.
+  // Deep inside, the smooth cone measures again: the run keeps its dark.
+  float off = wall > 0.0 ? faceR(p, atan(p.z, p.x)) - smoothR(p.y) : 0.0;
+  float faceOff = off;
+  off *= 1.0 - smoothstep(0.3, 2.0, r - smoothR(p.y) - off);
+  float tau = 4.5 * sunLen(p, off);
+  // Past tau 30 no sun is left, so the taps are skipped: most of the run in the wall.
+  if (tau < 30.0) {
+    // The cloud is thinner than its shade: the taps count double.
+    // One short tap does: the soft edge has no detail under 0.2 km.
+    tau += 2.0 * (densLite(p + uSun * 0.18) * 0.25 + densLite(p + uSun * 0.7) * 0.45);
+    // A long tap: a tower or a ledge over p throws its shadow down the face.
+    tau += densLite(p + uSun * 1.7) * 1.8;
+  }
   // The shortest way out of the wall: in to the eye, or up to the top.
-  float open = wall > 0.0 ? min(max(r - smoothR(p.y), 0.0), max(uShape.z - p.y, 0.0)) : 0.0;
+  float open = wall > 0.0 ? min(max(r - smoothR(p.y) - off, 0.0), max(uShape.z - p.y, 0.0)) : 0.0;
   // Deep in the wall, rain shafts and denser masses dim the grey light.
   float mass = 1.0;
-  if (wall > 0.0) {
+  if (wall > 0.0 && open > 0.15) {
     float n1 = texture(uNoise, p / 2.6 + vec3(0.0, uT * 0.01, 0.0)).r, n2 = texture(uNoise, p / 0.55 + 0.4).g;
     // Only deep inside: the face itself stays evenly lit.
     mass = mix(1.0, (0.3 + 1.1 * n1) * (0.25 + 1.6 * n2 * n2), smoothstep(0.15, 0.7, open));
   }
   // Sky light fades toward the cloud's base: crowns are bright, feet grey.
   float crown = 0.55 + 0.45 * smoothstep(0.5, 4.0, p.y);
+  // A lump that stands out of the face sees the sky; a crease between lumps does not.
+  // The sun's scattered light dims there too, but less.
+  // Deep in the wall there is no crease: the run keeps its own grey.
+  float dIn = r - smoothR(p.y) - faceOff;
+  float crease = wall > 0.0 ? max(smoothstep(-0.35, 0.7, -dIn), smoothstep(0.5, 1.3, dIn)) : 1.0;
+  crown *= mix(0.3, 1.0, crease);
   // Light deep in cloud has scattered many times: it turns grey.
   vec3 sky = mix(SKY_L, vec3(0.7, 0.74, 0.78), smoothstep(0.0, 0.5, open));
   // Fire's smoke light; the ambient floor becomes sky light that fades with depth.
-  vec3 L = SUN_L * smTransmit(tau * smAbsorb, smMulti, smPowder) * ph + sky * smAmbient * crown * mass * exp(-0.6 * open);
+  vec3 L = SUN_L * smTransmit(tau * smAbsorb, smMulti, smPowder) * ph * mix(0.5, 1.0, crease) + sky * smAmbient * crown * mass * exp(-0.6 * open);
   vec3 fd = p - uFlash.xyz;
   float f2 = dot(fd, fd);
   L += vec3(0.8, 0.85, 1.0) * uFlash.w * exp(-sqrt(f2) * 1.1) / (0.04 + f2);
@@ -164,36 +203,68 @@ vec3 lightAt(vec3 p, float r, float wall, float ph) {
 void main() {
   vec3 ro = uCamPos, rd = camRay(vUv);
   float tSea = rd.y < -1e-4 ? -ro.y / rd.y : 1e9;
-  float tTop = rd.y > 1e-4 ? (uShape.z + 1.2 - ro.y) / rd.y : 1e9;
+  float tTop = rd.y > 1e-4 ? (uShape.z + 3.0 - ro.y) / rd.y : 1e9;
   float tEnd = min(min(tSea, tTop), 110.0);
   float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.618034);
   float ph = clPhase(dot(rd, uSun));
   float T = 1.0, t = 0.0;
   vec3 S = vec3(0.0);
+  int finds = 0;
+  float g = 0.0;
+  bool farWall = true, dense = false, lit = false;
+  float sk = 1.0, since = 0.0;
+  vec3 lastL = vec3(0.0);
+  // The last place on the ray known to be clear air.
+  float tClear = 0.0;
   for (int i = 0; i < uSteps; i++) {
     if (t >= tEnd || T < 0.01) break;
     vec3 p = ro + rd * t;
     // Empty air: skip by a safe distance to the nearest cloud.
-    vec2 gg = gap(p);
-    float g = min(gg.x, gg.y);
+    // After a sample in cloud the ray needs no gap: it keeps the step of its last look.
+    if (!dense) {
+      vec2 gg = gap(p, rd.y);
+      g = min(gg.x, gg.y);
+      farWall = gg.x > 0.3;
+    } else g = 0.0;
     // Near the floor only, long steps do: its heaps are big and far.
-    float base = gg.x > 0.3 ? 0.08 + 0.03 * t : 0.035 + 0.015 * t;
+    // At the wall the step stays fine far out: the far face keeps its edges.
+    float base = farWall ? 0.08 + 0.03 * t : 0.04 + 0.004 * t;
     bool air = g > base;
-    float dt = air ? g : base;
+    // sk shortens the steps through a cloud's soft edge.
+    float dt = air ? g : base * sk;
+    // The steps grow with the cover: little of the pixel is left behind it.
+    if (dense && sk >= 1.0) dt *= 1.0 + 2.0 * (1.0 - T);
     dt = min(dt, tEnd - t);
+    if (air) { tClear = t + dt; dense = false; sk = 1.0; }
     if (!air) {
       vec3 q = ro + rd * (t + dt * j);
       float r = length(q.xz), a = atan(q.z, q.x);
       float wm;
       float w = wallDens(q, r, a, false, wm);
+      float fl = floorDens(q, r, a, false);
+      // A ray that meets cloud from clear air goes back to the clear place.
+      // It then crosses the soft edge in short steps that grow.
+      if (w + fl > 0.002 && !dense && T > 0.5 && finds < 3 && tClear < t) {
+        t = tClear;
+        sk = 0.25;
+        dense = true;
+        finds++;
+        continue;
+      }
       // Deep in the wall the cloud is torn into parcels that race past.
       if (wm > 0.3) w *= mix(1.0, 0.5 + 1.1 * texture(uNoise, q / 0.5 + vec3(uT * 0.02, 0.0, 0.0)).r, smoothstep(0.3, 0.8, wm));
-      float s = w + floorDens(q, r, a, false);
+      float s = w + fl;
       if (s > 0.002) {
+        dense = true;
         float al = 1.0 - exp(-s * dt);
-        S += T * al * lightAt(q, r, w, ph);
+        // Deeper samples weigh little: they take the light of the sample before.
+        // So do thin samples, until they add 6 % cover between them.
+        since += al;
+        if (!lit || (T > 0.25 && since > 0.06)) { lastL = lightAt(q, r, w, ph); lit = true; since = 0.0; }
+        S += T * al * lastL;
         T *= 1.0 - al;
-      }
+      } else if (sk >= 1.0) { dense = false; tClear = t + dt * j; }
+      sk = min(1.0, sk * 1.4);
     }
     // Humid air between the walls: a thin blue haze.
     float ah = 1.0 - exp(-0.011 * dt);

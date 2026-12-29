@@ -1,11 +1,11 @@
 ---
 # stimming-j0it
 title: 'Dépanneur: the scooped snow heaps and flies like snow'
-status: in-progress
+status: completed
 type: task
 priority: normal
 created_at: 2026-12-19T22:14:05Z
-updated_at: 2026-12-20T06:18:20Z
+updated_at: 2026-12-28T23:19:12Z
 parent: stimming-sayr
 ---
 
@@ -28,4 +28,8 @@ Now: the snow piles on the grid ahead of the blade, with no limit, as a tall con
 - [x] One scoop takes a layer, not all the snow (Tom: "we ant quite scrape right down to the ashpalt from one scoop -- this is thick montreal snow !")
 - [x] The rough trail settles into the snow and smooths over time (Tom: "roughness from scooping around settles into the snow layer and smoothens over over time")
 - [x] Reduced motion seen live: the frame settles, then nothing draws
-- [ ] Tom's verdict
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom's verdict
+
+## Summary of Changes
+
+Built and live. Closed when Tom signed the toy off on 2026-12-28.

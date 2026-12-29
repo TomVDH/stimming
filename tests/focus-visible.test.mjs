@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 test('global shell and menu enable :focus-visible ring in --focus without !important suppression', () => {
-  for (const file of ['shared/stim.css', 'index.html']) {
+  for (const file of ['shared/stim.css', 'menu.html']) {
     const src = readFileSync(file, 'utf8');
     assert.doesNotMatch(src, /:focus,\s*:focus-visible\s*\{\s*outline:\s*none\s*!important;\s*\}/);
     assert.match(src, /:focus\s*\{\s*outline:\s*none;\s*\}/);

@@ -24,7 +24,7 @@ import * as THREE from 'three';
 const deck = makeCloudDeck(THREE, renderer, { sky: { glsl, u } }); // glsl defines cdSky(d) and holds SKYBAKE_GLSL
 deck.set({ cover: weather(k).clouds, high: 0.3 });   // any of CLOUDDECK_FX's keys
 deck.light({ dir, gain, night, haze, hazeKm, smoke });
-deck.move(seconds);
+deck.move(wx.time, wx.travel);                       // wx = makeConditions(); without travel the deck drifts by itself
 deck.view(camera);                                   // each frame, before the scene
 // Host shaders take OVER_GLSL and deck.overU: cdOver(c, uv) on screen, cdMirror(c, dir) along any ray
 deck.shadeBox(cx, cz, 26000);                        // the shadow map's square, in metres
@@ -68,7 +68,7 @@ About 3 to 5 ms a frame at High in the desktop pane; a storm costs most.
 | 2 | Cloud shadows fall on the city and the sea; a storm puts the city under the deck | Passed |
 | 3 | The storm end: a low ragged deck from below, with `stimming-ficy` W1 | Open |
 | 4 | Flare Stack and Tarp wrap adopt it, each in its own chat | Open |
-| 5 | An `fxlab/` card | Open |
+| 5 | An `shaderbench/` card | Open |
 
 ## Albedo's use
 

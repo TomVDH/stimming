@@ -1,12 +1,14 @@
 // The ship that brings the pods: a generation ship from code, after "Large Spaceship" by Sousinho (CREDITS.md).
-// One unit is two metres. The bow points along +x. It is 11,200 units long: 22 km.
+// One unit is two metres. The bow points along +x. It is 13,400 units long: 27 km.
 
 type P = number[];
 type Tint = readonly [number, number, number];
-const WHITE: Tint = [0.62, 0.62, 0.59], PLATE: Tint = [0.5, 0.505, 0.49], GREY: Tint = [0.24, 0.25, 0.255], DARK: Tint = [0.035, 0.038, 0.043], GLASS: Tint = [0.02, 0.025, 0.032];
+const WHITE: Tint = [0.92, 0.915, 0.89], PLATE: Tint = [0.86, 0.86, 0.84], GREY: Tint = [0.42, 0.425, 0.425], DARK: Tint = [0.035, 0.038, 0.043], GLASS: Tint = [0.02, 0.025, 0.032];
 const LAMP: Tint = [1, 0.7, 0.4], BURN: Tint = [0.62, 0.8, 1];
 const TAU = Math.PI * 2;
-export const LENGTH = 11200;
+export const LENGTH = 13400;
+// How far the drive and the bow stand out from the parts amidships.
+const REACH = 1100;
 
 /** Flat triangles: nine floats of place, then a tint and a glow at each corner. */
 class Kit {
@@ -52,7 +54,7 @@ const dice = (s: number) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 42949
 
 export function buildShip() {
   const hull = new Kit(), rings: { kit: Kit; radius: number }[] = [], roll = dice(4117);
-  const shade = (t: Tint): Tint => { const k = 0.68 + 0.42 * roll(); return [t[0] * k, t[1] * k, t[2] * k]; };
+  const shade = (t: Tint): Tint => { const k = 0.86 + 0.18 * roll(); return [t[0] * k, t[1] * k, t[2] * k]; };
 
   // Raised plates over a turned hull. Gaps show the dark hull under them.
   function plates(k: Kit, radius: (x: number) => number, x0: number, x1: number, rows: number, sides: number, lift: number, bare = 0.1, lit = 0) {
@@ -75,7 +77,7 @@ export function buildShip() {
     }
   }
 
-  hull.dx = -3900;
+  hull.dx = -3900 - REACH;
   // The drive bell: open at the stern, in three steps, with the burn deep inside.
   hull.turn([[-1700, 232, GREY], [-1700, 262, WHITE], [-1640, 276, WHITE], [-1624, 262, GREY], [-1600, 262, WHITE], [-1584, 318, WHITE], [-1560, 332, WHITE], [-1532, 332, GREY],
     [-1520, 300, WHITE], [-1500, 262, GREY], [-1484, 262, WHITE], [-1440, 246, WHITE], [-1425, 214, GREY], [-1412, 150, GREY]], 96);
@@ -95,11 +97,12 @@ export function buildShip() {
   const ring = (x: number, R: number, w: number, d: number, arms: number, hub: number) => {
     const k = new Kit();
     rings.push({ kit: k, radius: R });
-    const c = d * 0.26, n = 144;
+    // A wider ring gets more windows and more plates, all of one size.
+    const c = d * 0.26, n = Math.round(R / 40) * 12, m = n / 4;
     k.turn([[x - w / 2, R - d + c, GREY], [x - w / 2, R - c, WHITE], [x - w / 2 + c, R, WHITE], [x + w / 2 - c, R, WHITE], [x + w / 2, R - c, WHITE], [x + w / 2, R - d + c, GREY], [x + w / 2 - c, R - d, GREY], [x - w / 2 + c, R - d, GREY], [x - w / 2, R - d + c, GREY]], n);
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < m; i++) {
       if (roll() < 0.12) continue;
-      const a = (i + 0.04) / 36 * TAU, b = (i + 0.96) / 36 * TAU, h = R + 1 + 3 * roll(), t = shade(PLATE);
+      const a = (i + 0.04) / m * TAU, b = (i + 0.96) / m * TAU, h = R + 1 + 3 * roll(), t = shade(PLATE);
       k.block([at(x - w * 0.36, R - 2, a), at(x - w * 0.36, h, a), at(x - w * 0.36, h, b), at(x - w * 0.36, R - 2, b)], [at(x + w * 0.36, R - 2, a), at(x + w * 0.36, h, a), at(x + w * 0.36, h, b), at(x + w * 0.36, R - 2, b)], t);
     }
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
@@ -114,7 +117,8 @@ export function buildShip() {
     }
     k.turn([[x - w * 0.8, hub * 0.7, GREY], [x - w * 0.8, hub, WHITE], [x + w * 0.8, hub, WHITE], [x + w * 0.8, hub * 0.7, GREY]], 32);
   };
-  for (const [x, R] of [[-2920, 520], [-2620, 520], [1400, 480]]) ring(x, R, 84, 66, 6, 150);
+  // The front ring is the widest.
+  for (const [x, R, w, d, hub] of [[-2930 - REACH, 680, 96, 74, 150], [-2600 - REACH, 680, 96, 74, 150], [1400, 900, 140, 104, 170]]) ring(x, R, w, d, 6, hub);
 
   hull.dx = 0;
   // A box truss from a to b: four rails, square frames and crossed ties. w: half its width at a and at b.
@@ -131,24 +135,24 @@ export function buildShip() {
     }
   };
   // The spine runs the whole length, round a dark pipe.
-  const x0 = -4550, x1 = 4545;
-  truss([x0, 0, 0], [x1, 0, 0], [44, 44], 140, 12, 7, false);
+  const x0 = -4550 - REACH, x1 = 4545 + REACH;
+  truss([x0, 0, 0], [x1, 0, 0], [44, 44], 86, 12, 7, false);
   // A wide frame carries the load between the rings, the house and the deck.
-  for (const [a, b, n] of [[-4500, -3080, 11], [-2470, -330, 16], [1560, 2780, 9], [3320, 4480, 9]]) {
-    truss([a, 0, 0], [b, 0, 0], [118, 118], n, 15, 9);
+  for (const [a, b, n] of [[-4500 - REACH, -3080 - REACH, 6], [-2470, -330, 8], [1560, 2780, 5], [3320, 4480, 5]]) {
+    truss([a, 0, 0], [b, 0, 0], [118, 118], n, 15, 9, false);
     // Struts tie the frame to the spine.
     for (let i = 0; i <= n; i++) for (const y of [-1, 1]) for (const z of [-1, 1]) { const x = a + (b - a) * i / n; hull.bar([x, 44 * y, 44 * z], [x, 118 * y, 118 * z], 7, GREY); }
   }
-  // Booms stand out from the frame, with stays to the spine and a lamp at each tip.
-  for (const [x, l, turn] of [[-2300, 640, 0], [-420, 560, 0], [2700, 520, 0], [3400, 430, 0], [4400, 300, 0]]) for (const s of [-1, 1]) {
-    const tip = at(x, s * l, turn);
-    truss(at(x, s * 100, turn), tip, [40, 13], 12, 7, 4);
+  // Truss masts stand up and down from the frame, with stays to the spine and a lamp at each tip.
+  for (const [x, l] of [[-2300, 640], [3400, 430], [4400, 300]]) for (const s of [-1, 1]) {
+    const tip = [x, s * l, 0];
+    truss([x, s * 100, 0], tip, [40, 13], 12, 7, 4);
     for (const q of [-1, 1]) hull.bar(tip, [x + q * l * 0.95, s * 118, 0], 3.5, GREY);
     hull.box(tip[0], tip[1], tip[2], 34, 22, 34, WHITE);
     hull.box(tip[0], tip[1] + s * 15, tip[2], 9, 8, 9, LAMP, 1.5);
   }
   hull.box((x0 + x1) / 2, 0, 0, x1 - x0, 38, 38, DARK);
-  for (let i = 0; i < 90; i++) hull.box(x0 + 60 + i * 100, (roll() - 0.5) * 44, (roll() - 0.5) * 44, 30 + 50 * roll(), 52, 52, shade(PLATE));
+  for (let i = 0; i < 90; i++) hull.box(-4490 + i * 100, (roll() - 0.5) * 44, (roll() - 0.5) * 44, 30 + 50 * roll(), 52, 52, shade(PLATE));
 
   // A radiator: dark panels in a light frame, on an arm from the spine. a: its angle round the hull.
   const slab = (x: number, l: number, r0: number, r1: number, t: number, a: number, tint: Tint) => {
@@ -166,7 +170,7 @@ export function buildShip() {
     slab(x, 9, from, from + n * (w + 8), 5, a, GREY);
   };
   // The drive's own array stands in four directions. The others lie flat with the deck.
-  for (let i = 0; i < 4; i++) for (let q = 0; q < 4; q++) radiator(-4330 + i * 330, 290, 130, 10 - i, 48, (q + 0.5) * Math.PI / 2);
+  for (let i = 0; i < 4; i++) for (let q = 0; q < 4; q++) radiator(-4330 - REACH + i * 330, 290, 130, 10 - i, 48, (q + 0.5) * Math.PI / 2);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 4; i++) radiator(-1890 + i * 340, 300, 130, 11, 38, s * Math.PI / 2);
     for (let i = 0; i < 5; i++) radiator(1720 + i * 210, 190, 130, 9, 36, s * Math.PI / 2);
@@ -212,7 +216,7 @@ export function buildShip() {
     }
   }
 
-  hull.dx = 3900;
+  hull.dx = 3900 + REACH;
   // Fore: drum, collar, the long bulb, a pair of masts, and the forked bow.
   const bulb = (x: number) => 62 + 56 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x - 900) / 470))) ** 0.7;
   hull.turn([[640, 40, GREY], [655, 104, DARK], [860, 104, DARK], [872, 150, WHITE], [900, 150, WHITE], [908, 92, GREY]], 48);
@@ -232,6 +236,12 @@ export function buildShip() {
   for (const s of [-1, 1]) for (const q of [-1, 1]) {
     hull.block([[1590, q * 14, s * 26], [1590, q * 46, s * 26], [1590, q * 46, s * 60], [1590, q * 14, s * 60]], [[1702, q * 16, s * 30], [1702, q * 32, s * 30], [1702, q * 32, s * 50], [1702, q * 16, s * 50]], shade(WHITE));
     hull.box(1650, q * 27, s * 58, 50, 9, 4, GLASS);
+  }
+  // Two plated drums fill the added length.
+  hull.dx = 0;
+  for (const [a, b] of [[-2470 - REACH, -2490], [4500, 4530 + REACH]]) {
+    hull.turn([[a, 60, GREY], [a + 10, 134, WHITE], [a + 40, 134, WHITE], [a + 44, 110, DARK], [b - 44, 110, DARK], [b - 40, 134, WHITE], [b - 10, 134, WHITE], [b, 60, GREY]], 48);
+    plates(hull, () => 114, a + 48, b - 48, 20, 22, 9, 0.08, 0.2);
   }
   return { hull, rings };
 }

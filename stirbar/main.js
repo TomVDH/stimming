@@ -264,6 +264,8 @@ function draw() {
 }
 
 /* ---------- frame loop ---------- */
+// True when the last frame asked for the next one at once.
+let atFull = false;
 // Lively while things change; drifting at 30 fps while the water turns; asleep after 60 s idle.
 function frame() {
   raf = 0;
@@ -285,13 +287,15 @@ function frame() {
     if (pointer.id !== null && pointer.hold && !pointer.onKnob && t0 - pointer.lastDrip > 650) { pointer.lastDrip = t0; drip(...pointer.target); }
     draw();
     snd.update(sdt > 0 ? st.bar * (fast ? 1 : pace) : 0, st.spin * (fast ? 1 : pace), beakerPan());
-    D.frame(dt);
+    // The drift runs at 30 fps on purpose, so the slow-frame watch skips it.
+    if (atFull) D.frame(dt);
     frameNo++;
     lively = busy() || pointer.id !== null;
     const drifting = moving() && pace > 0;
     again = lively || drifting;
   } finally {
     // A thrown error still leaves the loop able to wake.
+    atFull = lively;
     if (again) schedule(lively ? 0 : t0 + 34 - performance.now()); else rest();
   }
 }

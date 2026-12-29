@@ -449,7 +449,8 @@ for (const [x, z, h, r] of [[0.27, 0.2, 0.1, 0.045], [0.33, 0.13, 0.07, 0.034], 
 /* ---------- post: bloom, then the output curve ---------- */
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.25, 0.95);
+// three r187 no longer squares the strength.
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22 ** 2, 0.25, 0.95);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 

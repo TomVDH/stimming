@@ -1,25 +1,31 @@
 import { initPage, audioKit, whenVisible, reduced, onReducedChange, oklchRgb, quality as siteQuality, setQuality as setSiteQuality, onQuality, pixelRatio, stage, buildSteps } from '../../shared/stim.js';
 import { createFire } from '../../shared/fire.js';
 import type * as Three from 'three/webgpu';
-import type { ComputeNode, Node, NodeRepresentation, PassNode, ShaderNodeObject } from 'three/tsl';
+import type { ComputeNode, Node, PassNode } from 'three/webgpu';
 
-type TSLNode = ShaderNodeObject<Node>;
-type Uniform<T> = TSLNode & { value: T };
+// r187 types: a node carries its TSL methods itself, and a number stands in for a node.
+type TSLNode = Node;
+type NodeRepresentation = Node | number;
+// A uniform's node type follows its value.
+type UniformNode<T> = T extends number ? Node<'float'> : T extends Three.Vector2 ? Node<'vec2'> : T extends Three.Vector3 ? Node<'vec3'> : T extends Three.Color ? Node<'color'> : T extends Three.Matrix4 ? Node<'mat4'> : Node;
+type Uniform<T> = UniformNode<T> & { value: T };
 type FireUniforms = {
   time: Uniform<number>; size: Uniform<Three.Vector3>; buoyancy: Uniform<number>; turbulence: Uniform<number>; vorticity: Uniform<number>;
   swirl: Uniform<number>; wind: Uniform<Three.Vector3>; cooling: Uniform<number>; dissipation: Uniform<number>;
-  emitDensity: Uniform<number>; emitTemperature: Uniform<number>; emitGain: Uniform<number>; emitCount: Uniform<number>;
+  emitDensity: Uniform<number>; emitTemperature: Uniform<number>; emitGain: Uniform<number>; emitCount: Node<'uint'> & { value: number };
   emitMatrix: Uniform<Three.Matrix4>; sourcePosition: Uniform<Three.Vector3>; sourceVelocity: Uniform<Three.Vector3>; sourceSpeed: Uniform<number>;
   gustPosition: Uniform<Three.Vector3>; gustVelocity: Uniform<Three.Vector3>; intensity: Uniform<number>; glowSpread: Uniform<number>;
   startColor: Uniform<Three.Color>; midColor: Uniform<Three.Color>; endColor: Uniform<Three.Color>; smokeTint: Uniform<Three.Color>;
   tintStart: Uniform<Three.Color>; tintMid: Uniform<Three.Color>; tintEnd: Uniform<Three.Color>; tintFeed: Uniform<number>; tintSpot: Uniform<Three.Vector2>;
 };
-type StorageNode = TSLNode & { element(index: NodeRepresentation): TSLNode };
+type StorageNode = TSLNode & { element(index: NodeRepresentation): Node<'vec4'> };
 type Compute = TSLNode & { compute(count: number): ComputeNode };
-type ScenePass = ShaderNodeObject<PassNode> & { setLayers(layers: Three.Layers): void; setResolutionScale(scale: number): void; compileAsync(renderer: Three.WebGPURenderer): Promise<void> };
+type ScenePass = PassNode & { setLayers(layers: Three.Layers): void; setResolutionScale(scale: number): void; compileAsync(renderer: Three.WebGPURenderer): Promise<void> };
 type RenderPipeline = { outputNode: NodeRepresentation; render(): void };
 type NodeMaterial = Three.MeshStandardMaterial & { emissiveNode: TSLNode };
-type Animation = NonNullable<Three.WebGPURenderer['_animation']> & { _requestId: number | null; start(): void; stop(): void };
+// The renderer's private animation loop: r187 types no longer list it.
+type Animation = { _requestId: number | null; start(): void; stop(): void; nodes: { nodeFrame: { update(): void } } };
+const loopOf = (r: Three.WebGPURenderer) => (r as unknown as { _animation: Animation })._animation;
 type Colour = [number, number, number];
 type BaseId = 'wood' | 'methanol' | 'magnesium';
 type SaltId = 'strontium' | 'lithium' | 'calcium' | 'sodium' | 'barium' | 'boron' | 'copper' | 'cesium' | 'potassium';
@@ -447,11 +453,11 @@ async function start() {
   uBlockMatrix.value.copy(block.matrixWorld);
   uBlockPosition.value.copy(block.position);
 
-  const isVolume = (Fn as (fn: (args: { material: { isVolumeNodeMaterial?: boolean } | null }) => NodeRepresentation) => () => TSLNode)(({ material }) => float(material && material.isVolumeNodeMaterial ? 1.0 : 0.0))();
+  const isVolume = (Fn as (fn: (args: { material: { isVolumeNodeMaterial?: boolean } | null }) => NodeRepresentation) => () => Node<'float'>)(({ material }) => float(material && material.isVolumeNodeMaterial ? 1.0 : 0.0))();
 
   // Slot beam: 1 in a slot's beam, 0 behind a wall, soft between.
   // It returns the beam and the distance out from the block.
-  const slotBeam = Fn(([P]: [TSLNode]) => {
+  const slotBeam = Fn(([P]: [Node<'vec3'>]) => {
     const d = P.xz.sub(uBlockPosition.xz);
     const c = cos(uBlockAngle), s = sin(uBlockAngle);
     const lx = c.mul(d.x).sub(s.mul(d.y));
@@ -470,7 +476,7 @@ async function start() {
   });
   // The flame is a line light; the walls hide its lower part.
   // This gives the block a soft shadow on the floor.
-  const floorShade = Fn(([P]: [TSLNode]) => {
+  const floorShade = Fn(([P]: [Node<'vec3'>]) => {
     const b = slotBeam(P);
     const along = b.y;
     const W = float(BW / 2);
@@ -583,7 +589,7 @@ async function start() {
     // A lifted block throws weaker rays.
     const lift = float(1.0).sub(uBlockPosition.y.sub(HOME_Y).div(4.0).clamp(0.0, 0.8));
     const tint = saturation(fireRamp(float(0.62).add(uColorNoise)), uSaturation);
-    const lit = b.x.mul(reach).mul(fall).mul(lift).mul(along.greaterThan(BW / 2)).mul(uRays);
+    const lit = b.x.mul(reach).mul(fall).mul(lift).mul(along.greaterThan(BW / 2) as unknown as Node<'float'>).mul(uRays); // TSL casts the bool at run time; r187 types do not
     return tint.mul(lit).mul(max(uGlow, 0.15)).mul(uFlicker).mul(smoothstep(0.0, 3.0, uTime)).mul(0.3);
   })();
 
@@ -608,11 +614,12 @@ async function start() {
   const sparkPass = (Fn as (fn: () => void) => () => Compute)(() => {
     const p = sparkPos.element(instanceIndex), v = sparkVel.element(instanceIndex);
     const seed = instanceIndex.mul(uint(8)).add(uSeed.mul(uint(SPARKS * 8)));
-    const H: (k: number) => TSLNode = k => hash(seed.add(uint(k)));
+    const H: (k: number) => Node<'float'> = k => hash(seed.add(uint(k)));
     If(p.w.lessThanEqual(0.0), () => {
       // A dead ember respawns at a random emitter point.
       If(H(1).lessThan(uSparkSpawn).and(uEmitCount.greaterThan(uint(0))), () => {
-        const k = H(2).mul(uEmitCount.toFloat()).toUint().min(uEmitCount.sub(uint(1)));
+        // r187 types give uint nodes no min(); TSL has it at run time.
+        const k = (H(2).mul(uEmitCount.toFloat()).toUint() as unknown as { min(b: Node): Node }).min(uEmitCount.sub(uint(1)));
         const wp = uBlockMatrix.mul(vec4(emitterBuffer.element(k).xyz, 1.0)).xyz;
         p.assign(vec4(wp, 1.0));
         const kick = vec3(H(3).sub(0.5).mul(2.6), H(4).mul(3.0).add(1.2), H(5).sub(0.5).mul(2.6)).mul(uSparkKick);
@@ -926,7 +933,7 @@ async function start() {
   }
 
   // Without the frame loop, passes need a manual frame tick.
-  const tick = () => { if (!running) (renderer._animation as Animation).nodes.nodeFrame.update(); };
+  const tick = () => { if (!running) loopOf(renderer).nodes.nodeFrame.update(); };
 
   // Light reach grows in over the first three seconds.
   function draw() {
@@ -1137,7 +1144,7 @@ async function start() {
   }
 
   // The renderer's own frame loop runs only while the fire burns.
-  const frameLoop = renderer._animation as Animation;
+  const frameLoop = loopOf(renderer);
   function sync() {
     const run = ready && visible && !asleep && !reduced();
     if (run === running) return;

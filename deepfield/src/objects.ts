@@ -1,9 +1,11 @@
 // The objects in the MVP: the Milky Way, the Sombrero, the cosmic web.
 // A disc's lengths are in kpc; the web's are in Mpc. Angles are in degrees.
 import type { Frame } from './view/zoom.ts';
+import { SUN_ANGLE, SUN_RADIUS } from './objects/milkyway.ts';
 
 export type Disc = {
   kind: 'disc';
+  pattern?: 'milkyway';
   // The dust disc's edge, the star disc's scale length, the star and dust scale heights.
   R: number; Rd: number; hz: number; hd: number;
   // The bounding half height: the bulge and the halo fit inside it.
@@ -88,21 +90,21 @@ export type Ell = {
 
 export type Obj = { id: string; name: string; group: string; colour: string; spec: Disc | Web | Ell };
 
-// The Milky Way: a barred spiral at a 30 degree tilt, as the Gaia maps draw it.
+// The external camera tilt is independent of the bar's angle to the Sun.
 const MILKY_WAY: Disc = {
-  kind: 'disc', R: 16, Rd: 2.6, hz: 0.3, hd: 0.1, H: 3.2, rhl: 5.5, rt: 1.2, rco: 9,
-  arms: { m: 2, pitch: 12.5, sharp: 3, minor: 0.6, start: 0.24, amp: 1 },
-  bulge: { a: 0.7, q: 0.6, L: 0.45 },
-  bar: { len: 3.6, w: 1.1, L: 0.25 },
+  kind: 'disc', pattern: 'milkyway', R: 16, Rd: 2.6, hz: 0.3, hd: 0.1, H: 3.2, rhl: 5.5, rt: 1.2, rco: 9,
+  arms: { m: 4, pitch: 12.5, sharp: 3, minor: 0, start: 0.24, amp: 1 },
+  bulge: { a: 0.52, q: 0.6, L: 0.57 },
+  // Half length at the middle of the end taper.
+  bar: { len: 5, w: 0.94, L: 1.32 },
   halo: { a: 6, L: 0 },
   // White and lavender arms, as the ESO and Hubble pictures (Tom, 2026-12-06).
-  disc: { L: 0.9, young: 4, knots: 0, k: 1.8, tint: [0.8, 0.76, 1.0], youngTint: [0.72, 0.72, 1.1] },
+  disc: { L: 0.76, young: 2.05, knots: 0.06, k: 1.8, tint: [1, 0.81, 0.77], youngTint: [0.39, 0.60, 1.26] },
   // lit: the clouds catch the bulge's light, as 3C 273's band. soft: smooth billow edges.
-  dust: { k: 42, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.08, edge: 0.95, lit: 1.5, tint: [0.82, 0.8, 1.0], soft: 0.12, erode: 0.6 },
+  dust: { k: 34, arm: 1, floor: 0.07, ring: [0.6, 0.1, 0], inner: 0.05, edge: 0.98, lit: 0.17, tint: [0.95, 0.71, 0.61], soft: 0.09, erode: 0.6 },
   view: { inc: 30, pa: 0 },
   stops: {
-    // The Sun's stretch of arm, 8.2 kpc out, with no label.
-    long: { at: [8.2 * Math.cos(4.99), 0, 8.2 * Math.sin(4.99)], hw: 1.4 },
+    long: { at: [SUN_RADIUS * Math.cos(SUN_ANGLE), 0, SUN_RADIUS * Math.sin(SUN_ANGLE)], hw: 1.4 },
     wide: { at: [3.2 * Math.cos(3.9), 0, 3.2 * Math.sin(3.9)], hw: 6.5 },
     full: { at: [0, 0, 0], hw: 17.5 },
   },

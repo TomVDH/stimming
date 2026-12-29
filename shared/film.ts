@@ -210,10 +210,11 @@ const see = (k: keyof FilmLook) => [FILM_RANGE[k][0], FILM_RANGE[k][1]] as const
 const med = (k: keyof FilmMedium) => [FILM_MEDIUM_RANGE[k][0], FILM_MEDIUM_RANGE[k][1]] as const;
 /** Film's front: both backends take these keys. The rows follow the light: shutter, film, then tone. */
 export const FILM_FX = {
-  id: 'film',
+  id: 'film', role: 'bundle', partners: ['lens', 'colour'],
   group: 'Film',
   defaults: D,
   neutral: { shutter: 0, blend: 0, grain: 0, hal: 0, roll: 0 },
+  units: { fps: [1, ' fps', 0], shutter: [360, '°', 0], blend: [100, ' %', 0], bulb: [1, ' s', 1], grainSize: [1, '×', 2], weave: [1, ' px', 1], flicker: [100, ' %', 0], noise: [1, '×', 2], chroma: [100, ' %', 0], smear: [100, ' %', 0], rollShutter: [1, ' ms', 1], ev: [1, ' EV', 1] },
   rows: [
     ['fps', 'Frame rate', ...see('fps'), 1, D.fps, 'Frames drawn per second.'],
     ['shutter', 'Shutter angle', ...see('shutter'), 0.005, D.shutter, 'Motion blur: the share of each frame the shutter is open. 0.5 is 180\u00b0.'],
@@ -239,9 +240,9 @@ export const FILM_FX = {
     ['hot', 'Hot pixels', ...med('hot'), 0.01, D.hot, 'Fixed-position saturated pixels.'],
     ['process', 'Noise reduction', ...med('process'), 0.01, D.process, 'In-camera noise reduction and sharpening: smoothed detail with edge halos.'],
     ['codec', 'Compression', ...med('codec'), 0.01, D.codec, 'Low-bit-rate artefacts: macroblocks and chroma subsampling.'],
-    ['rollShutter', 'Rolling shutter', ...med('rollShutter'), 0.5, D.rollShutter, 'Sensor readout time from top to bottom, in milliseconds.'],
+    ['rollShutter', 'Rolling shutter', ...med('rollShutter'), 0.5, D.rollShutter, 'Sensor readout time from top to bottom.'],
     ['smear', 'Vertical smear', ...med('smear'), 0.01, D.smear, 'CCD charge smear below and above highlights.'],
-    ['ev', 'Exposure', ...med('ev'), 0.1, D.ev, 'Exposure compensation in stops, before the tone curve.'],
+    ['ev', 'Exposure', ...med('ev'), 0.1, D.ev, 'Exposure compensation, before the tone curve.'],
     ['expose', 'Shutter exposure', ...med('expose'), 1, D.expose, 'Links exposure to the shutter angle; 180\u00b0 is neutral.'],
     ['temp', 'Temperature', ...med('temp'), 0.01, D.temp, 'Colour temperature: negative is cooler, positive is warmer.'],
     ['soft', 'Highlight roll-off', ...med('soft'), 0.01, D.soft, 'Highlight compression: lowers the knee of the tone curve.'],
@@ -254,6 +255,10 @@ export const FILM_FX = {
     ['Exposure and tone', ['ev', 'expose', 'temp', 'soft', 'roll']],
   ],
   names: { body: BODY_NAMES, stock: STOCK_NAMES, gauge: GAUGE_NAMES, sensor: SENSOR_NAMES, expose: ['Off', 'On'] },
+  nameTips: {
+    body: ['Display image, no recording medium.', 'Photochemical film: tone curve, granularity, halation.', 'Digital sensor: shot noise, read noise, ISO, readout.'],
+    expose: ['The shutter angle leaves the exposure alone.', 'A wider shutter angle brightens the picture.'],
+  },
   backends: { webgl2: 'film-gl.js', webgpu: 'film-tsl.js' },
 } satisfies FxSpec;
 

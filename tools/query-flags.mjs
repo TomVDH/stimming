@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.worktrees', 'dist', 'docs', '.beans', 'tests', '_site',
-  'accesslab', 'annexlab', 'fxlab', 'glasslab', 'icons', 'introlab',
+  'accesslab', 'annexlab', 'fxlab', 'shaderbench', 'glasslab', 'icons', 'introlab',
   'inventorylab', 'lab', 'menulab', 'modlab', 'overview', 'serieslab', 'citylab',
 ]);
 const SKIP_TOY_SUBDIRS = new Set(['archive', 'protos', 'dev', 'stages']);
@@ -23,7 +23,7 @@ const PUBLIC_SUBPAGES = new Set([
 ]);
 
 const MENU_SHELL_ROWS = [
-  ['Public navigation', new Set(['all', 'lab']), 'Open All Toys and the Lab password gate on `index.html`.'],
+  ['Public navigation', new Set(['all', 'lab']), 'Open All Toys and the Lab password gate on `menu.html`.'],
   ['Intentional dev unlock', new Set(['dev', 'toy']), '`?dev` shows the Dev drawer (also unlocked via 5-click Annex emblem); `?toy` skips the menu logo on return.'],
   ['Menu & shell backdoors', new Set(['godmode', 'raw']), '`?godmode` reveals All Toys, `A` key, and unlimited re-rolls; `?raw` falls back to the raw HTML shelf.'],
   ['QA & iframe hooks', new Set(['qa', 'toyonly', 'lorem', 'phone', 'intro']), '`?qa` exposes test handles; `?toyonly` hides the annex; `?lorem`/`?phone`/`?intro` preview shell states.'],
@@ -37,6 +37,8 @@ const TOY_NOTES = {
   broodsnijder: 'Force loaf, cut state, camera shot, QA',
   calaeno: 'Initial time, view, craft, debug handle',
   canal: 'Initial dusk slider, idle timeout',
+  carpark: 'Which garage: `tower`, `shaft`, `silo`, `screw`, `barge`, `paternoster`, `carousel`, `library`, `field`, `stacker`, `pencil` or `sky`',
+  emmerich: 'Sea (`classic`, `lite` or `new`), sea state, village seed, quality tier, WebGL 2, renderer checks',
   cauldron: 'WebGL/WebGPU switch, cooked gallery state',
   contour: 'QA handle, reproducible seed',
   eastvan: 'Seek time, dev controls',
@@ -57,6 +59,8 @@ const TOY_NOTES = {
   observatory: '`?embed`/`?scope`/`?ra`/`?dec` power `sim.html` telescope view; rest are dev',
   pop: 'Shape and material presets',
   railgun: 'Quality rung, volume resolution, far/sleep hooks',
+  pool: '`?gi=rays` or `?gi=off` picks the bounced light',
+  rosewindow: '`?gi=probes` or `?gi=rays` picks the bounced light; the toy\'s clock: `0.3` shows the midnight moon; `?theme=cafe` opens the café; QA handle',
   salmonrun: 'Dev controls',
   shadyos: 'Force haunt event, QA handle',
   starchart: 'Idle state, opening optic, perf rung, QA handle',
@@ -168,7 +172,7 @@ export function renderMarkdown(report) {
   }
   const extraShell = [...allShell].filter(f => !seenShell.has(f)).sort();
   if (extraShell.length) {
-    lines.push(`| Uncategorized shell flags | ${fmt(extraShell)} | Newly added query flags in \`index.html\` or \`shared/\` |`);
+    lines.push(`| Uncategorized shell flags | ${fmt(extraShell)} | Newly added query flags in \`menu.html\` or \`shared/\` |`);
   }
 
   lines.push(

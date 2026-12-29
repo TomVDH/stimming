@@ -45,7 +45,8 @@ export function surface({ alb, inside = 0, gloss = 0, ribs = 0, tiles = 0, rim =
       if (uRim > 0.0) c += uRim * vec3(0.16, 0.11, 0.1) * pow(1.0 - max(dot(n, v), 0.0), 2.5) * smoothstep(0.2, 1.6, vP.y);
       gl_FragColor = vec4(haze(c, vP), 1.0);
     }`,
-    extensions: { derivatives: true } as THREE.ShaderMaterialParameters['extensions'],
+    // r187 types drop derivatives (WebGL2 always has them); the value stays as it was.
+    extensions: { derivatives: true } as unknown as THREE.ShaderMaterialParameters['extensions'],
   });
 }
 // A box from its corner bounds.

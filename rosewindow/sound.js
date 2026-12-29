@@ -1,7 +1,7 @@
 // Rose window sound in Web Audio. Muted by default; the kit holds the context.
-// A stone room: a long echo under every voice.
+// Each room gives its echo, and says if a far bell rings.
 // The scrub sings like a wet finger on a glass rim; its pitch walks a D chord.
-// Each half hour crossed gives a glass ping; each whole hour a far bell.
+// Each half hour crossed gives a glass ping; each whole hour a far bell, or a ping.
 // A tap stirs the dust: a dry whisper and a few fine glints.
 
 const jit = (k = 0.1) => 1 + (Math.random() * 2 - 1) * k;
@@ -9,25 +9,27 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // D major: D4, F#4, A4, D5.
 const CHORD = [293.66, 369.99, 440, 587.33];
 
-// A stone nave's echo: 5.5 s of noise that decays and darkens.
-function roomIR(ac) {
-  const len = Math.round(ac.sampleRate * 5.5), ir = ac.createBuffer(2, len, ac.sampleRate);
+// A room's echo: noise that decays and darkens. All times are in seconds.
+// len: the whole echo. fall: its decay. bright, dim: the top at the start, and how fast it goes.
+// near: the time to the first walls.
+function roomIR(ac, { len: secs, fall, bright, dim, near }) {
+  const len = Math.round(ac.sampleRate * secs), ir = ac.createBuffer(2, len, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
     let lp = 0;
     for (let i = 0; i < len; i++) {
       const t = i / ac.sampleRate;
       // The tail loses its top: a one-pole low-pass that closes with time.
-      const k = 0.55 * Math.exp(-t / 1.6) + 0.04;
+      const k = bright * Math.exp(-t / dim) + 0.04;
       lp += (Math.random() * 2 - 1 - lp) * k;
-      // A soft onset: the first reflections come off far walls.
-      d[i] = lp * Math.exp(-t / 1.25) * Math.min(1, t / 0.03) * 1.6;
+      d[i] = lp * Math.exp(-t / fall) * Math.min(1, t / near) * 1.6;
     }
   }
   return ir;
 }
 
-export function makeSound(kit) {
+// room: the sound part of one of rooms/*.js.
+export function makeSound(kit, room) {
   let bus = null, bed = null, rim = null, lastPing = 0, lastBell = 0, tailUntil = 0, lastHour = null;
   const live = new Set();
 
@@ -37,7 +39,7 @@ export function makeSound(kit) {
     const wet = ac.createGain();
     wet.gain.value = 0.9;
     const conv = ac.createConvolver();
-    conv.buffer = roomIR(ac);
+    conv.buffer = roomIR(ac, room.echo);
     wet.connect(conv).connect(kit.out);
     bus = { wet };
     return bus;
@@ -59,7 +61,7 @@ export function makeSound(kit) {
   const track = (node, end) => {
     live.add(node);
     node.onended = () => live.delete(node);
-    tailUntil = Math.max(tailUntil, end + 4);
+    tailUntil = Math.max(tailUntil, end + room.echo.ring);
   };
 
   // The room: a low air tone and a faint high hush. It brightens with the light.
@@ -162,7 +164,7 @@ export function makeSound(kit) {
       const now = performance.now();
       const pan = clamp(-light.sun[0] * 1.6, -0.8, 0.8);
       const whole = Math.floor(hour) !== Math.floor(lastHour);
-      if (whole && now - lastBell > 600) { lastBell = now; bell(ac, 0.2); }
+      if (room.bell && whole && now - lastBell > 600) { lastBell = now; bell(ac, 0.2); }
       else if (now - lastPing > 90) { lastPing = now; ping(ac, f * 2, pan, 0.05 + 0.05 * clamp(speed / 3, 0, 1)); }
     }
     lastHour = hour;

@@ -259,6 +259,7 @@ vec3 rays(vec2 uv) {
     // A blue streak takes its brightness from the source.
     vec3 source = uKeyCol[j].rgb;
     source = mix(source, vec3(dot(source, vec3(0.2126, 0.7152, 0.0722))), C.z);
+    line *= flcBreak(sign(dot(d, e)) * t, B.x * 0.6, 0.0);
     sum += source * c * (line * uRayA[i].w * K.w * (1.0 - smoothstep(1.2, 2.0, t / B.x)));
   }
   return sum;
@@ -417,10 +418,12 @@ void main() {
   }
   if (uFormula) {
     // Traced glare adds in linear light.
-    // Spherical screens on in display light. Anamorphic adds in linear light.
+    // Spherical and the wash screen on in display light. Anamorphic adds in linear light.
     vec3 over = vec3(0.0), add = vec3(0.0);
     for (int i = 0; i < uKeys; i++) {
       if (uKeyCol[i].w < 0.0) continue;
+      // The wash is the wide part of flVeil() alone, and it never clips.
+      if (uCinema[i].z > 0.0) over += uKeyCol[i].rgb * flVeil(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w), vec3(FL_VEIL.xy, 0.0)) * uCinema[i].z * uKey[i].w;
       if (uStyle[i].w > 0.5) {
         // Scatter light in the glass before the medium records it.
         vec4 S = uKeyAt[i];
@@ -431,7 +434,7 @@ void main() {
         add += uKeyCol[i].rgb * uKey[i].w * (veil * uAmt[i].x + flcRing(d / S.w) * uAmt[i].w);
         continue;
       }
-      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0), uCinema[i].xy);
+      vec3 one = flLens(vUv, uKey[i].xy, uAsp, uKeyCol[i].rgb, uKeyAt[i].w, uAmt[i].xyz, vec4(uKeyAt[i].xyz, uOptics[i].w), vec4(uOptics[i].xyz, 0.0), 0.0, uLook[i], vec4(uKeyCol[i].w, uStyle[i].x, 0.5, uStyle[i].y), vec4(uStyle[i].z, 0.0, 48.0, 0.0), vec3(uCinema[i].xy, uPx));
       one = (one + uKeyCol[i].rgb * flcRing(flOffset(vUv, uKey[i].xy, uAsp, uKeyAt[i].w)) * uAmt[i].w) * uKey[i].w;
       if (uKeyCol[i].w < 0.5) over += one; else add += one;
     }

@@ -64,13 +64,18 @@ void main() {
   // A heavy rinse carries the foam down with it.
   vf -= 0.5 * max(c0.g - 0.9, 0.0);
   // Brush cloth drags everything down the glass in its band.
-  float inBrush = uBrush.z * smoothstep(uBrush.x - 0.02, uBrush.x + 0.02, g.y) * smoothstep(uBrush.y + 0.02, uBrush.y - 0.02, g.y);
+  // Cloth tips end unevenly, so the band has ragged edges.
+  float by = g.y + 0.09 * (cwN(vec2(g.x * 17.0, uTime * 0.9)) - 0.5) + 0.03 * (cwN(vec2(g.x * 61.0, uTime * 2.1)) - 0.5);
+  float inBrush = uBrush.z * smoothstep(uBrush.x - 0.03, uBrush.x + 0.03, by) * smoothstep(uBrush.y + 0.03, uBrush.y - 0.03, by);
   vf -= inBrush * uBrush.w;
   vs -= inBrush * uBrush.w;
   // Mitter strips lie in lanes and drag up the glass as the car moves on.
   float strips = 0.0;
   if (uMit.z > 0.5 && g.y > uMit.x - 0.03 && g.y < uMit.y + 0.03) {
-    float lf = fract((g.x + uMit.w) / 0.15);
+    // Each strip sways and snakes on its own, so no lane is ruler straight.
+    float sid = floor((g.x + uMit.w) / 0.15);
+    float wob = 0.05 * (cwN(vec2(sid * 3.1, uTime * 0.8)) - 0.5) + 0.018 * sin(g.y * 11.0 + sid * 5.0 + uTime * 2.6);
+    float lf = fract((g.x + uMit.w + wob) / 0.15);
     strips = smoothstep(0.0, 0.08, lf) * smoothstep(0.78, 0.7, lf) * smoothstep(uMit.x - 0.03, uMit.x + 0.01, g.y) * smoothstep(uMit.y + 0.03, uMit.y - 0.01, g.y);
     vf += strips * 0.22;
   }
@@ -144,8 +149,8 @@ void main() {
     vec4 nb = nE.r > nW.r ? nE : nW;
     nb = nN.r > nb.r ? nN : nb;
     nb = nS.r > nb.r ? nS : nb;
-    // Each texel out loses some height, so a clump stops at a ragged rim.
-    float spread = (nb.r - 0.09 - 0.1 * fn) * smoothstep(0.55, 0.9, nb.r);
+    // Each texel out loses some height, so a clump thins to a lacy rim.
+    float spread = (nb.r - 0.07 - 0.14 * fn) * smoothstep(0.18, 0.6, nb.r);
     if (spread > foam) { if (foam < 0.05) hue = nb.a; foam = spread; }
     float f = 0.0;
     vec2 sp = g * 13.0, si = floor(sp);
@@ -154,7 +159,7 @@ void main() {
       vec3 h = vec3(cwH(c), cwH(c + 7.3), cwH(c + 13.1));
       if (!between((c.y + h.y) / 13.0, uC1.z, uC1.w + 0.04)) continue;
       // Clumps come in all sizes: many small, a few big.
-      float r = 0.2 + 0.8 * h.z * h.z;
+      float r = 0.36 + 0.8 * h.z * h.z;
       // A torn rim, a little long down the rake, lacy at its edge.
       float d = length((c + h.xy - sp) * vec2(1.0, 0.8)) / r + (cwFbm(g * 28.0 + c * 1.7) - 0.5) * 0.9;
       float lace = smoothstep(0.55, 1.0, d) * smoothstep(0.45, 0.7, cwN(g * 150.0 + c));
@@ -175,12 +180,25 @@ void main() {
   if (between(g.y, uC2.x, uC2.y + 0.03)) { sheet = max(sheet, 1.25 + 0.4 * n1); beads = 1.0; }
   float jets = uMist.y * smoothstep(0.55, 0.85, cwN(g * 22.0 + vec2(uTime * 1.7, -uTime * 2.3)));
   sheet = max(sheet, jets * 1.3);
-  foam *= exp(-uDt * (4.0 * max(sheet - 0.9, 0.0) + 2.5 * uMist.y));
+  // Foam goes where the water hits it, not everywhere at once.
+  foam *= exp(-uDt * (9.0 * max(sheet - 0.9, 0.0) + 0.3 * uMist.y));
   // Spot rinse: a last soft curtain.
-  if (between(g.y, uC2.z, uC2.w + 0.03)) { sheet = max(sheet, 0.7 + 0.2 * n1); beads = 1.0; }
+  // Where wax foam lies the curtain runs heavy, so it carries the foam off.
+  if (between(g.y, uC2.z, uC2.w + 0.03)) { sheet = max(sheet, 0.7 + 0.2 * n1 + 0.7 * smoothstep(0.03, 0.15, foam)); beads = 1.0; }
   // Wax mist beads the glass and leaves a faint haze.
   beads = max(beads, uMist.z * smoothstep(0.4, 0.75, cwN(g * 130.0 + uTime * 2.0)));
   film = min(1.0, film + uMist.z * uDt * 0.4);
+  // Wax foam: three streams lay thin coloured lather in bands across the glass.
+  if (uMist.z > 0.01) {
+    float wf = uMist.z * (0.3 + 0.5 * cwFbm(g * vec2(9.0, 4.0) + vec2(0.0, uTime * 0.25))) * smoothstep(0.3, 0.6, cwN(g * vec2(6.0, 2.2) + vec2(1.7, uTime * 0.4)));
+    if (wf > foam) {
+      float xw = g.x + 0.14 * (cwFbm(g * vec2(5.0, 9.0) + 4.0) - 0.5) + 0.04 * sin(g.y * 24.0 + cwN(g * 7.0) * 6.0);
+      // A dye above 1 is wax: pink, yellow, blue.
+      hue = 1.1 + 0.9 * clamp(0.5 + (xw + 0.17) * 1.2, 0.0, 1.0);
+      off = vec2(0.0);
+      foam = wf;
+    }
+  }
   beads = max(beads, uMist.w * 0.8);
 
   // Brush cloth: presses the foam thin and leaves wet streaks along its travel.
@@ -192,7 +210,7 @@ void main() {
     smear = max(smear, inBrush * (0.4 + 0.6 * streak));
   }
   // Mitter strips wipe lanes through the foam.
-  foam *= exp(-uDt * 3.0 * strips);
+  foam *= exp(-uDt * 1.6 * strips);
   sheet = max(sheet, 0.35 * strips);
   smear = max(smear, strips * 0.7);
 

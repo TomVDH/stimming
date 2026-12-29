@@ -127,8 +127,8 @@ export function stages(dt: number) {
   // The air pushes the beads up the rake as it goes.
   motion.shift += dt * air * 0.22;
   // Water on the glass pulls the eye's focus onto it, over about a second and a half.
-  // Past the blower the glass clears and the eye looks out again.
-  const wetNow = car.s > A.soak - 0.9 && car.s < A.blow + 1.7 ? 1 : 0;
+  // The rinse leaves only beads, so the eye looks out again from there.
+  const wetNow = car.s > A.soak - 0.9 && car.s < A.rinse + 0.4 ? 1 : 0;
   focus.k = dt > 0 ? focus.k + (wetNow - focus.k) * (1 - Math.exp(-dt / 1.5)) : wetNow;
   U.on.set([station(A.soak), station(A.foam), station(A.rinse), station(A.wax)]);
   U.onSpot = station(A.spot);

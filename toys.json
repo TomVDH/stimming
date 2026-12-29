@@ -3648,7 +3648,7 @@
     },
     "tier": null,
     "sub": "Stimmings Lab",
-    "slate": true
+    "archive": true
   },
   "icebreach": {
     "name": "Ice breach",
@@ -4863,9 +4863,9 @@
     "slate": true
   },
   "gasgiant": {
-    "name": "Gas giant dive",
-    "nl": "Duik in een gasreus",
-    "ipa": "dœyk ɪn ən ˈɣɑsˌrøːs",
+    "name": "S 4417 b",
+    "nl": "S 4417 b",
+    "ipa": "ɛs ˌviːrənˈveːrtəx ˈzeːvə(n)tin ˈbeː",
     "tag": "There's a lot more down there.",
     "tagNl": null,
     "helpQuip": "Press Sink to start. Hold to go faster.",
@@ -5283,7 +5283,7 @@
     "ipa": "ˈroːsfɛnstər",
     "tag": "A lot of glass showing off at once.",
     "tagNl": null,
-    "helpQuip": "Drag across the nave and move the sun along.",
+    "helpQuip": "Drag across the room and move the sun along.",
     "number": 89,
     "series": null,
     "stage": "alpha",
@@ -6061,10 +6061,10 @@
     "tag": null,
     "tagNl": null,
     "helpQuip": null,
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
+    "number": 114,
+    "series": "odd",
+    "stage": "beta",
+    "version": "1.5",
     "emblem": null,
     "accent": "oklch(0.85 0.15 95)",
     "sound": false,
@@ -6084,8 +6084,7 @@
       "webgpu": false
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "tapemeasure": {
     "name": "Tape measure",
@@ -6427,11 +6426,11 @@
     "tag": null,
     "tagNl": null,
     "helpQuip": "Tap a car and the tower brings it down.",
-    "number": null,
-    "series": null,
-    "stage": null,
-    "version": null,
-    "emblem": null,
+    "number": 115,
+    "series": "infrastructure",
+    "stage": "beta",
+    "version": "1.5",
+    "emblem": "shared/emblems/carpark.svg",
     "accent": "oklch(0.80 0.15 95)",
     "sound": false,
     "access": {
@@ -6447,11 +6446,10 @@
     "a11y": "partial",
     "tech": {
       "tier": "three",
-      "webgpu": false
+      "webgpu": true
     },
     "tier": null,
-    "sub": "Stimmings Lab",
-    "slate": true
+    "sub": null
   },
   "transit": {
     "name": "Transit hub",
@@ -6767,5 +6765,51 @@
     },
     "tier": "S",
     "sub": null
+  },
+  "emmerich": {
+    "name": "Emmerich Simulator",
+    "nl": null,
+    "ipa": null,
+    "tag": "A quiet village. For now.",
+    "tagNl": null,
+    "helpQuip": "Little Mooton-on-Sea is lovely this time of year.",
+    "nudge": [
+      {
+        "input": "click",
+        "text": "Drop it on the village"
+      },
+      {
+        "input": "O",
+        "text": "Pick another object"
+      },
+      {
+        "input": "sound",
+        "text": "It has sound"
+      }
+    ],
+    "number": null,
+    "series": null,
+    "stage": null,
+    "version": null,
+    "emblem": null,
+    "accent": "oklch(0.74 0.17 38)",
+    "sound": true,
+    "access": {
+      "flash": "strobe",
+      "flashOn": "input",
+      "motor": [],
+      "colour": "none",
+      "sound": "extra",
+      "motion": "calm",
+      "calm": true
+    },
+    "a11y": "full",
+    "tech": {
+      "tier": "three",
+      "webgpu": true
+    },
+    "tier": null,
+    "sub": "Stimmings Lab",
+    "slate": true
   }
 }

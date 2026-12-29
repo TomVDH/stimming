@@ -218,8 +218,8 @@ export const skyReady: Promise<void> = starFile.then((stars) => {
     // A brighter star is larger and brighter.
     // Magnitude 6.5 barely shows.
     const k = Math.max(0, Math.min(1, (6.5 - s.mag) / 7.9));
-    look[i * 3] = 1.2 + 3.6 * k;
-    look[i * 3 + 1] = 0.12 + 0.88 * Math.pow(k, 0.7);
+    look[i * 3] = 1.68 + 4.7 * k;
+    look[i * 3 + 1] = 0.25 + 2.7 * Math.pow(k, 1.3);
     look[i * 3 + 2] = s.mag;
     if (s.hip) sky.index.set(s.hip, i);
   });

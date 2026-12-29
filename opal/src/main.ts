@@ -32,6 +32,8 @@ if (!Number.isFinite(lamp)) lamp = 0.4;
 let lampNow = lamp;
 let gl: WebGL2RenderingContext | null = null, R: Awaited<ReturnType<typeof makeRenderer>> | null = null, raf = 0, timer = 0, visible = true, last = 0, frameNo = 0, calm = reduced();
 let cssW = 1, cssH = 1, dpr = 1, started = false, lastInput = 0, clock = 0, drifting = 1, frozen = false;
+// True when the last frame asked for the next one at once.
+let atFull = false;
 let qaOver: Partial<FrameState> = {}, yaw = 0;
 // The tilt: x turns about the screen's horizontal, y about its vertical.
 const tilt = { x: 0.1, y: -0.15, vx: 0, vy: 0, tx: 0.1, ty: -0.15 };
@@ -248,7 +250,8 @@ function frame(now: number) {
     const lampMoving = Math.abs(lamp - lampNow) > 1e-4;
     draw();
     listen();
-    D.frame(dt);
+    // The drift runs at 30 fps on purpose, so the slow-frame watch skips it.
+    if (atFull) D.frame(dt);
     frameNo++;
     lively = moving || lampMoving || !!turn || pointer.drag;
     if (lively) { livelyAt = t0; hushed = false; snd.frame({ speed }); }
@@ -257,6 +260,7 @@ function frame(now: number) {
     again = lively || (!calm && drifting > 0);
   } finally {
     // A thrown error still leaves the loop able to wake.
+    atFull = lively;
     if (again) schedule(lively ? 0 : t0 + 34 - performance.now()); else rest();
   }
 }

@@ -114,7 +114,10 @@
   const PROBE = 'data-sc-probe';
   const CSS = `
 html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !important; }
-#stim-cur { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; will-change: transform; }
+#stim-cur { position: fixed; inset: auto; left: 0; top: 0; z-index: 2147483647; pointer-events: none; will-change: transform; }
+/* As a popover it takes the browser's box; these rules remove it. */
+#stim-cur[popover] { width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+#stim-cur::backdrop { display: none; }
 #stim-cur[hidden] { display: none; }
 #stim-cur svg { position: absolute; overflow: visible; }
 #stim-cur .fx { transform-box: fill-box; transform-origin: center; }
@@ -165,6 +168,19 @@ html.sc-on:not([${PROBE}]), html.sc-on :not([${PROBE}]) { cursor: none !importan
     meter.setAttribute('style', 'position:fixed;left:-99px;top:0;width:32px;height:32px;visibility:hidden;pointer-events:none');
     meter.setAttribute('aria-hidden', 'true');
     document.body.append(meter, cur);
+    // A popover or a modal draws in the top layer, over every z-index.
+    // The cursor joins that layer, and goes back on top after each new one.
+    if (typeof cur.showPopover === 'function') {
+      cur.setAttribute('popover', 'manual');
+      const lift = () => {
+        try { cur.hidePopover(); } catch { /* It was not open. */ }
+        try { cur.showPopover(); } catch { /* It stays in the page. */ }
+      };
+      lift();
+      document.addEventListener('toggle', e => {
+        if (e.target !== cur && /** @type {any} */ (e).newState === 'open') lift();
+      }, true);
+    }
 
     let key = '';
     let gone = true;

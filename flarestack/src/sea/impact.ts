@@ -2,7 +2,7 @@
 import type { WebGLRenderer } from 'three';
 import { emit, makeSpray, sprayMesh, stepSpray } from '../../../shared/spray.js';
 import { DECK } from '../scene/rig.ts';
-import { legsOnSea, rogueStrike, seaHeight, seaU, wind } from './sea.ts';
+import { legsOnSea, rogueStrike, seaHeight, seaU, wx } from './sea.ts';
 import { SEA_WIND } from '../../../shared/weather.js';
 
 const MAX = 6000;
@@ -75,7 +75,7 @@ export function stepImpact(renderer: WebGLRenderer) {
     }
     if (h > TOP) emit(S, count(slot + 2, 90 * g * w * dt), x + DX, TOP + 0.5, z + DZ, DX * run, 2 + 3 * g, DZ * run, 2, 1, 2 + 2 * g);
   });
-  const breeze = wind();
+  const breeze = wx.steady();
   stepSpray(S, dt, breeze.x, breeze.z, BOXES);
   draw.upload(S);
 }

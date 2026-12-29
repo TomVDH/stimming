@@ -48,7 +48,7 @@ Two other ways fall away:
 - GLSL and TSL twins of each scene: two copies to keep equal.
 - Standard materials only: one source, but no wet ground, sky or clouds worth judging.
 
-### One contract, `fxlab/scenes/types.ts`
+### One contract, `shaderbench/scenes/types.ts`
 
 ```ts
 make(kit: { THREE, TSL, renderer }): LabScene
@@ -66,12 +66,12 @@ LabScene {
 - A scene gives linear light with no tone mapping, so every effect gets an honest frame.
 - It draws on change. Moving parts run only while Play runs.
 
-| New file in `fxlab/scenes/` | Job |
+| New file in `shaderbench/scenes/` | Job |
 |---|---|
 | `types.ts` | The contract |
 | `index.ts` | The list: name, which cards suit it, its import |
 | `shoot.ts` | Draws a scene into a half-float colour and depth target; hands raw GL textures to GLSL cards |
-| `camera.ts` | Views, limits, and the moves Sweep, Pan, Track, Orbit, Hand (rates from `fxlab/filmbench.js`) |
+| `camera.ts` | Views, limits, and the moves Sweep, Pan, Track, Orbit, Hand (rates from `shaderbench/filmbench.js`) |
 | `<scene>.ts` | One scene each |
 | `spike.html` | One scene alone, with backend, view and knob pickers. `noindex`; my page until a card takes the scene |
 
@@ -121,7 +121,7 @@ Each step has a child bean and ends with Tom's look in the pane. The next step w
 6. **Gallery** with the bake.
 7. **Planet** with Planet air.
 8. **Polder road.**
-9. **Close.** The last cards move. After Tom's yes, delete together: `stages.js`, `diorama.js`, `diorama/`, `stage.js`, `stagesky.js`, `spike-stage.html`, `spike-diorama.html`, `tools/diorama-export.py`. Update `fxlab/AGENTS.md`, `docs/standards/shared-fx.md` ("a card opens on the dockyard") and `docs/plans/fx-front.md` (decision 7).
+9. **Close.** The last cards move. After Tom's yes, delete together: `stages.js`, `diorama.js`, `diorama/`, `stage.js`, `stagesky.js`, `spike-stage.html`, `spike-diorama.html`, `tools/diorama-export.py`. Update `shaderbench/AGENTS.md`, `docs/standards/shared-fx.md` ("a card opens on the dockyard") and `docs/plans/fx-front.md` (decision 7).
 
 **Earlier beans these scenes replace**
 
@@ -133,8 +133,8 @@ Each step has a child bean and ends with Tom's look in the pane. The next step w
 
 ## Files and ownership
 
-- Mine: `fxlab/scenes/*`, the five new modules in `shared/`, their tests and card files.
-- By agreement with the FX front session: `fxlab/cards.js`, `filmbench.js`, `frame.js`, `panel.js`, and the importmap scopes in `fxlab/index.html` that give `shared/edgecity/`, `shared/megacity/` and `shared/cars.js` three 0.186.1.
+- Mine: `shaderbench/scenes/*`, the five new modules in `shared/`, their tests and card files.
+- By agreement with the FX front session: `shaderbench/cards.js`, `filmbench.js`, `frame.js`, `panel.js`, and the importmap scopes in `shaderbench/index.html` that give `shared/edgecity/`, `shared/megacity/` and `shared/cars.js` three 0.186.1.
 - `tools/build.mjs`: the new `.ts` files join its list.
 - `albedo/`, `planetarium/`, `beer/`, `cauldron/`, `crossroads/` and `wires/` are read, not changed.
 - Branch `claude/fxlab-scenes-e0f88d`, back into `feature/stimming-fyw3`. Commits through `tools/commit.sh --no-push`.

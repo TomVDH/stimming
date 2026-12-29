@@ -6,6 +6,8 @@
 
 import { FILM, FILM_FX, FILM_MEDIUM } from './film.js';
 import { LENS_FX, LENS_OFF } from './lens-fx.js';
+import { LENS_STYLES } from './lens-styles.js';
+import { FLARE_PARTS } from './lenslights.js';
 import { fxRows, fxValues } from './fxrows.js';
 
 /**
@@ -43,6 +45,31 @@ export function filmRows(film, toyId, onChange) {
     onChange?.(k, v);
   };
   return [...fxRows(LENS_FX, values, moved), ...fxRows(FILM_FX, values, moved)];
+}
+
+/**
+ * The rows of the lights that flare: a group for each, with its style, its size and its parts.
+ * A new style moves the part rows to its own values.
+ * @param {import('./lenslights.js').LensLights} flares
+ * @param {Record<string, string>} names Each light's name in put(), and its label.
+ * @param {(id: string) => { set(v: number): void } | null | undefined} setting The bar's handle for a row: ui.setting.
+ * @param {() => void} [onChange]
+ * @returns {object[]}
+ */
+export function flareRows(flares, names, setting, onChange) {
+  return Object.entries(names).flatMap(([light, label]) => {
+    const v = flares.values(light), base = { group: `Flare: ${label}`, persist: true }, id = (/** @type {string} */ k) => `flares.${light}.${k}`;
+    const part = (/** @type {'size' | import('./lenslights.js').FlarePart} */ k) => {
+      const [, name, min, max, step, , hint] = LENS_FX.rows.find(r => r[0] === k) ?? [k, k, 0, 1, 0.01, 0, ''];
+      return { ...base, id: id(k), label: k === 'size' ? 'Size' : name, hint: k === 'size' ? 'The whole flare.' : hint, type: 'slider', min, max, step, value: v[k],
+        onInput: (/** @type {number} */ x) => { flares.tune(light, { [k]: x }); onChange?.(); } };
+    };
+    return [
+      { ...base, id: id('style'), label: 'Style', type: 'choice', display: 'stepper', value: v.style, options: Object.entries(LENS_STYLES).map(([value, s]) => ({ value, label: s.name })),
+        onPick: (/** @type {string} */ style) => { const now = flares.tune(light, { style }); for (const k of FLARE_PARTS) setting(id(k))?.set(now[k]); onChange?.(); } },
+      part('size'), ...FLARE_PARTS.map(part),
+    ];
+  });
 }
 
 /**

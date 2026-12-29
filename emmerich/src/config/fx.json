@@ -1,0 +1,105 @@
+{
+  "toy": {
+    "look": {
+      "ringOpacity": 0.02,
+      "skirtOpacity": 0.06,
+      "skirtBase": 0,
+      "skirtGrow": 0.195,
+      "blastIntensity": 53,
+      "flashDecay": 0.1,
+      "fireFollow": 0.44,
+      "fireFlicker": 0.31,
+      "groundGlow": 0.66,
+      "fireLightIntensity": 9700,
+      "washStrength": 1.54,
+      "washDecay": 0.06,
+      "washTailDecay": 0.16,
+      "glowStrength": 3,
+      "glowDecay": 0.065,
+      "offscreenShare": 0.41,
+      "liftNear": 1.05,
+      "liftBase": 0.66,
+      "bleach": 0.24,
+      "veilNear": 0.2,
+      "glowFalloff": 8.6,
+      "glowGain": 1.63,
+      "emberDecay": 9.8,
+      "trickleAmount": 194,
+      "emberGlow": 7.85,
+      "emberColour": "#8B6455",
+      "bloomRadius": 0.52,
+      "bloomThreshold": 0,
+      "flare": 1.14,
+      "flareLength": 0.61,
+      "flareWarmth": 0.2,
+      "ghosts": 2.72,
+      "streakFade": 0.065,
+      "ghostFade": 0.065
+    },
+    "pools": {
+      "billow": {
+        "from": "toy:smoke",
+        "lift": 14,
+        "curl": 3,
+        "grow": 2.4,
+        "size": [
+          10,
+          18
+        ],
+        "a": "#8C8279",
+        "b": "#D9D2C8",
+        "life": [
+          5,
+          9
+        ]
+      }
+    },
+    "effects": {
+      "bigBang": {
+        "bursts": [
+          {
+            "pool": "fire",
+            "n": 220,
+            "radius": 8,
+            "height": 3,
+            "power": 0.8,
+            "up": [
+              0.6,
+              1
+            ]
+          },
+          {
+            "pool": "smoke",
+            "n": 260,
+            "radius": 40,
+            "inner": 0.5,
+            "height": 4,
+            "power": 0.6,
+            "up": [
+              0.2,
+              0.5
+            ]
+          },
+          {
+            "pool": "billow",
+            "n": 120,
+            "radius": 10,
+            "height": 6,
+            "power": 0.5,
+            "delay": 0.3,
+            "up": [
+              0.85,
+              1
+            ]
+          }
+        ]
+      }
+    },
+    "use": {
+      "blast": {
+        "effect": "bigBang",
+        "mode": "add"
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-23T08:28:02Z
-updated_at: 2026-12-23T09:02:41Z
+updated_at: 2026-12-24T08:23:33Z
 parent: stimming-xznd
 ---
 
@@ -134,7 +134,7 @@ Tom's verdict, 2026-12-23: "lol those sattelite cuts look like shit -- and the s
 - [ ] Probe pictures over the years, in different colours and styles, from far to near, up to the shot with the white dot, where the star's signal proves to come from a planet (Tom, 2026-12-23). The infrared picture with the bright spot is redone and ends the row. The story first tries to understand the star. Propose first.
 - [ ] The star turns about a point that a planet cannot give it (Tom, 2026-12-23: "the star is gigantic and massive -- how could it barycentre with a planet vs just consuming it outright -- things are at play"). Propose first.
 - [ ] The same shade under the text in every cut, after the other changes (Tom, 2026-12-23). He likes the blue cuts most.
-- [ ] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23). Propose first.
+- [x] A splash screen, as an experiment, and a new name for the toy (Tom, 2026-12-23): stimming-imed and stimming-tf99
 - [ ] Tom judges the dates and the papers live, with their words.
 - [x] The research cuts, 2026-12-23: "we need more info -- more itnertitial cuts -- more variety of charts ,research that demosntrates anomalies -- all very keenly made -- fr the older photos -- 50s soe handwritign -- nubmers for 70s and 90s that seem abnsomral -- between frames for those good to have a progression of months and days to indicate light wobble overtime". Propose first.
 - [ ] The reason for the ship, 2026-12-23: "maybe the storm has been sending out binary sigals -- predicitng, somehwow knowing of our deicisons, our markets, our whims our fallacies etc -- i am trying to fidn cosmic horror here". Propose first.
@@ -226,3 +226,49 @@ From the main session, which reports Tom's answer "Send the lines for now". They
 - [x] 1979: "Whatever pulls at it is too small." The two figures: "We checked the clocks." 2031: "It was not the star." 2039: "One place on it stays warm." 2048: "The last picture was always the same." 2063: "An azure eye. Under it, violet." The slides: "We stopped sending machines." The rim: "The eye was open when we arrived." The storm: "We will answer.", and no second string.
 - [ ] Tom judges the nine lines live. "Years and years, probes and probes, aeons" and "we will scrye for the truth" were his own words, and they are out.
 - [ ] Tom settles the clash with the slower briefing's draft: in the draft the thing that pulls the star is as heavy as a star; in the 1979 line it is too small. The draft also tells the planet in 2239, and the 2031 line now says only "It was not the star."
+
+## The 1:35 plan (2026-12-23)
+
+Tom: "lets focus desktop first -- where is my contact sheet of all the cuts incl placeholder slots for proposed -- max runtime of intro 1:35s". So the limit is 95 s, it replaces 1:20, and it closes the 126 s proposal. Desktop comes before the phone.
+
+| Cut | Year | Picture | Now | Plan |
+|---|---|---|---|---|
+| 1 | 2456 | The ship leaves | 5.7 | 5.7 |
+| 2 | 1957 | Four plates | 5.6 | 5.6 |
+| 3 | 1957 | Logbook | 3.3 | 3.8 |
+| 4 | 1958 | New: newspaper with the plate, "It was in the papers for a day." | | 3.5 |
+| 5 | 1979 | Four frames | 5 | 5.2 |
+| 6 | 1979 | Printout, circular | 3.2 | 3.7 |
+| 7 | 1986 | New: journal, path of the star, "It circles a point with nothing in it." | | 3.8 |
+| 8 | 1987 | New: observatory film, no text | | 3.6 |
+| 9 | 1996 | Four frames | 5.6 | 5.6 |
+| 10 | 1996 | Two charts | 3.2 | 3.7 |
+| 11 | 2031 | The star and the white dot | 8.2 | 5.8 |
+| 12 | 2064 to 2203 | New: four probe pictures, "We sent one to look." | | 6 |
+| 13 | 2239 | Redo: the bright spot, "It was not the star. One place on it stays warm." | 3.5 | 5.2 |
+| 14 | 2291 | Violet picture | 4.3 | 4.6 |
+| 15 | 2318 | Azure picture | 5.7 | 5.5 |
+| 16 | 2318 to 2437 | The eye shuts | 9 | 7.5 |
+| 17 | 2456 | The ship, close | 4.1 | 4.4 |
+| 18 | | The star at the rim | 5.2 | 5.2 |
+| 19 | | The storm, open | 8.4 | 6.6 |
+
+- [x] Contact sheet of all cuts at desktop size, with a slot for each proposed cut.
+- [x] Tom, 2026-12-23: "11 14 15 16 are our star cuts for sure -- well done -- okay -- build it". So the look of the star with the white dot, violet, azure and the eye that shuts is fixed.
+- [x] The times, the years and the moved line.
+- [x] Cut 4, the newspaper.
+- [x] Cut 7, the journal page.
+- [x] Cut 8, the observatory film. Tom can still give the video's page for the credits.
+- [x] Cut 12, the four probe pictures.
+- [x] Cut 13, the bright spot, redone.
+- [ ] Tom judges each one live.
+
+## Tom's notes on the 1:35 build (2026-12-23)
+
+- [x] Whole pages, not the top half: "full word building dawg" (newspaper, circulars, both journals)
+- [x] The observatory film runs until night, then black, before the cut
+- [x] The look of the newspaper and the journals: brighter, textured, like a photograph or a high-contrast scan; no broad book shading
+- [x] The scientists are P. Westergaard and C. Maridat
+- [x] The old versions of the script, and a contact sheet with a field for the script at each cut
+- [x] The text is shaded in the same way in all cuts (`stimming-v7nd`)
+- [ ] Tom decides: the bright spot in black and white (old) or in dark red (new)

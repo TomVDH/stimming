@@ -11,13 +11,11 @@ tags:
     - tier:t3
     - score:10
 created_at: 2026-12-08T05:20:48Z
-updated_at: 2026-12-08T05:20:48Z
+updated_at: 2026-12-23T08:13:32Z
 parent: stimming-dkf8
 blocked_by:
-    - stimming-abwj
+    - stimming-3d02
     - stimming-mk2z
-    - stimming-uxce
-    - stimming-yggb
 ---
 
 Move Albedo to three.js r187. Plan: docs/plans/fx-one.md, Per-toy migration step. Audit: docs/plans/fx-one-audit.md.

@@ -7,7 +7,8 @@ import { makeShip } from './ship-tsl.js';
 import { makePhoto } from './photo-tsl.js';
 import { makeScope, type Scope } from './scope.js';
 import { YEARS, type BriefLook, type BriefPhoto } from './brief.js';
-import { moving, makeWords } from './words.js';
+import { makeBurnIn } from '../../shared/burnin-tsl.js';
+import { FILTERED, FRAME, INSIDE, OUTSIDE, makeWords } from './words.js';
 import type { FilmCamera } from '../../shared/film-gl.js';
 import { PH, PW, type RainFrame } from './port.js';
 import type { Shader, Strip, Values } from './gpu.js';
@@ -54,14 +55,14 @@ export async function openThree(canvas: HTMLCanvasElement) {
       this.maps = Object.fromEntries(Object.keys(shader.textures).map(key => [key, sampler(images[key])]));
     }
     generate(builder: NodeBuilder) {
-      const code = builder.getCodeFromNode(this, 'code') as unknown as { code: string };
+      const code = (builder as unknown as { getCodeFromNode(node: unknown, type: string): { code: string } }).getCodeFromNode(this, 'code');
       // Keep dynamic funnel indices in uniform memory. A private copy forces
       // each fragment to initialise the entire 76-vector table.
       let src = this.shader.code;
-      if (this.buffer) src = src.replaceAll('unnamed.params', this.buffer.build(builder, 'property')!);
+      if (this.buffer) src = src.replaceAll('unnamed.params', this.buffer.build(builder, 'property') as string);
       for (const [key, map] of Object.entries(this.maps)) {
-        src = src.replaceAll(key + 'Tex', map.build(builder, 'property')!)
-          .replaceAll(key + 'Sampler', map.build(builder, 'sampler')!);
+        src = src.replaceAll(key + 'Tex', map.build(builder, 'property') as string)
+          .replaceAll(key + 'Sampler', map.build(builder, 'sampler') as string);
       }
       code.code = src;
       const uv = this.uv.build(builder, 'vec2');
@@ -208,54 +209,86 @@ export async function openThree(canvas: HTMLCanvasElement) {
   let title: ReturnType<typeof makeTitle> | undefined, scope: ReturnType<typeof makeScope> | undefined, photos: ReturnType<typeof makePhoto> | undefined;
   let lines: ReturnType<typeof makeWords> | undefined, ship: ReturnType<typeof makeShip> | undefined;
   const words = () => lines ??= makeWords(GPU, YEARS);
-  const album = () => photos ??= makePhoto(T, GPU, renderer, words());
-  const develop = (photo: BriefPhoto, ink: number) => album().draw(scope!.plate, photo, ink);
-  // The photograph of the last exposure.
-  let exposed: BriefPhoto | undefined;
-  // True: the letters lie over the picture on show.
+  const album = () => photos ??= makePhoto(T, GPU, renderer);
+  const develop = (photo: BriefPhoto) => album().draw(scope!.plate, photo);
+  // On a telescope's picture the camera takes the text too: its blur, lines, grain and filter. Elsewhere the text goes into the finished picture.
+  let titles: ReturnType<typeof makeBurnIn> | undefined;
+  // True: the digital picture's data lies over the picture on show.
   let captioned = false;
-  const show = (paint: (out: RenderTarget | null) => void) => (out: RenderTarget | null) => {
-    paint(out);
-    if (captioned) photos!.caption(out);
+  // True: the text lies over the camera's picture.
+  let over = false;
+  const ink = () => titles ??= makeBurnIn(T, GPU, renderer, { layers: 2 });
+  // The last exposure's second. Its grain stays while letters type on.
+  let taken = 0, filtered = false;
+  function letter(look: BriefLook, still: boolean) {
+    const { plate } = scope!;
+    // A filter and a soft lens take light from the letters.
+    words().set(ink(), look.words, look.year, plate.width / plate.height, filtered ? FILTERED : INSIDE, still);
+    ink().render(plate, taken, still);
+  }
+  function expose(look: BriefLook | undefined, still: boolean, paint: (out: RenderTarget) => void) {
+    const { plate } = scope!;
+    if (!look || captioned || over) return paint(plate);
+    ink().size(plate.width, plate.height);
+    paint(ink().input);
+    taken = performance.now() / 1000;
+    letter(look, still);
+  }
+  const show = (look: BriefLook | undefined, still: boolean, paint: (out: RenderTarget | null) => void) => (out: RenderTarget | null) => {
+    if (!look) return paint(out);
+    const t = ink(), w = out?.width ?? renderer.domElement.width, h = out?.height ?? renderer.domElement.height;
+    t.size(w, h);
+    paint(t.input);
+    if (captioned) photos!.caption(t.input);
+    words().set(t, look.words, look.year, w / h, OUTSIDE, still);
+    t.render(out, performance.now() / 1000, still);
   };
   // The telescope's camera takes a photograph in place of the live picture.
-  function print(photo: BriefPhoto, ink: number, still: boolean, motion?: FilmCamera) {
+  function print(photo: BriefPhoto, look: BriefLook, still: boolean, motion?: FilmCamera) {
     const tube = scope!;
-    exposed = photo;
-    develop(photo, ink);
     captioned = photo.kind === 2 && !photo.page;
-    put(motion, show(out => tube.shoot(still, out)));
+    over = false;
+    FRAME.on = !!photo.page && photo.page.how > 0 && photo.page.how < 4;
+    expose(look, still, out => album().draw(out, photo));
+    put(motion, show(captioned ? look : undefined, still, out => tube.shoot(still, out)));
   }
   return {
     device: backend.device, target, draw, pane, wet, shaders, film, print,
     ship: () => ship ??= makeShip(T, GPU, renderer),
-    title: () => title ??= makeTitle(T, GPU, renderer, words()),
+    title: () => title ??= makeTitle(T, GPU, renderer),
     /** Builds the photographs' pass before their first cut. */
     develop,
     // True: the telescope holds its last frame.
-    held(shot: Scope, w: number, h: number, motion?: FilmCamera, photo?: BriefPhoto, ink = 0, look?: BriefLook) {
+    held(shot: Scope, w: number, h: number, still: boolean, motion?: FilmCamera, photo?: BriefPhoto, look?: BriefLook) {
       const tube = scope ??= makeScope(T, GPU, renderer);
+      filtered = !!shot.band;
       if (tube.due(shot, w, h)) return false;
-      // The letters move at Film's rate. The star and the grain wait for the next exposure.
-      const text = photo ?? look;
-      if (text && captioned) photos!.type(text, ink, w / h, !!photo);
-      else if (photo && exposed && (photo.page || moving(photo.words))) {
-        // A paper slides at Film's rate.
-        develop(photo.page ? photo : { ...exposed, words: photo.words }, ink);
+      if (photo?.page) {
+        // A paper slides at Film's rate. The grain waits for the next exposure.
+        expose(look, still, out => album().draw(out, photo));
         put(motion, out => tube.shoot(false, out, true));
         return true;
       }
-      put(motion, show(out => tube.hold(out)));
+      if (look && !captioned && !over && words().stale(look.words)) {
+        letter(look, still);
+        put(motion, out => tube.shoot(false, out, true));
+        return true;
+      }
+      put(motion, show(captioned || over ? look : undefined, still, out => tube.hold(out)));
       return true;
     },
-    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, look?: BriefLook, ink = 0) {
+    shoot(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, look?: BriefLook) {
       const tube = scope!;
-      draw('fin', tube.plate, values, { uScene });
-      captioned = !!look?.over;
-      if (look?.over) album().type(look, ink, tube.plate.width / tube.plate.height, false);
-      put(motion, show(out => tube.shoot(still, out)));
+      FRAME.on = false;
+      captioned = false;
+      over = !!look?.over;
+      expose(look, still, out => draw('fin', out, values, { uScene }));
+      put(motion, show(over ? look : undefined, still, out => tube.shoot(still, out)));
     },
-    finish(values: Values, uScene: Texture, motion?: FilmCamera) { put(motion, out => draw('fin', out, values, { uScene })); },
+    finish(values: Values, uScene: Texture, still: boolean, motion?: FilmCamera, look?: BriefLook) {
+      captioned = FRAME.on = false;
+      put(motion, show(look, still, out => draw('fin', out, values, { uScene })));
+    },
     async warm(zones: string[], rt: RenderTarget, images: Images) {
       renderer.setRenderTarget(rt);
       try {
@@ -301,6 +334,7 @@ export async function openThree(canvas: HTMLCanvasElement) {
       ship?.dispose();
       title?.dispose();
       lines?.dispose();
+      titles?.dispose();
       for (const { quad } of passes.values()) quad.material.dispose();
       composite?.material.dispose();
       glass.dispose();

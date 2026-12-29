@@ -19,8 +19,8 @@ A new toy picks one type in its bean, before its first line of code. Use the lig
 | Sketch | DOM, SVG or Canvas 2D | Shapes, type, a few thousand objects at most | `fidget` |
 | Shader | Raw WebGL2, GLSL | Per-pixel maths seen flat | `vortex` |
 | Environment | Raw WebGL2 on `shared/environment.js` | A place: sky, water, weather, glass | `foghorn` |
-| Scene | three.js 0.170, WebGL | A camera that moves through lit 3D objects | `glass` |
-| Compute | three.js 0.186.1, WebGPU and TSL | Over 100k agents, a fluid or a grid sim | `galaxy` |
+| Scene | three.js r187, WebGL | A camera that moves through lit 3D objects | `glass` |
+| Compute | three.js r187, WebGPU and TSL | Over 100k agents, a fluid or a grid sim | `galaxy` |
 
 - Offer WebGPU wherever it helps performance. The renderer guide and costs: `docs/stack.md`.
 - Raw WebGL2: a full-screen triangle, `fitCanvas`, `whenVisible`, the site quality. Use `shared/gl.js`.
@@ -33,7 +33,7 @@ Tom picked one set. Add no other library, and bump no version, without Tom.
 
 | Role | Library |
 |---|---|
-| Rendering | Raw WebGL2; three.js 0.170.0 (Galaxy, Fire, Ink Water, Spark wheel, Cauldron and Beer pour use 0.186.1 WebGPU) |
+| Rendering | Raw WebGL2; three.js r187 (0.187.0): `WebGLRenderer` from `three`, `WebGPURenderer` from `three/webgpu`, TSL from `three/tsl`. Archive toys keep 0.170.0 (Tom, 2026-12-07: "I have decided I want all on r187 -- no matter what") |
 | Colour | culori 4.0.1 |
 | Sound | Tone.js 15.0.4 |
 | Motion | GSAP 3.13.0 (the menu uses the cdnjs UMD build) |
@@ -47,8 +47,12 @@ Every toy page that uses them carries this importmap, word for word:
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.min.js",
     "culori": "https://cdn.jsdelivr.net/npm/culori@4.0.1/+esm",
     "tone": "https://cdn.jsdelivr.net/npm/tone@15.0.4/+esm",
     "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm",
@@ -58,9 +62,13 @@ Every toy page that uses them carries this importmap, word for word:
 </script>
 ```
 
-- A Compute toy maps `three`, `three/webgpu`, `three/tsl`, `three/addons/` and `three.core.js` to three 0.186.1 instead. Copy that block word for word from `galaxy/index.html`.
+- One block for every three.js toy, WebGL and WebGPU. A WebGPU toy imports `WebGPURenderer` and node materials from `three/webgpu` and TSL from `three/tsl`; there is no scope.
+- Keep the two remap lines. The WebGPU build imports `./three.core.js` and `./three.tsl.js` by URL; without them TSL loads twice (spike `stimming-3gal`, `shaderbench/spikes/r187.html`).
+- Both builds share one core, so an object made with `three` draws in `WebGPURenderer` too.
+- The move to r187 goes one toy per commit (plan: `docs/plans/fx-one.md`). A toy not moved yet keeps its old block; `node tools/threeaudit.mjs --todo` lists them. Raw WebGL2 pages change their importmap text only when a chat next touches them. Archive toys keep the 0.170.0 block.
+- A page that preloads three preloads `three.module.min.js` and `three.core.min.js`: the build is two files now.
 - `shared/stim.js` imports culori by the same URL, so it loads once.
-- A bump: Tom's yes, a chore bean, one library at a time. Its reference toy proves it with a same-frame check. Then every importmap changes in one commit.
+- A bump: Tom's yes, a chore bean, one library at a time. Its reference toy proves it with a same-frame check. Then every importmap changes in one commit. The r187 move is the exception: one toy per commit, and look drift is accepted (Tom, 2026-12-07).
 
 ## Shared code
 
@@ -69,7 +77,7 @@ Every toy page that uses them carries this importmap, word for word:
 - A toy chat that needs a change in `shared/` opens its own bean and gets Tom's yes first.
 - A toy adopts a shared module in that toy's own chat, never from a workbench chat.
 - One module at a time. A reference toy proves it first. The audit order: `docs/code-health.md`.
-- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. FX lab shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Glass rain is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
+- Module controls (Tom, 2026-12-06: "a root list of master controls ... wire these root controls into semantic labels such as 'train speed' ... an info label as to which root settings are used"). `DEV_ROWS` in `shared/devrows.js` lists each module's roots: its arguments, once. `DEV_WIRES` lists each toy's semantic controls: its rows, the roots it fixes, and one formula per driven root. Shader bench shows each semantic row with only the roots it moves; its formulas fold under Maths. No prose in the notes (Tom, 2026-12-06: "NO ... EXPLANATIONS IN THE INFO QUIPS"). The roots follow. Pane drops is the pilot; Glow is the second card. A call may leave a root free, with the reason. `tests/devwires.test.mjs` checks every call.
 - Small-scale volumetric smoke, fog, steam or cloud uses Fire's smoke shading (`shared/fire.js`, `volume()`). Tom, 2026-11-23: "whenever we use volumetric clouds or smoke etc on smaller scale -- that shader comes in". A raw WebGL2 toy copies the lighting as a marked `K3 lighting` section; start from `cloudbottle/scene.js`. Its fluid port is `cloudbottle/fluid.js`.
 
 ## Toy page
@@ -86,7 +94,7 @@ Every toy page that uses them carries this importmap, word for word:
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
 - Pointer: a press becomes a drag after 8 px or a hold after 260 ms; otherwise a tap. Capture on press; `pointercancel` and `lostpointercapture` end every gesture.
 
-- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too; only Gas giant dive's intro uses it, and Tom decides where else (2026-12-23). The old papers in that intro use La Belle Aurore, Nothing You Could Do and Workbench from `gasgiant/fonts/`, and the device's Times New Roman (Tom, 2026-12-23: "get better fontage", "workbench for the endless data readouts", "scientific papers have times new roman"). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
+- Fonts: B612 and Iosevka Term Slab only (Gabarito retired, Tom, 2026-11-30). Iosevka Charon (300, 400, 500, 700) is installed too; only S 4417 b's intro uses it, and Tom decides where else (2026-12-23). The old papers in that intro use La Belle Aurore, Nothing You Could Do and Workbench from `gasgiant/fonts/`, and the device's Times New Roman (Tom, 2026-12-23: "get better fontage", "workbench for the endless data readouts", "scientific papers have times new roman"). Font swapping and regular-case trials live in Font Forge (`accesslab/type.html`); `?fontflip` wiring was removed (Tom, 2026-12-01).
 
 ## Controls
 
@@ -116,6 +124,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 - Camera words: View picks a viewpoint. Camera is only for auto-follow or auto-cut. Lens is focal length. Zoom is a slider, and the wheel zooms too.
 - V cycles the view. Home resets the view. A toy that uses V or 0 for something else moves it.
 - Shared labels: "Time of day" for the time slider, "Speed" for pace, "Wind" and "Weather" as they stand.
+- Costly light has the same switches in every toy that has it: Global illumination, Ambient occlusion, Ray tracing, Screen reflections, in that order, under the Settings head "Advanced graphics". Tom, 2026-12-27: "ensure that RTX / GI / SSAO are separate settings under advanced graphics (need to find a way to gracefully standardize this for every toy". Make them with `makeGraphics()` from `shared/graphics.js` and pass its rows as the bar's `graphics`; never write such a row by hand. A level of detail sets them all, with `preset()`. Transit hub is the reference.
 - Film rows (Letterbox, Tilt-shift, Glow) sit in one Settings group, "Film", with fixed names and order in every toy that has them.
 - A key that changes what the toy is has a bar action, a choice option or a Settings row. A small extra may stay keyboard-only; `access.motor` then lists `keys`.
 - A right-click verb has a long-press form. A double-click verb has a second way in. The wheel is for zoom only.
@@ -154,7 +163,7 @@ Tom's rulings, 2026-12-06 (the controls audit, epic `stimming-a5rs`). Toys move 
 | Reduced motion | No ambient drift; gestures still answer, more softly |
 
 - Budgets: 30 fps or better. First frame under 3 s on a cold load (`tools/loadtime.mjs`). Toy's own files (Tom, 2026-11-27): stay under 2.5 MB recommended, 5 MB comfortable max, and up to 7.5 to 10 MB for S-tier or statement pieces (replaces the 1 MB cap). Idle: no rAF loop and no running audio nodes.
-- Gas giant dive has a 15 MB allowance as a Supra S toy.
+- S 4417 b has a 15 MB allowance as a Supra S toy.
 - A toy that idles on purpose uses `shared/slowtv` (calm, run-out, sleep). It never writes its own idle timer.
 - Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only (Tom, 2026-11-25). On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.

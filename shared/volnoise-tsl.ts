@@ -6,6 +6,7 @@
 //   const vol = makeVolNoise(TSL, THREE, renderer);   // 64 cubed, about 1.1 MB
 //   const n = vol.read(p);                            // inside Fn(); p tiles every 1
 //   vol.bake();                                       // once, before the first frame that reads it
+// A WebGPU-only caller takes makeVolCube(): a real 3D texture, one tap for each read.
 
 /** The noise at p as a TSL node, in a unit cube that tiles. */
 export function volAtNode(T) {
@@ -90,5 +91,29 @@ export function makeVolNoise(T, G, renderer, n = 64) {
       return mix(slice(q.xy, mod(z0.add(n), n)), slice(q.xy, mod(z0.add(1), n)), w);
     },
     dispose() { rt.dispose(); m.dispose(); },
+  };
+}
+
+/** The same noise in a 3D texture that repeats. WebGPU only: a compute pass writes it. */
+export function makeVolCube(T, G, renderer, n = 64) {
+  const { Fn, vec3, uvec3, instanceIndex, texture3D, textureStore } = T;
+  const cube = new G.Storage3DTexture(n, n, n);
+  cube.name = 'volume noise';
+  cube.format = G.RGBAFormat;
+  cube.type = G.HalfFloatType;
+  cube.minFilter = cube.magFilter = G.LinearFilter;
+  cube.wrapS = cube.wrapT = cube.wrapR = G.RepeatWrapping;
+  const volAt = volAtNode(T), node = texture3D(cube);
+  const pass = Fn(() => {
+    const i = instanceIndex, c = uvec3(i.mod(n), i.div(n).mod(n), i.div(n * n));
+    textureStore(cube, c, volAt(vec3(c).add(0.5).div(n))).toWriteOnly();
+  })().compute(n ** 3);
+  return {
+    texture: cube, pass,
+    /** Fills the cube. Call it once. */
+    bake() { renderer.compute(pass); },
+    /** The four channels at p; p tiles every 1. */
+    read: p => node.sample(p).level(0),
+    dispose() { cube.dispose(); },
   };
 }

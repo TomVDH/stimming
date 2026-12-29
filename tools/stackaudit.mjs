@@ -58,21 +58,28 @@ const size = f => {
 const read = f => { try { return readFileSync(join(ROOT, f), 'utf8'); } catch { return ''; } };
 const gz = f => TEXT.has(extname(f)) ? gzipSync(readFileSync(join(ROOT, f)).subarray(0, size(f))).length : size(f);
 
+// Copy FX in the bar loads every module's Dev rows; no player runs them.
+const DEV_EDGE = { from: 'shared/signal.js', to: 'shared/devrows.js' };
 // The shared module graph: static imports, dynamic imports, new URL() and CSS links.
 const sharedRefs = text => [...text.matchAll(/(?:\.\.\/)+shared\/([A-Za-z0-9_./-]+\.(?:js|css|json|svg|png|jpg|webp|webm|mp4|woff2|mp3))/g)].map(m => 'shared/' + m[1]);
-function sharedClosure(start) {
+// Dev rows read fronts. A file reached only through devrows.js is not a use.
+const ROWS = 'shared/devrows.js';
+function sharedClosure(start, cut = '') {
   const seen = new Set(), followed = new Set();
   const stack = start.map(f => [f, true]);
   while (stack.length) {
     const [f, follow] = stack.pop();
     if (!existsSync(join(ROOT, f))) continue;
     seen.add(f);
-    if (!follow || followed.has(f)) continue;
+    if (!follow || followed.has(f) || f === cut) continue;
     followed.add(f);
-    const t = read(f);
+    // Wiring examples are quoted imports, not dependencies of a system's users.
+    const t = read(f).replace(/["'`]import \{[^}]*\} from [^\n;]+;/g, '');
     // A file fetched as text downloads, but its imports never run.
-    for (const m of t.matchAll(/(fetch\(\s*)?(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g))
-      stack.push([normalize(join(dirname(f), m[2])), !m[1]]);
+    for (const m of t.matchAll(/(fetch\(\s*)?(?:from\s*|import\(\s*|new URL\(\s*|url\()['"]?(\.{1,2}\/[A-Za-z0-9_./-]+|[A-Za-z0-9_/-]+\.(?:css|woff2))['"]?/g)) {
+      const to = normalize(join(dirname(f), m[2]));
+      if (f !== DEV_EDGE.from || to !== DEV_EDGE.to) stack.push([to, !m[1]]);
+    }
   }
   return [...seen].sort();
 }
@@ -96,6 +103,17 @@ const LIBS = {
   zzfx: /zzfx@/,
 };
 
+// A toy draws a flare when it calls one; a loaded file draws nothing.
+const FLARE_CALL = /\bfl(Flare|Buoy|Veil|Streak|Ghosts)\(|\bflarePass\(\{|\bmakeFlare\(TSL/;
+// How a toy draws a shared flare: 'lens' traces it, 'formula' is flare.js, null is none.
+function flareBy(text) {
+  if (/\blensLights\(/.test(text)) return 'lens';
+  if (FLARE_CALL.test(text)) return 'formula';
+  // environment.js flares unless the toy switches it off for good.
+  if (/shared\/environment\.js/.test(text) && !(/\bflGain:\s*0\b/.test(text) && !/\.flGain\s*=/.test(text)) && !(/\bflare:\s*false/.test(text) && !/\bon\.flare\s*=/.test(text))) return 'formula';
+  return null;
+}
+
 // A toy that matches `own` and does not use `module` hand-rolls the module.
 const HAND = [
   { module: 'gl.js', use: /shared\/(gl|environment)\.js/, own: /\.createShader\(/, note: 'compiles its own shaders' },
@@ -110,7 +128,7 @@ const HAND = [
   { module: 'glow.js bloomChain', use: /shared\/(glow|environment)\.js/, own: /(bloom|glow)\w*(Fbo|Fb|Target|Mips?|Chain|Blur|Down|Up)\w*\s*=|function\s+\w*(bloom|Bloom)\w*\s*\(/, note: 'builds its own bloom (raw WebGL2)', gl: true },
   { module: 'grade.js', use: /shared\/(grade|environment)\.js/, own: /float\s+(grain|vignette|vig)\w*\s*\(|vec3\s+grade\w*\s*\(/, note: 'grades or vignettes in its own shader', gl: true },
   { module: 'precip.js / precipfield.js', use: /shared\/(precip|precipfield|environment)\.js/, own: /rainStreak|snowflake|\bsnowFall|\bprecip\w*\s*[(=]/i, note: 'draws its own rain or snow' },
-  { module: 'flare.js', use: /shared\/(flare|environment)\.js/, own: /\b(float|vec3)\s+(lens)?[Ff]lare\w*\s*\(|\b(float|vec3)\s+ghost\w*\s*\(/, note: 'draws its own lens flare' },
+  { module: 'flare.js', use: { test: flareBy }, own: /\b(float|vec3)\s+(lens)?[Ff]lare\w*\s*\(|\b(float|vec3)\s+ghost\w*\s*\(|\bfunction\s+makeFlares\s*\(|\bconst\s+flare\s*=\s*new\s+(ShaderPass|Mesh)\(|\bvec3\s+spikes\s*\(/, note: 'draws its own lens flare' },
   { module: 'water.js', use: /shared\/(water|environment)\.js/, own: /gerstner|(float|vec3)\s+swell\w*\s*\(/i, note: 'copies a swell or Gerstner wave' },
   // Name matches from a scan of every toy's GLSL (2026-11-29). Confirm each in the toy.
   { module: 'output.js', use: /shared\/(output|environment)\.js|OUTPUT/, own: /\b(vec3|float)\s+(film\w*|srgb\w*|toSrgb|linToSrgb|knee|softKnee)\s*\(\s*(in\s+)?(vec3|float)/, note: 'defines its own film curve, sRGB or knee' },
@@ -137,7 +155,7 @@ const GAPS = {
   'sample loader (sound files)': /decodeAudioData|new Audio\(/,
 };
 
-// Module call sites and the values a toy passes. fxlab/ reads them.
+// Module call sites and the values a toy passes. shaderbench/ reads them.
 // A literal becomes a number; anything else stays as its source text.
 const num = v => (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/.test(v.trim()) ? Number(v) : { expr: v.trim() });
 // Splits a call's arguments at top-level commas.
@@ -155,6 +173,7 @@ function callArgs(t, open) {
 const objArgs = body => Object.fromEntries([...body.matchAll(/(\w+)\s*:\s*([^,}]+(?:\([^)]*\))?)/g)].map(m => [m[1], num(m[2])]));
 const vec3 = v => { const m = v.match(/^\s*vec3\(([^)]*)\)\s*$/); if (!m) return num(v); const a = m[1].split(',').map(x => num(x)); return a.length === 1 ? [a[0], a[0], a[0]] : a; };
 const SITES = [
+  { module: 'clouds', re: /\$\{STORM_BASE\}|\bmakeStormBase\(/g, read: () => ({ mode: 'storm' }) },
   { module: 'glow', re: /\.render\(([^;]*?)\{([^}]*threshold[^}]*)\}/g, read: m => objArgs(m[2]) },
   { module: 'grade', re: /\bgdGrade\(/g, read: (m, t) => {
     const a = callArgs(t, m.index + m[0].length - 1);
@@ -344,6 +363,7 @@ function audit(id) {
   const direct = [...new Set(sharedRefs(text))].filter(f => existsSync(join(ROOT, f)));
   const closure = sharedClosure(direct);
   const modules = closure.filter(f => /\.js$/.test(f)).map(f => f.replace('shared/', ''));
+  const used = sharedClosure(direct, ROWS).filter(f => /\.js$/.test(f)).map(f => f.replace('shared/', ''));
   const extra = closure.filter(f => !SHELL.includes(f));
   const assets = direct.filter(f => !/\.(js|css)$/.test(f));
 
@@ -363,8 +383,8 @@ function audit(id) {
       top: payload.map(f => [f.slice(id.length + 1), size(f)]).sort((a, b) => b[1] - a[1]).slice(0, 4),
     },
     libraries: libs, three, addons, offPin, otherCdn, extensions: ext,
-    shared: { direct: direct.map(f => f.replace('shared/', '')), modules, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
-    handRolled: hand, gaps,
+    shared: { direct: direct.map(f => f.replace('shared/', '')), modules, used, assets: assets.map(f => f.replace('shared/', '')), shell: direct.includes('shared/stim.js') },
+    handRolled: hand, gaps, flare: flareBy(text),
     sites: sites(codeFiles),
     calls: Object.fromEntries(PLAIN.filter(m => modules.includes(m)).map(m => [m, imported(text, m)])),
   };
@@ -392,13 +412,13 @@ const out = {
 };
 
 if (args.includes('--write')) writeFileSync(join(ROOT, 'docs/inventory-stack.json'), JSON.stringify(out, null, 1) + '\n');
-// fxlab/ ships on Pages and docs/ does not, so the lab gets its own slice.
+// shaderbench/ ships on Pages and docs/ does not, so the lab gets its own slice.
 const LAB = { glow: { file: 'glow.js', hand: 'glow.js bloomChain' }, grade: { file: 'grade.js', hand: 'grade.js' }, output: { file: 'output.js', hand: 'output.js' }, daytime: { file: 'daytime.js', hand: 'daytime.js' }, clouds: { file: 'clouds.js', hand: 'smoke.js / fire.js' }, smoke: { file: 'smoke.js', hand: 'smoke.js / fire.js' }, fire: { file: 'fire.js', hand: 'smoke.js / fire.js' }, glass: { file: 'glassrain.js', hand: 'glassrain.js' }, precip: { file: 'precipfield.js', hand: 'precip.js / precipfield.js' }, flare: { file: 'flare.js', hand: 'flare.js' }, sky: { file: 'sky.js', hand: 'sky.js' }, guard: { file: 'flashguard.js', hand: 'flashguard.js' } };
 if (args.includes('--write') && !pick.length) {
   const order = (x, y) => (x.shelf === y.shelf ? x.name.localeCompare(y.name) : x.shelf === 'main' ? -1 : 1);
   const lab = { date: out.date, modules: Object.fromEntries(Object.entries(LAB).map(([k, m]) => [k, {
     file: m.file,
-    users: rows.filter(r => r.shared.modules.includes(m.file)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    users: rows.filter(r => r.shared.used.includes(m.file)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
     sites: rows.flatMap(r => r.sites.filter(x => x.module === k).map(x => ({ id: r.id, ...x }))),
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module === m.hand).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
@@ -408,19 +428,24 @@ if (args.includes('--write') && !pick.length) {
     users: rows.filter(r => r.calls[m]).map(r => ({ id: r.id, name: r.name, shelf: r.shelf, calls: r.calls[m] })).sort(order),
   }]));
   lab.plainHand = handOf('gl.js');
-  // fxlab/: one record per card's module file: its toys, their read values, own copies.
-  const FX = ['wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js'];
+  // shaderbench/: one record per card's module file: its toys, their read values, own copies.
+  const FX = ['farlights-tsl.js', 'reflectprobe-tsl.js', 'vehicles/compact-tsl.js', 'surfaces.js', 'bakedlight-tsl.js', 'system-skyweather.js', 'system-picture.js', 'system-wetpane.js', 'wetglass.js', 'water.js', 'precip.js', 'sky.js', 'flare.js', 'glow.js', 'grade.js', 'output.js', 'daytime.js', 'clouds.js', 'smoke.js', 'fire.js', 'glassrain.js', 'precipfield.js', 'flashguard.js', 'volnoise.js', 'oilfire.js', 'fogvolume.js', 'fogvolume-tsl.js', 'three-post.js', 'gobo.js', 'weather.js', 'film.js', 'probecam.js', 'ocean.js', 'photon2d.js', 'crtscreen.js', 'screenlight-tsl.js', 'bokeh-tsl.js', 'jet.js', 'opal.js', 'lens-fx.js', 'grade-fx.js', 'operatorcam.js', 'burnin-tsl.js', 'probegi.js', 'raygi.js', 'fluid3d.js', 'explosion-tsl.js', 'billows-tsl.js', 'litter-tsl.js', 'pollen-tsl.js', 'caustics.js', 'wetground.js', 'surge-tsl.js', 'vehicles/index.js', 'diorama/cut.js', 'diorama/skin.js', 'diorama/light.js', 'diorama/shade.js', 'diorama/screen.js', 'diorama/lampshade.js', 'diorama/puddle.js', 'diorama/rain.js', 'diorama/fountain.js', 'diorama/water.js', 'diorama/ridge.js'];
   // One card shows both backends, so a toy that loads either file counts.
-  const BACKENDS = { 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
+  // Explosion carries the billows, so its toys count for them.
+  const BACKENDS = { 'explosion-tsl.js': ['explosion.js'], 'surge-tsl.js': ['surge.js'], 'litter-tsl.js': ['litter.js'], 'pollen-tsl.js': ['pollen.js'], 'surfaces.js': ['surfaces-outdoor.js', 'surfaces-gl.js'], 'billows-tsl.js': ['billows.js', 'explosion.js'], 'film.js': ['film-gl.js', 'film-tsl.js'], 'lens-fx.js': ['film-gl.js', 'film-tsl.js', 'flare.js'], 'grade-fx.js': ['grade-gl.js', 'grade-tsl.js', 'output.js'] };
+  BACKENDS['clouds.js'] = ['stormbase.js', 'stormbase-tsl.js'];
   // Lens draws flare.js's two formulas: a toy's call becomes Lens's keys.
   const lensSite = ({ values: { mode, via, look, k, orb, ...v }, ...x }) => ({ ...x, values: { flare: mode === 'buoy' ? 3 : 2, veil: orb ?? k, streak: k, ghost: k, ...v, streakTint: 0, ghostBack: mode === 'buoy' ? 0 : 1 } });
   // Grade draws output.js's curves: a toy's exposure and curve become its keys.
   const gradeSite = x => { const values = gradeFromOutput(x.values); return values ? [{ ...x, values }] : []; };
   const sitesOf = (r, f) => (f === 'grade-fx.js' ? r.sites.filter(x => x.module === 'output').flatMap(gradeSite) : f === 'lens-fx.js' ? r.sites.filter(x => x.module === 'flare').map(lensSite) : r.sites.filter(x => x.module === keyOf[f]));
-  const uses = (r, f) => [f, ...(BACKENDS[f] ?? [])].some(x => r.shared.modules.includes(x));
+  const loads = (r, f) => [f, ...(BACKENDS[f] ?? [])].some(x => r.shared.used.includes(x));
+  // Every Film toy loads the lens: a flare record counts the toys that draw one.
+  const uses = (r, f) => (f === 'lens-fx.js' ? !!r.flare : f === 'flare.js' ? r.flare === 'formula' : loads(r, f));
   const keyOf = Object.fromEntries(Object.entries(LAB).map(([k, m]) => [m.file, k]));
   const fx = { date: out.date, files: Object.fromEntries(FX.map(f => [f, {
-    users: rows.filter(r => uses(r, f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order),
+    users: rows.filter(r => uses(r, f)).map(r => ({ id: r.id, name: r.name, shelf: r.shelf, ...(f === 'lens-fx.js' && { by: r.flare }) })).sort(order),
+    ...(f === 'lens-fx.js' && { loads: rows.filter(r => loads(r, f) && !r.flare).map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order) }),
     sites: rows.filter(r => uses(r, f)).flatMap(r => sitesOf(r, f).map(x => ({ id: r.id, ...x }))),
     hand: rows.flatMap(r => r.handRolled.filter(h => h.module.split(/ \/ | /).includes(f === 'lens-fx.js' ? 'flare.js' : f === 'grade-fx.js' ? 'output.js' : f) || (f === 'clouds.js' && h.module === 'smoke.js / fire.js')).map(h => ({ id: r.id, name: r.name, shelf: r.shelf, note: h.note, file: h.file, line: h.line, code: h.code }))).sort(order),
   }])) };
@@ -428,7 +453,7 @@ if (args.includes('--write') && !pick.length) {
   // A toy with a bloom that loads no flash guard skips it.
   fx.files['flashguard.js'].skip = rows.filter(r => !r.shared.modules.includes('flashguard.js') && (r.gaps.includes('bloomPass (three.js bloom)') || r.handRolled.some(h => h.module === 'glow.js bloomChain')) && !r.handRolled.some(h => h.module === 'flashguard.js'))
     .map(r => ({ id: r.id, name: r.name, shelf: r.shelf })).sort(order);
-  writeFileSync(join(ROOT, 'fxlab/data.json'), JSON.stringify(fx, null, 1) + '\n');
+  writeFileSync(join(ROOT, 'shaderbench/data.json'), JSON.stringify(fx, null, 1) + '\n');
 }
 if (args.includes('--table')) {
   for (const r of [...rows].sort((a, b) => b.size.own - a.size.own))
