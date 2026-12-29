@@ -200,8 +200,6 @@ try {
   });
   // The console reads the scene from here.
   (window as unknown as { __dep: unknown }).__dep = { view, front, door: (t: number) => swingDoor(blown(t)), shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
-  let shown = false;
-  view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
   // The inside compiles with the street: the first cut to it then builds no shader.
   shop.inside(true);
   flakes.behind(shop.group);
@@ -211,6 +209,9 @@ try {
   const cast = () => { for (const shadow of shadows) shadow.needsUpdate = true; };
   await view.start(cast);
   cast();
+  // The intro lifts when the stage holds a picture.
+  view.render();
+  mark('first-frame');
   // The opening ends on the first view, whatever view the last visit left.
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
   // In toys.json the lines wait for an event: this shows them after the opening.

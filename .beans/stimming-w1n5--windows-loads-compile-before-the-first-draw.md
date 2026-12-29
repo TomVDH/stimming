@@ -42,6 +42,11 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 - [x] Zen still stopped for up to 12 s on Sigma: Firefox waits for the whole queue past about 70 parcels of work (`WebGLChild.cpp`). `room()` in `shared/softcompile.ts` sends the work in small groups. In Firefox 162 in the cloud, Dépanneur's longest stop before the picture is 0.6 s; East Van's went from 6 s to 1.9 s
 - [ ] Transit hub in the same Firefox: its first draws compile shaders one by one, and the page stands still for 29 s
 - [x] Zen on Windows answers a fence with no draw before it after 1.2 s. One pixel off the screen is cleared first, in a new colour each time: 8 to 59 ms
+- [x] Dépanneur: `shared/panelloop-tsl.ts` lights its eight panels in one loop. They were two thirds of each lit shader's compile time: 2.7 s to 1.2 s with Microsoft's compiler in the cloud
+- [x] `warmDraw()` paused after every shader (Dépanneur in Zen on Sigma: 47 s became 65 to 76 s). It now goes on while the card compiles, and waits only for a full group
+- [x] Dépanneur's intro lifted about 20 s before the picture: it now waits for a real draw
+- [x] East Van waited for ever on a program that three.js deleted while it compiled (Sigma): `sturdy()` counts it as done
+- [ ] East Van on WebGL2 builds one small shader 94 times (`RTT`), 46 s in Zen
 - [ ] Tom's look at the four pages in Zen; then `softCompile()` for every toy, on his word
 - [ ] Cold times on Sigma in Chrome and Zen
 - [ ] More of fewer and lighter shaders, slowest first: Zen compiles one at a time
