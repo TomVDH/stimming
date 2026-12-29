@@ -29,7 +29,7 @@ function menu(root, signal) {
     els.forEach((el, n) => el.classList.toggle('is-held', n === i));
     const a = mid.firstChild, img = new Image(); img.src = kit.stillOf(id); img.alt = ''; a.replaceChildren(img); a.href = kit.page(id);
     mid.lastChild.innerHTML = title(toys[id].name, `<span>${esc(toys[id].tag)}</span>`);
-    kit.fitLine(mid.querySelector('.ly-title'), low ? W - 40 : mid.clientWidth * 0.68, low ? 46 : 124);
+    kit.fitLine(mid.querySelector('.ly-title'), low ? W - 110 : mid.clientWidth * 0.68, low ? 46 : 124);
   };
   const go = (to, from, ms) => { run?.abort(); run = new AbortController(); signal.addEventListener('abort', () => run.abort(), { once: true }); kit.play(ms, (k) => { p = k === 1 ? to : from + (to - from) * (1 - (1 - k) ** 3); place(); }, run.signal); };
   const deal = () => {

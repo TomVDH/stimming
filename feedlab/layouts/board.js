@@ -7,10 +7,10 @@ const st = fresh(), ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const flaps = (n, cls = '') => `<span class="c8-line ${cls}" style="--n:${n}">${'<b></b>'.repeat(n)}</span>`;
 // Sets lines of text on flaps. Each flap runs through a few letters, then stops.
 function flip(jobs, signal, ms = 420) {
-  const cells = jobs.flatMap(([line, text]) => { const t = String(text).toUpperCase(); line.setAttribute('aria-label', text); return [...line.children].map((b, i) => ({ b, to: t[i] ?? '', at: Math.min(0.96, 0.25 + i / line.children.length * 0.55 + (i * 7 % 5) * 0.03) })); }).filter((c) => c.b.dataset.c !== c.to);
+  const cells = jobs.flatMap(([line, text]) => { const t = String(text).toUpperCase(); line.setAttribute('aria-label', text); return [...line.children].map((b, i) => ({ b, i, to: t[i] ?? '', at: Math.min(0.96, 0.25 + i / line.children.length * 0.55 + (i * 7 % 5) * 0.03) })); }).filter((c) => c.b.dataset.c !== c.to);
   cells.forEach((c) => { c.b.dataset.c = c.to; c.b.classList.toggle('is-on', !!c.to.trim()); });
   let f = 0;
-  kit.play(ms, (k) => { f++; for (const c of cells) if (!c.done) { if (k >= c.at || k === 1) { c.b.textContent = c.to; c.done = true; } else if (c.b.dataset.c === c.to) c.b.textContent = ABC[(f * 5 + c.b.offsetLeft) % 36]; } }, signal);
+  kit.play(ms, (k) => { f++; for (const c of cells) if (!c.done) { if (k >= c.at || k === 1) { c.b.textContent = c.to; c.done = true; } else if (c.b.dataset.c === c.to) c.b.textContent = ABC[(f * 5 + c.i * 7) % 36]; } }, signal);
 }
 // The picture is on flaps too: they turn over in a wave.
 async function flipPic(c, src, signal, n = 8) {

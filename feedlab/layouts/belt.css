@@ -52,7 +52,7 @@
   .sp-c4 .c4-item::before { left: -33px; top: -33px; width: 66px; height: 66px; }
   .sp-c4 .c4-mid { left: 76px; right: 20px; top: 180px; bottom: calc(var(--rv) + 316px); }
   .sp-c4 .c4-pic { right: 0; width: 100%; aspect-ratio: auto; }
-  .sp-c4 .c4-mid .c4-name { left: -56px; top: calc(100% + 4px); translate: none; }
+  .sp-c4 .c4-mid .c4-name { left: 0; top: auto; bottom: 14px; translate: none; }
   .sp-c4 .c4-name .ly-sub { font-size: 14px; }
   .sp-c4 .c4-hub { left: 0; right: 0; width: auto; top: auto; bottom: calc(var(--rv) + 10px); translate: none; }
   .sp-c4 .c4-sides { --ui-fs: 20px; flex-direction: row; justify-content: center; margin: 0; }
