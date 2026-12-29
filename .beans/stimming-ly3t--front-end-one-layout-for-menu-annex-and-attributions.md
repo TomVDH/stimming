@@ -32,7 +32,7 @@ Tom, 2026-12-29: "Let's do 10 more -- also ensure that all work at full fidelity
 - [x] Ten more by Codex (`codex-01` to `codex-10`), checked the same way
 - [x] The live menu's motion in every direction
 - [x] Ten more by Claude (12 to 21)
-- [ ] Ten more by Codex (`codex-11` to `codex-20`), checked the same way
+- [x] Ten more by Codex (`codex-11` to `codex-20`), checked the same way
 - [ ] Tom picks a direction, or parts of several
 - [ ] The feed from `stimming-bf7d` moves into the picked menu layout
 
