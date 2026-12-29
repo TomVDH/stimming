@@ -30,7 +30,7 @@ export async function make(canvas, ctx) {
   renderer.toneMapping = G.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   const { Fn, cameraPosition, float, fog, length, max, mix, normalize, positionWorld, smoothstep, transformNormalToView, uniform, uv, vec3, vec4 } = T;
-  const scene = new G.Scene(), cam = new G.PerspectiveCamera(26, 1, 0.05, 400), S = makeOutdoor(T, { values: { pools: 0, cracks: 0.6, fade: 1 } }), sky = makeSkyBake(G, T, renderer);
+  const scene = new G.Scene(), cam = new G.PerspectiveCamera(26, 1, 0.05, 400), S = makeOutdoor(T, { values: { pools: 0, cracks: 0.6, fade: 1 }, G }), sky = makeSkyBake(G, T, renderer);
 
   /* ---------- the light ---------- */
   const sun = new G.DirectionalLight(0xffffff, 1), street = new G.SpotLight(0xffc27f, 0, 30, 1.1, 0.8, 2), sunC = uniform(new G.Vector3()), up = uniform(1), dark = uniform(0), fill = uniform(1);

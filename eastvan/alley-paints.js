@@ -32,7 +32,7 @@ export function paintTable(materials) {
 /** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. u.rain, u.time and u.ring draw the rain's rings in the puddles. S takes the knobs of SURFACES_FX. */
 export function makePaints(G, T, materials, u, values, { twinkle = null, shingles, sprigs }) {
   const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec2, vec3, vec4, viewportSize } = T;
-  const S = makeOutdoor(T, { values });
+  const S = makeOutdoor(T, { values, G });
   const { data, width, height } = paintTable(materials);
   const table = new G.DataTexture(data, width, height, G.RGBAFormat, G.FloatType);
   table.needsUpdate = true;

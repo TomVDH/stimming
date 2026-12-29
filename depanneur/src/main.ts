@@ -64,7 +64,7 @@ try {
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
   const sky = createSky(view.scene), fog = createFog(view, sky, car);
-  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...baked ? carSites(baked) : street.roofs, ...shop.sills]);
+  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...baked ? carSites(baked) : street.roofs, ...shop.sills], view.backend === 'webgpu');
   // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
   const people = shiftPeople(shop.group, snow, () => view.wake());

@@ -52,7 +52,7 @@ type Nodes = { ssgi: Function; ao: Function; ssr: Function; traa: Function; deno
 
 
 export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): ScreenLight {
-  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext } = T;
+  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext, abs, clamp, floor, select } = T;
   const pipe = new G.RenderPipeline(renderer);
   const cut = uniform(0), shadeOn = uniform(1), bounceOn = uniform(1);
   let gi: GIModel = 'off', sr: SSRModel = 'off', view: ScreenView = 'lit';
@@ -63,6 +63,14 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   const narrow = (p, name) => { p.getTexture(name).type = G.UnsignedByteType; };
   const normalOf = tex => sample(u => unpackRGBToNormal(tex.sample(u)));
 
+  // Two numbers from 0 to 1 in one float: 12 bits each.
+  const pack = (a, b) => floor(a.mul(4095).add(0.5)).mul(4096).add(floor(b.mul(4095).add(0.5)));
+  const packed = v => pack(v.x, v.y);
+  const unpack = v => { const a = floor(v.div(4096)); return vec2(a, v.sub(a.mul(4096))).div(4095); };
+  // A direction folded into a square, and back.
+  const fold = n => { const q = n.xy.div(abs(n.x).add(abs(n.y)).add(abs(n.z))); return select(n.z.lessThan(0), float(1).sub(abs(q.yx)).mul(select(q.greaterThanEqual(0), vec2(1), vec2(-1))), q).mul(0.5).add(0.5); };
+  const unfold = f => { const q = f.mul(2).sub(1).toVar(), z = float(1).sub(abs(q.x)).sub(abs(q.y)).toVar(), t = clamp(z.negate(), 0, 1); return vec3(q.sub(select(q.greaterThanEqual(0), vec2(t), vec2(t.negate()))), z).normalize(); };
+
   const dispose = () => {
     for (const k of ['pre', 'beauty', 'giPass', 'aoPass', 'ssrPass', 'traaPass', 'dnShade', 'dnBounce', 'dnReflect', 'rpShade', 'rpBounce', 'rpReflect']) parts[k]?.dispose?.();
     parts = {};
@@ -72,18 +80,24 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   const build = () => {
     dispose();
     const beauty = pass(scene, camera);
+    // Windows compiles a WebGL2 shader for one image at its link, and again at its first draw when it writes more: one at a time, and the page stands still.
+    // So on WebGL2 the scene pass writes the picture alone. The pre-pass packs the rest in one image: velocity, the normal, and metal with roughness.
+    const one = gi === 'gtao' && renderer.backend?.isWebGLBackend === true;
+    // With no model nothing reads more than the picture.
+    const plain = one || (gi === 'off' && sr === 'off');
     const out: Record<string, unknown> = { output, velocity };
     // SSGI reads the beauty pass's own normals; GTAO needs a pre-pass, as it feeds the beauty's ambient.
     if (gi !== 'gtao') out.normal = packNormalToRGB(normalView);
     if (gi === 'ssgi') out.diffuseColor = diffuseColor;
     if (sr !== 'off') out.metalrough = vec2(metalness, roughness);
-    beauty.setMRT(mrt(out));
+    if (!plain) beauty.setMRT(mrt(out));
+    if (plain) delete out.normal;
     if (out.normal) narrow(beauty, 'normal');
     if (out.diffuseColor) narrow(beauty, 'diffuseColor');
-    if (out.metalrough) narrow(beauty, 'metalrough');
+    if (out.metalrough && !plain) narrow(beauty, 'metalrough');
     const color = beauty.getTextureNode('output');
     const depth = beauty.getTextureNode('depth');
-    const vel = beauty.getTextureNode('velocity');
+    let vel = plain ? null : beauty.getTextureNode('velocity'), metalrough = plain || !out.metalrough ? null : beauty.getTextureNode('metalrough');
     let normal = out.normal ? normalOf(beauty.getTextureNode('normal')) : null;
     parts.beauty = beauty;
     // The temporal filter: reprojected history, then the recurrent filter, which feeds the history back.
@@ -104,9 +118,22 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       pre.transparent = false;
       // It keeps normals and depth only, so its shaders leave the light out. They compile faster and draw the same.
       pre.lighting = Object.assign(new G.Lighting(), { enabled: false, shapeOnly: true });
-      pre.setMRT(mrt({ output: packNormalToRGB(normalView) }));
-      narrow(pre, 'output');
-      const preNormal = normalOf(pre.getTextureNode());
+      const shape = pre.getTextureNode();
+      let preNormal;
+      if (one) {
+        pre.setMRT(mrt({ output: vec4(velocity, packed(fold(normalView)), pack(metalness, roughness)) }));
+        // The pass sets its own type at each build, and packed numbers need all 32 bits. A blend of two texels means nothing here.
+        const image = pre.renderTarget.texture;
+        Object.defineProperty(image, 'type', { get: () => G.FloatType, set() {} });
+        image.minFilter = image.magFilter = G.NearestFilter;
+        preNormal = sample(u => unfold(unpack(shape.sample(u).z)));
+        vel = shape;
+        metalrough = unpack(shape.w);
+      } else {
+        pre.setMRT(mrt({ output: packNormalToRGB(normalView) }));
+        narrow(pre, 'output');
+        preNormal = normalOf(shape);
+      }
       const aoPass = nodes.ao(pre.getTextureNode('depth'), preNormal, camera);
       let raw = aoPass.getTextureNode();
       // The scene pass reads the shade per fragment, so the filtered shade goes to a texture first.
@@ -138,7 +165,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       parts.giPass = giPass;
     }
     if (sr !== 'off') {
-      const mr = beauty.getTextureNode('metalrough');
+      const mr = metalrough;
       const ssrPass = nodes.ssr(color, depth, normal, {
         stochastic: sr === 'stochastic', metalnessNode: mr.r, roughnessNode: mr.g,
         reflectNonMetals: rk.nonMetal > 0.5, binaryRefine: rk.refine > 0.5, camera,

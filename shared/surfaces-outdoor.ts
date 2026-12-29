@@ -7,6 +7,7 @@
 // p is metres, y up. uv is metres on the face: u level, v up. Colours are linear light; nodes or plain vectors.
 // bump is the normal in view space. specular goes to a physical material's specularIntensityNode.
 // Lines and grain fade before they are smaller than a pixel, so far walls stay calm.
+import { noiseTable } from './noisetable-tsl.js';
 import { SURFACES_FX, type SurfacesValues } from './surfaces-fx.js';
 
 /** The knobs as uniforms, for surfaces.ts and its street part. T is three/tsl. */
@@ -43,16 +44,16 @@ export async function leafMap(G, T, sheet: keyof typeof LEAF_SHEETS = 'twig') {
   return T.texture(t);
 }
 
-/** The street's surfaces. knobs is a surfaceKnobs() to share; else values start a new one. */
-export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values) }: { values?: Partial<SurfacesValues>; knobs?: ReturnType<typeof surfaceKnobs> } = {}) {
+/** The street's surfaces. Give G, three.js itself: the noise then comes from a table, and Windows compiles the surfaces about ten times faster. knobs is a surfaceKnobs() to share; else values start a new one. */
+export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = null }: { values?: Partial<SurfacesValues>; knobs?: ReturnType<typeof surfaceKnobs>; G?: any } = {}) {
   const { abs, clamp, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, min, mix, mx_cell_noise_float, mx_noise_float, mx_worley_noise_vec2, normalLocal, normalMap, normalView, normalize, positionView, sign, smoothstep, sqrt, step, vec2, vec3 } = T;
-  const { u } = knobs;
+  const { u } = knobs, grain3 = G ? noiseTable(G, T) : mx_noise_float;
 
   /* ---------- tools ---------- */
   // Fractal noise, 0 to 1, about 0.5 in the middle.
   const noise = (p, octaves = 3, rough = 0.55) => {
     let s = float(0), a = 1, all = 0;
-    for (let o = 0, k = 1; o < octaves; o++, k *= 2, a *= rough) { s = s.add(mx_noise_float(p.mul(k)).mul(a)); all += a; }
+    for (let o = 0, k = 1; o < octaves; o++, k *= 2, a *= rough) { s = s.add(grain3(p.mul(k)).mul(a)); all += a; }
     return s.div(all * 2).add(0.5);
   };
   // 0 at lo and 1 at hi, whichever is greater.
