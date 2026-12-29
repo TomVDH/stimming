@@ -6,6 +6,7 @@ import { quality, reduced, whenVisible } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
+import { solidParts } from '../../shared/solidparts-tsl.js';
 import { makeToyFilm, type ToyFilm, type ToyFilmLight } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
 import { GIV, SSR } from './light.ts';
@@ -326,6 +327,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       restore();
       size();
       // All shaders compile at the same time before the first frame. In the frame they compile one by one and the page stands still.
+      solidParts(TSL, scene);
       await sl.ready();
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {

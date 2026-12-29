@@ -4,6 +4,7 @@
 import { COMPACT_GREEN, loadCompact, makeCompact } from '../shared/vehicles/compact-tsl.js';
 import { CAR_PAINTS } from '../shared/vehicles/sizes.js';
 import { dragOn } from './drag.js';
+import { solidParts } from '../shared/solidparts-tsl.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
 /** Each view: the point it looks at, how far back the eye stands, and its lens in degrees. The driver looks out from the seat. */
@@ -181,6 +182,7 @@ export async function make(canvas, ctx) {
   look();
   // All shaders compile at the same time, before the first draw. In the draw they compile one by one and the page stands still.
   // Parts outside this first view compile too, so a turn of the camera never waits.
+  solidParts(T, scene);
   const culled = [];
   scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   await renderer.compileAsync(scene, cam);

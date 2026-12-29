@@ -11,6 +11,7 @@ import { filmClock } from '../shared/film.js';
 import { lensLights } from '../shared/lenslights.js';
 import { bloomPass, bokehPass } from '../shared/three-post-tsl.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
+import { solidParts } from '../shared/solidparts-tsl.js';
 import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { onQuality, pixelRatio } from '../shared/stim.js';
@@ -271,6 +272,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   aim();
   // The held queue keeps every draw back until the shaders are there.
   queued = -1;
+  solidParts(TSL, alley.scene);
   await screen.ready();
   draw(); ask();
   const resize = () => { resolution.reset(); fit(); ask(); };

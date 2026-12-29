@@ -26,8 +26,9 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 - [x] The car card awaits `compileAsync()`
 - [x] Car studio: no draw before the lamps, then `compileAsync()`. The same two edits in the built `carstudio/index.html`, because its build needs files outside the repository
 - [x] `docs/standards/code.md`, Windows loads; a row in `AGENTS.md`; `tests/compile-rule.test.mjs` with the 42 older files that do not comply yet
+- [x] `shared/solidparts-tsl.ts`: opaque parts leave their colour out of the shadow pass and the normal pass. Screen light's first pass takes no lights
+- [x] Transit hub (`shared/diorama/boot.ts`): it drew after 4 s, with its shaders not ready, and stood still for the rest. The cap is 60 s now, and the intro of the hub and of Dépanneur holds as long
 - [ ] Cold times on Sigma in Chrome and Zen
-- [ ] Fewer and lighter shaders: Zen compiles one at a time
-- [ ] Transit hub
+- [ ] More of fewer and lighter shaders, slowest first: Zen compiles one at a time
 
-Large shaders in the cloud's test browser, before and after: car studio 54 to 27, Dépanneur on WebGL2 51 to 29. East Van on WebGPU went from 44 that block the page to 2.
+Large shaders in the cloud's test browser, before and after: car studio 54 to 27, Dépanneur on WebGL2 51 to 29, East Van on WebGL2 118 to 64. East Van on WebGPU went from 44 that block the page to 2.

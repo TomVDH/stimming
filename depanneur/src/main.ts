@@ -37,7 +37,7 @@ import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 // Keep the passing car off the street for now.
 const TRAFFIC = false;
 
-const introDone = document.querySelector('.intro') ? playIntro({ ready: pageReady(9000) }) : Promise.resolve();
+const introDone = document.querySelector('.intro') ? playIntro({ ready: pageReady(60000) }) : Promise.resolve();
 mark('build');
 let reel: Reel | null = null, onWake = () => {}, woke = false;
 // This listener stands before Slow TV's: the press that ends the reel must not shovel.

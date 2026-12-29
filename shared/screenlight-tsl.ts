@@ -102,6 +102,8 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       // The pre-pass draws only normals and depth; transparent things stay out.
       const pre = pass(scene, camera);
       pre.transparent = false;
+      // It keeps normals and depth only, so its shaders leave the light out. They compile faster and draw the same.
+      pre.lighting = Object.assign(new G.Lighting(), { enabled: false, shapeOnly: true });
       pre.setMRT(mrt({ output: packNormalToRGB(normalView) }));
       narrow(pre, 'output');
       const preNormal = normalOf(pre.getTextureNode());
@@ -232,7 +234,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
     },
     async ready() {
       if (!built) { built = [gi, sr, view, true, Math.round(gk.denoise), Math.round(rk.denoise)].join(); build(); apply(); }
-      const clear = renderer.transparent, plain = renderer.contextNode, culled = [];
+      const clear = renderer.transparent, plain = renderer.contextNode, lamps = renderer.lighting, culled = [];
       // A compile of the scene also draws the shade it reads, and that draw compiles one by one. The shade waits for the first frame.
       const held = [parts.pre, parts.aoPass].filter(Boolean);
       for (const n of held) n.updateBefore = () => {};
@@ -248,6 +250,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
           renderer.transparent = p.transparent;
           // A frame draws the pre-pass from inside the scene pass, so it takes that pass's context.
           renderer.contextNode = p === parts.pre ? parts.beauty._getContextNode(renderer) : plain;
+          renderer.lighting = p.lighting ?? lamps;
           await p.compileAsync(renderer);
         }
       } finally {
@@ -255,6 +258,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
         velocity.setProjectionMatrix(null);
         renderer.transparent = clear;
         renderer.contextNode = plain;
+        renderer.lighting = lamps;
         for (const o of culled) o.frustumCulled = true;
       }
     },
