@@ -195,6 +195,8 @@ menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
 menuEntries.push('shared/reflectprobe-fx.ts', 'shared/reflectprobe-tsl.ts');
 // Solid parts: no colour in the shadow and normal passes, for WebGPURenderer (stimming-w1n5).
 menuEntries.push('shared/solidparts-tsl.ts');
+// Panel loop: many area lights in one loop (stimming-w1n5).
+menuEntries.push('shared/panelloop-tsl.ts');
 // Warm draw: the frame's last shaders compile side by side, for WebGPURenderer (stimming-w1n5).
 menuEntries.push('shared/warmdraw.ts');
 // Soft compile: Firefox and Zen keep moving while WebGL2 shaders compile (stimming-w1n5).

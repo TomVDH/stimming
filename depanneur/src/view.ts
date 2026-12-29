@@ -9,6 +9,7 @@ import { makeScreenLight } from '../../shared/screenlight-tsl.js';
 import { solidParts } from '../../shared/solidparts-tsl.js';
 import { sameShader } from '../../shared/sameshader.js';
 import { softCompile } from '../../shared/softcompile.js';
+import { panelLoop } from '../../shared/panelloop-tsl.js';
 import { lateParts, warmDraw } from '../../shared/warmdraw.js';
 import { makeToyFilm, type ToyFilm, type ToyFilmLight } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
@@ -148,6 +149,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   renderer.shadowMap.type = GPU.PCFShadowMap;
   const lib = RectAreaLightTexturesLib as unknown as { init(): unknown };
   (GPU as unknown as { RectAreaLightNode: { setLTC(l: unknown): void } }).RectAreaLightNode.setLTC(lib.init());
+  panelLoop(GPU, TSL, renderer);
 
   const scene = new GPU.Scene();
   const camera = new GPU.PerspectiveCamera(shot.fov, 1, shot.near, shot.far);

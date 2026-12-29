@@ -76,6 +76,7 @@ Knobs with ranges and defaults, for every card: `docs/reference/modules.md`. A n
 | `warmdraw.ts` | `compileTogether()`, `warmDraw()`, `lateParts()`: every shader compiles before it is drawn. | [notes](../docs/reference/shared/warmdraw.md) |
 | `softcompile.ts` | `softCompile()`: Firefox and Zen keep the page moving while WebGL2 shaders compile. | [notes](../docs/reference/shared/softcompile.md) |
 | `breath.ts` | `await breath()`: a long build lets the page draw between its steps. | [notes](../docs/reference/shared/breath.md) |
+| `panelloop-tsl.ts` | `panelLoop(GPU, TSL, renderer)`: many area lights share one loop, so Windows compiles in half the time. | [notes](../docs/reference/shared/panelloop-tsl.md) |
 | `sameshader.ts` | `sameShader(GPU, TSL, scene)`: plain materials share one shader. | [notes](../docs/reference/shared/sameshader.md) |
 
 ### Weather, sky and time

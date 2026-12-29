@@ -60,3 +60,5 @@ Large shaders in the cloud's test browser, before and after: car studio 54 to 27
 2026-12-29: 1184fd247 on Sigma, hidden Zen, new graphics driver 621.47: Dépanneur 48 and 56 s to the first picture (65 and 76 s at 30320823a on the old driver, so provisional). A freeze of 2.4 to 2.7 s after the picture was left: the page drew on while the rooms' shader compiled. lateParts() now answers busy(), and Dépanneur rests its picture for that time. Counted in the cloud, not run on Sigma.
 
 2026-12-29, Sigma, hidden Zen, driver 621.47: Dépanneur 38 to 46 s at 18509c8de against 44 s at 30320823a, so most of the earlier gain was the driver. The hold came one frame late: the rooms' shader started inside a frame, and that frame's own upload stopped the page for 2.1 s. The flat's rooms now compile with the street, before the picture; a slow file still joins later.
+
+2026-12-29: the panel loop is back with a fixed limit, on Tom's yes. Microsoft's compiler in the cloud: 25 s for Dépanneur's 20 large shaders, 48 s without it.
