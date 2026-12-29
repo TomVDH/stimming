@@ -1,0 +1,94 @@
+<main id="studio">
+  <header>
+    <div class="identity">
+      <svg width="72" height="28" viewBox="0 0 90 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+        <path d="M12 24H5l-1-8 4-1 1-5 13-1 11-6q3-1 17 0l15 9 16 2 5 4v6h-8M25 24h40M24 11l36 1M41 4v7"/>
+        <circle cx="18.5" cy="23" r="6"/><circle cx="71.5" cy="23" r="6"/>
+      </svg>
+      <b>Compact sedan</b><span>2000</span>
+    </div>
+    <nav class="tray" aria-label="Mode">
+      <button id="beauty" aria-pressed="true">Studio</button>
+      <button id="inspect" aria-pressed="false">Inspect</button>
+      <button id="drive">Drive</button>
+    </nav>
+    <div class="tools">
+      <button id="capture" title="Save clean PNG" aria-label="Save clean PNG"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+      <button id="hide" title="Hide controls (H)" aria-label="Hide controls"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+      <button id="settings" aria-controls="sheet" aria-expanded="false" aria-label="Studio settings" title="Studio settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
+    </div>
+  </header>
+  <aside id="sheet" hidden>
+    <div class="heading"><h2>Studio settings</h2><button id="close" aria-label="Close panel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <section id="surface" hidden>
+      <h3>Surface</h3>
+      <div class="choices" data-option="surface">
+        <button value="paint">Paint</button><button value="clay">Clay</button><button value="wire">Wire</button><button value="stripe">Stripes</button>
+      </div>
+      <label>Hide glass<input type="checkbox" id="glass"></label>
+      <label>Isolate paint<input type="checkbox" id="isolate"></label>
+      <label>Floor grid<input type="checkbox" id="grid"></label>
+      <h3>Match a photo</h3>
+      <label class="file">Open local image<input id="file" type="file" accept="image/*"></label>
+      <div id="overlay" hidden><label>Opacity<input id="opacity" type="range" min="0" max="100" value="45"></label><button id="remove">Remove image</button></div>
+    </section>
+    <section id="appearance">
+      <h3>Paint</h3>
+      <div id="colors"><input type="color" id="custom" value="#0a4638" aria-label="Custom paint" title="Custom paint"></div>
+      <div class="choices" data-option="finish">
+        <button value="gloss">Gloss</button><button value="metal">Metallic</button><button value="pearl">Pearl</button>
+      </div>
+      <label for="grime">Dust and grime</label><input type="range" id="grime" min="0" max="100" value="0" style="width:100%">
+      <h3>Lighting</h3>
+      <div class="choices" data-option="light">
+        <button value="studio">Studio</button><button value="night">Night</button>
+      </div>
+      <label>Headlights<select id="lamps"><option>Off</option><option>Low</option><option>High</option></select></label>
+      <label>Indicators<select id="signals"><option value="off">Off</option><option value="left">Left</option><option value="right">Right</option><option value="both">Hazards</option></select></label>
+      <label>Reverse lamps<input id="reverse" type="checkbox"></label>
+      <h3>Rays</h3>
+      <div class="choices" data-option="rays">
+        <button value="fast" title="No rays. The fastest picture">Off</button><button value="ao" title="Soft dark in the corners and gaps">AO</button><button value="gi" title="AO, light that bounces from part to part, and soft shadows">GI</button><button value="rtx" title="GI, and the parts mirror each other">Ray traced</button>
+      </div>
+      <output id="raynote" hidden></output>
+      <h3>Floor</h3>
+      <div class="choices" data-option="floor">
+        <button value="plain">Plain</button><button value="stone">White sandstone</button>
+      </div>
+      <h3>Details</h3>
+      <label>Rear plate<select id="plate"><option value="short">Short</option><option value="long">Long</option></select></label>
+      <label>Windows down<input type="checkbox" id="windows"></label>
+      <div id="paneset"></div>
+    </section>
+    <section>
+      <h3>Camera</h3>
+      <label>Orthographic<input id="ortho" type="checkbox"></label>
+      <label for="lens">Focal length <output id="millimetres"></output><input type="range" id="lens" min="22" max="135" value="62"></label>
+      <div class="choices"><button id="save">Save view</button><button id="recall" disabled>Recall view</button></div>
+    </section>
+  </aside>
+  <footer>
+    <button id="paint"><i></i><span><b>Phthalo green</b><small>Metallic</small></span></button>
+    <div class="tray framing" aria-label="Camera controls" role="group">
+      <button id="home" aria-label="Reset view" title="Reset view (R)"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12L3 7m9 5 9-5"/></svg></button>
+      <div class="angle"><select id="view" aria-label="Camera view">
+        <option value="hero">Three-quarter</option><option value="front">Front</option><option value="rear">Rear</option>
+        <option value="left">Left side</option><option value="right">Right side</option><option value="top">Top</option>
+        <option value="under">Underside</option><option value="rear3">Rear angle</option>
+        <option value="driver">Driver’s seat</option><option value="custom" disabled>Free orbit</option>
+      </select><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></div>
+      <button id="minus" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="plus" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button id="spin" aria-label="Turntable" aria-pressed="false" title="Turntable"><svg viewBox="0 0 24 24"><path d="M8 7C-1 9-1 16 9 17m-3-4 4 4-4 3M16 17c9-2 9-9-1-10m3-3-4 3 4 4"/></svg></button>
+    </div>
+    <div class="levels">
+      <div class="choices" data-option="detail" aria-label="Level of detail" role="group">
+        <button value="0" title="Full detail (0)">LOD 0</button><button value="1" title="Medium detail (1)">LOD 1</button><button value="2" title="Low detail (2)">LOD 2</button>
+      </div>
+      <output id="stats"></output>
+    </div>
+  </footer>
+</main>
+<img id="photo" alt="" hidden>
+<button id="restore" hidden>Show controls</button>
+<div id="message" role="status" hidden></div>
