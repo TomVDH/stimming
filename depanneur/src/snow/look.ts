@@ -1,6 +1,7 @@
 // How the snow looks: feathered cover, Worley clumps, a satin sheen, and the wet ground under it.
 import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalNodeMaterial, NodeMaterial, QuadMesh, RenderTarget, RepeatWrapping, type Node, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { warmDraw } from '../../../shared/warmdraw.js';
 import { volAtNode } from '../../../shared/volnoise-tsl.js';
 import { WALK } from '../measures.ts';
 import { ok } from '../color.ts';
@@ -38,8 +39,7 @@ async function bakeTile(renderer: WebGPURenderer) {
   const quad = new QuadMesh(m);
   renderer.setRenderTarget(rt);
   // The shader compiles first, so the page does not stand still in the draw.
-  await renderer.compileAsync(quad, quad.camera);
-  quad.render(renderer);
+  await warmDraw(renderer, () => quad.render(renderer));
   renderer.setRenderTarget(was);
   m.dispose();
   return rt.texture;

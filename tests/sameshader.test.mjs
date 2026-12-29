@@ -1,7 +1,8 @@
 // Same shader: an empty picture place gets a white picture, so plain materials share one shader.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
 import { sameShader } from '../shared/sameshader.ts';
 
 const scene = (...parts) => { const s = new THREE.Scene(); s.add(...parts); return s; };
@@ -9,7 +10,7 @@ const box = m => new THREE.Mesh(new THREE.BoxGeometry(), m);
 
 test('a plain material keeps its pictures and gets white in the empty places', () => {
   const map = new THREE.Texture(), a = new THREE.MeshStandardMaterial({ map }), b = new THREE.MeshStandardMaterial();
-  assert.equal(sameShader(THREE, scene(box(a), box(b), box(b))), 2);
+  assert.equal(sameShader(THREE, TSL, scene(box(a), box(b), box(b))), 2);
   assert.equal(a.map, map);
   assert.deepEqual([...b.map.image.data], [255, 255, 255, 255]);
   // One picture in two places is another shader.
@@ -20,7 +21,19 @@ test('a plain material keeps its pictures and gets white in the empty places', (
 test('other materials, and parts with no texture coordinates, stay as they are', () => {
   const glass = new THREE.MeshPhysicalMaterial(), flat = new THREE.MeshBasicMaterial(), bare = new THREE.MeshStandardMaterial();
   const part = box(bare); part.geometry.deleteAttribute('uv');
-  assert.equal(sameShader(THREE, scene(box(glass), box(flat), part)), 0);
+  assert.equal(sameShader(THREE, TSL, scene(box(glass), box(flat), part)), 0);
   assert.equal(glass.map, null);
   assert.equal(bare.map, null);
+});
+
+test('a picture in two places gets a twin that follows it', () => {
+  const map = new THREE.Texture(), m = new THREE.MeshStandardMaterial({ map, emissiveMap: map }), n = new THREE.MeshStandardMaterial({ map, emissiveMap: map, side: THREE.DoubleSide });
+  sameShader(THREE, TSL, scene(box(m), box(n)));
+  assert.notEqual(m.emissiveMap, map);
+  assert.equal(m.emissiveMap, n.emissiveMap);
+  assert.equal(m.normalNode, n.normalNode);
+  const was = m.emissiveMap.version;
+  map.needsUpdate = true;
+  assert.equal(m.emissiveMap.version, was + 1);
+  assert.equal(m.emissiveMap.source, map.source);
 });

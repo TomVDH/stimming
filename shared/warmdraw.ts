@@ -18,6 +18,9 @@ function sturdy(backend) {
   const own = backend?._completeCompile;
   if (!own || Object.hasOwn(backend, '_completeCompile')) return;
   backend._completeCompile = (part, pipeline) => { if (backend.get(pipeline).programGPU) own.call(backend, part, pipeline); };
+  // K: a deleted program answers null to 'are you ready?', and three.js asks for ever. Here null is a yes.
+  const { gl } = backend, ask = gl?.getProgramParameter;
+  if (ask) gl.getProgramParameter = (program, key) => { const answer = ask.call(gl, program, key); return key === 0x91b1 && answer === null ? true : answer; };
 }
 
 /** Runs work, a compileAsync(), and lets its shaders compile side by side. Resolves when all are ready. */

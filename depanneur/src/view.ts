@@ -336,7 +336,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       size();
       // All shaders compile at the same time before the first frame. In the frame they compile one by one and the page stands still.
       solidParts(TSL, scene);
-      sameShader(GPU, scene);
+      sameShader(GPU, TSL, scene);
       await sl.ready();
       // The rest of the frame: the shadows, the fog, the film and the parts that hide at first.
       // The parts take their first step, so the fog and the shadows are on.

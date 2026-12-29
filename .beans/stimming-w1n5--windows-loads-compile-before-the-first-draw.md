@@ -54,3 +54,5 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 Large shaders in the cloud's test browser, before and after: car studio 54 to 27, Dépanneur on WebGL2 51 to 29, East Van on WebGL2 118 to 64. East Van on WebGPU went from 44 that block the page to 2.
 
 2026-12-29: 7d9ccf55c backed out (panel loop, paced warm draw, first-frame mark, deleted-program fix). Sigma stopped with DPC_WATCHDOG_VIOLATION about a minute into Dépanneur in Zen on that commit. The cause is not proven. Do not bring it back on Sigma without Tom's yes. Other 3D pages were open on Sigma at the same time (East Van, the car studio). Tom, 2026-12-29: no graphics tests on Sigma for now.
+
+2026-12-29: sameShader() also gives a picture in two places a twin, one normal for one-sided and two-sided parts, and a linear filter on the white pixel. Dépanneur builds 24 large shaders, not 28; in the cloud only the falling snow differs. Back from 7d9ccf55c: the intro waits for the picture, the snow bake builds once, a deleted shader counts as ready. Not run on Sigma.
