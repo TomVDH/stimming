@@ -48,3 +48,12 @@ Proposed direction for 1: one 48 px row on a phone; controls that do not fit fol
 - [x] Touch: no page arrows; the ribbon's end fade is 28 px
 - [x] Checked in the pane: Star Chart at 375 x 812; desktop keeps the wrapped 30 px row and its arrows
 - [ ] Tom's verdict on the still
+
+## Fix 3, 2026-12-28: the watch stage (Tom: 'Fix the watch')
+
+- [x] stim.css: the stage's 280 px floor gives way on a shorter screen, so the bar is in view
+- [x] signal.css: a watch tray is group doors and ribbon; chip and corner icons hide while it is open
+- [x] catalog/card.css: the watch card is name, type, second name; nudge.css: the line gives way to the card
+- [x] Checked in the pane on Star Chart at 205 x 251; phone and desktop measured, no change
+- [ ] Not checked: Prism and other toys at watch size, Settings and How to play at watch size, a real watch
+- [ ] Tom's verdict on the stills
