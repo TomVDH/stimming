@@ -1,5 +1,5 @@
 // Small parts for the set: materials, boxes, windows, signs and light panels.
-import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RectAreaLight, type Material, type Object3D, type SpotLight } from 'three/webgpu';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoBlending, RectAreaLight, Uint8BufferAttribute, type Material, type Object3D, type SpotLight } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ok } from '../color.ts';
 import { iceEdge } from './ice.ts';
@@ -90,6 +90,19 @@ const ice = new MeshPhysicalMaterial({
   color: ok(0.82, 0.019, 225), roughness: 0.14, ior: 1.31, clearcoat: 0.48,
   clearcoatRoughness: 0.09, transparent: true, vertexColors: true, depthWrite: false,
 });
+
+/** Gives the car paint and the lamps the ice's shader. White corners change no colour, and an opaque part needs no blending. */
+export function icePaint(scene: Object3D): void {
+  scene.traverse(o => {
+    const m = o as Mesh, mat = m.material as MeshPhysicalMaterial;
+    if (!m.isMesh || !mat.isMeshPhysicalMaterial || 'isNodeMaterial' in mat || mat === ice) return;
+    const n = m.geometry.attributes.position.count;
+    if (!m.geometry.attributes.color) m.geometry.setAttribute('color', new Uint8BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true));
+    mat.vertexColors = true;
+    mat.blending = NoBlending;
+    mat.needsUpdate = true;
+  });
+}
 
 export function icicles(g: Group, x0: number, x1: number, y: number, z: number) {
   const { positions, indices, colors } = iceEdge(x0, x1, y, z);

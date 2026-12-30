@@ -6,6 +6,7 @@ import { quality, reduced, whenVisible } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
+import { icePaint } from './scene/kit.ts';
 import { solidParts } from '../../shared/solidparts-tsl.js';
 import { sameShader } from '../../shared/sameshader.js';
 import { softCompile } from '../../shared/softcompile.js';
@@ -300,7 +301,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     let out = bare as typeof pipe.outputNode;
     if (fog) out = fog.over(out) as typeof out;
     if (top) out = out.add(top) as typeof out;
-    joined = pipe.outputNode = out;
+    // Opaque parts leave their picture's alpha in the frame: sameShader() with clear. The page must not show through.
+    joined = pipe.outputNode = TSL.vec4((out as unknown as { rgb: unknown }).rgb as never, 1) as unknown as typeof out;
     pipe.needsUpdate = true;
   };
   const view: View = {
@@ -340,7 +342,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       size();
       // All shaders compile at the same time before the first frame. In the frame they compile one by one and the page stands still.
       solidParts(TSL, scene);
-      sameShader(GPU, TSL, scene);
+      icePaint(scene);
+      sameShader(GPU, TSL, scene, { clear: true });
       await sl.ready();
       // The rest of the frame: the shadows, the fog, the film and the parts that hide at first.
       // The parts take their first step, so the fog and the shadows are on.

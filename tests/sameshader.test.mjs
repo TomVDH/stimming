@@ -37,3 +37,14 @@ test('a picture in two places gets a twin that follows it', () => {
   assert.equal(m.emissiveMap.version, was + 1);
   assert.equal(m.emissiveMap.source, map.source);
 });
+
+test('clear: an opaque part drops its blending, a see-through part keeps it', () => {
+  const solid = new THREE.MeshStandardMaterial(), sheer = new THREE.MeshStandardMaterial({ transparent: true }), glow = new THREE.MeshStandardMaterial({ blending: THREE.AdditiveBlending });
+  sameShader(THREE, TSL, scene(box(solid), box(sheer), box(glow)), { clear: true });
+  assert.equal(solid.blending, THREE.NoBlending);
+  assert.equal(sheer.blending, THREE.NormalBlending);
+  assert.equal(glow.blending, THREE.AdditiveBlending);
+  const plain = new THREE.MeshStandardMaterial();
+  sameShader(THREE, TSL, scene(box(plain)));
+  assert.equal(plain.blending, THREE.NormalBlending);
+});

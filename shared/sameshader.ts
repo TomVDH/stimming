@@ -5,6 +5,7 @@
 //
 //   import { sameShader } from '../shared/sameshader.js';
 //   sameShader(GPU, TSL, scene);   // once, when all parts stand and before the first compile
+//   sameShader(GPU, TSL, scene, { clear: true });   // opaque and see-through parts share too
 //
 // Only MeshStandardMaterial takes part. A physical material, or one with a bump or its own nodes, keeps its shader.
 
@@ -23,8 +24,11 @@ function twin(map: Any): Any {
   return t;
 }
 
-/** Fills the empty places of each plain material in the scene. Returns how many materials it changed. */
-export function sameShader(G: Any, TSL: Any, scene: Any): number {
+/**
+ * Fills the empty places of each plain material in the scene. Returns how many materials it changed.
+ * clear: an opaque part leaves its picture's alpha in the frame, and no longer writes 1. Use it where nothing reads the frame's alpha.
+ */
+export function sameShader(G: Any, TSL: Any, scene: Any, { clear = false }: { clear?: boolean } = {}): number {
   if (!white) {
     // K: three.js reads one picture once, however many places hold it. That is another shader, so each place has its own white.
     white = Object.fromEntries(PLACES.map(k => {
@@ -49,6 +53,8 @@ export function sameShader(G: Any, TSL: Any, scene: Any): number {
       for (const k of empty) m[k] = white![k];
       if (m.map === m.emissiveMap) m.emissiveMap = twin(m.map);
       if (!m.bumpMap && !m.normalMap && !m.flatShading && !m.normalNode) m.normalNode = turned;
+      // K: three.js writes alpha 1 for an opaque part with normal blending. That line is another shader.
+      if (clear && !m.transparent && m.blending === G.NormalBlending) m.blending = G.NoBlending;
       m.needsUpdate = true;
       changed++;
     }

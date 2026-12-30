@@ -1,6 +1,6 @@
 // Parked cars under a night of snow: a smooth body, glass, wheels, and a soft blanket on top.
 // No make and no model: three plain shapes.
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshPhysicalMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Material } from 'three/webgpu';
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Material } from 'three/webgpu';
 import { ok } from '../color.ts';
 import { ROAD_Y } from '../measures.ts';
 import { noise } from '../snow/grid.ts';
@@ -52,7 +52,7 @@ const rim = matte(0.55, 0.006, 250, 0.45);
 
 // A single enamel sheet keeps the six distant plates together.
 const tags = ['C84 251', 'V17 032', 'H46 619', 'D51 322', 'L20 715', 'P64 009', 'B12 437'];
-const enamel = new MeshPhysicalMaterial({
+const enamel = new MeshStandardMaterial({
   roughness: .46,
   map: print(256, 128 * tags.length, d => {
     for (const tag of tags) {

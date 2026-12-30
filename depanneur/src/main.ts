@@ -66,7 +66,8 @@ try {
   await breath();
   H.posters = shop.posters;
   shop.posters(readPosters(bar));
-  view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
+  // K: three.js writes the light code of its first shader in other words than the rest. The ground shares its shader with nothing, so it goes first.
+  view.scene.add(surface.group, street.group, shop.group, ...shovel.parts);
   shop.set(stateAt(OPEN));
   let rooms: Rooms | null = null, opening: Opening | null = null, note: ReturnType<typeof createNote> | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
