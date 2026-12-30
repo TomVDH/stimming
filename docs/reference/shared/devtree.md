@@ -9,6 +9,7 @@ The code wins: fix a line here in the commit that makes it false.
 - Each module ends with a Reset for its own rows; a system has one for its drivers' rows. It asks twice, sets the rows back at once and clears their stored values. The page does not reload.
 - Plain data.
 - `signal.ts` draws the tree in every toy's Dev sheet. A toy sets nothing.
+- A toy names a group once, on its first row. A toy's own row with no group joins the toy's group above it. A row above every group stays loose, at the top.
 - Own groups only: no Scene line. One module in no system: no More effects line. One line in the whole sheet: a plain name over its rows.
 - A row's `start` is its value with no stored Dev row. The tree marks a row that left it, and a tap on the label sets it back.
 - `fxRows()` gives `start`: the toy's `start` option, then what `fxValues()` kept, then the value the toy passes. A value that `fxStored()` read is no start: pass `start` with it.

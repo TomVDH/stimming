@@ -12,4 +12,7 @@ parent: stimming-sluc
 Fifteen toys show rows with no group as a flat list above the tree. In Carpark only the first row of each group names it, and the shell puts the rest at the top.
 
 - [x] Carpark: 35 loose rows on the Tower, 0 after; all twelve garages checked
-- [ ] The other 14, after Tom's look at Carpark: Tarpwrap, Pottery, Sorter, Doner, Lathe, Crossroads, Press, Sharpener, Broodsnijder, Washer, Flarestack, Steelwool, Windtunnel, Schlieren
+- [x] One rule in `shared/devtree.ts`: a toy's own row with no group joins the toy's group above it (Tom, 2026-12-30: 'Merge, and build the shared rule'). It covers Carpark and ten more: Pottery, Tarpwrap, Sorter, Doner, Lathe, Crossroads, Press, Sharpener, Broodsnijder, Flarestack
+- [ ] Tom looks
+
+Left as they are: Washer, Steelwool, Windtunnel, Schlieren, Rupert and Scope name no group, and have ten rows or fewer.

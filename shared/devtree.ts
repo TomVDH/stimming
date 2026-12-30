@@ -43,6 +43,17 @@ export const SCENE = 'Scene', MORE = 'More effects';
 
 // A pass of a chain is a member too: Glow and Bokeh join no system call.
 const members = (s: FxSystem) => [...s.modules, ...(s.order ?? [])];
+// The module in a row's id, or '' for a toy's own row.
+const known = (id: string | undefined, mods: Set<string>) => { const dot = id?.indexOf('.') ?? 0, mod = dot > 0 ? id!.slice(0, dot) : ''; return mods.has(mod) ? mod : ''; };
+const allModules = (systems: readonly FxSystem[], modules?: Iterable<string>) => new Set([...(modules ?? Object.keys(DEV_ROWS)), ...systems.flatMap(members)]);
+/**
+ * Each row's group. A toy names a group once, on its first row.
+ * Its own rows with no group join the toy's group above them.
+ */
+function groupsOf<R extends TreeRow>(rows: readonly R[], mods: Set<string>): Map<R, string | undefined> {
+  let at: string | undefined;
+  return new Map(rows.map(r => [r, known(r.id, mods) ? r.group : (at = r.group || at)]));
+}
 const node = <R extends TreeRow>(kind: DevNodeKind, id: string, name: string): DevNode<R> => ({ kind, id, name, rows: [], children: [], count: 0 });
 const total = <R extends TreeRow>(n: DevNode<R>): number => (n.count = n.rows.length + n.children.reduce((sum, c) => sum + total(c), 0));
 
@@ -51,16 +62,16 @@ const total = <R extends TreeRow>(n: DevNode<R>): number => (n.count = n.rows.le
  * @param rows The toy's `dev` list. A module row has the id `<module>.<key>`.
  */
 export function devTree<R extends TreeRow>(rows: readonly R[], { systems = DEV_SYSTEMS, modules }: DevTreeOptions = {}): DevTree<R> {
-  const known = new Set([...(modules ?? Object.keys(DEV_ROWS)), ...systems.flatMap(members)]);
+  const all = allModules(systems, modules), groups = groupsOf(rows, all);
   const drivers = new Set(systems.flatMap(s => s.drivers));
   const loose: R[] = [], scene = node<R>('scene', 'scene', SCENE), mods = new Map<string, DevNode<R>>();
 
   for (const row of rows) {
-    const dot = row.id?.indexOf('.') ?? 0, mod = dot > 0 ? row.id!.slice(0, dot) : '';
-    if (!known.has(mod)) {
-      if (!row.group) { loose.push(row); continue; }
-      let g = scene.children.find(c => c.name === row.group);
-      if (!g) scene.children.push(g = node('group', `scene/${row.group}`, row.group));
+    const mod = known(row.id, all), group = groups.get(row);
+    if (!mod) {
+      if (!group) { loose.push(row); continue; }
+      let g = scene.children.find(c => c.name === group);
+      if (!g) scene.children.push(g = node('group', `scene/${group}`, group));
       g.rows.push(row);
       continue;
     }
@@ -108,5 +119,6 @@ export function devFind<R extends TreeRow>(rows: readonly R[], text: string): R[
   const words = plain(text).split(/\s+/).filter(Boolean);
   if (!words.length) return null;
   // A row's group is "<module>: <section>", or the toy's own group.
-  return rows.filter(r => { const hay = plain(`${r.label ?? ''} ${r.group ?? ''}`); return words.every(w => hay.includes(w)); });
+  const groups = groupsOf(rows, allModules(DEV_SYSTEMS));
+  return rows.filter(r => { const hay = plain(`${r.label ?? ''} ${groups.get(r) ?? ''}`); return words.every(w => hay.includes(w)); });
 }
