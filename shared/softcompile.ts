@@ -82,9 +82,11 @@ export function room(gl: any, all = false): Promise<void> | null {
   const q = gl && queues.get(gl);
   if (!q || !(all || full(gl))) return null;
   return q.rest ??= (async () => {
-    const fence = fenced(gl);
+    const fence = fenced(gl), behind = [...q.waiting];
     do await nextDraw(); while (!gl.isContextLost() && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED);
     gl.deleteSync(fence);
+    // This fence answers for the shaders too. Else new links in the next step could hold their answer back again and again.
+    for (const p of behind) q.waiting.delete(p);
     // three.js reads its ready shaders in the next frame, while the queue is empty.
     await nextDraw();
     q.sent = 0;
@@ -132,7 +134,8 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
     if (key !== DONE) return getProgramParameter.call(this, p, key);
     const q = queue(this);
     if (this.isContextLost()) return true;
-    // One fence for all: a question about a ready shader also waits for those behind it.
+    // K: three.js asks a ready shader for its link status at once, and Firefox puts that question behind all work sent so far.
+    // So no shader is ready until all are. With newer ones behind it, the page stopped for 5 s (Sigma, 2026-12-30).
     // K: only one fence stands at a time. A new fence per link sends a parcel in each frame, and East Van stopped for 14 s on a fast screen (Sigma, 2026-12-30).
     if (q.fence && this.getSyncParameter(q.fence, this.SYNC_STATUS) === this.SIGNALED) {
       this.deleteSync(q.fence);
@@ -140,8 +143,7 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
       for (const done of q.asked) q.waiting.delete(done);
       q.asked.clear();
     }
-    if (!q.waiting.has(p)) return true;
-    // A shader that came after the fence waits for the next one.
+    if (!q.waiting.size) return true;
     if (!q.fence) { q.fence = fenced(this); q.asked = new Set(q.waiting); }
     return false;
   };

@@ -92,3 +92,7 @@ The same day, compile time with Microsoft's older compiler in the cloud: asphalt
 Cause of the stop: Firefox holds the page when more than 70 parcels wait, and each fence is a parcel. softCompile() made one per frame, and more on a fast screen. Now one fence stands at a time. three.js 0.187 also never waited for a full group; compileTogether() now does. Most parcels at one time in a real Firefox in the cloud: 141 before, 29 now.
 
 The same day, with ANGLE and Microsoft's compiler in the cloud: East Van's large shaders take 12 s together, about 19 s at a2676f1f1; 36 of them, not 44. Plain lamps share one loop with a fixed limit (`lightloop-tsl.ts`), the surfaces read their noises in loops, the far haze is a small picture, the cross street uses the lane's shaders, and the sedan has 8 large shaders, not 16. Old and new surfaces and wear give the same numbers to 2e-5. Not timed on Sigma.
+
+2026-12-30, Sigma, hidden Zen, a9c0e322c, no crash: East Van's first picture 27.7 and 21.6 s (29.9 and 37.6 s before), one stop of 5.1 s in each run (10 to 14 s before). Dépanneur 25.4 s, with four new stops of 0.7 to 1 s. Three Blender windows were open, idle.
+
+Cause: with one fence at a time, a shader counted as ready while newer ones still compiled. three.js then asks for its link status, and Firefox answers that behind all other work. Now no shader is ready until all sent ones are. A real Firefox in the cloud with a model of Sigma's compile times: East Van's longest stop goes from 4.1 s to none, Dépanneur's from 2.0 s to none. Not timed on Sigma.
