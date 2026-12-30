@@ -4,6 +4,8 @@ title: 'Shared vehicles: the IC, a locomotive and coaches, in Transit hub'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T11:46:56Z
 updated_at: 2026-12-25T00:55:55Z
 parent: stimming-walm

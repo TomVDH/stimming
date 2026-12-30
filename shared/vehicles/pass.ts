@@ -4,6 +4,13 @@ import { Color, FloatType, HalfFloatType, NearestFilter, Vector2, WebGLRenderTar
 import type { Camera, DirectionalLight, Material, Mesh, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 
 const TINT = new Color(), size = new Vector2(), least = new Vector2(4, 4);
+// The last lines of MeshNormalMaterial. Its colour line is not the same in three.js 0.170 and 0.187.
+const LAST = /gl_FragColor = vec4\( (?:packNormalToRGB\( normal \)|normalize\( normal \) \* 0\.5 \+ 0\.5), diffuseColor\.a \);/, OPAQUE = 'gl_FragColor.a = 1.0;';
+/** Puts glsl in the place of what MeshNormalMaterial writes. */
+export function writes(shader: string, glsl: string): string {
+  if (!LAST.test(shader)) throw new Error('no place for the small picture');
+  return shader.replace(LAST, () => glsl).replace(OPAQUE, '');
+}
 /** layer is a camera layer that only this pass uses. share is the picture's size as a share of the frame.
  * exact holds full numbers. sun is the light whose shadow map the shaders read. */
 export function makeLowPass(renderer: WebGLRenderer, { layer, share, exact = false, sun }: { layer: number; share: () => number; exact?: boolean; sun?: DirectionalLight }) {
@@ -21,9 +28,9 @@ export function makeLowPass(renderer: WebGLRenderer, { layer, share, exact = fal
   const swap = (on: boolean) => { for (const q of list) q.mesh.material = on ? q.own : q.was; };
   return {
     texture: target.texture, frame, target,
-    /** Adds a mesh. make gives its material for this pass. Materials with the same shader share one. */
-    add(mesh: Mesh, make: (from: Material) => Material) {
-      const from = mesh.material as Material, key = `${from.customProgramCacheKey()}|${from.side}`;
+    /** Adds a mesh. make gives its material for this pass. Materials with the same shader share one, unless apart tells them from each other. */
+    add(mesh: Mesh, make: (from: Material) => Material, apart = '') {
+      const from = mesh.material as Material, key = `${from.customProgramCacheKey()}|${from.side}|${apart}`;
       mesh.layers.enable(layer);
       let own = made.get(key);
       if (!own) made.set(key, own = make(from));

@@ -3,6 +3,8 @@
 title: 'NVG tube: one return per shader function for D3D'
 status: completed
 type: bug
+tags:
+    - toy:nvg
 created_at: 2026-12-13T21:41:59Z
 updated_at: 2026-12-13T21:41:59Z
 ---

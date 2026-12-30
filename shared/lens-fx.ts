@@ -169,6 +169,7 @@ const r = (k: keyof LensLook) => [LENS_RANGE[k][0], LENS_RANGE[k][1]] as const;
 /** Lens's front: both backends take these keys. The rows follow the light through the glass. */
 export const LENS_FX = {
   id: 'lens', role: 'part', needs: ['film'],
+  takes: { key: "lensLights().put('key', at, o)", keyColour: 'o.col', keyLevel: 'o.k', sunShare: 'o.k' },
   group: 'Lens',
   defaults: D,
   neutral: { split: 0, dirt: 0 },
@@ -244,6 +245,7 @@ export const LENS_FX = {
   },
   names: { lens: LENS_NAMES, flare: FLARE_NAMES, coat: COAT_NAMES, spikes: SPIKE_NAMES },
   nameTips: {
+    flare: ['Every highlight flares through the traced lens.', 'Only the lights the toy names flare through the traced lens.', 'A veil, a cool streak and orange ghosts at those lights.', 'A bright core and a long streak at those lights.', 'Woven mesh spikes at those lights, a cross for each layer.'],
     coat: ['Bare glass: the strongest reflections.', 'One layer: weaker reflections.', 'Many layers: the faintest reflections.'],
     spikes: ['The aperture\u2019s blades. An odd count gives two spikes a blade.', 'Filter with two sets of grooves: 4 points.', 'Filter with three sets of grooves: 6 points.', 'Filter with four sets of grooves: 8 points.', 'The vanes of a reflecting telescope: 4 points.', 'Segmented hexagonal mirror: 6 long points and 2 short.', 'Two layers of sheer cloth: a cross for each, in spectral orders.'],
   },

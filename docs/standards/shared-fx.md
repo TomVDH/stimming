@@ -1,8 +1,14 @@
 # Shared FX: names and boundaries
 
-Status: working standard · Bean: `stimming-irxv`
+How shared effects are named, how they join, and what a card holds. Steps to build one: `docs/build/shader-card.md`. How to use one, with code: `docs/reference/shader-bench.md`. Why a rule holds: `docs/decisions.md`.
 
-This note names the kinds of things in `shared/`. It does not require one file per visual effect, and it does not rename files.
+## Use the shared effect
+
+- Every shader, post pass, sky, water, weather, light, smoke, fire or film look is a shared module with a front and a card. No exception for "only this toy".
+- Use the shared effect when it exists. Extend it in the module when it falls short, with a bean and Tom's yes. The toy only calls it.
+- A toy's own version is a copy: debt to remove, never a pattern to repeat.
+- A toy may override settings, presets and toggles. It never changes the module.
+- Small smoke, fog, steam or cloud uses the shared smoke light (`shared/fire.js`, `volume()`; the smoke table below).
 
 ## Words
 
@@ -40,7 +46,7 @@ Do not merge files only because their names share a topic. Do not split a workin
 
 ## How modules connect
 
-Tom, 2026-12-24: "how do they click together? What is their interoperability? How to keep things optional as well". Plan and state: bean `stimming-sluc`. `tests/fx-standard.test.mjs` and `tests/system-skyweather.test.mjs` hold these rules.
+`tests/fx-standard.test.mjs` and `tests/system-skyweather.test.mjs` hold these rules.
 
 ```mermaid
 flowchart LR
@@ -55,7 +61,7 @@ flowchart LR
 - `shared/signals.ts` lists every signal: its name, its unit and its meaning. Lengths are metres. Directions are unit vectors, y up. Wind is a flat vector in m/s.
 - A driver gives signals. A module takes the ones it needs. No module reads another module.
 - A module keeps its own inner names. Its front maps each signal to the module's own call or key. No file and no inner name changes for this.
-- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`.
+- `fog` is always fog in the air. Mist on a pane is `paneMist`. Rain in the air is `rain`; rain on a pane is `paneRain`. Water on the ground is `wet`: it lags the rain.
 - A new signal comes with the system that needs it, and with a driver that gives it.
 
 ### The front says how a module connects
@@ -81,8 +87,17 @@ A system is a named set of modules that work together. Its file is `shared/syste
 - `systemRows()` gives the Dev sheet: the system's root rows, then one group for each front the toy joined.
 - A system says the code that brings each front in (`use`): a driver's import and option, a module's join line. The Wiring tab builds the code to copy from it.
 - A system has a plain name for what it simulates: Sky and weather. Never a toy's name, never a technique's name. Its id is the name in lower case, joined.
-- The first system is Sky and weather (`system-skyweather.ts`): drivers `daytime.js` and `makeConditions()`; modules Cloud deck, Sea, World precipitation and Pane drops. Guide: `docs/guides/weather.md`.
-- The second system is Smoke, gas and fire (`system-smokefire.ts`; Tom, 2026-12-24: "Build it"): the same drivers; modules Fire, Jet exhaust, Billows and Explosion. It gives the wind and the place's light. The toy still steps each gas.
+- The systems that stand:
+
+| System | File | Drivers | Modules | Gives |
+|---|---|---|---|---|
+| Sky and weather | `system-skyweather.ts` | `daytime.js`, `makeConditions()` | Cloud deck, Sea, World precipitation, Pane drops, Wet ground, Fog | The shared sun, wind, rain and haze |
+| Smoke, gas and fire | `system-smokefire.ts` | The same | Fire, Jet exhaust, Billows, Explosion | The wind and the place's light. The toy steps each gas |
+| Picture chain | `system-picture.ts` | The key light | Lens lights, grade, Film | The order of the passes, exposure, and `filming`: Film owns the grain while it draws. The toy builds the passes |
+| Wet pane | `system-wetpane.ts` | `makeConditions()` | Pane drops, Simulated pane | `paneWet` and `paneSpeed`. The toy draws the pane |
+| Sea | `system-seastate.ts` | `makeConditions()` | Sea, Water, Block water | `seaState` and `seaTime`. A sea joins one system only |
+
+- A system may add signals of its own (`gives`). A chain says the order of its passes (`order`).
 - A scene with two systems gives the first to the second (`from: env`), so the drivers move once.
 - A new system needs two toys that wire the same modules by hand, its own bean and Tom's yes.
 
@@ -94,8 +109,6 @@ For a new module. An existing module keeps its calls.
 - `take()` reads the module's signals. A module with `take()` joins a system with no adapter.
 
 ### WebGPU first
-
-Tom, 2026-12-24: "we are trying to target a web GPU first, and then we work down to WebGL. For pretty much everything that we're doing here."
 
 - A new effect is written on WebGPU and TSL first. Its WebGL2 half comes second, from the same front.
 - A card opens on its WebGPU backend when it has one.
@@ -110,34 +123,16 @@ These are related, but they are not one interchangeable shader:
 | Directional sky shading, palette, stars and haze | `sky.js` | Draws a sky and supplies a palette; usable without adopting one toy's full lighting setup. |
 | Sun, moon, day/night, key light and lamps by hour | `daytime.js` | Supplies lighting and palette values; it does not draw the sky. |
 | Weather values driven by a storm amount, with fog separate | `weather.js` | Coordinates several effects; it does not own their shader implementations. |
-| One storm, fog, wind and clock for a whole scene | `conditions.ts` | Keeps clouds, rain, sea and flags in step. Guide: `docs/guides/weather.md`. |
+| One storm, fog, wind and clock for a whole scene | `conditions.ts` | Keeps clouds, rain, sea and flags in step. Guide: `docs/build/weather.md`. |
 | Rayleigh/Mie/ozone single scatter | `air.js` | A scattering part for a physically based atmosphere. |
 | Physical atmosphere and its CPU-side lighting | `atmosphere.js` | A higher-level physical-sky model; it is a separate approach from `sky.js`. New work takes `ATMOSPHERE_MULTI`: every bounce, so sunsets go orange. |
 | Sun/moon direction, phase, distance and rise/set | `sunmoon.js` | Date/place astronomy, not image shading. |
 
 For a complete “time of day with scattering” experience, a toy may use these together. That alone is not a reason to fuse them. Add a higher-level facade only when at least two callers need the same combined contract and a reference toy proves it. The facade should compose the existing parts and leave their standalone APIs available.
 
-## Current FX map
-
-This is a role map, not a renaming list. The Shader bench is the visual test bed; a card may exercise a module directly or exercise a bundle.
-
-| Role | Current modules | Notes |
-|---|---|---|
-| Pane and lens parts | `glassrain.js`, `bokeh.js`, `bokeh-tsl.ts`, `wetglass.js`, `wetglass-sim.ts`, `wetglass-tsl.ts` | `wetglass.js` is the composed wet-pane bundle; it is not a second drops implementation. `wetglass-sim.ts` is the Wet pane's Simulated model (Rain on glass); `wetglass.js` is its Analytic model. `glasslab/` compares pane variants. |
-| Water and weather | `water.js`, `water-tsl.ts`, `ocean.ts`, `weather.js`, `precip.js`, `precipfield.js`, `precipfield-tsl.ts`, `fogvolume.js`, `fogvolume-tsl.ts`, `caustics.ts` | Screen rain/snow (`precip.js`) differs from world particles (`precipfield.js`). Weather coordinates values. `caustics.ts` lights a level floor under any water that gives a height and a slope; raw WebGL2 only. |
-| Sky and light | `sky.js`, `sky-tsl.ts`, `daytime.js`, `air.js`, `atmosphere.js`, `sunmoon.js`, `clouds.js`, `clouddeck.ts`, `cloudnoise.js`, `skybake.js` | Distinct responsibilities and render models; document the contract before proposing a merge. |
-| Lens | `lens-fx.ts`, `lens-styles.ts`, `lenslights.ts`, `starburst.ts`, `flare.js`, `flare-tsl.ts` | The front of everything the glass does. Film's stage draws it, with the Film look on or off (`glass: true`); a toy names its lights with `lensLights()`. A toy without Film pastes `flare.js`. |
-| Colour grade | `grade-fx.ts`, `gradecolour.ts`, `gradecheck.ts`, `gradelut.ts`, `grade-gl.ts`, `grade-tsl.ts`, `tonemap.ts`, `aces2.ts`, `colourspace.ts` | Exposure, white balance, primaries, contrast, curves, split tone, saturation and tone mapping on both backends. Toys still load `output.js` and `grade.js`; adoption is toy by toy. |
-| Light, smoke and post | `glow.js`, `smoke.js`, `grade.js`, `output.js`, `three-post.ts`, `three-post-tsl.ts`, `screenlight-tsl.ts`, `probegi.ts`, `raygi.ts`, `raygi-gl.ts`, `flashguard.js`, `flashguard-three.js` | Bounced light has three parts: `screenlight-tsl.ts` reads the frame and needs WebGPU; `probegi.ts` lights a still distance-field scene on raw WebGL2; `raygi.ts` lights the same kind of scene with traced paths and needs WebGPU; `raygi-gl.ts` hands that light to a WebGL2 toy. Some are shader parts; some are complete post chains or renderer-specific helpers. |
-| World effects and models | `fire.js`, `oilfire.ts`, `jet.ts`, `gobo.js`, `rocket.js`, `tarp.js`, `vehicles/`, `megacity/`, `edgecity/` | Three.js/WebGPU models or systems; not all are GLSL shaders. |
-| Wave optics | `photon2d.ts` | Light as waves on a flat grid: refraction, fringes and diffraction on its own WebGL2 canvas, live, with crests, pulses and both polarisations. The caller draws the medium and places the sources. |
-| Matter and gems | `opal.js` | Play of colour in opal: a part with five stone presets, a cell table and a GLSL inside function. The caller draws the stone and the light. |
-| Camera and sensor effects | `film.ts`, `film-tsl.ts`, `probecam.ts`, `probecam-tsl.ts`, `crtscreen.ts`, `burnin.ts`, `burnin-tsl.ts` | CPU look data/helpers and renderer passes. |
-| Runners and support | `environment.js`, `gl.js`, `detail.js`, `devrows.js`, `motion.js`, `noise.js`, `volnoise.ts` | Infrastructure, control data, generic noise or texture generation; not player-facing effects by themselves. |
-
 ## Smoke, gas and fire by purpose
 
-Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules" and "this is a webgpu shader first". Pick by the job; build new smoke on the WebGPU column.
+Pick by the job; build new smoke on the WebGPU column.
 
 | Job | WebGPU | WebGL2 |
 |---|---|---|
@@ -147,7 +142,8 @@ Tom, 2026-12-24: "we need to stanardize or break them in purpose-forward modules
 | Put smoke and heat in | `sources-tsl.ts` | inside `explosion.ts` |
 | Flames | `flame-tsl.ts` in smoke, `fire.js` alone | `oilfire.ts`; the fuel fire inside `explosion.ts` |
 | Mist rings and shrouds | `mist-tsl.ts` | inside `explosion.ts` |
-| Shock front, dust ring | `shockwave-tsl.ts` | `SHOCK_GLSL` in `explosion.ts` |
+| Shock front, dust ring | `shockwave-tsl.ts` (flat ground) | `SHOCK_GLSL` in `explosion.ts`; `SLOPE_GLSL` for hills |
+| Cloud that runs over the ground | `surge-tsl.ts` | `surge.ts` |
 | Ready effects | `explosion-tsl.ts`, `fire.js`, `jet.ts` | `explosion.ts`, `smoke2d.ts` |
 
 ## Names
@@ -170,7 +166,7 @@ These are the naming risks found in this pass. The other names are sufficiently 
 | `probegi.ts` + `raygi.ts` | Bounced light worked out from the scene, by probes or by rays | Scene GI |
 | `screenlight-tsl.ts` | Bounced light, contact shade and reflections worked out from the frame | Screen-space GI and reflections |
 | `probecam.ts` | The looks of space probes' cameras | Spacecraft camera |
-| `three-post.ts` | Bloom, film grade and depth of field for three.js | Bloom, grade and depth of field |
+| `three-post.ts` | Bloom, film grade and depth of field for three.js | None: the card is retired. Picture chain is the card for new work |
 | `clouds.js` | Cloud light and shafts | Cloud light |
 | `clouddeck.ts` | Volumetric cumulus deck | Cloud deck |
 | `cloudnoise.js` | Cloud texture bake | Cloud noise |
@@ -181,11 +177,11 @@ These are the naming risks found in this pass. The other names are sufficiently 
 | `weather.js` | Shared storm/fog mapping | Weather mapping |
 | `air.js` + `atmosphere.js` | Single-scatter component + physical-atmosphere model | Atmospheric scattering / Physical atmosphere |
 
-These are display labels, not approved file renames. If names still cause mistakes after the contracts are documented, propose focused renames with callers and build outputs listed. A rename is a separate shared-code change, not part of this terminology note.
+These are display labels. A file rename is a separate shared-code change.
 
 ## Module front
 
-Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its front in its family's step; until then `DEV_ROWS` holds its rows.
+An effect gets its front in its family's step; until then `DEV_ROWS` holds its rows.
 
 - Every shared effect exports one `<NAME>_FX` object, typed `FxSpec` (`shared/fx-spec.ts`): `id`, `group`, `defaults`, `rows`, and `backends` for a pair. `sections` puts the rows under headings, `names` turns a knob into a choice, `neutral` says where a knob leaves the picture alone.
 - A default number is written once, in `defaults`. A row reads it from there.
@@ -196,7 +192,7 @@ Tom, 2026-12-19. Plan and state: `docs/plans/fx-front.md`. An effect gets its fr
 
 ## Shader bench cards
 
-Every card page has the same layout (Tom, 2026-12-24: "We need a proper standardization of how the layout of any of the card pages is. Including diagrams to kind of represent what's going on"):
+Every card page has the same layout:
 
 | Place | Holds |
 |---|---|
@@ -210,19 +206,17 @@ Every card page has the same layout (Tom, 2026-12-24: "We need a proper standard
 - One card per effect. A pair has a Backend switch. Two models of one effect are one card with a Model pick.
 - A card shows only what a toy can use. A look that lives only in `shaderbench/` moves into the module or leaves the card.
 - Every card has module knobs apart from lab knobs, Compare on the picture, and a Toys tab with data.
-- A card opens on Albedo. Tom, 2026-12-21: "we need albedo straightend out as default scene". An effect that cannot be judged there keeps its own scene. No card opens on the dockyard now: it is the fallback.
-- The old harbour scene (the dockyard) retires completely. Tom, 2026-12-24: "Albedo is a standard scene for all of them ... We are retiring that old low poly harbor scene completely. Some of the shader cards will have their own individual little like scene, and that's okay." Until it is gone (bean `stimming-siye`), no card gains it, as a pick or as a fallback.
-- Labels are technical. Tom, 2026-12-19: "THE LABELS IN ALL FX CARD PARTS WILL BE GOOD STANDARd, TECHNICAL AND NOT BE ANYTHING OTHER THAN THAT". Use the trade's own term: Lateral colour, not Colour fringe.
-- Every card moves to the Dev sheet's style, one at a time. Tom, 2026-12-19: "also let's cean up the fx dcards knos -- follow the new dev menu style -- let's bring that standard in card per card as we continue". The card field is `sheet`; Film is the pattern.
-- Every settings group has a Reset that sets it to neutral: the group then changes nothing. Tom, 2026-12-19: "allow all settings groups to be reset to a neutral default here -- this is a new standard going forward". A click on one knob's name does the same for that knob. A tick marks the module's default.
-- A pick that brings its own settings shows them in one marked block under it. Tom, 2026-12-19: "when selecting modes and subcontrosl become available just for that mode -- highlight those controsl throughout the fx bench -- we'll take it one by one of ocurse".
-- A control that a number cannot explain gets a figure: full width, stacked, drawn from the module's own maths (Tom, 2026-12-19: "small glyphs or graphs or diagrams for all controls here that need it and that can meaningfully, non-sloppily represesnt controls").
+- A card opens on Albedo. An effect that cannot be judged there keeps its own scene.
+- Labels are technical. Use the trade's own term: Lateral colour, not Colour fringe.
+- Every card wears the Dev sheet's style. The card field is `sheet`; Film is the pattern for groups.
+- Every settings group has a Reset that sets it to neutral: the group then changes nothing. A click on one knob's name does the same for that knob. A tick marks the module's default.
+- A pick that brings its own settings shows them in one marked block under it.
+- A control that a number cannot explain gets a figure: full width, stacked, drawn from the module's own maths.
 - `tests/fx-standard.test.mjs` holds these rules. Its exceptions list only gets shorter.
 
 ## Controls
 
-Tom, 2026-12-24: "The controls need to be standardized. The information for the controls or the tooltips need to be clean, concise, non-sloppy."
-Status: draft, 2026-12-24. Tom reviews the word list and the kinds. Cards move to it one family at a time (epic `stimming-sluc`).
+The controls of a card and of the same module in a toy's Dev menu. Cards move to these kinds one family at a time (epic `stimming-sluc`).
 
 | Kind | Use it for | Drawn as |
 |---|---|---|
@@ -262,7 +256,6 @@ A card uses these kinds only. A new kind needs its own bean and Tom's yes.
 
 **One source: the front**
 
-Tom, 2026-12-24: "whatever a shader card offers or a setting offers, whatever is in the bench needs to propagate outward to the developer's settings. Also, the developer settings need to be tightly and very organizedly labeled."
 - A module knob's label, range, step, default, tip, unit, option names, option tips, group and section stand in the front (`<NAME>_FX`), and nowhere else.
 - The card and every toy's Dev sheet read them from the front: the card through `cards.js`, the toy through `fxRows()`. So a knob reads the same on the bench and in each toy.
 - A card writes its own words only for its test scene's knobs (`lab`).
@@ -278,26 +271,17 @@ Tom, 2026-12-24: "whatever a shader card offers or a setting offers, whatever is
 
 ## Per-toy values and Dev rows
 
-Tom, 2026-12-13: "ALL SHARED MODULES THAT COME INTO A TOY WILL HAVE THEIR PARAMETERS EXPOSED IN THE DEV MODE ... ONE CENTRAL SPOT -- per toy tweaks in toy, allow me to export the json or copy it so we can persist it in support tables for toy re: the shared fx".
-
 - Every shared module has a group in `DEV_ROWS` (`shared/devrows.js`). A toy that uses the module shows that group in its Dev sheet with `moduleRows()`, or with `fxRows()` (`shared/fxrows.ts`) once the module has its front; Film has `filmRows()` in `shared/film-dev.js`.
 - A toy's own values for a shared module live in one file: `shared/fx-presets.js`, `FX_PRESETS[toyId][module]`. A toy never keeps its own copy of these numbers.
 - The order is: the module default, then `FX_PRESETS`, then the Dev row's stored value (Dev only). `fxPreset(toy, module)` reads the table. `makeFilm(gl, { toy })` and `makeToyFilm(TSL, GPU, renderer, { toy })` start from it. One Film group and one presets entry serve the WebGL2 and WebGPU renderers; Star Chart makes its WebGL2 Film with no `toy` and passes `filmValues()` to it each frame.
 - Dev's `Copy FX` gives `{"<toy>": {"<module>": {key: value}}}`, ready to paste into `FX_PRESETS`. `Save` downloads it as `<toy>-fx.json`. A row counts when its id is `<module>.<key>` and the module is a `DEV_ROWS` key (`fxJson()`).
-- Every Dev sheet has a total reset (Tom, 2026-12-19: "why does this dev menu not have a total reset option -- this is a new mandate for dev toys"). The shell draws it: `All Dev values`, Reset, then a second press to confirm. It removes the stored values of all the toy's Dev rows and reloads, so each value comes from the toy's defaults and `FX_PRESETS` again. Settings stay. A toy never draws its own, and a Dev row that saves its own value uses the key `stimming.<toy>.<row id>`.
+- Each module in the Dev sheet has its own Reset; it sets the rows back at once, with no reload.
+- Every Dev sheet has a total reset. The shell draws it: `All Dev values`, Reset, then a second press to confirm. It removes the stored values of all the toy's Dev rows and reloads, so each value comes from the toy's defaults and `FX_PRESETS` again. Settings stay. A toy never draws its own, and a Dev row that saves its own value uses the key `stimming.<toy>.<row id>`.
+
+- `DEV_WIRES` in `shared/devrows.js` holds a toy's own semantic controls: one row that drives several of a module's settings by a formula. `tests/devwires.test.mjs` checks each call.
 
 ## Intros
 
-An intro always plays in Film, whatever the Look setting is. Tom, 2026-12-23: "intros always in film mode throughout the project". The live view then takes the Look setting. S 4417 b is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
+An intro always plays in Film, whatever the Look setting is. The live view then takes the Look setting. S 4417 b is the pattern (`setFilm` in `gasgiant/src/dive.ts`).
 
-Text that lies in an intro's or a vignette's picture goes through Burnt-in titles (`shared/burnin-tsl.ts`), with one set of values for all its shots. Tom, 2026-12-23: "in some slides the text is seamlessly shaded intothe look -- others dont have that -- can we pleae, for the love of god standardize this".
-
-## New shared effects
-
-1. Find the reference implementation and identify the visual responsibility.
-2. Decide whether the useful API is a part, a bundle, a driver, or a system. Keep it as small as the contract allows.
-3. Prove the frame in a reference toy or bench card. For a parity port, use the shared rule: within 1/255 on a few pixels at most.
-4. Add a card when it provides a useful isolated test; do not make a duplicate card for the same composition.
-5. Add a new coordinated facade only after repeated callers establish the same need.
-
-Tornado Alley’s funnel and Gas Giant’s cloud bands have not yet been assessed for extraction. Their source remains toy-owned until a separate audit proves the reusable boundary and preserves the reference look.
+Text that lies in an intro's or a vignette's picture goes through Burnt-in titles (`shared/burnin-tsl.ts`), with one set of values for all its shots.

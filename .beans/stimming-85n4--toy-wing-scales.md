@@ -4,6 +4,8 @@ title: 'Toy: Wing scales'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:wingscales
 created_at: 2026-12-13T10:25:02Z
 updated_at: 2026-12-13T10:57:43Z
 ---

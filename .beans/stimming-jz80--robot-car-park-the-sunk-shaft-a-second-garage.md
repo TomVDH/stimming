@@ -4,6 +4,8 @@ title: 'Robot car park: the Sunk shaft, a second garage'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T22:23:21Z
 updated_at: 2026-12-23T23:00:50Z
 parent: stimming-i9j0

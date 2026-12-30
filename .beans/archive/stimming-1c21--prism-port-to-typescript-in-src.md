@@ -4,6 +4,8 @@ title: 'Prism: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-07T07:46:46Z
 updated_at: 2026-12-07T08:05:22Z
 parent: stimming-3s8z

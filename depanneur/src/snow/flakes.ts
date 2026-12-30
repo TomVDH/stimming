@@ -1,6 +1,6 @@
 // The falling snow: flakes in the world, lit by the street lamps and the shop.
 // shared/precipfield-tsl.ts draws each flake; this file places the crowd and its lights.
-import { AdditiveBlending, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Node } from 'three/webgpu';
+import { AdditiveBlending, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, PlaneGeometry, Scene, Vector2, Vector3, type Material, type Node } from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { makePrecipFieldTSL } from '../../../shared/precipfield-tsl.js';
 import { PF_KINDS } from '../../../shared/precipfield.js';
@@ -12,6 +12,7 @@ import type { Sky } from '../sky.ts';
 import type { Fog } from '../fog.ts';
 import { crystals, GLINT, type Site } from './crystals.ts';
 import { placed } from './surface.ts';
+import { createGust, type Gust } from './gust.ts';
 import type { Snow } from './grid.ts';
 
 type N = any;
@@ -31,9 +32,13 @@ export const LIGHT = { gain: 1 };
 export interface Flakes {
   scene: Scene;
   glints: Mesh;
+  /** The snow that blows in through the door. */
+  gust: Gust;
   /** Moves the flakes. wind is in metres a second; amount is 0 to 1; expo is in seconds. */
   step(dt: number, wind: Vector2, amount: number, expo: number, gust: number, gustAt: (metres: number) => number): void;
   size(w: number, h: number): void;
+  /** The eye stands in this shop: its walls hide the flakes. null: it stands in the street. */
+  behind(shop: Group | null): void;
   frame(eye: Vector3, ahead: Vector3, distance: number): void;
 }
 
@@ -54,7 +59,7 @@ function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
   return lit;
 }
 
-export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Flakes {
+export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[], webgpu: boolean): Flakes {
   const P: N = makePrecipFieldTSL(TSL), scene = new Scene(), group = new Group();
   const U: Record<string, N> = Object.fromEntries(Object.entries({ ...FALL, ...LIGHT }).map(([k, v]) => [k, uniform(v)]));
   const res: N = uniform(new Vector2(1, 1)), t: N = uniform(0), air: N = uniform(new Vector3()), focus = uniform(18);
@@ -77,11 +82,11 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   const perM = res.y.mul(cameraProjectionMatrix.mul(vec4(0, 1, 0, 0)).y).div(c1.w.mul(2));
   const rad = U.radius.add(U.radiusVar.mul(seed.x)).mul(big).mul(perM);
   const w = P.width(rad, P.coc(c1.w, focus, float(0.006), res.y), 6);
-  const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, float(0.5));
+  const s = P.streak(P.px(c0, res), P.px(c1, res), w, P.planeCorner(positionGeometry.xy), res, c1.z.div(c1.w));
   const q = varying(s.q, 'vFlakeQ'), len = varying(s.len, 'vFlakeL'), wide = varying(s.w, 'vFlakeW');
   // The flakes nearest the lens stay faint: they are only blur.
   const clear = float(1).sub(sky.haze(p)).mul(fog.seen(vec2(c1.x.div(c1.w).mul(0.5).add(0.5), c1.y.div(c1.w).mul(-0.5).add(0.5)), distance(cameraPosition, p))).mul(smoothstep(0.8, 9, c1.w).mul(0.65).add(0.35)), col = varying(lit.mul(fade).mul(clear).mul(P.spread(rad, s.len, s.w)).mul(U.gain).mul(GAIN), 'vFlakeC');
-  const mat = new MeshBasicNodeMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: false, side: DoubleSide, fog: false });
+  const mat = new MeshBasicNodeMaterial({ transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false });
   mat.vertexNode = select(gone, P.off, s.pos) as Node;
   mat.fragmentNode = vec4(min(col.mul(P.cover(q, len, wide)), 4), 1) as Node;
 
@@ -100,6 +105,11 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
     return { g, mesh, far, size, count };
   });
   scene.add(group);
+  // Black shapes of the shop: from inside, no flake shows in front of a wall or a poster.
+  const walls = new Group(), black = new MeshBasicNodeMaterial({ color: 0, side: DoubleSide, fog: false });
+  const gust = createGust(res, U.expo), from: Mesh[] = [];
+  gust.mesh.visible = false;
+  scene.add(walls, gust.mesh);
 
   // A second crowd sits against the real depth of the street.
   const field = crystals(snow, sites);
@@ -154,17 +164,30 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   crystal.colorNode = varying(select(flying, soft.mul(sparkle.mul(2).add(1)), min(light, 6)), 'vCrystalLight');
   const pixel = varying(positionGeometry.xy.mul(width.mul(2)), 'vCrystalPixel');
   crystal.opacityNode = P.cover(pixel, float(0), varying(width, 'vCrystalWidth')).mul(here.w);
-  // A glint adds nothing to the snow's own colour and normal.
-  crystal.mrtNode = mrt({ normal: vec4(0), diffuseColor: vec4(0) });
+  // A glint adds nothing to the snow's own colour and normal. On WebGL2 the picture is alone.
+  if (webgpu) crystal.mrtNode = mrt({ normal: vec4(0), diffuseColor: vec4(0) });
   const glints = new Mesh(g, crystal);
   glints.frustumCulled = false;
 
   const next = new Vector3();
   return {
-    scene, glints,
+    scene, glints, gust,
+    behind(shop) {
+      walls.clear();
+      from.length = 0;
+      shop?.traverseVisible(o => {
+        if (!(o instanceof Mesh) || (o.material as Material).transparent) return;
+        const shape = new Mesh(o.geometry, black);
+        shape.matrixAutoUpdate = false;
+        walls.add(shape);
+        from.push(o);
+      });
+    },
     size(wide, high) { res.value.set(wide, high); },
     frame(eye, ahead, distance) {
       focus.value = distance;
+      // The door's shape follows the door.
+      from.forEach((o, i) => walls.children[i].matrix.copy(o.matrixWorld));
       // Move the wrap bounds, not the snow. The vertical phase counts down.
       for (const { mesh, far } of boxes) {
         const { mid, phase } = mesh.userData as { mid: Vector3; phase: Vector3 };

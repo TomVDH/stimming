@@ -4,6 +4,8 @@ title: 'Toy: Lichtenberg burn'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:lichtenberg
 created_at: 2026-11-09T07:47:54Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

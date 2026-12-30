@@ -4,6 +4,8 @@ title: 'Menu: Tornado alley gets the free twister icon (A of spike tornado-3)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T19:29:00Z
 updated_at: 2026-11-17T19:31:23Z
 parent: stimming-dwwg

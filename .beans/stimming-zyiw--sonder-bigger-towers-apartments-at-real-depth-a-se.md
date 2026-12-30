@@ -3,6 +3,8 @@
 title: 'Sonder: bigger towers, apartments at real depth, a second light in large rooms'
 status: in-progress
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-17T18:34:41Z
 updated_at: 2026-12-17T18:34:41Z
 parent: stimming-msj1

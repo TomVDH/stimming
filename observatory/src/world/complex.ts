@@ -1,6 +1,6 @@
 // Load order: world/observatory runs first.
 import './observatory.ts';
-import { BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, RepeatWrapping, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3 } from 'three';
 import { disposeTree, onLeave, scene } from '../setup.ts';
 import { PADS, ROAD, ROAD_W, SITE, SPURS, SPUR_W, TOP, hillHeight, roadDist, type Pad } from './hill.ts';
 import { buildDome, type Dome } from './observatory.ts';
@@ -19,9 +19,37 @@ const lam2 = (color: number) => new MeshLambertMaterial({ color, side: DoubleSid
 // Other modules take it from here.
 export { ROAD, roadDist };
 
+// An unwrapped light map follows the gravel round each bend.
+// Only the part below a lamp changes when its dimmer moves.
+export const ROAD_LAMPS = [3, 10, 17, 24, 31, 38, 45, 52, 59];
+const strip = document.createElement('canvas');
+strip.width = 32;
+strip.height = 1024;
+const pools = new CanvasTexture(strip);
+pools.flipY = false;
+const levels = new Map<number, number>();
+export function roadPool(i: number, light: number): void {
+  if (levels.get(i) === light) return;
+  levels.set(i, light);
+  const ctx = strip.getContext('2d')!, y = 16 * i;
+  ctx.clearRect(0, y - 48, 32, 96);
+  ctx.save();
+  ctx.translate(32, y);
+  ctx.scale(1, 0.86);
+  const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 50);
+  pool.addColorStop(0, '#fff');
+  pool.addColorStop(0.48, '#676767');
+  pool.addColorStop(1, '#000');
+  ctx.fillStyle = pool;
+  ctx.globalAlpha = light;
+  ctx.fillRect(-32, -50, 32, 100);
+  ctx.restore();
+  pools.needsUpdate = true;
+}
+
 // A ribbon on the road's bench, and a low wall on its downhill edge.
 function roadMesh(): Group {
-  const p: number[] = [], idx: number[] = [], wp: number[] = [], widx: number[] = [];
+  const p: number[] = [], idx: number[] = [], wp: number[] = [], widx: number[] = [], uv: number[] = [];
   const side = new Vector3();
   // The wall: 0.7 m high, 0.45 m thick, just past the road's edge.
   const WALL_H = 0.7, WALL_T = 0.45, WALL_OUT = ROAD_W / 2 + 0.4;
@@ -29,6 +57,7 @@ function roadMesh(): Group {
     const a = ROAD[Math.max(0, i - 1)], b = ROAD[Math.min(ROAD.length - 1, i + 1)];
     side.set(-(b.z - a.z), 0, b.x - a.x).normalize();
     for (const s of [-1, 1]) p.push(c.x + s * side.x * ROAD_W / 2, c.y + 0.12, c.z + s * side.z * ROAD_W / 2);
+    uv.push(0, i / 64, 1, i / 64);
     if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
     // The downhill side is the side where the land falls away.
     const probe = (s: number) => hillHeight(c.x + s * side.x * (ROAD_W / 2 + 6), c.z + s * side.z * (ROAD_W / 2 + 6));
@@ -44,6 +73,7 @@ function roadMesh(): Group {
   });
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   // The gravel is paler than the forest floor, so the road reads at night.
@@ -55,7 +85,10 @@ function roadMesh(): Group {
   // Dry stone, grey under starlight.
   const wm = new MeshLambertMaterial({ color: 0x8a857d, side: DoubleSide });
   const out = new Group();
-  out.add(new Mesh(g, m), new Mesh(wg, wm));
+  const lit = m.clone();
+  lit.emissiveMap = pools;
+  lit.emissive.setRGB(0.44, 0.152, 0.042);
+  out.add(new Mesh(g, lit), new Mesh(wg, wm));
   // The summit's spur tracks: gravel ribbons on their own benches, without walls.
   for (const sp of SPURS) {
     const q: number[] = [], qi: number[] = [];
@@ -94,7 +127,7 @@ const litPanes = [new MeshBasicMaterial(), new MeshBasicMaterial(), new MeshBasi
 const cladMap = (() => {
   const c = document.createElement('canvas'), x = c.getContext('2d')!;
   c.width = 256; c.height = 256;
-  x.fillStyle = '#d8dadc'; x.fillRect(0, 0, 256, 256);
+  x.fillStyle = '#81868c'; x.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 8; i++) {
     x.fillStyle = 'rgba(60,64,70,0.35)'; x.fillRect(i * 32, 0, 2, 256);
     x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(i * 32 + 2, 0, 1, 256);
@@ -115,13 +148,20 @@ function ops(): Group {
   g.add(box(OPS.w + 0.3, 0.6, OPS.d + 0.3, 0x5c6066, OPS.x, OPS.h, OPS.z));
   // Two bands of dark glass, one per floor.
   // Three panes on the upper floor are lit.
-  const glass = lam(0x0e1216), front = OPS.z - OPS.d / 2 - 0.06;
-  for (const y of [1.2, 4.4]) g.add(box(OPS.w - 2, 1.5, 0.1, glass, OPS.x, y, front));
+  const glass = lam(0x152332), front = OPS.z - OPS.d / 2 - 0.12;
+  const steel = lam(0x273139);
   const paneW = (OPS.w - 2) / 8;
+  for (const y of [1.2, 4.4]) {
+    g.add(box(OPS.w - 2, 1.5, 0.18, glass, OPS.x, y, front));
+    g.add(box(OPS.w - 1, 0.18, 0.68, steel, OPS.x, y + 1.5, front - 0.17));
+    for (let i = -4; i <= 4; i++) g.add(box(0.13, 1.58, 0.28, steel, OPS.x + i * paneW, y, front - 0.12));
+  }
+  g.add(box(OPS.w + 0.7, 0.18, OPS.d + 0.7, 0xb39269, OPS.x, OPS.h + 0.56, OPS.z));
   [2, 3, 6].forEach((k, i) => {
     const m = new Mesh(new BoxGeometry(paneW - 0.25, 1.3, 0.1), litPanes[i]);
-    m.position.set(OPS.x - (OPS.w - 2) / 2 + paneW * (k + 0.5), 4.4 + 0.75, front - 0.03);
+    m.position.set(OPS.x - (OPS.w - 2) / 2 + paneW * (k + 0.5), 4.4 + 0.75, front - 0.15);
     g.add(m);
+    g.add(box(0.09, 1.45, 0.12, steel, m.position.x, 4.42, front - 0.23));
   });
   // A steel entrance canopy at the west end.
   g.add(box(4, 0.25, 2.2, 0x8a8e94, OPS.x - OPS.w / 2 + 4, 3, front - 1.1));
@@ -166,6 +206,18 @@ function dish(): Group {
   const R = 5, F = 3.9, prof: Vector2[] = [];
   for (let i = 0; i <= 16; i++) { const r = R * i / 16; prof.push(new Vector2(r, r * r / (4 * F))); }
   tilt.add(new Mesh(new LatheGeometry(prof, 48), white));
+  const rim = new Mesh(new TorusGeometry(R, 0.095, 6, 64), white);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = R * R / (4 * F);
+  tilt.add(rim);
+  // Back stays tie the outer ring to the central bearing.
+  const stay = new CylinderGeometry(0.065, 0.09, Math.hypot(R, rim.position.y), 6)
+    .rotateZ(-Math.atan2(R, rim.position.y)).translate(R / 2, rim.position.y / 2 - 0.1, 0);
+  for (let i = 0; i < 12; i++) {
+    const brace = new Mesh(stay, white);
+    brace.rotation.y = i * Math.PI / 6;
+    tilt.add(brace);
+  }
   // Four struts carry the feed at the focus.
   for (let k = 0; k < 4; k++) {
     const a = k * Math.PI / 2 + Math.PI / 4, px = Math.cos(a) * R * 0.8, pz = Math.sin(a) * R * 0.8;
@@ -194,7 +246,7 @@ function mast(): Group {
     g.add(leg);
   }
   for (let y = 2; y < H; y += 2.5) g.add(box(0.9, 0.06, 0.9, 0x8f9399, x, y, z));
-  const bulb = new Mesh(new SphereGeometry(0.22, 10, 6), aviation);
+  const bulb = new Mesh(new SphereGeometry(0.3, 10, 6), aviation);
   bulb.position.set(x, H + 0.3, z);
   g.add(bulb);
   return g;

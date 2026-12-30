@@ -3,6 +3,8 @@
 title: 'Railgun: sound pass (shot takes, impact build, boom bus, traverse motor)'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-12T07:48:39Z
 updated_at: 2026-11-12T07:48:39Z
 parent: stimming-f793

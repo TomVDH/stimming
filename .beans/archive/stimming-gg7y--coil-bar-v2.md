@@ -4,6 +4,8 @@ title: 'Coil: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:coil
 created_at: 2026-11-09T17:36:36Z
 updated_at: 2026-11-09T17:45:32Z
 parent: stimming-80dc

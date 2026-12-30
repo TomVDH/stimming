@@ -3,6 +3,8 @@
 title: 'Toy: Soap cutting'
 status: completed
 type: epic
+tags:
+    - toy:soap
 created_at: 2026-11-03T09:55:39Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-ft0e

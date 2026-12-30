@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeSkyWeather, SKYWEATHER, systemRows } from '../shared/system-skyweather.js';
+import { WETPANE } from '../shared/system-wetpane.js';
+import { SEASTATE } from '../shared/system-seastate.js';
 import { SIGNALS } from '../shared/signals.js';
 import { makeConditions } from '../shared/conditions.js';
 import { dayAt, dayClock } from '../shared/daytime.js';
@@ -11,8 +13,10 @@ import { WEATHER_FX } from '../shared/weather-fx.js';
 import { SEA_FX } from '../shared/water-fx.js';
 import { PRECIP_FX } from '../shared/precip-fx.js';
 import { GLASS_FX } from '../shared/glass-fx.js';
+import { WETGROUND_FX } from '../shared/wetground-fx.js';
+import { FOG_FX } from '../shared/fog-fx.js';
 
-const FRONTS = { daytime: DAYTIME_FX, weather: WEATHER_FX, clouddeck: CLOUDDECK_FX, sea: SEA_FX, precip: PRECIP_FX, glass: GLASS_FX };
+const FRONTS = { daytime: DAYTIME_FX, weather: WEATHER_FX, clouddeck: CLOUDDECK_FX, sea: SEA_FX, precip: PRECIP_FX, glass: GLASS_FX, wetground: WETGROUND_FX, fog: FOG_FX };
 /** Stub modules that record their calls. */
 const stubs = () => {
   const calls = { clouddeck: [], sea: [], precip: [], glass: [] };
@@ -33,7 +37,8 @@ test('the system names fronts that exist, and its roots are their rows', () => {
 });
 
 test('every signal a module takes has a driver that gives it', () => {
-  const given = new Set(['dt', ...SKYWEATHER.drivers.flatMap(id => FRONTS[id].gives)]);
+  // Pane drops takes paneWet and paneSpeed in the Wet pane system only; the sea takes seaState in the Sea system only.
+  const given = new Set(['dt', ...WETPANE.gives, ...SEASTATE.gives, ...SKYWEATHER.drivers.flatMap(id => FRONTS[id].gives)]);
   for (const id of SKYWEATHER.modules) for (const s of Object.keys(FRONTS[id].takes ?? {})) assert.ok(given.has(s), `${id} takes ${s}; no driver gives it`);
 });
 
@@ -116,4 +121,22 @@ test('the Dev rows hold the roots first, then one group for each joined front', 
   rows[1].onInput(0.9);
   assert.deepEqual(seen, [['weather', 'storm', 0.9]]);
   assert.equal(values.weather.storm, 0.9);
+});
+
+test('wet ground takes the water on the ground, the rain and the clock', () => {
+  const got = [], weather = makeConditions({ storm: 0.7 });
+  const env = makeSkyWeather({ weather }).join({ wetground: now => got.push([now.wet, now.rain, now.time]) });
+  env.to(3);
+  assert.deepEqual(got.at(-1), [weather.wet, weather.air.air, 3]);
+  assert.ok(got.at(-1)[0] > 0.55);
+});
+
+test('fog takes the key light, the sky fill, the wind and the clock', () => {
+  const got = [], weather = makeConditions({ storm: 0.7 }), day = dayClock({ hour: 18.3 });
+  const env = makeSkyWeather({ day, weather }).join({ fog: (now, dt) => got.push([now.key, now.keyColour, now.ambient, now.wind, now.time, dt]) });
+  env.to(2); env.to(5);
+  const [key, colour, fill, wind, time, dt] = got.at(-1);
+  assert.equal(key.length, 3); assert.equal(colour.length, 3); assert.equal(fill.length, 3);
+  assert.ok(Math.hypot(wind.x, wind.z) > 0);
+  assert.deepEqual([time, dt], [5, 3]);
 });

@@ -4,6 +4,8 @@ title: 'Window seat: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-07T05:37:41Z
 updated_at: 2026-12-07T05:54:28Z
 parent: stimming-3s8z

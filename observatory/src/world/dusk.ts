@@ -19,12 +19,12 @@ import { altAzDir } from '../sky/altaz.ts';
 // Linear colours at w = 1.
 // The zenith is deep blue.
 // The horizon is slate.
-const DUSK_ZEN = new Color(0.010, 0.022, 0.075);
-const DUSK_HOR = new Color(0.075, 0.085, 0.11);
+const DUSK_ZEN = new Color(0.012, 0.034, 0.105);
+const DUSK_HOR = new Color(0.19, 0.205, 0.28);
 // The sunset glow's peak, low in the west.
 const DUSK_WARM = new Color(0.42, 0.16, 0.035);
 // The haze holds some of the twilight.
-const DUSK_HAZE = new Color(0.05, 0.055, 0.07);
+const DUSK_HAZE = new Color(0.115, 0.135, 0.2);
 // Twilight lights the land this many times more than starlight.
 const DUSK_HEMI = 1.6;
 // The last light: a warm, low light from the sunset.
@@ -47,7 +47,7 @@ const GOLD_HOR = new Color(0.20, 0.235, 0.29);
 const GOLD_WARM = new Color(1.15, 0.55, 0.15);
 const GOLD_GLOW = new Vector2(1.0, 8.5);
 // The haze holds a little more light than at dusk.
-const GOLD_HAZE = new Color(0.085, 0.09, 0.105);
+const GOLD_HAZE = new Color(0.16, 0.165, 0.22);
 // The late sun: gold, low, from the west.
 const GOLD_LIGHT = new Color(1.0, 0.62, 0.30).multiplyScalar(24);
 // It stands this many degrees up, lower than the dusk's light.
@@ -59,8 +59,6 @@ const GOLD_ALT = 4;
 const GOLD_HEMI = 1.15;
 // The sun's light reaches down into the valley.
 const GOLD_SHADOW = TOP - 70;
-// The late sun on the far ridges' west faces.
-const GOLD_RIDGE = new Color(1.0, 0.62, 0.30).multiplyScalar(0.12);
 
 const sunAz = sunsetAz(new Date(), LAT);
 altAzDir({ alt: 0, az: sunAz }, skyU.uSun.value);
@@ -125,7 +123,6 @@ export function setDusk(w: number, magLimit: number): void {
   duskU.uDuskC.value.copy(LAST_LIGHT).multiplyScalar(d ** 1.5);
   duskU.uDuskY.value = SHADOW_LO + (SHADOW_HI - SHADOW_LO) * (1 - d);
   altAzDir({ alt: LAST_ALT + (GOLD_ALT - LAST_ALT) * g, az: sunAz }, duskU.uDuskDir.value);
-  skyU.uRidge.value.copy(GOLD_RIDGE).multiplyScalar(g * g);
   // The golden hour goes from the dusk's start toward its own look.
   if (g > 0) {
     toward(skyU.uZen.value, DUSK_ZEN, GOLD_ZEN, g);

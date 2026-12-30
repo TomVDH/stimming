@@ -3,6 +3,8 @@
 title: 'Shared: Weather Dev rows, and Dépanneur''s links for sky, haze and flakes'
 status: in-progress
 type: task
+tags:
+    - toy:depanneur
 created_at: 2026-12-19T21:55:34Z
 updated_at: 2026-12-19T21:55:34Z
 parent: stimming-sayr

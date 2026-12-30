@@ -3,6 +3,8 @@
 title: 'S 4417 b: B, the ship flies away: a still camera and a slower ship'
 status: in-progress
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-24T10:38:18Z
 updated_at: 2026-12-24T10:38:18Z
 parent: stimming-xznd

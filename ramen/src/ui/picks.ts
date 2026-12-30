@@ -1,25 +1,29 @@
 // @ts-nocheck: moved from index.html as it is.
-// The tray's picks, and each pick's icon: one bold object, lit from the top left.
-// Any keeps the old round; the rest pick one solid, one witchy or odd thing, or one liquid.
-export const PICKS = [['mix', 'Any', ''],
-  ['carrot', 'Carrot', 'Solids'], ['onion', 'Onion', 'Solids'], ['potato', 'Potato', 'Solids'], ['leek', 'Leek', 'Solids'],
-  ['garlic', 'Garlic', 'Solids'], ['chilli', 'Chilli', 'Solids'], ['tomato', 'Tomato', 'Solids'], ['mushroom', 'Mushroom', 'Solids'],
-  ['beet', 'Beetroot', 'Solids'], ['pea', 'Peas', 'Solids'], ['bay', 'Bay leaf', 'Solids'], ['noodles', 'Noodles', 'Solids'],
-  ['fish', 'Fish', 'Solids'], ['star', 'Star', 'Solids'], ['duck', 'Duck', 'Solids'], ['boot', 'Boot', 'Solids'], ['egg', 'Egg', 'Solids'], ['shrimp', 'Shrimp', 'Solids'], ['dumpling', 'Dumpling', 'Solids'],
-  ['frog', 'Frog', 'Witchy'], ['candle', 'Candle stub', 'Witchy'], ['eye', 'Eyeball', 'Witchy'], ['toad', 'Toadstool', 'Witchy'],
-  ['bone', 'Bone', 'Witchy'], ['mandrake', 'Mandrake root', 'Witchy'], ['bat', 'Bat wing', 'Witchy'], ['newt', 'Newt', 'Witchy'],
-  ['feather', 'Raven feather', 'Witchy'], ['stone', 'Moonstone', 'Witchy'], ['wolf', 'Wolfsbane', 'Witchy'], ['rune', 'Rune stone', 'Witchy'], ['snail', 'Snail', 'Witchy'],
-  ['anti', 'Antimatter', 'Odd'], ['hole', 'Tiny black hole', 'Odd'], ['moon', 'Moon pebble', 'Odd'], ['ice', 'Absolute-zero cube', 'Odd'],
-  ['sun', 'Spoonful of sun', 'Odd'], ['cloud', 'Rain cloud', 'Odd'], ['prism', 'Prism', 'Odd'], ['clock', 'Slow clock', 'Odd'],
-  ['magnet', 'Magnet', 'Odd'], ['quick', 'Quicksilver', 'Odd'], ['jar', 'Lightning jar', 'Odd'], ['seed', 'Sprouting seed', 'Odd'], ['lift', 'Anti-gravity drop', 'Odd'],
-  ['cream', 'Cream', 'Liquids'], ['ink', 'Squid ink', 'Liquids'], ['chillioil', 'Chilli oil', 'Liquids'], ['saffron', 'Saffron', 'Liquids']];
 // Icon parts: a path and its gradient, top colour to bottom colour, in OKLCH.
 // One bold object fills the box; no plate behind it.
 const ok = ([L, C, h]) => `oklch(${L} ${C} ${h})`;
 const circ = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const DROP = 'M0-15C8-5 12 1 12 6A12 12 0 0 1-12 6C-12 1-8-5 0-15z';
 const GREEN = [[0.74, 0.17, 140], [0.52, 0.15, 145]];
+const swirls = 'M0-1C3-5 7 0 4 4C0 9-8 5-8-1C-8-10 5-13 11-4C3-9-5-7-5-1C-5 3 0 6 2 2C3 0 1-1 0 1Z';
+const scallop = Array.from({ length: 32 }, (_, i) => {
+  const a = Math.PI * i / 16, r = i % 2 ? 12 : 14;
+  return `${i ? 'L' : 'M'}${r * Math.cos(a)} ${r * Math.sin(a)}`;
+}).join('') + 'Z';
 const ART = {
+  naruto: [[scallop, [1, 0, 0], [0.88, 0.03, 70]], [swirls, [0.75, 0.21, 356], [0.58, 0.23, 7]]],
+  scallions: [[circ(-7, 5, 7) + circ(-7, 5, 4) + circ(8, 4, 6) + circ(8, 4, 3), ...GREEN],
+    [circ(0, -8, 6) + circ(0, -8, 3), [0.92, 0.16, 112], [0.74, 0.16, 127]]],
+  nori: [['M-15-6L7-13L15 6L-7 13Z', [0.43, 0.07, 150], [0.23, 0.035, 170]],
+    ['M-10-6L-5 7L-8-6ZM-4-8L1 5L-2-8ZM2-10L7 3L4-10Z', [0.55, 0.06, 140], [0.32, 0.05, 160]]],
+  chashu: [[circ(0, 0, 14), [0.7, 0.14, 52], [0.37, 0.1, 38]], [circ(0, 0, 11.5), [0.79, 0.13, 38], [0.62, 0.14, 27]],
+    [swirls, [0.97, 0.05, 78], [0.85, 0.09, 70]]],
+  gyoza: [['M-15 5Q-10-12 0-10Q11-10 15 6Q2 15-15 5Z', [0.99, 0.06, 86], [0.74, 0.12, 63]],
+    ['M-12-1Q-8-11-6-8L-8 1ZM-6-5Q-3-12 0-10L-2 0ZM0-6Q3-12 6-8L5 0ZM7-5Q10-8 13 0L10 2Z', [1, 0.03, 83], [0.86, 0.08, 72]]],
+  planet: [[circ(0, 0, 10.5), [0.91, 0.12, 196], [0.54, 0.21, 294]],
+    ['M-10 0C-30 17 30-3 9-6C20-4-19 9-10 0Z', [0.97, 0.13, 91], [0.77, 0.16, 64]]],
+  comet: [['M-4 0L13-14L7-5L16-6L4 3Z', [0.96, 0.15, 98], [0.7, 0.18, 45]],
+    ['M-10 3Q-8-2 10-4Q5 9-5 11Q-14 11-10 3Z', [0.74, 0.22, 28], [0.48, 0.2, 7]], ['M-8 9L-14 14L-15 12L-11 7Z', ...GREEN]],
   mix: [['M-15-1h30a15 13 0 0 1-30 0z', [0.42, 0.02, 60], [0.2, 0.01, 60]], ['M-14-1a14 3.6 0 0 0 28 0a14 3.6 0 0 0-28 0z', [0.8, 0.13, 75], [0.62, 0.15, 55]],
     [circ(-5, -2.5, 3), [0.76, 0.17, 50], [0.6, 0.18, 40]], [circ(4, -3, 2.6), [0.8, 0.17, 140], [0.6, 0.17, 140]]],
   carrot: [['M-14 13L6-7c3-3 8 1 5 5z', [0.78, 0.17, 55], [0.6, 0.19, 42]], ['M7-6c-3-7 0-11 4-6c1-6 7-5 5 0c6-2 8 3 1 5z', ...GREEN]],

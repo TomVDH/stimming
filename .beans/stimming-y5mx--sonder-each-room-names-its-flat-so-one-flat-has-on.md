@@ -4,6 +4,8 @@ title: 'Sonder: each room names its flat, so one flat has one household'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T00:03:15Z
 updated_at: 2026-12-18T00:04:49Z
 parent: stimming-msj1

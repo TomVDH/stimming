@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Sonder: cushion colour test</title>
+<pre role="status">Checking sofa cushions…</pre>
+<iframe width="812" height="375" title="Sofa comparison"></iframe>
+<script type="module">
+// Run on the local server. Use ?gl for the WebGL2 backend.
+const frame = document.querySelector('iframe'), log = document.querySelector('pre');
+const gl = new URLSearchParams(location.search).has('gl');
+// Front face centres at the sheet's initial angle, clear of bevels.
+const sets = [
+  [75, 31, [[.281, .395]]],
+  [106, 47, [[.739, .467], [.618, .466]]],
+  [107, 58, [[.435, .399], [.673, .43]]],
+];
+
+async function check(item, points) {
+  const query = new URLSearchParams({ item, [gl ? 'gl' : 'gpu']: '1' });
+  frame.src = `../sonder/sheet-compare.html?${query}`;
+  const until = performance.now() + 30000;
+  while (performance.now() < until) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const doc = frame.contentDocument;
+    if (doc.location.search !== `?${query}` || !doc.querySelector('button:enabled')) continue;
+    const status = doc.querySelector('output').value;
+    if (status !== `${item} · ${gl ? 'WebGL2' : 'WebGPU'}`) throw Error(`Unexpected view: ${status}`);
+    for (const [x, y] of points) {
+      const [a, b] = [...doc.querySelectorAll('figure canvas')].map(canvas =>
+        canvas.getContext('2d').getImageData(Math.round(x * canvas.width), Math.round(y * canvas.height), 1, 1).data);
+      if (!a[3] || !b[3] || a.some((v, i) => Math.abs(v - b[i]) > 2)) {
+        throw Error(`${status} at ${x}, ${y}: original ${a}, hybrid ${b}`);
+      }
+    }
+    log.textContent += `\n${status}: ${points.length} matched`;
+    return;
+  }
+  throw Error(`${item} did not render in 30 seconds`);
+}
+
+try {
+  for (const [row, seed, points] of sets) {
+    await check(`set ${row}`, points);
+    await check(`set ${row} ${seed}`, points);
+  }
+  log.textContent += '\nPASS';
+} catch (error) {
+  log.textContent += `\nFAIL: ${error.message}`;
+  throw error;
+}
+</script>
+</html>

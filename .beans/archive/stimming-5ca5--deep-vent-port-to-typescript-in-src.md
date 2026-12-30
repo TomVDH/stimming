@@ -4,6 +4,8 @@ title: 'Deep vent: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T08:25:35Z
 updated_at: 2026-12-09T00:35:14Z
 parent: stimming-3s8z

@@ -4,6 +4,8 @@ title: 'Railgun: ambient effects rework (far bolts, specks, distant impacts)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:24:42Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-z267

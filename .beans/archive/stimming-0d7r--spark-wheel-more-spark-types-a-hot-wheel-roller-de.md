@@ -4,6 +4,8 @@ title: 'Spark wheel: more spark types, a hot wheel, roller detail'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-15T05:47:02Z
 updated_at: 2026-11-15T08:05:18Z
 parent: stimming-oh7b

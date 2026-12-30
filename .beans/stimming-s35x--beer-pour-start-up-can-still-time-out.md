@@ -4,6 +4,8 @@ title: 'Beer pour: start-up can still time out'
 status: todo
 type: bug
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-30T08:32:16Z
 updated_at: 2026-11-30T08:32:16Z
 ---

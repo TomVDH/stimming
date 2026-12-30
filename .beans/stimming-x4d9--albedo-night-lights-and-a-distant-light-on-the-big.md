@@ -4,6 +4,8 @@ title: 'Albedo: night lights and a distant light on the big lattice tower'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-12-23T10:48:58Z
 updated_at: 2026-12-23T10:57:55Z
 parent: stimming-rdgr

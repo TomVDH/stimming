@@ -9,8 +9,9 @@ const near = .3, far = 90;
 export const OPENING = { dark: 1.4, black: .7, up: 2.6, name: 2.2, stay: 5, gone: 1.8, turn: 12, rise: .14 };
 
 /** hold: seconds. drift: metres that the camera travels sideways, up and back, at one speed; without it the frame is still.
- *  storm: the storm is in from this cut on. neon: the window's sign flickers. */
-export interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; drift?: [number, number, number]; storm?: true; neon?: true }
+ *  storm: the storm is in from this cut on. neon: the window's sign flickers. roll: radians that the head tilts.
+ *  door: a gust pushes the shop's door open. */
+export interface Cut { hold: number; pos: [number, number, number]; aim: [number, number, number]; fov: number; width: number; drift?: [number, number, number]; storm?: true; neon?: true; roll?: number; door?: true }
 export const CUTS: Cut[] = [
   // The sky over the roofs. The near roof slides past a city that stands still.
   { hold: 5.6, pos: [4.8, 9.6, 17], aim: [-3, 12.6, -20], fov: 34, width: 16, drift: [1.5, 0, 0] },
@@ -20,6 +21,8 @@ export const CUTS: Cut[] = [
   { hold: 4.6, pos: [-22.2, 1.5, 7.5], aim: [-4.2, 3.6, 1], fov: 20, width: 8, drift: [.45, 0, 0] },
   // Open, and a cat is lost.
   { hold: 4.4, pos: [-2.1, 1.5, 3.9], aim: [-2.75, 2.12, 0], fov: 24, width: 2, neon: true },
+  // Low on the shop's floor, the head tilted: the door blows open and the snow comes in.
+  { hold: 5.6, pos: [-2.02, .56, -2.95], aim: [-1.02, 1.16, -.98], fov: 62, width: 1.7, roll: .22, drift: [.1, 0, .2], door: true },
   // The cat, upstairs.
   { hold: 5.4, pos: [2.4, 1.6, 8], aim: [-.9, 5.2, 0], fov: 20, width: 3 },
 ];
@@ -33,6 +36,14 @@ const TUBE: readonly (readonly [number, number])[] = [
 ];
 export const flicker = (t: number) => TUBE.reduce((level, [at, next]) => t >= at ? next : level, 1);
 
+/** The door in its cut: seconds before the gust, and radians that it opens. */
+export const GUST = { at: 1.3, wide: 1.18 };
+/** The door's angle and the snow, t seconds into the cut. The door starts slowly, swings a little too far and settles. */
+export function blown(t: number) {
+  const s = Math.max(0, t - GUST.at), far = Math.min(1, s / 1.7);
+  return { angle: GUST.wide * (1 - Math.exp(-2.4 * s) * (Math.cos(2.6 * s) + 2.4 / 2.6 * Math.sin(2.6 * s))), snow: Math.min(1, Math.max(0, s - .12) / .5), reach: far * (2 - far) };
+}
+
 export interface Opening {
   /** True from the first cut to the end of the turn. */
   readonly on: boolean;
@@ -42,7 +53,7 @@ export interface Opening {
   skip(): void;
   step(dt: number): void;
 }
-export interface Plates { word: HTMLElement | null; dip: HTMLElement | null; storm?: () => void; neon?: (level: number) => void }
+export interface Plates { word: HTMLElement | null; dip: HTMLElement | null; storm?: () => void; neon?: (level: number) => void; door?: (at: ReturnType<typeof blown>) => void }
 
 /** Moves the frame along its drift. k is the share of its time. */
 export function drifted(live: Shot, from: Cut, k: number) {
@@ -81,7 +92,7 @@ export function turned(live: Shot, home: Shot, k: number, up: number) {
 }
 
 /** still: no cuts and no turn, only the name over the home view. */
-export function createOpening(view: View, home: Shot, { word, dip, storm, neon }: Plates, still: boolean, done: () => void): Opening {
+export function createOpening(view: View, home: Shot, { word, dip, storm, neon, door }: Plates, still: boolean, done: () => void): Opening {
   let on = !still, running = false, cut = -1, t = 0, dark = Infinity, live: Shot = home, named = 0;
   const black = plate(dip);
   const name = () => {
@@ -92,16 +103,18 @@ export function createOpening(view: View, home: Shot, { word, dip, storm, neon }
   const go = (i: number) => {
     cut = i; t = 0;
     neon?.(1);
+    door?.(blown(0));
     const from = CUTS[i] ?? ABOVE;
     if (from.storm) storm?.();
     // The name stands on the clean snow.
     if (from === ABOVE) word?.classList.add('snow');
-    live = { id: 'opening', label: '', pos: [...from.pos], aim: [...from.aim], fov: from.fov, width: from.width, loose: 0, near, far };
+    live = { id: 'opening', label: '', pos: [...from.pos], aim: [...from.aim], fov: from.fov, width: from.width, loose: 0, roll: from.roll, near, far };
     view.cut(live);
   };
   const finish = (skipped: boolean) => {
     on = running = false;
     neon?.(1);
+    door?.(blown(0));
     black(false, .6);
     // The turn already stands on the home view: a cut there would show.
     if (skipped) view.cut(home); else view.take(home);
@@ -130,6 +143,7 @@ export function createOpening(view: View, home: Shot, { word, dip, storm, neon }
       if (from) {
         const k = Math.min(1, t / from.hold);
         if (from.neon) neon?.(flicker(t));
+        if (from.door) door?.(blown(t));
         drifted(live, from, k);
         const last = cut === CUTS.length - 1;
         if (last && dark === Infinity && t >= from.hold - OPENING.dark) { dark = t; black(true, OPENING.dark); }

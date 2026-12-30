@@ -4,6 +4,8 @@ title: 'Ten seconds: Railgun''s smoke shader for the rocket plume'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:launch
 created_at: 2026-11-15T05:14:37Z
 updated_at: 2026-11-15T05:24:12Z
 parent: stimming-4wu3

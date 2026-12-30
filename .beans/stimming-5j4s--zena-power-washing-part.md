@@ -7,6 +7,7 @@ priority: normal
 tags:
     - lane:claude
     - shelf:link
+    - toy:drone
 created_at: 2026-11-17T22:40:05Z
 updated_at: 2026-12-18T22:32:17Z
 parent: stimming-vk1p

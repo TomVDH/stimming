@@ -4,6 +4,8 @@ title: 'Gas giant dive: approach the storm from the night side'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T08:13:06Z
 updated_at: 2026-12-22T08:25:07Z
 parent: stimming-xznd

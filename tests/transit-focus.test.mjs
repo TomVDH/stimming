@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { floorHit, refocus, share } from '../transit/src/focus.ts';
+import { floorHit as hit, refocus, share } from '../shared/diorama/focus.ts';
+import { ENDS, FLOORS } from '../transit/src/focus.ts';
 import { BLOCK, FLOOR } from '../transit/src/dims.ts';
 
+const floorHit = (a, b) => hit(a, b, FLOORS, ENDS);
 const NEAR = 0.2, KEYS = ['x', 'y', 'z'];
 const mix = (focus, base, zoom) => Object.fromEntries(KEYS.map(k => [k, focus[k] + (base[k] - focus[k]) * share(zoom, NEAR)]));
 

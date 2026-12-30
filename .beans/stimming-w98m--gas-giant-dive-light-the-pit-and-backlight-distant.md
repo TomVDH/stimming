@@ -4,6 +4,8 @@ title: 'Gas giant dive: light the pit and backlight distant funnels'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:01:33Z
 updated_at: 2026-12-22T20:22:57Z
 parent: stimming-xznd

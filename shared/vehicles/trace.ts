@@ -1,20 +1,23 @@
-// Rays that meet the real models of the shared vehicles, on WebGL2.
+// Rays that meet the real models of the shared vehicles: the tables, and the rays on WebGL2. trace-tsl.ts sends them on WebGPU.
 // One texture holds all the triangles and their trees (bvh.ts). A second one holds where each copy stands now.
 // mirror.ts sends the reflections, and shadeGLSL below sends the rays to the sun.
 //
 // makeVehicles({ mirror: area }) gives V.boxes. Then the host does this:
 //   calls V.boxes.fixed(parts) for the place itself: first what casts through triangles, then the rest
-//   calls V.boxes.bake() once, when all the kinds are made
+//   calls V.boxes.bake() once, or awaits V.boxes.bakeSoft(), when all the kinds are made
 //   calls V.boxes.sun(x, y) with the two sides of the light's plane, for the shadows
 //   for a sun that moves slowly, calls V.boxes.follow(x, y, ms) each frame in place of sun()
 //   calls V.boxes.update() when all the vehicles of a frame stand
 import { DataTexture, FloatType, NearestFilter, RedFormat, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three';
 import type { BufferAttribute, BufferGeometry, Color, InstancedMesh, MeshStandardMaterial } from 'three';
-import { buildTree } from './bvh.js';
+import { atOnce, inBreaths } from '../breath.js';
+import { growTree } from './bvh.js';
+import type { Tree } from './bvh.js';
 import { ROLL_Y } from './springs.js';
 
-/** Where vehicles drive: its corners in x and z, and the heights that part its floors, from low to high. */
-export interface MirrorArea { lo: readonly [number, number]; hi: readonly [number, number]; floors: readonly number[] }
+/** Where vehicles drive: its corners in x and z, and the heights that part its floors, from low to high.
+ * A vehicle under the height deep gets no sun and casts no traced shadow. */
+export interface MirrorArea { lo: readonly [number, number]; hi: readonly [number, number]; floors: readonly number[]; deep?: number }
 // A cell in metres, the vehicles that it lists, and how near a vehicle must be to a cell's middle.
 export const CELL = 8, NEAR = 16;
 const REACH = 20;
@@ -24,17 +27,18 @@ const MOST = 250;
 // A kind has its tree twice: the walk from its +z side, then the walk from its -z side.
 const COPY = 6;
 // The light's plane has cells too. One set lists the vehicles over a cell, and a finer one the place's own subtrees.
-const SHADE = 2, OVER = 24, FINE = 1, SUBS = 4;
+export const SHADE = 2, OVER = 24, FINE = 1, SUBS = 4;
 // A cell with more vehicles than it can list ends in this number.
 const FULL = 255;
 // The rays of one point spread over this much, in metres.
 const SPREAD = 0.25;
 // The rays from one point to the sun's disc. All points send the same ones, so an edge has soft steps and no grain.
-const RAYS = 12;
-// A vehicle under this height gets no sun.
+export const RAYS = 12;
+// The usual height under which a vehicle gets no sun.
 const DEEP = -3;
 // The triangles' texture is this wide, as a power of two.
-const BITS = 11, WIDE = 1 << BITS;
+const BITS = 11;
+export const WIDE = 1 << BITS;
 
 /** One drawn part of a kind. paint: its colour comes from the copy. casts is how many of its corners cast a shadow. */
 export interface MirrorPart { mesh: InstancedMesh; paint?: boolean; casts?: number }
@@ -77,7 +81,7 @@ function join(list: Skin[]): Skin {
 const pack = (r: number, g: number, b: number) => [r, g, b].reduce((s, v) => s * 256 + Math.round(Math.sqrt(Math.min(1, Math.max(0, v))) * 255), 0);
 
 /** Keeps every vehicle, and lists the nearest ones for each cell of the area. */
-export function makeBoxes({ lo, hi, floors }: MirrorArea) {
+export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
   const kinds: Kind[] = [], cols = Math.ceil((hi[0] - lo[0]) / CELL), rows = Math.ceil((hi[1] - lo[1]) / CELL), levels = floors.length + 1;
   const copy = new Float32Array(MOST * COPY * 4), list = new Uint8Array(cols * NEAR * rows * levels), far = new Float32Array(list.length);
   const copies = new DataTexture(copy, COPY, MOST, RGBAFormat, FloatType), cells = new DataTexture(list, cols * NEAR, rows * levels, RedFormat, UnsignedByteType);
@@ -86,14 +90,16 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
   table(cells);
   const uniforms = { uCopies: { value: copies }, uCells: { value: cells }, uTris: { value: null as DataTexture | null }, uFixed: { value: new Vector3() }, uOver: { value: null as DataTexture | null }, uSideX: { value: new Vector3(1, 0, 0) }, uSideY: { value: new Vector3(0, 1, 0) }, uOverLo: { value: new Vector2() }, uOverN: { value: new Vector2(1, 1) }, uSubs: { value: null as DataTexture | null } };
   let solid: { thin: Skin; rest: Skin } | null = null;
-  let over: Uint8Array | null = null, thin: ReturnType<typeof buildTree> | null = null, across = 0, down = 0;
+  let over: Uint8Array | null = null, thin: Tree | null = null, across = 0, down = 0;
 
+  // How many vehicles the last update() placed.
+  let placed = 0;
   let job: Generator<void> | null = null;
   // Makes the tables for a light with these sides, in small steps. It puts them in use at the end.
   function* turn(x: Vector3, y: Vector3, pad = SPREAD): Generator<void> {
     const low = new Vector2(Infinity, Infinity), high = new Vector2(-Infinity, -Infinity), v = new Vector3(), at = solid!.thin.at;
     const grow = (p: Vector3) => { const q = new Vector2(p.dot(x), p.dot(y)); low.min(q); high.max(q); };
-    for (const a of [lo[0], hi[0]]) for (const b of [DEEP, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
+    for (const a of [lo[0], hi[0]]) for (const b of [deep, 25]) for (const c of [lo[1], hi[1]]) grow(v.set(a, b, c));
     const wide = Math.ceil((high.x - low.x) / SHADE), tall = Math.ceil((high.y - low.y) / SHADE), w = wide * SHADE / FINE, h = tall * SHADE / FINE;
     const subs = yield* subtrees(at, thin!, p => [(v.fromArray(at, p).dot(x) - low.x) / FINE, (v.dot(y) - low.y) / FINE], w, h, pad / FINE, uniforms.uFixed.value.x);
     uniforms.uSideX.value.copy(x);
@@ -153,37 +159,39 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
           if (d < REACH * REACH) put(((level * rows + r) * cols + q) * NEAR, n, d);
         }
         const id = n;
-        if (over && y > DEEP) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } over![at + OVER - 1] = FULL; });
+        if (over && y > deep) shadeCells(l, h, x, y, z, dx, dz, 0.5, at => { for (let k = at; k < at + OVER; k++) if (!over![k]) { over![k] = id; return; } over![at + OVER - 1] = FULL; });
       }
     }
+    placed = n;
     copies.needsUpdate = cells.needsUpdate = true;
     if (over) uniforms.uOver.value!.needsUpdate = true;
   }
-  /** Makes the one texture: the trees, then the triangles in the order of their trees. */
-  function bake() {
-    const trees: { skin: Skin; tree: ReturnType<typeof buildTree>; node: number; tri: number }[] = [];
+  /** Makes the one texture: the trees, then the triangles in the order of their trees. Each yield is a place to pause. */
+  function* baking() {
+    const trees: { skin: Skin; tree: Tree; node: number; tri: number }[] = [];
     let nodes = 0, tris = 0;
-    const plant = (skin: Skin, first: 0 | 1 | -1 = 0, tri = tris) => {
-      const tree = buildTree(skin.at, first);
+    const plant = function* (skin: Skin, first: 0 | 1 | -1 = 0, tri = tris) {
+      const tree = yield* growTree(skin.at, first);
       trees.push({ skin, tree, node: nodes, tri });
       nodes += tree.count;
       if (tri === tris) tris += skin.paint.length;
+      yield;
       return nodes;
     };
     for (const k of kinds) {
       const skins = (casts: boolean) => join(k.parts.map(({ mesh, paint, casts: most = 0 }) => { const all = size(mesh.geometry), upTo = Math.min(most, all); return skinOf(mesh.geometry, casts ? 0 : upTo, casts ? upTo : all, (mesh.material as MeshStandardMaterial).color, !!paint); }));
       const casts = skins(true), rest = skins(false), tri = tris;
       k.root = nodes;
-      k.cast = plant(casts, 1);
-      k.end = plant(rest, 1);
+      k.cast = yield* plant(casts, 1);
+      k.end = yield* plant(rest, 1);
       // The second walk shares the triangles.
-      plant(casts, -1, tri);
-      plant(rest, -1, tri + casts.paint.length);
+      yield* plant(casts, -1, tri);
+      yield* plant(rest, -1, tri + casts.paint.length);
     }
     if (solid) {
-      const root = nodes, cast = plant(solid.thin);
+      const root = nodes, cast = yield* plant(solid.thin);
       thin = trees[trees.length - 1].tree;
-      uniforms.uFixed.value.set(root, cast, plant(solid.rest));
+      uniforms.uFixed.value.set(root, cast, yield* plant(solid.rest));
     }
     const at0 = nodes * 2, tall = Math.ceil((at0 + tris * 3) / WIDE), data = new Float32Array(WIDE * tall * 4);
     for (const { skin: { at, tone, paint }, tree: { count, lo: l, hi: h, skip, leaf, order }, node, tri } of trees) {
@@ -200,6 +208,7 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
         data[d + 3] = pack(tone[t * 3], tone[t * 3 + 1], tone[t * 3 + 2]);
         data[d + 7] = paint[t];
       });
+      yield;
     }
     uniforms.uTris.value?.dispose();
     uniforms.uTris.value = table(new DataTexture(data, WIDE, tall, RGBAFormat, FloatType));
@@ -220,7 +229,9 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
       const all = (q: Fixed[]) => join(q.map(({ geometry, keep }) => skinOf(geometry, 0, size(geometry), null, false, keep)));
       solid = { thin: all(thin), rest: all(rest) };
     },
-    bake,
+    bake: () => atOnce(baking()),
+    /** The same, and the page draws in between. */
+    bakeSoft: () => inBreaths(baking()),
     /** Lays the cells of the light's plane, after bake(). x and y are its sides, across the way to the sun. */
     sun(x: Vector3, y: Vector3) {
       job = null;
@@ -235,13 +246,15 @@ export function makeBoxes({ lo, hi, floors }: MirrorArea) {
       return false;
     },
     update, uniforms,
+    /** Calls fn for each vehicle of this frame: its number from 1, the table of the copies, and where its row starts. */
+    each(fn: (id: number, table: Float32Array, at: number) => void) { for (let i = 0; i < placed; i++) fn(i + 1, copy, i * COPY * 4); },
   };
 }
 export type Boxes = ReturnType<typeof makeBoxes>;
 
 /** For each cell of the light's plane, the few subtrees that hold all the triangles over it. A number is a node + 1, and 0 is none.
  * It rests now and then, so that a caller can spread the work over frames. */
-function* subtrees(at: Float32Array, { leaf, skip, order, count }: ReturnType<typeof buildTree>, flat: (corner: number) => [number, number], w: number, h: number, pad: number, root: number): Generator<void, Float32Array<ArrayBuffer>> {
+function* subtrees(at: Float32Array, { leaf, skip, order, count }: Tree, flat: (corner: number) => [number, number], w: number, h: number, pad: number, root: number): Generator<void, Float32Array<ArrayBuffer>> {
   const cells: number[][] = Array.from({ length: w * h }, () => []), out = new Float32Array(w * h * SUBS), half = 0.5 + pad;
   for (let node = 0; node < count; node++) {
     if (!(node & 31)) yield;

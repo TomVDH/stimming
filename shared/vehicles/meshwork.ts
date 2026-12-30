@@ -3,11 +3,15 @@ import { BufferGeometry, Float32BufferAttribute, ShapeUtils, Vector2 } from 'thr
 
 export type P = readonly number[];
 /** What a face is made of: a material of the car, a kind of lens or metal, or a colour of its own. */
-export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'tail' | 'plate' | 'tyre' | keyof typeof LENS | keyof typeof METAL | number;
+export type Coat = 'paint' | 'dark' | 'glass' | 'chrome' | 'beam' | 'tail' | 'prism' | 'glow' | 'face' | 'hide' | 'plate' | 'plateS' | 'plateL' | 'tyre' | 'grip' | keyof typeof WORN | keyof typeof LENS | keyof typeof METAL | keyof typeof WHEEL | number;
 /** Clear covers: a colour and how solid it is. They share one see-through material. */
-export const LENS = { clear: [0xe6eef0, 0.1], ruby: [0x8f0a0a, 0.42], frost: [0xd8dedd, 0.3] } as const;
+export const LENS = { clear: [0xe8e9e2, 0.42], ruby: [0xc83038, 0.2], frost: [0xe2e6e4, 0.2], amber: [0xff6a04, 0.4], frit: [0x050607, 0.95], smoke: [0x24230f, 0.8], roof: [0x0a0f10, 0.72] } as const;
 /** Bare metals. They share one shiny material. */
 export const METAL = { bright: 0xe4e8ea, alloy: 0xbdc1c4, steel: 0x6a6e72 } as const;
+/** The parts below the car, each with a coat of its own: undercoat, exhaust, castings, bolts and rubber. [colour, roughness, metalness]. */
+export const WORN = { under: [0x232426, 0.8, 0], pipe: [0x4a372b, 0.85, 0.15], cast: [0xa9acae, 0.6, 0.6], bolt: [0x9a9da0, 0.55, 0.75], gum: [0x1a1a1b, 0.78, 0] } as const;
+/** The parts of a wheel: colour, and how much brake dust lies on it. */
+export const WHEEL = { rim: [0xc9c5bb, 1], cap: [0xcfccc4, 0.4], well: [0x0d0d0d, 0], nut: [0x1b1b1c, 0], rust: [0x4a372b, 0], caliper: [0x2c2d2e, 0] } as const;
 export interface V { p: number[]; n: number[]; u: number[] }
 /** One face. g is its group: 7 stands on both sides already, 9 has no part in the skin. */
 export interface Tri { v: [V, V, V]; m: Coat; g: number }
@@ -36,6 +40,19 @@ export function trace(points: (P | null)[], n = 4): number[][] {
   const [f, l] = [out[0], out[out.length - 1]];
   if (out.length > 2 && Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-6) out.pop();
   return out;
+}
+
+/** The smoothest surface w(u, v) of a few terms through many points. Each term is a pair of powers of u and v. */
+export function fair(points: P[], terms: P[]): (u: number, v: number) => number {
+  const row = (u: number, v: number) => terms.map(([i, j]) => u ** i * v ** j), n = terms.length, m = terms.map(() => new Array<number>(n + 1).fill(0));
+  for (const [u, v, w] of points) { const r = [...row(u, v), w]; for (let i = 0; i < n; i++) for (let j = 0; j <= n; j++) m[i][j] += r[i] * r[j]; }
+  for (let i = 0; i < n; i++) {
+    let top = i;
+    for (let k = i; k < n; k++) if (Math.abs(m[k][i]) > Math.abs(m[top][i])) top = k;
+    [m[i], m[top]] = [m[top], m[i]];
+    for (let k = 0; k < n; k++) if (k !== i) { const f = m[k][i] / m[i][i]; for (let j = i; j <= n; j++) m[k][j] -= f * m[i][j]; }
+  }
+  return (u, v) => row(u, v).reduce((sum, q, i) => sum + q * m[i][n] / m[i][i], 0);
 }
 
 const area = (a: P, b: P, c: P) => cross(add(b, a, -1), add(c, a, -1));
@@ -140,7 +157,8 @@ export function pack(all: Tri[]): [Coat, BufferGeometry][] {
     const g = new BufferGeometry(), f = (k: 'p' | 'n') => new Float32BufferAttribute(list.flatMap(t => t.v.flatMap(v => v[k])), 3);
     g.setAttribute('position', f('p'));
     g.setAttribute('normal', f('n'));
-    g.setAttribute('uv', new Float32BufferAttribute(new Float32Array(list.length * 6), 2));
+    // The ribs of a lamp and the tread of a tyre need to know their place on it.
+    g.setAttribute('uv', new Float32BufferAttribute(list.flatMap(t => t.v.flatMap(v => [v.u[0], v.u[1]])), 2));
     return [m, g];
   });
 }

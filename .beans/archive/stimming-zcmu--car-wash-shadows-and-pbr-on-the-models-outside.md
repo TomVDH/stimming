@@ -3,6 +3,8 @@
 title: 'Car wash: shadows and PBR on the models outside'
 status: completed
 type: task
+tags:
+    - toy:carwash
 created_at: 2026-11-23T08:54:07Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-auj3

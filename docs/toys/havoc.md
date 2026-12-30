@@ -22,7 +22,7 @@ The land, the water, the houses and the cows all react.
 ## Rules
 
 - All three seas stay until Tom picks one (Tom, 2026-12-24).
-- The toy stays off the public site: `LOCAL_ONLY` in `tools/assemble-site.mjs`.
+- The toy stays off the public site: only main-shelf toys reach it.
 - No model, texture or recording from the private Havoc repo comes in: some have no cleared licence, and this repo is public.
 - `src/sim/` and `src/geom/` stay pure: no three.js, no clock, no random. `tests/havoc-sim-purity.test.mjs` checks it.
 - `src/sim/objects.ts` is the one table of objects.
@@ -58,6 +58,7 @@ None yet.
 | Importmap | Word for word |
 
 The New sea and the particles are compute work, so the toy takes WebGPU.
+Zen and Firefox take WebGL 2 (`forceGL()` in `shared/backend.ts`); `?gpu` forces WebGPU there.
 
 ## The three seas
 

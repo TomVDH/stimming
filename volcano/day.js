@@ -62,12 +62,28 @@ export function volcanoDay(hour = OPEN) {
   };
 }
 
+// Dread: every colour leans to blood red, and the air under the horizon glows. Smoke dims a bright day.
+const bloody = (v, k, add) => {
+  const l0 = 0.3 * v[0] + 0.5 * v[1] + 0.2 * v[2], l = l0 / (1 + 3.2 * l0), to = [l * 1.8, l * 0.46, l * 0.2];
+  // Blue leaves a bright sky first, or it turns mauve half way.
+  const e = 1 + 2.2 * Math.min(1, l0 * 5), fast = [1, 1 + (e - 1) * 0.45, e];
+  return v.map((c, i) => c + (to[i] - c) * 0.9 * (1 - (1 - k) ** fast[i]) + add[i] * k);
+};
+const LIT = { top: [0.010, 0.0008, 0.0006], low: [0.085, 0.010, 0.005], warm: [0.22, 0.03, 0.008], pale: [0.06, 0.006, 0.003], air: [0.11, 0.013, 0.007], cloud: [0.010, 0.001, 0.0006], glow: [0.030, 0.003, 0.0012] }, NONE = [0, 0, 0];
+/** The colours of an hour under dread, 0 to 1. */
+export function dreaded(c, k) {
+  if (k <= 0) return c;
+  const out = { ...c, stars: c.stars * (1 - 0.75 * k) };
+  for (const n of Object.keys(c)) if (Array.isArray(c[n])) out[n] = bloody(c[n], k, LIT[n] ?? NONE);
+  return out;
+}
+
 /**
  * Hands one moment to the scene's uniforms. now holds the system's signals; closed is how far a storm has shut the sky.
- * plume holds the ash column's own light.
+ * plume holds the ash column's own light. dread is how red the world has gone, 0 to 1.
  */
-export function applyDay(U, now, closed, plume) {
-  const c = colours(now.hour), bright = ease(-0.02, 0.25, now.sun[1]), dull = 1 - 0.55 * closed * bright, sunK = (1 - 0.9 * closed) * now.keyLevel * 2.7;
+export function applyDay(U, now, closed, plume, dread = 0) {
+  const c = dreaded(colours(now.hour), dread), sunny = [0, 1, 2].map(i => now.keyColour[i] * (1 - [0.5, 0.82, 0.93][i] * dread)), bright = ease(-0.02, 0.25, now.sun[1]), dull = 1 - 0.55 * closed * bright, sunK = (1 - 0.9 * closed) * now.keyLevel * 2.7;
   const put = (u, v, k = 1) => u.value.set(v[0] * k, v[1] * k, v[2] * k);
   put(U.uTop, c.top, dull); put(U.uLow, c.low, dull); put(U.uWarm, c.warm, 1 - closed); put(U.uPale, c.pale, 1 - 0.8 * closed);
   U.uHorizon.value.setRGB(...c.air.map(x => x * dull));
@@ -75,16 +91,16 @@ export function applyDay(U, now, closed, plume) {
   put(U.uLand, c.land, dull); put(U.uWest, c.west, 1 - closed);
   // The fields show their green from first light on.
   U.uDay.value = ease(-0.24, -0.02, now.sun[1]); U.uDim.value = c.stars; U.uLampK.value = c.lamps;
-  put(U.uSunD, now.sun); put(U.uKeyD, now.key); put(U.uKeyC, now.keyColour, sunK);
+  put(U.uSunD, now.sun); put(U.uKeyD, now.key); put(U.uKeyC, sunny, sunK); U.uDread.value = dread;
   // The disc shows through thin air only; the storm hides it.
   const seen = now.key === now.sun ? sunK : 0;
-  put(U.uDisc, now.keyColour, seen);
+  put(U.uDisc, sunny, seen);
   put(U.uCSky, c.cloud, dull);
   // Under the horizon the glow lights the clouds; over it the sun does.
   const w = ease(-0.05, 0.04, now.sun[1]), side = now.hour < 12 ? 1 : -1, low = [now.sun[0] * w, 0.06 + (Math.max(now.sun[1], 0.06) - 0.06) * w, side * (1 - w) + now.sun[2] * w];
   if (now.key === now.sun || now.keyLevel <= 0) put(U.uGlowD, unit(low)); else put(U.uGlowD, now.key);
-  U.uCGlow.value.set(...c.glow.map((g, i) => g * (1 - 0.6 * closed) + now.keyColour[i] * sunK * 0.24));
+  U.uCGlow.value.set(...c.glow.map((g, i) => g * (1 - 0.6 * closed) + sunny[i] * sunK * 0.24));
   put(U.uRainSky, c.rain, dull);
   put(plume.uExSky, c.ash, dull);
-  put(plume.uExSun, now.keyColour, sunK * 0.75); put(plume.uExSunD, now.key);
+  put(plume.uExSun, sunny, sunK * 0.75); put(plume.uExSunD, now.key);
 }

@@ -4,6 +4,8 @@ title: 'Beer pour: the bottle in full PBR'
 status: todo
 type: feature
 priority: high
+tags:
+    - toy:beer
 created_at: 2026-11-30T08:32:16Z
 updated_at: 2026-11-30T08:32:16Z
 ---

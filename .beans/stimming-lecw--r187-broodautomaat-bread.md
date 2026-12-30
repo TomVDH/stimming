@@ -10,6 +10,7 @@ tags:
     - shelf:main
     - tier:t2
     - score:11
+    - toy:bread
 created_at: 2026-12-08T05:20:46Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm

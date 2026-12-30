@@ -4,6 +4,8 @@ title: 'Paper plane: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:paperplane
 created_at: 2026-12-06T23:59:58Z
 updated_at: 2026-12-23T08:41:51Z
 parent: stimming-p0bu

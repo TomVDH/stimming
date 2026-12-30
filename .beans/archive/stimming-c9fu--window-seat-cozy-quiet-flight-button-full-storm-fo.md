@@ -3,6 +3,8 @@
 title: 'Window seat: Cozy quiet flight button (full storm, fog bank, rough air)'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-10T18:38:41Z
 updated_at: 2026-11-10T18:38:41Z
 parent: stimming-w1nd

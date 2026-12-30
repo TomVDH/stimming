@@ -2,7 +2,7 @@
 // LAYERS in world.ts lists the decks down to 640 km.
 // Light follows Fire's smoke: HG phase, Beer with multiple scatter and powder, a shadow ambient.
 // Output: one RGBA16F target. rgb is the light in front of the sky, a is the cover.
-import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, PIT_FUNNELS, PIT_BANDS, cycloneTrack, COMMON, DECK, ROLL_MAP } from './world.js';
+import { BROWN_TOP, BROWN_BASE, WATER_TOP, WATER_BASE, PIT_TOP, PIT_FUNNELS, PIT_BANDS, cycloneTrack, COMMON, DECK, PLANET, ROLL_MAP } from './world.js';
 import { SHELVES } from './shelves.js';
 import { FUNNEL, MAP_START } from './map.js';
 import { CLOUDS } from '../../shared/clouds.js';
@@ -151,6 +151,7 @@ ${BANK}
 ${SHELVES}
 // @end
 const float SIG = 1.1;
+${PLANET}
 ${DECK}
 const float TOP = 42.0, BOT = -505.0;
 const float BROWN_TOP = ${BROWN_TOP.toFixed(1)}, BROWN_BASE = ${BROWN_BASE.toFixed(1)};
@@ -1054,7 +1055,8 @@ float dens(vec3 p, float lod, float fine, float full) {
       float sr = length(se);
       float wS = 1.0 - smoothstep(0.9, 1.2, sr);
       float spiral = 1.0 - smoothstep(0.37, 1.30, sr);
-      float throat = smoothstep(0.025, 0.19, sr);
+      float wall = sr / eyeScale();
+      float throat = smoothstep(0.025, 0.19, wall);
       vec4 bank = vec4(0.5);
       if (spiral > 0.0) {
         float level = 0.5 + (h - 6.0 - 14.0 * m.r) / 28.0;
@@ -1117,7 +1119,7 @@ float dens(vec3 p, float lod, float fine, float full) {
       gAlb = deckTint(hue, sat, spiral);
       // The wall shields the lower, purple cloud from the grazing sun.
       float shelter = wS * (1.0 - smoothstep(0.08, 0.72, m.r));
-      shelter = mix(shelter, 1.0 - smoothstep(0.04, 0.24, sr + 0.105 * (bank.r - 0.5)), spiral);
+      shelter = mix(shelter, 1.0 - smoothstep(0.04, 0.24, wall + 0.065 * (bank.r - 0.5)), spiral);
       gAlb *= mix(vec3(1.0), vec3(0.052, 0.044, 0.105), shelter);
       gOpen = clamp(1.0 - (top - h) / 6.0, 0.0, 1.0) * ao;
       // Folds and troughs between the arms go dark; the crests keep the light.
@@ -1512,7 +1514,7 @@ float topDens(vec3 q) {
   float sr = length((q.xz - ST_C) / ST_AX);
   float top = 6.0 + 14.0 * m.r + smoothstep(0.37, 1.30, sr) * swH(rollAt(q.xz, 2.0));
   float crease;
-  if (abs(top - h) < 7.0) top += cloudRelief(q, h, smoothstep(0.025, 0.19, sr), crease);
+  if (abs(top - h) < 7.0) top += cloudRelief(q, h, smoothstep(0.025, 0.19, sr / eyeScale()), crease);
   float d = smoothstep(-0.35, 1.5, top - h) * 0.8 * ammoniaFill(q, h, top - h);
   float depth;
   return d + (1.0 - d) * thunderhead(q, h, sr, 1.5, depth);

@@ -3,6 +3,8 @@
 title: 'Toy: Bubble ice'
 status: in-progress
 type: feature
+tags:
+    - toy:bubbleice
 created_at: 2026-12-13T10:24:50Z
 updated_at: 2026-12-13T10:24:50Z
 ---

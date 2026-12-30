@@ -4,6 +4,8 @@ title: 'Train Ride: real mist on the lakes and low cloud on the peaks'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T09:37:14Z
 updated_at: 2026-11-15T09:49:52Z
 parent: stimming-6z3j

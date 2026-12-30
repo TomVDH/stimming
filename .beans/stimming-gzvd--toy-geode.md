@@ -3,6 +3,8 @@
 title: 'Toy: Geode'
 status: todo
 type: feature
+tags:
+    - toy:opal
 created_at: 2026-12-13T10:24:29Z
 updated_at: 2026-12-13T10:24:29Z
 ---

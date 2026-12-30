@@ -4,6 +4,8 @@ title: 'Gas giant dive: pods with lamps that read from the window'
 status: draft
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:38:09Z
 updated_at: 2026-12-23T08:47:08Z
 parent: stimming-xznd

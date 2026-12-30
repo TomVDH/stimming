@@ -4,6 +4,8 @@ title: 'Gas giant dive: tap Sink to cruise and hold to accelerate'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:12:17Z
 updated_at: 2026-12-22T22:22:39Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Sonder: diagnose stepped gradients and crushed balcony lighting'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-21T18:24:48Z
 updated_at: 2026-12-21T18:31:07Z
 ---

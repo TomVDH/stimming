@@ -44,7 +44,7 @@ The shaving carries the toy. Packing the meat into a dürüm is a short finish o
 ## Controls
 
 <!-- gen:bar -->
-Bar: Signal Stim (`docs/plans/bar-v3.md`), one `bar` spec to `initPage`.
+Bar: Signal Stim (`docs/reference/bar.md`), one `bar` spec to `initPage`.
 
 | Group | Holds |
 |---|---|

@@ -3,6 +3,8 @@
 title: 'East Van: the alley'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:59:29Z
 updated_at: 2026-11-10T10:59:29Z
 parent: stimming-guw5

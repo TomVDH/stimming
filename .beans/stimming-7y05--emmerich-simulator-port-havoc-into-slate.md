@@ -3,6 +3,8 @@
 title: 'Emmerich Simulator: port Havoc into Slate'
 status: scrapped
 type: feature
+tags:
+    - toy:emmerich
 created_at: 2026-12-24T23:57:35Z
 updated_at: 2026-12-24T23:57:35Z
 ---

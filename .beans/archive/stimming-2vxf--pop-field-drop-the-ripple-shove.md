@@ -4,6 +4,8 @@ title: 'Pop field: drop the ripple shove'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-11-03T20:03:38Z
 updated_at: 2026-11-03T20:04:41Z
 parent: stimming-wzxt

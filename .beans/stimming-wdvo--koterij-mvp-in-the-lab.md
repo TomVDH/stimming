@@ -4,6 +4,8 @@ title: 'Koterij: MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:koterij
 created_at: 2026-11-30T03:50:08Z
 updated_at: 2026-11-30T04:02:28Z
 ---

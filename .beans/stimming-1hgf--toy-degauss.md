@@ -4,6 +4,8 @@ title: 'Toy: Degauss'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:degauss
 created_at: 2026-12-13T10:24:21Z
 updated_at: 2026-12-13T12:16:02Z
 ---

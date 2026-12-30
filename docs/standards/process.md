@@ -1,24 +1,31 @@
 # Process standards
 
-How work moves in Stimming: beans, git, QA, sign-off. Terms follow `GLOSSARY.md`. Decisions: [[stimming/decisions]].
+How work moves in Stimming: who decides, beans, git, checks, sign-off. Terms follow `GLOSSARY.md`. Why a rule holds: `docs/decisions.md`.
 
 ## Who decides
 
-- Ask Tom before anything visible, a new library, a change in `shared/` or the menu, and any move between shelves.
-- Decide alone on code structure, invisible fixes and tests. Report after.
-- Build only what Tom asked. A brief's examples are not his asks.
+| Change | Do |
+|---|---|
+| Code structure, an invisible fix, tests | Do it, then report |
+| One toy's look, motion, sound or controls | Build only what Tom asked, then show it with a link. One visual change at a time |
+| The shell, the menu, a shared effect, anything in `shared/` | Ask first. Its own bean |
+| A new library, a version bump, a downloaded asset | Ask first |
+| A shelf move, `version`, `tier`, `archive`, `data-done`, the Dutch words, the motto | Tom only |
+| A new toy or a new diorama | Tom's word only (`AGENTS.md`, rule 14) |
+
+- A brief's examples are not Tom's asks.
 - Perfect one thing first. Never roll a change across all toys at once; Tom picks which toys get it.
-- One visual change at a time: removals first, then one design ask per pass. Show it, then the next. Roll back at once when Tom says so.
+- Removals first, then one design change per pass. Roll back at once when Tom says so.
 - Keep what Tom approved. Before a fix, compare to the approved look and say what a swap of technique changes.
+- Work on toys outside the main shelf and Slate only when Tom names the toy.
 
 ## Beans
 
 - Run `beans prime` and follow it. Find or create a bean before work. Keep its checklist current. Commit the bean file with the code.
+- In the cloud the `beans` command is missing: write the file in `.beans/` by hand, in the form of its neighbours.
 - One chat, one bean. The title starts with the toy or area name: `Railgun: ...`, `Menu: ...`.
 - Bigger work is an epic or a feature with child tasks.
-- A chat ends with its bean's checklist current and one NEXT line in the adjudant handoff.
-- A bug the audit finds: one bean per toy; the fix happens in that toy's chat.
-- Band work covers the main shelf and Slate only. Lab toys outside Slate (`"slate": true` in `toys.json`) are excluded (Tom, 2026-12-06: "lab toys are EXCLUDED from band work except the slate").
+- A bug an audit finds: one bean per toy; the fix happens in that toy's chat.
 
 ## Git
 
@@ -31,50 +38,52 @@ Toy chats share one checkout and one git index.
 - Exit code 3 means committed but not pushed: resolve by hand.
 - `commit.sh` refuses a commit that drops lines another bean added (`--drop-ok` with a reason overrides).
 - Never revert another toy's changes.
-- Commit after every change, one logical change per commit. Message: `<Area>: what changed (bean-id)`. Area is a toy name, Menu, Shell, Docs or Tools.
-- Toy work goes to `main`. A change to `shared/`, the menu or several toys, and any feature Tom marks, gets a worktree (`.worktrees/<bean-id>`, branch `feature/<bean-id>`) and a PR.
-- A PR gets `/code-review` before merge. Direct toy commits get Tom's look.
-- Check the menu script parses before you push.
-- Edit a shared file only after you read it whole. Build the new text in the scratchpad, check it, then copy it in.
+- One logical change per commit. Message: `<Area>: what changed (bean-id)`. Area is a toy name, Menu, Shell, Docs or Tools.
+- Small toy work goes straight to `main`. A change to `shared/`, the menu or several toys, large work, and any feature Tom marks, gets a worktree (`.worktrees/<bean-id>`, branch `feature/<bean-id>`) and a PR.
+- Push a new branch at its first commit. No commit stays on one computer only.
+- When a branch merges, delete its worktree folder, the local branch and the GitHub branch in the same step.
+- Keep at most five feature branches open.
+- Keep raw downloads, raw bake output and check pictures out of git. Raw files go in `<id>/bake/raw/` (git-ignored). Commit only the baked files that a toy loads.
+- A PR gets `/code-review` before merge.
+- Edit a shared file only after you read it whole.
 
-## QA
+## Checks
 
-- Check in the in-app browser pane only, on the one dev server at port 8000. Never launch Playwright, Chrome or Edge, headless or not (Tom, 2026-11-23: "stop spawning Chrome"). This replaces the 2026-11-16 Playwright default.
-- Every visual change: resize the pane to 1280 px, 375 x 812 and 812 x 375. The shell measures collisions; never trust a breakpoint alone.
-- Check: script syntax (`node --check`), a clean console, every control and gesture, reduced motion, hidden tab, idle sleep, sound suspends after a gesture.
-- Tests: `npm test` runs `node --test tests/*.test.mjs`.
+| Where | Browser |
+|---|---|
+| Cloud, and the Windows computer | A hidden browser is allowed: a clean console, screenshots, load times. Close it when the check ends |
+| The Mac | The in-app browser pane only, on the one dev server at port 8000. Never start Playwright, Chrome or Edge |
+
+- Run before each push: `npm run check` and `npm test`.
+- After a change to a toy: load it on both backends (`?gl`, `?gpu`), play each control and gesture, and read the console. No error and no new warning.
+- After a visual change: 1280 px, 375 x 812 and 812 x 375. Reduced motion, a hidden tab, idle sleep, sound after a gesture.
+- After a change to a renderer, a shader or a load: time the first visit on the Windows computer, cold cache, in Chrome and in Zen. Limits: `code.md`, Loading. A cloud browser has no real graphics card: its times and its look prove nothing.
+- `tests/toy-standard.test.mjs` holds the toy rules a script can read. The list in `tests/toy-owed.mjs` names today's faults and only gets shorter: take a toy off in the commit that fixes it; never add one.
+- `tests/docs-standard.test.mjs` holds the form of these files.
 - Pure logic gets a `.test.mjs`. Looks get Tom's eye.
-- Show Tom screenshots early. Show a page over `http://localhost:8000/`, never a file link.
-- Every visual handoff, without being asked (Tom, 2026-12-13: "every time i open the in app browser -- i need to start the server again and find the toy"):
-  1. Start the `stimming` server (`.claude/launch.json`) if port 8000 is down.
-  2. Open the toy itself in the browser pane: `preview_start` with `url: http://localhost:8000/<id>/?dev`, then show the pane. The launch config cannot open a path, so the server alone never lands on the toy.
-  3. Send each screenshot Tom must judge as a file (`SendUserFile`), the moment it exists.
 - Never leave timing holds or debug builds in a toy file. Restore only the `localStorage` keys a check changed.
-- Load times: `tools/loadtime.mjs`. Railgun clouds: `npx -y -p playwright@1.63.0 node tools/clouds-check.mjs`. Both launch a browser: run them only when Tom asks.
+
+## Show Tom
+
+- Everything Tom must look at comes with a link that opens the thing itself: `http://localhost:8000/<id>/?dev`, or the card. Say which computer the link works on. Never a file link.
+- On his computer, start the `stimming` server (`.claude/launch.json`) if port 8000 is down, then open the page in the browser pane.
+- Send each screenshot he must judge as a file, the moment it exists.
+- If nothing can be opened yet, say so.
 
 ## Shelves and sign-off
 
-- New toys start in the Lab (`docs/guides/new-toy.md`; a scaffold script comes with `stimming-wrxq`). A toy reaches the main shelf only after Tom vets it.
-- A move to the main shelf is one commit with: a number in `toys.json`, toy version `"1.5"`, a still, Signal Stim, a menu icon in the menu language, a series.
-- Before Tom signs a toy off (`data-done`), it passes: the QA checks above, the perf budget in `docs/standards/code.md`, a complete `docs/toys/<id>.md`, a fresh still and a loop if a good one exists.
-- Only Tom gives `data-done`. A sign-off steps the site version (`docs/menu.md`).
-
-## Docs
-
-- A change that makes a doc line false fixes that line in the same commit.
-- Shipped code wins over a doc on a fact.
-- A standard changes only from Tom's own words, with a vault decision linked.
-- Each plan in `docs/plans/` opens with `Status: active | done | dropped` and its bean.
-- Prose: ASD-STE100, double density. No em dashes. Vault writes go through adjudant.
+- A toy reaches the main shelf only after Tom vets it. The move is one commit: a number and version `"1.5"` in `toys.json`, a still, Signal Stim, a menu icon, a series.
+- The path to sign-off is `docs/build/finish-toy.md`. Only Tom gives `data-done`. A sign-off steps the site version (`docs/menu.md`).
 
 ## Running and publishing
 
 | Task | Command |
 |---|---|
-| Dev server | `npm run dev` (port 8000, rebuilds TypeScript toys), then <http://localhost:8000/>. `python3 -m http.server 8000` works after `npm run build`. One server only, serving the main checkout; side sessions never start one. |
-| Type check | `npm run check` |
+| Dev server | `npm run dev` (port 8000, rebuilds TypeScript). One server only, on the main checkout |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" -- <paths>` |
-| Stills / loops | `npx -y -p playwright@1.63.0 node tools/stills.mjs [id ...]` (same for `tools/loops.mjs`). They launch a browser: run them only when Tom asks. |
+| Load times | `node tools/loadtime.mjs` |
+| Stills, loops | `npx -y -p playwright@1.63.0 node tools/stills.mjs [id ...]` (same for `tools/loops.mjs`) |
 
 - GitHub Pages deploys every push to `main` (`.github/workflows/pages.yml`) to <https://tomvdh.github.io/stimming/>.
+- Only main-shelf toys reach the public site. Never publish a Lab toy, a bench or a builder page.
 - The claude.ai Artifact is retired. Never publish to it.

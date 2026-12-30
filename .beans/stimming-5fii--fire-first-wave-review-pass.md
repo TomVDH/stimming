@@ -3,6 +3,8 @@
 title: 'Fire: first-wave review pass'
 status: in-progress
 type: feature
+tags:
+    - toy:fire
 created_at: 2026-12-14T03:23:55Z
 updated_at: 2026-12-14T03:23:55Z
 parent: stimming-e74b

@@ -29,8 +29,8 @@ export function makeEngine(canvas) {
   renderer.autoClear = false;
   const P = makePasses(THREE, renderer), sky = makeSkyBakeGL(THREE, renderer), film = makeFilm(renderer.getContext(), { look: null });
   const clock = filmClock(24);
-  // How many shots were picked, and whether this one waits for its film.
-  let picks = 0, waiting = false;
+  // How many shots were picked, and whether this one waits for its shaders and its film.
+  let picks = 0, waiting = false, ready = Promise.resolve();
   const cloud = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false });
   // A scene's own cloud layer: its light, and the numbers the scene keeps with it.
   const under = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, depthBuffer: false, count: 2 });
@@ -94,7 +94,8 @@ export function makeEngine(canvas) {
 
   /** Picks a shot and starts it. */
   function pick(next) {
-    gas?.dispose(); mMarch?.dispose(); mLayer?.dispose(); mShow?.dispose();
+    // The last shot goes after this one is made: what they share is not compiled again.
+    const old = [gas, mMarch, mLayer, mShow];
     def = next; gas = null; mMarch = null;
     fresh();
     extra = Object.fromEntries(Object.entries(def.uniforms ?? {}).map(([k, v]) => [k, { value: v }]));
@@ -113,10 +114,12 @@ export function makeEngine(canvas) {
     if (def.film) { film.setMedium({ body: 0, ...def.film.medium }); film.setFinish({ grain: 1, split: 1, hal: 1, dirt: 0, roll: 1, ...def.film.finish }); clock.fps = film.look.fps; }
     sizes();
     reset();
-    // The film's camera loads late. The shot waits for it, so no frame shows without it.
+    // The shaders build aside, and the film's camera loads late. The shot waits, so the page does not freeze and no frame shows without its film.
     const mine = ++picks;
-    waiting = !!def.film;
-    if (waiting) film.ready.then(() => {}, () => {}).then(() => { if (mine === picks) { waiting = false; reset(); if (!playing) draw(); } });
+    waiting = true;
+    const built = P.compile([mMarch, mLayer, mShow, ...(gas?.materials ?? [])].filter(Boolean));
+    for (const o of old) o?.dispose();
+    ready = Promise.allSettled([built, def.film ? film.ready : null]).then(() => { if (mine === picks) { waiting = false; reset(); if (!playing) draw(); } });
   }
 
   /** Starts the shot again, a moment before the burst. */
@@ -224,6 +227,8 @@ export function makeEngine(canvas) {
     get gas() { return gas; }, get def() { return def; }, get age() { return age; }, get fps() { return fps; }, get rung() { return D.rung; }, get calm() { return calm; }, get extra() { return extra; },
     get shock() { return shock; }, get playing() { return playing; }, get film() { return film; },
     pick, reset, step, tick, draw, fire,
+    /** Settles when the picked shot can start. */
+    get ready() { return ready; },
     /** Moves the iris by dt seconds with no frame drawn, for a test that steps by hand. */
     settle(dt) { iris(fire(age), dt); },
     /** Sizes the canvas to w x h CSS pixels. */

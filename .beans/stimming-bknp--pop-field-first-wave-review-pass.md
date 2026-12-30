@@ -4,6 +4,8 @@ title: 'Pop field: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-12-13T22:53:42Z
 updated_at: 2026-12-14T03:46:46Z
 parent: stimming-e74b

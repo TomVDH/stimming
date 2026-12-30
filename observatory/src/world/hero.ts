@@ -13,7 +13,7 @@ import { slitOffset } from '../core/mount.ts';
 import { patch as duskPatch } from './dusk.ts';
 import { buildHeroScope, SCOPE_TURN, type HeroScope } from './hero-scope.ts';
 import { buildModernScope, type ModernScope } from './modern-scope.ts';
-import { BIG_BASE_H, BIG_SKIRT_H, BIG_SLIT_B, BIG_WALL_R, DOME_R, DOOR_GLOW, DOOR_HALF, DOOR_SPRING, DRUM_BATTER, DRUM_H, DRUM_R, LOW_OPEN, PIER_H, SLIT_B, SLIT_E, SPLIT_E, UP_OPEN, type Dome } from './observatory.ts';
+import { BIG_BASE_H, BIG_SKIRT_H, BIG_SLIT_B, BIG_WALL_R, DOME_R, DOOR_GLOW, DOOR_HALF, DOOR_SPRING, DRUM_BATTER, DRUM_H, DRUM_R, LOW_OPEN, PIER_H, SLIT_B, SLIT_E, SPLIT_E, UP_OPEN, capSeams, type Dome } from './observatory.ts';
 
 /* ---------- the hero model: the main dome in full detail, for the cuts only ---------- */
 // The wide shot keeps the light model.
@@ -605,7 +605,7 @@ type Built = {
   // Puts the hero under the main dome's root, or takes it away.
   show(on: boolean): void;
   // Copies the light model's pose: cupola, shutter, tube, door glow.
-  follow(d: Dome): void;
+  follow(d: Dome, now?: number): void;
 };
 
 function buildHero(main: Dome, tx: Painted): Built {
@@ -635,7 +635,7 @@ function buildHero(main: Dome, tx: Painted): Built {
   // The door's cut stops on a course line above the door.
   const cutTop = PLINTH_Y + Math.ceil((DOOR_TOP - PLINTH_Y) / COURSE_H) * COURSE_H;
   // The drum is plain render: the plinth, the wall and the coping.
-  const renderMat = std({ color: 0xd8d3c6, roughness: 0.9 });
+  const renderMat = std({ color: 0xc2b297, roughness: 0.9 });
   // The plinth stands proud of the wall.
   const pr = wallR(0) + u(0.12);
   rd.lathe([[wallR(0) - 0.3, 0], [pr, 0], [pr, PLINTH_Y - u(0.09)], [wallR(PLINTH_Y) - 0.005, PLINTH_Y], [wallR(0) - 0.3, PLINTH_Y]], 144,
@@ -798,6 +798,7 @@ function buildHero(main: Dome, tx: Painted): Built {
   /* ---------- the cupola: gore plates, slit girders, the shutter ---------- */
   const cupola = new Group();
   cupola.position.y = DRUM_H;
+  cupola.add(new Mesh(capSeams(false), std({ color: 0x899399, roughness: 0.45 })));
   const dome = tx.dome, leafT = tx.leaf;
   // White paint over steel plate, a little worn.
   const paint = std({ map: dome.map, normalMap: dome.normal, roughness: 0.55 });
@@ -1106,7 +1107,7 @@ function buildHero(main: Dome, tx: Painted): Built {
   if (scope.glass.material instanceof MeshStandardMaterial) mats.push(scope.glass.material);
   for (const m of mats) duskPatch(m);
 
-  let shown = false;
+  let shown = false, firstPose = true;
   return {
     root,
     scope,
@@ -1114,11 +1115,14 @@ function buildHero(main: Dome, tx: Painted): Built {
     show(on) {
       if (on === shown) return;
       shown = on;
+      firstPose = true;
       if (on) main.root.add(root);
       else root.removeFromParent();
     },
-    follow(d) {
+    follow(d, now) {
       const P = d.pose;
+      scope.setTube(P.tube.alt, P.tube.az, now, firstPose);
+      firstPose = false;
       // The slit turns past the cupola's azimuth, so the off-axis tube sits centred.
       const az = heroSlitAz(d);
       cupola.rotation.y = -az * DEG;
@@ -1138,7 +1142,6 @@ function buildHero(main: Dome, tx: Painted): Built {
         const teethPast = (a - az * DEG) * RING_N / (2 * Math.PI);
         pinions[i].rotation.y = -(a + Math.PI + Math.PI / PIN_N + teethPast * 2 * Math.PI / PIN_N);
       });
-      scope.setTube(P.tube.alt, P.tube.az);
       glow.emissiveIntensity = d.door.emissiveIntensity;
     },
   };
@@ -1227,6 +1230,7 @@ function bigScope(main: Dome, m: ModernScope, floorY: number, size: number): Cut
   return {
     root: m.root, glass,
     // An alt-az fork never flips over the pole.
+    slitOffset: 0,
     setTube(alt, az) { m.setTube(alt, az); return false; },
     step: () => false,
     // The clearance check reads the refractor's joints; these stay empty.
@@ -1257,8 +1261,8 @@ function buildBigHero(main: Dome, tx: Painted): Built {
   const WR = BIG_WALL_R, BH = BIG_BASE_H, SH = BIG_SKIRT_H, SB = BIG_SLIT_B;
   const panel = tx.panel, dome = tx.dome, leafT = tx.leaf;
   // The base wears light grey panels; the enclosure wears white paint.
-  const baseMat = std({ map: panel.map, normalMap: panel.normal, color: 0xc4c1ba, roughness: 0.8 });
-  const skirtMat = std({ map: panel.map, normalMap: panel.normal, roughness: 0.55 });
+  const baseMat = std({ map: panel.map, normalMap: panel.normal, color: 0x89969f, roughness: 0.8 });
+  const skirtMat = std({ map: panel.map, normalMap: panel.normal, color: 0xcad5db, roughness: 0.55 });
   const paint = std({ map: dome.map, normalMap: dome.normal, roughness: 0.55 });
   const leafPaint = std({ map: leafT.map, normalMap: leafT.normal, roughness: 0.5 });
   const plain = std({ color: 0xd9d7d0, roughness: 0.55 });
@@ -1359,6 +1363,7 @@ function buildBigHero(main: Dome, tx: Painted): Built {
   /* ---------- the enclosure: skirt, cap, rails, shutters ---------- */
   const cupola = new Group();
   cupola.position.y = BIG_TURN;
+  cupola.add(new Mesh(capSeams(true), std({ color: 0x899399, roughness: 0.45 })));
   // The skirt turns with the cap.
   const sGeo = new Geo();
   const skirtUV = panelUV(R);
@@ -1416,6 +1421,8 @@ function buildBigHero(main: Dome, tx: Painted): Built {
     for (let e = step / 2; e < Math.PI; e += step) {
       pl.box(u(0.03), u(0.06), RH * 0.8, mat(0, 0, RH * 0.4).premultiply(onSphere(R, side * (SB + RAIL_B), e)));
     }
+    // The next rail and header use cupola coordinates.
+    pl.at();
   }
   // A header girder closes the opening's top end.
   pl.sweep([[-u(0.35), 0], [u(0.35), 0], [u(0.35), RH * 0.8], [-u(0.35), RH * 0.8]], framesAlongB(R, SLIT_E, -SB - RAIL_B, SB + RAIL_B, 20));
@@ -1427,7 +1434,7 @@ function buildBigHero(main: Dome, tx: Painted): Built {
     const bc = side * (SB + RAIL_B + u(0.7) / R), e0 = 0.03, e1 = 1.45;
     for (const off of [-1, 1]) {
       const bs2 = bc + off * u(0.25) / R;
-      lad.sweep(um([[-0.025, 0.12], [0.025, 0.12], [0.025, 0.2], [-0.025, 0.2]]), framesAlongE(R, bs2, e0, e1, 60, side));
+      lad.at().sweep(um([[-0.025, 0.12], [0.025, 0.12], [0.025, 0.2], [-0.025, 0.2]]), framesAlongE(R, bs2, e0, e1, 60, side));
       for (let e = e0 + 0.02; e < e1; e += u(1.5) / R) lad.box(u(0.04), u(0.04), u(0.12), mat(0, 0, u(0.06)).premultiply(onSphere(R, bs2, e)));
     }
     for (let e = e0 + 0.01; e < e1; e += u(0.3) / R) lad.box(u(0.5), u(0.03), u(0.03), mat(0, 0, u(0.16)).premultiply(onSphere(R, bc, e)));
@@ -1670,14 +1677,18 @@ setTimeout(start, 0);
 
 // The hero's slit azimuth: the cupola's, plus the German mount's offset.
 // The big dome's fork stands on the axis, so it needs no offset.
-export const heroSlitAz = (d: Dome): number => d.pose.az + (d.big ? 0 : slitOffset(d.pose.tube.alt, d.pose.tube.az));
+export function heroSlitAz(d: Dome): number {
+  if (d.big) return d.pose.az;
+  const offset = built?.root.parent === d.root ? built.scope.slitOffset : slitOffset(d.pose.tube.alt, d.pose.tube.az);
+  return d.pose.az + offset;
+}
 // One dome's close model, as the cuts use it.
-export type HeroOf = { readonly ready: boolean; readonly scope: CutScope | null; show(on: boolean): void; follow(d: Dome): void };
+export type HeroOf = { readonly ready: boolean; readonly scope: CutScope | null; show(on: boolean): void; follow(d: Dome, now?: number): void };
 const mainOf: HeroOf = {
   get ready() { return ready; },
   get scope() { return built?.scope ?? null; },
   show(on) { built?.show(on); },
-  follow(d) { built?.follow(d); },
+  follow(d, now) { built?.follow(d, now); },
 };
 const bigOf: HeroOf = {
   get ready() { return bigReady; },

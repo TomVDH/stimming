@@ -336,7 +336,7 @@ export async function make(canvas) {
       // Paused, the eased values jump to their goals, so a knob shows at once.
       if (!playing) { for (const k of EASED) U[k].value = tune[k]; stepGas(0); draw(); }
     },
-    dispose() { renderer.dispose(); },
+    dispose() { document.removeEventListener('visibilitychange', kick); renderer.dispose(); },
     show(on) { const was = shown; shown = on; if (on && !was) draw(); kick(); },
     play(on) { playing = on; kick(); },
     get playing() { return playing; },

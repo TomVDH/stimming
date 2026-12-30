@@ -4,14 +4,14 @@ import type { FxSpec } from './fx-spec.js';
 const D = { gain: 1, ior: 4 / 3, disp: 0.025, contrast: 1.5, cap: 18 };
 
 export const CAUSTICS_FX = {
-  id: 'caustics', role: 'part', group: 'Caustics', defaults: D,
+  id: 'caustics', role: 'part', takes: { key: 'draw({ light })' }, partners: ['waters'], group: 'Caustics', defaults: D,
   neutral: { gain: 0, disp: 0, contrast: 1 },
   units: { ior: [1, '', 3], disp: [1, '', 3], cap: [1, '×', 0] },
   rows: [
-    ['gain', 'Slope gain', 0, 4, 0.01, D.gain, 'Multiplies the slope of the water before the light bends. 0 is flat water: even light and no lines.'],
-    ['ior', 'Index of refraction', 1, 2, 0.001, D.ior, 'How much the water bends light. Water is 1.333. 1 does not bend it.'],
-    ['disp', 'Dispersion', 0, 0.1, 0.001, D.disp, 'Bends blue more than red, so bright lines get colour fringes. Real water is near 0.003.'],
-    ['contrast', 'Contrast', 0.5, 3, 0.05, D.contrast, 'The exponent on the light. Above 1, bright lines sharpen and the shade between them deepens.'],
+    ['gain', 'Slope gain', 0, 4, 0.01, D.gain, 'Scales the slope of the water before the light bends; 0 is flat water with even light.'],
+    ['ior', 'Index of refraction', 1, 2, 0.001, D.ior, 'How much the water bends light; water is 1.333, and 1 does not bend it.'],
+    ['disp', 'Dispersion', 0, 0.1, 0.001, D.disp, 'Bends blue more than red, so bright lines get colour fringes; real water is near 0.003.'],
+    ['contrast', 'Contrast', 0.5, 3, 0.05, D.contrast, 'The exponent on the light; above 1, bright lines sharpen and the shade deepens.'],
     ['cap', 'Peak limit', 1, 64, 1, D.cap, 'The brightest that a line can get, against flat water.'],
   ],
   sections: [['Refraction', ['gain', 'ior', 'disp']], ['Light', ['contrast', 'cap']]],

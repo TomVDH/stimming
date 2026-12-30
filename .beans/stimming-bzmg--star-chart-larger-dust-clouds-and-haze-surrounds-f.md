@@ -3,6 +3,8 @@
 title: 'Star Chart: larger dust clouds and haze surrounds for the other bodies'
 status: todo
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:23:06Z
 updated_at: 2026-11-25T08:23:06Z
 parent: stimming-e35i

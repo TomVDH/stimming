@@ -3,6 +3,8 @@
 title: 'Car wash: sound: Tom listens to one whole run and names what to change'
 status: todo
 type: task
+tags:
+    - toy:carwash
 created_at: 2026-12-24T11:43:14Z
 updated_at: 2026-12-24T11:43:14Z
 parent: stimming-pgku

@@ -21,6 +21,9 @@ eastvan/bake/raw/lidar/
 # Dev tools for the type check (npm run check); the site never loads them.
 node_modules/
 
+# Local Explosion playback trial.
+/shaderbench/baked/
+
 # Python bytecode from the bake tools.
 __pycache__/
 
@@ -86,6 +89,10 @@ __pycache__/
 /shared/wetground.js
 /shared/wetground-fx.js
 /shared/shockwave-tsl.js
+/shared/surge.js
+/shared/surge-tsl.js
+/shared/surge-fx.js
+/shared/surge-map.js
 /shared/smoke2d.js
 /shared/spray.js
 /shared/crestspray.js
@@ -103,6 +110,12 @@ __pycache__/
 /shared/fx-spec.js
 /shared/signals.js
 /shared/system-skyweather.js
+/shared/devtree.js
+/shared/system.js
+/shared/system-smokefire.js
+/shared/system-picture.js
+/shared/system-wetpane.js
+/shared/system-seastate.js
 /shared/fxrows.js
 /shared/film.js
 /shared/film-tsl.js
@@ -114,7 +127,13 @@ __pycache__/
 /shared/surfaces-gl.js
 /shared/airframe.js
 /shared/surfaces.js
+/shared/surfaces-outdoor.js
+/shared/surfaces-fx.js
+/shared/bakedlight-fx.js
+/shared/bakedlight-tsl.js
 /shared/vehicles/*.js
+/shared/diorama/*.js
+/shared/graphics.js
 /shared/water-tsl.js
 /shared/precipfield-tsl.js
 /shared/wetglass-tsl.js
@@ -122,6 +141,8 @@ __pycache__/
 /shared/clouddeck-tsl.js
 /shared/clouddeck-fx.js
 /shared/clouds-fx.js
+/shared/stormbase-tsl.js
+/shared/stormbase.js
 /shared/glow-fx.js
 /shared/bokeh-fx.js
 /shared/screenlight-fx.js
@@ -142,6 +163,7 @@ __pycache__/
 /shared/water-fx.js
 /shared/daytime-fx.js
 /shared/weather-fx.js
+/shared/weather-tuning.js
 /shared/precip-fx.js
 /shared/fog-fx.js
 /shared/operatorcam.js
@@ -180,6 +202,24 @@ shared/lens-fx.js
 /shared/raygi-gl.js
 /shared/caustics.js
 /shared/caustics-fx.js
+/shared/litter-fx.js
+/shared/litter-tsl.js
+/shared/litter.js
+/shared/pollen-fx.js
+/shared/pollen-tsl.js
+/shared/pollen.js
+/shared/farlights-fx.js
+/shared/farlights-tsl.js
+/shared/reflectprobe-fx.js
+/shared/reflectprobe-tsl.js
+/shared/lightloop-tsl.js
+/shared/solidparts-tsl.js
+/shared/panelloop-tsl.js
+/shared/noisetable-tsl.js
+/shared/warmdraw.js
+/shared/softcompile.js
+/shared/breath.js
+/shared/sameshader.js
 
 # The catalog kit builds from its sibling TypeScript sources.
 /shared/catalog/*.js

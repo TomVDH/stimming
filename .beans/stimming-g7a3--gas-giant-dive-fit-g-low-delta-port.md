@@ -4,6 +4,8 @@ title: 'Gas giant dive: fit G Low delta port'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:08:02Z
 updated_at: 2026-12-21T19:12:44Z
 ---

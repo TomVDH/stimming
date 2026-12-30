@@ -4,6 +4,8 @@ title: 'Train Ride: diagnose sustained audio tone'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-12-21T07:53:34Z
 updated_at: 2026-12-21T07:58:17Z
 ---

@@ -8,6 +8,7 @@ tags:
     - strand:fx
     - lane:claude
     - cheap:ui
+    - toy:jethover
 created_at: 2026-12-08T08:12:58Z
 updated_at: 2026-12-08T08:27:39Z
 parent: stimming-4axw

@@ -4,6 +4,8 @@ title: 'Shared vehicles: the IR with two floors, on track 4 of Transit hub'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T18:59:54Z
 updated_at: 2026-12-25T00:55:55Z
 parent: stimming-walm

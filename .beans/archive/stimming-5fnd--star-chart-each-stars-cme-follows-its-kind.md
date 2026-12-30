@@ -4,6 +4,8 @@ title: 'Star Chart: each star''s CME follows its kind'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:28:03Z
 updated_at: 2026-12-06T23:28:44Z
 parent: stimming-e35i

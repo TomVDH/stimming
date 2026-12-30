@@ -1,5 +1,5 @@
 // Small parts for the set: materials, boxes, windows, signs and light panels.
-import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RectAreaLight, type Material, type Object3D, type SpotLight } from 'three/webgpu';
+import { BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NoBlending, RectAreaLight, Uint8BufferAttribute, type Material, type Object3D, type SpotLight } from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ok } from '../color.ts';
 import { iceEdge } from './ice.ts';
@@ -60,6 +60,20 @@ export type Span = [number, number];
 export const box = (to: Object3D, mat: Material, [x0, x1]: Span, [y0, y1]: Span, [z0, z1]: Span): Mesh =>
   put(to, new BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
+/** The same sheet, turned to face the other way. The fog's depth pass draws front faces only. */
+export function flipped(from: BufferGeometry): BufferGeometry {
+  const g = from.index ? from.toNonIndexed() : from.clone(), n = g.attributes.normal;
+  for (const a of Object.values(g.attributes)) {
+    const w = a.itemSize;
+    for (let i = 0; i < a.count; i += 3) for (let k = 0; k < w; k++) {
+      const b = (i + 1) * w + k, c = (i + 2) * w + k, v = a.array[b];
+      a.array[b] = a.array[c]; a.array[c] = v;
+    }
+  }
+  for (let i = 0; i < n.array.length; i++) n.array[i] *= -1;
+  return g;
+}
+
 /** Keeps a mesh out of the merge: its state changes on its own. */
 export const live = (m: Mesh): Mesh => { m.userData.keep = true; return m; };
 
@@ -76,6 +90,19 @@ const ice = new MeshPhysicalMaterial({
   color: ok(0.82, 0.019, 225), roughness: 0.14, ior: 1.31, clearcoat: 0.48,
   clearcoatRoughness: 0.09, transparent: true, vertexColors: true, depthWrite: false,
 });
+
+/** Gives the car paint and the lamps the ice's shader. White corners change no colour, and an opaque part needs no blending. */
+export function icePaint(scene: Object3D): void {
+  scene.traverse(o => {
+    const m = o as Mesh, mat = m.material as MeshPhysicalMaterial;
+    if (!m.isMesh || !mat.isMeshPhysicalMaterial || 'isNodeMaterial' in mat || mat === ice) return;
+    const n = m.geometry.attributes.position.count;
+    if (!m.geometry.attributes.color) m.geometry.setAttribute('color', new Uint8BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true));
+    mat.vertexColors = true;
+    mat.blending = NoBlending;
+    mat.needsUpdate = true;
+  });
+}
 
 export function icicles(g: Group, x0: number, x1: number, y: number, z: number) {
   const { positions, indices, colors } = iceEdge(x0, x1, y, z);

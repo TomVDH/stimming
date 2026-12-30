@@ -4,6 +4,8 @@ title: 'Toy: Dijkstra'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-11-09T09:10:04Z
 updated_at: 2026-11-27T07:19:52Z
 ---

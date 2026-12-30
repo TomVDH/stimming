@@ -4,6 +4,7 @@
 import type { FxSpec } from './fx-spec.js';
 
 const FILTERS = ['Off', 'Spatial', 'Temporal'], SWITCH = ['Off', 'On'];
+const FILTER_TIPS = ['No filter.', 'A blur in one frame that keeps edges.', 'A filter that also uses the frames before.'];
 
 const G = {
   shadeOn: 1, bounceOn: 1, slices: 2, steps: 8, radius: 12, spread: 2, thick: 1, back: 0, aoAmt: 1.5, giAmt: 10,
@@ -17,24 +18,24 @@ export const GI_FX = {
   rows: [
     ['shadeOn', 'AO on', 0, 1, 1, G.shadeOn, 'Contact shade in the corners and under things.'],
     ['bounceOn', 'GI on', 0, 1, 1, G.bounceOn, 'Light that bounces off one surface onto the next.', 'ssgi'],
-    ['slices', 'Slices', 1, 4, 1, G.slices, 'Directions each pixel searches. More is smoother and slower.', 'ssgi'],
+    ['slices', 'Slices', 1, 4, 1, G.slices, 'Directions each pixel searches; more is smoother and slower.', 'ssgi'],
     ['steps', 'Steps', 1, 32, 1, G.steps, 'Samples along each direction.', 'ssgi'],
-    ['radius', 'Radius', 1, 25, 0.1, G.radius, 'How far bounce light and shade reach, in metres.', 'ssgi'],
-    ['spread', 'Sample exponent', 1, 3, 0.01, G.spread, 'Keeps the samples near the pixel. Higher holds near detail.', 'ssgi'],
-    ['thick', 'Thickness', 0.01, 10, 0.01, G.thick, 'How deep a surface counts as solid, in metres.', 'ssgi'],
+    ['radius', 'Radius', 1, 25, 0.1, G.radius, 'How far bounce light and shade reach.', 'ssgi'],
+    ['spread', 'Sample exponent', 1, 3, 0.01, G.spread, 'Keeps the samples near the pixel; higher holds near detail.', 'ssgi'],
+    ['thick', 'Thickness', 0.01, 10, 0.01, G.thick, 'How deep a surface counts as solid.', 'ssgi'],
     ['back', 'Backface light', 0, 1, 0.01, G.back, 'Light that the backs of surfaces give.', 'ssgi'],
     ['aoAmt', 'AO intensity', 0, 4, 0.01, G.aoAmt, 'The strength of the contact shade.', 'ssgi'],
     ['giAmt', 'GI intensity', 0, 100, 0.1, G.giAmt, 'The strength of the bounced light.', 'ssgi'],
-    ['gRadius', 'AO radius', 0.05, 4, 0.01, G.gRadius, 'How far the shade reaches, in metres.', 'gtao'],
-    ['gThick', 'AO thickness', 0.01, 8, 0.01, G.gThick, 'How deep a surface counts as solid, in metres.', 'gtao'],
+    ['gRadius', 'AO radius', 0.05, 4, 0.01, G.gRadius, 'How far the shade reaches.', 'gtao'],
+    ['gThick', 'AO thickness', 0.01, 8, 0.01, G.gThick, 'How deep a surface counts as solid.', 'gtao'],
     ['gScale', 'AO intensity', 0, 3, 0.01, G.gScale, 'The strength of the shade.', 'gtao'],
     ['gFalloff', 'AO falloff', 0, 1, 0.01, G.gFalloff, 'How fast the shade fades with distance.', 'gtao'],
-    ['gSamples', 'Samples', 4, 32, 1, G.gSamples, 'Samples for each pixel. More is smoother and slower.', 'gtao'],
-    ['gRes', 'Resolution', 0.25, 1, 0.05, G.gRes, 'The shade buffer’s size, as a share of the frame.', 'gtao'],
-    ['taa', 'Temporal AA', 0, 1, 1, G.taa, 'Blends frames to remove the noise. Off shows the raw noise.'],
-    ['denoise', 'Denoise', 0, 2, 1, G.denoise, 'Filters shade and bounce before smoothing. GTAO takes the spatial filter only.'],
-    ['dnRadius', 'Denoise radius', 1, 10, 0.1, G.dnRadius, 'How far the filter reaches, in pixels.'],
-    ['dnLuma', 'Luma weight', 0, 20, 0.1, G.dnLuma, 'Keeps edges between light and dark. Higher blurs across them less.'],
+    ['gSamples', 'Samples', 4, 32, 1, G.gSamples, 'Samples for each pixel; more is smoother and slower.', 'gtao'],
+    ['gRes', 'Resolution', 0.25, 1, 0.05, G.gRes, 'The shade buffer’s size against the frame.', 'gtao'],
+    ['taa', 'Temporal AA', 0, 1, 1, G.taa, 'Blends frames to remove the noise.'],
+    ['denoise', 'Denoise', 0, 2, 1, G.denoise, 'Filters shade and bounce before smoothing; GTAO takes the spatial filter only.'],
+    ['dnRadius', 'Denoise radius', 1, 10, 0.1, G.dnRadius, 'How far the filter reaches.'],
+    ['dnLuma', 'Luma weight', 0, 20, 0.1, G.dnLuma, 'Keeps edges between light and dark; higher blurs across them less.'],
     ['dnDepth', 'Depth weight', 0, 20, 0.1, G.dnDepth, 'Keeps edges between near and far things.'],
     ['dnNormal', 'Normal weight', 0, 20, 0.1, G.dnNormal, 'Keeps edges where surfaces turn.'],
   ],
@@ -45,6 +46,7 @@ export const GI_FX = {
     ['Denoise', ['taa', 'denoise', 'dnRadius', 'dnLuma', 'dnDepth', 'dnNormal']],
   ],
   names: { shadeOn: SWITCH, bounceOn: SWITCH, taa: SWITCH, denoise: FILTERS },
+  nameTips: { shadeOn: ['No contact shade.', 'Corners and contacts get shade.'], bounceOn: ['No bounced light.', 'Surfaces light each other.'], taa: ['The raw noise shows.', 'Frames blend.'], denoise: FILTER_TIPS },
 } as const satisfies FxSpec;
 
 const S = {
@@ -56,20 +58,20 @@ export const SSR_FX = {
   neutral: { amount: 0 },
   units: { rThick: [1, ' m', 3], reach: [1, ' m', 1], rDnRadius: [1, ' px', 1], res: [100, ' %', 0], edge: [100, ' %', 0] },
   rows: [
-    ['quality', 'Quality', 0, 1, 0.01, S.quality, 'Steps each ray takes. 1 is the most.'],
-    ['reach', 'Ray distance', 0, 200, 0.5, S.reach, 'How far a ray travels, in metres.'],
-    ['rThick', 'Thickness', 0, 2, 0.001, S.rThick, 'How deep a surface counts as a hit, in metres.'],
+    ['quality', 'Quality', 0, 1, 0.01, S.quality, 'Steps each ray takes; 1 is the most.'],
+    ['reach', 'Ray distance', 0, 200, 0.5, S.reach, 'How far a ray travels.'],
+    ['rThick', 'Thickness', 0, 2, 0.001, S.rThick, 'How deep a surface counts as a hit.'],
     ['amount', 'Strength', 0, 2, 0.01, S.amount, 'The strength of the reflection.'],
-    ['edge', 'Edge fade', 0, 0.5, 0.01, S.edge, 'Fades reflections near the frame edge, as a share of the frame.'],
+    ['edge', 'Edge fade', 0, 0.5, 0.01, S.edge, 'Fades reflections near the frame edge.'],
     ['clamp', 'Clamp', 1, 50, 0.1, S.clamp, 'The brightest pixel a reflection can show.'],
-    ['res', 'Resolution', 0.25, 1, 0.05, S.res, 'The reflection buffer’s size, as a share of the frame.'],
-    ['refine', 'Binary refine', 0, 1, 1, S.refine, 'A search that pins each hit. Sharper and slower.'],
+    ['res', 'Resolution', 0.25, 1, 0.05, S.res, 'The reflection buffer’s size against the frame.'],
+    ['refine', 'Binary refine', 0, 1, 1, S.refine, 'A search that pins each hit; sharper and slower.'],
     ['blur', 'Blur', 1, 3, 1, S.blur, 'Blur quality for rough surfaces.', 'mirror'],
     ['nonMetal', 'Dielectrics', 0, 1, 1, S.nonMetal, 'Stone, paint and wet road reflect too, not only metal.', 'mirror'],
-    ['bias', 'Specular bias', 0, 1, 0.01, S.bias, 'Pulls rays toward the mirror direction. Less noise.', 'stochastic'],
+    ['bias', 'Specular bias', 0, 1, 0.01, S.bias, 'Pulls rays toward the mirror direction, for less noise.', 'stochastic'],
     ['denoise', 'Denoise', 0, 2, 1, S.denoise, 'Filters the reflection before smoothing.'],
-    ['rDnRadius', 'Reflection radius', 1, 10, 0.1, S.rDnRadius, 'How far the filter reaches, in pixels.'],
-    ['rDnLuma', 'Reflection luma weight', 0, 20, 0.1, S.rDnLuma, 'Keeps edges between light and dark. Higher blurs across them less.'],
+    ['rDnRadius', 'Reflection radius', 1, 10, 0.1, S.rDnRadius, 'How far the filter reaches.'],
+    ['rDnLuma', 'Reflection luma weight', 0, 20, 0.1, S.rDnLuma, 'Keeps edges between light and dark; higher blurs across them less.'],
     ['rDnDepth', 'Reflection depth weight', 0, 20, 0.1, S.rDnDepth, 'Keeps edges between near and far things.'],
     ['rDnNormal', 'Reflection normal weight', 0, 20, 0.1, S.rDnNormal, 'Keeps edges where surfaces turn.'],
   ],
@@ -79,6 +81,7 @@ export const SSR_FX = {
     ['Denoise', ['denoise', 'rDnRadius', 'rDnLuma', 'rDnDepth', 'rDnNormal']],
   ],
   names: { refine: SWITCH, nonMetal: SWITCH, denoise: FILTERS },
+  nameTips: { refine: ['The march gives the hit.', 'A second search pins the hit.'], nonMetal: ['Only metal reflects.', 'Every surface reflects.'], denoise: FILTER_TIPS },
 } as const satisfies FxSpec;
 
 const RDN = ['rDnRadius', 'rDnLuma', 'rDnDepth', 'rDnNormal'] as const;
@@ -93,6 +96,7 @@ export const SCREENLIGHT_FX = {
     ['Denoise', [...GI_FX.sections[3][1], ...RDN]],
   ],
   names: { ...SSR_FX.names, ...GI_FX.names },
+  nameTips: { ...SSR_FX.nameTips, ...GI_FX.nameTips },
   // One file draws on both backends.
   backends: { webgl2: 'screenlight-tsl.js', webgpu: 'screenlight-tsl.js' },
 } satisfies FxSpec;

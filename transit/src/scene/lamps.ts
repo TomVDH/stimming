@@ -1,28 +1,40 @@
-// The lamps of the night: on the tram poles, on posts along the platforms, and under the viaduct over the avenue.
-import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial } from 'three';
-import { AVENUE, FLIGHTS, FLOOR, holeOf, SQUARE_WIRE, STATION, UNDER, WIRE } from '../dims.ts';
-import { box } from './grey.ts';
+// The lamps of the night: on the tram poles, on posts of their own, along the platforms, and under the viaduct over the avenue.
+import { CylinderGeometry } from 'three';
+import { makeLamps } from '../../../shared/diorama/lamps.js';
+import { AVENUE, FLOOR, SQUARE_WIRE, UNDER, WIRE } from '../dims.ts';
+import { LAMP_POSTS, PLATFORM_POSTS } from '../furniture.ts';
+import { add, BLOCK_PARTS, box } from './grey.ts';
 import { scene } from './world.ts';
 
-/** Each lamp's middle in metres. Its light goes down. */
-export const LAMPS: [number, number, number][] = [];
-// Warm light on the street, and a paler one on the platforms.
-export const WARM = new Color(0xffc58a), PALE = new Color(0xffe3c4);
-const HIGH = 7.4, ARM = 1.7, POST = 4.4;
+/** The lamps: warm on the street, and paler on the platforms. */
+export const LAMPS = makeLamps({ scene, parts: BLOCK_PARTS, paleOver: FLOOR.station });
+const { tube, light, head } = LAMPS, HIGH = 7.4, ARM = 1.7, POST = 4.4, PARK_HIGH = 5;
 // Past the block the street fades out, so no lamp stands there.
 const near = (x: number) => Math.abs(x) < 66;
 
 /** An arm on a pole at x, z, with a lamp at its end. out is its way in z. */
 function arm(x: number, z: number, out: number) {
   box('steel', x - 0.05, x + 0.05, WIRE.span + 0.2, HIGH + 0.1, z - 0.05, z + 0.05);
-  box('steel', x - 0.04, x + 0.04, HIGH + 0.02, HIGH + 0.1, z, z + out * ARM);
-  lamp(x, HIGH, z + out * ARM);
+  tube('steel', [x, HIGH + 0.06, z], [x, HIGH + 0.06, z + out * ARM], 0.035, 0.03);
+  head(x, HIGH, z + out * ARM, 0, out);
 }
-function lamp(x: number, y: number, z: number) {
-  box('steel', x - 0.16, x + 0.16, y, y + 0.09, z - 0.34, z + 0.34);
-  LAMPS.push([x, y - 0.02, z]);
+/** A street lamp on its own grey post: a bent arm over the road, or a flat round head in the park. */
+function post({ x, z, dz }: (typeof LAMP_POSTS)[number]) {
+  const y = FLOOR.pavement, high = dz ? 7.9 : PARK_HIGH;
+  tube('zinc', [x, y, z], [x, y + 1.1, z], 0.085, 0.08);
+  tube('zinc', [x, y + 1.1, z], [x, high, z], 0.065, 0.045);
+  if (dz) {
+    // The arm leaves the post in a bend.
+    const at = (t: number): [number, number, number] => [x, high + 0.45 * Math.sin(t), z + dz * 0.45 * (1 - Math.cos(t))];
+    for (let i = 0; i < 4; i++) tube('zinc', at(i * Math.PI / 8), at((i + 1) * Math.PI / 8), 0.045 - i * 0.002, 0.043 - i * 0.002);
+    tube('zinc', at(Math.PI / 2), [x, high + 0.5, z + dz * 1.65], 0.037, 0.03);
+    head(x, high + 0.45, z + dz * 2, 0, dz, 'zinc');
+  } else {
+    add(new CylinderGeometry(0.3, 0.34, 0.07, 20).translate(x, high + 0.035, z), 'zinc');
+    add(new CylinderGeometry(0.05, 0.3, 0.06, 20).translate(x, high + 0.1, z), 'zinc');
+    light(x, high - 0.02, z);
+  }
 }
-const glow = new MeshBasicMaterial();
 /** Adds the poles' arms, the posts and the heads. */
 export function lamps() {
   for (const x of WIRE.poles.filter(near)) arm(x, WIRE.z, 1);
@@ -30,22 +42,14 @@ export function lamps() {
   for (const x of SQUARE_WIRE.poles.filter(near)) { arm(x, a, 1); arm(x, b, -1); }
   for (const z of SQUARE_WIRE.front) for (const s of [-1, 1]) {
     box('steel', AVENUE.mid, AVENUE.mid + s * 2.6, HIGH + 0.02, HIGH + 0.1, z - 0.04, z + 0.04);
-    lamp(AVENUE.mid + s * 2.6, HIGH, z);
+    head(AVENUE.mid + s * 2.6, HIGH, z, s, 0);
   }
-  for (const z of [-32, -48, -64]) lamp(AVENUE.mid, UNDER.station - 0.35, z);
-  const holes = Object.values(FLIGHTS).filter(f => Math.max(f.y1, f.y2) > FLOOR.station - 0.1).map(f => holeOf(f, 1.2));
-  for (const [p, q] of STATION.platforms) for (let x = -36; x <= 36; x += 12) {
-    const z = (p + q) / 2, y = FLOOR.station;
-    if (holes.some(h => x > h.a - 0.6 && x < h.b + 0.6 && z > h.c - 0.4 && z < h.d + 0.4)) continue;
+  for (const z of [-32, -48, -64]) head(AVENUE.mid, UNDER.station - 0.35, z);
+  LAMP_POSTS.forEach(post);
+  for (const { x, z } of PLATFORM_POSTS) {
+    const y = FLOOR.station;
     box('steel', x - 0.06, x + 0.06, y, y + POST + 0.1, z - 0.06, z + 0.06);
-    for (const s of [-1, 1]) { box('steel', x - 0.03, x + 0.03, y + POST + 0.04, y + POST + 0.1, z, z + s * 1.5); lamp(x, y + POST, z + s * 1.5); }
+    for (const s of [-1, 1]) { box('steel', x - 0.03, x + 0.03, y + POST + 0.04, y + POST + 0.1, z, z + s * 1.5); head(x, y + POST, z + s * 1.5, 0, s); }
   }
-  const faces = new InstancedMesh(new BoxGeometry(0.24, 0.03, 0.58), glow, LAMPS.length), m = new Matrix4();
-  LAMPS.forEach(([x, y, z], i) => { faces.setMatrixAt(i, m.makeTranslation(x, y, z)); faces.setColorAt(i, y > FLOOR.station ? PALE : WARM); });
-  scene.add(faces);
+  LAMPS.build();
 }
-/** Lights the lamps' faces: 0 is off. */
-let lit = 0;
-export const lightFaces = (k: number) => { lit = k; glow.color.setScalar(0.06 + 5 * k); };
-/** Makes the faces times as bright for the wet street's mirror. A real lamp is far brighter than a screen shows. */
-export const flareFaces = (times: number) => glow.color.setScalar(0.06 + 5 * lit * times);

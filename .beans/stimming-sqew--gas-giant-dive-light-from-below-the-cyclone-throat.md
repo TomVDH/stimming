@@ -4,6 +4,8 @@ title: 'Gas giant dive: light from below the cyclone throat'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:35:41Z
 updated_at: 2026-12-22T22:42:24Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Star Chart: each star sizes its prominences after its gravity'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:40:19Z
 updated_at: 2026-12-06T23:40:58Z
 parent: stimming-e35i

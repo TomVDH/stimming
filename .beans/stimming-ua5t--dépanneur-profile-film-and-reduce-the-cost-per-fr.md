@@ -4,6 +4,8 @@ title: 'Dépanneur: profile Film and reduce the cost per frame'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T21:25:06Z
 updated_at: 2026-12-22T21:36:07Z
 parent: stimming-sayr

@@ -27,15 +27,28 @@ All TypeScript, built file by file to sibling `.js`. The old three files go; no 
 | `car.ts` | Car kinds, bodies and the rig | `shared/cars.js` |
 | `carbody.ts` | The curved body of a car | new |
 | `rig-tsl.ts` | The car rig for WebGPU | `shared/cars-tsl.ts` |
+| `looks-tsl.ts` | The car paint, lamps and glass for WebGPU | new |
 | `springs.ts` | The body on springs | `shared/carsprings.js` |
 | `kit.ts`, `hull.ts`, `panto.ts` | Paints, glass, lamps, door leaves, body shape, pantograph | `transit/src/scene/` |
 | `bus.ts`, `tram.ts`, `train.ts`, `subway.ts` | The models | `transit/src/scene/` |
-| `intercity.ts`, `highspeed.ts`, `doubledeck.ts`, `shunter.ts`, `carriage.ts` | The IC, the HST, the two-floor IR, the shunter, and the parts that carriages share | new |
+| `intercity.ts`, `highspeed.ts`, `redhst.ts`, `bluehst.ts`, `doubledeck.ts`, `shunter.ts`, `metro.ts`, `carriage.ts` | The IC, the HST, the red HST with shared bogies, the blue HST of sixteen cars, the two-floor IR, the shunter, the driverless metro, and the parts that carriages share | new |
+| `coach.ts` | The North American buses: a trolleybus, a bendy trolleybus and a fast bendy bus, and the pair of poles | new |
+| `freight.ts` | The North American freight train: a diesel locomotive, a well car, a hopper, a tank car and a container | new |
+| `commuter.ts` | A two-floor commuter train of Vancouver: a coach of 25.91 m, a cab car and a diesel locomotive of 17.86 m (`stimming-nstn`; Tom, 2026-12-27: "Good, build the trains") | new |
+| `firstmetro.ts` | The first driverless metro car of Vancouver, of 1985: 12.7 m with its couplers, pairs back to back (`stimming-5puj`; Tom, 2026-12-27: "have to model those too") | new |
+| `lighttrain.ts` | The driverless light train of Montréal: 19.05 m a car with its couplers, pairs back to back, a wire at 4.5 m (`stimming-9ss4`; Tom, 2026-12-28: "Good, build trains") | new |
+| `corridor.ts` | The intercity train of Montréal: a diesel locomotive of 21.79 m, coaches of 25.91 m, and a last coach with a cab (`stimming-ly8t`; Tom, 2026-12-28: "Good, build trains") | new |
+| `ferry.ts` | A harbour ferry of 34.29 m: a catamaran with two equal ends, six doors a side (`stimming-ei9u`; Tom, 2026-12-27: "Good, build the ferry") | new |
+| `marine.ts` | A ship's own PBR materials (`stimming-t4r8`; Tom, 2026-12-27: "can we seriously pbr the seabus") | new |
 | `bvh.ts`, `trace.ts` | The triangles of all models as trees in one texture, where each copy stands, and the rays to the sun | new |
 | `mirror.ts` | Traced reflections for WebGL2 (step 4) | new |
+| `trace-tsl.ts`, `mirror-tsl.ts`, `pass-tsl.ts` | The same rays on WebGPU (`stimming-wvxe`) | new |
+| `cars-tsl.ts` | Many cars on WebGPU | new |
 | `vehicles-fx.ts` | `VEHICLES_FX`: the knobs and their defaults | `LOOK` and `SPRINGS` |
 
 Speeds, stops and waiting times stay in the toy.
+
+The rare car (Tom, 2026-12-25: "Can we get the EL in as a ultra rare spawn for whenever the vehciles moduel is invoked"): `rareCar()` gives one answer for a page. Each page has the car, once: `RARE.odds` in `sizes.ts` is 1 (Tom, 2026-12-27: "lets make my car shopw up 1x always vs 3 / 10"). Before, it was 3 in 10 (Tom, 2026-12-25: "let's have ANY toy that uses the vehicles /cars -- have one acura spawn 3/10 chance"). `makeVehicles` gives the answer as `V.rare`; a toy that calls `makeCar` by itself asks `rareCar()`. The answer is then `compact`, and the toy gives that kind to one car. It is the close-up model of about 212,000 triangles in 23 meshes, with lit lamps, halos and indicators. From a distance, for its shadow and for the rays it is the far model of 1,900. The address with `?rare` always has it. Transit hub uses it. Its body is level 1 of the Blender model in `tools/compact-sedan/` (Tom, 2026-12-26: "Yes, build step"), packed as `compactnear/level1.js` (3.9 MB). `car.ts` loads that file before the page makes its first car, only on a page with the rare car. A page that always shows the car calls `loadCompact()` itself: the Vehicles card and the city workbench do. If the file does not load, the car has its first body, built in `compact.ts`, `compactskin.ts`, `compactlamp.ts`, `compacttail.ts` and `compactwheel.ts`.
 
 ## API
 
@@ -43,8 +56,8 @@ Speeds, stops and waiting times stay in the toy.
 VEHICLES.tram                 // label, family, size, and its bodies from front to rear
 makeCar(keep, { kind, … })    // one car, as today
 const V = makeVehicles({ keep, add, room, values, dress })   // V.tune() takes values again
-V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint }), done()
-V.body('trainCab', count, { wire })   // set(matrix, { near, far, leads }), done()
+V.cars('sedan', count)        // set(matrix, { way, sway, brake, paint, signal, dark }), done()
+V.body('trainCab', count, { wire, livery, parked })   // set(matrix, { near, far, leads }), done()
 ```
 
 - `add` puts a mesh in the toy's scene. `room` is what the paint mirrors.
@@ -71,7 +84,7 @@ Room for the kinds in [transit.md](transit.md) (`stimming-walm`):
 | Robot car park | WebGPU, 0.186 | Import paths in `carkit.js`; ask its session first |
 | Leaky condo | WebGL2, 0.170 | Import path and preload |
 | City lab | WebGL2, 0.170 | Import path |
-| `shaderbench/spike-r187.html` | Both | Import path |
+| `shaderbench/spikes/r187.html` | Both | Import path |
 
 The bus, tram and train shaders are WebGL2 only. A WebGPU half waits for a WebGPU toy that asks for one.
 
@@ -136,7 +149,9 @@ Tom, 2026-12-24: "we need a variety of colours and body paint finishes -- some p
 | Matte: no clear coat, no sharp reflections | To do |
 | Rusty: faded paint, rust at the lower edges and round the arches, dirt | To do |
 
-Then one bigger list of colours, and a finish for each copy in `cars()`, so a kind stays one draw a part. Robot car park needs the same in TSL.
+The bigger list of colours is `CAR_PAINTS` in `sizes.ts`: 19 street paints, each with its share of 100 cars (Tom, 2026-12-27: "also more car colours"). A toy passes `paint` as a number from 0 to 1, or a colour of its own.
+
+Then a finish for each copy in `cars()`, so a kind stays one draw a part. Robot car park needs the same in TSL.
 
 ## Suspension
 

@@ -3,6 +3,8 @@
 title: 'Prism: table zoom and pan'
 status: completed
 type: task
+tags:
+    - toy:prism
 created_at: 2026-11-09T20:35:03Z
 updated_at: 2026-11-09T20:35:03Z
 parent: stimming-ubwe

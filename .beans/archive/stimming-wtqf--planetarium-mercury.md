@@ -4,6 +4,8 @@ title: 'Planetarium: Mercury'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T02:37:32Z
 updated_at: 2026-12-07T06:36:47Z
 parent: stimming-f492

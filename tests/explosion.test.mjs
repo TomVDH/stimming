@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { billowWeight } from '../shared/billows-fx.js';
-import { blastAt, shockAt, ventJet, ventTime } from '../shared/explosion.js';
-import { EXPLOSION_FX, EXPLOSION_KINDS, kindValues } from '../shared/explosion-fx.js';
+import { blastAt, giantVent, GIANT_TIME, shockAt, ventJet, ventTime } from '../shared/explosion.js';
+import { EXPLOSION_FX, EXPLOSION_KINDS, EXPLOSION_V1, kindValues, paceOf } from '../shared/explosion-fx.js';
 
 test('each kind sets known knobs, inside their range', () => {
   const rows = new Map(EXPLOSION_FX.rows.map(r => [r[0], r]));
@@ -28,7 +28,21 @@ test('the card has moments and a preset for each kind', () => {
   }
 });
 
-const BLASTS = Object.keys(EXPLOSION_KINDS).filter(k => k !== 'eruption');
+test('the card switches between the versions of the kinds that have two', () => {
+  const card = BENCH.explosion, rows = new Map(EXPLOSION_FX.rows.map(r => [r[0], r]));
+  for (const kind of Object.keys(EXPLOSION_KINDS)) {
+    const v = { kind, goes: 0, rate: 1, light: 0, pitch: 1, zoom: 1, show: 0, version: 2 }, row = card.chips(v).find(r => r[0] === 'Version');
+    assert.equal(!!row, kind in EXPLOSION_V1, kind);
+    if (!row) continue;
+    for (const [k, x] of Object.entries(EXPLOSION_V1[kind].values)) assert.ok(x >= rows.get(k)[2] && x <= rows.get(k)[3] && x !== kindValues(kind)[k], `${kind}.${k}`);
+    row[2].forEach(([, , patch], i) => assert.deepEqual(patch, { version: i + 1, ...kindValues(kind, i + 1) }, kind));
+    assert.deepEqual(card.model({ ...v, version: 1 }), kindValues(kind, 1), kind);
+  }
+  assert.equal(paceOf('ocean', 1), 0.5);
+  assert.ok(blastAt('underwater', 5, 0.7, 70, 1).tube[0] > 2 * blastAt('underwater', 5, 0.7).tube[0]);
+});
+
+const BLASTS = Object.keys(EXPLOSION_KINDS).filter(k => k !== 'eruption' && k !== 'giant');
 
 test('each blast flashes once, cools and ends', () => {
   for (const kind of BLASTS) {
@@ -72,4 +86,15 @@ test('the card draws a kind on WebGPU only when the module has every part for it
   assert.ok(gpu.includes(card.start.kind), 'it opens on WebGPU');
   for (const kind of gpu) assert.ok(!NOT_YET.includes(kind), kind);
   for (const kind of NOT_YET) assert.ok(kind in EXPLOSION_KINDS, kind);
+});
+
+test('a giant eruption opens wide, sinks and ends, in any unit', () => {
+  const at = t => giantVent(1, t, 190);
+  assert.ok(at(20).radius > 800 && at(20).radius > at(0).radius * 3);
+  assert.ok(at(200).speed < at(20).speed && at(GIANT_TIME).smoke === 0);
+  // Real columns of this kind left the vent at a few hundred m/s.
+  let top = 0;
+  for (let t = 0; t < GIANT_TIME; t++) top = Math.max(top, at(t).speed * EXPLOSION_KINDS.giant.pace);
+  assert.ok(top > 150 && top < 300, `${top} m/s`);
+  assert.ok(Math.abs(giantVent(1, 30, 70).radius / 70 - at(30).radius / 190) < 1e-9);
 });

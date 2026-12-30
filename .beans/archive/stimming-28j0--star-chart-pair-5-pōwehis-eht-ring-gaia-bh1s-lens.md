@@ -4,6 +4,8 @@ title: 'Star Chart: pair 5, Pōwehi''s EHT ring; Gaia BH1''s lens arcs'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T05:40:21Z
 updated_at: 2026-12-07T05:48:45Z
 parent: stimming-e35i

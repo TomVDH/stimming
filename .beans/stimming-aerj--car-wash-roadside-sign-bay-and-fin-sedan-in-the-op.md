@@ -4,6 +4,8 @@ title: 'Car wash: roadside sign, bay and fin sedan in the opening shot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-20T11:14:46Z
 updated_at: 2026-12-20T11:26:15Z
 parent: stimming-auj3

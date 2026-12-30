@@ -415,3 +415,10 @@ test('one scope shows at a time, and each draws with no picture and with one', (
   }
   for (const check of [1, 2]) assert.doesNotMatch(SCOPES[0].draw({ check }).join(), /NaN|undefined|Infinity/);
 });
+
+test('AgX stays finite where its run meets its room', () => {
+  for (const o of [{ agxWhite: 3.2 }, { agxWhite: 5, agxSlope: 1.5 }, { agxBlack: 4, agxWhite: 10, agxSlope: 1.5 }]) {
+    const t = gradeTable(gradeLook({ curve: 7, ...o }), 17);
+    assert.ok(t.every(Number.isFinite), JSON.stringify(o));
+  }
+});

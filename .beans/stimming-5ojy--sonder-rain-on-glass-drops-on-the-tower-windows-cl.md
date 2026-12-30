@@ -3,6 +3,8 @@
 title: 'Sonder: Rain on glass drops on the tower windows, close views only'
 status: completed
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-18T08:16:12Z
 updated_at: 2026-12-18T08:16:12Z
 parent: stimming-msj1

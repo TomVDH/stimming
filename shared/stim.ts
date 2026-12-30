@@ -14,6 +14,8 @@ slider?: SliderSpec;
 settings?: SettingRow[];
     // Rows that trade looks for speed: a collapsible Performance group in Settings (Tom, 2026-12-07).
     performance?: SettingRow[];
+    // The switches of costly light: a collapsible Advanced graphics group in Settings. Make them with graphics.ts.
+    graphics?: SettingRow[];
 dev?: SettingRow[];
 keys?: KeyEntry[];
 help?: KeyEntry[];
@@ -79,6 +81,11 @@ label: string;
 persist?: boolean;
 group?: string;
 hint?: string;
+    // The value with no stored Dev row. The Dev tree marks a row that left it. Absent: value.
+    // A function: the toy drives the row, so its start moves.
+    start?: number | string | boolean | (() => number | string | boolean);
+// A system exports its manual settings together. Skip its live readouts in Copy FX.
+fxExport?: false | (() => Record<string, Record<string, number>>);
 }
 export type SliderRow = RowBase & {
     type: 'slider';
@@ -88,6 +95,7 @@ export type SliderRow = RowBase & {
     step?: number;
     // Dev rows: value × scale, to the decimals, then the suffix.
     unit?: readonly [scale: number, suffix: string, decimals: number];
+    auto?: { manual(): boolean; toggle(): void };
     onInput?: (value: number) => void;
 };
 export type ChoiceRow = RowBase & {
@@ -287,7 +295,7 @@ export function initPage({ id, silent = false, home = '../index.html', bar = nul
 }
 /* ---------- the bar: Signal Stim ---------- */
 // One bar at the foot of the stage; its state lives in shared/signal-core.js.
-// Spec: docs/plans/bar-v3.md.
+// Spec: docs/reference/bar.md.
 /* types: the contract a toy writes by hand */
 
 

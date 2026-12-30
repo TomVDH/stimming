@@ -7,7 +7,7 @@ export const DAYTIME_FX = {
   id: 'daytime', group: 'Daytime', defaults: D,
   role: 'driver',
   gives: ['hour', 'sun', 'moon', 'key', 'keyColour', 'keyLevel', 'ambient', 'day', 'night', 'stars', 'lamps', 'cloudLight'],
-  partners: ['weather', 'clouddeck', 'sea'],
+  partners: ['weather', 'clouddeck', 'sea', 'fog'],
   units: { tau: [1, ' s', 2] },
   rows: [
     ['hour', 'Time of day', 0, 24, 0.01, D.hour, 'The hour on the scene\u2019s clock. The sun, the sky and the lamps follow it.'],

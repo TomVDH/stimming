@@ -4,6 +4,8 @@ title: 'Balloon letters: material lab (?lab)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-12-13T22:42:29Z
 updated_at: 2026-12-23T08:00:00Z
 parent: stimming-5q2k

@@ -4,6 +4,8 @@ title: 'Deep Field: Collisions, then Clusters and lenses'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-13T09:58:42Z
 updated_at: 2026-12-13T09:58:42Z
 parent: stimming-f492

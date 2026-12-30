@@ -4,6 +4,8 @@ title: 'Rose window: lighting pass on the furniture'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-23T06:45:07Z
 updated_at: 2026-12-23T23:05:08Z
 parent: stimming-gkdu

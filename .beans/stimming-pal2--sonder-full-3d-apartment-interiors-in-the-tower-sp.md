@@ -4,6 +4,8 @@ title: 'Sonder: full 3D apartment interiors in the tower spike'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-22T08:21:50Z
 updated_at: 2026-12-22T08:46:01Z
 ---

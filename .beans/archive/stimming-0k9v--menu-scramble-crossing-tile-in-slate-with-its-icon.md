@@ -4,6 +4,8 @@ title: 'Menu: Scramble crossing tile in Slate with its icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scramble
 created_at: 2026-12-07T03:52:52Z
 updated_at: 2026-12-07T04:01:45Z
 parent: stimming-kdwr

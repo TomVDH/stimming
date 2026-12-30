@@ -3,6 +3,9 @@
 title: 'Beer and Fruit: tray pictures preload when idle'
 status: completed
 type: task
+tags:
+    - toy:beer
+    - toy:fruit
 created_at: 2026-12-01T05:57:51Z
 updated_at: 2026-12-01T05:57:51Z
 ---

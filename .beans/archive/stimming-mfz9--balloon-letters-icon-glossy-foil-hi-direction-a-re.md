@@ -4,6 +4,8 @@ title: 'Balloon letters icon: glossy foil HI (direction A redo)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-11-03T20:06:18Z
 updated_at: 2026-11-03T20:15:22Z
 ---

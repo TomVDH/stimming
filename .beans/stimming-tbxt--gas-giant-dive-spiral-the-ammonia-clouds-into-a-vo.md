@@ -4,6 +4,8 @@ title: 'Gas giant dive: spiral the ammonia clouds into a volumetric funnel'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T19:26:45Z
 updated_at: 2026-12-20T19:35:18Z
 ---

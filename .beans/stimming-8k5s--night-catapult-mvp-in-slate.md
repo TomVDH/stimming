@@ -4,6 +4,8 @@ title: 'Night catapult: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:catapult
 created_at: 2026-12-07T01:16:18Z
 updated_at: 2026-12-24T20:27:30Z
 parent: stimming-p0bu

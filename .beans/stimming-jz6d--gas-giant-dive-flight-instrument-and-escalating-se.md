@@ -4,6 +4,8 @@ title: 'Gas giant dive: flight instrument and escalating sensor errors'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:44:21Z
 updated_at: 2026-12-22T23:04:25Z
 parent: stimming-xznd

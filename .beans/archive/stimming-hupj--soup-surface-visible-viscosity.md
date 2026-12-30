@@ -4,6 +4,8 @@ title: 'Soup surface: visible viscosity'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:09Z
 updated_at: 2026-11-16T16:12:17Z
 parent: stimming-fskg

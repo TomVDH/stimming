@@ -4,6 +4,8 @@ title: 'Glass: Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-09T09:09:19Z
 updated_at: 2026-11-09T09:22:11Z
 parent: stimming-x6ef

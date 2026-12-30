@@ -4,6 +4,8 @@ title: 'Domino Day: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:domino
 created_at: 2026-11-09T09:10:25Z
 updated_at: 2026-11-09T09:27:32Z
 parent: stimming-80dc

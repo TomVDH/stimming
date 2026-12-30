@@ -4,6 +4,8 @@ title: 'Transit hub: soft shade with GI off, like the shade under the station'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:16:25Z
 updated_at: 2026-12-25T01:21:21Z
 parent: stimming-vr8w

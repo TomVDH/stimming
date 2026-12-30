@@ -3,6 +3,8 @@
 title: 'Toy: Cloud in a bottle'
 status: completed
 type: feature
+tags:
+    - toy:cloudbottle
 created_at: 2026-11-22T20:12:49Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

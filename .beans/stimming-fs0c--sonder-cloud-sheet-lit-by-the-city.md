@@ -4,6 +4,8 @@ title: 'Sonder: cloud sheet lit by the city'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-15T08:44:40Z
 updated_at: 2026-12-15T08:52:19Z
 parent: stimming-msj1

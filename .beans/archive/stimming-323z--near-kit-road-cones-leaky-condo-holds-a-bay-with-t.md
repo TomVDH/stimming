@@ -4,6 +4,8 @@ title: 'Near kit: road cones; Leaky condo holds a bay with them'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-07T01:31:20Z
 updated_at: 2026-12-07T01:39:53Z
 parent: stimming-w7to

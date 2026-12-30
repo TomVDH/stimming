@@ -4,6 +4,8 @@ title: 'Railgun: final gun pass (PBR, model, laser, behaviour)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:59:01Z
 updated_at: 2026-11-16T20:01:26Z
 parent: stimming-f793

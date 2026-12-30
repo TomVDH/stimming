@@ -4,6 +4,7 @@
 import { TRI_VS, program, linked, tri } from '../shared/gl.js';
 import { makeProbeGI } from '../shared/probegi.js';
 import { OUTPUT } from '../shared/output.js';
+import { dragOn } from './drag.js';
 
 const LAMP = [2.9, 1.9, -2.6];
 const SCENE = /* glsl */`
@@ -145,15 +146,11 @@ export function make(canvas, ctx) {
     tri(gl, null, vao);
   }
 
-  let held = false;
-  canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!held) return;
-    vals.yaw = Math.max(-40, Math.min(40, vals.yaw - e.movementX * 0.15));
+  dragOn(canvas, dx => {
+    vals.yaw = Math.max(-40, Math.min(40, vals.yaw - dx * 0.15));
     ctx.view({ yaw: vals.yaw });
     if (shown) draw();
   });
-  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { held = false; });
 
   return {
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */

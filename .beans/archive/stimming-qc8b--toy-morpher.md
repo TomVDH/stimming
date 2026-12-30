@@ -3,6 +3,8 @@
 title: 'Toy: Morpher'
 status: completed
 type: epic
+tags:
+    - toy:morpher
 created_at: 2026-11-03T09:55:39Z
 updated_at: 2026-11-03T09:55:39Z
 parent: stimming-ft0e

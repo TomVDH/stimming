@@ -3,6 +3,8 @@
 title: 'Sonder: the hand moves the picture one to one; the WebGPU tag and the renderer flag'
 status: in-progress
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-18T23:52:44Z
 updated_at: 2026-12-18T23:52:44Z
 parent: stimming-46nv

@@ -4,6 +4,8 @@ title: 'Gas giant dive: bring the pit closer and delay capture'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T05:54:39Z
 updated_at: 2026-12-22T06:01:24Z
 parent: stimming-xznd

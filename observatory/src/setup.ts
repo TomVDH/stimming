@@ -4,6 +4,22 @@ import { initPage, pageReady, stage } from '../../shared/stim.js';
 import { intro as playIntro } from '../../shared/intro.js';
 import { loadStars } from './core/catalog.ts';
 import { NIGHTS, SITES } from './core/skyctl.ts';
+import { fxRows, fxValues } from '../../shared/fxrows.js';
+import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
+import { FOGBANKS_FX } from '../../shared/fog-fx.js';
+import { THREEPOST_FX } from '../../shared/threepost-fx.js';
+import { WEATHER_FX } from '../../shared/weather-fx.js';
+
+export const cloud = fxValues({ ...CLOUDDECK_FX, defaults: {
+  ...CLOUDDECK_FX.defaults, cover: 0.19, base: 0.85, top: 1.65, dens: 4, high: 0.19,
+} }, 'observatory');
+export const banks = fxValues({ ...FOGBANKS_FX, defaults: { ...FOGBANKS_FX.defaults, density: 1.25 } }, 'observatory');
+export const weather = fxValues(WEATHER_FX, 'observatory');
+export const post = fxValues({ ...THREEPOST_FX, defaults: {
+  ...THREEPOST_FX.defaults, strength: 0.74, threshold: 1.15, dirt: 0.28, vig: 0.44, grain: 0.045,
+} }, 'observatory');
+export const exterior: { refresh?(): void } = {};
+const refresh = () => exterior.refresh?.();
 
 // The ?cuts review skips the intro, so it starts at once.
 // initPage waits for the intro, so the element goes first.
@@ -12,9 +28,11 @@ if (new URLSearchParams(location.search).has('cuts')) document.querySelector('.i
 // The Dev rows' hooks; view/cuts and loop.ts fill them after load.
 // key: one CamKey of view/cuts.ts.
 export const camHooks: { set?(key: string, v: number): void; copy?(): void; shot?(shot: string): void } = {};
+// The shot that shows and its first values: the start of each camera row.
+export const camStart: { shot: string; at: Record<string, number> } = { shot: 'edge', at: {} };
 // One Dev slider for the cuts' camera.
 const camRow = (key: string, label: string, min: number, max: number, step: number) =>
-  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Cut camera', label, min, max, step, value: 0, onInput: (v: number) => camHooks.set?.(key, v) });
+  ({ type: 'slider' as const, id: `cam-${key}`, group: 'Cut camera', label, min, max, step, value: 0, start: () => camStart.at[key] ?? 0, onInput: (v: number) => camHooks.set?.(key, v) });
 
 // The bar's way into the telescope; loop.ts fills it.
 export const lookHooks: { go?(): void } = {};
@@ -43,8 +61,12 @@ export const ui = initPage({
     // Dev: the camera of the shot that shows, with ?dev.
     // Pause a shot, then move a row; Copy gives the lines for the code.
     dev: [
+      ...fxRows(WEATHER_FX, weather, refresh),
+      ...fxRows(CLOUDDECK_FX, cloud, refresh),
+      ...fxRows(FOGBANKS_FX, banks, refresh),
+      ...fxRows(THREEPOST_FX, post, refresh, { only: ['strength', 'radius', 'threshold', 'dirt', 'vig', 'grain', 'exposure'] }),
       // The shot that shows, 1 to 5; a pick replays the cuts from that shot.
-      { type: 'choice', id: 'cam-shot', group: 'Cut camera', label: 'Shot', display: 'segments', value: 'edge',
+      { type: 'choice', id: 'cam-shot', group: 'Cut camera', label: 'Shot', display: 'segments', value: 'edge', start: () => camStart.shot,
         options: ['edge', 'slit', 'lift', 'roll', 'glass', 'mirror'].map((v, i) => ({ value: v, label: String(i + 1) })), onPick: (v: string) => camHooks.shot?.(v) },
       camRow('ex', 'Eye forward', -2, 10, 0.05),
       camRow('ey', 'Eye right', -6, 6, 0.05),

@@ -4,6 +4,8 @@ title: 'Soup cauldron: performance pass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:55Z
 updated_at: 2026-11-16T16:26:15Z
 parent: stimming-fskg

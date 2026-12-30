@@ -3,6 +3,8 @@
 title: 'Railgun: farther crescent ranges, gun shading, sky glow, clouds, views parked'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T10:35:39Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

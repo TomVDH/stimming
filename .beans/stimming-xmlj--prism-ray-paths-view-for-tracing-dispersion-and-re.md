@@ -4,6 +4,8 @@ title: 'Prism: Ray paths view for tracing dispersion and reflections'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-20T11:18:23Z
 updated_at: 2026-12-20T11:20:24Z
 ---

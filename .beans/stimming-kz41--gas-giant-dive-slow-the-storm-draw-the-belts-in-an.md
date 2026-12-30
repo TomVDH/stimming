@@ -4,6 +4,8 @@ title: 'Gas giant dive: slow the storm, draw the belts in and strengthen the rin
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T20:02:06Z
 updated_at: 2026-12-20T20:07:50Z
 ---

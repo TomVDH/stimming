@@ -4,6 +4,8 @@ title: 'Gas giant dive: perf pass on Mac, PC and phone'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-11-29T05:06:21Z
 updated_at: 2026-12-22T01:00:42Z
 parent: stimming-xznd

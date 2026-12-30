@@ -4,6 +4,8 @@ title: 'Prism: move its own bloom to the shared three.js bloom'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-14T00:26:53Z
 updated_at: 2026-12-14T00:59:31Z
 parent: stimming-mu4k

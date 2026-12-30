@@ -4,6 +4,8 @@ title: 'Window seat: a complete redo of the wing'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T07:25:08Z
 updated_at: 2026-12-23T10:23:40Z
 parent: stimming-ontp

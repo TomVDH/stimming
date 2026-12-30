@@ -1,10 +1,13 @@
 ---
 # stimming-zh8q
 title: 'Dépanneur: the snow vibrates and wobbles'
-status: in-progress
+status: completed
 type: bug
+priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-19T22:14:04Z
-updated_at: 2026-12-19T22:14:04Z
+updated_at: 2026-12-28T23:19:07Z
 parent: stimming-sayr
 ---
 
@@ -24,4 +27,8 @@ Tom, 2026-12-19: "the snow layer vibrates and wobbles around giving a very unset
 - [x] Let the settling snow rise evenly between updates
 - [x] A test that keeps moved vertices right
 - [x] Docs, full suite
-- [ ] Tom sees it still
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom sees it still
+
+## Summary of Changes
+
+Built and live. Closed when Tom signed the toy off on 2026-12-28.

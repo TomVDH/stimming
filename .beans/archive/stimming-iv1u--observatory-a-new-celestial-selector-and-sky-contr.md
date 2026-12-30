@@ -3,6 +3,8 @@
 title: 'Observatory: a new celestial selector and sky controls'
 status: completed
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-23T09:45:28Z
 updated_at: 2026-11-23T20:35:00Z
 parent: stimming-wqq9

@@ -3,6 +3,8 @@
 title: 'East Van: Toy-town pass 1, lens and house detail'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:37:17Z
 updated_at: 2026-11-10T10:37:17Z
 parent: stimming-guw5

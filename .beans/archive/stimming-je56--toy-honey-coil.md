@@ -4,6 +4,8 @@ title: 'Toy: Honey coil'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:honey
 created_at: 2026-11-16T08:26:04Z
 updated_at: 2026-11-27T07:19:52Z
 ---

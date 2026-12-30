@@ -4,6 +4,8 @@ title: 'Toy: Turing skin'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:turing
 created_at: 2026-11-15T08:51:03Z
 updated_at: 2026-11-27T07:19:52Z
 ---

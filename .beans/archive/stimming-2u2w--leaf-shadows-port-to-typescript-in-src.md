@@ -4,6 +4,8 @@ title: 'Leaf shadows: port to TypeScript in src/'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:leafshadows
 created_at: 2026-12-07T22:16:27Z
 updated_at: 2026-12-09T07:53:53Z
 parent: stimming-3s8z

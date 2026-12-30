@@ -4,6 +4,8 @@ title: 'Robot car park: cars drive in at the start'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-25T01:43:21Z
 updated_at: 2026-12-25T01:50:33Z
 parent: stimming-i9j0

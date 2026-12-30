@@ -3,6 +3,8 @@
 title: 'Observatory: aim marker on the sky before a pick'
 status: draft
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:22:53Z
 updated_at: 2026-11-18T02:22:53Z
 parent: stimming-wqq9

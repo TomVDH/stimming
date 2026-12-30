@@ -1,6 +1,6 @@
 // Smoke, gas and fire: one system for the light and the wind on a fire, a jet, a smoke column and an explosion.
 // It draws nothing and it imports no effect: a toy joins only the modules it made.
-// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/guides/shader-bench.md.
+// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/reference/shader-bench.md.
 //
 //   const air = makeSmokeFire({ day: dayClock({ hour: 18.3 }), weather: makeConditions({ storm: 0.2 }) });
 //   air.join({ explosion: ex });                        // any subset of SMOKEFIRE.modules

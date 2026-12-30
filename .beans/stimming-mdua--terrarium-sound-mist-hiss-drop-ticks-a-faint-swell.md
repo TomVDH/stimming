@@ -4,6 +4,8 @@ title: 'Terrarium: sound (mist hiss, drop ticks, a faint swell)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:terrarium
 created_at: 2026-12-25T00:25:39Z
 updated_at: 2026-12-25T00:33:41Z
 ---

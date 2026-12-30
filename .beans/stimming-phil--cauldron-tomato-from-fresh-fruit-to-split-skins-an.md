@@ -4,6 +4,8 @@ title: 'Cauldron: tomato from fresh fruit to split skins and pulp'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-20T10:09:31Z
 updated_at: 2026-12-20T10:14:58Z
 ---

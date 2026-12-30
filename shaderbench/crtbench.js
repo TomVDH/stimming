@@ -198,7 +198,8 @@ export function make(canvas) {
     if (!raf && shown && playing && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
   }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else tick(); });
+  const seen = () => { if (document.hidden) stop(); else tick(); };
+  document.addEventListener('visibilitychange', seen);
 
   return {
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */
@@ -229,5 +230,6 @@ export function make(canvas) {
     },
     get playing() { return playing; },
     reduced,
+    dispose() { stop(); document.removeEventListener('visibilitychange', seen); },
   };
 }

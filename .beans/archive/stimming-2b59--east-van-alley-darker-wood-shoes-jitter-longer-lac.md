@@ -4,6 +4,8 @@ title: 'East Van Alley: darker wood, shoes jitter, longer laces, true dangle'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-18T02:03:44Z
 updated_at: 2026-11-18T03:13:20Z
 parent: stimming-guw5

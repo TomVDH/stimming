@@ -1,8 +1,13 @@
 // Every size of the hub, in metres. No three.js here.
 // x runs along the lines, y is height over the road, z comes to the viewer.
 
+import { flight, holeOf } from '../../shared/diorama/flights.js';
+import type { Flight, Hole } from '../../shared/diorama/flights.js';
+
+/** True puts the two subway lines under the concourse. They are out for now (Tom, 2026-12-25). */
+export const SUBWAY: boolean = false;
 /** The block: its left and right end, the cut face, the back, and the foot of the soil. */
-export const BLOCK = { x0: -56, x1: 60, front: 20.6, back: -73.4, base: -28 };
+export const BLOCK = { x0: -56, x1: 60, front: 20.6, back: -73.4, base: SUBWAY ? -28 : -10 };
 /** The station square lies behind the block, on soil. It ends at this z. */
 export const SQUARE_BACK = -136;
 /** The outer walls are this thick. They stand inside the block's edge. */
@@ -25,6 +30,8 @@ export const STRIP = { pavement: [20.6, 15.6], road: [15.6, -4.5], island: [-4.5
 export interface Lanes { kerb: number; mid: number; inner: number }
 /** The main road's lanes in z: right goes +x, left goes -x. Buses use the kerb lanes. */
 export const LANES: { right: Lanes; left: Lanes } = { right: { kerb: 13.85, mid: 10.5, inner: 7.15 }, left: { kerb: -2.75, mid: 0.6, inner: 3.9 } };
+/** The bus lanes on the main road, as the x where each starts and ends for its drivers. They are the kerb lanes: right goes +x from the junction on, and left goes -x up to its stop line. */
+export const BUS_LANE = { right: [-21, 100], left: [100, -24.6] } as const;
 /** The avenue: its kerbs, its median, and its lanes in x. north goes -z, south goes +z. */
 export const AVENUE: { kerb: readonly [number, number]; mid: number; median: number; north: Lanes; south: Lanes } = {
   kerb: [-50, -29], mid: -39.5, median: 1.6,
@@ -122,6 +129,8 @@ export const SUB = {
 export const SIDE = { A: -1, B: 1 } as const;
 /** The z of a point on a line, at x and at off metres to the viewer's side. */
 export const subZ = (side: number, x: number, off = 0) => SUB.z + side * x * Math.tan(SUB.turn) + off / Math.cos(SUB.turn);
+export { holeOf };
+export type { Flight, Hole };
 export { GAUGE } from '../../shared/vehicles/sizes.js';
 /** The tram wires: the contact wire's height, the carrier's rise over it at a support, the cross wires, and their poles. */
 export const WIRE = { y: 5.5, rise: 0.9, span: 6.9, z: -5.2, poles: [-92, -72, -52.5, -22.5, -1.5, 21.5, 34.5, 54, 74, 94] };
@@ -138,12 +147,6 @@ export const TRAIN_WIRE = { y: 13.25, rise: 1.2, beam: 15.2, gantries: [-88, -66
 /** The concourse's columns: their lines along x and z. */
 export const COLS = { x: [-48, -38, -28, -18, -8, 2, 12, 22, 32, 42, 52], z: [15, 9.5, -14, -34, -50, -66] };
 
-/** A pair of escalators: the upper and lower end, the centre z and the width. */
-export interface Flight { x1: number; y1: number; x2: number; y2: number; z: number; w: number }
-// Escalators climb at 30 degrees.
-const RUN = Math.sqrt(3);
-// dir is 1 when the flight goes down to the right.
-const flight = (x1: number, y1: number, y2: number, dir: 1 | -1, z: number, w: number): Flight => ({ x1, y1, x2: x1 + dir * (y1 - y2) * RUN, y2, z, w });
 const [P1, P2, P3] = STATION.platforms.map(p => (p[0] + p[1]) / 2);
 export const FLIGHTS = {
   pavement: flight(10, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6),
@@ -166,16 +169,35 @@ export const FLIGHTS = {
   crossNear: flight(-5.196, FLOOR.subA, FLOOR.subB, 1, SUB.z + 7.6, 1.6),
   crossFar: flight(5.196, FLOOR.subA, FLOOR.subB, -1, SUB.z - 7.6, 1.6),
 };
+/** The cycle path on the front pavement: its near and far z along the block's front, and where it crosses the avenue. */
+export const CYCLE = { wide: [18.95, 20.55], cross: [18.32, 19.5], bend: 7 } as const;
+/** The cycle path's two edges in z, at x. It bends in to its crossing over the avenue. */
+export function cycleZ(x: number): [number, number] {
+  const [K0, K1] = AVENUE.kerb, off = Math.max(K0 - 2 - x, x - K1 - 2, 0) / CYCLE.bend, t = Math.min(1, off), k = t * t * (3 - 2 * t);
+  return [0, 1].map(i => CYCLE.cross[i] + (CYCLE.wide[i] - CYCLE.cross[i]) * k) as [number, number];
+}
+/** The ramp from the front pavement down to the bike park. */
+export const BIKE_RAMP = flight(33, FLOOR.pavement, FLOOR.concourse, 1, 17.9, 1.6);
+/** The bike park in the concourse, front right: its ends in x, its back, the middle of each rack in z, the red aisles, and the height of the upper level. */
+export const PARKING = { x0: 28.4, x1: 58.4, z0: 2.4, rows: [3.95, 8.15, 10.85, 15.6], aisles: [[4.95, 7.15], [11.85, 14.6]], tier: 1.32, pitch: 0.44 } as const;
+/** A bicycle in a rack: its place, its height over the floor, which way it stands, how far it leans, and its paint. */
+export interface Parked { x: number; y: number; z: number; back: boolean; lean: number; tone: number }
+/** The bicycles in the park. Most places are taken. */
+export const PARKED: Parked[] = (() => {
+  const { x0, x1, rows, tier, pitch } = PARKING, list: Parked[] = [], foot = BIKE_RAMP.x2;
+  let seed = 29;
+  const next = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  rows.forEach((z, r) => {
+    for (const [level, full] of [[0, 0.82], [1, 0.62]]) for (let x = x0 + 0.3; x < x1 - 0.2; x += pitch) {
+      const dice = next(), lean = (next() - 0.5) * 0.1, tone = Math.floor(next() * 100);
+      // The columns stand in the front rack, and the ramp needs a way through it.
+      if (r === 3 && (COLS.x.some(c => Math.abs(x - c) < 0.75) || x > foot - 0.8 && x < foot + 2.6)) continue;
+      if (dice < full) list.push({ x, y: level ? tier : 0.05, z, back: r % 2 === 1, lean, tone });
+    }
+  });
+  return list;
+})();
 /** The lift joins the concourse and the island. */
 export const LIFT = { x: -5.5, z: -8.6, w: 1.8 };
 
-/** A hole in a slab: x from a to b, z from c to d. */
-export interface Hole { a: number; b: number; c: number; d: number }
-// Clear height over an escalator's steps.
-const HEAD = 2.3;
-/** The hole that a flight needs in the slab at its upper end, thick metres deep. */
-export function holeOf(f: Flight, thick: number): Hole {
-  const x = f.x1 + Math.sign(f.x2 - f.x1) * (thick + HEAD) * RUN;
-  return { a: Math.min(f.x1, x), b: Math.max(f.x1, x), c: f.z - f.w / 2, d: f.z + f.w / 2 };
-}
 export const LIFT_HOLE: Hole = { a: LIFT.x - LIFT.w / 2, b: LIFT.x + LIFT.w / 2, c: LIFT.z - LIFT.w / 2, d: LIFT.z + LIFT.w / 2 };

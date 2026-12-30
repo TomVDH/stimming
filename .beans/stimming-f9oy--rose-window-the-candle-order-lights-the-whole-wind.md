@@ -4,6 +4,8 @@ title: 'Rose window: the candle order lights the whole window'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-23T23:06:37Z
 updated_at: 2026-12-24T03:37:24Z
 parent: stimming-gkdu

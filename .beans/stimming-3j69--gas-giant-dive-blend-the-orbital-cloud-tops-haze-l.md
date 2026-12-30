@@ -4,6 +4,8 @@ title: 'Gas giant dive: blend the orbital cloud tops, haze lid and ammonia inter
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:26:48Z
 updated_at: 2026-12-20T21:30:50Z
 ---

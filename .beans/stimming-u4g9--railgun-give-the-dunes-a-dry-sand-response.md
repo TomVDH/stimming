@@ -4,6 +4,8 @@ title: 'Railgun: give the dunes a dry sand response'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T11:36:17Z
 updated_at: 2026-12-20T11:41:33Z
 parent: stimming-5djl

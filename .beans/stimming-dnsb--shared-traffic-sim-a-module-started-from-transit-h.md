@@ -4,6 +4,8 @@ title: 'Shared traffic sim: a module, started from Transit hub'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T10:49:21Z
 updated_at: 2026-12-24T10:53:39Z
 parent: stimming-vr8w

@@ -7,6 +7,10 @@ const D = { swell: 0.012, chop: 0.16, sets: 0.5, rain: 0, ringSize: 0.6 };
 /** The lake: wtWaves() and wtRings(). */
 export const WATER_FX = {
   id: 'water', group: 'Water', defaults: D,
+  role: 'effect',
+  backends: { webgpu: 'water-tsl.js', webgl2: 'water.js' },
+  takes: { seaTime: 'wtWaves(p, t, ...)', lakeSwell: 'swell', lakeChop: 'chop', lakeSets: 'sets', rings: 'rain' },
+  partners: ['weather'],
   neutral: { swell: 0, chop: 0 },
   units: { ringSize: [1, '×', 2] },
   rows: [
@@ -30,7 +34,7 @@ const FIELD = ['simSize', 'simCells', 'simLife'], FLUID = ['domain', 'grid', 'ja
 export const SEA_FX = {
   id: 'sea', group: 'Sea', defaults: S,
   role: 'bundle',
-  takes: { storm: 'set({ weather })' },
+  takes: { storm: 'set({ weather })', seaState: 'set({ weather })' },
   partners: ['weather', 'daytime', 'clouddeck'],
   units: { waves: [1, '×', 2], seaChop: [1, '×', 2], foamLod: [1, '×', 2], drift: [1, '×', 2], deep: [1, '×', 2], clear: [100, ' %', 0], simLife: [1, ' s', 1], life: [1, ' s', 0] },
   rows: [
@@ -118,8 +122,10 @@ export function seaIdle(k: string, v: Record<string, number>): boolean {
 }
 
 export const WATERS_FX = {
-  id: 'waters', role: 'bundle', of: ['sea'], group: 'Water', defaults: { ...D, ...S },
+  id: 'waters', role: 'bundle', of: ['sea', 'water'], group: 'Water', defaults: { ...D, ...S },
   neutral: WATER_FX.neutral,
+  // The lake's two files. The sea has one.
+  backends: WATER_FX.backends,
   units: { ...WATER_FX.units, ...SEA_FX.units },
   rows: [...WATER_FX.rows, ...SEA_FX.rows],
   sections: [...WATER_FX.sections, ...SEA_FX.sections],

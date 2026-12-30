@@ -3,6 +3,8 @@
 title: 'Wind map: icon round on the globe (spike windmap-2)'
 status: completed
 type: feature
+tags:
+    - toy:windmap
 created_at: 2026-11-09T20:17:25Z
 updated_at: 2026-11-27T07:19:52Z
 ---

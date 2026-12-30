@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { longOf, makeRail, midsOf, onTrack, STOCK } from '../transit/src/rail.ts';
-import { AVENUE, BLOCK, DOOR, FLOOR, PIERS, RING, SQUARE, SQUARE_WIRE, STATION, STRIP, SUB, TRAIN_WIRE, TURN, UNDER, WIRE } from '../transit/src/dims.ts';
+import { longOf, makeRail, midsOf, onTrack, OUT, STOCK } from '../transit/src/rail.ts';
+import { AVENUE, BLOCK, DOOR, FLOOR, LINE, PIERS, RING, SQUARE, SQUARE_WIRE, STATION, STRIP, SUB, TRAIN_WIRE, TURN, UNDER, WIRE } from '../transit/src/dims.ts';
 import { GIVE, pose, TRACK, TRACK_IDS } from '../transit/src/lanes.ts';
 import { lamp, makeTraffic } from '../transit/src/traffic.ts';
 
@@ -80,6 +80,20 @@ test('ten minutes: no car stops hard, and the ring is open more than half of the
   }
   assert.ok(open > 300 / DT, `${(open * DT).toFixed(0)} s`);
   assert.ok(hard < moves * 2e-4, `${hard} of ${moves}`);
+});
+
+test('trains keep left, and trams keep right', () => {
+  // Tracks lie in pairs. A driver to the right (+x) has the viewer on the right.
+  const dir = z => makeRail().all.find(a => a.track.z === z).track.dx, [T1, T2, T3, T4, T5, T6] = STATION.tracks;
+  // Track 4 is a terminus: its train comes in over the crossover from track 5's line, and leaves to the right.
+  assert.deepEqual([T1, T2, T3, T5, T6].map(dir), [-1, 1, -1, -1, 1]);
+  assert.ok(OUT.z === T4 && OUT.dx === 1 && !OUT.over);
+  const a = makeRail().all.find(t => t.track.kind === 'double').track, p = { x: 0, z: 0, dx: 1, dz: 0 };
+  onTrack(a, a.from, p);
+  assert.ok(Math.abs(p.x - 100) < 1e-6 && p.z === T5 && p.dx === -1);
+  onTrack(a, 0, p);
+  assert.ok(Math.abs(p.x) < 1e-6 && Math.abs(p.z - T4) < 1e-6);
+  assert.deepEqual([LINE.tram1, LINE.tram2].map(dir), [1, -1]);
 });
 
 test('the turning tracks keep off the kerbs, the columns, the island and each other', () => {

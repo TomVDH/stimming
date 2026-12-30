@@ -4,6 +4,8 @@ title: 'Menu: Deep vent to Slate'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepvent
 created_at: 2026-12-07T02:59:56Z
 updated_at: 2026-12-07T03:01:25Z
 ---

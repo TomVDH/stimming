@@ -4,6 +4,8 @@ title: 'Gas giant dive: profile first cavity at rest and in motion'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T22:01:31Z
 updated_at: 2026-12-21T22:11:26Z
 ---

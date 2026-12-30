@@ -1,6 +1,7 @@
 // Volcano's lava: each blast fills the crater, and a full crater spills streams down the real gullies.
 // Units are metres and seconds. This file knows nothing of three.js.
 import { height, noise3, CRATER_R, EYE } from './terrain.js';
+import { SCAR } from './land.js';
 
 /** The top speed in m/s: Nyiragongo's lava of 1977 ran at up to 60 km/h. */
 export const FASTEST = 17;
@@ -79,6 +80,16 @@ export function courses() {
     add([...lead, ...walk(x + dx * LEAD * CELL - dz * side, z + dz * LEAD * CELL + dx * side, dx, dz)].slice(0, CELLS), { from, at: i, share });
   }
   return out;
+}
+
+/** The courses on the broken ground: three streams out of the open hollow, down the shallow way that break.mjs left. height() must read that ground now. */
+export function brokenCourses() {
+  const dx = Math.cos(SCAR), dz = Math.sin(SCAR);
+  return [[-60, 0], [90, 0.5], [-190, 1.1]].map(([side, brim]) => {
+    const lead = Array.from({ length: 125 }, (_, k) => { const s = 260 + k * CELL, q = side * (1 + k / 160) + 0.338 * Math.max(0, s - 700) + 46 * noise3(s / 190, side, 4.4); return [dx * s - dz * q, dz * s + dx * q]; }), [x, z] = lead.at(-1);
+    const P = [...lead, ...walk(x + dx * CELL, z + dz * CELL, x - lead.at(-3)[0], z - lead.at(-3)[1])].slice(0, CELLS);
+    return { P, brim, slope: P.map((_, i) => { const a = P[Math.max(0, i - 2)], b = P[Math.min(P.length - 1, i + 2)]; return Math.max(i < 125 ? 0.16 : 0.02, (height(...a) - height(...b)) / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1)); }) };
+  });
 }
 
 /** The ground that the map covers: x and z of its corner, then its width and depth. */

@@ -4,6 +4,8 @@ title: 'Shared vehicles: tinted side windows on buses, trams and trains'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T01:10:20Z
 updated_at: 2026-12-25T01:14:28Z
 parent: stimming-vr8w

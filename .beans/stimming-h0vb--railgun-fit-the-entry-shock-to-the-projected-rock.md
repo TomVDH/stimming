@@ -4,6 +4,8 @@ title: 'Railgun: fit the entry shock to the projected rock and ridge'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T11:23:55Z
 updated_at: 2026-12-20T11:32:27Z
 parent: stimming-5djl

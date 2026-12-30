@@ -20,6 +20,8 @@ export const SHOTS: Shot[] = [
   { id: 'kerb', label: 'Kerb', pos: [5.4, 0.45, 9.8], aim: [0.5, 2.4, -3], fov: 46, width: 16, loose: 0.4, near, far },
   // At the shoulder of the person who waits outside.
   { id: 'door', label: 'Door', pos: [3.2, 1.55, 6.2], aim: [1.5, 2, -3.5], fov: 44, width: 9.5, loose: 0.25, near, far },
+  // A customer by the door: the till, the clerk, and the red car in the snow.
+  { id: 'inside', label: 'Inside', pos: [-2.35, 1.6, -1.45], aim: [.6, 1.45, -3.6], fov: 58, width: 2.4, loose: 0.1, near, far, fixed: true },
 ];
 
 /** The article's view: the shop on the left, the dark side street under the text. */

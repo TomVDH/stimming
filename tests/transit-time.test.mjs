@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayAt } from '../shared/daytime.js';
-import { carsAt, HOURS, MOST, paceAt, peopleAt } from '../transit/src/busy.ts';
+import { carsAt, MOST, peopleAt } from '../transit/src/busy.ts';
+import { HOURS, paceAt } from '../transit/src/hours.ts';
 
 test('the afternoon keeps the height of the sun that the hub was built in', () => {
   const built = 47 / Math.hypot(36, 47, 86);

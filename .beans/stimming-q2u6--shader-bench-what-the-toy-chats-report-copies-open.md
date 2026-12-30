@@ -5,7 +5,7 @@ status: in-progress
 type: task
 priority: normal
 created_at: 2026-12-25T02:29:39Z
-updated_at: 2026-12-25T06:05:20Z
+updated_at: 2026-12-27T06:55:09Z
 parent: stimming-sluc
 ---
 
@@ -98,3 +98,15 @@ Not yet replied: Fable nukes (it waits on Tom's input in its own chat).
 - Uses, unchanged: daytime, conditions, system-skyweather, atmosphere, clouddeck, precipfield, fogvolume, wetground, lens-fx, grade, Film's stage. No edits in shared/.
 - Gaps it may bring later: lit windows on footprint buildings; wetground on WebGPU.
 - Tell it before any of these modules changes its calls. Labels, tips and units are not calls.
+
+### Tornado alley (stimming-wudc, 2026-12-26)
+Performance first. Test a scissor for the distant storm cache, as in Gas giant dive. The existing supercell and funnel draw on raw WebGL2. The shared Cloud deck storm work is stimming-tmuk, step 3. No shared files claimed.
+
+### Tornado alley (stimming-8adv)
+Tom approved a shared Storm base model on Clouds. Broad folds, a rotating wall and warm edge light on WebGPU and WebGL2. The first host is Tornado alley. This covers the underside in stimming-tmuk step 3.
+
+### Tornado alley (stimming-wudc, storm timing)
+After Storm base: profile the live WebGL2 march and remove redundant work at the same resolution. Check pixels against the approved sky. No shared module change.
+
+### Tornado alley (stimming-vyxa)
+Tom reports the funnel rim light lost contrast. Matched old and new shots isolate the bright cloud edge behind the funnel. Trial: tune Tornado’s existing sun scatter at grazing angles and reduce its Storm base edge light. Tom approved the trial. Add the updraft rim to Storm base on both backends. Tornado preset: edge light 0.24 and rim 0.82.

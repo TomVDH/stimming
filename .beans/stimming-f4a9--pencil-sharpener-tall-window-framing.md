@@ -4,6 +4,8 @@ title: 'Pencil sharpener: tall-window framing'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sharpener
 created_at: 2026-12-24T09:07:48Z
 updated_at: 2026-12-24T09:12:22Z
 ---

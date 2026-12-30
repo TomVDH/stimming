@@ -4,6 +4,8 @@ title: 'Animal coats (Turing skin): first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:turing
 created_at: 2026-12-13T23:30:53Z
 updated_at: 2026-12-14T03:46:38Z
 parent: stimming-e74b

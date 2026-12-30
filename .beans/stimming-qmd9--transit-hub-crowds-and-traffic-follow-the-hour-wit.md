@@ -4,6 +4,8 @@ title: 'Transit hub: crowds and traffic follow the hour, with a massive rush hou
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T05:56:34Z
 updated_at: 2026-12-25T07:17:01Z
 parent: stimming-vr8w

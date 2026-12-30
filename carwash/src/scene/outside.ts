@@ -39,7 +39,7 @@ vec3 skyCol(vec3 D) {
   }
   // The far towns glow low on one side.
   float az = atan(D.x, D.z);
-  c += vec3(0.016, 0.0085, 0.0045) * exp(-up * 20.0) * exp(-pow((az - 0.25) * 2.0, 2.0)) * (1.0 - uDay);
+  c += vec3(0.06, 0.032, 0.016) * exp(-up * 14.0) * exp(-pow((az - 0.7) * 3.0, 2.0)) * (1.0 - uDay);
   // Strange: four lights hang still over the hills; one slowly fades and returns.
   if (uWorld.z > 0.0) {
     for (int i = 0; i < 4; i++) {
@@ -68,7 +68,12 @@ vec4 hills(vec3 D) {
   vec3 hz = uAnti * 0.7 + uDay * uMid * 0.6;
   vec3 dayRock = vec3(0.55, 0.42, 0.33) * uDay;
   if (D.y < near) return vec4(mix(hz * 0.18 + dayRock * 0.5, hz * 0.4, exp(-max(D.y, 0.0) * 260.0) * 0.6), 1.0);
-  if (D.y < far) return vec4(mix(hz * 0.5, hz * 0.3, clamp(D.y / far, 0.0, 1.0)) + dayRock * 0.7, 1.0);
+  if (D.y < far) {
+    // Night haze lifts the far range toward the sky's colour, most at its foot.
+    vec3 sk = skDusk(normalize(vec3(D.x, far + 0.02, D.z)), uSunD, uZen, uMid, uBand, uAnti) * (1.0 - uDay);
+    float t = clamp(D.y / far, 0.0, 1.0);
+    return vec4(mix(hz * 0.5, hz * 0.3, t) + sk * mix(0.7, 0.4, t) + dayRock * 0.7, 1.0);
+  }
   return vec4(0.0);
 }
 vec3 farLite(vec3 D) {
@@ -178,6 +183,11 @@ float outVis(vec3 P, vec3 v) {
     if (tc > 0.0 && tc < 0.98 && U.z < 0.0 && U.z > CZ && abs(U.x) < CXW) return 0.0;
   }
   if (segPipe(P, v, POLE, 0.12, LAMP.y)) return 0.0;
+  // The concrete blocks at the feet of the lamp pole and the pylon.
+  for (int i = 0; i < 3; i++) {
+    vec2 c = i == 0 ? POLE : vec2(PYX + (i == 1 ? -0.55 : 0.55), PYZ + 0.12);
+    if (segBox(P, v, vec3(c.x - 0.3, 0.0, c.y - 0.3), vec3(c.x + 0.3, 0.28, c.y + 0.3))) return 0.0;
+  }
   for (int i = 0; i < 2; i++) {
     if (segPipe(P, v, vec2(i == 0 ? -CXW + 0.3 : CXW - 0.3, CZ + 0.45), 0.07, CY1)) return 0.0;
     if (segPipe(P, v, vec2(PYX + (i == 0 ? -0.55 : 0.55), PYZ + 0.12), 0.1, 10.4)) return 0.0;
@@ -211,6 +221,8 @@ vec3 outFill(vec3 P, vec3 n) {
   L += pointL(P, n, vec3(PYX + 0.6, 7.0, PYZ - 0.3), WARM * 0.3 * uNeon.w);
   L += (pointL(P, n, EXL1, WARM * 0.45) + pointL(P, n, EXL2, WARM * 0.45)) * uOut.y * step(TL, P.z);
   if (uShot > 0.5) L += pointL(P, n, vec3(0.0, 0.8, uS - 3.0), TAILC * 0.35);
+  // Gravel and scrub stand up in the low beams and throw their light back.
+  if (n.y > 0.5) L += headL(P, vec3(0.0, 0.0, -1.0)) * 0.12;
   return L + headL(P, n);
 }
 // The surface lit and seen along D: soft light, then four lamps with shadows, and the sun.
@@ -222,12 +234,14 @@ vec3 sfShade(vec3 D) {
   vec3 Ps = P + n * 0.03;
   vec3 F0 = mix(vec3(0.04), sfAlb, sfMetal), dif = sfAlb * (1.0 - sfMetal);
   vec3 sky = uZen * 1.4 + vec3(0.0012, 0.0012, 0.0016) + uDay * uMid * 0.45;
+  // Away from the lamps, the road and the desert show more in the starlight.
+  sky *= 1.0 + 3.0 * smoothstep(ROAD1 + 1.5, ROAD1 - 1.5, P.x) * step(0.5, n.y);
   vec3 L = dif * (sky * (0.7 + 0.3 * n.y) + outFill(P, n)) * aoOut(P, n);
   // The bulbs hang in shades: they light the lane under the canopy most.
   float under = mix(0.15, 1.0, step(P.y, CY0) * step(CZ - 0.4, P.z) * step(P.z, 0.3) * step(abs(P.x), CXW + 0.4));
   for (int i = 0; i < 5; i++) {
     vec3 at = i == 0 ? LAMP : i == 1 ? BULB1 : i == 2 ? BULB2 : i == 3 ? vec3(PYX, 5.5, PYZ - 0.3) : Ps + uSunD * 1e3;
-    vec3 col = i == 0 ? uSod * 20.0 * uOut.x : i == 1 ? WARM * 2.4 * uOut.y * under : i == 2 ? WARM * 1.9 * uOut.y * under : i == 3 ? NEONR * 0.6 * uNeon.x + NEONB * 0.4 * uNeon.y : uDay * vec3(0.9, 0.85, 0.75) * 0.75;
+    vec3 col = i == 0 ? uSod * 20.0 * uOut.x : i == 1 ? WARM * 2.4 * uOut.y * under : i == 2 ? WARM * 1.9 * uOut.y * under : i == 3 ? NEONR * 2.4 * uNeon.x + NEONB * 1.6 * uNeon.y : uDay * vec3(0.9, 0.85, 0.75) * 0.75;
     if (dot(col, col) < 1e-12) continue;
     vec3 v = at - Ps;
     float d2 = dot(v, v);
@@ -277,10 +291,19 @@ void groundAt(vec3 G, vec3 D, float t) {
   if (lot > 0.0 && abs(G.x) < 2.6) {
     float track = abs(abs(G.x) - 0.82);
     sfAlb *= 1.0 - 0.38 * (1.0 - smoothstep(0.09, 0.19, track)) * grit;
-    if (abs(G.z + 7.95) < 0.14) {
-      sfAlb = vec3(0.21) * (0.14 + 0.86 * step(0.55, fract(G.x * 7.0)));
-      sfMetal = 0.33;
+    float gz = abs(G.z + 7.95);
+    if (gz < 0.14) {
+      // The drain grate: worn steel bars over dark slots.
+      float bar = step(0.55, fract(G.x * 7.0));
+      sfAlb = vec3(0.4, 0.39, 0.36) * (0.2 + 0.8 * bar);
+      sfMetal = 0.25 * bar;
       sfRough = 0.4;
+      wet = 0.0;
+    } else if (gz < 0.2) {
+      // A pale steel frame holds the grate in the concrete.
+      sfAlb = vec3(0.46, 0.45, 0.42) * (0.8 + 0.3 * grit);
+      sfMetal = 0.5;
+      sfRough = 0.38;
       wet = 0.0;
     }
   }

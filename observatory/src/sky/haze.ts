@@ -1,19 +1,19 @@
 // Load order: setup runs first.
 import '../setup.ts';
 // The haze amount is copied from railgun/src/sky/k2-haze.glsl.
-// The night colours come from railgun/src/sky/sun.ts.
 import { BackSide, Color, FogExp2, Mesh, ShaderChunk, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } from 'three';
 import { disposeTree, onLeave, scene } from '../setup.ts';
+import { SKY } from '../../../shared/sky.js';
 
 /* ---------- the night air: a moonless sky, a faint horizon glow, low haze ---------- */
 // Linear colours.
 // The zenith is near black.
 // The horizon glows a little.
-export const ZENITH = new Color(0.0035, 0.0048, 0.011);
-export const HORIZON = new Color(0.022, 0.024, 0.034);
+export const ZENITH = new Color(0.0013, 0.0022, 0.009);
+export const HORIZON = new Color(0.097, 0.102, 0.176);
 // The night haze holds faint, cool moonlight.
 // So the mist in the valleys glows a little and shows their depth.
-export const HAZE_C = new Color(0.046, 0.054, 0.078);
+export const HAZE_C = new Color(0.065, 0.079, 0.129);
 // Haze density at the valley floor, per metre.
 const HAZE_D = 0.003;
 // The haze thins by e every 40 m of height.
@@ -55,7 +55,6 @@ scene.fog = fog;
 
 // The sky shell sits inside the star shell.
 // The stars add over it.
-// The gradient follows Railgun's bare sky: zenith to horizon, a low band.
 // The dusk sets these.
 // At night they hold the night values.
 // uWarm is the sunset glow, black at night.
@@ -63,19 +62,18 @@ scene.fog = fog;
 // uGlow shapes the glow: x is its spread round the sun, in radians.
 // y is how fast it fades with height.
 // The golden hour spreads it wider and higher.
-// uRidge is the late sun on the far ridges, black after the golden hour.
 // uLift and uTown are the Sky row's light pollution, from core/skyctl bortleGlow.
 // uLift lifts the whole night sky; uTown lights four valley towns.
 export const skyU = {
   uZen: { value: ZENITH.clone() }, uHor: { value: HORIZON.clone() },
   uWarm: { value: new Color(0, 0, 0) }, uSun: { value: new Vector3(-1, 0, 0) },
-  uGlow: { value: new Vector2(0.75, 10) }, uRidge: { value: new Color(0, 0, 0) },
+  uGlow: { value: new Vector2(0.75, 10) },
   uLift: { value: 0 }, uTown: { value: new Vector4() },
 };
 // The sky's colour in direction d.
-// The far ridges share it.
-// So they fade into the sky behind them.
+// Cloud deck samples the same sky.
 export const SKY_GLSL = /* glsl */`
+${SKY}
 uniform vec3 uZen, uHor, uWarm, uSun;
 uniform vec2 uGlow;
 uniform float uLift;
@@ -88,14 +86,13 @@ const vec4 TOWN_W = vec4(0.10, 0.07, 0.12, 0.06);
 const vec3 TOWN_C = vec3(0.020, 0.011, 0.005);
 vec3 skyColor(vec3 d) {
   float up = max(d.y, 0.0);
-  vec3 col = mix(uHor, uZen, pow(up, 0.45));
-  // The glow gathers in a thin band on the horizon.
-  col = mix(col, uHor * 1.15, exp(-up * 14.0) * 0.55);
+  vec3 col = skDusk(d, uSun, uZen, mix(uZen, uHor, 0.12), uHor, uHor * 0.29);
   // Light pollution: a warm lift, stronger low; light domes over the towns.
   // In a dark sky both are zero, so the branch is skipped.
   if (uLift > 0.0 || uTown.x > 0.0) {
     col += uLift * vec3(0.010, 0.008, 0.006) * (0.35 + 0.65 * exp(-up * 3.0));
-    float az = atan(d.x, -d.z);
+    // The cloud deck samples straight up. The zenith has no azimuth.
+    float az = up > 0.99999 ? 0.0 : atan(d.x, -d.z);
     az += az < 0.0 ? 6.2831853 : 0.0;
     vec4 da = (vec4(az) - TOWN_AZ) / TOWN_W;
     vec4 dome = uTown * exp(-da * da) * exp(-up * 9.0);

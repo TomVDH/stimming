@@ -4,6 +4,8 @@ title: 'Cauldron: ingredient selection tray'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-27T22:56:59Z
 updated_at: 2026-11-29T05:21:25Z
 parent: stimming-fskg

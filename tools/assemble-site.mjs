@@ -6,7 +6,6 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PUBLIC_NESTED_HTML = [
-  'drone/zd1000/wash/index.html',
   'eastvan/postcard/index.html',
   'observatory/sim.html',
   'sonder/next.html',
@@ -20,8 +19,11 @@ const ROOT_FILES = ['toys.json', 'series.json', '.nojekyll'];
 const SITE_FOLDERS = ['credits', 'shared'];
 const SOURCE_DIRS = new Set(['src', 'node_modules']);
 const TOY_DEV_DIRS = new Set(['archive', 'protos', 'dev', 'stages']);
-// Toys that run on a local server only: their folders never reach the site.
-export const LOCAL_ONLY = new Set(['havoc']);
+// Only the main shelf reaches the site: a version and no archive mark.
+// `shelf()` in tools/rawindex.mjs lists the same toys.
+export const onShelf = (toy) => Boolean(toy.version && !toy.archive);
+// The public toys that stand inside the folder of a toy off the shelf.
+export const PUBLIC_PARTS = ['eastvan/postcard'];
 const INDEX_PREFIX = '<!doctype html>\n<html lang="en">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n';
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
 
@@ -66,12 +68,12 @@ export function planSite(root) {
     }
   };
 
-  for (const id of Object.keys(toys).sort()) {
+  for (const id of Object.keys(toys).filter((key) => onShelf(toys[key])).sort()) {
     const folder = join(root, id);
-    if (LOCAL_ONLY.has(id)) continue;
     if (!isFile(join(folder, 'index.html'))) { skippedToys.push(id); continue; }
     walk(folder, id, 'toy');
   }
+  for (const part of PUBLIC_PARTS) if (existsSync(join(root, part))) walk(join(root, part), part, 'toy');
   for (const folder of SITE_FOLDERS) {
     if (existsSync(join(root, folder))) walk(join(root, folder), folder, folder);
   }

@@ -4,6 +4,8 @@ title: 'Fireworks: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-12-07T00:40:48Z
 updated_at: 2026-12-07T02:14:49Z
 parent: stimming-3s8z

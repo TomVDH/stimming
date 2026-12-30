@@ -5,36 +5,31 @@
 <meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>East Van</title>
-<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<script>
+// Start local View previews in Dev before the shell reads the URL.
+{
+  const url = new URL(location.href), q = url.searchParams;
+  const from = document.referrer && new URL(document.referrer);
+  const leavingDev = from && from.origin === url.origin && from.pathname === url.pathname && from.searchParams.has('dev');
+  if (!leavingDev && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && ['6', 'view'].includes(q.get('at')) && !q.has('dev') && !q.has('play')) {
+    q.set('dev', '');
+    history.replaceState(history.state, '', url);
+  }
+}
+</script>
+<style>html { background: oklch(0.14 0.02 280); }</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="alley-view.css">
 <style>
-html, body { margin: 0; height: 100%; background: oklch(0.14 0.02 280); overflow: hidden; }
-body { font: 500 13px/1 "B612", system-ui, sans-serif; color: oklch(0.92 0.01 280); }
-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.top { position: fixed; left: 14px; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; gap: 10px; align-items: center; }
-.name { font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; color: inherit; text-decoration: none; }
-.name:hover, .name:focus-visible { opacity: 1; }
-.seg { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: oklch(0.18 0.02 280 / 0.72); backdrop-filter: blur(8px); }
-.seg button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; border-radius: 999px; padding: 9px 13px; min-height: 34px; cursor: pointer; }
-.seg button[aria-pressed="true"] { background: oklch(0.93 0.02 90); color: oklch(0.2 0.03 280); }
-.seg button:focus-visible { outline: 2px solid oklch(0.85 0.12 85); outline-offset: 1px; }
-.foot {
-  position: fixed; left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  display: flex; justify-content: space-between; gap: 12px; pointer-events: none; opacity: 0.78;
-  text-shadow: 0 1px 6px oklch(0.1 0.02 280 / 0.7);
-}
-.read { font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* The credit sits under the place buttons, so the two never overlap. */
-.credit { position: fixed; right: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); max-width: 46vw; text-align: right; font-size: 11px; line-height: 1.3; color: inherit; opacity: 0.6; }
-.credit:hover, .credit:focus-visible { opacity: 1; }
-[hidden] { display: none !important; }
-.keys kbd { font: inherit; font-weight: 700; padding: 2px 5px; border-radius: 4px; background: oklch(0.2 0.02 280 / 0.7); margin-left: 8px; }
-@media (max-width: 640px) {
-  .keys { display: none; }
-  .top .name { display: none; }
-  .seg button { padding: 9px 8px; font-size: 12px; }
-  /* On a phone the credit sits above the readout, clear of the buttons. */
-  .credit { top: auto; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); left: 14px; right: 14px; max-width: none; text-align: left; }
-}
+:root { --stage: oklch(0.14 0.02 280); }
+.stage--eastvan > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+/* The View waits behind the walk until its first picture is ready. */
+#view { visibility: hidden; }
+.in-view #view { visibility: visible; }
+/* The hour belongs to the View. */
+body:not(.in-view) .sg-bar .sg-main { display: none; }
+.note { position: absolute; left: 50%; top: 50%; z-index: 2; translate: -50% -50%; margin: 0; font: 500 14px/1.35 "B612", system-ui, sans-serif; color: oklch(0.94 0.008 275); text-shadow: var(--halo); }
 </style>
 <script type="importmap">
 {
@@ -54,23 +49,35 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 </script>
 </head>
 <body>
-<canvas id="c" aria-label="East Van house lot"></canvas>
-<div class="top">
-  <a class="name" href="../index.html?lab" aria-label="Back to the Lab">East Van</a>
-  <div class="seg" id="stops" role="group" aria-label="Place"></div>
-  <div class="seg"><button type="button" id="solo" aria-pressed="false">Solo</button></div>
+<div class="wrap">
+  <main>
+    <div class="stage stage--eastvan" id="stage" tabindex="0" role="application" aria-label="East Van in six stops: a house, its yard, the back lane, the run of the lane, a block of Commercial Drive, and an alley that looks at downtown Vancouver.">
+      <canvas id="c" aria-hidden="true"></canvas>
+      <div id="view"></div>
+      <p class="note" id="note" role="status" hidden></p>
+      <p class="fail" hidden>East Van did not load. Load the page again.</p>
+    </div>
+  </main>
+  <section class="about" aria-labelledby="toy-name">
+    <h1 class="display" id="toy-name">East Van</h1>
+    <div class="vignette" hidden></div>
+  </section>
 </div>
-<a class="credit" id="credit" href="https://opendata.vancouver.ca/pages/licence/" target="_blank" rel="noopener" hidden>Contains information licensed under the Open Government Licence – Vancouver · Building tags and places © OpenStreetMap contributors (ODbL)</a>
-<div class="foot">
-  <span class="read" id="read"></span>
-  <span class="keys"><kbd>CLICK</kbd> poke <kbd>DRAG</kbd> turn <kbd>SCROLL</kbd> zoom <kbd>1–5</kbd> place <kbd>S</kbd> solo</span>
-</div>
-<script type="module">
+<script>
+// One lost file stops the whole page. It loads again twice, then the fail line shows.
+function lost() {
+  const key = 'stimming.eastvan.lost', n = +(sessionStorage.getItem(key) ?? 0);
+  if (n < 2) { sessionStorage.setItem(key, n + 1); setTimeout(() => location.reload(), 500); return; }
+  sessionStorage.removeItem(key);
+  document.querySelector('#stage .fail').hidden = false;
+}
+</script>
+<script type="module" onerror="lost()">
 // East Van: the Toy-town house lot. town.js builds it; lens.js draws it.
 // This page owns the camera, the pointer and the frame loop.
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { pixelRatio, whenVisible, css, reduced, idle } from '../shared/stim.js';
+import { pixelRatio, whenVisible, css, reduced, idle, initPage, onQuality } from '../shared/stim.js';
 import { buildTown, buildStage, buildModule, signsReady } from './town.js';
 import { wireY } from './lot.js';
 import * as house from './modules/house.js';
@@ -81,8 +88,11 @@ import * as drive from './modules/drive.js';
 import { houseLife, laneLife, runLife, buildCrow } from './life.js';
 import { layWalk, near, stopWorld, fitDistance, sunBox } from './walk.js';
 import { createLens } from './lens.js';
+import { STOPS as HOURS, clockText } from './hour.js';
+import { SKIES } from './weather.js';
+import { takeStored, viewRows } from './view-dev.js';
 
-const canvas = document.getElementById('c'), read = document.getElementById('read');
+const canvas = document.getElementById('c');
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /* ---------- sky: a dusk gradient behind the plinth ---------- */
@@ -150,19 +160,56 @@ function place(i) {
   m.setShown(show);
   m.setActive(show && near(cur, WALK.length).includes(i));
   boundsZoom();
-  setCredit();
-}
-// The Drive is built from city data: its licence asks for this credit
-// whenever any of that data is on screen.
-function setCredit() {
-  const d = built[WALK.findIndex(([m]) => m.ID === 'drive')];
-  document.getElementById('credit').hidden = !(inCorner || (d && d.shown));
 }
 
 /* ---------- the Corner: the disc round Commercial and East 4th ---------- */
 // It is a place of its own, outside the walk. It loads on the first visit.
 const CORNER = { at: [0, 4, 0], yaw: -Math.PI / 2 + 0.38, pitch: 0.72, w: 130, tall: 122, h: 78, band: 24, range: 64 };
 let corner = null, inCorner = false;
+
+/* ---------- the View: the alley that looks at downtown ---------- */
+// It is stop 6, with a canvas and a renderer of its own. The walk's loop sleeps while it shows.
+const viewEl = document.getElementById('view'), told = {
+  hour: h => showHour(h), sky: s => showSky(s), camera: pov => showCamera(pov),
+  showSedan: () => ui.setting('scene.sedan')?.set(true, true),
+}, note = document.getElementById('note');
+let opening = null, viewer = null, inView = false;
+function say(text) { note.textContent = text; note.hidden = !text; }
+function showView(on) {
+  inView = on;
+  document.body.classList.toggle('in-view', on);
+  viewer?.show(on && visible);
+  setBar();
+}
+/** Loads the View's code. A server can drop one of its many files, so it tries three times. */
+async function loadView() {
+  for (let n = 1; ; n++) {
+    try { return await import(n === 1 ? './alley-view.js' : `./alley-view.js?try=${n}`); } catch (err) { if (n === 3) throw err; }
+    await new Promise(done => setTimeout(done, 400 * n));
+  }
+}
+async function goView() {
+  const ticket = ++wantGo;
+  if (inView) return;
+  if (!viewer) say('Loading the View');
+  try {
+    viewer = await (opening ||= loadView().then(m => m.openAlley(viewEl, { told })));
+  } catch (err) {
+    // A failed load can try again on the next visit.
+    opening = null;
+    console.error(err);
+    if (ticket !== wantGo) return;
+    say(/import|fetch|load/i.test(err.message) ? 'The View did not load. Pick View to try again.' : 'The View did not start. It needs WebGPU or WebGL2.');
+    // A page that opened on the View still needs a place to stand.
+    if (!built.some(Boolean)) await goTo(cur, { snap: true, keep: true });
+    return;
+  }
+  // A later key press wins. The View then rests until it is asked for.
+  if (ticket !== wantGo) { if (!inView) viewer.show(false); return; }
+  say('');
+  gliding?.kill(); gliding = null;
+  showView(true);
+}
 
 /* ---------- camera state ---------- */
 const view = { yaw: 0.5, pitch: 0.3, zoom: 1, ty: 0.5, tp: 0.3, tz: 1, fit: 50, zmax: 1.9 };
@@ -194,10 +241,13 @@ function fitSunTo(idx) {
 function activate(i) {
   built.forEach((m, j) => place(j));
   fitSunTo(solo ? [i] : near(i, WALK.length));
-  setCredit();
 }
-function setButtons() {
-  for (const b of document.getElementById('stops').children) b.setAttribute('aria-pressed', String(inCorner ? b.dataset.v === 'corner' : +b.dataset.v === cur));
+function setBar() {
+  if (!inCorner) ui.choice.set(inView ? 'view' : String(cur));
+  ui.action('solo').hidden = inView || inCorner;
+  ui.action('solo').pressed = solo;
+  for (const verb of ['time', 'weather']) ui.action(verb).hidden = !inView;
+  ui.slider.disabled = !inView;
 }
 function aimAt(st, snap) {
   stop = st;
@@ -223,21 +273,24 @@ function aimAt(st, snap) {
 }
 // The next modules along build in idle time, once the camera rests.
 function buildAhead() {
-  if (inCorner) return;
+  if (inCorner || inView) return;
   for (const j of [cur + 1, cur - 1, cur + 2, cur - 2]) if (j >= 0 && j < WALK.length && !built[j]) idle().then(() => build(j).catch(() => {}));
 }
 // Goes to module i of the walk: builds it and its neighbours first.
 // The camera goes as soon as module i stands; its neighbours follow.
-async function goTo(i, { snap = false } = {}) {
+async function goTo(i, { snap = false, keep = false } = {}) {
   i = Math.max(0, Math.min(WALK.length - 1, i));
   const ticket = ++wantGo;
+  if (!keep) say('');
   try { await build(i); } catch { return; }
   // A later key press wins.
   if (ticket !== wantGo) return;
+  // The View has no path to the walk, so the camera does not glide from it.
+  snap ||= inView;
+  if (inView) showView(false);
   inCorner = false; cur = i;
-  soloBtn.disabled = false;
   activate(i);
-  setButtons();
+  setBar();
   aimAt(STOPS[i], snap);
 }
 async function goCorner() {
@@ -246,29 +299,62 @@ async function goCorner() {
   await signsReady;
   corner ||= buildTown(sky, [parts]);
   if (ticket !== wantGo) return;
+  if (inView) showView(false);
   inCorner = true;
-  setCredit();
-  setButtons();
-  soloBtn.disabled = true;
+  setBar();
   aimAt(CORNER, true);
 }
 // Solo shows one module alone. It does nothing on the Corner.
 function toggleSolo() {
-  if (inCorner) return;
+  if (inCorner || inView) return;
   solo = !solo;
-  soloBtn.setAttribute('aria-pressed', String(solo));
   activate(cur);
   boundsZoom();
+  setBar();
   wake();
 }
 
-/* ---------- place buttons ---------- */
-const stopsEl = document.getElementById('stops'), soloBtn = document.getElementById('solo');
-soloBtn.addEventListener('click', toggleSolo);
+/* ---------- the bar and the Dev sheet: Signal Stim ---------- */
 // The Corner is off the walk for now (Tom, 2026-11-14). Only ?dev reaches it.
 const DEV = new URLSearchParams(location.search).has('dev');
-stopsEl.innerHTML = WALK.map(([, , label], i) => `<button type="button" data-v="${i}">${label}</button>`).join('');
-stopsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) (b.dataset.v === 'corner' ? goCorner() : goTo(+b.dataset.v)); });
+const rows = viewRows();
+let hourNow = '', skyNow = 'clear';
+const ui = initPage({ id: 'eastvan', silent: true, bar: {
+  choice: { label: 'Place', value: '0', onPick: v => (v === 'view' ? goView() : goTo(+v)),
+    options: [...WALK.map(([, , label], i) => ({ value: String(i), label, key: String(i + 1) })), { value: 'view', label: 'View', key: String(WALK.length + 1) }] },
+  actions: [
+    { verb: 'solo', label: 'Solo', key: 's', onPress: () => toggleSolo() },
+    { verb: 'time', label: 'Time', tray: { title: 'Time of day', get: () => hourNow, onPick: v => viewer?.goTo(HOURS[v]),
+      options: [['dawn', 'Dawn'], ['noon', 'Noon'], ['golden', 'Golden'], ['dusk', 'Dusk'], ['night', 'Night']].map(([value, label]) => ({ value, label })) } },
+    { verb: 'weather', label: 'Clear', tray: { title: 'Weather', get: () => skyNow, onPick: v => viewer?.setSky(SKIES[v]),
+      options: [['clear', 'Clear'], ['clouds', 'Clouds'], ['fog', 'Fog'], ['rain', 'Rain']].map(([value, label]) => ({ value, label })) } },
+  ],
+  slider: { label: 'Hour', min: 0, max: 23.99, step: 0.01, value: HOURS.golden, onInput: h => viewer?.goTo(h, true) },
+  quality: true,
+  reset: () => { if (inView) viewer.home(); else if (!inCorner) aimAt(STOPS[cur], false); },
+  help: [['click', 'Poke an object', 'Walk'], ['drag', 'Turn', 'Walk'], ['scroll', 'Zoom', 'Walk'], ['S', 'Show one stop alone', 'Walk'], ['drag', 'Look round', 'View'], ['1 to 6', 'Go to a stop', 'Place'], ['← →', 'Next or last stop', 'Place']],
+  dev: rows,
+} });
+takeStored(ui, rows);
+const SKY_NAMES = { clear: 'Clear', clouds: 'Clouds', fog: 'Fog', rain: 'Rain' };
+/** The View says its hour; the bar shows it. */
+function showHour(h) {
+  hourNow = Object.keys(HOURS).find(k => Math.abs(HOURS[k] - h) < 0.01) ?? '';
+  ui.slider.set(h);
+  ui.setting('daytime.hour').set(h);
+  ui.action('time').label = clockText(h);
+  for (const input of document.querySelectorAll('.sg-slider input[max="23.99"]')) input.setAttribute('aria-valuetext', clockText(h));
+}
+/** The View says its weather; a mix from the Dev rows has no name. */
+function showSky({ storm, fog, sequence }) {
+  skyNow = sequence ? '' : Object.keys(SKIES).find(k => SKIES[k].storm === storm && SKIES[k].fog === fog) ?? '';
+  ui.setting('weather.storm').set(storm);
+  ui.setting('weather.fog').set(fog);
+  ui.action('weather').label = SKY_NAMES[skyNow] ?? 'Weather';
+}
+/** The View says its camera; the Dev rows show it. */
+const showCamera = pov => { for (const k in pov) ui.setting(`cam.${k}`)?.set(pov[k]); };
+onQuality(() => { resize(); wake(); });
 
 function resize() {
   const w = Math.max(2, canvas.clientWidth || innerWidth), h = Math.max(2, canvas.clientHeight || innerHeight);
@@ -349,22 +435,22 @@ canvas.addEventListener('pointercancel', () => { drag = null; });
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (gliding) return; view.tz = clamp(view.tz * Math.exp(e.deltaY * 0.0012), 0.45, view.zmax); wake(); }, { passive: false });
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const n = +e.key;
-  if (e.key >= '1' && e.key <= '9' && n <= WALK.length) goTo(n - 1);
-  else if (e.key === '0' && DEV) goCorner();
-  else if (e.key === 'ArrowRight') goTo(inCorner ? WALK.length - 1 : cur + 1);
-  else if (e.key === 'ArrowLeft') goTo(inCorner ? WALK.length - 1 : cur - 1);
-  else if (e.key.toLowerCase() === 's') toggleSolo();
+  // A slider keeps its own arrow keys.
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.target.closest?.('.sg-ui')) return;
+  if (e.key === '0' && DEV) goCorner();
+  // The View stands after the last module of the walk.
+  else if (e.key === 'ArrowRight') { if (!inCorner && cur === WALK.length - 1) goView(); else if (!inView) goTo(inCorner ? WALK.length - 1 : cur + 1); }
+  else if (e.key === 'ArrowLeft') goTo(inCorner || inView ? WALK.length - 1 : cur - 1);
 });
 
 /* ---------- frame loop ---------- */
-let raf = 0, visible = true, lastInput = performance.now(), last = 0, fps = 60, readAt = 0;
+let raf = 0, visible = true, lastInput = performance.now(), last = 0;
 function frame(now) {
   raf = 0;
   // A wake can stamp a time just after this frame's, so dt keeps a floor.
   const dt = Math.min(0.1, Math.max(1 / 240, (now - last) / 1000 || 0.016));
   last = now;
-  fps = lerp(fps, 1 / dt, 0.08);
   const d = aim();
   if (inCorner && corner) {
     corner.update(now / 1000, dt);
@@ -376,26 +462,26 @@ function frame(now) {
     crow.update(now / 1000);
     lens.render(stage.scene, cam, d, built.flatMap(m => (m ? m.noInk : [])));
   }
-  if (now - readAt > 300) {
-    readAt = now;
-    read.textContent = `${Math.round(fps)} fps · ${renderer.info.render.calls} calls · ${(renderer.info.render.triangles / 1000).toFixed(1)}k tris`;
-  }
   // The loop sleeps 60 s after the last input.
-  if (visible && now - lastInput < 60000) raf = requestAnimationFrame(frame);
+  if (visible && !inView && now - lastInput < 60000) raf = requestAnimationFrame(frame);
 }
 function wake() {
   lastInput = performance.now();
-  if (!raf && visible) { last = lastInput; raf = requestAnimationFrame(frame); }
+  if (!raf && visible && !inView) { last = lastInput; raf = requestAnimationFrame(frame); }
 }
-whenVisible(canvas, on => { visible = on; if (on) wake(); });
+whenVisible(canvas, on => { visible = on; if (on) wake(); if (inView) viewer?.show(on); });
 // The pane can open at zero size, so the canvas itself reports its size.
 new ResizeObserver(() => { resize(); wake(); }).observe(canvas);
 resize();
 // With ?dev the walk's state is open to the console.
 if (new URLSearchParams(location.search).has('dev')) window.eastvan = { built, PLACED, STOPS, goTo, aimAt, pokeList, stage };
-// ?dev&at=corner opens the Corner; ?at=2 opens module 2, counted from 1.
+setBar();
+sessionStorage.removeItem('stimming.eastvan.lost');
+// ?dev&at=corner opens the Corner; ?at=2 opens module 2, counted from 1; ?at=6 opens the View.
 const at = new URLSearchParams(location.search).get('at');
-if (DEV && (at === 'corner' || at === 'drive')) goCorner(); else goTo(Math.max(0, (+at || 1) - 1), { snap: true });
+if (DEV && (at === 'corner' || at === 'drive')) goCorner();
+else if (at === 'view' || +at === WALK.length + 1) { cur = WALK.length - 1; goView(); }
+else goTo(Math.max(0, (+at || 1) - 1), { snap: true });
 </script>
 </body>
 </html>

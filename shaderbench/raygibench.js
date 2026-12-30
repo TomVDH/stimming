@@ -2,6 +2,7 @@
 // The room, the lights and the camera are probegibench.js's own, in WGSL.
 // It draws while samples arrive, then holds still. Dragging the picture turns the camera.
 import { makeRayGI } from '../shared/raygi.js';
+import { dragOn } from './drag.js';
 
 const LAMP = [2.9, 1.9, -2.6];
 // The probe grid makes no sky light, so a ray that leaves the room gives none here.
@@ -171,15 +172,11 @@ export async function make(canvas, ctx) {
   const step = () => { raf = 0; if (shown && draw()) kick(); };
   const kick = () => { if (shown && !raf) raf = requestAnimationFrame(step); };
 
-  let held = false;
-  canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!held) return;
-    vals.yaw = Math.max(-40, Math.min(40, vals.yaw - e.movementX * 0.15));
+  dragOn(canvas, dx => {
+    vals.yaw = Math.max(-40, Math.min(40, vals.yaw - dx * 0.15));
     ctx.view({ yaw: vals.yaw });
     kick();
   });
-  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { held = false; });
 
   return {
     /** Sizes the canvas to w x h CSS pixels. */

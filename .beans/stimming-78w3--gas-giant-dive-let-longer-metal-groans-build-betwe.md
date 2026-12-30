@@ -4,6 +4,8 @@ title: 'Gas giant dive: let longer metal groans build between quiet stretches'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T21:49:41Z
 updated_at: 2026-12-22T21:52:25Z
 parent: stimming-xznd

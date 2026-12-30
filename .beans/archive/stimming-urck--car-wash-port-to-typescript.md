@@ -4,6 +4,8 @@ title: 'Car wash: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-07T02:55:06Z
 updated_at: 2026-12-07T03:21:37Z
 parent: stimming-3s8z

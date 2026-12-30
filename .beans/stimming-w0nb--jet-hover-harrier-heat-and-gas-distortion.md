@@ -4,6 +4,8 @@ title: 'Jet hover: Harrier heat and gas distortion'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-20T11:05:12Z
 updated_at: 2026-12-20T11:10:46Z
 parent: stimming-ay6n

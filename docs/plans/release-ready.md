@@ -2,6 +2,8 @@
 
 Status: done · Bean: `stimming-jfwe`
 
+Replaced by `docs/build/finish-toy.md`. Kept as the record of the audit and the question sheet.
+
 Bean: `stimming-jfwe` (epic `stimming-3s8z`). Written 2026-11-16.
 A toy gets the approved label only when it passes every item on this list. Tom gives the label; nothing else does.
 Each item comes from a rule that already exists. The source column names that rule. This page adds no new rule, except the Attributions section in the toy doc.
@@ -16,14 +18,14 @@ Each item comes from a rule that already exists. The source column names that ru
 | 4 | Stack and build | The toy doc names the stack type (Sketch, Shader, Environment, Scene, Compute), the renderer tier, each library with its version, the shared modules, and how the toy is built: passes, sims, key techniques. The type matches the toy, or the doc names the planned move. | [code-health.md](../code-health.md) Stack types, [stack.md](../stack.md), [stack-types.md](stack-types.md) |
 | 5 | Importmap | The page carries the importmap word for word. The WebGPU toys (Galaxy, Fire, Ink Water, Spark wheel, Cauldron) carry the 0.186.1 map. A page that imports no library needs none. No library outside the set, unless Tom named it. | `AGENTS.md` Conventions, [stack.md](../stack.md) |
 | 6 | Attributions | The toy doc lists every outside source: libraries and their licences, data (maps, datasets), audio files, fonts, models, textures, and shader techniques or papers the toy adapts. Each row gives the source, the licence, and whether credit must show on screen. An unknown licence blocks the label. | This page (see Attributions below) |
-| 7 | Signal Stim | The toy passes one `bar` spec to `initPage`. Settings holds only what anyone playing may want; tuning sits in `dev` rows under `?dev`. The bar works at each size in item 14. | [bar-v3.md](bar-v3.md) (What a toy does, The bar, Sheets) |
+| 7 | Signal Stim | The toy passes one `bar` spec to `initPage`. Settings holds only what anyone playing may want; tuning sits in `dev` rows under `?dev`. The bar works at each size in item 14. | [bar-v3.md](../reference/bar.md) (What a toy does, The bar, Sheets) |
 | 8 | Bar answered | Tom has answered the toy's questions in the question sheet below: what stays, what moves to Settings or Dev, what is missing, what goes. The bar matches his answers. | This page (Question sheet) |
 | 9 | `toys.json` | The entry has every field in order, with `name`, `nl`, `ipa`, `tag`, `tagNl`, `accent` and `series` set. Tom sets the Dutch words and the mottos. | `AGENTS.md` (`toys.json` shape, Series) |
 | 10 | Still | `shared/stills/<id>.webp` exists and shows the toy as it looks now. | `AGENTS.md` (Stills) |
 | 11 | Load progress | A heavy toy reports real progress with `stage()` and `buildSteps(n)`. Heavy: a Scene, Compute or Environment toy, or a toy that fetches or bakes assets before its first frame. A light toy may keep the shell default. | `AGENTS.md` (The intro is the preloader), [loading.md](loading.md) |
 | 12 | Sound | Sound is muted by default, starts after a gesture, and goes through `audioKit()` or the shell's `sound`, so the stored choice and sleep hold. A toy with no sound has `sound: false` in `toys.json`. | `AGENTS.md` Conventions, [modularize.md](modularize.md) step 1 |
 | 13 | Reduced motion | The toy reads `prefers-reduced-motion` and changes what moves. The doc says what changes. | `AGENTS.md` Conventions, [stack.md](../stack.md) rule 4 |
-| 14 | Runtime QA | Recorded and dated in the toy doc: 30 fps or better at 1280 px and on a phone; toy files within the scale budget (under 2.5 MB recommended, 5 MB comfortable max, up to 7.5 to 10 MB for S-tier or statement pieces); the loop stops when hidden, and stops when idle unless Tom accepts the toy's idle motion (G4); a clean console on load and after every control; the bar at 1280, 375 x 812 and 812 x 375. | `AGENTS.md` Process and Conventions, [code.md](../standards/code.md), [bar-v3.md](bar-v3.md) |
+| 14 | Runtime QA | Recorded and dated in the toy doc: 30 fps or better at 1280 px and on a phone; toy files within the scale budget (under 2.5 MB recommended, 5 MB comfortable max, up to 7.5 to 10 MB for S-tier or statement pieces); the loop stops when hidden, and stops when idle unless Tom accepts the toy's idle motion (G4); a clean console on load and after every control; the bar at 1280, 375 x 812 and 812 x 375. | `AGENTS.md` Process and Conventions, [code.md](../standards/code.md), [bar-v3.md](../reference/bar.md) |
 | 15 | Sign-off | Tom puts `data-done` on the intro and the menu `<li>`. The approved label is version `"2.0"` in `toys.json`; only Tom sets it (Tom, 2026-11-16, G0). | `AGENTS.md` (`data-done`), [ports.md](ports.md) Rules |
 
 ### Rules for the list
@@ -53,7 +55,7 @@ One row per outside source:
 
 ## New toys
 
-More toys come ([toy-shortlist.md](../toy-shortlist.md)). Each new toy meets this list from its first commit ([guides/new-toy.md](../guides/new-toy.md)):
+More toys come ([toy-shortlist.md](../toy-shortlist.md)). Each new toy meets this list from its first commit ([build/new-toy.md](../build/new-toy.md)):
 
 1. Its bean names the stack type before the first line of code ([code-health.md](../code-health.md)).
 2. Its toy doc starts with the toy, from the template, Attributions included. Every outside source goes into the doc in the commit that adds it.

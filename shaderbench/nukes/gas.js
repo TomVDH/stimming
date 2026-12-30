@@ -18,6 +18,8 @@ export function makePasses(THREE, renderer) {
   return {
     material: (fragmentShader, uniforms) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader, uniforms, depthTest: false, depthWrite: false }),
     draw(material, target) { mesh.material = material; renderer.setRenderTarget(target); renderer.render(mesh, cam); },
+    /** Builds the materials' programs off the main thread, where the browser can. */
+    compile: materials => Promise.all(materials.map(m => { mesh.material = m; return renderer.compileAsync(mesh, cam); })),
     renderer,
     dispose() { geo.dispose(); },
   };
@@ -377,7 +379,7 @@ export function makeGas(THREE, P, { nr = 256, ny = 512, cell = 14, levels = 5, s
   }
 
   return {
-    u, nr, ny, cell, step, clear,
+    u, nr, ny, cell, step, clear, materials: Object.values(m),
     /** The live grids, for a test's readback. */
     grids: () => ({ vel: vel[0], dye: dye[0], prs: prs[0][0], div: div[0] }),
     /** Writes the flow's sources now into the div grid, for a test. They are near 0 after a step. */

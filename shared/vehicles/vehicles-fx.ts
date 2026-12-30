@@ -6,6 +6,8 @@ const D = { mirror: 0.45, trace: 0, rays: 0.4, inside: 0.55, lamps: 2.4, beam: 1
 
 export const VEHICLES_FX = {
   id: 'vehicles', group: 'Vehicles', defaults: D,
+  // Only the cars draw on WebGPU so far.
+  backends: { webgpu: 'vehicles/mirror-tsl.js', webgl2: 'vehicles/index.js' },
   neutral: { mirror: 0, inside: 0, lamps: 0, beam: 0 },
   rows: [
     ['mirror', 'Mirror', 0, 2, 0.01, D.mirror, 'How strongly paint, glass and metal mirror the place around them.'],

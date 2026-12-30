@@ -157,7 +157,7 @@ export async function make(host, ctx) {
       }, knobs, knobs);
       still();
     },
-    dispose() { renderer.dispose(); },
+    dispose() { document.removeEventListener('visibilitychange', kick); renderer.dispose(); },
     show(on) { const was = shown; shown = on; if (on && !was) { lastNow = 0; still(); } kick(); },
     play(on) { playing = on; lastNow = 0; since = 0; drawn = 0; kick(); still(); },
     get playing() { return playing; },

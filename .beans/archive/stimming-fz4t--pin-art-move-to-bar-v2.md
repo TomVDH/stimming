@@ -4,6 +4,8 @@ title: 'Pin art: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pins
 created_at: 2026-11-09T08:18:57Z
 updated_at: 2026-11-09T08:28:04Z
 parent: stimming-i8rd

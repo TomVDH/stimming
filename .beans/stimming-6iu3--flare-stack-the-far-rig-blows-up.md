@@ -4,6 +4,8 @@ title: 'Flare stack: the far rig blows up'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T08:10:18Z
 updated_at: 2026-11-30T09:54:15Z
 ---

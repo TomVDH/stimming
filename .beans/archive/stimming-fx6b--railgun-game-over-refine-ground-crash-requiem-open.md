@@ -4,6 +4,8 @@ title: 'Railgun: game over refine (ground crash, Requiem opening, 2.5 s white ho
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:22:13Z
 updated_at: 2026-11-16T19:54:57Z
 parent: stimming-f793

@@ -3,6 +3,8 @@
 title: 'East Van: Lab tiles for the toy and the postcards'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T16:17:08Z
 updated_at: 2026-11-10T16:17:08Z
 parent: stimming-guw5

@@ -1,6 +1,6 @@
 // Load order: post/chain runs first.
 import '../post/chain.ts';
-import { BufferGeometry, CatmullRomCurve3, Color, DirectionalLight, Float32BufferAttribute, HemisphereLight, Mesh, MeshLambertMaterial, PlaneGeometry, Vector3 } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Color, DataTexture, DirectionalLight, Float32BufferAttribute, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, PlaneGeometry, RepeatWrapping, Vector3 } from 'three';
 import { disposeTree, onLeave, scene } from '../setup.ts';
 
 /* ---------- the land: an alpine peak in boreal forest, the camera's ridge, the road ---------- */
@@ -17,9 +17,9 @@ import { disposeTree, onLeave, scene } from '../setup.ts';
 export const CLEAR = 54;
 // The camera's ridge lies far north of the peak, across a wide forested valley.
 // From there the summit stands on the horizon.
-export const RISE = { x: 0, z: -550 };
+export const RISE = { x: 0, z: -415 };
 // The wide eye stands this high over the ridge.
-export const EYE_H = 27;
+export const EYE_H = 43;
 
 const sstep = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -69,7 +69,7 @@ const PEAK = 220, CAP = 90, FOOT = 520;
 const KNOLLS: [number, number, number, number][] = [[-12, -6, 7, 26], [42, -12, 3.5, 16], [18, 6, -4, 14], [-40, 4, 1.5, 18]];
 
 // The camera's ridge runs east-west to the north.
-const northShape = (x: number, z: number): number => Math.exp(-(((z + 580) / 120) ** 2)) * Math.exp(-((x / 700) ** 2));
+const northShape = (x: number, z: number): number => Math.exp(-(((z - RISE.z + 15) / 73) ** 2)) * Math.exp(-((x / 700) ** 2));
 
 // The land without the camera's ridge.
 function lowLand(x: number, z: number): number {
@@ -91,12 +91,18 @@ function lowLand(x: number, z: number): number {
   // The back country takes broader, deeper ribs.
   const rough = (26 + 16 * sstep(700, 1500, z)) * ridged(x / 120 + 3, z / 120 + 7, 11) * sstep(80, 180, r);
   const fine = 5 * (vnoise(x / 22, z / 22, 3) - 0.5);
+  // Oblique seams divide the north face into slate buttresses.
+  const scarp = sstep(30, 80, -z) * (1 - sstep(125, 240, r));
+  const seam = x + z * 0.41 + (scarp && 9 * vnoise(x / 34, z / 39, 83));
+  const escarpment = scarp && scarp * (18 * ridged(seam / 32, z / 76, 31) + 3 * ridged(seam / 7, z / 18, 15) - 8);
   // Knolls along the crest carry the domes; the ops building sits in the saddle.
   let knolls = 0;
   for (const [kx, kz, kh, kw] of KNOLLS) knolls += kh * Math.exp(-(((x - kx) ** 2 + (z - kz) ** 2) / (kw * kw)));
   knolls *= 1 - sstep(110, 150, r);
   // Rock outcrops break up the summit between the pads.
-  const crag = 6 * ridged(x / 22 + 1, z / 22 + 2, 4) ** 2 * (1 - sstep(100, 140, r));
+  const crag = r > 140 ? 0 : 6 * ridged(x / 22 + 1, z / 22 + 2, 4) ** 2 * (1 - sstep(100, 140, r));
+  const local = peak + moat + valley + rough + fine + knolls + crag + escarpment;
+  if (z < 600) return local;
   // Two forested ridges recede behind the peak, out of the valley mist.
   // The height haze fills the deep land between them, so each ridge reads as a layer.
   const edge = 1 - sstep(1150, 1550, Math.abs(x));
@@ -105,7 +111,7 @@ function lowLand(x: number, z: number): number {
   const crest = 0.6 + 0.55 * ridged(x / 330 + 11, z / 330 + 3, 21);
   const mid1 = 105 * Math.exp(-(((z - 1350) / 170) ** 2)) * (0.7 + 0.3 * Math.sin(x / 310 + 1.3)) * crest * edge;
   const mid2 = 170 * Math.exp(-(((z - 2350) / 240) ** 2)) * (0.65 + 0.35 * Math.sin(x / 430 + 2.4)) * crest * edge;
-  return peak + moat + valley + rough + fine + knolls + crag + mid1 + mid2;
+  return local + mid1 + mid2;
 }
 // The ridge's crest stands this far under the summit.
 // The eye, EYE_H over it, then sees the summit on the horizon.
@@ -121,7 +127,13 @@ function raw(x: number, z: number): number {
   const h = base(x, z);
   const mask = Math.exp(-(((x - 115) / 90) ** 2)) * sstep(-10, -40, z);
   const apron = TOP0 - 6 - 0.6 * Math.max(0, -z - 30);
-  return h + mask * Math.max(0, apron - h);
+  const shelf = h + mask * Math.max(0, apron - h);
+  // Shallow, dipping beds break the smooth slope above the tree line.
+  if (z > -20 || z < -180 || Math.abs(x) > 205) return shelf;
+  const joint = vnoise((x + z * 0.41) / 3.4, z / 5, 301);
+  const bed = (shelf - x * 0.14) / 2.2 + joint * 0.42;
+  const t = bed - Math.floor(bed);
+  return shelf + (sstep(0.4, 0.66, t) - t + joint - 0.5) * 1.45 * sstep(20, 45, -z);
 }
 // The summit's height: the complex's origin.
 export const TOP = raw(0, 0);
@@ -136,6 +148,8 @@ export const PADS = {
   big: pad(-12, -6, 16, 16), classic: pad(42, -12, 8, 8), ops: pad(18, 7, 15, 7.5), east: pad(42, 6, 5, 5),
   north: pad(-36, -16, 4.5, 4.5), dish: pad(-36, 9, 6.5, 6.5), mast: pad(4, -21, 3, 3),
 };
+// The upper floor looks over the saddle to the north.
+PADS.ops.y = PADS.classic.y - 1;
 const PAD_LIST = Object.values(PADS);
 // A pad's edge runs out into the rock over this many metres.
 // A short edge gives a crisp cut face above a pad and a fill bank below it.
@@ -278,8 +292,8 @@ export const SITE = new Vector3(0, TOP, 0);
 /* ---------- the ground's colours ---------- */
 // Linear colours under starlight.
 // Forest floor and meadow, rock, snow, the platform's concrete, the road's banks.
-const MEADOW = new Color(0.05, 0.058, 0.042), ROCK = new Color(0.1, 0.098, 0.096);
-const SCREE = new Color(0.085, 0.08, 0.072), SNOW = new Color(0.2, 0.215, 0.25), GRAVEL = new Color(0.13, 0.13, 0.128);
+const MEADOW = new Color(0.025, 0.042, 0.038), ROCK = new Color(0.067, 0.065, 0.061);
+const SCREE = new Color(0.048, 0.046, 0.041), SNOW = new Color(0.24, 0.26, 0.28), GRAVEL = new Color(0.1, 0.097, 0.09);
 const BANK = new Color(0.12, 0.11, 0.095);
 // Rock shows above this height; meadow and forest below.
 export const TREELINE = TOP - 35;
@@ -288,8 +302,7 @@ export const TREELINE = TOP - 35;
 // They are dense at 0 and sparse at the ends.
 // n0 and n1 are the steps on each side of 0.
 function axis(lo: number, hi: number, n0: number, n1: number): number[] {
-  // Spacing at 0 is a third of the mean spacing.
-  const warp = (u: number) => 0.35 * u + 0.65 * u * u * u;
+  const warp = (u: number) => 0.12 * u + 0.88 * u ** 5;
   const out: number[] = [];
   for (let i = n0; i > 0; i--) out.push(lo * warp(i / n0));
   for (let i = 0; i <= n1; i++) out.push(hi * warp(i / n1));
@@ -297,11 +310,10 @@ function axis(lo: number, hi: number, n0: number, n1: number): number[] {
 }
 
 // One mesh holds all the land in view.
-// Steps are about 4 m at the summit.
-// They grow to about 35 m at the edges.
+// Sub-metre steps at the summit resolve abutments and road banks.
 // The mesh reaches the second ridge behind the peak.
 function landMesh(): BufferGeometry {
-  const xs = axis(-1600, 1600, 140, 140), zs = axis(-700, 2900, 70, 200);
+  const xs = axis(-1600, 1600, 204, 204), zs = axis(-700, 2900, 160, 112);
   const p: number[] = [], idx: number[] = [];
   for (const z of zs) for (const x of xs) p.push(x, hillHeight(x, z), z);
   const row = xs.length;
@@ -316,9 +328,11 @@ function landMesh(): BufferGeometry {
   g.setIndex(idx);
   g.computeVertexNormals();
   // Each vertex takes a colour from its slope, height and facing.
-  const n = g.getAttribute('normal'), col: number[] = [], c = new Color();
+  const n = g.getAttribute('normal'), col: number[] = [], uv: number[] = [], c = new Color();
   for (let i = 0; i < n.count; i++) {
     const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2], ny = n.getY(i), nz = n.getZ(i);
+    // Follow the bedding down steep faces as well as across the terraces.
+    uv.push((x + z * 0.34) / 39, (y + z * 0.63 - x * 0.2) / 26);
     const ragged = (vnoise(x / 18, z / 18, 7) - 0.5) * 24;
     // Steep ground and ground over the treeline is rock.
     const rock = Math.max(sstep(0.8, 0.62, ny), sstep(TREELINE - 6, TREELINE + 10, y + ragged));
@@ -327,35 +341,119 @@ function landMesh(): BufferGeometry {
     // The gullies run downhill, so the noise stretches up and down the slope.
     const gully = vnoise(x / 6, (y + z * 0.2) / 26, 9);
     // The summit round the complex stays clear of snow.
-    const snow = sstep(70, 120, Math.hypot(x, z)) * sstep(TREELINE + 12, TOP - 8, y) * sstep(-0.2, -0.55, nz) * sstep(0.62, 0.74, gully) * sstep(0.35, 0.6, ny);
-    c.lerp(SNOW, snow * 0.7);
+    const snow = sstep(55, 89, Math.hypot(x, z)) * sstep(TREELINE - 25, TREELINE + 5, y) * sstep(0.1, -0.43, nz) * sstep(0.56, 0.74, gully) * sstep(0.48, 0.7, ny);
+    const fracture = vnoise((x + z * 0.41) / 3, y / 7, 36);
+    const bed = Math.sin(y * 2.8 - x * 0.67 + fracture * 3);
+    c.multiplyScalar(0.58 + 0.58 * fracture + 0.16 * bed).lerp(SNOW, snow);
     // The road's cut banks show bare earth, so the switchbacks read from afar.
     const bank = 1 - sstep(ROAD_W / 2, REACH, nearRoad(x, z).d);
     c.lerp(BANK, bank * 0.75);
     // The pads are poured concrete.
     c.lerp(GRAVEL, onPad(x, z));
+    const contact = Math.min(Math.hypot(x - PADS.big.x, z - PADS.big.z) - 12.6,
+      Math.hypot(x - PADS.classic.x, z - PADS.classic.z) - 5);
+    c.multiplyScalar(0.26 + 0.74 * sstep(-0.2, 2.8, contact));
+    // Shade crevices where the shoulders on either side stand above the bed.
+    if (Math.abs(x) < 170 && z > -155 && z < 0) {
+      const hollow = p[(i - 2) * 3 + 1] + p[(i + 2) * 3 + 1] - 2 * y;
+      c.multiplyScalar(1 - 0.58 * sstep(0.25, 3.4, hollow));
+    }
     col.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   return g;
 }
-const ground = new MeshLambertMaterial({ vertexColors: true });
+// A small repeat of brittle slate chips. The mip chain averages distant scree.
+function slate(): DataTexture {
+  const size = 256, pixels = new Uint8Array(size * size * 4);
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const k = (j * size + i) * 4;
+    const grain = hash(i, j, 93), split = vnoise(i / 8, j / 2, 25);
+    const v = Math.min(255, 67 + 117 * grain + 100 * split);
+    pixels[k] = pixels[k + 1] = pixels[k + 2] = v;
+    pixels[k + 3] = 255;
+  }
+  const t = new DataTexture(pixels, size, size);
+  t.wrapS = t.wrapT = RepeatWrapping;
+  t.generateMipmaps = true;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.magFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+const ground = new MeshLambertMaterial({ vertexColors: true, map: slate() });
 export const hill = new Mesh(landMesh(), ground);
 scene.add(hill);
+
+// Jointed slate. Each outcrop has a common strike and several broken beds.
+// A bed sinks into the slope. Its exposed lip catches the light above the cut.
+function outcrops(): BufferGeometry {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  let seed = 731;
+  const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const colour = new Color();
+  for (let i = 0; i < 3300; i++) {
+    const x = (rand() - 0.5) * 345, z = -20 - rand() * 113;
+    const size = 0.24 + rand() ** 2.5 * 2.65;
+    if (onPad(x, z) || roadDist(x, z) < 4 + size * 1.3) continue;
+    const y = hillHeight(x, z);
+    if (y < TREELINE - 42 || z > -29 && Math.abs(x) < 50) continue;
+    const dip = 0.28 + (rand() - 0.5) * 0.45, a = -0.37 + (rand() - 0.5) * 0.84;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const beds = 1 + Math.floor(2 * rand()), sides = 6;
+    const corners = Array.from({ length: sides }, (_, j) => {
+      const phi = (j + 0.15 + rand() * 0.45) * 2 * Math.PI / sides;
+      const w = size * (0.68 + rand() * 0.74);
+      return [w * Math.cos(phi), w * Math.sin(phi) * 0.66];
+    });
+    let h = y - 0.46 * size;
+    for (let k = 0; k < beds; k++) {
+      const thickness = size * (0.19 + rand() * 0.33), base = pos.length / 3;
+      const reach = 1 - 0.3 * k, tone = 0.65 + 0.94 * rand();
+      for (let row = 0; row < 3; row++) {
+        const scale = reach * [1.16, 1, 0.68][row];
+        const height = row === 0 ? h - (k ? thickness * 0.5 : size * 1.7) : h + thickness * (row === 1 ? 0.54 : 1);
+        for (const [u, v] of corners) {
+          const dx = (u * ca - v * sa) * scale, dz = (v * ca + u * sa) * scale;
+          pos.push(x + dx, height + dx * dip + dz * 0.48 + rand() * thickness * 0.52, z + dz);
+          colour.copy(ROCK).multiplyScalar(tone * [0.53, 0.92, 1.25][row]).toArray(col, col.length);
+        }
+      }
+      for (let j = 0; j < sides; j++) {
+        for (let row = 0; row < 2; row++) {
+          const p = base + row * sides, b = p + j, c = p + (j + 1) % sides;
+          idx.push(b, b + sides, c, c, b + sides, c + sides);
+        }
+        const top = base + 2 * sides;
+        if (j > 0 && j < sides - 1) idx.push(top, top + j + 1, top + j);
+      }
+      h += thickness;
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setIndex(idx);
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+const rocks = new Mesh(outcrops(), new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+scene.add(rocks);
 
 // Flat land past the mesh hides the stars below the horizon.
 const flat = new Mesh(new PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), new MeshLambertMaterial({ color: MEADOW }));
 flat.position.y = -0.5;
 scene.add(flat);
-onLeave(() => { disposeTree(hill); disposeTree(flat); });
+onLeave(() => { disposeTree(hill); disposeTree(rocks); disposeTree(flat); });
 
 // Starlight: a cold, dim sky over a black ground.
 // The dusk raises it.
 // At night it holds HEMI_I.
-export const HEMI_I = 1.3;
-export const hemi = new HemisphereLight(new Color(0.5, 0.55, 0.68), new Color(0.02, 0.02, 0.025), HEMI_I);
+export const HEMI_I = 1.22;
+export const hemi = new HemisphereLight(new Color(0.38, 0.52, 0.8), new Color(0.054, 0.053, 0.065), HEMI_I);
 scene.add(hemi);
-// A faint key from high in the north gives the shapes form.
-const key = new DirectionalLight(new Color(0.62, 0.7, 0.92), 0.35);
-key.position.set(-60, 120, -90);
+// Raking light separates the folded north faces.
+const key = new DirectionalLight(new Color(0.74, 0.84, 1), 1.14);
+key.position.set(-140, 76, -38);
 scene.add(key);

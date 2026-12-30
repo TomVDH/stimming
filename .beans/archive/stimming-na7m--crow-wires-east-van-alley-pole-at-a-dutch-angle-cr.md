@@ -3,6 +3,8 @@
 title: 'Crow wires: East Van alley pole at a Dutch angle, crows murmurate'
 status: completed
 type: task
+tags:
+    - toy:flock
 created_at: 2026-11-17T19:51:54Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-guw5

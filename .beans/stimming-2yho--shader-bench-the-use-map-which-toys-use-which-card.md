@@ -15,4 +15,8 @@ Tom, 2026-12-24 (voice, unconfirmed wording): establish which toys use which car
 - [ ] Tom reads it and decides per low-use card: keep, merge or retire (stimming-g8pa)
 - [ ] The audit learns each module's call pattern, so Calls it is true for every card
 - [ ] Each lead in Toys with shader code of their own is read by hand
-- [ ] Systems beyond Sky and weather, so How cards combine covers explosions and the picture chain
+- [x] Systems beyond Sky and weather, so How cards combine covers explosions and the picture chain
+
+## Check, 2026-12-26
+
+- `docs/reference/shader-use.md`, How cards combine, holds the five systems.

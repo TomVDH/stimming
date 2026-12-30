@@ -4,6 +4,8 @@ title: 'Glasshouse glow: set up idea 208 for the Lab'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glasshouse
 created_at: 2026-12-20T21:59:21Z
 updated_at: 2026-12-20T22:01:27Z
 parent: stimming-p0bu

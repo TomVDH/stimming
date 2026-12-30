@@ -3,6 +3,8 @@
 title: 'Car wash: Dev: the wet pane rows sit in one group, not three'
 status: todo
 type: task
+tags:
+    - toy:carwash
 created_at: 2026-12-24T11:43:15Z
 updated_at: 2026-12-24T11:43:15Z
 parent: stimming-pgku

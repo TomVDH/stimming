@@ -4,6 +4,8 @@ title: 'East Van Alley: the pole mirrors the sky too much and looks waxy'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T08:53:21Z
 updated_at: 2026-11-22T08:54:08Z
 parent: stimming-guw5

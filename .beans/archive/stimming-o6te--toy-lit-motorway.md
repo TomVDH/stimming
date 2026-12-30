@@ -4,6 +4,8 @@ title: 'Toy: Lit motorway'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:motorway
 created_at: 2026-11-09T09:16:39Z
 updated_at: 2026-11-27T07:19:52Z
 ---

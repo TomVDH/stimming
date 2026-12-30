@@ -4,6 +4,8 @@ title: 'Railgun: shape the explosion flash and hot afterglow'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:24:44Z
 updated_at: 2026-12-20T10:27:59Z
 parent: stimming-5djl

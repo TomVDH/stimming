@@ -4,6 +4,8 @@ title: 'Steel line: the steelworks as a cut-open production line'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:steelline
 created_at: 2026-11-23T10:24:57Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

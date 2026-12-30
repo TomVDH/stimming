@@ -4,6 +4,8 @@ title: 'Rose window: first-wave review pass'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-13T12:27:24Z
 updated_at: 2026-12-24T05:14:14Z
 parent: stimming-e74b

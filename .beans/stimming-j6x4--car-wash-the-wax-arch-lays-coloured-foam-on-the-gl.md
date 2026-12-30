@@ -4,6 +4,8 @@ title: 'Car wash: the wax arch lays coloured foam on the glass'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-24T20:54:32Z
 updated_at: 2026-12-24T20:56:41Z
 parent: stimming-pgku

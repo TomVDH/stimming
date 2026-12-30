@@ -4,6 +4,8 @@ title: 'Train Ride: journey controls, carriage objects and procedural geometry a
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-12-21T07:16:25Z
 updated_at: 2026-12-21T07:37:07Z
 ---

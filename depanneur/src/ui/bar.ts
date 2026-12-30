@@ -26,7 +26,10 @@ export const shift = createShift();
 const seek = (hour: number) => { shift.set(hour); H.wake(); };
 const TIME = { label: 'Time of day', min: OPEN * 60, max: END * 60, step: 1, value: OPEN * 60, onInput: minutes => seek(minutes / 60) };
 
+// The hour the bar shows. The night drives the Hour row, so it is the row's start.
+let shown = OPEN;
 export function showTime(ui, hour: number) {
+  shown = hour;
   const text = clockText(hour);
   ui.slider.set(Math.round(hour * 60));
   ui.setting('sky.skHour')?.set(hour);
@@ -134,13 +137,16 @@ const DEV = [
   ...moduleRows('ssr', SSR, () => H.bounce(), { call: 'mirror' }),
   ...moduleRows('smoke', SMOKEV, () => H.light()),
   ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
-  ...moduleRows('weather', WX, wake),
-  ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
+  ...moduleRows('weather', WX, wake, { only: ['storm'] }),
+  ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false, start: { skHour: () => shown } }),
   ...moduleRows('sky', SKYV, wake, { only: ['stars'] }),
   ...moduleRows('precip', FALL, wake),
   ...moduleRows('rushfog', RUSHV, wake),
   ...moduleRows('rushbody', RUSHV, wake),
 ];
+
+// Settings has one weather row: it needs no head.
+const STORM = { ...DEV.find(row => row.id === 'weather.storm'), group: undefined };
 
 /** more: Dev rows that the caller owns. */
 export function createBar(more: object[] = []) {
@@ -148,7 +154,7 @@ export function createBar(more: object[] = []) {
     set?.forEach((id, i) => ui.setting(slotKey(i)).set(id));
     H.posters(readPosters(ui));
   });
-  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, ...DEV.filter(row => row.id?.startsWith('weather.'))], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...more, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
+  const ui = initPage({ id: 'depanneur', bar: { slider: TIME, actions: [{ verb: 'view', label: 'View', icon: CAMERA, key: 'V', onPress: () => H.next() }], settings: [VIEW, STORM], quality: true, performance: [FILM], keys: KEYS, help: KEYS, dev: [...posters, ...more, ...DEV, ...filmRows(() => H.film(), 'depanneur', wake)] } });
   readRows(ui, 'gi', GIV);
   readRows(ui, 'ssr', SSR);
   readRows(ui, 'smoke', SMOKEV);

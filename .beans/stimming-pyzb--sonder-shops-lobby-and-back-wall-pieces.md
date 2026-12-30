@@ -3,6 +3,8 @@
 title: 'Sonder: shops, lobby and back-wall pieces'
 status: in-progress
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-19T11:43:38Z
 updated_at: 2026-12-19T11:43:38Z
 parent: stimming-yl9h

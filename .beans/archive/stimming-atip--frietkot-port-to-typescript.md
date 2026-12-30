@@ -4,6 +4,8 @@ title: 'Frietkot: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:frietkot
 created_at: 2026-12-07T00:54:28Z
 updated_at: 2026-12-07T02:27:09Z
 parent: stimming-3s8z

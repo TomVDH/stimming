@@ -4,6 +4,8 @@ title: 'Gas giant dive: extend the view to backlit funnels beyond the eye'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:48:35Z
 updated_at: 2026-12-22T20:54:09Z
 parent: stimming-xznd

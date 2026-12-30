@@ -3,6 +3,8 @@
 title: 'Tesseract: port to TypeScript'
 status: completed
 type: task
+tags:
+    - toy:tesseract
 created_at: 2026-12-02T06:36:03Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z

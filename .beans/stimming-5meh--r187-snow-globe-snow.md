@@ -9,6 +9,7 @@ tags:
     - tier:t2
     - lane:claude
     - strand:r187
+    - toy:snow
 created_at: 2026-12-08T05:20:46Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm

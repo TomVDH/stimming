@@ -4,6 +4,8 @@ title: 'Gas giant dive: add exterior temperature to the flight instrument'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:30:09Z
 updated_at: 2026-12-21T19:33:26Z
 ---

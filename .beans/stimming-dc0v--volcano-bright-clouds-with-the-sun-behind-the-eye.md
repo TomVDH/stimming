@@ -4,6 +4,8 @@ title: 'Volcano: bright clouds with the sun behind the eye'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T05:55:47Z
 updated_at: 2026-12-25T05:58:47Z
 parent: stimming-xexs

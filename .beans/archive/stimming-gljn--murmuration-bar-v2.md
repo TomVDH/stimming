@@ -3,6 +3,8 @@
 title: 'Murmuration: Bar v2'
 status: scrapped
 type: task
+tags:
+    - toy:flock
 created_at: 2026-11-09T17:31:29Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-80dc

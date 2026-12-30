@@ -4,6 +4,8 @@ title: 'Steelworks: full retouch'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:steelworks
 created_at: 2026-12-23T11:12:00Z
 updated_at: 2026-12-23T11:55:00Z
 parent: stimming-oh7b

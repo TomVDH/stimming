@@ -4,8 +4,10 @@ title: 'Tornado alley: perf pass on Mac, PC and phone'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T05:54:26Z
-updated_at: 2026-11-29T07:39:10Z
+updated_at: 2026-12-27T07:19:21Z
 parent: stimming-dwwg
 ---
 
@@ -92,3 +94,67 @@ The list is F1 to F8 in docs/plans/render-assessment.md. One commit a fault.
 | All again | 50.6 | +8.0: the machine was busy |
 
 Still to do: run it on the PC and a phone.
+
+## Dev pane baseline, 2026-12-26
+
+- [x] Open the current build and check the M3 Pro baseline before the look and shared FX pass.
+
+At 1.50 MP with three F4.5 funnels, the two bench runs drifted from 216.7 to 45.5 ms and 57.8 to 82.2 ms. In the second run, skipping the storm gave 22.7 ms and skipping the objects gave 32.1 ms. Treat these as leads only. No reliable per-pass savings yet.
+
+Tom chose performance first, with Gas giant dive as the reference.
+
+## Gas giant dive reference: far view strips
+
+- [x] Test contiguous vertical strips against interleaved rows in the same running build. Hold the storm at three F4.5, 1.50 MP, 35 mm, glass off.
+- [x] Limit both draws to the strip. Check whole and partial updates, odd widths and motion.
+- [x] Tom checked the slower distant clouds live: "good".
+
+M3 Pro, 80 frames each, alternating runs of eight. Median in ms, original rows / vertical strips: far pass alone 6.2 / 5.8, entire storm 23.1 / 23.2. No material overall speedup at eight. Fixed clock: no difference in the far image. Full vs strips identical for Tube at four sizes and Shells at one, including odd widths. The scissor releases before the live draw.
+
+Tom: try slower updates, keeping fast refresh for the opening build and camera moves.
+- [x] Time longer cycles with the same near pass and resolution. Check the blend and the change back to fast refresh.
+
+## Trial result
+
+Use one snapshot of the weather, time and camera per distant view. Crop both draws to one vertical strip. The nearby storm and funnels still draw every frame. The full view refreshes over 24 frames, or eight during the opening and Rise. A new size gets a complete view first.
+
+M3 Pro, three F4.5, 1469 x 1021, storm 514 x 357, alternating blocks of eight, 96 samples per path. Medians in ms, original rows / slower strips: distant pass 10.0 / 7.0, total storm 33.0 / 26.8. Held scene, identical distant pixels. Timings vary with GPU load. Live under load: 68 frames in 3.23 s with three funnels at 525 x 420 storm size. Target 30 fps still open.
+
+Checked full vs 24 strips with time advancing on Tube and Shells. No difference. Verified eight frames during Rise and opening, 24 after, no crop on nearby draws, no GL errors. Build and Tornado type check passed. Site check failed in unrelated shared/system-*.js and shaderbench/scenes/throughgl.ts.
+
+## Object layers (stimming-1oak)
+
+Tom approved the shared runner change. The frame matches. At 1.50 MP with three F4.5 funnels, object draws fell from 26 to 13. Two paired runs gave 112.7 to 85.7 ms and 77.0 to 51.4 ms for the entire frame. The pane throttled animation callbacks to one per second. No live rate from this check.
+
+## After the storm base (PR #249)
+
+- [x] Separate missed animation callbacks from slow frames on the approved sky.
+
+M3 Pro, three F4.5 funnels, glass off, 35 mm. In the visible but unfocused pane, the browser gave five animation callbacks in 5.07 s with rendering stopped. A 20 ms interval ran 253 times. The same one-second gaps appeared during playback. The detail watch ignores gaps over 500 ms, so it stayed on High.
+
+At 1926 x 1640 the median was 43.9 ms for 45 frames with a moving clock and one-pixel sync. Timed draws outside the animation loop, targeting 30 fps: at 1.8 MP, 107 of 138 missed 33.3 ms (median 35.8, p95 40.5 ms). At 1.5 MP two runs missed 71 of 142 and 61 of 143. At 1.2 MP, 19 of 173 missed (median 29.7, p95 33.8 ms). No GL errors. These are render timings, not a live frame rate. No settings changed.
+
+NEXT: Tom checks the shorter loop in motion. Sustained 30 fps stays open. Measure the complete scene on an idle Mac and compare the PC and phone before any quality choice.
+
+Tom approved another pass on the storm renderer at the same resolution.
+
+- [x] Time the live march and its other passes.
+- [x] Compare candidate changes against the approved pixels and timing.
+
+## After the approved rim (PR #250)
+
+At 1610 x 1118 with three F4.5 funnels, 35 mm and glass off, the storm drew at 564 x 391. Medians over 18 frames in ms: far march 2.8, far composite 1.0, live march 21.3, live composite 3.2. Each draw waited for a pixel from its own target. These include the read stalls. The complete storm with those stalls took 29.5 ms. Do not divide the time of repeated identical draws: the GPU can drop overwritten work.
+
+The QA sync timer let history expire and read only the storm target even for a whole frame. Both timers now refresh the live clock for every draw and restore the prior hold. A frame read waits for the canvas. A storm read waits for the storm target.
+
+On this Mac, back-to-back GPU queries returned 68 to 162 ms for a single storm. With one outstanding query, the same helper returned 19 to 31 ms, median 25.2. Readback median 27.6. All six timed draws plus warm-up used one far and one live march, for the storm and the frame alike. The missing-extension path leaves the hold alone. Build, types and GL passed.
+
+## Shorter cloud loop (2026-12-27)
+
+Start at the first visible deck layer and stop at the last visible whirl. Their weights are already in descending order. The shader samples the same layers in the same order. No resolution, history, lighting or cache cadence change. Reusing wall heights changed some raw samples, so that trial stays out.
+
+The old and new layer lists matched on 105 ordered pairs around the cutoffs. Raw march pixels matched on both funnel modes at 1610 x 1118, phone layouts and an odd size with no funnel. Final frames matched at 1600 x 980 with three F4.5 funnels and at F2 at 19:45. No GL errors. Build, Tornado types and 174 focused tests passed.
+
+M3 Pro, 1610 x 1118, storm 564 x 391, 35 mm, glass off. Within each pair keep the simulation time and jitter fixed. Alternate which goes first. Median GPU query in ms with three F4.5: storm 31.07 to 28.45 (46 of 72 pairs faster; p95 39.34 to 39.74). One funnel 18.37 to 17.42, no funnel 11.75 to 10.05 (36 pairs each). Separate readback run, three funnels: storm 32.3 to 31.7 (72 pairs), frame 56.4 to 50.6 (40 pairs). System load varied. These timings do not predict a live frame rate.
+
+In the pane with three F4.5 and the pixel ratio held at 2 for this check, 156 frames in 10.006 s and 154 in 10.002 s. The automatic drop to 789 x 543 reached 275 in 8.025 s. Tom wants resolution preserved. Neither the pixel ratio nor the detail watch changes in the toy.

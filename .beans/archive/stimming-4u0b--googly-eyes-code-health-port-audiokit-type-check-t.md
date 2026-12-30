@@ -4,6 +4,8 @@ title: 'Googly eyes: code-health port (audioKit, type check, toy doc)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eyes
 created_at: 2026-11-15T10:24:21Z
 updated_at: 2026-11-15T11:10:09Z
 parent: stimming-3s8z

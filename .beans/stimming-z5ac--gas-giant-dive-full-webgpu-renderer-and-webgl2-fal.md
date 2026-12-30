@@ -4,6 +4,8 @@ title: 'Gas giant dive: full WebGPU renderer and WebGL2 fallback'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T20:29:17Z
 updated_at: 2026-12-20T20:42:20Z
 ---

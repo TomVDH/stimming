@@ -4,6 +4,8 @@ title: 'Gas giant dive: grow hull strain from halfway to crush'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:26:30Z
 updated_at: 2026-12-21T19:27:46Z
 ---

@@ -4,6 +4,8 @@ title: 'Spark wheel: WebGPU fluid smoke, a mount, a better place'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-11-15T04:16:31Z
 updated_at: 2026-11-15T07:30:44Z
 parent: stimming-oh7b

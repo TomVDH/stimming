@@ -3,6 +3,8 @@
 title: 'East Van: corner details'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:12:09Z
 updated_at: 2026-11-15T06:12:09Z
 parent: stimming-guw5

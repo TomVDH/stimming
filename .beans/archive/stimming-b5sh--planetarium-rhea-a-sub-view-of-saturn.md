@@ -3,6 +3,8 @@
 title: 'Planetarium: Rhea, a sub-view of Saturn'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:44:12Z
 updated_at: 2026-12-08T02:44:12Z
 parent: stimming-f492

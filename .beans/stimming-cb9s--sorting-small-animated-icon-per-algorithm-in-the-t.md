@@ -3,6 +3,8 @@
 title: 'Sorting: small animated icon per algorithm in the tray'
 status: draft
 type: task
+tags:
+    - toy:sorting
 created_at: 2026-11-29T05:13:58Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-uxo7

@@ -4,6 +4,8 @@ title: 'Window seat: Cozy ends, and never saves the storm'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T06:45:05Z
 updated_at: 2026-12-23T06:52:04Z
 parent: stimming-ontp

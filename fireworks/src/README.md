@@ -7,7 +7,7 @@ Run `npm run dev` from the repo root, then open <http://localhost:8000/fireworks
 
 Only `main.ts` runs code at load. Other modules hold declarations.
 Computed values stay in `main.ts`, so it is still the largest file.
-The split table is `docs/plans/fireworks-split.md`. The recipe is `docs/guides/split-toy.md`.
+The split table is `docs/plans/fireworks-split.md`. The recipe is `docs/reference/split-tool.md`.
 
 ## Modules
 

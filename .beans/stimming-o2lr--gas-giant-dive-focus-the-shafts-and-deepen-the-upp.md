@@ -4,6 +4,8 @@ title: 'Gas giant dive: focus the shafts and deepen the upper void'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T02:55:29Z
 updated_at: 2026-12-21T03:08:45Z
 parent: stimming-iyp7

@@ -1,11 +1,13 @@
 ---
 # stimming-0soj
 title: 'Dépanneur: an opening of tight cuts, a pan to the shop and the title'
-status: in-progress
+status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T01:16:57Z
-updated_at: 2026-12-23T07:43:44Z
+updated_at: 2026-12-28T23:18:45Z
 parent: stimming-sayr
 ---
 
@@ -15,7 +17,7 @@ Tom, 2026-12-22: 'perhaps we would like a nice little intro cut as well -- tight
 - [x] A pan to the shop that ends on Crossing
 - [x] The title
 - [x] Any click or key skips; reduced motion shows the title only
-- [ ] Tom judges the cuts
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the cuts
 
 Tom, 2026-12-22, after the first cut: 'FOLLOW SAME STYLE OF INTRO TEXT AS SONDER', 'the cuts dont feel hefty or weighty enough', 'we are also inspired by anime cuts -- static -- slow moving -- ambient and establishing'.
 
@@ -23,12 +25,12 @@ Tom, 2026-12-22, after the first cut: 'FOLLOW SAME STYLE OF INTRO TEXT AS SONDER
 - [x] Still frames, longer holds, out of black, a beat of black, a 9 s pan
 - [x] A Montreal skyline behind the roofs: Mont Royal and downtown, as a paper cutout
 - [x] The pan reaches 10 m, for a look at the skyline
-- [ ] Tom judges the skyline
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the skyline
 
 Tom, 2026-12-22: 'possible to get some OSM building height data and just integrate that', 'looks good'; then 'good to have some slow hanging street glow in the burbs between us and the faraway downtown'.
 
 - [x] Downtown from OpenStreetMap heights, Mont Royal from Terrain Tiles
-- [ ] Tom judges the street glow
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the street glow
 - [x] Slow hanging street glow between the shop and downtown
 
 Tom, 2026-12-22, on the street glow: 'the intermediary glow looks weird -- we just want a thin band halfway kind of -- we need to block out some buildings behind our block too'.
@@ -53,18 +55,18 @@ Tom, 2026-12-22: 'at the end of our block to the right up is essentially avenue 
 Tom, 2026-12-22: 'can we redo the intro cuts please'.
 
 - [x] Four new cuts: the sky over the roofs, the buried car, the neon and the lost-cat poster, the cat upstairs
-- [ ] Tom judges the new cuts
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the new cuts
 
 Tom, 2026-12-22: 'can we get the ouvert sign to flicker a little in the opening cut -- we want more anime establishment -- i like the street light with the snow coming in'.
 
 - [x] The street lamp in the storm, and a bare tree with one lit window: six cuts
 - [x] The OUVERT neon flickers in its cut, at most two dips a second
-- [ ] Tom judges the flicker and the two new cuts
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the flicker and the two new cuts
 
 Tom, 2026-12-22: 'the final cut to the opening cut there not a graceful transition there'.
 
 - [x] The cat fades to black before the camera moves; the shop comes up slowly with the pan; the pan ends without a cut
-- [ ] Tom judges the transition
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the transition
 
 Tom, 2026-12-23: 'the third cut in the intro sequence doesnt work -- we can do better'; then 'make the intro cut (the one that bleeds into gameplay) the one from above -- show the title on the snow to the right -- after thats done -- slowly pivot to the default corner view'.
 
@@ -72,10 +74,14 @@ Tom, 2026-12-23: 'the third cut in the intro sequence doesnt work -- we can do b
 - [x] The last frame: the lamp, a buried car and wet tracks from straight above
 - [x] The name stands on the clean snow, right
 - [x] The camera sinks and turns to the corner in 12 s, with no cut
-- [ ] Tom judges the new end
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges the new end
 
 Tom, 2026-12-23: 'the above shot with title is on the street -- have it be above the store'; then 'no corner sideways towards the entrance up -- like one of the cuts we have'.
 
 - [x] The last frame is the corner and its entrance from high up
 - [x] The name stands on the clean snow, lower right
 - [x] Slow TV keeps the street lamp from above
+
+## Summary of Changes
+
+Closed when Tom signed the toy off on 2026-12-28.

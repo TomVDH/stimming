@@ -4,6 +4,7 @@
 // Output: one RGBA16F target, linear light before the grade.
 import { PANE } from './port.js';
 import { ALARM_SECONDS } from './world.js';
+import { BLADE_GLSL, BLADE_UNIFORMS, SHAFT_CUT_GLSL } from './meter.js';
 import { RUSH_FOG } from '../../shared/fogvolume.js';
 import { PRECIPFIELD } from '../../shared/precipfield.js';
 import { SMOKE } from '../../shared/smoke.js';
@@ -51,6 +52,8 @@ uniform vec3 uFlashP;
 uniform vec4 uGauge;
 // Glass temperature, liner temperature and pressure deflection.
 uniform vec3 uLoad;
+// Elastic bow, rail fold, cheek fold and the last slip, 0 to 1.
+uniform vec4 uBend;
 uniform float uMeter;
 uniform vec4 uShort;
 uniform vec4 uSmoke;
@@ -65,6 +68,7 @@ uniform mat3 uLook;
 uniform vec2 uTan, uShake;
 // uFrame: 0 takes the window away, so the outside fills the screen.
 uniform float uFrame;
+${BLADE_UNIFORMS}
 uniform float uBloomK, uTime, uWipe, uFrost, uWet, uHeat, uFlash, uAsp, uEntry;
 const float PI = 3.14159265;
 // The window, metres: the rim opening narrows to the outer pane.
@@ -202,59 +206,100 @@ const vec2 cheekTip = vec2(0.238,0.050);
 const vec2 lowerFork = vec2(-0.027,-0.079);
 const vec2 upperFork = vec2(-0.057,0.043);
 const vec2 latch = vec2(0.106,0.014);
-const vec4 runs[12] = vec4[12](
-  vec4(0.126,-0.185,sillTip),
-  vec4(sillTip,lowerFork),
-  vec4(-0.262,0.213,railTip),
-  vec4(sillTip,0.079,-0.036),
-  vec4(0.410,0.073,cheekTip),
-  vec4(railTip,upperFork),
-  vec4(railTip,-0.189,0.026),
-  vec4(cheekTip,latch),
-  vec4(lowerFork,-0.196,-0.049),
-  vec4(cheekTip,0.138,0.147),
-  vec4(upperFork,latch),
-  vec4(latch,sillTip)
-);
-float wander(float u, float seed) {
-  vec2 x = u*vec2(32.0,179.0);
-  vec2 i = floor(x);
-  float j = mix(h12(i.xx+seed),h12(i.xx+seed+1.0),fract(x.x));
-  float chip = mix(h12(vec2(i.y,seed)),h12(vec2(i.y+1.0,seed)),fract(x.y));
-  return 0.013*(j-0.5)+0.0021*(chip-0.5);
+// The outer ply, metres. A crack is a wall through it, from the near face to the far face.
+const float PLY = 0.010;
+struct Crack { float cover; float edge; vec2 across; float depth; float along; float back; float rough; float rib; float id; };
+Crack crack;
+vec2 plyShift;
+float halfPixel;
+// A long sweep, a slow waver and a fine tooth.
+float sweep(float u, float seed) {
+  return 0.026*(vn(vec2(u*8.0,seed*7.3))-0.5)+0.0052*(vn(vec2(u*41.0,seed+3.7))-0.5)+0.0009*(vn(vec2(u*330.0,seed))-0.5);
 }
-float cracks(vec2 p, float s, out vec2 dir, out float glint) {
-  dir = vec2(0.0);
-  glint = 0.0;
-  float res = 0.0;
-  for (int i = 0; i < 12; i++) {
-    float stage = s-float(i);
-    if (stage<=0.0) break;
-    vec4 path = runs[i];
-    vec2 axis = path.zw-path.xy;
-    float len = length(axis);
-    axis /= len;
-    vec2 across = vec2(-axis.y,axis.x);
-    vec2 q = p-path.xy;
-    float u = dot(q,axis);
-    float v = dot(q,across);
-    if (u<0.0 || u>len || abs(v)>0.011) continue;
-    v -= wander(u,float(i))*smoothstep(0.0,0.018,min(u,len-u));
-    // A short arrest separates the initial snap from the run.
-    float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage));
-    float walk = i==0 ? uWalk.x : i==2 ? uWalk.y : i==4 ? uWalk.z : i==6 ? uWalk.w : 1.0;
-    float creep = 0.48*smoothstep(0.0,0.33,walk)+0.19*smoothstep(0.39,0.54,walk)+0.33*smoothstep(0.69,1.0,walk);
-    tip *= 0.65+0.35*creep;
-    float width = (0.00094+0.00072*uStress)*(1.0-0.37*u/len);
-    float line = (1.0-smoothstep(0.0,width,abs(v)))*smoothstep(-0.0005,0.001,tip-u);
-    if (line>res) {
-      res = line;
-      dir = across*sign(v+1e-6);
-      glint = (1.0-smoothstep(0.0,0.024,tip-u))*(1.0-smoothstep(0.8,1.0,stage));
-      if (walk>0.0 && walk<1.0) glint = 0.65*(1.0-smoothstep(0.0,0.011,tip-u));
-    }
+// arrest holds the two places where the front stopped, metres from the start.
+void fracture(vec2 p, vec2 from, vec2 axis, float len, float tip, vec2 arrest, float root, float joined, float id) {
+  if (tip<=0.0) return;
+  vec2 across = vec2(-axis.y,axis.x);
+  vec2 q = p-from;
+  float u = dot(q,axis), v = dot(q,across);
+  float du = dot(plyShift,axis), dv = dot(plyShift,across);
+  if (max(u,u+du)<0.0 || min(u,u+du)>tip || min(abs(v),abs(v+dv))>0.018+abs(dv)) return;
+  // It leans away from the seat's line of sight, so a sliver always shows.
+  float lean = dot(from+axis*0.5*min(len,0.1)-vec2(-0.137,0.008),across)>0.0 ? 0.24 : -0.24;
+  float pin = smoothstep(0.0,0.030,min(u,len-u));
+  // The wall leans and twists on its way through the glass.
+  float near = v-sweep(u,id)*pin;
+  // A side branch cuts part of the ply. Every run thins out towards its tip.
+  // Where another run takes over, the wall stays whole.
+  float through = root*max(joined,smoothstep(-0.004,0.060,tip-u));
+  float far = near+through*(dv+PLY*(lean+0.26*(vn(vec2(u*13.0,id*5.1+20.0))-0.5)+0.12*(vn(vec2(u*75.0,id))-0.5)));
+  float w = clamp(-near/(abs(far-near)<1e-6 ? 1e-6 : far-near),0.0,1.0);
+  float at = u+du*w;
+  // The front leads in mid-ply and trails at both faces.
+  float back = tip+0.002*joined-0.007*(1.0-joined)*(2.0*w-1.0)*(2.0*w-1.0)-at;
+  float live = smoothstep(-halfPixel,halfPixel,back)*step(0.0,at);
+  if (live<=0.0) return;
+  float cover = clamp(min(max(near,far),halfPixel)-max(min(near,far),-halfPixel),0.0,2.0*halfPixel)/(2.0*halfPixel)*live;
+  float edge = max(1.0-smoothstep(0.3*halfPixel,1.5*halfPixel,abs(near)),0.65*(1.0-smoothstep(0.3*halfPixel,1.5*halfPixel,abs(far))))*live;
+  if (cover+edge<=crack.cover+crack.edge) return;
+  // Each stop leaves a rib, and a frosted patch just before it.
+  vec2 stop = at-arrest+0.004*(2.0*w-1.0)*(2.0*w-1.0);
+  vec2 rib = exp(-abs(stop)*1500.0);
+  vec2 frost = exp(-abs(stop+0.006)*170.0)*step(stop,vec2(0.0));
+  float rough = 0.10+0.62*max(frost.x,frost.y)+0.30*(1.0-joined)*exp(-back*160.0);
+  crack = Crack(cover,edge,across,w,at,back+0.04*joined,min(1.0,rough),max(rib.x,rib.y),id);
+}
+void run(vec2 p, vec2 from, vec2 to, float stage, float walk, float root, float next, float id) {
+  if (stage<=0.0) return;
+  vec2 axis = to-from;
+  float len = length(axis);
+  axis /= len;
+  // A short arrest separates the initial snap from the run.
+  float creep = 0.48*smoothstep(0.0,0.33,walk)+0.19*smoothstep(0.39,0.54,walk)+0.33*smoothstep(0.69,1.0,walk);
+  float reach = 0.65+0.35*creep;
+  float tip = len*(0.39*smoothstep(0.0,0.19,stage)+0.61*smoothstep(0.31,0.92,stage))*reach;
+  vec2 arrest = len*vec2(0.39*reach,0.65);
+  float joined = smoothstep(0.0,0.2,next)*step(len-0.001,tip);
+  fracture(p,from,axis,len,tip,arrest,root,joined,id);
+  // One side branch leaves a stop at a shallow angle and dies in the glass.
+  float stop = h12(vec2(id,5.5))<0.5 ? arrest.x : arrest.y;
+  float grown = smoothstep(stop+0.004,stop+0.055,tip);
+  if (grown>0.0) {
+    vec2 seed = vec2(id*3.1,17.0);
+    float turn = (h12(seed)<0.5 ? -1.0 : 1.0)*(0.24+0.26*h12(seed+4.0));
+    float cs = cos(turn), sn = sin(turn), size = 0.030+0.050*h12(seed+9.0);
+    vec2 fork = vec2(axis.x*cs-axis.y*sn,axis.x*sn+axis.y*cs);
+    vec2 base = from+axis*stop+vec2(-axis.y,axis.x)*sweep(stop,id)*smoothstep(0.0,0.030,min(stop,len-stop));
+    fracture(p,base,fork,1.0,size*grown,vec2(-1.0),0.42,0.0,id+0.37);
   }
-  return res;
+}
+void cracks(vec2 p, float s) {
+  crack = Crack(0.0,0.0,vec2(0.0),0.0,0.0,1.0,0.0,0.0,0.0);
+  if (s<=0.0) return;
+  run(p,vec2(0.126,-0.185),sillTip,s,uWalk.x,1.0,s-1.0,0.0);
+  run(p,sillTip,lowerFork,s-1.0,1.0,1.0,s-8.0,1.0);
+  run(p,vec2(-0.262,0.213),railTip,s-2.0,uWalk.y,1.0,s-5.0,2.0);
+  run(p,sillTip,vec2(0.079,-0.036),s-3.0,1.0,0.7,0.0,3.0);
+  run(p,vec2(0.410,0.073),cheekTip,s-4.0,uWalk.z,1.0,s-7.0,4.0);
+  run(p,railTip,upperFork,s-5.0,1.0,1.0,s-10.0,5.0);
+  run(p,railTip,vec2(-0.189,0.026),s-6.0,uWalk.w,0.7,0.0,6.0);
+  run(p,cheekTip,latch,s-7.0,1.0,1.0,s-11.0,7.0);
+  run(p,lowerFork,vec2(-0.196,-0.049),s-8.0,1.0,1.0,0.0,8.0);
+  run(p,cheekTip,vec2(0.138,0.147),s-9.0,1.0,0.7,0.0,9.0);
+  run(p,upperFork,latch,s-10.0,1.0,1.0,1.0,10.0);
+  run(p,latch,sillTip,s-11.0,1.0,1.0,1.0,11.0);
+}
+// A shell chips out of the seat where a run starts. Returns its slope and cover.
+vec3 shell(vec2 p, vec2 seat, float grown, float seed) {
+  vec2 q = p-seat;
+  float r = length(q);
+  if (grown<=0.0 || r>0.026) return vec3(0.0);
+  float a = atan(q.y,q.x);
+  float size = 0.013*(0.75+0.6*vn(vec2(a*1.7+9.0,seed)));
+  float t = r/size;
+  // Ripples ring the point of failure.
+  float bowl = 0.60*t+0.10*sin(r*1050.0+5.0*vn(q*110.0+seed))*t;
+  return vec3(q/max(r,1e-5)*bowl,(1.0-smoothstep(0.92,1.0,t))*grown);
 }
 // Straight cuts radiate from the loaded cheek. Chords split each wedge.
 float cut(float i) { return (i+0.7*(h12(vec2(i,4.3))-0.5))/5.1; }
@@ -271,43 +316,65 @@ vec3 splinters(vec2 p, float front) {
   float ring = floor(row);
   float chord = u*min(row-ring,1.0-row+ring)/1.6;
   float d = min(chord,len*min(sin(a-lo),sin(hi-a)));
-  return vec3(h22(vec2(i,ring)+8.7)-0.5,1.0-smoothstep(0.0,0.0021,d))*front;
+  return vec3(h22(vec2(i,ring)+8.7)-0.5,1.0-smoothstep(0.0,0.0015,d))*front;
 }
 // Low delta: straight cheeks, clipped upper corners and a shallow keel.
 float joinFaces(float a, float b) {
   float h = max(0.012-abs(a-b),0.0);
   return max(a,b) + h*h/0.048;
 }
-// A span stays straight between its corners and one plastic hinge.
-float hinge(float x, float left, float right) {
-  return max(0.0,1.0-(sqrt(x*x+0.00003)-0.0055)/(x<0.0 ? left : right));
+// Two stiff spans meet at a fold. bend is the fold's radius in metres.
+float hinge(float x, float left, float right, float bend) {
+  return max(0.0,1.0-(sqrt(x*x+bend*bend)-bend)/(x<0.0 ? left : right));
 }
 // The rail folds first, then the right cheek. The rim holds more than the seat.
 vec2 loadedPort(vec2 p, float z) {
   float deep = clamp(-z/DEPTH,0.0,1.0);
   if (uFold>0.0) {
     float shut = uFold*mix(0.68,1.0,deep);
-    p.y += shut*(0.02+0.05*hinge(p.x-0.092,0.6,0.4));
+    p.y += shut*(0.02+0.05*hinge(p.x-0.092,0.6,0.4,0.0055));
     p.x += 0.04*shut;
     p /= max(vec2(0.015),1.0-vec2(0.5*shut*shut,1.04*shut));
   }
-  float load = (uLoad.z+0.12*uLoad.y)*mix(0.26,1.0,deep);
-  if (load<=0.0) return p;
-  load *= 1.0+0.72*step(0.00001,uCrush);
-  float rail = 0.056*hinge(p.x-0.092,0.43,0.26);
-  rail += 0.018*smoothstep(0.5,0.9,uLoad.z)*hinge(p.x+0.17,0.17,0.262);
-  float cheek = 0.034*(1.0-uFold)*hinge(p.y-0.055,0.2,0.13);
+  float soft = 0.12*uLoad.y;
+  if (uBend.x+soft<=0.0) return p;
+  float give = mix(0.28,1.0,deep)*(1.0+0.5*step(0.00001,uCrush));
+  // Thick metal bows as one arc. A fold takes up part of the bow.
+  vec2 arc = max(vec2(0.0),1.0-(p-vec2(0.04,0.03))*(p-vec2(0.04,0.03))/vec2(0.21,0.034));
+  vec2 bow = (uBend.x+soft)*(1.0-0.45*uBend.zy);
+  // The fold is tight at the seat and fans out towards the rim.
+  float fan = mix(0.060,0.013,deep);
+  float rail = bow.y*(0.004+0.019*arc.x)+0.057*uBend.y*hinge(p.x-0.092,0.43,0.26,fan)
+    +0.017*uBend.w*hinge(p.x+0.17,0.17,0.262,fan);
+  float cheek = bow.x*(0.003+0.011*arc.y)+0.035*uBend.z*(1.0-uFold)*hinge(p.y-0.055,0.2,0.13,0.6*fan);
   vec2 q = p/INB;
-  p.y += load*((0.01+rail)*clamp(q.y,0.0,1.0)-0.012*clamp(-q.y,0.0,1.0));
-  p.x += load*((0.01+cheek)*clamp(q.x,0.0,1.0)-0.01*clamp(-q.x,0.0,1.0));
+  p.y += give*(rail*clamp(q.y,0.0,1.0)-(0.006*bow.y+0.006*uBend.y)*clamp(-q.y,0.0,1.0));
+  p.x += give*(cheek*clamp(q.x,0.0,1.0)-(0.005*bow.x+0.005*uBend.z)*clamp(-q.x,0.0,1.0));
   return p;
 }
-// The fold shows as a dark crease beside a bright worn edge.
-vec2 crease(vec2 p) {
-  float x = p.x-0.092, y = p.y-0.055;
-  vec2 top = vec2(exp(-abs(x)*420.0),exp(-abs(x-0.0045)*520.0))*step(0.12,p.y);
-  vec2 side = vec2(exp(-abs(y)*420.0),exp(-abs(y+0.0045)*520.0))*step(0.33,p.x);
-  return smoothstep(0.3,0.8,uLoad.z)*(1.0-uFold)*(top+side);
+// The outward normal of the unloaded face at p.
+vec2 faceOf(vec2 p, float z) {
+  vec2 b = mix(OUTB,INB,clamp(-z/DEPTH,0.0,1.0));
+  float sx = p.x<0.0 ? -1.0 : 1.0;
+  float side = abs(p.x)-b.x, crown = p.y-b.y, keel = -p.y-b.y;
+  vec3 best = vec3(sx,0.0,side);
+  if (crown>best.z) best = vec3(0.0,1.0,crown);
+  float corner = (side+crown+0.082)*0.7071;
+  if (corner>best.z) best = vec3(0.7071*sx,0.7071,corner);
+  if (keel>best.z) best = vec3(0.0,-1.0,keel);
+  float slope = (keel+0.468*(side+0.344))*0.9058;
+  if (slope>best.z) best = vec3(0.4239*sx,-0.9058,slope);
+  return best.xy;
+}
+${SHAFT_CUT_GLSL}
+const float ALARM_FOR = ${ALARM_SECONDS};
+// Distance along the face from the nearest fold, and how far it has yielded.
+vec2 foldAt(vec2 p, vec2 face) {
+  if (face.y>0.9) {
+    vec2 main = vec2(p.x-0.092,uBend.y);
+    return uBend.w>0.0 && abs(p.x+0.17)<abs(main.x) ? vec2(p.x+0.17,0.6*uBend.w) : main;
+  }
+  return face.x>0.9 ? vec2(p.y-0.055,uBend.z) : vec2(1.0,0.0);
 }
 float sdSill(vec2 p, vec2 b) {
   float keel = -p.y-b.y;
@@ -621,51 +688,114 @@ vec3 instrument(vec3 liner, vec2 mm) {
   }
   return dark+status*readout(digits,reading,decimals,fault)*1.84;
 }
-// The window is an area light. Grooves spread its reflection across the grain.
-vec3 shade(vec3 P, vec3 n, vec3 v, vec3 base, float rough, float metal, vec3 grainDir) {
-  vec3 Lp = vec3(0.0, -0.13*smoothstep(520.0,575.0,uGauge.y), -DEPTH) - P;
-  float d2 = dot(Lp, Lp);
-  vec3 l = Lp * inversesqrt(d2);
-  // The window's area as seen from P, with its own facing.
-  float face = clamp(-l.z, 0.0, 1.0);
-  float area = 0.07;
-  float E = face * area / (d2 + area * 0.6);
-  float nl = max(dot(n, l), 0.0), nv = max(dot(n, v), 1e-3);
-  vec3 h = normalize(l + v);
-  // A big light widens the lobe: roughness grows with its size over distance.
-  float a = clamp(rough * rough + 0.25 * area / (d2 + 0.05), 0.02, 1.0);
-  vec3 f0 = mix(vec3(0.04), base, metal);
-  vec3 F = fres(f0, dot(h, v));
-  vec3 crossGrain = normalize(cross(n,grainDir));
-  vec3 tangent = cross(crossGrain,n);
-  float stretch = 1.0+0.62*metal;
-  vec2 width = vec2(a/stretch,min(1.0,a*stretch));
-  vec3 slope = vec3(vec2(dot(h,tangent),dot(h,crossGrain))/width,dot(n,h));
-  float len2 = dot(slope,slope);
-  float distribution = 1.0/(PI*width.x*width.y*len2*len2);
-  vec3 spec = F * distribution * vis(nl, nv, a);
-  vec3 diff = (1.0 - F) * (1.0 - metal) * base / PI;
-  vec3 incident = mix(west,east,smoothstep(-0.36,0.36,P.x));
-  vec3 c = incident * E * nl * (diff + spec) * PI;
-  c += base * indirect(P) * (1.0 - 0.42 * metal);
-  // Direct light from the rear opening. The recessed lip cuts off grazing light.
-  vec3 back = vec3(0.35*uSlit.x,0.15+uSlit.w,0.8)-P;
-  vec3 aftDir = back*inversesqrt(max(dot(back,back),0.0001));
-  float across = abs(dot(aftDir.xy,vec2(-sin(uSlit.y),cos(uSlit.y))));
-  float visible = max(0.0,aftDir.z-0.038*across/uSlit.z);
-  float reach = 0.60*uSlit.z*visible/(0.045+dot(back,back));
-  vec3 aft = mix(aftLeft,aftRight,smoothstep(-0.32,0.32,-back.x));
-  c += aft*base*reach*max(0.0,dot(n,aftDir));
-  // The port reflects in the brushed rim.
+// Distance outside the unloaded pane. Reflections need no more.
+float paneEdge(vec2 p) {
+  p.x = abs(p.x);
+  return max(max(p.x-0.410,(p.x+p.y-0.541)*0.7071),max(abs(p.y)-0.213,(0.468*(p.x-0.066)-p.y-0.213)*0.9058));
+}
+// One edge of a polygon light, after Heitz and Hill.
+vec3 edgeForm(vec3 a, vec3 b) {
+  float x = dot(a,b), y = abs(x);
+  float k = (0.8543985+(0.4965155+0.0145206*y)*y)/(3.4175940+(4.1616724+y)*y);
+  return cross(a,b)*(x>0.0 ? k : 0.5*inversesqrt(max(1.0-x*x,1e-6))-k);
+}
+// The share of a surface's sky that the pane fills, 0 to 1.
+float paneForm(vec3 P, vec3 n) {
+  P.z = max(P.z,0.002-DEPTH);
+  // The pane's corners, clockwise as the cabin sees them.
+  float z = -DEPTH-P.z;
+  vec3 a = normalize(vec3(vec2(-0.328,0.213)-P.xy,z)), b = normalize(vec3(vec2(0.328,0.213)-P.xy,z));
+  vec3 c = normalize(vec3(vec2(0.410,0.131)-P.xy,z)), d = normalize(vec3(vec2(0.410,-0.052)-P.xy,z));
+  vec3 e = normalize(vec3(vec2(0.066,-0.213)-P.xy,z)), f = normalize(vec3(vec2(-0.066,-0.213)-P.xy,z));
+  vec3 g = normalize(vec3(vec2(-0.410,-0.052)-P.xy,z)), h = normalize(vec3(vec2(-0.410,0.131)-P.xy,z));
+  vec3 sum = edgeForm(a,b)+edgeForm(b,c)+edgeForm(c,d)+edgeForm(d,e)+edgeForm(e,f)+edgeForm(f,g)+edgeForm(g,h)+edgeForm(h,a);
+  float len = max(length(sum),1e-5);
+  return max(0.0,(len*len+dot(sum,n)/len)/(len+1.0))*len*(1.0-uFold);
+}
+// The sky along a cabin ray. The port's mean fills in beyond the screen.
+vec3 skyAlong(vec3 ray, float x) {
+  vec3 mean = mix(west,east,smoothstep(-0.3,0.3,x));
+  vec3 e = ray*uLook;
+  vec2 q = e.xy/(max(0.05,-e.z)*uTan);
+  float seen = (1.0-smoothstep(0.86,1.0,max(abs(q.x),abs(q.y))))*step(0.05,-e.z);
+  if (seen<=0.0) return mean;
+  vec3 c = textureLod(uScene,0.5+0.5*q,0.0).rgb;
+  return mix(mean,c/(1.0+dot(c,vec3(0.025,0.05,0.01))),seen);
+}
+struct Skin { vec3 diffuse; vec3 f0; float rough; float brush; float open; };
+// Brushing narrows the reflection along the grain and spreads it across.
+// Six rays follow that spread through the port.
+vec3 shade(vec3 P, vec3 n, vec3 v, Skin m, vec3 grainDir, bool facesPort) {
+  vec3 across = normalize(cross(n,grainDir));
+  float a = m.rough*m.rough;
+  vec2 lobe = vec2(a/(1.0+m.brush),min(0.6,a*(1.0+m.brush)));
+  float nv = max(dot(n,v),0.02);
+  vec3 F = fres(m.f0,nv)*(1.0-0.55*m.rough);
+  vec3 mean = mix(west,east,smoothstep(-0.36,0.36,P.x));
+  vec3 c = vec3(0.0);
+  if (facesPort) {
+    vec3 mirror = vec3(0.0), near = vec3(0.0);
+    float share = 0.0, total = 0.0;
+    float blur = 0.007+0.10*lobe.x;
+    // The jitter blends the six images. Film grain covers it.
+    float jitter = h12(gl_FragCoord.xy+2.7);
+    for (int i=0; i<6; i++) {
+      float s = (float(i)-3.0+jitter)*0.4;
+      vec3 r = reflect(-v,normalize(n+across*s*1.5*lobe.y));
+      float w = exp(-1.7*s*s);
+      total += w;
+      w *= step(0.0,dot(r,n));
+      vec3 far = 0.08*mean;
+      if (r.z<-0.01) {
+        vec2 hit = P.xy-r.xy*(P.z+DEPTH)/r.z;
+        float inside = (1.0-smoothstep(-blur,blur,paneEdge(hit)))*w;
+        if (inside>0.0) {
+          vec3 sky = skyAlong(r,hit.x);
+          mirror += sky*inside;
+          near += sky*inside;
+          share += inside;
+          w -= inside;
+        }
+      }
+      mirror += far*w;
+    }
+    c += F*mirror/total*m.open;
+    // The nearest sky tints the light on the matte part.
+    vec3 light = mix(mean,near/max(share,0.001),0.6*smoothstep(0.0,0.8,share));
+    // Light crosses the recess more than once.
+    c += (light*paneForm(P,n)+0.11*mean*step(P.z,-0.001))*m.diffuse*m.open;
+  }
+  c += (m.diffuse+2.4*m.f0)*indirect(P)*m.open;
+  // The rear slit is a narrow strip light. Its recessed lip cuts off grazing light.
+  vec3 back = vec3(0.35*uSlit.x,0.15+uSlit.w,0.8);
+  vec2 along = vec2(cos(uSlit.y),sin(uSlit.y));
   vec3 r = reflect(-v,n);
-  c += sideLight*throughSlit(P,r)*fres(f0,nv)*(1.0-rough)*0.4;
-  float blur = rough*rough*0.34;
-  vec2 port = P.xy + r.xy * (P.z + DEPTH) / max(0.01,-r.z);
-  vec3 env = mix(west,east,smoothstep(-0.3,0.3,port.x))
-    * (1.0-smoothstep(-blur,blur,sdRecess(port,-DEPTH))) * step(r.z,0.0);
-  c += env * fres(f0,nv) * (1.0 - rough*0.75);
+  vec2 hit = P.xy+r.xy*((back.z-P.z)/max(0.08,r.z));
+  back.xy += along*clamp(dot(hit-back.xy,along),-0.30,0.30);
+  vec3 L = back-P;
+  float d2 = max(dot(L,L),0.0001);
+  vec3 l = L*inversesqrt(d2);
+  float lip = max(0.0,l.z-0.038*abs(dot(l.xy,vec2(-along.y,along.x)))/uSlit.z);
+  vec3 aft = mix(aftLeft,aftRight,smoothstep(-0.32,0.32,back.x));
+  vec3 E = aft*0.60*uSlit.z*lip/(0.045+d2)*max(0.0,dot(n,l));
+  vec3 h = normalize(l+v);
+  // The strip's own width softens the lobe.
+  vec2 wide = lobe+vec2(0.12,0.5*uSlit.z)/sqrt(d2)*0.5;
+  vec3 slope = vec3(vec2(dot(h,grainDir),dot(h,across))/wide,dot(n,h));
+  float len2 = dot(slope,slope);
+  float lobeD = 1.0/(PI*wide.x*wide.y*len2*len2);
+  c += E*(m.diffuse+fres(m.f0,dot(h,v))*lobeD*vis(max(dot(n,l),0.0),nv,a))*m.open;
   return c;
 }
+// Brushed lines at three scales. Each fades before it is finer than two pixels.
+// x is the mean tone and y the slope across the grain.
+vec2 brushing(float along, float across, float foot) {
+  vec3 k = vec3(150.0,430.0,1150.0);
+  vec3 w = vec3(0.30,0.50,0.40)*(1.0-smoothstep(vec3(0.35),vec3(1.0),k*foot));
+  vec3 line = vec3(vn(vec2(along*5.0,across*k.x)),vn(vec2(along*14.0+7.3,across*k.y)),vn(vec2(along*31.0+2.9,across*k.z)));
+  return vec2(dot(w,line-0.5),dot(w,vec3(vn(vec2(along*5.0,across*k.x+0.5)),vn(vec2(along*14.0+7.3,across*k.y+0.5)),vn(vec2(along*31.0+2.9,across*k.z+0.5)))-line));
+}
+${BLADE_GLSL}
 float slit(float x, float h) { return 1.0-smoothstep(h-0.0005,h+0.0005,abs(x)); }
 void main() {
   vec2 cc = (vUv + uShake) * 2.0 - 1.0;
@@ -684,7 +814,7 @@ void main() {
   // The glass heats first. The ceramic seat retains the heat.
   vec3 iron = fireRamp(0.2+0.27*uLoad.y)*uLoad.y*uGauge.z;
   // Hot metal scales over, so the brushed grain fades.
-  float brushed = 1.0-0.8*smoothstep(0.1,0.7,max(uLoad.y,uLoad.z));
+  float brushed = 1.0-0.8*smoothstep(0.1,0.7,max(uLoad.y,0.6*uLoad.z));
   vec3 col;
   // Intersect the pressure vessel before tracing the window tunnel.
   vec3 sides = vec3(0.7,0.5,0.4);
@@ -692,27 +822,49 @@ void main() {
   float t = min(min(wall.x,wall.y),wall.z);
   vec3 P = uEye + d * t;
   bool front = wall.z == t && d.z < 0.0;
+  // One pixel's width on the surface, in metres.
+  float pixel = 2.0*uTan.y/float(textureSize(uScene,0).y);
   float sdw = front ? sdRecess(P.xy,0.0) : 1.0;
   if (sdw > 0.0) {
+    float foot = pixel*t/max(0.12,wall.x == t ? abs(d.x) : wall.y == t ? abs(d.y) : abs(d.z));
     if (sdw < BZW) {
       // A flush compression band hides the fasteners from inside.
       vec2 g = normalize(vec2(sdRecess(P.xy + vec2(1e-3, 0.0),0.0) - sdw, sdRecess(P.xy + vec2(0.0, 1e-3),0.0) - sdw) + 1e-6);
       float slope = smoothstep(0.019,0.026,sdw) + smoothstep(0.0,0.006,sdw) - 1.0;
-      float brush = 0.5+brushed*(vn(vec2(dot(P.xy,vec2(-g.y,g.x))*18.0,sdw*570.0))-0.5);
-      vec3 n = normalize(vec3(g*(slope+0.085*(brush-0.5)),1.0));
-      vec3 base = vec3(0.37,0.4,0.42)*(0.84+0.32*brush);
-      col = shade(P,n,v,base,0.5+0.15*brush,0.72,vec3(-g.y,g.x,0.0));
-      col *= 1.0-0.85*slit(sdw-0.006,0.001)-0.6*slit(sdw-0.019,0.001);
-      col *= 1.0-0.6*crease(P.xy).x;
+      vec3 axis = vec3(-g.y,g.x,0.0);
+      float along = dot(P.xy,axis.xy);
+      vec2 brush = brushing(along,sdw,foot)*brushed;
+      // Handling wears the oxide off both arrises.
+      float rub = vf(vec2(along*13.0,3.7));
+      float arris = exp(-abs(sdw-0.0035)*620.0)+0.7*exp(-abs(sdw-0.0225)*620.0);
+      float bare = arris*smoothstep(0.34,0.68,rub);
+      float stain = vf(P.xy*vec2(9.0,15.0)+4.0);
+      vec2 rest = loadedPort(P.xy,0.0);
+      vec2 yielded = foldAt(rest,faceOf(rest,0.0));
+      float strain = yielded.y*exp(-abs(yielded.x)/0.034);
+      // Pressed metal wrinkles beside the fold and sheds its oxide in slanted bands.
+      float wrinkle = strain*sin(yielded.x*165.0);
+      float shed = vn(vec2((yielded.x+0.9*sdw)*230.0,(yielded.x-sdw)*38.0));
+      bare = max(bare,strain*smoothstep(0.50,0.78,shed));
+      vec3 n = normalize(vec3(g*(0.62*slope+0.30*brush.y+0.05*(rub-0.5))+axis.xy*0.55*wrinkle,1.0));
+      float groove = 1.0-0.88*slit(sdw-0.006,0.001)-0.7*slit(sdw-0.019,0.001);
+      groove *= 0.42+0.58*smoothstep(0.0,0.006,min(abs(sdw-0.006),abs(sdw-0.019)));
+      Skin m;
+      m.diffuse = vec3(0.030,0.032,0.033)*(0.7+0.6*stain);
+      m.f0 = mix(vec3(0.42,0.425,0.43)*(0.62+0.76*stain),vec3(0.72,0.70,0.66),bare)*(1.0+0.5*brush.x);
+      m.rough = clamp(0.47+0.16*(stain-0.5)-0.13*bare+0.12*brush.x,0.2,0.9);
+      m.brush = 0.9;
+      m.open = groove*(1.0-0.55*yielded.y*exp(-abs(yielded.x)/0.009));
+      col = shade(vec3(rest,P.z),n,v,m,axis,abs(slope)>0.02 || strain>0.05);
       col += iron*0.16*exp(-sdw*105.0);
     } else {
       vec3 n = wall.x == t ? vec3(-sign(d.x),0,0) : wall.y == t ? vec3(0,-sign(d.y),0) : vec3(0,0,-sign(d.z));
       vec3 x = n.x != 0.0 ? vec3(0,0,1) : vec3(1,0,0);
       vec3 y = abs(cross(x,n));
       vec2 q = vec2(dot(x,P),dot(y,P));
-      float peel = vf(q*vec2(13.0,290.0));
-      n = normalize(n+y*0.085*(peel-0.5));
-      vec3 base = vec3(0.17,0.183,0.19)*(0.83+0.34*peel);
+      vec2 peel = brushing(q.x,q.y,foot);
+      float stain = vf(q*vec2(5.0,11.0));
+      n = normalize(n+y*(0.16*peel.y+0.03*(stain-0.5)));
       // The wall curves into a recessed seat under the band.
       float seat = sdw-BZW;
       float roll = 1.0-smoothstep(0.0,0.048,seat);
@@ -720,8 +872,14 @@ void main() {
         vec2 radial = normalize(vec2(sdRecess(P.xy+vec2(0.001,0),0.0),sdRecess(P.xy+vec2(0,0.001),0.0))-sdw);
         n = normalize(n-vec3(radial,0.0)*roll*0.72);
       }
-      col = shade(P,n,v,base,0.62+0.15*peel-0.08*roll,0.32,x);
-      col *= 0.18+0.82*smoothstep(0.002,0.028,seat);
+      Skin m;
+      m.diffuse = vec3(0.105,0.112,0.116)*(0.72+0.5*stain+0.4*peel.x);
+      m.f0 = vec3(0.075,0.078,0.082);
+      m.rough = 0.62+0.16*(stain-0.5)-0.08*roll;
+      m.brush = 0.45;
+      // The band shades its own seat.
+      m.open = 0.10+0.90*smoothstep(0.001,0.034,seat);
+      col = shade(P,n,v,m,x,!front);
       if (wall.z == t && d.z > 0.0) {
         vec2 local = P.xy-vec2(0.35*uSlit.x,0.15+uSlit.w);
         float cs = cos(uSlit.y), sn = sin(uSlit.y);
@@ -743,7 +901,14 @@ void main() {
       vec3 Q = uEye + d * ((zB - uEye.z) / d.z);
       // A ceramic throat floats between two graphite seals.
       float s0 = sdRecess(Q.xy, Q.z);
-      vec2 g = normalize(vec2(sdRecess(Q.xy + vec2(1e-3, 0.0), Q.z) - s0, sdRecess(Q.xy + vec2(0.0, 1e-3), Q.z) - s0) + 1e-6);
+      vec3 grad = vec3(sdRecess(Q.xy + vec2(1e-3, 0.0), Q.z), sdRecess(Q.xy + vec2(0.0, 1e-3), Q.z), sdRecess(Q.xy, Q.z + 1e-3)) - s0;
+      float steep = max(1e-6,length(grad.xy));
+      vec2 g = grad.xy/steep;
+      // The seat gives more than the rim, so a bent face leans into the light.
+      vec2 rest = loadedPort(Q.xy,Q.z);
+      vec2 face = faceOf(rest,Q.z);
+      float lean = clamp(0.35-grad.z/steep-dot(abs(face),(OUTB-INB)/DEPTH),-0.4,1.6);
+      vec2 yielded = foldAt(rest,face);
       float deep = clamp(-Q.z / DEPTH, 0.0, 1.0);
       float z = -Q.z;
       float seam = min(abs(z-0.015),abs(z-0.103));
@@ -752,34 +917,103 @@ void main() {
       float sill = slit(z-0.056,0.032);
       float bevel = 0.65*rim*sign(z-0.06)+0.4*slit(z-0.003,0.003);
       vec3 axis = vec3(-g.y,g.x,0.0);
-      float along = dot(axis.xy,Q.xy);
-      vec2 mill = vec2(along*17.0,z*425.0);
-      float grain = 0.5+brushed*(0.68*vn(mill)+0.32*vn(mill*vec2(3.1,2.2))-0.5);
-      vec3 n = normalize(vec3(-g,0.35+bevel+0.15*(grain-0.5)));
-      vec3 base = mix(vec3(0.095,0.11,0.13),vec3(0.25,0.275,0.285),sill);
-      base *= (0.79+0.42*grain)*(1.0-0.8*band);
-      col = shade(Q,n,v,base,0.56+0.18*grain-0.22*rim,0.53-0.27*sill,axis);
-      col += base*W*(0.03+0.36*deep)*(1.0-0.9*band);
-      col *= (1.0-0.77*slit(seam,0.005))*(1.0+1.2*rim);
-      col *= 0.12+0.88*(1.0-smoothstep(0.88,0.98,deep));
-      // The liner turns into the dark seal on a polished edge.
-      float returnLip = slit(z-0.094,0.002);
-      col += W*returnLip*(0.04+0.12*grain)*(0.4+0.6*abs(g.y));
-      col += W * (0.18*slit(z-0.112,0.0009)+0.025*exp(-abs(z-0.111)*105.0));
-      vec2 fold = crease(Q.xy);
-      col = col*(1.0-0.65*fold.x)+W*0.09*fold.y*(1.0-0.7*band);
-      // The seat glows at the glass and cools towards the cabin.
-      col += iron*(0.85*exp(-(DEPTH-z)*46.0)+0.05);
+      float along = dot(vec2(-face.y,face.x),rest);
+      float foot = pixel*length(Q-uEye)/max(0.12,abs(dot(d.xy,g)));
+      // The ceramic takes only a light grinding.
+      vec2 grain = brushing(along,z,foot)*mix(brushed,0.16+0.29*brushed,sill);
+      // Knocks and hand wear turn the metal by a degree or two.
+      float knock = vn(vec2(along*9.0,z*38.0))-0.5;
+      float rub = vf(vec2(along*15.0+1.7,z*21.0));
+      float stain = mix(vf(vec2(along*6.0,z*31.0)+9.0),vf(vec2(along*17.0,z*19.0)+4.0),sill);
+      // Two graphite gaskets, a ceramic sill and a metal seat.
+      float metal = 1.0-sill;
+      float arris = exp(-abs(seam-0.0085)*900.0)+exp(-abs(z-0.0025)*700.0)+0.8*exp(-abs(z-0.0945)*900.0);
+      float bare = min(1.0,arris)*smoothstep(0.32,0.70,rub);
+      // Hot gas leaves soot at the seat. It creeps along the gaskets.
+      float grime = smoothstep(0.22,0.80,mix(stain,0.28+0.30*stain,sill)+0.30*exp(-(DEPTH-z)*70.0)+0.42*exp(-seam*150.0)-0.18);
+      // Scorch fades up the ceramic in broad drifts and deepens with the heat.
+      float burn = 0.25+0.75*smoothstep(620.0,1120.0,uGauge.w);
+      float drift = 0.7*vn(vec2(along*7.0,2.3))+0.3*vf(vec2(along*24.0,z*30.0));
+      float scorch = exp(-max(0.0,0.095-z)/(0.005+0.052*drift*burn))*sill;
+      grime = max(grime,scorch*(0.7+0.3*vn(vec2(along*90.0,z*90.0)))*(0.4+0.6*burn));
+      grime *= 1.0-0.85*bare;
+      // Each gasket stands proud as a rounded bead.
+      float bead = band*clamp(((z<0.06 ? 0.015 : 0.103)-z)/0.008,-1.0,1.0);
+      float strain = yielded.y*exp(-abs(yielded.x)/0.020);
+      float split = 0.0, spall = 0.0;
+      vec2 facet = vec2(0.0);
+      vec2 fine = vec2(yielded.x,z);
+      if (strain>0.02) {
+        // Metal stretches bright in slanted bands.
+        float shed = vn(vec2((fine.x+0.9*z)*310.0,(fine.x-z)*42.0))+0.6*vn(vec2((fine.x-1.1*z)*270.0,(fine.x+z)*36.0+5.0));
+        bare = max(bare,metal*(1.0-band)*min(1.0,1.6*strain)*smoothstep(0.66,0.98,shed));
+      }
+      // Ceramic cannot bend. A hairline warns at full bow, then the fold splits it.
+      float warned = 0.30*smoothstep(0.82,1.0,uBend.x)*step(yielded.x,0.9);
+      float broken = max(yielded.y,warned)*sill;
+      if (broken>0.0 && abs(fine.x)<0.060) {
+        float pen = max(0.00035+0.0012*yielded.y,0.7*pixel*length(Q-uEye));
+        float path = fine.x-0.012*(vn(vec2(z*62.0,3.1))-0.5)-0.0035*(vn(vec2(z*330.0,8.2))-0.5);
+        split = (1.0-smoothstep(0.35*pen,pen,abs(path)))*min(1.0,3.0*broken);
+        for (int i=0; i<4; i++) {
+          float k = float(i);
+          float sweep = (i<2 ? 1.0 : -1.0)*(0.55+0.5*h12(vec2(k,6.1)));
+          float from = 0.030+0.052*h12(vec2(k,2.7));
+          float run = (z-from)*(h12(vec2(k,9.4))<0.5 ? 1.0 : -1.0);
+          float off = fine.x-sweep*run-0.006*(vn(vec2(z*150.0,k*7.0))-0.5);
+          float thin = 0.7*pen;
+          split = max(split,(1.0-smoothstep(0.35*thin,thin,abs(off)))*step(0.0,run)*smoothstep(0.045,0.020,run)*0.85*yielded.y);
+        }
+        // Chips fall from the lips and bare the coarse core.
+        float chip = 0.0015+0.013*vn(vec2(z*105.0,1.4))*vn(vec2(z*31.0,7.7));
+        spall = smoothstep(0.0,0.0012,chip*yielded.y-abs(path+0.002))*sill;
+        facet = (vec2(vn(fine*520.0),vn(fine*520.0+31.0))-0.5)*spall;
+      }
+      float pucker = strain*sin(yielded.x*mix(150.0,230.0,deep))*(1.0-0.7*sill);
+      vec3 n = normalize(vec3(-g*(1.0+0.05*knock)+axis.xy*(0.52*pucker+1.1*facet.x),lean+0.9*facet.y+bevel+1.1*bead+0.55*grain.y*(1.0-band)+0.07*knock));
+      Skin m;
+      m.diffuse = mix(vec3(0.034,0.036,0.038),vec3(0.60,0.60,0.575),sill)*(0.86+0.28*stain+0.5*grain.x);
+      m.diffuse = mix(m.diffuse,vec3(0.017,0.016,0.015),max(0.72*grime,band));
+      vec3 steel = mix(vec3(0.44,0.44,0.435),vec3(0.70,0.68,0.64),bare);
+      // Above 500 K the bare seat takes on straw and violet oxide.
+      float temper = smoothstep(500.0,760.0,uGauge.w)*metal*smoothstep(0.35,0.95,deep+0.3*(stain-0.5));
+      steel *= mix(vec3(1.0),mix(vec3(1.0,0.82,0.54),vec3(0.62,0.52,0.72),smoothstep(0.72,0.98,deep)),0.55*temper);
+      m.f0 = mix(steel,vec3(0.15,0.152,0.15),sill*(1.0-0.75*bare))*(1.0+0.45*grain.x);
+      m.f0 = mix(m.f0,vec3(0.040),max(0.8*grime,band));
+      m.rough = clamp(mix(0.36,0.47,sill)+0.20*(stain-0.5)+0.20*grime-0.10*bare+0.10*grain.x,0.2,0.92);
+      m.rough = mix(m.rough,0.60,band);
+      m.brush = mix(1.0,0.35,max(sill,band));
+      // Contact shade: the gaskets sit below the faces and the glass meets the seat.
+      m.open = mix(1.0,0.30,band)*(0.40+0.60*smoothstep(0.0,0.0045,abs(seam-0.0085)));
+      m.open *= 1.0-0.9*smoothstep(0.955,1.0,deep);
+      m.diffuse = mix(m.diffuse,vec3(0.23,0.205,0.175),spall*(1.0-0.5*grime));
+      m.f0 = mix(m.f0,vec3(0.04),spall);
+      m.rough = mix(m.rough,0.9,spall);
+      // The fold hides its own floor from the pane.
+      m.open *= 1.0-0.72*yielded.y*exp(-abs(yielded.x)/mix(0.012,0.0032,deep));
+      m.open *= 1.0-0.9*split;
+      if (abs(uBladeIs.x-1.0)<0.5 && Q.x<-0.36) m.open *= bladeShadow(1000.0*bladeLocal(Q-bladeSeat()).xy);
+      col = shade(vec3(rest,Q.z),n,v,m,axis,true);
+      // A polished return lip catches the pane.
+      float returnLip = slit(z-0.094,0.0015);
+      col += W*returnLip*(0.03+0.11*bare)*(0.4+0.6*abs(g.y));
+      // Soot and oxide glow. Bare metal stays darker.
+      float emit = mix(0.22,0.9,max(grime,0.7*band))*(0.55+0.45*m.open)*(0.55+0.9*stain);
+      col += iron*(emit*(0.85*exp(-(DEPTH-z)*46.0)+0.05)+0.20*split*yielded.y);
+      if (shaftsOn() && face.x>0.9 && sill>0.5) {
+        float far = pixel*length(Q-uEye)*-dE.z;
+        col = shaftsIn(col,vec3(rest,Q.z),d,uLook[0]*far,uLook[1]*far);
+      }
       if (contact.r>0.0) {
         vec3 toArc = terminal()-Q;
         float pool = pfPoint(0.0012,dot(toArc,toArc),0.00029,9.0);
         float incidence = max(0.0,dot(n,normalize(toArc)));
         float spec = ggx(max(0.0,dot(n,normalize(normalize(toArc)+v))),0.17);
-        col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.28+0.72*grain)*(1.0-0.86*band);
+        col += contact*pool*(0.24+incidence+0.45*spec)*uGauge.z*(0.64+0.72*grain.x)*(1.0-0.86*band);
       }
-      if (Q.x>0.34 && abs(Q.y-0.005)<0.11) {
+      if (abs(uBladeIs.x-1.0)>0.5 && Q.x>0.34 && abs(Q.y-0.005)<0.11) {
         vec2 mm = vec2(0.056-z,0.037-Q.y)*1000.0;
-        col = instrument(col,mm);
+        if (!shaftsOn()) col = instrument(col,mm);
         if (contact.r>0.0) col += trackingArc(mm,contact)*uGauge.z;
       }
     } else {
@@ -813,18 +1047,21 @@ void main() {
         slope *= soak*soak*(0.3+0.7*smoothstep(0.0,0.09,edge));
         uv += slope*vec2(0.013/uAsp,0.013)+vec2(0.0,0.03*wash);
       }
-      // Cracks bend the view along them; cracked facets each tilt their piece of it.
-      vec2 cdir;
-      float glint;
-      float crack = cracks(p, min(uDamage + uShort.y*150.0*uCrush, 12.0), cdir, glint);
+      // The far face of the ply sits behind the near face along the bent ray.
+      plyShift = PLY*d.xy/sqrt(2.25-dot(d.xy,d.xy));
+      halfPixel = 0.5*pixel*length(X-uEye);
+      float split = min(uDamage + uShort.y*150.0*uCrush, 12.0);
+      cracks(p,split);
+      vec3 chip = shell(p,vec2(0.126,-0.206),smoothstep(0.0,0.1,split),1.0)
+        +shell(p,vec2(-0.262,0.208),smoothstep(2.0,2.1,split),2.0)
+        +shell(p,vec2(0.405,0.073),smoothstep(4.0,4.1,split),3.0);
       float breach = uShort.y*step(0.00001+0.009*length(p-vec2(0.41,0.07)),uCrush);
       vec3 shard = vec3(0.0);
       if (breach>0.0) {
         shard = splinters(p,breach);
         uv += (shard.xy-0.42*pn*breach)*uCrush*8.0;
-        crack = max(crack,shard.z);
       }
-      uv += cdir * crack * 0.003 * vec2(1.0 / uAsp, 1.0);
+      uv += chip.xy*chip.z*0.05*vec2(1.0/uAsp,1.0);
       // Refraction through the pressure stack increases towards grazing angles.
       vec2 at = uv - 0.009 * (1.0 - abs(d.z)) * cc;
       // Fog axes: up the pane, out from it, across it.
@@ -898,18 +1135,44 @@ void main() {
         out_ = mix(out_,soft,min(0.8,0.24*soak*soak+wash));
         out_ += uGauge.z*backlight*0.75*wash*wash;
       }
-      vec3 lip = W*0.72+bounce+hot*1.15+lamp*uGauge.z*falloff;
-      // The fresh split reflects a sliver of the passing cloud.
-      lip += out_*(0.9+0.95*(1.0-smoothstep(1.0,4.0,uDamage)));
-      lip += (W+out_)*glint*2.4;
-      lip += backlight*uGauge.z*(0.6*wash+1.2*soak*smoothstep(756.0,935.0,uGauge.x));
-      lip += vec3(1.0,0.42,0.085)*uGauge.z*2.6*breach;
-      out_ = mix(out_,out_*0.18+lip*max(0.0,0.26+1.3*fr+0.6*cdir.x),crack);
+      // Light inside a crack: the seat, the warning lamp and the arc.
+      vec3 caught = hot*1.4+lamp*uGauge.z*falloff;
+      caught += backlight*uGauge.z*(0.35*wash+0.55*soak*smoothstep(756.0,935.0,uGauge.x));
+      if (crack.cover+crack.edge>0.0) {
+        // Ridges fan out along the run and frost its face.
+        float ridge = vn(vec2(crack.along*620.0+9.0*crack.depth,crack.depth*2.6+crack.id*7.0));
+        float frost = clamp(crack.rough*(0.6+0.8*ridge),0.0,1.0);
+        vec2 facing = normalize(crack.across+0.30*(ridge-0.5)*crack.rough*vec2(-crack.across.y,crack.across.x));
+        // Past the critical angle the wall is a mirror. It shows the sky from the other side.
+        vec3 mirror = vec3(d.xy-2.0*dot(d.xy,facing)*facing,d.z);
+        mirror.xy += 0.10*frost*(vec2(h12(gl_FragCoord.xy),h12(gl_FragCoord.yx+4.0))-0.5);
+        vec3 far = skyAlong(mirror,p.x)*mix(vec3(0.90,0.97,0.95),vec3(1.0),0.4);
+        vec3 wall = mix(far,0.42*W+0.30*far+0.6*bounce,frost);
+        // One flank turns away from the light and carries the dark cabin.
+        float flank = 0.5+0.5*dot(facing,normalize(vec2(-0.45,0.89)))*(d.x*crack.across.x+d.y*crack.across.y>0.0 ? 1.0 : -1.0);
+        wall *= mix(0.55,1.18,flank)*(1.0+0.9*(ridge-0.5)*crack.rough);
+        wall += caught*(0.25+0.75*frost)+0.55*(W+far)*crack.rib;
+        // The faces still touch at the tip, so it fades there.
+        float gape = smoothstep(0.0,0.030,crack.back)*0.86+0.08;
+        out_ = mix(out_,wall,crack.cover*gape);
+        // The line on each face is a groove with one lit side.
+        float lit = smoothstep(0.46,0.80,vn(vec2(crack.along*64.0,crack.id*3.0+2.0*crack.depth))+0.24*dot(crack.across,normalize(vec2(0.35,-1.0))));
+        out_ = mix(out_,0.22*out_+lit*(0.95*W+0.80*max(far,out_)+caught),crack.edge*(0.46+0.34*gape));
+      }
+      if (chip.z>0.0) {
+        vec3 far = skyAlong(vec3(d.xy+0.9*chip.xy,d.z),p.x);
+        out_ = mix(out_,(0.45*far+0.18*W+0.5*caught)*(0.7+0.6*dot(chip.xy,vec2(0.35,-0.94))+0.3),0.72*chip.z);
+      }
+      if (shard.z>0.0) {
+        // Broken edges take the light only where they face it.
+        float lit = pow(clamp(0.5+shard.x+0.6*shard.y,0.0,1.0),2.0);
+        out_ = mix(out_,0.16*out_+lit*(1.1*W+0.7*out_+caught),shard.z*(0.35+0.65*breach));
+      }
       out_ *= 1.0+breach*(0.9*shard.y-0.12);
       // The pane's edge sits in the gasket's shade.
       out_ *= smoothstep(0.0, 0.012, edge);
       // Pressure bows the outer reflection away from the inner one.
-      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+cdir*crack*0.18+slope*0.22,1.0));
+      vec3 normal = normalize(vec3(pn*bow*(uStress*0.14+0.45*buckle)+shard.xy*0.7+chip.xy*chip.z*0.5+slope*0.22,1.0));
       vec3 r = reflect(d,normal);
       vec3 inner = X - d * (0.038/max(0.05,-d.z));
       float outerBand = throughSlit(X,r);
@@ -923,11 +1186,15 @@ void main() {
         vec3 reflected = filings(inner,vec3(d.xy,-d.z),terminal(),uShort.x,0.62);
         refl += reflected*uGauge.z*(2.65-0.84*dirt)*smoothstep(0.0,0.008,edge);
       }
+      if (shaftsOn()) refl += (1.0-0.3*dirt)*(shaftMirror(X,r)+shaftMirror(inner,vec3(d.xy,-d.z)));
+      else if (uBladeIs.x>0.5) refl += (1.0-0.3*dirt)*(bladeMirror(X,r)+bladeMirror(inner,vec3(d.xy,-d.z)));
       vec3 F = fres(vec3(0.038,0.043,0.052),abs(dot(d,normal)));
       vec3 tint = vec3(0.13,0.045,0.06)*exp(-edge*42.0);
       col = out_*(1.0-F-tint) + refl*F*uCabin.y;
     }
   }
+  if (shaftsOn()) col += shaftVeil(d);
+  else if (uBladeIs.x>0.5) col = bladesOver(col,d,mat2x3(uLook[0]*pixel*-dE.z,uLook[1]*pixel*-dE.z));
   if (uShort.y>0.0 && uShort.x>=0.0 && uShort.x<2.1) {
     vec3 pin = terminal();
     vec4 smoke = burntInsulation(d,pin,uShort.x,contact*uGauge.z,W);

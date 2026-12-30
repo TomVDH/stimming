@@ -1,11 +1,13 @@
 ---
 # stimming-ngzr
 title: 'Dépanneur: snow glints and icicles'
-status: in-progress
+status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-20T08:03:40Z
-updated_at: 2026-12-22T08:37:06Z
+updated_at: 2026-12-28T23:19:10Z
 parent: stimming-sayr
 ---
 
@@ -23,7 +25,7 @@ Tom also asked for "particle dusting of snow off of roofs of cars and patches on
 - [x] Update the toy doc.
 - [x] Check all seven views, console and frame cost in the pane.
 - [x] Show Tom the before and after pictures.
-- [ ] Tom judges.
+- [x] Closed with Tom's sign-off, 2026-12-28: "Sign it off". Was: Tom judges.
 
 References for shape only: [Québec City eaves](https://commons.wikimedia.org/wiki/File:Icicles_on_the_eaves_of_a_house_in_Quebec_City.jpg) and [sunlit snow crystals](https://commons.wikimedia.org/wiki/File:Snow_crystals_glittering_in_strong_direct_sunlight_45_-_tight_crop_-_high_contrast.jpg). No assets shipped.
 
@@ -35,3 +37,7 @@ Tom, 2026-12-22: crystals missing or too faint, even at Brightness 3.
 - [x] Bring glints back at street distances with Film on.
 
 2026-12-22: Checked all seven views. Roof with Film shows highlights on the cars, bank edges and pavement. The crystal field has 3,429 sites in one instanced draw. Six-frame Lively samples after cuts varied from 18 to 765 ms per frame, including stalls. A separate on/off timing run timed out. Only the known favicon 404 in the console. NEXT: Tom judges the glints.
+
+## Summary of Changes
+
+Built and live. Closed when Tom signed the toy off on 2026-12-28.

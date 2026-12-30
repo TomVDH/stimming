@@ -3,6 +3,8 @@
 title: 'Dijkstra: commit the 2026-11-24 map regrab and three new cities'
 status: completed
 type: task
+tags:
+    - toy:dijkstra
 created_at: 2026-11-27T20:47:18Z
 updated_at: 2026-11-27T20:47:18Z
 ---

@@ -4,6 +4,8 @@ title: 'Caustic pool: ray-traced bounced light'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-24T08:03:46Z
 updated_at: 2026-12-24T09:07:28Z
 parent: stimming-nrme

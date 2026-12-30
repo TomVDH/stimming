@@ -3,6 +3,8 @@
 title: 'Oscilloscope: fugue codeword starts BWV 565 at the fugue'
 status: completed
 type: task
+tags:
+    - toy:scope
 created_at: 2026-11-23T23:06:44Z
 updated_at: 2026-11-23T23:06:44Z
 ---

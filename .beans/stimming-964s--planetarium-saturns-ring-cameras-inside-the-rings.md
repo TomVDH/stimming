@@ -3,6 +3,8 @@
 title: 'Planetarium: Saturn''s ring cameras (inside the rings; a moon in a gap)'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T03:02:02Z
 updated_at: 2026-12-07T03:02:02Z
 parent: stimming-f492

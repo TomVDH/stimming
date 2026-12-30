@@ -4,6 +4,8 @@ title: 'Lava lamp: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:lava
 created_at: 2026-11-09T17:08:21Z
 updated_at: 2026-11-09T17:15:10Z
 parent: stimming-80dc

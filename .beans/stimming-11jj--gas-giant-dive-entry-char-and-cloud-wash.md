@@ -4,6 +4,8 @@ title: 'Gas giant dive: entry char and cloud wash'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:44:21Z
 updated_at: 2026-12-22T22:48:41Z
 parent: stimming-xznd

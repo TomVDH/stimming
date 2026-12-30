@@ -43,8 +43,10 @@ const names = log => log.map(x => x[0]);
 test('a card loads once, is sized, set and shown, and hides when another opens', async () => {
   const { frame, shared } = setup(), a = card(), b = card();
   frame.show('a', a, { right: side(1), left: null, split: 0.5 });
-  assert.equal(frame.note, 'Loading…');
+  // The state over the picture says it; the panel's note stays empty.
+  assert.deepEqual([frame.status?.kind, frame.status?.title, frame.note], ['loading', 'Loading Test', '']);
   await tick();
+  assert.equal(frame.status, null);
   assert.deepEqual(names(a.log), ['make', 'size', 'set', 'show', 'play']);
   assert.equal(frame.note, '');
   frame.show('b', b, { right: side(1), left: null, split: 0.5 });
@@ -67,16 +69,27 @@ test('a card is sized again only when the view changes', async () => {
   assert.deepEqual(a.log.filter(x => x[0] === 'size').at(-1), ['size', 0, 400, 600]);
 });
 
-test('a missing GPU and a failed load each leave a note', async () => {
+test('a missing GPU and a failed load each show a state; a retry loads the card again', async () => {
   const { frame } = setup(), quiet = console.error;
   console.error = () => {};
   frame.show('a', { name: 'Fire', needs: 'WebGPU', load: async () => ({ make: () => null }) }, { right: side(1), left: null, split: 0.5 });
   await tick();
-  assert.equal(frame.note, 'Fire needs WebGPU. This browser has none.');
-  frame.show('b', { name: 'Jet', load: async () => { throw new Error('offline'); } }, { right: side(1), left: null, split: 0.5 });
+  assert.deepEqual(frame.status, { kind: 'missing', title: 'Fire cannot draw here', text: 'Fire needs WebGPU. This browser has none.', action: null });
+  let fail = 2;
+  const jet = { ...card(), name: 'Jet' }, make = jet.load;
+  jet.load = async () => { if (fail-- > 0) throw new Error('offline'); return make(); };
+  frame.show('b', jet, { right: side(1), left: null, split: 0.5 });
+  await tick();
+  assert.deepEqual(frame.status, { kind: 'failed', title: 'Jet did not load', text: 'offline', action: 'retry' });
+  assert.equal(frame.note, '');
+  frame.retry();
+  await tick();
+  assert.equal(frame.status?.action, 'reload');
+  frame.retry();
   await tick();
   console.error = quiet;
-  assert.equal(frame.note, 'Jet did not load: offline');
+  assert.equal(frame.status, null);
+  assert.ok(names(jet.log).includes('show'));
 });
 
 test('a card that splits itself gets the left side; another gets a second copy', async () => {
@@ -134,4 +147,21 @@ test('a shared card stops its clock when it closes', () => {
   frame.show('b', b, { right: side(1), left: null, split: 0.5 });
   assert.equal(frame.playing, false);
   assert.deepEqual(shared.filter(x => x[0] === 'play').at(-1), ['play', false]);
+});
+
+test('a card on Albedo needs WebGPU or WebGL2; on its own scene it needs what the card says', async () => {
+  const { needsOf } = await import('../shaderbench/frame.js');
+  const { BENCH } = await import('../shaderbench/cards.js');
+  for (const id of ['grade', 'lens', 'film', 'weather']) {
+    const card = BENCH[id], by = Object.keys(card.fallback)[0], own = card.fallback[by];
+    // The fallback value is the card's own scene; the other value is Albedo.
+    const albedo = [0, 1].find(v => card.stage({ [by]: v }) === 'Albedo');
+    assert.notEqual(albedo, undefined, id);
+    assert.equal(needsOf(card, { [by]: albedo }), 'WebGPU or WebGL2', id);
+    assert.equal(needsOf(card, { [by]: own }), 'WebGL2', id);
+  }
+  assert.equal(needsOf(BENCH.clouds, { call: 'deck' }), 'WebGPU or WebGL2');
+  assert.equal(needsOf(BENCH.clouds, { call: 'light' }), 'WebGL2');
+  assert.equal(needsOf(BENCH.fluid3d, {}), 'WebGPU or WebGL2');
+  assert.equal(needsOf(BENCH.fire, {}), 'WebGPU');
 });

@@ -4,6 +4,8 @@ title: 'Shared: Apollo Hasselblad and Ektachrome film look for the probe camera'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:14:14Z
 updated_at: 2026-12-07T08:22:40Z
 parent: stimming-aenj

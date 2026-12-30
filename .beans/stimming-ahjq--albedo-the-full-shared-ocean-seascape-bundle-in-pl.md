@@ -4,6 +4,8 @@ title: 'Albedo: the full shared ocean (seascape bundle) in place of the copied F
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-12-14T00:41:34Z
 updated_at: 2026-12-14T01:17:39Z
 parent: stimming-rdgr

@@ -4,6 +4,8 @@ title: 'Near kit: faux rooms behind the side wall''s windows'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tarpwrap
 created_at: 2026-12-06T23:13:48Z
 updated_at: 2026-12-06T23:22:38Z
 parent: stimming-w7to

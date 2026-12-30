@@ -4,6 +4,8 @@ title: 'Ice breach: bring the Akula and its watch crew through the pack'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:icebreach
 created_at: 2026-12-22T07:17:41Z
 updated_at: 2026-12-22T07:45:31Z
 ---

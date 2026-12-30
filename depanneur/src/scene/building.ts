@@ -192,8 +192,8 @@ function services(g: Group) {
   snowCap(g, (u, v, h) => [7.5 + .47 * u, 1.27 + h, .085 + .092 * v], .09);
 }
 
-/** Builds the corner house round the shop. It gives back the glass of the flat. */
-export function building(g: Group, front: Group, side: Group, sills: Site[]): Pane[] {
+/** Builds the corner house round the shop. It gives back the glass of the flat. stairs takes the stair, its landing and the rain pipe. */
+export function building(g: Group, front: Group, side: Group, sills: Site[], stairs = front): Pane[] {
   // The ground floor past the shop, on both streets.
   box(g, wall, [-S, -FRONT], [0, F], [-S, 0]);
   box(g, wall, [-FRONT, 0], [0, F], [-S, -FRONT]);
@@ -212,13 +212,13 @@ export function building(g: Group, front: Group, side: Group, sills: Site[]): Pa
   cap(front, [-7.95, 0.08], F + 0.18, [0, 0.09], 0.05);
   cap(side, [0, S], F + 0.18, [0, 0.09], 0.05);
   crown(front, side);
-  landing(front);
+  landing(stairs);
   services(side);
   roadworks(side);
   // A rain pipe beside the door.
-  box(front, tin, [-7.48, -7.28], [H - 0.92, H - 0.68], [0, 0.16]);
-  put(front, new CylinderGeometry(0.045, 0.045, H - 1.1, 10), tin, -7.38, (H - 0.9) / 2 + 0.1, 0.08);
-  for (const y of [1.2, 3.1, 5]) box(front, tin, [-7.46, -7.3], [y, y + 0.04], [0, 0.13]);
+  box(stairs, tin, [-7.48, -7.28], [H - 0.92, H - 0.68], [0, 0.16]);
+  put(stairs, new CylinderGeometry(0.045, 0.045, H - 1.1, 10), tin, -7.38, (H - 0.9) / 2 + 0.1, 0.08);
+  for (const y of [1.2, 3.1, 5]) box(stairs, tin, [-7.46, -7.3], [y, y + 0.04], [0, 0.13]);
   // The roof, its chimney and a vent.
   box(g, M.snow, [-S, -0.25], [H, H + 0.26], [-S, -0.25]);
   box(g, wall, [-1.5, -0.7], [H, H + 1.25], [-6.9, -6.1]);

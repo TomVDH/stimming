@@ -4,6 +4,8 @@ title: 'Gas giant dive: space Depth notches by planned layer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T21:02:13Z
 updated_at: 2026-12-20T21:06:43Z
 ---

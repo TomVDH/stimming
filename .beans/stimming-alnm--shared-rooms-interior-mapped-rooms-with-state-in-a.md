@@ -4,6 +4,8 @@ title: 'Shared rooms: interior-mapped rooms with state in a data texture'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-14T06:29:46Z
 updated_at: 2026-12-14T07:14:36Z
 parent: stimming-msj1

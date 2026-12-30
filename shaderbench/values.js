@@ -21,13 +21,13 @@ export const wiring = (card, v) => (card.wires ? /** @type {any} */ (DEV_WIRES)[
 /** The knobs a toy's numbers may set. @param {any} card @returns {Set<string>} */
 const keysOf = card => new Set(card.devKeys ?? card.knobs.map((/** @type {any[]} */ k) => k[0]));
 
-/** A card's values at first open. @param {string} id @returns {Values} */
-export function startValues(id) {
+/** A card's values at first open. gl: this browser takes WebGL2. @param {string} id @param {boolean} [gl] @returns {Values} */
+export function startValues(id, gl = false) {
   const card = /** @type {any} */ (BENCH)[id];
   /** @type {Values} */
   const v = Object.fromEntries(card.knobs.map((/** @type {any[]} */ k) => [k[0], k[5]]));
   if (card.calls) v.call = card.calls[0][0];
-  if (card.fx?.backends) v.backend = 'webgpu';
+  if (card.fx?.backends) v.backend = gl ? 'webgl2' : 'webgpu';
   for (const p of card.picks ?? []) v[p.key] = p.list[0][0];
   // A wired toy's own rows, per call.
   if (card.wires) v.sem = Object.fromEntries(Object.entries(/** @type {any} */ (DEV_WIRES)[card.wires]).map(([c, w]) => [c, Object.fromEntries(w.rows.map((/** @type {any[]} */ r) => [r[0], r[5]]))]));
@@ -53,6 +53,8 @@ export function defaultValues(card, v) {
   /** @type {Values} */
   const model = { ...card.presets?.[v.call] };
   for (const p of card.picks ?? []) Object.assign(model, p.loads?.[v[p.key]]);
+  // A card with versions names the open one's numbers.
+  Object.assign(model, card.model?.(v));
   for (const [k, , , , , d, , call] of card.knobs) {
     // A key may have a row per call; the open call's row counts.
     if (lab.has(k) || (call && call !== v.call) || seen.has(k)) continue;
@@ -64,6 +66,7 @@ export function defaultValues(card, v) {
   // A plain pick is the module's own; a pick with presets is a model.
   for (const p of card.picks ?? []) if (!p.loads) out[p.key] = p.list[0][0];
   if (card.wires) out.call = 'roots';
+  if (card.tuning) Object.assign(out, card.tuning.load({}));
   return out;
 }
 /**
@@ -146,7 +149,10 @@ export const sidesOf = (card, audit, nameOf) => ({
 export function sideValues(card, key, v, audit) {
   // The knobs go live: a wired card writes its driven roots back to them.
   if (key === 'knobs') return { values: drive(card, v), kind: 'values' };
-  if (key === 'off') return card.off === true ? { values: v, kind: 'off' } : { values: Object.assign(structuredClone(v), card.off), kind: 'values' };
+  if (key === 'off') {
+    const off = typeof card.off === 'function' ? card.off(v) : card.off;
+    return off === true ? { values: v, kind: 'off' } : { values: Object.assign(structuredClone(v), off), kind: 'values' };
+  }
   if (key.startsWith('look:')) return { values: Object.assign(structuredClone(v), card.looks[+key.slice(5)][1]), kind: 'values' };
   const base = defaultValues(card, v);
   return { values: drive(card, key.startsWith('toy:') ? Object.assign(base, toyPatch(card, key.slice(4), audit)) : base), kind: 'values' };

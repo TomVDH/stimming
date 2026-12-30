@@ -4,6 +4,8 @@ title: 'Window seat: a new look for St Elmo''s fire'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T11:02:55Z
 updated_at: 2026-12-23T11:11:02Z
 parent: stimming-ontp

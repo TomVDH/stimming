@@ -4,6 +4,8 @@ title: 'Toy annex: the page under the stage'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-09T09:37:22Z
 updated_at: 2026-11-27T07:19:52Z
 ---

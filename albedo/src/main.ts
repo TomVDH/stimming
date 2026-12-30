@@ -12,7 +12,7 @@ import { CLOUDDECK_FX } from '../../shared/clouddeck-fx.js';
 import { DAYTIME_FX } from '../../shared/daytime-fx.js';
 import { WEATHER_FX } from '../../shared/weather-fx.js';
 import { fxDev, fxPreset, fxStored } from '../../shared/fx-presets.js';
-import { fxRows, fxValues } from '../../shared/fxrows.js';
+import { fxRows, fxStart, fxValues } from '../../shared/fxrows.js';
 import { makeCity } from './city.ts';
 import { MAP, streetsOnIsland } from './island.ts';
 import type { MapKey } from './island.ts';
@@ -93,6 +93,8 @@ weather.fog = Math.min(BAY.fogMax, weather.fog);
 const wx = bayConditions(weather.storm, weather.fog);
 const dropKeys = ['fall', 'radius', 'radiusVar', 'lobe', 'expo'] as const;
 const rain = { ...pfRain(wx.air.drops), ...fxPreset(TOY, 'precip'), ...fxStored(TOY, 'precip', [...dropKeys]) };
+// Storm drives the drops: a drop row starts from what the storm gives now.
+const rainStart = Object.fromEntries(dropKeys.map(k => [k, () => ({ ...pfRain(wx.air.drops), ...fxPreset(TOY, 'precip') } as Record<string, number>)[k]]));
 const setWeather = (follow: boolean) => {
   SEA.state = wx.air.sea;
   retuneSea();
@@ -183,13 +185,13 @@ const ui = initPage({ id: TOY, silent: true, bar: {
     { id: 'shafts', label: 'Shadow in haze', type: 'slider' as const, min: 0, max: 1, step: 0.01, value: 1, group: 'Light',
       onInput: (v: number) => { shafts.u.value = v; redraw(); } },
     ...fxRows(WEATHER_FX, weather, weatherChanged, { persist, range: { fog: [0, BAY.fogMax, BAY.fogMax * 0.01] } }),
-    ...fxRows(PRECIP_FX, rain, wake, { persist, only: dropKeys })
+    ...fxRows(PRECIP_FX, rain, wake, { persist, only: dropKeys, start: rainStart })
       .map(row => ({ ...row, group: PRECIP_FX.group })),
-    ...fxRows(DAYTIME_FX, SKY, () => { ui.setting('tod').set(SKY.hour); light(); wake(); }, { persist, only: ['hour'] }),
+    ...fxRows(DAYTIME_FX, SKY, () => { ui.setting('tod').set(SKY.hour); light(); wake(); }, { persist, only: ['hour'], start: fxStart(DAYTIME_FX, TOY) }),
     ...fxRows(CLOUDDECK_FX, DECK, key => {
       if (key === 'high') ui.setting('high').set(DECK.high);
       light(); wake();
-    }, { persist, range: { cover: [0, 1, 0.001] } }),
+    }, { persist, range: { cover: [0, 1, 0.001] }, start: { cover: () => wx.air.cover } }),
     camRow('h', 'Height', 20, 600, 1, 'Camera'),
     camRow('turn', 'Turn', -60, 60, 0.5, 'Camera'),
     camRow('tilt', 'Tilt', -30, 30, 0.01, 'Camera'),

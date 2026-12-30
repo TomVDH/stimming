@@ -109,7 +109,7 @@ export function createExplosion({ THREE, TSL, renderer, cells, cell, boxMin, flo
     dust.u.radius.value = g.x; dust.u.depth.value = g.y; dust.u.amount.value = g.z; dust.u.push.value = g.w;
     jet.u.at.value.set(p.x, p.y, p.z); jet.u.radius.value = p.w; jet.u.axis.value.set(n.x, n.y, n.z); jet.u.length.value = n.w;
     jet.u.speed.value = j.x; jet.u.heat.value = j.y; jet.u.smoke.value = j.z;
-    water.u.radius.value = t.x; water.u.wall.value = t.y; water.u.speed.value = t.z; water.u.smoke.value = t.w; water.u.top.value = G.uTubeTop.value; water.u.flare.value = G.uFlare.value;
+    water.u.radius.value = t.x; water.u.wall.value = t.y; water.u.speed.value = t.z; water.u.smoke.value = t.w; water.u.top.value = G.uTubeTop.value; water.u.crown.value = G.uCrown.value; water.u.flare.value = G.uFlare.value;
     mist.u.damp.value = G.uMoist.value; mist.u.dome.value.copy(G.uDome.value);
     air.wind.value.copy(G.uWind.value); air.lo.value = c.x; air.hi.value = c.y; air.stop.value = c.z; air.chill.value = c.w;
     air.boil.value = G.uBoil.value; air.swell.value = G.uSwell.value; air.cool.value = G.uCool.value; air.fall.value = G.uDiss.value;

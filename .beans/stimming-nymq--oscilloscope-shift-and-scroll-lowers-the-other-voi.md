@@ -4,6 +4,8 @@ title: 'Oscilloscope: Option and scroll lowers the other voices'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:scope
 created_at: 2026-12-23T06:45:06Z
 updated_at: 2026-12-23T21:41:18Z
 parent: stimming-hwu3

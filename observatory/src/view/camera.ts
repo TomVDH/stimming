@@ -6,7 +6,7 @@ import { EYE_H, RISE, hillHeight } from '../world/hill.ts';
 import { OPENING_S } from '../core/opening.ts';
 
 /* ---------- camera: from the rise, a little above the treetops ---------- */
-// The eye stands on the rise 300 m north of the complex and looks south at it.
+// The eye looks south across the valley.
 // The sky fills the upper 60% of the frame.
 // These are the Dev rows: eye, pitch, yaw, fov.
 // eye: x and z in metres, h in metres over the ground.
@@ -14,14 +14,16 @@ import { OPENING_S } from '../core/opening.ts';
 export type View = { eye: { x: number; z: number; h: number }; pitch: number; yaw: number; fov: number };
 
 // Landscape and square frames.
-export const WIDE: View = { eye: { x: RISE.x, z: RISE.z, h: EYE_H }, pitch: 4, yaw: 177, fov: 40 };
+export const WIDE: View = { eye: { x: RISE.x, z: RISE.z, h: EYE_H }, pitch: 1.9, yaw: 178.2, fov: 30 };
 // Portrait frames: a taller lens, so the complex stays in frame.
-export const TALL: View = { eye: { x: RISE.x, z: RISE.z, h: EYE_H }, pitch: 6, yaw: 179, fov: 58 };
+export const TALL: View = { eye: { x: RISE.x, z: RISE.z, h: EYE_H }, pitch: 3.3, yaw: 179, fov: 44 };
 
 const DEG = Math.PI / 180;
 
 export function applyCamera(aspect: number, v: View = aspect < 1 ? TALL : WIDE): void {
   camera.aspect = aspect;
+  // Reserve depth precision for the cladding and glass across the valley.
+  camera.near = v.eye.z < -250 ? 4 : 0.1;
   camera.fov = v.fov;
   eyeAt(v, camera.position);
   // Yaw first, then pitch: the horizon stays level.
@@ -69,6 +71,7 @@ export function eyeAt(v: View = WIDE, out = new Vector3()): Vector3 {
 // The cut sequence sets it each frame; a resize keeps it.
 export function applyShot(aspect: number, eye: Vector3, look: Vector3, fov: number): void {
   camera.aspect = aspect;
+  camera.near = 0.1;
   camera.fov = fov;
   camera.position.copy(eye);
   camera.up.set(0, 1, 0);

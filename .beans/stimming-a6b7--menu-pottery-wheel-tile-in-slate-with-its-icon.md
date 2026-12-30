@@ -4,6 +4,8 @@ title: 'Menu: Pottery wheel tile in Slate, with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:pottery
 created_at: 2026-12-07T01:52:20Z
 updated_at: 2026-12-07T01:56:06Z
 parent: stimming-ouvo

@@ -3,6 +3,8 @@
 title: 'Gas giant dive: obtain original licensed WAV takes for the hull and glass'
 status: todo
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:54:09Z
 updated_at: 2026-12-22T20:54:09Z
 parent: stimming-xznd

@@ -3,6 +3,8 @@
 title: 'Toy: Hurricane eye'
 status: completed
 type: feature
+tags:
+    - toy:hurricane
 created_at: 2026-11-23T09:40:13Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

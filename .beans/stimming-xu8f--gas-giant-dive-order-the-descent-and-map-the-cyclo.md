@@ -4,6 +4,8 @@ title: 'Gas giant dive: order the descent and map the cyclone chamber'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T06:11:35Z
 updated_at: 2026-12-22T06:16:18Z
 parent: stimming-xznd

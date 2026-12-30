@@ -4,6 +4,8 @@ title: 'Transit hub: flashing at night, and rain that falls in layered waves'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T06:43:32Z
 updated_at: 2026-12-25T07:17:02Z
 parent: stimming-vr8w

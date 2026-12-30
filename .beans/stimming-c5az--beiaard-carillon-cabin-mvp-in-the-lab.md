@@ -4,6 +4,8 @@ title: 'Beiaard: carillon cabin MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:beiaard
 created_at: 2026-11-30T04:02:36Z
 updated_at: 2026-11-30T04:14:52Z
 ---

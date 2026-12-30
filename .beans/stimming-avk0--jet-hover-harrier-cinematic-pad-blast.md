@@ -4,6 +4,8 @@ title: 'Jet hover: Harrier cinematic pad blast'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-20T10:55:29Z
 updated_at: 2026-12-20T10:59:34Z
 parent: stimming-ay6n

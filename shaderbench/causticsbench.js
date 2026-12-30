@@ -6,6 +6,7 @@ import { TRI_VS, program, linked, tri } from '../shared/gl.js';
 import { makeCaustics } from '../shared/caustics.js';
 import { WATER } from '../shared/water.js';
 import { OUTPUT } from '../shared/output.js';
+import { dragOn } from './drag.js';
 
 const HALF = [3, 2], RAYS = [384, 256];
 // Direction in degrees, length against the Wavelength knob, share of the slope, phase.
@@ -171,15 +172,12 @@ export function make(canvas, ctx) {
   }
   function halt() { cancelAnimationFrame(raf); raf = 0; }
 
-  let held = false;
-  canvas.addEventListener('pointerdown', e => { held = true; canvas.setPointerCapture(e.pointerId); });
-  canvas.addEventListener('pointermove', e => {
-    if (!held || vals.call === 'map') return;
-    vals.yaw = Math.max(-180, Math.min(180, vals.yaw - e.movementX * 0.3));
+  dragOn(canvas, dx => {
+    if (vals.call === 'map') return;
+    vals.yaw = Math.max(-180, Math.min(180, vals.yaw - dx * 0.3));
     ctx.view({ yaw: vals.yaw });
     if (shown && !raf) draw();
   });
-  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { held = false; });
 
   return {
     /** Sizes the canvas to w x h CSS pixels and draws one frame. */

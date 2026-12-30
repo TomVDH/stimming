@@ -4,6 +4,8 @@ title: 'Smoke ring cannon: icon round 3 (spike 24)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:vortex
 created_at: 2026-11-09T10:31:24Z
 updated_at: 2026-11-09T10:37:05Z
 parent: stimming-g0wy

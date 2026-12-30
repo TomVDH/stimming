@@ -4,6 +4,8 @@ title: 'Rupert''s drop: stage probe, refined studio (B) vs backlit lightbox (A)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rupert
 created_at: 2026-11-16T22:57:20Z
 updated_at: 2026-11-16T23:02:21Z
 parent: stimming-2gnm

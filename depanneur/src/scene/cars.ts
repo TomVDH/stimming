@@ -1,6 +1,6 @@
 // Parked cars under a night of snow: a smooth body, glass, wheels, and a soft blanket on top.
 // No make and no model: three plain shapes.
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshPhysicalMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Material } from 'three/webgpu';
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Material } from 'three/webgpu';
 import { ok } from '../color.ts';
 import { ROAD_Y } from '../measures.ts';
 import { noise } from '../snow/grid.ts';
@@ -52,7 +52,7 @@ const rim = matte(0.55, 0.006, 250, 0.45);
 
 // A single enamel sheet keeps the six distant plates together.
 const tags = ['C84 251', 'V17 032', 'H46 619', 'D51 322', 'L20 715', 'P64 009', 'B12 437'];
-const enamel = new MeshPhysicalMaterial({
+const enamel = new MeshStandardMaterial({
   roughness: .46,
   map: print(256, 128 * tags.length, d => {
     for (const tag of tags) {
@@ -66,7 +66,7 @@ const enamel = new MeshPhysicalMaterial({
   }),
 });
 
-function ends(c: Group, shape: keyof typeof SHAPES, seed: number) {
+function ends(c: Group, plates: Group, shape: keyof typeof SHAPES, seed: number) {
   const nose = SHAPES[shape].long / 2, rear = -nose, lift = shape === 'tall' ? .12 : 0;
   const front = new Group(), back = new Group();
   front.position.set(nose, lift, 0);
@@ -77,7 +77,8 @@ function ends(c: Group, shape: keyof typeof SHAPES, seed: number) {
   const row = (seed - 1) % tags.length;
   for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - (row + 1 - uv.getY(i)) / tags.length);
   box(back, M.iron, [-.029, 0], [.541, .733], [-.18, .18]);
-  put(back, tag, enamel, -.032, .636, 0).rotation.y = -Math.PI / 2;
+  const hung = put(plates, tag, enamel, rear - .032, .636 + lift * .8, 0);
+  hung.rotation.y = -Math.PI / 2;
   box(back, M.black, [-.078, .03], [.328, .444], [-.747, .747]);
   box(back, rim, [-.084, .025], [.405, .449], [-.748, .748]);
   box(back, M.iron, [-.046, .045], [.747, .78], [-.11, .11]);
@@ -129,10 +130,10 @@ export interface CarOptions {
   wipers?: boolean;
 }
 
-/** A parked car. x and z give the middle; its nose points along +x before the turn. */
-export function car(g: Group, x: number, z: number, turn = 0, o: CarOptions = {}) {
+/** A parked car. x and z give the middle; its nose points along +x before the turn. live takes the plate. */
+export function car(live: Group, g: Group, x: number, z: number, turn = 0, o: CarOptions = {}) {
   const { shape = 'sedan', paint = PAINT.grey, snow = M.snow, deep = 0.2, seed = 1, near = false, wipers = false } = o;
-  const s = SHAPES[shape], L = s.long, c = new Group(), belt = line(s.belt), roof = line(s.roof), r0 = s.roof[0][0], r1 = s.roof.at(-1)![0], peak = Math.max(...s.roof.map(p => p[1]));
+  const s = SHAPES[shape], L = s.long, c = new Group(), plates = new Group(), belt = line(s.belt), roof = line(s.roof), r0 = s.roof[0][0], r1 = s.roof.at(-1)![0], peak = Math.max(...s.roof.map(p => p[1]));
   const at = (u: number) => L / 2 - u;
   // The nose and the tail round in, seen from above.
   const wide = (u: number) => s.half * (1 - 0.2 * Math.max(0, 1 - u / 0.6) ** 2.2 - 0.13 * Math.max(0, 1 - (L - u) / 0.45) ** 2.2);
@@ -242,7 +243,7 @@ export function car(g: Group, x: number, z: number, turn = 0, o: CarOptions = {}
       }), .021);
     }
   }
-  ends(c, shape, seed);
+  ends(c, plates, shape, seed);
   if (wipers) for (const zw of [-.42, .12]) {
     const arm = new Group();
     arm.position.set(at(r0 + .12), belt(r0 + .12), zw);
@@ -269,7 +270,9 @@ export function car(g: Group, x: number, z: number, turn = 0, o: CarOptions = {}
   });
   skin(c, cap, () => snow);
 
-  c.position.set(x, ROAD_Y, z);
-  c.rotation.y = turn;
-  g.add(c);
+  for (const [part, to] of [[c, g], [plates, live]] as const) {
+    part.position.set(x, ROAD_Y, z);
+    part.rotation.y = turn;
+    to.add(part);
+  }
 }

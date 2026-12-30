@@ -4,6 +4,8 @@ title: 'Toy: Train Ride'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-08T11:02:11Z
 updated_at: 2026-11-27T07:19:52Z
 ---

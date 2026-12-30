@@ -4,6 +4,8 @@ title: 'Gas giant dive: lengthen the violet front and soften its light'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T04:50:39Z
 updated_at: 2026-12-21T04:56:42Z
 parent: stimming-iyp7

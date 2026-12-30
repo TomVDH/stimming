@@ -4,6 +4,8 @@ title: 'Sonder: a room looks the same from every side of the tower'
 status: completed
 type: bug
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:04:23Z
 updated_at: 2026-12-17T09:43:04Z
 parent: stimming-msj1

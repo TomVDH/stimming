@@ -22,6 +22,13 @@ function failer(lo: number, hi: number, depth: number) {
   };
 }
 const foamTube = failer(3, 8, 0.12), openNeon = failer(5, 12, 0.3), hTube = failer(12, 26, 0);
+// The arch whose tube stutters: foam, until the first Proceed.
+let stutterAt = 1;
+// At Proceed: the soak, foam or rinse arch, never the last run's.
+export function pickLamp() {
+  const from = [0, 1, 5].filter((k) => k !== stutterAt);
+  stutterAt = from[Math.floor(Math.random() * from.length)];
+}
 // Moths circle the arch lamps; bugs circle the sodium head and the canopy bulbs.
 export const moths = new Float32Array(75);
 function stepMoths() {
@@ -43,8 +50,8 @@ export function stepLights() {
   stepMoths();
   const calm = reduced();
   lamps.arch.fill(1);
-  // The foam arch's old tube stutters; the wax arch's tube runs dim.
-  lamps.arch[1] = calm ? 1 : foamTube(state.time);
+  // One old tube stutters; the wax arch's tube runs dim.
+  lamps.arch[stutterAt] = calm ? 1 : foamTube(state.time);
   lamps.arch[6] = 0.6;
   // The OPEN tubes buzz and drop out now and then; the H is dead, but tries.
   lamps.neon[0] = calm ? 1 : openNeon(state.time);

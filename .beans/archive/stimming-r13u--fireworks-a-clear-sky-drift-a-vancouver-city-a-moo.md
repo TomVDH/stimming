@@ -3,6 +3,8 @@
 title: 'Fireworks: a clear-sky drift, a Vancouver city, a moonlit island'
 status: completed
 type: task
+tags:
+    - toy:fireworks
 created_at: 2026-11-09T21:41:46Z
 updated_at: 2026-11-09T21:41:46Z
 parent: stimming-ersl

@@ -121,10 +121,9 @@ export function signals() {
     head(x - dx * 0.2, 2.55, z - dz * 0.2, dx, dz, 0.1, TRAMS, cars(group), 'yellow');
   }
   // A plinth guards the foot where no pavement does.
-  const [px, pz] = POSTS.west, [near, , front, back] = TRAM_LIGHTS, W = AVENUE.median / 2;
+  const [px, pz] = POSTS.west, [near, , , back] = TRAM_LIGHTS, W = AVENUE.median / 2;
   plinth(px - 0.45, px + 0.45, pz - 0.45, pz + 0.45);
   plinth(near.x - 0.35, near.x + 0.35, near.z - 0.35, near.z + 0.35);
-  plinth(AVENUE.mid - W, AVENUE.mid + W, front.z - 0.28, front.z + 0.3);
   plinth(AVENUE.mid - W, AVENUE.mid + W, back.z - 0.8, back.z + 0.35);
   const half = (LANES.right.inner + LANES.left.inner) / 2, M = AVENUE.median / 2;
   box('paint', STOP.east + 0.1, STOP.east + 0.5, 0, 0.02, R0, half);

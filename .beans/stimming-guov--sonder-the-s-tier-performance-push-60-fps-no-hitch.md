@@ -4,6 +4,8 @@ title: 'Sonder: the S-tier performance push (60 fps, no hitch, clean GPU load)'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-15T20:31:08Z
 updated_at: 2026-12-17T09:04:25Z
 parent: stimming-msj1

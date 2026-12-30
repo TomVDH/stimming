@@ -4,6 +4,8 @@ title: 'TV tree: model viewer, refine, TypeScript port'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-12-07T01:07:17Z
 updated_at: 2026-12-07T06:00:20Z
 ---

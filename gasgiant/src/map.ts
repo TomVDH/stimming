@@ -141,7 +141,9 @@ vec4 cyclone(vec2 e, out float cover) {
   // A shut eye fills with the same banks.
   float re = r / eyeOpen();
   float rise = smoothstep(0.024, 0.25, re + 0.034 * (arm - 0.5));
-  float wall = rise * (1.0 - smoothstep(0.22, 0.52, r));
+  // The crest follows the opening. The outer arms stay in the same winds.
+  float rim = r - 0.14 * max(0.0, eyeOpen() - 1.0) * (1.0 - uArchive);
+  float wall = rise * (1.0 - smoothstep(0.22, 0.52, rim));
   // The crests reach into the belts. Gaps admit the jets.
   cover = 1.0 - smoothstep(0.37, 1.30, r / stormLeft() - 0.23 * (arm - 0.5) - 0.07 * folds);
   cover *= smoothstep(0.0, 0.4, stormLeft());

@@ -3,6 +3,8 @@
 title: 'Window seat: Breathe becomes a contextual cue, as in Ten seconds'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-10T18:42:37Z
 updated_at: 2026-11-10T18:42:37Z
 parent: stimming-w1nd

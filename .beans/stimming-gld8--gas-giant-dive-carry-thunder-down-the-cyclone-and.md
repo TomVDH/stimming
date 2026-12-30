@@ -4,6 +4,8 @@ title: 'Gas giant dive: carry thunder down the cyclone and crack the pane earlie
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T07:56:09Z
 updated_at: 2026-12-22T08:04:26Z
 parent: stimming-xznd

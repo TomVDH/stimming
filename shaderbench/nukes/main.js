@@ -18,7 +18,6 @@ else {
     at = (i + SHOTS.length) % SHOTS.length;
     engine.pick(SHOTS[at]);
     $('name').textContent = `${at + 1} / ${SHOTS.length}  ${SHOTS[at].name}`;
-    if (paused) engine.draw();
   };
   const pause = on => {
     paused = on;
@@ -85,6 +84,7 @@ else {
     const sheet = async (i, times, { cols = 4, yaw = 0, pitch = 0, zoom = 1, wide = 0, plane = 0 } = {}) => {
       pause(true);
       pick(i);
+      await engine.ready;
       // wide: a fixed view that many metres tall, to measure the cloud.
       const cam = SHOTS[i].camera, was = { aim: cam.aim, fov: cam.fov };
       if (wide) { cam.aim = () => [0, wide / 2, 0]; cam.fov = () => (2 * Math.atan(wide / 2 / cam.dist) * 180) / Math.PI; }
@@ -126,6 +126,7 @@ else {
     const measure = async (i, times, ch = 0) => {
       pause(true);
       pick(i);
+      await engine.ready;
       const g = engine.gas, rt = g.grids().dye, w = rt.width, h = rt.height, px = new Float32Array(w * h * 4), step = SHOTS[i].step ?? 1 / 30, out = [];
       let n = 0;
       for (const t of times) {

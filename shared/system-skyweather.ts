@@ -1,6 +1,6 @@
 // Sky and weather: one system for the time of day, the weather and the modules that follow them.
 // It draws nothing and it imports no effect: a toy joins only the modules it made.
-// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/guides/weather.md.
+// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/build/weather.md.
 //
 //   const env = makeSkyWeather({ day: dayClock({ hour: 18.3 }), weather: makeConditions({ storm: 0.2 }) });
 //   env.join({ clouddeck: deck, sea });                 // any subset of SKYWEATHER.modules
@@ -16,15 +16,27 @@ export { systemRows, type DayDriver, type DayState, type Taker, type WeatherDriv
 export const SKYWEATHER = {
   id: 'skyweather', name: 'Sky and weather',
   drivers: ['daytime', 'weather'],
-  modules: ['daytime', 'weather', 'clouddeck', 'sea', 'precip', 'glass'],
+  modules: ['daytime', 'weather', 'clouddeck', 'sea', 'precip', 'glass', 'wetground', 'fog'],
   roots: ['daytime.hour', 'weather.storm', 'weather.fog'],
   use: {
     // A driver: its import, then its option of makeSkyWeather().
     daytime: ["import { dayClock } from '../shared/daytime.js';", 'day: dayClock({ hour: 18.3 })'],
     weather: ["import { makeConditions } from '../shared/conditions.js';", 'weather: makeConditions({ storm: 0.2, fog: 0 })'],
-    clouddeck: ['env.join({ clouddeck: deck });'],
+    clouddeck: [
+      "import { makeCloudDeckTSL } from '../shared/clouddeck-tsl.js';",
+      "import { makeStormBase } from '../shared/stormbase-tsl.js';",
+      "import { STORMBASE_FX } from '../shared/clouds-fx.js';",
+      "import { fxValues } from '../shared/fxrows.js';",
+      '// Optional storm base. The updraft centre and radius are in km.',
+      'const stormBase = makeStormBase(TSL, { centre: [0, -4], radius: 1.8 });',
+      'const deck = makeCloudDeckTSL(THREE, TSL, renderer, { sky, skyAt, stormBase });',
+      "deck.set(fxValues(STORMBASE_FX, 'mytoy'));",
+      'env.join({ clouddeck: deck });',
+    ],
     sea: ['env.join({ sea });'],
     precip: ['env.join({ precip: (now, dt) => { rain = move(dt, now.wind, pfRain(now.rain)); } });'],
+    wetground: ['env.join({ wetground: now => { uWet.value = now.wet; uRain.value = now.rain; uTime.value = now.time; } });'],
+    fog: ['env.join({ fog: (now, dt) => { sunDir = now.key; sunColour = now.keyColour; fogColour = now.ambient; drift.x += now.wind.x * dt; drift.z += now.wind.z * dt; } });'],
     glass: ['env.join({ glass: (now, dt) => { pane.step(dt, Math.hypot(now.wind.x, now.wind.z)); wet = now.paneRain; mist = now.paneMist; } });'],
   },
 } as const satisfies FxSystem;
@@ -33,7 +45,7 @@ export const SKYWEATHER = {
 export type LightRecipe = (now: Signals) => CloudLight;
 type Deck = { set(v: { cover: number }): void; move(t: number, travel: CloudTravel): void; light(l: CloudLight): void };
 type Sea = { set(v: { weather: number }): void };
-export type Joined = { clouddeck?: Deck | Taker; sea?: Sea | Taker; precip?: Taker; glass?: Taker } & { [id: string]: object | Taker | undefined };
+export type Joined = { clouddeck?: Deck | Taker; sea?: Sea | Taker; precip?: Taker; glass?: Taker; wetground?: Taker; fog?: Taker } & { [id: string]: object | Taker | undefined };
 
 // One adapter for each module whose calls differ from take().
 const ADAPTERS: Adapters = {

@@ -4,6 +4,8 @@ title: 'Beer pour: TypeScript and WebGPU port in beer/src, staged on beer/next.h
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-11-30T03:44:42Z
 updated_at: 2026-11-30T07:38:44Z
 ---

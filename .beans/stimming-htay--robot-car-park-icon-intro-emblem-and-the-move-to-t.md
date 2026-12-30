@@ -4,6 +4,8 @@ title: 'Robot car park: icon, intro emblem, and the move to the main shelf'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T11:23:41Z
 updated_at: 2026-12-24T11:30:06Z
 parent: stimming-i9j0

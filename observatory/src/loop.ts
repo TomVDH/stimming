@@ -7,10 +7,10 @@ import {
   type Axis, type Limits, type Shutter,
 } from './core/dome.ts';
 import { Vector3 } from 'three';
-import { camHooks, camera, lookHooks, renderer, skyHooks, stageEl, ui } from './setup.ts';
+import { camHooks, camStart, camera, exterior, lookHooks, renderer, skyHooks, stageEl, ui } from './setup.ts';
 import { NIGHTS, SITES, bortleGlow, bortleMag, nightShiftMs } from './core/skyctl.ts';
 import { skyU } from './sky/haze.ts';
-import { renderPost } from './post/chain.ts';
+import { renderPost, tunePost } from './post/chain.ts';
 import { TUBE_PARK_ALT, TUBE_REST_ALT, type Dome } from './world/observatory.ts';
 import { complex } from './world/complex.ts';
 import { altAzDir } from './sky/altaz.ts';
@@ -118,6 +118,7 @@ let nightSet = false;
 // The cuts' film beat.
 const film = { acc: 1 / CUT_FPS };
 let raf = 0, lastT = 0, lastInput = -Infinity, visible = true, dirty = true, frames = 0;
+exterior.refresh = () => { tunePost(); draw(); };
 // Draws so far, for QA: a slow track draws every few seconds.
 let draws = 0;
 
@@ -626,15 +627,20 @@ function replayShot(shot: Shot, scope = pickStart?.scope): void {
 // The rows edit the shot that shows, and the frame redraws at once.
 // A new shot sets the rows to its values.
 let camShot: Shot | null = null;
+const camFirst = new Map<Shot, ReturnType<typeof camDev.get>>();
 const CAM_KEYS: CamKey[] = ['ex', 'ey', 'ez', 'lx', 'ly', 'lz', 'fov', 'blur'];
 function camRows(): void {
   const shot = cuts.showing ? cuts.shot : null;
   if (!DEV || shot === camShot) return;
   camShot = shot;
   if (!shot) return;
+  camStart.shot = shot;
   ui.setting('cam-shot')?.set(shot);
   syncStrip();
   const v = camDev.get(shot);
+  if (!camFirst.has(shot)) camFirst.set(shot, v);
+  // A key the shot does not take keeps its last start.
+  Object.assign(camStart.at, camFirst.get(shot));
   for (const k of CAM_KEYS) {
     const h = ui.setting(`cam-${k}`);
     if (!h) continue;

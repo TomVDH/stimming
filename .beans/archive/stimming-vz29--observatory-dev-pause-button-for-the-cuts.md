@@ -4,6 +4,8 @@ title: 'Observatory: dev pause button for the cuts'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-18T02:18:20Z
 updated_at: 2026-11-18T03:13:28Z
 parent: stimming-wqq9

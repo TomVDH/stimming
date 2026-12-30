@@ -1,7 +1,8 @@
 // The shop's printed matter, painted once at opening.
-import { CanvasTexture, Group, MeshStandardMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Texture } from 'three/webgpu';
+import { CanvasTexture, DoubleSide, Group, MeshStandardMaterial, MeshStandardNodeMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Node, type Texture } from 'three/webgpu';
+import { mix, texture, uniform, vec3 } from 'three/tsl';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
-import { live, put } from './kit.ts';
+import { M, flipped, live, put } from './kit.ts';
 
 type Ink = CanvasRenderingContext2D;
 const cream = '#fff1cb', red = '#bd1716', black = '#20191a';
@@ -24,10 +25,10 @@ function word(g: Ink, text: string, x: number, y: number, size: number, width: n
   g.fillText(text, x, y, width);
 }
 
-export function sticker(g: Group, map: Texture, x: number, y: number, z: number, w: number, h: number, tilt = 0) {
+/** Without a group it gives the material alone. */
+export function sticker(g: Group | null, map: Texture, x = 0, y = 0, z = 0, w = 1, h = 1, tilt = 0) {
   const m = new MeshStandardMaterial({ map, roughness: 0.74, alphaTest: 0.4, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
-  const sheet = put(g, new PlaneGeometry(w, h), m, x, y, z);
-  sheet.rotation.z = tilt;
+  if (g) put(g, new PlaneGeometry(w, h), m, x, y, z).rotation.z = tilt;
   return m;
 }
 
@@ -243,9 +244,11 @@ export function advert(g: Group, slot: Slot) {
   const mesh = live(put(g, geo, m, x, y, -.005));
   mesh.rotation.z = Math.sin(i * 5) * .035;
   mesh.visible = false;
+  const back = live(put(mesh, flipped(geo), paperBack(map)));
+  back.castShadow = back.visible = false;
   let current: Print | undefined;
   return {
-    material: m, index: i,
+    material: m, index: i, back,
     set(sheet: HTMLImageElement, id: Print) {
       if (id === current) return;
       current = id;
@@ -260,6 +263,14 @@ export function advert(g: Group, slot: Slot) {
       map.needsUpdate = true;
     },
   };
+}
+
+/** The back of a sheet on the glass: pale paper, and a ghost of the print. k darkens it: the tubes stand close. */
+export function paperBack(map: Texture, k = .42) {
+  const m = new MeshStandardNodeMaterial({ roughness: .85 });
+  // K: k is a uniform, so all sheets share one shader.
+  m.colorNode = mix(vec3(.5, .45, .37), texture(map).rgb, .3).mul(uniform(k)) as unknown as Node<'vec3'>;
+  return m;
 }
 
 /** The inside film shares one Wet pane bake across both streets. */
@@ -289,6 +300,37 @@ export function catNotice(front: Group, wake: () => void) {
   const paper = sticker(front, map, -2.56, 1.63, .012, .42, .56, -.048);
   paper.visible = false;
   return paper;
+}
+
+/** The card that hangs inside the door's glass: OUVERT on one side, FERMÉ on the other. */
+export function doorCard(cut: Group) {
+  const w = .34, h = .19, y = 2.16, hang = new Group();
+  const face = (text: string, bg: string) => {
+    const map = paint(512, 286, g => {
+      g.fillStyle = bg; g.fillRect(0, 0, 512, 286);
+      g.strokeStyle = cream; g.lineWidth = 7; g.strokeRect(17, 17, 478, 252);
+      word(g, text, 256, 150, 128, 430, cream);
+    });
+    const m = new MeshStandardMaterial({ map, roughness: .5, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0 });
+    return { m, mesh: live(put(hang, new PlaneGeometry(w, h), m, 0, 0, .0015)) };
+  };
+  const open = face('OUVERT', '#1c5a3c'), shut = face('FERMÉ', '#a3221b');
+  shut.mesh.rotation.y = Math.PI; shut.mesh.position.z = -.0015;
+  // Two cords meet at a hook on the glass.
+  const string = M.black.clone();
+  string.side = DoubleSide;
+  for (const s of [-1, 1]) {
+    const cord = live(put(hang, new PlaneGeometry(.004, .2), string, s * .066, h / 2 + .067, 0));
+    cord.rotation.z = s * .78;
+  }
+  cut.add(hang);
+  const turn = (k: number) => {
+    // The hand draws it off the glass, or a corner would cut through.
+    hang.rotation.y = k * Math.PI;
+    hang.position.set(0, y, -.03 - .16 * Math.sin(k * Math.PI));
+  };
+  turn(0);
+  return { faces: [open.m, shut.m], turn };
 }
 
 export function notices() {

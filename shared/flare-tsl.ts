@@ -9,7 +9,7 @@
 
 /** The flare's parts as TSL. T is the three/tsl namespace. */
 export function makeFlare(T) {
-  const { vec2, vec3, vec4, float, length, exp, abs, dot, max, min, mix, clamp, select, floor, fract, mod, atan, cos, sin, pow, sqrt, smoothstep } = T;
+  const { Fn, Loop, uniform, uniformArray, vec2, vec3, vec4, float, length, exp, abs, dot, max, min, mix, clamp, select, floor, fract, mod, atan, cos, sin, pow, sqrt, step, smoothstep } = T;
   const VEIL = vec3(0.025, 0.08, 0.4), ORANGE = vec3(1, 0.42, 0.1), CREAM = vec3(1, 0.93, 0.8), COOL = vec3(0.85, 0.8, 1);
   // Buoy Business: streak thinness, streak length, orb fall, ghost spread.
   const BB = [209, 0.22, 20, 1];
@@ -108,29 +108,40 @@ export function makeFlare(T) {
   };
   // Where each ghost stands on the line, its radius, its light and its coated colour.
   const GHOSTS = [[0.7, 0.05, 0.9, [1, 0.45, 0.9]], [1.4, 0.09, 0.6, [0.4, 0.9, 1]], [2.2, 0.15, 0.4, [1, 0.75, 0.35]], [-0.45, 0.03, 0.5, [0.7, 0.5, 1]]];
+  // One row for each ghost and each of red, green and blue: place, radius, light and spread, then the colour and its coated share.
+  const rows = GHOSTS.flatMap(([f, r, w, tint]) => [-0.06, 0, 0.06].map((apart, c) => [[f, r, w, apart], [+(c === 0), +(c === 1), +(c === 2), tint[c]]]));
+  const list = k => uniformArray(rows.map(row => { const [x, y, z, w] = row[k]; return { x, y, z, w }; }), 'vec4');
+  let shapes = null, colours = null, count = null;
   const lensGhosts = (uv, src, asp, size, n, disp, coat, spread, back) => {
+    shapes ??= list(0); colours ??= list(1); count ??= uniform(rows.length, 'int');
     const toC = vec2(0.5).sub(src).mul(spread).toVar(), tintK = max(coat, 0).toVar(), warmK = max(coat.negate(), 0).toVar();
-    let g = vec3(0);
-    GHOSTS.forEach(([f, r, w, tint], i) => {
-      const one = k => iris(uv, src.add(toC.mul(k.mul(f))), asp, float(size).mul(r), n);
-      const c = vec3(one(disp.mul(-0.06).add(1)), one(float(1)), one(disp.mul(0.06).add(1)));
-      g = g.add(c.mul(i === 3 ? float(back).mul(w) : w).mul(mix(vec3(1), vec3(...tint), tintK)).mul(mix(vec3(1), ORANGE, warmK.mul(0.5))));
-    });
-    return g.mul(tintK.mul(-0.35).add(warmK.mul(0.4)).add(1));
+    // K: twelve ghosts in the code, for two looks, cost Windows' compiler 3 s. One loop holds one ghost, and a count in the code would let it write all twelve out again.
+    const g = Fn(() => {
+      const sum = vec3(0).toVar();
+      Loop({ start: 0, end: min(count, rows.length), type: 'int' }, ({ i }) => {
+        const a = shapes.element(i).toVar(), c = colours.element(i).toVar();
+        const one = iris(uv, src.add(toC.mul(float(disp).mul(a.w).add(1).mul(a.x))), asp, float(size).mul(a.y), n);
+        sum.addAssign(c.xyz.mul(one.mul(a.z).mul(mix(back, 1, step(0, a.x))).mul(mix(1, c.w, tintK))));
+      });
+      return sum;
+    })().toVar();
+    return g.mul(mix(vec3(1), ORANGE, warmK.mul(0.5))).mul(tintK.mul(-0.35).add(warmK.mul(0.4)).add(1));
   };
   const lens = (uv, src, asp, col, size, k, shape, optics, spike, look, style, tune, cinema = vec3(0, 1, 0)) => {
     const d = offset(uv, src, asp, 1).toVar(), strip = shape.x.greaterThan(1.5), n = select(strip, near(d, shape.y, shape.z), d).toVar();
     const coat = optics.z, veilK = max(coat, 0).mul(-0.45).add(max(coat.negate(), 0).mul(0.5)).add(1).toVar(), w = warm(col, style.y).toVar();
     const BLUE = vec3(0.3, 0.75, 1), tint = vec3(0.18, 0.55, 1).mul(dot(w, vec3(0.2126, 0.7152, 0.0722)));
     const echo = cinemaStreak(vec2(n.x, abs(n.y).sub(0.018)).toVar(), look.x.mul(1.4), look.y.mul(0.62), cinema.z, select(n.y.lessThan(0), 31, 19));
+    // One look shows, so its ghosts are the only ones in the code.
+    const isBuoy = style.x.greaterThan(0.5).toVar(), shapesOf = lensGhosts(uv, src, select(isBuoy, float(asp).mul(cinema.y), asp).toVar(), select(isBuoy, tune.x.mul(cinema.y), float(size).mul(tune.x)).toVar(), optics.x, optics.y, coat, look.w, style.w);
     const bb = col.mul(orb(n, look.z.div(max(size, 1e-3)))).mul(k.x).mul(veilK)
       .add(mix(w, tint, shape.w).mul(cinemaStreak(n, look.x, look.y, cinema.z, 0).add(echo.mul(cinema.x).mul(0.42))).mul(BB_STREAK).mul(k.y))
-      .add(w.mul(lensGhosts(uv, src, float(asp).mul(cinema.y), tune.x.mul(cinema.y), optics.x, optics.y, coat, look.w, style.w)).mul(BB_GHOST).mul(k.z));
+      .add(w.mul(shapesOf).mul(BB_GHOST).mul(k.z));
     const rule = col.mul(veil(n.div(size))).mul(k.x).mul(veilK)
       .add(mix(mix(col, COOL, 0.25), col.mul(BLUE), shape.w).mul(streak(n.div(size), vec3(0.9, 0.3, 0.07), vec3(34, 9, 2.6).mul(look.x), look.y)).mul(k.y))
-      .add(mix(col, col.mul(ORANGE), 0.4).mul(lensGhosts(uv, src, asp, float(size).mul(tune.x), optics.x, optics.y, coat, look.w, style.w)).mul(0.12).mul(k.z));
+      .add(mix(col, col.mul(ORANGE), 0.4).mul(shapesOf).mul(0.12).mul(k.z));
     const m = select(optics.w.greaterThan(0.5), optics.w, spikeCount(optics.x));
-    return select(style.x.greaterThan(0.5), bb, rule)
+    return select(isBuoy, bb, rule)
       .add(col.mul(body(d, shape.x, shape.y, shape.z)).mul(tune.y))
       .add(mix(col, COOL, 0.25).mul(spikes(n, m, tune.w.add(select(strip, shape.z, 0)), style.z.mul(size), tune.z)).mul(spike));
   };

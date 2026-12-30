@@ -1,7 +1,7 @@
 // Transit hub: the pure sizes. Each flight must land on its floor and miss the tracks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AVENUE, BLOCK, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PARK, PIERS, RING, SIDE, SQUARE, SQUARE_BACK, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
+import { AVENUE, BIKE_RAMP, BLOCK, COLS, cycleZ, FLIGHTS, FLOOR, HALL_X, holeOf, LANES, LINE, PARK, PARKED, PARKING, PIERS, RING, SIDE, SQUARE, SQUARE_BACK, STATION, STRIP, SUB, subZ, UNDER } from '../transit/src/dims.ts';
 
 const F = FLIGHTS;
 // The flight's strip lies on a line's platform, on the side n, at x.
@@ -128,4 +128,22 @@ test('the lawns are convex, lie in the square and leave paths; the trees stand o
     const t = Math.min(1, Math.max(0, ((p[0] - q[0]) * dx + (p[1] - q[1]) * dz) / (dx * dx + dz * dz)));
     assert.ok(Math.hypot(p[0] - q[0] - t * dx, p[1] - q[1] - t * dz) > 2.4, `${p} and ${q}`);
   });
+});
+
+test('the bike park fits the concourse, and its bicycles stand clear of the columns and the ramp', () => {
+  assert.ok(PARKED.length > 300, `${PARKED.length}`);
+  assert.ok(FLOOR.concourse + PARKING.tier + 1.1 < UNDER.street, 'the upper level has headroom');
+  for (const { x, z } of PARKED) {
+    assert.ok(x > PARKING.x0 && x < BLOCK.x1 - 1 && z - 0.9 > PARKING.z0 && z + 0.9 < BLOCK.front - 0.6, `${x} ${z}`);
+    for (const cx of COLS.x) for (const cz of COLS.z) assert.ok(Math.abs(x - cx) > 0.6 || Math.abs(z - cz) > 1.2, `a column at ${cx}, ${cz}`);
+    assert.ok(z + 0.95 < BIKE_RAMP.z - BIKE_RAMP.w / 2, 'the ramp');
+  }
+});
+
+test('the cycle path lies on the front pavement, clear of the holes in it, and meets its crossing without a step', () => {
+  for (let x = -100; x < 100; x += 0.5) {
+    const [a, b] = cycleZ(x), [c] = cycleZ(x + 0.5);
+    assert.ok(b - a > 1.15 && b < BLOCK.front && a > STRIP.road[0] + 2.5 && Math.abs(c - a) < 0.1, `${x}: ${a} to ${b}`);
+    for (const f of [FLIGHTS.pavement, BIKE_RAMP]) { const h = holeOf(f, FLOOR.pavement - UNDER.street); if (x > h.a - 1 && x < h.b + 1) assert.ok(a > h.d, `the hole at ${x}`); }
+  }
 });

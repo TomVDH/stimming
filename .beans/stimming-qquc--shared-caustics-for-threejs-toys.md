@@ -3,6 +3,8 @@
 title: 'Shared: caustics for three.js toys'
 status: draft
 type: task
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:36:46Z
 updated_at: 2026-12-24T05:36:46Z
 parent: stimming-nrme

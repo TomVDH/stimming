@@ -4,6 +4,8 @@ title: 'Toy: ShadyOS'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-04T20:30:00Z
 updated_at: 2026-11-27T07:19:52Z
 ---

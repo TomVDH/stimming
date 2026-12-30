@@ -32,6 +32,7 @@ import { makeBlock, tarpFS } from '../shared/megacity/near/block.js';
 import { makeStreet, STREET_LAMP } from '../shared/megacity/near/street.js';
 import { makeLot } from '../shared/megacity/near/lot.js';
 import { makeCar } from '../shared/vehicles/car.js';
+import { rareCar } from '../shared/vehicles/sizes.js';
 import { makeCones } from '../shared/megacity/near/cones.js';
 import { makeFilm } from '../shared/film-gl.js'; // film-trial
 import { filmClock } from '../shared/film.js'; // film-trial
@@ -54,7 +55,9 @@ const INNER = -1.2, WALL = -1.35, STD_TOP = 11, TUBE_R = 0.024;
 const SHEET = { seams: BAYS / 2, threads: [WIDE / 0.05, (TOP - 0.86) / 0.05] };
 // Parked cars in the near lane, by the block and by the lot.
 // The block's middle stays clear, so its lit bottom lift shows.
-const PARKED = [{ kind: 'sedan', paint: 0x5a2b29, seed: 4, x: -7.5 }, { kind: 'van', paint: 0xb9b6ab, seed: 9, x: 15 }];
+// Some pages have the rare car of the shared vehicles in the sedan's place.
+const RARE = rareCar();
+const PARKED = [RARE ? { kind: RARE, paint: 0x0a4638, finish: 'metal', seed: 4, x: -7.5 } : { kind: 'sedan', paint: 0x5a2b29, seed: 4, x: -7.5 }, { kind: 'van', paint: 0xb9b6ab, seed: 9, x: 15 }];
 // The near kerb's face; a car stands 0.2 m out from it.
 const KERB_FACE = 3.36;
 // Cones hold the bay between the parked cars, for site deliveries.

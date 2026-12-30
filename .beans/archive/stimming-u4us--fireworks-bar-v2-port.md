@@ -3,6 +3,8 @@
 title: 'Fireworks: Bar v2 port'
 status: completed
 type: task
+tags:
+    - toy:fireworks
 created_at: 2026-11-09T21:46:01Z
 updated_at: 2026-11-09T21:46:01Z
 parent: stimming-80dc

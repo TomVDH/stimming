@@ -14,7 +14,7 @@ import { garage } from './site.ts';
 import { filmGap, filmHolds, filmOwes } from './film.ts';
 import { paint } from './picture.ts';
 import { jumped, stepRide } from './ride.ts';
-import { doorAt, driveAt, gateAt, goAt, goneAt, goneLampsAt, lampsAt, street, tableAt, waitAt } from './street.ts';
+import { doorAt, driveAt, gateAt, goAt, goneAt, goneLampsAt, goneTurnAt, lampsAt, street, tableAt, turnAt, waitAt } from './street.ts';
 import type { Spot } from './lane.ts';
 import { setTable } from './scene/lanes.ts';
 import { setGate } from './scene/gate.ts';
@@ -30,11 +30,11 @@ let tick = 0;
 
 // Puts a car on the street, or takes it away.
 const lit: Lit[] = [];
-function show(c: number, spot: Spot | null, level = 1, beam = 1) {
+function show(c: number, spot: Spot | null, level = 1, beam = 1, turn = 0) {
   if (!spot) { hideCar(c); return; }
   const y = STREET + (garage.rise?.(spot.x) ?? 0);
   placeCar(c, spot.x, y, spot.z, spot.h, true);
-  lit.push({ c, spot, y, level, beam });
+  lit.push({ c, spot, y, level, beam, turn });
 }
 
 // True while a body still swings on its springs.
@@ -53,9 +53,9 @@ export function draw(shade = true, dt = 0) {
     for (const g of street.gates.keys()) setGate(g, gateAt(g));
     lit.length = 0;
     for (const [i, d] of street.doors.entries()) {
-      if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i));
-      if (d.gone >= 0) show(d.gone, goneAt(i), goneLampsAt(i));
-      for (const { c, spot, beam } of waitAt(i)) show(c, spot, 1, beam);
+      if (d.drive >= 0) show(d.drive, driveAt(i), lampsAt(i), 1, turnAt(i));
+      if (d.gone >= 0) show(d.gone, goneAt(i), goneLampsAt(i), 1, goneTurnAt(i));
+      for (const { c, spot, beam, turn } of waitAt(i)) show(c, spot, 1, beam, turn);
     }
     for (const c of street.away) hideCar(c);
     for (const m of street.leans.splice(0)) playLean(m.c, m, m.age);

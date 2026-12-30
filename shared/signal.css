@@ -323,6 +323,41 @@
 .sg-dev-gh[aria-expanded="true"] > span { color: var(--acc-ink); }
 .sg-dev-rows { padding-bottom: 8px; }
 .sg-dev-rows[hidden] { display: none; }
+/* The tree: a line of a lower level stands 8px further in. */
+.sg-dev .sg-dev-gh[data-level="1"] { padding-left: 18px; }
+.sg-dev .sg-dev-gh[data-level="2"] { padding-left: 26px; }
+/* An open line above another open line holds no white box: its name keeps the toy's ink. */
+@media (hover: hover) and (pointer: fine) { .sg-dev .sg-dev-gh.is-above[aria-expanded="true"]:not(:hover)::after { clip-path: inset(0 50%); } }
+/* A row that left its start value: its label and value take the toy's ink. A tap on the label sets it back. */
+.sg-ui .sg-dev .sg-dev-row[data-changed] :is(.sg-dev-lb, .sg-dev-v) { color: var(--acc-ink); opacity: 1; }
+.sg-dev-row[data-changed] .sg-dev-lb { cursor: pointer; }
+/* A small square at the row's left edge: the ink alone is too near white on some toys. */
+.sg-dev-row[data-changed] { position: relative; }
+.sg-dev-row[data-changed]::before { content: ""; position: absolute; left: -10px; top: 50%; width: 5px; height: 5px; translate: 0 -50%; background: var(--acc-ink); }
+.sg-dev-row[data-changed] .sg-dev-lb:focus-visible { outline: 1px solid var(--acc-ink); outline-offset: 2px; }
+/* Changed: the switch in the head. Its count stands on it. */
+.sg-dev .sg-sheet-hd .sg-dev-chg { margin-left: auto; height: 28px; padding: 0 8px; font-size: 11px; }
+.sg-dev .sg-sheet-hd .sg-dev-chg ~ .sg-ico { margin-left: 0; }
+.sg-ui .sg-dev :is(.sg-dev-chg, .sg-dev-reset .sg-word):disabled { opacity: 0.4; pointer-events: none; }
+/* Search, in the sheet's head: it takes the row's face, with a hairline at its foot. */
+.sg-dev .sg-sheet-hd .sg-dev-find {
+  flex: 1 1 0; min-width: 0; height: 28px; margin: 0 4px 0 14px; padding: 0 2px; appearance: none;
+  border: 0; border-radius: 0; background: none; color: var(--fg); box-shadow: inset 0 -1px 0 oklch(0.95 0.008 275 / 0.3);
+  font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; user-select: text; -webkit-user-select: text;
+}
+.sg-dev-find::placeholder { color: var(--fg); opacity: 0.55; }
+.sg-dev-find::-webkit-search-cancel-button { display: none; }
+.sg-dev .sg-sheet-hd .sg-dev-find:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--acc-ink); }
+.sg-dev .sg-sheet-hd .sg-dev-find ~ .sg-dev-chg { margin-left: 0; }
+.sg-dev-none { margin: 0; font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
+.sg-dev-none:not(:empty) { padding: 12px 0; }
+/* With Changed on, every line with a changed row stands open and takes no press. */
+.sg-dev-tree[data-only] :is(.sg-dev-row, .sg-dev-gh):not([data-keep]), .sg-dev-tree[data-only] .sg-dev-gh:not([data-keep]) + .sg-dev-rows { display: none; }
+.sg-dev-tree[data-only] .sg-dev-gh { pointer-events: none; }
+.sg-dev-tree[data-only] .sg-dev-gh .sg-caret { display: none; }
+.sg-dev .sg-dev-tree[data-only] .sg-dev-gh[aria-expanded="true"]::after { clip-path: inset(0 50%); }
+/* An open line with lines below it keeps no gap under them. */
+.sg-dev-tree .sg-dev-rows:has(> .sg-dev-gh:last-of-type + .sg-dev-rows:last-child) { padding-bottom: 0; }
 /* One row: label, control, value. */
 .sg-dev-row {
   display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 5.5ch; align-items: center; column-gap: 10px;
@@ -346,6 +381,25 @@
 .sg-dev-row .sg-word { height: 28px; padding: 0 8px; margin-left: -8px; font-size: 11px; }
 .sg-dev-row .sg-step .sg-ico { width: 26px; min-width: 26px; height: 26px; font-size: 16px; }
 .sg-dev-row .sg-step-now { min-width: 0; font-size: 11px; }
+.sg-dev .sg-dev-row.sg-driven {
+  grid-template-columns: minmax(0, 1.35fr) 46px minmax(45px, 1fr) 76px !important;
+  column-gap: 5px;
+}
+.sg-dev-row.sg-driven .sg-auto { font-size: 10px; height: 30px; min-width: 0; padding: 0; opacity: 0.68; }
+.sg-dev-row.sg-driven .sg-auto[aria-pressed="true"] { color: var(--acc-ink); opacity: 1; }
+.sg-dev-row.sg-driven .sg-dev-v { white-space: nowrap; }
+.sg-dev-row.sg-driven .ticks { grid-column: 3 !important; }
+.sg-weather-json {
+  width: min(440px, 85vw); padding: 16px 16px 0; margin: auto; border: 1px solid #ffffff30;
+  background: var(--sheet, #141419); color: #fff; font: inherit; font-size: 13px;
+}
+.sg-weather-json::backdrop { background: #0008; }
+.sg-weather-json textarea {
+  display: block; box-sizing: border-box; resize: vertical; width: 100%; height: min(30vh, 260px);
+  margin: 14px 0 6px; padding: 10px; color: inherit; background: #ffffff0c; border: 1px solid #ffffff36;
+  font: 13px/1.4 monospace; text-transform: none; user-select: text;
+}
+.sg-weather-json [role="alert"] { color: var(--acc-ink); text-transform: none; }
 /* A narrow stage: a drawer above the bar, at most half the stage. */
 @container stim (width < 640px) {
   .sg-sheet.sg-dev, .sg-sheet.sg-dev[data-dock="left"] {
@@ -493,11 +547,14 @@
 .sg-ui[data-v5] .sg-dev .sg-dev-body { padding: 4px 16px 12px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-gh { width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; height: 36px; }
 /* Dev group heads take the Slab, as the Settings heads do. */
+.sg-ui[data-v5] .sg-dev .sg-dev-gh[data-level="1"] { padding-left: 24px; }
+.sg-ui[data-v5] .sg-dev .sg-dev-gh[data-level="2"] { padding-left: 32px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-gh > span { font: 600 11px/1 var(--slab); letter-spacing: var(--track-label, 0.14em); }
 /* A row's name is writing; its control and value are machine labels. */
-.sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 6ch; min-height: 34px; }
+/* The value's column holds a value with its unit on one line, such as 30.0 /km. */
+.sg-ui[data-v5] .sg-dev .sg-dev-row { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 9ch; min-height: 34px; }
 .sg-ui[data-v5] .sg-dev .sg-dev-lb { font: 400 13px/1.2 var(--sans); letter-spacing: 0; text-transform: none; opacity: 1; }
-.sg-ui[data-v5] .sg-dev .sg-dev-v { font-weight: 600; opacity: 0.8; }
+.sg-ui[data-v5] .sg-dev .sg-dev-v { font-weight: 600; opacity: 0.8; white-space: nowrap; }
 .sg-ui[data-v5] .sg-dev .sg-dev-row:is(:hover, :focus-within) .sg-dev-v { opacity: 1; color: var(--acc-ink); }
 /* Options not picked step back, so the pick reads first. */
 .sg-ui[data-v5] .sg-dev .sg-seg .sg-btn:not([aria-pressed="true"]) { opacity: 0.7; }
@@ -713,6 +770,8 @@
 /* Under the hand the mark takes the plate's ink, as the label does. */
 @media (hover: hover) and (pointer: fine) { .sg-ui[data-v5] .sg-bar .sg-btn:is(:hover, [aria-expanded="true"]) .sg-caret { color: var(--acc-on); } }
 /* A group head: the mark points right while shut, down while open. */
+/* It lies under the white plate, as the name does, so the plate's blend turns it dark. */
+.sg-ui[data-v5] :is(.sg-bar, .sg-sheet) .sg-dev-gh .sg-caret { z-index: auto; }
 .sg-ui[data-v5] .sg-dev-gh .sg-caret { rotate: 135deg; translate: -2px 0; }
 .sg-ui[data-v5] .sg-dev-gh[aria-expanded="true"] .sg-caret { rotate: 225deg; translate: 0 -2px; }
 

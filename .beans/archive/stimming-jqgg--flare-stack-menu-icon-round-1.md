@@ -4,6 +4,8 @@ title: 'Flare stack: menu icon, round 1'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T08:00:23Z
 updated_at: 2026-12-09T07:52:35Z
 parent: stimming-uxo7

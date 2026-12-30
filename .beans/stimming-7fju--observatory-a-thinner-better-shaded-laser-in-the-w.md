@@ -4,6 +4,8 @@ title: 'Observatory: a thinner, better shaded laser in the wide shot'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T10:05:20Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

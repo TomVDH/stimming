@@ -4,6 +4,8 @@ title: 'Ten seconds: a more compelling rocket'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:launch
 created_at: 2026-11-10T08:49:58Z
 updated_at: 2026-11-15T05:13:06Z
 parent: stimming-4wu3

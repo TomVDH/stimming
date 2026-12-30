@@ -3,6 +3,8 @@
 title: 'Prism: sensor pictures beside their pads, tap to enlarge, band readout'
 status: completed
 type: task
+tags:
+    - toy:prism
 created_at: 2026-11-09T20:18:43Z
 updated_at: 2026-11-09T20:18:43Z
 parent: stimming-ubwe

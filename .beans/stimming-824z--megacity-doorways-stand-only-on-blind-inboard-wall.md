@@ -4,6 +4,8 @@ title: 'Megacity: doorways stand only on blind inboard walls'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-15T17:20:12Z
 updated_at: 2026-12-15T17:25:46Z
 parent: stimming-msj1

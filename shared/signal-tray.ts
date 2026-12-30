@@ -11,7 +11,7 @@ children?: TrayItem[];
 }
 import { UI_FPS, UI_STEP } from './ui-motion.js';
 // Signal Stim tray: one ribbon of tiles, group by group, on a band of soft glass.
-// Spec: docs/plans/bar-v3.md, Tray. Star Chart's star tray is the reference.
+// Spec: docs/reference/bar.md, Tray. Star Chart's star tray is the reference.
 // signal.js builds it from an action's `tray: { ribbon: true }` spec.
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 // The Signal sheet beat (signal.ts, land), one entry a frame at UI_FPS: [box split %, scaleY].

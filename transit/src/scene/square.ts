@@ -1,9 +1,10 @@
 // The station square behind the block: its ground, the roundabout and the soil under them.
-import { AVENUE, BLOCK, FAR, FAR_BACK, FLOOR, HALL_X, RAMP, RING, SQUARE, SQUARE_BACK, TURN, UNDER } from '../dims.ts';
+import { AVENUE, BLOCK, FAR, FAR_BACK, FLOOR, HALL_X, RAMP, RING, SQUARE, SQUARE_BACK, standY, STRIP, TURN, UNDER } from '../dims.ts';
 import { pose, TRACK, TRACK_IDS } from '../lanes.ts';
-import { bend, box, into, plate, prism } from './grey.ts';
+import { bend, box, curb, into, plate, prism } from './grey.ts';
 import { park } from './park.ts';
 import { streetRails } from './rails.ts';
+import { signs } from './signs.ts';
 import { inBay, stops } from './stops.ts';
 
 type Point = [number, number];
@@ -17,7 +18,7 @@ const pave = (x0: number, x1: number, z0: number, z1: number) => box('floor', x0
 const mark = (x0: number, x1: number, z0: number, z1: number) => box('paint', x0, x1, 0, 0.02, z0, z1);
 /** Points on a circle round the ring's middle, from angle a to b. */
 const arc = (r: number, a: number, b: number, n = 24): Point[] => Array.from({ length: n + 1 }, (_, i) => {
-  const t = a + (b - a) * i / n;
+  const t = n ? a + (b - a) * i / n : a;
   return [RING.x + r * Math.cos(t), RING.z + r * Math.sin(t)];
 });
 
@@ -48,6 +49,9 @@ function deck(kerb: number, edge: number) {
   prism('floor', [[kerb, 0], [inner, 0], [inner, high], [kerb, low]], 'x', m0, m1);
 }
 
+/** The end of the near strip in x. The tram's bend cuts it. */
+const nose = (x: number, z: number) => Math.max(x, IN.x - Math.sqrt(Math.max(0, (TURN.in - 2) ** 2 - (z - IN.z) ** 2)));
+
 function ground() {
   road(X0, X1, back, SQUARE_BACK);
   for (const [x, s] of [[X0, -1], [X1, 1]]) {
@@ -62,9 +66,9 @@ function ground() {
   path([[K1, RING.taper], ...bend(E, KERB[0], 1, 1), [X1, KERB[0]], [X1, back], [HALL_X, back], [HALL_X, RING.taper]]);
   path([[W, SQUARE_BACK], ...bend(W, KERB[1], -1, -1), [X0, KERB[1]], [X0, SQUARE_BACK]]);
   path([[E, SQUARE_BACK], ...bend(E, KERB[1], 1, -1), [X1, KERB[1]], [X1, SQUARE_BACK]]);
-  // A strip on each side of the tracks runs from the ring into the dark. The tram's bend cuts the near one.
-  const nose = (x: number, z: number) => Math.max(x, IN.x - Math.sqrt(Math.max(0, (TURN.in - 2) ** 2 - (z - IN.z) ** 2)));
-  for (const [z0, z1] of [near, far]) path([...edge(z0, z1).map(([x, z]): Point => [nose(x, z), z]), [FAR, z1], [FAR, z0]]);
+  // A strip on each side of the tracks runs from the ring into the dark.
+  path([...edge(near[0], near[1]).map(([x, z]): Point => [nose(x, z), z]), [FAR, near[1]], [FAR, near[0]]]);
+  path([...edge(far[0], far[1]), [FAR, far[1]], [FAR, far[0]]]);
   // A lawn parts the two ways of the left road.
   const left = (off: number, z0: number, z1: number) => edge(z0, z1, off).map(([x, z]): Point => [2 * RING.x - x, z]);
   path([...left(0, near[0], far[1]), [-FAR, far[1]], [-FAR, near[0]]]);
@@ -74,6 +78,23 @@ function ground() {
   deck(near[0], near[1]);
   deck(far[1], far[0]);
   for (const t of TRACK_IDS) streetRails(TRACK[t]);
+}
+
+/** The curbs of the square: the pavements at the avenue and the bus roads, the strips, the island and the median. */
+function curbs() {
+  for (const [k, e, s] of [[K0, W, -1], [K1, E, 1]] as const) {
+    curb([[k, STRIP.fore[0]], [k, RING.taper], ...bend(e, KERB[0], s, 1), [s * FAR, KERB[0]]], [k + s, STRIP.fore[1]]);
+    curb([[e, FAR_BACK], ...bend(e, KERB[1], s, -1), [s * FAR, KERB[1]]], [e + s, FAR_BACK]);
+  }
+  const [a, b] = SQUARE.stand, high = (x: number) => x > a && x < b ? standY(x, 0) : FLOOR.pavement;
+  // The points where a tram platform's edge turns: its two ramps and the low part at the short crossing.
+  const m = SQUARE.short, turns = [b, b - RAMP, m + 1.71, m + 1.69, m - 1.69, m - 1.71, a + RAMP, a];
+  const sides = edge(near[0], near[1]), backs = edge(far[0], far[1]).reverse();
+  curb([[FAR, near[0]], ...turns.map((x): Point => [x, near[0]]), ...sides.map(([x, z]): Point => [nose(x, z), z])], [FAR, near[1]], { high });
+  curb([[FAR, far[1]], ...turns.map((x): Point => [x, far[1]]), ...backs], [FAR, far[0]], { high });
+  curb([[-FAR, near[0]], ...edge(near[0], far[1]).map(([x, z]): Point => [2 * RING.x - x, z]), [-FAR, far[1]]], [-FAR, far[1]]);
+  const round = isle(RING.island, TURN.out + 2.1);
+  curb([...round, round[0]], [RING.x, RING.z]);
 }
 
 function ring() {
@@ -88,11 +109,11 @@ function ring() {
     const a = Math.PI * 2 * (i + 0.5) / 18;
     if (free(mid, a, 2)) dash(mid, a, 2, 0.12);
   }
-  // Short dashes stand where each arm gives way to the ring.
-  const line = RING.out + 0.3, gives = (x: number, z: number) => z > 0 && (x > 1.1 && x < RING.half - 0.3 || x < -RING.half - 0.3 && z > busOut[1] - RING.z + 0.3);
-  for (let i = 0; i < 102; i++) {
-    const a = Math.PI * 2 * i / 102, x = line * Math.cos(a), z = line * Math.sin(a);
-    if ((gives(x, z) || gives(-x, -z)) && free(line, a, 1.2)) dash(line, a, 0.6, 0.4);
+  // White triangles stand where each arm gives way to the ring. Their tips point at the drivers who wait.
+  const TEETH = 136, line = RING.out + 0.4, gives = (x: number, z: number) => z > 0 && (x > 1.1 && x < RING.half - 0.3 || x < -RING.half - 0.3 && z > busOut[1] - RING.z + 0.3);
+  for (let i = 0; i < TEETH; i++) {
+    const a = Math.PI * 2 * i / TEETH, x = line * Math.cos(a), z = line * Math.sin(a);
+    if ((gives(x, z) || gives(-x, -z)) && free(line, a, 1.2)) plate('paint', [...arc(line - 0.35, a - 0.26 / line, a + 0.26 / line, 1), ...arc(line + 0.35, a, a, 0)], 0, 0.02);
   }
 }
 
@@ -122,8 +143,10 @@ function marks() {
 /** Adds the square to the block. */
 export function square() {
   ground();
+  curbs();
   ring();
   marks();
+  signs();
   stops();
   park();
   // Soil lies under it all. It goes when the camera looks from this side.

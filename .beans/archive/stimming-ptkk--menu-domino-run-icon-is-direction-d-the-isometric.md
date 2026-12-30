@@ -4,6 +4,8 @@ title: 'Menu: Domino run icon is direction D, the isometric run'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:domino
 created_at: 2026-11-03T22:13:01Z
 updated_at: 2026-11-03T22:15:35Z
 parent: stimming-8o1b

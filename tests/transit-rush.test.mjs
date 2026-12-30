@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carsAt, HOURS, MOST, peopleAt } from '../transit/src/busy.ts';
+import { carsAt, MOST, peopleAt } from '../transit/src/busy.ts';
+import { HOURS } from '../transit/src/hours.ts';
 import { makeCrowd } from '../transit/src/crowd.ts';
 import { makeRail } from '../transit/src/rail.ts';
 import { makeTraffic } from '../transit/src/traffic.ts';

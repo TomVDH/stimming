@@ -4,6 +4,8 @@ title: 'Star Chart: flare ribbons are hooked knotted J shapes, not parallel line
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:18:57Z
 updated_at: 2026-12-06T22:19:46Z
 parent: stimming-e35i

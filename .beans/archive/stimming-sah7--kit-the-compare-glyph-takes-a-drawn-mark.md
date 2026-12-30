@@ -4,6 +4,8 @@ title: 'Kit: the compare glyph takes a drawn mark'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T07:04:50Z
 updated_at: 2026-12-07T07:09:22Z
 parent: stimming-oz6i

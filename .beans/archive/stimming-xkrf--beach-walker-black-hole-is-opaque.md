@@ -3,6 +3,8 @@
 title: 'Beach walker: black hole is opaque'
 status: completed
 type: bug
+tags:
+    - toy:walker
 created_at: 2026-11-03T22:16:29Z
 updated_at: 2026-11-03T22:16:29Z
 parent: stimming-i6a3

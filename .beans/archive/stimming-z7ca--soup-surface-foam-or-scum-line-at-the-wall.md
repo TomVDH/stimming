@@ -4,6 +4,8 @@ title: 'Soup surface: foam or scum line at the wall'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:14Z
 updated_at: 2026-11-16T16:18:00Z
 parent: stimming-fskg

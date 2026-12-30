@@ -4,6 +4,8 @@ title: 'Fire: move to Bar v2'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fire
 created_at: 2026-11-09T09:10:12Z
 updated_at: 2026-11-09T09:20:21Z
 parent: stimming-80dc

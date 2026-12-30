@@ -83,6 +83,13 @@ export function furnaceLoad(paneK: number, linerK: number, pressure: number) {
     + (pressure >= 870 ? 0.24 : 0) + (pressure >= 917 ? 0.11 : 0);
   return { glass, seal, pinch };
 }
+// The frame bows and springs back. Its folds stay at the deepest pressure reached.
+export function frameBend(pressure: number, peak: number) {
+  return {
+    bow: 0.72 * ramp(pressure, 394, 700) + 0.28 * ramp(pressure, 663, 768),
+    rail: peak >= 770 ? 1 : 0, cheek: peak >= 870 ? 1 : 0, slip: peak >= 917 ? 1 : 0,
+  };
+}
 // The top rail folds first. All four walls meet before the cut to orbit.
 export function crushView(phase: number) {
   return {
@@ -447,10 +454,20 @@ export const luma = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[
 // The great storm: centre and half axes, km.
 export const STORM: { c: Vec2; ax: Vec2 } = { c: [180, -730], ax: [960, 780] };
 
+// The comparison room can project an earlier negative. Live flight uses zero.
+export const PLANET = /* glsl */`
+uniform float uArchive;
+float eyeScale() { return mix(2.45, 1.0, uArchive); }
+vec3 cloudColour(vec3 c) {
+  return c * mix(vec3(0.962, 0.985, 1.085), vec3(1.0), uArchive);
+}
+`;
+
 // The briefing closes the great storm: 0 open, 1 the eye is shut, 2 the storm is gone.
 export const SHUT = /* glsl */`
+${PLANET}
 uniform float uShut;
-float eyeOpen() { return max(0.02, 1.0 - uShut); }
+float eyeOpen() { return max(0.02, eyeScale() * (1.0 - uShut)); }
 float stormLeft() { return clamp(2.0 - uShut, 0.001, 1.0); }
 `;
 
@@ -503,10 +520,10 @@ float deckFace(vec2 xz, float height, float roll, float spiral, float mip) {
 vec3 deckTint(float hue, float sat, float spiral) {
   vec3 belt = pal(hue);
   vec3 foam = mix(vec3(0.86, 0.9, 0.88), belt, 0.19 * spiral);
-  return mix(foam, belt, sat);
+  return cloudColour(mix(foam, belt, sat));
 }
 vec3 deckHaze(float phase) {
-  return vec3(0.38, 0.66, 0.68) * 0.5 * (0.7 + 0.5 * min(phase, 3.0));
+  return cloudColour(vec3(0.38, 0.66, 0.68)) * 0.5 * (0.7 + 0.5 * min(phase, 3.0));
 }
 `;
 

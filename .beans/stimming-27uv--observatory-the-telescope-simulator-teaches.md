@@ -3,6 +3,8 @@
 title: 'Observatory: the telescope simulator teaches'
 status: todo
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:03Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

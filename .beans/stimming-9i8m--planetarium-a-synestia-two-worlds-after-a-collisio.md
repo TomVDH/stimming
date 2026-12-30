@@ -3,6 +3,8 @@
 title: 'Planetarium: a synestia, two worlds after a collision'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:30Z
 updated_at: 2026-12-07T07:12:30Z
 parent: stimming-f492

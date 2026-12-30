@@ -4,6 +4,8 @@ title: 'Planetarium: Io''s volcanic plumes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T08:34:50Z
 updated_at: 2026-12-07T10:06:44Z
 parent: stimming-f492

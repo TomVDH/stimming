@@ -3,6 +3,8 @@
 title: 'Window seat: storm atmosphere (haze, cover, rain, sprites, fog banks)'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-09T09:07:00Z
 updated_at: 2026-11-09T09:07:00Z
 parent: stimming-w1nd

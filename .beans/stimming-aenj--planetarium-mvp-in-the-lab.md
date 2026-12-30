@@ -4,6 +4,8 @@ title: 'Planetarium: MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-06T21:53:50Z
 updated_at: 2026-12-07T04:04:39Z
 parent: stimming-f492

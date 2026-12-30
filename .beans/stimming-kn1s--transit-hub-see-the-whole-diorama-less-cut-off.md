@@ -4,6 +4,8 @@ title: 'Transit hub: see the whole diorama, less cut off'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T00:26:49Z
 updated_at: 2026-12-25T00:28:13Z
 parent: stimming-vr8w

@@ -70,7 +70,7 @@ The block is 116 m wide and 94 m deep, without the station square behind it. x r
 - From the front, the avenue stops at the cut face, so that it does not hide the subway.
 - The street hall is 5.85 m high. Two escalators from each platform come down into it.
 - Both subway lines stand in one open hall, 17 m high. Line A runs over line B on piers.
-- Traffic keeps right. So the front bus and tram open their doors to the viewer.
+- The road, the trams and the subway keep right. So the front bus and tram open their doors to the viewer. The trains keep left, as in Belgium (Tom, 2026-12-25: "trains keep left").
 - The lines run on past the block: the road, the viaduct, each subway line in one round tube with both tracks. They end in the dark, so no vehicle appears or vanishes in the light.
 - The subway hall, the concourse and the street hall have an outer wall on all four sides. A wall that faces the camera sinks to a low stub, and rises again when it no longer faces the camera. Each tube is open on the camera's side.
 - The lines on the camera's side end near the block, so that they do not hide it.
@@ -143,7 +143,7 @@ Tom, 2026-12-24: "lets redo the trains -- at least 2-4 varieties -- some IC, som
 | HST | 8, a long nose at each end | 200 m | Passes at 22 m/s (80 km/h). Never stops |
 | Shunter | One small locomotive | 9 m | Moves the IC's third coach at 1.5 m/s |
 
-No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The HST follows a German one; the one-floor IR and the IC follow Belgian ones. The two-floor IR wears Dutch yellow and blue, and the buses and trams wear Flemish white, grey and yellow (Tom, 2026-12-24: "turn the double decker in NS colours", "the bussed and the trams in De Lijn colours"). The models belong in the shared vehicles module (Tom, 2026-12-24).
+No operator or maker names or marks. The shapes and colours follow German and Belgian trains (Tom, 2026-12-24: "Lets base ourselves off of German/Belgian rolling stock pls"). The HST follows a German one; the one-floor IR and the IC follow Belgian ones. The two-floor IR wears Dutch yellow and blue, and the buses wear Flemish white, grey and yellow. The subway, the trams and about one bus in five wear the Brussels silver, gold and copper (Tom, 2026-12-25: "the trams are STIB as well"). The first two are from 2026-12-24 (Tom: "turn the double decker in NS colours", "the bussed and the trams in De Lijn colours"). The models belong in the shared vehicles module (Tom, 2026-12-24).
 
 ### The longer block
 
@@ -153,7 +153,7 @@ The block grew by 18 m at the right end: x 42 became 60. The square's last lawn 
 
 | Part | From, to | Use |
 |---|---|---|
-| Crossover | Track 4 to track 5, x 42 to 80 | The two-floor IR comes in on track 4 and leaves to the right on track 5's line |
+| Crossover | Track 4 to track 5, x 42 to 80 | The two-floor IR comes in on track 5's line, goes over to track 4, and leaves straight on to the right |
 | Siding | Off track 3 at x 44, to the middle between tracks 3 and 4 | The shunter and the spare coach stand here |
 
 The curves have a radius of 80 m. A real one needs 190 m, and would not fit.
@@ -161,14 +161,16 @@ Built with blades, frogs, check rails, motors and wires. The blades move before 
 
 ### Who uses which track
 
+The tracks lie in pairs: 1 and 2, 3 and 4, 5 and 6. In each pair the near one goes to the left.
+
 | Track | Way | Trains |
 |---|---|---|
-| 1 | Right | IR |
+| 1 | Left | IR |
 | 2 | Right | HST only, about every 4 minutes. People stand back from the edge |
 | 3 | Left | IC, with the shunting |
 | 4 | Left in, right out | IR, two floors |
-| 5 | Right | IC |
-| 6 | Left | IR |
+| 5 | Left | IC |
+| 6 | Right | IR |
 
 ### The shunting, about 2 minutes
 

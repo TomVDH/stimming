@@ -4,6 +4,8 @@ title: 'Albedo: compare the toy and FX card scene before the city, weather and c
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:albedo
 created_at: 2026-12-22T20:07:42Z
 updated_at: 2026-12-22T20:09:27Z
 ---

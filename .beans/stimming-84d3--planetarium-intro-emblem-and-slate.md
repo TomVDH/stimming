@@ -4,6 +4,8 @@ title: 'Planetarium: intro emblem and Slate'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T02:53:21Z
 updated_at: 2026-12-07T02:54:56Z
 parent: stimming-f492

@@ -4,6 +4,8 @@ title: 'East Van postcards: five more places'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:postcard
 created_at: 2026-11-10T10:45:43Z
 updated_at: 2026-11-10T11:38:28Z
 parent: stimming-guw5

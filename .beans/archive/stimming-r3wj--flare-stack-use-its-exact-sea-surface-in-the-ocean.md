@@ -4,6 +4,8 @@ title: 'Flare stack: use its exact sea surface in the Ocean FX card'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-09T23:05:24Z
 updated_at: 2026-12-09T23:06:06Z
 ---

@@ -1,11 +1,11 @@
 // Wet ground: rain darkens a surface, smooths it, fills its low spots and stretches the lights that it mirrors.
-// GLSL for WebGL2, and no renderer. The WebGPU half does not exist yet.
+// GLSL for WebGL2. The TSL surface below uses the host's reflections.
 // The host lights the surface and gives the mirror picture.
 // Transit hub is the reference. The knobs stand in wetground-fx.ts.
 //
 //   import { WATER } from '../shared/water.js';
 //   // Paste WATER, then WET_GROUND, in the fragment shader.
-//   float pool = wdPool(p.xz, wet, puddles);                    // p in metres; wet runs 0 to 1
+//   float pool = wdPool(p.xz, wet, puddles);                    // p in metres; wet runs 0 to 1: the wet signal of conditions.js
 //   wdSoak(colour, rough, wet, pool, 0.5, 0.3, 0.16);           // how much darker; the roughness of the film and of a puddle
 //   vec2 slope = wdRipple(p.xz, time, foot, rain, pool, sig2);  // rings where the rain meets a puddle
 //   vec3 light = wdMirror(tex, uv, slope, rough, 0.3, focal);   // tex: the scene from under the ground, with mips.
@@ -52,3 +52,18 @@ vec3 wdMirror(sampler2D tex, vec2 uv, vec2 slope, float rough, float streak, flo
   return sum / all;
 }
 `;
+/** Apply the film and puddles to a surface before lighting. W is makeWaterTSL(T).
+ * The host supplies the surface's normal in local space, with Y up. */
+export function wetSurface(T: any, W: any, surface: any, p: any, time: any, u: Record<string, any>) {
+  const { float, mix, min, smoothstep, max, vec3, normalize, fwidth } = T;
+  const wet = u.wet, share = u.puddles;
+  const noise = W.noised(p.mul(0.17)).x.mul(0.58).add(W.noised(p.mul(0.61).add(7.3)).x.mul(0.3)).add(W.noised(p.mul(2.3).add(3.1)).x.mul(0.12));
+  const edge = mix(0.82, 0.36, share.mul(wet));
+  const pool = smoothstep(edge, edge.add(0.07), noise).mul(smoothstep(0, 0.02, share.mul(wet))).toVar();
+  const color = surface.color.mul(float(1).sub(u.dark.mul(wet).mul(mix(1, 1.15, pool))).max(0));
+  const film = mix(surface.roughness, min(surface.roughness, u.film), smoothstep(0.1, 0.8, wet));
+  const ft = fwidth(p), amount = u.rain.mul(u.rings);
+  const ring = W.rings(p, time, max(ft.x, ft.y), amount, float(0.45), 1, T.vec2(0), float(0));
+  const slope = ring.slope.mul(pool);
+  return { ...surface, color, roughness: mix(film, u.still, pool), normal: normalize(surface.normal.add(vec3(slope.x, 0, slope.y))) };
+}

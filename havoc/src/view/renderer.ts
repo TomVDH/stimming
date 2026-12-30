@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import WebGPU from 'three/addons/capabilities/WebGPU.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
+import { forceGL } from '../../../shared/backend.js';
 import type { TierName } from '../engine/quality.ts';
 
 interface RendererOpts {
@@ -20,7 +21,8 @@ SunLight.registerNode(SunLightNode);
 
 export async function createRenderer(canvas: HTMLCanvasElement, { tier = 'high', debug = true, webgl = false } = {}) {
   // Without WebGPU three draws on WebGL 2; the flag skips a doomed adapter request.
-  const forceWebGL = webgl || !WebGPU.isAvailable();
+  // Zen and Firefox take WebGL 2 too, by the shared rule.
+  const forceWebGL = webgl || forceGL(location.search, navigator.userAgent) || !WebGPU.isAvailable();
   if (forceWebGL && !document.createElement('canvas').getContext('webgl2')) throw new Error('Neither WebGPU nor WebGL 2 is available');
   const renderer = new THREE.WebGPURenderer({ canvas, forceWebGL, antialias: false, powerPreference: 'high-performance', trackTimestamp: debug });
   renderer.shadowMap.enabled = true;

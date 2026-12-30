@@ -3,6 +3,8 @@
 title: 'Gas giant dive: the telescope''s Dev groups read Telescope again'
 status: completed
 type: bug
+tags:
+    - toy:gasgiant
 created_at: 2026-12-25T01:15:56Z
 updated_at: 2026-12-25T01:15:56Z
 ---

@@ -4,6 +4,8 @@ title: 'Sonder: the shell follows the apartments, corner tower first'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T20:03:25Z
 updated_at: 2026-12-17T20:32:34Z
 parent: stimming-msj1

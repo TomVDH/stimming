@@ -4,6 +4,8 @@ title: 'Gas Giant Dive: sync main and start the local preview'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T00:55:28Z
 updated_at: 2026-12-22T00:56:14Z
 ---

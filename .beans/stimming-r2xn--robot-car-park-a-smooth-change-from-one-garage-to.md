@@ -4,6 +4,8 @@ title: 'Robot car park: a smooth change from one garage to the next'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-24T10:26:38Z
 updated_at: 2026-12-24T10:34:33Z
 parent: stimming-i9j0

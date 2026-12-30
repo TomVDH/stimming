@@ -4,6 +4,8 @@ title: 'Tornado alley: bake a cloud floor map so grazing rays jump to the cloud'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:tornado
 created_at: 2026-11-17T21:28:51Z
 updated_at: 2026-11-17T21:28:51Z
 parent: stimming-dwwg

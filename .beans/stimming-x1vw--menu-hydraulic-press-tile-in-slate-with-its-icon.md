@@ -4,6 +4,8 @@ title: 'Menu: Hydraulic press tile in Slate, with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:press
 created_at: 2026-12-07T02:00:43Z
 updated_at: 2026-12-07T02:03:09Z
 parent: stimming-llnv

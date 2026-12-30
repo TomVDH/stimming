@@ -4,6 +4,8 @@ title: 'ShadyOS: overhaul, the sentient hybrid'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:shadyos
 created_at: 2026-11-16T08:17:15Z
 updated_at: 2026-11-16T09:18:34Z
 ---

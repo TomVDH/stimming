@@ -4,6 +4,8 @@ title: 'Gas giant dive: layer wind wisps and settle distant cloud noise'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T04:17:45Z
 updated_at: 2026-12-21T04:25:16Z
 parent: stimming-iyp7

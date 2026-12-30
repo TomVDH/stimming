@@ -3,6 +3,8 @@
 title: 'Robot car park: Under the library'
 status: in-progress
 type: task
+tags:
+    - toy:carpark
 created_at: 2026-12-24T19:29:13Z
 updated_at: 2026-12-24T19:29:13Z
 parent: stimming-i9j0

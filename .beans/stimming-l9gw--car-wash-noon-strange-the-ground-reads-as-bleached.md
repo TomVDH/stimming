@@ -5,6 +5,7 @@ status: todo
 type: task
 tags:
     - visible
+    - toy:carwash
 created_at: 2026-12-24T11:43:13Z
 updated_at: 2026-12-24T11:43:13Z
 parent: stimming-pgku

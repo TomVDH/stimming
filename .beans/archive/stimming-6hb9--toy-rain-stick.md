@@ -4,6 +4,8 @@ title: 'Toy: Rain stick'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rainstick
 created_at: 2026-11-10T06:26:45Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

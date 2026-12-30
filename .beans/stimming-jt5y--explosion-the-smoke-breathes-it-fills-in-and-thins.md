@@ -4,6 +4,8 @@ title: 'Explosion: the smoke breathes, it fills in and thins out again'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:cloudbottle
 created_at: 2026-12-25T00:37:31Z
 updated_at: 2026-12-25T00:41:00Z
 ---

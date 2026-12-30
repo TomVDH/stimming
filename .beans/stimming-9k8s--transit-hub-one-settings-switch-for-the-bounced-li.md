@@ -4,6 +4,8 @@ title: 'Transit hub: one Settings switch for the bounced light and the traced sh
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T00:56:47Z
 updated_at: 2026-12-25T01:09:20Z
 parent: stimming-vr8w

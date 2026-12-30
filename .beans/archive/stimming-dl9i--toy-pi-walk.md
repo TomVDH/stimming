@@ -3,6 +3,8 @@
 title: 'Toy: Pi walk'
 status: completed
 type: feature
+tags:
+    - toy:piwalk
 created_at: 2026-11-22T22:49:15Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

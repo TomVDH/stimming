@@ -4,6 +4,8 @@ title: 'Window seat: the Signal bar and a redo of its controls'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-17T08:54:08Z
 updated_at: 2026-11-22T08:54:45Z
 parent: stimming-a5rs

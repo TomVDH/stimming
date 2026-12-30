@@ -409,6 +409,31 @@ export const PROBE_LOOKS: ProbeLook[] = [
   VIKING, VOYAGER, VEGA, GALILEO, NEAR, MOC, CASSINI, LORRI, EPIC, JUNOCAM,
 ];
 
+/** One line for each look, for a list of cameras. */
+export const PROBE_LOOK_TIPS: Readonly<Record<string, string>> = {
+  explorer6: '1959: one photocell swept by the spin; the first picture of Earth from orbit.',
+  luna3: '1959: film developed on board, read by a flying-spot scanner.',
+  tiros1: '1960: a wide-angle vidicon of 500 lines, with five fiducials.',
+  ranger: '1964 to 1965: slow-scan vidicons of 300 lines, as analogue video.',
+  orbiter: '1966 to 1967: film developed on board and read in strips.',
+  mariner4: '1965: a slow-scan vidicon, 200 by 200 pixels in 64 steps.',
+  ats3: '1967: a spin-scan camera; the first colour picture of the whole Earth.',
+  zond7: '1969: colour film, brought home and developed on Earth.',
+  apollo: '1972: a hand camera on 70 mm colour film, flown home.',
+  mariner10: '1973 to 1975: vidicons, with bit errors in the frames sent live.',
+  pioneer: '1973 to 1974: one point detector, one line per roll; the lines bend.',
+  viking: '1976 to 1980: vidicons with a grid of reseau dots.',
+  voyager: 'Vidicons of 800 by 800 pixels; orange, green and violet make the colour.',
+  vega: '1986: an early CCD with hot pixels, hum and glow from one corner.',
+  galileo: '1995 to 2003: a CCD whose frames came down through block compression.',
+  near: '1996 to 2001: a CCD of tall pixels behind a fogged lens.',
+  moc: '1997 to 2006: red and blue line scanners behind a fisheye lens.',
+  cassini: '2004 to 2017: a CCD with faint banding, hot pixels and dust rings.',
+  lorri: 'From 2006: a CCD with no shutter, so bright light smears down its columns.',
+  epic: 'From 2015: colours shot tens of seconds apart, so moving cloud fringes.',
+  junocam: 'From 2016: colour strips built up on a spin, with seams between them.',
+};
+
 // The Dev rows' values: every part of a look, flat, by row id.
 // probeFlat(look) fills them from a preset; probeUniforms reads them back.
 export type ProbeKnobs = Record<string, number>;
@@ -589,6 +614,32 @@ export const probeBand = (id: string): ProbeBand | undefined => PROBE_BANDS.find
 
 const NO_DISC: BandDisc = { glow: 0, space: 0, halo: 0, reach: 0.1, flat: 0, invert: 0 };
 const v3 = (v: V3or1): Vec3 => (typeof v === 'number' ? [v, v, v] : v);
+/** One line for each band, for a list of filters. */
+export const PROBE_BAND_TIPS: Readonly<Record<string, string>> = {
+  clear: 'All visible light, in grey.',
+  uv: 'Ultraviolet, short of the visible.',
+  violet: 'The violet end of the visible.',
+  blue: 'Blue light.',
+  green: 'Green light.',
+  sodium: 'Sodium\u2019s yellow line, as in Io\u2019s sodium cloud.',
+  orange: 'Orange light.',
+  red: 'Red light.',
+  halpha: 'Hydrogen\u2019s red line.',
+  ch4w: 'The weak methane band.',
+  ch4m: 'The medium methane band: mid tones darken.',
+  ch4s: 'The strong methane band: only high cloud stays bright.',
+  nir: 'Near infrared: plants shine and water goes black.',
+  cir: 'Near infrared, red and green as red, green and blue.',
+  ch4rgb: 'The continuum and two methane bands as red, green and blue.',
+  sho: 'Sulphur in red, hydrogen in green, oxygen in blue.',
+  enhanced: 'True hues, each band stretched.',
+  uvfalse: 'Orange and ultraviolet as a blue-white picture.',
+  lya: 'Far ultraviolet: the hydrogen corona glows round the globe.',
+  thermal: 'Heat, weather satellite style: cold cloud tops show white.',
+  hot5: 'Heat from deep down shines through thin cloud.',
+  radar: 'Radar: a world with a radar map shows it.',
+};
+
 // A band as Dev row values: the weights for red, green and blue out.
 export function bandFlat(b: ProbeBand): ProbeKnobs {
   const [r, g, bl] = b.m ?? [b.w!, b.w!, b.w!];

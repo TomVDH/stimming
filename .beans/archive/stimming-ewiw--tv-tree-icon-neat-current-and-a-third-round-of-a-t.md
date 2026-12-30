@@ -3,6 +3,8 @@
 title: 'TV tree icon: neat Current and a third round of A to E'
 status: completed
 type: task
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T21:45:32Z
 updated_at: 2026-11-03T21:45:32Z
 ---

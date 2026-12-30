@@ -3,6 +3,8 @@
 title: 'Railgun: the sky fills with the rock''s fire'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T09:55:01Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-f793

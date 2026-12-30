@@ -4,6 +4,8 @@ title: 'Tornado alley: wheat and fields'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:00:13Z
 updated_at: 2026-11-17T19:59:00Z
 parent: stimming-dwwg

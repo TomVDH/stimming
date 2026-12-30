@@ -4,6 +4,8 @@ title: 'Gas giant dive: carry layered metal groans through the descent'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:42:40Z
 updated_at: 2026-12-22T20:49:00Z
 parent: stimming-xznd

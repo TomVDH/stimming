@@ -4,6 +4,8 @@ title: 'Glass: menu icon is a shaded pane with an organic fracture'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T22:16:27Z
 updated_at: 2026-11-03T22:17:02Z
 parent: stimming-x6ef

@@ -3,6 +3,8 @@
 title: 'Gas giant: the top layer as a storm ceiling, and a no-frame dev switch'
 status: completed
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-11-24T03:17:29Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-vxno

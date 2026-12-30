@@ -4,6 +4,8 @@ title: 'Transit hub: a frame costs less, with the same picture'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T00:43:57Z
 updated_at: 2026-12-25T00:56:19Z
 parent: stimming-vr8w

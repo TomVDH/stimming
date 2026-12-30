@@ -3,7 +3,7 @@
 <!-- impeccable:product-schema 1 -->
 
 Product truth for Stimming. Design tools read this file before they make a new surface.
-Sources: `AGENTS.md` (Tom's rulings) and Tom's answers of 2026-11-16. This file holds no visual decisions.
+Sources: `AGENTS.md` (Tom's rulings) and Tom's answers. This file holds no visual decisions.
 
 ## Platform
 
@@ -34,7 +34,7 @@ Success: the visitor plays first, with nothing in the way. A curious visitor fin
 - Every toy has a Flemish name with IPA beside its English name (`toys.json`).
 - Shader-rich toys are the strength: Glass, Rain, Bubbles, Galaxy.
 - The bar for new toys: Prism, Googly eyes, Fire, Pin art.
-- Toy tiers (S, A, none): `docs/tiers.md` (Tom, 2026-11-30).
+- Toy tiers (S, A, none): `docs/tiers.md`.
 
 ## Operating Context
 
@@ -54,7 +54,7 @@ Success: the visitor plays first, with nothing in the way. A curious visitor fin
 
 Open decisions:
 
-- The transition from the player to the content zone. Tom picked Recede on 2026-11-09 and asked for more iterations on 2026-11-16.
+- The transition from the player to the content zone. Tom picked Recede and asked for more iterations.
 - The file format of a toy's content.
 
 ## Brand Commitments
@@ -63,7 +63,7 @@ Tom's standing rulings. Record only; do not expand.
 
 - Name: Stimming. The onnozelaer mark sits in the footer.
 - Dark only. Colours are OKLCH tokens (`shared/stim.css`).
-- Type: B612 for writing (Gabarito retired, Tom, 2026-11-30), Iosevka Term Slab for the wordmark (Tom, 2026-11-25), B612 for headings, the menu tagline and the toy titles (Tom, 2026-11-25), Iosevka Term Slab caps for controls.
+- Type: B612 for writing, Iosevka Term Slab for the wordmark, B612 for headings, the menu tagline and the toy titles, Iosevka Term Slab caps for controls.
 - Taste: daring, zany and original. Never skeuomorphic or fussy.
 - Too much: Harmonograph and Music box were "way too involved". Too little: bare-minimal is "too minimal".
 - Usable first: the Awwwards-style menu set was "fun but not usable".
@@ -83,7 +83,7 @@ Tom's standing rulings. Record only; do not expand.
 | Toy docs | `docs/toys/` |
 | Work history per toy | `.beans/` |
 | Icon verdicts | `icons/picks.json` |
-| First content zone wireframes | `docs/plans/annex.md` (`annexlab/` retired, 2026-12-06) |
+| First content zone wireframes | `docs/plans/annex.md` (`annexlab/` is retired) |
 
 Absent, never fabricate: photographs, process pictures, quotes from visitors, visitor numbers.
 No toy has content-zone copy today; `section.about` is hidden on every page.

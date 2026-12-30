@@ -4,6 +4,8 @@ title: 'Pop field: trial shower-thought annex'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pop
 created_at: 2026-12-02T05:37:44Z
 updated_at: 2026-12-02T05:39:07Z
 ---
