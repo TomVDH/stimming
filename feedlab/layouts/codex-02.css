@@ -1,0 +1,305 @@
+.sp-x02 {
+  --h: 46px;
+  --x02-black: oklch(0.065 0.006 275);
+  --x02-space: clamp(32px, 4vw, 80px);
+  overflow-wrap: anywhere;
+}
+.sp-x02 *, .sp-x02 *::before, .sp-x02 *::after { box-sizing: border-box; }
+.sp-x02 .title { font-family: var(--slab); letter-spacing: -0.02em; }
+.sp-x02 .w { transition: none; }
+.sp-x02 .w:active { transform: none; }
+.sp-x02 .w:focus-visible { box-shadow: none; text-decoration: underline; text-underline-offset: 0.24em; }
+.sp-x02 .w:focus-visible::after { clip-path: inset(0); }
+.sp-x02 .ly-title { width: max-content; animation: none; }
+.sp-x02 .ly-foot { padding-inline: var(--gut); }
+
+/* Both crops meet at the centre of the same image. */
+.sp-x02 .x02-menu {
+  position: relative;
+  height: var(--H);
+  overflow: hidden;
+  background: var(--x02-black);
+}
+.sp-x02 .x02-nav {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  padding: 20px var(--gut) 40px;
+  gap: clamp(18px, 3vw, 60px);
+  background: linear-gradient(var(--x02-black), oklch(0.065 0.006 275 / 0.8) 58%, transparent);
+  pointer-events: none;
+}
+.sp-x02 .x02-nav .bar { pointer-events: auto; flex-wrap: nowrap; }
+.sp-x02 .x02-sides { --ui-fs: clamp(18px, 1.6vw, 26px); }
+.sp-x02 .x02-nav .x02-series {
+  --ui-fs: 14px;
+  margin-left: auto;
+  justify-content: center;
+  gap: 0;
+}
+.sp-x02 .x02-series .w { padding: 0; width: clamp(38px, 3.4vw, 50px); }
+.sp-x02 .x02-series .sm-hex-chip { position: relative; z-index: 2; }
+.sp-x02 .x02-series .w:focus-visible .sm-hex-chip { scale: 1.12; }
+.sp-x02 .x02-scene {
+  --x02-gap: clamp(178px, 24svh, 220px);
+  container-type: size;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.sp-x02 .x02-picture {
+  --x02-open: 0;
+  --x02-lift: calc(var(--x02-open) * var(--x02-gap) / 2);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: none;
+}
+.sp-x02 .x02-half {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 50%;
+  background: var(--bg);
+  overflow: hidden;
+  pointer-events: auto;
+  translate: 0 calc(-1 * var(--x02-lift));
+}
+.sp-x02 .x02-half:last-child { top: 50%; translate: 0 var(--x02-lift); }
+.sp-x02 .x02-half img {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: max(100cqw, calc(200% - var(--x02-gap)));
+  object-fit: cover;
+  bottom: 0;
+  translate: 0 50%;
+}
+.sp-x02 .x02-half:last-child img { bottom: auto; top: 0; translate: 0 -50%; }
+.sp-x02 .x02-caption { position: absolute; inset: 0 var(--gut) auto; }
+.sp-x02 .x02-caption .ly-title { display: block; animation: ly-hit 100ms steps(3, end); }
+.sp-x02 .x02-picture:focus-visible .ly-title { text-decoration: underline; }
+
+/* Twenty-five targets across keep the full shelf three rows deep. */
+.sp-x02 .x02-river {
+  --x02-pitch: clamp(52px, 3.84vw, 74px);
+  --x02-size: min(68px, var(--x02-pitch), calc((var(--x02-gap) - 16px) / 3));
+  position: absolute;
+  top: calc((100% - var(--x02-gap)) / 2);
+  width: 100%;
+  height: var(--x02-gap);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  scrollbar-width: thin;
+}
+.sp-x02 .x02-rows {
+  /* One spare pixel absorbs rounding across the row. */
+  width: min(100%, calc(25 * var(--x02-pitch) + 1px));
+  min-height: 100%;
+  margin-inline: auto;
+  padding-block: 7px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+}
+.sp-x02 .x02-toy {
+  flex: none;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: var(--x02-pitch);
+  height: var(--x02-size);
+  outline: none;
+}
+.sp-x02 .x02-toy img {
+  display: block;
+  width: calc(var(--x02-size) - 4px);
+  height: calc(var(--x02-size) - 4px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.sp-x02 .x02-river [aria-current] { position: relative; }
+.sp-x02 .x02-river [aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 16% 0;
+  height: 3px;
+  background: var(--fg);
+}
+.sp-x02 .x02-river .x02-toy:active img { background: #fff; }
+@media (hover: hover) {
+  .sp-x02 .x02-river .x02-toy:hover img { background: #fff; }
+}
+.sp-x02 .x02-toy:focus-visible { background: var(--focus); }
+
+/* The same cut holds the name, then the song. */
+.sp-x02 .x02-annex {
+  min-height: var(--H);
+  display: flex;
+  flex-direction: column;
+}
+.sp-x02 .ly-back { margin: 8px 0 8px calc(var(--gut) - 11px); }
+.sp-x02 .x02-split {
+  --x02-depth: clamp(110px, min(16vw, 21svh), 300px);
+  background: var(--x02-black);
+}
+.sp-x02 .x02-slice { height: var(--x02-depth); overflow: hidden; }
+.sp-x02 .x02-slice img { display: block; width: 100%; height: 200%; object-fit: cover; }
+.sp-x02 .x02-slice:last-child img { translate: 0 -50%; }
+.sp-x02 .x02-name {
+  padding: clamp(22px, 3.4svh, 40px) var(--gut);
+  background: var(--x02-black);
+}
+.sp-x02 .x02-name .ly-title { --fit: clamp(40px, min(7vw, 11svh), 108px); }
+.sp-x02 .ly-sub { text-shadow: none; max-width: none; line-height: 1.8; }
+.sp-x02 .ly-nl { color: var(--ink); }
+.sp-x02 .ly-nl i { display: inline-block; }
+.sp-x02 .ly-part { margin: var(--x02-space) var(--gut) 0; }
+.sp-x02 .ly-lab { font-size: 17px; margin: 0 0 18px; }
+.sp-x02 .ly-text, .sp-x02 .x02-statement {
+  max-width: none;
+  columns: 3 38ch;
+  column-gap: clamp(30px, 3.5vw, 78px);
+  orphans: 3;
+  widows: 3;
+}
+.sp-x02 .ly-text > :last-child { margin-bottom: 0; }
+.sp-x02 .x02-song { --x02-depth: clamp(52px, 6vw, 100px); margin-top: var(--x02-space); }
+.sp-x02 .x02-song .x02-slice img { width: 155%; max-width: none; margin-left: -20%; }
+.sp-x02 .x02-song .ly-part { margin-block: clamp(24px, 3vw, 48px); }
+.sp-x02 .ly-song { gap: 12px 4vw; font-size: clamp(20px, 2.4vw, 38px); line-height: 1.15; }
+.sp-x02 .ly-song span { font-size: 0.65em; }
+.sp-x02 .ly-wave { flex: 1; gap: clamp(2px, 0.5vw, 10px); justify-content: space-between; }
+.sp-x02 .ly-wave i { flex: 1; background: var(--ink); scale: 1 2; }
+.sp-x02 .ly-attr { columns: 3 34ch; column-gap: 3vw; }
+.sp-x02 .ly-attr li { break-inside: avoid; margin-bottom: 8px; }
+.sp-x02 .ly-also {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  gap: 12px;
+}
+.sp-x02 .ly-also a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+.sp-x02 .ly-also .obj { flex: none; width: min(10vw, 160px); }
+.sp-x02 .ly-also img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.sp-x02 .sm-card-name { white-space: normal; font-size: clamp(14px, 1.4vw, 24px); }
+.sp-x02 .ly-also a:is(:hover, :focus-visible) .sm-card-name { color: var(--bg); }
+.sp-x02 .ly-also a:is(:hover, :focus-visible) .sm-card-name::before { clip-path: inset(0); }
+.sp-x02 .x02-bare {
+  flex: 1;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: end;
+}
+.sp-x02 .x02-bare .x02-name { padding-block: clamp(32px, 6svh, 72px); }
+.sp-x02 .ly-one {
+  align-self: start;
+  margin: clamp(32px, 6svh, 72px) var(--gut) 0;
+  max-width: 32ch;
+  font: 400 clamp(24px, 3.2vw, 54px)/1.25 var(--sans);
+}
+
+/* Keep the bibliography still when the source changes. */
+.sp-x02 .x02-credits { --x02-band: clamp(138px, 18svh, 192px); padding-top: 22px; }
+.sp-x02 .x02-credits > :is(.title, h1, .rd, .x02-sources) { margin-inline: var(--gut); }
+.sp-x02 .x02-credits h1 {
+  margin-block: 32px 24px;
+  font: 700 clamp(32px, 5vw, 80px)/1 var(--slab);
+  text-transform: uppercase;
+}
+.sp-x02 .x02-statement blockquote {
+  margin: 0.8em 0;
+  padding: 0;
+  border: none;
+  font-size: clamp(22px, 2vw, 34px);
+}
+.sp-x02 .x02-strip {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  margin-block: 34px;
+  height: var(--x02-band);
+  background: var(--x02-black);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: safe center;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.sp-x02 .x02-strip .x02-toy {
+  --x02-pitch: var(--x02-thumb);
+  --x02-size: var(--x02-thumb);
+  scroll-margin-bottom: var(--rv);
+}
+.sp-x02 .x02-strip img { width: 100%; height: 100%; }
+.sp-x02 .x02-strip .x02-toy:is(:hover, :focus-visible) { padding: 5px; background: #fff; }
+.sp-x02 .x02-sources { columns: 4; column-gap: clamp(24px, 3vw, 64px); }
+.sp-x02 .ly-src {
+  overflow-wrap: anywhere;
+  scroll-margin-block: calc(var(--x02-band) + 10px) calc(var(--rv) + 10px);
+}
+
+@media (max-width: 1100px) {
+  .sp-x02 .x02-sources { columns: 3; }
+  .sp-x02 .x02-nav { gap: 10px; }
+  .sp-x02 .x02-sides .w { padding-inline: 8px; }
+}
+@media (max-width: 860px) {
+  .sp-x02 .x02-menu { display: flex; flex-direction: column; }
+  .sp-x02 .x02-nav {
+    position: relative;
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+    min-height: min(24svh, calc(var(--H) - 100vw - 240px));
+    padding: 10px var(--gut);
+    gap: 4px 0;
+    background: var(--x02-black);
+  }
+  .sp-x02 .x02-sides { --ui-fs: 16px; margin-right: -8px; }
+  .sp-x02 .x02-nav .x02-series {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin: 0;
+    flex-wrap: wrap;
+    width: min(100%, 300px);
+  }
+  .sp-x02 .x02-series .w { width: 46px; }
+  .sp-x02 .x02-series .sm-hex-chip { width: 28px; height: 28px; }
+  .sp-x02 .x02-scene { flex: 1; height: auto; --x02-gap: min(240px, 44cqh); }
+  .sp-x02 .x02-river { --x02-pitch: 50px; --x02-size: 50px; }
+  .sp-x02 .x02-name .ly-title { --fit: min(16vw, 74px); }
+  .sp-x02 .x02-split:not(.x02-song) { --x02-depth: clamp(104px, 30vw, 188px); }
+  .sp-x02 .ly-lab { font-size: 15px; }
+  .sp-x02 .ly-song { row-gap: 18px; }
+  .sp-x02 .ly-wave { min-width: 100%; }
+  .sp-x02 .ly-wave i { scale: none; }
+  .sp-x02 .ly-also a { flex-direction: column; gap: 4px; text-align: center; }
+  .sp-x02 .ly-also .obj { width: min(24vw, 120px); }
+  .sp-x02 .sm-card-name { padding: 4px; font-size: 13px; }
+  .sp-x02 .x02-sources { columns: 2; }
+  .sp-x02 .ly-src { min-height: 46px; }
+  .sp-x02 .x02-credits h1 { font-size: min(12vw, 68px); }
+}
+@media (max-width: 580px) {
+  .sp-x02 .x02-sources { columns: 1; }
+  .sp-x02 .x02-credits { --x02-band: 138px; }
+  .sp-x02 .x02-statement, .sp-x02 .ly-text { font-size: 16px; }
+}
+@media (max-height: 560px) {
+  .sp-x02 .x02-nav { min-height: 0; padding-block: 2px; }
+  .sp-x02 .x02-nav .x02-series { width: 100%; flex-wrap: nowrap; overflow-x: auto; justify-content: safe center; }
+  .sp-x02 .x02-series .w { flex: none; }
+  .sp-x02 .x02-scene { --x02-gap: min(164px, 46cqh); }
+  .sp-x02 .x02-river { --x02-size: 50px; }
+}

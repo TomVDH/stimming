@@ -1,0 +1,37 @@
+/* 57: swatches of ink, each with its name. */
+.sp-c35 .c35-wall { display: grid; gap: 4px; padding: 0 var(--gut) 12px; box-sizing: border-box; }
+.sp-c35 .c35-hole { position: relative; min-width: 0; min-height: 0; margin: 0 6px 6px 0; }
+.sp-c35 .c35-hole .mn-pic { position: absolute; inset: 0; }
+.sp-c35 .c35-hole .mn-name { position: absolute; z-index: 2; left: 0; bottom: 18px; pointer-events: none; }
+.sp-c35 .c35-chip { position: relative; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; color: var(--fg); text-decoration: none; outline: none; }
+.sp-c35 .c35-chip i { flex: 1; min-height: 0; }
+.sp-c35 .c35-chip b { padding: 4px 4px 5px; overflow: hidden; font: 700 12px/1 var(--slab); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; text-overflow: ellipsis; }
+.sp-c35 .c35-chip > img { position: absolute; z-index: 1; left: 12%; top: 6%; width: 76%; height: calc(88% - 22px); object-fit: contain; opacity: 0; }
+.sp-c35 .c35-chip:is(.is-held, .is-lit, :hover, :focus-visible) > img { opacity: 1; }
+.sp-c35 .c35-chip:is(.is-held, .is-lit, :hover, :focus-visible) { background: #fff; color: var(--bg); }
+.sp-c35 .c35-chip:is(.is-held, .is-lit, :hover, :focus-visible) i { background: #fff !important; }
+.sp-c35 .lt-annex .lt-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: 52svh; }
+.sp-c35 .lt-annex .lt-head { position: absolute; left: 0; top: 0; width: 50%; height: 52svh; box-sizing: border-box; padding: 14px 24px 20px var(--gut); display: flex; flex-direction: column; justify-content: space-between; color: var(--bg); }
+.sp-c35 .lt-annex .ly-title { padding: 0; margin-left: -0.03em; background: none; color: var(--bg); }
+.sp-c35 .lt-annex .ly-sub { text-shadow: none; margin-top: 4px; }
+.sp-c35 .lt-annex .ly-nl i { color: var(--bg); }
+.sp-c35 .lt-annex .ly-back .w { color: var(--bg); } .sp-c35 .lt-annex .ly-back b { color: inherit; }
+.sp-c35 .lt-main { padding: 0 var(--gut); }
+.sp-c35 .lt-annex .lt-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+.sp-c35 .ly-part:nth-child(1) .ly-text, .sp-c35 .ly-part:nth-child(2) .ly-text { columns: 1; }
+.sp-c35 .ly-one { margin-top: 44px; grid-column: 1 / -1; max-width: 30ch; }
+.sp-c35 .lt-cred .lt-head { padding: 20px var(--gut) 0; }
+.sp-c35 .lt-cred .lt-name { margin-top: 26px; }
+.sp-c35 .lt-cred .lt-stage { position: sticky; z-index: 2; top: 0; height: 32svh; margin: 14px 0 34px; padding: 0 var(--gut); background: var(--bg); align-content: stretch; }
+.sp-c35 .lt-cred .c35-chip b { display: none; } .sp-c35 .lt-cred .c35-chip > img { height: 88%; }
+.sp-c35 .c35-chip.is-off i { opacity: 0.22; }
+.sp-c35 .lt-cred .rd { columns: 3; column-gap: 44px; }
+.sp-c35 .mn-list { columns: 4; }
+@media (max-width: 860px) {
+  .sp-c35 .c35-wall { padding: 0 12px 8px; gap: 3px; }
+  .sp-c35 .c35-chip b { display: none; } .sp-c35 .c35-chip > img { left: 33%; width: 34%; height: 88%; }
+  .sp-c35 .lt-annex .lt-stage { grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); height: 70svh; }
+  .sp-c35 .lt-annex .lt-head { width: 100%; height: 35svh; padding: 10px 20px 14px; }
+  .sp-c35 .lt-annex .lt-main { display: block; }
+  .sp-c35 .lt-cred .lt-stage { padding: 0 20px; height: 22svh; }
+}

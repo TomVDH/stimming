@@ -1,0 +1,53 @@
+/* 16: a wall of lit pads. */
+.sp-c16[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c16 .mn-top { height: 80px; padding: 0 var(--gut); }
+.sp-c16 .c16-wall { position: relative; margin: 0 8px; }
+.sp-c16 .c16-wall > canvas { position: absolute; left: 0; top: 0; width: 100%; }
+.sp-c16 .c16-pad { position: absolute; }
+.sp-c16 .c16-pad img { width: 66%; height: 66%; filter: drop-shadow(0 0 5px oklch(0.1 0.01 275 / 0.7)); }
+.sp-c16 .c16-pad.is-held { z-index: 1; }
+.sp-c16 .c16-pad:is(.is-held, :hover, :focus-visible) img { width: 80%; height: 80%; }
+.sp-c16 .c16-win { position: absolute; z-index: 2; }
+.sp-c16 .c16-win .mn-pic { width: 100%; height: 100%; }
+.sp-c16 .c16-win .mn-name { position: absolute; right: 0; bottom: 28px; align-items: flex-end; pointer-events: none; }
+.sp-c16 .c16-cut { position: relative; box-sizing: border-box; height: calc(100vw / 12 * 5 - 8px); margin: 8px 8px 0; background: center / cover; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 16px 0 calc(100vw / 12 - 8px) calc(var(--gut) - 8px); }
+.sp-c16 .c16-cut::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent calc(100% - 7px), var(--bg) 0) 0 0 / calc((100% + 7px) / 12) 100%, linear-gradient(transparent calc(100% - 7px), var(--bg) 0) 0 0 / 100% calc((100% + 7px) / 5); }
+.sp-c16 .c16-cut > * { position: relative; }
+.sp-c16 .c16-cut .ly-back { margin: 0; background: var(--bg); }
+.sp-c16 .c16-page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 7px; padding: 7px 8px 0; }
+.sp-c16 .c16-page .ly-part { margin: 0; padding: 26px 30px 34px; background: oklch(0.205 0.013 275); grid-column: span 4; }
+.sp-c16 .c16-page .ly-part:nth-child(1) { grid-column: span 8; grid-row: span 2; }
+.sp-c16 .c16-page .ly-part:nth-child(1) .ly-text { max-width: none; columns: 2; column-gap: 40px; }
+.sp-c16 .c16-page .ly-part:nth-child(5) { grid-column: span 8; }
+.sp-c16.is-bare .ly-one { margin: 44px var(--gut) 0; max-width: 34ch; font-size: clamp(26px, 3vw, 44px); }
+.sp-c16.is-bare .c16-cut { height: min(calc(100vw / 12 * 5 - 8px), 62svh); }
+.sp-c16.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); }
+.sp-c16 .ly-foot { padding: 34px var(--gut) 24px; }
+.sp-c16 .c16-cred { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.sp-c16 .c16-cred aside { padding: 8px 0 8px 8px; }
+.sp-c16 .c16-all { position: sticky; top: 8px; height: calc(var(--H) - 16px); display: grid; grid-template-columns: repeat(9, 1fr); grid-auto-rows: 1fr; gap: 7px; }
+.sp-c16 .c16-all .mn-toy { min-width: 0; min-height: 0; background: oklch(0.22 0.014 275); }
+.sp-c16 .c16-all .mn-toy:is(:hover, :focus-visible, .is-lit) { background: #fff; }
+.sp-c16 .c16-all .mn-toy img { width: 74%; height: 74%; min-height: 0; }
+.sp-c16 .c16-cred main { padding: 24px var(--gut) 0 50px; }
+.sp-c16 .c16-cred .mn-name { margin: 34px 0 44px; }
+.sp-c16 .c16-cred .mn-list { columns: 2; column-gap: 34px; margin-top: 50px; }
+.sp-c16 .c16-cred .ly-foot { padding-inline: 0; }
+@media (max-width: 860px) {
+  .sp-c16[data-page="menu"] { height: auto; overflow: visible; }
+  .sp-c16 .mn-top { height: auto; padding: 12px 20px 8px; }
+  .sp-c16 .c16-wall { margin: 0 4px 8px; }
+  .sp-c16 .c16-win { position: sticky; top: 0; }
+  .sp-c16 .c16-win .mn-name { right: auto; left: 0; bottom: 10px; align-items: flex-start; }
+  .sp-c16 .c16-cut { height: 52svh; margin: 4px 4px 0; padding: 12px 0 60px 12px; }
+  .sp-c16 .c16-cut::before { background-size: calc((100% + 7px) / 5) 100%, 100% calc((100% + 7px) / 6); }
+  .sp-c16.is-bare .c16-cut { height: 46svh; }
+  .sp-c16 .c16-page { display: flex; flex-direction: column; padding: 7px 4px 0; }
+  .sp-c16 .c16-page .ly-part { padding: 20px 16px 26px; }
+  .sp-c16 :is(.c16-page .ly-part:nth-child(1) .ly-text, .c16-cred .mn-list) { columns: 1; }
+  .sp-c16 .c16-cred { display: flex; flex-direction: column; }
+  .sp-c16 .c16-cred aside { display: contents; }
+  .sp-c16 .c16-all { z-index: 2; top: 0; height: 196px; padding: 4px; grid-template-columns: repeat(15, 1fr); gap: 3px; background: var(--bg); }
+  .sp-c16 .c16-cred main { padding: 14px 20px 0; }
+  .sp-c16 .c16-cred .mn-name { margin: 22px 0 34px; }
+}

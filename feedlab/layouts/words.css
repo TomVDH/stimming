@@ -1,0 +1,57 @@
+/* 20: every name as one running text. */
+.sp-c20[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: none; }
+.sp-c20 .mn-top { height: 80px; padding: 0 var(--gut); }
+.sp-c20 .c20-wall { display: flow-root; margin: 0 var(--gut) 0 calc(var(--gut) - 6px); }
+.sp-c20 .c20-win { position: relative; float: right; width: min(38vw, 66svh); aspect-ratio: 1; margin: 0 calc(var(--gut) * -1) 14px 26px; }
+.sp-c20 .c20-win .mn-pic { width: 100%; height: 100%; }
+.sp-c20 .c20-win .mn-name { position: absolute; left: 0; bottom: 22px; pointer-events: none; }
+.sp-c20 .c20-text { margin: 0; font: 700 30px/1.2 var(--slab); letter-spacing: -0.01em; text-transform: uppercase; text-align: justify; text-align-last: justify; }
+.sp-c20 .c20-w { position: relative; display: inline-block; padding: 0 0.16em 0 0.08em; color: var(--fg); text-decoration: none; white-space: nowrap; outline: none; }
+.sp-c20 .c20-w img { display: inline-block; width: 0.98em; height: 0.98em; margin-right: 0.16em; vertical-align: -0.18em; object-fit: contain; }
+.sp-c20 .c20-w b { font-weight: 700; }
+.sp-c20 .c20-w:is(.is-held, :hover, :focus-visible) { background: #fff; color: var(--bg); }
+.sp-c20 .c20-page { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.sp-c20 .c20-page main { padding: 22px 60px 0 var(--gut); }
+.sp-c20 .c20-page .ly-back { margin: 0 0 0 -12px; }
+.sp-c20 .c20-page .mn-name { position: relative; z-index: 1; margin: 13svh -300px 0 0; pointer-events: none; }
+.sp-c20 .c20-page aside { position: sticky; top: 0; height: var(--H); }
+.sp-c20 .c20-page aside img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sp-c20 .c20-run { margin-top: 60px; font: 400 20px/1.62 var(--sans); }
+.sp-c20 .c20-run .ly-part { display: inline; margin: 0; }
+.sp-c20 .c20-run .ly-lab { display: inline; margin: 0 0.5em 0 0; padding: 0.12em 0.4em 0.18em; background: #fff; color: var(--bg); font-size: 19px; }
+.sp-c20 .c20-run .ly-text, .sp-c20 .c20-run .ly-text p { display: inline; max-width: none; font-size: inherit; line-height: inherit; }
+.sp-c20 .c20-run .ly-text p::after { content: "  "; white-space: pre; }
+.sp-c20 .c20-run .ly-attr, .sp-c20 .c20-run .ly-attr li { display: inline; font-size: inherit; }
+.sp-c20 .c20-run .ly-attr li:not(:last-child)::after { content: ", "; }
+.sp-c20 .c20-run .ly-attr::after { content: "  "; white-space: pre; }
+.sp-c20 .c20-run .ly-attr em { margin-left: 0.4em; }
+.sp-c20 .c20-run .ly-song { display: inline-flex; vertical-align: middle; margin-right: 0.6em; }
+.sp-c20 .c20-run .ly-also { display: flex; margin: 24px 0 0 -20px; }
+.sp-c20.is-bare .ly-one { margin-top: 54px; font-size: clamp(26px, 3vw, 44px); max-width: 22ch; }
+.sp-c20.is-bare .ly-foot { position: absolute; inset: auto 42% var(--rv) 0; }
+.sp-c20 .ly-foot { padding-inline: var(--gut); }
+.sp-c20 .c20-cred { padding: 20px var(--gut) 0; }
+.sp-c20 .c20-cred .rd { columns: 2; column-gap: 56px; margin: 50px 0 54px; }
+.sp-c20 .c20-bib { columns: 3; column-gap: 40px; }
+.sp-c20 .c20-bib p { margin: 0; font: 400 13px/1.62 var(--sans); overflow-wrap: anywhere; }
+.sp-c20 .c20-bib .ly-kind { margin-bottom: 20px; }
+.sp-c20 .c20-bib .ly-src { display: inline; margin: 0; padding: 1px 3px 2px; text-indent: 0; line-height: inherit; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c20 .c20-names { position: sticky; bottom: var(--rv); z-index: 3; margin-top: 40px; padding: 14px var(--gut) 12px; background: var(--bg); font: 700 13.5px/1.5 var(--slab); text-transform: uppercase; text-align: justify; text-align-last: justify; }
+.sp-c20 .c20-names.is-on .c20-w:not(.is-lit) { opacity: 0.2; }
+.sp-c20 .c20-names .c20-w.is-lit { background: #fff; color: var(--bg); }
+@media (max-width: 860px) {
+  .sp-c20 .mn-top { height: auto; padding: 12px 20px 8px; }
+  .sp-c20 .c20-wall { margin: 0 10px; }
+  .sp-c20 .c20-win { float: none; width: auto; height: 38svh; aspect-ratio: auto; margin: 0 -10px 10px; }
+  .sp-c20 .c20-win .mn-name { bottom: 10px; }
+  .sp-c20 .c20-page { display: flex; flex-direction: column-reverse; }
+  .sp-c20 .c20-page aside { position: static; height: 40svh; }
+  .sp-c20 .c20-page main { padding: 0 20px; }
+  .sp-c20 .c20-page .ly-back { position: absolute; left: 20px; top: 12px; background: var(--bg); }
+  .sp-c20 .c20-page .mn-name { margin: -34px 0 0; }
+  .sp-c20 .c20-run { margin-top: 34px; font-size: 17px; }
+  .sp-c20 .c20-run .ly-lab { font-size: 16px; }
+  .sp-c20.is-bare .ly-foot { right: 0; }
+  .sp-c20 .c20-cred .rd, .sp-c20 .c20-bib { columns: 1; }
+  .sp-c20 .c20-names { font-size: 8.5px; line-height: 1.4; padding: 8px 10px; }
+}

@@ -1,0 +1,364 @@
+/* Giant Steps */
+.sp-x01 {
+  --h: 46px;
+  --ui-fs: 14px;
+  overflow-x: clip;
+}
+.sp-x01 .title {
+  font-family: var(--slab);
+  letter-spacing: -0.02em;
+}
+.sp-x01 .ly-title {
+  display: block;
+  width: max-content;
+  text-decoration: none;
+  animation: none;
+}
+.sp-x01 .w { min-width: var(--h); transition: none; }
+.sp-x01 .w:focus-visible {
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.sp-x01 .w:is(:focus-visible, :active)::after { clip-path: inset(0); }
+.sp-x01 .x01-arrows { flex-wrap: nowrap; --ui-fs: 32px; }
+.sp-x01 .x01-arrows .w { padding: 0; width: 1.7em; }
+
+/* The front square leaves the screen through the lower left. */
+.sp-x01 .x01-pile {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  --lift: 1;
+  --crop: 0.54;
+  --origin: left center;
+}
+.sp-x01 .x01-photo {
+  --back: max(0, var(--p));
+  --exit: max(0, -1 * var(--p));
+  position: absolute;
+  left: 0;
+  bottom: var(--floor, 0px);
+  width: var(--size);
+  height: var(--size);
+  overflow: hidden;
+  background: var(--bg);
+  transform: translate(
+    calc(var(--run) * var(--back) - var(--exit) * 100%),
+    calc(var(--exit) * 62% - var(--rise) * var(--back) * var(--lift))
+  );
+  outline: none;
+}
+.sp-x01 .x01-photo:nth-child(1) { z-index: 6; }
+.sp-x01 .x01-photo:nth-child(2) { z-index: 5; }
+.sp-x01 .x01-photo:nth-child(3) { z-index: 4; }
+.sp-x01 .x01-photo:nth-child(4) { z-index: 3; }
+.sp-x01 .x01-photo:nth-child(5) { z-index: 2; }
+.sp-x01 .x01-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform-origin: var(--origin);
+  transform: scale(calc(1 + var(--crop) * min(1, var(--back))));
+}
+.sp-x01 .x01-photo span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: 0.1em 0.32em 0.16em;
+  background: #fff;
+  color: var(--bg);
+  font: 700 min(2vw, var(--rise) * 0.63, 36px)/1 var(--slab);
+  text-transform: uppercase;
+  pointer-events: none;
+  visibility: hidden;
+}
+.sp-x01 .x01-photo:focus-visible span { visibility: visible; }
+@media (hover: hover) {
+  .sp-x01 .x01-pile:not(.x01-moving) .x01-photo:hover span { visibility: visible; }
+}
+
+/* The two sets of controls occupy opposite corners. */
+.sp-x01 .x01-menu {
+  position: relative;
+  height: var(--H);
+  overflow: clip;
+  --floor: clamp(48px, var(--H) * 0.062, 68px);
+  --strip: min(48vw, 570px);
+}
+.sp-x01 .x01-menu .x01-pile {
+  touch-action: pinch-zoom;
+  --size: min(51vw, var(--H) * 0.72);
+  --rise: calc((var(--H) - var(--floor) - var(--size)) / 4);
+  --run: calc((100vw - var(--size)) / 4);
+}
+.sp-x01 .x01-menu header {
+  position: absolute;
+  z-index: 1;
+  top: min(24px, var(--H) * 0.03);
+  left: var(--gut);
+  gap: 2.5vw;
+}
+.sp-x01 .x01-sides {
+  --ui-fs: clamp(17px, 1.45vw, 24px);
+  flex-wrap: nowrap;
+}
+.sp-x01 .x01-series {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  right: var(--gut);
+  flex-flow: row nowrap;
+  max-width: var(--strip);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  touch-action: pan-x pinch-zoom;
+}
+.sp-x01 .x01-series .w { flex: none; padding: 0; height: var(--h); }
+.sp-x01 .x01-series .sm-hex-chip { width: 30px; height: 30px; }
+.sp-x01 .x01-series .w:focus-visible .sm-hex-chip { transform: scale(1.18); }
+.sp-x01 .x01-menu .x01-arrows {
+  position: absolute;
+  bottom: 76px;
+  right: var(--gut);
+}
+.sp-x01 .x01-caption {
+  position: absolute;
+  bottom: var(--floor);
+  translate: 0 min(50%, var(--floor));
+  left: 0;
+  right: calc(var(--strip) + var(--gut) + 20px);
+  pointer-events: none;
+}
+.sp-x01 .x01-caption a { pointer-events: auto; touch-action: pinch-zoom; }
+.sp-x01 .x01-menu .x01-photo:first-child span { display: none; }
+.sp-x01 .x01-pile:has(.x01-photo:first-child:focus-visible) + .x01-caption a {
+  text-decoration: underline;
+  text-decoration-thickness: 0.055em;
+  text-underline-offset: 0.04em;
+}
+.sp-x01 .x01-menu .x01-pile:has(> :only-child) {
+  --size: min(65vw, var(--H) * 0.79);
+}
+
+/* The opening rises to the right, like the menu. */
+.sp-x01 .x01-article {
+  min-height: var(--H);
+  padding-inline: var(--gut);
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.sp-x01 .ly-back { margin-block: 14px 24px; }
+.sp-x01 .x01-opening {
+  position: relative;
+  min-height: clamp(440px, var(--H) * 0.56, 46vw);
+}
+.sp-x01 .x01-name {
+  width: 43%;
+}
+.sp-x01 .ly-sub { text-shadow: none; max-width: none; }
+.sp-x01 .x01-opening img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  clip-path: polygon(46% 0, 100% 0, 100% 100%, 0 100%, 0 68%, 15% 68%, 15% 53%, 31% 53%, 31% 40%, 46% 40%);
+}
+.sp-x01 .ly-text {
+  max-width: none;
+  columns: 3 35ch;
+  column-gap: clamp(32px, 4vw, 80px);
+  orphans: 3;
+  widows: 3;
+}
+.sp-x01 .ly-text p:last-child { margin-bottom: 0; }
+.sp-x01 .ly-part[data-part="How"] { width: 86%; }
+.sp-x01 .ly-part[data-part="Song"] { width: 70%; }
+.sp-x01 .ly-part[data-part="Attributions"] { width: 55%; }
+.sp-x01 .ly-song { justify-content: space-between; }
+.sp-x01 .ly-wave { flex: 1; gap: 0; justify-content: space-between; }
+.sp-x01 .ly-wave i { width: 0.65%; }
+.sp-x01 .ly-attr li { display: flex; justify-content: space-between; align-items: baseline; }
+.sp-x01 .ly-attr em { flex: none; }
+.sp-x01 .ly-also {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: max(42%, 460px);
+}
+.sp-x01 .ly-also .sm-card {
+  grid-template-columns: minmax(0, 1fr);
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  transition: none;
+  text-decoration: none;
+  outline: none;
+}
+.sp-x01 .sm-card-ic {
+  position: static;
+  contain: none;
+  width: min(100%, 168px);
+  height: auto;
+  aspect-ratio: 1;
+  transition: none;
+}
+/* The name shares the icon's link. */
+.sp-x01 .sm-card-ic > a.toy::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.sp-x01 .sm-card-ic img { object-fit: contain; }
+.sp-x01 .sm-card:hover .sm-card-ic { scale: 1; }
+.sp-x01 .sm-card-name { box-sizing: border-box; white-space: normal; }
+.sp-x01 .sm-card:focus-within .sm-card-name { color: var(--bg); box-shadow: none; }
+.sp-x01 .sm-card:focus-within .sm-card-name::before { clip-path: inset(0); }
+.sp-x01 .ly-foot { padding-inline: 0; }
+.sp-x01 .x01-bare .x01-opening { min-height: 0; display: block; margin-top: auto; }
+.sp-x01 .x01-bare .x01-name { width: auto; }
+.sp-x01 .x01-bare .ly-one {
+  margin-block: clamp(32px, var(--H) * 0.08, 90px) auto;
+  max-width: 26ch;
+  font-size: clamp(32px, 4.2vw, 76px);
+  line-height: 1.1;
+}
+
+/* The source pictures stay in reach while the columns scroll. */
+.sp-x01 .x01-credits {
+  padding: 24px var(--gut) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  column-gap: 4vw;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.sp-x01 .x01-preface h1 {
+  font: 700 clamp(36px, 4.5vw, 80px)/1 var(--slab);
+  margin: 0.9em 0 0.5em;
+  text-transform: uppercase;
+}
+.sp-x01 .x01-preface .rd { columns: 2 32ch; column-gap: 3vw; }
+.sp-x01 .x01-preface blockquote { margin-bottom: 0; border: 0; padding: 0; }
+.sp-x01 .x01-sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 2vw;
+  margin-top: 40px;
+}
+.sp-x01 .x01-sources > div { padding-top: calc(var(--column) * clamp(42px, 4vw, 76px)); }
+.sp-x01 .ly-src { scroll-margin-bottom: calc(var(--rv) + 12px); }
+.sp-x01 .x01-credits .ly-foot { grid-column: 1 / -1; }
+.sp-x01 .x01-related {
+  grid-area: 1 / 2 / 3 / 3;
+  position: sticky;
+  top: 24px;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(46px, auto);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.sp-x01 .x01-related .x01-pile {
+  position: relative;
+  grid-column: 1 / -1;
+  height: var(--area);
+  overflow: clip;
+  --area: min(100cqw, var(--H) * 0.72);
+  --size: min(54cqw, var(--H) * 0.48);
+  --run: min(var(--size) * 0.45, (100cqw - var(--size)) / var(--steps));
+  --rise: calc((var(--area) - var(--size)) / 4);
+}
+.sp-x01 .x01-related .x01-pile:has(> :only-child) { --size: var(--area); }
+.sp-x01 .x01-related .x01-photo span {
+  font-size: clamp(12px, 4.4cqw, 22px);
+  overflow-wrap: anywhere;
+}
+.sp-x01 .x01-source { font: 700 14px/1.25 var(--slab); text-transform: uppercase; }
+.sp-x01 .x01-related .x01-arrows { --ui-fs: 26px; }
+
+@media (max-width: 1199px) {
+  .sp-x01 .x01-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) {
+  .sp-x01 .ly-src { min-height: 46px; }
+}
+
+@media (max-width: 860px) {
+  .sp-x01 .x01-menu { --floor: 46px; }
+  .sp-x01 .x01-menu header { inset: 8px 10px auto var(--gut); gap: 0; }
+  .sp-x01 .x01-sides { --ui-fs: 16px; }
+  .sp-x01 .x01-sides .w { padding-inline: 8px; }
+  .sp-x01 .x01-series {
+    inset: 60px 0 auto;
+    max-width: none;
+    padding-inline: 10px;
+    scrollbar-width: none;
+  }
+  .sp-x01 .x01-menu .x01-pile {
+    --room: calc(var(--H) - 118px - var(--floor));
+    --size: min(100vw - 40px, var(--room) * 0.62);
+    --run: 9px;
+    --rise: min(68px, (var(--room) - var(--size)) / 4);
+    --origin: center bottom;
+    --crop: 0.74;
+    left: max(0px, (100% - var(--size) - 36px) / 2);
+  }
+  .sp-x01 .x01-menu .x01-pile:has(> :only-child) {
+    --size: min(100vw - 12px, var(--room));
+    left: calc((100% - var(--size)) / 2);
+  }
+  .sp-x01 .x01-photo span { font-size: min(5.5vw, var(--rise) * 0.7); }
+  .sp-x01 .x01-menu .x01-arrows {
+    --ui-fs: 27px;
+    bottom: 0;
+    right: 6px;
+  }
+  .sp-x01 .x01-caption { right: 106px; }
+  .sp-x01 .x01-menu:has(.x01-arrows[hidden]) .x01-caption { right: 10px; }
+
+  .sp-x01 .ly-back { margin-block: 8px 18px; }
+  .sp-x01 .x01-opening { min-height: 350px; }
+  .sp-x01 .x01-name { width: 77%; }
+  .sp-x01 .x01-opening img {
+    clip-path: polygon(81% 0, 100% 0, 100% 100%, 0 100%, 0 62%, 27% 62%, 27% 49%, 54% 49%, 54% 38%, 81% 38%);
+  }
+  .sp-x01 .x01-name .ly-nl i { display: inline-block; margin-left: 0.4em; }
+  .sp-x01 .x01-article .ly-part { width: 100%; }
+  .sp-x01 .ly-text { columns: 1; }
+  .sp-x01 .ly-song { gap: 12px; }
+  .sp-x01 .ly-wave { min-width: 110px; }
+  .sp-x01 .sm-card-name { padding-inline: 3px; }
+  .sp-x01 .ly-attr em { flex: 0 1 auto; text-align: right; }
+
+  .sp-x01 .x01-credits { display: block; padding-top: 16px; }
+  .sp-x01 .x01-preface .rd { columns: 1; }
+  .sp-x01 .x01-related {
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    padding-block: 8px;
+    gap: 4px 10px;
+  }
+  .sp-x01 .x01-related .x01-pile {
+    --area: min(46cqw, var(--H) * 0.24);
+    --size: min(32cqw, var(--H) * 0.18);
+    --run: calc((100cqw - var(--size)) / 4);
+    --crop: 0.36;
+  }
+  .sp-x01 .x01-related .x01-photo span { font-size: 11px; }
+  .sp-x01 .x01-source { font-size: 12px; }
+  .sp-x01 .x01-sources { display: block; margin-top: 20px; }
+  .sp-x01 .ly-src { scroll-margin-top: calc(var(--H) * 0.24 + 98px); }
+}
+@media (max-width: 590px) and (min-height: 700px) {
+  .sp-x01 .x01-series {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding-inline: 12px;
+    max-width: 420px;
+  }
+  .sp-x01 .x01-menu:has([data-side="toys"][aria-pressed="true"]) .x01-pile {
+    --room: calc(var(--H) - 160px - var(--floor));
+  }
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Feeder · Stimmings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<!-- The menu's own sheet: its grid, tabs, flash, ring and readout are the live parts. -->
+<link rel="stylesheet" href="../shared/menu/dial.css">
+<style>
+/* Feeder: a throwaway trial of a belt-fed main menu (stimming-bf7d). */
+/* This sheet only places the live menu's parts and moves the reels. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: oklch(0.16 0.012 275); color-scheme: dark; }
+.fd.sm-app { --seam: clamp(420px, 47vw, 112svh); grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--seam); padding: 0; }
+.fd-left { position: relative; z-index: 2; min-width: 0; min-height: 0; overflow: hidden; }
+
+/* One line: the wordmark at the left, the two sides at the right. */
+.fd-top { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: flex-start; justify-content: space-between; padding: 24px 28px 30px var(--pad); pointer-events: none; }
+.fd-top::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--bg) 62%, transparent); }
+.fd-top > * { position: relative; pointer-events: auto; }
+.fd-top .sm-brand { text-align: left; align-items: flex-start; justify-items: start; margin: 0; }
+.sm-brand .title span { display: inline-block; font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
+.fd-top .sm-tagline { margin: 6px 0 0; font-size: 12px; letter-spacing: 0.02em; text-align: left; white-space: nowrap; }
+.fd-sides { --ui-fs: clamp(20px, 1.9vw, 28px); margin-right: -12px; }
+.fd-sides .w { height: 44px; padding: 0 14px; }
+.fd-sides .w::after { inset: 2px; }
+
+.fd-left .sm-sheet-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); padding: 130px 28px 90px calc(var(--pad) - 16px); }
+
+/* The icon's tile is the All Toys card, with the dial's flash in it. */
+.fd .sm-card { contain: layout style; }
+.fd .sm-card-ic .sm-live > a.toy .obj img { display: block; width: 86%; height: 86%; }
+.fd .sm-card-ic .sm-live > a.toy .obj svg { width: 86% !important; height: 86% !important; }
+.fd .sm-flash-frame { width: 86%; height: 86%; }
+.sm-card.is-wait :is(.sm-live, .sm-card-name) { visibility: hidden; }
+.sm-card.is-new .sm-card-name { animation: sm-unfurl calc(0.36s * var(--slow, 1)) steps(10, end) calc(var(--late, 0s) * var(--slow, 1)) both; }
+/* The live dial's flash, at the trial's pace. */
+.fd .sm-cell.is-intro :is(.sm-live, .sm-flash, .sm-flash-frame, .sm-flash-frame i), .fd .sm-cell.is-intro .sm-flash::before { animation-duration: calc(0.54s * var(--slow, 1)); }
+.fd .sm-flash-frame i.sm-no-em { font-size: 64px; background: none !important; }
+
+.fd-run, .fd-was { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+.fd-run .sm-cell { position: absolute; left: 0; top: 0; width: var(--ic); height: var(--ic); will-change: transform; }
+/* The string: the flash square opens at 6 o'clock and stays white until its row is full. */
+.is-run { z-index: 1; }
+.is-run .sm-live { opacity: 0; }
+.is-run :is(.sm-flash, .sm-flash-frame), .is-run .sm-flash::before { opacity: 1; }
+.is-run .sm-flash { animation: fd-hit 0.1s steps(1, end); }
+@keyframes fd-hit { 0% { transform: scale(1.42); } 66%, 100% { transform: scale(1); } }
+/* The old toys flash once and go. */
+.is-out .sm-card-name { opacity: 0; }
+.is-out .sm-live { animation: fd-off calc(0.14s * var(--slow, 1)) steps(1, end) var(--late, 0s) forwards; }
+.is-out :is(.sm-flash, .sm-flash-frame), .is-out .sm-flash::before { animation: fd-blink calc(0.14s * var(--slow, 1)) steps(1, end) var(--late, 0s); }
+@keyframes fd-off { 0%, 100% { opacity: 0; } }
+@keyframes fd-blink { 0%, 100% { opacity: 1; } }
+
+/* The live dial's ring. It holds for the feed and turns with it. */
+.fd-dial.sm-dial-wrap { position: absolute; z-index: 5; pointer-events: none; }
+.fd-dial:not(.is-ring-in, .is-feed) { visibility: hidden; }
+.fd-dial.is-feed::before { animation: none; opacity: calc(0.72 * var(--left, 1)); }
+.fd-dial.is-feed::after { animation: none; opacity: calc(0.68 * var(--left, 1)); transform: rotate(var(--turn, 0deg)); }
+
+/* The picture: full height to the screen's edge; its left side breaks into dots. */
+.fd-stage { position: relative; z-index: 1; min-width: 0; min-height: 0; }
+.fd-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fd-open { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 0 92px var(--pad) 64px; color: var(--fg); text-decoration: none; }
+.fd-open::before { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, oklch(from var(--bg) l c h / 0.9) 80%); -webkit-mask: linear-gradient(90deg, transparent, #000 9%); mask: linear-gradient(90deg, transparent, #000 9%); }
+.fd-open :is(.sm-motto, .w) { color: var(--fg); text-shadow: 0 0 3px var(--bg), 0 0 9px var(--bg); }
+.fd-open > * { position: relative; }
+.fd[data-standby] .fd-open { visibility: hidden; }
+/* The highlight box, at the size of the screen. */
+.fd-title { margin: 0; padding: 0.06em 0.16em 0.1em; background: #fff; color: var(--bg); font: 800 var(--fit, 64px)/0.98 var(--slab); letter-spacing: -0.03em; word-spacing: -0.18em; text-transform: uppercase; white-space: nowrap; }
+.fd-title.is-unfurl { animation: sm-unfurl calc(0.4s * var(--slow, 1)) steps(12, end) calc(var(--wait, 0s) * var(--slow, 1)) both; }
+.fd-title.is-unfurl ~ * { animation: fd-rise calc(0.4s * var(--slow, 1)) steps(12, end) calc((var(--wait, 0s) + 0.25s) * var(--slow, 1)) both; }
+@keyframes fd-rise { 0% { opacity: 0; } }
+.fd-open .sm-motto { margin: 16px 0 0; font-size: 16px; max-width: 34ch; min-height: 0; text-align: left; }
+.fd-open .bar { margin: 12px 0 0 -14px; }
+.fd-open:hover .w::after, .fd-open:focus-visible .w::after { clip-path: inset(0 0); }
+.fd-open:focus-visible { outline: none; }
+
+/* The series stand at the right edge, where the reels come from. */
+.fd-series { position: absolute; z-index: 7; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.fd-series .w { font: 800 13px/1 var(--slab); letter-spacing: 0.04em; text-transform: uppercase; display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 8px; text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg); }
+.fd-series .w::after { inset: 2px 0; }
+.fd-series .sm-hex-chip { width: 26px; height: 26px; }
+.fd-series .sm-ser-tab > .fd-name { display: none; }
+.fd-stage::before { content: ""; position: absolute; inset: 0 0 0 auto; z-index: 1; width: 300px; background: linear-gradient(90deg, transparent, oklch(0.12 0.012 275 / 0.9) 60%); opacity: 0; pointer-events: none; transition: opacity 0.1s steps(3, end); }
+.fd-stage:has(.fd-series:is(:hover, :has(:focus-visible)))::before { opacity: 1; }
+.fd-series:is(:hover, :has(:focus-visible)) .fd-name, .fd-series :is([aria-pressed="true"], .is-own) > .fd-name { display: block; animation: sm-unfurl 0.1s steps(3, end) both; }
+
+/* Trial controls: not part of the menu. */
+.fd-trial { position: absolute; z-index: 6; right: 10px; bottom: 12px; --ui-fs: 11px; }
+
+@media (max-width: 1180px) { .fd-top .sm-tagline { display: none; } }
+@media (max-width: 860px) {
+  .fd.sm-app { grid-template: 44svh minmax(0, 1fr) / minmax(0, 1fr); }
+  .fd-stage { grid-row: 1; }
+  .fd-left { grid-row: 2; overflow: visible; }
+  .fd-top { inset: calc(-44svh) 0 auto; padding: 16px 12px 0 18px; }
+  .fd-top::before { inset: 0 0 -40px; background: linear-gradient(oklch(0.12 0.012 275 / 0.8), transparent); }
+  .fd-top .title { font-size: 30px; }
+  .fd-sides { --ui-fs: 15px; margin-right: 0; }
+  .fd-sides .w { padding: 0 10px; }
+  .fd-stage::before, .fd-trial { display: none; }
+  .fd-open { padding: 0 20px 62px; }
+  .fd-open .bar { display: none; }
+  .fd-open .sm-motto { margin-top: 8px; font-size: 14px; }
+  .fd-series { inset: auto 0 0; transform: none; flex-direction: row; justify-content: flex-start; align-items: center; overflow-x: auto; padding: 4px 12px; scrollbar-width: none; background: var(--bg); }
+  .fd-series [aria-pressed="false"] > .fd-name.fd-name { display: none !important; }
+  .fd-series .w { flex: none; height: 44px; }
+  .fd-left .sm-sheet-grid { padding: 18px 12px 80px; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
+}
+.fd-fail { place-self: center; color: var(--muted); }
+</style>
+<body>
+<div class="sm-app fd" id="app" data-standby>
+  <div class="sm-foot-glow" aria-hidden="true"></div>
+  <section class="fd-left" aria-label="Toys">
+    <header class="fd-top">
+      <div class="sm-brand">
+        <h1 class="title" id="mark" aria-label="Stimmings"></h1>
+        <p class="sm-tagline">delightful and effective ways to <span class="sm-tag-hot">deny shareholder value</span></p>
+      </div>
+      <div class="bar fd-sides" id="sides"></div>
+    </header>
+    <div class="sm-sheet-grid" id="grid"></div>
+  </section>
+  <aside class="fd-stage" id="stage">
+    <canvas id="pic" aria-hidden="true"></canvas>
+    <a class="fd-open" id="open">
+      <h2 class="fd-title" id="title"></h2>
+      <p class="sm-motto" id="motto"></p>
+      <span class="bar"><span class="w">Play</span></span>
+    </a>
+    <nav class="fd-series" id="series" aria-label="Series"></nav>
+    <div class="bar fd-trial" id="trial"><button type="button" class="w" data-do="replay">Replay</button><span class="sl">/</span><button type="button" class="w" data-pace="0.5" aria-pressed="false">Slower</button><button type="button" class="w" data-pace="1" aria-pressed="true">Slow</button><button type="button" class="w" data-pace="2" aria-pressed="false">Fast</button></div>
+  </aside>
+  <div class="fd-was" id="was" aria-hidden="true" inert></div>
+  <div class="sm-dial-wrap fd-dial" id="dial" aria-hidden="true"></div>
+  <div class="fd-run" id="run" aria-hidden="true"></div>
+</div>
+<script type="module" src="./dist/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<title>Layouts · Stimmings</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/stim.css">
+<link rel="stylesheet" href="../shared/reading.css">
+<!-- The menu's own sheet: its grid, cards and controls are the live parts. -->
+<link rel="stylesheet" href="../shared/menu/dial.css">
+<!-- The bar and its ribbon tray, for direction 45. -->
+<link rel="stylesheet" href="../shared/signal.css">
+<link rel="stylesheet" href="../shared/signal-tray.css">
+<link rel="stylesheet" href="./layouts/base.css">
+<body>
+<div class="ly" id="ly"></div>
+<nav class="ly-rv" id="rv" aria-label="Review controls"></nav>
+<script type="module">
+// The viewer: a grid of all directions, and one bar for the direction, the page and the annex case.
+import { markLetters } from '../shared/mark.js';
+import { at, w, toys } from './layouts/kit.js';
+import { animate, boot } from './layouts/live.js';
+import { mark, markOf, openMarks, unsaved } from './layouts/marks.js';
+
+// Each name is a module and a sheet in ./layouts/. A module that is not drawn yet gives null.
+const FILES = {
+  Claude: ['edge', 'full', 'tuner', 'belt', 'spines', 'wall', 'table', 'board', 'rooms', 'projector', 'foot', 'frame', 'rings', 'loupe', 'reels', 'pads', 'pulses', 'mixer', 'six', 'words', 'feed'],
+  Codex: ['codex-e', 'codex-f', ...Array.from({ length: 20 }, (_, i) => `codex-${String(i + 1).padStart(2, '0')}`)],
+  'Claude, the last five': ['cut', 'bar', 'noon', 'slash', 'comb'],
+  'Claude, fifteen more': ['white', 'object', 'ledger', 'echo', 'paper', 'shelves', 'mosaic', 'through', 'chips', 'poster', 'cascade', 'type', 'column', 'quiet', 'blocks'],
+};
+const names = Object.values(FILES).flat();
+document.head.append(...names.map((n) => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `./layouts/${n}.css` })));
+const mods = Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await import(`./layouts/${n}.js`)).default])));
+const SETS = Object.fromEntries(Object.entries(FILES).map(([by, list]) => [by, list.map((n) => mods[n]).filter(Boolean)]));
+const SPIKES = Object.values(SETS).flat();
+// The sheet shows all, or one kind of mark. A direction keeps its number.
+const SHOW = { every: ['All', () => true], open: ['Not marked', (s) => !markOf(s.key)], fave: ['Faves', (s) => markOf(s.key) === 'fave'], reject: ['Rejects', (s) => markOf(s.key) === 'reject'] };
+const PAGES = { menu: 'Menu', annex: 'Annex', credits: 'Attributions' };
+// ?logo=0 skips the logo wave, for a capture.
+const st = { d: 'all', page: 'menu', toy: 'pop', logo: '1', set: 'every' };
+for (const [k, v] of new URLSearchParams(location.search)) if (k in st) st[k] = v;
+// #14-annex opens direction 14 at its annex.
+const fromHash = () => { const m = /^#(\d+)-(menu|annex|credits)$/.exec(location.hash), s = m && SPIKES[m[1] - 1]; if (s) [st.d, st.page] = [s.key, m[2]]; return !!s; };
+fromHash();
+const rv = document.getElementById('rv');
+let root = document.getElementById('ly'), stop = new AbortController();
+
+// Every direction in one grid. A picture opens its direction on the same page.
+const two = (s) => `<div class="bar" data-of="${s.key}">${w('data-mark="fave"', markOf(s.key) === 'fave', 'Fave')}<span class="sl">/</span>${w('data-mark="reject"', markOf(s.key) === 'reject', 'Reject')}</div>`;
+const all = () => Object.entries(SETS).map(([by, set]) => [by, set.filter(SHOW[st.set][1])]).filter(([, set]) => set.length).map(([by, set]) => `<h2 class="ly-all-by">${by}</h2><div class="ly-all">${set.map((s) => `<div class="ly-tile ${markOf(s.key) && `is-${markOf(s.key)}`}"><button type="button" data-d="${s.key}"><img src="${at(`feedlab/shots/ly/${s.key}-${st.page}.jpg`)}" alt="" loading="lazy"><span><b>${SPIKES.indexOf(s) + 1}</b>${s.name}</span></button>${two(s)}</div>`).join('')}</div>`).join('') || '<p class="ly-none">Nothing here yet.</p>';
+
+// A mark changes in place: no tile moves while the sheet is open.
+function show() {
+  for (const box of document.querySelectorAll('[data-of]')) {
+    const m = markOf(box.dataset.of), tile = box.closest('.ly-tile');
+    for (const b of box.querySelectorAll('[data-mark]')) b.setAttribute('aria-pressed', b.dataset.mark === m);
+    if (tile) tile.className = `ly-tile ${m && `is-${m}`}`;
+  }
+  rv.classList.toggle('is-unsaved', unsaved());
+}
+
+// The logo wave plays on the first direction of a visit, and on Replay.
+let logo = true;
+async function draw() {
+  stop.abort(); stop = new AbortController(); const { signal } = stop;
+  const spike = SPIKES.find((s) => s.key === st.d), n = SPIKES.indexOf(spike), mine = SPIKES.filter(SHOW[st.set][1]), row = mine.includes(spike) ? mine : SPIKES, to = (by) => row[(row.indexOf(spike) + by + row.length) % row.length].key;
+  try { history.replaceState(null, '', spike ? `#${n + 1}-${st.page}` : '#all'); } catch { /* A sandboxed frame can refuse this. */ }
+  // A fresh root: nothing of the last direction stays.
+  const next = document.createElement('div');
+  next.className = `ly ${spike ? `sp-${spike.key}` : 'is-all'}`; next.id = 'ly'; next.dataset.page = st.page;
+  if (st.page === 'annex' && spike) next.style.setProperty('--ink', toys[st.toy].accent);
+  root.replaceWith(next); root = next;
+  const bar = (a) => `<div class="bar">${a.join('<span class="sl">/</span>')}</div>`;
+  rv.innerHTML = `<div class="bar">${w('data-d="all"', !spike, 'Grid')}${spike ? w(`data-d="${to(-1)}" aria-label="Previous direction"`, false, '←') + w(`data-d="${to(1)}" aria-label="Next direction"`, false, '→') : ''}</div>`
+    + (spike ? '' : bar(Object.entries(SHOW).map(([k, [name]]) => w(`data-set="${k}"`, st.set === k, name))))
+    + (spike ? `<span class="ly-rv-name"><b>${n + 1}</b>${spike.name}<i>${spike.by}</i></span>${two(spike)}` : '')
+    + bar(Object.entries(PAGES).map(([k, v]) => w(`data-page="${k}"`, st.page === k, v)))
+    + (st.page === 'annex' && spike ? bar([w('data-toy="pop"', st.toy === 'pop', 'With words'), w('data-toy="pins"', st.toy === 'pins', 'No words yet')]) : '') + (spike ? `<div class="bar">${w('data-again', false, 'Replay')}</div>` : '') + '<span class="ly-rv-bad" role="status">Marks not saved</span>';
+  rv.classList.toggle('is-unsaved', unsaved());
+  if (!spike) { root.innerHTML = all(); return; }
+  if (logo && st.page === 'menu') { logo = false; await boot(root, signal, markLetters()); if (signal.aborted) return; }
+  spike.draw({ root, page: st.page, toy: st.toy, signal }); animate(root, st.page, signal);
+}
+let seen = 0;
+addEventListener('click', (e) => {
+  const b = e.target.closest('#rv .w, .ly-all button'); if (!b) return;
+  if (b.dataset.mark) { const s = SPIKES.find((x) => x.key === b.closest('[data-of]').dataset.of); mark(s.key, SPIKES.indexOf(s) + 1, s.name, b.dataset.mark); return; }
+  // The grid comes back where it was left.
+  if (st.d === 'all' && b.dataset.d) seen = scrollY;
+  if ('again' in b.dataset) logo = true;
+  for (const k of ['d', 'page', 'toy', 'set']) if (b.dataset[k]) st[k] = b.dataset[k];
+  if (b.dataset.set) seen = 0;
+  draw(); scrollTo(0, st.d === 'all' ? seen : 0);
+});
+addEventListener('hashchange', () => { if (fromHash()) { draw(); scrollTo(0, 0); } });
+let timer = 0, wide = innerWidth;
+// A phone's address bar changes the height only; that is no reason to redraw.
+addEventListener('resize', () => { if (innerWidth === wide && innerWidth <= 860) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 160); });
+if (st.logo === '0') logo = false;
+await Promise.all([document.fonts.load('700 90px "Iosevka Charon"').catch(() => {}), ...[...document.querySelectorAll('link[href^="./layouts/"]')].map((l) => l.sheet || new Promise((ok) => { l.onload = l.onerror = ok; }))]);
+draw(); openMarks(show);
+</script>
+</body>
+</html>
