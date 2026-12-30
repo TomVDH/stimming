@@ -1,0 +1,42 @@
+/* 56: the picture shows only through the letters. */
+.sp-c34 .c34-cut { position: relative; isolation: isolate; width: 100%; height: 100%; overflow: hidden; }
+.sp-c34 .c34-cut > :is(.mn-pic, .c34-many) { position: absolute; inset: 0; filter: brightness(1.2); }
+.sp-c34 .c34-cut > .mn-pic { inset: -20% -16%; width: auto; height: auto; }
+/* A dark picture still shows the letters. */
+.sp-c34 .c34-cut > u { position: absolute; inset: 0; background: oklch(0.46 0.03 275); mix-blend-mode: lighten; pointer-events: none; }
+.sp-c34 .c34-cut .ly-title { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0; background: #000; color: #fff; mix-blend-mode: multiply; pointer-events: none; animation: none; }
+.sp-c34 .c34-cut .ly-title span { display: block; flex: none; font-size: 100px; line-height: 0.8; letter-spacing: -0.03em; }
+/* Black becomes the page's own dark. */
+.sp-c34 .c34-cut > i { position: absolute; inset: 0; background: var(--bg); mix-blend-mode: lighten; pointer-events: none; }
+.sp-c34 .c34-cut::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#fff 0 0) 0 0 / 0 100% no-repeat; pointer-events: none; }
+.sp-c34 .c34-body { display: flex; flex-direction: column; padding: 0 var(--gut); box-sizing: border-box; }
+.sp-c34 .c34-box { flex: 1; min-height: 0; }
+.sp-c34 .c34-line { margin: 12px 0 10px; font: 400 18px/1.3 var(--sans); }
+.sp-c34 .c34-line .ly-nl { margin-right: 1em; }
+.sp-c34 .c34-set { margin-bottom: 14px; }
+.sp-c34 .c34-many { display: grid; }
+.sp-c34 .c34-many img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.sp-c34 .lt-annex { display: flex; flex-direction: column; padding: 14px var(--gut) 0; }
+.sp-c34 .lt-annex .lt-head { display: contents; }
+.sp-c34 .lt-annex .ly-back { order: -2; }
+.sp-c34 .lt-annex .lt-stage { order: -1; height: 56svh; }
+.sp-c34.is-bare .lt-annex .lt-stage { height: 50svh; }
+.sp-c34 .lt-main { padding: 0; }
+.sp-c34 .ly-part .ly-text { columns: 3; column-gap: 44px; }
+.sp-c34 .ly-one { margin-top: 40px; max-width: 30ch; }
+.sp-c34 .ly-foot { padding-inline: 0; }
+.sp-c34 .lt-cred { padding: 20px var(--gut) 0; }
+.sp-c34 .lt-cred .lt-stage { position: sticky; z-index: 2; top: 0; height: 32svh; display: block; background: var(--bg); }
+.sp-c34 .lt-cred .lt-head { display: flex !important; align-items: center !important; justify-content: space-between; }
+.sp-c34 .lt-cred .lt-name { text-align: right; }
+.sp-c34 .lt-cred .lt-name .ly-sub { margin: 0; }
+.sp-c34 .lt-cred .rd { columns: 3; column-gap: 44px; margin-top: 30px; }
+.sp-c34 .mn-list { columns: 4; }
+@media (max-width: 860px) {
+  .sp-c34 .c34-body { padding: 0 20px; }
+  .sp-c34 .c34-line { font-size: 15px; }
+  .sp-c34 :is(.lt-annex, .lt-cred) { padding: 12px 20px 0; }
+  .sp-c34 .lt-annex .lt-stage { height: 40svh; }
+  .sp-c34 .lt-cred .lt-stage { height: 14svh; }
+  .sp-c34 .lt-cred .lt-name { max-width: 50%; }
+}

@@ -1,0 +1,38 @@
+/* 49: white ground, dark ink. White and dark change places. */
+.sp-c27 { --dark: oklch(0.14 0.014 275); --bg: #fff; --fg: var(--dark); --muted: oklch(0.44 0.014 275); --ink: var(--dark) !important; background: #fff; color: var(--dark); }
+.sp-c27 .ly-title { padding: 0; margin-left: -0.03em; background: none; color: var(--dark); }
+.sp-c27 .ly-sub { max-width: none; text-shadow: none; }
+.sp-c27 .ly-nl i { color: var(--muted); }
+.sp-c27 .w { color: var(--dark); }
+.sp-c27 .w::after { display: none; }
+.sp-c27 .w:is([aria-pressed="true"], :hover, :focus-visible), .sp-c27 .ly-src:is(:hover, :focus-visible, .is-held) { background: var(--dark); color: #fff; }
+.sp-c27 .ly-src:is(:hover, :focus-visible, .is-held) b { color: #fff; }
+.sp-c27 .w:is([aria-pressed="true"], :hover) .sm-hex-chip { filter: none; }
+.sp-c27 .mn-toy:is(.is-held, :hover, :focus-visible) { background: var(--dark); }
+.sp-c27 .mn-toy.ly-deal::after { background: var(--dark); }
+.sp-c27 .c27-body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 46fr) minmax(0, 54fr); gap: 20px clamp(24px, 3vw, 48px); padding: 0 var(--gut) var(--gut); box-sizing: border-box; }
+.sp-c27 .c27-name { grid-column: 1 / -1; min-width: 0; height: calc(var(--H) * 0.36); display: flex; flex-direction: column; justify-content: flex-start; }
+.sp-c27 .c27-name .ly-title { width: fit-content; line-height: 0.86; }
+.sp-c27 .c27-set { display: grid; align-content: end; min-height: 0; }
+.sp-c27 .mn-toy { aspect-ratio: 1; }
+.sp-c27 :is(.lt-annex, .lt-cred) { padding: 20px var(--gut) 0; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 34px clamp(24px, 3vw, 48px); }
+.sp-c27 .lt-head { grid-area: 1 / 1 / 2 / 3; }
+.sp-c27 .lt-annex .lt-head { margin-bottom: 4px; }
+.sp-c27 .lt-cred .lt-name { margin-top: 26px; }
+.sp-c27 .lt-stage { grid-area: 2 / 1; position: sticky; top: 20px; height: calc(var(--H) - 40px); }
+.sp-c27 .lt-annex .lt-stage { height: 70svh; }
+.sp-c27 .lt-main { grid-area: 2 / 2; columns: 1; }
+.sp-c27 .lt-main .ly-part:first-child { margin-top: 0; }
+.sp-c27 .lt-cred .rd, .sp-c27 .mn-list { columns: 2; column-gap: 34px; }
+.sp-c27 .ly-foot { grid-column: 1 / -1; padding-inline: 0; }
+.sp-c27.is-bare .lt-annex { grid-template-rows: auto minmax(0, 1fr) auto; }
+.sp-c27.is-bare .lt-stage { height: 44svh; }
+@media (max-width: 860px) {
+  .sp-c27 .c27-body { display: flex; flex-direction: column; gap: 12px; padding: 0 20px 12px; }
+  .sp-c27 .c27-name { height: 138px; flex: none; }
+  .sp-c27 .c27-body .mn-pic { flex: 1; min-height: 0; }
+  .sp-c27 .c27-set { flex: none; grid-template-rows: repeat(5, 46px); grid-auto-flow: column; grid-auto-columns: 46px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+  .sp-c27 :is(.lt-annex, .lt-cred) { display: flex; flex-direction: column; gap: 22px; padding: 14px 20px 0; }
+  .sp-c27 .lt-annex .lt-stage { position: static; height: 42svh; }
+  .sp-c27 .lt-cred .lt-stage { background: #fff; }
+}

@@ -1,0 +1,49 @@
+/* 54: shelves; the open one is deep. */
+.sp-c32 .mn-rolls { display: none; }
+.sp-c32 .c32-case { display: flex; flex-direction: column; padding: 0 var(--gut) 12px; box-sizing: border-box; }
+.sp-c32 .c32-shelf { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr); border-bottom: 5px solid var(--c); }
+.sp-c32 .c32-key { align-self: end; justify-self: start; margin: 0 0 5px -8px; padding: 4px 8px 5px; border: 0; background: none; color: var(--c, var(--fg)); font: 700 17px/1 var(--slab); text-transform: uppercase; text-align: left; white-space: nowrap; cursor: pointer; outline: none; }
+.sp-c32 .c32-key:is(:hover, :focus-visible) { background: #fff; color: var(--bg); }
+.sp-c32 .c32-set { display: flex; align-items: flex-end; min-width: 0; min-height: 0; }
+.sp-c32 .c32-shelf .mn-toy { flex: none; height: 100%; aspect-ratio: 1; }
+.sp-c32 .c32-shelf .mn-toy img { width: 88%; height: 88%; object-position: 50% 100%; align-self: end; }
+.sp-c32 .c32-shelf:not(.is-open) :is(.mn-pic, .mn-name) { display: none; }
+.sp-c32 .c32-shelf.is-open { flex: 0 0 48%; grid-template: minmax(0, 1fr) / minmax(0, 40fr) minmax(0, 60fr); gap: 0 26px; position: relative; padding-top: 14px; box-sizing: border-box; }
+.sp-c32 .c32-shelf.is-open > .c32-key { position: absolute; right: 0; top: 14px; margin: 0; z-index: 2; }
+.sp-c32 .is-open > .mn-name { position: absolute; left: 0; bottom: 18px; z-index: 2; pointer-events: none; }
+.sp-c32 .is-open > .c32-set { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); align-content: end; }
+.sp-c32 .is-open .mn-toy { height: auto; max-height: 210px; }
+.sp-c32 .lt-annex { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 34px; padding: 14px var(--gut) 0; }
+.sp-c32 .lt-annex .lt-stage { grid-area: 1 / 1 / 3 / 2; height: calc(var(--H) - 90px); position: sticky; top: 14px; }
+.sp-c32 .lt-annex .lt-name { margin-top: 4svh; }
+.sp-c32 .c32-part { margin: 0; border-bottom: 5px solid oklch(0.52 0.016 275); padding: 12px 0 4px; }
+.sp-c32 .c32-part.is-open { border-color: var(--fg); }
+.sp-c32 .lt-main .ly-part:first-child { margin-top: 26px; }
+.sp-c32 .c32-part > .c32-key { margin: 0 0 4px -8px; font-size: 26px; color: var(--fg); }
+.sp-c32 .c32-part > .c32-key:is(:hover, :focus-visible) { color: var(--bg); }
+.sp-c32 .c32-part:not(.is-open) .c32-in { display: none; }
+.sp-c32 .c32-in { padding: 12px 0 20px; }
+.sp-c32 .c32-in .ly-text { columns: 2; column-gap: 34px; }
+.sp-c32 .ly-one { margin-top: 8svh; }
+.sp-c32 .ly-foot { grid-column: 1 / -1; padding-inline: 0; }
+.sp-c32 .lt-cred { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); gap: 0 34px; padding: 20px var(--gut) 0; }
+.sp-c32 .lt-cred .lt-head { grid-column: 1 / -1; }
+.sp-c32 .lt-cred .lt-name { margin-top: 30px; }
+.sp-c32 .lt-cred .lt-stage { position: sticky; top: 20px; height: calc(var(--H) - 60px); }
+.sp-c32 .lt-cred .rd, .sp-c32 .lt-cred .c32-in { columns: 2; column-gap: 34px; }
+@media (max-width: 860px) {
+  .sp-c32 .c32-case { padding: 0 20px 8px; }
+  .sp-c32 .c32-shelf { grid-template-columns: 96px minmax(0, 1fr); border-width: 3px; }
+  .sp-c32 .c32-shelf > .c32-key { max-width: 100%; font-size: 13px; white-space: normal; }
+  .sp-c32 .c32-set { overflow: hidden; }
+  .sp-c32 .c32-shelf.is-open { flex-basis: 56%; display: flex; flex-direction: column; gap: 0; }
+  .sp-c32 .is-open > .mn-pic { flex: 1; min-height: 0; }
+  .sp-c32 .is-open > .mn-name { bottom: 100px; }
+  .sp-c32 .is-open > .c32-set { flex: none; height: 92px; grid-template: repeat(2, 46px) / none; grid-auto-flow: column; grid-auto-columns: 46px; overflow-x: auto; touch-action: pan-x; }
+  .sp-c32 .c32-shelf.is-open > .c32-key { display: none; }
+  .sp-c32 .is-open .mn-toy { height: 46px; }
+  .sp-c32 :is(.lt-annex, .lt-cred) { display: flex; flex-direction: column; padding: 12px 20px 0; }
+  .sp-c32 .lt-annex .lt-stage { position: static; height: 38svh; }
+  .sp-c32 .lt-cred .lt-stage { background: var(--bg); margin: 14px 0; }
+  .sp-c32 .c32-in { columns: 1 !important; }
+}

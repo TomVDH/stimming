@@ -111,3 +111,31 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
   .mn-rolls .w { flex: none; }
   .mn-name .ly-sub { font-size: 14px; }
 }
+/* ---------- the frame of directions 49 to 63 (late.js) ---------- */
+.lt-full[data-page="menu"], .ly:has(> .lt-fix) { height: var(--H); overflow: hidden; touch-action: none; }
+.ly:has(> .lt-fix) .mn-top { box-sizing: border-box; height: 74px; padding: 0 var(--gut); }
+.lt-fix { position: relative; height: calc(var(--H) - 74px); }
+.lt-pic, .lt-stage .mn-pic { width: 100%; height: 100%; }
+.lt-annex, .lt-cred { position: relative; min-height: var(--H); box-sizing: border-box; }
+.lt-name { display: block; min-width: 0; }
+.lt-head { display: block; align-items: stretch !important; }
+.lt-name .ly-title { width: fit-content; }
+.lt-annex .ly-sub { max-width: none; }
+.lt-cred .ly-sub { max-width: none; height: 2.9em; overflow: hidden; }
+.lt-cred .lt-stage { display: grid; align-content: start; }
+.lt-main { display: block; max-width: none; min-width: 0; }
+.lt-main .ly-text { max-width: none; }
+.lt-cred .mn-list { margin-top: 48px; column-gap: 30px; }
+/* A bare title: white, with no box. */
+.lt-plain .ly-title { padding: 0; margin-left: -0.03em; background: none; color: var(--fg); }
+/* One row, or two, of every toy. */
+.lt-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.is-bare .lt-annex { display: flex; flex-direction: column; }
+.is-bare .ly-foot { margin-top: auto; }
+@media (max-width: 860px) {
+  .ly:has(> .lt-fix) .mn-top { height: 92px; padding: 12px 20px 6px; }
+  .lt-fix { height: calc(var(--H) - 92px); }
+  .lt-row { grid-auto-columns: 46px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .ly .lt-main :is(.rd, .ly-text), .ly .lt-cred .mn-list, .ly .lt-cred .rd, .ly .lt-main { columns: 1 !important; }
+  .ly .lt-cred .lt-stage { position: sticky; top: 0; z-index: 3; height: 26svh; }
+}

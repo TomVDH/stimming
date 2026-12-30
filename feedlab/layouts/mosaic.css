@@ -1,0 +1,41 @@
+/* 55: the picture in blocks, and one sharp window on the same grid. */
+.sp-c33 .c33-blocks { position: absolute; left: 0; top: 0; image-rendering: pixelated; filter: brightness(0.72) saturate(1.15); }
+.sp-c33 .c33-body { position: absolute; inset: 0 0 var(--rv); height: var(--H); overflow: hidden; }
+.sp-c33 .mn-top { position: relative; z-index: 4; box-sizing: border-box; height: 66px; padding: 0 var(--gut); background: var(--bg); }
+.sp-c33 .c33-body .mn-pic { position: absolute; z-index: 1; left: calc(var(--b) * 2); top: calc(var(--b) * 2); width: calc(var(--b) * 11); height: calc(var(--b) * 9); }
+.sp-c33 .c33-body .mn-name { position: absolute; z-index: 2; left: calc(var(--b) * 1); bottom: calc(var(--H) - var(--b) * 12.4); pointer-events: none; }
+.sp-c33 .c33-set { position: absolute; z-index: 1; right: 0; top: calc(var(--b) * 2); display: grid; grid-template-columns: repeat(var(--n), var(--b)); grid-auto-rows: var(--b); background: oklch(0.14 0.014 275 / 0.62); }
+.sp-c33 .lt-annex .lt-stage { position: absolute; inset: 0 0 auto; height: calc(var(--b) * 9); overflow: hidden; }
+.sp-c33 .lt-annex .lt-stage .mn-pic { position: absolute; right: calc(var(--b) * 1); top: calc(var(--b) * 1); width: calc(var(--b) * 9); height: calc(var(--b) * 7); }
+.sp-c33 .lt-annex .lt-head { position: relative; z-index: 2; height: calc(var(--b) * 9); width: calc(var(--b) * 13); box-sizing: border-box; padding: 0 0 0 var(--gut); display: flex; flex-direction: column; justify-content: center; }
+.sp-c33 .lt-annex .ly-back { position: absolute; left: 0; top: 0; margin: 0; padding: 6px 12px 6px calc(var(--gut) - 12px); background: var(--bg); }
+.sp-c33 .lt-annex .ly-sub { width: fit-content; margin: 0; padding: 12px 20px 12px 18px; background: var(--bg); }
+.sp-c33 .lt-main { padding: 0 var(--gut); }
+.sp-c33 .ly-part .ly-text { columns: 3; column-gap: 44px; }
+.sp-c33 .lt-annex .lt-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 44px; }
+.sp-c33 .ly-part:nth-child(-n+2) { grid-column: 1 / -1; }
+.sp-c33 .ly-one { grid-column: 1 / -1; margin-top: 44px; max-width: 30ch; }
+.sp-c33 .lt-cred { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.sp-c33 .lt-cred .lt-stage { grid-area: 1 / 1 / 4 / 2; position: sticky; top: 0; height: var(--H); overflow: hidden; }
+.sp-c33 .lt-cred .lt-head { padding: 20px var(--gut) 0 34px; }
+.sp-c33 .lt-cred .lt-name { margin-top: 5svh; }
+.sp-c33 .lt-cred .lt-main { grid-column: 2; padding: 20px var(--gut) 0 34px; }
+.sp-c33 .mn-list { columns: 2; }
+.sp-c33 .lt-cred .ly-foot { grid-column: 2; padding-left: 34px; }
+.sp-c33 .c33-one { position: relative; display: block; aspect-ratio: 1; outline: none; }
+.sp-c33 .c33-one canvas:not(.ly-film) { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.sp-c33 .c33-one img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.sp-c33 .c33-one:is(.is-lit, :hover, :focus-visible) img { opacity: 1; animation: ly-hit 0.1s steps(1, end); }
+@media (max-width: 860px) {
+  .sp-c33 .mn-top { height: 92px; padding: 12px 20px 6px; }
+  .sp-c33 .c33-body .mn-pic { left: var(--b); top: calc(var(--b) * 3); width: calc(var(--b) * 8); height: calc(var(--b) * 9); }
+  .sp-c33 .c33-body .mn-name { left: 20px; bottom: 190px; }
+  .sp-c33 .c33-set { inset: auto 0 10px; top: auto; grid-template: repeat(3, 46px) / none; grid-auto-flow: column; grid-auto-columns: 46px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+  .sp-c33 .lt-annex .lt-stage { height: calc(var(--b) * 10); }
+  .sp-c33 .lt-annex .lt-stage .mn-pic { right: var(--b); top: calc(var(--b) * 2); width: calc(var(--b) * 8); height: calc(var(--b) * 6); }
+  .sp-c33 .lt-annex .lt-head { height: calc(var(--b) * 11); width: 100%; padding: 0 20px; justify-content: flex-end; }
+  .sp-c33 .lt-annex .lt-main { display: block; }
+  .sp-c33 .lt-cred { display: block; }
+  .sp-c33 .lt-cred .lt-head, .sp-c33 .lt-cred .lt-main { padding: 14px 20px 0; }
+  .sp-c33 .lt-cred .ly-foot { padding-left: 20px; }
+}

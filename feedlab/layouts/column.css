@@ -1,0 +1,33 @@
+/* 61: one tall column of pictures, and a name that stays. */
+.sp-c39 .c39-page { display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); }
+.sp-c39 .mn-top { position: fixed; z-index: 4; left: 0; top: 0; width: 44%; height: 122px; box-sizing: border-box; padding: 14px 30px 0 var(--gut); flex-wrap: wrap; justify-content: space-between; gap: 0; }
+.sp-c39 .mn-top .mn-rolls { width: 100%; margin: 0 0 0 -5px !important; }
+.sp-c39 aside { position: sticky; top: 0; height: var(--H); box-sizing: border-box; padding: 150px 30px 20px var(--gut); display: flex; flex-direction: column; }
+.sp-c39 .c39-name { min-width: 0; min-height: 26svh; } .sp-c39 .c39-name .ly-title { width: fit-content; }
+.sp-c39 .c39-set { flex: 1; min-height: 0; display: grid; align-content: end; } .sp-c39 .c39-set .mn-toy { aspect-ratio: 1; }
+.sp-c39 .c39-col { padding: 14svh 0 20svh; }
+.sp-c39 .c39-col .mn-pic { height: 72svh; margin-bottom: 6px; }
+.sp-c39 .lt-annex { display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); }
+.sp-c39 .lt-annex .lt-head { grid-area: 1 / 1 / 3 / 2; position: sticky; top: 0; height: var(--H); box-sizing: border-box; padding: 16px 30px 26px var(--gut); display: flex; flex-direction: column; justify-content: space-between; }
+.sp-c39 .lt-annex .lt-stage { grid-area: 1 / 2; height: 82svh; }
+.sp-c39 .lt-annex .lt-main { grid-area: 2 / 2; padding: 0 var(--gut) 0 0; }
+.sp-c39 .lt-annex .ly-text { font-size: 19px; line-height: 1.55; max-width: 62ch; }
+.sp-c39.is-bare .lt-annex .lt-stage { height: 62svh; } .sp-c39 .ly-one { margin-top: 5svh; max-width: 26ch; font-size: 38px; }
+.sp-c39 .ly-foot { grid-column: 2; padding-left: 0; }
+.sp-c39 .lt-cred { display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 38fr) minmax(0, 18fr); }
+.sp-c39 .lt-cred .lt-head { position: sticky; top: 0; height: var(--H); box-sizing: border-box; padding: 20px 30px 26px var(--gut); display: flex; flex-direction: column; justify-content: space-between; }
+.sp-c39 .lt-cred .lt-main { padding: 24px 34px 0 0; }
+.sp-c39 .lt-cred .lt-stage { grid-area: 1 / 3; position: sticky; top: 0; height: var(--H); overflow: hidden; }
+.sp-c39 .c39-tall { display: block; aspect-ratio: 1.25; margin-bottom: 6px; } .sp-c39 .c39-tall img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 860px) {
+  .sp-c39 .c39-page { display: block; }
+  .sp-c39 .mn-top { width: 100%; height: 92px; padding: 12px 20px 6px; background: var(--bg); }
+  .sp-c39 aside { z-index: 3; height: auto; padding: 96px 20px 10px; background: var(--bg); } .sp-c39 .c39-name { min-height: 98px; }
+  .sp-c39 .c39-set { flex: none; grid-template: 46px / none; grid-auto-flow: column; grid-auto-columns: 46px; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
+  .sp-c39 .c39-col { padding: 0 0 40svh; } .sp-c39 .c39-col .mn-pic { height: 46svh; }
+  .sp-c39 .lt-annex, .sp-c39 .lt-cred { display: flex; flex-direction: column; }
+  .sp-c39 .lt-annex .lt-head, .sp-c39 .lt-cred .lt-head { position: static; height: auto; padding: 14px 20px; gap: 16px; }
+  .sp-c39 .lt-annex .lt-stage { order: -1; height: 48svh; } .sp-c39 .lt-annex .lt-main, .sp-c39 .lt-cred .lt-main { padding: 0 20px; }
+  .sp-c39 .lt-cred .lt-stage { order: 0; height: 18svh; display: flex; background: var(--bg); } .sp-c39 .c39-tall { flex: none; height: 100%; margin: 0 4px 0 0; }
+  .sp-c39 .ly-foot { padding: 40px 20px 20px; }
+}
