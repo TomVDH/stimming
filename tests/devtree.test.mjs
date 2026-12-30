@@ -26,6 +26,15 @@ test('a toy with own groups only: no Scene line, and the groups in the order of 
   assert.equal(t.nodes[0].count, 2);
 });
 
+test('a toy names a group once: a row with no group joins the toy\'s group above it', () => {
+  const rows = [own('a'), own('door', 'Street'), own('gate'), ...rowsOf(CLOUDDECK_FX), own('leave'), own('lamp', 'Light'), own('fade')];
+  const t = devTree(rows), scene = t.nodes.find(n => n.name === SCENE);
+  assert.deepEqual(t.loose.map(r => r.id), ['a'], 'only a row above every group stays loose');
+  assert.deepEqual(scene.children.map(c => [c.name, c.rows.map(r => r.id)]), [['Street', ['door', 'gate', 'leave']], ['Light', ['lamp', 'fade']]]);
+  // The search knows the joined group too.
+  assert.deepEqual(devFind(rows, 'street').map(r => r.id), ['door', 'gate', 'leave']);
+});
+
 test('two modules of a system show the system; the drivers give its root rows', () => {
   const rows = [own('h', 'Camera'), ...rowsOf(WEATHER_FX), ...rowsOf(PRECIP_FX), ...rowsOf(DAYTIME_FX), ...rowsOf(CLOUDDECK_FX)];
   const t = devTree(rows);
@@ -75,7 +84,7 @@ test('a module in no system goes to More effects, last', () => {
 });
 
 test('a dotted id with an unknown prefix stays the toy\'s own row', () => {
-  const t = devTree([own('cam.fov', 'Camera'), own('v1.2', undefined)]);
+  const t = devTree([own('v1.2', undefined), own('cam.fov', 'Camera')]);
   assert.deepEqual(names(t.nodes), ['Camera']);
   assert.deepEqual(t.loose.map(r => r.id), ['v1.2']);
 });

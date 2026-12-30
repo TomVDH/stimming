@@ -68,6 +68,6 @@ Shown with `?dev`.
 - Two modules in one system share the system's root rows: `systemRows()`.
 - The shell also draws the search, the Changed switch and a Reset for each module. A toy never draws its own.
 - A row that the toy moves by itself gives `start` as a function. Without it the row reads as changed.
-- The toy's own rows stand in groups named for the thing they move: Camera, Lamps, Scene. No long flat list.
+- The toy's own rows stand in groups named for the thing they move: Camera, Lamps, Scene. Name the group on its first row; the rows after it join it. No long flat list.
 - `All Dev values`, Reset is the shell's. A toy never draws its own.
 - Example: `depanneur/src/ui/bar.ts`.

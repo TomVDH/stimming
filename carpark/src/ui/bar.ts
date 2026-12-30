@@ -96,12 +96,7 @@ const SETTINGS: SettingRow[] = [
     options: [{ value: 'baked', label: 'Baked' }, { value: 'live', label: 'Physics' }],
     onPick: (v: string) => { setLive(v === 'live'); draw(); } },
 ];
-// A row with no group belongs to the group of the row above it.
-const underGroup = (rows: SettingRow[]): SettingRow[] => {
-  let at: string | undefined;
-  return rows.map(row => { at = row.group ?? at; return row.group ? row : { ...row, group: at }; });
-};
-const DEV: SettingRow[] = underGroup([
+const DEV: SettingRow[] = [
   ...garage.rows.map(own),
   driveRow('door', 'Door (s)', 0.3, 8, 0.1, 'Street'),
   driveRow('gate', 'Barrier (s)', 0.3, 6),
@@ -153,7 +148,7 @@ const DEV: SettingRow[] = underGroup([
   rideRow('lens', 'Beside the car: lens', 10, 80, 1),
   rideRow('wide', "Driver's seat: lens", 30, 100, 1),
   rideRow('down', "Driver's seat: look down (degrees)", -10, 25, 0.5),
-]);
+];
 export const ui = initPage({ id: TOY, silent: true, bar: {
   choice: { label: 'Garage', value: site.id, options: GARAGES, onPick: (id: string) => swap(id, () => { if (state.ready) paint(); return still(); }) },
   actions: [
