@@ -107,12 +107,13 @@ function settingsGroups(layer) {
 
 // Narrow stages (a phone, a watch): the system group moves to the top right corner.
 // It stays a child of the bar; two lengths place it against the stage.
-function corner(layer, bar) {
+function corner(layer, bar, refit) {
   const fit = () => {
     const w = layer.clientWidth;
     const kind = w < 300 ? 'watch' : w < 560 ? 'phone' : '';
-    if (!kind) { delete layer.dataset.v5Narrow; return; }
+    if (!kind) { delete layer.dataset.v5Narrow; refit(); return; }
     layer.dataset.v5Narrow = kind;
+    refit();
     const L = layer.getBoundingClientRect(), B = bar.getBoundingClientRect();
     const pad = parseFloat(getComputedStyle(bar).bottom) || 12;
     bar.style.setProperty('--v5-up', `${Math.round(B.top - L.top - pad)}px`);
@@ -123,6 +124,81 @@ function corner(layer, bar) {
   ro.observe(bar);
   fit();
   return ro;
+}
+
+// A narrow stage keeps the bar on one row (Tom, 2026-12-19; stimming-7lzf).
+// The controls that do not fit move into a list; one menu door opens it.
+// The list stays inside the bar, so every control keeps its place in the bar's queries.
+function fold(layer, bar, s) {
+  const more = /** @type {any} */ (document.createElement('button'));
+  more.type = 'button';
+  more.className = 'sg-btn sg-act v5-door v5-more';
+  more.setAttribute('aria-haspopup', 'true');
+  more.setAttribute('aria-expanded', 'false');
+  more.hidden = true;
+  more.innerHTML = '<span>More</span><i class="sg-caret" aria-hidden="true"></i>';
+  const list = document.createElement('div');
+  list.className = 'v5-list';
+  list.setAttribute('role', 'group');
+  list.setAttribute('aria-label', 'More controls');
+  list.hidden = true;
+  const grp = document.createElement('div');
+  grp.className = 'sg-grp v5-fold';
+  grp.append(more);
+  const sys = bar.querySelector(':scope > .sg-sys');
+  if (sys) sys.before(grp); else bar.append(grp);
+  bar.append(list);
+  // To the doors the list is one more tray.
+  more.sgTray = {
+    get isOpen() { return !list.hidden; },
+    open(on = list.hidden) {
+      list.hidden = !on;
+      more.setAttribute('aria-expanded', String(on));
+    },
+  };
+  more.addEventListener('click', () => { more.sgTray.open(); refresh(layer); });
+  // An action in the list runs, then the list shuts. A door there swaps to its tray.
+  list.addEventListener('click', e => {
+    const b = /** @type {any} */ (e.target).closest?.('.sg-btn');
+    if (b && !b.sgTray && !b.closest('.sg-seg')) { more.sgTray.open(false); refresh(layer); }
+  });
+  // Each folded control leaves a mark, so it goes back to its own place.
+  const marks = new Map();
+  const back = () => {
+    for (const [el, mark] of marks) { mark.replaceWith(el); }
+    marks.clear();
+  };
+  const parts = () => [...bar.querySelectorAll(':scope > .sg-grp:not(.sg-sys, .sg-read, .v5-fold) > *')].filter(el => el.offsetWidth);
+  const wraps = () => {
+    const row = [...bar.querySelectorAll(':scope > .sg-grp > .sg-btn')].find(b => b.offsetHeight)?.offsetHeight || 0;
+    return row > 0 && bar.offsetHeight > 1.5 * row;
+  };
+  let sig = '';
+  const fit = () => {
+    const narrow = layer.dataset.v5Narrow || '';
+    const now = `${narrow}|${layer.clientWidth}|${bar.textContent}`;
+    if (now === sig && !wraps()) return;
+    back();
+    more.hidden = true;
+    if (narrow && wraps()) {
+      more.hidden = false;
+      const all = parts();
+      // The last control leaves first; the list keeps the bar's order.
+      while (all.length && wraps()) {
+        const el = all.pop();
+        const mark = document.createComment('v5');
+        el.replaceWith(mark);
+        marks.set(el, mark);
+        list.prepend(el);
+      }
+    }
+    if (more.hidden && !list.hidden) more.sgTray.open(false);
+    layer.toggleAttribute('data-v5-fold', !more.hidden);
+    sig = `${narrow}|${layer.clientWidth}|${bar.textContent}`;
+  };
+  s.more = more;
+  s.list = list;
+  return fit;
 }
 
 // A tray with two or more groups gets a row of group doors (Tom, 2026-12-14: try on Prism).
@@ -140,6 +216,9 @@ function trayTabs(tray) {
     const was = segs.findIndex(g => g.classList.contains('v5-seg-on'));
     segs.forEach((g, k) => g.classList.toggle('v5-seg-on', k === i));
     [...row.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    // On a narrow stage the row scrolls; the shown door stands at its centre.
+    const on = row.children[i];
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft + on.offsetWidth / 2 - row.clientWidth / 2;
     const ladder = tray.querySelector('.sgt-ladder');
     if (ladder) { ladder.scrollLeft = 0; ladder.dispatchEvent(new Event('scroll')); }
     if (!flash || was === i || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -184,6 +263,10 @@ export function doorsBar(layer, bar) {
   if (!s) {
     s = { bar, busy: false, dwell: 0, tick: 0, h: 0 };
     state.set(layer, s);
+    // A press on the stage, or Escape, shuts the list.
+    const shut = () => { if (s.more?.sgTray.isOpen) { s.more.sgTray.open(false); refresh(layer); } };
+    document.addEventListener('pointerdown', e => { if (!s.bar.contains(e.target)) shut(); }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
     // A close can come from the stage, a tile or a key, so the bar reads the trays after any input.
     for (const type of ['pointerup', 'keyup'])
       document.addEventListener(type, () => { setTimeout(() => refresh(layer), 120); setTimeout(() => refresh(layer), 400); }, true);
@@ -195,7 +278,10 @@ export function doorsBar(layer, bar) {
   // A tray that opens is read at once, so its groups never show all together.
   s.mo = new MutationObserver(() => refresh(layer));
   s.mo.observe(layer, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
-  s.ro = corner(layer, bar);
+  // The fold changes the bar's size, so it runs after the observer's pass.
+  // A timer runs on a hidden page; a frame call does not.
+  const fit = fold(layer, bar, s);
+  s.ro = corner(layer, bar, () => setTimeout(fit, 0));
   for (const d of doors(bar)) d.classList.add('v5-door');
 
   bar.addEventListener('pointerover', e => {
@@ -264,6 +350,8 @@ function refresh(layer) {
     d.classList.toggle('v5-on', on);
     open ||= on;
   }
+  // The menu door holds the plate while a tray of the list is open.
+  if (s.more && [...s.list.querySelectorAll('.sg-btn')].some(b => b.sgTray?.isOpen)) s.more.classList.add('v5-on');
   layer.toggleAttribute('data-v5-open', open);
   // The tallest tray seen sets the height for the rest.
   for (const el of layer.querySelectorAll('.sgt-tray[hidden]')) el.v5Shown = false;

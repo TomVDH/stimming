@@ -446,6 +446,9 @@
 .intro[data-layout="eave"] .intro-text { position: absolute; inset: 0 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
 .intro[data-layout="eave"] .intro-lines { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; }
 .intro[data-layout="eave"] .intro-name { order: -1; margin-top: -0.25em; max-width: none; white-space: nowrap; line-height: 1; }
+/* A phone or a short screen: the title stands whole under the top edge (Tom, 2026-12-28). */
+@container (max-width: 700px) { .intro[data-layout="eave"] .intro-name { margin-top: 0; } }
+@container (max-height: 480px) { .intro[data-layout="eave"] .intro-name { margin-top: 0; } }
 .intro[data-layout="eave"] .intro-badge { margin: auto 0 var(--g-m) calc(-1 * var(--pad)); }
 /* Straddle: the name crosses the edge of the white logo box and inverts on it. */
 .intro[data-layout="straddle"] .intro-text { --logo: min(38cqh, 28cqw); --pad: calc(var(--logo) * 0.2); --logo-box: calc(var(--logo) + 2 * var(--pad)); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }

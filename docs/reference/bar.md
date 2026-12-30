@@ -32,7 +32,7 @@ Each decision and its date: `docs/decisions.md`. A change of look is tried on a 
 | Place | One bar at the foot of the stage, centred. Three groups: play (choice, actions), the main slider, then the system icons after a `//` (How to play, Settings, Dev with `?dev`, Sound). The way back stands at the stage's top. |
 | Behind it | A feathered blur (14 px), only while the bar is in use: pointer over it, a press, keyboard focus or an open sheet. It reaches past the bar, fades out at the top and sides and ends at the stage's foot, with no darkening and no tint. It fades in over 6 steps at 30 fps and is hidden, so free, at rest. |
 | Surface | No boxes. Words and icons stand on the stage. The words carry a dark edge; the icons carry none: the blur behind the bar keeps them legible. |
-| Type | Iosevka Charon at weight 600 (it draws at 700), 12 px, caps, tracking 0.14em. Controls are 44 px tall, 46 px on touch, 38 px on a stage under 560 px. Sheet titles are Slab 800, 16 px; group heads Slab 600, 11 px, in `--acc-ink`; row names B612, 13 px, sentence case. |
+| Type | Iosevka Charon at weight 600 (it draws at 700), 12 px, caps, tracking 0.14em. Controls are 44 px tall, 46 px on touch, 48 px on a stage under 560 px. Sheet titles are Slab 800, 16 px; group heads Slab 600, 11 px, in `--acc-ink`; row names B612, 13 px, sentence case. |
 | Colour | The toy's accent is the plate under a hovered, held or open control on the bar, the slider fill and the slashes. White is the flash: a press, a thing that lands, and every highlight inside a tray. Words at rest stay white. |
 | Hover | The plate opens outward from the centre in 3 frames at 30 fps, in the toy's ink (`--acc-fill`); the label takes `--acc-on`. A button outside the bar, such as a menu footer control, takes the white flash box instead. |
 | Highlight height | Everything that lights is 32 px tall, with equal air above and under. The hit area stays 44 px. |
@@ -41,7 +41,7 @@ Each decision and its date: `docs/decisions.md`. A change of look is tried on a 
 | Press | The white box lands oversize on pointer down for one frame, holds at size, and parts on release. A key press shows no box. |
 | Focus | An ink bar at the control's foot. Never a ring. |
 | Presence | The bar stays while you play. It leaves after 8 s with no input and returns on the next one. |
-| Narrow stage | Under 640 px the main slider joins Settings, and a row of options folds into its list. A bar that needs two rows drops its slashes. |
+| Narrow stage | Under 640 px the main slider joins Settings, and a row of options folds into its list. A bar that needs two rows drops its slashes. Under 560 px the bar keeps one row: what does not fit stands behind a More door. |
 
 ## Beats
 
