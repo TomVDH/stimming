@@ -6766,8 +6766,8 @@
     "tier": "S",
     "sub": null
   },
-  "emmerich": {
-    "name": "Emmerich Simulator",
+  "havoc": {
+    "name": "Havoc",
     "nl": null,
     "ipa": null,
     "tag": "A quiet village. For now.",
@@ -6789,7 +6789,7 @@
     ],
     "number": null,
     "series": null,
-    "stage": null,
+    "stage": "alpha",
     "version": null,
     "emblem": null,
     "accent": "oklch(0.74 0.17 38)",
