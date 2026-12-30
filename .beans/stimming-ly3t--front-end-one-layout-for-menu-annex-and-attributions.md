@@ -5,7 +5,7 @@ status: in-progress
 type: spike
 priority: normal
 created_at: 2026-12-29T10:30:00Z
-updated_at: 2026-12-29T18:40:00Z
+updated_at: 2026-12-30T01:40:00Z
 ---
 
 Tom, 2026-12-29: resume the menu layout, attribution layout and annex layout conversation.
@@ -36,6 +36,7 @@ Tom, 2026-12-29: "Let's do 10 more -- also ensure that all work at full fidelity
 - [x] Ten more by Claude (12 to 21)
 - [x] Ten more by Codex (`codex-11` to `codex-20`), checked the same way
 - [x] The last five by Claude (44 to 48). Tom, 2026-12-29: "5 more deeply basedo n our signal stimming style -- thats it afte". No more directions after these
+- [x] A short list of 15. Tom, 2026-12-30: "I'd like 15 stylistically useful but divergent ones -- that's it". Read as a cut from the 48: 1, 5, 6, 8, 12, 19, 21, 28, 31, 33, 41, 44, 45, 47, 48. The page opens on them; All 48 shows the rest
 - [ ] Tom picks a direction, or parts of several
 - [ ] The feed from `stimming-bf7d` moves into the picked menu layout
 
