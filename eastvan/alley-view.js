@@ -386,6 +386,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   // The sedan mirrors the lane as soon as those shaders stand.
   alley.probe.set(PROBE);
   alley.trialLook(CAR_TRIAL);
+  alley.probe.share(() => screen.unshaded);
   alley.probe.ready(alley.scene).then(() => { probing = true; ask(); });
   return {
     goTo, setSky,

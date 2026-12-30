@@ -30,7 +30,7 @@ export type Room = {
  * @param o.room The box for near walls. The toy keeps it close to the real walls.
  */
 export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, near = 0.15, room = { lo: [-10, -1, -10], hi: [10, 10, 10] } as Room } = {}) {
-  const { Fn, abs, dot, float, max, min, mix, pmremTexture, positionWorld, select, smoothstep, uniform, vec3 } = T;
+  const { Fn, abs, context, dot, float, max, min, mix, pmremTexture, positionWorld, select, smoothstep, uniform, vec3 } = T;
   const knobs = { ...REFLECTPROBE_FX.defaults };
   const shot = new G.CubeRenderTarget(size, { type: G.HalfFloatType, generateMipmaps: false });
   const filter = new G.PMREMGenerator(renderer), cube = new G.CubeCamera(near, knobs.reach, shot);
@@ -45,6 +45,37 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
   };
   wall(room);
   let ball = null, face = 7, filled = false, next = null, walls = null;
+
+  // The frame's context, so that each face uses the shaders the frame has.
+  let give = () => null, joined = null, plain = null, inside = 0;
+  const enter = () => {
+    // A compile enters again from inside.
+    if (inside++) return;
+    plain = renderer.contextNode;
+    const node = give();
+    if (!node) return;
+    // three.js keeps shader code per context node, so one node serves every face.
+    if (joined?.plain !== plain || joined.node !== node) joined = { plain, node, both: context({ ...plain.getFlowContextData(), ...node.getFlowContextData() }) };
+    renderer.contextNode = joined.both;
+  };
+  const leave = () => { if (!--inside) renderer.contextNode = plain; };
+  /**
+   * Compiles one face in that context.
+   * K: compileAsync() lets the page draw between two parts, and those frames need their own context.
+   */
+  const compile = async (scene, camera) => {
+    const { _beginPreCompile: begin, _finishPreCompile: finish } = renderer;
+    const ours = state => state?.renderTarget === shot;
+    // Only three.js 0.187 has these steps.
+    if (begin && finish) {
+      renderer._beginPreCompile = state => { begin.call(renderer, state); if (ours(state)) enter(); };
+      renderer._finishPreCompile = () => { if (ours(renderer._precompilationState)) leave(); finish.call(renderer); };
+    }
+    enter();
+    let done;
+    try { done = renderer.compileAsync(scene, camera); } finally { leave(); }
+    try { await done; } finally { if (begin && finish) { delete renderer._beginPreCompile; delete renderer._finishPreCompile; } }
+  };
 
   const own = v => vec3(dot(v, u.x), dot(v, u.y), dot(v, u.z));
   /** The way from the probe to the point where a ray leaves the box. */
@@ -101,6 +132,11 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
       })();
       for (const m of materials) { m.envNode = node; m.needsUpdate = true; }
     },
+    /**
+     * Lets the faces use the shaders of a frame with contact shade. Without it, each material they show compiles twice.
+     * @param from Gives the Screen light's `unshaded`, read at each draw. Call it before ready().
+     */
+    share(from) { give = from; },
     /** Builds the shaders for the capture without a stop in the picture. */
     async ready(scene) {
       aim();
@@ -109,7 +145,7 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
         const target = renderer.getRenderTarget(), mrt = renderer.getMRT();
         renderer.setMRT(null);
         renderer.setRenderTarget(shot, 0);
-        const built = compileTogether(renderer, () => renderer.compileAsync(scene, c));
+        const built = compileTogether(renderer, () => compile(scene, c));
         renderer.setRenderTarget(target);
         renderer.setMRT(mrt);
         await built;
@@ -132,7 +168,8 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
       // The filter takes a frame of its own, so no frame carries both.
       if (face < 6) for (let n = 0; n < knobs.faces && face < 6; n++, face++) {
         renderer.setRenderTarget(shot, face);
-        renderer.render(scene, cube.children[face]);
+        enter();
+        try { renderer.render(scene, cube.children[face]); } finally { leave(); }
       } else {
         face = 7;
         out = filter.fromCubemap(shot.texture, out);

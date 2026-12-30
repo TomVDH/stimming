@@ -46,7 +46,9 @@ Cold on Sigma, WebGL2, before: East Van 130 to 145 s, Dépanneur 74 s, the car c
 - [x] `warmDraw()` paused after every shader (Dépanneur in Zen on Sigma: 47 s became 65 to 76 s). It now goes on while the card compiles, and waits only for a full group
 - [x] Dépanneur's intro lifted about 20 s before the picture: it now waits for a real draw
 - [x] East Van waited for ever on a program that three.js deleted while it compiled (Sigma): `sturdy()` counts it as done
-- [ ] East Van on WebGL2 builds one small shader 94 times (`RTT`), 46 s in Zen
+- [x] East Van on WebGL2 built one small shader 93 times before its picture (`RTT`): it now builds once
+- [x] East Van: the sedan's reflections use the picture's shaders. Large shaders 81 to 65, all shaders 246 to 184, counted in the cloud
+- [ ] East Van's first picture in Zen on Sigma (70 to 72 s on 2026-12-29), with Tom's yes
 - [ ] Tom's look at the four pages in Zen; then `softCompile()` for every toy, on his word
 - [ ] Cold times on Sigma in Chrome and Zen
 - [ ] More of fewer and lighter shaders, slowest first: Zen compiles one at a time
@@ -74,3 +76,7 @@ Large shaders in the cloud's test browser, before and after: car studio 54 to 27
 2026-12-30: six near-double shaders merged, 24 large shaders are now 18. The car paint and lamps use the ice's shader, the licence plate is a plain material, the houses at the back take the street's shaders, opaque and see-through stickers share one (`sameShader()` with `clear`), and the ground compiles first, because three.js writes the light code of its first shader in other words. The frame's alpha is set to 1 at the end. Pictures from six cameras differ only in the snow. Not timed on Sigma.
 
 2026-12-30, Sigma, hidden Zen, af05ba7c1, no crash: first picture 19.1 and 20.5 s, 72 shaders. The snow on the cars and the snow on the blade now share one shader (`pileLook()`): 17 large ones, not 18. In the cloud the cars look the same. Not timed on Sigma.
+
+2026-12-30, Sigma, hidden Zen, 22b73d05c, no crash: Dépanneur's first picture 19.7 and 18.6 s, 71 shaders. One run stopped for 0.85 s about 9 s after the picture, at a picture upload for a see-through part. Not traced.
+
+2026-12-30, East Van in the cloud: three.js marks the filtered shade's shader as old for each material that reads it, so 93 materials linked it 93 times. `buildOnce()` in Screen light stops that. The Reflection probe drew the lane without the shade's words, so 16 large shaders were built again after the picture. `share()` gives it the same words with a white picture. Not timed on Sigma.

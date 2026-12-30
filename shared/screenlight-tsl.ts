@@ -34,6 +34,11 @@ export type ScreenLight = {
   /** The frame's depth texture node, for a later pass such as Bokeh. A new graph gives a new one, so read it after set(). */
   readonly depth: unknown;
   /**
+   * GTAO only, else null: the words of the contact shade, with no shade in them, for another camera on the same scene.
+   * That camera then uses the shaders that the frame has. Read it after ready() or set().
+   */
+  readonly unshaded: unknown;
+  /**
    * Sets the models and the knobs. Missing knobs take their default.
    * @param models gi and ssr pick a model; view picks the shown term; cut is the clean frame's share, 0 to 1.
    */
@@ -52,13 +57,29 @@ export type ScreenLight = {
 type Nodes = { ssgi: Function; ao: Function; ssr: Function; traa: Function; denoise: Function; temporalReproject: Function; recurrentDenoise: Function };
 
 
+/**
+ * Keeps the shader of a picture that many materials read.
+ * K: three.js marks such a picture's shader as old each time a material that reads it is written, then links it again in the next draw.
+ * With 93 materials, Zen linked one small shader 93 times, half a second each.
+ */
+function buildOnce(image) {
+  const first = image.setup, plain = Object.getPrototypeOf(Object.getPrototypeOf(image)).setup;
+  let done = false;
+  image.setup = function (builder) {
+    if (done) return plain.call(this, builder);
+    done = true;
+    return first.call(this, builder);
+  };
+  return image;
+}
+
 export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): ScreenLight {
-  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, packNormalToRGB, unpackRGBToNormal, builtinAOContext, abs, clamp, floor, select } = T;
+  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, texture, packNormalToRGB, unpackRGBToNormal, builtinAOContext, abs, clamp, floor, select } = T;
   const pipe = new G.RenderPipeline(renderer);
-  const cut = uniform(0), shadeOn = uniform(1), bounceOn = uniform(1);
+  const cut = uniform(0), shadeOn = uniform(1), noShade = uniform(0), bounceOn = uniform(1);
   let gi: GIModel = 'off', sr: SSRModel = 'off', view: ScreenView = 'lit';
   let gk = { ...GI_FX.defaults }, rk = { ...SSR_FX.defaults };
-  let built = '', parts: Record<string, any> = {};
+  let built = '', parts: Record<string, any> = {}, unshaded: unknown = null;
 
   // The 8-bit attachments save bandwidth; normals and material need no more.
   const narrow = (p, name) => { p.getTexture(name).type = G.UnsignedByteType; };
@@ -73,8 +94,9 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   const unfold = f => { const q = f.mul(2).sub(1).toVar(), z = float(1).sub(abs(q.x)).sub(abs(q.y)).toVar(), t = clamp(z.negate(), 0, 1); return vec3(q.sub(select(q.greaterThanEqual(0), vec2(t), vec2(t.negate()))), z).normalize(); };
 
   const dispose = () => {
-    for (const k of ['pre', 'beauty', 'giPass', 'aoPass', 'ssrPass', 'traaPass', 'dnShade', 'dnBounce', 'dnReflect', 'rpShade', 'rpBounce', 'rpReflect']) parts[k]?.dispose?.();
+    for (const k of ['pre', 'beauty', 'giPass', 'aoPass', 'ssrPass', 'traaPass', 'dnShade', 'dnBounce', 'dnReflect', 'rpShade', 'rpBounce', 'rpReflect', 'blank']) parts[k]?.dispose?.();
     parts = {};
+    unshaded = null;
   };
 
   // Builds the graph for the models and the view now set.
@@ -138,10 +160,16 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       const aoPass = nodes.ao(pre.getTextureNode('depth'), preNormal, camera);
       let raw = aoPass.getTextureNode();
       // The scene pass reads the shade per fragment, so the filtered shade goes to a texture first.
-      if (gk.denoise >= 0.5) { parts.dnShade = nodes.denoise(raw, pre.getTextureNode('depth'), preNormal, camera); raw = convertToTexture(parts.dnShade); }
+      if (gk.denoise >= 0.5) { parts.dnShade = nodes.denoise(raw, pre.getTextureNode('depth'), preNormal, camera); parts.shadeImage = raw = buildOnce(convertToTexture(parts.dnShade)); }
       shade = mix(float(1), raw.sample(screenUV).r, shadeOn);
       // The shade darkens indirect light only: sun and lamps still reach the corner.
       beauty.contextNode = builtinAOContext(shade);
+      // The same words with a white picture and strength 0.
+      const blank = new G.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      blank.minFilter = blank.magFilter = G.LinearFilter;
+      blank.needsUpdate = true;
+      parts.blank = blank;
+      unshaded = builtinAOContext(mix(float(1), texture(blank, uv()).sample(screenUV).r, noShade));
       normal = preNormal;
       parts.pre = pre;
       parts.aoPass = aoPass;
@@ -248,6 +276,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
   return {
     pipe,
     get depth() { return parts.beauty?.getTextureNode('depth') ?? null; },
+    get unshaded() { return unshaded; },
     set(models, giKnobs, ssrKnobs) {
       gi = models.gi ?? gi;
       sr = models.ssr ?? sr;
@@ -265,7 +294,7 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       await sendPictures(renderer, scene);
       const clear = renderer.transparent, plain = renderer.contextNode, lamps = renderer.lighting, culled = [];
       // A compile of the scene also draws the shade it reads, and that draw compiles one by one. The shade waits for the first frame.
-      const held = [parts.pre, parts.aoPass].filter(Boolean);
+      const held = [parts.pre, parts.aoPass, parts.shadeImage].filter(Boolean);
       for (const n of held) n.updateBefore = () => {};
       // Parts outside the first view compile too, so a turn of the camera never waits.
       scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
