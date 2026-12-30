@@ -72,3 +72,5 @@ Large shaders in the cloud's test browser, before and after: car studio 54 to 27
 2026-12-29, Sigma, 736ce5f40, no crash: Dépanneur in hidden Zen, WebGL2, 23.6 and 21.8 s to the first picture. `?gpu` in the hidden Zen fell back to WebGL2. Edge, one run each: WebGPU 10.4 s, WebGL2 10.0 s. WebGPU is no gain; Zen is slower because it compiles one shader at a time.
 
 2026-12-30: six near-double shaders merged, 24 large shaders are now 18. The car paint and lamps use the ice's shader, the licence plate is a plain material, the houses at the back take the street's shaders, opaque and see-through stickers share one (`sameShader()` with `clear`), and the ground compiles first, because three.js writes the light code of its first shader in other words. The frame's alpha is set to 1 at the end. Pictures from six cameras differ only in the snow. Not timed on Sigma.
+
+2026-12-30, Sigma, hidden Zen, af05ba7c1, no crash: first picture 19.1 and 20.5 s, 72 shaders. The snow on the cars and the snow on the blade now share one shader (`pileLook()`): 17 large ones, not 18. In the cloud the cars look the same. Not timed on Sigma.

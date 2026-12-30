@@ -6,7 +6,7 @@ import { volAtNode } from '../../../shared/volnoise-tsl.js';
 import { WALK } from '../measures.ts';
 import { ok } from '../color.ts';
 
-const { Fn, float, length, max, mix, normalize, positionWorld, rotate, screenUV, select, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4 } = TSL;
+const { Fn, float, length, max, mix, modelWorldMatrix, normalGeometry, normalize, positionGeometry, positionWorld, rotate, screenUV, select, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4 } = TSL;
 // The TSL types lag the runtime: nodes pass through as any.
 type N = any;
 
@@ -59,6 +59,14 @@ export interface Cover {
   road?: boolean;
 }
 export type SnowLook = (cover: Cover) => MeshPhysicalNodeMaterial;
+
+/** Snow on a car or on the blade: a shape of its own, not the ground. Both share one shader; loose tells them apart by a uniform, 0 or 1. */
+export function pileLook(look: SnowLook, loose: 0 | 1) {
+  const how: N = uniform(loose), roll: N = uniform(0), up: N = modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz.normalize().toVar();
+  // Loose snow keeps its noise as the blade goes. The rest reads its place on the ground.
+  const at: N = mix(positionWorld.xz, positionGeometry.xz, how).sub(vec2(0, roll));
+  return { material: look({ depth: float(1), around: float(1), loose: how, slope: up.xz.div(up.y.max(0.15)).negate(), at }), roll };
+}
 
 /** Gives a maker of snow materials. One noise tile serves them all. */
 export async function snowLook(renderer: WebGPURenderer): Promise<SnowLook> {

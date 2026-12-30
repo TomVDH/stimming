@@ -1,10 +1,9 @@
 // The block round the shop: the flat above, its stair, the houses, the cars, the lamps, the trees.
 import { Group, Mesh } from 'three/webgpu';
-import { float, normalGeometry } from 'three/tsl';
 import { CASTS, LEVEL } from '../light.ts';
 import { HOUSE, HYDRANT, PARKED, POSTS, SIGNPOST } from '../measures.ts';
 import { M, bake } from './kit.ts';
-import type { SnowLook } from '../snow/look.ts';
+import { pileLook, type SnowLook } from '../snow/look.ts';
 import { roofSites, walkSites, type Site } from '../snow/crystals.ts';
 import { PAINT, car } from './cars.ts';
 import { BRICK, layBrick } from './brick.ts';
@@ -37,8 +36,7 @@ export interface Street {
 export function createStreet(look: SnowLook): Street {
   const g = new Group(), stairs = new Group(), things = new Group(), kerb = new Group(), across = new Group(), bags = new Group(), parked = new Group(), near = new Group(), front = new Group(), side = new Group();
   // On the side street, local +x runs to -z.
-  // A baked mesh keeps world normals: its slope comes from them.
-  const up = normalGeometry.normalize(), snow = look({ depth: float(1), around: float(1), loose: float(0), slope: up.xz.div(up.y.max(0.15)).negate() });
+  const snow = pileLook(look, 0).material;
   side.rotation.y = across.rotation.y = Math.PI / 2;
   g.add(front, side);
   things.add(kerb, across);
