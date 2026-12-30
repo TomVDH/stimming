@@ -767,7 +767,7 @@ export const orbPass = makeOrbs();
 composer.addPass(orbPass);
 export const flarePass = makeFlares();
 composer.addPass(flarePass);
-export const bloomPass = makeBloom(...POST.bloom);
+export const bloomPass = makeBloom(renderer, ...POST.bloom);
 composer.addPass(bloomPass);
 export const grade = makeGrade(POST);
 composer.addPass(grade);

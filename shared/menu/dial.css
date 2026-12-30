@@ -39,7 +39,7 @@
   --c1: oklch(0.7 0.12 280);
   --c2: oklch(0.62 0.12 320);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  --slab: "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace;
   --b612: "B612", system-ui, sans-serif;
   --pad: clamp(18px, 3vw, 44px);
   --h: 44px;
@@ -751,7 +751,7 @@
   margin: 0;
   font: 800 var(--title-fit, var(--title-base))/1.02 var(--slab);
   letter-spacing: -0.03em;
-  word-spacing: -0.22em;
+  word-spacing: 0;
   text-transform: uppercase;
   color: #fff;
   white-space: normal;
@@ -1134,7 +1134,7 @@
   padding: 0.08em 0.22em 0.14em;
   font: 800 clamp(26px, 3.8vw, 40px)/1.04 var(--slab);
   letter-spacing: -0.03em;
-  word-spacing: -0.22em;
+  word-spacing: 0;
   text-transform: uppercase;
   color: #fff;
   animation: sm-sig-band-slip 2.9s steps(1, end) infinite;

@@ -79,5 +79,6 @@ Models: Dépanneur (`depanneur/`) for a finished toy; the Lens card for a card's
 | Build, type check, tests | `npm run build`, `npm run check`, `npm test` |
 | Commit and push | `tools/commit.sh -m "<Area>: what (bean-id)" [--hunks <patch>] -- <paths>` |
 | Work items | `beans prime` |
+| Run Claude Code or Codex in a lasting session | `tools/stim.ps1 <start\|attach\|list\|stop>` (guide: `docs/reference/stim.md`) |
 
 Site: <https://tomvdh.github.io/stimming/>. Vault: [[stimming/decisions]], [[stimming/sessions]], [[stimming/_handoff]]. Credits: `CREDITS.md`.

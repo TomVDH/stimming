@@ -1,0 +1,54 @@
+/* 3: the dial unrolled into one scale. */
+.sp-c3[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: pan-y; }
+.sp-c3 .c3-top { position: absolute; z-index: 5; inset: 24px var(--gut) auto; display: flex; align-items: center; justify-content: space-between; }
+.sp-c3 .c3-sides { --ui-fs: 26px; margin-right: -12px; }
+.sp-c3 .c3-win { position: absolute; left: 0; right: 0; top: 100px; bottom: calc(var(--rv) + 236px); }
+.sp-c3 .c3-pic { position: absolute; top: 0; height: 100%; aspect-ratio: 1; }
+.sp-c3 .c3-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sp-c3 .c3-win .c3-name { position: absolute; bottom: 8%; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; }
+.sp-c3 .c3-win .c3-name.is-left { align-items: flex-end; }
+.sp-c3 .c3-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 17px; line-height: 1.62; text-shadow: none; }
+.sp-c3 .c3-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c3 .c3-name .ly-nl i { color: oklch(0.36 0.014 275); }
+.sp-c3 .ly-title { width: fit-content; }
+/* The needle joins the picture to its mark. */
+.sp-c3 .c3-needle { position: absolute; z-index: 1; bottom: calc(var(--rv) + 58px); height: 178px; width: 3px; margin-left: -1.5px; background: linear-gradient(#fff 12px, transparent 12px 160px, #fff 160px); }
+.sp-c3 .c3-scale { position: absolute; left: var(--gut); right: var(--gut); bottom: var(--rv); height: 226px; }
+.sp-c3 .c3-scale canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-c3 .c3-mark { position: absolute; left: 0; top: 0; outline: none; }
+.sp-c3 .c3-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sp-c3 .c3-mark.is-held img { animation: ly-hit 0.1s steps(1, end); }
+.sp-c3 .c3-bands { position: absolute; left: 0; right: 0; bottom: 8px; height: 40px; }
+.sp-c3 .c3-bands .w { position: absolute; top: 0; height: 40px; width: 30px; padding: 0; display: grid; place-items: center; }
+.sp-c3 .c3-bands .sm-hex-chip { width: 24px; height: 24px; }
+.sp-c3 .c3-scale.is-fixed { position: sticky; bottom: var(--rv); height: 190px; margin: 0 var(--gut); background: linear-gradient(transparent, var(--bg) 40px); }
+.sp-c3 .c3-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; padding: 84px 0 0 var(--gut); }
+.sp-c3 .c3-head .c3-name { position: relative; z-index: 2; margin-right: -80px; padding-bottom: 34px; }
+.sp-c3 .c3-head img { display: block; width: 100%; height: 48svh; object-fit: cover; }
+.sp-c3 .c3-read { padding: 60px var(--gut) 40px; }
+.sp-c3 .c3-read .ly-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 34px; margin: 0 0 64px; }
+.sp-c3 .c3-read .ly-text { max-width: none; columns: 2; column-gap: 44px; }
+.sp-c3 .c3-run { position: sticky; bottom: var(--rv); z-index: 4; height: 72px; margin: 0 var(--gut); background: var(--bg); }
+.sp-c3 .c3-run canvas { width: 100%; height: 28px; }
+.sp-c3 .c3-run .w { position: absolute; top: 32px; height: 34px; padding: 0 8px; margin-left: -8px; font-size: 14px; }
+.sp-c3 > .ly-one { margin: 70px var(--gut); max-width: 26ch; }
+.sp-c3.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); }
+.sp-c3 > .c3-name { padding: 110px var(--gut) 0; }
+.sp-c3 .c3-cred { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; padding: 56px var(--gut) 0; }
+.sp-c3 .c3-list { columns: 2; column-gap: 34px; overflow-wrap: anywhere; }
+.sp-c3 .ly-foot { padding-inline: var(--gut); }
+@media (max-width: 860px) {
+  .sp-c3 .c3-top { inset: 16px 20px auto; }
+  .sp-c3 .c3-sides { --ui-fs: 17px; }
+  .sp-c3 .c3-win { bottom: calc(var(--rv) + 300px); }
+  .sp-c3 .c3-win .c3-name, .sp-c3 .c3-win .c3-name.is-left { left: 20px; right: 20px; bottom: auto; top: calc(100% - 26px); align-items: flex-start; }
+  .sp-c3 .c3-name .ly-sub { font-size: 14px; }
+  .sp-c3 .c3-needle { height: 126px; background: linear-gradient(transparent 108px, #fff 108px); }
+  .sp-c3 .c3-head { display: block; padding: 84px 0 0; }
+  .sp-c3 .c3-head .c3-name { margin: 0; padding: 0 20px 14px; }
+  .sp-c3 .c3-head img { height: 32svh; }
+  .sp-c3 .c3-read .ly-part { display: block; }
+  .sp-c3 .c3-read .ly-text, .sp-c3 .c3-list { columns: 1; }
+  .sp-c3 .c3-cred { display: block; }
+  .sp-c3 .c3-run .w { font-size: 11px; padding: 0 4px; margin-left: -4px; }
+}

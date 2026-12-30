@@ -1,0 +1,173 @@
+.sp-f {
+  --h: 44px;
+  --ui-fs: 16px;
+  --margin: max(var(--gut), (100vw - 1480px)/2);
+  overflow-x: clip;
+}
+.sp-f *, .sp-f *::after { box-sizing: border-box; }
+.sp-f main, .sp-f .f-view { grid-template-columns: minmax(0,1fr); }
+.sp-f main > *, .sp-f .f-reel { min-width: 0; }
+.sp-f .title { font-family: var(--slab); }
+.sp-f .w { transform: none; transition: none; }
+.sp-f .w:focus-visible { box-shadow: none; }
+.sp-f .w:focus-visible::after { clip-path: inset(0); }
+.sp-f .f-head { padding: 20px var(--gut); flex-wrap: wrap; gap: 8px; }
+.sp-f .f-series { font-size: 13px; justify-content: center; }
+.sp-f .f-series .w { padding: 0 6px; }
+.sp-f .f-menu {
+  min-height: var(--H);
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+.sp-f .f-view {
+  --size: min(31vw, 48svh);
+  display: grid;
+  align-content: center;
+  text-align: center;
+}
+.sp-f .f-reel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px,1vw,18px);
+  overflow: clip;
+}
+.sp-f [data-distance] {
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.sp-f [data-distance="1"] { width: calc(var(--size)*.68); height: calc(var(--size)*.68); }
+.sp-f [data-distance="2"] { width: calc(var(--size)*.43); height: calc(var(--size)*.43); }
+.sp-f [data-distance="3"] { width: calc(var(--size)*.24); height: calc(var(--size)*.24); }
+.sp-f .f-reel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sp-f [data-distance="1"] img { opacity: .76; }
+.sp-f [data-distance="2"] img { opacity: .52; }
+.sp-f [data-distance="3"] img { opacity: .32; }
+.sp-f .f-reel a:is(:hover,:focus-visible) img { opacity: 1; animation: ly-hit .1s steps(3); }
+.sp-f .f-reel a:focus-visible { outline: none; }
+.sp-f .f-reel a:focus-visible img { filter: brightness(1.4); }
+.sp-f .f-names {
+  display: grid;
+  grid-template-columns: 50px minmax(0,1fr) 50px;
+  justify-items: center;
+  width: min(100%, 900px);
+  justify-self: center;
+  position: relative;
+  margin-top: -18px;
+  min-height: 94px;
+}
+.sp-f .f-names .w { width: 50px; font-size: 32px; }
+.sp-f .f-names .w:disabled { visibility: hidden; }
+.sp-f .f-open { text-decoration: none; }
+.sp-f .f-open:focus-visible { outline: none; }
+.sp-f .f-open:focus-visible h1 { background: var(--focus); }
+.sp-f .f-open h1 { animation: ly-open .167s steps(5); }
+.sp-f .f-tag { font: 400 17px/1.45 var(--sans); margin-top: 10px; }
+.sp-f .f-view .f-tag { padding-inline: 20px; min-height: 2.9em; }
+.sp-f .f-keys {
+  --key: clamp(46px,3.7vw,68px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: start;
+  margin-inline: var(--gut);
+  max-height: calc(3 * var(--key));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+.sp-f .f-keys a {
+  width: var(--key);
+  height: var(--key);
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+.sp-f .f-keys img { width: 78%; height: 78%; object-fit: contain; }
+.sp-f .f-keys a[aria-current] img { width: 100%; height: 100%; }
+.sp-f .f-keys a[aria-current] { background: linear-gradient(white,white) center bottom / 50% 2px no-repeat; }
+.sp-f :is(.f-keys,.f-related) a:is(:hover,:focus-visible,:active) { background: white; color: var(--bg); outline: none; }
+
+.sp-f .ly-back { margin: 14px 0 12px calc(var(--margin) - 11px); }
+.sp-f .f-pan { --size: min(30vw,38svh); }
+.sp-f .f-pan [data-distance="0"] { width: calc(var(--size)*1.8); }
+.sp-f .f-pan span:not(:nth-child(3)) { overflow: hidden; }
+.sp-f .f-pan span:nth-child(-n+2) img { object-position: left; transform-origin: left; scale: 1.65; }
+.sp-f .f-pan span:nth-child(n+4) img { object-position: right; transform-origin: right; scale: 1.65; }
+.sp-f .f-read {
+  margin: -44px var(--margin) 0;
+  position: relative;
+  display: grid;
+  gap: clamp(36px,6svh,68px);
+}
+.sp-f .f-read h1 { width: fit-content; --fit: clamp(48px,6vw,92px); margin-bottom: 18px; }
+.sp-f .f-read section { display: grid; grid-template-columns: 19% minmax(0,1fr); gap: 3vw; align-items: start; }
+.sp-f .f-read h2 {
+  margin: 0;
+  text-transform: uppercase;
+  font: 700 clamp(19px,2vw,32px)/1.08 var(--slab);
+  color: var(--ink);
+}
+.sp-f .f-copy { columns: 2; column-gap: 4vw; }
+.sp-f .f-copy p { widows: 3; orphans: 3; }
+.sp-f .f-related { display: flex; gap: 2vw; }
+.sp-f .f-related a {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  padding: 8px;
+  color: inherit;
+  font: 700 15px/1.15 var(--slab);
+  text-decoration: none;
+  text-transform: uppercase;
+  text-align: center;
+}
+.sp-f .f-related img { width: min(11vw,138px); }
+.sp-f .ly-one { max-width: 34ch; font: 400 clamp(24px,3vw,44px)/1.25 var(--sans); }
+.sp-f .ly-foot { padding-inline: var(--margin); }
+
+.sp-f .f-head h1 { font: 700 clamp(24px,4vw,68px)/1 var(--slab); text-transform: uppercase; }
+.sp-f main > .f-copy, .sp-f .f-list { margin: 32px var(--margin) 0; }
+.sp-f .f-source {
+  --size: min(19svh,17vw);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+  padding-top: 12px;
+}
+.sp-f .f-source .f-reel { height: var(--size); }
+.sp-f .f-used {
+  margin: 8px var(--gut) 0;
+  height: 44px;
+  overflow: auto;
+  text-align: center;
+  font: 700 14px/1.4 var(--slab);
+  text-transform: uppercase;
+}
+.sp-f .f-list { columns: 4; column-gap: 3vw; overflow-wrap: anywhere; margin-top: 0; }
+.sp-f .ly-src { scroll-margin-block: calc(19svh + 76px) 60px; }
+@media (max-width: 1100px) {
+  .sp-f .f-series { width: 100%; }
+  .sp-f .f-list { columns: 3; }
+}
+@media (max-width: 860px) {
+  .sp-f { --ui-fs: 14px; }
+  .sp-f .f-head { padding-block: 8px; gap: 4px; }
+  .sp-f .f-series .w { width: 16.3%; max-width: 48px; height: 42px; }
+  .sp-f .f-view { --size: min(67vw,35svh); }
+  .sp-f .f-names { min-height: 52px; margin-top: -10px; }
+  .sp-f .f-view .f-tag { font-size: 14px; }
+  .sp-f .f-keys { --key: 48px; max-height: 192px; margin-inline: 10px; }
+  .sp-f .f-pan { --size: 42vw; }
+  .sp-f .f-read { margin-top: -32px; }
+  .sp-f .f-read section { grid-template-columns: 1fr; gap: 18px; }
+  .sp-f .f-copy, .sp-f .f-list { columns: 1; }
+  .sp-f .f-related a { font-size: 12px; padding: 4px; }
+  .sp-f .f-related img { width: 24vw; }
+  .sp-f .f-source { --size: min(18svh,32vw); }
+  .sp-f .ly-src { min-height: 44px; }
+}

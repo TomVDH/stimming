@@ -1,0 +1,69 @@
+/* 44: the toy plays in its own logo, cut out of a box in its ink. */
+.sp-c22[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: none; }
+.sp-c22 .mn-top { height: 74px; padding: 0 var(--gut); }
+.sp-c22 .c22-body { display: grid; grid-template-columns: min(calc(var(--H) - 74px - var(--gut)), 50vw) minmax(0, 1fr); gap: clamp(24px, 3vw, 48px); height: calc(var(--H) - 74px - var(--gut)); padding: 0 var(--gut); }
+.sp-c22 .c22-box { position: relative; }
+.sp-c22 .c22-cut { position: absolute; inset: 0; overflow: hidden; animation: c22-land 0.5s steps(1, end) both; }
+.sp-c22 .c22-cut > i { position: absolute; inset: 0; box-sizing: border-box; padding: 3%; pointer-events: none; }
+.sp-c22 .c22-cut :is(.mn-pic, .mn-pic img) { position: absolute; inset: 0; }
+/* The logo is a hole: the full box less the logo. */
+.sp-c22 :is(.c22-ink, .c22-white) { mask: var(--em) center / contain no-repeat content-box border-box luminance, linear-gradient(#000 0 0); mask-composite: exclude; }
+.sp-c22 .c22-ink { background: var(--a); }
+.sp-c22 .c22-dark { opacity: 0; background: var(--bg); animation: c22-out 0.5s steps(1, end) both; }
+.sp-c22 .c22-white { background: linear-gradient(#fff 0 0) 0 0 / 0 100% no-repeat, linear-gradient(#fff 0 0) 100% 0 / 0 100% no-repeat; animation: c22-part 0.5s both; }
+@keyframes c22-land { 0% { scale: 1.07; } 13%, 100% { scale: 1; } }
+@keyframes c22-out { 0%, 72% { opacity: 1; } 73%, 100% { opacity: 0; } }
+@keyframes c22-part { 0%, 72% { background-size: 50.2% 100%; animation-timing-function: steps(4, end); } 100% { background-size: 0 100%; } }
+.sp-c22 .c22-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The intro's title is white and has no box. */
+.sp-c22 .ly-title { width: fit-content; margin-left: -0.03em; padding: 0; background: none; color: var(--fg); }
+.sp-c22 .c22-name .ly-sub { margin-top: 10px; max-width: none; }
+.sp-c22 .c22-set { flex: 1; min-height: 0; margin: 26px 0 0; display: grid; align-content: end; }
+.sp-c22 .c22-toy { position: relative; aspect-ratio: 1; outline: none; }
+.sp-c22 .c22-toy > * { position: absolute; inset: 12%; width: 76%; height: 76%; }
+.sp-c22 .c22-toy > img { opacity: 0; }
+.sp-c22 .c22-toy > i { background: var(--a); mask: var(--em) center / contain no-repeat luminance; animation: c22-ink-in 0.54s steps(1, end) var(--at) both; }
+.sp-c22 .c22-toy::before { content: ""; position: absolute; inset: 0; opacity: 0; background: #fff; animation: c22-box-in 0.54s steps(1, end) var(--at) both; }
+.sp-c22 .c22-toy:is(.is-held, :hover, :focus-visible) { background: #fff; }
+.sp-c22 .c22-toy:is(.is-held, :hover, :focus-visible) > img { opacity: 1; }
+.sp-c22 .c22-toy:is(.is-held, :hover, :focus-visible) > i { visibility: hidden; }
+@keyframes c22-box-in { 0%, 5% { opacity: 0; scale: 1.42; } 6%, 13% { opacity: 1; scale: 1.42; } 14%, 47% { opacity: 1; scale: 1; } 48%, 100% { opacity: 0; } }
+@keyframes c22-ink-in { 0%, 5% { opacity: 0; } 6%, 47% { opacity: 1; background: var(--bg); } 48%, 77% { background: #fff; } 78%, 100% { opacity: 1; } }
+.sp-c22 .c22-page { display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
+.sp-c22 .c22-page aside { position: sticky; top: 0; height: var(--H); overflow: hidden; }
+.sp-c22 .c22-page main { padding: 22px var(--gut) 0 clamp(28px, 4vw, 64px); min-width: 0; }
+.sp-c22 .c22-page header { display: block; margin-top: clamp(30px, 9svh, 96px); }
+.sp-c22 .c22-page .ly-sub { max-width: none; }
+.sp-c22 .c22-page .ly-foot { padding-inline: 0; }
+.sp-c22 .c22-page .ly-text { max-width: none; }
+.sp-c22 .c22-page .ly-part:nth-of-type(1) .ly-text { columns: 2; column-gap: 40px; }
+.sp-c22 .ly-one { margin-top: clamp(40px, 12svh, 130px); max-width: 20ch; }
+.sp-c22.is-bare main { display: flex; flex-direction: column; min-height: var(--H); box-sizing: border-box; }
+.sp-c22.is-bare .ly-foot { margin-top: auto; }
+.sp-c22[data-page="credits"] header { margin-top: 0; }
+.sp-c22[data-page="credits"] .ly-title { margin-top: clamp(30px, 8svh, 80px); }
+.sp-c22[data-page="credits"] .ly-sub { height: 2.9em; overflow: hidden; }
+.sp-c22 .c22-quilt { display: grid; }
+.sp-c22 .c22-quilt .c22-cut { position: relative; inset: auto; outline: none; animation: none; }
+.sp-c22 .c22-quilt .c22-cut > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sp-c22 .c22-quilt .c22-white { animation: c22-part 0.3s var(--at) both; }
+.sp-c22 main .rd { margin-top: 40px; columns: 2; column-gap: 40px; }
+.sp-c22 main .ly-part .rd { margin-top: 0; }
+.sp-c22 main .ly-part:not(:nth-of-type(1)) .rd { columns: auto; }
+.sp-c22 .mn-list { margin-top: 48px; columns: 2; column-gap: 30px; }
+@media (max-width: 860px) {
+  .sp-c22 .mn-top { height: 92px; box-sizing: border-box; padding: 12px 20px 6px; }
+  .sp-c22 .c22-body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 14px; height: calc(var(--H) - 92px); padding: 0 0 12px; }
+  .sp-c22 .c22-box { height: min(100vw, 41svh); }
+  .sp-c22 .c22-name { padding: 0 20px; }
+  .sp-c22 .c22-set { margin-top: 12px; grid-template-rows: repeat(5, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: 46px; align-content: stretch; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: 0 20px; }
+  .sp-c22 .c22-toy { aspect-ratio: auto; }
+  .sp-c22 .c22-page { display: block; }
+  .sp-c22 .c22-page aside { position: relative; height: 100vw; }
+  .sp-c22 .c22-page .c22-quilt { position: sticky; z-index: 2; height: 34svh; background: var(--bg); }
+  .sp-c22 .c22-page main { padding: 10px 20px 0; }
+  .sp-c22 .c22-page header { display: block; margin-top: 14px; }
+  .sp-c22 .ly-one { margin-top: 40px; }
+  .sp-c22 :is(main .rd, .mn-list, .c22-page .ly-part:nth-of-type(n) .ly-text) { columns: 1; }
+  .sp-c22.is-bare main { min-height: calc(var(--H) - 100vw); }
+}

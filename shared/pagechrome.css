@@ -12,7 +12,7 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-wi
 .pc-head .pc-brand .mark { font-size: clamp(26px, 3vw, 38px); }
 .pc-here {
   display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
-  font: 800 13px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
+  font: 800 13px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
   color: var(--bg); background: #fff;
 }
 
@@ -30,6 +30,18 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-wi
   content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: min(44vh, 380px); pointer-events: none;
   background: linear-gradient(90deg, oklch(0.42 0.14 328 / 0.5), oklch(0.46 0.1 205 / 0.36) 50%, oklch(0.44 0.13 42 / 0.5));
   -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent);
+}
+
+/* A phone: the foot stacks. The mark, the motion switch and the copyleft line each take a centred line. */
+/* The dial's own foot keeps its one row; this is for chrome pages only. */
+@media (max-width: 560px) {
+  .pc-foot.sm-foot { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
+  .pc-foot .sm-foot-left > .sm-sig, .pc-foot .sm-foot-left > .sm-foot-meta, .pc-foot .sm-foot-motion { grid-column: 1; justify-self: center; margin-inline: 0; }
+  .pc-foot .sm-foot-left > .sm-sig { grid-row: 1; }
+  .pc-foot .sm-foot-motion { grid-row: 2; }
+  .pc-foot .sm-foot-left > .sm-foot-meta { grid-row: 3; }
+  .pc-foot .sm-foot-meta { margin-bottom: 0; }
+  .pc-foot .sm-ai-note { white-space: nowrap; }
 }
 
 /* The dial's cloud, when WebGL2 runs it, stands in for the glow. */

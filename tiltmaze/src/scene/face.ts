@@ -14,7 +14,7 @@ const px = (x: number) => (x + W) * S;
 const pz = (z: number) => (z + D) * S;
 
 const INK = 'rgba(52, 24, 8, 0.82)';
-const FONT = `700 ${Math.round(0.082 * S)}px "Iosevka Term Slab"`;
+const FONT = `700 ${Math.round(0.082 * S)}px "Iosevka Charon"`;
 let layout: Board = BOARDS[0];
 
 // The room round a point, away from walls and edges.

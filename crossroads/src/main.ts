@@ -26,6 +26,8 @@ canvas.addEventListener('webglcontextrestored', () => { draw(); wake(); });
 bindInput(wake);
 
 (async () => {
+  // The plate is painted once, so its font loads first.
+  await Promise.race([document.fonts.load('700 48px "Iosevka Charon"').catch(() => {}), wait(2000)]);
   build(state.region);
   resize();
   settle();

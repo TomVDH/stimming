@@ -147,7 +147,7 @@ Machines then filled every open spot, at his ask. He took them out the same day:
 - `pack.ts` draws only the moving copies that the camera can see: cages, their stock, tuggers, carriers, giant boxes and vans. The vertex shader moves them, so the CPU finds their places with the same pure files. One list serves for up to 1 m of run, 0.6 m of eye travel and a small turn; `view.ts` has the margins. The picture is the same to the pixel.
 - A code reads `K33-07`: zone K, van bay 33, chute 7 of that bay. Eight zones have a letter and two bright inks. `X01-07` is line haul from loop 1, in white and red, `N02-03` is the second tier on the left, by its third tower; `S` is the right side. `L05` is the fifth deck on the left. `D07` is a dock door, `---` is a chute with no box. All codes are made up.
 - A box keeps its kind, seed and code from the trailer to the van. Its fall into the cage is in `src/hub/goods.ts` and repeats in `src/hub/cages.ts`. Change both together.
-- Labels and boards draw from one glyph atlas in Iosevka Term Slab ExtraBold (800).
+- Labels and boards draw from one glyph atlas in Iosevka Charon 700.
 - One clock drives all: the metres a carrier has moved. Every belt runs at carrier speed.
 - A box lives for two laps: dock, collector, incline, transfer, supply, induction, carrier, chute, cage. The cage then takes its stock to a van.
 - A box on the upper tiers goes: dock, collector, lift, mixed line, tower, tier. It leaves by a hatch at the far end. The near towers take the most boxes.

@@ -42,7 +42,7 @@ const WHITE = '255,255,255';
 // The cursor set's dark ink edge.
 const EDGE = '7,6,12';
 const TAU = Math.PI * 2;
-const FONT = '700 10px "Iosevka Term Slab", ui-monospace, monospace';
+const FONT = '700 10px "Iosevka Charon", ui-monospace, monospace';
 const rgba = (c: string, a: number) => `rgba(${c},${a})`;
 
 /** Wraps an angle into -PI to PI. */

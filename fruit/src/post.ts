@@ -96,7 +96,8 @@ export function makePost(renderer: THREE.WebGLRenderer) {
     vertexShader: VERT, fragmentShader: GRADE, depthTest: false, depthWrite: false,
   });
   const dofQ = new FullScreenQuad(dofM), gradeQ = new FullScreenQuad(gradeM);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.55, 1.15);
+  // r187 no longer squares the strength, so the toy squares its 0.32.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32 ** 2, 0.55, 1.15);
 
   function build() {
     rt?.dispose(); rtB?.dispose();

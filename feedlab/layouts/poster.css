@@ -1,0 +1,35 @@
+/* 58: portrait prints in two inks. */
+.sp-c36 .c36-print { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; color: oklch(0.14 0.014 275); text-decoration: none; outline: none; }
+.sp-c36 .c36-ink { position: relative; display: block; flex: 1; min-height: 0; mix-blend-mode: multiply; filter: grayscale(1) contrast(1.7) brightness(1.35); }
+.sp-c36 .c36-ink > * { position: absolute; }
+.sp-c36 .c36-ink img { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sp-c36 .c36-name { display: block; margin: 0 16px; padding: 10px 0 14px; }
+.sp-c36 .c36-name b, .sp-c36 .c36-name b.ly-title { display: block; width: fit-content; padding: 0; background: none; color: inherit; font: 700 var(--fit, 60px)/0.95 var(--slab); letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; }
+.sp-c36 .c36-name i { display: block; margin-top: 6px; font: 400 17px/1.3 var(--sans); }
+.sp-c36 .c36-body { display: flex; flex-direction: column; overflow: hidden; }
+.sp-c36 .c36-row { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; gap: 18px; }
+.sp-c36 .c36-row .c36-print { flex: none; height: 78%; aspect-ratio: 0.72; }
+.sp-c36 .c36-row .is-held { height: 100%; }
+.sp-c36 .c36-row .c36-print:not(.is-held):is(:hover, :focus-visible) { background: #fff !important; }
+.sp-c36 .c36-set { margin: 14px var(--gut) 12px; height: 36px; flex: none; }
+.sp-c36 .c36-hid { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sp-c36 :is(.lt-annex, .lt-cred) { display: grid; grid-template-columns: minmax(0, 40fr) minmax(0, 60fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0 48px; padding: 20px var(--gut) 0; }
+.sp-c36 .lt-annex .lt-stage { grid-area: 1 / 1 / 3 / 2; position: sticky; top: 20px; height: calc(var(--H) - 40px); display: grid; }
+.sp-c36 .c36-name:has(.ly-title) { padding-bottom: 18px; }
+.sp-c36 .lt-annex .lt-name { margin-top: 22px; }
+.sp-c36 .lt-main .ly-text { columns: 2; column-gap: 40px; }
+.sp-c36 .ly-one { margin-top: 12svh; }
+.sp-c36 .ly-foot { grid-column: 2; padding-inline: 0; }
+.sp-c36 .lt-cred { display: block; }
+.sp-c36 .lt-cred .lt-name { margin-top: 26px; }
+.sp-c36 .lt-cred .lt-stage { gap: 14px; height: 40svh; margin: 20px 0 40px; grid-template-rows: minmax(0, 1fr); }
+.sp-c36 .lt-cred .c36-name { margin: 0 9px; padding: 6px 0 8px; }
+.sp-c36 .lt-cred .rd { columns: 3; column-gap: 44px; }
+.sp-c36 .mn-list { columns: 4; }
+@media (max-width: 860px) {
+  .sp-c36 .c36-row { gap: 10px; } .sp-c36 .c36-row .c36-print { height: auto; width: 74vw; aspect-ratio: 0.64; max-height: 100%; }
+  .sp-c36 .c36-set { height: 46px; margin: 10px 0; padding: 0 20px; }
+  .sp-c36 :is(.lt-annex, .lt-cred) { display: block; padding: 14px 20px 0; }
+  .sp-c36 .lt-annex .lt-stage { position: static; height: 66svh; }
+  .sp-c36 .lt-cred .lt-stage { gap: 6px; background: var(--bg); margin: 14px 0; }
+}

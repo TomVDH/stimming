@@ -1,0 +1,52 @@
+/* 14: the grid that grows at the toy in hand. */
+.sp-c14[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c14 .mn-top { padding: 0 var(--gut); height: 84px; }
+.sp-c14 .c14-grid { display: grid; touch-action: none; transition: grid-template-columns 0.2s steps(6, end), grid-template-rows 0.2s steps(6, end); }
+.sp-c14 .c14-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.sp-c14 .c14-cell > img { position: absolute; inset: 8%; width: 84%; height: 84%; max-width: none; }
+.sp-c14 .c14-cell.is-held { overflow: visible; }
+.sp-c14 .c14-cell.is-held > img { opacity: 0; }
+.sp-c14 .c14-lens { position: absolute; inset: 0; z-index: 1; }
+.sp-c14 .c14-lens img { width: 100%; height: 100%; }
+.sp-c14 .c14-name { position: absolute; z-index: 3; pointer-events: none; }
+.sp-c14 .c14-head { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 42svh; }
+.sp-c14 .c14-head > div { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 22px 0 30px var(--gut); }
+.sp-c14 .c14-head .ly-back { margin: 0 0 0 -12px; }
+.sp-c14 .c14-head .mn-name { position: relative; z-index: 1; margin-right: -120px; }
+.sp-c14 .c14-head img { display: block; width: 100%; height: 46svh; object-fit: cover; }
+.sp-c14 .c14-rows { margin: 0 var(--gut); }
+.sp-c14 .c14-row { border-top: 1px dotted color-mix(in oklch, var(--fg) 34%, transparent); }
+.sp-c14 .c14-row h2 { margin: 0; }
+.sp-c14 .c14-row h2 button { margin-left: -0.18em; padding: 0.02em 0.18em 0.08em; border: 0; background: none; color: var(--fg); font: 700 clamp(30px, 3.7vw, 54px)/1.1 var(--slab); letter-spacing: -0.01em; text-transform: uppercase; cursor: pointer; outline: none; transition: font-size 0.2s steps(6, end); }
+.sp-c14 .c14-row h2 button:is(:hover, :focus-visible) { background: #fff; color: var(--bg); }
+.sp-c14 .c14-row.is-open h2 button { color: var(--ink); }
+.sp-c14 .c14-row.is-open h2 button:is(:hover, :focus-visible) { color: var(--bg); }
+.sp-c14 .c14-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.24s steps(7, end), visibility 0.24s; }
+.sp-c14 .c14-row.is-open .c14-fold { grid-template-rows: 1fr; visibility: visible; }
+.sp-c14 .c14-fold > div { min-height: 0; overflow: hidden; }
+.sp-c14 .c14-fold > div > * { margin-top: 14px; margin-bottom: 30px; }
+.sp-c14 .c14-fold .ly-text { max-width: none; columns: 4; column-gap: 34px; }
+.sp-c14 .c14-row:nth-child(2) .ly-text { columns: 3; }
+.sp-c14.is-bare .ly-one { margin: 56px var(--gut) 0; max-width: 34ch; font-size: clamp(26px, 3vw, 44px); }
+.sp-c14.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); }
+.sp-c14 .ly-foot { padding-inline: var(--gut); }
+.sp-c14 .c14-line { position: sticky; z-index: 3; top: 0; display: grid; align-items: center; height: 104px; background: var(--bg); transition: grid-template-columns 0.2s steps(6, end); }
+.sp-c14 .c14-line .c14-cell { height: 100%; }
+.sp-c14 .c14-line .c14-cell > img { inset: 6% 0; width: 100%; height: 88%; }
+.sp-c14 .c14-cn { padding: 30px var(--gut) 0; }
+.sp-c14 .c14-state { columns: 2; column-gap: 56px; margin: 50px var(--gut) 54px; }
+.sp-c14 .c14-list { columns: 4; column-gap: 34px; margin: 0 var(--gut); }
+@media (max-width: 860px) {
+  .sp-c14 .mn-top { padding: 12px 20px 8px; height: auto; }
+  .sp-c14 .c14-cell > img { inset: 3%; width: 94%; height: 94%; }
+  .sp-c14 .c14-head { display: flex; flex-direction: column-reverse; min-height: 0; }
+  .sp-c14 .c14-head > div { display: contents; }
+  .sp-c14 .c14-head .ly-back { position: absolute; z-index: 2; left: 8px; top: 12px; margin: 0; background: var(--bg); }
+  .sp-c14 .c14-head .mn-name { margin: -28px 20px 26px; }
+  .sp-c14 .c14-head img { height: 36svh; order: 1; }
+  .sp-c14 :is(.c14-fold .ly-text, .c14-row:nth-child(2) .ly-text, .c14-state, .c14-list) { columns: 1; }
+  .sp-c14 .c14-line { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; height: 176px; overflow: hidden; padding: 0 8px; }
+  .sp-c14 .c14-line .c14-cell { width: 26px; height: 26px; flex: none; }
+  .sp-c14 .c14-line .c14-cell.is-lit { width: 44px; height: 44px; }
+  .sp-c14 .c14-cell[hidden] { display: none; }
+}

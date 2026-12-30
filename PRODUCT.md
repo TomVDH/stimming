@@ -63,7 +63,7 @@ Tom's standing rulings. Record only; do not expand.
 
 - Name: Stimming. The onnozelaer mark sits in the footer.
 - Dark only. Colours are OKLCH tokens (`shared/stim.css`).
-- Type: B612 for writing, Iosevka Term Slab for the wordmark, B612 for headings, the menu tagline and the toy titles, Iosevka Term Slab caps for controls.
+- Type: B612 for writing, Iosevka Charon for the wordmark, B612 for headings, the menu tagline and the toy titles, Iosevka Charon caps for controls.
 - Taste: daring, zany and original. Never skeuomorphic or fussy.
 - Too much: Harmonograph and Music box were "way too involved". Too little: bare-minimal is "too minimal".
 - Usable first: the Awwwards-style menu set was "fun but not usable".

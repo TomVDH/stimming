@@ -397,6 +397,17 @@ function canvasTex(w, h, draw) {
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
+// A texture with words. It paints again when B612 arrives.
+function wordTex(w, h, draw) {
+  const t = canvasTex(w, h, draw), font = '700 22px B612';
+  if (!document.fonts.check(font)) document.fonts.load(font).then(() => {
+    t.image.width = w;
+    draw(t.image.getContext('2d'), w, h);
+    t.needsUpdate = true;
+    wake();
+  }).catch(() => {});
+  return t;
+}
 // A periodic Voronoi tile draws the hexagon crust of a salt flat.
 function crustTile(N = 256, cells = 6) {
   const pts = [];
@@ -691,7 +702,7 @@ add(flywheel, new THREE.CylinderGeometry(0.07, 0.07, 0.08, 16).rotateX(Math.PI /
 const STACK = new THREE.Vector3(-14.6, 3.15, -2.4), SMOKE = col(0.38, 0.015, 60);
 let flySpin = 0, smokeAt = 0;
 // The panel: a Bakelite console, a cream dial with numbers, jewel lamps.
-const dialTex = canvasTex(256, 256, (g, w) => {
+const dialTex = wordTex(256, 256, (g, w) => {
   g.fillStyle = '#f1e9d6'; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, TAU); g.fill();
   g.strokeStyle = '#2a2420'; g.fillStyle = '#2a2420'; g.lineCap = 'round';
   g.font = 'bold 22px B612, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -733,7 +744,7 @@ function sign(w, h, draw, x, z, mat = cream) {
   const g = new THREE.Group();
   g.position.set(x, 0, z);
   for (const s of [-1, 1]) add(g, bx(0.06, 1.0, 0.06, 0.02), steel, s * w * 0.38, 0.5, 0);
-  const tex = canvasTex(512, Math.round(512 * h / w), draw);
+  const tex = wordTex(512, Math.round(512 * h / w), draw);
   add(g, bx(w, h, 0.05, 0.02), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), 0, 0.95 + h / 2, 0.02);
   scene.add(g);
   return g;
@@ -978,7 +989,7 @@ function corridorRow(drop) {
 // Depth: a block of steel plates in a frame, a ruler on the salt, flags.
 const DEPTH = { x0: 1.0, n: 26, pitch: 0.1 };
 const plateGeo = bx(0.06, 1.2, 1.2, 0.01);
-const rulerTex = canvasTex(2048, 64, (g, w, h) => {
+const rulerTex = wordTex(2048, 64, (g, w, h) => {
   g.fillStyle = '#e9e2d4'; g.fillRect(0, 0, w, h);
   g.fillStyle = '#2b2620';
   g.font = 'bold 26px B612, sans-serif';

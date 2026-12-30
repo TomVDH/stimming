@@ -1,7 +1,7 @@
 ---
 # stimming-7y05
 title: 'Emmerich Simulator: port Havoc into Slate'
-status: in-progress
+status: scrapped
 type: feature
 tags:
     - toy:emmerich
@@ -33,3 +33,5 @@ Source: TomVDH/havoc, branch `claude/project-thread-uywa76`, commit `e62d882`. H
 
 - [ ] Pick the seas to keep
 - [ ] Menu icon, Dutch name
+
+Replaced by `stimming-emmr`: the same port, in strict TypeScript.

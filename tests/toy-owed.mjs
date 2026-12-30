@@ -2,11 +2,11 @@
 export const OWED = {
   // Not on the pinned three.js yet.
   three: [
-    'albedo', 'balloons', 'beer', 'benelux', 'broodsnijder', 'bubbles', 'carpark', 'cauldron', 'crossroads', 'deepfield',
-    'domino', 'doner', 'fakecash', 'ferro', 'fire', 'fireworks', 'flarestack', 'frietkot', 'fruit', 'galaxy',
+    'albedo', 'balloons', 'beer', 'broodsnijder', 'bubbles', 'carpark', 'cauldron', 'crossroads', 'deepfield',
+    'domino', 'doner', 'ferro', 'fire', 'flarestack', 'galaxy',
     'gasgiant', 'glass', 'icebreach', 'ink', 'jellyfish', 'lathe', 'magnet', 'morpher', 'motorway', 'nvg',
     'peapod', 'pendulum', 'pins', 'planetarium', 'pop', 'pottery', 'press', 'prism', 'railgun', 'snow',
-    'soap', 'sonder', 'sorter', 'spark', 'subway', 'tablecloth', 'tarpwrap', 'trainride', 'tvtree', 'walker',
+    'soap', 'sonder', 'sorter', 'spark', 'subway', 'tablecloth', 'tarpwrap', 'tvtree', 'walker',
     'wavemachine', 'window',
   ],
   // Still an inline or JavaScript source.

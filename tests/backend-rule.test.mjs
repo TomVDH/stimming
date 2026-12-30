@@ -23,8 +23,8 @@ test('no page skips the backend rule', () => {
     let text;
     try { text = readFileSync(new URL(f, ROOT), 'utf8'); } catch { continue; }
     if (!/new [\w.]*WebGPURenderer\(/.test(text) || GPU_ONLY.has(f) || BY_CHOICE.has(f)) continue;
-    // The bench page gives each card its backend. Emmerich's app.js passes the rule in.
-    const at = f === 'emmerich/src/view/renderer.js' ? readFileSync(new URL('emmerich/src/app.js', ROOT), 'utf8') : text;
+    // The bench page gives each card its backend. Havoc's main.ts passes the rule in.
+    const at = f === 'havoc/src/view/renderer.ts' ? readFileSync(new URL('havoc/src/main.ts', ROOT), 'utf8') : text;
     if (!/startRenderer\(|forceGL\(|ctx\.backend === 'webgl2'|ctx\.backend !== 'webgl2'/.test(at)) skips.push(f);
   }
   assert.deepEqual(skips, [], 'use startRenderer() or forceGL() of shared/backend.ts');

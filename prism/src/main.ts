@@ -1514,9 +1514,9 @@ function indexBody(p: Piece) {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillStyle = 'rgba(255,255,255,0.92)';
-  c.font = `700 ${fs}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.font = `700 ${fs}px "Iosevka Charon", ui-monospace, monospace`;
   c.fillText(`n ${n.toFixed(2)}`, cx, cy - fs * 0.45);
-  c.font = `600 ${fs * 0.62}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.font = `600 ${fs * 0.62}px "Iosevka Charon", ui-monospace, monospace`;
   c.fillStyle = 'rgba(255,255,255,0.62)';
   c.fillText(GLASSES[p.glass].label.toUpperCase(), cx, cy + fs * 0.55);
 }
@@ -1982,7 +1982,7 @@ function drawPip(p: Piece) {
   }
   const band = pipBand(p);
   if (!band) return;
-  c.font = `600 ${p.big ? 12 : 10}px "Iosevka Term Slab", ui-monospace, monospace`;
+  c.font = `600 ${p.big ? 12 : 10}px "Iosevka Charon", ui-monospace, monospace`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.fillStyle = ink;

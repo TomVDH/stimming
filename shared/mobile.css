@@ -13,7 +13,7 @@
 .stim-phone-window {
   position: relative; box-sizing: border-box; width: 112px; height: 84px;
   border: 1px solid currentColor; margin-bottom: 36px;
-  font: 700 16px/1 "Iosevka Term Slab", ui-monospace, monospace;
+  font: 700 16px/1 "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace;
 }
 .stim-phone-window span { position: absolute; left: 12px; top: 30px; }
 .stim-phone-window i { position: absolute; width: 18px; height: 18px; background: var(--fg, oklch(0.94 0.008 275)); }
@@ -26,7 +26,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
   width: 100%; min-height: 52px; padding: 14px 18px; border: 0; border-radius: 0;
   background: var(--fg, oklch(0.94 0.008 275)); color: var(--bg, oklch(0.16 0.012 275));
-  font: 700 16px/1.2 "Iosevka Term Slab", ui-monospace, monospace; cursor: pointer;
+  font: 700 16px/1.2 "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; cursor: pointer;
 }
 .stim-phone button:hover { background: var(--focus, oklch(0.84 0.13 205)); }
 .stim-phone button:focus-visible { box-shadow: 0 0 0 3px var(--bg, oklch(0.16 0.012 275)), 0 0 0 6px var(--focus, oklch(0.84 0.13 205)); }

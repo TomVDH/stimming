@@ -1,0 +1,68 @@
+/* 8: a board of split flaps. */
+.sp-c8[data-page="menu"] { height: var(--H); overflow: hidden; }
+.sp-c8 .c8-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 92px; box-sizing: border-box; padding: 20px var(--gut) 16px; }
+.sp-c8 .c8-sides { --ui-fs: 24px; margin-left: auto; }
+.sp-c8 .c8-rolls .w { height: 40px; padding: 0 5px; font-size: 13px; }
+.sp-c8 .c8-rolls .sm-hex-chip { width: 26px; height: 26px; }
+.sp-c8 .c8-line { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; }
+.sp-c8 .c8-line b { position: relative; display: grid; place-items: center; overflow: hidden; height: 34px; background: oklch(0.205 0.014 275); font: 700 21px/1 var(--slab); text-transform: uppercase; }
+/* The split across each flap. */
+.sp-c8 .c8-line b::after { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--bg); }
+.sp-c8 .is-big { gap: clamp(2px, 0.3vw, 5px); padding: 0 var(--gut); }
+.sp-c8 .is-big b { height: calc((100vw - 88px) / var(--n) * 1.56); font-size: calc((100vw - 88px) / var(--n) * 1.42); }
+.sp-c8 .is-big b::after { height: 3px; }
+.sp-c8 .is-big:not(.is-dark) b.is-on { background: #fff; color: var(--bg); }
+.sp-c8 .c8-big { display: block; color: inherit; text-decoration: none; }
+.sp-c8 .c8-tag { margin: 10px var(--gut) 14px; height: 24px; font: 400 17px/24px var(--sans); }
+.sp-c8 .c8-main { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 34px; height: calc(var(--H) - 92px - (100vw - 88px) / 18 * 1.56 - 48px - 22px); padding: 0 var(--gut); }
+.sp-c8 .c8-pic { height: 100%; aspect-ratio: 1; min-height: 0; }
+.sp-c8 .c8-pic canvas { width: 100%; height: 100%; display: block; }
+.sp-c8 .c8-rows { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 42px); gap: 0 26px; align-content: space-between; overflow: hidden; }
+.sp-c8 .c8-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 26px; align-items: center; gap: 8px; height: 42px; color: inherit; text-decoration: none; outline: none; }
+.sp-c8 .c8-row img { width: 34px; height: 34px; object-fit: contain; }
+.sp-c8 .c8-row .sm-hex-chip { width: 24px; height: 24px; }
+.sp-c8 .c8-row.is-none { visibility: hidden; }
+.sp-c8 .c8-row:is(.is-held, :hover, :focus-visible) b.is-on { background: #fff; color: var(--bg); }
+.sp-c8 .c8-info { display: flex; align-items: baseline; gap: 40px; padding: 18px var(--gut) 26px; }
+.sp-c8 .c8-info p { margin: 0; font: 400 17px/1.4 var(--sans); }
+.sp-c8 .c8-info .ly-nl { font: 700 22px/1.2 var(--slab); }
+.sp-c8 .c8-wide { display: block; width: calc(100% - 2 * var(--gut)); margin: 0 var(--gut); height: 46svh; }
+.sp-c8 .c8-read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 40px; padding: 56px var(--gut) 20px; }
+.sp-c8 .c8-read .ly-part { margin: 0; }
+.sp-c8 .c8-read .ly-part:nth-child(1) { grid-column: 1 / -1; }
+.sp-c8 .c8-read .ly-part:nth-child(2) { grid-column: span 2; }
+.sp-c8 .c8-read .ly-part:nth-child(1) .ly-text { max-width: none; columns: 3; column-gap: 40px; }
+.sp-c8 .c8-read .ly-part:nth-child(2) .ly-text { max-width: none; columns: 2; column-gap: 40px; }
+.sp-c8 .ly-song { flex-wrap: wrap; }
+.sp-c8 .c8-say { display: grid; gap: clamp(2px, 0.3vw, 5px); padding-top: 24px; }
+.sp-c8 .ly-foot { padding-inline: var(--gut); }
+.sp-c8.is-bare .ly-foot { padding-top: 26px; }
+.sp-c8 .c8-pin { position: sticky; top: 0; z-index: 3; padding: 14px 0 10px; background: var(--bg); }
+.sp-c8 .c8-got { display: flex; gap: 14px; height: 52px; margin: 12px var(--gut) 0; overflow: hidden; }
+.sp-c8 .c8-got p { margin: 0; font: 400 17px/1.5 var(--sans); }
+.sp-c8 .c8-got img { display: block; width: 50px; height: 50px; object-fit: contain; animation: ly-hit 0.1s steps(1, end); }
+.sp-c8 .c8-cred { padding: 30px var(--gut) 0; }
+.sp-c8 .c8-state { columns: 2; column-gap: 56px; margin-bottom: 46px; }
+.sp-c8 .c8-list { columns: 4; column-gap: 34px; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  .sp-c8 .c8-top { flex-wrap: wrap; height: auto; gap: 6px; padding: 16px 20px 10px; }
+  .sp-c8 .c8-sides { --ui-fs: 16px; margin-right: -10px; }
+  .sp-c8 .c8-rolls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: calc(100% + 24px); margin: 0 -12px; }
+  .sp-c8 .c8-rolls .w { flex: none; }
+  .sp-c8[data-page="menu"] { touch-action: none; }
+  .sp-c8 .is-big { padding: 0 20px; gap: 2px; }
+  .sp-c8 .is-big b { height: calc((100vw - 40px) / var(--n) * 1.6); font-size: calc((100vw - 40px) / var(--n) * 1.42); }
+  .sp-c8 .is-big b::after { height: 1px; }
+  .sp-c8 .c8-tag { margin: 6px 20px 8px; font-size: 14px; }
+  .sp-c8 .c8-main { display: block; height: auto; padding: 0 20px; }
+  .sp-c8 .c8-pic { display: block; width: 100%; height: 25svh; aspect-ratio: auto; margin-bottom: 10px; }
+  .sp-c8 .c8-rows { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+  .sp-c8 .c8-row { height: 38px; }
+  .sp-c8 .c8-line b { font-size: 16px; height: 30px; }
+  .sp-c8 .c8-info { display: block; padding: 14px 20px 20px; }
+  .sp-c8 .c8-wide { width: 100%; margin: 0; height: 30svh; }
+  .sp-c8 .c8-read { display: block; padding: 34px 20px; }
+  .sp-c8 .c8-read .ly-part { margin-bottom: 40px; }
+  .sp-c8 :is(.c8-read .ly-part:nth-child(n) .ly-text, .c8-state, .c8-list) { columns: 1; }
+  .sp-c8 .c8-cred { padding-inline: 20px; }
+}

@@ -10,9 +10,9 @@ const FONT = (/** @type {string} */ f) => new URL(`../shared/fonts/${f}`, import
 // Grid: 72 px margins. Left: the still. Right: one column from x 640 to 1128.
 // In the column: the name group on the card's middle line, the foot row on the bottom margin.
 const STYLE = `
-@font-face { font-family: "SC Slab"; font-weight: 800; src: url(${FONT('IosevkaTermSlab-ExtraBold.woff2')}) format("woff2"); }
-@font-face { font-family: "SC Slab"; font-weight: 700; src: url(${FONT('IosevkaTermSlab-Bold.woff2')}) format("woff2"); }
-@font-face { font-family: "SC Slab"; font-weight: 500; src: url(${FONT('IosevkaTermSlab-Medium.woff2')}) format("woff2"); }
+@font-face { font-family: "SC Slab"; font-weight: 800; src: url(${FONT('IosevkaCharon-Bold.woff2')}) format("woff2"); }
+@font-face { font-family: "SC Slab"; font-weight: 700; src: url(${FONT('IosevkaCharon-Bold.woff2')}) format("woff2"); }
+@font-face { font-family: "SC Slab"; font-weight: 500; src: url(${FONT('IosevkaCharon-Medium.woff2')}) format("woff2"); }
 .sc { --m: 72px; position: relative; width: 1200px; height: 630px; overflow: hidden; background: #0e0e10; color: #f3f1ec; font-family: "SC Slab", monospace; }
 .sc--main {
   background: oklch(0.16 0.012 275);
@@ -25,7 +25,7 @@ const STYLE = `
 }
 .sc-main-wm {
   position: relative; z-index: 1; display: flex; align-items: baseline; gap: 0.01em;
-  font: 700 148px/0.92 "SC Slab", "Iosevka Term Slab", monospace; letter-spacing: -0.025em;
+  font: 700 148px/0.92 "SC Slab", "Iosevka Charon", monospace; letter-spacing: -0.025em;
 }
 .sc-main-wm .l { display: inline-block; color: var(--c); font-weight: var(--w); transform-origin: 50% 70%; }
 .sc-main-sub {

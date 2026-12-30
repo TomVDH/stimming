@@ -41,14 +41,14 @@
 .intro-gate-warn { display: inline-flex; align-items: center; gap: 0.4em; }
 .intro-gate-warn .g { width: 1.05em; height: 0.7em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink, #fff); }
 .intro-gate-notes { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; }
-.intro-gate-note { display: inline-flex; align-items: center; gap: 8px; font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); }
+.intro-gate-note { display: inline-flex; align-items: center; gap: 8px; font: 800 11px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); }
 .intro-gate-note .g { width: 24px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .intro-gate-act { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: -13px; }
-.intro-gate-sl { color: var(--muted, oklch(0.64 0.02 275)); font: 500 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); }
+.intro-gate-sl { color: var(--muted, oklch(0.64 0.02 275)); font: 500 14px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); }
 .intro-gate-btn {
   appearance: none; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
   height: 44px; padding: 0 13px; margin: 0; border: 0; background: none; cursor: pointer;
-  font: 800 14px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg, #fff);
+  font: 800 14px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; color: var(--fg, #fff);
 }
 .intro-gate-btn::after {
   content: ""; position: absolute; inset: 6px 2px; z-index: 1; pointer-events: none; mix-blend-mode: difference;
@@ -58,7 +58,7 @@
   .intro-gate-btn:hover::after { clip-path: inset(0 0); }
 }
 .intro-gate-btn:focus-visible { outline: none; box-shadow: inset 0 -4px 0 var(--focus, oklch(0.84 0.13 205)); }
-.intro-gate-always { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); cursor: pointer; }
+.intro-gate-always { display: inline-flex; align-items: center; gap: 10px; min-height: 36px; font: 800 11px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted, oklch(0.64 0.02 275)); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .intro-gate-btn::after { transition: none; } }
 
 /* ---------- The preloader ---------- */
@@ -87,12 +87,12 @@
 .intro-loader { position: absolute; left: 50%; bottom: calc(var(--foot-y) + var(--rail-h) / 2 - var(--load-h) / 2); translate: -50% 0; z-index: 3;
   width: var(--loader-w); max-width: calc(100cqw - 32px); height: var(--loader-h); display: grid; align-content: end; gap: calc(var(--loader-fs) * 0.8); pointer-events: none; }
 .intro-loader > .intro-load { position: relative; inset: auto; display: block; width: 100%; }
-.intro-loader > .intro-note { order: -1; position: relative; inset: auto; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
+.intro-loader > .intro-note { order: -1; position: relative; inset: auto; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
 /* The stage line: one word in slab caps, centred just over the loader (or over the foot when there is none). */
 .intro-stage { position: absolute; left: 50%; bottom: calc(var(--foot-y) + var(--rail-h) / 2 - var(--load-h) / 2 + var(--loader-h, 0px) + var(--loader-fs, 12px) * 0.9); translate: -50% 0; z-index: 3;
-  padding: 0.35em 0.9em; border: 1px solid oklch(0.95 0.008 275 / 0.5); border-radius: 3px; font: 800 calc(var(--loader-fs, 12px) * 1.1)/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: oklch(0.95 0.008 275); opacity: 0.78; pointer-events: none; }
+  padding: 0.35em 0.9em; border: 1px solid oklch(0.95 0.008 275 / 0.5); border-radius: 3px; font: 800 calc(var(--loader-fs, 12px) * 1.1)/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; color: oklch(0.95 0.008 275); opacity: 0.78; pointer-events: none; }
 /* Reduced motion's still line takes the same place, width and type. */
-.intro-loader > .intro-wait { position: relative; left: auto; bottom: auto; translate: none; width: 100%; padding-bottom: 0.9em; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
+.intro-loader > .intro-wait { position: relative; left: auto; bottom: auto; translate: none; width: 100%; padding-bottom: 0.9em; font: 800 var(--loader-fs)/1.25 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-label, 0.14em); }
 .intro-load {
   position: absolute; left: 0; right: 0; bottom: 0; height: var(--load-h); overflow: hidden; pointer-events: none;
   background: oklch(1 0 0 / 0.16); opacity: 0; transition: opacity 0.2s steps(6, end);
@@ -431,7 +431,7 @@
 :is(.intro[data-layout="watermark"], .intro[data-layout="pattern"]) .intro-text { position: relative; }
 .intro[data-layout="watermark"] .intro-text::before { content: ""; position: absolute; left: 50%; top: var(--origin); width: min(150cqh, 150cqw); aspect-ratio: 1; translate: -50% -50%; background: var(--ink, #fff); opacity: 0.13; mask: var(--emblem) center / contain no-repeat; mask-mode: luminance; pointer-events: none; }
 /* Twin: the Dutch name is the name's outlined double, at the same size. */
-.intro[data-layout="twin"][data-look] .intro-nl { margin-top: 0.02em; max-width: 92cqw; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * var(--name-k, 1)); font-weight: 800; line-height: 1.1; letter-spacing: var(--track-display, -0.02em); word-spacing: -0.22em; text-transform: uppercase; color: transparent; -webkit-text-stroke: max(1px, 0.016em) #fff; opacity: 1; }
+.intro[data-layout="twin"][data-look] .intro-nl { margin-top: 0.02em; max-width: 92cqw; font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * var(--name-k, 1)); font-weight: 800; line-height: 1.1; letter-spacing: var(--track-display, -0.02em); word-spacing: 0; text-transform: uppercase; color: transparent; -webkit-text-stroke: max(1px, 0.016em) #fff; opacity: 1; }
 .intro[data-layout="twin"][data-look] .intro-nl .ipa { display: block; margin-top: var(--g-s); font: 400 calc(var(--copy) * var(--copy-k, 1)) / 1.3 var(--sans, "B612", sans-serif); letter-spacing: 0.01em; word-spacing: normal; text-transform: none; color: #fff; -webkit-text-stroke: 0; opacity: 0.6; }
 .intro:is([data-layout="signoff"], [data-layout="watermark"], [data-layout="twin"], [data-layout="flag"], [data-layout="pillars"], [data-layout="pattern"], [data-layout="coin"]) .is-arriving { transform-origin: 50% 50%; }
 
@@ -446,6 +446,9 @@
 .intro[data-layout="eave"] .intro-text { position: absolute; inset: 0 5cqw calc(var(--foot-y) + 9cqh); display: block; height: auto; padding: 0; translate: none; text-align: left; }
 .intro[data-layout="eave"] .intro-lines { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; }
 .intro[data-layout="eave"] .intro-name { order: -1; margin-top: -0.25em; max-width: none; white-space: nowrap; line-height: 1; }
+/* A phone or a short screen: the title stands whole under the top edge (Tom, 2026-12-28). */
+@container (max-width: 700px) { .intro[data-layout="eave"] .intro-name { margin-top: 0; } }
+@container (max-height: 480px) { .intro[data-layout="eave"] .intro-name { margin-top: 0; } }
 .intro[data-layout="eave"] .intro-badge { margin: auto 0 var(--g-m) calc(-1 * var(--pad)); }
 /* Straddle: the name crosses the edge of the white logo box and inverts on it. */
 .intro[data-layout="straddle"] .intro-text { --logo: min(38cqh, 28cqw); --pad: calc(var(--logo) * 0.2); --logo-box: calc(var(--logo) + 2 * var(--pad)); position: absolute; inset: 0; display: block; height: auto; padding: 0; translate: none; text-align: left; }
@@ -485,7 +488,7 @@
 .intro[data-layout="coin"] .intro-lines { display: grid; justify-items: center; }
 .intro[data-layout="coin"] .intro-badge { grid-area: 1 / 1; place-self: center; margin: 0; }
 .intro[data-layout="coin"] .intro-name { grid-area: 1 / 1; place-self: center; width: var(--coin); height: var(--coin); max-width: none; font-size: 0; line-height: 0; }
-.intro[data-layout="coin"] .intro-name svg { display: block; width: 100%; height: 100%; overflow: visible; fill: #fff; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; }
+.intro[data-layout="coin"] .intro-name svg { display: block; width: 100%; height: 100%; overflow: visible; fill: #fff; font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-weight: 800; }
 .intro[data-layout="coin"] .intro-nl { margin-top: var(--g-s); font-size: 0; }
 .intro[data-layout="coin"] .intro-nl .ipa { font-size: calc(var(--copy) * var(--copy-k, 1)); }
 
@@ -533,7 +536,7 @@
 .intro[data-layout="spread"] .intro-badge { grid-row: 2; place-self: center; margin: 0; }
 .intro[data-layout="spread"] .intro-tag { grid-row: 3; }
 .intro[data-layout="spread"] .intro-tag--nl { grid-row: 4; }
-.intro[data-layout="spread"][data-look] .intro-nl { grid-row: 5; margin-top: var(--g-m); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * 0.5); font-weight: 800; text-transform: uppercase; opacity: 0.72; }
+.intro[data-layout="spread"][data-look] .intro-nl { grid-row: 5; margin-top: var(--g-m); font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * 0.5); font-weight: 800; text-transform: uppercase; opacity: 0.72; }
 .intro[data-layout="spread"][data-look] .intro-nl .ipa { flex: 0 0 100%; text-align: center; display: block; margin-top: var(--g-s); font: 400 calc(var(--copy) * var(--copy-k, 1)) / 1.3 var(--sans, "B612", sans-serif); letter-spacing: 0.01em; word-spacing: normal; text-transform: none; }
 .intro[data-layout="spread"] .acc { grid-row: 6; }
 /* Tab: the name sits dark in a white tab that runs in from the left edge. */
@@ -554,13 +557,13 @@
 .intro[data-layout="tape"] :is(.intro-name, .intro-nl) { justify-self: stretch; max-width: none; margin-top: 0; overflow: hidden; font-size: 0; line-height: 0; color: var(--intro-bg); opacity: 1; }
 .intro[data-layout="tape"] .intro-name { background: #fff; }
 .intro[data-layout="tape"] .intro-nl { background: var(--ink, #fff); }
-.intro[data-layout="tape"] :is(.intro-name, .intro-nl)::before { content: attr(data-tape); display: block; width: max-content; padding: 0.24em 0; font: 800 calc(var(--title) * 0.8) / 1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0; word-spacing: 0; white-space: pre; animation: intro-tape calc(var(--n) * 0.1s) steps(var(--n)) infinite; }
+.intro[data-layout="tape"] :is(.intro-name, .intro-nl)::before { content: attr(data-tape); display: block; width: max-content; padding: 0.24em 0; font: 800 calc(var(--title) * 0.8) / 1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0; word-spacing: 0; white-space: pre; animation: intro-tape calc(var(--n) * 0.1s) steps(var(--n)) infinite; }
 .intro[data-layout="tape"] .intro-nl::before { font-size: calc(var(--title) * 0.5); animation-direction: reverse; }
-@keyframes intro-tape { to { translate: calc(var(--n) * -1ch) 0; } }
+@keyframes intro-tape { to { translate: calc(var(--n) * -1%) 0; } }
 /* Flip: one line holds both names and cuts from one to the other. */
 .intro[data-layout="flip"] .intro-lines { display: grid; justify-items: center; animation: intro-flip 1.6s linear infinite; }
 .intro[data-layout="flip"] .intro-name { grid-area: 1 / 1; visibility: var(--en, visible); }
-.intro[data-layout="flip"][data-look] .intro-nl { grid-area: 1 / 1; margin-top: 0; max-width: 92cqw; font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * var(--name-k, 1)); font-weight: 800; line-height: 1.12; letter-spacing: var(--track-display, -0.02em); word-spacing: -0.22em; text-transform: uppercase; opacity: 1; visibility: var(--nl, hidden); }
+.intro[data-layout="flip"][data-look] .intro-nl { grid-area: 1 / 1; margin-top: 0; max-width: 92cqw; font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: calc(var(--title) * var(--copy-k, 1) * var(--name-k, 1)); font-weight: 800; line-height: 1.12; letter-spacing: var(--track-display, -0.02em); word-spacing: 0; text-transform: uppercase; opacity: 1; visibility: var(--nl, hidden); }
 .intro[data-layout="flip"][data-look] .intro-nl .ipa { display: block; margin-top: var(--g-s); font: 400 calc(var(--copy) * var(--copy-k, 1)) / 1.3 var(--sans, "B612", sans-serif); letter-spacing: 0.01em; word-spacing: normal; text-transform: none; opacity: 0.6; }
 /* An unregistered property cuts at the half of each span: no fade. */
 @keyframes intro-flip { 0%, 100% { --en: visible; --nl: hidden; } 50% { --en: hidden; --nl: visible; } }
@@ -578,14 +581,14 @@
 @keyframes intro-raster { to { background-position: 0 0.09em; } }
 
 /* The test strip (?introlayout): toy, layout, Bare, Start. */
-.intro-test { pointer-events: auto; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: 18px; padding: 4px 8px; white-space: nowrap; background: oklch(0.14 0.01 275 / 0.92); border: 1px solid oklch(1 0 0 / 0.28); font: 800 11px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; color: #fff; }
+.intro-test { pointer-events: auto; position: absolute; top: 10px; left: 50%; translate: -50% 0; z-index: 9; display: flex; align-items: center; gap: 18px; padding: 4px 8px; white-space: nowrap; background: oklch(0.14 0.01 275 / 0.92); border: 1px solid oklch(1 0 0 / 0.28); font: 800 11px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0.04em; text-transform: uppercase; color: #fff; }
 .intro-test[hidden] { display: none; }
 /* The chosen control, which L steps: a white line under it. */
 .intro-test button.is-sel { box-shadow: inset 0 -2px 0 #fff; }
 /* A menu button keeps its name and arrow on one line. */
 .intro-test button span { display: inline; }
 /* The layout picker: thumbs by group, outside the intro. */
-.intro-pick { position: fixed; top: 44px; left: 50%; translate: -50% 0; z-index: 101; box-sizing: border-box; width: min(94vw, 780px); max-height: calc(100vh - 56px); overflow: auto; padding: 4px 10px 10px; background: oklch(0.14 0.01 275 / 0.96); border: 1px solid oklch(1 0 0 / 0.28); color: #fff; font: 800 10px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; }
+.intro-pick { position: fixed; top: 44px; left: 50%; translate: -50% 0; z-index: 101; box-sizing: border-box; width: min(94vw, 780px); max-height: calc(100vh - 56px); overflow: auto; padding: 4px 10px 10px; background: oklch(0.14 0.01 275 / 0.96); border: 1px solid oklch(1 0 0 / 0.28); color: #fff; font: 800 10px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: 0.1em; text-transform: uppercase; }
 .intro-pick h6 { margin: 10px 0 6px; font: inherit; opacity: 0.55; }
 /* Space parts the shortlist from the groups under it. */
 .intro-pick-grid + h6 { margin-top: 26px; }
@@ -681,10 +684,10 @@
 /* Font tokens: Tom's picks are the fallbacks; the lab overrides them. */
 /* B612 dresses the name, number and sound line. */
 .intro-name, .intro-snd, .intro-badge::after { font-family: var(--intro-display, var(--sans, "B612", sans-serif)); }
-/* Iosevka Term Slab dresses the translation and the subtitle. */
-.intro-nl { font-family: var(--intro-nl, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); }
-.intro-tag { font-family: var(--intro-tag, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); }
-.intro-sub { font-family: var(--intro-tag, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); }
+/* Iosevka Charon dresses the translation and the subtitle. */
+.intro-nl { font-family: var(--intro-nl, var(--slab, "Iosevka Charon", ui-monospace, monospace)); }
+.intro-tag { font-family: var(--intro-tag, var(--slab, "Iosevka Charon", ui-monospace, monospace)); }
+.intro-sub { font-family: var(--intro-tag, var(--slab, "Iosevka Charon", ui-monospace, monospace)); }
 /* The subtitle translation keeps the detail font, B612. */
 .intro-tag--nl { font-family: var(--intro-tag-nl, inherit); }
 
@@ -695,7 +698,7 @@
 .intro .intro-foot { translate: calc(-1 * var(--dx, 0px)) 0; bottom: calc(var(--foot-y) + var(--rail-h) / 2 + var(--loader-h) + var(--g-m, 16px)); }
 .intro-probe { position: absolute; visibility: hidden; width: 0; height: var(--origin); }
 /* The access row: flags on one line, then Best with sound on its own line. */
-.intro .acc { display: grid; justify-items: center; gap: 0.5em; margin-top: var(--g-m); opacity: 1; font: 800 calc(0.8em * var(--snd-k, 1))/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
+.intro .acc { display: grid; justify-items: center; gap: 0.5em; margin-top: var(--g-m); opacity: 1; font: 800 calc(0.8em * var(--snd-k, 1))/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
 .intro .acc .g { flex: none; width: 1.6em; height: 1.07em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; color: var(--acc-ink, #fff); }
 .intro .acc-flags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5em 1.5em; }
 .intro .acc { width: max-content; max-width: calc(100cqw - 32px); }
@@ -721,7 +724,7 @@
 /* Tech tags: the bottom-left corner, small and quietly faded like the Dial badges. */
 .intro-tech { position: absolute; left: clamp(14px, 2.4cqw, 28px); bottom: var(--foot-y); z-index: 3; font-size: clamp(9px, 1.1cqw, 11px); color: oklch(0.92 0.01 275); opacity: 0.44; }
 .intro-tech .tags { display: inline-flex; gap: 3px; }
-.intro-tech .tag { display: inline-flex; align-items: center; height: 1.65em; padding: 0 0.45em; border: 1px solid oklch(0.95 0.008 275 / 0.55); border-radius: 2.5px; font: 700 0.85em/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
+.intro-tech .tag { display: inline-flex; align-items: center; height: 1.65em; padding: 0 0.45em; border: 1px solid oklch(0.95 0.008 275 / 0.55); border-radius: 2.5px; font: 700 0.85em/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; }
 .intro-tech .tag.now { background: oklch(0.92 0.008 275 / 0.85); border-color: transparent; color: var(--intro-bg); }
 .intro-tech .tag.off { opacity: 0.55; text-decoration: line-through; }
 /* The flags in words for screen readers; the intro itself is hidden from them. */
@@ -734,7 +737,7 @@
 .intro[data-look="brut"] { background: oklch(0.12 0.03 275 / 0.4); }
 .intro[data-look="brut"] .intro-badge { outline: max(2px, 0.14em) solid #fff; }
 .intro[data-look="brut"] .intro-badge::before { box-shadow: calc(var(--pad) * 0.6) calc(var(--pad) * 0.6) 0 oklch(1 0 0 / 0.3); }
-.intro[data-look="brut"] .intro-name { font-family: var(--intro-display, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); font-weight: 800; text-transform: uppercase; letter-spacing: var(--track-display, -0.02em); }
+.intro[data-look="brut"] .intro-name { font-family: var(--intro-display, var(--slab, "Iosevka Charon", ui-monospace, monospace)); font-weight: 800; text-transform: uppercase; letter-spacing: var(--track-display, -0.02em); }
 .intro[data-look="brut"] .intro-nl { font-family: var(--intro-nl, var(--sans, "B612", sans-serif)); }
 .intro[data-look="brut"] .intro-tag { font-family: var(--intro-tag, var(--sans, "B612", sans-serif)); }
 .intro[data-look="brut"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--sans, "B612", sans-serif)); }
@@ -748,7 +751,7 @@
 .intro[data-look="label"] .intro-name { letter-spacing: var(--track-display, -0.02em); }
 .intro[data-look="label"] .intro-nl { letter-spacing: 0.03em; }
 .intro[data-look="label"] .intro-tag { max-width: 86cqw; font-size: calc(0.82em * var(--tag-k, 1)); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
-.intro[data-look="label"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); font-size: calc(0.82em * var(--tagnl-k, 1)); }
+.intro[data-look="label"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Charon", ui-monospace, monospace)); font-size: calc(0.82em * var(--tagnl-k, 1)); }
 /* The subtitles take the foot's left; the audio notice takes its right. */
 .intro[data-look="label"] .intro-foot { justify-items: start; text-align: left; }
 .intro[data-look="label"] .intro-notes { display: flex; justify-content: space-between; }
@@ -757,23 +760,23 @@
 .intro[data-look="poster"] { background: oklch(0.05 0.01 275 / 0.6); }
 .intro[data-look="poster"] .intro-name { font-family: var(--intro-display, var(--sans, "B612", system-ui, sans-serif)); font-weight: 700; letter-spacing: var(--track-display, -0.02em); line-height: 0.98; }
 .intro[data-look="poster"] .intro-nl { margin-top: var(--g-s); opacity: 0.7; }
-.intro[data-look="poster"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); }
-.intro[data-look="poster"] .intro-snd { font-family: var(--intro-tag, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); font-weight: 500; opacity: 0.55; }
+.intro[data-look="poster"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Charon", ui-monospace, monospace)); }
+.intro[data-look="poster"] .intro-snd { font-family: var(--intro-tag, var(--slab, "Iosevka Charon", ui-monospace, monospace)); font-weight: 500; opacity: 0.55; }
 
 /* Plate: the title is a white plate with its text cut out. */
 .intro[data-look="plate"] { background: oklch(0.11 0.012 275 / 0.3); }
 .intro[data-look="plate"] .intro-name { padding: 0.1em 0.34em 0.14em; background: #fff; color: var(--intro-bg); letter-spacing: 0.02em; text-transform: uppercase; }
 .intro[data-look="plate"] .intro-nl { margin-top: var(--g-m); }
-.intro[data-look="plate"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); }
+.intro[data-look="plate"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Charon", ui-monospace, monospace)); }
 
 /* Signal: the flash stays white; at rest the logo takes the toy's ink. */
 /* The title stays white (Tom, 2026-11-09). */
 /* --ink is one colour or a gradient: the toy's accent from toys.json. */
 .intro[data-look="signal"] { --ink: #fff; background: oklch(0.1 0.02 275 / 0.45); }
 .intro[data-look="signal"] .intro-badge:not(.is-flash) .intro-emblem { background: var(--ink); }
-/* The title is Iosevka Term Slab; the other lines are B612 (Tom, 2026-11-24). */
+/* The title is Iosevka Charon; the other lines are B612 (Tom, 2026-12-28). */
 /* Caps, set tighter: a monospace gives every letter and space a full cell (Tom, 2026-11-25). */
-.intro[data-look="signal"] .intro-name { font-family: var(--intro-display, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); font-weight: 800; letter-spacing: var(--track-display, -0.02em); word-spacing: -0.22em; text-transform: uppercase; }
+.intro[data-look="signal"] .intro-name { font-family: var(--intro-display, var(--slab, "Iosevka Charon", ui-monospace, monospace)); font-weight: 800; letter-spacing: var(--track-display, -0.02em); word-spacing: 0; text-transform: uppercase; }
 .intro[data-look="signal"] .intro-nl { font-family: var(--intro-nl, var(--sans, "B612", sans-serif)); }
 .intro[data-look="signal"] .intro-tag { font-family: var(--intro-tag, var(--sans, "B612", sans-serif)); }
 .intro[data-look="signal"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--sans, "B612", sans-serif)); }
@@ -785,7 +788,7 @@
 /* The title hangs from the box's top edge, so it never pushes the logo. */
 .intro[data-look="readout"] .intro-name {
   position: absolute; left: 16px; right: 16px; bottom: calc(100% - var(--origin) + var(--logo-box) / 2 + var(--g-l)); max-width: none;
-  font-family: var(--intro-display, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); font-weight: 500; letter-spacing: var(--track-label, 0.14em); text-indent: var(--track-label, 0.14em); text-transform: uppercase;
+  font-family: var(--intro-display, var(--slab, "Iosevka Charon", ui-monospace, monospace)); font-weight: 500; letter-spacing: var(--track-label, 0.14em); text-indent: var(--track-label, 0.14em); text-transform: uppercase;
 }
 .intro[data-look="readout"] .intro-badge {
   --t: max(1px, 0.1em); --c: 14%;
@@ -798,14 +801,14 @@
 }
 .intro[data-look="readout"] .intro-nl { letter-spacing: var(--track-bar, 0.06em); }
 .intro[data-look="readout"] .intro-tag { font-size: calc(0.85em * var(--tag-k, 1)); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase; }
-.intro[data-look="readout"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Term Slab", ui-monospace, monospace)); font-size: calc(0.85em * var(--tagnl-k, 1)); }
+.intro[data-look="readout"] .intro-tag--nl { font-family: var(--intro-tag-nl, var(--slab, "Iosevka Charon", ui-monospace, monospace)); font-size: calc(0.85em * var(--tagnl-k, 1)); }
 
 /* ---------- The load watch ---------- */
 /* loadwatch.js: the step a heavy toy is on, with its seconds, or why it stopped. */
 .stim-loadnote {
   position: fixed; left: 50%; top: 20px; translate: -50% 0; z-index: 10001; margin: 0;
   max-width: min(92vw, 60ch); padding: 6px 12px; border-radius: 6px; text-align: center;
-  font: 12px/1.4 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.02em;
+  font: 12px/1.4 "Iosevka Charon", ui-monospace, monospace; letter-spacing: 0.02em;
   color: oklch(0.86 0.01 275); background: oklch(0.14 0.01 275 / 0.82); pointer-events: none;
 }
 .stim-loadnote[data-kind="fail"] { color: oklch(0.86 0.12 30); pointer-events: auto; user-select: text; }

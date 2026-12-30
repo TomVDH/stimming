@@ -1,0 +1,60 @@
+/* 10: one toy on a wall of lamps. */
+.sp-c10[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: pan-y; }
+.sp-c10 .c10-wall { display: block; width: 100%; height: var(--H); }
+.sp-c10[data-page="menu"] .c10-wall { position: absolute; inset: 0; }
+.sp-c10 .c10-open { position: absolute; inset: 92px 0 110px; }
+.sp-c10 .c10-top { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 150px; box-sizing: border-box; padding: 20px var(--gut) 78px; background: linear-gradient(oklch(from var(--bg) l c h / 0.92) 30%, transparent); pointer-events: none; }
+.sp-c10 .c10-top > * { pointer-events: auto; }
+.sp-c10 .c10-sides { --ui-fs: 24px; margin-left: auto; }
+.sp-c10 .c10-rolls .w { height: 40px; padding: 0 5px; font-size: 13px; }
+.sp-c10 .c10-rolls .sm-hex-chip { width: 26px; height: 26px; }
+.sp-c10 .c10-name { position: relative; z-index: 2; pointer-events: none; }
+.sp-c10[data-page="menu"] .c10-name { position: absolute; left: var(--gut); bottom: calc(var(--rv) + 126px); }
+.sp-c10 .ly-title { width: fit-content; }
+.sp-c10 .c10-name .ly-sub { margin: 0; max-width: none; color: var(--bg); font-size: 19px; line-height: 1.62; text-shadow: none; }
+.sp-c10 .c10-name .ly-sub span { padding: 0.1em 0.6em 0.2em; background: #fff; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sp-c10 .c10-name .ly-nl i { color: oklch(0.36 0.014 275); }
+.sp-c10 .c10-film { position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--rv); height: 104px; overflow: hidden; background: linear-gradient(transparent, oklch(from var(--bg) l c h / 0.92) 34%); }
+.sp-c10 .c10-film div { position: absolute; left: calc(var(--gut) + 34px); top: 62px; transition: transform 0.2s steps(6, end); }
+.sp-c10 .c10-film a { position: absolute; top: 0; translate: -50% -50%; width: 68px; height: 68px; display: grid; place-items: center; outline: none; }
+.sp-c10 .c10-film a::before { content: ""; position: absolute; inset: 0; background: #fff; clip-path: inset(0 50%); }
+.sp-c10 .c10-film a:is(.is-held, :hover, :focus-visible)::before { clip-path: inset(0); transition: clip-path 0.1s steps(3, end); }
+.sp-c10 .c10-film img { position: relative; width: 56px; height: 56px; object-fit: contain; }
+.sp-c10 .c10-back { position: sticky; top: 0; height: var(--H); margin-bottom: calc(var(--H) * -1); }
+.sp-c10 .c10-first { position: relative; height: var(--H); box-sizing: border-box; display: flex; align-items: flex-end; padding: 0 var(--gut) 60px; }
+.sp-c10 .c10-read { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 40px; padding: 90px var(--gut) 30px; }
+.sp-c10 .c10-read .ly-part { margin: 0; }
+.sp-c10 .c10-read .ly-part:nth-child(1) { grid-column: 1 / -1; }
+.sp-c10 .c10-read .ly-part:nth-child(2) { grid-column: span 2; }
+.sp-c10 .c10-read .ly-part:nth-child(1) .ly-text { max-width: none; columns: 3; column-gap: 40px; }
+.sp-c10 .c10-read .ly-part:nth-child(2) .ly-text { max-width: none; columns: 2; column-gap: 40px; }
+.sp-c10 .c10-read :is(p, li, .ly-song) { text-shadow: 0 0 3px var(--bg), 0 0 7px var(--bg); }
+.sp-c10 .ly-song { flex-wrap: wrap; }
+.sp-c10.is-bare .ly-one { margin-top: 0.8em; max-width: 30ch; font-size: clamp(24px, 2.8vw, 42px); line-height: 1.36; }
+.sp-c10 .ly-foot { position: relative; padding-inline: var(--gut); }
+.sp-c10.is-bare .ly-foot { position: absolute; inset: auto 0 var(--rv); padding-bottom: 20px; color: var(--fg); text-shadow: 0 0 3px var(--bg), 0 0 7px var(--bg); }
+.sp-c10 .c10-cred { position: relative; width: 60%; padding: 150px 0 0 var(--gut); }
+.sp-c10 .c10-state { max-width: 60ch; margin: 50px 0; }
+.sp-c10 .c10-list { columns: 2; column-gap: 34px; overflow-wrap: anywhere; }
+.sp-c10 .c10-got { position: fixed; z-index: 4; right: var(--gut); bottom: calc(var(--rv) + 26px); display: flex; align-items: center; gap: 10px; }
+.sp-c10 .c10-got b { padding: 0.05em 0.3em 0.1em; background: #fff; color: var(--bg); font: 700 30px/1.1 var(--slab); text-transform: uppercase; }
+.sp-c10 .c10-got img { width: 40px; height: 40px; object-fit: contain; }
+@media (max-width: 860px) {
+  .sp-c10 .c10-top { flex-wrap: wrap; height: auto; gap: 6px; padding: 16px 20px 40px; }
+  .sp-c10 .c10-sides { --ui-fs: 16px; margin-right: -10px; }
+  .sp-c10 .c10-rolls { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: calc(100% + 24px); margin: 0 -12px; }
+  .sp-c10 .c10-rolls .w { flex: none; }
+  .sp-c10[data-page="menu"] .c10-name { left: 20px; bottom: calc(var(--rv) + 108px); }
+  .sp-c10 .c10-name .ly-sub { font-size: 14px; }
+  .sp-c10 .c10-film { height: 88px; }
+  .sp-c10 .c10-film div { top: 48px; left: 50%; }
+  .sp-c10 .c10-film a { width: 54px; height: 54px; }
+  .sp-c10 .c10-film img { width: 44px; height: 44px; }
+  .sp-c10 .c10-first { padding: 0 20px 40px; }
+  .sp-c10 .c10-read { display: block; padding: 40px 20px; }
+  .sp-c10 .c10-read .ly-part { margin-bottom: 40px; }
+  .sp-c10 :is(.c10-read .ly-part:nth-child(n) .ly-text, .c10-list) { columns: 1; }
+  .sp-c10 .c10-cred { width: auto; padding: 110px 20px 0; }
+  .sp-c10[data-page="credits"] .c10-wall { opacity: 0.16; }
+  .sp-c10 .c10-got { display: none; }
+}

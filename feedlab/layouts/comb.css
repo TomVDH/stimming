@@ -1,0 +1,59 @@
+/* 48: every toy in a cell of the comb, in its series' colour. */
+.sp-c26 { --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.sp-c26[data-page="menu"] { height: var(--H); overflow: hidden; touch-action: none; }
+.sp-c26 .mn-top { height: 64px; padding: 0 var(--gut); }
+.sp-c26 .c26-comb { position: relative; height: calc(var(--H) - 72px); }
+.sp-c26 .c26-pic { position: absolute; }
+.sp-c26 .c26-sweep { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.sp-c26 .c26-hex { position: absolute; width: calc(var(--w) + 1px); height: calc(var(--w) * 1.1547 + 1px); translate: -50% -50%; clip-path: var(--hex); animation: c26-sweep 0.27s steps(1, end) var(--d) both; }
+@keyframes c26-sweep { 0% { background: var(--bg); } 25% { background: #fff; } 75%, 100% { background: transparent; } }
+.sp-c26 .c26-toy { position: absolute; display: grid; place-items: center; width: var(--w); height: calc(var(--w) * 1.1547); translate: -50% -50%; clip-path: var(--hex); outline: none; }
+/* The cell in its series' colour, kept low; a hairline of the page parts the cells. */
+.sp-c26 .c26-toy::before { content: ""; position: absolute; inset: 1.5px; clip-path: var(--hex); background: color-mix(in oklch, var(--c) 22%, var(--bg)); }
+.sp-c26 .c26-toy:is(.is-held, :hover, :focus-visible, .is-lit)::before { inset: 0; background: #fff; }
+.sp-c26 .c26-toy img { position: relative; display: block; width: 66%; height: 66%; object-fit: contain; }
+.sp-c26 .c26-toy.ly-deal::after { z-index: 0; clip-path: var(--hex); }
+.sp-c26 .c26-toy.ly-deal > img { z-index: 1; }
+.sp-c26 .c26-toy.ly-deal::before { animation: c26-in 0.54s steps(1, end) var(--at) both; }
+@keyframes c26-in { 0%, 5% { opacity: 0; } 6%, 100% { opacity: 1; } }
+.sp-c26 .c26-name { position: absolute; z-index: 3; translate: -50% 0; pointer-events: none; }
+.sp-c26 .c26-name .mn-name { align-items: center; }
+.sp-c26 .c26-side { position: fixed; z-index: 0; right: 0; top: 0; width: 50vw; height: var(--H); overflow: hidden; }
+.sp-c26[data-page="annex"] main { position: relative; z-index: 2; display: flex; flex-direction: column; min-height: var(--H); box-sizing: border-box; padding: 16px 0 0 var(--gut); pointer-events: none; }
+.sp-c26[data-page="annex"] main > * { pointer-events: auto; }
+.sp-c26[data-page="annex"] main > .ly-back { width: fit-content; }
+.sp-c26 main header { display: block; }
+.sp-c26[data-page="annex"] main header { margin: 9svh 0 0; }
+.sp-c26 .ly-title { width: fit-content; }
+.sp-c26[data-page="annex"] .ly-part { width: 48vw; }
+.sp-c26[data-page="annex"] .ly-part .ly-text { max-width: 62ch; }
+.sp-c26 .ly-one { margin-top: 11svh; width: 40vw; max-width: none; }
+.sp-c26[data-page="annex"] .ly-foot { width: 46vw; box-sizing: border-box; margin-top: auto; padding: 56px 0 26px; }
+.sp-c26 .c26-cred { display: grid; grid-template-columns: minmax(0, 47fr) minmax(0, 53fr); }
+.sp-c26 .c26-cred aside { position: sticky; top: 0; height: var(--H); }
+.sp-c26 .c26-cred aside header { display: block; height: 72px; box-sizing: border-box; padding: 18px var(--gut) 0; }
+.sp-c26 .c26-cred .c26-comb { margin: 0 0 0 calc(var(--gut) - 6px); height: calc(var(--H) - 84px); }
+.sp-c26 .is-dim .c26-toy:not(.is-lit) { opacity: 0.3; }
+.sp-c26 .c26-cred main { padding: 24px var(--gut) 0 34px; }
+.sp-c26 .c26-cred .ly-sub { height: 2.9em; overflow: hidden; }
+.sp-c26 .c26-cred main .rd { columns: 2; column-gap: 40px; margin-top: 30px; }
+.sp-c26 .c26-cred .mn-list { columns: 2; column-gap: 30px; margin-top: 50px; }
+.sp-c26 .c26-cred .ly-foot { padding-inline: 0; }
+@media (max-width: 860px) {
+  .sp-c26 .mn-top { height: 92px; box-sizing: border-box; padding: 12px 20px 6px; }
+  .sp-c26 .c26-comb { height: calc(var(--H) - 96px); }
+  .sp-c26 .c26-name .mn-name { width: max-content; max-width: 92vw; }
+  .sp-c26 .c26-toy img { width: 72%; height: 72%; }
+  .sp-c26 .c26-side { position: absolute; width: 100%; height: 48svh; }
+  .sp-c26[data-page="annex"] main { padding: 0 20px; }
+  .sp-c26[data-page="annex"] main > .ly-back { margin: 8px 0 0 -12px; background: var(--bg); }
+  .sp-c26[data-page="annex"] main header { margin-top: calc(48svh - 76px); }
+  .sp-c26 :is(.ly-part, .ly-one, .ly-foot, .c26-cred main) { width: auto !important; }
+  .sp-c26 .ly-one { margin-top: 34px; }
+  .sp-c26 .c26-cred { display: block; }
+  .sp-c26 .c26-cred aside { z-index: 2; height: auto; background: var(--bg); }
+  .sp-c26 .c26-cred aside header { height: 56px; padding: 12px 20px 0; }
+  .sp-c26 .c26-cred .c26-comb { margin: 0 8px; height: 33svh; }
+  .sp-c26 .c26-cred main { padding: 14px 20px 0; }
+  .sp-c26 :is(.c26-cred main .rd, .c26-cred .mn-list) { columns: 1; }
+}
