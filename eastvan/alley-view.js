@@ -11,6 +11,9 @@ import { filmClock } from '../shared/film.js';
 import { lensLights } from '../shared/lenslights.js';
 import { bloomPass, bokehPass } from '../shared/three-post-tsl.js';
 import { makeScreenLight } from '../shared/screenlight-tsl.js';
+import { solidParts } from '../shared/solidparts-tsl.js';
+import { softCompile } from '../shared/softcompile.js';
+import { warmDraw } from '../shared/warmdraw.js';
 import { soak } from '../shared/conditions.js';
 import { makeSkyWeather } from '../shared/system-skyweather.js';
 import { onQuality, pixelRatio } from '../shared/stim.js';
@@ -27,6 +30,7 @@ import { makeWeather, weatherLook } from './weather.js';
 export async function openAlley(root, { query = new URLSearchParams(location.search), told = {} } = {}) {
   root.classList.add('av');
   root.innerHTML = '<canvas aria-label="An East Van back alley in spring, with downtown Vancouver and the mountains behind"></canvas>';
+  softCompile();
   const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas: root.querySelector('canvas'), antialias: false, reversedDepthBuffer: true, trackTimestamp: query.has('bench') });
   const canvas = renderer.domElement;
   renderer.toneMapping = GPU.NoToneMapping;
@@ -176,6 +180,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     left = SETTLE;
     told.camera?.(pov);
   }
+  const aim = (w = canvas.clientWidth || 1, h = canvas.clientHeight || 1) => alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
   function draw() {
     queued = 0;
     if (!shown) return;
@@ -222,7 +227,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
       if (stir && frames % 6 === 0) wetten();
       if (!due && stir && frames % 45 === 0 && alley.u.cloud.value) alley.fill();
     }
-    alley.look({ ...pov, bearing: pov.bearing + drag.turn, pitch: pov.pitch + drag.tilt }, w, h);
+    aim(w, h);
     if (alley.u.cloud.value && (run || !alley.deck.settled())) { alley.deck.view(alley.cam, canvas.width, canvas.height); }
     // Sample both reflections at 5 Hz during a fade, then settle.
     if (due && (fading ? seconds >= nextFill : !alley.u.cloud.value || alley.deck.domeSettled())) {
@@ -232,6 +237,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     }
     rain.view(alley.cam);
     farCam.copy(alley.cam);
+    alley.drawHaze();
     inlet.render(dt);
     twinkle();
     flare();
@@ -266,7 +272,31 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   const showSky = () => told.sky?.(sky);
   const setSky = next => { Object.assign(sky, next, { sequence: 0 }); retune(); stale = true; showSky(); ask(); };
   showHour(); showSky();
-  relight(); reshade(); fit(); draw(); ask();
+  relight(); reshade(); fit();
+  aim();
+  // The held queue keeps every draw back until the shaders are there.
+  queued = -1;
+  solidParts(TSL, alley.scene);
+  await screen.ready();
+  // The first light in the lens loads its stage, so the stage compiles here too.
+  flare();
+  await film.ready;
+  // The bare picture only: the captures in draw() happen once and need whole shaders.
+  await warmDraw(renderer, () => {
+    const now = performance.now();
+    alley.refreshShadows();
+    farCam.copy(alley.cam);
+    alley.drawHaze();
+    inlet.render(0);
+    flare();
+    renderer.setRenderTarget(film.frame(now));
+    screen.render();
+    renderer.setRenderTarget(null);
+    film.render(now);
+  }, { scene: alley.scene });
+  alley.refreshShadows();
+  film.reset();
+  draw(); ask();
   const resize = () => { resolution.reset(); fit(); ask(); };
   new ResizeObserver(resize).observe(canvas);
   onQuality(resize);
@@ -358,6 +388,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
   // The sedan mirrors the lane as soon as those shaders stand.
   alley.probe.set(PROBE);
   alley.trialLook(CAR_TRIAL);
+  alley.probe.share(() => screen.unshaded);
   alley.probe.ready(alley.scene).then(() => { probing = true; ask(); });
   return {
     goTo, setSky,

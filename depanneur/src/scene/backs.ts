@@ -120,7 +120,10 @@ export function backs(): { group: Group; flues: Flue[] } {
     geo.setAttribute('position', new Float32BufferAttribute(at, 3));
     geo.setAttribute('normal', new Float32BufferAttribute(n, 3));
     geo.setAttribute('uv', new Float32BufferAttribute(new Float32Array(at.length / 3 * 2), 2));
-    g.add(new Mesh(geo, mat));
+    // No light throws a shadow this far. With the flag, these parts use the street's shaders.
+    const far = new Mesh(geo, mat);
+    far.receiveShadow = true;
+    g.add(far);
   }
   layBrick(g);
   return { group: g, flues };

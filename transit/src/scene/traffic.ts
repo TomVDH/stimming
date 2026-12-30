@@ -1,5 +1,6 @@
 // The road vehicles at true size: the cars and vans, and the buses.
 import { Matrix4 } from 'three';
+import { breath, each } from '../../../shared/breath.js';
 import { hangSway, makeSway, stepSway } from '../../../shared/vehicles/springs.js';
 import type { Sway } from '../../../shared/vehicles/springs.js';
 import { pose } from '../lanes.ts';
@@ -30,16 +31,17 @@ function axis(of: Part['of'], mid: number, axle: number) {
   line.bend = (fore.dz * aft.dx - fore.dx * aft.dz) / (2 * axle);
 }
 const own = (k: string) => road.all.filter(a => a.kind === k);
-const CARS = ([...SMALL, ...(V.rare ? [V.rare] : [])] as Small[]).map(kind => ({ of: own(kind), ...carsOf(V, kind, own(kind)) }));
+await breath();
+const CARS = await each([...SMALL, ...(V.rare ? [V.rare] : [])] as Small[], kind => ({ of: own(kind), ...carsOf(V, kind, own(kind)) }));
 
 // The bodies of the buses, and where people stand in them: along the body, then across it.
 const moving: Part[] = [], DRIVER = [BUS.front - 1.4, -0.7] as const;
 const AISLE: [number, number][] = [[2.1, 0.1], [0.9, 0.5], [0.3, -0.2], [-0.8, 0.3], [-2.1, 0], [-3.4, -0.1]];
-const BODIES = [
+const BODIES = await each([
   { of: own('bus'), body: 'cityBus' as const, mid: BUS.front, axle: BUS.axle, drives: true, stand: [...AISLE, [-4.6, 0.2]] },
   { of: own('bendy'), body: 'bendyFront' as const, mid: BUS.front, axle: BUS.axle, drives: true, stand: AISLE },
   { of: own('bendy'), body: 'bendyRear' as const, mid: (BUS.joint + BUS.last) / 2, axle: (BUS.last - BUS.joint) / 2, drives: false, stand: [[1, 0.2], [0.2, -0.3], [-1.6, 0.1], [-3.2, 0.4]] },
-].map(b => {
+], b => {
   // Each body stands ready in both liveries, since a bus changes its colours in the dark.
   const flemish = V.body(b.body, b.of.length, { livery: 'flemish' }), brussels = V.body(b.body, b.of.length, { livery: 'brussels' });
   const parts = b.of.map(of => {

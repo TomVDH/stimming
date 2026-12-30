@@ -6,6 +6,12 @@ import { quality, reduced, whenVisible } from '../../shared/stim.js';
 import { detail } from '../../shared/detail.js';
 import { forceGL, startRenderer } from '../../shared/backend.js';
 import { makeScreenLight } from '../../shared/screenlight-tsl.js';
+import { icePaint } from './scene/kit.ts';
+import { solidParts } from '../../shared/solidparts-tsl.js';
+import { sameShader } from '../../shared/sameshader.js';
+import { softCompile } from '../../shared/softcompile.js';
+import { panelLoop } from '../../shared/panelloop-tsl.js';
+import { lateParts, warmDraw } from '../../shared/warmdraw.js';
 import { makeToyFilm, type ToyFilm, type ToyFilmLight } from '../../shared/film-tsl.js';
 import { filmClock } from '../../shared/film.js';
 import { GIV, SSR } from './light.ts';
@@ -64,7 +70,11 @@ export interface View {
   wake(seconds?: number): void;
   light(mode: Bounce): void;
   render(): void;
-  start(): void;
+  /** Compiles the shaders, then starts the frames. */
+  /** fresh: called before each draw of the warm-up, to ask for new shadows. */
+  start(fresh: () => void): Promise<void>;
+  /** Call it before a part joins the running street: the part shows when its shader is ready. */
+  late(): void;
 }
 
 // A still frame builds over this time: the bounce light gathers over frames.
@@ -132,6 +142,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   const forceWebGL = adapter && !new URLSearchParams(location.search).has('gpu') && !await takesLitShaders(adapter) ? true : undefined;
   const mirror = (adapter?.limits.maxColorAttachmentBytesPerSample ?? 0) >= 40;
   const requiredLimits = mirror ? { maxColorAttachmentBytesPerSample: 40 } : undefined;
+  softCompile();
   const { renderer, backend } = await startRenderer(GPU.WebGPURenderer, { canvas, antialias: false, requiredLimits, forceWebGL });
   renderer.toneMapping = GPU.AgXToneMapping;
   renderer.toneMappingExposure = 1.15;
@@ -139,6 +150,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   renderer.shadowMap.type = GPU.PCFShadowMap;
   const lib = RectAreaLightTexturesLib as unknown as { init(): unknown };
   (GPU as unknown as { RectAreaLightNode: { setLTC(l: unknown): void } }).RectAreaLightNode.setLTC(lib.init());
+  panelLoop(GPU, TSL, renderer);
 
   const scene = new GPU.Scene();
   const camera = new GPU.PerspectiveCamera(shot.fov, 1, shot.near, shot.far);
@@ -230,7 +242,7 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     restoring = false;
   };
 
-  let last = 0;
+  let last = 0, warm = false, coming: { busy(): boolean } | null = null;
   const draw = (now: number) => {
     fog?.render(step);
     const to = film.frame(now) as GPU.RenderTarget | null;
@@ -244,6 +256,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
   let pending = 0, gpuTime = 0, gpuMean = 1;
   const loop = (t: number) => {
     if (pending >= 2 || t <= last) return;
+    // A late part's shader compiles: the picture rests and the page stays free.
+    if (coming?.busy()) { last = t; return; }
     if (film.on) { beat.fps = film.look.fps; if (!beat.due(t)) return; }
     const raw = last ? (t - last) / 1000 : 1 / 60;
     const dt = Math.min(raw, 0.1);
@@ -287,7 +301,8 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
     let out = bare as typeof pipe.outputNode;
     if (fog) out = fog.over(out) as typeof out;
     if (top) out = out.add(top) as typeof out;
-    joined = pipe.outputNode = out;
+    // Opaque parts leave their picture's alpha in the frame: sameShader() with clear. The page must not show through.
+    joined = pipe.outputNode = TSL.vec4((out as unknown as { rgb: unknown }).rgb as never, 1) as unknown as typeof out;
     pipe.needsUpdate = true;
   };
   const view: View = {
@@ -318,12 +333,25 @@ export async function createView(canvas: HTMLCanvasElement, shot: Shot): Promise
       view.wake();
     },
     render() { draw(performance.now()); },
-    start() {
+    late() { if (warm) coming = lateParts(renderer); },
+    async start(fresh) {
       guardFrames(renderer, () => visible && awake > 0);
       // Only the main camera needs lights and their shadow maps.
       scene.traverse(o => { if (o instanceof GPU.Light) o.layers.set(2); });
       restore();
       size();
+      // All shaders compile at the same time before the first frame. In the frame they compile one by one and the page stands still.
+      solidParts(TSL, scene);
+      icePaint(scene);
+      sameShader(GPU, TSL, scene, { clear: true });
+      await sl.ready();
+      // The rest of the frame: the shadows, the fog, the film and the parts that hide at first.
+      // The parts take their first step, so the fog and the shadows are on.
+      for (const fn of fns) fn(0);
+      await warmDraw(renderer, () => { fresh(); draw(performance.now()); }, { scene });
+      film.reset();
+      fog?.reset();
+      warm = true;
       new ResizeObserver(size).observe(el());
       whenVisible(el(), (on: boolean) => {
         visible = on; last = 0;

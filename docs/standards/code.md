@@ -107,6 +107,18 @@ Toy files: under 2.5 MB is best, 5 MB is the comfortable limit, 7.5 to 10 MB is 
 - Slow-frame step: after 4 s, a frame-time average above 1/38 s for 2 s steps down one rung (pixel ratio, then effect buffers, then counts). It never steps up live and never writes `stimming.quality`. A toy may remember its rung per device and lower it after sustained fast frames, for the next visit only. On High it falls back to Standard.
 - Same frame: a shift of 1/255 on a few pixels. A larger change needs Tom's look.
 
+## Windows loads
+
+Windows compiles each shader through Direct3D, seconds apiece. A page that ignores this stands still for a minute or more. It has happened to toy after toy.
+
+1. **Compile before the first draw.** Set the size, camera, lights, shadows and render targets. Then `await renderer.compileAsync(scene, camera)`, then draw. A page on `shared/screenlight-tsl.ts` awaits its `ready()`. A diorama on `shared/diorama/boot.ts` has this already. `tests/compile-rule.test.mjs` fails a new page that skips it.
+2. **Compile what the frame draws.** A new light, output count, render target, tone curve or projection makes another shader of every material. A draw before the scene is complete builds the whole set twice.
+3. **Compile side by side, and compile hidden parts too.** three.js 0.186 compiles one shader after another: wrap the compile in `compileTogether()` from `shared/warmdraw.ts`. Then `warmDraw()` compiles shadows, passes and hidden parts, which `compileAsync()` leaves out. For a plain `compileAsync()`, turn `frustumCulled` off for the compile, and show what the first cut or click needs.
+4. **Few and small shaders.** Materials that differ in numbers share one shader and take uniforms. Each heavy function has one call. An opaque part needs no colour for its shadow: call `solidParts()` of `shared/solidparts-tsl.ts`. Loops take uniform bounds. Noise is the worst cost: 36 calls of `mx_noise_float()` took 10 s, the same noise from `shared/noisetable-tsl.ts` 1 s. An effect that is off stays out of the shader until its first use. On WebGL2 a large shader writes one image: Direct3D compiles one with three images again at its first draw, 10 s each in East Van.
+5. **Keep the page moving.** Firefox and Zen stop the page at the first question about a shader: call `softCompile()` from `shared/softcompile.ts` before the first WebGL2 context. They still compile one shader at a time, so only fewer and lighter shaders shorten their wait. A scene builds in steps with `await breath()` from `shared/breath.ts` between them.
+6. **Show a light shader first when the full one is still slow.** Sonder does this. The change is visible, so ask Tom.
+7. **Time it on Windows with a cold cache before you call it done,** in Chrome and in Zen. A Mac or a warm cache shows nothing.
+
 ## Errors
 
 - Wrap `step()` and `render()` in `try`/`finally`.

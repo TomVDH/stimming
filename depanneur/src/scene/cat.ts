@@ -17,7 +17,7 @@ export interface Cat {
 }
 
 /** Puts the cat on its sill when the model arrives. still: it does not turn. */
-export async function sillCat(to: Object3D, still: boolean): Promise<Cat> {
+export async function sillCat(to: Object3D, still: boolean, late: () => void): Promise<Cat> {
   const { scene } = await new GLTFLoader().loadAsync('./cat.glb');
   scene.updateMatrixWorld(true);
   const points: Vector3[] = [], p = new Vector3();
@@ -57,6 +57,7 @@ export async function sillCat(to: Object3D, still: boolean): Promise<Cat> {
   };
   const turn = turner(still);
   place(turn.at);
+  late();
   to.add(cat);
   return {
     watch(eye, dt) {

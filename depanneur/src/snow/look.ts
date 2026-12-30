@@ -1,11 +1,12 @@
 // How the snow looks: feathered cover, Worley clumps, a satin sheen, and the wet ground under it.
 import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MeshPhysicalNodeMaterial, NodeMaterial, QuadMesh, RenderTarget, RepeatWrapping, type Node, type WebGPURenderer } from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { warmDraw } from '../../../shared/warmdraw.js';
 import { volAtNode } from '../../../shared/volnoise-tsl.js';
 import { WALK } from '../measures.ts';
 import { ok } from '../color.ts';
 
-const { Fn, float, length, max, mix, normalize, positionWorld, rotate, screenUV, select, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4 } = TSL;
+const { Fn, float, length, max, mix, modelWorldMatrix, normalGeometry, normalize, positionGeometry, positionWorld, rotate, screenUV, select, smoothstep, texture, transformNormalToView, uniform, vec2, vec3, vec4 } = TSL;
 // The TSL types lag the runtime: nodes pass through as any.
 type N = any;
 
@@ -25,7 +26,7 @@ export const LOOK = {
 
 // One tile of noise: red and green its slope, blue fine Worley, alpha billows.
 const TILE = 256;
-function bakeTile(renderer: WebGPURenderer) {
+async function bakeTile(renderer: WebGPURenderer) {
   const rt = new RenderTarget(TILE, TILE, { type: HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, wrapS: RepeatWrapping, wrapT: RepeatWrapping });
   rt.texture.anisotropy = 8;
   const vol: N = volAtNode(TSL), m = new NodeMaterial(), e = 1 / TILE;
@@ -35,8 +36,10 @@ function bakeTile(renderer: WebGPURenderer) {
     return vec4(v(e, 0).g.sub(v(-e, 0).g).div(2 * e), v(0, e).g.sub(v(0, -e).g).div(2 * e), c.g, c.r);
   })() as unknown as Node;
   const was = renderer.getRenderTarget();
+  const quad = new QuadMesh(m);
   renderer.setRenderTarget(rt);
-  new QuadMesh(m).render(renderer);
+  // The shader compiles first, so the page does not stand still in the draw.
+  await warmDraw(renderer, () => quad.render(renderer));
   renderer.setRenderTarget(was);
   m.dispose();
   return rt.texture;
@@ -57,9 +60,17 @@ export interface Cover {
 }
 export type SnowLook = (cover: Cover) => MeshPhysicalNodeMaterial;
 
+/** Snow on a car or on the blade: a shape of its own, not the ground. Both share one shader; loose tells them apart by a uniform, 0 or 1. */
+export function pileLook(look: SnowLook, loose: 0 | 1) {
+  const how: N = uniform(loose), roll: N = uniform(0), up: N = modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz.normalize().toVar();
+  // Loose snow keeps its noise as the blade goes. The rest reads its place on the ground.
+  const at: N = mix(positionWorld.xz, positionGeometry.xz, how).sub(vec2(0, roll));
+  return { material: look({ depth: float(1), around: float(1), loose: how, slope: up.xz.div(up.y.max(0.15)).negate(), at }), roll };
+}
+
 /** Gives a maker of snow materials. One noise tile serves them all. */
-export function snowLook(renderer: WebGPURenderer): SnowLook {
-  const tile: N = texture(bakeTile(renderer));
+export async function snowLook(renderer: WebGPURenderer): Promise<SnowLook> {
+  const tile: N = texture(await bakeTile(renderer));
   const rgb = (L: number, C: number, h: number) => { const c = ok(L, C, h); return vec3(c.r, c.g, c.b); };
   const white = rgb(0.94, 0.008, 250), slush = rgb(0.52, 0.012, 262), tar = rgb(0.22, 0.008, 262), stone = rgb(0.36, 0.008, 75);
   return ({ depth, around, loose, slope, at = positionWorld.xz, road = false }) => {
@@ -79,7 +90,8 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
     const on: N = positionWorld.xz, out: N = select(on.x.greaterThan(0).and(on.y.greaterThan(0)), length(on), max(on.x, on.y));
     const ground: N = mix(stone, tar, smoothstep(WALK + 0.06, WALK + 0.14, out)).mul(broad.a.mul(0.5).add(0.75)).mul(grit.mul(0.9).add(0.5));
     // Creases between clumps hold less light.
-    const hollow: N = mix(float(1), smoothstep(0.15, 0.75, grain), mix(float(0.1), float(0.3), loose));
+    // Firefox's shader check refuses mix() of three plain numbers, and loose can be one.
+    const hollow: N = mix(float(1), smoothstep(0.15, 0.75, grain), loose.mul(0.2).add(0.1));
 
     // Grit stains compressed road snow. New cover buries the stain.
     let cover = powder, melt: N = slush;
@@ -107,7 +119,7 @@ export function snowLook(renderer: WebGPURenderer): SnowLook {
 
     // Light from behind the snow skims off a satin coat, smoother than the clumps.
     const soft: N = slope.add(big.rg.mul(lump).mul(0.35).div(1.7));
-    mat.clearcoatNode = LOOK.sheen.mul(cover).mul(mix(float(0.55), float(1), grain)).mul(mix(float(1), float(0.5), loose)) as unknown as Node;
+    mat.clearcoatNode = LOOK.sheen.mul(cover).mul(mix(float(0.55), float(1), grain)).mul(loose.mul(-0.5).add(1)) as unknown as Node;
     mat.clearcoatRoughnessNode = LOOK.sheenRough as unknown as Node;
     mat.clearcoatNormalNode = transformNormalToView(normalize(vec3(soft.x.negate(), 1, soft.y.negate()))) as unknown as Node;
     return mat;

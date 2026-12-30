@@ -27,6 +27,7 @@ import { streetSound } from './night/sound.ts';
 import { CITY, createSky, SKYV } from './sky.ts';
 import { drawSkyline } from './scene/skyline.ts';
 import { createFog, RUSHV } from './fog.ts';
+import { breath } from '../../shared/breath.js';
 import { GIV, LEVEL } from './light.ts';
 import { GLOW, bakedFront, bakedRows, carSites, loadBaked } from './scene/baked.ts';
 import { createShovel } from './snow/shovel.ts';
@@ -37,7 +38,7 @@ import { createBar, H, readPosters, shift, showTime } from './ui/bar.ts';
 // Keep the passing car off the street for now.
 const TRAFFIC = false;
 
-const introDone = document.querySelector('.intro') ? playIntro({ ready: pageReady(9000) }) : Promise.resolve();
+const introDone = document.querySelector('.intro') ? playIntro({ ready: pageReady(60000) }) : Promise.resolve();
 mark('build');
 let reel: Reel | null = null, onWake = () => {}, woke = false;
 // This listener stands before Slow TV's: the press that ends the reel must not shovel.
@@ -54,24 +55,33 @@ try {
   const shotOf = (id: unknown) => SHOTS.find(s => s.id === id) ?? SHOTS[0];
   let shot = shotOf(bar.setting('view')?.value);
   const [view, , baked] = await Promise.all([createView(document.getElementById('view') as HTMLCanvasElement, shot), loadBrick(), loadBaked().catch(err => { console.error(err); return null; })]);
-  const shop = createShop(() => view.wake()), snow = createSnow(), look = snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  // Each part stands on its own, and the intro draws in between.
+  const shop = createShop(() => view.wake());
+  await breath();
+  const snow = createSnow();
+  await breath();
+  const look = await snowLook(view.renderer), surface = createSurface(snow, look, view.renderer), shovel = createShovel(snow, look);
+  await breath();
   const street = createStreet(look);
+  await breath();
   H.posters = shop.posters;
   shop.posters(readPosters(bar));
-  view.scene.add(street.group, shop.group, surface.group, ...shovel.parts);
+  // K: three.js writes the light code of its first shader in other words than the rest. The ground shares its shader with nothing, so it goes first.
+  view.scene.add(surface.group, street.group, shop.group, ...shovel.parts);
   shop.set(stateAt(OPEN));
   let rooms: Rooms | null = null, opening: Opening | null = null, note: ReturnType<typeof createNote> | null = null;
   const input = createInput(document.getElementById('stage')!, view.renderer.domElement, view.camera, snow, shovel, view.rig, () => view.wake());
   const still = reduced(), car = TRAFFIC && !still ? passingLights(view.scene) : undefined;
   const sky = createSky(view.scene), fog = createFog(view, sky, car);
-  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...baked ? carSites(baked) : street.roofs, ...shop.sills]);
+  const flakes = createFlakes(sky, fog, snow, [...street.sites, ...baked ? carSites(baked) : street.roofs, ...shop.sills], view.backend === 'webgpu');
   // The fog's depth camera skips crystal and figure cards.
   view.camera.layers.enable(2);
+  await breath();
   const people = shiftPeople(shop.group, snow, () => view.wake());
   flakes.glints.layers.set(2);
   view.scene.add(flakes.glints);
   const weather = createWeather(snow, surface, flakes, sky, fog, view.film, still);
-  sillCat(view.scene, still).then(cat => {
+  const cat = sillCat(view.scene, still, () => view.late()).then(cat => {
     view.onFrame(dt => { if (cat.watch(view.steady.position, dt)) view.wake(); });
     view.wake();
   }, err => console.error(err));
@@ -111,6 +121,7 @@ try {
     e.preventDefault();
     H.home();
   });
+  await breath();
   // Without its files the street keeps the old parts.
   const front = baked && bakedFront(street.group, [street.stairs, street.things, street.cars, shop.shell], shop.group, baked, view.backend === 'webgpu');
   // The old door has no hinge: without the Blender files it stays shut.
@@ -190,9 +201,24 @@ try {
   });
   // The console reads the scene from here.
   (window as unknown as { __dep: unknown }).__dep = { view, front, door: (t: number) => swingDoor(blown(t)), shop, snow, surface, shovel, look: LOOK, level: LEVEL, relight: () => H.light(), flakes, fog, weather, wx: WX, rush: RUSHV, gi: GIV, rooms: ROOMV, city: CITY, drawSkyline, flat: () => rooms, bounce: () => H.bounce() };
-  let shown = false;
-  view.onFrame(() => { if (!shown) { shown = true; mark('first-frame'); } });
-  view.start();
+  // The inside compiles with the street: the first cut to it then builds no shader.
+  shop.inside(true);
+  flakes.behind(shop.group);
+  indoors = true;
+  // The flat's rooms compile with the street too: after the picture, their shader stops the page in Firefox for 2 s.
+  let begun = () => {}, slow = false;
+  const running = new Promise<void>(done => { begun = done; });
+  const flat = createRooms(view.renderer, street.panes, still, async () => { if (slow) { await running; view.late(); } }).then(r => { rooms = r; view.wake(); }, err => console.error(err));
+  // A file that is slow joins the running street.
+  await Promise.race([Promise.all([cat, flat]), new Promise(done => setTimeout(done, 4000))]);
+  slow = true;
+  const cast = () => { for (const shadow of shadows) shadow.needsUpdate = true; };
+  await view.start(cast);
+  begun();
+  cast();
+  // The intro lifts when the stage holds a picture.
+  view.render();
+  mark('first-frame');
   // The opening ends on the first view, whatever view the last visit left.
   const stageEl = document.getElementById('stage')!, home = SHOTS[0];
   // In toys.json the lines wait for an event: this shows them after the opening.
@@ -240,8 +266,6 @@ try {
     // The bar builds its sheets late.
     note = createNote(stageEl, () => !opening!.on, on => { shovel.hide(); view.cut(on ? NOTE : shot); view.wake(); });
   });
-  // The flat stays dark until its rooms are here.
-  createRooms(view.renderer, street.panes, still).then(r => { rooms = r; view.wake(); }, err => console.error(err));
 } catch (err) {
   // No WebGPU, no WebGL2 or no float targets: the stage says so.
   console.error(err);

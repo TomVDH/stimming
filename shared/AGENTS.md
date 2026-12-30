@@ -71,6 +71,14 @@ Knobs with ranges and defaults, for every card: `docs/reference/modules.md`. A n
 | `surfaces.ts`, `surfaces-outdoor.ts` | Painted concrete, pavers, metal, steel and outdoor surfaces in TSL. | [notes](../docs/reference/shared/surfaces.md) |
 | `surfaces-gl.ts` | The WebGL2 half of `surfaces.ts`. | [notes](../docs/reference/shared/surfaces-gl.md) |
 | `figures.ts` | Flat people as upright cards. | [notes](../docs/reference/shared/figures.md) |
+| `solidparts-tsl.ts` | `solidParts(TSL, scene)`: no colour work in the shadow pass for opaque parts. | [notes](../docs/reference/shared/solidparts-tsl.md) |
+| `noisetable-tsl.ts` | `noiseTable(G, TSL)`: noise from a table, quick to compile on Windows. | [notes](../docs/reference/shared/noisetable-tsl.md) |
+| `warmdraw.ts` | `compileTogether()`, `warmDraw()`, `lateParts()`: every shader compiles before it is drawn. | [notes](../docs/reference/shared/warmdraw.md) |
+| `softcompile.ts` | `softCompile()`: Firefox and Zen keep the page moving while WebGL2 shaders compile. | [notes](../docs/reference/shared/softcompile.md) |
+| `breath.ts` | `await breath()`: a long build lets the page draw between its steps. | [notes](../docs/reference/shared/breath.md) |
+| `panelloop-tsl.ts` | `panelLoop(GPU, TSL, renderer)`: many area lights share one loop, so Windows compiles in half the time. | [notes](../docs/reference/shared/panelloop-tsl.md) |
+| `lightloop-tsl.ts` | `loopLights()`, `lampLoop()`, `softTaps()`: plain lamps share one loop, and soft shadows take less code. | [notes](../docs/reference/shared/lightloop-tsl.md) |
+| `sameshader.ts` | `sameShader(GPU, TSL, scene)`: plain materials share one shader. | [notes](../docs/reference/shared/sameshader.md) |
 
 ### Weather, sky and time
 

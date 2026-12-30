@@ -59,7 +59,7 @@ function lightAt(P: N, p: N, lobe: N, facet?: (dir: N) => N) {
   return lit;
 }
 
-export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Flakes {
+export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[], webgpu: boolean): Flakes {
   const P: N = makePrecipFieldTSL(TSL), scene = new Scene(), group = new Group();
   const U: Record<string, N> = Object.fromEntries(Object.entries({ ...FALL, ...LIGHT }).map(([k, v]) => [k, uniform(v)]));
   const res: N = uniform(new Vector2(1, 1)), t: N = uniform(0), air: N = uniform(new Vector3()), focus = uniform(18);
@@ -164,8 +164,8 @@ export function createFlakes(sky: Sky, fog: Fog, snow: Snow, sites: Site[]): Fla
   crystal.colorNode = varying(select(flying, soft.mul(sparkle.mul(2).add(1)), min(light, 6)), 'vCrystalLight');
   const pixel = varying(positionGeometry.xy.mul(width.mul(2)), 'vCrystalPixel');
   crystal.opacityNode = P.cover(pixel, float(0), varying(width, 'vCrystalWidth')).mul(here.w);
-  // A glint adds nothing to the snow's own colour and normal.
-  crystal.mrtNode = mrt({ normal: vec4(0), diffuseColor: vec4(0) });
+  // A glint adds nothing to the snow's own colour and normal. On WebGL2 the picture is alone.
+  if (webgpu) crystal.mrtNode = mrt({ normal: vec4(0), diffuseColor: vec4(0) });
   const glints = new Mesh(g, crystal);
   glints.frustumCulled = false;
 

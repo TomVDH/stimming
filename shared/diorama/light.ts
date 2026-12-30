@@ -67,7 +67,7 @@ export function makeLight({ scene, parts, uReach, lit: { uniforms }, soft, gi, s
   /** Builds the field and the probes, and lights every lit material with them. Call it once, when all parts and vehicles stand and before the first compile. */
   async function lightUp() {
     solid = solids();
-    const mirror = rays.build(solid.sun);
+    const mirror = await rays.build(solid.sun);
     const own = { uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK };
     rain.build(`${solid.field}${soft.lampGlsl}`, own);
     for (const e of effects) e.build(`${solid.sun}${soft.lampGlsl}`, own);

@@ -167,7 +167,7 @@ function paintMaterial(pack: BakedPack, webgpu: boolean, front: boolean, salt = 
   const chip = smoothstep(.4, .52, patch.mul(.7).add(fine.mul(.55)).add(low.mul(.07))).mul(wear);
   const run = mx_noise_float(p.mul(vec3(23, 1.3, 23))).mul(.5).add(.5);
   let skin = mix(t.rgb.mul(t.rgb), vec3(.105, .088, .068), chip).mul(mix(float(1), run.mul(.45).add(.68), wear));
-  skin = mix(skin, vec3(.36, .35, .33), low.mul(smoothstep(-.2, 1.1, fine.mul(.22).add(run))).mul(min(wear, 1).mul(.4).add(salt * .55)));
+  skin = mix(skin, vec3(.36, .35, .33), low.mul(smoothstep(-.2, 1.1, fine.mul(.22).add(run))).mul(min(wear, 1).mul(.4).add(uniform(salt * .55))));
   // Fine snow stays on whatever faces up.
   const dust = smoothstep(.6, .97, up.add(fine.mul(.14)).add(patch.mul(.2))).mul(.55).mul(solid).mul(front ? 1 : smoothstep(0, .08, wear)).toVar();
   const albedo = mix(skin, rgb(M.snow.color as never), max(snow, dust)).toVar();

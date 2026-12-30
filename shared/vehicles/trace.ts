@@ -4,13 +4,15 @@
 //
 // makeVehicles({ mirror: area }) gives V.boxes. Then the host does this:
 //   calls V.boxes.fixed(parts) for the place itself: first what casts through triangles, then the rest
-//   calls V.boxes.bake() once, when all the kinds are made
+//   calls V.boxes.bake() once, or awaits V.boxes.bakeSoft(), when all the kinds are made
 //   calls V.boxes.sun(x, y) with the two sides of the light's plane, for the shadows
 //   for a sun that moves slowly, calls V.boxes.follow(x, y, ms) each frame in place of sun()
 //   calls V.boxes.update() when all the vehicles of a frame stand
 import { DataTexture, FloatType, NearestFilter, RedFormat, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three';
 import type { BufferAttribute, BufferGeometry, Color, InstancedMesh, MeshStandardMaterial } from 'three';
-import { buildTree } from './bvh.js';
+import { atOnce, inBreaths } from '../breath.js';
+import { growTree } from './bvh.js';
+import type { Tree } from './bvh.js';
 import { ROLL_Y } from './springs.js';
 
 /** Where vehicles drive: its corners in x and z, and the heights that part its floors, from low to high.
@@ -88,7 +90,7 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
   table(cells);
   const uniforms = { uCopies: { value: copies }, uCells: { value: cells }, uTris: { value: null as DataTexture | null }, uFixed: { value: new Vector3() }, uOver: { value: null as DataTexture | null }, uSideX: { value: new Vector3(1, 0, 0) }, uSideY: { value: new Vector3(0, 1, 0) }, uOverLo: { value: new Vector2() }, uOverN: { value: new Vector2(1, 1) }, uSubs: { value: null as DataTexture | null } };
   let solid: { thin: Skin; rest: Skin } | null = null;
-  let over: Uint8Array | null = null, thin: ReturnType<typeof buildTree> | null = null, across = 0, down = 0;
+  let over: Uint8Array | null = null, thin: Tree | null = null, across = 0, down = 0;
 
   // How many vehicles the last update() placed.
   let placed = 0;
@@ -164,31 +166,32 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
     copies.needsUpdate = cells.needsUpdate = true;
     if (over) uniforms.uOver.value!.needsUpdate = true;
   }
-  /** Makes the one texture: the trees, then the triangles in the order of their trees. */
-  function bake() {
-    const trees: { skin: Skin; tree: ReturnType<typeof buildTree>; node: number; tri: number }[] = [];
+  /** Makes the one texture: the trees, then the triangles in the order of their trees. Each yield is a place to pause. */
+  function* baking() {
+    const trees: { skin: Skin; tree: Tree; node: number; tri: number }[] = [];
     let nodes = 0, tris = 0;
-    const plant = (skin: Skin, first: 0 | 1 | -1 = 0, tri = tris) => {
-      const tree = buildTree(skin.at, first);
+    const plant = function* (skin: Skin, first: 0 | 1 | -1 = 0, tri = tris) {
+      const tree = yield* growTree(skin.at, first);
       trees.push({ skin, tree, node: nodes, tri });
       nodes += tree.count;
       if (tri === tris) tris += skin.paint.length;
+      yield;
       return nodes;
     };
     for (const k of kinds) {
       const skins = (casts: boolean) => join(k.parts.map(({ mesh, paint, casts: most = 0 }) => { const all = size(mesh.geometry), upTo = Math.min(most, all); return skinOf(mesh.geometry, casts ? 0 : upTo, casts ? upTo : all, (mesh.material as MeshStandardMaterial).color, !!paint); }));
       const casts = skins(true), rest = skins(false), tri = tris;
       k.root = nodes;
-      k.cast = plant(casts, 1);
-      k.end = plant(rest, 1);
+      k.cast = yield* plant(casts, 1);
+      k.end = yield* plant(rest, 1);
       // The second walk shares the triangles.
-      plant(casts, -1, tri);
-      plant(rest, -1, tri + casts.paint.length);
+      yield* plant(casts, -1, tri);
+      yield* plant(rest, -1, tri + casts.paint.length);
     }
     if (solid) {
-      const root = nodes, cast = plant(solid.thin);
+      const root = nodes, cast = yield* plant(solid.thin);
       thin = trees[trees.length - 1].tree;
-      uniforms.uFixed.value.set(root, cast, plant(solid.rest));
+      uniforms.uFixed.value.set(root, cast, yield* plant(solid.rest));
     }
     const at0 = nodes * 2, tall = Math.ceil((at0 + tris * 3) / WIDE), data = new Float32Array(WIDE * tall * 4);
     for (const { skin: { at, tone, paint }, tree: { count, lo: l, hi: h, skip, leaf, order }, node, tri } of trees) {
@@ -205,6 +208,7 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
         data[d + 3] = pack(tone[t * 3], tone[t * 3 + 1], tone[t * 3 + 2]);
         data[d + 7] = paint[t];
       });
+      yield;
     }
     uniforms.uTris.value?.dispose();
     uniforms.uTris.value = table(new DataTexture(data, WIDE, tall, RGBAFormat, FloatType));
@@ -225,7 +229,9 @@ export function makeBoxes({ lo, hi, floors, deep = DEEP }: MirrorArea) {
       const all = (q: Fixed[]) => join(q.map(({ geometry, keep }) => skinOf(geometry, 0, size(geometry), null, false, keep)));
       solid = { thin: all(thin), rest: all(rest) };
     },
-    bake,
+    bake: () => atOnce(baking()),
+    /** The same, and the page draws in between. */
+    bakeSoft: () => inBreaths(baking()),
     /** Lays the cells of the light's plane, after bake(). x and y are its sides, across the way to the sun. */
     sun(x: Vector3, y: Vector3) {
       job = null;
@@ -248,7 +254,7 @@ export type Boxes = ReturnType<typeof makeBoxes>;
 
 /** For each cell of the light's plane, the few subtrees that hold all the triangles over it. A number is a node + 1, and 0 is none.
  * It rests now and then, so that a caller can spread the work over frames. */
-function* subtrees(at: Float32Array, { leaf, skip, order, count }: ReturnType<typeof buildTree>, flat: (corner: number) => [number, number], w: number, h: number, pad: number, root: number): Generator<void, Float32Array<ArrayBuffer>> {
+function* subtrees(at: Float32Array, { leaf, skip, order, count }: Tree, flat: (corner: number) => [number, number], w: number, h: number, pad: number, root: number): Generator<void, Float32Array<ArrayBuffer>> {
   const cells: number[][] = Array.from({ length: w * h }, () => []), out = new Float32Array(w * h * SUBS), half = 0.5 + pad;
   for (let node = 0; node < count; node++) {
     if (!(node & 31)) yield;
