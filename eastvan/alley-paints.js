@@ -1,6 +1,6 @@
 // The alley's materials: the shared Surfaces, with this place's own numbers from eastvan/blender/build.py.
 // One material draws a whole family. Each face names its paint, and a table holds the numbers.
-import { makeOutdoor } from '../shared/surfaces-outdoor.js';
+import { TURF, makeOutdoor } from '../shared/surfaces-outdoor.js';
 import { makeWaterTSL } from '../shared/water-tsl.js';
 
 const ROWS = 7;
@@ -31,7 +31,7 @@ export function paintTable(materials) {
 
 /** The materials by family. u.key is the unit direction to the light that casts shadows, u.glow the strength of lit windows, u.lamp that of the lamps. u.rain, u.time and u.ring draw the rain's rings in the puddles. S takes the knobs of SURFACES_FX. */
 export function makePaints(G, T, materials, u, values, { twinkle = null, shingles, sprigs }) {
-  const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uv, varying, vec2, vec3, vec4, viewportSize } = T;
+  const { abs, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cross, float, fwidth, hash, instanceIndex, int, ivec2, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, smoothstep, step, textureLoad, uniform, uv, varying, vec2, vec3, vec4, viewportSize } = T;
   const S = makeOutdoor(T, { values, G });
   const { data, width, height } = paintTable(materials);
   const table = new G.DataTexture(data, width, height, G.RGBAFormat, G.FloatType);
@@ -59,7 +59,8 @@ export function makePaints(G, T, materials, u, values, { twinkle = null, shingle
   };
   const leaf = plant(null), cards = plant(sprigs);
   /** Old paint, rubber or metal for a shared model. o: colour, vary, scale, rough, metal. */
-  const coat = ({ color, vary = 0.2, scale = 1.5, rough = 0.7, metal = 0 }) => make({ ...S.wornPaint({ p, color: vec3(...color), vary, scale }), roughness: float(rough) }, { metalnessNode: float(metal) });
+  // The numbers are uniforms, so all coats share one shader.
+  const coat = ({ color, vary = 0.2, scale = 1.5, rough = 0.7, metal = 0 }) => make({ ...S.wornPaint({ p, color: uniform(new G.Vector3(...color)), vary: uniform(vary), scale: uniform(scale) }), roughness: uniform(rough) }, { metalnessNode: uniform(metal) });
   // A wire is a flat strip that faces the eye and takes a round normal.
   const wire = (() => {
     const at = positionGeometry, side = attribute('side', 'float'), eye = cameraPosition.sub(at), over = normalize(cross(attribute('way', 'vec3'), eye));
@@ -82,9 +83,9 @@ export function makePaints(G, T, materials, u, values, { twinkle = null, shingle
   const boards = row(6);
   // This place's own land: turf near, the town's roofs, then forest and snow on the hills, and the sea.
   const ground = (() => {
-    const P = vec3(p.x, p.z.negate(), p.y), far = length(positionView), sea = step(0.5, varying(attribute('sea', 'float'))), turf = S.turf({ p });
-    const town = mix(vec3(0.022, 0.030, 0.017), vec3(0.052, 0.050, 0.044), smoothstep(0.4, 0.6, S.noise(P.mul(0.02), 4)));
-    const hill = S.noise(P.mul(0.004), 6).toVar(), snow = smoothstep(1130, 1290, p.y.add(hill.mul(420))).mul(0.85);
+    const P = vec3(p.x, p.z.negate(), p.y), far = length(positionView), sea = step(0.5, varying(attribute('sea', 'float'))), n = S.noises(P, [...TURF, [0.02, 0, 4], [0.004, 0, 6]]), turf = S.turf({ p, n });
+    const town = mix(vec3(0.022, 0.030, 0.017), vec3(0.052, 0.050, 0.044), smoothstep(0.4, 0.6, n(3)));
+    const hill = n(4).toVar(), snow = smoothstep(1130, 1290, p.y.add(hill.mul(420))).mul(0.85);
     const wood = mix(mix(vec3(0.014, 0.026, 0.02), vec3(0.05, 0.062, 0.042), smoothstep(0.4, 0.62, hill)), vec3(0.75, 0.78, 0.84), snow);
     const land = mix(mix(turf.color, town, smoothstep(90, 260, far)), wood, smoothstep(7000, 7600, far));
     // The inlet: the shared Water's chop. Waves under a pixel roughen it, so a low sun lays a wide path; gusts leave smooth and rough lanes.

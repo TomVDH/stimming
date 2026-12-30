@@ -273,6 +273,10 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   ball.renderOrder = -1;
   ball.frustumCulled = false;
   scene.add(ball);
+  // The sedan stands first, so its shader is written first.
+  // K: three.js puts the numbers of the lights in another order in the first shader, and the reflections would build that one again. They leave the sedan out.
+  const front = new THREE.Group();
+  scene.add(front);
   // Low air between here and the hills, per km. The sky map does not hold it.
   // A second layer lies on the low ground, so streets and rail yards fade before the towers over them.
   const thick = u.air.add((AIR_KM.gas[0] + AIR_KM.gas[1] + AIR_KM.gas[2]) / 3).add(S.hazeMean(cameraPosition, positionWorld, u.lowTop).mul(u.low));
@@ -318,10 +322,14 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   const airy = farLightKnobs(TSL), twinkle = makeTwinkle(TSL, airy);
   const paints = makePaints(THREE, TSL, head.materials, u, surfaces, { twinkle, shingles, sprigs }), traffic = makeTraffic(THREE, TSL, scene, head, u);
   const crossLight = TSL.lights([sun, ...lamps.filter(l => l.name === 'lamp street 1'), ...corners, ...traffic.beams]);
+  // A material's own lights ignore the pass. The pre-pass has its light off, and these lights would still fill its shaders.
+  Object.defineProperty(crossLight, 'hasLights', { get: () => renderer.lighting.enabled && crossLight.getLights().length > 0 });
   Object.assign(paints, { road: paints.asphalt.clone(), walk: paints.paint.clone() });
   for (const m of [paints.road, paints.walk, ...traffic.materials]) m.lightsNode = crossLight;
   const put = (g, m, shade = true) => {
-    const mesh = new THREE.Mesh(g, m);
+    // The leaves that stand still are one copy, so they share the shader of the plants.
+    const mesh = m === paints.leaf ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m);
+    if (mesh.isInstancedMesh) mesh.setMatrixAt(0, new THREE.Matrix4());
     mesh.castShadow = shade;
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -343,7 +351,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
   const car = greenSedan(rig);
   const sedan = rig ? sedanMotion(car, scene.getObjectByName('asphalt/').geometry, head.lane.ahead, springs) : null;
-  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
+  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)));
+  front.add(inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
   const { coats } = car;
   // The cabin's lining and dials glow a little to stand for daylight, so the glow follows the sun.
   const cabin = [...coats].filter(m => m.emissive.getHex()).map(m => [m, m.emissiveIntensity]);

@@ -80,3 +80,9 @@ Large shaders in the cloud's test browser, before and after: car studio 54 to 27
 2026-12-30, Sigma, hidden Zen, 22b73d05c, no crash: Dépanneur's first picture 19.7 and 18.6 s, 71 shaders. One run stopped for 0.85 s about 9 s after the picture, at a picture upload for a see-through part. Not traced.
 
 2026-12-30, East Van in the cloud: three.js marks the filtered shade's shader as old for each material that reads it, so 93 materials linked it 93 times. `buildOnce()` in Screen light stops that. The Reflection probe drew the lane without the shade's words, so 16 large shaders were built again after the picture. `share()` gives it the same words with a white picture. Not timed on Sigma.
+
+2026-12-29 evening (Vancouver), Sigma, hidden Zen, 60f06080f, no crash, driver 621.47: East Van's first picture 57.3 and 47.4 s (70 to 72 s before). No freeze after it.
+
+2026-12-30, East Van in the cloud: 123 shaders, not 184, and 44 large ones, not 65. The pre-pass was built a second time in the first frame, because its context changed with its caller; it now has its own. Its shaders no longer hold the street lights. The pickup's seven coats, the traffic with the parked cars and the bus, and all leaves share one shader each. The sedan stands first, so the reflections no longer build the asphalt again.
+
+The same day, compile time with Microsoft's older compiler in the cloud: asphalt and road 3.6 to 1.1 s each, the towers 3.4 to 1.5 s, the land 2.5 to 1.0 s, the film finish 3.6 to 1.4 s (every page with the film camera). Noise octaves, twinkle waves and lens ghosts run in loops with uniform ends. All large shaders together: about 21 s. The picture is the same by day, at night and in the rain. Not timed on Sigma.

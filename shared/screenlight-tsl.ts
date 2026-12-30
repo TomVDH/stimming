@@ -74,7 +74,7 @@ function buildOnce(image) {
 }
 
 export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): ScreenLight {
-  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, texture, packNormalToRGB, unpackRGBToNormal, builtinAOContext, abs, clamp, floor, select } = T;
+  const { convertToTexture, pass, mrt, output, normalView, diffuseColor, metalness, roughness, velocity, vec2, vec3, vec4, float, uniform, uv, mix, step, sample, screenUV, texture, context, packNormalToRGB, unpackRGBToNormal, builtinAOContext, abs, clamp, floor, select } = T;
   const pipe = new G.RenderPipeline(renderer);
   const cut = uniform(0), shadeOn = uniform(1), noShade = uniform(0), bounceOn = uniform(1);
   let gi: GIModel = 'off', sr: SSRModel = 'off', view: ScreenView = 'lit';
@@ -141,6 +141,10 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
       pre.transparent = false;
       // It keeps normals and depth only, so its shaders leave the light out. They compile faster and draw the same.
       pre.lighting = Object.assign(new G.Lighting(), { enabled: false, shapeOnly: true });
+      // The scene pass draws it in some frames and the mirror in others. Its own context stays the same, so each shader is built once.
+      const own = context({});
+      pre.contextNode = own;
+      pre._getContextNode = () => own;
       const shape = pre.getTextureNode();
       let preNormal;
       if (one) {
@@ -306,8 +310,6 @@ export function makeScreenLight(T, G, renderer, scene, camera, nodes: Nodes): Sc
           p.renderTarget.texture.type = renderer.getOutputBufferType();
           if (renderer.reversedDepthBuffer && p.renderTarget.depthTexture) p.renderTarget.depthTexture.type = G.FloatType;
           renderer.transparent = p.transparent;
-          // A frame draws the pre-pass from inside the scene pass, so it takes that pass's context.
-          renderer.contextNode = p === parts.pre ? parts.beauty._getContextNode(renderer) : plain;
           renderer.lighting = p.lighting ?? lamps;
           // The scene pass stands inside the full-screen draw, and the pre-pass inside the scene pass.
           await compileTogether(renderer, () => p.compileAsync(renderer), { depth: p === parts.pre ? 2 : 1 });

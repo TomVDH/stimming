@@ -21,26 +21,40 @@ export function farLightKnobs(T, values: Partial<FarLightsValues> = {}) {
 
 /** at(seed, metres) gives the brightness of one light round 1, as RGB. seed is 0 to 1, its own for each light. */
 export function makeTwinkle(T, knobs = farLightKnobs(T)) {
-  const { float, floor, fract, max, mix, mx_cell_noise_float, sqrt, step, smoothstep, vec3 } = T, { u } = knobs;
+  const { Fn, Loop, floor, fract, max, min, mix, mx_cell_noise_float, sqrt, step, smoothstep, uniform, uniformArray, vec3, vec4 } = T, { u } = knobs;
   // A smooth random line over time, about -1 to 1.
   const wave = (seed, x) => {
     const i = floor(x).toVar(), f = fract(x), k = f.mul(f).mul(f.mul(-2).add(3)), at = n => mx_cell_noise_float(vec3(seed.mul(977), n, 0.5));
     return mix(at(i), at(i.add(1)), k).mul(2).sub(1);
   };
-  /** Swells near 2 a second and shimmer near 9. The sum has a spread of about 0.6. */
-  const air = (seed, shift) => wave(seed.add(shift), u.time.mul(seed.mul(1.3).add(1.5))).mul(0.62).add(wave(seed.add(shift).add(0.37), u.time.mul(seed.mul(4).add(7))).mul(0.78));
+  // Swells near 2 a second and shimmer near 9, for the light and for its red and blue. The sum of the two has a spread of about 0.6. The last row is the branch.
+  // Each row: the shift of the seed, then the speed as a share of the seed and a base.
+  const speeds = [0, 0.11, 0.23].flatMap(shift => [[shift, 1.3, 1.5], [shift + 0.37, 4, 7]]).concat([[0.71, 0.9, 0.5]]);
+  const shares = [0, 1, 2].flatMap(i => [0.62, 0.78].map(k => [0, 1, 2, 3].map(n => (n === i ? k : 0)))).concat([[0, 0, 0, 1]]);
+  const list = rows => uniformArray(rows.map(([x, y, z, w = 0]) => ({ x, y, z, w })), 'vec4'), speed = list(speeds), share = list(shares);
+  // K: seven waves in the code cost Windows' compiler most of a second. One loop holds one, and a count in the code would let the compiler write it out again.
+  const count = uniform(speeds.length, 'int');
+  /** The light, its red, its blue and the branch. */
+  const air = Fn(([seed]) => {
+    const own = seed.toVar(), sum = vec4(0).toVar();
+    Loop({ start: 0, end: min(count, speeds.length), type: 'int' }, ({ i }) => {
+      const s = speed.element(i).toVar();
+      sum.addAssign(share.element(i).mul(wave(own.add(s.x), u.time.mul(own.mul(s.y).add(s.z)))));
+    });
+    return sum;
+  });
   /** twinkleSpread() in TSL. */
   const spread = metres => {
     const s = u.flicker.mul(0.17).mul(max(metres, 0).div(1000).pow(11 / 12)).toVar();
     return s.div(sqrt(s.div(0.8).pow(2).add(1)));
   };
   const at = (seed, metres) => {
-    const s = spread(metres).toVar(), all = air(seed, 0).toVar(), own = u.colour.mul(0.7);
+    const s = spread(metres).toVar(), waves = air(seed).toVar(), all = waves.x, own = u.colour.mul(0.7);
     // The exponent keeps the mean at 1.
-    const one = k => mix(all, air(seed, k), own).mul(1.65).mul(s).sub(s.mul(s).mul(0.5)).exp();
+    const one = k => mix(all, k, own).mul(1.65).mul(s).sub(s.mul(s).mul(0.5)).exp();
     // A branch crosses some lights: a dip about once in two seconds, with light through the leaves.
-    const hid = step(u.leaves.oneMinus(), mx_cell_noise_float(vec3(seed.mul(613), 9.5, 2.5))).mul(smoothstep(0.05, 0.55, wave(seed.add(0.71), u.time.mul(seed.mul(0.9).add(0.5)))));
-    return vec3(one(0.11), all.mul(1.65).mul(s).sub(s.mul(s).mul(0.5)).exp(), one(0.23)).mul(hid.mul(0.85).oneMinus());
+    const hid = step(u.leaves.oneMinus(), mx_cell_noise_float(vec3(seed.mul(613), 9.5, 2.5))).mul(smoothstep(0.05, 0.55, waves.w));
+    return vec3(one(waves.y), all.mul(1.65).mul(s).sub(s.mul(s).mul(0.5)).exp(), one(waves.z)).mul(hid.mul(0.85).oneMinus());
   };
   return { ...knobs, at, wave, spread };
 }

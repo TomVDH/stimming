@@ -16,6 +16,9 @@ export function surfaceKnobs(T, values: Partial<SurfacesValues> = {}) {
   return { u, set(next: Partial<SurfacesValues>) { for (const k in next) if (u[k]) u[k].value = next[k]; } };
 }
 
+/** The noises of turf(). */
+export const TURF = [[0.9, 0, 3], [0.25, 0, 3], [38, 0, 2]];
+
 /** The shingle tile in metres: eight tabs across and sixteen rows up. */
 export const SHINGLE_TILE = [2.44, 2.28] as const;
 /**
@@ -46,7 +49,7 @@ export async function leafMap(G, T, sheet: keyof typeof LEAF_SHEETS = 'twig') {
 
 /** The street's surfaces. Give G, three.js itself: the noise then comes from a table, and Windows compiles the surfaces about ten times faster. knobs is a surfaceKnobs() to share; else values start a new one. */
 export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = null }: { values?: Partial<SurfacesValues>; knobs?: ReturnType<typeof surfaceKnobs>; G?: any } = {}) {
-  const { abs, clamp, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, min, mix, mx_cell_noise_float, mx_noise_float, mx_worley_noise_vec2, normalLocal, normalMap, normalView, normalize, positionView, sign, smoothstep, sqrt, step, vec2, vec3 } = T;
+  const { Fn, Loop, abs, clamp, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, length, max, min, mix, mx_cell_noise_float, mx_noise_float, mx_worley_noise_vec2, normalLocal, normalMap, normalView, normalize, positionView, sign, smoothstep, sqrt, step, uniform, uniformArray, vec2, vec3, vec4, mat4 } = T;
   const { u } = knobs, grain3 = G ? noiseTable(G, T) : mx_noise_float;
 
   /* ---------- tools ---------- */
@@ -56,9 +59,37 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
     for (let o = 0, k = 1; o < octaves; o++, k *= 2, a *= rough) { s = s.add(grain3(p.mul(k)).mul(a)); all += a; }
     return s.div(all * 2).add(0.5);
   };
+  /**
+   * Many noises of one place in one loop: each row is [scale, offset, octaves], up to 16 rows. The result gives row i as i(k).
+   * The numbers are those of noise(p.mul(scale).add(offset), octaves).
+   * K: Windows' compiler needs a tenth of a second for each octave it finds in the code. Here it finds one.
+   */
+  const noises = (p, rows) => {
+    const at = [], shares = [[], [], [], []];
+    rows.forEach(([scale, offset, octaves], slot) => {
+      let all = 0;
+      for (let o = 0; o < octaves; o++) all += 0.55 ** o;
+      for (let o = 0; o < octaves; o++) {
+        at.push([scale * 2 ** o, offset * 2 ** o, 0, 0]);
+        shares.forEach((list, k) => list.push([0, 1, 2, 3].map(i => (k * 4 + i === slot ? 0.55 ** o / (all * 2) : 0))));
+      }
+    });
+    const list = rows => uniformArray(rows.map(([x, y, z, w]) => ({ x, y, z, w })), 'vec4'), places = list(at), wide = Math.ceil(rows.length / 4), parts = shares.slice(0, wide).map(list);
+    // K: a count in the code lets the compiler write the loop out again. The fixed end holds the loop if the uniform is wrong.
+    const count = uniform(at.length, 'int');
+    const sums = Fn(() => {
+      const q = vec3(p).toVar(), sum = parts.map(() => vec4(0.5).toVar());
+      Loop({ start: 0, end: min(count, at.length), type: 'int' }, ({ i }) => {
+        const a = places.element(i), g = grain3(q.mul(a.x).add(a.y)).toVar();
+        parts.forEach((part, k) => sum[k].addAssign(part.element(i).mul(g)));
+      });
+      return mat4(...[0, 1, 2, 3].map(k => sum[k] ?? vec4(0)));
+    })().toVar();
+    return i => sums.element(i >> 2)['xyzw'[i & 3]];
+  };
   // 0 at lo and 1 at hi, whichever is greater.
   const ramp = (f, lo, hi) => (lo < hi ? smoothstep(lo, hi, f) : float(1).sub(smoothstep(hi, lo, f)));
-  const cell = (a, b = 0, c = 0) => mx_cell_noise_float(vec3(a, b, c).add(0.5));
+  const cell = (a, b = 0, c = 0) => mx_cell_noise_float(vec3(a, b, c).add(0.5)).toVar();
   // 1 while a detail of this size, in metres, is wider than a pixel.
   const calm = (p, size) => float(1).sub(smoothstep(0.35, 1.1, length(fwidth(p)).div(size)));
   /** The view normal, tipped by a height in metres. */
@@ -131,7 +162,8 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
   /* ---------- the ground ---------- */
   /** Asphalt, from fresh to sun-bleached by the fade knob. off is metres from the lane's middle: tyres polish at 1, grit lies past 3.5, rain stands at 0. */
   const asphalt = ({ p, off }) => {
-    const P = upright(p), flat = P.xy, big = noise(P.mul(0.35), 4), near = calm(p, 0.02).toVar();
+    const P = upright(p), flat = P.xy, near = calm(p, 0.02).toVar();
+    const n = noises(P, [[0.35, 0, 4], [1.1, 0, 3], [1.1, 9, 3], [5, 0, 2], [5, 5, 2], [0.28, 0, 2], [0.5, 0, 2], [1.9, 0, 2], [1.6, 0, 3], [0.55, 0, 3]]), big = n(0);
     // Each of these holds its result: three.js writes the whole call again at each .x and .y.
     const chip = mx_worley_noise_vec2(flat.mul(75)).toVar(), shade = cell(floor(P.x.mul(75)), floor(P.y.mul(75)));
     // Sun and tyres wear the black tar off, and the pale stone shows.
@@ -140,17 +172,17 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
     c = mix(c, aged(vec3(0.105), vec3(0.235, 0.230, 0.220)), mix(float(0.16), ramp(shade, 0.62, 0.95), near).mul(0.6));
     c = mix(c, aged(vec3(0.008), vec3(0.085, 0.083, 0.080)), mix(float(0.25), ramp(chip.x, 0.35, 0.62), near).mul(0.6));
     // Long cracks, and a fine net where the surface is worn. Age spreads the net and straightens it.
-    const wander = flat.add(vec2(noise(P.mul(1.1), 3), noise(P.mul(1.1).add(9), 3)));
-    const long = mx_worley_noise_vec2(wander.mul(0.42)).toVar(), fine = mx_worley_noise_vec2(flat.add(vec2(noise(P.mul(5), 2), noise(P.mul(5).add(5), 2)).mul(float(0.5).sub(u.fade.mul(0.42)))).mul(4.6)).toVar();
-    const worn = smoothstep(0.56, 0.64, noise(P.mul(0.28), 2).add(u.fade.mul(0.16))).mul(max(ramp(off, 0.9, 2), u.fade.mul(0.7)));
-    const crack = max(ramp(long.y.sub(long.x), 0.020, 0.004).mul(ramp(noise(P.mul(0.5), 2), 0.5, 0.62)), ramp(fine.y.sub(fine.x), 0.12, 0.03).mul(worn)).mul(u.cracks).toVar();
+    const wander = flat.add(vec2(n(1), n(2)));
+    const long = mx_worley_noise_vec2(wander.mul(0.42)).toVar(), fine = mx_worley_noise_vec2(flat.add(vec2(n(3), n(4)).mul(float(0.5).sub(u.fade.mul(0.42)))).mul(4.6)).toVar();
+    const worn = smoothstep(0.56, 0.64, n(5).add(u.fade.mul(0.16))).mul(max(ramp(off, 0.9, 2), u.fade.mul(0.7)));
+    const crack = max(ramp(long.y.sub(long.x), 0.020, 0.004).mul(ramp(n(6), 0.5, 0.62)), ramp(fine.y.sub(fine.x), 0.12, 0.03).mul(worn)).mul(u.cracks).toVar();
     c = mix(c, aged(vec3(0.006), vec3(0.048, 0.045, 0.042)), crack.mul(0.85));
     c = mix(c, aged(vec3(0.013, 0.0135, 0.015), vec3(0.112, 0.111, 0.109)), clamp(ramp(abs(off.sub(0.95)), 0.42, 0.05).mul(0.45).mul(u.wear), 0, 1));
-    c = mix(c, aged(vec3(0.005), vec3(0.055, 0.052, 0.049)), clamp(ramp(noise(P.mul(1.9), 2), 0.70, 0.76).mul(ramp(off, 0.8, 1.8)).mul(0.8).mul(u.wear), 0, 1));
-    const edge = ramp(off.add(noise(P.mul(1.6), 3).mul(1.5)), 3.4, 4.0);
+    c = mix(c, aged(vec3(0.005), vec3(0.055, 0.052, 0.049)), clamp(ramp(n(7), 0.70, 0.76).mul(ramp(off, 0.8, 1.8)).mul(0.8).mul(u.wear), 0, 1));
+    const edge = ramp(off.add(n(8).mul(1.5)), 3.4, 4.0);
     c = mix(c, mix(aged(vec3(0.030, 0.028, 0.026), vec3(0.070, 0.066, 0.060)), aged(vec3(0.10, 0.096, 0.09), vec3(0.20, 0.192, 0.178)), cell(floor(P.x.mul(30)), floor(P.y.mul(30)))), edge);
     // Old rain stands in the low middle, and the asphalt round it is damp.
-    const pool = noise(P.mul(0.55), 3).add(u.pools.sub(0.5).mul(0.3)), mid = ramp(off, 1.6, 0.2).mul(smoothstep(0, 0.1, u.pools));
+    const pool = n(9).add(u.pools.sub(0.5).mul(0.3)), mid = ramp(off, 1.6, 0.2).mul(smoothstep(0, 0.1, u.pools));
     const wet = ramp(pool, 0.535, 0.560).mul(mid).toVar(), damp = ramp(pool, 0.44, 0.545).mul(mid).toVar();
     c = mix(mix(c, aged(vec3(0.0065, 0.007, 0.008), vec3(0.038, 0.037, 0.036)), damp.mul(0.72)), aged(vec3(0.010), vec3(0.022)), wet.mul(0.8));
     return {
@@ -166,12 +198,11 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
     c = mix(c, vec3(0.050, 0.036, 0.023), clamp(ramp(noise(P.mul(1.4), 3), 0.45, 0.65).mul(0.65).mul(u.wear), 0, 1));
     return { color: c, roughness: float(1), specular: float(0.08), bump: tip(s.x.mul(-0.018).mul(near)) };
   };
-  /** The earth and moss under short grass. The blades are the host's. */
-  const turf = ({ p }) => {
-    const P = upright(p);
-    let c = mix(vec3(0.030, 0.050, 0.012), vec3(0.070, 0.082, 0.022), ramp(noise(P.mul(0.9), 3), 0.35, 0.65));
-    c = mix(c, vec3(0.040, 0.029, 0.019), clamp(ramp(noise(P.mul(0.25), 3), 0.55, 0.7).mul(u.wear), 0, 1));
-    return { color: mix(c, vec3(0.012, 0.017, 0.006), ramp(noise(P.mul(38), 2), 0.42, 0.62).mul(0.6).mul(calm(p, 0.05))), roughness: float(1), specular: float(0.12) };
+  /** The earth and moss under short grass. The blades are the host's. n: a host with more noises puts the rows of TURF first in its own noises(). */
+  const turf = ({ p, n = noises(upright(p), TURF) }) => {
+    let c = mix(vec3(0.030, 0.050, 0.012), vec3(0.070, 0.082, 0.022), ramp(n(0), 0.35, 0.65));
+    c = mix(c, vec3(0.040, 0.029, 0.019), clamp(ramp(n(1), 0.55, 0.7).mul(u.wear), 0, 1));
+    return { color: mix(c, vec3(0.012, 0.017, 0.006), ramp(n(2), 0.42, 0.62).mul(0.6).mul(calm(p, 0.05))), roughness: float(1), specular: float(0.12) };
   };
 
   /* ---------- leaves ---------- */
@@ -249,7 +280,12 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
       return mix(lampTint(fract(j.mul(31.7)).mul(0.93)), vec3(1, 0.80, 0.55), of.mul(0.6)).mul(step(chance.oneMinus(), h)).mul(dot(o, o).mul(-1.1).div(dot1.mul(dot1)).exp()).mul(power).mul(j.mul(1.1).add(0.45)).mul(twinkle ? twinkle(fract(h.mul(91.7).add(j))) : 1);
     };
     const lod = max(wide.mul(3.2).log2(), 0).toVar(), l0 = floor(lod), k = fract(lod), far = smoothstep(0.22, 0.55, wide).toVar();
-    const stars = mix(points(l0), points(l0.add(1)), k);
+    // K: both sizes run in one loop, so Windows compiles the points once. A count in the code would let it write them out twice.
+    const stars = Fn(() => {
+      const sum = vec3(0).toVar(), from = l0.toVar(), part = k.toVar();
+      Loop({ start: 0, end: min(uniform(2, 'int'), 2), type: 'int' }, ({ i }) => { sum.addAssign(points(from.add(float(i)).toVar()).mul(mix(part.oneMinus(), part, float(i)))); });
+      return sum;
+    })();
     // A balcony sits in shade behind a pale rail.
     const homes = step(0.01, slab), deep = (balcony === null ? step(fract(n.x.div(3)), 0.2) : float(balcony)).mul(homes), rail = deep.mul(band(f.y, float(slab), float(0.42), w.y.mul(0.5)));
     // Each tower has its own glass: green, blue-green, blue or grey. Each pane leans its own way.
@@ -355,5 +391,5 @@ export function makeOutdoor(T, { values, knobs = surfaceKnobs(T, values), G = nu
     const round = normalize(normalize(T.normalViewGeometry).add(sun.mul(0.3)));
     return { ...face, ...(crown && { bump: normalize(mix(face.bump, round, u.leafCrown)) }), color: mix(tone, vec3(0.085, 0.053, 0.025), texel.b), mask };
   };
-  return { set: knobs.set, noise, tip, calm, shingles, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, leafCard, towerWall, ribbedMetal };
+  return { set: knobs.set, noise, noises, tip, calm, shingles, poleTimber, zinc, enamel, wornPaint, siding, shakes, brick, planks, poleWood, asphalt, gravel, turf, leaves, leafCard, towerWall, ribbedMetal };
 }

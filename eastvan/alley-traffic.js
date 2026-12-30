@@ -140,11 +140,11 @@ function oneBus() {
 /** Puts the parked cars and the traffic in the scene. u.lamp is the lamps' level. */
 export function makeTraffic(G, T, scene, head, u) {
   const { attribute, mix, vec4 } = T, flow = makeFlow(head.streets);
-  const look = own => {
-    const c = attribute('color', 'vec3'), fin = attribute('fin', 'vec4'), m = new G.MeshStandardNodeMaterial();
-    return Object.assign(m, { colorNode: vec4(own ? mix(c, attribute('paint', 'vec3'), fin.z) : c, 1), roughnessNode: fin.x, metalnessNode: fin.y, emissiveNode: c.mul(fin.w).mul(u.lamp) });
-  };
-  const paint = look(true), plain = look(false), colour = new G.Color(), at = new G.Vector3(), x = new G.Vector3(), y = new G.Vector3(0, 1, 0), z = new G.Vector3(), up = new G.Vector3(), place = new G.Matrix4();
+  // The bus and the parked cars are copies too, with no paint of their own, so all of them share one shader.
+  const c = attribute('color', 'vec3'), fin = attribute('fin', 'vec4');
+  const paint = Object.assign(new G.MeshStandardNodeMaterial(), { colorNode: vec4(mix(c, attribute('paint', 'vec3'), fin.z), 1), roughnessNode: fin.x, metalnessNode: fin.y, emissiveNode: c.mul(fin.w).mul(u.lamp) });
+  const tinted = (g, n) => { const tint = new G.InstancedBufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('paint', tint); return tint; };
+  const colour = new G.Color(), at = new G.Vector3(), x = new G.Vector3(), y = new G.Vector3(0, 1, 0), z = new G.Vector3(), up = new G.Vector3(), place = new G.Matrix4();
   // A copy that is off the road waits under the ground.
   const away = new G.Matrix4().makeTranslation(0, -4000, 0);
   const add = (g, m, n) => {
@@ -159,13 +159,14 @@ export function makeTraffic(G, T, scene, head, u) {
   };
   const models = Object.fromEntries(KINDS.map(k => [k, oneCar(k)])), sets = {};
   for (const k of KINDS) {
-    const g = models[k].body.clone(), tint = new G.InstancedBufferAttribute(new Float32Array(POOL * 3), 3);
-    g.setAttribute('paint', tint);
+    const g = models[k].body.clone(), tint = tinted(g, POOL);
     sets[k] = { mesh: add(g, paint, POOL), tint, pad: add(models[k].pad.geometry, models[k].pad.material, POOL) };
     sets[k].mesh.name = `traffic ${k}`;
     sets[k].pad.receiveShadow = false;
   }
-  const bus = add(oneBus(), plain, 1);
+  const coachBody = oneBus();
+  tinted(coachBody, 1);
+  const bus = add(coachBody, paint, 1);
   bus.name = 'traffic coach';
 
   // The parked cars never move, so they join into one mesh that casts shadows.
@@ -174,11 +175,14 @@ export function makeTraffic(G, T, scene, head, u) {
     const kind = KINDS[(i * 3 + 1) % KINDS.length], own = colour.set(COATS[Math.floor(rnd() * COATS.length)]).toArray(), g = models[kind].body.clone(), { color, fin } = g.attributes;
     x.set(...p.ahead); up.set(...p.up); z.crossVectors(x, up);
     g.applyMatrix4(place.makeBasis(x, up, z).setPosition(...p.at));
-    for (let k = 0; k < fin.count; k++) { if (fin.getZ(k)) color.setXYZ(k, ...own); fin.setW(k, 0); }
+    for (let k = 0; k < fin.count; k++) { if (fin.getZ(k)) color.setXYZ(k, ...own); fin.setZ(k, 0); fin.setW(k, 0); }
     return g;
   });
   if (still.length) {
-    const mesh = new G.Mesh(mergeGeometries(still), plain);
+    const g = mergeGeometries(still);
+    tinted(g, 1);
+    const mesh = new G.InstancedMesh(g, paint, 1);
+    mesh.setMatrixAt(0, new G.Matrix4());
     Object.assign(mesh, { name: 'parked', castShadow: true, receiveShadow: true, frustumCulled: false });
     scene.add(mesh);
   }
@@ -237,5 +241,5 @@ export function makeTraffic(G, T, scene, head, u) {
     if (bus.visible) bus.instanceMatrix.needsUpdate = true;
   }
   show();
-  return { flow, show, beams: beams.map(b => b.lamp), materials: [paint, plain], hour(h) { flow.busy = busyAt(h); }, run(dt) { flow.run(dt); show(); } };
+  return { flow, show, beams: beams.map(b => b.lamp), materials: [paint], hour(h) { flow.busy = busyAt(h); }, run(dt) { flow.run(dt); show(); } };
 }

@@ -28,3 +28,10 @@ test('flLens() in TSL keeps the numbers of its GLSL', () => {
   const src = readFileSync(new URL('../shared/flare-tsl.ts', import.meta.url), 'utf8');
   for (const n of ['0.55', '0.45', '1.15', '0.8', '0.12', '0.16', '0.28, 0.75', '1.3, 2.8', '33.33', '0.1031']) assert.ok(src.includes(n) && FLARE_LENS.includes(n), n);
 });
+
+test('the lens ghosts stand once in the code, in a loop that Windows does not write out', () => {
+  const src = readFileSync(new URL('../shared/flare-tsl.ts', import.meta.url), 'utf8');
+  assert.equal(src.match(/\biris\(/g).length, 1);
+  assert.equal(src.match(/[^ ] lensGhosts\(/g)?.length ?? 0, 1);
+  assert.match(src, /end: min\(count, rows\.length\)/);
+});
