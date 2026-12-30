@@ -4,6 +4,8 @@ title: 'Green wave: dusk boulevard redesign, two-way'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:greenwave
 created_at: 2026-12-07T02:04:33Z
 updated_at: 2026-12-07T02:28:29Z
 parent: stimming-ke8w

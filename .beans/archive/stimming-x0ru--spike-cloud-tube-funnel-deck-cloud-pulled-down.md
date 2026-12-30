@@ -4,6 +4,8 @@ title: 'Spike: Cloud tube funnel (deck cloud pulled down)'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T06:49:00Z
 updated_at: 2026-11-17T07:13:27Z
 parent: stimming-dwwg

@@ -3,6 +3,8 @@
 title: 'Oscilloscope: zombies codeword plays Graze the Roof'
 status: completed
 type: task
+tags:
+    - toy:scope
 created_at: 2026-11-23T23:25:29Z
 updated_at: 2026-11-23T23:25:29Z
 ---

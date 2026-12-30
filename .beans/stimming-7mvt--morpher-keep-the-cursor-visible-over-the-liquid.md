@@ -4,6 +4,8 @@ title: 'Morpher: keep the cursor visible over the liquid'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:morpher
 created_at: 2026-12-20T21:03:45Z
 updated_at: 2026-12-20T21:04:21Z
 ---

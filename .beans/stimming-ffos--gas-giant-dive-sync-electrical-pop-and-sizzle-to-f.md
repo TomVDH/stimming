@@ -4,6 +4,8 @@ title: 'Gas giant dive: sync electrical pop and sizzle to failure'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:22:59Z
 updated_at: 2026-12-21T19:25:59Z
 ---

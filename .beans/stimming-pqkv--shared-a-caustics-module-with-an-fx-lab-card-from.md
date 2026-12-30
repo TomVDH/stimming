@@ -4,6 +4,8 @@ title: 'Shared: a caustics module with an FX lab card, from Caustic pool'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:53Z
 updated_at: 2026-12-24T05:46:04Z
 parent: stimming-nrme

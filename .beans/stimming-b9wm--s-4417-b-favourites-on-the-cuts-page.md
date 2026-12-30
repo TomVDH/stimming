@@ -4,6 +4,8 @@ title: 'S 4417 b: favourites on the cuts page'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-24T09:44:47Z
 updated_at: 2026-12-24T10:04:58Z
 parent: stimming-xznd

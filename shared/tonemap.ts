@@ -31,7 +31,9 @@ const hill = (x: number) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729
 export const agxFit = (x: number) => ((((((15.5 * x - 40.14) * x + 31.96) * x - 6.868) * x + 0.4298) * x + 0.1191) * x) - 0.00232;
 /** AgX's contrast curve itself: a line through the pivot that bends into 0 and 1. */
 export function agxSigmoid(x: number, at: number, level: number, slope: number, toe: number, shoulder: number): number {
-  const up = x >= at, power = up ? shoulder : toe, run = slope * (up ? 1 - at : at), room = up ? 1 - level : level;
+  const up = x >= at, power = up ? shoulder : toe, room = up ? 1 - level : level;
+  // A run at or under the room has no curve: the slope there stays just above it.
+  const run = Math.max(room * 1.01, slope * (up ? 1 - at : at));
   const scale = run / ((run / room) ** power - 1) ** (1 / power), t = slope * Math.abs(x - at) / scale;
   return level + (up ? 1 : -1) * scale * t / (1 + t ** power) ** (1 / power);
 }

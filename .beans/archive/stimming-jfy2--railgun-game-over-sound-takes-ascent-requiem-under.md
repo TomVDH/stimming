@@ -3,6 +3,8 @@
 title: 'Railgun: game-over sound takes (Ascent, Requiem, Undertow)'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-15T05:57:04Z
 updated_at: 2026-11-16T08:40:00Z
 parent: stimming-f793

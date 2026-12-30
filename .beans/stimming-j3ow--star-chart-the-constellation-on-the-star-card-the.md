@@ -3,6 +3,8 @@
 title: 'Star Chart: the constellation on the star card, the object lit'
 status: in-progress
 type: feature
+tags:
+    - toy:starchart
 created_at: 2026-12-06T20:58:15Z
 updated_at: 2026-12-06T20:58:15Z
 ---

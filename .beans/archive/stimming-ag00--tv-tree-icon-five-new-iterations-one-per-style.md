@@ -3,6 +3,8 @@
 title: 'TV tree icon: five new iterations, one per style'
 status: completed
 type: task
+tags:
+    - toy:tvtree
 created_at: 2026-11-03T21:35:01Z
 updated_at: 2026-11-03T21:35:01Z
 ---

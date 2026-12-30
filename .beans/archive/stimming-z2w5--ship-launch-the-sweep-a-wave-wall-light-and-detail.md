@@ -3,6 +3,8 @@
 title: 'Ship launch: the sweep, a wave wall, light and detail'
 status: completed
 type: task
+tags:
+    - toy:shiplaunch
 created_at: 2026-11-23T20:55:47Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-y9pf

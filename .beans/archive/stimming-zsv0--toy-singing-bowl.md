@@ -3,6 +3,8 @@
 title: 'Toy: Singing bowl'
 status: completed
 type: feature
+tags:
+    - toy:bowl
 created_at: 2026-11-16T08:33:43Z
 updated_at: 2026-11-27T07:19:52Z
 ---

@@ -4,6 +4,8 @@ title: 'Dépanneur: a forlorn shop in fog for the menu icon'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T22:05:45Z
 updated_at: 2026-12-22T22:33:58Z
 parent: stimming-sayr

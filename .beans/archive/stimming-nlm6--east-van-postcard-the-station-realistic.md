@@ -4,6 +4,8 @@ title: 'East Van postcard: the station, realistic'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T06:11:52Z
 updated_at: 2026-11-15T06:50:28Z
 parent: stimming-guw5

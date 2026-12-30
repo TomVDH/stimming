@@ -1,6 +1,6 @@
 // Picture chain: one system for the passes between the scene and the screen.
 // It draws nothing and it imports no effect: a toy joins only the modules it made.
-// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/guides/shader-bench.md.
+// Standard: docs/standards/shared-fx.md, Systems. Guide: docs/reference/shader-bench.md.
 //
 //   const pic = makePicture({ from: env, camera });      // env: the scene's Sky and weather. Or day and weather.
 //   pic.join({ film, lens: flares, post3: grade });      // any subset of PICTURE.modules

@@ -4,6 +4,8 @@ title: 'East Van alley: visible cross streets with traffic'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-12-27T23:32:58Z
 updated_at: 2026-12-27T23:45:05Z
 parent: stimming-fyt4

@@ -4,6 +4,8 @@ title: 'S 4417 b: draw the early Astra spiral into the live eye only'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T06:37:25Z
 updated_at: 2026-12-27T06:48:16Z
 parent: stimming-xznd

@@ -4,6 +4,8 @@ title: 'Volcano: the broken mountain'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T11:42:52Z
 updated_at: 2026-12-25T11:53:08Z
 parent: stimming-xexs

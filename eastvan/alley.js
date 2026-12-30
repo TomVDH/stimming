@@ -13,6 +13,7 @@ import { leafMap, shingleMaps } from '../shared/surfaces-outdoor.js';
 import { makeCar } from '../shared/vehicles/car.js';
 import { loadCompact } from '../shared/vehicles/compactnear.js';
 import { makeCompact } from '../shared/vehicles/compact-tsl.js';
+import { lampLoop, loopLights, softTaps } from '../shared/lightloop-tsl.js';
 import { makeReflectionProbe } from '../shared/reflectprobe-tsl.js';
 import { makePaints } from './alley-paints.js';
 import { makeTraffic } from './alley-traffic.js';
@@ -208,6 +209,26 @@ export function pickSpot(places, pick = null) {
   return n & 1 ? { ...spot, ahead: spot.ahead.map(v => -v) } : spot;
 }
 
+/** A row of pixels with a colour for each bearing. colour(d) takes a level direction. */
+function bearingRow(renderer, colour, width = 1536) {
+  const { Fn, atan, uv, texture, vec2, vec3, vec4 } = TSL;
+  // The sky map is as wide, so its pixels fall on these.
+  const target = new THREE.RenderTarget(width, 1, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
+  const look = new THREE.NodeMaterial(), quad = new THREE.QuadMesh(look);
+  look.fragmentNode = Fn(() => { const a = uv().x.sub(0.5).mul(Math.PI * 2).toVar(); return vec4(colour(vec3(a.sin(), 0, a.cos().negate())), 1); })();
+  return {
+    at: d => texture(target.texture, vec2(atan(d.x, d.z.negate()).div(Math.PI * 2).add(0.5), 0.5)).level(0).rgb,
+    draw() {
+      const was = renderer.getRenderTarget(), mrt = renderer.getMRT();
+      renderer.setMRT(null);
+      renderer.setRenderTarget(target);
+      quad.render(renderer);
+      renderer.setRenderTarget(was);
+      renderer.setMRT(mrt);
+    },
+  };
+}
+
 // The sedan's reflections: the eye's height over the ground, and half the lane, in metres.
 const PROBE_UP = 0.9, LANE_HALF = 3.6;
 
@@ -241,6 +262,7 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   const { Fn, cameraPosition, dot, exp, float, fog, length, max, mix, normalize, positionWorld, screenUV, smoothstep, uniform, vec3, vec4 } = TSL;
   // Without its model file the sedan keeps a simpler body.
   const [data, shingles, sprigs] = await Promise.all([readScene(url), shingleMaps(THREE, TSL, renderer), leafMap(THREE, TSL, 'sprigs'), loadCompact().catch(() => {})]), { head } = data;
+  renderer.lighting = loopLights(THREE);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(46, 1.6, 0.1, 90000);
   const vec = () => uniform(new THREE.Vector3(...head.sun));
   // night and stars are levels in scene light, so they hold their place on the screen.
@@ -273,10 +295,16 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   ball.renderOrder = -1;
   ball.frustumCulled = false;
   scene.add(ball);
+  // The sedan stands first, so its shader is written first.
+  // K: three.js puts the numbers of the lights in another order in the first shader, and the reflections would build that one again. They leave the sedan out.
+  const front = new THREE.Group();
+  scene.add(front);
   // Low air between here and the hills, per km. The sky map does not hold it.
   // A second layer lies on the low ground, so streets and rail yards fade before the towers over them.
   const thick = u.air.add((AIR_KM.gas[0] + AIR_KM.gas[1] + AIR_KM.gas[2]) / 3).add(S.hazeMean(cameraPosition, positionWorld, u.lowTop).mul(u.low));
-  scene.fogNode = fog(horizon(normalize(positionWorld.sub(cameraPosition))), float(1).sub(exp(length(positionWorld.sub(cameraPosition)).div(-1000).mul(thick))));
+  // K: the horizon's colour changes with the bearing only. One row of pixels holds it, so no material takes seven pictures and the night sky along.
+  const row = bearingRow(renderer, horizon);
+  scene.fogNode = fog(row.at(positionWorld.sub(cameraPosition)), float(1).sub(exp(length(positionWorld.sub(cameraPosition)).div(-1000).mul(thick))));
 
   // The fill: the sky above, and pale ground below.
   const room = new THREE.Scene();
@@ -298,30 +326,36 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   room.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), roomLook(street, 1)));
   const pmrem = new THREE.PMREMGenerator(renderer);
 
-  const sun = new THREE.DirectionalLight(0xffffff, 1);
+  const lamps = hangLamps(head.places), sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { near: 1, far: 1200 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
+  softTaps(TSL, sun.shadow, ...lamps.filter(l => l.castShadow).map(l => l.shadow));
   const csm = new CSMShadowNode(sun, { cascades: 3, maxFar: 420, mode: 'practical', lightMargin: 260 });
   sun.shadow.shadowNode = csm;
   // The clouds' own shadow lies on the land.
   sun.colorNode = u.keyC.mul(mix(1, deck.shade(positionWorld), u.cloud));
   scene.add(sun, sun.target);
 
-  const lamps = hangLamps(head.places);
   // Each light costs time in every pixel, so the far corner lamps light the cross streets only.
   const corners = lamps.filter(l => l.name.startsWith('lamp corner'));
   for (const l of lamps) if (corners.includes(l)) { l.updateMatrixWorld(); l.target.updateMatrixWorld(); } else scene.add(l, l.target);
   // The far lamps and the far windows twinkle in one air.
   const airy = farLightKnobs(TSL), twinkle = makeTwinkle(TSL, airy);
   const paints = makePaints(THREE, TSL, head.materials, u, surfaces, { twinkle, shingles, sprigs }), traffic = makeTraffic(THREE, TSL, scene, head, u);
-  const crossLight = TSL.lights([sun, ...lamps.filter(l => l.name === 'lamp street 1'), ...corners, ...traffic.beams]);
+  const crossLight = lampLoop([sun, ...lamps.filter(l => l.name.startsWith('lamp street')), ...corners, ...traffic.beams]);
+  // K: three.js sorts the numbers in a shader by the age of their nodes. The scene's lamps start here too, so the cross street gets the lane's own shaders.
+  renderer.lighting.getNode(scene).setLights([sun, ...lamps.filter(l => !corners.includes(l))]);
+  // A material's own lights ignore the pass. The pre-pass has its light off, and these lights would still fill its shaders.
+  Object.defineProperty(crossLight, 'hasLights', { get: () => renderer.lighting.enabled && crossLight.getLights().length > 0 });
   Object.assign(paints, { road: paints.asphalt.clone(), walk: paints.paint.clone() });
   for (const m of [paints.road, paints.walk, ...traffic.materials]) m.lightsNode = crossLight;
   const put = (g, m, shade = true) => {
-    const mesh = new THREE.Mesh(g, m);
+    // The leaves that stand still are one copy, so they share the shader of the plants.
+    const mesh = m === paints.leaf ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m);
+    if (mesh.isInstancedMesh) mesh.setMatrixAt(0, new THREE.Matrix4());
     mesh.castShadow = shade;
     mesh.receiveShadow = true;
     scene.add(mesh);
@@ -343,7 +377,10 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
   put(joinLand(data, head.smooth), paints.ground, false).name = 'land';
   const car = greenSedan(rig);
   const sedan = rig ? sedanMotion(car, scene.getObjectByName('asphalt/').geometry, head.lane.ahead, springs) : null;
-  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)), inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
+  scene.add(inSet('pickup', stand(agedPickup(paints.coat), head.places.pickup)));
+  // K: the first lit shader of a page is written in an order of its own, so the paint takes that place: no other part shares its shader.
+  car.group.traverse(part => { if (part.material === car.body) part.renderOrder = -0.5; });
+  front.add(inSet('sedan', sedan?.root ?? stand(car.group, pickSpot(head.places, spot))));
   const { coats } = car;
   // The cabin's lining and dials glow a little to stand for daylight, so the glow follows the sun.
   const cabin = [...coats].filter(m => m.emissive.getHex()).map(m => [m, m.emissiveIntensity]);
@@ -448,6 +485,8 @@ export async function makeAlley(renderer, url, { surfaces, spot = null, springs,
       const colours = [...data.take(Uint8Array, kind)].flatMap(k => kinds[k]), sorts = [...data.take(Uint8Array, kind)], powers = [...data.take(Uint8Array, power)].map((v, i) => v / 20 * 4 ** (((i * 0.7548776662) % 1) - 0.5)), pulses = sorts.map(k => +(k === 4));
       return makeFarLights(THREE, TSL, { spots: unpack(data, spots), colours, powers, pulses, depth, knobs: airy, peek: 5, gain: 3.2, poolGain: 0.045, through: p => exp(length(p.sub(cameraPosition)).div(-1000).mul(u.air.add(S.hazeMean(cameraPosition, p, u.lowTop).mul(u.low)))) });
     },
+    /** Draws the far air's colour again. Call it before each frame. */
+    drawHaze: row.draw,
     /** Draws the fill light again, for clouds that moved. */
     fill() {
       env = pmrem.fromScene(room, 0, 0.1, 100, { renderTarget: env });

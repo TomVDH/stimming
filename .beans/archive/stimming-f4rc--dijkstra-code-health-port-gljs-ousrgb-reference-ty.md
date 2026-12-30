@@ -4,6 +4,8 @@ title: 'Dijkstra: code-health port (gl.js, ouSrgb reference, type check, toy doc
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:dijkstra
 created_at: 2026-11-16T08:19:47Z
 updated_at: 2026-11-16T09:29:03Z
 parent: stimming-3s8z

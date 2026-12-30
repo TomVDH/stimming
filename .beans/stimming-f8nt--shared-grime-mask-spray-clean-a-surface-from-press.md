@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - shelf:link
+    - toy:drone
 created_at: 2026-12-18T18:47:59Z
 updated_at: 2026-12-18T19:02:47Z
 parent: stimming-vk1p

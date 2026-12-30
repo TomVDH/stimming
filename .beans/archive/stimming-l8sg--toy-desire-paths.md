@@ -3,6 +3,8 @@
 title: 'Toy: Desire paths'
 status: completed
 type: feature
+tags:
+    - toy:desirepaths
 created_at: 2026-11-23T10:25:18Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

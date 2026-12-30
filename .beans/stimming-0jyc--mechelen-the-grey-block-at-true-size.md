@@ -4,6 +4,8 @@ title: 'Mechelen: the grey block at true size'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-26T23:31:25Z
 updated_at: 2026-12-27T00:06:58Z
 parent: stimming-oz7v

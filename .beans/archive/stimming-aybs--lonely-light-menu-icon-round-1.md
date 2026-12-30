@@ -4,6 +4,8 @@ title: 'Lonely light: menu icon round 1'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:crossroads
 created_at: 2026-12-07T06:24:42Z
 updated_at: 2026-12-07T06:33:02Z
 parent: stimming-eaqa

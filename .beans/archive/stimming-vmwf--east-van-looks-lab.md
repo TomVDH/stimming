@@ -3,6 +3,8 @@
 title: East Van looks lab
 status: completed
 type: spike
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:15:19Z
 updated_at: 2026-11-10T10:15:19Z
 parent: stimming-guw5

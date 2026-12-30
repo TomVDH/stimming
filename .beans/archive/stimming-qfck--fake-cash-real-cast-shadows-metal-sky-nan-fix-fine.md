@@ -4,6 +4,8 @@ title: 'Fake Cash: real cast shadows, Metal sky NaN fix, fine foil/window shadin
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-11-26T18:19:27Z
 updated_at: 2026-11-26T19:17:18Z
 ---

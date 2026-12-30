@@ -4,6 +4,8 @@ title: 'Gas giant dive: darker enclosed wind at cloud edges'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:25:11Z
 updated_at: 2026-12-21T18:27:52Z
 ---

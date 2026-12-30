@@ -3,6 +3,8 @@
 title: 'Deep Field: an egg per object'
 status: todo
 type: task
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T08:34:47Z
 updated_at: 2026-12-07T08:34:47Z
 parent: stimming-g1wh

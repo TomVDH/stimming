@@ -4,6 +4,8 @@ title: 'Zena: emblem (A) and the Lab menu tile'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:drone
 created_at: 2026-11-17T22:40:07Z
 updated_at: 2026-11-17T22:43:39Z
 parent: stimming-vk1p

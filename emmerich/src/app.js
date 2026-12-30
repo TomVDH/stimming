@@ -2,6 +2,7 @@
 // Patches three before any material builds.
 import './view/threepatch.js';
 import * as THREE from 'three/webgpu';
+import { forceGL } from '../../shared/backend.js';
 import { createRenderer, showBanner } from './view/renderer.js';
 import { installHooks } from './hooks.js';
 import { buildWorld, tickWorld } from './sim/world.js';
@@ -86,7 +87,7 @@ const loader = createLoader();
 app.loader = loader;
 let r;
 try {
-  r = await loader.step('Waking the graphics card', 0.15, () => createRenderer(document.getElementById('view'), { tier: app.tier, debug: params.get('debug') !== '0', webgl: params.has('webgl') }));
+  r = await loader.step('Waking the graphics card', 0.15, () => createRenderer(document.getElementById('view'), { tier: app.tier, debug: params.get('debug') !== '0', webgl: params.has('webgl') || forceGL(location.search, navigator.userAgent) }));
 } catch (e) {
   loader.fail(e);
   throw e;

@@ -10,6 +10,7 @@ tags:
     - shelf:main
     - tier:t3
     - score:11
+    - toy:pins
 created_at: 2026-12-08T05:20:46Z
 updated_at: 2026-12-08T05:20:46Z
 parent: stimming-hnsm

@@ -4,6 +4,8 @@ title: 'Spike: Swiss open data for the Train Ride landscape'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-10T07:59:37Z
 updated_at: 2026-11-10T08:01:54Z
 parent: stimming-6z3j

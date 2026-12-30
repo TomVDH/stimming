@@ -4,6 +4,8 @@ title: 'Dépanneur: storms roll in and die down by themselves'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T01:47:18Z
 updated_at: 2026-12-28T23:19:11Z
 parent: stimming-sayr

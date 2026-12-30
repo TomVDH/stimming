@@ -4,6 +4,8 @@ title: 'Planetarium: Mimas, a sub-view of Saturn'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T06:22:24Z
 updated_at: 2026-12-08T07:03:03Z
 parent: stimming-f492

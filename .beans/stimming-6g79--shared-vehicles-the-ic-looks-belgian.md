@@ -4,6 +4,8 @@ title: 'Shared vehicles: the IC looks Belgian'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T19:39:00Z
 updated_at: 2026-12-25T00:55:56Z
 parent: stimming-walm

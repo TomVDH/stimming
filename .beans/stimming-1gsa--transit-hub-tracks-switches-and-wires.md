@@ -4,6 +4,8 @@ title: 'Transit hub: tracks, switches and wires'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T11:20:42Z
 updated_at: 2026-12-24T11:24:53Z
 parent: stimming-walm

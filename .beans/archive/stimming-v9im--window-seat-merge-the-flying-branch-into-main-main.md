@@ -3,6 +3,8 @@
 title: 'Window seat: merge the flying branch into main, main''s wing work kept'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-15T10:22:33Z
 updated_at: 2026-11-15T10:22:33Z
 parent: stimming-w1nd

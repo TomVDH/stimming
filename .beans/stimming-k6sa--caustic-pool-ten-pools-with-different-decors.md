@@ -3,6 +3,8 @@
 title: 'Caustic pool: ten pools with different decors'
 status: draft
 type: task
+tags:
+    - toy:pool
 created_at: 2026-12-24T05:19:54Z
 updated_at: 2026-12-24T05:19:54Z
 parent: stimming-nrme

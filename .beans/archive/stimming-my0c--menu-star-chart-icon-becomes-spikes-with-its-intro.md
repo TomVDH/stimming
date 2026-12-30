@@ -4,6 +4,8 @@ title: 'Menu: Star Chart icon becomes Spikes, with its intro emblem'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:47:56Z
 updated_at: 2026-12-07T02:43:55Z
 ---

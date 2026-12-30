@@ -4,6 +4,9 @@ title: 'Ship launch and Fireworks: the split map for shared FX'
 status: in-progress
 type: spike
 priority: normal
+tags:
+    - toy:shiplaunch
+    - toy:fireworks
 created_at: 2026-12-07T00:40:48Z
 updated_at: 2026-12-07T00:53:11Z
 parent: stimming-3s8z

@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - stimming-sluc
+    - toy:observatory
 created_at: 2026-12-27T00:20:54Z
 updated_at: 2026-12-27T00:44:19Z
 parent: stimming-wqq9

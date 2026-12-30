@@ -3,6 +3,8 @@
 title: 'Sorting sounds: move to the main shelf'
 status: completed
 type: chore
+tags:
+    - toy:sorting
 created_at: 2026-11-23T20:11:37Z
 updated_at: 2026-11-23T20:11:37Z
 parent: stimming-98c1

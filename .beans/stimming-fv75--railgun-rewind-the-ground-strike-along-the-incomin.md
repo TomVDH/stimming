@@ -4,6 +4,8 @@ title: 'Railgun: rewind the ground strike along the incoming path'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T10:11:54Z
 updated_at: 2026-12-20T10:13:46Z
 parent: stimming-5djl

@@ -4,6 +4,8 @@ title: 'Tornado alley: icon rounds (spike tornado-1 to 3)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T18:31:40Z
 updated_at: 2026-11-17T19:31:13Z
 parent: stimming-dwwg

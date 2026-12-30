@@ -3,6 +3,9 @@
 title: 'Menu: Lab tiles for Interchange trails, Hump yard and Green wave'
 status: completed
 type: task
+tags:
+    - toy:humpyard
+    - toy:greenwave
 created_at: 2026-11-23T22:17:05Z
 updated_at: 2026-11-27T07:19:52Z
 ---

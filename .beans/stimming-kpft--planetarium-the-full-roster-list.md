@@ -4,6 +4,8 @@ title: 'Planetarium: the full roster list'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T02:32:37Z
 updated_at: 2026-12-07T02:35:04Z
 parent: stimming-f492

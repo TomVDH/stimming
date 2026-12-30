@@ -4,6 +4,8 @@ title: 'Dépanneur: mistier windows, stronger glow, varied foot traffic and visi
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T20:40:24Z
 updated_at: 2026-12-22T20:51:50Z
 parent: stimming-sayr

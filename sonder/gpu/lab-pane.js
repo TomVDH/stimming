@@ -2,7 +2,7 @@
 // Sonder lab: the camera's wet pane as TSL beside the WebGL original.
 // The original is createWetGlassSim on raw WebGL2; no second page is needed.
 // Both sides get the same frame, the same weather and the same random run.
-// Query: ?gl forces WebGL2 on the TSL side, ?size=<width>, ?steps=<frames>, ?wind=<m/s>, ?fog=, ?rain=.
+// Query: ?gl forces WebGL2 on the TSL side, ?size=<width>, ?steps=<frames>, ?wind=<m/s>, ?fog=, ?rain=, ?lod.
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { createWetGlassSim } from '../../shared/wetglass-sim.js';
@@ -81,6 +81,11 @@ function original(canvas, bytes) {
   gl.bindTexture(gl.TEXTURE_2D, sharp);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+  // ?lod reads the frame at level 0, as the TSL side does.
+  if (q.has('lod')) {
+    const src = gl.shaderSource.bind(gl);
+    gl.shaderSource = (s, c) => src(s, c.replace(/texture\((uSharp|uSoft), (uv \+ dl \* [0-9.]+|luv|ruv)\)/g, 'textureLod($1, $2, 0.0)'));
+  }
   const pane = sim();
   pane.init(gl);
   pane.finish();

@@ -4,6 +4,8 @@ title: 'Gas giant dive: pulse master alarm and hold it a little longer'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:35:50Z
 updated_at: 2026-12-21T19:37:13Z
 ---

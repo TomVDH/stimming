@@ -4,6 +4,8 @@ title: 'Tornado alley: Window, rain, bokeh and grain Dev rows'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T08:02:33Z
 updated_at: 2026-11-17T08:13:58Z
 parent: stimming-dwwg

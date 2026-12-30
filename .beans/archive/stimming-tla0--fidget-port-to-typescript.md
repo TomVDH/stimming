@@ -4,6 +4,8 @@ title: 'Fidget: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fidget
 created_at: 2026-12-01T06:06:59Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z

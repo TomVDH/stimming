@@ -4,6 +4,8 @@ title: 'Toy: Comet tail'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:comet
 created_at: 2026-12-13T10:24:06Z
 updated_at: 2026-12-13T12:17:04Z
 ---

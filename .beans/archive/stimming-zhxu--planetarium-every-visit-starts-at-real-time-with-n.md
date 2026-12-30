@@ -3,6 +3,8 @@
 title: 'Planetarium: every visit starts at real time, with no filter and no camera'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:53:08Z
 updated_at: 2026-12-07T07:53:08Z
 parent: stimming-f492

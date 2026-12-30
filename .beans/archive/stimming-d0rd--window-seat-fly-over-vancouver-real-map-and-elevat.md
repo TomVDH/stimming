@@ -4,6 +4,8 @@ title: 'Window seat: fly over Vancouver (real map and elevation, ocean shader se
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T10:27:43Z
 updated_at: 2026-11-15T18:19:58Z
 ---

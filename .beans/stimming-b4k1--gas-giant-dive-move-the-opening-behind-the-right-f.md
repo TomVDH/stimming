@@ -4,6 +4,8 @@ title: 'Gas giant dive: move the opening behind the right flank and align funnel
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T03:23:46Z
 updated_at: 2026-12-21T03:28:58Z
 parent: stimming-iyp7

@@ -1,7 +1,7 @@
 # Compact sedan: the Blender model
 
 The source of the green compact sedan of the shared vehicles (`shared/vehicles/`, kind `compact`). Bean: `stimming-9qdv`.
-The model is now a project of its own outside this repository, so `compact-sedan.blend` and the builders here are the state of 2026-12-26.
+The model is now a project of its own in Tom's Proton Drive (with its studio and engine sound), so `compact-sedan.blend` and the builders here are the state of 2026-12-26.
 The toys draw level 1 of the newer export of 2026-12-28, 15:53 (sharper tail, worn tan cabin, parts below the car, and a lip over the dials that tilts up): step 6 packs it as `shared/vehicles/compactnear/level1.js`, and `shared/vehicles/car.ts` loads that file on a page with the rare car.
 `shared/vehicles/car.ts` holds the code for this model's coats, lamps, cabin and rear plate. The older mesh in `shared/vehicles/compact.ts` is what the car has when the file does not load.
 

@@ -4,6 +4,8 @@ title: 'Transit hub: shade falls on the vehicles'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-24T19:05:44Z
 updated_at: 2026-12-24T19:07:04Z
 parent: stimming-vr8w

@@ -3,6 +3,8 @@
 title: 'Lava lamp icon: ring base and cap'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-10T17:17:09Z
 updated_at: 2026-11-10T17:17:09Z
 ---

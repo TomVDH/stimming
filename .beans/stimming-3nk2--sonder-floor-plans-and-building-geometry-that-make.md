@@ -4,6 +4,8 @@ title: 'Sonder: floor plans and building geometry that make sense'
 status: in-progress
 type: task
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:04:24Z
 updated_at: 2026-12-17T18:45:58Z
 parent: stimming-msj1

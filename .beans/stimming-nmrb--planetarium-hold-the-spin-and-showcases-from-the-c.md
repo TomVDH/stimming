@@ -3,6 +3,8 @@
 title: 'Planetarium: hold the spin and showcases from the cards, for every world'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:31Z
 updated_at: 2026-12-08T02:36:31Z
 parent: stimming-f492

@@ -4,6 +4,8 @@ title: 'Star Chart: pair 7, VY CMa''s nebula; V838 Mon''s light echo'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:02:31Z
 updated_at: 2026-12-07T06:08:10Z
 parent: stimming-e35i

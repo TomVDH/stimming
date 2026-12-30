@@ -4,6 +4,8 @@ title: 'Salmon run: a coastal creek on a real flow solve'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:salmonrun
 created_at: 2026-11-29T17:29:35Z
 updated_at: 2026-11-29T20:44:55Z
 ---

@@ -4,6 +4,8 @@ title: 'Window seat: the rocket stays visible to its end'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-12-23T06:45:06Z
 updated_at: 2026-12-23T07:16:33Z
 parent: stimming-ontp

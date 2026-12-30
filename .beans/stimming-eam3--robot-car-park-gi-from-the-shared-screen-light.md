@@ -3,6 +3,8 @@
 title: 'Robot car park: GI from the shared screen light'
 status: todo
 type: task
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:55:06Z
 updated_at: 2026-12-23T11:55:06Z
 parent: stimming-i9j0

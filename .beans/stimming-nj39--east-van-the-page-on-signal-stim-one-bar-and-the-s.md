@@ -4,6 +4,8 @@ title: 'East Van: the page on Signal Stim: one bar, and the shared Dev sheet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T01:01:50Z
 updated_at: 2026-12-28T01:24:00Z
 parent: stimming-fyt4

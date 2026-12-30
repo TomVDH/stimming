@@ -4,6 +4,8 @@ title: 'Sonder: bedrooms in many kinds, and rooms that place their pieces by num
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T22:03:51Z
 updated_at: 2026-12-18T22:09:11Z
 parent: stimming-yl9h

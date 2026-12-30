@@ -1,6 +1,6 @@
 // The shop's printed matter, painted once at opening.
 import { CanvasTexture, DoubleSide, Group, MeshStandardMaterial, MeshStandardNodeMaterial, NoColorSpace, PlaneGeometry, SRGBColorSpace, TextureLoader, type Node, type Texture } from 'three/webgpu';
-import { mix, texture, vec3 } from 'three/tsl';
+import { mix, texture, uniform, vec3 } from 'three/tsl';
 import { fitPrint, type Print, type Slot } from '../posters.ts';
 import { M, flipped, live, put } from './kit.ts';
 
@@ -268,7 +268,8 @@ export function advert(g: Group, slot: Slot) {
 /** The back of a sheet on the glass: pale paper, and a ghost of the print. k darkens it: the tubes stand close. */
 export function paperBack(map: Texture, k = .42) {
   const m = new MeshStandardNodeMaterial({ roughness: .85 });
-  m.colorNode = mix(vec3(.5, .45, .37), texture(map).rgb, .3).mul(k) as unknown as Node<'vec3'>;
+  // K: k is a uniform, so all sheets share one shader.
+  m.colorNode = mix(vec3(.5, .45, .37), texture(map).rgb, .3).mul(uniform(k)) as unknown as Node<'vec3'>;
   return m;
 }
 

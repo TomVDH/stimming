@@ -4,6 +4,8 @@ title: 'Gas giant dive: muffled stereo pod acoustics'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T18:18:45Z
 updated_at: 2026-12-21T18:19:50Z
 ---

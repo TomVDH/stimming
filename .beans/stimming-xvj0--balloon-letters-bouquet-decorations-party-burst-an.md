@@ -4,6 +4,8 @@ title: 'Balloon Letters: bouquet, decorations, party burst and material polish'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-12-20T21:21:36Z
 updated_at: 2026-12-20T21:28:51Z
 ---

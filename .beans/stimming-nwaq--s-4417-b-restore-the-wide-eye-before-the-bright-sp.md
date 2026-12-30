@@ -4,6 +4,8 @@ title: 'S 4417 b: restore the wide eye before the bright spiral'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-27T06:52:48Z
 updated_at: 2026-12-27T06:53:33Z
 parent: stimming-xznd

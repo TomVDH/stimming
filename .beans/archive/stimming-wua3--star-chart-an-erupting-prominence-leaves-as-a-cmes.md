@@ -4,6 +4,8 @@ title: 'Star Chart: an erupting prominence leaves as a CME''s core'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:53:35Z
 updated_at: 2026-12-06T23:00:11Z
 parent: stimming-e35i

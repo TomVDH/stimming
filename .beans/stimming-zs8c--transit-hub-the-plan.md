@@ -4,6 +4,8 @@ title: 'Transit hub: the plan'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T11:45:57Z
 updated_at: 2026-12-23T11:48:33Z
 parent: stimming-vr8w

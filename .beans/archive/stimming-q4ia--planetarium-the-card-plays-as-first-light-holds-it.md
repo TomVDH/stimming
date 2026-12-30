@@ -3,6 +3,8 @@
 title: 'Planetarium: the card plays as First light holds its last frame'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T02:36:15Z
 updated_at: 2026-12-08T02:36:15Z
 parent: stimming-aenj

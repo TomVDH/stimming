@@ -4,6 +4,8 @@ title: 'Toy: Fireworks'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-11-08T10:06:54Z
 updated_at: 2026-11-09T21:10:57Z
 ---

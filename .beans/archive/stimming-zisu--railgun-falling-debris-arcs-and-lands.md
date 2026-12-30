@@ -4,6 +4,8 @@ title: 'Railgun: falling debris arcs and lands'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-15T08:19:40Z
 updated_at: 2026-11-15T08:39:59Z
 parent: stimming-f793

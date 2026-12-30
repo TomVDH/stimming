@@ -4,6 +4,8 @@ title: 'Toy: Oil slick'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:oilslick
 created_at: 2026-11-08T10:58:46Z
 updated_at: 2026-11-27T07:19:52Z
 ---

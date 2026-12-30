@@ -3,6 +3,8 @@
 title: 'Car wash: wider seat view, mouse sway, new water and foam on the glass'
 status: completed
 type: task
+tags:
+    - toy:carwash
 created_at: 2026-11-22T19:07:07Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-auj3

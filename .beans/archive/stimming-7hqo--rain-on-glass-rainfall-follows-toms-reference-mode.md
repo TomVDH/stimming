@@ -4,6 +4,8 @@ title: 'Rain on glass: rainfall follows Tom''s reference model'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T20:41:12Z
 updated_at: 2026-11-03T20:44:22Z
 parent: stimming-848s

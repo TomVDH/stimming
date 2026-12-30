@@ -3,6 +3,8 @@
 title: 'Bismuth: gl.js reference port (shared/gl.js, new)'
 status: completed
 type: task
+tags:
+    - toy:bismuth
 created_at: 2026-11-15T19:02:17Z
 updated_at: 2026-11-15T19:02:17Z
 parent: stimming-3s8z

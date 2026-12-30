@@ -4,6 +4,8 @@ title: 'Sonder: rule-based furniture layout, one per room'
 status: in-progress
 type: task
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-17T17:56:43Z
 updated_at: 2026-12-17T17:56:43Z
 parent: stimming-msj1

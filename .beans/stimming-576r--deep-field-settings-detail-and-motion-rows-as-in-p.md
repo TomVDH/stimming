@@ -3,6 +3,8 @@
 title: 'Deep Field: Settings Detail and Motion rows, as in Planetarium (Film blend and blur)'
 status: todo
 type: task
+tags:
+    - toy:deepfield
 created_at: 2026-12-07T10:06:33Z
 updated_at: 2026-12-07T10:06:33Z
 parent: stimming-jld0

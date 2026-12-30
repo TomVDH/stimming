@@ -4,6 +4,8 @@ title: 'Robot car park: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-07T01:32:13Z
 updated_at: 2026-12-23T09:25:52Z
 parent: stimming-p0bu

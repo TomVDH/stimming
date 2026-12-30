@@ -3,6 +3,8 @@
 title: 'Window seat: flash light on the wing only when near; densest fog is the roughest air'
 status: completed
 type: task
+tags:
+    - toy:window
 created_at: 2026-11-10T09:14:23Z
 updated_at: 2026-11-10T09:14:23Z
 parent: stimming-w1nd

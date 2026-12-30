@@ -4,6 +4,8 @@ title: 'Transit hub: step 4, the real subway train'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-23T20:53:57Z
 updated_at: 2026-12-23T21:09:07Z
 parent: stimming-vr8w

@@ -3,6 +3,8 @@
 title: 'S 4417 b: Tom''s notes on the cuts, 24 December'
 status: in-progress
 type: task
+tags:
+    - toy:gasgiant
 created_at: 2026-12-24T10:44:46Z
 updated_at: 2026-12-24T10:44:46Z
 parent: stimming-xznd

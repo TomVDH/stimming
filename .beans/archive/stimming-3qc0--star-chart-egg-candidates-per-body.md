@@ -4,6 +4,8 @@ title: 'Star Chart: egg candidates per body'
 status: completed
 type: decision
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T09:17:03Z
 updated_at: 2026-11-25T09:35:54Z
 parent: stimming-e35i

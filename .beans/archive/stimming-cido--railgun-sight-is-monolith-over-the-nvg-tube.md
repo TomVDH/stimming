@@ -3,6 +3,8 @@
 title: 'Railgun: Sight is Monolith over the NVG tube'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-12T09:12:33Z
 updated_at: 2026-11-12T09:12:33Z
 parent: stimming-f793

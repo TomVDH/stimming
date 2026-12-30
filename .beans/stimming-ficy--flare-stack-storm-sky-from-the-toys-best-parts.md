@@ -4,6 +4,8 @@ title: 'Flare stack: storm sky from the toys'' best parts'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-12-06T21:40:33Z
 updated_at: 2026-12-07T01:13:45Z
 parent: stimming-dx20

@@ -4,6 +4,8 @@ title: 'Gas giant dive: remove detached bright horizon strip at +49.6 km'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T21:53:21Z
 updated_at: 2026-12-21T21:57:53Z
 ---

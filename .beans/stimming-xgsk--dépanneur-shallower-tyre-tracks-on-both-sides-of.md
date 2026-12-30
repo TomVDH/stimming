@@ -4,6 +4,8 @@ title: 'Dépanneur: shallower tyre tracks on both sides of the road'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T07:43:44Z
 updated_at: 2026-12-28T23:19:09Z
 parent: stimming-sayr

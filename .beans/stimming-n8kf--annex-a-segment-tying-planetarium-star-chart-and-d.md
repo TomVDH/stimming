@@ -3,6 +3,8 @@
 title: 'Annex: a segment tying Planetarium, Star Chart and Deep Field together'
 status: todo
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-08T09:16:50Z
 updated_at: 2026-12-08T09:16:50Z
 ---

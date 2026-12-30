@@ -4,6 +4,8 @@ title: 'Gas giant dive: full detail comes back after a slow spell'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:28:08Z
 updated_at: 2026-12-23T08:36:56Z
 parent: stimming-xznd

@@ -121,6 +121,11 @@ export const fxFlare = (toy, light) => ({ ...(FX_PRESETS[toy]?.flares?.[light] ?
 /** True when the page runs in Dev mode. */
 export const fxDev = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('dev');
 
+/** The rows whose stored value fxStored() gave: `<module>.<key>`. */
+const read = new Set();
+/** True when a toy took this row's stored value, so its values may not be its own start. @param {string} id */
+export const fxRead = id => read.has(id);
+
 /**
  * The Dev rows' stored values for one module; empty outside Dev.
  * The shell stores a row at stimming.<toy>.<module>.<key>.
@@ -136,7 +141,7 @@ export function fxStored(toy, mod, keys) {
   try {
     for (const k of keys) {
       const raw = localStorage.getItem(`stimming.${toy}.${mod}.${k}`);
-      if (raw != null && raw !== '' && Number.isFinite(Number(raw))) out[k] = Number(raw);
+      if (raw != null && raw !== '' && Number.isFinite(Number(raw))) { out[k] = Number(raw); read.add(`${mod}.${k}`); }
     }
   } catch { /* storage is off */ }
   return out;

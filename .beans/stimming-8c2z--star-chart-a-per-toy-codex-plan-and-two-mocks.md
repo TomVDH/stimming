@@ -4,6 +4,8 @@ title: 'Star Chart: a per-toy codex, plan and two mocks'
 status: todo
 type: task
 priority: deferred
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:22:18Z
 updated_at: 2026-12-06T23:36:52Z
 ---

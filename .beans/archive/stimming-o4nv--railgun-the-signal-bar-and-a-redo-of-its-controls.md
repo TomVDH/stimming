@@ -3,6 +3,8 @@
 title: 'Railgun: the Signal bar and a redo of its controls'
 status: completed
 type: task
+tags:
+    - toy:railgun
 created_at: 2026-11-17T08:54:08Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-a5rs

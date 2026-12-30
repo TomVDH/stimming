@@ -4,6 +4,8 @@ title: 'Gas giant dive: carry upper void scale into the cyclone distance'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T20:56:23Z
 updated_at: 2026-12-22T21:10:48Z
 parent: stimming-xznd

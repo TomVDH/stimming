@@ -1,0 +1,30 @@
+/* Reading roles: one type set for the annex article and the pages that are not toys (stimming-0smy). */
+/* The weights follow Bar v5: slab 800 heads, slab 600 labels, sans 400 text. */
+/* The credits page uses the classes; annex.js sets data-rd on every annex. */
+
+/* Read: the running text. */
+.rd, .about[data-rd] .ax-article { font: 400 17px/1.65 var(--sans); letter-spacing: 0; text-transform: none; }
+.rd p, .about[data-rd] .ax-article p { margin: 0 0 1.05em; }
+
+/* Head: a section heading in the text. */
+.rd h3, .about[data-rd] .ax-article h3, .about[data-rd] .ax-attr h2 {
+  margin: 2.2em 0 0.7em; font: 800 16px/1.2 var(--slab); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase; break-after: avoid;
+}
+.rd > :first-child, .about[data-rd] .ax-article > :first-child { margin-top: 0; }
+
+.about[data-rd] .ax-attr h2 { margin: 0 0 12px; }
+
+/* Quote: a pulled line. */
+.rd blockquote, .about[data-rd] .ax-article blockquote {
+  margin: 1.6em 0; padding-left: 0.9em; border-left: 4px solid currentColor; font: 700 clamp(22px, 2.6vw, 30px)/1.25 var(--slab); break-inside: avoid;
+}
+
+/* Label: a small caption over a list or a fact. */
+.rd-label, .about[data-rd] .ax-attr-lic {
+  font: 600 11px/1.6 var(--slab); letter-spacing: var(--track-label, 0.14em); text-transform: uppercase;
+}
+
+/* Small: list text. Its names are bold in the same face. */
+.rd-small { font: 400 13px/1.5 var(--sans); letter-spacing: 0; text-transform: none; }
+.rd-small :is(h3, b, strong) { font: 700 1em/1.5 var(--sans); letter-spacing: 0; text-transform: none; }
+.rd-small code { font: 500 0.9em var(--slab); }

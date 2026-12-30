@@ -3,6 +3,8 @@
 title: 'Ferro: port to TypeScript'
 status: in-progress
 type: task
+tags:
+    - toy:ferro
 created_at: 2026-12-14T21:50:30Z
 updated_at: 2026-12-14T21:50:30Z
 ---

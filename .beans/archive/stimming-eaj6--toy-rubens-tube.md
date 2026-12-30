@@ -4,6 +4,8 @@ title: 'Toy: Rubens tube'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:rubens
 created_at: 2026-11-09T07:47:29Z
 updated_at: 2026-11-27T07:19:52Z
 ---

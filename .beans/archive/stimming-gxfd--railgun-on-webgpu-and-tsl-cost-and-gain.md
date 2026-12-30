@@ -3,6 +3,8 @@
 title: 'Railgun on WebGPU and TSL: cost and gain'
 status: completed
 type: spike
+tags:
+    - toy:railgun
 created_at: 2026-11-12T06:43:13Z
 updated_at: 2026-11-12T06:43:13Z
 parent: stimming-f793

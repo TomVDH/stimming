@@ -4,6 +4,8 @@ title: 'Border Run: track height trial at Antwerpen-Luchtbal'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T19:20:00Z
 updated_at: 2026-11-30T19:26:13Z
 parent: stimming-obhy

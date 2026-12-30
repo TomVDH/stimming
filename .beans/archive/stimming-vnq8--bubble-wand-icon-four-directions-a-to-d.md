@@ -4,6 +4,8 @@ title: 'Bubble wand icon: four directions, A to D'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:bubbles
 created_at: 2026-11-03T20:23:15Z
 updated_at: 2026-11-03T20:29:10Z
 parent: stimming-oh7b

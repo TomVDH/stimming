@@ -4,6 +4,8 @@ title: 'S 4417 b: rebuild the Astra negatives from original scenes'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-26T23:58:24Z
 updated_at: 2026-12-27T00:24:47Z
 parent: stimming-xznd

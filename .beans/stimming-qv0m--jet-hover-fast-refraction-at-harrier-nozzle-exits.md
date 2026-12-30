@@ -4,6 +4,8 @@ title: 'Jet hover: fast refraction at Harrier nozzle exits'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:jethover
 created_at: 2026-12-20T11:12:22Z
 updated_at: 2026-12-20T11:20:52Z
 parent: stimming-ay6n

@@ -58,7 +58,7 @@ const START = { ...BARE, ...CAMERAS[1][1] };
 export function operatorCard(lens, film, bare) {
   return {
     name: 'Operator camera', file: 'operatorcam.js', family: 'film', scene: 'Albedo', sheet: true, fx: FX, dev: 'operatorcam',
-    load: () => import('./operatorbench.js'), needs: 'WebGL2', run: ['play'], autoplay: true, dragsKnobs: true, start: START,
+    load: () => import('./operatorbench.js'), needs: 'WebGL2', run: ['play'], autoplay: true, start: START,
     off: { sway: 0, over: 0, fix: 0, swing: 0, miss: 0 }, lab: ['tele', 'subject', 'plane', 'hour', 'rail'],
     chips: (/** @type {Record<string, any>} */ v) => [
       ['Camera', 'Sets every lens and film knob. Tune one knob on the Lens card or the Film card.', CAMERAS.map(([n, patch, tip]) => chip(v, { ...BARE, ...patch }, n, tip))],

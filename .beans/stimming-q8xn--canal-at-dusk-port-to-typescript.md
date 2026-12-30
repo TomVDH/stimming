@@ -4,6 +4,8 @@ title: 'Canal at dusk: port to TypeScript'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:canal
 created_at: 2026-12-13T21:39:07Z
 updated_at: 2026-12-13T21:58:16Z
 ---

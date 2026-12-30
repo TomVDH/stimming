@@ -4,6 +4,8 @@ title: 'Star Chart: a tap throws a real CME into space'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:07:32Z
 updated_at: 2026-12-06T22:14:33Z
 parent: stimming-e35i

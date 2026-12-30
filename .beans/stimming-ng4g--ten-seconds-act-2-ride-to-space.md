@@ -4,6 +4,8 @@ title: 'Ten seconds Act 2: ride to space'
 status: todo
 type: feature
 priority: normal
+tags:
+    - toy:launch
 created_at: 2026-11-10T10:13:20Z
 updated_at: 2026-11-27T07:19:52Z
 ---

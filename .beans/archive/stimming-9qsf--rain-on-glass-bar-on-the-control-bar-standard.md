@@ -4,6 +4,8 @@ title: 'Rain on glass: bar on the control bar standard'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:rain
 created_at: 2026-11-03T20:33:42Z
 updated_at: 2026-11-03T20:35:17Z
 parent: stimming-848s

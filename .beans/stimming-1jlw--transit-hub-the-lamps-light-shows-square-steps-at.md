@@ -4,6 +4,8 @@ title: 'Transit hub: the lamps'' light shows square steps at night'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T08:44:18Z
 updated_at: 2026-12-25T08:51:09Z
 parent: stimming-vr8w

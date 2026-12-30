@@ -3,6 +3,8 @@
 title: 'Border Run: real map tiles along the bend (spike: Antwerp)'
 status: todo
 type: feature
+tags:
+    - toy:benelux
 created_at: 2026-11-30T21:53:05Z
 updated_at: 2026-11-30T21:53:05Z
 parent: stimming-obhy

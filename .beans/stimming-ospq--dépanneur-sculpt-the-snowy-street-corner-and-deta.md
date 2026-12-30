@@ -4,6 +4,8 @@ title: 'Dépanneur: sculpt the snowy street corner and detail its ironwork and f
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T07:08:36Z
 updated_at: 2026-12-22T07:25:17Z
 parent: stimming-sayr

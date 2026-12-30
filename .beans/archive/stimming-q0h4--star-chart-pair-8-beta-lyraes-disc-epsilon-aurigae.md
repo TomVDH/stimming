@@ -4,6 +4,8 @@ title: 'Star Chart: pair 8, Beta Lyrae''s disc; Epsilon Aurigae''s disc'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:09:31Z
 updated_at: 2026-12-07T06:18:02Z
 parent: stimming-e35i

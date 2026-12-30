@@ -4,6 +4,8 @@ title: 'Dépanneur: hang the new Gaston poster in the shop window'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T23:20:04Z
 updated_at: 2026-12-22T23:22:13Z
 parent: stimming-sayr

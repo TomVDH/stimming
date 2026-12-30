@@ -4,6 +4,8 @@ title: 'Planetarium: article texts, fun facts and other names for every body'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:53:03Z
 updated_at: 2026-12-07T05:53:51Z
 parent: stimming-f492

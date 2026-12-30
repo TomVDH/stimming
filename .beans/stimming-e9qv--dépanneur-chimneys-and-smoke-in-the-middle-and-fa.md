@@ -4,6 +4,8 @@ title: 'Dépanneur: chimneys and smoke in the middle and far distance'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T06:45:49Z
 updated_at: 2026-12-28T23:19:08Z
 parent: stimming-sayr

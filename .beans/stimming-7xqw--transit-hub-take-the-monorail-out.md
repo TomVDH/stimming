@@ -3,6 +3,8 @@
 title: 'Transit hub: take the monorail out'
 status: in-progress
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-23T23:09:22Z
 updated_at: 2026-12-23T23:09:22Z
 parent: stimming-vr8w

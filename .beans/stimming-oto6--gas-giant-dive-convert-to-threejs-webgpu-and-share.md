@@ -4,6 +4,8 @@ title: 'Gas giant dive: convert to Three.js WebGPU and shared wet pane'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:40:49Z
 updated_at: 2026-12-21T19:59:41Z
 ---

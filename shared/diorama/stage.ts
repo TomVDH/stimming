@@ -11,7 +11,7 @@ export function makeStage() {
   const markReady = () => mark('first-frame');
   // The intro holds until the page, the font and the first frame are ready.
   let held = true;
-  playIntro({ ready: pageReady() }).finally(() => { held = false; });
+  playIntro({ ready: pageReady(60000) }).finally(() => { held = false; });
   mark('build');
 
   const stage = document.getElementById('stage')!;

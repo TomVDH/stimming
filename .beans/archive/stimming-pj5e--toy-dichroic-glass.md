@@ -3,6 +3,8 @@
 title: 'Toy: Dichroic glass'
 status: completed
 type: feature
+tags:
+    - toy:dichroic
 created_at: 2026-11-23T11:33:12Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

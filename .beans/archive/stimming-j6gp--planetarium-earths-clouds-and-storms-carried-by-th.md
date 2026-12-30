@@ -4,6 +4,8 @@ title: 'Planetarium: Earth''s clouds and storms carried by the fluid'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T05:31:57Z
 updated_at: 2026-12-07T06:07:00Z
 parent: stimming-aenj

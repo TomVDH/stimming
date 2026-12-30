@@ -149,6 +149,15 @@ export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 've
     return { light: vec3(0.95, 0.2, 0.004).mul(blinks).mul(step(1.9, p.x)).mul(between(p.y, 0.36, 0.44)).mul(step(0.5, tone.r)).mul(step(tone.g, 0.4)).mul(bell(mid, 0.0012).mul(0.8).add(0.3))
       .add(vec3(1.7, 0.03, 0.012).mul(brake).mul(third).mul(bell(p.z, 0.004).mul(0.45).add(0.55))) };
   };
+  // K: two lamps with the same kind of shader hold each other's light, and a number picks one. So Windows compiles one shader for both.
+  // A plain part holds the light of the first pair with both numbers at 0, and its own glow. The windows hold the amber lamp's.
+  const PAIRS = [['mirror', 'signal'], ['back', 'white'], ['amber']];
+  const joint = (lamp, pair = PAIRS.find(p => p.includes(lamp))) => {
+    if (!pair || !looks) return shine(lamp);
+    const { materialEmissive, uniform } = T, both = pair.map(name => ({ ...shine(name), on: uniform(+(name === lamp)) }));
+    const light = both.reduce((sum, { light, on }) => sum.add(light.mul(on)), vec3(0));
+    return pair !== PAIRS[1] ? { light: light.add(materialEmissive) } : { light, dim: both.reduce((all, { dim, on }) => all.mul(mix(1, dim, on)), float(1)) };
+  };
   const made = new Map();
   for (const o of car.group.children) {
     const m = o.material;
@@ -161,10 +170,13 @@ export function rigCar(T, G, car, { place = null, ride = T.attribute('ride', 've
       if (lamp && lamps) {
         if (lamp === 'head' || lamp === 'tail') n.emissiveNode = glow(lamp);
         else {
-          const { light, dim } = shine(lamp);
+          const { light, dim } = joint(lamp);
           n.emissiveNode = light;
           if (dim) n.colorNode = materialColor.mul(dim);
         }
+      } else if (parked && looks && lamps) {
+        const pair = lookOf(m)?.clear && !lookOf(m).through ? PAIRS[2] : !lookOf(m) && !m.transparent && PAIRS[0];
+        if (pair) n.emissiveNode = joint(null, pair).light;
       }
       made.set(m, n);
       m.dispose();

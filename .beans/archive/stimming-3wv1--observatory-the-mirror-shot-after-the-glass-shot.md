@@ -4,6 +4,8 @@ title: 'Observatory: the mirror shot after the glass shot'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T09:50:55Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

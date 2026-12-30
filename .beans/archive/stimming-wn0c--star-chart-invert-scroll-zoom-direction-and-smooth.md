@@ -4,6 +4,8 @@ title: 'Star Chart: invert scroll zoom direction and smoothen controls with less
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-27T06:50:55Z
 updated_at: 2026-11-27T06:52:06Z
 ---

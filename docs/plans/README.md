@@ -11,7 +11,7 @@ Rank 19, "the chemistry bench", is one page with two experiments: Electrolysis a
 
 Open one fresh session per toy with:
 
-> Build **<toy>** from `docs/plans/<id>.md`: read `docs/guides/new-toy.md`, the batch rules in `docs/plans/README.md`, then the plan, and follow its tasks.
+> Build **<toy>** from `docs/plans/<id>.md`: read `docs/build/new-toy.md`, the batch rules in `docs/plans/README.md`, then the plan, and follow its tasks.
 
 The session reads those three files, `shared/stim.js`, and only the source sections its plan names.
 Large pages stay closed.
@@ -78,7 +78,7 @@ Kit rules:
 
 ## Batch rules
 
-These add to [guides/new-toy.md](../guides/new-toy.md) and to the Look rule in toy-dev-plan.md.
+These add to [build/new-toy.md](../build/new-toy.md) and to the Look rule in toy-dev-plan.md.
 
 ### Finesse first
 
@@ -144,7 +144,7 @@ Every new toy uses Night viaduct's pointer state machine:
 ### Settings
 
 Each setting persists under `stimming.<id>.<key>`, with the `saved()` and `save()` pair from Star trails.
-Settings rows go in the `bar` spec; the shell builds the sheet (`docs/plans/bar-v3.md`).
+Settings rows go in the `bar` spec; the shell builds the sheet (`docs/reference/bar.md`).
 
 ## QA
 

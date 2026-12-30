@@ -4,6 +4,8 @@ title: 'Train Ride: sharper, fainter cabin reflection'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T09:45:56Z
 updated_at: 2026-11-15T09:49:53Z
 parent: stimming-6z3j

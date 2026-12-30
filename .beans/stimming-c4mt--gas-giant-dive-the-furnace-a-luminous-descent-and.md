@@ -4,6 +4,8 @@ title: 'Gas giant dive: the Furnace, a luminous descent and whiteout'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T05:11:39Z
 updated_at: 2026-12-22T05:24:37Z
 parent: stimming-xznd

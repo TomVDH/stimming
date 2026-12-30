@@ -3,6 +3,8 @@
 title: 'Googly eyes: the Signal bar and a redo of its controls'
 status: completed
 type: task
+tags:
+    - toy:eyes
 created_at: 2026-11-17T08:54:08Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-a5rs

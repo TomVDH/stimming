@@ -122,3 +122,10 @@ test('a new subject makes the focus hunt with no zoom', () => {
   near(Math.max(...f.map(x => x.hunt)), 1, 0.03);
   assert.equal(f.at(-1).hunt, 0);
 });
+
+test('the pan spring settles at the shortest lag and no overshoot', () => {
+  const op = makeOperator();
+  op.set({ lag: 0.01, swing: 0 });
+  const yaw = run(op, 2, { yaw: 0.3, pitch: 0, dist: 20 }).map(f => f.yaw);
+  near(yaw.at(-1), 0.3, 0.01);
+});

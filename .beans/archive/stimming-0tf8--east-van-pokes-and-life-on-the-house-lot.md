@@ -3,6 +3,8 @@
 title: 'East Van: pokes and life on the house lot'
 status: completed
 type: task
+tags:
+    - toy:eastvan
 created_at: 2026-11-10T10:47:18Z
 updated_at: 2026-11-10T10:47:18Z
 parent: stimming-guw5

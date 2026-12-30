@@ -107,7 +107,7 @@ const ui = initPage({ id: ID, bar: {
       onClick: () => { const t = viewJSON(); console.info(t); navigator.clipboard?.writeText(t).catch(() => { /* the console copy stands */ }); } },
     { id: 'cam-home', label: 'Camera', type: 'button' as const, text: 'Reset', group: 'Camera',
       onClick: () => { Object.assign(CAM, CAM_HOME); camRows(); frame3(); touch(); } },
-    ...fxRows(JET_FX, tune, () => { if (ready) applyTune(); touch(); }, { only: JET_KEYS }),
+    ...fxRows(JET_FX, tune, () => { if (ready) applyTune(); touch(); }, { only: JET_KEYS, start: { ...JET_FX.defaults, ...TRIM } }),
   ],
 } });
 function camRow(id: keyof typeof CAM, label: string, min: number, max: number, step: number) {

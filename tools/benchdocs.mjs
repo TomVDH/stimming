@@ -21,7 +21,7 @@ const shown = (card, k, v) => {
 export function benchDocs() {
   const out = ['# Shader bench modules', ''];
   out.push('Written by `node tools/benchdocs.mjs` from the fronts (`shared/*-fx.ts`), the cards (`shaderbench/cards.js`) and the systems. Do not edit by hand.');
-  out.push('How to use a module, with code: `docs/guides/shader-bench.md`. Who uses it: `docs/reference/shader-use.md`.', '');
+  out.push('How to use a module, with code: `docs/reference/shader-bench.md`. Who uses it: `docs/reference/shader-use.md`.', '');
   out.push('## Systems', '');
   for (const s of SYSTEMS) {
     out.push(`### ${s.name}`, '', `File: \`shared/system-${s.id}.ts\`. Roots: ${list(s.roots.map(r => `\`${r}\``))}.`, '');

@@ -3,6 +3,8 @@
 title: 'Planetarium: the ring blocks tumble and drift in the A ring cuts'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T10:03:57Z
 updated_at: 2026-12-07T10:03:57Z
 parent: stimming-aoo5

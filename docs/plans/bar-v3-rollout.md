@@ -3,7 +3,7 @@
 Status: in progress, 2026-11-17. Tom asked for it ("make a plan please so integration is easy") and ruled "Yes, run it" on its four decisions.
 Tom, 2026-11-17, later the same day: "SIGNAL IS THE NEW DEFAULT AND WILL NOT BE A SWITCH -- afer we're done we're pulling out ALL legacy bars". The last stage below follows from it.
 PR 72 (the shell and the first 30 toys) is on `main`: merge commit 8513a3fb, on Tom's "Yes, merge now".
-Beans: `stimming-a5rs` (the epic), `stimming-hvtr` (the shell). Spec of the bar: `docs/plans/bar-v3.md`.
+Beans: `stimming-a5rs` (the epic), `stimming-hvtr` (the shell). Spec of the bar: `docs/reference/bar.md`.
 
 ## The aim
 

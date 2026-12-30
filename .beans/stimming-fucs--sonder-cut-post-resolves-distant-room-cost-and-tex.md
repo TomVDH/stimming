@@ -4,6 +4,8 @@ title: 'Sonder: cut post resolves, distant room cost and texture updates'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-21T18:47:50Z
 updated_at: 2026-12-21T18:56:26Z
 parent: stimming-msj1

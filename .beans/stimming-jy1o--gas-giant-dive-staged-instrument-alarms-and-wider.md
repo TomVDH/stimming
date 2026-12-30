@@ -4,6 +4,8 @@ title: 'Gas giant dive: staged instrument alarms and wider port studies'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T19:01:59Z
 updated_at: 2026-12-21T19:05:55Z
 ---

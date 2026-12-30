@@ -4,6 +4,8 @@ title: 'Dépanneur: deepen and widen the wind, let it ebb and quiet the bell'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-22T23:44:37Z
 updated_at: 2026-12-22T23:47:02Z
 parent: stimming-sayr

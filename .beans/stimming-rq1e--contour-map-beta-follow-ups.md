@@ -3,6 +3,8 @@
 title: 'Contour map: beta follow-ups'
 status: todo
 type: feature
+tags:
+    - toy:contour
 created_at: 2026-12-14T01:49:00Z
 updated_at: 2026-12-14T01:49:00Z
 parent: stimming-e74b

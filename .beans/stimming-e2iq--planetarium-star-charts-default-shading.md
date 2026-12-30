@@ -4,6 +4,8 @@ title: 'Planetarium: Star Chart''s default shading'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T03:01:16Z
 updated_at: 2026-12-09T08:14:45Z
 parent: stimming-f492

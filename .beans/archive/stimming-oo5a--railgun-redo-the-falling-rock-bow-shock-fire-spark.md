@@ -4,6 +4,8 @@ title: 'Railgun: redo the falling rock, bow shock, fire, sparks and smoke column
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T18:16:28Z
 updated_at: 2026-11-16T19:04:20Z
 ---

@@ -3,6 +3,8 @@
 title: 'Lava lamp: five more colours'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-10T22:52:50Z
 updated_at: 2026-11-10T22:52:50Z
 ---

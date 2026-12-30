@@ -4,6 +4,8 @@ title: 'Robot car park: in and out lanes, a turntable and a barrier at the door'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carpark
 created_at: 2026-12-23T11:26:50Z
 updated_at: 2026-12-23T11:36:57Z
 parent: stimming-i9j0

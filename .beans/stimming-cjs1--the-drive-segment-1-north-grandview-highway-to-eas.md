@@ -4,6 +4,8 @@ title: 'The Drive, segment 1: North Grandview Highway to East 5th'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-12-28T01:38:42Z
 updated_at: 2026-12-28T09:13:37Z
 parent: stimming-swwu

@@ -4,6 +4,8 @@ title: 'Sonder: two-floor penthouses on our tower'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T07:59:46Z
 updated_at: 2026-12-18T21:48:10Z
 parent: stimming-msj1

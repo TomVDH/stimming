@@ -4,6 +4,8 @@ title: 'Car wash: driver seat, dashboard and mirror'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-20T11:36:24Z
 updated_at: 2026-12-20T11:40:04Z
 parent: stimming-auj3

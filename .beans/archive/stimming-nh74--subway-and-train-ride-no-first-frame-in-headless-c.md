@@ -3,6 +3,9 @@
 title: 'Subway and Train ride: no first frame in headless Chromium on D3D11'
 status: scrapped
 type: bug
+tags:
+    - toy:subway
+    - toy:trainride
 created_at: 2026-11-16T09:34:02Z
 updated_at: 2026-12-05T20:15:00Z
 parent: stimming-3s8z

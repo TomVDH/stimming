@@ -4,6 +4,8 @@ title: 'Star Chart: T Tauri''s ringed disk as a baked 3D dust volume'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-06T23:39:54Z
 updated_at: 2026-12-06T23:46:54Z
 parent: stimming-e35i

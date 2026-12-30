@@ -4,6 +4,10 @@ title: 'Icons: chunk 2, crossing, observatory, nvg and seven of the main shelf'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:crossing
+    - toy:observatory
+    - toy:nvg
 created_at: 2026-11-23T09:33:09Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-6vbt

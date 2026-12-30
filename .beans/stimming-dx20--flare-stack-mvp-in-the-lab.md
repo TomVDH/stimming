@@ -4,6 +4,8 @@ title: 'Flare stack: MVP in the Lab'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:flarestack
 created_at: 2026-11-30T04:44:46Z
 updated_at: 2026-11-30T10:34:26Z
 ---

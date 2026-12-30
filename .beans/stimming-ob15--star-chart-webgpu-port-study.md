@@ -4,6 +4,8 @@ title: 'Star Chart: WebGPU port study'
 status: todo
 type: spike
 priority: low
+tags:
+    - toy:starchart
 created_at: 2026-12-06T22:41:59Z
 updated_at: 2026-12-06T22:41:59Z
 parent: stimming-f492

@@ -3,6 +3,8 @@
 title: 'Toy: Wave machine'
 status: completed
 type: feature
+tags:
+    - toy:wavemachine
 created_at: 2026-11-23T10:25:10Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

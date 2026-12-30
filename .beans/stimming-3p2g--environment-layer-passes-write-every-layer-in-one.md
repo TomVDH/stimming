@@ -4,6 +4,8 @@ title: 'Environment: layer passes draw only over their measured screen box'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-29T06:42:13Z
 updated_at: 2026-11-29T07:06:47Z
 parent: stimming-dwwg

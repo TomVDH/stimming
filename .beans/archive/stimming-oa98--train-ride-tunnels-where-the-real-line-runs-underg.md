@@ -4,6 +4,8 @@ title: 'Train Ride: tunnels where the real line runs underground'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T05:36:05Z
 updated_at: 2026-11-15T05:43:32Z
 parent: stimming-6z3j

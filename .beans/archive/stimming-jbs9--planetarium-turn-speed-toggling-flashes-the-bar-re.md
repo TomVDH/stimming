@@ -3,6 +3,8 @@
 title: 'Planetarium: Turn speed toggling flashes: the bar re-centres under the pointer'
 status: completed
 type: bug
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:25:21Z
 updated_at: 2026-12-07T07:25:21Z
 parent: stimming-f492

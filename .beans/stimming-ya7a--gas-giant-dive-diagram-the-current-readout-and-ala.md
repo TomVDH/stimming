@@ -4,6 +4,8 @@ title: 'Gas giant dive: diagram the current readout and alarm sequence'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T23:55:12Z
 updated_at: 2026-12-22T23:56:43Z
 parent: stimming-xznd

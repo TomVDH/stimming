@@ -4,6 +4,8 @@ title: 'S 4417 b: Astra cuts and isolated comparison editor'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-26T23:17:42Z
 updated_at: 2026-12-26T23:49:14Z
 parent: stimming-xznd

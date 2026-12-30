@@ -4,6 +4,8 @@ title: 'Window seat: PBR wing skin (seams, fasteners, walkway, wear)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-15T05:57:03Z
 updated_at: 2026-11-15T07:09:23Z
 ---

@@ -4,6 +4,8 @@ title: 'Prism: real-time Waves on the optical table'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-12-20T11:26:32Z
 updated_at: 2026-12-20T11:31:06Z
 ---

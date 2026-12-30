@@ -4,6 +4,8 @@ title: 'East Van Alley: shadows flip when the hour is scrubbed'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:wires
 created_at: 2026-11-22T10:12:21Z
 updated_at: 2026-11-22T10:41:02Z
 parent: stimming-guw5

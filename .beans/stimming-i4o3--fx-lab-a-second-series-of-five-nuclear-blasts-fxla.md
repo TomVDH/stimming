@@ -3,6 +3,8 @@
 title: 'FX lab: a second series of five nuclear blasts (fxlab/nukes)'
 status: completed
 type: task
+tags:
+    - toy:volcano
 created_at: 2026-12-24T20:35:27Z
 updated_at: 2026-12-24T20:35:27Z
 ---

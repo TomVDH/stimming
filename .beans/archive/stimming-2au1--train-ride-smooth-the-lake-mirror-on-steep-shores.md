@@ -4,6 +4,8 @@ title: 'Train Ride: smooth the lake mirror on steep shores'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T10:20:37Z
 updated_at: 2026-11-15T10:22:19Z
 parent: stimming-6z3j

@@ -3,6 +3,8 @@
 title: 'Planetarium: Kepler-16b, the world with two suns'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:12:30Z
 updated_at: 2026-12-07T07:12:30Z
 parent: stimming-f492

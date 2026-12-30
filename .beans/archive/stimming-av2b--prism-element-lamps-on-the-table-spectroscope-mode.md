@@ -4,6 +4,8 @@ title: 'Prism: element lamps on the table; Spectroscope mode removed'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:prism
 created_at: 2026-11-10T00:29:02Z
 updated_at: 2026-11-10T00:33:20Z
 parent: stimming-ubwe

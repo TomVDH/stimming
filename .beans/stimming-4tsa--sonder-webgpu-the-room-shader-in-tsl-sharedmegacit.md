@@ -4,6 +4,8 @@ title: 'Sonder WebGPU: the room shader in TSL (shared/megacity/near/rooms-tsl.js
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T21:55:16Z
 updated_at: 2026-12-19T12:48:51Z
 parent: stimming-46nv

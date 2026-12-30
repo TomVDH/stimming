@@ -3,6 +3,8 @@
 title: 'Planetarium: Daphnis, a sub-view of Saturn'
 status: todo
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:13:48Z
 updated_at: 2026-12-08T03:13:48Z
 parent: stimming-f492

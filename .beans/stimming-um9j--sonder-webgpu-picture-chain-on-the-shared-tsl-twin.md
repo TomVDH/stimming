@@ -4,6 +4,8 @@ title: 'Sonder WebGPU: picture chain on the shared TSL twins, Dev rows, parity, 
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-18T21:55:17Z
 updated_at: 2026-12-19T12:40:16Z
 parent: stimming-46nv

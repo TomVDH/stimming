@@ -4,6 +4,8 @@ title: 'Gas giant dive: remove the expanding fog wall between Nave and cyclone'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T21:23:04Z
 updated_at: 2026-12-22T21:26:28Z
 parent: stimming-xznd

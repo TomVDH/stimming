@@ -4,6 +4,8 @@ title: 'Planetarium: the turn clock names the picked speed and holds it'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T07:43:08Z
 updated_at: 2026-12-07T07:43:15Z
 parent: stimming-f492

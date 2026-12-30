@@ -4,6 +4,8 @@ title: 'Glass: port to the shared library set'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T10:06:59Z
 updated_at: 2026-11-03T10:09:04Z
 parent: stimming-x6ef

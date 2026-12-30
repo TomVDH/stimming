@@ -3,6 +3,8 @@
 title: 'Planetarium: shorter How to play rows'
 status: completed
 type: task
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T09:57:49Z
 updated_at: 2026-12-07T09:57:49Z
 ---

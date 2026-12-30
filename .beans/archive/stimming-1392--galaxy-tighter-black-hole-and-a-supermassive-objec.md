@@ -4,6 +4,8 @@ title: 'Galaxy: tighter black hole, and a Supermassive object'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:galaxy
 created_at: 2026-11-03T23:54:24Z
 updated_at: 2026-11-03T23:59:47Z
 parent: stimming-ocok

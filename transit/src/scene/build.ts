@@ -1,5 +1,6 @@
 // The block: soil, concourse, street, main station.
 import { BoxGeometry, ExtrudeGeometry, Path, Shape } from 'three';
+import { breath } from '../../../shared/breath.js';
 import { AVENUE, BIKE_RAMP, BLOCK, BUS_LANE, COLS, CYCLE, DOOR_PIERS, FAR, FAR_FRONT, FLIGHTS, FLOOR, GAUGE, HALL_X, holeOf, ISLAND, LANES, LIFT, LIFT_HOLE, LINE, PIER_ROWS, PIERS, RING, ROOF, SQUARE, STATION, STRIP, SUBWAY, UNDER, WALL } from '../dims.ts';
 import { add, bend, box, curb, escalator, into, plate, slab, weld } from './grey.ts';
 import type { Tone } from './grey.ts';
@@ -168,10 +169,17 @@ for (const a of SIDES) for (const b of SIDES) {
   box('steel', x - 0.08, x + 0.08, FLOOR.concourse, FLOOR.platform + 2.8, z - 0.08, z + 0.08);
 }
 square();
+await breath();
 signals();
+await breath();
 cycle();
+await breath();
 furniture();
+await breath();
 platforms();
+await breath();
 lamps();
+await breath();
 wires();
+await breath();
 weld();

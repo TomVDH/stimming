@@ -3,6 +3,8 @@
 title: 'Sonder: balcony pieces redrawn in many versions'
 status: in-progress
 type: task
+tags:
+    - toy:sonder
 created_at: 2026-12-19T20:12:47Z
 updated_at: 2026-12-19T20:12:47Z
 parent: stimming-yl9h

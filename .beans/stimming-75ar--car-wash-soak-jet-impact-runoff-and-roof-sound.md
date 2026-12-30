@@ -4,6 +4,8 @@ title: 'Car wash: Soak jet impact, runoff and roof sound'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:carwash
 created_at: 2026-12-20T19:25:43Z
 updated_at: 2026-12-20T19:27:49Z
 parent: stimming-auj3

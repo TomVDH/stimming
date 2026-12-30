@@ -4,6 +4,8 @@ title: 'Transit hub: give-way triangles and signs at the roundabout'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T08:56:12Z
 updated_at: 2026-12-25T09:14:21Z
 parent: stimming-fa1h

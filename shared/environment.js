@@ -212,6 +212,7 @@ void main() {
 //             The runner measures each box at a quarter size, one pass a frame.
 //             Give box only to a pass whose shapes stay still for the camera.
 //   boxKey    () => string: the camera. A new key clears every box.
+//   lazy      true: the shaders compile at the first draw. For a runner that may never draw.
 /**
  * The options for environment(); the list above gives each meaning.
  * @typedef {object} EnvOptions
@@ -231,6 +232,7 @@ void main() {
  * @property {string[]} [layers] Sampler names for the passes' layers.
  * @property {(string | { fn: string, layers?: string[], box?: boolean, on?: () => boolean })[]} [passes] Scene functions that fill the layers, in draw order.
  * @property {(() => string) | null} [boxKey] The camera: a new key clears every pass's box.
+ * @property {boolean} [lazy] Compiles at the first draw, for a runner that may never draw.
  */
 /**
  * Runs one raw WebGL2 environment scene with every shared bundle wired in.
@@ -239,8 +241,15 @@ void main() {
  */
 export function environment(canvas, options) {
   const gl = envContext(canvas);
-  const set = startPrograms(gl, options);
-  return runner(canvas, gl, options, set.map(q => finishProgram(gl, q)));
+  const build = () => startPrograms(gl, options).map(q => finishProgram(gl, q));
+  return runner(canvas, gl, options, options.lazy ? lazyPrograms(build, 5 + (options.passes?.length ?? 0)) : build());
+}
+
+// Stand-ins for the programs. The first use builds them all.
+function lazyPrograms(build, n) {
+  let set;
+  const get = i => (set ??= build())[i];
+  return Array.from({ length: n }, (_, i) => ({ get p() { return get(i).p; }, loc: name => get(i).loc(name) }));
 }
 
 /**

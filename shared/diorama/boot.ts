@@ -11,8 +11,8 @@ import type { Stage } from './stage.js';
 import type { View } from './view.js';
 import type { World } from './world.js';
 
-// A hidden tab never polls the compile, so this many ms cap the wait.
-const WAIT = 4000;
+// This many ms cap a compile that never ends. A draw before the end makes the page stand still for the rest of it: 14 s on Windows.
+const WAIT = 60000;
 /** What the start needs. begin() sets the weather and the hour once the light stands. wet() is true when it rains at the start. */
 export interface BootPlace { stage: Stage; world: World; view: View; loop: Loop; lights: Light; rays: Rays; grade: Grade; film: Look; puddle: Puddle; begin: () => void; wet: () => boolean }
 /** Starts the diorama. Call it when all parts and vehicles stand in the scene. */

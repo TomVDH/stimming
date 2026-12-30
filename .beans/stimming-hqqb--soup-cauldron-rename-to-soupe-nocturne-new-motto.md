@@ -4,6 +4,8 @@ title: 'Soup cauldron: rename to Soupe Nocturne, new motto'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-14T21:33:37Z
 updated_at: 2026-12-14T21:37:44Z
 ---

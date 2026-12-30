@@ -4,6 +4,8 @@ title: 'Skipping stones: MVP in Slate'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:stones
 created_at: 2026-12-06T23:59:58Z
 updated_at: 2026-12-23T08:45:42Z
 parent: stimming-p0bu

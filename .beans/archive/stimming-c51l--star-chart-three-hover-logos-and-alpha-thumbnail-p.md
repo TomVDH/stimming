@@ -4,6 +4,8 @@ title: 'Star Chart: three hover logos and alpha thumbnail preview'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-27T22:27:56Z
 updated_at: 2026-11-27T23:31:46Z
 ---

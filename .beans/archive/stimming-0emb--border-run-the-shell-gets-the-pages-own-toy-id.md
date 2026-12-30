@@ -4,6 +4,8 @@ title: 'Border Run: the shell gets the page''s own toy id'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T10:02:03Z
 updated_at: 2026-11-30T10:03:02Z
 ---

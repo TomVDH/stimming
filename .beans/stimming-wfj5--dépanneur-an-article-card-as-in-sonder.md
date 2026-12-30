@@ -4,6 +4,8 @@ title: 'Dépanneur: an article card, as in Sonder'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-23T02:05:16Z
 updated_at: 2026-12-28T23:18:43Z
 parent: stimming-sayr

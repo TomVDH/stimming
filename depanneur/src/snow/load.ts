@@ -3,11 +3,11 @@ import { DynamicDrawUsage, Euler, IcosahedronGeometry, InstancedMesh, Matrix4, M
 import * as TSL from 'three/tsl';
 import { ok } from '../color.ts';
 import { noise } from './grid.ts';
-import type { SnowLook } from './look.ts';
+import { pileLook, type SnowLook } from './look.ts';
 import { heapOf, type Toss } from './toss.ts';
 
 // The TSL types lag the runtime: nodes pass through as any.
-const { cameraViewMatrix, float, modelWorldMatrix, normalGeometry, normalViewGeometry, positionGeometry, uniform, vec2, vec4 } = TSL as unknown as Record<string, any>;
+const { cameraViewMatrix, normalViewGeometry, vec4 } = TSL as unknown as Record<string, any>;
 
 // Vertices across the blade, and from the blade to the heap's front.
 const ACROSS = 30, ALONG = 18;
@@ -16,11 +16,9 @@ const BACK = 0.05;
 
 /** The heap on the blade. Its lumps roll on as the blade goes. */
 export function createHeap(look: SnowLook) {
-  const geo = new PlaneGeometry(1, 1, ACROSS, ALONG), p = geo.attributes.position as BufferAttribute, roll = uniform(0);
+  const geo = new PlaneGeometry(1, 1, ACROSS, ALONG), p = geo.attributes.position as BufferAttribute, { material, roll } = pileLook(look, 1);
   p.setUsage(DynamicDrawUsage);
-  const up = modelWorldMatrix.mul(vec4(normalGeometry, 0)).xyz.normalize().toVar();
-  const at = vec2(positionGeometry.x, positionGeometry.z.sub(roll));
-  const mesh = new Mesh(geo, look({ depth: float(1), around: float(1), loose: float(1), slope: up.xz.div(up.y.max(0.15)).negate(), at }));
+  const mesh = new Mesh(geo, material);
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   mesh.visible = false;

@@ -4,6 +4,8 @@ title: 'Fireworks: type the arrays that block the split'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fireworks
 created_at: 2026-12-07T08:23:24Z
 updated_at: 2026-12-09T00:32:14Z
 parent: stimming-3s8z

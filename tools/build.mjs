@@ -193,6 +193,22 @@ menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.t
 menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
 // Reflection probe: chosen things mirror the scene round them, for WebGPURenderer (stimming-779c).
 menuEntries.push('shared/reflectprobe-fx.ts', 'shared/reflectprobe-tsl.ts');
+// Light loop: several lamps and soft shadows in short shaders.
+menuEntries.push('shared/lightloop-tsl.ts');
+// Solid parts: no colour in the shadow and normal passes, for WebGPURenderer (stimming-w1n5).
+menuEntries.push('shared/solidparts-tsl.ts');
+// Panel loop: many area lights in one loop (stimming-w1n5).
+menuEntries.push('shared/panelloop-tsl.ts');
+// Warm draw: the frame's last shaders compile side by side, for WebGPURenderer (stimming-w1n5).
+menuEntries.push('shared/warmdraw.ts');
+// Soft compile: Firefox and Zen keep moving while WebGL2 shaders compile (stimming-w1n5).
+menuEntries.push('shared/softcompile.ts');
+// Breath: long load work that lets the page draw in between (stimming-w1n5).
+menuEntries.push('shared/breath.ts');
+// Same shader: plain materials share one shader (stimming-w1n5).
+menuEntries.push('shared/sameshader.ts');
+// Noise table: MaterialX noise that Windows compiles fast, for WebGPURenderer (stimming-w1n5).
+menuEntries.push('shared/noisetable-tsl.ts');
 // Space sound: the choir, the rumble and the far hum (stimming-sva7).
 menuEntries.push('shared/space-sound.ts');
 // Handles: Signal Stim selection handles on a 2D canvas (stimming-tz6a).

@@ -4,6 +4,8 @@ title: 'Vancouver Waterfront: the grey block at true size'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-28T01:02:37Z
 updated_at: 2026-12-28T01:49:48Z
 parent: stimming-1j4f

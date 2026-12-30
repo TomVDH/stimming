@@ -4,6 +4,8 @@ title: 'Train Ride: real woods from the national forest rasters'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-15T05:26:08Z
 updated_at: 2026-11-15T05:30:30Z
 parent: stimming-6z3j

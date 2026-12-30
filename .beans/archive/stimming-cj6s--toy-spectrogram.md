@@ -3,6 +3,8 @@
 title: 'Toy: Spectrogram'
 status: completed
 type: feature
+tags:
+    - toy:spectrogram
 created_at: 2026-11-22T13:05:17Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-oh7b

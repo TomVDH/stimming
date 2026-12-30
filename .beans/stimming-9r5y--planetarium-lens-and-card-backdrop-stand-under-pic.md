@@ -4,6 +4,8 @@ title: 'Planetarium: Lens and Card backdrop stand under Picture in Settings, as 
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-27T07:48:27Z
 updated_at: 2026-12-27T07:58:58Z
 parent: stimming-f492

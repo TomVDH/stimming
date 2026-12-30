@@ -4,6 +4,8 @@ title: 'Star Chart: card and article text scale from phone to large desktop'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T08:25:22Z
 updated_at: 2026-11-25T08:30:52Z
 parent: stimming-e35i

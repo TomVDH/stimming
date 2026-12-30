@@ -3,6 +3,8 @@
 title: 'Menu: Fibre lamp on the Lab shelf with its icon'
 status: in-progress
 type: task
+tags:
+    - toy:fibrelamp
 created_at: 2026-12-13T12:12:24Z
 updated_at: 2026-12-13T12:12:24Z
 parent: stimming-p474

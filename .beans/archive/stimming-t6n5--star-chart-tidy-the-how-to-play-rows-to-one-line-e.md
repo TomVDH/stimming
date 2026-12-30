@@ -4,6 +4,8 @@ title: 'Star Chart: tidy the How to play rows to one line each'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-12-08T09:58:37Z
 updated_at: 2026-12-08T10:13:37Z
 ---

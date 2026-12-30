@@ -14,6 +14,7 @@
 // The materials must be node materials. Strength 0 gives the base alone.
 // The base lights the matte parts at every strength.
 // Draw one frame before the first capture: cascaded shadows take their camera from it.
+import { compileTogether } from './warmdraw.js';
 import { REFLECTPROBE_FX } from './reflectprobe-fx.js';
 
 export type Room = {
@@ -29,7 +30,7 @@ export type Room = {
  * @param o.room The box for near walls. The toy keeps it close to the real walls.
  */
 export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, near = 0.15, room = { lo: [-10, -1, -10], hi: [10, 10, 10] } as Room } = {}) {
-  const { Fn, abs, dot, float, max, min, mix, pmremTexture, positionWorld, select, smoothstep, uniform, vec3 } = T;
+  const { Fn, abs, context, dot, float, max, min, mix, pmremTexture, positionWorld, select, smoothstep, uniform, vec3 } = T;
   const knobs = { ...REFLECTPROBE_FX.defaults };
   const shot = new G.CubeRenderTarget(size, { type: G.HalfFloatType, generateMipmaps: false });
   const filter = new G.PMREMGenerator(renderer), cube = new G.CubeCamera(near, knobs.reach, shot);
@@ -44,6 +45,37 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
   };
   wall(room);
   let ball = null, face = 7, filled = false, next = null, walls = null;
+
+  // The frame's context, so that each face uses the shaders the frame has.
+  let give = () => null, joined = null, plain = null, inside = 0;
+  const enter = () => {
+    // A compile enters again from inside.
+    if (inside++) return;
+    plain = renderer.contextNode;
+    const node = give();
+    if (!node) return;
+    // three.js keeps shader code per context node, so one node serves every face.
+    if (joined?.plain !== plain || joined.node !== node) joined = { plain, node, both: context({ ...plain.getFlowContextData(), ...node.getFlowContextData() }) };
+    renderer.contextNode = joined.both;
+  };
+  const leave = () => { if (!--inside) renderer.contextNode = plain; };
+  /**
+   * Compiles one face in that context.
+   * K: compileAsync() lets the page draw between two parts, and those frames need their own context.
+   */
+  const compile = async (scene, camera) => {
+    const { _beginPreCompile: begin, _finishPreCompile: finish } = renderer;
+    const ours = state => state?.renderTarget === shot;
+    // Only three.js 0.187 has these steps.
+    if (begin && finish) {
+      renderer._beginPreCompile = state => { begin.call(renderer, state); if (ours(state)) enter(); };
+      renderer._finishPreCompile = () => { if (ours(renderer._precompilationState)) leave(); finish.call(renderer); };
+    }
+    enter();
+    let done;
+    try { done = renderer.compileAsync(scene, camera); } finally { leave(); }
+    try { await done; } finally { if (begin && finish) { delete renderer._beginPreCompile; delete renderer._finishPreCompile; } }
+  };
 
   const own = v => vec3(dot(v, u.x), dot(v, u.y), dot(v, u.z));
   /** The way from the probe to the point where a ray leaves the box. */
@@ -91,13 +123,23 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
     dress(materials, base) {
       // One node serves all, so their shaders stay alike.
       const node = Fn(builder => {
-        const d = vec3(builder.context.getUV(null, builder)).toVar(), level = float(builder.context.getTextureLevel(null));
+        // The matte light's level is the plain number 1. Firefox rejects smoothstep() of plain numbers and drops the material.
+        // A variable keeps the shader valid there.
+        const d = vec3(builder.context.getUV(null, builder)).toVar(), soft = builder.context.getTextureLevel(null), wide = float(soft);
+        // The share there is 0, so the code of the picture stays out too.
+        if (soft.isConstNode && soft.value >= 0.85) return base(d, wide.toVar());
+        const level = wide.toVar();
         // Matte parts and the soft light keep the base: their level is near 1.
         const share = u.amount.mul(smoothstep(0.55, 0.85, level).oneMinus());
         return mix(base(d, level), pmremTexture(out.texture, bend(d), level), share);
       })();
       for (const m of materials) { m.envNode = node; m.needsUpdate = true; }
     },
+    /**
+     * Lets the faces use the shaders of a frame with contact shade. Without it, each material they show compiles twice.
+     * @param from Gives the Screen light's `unshaded`, read at each draw. Call it before ready().
+     */
+    share(from) { give = from; },
     /** Builds the shaders for the capture without a stop in the picture. */
     async ready(scene) {
       aim();
@@ -106,7 +148,7 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
         const target = renderer.getRenderTarget(), mrt = renderer.getMRT();
         renderer.setMRT(null);
         renderer.setRenderTarget(shot, 0);
-        const built = renderer.compileAsync(scene, c);
+        const built = compileTogether(renderer, () => compile(scene, c));
         renderer.setRenderTarget(target);
         renderer.setMRT(mrt);
         await built;
@@ -129,7 +171,8 @@ export function makeReflectionProbe(T, G, renderer, { size = 256, layer = 9, nea
       // The filter takes a frame of its own, so no frame carries both.
       if (face < 6) for (let n = 0; n < knobs.faces && face < 6; n++, face++) {
         renderer.setRenderTarget(shot, face);
-        renderer.render(scene, cube.children[face]);
+        enter();
+        try { renderer.render(scene, cube.children[face]); } finally { leave(); }
       } else {
         face = 7;
         out = filter.fromCubemap(shot.texture, out);

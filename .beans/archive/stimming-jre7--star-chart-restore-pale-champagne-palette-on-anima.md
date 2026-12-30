@@ -3,6 +3,8 @@
 title: 'Star Chart: restore pale champagne palette on animated menu icon'
 status: completed
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-11-27T07:09:16Z
 updated_at: 2026-11-27T07:09:35Z
 ---

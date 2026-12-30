@@ -4,6 +4,8 @@ title: 'Observatory: reveal both telescope mechanisms before the optics close-up
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-12-27T01:25:38Z
 updated_at: 2026-12-27T01:43:02Z
 parent: stimming-wqq9

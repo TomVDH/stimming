@@ -10,6 +10,7 @@ tags:
     - shelf:slate
     - tier:t2
     - score:10
+    - toy:crossroads
 created_at: 2026-12-08T05:20:49Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-dkf8

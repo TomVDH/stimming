@@ -4,6 +4,8 @@ title: 'Bubbles: keep the pointer beside the wand'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:bubbles
 created_at: 2026-12-20T21:08:24Z
 updated_at: 2026-12-20T21:09:52Z
 ---

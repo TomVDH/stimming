@@ -4,6 +4,8 @@ title: 'Star Chart: the sound rests at 28 s idle and cuts at 90 s'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:starchart
 created_at: 2026-11-25T02:54:02Z
 updated_at: 2026-11-25T18:21:11Z
 parent: stimming-e35i

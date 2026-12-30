@@ -20,6 +20,7 @@ function slowTV(o) {
     notice: o.notice === false ? 0 : 1
   };
   const override = () => Object.assign(cfg, fxPreset(o.toy, "slowtv"), fxStored(o.toy, "slowtv", KEYS));
+  const from = { ...cfg, ...fxPreset(o.toy, "slowtv") };
   override();
   const calmAt = () => cfg.calm * 1e3;
   const sleepAt = () => Math.max(cfg.sleep * 6e4, calmAt());
@@ -56,8 +57,8 @@ function slowTV(o) {
     if (next === was)
       return;
     state = next;
-    const from = ORDER.indexOf(was), to = ORDER.indexOf(next);
-    if (to < from) {
+    const from2 = ORDER.indexOf(was), to = ORDER.indexOf(next);
+    if (to < from2) {
       if (next === "active")
         o.onWake?.();
       return;
@@ -66,7 +67,7 @@ function slowTV(o) {
       started();
       o.onCalm?.();
     }
-    if (from < 2 && to >= 2)
+    if (from2 < 2 && to >= 2)
       o.onSettle?.();
     if (next === "sleep") {
       o.onSleep?.();
@@ -179,7 +180,7 @@ function slowTV(o) {
     },
     devRows() {
       const group = DEV_ROWS.slowtv.group;
-      const rows = moduleRows("slowtv", cfg, update);
+      const rows = moduleRows("slowtv", cfg, update, { start: from });
       return [
         ...rows,
         { type: "button", id: "slowtv-calm", group, label: "Jump to calm", text: "Jump", onClick: () => jump("calm") },

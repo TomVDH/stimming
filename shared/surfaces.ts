@@ -191,5 +191,5 @@ export function makeSurfaces(G, T, renderer, { size = 1024, tile = 2.4, values }
     };
   };
 
-  return { ...makeOutdoor(T, { knobs }), tile, relief: relief.texture, shape: shape.texture, tone, cavity, slope, paintedConcrete, pavers, paintedMetal, satinSteel, dispose() { relief.dispose(); shape.dispose(); } };
+  return { ...makeOutdoor(T, { knobs, G }), tile, relief: relief.texture, shape: shape.texture, tone, cavity, slope, paintedConcrete, pavers, paintedMetal, satinSteel, dispose() { relief.dispose(); shape.dispose(); } };
 }

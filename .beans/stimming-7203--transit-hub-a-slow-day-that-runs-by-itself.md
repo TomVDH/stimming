@@ -4,6 +4,8 @@ title: 'Transit hub: a slow day that runs by itself'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:transit
 created_at: 2026-12-25T06:17:23Z
 updated_at: 2026-12-25T07:17:02Z
 parent: stimming-vr8w

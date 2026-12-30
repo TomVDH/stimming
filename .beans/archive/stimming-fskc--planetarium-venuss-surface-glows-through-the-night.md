@@ -4,6 +4,8 @@ title: 'Planetarium: Venus''s surface glows through the night side under Near IR
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T06:50:28Z
 updated_at: 2026-12-07T07:03:40Z
 parent: stimming-f492

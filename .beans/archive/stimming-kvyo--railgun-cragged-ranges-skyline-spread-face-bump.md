@@ -4,6 +4,8 @@ title: 'Railgun: cragged ranges, skyline spread, face bump'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T19:54:32Z
 updated_at: 2026-11-16T20:08:47Z
 ---

@@ -4,6 +4,8 @@ title: 'Toy: Wind farm'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:windfarm
 created_at: 2026-11-08T10:10:36Z
 updated_at: 2026-11-27T07:19:52Z
 ---

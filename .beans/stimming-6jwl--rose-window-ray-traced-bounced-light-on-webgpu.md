@@ -4,6 +4,8 @@ title: 'Rose window: ray-traced bounced light on WebGPU'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:rosewindow
 created_at: 2026-12-24T06:15:31Z
 updated_at: 2026-12-24T06:32:11Z
 parent: stimming-e74b

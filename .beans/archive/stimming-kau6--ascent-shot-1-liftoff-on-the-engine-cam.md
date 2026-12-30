@@ -4,6 +4,8 @@ title: 'Ascent shot 1: liftoff on the engine cam'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ascent
 created_at: 2026-11-15T05:51:41Z
 updated_at: 2026-11-15T06:46:10Z
 parent: stimming-ng4g

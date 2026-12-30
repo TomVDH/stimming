@@ -3,6 +3,8 @@
 title: 'Diorama kit: one call wires the light, weather and loop of a place'
 status: todo
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-28T01:15:49Z
 updated_at: 2026-12-28T01:15:49Z
 parent: stimming-vjj3

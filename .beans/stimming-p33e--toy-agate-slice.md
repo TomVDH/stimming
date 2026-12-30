@@ -3,6 +3,8 @@
 title: 'Toy: Agate slice'
 status: todo
 type: feature
+tags:
+    - toy:opal
 created_at: 2026-12-13T10:15:31Z
 updated_at: 2026-12-13T10:15:31Z
 ---

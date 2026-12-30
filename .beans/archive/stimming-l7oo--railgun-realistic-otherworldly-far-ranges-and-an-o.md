@@ -4,6 +4,8 @@ title: 'Railgun: realistic, otherworldly far ranges and an outline lab'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-16T20:20:38Z
 updated_at: 2026-11-27T07:19:52Z
 ---

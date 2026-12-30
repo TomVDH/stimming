@@ -137,11 +137,13 @@ export const factsHtml = facts => facts.map(f => {
 
 /**
  * The page's flags after a switch. The backend is WebGPU with no flag, WebGL2 with `gl`.
- * @param {readonly string[]} flags @param {{ backend?: 'webgpu' | 'webgl2', dev?: boolean }} change
+ * ownGL: the browser takes WebGL2 with no flag, so WebGPU needs `gpu`.
+ * @param {readonly string[]} flags @param {{ backend?: 'webgpu' | 'webgl2', dev?: boolean }} change @param {boolean} [ownGL]
  */
-export function flagsAfter(flags, change) {
+export function flagsAfter(flags, change, ownGL = false) {
   let out = flags.filter(f => /^(dev|gl|gpu)$/.test(f));
   if (change.backend) out = [...out.filter(f => f !== 'gl' && (change.backend === 'webgpu' || f !== 'gpu')), ...(change.backend === 'webgl2' ? ['gl'] : [])];
+  if (change.backend === 'webgpu' && ownGL && !out.includes('gpu')) out.push('gpu');
   if (change.dev !== undefined) out = [...out.filter(f => f !== 'dev'), ...(change.dev ? ['dev'] : [])];
   return out;
 }

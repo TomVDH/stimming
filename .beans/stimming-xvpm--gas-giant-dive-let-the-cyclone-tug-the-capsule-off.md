@@ -4,6 +4,8 @@ title: 'Gas giant dive: let the cyclone tug the capsule off course'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T22:04:39Z
 updated_at: 2026-12-22T22:11:33Z
 parent: stimming-xznd

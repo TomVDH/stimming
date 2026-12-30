@@ -3,6 +3,8 @@
 title: 'Star Chart: probe cameras and wavelength filters (paused)'
 status: draft
 type: task
+tags:
+    - toy:starchart
 created_at: 2026-12-07T06:57:04Z
 updated_at: 2026-12-07T06:57:04Z
 parent: stimming-z2kc

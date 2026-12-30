@@ -4,6 +4,8 @@ title: 'Train ride: Bar v3 and a redo of its controls'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-17T08:54:07Z
 updated_at: 2026-12-06T04:51:15Z
 parent: stimming-a5rs

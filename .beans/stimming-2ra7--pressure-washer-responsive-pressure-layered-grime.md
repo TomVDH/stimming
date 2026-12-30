@@ -4,6 +4,8 @@ title: 'Pressure washer: responsive pressure, layered grime and material-specifi
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:washer
 created_at: 2026-12-20T10:59:25Z
 updated_at: 2026-12-20T11:09:09Z
 ---

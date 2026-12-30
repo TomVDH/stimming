@@ -47,7 +47,7 @@ export interface RayPlace {
   lit: Lit; soft: Soft; gi: Probes; folk: Folk; shade: Shade; puddle: Puddle; rain: Rain;
   parts: Parts; uReach: { value: Vector4 }; vehicles: Vehicles; area: MirrorArea; mid: Vector3; top: number; flare: (times: number) => void; screen?: Record<string, number>; lampshade?: Record<string, number>;
 }
-/** Makes the rays. Call build() once the block and the vehicles stand, then add() with the meshes, and draw() before each frame. */
+/** Makes the rays. Await build() once the block and the vehicles stand, then add() with the meshes, and draw() before each frame. */
 export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, folk, shade, puddle, rain, parts, uReach, vehicles, area, mid, top, flare, screen: knobs, lampshade }: RayPlace) {
   const { uniforms, sunlight, tellPixel } = lit, V = vehicles;
   /** The contact shade and the reflections from the picture itself, for the levels of level.ts. */
@@ -56,11 +56,11 @@ export function makeRays({ renderer, scene, camera, key, look, lit, soft, gi, fo
   const lamps: LampShade | null = lampshade ? makeLampShade({ soft, folk, boxes: V.boxes!, values: lampshade }) : null;
   let cars: RayPass;
   /** Gives the rays the block and the vehicles. sun is the GLSL of the field. The uniforms are for the materials that mirror sharply. */
-  function build(sun: string) {
+  async function build(sun: string) {
     // Flat paint casts nothing, and flowers and sprays of leaves are too small for a ray. The reflections show the big parts.
     const names = Object.keys(TONES), thin = parts.solid.solid!, tone = thin.geometry.attributes.aTone, no = ['cream', 'ochre', 'lilac', 'paint', 'road', 'bed', 'cycle', 'spray'].map(k => names.indexOf(k));
     V.boxes!.fixed([{ geometry: thin.geometry, keep: i => !no.includes(tone.getX(i)) }], parts.solid.big ? [parts.solid.big] : []);
-    V.boxes!.bake();
+    await V.boxes!.bakeSoft();
     if (lamps?.build()) screen.lamps(`${TRACE}${FOLK_GLSL}${sun}${soft.lampGlsl}${lamps.glsl}`, { ...V.boxes!.uniforms, ...folk.uniforms, ...lamps.uniforms, uReach, uField: uniforms.uField, uSoft: uniforms.uSoft, uLampK: uniforms.uLampK });
     cars = makeRayPass(renderer, { area, glsl: `${sun}${soft.glsl}${TONE}`, uniforms: { ...uniforms, ...V.boxes!.uniforms, ...sunlight, uReach }, values: V.values });
     return cars.uniforms;

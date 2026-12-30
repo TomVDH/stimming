@@ -3,6 +3,8 @@
 title: 'Morpher: the shape drifts slowly round the OKLCH hue wheel'
 status: completed
 type: feature
+tags:
+    - toy:morpher
 created_at: 2026-12-01T05:47:24Z
 updated_at: 2026-12-01T05:47:24Z
 ---

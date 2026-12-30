@@ -1,5 +1,5 @@
 // Shared checks for the split tools: tools/splitmove.mjs and tools/splitcmp.mjs.
-// Guide: docs/guides/split-toy.md.
+// Guide: docs/reference/split-tool.md.
 import { dirname, resolve, relative, sep } from 'node:path';
 import ts from 'typescript';
 

@@ -4,6 +4,8 @@ title: 'Observatory: a classic dome for the analog refractor; the big reflector 
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:observatory
 created_at: 2026-11-23T10:00:40Z
 updated_at: 2026-11-23T20:32:00Z
 parent: stimming-wqq9

@@ -3,6 +3,8 @@
 title: 'Rose window: promote to alpha'
 status: completed
 type: task
+tags:
+    - toy:rosewindow
 created_at: 2026-11-30T10:23:17Z
 updated_at: 2026-11-30T10:23:17Z
 ---

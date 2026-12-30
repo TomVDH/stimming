@@ -4,6 +4,8 @@ title: 'Tornado alley: ACES fitted tone map option in shared output'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T07:29:15Z
 updated_at: 2026-11-17T07:34:53Z
 parent: stimming-dwwg

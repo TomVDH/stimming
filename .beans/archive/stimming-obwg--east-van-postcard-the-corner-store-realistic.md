@@ -4,6 +4,8 @@ title: 'East Van postcard: the corner store, realistic'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:28:59Z
 updated_at: 2026-11-15T06:08:19Z
 parent: stimming-guw5

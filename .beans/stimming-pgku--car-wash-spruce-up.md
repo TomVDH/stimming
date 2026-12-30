@@ -3,6 +3,8 @@
 title: 'Car wash: spruce-up'
 status: todo
 type: feature
+tags:
+    - toy:carwash
 created_at: 2026-12-24T11:43:09Z
 updated_at: 2026-12-24T11:43:09Z
 ---

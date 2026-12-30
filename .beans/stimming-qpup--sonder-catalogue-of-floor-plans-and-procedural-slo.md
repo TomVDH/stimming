@@ -4,6 +4,8 @@ title: 'Sonder: catalogue of floor plans and procedural slots'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:45:39Z
 updated_at: 2026-12-17T09:53:02Z
 parent: stimming-msj1

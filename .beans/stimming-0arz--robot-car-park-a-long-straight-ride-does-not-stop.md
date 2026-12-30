@@ -3,6 +3,8 @@
 title: 'Robot car park: a long straight ride does not stop at each floor'
 status: completed
 type: bug
+tags:
+    - toy:carpark
 created_at: 2026-12-23T21:11:47Z
 updated_at: 2026-12-23T21:11:47Z
 parent: stimming-i9j0

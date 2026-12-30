@@ -4,6 +4,8 @@ title: 'Volcano: Krakatoa, the mountain splits open'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T11:01:35Z
 updated_at: 2026-12-25T11:31:59Z
 parent: stimming-xexs

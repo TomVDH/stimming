@@ -3,6 +3,8 @@
 title: 'Prism: carry from the tray, size grip, wider sizes'
 status: completed
 type: task
+tags:
+    - toy:prism
 created_at: 2026-11-09T19:43:40Z
 updated_at: 2026-11-09T19:43:40Z
 parent: stimming-ubwe

@@ -3,6 +3,8 @@
 title: 'Train Ride: real bridges, roads over the line, and curves'
 status: completed
 type: task
+tags:
+    - toy:trainride
 created_at: 2026-11-15T08:04:57Z
 updated_at: 2026-11-15T08:04:57Z
 parent: stimming-6z3j

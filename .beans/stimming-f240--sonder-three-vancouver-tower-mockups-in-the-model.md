@@ -4,6 +4,8 @@ title: 'Sonder: three Vancouver tower mockups in the model viewer'
 status: todo
 type: task
 priority: high
+tags:
+    - toy:sonder
 created_at: 2026-12-17T09:05:12Z
 updated_at: 2026-12-17T09:05:12Z
 parent: stimming-msj1

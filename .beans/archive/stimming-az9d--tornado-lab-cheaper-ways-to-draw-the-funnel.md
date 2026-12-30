@@ -4,6 +4,8 @@ title: 'Tornado lab: cheaper ways to draw the funnel'
 status: completed
 type: spike
 priority: normal
+tags:
+    - toy:tornado
 created_at: 2026-11-17T03:23:51Z
 updated_at: 2026-11-17T05:28:41Z
 parent: stimming-dwwg

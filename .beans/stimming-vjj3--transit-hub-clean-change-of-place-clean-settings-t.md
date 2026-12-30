@@ -3,6 +3,8 @@
 title: 'Transit hub: clean change of place, clean Settings, three levels of detail'
 status: in-progress
 type: feature
+tags:
+    - toy:transit
 created_at: 2026-12-28T01:15:48Z
 updated_at: 2026-12-28T01:15:48Z
 parent: stimming-vr8w

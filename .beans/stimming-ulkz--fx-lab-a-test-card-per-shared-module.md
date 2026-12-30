@@ -4,6 +4,8 @@ title: 'FX lab: a test card per shared module'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:beer
 created_at: 2026-12-05T20:15:00Z
 updated_at: 2026-12-19T11:46:25Z
 parent: stimming-cqs5

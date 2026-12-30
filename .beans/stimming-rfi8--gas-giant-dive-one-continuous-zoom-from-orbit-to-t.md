@@ -4,6 +4,8 @@ title: 'Gas giant dive: one continuous zoom from Orbit to the pod'
 status: in-progress
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:17:12Z
 updated_at: 2026-12-23T08:20:03Z
 parent: stimming-xznd

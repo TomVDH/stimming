@@ -6,6 +6,7 @@ type: task
 priority: normal
 tags:
     - lane:claude
+    - toy:drone
 created_at: 2026-12-18T19:15:29Z
 updated_at: 2026-12-18T19:57:00Z
 parent: stimming-vk1p

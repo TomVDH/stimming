@@ -4,6 +4,8 @@ title: 'TV tree: rethink interactivity (tvtree.1)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:tvtree
 created_at: 2026-11-17T03:33:50Z
 updated_at: 2026-11-17T04:01:22Z
 parent: stimming-3s8z

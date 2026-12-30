@@ -4,6 +4,8 @@ title: 'Beer pour: the glass''s contact shade stays round when the glass tilts'
 status: todo
 type: bug
 priority: low
+tags:
+    - toy:beer
 created_at: 2026-11-30T08:32:16Z
 updated_at: 2026-11-30T08:32:16Z
 ---

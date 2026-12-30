@@ -4,10 +4,10 @@
 import {
   AdditiveBlending, BufferGeometry, RingGeometry,
   Group, Mesh, Shape, ExtrudeGeometry, LatheGeometry, SphereGeometry, TorusGeometry, BoxGeometry, CylinderGeometry, PlaneGeometry,
-  CanvasTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
+  CanvasTexture, DataTexture, MeshStandardMaterial, MeshPhysicalMaterial, MeshBasicMaterial, Matrix4, Quaternion, Euler,
   Vector2, Vector3, Color, Float32BufferAttribute, MeshDepthMaterial, REVISION, RGBADepthPacking, RepeatWrapping, SRGBColorSpace, TextureLoader,
 } from 'three';
-import type { Material, Texture } from 'three';
+import type { Camera, Material, Scene, Texture, WebGLRenderer } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeSkin } from './carbody.js';
 import { compactBody } from './compact.js';
@@ -928,23 +928,92 @@ function clear(m: MeshStandardMaterial, opacity = 0.38, colour = 0x0c1412, gain 
   m.customProgramCacheKey = () => `${key}|clear${gain}`;
 }
 /** Dust and grime on the outside of the car: 0 is clean, 1 is very dirty. All cars on the page share it. */
-export const GRIME = { value: 0 };
+export const GRIME = {
+  amount: 0,
+  get value() { return this.amount; },
+  set value(v: number) {
+    this.amount = v;
+    if (muddy || v <= 0.001) return;
+    muddy = true;
+    for (const m of washed) muddied(m, m);
+    washed.clear();
+  },
+  /** Compiles the dirt while the clean car stays in view. Wait for it before the first value over 0, or the page stands still for the compile. */
+  async ready(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
+    if (muddy) return;
+    // Spare materials take the dirt. three.js keeps their programs, and the real materials find them there.
+    const spare = new Map<Material, Material>(), stage = new Group();
+    const other = (m: Material) => {
+      if (!washed.has(m)) return m;
+      if (!spare.has(m)) { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; muddied(c, m); spare.set(m, c); }
+      return spare.get(m)!;
+    };
+    scene.traverse(o => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh || ![mesh.material].flat().some(m => washed.has(m))) return;
+      const twin = mesh.clone(false);
+      twin.material = Array.isArray(mesh.material) ? mesh.material.map(other) : other(mesh.material);
+      stage.add(twin);
+    });
+    muddy = true;
+    let done: Promise<unknown>;
+    // The shader text is made here, at once. Only the compile takes time.
+    try { done = renderer.compileAsync(stage, camera, scene); } finally { muddy = false; }
+    await done;
+    this.value = Math.max(this.amount, 0.002);
+    renderer.compile(scene, camera);
+    for (const c of spare.values()) c.dispose();
+  },
+};
+/** Gives a material the key of its dirty shader. A later look keeps the first key as text, so the new part goes round all of them. */
+const muddied = (m: Material, from: Material) => {
+  const key = from.customProgramCacheKey;
+  m.customProgramCacheKey = () => `${key.call(from)}|muddy`;
+  m.needsUpdate = true;
+};
+// A clean car has no dirt in its shaders: Windows needs 8 s for the dirt of one material.
+// The first dirt puts it in, and it stays.
+let muddy = false;
+const washed = new Set<Material>();
+// The random numbers of the dirt, a cube of 64 cells in one picture. It repeats after 64 cells.
+let dustTexture: DataTexture | null = null;
+const dustTable = () => {
+  if (dustTexture) return dustTexture;
+  const N = 64, one = new Uint8Array(N ** 3), out = new Uint8Array(4 * N ** 3), f = Math.fround, part = (v: number) => f(v - Math.floor(v));
+  const near = (i: number) => (i < N / 2 ? i : i - N), at = (x: number, y: number, z: number) => (x & 63) + N * ((y & 63) + N * (z & 63));
+  const way = (i: number, shift: number) => f(17 * part(f(near(i) * 0.3183099 + shift)));
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const a = way(x, 0.31), b = way(y, 0.527), c = way(z, 0.173);
+    one[at(x, y, z)] = Math.round(255 * part(f(f(f(a * b) * c) * f(f(a + b) + c))));
+  }
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const o = 4 * ((z & 7) * N + x + 8 * N * ((z >> 3) * N + y));
+    for (let k = 0; k < 4; k++) out[o + k] = one[at(x + (k & 1), y + (k >> 1), z)];
+  }
+  dustTexture = new DataTexture(out, 8 * N, 8 * N);
+  dustTexture.needsUpdate = true;
+  return dustTexture;
+};
 // The dirt is worked out in the space of the car, so it runs on from panel to panel and never repeats.
 const GRIME_NOISE = /* glsl */`
 uniform float carGrime;
 varying vec3 vDust, vDustN;
-float dustHash( vec3 p ) { p = fract( p * 0.3183099 + vec3( 0.31, 0.527, 0.173 ) ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+// One texel holds four corners of a cell. The hashes in the shader itself cost Windows about 8 s for each material.
+uniform highp sampler2D dustTable;
+// Always 1. A loop with a bound that the compiler does not know stays a loop; Windows copies any other loop out in full.
+uniform int dustOne;
+vec4 dustCorners( ivec3 c ) { c &= 63; return texelFetch( dustTable, ivec2( ( c.z & 7 ) * 64 + c.x, ( c.z >> 3 ) * 64 + c.y ), 0 ); }
 float dustNoise( vec3 x ) {
-  vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
-  return mix( mix( mix( dustHash( i ), dustHash( i + vec3( 1, 0, 0 ) ), f.x ), mix( dustHash( i + vec3( 0, 1, 0 ) ), dustHash( i + vec3( 1, 1, 0 ) ), f.x ), f.y ),
-    mix( mix( dustHash( i + vec3( 0, 0, 1 ) ), dustHash( i + vec3( 1, 0, 1 ) ), f.x ), mix( dustHash( i + vec3( 0, 1, 1 ) ), dustHash( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z );
+  vec3 i = floor( x ), f = x - i; f = f * f * ( 3.0 - 2.0 * f ); ivec3 c = ivec3( i );
+  vec4 flat_ = mix( dustCorners( c ), dustCorners( c + ivec3( 0, 0, 1 ) ), f.z ); vec2 row = mix( flat_.xy, flat_.zw, f.y );
+  return mix( row.x, row.y, f.x );
 }
-float dustCloud( vec3 p ) { float a = 0.5, s = 0.0; for ( int i = 0; i < 6; i ++ ) { s += a * dustNoise( p ); p = p * 2.03 + vec3( 1.7, 9.2, 3.1 ); a *= 0.55; } return s / 1.08; }
+float dustCloud( vec3 p ) { float a = 0.5, s = 0.0; for ( int i = 0; i < 6 * dustOne; i ++ ) { s += a * dustNoise( p ); p = p * 2.03 + vec3( 1.7, 9.2, 3.1 ); a *= 0.55; } return s / 1.08; }
 vec3 mudHash( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * vec3( 0.1031, 0.1030, 0.0973 ) ); q += dot( q, q.yxz + 33.33 ); return fract( ( q.xxy + q.yzz ) * q.zyx ); }
 /** One layer of mud splats. Each one has a thick head and a thin tail that points back to the wheel. x: how thick. y: the feathered stain round it. */
 vec2 mudSplats( vec2 fan, vec2 grid, float seed, float size, float many, float ragged ) {
   vec2 g = fan * grid + vec2( seed, seed * 1.7 ), cell = floor( g ); float best = 9.0, chance = 1.0; vec2 d = vec2( 0.0 );
-  for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) {
+  for ( int j = -1; j <= dustOne; j ++ ) for ( int i = -1; i <= dustOne; i ++ ) {
     vec2 c = cell + vec2( float( i ), float( j ) ); vec3 h = mudHash( c + 57.0 ); vec2 to = g - c - 0.1 - 0.8 * h.xy; float l = dot( to, to );
     if ( l < best ) { best = l; d = to; chance = h.z; }
   }
@@ -955,7 +1024,7 @@ vec2 mudSplats( vec2 fan, vec2 grid, float seed, float size, float many, float r
 /** One layer of wipe marks on the top of the car. Each one has its own angle and a soft end. */
 float wipes( vec2 plan, float size, float reach, float wide, float bend, float share, float seed ) {
   vec2 g = plan * size + vec2( seed, seed * 1.7 ), cell = floor( g ), d = vec2( 9.0 ); vec3 own = vec3( 1.0 ); float best = 9.0;
-  for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) {
+  for ( int j = -1; j <= dustOne; j ++ ) for ( int i = -1; i <= dustOne; i ++ ) {
     vec2 c = cell + vec2( float( i ), float( j ) ); vec3 h = mudHash( c + 57.0 ); vec2 to = g - c - 0.225 - 0.55 * h.xy; float l = dot( to, to );
     if ( l < best ) { best = l; d = to; own = mudHash( c + 191.0 ); }
   }
@@ -1002,7 +1071,7 @@ const float MUD_HIGH = 0.0036;
 vec4 mudMarch( vec3 p, vec3 lean ) {
   if ( mudFan( p ).z < 0.004 ) return vec4( p, 0.0 );
   float z = 1.0, last = 1.0, over = 0.0, was = 1.0;
-  for ( int i = 1; i <= 10; i ++ ) {
+  for ( int i = 1; i <= 10 * dustOne; i ++ ) {
     z = 1.0 - float( i ) / 10.0; over = z - mudHeight( p + lean * z * MUD_HIGH );
     if ( over <= 0.0 ) { z = mix( z, last, - over / max( was - over, 1e-4 ) ); break; }
     last = z; was = over;
@@ -1030,8 +1099,12 @@ vec3 grime( vec3 p, vec3 n, float inside ) {
 /** Lets a material get dirty. inside: the material is also used in the cabin, which stays clean. */
 function dirty(m: MeshStandardMaterial, inside = false) {
   const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  const mud = muddy ? '|muddy' : '';
+  if (!muddy) { washed.add(m); m.addEventListener('dispose', () => washed.delete(m)); }
   m.onBeforeCompile = (s, r) => {
-    own.call(m, s, r); s.uniforms.carGrime = GRIME;
+    own.call(m, s, r);
+    if (!muddy) return;
+    s.uniforms.carGrime = GRIME; s.uniforms.dustTable = { value: dustTable() }; s.uniforms.dustOne = { value: 1 };
     s.vertexShader = 'varying vec3 vDust, vDustN;\n' + s.vertexShader.replace('#include <project_vertex>', 'vDust = transformed; vDustN = objectNormal;\n#include <project_vertex>');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${GRIME_NOISE}`).replace('#include <lights_fragment_begin>', `if ( carGrime > 0.001 ) {
   vec3 dirt = grime( vDust, normalize( vDustN ), ${inside ? '1.0' : '0.0'} );  // The slopes of the screen give the way over the panel, seen from the car.
@@ -1046,7 +1119,7 @@ function dirty(m: MeshStandardMaterial, inside = false) {
   #if NUM_DIR_LIGHTS > 0
     if ( mudNear > 0.0 && caked.x > 0.02 ) {
       vec3 to_ = directionalLights[ 0 ].direction, step_ = ON_PANEL( to_ ) / max( dot( mudN, to_ ), 0.3 ) * MUD_HIGH; float dark_ = 0.0;
-      for ( int i = 1; i <= 5; i ++ ) { float up_ = float( i ) * 0.16; dark_ = max( dark_, mudHeight( mudAt.xyz + step_ * up_ ) - mudAt.w - up_ ); }
+      for ( int i = 1; i <= 5 * dustOne; i ++ ) { float up_ = float( i ) * 0.16; dark_ = max( dark_, mudHeight( mudAt.xyz + step_ * up_ ) - mudAt.w - up_ ); }
       mudLit = 1.0 - 0.6 * mudNear * smoothstep( 0.0, 0.35, dark_ );
     }
   #endif
@@ -1064,7 +1137,7 @@ function dirty(m: MeshStandardMaterial, inside = false) {
 }
 #include <lights_fragment_begin>`);
   };
-  m.customProgramCacheKey = () => `${key}|dirty${inside}`;
+  m.customProgramCacheKey = () => `${key}|dirty${inside}${mud}`;
 }
 /** The body's place in a car as a matrix, the same as the shader's, for parts that a toy adds. */
 export const swayMatrix = (out: Matrix4, { y, pitch: p, roll: r }: { y: number; pitch: number; roll: number }): Matrix4 => out.set(1, -p, 0, ROLL_Y * p, p, 1, r, y, 0, -r, 1, ROLL_Y * r, 0, 0, 0, 1);

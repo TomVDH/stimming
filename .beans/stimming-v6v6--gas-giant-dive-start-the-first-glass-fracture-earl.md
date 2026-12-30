@@ -4,6 +4,8 @@ title: 'Gas giant dive: start the first glass fracture earlier'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T04:47:57Z
 updated_at: 2026-12-22T04:53:46Z
 parent: stimming-xznd

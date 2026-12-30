@@ -4,6 +4,8 @@ title: 'Volcano: the mountain splits and slides'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:volcano
 created_at: 2026-12-25T11:53:08Z
 updated_at: 2026-12-25T12:09:50Z
 parent: stimming-xexs

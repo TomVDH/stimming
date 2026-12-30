@@ -9,6 +9,7 @@ tags:
     - strand:r187
     - shelf:main
     - tier:t2
+    - toy:pendulum
 created_at: 2026-12-08T05:20:45Z
 updated_at: 2026-12-23T08:13:32Z
 parent: stimming-hnsm

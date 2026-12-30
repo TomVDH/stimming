@@ -3,6 +3,8 @@
 title: 'Observatory: the cuts hide the laser'
 status: completed
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-22T19:46:16Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-wqq9

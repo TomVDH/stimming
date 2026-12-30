@@ -4,6 +4,8 @@ title: 'Toy: Coast and meteor'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:meteor
 created_at: 2026-11-09T07:41:23Z
 updated_at: 2026-11-27T07:19:52Z
 ---

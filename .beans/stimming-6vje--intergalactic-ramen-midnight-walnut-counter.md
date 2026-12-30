@@ -4,6 +4,8 @@ title: 'Intergalactic Ramen: midnight walnut counter'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ramen
 created_at: 2026-12-28T04:21:24Z
 updated_at: 2026-12-28T04:28:42Z
 parent: stimming-talj

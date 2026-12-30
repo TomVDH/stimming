@@ -4,6 +4,8 @@ title: 'Fake Cash: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:fakecash
 created_at: 2026-12-14T03:24:11Z
 updated_at: 2026-12-14T09:30:15Z
 parent: stimming-e74b

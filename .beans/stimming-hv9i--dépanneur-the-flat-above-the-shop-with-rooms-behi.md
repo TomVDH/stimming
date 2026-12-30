@@ -3,6 +3,8 @@
 title: 'Dépanneur: the flat above the shop, with rooms behind its windows'
 status: completed
 type: task
+tags:
+    - toy:depanneur
 created_at: 2026-12-20T08:07:35Z
 updated_at: 2026-12-20T08:07:35Z
 parent: stimming-sayr

@@ -3,6 +3,8 @@
 title: 'Lava lamp: graceful merges and waxlets'
 status: completed
 type: task
+tags:
+    - toy:lava
 created_at: 2026-11-03T21:15:38Z
 updated_at: 2026-11-03T21:15:38Z
 ---

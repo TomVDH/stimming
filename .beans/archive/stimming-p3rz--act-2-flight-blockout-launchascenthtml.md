@@ -4,6 +4,8 @@ title: 'Act 2 flight blockout: launch/ascent.html'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ascent
 created_at: 2026-11-10T10:37:01Z
 updated_at: 2026-11-10T16:16:18Z
 parent: stimming-ng4g

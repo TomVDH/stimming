@@ -3,6 +3,8 @@
 title: 'Observatory sim: every part of the 1 m''s screen responds'
 status: todo
 type: task
+tags:
+    - toy:observatory
 created_at: 2026-11-23T23:34:21Z
 updated_at: 2026-11-23T23:34:21Z
 parent: stimming-wqq9

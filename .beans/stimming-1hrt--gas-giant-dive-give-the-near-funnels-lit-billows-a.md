@@ -4,6 +4,8 @@ title: 'Gas giant dive: give the near funnels lit billows and spiral collars'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-20T22:17:51Z
 updated_at: 2026-12-20T22:22:35Z
 parent: stimming-iyp7

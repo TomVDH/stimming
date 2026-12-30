@@ -4,6 +4,8 @@ title: 'Gas giant dive: recut the vocal-sounding hull groans'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T21:33:20Z
 updated_at: 2026-12-22T21:38:54Z
 parent: stimming-xznd

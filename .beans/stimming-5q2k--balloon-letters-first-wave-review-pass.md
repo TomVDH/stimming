@@ -4,6 +4,8 @@ title: 'Balloon letters: first-wave review pass'
 status: in-progress
 type: feature
 priority: normal
+tags:
+    - toy:balloons
 created_at: 2026-12-13T20:27:28Z
 updated_at: 2026-12-14T05:16:27Z
 parent: stimming-e74b

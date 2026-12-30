@@ -4,6 +4,8 @@ title: 'Gas giant dive: the planet''s star is oblate, with a corona and an uprig
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-23T08:28:08Z
 updated_at: 2026-12-23T08:36:57Z
 parent: stimming-xznd

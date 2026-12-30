@@ -4,6 +4,8 @@ title: 'Soup surface: skin tears into rafts, then heals'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-11-16T09:46:12Z
 updated_at: 2026-11-17T22:09:40Z
 parent: stimming-fskg

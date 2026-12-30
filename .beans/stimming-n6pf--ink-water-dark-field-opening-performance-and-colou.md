@@ -4,6 +4,8 @@ title: 'Ink Water: dark-field opening, performance and colour'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:ink
 created_at: 2026-12-20T21:29:57Z
 updated_at: 2026-12-20T22:10:51Z
 ---

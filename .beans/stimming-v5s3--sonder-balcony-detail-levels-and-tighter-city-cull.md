@@ -4,6 +4,8 @@ title: 'Sonder: balcony detail levels and tighter city culling'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-21T18:13:38Z
 updated_at: 2026-12-21T18:23:12Z
 parent: stimming-msj1

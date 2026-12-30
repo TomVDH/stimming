@@ -4,6 +4,8 @@ title: 'Fruit: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:fruit
 created_at: 2026-12-07T00:06:50Z
 updated_at: 2026-12-07T00:38:10Z
 parent: stimming-3s8z

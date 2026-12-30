@@ -4,6 +4,8 @@ title: 'Dépanneur: control of the street, shop and sky light, and the window sh
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-20T05:20:29Z
 updated_at: 2026-12-28T23:19:08Z
 parent: stimming-sayr

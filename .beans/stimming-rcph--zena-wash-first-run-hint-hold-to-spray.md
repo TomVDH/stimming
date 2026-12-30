@@ -6,6 +6,7 @@ type: task
 tags:
     - shelf:link
     - lane:claude
+    - toy:drone
 created_at: 2026-12-18T22:32:10Z
 updated_at: 2026-12-18T22:32:10Z
 parent: stimming-5j4s

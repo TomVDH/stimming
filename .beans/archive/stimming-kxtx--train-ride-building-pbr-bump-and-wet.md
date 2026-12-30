@@ -4,6 +4,8 @@ title: 'Train ride: building PBR, bump and wet'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:trainride
 created_at: 2026-11-16T23:23:06Z
 updated_at: 2026-11-17T00:09:37Z
 parent: stimming-6z3j

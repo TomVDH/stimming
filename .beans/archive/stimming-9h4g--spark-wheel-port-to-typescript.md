@@ -4,6 +4,8 @@ title: 'Spark wheel: port to TypeScript'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:spark
 created_at: 2026-12-07T04:03:29Z
 updated_at: 2026-12-07T04:22:17Z
 parent: stimming-3s8z

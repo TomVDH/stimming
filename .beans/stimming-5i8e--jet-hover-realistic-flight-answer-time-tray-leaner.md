@@ -3,6 +3,8 @@
 title: 'Jet hover: realistic flight answer, Time tray, leaner bar, Film'
 status: in-progress
 type: task
+tags:
+    - toy:jethover
 created_at: 2026-12-14T10:36:05Z
 updated_at: 2026-12-14T10:36:05Z
 parent: stimming-ay6n

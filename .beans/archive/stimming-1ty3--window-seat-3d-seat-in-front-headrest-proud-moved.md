@@ -4,6 +4,8 @@ title: 'Window seat: 3D seat in front, headrest proud, moved forward'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:window
 created_at: 2026-11-10T17:28:25Z
 updated_at: 2026-11-10T18:25:01Z
 parent: stimming-w1nd

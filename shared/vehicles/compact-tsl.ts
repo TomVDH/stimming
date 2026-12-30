@@ -54,6 +54,36 @@ function pictures(G, coats) {
     m[k] = made.get(old);
   }
 }
+/**
+ * Gives the plain parts one shader: a part with no colours of its own gets white ones, and an empty place for a picture gets a white picture.
+ * K: Windows compiles each shader for most of a second, and three.js writes one for each set of pictures.
+ */
+function alike(G, parts) {
+  // One colour serves every corner: an instanced attribute stands still in a mesh that is drawn once.
+  const white = size => new G.InstancedBufferAttribute(new Float32Array(size).fill(1), size), done = new Set();
+  const blank = () => { const t = new G.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.colorSpace = G.SRGBColorSpace; t.minFilter = t.magFilter = G.LinearFilter; t.needsUpdate = true; return t; };
+  // K: three.js reads one picture once, however many places hold it. That is another shader, so each place has its own.
+  const empty = [blank(), blank()];
+  for (const { geometry: g, material: m } of parts) {
+    if (!m.isMeshStandardNodeMaterial || m.isMeshPhysicalNodeMaterial) continue;
+    const { look } = m.userData, plain = !look && !m.transparent, clear = !!look?.clear && !look.through;
+    if (!plain && !clear) continue;
+    if (!g.attributes.color) g.setAttribute('color', white(clear ? 4 : 3));
+    if (done.has(m)) continue;
+    done.add(m);
+    m.vertexColors = true;
+    if (!plain) continue;
+    if (m.map && m.map === m.emissiveMap) {
+      // K: a copy says that its picture is ready, also while the file still loads. So it takes its version from the first.
+      const first = m.map, twin = first.clone();
+      Object.defineProperty(twin, 'version', { get: () => first.version, set() {} });
+      empty.push(m.emissiveMap = twin);
+    }
+    m.map ??= empty[0];
+    m.emissiveMap ??= empty[1];
+  }
+  return empty;
+}
 // The lamps' level at 100 %. Under it a lamp looks like a parking light.
 const FULL = 3;
 const WAYS = ['off', 'left', 'right', 'both'];
@@ -72,6 +102,7 @@ export function makeCompact(T, G, { paint = COMPACT_GREEN, plate = 'short', rig 
   const group = car.group = adopt(G, car.group);
   const coats = new Set(group.children.map(part => part.material).filter(m => m.isMeshStandardNodeMaterial)), pane = [...coats].find(m => m.name === 'glass');
   pictures(G, new Set(group.children.map(part => part.material)));
+  const empty = alike(G, group.children);
   let time = 0;
   const wink = () => { blink(turn, WAYS[Math.round(knobs.signal)] ?? 'off', time, !time); u.turn.value.set(turn.x, turn.y); };
 
@@ -101,7 +132,7 @@ export function makeCompact(T, G, { paint = COMPACT_GREEN, plate = 'short', rig 
     get blinks() { return knobs.signal > 0; },
     /** Moves the indicators to a time in seconds. At 0 they stay lit. */
     step(seconds) { time = seconds; if (knobs.signal > 0) wink(); },
-    dispose() { for (const part of group.children) part.geometry?.dispose(); for (const m of coats) m.dispose(); },
+    dispose() { for (const part of group.children) part.geometry?.dispose(); for (const m of coats) m.dispose(); for (const t of empty) t.dispose(); },
   };
   sedan.set(knobs);
   return sedan;

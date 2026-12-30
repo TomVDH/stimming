@@ -21,7 +21,7 @@ A session never edits `toys.json`, `index.html`, `shared/`, `tools/` or another 
 
 ### Read first
 
-1. `AGENTS.md`, `docs/standards/code.md`, `docs/standards/typescript.md`, `docs/guides/new-toy.md`.
+1. `AGENTS.md`, `docs/standards/code.md`, `docs/standards/typescript.md`, `docs/build/new-toy.md`.
 2. Your toy's section below.
 3. The model toy: Lathe. Its scaffold commit is `ada286b4` (`git show ada286b4`). Read `lathe/index.html`, `lathe/src/main.ts`, `setup.ts`, `state.ts`, `loop.ts`, `view.ts`, `ui/bar.ts` and `scene/world.ts`.
 

@@ -4,6 +4,8 @@ title: 'Sonder: release plan, wave 0 bench and wave 1 speed (Sonnet tasks)'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-15T07:19:56Z
 updated_at: 2026-12-15T09:22:44Z
 parent: stimming-msj1

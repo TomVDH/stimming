@@ -4,6 +4,8 @@ title: 'Planetarium: a score engine of its own, no saw or warble; up to 5 chords
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T07:16:20Z
 updated_at: 2026-12-08T07:33:49Z
 parent: stimming-g1wh

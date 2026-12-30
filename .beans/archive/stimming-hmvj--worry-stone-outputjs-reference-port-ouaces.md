@@ -4,6 +4,8 @@ title: 'Worry stone: output.js reference port (ouAces)'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:stone
 created_at: 2026-11-15T18:21:27Z
 updated_at: 2026-11-15T18:28:36Z
 parent: stimming-3s8z

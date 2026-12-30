@@ -4,6 +4,8 @@ title: 'Menu: Degauss on the Lab shelf with its icon'
 status: in-progress
 type: task
 priority: normal
+tags:
+    - toy:degauss
 created_at: 2026-12-13T12:00:40Z
 updated_at: 2026-12-13T12:09:32Z
 parent: stimming-1hgf

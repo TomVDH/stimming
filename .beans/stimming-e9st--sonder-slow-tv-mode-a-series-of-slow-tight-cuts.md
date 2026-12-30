@@ -4,6 +4,8 @@ title: 'Sonder: slow TV mode, a series of slow tight cuts'
 status: todo
 type: task
 priority: normal
+tags:
+    - toy:sonder
 created_at: 2026-12-15T04:49:56Z
 updated_at: 2026-12-15T08:33:32Z
 parent: stimming-msj1

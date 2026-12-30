@@ -4,6 +4,8 @@ title: 'Border Run: Brussel-Centraal underground'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:benelux
 created_at: 2026-11-30T08:21:00Z
 updated_at: 2026-12-06T22:05:15Z
 parent: stimming-obhy

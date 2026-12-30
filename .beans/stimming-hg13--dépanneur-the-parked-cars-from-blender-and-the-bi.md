@@ -4,6 +4,8 @@ title: 'Dépanneur: the parked cars from Blender, and the bin bags'' shine'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:depanneur
 created_at: 2026-12-28T21:05:39Z
 updated_at: 2026-12-28T21:47:18Z
 parent: stimming-sayr

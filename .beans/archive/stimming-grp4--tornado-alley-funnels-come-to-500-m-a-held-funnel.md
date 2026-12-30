@@ -3,6 +3,8 @@
 title: 'Tornado alley: funnels come to 500 m; a held funnel follows the pointer slowly'
 status: completed
 type: task
+tags:
+    - toy:tornado
 created_at: 2026-11-18T00:48:09Z
 updated_at: 2026-11-27T07:19:52Z
 parent: stimming-dwwg

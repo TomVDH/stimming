@@ -4,6 +4,8 @@ title: 'Toy: Crossing button'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:crossing
 created_at: 2026-11-15T08:58:30Z
 updated_at: 2026-11-27T07:19:52Z
 ---

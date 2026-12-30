@@ -4,6 +4,8 @@ title: 'Railgun: retire Salvo and reconcile the first-wave review'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-12-20T11:55:15Z
 updated_at: 2026-12-20T11:59:26Z
 parent: stimming-5djl

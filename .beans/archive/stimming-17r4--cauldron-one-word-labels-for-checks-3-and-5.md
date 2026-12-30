@@ -4,6 +4,8 @@ title: 'Cauldron: one-word labels for checks 3 and 5'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:cauldron
 created_at: 2026-12-06T04:54:47Z
 updated_at: 2026-12-06T04:57:51Z
 parent: stimming-a5rs

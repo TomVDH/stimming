@@ -4,6 +4,8 @@ title: 'Gas giant dive: blend violet shelves through Veil into Nave'
 status: completed
 type: bug
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-21T22:00:04Z
 updated_at: 2026-12-21T22:09:48Z
 ---

@@ -3,6 +3,8 @@
 title: 'Transit hub: catenaries for the trams and the station'
 status: completed
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-23T23:14:35Z
 updated_at: 2026-12-23T23:14:35Z
 parent: stimming-vr8w

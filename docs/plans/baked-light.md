@@ -69,7 +69,7 @@ A toy on `WebGLRenderer` needs a GLSL half. It comes with the first such toy, no
 
 ## How a toy calls it
 
-The guide, `docs/guides/shader-bench.md`, has the full sample.
+The guide, `docs/reference/shader-bench.md`, has the full sample.
 
 ```js
 import { BAKEDLIGHT_FX } from '../shared/bakedlight-fx.js';
@@ -127,7 +127,7 @@ Each step is one commit, and it stops if its check fails.
 | Step | Work | Check |
 |---|---|---|
 | 1 | Front and module | Type check, `tests/fx-standard.test.mjs`, a test that reads a pack |
-| 2 | Card, Wiring tab, `docs/guides/shader-bench.md` | The card draws on WebGPU and WebGL2 |
+| 2 | Card, Wiring tab, `docs/reference/shader-bench.md` | The card draws on WebGPU and WebGL2 |
 | 3 | The Dépanneur trial runs on the module | Same picture as now, within 1/255 on a few pixels at most |
 | 4 | The Blender part moves to `tools/bakedlight/` | A new bake gives the same light, within its noise |
 | 5 | iPhone, frame time and file size | Tom looks, then says if it goes live |

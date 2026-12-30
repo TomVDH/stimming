@@ -4,6 +4,8 @@ title: 'Railgun: Dev rows from shared/devrows.js'
 status: scrapped
 type: task
 priority: normal
+tags:
+    - toy:railgun
 created_at: 2026-11-30T08:47:08Z
 updated_at: 2026-12-19T11:45:58Z
 parent: stimming-5dri

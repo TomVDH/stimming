@@ -4,6 +4,8 @@ title: 'Toy: Wind tunnel'
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:windtunnel
 created_at: 2026-11-15T09:31:28Z
 updated_at: 2026-11-27T07:19:52Z
 ---

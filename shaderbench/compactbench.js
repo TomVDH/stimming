@@ -4,6 +4,8 @@
 import { COMPACT_GREEN, loadCompact, makeCompact } from '../shared/vehicles/compact-tsl.js';
 import { CAR_PAINTS } from '../shared/vehicles/sizes.js';
 import { dragOn } from './drag.js';
+import { solidParts } from '../shared/solidparts-tsl.js';
+import { compileTogether, warmDraw } from '../shared/warmdraw.js';
 
 const R = 'https://cdn.jsdelivr.net/npm/three@0.186.1/', RAD = Math.PI / 180;
 /** Each view: the point it looks at, how far back the eye stands, and its lens in degrees. The driver looks out from the seat. */
@@ -29,7 +31,7 @@ export async function make(canvas, ctx) {
   renderer.toneMapping = G.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   const { Fn, cameraPosition, float, fog, length, max, mix, normalize, positionWorld, smoothstep, transformNormalToView, uniform, uv, vec3, vec4 } = T;
-  const scene = new G.Scene(), cam = new G.PerspectiveCamera(26, 1, 0.05, 400), S = makeOutdoor(T, { values: { pools: 0, cracks: 0.6, fade: 1 } }), sky = makeSkyBake(G, T, renderer);
+  const scene = new G.Scene(), cam = new G.PerspectiveCamera(26, 1, 0.05, 400), S = makeOutdoor(T, { values: { pools: 0, cracks: 0.6, fade: 1 }, G }), sky = makeSkyBake(G, T, renderer);
 
   /* ---------- the light ---------- */
   const sun = new G.DirectionalLight(0xffffff, 1), street = new G.SpotLight(0xffc27f, 0, 30, 1.1, 0.8, 2), sunC = uniform(new G.Vector3()), up = uniform(1), dark = uniform(0), fill = uniform(1);
@@ -177,8 +179,17 @@ export async function make(canvas, ctx) {
     kick();
   });
 
-  // Shadows and shaders need one frame before the first capture.
   light();
+  look();
+  // All shaders compile at the same time, before the first draw. In the draw they compile one by one and the page stands still.
+  // Parts outside this first view compile too, so a turn of the camera never waits.
+  solidParts(T, scene);
+  const culled = [];
+  scene.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  await compileTogether(renderer, () => renderer.compileAsync(scene, cam));
+  for (const o of culled) o.frustumCulled = true;
+  // Shadows need one frame before the first capture.
+  await warmDraw(renderer, draw);
   draw();
   probe.ready(scene).then(() => { built = true; kick(); });
   return {

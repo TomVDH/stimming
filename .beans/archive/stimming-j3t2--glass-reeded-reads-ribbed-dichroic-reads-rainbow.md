@@ -4,6 +4,8 @@ title: 'Glass: Reeded reads Ribbed, Dichroic reads Rainbow'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:glass
 created_at: 2026-11-03T20:50:26Z
 updated_at: 2026-11-03T20:51:22Z
 parent: stimming-x6ef

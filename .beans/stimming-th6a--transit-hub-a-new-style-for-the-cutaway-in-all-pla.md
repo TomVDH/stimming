@@ -3,6 +3,8 @@
 title: 'Transit hub: a new style for the cutaway, in all places'
 status: draft
 type: task
+tags:
+    - toy:transit
 created_at: 2026-12-28T20:49:16Z
 updated_at: 2026-12-28T20:49:16Z
 parent: stimming-1j4f

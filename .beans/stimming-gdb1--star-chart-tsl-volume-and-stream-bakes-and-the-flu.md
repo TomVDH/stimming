@@ -4,6 +4,8 @@ title: 'Star Chart: TSL volume and stream bakes, and the fluid probe on shared/f
 status: todo
 type: task
 priority: low
+tags:
+    - toy:starchart
 created_at: 2026-12-14T19:52:27Z
 updated_at: 2026-12-14T19:52:27Z
 parent: stimming-f492

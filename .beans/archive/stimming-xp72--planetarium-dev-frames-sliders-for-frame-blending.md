@@ -4,6 +4,8 @@ title: 'Planetarium: Dev Frames sliders for frame blending and motion blur, as i
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-07T10:09:41Z
 updated_at: 2026-12-07T10:15:05Z
 parent: stimming-aenj

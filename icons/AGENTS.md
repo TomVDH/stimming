@@ -4,7 +4,7 @@ Workbench for menu icons. The live icons are modules in `shared/menu/icons/`, on
 
 ## Before any icon work
 
-- Look at icons in the desk's Icon tab (`accesslab/?tab=icons`) over the local server. The sheet page (`icons/sheet.html`) is retired (Tom, 2026-12-12) and redirects there; its `GALLERY` stays as data.
+- Look at icons in the desk's Icon tab (`accesslab/?tab=icons`) over the local server. The sheet page (`icons/sheet.html`) is retired and redirects there; its `GALLERY` stays as data.
 - Look at the main-shelf icons first. Prism, Fidget board and Heat putty are the reference.
 - Icon work happens per toy, in that toy's own chat. Tom starts those chats.
 - Generate no icon until the toy's round is in `GALLERY` and `icons/rounds.json`.
@@ -31,17 +31,17 @@ A toy has at most three icons:
 
 - A round is one gallery, `icons/spike-<toy>-<n>.html`, with three cards: Current, A and D. Then add the toy to the sheet's `GALLERY` table.
 - A gallery's emblems come from its own data URIs. A cut emblem without one comes from `icons/archive/emblems/`.
-- A new round joins the toy's `GALLERY` list, oldest first. Earlier rounds stay on the sheet under the newest, for the vote (Tom, 2026-11-23). A mark names its round.
+- A new round joins the toy's `GALLERY` list, oldest first. Earlier rounds stay on the sheet under the newest, for the vote. A mark names its round.
 - An emblem name that is taken by an earlier round gets the round number: `<toy><n>-a.svg`.
 - Emblems: `icons/spike/emblems/<toy>-a.svg` and `<toy>-d.svg`. The gallery also carries each as a data URI.
 - Older galleries keep B, C and E cards for reference; the sheet hides them.
 - Cut directions go to `icons/archive/` (`cut.json`, `emblems/`). Leave that folder out of context unless Tom asks.
-- Unchosen icons of a picked toy go to `icons/archive/unchosen.json`, one flat list; each keeps its name (Tom, 2026-12-12). `icons/archive/index.html` shows them live; `?toy=<id>` keeps one toy. A toy with no pick keeps its rounds. Rebuild the list with `tools/iconarchive.mjs` after a pick or a new round.
+- Unchosen icons of a picked toy go to `icons/archive/unchosen.json`, one flat list; each keeps its name. `icons/archive/index.html` shows them live; `?toy=<id>` keeps one toy. A toy with no pick keeps its rounds. Rebuild the list with `tools/iconarchive.mjs` after a pick or a new round.
 - `icons/index.html` is an unlinked page of old directions. The spheres are rejected.
 
 ## Intro emblem
 
-`shared/emblems/<toy>.svg` is the intro's luminance mask: white shows the toy's accent, grey shows it faded, black is a hole. On the white flash it shows inverted (Tom approved this rule, 2026-12-14).
+`shared/emblems/<toy>.svg` is the intro's luminance mask: white shows the toy's accent, grey shows it faded, black is a hole. On the white flash it shows inverted.
 
 - Tones: black cuts and at most three greys: `#fff` subject, `#a8a8a8` second face, `#6e6e6e` base or shadow. No gradient, opacity or glow. At most 10% of the lit area is darker than `#606060`.
 - Solid: at least 50% of the lit area is `#fff`. The subject is white; the base is grey.

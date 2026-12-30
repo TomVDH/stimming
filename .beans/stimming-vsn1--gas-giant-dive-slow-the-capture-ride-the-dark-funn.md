@@ -4,6 +4,8 @@ title: 'Gas giant dive: slow the capture, ride the dark funnel and ring the hull
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:gasgiant
 created_at: 2026-12-22T04:20:40Z
 updated_at: 2026-12-22T04:31:03Z
 parent: stimming-xznd

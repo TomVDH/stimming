@@ -4,6 +4,8 @@ title: 'East Van walk: layout and module split'
 status: completed
 type: task
 priority: normal
+tags:
+    - toy:eastvan
 created_at: 2026-11-15T05:08:26Z
 updated_at: 2026-11-15T05:13:55Z
 parent: stimming-guw5

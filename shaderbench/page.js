@@ -1,5 +1,7 @@
 // The Shader bench page: the bar, the picker, the home and the card frame.
 // index.html loads this file as a module; its import map stands in the page.
+import { forceGL } from '../shared/backend.js';
+import { softCompile } from '../shared/softcompile.js';
 import { FLARE } from '../shared/flare.js';
 import { GRADE, gradePass } from '../shared/grade.js';
 import { GLASS_RAIN } from '../shared/glassrain.js';
@@ -36,6 +38,8 @@ try {
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), view = $('view');
+// Firefox and Zen: before the first WebGL2 context, so its cards wait with no stop in the page.
+softCompile();
 const gl = cv.getContext('webgl2', { antialias: false, alpha: false });
 
 /* ---------- shaders ---------- */
@@ -540,10 +544,10 @@ const GLASS_HAND = `
     col *= 1.0 - 0.7 * rm;
     col += glint * spec;
     rim = rm; cover = cv; fog = fg;`;
-// The runner draws only when the glass check asks.
-const env = environment(cv, { scene: HARBOUR, active: () => false });
+// The runner draws only when the glass check asks, so its shaders wait for that too.
+const env = environment(cv, { scene: HARBOUR, active: () => false, lazy: true });
 // A second runner with Train Ride's lines, on the same state and clock.
-const envHand = environment(cv, { scene: HARBOUR, glass: GLASS_HAND, share: env, active: () => false });
+const envHand = environment(cv, { scene: HARBOUR, glass: GLASS_HAND, share: env, active: () => false, lazy: true });
 const S = env.state;
 // The light you drag is the runner's key light.
 S.light = src;
@@ -683,7 +687,7 @@ const B = await makeBench(gl);
 // ?m= opens a module on the bench; the last mode and module stay across loads.
 const KEEP = 'stimming.shaderbench.view', kept = JSON.parse(localStorage.getItem(KEEP) ?? '{}'), qm = new URLSearchParams(location.search).get('m');
 // A card that joined another: its old address and its copy checks open the other.
-const JOINED = { flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water', post3: 'picture' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
+const JOINED = { filmgl: 'film', finish: 'film', flare: 'lens', output: 'grade', gi: 'screenlight', ssr: 'screenlight', rushfog: 'fog', rushgpu: 'fog', ocean: 'water', post3: 'picture' }, cardAt = id => (id === 'plain' || BENCH[id] ? id : JOINED[id]);
 let benchId = cardAt(qm) ?? cardAt(kept.m) ?? 'daytime';
 // The picker's groups, in step order: Systems first; the modules with no picture come last.
 const GROUPS = pickerGroups(BENCH, FAMILIES);
@@ -693,6 +697,8 @@ const modName = id => (id === 'plain' ? 'Plain' : BENCH[id].name);
 // Copies is a dev tab: ?dev shows it (Tom, 2026-12-06).
 const DEV = new URLSearchParams(location.search).has('dev');
 const FLAGS = location.search.slice(1).split('&').filter(f => /^(dev|gl|gpu)$/.test(f));
+// Zen and Firefox take WebGL2 by themselves, as the toys do.
+const GL = forceGL(location.search, navigator.userAgent), OWN_GL = forceGL('', navigator.userAgent);
 document.querySelector('#mode [data-t="copies"]').hidden = !DEV;
 let tab = ['tune', 'toys', 'wiring', ...(DEV ? ['copies'] : [])].includes(kept.t) ? kept.t : 'tune';
 // A check opened from Copies keeps the Copies tab lit and offers a way back.
@@ -808,12 +814,12 @@ $('head').addEventListener('click', e => {
   else if (kind) { compareFrom = null; setMode('home'); document.getElementById(`home-${kind}-${id}`)?.scrollIntoView({ block: 'start' }); }
 });
 // The page switches. A card's file reads the flags when it loads, so the page loads again.
-for (const b of $('flags').querySelectorAll('[data-backend]')) b.setAttribute('aria-pressed', String((b.dataset.backend === 'webgl2') === FLAGS.includes('gl')));
+for (const b of $('flags').querySelectorAll('[data-backend]')) b.setAttribute('aria-pressed', String((b.dataset.backend === 'webgl2') === GL));
 $('devFlag').setAttribute('aria-pressed', String(DEV));
 $('flags').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || (b.dataset.backend && b.getAttribute('aria-pressed') === 'true')) return;
-  const next = flagsAfter(FLAGS, b.dataset.backend ? { backend: b.dataset.backend } : { dev: !DEV });
+  const next = flagsAfter(FLAGS, b.dataset.backend ? { backend: b.dataset.backend } : { dev: !DEV }, OWN_GL);
   BENCH[benchId]?.share?.(benchId, bval);
   location.search = [`m=${benchId}`, ...next].join('&');
 });
@@ -828,7 +834,7 @@ addEventListener('keydown', e => {
   else if (e.key === '/') { e.preventDefault(); $('picker').showPopover?.(); }
 });
 // Each module keeps its own values, so two modules may share a knob name.
-const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id)]));
+const bval = Object.fromEntries(Object.keys(BENCH).map(id => [id, startValues(id, GL)]));
 if (qm === 'explosion') {
   const kind = new URLSearchParams(location.search).get('kind'), { loads } = BENCH.explosion.picks[0];
   if (kind && Object.hasOwn(loads, kind)) Object.assign(bval.explosion, loads[kind], { kind });

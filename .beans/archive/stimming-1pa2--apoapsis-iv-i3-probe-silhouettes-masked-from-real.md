@@ -4,6 +4,8 @@ title: APOAPSIS IV · I3 Probe silhouettes masked from real images
 status: completed
 type: feature
 priority: normal
+tags:
+    - toy:planetarium
 created_at: 2026-12-08T03:14:24Z
 updated_at: 2026-12-08T08:17:24Z
 parent: stimming-epwx
