@@ -77,6 +77,7 @@ Knobs with ranges and defaults, for every card: `docs/reference/modules.md`. A n
 | `softcompile.ts` | `softCompile()`: Firefox and Zen keep the page moving while WebGL2 shaders compile. | [notes](../docs/reference/shared/softcompile.md) |
 | `breath.ts` | `await breath()`: a long build lets the page draw between its steps. | [notes](../docs/reference/shared/breath.md) |
 | `panelloop-tsl.ts` | `panelLoop(GPU, TSL, renderer)`: many area lights share one loop, so Windows compiles in half the time. | [notes](../docs/reference/shared/panelloop-tsl.md) |
+| `lightloop-tsl.ts` | `loopLights()`, `lampLoop()`, `softTaps()`: plain lamps share one loop, and soft shadows take less code. | [notes](../docs/reference/shared/lightloop-tsl.md) |
 | `sameshader.ts` | `sameShader(GPU, TSL, scene)`: plain materials share one shader. | [notes](../docs/reference/shared/sameshader.md) |
 
 ### Weather, sky and time

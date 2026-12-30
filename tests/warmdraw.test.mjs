@@ -1,7 +1,7 @@
 // Warm draw: a shader that three.js throws away while it compiles never holds the page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { softCompile } from '../shared/softcompile.js';
+import { softCompile, spend } from '../shared/softcompile.js';
 import { compileTogether, lateParts, sendPictures } from '../shared/warmdraw.ts';
 
 const READY = 0x91b1;
@@ -67,4 +67,25 @@ test('each picture goes up once, and only in Firefox', async () => {
   globalThis.requestAnimationFrame = f => setTimeout(f);
   try { assert.equal(await sendPictures({ backend: { gl }, initTexture: t => sent.push(t) }, scene), 2); } finally { globalThis.requestAnimationFrame = raf; }
   assert.deepEqual(new Set(sent), new Set([a, b]));
+});
+
+test('a full group holds a part before it sends its pictures, and the renderer lets go of its settings in the wait', async () => {
+  const seen = [], raf = globalThis.requestAnimationFrame;
+  let answered = false;
+  class GL { getExtension() { return null; } linkProgram() {} getProgramParameter() {} getParameter() { return 1; } colorMask() {} isContextLost() { return false; } isEnabled() { return false; }
+    createRenderbuffer() {} createFramebuffer() { return {}; } bindRenderbuffer() {} renderbufferStorage() {} bindFramebuffer() {} framebufferRenderbuffer() {} clearBufferfv() {} fenceSync() { return {}; } deleteSync() {} flush() {}
+    getSyncParameter() { return answered ? 0x9119 : 0; } }
+  softCompile(GL.prototype, false);
+  const gl = Object.assign(new GL(), { SIGNALED: 0x9119 }), nodes = Object.create({ getForRenderAsync: async part => { seen.push(`code ${part}`); return part; } });
+  gl.getExtension('');
+  globalThis.requestAnimationFrame = f => setTimeout(() => { answered = true; f(); });
+  const renderer = { backend: { gl }, _pipelines: Object.create({ getForRender() {} }), _nodes: nodes, _precompilationState: 'kept', _finishPreCompile() { seen.push('let go'); }, _beginPreCompile(state) { seen.push(`back ${state}`); } };
+  try {
+    assert.equal(await compileTogether(renderer, () => nodes.getForRenderAsync('a')), undefined);
+    assert.deepEqual(seen.splice(0), ['code a']);
+    spend(gl, 80);
+    await compileTogether(renderer, () => nodes.getForRenderAsync('b'));
+    assert.deepEqual(seen, ['code b', 'let go', 'back kept']);
+  } finally { globalThis.requestAnimationFrame = raf; }
+  assert.equal(Object.hasOwn(nodes, 'getForRenderAsync'), false);
 });

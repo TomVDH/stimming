@@ -237,6 +237,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     }
     rain.view(alley.cam);
     farCam.copy(alley.cam);
+    alley.drawHaze();
     inlet.render(dt);
     twinkle();
     flare();
@@ -285,6 +286,7 @@ export async function openAlley(root, { query = new URLSearchParams(location.sea
     const now = performance.now();
     alley.refreshShadows();
     farCam.copy(alley.cam);
+    alley.drawHaze();
     inlet.render(0);
     flare();
     renderer.setRenderTarget(film.frame(now));

@@ -51,15 +51,19 @@ test('a shader is ready when the fence behind it is', () => {
   assert.equal(gl.getProgramParameter(a, 5), 'driver');
 });
 
-test('a link after the fence asks for a new fence', () => {
+test('a link after the fence waits for the next one, and one fence stands at a time', () => {
   const gl = fake(), a = {}, b = {};
   gl.linkProgram(a); gl.getProgramParameter(a, DONE);
   gl.linkProgram(b);
+  // A page asks in each frame. Every fence is a parcel, so more questions add none.
+  for (let i = 0; i < 100; i++) assert.equal(gl.getProgramParameter(b, DONE), false);
+  assert.equal(gl.fences.length, 1);
   gl.fences[0].on = true;
-  assert.equal(gl.fences[0].gone, true);
-  assert.equal(gl.getProgramParameter(a, DONE), false);
-  gl.fences[1].on = true;
   assert.equal(gl.getProgramParameter(a, DONE), true);
+  assert.equal(gl.getProgramParameter(b, DONE), false);
+  assert.equal(gl.fences.length, 2);
+  gl.fences[1].on = true;
+  assert.equal(gl.getProgramParameter(b, DONE), true);
 });
 
 test('a lost context never holds a page', () => {

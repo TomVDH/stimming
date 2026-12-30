@@ -193,6 +193,8 @@ menuEntries.push('shared/pollen-fx.ts', 'shared/pollen-tsl.ts', 'shared/pollen.t
 menuEntries.push('shared/farlights-fx.ts', 'shared/farlights-tsl.ts');
 // Reflection probe: chosen things mirror the scene round them, for WebGPURenderer (stimming-779c).
 menuEntries.push('shared/reflectprobe-fx.ts', 'shared/reflectprobe-tsl.ts');
+// Light loop: several lamps and soft shadows in short shaders.
+menuEntries.push('shared/lightloop-tsl.ts');
 // Solid parts: no colour in the shadow and normal passes, for WebGPURenderer (stimming-w1n5).
 menuEntries.push('shared/solidparts-tsl.ts');
 // Panel loop: many area lights in one loop (stimming-w1n5).

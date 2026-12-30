@@ -97,7 +97,7 @@ function depth(T, n, shell) {
  * gain: both faces of a pane mirror the sky. cover: a reflection hides what is behind it.
  * box: the prisms at the back send light best to an eye in front of them.
  */
-function glow(T, n, { through, gain, cover, box }) {
+function glow(T, n, { through, gain, most = 0.5, cover, box }) {
   const { diffuseColor, dot, min, mix, normalView, positionGeometry, positionViewDirection, pow, property, saturate, step, vec3, vec4 } = T;
   // Each light adds its share here.
   const passed = property('vec3', 'carPassed'), shine = property('float', 'carShine');
@@ -108,7 +108,7 @@ function glow(T, n, { through, gain, cover, box }) {
       passed.assign(vec3(0));
       start.call(this, b);
       const { directDiffuse, indirectDiffuse, indirectSpecular } = b.context.reflectedLight;
-      if (gain !== 1) indirectSpecular.assign(min(indirectSpecular.mul(gain), vec3(0.5)));
+      if (gain !== 1) indirectSpecular.assign(min(indirectSpecular.mul(gain), vec3(most)));
       if (box) {
         const face = pow(saturate(dot(normalView, positionViewDirection)), 2).toVar(), rear = step(positionGeometry.x, -1.5);
         directDiffuse.mulAssign(mix(1, mix(0.45, 1.1, face), rear));
@@ -138,10 +138,12 @@ function glow(T, n, { through, gain, cover, box }) {
   };
 }
 
-// Each look: how large its patches are, their colour, their share, and the roughness and the metal under them.
+// Each look. size: how large its patches are. tone, share: the dirt's colour and how much of it shows. rough, metal: what lies under it.
+// clean, spot, keep: what the part's own colour is multiplied by, outside and inside a patch. add: roughness in a patch. fine: one grain with no edge, for carpet.
 const WEAR = {
-  under: [5, [0.074, 0.066, 0.056], 0.55, 0.92, 0], pipe: [26, [0.135, 0.070, 0.038], 0.8, 0.95, 0], cast: [17, [0.085, 0.076, 0.064], 0.66, 0.74, 0.45],
-  bolt: [40, [0.13, 0.095, 0.070], 0.5, 0.75, 0.5], gum: [12, [0.080, 0.071, 0.060], 0.4, 0.92, 0],
+  under: { size: 5, tone: [0.074, 0.066, 0.056], share: 0.55, rough: 0.92, metal: 0 }, pipe: { size: 26, tone: [0.135, 0.070, 0.038], share: 0.8, rough: 0.95, metal: 0 }, cast: { size: 17, tone: [0.085, 0.076, 0.064], share: 0.66, rough: 0.74, metal: 0.45 },
+  bolt: { size: 40, tone: [0.13, 0.095, 0.070], share: 0.5, rough: 0.75, metal: 0.5 }, gum: { size: 12, tone: [0.080, 0.071, 0.060], share: 0.4, rough: 0.92, metal: 0 },
+  used: { size: 3, edge: [0.30, 0.70], clean: [0.81, 0.79, 0.75], spot: [0.78, 0.76, 0.715], add: 0.06 }, pile: { size: 190, fine: 1, clean: [0.76, 0.76, 0.76], spot: [0.4, 0.4, 0.4], keep: 1 },
 };
 
 /** Wear in patches that belong to the part, so they do not move when the car moves. */
@@ -152,20 +154,19 @@ function wear(T, G, n, kind, amount) {
     const i = floor(x).toVar(), f0 = fract(x).toVar(), f = f0.mul(f0).mul(vec3(3).sub(f0.mul(2))).toVar(), at = (a, b, c) => hash(i.add(vec3(a, b, c)));
     return mix(mix(mix(at(0, 0, 0), at(1, 0, 0), f.x), mix(at(0, 1, 0), at(1, 1, 0), f.x), f.y), mix(mix(at(0, 0, 1), at(1, 0, 1), f.x), mix(at(0, 1, 1), at(1, 1, 1), f.x), f.y), f.z);
   };
-  const cloud = k => { const p = positionGeometry.mul(k); return grit(p).mul(0.6).add(grit(p.mul(2.3).add(3.7)).mul(0.4)); };
-  const paint = f => { const own = n.setupDiffuseColor; n.setupDiffuseColor = function (b) { own.call(this, b); f(diffuseColor.rgb); }; };
-  if (kind === 'pile') return paint(c => c.mulAssign(mix(1, grit(positionGeometry.mul(190)).mul(0.4).add(0.76), amount)));
-  if (kind === 'used') {
-    const used = smoothstep(0.30, 0.70, cloud(3)).mul(amount);
-    n.roughnessNode = min(float(1), materialRoughness.add(used.mul(0.06)));
-    return paint(c => c.mulAssign(mix(mix(vec3(1), vec3(0.81, 0.79, 0.75), amount), vec3(0.78, 0.76, 0.715), used)));
-  }
   // The numbers are uniforms, so the text of all these shaders is equal and three.js links it once. Windows needs seconds for each program.
-  const [size, tone, share, rough, bare] = WEAR[kind], a = T.uniform(new G.Vector4(...tone, size)), b = T.uniform(new G.Vector3(share, rough, bare));
-  const dirt = smoothstep(0.26, 0.82, cloud(a.w)).mul(amount);
-  n.roughnessNode = mix(materialRoughness, b.y, dirt);
-  n.metalnessNode = mix(materialMetalness, b.z, dirt);
-  paint(c => c.assign(mix(c, a.xyz, dirt.mul(b.x))));
+  const { size, tone = [0, 0, 0], share = 0, rough = 0, metal = 0, edge = [0.26, 0.82], clean = [1, 1, 1], spot = [1, 1, 1], keep = 0, add = 0, fine = 0 } = WEAR[kind];
+  const four = (...v) => T.uniform(new G.Vector4(...v)), dust = four(...tone, share), under = four(rough, metal, tone[0] ? 1 : 0, add), form = four(size, ...edge, fine), bare = four(...clean, 0), worn = four(...spot, keep);
+  const p = positionGeometry.mul(form.x), cloud = grit(p).mul(mix(0.6, 1, form.w)).add(grit(p.mul(2.3).add(3.7)).mul(mix(0.4, 0, form.w))).toVar();
+  const dirt = mix(smoothstep(form.y, form.z, cloud), cloud, form.w).mul(amount).toVar();
+  n.roughnessNode = min(float(1), mix(materialRoughness, under.x, dirt.mul(under.z)).add(dirt.mul(under.w)));
+  n.metalnessNode = mix(materialMetalness, under.y, dirt.mul(under.z));
+  const own = n.setupDiffuseColor;
+  n.setupDiffuseColor = function (b) {
+    own.call(this, b);
+    const plain = mix(vec3(1), bare.xyz, amount).toVar(), c = diffuseColor.rgb;
+    c.assign(mix(c.mul(mix(plain, worn.xyz.add(plain.mul(worn.w)), dirt)), dust.xyz, dirt.mul(dust.w)));
+  };
 }
 
 /** The name of a setting in a shader's key. A node keeps its value out of the key. */
@@ -193,7 +194,9 @@ export function lookMaterial(T, G, m, { rough = 0.37, metalShare = 1, paneShine 
   if (look.ribs) ribs(T, n);
   if (look.through) depth(T, n, look.through === 'shell');
   if (look.through === 'shell') n.roughnessNode = T.mix(0.15, 0.1, T.step(T.positionGeometry.x, -1.5));
-  if (look.clear || look.through) glow(T, n, { through: look.through === 'shell', gain: pane ?? look.clear ?? 1, cover: !!look.clear, box: look.through === 'back' });
+  // K: windows and clear lenses differ in numbers only, so the numbers are uniforms and one shader serves both. A gain of 1 has no upper limit.
+  const lens = look.clear && !look.through, gain = pane ?? (lens ? T.uniform(look.clear) : look.clear) ?? 1, most = lens ? T.uniform(look.clear === 1 && !pane ? 1e6 : 0.5) : 0.5;
+  if (look.clear || look.through) glow(T, n, { through: look.through === 'shell', gain, most, cover: !!look.clear, box: look.through === 'back' });
   // Two looks never share a program.
   const key = JSON.stringify([look, keyOf(rough), keyOf(metalShare), keyOf(wearShare), pane && keyOf(pane)]), own = n.customProgramCacheKey;
   n.customProgramCacheKey = function () { return own.call(this) + key; };

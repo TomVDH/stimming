@@ -212,6 +212,7 @@ shared/lens-fx.js
 /shared/farlights-tsl.js
 /shared/reflectprobe-fx.js
 /shared/reflectprobe-tsl.js
+/shared/lightloop-tsl.js
 /shared/solidparts-tsl.js
 /shared/panelloop-tsl.js
 /shared/noisetable-tsl.js

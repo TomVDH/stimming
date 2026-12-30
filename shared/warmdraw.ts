@@ -55,7 +55,20 @@ async function together(renderer, work: () => Promise<unknown>) {
     if (wait) list.push(wait);
     return done;
   };
-  try { await work(); } finally { delete pipes.getForRender; }
+  // K: 0.187 does not wait for that list before the next part. There the wait stands before a part sends its shape and pictures.
+  const nodes = renderer._nodes, code = nodes?.getForRenderAsync, gl = renderer.backend.gl;
+  if (soft(gl) && code && renderer._finishPreCompile) nodes.getForRenderAsync = async function(part, pause) {
+    const built = await code.call(nodes, part, pause), wait = room(gl);
+    if (wait) {
+      // The renderer holds this part's settings, and a draw in the wait must not see them.
+      const state = renderer._precompilationState;
+      renderer._finishPreCompile();
+      await wait;
+      renderer._beginPreCompile(state);
+    }
+    return built;
+  };
+  try { await work(); } finally { delete pipes.getForRender; if (nodes && Object.hasOwn(nodes, 'getForRenderAsync')) delete nodes.getForRenderAsync; }
   await Promise.all(all);
 }
 

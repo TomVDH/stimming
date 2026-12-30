@@ -8,7 +8,7 @@ The code wins: fix a line here in the commit that makes it false.
 - A capture takes seven frames: six faces, then three.js's own filter by roughness.
 - `share(() => light.unshaded)`, before `ready()`, on a page with Screen light's GTAO: the faces then use the shaders that the picture has. Without it, each material they show compiles twice.
 - The box puts near walls at their true place.
-- Matte parts keep the base light.
+- Matte parts keep the base light. A fixed roughness of 0.85 or more leaves the probe's code out.
 - It shows what stands still; no rays.
 - Front: `REFLECTPROBE_FX`.
 - Card: Reflection probe.

@@ -24,8 +24,8 @@ const GROUP = 24, PARCEL = 1e5;
 // MAX_UNIFORM_BLOCK_SIZE and MAX_TEXTURE_MAX_ANISOTROPY: three.js asks for them late, and each answer waits for the queue.
 const LIMITS = [0x8a30, 0x84ff];
 
-/** One context's queue. waiting: linked since the last answer. fence: behind the last link, or null when a link came after it. sent: parcels since the last rest. dot: a buffer of one pixel. mask: the page's colour mask. */
-type Queue = { waiting: Set<WebGLProgram>; fence: WebGLSync | null; sent: number; rest: Promise<void> | null; limits: Map<number, unknown> | null; dot: WebGLFramebuffer | null; mask: boolean[] };
+/** One context's queue. waiting: linked, with no answer yet. asked: those in front of the fence. fence: the one fence that stands. sent: parcels since the last rest. dot: a buffer of one pixel. mask: the page's colour mask. */
+type Queue = { waiting: Set<WebGLProgram>; asked: Set<WebGLProgram>; fence: WebGLSync | null; sent: number; rest: Promise<void> | null; limits: Map<number, unknown> | null; dot: WebGLFramebuffer | null; mask: boolean[] };
 const queues = new WeakMap<object, Queue>();
 let shade = 0;
 
@@ -54,14 +54,16 @@ function fenced(gl: any): WebGLSync {
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, was);
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
+  // K: each flush sends a parcel, however small.
+  q.sent++;
   return fence;
 }
 
-/** How many parcels a call sends. An image from the page goes in a parcel of its own. */
+/** How many parcels a call sends. An image or a large list goes in a parcel of its own, and closes the one before it. */
 function parcels(a: any[]): number {
   for (const x of a) {
     if (typeof x === 'string') return x.length / PARCEL;
-    if (x && typeof x === 'object' && !(globalThis.WebGLShader && x instanceof WebGLShader)) return x.byteLength === undefined ? 2 : x.byteLength / PARCEL + (x.byteLength > PARCEL ? 1 : 0);
+    if (x && typeof x === 'object' && !(globalThis.WebGLShader && x instanceof WebGLShader)) return x.byteLength > PARCEL || x.byteLength === undefined ? 2 : x.byteLength / PARCEL;
   }
   return 0;
 }
@@ -97,7 +99,7 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
   supported ??= !!document.createElement('canvas').getContext('webgl2')?.getExtension(EXT);
   if (supported) return false;
   const { getExtension, linkProgram, getProgramParameter, getParameter } = proto;
-  const queue = (gl: object) => queues.get(gl) ?? queues.set(gl, { waiting: new Set(), fence: null, sent: 0, rest: null, limits: null, dot: null, mask: [true, true, true, true] }).get(gl)!;
+  const queue = (gl: object) => queues.get(gl) ?? queues.set(gl, { waiting: new Set(), asked: new Set(), fence: null, sent: 0, rest: null, limits: null, dot: null, mask: [true, true, true, true] }).get(gl)!;
   proto.getExtension = function(name: string) {
     const q = queue(this);
     if (!q.limits) {
@@ -123,23 +125,25 @@ export function softCompile(proto: any = globalThis.WebGL2RenderingContext?.prot
     };
   }
   proto.linkProgram = function(p: WebGLProgram) {
-    const q = queue(this);
     linkProgram.call(this, p);
-    q.waiting.add(p);
-    if (q.fence) this.deleteSync(q.fence);
-    q.fence = null;
+    queue(this).waiting.add(p);
   };
   proto.getProgramParameter = function(p: WebGLProgram, key: number) {
     if (key !== DONE) return getProgramParameter.call(this, p, key);
     const q = queue(this);
-    if (!q.waiting.has(p) || this.isContextLost()) return true;
+    if (this.isContextLost()) return true;
     // One fence for all: a question about a ready shader also waits for those behind it.
-    if (!q.fence) { q.fence = fenced(this); return false; }
-    if (this.getSyncParameter(q.fence, this.SYNC_STATUS) !== this.SIGNALED) return false;
-    this.deleteSync(q.fence);
-    q.fence = null;
-    q.waiting.clear();
-    return true;
+    // K: only one fence stands at a time. A new fence per link sends a parcel in each frame, and East Van stopped for 14 s on a fast screen (Sigma, 2026-12-30).
+    if (q.fence && this.getSyncParameter(q.fence, this.SYNC_STATUS) === this.SIGNALED) {
+      this.deleteSync(q.fence);
+      q.fence = null;
+      for (const done of q.asked) q.waiting.delete(done);
+      q.asked.clear();
+    }
+    if (!q.waiting.has(p)) return true;
+    // A shader that came after the fence waits for the next one.
+    if (!q.fence) { q.fence = fenced(this); q.asked = new Set(q.waiting); }
+    return false;
   };
   return true;
 }

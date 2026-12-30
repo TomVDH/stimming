@@ -177,6 +177,7 @@ The code wins: fix a line here in the commit that makes it false.
 - The compact sedan of 2000 in one call, on WebGPURenderer and its WebGL2 backend (stimming-4g2k; Tom, 2026-12-28: "can this vehcile itself become a shared asset/card").
 - `await loadCompact()`, then `makeCompact(TSL, GPU, { paint, plate, rig })` gives `group`, `coats` (for a reflection probe), `set(knobs)`, `colour()` and `step(seconds)`.
 - It joins the near model, the metallic paint, the glass, the wear and the lamps.
+- Its plain parts share one shader, and so do the clear lenses and windows, the two rear lamp backs, and all kinds of wear. Numbers pick the look, so set numbers, not other nodes.
 - Front: `COMPACT_FX`.
 - Card: Compact sedan.
 - First user: East Van's View.
