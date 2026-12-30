@@ -64,12 +64,18 @@ html { scrollbar-width: thin; scrollbar-color: oklch(0.4 0.016 275) transparent;
 /* The grid of all directions. */
 .ly.is-all { padding: 26px var(--gut) 40px; }
 .ly-all-by { margin: 0 0 14px; font: 700 30px/1 var(--slab); text-transform: uppercase; }
-.ly-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 26px 20px; margin-bottom: 54px; }
-.ly-all button { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; outline: none; }
+.ly-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 26px 20px; margin-bottom: 54px; }
+.ly-all [data-d] { display: block; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; outline: none; }
 .ly-all img { display: block; width: 100%; aspect-ratio: 1.6; object-fit: cover; }
-.ly-all span { display: inline-block; padding: 0.35em 0.5em 0.4em; font: 700 17px/1.1 var(--slab); letter-spacing: 0.02em; text-transform: uppercase; }
-.ly-all span b { margin-right: 0.7em; }
-.ly-all button:is(:hover, :focus-visible) span { background: #fff; color: var(--bg); }
+.ly-all [data-d] span { display: inline-block; padding: 0.35em 0.5em 0.4em; font: 700 17px/1.1 var(--slab); letter-spacing: 0.02em; text-transform: uppercase; }
+.ly-all [data-d] span b { margin-right: 0.7em; }
+.ly-all [data-d]:is(:hover, :focus-visible) span { background: #fff; color: var(--bg); }
+.ly-tile .bar { margin: 0; --ui-fs: 13px; }
+.ly-tile.is-reject [data-d] { opacity: 0.25; }
+.ly-none { font: 700 17px/1.1 var(--slab); }
+.ly-rv-bad { display: none; font: 700 13px/1 var(--slab); text-transform: uppercase; color: #ff6b5e; }
+.ly-rv.is-unsaved .ly-rv-bad { display: block; }
+@media (max-width: 860px) { .ly-all { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .ly-all [data-d] span { font-size: 14px; } }
 @media (max-width: 860px) { .ly.is-all { padding: 20px 20px 40px; } }
 /* ---------- the live menu's motion (live.js) ---------- */
 .ly-under { visibility: hidden !important; }
