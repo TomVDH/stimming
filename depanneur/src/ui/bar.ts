@@ -26,7 +26,10 @@ export const shift = createShift();
 const seek = (hour: number) => { shift.set(hour); H.wake(); };
 const TIME = { label: 'Time of day', min: OPEN * 60, max: END * 60, step: 1, value: OPEN * 60, onInput: minutes => seek(minutes / 60) };
 
+// The hour the bar shows. The night drives the Hour row, so it is the row's start.
+let shown = OPEN;
 export function showTime(ui, hour: number) {
+  shown = hour;
   const text = clockText(hour);
   ui.slider.set(Math.round(hour * 60));
   ui.setting('sky.skHour')?.set(hour);
@@ -135,7 +138,7 @@ const DEV = [
   ...moduleRows('smoke', SMOKEV, () => H.light()),
   ...moduleRows('rooms', ROOMV, () => H.rooms(), { only: ['light', 'shine', 'city', 'ghost', 'lean', 'wave', 'fuzz', 'dust', 'fog', 'teal'] }),
   ...moduleRows('weather', WX, wake, { only: ['storm'] }),
-  ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false }),
+  ...moduleRows('sky', { skHour: OPEN }, (_, hour) => seek(hour), { only: ['skHour'], range: { skHour: [OPEN, END, 0.01] }, persist: false, start: { skHour: () => shown } }),
   ...moduleRows('sky', SKYV, wake, { only: ['stars'] }),
   ...moduleRows('precip', FALL, wake),
   ...moduleRows('rushfog', RUSHV, wake),

@@ -1,7 +1,7 @@
 // The Dev sheet's tree (shared/devtree.ts): flat Dev rows sorted into system, module and section.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { devTree, DEV_SYSTEMS, SCENE, MORE } from '../shared/devtree.js';
+import { devTree, devFind, DEV_SYSTEMS, SCENE, MORE } from '../shared/devtree.js';
 import { fxRows } from '../shared/fxrows.js';
 import { moduleRows } from '../shared/devrows.js';
 import { WEATHER_FX } from '../shared/weather-fx.js';
@@ -18,13 +18,12 @@ const names = nodes => nodes.map(n => n.name);
 /** Every row of a node, in the tree's order. */
 const flat = n => [...n.rows, ...n.children.flatMap(flat)];
 
-test('a toy with own groups only: Scene holds the groups in the order of their first row', () => {
+test('a toy with own groups only: no Scene line, and the groups in the order of their first row', () => {
   const t = devTree([own('a'), own('h', 'Camera'), own('x', 'Light'), own('turn', 'Camera')]);
   assert.deepEqual(t.loose.map(r => r.id), ['a']);
-  assert.deepEqual(names(t.nodes), [SCENE]);
-  assert.deepEqual(names(t.nodes[0].children), ['Camera', 'Light']);
-  assert.deepEqual(t.nodes[0].children[0].rows.map(r => r.id), ['h', 'turn']);
-  assert.equal(t.nodes[0].count, 3);
+  assert.deepEqual(names(t.nodes), ['Camera', 'Light']);
+  assert.deepEqual(t.nodes[0].rows.map(r => r.id), ['h', 'turn']);
+  assert.equal(t.nodes[0].count, 2);
 });
 
 test('two modules of a system show the system; the drivers give its root rows', () => {
@@ -68,13 +67,16 @@ test('a pass of the picture chain counts as a module of it', () => {
 
 test('a module in no system goes to More effects, last', () => {
   const t = devTree([...rowsOf(CRT_FX), own('h', 'Camera'), ...rowsOf(CLOUDDECK_FX)]);
-  assert.deepEqual(names(t.nodes), [SCENE, CLOUDDECK_FX.group, MORE]);
-  assert.deepEqual(t.nodes[2].children.map(c => c.id), ['crt']);
+  // One module alone needs no line above it.
+  assert.deepEqual(names(t.nodes), [SCENE, CLOUDDECK_FX.group, CRT_FX.group]);
+  const two = devTree([...rowsOf(CRT_FX), ...rowsOf(CLOUDDECK_FX), ...moduleRows('photon2d', {}, none)]);
+  assert.deepEqual(names(two.nodes), [CLOUDDECK_FX.group, MORE]);
+  assert.deepEqual(two.nodes[1].children.map(c => c.id), ['crt', 'photon2d']);
 });
 
 test('a dotted id with an unknown prefix stays the toy\'s own row', () => {
   const t = devTree([own('cam.fov', 'Camera'), own('v1.2', undefined)]);
-  assert.deepEqual(names(t.nodes), [SCENE]);
+  assert.deepEqual(names(t.nodes), ['Camera']);
   assert.deepEqual(t.loose.map(r => r.id), ['v1.2']);
 });
 
@@ -86,4 +88,30 @@ test('no row is lost or doubled, and each count is the sum of its rows', () => {
   for (const n of t.nodes) assert.equal(n.count, flat(n).length);
   const ids = t.nodes.flatMap(function all(n) { return [n.id, ...n.children.flatMap(all)]; });
   assert.equal(new Set(ids).size, ids.length, 'a node id stands twice');
+});
+
+test('a row from a front carries its start value: the toy\'s own, else the value it gives', async () => {
+  const { fxStart, fxValues } = await import('../shared/fxrows.js');
+  const key = CLOUDDECK_FX.rows[0][0], def = CLOUDDECK_FX.defaults[key];
+  // A toy's own value is its start: it did not come from a stored row.
+  const moved = fxRows(CLOUDDECK_FX, { ...CLOUDDECK_FX.defaults, [key]: def + 1 }, none).find(r => r.id === `clouddeck.${key}`);
+  assert.equal(moved.start, def + 1);
+  assert.equal(moved.value, def + 1);
+  const own = fxRows(CLOUDDECK_FX, { ...CLOUDDECK_FX.defaults }, none, { start: { [key]: 7 } }).find(r => r.id === `clouddeck.${key}`);
+  assert.equal(own.start, 7);
+  // fxValues() keeps the start of the object it gives: the default, then the preset.
+  const v = fxValues(CLOUDDECK_FX, 'albedo'), start = fxStart(CLOUDDECK_FX, 'albedo');
+  for (const r of fxRows(CLOUDDECK_FX, v, none)) assert.equal(r.start, start[r.id.split('.')[1]], r.id);
+});
+
+test('a search looks in the label, the module and the section, and every word counts', () => {
+  const rows = [own('h', 'Camera'), { ...own('d', 'Dépôt'), label: 'Lamp' }, ...rowsOf(CLOUDDECK_FX), ...rowsOf(PRECIP_FX)];
+  const ids = q => devFind(rows, q)?.map(r => r.id);
+  assert.equal(devFind(rows, '  '), null);
+  assert.deepEqual(ids('CAMERA'), ['h']);
+  assert.deepEqual(ids('depot lamp'), ['d']);
+  assert.deepEqual(ids('camera lamp'), []);
+  assert.deepEqual(ids(CLOUDDECK_FX.group), rowsOf(CLOUDDECK_FX).map(r => r.id));
+  const [section, keys] = CLOUDDECK_FX.sections[0];
+  assert.deepEqual(new Set(ids(`${CLOUDDECK_FX.group} ${section}`).filter(id => keys.includes(id.split('.')[1]))).size, keys.filter(k => CLOUDDECK_FX.rows.some(r => r[0] === k)).length);
 });
