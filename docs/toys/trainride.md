@@ -61,7 +61,7 @@ Train Ride uses simpler trees beyond 230 m from the track. Add `&fulltrees` to a
 
 ## Renderer and libraries
 
-- Stack type: Scene. three.js 0.170 on WebGL2, from the importmap.
+- Stack type: Scene. three.js 0.187 on WebGL2, from the importmap.
 - three.js addons: `EffectComposer`, `Pass`, `FullScreenQuad`, `ShaderPass`, `OutputPass`.
 - Strict TypeScript in `src/`, bundled by esbuild to `dist/main.js` (`tools/build.mjs`). The module map: `src/README.md`.
 

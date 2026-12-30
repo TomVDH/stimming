@@ -46,7 +46,7 @@ Choice Fruit opens a scrollable ribbon; keys 1 to 0 still pick directly. Slice c
 
 ## How it works
 
-three.js 0.170, WebGL2, custom shaders only. The ideas of raspberry.luruke.com are reworked as our own code; no code is copied (that page shows no licence).
+three.js 0.187, WebGL2, custom shaders only. The ideas of raspberry.luruke.com are reworked as our own code; no code is copied (that page shows no licence).
 
 | Part | File | Method |
 |---|---|---|
