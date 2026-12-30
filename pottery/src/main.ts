@@ -8,6 +8,7 @@ import './studio.ts';
 import { bindPointer } from './input.ts';
 import { resize } from './view.ts';
 import { draw, wake } from './loop.ts';
+import { faceReady } from './ruler.ts';
 
 onReducedChange(() => wake());
 whenVisible(stage, (v: boolean) => {
@@ -15,6 +16,7 @@ whenVisible(stage, (v: boolean) => {
   if (v) { if (state.ready) draw(); wake(); } else { cancelAnimationFrame(state.raf); state.raf = 0; state.lastT = 0; }
 });
 new ResizeObserver(() => { resize(); if (state.ready) draw(); }).observe(stage);
+faceReady.then(() => { if (state.ready) draw(); });
 // A lost context stops the loop; a restored one draws again.
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(state.raf); state.raf = 0; });
 canvas.addEventListener('webglcontextrestored', () => { state.dirty = true; draw(); wake(); });

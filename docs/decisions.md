@@ -67,6 +67,7 @@ Paraphrase: the repo is public. Add a line in the same commit as the rule it cha
 | 2026-12-14 | Bar v5 is the standard look. The gates before play are parked. Every toy gets nudges as it is worked on. | `docs/reference/bar.md`, `docs/standards/nudges.md` |
 | 2026-12-23 | Iosevka Charon is installed for S 4417 b's intro only. That intro may also use three script and mono fonts and Times New Roman. | `docs/standards/code.md` |
 | 2026-12-27 | Costly light has the same switches in every toy, under Advanced graphics. | `docs/standards/controls.md` |
+| 2026-12-28 | Iosevka Charon is the face for names, labels and the wordmark. Iosevka Term Slab stays for fixed-width text only. This replaces both rows above and the wordmark row under Look and UI. | `docs/standards/code.md`, `DESIGN.md` |
 
 ## Look and UI
 

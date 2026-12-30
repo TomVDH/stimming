@@ -64,7 +64,7 @@ A catch kicks the hand.
 
 The stage shows the run, the best and the wind arrows at the top left.
 A word shows for a moment: Caught, Missed, Too early, Too late, Too high, Out of reach.
-Type: Iosevka Term Slab. Tally 500; wind and word 800.
+Type: Iosevka Charon. Tally 500; wind and word 800.
 
 ## Renderer and libraries
 

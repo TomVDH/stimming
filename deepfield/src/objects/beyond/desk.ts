@@ -67,8 +67,8 @@ let fontsP: Promise<void> | null = null;
 function loadFonts() {
   if (fontsP) return fontsP;
   const base = new URL('../../shared/fonts/', import.meta.url).href;
-  const faces = [['Iosevka Term Slab', 'IosevkaTermSlab-ExtraBold.woff2', '800'], ['Iosevka Term Slab', 'IosevkaTermSlab-Bold.woff2', '700'],
-    ['Iosevka Term Slab', 'IosevkaTermSlab-Medium.woff2', '500'], ['Iosevka Term Slab', 'IosevkaTermSlab-Regular.woff2', '400'],
+  const faces = [['Iosevka Charon', 'IosevkaCharon-Bold.woff2', '700'],
+    ['Iosevka Charon', 'IosevkaCharon-Medium.woff2', '500'], ['Iosevka Charon', 'IosevkaCharon-Regular.woff2', '400'],
     ['B612', 'B612-Regular.woff2', '400'], ['B612', 'B612-Bold.woff2', '700']];
   fontsP = Promise.all(faces.map(([fam, file, w]) => new FontFace(fam, `url(${base}${file})`, { weight: w }).load().then(f => { document.fonts.add(f); }).catch(() => {})))
     .then(() => {});
@@ -142,7 +142,7 @@ function drawPage(c: HTMLCanvasElement, icons: Record<string, HTMLImageElement>)
   let x = pad;
   const fs = css(54), base = pad + fs * 0.8;
   for (let i = 0; i < WORD.length; i++) {
-    g.font = `${Math.min(800, WEIGHT[i])} ${fs}px "Iosevka Term Slab", ui-monospace, monospace`;
+    g.font = `${Math.min(800, WEIGHT[i])} ${fs}px "Iosevka Charon", ui-monospace, monospace`;
     const w = g.measureText(WORD[i]).width - fs * 0.02;
     g.save();
     g.translate(x + w / 2, base - fs * 0.3 + css(REST[i][1]));
@@ -156,7 +156,7 @@ function drawPage(c: HTMLCanvasElement, icons: Record<string, HTMLImageElement>)
   g.font = `400 ${css(18)}px "B612", system-ui, sans-serif`; g.fillStyle = TAG; g.textAlign = 'left';
   ['delightful and effective', 'ways to deny', 'shareholder', 'value'].forEach((l, i) => g.fillText(l, pad, base + css(14) + css(18) + i * css(22.5)));
   // Top right: Re-roll and its key.
-  g.font = `800 ${css(13.5)}px "Iosevka Term Slab", ui-monospace, monospace`;
+  g.font = `800 ${css(13.5)}px "Iosevka Charon", ui-monospace, monospace`;
   if ('letterSpacing' in g) g.letterSpacing = `${css(13.5) * 0.12}px`;
   const rr = 'RE-ROLL', kx = CW - pad - css(20), ky = pad + css(1);
   g.fillStyle = FG; g.textAlign = 'right'; g.fillText(rr, kx - css(8), ky + css(13));
@@ -166,13 +166,13 @@ function drawPage(c: HTMLCanvasElement, icons: Record<string, HTMLImageElement>)
   // The footer: the chip, then the meta line; Access on the right.
   const fy = CH - pad;
   g.textAlign = 'left';
-  g.font = `800 ${css(12)}px "Iosevka Term Slab", ui-monospace, monospace`;
+  g.font = `800 ${css(12)}px "Iosevka Charon", ui-monospace, monospace`;
   if ('letterSpacing' in g) g.letterSpacing = `${css(12) * 0.06}px`;
   const chip = 'onnøzelaer', cw = g.measureText(chip).width + css(16);
   g.fillStyle = 'oklch(0.95 0.008 275 / 0.92)';
   g.beginPath(); g.roundRect(pad, fy - css(52), cw, css(22), css(3)); g.fill();
   g.fillStyle = BG; g.fillText(chip, pad + css(8), fy - css(36.5));
-  g.font = `800 ${css(13)}px "Iosevka Term Slab", ui-monospace, monospace`;
+  g.font = `800 ${css(13)}px "Iosevka Charon", ui-monospace, monospace`;
   if ('letterSpacing' in g) g.letterSpacing = `${css(13) * 0.12}px`;
   g.fillStyle = MUTED;
   // The copyleft mark: a C turned round.
@@ -203,7 +203,7 @@ function drawCopy(c: HTMLCanvasElement) {
   const at = (y: number) => (CY1 - y) * CPC, u = (px: number) => px / PXU * CPC, mid = CCW / 2;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   // The stage tag, boxed.
-  g.font = `800 ${u(11.5)}px "Iosevka Term Slab", ui-monospace, monospace`;
+  g.font = `800 ${u(11.5)}px "Iosevka Charon", ui-monospace, monospace`;
   if ('letterSpacing' in g) g.letterSpacing = `${u(11.5) * 0.26}px`;
   const tw = g.measureText('ALPHA').width + u(11.5) * 1.8, ty = at((ROW.tag[0] + ROW.tag[1]) / 2);
   g.globalAlpha = 0.78;
@@ -212,11 +212,9 @@ function drawCopy(c: HTMLCanvasElement) {
   g.fillStyle = FG; g.fillText('ALPHA', mid + u(11.5) * 0.13, ty + u(0.5));
   g.globalAlpha = 1;
   // The name.
-  g.font = `800 ${u(35)}px "Iosevka Term Slab", ui-monospace, monospace`;
+  g.font = `800 ${u(35)}px "Iosevka Charon", ui-monospace, monospace`;
   if ('letterSpacing' in g) g.letterSpacing = `${-u(35) * 0.03}px`;
-  if ('wordSpacing' in g) g.wordSpacing = `${-u(35) * 0.22}px`;
   g.fillStyle = '#fff'; g.fillText('DEEP FIELD', mid, at((ROW.title[0] + ROW.title[1]) / 2));
-  if ('wordSpacing' in g) g.wordSpacing = '0px';
   // The motto: two lines, balanced.
   g.font = `400 ${u(14.5)}px "B612", system-ui, sans-serif`;
   if ('letterSpacing' in g) g.letterSpacing = `${u(14.5) * 0.01}px`;
@@ -225,7 +223,7 @@ function drawCopy(c: HTMLCanvasElement) {
   g.fillText('Every smudge is', mid, my);
   g.fillText('a city of suns.', mid, my + lh);
   // Play: a plain word.
-  g.font = `800 ${u(13.5)}px "Iosevka Term Slab", ui-monospace, monospace`;
+  g.font = `800 ${u(13.5)}px "Iosevka Charon", ui-monospace, monospace`;
   if ('letterSpacing' in g) g.letterSpacing = `${u(13.5) * 0.12}px`;
   g.fillStyle = '#fff'; g.fillText('PLAY', mid + u(13.5) * 0.06, at((ROW.play[0] + ROW.play[1]) / 2));
   if ('letterSpacing' in g) g.letterSpacing = '0px';

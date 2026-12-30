@@ -16,13 +16,15 @@ export const RAMP = ' .:-=+*#%@', ART_LEAD = 1, ART_IN = 1.8, ART_OUT = 2.2;
 export const ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); };
 export const NOTES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 export const noteOf = (f: number) => { const n = Math.round(69 + 12 * Math.log2(f / 440)); return `${NOTES[(n % 12 + 12) % 12]}${Math.floor(n / 12) - 1}`; };
-export const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+export const LABEL = '"Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace';
+// A song's art is drawn in characters, so it needs a fixed width.
+const MONO = '"Iosevka Term Slab", ui-monospace, monospace';
 // Each hint shows until its gesture has been used once.
 export const taught = { pen: false, knot: false };
 export const grey = (v: number) => `rgb(${Math.round(v * 255)} ${Math.round(v * 255)} ${Math.round(v * 255)})`;
 // A keycap is a hairline box round a key name, lit dimmer than the text.
 export function measureCap(g: CanvasRenderingContext2D, key: string, size: number) {
-  g.font = `700 ${size}px ${MONO}`;
+  g.font = `700 ${size}px ${LABEL}`;
   return g.measureText(key).width + 8;
 }
 export function keycap(g: CanvasRenderingContext2D, key: string, x: number, y: number, size: number) {
@@ -136,7 +138,7 @@ export function paintHud() {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = `800 ${fs}px B612, system-ui, sans-serif`; g.fillStyle = grey(0.8 * ba);
       g.fillText(song.title.toUpperCase(), 0, -fs * 0.6);
-      g.font = `700 ${Math.max(10, fs - 3)}px ${MONO}`; g.fillStyle = grey(0.55 * ba);
+      g.font = `700 ${Math.max(10, fs - 3)}px ${LABEL}`; g.fillStyle = grey(0.55 * ba);
       g.fillText(song.artist.toUpperCase(), 0, fs * 0.7);
       if (song.year) { g.fillStyle = grey(0.42 * ba); g.fillText(`${song.year} · ${song.label}`.toUpperCase(), 0, fs * 1.8); }
       g.restore();
@@ -144,7 +146,7 @@ export function paintHud() {
       if (song.aside) {
         g.save(); g.translate(cx - 6.6 * d, cy); g.rotate(-Math.PI / 2);
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.font = `700 ${Math.max(10, fs - 3)}px ${MONO}`; g.fillStyle = grey(0.55 * ba);
+        g.font = `700 ${Math.max(10, fs - 3)}px ${LABEL}`; g.fillStyle = grey(0.55 * ba);
         g.fillText(song.aside, 0, 0);
         g.restore();
       }
@@ -159,7 +161,7 @@ export function paintHud() {
     // The main voice reads out under its figure, above its volume bar.
     if (game.tape?.reads) {
       const fs = Math.round(clamp(d * 0.34, 12, 18)), gap = 0.2 * d + fs * 0.6;
-      g.font = `700 ${fs}px ${MONO}`; g.textBaseline = 'middle';
+      g.font = `700 ${fs}px ${LABEL}`; g.textBaseline = 'middle';
       game.tape.reads.forEach((txt, m) => {
         if (!txt && !(m < bezel.n && tn - (game.tape!.volT?.[m] ?? -9) < 1.5) && !(m === bezel.n && tn - (game.tape!.mainVolT ?? -9) < 1.5)) return;
         if (m === bezel.n) {
@@ -225,7 +227,7 @@ export function paintHud() {
     }
     // The edge numbers light the picked cell, or the knot's own ratio.
     const lit = game.picking ? game.pickCell : game.knot ? [game.knot.a, game.knot.b] : [0, 0];
-    g.font = `700 ${small}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `700 ${small}px ${LABEL}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     // A dense grid labels every second or third cell, and always the lit ones.
     const every = game.KG > 16 ? 3 : game.KG > 10 ? 2 : 1;
     for (let n = 1; n <= game.KG; n++) {
@@ -244,21 +246,22 @@ export function paintHud() {
   g.fillStyle = grey(0.92); g.font = `800 ${big}px B612, system-ui, sans-serif`;
   const label = game.tape ? (game.tape.fullOn ? 'FULL' : 'TAPE') : game.mode === 'pen' ? 'PEN' : 'KNOT';
   g.fillText(label, pad, top);
+  // Each part starts where the last one ends, in that part's own font.
+  let end = g.measureText(`${label} `).width;
   if (game.mode === 'knot' && game.knot && !game.tape) {
-    const lw = g.measureText(`${label} `).width;
-    g.font = `700 ${big}px ${MONO}`;
-    g.fillText(`${game.knot.a}:${game.knot.b}`, pad + lw, top);
+    g.font = `700 ${big}px ${LABEL}`;
+    g.fillText(`${game.knot.a}:${game.knot.b}`, pad + end, top);
+    end += g.measureText(`${game.knot.a}:${game.knot.b} `).width;
   }
   // In Knot mode the grid size reads out small after the ratio.
   if (game.mode === 'knot' && !game.tape) {
-    const rw = g.measureText(game.knot ? `${label} ${game.knot.a}:${game.knot.b} ` : `${label} `).width + 6;
-    g.font = `700 ${small}px ${MONO}`; g.fillStyle = grey(0.5);
-    g.fillText(`${game.KG}×${game.KG}`, pad + rw, top + (big - small) * 0.6);
+    g.font = `700 ${small}px ${LABEL}`; g.fillStyle = grey(0.5);
+    g.fillText(`${game.KG}×${game.KG}`, pad + end + 6, top + (big - small) * 0.6);
     g.fillStyle = grey(0.92);
   }
   // Two tappable tags sit under the mode: spin, then the phosphor.
   // A mouse screen adds each tag's key as a keycap.
-  g.font = `700 ${small}px ${MONO}`;
+  g.font = `700 ${small}px ${LABEL}`;
   const tagY = [top + big + 8, top + big + small + 18], kc = small - 3;
   // The phosphor sits in Settings; the spin tag hides while a song plays.
   phosTag.hidden = true;
@@ -301,9 +304,9 @@ export function paintHud() {
     placeTag(stopTag, pad, sy, sw2, small);
   }
   g.textAlign = 'right';
-  g.fillStyle = grey(0.92); g.font = `700 ${big}px ${MONO}`;
+  g.fillStyle = grey(0.92); g.font = `700 ${big}px ${LABEL}`;
   g.fillText(`${Math.round(game.pitch)} Hz`, w - pad, top);
-  g.fillStyle = grey(0.5); g.font = `700 ${small}px ${MONO}`;
+  g.fillStyle = grey(0.5); g.font = `700 ${small}px ${LABEL}`;
   const note = noteOf(game.pitch);
   g.fillText(note, w - pad, top + big + 6);
   // The arrow keys step the pitch by a semitone.
@@ -321,7 +324,7 @@ export function paintHud() {
     const txt = FINE.matches ? '♪ SOUND OFF · CLICK' : '♪ SOUND OFF · TAP', y = top + big + small + 16;
     // After power-on the reminder blinks a few times, then holds.
     const bt = now() - sndBlink.t0, on = bt > SND_BLINK || Math.floor(bt / 0.35) % 2 === 0;
-    g.fillStyle = grey(on ? 0.62 : 0.2); g.font = `700 ${small}px ${MONO}`;
+    g.fillStyle = grey(on ? 0.62 : 0.2); g.font = `700 ${small}px ${LABEL}`;
     g.fillText(txt, w - pad, y);
     const tw = g.measureText(txt).width;
     placeTag(sndTag, w - pad - tw, y, tw, small);
@@ -329,7 +332,7 @@ export function paintHud() {
   // A hint sits under the tags on the left until the gesture is used.
   const hint = game.tape ? '' : game.mode === 'pen' ? (!taught.pen || !game.pen ? 'DRAG ANYWHERE TO DRAW' : '') : (!taught.knot || !game.knot ? 'DRAG ACROSS THE GRID TO TIE A KNOT' : '');
   const lh = small * 1.35, side = cx - 5 * d - pad - 14, beside = side > 130;
-  g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 ${small}px ${MONO}`;
+  g.textAlign = 'left'; g.textBaseline = 'middle'; g.font = `700 ${small}px ${LABEL}`;
   let hy = tagY[1] + small * 1.5;
   if (hint) {
     const lines = wrap(`▸ ${hint}`, beside ? side : w - 2 * pad, s => g.measureText(s).width);

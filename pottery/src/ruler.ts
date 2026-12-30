@@ -15,8 +15,8 @@ const BEST_KEY = `stimming.${TOY}.best`;
 export let best = (() => { try { return Math.max(0, +(localStorage.getItem(BEST_KEY) ?? '') || 0); } catch { return 0; } })();
 let savedAt = 0, unsaved = false;
 
-function face() {
-  const W = 128, H = 2048, cv = document.createElement('canvas');
+const W = 128, H = 2048, cv = document.createElement('canvas');
+function paintFace() {
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d')!;
   g.fillStyle = '#d8b98c';
@@ -27,7 +27,7 @@ function face() {
     g.fillRect(Math.random() * W, 0, 1 + Math.random() * 2, H);
   }
   g.fillStyle = '#2b2219';
-  g.font = '600 26px system-ui, sans-serif';
+  g.font = '700 26px B612, system-ui, sans-serif';
   g.textBaseline = 'middle';
   const per = H / RULER.cm;
   for (let c = 0; c <= RULER.cm; c++) {
@@ -37,11 +37,13 @@ function face() {
     g.fillRect(0, y - 1.5, long, 3);
     if (c % 10 === 0 && c > 0) g.fillText(String(c), 64, y + 2);
   }
-  const t = new CanvasTexture(cv);
-  t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
 }
+paintFace();
+const face = new CanvasTexture(cv);
+face.colorSpace = SRGBColorSpace;
+face.anisotropy = 4;
+// The font can arrive after the first paint; boot draws again when this resolves.
+export const faceReady = document.fonts.load('700 26px B612').then(() => { paintFace(); face.needsUpdate = true; }, () => {});
 
 const len = RULER.cm * CM;
 export const ruler = new Group();
@@ -49,7 +51,7 @@ const wood = new MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalne
 const plain = new MeshStandardMaterial({ color: 0xc9a777, roughness: 0.85, metalness: 0 });
 // Box faces: +x, -x, +y, -y, +z (front, marked), -z.
 const stick = new Mesh(new BoxGeometry(RULER.w, len, 0.02), [plain, plain, plain, plain, wood, plain]);
-wood.map = face();
+wood.map = face;
 stick.position.y = len / 2;
 ruler.add(stick);
 // A steel clamp holds it on the splash pan's rim.

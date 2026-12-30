@@ -36,7 +36,7 @@ When nothing is selected (after load, on Re-roll, after the pointer leaves the d
 - A toy in an open series shows its mark over the title: the hex and the name in the series colour, with no box.
 - "Best with sound" (`#sm-snd`) stands at the foot of the dial's middle (`.sm-acc-foot`), under Play. The access flags (`#sm-acc`) are parked: off through `FLAGS_PARKED` in `shared/access.js`, for the intro too.
 - The dial's middle has one small label style (`--lab`: Slab 800, 0.14em caps) for the sound note. The stage tag and the series mark stand a size up (`--tag`). Play is a plain word button: a bare label with the flash on hover. The stack's gaps come from one step, `--mid-gap`. The series name stands on the middle's axis with its hex hung to the left. A hairline ring stands round the content, and the frost spreads out from the middle over 1.6 s on each pick.
-- Shell gutter: `--pad` holds on all four sides. The wordmark's capitals and the top-right menu's capitals share the top line. The footer text's baseline and the chip's foot share the bottom line. The `em` offsets in `dial.css` come from the metrics of Iosevka Term Slab; a new face needs new offsets.
+- Shell gutter: `--pad` holds on all four sides. The wordmark's capitals and the top-right menu's capitals share the top line. The footer text's baseline and the chip's foot share the bottom line. The `em` offsets in `dial.css` come from the metrics of Iosevka Term Slab. Iosevka Charon sits 0.035 em lower, so they need a retouch.
 
 ### Legacy Clock notes (parked)
 
@@ -64,7 +64,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
   - Screen: a slight bulge, a quiet aperture grille, scan lines that widen where bright, halation from low mip levels, a faint rolling band, a power-on (dot, line, raster) when the first toy comes.
   - Sight: fine grain with no grid, new each field, uneven in slow patches; a few dead spots; a rare spark; a soft rim. Grain is never coarse or blotchy.
   - Warble: each scan line sits a hair off; a tracking band climbs the face about every 12 s. No slow sine sways.
-- Words burn in: the name in Iosevka Term Slab, then the motto in B612. The core is always white. A soft band round each letter works against the picture.
+- Words burn in: the name in Iosevka Charon, then the motto in B612. The core is always white. A soft band round each letter works against the picture.
 - The picture is dark and deep in colour: a steep curve, more of each hue, full strength in the middle only.
 - It lies behind the clock. Its plate is 124% of the face, with no hard edge; it fades out past the ring of toys. On a phone the plate is never wider than the window.
 - No square shapes: every edge of the tube, its power-on and its wedge is a soft falloff.
@@ -110,7 +110,7 @@ Files: `shared/menu/clock.css`, `shared/menu/clock.js`, `shared/menu/tube.js`, `
 ## Wordmark
 
 - The letters flash the footer's hues left to right: `mark-1` to `mark-8` in `DESIGN.md`. The menu title and `MARK` in `shared/stim.js` hold the same eight values.
-- The wordmark and the name in the middle of the clock are Iosevka Term Slab; every heading, the tagline, the toy titles and the motto under the name are B612.
+- The wordmark and the name in the middle of the clock are Iosevka Charon; every heading, the tagline, the toy titles and the motto under the name are B612.
 
 ## Loading
 

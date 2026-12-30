@@ -267,9 +267,12 @@ export function buildApartment() {
   function drawClock(t: number) {
     const g = clockC.getContext('2d')!;
     g.fillStyle = '#000'; g.fillRect(0, 0, 128, 48);
-    g.fillStyle = '#fff'; g.font = 'bold 38px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#fff'; g.font = 'bold 38px "Iosevka Charon", monospace'; g.textBaseline = 'middle';
     const m = 12 + Math.floor(t / 60);
-    g.fillText(`03${Math.floor(t * 2) % 2 ? ':' : ' '}${String(m % 60).padStart(2, '0')}`, 64, 26);
+    // The hours and minutes hold still while the colon blinks.
+    g.textAlign = 'right'; g.fillText('03', 58, 26);
+    g.textAlign = 'left'; g.fillText(String(m % 60).padStart(2, '0'), 70, 26);
+    g.textAlign = 'center'; if (Math.floor(t * 2) % 2) g.fillText(':', 64, 26);
     clockT.needsUpdate = true;
   }
 

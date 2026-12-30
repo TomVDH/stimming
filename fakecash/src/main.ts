@@ -80,7 +80,7 @@ const sfx = createCashSound(kit);
 function glyphIcon(symbol: string, color: string): string {
   const size = symbol.length > 1 ? 13 : 17;
   const y = symbol.length > 1 ? 16.5 : 18;
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="${y}" text-anchor="middle" font-family="Iosevka Term Slab, ui-monospace, monospace" font-weight="800" font-size="${size}" fill="${color}" stroke="oklch(0.13 0.012 275 / 0.85)" stroke-width="2.4" paint-order="stroke">${symbol}</text></svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="${y}" text-anchor="middle" font-family="Iosevka Charon, ui-monospace, monospace" font-weight="800" font-size="${size}" fill="${color}" stroke="oklch(0.13 0.012 275 / 0.85)" stroke-width="2.4" paint-order="stroke">${symbol}</text></svg>`;
 }
 
 const ALL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="14" height="9" rx="1.6" transform="rotate(-8 10 12.5)" fill="oklch(0.7 0.16 250)" stroke="oklch(0.13 0.012 275 / 0.85)" stroke-width="1.2"/><rect x="6" y="7" width="15" height="10" rx="1.6" transform="rotate(5 13.5 12)" fill="oklch(0.84 0.15 148)" stroke="oklch(0.13 0.012 275 / 0.85)" stroke-width="1.2"/><circle cx="13.5" cy="12" r="2.2" fill="oklch(0.88 0.15 92)"/></svg>';

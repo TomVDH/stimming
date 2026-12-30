@@ -137,7 +137,7 @@ Windows compiles each shader through Direct3D, seconds apiece. A page that ignor
 - Settings persist under `stimming.<id>.<key>`.
 - Sound is Web Audio through `audioKit()`: muted by default, starts after a gesture, remembered in `stimming.<id>.sound`. Tone.js comes from `await kit.tone()`; connect to `kit.out`. Star Chart, Prism and Sonder play by default, Prism and Sonder quietly.
 - Delayed sound runs on the audio clock (`ac.currentTime + delay`), keeps a handle per node, and cancels when the tab hides.
-- Fonts: B612 and Iosevka Term Slab. Iosevka Charon is installed for S 4417 b's intro only; that intro also has its own fonts in `gasgiant/fonts/`.
+- Fonts: B612 for writing, Iosevka Charon for names and labels. Iosevka Term Slab only where text needs a fixed width. S 4417 b's intro also has its own fonts in `gasgiant/fonts/`.
 - `toys.json` is the one list of toys. Its fields: `docs/reference/toys-json.md`. Docs carry no counts or lists of toys.
 
 ## Files and names

@@ -227,7 +227,7 @@ export async function tube(host, span) {
   }
   await build();
   // The words need their fonts; the menu loads both.
-  const fonts = Promise.all([document.fonts.load('400 12px B612'), document.fonts.load('800 32px "Iosevka Term Slab"'), document.fonts.load('700 32px "Iosevka Term Slab"'), document.fonts.load('400 32px "Iosevka Term Slab"')]).catch(() => {});
+  const fonts = Promise.all([document.fonts.load('400 12px B612'), document.fonts.load('800 32px "Iosevka Charon"'), document.fonts.load('700 32px "Iosevka Charon"'), document.fonts.load('400 32px "Iosevka Charon"')]).catch(() => {});
 
   // Breaks a line of words to fit a width; the rows come out near one length.
   function wrap(text, width) {
@@ -251,9 +251,9 @@ export async function tube(host, span) {
     return rows;
   }
   // With the cadence on, the name's letters stand askew in mixed weights. The same name always falls the same way.
-  // The name is in Iosevka Term Slab, as the wordmark (Tom, 2026-11-25); the menu loads 400 to 800.
+  // The name is in Iosevka Charon, as the wordmark (Tom, 2026-12-28); the menu loads 400 to 800.
   const WEIGHTS = [800, 700, 400, 800];
-  const font = (weight, size) => `${weight} ${size}px "Iosevka Term Slab", ui-monospace, monospace`;
+  const font = (weight, size) => `${weight} ${size}px "Iosevka Charon", ui-monospace, monospace`;
   /** @param {string} row @param {number} size @param {number} seed */
   function letters(row, size, seed) {
     let h = seed >>> 0;

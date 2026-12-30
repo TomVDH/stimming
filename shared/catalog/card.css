@@ -40,8 +40,8 @@
 /* A drawn compare glyph, such as Deep Field's spiral: cap height, in the card's ink. */
 .cat-card .c-glyph { display: inline-block; width: 0.95em; height: 0.95em; vertical-align: -0.14em; color: var(--cat-acc, var(--fg)); overflow: visible; }
 /* The name holds the object's colour, as the article's does. */
-/* The name takes Iosevka Term Slab 800 in caps (Tom, 2026-12-06). */
-.cat-card .c-name { color: var(--cat-acc, var(--fg)); font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; }
+/* The name takes Iosevka Charon 800 in caps (Tom, 2026-12-06; the font, 2026-12-28). */
+.cat-card .c-name { color: var(--cat-acc, var(--fg)); font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: var(--c-name); font-weight: 800; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; }
 /* Spacing steps: 0.25, 0.5, 1 and 1.5em. Sizes: 0.9em labels, 1em text, 1.12em values and kind. */
 /* The kind: B612 bold in sentence case, the spectral class after the bar's slash. */
 .cat-card .c-type { margin-top: 0.5em; font-family: var(--sans, "B612", sans-serif); font-size: 1.12em; font-weight: 700; line-height: 1.25; }
@@ -77,7 +77,7 @@
 .cat-card .c-line { display: grid; grid-template-columns: max-content 1fr; align-items: baseline; column-gap: 1.2em; row-gap: 0.5em; }
 .cat-card .c-line > span { display: contents; }
 /* Label: Slab 400, first letter capital, in the label ink. */
-.cat-card .c-gl { font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-size: 0.9em; color: var(--label); }
+.cat-card .c-gl { font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-size: 0.9em; color: var(--label); }
 .cat-card .c-gl::first-letter { text-transform: uppercase; }
 /* Value: B612 700, a step larger. */
 .cat-card .c-v { font-family: var(--body); font-size: 1.12em; font-weight: 700; line-height: 1.3; }
@@ -100,7 +100,7 @@
 
 /* ---- caption: Frietkot's camcorder caption, typed ---- */
 .cat-card--caption { color: oklch(0.96 0.02 90);
-  font-family: "Iosevka Term Slab", ui-monospace, monospace; font-weight: 500; letter-spacing: 0.04em;
+  font-family: "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; font-weight: 500; letter-spacing: 0.04em;
   text-shadow: 0 0 6px oklch(0.9 0.08 80 / 0.55), 1px 1px 0 oklch(0.1 0.02 262 / 0.8); }
 .cat-card--caption p { white-space: pre; }
 .cat-card--caption .e1 { font-size: var(--c-name); }
@@ -131,7 +131,7 @@
 /* The keycap: a hairline key in the object's colour, as How to play's. */
 .cat-card .c-hint kbd {
   display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 0.7em; vertical-align: middle;
-  font-family: var(--slab, "Iosevka Term Slab", ui-monospace, monospace); font-weight: 800; font-size: 0.95em; letter-spacing: 0;
+  font-family: var(--slab, "Iosevka Charon", ui-monospace, monospace); font-weight: 800; font-size: 0.95em; letter-spacing: 0;
   color: var(--cat-acc, var(--fg)); background: none; border: 1.5px solid currentColor; border-radius: 4px; box-sizing: border-box; -webkit-text-stroke: 0;
 }
 

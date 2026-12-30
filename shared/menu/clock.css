@@ -156,8 +156,8 @@
 .clock-face[data-blink] .clock-plate { opacity: 1; }
 /* The tube draws the words in its picture; the page's own words stay for screen readers only. */
 .clock-face[data-tube] :is(.clock-name, .clock-tag) { opacity: 0; }
-/* The name is Iosevka Term Slab and the motto B612 (Tom, 2026-11-25). */
-.clock-name { max-width: 44cqw; font: 800 clamp(17px, 5cqw, 32px)/1.02 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0; text-wrap: balance; }
+/* The name is Iosevka Charon and the motto B612 (Tom, 2026-12-28). */
+.clock-name { max-width: 44cqw; font: 800 clamp(17px, 5cqw, 32px)/1.02 "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; letter-spacing: 0; text-wrap: balance; }
 .clock-tag { max-width: 38cqw; font: 400 clamp(10.5px, 1.9cqw, 12.5px)/1.45 "B612", var(--sans); letter-spacing: 0.02em; color: color-mix(in oklch, var(--fg) 76%, transparent); text-wrap: balance; }
 .clock-tag:empty { display: none; }
 /* A short hairline parts the name from the motto. */
@@ -170,7 +170,7 @@
   position: absolute; left: 50%; top: calc(100% + var(--roll-gap)); translate: -50% 0; z-index: 1;
   display: inline-flex; align-items: center; gap: max(6px, 1.2cqw); min-height: max(26px, 5cqw); padding: max(6px, 1.3cqw) max(11px, 2.4cqw); border-radius: 999px; cursor: pointer;
   border: 1px solid color-mix(in oklch, var(--fg) 26%, transparent); background: none; color: var(--fg);
-  font: 500 clamp(10px, 1.8cqw, 12px)/1 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  font: 500 clamp(10px, 1.8cqw, 12px)/1 "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
   opacity: 0; pointer-events: none; transition: opacity 0.9s ease, border-color 0.2s ease;
 }
 /* The rule above is strong; this one must name the view too, or the button never shows. */
@@ -208,7 +208,7 @@
 /* The disclaimer: an attribution, not a boast. Small, plain and quiet. */
 /* The quips: one row in lower-case mono, parted by a faded dash. A phone stacks them and drops the dash. */
 .clock-notes { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; margin-top: 4px; text-align: center; }
-.clock-notes .clock-note { font: 500 11px/1.5 "Iosevka Term Slab", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: lowercase; color: color-mix(in oklch, var(--fg) 58%, transparent); }
+.clock-notes .clock-note { font: 500 11px/1.5 "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace; letter-spacing: 0.06em; text-transform: lowercase; color: color-mix(in oklch, var(--fg) 58%, transparent); }
 .clock-notes .clock-credits { text-decoration: none; transition: color 0.2s ease; }
 .clock-notes .clock-credits:hover, .clock-notes .clock-credits:focus-visible { color: var(--fg); }
 .clock-dash { font: 400 11px/1.5 var(--sans); color: color-mix(in oklch, var(--fg) 22%, transparent); }

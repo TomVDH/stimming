@@ -21,7 +21,8 @@ img { max-width: 100%; }
   --pick: oklch(0.7 0.18 320 / 0.35);
   --stage: oklch(0.2 0.012 270);
   --sans: "B612", "Avenir Next", "Segoe UI", system-ui, sans-serif;
-  --slab: "Iosevka Term Slab", ui-monospace, monospace;
+  /* Names and labels (Tom, 2026-12-28). Charon has no left or right arrow; Iosevka Arrows fills in. */
+  --slab: "Iosevka Charon", "Iosevka Arrows", ui-monospace, monospace;
   --track-bar: 0.06em;
   --track-label: 0.14em;
   --track-display: -0.02em;
@@ -66,7 +67,7 @@ h1 { margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 700; letter-sp
 /* Letters rest white and askew.
    Hovering the mark sends one wave through it: each letter lifts, flashes its colour and settles.
    Header motion runs at 30 fps: keyframes are sampled per frame and held. */
-/* The Stimmings mark is set in Iosevka Term Slab, as on the menu (Tom, 2026-11-25). */
+/* The Stimmings mark is set in Iosevka Charon, as on the menu (Tom, 2026-12-28). */
 .mark { display: inline-flex; align-items: baseline; gap: 0.01em; font-family: var(--slab); font-size: 22px; line-height: 1; letter-spacing: var(--track-display); }
 .mark span { display: inline-block; color: var(--fg); font-weight: var(--w); transform: translateY(var(--y)) rotate(var(--r)); }
 .brand:hover .mark span, .brand:focus-visible .mark span {

@@ -324,6 +324,8 @@ else {
 // The scope always opens on the cube with sound off; the HUD reminder invites it on.
 if (sound.on) sound.set(false);
 document.fonts.ready.then(paintHud);
+// The canvas asks for its fonts late, so load them and paint again.
+Promise.all(['700 16px "Iosevka Charon"', '700 16px "Iosevka Term Slab"'].map(f => document.fonts.load(f))).then(paintHud, () => {});
 FINE.addEventListener?.('change', paintHud);
 new ResizeObserver(layout).observe(stage);
 // A bar that arrives, wraps or moves refits the face.

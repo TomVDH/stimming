@@ -73,7 +73,7 @@ function carving(): CanvasTexture {
   const draw = (): void => {
     const g = c.getContext('2d')!;
     g.clearRect(0, 0, c.width, c.height);
-    g.font = '600 84px "Iosevka Term Slab", ui-monospace, monospace';
+    g.font = '600 84px "Iosevka Charon", ui-monospace, monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     // A cut sinks into the bark: the inner wall toward the light falls in shadow.
@@ -88,7 +88,7 @@ function carving(): CanvasTexture {
     tex.needsUpdate = true;
   };
   draw();
-  // The slab face may arrive after the first draw.
+  // The font may arrive after the first draw.
   void document.fonts?.ready.then(draw);
   return tex;
 }

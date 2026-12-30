@@ -12,7 +12,7 @@ html[data-page] body > :not(.pc-head, .pc-foot) { box-sizing: border-box; max-wi
 .pc-head .pc-brand .mark { font-size: clamp(26px, 3vw, 38px); }
 .pc-here {
   display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
-  font: 800 13px/1 var(--slab, "Iosevka Term Slab", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
+  font: 800 13px/1 var(--slab, "Iosevka Charon", ui-monospace, monospace); letter-spacing: var(--track-bar, 0.06em); text-transform: uppercase;
   color: var(--bg); background: #fff;
 }
 
